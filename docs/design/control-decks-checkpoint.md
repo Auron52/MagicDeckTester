@@ -677,3 +677,35 @@ USER (after the compact): "It would be nice to get them all in one branch at som
 - P21: Q-B5-3 option (c), the Braid playout order, the viewer Braid prompt.
 - P23: delve counts as a reader for the no-target overload fold.
 - P22: searched untap set; viewer chooser deferred; the Watery Grave cut not built.
+
+## 2026-12-25 ~10:15 UTC — PRE-COMPACT #4 (updates #3)
+
+### Batch-5 packages
+- **DONE and sent to integrator #2:** W0-5, W1-6, P23, P24+P25, P22, W1-8, P27, P21.
+  - P24+P25: P25 tip 2b27a3910 on `wip/ctl-p24`.
+  - P27: 121a46159.
+  - P21: 1816351e6. Wave 2 `MTG_UPKEEP_WINDOW_WAVE2` OFF; the age-counter fold ON (proved).
+- **Still writing:**
+  - W1-7: the same agent, last item = the Leveler attack trigger. Tip 8d33a9ebc. E36 is P27's 5b17c7528.
+  - W1-9 successor: the Sprout loop, Perplex, E38.
+- **OWED before landing:** P27's land-drop exchange target is a default pick, i.e. an in-window greedy (integrator told; fix after compile or assign).
+
+### Combined branch
+- Windows CI on 0330ec589: compile error at `OffTurnResponses.inc:818` (a lambda taking `vector<Card>` is passed a Library). Hint sent to integrator #2.
+- Second wave, now unblocked:
+  - W3-CC (P27 done);
+  - W3-ZN (W1-8 done);
+  - W3-X needs W1-9.
+  - Launch them off the integrated tip once it compiles.
+
+### New USER questions (defaults taken)
+- P27: the passive goldfish opponent's exchange pick (adversarial); Confusion duel-only; the two-Confusion "another player" reading.
+- W1-7: adopt the Confusion draft cast order (Henge after creatures), recommended.
+- W1-9: Whir ranked with the reducers in the RCI cast order; Q-B5-13 Curtains' Call own target only vs 1 opposing creature.
+- W1-8: the Relic self-target and Stone Brain goldfish prunes, OFF / not built.
+- P25: `MTG_UPKEEP_MAY_DRAW_MAX_ONLY`, OFF.
+- P21: the Braid playout order (full list needed); the viewer Braid prompt.
+
+### CI
+- Premerge red = the known dangling-Plan* bug + PG5 + gi1106.
+- Duel stack a7036f467 green.
