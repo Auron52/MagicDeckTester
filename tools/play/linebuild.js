@@ -462,6 +462,134 @@
     return s ? 'need=' + s : '';
   }
 
+  // ---- THE STATED REST (docs/design/viewer-partial-line-payment-2026-12-25.md, step 2) -----------------------
+  // What the human still plans behind the committing segment reaches the engine as `rest=` tokens in the commit's
+  // "**" list (src/ai/HumanStatedRest.h): `rest=<kind>/<ref>/<cost>/<name>`, kind cast | land | act | cycle | atk |
+  // tok, ref "" (by name) | "<num>" (that object) | "@<k>" (the object rest item k makes). The engine's line payer
+  // keeps the rest payable when it pays the segment. It is a DEMAND only: nothing in it is ever performed, the human
+  // still commits each segment, and a deviation forces nothing. USER 2026-12-25: "we should have defaults for this and
+  // only use it when needed. If the user doesn't choose the engine can just do so." So every planned item is an
+  // optional override, and an empty rest sends no token: the commit is byte-identical to before.
+  //
+  // Two sources, in this order: the LATER queued segments (they commit after this one by the chain) and the PLANNED
+  // list (`planned`: entries that commit nothing -- an attack, a card a tutor will find, the permanent a queued cast
+  // makes, a token, a graveyard card, a known top card, a hand card held for after a draw). A planned item is
+  //   { kind: 'cast'|'land'|'act'|'cycle'|'atk'|'tok', name, num?, cost?, bindNum?, bindPlanned?, label? }
+  // `num` names an existing object; `bindNum` the hand card a queued cast puts onto the battlefield (its permanent
+  // keeps the card's number); `bindPlanned` (index into `planned`) the object an earlier planned item makes.
+  // Library ORDER is hidden: a top-N look (Impulse, Ancient Stirrings) cannot be named ahead.
+  const REST_KINDS = { cast: 1, land: 1, act: 1, cycle: 1, atk: 1, tok: 1 };
+  function restToken(kind, ref, cost, name) {
+    if (!REST_KINDS[kind] || !name) { return null; }
+    return 'rest=' + kind + '/' + (ref == null ? '' : String(ref)) + '/' + (cost || '') + '/' + name;
+  }
+  // A real queue entry as a rest item, or null for a kind the rest does not price (a tap, a Vial put, a Land's Edge
+  // discard...: they add no demand). `info.activationCost(p)` / `info.cyclingCost(name)` supply costs as text.
+  function queueEntryRestItem(p, info) {
+    if (!p || isPreTap(p) || p.sacMana) { return null; }
+    const i = info || {};
+    if (p.kind === 'land') { return p.fromTop || p.fromExile ? null : { kind: 'land', name: p.name, num: p.num || 0 }; }
+    if (p.kind === 'cycle') { return { kind: 'cycle', name: p.name, num: p.num || 0, cost: i.cyclingCost ? i.cyclingCost(p.name) : '' }; }
+    if (p.kind === 'activate') {
+      const src = p.src || p.name;
+      return { kind: 'act', name: src, num: p.srcNum || 0, cost: i.activationCost ? i.activationCost(p) : '' };
+    }
+    const v = lineVerb(p);
+    if (v === 'cast' && (p.kind === 'permanent' || p.kind === 'nonpermanent')) {
+      return { kind: 'cast', name: p.name, num: p.num || 0 };
+    }
+    return null;
+  }
+  // The `rest=` tokens of a commit: `later` = the queued entries behind the committing segment, `planned` = the
+  // planned list. [] when there is nothing to state (the commit then carries no token at all).
+  function restTokens(later, planned, info) {
+    const items = [];
+    (later || []).forEach(p => { const it = queueEntryRestItem(p, info); if (it) { items.push(it); } });
+    const off = items.length;
+    const out = items.map(it => restToken(it.kind, it.num > 0 ? it.num : '', it.cost, it.name));
+    (planned || []).forEach(it => {
+      let ref = '';
+      if (it.bindPlanned != null && it.bindPlanned >= 0) { ref = '@' + (off + it.bindPlanned); }
+      else if (it.bindNum > 0) { ref = it.bindNum; }
+      else if (it.num > 0) { ref = it.num; }
+      out.push(restToken(it.kind, ref, it.cost, it.name));
+    });
+    return out.filter(t => t != null);
+  }
+  // After a commit: the planned items the committed segment REALISED leave the list (the first planned item of the
+  // same kind and name per committed entry); an `atk` item leaves once combat is over (`afterCombat`). A planned item
+  // bound to one that left is unbound (`bindPlanned` re-based, or dropped to a by-name lookup).
+  function pruneRest(planned, committed, afterCombat) {
+    const list = (planned || []).map(it => Object.assign({}, it));
+    const gone = new Set();
+    (committed || []).forEach(p => {
+      const it = queueEntryRestItem(p, {});
+      if (!it) { return; }
+      const k = list.findIndex((q, j) => !gone.has(j) && q.kind === it.kind && q.name === it.name);
+      if (k >= 0) { gone.add(k); }
+    });
+    if (afterCombat) { list.forEach((q, j) => { if (q.kind === 'atk') { gone.add(j); } }); }
+    const remap = []; let n = 0;
+    list.forEach((q, j) => { remap[j] = gone.has(j) ? -1 : n++; });
+    return list.filter((q, j) => !gone.has(j)).map(q => {
+      if (q.bindPlanned != null && q.bindPlanned >= 0) {
+        const r = remap[q.bindPlanned];
+        if (r == null || r < 0) { delete q.bindPlanned; } else { q.bindPlanned = r; }
+      }
+      return q;
+    });
+  }
+  // Removing planned item k also removes the items bound to it (transitively), as a queued host takes its dependents.
+  function removePlannedAt(planned, k) {
+    const list = planned || [];
+    const drop = new Set([k]);
+    let grew = true;
+    while (grew) {
+      grew = false;
+      list.forEach((q, j) => { if (!drop.has(j) && q.bindPlanned != null && drop.has(q.bindPlanned)) { drop.add(j); grew = true; } });
+    }
+    const remap = []; let n = 0;
+    list.forEach((q, j) => { remap[j] = drop.has(j) ? -1 : n++; });
+    return list.filter((q, j) => !drop.has(j)).map(q => {
+      const c = Object.assign({}, q);
+      if (c.bindPlanned != null && c.bindPlanned >= 0) { c.bindPlanned = remap[c.bindPlanned]; }
+      return c;
+    });
+  }
+  // The activated abilities an oracle text prints, as { cost, taps, text }: every line "<cost>: <effect>" whose cost
+  // holds a mana or tap symbol. `cost` keeps the mana symbols and {T}, in printed order ("{3}{T}"); the words of a cost
+  // (sacrifice, discard, return) are kept in `text` only. Reminder text in parentheses and bracketed modelling notes
+  // are ignored. A mana ability ("{T}: Add {G}.") is listed too; the caller decides whether to offer it.
+  function oracleAbilities(oracle) {
+    const out = [];
+    String(oracle || '').split('\n').forEach(raw => {
+      const line = raw.replace(/\[[^\]]*\]/g, '').replace(/\([^)]*\)/g, '').trim();
+      const c = line.indexOf(':');
+      if (c <= 0) { return; }
+      const head = line.slice(0, c);
+      const syms = head.match(/\{[^}]*\}/g) || [];
+      if (!syms.length) { return; }
+      // A cost is symbols, commas and cost words only: "Cycling {U}" or "Equip {2}" style keyword lines have no colon.
+      if (/[.]/.test(head)) { return; }
+      out.push({ cost: syms.join(''), taps: syms.indexOf('{T}') >= 0, text: line,
+                 mana: /:\s*Add\b/.test(line) });
+    });
+    return out;
+  }
+  // The cycling cost an oracle text prints ("Cycling {U}" -> "{U}", "Cycling—Pay 2 life" -> ""), or null for none.
+  function oracleCyclingCost(oracle) {
+    const m = /(^|\n)\s*Cycling\s*(\{[^\n(]*?\})?(?=[\s(—-]|$)/.exec(String(oracle || ''));
+    if (!m) { return null; }
+    return ((m[2] || '').match(/\{[^}]*\}/g) || []).join('');
+  }
+  function plannedLabel(it, planned) {
+    const v = { cast: 'cast', land: 'play', act: 'activate', cycle: 'cycle', atk: 'attack with', tok: 'make' }[it.kind] || it.kind;
+    const from = it.from ? ' (' + it.from + ')' : '';
+    const bound = it.bindPlanned != null && it.bindPlanned >= 0 && planned && planned[it.bindPlanned]
+      ? ' of the ' + planned[it.bindPlanned].name + ' planned' : (it.bindNum > 0 ? ' (from the queued cast)' : '');
+    return v + ' ' + it.name + (it.cost ? ' ' + it.cost : '') + from + bound;
+  }
+
   // ---- FUSED "investigate & crack" ------------------------------------------------------------
   // The engine's CLUE-FUSION doctrine (fuse create+spend, payability-gated) is a SEARCH shortcut and
   // is explicitly excluded from human play -- "the viewer keeps per-action blinking and its explicit
@@ -766,11 +894,14 @@
   // queued, with its reason, instead of the commit dropping it. Tokens never contain ';' or '|'.
   // `need` (optional): the continuation's `need=<COLOURS>` token the commit's pin carries -- passed here
   // too, so the sequence the validation previews is the pin the commit sends, token for token.
-  function validationLine(seg, need) {
+  // `rest` (optional): the commit's `rest=` tokens (restTokens) -- they ride the pin too, so the preview pays the
+  // segment as the commit will.
+  function validationLine(seg, need, rest) {
     const line = encodeLine(seg || []);
-    if (!(sequencePinned(seg) || need)) { return line; }
+    const r = rest || [];
+    if (!(sequencePinned(seg) || need || r.length)) { return line; }
     const toks = sequenceTokens(seg);
-    return line + ';seq=' + (need ? toks.concat([need]) : toks).join('|');
+    return line + ';seq=' + (need ? toks.concat([need]) : toks).concat(r).join('|');
   }
 
   // THE LIBRARY TOP AS A LAND SOURCE (engine Plan::land_from_top, Courser of Kruphix, 2026-10-15).
@@ -1363,6 +1494,8 @@
            repeatBlock, loopBlock,
            segmentLoopable,
            untapNeed, untapNeedToken,
+           restToken, queueEntryRestItem, restTokens, pruneRest, removePlannedAt, oracleAbilities, oracleCyclingCost,
+           plannedLabel,
            fusedInvestigateEntries, removeFusedAt, CLUE_TOKEN,
            nextDimension, filterByChoice, dimensionsRemaining, choiceOf, choicesOf, subOf, digPrompt };
 });

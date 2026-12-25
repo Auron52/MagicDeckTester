@@ -1640,6 +1640,68 @@ function checkShrinkingIndices() {
 
 // Exact physical permission sources survive both the variant picker and a
 // single-step commit; native lands keep ordinary quota/replacement behavior.
+// THE STATED REST (docs/design/viewer-partial-line-payment-2026-12-25.md, step 2; src/ai/HumanStatedRest.h).
+// The queue behind a committing segment, and the planned entries (a tutor's find, the permanent a queued cast makes,
+// a token, an attack...), ride the commit's "**" pin as `rest=` tokens. It is an OPTIONAL override (USER 2026-12-25):
+// an empty rest must send no token, so the validation line and the commit stay byte-identical to before.
+function checkStatedRest() {
+  const fails = [];
+  const eq = (got, want, what) => { if (JSON.stringify(got) !== JSON.stringify(want)) fails.push(`${what}: got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`); };
+  eq(LB.restToken('atk', 60, '', 'Zhur-Taa Druid'), 'rest=atk/60//Zhur-Taa Druid', 'attack token');
+  eq(LB.restToken('hold', '', '', 'Gold Rush'), null, 'no hold marker');
+  eq(LB.restToken('cast', '', '', ''), null, 'a nameless item');
+  // Later queue entries: a land, an activation with its {T}, a cycle; a pre-tap adds nothing.
+  const info = { activationCost: p => p.cost || '', cyclingCost: n => (n === 'Curator of Mysteries' ? '{U}' : '') };
+  const later = [
+    { kind: 'land', name: 'Gruul Guildgate', num: 12 },
+    { kind: 'activate', name: "Maze's End", src: "Maze's End", srcNum: 46, cost: '{3}{T}' },
+    { kind: 'cycle', name: 'Curator of Mysteries', num: 7 },
+    { kind: 'pretap', name: 'Forest', num: 3, colour: 'G', pretap: true },
+  ];
+  const planned = [
+    { kind: 'cast', name: 'Gold Rush', from: 'library' },
+    { kind: 'tok', name: 'Clue Token' },
+    { kind: 'act', name: 'Clue Token', cost: '{2}', bindPlanned: 1 },
+    { kind: 'act', name: 'Llanowar Elves', cost: '{T}', bindNum: 33 },
+    { kind: 'atk', name: 'Zhur-Taa Druid', num: 60 },
+  ];
+  const toks = LB.restTokens(later, planned, info);
+  eq(toks, [
+    'rest=land/12//Gruul Guildgate',
+    "rest=act/46/{3}{T}/Maze's End",
+    'rest=cycle/7/{U}/Curator of Mysteries',
+    'rest=cast///Gold Rush',
+    'rest=tok///Clue Token',
+    'rest=act/@4/{2}/Clue Token',   // the Clue the 2nd planned item makes: rest item 3 + 1 (the pre-tap is not one)
+    'rest=act/33/{T}/Llanowar Elves',
+    'rest=atk/60//Zhur-Taa Druid',
+  ], 'rest tokens');
+  if (toks.some(t => t.indexOf('|') >= 0 || t.indexOf(';') >= 0)) fails.push('a rest token holds | or ;');
+  // An empty rest: no tokens, and the validation line is exactly the old one.
+  eq(LB.restTokens([], [], info), [], 'empty rest');
+  const seg = [{ name: 'Raggadragga, Goreguts Boss', kind: 'permanent', num: 41 }];
+  eq(LB.validationLine(seg, null, []), LB.validationLine(seg), 'empty rest leaves the validation line alone');
+  eq(LB.validationLine(seg, null, undefined), LB.encodeLine(seg), 'a one-step line without a rest is not pinned');
+  const withRest = LB.validationLine(seg, null, ['rest=atk/60//Zhur-Taa Druid']);
+  if (withRest.indexOf(';seq=') < 0 || !withRest.endsWith('|rest=atk/60//Zhur-Taa Druid'))
+    fails.push(`a stated rest does not ride the pin: ${withRest}`);
+  // Pruning: a committed entry realises the first planned item of its kind and name; attacks leave after combat;
+  // a dependent's binding is re-based.
+  const pr = LB.pruneRest(planned, [{ name: 'Gold Rush', kind: 'nonpermanent', num: 90 }], false);
+  eq(pr.map(q => q.name), ['Clue Token', 'Clue Token', 'Llanowar Elves', 'Zhur-Taa Druid'], 'prune realised cast');
+  eq(pr[1].bindPlanned, 0, 'prune re-bases a dependent');
+  eq(LB.pruneRest(planned, [], true).some(q => q.kind === 'atk'), false, 'attacks leave after combat');
+  // Removing the token removes the activation bound to it.
+  eq(LB.removePlannedAt(planned, 1).map(q => q.name), ['Gold Rush', 'Llanowar Elves', 'Zhur-Taa Druid'], 'remove takes dependents');
+  // Oracle parsing.
+  const maze = LB.oracleAbilities("{T}: Add {C}.\n{3}, {T}: Return Maze's End to its owner's hand: Search your library for a Gate card (reminder text).");
+  eq(maze.map(a => [a.cost, a.taps, a.mana]), [['{T}', true, true], ['{3}{T}', true, false]], "Maze's End abilities");
+  eq(LB.oracleCyclingCost('Flying\nCycling {U} (reminder)'), '{U}', 'cycling cost');
+  eq(LB.oracleCyclingCost('Cycling—Pay 2 life.'), '', 'life cycling');
+  eq(LB.oracleCyclingCost('Flying'), null, 'no cycling');
+  return fails;
+}
+
 function checkPhysicalFreeSources() {
   const fails = [];
   const check = (condition, message) => { if (!condition) fails.push(message); };
@@ -1807,7 +1869,11 @@ function main() {
   fetchSuspendFails.forEach(m => console.log(`  FAIL  fetch suspend: ${m}`));
   console.log(`Viewer fetch suspend route: ${fetchSuspendFails.length ? 'WRONG' : 'land, crack, suspend become three payable segments'} ` +
               `(${fetchSuspendFails.length} FAIL)`);
-  return (fail + freeSourceFails.length + dimFails.length + repFails.length + digFails.length + landFails.length + sacFails.length + borosFails.length + exproFails.length + verbFails.length
+  const restFails = checkStatedRest();
+  restFails.forEach(m => console.log(`  FAIL  stated rest: ${m}`));
+  console.log(`Viewer stated rest: ${restFails.length ? 'WRONG' : 'later queue + planned entries ride the pin as rest= tokens; an empty rest sends nothing'} ` +
+              `(${restFails.length} FAIL)`);
+  return (fail + restFails.length + freeSourceFails.length + dimFails.length + repFails.length + digFails.length + landFails.length + sacFails.length + borosFails.length + exproFails.length + verbFails.length
           + mixFails.length + hostFails.length + stackFails.length + macroFails.length
           + tapFails.length + topFails.length + topSpellFails.length + posFails.length + kickFails.length + bbFails.length + setKickFails.length + morphFails.length
           + suspendFails.length + fetchSuspendFails.length + teamPumpFails.length + landAfterFails.length + karooFails.length + seqFails.length + shrinkFails.length + segFails.length) ? 1 : 0;

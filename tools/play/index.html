@@ -61,6 +61,7 @@
       background:#1f2530; border:1px solid var(--good); border-radius:9px; padding:9px 12px;
       box-shadow:0 -6px 18px rgba(0,0,0,.45); }
   #planbar .lbl { font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--good); font-weight:600; }
+  #planbar .chip.planned { border-style:dashed; opacity:.85; }
   /* COMBO OFF sits at the RIGHT END of the board's own control row (margin-left:auto), where the
      eye already is while playing the turn. Gold and pulsing because it appears only when the
      engine has VERIFIED this turn wins -- it is never merely a suggestion. */
@@ -744,6 +745,13 @@ let S = { choices:[], history:[], decision:null, prev:null, over:false, result:n
           // a repeat acts on the line the human has already built, so it needs no board click and
           // must not change what one does.
           repeatPick:null,
+          // THE STATED REST (docs/design/viewer-partial-line-payment-2026-12-25.md): `rest` is the PLANNED list --
+          // entries that commit nothing (an attack, a card a tutor will find, the permanent a queued cast makes, a
+          // token, a graveyard card, a known top card, a hand card held for after a draw). Each commit sends it, after
+          // the later queued segments, as `rest=` tokens; the engine pays the segment so the rest stays payable. An
+          // OPTIONAL override (USER 2026-12-25): with nothing planned the commit is exactly as before. `restKey` = the
+          // turn the list belongs to (a new turn clears it); `planPick` = the open "Plan ahead" picker.
+          rest:[], restKey:null, planPick:null, planCards:null,
           // LOOP the last K COMMITTED lines. `committed` is the per-segment history the loop reads
           // ({at, turn, entries}); `loopPick` is the open two-step dialog ({k:null} = "how many
           // lines?", {k:N} = "how many times?"); `macroRun` describes an expansion currently
@@ -2245,6 +2253,111 @@ function renderRepeatPicker(){
   });
 }
 
+// ---- PLAN AHEAD: the stated rest's planned list (docs/design/viewer-partial-line-payment-2026-12-25.md) -------
+// An OPTIONAL override, never a required step (USER 2026-12-25: "we should have defaults for this and only use it when
+// needed. If the user doesn't choose the engine can just do so."). Unobtrusive by design: one ghost button, and chips
+// that read "planned" after the queue. Nothing planned is ever performed; it only makes the engine pay what you commit
+// so that it stays payable.
+function plannedChipsHtml(){
+  const list = S.rest || [];
+  const chips = list.map((it, k) =>
+    `<span class="chip planned" title="Planned, not queued: it commits nothing. The engine pays what you commit so that this stays payable."><span class="n">·</span>`+
+    `<span class="nm">${esc(LB.plannedLabel(it, list))}</span><span class="x" data-rmrest="${k}">✕</span></span>`).join('');
+  const btn = `<button id="planahead" class="ghost" title="Optional. Tell the engine what you plan to do LATER this turn -- attack with a creature, cast the card a tutor will find, activate the permanent a queued spell makes, cast a card held for after a draw -- so it pays this line without spending what that needs. Nothing planned is performed.">＋ Plan ahead</button>`;
+  return (chips ? `<span class="lbl">Planned</span><div class="chips">${chips}</div>` : '') + btn;
+}
+function openPlanPicker(){
+  S.planPick = { step:'menu' };
+  const me = (S.decision && S.decision.me) || {};
+  const names = (me.battlefield||[]).map(p=>p.name).concat((me.hand||[]).map(c=>c.name), (me.graveyard||[]).map(c=>c.name||String(c)));
+  loadPlanCards(names).then(()=>{ if (S.planPick) renderBoard(); });
+  renderBoard();
+}
+// The library's CONTENTS as far as the viewer can tell: the deck list minus the cards of ours it can see (hand,
+// battlefield, graveyard, exile). Never an order: a top-N look cannot be named ahead.
+function libraryContents(){
+  const me = (S.decision && S.decision.me) || {};
+  const seen = {};
+  const see = n => { if (n) seen[n] = (seen[n]||0) + 1; };
+  (me.hand||[]).forEach(c=>see(c.name)); (me.battlefield||[]).forEach(p=>{ if (!p.is_token) see(p.name); });
+  (me.graveyard||[]).forEach(c=>see(c.name||String(c))); (me.exile_cards||[]).forEach(c=>see(c.name));
+  const out = [];
+  ((S.planCards && S.planCards.deck) || []).forEach(c => { const n = c.count - (seen[c.name]||0); if (n > 0) out.push(c.name); });
+  return out;
+}
+const PLAN_TOKENS = [ { name:'Clue Token', cost:'{2}' }, { name:'Food Token', cost:'{2}{T}' }, { name:'Blood Token', cost:'{1}{T}' } ];
+function planPickerHtml(){
+  const pk = S.planPick, me = (S.decision && S.decision.me) || {};
+  const list = S.rest || [];
+  const btn = (attrs, label) => `<button class="ghost" ${attrs}>${esc(label)}</button>`;
+  let h = `<h3>Plan ahead (optional)</h3>`;
+  if (pk.step === 'ability') {
+    const f = planFacts(pk.name);
+    const abs = f ? LB.oracleAbilities(f.oracle).filter(a => !a.mana) : [];
+    h += `<div class="sub">Which ability of ${esc(pk.name)} do you plan to activate?</div><div class="pbtns" style="margin-top:8px;flex-wrap:wrap">`;
+    abs.forEach((a, i) => { h += btn(`data-plab="${i}"`, a.text.length > 90 ? a.text.slice(0, 88) + '…' : a.text); });
+    if (!abs.length) h += `<span class="sub">No activated ability found in the card data.</span>`;
+    return h + `<span class="spacer"></span><button class="ghost" data-plcancel="1">Back</button></div>`;
+  }
+  h += `<div class="sub">Name something you plan to do LATER this turn. It is never performed for you: the engine only pays the line you commit so that it stays payable. Leave this empty and the engine pays as it always has.</div>`;
+  const sec = (title, inner) => inner ? `<div style="margin-top:10px"><b>${esc(title)}</b><div class="pbtns" style="flex-wrap:wrap;margin-top:4px">${inner}</div></div>` : '';
+  // Attack with: an untapped creature of ours.
+  const atk = (me.battlefield||[]).filter(p => p.power != null && !p.tapped)
+    .map(p => btn(`data-pl="${esc(JSON.stringify({kind:'atk', name:p.name, num:p.num}))}"`, `${p.name} (${p.power}/${p.toughness})`)).join('');
+  // Cast later: a hand card held for after a draw (case 2), a library card a tutor will find, a graveyard card, a known top.
+  const castOf = (name, from, num) => {
+    const f = planFacts(name); const land = f ? f.land : false;
+    return btn(`data-pl="${esc(JSON.stringify({kind: land ? 'land' : 'cast', name, num: num || 0, from}))}"`, name);
+  };
+  const hand = (me.hand||[]).map(c => castOf(c.name, 'hand', c.num)).join('');
+  const lib = [...new Set(libraryContents())].map(n => castOf(n, 'library')).join('');
+  const gy = (me.graveyard||[]).filter(c => c && c.name).map(c => castOf(c.name, 'graveyard', c.num)).join('');
+  const top = me.library_top && me.library_top.name ? castOf(me.library_top.name, 'known top') : '';
+  // Activate: a permanent of ours with an activated (non-mana) ability, or one a queued / planned cast makes.
+  const actOf = (name, bind, label) => {
+    const f = planFacts(name);
+    if (!f || !LB.oracleAbilities(f.oracle).some(a => !a.mana)) return '';
+    return btn(`data-plact="${esc(JSON.stringify(Object.assign({ name }, bind)))}"`, label || name);
+  };
+  const seenAct = new Set();
+  let acts = (me.battlefield||[]).map(p => { if (seenAct.has(p.name)) return ''; seenAct.add(p.name); return actOf(p.name, { num: p.num }); }).join('');
+  acts += (S.plan||[]).filter(p => p.kind === 'permanent').map(p => actOf(p.name, { bindNum: p.num || 0 }, p.name + ' (queued cast)')).join('');
+  acts += list.map((it, k) => it.kind === 'cast' ? actOf(it.name, { bindPlanned: k }, it.name + ' (planned cast)') : '').join('');
+  const toks = PLAN_TOKENS.map(t => btn(`data-pltok="${esc(JSON.stringify(t))}"`, t.name.replace(' Token', '') + ' ' + t.cost)).join('');
+  h += sec('Attack with', atk) + sec('Cast later from hand (after a draw, say)', hand)
+     + sec('Cast / play a card a tutor will find (library contents)', lib) + sec('Cast from the graveyard', gy)
+     + sec('Cast the known top card', top) + sec('Activate an ability', acts) + sec('Use a token a queued step makes', toks);
+  if (!S.planCards) h += `<div class="sub">Loading card data…</div>`;
+  return h + `<div class="pbtns" style="margin-top:12px"><span class="spacer"></span><button class="ghost" data-plcancel="1">Done</button></div>`;
+}
+function renderPlanPicker(){
+  const panel=$('decpanel'), back=$('decback');
+  back.className='modal'; back.style.display='block';
+  panel.className='show modal'; panel.innerHTML=planPickerHtml();
+  const add = it => { S.rest = (S.rest||[]).concat([it]); };
+  panel.querySelectorAll('[data-pl]').forEach(el => el.onclick = () => { add(JSON.parse(el.dataset.pl)); renderBoard(); });
+  panel.querySelectorAll('[data-pltok]').forEach(el => el.onclick = () => {
+    const t = JSON.parse(el.dataset.pltok);
+    add({ kind:'tok', name:t.name });
+    add({ kind:'act', name:t.name, cost:t.cost, bindPlanned:(S.rest||[]).length - 1 });
+    renderBoard(); });
+  panel.querySelectorAll('[data-plact]').forEach(el => el.onclick = () => {
+    const b = JSON.parse(el.dataset.plact);
+    const f = planFacts(b.name);
+    const abs = f ? LB.oracleAbilities(f.oracle).filter(a => !a.mana) : [];
+    if (abs.length === 1) { add(Object.assign({ kind:'act', cost: abs[0].cost }, b)); S.planPick = { step:'menu' }; }
+    else { S.planPick = Object.assign({ step:'ability' }, b); }
+    renderBoard(); });
+  panel.querySelectorAll('[data-plab]').forEach(el => el.onclick = () => {
+    const pk = S.planPick; const f = planFacts(pk.name);
+    const a = LB.oracleAbilities(f.oracle).filter(x => !x.mana)[+el.dataset.plab];
+    const it = { kind:'act', name: pk.name, cost: a.cost };
+    if (pk.num) it.num = pk.num; if (pk.bindNum) it.bindNum = pk.bindNum; if (pk.bindPlanned != null) it.bindPlanned = pk.bindPlanned;
+    add(it); S.planPick = { step:'menu' }; renderBoard(); });
+  panel.querySelectorAll('[data-plcancel]').forEach(el => el.onclick = () => {
+    S.planPick = S.planPick && S.planPick.step === 'ability' ? { step:'menu' } : null; renderBoard(); });
+}
+
 // ---- LOOP the last K COMMITTED lines (docs/design/viewer-line-macros.md) ---------------------
 // USER 2026-09-11, mid-game on EldraziDisplacerFlicker: "it would be nice if loops like kitchen
 // activate -> untap were possible to repeat".
@@ -3107,6 +3220,7 @@ function renderBoard() {
   else if (S.tapPick) renderTapPicker();          // queue-time "tap it for which mana?" (manual tap/pay)
   else if (S.repeatPick) renderRepeatPicker();    // queue-time "repeat the block how many times?" (line macros)
   else if (S.loopPick) renderLoopPicker();        // queue-time "loop the last K committed lines ×N?" (line macros)
+  else if (S.planPick) renderPlanPicker();        // "Plan ahead": add a demand-only item to the stated rest
   // NO panel for "equip all free": it targets ON THE BOARD (see toggleFreeEquipMode). A modal is
   // exactly what the player does not want here -- the choice is about which body on the board
   // receives the pieces, and a modal both hides the board and covers it.
@@ -3239,6 +3353,7 @@ function renderPlanbar() {
     (loopAvailable()?`<button id="loopp" class="ghost" title="Repeat the last lines you committed this turn, N times — e.g. activate Kitchen, blink to untap, crack the Clue. They commit back to back and stop at the first iteration the board cannot pay.">⟲ Loop last lines ×N</button>`:'')+
     `<span class="lbl">Turn plan</span>`+
     (empty?`<span class="empty">double-click or drag cards in hand to build a line</span>`:`<div class="chips">${chips}${leChip}</div>`)+
+    plannedChipsHtml()+
     tip+
     // "EQUIP ALL FREE TO X" (USER 2026-10-02). Sits with ⚡ Combo Off at the END of the plan bar --
     // "it should be somewhere on the right, but not in the history panel, just like Combo Off" --
@@ -3253,6 +3368,8 @@ function renderPlanbar() {
   if ($('clearp')) $('clearp').onclick = clearPlan;
   if ($('repeatp')) $('repeatp').onclick = ()=>{ S.repeatPick = true; renderBoard(); };
   if ($('loopp'))   $('loopp').onclick   = ()=>{ S.loopPick = { k:null }; renderBoard(); };
+  if ($('planahead')) $('planahead').onclick = openPlanPicker;
+  pb.querySelectorAll('.x[data-rmrest]').forEach(x=>x.onclick=()=>{ S.rest = LB.removePlannedAt(S.rest||[], +x.dataset.rmrest); renderBoard(); });
   if ($('freeeq'))  $('freeeq').onclick  = ()=>{ toggleFreeEquipMode(); };
   pb.querySelectorAll('.x[data-rm]').forEach(x=>x.onclick=()=>removePlanAt(+x.dataset.rm));
   // Aura chips: drag onto a creature in the field to (re)assign the enchant target (routes through
@@ -3930,7 +4047,7 @@ async function commitLine() {
   const segs = LB.encodeSegments(S.plan);
   S.segmentsLeft = segs.length - 1;
   const seg0 = LB.segmentParts(S.plan)[0] || [];
-  const line = LB.validationLine(seg0, segmentNeed(seg0));
+  const line = LB.validationLine(seg0, segmentNeed(seg0), segmentRest(seg0));
   const res=await post('/api/validate', cfg({ line }));
   S.busy=false;
   if (res.kind==='validation') return handleVerdict(res, line);
@@ -4321,6 +4438,45 @@ function validationPlanView(v, idx) {
 function segmentNeed(seg){
   return LB.untapNeedToken((S.plan||[]).filter(p => (seg||[]).indexOf(p) < 0), entryPips);
 }
+// THE STATED REST of a committing segment (LB.restTokens): the queued entries behind it, then the planned list.
+// ONE function for the commit's pin and the validation's `seq=`, like segmentNeed.
+function segmentRest(seg){
+  return LB.restTokens((S.plan||[]).filter(p => (seg||[]).indexOf(p) < 0), S.rest || [], restCostInfo());
+}
+// Costs as text for the rest: an activation's enumerated `activation_cost` plus {T} when the card's oracle ability
+// with that mana cost taps (from /api/plan-cards); a cycle's cost from the card data (the engine reads it itself when
+// this is empty).
+function planFacts(name){ return (S.planCards && S.planCards.facts && S.planCards.facts[name]) || null; }
+function restCostInfo(){
+  return {
+    activationCost: p => {
+      const want = p.src || p.name;
+      let mana = '';
+      for (const pl of ((S.decision && S.decision.plans) || [])) {
+        for (const a of (pl.actions || [])) {
+          if (a && a.activate && (a.activate_source || a.card) === want && (!p.srcNum || !a.src_num || a.src_num === p.srcNum)) {
+            mana = a.activation_cost || ''; break;
+          }
+        }
+        if (mana) break;
+      }
+      const f = planFacts(want);
+      const ab = f ? LB.oracleAbilities(f.oracle).find(x => !x.mana && x.taps && x.cost.replace('{T}', '') === mana) : null;
+      return ab ? mana + '{T}' : mana;
+    },
+    cyclingCost: name => { const f = planFacts(name); return f && f.cycling != null ? f.cycling : ''; },
+  };
+}
+// /api/plan-cards, once per deck: the deck list (library CONTENTS) and each card's cost / oracle / type facts.
+function loadPlanCards(names){
+  const d = selDeck();
+  const key = d.deck + '|' + (d.version || '');
+  if (S.planCards && S.planCards.key === key && !(names||[]).some(n => !(n in (S.planCards.facts||{})))) return Promise.resolve(S.planCards);
+  const q = `/api/plan-cards?deck=${encodeURIComponent(d.deck)}${d.version ? `&version=${encodeURIComponent(d.version)}` : ''}`
+          + ((names||[]).length ? `&names=${encodeURIComponent(names.join('|'))}` : '');
+  return fetch(q).then(r => r.json()).then(j => { S.planCards = { key, deck: j.deck || [], facts: j.facts || {} }; return S.planCards; })
+    .catch(() => { S.planCards = { key, deck: [], facts: {} }; return S.planCards; });
+}
 function applyAccepted(planIndex, label, planView) {
   const sourceView = validationPlanView(S.lastValidation, planIndex) || planView || planByIndex(S.decision, planIndex);
   const sourceActions = (sourceView && sourceView.actions) || [];
@@ -4427,8 +4583,10 @@ function applyAccepted(planIndex, label, planView) {
   // iteration instead of raw yield. Rides the same list as the taps, for the same reasons.
   // Empty continuation -> empty token -> omitted.
   const need = segmentNeed(seg0);
-  const withNeed = a => need ? a.concat([need]) : a;
-  if (dec0 && dec0.main_ordinal != null && (LB.sequencePinned(seg0) || need)) {
+  // ...and the STATED REST: the later queued segments and the planned list, as `rest=` tokens (empty: no token).
+  const restToks = segmentRest(seg0);
+  const withNeed = a => (need ? a.concat([need]) : a).concat(restToks);
+  if (dec0 && dec0.main_ordinal != null && (LB.sequencePinned(seg0) || need || restToks.length)) {
     coKey = String(dec0.main_ordinal);
     (S.castOrder=S.castOrder||{})[coKey] = withNeed(['**'].concat(LB.sequenceTokens(seg0)));
   }
@@ -4455,6 +4613,8 @@ function applyAccepted(planIndex, label, planView) {
   // identical to the old filter for a multi-land line, which is the only shape that had segments).
   if (chaining) { S.plan = LB.dropFirstSegment(S.plan); }
   else          { S.plan=[]; }
+  // A planned item this segment realised leaves the planned list (LB.pruneRest).
+  if ((S.rest||[]).length) { S.rest = LB.pruneRest(S.rest, seg0, false); }
   if (!S.plan.length) { S.macroRun = null; }   // the whole expansion landed -> nothing left to report
   S.leMode=false; S.vialMode=null; S.blinkMode=null;
   renderHistory(); hideVerdict(); step();
@@ -7932,6 +8092,10 @@ function advanceTo(dec) { (dec&&dec.mdfc_backs||[]).forEach(n=>MDFC_BACKS.add(n)
   // from this decision's offers), so carrying it across a new decision would leave the button
   // reading "pick a creature" over a board where nothing is a legal host -- an armed dead control.
   S.decision=dec; S.over=false; S.result=null; S.leMode=false; S.vialMode=null; S.blinkMode=null; S.repeatPick=null; S.loopPick=null; S.freeEquipPick=false; S.variantTargetPick=null; S.boardSel=null; S._selFor=null;
+  // The PLANNED list (stated rest) belongs to its turn; an attack in it is over once a post-combat frame arrives.
+  S.planPick=null;
+  if (dec && turnKey(dec) !== S.restKey) { S.rest = []; S.restKey = turnKey(dec); }
+  else if (dec && dec.phase === 'post_main' && (S.rest||[]).some(it => it.kind === 'atk')) { S.rest = LB.pruneRest(S.rest, [], true); }
   // When THIS frame arrived, and a fresh pass-arm. Both belong to the frame: `frameAt` is what makes
   // "that click landed right after your line committed" answerable at all, and an arm raised on the
   // previous frame describes a pool that no longer exists (see passNeedsConfirm).

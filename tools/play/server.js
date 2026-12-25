@@ -83,6 +83,44 @@ const SEARCH_DEFAULTS = process.env.PLAY_SEARCH_DEFAULTS !== '0';   // see build
 
 // ---- helpers ---------------------------------------------------------------------
 
+// THE STATED REST's card facts (docs/design/viewer-partial-line-payment-2026-12-25.md): the deck's main-zone card names
+// and counts, each with what the "Plan ahead" picker needs from cards.json -- its cost, oracle text (the picker parses
+// the activated abilities and the cycling cost out of it with linebuild.js), and whether it is a land / creature /
+// permanent. Library CONTENTS only (the viewer subtracts the cards it can see); never an order.
+function deckListOf(deckPath) {
+  const txt = fs.readFileSync(deckPath, 'utf8');
+  const out = [];
+  if (/\.cod$/i.test(deckPath)) {
+    const main = (/<zone name="main">([\s\S]*?)<\/zone>/.exec(txt) || [null, txt])[1];
+    const re = /<card number="(\d+)" name="([^"]+)"/g; let m;
+    while ((m = re.exec(main))) { out.push({ name: m[2].replace(/&apos;/g, "'").replace(/&amp;/g, '&'), count: +m[1] }); }
+  } else {
+    for (const line of txt.split(/\r?\n/)) {
+      if (/^\s*(sideboard|SB:)/i.test(line)) break;
+      const m = /^\s*(\d+)x?\s+(.+?)\s*$/.exec(line);
+      if (m) out.push({ name: m[2], count: +m[1] });
+    }
+  }
+  return out;
+}
+let PLAN_CARDS_DB = null;
+function planCardFacts(name) {
+  if (!PLAN_CARDS_DB) {
+    PLAN_CARDS_DB = new Map();
+    try {
+      const d = JSON.parse(fs.readFileSync(CARDS_JSON, 'utf8'));
+      for (const c of (d.cards || [])) PLAN_CARDS_DB.set(c.name, c);
+    } catch (e) { /* an unreadable cards.json: the picker shows names only */ }
+  }
+  const c = PLAN_CARDS_DB.get(name);
+  if (!c) return { name };
+  const types = Array.isArray(c.types) ? c.types : String(c.types || '');
+  const has = t => (Array.isArray(types) ? types.includes(t) : types.indexOf(t) >= 0);
+  return { name, cost: c.mana_cost || '', oracle: c.oracle_text || '', land: has('Land'), creature: has('Creature'),
+           permanent: !has('Instant') && !has('Sorcery'),
+           cycling: (c.parameters && typeof c.parameters === 'object' && c.parameters.cycling_cost != null)
+             ? String(c.parameters.cycling_cost) : null };
+}
 function sendJson(res, code, obj) {
   const body = JSON.stringify(obj);
   res.writeHead(code, { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) });
@@ -1621,6 +1659,21 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/decks') {
       return sendJson(res, 200, { decks: listDecks(), binExists: fs.existsSync(BIN),
                                   serverApi: SERVER_API, referenceSafety: referenceSafetyState() });
+    }
+    if (req.method === 'GET' && url.pathname === '/api/plan-cards') {
+      // The "Plan ahead" picker's card facts: the deck list (library CONTENTS, never order) and, for each name it
+      // or the caller's `names` (comma-free: '|'-separated) asks about, the cards.json facts (planCardFacts).
+      try {
+        const { deckPath } = resolveDeck(url.searchParams.get('deck'), url.searchParams.get('version'));
+        const deck = deckListOf(deckPath);
+        const names = new Set(deck.map(c => c.name));
+        for (const n of String(url.searchParams.get('names') || '').split('|')) if (n) names.add(n);
+        const facts = {};
+        for (const n of names) facts[n] = planCardFacts(n);
+        return sendJson(res, 200, { deck, facts });
+      } catch (e) {
+        return sendJson(res, 200, { deck: [], facts: {}, error: String(e && e.message || e) });
+      }
     }
     if (req.method === 'GET' && url.pathname === '/api/reference-exists') {
       // Does a saved reference game already exist for this (deck, seed, game#)? The top bar shows a
