@@ -650,12 +650,18 @@ void Exchange::FinishResolve(GameState& x, GameState* y, Node& n, const ExObj& t
     // Its effects: in X's state, then in Y's (queued). X's life lost to a Y object is the window's x_dmg.
     const int life0 = x.players[0].life;
     if (top.ctrl == 1) { n.fin.drop.insert(n.fin.drop.end(), o.drop_spell_targets.begin(), o.drop_spell_targets.end()); }
+    // Duel sweep 2 fix 4 (3), moved here from the one-level apply_pair (PREMERGE-INT): a Chain Lightning copy whose
+    // target left as it became the target FIZZLES (CR 608.2b; opresp::t_chain_copy_resolved == 0): it does not resolve,
+    // so nobody may copy it on -- no copy-back follow-up, and the chain passes to nobody (the executor's
+    // ContinueChainLightning is skipped the same way).
+    opresp::t_chain_copy_resolved = -1;
     if (o.resolve_with_departures)
     {
         o.resolve_with_departures(x, n.fin.departed);
         n.fin.departures = true;
     }
     else if (o.resolve) { o.resolve(x); }
+    const bool copy_fizzled = o.chain_hit >= 0 && opresp::t_chain_copy_resolved == 0;
     if (top.ctrl == 1 && x.players[0].life < life0) { n.fin.x_dmg += life0 - x.players[0].life; }
     if (o.resolve_own)
     {
@@ -696,7 +702,7 @@ void Exchange::FinishResolve(GameState& x, GameState* y, Node& n, const ExObj& t
             LeaveStack(x, y, n, *t, CounterDest(o));
         }
     }
-    if (o.chain_hit >= 0) { n.fin.chain_last = o.chain_hit; }
+    if (o.chain_hit >= 0) { n.fin.chain_last = copy_fizzled ? -1 : o.chain_hit; }
     LeaveStack(x, y, n, top, kGraveyard);
     if (lim_.sba_each)
     {
@@ -719,7 +725,7 @@ void Exchange::FinishResolve(GameState& x, GameState* y, Node& n, const ExObj& t
         dec = o.push_decider >= 0 ? o.push_decider : top.ctrl;
         may = o.push_may;
     }
-    else { fu = sp_.FollowUps(x, top, dec, may); }
+    else if (!copy_fizzled) { fu = sp_.FollowUps(x, top, dec, may); }   // a fizzled copy hands on no copy-back
     if (!fu.empty() && dec >= 0)
     {
         Pending p;

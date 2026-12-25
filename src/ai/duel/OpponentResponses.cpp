@@ -3751,7 +3751,8 @@ void ResolveChainCopy(GameState& g, int caster, const CardDefinition& def, const
     const bool lost0 = g.opponent_lost_life_this_turn;
     {
         NoncombatTriggerScope scope(g);
-        (void)ResolveFixedBurnPin(g, caster, def, pin, def.params.damage);
+        // False = the copy fizzled (CR 608.2b): reported to the driver, whose chain then ends (t_chain_copy_resolved).
+        t_chain_copy_resolved = ResolveFixedBurnPin(g, caster, def, pin, def.params.damage) ? 1 : 0;
     }
     if (caster != g.active_player_index) { g.opponent_lost_life_this_turn = lost0; }
     g.noncombat_trigger_depth = depth;

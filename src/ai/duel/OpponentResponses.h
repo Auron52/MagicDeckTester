@@ -199,4 +199,10 @@ void ExchangeMenu(const duelresp::ExchangeCtx& c, std::vector<duelresp::Option>&
 //                         may only restrict or order, and the choice is searched exactly as a window's.
 unsigned TriggerWindowKinds(const GameState& own);
 void TriggerMenu(const duelresp::MenuCtx& c, std::vector<duelresp::Option>& out);
+// Did the last Chain Lightning copy resolved on this thread (a ChainCopyMenu / ChainCopyBacks option's resolve) resolve?
+// 1 yes, 0 it FIZZLED (its only target was illegal on resolution -- a Phantasmal Image copy sacrificed as it became the
+// target, a creature that left: CR 608.2b), -1 no copy since the driver's reset. A fizzled copy does not resolve, so
+// nobody may copy it on (the chain ends there: the executor's ContinueChainLightning is skipped the same way). The
+// exchange (DuelExchange.cpp FinishResolve) resets it before an object's resolve and reads it after.
+inline thread_local int t_chain_copy_resolved = -1;
 }  // namespace opresp
