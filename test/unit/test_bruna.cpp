@@ -2,6 +2,7 @@
 // puts, the CR 704.5m orphaned-Aura SBA (incl. the legend rule), Almost Perfect's layer-7b base set,
 // Glittering Wish's multicolour filter, Somberwald Sage's creature-only float, Bruna's attack-trigger
 // gather (and its provider dominance collapse), Colossification's ETB tap, and Arcanum Wings' swap.
+#include "ai/LinePayProbe.h"   // linepay::LiveForce: the retired rung, pinned with the line payer off
 #include <doctest/doctest.h>
 
 #include "ai/DecisionProviders.h"
@@ -282,6 +283,9 @@ TEST_CASE("Bruna: the Sage's burst takes the colour the line's unrestricted sour
 // creature-only reserve and stranded the noncreature spell that followed.
 TEST_CASE("Bruna: a creature payment's over-produced unit stays GENERAL when the Sage's units fit the bill")
 {
+    // The rung's own behaviour, as it runs with the line payer off and under the NC guard: outside NC the line payer
+    // owns the line and the rung is retired (linepay::RungsRetired, logs/line-payer/standdown-report.md).
+    linepay::LiveForce rung_pin(0);
     SUBCASE("s30051277 T3: Bruna, then Glittering Wish {G}{W}")
     {
         BoardBr b;

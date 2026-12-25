@@ -281,6 +281,9 @@ TEST_CASE("Niv payment hole 1: a floated Generator Servant no longer disables th
 
 TEST_CASE("Niv payment hole 1: the counted float keeps Generator Servant's haste tag as {C} in the pre-load")
 {
+    // The rung's own behaviour, as it runs with the line payer off and under the NC guard: outside NC the line payer
+    // owns the line and the rung is retired (linepay::RungsRetired, logs/line-payer/standdown-report.md).
+    linepay::LiveForce rung_pin(0);
     // Prepay directly: the pre-load must leave the tagged {C} AS {C} (not laundered into the generic
     // `wild`), so TakeHasteFloatForCreatureSpell still finds a tagged unit when Niv is cast.
     GameState s = Board71009();
@@ -427,6 +430,9 @@ TEST_CASE("Niv payment hole 2: a rock that can feed the ramp filter itself keeps
 // 591). The shared payer now holds Massif out of Unearth's payment: #11's free {C} feeds #9.
 TEST_CASE("Any-colour filter feed: Capital City feeds Capital City and keeps Massif's {W} for the line (Fluctuator s30003033 T3)")
 {
+    // The rung's own behaviour, as it runs with the line payer off and under the NC guard: outside NC the line payer
+    // owns the line and the rung is retired (linepay::RungsRetired, logs/line-payer/standdown-report.md).
+    linepay::LiveForce rung_pin(0);
     GameState s = FreshNp(3);
     PutNp(s, "Glittering Massif", 34);
     PutNp(s, "Capital City", 11);

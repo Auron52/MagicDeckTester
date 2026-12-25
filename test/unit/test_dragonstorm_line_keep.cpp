@@ -240,6 +240,9 @@ TEST_CASE("Dragonstorm line keep: s30152662 T5 -- Irencrag is paid from the floa
 // pays Irencrag with the Bazaar and the Needle and keeps the {B} floating.
 TEST_CASE("Dragonstorm line keep: s30087280 T4 -- the floating {B} is kept through Irencrag for Kolaghan")
 {
+    // The rung's own behaviour, as it runs with the line payer off and under the NC guard: outside NC the line payer
+    // owns the line and the rung is retired (linepay::RungsRetired, logs/line-payer/standdown-report.md).
+    linepay::LiveForce rung_pin(0);
     GameState s0 = BaseDlk(4);
     PutDlk(s0, "Mercadian Bazaar", 22).storage_counters = 2;
     PutDlk(s0, "Sandstone Needle", 46).tapped = true;
@@ -454,6 +457,9 @@ TEST_CASE("Dragonstorm line keep: s30129376 T4 -- no noncreature cast is left af
 // Mountain pays one generic, two {B} pay the rest, one {B} floats on to Kolaghan. (Traced in game: MTG_DS2_PAYDBG.)
 TEST_CASE("Dragonstorm line keep: s30120119 T6 -- Apex taps the Mountain and the Bloom's {B} floats to Kolaghan")
 {
+    // The rung's own behaviour, as it runs with the line payer off and under the NC guard: outside NC the line payer
+    // owns the line and the rung is retired (linepay::RungsRetired, logs/line-payer/standdown-report.md).
+    linepay::LiveForce rung_pin(0);
     GameState s0 = BaseDlk(6);
     PutDlk(s0, "Mountain", 31).tapped = true;
     PutDlk(s0, "Mountain", 26);
@@ -483,6 +489,9 @@ TEST_CASE("Dragonstorm line keep: s30120119 T6 -- Apex taps the Mountain and the
 // seven, Dragonstorm, every red cast reduced by the Ruby) pays the rest. (Traced in game: MTG_DS2_PAYDBG.)
 TEST_CASE("Dragonstorm line keep: s30152803 T4 -- the first Song taps both Mountains and the Bloom's {B} floats to Kolaghan")
 {
+    // The rung's own behaviour, as it runs with the line payer off and under the NC guard: outside NC the line payer
+    // owns the line and the rung is retired (linepay::RungsRetired, logs/line-payer/standdown-report.md).
+    linepay::LiveForce rung_pin(0);
     GameState s0 = BaseDlk(4);
     PutDlk(s0, "Mountain", 33);
     PutDlk(s0, "Mountain", 27);
@@ -510,6 +519,9 @@ TEST_CASE("Dragonstorm line keep: s30152803 T4 -- the first Song taps both Mount
 // nets them, red pays both generic, and the {B} floats on for Kolaghan.
 TEST_CASE("Dragonstorm line keep: s30093026 T4 -- Song's own red nets the later red, the scarce drain keeps the {B}")
 {
+    // The rung's own behaviour, as it runs with the line payer off and under the NC guard: outside NC the line payer
+    // owns the line and the rung is retired (linepay::RungsRetired, logs/line-payer/standdown-report.md).
+    linepay::LiveForce rung_pin(0);
     GameState s0 = BaseDlk(4);
     PutDlk(s0, "Mountain", 28).tapped = true;
     PutDlk(s0, "Mercadian Bazaar", 24).tapped = true;

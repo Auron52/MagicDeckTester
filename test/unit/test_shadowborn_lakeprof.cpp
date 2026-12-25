@@ -4,6 +4,7 @@
 //     the payer cracks Lake of the Dead / Lotus Bloom only when a cost cannot be paid without it.
 //   * MTG_PROFANE_RESOLVE_FAN -- Profane Tutor's off-suspend fetch is decided where the search crosses
 //     into the upkeep it resolves at (BoundaryFan), never staged as a main-phase plan variant.
+#include "ai/LinePayProbe.h"   // linepay::LiveForce: the retired rung, pinned with the line payer off
 #include <doctest/doctest.h>
 
 #include "ai/DecisionProviders.h"
@@ -522,6 +523,9 @@ TEST_CASE("Profane fetch: the executor's resolution node decides an UNCOVERED se
 
 TEST_CASE("On-demand Lake: a held payment that strands the line's {R} gives way to a payment that keeps it")
 {
+    // The rung's own behaviour, as it runs with the line payer off and under the NC guard: outside NC the line payer
+    // owns the line and the rung is retired (linepay::RungsRetired, logs/line-payer/standdown-report.md).
+    linepay::LiveForce rung_pin(0);
     // MTG_ONDEMAND_KEEP_COLOUR (item D round 3): Shadowborn s30055067 T8 {Sire of Insanity + Dark Ritual} on Lake of
     // the Dead + Blood Crypt. Ritual's {B} is paid first; holding the Lake put it on the Crypt, the deck's only {R}
     // (and the Lake's only crack victim), so Sire's {R} had no source left.

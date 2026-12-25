@@ -80,14 +80,34 @@ inline thread_local int t_nc_force = -1;
 //     oracle's MinimalPayments) and every sub-mode of it.
 //   * 2026-12-25 (logs/line-payer/standdown-report.md; 12,000 held-out games, every deck net <= 0, the slower games
 //     recover at --depth 8 --budget-ms 0): MTG_SERVANT_HASTE_KEEP (HasteKeepUnits), MTG_RAMP_FILTER_C_FEED
-//     (EnumeratePlans' flat-test relabel), MTG_RAMP_FEED_ROUTE, MTG_LINE_SPARE_TIGHT and MTG_PREPAY_FLOAT_POOL (each
-//     stood down in live frames only since step 1c, by the deleted MTG_LINE_PAYER_DROP mask), the any-colour filter
+//     (EnumeratePlans' flat-test relabel), MTG_RAMP_FEED_ROUTE and MTG_PREPAY_FLOAT_POOL (each
+//     stood down in live frames only since step 1c by MTG_LINE_PAYER_DROP), the any-colour filter
 //     feed route, the owed-float keep + leftover swap, MTG_ONDEMAND_KEEP_COLOUR / MTG_ONDEMAND_LUMP_KEEP_OWED,
-//     MTG_UNSEEN_KEEP_SCARCE, the exact line float, MTG_LINE_SPARE_GENERIC_FIRST and the scarce-colour hold mask.
+//     MTG_UNSEEN_KEEP_SCARCE and the exact line float.
+//     NOT retired, because the line payer does not realise their hole in every frame (full unit target): the scarce-
+//     colour hold mask (EDF Cloud of Faeries + Wild Growth onto a land: the payer does not model a land Aura's host
+//     hold; test_line_generic.cpp) and MTG_LINE_SPARE_GENERIC_FIRST + MTG_LINE_SPARE_TIGHT (a breakpoint continuation
+//     whose rest ends in a creature Aura; test_mana_oracle.cpp, Auras Kor draw).
 //     NOT retired, because part of their hole is a demand the line payer does not carry: the scaled-land feed route
 //     (MTG_SCALED_ROUTE_ACTS protects the line's ACTIVATIONS, e.g. Maze's End's {3}) and MTG_LINE_FLOAT_TAP_FIRST
 //     (its plan also carries MTG_DIG_FLOAT_HAND_DEMAND, a held card outside the line, and MTG_LINE_FLOAT_UNSEEN_GUARD).
 bool RungsRetired();
+// THE LIVE-FRAME DROP (step 1c C; MTG_LINE_PAYER_DROP, a bitmask, DEFAULT kDropAdopted; =0 = the rung as before). Only
+// MTG_LINE_SPARE_TIGHT is left: it stands down where the line payer can repair the payment it protected (a payment inside
+// a live, restartable apply or a walk's pass 2 on that board, outside the NC guard) and runs everywhere else, because a
+// continuation of a one-cast plan needs it (test_mana_oracle.cpp, Auras Kor draw: the one-cast demand does not realise a
+// rest that ends in a creature Aura). The other step-1c bits (PREPAY_FLOAT_POOL, RAMP_FEED_ROUTE) are RungsRetired now.
+enum DropBit
+{
+    kDropSpareTight = 16,   // MTG_LINE_SPARE_TIGHT (per payment)
+    kDropAdopted = kDropSpareTight,
+};
+int DropMask();
+// CastPre..CastPost of a payment the line payer can repair (set only when DropMask() != 0).
+inline thread_local bool t_cast_live = false;
+inline bool RungDropped(int bit) { return t_cast_live && (DropMask() & bit) != 0; }
+// DropMask() when the innermost frame on `s` is a live restartable apply or walk pass 2 (not under the NC guard), else 0.
+int LiveFrameDrop(const GameState& s);
 // Diagnostic (MTG_LINE_REDUCER_KEEP_STATS's per-context split): why the innermost frame on `s` cannot restart -- 0 it
 // can (a live restartable frame), 1 line payer off, 2 backtracker busy, 3 no frame, 4 the innermost frame is another board's,
 // 5 frame disabled (records nothing), 6 the frame's apply was ineligible (no live scope), 7 restart not allowed,

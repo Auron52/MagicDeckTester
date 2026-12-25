@@ -1,5 +1,6 @@
 // Unit cover for the defects found by the USER-order audit (docs/design/dragonstorm-user-cast-order.md,
 // "Found, not fixed" -> fixed in the 2026-10-10 follow-up round). One TEST_CASE group per lever.
+#include "ai/LinePayProbe.h"   // linepay::LiveForce: the retired rung, pinned with the line payer off
 #include <doctest/doctest.h>
 
 #include "ai/AIEngine.h"
@@ -858,6 +859,9 @@ TEST_CASE("Dragonstorm: a red-only creature beside Karrthus does not hide Karrth
 
 TEST_CASE("Leftover swap: Seething Song keeps the floating {B} Karrthus owes, not the Needle's spare {R} (MTG_LEFTOVER_LINE_SWAP)")
 {
+    // The rung's own behaviour, as it runs with the line payer off and under the NC guard: outside NC the line payer
+    // owns the line and the rung is retired (linepay::RungsRetired, logs/line-payer/standdown-report.md).
+    linepay::LiveForce rung_pin(0);
     // Mana-clean s30072155 T5, {Ruby Medallion, Seething Song, Karrthus}: Ruby's {2} cracked Lotus Bloom for {B} and
     // floated one {B}. Song's {1}{R} (Ruby out) drains that {B} into its {1} and taps Sandstone Needle for {R}{R},
     // floating the second {R}; Karrthus ({3}{B}{R}{G} after Ruby) then has Unclaimed Territory for one of {B}{G}.
@@ -903,6 +907,9 @@ TEST_CASE("Leftover swap: Seething Song keeps the floating {B} Karrthus owes, no
 
 TEST_CASE("Leftover swap: Karrthus leaves the ritual's {R}{R} for Scourge, not two Blooms' spare {B}{G} (MTG_LEFTOVER_LINE_SWAP)")
 {
+    // The rung's own behaviour, as it runs with the line payer off and under the NC guard: outside NC the line payer
+    // owns the line and the rung is retired (linepay::RungsRetired, logs/line-payer/standdown-report.md).
+    linepay::LiveForce rung_pin(0);
     // Mana-clean s30074081 T4, {Desperate Ritual, Karrthus, Scourge of Valkas}, Ruby Medallion out: Desperate floats
     // {R}{R}{R}; Karrthus's {3}{B}{R}{G} drains that red into its generic and cracks both Lotus Blooms, so the leftover
     // is Bloom {B}/{G} and Scourge's {1}{R}{R}{R} has one Mountain for three red pips. Two produced colours stand in
@@ -940,6 +947,9 @@ TEST_CASE("Leftover swap: Karrthus leaves the ritual's {R}{R} for Scourge, not t
 
 TEST_CASE("Opener line keeps a floating colour the named line owes and no untapped source makes (MTG_UNSEEN_KEEP_SCARCE)")
 {
+    // The rung's own behaviour, as it runs with the line payer off and under the NC guard: outside NC the line payer
+    // owns the line and the rung is retired (linepay::RungsRetired, logs/line-payer/standdown-report.md).
+    linepay::LiveForce rung_pin(0);
     // Dragonstorm gate s30083167 T7: Desperate Ritual's Bloom crack left {B}{B}{R}{R}{R} floating; the line still casts
     // Apex of Power (an opener) and then Dragonlord Kolaghan {4}{B}{R}. Seething Song's {2}{R} drained the black first
     // (the historical WUBRG order an opener line keeps) with red sources untapped, and Kolaghan lost its {B}.

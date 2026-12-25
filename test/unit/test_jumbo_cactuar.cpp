@@ -1,3 +1,4 @@
+#include "ai/LinePayProbe.h"   // linepay::LiveForce: the retired rung, pinned with the line payer off
 #include <doctest/doctest.h>
 #include <algorithm>
 #include <set>
@@ -449,6 +450,9 @@ TEST_CASE("Jumbo Cactuar enumerates a newly hasted Arbor Elf funding Tooth and N
 
 TEST_CASE("Jumbo Zenith X payment retains green for a named Finale")
 {
+    // The rung's own behaviour, as it runs with the line payer off and under the NC guard: outside NC the line payer
+    // owns the line and the rung is retired (linepay::RungsRetired, logs/line-payer/standdown-report.md).
+    linepay::LiveForce rung_pin(0);
     LoadJumboCards();
     JumboCactuarProvider provider;
     GameState s;

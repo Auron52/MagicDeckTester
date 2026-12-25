@@ -2280,9 +2280,11 @@ void NoteLrkFire()
 void CastPre(const GameState& s, const ManaCost& bill, bool for_creature, const Card& spell, int sac_victim,
              int reserved_host, const char* name, const char* unmodeled_why, int chosen_x, bool haste_missed)
 {
+    t_cast_live = false;
     if (!On() || t_busy != 0 || t_frames.empty()) { return; }
     Frame& f = *t_frames.back();
     if (f.s != &s || f.disabled) { return; }
+    if (DropMask() != 0) { t_cast_live = LiveFrameDrop(s) != 0; }
     f.recs.emplace_back();
     Rec& r = f.recs.back();
     SnapCopy(s, r.pre);
@@ -2322,6 +2324,7 @@ void CastPre(const GameState& s, const ManaCost& bill, bool for_creature, const 
 namespace { void DemandCheck(Frame& f, const GameState& s); }
 void CastPost(const GameState& s, bool ok)
 {
+    t_cast_live = false;
     if (!On() || t_busy != 0 || t_frames.empty()) { return; }
     Frame& f = *t_frames.back();
     if (f.s != &s || !f.pending || f.disabled) { return; }
@@ -2567,6 +2570,19 @@ void DemandCheck(Frame& f, const GameState& s)
     throw Restart{};
 }
 }   // namespace
+int DropMask()
+{
+    // value-carrying bitmask (LinePayProbe.h DropBit). Default kDropAdopted (step 1c C); 0 restores the rung.
+    static const int v = EnvInt("MTG_LINE_PAYER_DROP", kDropAdopted);
+    return v;
+}
+int LiveFrameDrop(const GameState& s)
+{
+    if (!LiveOn() || t_busy != 0 || t_frames.empty()) { return 0; }
+    const Frame& f = *t_frames.back();
+    if (f.s != &s || f.disabled || f.live == nullptr || !f.live->allow || f.live->kind > 1 || NcGuardOn()) { return 0; }
+    return DropMask();
+}
 bool RungsRetired() { return LiveOn() && !NcGuardOn(); }
 int LiveFrameWhy(const GameState& s)
 {

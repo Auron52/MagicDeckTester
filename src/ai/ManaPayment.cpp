@@ -1279,7 +1279,7 @@ static std::uint64_t LineSpareSourceMask(const GameState& state, int active, boo
     // Valkyrie {2}{W} ahead of Lightstall Inquisitor {W} off Remote Farm ({W}{W}) + Sol Ring ({C}{C}) --
     // the Farm's second {W} paid Righteous's generic, Sol Ring's {C} floated, and Lightstall was dropped
     // (strict `>` read owed 1 vs supply 1 as not short).
-    const bool tight = LineSpareTightOn() && !linepay::RungsRetired();
+    const bool tight = LineSpareTightOn() && !linepay::RungDropped(linepay::kDropSpareTight);
     if (depletion_tier)
     {
         // The tier spends a COUNTER, so it is taken only when it RESCUES the line on this count: no colour is
@@ -2557,8 +2557,7 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
         // later pip OF THE DECLARED LINE can use, so it can never cost that line a cast; the human float hold
         // below still runs whenever it does not fire. test/scenarios/spirits_human_souls_flashback_pays_
         // like_autonomous.json; test/human_plan_realised_check.py walks every offered plan.
-        if (any && !paying_snow && !line_float_bypass && !feeding && LineSpareGenericFirstOn()
-            && !linepay::RungsRetired())
+        if (any && !paying_snow && !line_float_bypass && !feeding && LineSpareGenericFirstOn())
         {
             const ManaCost& lu = g_line_unpaid_cost;
             const int n = static_cast<int>(state.battlefield.size());
@@ -10903,7 +10902,6 @@ static std::uint64_t ScarceColorHoldMask(const GameState& state, const ManaCost&
                     || spirits_line;
     const bool counter_only = ScarceCounterMaskOn();
     if (!broad && !counter_only) { return 0; }
-    if (linepay::RungsRetired()) { return 0; }   // the line payer owns the line outside NC (LinePayProbe.h RungsRetired)
     const PlanTraits* pt = CurrentPlanTraits();
     if (!pt || pt->mana_casts < 2) { return 0; }
     const int n = static_cast<int>(state.battlefield.size());
