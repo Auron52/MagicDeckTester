@@ -1470,7 +1470,7 @@ INERT_PARAMS = {
     "pitch_alt_cost_life": "magnitude of the pitch alternative cost's life payment (rides pitch_alt_cost_color), no choice",
     "pitch_alt_cost_not_your_turn": "timing restriction of the pitch alternative cost, no choice",
     # W1-5 (2026-12-24).
-    "counter_target_spell_types": "Muddle the Mixture -- a target-legality filter (instant or sorcery) on the counter rider and the duel counter menus, no choice of its own",
+    "counter_target_spell_types": "Muddle the Mixture / Unwind -- a target-legality filter (instant or sorcery; W1-10 C2: \"-Name\" excludes, [\"Card\",\"-Creature\"] = noncreature) on the counter rider and the duel counter menus, no choice of its own",
     "pitch_alt_cost_subtype": "Foil -- the subtype the discard pitch must include (an Island card), a legality filter on the pitch sets, no choice of its own",
     "pitch_alt_cost_subtype_count": "Foil -- how many pitched cards must carry pitch_alt_cost_subtype, a legality magnitude, no choice",
     "gy_to_top_types": "Academy Ruins -- the card type the graveyard-to-top activation targets (Artifact); the target pick is the gy_to_top_activation_cost plan variants",

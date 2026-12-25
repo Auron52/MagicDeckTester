@@ -3794,12 +3794,18 @@ inline bool DigFilterMatches(const Card& pc, const std::vector<std::string>& typ
 // counter's counter_target_spell_types? Empty list = any spell (every counter before W1-5: true at once, byte-
 // identical). The ONE predicate both counter legality sites read: CounterRiderCanTarget (the goldfish self-target
 // rider, every collect/apply site) and OpponentResponses' CounterLegal (the duel's counter and answer menus).
+// W1-10 C2 (COUNTER TYPE NEGATION, Unwind: "Counter target NONCREATURE spell."): the list is read by the shared
+// DigFilterMatches, so an entry "-Name" EXCLUDES a spell matching Name -- ["Card","-Creature"] = any noncreature
+// spell (an artifact creature spell is a creature spell, never a target). With no "-" entry DigFilterMatches is
+// exactly the old any-match loop (same CardMatchesTypeName calls in the same order), so Muddle's
+// ["Instant","Sorcery"] and every existing list are byte-identical. The empty-list early return stays: an empty
+// list means "any spell" here, whereas DigFilterMatches over an empty list matches nothing. The loader
+// (CardDatabase.cpp, counter_target_spell_types) validates every entry against the names below, so a typo can
+// never silently make a counter untargetable.
 inline bool CounterTargetTypeOk(const CardParams& counter, const Card& spell)
 {
     if (counter.counter_target_spell_types.empty()) { return true; }
-    for (const std::string& t : counter.counter_target_spell_types)
-    { if (CardMatchesTypeName(spell, t)) { return true; } }
-    return false;
+    return DigFilterMatches(spell, counter.counter_target_spell_types);
 }
 
 // THE GRAVEYARD TYPE-NAME WALK (Mystic Sanctuary's recur-to-top names, defined up here so every reader below sees it):
