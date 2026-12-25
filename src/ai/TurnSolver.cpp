@@ -16582,25 +16582,22 @@ static bool SubsetPayableSequentialBody(const GameState& state, const std::vecto
     if (paycensus::On()) { paycensus::Record(paycensus::SPS, state, cands, sel, r, _pc_t0); }
     return r;
 }
-// MIRARI'S WAKE CAST BESIDE ANOTHER CAST (land_tap_bonus_same_as_land): 1 = the line pays, 0 = it does not, -1 = no
+// A LINE CASTING MIRARI'S WAKE (land_tap_bonus_same_as_land): 1 = the line pays, 0 = it does not, -1 = no
 // such subset, or one holding an action the walk does not model (the flat gates judge it, as before). The flat pool can
 // only credit the mirrored mana approximately (SamePlanLandTapMirrorCredit): it fixes ONE choice of lands to pay the
 // Wake with, credits a dual as free-choice, and credits two Wakes for the same lands. So it both refused lines the
-// board pays and named lines it cannot pay (a Wake with no white source; Debt beside a Wake short one {W}), whose cast
+// board pays and named lines it cannot pay (a Wake alone with no white source, its own `wild` credit read as {W}; Debt beside a Wake short one {W}), whose cast
 // the apply then dropped. The walk pays the casts in the order the apply does.
 static int MirrorSubsetVerdict(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel)
 {
-    if (sel.size() < 2) { return -1; }
     bool mirror = false;
-    int casts = 0;
     for (int j : sel)
     {
         const Action& a = cands[static_cast<std::size_t>(j)];
         if (a.kind != Action::Kind::CastFromHand || a.def == nullptr) { continue; }
-        ++casts;
         mirror = mirror || a.def->params.land_tap_bonus_same_as_land;
     }
-    if (!mirror || casts < 2 || SubsetHasUnmodelledSeqKind(state, cands, sel)) { return -1; }
+    if (!mirror || SubsetHasUnmodelledSeqKind(state, cands, sel)) { return -1; }
     return SubsetPayableSequential(state, cands, sel) ? 1 : 0;
 }
 // A burn spell can lower a later Incinerator's bill inside the same line. The
@@ -75216,7 +75213,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
             ApplyDeckCastArrangement(state, cands, arr);
             return arr != rk && SubsetPayableSequential(state, cands, sel);
         };
-        // MIRARI'S WAKE beside another cast: the walk's verdict, not the flat pool's (see MirrorSubsetVerdict). A yes also
+        // MIRARI'S WAKE in the line: the walk's verdict, not the flat pool's (see MirrorSubsetVerdict). A yes also
         // stands in for the per-colour gates below, which price the credit; the total is still a bound. Lockstep twin in
         // EnumeratePlans.
         const int mirror_verdict = combined.ManaValue() > static_cast<int>((credited ? eff : pool).Total())
@@ -105421,7 +105418,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
             if (gefcensus::On()) { GefWalkLog(state, cands, sel, pool, eff, credited, combined, ef_pips, ef_ceiling, aura_bonus, exec_feas == 1); }
             return exec_feas == 1;
         };
-        // MIRARI'S WAKE beside another cast: the walk's verdict (see MirrorSubsetVerdict; lockstep twin in
+        // MIRARI'S WAKE in the line: the walk's verdict (see MirrorSubsetVerdict; lockstep twin in
         // Solve::consider). A yes is an exec_feas yes: it overrides the flat refusal and the per-colour gates.
         if (exec_feas < 0 && combined.ManaValue() <= static_cast<int>((credited ? eff : pool).Total()))
         {
