@@ -240,6 +240,9 @@ TEST_CASE("Worldfire cont line: a continuation's Song keeps Steam Vents for its 
 // three Mountains pay Song and the {U} floats on to Ponder (CR 601.2h).
 TEST_CASE("Worldfire cont line: a continuation's Song leaves the floating {U} for its Ponder (MTG_CONT_LINE_SEQ)")
 {
+    // The rung's own behaviour, as it runs with the line payer off and under the NC guard: outside NC the line payer
+    // owns the line and the rung is retired (linepay::RungsRetired, logs/line-payer/standdown-report.md).
+    linepay::LiveForce rung_pin(0);
     // The in-game board (Worldfire s33001760 gi1760 T4, the leave-one-out oracle sample): Brainstorm paid off Saprazzan
     // Skerry floats a {U}; the red is a depletion land and a storage land, both tapped last, so the plain payment spends
     // the floating {U} on Song's generic and Ponder has none. (Three Mountains do not show it: the greedy taps them.)
@@ -290,6 +293,9 @@ TEST_CASE("Worldfire cont line: a stamped sequence binds at its cursor (LineSeqS
 // stay floating and Skerry pays Keldon's generic.
 TEST_CASE("Worldfire cont line: Keldon's generic leaves Irencrag Feat's red (MTG_LINE_SEQ_ORDER + MTG_LINE_SEQ_KEEP_MAKER)")
 {
+    // The rung's own behaviour, as it runs with the line payer off and under the NC guard: outside NC the line payer
+    // owns the line and the rung is retired (linepay::RungsRetired, logs/line-payer/standdown-report.md).
+    linepay::LiveForce rung_pin(0);
     GameState s0 = BaseWcl(4);
     PutWcl(s0, "Mountain", 24);
     PutWcl(s0, "Mountain", 25);

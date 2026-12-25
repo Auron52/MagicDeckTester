@@ -2048,6 +2048,9 @@ TEST_CASE("mana oracle: a drop on a line that has already won is DROP-COVERED")
 // would cover the drop first (in the game it did not fire), so the test isolates this one.
 TEST_CASE("mana oracle: an undeclared continuation drop whose board another menu entry reaches is DROP-COVERED")
 {
+    // The rung's own behaviour, as it runs with the line payer off and under the NC guard: outside NC the line payer
+    // owns the line and the rung is retired (linepay::RungsRetired, logs/line-payer/standdown-report.md).
+    linepay::LiveForce rung_pin(0);
     EnsureOracleCards();
     OracleEnvPin won_off("MTG_ORACLE_DROP_WON", "0");
     static const TreasureHuntProvider prov;
