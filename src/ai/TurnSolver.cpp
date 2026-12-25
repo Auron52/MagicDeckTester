@@ -48844,11 +48844,20 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             mctx.controller = state.active_player_index;
             mctx.human = HumanPlayActive();
             const int tpd = ModalModeIndex(def, ModalMode::TargetPlayerDraws);
-            // The OPPONENT target of "target player draws": the provider restricts (OpponentDrawCandidates, the Unite /
-            // Stroke precedent: by default only a decking count, USER 2026-11-17); human play is offered it always.
+            // The OPPONENT target of "target player draws" (W3-MODAL review): SEARCHED beside the self target whenever an
+            // opponent library exists (ForcedDraw is inert without one: no variant). The decking-only restriction
+            // (OpponentDrawCandidates, the Unite / Stroke precedent of USER 2026-11-17, which named Garth and Unite only)
+            // is the design's 8.3 LOSSY narrowing for these cards: a default-OFF lever, MTG_MODAL_OPP_DRAW_DECKING_ONLY
+            // (EngineFlags.h), pending data + the USER. Human play is offered it always. A DUEL side keeps the decking
+            // count only, for a STRUCTURAL reason (named partial OPP-DRAW-CARRY, ledger Q3): a non-decking forced draw on
+            // the projected library is not carried to the owner's real state (DuelChannel Diff's E8 block: a notional
+            // draw is not carried), so the line would be a silent divergence; a decking one ends the game identically.
+            const bool opp_lethal_only = ModalOppDrawDeckingOnly() || state.duel_hex_search;
             mctx.opp_draw = tpd >= 0 && (mctx.human
-                || !ResolveProvider(state).OpponentDrawCandidates(state, def, 1,
-                                                                  def.params.modal_target_player_draws).empty());
+                || (opp_lethal_only
+                        ? !ResolveProvider(state).OpponentDrawCandidates(state, def, 1,
+                                                                         def.params.modal_target_player_draws).empty()
+                        : state.opponent_library_dealt));
             auto emit_plans = [&](const CardDefinition& face, bool entwined)
             {
                 static thread_local std::vector<ModalPlan> plans;

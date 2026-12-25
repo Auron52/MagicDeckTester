@@ -847,9 +847,12 @@ rollout), so ground truth is unaffected.
 Gifts Ungiven) on its real turn, the HUMAN opponent separates the revealed cards into two piles (`fof_separate`: one
 option per distinct split, name-multiset folded, "pile A: ... | pile B: ..."; option 0 = the provider rule's split) or
 picks for it (`opp_choice_pick`). Call site: `src/duel/DuelModal.inc` OppChoiceSearch (the hook P8 left in
-`oppchoice::OpponentChooses`). The caster's own pile is P8's goldfish `fof_pile` dig prompt. Split route: the ask crosses
-as an Ask without `active` state like every duel ask. NAMED DEFERRAL: no card-image grid yet (labels only; R9 owns the
-stack panel / art).
+`oppchoice::OpponentChooses`). The caster's own pile is P8's goldfish `fof_pile` dig prompt. The in-process route
+(the viewer's default, `MTG_DUEL_VIEWER_PROC` unset / `inproc`) asks the human. NAMED DEFERRAL `opp_choice_split`: on the
+opt-in split route (`MTG_DUEL_VIEWER_PROC=split`) the decision has no wire message yet (owed with R4's `window_x_op`), so
+the human is NOT asked there: the provider rule's split is taken and the duel records the counted GAP `opp_choice_split`
+(stderr `[duel-split] ... GAP opp_choice_split`; the recording is not comparable). NAMED DEFERRAL: no card-image grid
+yet (labels only; R9 owns the stack panel / art).
 
 ## Surfacing options (viewer "⚙ Options" menu)
 

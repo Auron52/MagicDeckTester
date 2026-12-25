@@ -3700,3 +3700,22 @@ inline Trunc& Last()
     return t;
 }
 }   // namespace viewerplancap
+
+// MTG_MODAL_OPP_DRAW_DECKING_ONLY (DEFAULT OFF; =1 enables) -- W3-MODAL review. The OPPONENT as the target of a modal
+// "target player draws" mode (ModalMode::TargetPlayerDraws: Archmage's Charm, Sublime Epiphany) is offered to the
+// autonomous search ONLY when the draw decks them. This is the 8.3 "NOT sound" narrowing of
+// docs/design/duel-control-response-architecture.md (ledger Q3: a multi-turn deck-out set-up, a self-decking-safe
+// cast, a cast trigger are all lines it removes), so it waits for data + the USER's agreement and ships OFF: by
+// default BOTH targets are searched whenever the opponent target exists. Human play always sees both (never read for
+// a human). ONE reader for every site: the own-turn enumerator (TurnSolver CollectActions -- the chosen target rides
+// Action::modal into the executor's StackEntry::modal, so the executor never re-decides it and executor == rollout
+// whatever the setting) and the duel windows (OpponentResponses.cpp ModalOptions, in-process and split alike).
+// Unit-test override (-1 = the environment; 0 / 1 force). Never set outside test/unit.
+namespace modaloppdraw {
+inline thread_local int t_force = -1;
+}
+inline bool ModalOppDrawDeckingOnly()
+{
+    static const bool on = EnvOn("MTG_MODAL_OPP_DRAW_DECKING_ONLY");   // DEFAULT OFF; =1 = the decking-only narrowing
+    return modaloppdraw::t_force >= 0 ? modaloppdraw::t_force != 0 : on;
+}

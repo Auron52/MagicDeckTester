@@ -1455,8 +1455,10 @@ public:
             t_resp = &Y.resp;
             if (!Y.resp.x_ai) { Y.resp.x_ai = std::make_shared<const AIEngine>(*X.ai); }
         }
-        // W3-MODAL (R8): RunDuel's separator (DuelModal.inc), on the same RespCtx.
-        ModalInstallSeparator(&Y.resp, &X.st, /*remote=*/false);
+        // W3-MODAL (R8): RunDuel's separator (DuelModal.inc), on the same RespCtx. The EMULATING peer (emu_blocks:
+        // peer_b / peer_fb, which must equal the split byte for byte) takes the split's behaviour -- the provider default
+        // and the counted GAP opp_choice_split (t_gap_count is armed below, before any resolution) -- review fix.
+        ModalInstallSeparator(&Y.resp, &X.st, /*remote=*/emu_blocks);
         if (X.cfg->deck != nullptr && ModalListHasOppChoice(X.cfg->deck->mainboard) && !Y.resp.x_ai)
         { Y.resp.x_ai = std::make_shared<const AIEngine>(*X.ai); }
         duelhook::t_devil = duelhook::DevilDefender{ &X.st, Y.devil_removal, Y.devil_soon, &DevilKillChoice, Y.cfg->provider };

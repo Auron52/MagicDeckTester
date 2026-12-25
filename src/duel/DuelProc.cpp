@@ -155,6 +155,7 @@ GameState ImportScratch(const wire::PublicExport& e, const Decklist& deck, std::
     s.boundary_dredge_active = e.boundary_dredge_active;
     s.opponent_library_dealt = e.opponent_library_dealt;
     s.duel_opp_searched = e.duel_opp_searched;
+    s.duel_lent = e.lent;   // W3-MODAL review (C8): the exporter's lent permanents (ReturnLentCard reads them)
     s.pending_extra_turns = static_cast<decltype(s.pending_extra_turns)>(e.pending_extra_turns);
     s.extra_turns_taken = static_cast<decltype(s.extra_turns_taken)>(e.extra_turns_taken);
     s.in_extra_turn = e.in_extra_turn;

@@ -532,6 +532,7 @@ PublicExport ExportOf(const GameState& s, const std::vector<Card>& mainboard, co
     e.islandize_seen = s.deck_has_islandize;
     e.exile = s.exile;
     e.perms = s.battlefield;
+    e.lent = s.duel_lent;   // W3-MODAL review (C8)
     // The unseen pool: the open list minus the exporter's own public cards (by name: a projection or a token never
     // came from the list). An unseen face-down card stays in the pool: subtracting its real name would reveal its
     // identity through the remaining counts. A previously revealed face is already known and is subtracted.
@@ -554,6 +555,7 @@ PublicExport ExportOf(const GameState& s, const std::vector<Card>& mainboard, co
     { if (se.type == StackEntry::EntryType::Spell && se.controller_index == 0) { take(se.source); } }
     for (const Card& c : s.players[0].graveyard) { take(c); }
     for (const Card& c : s.exile) { take(c); }
+    for (const Permanent& p : s.duel_lent) { if (!p.is_token) { take(p.card); } }   // W3-MODAL review (C8): public
     for (const StagedCard& c : s.players[0].staged_cards) { take(c.card); }
     for (const SuspendedCard& c : s.players[0].suspended_cards) { take(c.card); }
     for (const auto& [n, k] : pool) { for (int i = 0; i < k; ++i) { e.unseen.push_back(n); } }
@@ -655,6 +657,12 @@ json ExportToJson(const PublicExport& e)
     { j["extra_turns"] = { e.pending_extra_turns, e.extra_turns_taken, e.in_extra_turn ? 1 : 0 }; }
     if (e.islandize_seen) { j["islandize_seen"] = true; }
     if (!e.limbo.empty()) { j["limbo"] = e.limbo; }
+    if (!e.lent.empty())   // W3-MODAL review (C8; optional: absent = nothing lent, every older export)
+    {
+        json lent = json::array();
+        for (const Permanent& p : e.lent) { lent.push_back(PublicPermToJson(p)); }
+        j["lent"] = std::move(lent);
+    }
     if (!e.stack.empty()) { j["stack"] = e.stack; }
     return j;
 }
@@ -718,6 +726,7 @@ PublicExport ExportFromJson(const json& j)
     }
     e.islandize_seen = j.value("islandize_seen", false);
     if (j.contains("limbo")) { e.limbo = j["limbo"].get<std::vector<int>>(); }
+    if (j.contains("lent")) { for (const json& p : j["lent"]) { e.lent.push_back(PermFromJson(p)); } }   // W3-MODAL review
     if (j.contains("stack")) { e.stack = j["stack"]; }
     return e;
 }
