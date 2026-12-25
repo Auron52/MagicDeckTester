@@ -24926,6 +24926,20 @@ inline bool DestroyUpToArtEnchPinTargets(const std::string& pin, std::vector<int
     if (any) { numbers.push_back(n); }
     return true;
 }
+// CR 608.2b for a damage spell whose targets ride StackEntry::targets (EffectHandler::ResolveDirectDamage without a fixed
+// pin): true when the spell has no target at all (Boltwave), or when any target is still legal -- a player, or a permanent
+// still on the battlefield. False = every target is gone (a Phantasmal Image copy sacrificed as it became the target, a
+// creature a duel response removed): the spell does not resolve, riders included.
+inline bool DirectDamageAnyTargetLegal(const GameState& state, const std::vector<Target>& targets)
+{
+    if (targets.empty()) { return true; }
+    for (const Target& t : targets)
+    {
+        if (t.type != Target::Type::Permanent) { return true; }
+        if (t.permanent_index >= 0 && t.permanent_index < static_cast<int>(state.battlefield.size())) { return true; }
+    }
+    return false;
+}
 // Any permanent with a "when this becomes the target of a spell or ability" trigger the engine models (a Phantasmal Image
 // copy: SacrificeTargetedImageCopy). The cheap gate of the commit-time point below: false on every goldfish board but
 // Merfolk's with an Image copy, and then nothing below runs.

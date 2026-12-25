@@ -992,7 +992,7 @@ void EffectHandler::ResolveDirectDamage(GameState& state, const StackEntry& entr
     // The becomes-the-target point for every permanent target first (their triggers resolve before the spell): a
     // sacrificed Phantasmal Image copy takes nothing, and the survivors' indices are re-found (PermanentsBecomeTargets).
     // Lockstep twin: apply_one's DirectDamage branches.
-    else for (const Target& t : [&]
+    else if (const std::vector<Target> live_targets = [&]
              {
                  std::vector<Target> ts = entry.targets;
                  std::vector<int> idx;
@@ -1000,7 +1000,19 @@ void EffectHandler::ResolveDirectDamage(GameState& state, const StackEntry& entr
                  if (PermanentsBecomeTargets(state, idx))
                  { for (std::size_t k = 0; k < ts.size(); ++k) { if (ts[k].type == Target::Type::Permanent) { ts[k].permanent_index = idx[k]; } } }
                  return ts;
-             }())
+             }();
+             !DirectDamageAnyTargetLegal(state, live_targets))
+    {
+        // CR 608.2b, as the fixed-pin path above: a targeted spell whose every target is gone (a Phantasmal Image copy
+        // sacrificed as it became the target, a creature a response removed) does not resolve at all -- no damage and
+        // none of its riders (cast_lifegain, Crackle's extras, opponent_lifegain, Magma Opus's draw, Chain Lightning's
+        // copy, a scry). A spell with no target (Boltwave) is not affected. Lockstep twin: apply_one's chooser branch.
+        state.players_cant_gain_life_this_turn = prior_no_gain;
+        state.damage_cant_be_prevented_this_turn = prior_no_prevent;
+        MoveToGraveyard(state, entry);
+        return;
+    }
+    else for (const Target& t : live_targets)
     {
         if (t.type == Target::Type::Player)
         {
