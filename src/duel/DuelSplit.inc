@@ -2735,7 +2735,7 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
         bool sx = false, sy = false;
         const Forecast* fcp = fc ? &*fc : nullptr;
         EndStepSyncP(X, Y, round, cfg, out.msgs, [&]
-        { if (SweepWindow(X, /*own_end=*/true, round, cfg, gi, fcp)) { PerformWaveOpalSweep(X.st); } }, sx, sy);
+        { if (SweepWindow(X, /*own_end=*/true, round, cfg, gi, fcp)) { PerformWaveOpalSweep(X.st, "our end step"); } }, sx, sy);
         x_lost = x_lost || sx;
         y_lost = y_lost || sy;
     }
