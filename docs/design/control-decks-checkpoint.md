@@ -494,3 +494,7 @@ Plan:
   required y_menu, so a responder with no duel menu never got its Chain Lightning copy on the split. Fixed as
   8788b4639 (same gate as EmuWindow: y_menu or ChainCopy), pushed; chain relaunched 03:19:45 on 8788b4639 (old
   markers renamed *.rc12-01d249049). K A/B paused again at 418.
+- 03:30 UTC: stack gate PASSED (8788b4639, full mtg-test); chain now on PGO build -> census. **Claude-play duel sweep #2**
+  launched on the stack Release binary (build/scratch/duel/claude_play/bin/mtg.stack + cards.stack.json; brief
+  BRIEF2.md; sessions under claude_play/sweep2/; reports logs/duel/claude-play-sweep-2/<KEY>.md): 5 Opus pilots
+  (EE, Stompy, Merfolk, Cyclone, MBurn), same 20 cells as sweep #1, checking sweep-#1 flags + new defects.
