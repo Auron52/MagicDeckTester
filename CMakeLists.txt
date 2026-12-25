@@ -502,6 +502,7 @@ add_executable(mtg-test
     test/unit/test_ctl_p5.cpp   # P5: graveyard casts (Snapcaster, Gearhulk, delve, Commit // Memory)
     test/unit/test_ctl_p13.cpp
     test/unit/test_ctl_p12.cpp
+    test/unit/test_ctl_p18.cpp
     test/unit/test_duel_wpc2.cpp
     test/unit/test_duel_vial_q9.cpp
     test/unit/test_duel_wp10e.cpp
