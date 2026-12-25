@@ -284,6 +284,14 @@ MANIFEST = {
     "tap_sac_destroy_nonland_mv_eq_charge": ("main_phase", truthy),
     "tap_sac_exile_target_player_graveyard": ("main_phase", truthy),
     "pay_life_damage": ("main_phase",                   positive),
+    # W1-8 (2026-12-25): the Confusion sideboard artifacts are main_phase board activations (one per source per plan).
+    # Treasure Vault's X and Relic of Progenitus's target player (+ our own-graveyard pick) are plan variants (labelled
+    # in the menu); The Stone Brain is ONE unpinned activation whose NAME is the `choose_card_name` list and whose take
+    # is a labelled tutor-style list, both asked at resolution.
+    "tap_sac_create_x_treasures": ("main_phase",        truthy),
+    "tap_target_player_exiles_gy_card": ("main_phase",  truthy),
+    "exile_self_exile_all_graveyards_draw_cost": ("main_phase", present),
+    "stone_brain_extirpate_cost": ("choose_card_name",  present),
     # W1-4 Thalia and The Gitrog Monster: the attack trigger's MANDATORY victim -- a board-click `sacrifice`
     # (g_play_sacrifice_chooser) in human play; the fling pin's searched variants autonomously.
     "attack_sac_creature_or_land_draw": ("sacrifice",   positive),
@@ -1250,6 +1258,11 @@ BOARD_ACTIVATIONS = {
     "sac_counter_damage_cost":                   ("activate",       truthy,   "sac_counter_damage_cost"),
     "tap_add_charge_self":                       ("activate",       truthy,   None),
     "tap_sac_exile_target_player_graveyard":     ("activate",       truthy,   None),
+    # W1-8: Treasure Vault (X = 0 is free), Relic of Progenitus (both modes), The Stone Brain.
+    "tap_sac_create_x_treasures":                ("activate",       truthy,   None),
+    "tap_target_player_exiles_gy_card":          ("activate",       truthy,   None),
+    "exile_self_exile_all_graveyards_draw_cost": ("activate",       present,  "exile_self_exile_all_graveyards_draw_cost"),
+    "stone_brain_extirpate_cost":                ("activate",       present,  "stone_brain_extirpate_cost"),
     "firebreathing_discard":                     ("activate",       truthy,   "firebreathing_cost"),
     "attach_all_equipment_cost":                 ("verb:attachall", truthy,   "attach_all_equipment_cost"),
     "tap_put_from_hand_cost":                    ("verb:sfput",     truthy,   "tap_put_from_hand_cost"),
@@ -1492,6 +1505,11 @@ INERT_PARAMS = {
     "pitch_alt_cost_subtype": "Foil -- the subtype the discard pitch must include (an Island card), a legality filter on the pitch sets, no choice of its own",
     "pitch_alt_cost_subtype_count": "Foil -- how many pitched cards must carry pitch_alt_cost_subtype, a legality magnitude, no choice",
     "gy_to_top_types": "Academy Ruins -- the card type the graveyard-to-top activation targets (Artifact); the target pick is the gy_to_top_activation_cost plan variants",
+    # W1-8 (2026-12-25).
+    "stone_brain_extirpate_max": "The Stone Brain -- 'up to four' (the take's ceiling); the take itself rides the stone_brain_extirpate_cost resolution prompt, no choice of its own",
+    "etb_each_opponent_sacrifices_creatures": "Portal to Phyrexia -- 'each opponent sacrifices three creatures of THEIR choice': the opponent's decision (a fixed rule in the goldfish; W3-ZN's defender hook in a duel), no choice for us",
+    "upkeep_gy_reanimate_any_graveyard": "Portal to Phyrexia -- 'from A graveyard' widens the upkeep_gy_reanimate `gy_return_one` pick to the opponent's graveyard (target-set detail, no decision of its own)",
+    "upkeep_gy_reanimate_add_subtype": "Portal to Phyrexia -- 'It's a Phyrexian in addition to its other types', a fixed characteristic change, no choice",
     # Elves (2026-11-26) -- payloads and magnitudes of choices classified in MANIFEST.
     "multikick_enter_counters": "Joraga Warcaller -- enters with K +1/+1 counters, K fixed by the kick count already chosen (multikicker_cost -> main_phase), no choice of its own",
     "lord_per_own_plus_counter": "Joraga Warcaller -- a static lord whose bonus scales with the counters on it, no choice",
