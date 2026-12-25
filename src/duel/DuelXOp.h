@@ -77,6 +77,11 @@ std::vector<Card> ApplyReal(GameState& g, const Op& o);
 // The reply: { "drawn": [...], "hand": [...] } (X's real hand after the op).
 json ReplyToJson(const std::vector<Card>& drawn, const std::vector<Card>& hand);
 
+// W3 review: what a mirrored op already put on X's REAL state, copied from the scratch's post state into the patch's
+// `pre` so the state patch neither names it as a gap nor carries it twice: the library and the draw bookkeeping a
+// draw op's TrickDraw made on both sides (cards_drawn_this_turn, the first-draw / miracle card, player_lost_on_draw).
+void ExemptMirrored(GameState& pre, const GameState& post);
+
 // The responder's scratch after a real draw: the sampled cards `sampled` (numbers, draw order) are replaced in the hand
 // by the real `drawn` cards, position for position; a real card that was still in the scratch's sampled library is taken
 // out of it (it is no longer there), and the sampled card that stood in for it goes back into the library in its place,

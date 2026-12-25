@@ -183,6 +183,7 @@ TEST_CASE("W3-R45 R4 recorder: X's Dismiss-answer draw and a Memory Lapse to X's
     // The real state drew its real top (Counterspell), exactly as in-process; the scratch now holds that real card.
     CHECK(xo::HandNums(real) == xo::HandNums(inproc));
     CHECK(xo::LibNums(real) == xo::LibNums(inproc));
+    CHECK(real.players[0].cards_drawn_this_turn == 1);   // W3 review: the real draw is TrickDraw's (counted)
     CHECK(xo::HandNums(scratch) == xo::HandNums(real));
     CHECK(scratch.players[0].library.size() == real.players[0].library.size());   // the pool stays a permutation
     // A Memory Lapse puts X's countered spell (number 40) on top of X's library: one lib_top op, the real top is it.
