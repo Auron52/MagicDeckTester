@@ -773,7 +773,7 @@ inline bool CarriesPostApplyPin(const TurnSolver::Plan& p)
     return p.lackey_choice >= 0 || p.fling_victim_choice != -1
         || p.tectonic_mode_choice >= 0 || p.tectonic_keep_choice >= 0 || p.bruna_gather_choice >= 0
         || p.combat_aura_swap_choice >= 0 || p.attack_attach_choice >= 0 || p.fb_hold_choice >= 0
-        || p.attack_reanimate_choice >= 0 || p.attack_choose_mode_choice >= 0 || p.combat_dig_choice >= 0
+        || p.attack_reanimate_choice >= 0 || p.attack_choose_mode_choice >= 0 || p.attack_destroy_choice >= 0 || p.combat_dig_choice >= 0
         || p.attack_land_search_choice >= 0 || p.combat_crack_choice >= 0 || p.discard_choice >= 0
         || p.vial_charge_choice >= 0 || p.saga_target_choice >= 0 || p.upkeep_land_search_choice >= 0
         || p.grace_choice >= 0 || p.upkeep_gy_reanimate_choice >= 0 || p.demon_trigger_choice >= 0
@@ -817,6 +817,7 @@ inline void RecordReSolveRealized(const GameState& s, const TurnSolver::Plan& p,
     if (p.attack_attach_choice >= 0    && s.scripted_attack_attach != p.attack_attach_choice)      { ok = false; }
     if (p.attack_reanimate_choice >= 0 && s.scripted_attack_reanimate != p.attack_reanimate_choice) { ok = false; }
     if (p.attack_choose_mode_choice >= 0 && s.scripted_attack_choose_mode != p.attack_choose_mode_choice) { ok = false; }
+    if (p.attack_destroy_choice >= 0   && s.scripted_attack_destroy != p.attack_destroy_choice)    { ok = false; }   // W1-7
     if (p.combat_dig_choice >= 0       && s.scripted_combat_dig != p.combat_dig_choice)            { ok = false; }
     if (p.fb_hold_choice >= 0          && s.scripted_fb_hold != p.fb_hold_choice)                  { ok = false; }
     if (p.attack_land_search_choice >= 0 && s.scripted_attack_land_search != p.attack_land_search_choice) { ok = false; }

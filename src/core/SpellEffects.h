@@ -76305,8 +76305,8 @@ inline void FireBounceTriggerInstance(GameState& state, int controller, const Ca
 //     once the only target is illegal). Otherwise the shared Ulamog destroy (indestructible / regeneration spare it,
 //     dies triggers, unearth exile), then the target's controller AT RESOLUTION creates a TAPPED Powerstone -- also
 //     when the target survived (an indestructible permanent: the second sentence still happens).
-// The ATTACK trigger (attack_trigger_destroy_nonland_up_to_one) is parsed but NOT fired yet: it needs a searched
-// attack-time axis (the Gargaroth attack_choose_mode shape), owed in logs/control-decks/w1-7-handoff.md.
+// The ATTACK trigger (attack_trigger_destroy_nonland_up_to_one) is FireLevelerAttackTriggers below (its own searched
+// declare-attackers pin, Plan::attack_destroy_choice).
 // =====================================================================================================================
 inline void LevelerTriggerLegal(const GameState& state, int controller, bool fold, std::vector<int>& reps)
 {
@@ -76368,41 +76368,120 @@ inline void ResolveLevelerTrigger(GameState& state, int controller, const CardDe
         && tgt_ctrl < static_cast<int>(state.players.size()))
     { CreatePowerstoneToken(state, tgt_ctrl, /*tapped=*/true); }
 }
+// HUMAN PLAY: the board-click `target` ask over the FULL legal set (both sides, no folds), min 0 = "(no target)"
+// declines; the default is the engine's pick. Returns the human's pick (0 = decline). Shared by the cast and the attack
+// trigger.
+inline int LevelerAskHuman(GameState& state, int controller, const CardDefinition& src, const char* which, int pick)
+{
+    std::vector<int> all;
+    LevelerTriggerLegal(state, controller, /*fold=*/false, all);
+    if (all.size() <= 1) { return pick; }
+    const std::string name = src.card.m_name.str();
+    std::vector<ChosenTarget> heur;
+    if (pick > 0)
+    {
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == pick) { heur.push_back({ 1, i, 0 }); break; } }
+    }
+    if (g_play_event_sink && !g_tap_speculating)
+    { EmitPlayEvent(state.turn_number, "trigger", name + " (" + which + "): choose a target, or none"); }
+    const BounceTriggerAsk saved_ask = g_bounce_trigger_ask;
+    g_bounce_trigger_ask = BounceTriggerAsk{ false, -1 };
+    const std::vector<ChosenTarget> got = (*g_play_target_chooser)(state, src, controller, 1, 0, heur);
+    g_bounce_trigger_ask = saved_ask;
+    int out = 0;
+    if (!got.empty())
+    {
+        const ChosenTarget& c = got.front();
+        if (c.kind == 1 && c.index >= 0 && c.index < static_cast<int>(state.battlefield.size()))
+        { out = state.battlefield[static_cast<std::size_t>(c.index)].card.m_number; }
+    }
+    return out;
+}
 // ONE instance, chosen and resolved (FireOnCastTriggers). `which` words the human prompt's event line.
 inline void FireLevelerTriggerInstance(GameState& state, int controller, const CardDefinition& src, const char* which)
 {
-    const std::string name = src.card.m_name.str();
     const int rank = CastTargetTriggerRankFor(state);
     state.cast_target_trigger_ordinal = static_cast<std::uint8_t>(state.cast_target_trigger_ordinal + 1);
     int pick = LevelerTriggerEnginePick(state, controller, src, rank);
-    if (g_play_target_chooser)
+    if (g_play_target_chooser) { pick = LevelerAskHuman(state, controller, src, which, pick); }
+    ResolveLevelerTrigger(state, controller, src, pick);
+}
+// =====================================================================================================================
+// W1-7: CITYSCAPE LEVELER'S ATTACK TRIGGER ("whenever this creature attacks, destroy up to one target nonland
+// permanent. Its controller creates a tapped Powerstone token."). Fired at declare-attackers by the SHARED
+// FireLevelerAttackTriggers, in BOTH worlds at the same point (GameEngine::CombatPhase and TurnSolver's
+// SimulateOneCombat, right after Elder Gargaroth's ApplyAttackChooseOneTriggers -- lockstep, ONE helper).
+// SEARCHED: GameState::scripted_attack_destroy (Plan::attack_destroy_choice; decided in a main phase by the
+// AppendSubdecisionAxes fan, copied by WritePostApplyStatePins, consumed + cleared HERE, cleared at both turn starts)
+// is PACKED kAttackDestroyPinBits per trigger ordinal (ordinal j = the j-th declared attacking Leveler we control, in
+// declaration order), each a RANK into that trigger's resolution-time option list -- LevelerTriggerEnginePick's list:
+// DECLINE (always offered, rank 0 under the base order) + one entry per identity class of legal nonland permanents
+// (the cast trigger's legal set and folds). Unpinned (-1) = rank 0 for every ordinal (the playout policy beyond the
+// horizon only). A rank past the list clamps to its last entry (a duplicate, never a whiff). REPRESENTATION BOUND
+// (disclosed): kAttackDestroyMaxOrdinals pinned ordinals, 255 ranks each -- a 4th Leveler attacking in one combat takes
+// rank 0 (Confusion runs ONE, in the sideboard).
+// Triggers are put on the stack together (CR 508.3a): every source is captured BEFORE any resolves, so a Leveler the
+// first trigger destroys still resolves its own trigger. Targets are chosen per trigger as it resolves here (the
+// later trigger sees the earlier's result) -- the outcome set equals choosing all up front, minus duplicate targets
+// that would fizzle. `atk_idx` is REPAIRED by number afterwards (a destroyed attacker leaves combat, CR 506.4).
+// DUEL: no response window for the trigger (the general trigger-window gap; the executor's Refind follows the
+// return value like Gargaroth's). Deck-gated (GameState::kCtlLevelerAttack): one byte test for every other deck.
+// Returns true when a target was chosen (something may have left the battlefield).
+// =====================================================================================================================
+constexpr int kAttackDestroyPinBits     = 8;
+constexpr int kAttackDestroyPinMask     = (1 << kAttackDestroyPinBits) - 1;
+constexpr int kAttackDestroyMaxOrdinals = 3;   // 3 x 8 bits in the int32 pin
+inline int AttackDestroyRankFor(int pin, int ordinal)
+{
+    if (pin < 0 || ordinal < 0 || ordinal >= kAttackDestroyMaxOrdinals) { return 0; }
+    return (pin >> (kAttackDestroyPinBits * ordinal)) & kAttackDestroyPinMask;
+}
+inline int AttackDestroyPack(const int* ranks, int n)
+{
+    int packed = 0;
+    for (int j = 0; j < n && j < kAttackDestroyMaxOrdinals; ++j)
+    { packed |= (std::min(std::max(0, ranks[j]), kAttackDestroyPinMask)) << (kAttackDestroyPinBits * j); }
+    return packed;
+}
+inline bool FireLevelerAttackTriggers(GameState& state, int controller, std::vector<int>& atk_idx, bool live)
+{
+    if ((state.deck_ctl_layers & GameState::kCtlLevelerAttack) == 0) { return false; }
+    const int pin = state.scripted_attack_destroy;
+    state.scripted_attack_destroy = -1;   // consumed by this combat whatever happens below
+    if (atk_idx.empty()) { return false; }
+    std::vector<int> atk_nums;
+    std::vector<const CardDefinition*> srcs;
+    for (int i : atk_idx)
     {
-        std::vector<int> all;
-        LevelerTriggerLegal(state, controller, /*fold=*/false, all);
-        if (all.size() > 1)
+        if (i < 0 || i >= static_cast<int>(state.battlefield.size())) { continue; }
+        const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+        atk_nums.push_back(q.card.m_number);
+        if (q.controller_index != controller || q.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d != nullptr && d->params.attack_trigger_destroy_nonland_up_to_one) { srcs.push_back(d); }
+    }
+    if (srcs.empty()) { return false; }
+    bool any = false;
+    for (std::size_t j = 0; j < srcs.size(); ++j)
+    {
+        const CardDefinition& src = *srcs[j];
+        int pick = LevelerTriggerEnginePick(state, controller, src, AttackDestroyRankFor(pin, static_cast<int>(j)));
+        if (live && g_play_target_chooser != nullptr && !g_tap_speculating)
+        { pick = LevelerAskHuman(state, controller, src, "attack trigger", pick); }
+        if (pick != 0) { any = true; }
+        ResolveLevelerTrigger(state, controller, src, pick);
+    }
+    if (any)
+    {
+        atk_idx.clear();
+        for (int num : atk_nums)
         {
-            std::vector<ChosenTarget> heur;
-            if (pick > 0)
-            {
-                for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
-                { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == pick) { heur.push_back({ 1, i, 0 }); break; } }
-            }
-            if (g_play_event_sink && !g_tap_speculating)
-            { EmitPlayEvent(state.turn_number, "trigger", name + " (" + which + "): choose a target, or none"); }
-            const BounceTriggerAsk saved_ask = g_bounce_trigger_ask;
-            g_bounce_trigger_ask = BounceTriggerAsk{ false, -1 };
-            const std::vector<ChosenTarget> got = (*g_play_target_chooser)(state, src, controller, 1, 0, heur);
-            g_bounce_trigger_ask = saved_ask;
-            pick = 0;
-            if (!got.empty())
-            {
-                const ChosenTarget& c = got.front();
-                if (c.kind == 1 && c.index >= 0 && c.index < static_cast<int>(state.battlefield.size()))
-                { pick = state.battlefield[static_cast<std::size_t>(c.index)].card.m_number; }
-            }
+            for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+            { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == num) { atk_idx.push_back(i); break; } }
         }
     }
-    ResolveLevelerTrigger(state, controller, src, pick);
+    return any;
 }
 // Brinelin's ENTER bounce (Sea Creatures I4), drained AFTER the legend rule at each world's post-resolution point
 // (executor: EffectHandler::Resolve's tail; rollout: apply_one right after its EnforceLegendRule; both turn-start

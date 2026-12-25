@@ -2159,6 +2159,12 @@ public:
         // takes the provider's front. Copied onto GameState::scripted_attack_choose_mode (decided in main,
         // consumed at declare-attackers -- the attack_reanimate_choice route).
         int attack_choose_mode_choice = -1;
+        // W1-7 CITYSCAPE LEVELER's attack trigger ("destroy up to one target nonland permanent"): PACKED
+        // kAttackDestroyPinBits per attack-trigger ordinal (SpellEffects.h FireLevelerAttackTriggers), each a RANK into
+        // that trigger's resolution-time list (DECLINE + identity classes of legal nonland permanents); -1 == every
+        // trigger takes rank 0. Copied onto GameState::scripted_attack_destroy (decided in main, consumed at
+        // declare-attackers -- the attack_choose_mode_choice route).
+        int attack_destroy_choice = -1;
         // GARRUK'S HARBINGER's combat-damage dig pick: PACKED 4 bits per combat-time dig-trigger ordinal
         // (CombatDigPackRanks, SpellEffects.h; field 0 = unpinned, r + 1 = RANK r into the provider's EtbDigCandidates
         // at resolution, clamped); -1 == every dig takes the provider's front. Copied onto GameState::scripted_combat_dig

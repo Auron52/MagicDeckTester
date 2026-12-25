@@ -2582,6 +2582,9 @@ struct GameState
     // in GoldFishRunner beside the P15 bits WITHOUT arming the type-statics refresh. 64, not 32: P27 (written in parallel)
     // takes 32 for kCtlExchangeWatcher (Confusion in the Ranks).
     static constexpr std::uint8_t kCtlNorinWatch        = 64;
+    // W1-7: Cityscape Leveler's ATTACK trigger can exist (CardParams::attack_trigger_destroy_nonland_up_to_one, main OR
+    // side: a Karn wish). Gates FireLevelerAttackTriggers and its AppendSubdecisionAxes fan. Not a layer either.
+    static constexpr std::uint8_t kCtlLevelerAttack     = 128;
     // P16 ACTIVATION PROHIBITIONS (control decks; SpellEffects.h ActivationBlocked, read at every activation site and
     // the mana chokepoints): which prohibition statics a game can meet, stamped from both lists (main + sideboard: a
     // Karn wish brings a sideboard Pithing Needle; the duel's other list through ArmCrossSide). Bits kActStatic*.
@@ -2600,6 +2603,13 @@ struct GameState
     // ApplyAttackChooseOneTriggers (both worlds), cleared at both turn starts. FUTURE-DETERMINING: folded
     // value-gated in dominance::Build(), BuildDedupKey's combat pins and the plan-cache scalar key.
     std::int16_t             scripted_attack_choose_mode  = -1;
+    // W1-7: THE SEARCHED CITYSCAPE LEVELER ATTACK TARGET (Plan::attack_destroy_choice): PACKED kAttackDestroyPinBits per
+    // attack-trigger ordinal, each a RANK into FireLevelerAttackTriggers' resolution-time list; -1 = every trigger takes
+    // rank 0 (decline under the base order). Decided in a main phase, consumed + cleared at THIS turn's declare-attackers
+    // (both worlds), cleared at both turn starts and by the duel reset. FUTURE-DETERMINING: folded value-gated in
+    // dominance::Build(), BuildDedupKey's combat pins, the sim key and the plan-cache scalar key.
+    // INTEGRATOR: +4 bytes (or 0 if it lands in padding) -- MEASURE sizeof(GameState) and update Dominance.h.
+    std::int32_t             scripted_attack_destroy      = -1;
     // GARRUK'S HARBINGER (Beasts D, 2026-11-21). DECK CONSTANT (StampDeckTraits), never folded: the MAINBOARD holds
     // a combat_damage_dig_per_damage card, so the shared combat core's FireCombatDamageDig and the main-phase dig
     // axis walk the board for one. DEFAULT TRUE, the safe direction (it only skips a walk that would find nothing).

@@ -1171,6 +1171,9 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
     // Elder Gargaroth's packed attack-trigger modes: the same FUTURE-DETERMINING class, value-gated.
     if (s.scripted_attack_choose_mode >= 0)
     { fold(0x6A26C00000000ull + static_cast<std::uint64_t>(static_cast<std::uint16_t>(s.scripted_attack_choose_mode))); }
+    // W1-7 Cityscape Leveler's packed attack-target ranks: the same FUTURE-DETERMINING class, value-gated.
+    if (s.scripted_attack_destroy >= 0)
+    { fold(0x1E7E1D00000000ull + static_cast<std::uint64_t>(static_cast<std::uint32_t>(s.scripted_attack_destroy))); }
     // Garruk's Harbinger's packed combat-dig ranks: the same FUTURE-DETERMINING class, value-gated.
     if (s.scripted_combat_dig >= 0)
     { fold(0xC0D16A0000000ull + static_cast<std::uint64_t>(static_cast<std::uint32_t>(s.scripted_combat_dig))); }
