@@ -240,6 +240,8 @@
 // the first local build.
 // Control-deck pre-merge (2026-12-25): P9's two regen bits and P18's three Monument bits join the same run; 344
 // MEASURED (GCC 13) at the first integrated compile.
+// PREMERGE-W3-SIZE: computed 344 (unchanged): W3-OFF's maze_shield_eot is one more bit in the P9 regen / P15 / P18 Monument
+// bit-field run (26 bits, still inside the run's 4th byte). MEASURE at first compile.
 static_assert(sizeof(Permanent) == 344,
               "Permanent changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");

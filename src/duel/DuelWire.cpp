@@ -208,6 +208,8 @@ Card CardFromJson(const json& j)
 // Adding a member to Permanent or Card fails these guards: list it here (Permanent) or in CardToJson / CardFromJson
 // (Card), then update the size. (Dominance.h guards Permanent's size for its own reasons as well.)
 // 344 measured at the control-deck pre-merge's first compile (GCC 13; P9 / P15 / P18 bits share one run).
+// PREMERGE-W3-SIZE: computed 344 (unchanged): W3-OFF's maze_shield_eot is one more bit in the P9 regen / P15 / P18 Monument
+// bit-field run (26 bits, still inside the run's 4th byte). MEASURE at first compile.
 static_assert(sizeof(Permanent) == 344, "Permanent changed: put the new member on the duel wire (MTG_PERM_FIELDS)");
 #if !defined(_MSC_VER)   // measured on GCC; a new member trips it on the Linux builds (MSVC's layout is not measured)
 static_assert(sizeof(Card) == 136, "Card changed: put the new member on the duel wire (CardToJson / CardFromJson)");
