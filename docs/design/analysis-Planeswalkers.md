@@ -400,7 +400,10 @@ All under /workspaces/MagicDeckTester/build/scratch/claude-planeswalkers/ (D):
   (log `d-unit-build.log`).
 * 2026-12-25 ~02:05 UTC: the batch-D `mtg-test` build finished rc=0. The full-suite chain is waiting in box_lane for 14 GB
   free (the Cantrips A/B holds the memory).
-* `D/unittest_chain.sh` (PID 326110): waits for that marker, then runs the FULL unit suite once in the small lane ->
+* DONE: full unit suite at batch D (head 1487da7ae src): 5472 cases, 5470 passed, 2 failed = exactly the two base-commit
+  failures (Moltensteel Firebreathing; Leaf game over). Log `D/d-full-tests.log` (the other `TEST CASE:` lines there are
+  diagnostic prints, not failures).
+* `D/unittest_chain.sh` (PID 326110, finished): waits for that marker, then runs the FULL unit suite once in the small lane ->
   `D/d-full-tests.done`, log `D/d-full-tests.log`. Expect 5472 cases, only the two base-commit failures above.
 * `D/stage4_chain.sh` (PID 326109): `flock build/claude-box.lock` then
   `MTG_RSS_CAP_GB=20 python3 scripts/analyze_deck.py decks/Planeswalkers/Planeswalkers.cod --no-rebuild`
