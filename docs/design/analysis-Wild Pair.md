@@ -67,12 +67,12 @@ now." "(until the others are done in which case we should continue with it)"
 | Hunted Horror | 2 | `etb_opp_creates_tokens 2` 3/3 green Centaur, protection from black (five `Keyword::ProtectionFrom<Colour>` bits -- `Card` has no padding for a mask field; `ProtectionColorMask` + `PermanentProtectedFromSource`); gift site passes colour/keywords; protected token name gets a `(protection from black)` suffix so name-keyed identities tell it apart | B1 | implemented (`25ccc0737`), tests written |
 | Rhonas the Indomitable | 2 | `attack_requires_other_power 4` in `CanAttackFull` (both overloads) behind the load-stamped `Keyword::AttackRestricted` marker (one bit test for every other creature); power read = `EffectivePower` + animate (exact for this list, stated); Nylea pump params + `target_pump_excludes_self` at legality / liveness / resolver / site-9 key / both emissions | B1 | implemented (`25ccc0737`), tests written; pump-before-cast reached as main-1 pump + main-2 Dreadnought (B3 M2 clause) |
 | Subterranean Hangar | 1 | Rushwood Grove entry with B (data only) | B1 | implemented (`1fa630227`) |
-| Ashen Rider | 2-3 | `etb_exile_target_permanent` + `dies_exile_target_permanent` on Ulamog's cast-trigger target machinery generalised to enter/dies, protection+shroud aware, per-instance rank digits; add to `DeckMayLockOpponent` | B4 | cards.json entry + params parsed/data (`1fa630227`); engine B4 pending |
+| Ashen Rider | 2-3 | `etb_exile_target_permanent` + `dies_exile_target_permanent` on Ulamog's cast-trigger target machinery generalised to enter/dies, protection+shroud aware, per-instance rank digits; add to `DeckMayLockOpponent` | B4 | DONE (`ba0b4ac7b`; viewer `b98d6eea7`; brackets `ba612f987`; tests `79245742f`): pending-queue records `kPendingEtbExile` / `kPendingDiesExile` -> `FireExileTargetPermanentTrigger` (both worlds; every entry route + death); legality `CastTriggerPermanentTargetLegal(..., source)` (shroud, hexproof, colour / everything / card-type protection; LKI on death); WHICH target = champion pin stream (Wild Pair puts searched; NOT the ctt digit axis, which cannot cover puts); provider ORDER only (base: opponent first); `DeckMayLockOpponent` + `CardCanEndOwnEnchantment`; viewer board-click `target` |
 | Griselbrand | 2-3 | `PermAbilityMode::PayLifeDraw` (7/7), no tap/mana, breakpoint site 10 like ActivatedDig; arms `life_cost_live`; fold: never activate at exactly 7 life (certain loss) | B2 | DONE (`fd165c8a9`, tests `5340ea1cd`, syntax-checked only): PayLifeDraw + 2 sound folds (suicide, deck-out), site 9/10, own death armed, post-combat main (PROVISIONAL) |
 | Iona, Shield of Emeria | 1 | colour choice + restriction inert (opponent never casts); empty params; viewer not surfaced (all options equivalent) | B1 | implemented (`1fa630227`) |
 | Gisela, Blade of Goldnight | 2-3 | `damage_to_opponents_doubled` + `damage_to_self_prevent_half` via a `DamageEvents.h` helper at both combat loops, the projection, the Tomb sites; deck flag | B2 | DONE (`fd165c8a9`, tests `5340ea1cd`): `dmgev::ReplacePlayerDamage` funnel, deck stamp `deck_has_damage_replacement`; combat x2 before lifelink + projection; own-damage halving at every pain site; permanent clauses + noncombat-to-opponent unrouted (PROVISIONAL) |
 | Arbiter of Knollridge | 2 | `etb_each_player_life_becomes_highest` beside `etb_life_floor` (gain-only for whoever is lower: `GainLife` / `OpponentGainsLife`); GoldFishRunner life-reader lists | B1 | implemented (`25ccc0737`), tests written |
-| Serra's Emissary | 3 | `etb_choose_card_type_protection`; `Permanent::chosen_card_type`; engine folds unobservable types; Land prevents Ancient Tomb damage (`EffectiveTapSelfDamage`); Creature blocks our creature-source targeting; NEW viewer type `choose_card_type` | B4 | cards.json entry + params parsed/data (`1fa630227`); engine B4 pending |
+| Serra's Emissary | 3 | `etb_choose_card_type_protection`; `Permanent::chosen_card_type`; engine folds unobservable types; Land prevents Ancient Tomb damage (`EffectiveTapSelfDamage`); Creature blocks our creature-source targeting; NEW viewer type `choose_card_type` | B4 | DONE (`ba0b4ac7b`; viewer `b98d6eea7`; brackets `ba612f987`; tests `79245742f`): `Permanent::chosen_card_type_p1` (4 bits, folded into every key); `ChooseCardTypeProtection` in the enter cascade (both worlds, every entry route) on the champion pin stream; engine menu = observed types + one inert representative (`TypeProtectionEngineMenu`, sound fold); `WildPairProvider::CardTypeProtectionOrder` = Land first, inert rep dropped under Land (sound weak dominance); Land -> `EffectiveTapSelfDamage` 0 (not a life payment); Creature -> Rhonas pump / Rider exile illegal on our creatures; viewer `choose_card_type` (all nine types) |
 | Elderscale Wurm (existing) | 2 | ongoing damage floor NOT inert here (Ancient Tomb) -> `damage_life_floor 7` via the shared helper; fix stale bracket note | B2 | DONE (`fd165c8a9`): `damage_life_floor 7` through the funnel (after prevention), note rewritten |
 | Enlightened Tutor, Sterling Grove, Lotus Bloom, Gemstone Mine, Tendo Ice Bridge, depletion lands, Rushwood Grove, Hollow Trees, Ancient Tomb | 1 | verified OK for this deck (lands_mana.md). Peat Bog / Remote Farm oracle_text refreshed to current wording (play-neutral). | B1 | verified |
 
@@ -82,14 +82,14 @@ now." "(until the others are done in which case we should continue with it)"
 |---|---|---|---|
 | Wild Pair | which creature to fetch (or decline) | A | existing `tutor` decision (Garruk emblem `tutor_etb` row) |
 | Phyrexian Dreadnought | which creatures to sacrifice (or sacrifice it) | A | existing `sacrifice` board click, once per victim (B3: the USER board-pick rule for sacrifice overrides the planned `dragon` multi-pick) |
-| Ashen Rider | exile target permanent (enter and dies) | A | existing board-click `target` |
-| Serra's Emissary | choose a card type | **B** | NEW `choose_card_type` (clone of `creature_type`): chooser hook, emitter, GUI branch, DECISIONS.md row, audit manifest row |
+| Ashen Rider | exile target permanent (enter and dies) | A | existing board-click `target` (B4 DONE; DECISIONS.md reuse row; manifest `etb_exile_target_permanent` / `dies_exile_target_permanent` -> `target`) |
+| Serra's Emissary | choose a card type | **B** | NEW `choose_card_type` (B4 DONE): `g_play_card_type_chooser` (+ RevealLogPause / ComboOffApplyPause save-null-restore), `WriteCardTypeDecisionJson` + RunClaudePlay chooser (main.cpp), `chooseCardTypePanelHtml` modal (index.html), DECISIONS.md row, manifest `etb_choose_card_type_protection` -> `choose_card_type`; all nine types offered |
 | Iona | choose a colour | inert | not surfaced (every colour equivalent; opponent never casts) -- disclosed |
 | Rhonas | pump target | A | Nylea route (`target`) |
 | Griselbrand | activate (pay 7, draw 7) | A | board activation; needs `PermAbilityLabelFor` label |
 | Enlightened Tutor / Sterling Grove | tutor target | A | plan variants (`tutor_target`), default TutorCandidates returns all |
 | Hunted Horror | "target opponent" | none | one opponent (2HG heads unobserved) |
-| Gisela, Arbiter | none | -- | -- |
+| Gisela, Arbiter | none | -- | -- (B4: `etb_each_player_life_becomes_highest` classified INERT in the manifest -- automatic, no choice) |
 
 ## Provider design -- `WildPairProvider : DeckProvider`
 * Routed in `SelectDecisionProvider` ABOVE `storage_lands`, signature OR-ing gated params of several cards
@@ -138,6 +138,19 @@ now." "(until the others are done in which case we should continue with it)"
 9. (B3) A Dreadnought already gone when its trigger resolves sacrifices nothing (the other legal option not modelled).
 10. (B3) Dreadnought menu capped at 4096 sets (census reports truncation; unreachable here).
 11. (B3) Human Dreadnought choice: after the Dreadnought itself is clicked no further over-threshold add is offered.
+12. (B4) Ashen Rider target ORDER = the base `CastTriggerTargetOrder` (opponent first, then our tapped lands, untapped
+    lands, creatures by power, other permanents). Order only, nothing pruned (restricting to opponent targets would be
+    lossy -- a USER decision if ever wanted).
+13. (B4) Rider enter trigger's target is chosen at the drain, i.e. after a simultaneous Wild Pair trigger resolved: the
+    set may include the just-fetched creature (adds options only, loses none in this list).
+14. (B4) Emissary on a CAST entry chooses after its Wild Pair trigger resolved (inert: nothing fetched at 14 targets or
+    damages us).
+15. (B4) `WildPairProvider::CardTypeProtectionOrder` drops the folded inert type when Land is offered (sound weak
+    dominance: Land's only reader is Ancient Tomb's damage to us); Creature is KEPT. Human play sees all nine.
+16. (B4) Payer pain pricing still reads Ancient Tomb's printed 2 under an Emissary on Land (conservative); the tap
+    itself deals 0.
+17. (B4) Protection from creatures for YOU and the Emissary's blocking half are inert (no creature source targets or
+    damages us here; no blockers).
 
 ## Commits
 * `14d7dac3d` decks: add Wild Pair decklist
@@ -151,6 +164,10 @@ now." "(until the others are done in which case we should continue with it)"
 * `bcba3e207` B3 tutor-target variants are Wild Pair fan bases; `ddaa122df` Dreadnought human = per-victim `sacrifice` click, cards.json brackets MODELLED
 * `40248d545` B3 viewer manifest rows + DECISIONS.md rows (Rhonas params classified inert, provisional)
 * `ba4dc2b33` B3 unit tests `test/unit/test_wildpair_b3.cpp` + scenario `wildpair_dreadnought_fetch_enables_rhonas.json`
+* `ba0b4ac7b` B4 engine: Ashen Rider enter/dies exile, Serra's Emissary card-type protection, champion-fan events, census kinds 4-7
+* `b98d6eea7` B4 viewer: `choose_card_type` panel, DECISIONS.md rows, audit manifest rows (4 params classified)
+* `ba612f987` B4 cards.json bracket notes MODELLED (Rider, Emissary, Rhonas, Hunted Horror)
+* `79245742f` B4 unit tests `test/unit/test_wildpair_b4.cpp` (syntax-checked only) + scenario `wildpair_emissary_land_shields_tomb_for_pump.json` (not run)
 * B1 audits (2026-12-25): `audit_card_fields.py` exit 0 (all hard fields match, 1093 cards); full
   `audit_card_costs.py` exit 2 = DID-NOT-RUN for 14 unrelated cards (HTTP 429; 859/859 compared match) --
   re-run the full sweep later; deck-scoped `--deck decks/Wild Pair/Wild Pair.cod` exit 0 (13/13 costed match).
@@ -205,6 +222,28 @@ now." "(until the others are done in which case we should continue with it)"
   (the rollout does). A doomed-Dreadnought prune was NOT added: not provably dominated (Wild Pair can fetch a second).
 * Remaining unclassified viewer params are B4's: `dies_exile_target_permanent`, `etb_exile_target_permanent`,
   `etb_choose_card_type_protection`, `etb_each_player_life_becomes_highest`.
+
+## B4 notes for later batches
+* New header `src/core/TypeProtection.h`: `kCardTypeCount`, `CardTypeName/FromName`, `TypeProtectionMask`,
+  `PlayerProtectedFromSourceTypes`, `CreatureProtectedFromSourceTypes`, `TypeProtectionObserverTypes` (ADD A NEW
+  protection reader's source params here, or the fold merges a type it can see), `TypeProtectionObservedTypes`,
+  `TypeProtectionEngineMenu`. `StaticLifeLockOnBattlefield` / `PlayersCantGainLifeNow` / `DamageCantBePreventedNow`
+  MOVED there from SpellEffects.h (LandAbilityLoss.h includes it).
+* `PermanentProtectedFromSource(state, target, source)` (state-aware overload: + card-type protection); the cast-trigger
+  family takes a trailing `const Card* source` (`CastTriggerPermanentTargetLegal`, `CastTriggerTargetClasses`,
+  `ChooseCastTriggerTargets`, `ResolveCastTriggerTargets`; nullptr = the old sourceless behaviour).
+* `PendingEtbBounce::kind` (`kPendingEtbBounce` / `kPendingEtbExile` / `kPendingDiesExile`); drain dedups on
+  (source, kind), still ONE pass; `FireExileTargetPermanentTrigger`, `CardTypeProtectionMenu`, `ChooseCardTypeProtection`.
+* Deck bits `deck_has_enter_dies_choice`, `deck_has_type_protection`; `Permanent::chosen_card_type_p1` (+ accessors).
+* Provider hook `DecisionProvider::CardTypeProtectionOrder(s, controller, inert_rep, menu)` (order + justified sound drops;
+  a result that adds a type or empties the menu is ignored).
+* Champion fan (TurnSolver `AppendSubdecisionAxes`): gate adds `deck_has_enter_dies_choice`; per-plan events add Rider
+  enters (casts / Vial + Wild Pair live x candidates), Rider bodies when a sacrifice event exists, Emissary entries;
+  width = max(target classes, Emissary menu). Event counts are upper bounds (over-count costs applies, never lines).
+* Census `MTG_WILDPAIR_AXIS_STATS` kinds 4/5 rider-target, 6/7 emissary-type; `WildPairSearchedFrameExhaustedForTest(2/3)`.
+* Scenario loader key `"chosen_card_type"` (default "land") for an Emissary placed on the battlefield.
+* CPU phase must check: TurnSolver size/`static_assert`s held under `-fsyntax-only`; the Rider/Emissary fan's census
+  must read 0 exhausted; smoke byte-identity for other decks (every new read is behind a deck bit or a param).
 
 ## CPU-phase work list (in order, when the box frees)
 1. `./build.sh` (mtg + mtg-analyze) and `./build.sh release -- --target mtg-test`; fix build errors.
