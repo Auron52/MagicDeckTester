@@ -3501,6 +3501,9 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.etb_each_player_sacrifice_creature = params.value("etb_each_player_sacrifice_creature", false);
     p.reduces_creature_activation   = params.value("reduces_creature_activation", 0);
     p.reduces_cycling_activation    = params.value("reduces_cycling_activation", 0);
+    p.cycling_is_channel            = params.value("cycling_is_channel", false);   // W1-7 (Reinforced Ronin)
+    if (p.cycling_is_channel && !p.cycling_cost.has_value())
+    { throw std::runtime_error("cycling_is_channel requires cycling_cost"); }
     p.cycle_trigger_damage_each_opponent =
         params.value("cycle_trigger_damage_each_opponent", 0);
     // Unpredictable Cyclone onboarding (2026-10-26): parsed for CycloneProvider's routing signature;

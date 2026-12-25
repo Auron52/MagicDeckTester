@@ -7640,6 +7640,18 @@
     "toughness": null,
     "type_line": "Sorcery"
   },
+  "Reinforced Ronin": {
+    "cmc": 1.0,
+    "keywords": [
+      "Channel",
+      "Haste"
+    ],
+    "mana_cost": "{R}",
+    "oracle_text": "Haste\nAt the beginning of your end step, return this creature to its owner's hand.\nChannel — {1}{R}, Discard this card: Draw a card.",
+    "power": "2",
+    "toughness": "2",
+    "type_line": "Artifact Creature — Human Samurai"
+  },
   "Reliquary Tower": {
     "cmc": 0.0,
     "keywords": [],

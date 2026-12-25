@@ -2439,7 +2439,7 @@ void CycleResolveOwn(GameState& g, const CardDefinition& cyc)
             oc.apply = [nscry, cp](GameState& h, int i)
             {
                 ResolveDiscardScryTriggers(h, 0, nscry, i);
-                OnCardCycled(h, 0, cp->params.cycling_mill_opponent);
+                OnCardCycled(h, 0, cp->params.cycling_mill_opponent, cp->params.cycling_is_channel);
                 TrickDraw(h, 0, 1);   // the variant's playout: the draw (a replacer's walk is its own choice below)
             };
             oc.describe = [](int i) { return "bottom the top " + std::to_string(i); };
@@ -2447,7 +2447,7 @@ void CycleResolveOwn(GameState& g, const CardDefinition& cyc)
         }
         ResolveDiscardScryTriggers(g, 0, nscry, j);
     }
-    OnCardCycled(g, 0, cyc.params.cycling_mill_opponent);
+    OnCardCycled(g, 0, cyc.params.cycling_mill_opponent, cyc.params.cycling_is_channel);
     if (CycleDrawReplacer(g, 0, cyc) == nullptr) { TrickDraw(g, 0, 1); return; }
     CycleWalk w;
     WalkExileUntilSharedType(g, 0, CycleWalkTypeMask(cyc.card), w);

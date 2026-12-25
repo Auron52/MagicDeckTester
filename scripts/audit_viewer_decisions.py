@@ -1381,6 +1381,7 @@ def _cost_mv(card, cost_from):
 # ---------------------------------------------------------------------------
 INERT_PARAMS = {
     # W1-7 Confusion creatures (control batch 5, 2026-12-25).
+    "cycling_is_channel": "Reinforced Ronin -- marks its cycling_cost activation as a CHANNEL (no cycle watchers / reducers / Cyclone); the activation itself is cycling_cost's main_phase play, no extra choice",
     "endstep_return_self_to_hand": "Glitterfang / Fleeting Effigy / Reinforced Ronin -- MANDATORY end-step return to the owner's hand (S4), untargeted; no choice",
     # Control decks W1-4 (2026-12-24).
     "upkeep_charge_counter": "Shrine of Burning Rage -- MANDATORY upkeep charge counter, no choice",
