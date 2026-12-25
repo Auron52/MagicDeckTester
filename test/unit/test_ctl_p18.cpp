@@ -854,3 +854,107 @@ TEST_CASE("P18 no-greedy: the plan fans the Monument's cleanup ranks (3 modes le
     for (const TurnSolver::Plan& p : TurnSolver::SubdecisionAxesForTest(none, true, { base }))
     { CHECK_FALSE(MonCleanupPinned(p.trigger_ext_choice)); }
 }
+
+TEST_CASE("P18 no-greedy: the cleanup discard pin packs later sheds; a pin with no later digit is the old value")
+{
+    const int one[1] = { 3 };
+    CHECK(DiscardPinPack(one, 1) == 3);                     // byte-identical to the single-shed pin
+    CHECK(DiscardPinShift(3) == -1);                        // consume-and-clear, as before
+    const int r[3] = { 2, 0, 5 };
+    const int v = DiscardPinPack(r, 3);
+    CHECK(DiscardPinFirst(v) == 2);
+    CHECK(DiscardPinLaterCount(v) == 2);
+    CHECK(DiscardPinDigit(v, 1) == 0);
+    CHECK(DiscardPinDigit(v, 2) == 5);
+    CHECK(DiscardPinDigit(v, 3) == -1);                     // past the pinned digits: the ranked default
+    const int s1 = DiscardPinShift(v);
+    CHECK(DiscardPinFirst(s1) == 0);
+    CHECK(DiscardPinLaterCount(s1) == 1);
+    const int s2 = DiscardPinShift(s1);
+    CHECK(s2 == 5);
+    CHECK(DiscardPinShift(s2) == -1);
+    CHECK(DiscardPinFirst(-1) == -1);
+    const int big[4] = { 127, 127, 127, 127 };
+    CHECK(DiscardPinPack(big, 4) > 0);                      // fits a non-negative int32
+}
+
+namespace
+{
+GameState P18ShedBoard()
+{
+    GameState s = P18Fresh();
+    s.phase = Phase::Ending;
+    const char* names[] = { "Forest", "Plains", "Mountain", "Island", "Sol Ring",
+                            "Thragtusk", "Questing Beast", "Elder Gargaroth", "Trygon Predator", "Garruk's Harbinger" };
+    int n = 0;
+    for (const char* nm : names) { P18Hand(s, nm, 200 + n++); }
+    return s;                                               // 10 cards: three sheds
+}
+std::vector<std::string> P18Gy(const GameState& s)
+{
+    std::vector<std::string> out;
+    for (const Card& c : s.players[0].graveyard) { out.push_back(c.m_name.str()); }
+    return out;
+}
+}   // namespace
+
+TEST_CASE("P18 no-greedy: every shed of a multi-card cleanup follows the plan's pin -- executor and rollout in lockstep")
+{
+    P18Load();
+    const int r[3] = { 0, 2, 3 };
+    const int pin = DiscardPinPack(r, 3);
+    // Executor: GameEngine::CleanupStep, the pin on the engine (AIEngine::ChooseDiscard walks the digits).
+    GameState exec = P18ShedBoard();
+    AIEngine eng(MulliganProfile::DefaultProfile(), 0, 0);
+    GameEngine ge(eng);
+    MtgTestSeam::SetDiscardPin(eng, pin);
+    MtgTestSeam::GeCleanupStep(ge, exec);
+    CHECK(exec.players[0].hand.size() == 7u);
+    CHECK(MtgTestSeam::DiscardPin(eng) == -1);              // every digit spent
+    // Rollout: CleanupDiscardShed through SimulateEndAndStartNextTurn.
+    GameState roll = P18ShedBoard();
+    roll.scripted_discard_choice = pin;
+    REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(roll));
+    CHECK(roll.scripted_discard_choice == -1);
+    REQUIRE(P18Gy(exec).size() == 3u);
+    CHECK(P18Gy(exec) == P18Gy(roll));                      // the same three cards, in the same order
+    // The later digits matter: the unpinned cleanup sheds a different set (the ranked default every shed).
+    GameState dflt = P18ShedBoard();
+    REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(dflt));
+    CHECK(P18Gy(dflt).front() == P18Gy(roll).front());      // digit 0 = the candidates' front
+    CHECK(P18Gy(dflt) != P18Gy(roll));
+    // A first-only pin behaves exactly as before: later sheds take the ranked default.
+    GameState first_only = P18ShedBoard();
+    first_only.scripted_discard_choice = 0;
+    REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(first_only));
+    CHECK(P18Gy(first_only) == P18Gy(dflt));
+}
+
+TEST_CASE("P18 no-greedy: later discard digits the cleanup never reached die with it (no leak into a later turn)")
+{
+    P18Load();
+    const int r[4] = { 1, 1, 1, 1 };                        // four sheds pinned, only one happens
+    const int pin = DiscardPinPack(r, 4);
+    GameState exec = P18Fresh();
+    exec.phase = Phase::Ending;
+    for (int k = 0; k < 8; ++k) { P18Hand(exec, k % 2 ? "Forest" : "Sol Ring", 300 + k); }
+    GameState roll = exec;
+    AIEngine eng(MulliganProfile::DefaultProfile(), 0, 0);
+    GameEngine ge(eng);
+    MtgTestSeam::SetDiscardPin(eng, pin);
+    MtgTestSeam::GeCleanupStep(ge, exec);
+    CHECK(exec.players[0].hand.size() == 7u);
+    CHECK(MtgTestSeam::DiscardPin(eng) == -1);
+    roll.scripted_discard_choice = pin;
+    REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(roll));
+    CHECK(roll.scripted_discard_choice == -1);
+    CHECK(P18Gy(exec) == P18Gy(roll));
+    // No shed at all: the pin stands in both worlds (unchanged from before the closure).
+    GameState idle = P18Fresh();
+    idle.phase = Phase::Ending;
+    AIEngine eng2(MulliganProfile::DefaultProfile(), 0, 0);
+    GameEngine ge2(eng2);
+    MtgTestSeam::SetDiscardPin(eng2, pin);
+    MtgTestSeam::GeCleanupStep(ge2, idle);
+    CHECK(MtgTestSeam::DiscardPin(eng2) == pin);
+}

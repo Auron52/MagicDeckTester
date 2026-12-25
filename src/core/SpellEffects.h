@@ -933,6 +933,54 @@ inline std::vector<int> CleanupDiscardRanking(const GameState& state,
     return CleanupDiscardRankingWithOrder(state, required_pieces, {});
 }
 
+// ---- The searched cleanup-discard pin, MULTI-DIGIT (no-greedy closure, 2026-12-25) ----------------
+// Plan::discard_choice / GameState::scripted_discard_choice used to pin only the FIRST shed of a cleanup;
+// every later shed of the same cleanup fell to the ranked default, so a two- or three-card shed was a
+// heuristic pick inside the search window for every card after the first. The pin now carries the later
+// sheds too, in the SAME int (no new field, so no size cost, no new fold): radix 128.
+//   bits  0- 6  the FIRST shed's candidate rank -- exactly the old value for every old value (< 128),
+//               so a pin with no later digits is byte-identical to before;
+//   bits  7-27  up to three LATER sheds' ranks, 7 bits each, in shed order; each is a rank into the
+//               provider's CleanupDiscardCandidates of the hand AS IT STANDS at that shed (re-asked,
+//               clamped), so a pin never names a card already gone;
+//   bits 28-29  how many later digits are pinned (0..3). A later shed past them takes the ranked
+//               default, as before. The fan pins at most 4 sheds in all (see the TurnSolver axis);
+//               a 5th+ shed is unpinned -- that needs an 8-card overflow on a deck that opts in.
+// -1 = unpinned. The executor (AIEngine::ChooseDiscard) and the rollout (CleanupDiscardShed) both
+// consume digit 0 at a shed and shift the rest down (DiscardPinShift) -- lockstep.
+constexpr int kDiscardPinDigitWidth = 128;
+constexpr int kDiscardPinMaxLater   = 3;
+inline int DiscardPinFirst(int v) { return v < 0 ? -1 : (v & 0x7F); }
+inline int DiscardPinLaterCount(int v) { return v < 0 ? 0 : ((v >> 28) & 0x3); }
+// Digit k (0 = the first shed) of a pin, or -1 when that shed is not pinned.
+inline int DiscardPinDigit(int v, int k)
+{
+    if (v < 0 || k < 0) { return -1; }
+    if (k == 0) { return v & 0x7F; }
+    if (k > DiscardPinLaterCount(v)) { return -1; }
+    return (v >> (7 * k)) & 0x7F;
+}
+// The pin left after the first shed consumed digit 0: -1 when no later digit was pinned.
+inline int DiscardPinShift(int v)
+{
+    const int n = DiscardPinLaterCount(v);
+    if (n <= 0) { return -1; }
+    return ((v & 0x0FFFFFFF) >> 7) | ((n - 1) << 28);
+}
+// Pack ranks[0..n) (n >= 1, n <= 1 + kDiscardPinMaxLater), each clamped to the digit width.
+inline int DiscardPinPack(const int* ranks, int n)
+{
+    if (n <= 0) { return -1; }
+    if (n > 1 + kDiscardPinMaxLater) { n = 1 + kDiscardPinMaxLater; }
+    int v = 0;
+    for (int k = 0; k < n; ++k)
+    {
+        const int r = std::clamp(ranks[k], 0, kDiscardPinDigitWidth - 1);
+        v |= r << (7 * k);
+    }
+    return v | ((n - 1) << 28);
+}
+
 // ---- The WHOLE cleanup, PERFORMED in one call --------------------------------------------------
 // CR 514.1 sheds one card at a time, and the rollout's cleanup used to model that literally from the
 // OUTSIDE: ask the rule, shed a card, rebuild the hand, ask the rule again, read index 0 again. That
@@ -944,9 +992,9 @@ inline std::vector<int> CleanupDiscardRanking(const GameState& state,
 // shed cards to the graveyard, erases them from the hand, and returns how many went. There is no
 // intermediate hand for a caller to hold, and no index for a caller to keep valid.
 //
-//   * `pinned_first` is the searched axis (Plan::discard_choice / scripted_discard_choice): the
-//     candidate the committed line pinned for the FIRST shed of this cleanup, -1 for the rule's own
-//     pick. Clamped, because the plan was enumerated before this turn's draws and casts changed the
+//   * `pin` is the searched axis (Plan::discard_choice / scripted_discard_choice), packed by
+//     DiscardPinPack: the candidate the committed line pinned for the FIRST shed of this cleanup and,
+//     since 2026-12-25, for up to three LATER sheds; -1 for the rule's own pick. Clamped, because the plan was enumerated before this turn's draws and casts changed the
 //     hand. `consulted` reports whether the rule answered at all, which is what the caller
 //     conditions the consume-and-clear on.
 //   * `invert` is the headroom bound (MTG_SHED_WORST): take the WORST-ranked card every shed.
@@ -1049,9 +1097,13 @@ inline void ResolveEffectMadness(GameState& state, std::vector<MadnessPending>& 
 // CR 514.2 reset (GameEngine::CleanupStep / SimulateEndAndStartNextTurn). Null = no madness host (a
 // scratch / unit-test caller); a madness card shed with no host is counted and declined.
 inline int CleanupDiscardShed(GameState& state, const std::vector<std::string>* required_pieces,
-                              int count, int pinned_first, bool invert, bool staged_exempt,
+                              int count, int pin, bool invert, bool staged_exempt,
                               bool* consulted, std::vector<MadnessPending>* madness_q = nullptr)
 {
+    // `pin` is the WHOLE packed searched pin (DiscardPinPack): digit 0 the first shed, then up to three
+    // later sheds. A pin with no later digits is the old single-shed value, byte-identical.
+    const int pinned_first = DiscardPinFirst(pin);
+    const int later_pinned = DiscardPinLaterCount(pin);
     ShedStats::CostScope _scs;          // MTG_SHED_STATS cost attribution; see ShedStats::CostScope
     if (consulted != nullptr) { *consulted = false; }
     if (count <= 0) { return 0; }
@@ -1059,7 +1111,10 @@ inline int CleanupDiscardShed(GameState& state, const std::vector<std::string>* 
     ShedStats::CountHand(ap.hand.size());
     const DecisionProvider& prov = ResolveProvider(state);
 
-    static const bool s_verify = EnvOn("MTG_DISCARD_SHED_VERIFY");
+    // The loop reference models the single-shed pin only; a pin with later digits is checked by its own
+    // unit tests (test_ctl_p18.cpp) rather than against a reference that cannot express it.
+    static const bool s_verify_env = EnvOn("MTG_DISCARD_SHED_VERIFY");
+    const bool s_verify = s_verify_env && later_pinned == 0;
     std::vector<std::string> ref;
     if (s_verify)
     {
@@ -1101,6 +1156,18 @@ inline int CleanupDiscardShed(GameState& state, const std::vector<std::string>* 
         if (ranked.empty()) { break; }
         const int n = static_cast<int>(ap.hand.size());
         int v = (k == 0 && pin_idx >= 0) ? pin_idx : (use_worst ? ranked.back() : ranked.front());
+        // A LATER shed the plan pinned (no-greedy closure): re-ask the candidates of the hand as it stands
+        // now and take the pinned rank, clamped -- exactly what AIEngine::ChooseDiscard does with the
+        // shifted pin at the same shed. Digit 0 is the candidates' front, in both worlds.
+        if (k >= 1 && k <= later_pinned)
+        {
+            const std::vector<int> cand_k = prov.CleanupDiscardCandidates(state, required_pieces);
+            if (!cand_k.empty())
+            {
+                const int d = DiscardPinDigit(pin, k);
+                v = cand_k[std::min(static_cast<std::size_t>(d), cand_k.size() - 1)];
+            }
+        }
         if (v < 0 || v >= n) { break; }
         // The ranking's last-resort tier keeps staged cards, so any selector can still land on one.
         // The caller's hand count proved a non-staged card exists, so substitute the first one
@@ -39910,6 +39977,25 @@ inline int P17UpkeepDecisionBound(const GameState& s)
     const int per_step = nodes + taxes + gains * wells * x_digits + (wells > 0 ? taxes + gains : 0);
     return per_step * (1 + ExtraUpkeepStepsFor(s, s.active_player_index));
 }
+// No-greedy closure (2026-12-25): an UPPER bound on a sac-tutor's put menu (DecisionProvider::SacTutorPutOptions):
+// entry 0 (the provider's pick) plus every ordered list of up to min(max_puts, 3) library creature NAMES (the default
+// menu's enumeration before its folds; 3 = its kMenuMaxLen). The menu is no longer cut at 128 entries -- a wider one
+// is decided in base-kWellXDigitWidth digits (DothUpkeepPutList) -- so the fan's liveness bound counts its digits.
+inline long long DothPutMenuBound(const GameState& s, int controller, int max_puts)
+{
+    std::vector<const CardDefinition*> names;
+    for (const Card& lc : s.players[static_cast<std::size_t>(controller)].library)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(lc);
+        if (d == nullptr || !d->card.IsCreature()) { continue; }
+        if (std::find(names.begin(), names.end(), d) == names.end()) { names.push_back(d); }
+    }
+    const long long n = static_cast<long long>(names.size());
+    const int len = std::min(max_puts, 3);
+    long long total = 1, pw = 1;
+    for (int k = 1; k <= len && total < (1LL << 40); ++k) { pw *= n; total += pw; }
+    return total + 1;
+}
 inline int UpkeepSacTutorsOnBattlefield(const GameState& s)
 {
     if (!s.deck_has_sac_tutor) { return 0; }
@@ -39918,7 +40004,12 @@ inline int UpkeepSacTutorsOnBattlefield(const GameState& s)
     {
         if (p.controller_index != s.active_player_index) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-        if (IsUpkeepSacTutor(d)) { ++n; }
+        if (IsUpkeepSacTutor(d))
+        {
+            // One ordinal per base-128 digit of its menu (1 for every menu of 128 or fewer entries).
+            const long long b = DothPutMenuBound(s, s.active_player_index, d->params.upkeep_sac_tutor_creatures);
+            n += WellXDigits(static_cast<int>(std::min<long long>(b, 1LL << 30)));
+        }
         else if (IsUpkeepCursePutter(d) && p.chosen_player >= 0 && p.card.m_number < GameState::kDuelProjectionBase)
         { ++n; }   // P14: one Misfortunes resolution per copy (an upper bound, like a sac-tutor's)
     }
@@ -40062,29 +40153,68 @@ inline const std::vector<std::vector<std::string>>& DothMenuCached(const GameSta
 }
 
 // THE ONE put list both upkeeps (GameEngine::UpkeepTail and the rollout's SimulateEndAndStartNextTurn, both via
-// PerformUpkeepSacTutor) use for the trigger at `ordinal`: the provider's pick at rank 0, else the rank-th entry
-// of the provider's menu built at THIS state. Rank 0 with no probe open calls SacTutorPutList directly -- the
-// exact pre-axis call, so every unpinned resolution (MTG_DOTH_AXIS=0, the playout, the d0 runner) is unchanged.
+// PerformUpkeepSacTutor) use for the trigger at the cursor's ordinal: the provider's pick at rank 0, else the rank-th
+// entry of the provider's menu built at THIS state. An UNCOVERED ordinal with no probe open calls SacTutorPutList
+// directly -- the exact pre-axis call, so every unpinned resolution (MTG_DOTH_AXIS=0, the playout, the d0 runner) is
+// unchanged. A covered ordinal builds the (cached) menu even at rank 0: entry 0 IS SacTutorPutList's answer, so the
+// pick is identical, and the menu's size decides how many ordinals the decision takes.
+// NO-GREEDY CLOSURE (2026-12-25): the menu is no longer cut at 128 entries (one ordinal's rank width). A menu wider than
+// kWellXDigitWidth is decided as base-kWellXDigitWidth digits over consecutive ordinals, most significant first -- the
+// P17WellXDecide shape: each digit is an ordinary axis ordinal the boundary fan learns (DothProbeNote) and pays for per
+// crossing, so nothing is refused at an unlimited budget. Every menu of 128 or fewer entries is ONE ordinal exactly as
+// before. Advances cur.ord past every ordinal it reads.
 inline std::vector<std::string> DothUpkeepPutList(const GameState& s, int controller, const CardParams& pp,
-                                                  int max_puts, int ordinal, int pin,
-                                                  const std::vector<std::uint8_t>* ext = nullptr)
+                                                  int max_puts, DothUpkeepCursor& cur)
 {
-    static const std::vector<std::uint8_t> kNoExt;
-    const int rank = DothRankAt(pin, ext != nullptr ? *ext : kNoExt, ordinal);
-    if (rank == 0 && !g_doth_probe.on)
-    { return ResolveProvider(s).SacTutorPutList(s, controller, pp, max_puts); }
+    auto note = [&]()
+    {
+        NoteDothCover(cur.pin, cur.ord, &cur.ext);
+        if (cur.search_note != nullptr) { cur.search_note(s, cur.ord, cur.pin); }
+        if (cur.real_searched && DothCensusOn())
+        {
+            g_doth_real_resolutions.fetch_add(1, std::memory_order_relaxed);
+            if (!cur.Covered()) { g_doth_real_uncovered.fetch_add(1, std::memory_order_relaxed); }
+        }
+    };
+    if (!cur.Covered() && !g_doth_probe.on)
+    {
+        note();
+        ++cur.ord;
+        return ResolveProvider(s).SacTutorPutList(s, controller, pp, max_puts);
+    }
     const std::vector<std::vector<std::string>>& menu = DothMenuCached(s, controller, pp, max_puts);
-    const int sz = std::min(static_cast<int>(menu.size()), kDothPinRankMask + 1);
+    const int sz = static_cast<int>(menu.size());
     if (DothCensusOn())
     {
         g_doth_menu_built.fetch_add(1, std::memory_order_relaxed);
         g_doth_menu_sum.fetch_add(sz, std::memory_order_relaxed);
-        for (long long cur = g_doth_menu_max.load(std::memory_order_relaxed);
-             sz > cur && !g_doth_menu_max.compare_exchange_weak(cur, sz, std::memory_order_relaxed); ) {}
+        for (long long c = g_doth_menu_max.load(std::memory_order_relaxed);
+             sz > c && !g_doth_menu_max.compare_exchange_weak(c, sz, std::memory_order_relaxed); ) {}
     }
-    DothProbeNote(ordinal, sz);
-    if (sz <= 0) { return {}; }
-    return menu[static_cast<std::size_t>(std::min(rank, sz - 1))];
+    if (sz <= 0) { note(); DothProbeNote(cur.ord, 0); ++cur.ord; return {}; }
+    if (sz <= kWellXDigitWidth)
+    {
+        note();
+        DothProbeNote(cur.ord, sz);
+        const int rank = std::max(0, std::min(cur.Rank(), sz - 1));
+        ++cur.ord;
+        return menu[static_cast<std::size_t>(rank)];
+    }
+    const int nd = WellXDigits(sz);
+    long long place = 1;
+    for (int k = 1; k < nd; ++k) { place *= kWellXDigitWidth; }
+    long long base = 0;
+    for (int k = 0; k < nd; ++k)
+    {
+        const long long left  = static_cast<long long>(sz) - base;   // >= 1: base never passes the last entry
+        const int       width = static_cast<int>(std::max(1LL, std::min<long long>(kWellXDigitWidth, (left + place - 1) / place)));
+        note();
+        DothProbeNote(cur.ord, width);
+        base += static_cast<long long>(std::max(0, std::min(cur.Rank(), width - 1))) * place;
+        ++cur.ord;
+        place /= kWellXDigitWidth;
+    }
+    return menu[static_cast<std::size_t>(std::min<long long>(base, sz - 1))];
 }
 
 // ---- P14: CURSE OF MISFORTUNES' SEARCHED UPKEEP PUT -----------------------------------------------------------------
@@ -40662,8 +40792,6 @@ inline void PerformUpkeepSacTutor(GameState& state, DothSearchNote search_note =
     cur.real_searched = real_searched;
     state.scripted_doth_put = -1;
     state.scripted_doth_put_ext.clear();
-    const int doth_pin = cur.pin;
-    int& doth_ord = cur.ord;
     // Snapshot the triggering copies first: resolving one (sacrifice + puts) mutates the
     // battlefield. Two copies both fire if the condition holds for each in turn.
     for (;;)
@@ -40701,16 +40829,9 @@ inline void PerformUpkeepSacTutor(GameState& state, DothSearchNote search_note =
         state.battlefield.erase(state.battlefield.begin() + src_index);
 
         // The put-list: the searched rank into the provider's menu (the provider's pick when the pin does
-        // not cover this ordinal) -- ONE function in both worlds -- overridable by the human chooser.
-        NoteDothCover(doth_pin, doth_ord, &cur.ext);
-        if (search_note != nullptr) { search_note(state, doth_ord, doth_pin); }
-        if (real_searched && DothCensusOn())
-        {
-            g_doth_real_resolutions.fetch_add(1, std::memory_order_relaxed);
-            if (!cur.Covered()) { g_doth_real_uncovered.fetch_add(1, std::memory_order_relaxed); }
-        }
-        std::vector<std::string> put_list =
-            DothUpkeepPutList(state, active, pp, max_puts, doth_ord++, doth_pin, &cur.ext);
+        // not cover this ordinal) -- ONE function in both worlds -- overridable by the human chooser. It notes the
+        // cover and advances the cursor past every ordinal (digit) the decision takes.
+        std::vector<std::string> put_list = DothUpkeepPutList(state, active, pp, max_puts, cur);
         if (g_play_sac_tutor_chooser)
         {
             // Candidates = every library creature card (one entry per copy), in library order.

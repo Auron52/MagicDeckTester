@@ -92969,9 +92969,9 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
             // no intermediate hand exists out here to keep indices valid against.
             //
             // SEARCHED cleanup discard (Plan::discard_choice -> GameState::scripted_discard_choice):
-            // the plan's pinned candidate is consumed by the FIRST shed of this cleanup and cleared,
-            // so a multi-card cleanup sheds one searched card and then falls back to the ranked
-            // default -- the same one-per-plan convention as the ETB-dig and Lackey axes.
+            // the plan's packed pin names the first shed and up to three later ones (DiscardPinPack;
+            // a shed past them takes the ranked default) and is cleared once this cleanup consulted
+            // the rule. Lockstep: AIEngine::ChooseDiscard walks the same digits shed by shed.
             bool consulted = false;
             CleanupDiscardShed(state, state.m_required_pieces, over,
                                state.scripted_discard_choice, ShedWorstEnabled(),
@@ -107718,7 +107718,8 @@ static bool RfxFanShouldStop()
     SearchBudget* const d = TurnSolver::DecisionBudget();
     return d != nullptr && d->Overrun();
 }
-// THE TRIGGER-PIN EXTENSION FANS' PRICE (P1b destroy ordinals 1..4, P18 Monument cleanup ranks; 2026-12-25). A price,
+// THE NO-GREEDY CLOSURE FANS' PRICE (P1b destroy ordinals 1..4, P18 Monument cleanup ranks, the Harbinger dig product
+// past its old 27, the cleanup shed's later sheds; 2026-12-25). A price,
 // not a cut: each clone a fan adds beyond what the decision's fan held before these closures costs one decision unit
 // (ChargeDecisionUnits), and past kInstanceFanFreeClones clones in one list (the W1-1 memory bound) a clone is admitted
 // only while the decision budget lasts. With no decision budget (`--budget-ms 0`, the viewer, no decision frame) the
@@ -109066,11 +109067,26 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     // and the axis is gated on the PROVIDER opting in rather than on a hand-size guess: five of
     // nine suite decks never reach a cleanup discard at all, and a variant pinning an index nothing
     // consumes is a duplicate plan that costs a rollout to discover it changed nothing.
-    const int discard_width = ResolveProvider(state).CleanupDiscardSearchWidth();
+    //
+    // LATER SHEDS (no-greedy closure, 2026-12-25): the pin used to name the FIRST shed only, so every later shed of
+    // a multi-card cleanup was the ranked default -- a heuristic pick inside the window. The pin is now
+    // multi-digit (DiscardPinPack): when the hand already stands over the limit by `over_now` cards, the
+    // later sheds are fanned too, L = min(over_now, 3) digits (one card of slack for a draw, since the
+    // cleanup hand is the hand AFTER this turn), every tuple (first, later...) crossed. The old first-only
+    // variants are emitted first, byte-identical; every variant past them is PRICED (TriggerExtFanAdmit),
+    // so the product is inert at an unlimited budget and monotone below it. No subset fold: the shed ORDER
+    // is observable (madness, discard watchers). A 5th+ shed stays unpinned (an 8+-card overflow on a deck
+    // that opts in; the only one is Treasure Hunt with MTG_TH_DISCARD_WIDTH > 1).
+    const int discard_width = std::min(ResolveProvider(state).CleanupDiscardSearchWidth(), kDiscardPinDigitWidth);
     if (!cont_axes_only && discard_width > 1 && !HumanPlayActive())
     {
-        const std::vector<int> discard_ranks = StatePinVariantRanks(state.scripted_discard_choice, discard_width);
+        const int inherited = state.scripted_discard_choice;
+        const std::vector<int> discard_ranks = StatePinVariantRanks(DiscardPinFirst(inherited), discard_width);
+        int hand_now = 0;
+        for (const Card& c : state.players[state.active_player_index].hand) { if (!c.m_is_staged) { ++hand_now; } }
+        const int n_later = std::clamp(hand_now - 7, 0, kDiscardPinMaxLater);
         std::vector<TurnSolver::Plan> extra;
+        bool priced_out = false;
         for (const TurnSolver::Plan& p : all)
         {
             // Base plans only -- one axis at a time, so cost stays additive.
@@ -109082,6 +109098,34 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             {
                 TurnSolver::Plan v = p;
                 v.discard_choice = c;
+                extra.push_back(std::move(v));
+            }
+            if (n_later <= 0 || priced_out) { continue; }
+            // The inherited pin's first rank with NO later digits, when the inherited pin carries later ones
+            // (StatePinVariantRanks skipped that first rank as the base's).
+            if (inherited >= 0 && DiscardPinLaterCount(inherited) > 0)
+            {
+                if (!TriggerExtFanAdmit(extra.size())) { priced_out = true; continue; }
+                TurnSolver::Plan v = p;
+                v.discard_choice = DiscardPinFirst(inherited);
+                extra.push_back(std::move(v));
+            }
+            // Every (first, later...) tuple with some later digit non-zero (all-zero later digits are the
+            // first-only variants above), odometer over 1 + n_later digits of width W.
+            int dgt[1 + kDiscardPinMaxLater] = {0, 0, 0, 0};
+            for (;;)
+            {
+                int k = 0;
+                while (k <= n_later && ++dgt[k] == discard_width) { dgt[k] = 0; ++k; }
+                if (k > n_later) { break; }
+                bool later_set = false;
+                for (int j = 1; j <= n_later; ++j) { if (dgt[j] != 0) { later_set = true; break; } }
+                if (!later_set) { continue; }
+                const int code = DiscardPinPack(dgt, 1 + n_later);
+                if (code == inherited) { continue; }   // the base plan already carries it
+                if (!TriggerExtFanAdmit(extra.size())) { priced_out = true; break; }
+                TurnSolver::Plan v = p;
+                v.discard_choice = code;
                 extra.push_back(std::move(v));
             }
         }
@@ -110045,14 +110089,16 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     //     the last legal rank (a sibling's state, folded after combat).
     //   * DISCLOSED REPRESENTATION LIMIT: a Harbinger pumped by more than kCombatDigPumpSlack beyond its plan-time
     //     power (a non-lethal Craterhoof turn) can look at more matches than W; ranks past W - 1 are then not
-    //     branched. Product over ordinals capped at kCombatDigProductCap (latest ordinals take the front past it).
+    //     branched. PRODUCT over ordinals: the full width^n (no-greedy closure 2026-12-25 -- it used to stop at
+    //     kCombatDigProductFree = 27, the latest ordinals taking the provider's front past it, a cap acting as a gate);
+    //     every variant past the old 27 is PRICED (TriggerExtFanAdmit), inert at an unlimited budget.
     // A POST-COMBAT LIST is dead (the pin is read in THIS turn's combat damage) unless an extra combat follows.
     const bool dig_list_dead = !is_pre_combat && CombatPinPrecombatOn() && !state.deck_has_extra_combat;
     if (!cont_axes_only && !HumanPlayActive()
         && (state.deck_has_combat_damage_dig || state.deck_has_attack_dig_hand) && !dig_list_dead)
     {
         constexpr int kCombatDigPumpSlack  = 2;
-        constexpr int kCombatDigProductCap = 27;
+        constexpr int kCombatDigProductFree = 27;   // the old cap: variants past it are now priced, not refused
         const int me = state.active_player_index;
         const Player& dp = state.players[static_cast<std::size_t>(me)];
         int n_bf = 0, depth_bf = 0;
@@ -110176,9 +110222,16 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     }
                     continue;
                 }
-                int combos = 1, fit = 0;
-                while (fit < n_ord && combos * width <= kCombatDigProductCap) { combos *= width; ++fit; }
-                int base[kCombatDigMaxOrdinals], r[kCombatDigMaxOrdinals];
+                // NO-GREEDY CLOSURE (2026-12-25): every ordinal is crossed (the full width^n_ord product, <= 15^3). The
+                // first codes -- the ones the old kCombatDigProductFree cap emitted -- are emitted exactly as before
+                // (an ordinal past the old `fit` left UNPINNED at digit 0: field 0 is the provider's front = rank 0 at
+                // resolution, so the pin values and order are unchanged); every variant past them is priced.
+                int old_combos = 1, old_fit = 0;
+                while (old_fit < n_ord && old_combos * width <= kCombatDigProductFree) { old_combos *= width; ++old_fit; }
+                const int fit = n_ord;
+                int combos = 1;
+                for (int k = 0; k < fit; ++k) { combos *= width; }
+                int base[kCombatDigMaxOrdinals], r[kCombatDigMaxOrdinals], dg[kCombatDigMaxOrdinals];
                 for (int k = 0; k < fit; ++k) { base[k] = std::max(0, CombatDigRankAt(inherited, k)); }
                 for (int code = 0; code < combos; ++code)
                 {
@@ -110186,11 +110239,13 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     bool is_base = true;
                     for (int k = 0; k < fit; ++k)
                     {
-                        r[k] = c % width;
+                        dg[k] = c % width;
                         c /= width;
-                        if (r[k] != base[k]) { is_base = false; }
+                        r[k] = (k >= old_fit && dg[k] == 0) ? -1 : dg[k];
+                        if (dg[k] != base[k]) { is_base = false; }
                     }
                     if (is_base) { continue; }
+                    if (code >= old_combos && !TriggerExtFanAdmit(extra.size())) { break; }
                     TurnSolver::Plan v = p;
                     v.combat_dig_choice = CombatPinMerge(CombatDigPackRanks(r, fit), inherited);
                     extra.push_back(std::move(v));

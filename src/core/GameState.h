@@ -2332,8 +2332,10 @@ struct GameState
     // CleanupDiscardCandidates this turn's FIRST cleanup shed takes. Same state-pin shape as
     // scripted_cheat_choice and for the same reason -- the decision belongs to the turn's plan but
     // fires at END of turn, after the plan apply has returned, so a scoped guard would be gone.
-    // Consumed by the first shed (later sheds of the same cleanup use the ranked default) and
-    // cleared there, so it cannot leak into a later turn. -1 == the provider's top pick.
+    // MULTI-DIGIT since 2026-12-25 (DiscardPinPack, SpellEffects.h): digit 0 the first shed, up to three
+    // later sheds after it (a shed past the pinned digits takes the ranked default). Consumed by the
+    // cleanup that sheds and cleared there, so it cannot leak into a later turn. -1 == the provider's
+    // top pick.
     int                      scripted_discard_choice = -1;
     // Searched AETHER VIAL UPKEEP CHARGE (Plan::vial_charge_choice): 0 = hold, 1 = charge, -1 = the
     // provider heuristic (WantVialCharge). Same state-pin shape as scripted_discard_choice and for

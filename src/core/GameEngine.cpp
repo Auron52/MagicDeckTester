@@ -2339,8 +2339,10 @@ void GameEngine::CleanupStep(GameState& state)
         // The discard to hand size is ONE simultaneous event: a graveyard-shuffle trigger it fires (Emrakul)
         // resolves after the whole discard (GyShuffleBatch; lockstep with SimulateEndAndStartNextTurn).
         GyShuffleBatch _gyb(state);
+        bool shed_any = false;
         while (!unlimited_hand && ap.hand.size() > 7)
         {
+            shed_any = true;
             Card* discard = m_ai.ChooseDiscard(state);
             // Human play: let the player pick WHICH card to discard (one per over-limit card). The
             // heuristic pick is the prepopulated default. Consulted only here in the real cleanup step
@@ -2360,6 +2362,9 @@ void GameEngine::CleanupStep(GameState& state)
             DiscardCardFromHand(state, state.active_player_index, static_cast<int>(discard - ap.hand.data()),
                                 &madness_q, "cleanup");
         }
+        // The searched pin's unreached later digits die with this cleanup (lockstep: the rollout clears
+        // scripted_discard_choice after CleanupDiscardShed consulted the rule).
+        if (shed_any) { m_ai.EndCleanupDiscard(); }
     }
     if (m_logger && m_logger->InPhase())
     {

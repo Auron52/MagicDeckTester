@@ -177,6 +177,9 @@ struct MtgTestSeam
     static void GeResolveStack(GameEngine& g, GameState& s) { g.ResolveStack(s); }
     static void GeEndStep(GameEngine& g, GameState& s) { g.EndStep(s); }
     static void GeCleanupStep(GameEngine& g, GameState& s) { g.CleanupStep(s); }   // P18: the cleanup discard's Monument pin
+    // The executor's searched cleanup-discard pin (Plan::discard_choice's executor twin; multi-digit since 2026-12-25).
+    static void SetDiscardPin(AIEngine& e, int pin) { e.m_discard_choice_pin = pin; }
+    static int  DiscardPin(const AIEngine& e) { return e.m_discard_choice_pin; }
     static void GeCombatPhase(GameEngine& g, GameState& s) { g.CombatPhase(s); }   // EE lock step 2: the float empties
     static void GeCheckSba(GameEngine& g, GameState& s) { g.CheckStateBasedActions(s); }
     // ...and the untap + upkeep (Boars LK3: the next-upkeep legend keep opens at the untap, closes at the upkeep's end).
