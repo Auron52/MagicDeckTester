@@ -544,10 +544,11 @@ TEST_CASE("W1-9 E40: Whir of Invention fans the library's ARTIFACTS (never its c
     me.hand.push_back(CardW19("Whir of Invention", 40));
     const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
     const std::set<std::string> pins = PinsOfW19(plans, "Whir of Invention");
-    CHECK(pins.count("Semblance Anvil") == 1);
+    // The Anvil carries E39's put imprint carrier: "@IM0" (decline) is always offered, and the hand holds no other card.
+    CHECK(pins.count("Semblance Anvil@IM0") == 1);
     CHECK(pins.count("Llanowar Elves") == 0);
     CHECK(pins.count("Mystical Teachings") == 0);
-    const std::optional<TurnSolver::Plan> hit = PlanWithPinW19(plans, "Whir of Invention", "Semblance Anvil");
+    const std::optional<TurnSolver::Plan> hit = PlanWithPinW19(plans, "Whir of Invention", "Semblance Anvil@IM0");
     REQUIRE(hit.has_value());
     CHECK(hit->actions.front().chosen_x == 3);
     CHECK(hit->actions.front().cost.ManaValue() == 6);   // {3}{U}{U}{U}: no artifact on board to improvise
@@ -595,7 +596,7 @@ TEST_CASE("W1-9 improvise: the imprinted Anvil discounts Whir's X AND pays {1} t
     s.players[0].library.push_back(CardW19("Semblance Anvil", 62));
     s.players[0].hand.push_back(CardW19("Whir of Invention", 40));
     const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
-    const std::optional<TurnSolver::Plan> hit = PlanWithPinW19(plans, "Whir of Invention", "Semblance Anvil");
+    const std::optional<TurnSolver::Plan> hit = PlanWithPinW19(plans, "Whir of Invention", "Semblance Anvil@IM0");
     REQUIRE(hit.has_value());   // fails without improvise or without the X discount: 3 Islands cannot pay {1}{U}{U}{U}
     const Action& a = hit->actions.front();
     CHECK(a.convoke_green == 0);
@@ -625,7 +626,7 @@ TEST_CASE("W1-9 improvise never pays a coloured pip: three blank Anvils + two Is
     // A third Island pays the {U}{U}{U}; the three Anvils pay X = 3.
     PutW19(s, "Island", 22);
     const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
-    const std::optional<TurnSolver::Plan> hit = PlanWithPinW19(plans, "Whir of Invention", "Semblance Anvil");
+    const std::optional<TurnSolver::Plan> hit = PlanWithPinW19(plans, "Whir of Invention", "Semblance Anvil@IM0");
     REQUIRE(hit.has_value());
     CHECK(hit->actions.front().convoke_other == 3);
     CHECK(hit->actions.front().cost.ManaValue() == 3);
@@ -852,7 +853,10 @@ TEST_CASE("W1-9 S-LOOP: two imprinted Anvils -- the loop twin is offered beside 
     const int cap = BuybackTokenLoopCap(s, 0);
     CHECK(cap == 22);   // 20 life + 0 opposing creatures + 2
     const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
-    CHECK(std::any_of(plans.begin(), plans.end(), [](const TurnSolver::Plan& p) { return p.actions.empty(); }));
+    // Doing nothing: the enumeration holds the pass only while the land drop is open; with it spent (BaseW19) every
+    // searched host appends it (IdlePassOwed) -- the "do nothing more" hard rule lives in the hosts, not here.
+    CHECK((std::any_of(plans.begin(), plans.end(), [](const TurnSolver::Plan& p) { return p.actions.empty(); })
+           || TurnSolver::HoldPassAppendedForTest(s, plans)));
     const std::vector<Action> acts = SproutActionsW19(plans);
     CHECK(std::any_of(acts.begin(), acts.end(), [](const Action& a) { return a.kicked && a.loop_count == 0; }));
     const auto loop = std::find_if(acts.begin(), acts.end(), [](const Action& a) { return a.kicked && a.loop_count > 0; });

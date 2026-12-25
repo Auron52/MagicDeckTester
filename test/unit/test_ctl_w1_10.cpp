@@ -345,8 +345,10 @@ TEST_CASE("W1-10 Perplex goldfish: both answers are offered as plan twins; Perpl
     REQUIRE(shed != nullptr);
     CHECK(shed->actions.front().cost.ManaValue() == 3);   // {0} + {1}{U}{B}, one bill
     CHECK(shed->actions.front().cost.black == 1);
-    // Doing nothing stays available (an empty plan).
-    CHECK(std::any_of(plans.begin(), plans.end(), [](const TurnSolver::Plan& p) { return p.actions.empty(); }));
+    // Doing nothing stays available: an empty plan in the list, or (land drop spent / no land) the pass every searched
+    // host appends (IdlePassOwed) -- the enumeration itself holds the pass only while the land drop is open.
+    CHECK((std::any_of(plans.begin(), plans.end(), [](const TurnSolver::Plan& p) { return p.actions.empty(); })
+           || TurnSolver::HoldPassAppendedForTest(s, plans)));
 }
 
 TEST_CASE("W1-10 Perplex goldfish: the discard twin discards the rest of the hand and X resolves -- both worlds")

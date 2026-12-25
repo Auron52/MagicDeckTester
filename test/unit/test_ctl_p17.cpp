@@ -642,14 +642,39 @@ TEST_CASE("P17 no-greedy: a Defense of the Heart put menu past 128 entries is de
         CHECK(probe.Read().SizeAt(0) == 2);              // the high digit: block 0 (ranks 0..127) or block 1
         CHECK(probe.Read().SizeAt(1) == kWellXDigitWidth);
     }
-    // The LAST list: rank = 1 * 128 + (size - 129).
+    // The menu past rank 0 is ORDERED by the provider's drain score, best first (SacTutorPutOptions' stable_sort), so
+    // the empty list (score 0; every library creature here has power >= 1) is the LAST entry, not the second. Every
+    // rank R is pinned in two digits: R / 128 then R % 128. The LAST list (the empty one: nothing enters) and the last
+    // NON-EMPTY list (each named creature enters once) -- both past the old 128-entry cut.
+    auto pin_rank = [&](GameState& t, int rank)
+    {
+        const int r[4] = { rank / kWellXDigitWidth, rank % kWellXDigitWidth, 0, 0 };
+        t.scripted_doth_put = DothPinPack(2, r);
+    };
+    auto own_creatures = [](const GameState& t)
+    {
+        int n = 0;
+        for (const Permanent& p : t.battlefield) { if (p.controller_index == 0 && p.card.IsCreature()) { ++n; } }
+        return n;
+    };
     {
         GameState t = board();
-        const int r[4] = { 1, static_cast<int>(menu.size()) - 1 - kWellXDigitWidth, 0, 0 };
-        t.scripted_doth_put = DothPinPack(2, r);
+        pin_rank(t, static_cast<int>(menu.size()) - 1);
         PerformUpkeepSacTutor(t);
-        REQUIRE_FALSE(menu.back().empty());
-        for (const std::string& nm : menu.back())
+        CHECK(menu.back().empty());
+        CHECK(own_creatures(t) == 0);
+    }
+    int last_listed = static_cast<int>(menu.size()) - 1;
+    while (last_listed > 0 && menu[static_cast<std::size_t>(last_listed)].empty()) { --last_listed; }
+    REQUIRE(last_listed >= kWellXDigitWidth);
+    {
+        GameState t = board();
+        pin_rank(t, last_listed);
+        PerformUpkeepSacTutor(t);
+        const std::vector<std::string>& want = menu[static_cast<std::size_t>(last_listed)];
+        REQUIRE_FALSE(want.empty());
+        CHECK(own_creatures(t) == static_cast<int>(want.size()));
+        for (const std::string& nm : want)
         {
             int on_bf = 0;
             for (const Permanent& p : t.battlefield)
