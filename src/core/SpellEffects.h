@@ -67354,9 +67354,9 @@ inline std::vector<int> SacReadinessVictimReps(const GameState& state, int contr
 // THE DREADNOUGHT ALREADY LEFT (sacrificed to a second Dreadnought's trigger -- the Wild Pair line): both enter sites skip its
 // own ETB, i.e. it "chooses" to sacrifice it, which does nothing. [PROVISIONAL] the other choice -- sacrificing a >= N set
 // for a Dreadnought that is gone -- is not modelled: it only kills our own creatures, and the one observable upside (an
-// Ashen Rider's dies exile) is reachable through the living Dreadnought's own trigger. HUMAN PLAY: the `dragon` multi-pick
-// over every creature we control (the Dreadnought included), the searched pick preselected; a reply whose total power is
-// below N (or empty) = "sacrifice the Dreadnought". Not prompted when the menu is empty (forced).
+// Ashen Rider's dies exile) is reachable through the living Dreadnought's own trigger. HUMAN PLAY: the `sacrifice` board
+// click once per victim (the devour shape; see the resolver), the searched pick as each default. Not prompted when the
+// menu is empty (forced).
 // The Dreadnought / Wild Pair trigger ORDER is the proven fold documented at ResolveWildPairTriggers.
 struct SacPowerVictim
 {
@@ -67592,41 +67592,77 @@ inline void ResolveSacUnlessTotalPowerEtb(GameState& state, int controller, int 
         else
         {
             choice = 0;
-            if (g_wildpair_unpinned_hook != nullptr && g_play_dragon_chooser == nullptr)
+            if (g_wildpair_unpinned_hook != nullptr && g_play_sacrifice_chooser == nullptr)
             { g_wildpair_unpinned_hook(state, static_cast<int>(menu.size()) + 1, exhausted ? 2 : 3); }
         }
     }
     std::vector<int> chosen = choice >= 0 ? menu[static_cast<std::size_t>(choice)] : std::vector<int>{};
-    // HUMAN PLAY: every creature we control (the Dreadnought included), the searched pick preselected. Not asked when the
-    // menu is empty (no set reaches N: the sacrifice is forced).
-    if (g_play_dragon_chooser != nullptr && !g_tap_speculating && !menu.empty())
+    // HUMAN PLAY: the `sacrifice` board click, once per victim (USER: "As usual it should use the targeting approach
+    // (pick directly on the board) for sacrifice" -- the devour shape). Candidates: every creature we control not yet
+    // picked, the Dreadnought included; clicking the Dreadnought adds it (its own power counts), so "sacrifice it" is
+    // simply clicking it first. Asked until the picked power reaches N; then, while an unpicked creature whose death is
+    // observable remains (an Ashen Rider superset) and the Dreadnought is not itself picked, one more prompt where
+    // clicking the Dreadnought FINISHES (it stays). Each prompt's default is the searched pick's next member (or the
+    // Dreadnought), so holding enter reproduces the engine's line. PROVISIONAL: a superset that only an over-threshold
+    // add after the Dreadnought itself was picked could express is not offered (no finish sentinel is left). Not asked
+    // when the menu is empty (no set reaches N: the sacrifice is forced). The board is not touched while asking.
+    if (g_play_sacrifice_chooser != nullptr && !g_tap_speculating && !menu.empty())
     {
-        std::vector<Card> shown;
-        std::vector<int>  idx, heur;
-        for (const SacPowerVictim& x : victims)
+        auto power_of = [&](int bf) -> int
         {
-            if (std::find(chosen.begin(), chosen.end(), x.bf) != chosen.end())
-            { heur.push_back(static_cast<int>(idx.size())); }
-            shown.push_back(state.battlefield[static_cast<std::size_t>(x.bf)].card);
-            idx.push_back(x.bf);
-        }
-        const std::vector<int> got = (*g_play_dragon_chooser)(
-            state, controller,
-            src + " \xE2\x80\x94 sacrifice any number of creatures with total power " + std::to_string(threshold)
-                + " or greater, or sacrifice " + src + " (pick none, or less than " + std::to_string(threshold)
-                + " power, to sacrifice it)",
-            shown, static_cast<int>(shown.size()), heur);
+            for (const SacPowerVictim& x : victims) { if (x.bf == bf) { return x.power; } }
+            return 0;
+        };
+        auto observable_of = [&](int bf) -> bool
+        {
+            for (const SacPowerVictim& x : victims) { if (x.bf == bf) { return x.observable; } }
+            return false;
+        };
+        const std::vector<int> heur = chosen.empty() ? std::vector<int>{ si } : chosen;
         std::vector<int> picked;
         int total = 0;
-        for (int g : got)
+        for (;;)
         {
-            if (g < 0 || g >= static_cast<int>(idx.size())) { continue; }
-            const int bf = idx[static_cast<std::size_t>(g)];
-            if (std::find(picked.begin(), picked.end(), bf) != picked.end()) { continue; }
+            const bool reached = total >= threshold;
+            const bool self_picked = std::find(picked.begin(), picked.end(), si) != picked.end();
+            std::vector<int> cands;
+            for (const SacPowerVictim& x : victims)
+            {
+                if (std::find(picked.begin(), picked.end(), x.bf) != picked.end()) { continue; }
+                if (reached && x.bf != si && !x.observable) { continue; }
+                cands.push_back(x.bf);
+            }
+            if (reached)
+            {
+                if (self_picked) { break; }
+                bool extra = false;
+                for (int c : cands) { if (c != si && observable_of(c)) { extra = true; break; } }
+                if (!extra) { break; }
+            }
+            if (cands.empty()) { break; }
+            int def_opt = -1;
+            for (int h : heur)
+            {
+                if (std::find(picked.begin(), picked.end(), h) != picked.end()) { continue; }
+                for (int c = 0; c < static_cast<int>(cands.size()); ++c) { if (cands[c] == h) { def_opt = c; break; } }
+                if (def_opt >= 0) { break; }
+            }
+            if (def_opt < 0)
+            { for (int c = 0; c < static_cast<int>(cands.size()); ++c) { if (cands[c] == si) { def_opt = c; break; } } }
+            if (def_opt < 0) { def_opt = 0; }
+            const std::string prompt = reached
+                ? src + " (total power " + std::to_string(total) + " sacrificed: click another creature to add it, or "
+                      + src + " to finish)"
+                : src + " (sacrifice creatures with total power " + std::to_string(threshold) + ", now "
+                      + std::to_string(total) + "; click " + src + " itself to sacrifice it)";
+            const int got = (*g_play_sacrifice_chooser)(state, controller, prompt, cands, def_opt);
+            const int bf = cands[static_cast<std::size_t>((got >= 0 && got < static_cast<int>(cands.size())) ? got : def_opt)];
+            if (reached && bf == si) { break; }   // finish: the Dreadnought stays
             picked.push_back(bf);
-            total += victims[static_cast<std::size_t>(g)].power;
+            total += power_of(bf);
         }
         chosen = total >= threshold ? picked : std::vector<int>{};
+        if (chosen.size() == 1 && chosen[0] == si) { chosen.clear(); }   // {itself} == "sacrifice it"
     }
     if (chosen.empty())
     {
