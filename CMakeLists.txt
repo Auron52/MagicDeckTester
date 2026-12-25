@@ -660,6 +660,7 @@ add_executable(mtg-test
     test/unit/test_ctl_p16.cpp
     test/unit/test_ctl_p17.cpp
     test/unit/test_ctl_p26.cpp   # P26: enchanted-player upkeep curses (Esper Curse Control)
+    test/unit/test_ctl_p27.cpp   # P27: control exchange core (Confusion in the Ranks) + E36/E37/E45/E47
     test/unit/test_ctl_p7.cpp
     test/unit/test_sea_sin.cpp
     test/unit/test_sea_gorger.cpp
