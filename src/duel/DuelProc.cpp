@@ -150,6 +150,11 @@ GameState ImportScratch(const wire::PublicExport& e, const Decklist& deck, std::
         pl.staged_cards = st.staged;
         pl.suspended_cards = st.suspended;
         if (i == 1) { pl.library.assign(st.library.begin(), st.library.end()); }   // the projected library (ExportSeat)
+        if (i == 1 && st.zone_hand_on)   // W3-LDF: the zone-view hand (ExportSeat::zone_hand)
+        {
+            pl.hand = st.zone_hand;
+            s.duel_send_zones = static_cast<std::uint8_t>(s.duel_send_zones | kZoneRecvHand);
+        }
     }
     s.next_token_number = e.next_token_number;
     s.boundary_dredge_active = e.boundary_dredge_active;

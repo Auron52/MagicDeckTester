@@ -167,6 +167,7 @@ add_library(mtg-core STATIC
     src/duel/DuelWire.cpp
     src/duel/DuelProc.cpp
     src/duel/DuelLandForecast.cpp   # W3-LDF
+    src/duel/DuelZoneWire.cpp       # W3-LDF
     # Duel providers (docs/design/duel-provider.md B.1): the shared DuelBase + one class per deck
     src/ai/duel/AccomplishedAlchemistDuel.cpp
     src/ai/duel/AngelsDuel.cpp

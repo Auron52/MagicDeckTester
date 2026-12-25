@@ -49,6 +49,16 @@ struct PublicView
     std::vector<Card> library;
     // WP8 (R2-16): the side searched its library since the viewer's last turn (set by the duel driver).
     bool searched = false;
+    // W3-LDF ZONE VIEW (see "OPPONENT ZONES ON THE WIRE" below): the owner's graveyard, hand and emblems as the other side
+    // may know them, sent only when the owner's state is stamped (GameState::duel_send_zones: the OTHER side's list
+    // holds a card that reads them, ArmCrossSide). has_zones false = none of it (every duel without such a card).
+    bool has_zones = false;
+    std::vector<Card> graveyard;      // the owner's graveyard, in order, projection numbers (public: real cards)
+    int hand_n = 0;                   // the owner's hand size (public)
+    std::vector<Card> hand;           // hand_n cards: the KNOWN ones (m_public_known) real, the rest a seeded sample of
+                                      // the owner's unseen pool (never its real hidden cards); projection numbers
+    std::vector<Card> unseen;         // the rest of that pool (the library's contents as a multiset, sampled order)
+    std::vector<std::pair<std::string, int>> emblems;   // the owner's crossing emblem counters (EmblemsOf)
 };
 
 // What a side was given in its last projection (the baseline Diff compares against).
@@ -65,6 +75,10 @@ struct Given
     std::vector<int> library;  // the projected library cards (E8)
     std::vector<int> island;   // WP8: the projected lands that were Islands here at the projection (R2-20)
     std::vector<std::pair<int, int>> loyalty;   // R2-33: (projected planeswalker number, its loyalty at the projection)
+    // W3-LDF: the zone view's baseline (empty without one): the projected graveyard numbers, and the other side's crossing
+    // emblem counters as projected (Diff reports what grew).
+    std::vector<int> graveyard;
+    std::vector<std::pair<std::string, int>> emblems;
 };
 
 // What a side's effects may do to the other across the channel (spec arm A = Damage: life only).
@@ -134,7 +148,13 @@ enum class MsgKind : std::uint8_t { Life, Poison, Destroy, Exile, Bounce, Tap, G
                                     RevealTopLand,
                                     // R2-33: `amount` loyalty the OWNER's planeswalker lost in the other state (its projection
                                     // was attacked or burned and survived); a walker that died there crosses as Dies.
-                                    Loyalty };
+                                    Loyalty,
+                                    // W3-LDF (OPPONENT ZONES ON THE WIRE, below): the owner discards its card `number` (an
+                                    // effect of the active side chose it, or drew it at random, over the owner's REAL hand);
+                                    // the owner discards `amount` cards of ITS OWN choice (Syphon Mind); the owner's hand was
+                                    // revealed (its cards are seen: m_public_known); the owner's graveyard card `number` was
+                                    // exiled (Tormod's Crypt, Farewell); the owner got emblem `name` x `amount`.
+                                    Discard, DiscardOwner, RevealHand, GraveExile, Emblem };
 struct Msg
 {
     MsgKind kind = MsgKind::Life;
@@ -779,6 +799,86 @@ const std::vector<ForecastTurn>* RemovalCounterfactual(const GameState& s, const
 // (found by its owner number) leaves the battlefield for its destination; a token ceases to exist. Pure state edit, no
 // triggers (as ForecastAlt's erase: the forecast starts after the removal happened).
 void ApplyForecastRemovals(GameState& st, const std::vector<ForecastRemoval>& removed);
+
+// ---- W3-LDF: OPPONENT ZONES ON THE WIRE (control decks, W3 table: "Opponent graveyard / hand / emblems / player-auras") ----
+// Each side is player 0 in its own state and holds only the other side's PUBLIC BATTLEFIELD (Project erases the rest).
+// A card that acts on the other side's graveyard (Tormod's Crypt, Farewell's graveyard mode, Reanimate on either
+// graveyard) or hand (Hymn to Tourach, Mind Twist, Thoughtseize, Inquisition of Kozilek, Syphon Mind) needs those zones
+// in its state, and its effect must reach the owner's REAL zones. The pieces, every one inert unless a list holds such
+// a card (byte-identical otherwise):
+//   * THE STAMP: ArmCrossSide sets the OWNER's GameState::duel_send_zones from the other side's open list (ZoneReadsOf
+//     per card), so the owner's turn view carries the zones (FillZoneView at the turn-view and end-step-sync sites of
+//     both routes). Graveyard: real cards (public). Hand: the size, the cards the other side KNOWS (m_public_known,
+//     staged, or the whole hand under Telepathy) and, for the rest, a seeded sample of the owner's unseen pool (canonical
+//     order, so neither the owner's real hidden cards nor their order is read) with the rest of the pool as `unseen`.
+//   * THE RECEIVER: Project puts the graveyard into players[1].graveyard, the hand into players[1].hand and the unseen
+//     pool into players[1].library (unordered: a determinisation), and sets GameState::kZoneRecvHand. The search acts on
+//     that sample; with K joint samples (NcK.h) every sample k > 0 re-deals the hidden part (ResampleOpponentHidden, the
+//     nck view hook): the CHANCE NODE over the hidden hand. Never clairvoyant.
+//   * THE REAL RESOLUTION (RealHandScope): a hand effect resolved by the EXECUTOR on the real state swaps in the owner's
+//     REAL hand for the resolution (the turn-start copy each route takes in its turn brief: YBrief::real_hand, the split's
+//     `view` reply), records what left it (GameState::duel_zone_ops), and puts a fresh sample back unless the hand was
+//     revealed. The rollout never opens the scope: it resolves on the sample.
+//   * THE MESSAGES (Diff -> Apply, both routes): Discard (the owner discards that real card through its own
+//     DiscardCardFromHand: madness / discard watchers fire there), DiscardOwner (the owner picks; NAMED GAP
+//     LDF-OWNER-DISCARD: the provider's order, not a searched choice yet), RevealHand, GraveExile (a projected
+//     graveyard card our effect exiled), Emblem (EmblemsOf counters that grew on players[1]).
+//   * NAMED GAPS (logged as "unsupported:" notes in both routes, counted through t_zone_gap -> NoteGap in the split / peer runs):
+//     LDF-FOREIGN-REANIMATE (a card of the other side's graveyard put onto OUR battlefield: a control change, C8 / R8),
+//     LDF-GY-OTHER (a projected graveyard card that left for any zone but exile), LDF-DISCARD-MISSING (a Discard of a card
+//     the owner no longer holds: the turn-start copy went stale after a response), LDF-SCORER-ZONES (the FoV scorer's
+//     forecast views and the development forecast carry no zones: their models of the other side see no graveyard or
+//     hand), LDF-OWNER-DISCARD (above).
+enum ZoneBits : std::uint8_t
+{
+    kZoneGraveyard = 1,   // the other side's list reads this side's graveyard
+    kZoneHand      = 2,   // ... this side's hand (count, known cards, a sampled rest)
+    kZoneEmblems   = 4,   // ... this side's emblems (EmblemsOf: always sent when nonzero; the bit is informational)
+    kZoneRecvHand  = 0x80 // on the RECEIVER: players[1].hand / library hold a zone view (Project sets, clears)
+};
+// Which zones of its opponent a card reads (0 for every card on this base: each consumer package adds its param here,
+// DuelZoneWire.cpp lists them).
+std::uint8_t ZoneReadsOf(const CardDefinition& d);
+// The owner's turn view gets its zones (no-op unless `owner` is stamped). Deterministic in the owner's state.
+void FillZoneView(const GameState& owner, PublicView& v);
+// The crossing emblem counters a player holds, by name (empty on this base; see DuelZoneWire.cpp), and their receiving
+// sides: put the view's counters on the receiver's players[1] (Project), grant `amount` more to the owner (Apply).
+std::vector<std::pair<std::string, int>> EmblemsOf(const Player& p);
+void ProjectEmblems(Player& opp, const std::vector<std::pair<std::string, int>>& emblems);
+bool GrantEmblem(Player& me, const std::string& name, int amount);
+// (Player-attached permanents -- P14's Curses, Paradox Haze -- cross on the battlefield: wip/ctl-p14 maps the enchanted
+// player in Snapshot and keeps the Aura's definition there (CrossSideCard); nothing here.)
+// The K-sample hook's duel part (NcK.h t_view_sample): re-deal players[1]'s hidden hand + library in sample k > 0.
+void ResampleOpponentHidden(GameState& s, int k);
+// THE REAL HAND for an executor resolution (see above). The driver installs the turn-start copy on the active side's
+// thread for its real turn (projection numbers; null elsewhere: search threads, forecasts, windows).
+inline thread_local std::vector<Card>* t_opp_real_hand = nullptr;
+// While alive on a state that holds a zone-view hand and with a real copy installed: players[1].hand IS the real hand
+// (`revealed`: every card of it is seen, and stays known). On destruction: each card that left the hand is recorded as a
+// Discard op (and taken out of the real copy), a reveal as a RevealHand op, and, when not revealed, the remaining cards
+// are replaced by a fresh sample of the unseen pool. Inactive (does nothing) otherwise: the resolver then acts on the
+// sample, as the rollout does.
+class RealHandScope
+{
+public:
+    RealHandScope(GameState& s, bool revealed);
+    ~RealHandScope();
+    RealHandScope(const RealHandScope&) = delete;
+    RealHandScope& operator=(const RealHandScope&) = delete;
+    bool Active() const { return active_; }
+private:
+    GameState* s_ = nullptr;
+    bool active_ = false;
+    bool revealed_ = false;
+    std::vector<int> before_;   // the real hand's numbers when the scope opened
+};
+// Record the OWNER-CHOICE discard of `n` cards (Syphon Mind) on the active side's real state (no-op elsewhere).
+void RecordOwnerDiscard(GameState& s, int n);
+// Diff's and Apply's zone parts (DuelZoneWire.cpp).
+void DiffZones(const GameState& s, const Given& g, std::vector<Msg>& out, std::vector<std::string>* notes);
+bool ApplyZoneMsg(GameState& s, const Msg& m, std::vector<std::string>* log);
+// The split / peer gap counter for a zone gap (DuelSplit.inc NoteGap; null-safe, nothing in the plain in-process run).
+inline thread_local void (*t_zone_gap)(const char* what) = nullptr;
 // Replace player `player`'s hand + library by one seeded shuffle of the same cards (hand size kept).
 // NON-CLAIRVOYANT DUELS (t_nc_canon, docs/design/duel-nc.md section 2.8): the pooled hidden cards are first put in a
 // CANONICAL order (card number), so the sample depends only on WHICH cards are hidden and the seed, never on their real

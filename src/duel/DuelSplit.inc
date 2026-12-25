@@ -317,7 +317,19 @@ struct YBrief
     int devil_removal = 0;
     bool devil_soon = false;
     bool human = false;      // Y is a human side (DuelHuman.h): its Vexing Devil choice is asked (human_choice)
+    // W3-LDF: Y's REAL hand at X's turn start (projection numbers), for X's executor only (RealHandScope through
+    // t_opp_real_hand): sent only when X's list reads Y's hand (Y.st.duel_send_zones & kZoneHand). Both routes take it in
+    // the brief, so they agree; nothing but the executor's hand effects reads it.
+    bool real_hand_on = false;
+    std::vector<Card> real_hand;
 };
+// W3-LDF: Y's real hand for X's executor (YBrief::real_hand), taken on Y's thread at the brief.
+void ZoneRealHand(const GameState& y, YBrief& b)
+{
+    if ((y.duel_send_zones & kZoneHand) == 0) { return; }
+    b.real_hand_on = true;
+    for (Card c : y.players[0].hand) { c.m_number = kProjBase + c.m_number; b.real_hand.push_back(std::move(c)); }
+}
 
 bool RespInert(const RespCtx& r)
 {
@@ -1296,7 +1308,7 @@ public:
     PublicView EndView() override
     {
         PublicView pv2;
-        Y.thread.Run([&] { pv2 = Snapshot(Y.st); });
+        Y.thread.Run([&] { pv2 = Snapshot(Y.st); FillZoneView(Y.st, pv2); });   // W3-LDF: zones as at the turn view
         pv2.life = ViewLife(Y);
         return pv2;
     }
@@ -1331,6 +1343,8 @@ public:
         Y.thread.Run([&]
         {
             pv = Snapshot(Y.st);
+            FillZoneView(Y.st, pv);   // W3-LDF (no-op unless X's list reads Y's zones)
+            ZoneRealHand(Y.st, b);
             pv.searched = Y.st.search_count != Y.search_seen;
             Y.search_seen = Y.st.search_count;
             if (X.reads_lib)
@@ -1465,6 +1479,7 @@ public:
             emu_x_ = &X;
             t_gap_count = &gaps;
             t_gap_cfg = &cfg_;
+            t_zone_gap = &NoteGap;   // W3-LDF: zone-wire gaps count like the other emulated gaps
             xmodel_ = X.cfg;
             t_emu = this;
             ctrlblock::SetDuelBlockHook(&X.st, &EmuBlocks, this);
@@ -1489,6 +1504,7 @@ public:
         emu_x_ = nullptr;
         t_gap_count = nullptr;
         t_gap_cfg = nullptr;
+        t_zone_gap = nullptr;   // W3-LDF
         t_resp = nullptr;
         t_annih = nullptr;
         duelhook::t_annihilator = nullptr;
@@ -2121,6 +2137,11 @@ public:
         b.devil_removal = r.at("devil_removal").get<int>();
         b.devil_soon = r.at("devil_soon").get<bool>();
         b.human = r.value("human", false);
+        if (r.contains("real_hand"))   // W3-LDF (YBrief::real_hand)
+        {
+            b.real_hand_on = true;
+            for (const json& c : r.at("real_hand")) { b.real_hand.push_back(wire::CardFromJson(c)); }
+        }
         brief_ = b;
         return b;
     }
@@ -2149,6 +2170,7 @@ public:
         dead_.reset();
         t_gap_count = &gaps;
         t_gap_cfg = &cfg_;
+        t_zone_gap = &NoteGap;   // W3-LDF
         ctrlblock::SetDuelBlockHook(&X.st, &RemoteBlocks, this);
         if (brief_.blocks == Blocks::Searched) { duelhook::t_annihilator = &RemoteAnnihilator; }
         if (brief_.respond)
@@ -2169,6 +2191,7 @@ public:
         t_window_hand_src = nullptr;
         t_gap_count = nullptr;
         t_gap_cfg = nullptr;
+        t_zone_gap = nullptr;   // W3-LDF
         x_ = nullptr;
         duelhook::t_annihilator = nullptr;
         duelhook::t_combat_response = nullptr;
@@ -2386,6 +2409,12 @@ json ServeYOp(LocalPeer& p, const XInfo& x, const DuelConfig& cfg, const std::st
         out["devil_removal"] = b.devil_removal;
         out["devil_soon"] = b.devil_soon;
         out["human"] = b.human;
+        if (b.real_hand_on)   // W3-LDF: only when the requester's list reads Y's hand
+        {
+            json h = json::array();
+            for (const Card& c : b.real_hand) { h.push_back(wire::CardToJson(c)); }
+            out["real_hand"] = std::move(h);
+        }
     }
     else if (t == "end_view") { out["view"] = wire::ViewToJson(p.EndView()); }
     else if (t == "end_apply" || t == "hop" || t == "apply_turn")
@@ -2649,7 +2678,11 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
         nck::t_k = nk;
         nck::t_sample = &InstallNcKSample;
         nck::t_sample_ctx = &nck_ctx;
+        nck::t_view_sample = &ResampleOpponentHidden;   // W3-LDF: no-op without a zone-view hand
+        t_opp_real_hand = yb.real_hand_on ? &yb.real_hand : nullptr;   // W3-LDF (RealHandScope)
         X.engine->RunDuelTurn(X.st);
+        t_opp_real_hand = nullptr;
+        nck::t_view_sample = nullptr;
         nck::t_k = 1;
         nck::t_sample = nullptr;
         nck::t_sample_ctx = nullptr;

@@ -719,7 +719,11 @@ static_assert(sizeof(Player) == 216,
 // control game. Not folded.
 // +40 bytes (2026-12-22, duel suspended burn): target ranks, their consumed cursor, and alignment. Unconsumed
 // ranks are future determining and folded in Build(); consumed ranks expire at this upkeep.
-static_assert(sizeof(GameState) == 1896,   // control-injection lock bytes (Zombies marker and deck constants before)
+// +24 bytes (2026-12-25, control decks W3-LDF): GameState::duel_zone_ops, what this side's effects did to the other duel
+// side's real hand this turn, recorded only into the duel driver's REAL state and read by its Diff (as duel_life).
+// History, not position; empty in every search, goldfish and control state. Not folded. (duel_send_zones sits in
+// existing padding.)
+static_assert(sizeof(GameState) == 1920,   // control-injection lock bytes (Zombies marker and deck constants before)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");

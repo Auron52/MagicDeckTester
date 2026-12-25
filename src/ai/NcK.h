@@ -26,6 +26,11 @@ using SampleFn = void (*)(void* ctx, int k);
 inline thread_local SampleFn t_sample = nullptr;
 inline thread_local void*    t_sample_ctx = nullptr;
 inline void InstallSample(int k) { if (t_sample != nullptr) { t_sample(t_sample_ctx, k); } }
+// W3-LDF: the duel part of joint sample k's VIEW (the state copy sample k searches): re-deals the other side's hidden
+// hand + library that a zone view put into it (duel::ResampleOpponentHidden; a no-op without one). Null outside a duel
+// turn; installed by the duel runner beside t_sample.
+using ViewSampleFn = void (*)(GameState& view, int k);
+inline thread_local ViewSampleFn t_view_sample = nullptr;
 
 // THE ROOT KEY: what the side commits to at the root before the hidden cards are known -- the land decision (with its
 // sub-decisions: the fetch target and the face) and the actions in order (card, X, targets). Not the recorded
