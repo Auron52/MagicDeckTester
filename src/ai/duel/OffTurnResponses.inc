@@ -728,12 +728,12 @@ void OffTurnMenu(const duelresp::MenuCtx& c, const std::vector<int>& unusable, s
 // counter war over it is R3/R5's exchange).
 namespace offturn
 {
+// The exact payment (duel sweep 2 N1/N2: PayMana -- the shared payer, else the direct one; `g` untouched on failure),
+// extended to W3-OFF's active-side options at integration.
 bool PayActiveMana(GameState& g, const ManaCost& cost)
 {
     if (cost.ManaValue() <= 0) { return true; }
-    ManaPool pool = AvailableManaPool(g);
-    if (!pool.CanPay(cost)) { return false; }
-    return TapForCostSharedOnce(g, cost, /*for_creature=*/false, 0, &pool, /*honor_legacy_cco=*/false);
+    return PayMana(g, {}, cost);
 }
 // Y's blockers (card numbers) at this after-blockers site.
 std::vector<int> BlockerNums(const GameState& X, const duelhook::PrioritySite& site)
@@ -757,7 +757,7 @@ void PushActiveSpell(GameState const& active, const Card& h, const CardDefinitio
                      std::function<void(GameState&)> effect, std::vector<Option>& out)
 {
     const ManaCost cost = EffectiveSpellCostFor(*d, active, 0);
-    if (!AvailableManaPool(active).CanPay(cost)) { return; }
+    if (!CanPayLive(active, {}, cost)) { return; }   // the exact payment (sweep 2 N1, extended at integration)
     const int hn = h.m_number;
     const CardDefinition* dd = d;
     Option o;

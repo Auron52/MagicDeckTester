@@ -1460,13 +1460,14 @@ void RegenAnswerOptions(const duelresp::CounterCtx& c, std::vector<Option>& out)
     if (!y.resolve && !y.resolve_with_departures) { return; }
     const GameState& act = *c.active;
     std::vector<std::pair<int, std::vector<ctrlblock::Regeneration>>> cands;
-    const ManaPool avail = AvailableManaPool(act);
+    const std::vector<int> no_unusable;
     for (const Permanent& p : act.battlefield)
     {
         if (p.controller_index != 0 || !p.card.IsCreature() || p.RegenShields() > 0) { continue; }
         std::vector<ctrlblock::Regeneration> rs = ctrlblock::RegenerationAbilities(act, p);
-        rs.erase(std::remove_if(rs.begin(), rs.end(),
-                                [&avail](const ctrlblock::Regeneration& r) { return !avail.CanPay(r.cost); }), rs.end());
+        // The exact payment (duel sweep 2 N1/N2, extended to P9's answer at integration).
+        rs.erase(std::remove_if(rs.begin(), rs.end(), [&act, &no_unusable](const ctrlblock::Regeneration& r)
+                                { return !CanPayLive(act, no_unusable, r.cost); }), rs.end());
         if (!rs.empty()) { cands.emplace_back(p.card.m_number, std::move(rs)); }
     }
     if (cands.empty()) { return; }
@@ -3569,7 +3570,7 @@ void ModalAnswerOptions(const duelresp::CounterCtx& c, std::vector<Option>& out)
         if (std::find(names.begin(), names.end(), h.m_name.str()) != names.end()) { continue; }
         names.push_back(h.m_name.str());
         const ManaCost cost = EffectiveSpellCostFor(*d, act, 0);
-        if (!AvailableManaPool(act).CanPay(cost)) { continue; }
+        if (!CanPayLive(act, none, cost)) { continue; }   // the exact payment (sweep 2 N1, extended at integration)
         ModalCtx mc;
         mc.controller = 0;
         mc.opp_draw = false;
@@ -4310,8 +4311,10 @@ void ExchangeMenu(const duelresp::ExchangeCtx& c, std::vector<duelresp::Option>&
     const std::vector<int> unusable = x_holds ? none : Unusable(X, own);
     const std::vector<int> gone = x_holds ? none : Gone(X, own);
     auto other_pays = [&c](int n) { return c.other_can_pay && c.other_can_pay(n); };
+    // The exact payment for both holders (duel sweep 2 N1/N2, extended to the W3-R3 exchange menu at integration): the
+    // flat pool's colour optimism is never the answer by itself.
     auto payable = [&](const ManaCost& cost)
-    { return x_holds ? AvailableManaPool(X).CanPay(cost) : CanPayLive(own, unusable, cost); };
+    { return x_holds ? CanPayLive(X, none, cost) : CanPayLive(own, unusable, cost); };
     const int my_life = x_holds ? X.players[0].life : X.players[1].life;   // Y's life as X's view carries it
     for (auto it = c.stack.rbegin(); it != c.stack.rend(); ++it)   // top first: the likeliest target leads the menu
     {
