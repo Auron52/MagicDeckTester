@@ -83186,6 +83186,7 @@ static void LinePayStatedSteps(const GameState& s, const Card* cur, std::vector<
     };
     // The permanent an act / attack names: an earlier item's, a permanent of ours, or a permanent card a cast of this
     // segment or of the rest puts there (the current cast included: it resolves before the rest).
+    std::vector<int> tapped_by_item;   // permanents an earlier act/atk item taps
     auto find_perm = [&](const HumanStatedRestItem& it, int& num) -> bool {
         if (it.ref_item >= 0)
         {
@@ -83212,17 +83213,24 @@ static void LinePayStatedSteps(const GameState& s, const Card* cur, std::vector<
             return true;
         }
         // By name: an untapped permanent of ours first, else a tapped one (the payment being checked may be what
-        // tapped it: the walk then strands on it and the backtracker re-chooses), else one a step puts there.
+        // tapped it: the walk then strands on it and the backtracker re-chooses), else one a step puts there. A
+        // permanent an earlier item already taps (two attacks by two Joraga Warcallers) is not taken twice.
         const Permanent* tapped_match = nullptr;
         for (const Permanent& p : s.battlefield)
         {
             if (p.controller_index != act || p.card.m_name.str() != it.name) { continue; }
+            if (std::find(tapped_by_item.begin(), tapped_by_item.end(), p.card.m_number) != tapped_by_item.end()) { continue; }
             if (!p.tapped) { num = p.card.m_number; return true; }
             if (tapped_match == nullptr) { tapped_match = &p; }
         }
         if (tapped_match != nullptr) { num = tapped_match->card.m_number; return true; }
         for (const StatedStep& st : out)
-        { if (st.enters && st.perm.card.m_name.str() == it.name) { num = st.perm.card.m_number; return true; } }
+        {
+            if (!st.enters || st.perm.card.m_name.str() != it.name) { continue; }
+            if (std::find(tapped_by_item.begin(), tapped_by_item.end(), st.perm.card.m_number) != tapped_by_item.end()) { continue; }
+            num = st.perm.card.m_number;
+            return true;
+        }
         return false;
     };
     auto parse_cost = [](const std::string& text, bool& taps) {
@@ -83293,6 +83301,7 @@ static void LinePayStatedSteps(const GameState& s, const Card* cur, std::vector<
             if (it.kind == 'a') { st.bill = parse_cost(it.cost, taps); }
             if (taps)
             {
+                tapped_by_item.push_back(num);
                 st.tap_first = num;
                 st.tap_keep = it.kind == 'k' && p != nullptr && CreatureHasVigilance(*p, s);
             }
