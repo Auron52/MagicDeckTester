@@ -606,6 +606,11 @@ test_wildpair_b2.cpp, test_wildpair_b6b.cpp.
   another agent about that. For now you can leave it alone." -> nothing done (deferral 19 stands).
 * **Discard buckets:** no ruling yet; the proposal stands.
 
+* **Discard buckets (5i, Q7 of the open list):** "we should keep 1 wild pair between hand and battlefield (duplicates are not worth it and tutors can take the place of a missing one) and often discard the expensive cards. We should keep mana sources with the idea to spend either 6 or more mana in one turn, but we also need to keep at least two critters to play after dropping Wild Pair, usually Dreadnought. Hunted Horror or Rhonas which get significant bonuses from Wild Pair being active. So if we have to trim mana slightly to fit those in hand we probably should."
+  Addenda, VERBATIM: "In addition if mana is tight we should keep more multi mana sources to mitigate." -- "Naturally also trying our best to get the required colours, especially green and black." -- "Though we might be able to drop black if our sources do not include Hunted Horror."
+  -> IMPLEMENTED (syntax-checked only) as `WildPairProvider::CleanupDiscardCandidates`, `MTG_WILDPAIR_BUCKET_DISCARD`
+  DEFAULT ON (USER-directed); see section "Discard bucket policy -- IMPLEMENTED". The 5i proposal is SUPERSEDED.
+
 ## Post-combat main (item 2, USER Q2 2026-12-25) -- made cheaper; the shape stays a USER decision
 What changed (`WildPairSecondMainLive`, `DecisionProviders.cpp`; `MTG_WILDPAIR_M2`, default ON, PROVISIONAL):
 * **Griselbrand clause NARROWED.** Main 2 opens only when COMBAT CREATED a pay-7 activation: Griselbrand's activation is live,
@@ -702,7 +707,47 @@ Ancient Tomb is our only damage source.
   so a range would be inert. A good candidate if that ever changes is Enlightened Tutor on a turn with no Wild Pair live,
   where any slot is legitimate.
 
-## Discard bucket policy -- PROPOSAL (Stage 5i; authored from the decklist, NOT implemented; USER to amend/approve)
+## Discard bucket policy -- IMPLEMENTED (USER ruling 2026-12-25 + three addenda; syntax-checked only)
+USER ruling, VERBATIM: "we should keep 1 wild pair between hand and battlefield (duplicates are not worth it and tutors can take the place of a missing one) and often discard the expensive cards. We should keep mana sources with the idea to spend either 6 or more mana in one turn, but we also need to keep at least two critters to play after dropping Wild Pair, usually Dreadnought. Hunted Horror or Rhonas which get significant bonuses from Wild Pair being active. So if we have to trim mana slightly to fit those in hand we probably should."
+Addenda, VERBATIM: (1) "In addition if mana is tight we should keep more multi mana sources to mitigate." (2) "Naturally also trying our best to get the required colours, especially green and black." (3) "Though we might be able to drop black if our sources do not include Hunted Horror."
+Code: `WildPairProvider::BucketShedOrder` / `CleanupDiscardCandidates` (src/ai/DecisionProviders.cpp, after the Storage Lands
+buckets, so it reuses `SlLandYield`), flag `MTG_WILDPAIR_BUCKET_DISCARD` (heurarm `WILDPAIR_BUCKET_DISCARD`, per-job, so the
+A/B vs generic pools in ONE batch), DEFAULT ON (USER-directed), =0 -> the generic max-MV ranking. ONE index per consultation
+through `CleanupDiscardRankingWithOrder` (5i rule 5); `CleanupDiscardShedStable()` is false while on (the quotas read the
+hand). Tests: `test/unit/test_wildpair_discard.cpp` (7 cases: =0 generic / one index; two Wild Pairs; no Wild Pair + tutors;
+3 entrants + 7 lands; expensive overflow + castable promotion; multi-mana when tight; colours with and without Hunted Horror,
+and a missing pip beating yield).
+Buckets (quota-first, board netted first; every role read off card params, as the cast order keys them):
+* **Wild Pair** -- quota 1 counting hand + battlefield; extra copies are the first discards.
+* **Stand-in** -- with no Wild Pair in hand or on the battlefield, ONE tutor that finds it (Enlightened Tutor before Sterling
+  Grove: {W} vs {G}{W} + {1}); a Sterling Grove on our battlefield already is the stand-in. Other tutors are extra.
+* **Entrants** -- TWO kept, counted in hand: a name not yet kept first (a legendary Rhonas on our battlefield is not fresh),
+  then Dreadnought > Hunted Horror > Rhonas. AGENT READING: distinct names first (each entrant fetches a different pairing
+  class); a duplicate Rhonas is still an entrant (cast beside Wild Pair it fetches a 10 before the legend rule bins one).
+* **Mana** -- lands + Lotus Bloom aimed at 6 in one turn, board + hand. Board capacity as `SlLandYield` (storage counters + 1,
+  depletion / Ancient Tomb 2, Gemstone / Tendo 1) + each Lotus Bloom's 3 (battlefield or suspended). Hand: storage land 2
+  (AGENT READING: it banks a counter before it is tapped), depletion / Tomb 2, Lotus Bloom 3, other 1. Greedy pick, each step
+  the source that best (1) covers a MISSING colour pip of the kept spells (green before black on a tie), (2) yields more
+  (addendum 1), (3) makes a colour the kept spells use at all (addendum 3: with no Hunted Horror kept, black is not used, so a
+  Peat Bog is a spare and sheds before a spare green source), (4) hand order. Quota = the prefix that reaches 6 AND covers
+  every coverable pip; the rest is overflow, shed in reverse pick order (single-mana lands first). NEED = per-colour maximum
+  over the kept spells: Wild Pair's {G}{G} while none is on our battlefield, the kept entrants (Hunted Horror {B}{B}, Rhonas
+  {G}), the kept stand-in. AGENT READING on "tight": the yield key applies in every state (no list card prefers a single-mana
+  land for any reason except colour, which keys (1)/(3) price), so the tight case is covered without a separate trigger.
+* **Expensive** -- every other 6+-mana creature, the usual discards, in the old order: Arbiter, Iona, Serra's Emissary,
+  Elderscale Wurm, Ashen Rider, Gisela, Griselbrand. Distance-to-playable (the "often"): one castable NEXT turn (mana value
+  within board capacity + the best hand land's yield, each pip within the board's capacity in that colour) waits behind the
+  mana overflow.
+SHED ORDER (first shed first): extra Wild Pairs; no-mana lands; expensive not castable next turn; extra tutors (Sterling Grove
+before Enlightened Tutor); unrecognised (off-list) cards; mana overflow; expensive castable next turn; extra entrants (worst
+first); then the keep set backwards -- mana quota, the two entrants ("trim mana slightly to fit those in hand"), the Wild
+Pair / stand-in.
+Changes from the superseded proposal, each from the ruling: Wild Pair quota 1 always (the proposal's "2 when castable"
+dropped: "duplicates are not worth it"); the Dreadnought quota-0 gate dropped (entrants are quota 2, Dreadnought preferred);
+extra entrants now shed worst-first (Rhonas, Horror, Dreadnought; the proposal shed extra Dreadnoughts first); the proposal's
+"castable Griselbrand at >= 8 life jumps to the keep set" became the general castable-next-turn rule for every expensive card.
+
+## Discard bucket policy -- PROPOSAL -- SUPERSEDED 2026-12-25 by the USER ruling above (kept for the record)
 Evidence pass (`analyze_deck.py --discard-analysis`) is CPU phase; this is the AI's best shot to be held to non-inferiority.
 Key fact: a fat payoff in HAND is worse than in the LIBRARY (it leaves Wild Pair's fetch pool and is an 7-9 mana hard-cast),
 so payoffs are the first overflow to shed. Buckets (quota-first, board netted first, return ONE index):
@@ -731,7 +776,8 @@ Flag behind a default-on `MTG_WILDPAIR_BUCKET_DISCARD` once approved (=0 restore
 5. ~~Prophets~~ -- FIXED 2026-12-25 per your ruling (explanation in the rulings section). Merfolk Turns is the expected
    mover (CPU phase: A/B + GT accept).
 6. Deferrals (PROVISIONAL list above): 1-4, 7, 9-12, 14, 15, 17-19 -- sign-off or implement.
-7. Discard bucket proposal above.
+7. ~~Discard bucket proposal~~ -- RULED 2026-12-25 (ruling + three addenda verbatim in "Discard bucket policy --
+   IMPLEMENTED"); implemented default ON, syntax-checked only. Owed: the CPU-phase evidence run + A/B (item 8 below).
 
 ## CPU-phase work list (in order, when the box frees)
 0. RISK on rebase: the `Keyword` enum is at 63/64 bits (B1 added 6) -- rebasing onto a branch that adds keywords trips the
@@ -754,3 +800,10 @@ Flag behind a default-on `MTG_WILDPAIR_BUCKET_DISCARD` once approved (=0 restore
    -> byte-identity expected, EXCEPT **Merfolk Turns** (the Prophets continuation fix, item 4: a real play change --
    Merfolk Turns A/B, then accept its smoke/regression GT). Smoke classification: add Merfolk Turns to the expected
    play-changed list.
+8. Discard buckets (`MTG_WILDPAIR_BUCKET_DISCARD`, default ON, syntax-checked only): run `test_wildpair_discard.cpp`; the
+   discard evidence run (`analyze_deck.py --discard-analysis`: how often the deck sheds, the stakes, rule-vs-searched regret
+   -- the provider returns ONE index, so the labelled pass needs the FAN check of 5i); `MTG_TRACE=discard` to confirm the
+   cleanup site is where this deck discards (Griselbrand's draw-7 is the obvious source); then the bucket A/B vs generic in
+   ONE pooled batch via the heurarm lever (non-inferiority bar, held-out seeds). Report to the USER; the buckets stay the
+   USER's call. Other decks: new heurarm slot appended at the END of both lists (rebase conflicts there are list-tail only;
+   the `static_assert` catches a mismatch); every other provider untouched -> byte-identical.
