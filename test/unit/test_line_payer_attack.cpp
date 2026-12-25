@@ -130,36 +130,47 @@ TEST_CASE("attack release: Boars T3 -- Raggadragga paid with both Birds, the Dru
 // Elementals' abilities, so holding it for its 1-power attack makes the lands pay Brushfire Elemental -- and the lands
 // were what main 2 needed for Myriad Landscape's {2} crack. The release sees the crack in main 2's menu on the payer's
 // board and not on its own, so the payer's line stands: Smokebraider pays and the lands stay up.
-TEST_CASE("attack release: Smokebraider stays the payer when holding it would strand Myriad Landscape's crack")
+// Landfall Elementals 9250179 (logs/partial-line/attack-tap-report.md): the earlier probe held Smokebraider for its
+// 1-power attack and the payer then spent Myriad Landscape's mana, so the Landscape's crack (an activation in the
+// plan's trailing pass, outside the probe's casts-only rest check) slipped. The release's identity test covers every
+// activation: whatever the payer's own line realises (the crack, the fetched lands, the cast), the release's line
+// realises too, with only which permanents are tapped allowed to differ.
+TEST_CASE("attack release: Smokebraider is never held at the cost of Myriad Landscape's crack")
 {
-    for (int arm : { 0, 1 })
+    for (const bool mountain : { true, false })
     {
-        CAPTURE(arm);
-        ArmPin pin(arm);
-        linepay::LiveForce lp(1);
-        GameState s;
-        s.active_player_index = 0;
-        s.turn_number         = 4;
-        s.phase               = Phase::PreCombatMain;
-        s.players[0].life     = 20;
-        s.players[1].life     = 20;
-        s.players[0].lands_played_this_turn = 1;
-        ApPut(s, "Smokebraider", 1);
-        ApPut(s, "Myriad Landscape", 2);
-        ApPut(s, "Forest", 3);
-        ApPut(s, "Mountain", 4);
-        s.players[0].hand.push_back(ApCard("Brushfire Elemental", 5));
-        for (int k = 0; k < 6; ++k) { s.players[0].library.push_back(ApCard("Forest", 900 + k)); }
-        for (int k = 0; k < 6; ++k) { s.players[0].library.push_back(ApCard("Mountain", 920 + k)); }
-        TurnSolver::Plan plan;
-        plan.actions = { ApCast(s, "Brushfire Elemental") };
-        GameState g = s;
-        TurnSolver::ApplyPlan(g, plan, /*is_pre_combat=*/true);
-        REQUIRE(ApNum(g, 5) != nullptr);
-        CHECK(ApNum(g, 1)->tapped);           // Smokebraider paid
-        CHECK_FALSE(ApNum(g, 3)->tapped);     // the lands are up for the crack
-        CHECK_FALSE(ApNum(g, 4)->tapped);
-        CHECK_FALSE(ApNum(g, 2)->tapped);
+        CAPTURE(mountain);
+        GameState end[2];
+        for (int arm : { 0, 1 })
+        {
+            CAPTURE(arm);
+            ArmPin pin(arm);
+            linepay::LiveForce lp(1);
+            GameState s;
+            s.active_player_index = 0;
+            s.turn_number         = 4;
+            s.phase               = Phase::PreCombatMain;
+            s.players[0].life     = 20;
+            s.players[1].life     = 20;
+            s.players[0].lands_played_this_turn = 1;
+            ApPut(s, "Smokebraider", 1);
+            ApPut(s, "Myriad Landscape", 2);
+            ApPut(s, "Forest", 3);
+            if (mountain) { ApPut(s, "Mountain", 4); }
+            s.players[0].hand.push_back(ApCard("Brushfire Elemental", 5));
+            for (int k = 0; k < 6; ++k) { s.players[0].library.push_back(ApCard("Forest", 900 + k)); }
+            for (int k = 0; k < 6; ++k) { s.players[0].library.push_back(ApCard("Mountain", 920 + k)); }
+            TurnSolver::Plan plan;
+            plan.actions = { ApCast(s, "Brushfire Elemental") };
+            end[arm] = s;
+            TurnSolver::ApplyPlan(end[arm], plan, /*is_pre_combat=*/true);
+            REQUIRE(ApNum(end[arm], 5) != nullptr);   // the cast resolved
+        }
+        // The same plan realised: the crack happened in both lines or in neither, the same permanents, the same library.
+        CHECK((ApNum(end[0], 2) == nullptr) == (ApNum(end[1], 2) == nullptr));
+        CHECK(end[0].battlefield.size() == end[1].battlefield.size());
+        CHECK(end[0].players[0].library.size() == end[1].players[0].library.size());
+        for (const Permanent& p : end[0].battlefield) { CHECK(ApNum(end[1], p.card.m_number) != nullptr); }
     }
 }
 

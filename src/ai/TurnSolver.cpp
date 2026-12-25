@@ -86109,6 +86109,7 @@ static bool InBeyondHorizonRollout();
 // channels, the drop sinks, the live executor's per-apply counters, the put-back fan's request and, in the real game,
 // the log. Captured at construction, restored (with the board copied back from `entry`) by Restore. Shared by the line
 // payer's restart loop and the attack release, so the list is kept in one place.
+static thread_local const GameState* t_atkrel_entry = nullptr;   // ApplyPlanDirect -> ApplyPlanDirectLinePay
 struct ApplyRewind
 {
     std::vector<Action> out_bp0;
@@ -86192,6 +86193,10 @@ static void ApplyPlanDirectLinePay(GameState& state, const TurnSolver::Plan& pla
                                    const BpPrefixSnap* bp_resume, int caller_line, bool* passive_complete,
                                    TurnSolver::PassiveBreakpointRecords* passive_events)
 {
+    // The attack release's entry copy (ApplyPlanDirect below), equal to `state` here: the rewind's board, no second copy.
+    // Taken at once, so a nested apply never sees it.
+    const GameState* const given_entry = t_atkrel_entry;
+    t_atkrel_entry = nullptr;
     if (!linepay::LiveOn())
     {
         ApplyPlanDirectOnce(state, plan_in, is_pre_combat, out_breakpoint, bp_capture, bp_resume, caller_line,
@@ -86232,9 +86237,10 @@ static void ApplyPlanDirectLinePay(GameState& state, const TurnSolver::Plan& pla
             g = t_lp_entry_pool[t_lp_entry_depth++].get();
         }
         ~EntryLease() { --t_lp_entry_depth; }
-    } entry_lease;
-    *entry_lease.g = state;
-    const GameState& entry = *entry_lease.g;
+    };
+    std::optional<EntryLease> entry_lease;
+    if (given_entry == nullptr) { entry_lease.emplace(); *entry_lease->g = state; }
+    const GameState& entry = given_entry != nullptr ? *given_entry : *entry_lease->g;
     live.SetEntry(&entry);   // the restart's hidden-information test (LinePayProbe.cpp HiddenKinds)
     const ApplyRewind rewind(out_breakpoint, passive_complete, passive_events);
     for (;;)
@@ -86302,15 +86308,15 @@ static thread_local int t_busy = 0;   // the release's own evaluation (combat, m
 struct Stats
 {
     std::atomic<long long> scans{0}, copies{0}, armed{0}, same{0}, accepted{0}, rej_identity{0}, rej_damage{0},
-                           rej_m2{0}, rej_bp{0}, nc_refused{0};
+                           rej_m2{0}, rej_bp{0}, nc_refused{0}, no_idle{0};
     ~Stats()
     {
         static const bool s_print = EnvOn("MTG_LINE_PAYER_ATTACK_STATS");   // DIAGNOSTIC, default off
         if (!s_print) { return; }
         std::fprintf(stderr, "[atk-release] scans=%lld copies=%lld armed=%lld same=%lld accepted=%lld rej_identity=%lld"
-                             " rej_damage=%lld rej_m2=%lld rej_bp=%lld nc_refused=%lld\n",
+                             " rej_damage=%lld rej_m2=%lld rej_bp=%lld nc_refused=%lld no_idle=%lld\n",
                      scans.load(), copies.load(), armed.load(), same.load(), accepted.load(), rej_identity.load(),
-                     rej_damage.load(), rej_m2.load(), rej_bp.load(), nc_refused.load());
+                     rej_damage.load(), rej_m2.load(), rej_bp.load(), nc_refused.load(), no_idle.load());
     }
 };
 static Stats g_stats;
@@ -86419,316 +86425,6 @@ static int AtkRelBetter(const GameState& orig_end, const GameState& alt_end)
                     { if (!(x.battlefield[i] == y.battlefield[i])) { why += " perm:" + x.battlefield[i].card.m_name.str(); } }
                 }
                 for (int k = 0; k < 2; ++k) { if (!(x.players[k] == y.players[k])) { why += " player" + std::to_string(k); } }
-                if (why.empty())
-                {
-                    // Member names generated from GameState.h (diagnostic only; a member added later is caught by
-                    // the "other-state" fallback).
-                    if (!(x.deck_tracks_noncombat_damage == y.deck_tracks_noncombat_damage)) { why += " deck_tracks_noncombat_damage"; }
-                    if (!(x.deck_has_morbid == y.deck_has_morbid)) { why += " deck_has_morbid"; }
-                    if (!(x.deck_has_revolt == y.deck_has_revolt)) { why += " deck_has_revolt"; }
-                    if (!(x.deck_has_count_anthem == y.deck_has_count_anthem)) { why += " deck_has_count_anthem"; }
-                    if (!(x.deck_has_demon_triggers == y.deck_has_demon_triggers)) { why += " deck_has_demon_triggers"; }
-                    if (!(x.deck_has_least_power_destroy == y.deck_has_least_power_destroy)) { why += " deck_has_least_power_destroy"; }
-                    if (!(x.deck_has_toughness_damage == y.deck_has_toughness_damage)) { why += " deck_has_toughness_damage"; }
-                    if (!(x.deck_has_opp_discard_watcher == y.deck_has_opp_discard_watcher)) { why += " deck_has_opp_discard_watcher"; }
-                    if (!(x.noncombat_damage_received_this_turn == y.noncombat_damage_received_this_turn)) { why += " noncombat_damage_received_this_turn"; }
-                    if (!(x.pending_incinerator_damage == y.pending_incinerator_damage)) { why += " pending_incinerator_damage"; }
-                    if (!(x.declared_attack_priority_numbers == y.declared_attack_priority_numbers)) { why += " declared_attack_priority_numbers"; }
-                    if (!(x.waiting_declared_attack_triggers == y.waiting_declared_attack_triggers)) { why += " waiting_declared_attack_triggers"; }
-                    if (!(x.noncombat_trigger_depth == y.noncombat_trigger_depth)) { why += " noncombat_trigger_depth"; }
-                    if (!(x.triad_rules_observable == y.triad_rules_observable)) { why += " triad_rules_observable"; }
-                    if (!(x.casting_library_mask == y.casting_library_mask)) { why += " casting_library_mask"; }
-                    if (!(x.opponent2_hand == y.opponent2_hand)) { why += " opponent2_hand"; }
-                    if (!(x.opponent2_library == y.opponent2_library)) { why += " opponent2_library"; }
-                    if (!(x.opponent2_graveyard == y.opponent2_graveyard)) { why += " opponent2_graveyard"; }
-                    if (!(x.active_player_index == y.active_player_index)) { why += " active_player_index"; }
-                    if (!(x.priority_player_index == y.priority_player_index)) { why += " priority_player_index"; }
-                    if (!(x.phase == y.phase)) { why += " phase"; }
-                    if (!(x.step == y.step)) { why += " step"; }
-                    if (!(x.stack == y.stack)) { why += " stack"; }
-                    if (!(x.phased_out_permanents == y.phased_out_permanents)) { why += " phased_out_permanents"; }
-                    if (!(x.delayed_death_nodes == y.delayed_death_nodes)) { why += " delayed_death_nodes"; }
-                    if (!(x.exile == y.exile)) { why += " exile"; }
-                    if (!(x.exile_play_permissions == y.exile_play_permissions)) { why += " exile_play_permissions"; }
-                    if (!(x.next_token_number == y.next_token_number)) { why += " next_token_number"; }
-                    if (!(x.next_opp_spawn_number == y.next_opp_spawn_number)) { why += " next_opp_spawn_number"; }
-                    if (!(x.consecutive_passes == y.consecutive_passes)) { why += " consecutive_passes"; }
-                    if (!(x.turn_number == y.turn_number)) { why += " turn_number"; }
-                    if (!(x.player_lost_on_draw == y.player_lost_on_draw)) { why += " player_lost_on_draw"; }
-                    if (!(x.proven_no_win == y.proven_no_win)) { why += " proven_no_win"; }
-                    if (!(x.opponent_lost_life_this_turn == y.opponent_lost_life_this_turn)) { why += " opponent_lost_life_this_turn"; }
-                    if (!(x.player_dealt_damage_this_turn == y.player_dealt_damage_this_turn)) { why += " player_dealt_damage_this_turn"; }
-                    if (!(x.deck_reads_damage_dealt == y.deck_reads_damage_dealt)) { why += " deck_reads_damage_dealt"; }
-                    if (!(x.deck_m2_tracks_noncombat == y.deck_m2_tracks_noncombat)) { why += " deck_m2_tracks_noncombat"; }
-                    if (!(x.opponent_searched_library_this_turn == y.opponent_searched_library_this_turn)) { why += " opponent_searched_library_this_turn"; }
-                    if (!(x.hedron_mill_trigger_ordinal == y.hedron_mill_trigger_ordinal)) { why += " hedron_mill_trigger_ordinal"; }
-                    if (!(x.permanent_left_under_control_this_turn == y.permanent_left_under_control_this_turn)) { why += " permanent_left_under_control_this_turn"; }
-                    if (!(x.creature_died_this_turn == y.creature_died_this_turn)) { why += " creature_died_this_turn"; }
-                    if (!(x.combat_damage_prevented_this_turn == y.combat_damage_prevented_this_turn)) { why += " combat_damage_prevented_this_turn"; }
-                    if (!(x.opponent_library_dealt == y.opponent_library_dealt)) { why += " opponent_library_dealt"; }
-                    if (!(x.opponent_plays_lands == y.opponent_plays_lands)) { why += " opponent_plays_lands"; }
-                    if (!(x.opponent_search_count == y.opponent_search_count)) { why += " opponent_search_count"; }
-                    if (!(x.legacy_shared_shuffle_ordinal == y.legacy_shared_shuffle_ordinal)) { why += " legacy_shared_shuffle_ordinal"; }
-                    if (!(x.opponent_slot == y.opponent_slot)) { why += " opponent_slot"; }
-                    if (!(x.opponent2_slot == y.opponent2_slot)) { why += " opponent2_slot"; }
-                    if (!(x.opponent2_search_count == y.opponent2_search_count)) { why += " opponent2_search_count"; }
-                    if (!(x.opponent_library_read == y.opponent_library_read)) { why += " opponent_library_read"; }
-                    if (!(x.opponent_decked == y.opponent_decked)) { why += " opponent_decked"; }
-                    if (!(x.won_by_effect == y.won_by_effect)) { why += " won_by_effect"; }
-                    if (!(x.players_cant_gain_life_this_turn == y.players_cant_gain_life_this_turn)) { why += " players_cant_gain_life_this_turn"; }
-                    if (!(x.damage_cant_be_prevented_this_turn == y.damage_cant_be_prevented_this_turn)) { why += " damage_cant_be_prevented_this_turn"; }
-                    if (!(x.cant_gain_life_rest_of_game_mask == y.cant_gain_life_rest_of_game_mask)) { why += " cant_gain_life_rest_of_game_mask"; }
-                    if (!(x.scripted_demon_trigger == y.scripted_demon_trigger)) { why += " scripted_demon_trigger"; }
-                    if (!(x.inf_life_turn == y.inf_life_turn)) { why += " inf_life_turn"; }
-                    if (!(x.inf_life_possible == y.inf_life_possible)) { why += " inf_life_possible"; }
-                    if (!(x.deck_has_cond_haste == y.deck_has_cond_haste)) { why += " deck_has_cond_haste"; }
-                    if (!(x.deck_has_madness == y.deck_has_madness)) { why += " deck_has_madness"; }
-                    if (!(x.deck_has_transform == y.deck_has_transform)) { why += " deck_has_transform"; }
-                    if (!(x.deck_has_tap_steal == y.deck_has_tap_steal)) { why += " deck_has_tap_steal"; }
-                    if (!(x.deck_has_extra_combat == y.deck_has_extra_combat)) { why += " deck_has_extra_combat"; }
-                    if (!(x.pending_extra_combats == y.pending_extra_combats)) { why += " pending_extra_combats"; }
-                    if (!(x.deck_reads_life_total == y.deck_reads_life_total)) { why += " deck_reads_life_total"; }
-                    if (!(x.m2_tail == y.m2_tail)) { why += " m2_tail"; }
-                    if (!(x.deck_has_ondemand_sac == y.deck_has_ondemand_sac)) { why += " deck_has_ondemand_sac"; }
-                    if (!(x.scripted_early_ondemand_crack == y.scripted_early_ondemand_crack)) { why += " scripted_early_ondemand_crack"; }
-                    if (!(x.deck_has_opp_loss_lifegain == y.deck_has_opp_loss_lifegain)) { why += " deck_has_opp_loss_lifegain"; }
-                    if (!(x.deck_has_extra_turn == y.deck_has_extra_turn)) { why += " deck_has_extra_turn"; }
-                    if (!(x.deck_has_miracle == y.deck_has_miracle)) { why += " deck_has_miracle"; }
-                    if (!(x.deck_has_empty_hand_draw_replacement == y.deck_has_empty_hand_draw_replacement)) { why += " deck_has_empty_hand_draw_replacement"; }
-                    if (!(x.gy_self_cast_epoch == y.gy_self_cast_epoch)) { why += " gy_self_cast_epoch"; }
-                    if (!(x.deck_has_self_gy_cast == y.deck_has_self_gy_cast)) { why += " deck_has_self_gy_cast"; }
-                    if (!(x.scripted_miracle_choice == y.scripted_miracle_choice)) { why += " scripted_miracle_choice"; }
-                    if (!(x.in_extra_turn == y.in_extra_turn)) { why += " in_extra_turn"; }
-                    if (!(x.pending_extra_turns == y.pending_extra_turns)) { why += " pending_extra_turns"; }
-                    if (!(x.extra_turns_taken == y.extra_turns_taken)) { why += " extra_turns_taken"; }
-                    if (!(x.pending_free_turn == y.pending_free_turn)) { why += " pending_free_turn"; }
-                    if (!(x.in_free_turn == y.in_free_turn)) { why += " in_free_turn"; }
-                    if (!(x.deck_has_free_turn == y.deck_has_free_turn)) { why += " deck_has_free_turn"; }
-                    if (!(x.deck_free_turn_hand_intact == y.deck_free_turn_hand_intact)) { why += " deck_free_turn_hand_intact"; }
-                    if (!(x.free_turns_taken == y.free_turns_taken)) { why += " free_turns_taken"; }
-                    if (!(x.sire_lock_veto == y.sire_lock_veto)) { why += " sire_lock_veto"; }
-                    if (!(x.opponent_played_land_this_turn == y.opponent_played_land_this_turn)) { why += " opponent_played_land_this_turn"; }
-                    if (!(x.annihilator_lock_veto == y.annihilator_lock_veto)) { why += " annihilator_lock_veto"; }
-                    if (!(x.extra_turn_order == y.extra_turn_order)) { why += " extra_turn_order"; }
-                    if (!(x.pending_opponent_extra_turns == y.pending_opponent_extra_turns)) { why += " pending_opponent_extra_turns"; }
-                    if (!(x.deck_has_gy_shuffle == y.deck_has_gy_shuffle)) { why += " deck_has_gy_shuffle"; }
-                    if (!(x.deck_has_annihilator == y.deck_has_annihilator)) { why += " deck_has_annihilator"; }
-                    if (!(x.deck_has_cast_target_trigger == y.deck_has_cast_target_trigger)) { why += " deck_has_cast_target_trigger"; }
-                    if (!(x.deck_has_cycle_draw_replacement == y.deck_has_cycle_draw_replacement)) { why += " deck_has_cycle_draw_replacement"; }
-                    if (!(x.deck_has_discard_scry_watcher == y.deck_has_discard_scry_watcher)) { why += " deck_has_discard_scry_watcher"; }
-                    if (!(x.deck_has_cant_lose_lock == y.deck_has_cant_lose_lock)) { why += " deck_has_cant_lose_lock"; }
-                    if (!(x.deck_has_cumulative_upkeep_cost == y.deck_has_cumulative_upkeep_cost)) { why += " deck_has_cumulative_upkeep_cost"; }
-                    if (!(x.deck_has_upkeep_exchange == y.deck_has_upkeep_exchange)) { why += " deck_has_upkeep_exchange"; }
-                    if (!(x.opponent_lost_in_own_turn == y.opponent_lost_in_own_turn)) { why += " opponent_lost_in_own_turn"; }
-                    if (!(x.deck_spends_c_pip == y.deck_spends_c_pip)) { why += " deck_spends_c_pip"; }
-                    if (!(x.floating_prepay_c == y.floating_prepay_c)) { why += " floating_prepay_c"; }
-                    if (!(x.floating_prepay_c_stamp == y.floating_prepay_c_stamp)) { why += " floating_prepay_c_stamp"; }
-                    if (!(x.floating_cco_wild == y.floating_cco_wild)) { why += " floating_cco_wild"; }
-                    if (!(x.floating_cco_wild_stamp == y.floating_cco_wild_stamp)) { why += " floating_cco_wild_stamp"; }
-                    if (!(x.prepay_wild_true == y.prepay_wild_true)) { why += " prepay_wild_true"; }
-                    if (!(x.gy_shuffle_batch == y.gy_shuffle_batch)) { why += " gy_shuffle_batch"; }
-                    if (!(x.top_stacked_turn == y.top_stacked_turn)) { why += " top_stacked_turn"; }
-                    if (!(x.top_stacked_card_number == y.top_stacked_card_number)) { why += " top_stacked_card_number"; }
-                    if (!(x.floating_mana == y.floating_mana)) { why += " floating_mana"; }
-                    if (!(x.floating_creature_mana == y.floating_creature_mana)) { why += " floating_creature_mana"; }
-                    if (!(x.floating_bigspell_mana == y.floating_bigspell_mana)) { why += " floating_bigspell_mana"; }
-                    if (!(x.floating_haste_c == y.floating_haste_c)) { why += " floating_haste_c"; }
-                    if (!(x.scripted_doth_put == y.scripted_doth_put)) { why += " scripted_doth_put"; }
-                    if (!(x.scripted_attack_reanimate == y.scripted_attack_reanimate)) { why += " scripted_attack_reanimate"; }
-                    if (!(x.upkeep_sac_tutor_triggers == y.upkeep_sac_tutor_triggers)) { why += " upkeep_sac_tutor_triggers"; }
-                    if (!(x.next_upkeep_sac_tutor == y.next_upkeep_sac_tutor)) { why += " next_upkeep_sac_tutor"; }
-                    if (!(x.floating_bigspell_pp == y.floating_bigspell_pp)) { why += " floating_bigspell_pp"; }
-                    if (!(x.spells_cast_this_turn == y.spells_cast_this_turn)) { why += " spells_cast_this_turn"; }
-                    if (!(x.mv_cast_this_turn == y.mv_cast_this_turn)) { why += " mv_cast_this_turn"; }
-                    if (!(x.deck_reads_mv_cast == y.deck_reads_mv_cast)) { why += " deck_reads_mv_cast"; }
-                    if (!(x.dmg_events_armed == y.dmg_events_armed)) { why += " dmg_events_armed"; }
-                    if (!(x.own_death_live == y.own_death_live)) { why += " own_death_live"; }
-                    if (!(x.deck_reads_lifegain_in_play == y.deck_reads_lifegain_in_play)) { why += " deck_reads_lifegain_in_play"; }
-                    if (!(x.reflect_armed == y.reflect_armed)) { why += " reflect_armed"; }
-                    if (!(x.deck_endstep_lifegain_max_threshold == y.deck_endstep_lifegain_max_threshold)) { why += " deck_endstep_lifegain_max_threshold"; }
-                    if (!(x.deck_has_ascend == y.deck_has_ascend)) { why += " deck_has_ascend"; }
-                    if (!(x.deck_has_storied == y.deck_has_storied)) { why += " deck_has_storied"; }
-                    if (!(x.deck_has_devotion_creature == y.deck_has_devotion_creature)) { why += " deck_has_devotion_creature"; }
-                    if (!(x.deck_has_dragon_ping == y.deck_has_dragon_ping)) { why += " deck_has_dragon_ping"; }
-                    if (!(x.deck_has_sac_mana_outlet == y.deck_has_sac_mana_outlet)) { why += " deck_has_sac_mana_outlet"; }
-                    if (!(x.deck_has_mana_grant == y.deck_has_mana_grant)) { why += " deck_has_mana_grant"; }
-                    if (!(x.deck_has_equip_mana_grant == y.deck_has_equip_mana_grant)) { why += " deck_has_equip_mana_grant"; }
-                    if (!(x.deck_has_cost_reducer == y.deck_has_cost_reducer)) { why += " deck_has_cost_reducer"; }
-                    if (!(x.deck_has_unconditional_endstep_tokens == y.deck_has_unconditional_endstep_tokens)) { why += " deck_has_unconditional_endstep_tokens"; }
-                    if (!(x.deck_has_subtype_enter_counters == y.deck_has_subtype_enter_counters)) { why += " deck_has_subtype_enter_counters"; }
-                    if (!(x.deck_has_etb_counter_payer == y.deck_has_etb_counter_payer)) { why += " deck_has_etb_counter_payer"; }
-                    if (!(x.deck_has_self_bounce_etb == y.deck_has_self_bounce_etb)) { why += " deck_has_self_bounce_etb"; }
-                    if (!(x.deck_has_soulbond == y.deck_has_soulbond)) { why += " deck_has_soulbond"; }
-                    if (!(x.deck_has_token_doubler == y.deck_has_token_doubler)) { why += " deck_has_token_doubler"; }
-                    if (!(x.deck_has_counter_doubler == y.deck_has_counter_doubler)) { why += " deck_has_counter_doubler"; }
-                    if (!(x.deck_has_creature_enter_watcher == y.deck_has_creature_enter_watcher)) { why += " deck_has_creature_enter_watcher"; }
-                    if (!(x.deck_has_land_aura == y.deck_has_land_aura)) { why += " deck_has_land_aura"; }
-                    if (!(x.deck_has_landfall == y.deck_has_landfall)) { why += " deck_has_landfall"; }
-                    if (!(x.deck_has_top_land_play == y.deck_has_top_land_play)) { why += " deck_has_top_land_play"; }
-                    if (!(x.deck_has_static_land_drops == y.deck_has_static_land_drops)) { why += " deck_has_static_land_drops"; }
-                    if (!(x.deck_has_crossing_land_put == y.deck_has_crossing_land_put)) { why += " deck_has_crossing_land_put"; }
-                    if (!(x.deck_has_deeproot_pilgrimage == y.deck_has_deeproot_pilgrimage)) { why += " deck_has_deeproot_pilgrimage"; }
-                    if (!(x.deck_has_land_search == y.deck_has_land_search)) { why += " deck_has_land_search"; }
-                    if (!(x.deck_has_other_subtype_enter_draw == y.deck_has_other_subtype_enter_draw)) { why += " deck_has_other_subtype_enter_draw"; }
-                    if (!(x.deck_has_scry_watcher == y.deck_has_scry_watcher)) { why += " deck_has_scry_watcher"; }
-                    if (!(x.deck_has_look_top_watcher == y.deck_has_look_top_watcher)) { why += " deck_has_look_top_watcher"; }
-                    if (!(x.deck_has_mana_untapper == y.deck_has_mana_untapper)) { why += " deck_has_mana_untapper"; }
-                    if (!(x.deck_has_draw_ping == y.deck_has_draw_ping)) { why += " deck_has_draw_ping"; }
-                    if (!(x.deck_has_dredge == y.deck_has_dredge)) { why += " deck_has_dredge"; }
-                    if (!(x.deck_has_turn_gods == y.deck_has_turn_gods)) { why += " deck_has_turn_gods"; }
-                    if (!(x.deck_has_land_tap_bonus == y.deck_has_land_tap_bonus)) { why += " deck_has_land_tap_bonus"; }
-                    if (!(x.deck_has_islandize == y.deck_has_islandize)) { why += " deck_has_islandize"; }
-                    if (!(x.deck_has_land_ability_loss == y.deck_has_land_ability_loss)) { why += " deck_has_land_ability_loss"; }
-                    if (!(x.deck_has_chosen_color_pump == y.deck_has_chosen_color_pump)) { why += " deck_has_chosen_color_pump"; }
-                    if (!(x.deck_has_draw_cap == y.deck_has_draw_cap)) { why += " deck_has_draw_cap"; }
-                    if (!(x.deck_has_attack_count == y.deck_has_attack_count)) { why += " deck_has_attack_count"; }
-                    if (!(x.deck_has_sac_tutor == y.deck_has_sac_tutor)) { why += " deck_has_sac_tutor"; }
-                    if (!(x.draw_trigger_mark == y.draw_trigger_mark)) { why += " draw_trigger_mark"; }
-                    if (!(x.eot_attack_draw_n == y.eot_attack_draw_n)) { why += " eot_attack_draw_n"; }
-                    if (!(x.deck_spell_pip_colors == y.deck_spell_pip_colors)) { why += " deck_spell_pip_colors"; }
-                    if (!(x.deck_spell_major_color == y.deck_spell_major_color)) { why += " deck_spell_major_color"; }
-                    if (!(x.casts_remaining_this_turn == y.casts_remaining_this_turn)) { why += " casts_remaining_this_turn"; }
-                    if (!(x.hand_size_at_combat == y.hand_size_at_combat)) { why += " hand_size_at_combat"; }
-                    if (!(x.battlefield_at_combat == y.battlefield_at_combat)) { why += " battlefield_at_combat"; }
-                    if (!(x.m1start_hand_turn == y.m1start_hand_turn)) { why += " m1start_hand_turn"; }
-                    if (!(x.m2_stage_turn == y.m2_stage_turn)) { why += " m2_stage_turn"; }
-                    if (!(x.game_seed == y.game_seed)) { why += " game_seed"; }
-                    if (!(x.coin_flip_events_by_card == y.coin_flip_events_by_card)) { why += " coin_flip_events_by_card"; }
-                    if (!(x.coin_flip_salt == y.coin_flip_salt)) { why += " coin_flip_salt"; }
-                    if (!(x.search_count == y.search_count)) { why += " search_count"; }
-                    if (!(x.shuffle_salt == y.shuffle_salt)) { why += " shuffle_salt"; }
-                    if (!(x.shuffle_salt_opening == y.shuffle_salt_opening)) { why += " shuffle_salt_opening"; }
-                    if (!(x.shuffle_salt_search == y.shuffle_salt_search)) { why += " shuffle_salt_search"; }
-                    if (!(x.opponent_spawns == y.opponent_spawns)) { why += " opponent_spawns"; }
-                    if (!(x.vial_target_mv == y.vial_target_mv)) { why += " vial_target_mv"; }
-                    if (!(x.deck_feeds_combat == y.deck_feeds_combat)) { why += " deck_feeds_combat"; }
-                    if (!(x.uses_second_main == y.uses_second_main)) { why += " uses_second_main"; }
-                    if (!(x.deck_has_attack_untap == y.deck_has_attack_untap)) { why += " deck_has_attack_untap"; }
-                    if (!(x.deck_has_attack_dig_hand == y.deck_has_attack_dig_hand)) { why += " deck_has_attack_dig_hand"; }
-                    if (!(x.cast_untap_refunds == y.cast_untap_refunds)) { why += " cast_untap_refunds"; }
-                    if (!(x.cast_target_trigger_ordinal == y.cast_target_trigger_ordinal)) { why += " cast_target_trigger_ordinal"; }
-                    if (!(x.scripted_combat_landfall_target == y.scripted_combat_landfall_target)) { why += " scripted_combat_landfall_target"; }
-                    if (!(x.scripted_combat_transform == y.scripted_combat_transform)) { why += " scripted_combat_transform"; }
-                    if (!(x.dies_tuck_pin == y.dies_tuck_pin)) { why += " dies_tuck_pin"; }
-                    if (!(x.scripted_legend_keep == y.scripted_legend_keep)) { why += " scripted_legend_keep"; }
-                    if (!(x.scripted_militia_pride_pay == y.scripted_militia_pride_pay)) { why += " scripted_militia_pride_pay"; }
-                    if (!(x.scripted_well_combat_pay == y.scripted_well_combat_pay)) { why += " scripted_well_combat_pay"; }
-                    if (!(x.well_combat_paid == y.well_combat_paid)) { why += " well_combat_paid"; }
-                    if (!(x.lifegain_draw_carry == y.lifegain_draw_carry)) { why += " lifegain_draw_carry"; }
-                    if (!(x.cards_drawn_in_combat == y.cards_drawn_in_combat)) { why += " cards_drawn_in_combat"; }
-                    if (!(x.scripted_mihail_pay_choice == y.scripted_mihail_pay_choice)) { why += " scripted_mihail_pay_choice"; }
-                    if (!(x.scripted_mihail_trigger_ordinal == y.scripted_mihail_trigger_ordinal)) { why += " scripted_mihail_trigger_ordinal"; }
-                    if (!(x.scripted_attack_put == y.scripted_attack_put)) { why += " scripted_attack_put"; }
-                    if (!(x.deck_has_spell_tax == y.deck_has_spell_tax)) { why += " deck_has_spell_tax"; }
-                    if (!(x.deck_has_discard_land_damage == y.deck_has_discard_land_damage)) { why += " deck_has_discard_land_damage"; }
-                    if (!(x.scripted_fb_hold == y.scripted_fb_hold)) { why += " scripted_fb_hold"; }
-                    if (!(x.deck_has_echo == y.deck_has_echo)) { why += " deck_has_echo"; }
-                    if (!(x.scripted_echo == y.scripted_echo)) { why += " scripted_echo"; }
-                    if (!(x.scripted_upkeep_tutor == y.scripted_upkeep_tutor)) { why += " scripted_upkeep_tutor"; }
-                    if (!(x.scripted_upkeep_responses == y.scripted_upkeep_responses)) { why += " scripted_upkeep_responses"; }
-                    if (!(x.upkeep_response_cursor == y.upkeep_response_cursor)) { why += " upkeep_response_cursor"; }
-                    if (!(x.scripted_upkeep_horn == y.scripted_upkeep_horn)) { why += " scripted_upkeep_horn"; }
-                    if (!(x.scripted_suspend_tutor == y.scripted_suspend_tutor)) { why += " scripted_suspend_tutor"; }
-                    if (!(x.scripted_draw_dredge == y.scripted_draw_dredge)) { why += " scripted_draw_dredge"; }
-                    if (!(x.scripted_boundary_dredge == y.scripted_boundary_dredge)) { why += " scripted_boundary_dredge"; }
-                    if (!(x.scripted_boundary_dredge_cursor == y.scripted_boundary_dredge_cursor)) { why += " scripted_boundary_dredge_cursor"; }
-                    if (!(x.scripted_boundary_klothys == y.scripted_boundary_klothys)) { why += " scripted_boundary_klothys"; }
-                    if (!(x.scripted_boundary_keranos == y.scripted_boundary_keranos)) { why += " scripted_boundary_keranos"; }
-                    if (!(x.boundary_dredge_active == y.boundary_dredge_active)) { why += " boundary_dredge_active"; }
-                    if (!(x.compressed_opponent_upkeep == y.compressed_opponent_upkeep)) { why += " compressed_opponent_upkeep"; }
-                    if (!(x.keranos_first_own_draw_seen == y.keranos_first_own_draw_seen)) { why += " keranos_first_own_draw_seen"; }
-                    if (!(x.scripted_eot_face_up == y.scripted_eot_face_up)) { why += " scripted_eot_face_up"; }
-                    if (!(x.scripted_crossing_lands == y.scripted_crossing_lands)) { why += " scripted_crossing_lands"; }
-                    if (!(x.athreos_coin_ids == y.athreos_coin_ids)) { why += " athreos_coin_ids"; }
-                    if (!(x.keranos_pending_land_draws == y.keranos_pending_land_draws)) { why += " keranos_pending_land_draws"; }
-                    if (!(x.keranos_pending_nonland_hits == y.keranos_pending_nonland_hits)) { why += " keranos_pending_nonland_hits"; }
-                    if (!(x.ephara_creature_entered_this_turn == y.ephara_creature_entered_this_turn)) { why += " ephara_creature_entered_this_turn"; }
-                    if (!(x.ephara_creature_entered_last_turn == y.ephara_creature_entered_last_turn)) { why += " ephara_creature_entered_last_turn"; }
-                    if (!(x.m1_hand == y.m1_hand)) { why += " m1_hand"; }
-                    if (!(x.m1_hand_n == y.m1_hand_n)) { why += " m1_hand_n"; }
-                    if (!(x.deck_creature_pip_colors == y.deck_creature_pip_colors)) { why += " deck_creature_pip_colors"; }
-                    if (!(x.deck_has_attack_modal == y.deck_has_attack_modal)) { why += " deck_has_attack_modal"; }
-                    if (!(x.deck_has_combat_put == y.deck_has_combat_put)) { why += " deck_has_combat_put"; }
-                    if (!(x.m1_hand_turn == y.m1_hand_turn)) { why += " m1_hand_turn"; }
-                    if (!(x.combat_hand == y.combat_hand)) { why += " combat_hand"; }
-                    if (!(x.combat_hand_turn == y.combat_hand_turn)) { why += " combat_hand_turn"; }
-                    if (!(x.opt_pings == y.opt_pings)) { why += " opt_pings"; }
-                    if (!(x.opt_pings_turn == y.opt_pings_turn)) { why += " opt_pings_turn"; }
-                    if (!(x.combat_resource_turn == y.combat_resource_turn)) { why += " combat_resource_turn"; }
-                    if (!(x.dep_enabler_main1 == y.dep_enabler_main1)) { why += " dep_enabler_main1"; }
-                    if (!(x.dep_castpayoff_main1 == y.dep_castpayoff_main1)) { why += " dep_castpayoff_main1"; }
-                    if (!(x.deck_has_attack_threshold == y.deck_has_attack_threshold)) { why += " deck_has_attack_threshold"; }
-                    if (!(x.day_night == y.day_night)) { why += " day_night"; }
-                    if (!(x.deck_gy_readers == y.deck_gy_readers)) { why += " deck_gy_readers"; }
-                    if (!(x.scripted_cheat_choice == y.scripted_cheat_choice)) { why += " scripted_cheat_choice"; }
-                    if (!(x.scripted_prophets_sac == y.scripted_prophets_sac)) { why += " scripted_prophets_sac"; }
-                    if (!(x.scripted_prophets_sac_cursor == y.scripted_prophets_sac_cursor)) { why += " scripted_prophets_sac_cursor"; }
-                    if (!(x.scripted_combat_reflect == y.scripted_combat_reflect)) { why += " scripted_combat_reflect"; }
-                    if (!(x.deck_has_prophets == y.deck_has_prophets)) { why += " deck_has_prophets"; }
-                    if (!(x.scripted_fling_victim == y.scripted_fling_victim)) { why += " scripted_fling_victim"; }
-                    if (!(x.scripted_tectonic_mode == y.scripted_tectonic_mode)) { why += " scripted_tectonic_mode"; }
-                    if (!(x.scripted_tectonic_keep == y.scripted_tectonic_keep)) { why += " scripted_tectonic_keep"; }
-                    if (!(x.scripted_bruna_gather == y.scripted_bruna_gather)) { why += " scripted_bruna_gather"; }
-                    if (!(x.scripted_combat_aura_swap == y.scripted_combat_aura_swap)) { why += " scripted_combat_aura_swap"; }
-                    if (!(x.scripted_combat_aura_swap_in == y.scripted_combat_aura_swap_in)) { why += " scripted_combat_aura_swap_in"; }
-                    if (!(x.dbl_defer_turn == y.dbl_defer_turn)) { why += " dbl_defer_turn"; }
-                    if (!(x.dbl_defer_spells == y.dbl_defer_spells)) { why += " dbl_defer_spells"; }
-                    if (!(x.dbl_pay_turn == y.dbl_pay_turn)) { why += " dbl_pay_turn"; }
-                    if (!(x.dbl_pay_max_spells == y.dbl_pay_max_spells)) { why += " dbl_pay_max_spells"; }
-                    if (!(x.dbl_pay_ok == y.dbl_pay_ok)) { why += " dbl_pay_ok"; }
-                    if (!(x.dbl_cp == y.dbl_cp)) { why += " dbl_cp"; }
-                    if (!(x.scripted_discard_choice == y.scripted_discard_choice)) { why += " scripted_discard_choice"; }
-                    if (!(x.scripted_vial_charge == y.scripted_vial_charge)) { why += " scripted_vial_charge"; }
-                    if (!(x.scripted_saga_target == y.scripted_saga_target)) { why += " scripted_saga_target"; }
-                    if (!(x.scripted_attack_land_search == y.scripted_attack_land_search)) { why += " scripted_attack_land_search"; }
-                    if (!(x.scripted_upkeep_land_search == y.scripted_upkeep_land_search)) { why += " scripted_upkeep_land_search"; }
-                    if (!(x.scripted_combat_land_search_crack == y.scripted_combat_land_search_crack)) { why += " scripted_combat_land_search_crack"; }
-                    if (!(x.free_casts_available == y.free_casts_available)) { why += " free_casts_available"; }
-                    if (!(x.yusri_free_cast_this_turn == y.yusri_free_cast_this_turn)) { why += " yusri_free_cast_this_turn"; }
-                    if (!(x.scripted_attack_attach == y.scripted_attack_attach)) { why += " scripted_attack_attach"; }
-                    if (!(x.on_the_play == y.on_the_play)) { why += " on_the_play"; }
-                    if (!(x.deck_has_reconfigure == y.deck_has_reconfigure)) { why += " deck_has_reconfigure"; }
-                    if (!(x.deck_has_equip_ds_grant == y.deck_has_equip_ds_grant)) { why += " deck_has_equip_ds_grant"; }
-                    if (!(x.deck_has_gy_equipment_return == y.deck_has_gy_equipment_return)) { why += " deck_has_gy_equipment_return"; }
-                    if (!(x.deck_has_first_equip_waiver == y.deck_has_first_equip_waiver)) { why += " deck_has_first_equip_waiver"; }
-                    if (!(x.deck_has_attack_attach == y.deck_has_attack_attach)) { why += " deck_has_attack_attach"; }
-                    if (!(x.deck_has_counter_ping == y.deck_has_counter_ping)) { why += " deck_has_counter_ping"; }
-                    if (!(x.deck_has_tap_ping == y.deck_has_tap_ping)) { why += " deck_has_tap_ping"; }
-                    if (!(x.deck_has_land_etb_target == y.deck_has_land_etb_target)) { why += " deck_has_land_etb_target"; }
-                    if (!(x.deck_has_endstep_reanimate == y.deck_has_endstep_reanimate)) { why += " deck_has_endstep_reanimate"; }
-                    if (!(x.scripted_grace_choice == y.scripted_grace_choice)) { why += " scripted_grace_choice"; }
-                    if (!(x.scripted_athreos_coin == y.scripted_athreos_coin)) { why += " scripted_athreos_coin"; }
-                    if (!(x.scripted_combat_dig == y.scripted_combat_dig)) { why += " scripted_combat_dig"; }
-                    if (!(x.m_provider == y.m_provider)) { why += " m_provider"; }
-                    if (!(x.m_required_pieces == y.m_required_pieces)) { why += " m_required_pieces"; }
-                    if (!(x.m_card_scores == y.m_card_scores)) { why += " m_card_scores"; }
-                    if (!(x.m_discard_protect == y.m_discard_protect)) { why += " m_discard_protect"; }
-                    if (!(x.scripted_upkeep_gy_reanimate == y.scripted_upkeep_gy_reanimate)) { why += " scripted_upkeep_gy_reanimate"; }
-                    if (!(x.deck_has_upkeep_reanimate == y.deck_has_upkeep_reanimate)) { why += " deck_has_upkeep_reanimate"; }
-                    if (!(x.deck_has_sac_named == y.deck_has_sac_named)) { why += " deck_has_sac_named"; }
-                    if (!(x.deck_has_ripple == y.deck_has_ripple)) { why += " deck_has_ripple"; }
-                    if (!(x.deck_has_spell_target_watch == y.deck_has_spell_target_watch)) { why += " deck_has_spell_target_watch"; }
-                    if (!(x.deck_tracks_attacks == y.deck_tracks_attacks)) { why += " deck_tracks_attacks"; }
-                    if (!(x.deck_has_morph == y.deck_has_morph)) { why += " deck_has_morph"; }
-                    if (!(x.deck_has_endstep_self_sac == y.deck_has_endstep_self_sac)) { why += " deck_has_endstep_self_sac"; }
-                    if (!(x.deck_has_static_life_locks == y.deck_has_static_life_locks)) { why += " deck_has_static_life_locks"; }
-                    if (!(x.deck_has_attack_reanimate == y.deck_has_attack_reanimate)) { why += " deck_has_attack_reanimate"; }
-                    if (!(x.deck_has_eot_tap_put == y.deck_has_eot_tap_put)) { why += " deck_has_eot_tap_put"; }
-                    if (!(x.deck_has_attack_choose_one == y.deck_has_attack_choose_one)) { why += " deck_has_attack_choose_one"; }
-                    if (!(x.deck_life_inert == y.deck_life_inert)) { why += " deck_life_inert"; }
-                    if (!(x.deck_has_enchantment_shroud == y.deck_has_enchantment_shroud)) { why += " deck_has_enchantment_shroud"; }
-                    if (!(x.deck_has_type_statics == y.deck_has_type_statics)) { why += " deck_has_type_statics"; }
-                    if (!(x.deck_float_wild_exact == y.deck_float_wild_exact)) { why += " deck_float_wild_exact"; }
-                    if (!(x.deck_has_wave_opal_sweep == y.deck_has_wave_opal_sweep)) { why += " deck_has_wave_opal_sweep"; }
-                    if (!(x.scripted_attack_choose_mode == y.scripted_attack_choose_mode)) { why += " scripted_attack_choose_mode"; }
-                    if (!(x.deck_has_combat_damage_dig == y.deck_has_combat_damage_dig)) { why += " deck_has_combat_damage_dig"; }
-                    if (!(x.deck_has_combat_proliferate == y.deck_has_combat_proliferate)) { why += " deck_has_combat_proliferate"; }
-                    if (!(x.deck_poison_hit_bound == y.deck_poison_hit_bound)) { why += " deck_poison_hit_bound"; }
-                    if (!(x.ripple_script == y.ripple_script)) { why += " ripple_script"; }
-                    if (!(x.m_evaluator == y.m_evaluator)) { why += " m_evaluator"; }
-                    if (!(x.m_value_model == y.m_value_model)) { why += " m_value_model"; }
-                    if (!(x.m_model_feat_mask == y.m_model_feat_mask)) { why += " m_model_feat_mask"; }
-                }
                 if (why.empty()) { why = " other-state"; }
                 std::fprintf(stderr, "[atk-release] T%d identity differs:%s\n", x.turn_number, why.c_str());
             }
@@ -86819,7 +86515,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
         return;
     }
     atkrel::g_stats.scans.fetch_add(1, std::memory_order_relaxed);
-    if (!atkrel::Precheck(state))
+    if (std::all_of(plan_in.actions.begin(), plan_in.actions.end(),
+                    [](const Action& x) { return x.kind == Action::Kind::PlayLand; }) || !atkrel::Precheck(state))
     {
         ApplyPlanDirectLinePay(state, plan_in, is_pre_combat, out_breakpoint, bp_capture, bp_resume, caller_line,
                                passive_complete, passive_events);
@@ -86833,6 +86530,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
     const unsigned long long epoch0 = linepay::t_hidden_epoch;
     auto apply = [&]
     {
+        t_atkrel_entry = &entry;
         ApplyPlanDirectLinePay(state, plan_in, is_pre_combat, out_breakpoint, bp_capture, bp_resume, caller_line,
                                passive_complete, passive_events);
     };
@@ -86855,6 +86553,34 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
     for (const AtkRelIntended& x : intended)
     { if (std::find(released.begin(), released.end(), x.num) != released.end()) { lost = true; break; } }
     if (!lost) { return; }
+    // THE IDLE-SOURCE TEST (a necessary condition, so the re-apply runs only where it can change something). The plan's
+    // mana is the same in both lines; a payment that leaves a released attacker free must take its mana from a source
+    // the payer's line left unused: an own untapped land or mana permanent at the end of the main, an attack-capable
+    // mana creature worth less in the attack than a released one, or leftover floating mana. None, and the held
+    // re-apply can only re-make the payer's line.
+    {
+        int vmax = -1;
+        for (const AtkRelIntended& x : intended)
+        { if (std::find(released.begin(), released.end(), x.num) != released.end()) { vmax = std::max(vmax, x.value); } }
+        bool idle = state.floating_mana.Total() > 0 || state.floating_creature_mana.Total() > 0;
+        for (std::size_t i = 0; !idle && i < state.battlefield.size(); ++i)
+        {
+            const Permanent& p = state.battlefield[i];
+            if (p.controller_index != a || p.tapped) { continue; }
+            const bool creature = p.card.IsCreature() || p.is_animated;
+            if (creature)
+            {
+                if (!CreatureHasManaAbility(state, &p, p.card)) { continue; }
+                int v = -1;
+                for (const AtkRelIntended& x : intended) { if (x.num == p.card.m_number) { v = x.value; break; } }
+                idle = v < vmax;   // not an intended attacker (-1), or a less valuable one
+                continue;
+            }
+            const CardDefinition* d = p.def_absent ? nullptr : CardDatabase::Instance().LookupCached(p.card);
+            idle = p.card.IsLand() || (d != nullptr && CardDefHasManaAbility(*d));
+        }
+        if (!idle) { atkrel::g_stats.no_idle.fetch_add(1, std::memory_order_relaxed); return; }
+    }
     if (!linepay::NcRechoiceAllowed(entry, state, epoch0))
     { atkrel::g_stats.nc_refused.fetch_add(1, std::memory_order_relaxed); return; }
     atkrel::g_stats.armed.fetch_add(1, std::memory_order_relaxed);
@@ -86862,6 +86588,13 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
     *orig_lease.g = state;
     const GameState& orig_end = *orig_lease.g;
     const std::vector<Action> orig_bp = out_breakpoint != nullptr ? *out_breakpoint : std::vector<Action>{};
+    // A rejected re-apply returns to the payer's line by restoring its end (the search's case: no log, no sink holds
+    // lines a truncation cannot put back); otherwise the payer's line is re-applied from entry.
+    const bool snap_ok = g_apply_logger == nullptr && g_reveal_logger == nullptr && g_enum_drop_names == nullptr
+                         && g_line_order_capture == nullptr && g_human_step_fail_sink == nullptr
+                         && g_play_dropped_cast_sink == nullptr && g_play_dropped_reason_sink == nullptr;
+    std::optional<ApplyRewind> orig_out;
+    if (snap_ok) { orig_out.emplace(out_breakpoint, passive_complete, passive_events); }
     // THE OFFER: re-apply with the intended attackers held.
     rewind.Restore(state, entry, out_breakpoint, bp_capture, passive_complete, passive_events);
     atkpay::Hold hold;
@@ -86887,6 +86620,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
     if (why == 0) { atkrel::g_stats.accepted.fetch_add(1, std::memory_order_relaxed); return; }
     (why == 1 ? atkrel::g_stats.rej_identity : why == 2 ? atkrel::g_stats.rej_damage
      : why == 3 ? atkrel::g_stats.rej_m2 : atkrel::g_stats.rej_bp).fetch_add(1, std::memory_order_relaxed);
+    if (orig_out) { orig_out->Restore(state, orig_end, out_breakpoint, bp_capture, passive_complete, passive_events); return; }
     rewind.Restore(state, entry, out_breakpoint, bp_capture, passive_complete, passive_events);
     apply();   // the payer's own line stands
 }
