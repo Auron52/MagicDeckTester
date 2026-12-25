@@ -1218,6 +1218,14 @@ earlier).**
 
 ---
 
+**D-8. Viewer classification of Apex Altisaur's fight parameters (Stompy Surprise; viewer decision audit).**
+- **What:** `audit_viewer_decisions.py` (no-sweep, all 68 decks) flags Apex Altisaur's `etb_fight_up_to_one_opp_creature`
+  and `enrage_fight_up_to_one_opp_creature` as unclassified choice parameters. They came in with the duel stage-3
+  snapshot cc8028ea2. (36 other decks fail the same check on feature/control-mode too: pre-existing.)
+- **Choice:** classify both as a **target** decision, like `etb_modal_fight_opp_creature` (the choice includes "none",
+  since the fight is "up to one"), or something else.
+- **Default:** propose "target"; the manifest stays unchanged until you OK it (the script requires your OK).
+
 ## Appendix A: already answered (excluded; cited)
 
 - **Wizards / Archmage of Echoes legend rule (2026-12-24):** keep the card, as a Wizards provider prune; the engine

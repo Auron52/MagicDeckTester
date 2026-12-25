@@ -816,3 +816,18 @@ from primary + curated review links; W3-ZN successor; EE F1-F4 fix agent; P27-X 
   A/B manifest under `build/scratch/ee-fix/ab/` for the parent to run.
 - **Fix-b successor** at 247K: hands off to `logs/duel/sweep2-fixb-handoff.md` after its N3 build + Hexcatcher repro.
 - Waiters: burst4 bovrwebze, K bxm1ajuar, CI bstrplwws, watch bi2b0yg8v. Cron b48c240f (session-only).
+
+## 2026-12-25 23:20 UTC: integrator #6 handed off; Cyclone slowdown blocks landing
+
+- Integrator #6 handed off (305K): `logs/control-decks/integration-handoff-6.md`. 4 of 5 unit failures fixed (PG5 code
+  fix at the second equip-host fold site; three stale tests). Open: w1_9:942 Sprout loop rollout 24 vs executor 23.
+- **Probe of af0d607cb (25/40 games, then stopped by the parent):** every Cyclone game 2-14x the census time (worst
+  Stompy__Cyclone__00 444 s -> 6098 s, one turn-3 decision Brainstorm+Ponder at 20 ms budget); non-Cyclone 0.4-1.3x.
+  Stopped because the probe must re-run on the fixed tip anyway.
+- **Integrator #7** launched on both blockers in `.claude/worktrees/ctl-integrated` (handoff will be
+  integration-handoff-7.md). After it: parent re-runs probe + smoke under the locks, then the push-queue landing.
+- burst4 DONE (K resumed 23:14). **burst5b** (`build/scratch/ee-fix/burst5b.sh`) builds wip/ee-fix as burst tag eefix1
+  after burst4; the horizon resume #3 is PARKED until integration settles (requeue with Terastodon r6 / NCK A/Bs).
+- EE fix agent handed off at 349K (`.claude/worktrees/ee-fix/logs/duel/ee-fix-handoff.md`, wip/ee-fix 5fd26a882);
+  successor launches when burst_eefix1.DONE lands (its build PID in the handoff is stale: burst5b replaced it).
+- New USER question D-8 (Apex Altisaur viewer classification).
