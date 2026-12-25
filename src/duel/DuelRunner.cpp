@@ -2107,16 +2107,19 @@ static void AgreeProbe(RespCtx& r, const GameState& s);
 // puts the creature on a copy of X's state and resolves the declared combat (ResolveDeclaredCombat), then the scorer plays
 // the rest of the turn and Y's next turns. Y's own response after X's put is the window that follows (not modelled in
 // X's leaf: a stated approximation). Under X's nc the scorer's copy of Y is sampled (XBlindY). The Vial puts are not
-// offered to a human active side, and nothing here runs on the split route (stated gaps).
+// offered to a human active side (a stated gap). ON THE SPLIT ROUTE this runs inside the responder's window request on
+// its scratch import of X (DuelSplit.inc: XInfo::x_own_windows -> RespCtx::x_win_mask); X's REAL hand is fetched into
+// the scratch first (RespCtx::x_hand; X's own decision reads its own hand, as in-process), and X's change crosses back
+// in the window reply's state patch.
 // THE FADE-EXILE ANSWER TO BLOCKS (USER 2026-12-24: "With the combo active we should be attacking with at least Parallax
-// Wave every turn."): X's options also hold opresp::ActiveBlockExiles -- its Parallax Wave exiling blockers (each subset
-// the menu does not prune), searched the same way; a HUMAN active side is asked for this one (duel_window). Returns true
+// Wave every turn."): X's options also hold opresp::ActiveBlockExiles -- its Parallax Wave exiling blockers (every
+// subset within its counters), searched the same way; a HUMAN active side is asked for this one (duel_window). Returns true
 // iff X acted.
 static bool ActiveAfterBlockersPut(RespCtx& r, GameState& s, const duelhook::PrioritySite& site)
 {
     if (site.window != duelhook::Window::AfterBlockers || (r.x_win_mask & duelhook::WindowBit(site.window)) == 0)
     { return false; }
-    if (r.x_hand || site.atk_idx == nullptr || site.atk_idx->empty()) { return false; }
+    if (site.atk_idx == nullptr || site.atk_idx->empty()) { return false; }
     HumanSide* const human = HumanActive(&r);
     std::vector<duelresp::Option> opts;
     {
@@ -2146,6 +2149,8 @@ static bool ActiveAfterBlockersPut(RespCtx& r, GameState& s, const duelhook::Pri
         (void)SbaKillDeadCreatures(s, "a duel response");
         return true;
     }
+    // The split: X's real hand into the scratch before X's own search (in-process the real hand is already there).
+    if (r.x_hand && !r.x_hand_known) { r.x_hand(s); }
     std::vector<int> nums;
     for (int i : *site.atk_idx) { nums.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); }
     const std::vector<std::vector<int>> none(nums.size());
