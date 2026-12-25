@@ -1922,6 +1922,9 @@ bool FreeCastUnsupported(const CardDefinition& d)
         || p.targeting != Targeting::None || p.bounce_opponent_nonland_permanent;
 }
 
+// W3-EOT light-up [W1-1]: a TYPECYCLER's effect in our state (OwnInstantWindow.inc; defined there).
+void EotTypecycleResolveOwn(GameState& g, const CardDefinition& cyc);
+
 // The cycling draw (or its replacement) in our state, after the cost and the discard: Curator's scry triggers (j
 // searched: OwnerChoose), then Cyclone's walk and the free cast (take / decline searched), else the draw.
 void CycleResolveOwn(GameState& g, const CardDefinition& cyc)
@@ -1940,7 +1943,10 @@ void CycleResolveOwn(GameState& g, const CardDefinition& cyc)
             {
                 ResolveDiscardScryTriggers(h, 0, nscry, i);
                 OnCardCycled(h, 0, cp->params.cycling_mill_opponent);
-                TrickDraw(h, 0, 1);   // the variant's playout: the draw (a replacer's walk is its own choice below)
+                // the variant's playout: the draw (a replacer's walk is its own choice below); a typecycler's search
+                // instead (W3-EOT light-up [W1-1]: the provider's front, its own choice below).
+                if (IsTypecycler(*cp)) { TypecyclingResolve(h, 0, *cp, std::string()); }
+                else { TrickDraw(h, 0, 1); }
             };
             oc.describe = [](int i) { return "bottom the top " + std::to_string(i); };
             j = duelresp::OwnerChoose(g, oc);
@@ -1948,6 +1954,9 @@ void CycleResolveOwn(GameState& g, const CardDefinition& cyc)
         ResolveDiscardScryTriggers(g, 0, nscry, j);
     }
     OnCardCycled(g, 0, cyc.params.cycling_mill_opponent);
+    // W3-EOT light-up [W1-1]: typecycling searches INSTEAD of drawing (CR 702.29e): no draw, so no draw replacement (the
+    // Cyclone walk) and no draw trigger. Before this hook a duel end-step islandcycle DREW a card.
+    if (IsTypecycler(cyc)) { EotTypecycleResolveOwn(g, cyc); return; }
     if (CycleDrawReplacer(g, 0, cyc) == nullptr) { TrickDraw(g, 0, 1); return; }
     CycleWalk w;
     WalkExileUntilSharedType(g, 0, CycleWalkTypeMask(cyc.card), w);
