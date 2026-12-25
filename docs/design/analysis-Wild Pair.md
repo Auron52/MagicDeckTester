@@ -185,6 +185,8 @@ now." "(until the others are done in which case we should continue with it)"
 * `2e2c11b02` B6a engine: champion-stream probe-and-fan (2d BUG 1/2, RISK 5), Wild Pair fetch onto the champion stream, Rider target snapshot (RISK 7), census kinds 8/9; B4 census test fix (BUG 3)
 * `02f23d09d` B6a provider: Wild Pair cast-order rank 9 (RISK 4, PROVISIONAL); `a8c4caed8` computed Emissary inert drop (RISK 6)
 * `1c253bf82` B6a NITs 11-15; `695944de5` B6a tests `test/unit/test_wildpair_b6a.cpp` (syntax-checked only); `39e586b4a` / `296e33c08` comments + DECISIONS.md
+* `7b7b027cc` B6b stamp split (2d rest RISK 3, NITs 8/9); `5ff4676cd` B6b Griselbrand M2 scenarios (RISK 5); `8f806549c`
+  deferred-tail census kind 11 + CanAttackWithRestriction (NIT 6); `f8a52b2ac` B6b tests `test/unit/test_wildpair_b6b.cpp`
 * B1 audits (2026-12-25): `audit_card_fields.py` exit 0 (all hard fields match, 1093 cards); full
   `audit_card_costs.py` exit 2 = DID-NOT-RUN for 14 unrelated cards (HTTP 429; 859/859 compared match) --
   re-run the full sweep later; deck-scoped `--deck decks/Wild Pair/Wild Pair.cod` exit 0 (13/13 costed match).
@@ -338,6 +340,72 @@ EffectHandler.cpp (SpellEffects.h / TypeProtection.h / Dominance.h via includes)
   own derivation; events in a `MayDeferToPostCombat` tail are applied after the probe's apply.
 * CPU phase must check: the probe cost (`probes=` in the MTG_WILDPAIR_AXIS_STATS line) and the `out-of-sequence` /
   `unprobed-plans` / exhausted counters at 0; the B4 note's "census must read 0 exhausted" now covers the fetch too.
+
+## 2d review fixes (B6b, 2026-12-25) -- findings of `wildpair-research/review_rest.md`
+Every finding verified against the code first. TUs syntax-checked (one at a time): GoldFishRunner.cpp, Combat.cpp,
+TurnSolver.cpp, KeepModel.cpp, DecisionProviders.cpp (SpellEffects.h / GameState.h / Dominance.h via includes),
+test_wildpair_b2.cpp, test_wildpair_b6b.cpp.
+* **BUG 1** (mana cache replays a stale Tomb self_life) -- VERIFIED CLOSED by B5 `6f8b168ea`, no code change.
+  `ManaCacheKey` folds `dmgev::PaymentSelfDamageContext` once per payment that has a damaging non-payment source:
+  doublers, halvers (0 while damage can't be prevented), the floor value, and our life clamped at floor + potential + 1
+  (whenever own death or a floor is live); plus, per damaging source on a type-protection deck, its EFFECTIVE damage
+  (Emissary on Land -> 0). Scenario by scenario: store-before-Gisela / replay-after -> the halver count differs;
+  Elderscale at 8 vs 20 -> clamp 10, lw 10 vs 12 (and 20 vs 8 likewise); Emissary Creature vs Land -> per-source ed
+  2 vs 0; lifelock -> `lifechange::Snapshot` mask. Cross-game: the cache is emptied per game by default
+  (`ManaCacheClearPerGame`, MTG_LEGACY_MANA_CACHE_ACROSS_GAMES=0) AND the key is complete, so a pooled worker cannot
+  carry an entry across. Tier 2 is keyed by the same mk1 (+ context words). End-to-end tests added (`test_wildpair_b6b.cpp`
+  section 1; non-source permanents placed after the sources so only the context can split the key).
+* **BUG 2** (play_invariants `choose_card_type`) -- confirmed fixed by `20e7d3d9e`. Other enumerators checked: viewer
+  `index.html` (SUBDECISIONS, modal list, panel, AUTO_RESOLVABLE), `audit_viewer_decisions.py` (param + manifest),
+  DECISIONS.md all know it; `ref_review.py` / `verify_deck.py` / `cantrips_protocol_check.py` only mention
+  `choose_color` in comments or a Manamorphose-specific check (no type enumeration); no other tool lists decision types.
+* **RISK 3** (other decks' stamps) -> `7b7b027cc`. New bit `deck_has_opp_damage_replacement` (same byte, sizeof
+  unchanged) gates the two combat loops (Combat.cpp) and both attack projections (PendingAttackDamageImpl,
+  CollectAttackingManaSources): a doubler, or a halver/floor + a control gift (Donate's `donate_own_permanent`, the
+  upkeep exchange). `deck_has_damage_replacement` (own-side sites + the funnel) now needs the halver/floor to be able to
+  APPLY: a routed damage-to-us source (non-payment `tap_self_damage`, or a damage-event arming card) or a gift.
+  Elderscale's `damage_life_floor` counts as a life-total reader (`deck_reads_life_total`, hence `deck_life_inert`) only
+  with a damage-to-us source -- necessary for correctness only there (the floor reads life only at a damage event to us).
+  Shared helper `DamageReplacementTraitsOf` (GoldFishRunner.cpp). Result: **Stompy Surprise stamps all three exactly as
+  before Wild Pair** (byte- and cost-identical combat/projection/payer/prepay); Wild Pair: both bits + reads-life (Tomb,
+  Gisela, Griselbrand). Elderscale's bracket note updated (NIT 9).
+  **Remaining other-deck changes for the CPU-phase smoke classification** (all Wild Pair batches):
+  (a) B3 cast provenance: free-walk casts (cascade, ripple, Cyclone, Bridge, Scepter) and graveyard / replicate-copy casts
+  stamp `cast_from_hand=false` -> Apex of Power's float off a cascaded/rippled Apex, the rollout's rebound exile off a
+  cascade (lockstep fix), `CardOrigins.h`'s stack-entry fold for flashback / retrace / escape;
+  (b) B5 lethal-tap refusal at life <= the source's damage on own-death unarmed decks: Blood Sun (City of Brass unless Blood
+  Sun is out), Landfall Elementals (Waterlogged Grove), Vampires (Voldaren Estate: never refused); mana-cache key relabel
+  (same partition at ordinary life);
+  (c) Storage Lands: `Subterranean Hangar` (sideboard) now resolves in cards.json -- no stamp reads it found; include
+  Storage Lands in the smoke scope;
+  (d) Elderscale Wurm's behaviour identity changed (new `damage_life_floor` param) -- any fingerprint keyed on card params
+  (Stompy's keep table / value sidecar parity) may read changed though play is identical;
+  (e) B4: Ashen Rider's `etb_exile_target_permanent` / `dies_exile_target_permanent` join the permanent-removal predicate
+  beside `cast_trigger_destroy_target_permanents` in GoldFishRunner (inert unless a deck holds Ashen Rider).
+* **RISK 4** (USER-owned defaults) -- no code. Surfaced again: `StorageActivationAmount = PlanExact` for Wild Pair and
+  `MTG_WILDPAIR_M2` default ON (PROVISIONAL), plus PROVISIONAL 20 (cast order).
+* **RISK 5** (Griselbrand repeat in the restricted M2) -- VERIFIED by reading, no code change: `EnumerateM2PlansBody` runs
+  `AppendBreakpointVariants` with the same site mask and gating as main 1; `PlanOpensBreakpoint` marks site 10 for every
+  `PayLifeDraw` plan regardless of phase, so the continuation is fanned (k ranks + the empty arm), not `cands.front()`;
+  the restricted-menu filter (`RestrictedSecondMainAdmits`) admits everything and is re-read per state (a continuation
+  whose state no longer opens the phase is unfiltered); a drawn land is playable (`M2DropLive`: `Main2DropEnabled()` is
+  constant true; `HeldLandBarredFromMain2` bars only lands held since main 1). Scenarios (not run):
+  `test/scenarios/wildpair_griselbrand_m2_repeat_after_land_and_spell.json` (main 1 at 8 life, T6 kill needs two
+  activations + both Horrors) and `wildpair_griselbrand_m2_frame_repeat_activation.json` (the post-combat frame at 15:
+  activate, Swamp, Horror, activate again, Horror) -> `5ff4676cd`.
+* **B6a open item** (a `MayDeferToPostCombat` tail) -- NOT REACHABLE: only `KeepManaProvider` defers; `WildPairProvider`
+  derives from DeckProvider (Generic's false); no KeepMana-routed deck holds Wild Pair / Dreadnought / Ashen Rider / Serra's
+  Emissary, so their deck bits are clear wherever a tail exists. Guard added (census kind 11 "deferred-tail-events", must
+  be 0) in `SplitPostCombatTail`; if a deck ever holds both, probing the tail (or keeping that action in the head) is the
+  fix, and the provider's timing rule is the USER's -- surface it. -> `8f806549c`.
+* **NIT 6** (CanAttack() lacks Rhonas) -> `8f806549c`: `CanAttackWithRestriction` (SpellEffects.h) read by KeepModel's ready count and
+  ReadyAttackPower; only an AttackRestricted card pays more than one bit test (every other deck byte-identical).
+* **NIT 7** (pre-tap annotation) -- already fixed by B5 (ManaPayment.cpp reads `ReplacePlayerDamage` / `PainForTap(state,..)`).
+* **NIT 8** (stamp-diff printer) -> the six Wild Pair bits are printed. **NIT 9** -> cards.json note. **NIT 10** (Hunted
+  Phantasm Goblins uncoloured) -- SKIPPED: pre-existing, Phantasm is not in this list, and nothing reads an opponent
+  token's colour in a goldfish.
+* Tests (written, syntax-checked, NOT run): `test/unit/test_wildpair_b6b.cpp` (registered in CMakeLists.txt);
+  `test_wildpair_b2.cpp`'s Stompy stamp expectation flipped to CLEAR (+ the opp bit for Wild Pair).
 
 ## CPU-phase work list (in order, when the box frees)
 1. `./build.sh` (mtg + mtg-analyze) and `./build.sh release -- --target mtg-test`; fix build errors.
