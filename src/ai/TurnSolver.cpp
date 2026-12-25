@@ -86817,7 +86817,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // through the one resolver the executor's ResolveDrawX also calls (lockstep). No
             // breakpoint: nothing entered OUR hand, so there is nothing new to re-solve with. A
             // lethal X sets opponent_decked here, which every within-turn OpponentHasLost check sees.
-            PerformDrawX(state, state.active_player_index, /*target_opponent=*/true, chosen_x);
+            PerformDrawXSpell(state, state.active_player_index, def, /*target_opponent=*/true, chosen_x);
         }
         else if (def.tmpl == CardTemplate::DrawSpell || def.tmpl == CardTemplate::DrawX)
         {
@@ -86915,7 +86915,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             {
                 std::size_t before = ap.hand.size();
                 std::vector<std::pair<int, InternedName>> actual_draws;
-                if (is_drawx) { PerformDrawX(state, state.active_player_index, /*target_opponent=*/false, chosen_x); }
+                if (is_drawx) { PerformDrawXSpell(state, state.active_player_index, def, /*target_opponent=*/false, chosen_x); }
                 else
                 {
                     const DrawBatchResult draws = DrawIntoHandDetailed(
