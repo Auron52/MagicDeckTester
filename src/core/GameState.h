@@ -748,16 +748,6 @@ struct GameState
     bool                     deck_has_empty_hand_draw_replacement = false;
     std::uint16_t            gy_self_cast_epoch = 0;
     bool                     deck_has_self_gy_cast = false;
-    // P5 SNAPCASTER MAGE'S GRANT ("target instant or sorcery card in your graveyard gains flashback until end of
-    // turn"): the granted graveyard CARDS, each encoded FlashbackGrantKey(controller, card m_number) (0 = empty slot).
-    // The grant belongs to the TARGET card (it survives Snapcaster leaving) and ends at cleanup: cleared by
-    // GameEngine::CleanupStep / UntapStep and TurnSolver::SimulateEndAndStartNextTurn (lockstep). Read by
-    // GyCastOptionsNow / GyCastPermissionLegal (kGyFlashbackGrantSourceId) and folded into BuildSimKey (two states
-    // differing only in a live grant are different states). A FIXED array, not a vector: GameState is deep-copied at
-    // every search node, and six live grants in one turn need six Snapcaster enters (four copies plus Sublime
-    // Epiphany token copies) -- AddFlashbackGrant evicts stale entries first and reports a seventh live one. All
-    // zero for every deck without etb_grant_flashback_instant_sorcery -> byte-identical keys there.
-    std::array<int, 6>       flashback_grants{};
     // -1 = unpinned playout; 0 = decline; 1 = cast if payable.
     std::int8_t              scripted_miracle_choice      = -1;
     bool                     in_extra_turn                = false;
@@ -1189,6 +1179,17 @@ struct GameState
     // would shift every storm-deck key and give up byte-identity to record a field that is
     // read by nothing in those decks (same guard rationale as opponent_library_dealt).
     int                      mv_cast_this_turn = 0;
+    // P5 SNAPCASTER MAGE'S GRANT ("target instant or sorcery card in your graveyard gains flashback until end of
+    // turn"): the granted graveyard CARDS, each encoded FlashbackGrantKey(controller, card m_number) (0 = empty slot).
+    // The grant belongs to the TARGET card (it survives Snapcaster leaving) and ends at cleanup: cleared by
+    // GameEngine::CleanupStep / UntapStep and TurnSolver::SimulateEndAndStartNextTurn (lockstep). Read by
+    // GyCastOptionsNow / GyCastPermissionLegal (kGyFlashbackGrantSourceId) and folded into BuildSimKey (two states
+    // differing only in a live grant are different states). A FIXED array, not a vector: GameState is deep-copied at
+    // every search node, and six live grants in one turn need six Snapcaster enters (four copies plus Sublime
+    // Epiphany token copies) -- AddFlashbackGrant evicts stale entries first and reports a seventh live one. All
+    // zero for every deck without etb_grant_flashback_instant_sorcery -> byte-identical keys there.
+    // Placed right after an int (4-aligned end) so it adds exactly 24 bytes with no padding on any compiler.
+    std::array<int, 6>       flashback_grants{};
     // Deck-level stamp (GoldFishRunner::SetupGame): true iff some card in the deck carries
     // damage_opp_creatures_mv_cast, i.e. something actually READS mv_cast_this_turn. Gates the
     // key folds only; the accumulator itself always runs (cheap, and lockstep is simpler than
