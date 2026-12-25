@@ -77,6 +77,17 @@ def step_tokens(p):
             toks.append("act=%s#%d" % (a["card"], a["src_num"]))
         elif a.get("landsedge") or a.get("sacout") or a.get("sac_mana"):
             return None
+        elif a.get("verb") == "adventure":        # the adventure half rides its cast (linebuild.js sequenceToken)
+            toks.append("cast=%s+adventure" % a["card"])
+        elif a.get("verb"):                       # suspend=, channel=, ... (TurnSolver's HumanStepToken verbs)
+            if a["verb"] not in ("suspend", "channel", "eternalize", "unearth", "retrace", "gycast", "casttop",
+                                 "castexile"):
+                return None
+            toks.append("%s=%s" % (a["verb"], a["card"]))
+        elif (a["card"] + " (vial)") in summ:     # an Aether Vial put names its creature with vial=
+            toks.append("vial=" + a["card"])
+        elif re.search(re.escape(a["card"]) + r" \((?!x=)", summ):
+            return None                           # another marked form: no simple token, so not restated here
         else:
             toks.append("cast=" + a["card"])
     return toks
