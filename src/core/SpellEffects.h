@@ -43807,6 +43807,8 @@ inline void ResolveChandraAblazeLoyalty(GameState& state, int controller, const 
         // was dealt a hand), then each player draws ab.amount, then our madness triggers resolve (the first one with the
         // searched pin, the rest by the provider default -- counted, a disclosed P18 gap).
         g_tap_discard_pinned = false;
+        // The madness pin names ONE card (Action::discard_name = the first madness card the enumeration expected).
+        const std::string mad_name = g_activation_discard_pin != nullptr ? *g_activation_discard_pin : std::string();
         g_activation_discard_pin = nullptr;
         const std::string src = d->card.m_name.str();
         if (RingsOfBrighthearthLive(state, controller)) { g_rings_copy_unwired.fetch_add(1, std::memory_order_relaxed); }
@@ -43847,7 +43849,16 @@ inline void ResolveChandraAblazeLoyalty(GameState& state, int controller, const 
                 state.players[static_cast<std::size_t>(opp)].cards_drawn_this_turn += drawn.drawn;
             }
         }
-        ResolvePendingMadness(state, mq, MadnessWindowNow(state), TakeMadnessPin(), src);
+        // The pin goes to the queued card it was enumerated for (ResolvePendingMadness gives it to the FIRST entry): that
+        // card is moved to the front, keeping the others in order. No such card (the hand changed since the enumeration)
+        // -> every trigger is unpinned (decided by the provider default, counted) -- never a pin applied to another card.
+        MadnessPin mpin = TakeMadnessPin();
+        std::size_t at = mq.size();
+        for (std::size_t k = 0; k < mq.size() && !mad_name.empty(); ++k)
+        { if (mq[k].card.m_name.str() == mad_name) { at = k; break; } }
+        if (at == mq.size()) { mpin = MadnessPin{}; }
+        else if (at > 0) { std::rotate(mq.begin(), mq.begin() + static_cast<std::ptrdiff_t>(at), mq.begin() + static_cast<std::ptrdiff_t>(at) + 1); }
+        ResolvePendingMadness(state, mq, MadnessWindowNow(state), mpin, src);
     }
     else if (ab.effect == "cast_gy_red_instants_sorceries_free")
     {
