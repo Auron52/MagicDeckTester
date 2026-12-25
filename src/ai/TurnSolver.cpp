@@ -92368,6 +92368,8 @@ static void SimulateOneCombat(GameState& state, bool additional)
     std::vector<int> atk_idx = DeclareAttackerIndices(state);
     // Moraug's "for each time it has attacked this turn": the DECLARED attackers (lockstep w/ CombatPhase).
     NoteAttacksDeclared(state, active, atk_idx);
+    // W1-7 S5: Norin the Wary's attack exile (repairs atk_idx) -- lockstep twin of GameEngine::CombatPhase, same position.
+    FireNorinAttackWatchers(state, atk_idx);
     // Resolve Utvara's declaration trigger before any response or damage projection; executor twin
     // in GameEngine::CombatPhase. Tokens stay home this combat but affect later ETB/board effects.
     FireUtvaraAttackTokens(state, active, atk_idx);
@@ -92773,6 +92775,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     PerformEndStepSelfSacrifices(state);
     // W1-7: the end-step self-bounce core (S4) -- lockstep twin of GameEngine::EndStep, same position, same helper.
     PerformEndStepSelfBounces(state, state.active_player_index);
+    PerformEndStepDelayedBattlefieldReturns(state);   // W1-7 S5: Norin's return (twin of GameEngine::EndStep)
 
     // "At the beginning of your end step, if you gained life this turn, create a 1/1 white Cat"
     // (Ocelot Pride). Lockstep twin of GameEngine::EndStep -- same position (after the exile
@@ -92977,6 +92980,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
         PerformEndStepDiscardHands(state, state.active_player_index);   // Sire at the opponent's end step (twin)
         PerformEndStepSelfSacrifices(state);   // morph at the opponent's end step (twin of RunTurnFrom's)
         PerformEndStepSelfBounces(state, 1 - state.active_player_index);   // W1-7 S4 at the opponent's end step (twin)
+        PerformEndStepDelayedBattlefieldReturns(state);   // W1-7 S5: Norin's return at the opponent's end step (twin)
         if (state.deck_has_eot_tap_put) { PerformEndStepDelayedSacrifices(state); }   // Soulstoke (twin)
         PerformEndStepDelayedReturns(state);   // E46: delayed returns at the opponent's end step (executor twin)
         PerformOpponentEndStepFaceUp(state);   // ...the window: flips, then Soulstoke puts
@@ -120288,6 +120292,9 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
         { mix(0x1E6C7000ull + static_cast<std::uint64_t>(state.scripted_legend_keep)); }
         for (int v : state.scripted_boundary_dredge) { mix(0xD0ED6E12ull); mix(static_cast<std::uint64_t>(v + 1)); }
         for (int id : state.athreos_coin_ids) { mix(0xA7E05C02ull); mix(static_cast<std::uint64_t>(id)); }
+        // W1-7 S5: Norin's pending battlefield returns (value-gated: empty for every deck without the card).
+        for (int code : state.delayed_bf_returns)
+        { mix(0xD1BF0E71ull); mix(static_cast<std::uint64_t>(static_cast<std::uint32_t>(code))); }
         if (state.boundary_dredge_active) { mix(0xD0ED6E13ull + state.scripted_boundary_dredge_cursor); }
         if (state.scripted_boundary_klothys >= 0) { mix(0x4B4C4F54ull + state.scripted_boundary_klothys); }
         if (state.scripted_boundary_keranos >= 0) { mix(0x4B455241ull + state.scripted_boundary_keranos); }

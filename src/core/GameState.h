@@ -1992,6 +1992,15 @@ struct GameState
     // and the sweep removes it at the first checkpoint after either leaves -- so two boards that agree agree on it.
     // Empty for every deck without the param (one empty() test per sweep). Sits after a vector: exactly +24 bytes.
     std::vector<int>         aura_host_links;
+    // W1-7 S5 (control batch 5): DELAYED BATTLEFIELD RETURNS -- Norin the Wary's "Return it to the battlefield under its
+    // owner's control at the beginning of the next end step". One entry per exiled card awaiting its return, encoded
+    // m_number * 2 + owner (DelayedBfReturnCode in SpellEffects.h). Armed by ExileWithDelayedBattlefieldReturn and drained
+    // by PerformEndStepDelayedBattlefieldReturns at the beginning of EVERY end step (all four end-step sites): an entry
+    // armed before an end step's sweep returns at that end step, one armed after it (during the end step) waits for the
+    // next -- exactly "the next end step to begin". FUTURE-DETERMINING (it puts a creature onto the battlefield later):
+    // folded value-gated (non-empty only) in dominance::Build() and the sim key, so every deck without the card keeps its
+    // exact key. Sits right after a vector: exactly +24 bytes (2000 -> 2024; computed, not built).
+    std::vector<int>         delayed_bf_returns;
     int                      keranos_pending_land_draws = 0;
     int                      keranos_pending_nonland_hits = 0;
     bool                     ephara_creature_entered_this_turn = false;
@@ -2568,6 +2577,10 @@ struct GameState
     static constexpr std::uint8_t kCtlLayerArtifact     = 4;    // Mycosynth Lattice, Liquimetal Coating / Torque, Karn +1
     static constexpr std::uint8_t kCtlLayerLandTypes    = 8;    // Urborg / Yavimaya
     static constexpr std::uint8_t kCtlLayerAnyColor     = 16;   // Mycosynth Lattice's spend-as-any-colour / colourless
+    // W1-7 (not a layer; a free bit of this deck constant): Norin the Wary's any-cast / any-attack exile watcher can exist
+    // (CardParams::exile_self_on_any_cast_or_attack_return_next_end_step). Gates both walks (FireNorinWatchers). Stamped
+    // in GoldFishRunner beside the P15 bits WITHOUT arming the type-statics refresh.
+    static constexpr std::uint8_t kCtlNorinWatch        = 32;
     // P16 ACTIVATION PROHIBITIONS (control decks; SpellEffects.h ActivationBlocked, read at every activation site and
     // the mana chokepoints): which prohibition statics a game can meet, stamped from both lists (main + sideboard: a
     // Karn wish brings a sideboard Pithing Needle; the duel's other list through ArmCrossSide). Bits kActStatic*.

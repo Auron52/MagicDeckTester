@@ -3060,6 +3060,9 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     if (params.contains("megamorph_cost"))
         p.megamorph_cost = ManaCostFromString(params["megamorph_cost"].get<std::string>());
     p.endstep_sacrifice_self      = params.value("endstep_sacrifice_self", false);
+    // W1-7 S5: Norin the Wary -- see CardParams::exile_self_on_any_cast_or_attack_return_next_end_step.
+    p.exile_self_on_any_cast_or_attack_return_next_end_step =
+        params.value("exile_self_on_any_cast_or_attack_return_next_end_step", false);
     // W1-7: the end-step self-bounce core (S4) -- see CardParams::endstep_return_self_to_hand.
     if (params.contains("endstep_return_self_to_hand"))
     {

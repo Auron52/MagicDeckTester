@@ -768,7 +768,10 @@ static_assert(sizeof(Player) == 224,
 // GameState members together (W1-2, W1-3, P11 masks, P3 turn_player_locks, P5 flashback_grants, P14 / P15 deck
 // constants, P17 scripted_doth_put_ext, P7 aura_host_links, P18 / P19 / W1-5 additions). Each was classified on its
 // own branch (folded or a deck constant); nothing new was introduced by the merge itself.
-static_assert(sizeof(GameState) == 2000,   // control-injection lock bytes (Zombies marker and deck constants before)
+// +24 bytes (2026-12-25, W1-7 S5 Norin the Wary): GameState::delayed_bf_returns, a std::vector<int> placed right after the
+// vector aura_host_links, so exactly +24 on GCC and MSVC: 2000 -> 2024 (computed, not built: confirm at the first compile;
+// sibling write-ahead branches of batch 5 may add their own fields). FUTURE-DETERMINING: folded value-gated in Build().
+static_assert(sizeof(GameState) == 2024,   // control-injection lock bytes (Zombies marker and deck constants before)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -1196,6 +1199,9 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
     { fold(0xA7E05C010000ull + static_cast<std::uint64_t>(s.scripted_athreos_coin)); }
     for (int id : s.athreos_coin_ids)
     { fold(0xA7E05C020000ull + static_cast<std::uint64_t>(id)); }
+    // W1-7 S5: Norin's pending battlefield returns (FUTURE-DETERMINING; empty for every deck without the card).
+    for (int code : s.delayed_bf_returns)
+    { fold(0xD1BF0E7000000ull + static_cast<std::uint64_t>(static_cast<std::uint32_t>(code))); }
     // Emeria's packed next-upkeep pin: FUTURE-DETERMINING across the turn boundary (set during the turn's
     // apply, consumed at the NEXT upkeep), value-gated with its own domain tag so every deck without the
     // card keeps its exact key.

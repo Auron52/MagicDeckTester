@@ -5583,6 +5583,14 @@ struct CardParams
     // four end-step sites. Only while the ability exists (a face-down copy has none, CR 603.2). JSON: the strings
     // "each" / "controller". Deck stamp: widens GameState::deck_has_endstep_self_sac (GoldFishRunner).
     std::uint8_t endstep_return_self_to_hand = 0;
+    // W1-7 S5: NORIN THE WARY -- "When a player casts a spell or a creature attacks, exile Norin. Return it to the
+    // battlefield under its owner's control at the beginning of the next end step." Two ANY-player trigger events: any
+    // spell cast (FireOnCastTriggers, top) and any creature attack declaration (FireNorinAttackWatchers, both combats).
+    // Each exiles every such permanent on the battlefield (any controller) and arms ONE delayed return
+    // (GameState::delayed_bf_returns); a later trigger finds it gone and does nothing. The return is a NEW object under
+    // its OWNER's control through PutCardOntoBattlefield (enter watchers, summoning sickness, the legend rule). Deck
+    // stamp: GameState::kCtlNorinWatch. False on every existing card.
+    bool exile_self_on_any_cast_or_attack_return_next_end_step = false;
     // Hystrodon: "Whenever this creature deals combat damage to a player, you may draw a card." N cards
     // per combat-damage event (two events under double strike). "May" is folded to "draw iff the library
     // is non-empty" (the Curiosity fold -- PROVISIONAL, USER sign-off owed).

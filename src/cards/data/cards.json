@@ -20223,6 +20223,28 @@
    }
   },
   {
+   "name": "Norin the Wary",
+   "mana_cost": "{R}",
+   "types": [
+    "Creature"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [
+    "Human",
+    "Warrior"
+   ],
+   "keywords": [],
+   "power": 2,
+   "toughness": 1,
+   "oracle_text": "When a player casts a spell or a creature attacks, exile Norin. Return it to the battlefield under its owner's control at the beginning of the next end step. [NORIN CORE (control batch 5, W1-7 S5): exile_self_on_any_cast_or_attack_return_next_end_step. Two ANY-player trigger events, the same in executor and rollout: any spell CAST (FireNorinWatchers at the top of FireOnCastTriggers: the trigger resolves before the spell, so a removal spell aimed at Norin finds it gone) and any creature's ATTACK declaration (FireNorinAttackWatchers right after the declaration in both combats: Norin is exiled before blockers; a Norin that attacked leaves combat and deals no damage, ruling 2006-09-25). Each exiles every Norin on the battlefield, whoever controls it, and arms ONE delayed return (GameState::delayed_bf_returns, the owner read at the exile); a later trigger finds it gone and does nothing; a token copy ceases to exist instead. At the beginning of the next end step to begin (all four end-step sites, after the end-step self-bounces: the plan's sound order fold) it returns as a NEW object under its OWNER's control through PutCardOntoBattlefield: summoning sick, through the enter cascade (Genesis Chamber's Myr, The Great Henge's counter + draw, Confusion in the Ranks's exchange in P27), then the legend rule (the existing searched keep). If it left exile meanwhile it does not return. Mandatory and untargeted (no viewer decision). Goldfish: the passive opponent never casts or attacks, so our first spell or attack each turn exiles it and it re-enters at our end step. DUEL: the projection reacting to the OTHER side's casts / attacks, the exile/return crossing sides and the deferred opponent end step's timing (README-C F7) are DEFERRED to W3-CC.]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "exile_self_on_any_cast_or_attack_return_next_end_step": true
+   }
+  },
+  {
    "name": "Nova Chaser",
    "mana_cost": "{3}{R}",
    "types": [
