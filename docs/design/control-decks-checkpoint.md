@@ -385,3 +385,14 @@ Plan:
   cleanup Monument mode beyond the horizon). Jaya fan R*T^2 term (576 actions on a 3-creature duel board) -- watch cost.
   Chandra -7 "any number" -> "all" in goldfish = sound fold, ON. CI-fix group F now has p19, p17(+p2 glue), p1b, p7, p18.
   **All write-ahead batches except P3, P6 and W3 are written.**
+
+## Update 2026-12-25 01:05 UTC: duel stack prepared
+- **Wave attack DONE:** wip/duel-wave-attack 3d1bebef9 (fail-without 3 tests; full mtg-test 4987/4987; unsound
+  after-blockers menu prune REMOVED; split route wired; 1/8 digests moved: EE Grove-for-Wave at Merfolk's end step,
+  same loss/round -- the census A/B covers it; d8 b0 look owed).
+- **Stack:** `wip/duel-stage3-stack` (worktree .claude/worktrees/duel-stage3-final, warm build dir) = 2fb1076b4 + wave
+  (2 commits; DuelSplit.inc conflict resolved: ChainCopy windows + x_win_mask both kept) + srace a64c8d8c0. Pushed.
+  The forecast-in-copy follow-up (wip/duel-srace-forecast, agent running) goes on top when validated.
+- **Census chain ready, NOT launched:** build/scratch/duel/stage3_stack/chain.sh <head> = pause K A/B -> 10-job Release
+  build + full mtg-test (gate.DONE) -> PGO -> 600-job census (base 200 + ATTACK_HOLD 200 + DEATH_RANK 200, both sides)
+  -> verify on manifest_base.json -> resume K. Prior 280-job census took 3.5 h at 24 threads, so ~7.5 h.
