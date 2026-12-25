@@ -768,7 +768,10 @@ static_assert(sizeof(Player) == 224,
 // GameState members together (W1-2, W1-3, P11 masks, P3 turn_player_locks, P5 flashback_grants, P14 / P15 deck
 // constants, P17 scripted_doth_put_ext, P7 aura_host_links, P18 / P19 / W1-5 additions). Each was classified on its
 // own branch (folded or a deck constant); nothing new was introduced by the merge itself.
-static_assert(sizeof(GameState) == 2000,   // control-injection lock bytes (Zombies marker and deck constants before)
+// +24 bytes (2026-12-25, P21 -- COMPUTED, NOT BUILT: confirm at the first compile): GameState::scripted_upkeep_plan, a
+// std::vector<uint8_t> right after the vector scripted_doth_put_ext (so exactly +24 on GCC and MSVC). FUTURE-DETERMINING
+// (the own-upkeep window's ordinals 1..): FOLDED in Build() value-gated (non-empty only), beside scripted_upkeep_tutor.
+static_assert(sizeof(GameState) == 2024,   // control-injection lock bytes (Zombies marker and deck constants before)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -1291,6 +1294,12 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
     }
     if (s.scripted_upkeep_tutor >= 0)
     { fold(0x555054555400ull + static_cast<std::uint64_t>(s.scripted_upkeep_tutor)); }
+    // ...and the own-upkeep window's ordinals 1.. (P21; empty -- not folded -- for every existing deck).
+    if (!s.scripted_upkeep_plan.empty())
+    {
+        fold(0x5550504C0000ull + s.scripted_upkeep_plan.size());
+        for (std::uint16_t r : s.scripted_upkeep_plan) { fold(static_cast<std::uint64_t>(r) + 1); }
+    }
     // Herald's Horn's take/leave mask (Boars I1): the same set-at-apply, consumed-at-next-upkeep class.
     if (s.scripted_upkeep_horn >= 0)
     { fold(0x484F524E0000ull + static_cast<std::uint64_t>(s.scripted_upkeep_horn)); }

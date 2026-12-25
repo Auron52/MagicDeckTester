@@ -927,7 +927,12 @@ bool GameEngine::CastUpkeepTutor(GameState& state, int hand_number, const std::s
 // ---- P21: THE OWN-UPKEEP INSTANT WINDOW (ai/UpkeepWindow.h) ------------------------------------------------------
 namespace upkeepwin
 {
-std::vector<Option> Options(const GameState& state)
+bool Widened(int floated)
+{
+    return floated > 0;
+}
+
+std::vector<Option> Options(const GameState& state, bool widened)
 {
     std::vector<Option> out(1);   // entry 0: Hold ("do nothing more", always offered)
     const auto tutors = GameEngine::UpkeepTutorOptions(state);
@@ -939,7 +944,83 @@ std::vector<Option> Options(const GameState& state)
         o.target = tutors[i].second;
         out.push_back(std::move(o));
     }
+    if (!widened) { return out; }
+    // The instant casts: the main-phase enumeration's own CastFromHand actions (every fan it carries -- X, targets,
+    // modes, kicker), restricted to plain hand casts of instants that are payable now (TurnSolver::UpkeepWindowCastActions).
+    for (Action& a : TurnSolver::UpkeepWindowCastActions(state))
+    {
+        Option o;
+        o.kind   = Option::Kind::Cast;
+        o.action = std::move(a);
+        out.push_back(std::move(o));
+    }
+    // Cycling from hand (an instant-speed activated ability, CR 702.29a), one option per NAME (two copies of a card
+    // cycle identically: an identity fold). SCOPE (disclosed in Braid of Fire's bracket): the plain cycle only -- not a
+    // typecycle (its searched find), not under a draw replacement (Unpredictable Cyclone's searched free cast) or a
+    // discard-scry watcher (Curator's searched scry), not a madness card (its searched madness cast); those keep their
+    // main-phase seeds.
+    const int me = state.active_player_index;
+    if (DiscardScryTriggers(state, me) == 0)
+    {
+        const ManaPool pool = AvailableManaPool(state);
+        std::vector<std::string> seen;
+        for (const Card& c : state.players[static_cast<std::size_t>(me)].hand)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d == nullptr || !d->params.cycling_cost.has_value() || !d->params.cycling_search_subtype.empty()
+                || d->params.madness_cost.has_value() || CycleDrawReplacer(state, me, *d) != nullptr)
+            { continue; }
+            const std::string name = c.m_name.str();
+            if (std::find(seen.begin(), seen.end(), name) != seen.end()) { continue; }
+            seen.push_back(name);
+            if (!CyclingPayable(state, me, *d, pool)) { continue; }
+            Option o;
+            o.kind = Option::Kind::Cycle;
+            o.name = name;
+            out.push_back(std::move(o));
+        }
+    }
     return out;
+}
+
+int PlayoutPick(const GameState& state, const std::vector<Option>& menu)
+{
+    const DecisionProvider& prov = ResolveProvider(state);
+    int best = 0;
+    long long best_score = 0;
+    for (std::size_t i = 1; i < menu.size(); ++i)
+    {
+        const Option& o = menu[i];
+        const long long sc = prov.UpkeepWindowPlayoutScore(
+            state, static_cast<int>(o.kind), o.kind == Option::Kind::Cast ? &o.action : nullptr,
+            o.kind == Option::Kind::Cycle ? o.name : o.target);
+        if (sc > best_score) { best_score = sc; best = static_cast<int>(i); }
+    }
+    return best;
+}
+
+std::string Label(const GameState& state, const Option& o)
+{
+    switch (o.kind)
+    {
+        case Option::Kind::Hold: return "Hold (do nothing more)";
+        case Option::Kind::Tutor:
+        {
+            std::string src;
+            for (const Card& c : state.ActivePlayer().hand) { if (c.m_number == o.number) { src = c.m_name.str(); } }
+            for (const Permanent& p : state.battlefield) { if (p.card.m_number == o.number) { src = p.card.m_name.str(); } }
+            return src + " -> " + o.target;
+        }
+        case Option::Kind::Cast:
+        {
+            std::string l = "Cast " + o.action.card_name.str();
+            if (o.action.chosen_x > 0) { l += " (X=" + std::to_string(o.action.chosen_x) + ")"; }
+            if (o.action.kicked) { l += " (kicked)"; }
+            return l;
+        }
+        case Option::Kind::Cycle: return "Cycle " + o.name;
+    }
+    return "?";
 }
 }   // namespace upkeepwin
 
@@ -949,24 +1030,139 @@ bool GameEngine::CastUpkeepWindowOption(GameState& state, const upkeepwin::Optio
     {
         case upkeepwin::Option::Kind::Tutor:
             return CastUpkeepTutor(state, option.number, option.target, /*clear_pool=*/!defer_float_clear);
+        case upkeepwin::Option::Kind::Cast:
+        {
+            // THE GENERIC INSTANT ROUTE (AIEngine::CastUpkeepWindowAction): the plan apply's cast with the action's riders,
+            // so every instant resolver (W1-6's Impulse, Comet Storm, Revelation, Drown, Explosion) runs as in a main phase.
+            if (!m_ai.CastUpkeepWindowAction(state, option.action)) { return false; }
+            ResolveStack(state);
+            if (!defer_float_clear && UpkeepFloatClearEnabled()) { CrossManaBoundary(state, state.active_player_index); }
+            return true;
+        }
+        case upkeepwin::Option::Kind::Cycle:
+        {
+            if (!m_ai.CycleUpkeepWindowCard(state, option.name)) { return false; }
+            ResolveStack(state);
+            if (!defer_float_clear && UpkeepFloatClearEnabled()) { CrossManaBoundary(state, state.active_player_index); }
+            return true;
+        }
         case upkeepwin::Option::Kind::Hold:  break;
     }
     return false;
 }
 
-// One upkeep STEP's window, both worlds. The menu is built at the live state only when a pick or a width probe needs
-// it (Options is a pure read, so skipping it is unobservable): the executor's old branch built it only for a pick > 0,
-// the rollout's for a pick >= 0 or an open probe -- each reproduced exactly here (byte-identical refactor).
+// An ordinal no pin covers (ai/UpkeepWindow.h, "AN UNCOVERED ORDINAL"). Only a WIDENED window reaches this.
+static int UncoveredUpkeepWindowPick(GameState& state, const upkeepwin::Cursor& cur,
+                                     const std::vector<upkeepwin::Option>& menu, bool probe_open)
+{
+    if (probe_open) { return 0; }   // the fan's discovery: this crossing is the searched Hold branch
+    if (TurnSolver::InRolloutPlayout() || TurnSolver::InD0Runner()) { return upkeepwin::PlayoutPick(state, menu); }
+    if (upkeepwin::t_real_node != nullptr && &state == upkeepwin::t_real_state)
+    {
+        const upkeepwin::RealNodeFn fn = upkeepwin::t_real_node;
+        upkeepwin::t_real_node = nullptr;   // the node's own searches never re-enter it
+        const int r = fn(upkeepwin::t_real_owner, state, cur, menu);
+        upkeepwin::t_real_node = fn;
+        if (r >= 0) { return r; }
+        // No search runs for this engine (depth 0, a rollout or bottom-trial engine): the playout policy.
+        upkeepwin::g_uncovered_real.fetch_add(1, std::memory_order_relaxed);
+        return upkeepwin::PlayoutPick(state, menu);
+    }
+    // A constant-leaf edge inside a search (the fan is not live there): Hold, counted -- never a provider pick in the
+    // window. A deeper pass searches the crossing.
+    if (greedywindow::InWindow(0)) { upkeepwin::g_uncovered_in_window.fetch_add(1, std::memory_order_relaxed); }
+    return 0;
+}
+
+// One upkeep STEP's window, both worlds.
+//
+// NOT WIDENED (every existing deck): today's tutor window exactly, in the first step only. The menu is built at the
+// live state only when a pick or a width probe needs it (Options is a pure read, so skipping it is unobservable): the
+// executor's old branch built it only for a pick > 0, the rollout's for a pick >= 0 or an open probe -- each
+// reproduced exactly here (byte-identical refactor).
+//
+// WIDENED (this step's cumulative upkeep floated mana): a sequence of decisions on menus built at the live state, each
+// priced through ChargeDecisionUnits, until Hold, a failed apply or a Hold-only menu; the pins are consumed ordinal by
+// ordinal (cursor.first, then cursor.ext); the pool's clear waits for the step's end (cursor.spent).
 void GameEngine::RunUpkeepWindowStep(GameState& state, upkeepwin::Cursor& cur)
 {
-    const int pick = cur.first;
-    cur.first = -1;
-    if (pick <= 0 && cur.width0_probe == nullptr) { return; }
-    if (pick > 0 && cur.resolve_first) { cur.engine().ResolveStack(state); }   // upkeep triggers resolve first
-    const std::vector<upkeepwin::Option> options = upkeepwin::Options(state);
-    if (cur.width0_probe != nullptr) { *cur.width0_probe = static_cast<int>(options.size()); }
-    if (pick > 0 && pick < static_cast<int>(options.size()))
-    { cur.engine().CastUpkeepWindowOption(state, options[static_cast<std::size_t>(pick)], cur.floated > 0); }
+    if (!upkeepwin::Widened(cur.floated))
+    {
+        if (cur.first_done) { return; }   // an additional (Paradox Haze) step: no window unless widened (the old scope)
+        cur.first_done = true;
+        cur.ord = 1;
+        const int pick = cur.first;
+        cur.first = -1;
+        if (pick <= 0 && cur.width0_probe == nullptr) { return; }
+        if (pick > 0 && cur.resolve_first) { cur.engine().ResolveStack(state); }   // upkeep triggers resolve first
+        const std::vector<upkeepwin::Option> options = upkeepwin::Options(state);
+        if (cur.width0_probe != nullptr) { *cur.width0_probe = static_cast<int>(options.size()); }
+        if (pick > 0 && pick < static_cast<int>(options.size()))
+        { cur.engine().CastUpkeepWindowOption(state, options[static_cast<std::size_t>(pick)], cur.floated > 0); }
+        return;
+    }
+    cur.first_done = true;
+    if (cur.resolve_first) { cur.engine().ResolveStack(state); }   // the step's triggers resolve before priority
+    for (;;)
+    {
+        if (state.player_lost_on_draw) { return; }
+        const std::vector<upkeepwin::Option> menu = upkeepwin::Options(state, /*widened=*/true);
+        const int width = static_cast<int>(menu.size());
+        if (cur.ord == 0 && cur.width0_probe != nullptr) { *cur.width0_probe = width; }
+        if (width <= 1) { return; }   // only Hold: no decision, no ordinal
+        // THE PRICE (completeness rule): a widened frame costs its width in decision units; inert at an unlimited budget
+        // (nullptr), never a gate.
+        TurnSolver::ChargeDecisionUnits(TurnSolver::DecisionBudget(), width);
+        upkeepwin::g_frames.fetch_add(1, std::memory_order_relaxed);
+        upkeepwin::g_frame_width.fetch_add(width, std::memory_order_relaxed);
+        const int ord = cur.ord++;
+        int  pick = -1;
+        bool probe_open = false;
+        if (ord == 0) { pick = cur.first; cur.first = -1; probe_open = cur.width0_probe != nullptr; }
+        else
+        {
+            if (cur.ext_probe != nullptr) { cur.ext_probe->push_back(width); probe_open = true; }
+            const std::size_t k = static_cast<std::size_t>(ord - 1);
+            if (k < cur.ext.size()) { pick = static_cast<int>(cur.ext[k]); }
+        }
+        const bool human = g_play_tutor_chooser != nullptr;
+        if (human)
+        {
+            // Human play: the window's own prompt (no pin is ever set under human play; HumanPlayActive keeps the fan off).
+            std::vector<std::string> labels;
+            for (std::size_t i = 1; i < menu.size(); ++i) { labels.push_back(upkeepwin::Label(state, menu[i])); }
+            const int sel = (*g_play_tutor_chooser)(state, state.active_player_index, "Upkeep window (instant speed)",
+                                                    labels, /*default: hold=*/-1, {});
+            pick = (sel >= 0 && sel < static_cast<int>(labels.size())) ? sel + 1 : 0;
+        }
+        else if (pick < 0) { pick = UncoveredUpkeepWindowPick(state, cur, menu, probe_open); }
+        if (pick <= 0 || pick >= width) { return; }   // Hold (an out-of-range rank holds, as the tutor window always did)
+        bool ok = false;
+        if (human && menu[static_cast<std::size_t>(pick)].kind == upkeepwin::Option::Kind::Tutor)
+        {
+            // The prompt already chose the target: suppress the cast's resolution-time repick (the tutor window's rule).
+            auto* chooser = g_play_tutor_chooser;
+            g_play_tutor_chooser = nullptr;
+            ok = cur.engine().CastUpkeepWindowOption(state, menu[static_cast<std::size_t>(pick)], /*defer=*/true);
+            g_play_tutor_chooser = chooser;
+        }
+        else { ok = cur.engine().CastUpkeepWindowOption(state, menu[static_cast<std::size_t>(pick)], /*defer=*/true); }
+        if (!ok) { return; }   // a failed apply ends the window (both worlds alike)
+        cur.spent = true;
+    }
+}
+
+bool GameEngine::UpkeepWindowStepTail(GameState& state, void* ctx, int floated, int steps_left,
+                                      const DothUpkeepCursor& p17)
+{
+    auto& cur = *static_cast<upkeepwin::Cursor*>(ctx);
+    if (!upkeepwin::Widened(floated)) { return false; }
+    cur.floated = floated;
+    cur.haze_remaining = steps_left;
+    cur.p17 = &p17;
+    cur.spent = false;
+    RunUpkeepWindowStep(state, cur);
+    return cur.spent;
 }
 
 bool GameEngine::CastMiracleFromHand(GameState& state, int hand_number)
@@ -1161,10 +1357,29 @@ void GameEngine::UpkeepTail(GameState& state)
                          static_cast<int>(state.scripted_upkeep_tutor), names.c_str());
         }
     }
+    // P21: the window's cursor lives for the whole upkeep (Paradox Haze's additional steps continue its ordinal stream),
+    // and the live node for an uncovered ordinal is installed for THIS state only (ai/UpkeepWindow.h; the RealStutNode
+    // pattern). Both are inert unless a step's window is widened.
+    upkeepwin::Cursor window;
+    window.engine = [this]() -> GameEngine& { return *this; };
+    struct RealWindowNodeScope
+    {
+        upkeepwin::RealNodeFn fn; void* owner; const GameState* st;   // the enclosing game's (a bottom trial nests)
+        RealWindowNodeScope(AIEngine* ai, const GameState* s)
+            : fn(upkeepwin::t_real_node), owner(upkeepwin::t_real_owner), st(upkeepwin::t_real_state)
+        {
+            upkeepwin::t_real_node = &AIEngine::RealUpkeepWindowNodeThunk;
+            upkeepwin::t_real_owner = ai;
+            upkeepwin::t_real_state = s;
+        }
+        ~RealWindowNodeScope()
+        { upkeepwin::t_real_node = fn; upkeepwin::t_real_owner = owner; upkeepwin::t_real_state = st; }
+    } _rwn(&m_ai, &state);
     // Human-play priority window after upkeep triggers and before the draw. A tutor-to-top
     // instant cast here supplies THIS turn's draw. The ordinary cast path pays mana and fires
     // cast triggers; its normal resolution performs the library search and shuffle.
-    if (g_play_tutor_chooser != nullptr)
+    // P21: a WIDENED step (Braid of Fire's mana floated) takes the shared body's own human prompt instead.
+    if (g_play_tutor_chooser != nullptr && !upkeepwin::Widened(upkeep_floated))
     {
         ResolveStack(state);  // finish upkeep triggers before offering the priority window
         std::vector<int> tutor_numbers;
@@ -1237,18 +1452,20 @@ void GameEngine::UpkeepTail(GameState& state)
     {
         // P21: the window's shared body (lockstep twin: the rollout's SimulateUpkeepAfterArrivals). The pin is consumed
         // just below, after the window, exactly where this branch always consumed it.
-        upkeepwin::Cursor window;
         window.first = state.scripted_upkeep_tutor;
+        window.ext = state.scripted_upkeep_plan;   // ordinals 1.. (empty unless a widened window was planned)
         window.resolve_first = true;
         window.floated = upkeep_floated;
-        window.engine = [this]() -> GameEngine& { return *this; };
+        window.haze_remaining = p17_extra_steps;
+        window.p17 = &p17_cursor;
         RunUpkeepWindowStep(state, window);
     }
     state.scripted_upkeep_tutor = -1;
+    state.scripted_upkeep_plan.clear();
     // E34 (P21): END OF THE UPKEEP STEP (CR 500.4) when this step's cumulative upkeep floated mana (Braid of Fire): what
     // the window did not spend empties now, before any additional step or the draw. The per-cast and per-trigger clears
     // above were deferred to here. Lockstep twin: the rollout's SimulateUpkeepAfterArrivals, after its window.
-    if (upkeep_floated > 0)
+    if (upkeep_floated > 0 || window.spent)
     {
         ResolveStack(state);
         if (UpkeepFloatClearEnabled()) { CrossManaBoundary(state, state.active_player_index); }
@@ -1259,7 +1476,8 @@ void GameEngine::UpkeepTail(GameState& state)
     // the rollout's SimulateUpkeepAfterArrivals, after its tutor window). A no-op for every deck without a Haze.
     if (p17_extra_steps > 0)
     {
-        PerformP17AdditionalUpkeepSteps(state, p17_extra_steps, p17_cursor);   // nothing it does uses the stack
+        // nothing it does uses the stack; P21: each step's own-upkeep window (widened steps only) through the tail
+        PerformP17AdditionalUpkeepSteps(state, p17_extra_steps, p17_cursor, &GameEngine::UpkeepWindowStepTail, &window);
         if (state.player_lost_on_draw) { return; }
     }
     duelcensus::Note(state, duelcensus::Ev::Upkeep);   // WP-S0 census (logging only): the upkeep's priority point

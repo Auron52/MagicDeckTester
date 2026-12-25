@@ -1780,7 +1780,7 @@ inline void Record(const GameState& s, const TurnSolver::Plan& first, const Turn
     pl("looktop", first.look_top_pins != dup.look_top_pins);
     pl("dredge", first.dredge_pins != dup.dredge_pins);
     pl("upkreanim", first.upkeep_gy_reanimate_choice != dup.upkeep_gy_reanimate_choice);
-    pl("upktutor", first.upkeep_tutor_choice != dup.upkeep_tutor_choice);
+    pl("upktutor", first.upkeep_tutor_choice != dup.upkeep_tutor_choice || first.upkeep_plan_ext != dup.upkeep_plan_ext);
     pl("upkhorn", first.upkeep_horn_choice != dup.upkeep_horn_choice);
     pl("miracle", first.miracle_choice != dup.miracle_choice);
     pl("stut", first.suspend_tutor_choice != dup.suspend_tutor_choice);
@@ -33418,6 +33418,8 @@ static uint64_t BpCandFingerprint(const TurnSolver::Plan& p, int blind = kBlindN
     { fold(0x454D45524941ull); fold(static_cast<uint64_t>(p.upkeep_gy_reanimate_choice)); }   // "EMERIA"
     if (p.upkeep_tutor_choice >= 0)
     { fold(0x5550545554ull); fold(static_cast<uint64_t>(p.upkeep_tutor_choice)); }   // "UPTUT"
+    if (!p.upkeep_plan_ext.empty())   // P21: the own-upkeep window's ordinals 1.. (empty for every existing deck)
+    { fold(0x5550504Cull); fold(p.upkeep_plan_ext.size()); for (std::uint16_t r : p.upkeep_plan_ext) { fold(static_cast<uint64_t>(r) + 1); } }
     if (p.upkeep_horn_choice >= 0)
     { fold(0x484F524Eull); fold(static_cast<uint64_t>(p.upkeep_horn_choice)); }   // "HORN" (Boars I1)
     if (p.miracle_choice >= 0)
@@ -33915,7 +33917,7 @@ static bool IsApplyEmptyPlan(const TurnSolver::Plan& p)
         && p.next_draw_dredge_choice == -1 && p.next_draw_dredge_pins.empty()
         && p.next_klothys_choice == -1 && p.next_keranos_choice == -1
         && p.eot_face_up_choice == -1 && p.crossing_land_choice == -1
-        && p.echo_choice == -1 && p.doth_put_choice == -1 && p.doth_put_ext.empty()
+        && p.echo_choice == -1 && p.doth_put_choice == -1 && p.doth_put_ext.empty() && p.upkeep_plan_ext.empty()
         && p.fling_victim_choice == -1 && p.tectonic_mode_choice == -1
         && p.tectonic_keep_choice == -1
         && p.bruna_gather_choice == -1 && p.combat_aura_swap_choice == -1
@@ -35023,6 +35025,11 @@ inline std::uint64_t PlanH(const TurnSolver::Plan& p, int ax)
     { h = Mix(h, 0x454Dull + static_cast<std::uint64_t>(p.upkeep_gy_reanimate_choice)); }   // value-gated
     if (p.upkeep_tutor_choice >= 0)
     { h = Mix(h, 0x555054ull + static_cast<std::uint64_t>(p.upkeep_tutor_choice)); }
+    if (!p.upkeep_plan_ext.empty())   // P21: the window's ordinals 1.. (value-gated: empty for every existing deck)
+    {
+        h = Mix(h, 0x5550504C00ull + p.upkeep_plan_ext.size());
+        for (std::uint16_t r : p.upkeep_plan_ext) { h = Mix(h, static_cast<std::uint64_t>(r) + 1); }
+    }
     if (p.upkeep_horn_choice >= 0)
     { h = Mix(h, 0x484F52ull + static_cast<std::uint64_t>(p.upkeep_horn_choice)); }   // Herald's Horn
     if (p.miracle_choice >= 0)
@@ -69369,6 +69376,7 @@ namespace solvememo
             || a.athreos_coin_choice != b.athreos_coin_choice
             || a.upkeep_gy_reanimate_choice != b.upkeep_gy_reanimate_choice
             || a.upkeep_tutor_choice != b.upkeep_tutor_choice
+            || a.upkeep_plan_ext != b.upkeep_plan_ext   // P21
             || a.upkeep_horn_choice != b.upkeep_horn_choice
             || a.miracle_choice != b.miracle_choice
             || a.suspend_tutor_choice != b.suspend_tutor_choice
@@ -92722,6 +92730,54 @@ namespace kobtime
 static thread_local const GameState* t_cross_stop_at_round = nullptr;
 static thread_local int* t_upkeep_tutor_width_probe = nullptr;
 static bool SimulateUpkeepAfterArrivals(GameState& state);   // its second half (below)
+// The rollout's draw step through the next pre-combat main's head: the tail of SimulateUpkeepAfterArrivals, after the
+// upkeep closed (LegendKeepCloseUpkeep). Moved here verbatim (P21) so the window's live node finishes its copies through
+// the same code. False = the game ended (a draw from an empty library).
+static bool SimulateRolloutDrawToMain(GameState& state)
+{
+    Player& ap = state.ActivePlayer();
+    // Draw
+    const DrawAttemptResult turn_draw = AttemptDrawIntoHand(state, state.active_player_index,
+                                                            HandEntryReason::DrawStep);
+    if (!turn_draw.satisfied) { return false; }
+    ap.cards_drawn_this_turn += turn_draw.drawn_count;
+    if (state.deck_has_turn_gods) { FlushKeranosTriggers(state); }
+    ResolvePendingMiracle(state);
+    DrawHowlingMineCards(state, state.active_player_index);
+    if (state.player_lost_on_draw) { return false; }
+    // The Niv draw/damage loop: the draw step's draw pings here, before the Saga lore counter
+    // (lockstep with GameEngine::DrawStep). No-op without the loop.
+    if (state.deck_has_draw_ping) { ResolveDrawTriggers(state); }
+    // SAGA lore counter + chapter, CR 714.2b -- the lockstep twin of GameEngine::DrawStep's call.
+    // Must stay on THIS side of the draw: a chapter that reads the hand (chapter I's free cast)
+    // would otherwise see a different hand in the two worlds.
+    AdvanceSagas(state);
+    // Match GameEngine::DrawStep: a miracle's over-produced mana expires when
+    // the draw step ends, before the pre-combat main can spend it (CR 500.4).
+    if (FloatLeftoverManaEnabled())
+    {
+        state.floating_mana = ManaPool{}; state.floating_creature_mana = ManaPool{};
+        state.floating_bigspell_mana = ManaPool{}; state.floating_bigspell_pp = nullptr;
+        state.floating_haste_c = 0;
+    }
+    // Next simulated turn opens on its pre-combat main (partner of the PostCombatMain write at the
+    // end of SimulateCombat; see the note there). Write-only for every other deck.
+    state.phase = Phase::PreCombatMain;
+    state.boundary_dredge_active = false;
+    state.scripted_boundary_dredge.clear();
+    state.scripted_boundary_dredge_cursor = 0;
+    state.scripted_boundary_keranos = -1;
+    // Rad-counter mill, at the beginning of that pre-combat main and therefore AFTER the draw above
+    // -- the same position GameEngine::MainPhase fires it from, which is what keeps the two worlds
+    // in lockstep (the executor's order is draw step, then main phase). Getting this on the wrong
+    // side of the draw would mill a different set of cards in the rollout than in the real game.
+    // No-op at 0 rad counters, i.e. everywhere but a deck holding Mariposa Military Base.
+    ApplyRadMill(state, state.active_player_index);
+    PerformKlothysFirstMain(state);
+    MergeStagedToHandEnd(state);   // main 1's head: the executor's staged merge (see the helper)
+    StampMain1LandSources(state);   // main-2 land drop: newly arrived lands only, P6 graveyard lands too (lockstep w/ GameEngine::MainPhase)
+    return true;
+}
 static bool SimulateEndAndStartNextTurn(GameState& state)
 {
     // Morph CR 708.9 backstop / MTG_FACEDOWN_AUDIT tripwire, once per simulated turn boundary (the rollout's
@@ -93460,79 +93516,48 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
     // state. The boundary fan probes that menu and scores every branch through the next turn.
     // P21: the window's shared body (GameEngine::RunUpkeepWindowStep, ai/UpkeepWindow.h) -- the executor's UpkeepTail
     // runs the same function at the same point, so the two worlds cannot diverge.
-    if (state.scripted_upkeep_tutor >= 0 || t_upkeep_tutor_width_probe != nullptr)
+    // The cursor and the lazily built engine are hoisted out of the window's branch so Paradox Haze's additional steps
+    // continue the same ordinal stream (GameEngine::UpkeepWindowStepTail, below) -- the executor's twin holds its cursor
+    // for the whole upkeep too.
+    upkeepwin::Cursor window;
+    std::optional<AIEngine> tutor_ai;
+    std::optional<GameEngine> tutor_game;
+    window.engine = [&]() -> GameEngine&
     {
-        upkeepwin::Cursor window;
+        if (!tutor_game)
+        {
+            tutor_ai.emplace(MulliganProfile::DefaultProfile(), g_searched_play ? 1 : 0);
+            tutor_game.emplace(*tutor_ai);
+        }
+        return *tutor_game;
+    };
+    window.ext_probe = upkeepwin::t_ext_probe;   // the fan's uw_ digit (null outside a fan crossing)
+    if (state.scripted_upkeep_tutor >= 0 || t_upkeep_tutor_width_probe != nullptr || upkeepwin::Widened(upkeep_floated))
+    {
         window.first = state.scripted_upkeep_tutor;
+        window.ext.swap(state.scripted_upkeep_plan);   // ordinals 1.. (empty unless a widened window was planned)
         window.width0_probe = t_upkeep_tutor_width_probe;
         window.floated = upkeep_floated;
         state.scripted_upkeep_tutor = -1;
-        std::optional<AIEngine> tutor_ai;
-        std::optional<GameEngine> tutor_game;
-        window.engine = [&]() -> GameEngine&
-        {
-            if (!tutor_game)
-            {
-                tutor_ai.emplace(MulliganProfile::DefaultProfile(), g_searched_play ? 1 : 0);
-                tutor_game.emplace(*tutor_ai);
-            }
-            return *tutor_game;
-        };
         GameEngine::RunUpkeepWindowStep(state, window);
     }
+    state.scripted_upkeep_plan.clear();   // consumed by this upkeep whatever it found (the executor's twin)
     // E34 (P21): the end of the upkeep step when Braid of Fire's mana floated -- lockstep twin of UpkeepTail's clear.
-    if (upkeep_floated > 0 && UpkeepFloatClearEnabled()) { CrossManaBoundary(state, state.active_player_index); }
+    if ((upkeep_floated > 0 || window.spent) && UpkeepFloatClearEnabled()) { CrossManaBoundary(state, state.active_player_index); }
     // P17 PARADOX HAZE: each additional upkeep step (lockstep twin of GameEngine::UpkeepTail's, after the first step's
     // tutor window). A no-op for every deck without a Haze.
     if (p17_extra_steps > 0)
     {
-        PerformP17AdditionalUpkeepSteps(state, p17_extra_steps, p17_cursor);
+        // P21: each step's own-upkeep window (widened steps only), the executor's tail exactly.
+        PerformP17AdditionalUpkeepSteps(state, p17_extra_steps, p17_cursor, &GameEngine::UpkeepWindowStepTail, &window);
         if (state.player_lost_on_draw) { return false; }
     }
     // The upkeep is over: its searched legend keep (Boars LK3) stops deciding (lockstep: the end of UpkeepTail).
     LegendKeepCloseUpkeep(state);
 
-    // Draw
-    const DrawAttemptResult turn_draw = AttemptDrawIntoHand(state, state.active_player_index,
-                                                            HandEntryReason::DrawStep);
-    if (!turn_draw.satisfied) { return false; }
-    ap.cards_drawn_this_turn += turn_draw.drawn_count;
-    if (state.deck_has_turn_gods) { FlushKeranosTriggers(state); }
-    ResolvePendingMiracle(state);
-    DrawHowlingMineCards(state, state.active_player_index);
-    if (state.player_lost_on_draw) { return false; }
-    // The Niv draw/damage loop: the draw step's draw pings here, before the Saga lore counter
-    // (lockstep with GameEngine::DrawStep). No-op without the loop.
-    if (state.deck_has_draw_ping) { ResolveDrawTriggers(state); }
-    // SAGA lore counter + chapter, CR 714.2b -- the lockstep twin of GameEngine::DrawStep's call.
-    // Must stay on THIS side of the draw: a chapter that reads the hand (chapter I's free cast)
-    // would otherwise see a different hand in the two worlds.
-    AdvanceSagas(state);
-    // Match GameEngine::DrawStep: a miracle's over-produced mana expires when
-    // the draw step ends, before the pre-combat main can spend it (CR 500.4).
-    if (FloatLeftoverManaEnabled())
-    {
-        state.floating_mana = ManaPool{}; state.floating_creature_mana = ManaPool{};
-        state.floating_bigspell_mana = ManaPool{}; state.floating_bigspell_pp = nullptr;
-        state.floating_haste_c = 0;
-    }
-    // Next simulated turn opens on its pre-combat main (partner of the PostCombatMain write at the
-    // end of SimulateCombat; see the note there). Write-only for every other deck.
-    state.phase = Phase::PreCombatMain;
-    state.boundary_dredge_active = false;
-    state.scripted_boundary_dredge.clear();
-    state.scripted_boundary_dredge_cursor = 0;
-    state.scripted_boundary_keranos = -1;
-    // Rad-counter mill, at the beginning of that pre-combat main and therefore AFTER the draw above
-    // -- the same position GameEngine::MainPhase fires it from, which is what keeps the two worlds
-    // in lockstep (the executor's order is draw step, then main phase). Getting this on the wrong
-    // side of the draw would mill a different set of cards in the rollout than in the real game.
-    // No-op at 0 rad counters, i.e. everywhere but a deck holding Mariposa Military Base.
-    ApplyRadMill(state, state.active_player_index);
-    PerformKlothysFirstMain(state);
-    MergeStagedToHandEnd(state);   // main 1's head: the executor's staged merge (see the helper)
-    StampMain1LandSources(state);   // main-2 land drop: newly arrived lands only, P6 graveyard lands too (lockstep w/ GameEngine::MainPhase)
-    return true;
+    // The draw step through the next pre-combat main's head (factored out, unchanged, so the P21 live node can finish
+    // an upkeep from mid-window: TurnSolver::ChooseRealUpkeepWindowPick).
+    return SimulateRolloutDrawToMain(state);
 }
 bool TurnSolver::SimulateEndAndStartNextTurnForTest(GameState& state) { return SimulateEndAndStartNextTurn(state); }
 
@@ -116577,7 +116602,8 @@ static std::vector<TurnSolver::Plan> EnumerateM2PlansBody(const GameState& state
     return plans;
 }
 
-static constexpr std::size_t kPlanDomAssertedSize = 872;   // +24 (P17): Plan::doth_put_ext. 872 MEASURED (GCC 13) at the pre-merge.
+static constexpr std::size_t kPlanDomAssertedSize = 896;   // +24 (P17): Plan::doth_put_ext. 872 MEASURED (GCC 13) at the pre-merge.
+                                                            // +24 (P21): Plan::upkeep_plan_ext (computed, not built: confirm).
 // (was 848)   // +24: Plan::call_tera_choices (Call-created Terastodon triggers, keyed below); earlier changes documented in git history.
 // Recheck after integrating Boars axes with dynamic Mihail choices.
 // ---- PLAN-LEVEL SUBSET DOMINANCE CENSUS (MTG_PLANDOM_CENSUS, default OFF) ----------------------
@@ -116771,6 +116797,8 @@ static void PlanDomCensus(const std::vector<TurnSolver::Plan>& all)
             add(pl.grace_choice); add(pl.athreos_coin_choice);
             add(pl.upkeep_gy_reanimate_choice);   // Emeria: in padding, so the size pin cannot catch it
             add(pl.upkeep_tutor_choice);
+            add(static_cast<long long>(pl.upkeep_plan_ext.size()));   // P21: the window's ordinals 1..
+            for (std::uint16_t r : pl.upkeep_plan_ext) { add(static_cast<long long>(r)); }
             add(pl.upkeep_horn_choice);   // Herald's Horn (Boars I1): in padding, so the size pin cannot catch it
             add(pl.miracle_choice);
             add(pl.suspend_tutor_choice);   // Profane's crossing-recorded fetch: in padding, so the size pin cannot catch it
@@ -120253,6 +120281,13 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
             mix(0xD0E7E);
             mix(state.scripted_doth_put_ext.size());
             for (std::uint8_t r : state.scripted_doth_put_ext) { mix(static_cast<std::uint64_t>(r) + 1); }
+        }
+        // P21: the own-upkeep window's ordinals 1.. (value-gated: empty for every existing deck).
+        if (!state.scripted_upkeep_plan.empty())
+        {
+            mix(0x5550504C);
+            mix(state.scripted_upkeep_plan.size());
+            for (std::uint16_t r : state.scripted_upkeep_plan) { mix(static_cast<std::uint64_t>(r) + 1); }
         }
         if (state.scripted_suspend_burn_cursor < state.scripted_suspend_burn_targets.size())
         {
@@ -125154,6 +125189,13 @@ static TranspositionTable::Key BuildDedupKeyBeforeLandSearchPins(const GameState
         Fold(k, state.scripted_doth_put_ext.size());
         for (std::uint8_t r : state.scripted_doth_put_ext) { Fold(k, static_cast<std::uint64_t>(r) + 1); }
     }
+    // P21: the own-upkeep window's ordinals 1.. (value-gated: empty for every existing deck).
+    if (!state.scripted_upkeep_plan.empty())
+    {
+        Fold(k, 0x5550504C0ull);
+        Fold(k, state.scripted_upkeep_plan.size());
+        for (std::uint16_t r : state.scripted_upkeep_plan) { Fold(k, static_cast<std::uint64_t>(r) + 1); }
+    }
     if (state.scripted_suspend_burn_cursor < state.scripted_suspend_burn_targets.size())
     {
         Fold(k, 0x53554255ull);
@@ -128905,6 +128947,9 @@ static bool UpkeepTutorUncoveredPending(const GameState& pre)
         if (p.controller_index != pre.active_player_index) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (d && d->activated_tutor != nullptr) { return true; }
+        // P21: a cumulative upkeep that ADDS mana (Braid of Fire) widens that upkeep's window (ai/UpkeepWindow.h): its
+        // ordinal 0 (this digit) and ordinals 1.. (the uw_ odometer, inner to it) are decided at this crossing.
+        if (d && !d->params.cumulative_upkeep_add_mana.empty()) { return true; }
     }
     return false;
 }
@@ -129308,6 +129353,25 @@ public:
         ResetDredge();
         if (miracle_ && miracle_rank_ == 0) { miracle_rank_ = 1; return dredge_ ? Next() : true; }
         miracle_rank_ = 0;
+        // P21: the own-upkeep window's ordinals 1.. (ai/UpkeepWindow.h), an adaptive odometer INNER to the tutor digit
+        // (ordinal 0): each ordinal's width is learned by the crossing that met it (t_upkeep_window_ext_probe), the hold
+        // (rank 0) first, so a crossing that probes a new ordinal scores its hold branch and the next one casts. Advancing
+        // ordinal j drops the later ones (re-learned on the next crossing: an earlier cast changes the later menus).
+        if (tutor_)
+        {
+            for (int j = uw_nobs_ - 1; j >= 0; --j)
+            {
+                if (uw_ranks_[static_cast<std::size_t>(j)] + 1 < uw_sizes_[static_cast<std::size_t>(j)])
+                {
+                    ++uw_ranks_[static_cast<std::size_t>(j)];
+                    uw_ranks_.resize(static_cast<std::size_t>(j + 1));
+                    uw_sizes_.resize(static_cast<std::size_t>(j + 1));
+                    uw_nobs_ = j + 1;
+                    return dredge_ ? Next() : true;
+                }
+            }
+            ResetUw();
+        }
         if (tutor_ && tutor_rank_ + 1 < tutor_width_)
         { ++tutor_rank_; return dredge_ ? Next() : true; }
         tutor_rank_ = 0;
@@ -129399,7 +129463,11 @@ public:
     void Stamp(GameState& sx) const
     {
         if (echo_.size() > 1) { sx.scripted_echo = static_cast<std::int16_t>(echo_[ei_]); }
-        if (tutor_) { sx.scripted_upkeep_tutor = static_cast<std::int16_t>(tutor_rank_); }
+        if (tutor_)
+        {
+            sx.scripted_upkeep_tutor = static_cast<std::int16_t>(tutor_rank_);
+            sx.scripted_upkeep_plan.assign(uw_ranks_.begin(), uw_ranks_.end());   // P21: ordinals 1.. (empty at rank 0)
+        }
         if (miracle_) { sx.scripted_miracle_choice = static_cast<std::int8_t>(miracle_rank_); }
         if (stut_) { sx.scripted_suspend_tutor = static_cast<std::int16_t>(StutPack(kSuspendTutorPinOrdinals)); }
         if (burn_)
@@ -129438,6 +129506,13 @@ public:
     std::vector<std::uint8_t> DothPinExt() const
     { return (doth_ && nobs_ > c0_) ? DothExtPack(nobs_, ranks_) : std::vector<std::uint8_t>{}; }
     int TutorPin() const { return (tutor_ && tutor_width_ > 1) ? tutor_rank_ : -2; }
+    // P21: the window's ordinals 1.. to RECORD with TutorPin (the ranks of the ordinals this crossing met; empty when the
+    // window held at ordinal 0 or the digit records nothing).
+    std::vector<std::uint16_t> UwPinExt() const
+    {
+        if (TutorPin() == -2 || uw_nobs_ <= 0) { return {}; }
+        return std::vector<std::uint16_t>(uw_ranks_.begin(), uw_ranks_.begin() + uw_nobs_);
+    }
     int MiraclePin() const { return miracle_ ? miracle_rank_ : -2; }
     // Profane's fetch to RECORD: the ranks of the searches this crossing resolved, when any had a choice.
     int StutPin() const
@@ -129491,7 +129566,7 @@ public:
     {
         if (EchoPin() != -2) { p.echo_choice = static_cast<std::int16_t>(EchoPin()); }
         if (DothPin() != -2) { p.doth_put_choice = DothPin(); p.doth_put_ext = DothPinExt(); }
-        if (TutorPin() != -2) { p.upkeep_tutor_choice = static_cast<std::int16_t>(TutorPin()); }
+        if (TutorPin() != -2) { p.upkeep_tutor_choice = static_cast<std::int16_t>(TutorPin()); p.upkeep_plan_ext = UwPinExt(); }
         if (MiraclePin() != -2) { p.miracle_choice = static_cast<std::int8_t>(MiraclePin()); }
         if (StutPin() != -2) { p.suspend_tutor_choice = static_cast<std::int16_t>(StutPin()); }
         if (const std::vector<int> pins = BurnPins(); !pins.empty()) { p.suspend_burn_targets = pins; }
@@ -129513,7 +129588,8 @@ public:
                        int klothys_pin, int keranos_pin,
                        int face_up_pin = -2, int horn_pin = -2, int ulk_pin = -2,
                        std::int64_t cl_pin = -2,
-                       const std::vector<std::uint8_t>* doth_ext = nullptr) const
+                       const std::vector<std::uint8_t>* doth_ext = nullptr,
+                       const std::vector<std::uint16_t>* uw_ext = nullptr) const   // P21: rides tutor_pin
     {
         if (cl_pin != -2) { sx.scripted_crossing_lands = cl_pin; }
         if (ulk_pin != -2) { SetLegendKeepUpkeepPin(sx, ulk_pin); }
@@ -129525,7 +129601,11 @@ public:
             sx.scripted_doth_put = doth_pin;
             if (doth_ext != nullptr) { sx.scripted_doth_put_ext = *doth_ext; } else { sx.scripted_doth_put_ext.clear(); }
         }
-        if (tutor_pin != -2) { sx.scripted_upkeep_tutor = static_cast<std::int16_t>(tutor_pin); }
+        if (tutor_pin != -2)
+        {
+            sx.scripted_upkeep_tutor = static_cast<std::int16_t>(tutor_pin);
+            if (uw_ext != nullptr) { sx.scripted_upkeep_plan = *uw_ext; } else { sx.scripted_upkeep_plan.clear(); }
+        }
         if (miracle_pin != -2) { sx.scripted_miracle_choice = static_cast<std::int8_t>(miracle_pin); }
         if (stut_pin != -2) { sx.scripted_suspend_tutor = static_cast<std::int16_t>(stut_pin); }
         if (!burn_pins.empty())
@@ -129640,10 +129720,12 @@ private:
     {
         ResetStut();
         tutor_rank_ = 0; tutor_width_ = 1;
+        ResetUw();   // P21: the window's ordinals 1.. are inner to the tutor digit
         for (std::size_t k = static_cast<std::size_t>(std::max(0, c0_)); k < ranks_.size(); ++k)
         { ranks_[k] = 0; sizes_[k] = 1; }
         nobs_ = 0;
     }
+    void ResetUw() { uw_nobs_ = 0; uw_ranks_.clear(); uw_sizes_.clear(); }   // P21
     void ResetDredge()
     {
         dredge_pending_.clear();
@@ -129659,6 +129741,9 @@ private:
     int              miracle_rank_ = 0;
     int              tutor_rank_ = 0;
     int              tutor_width_ = 1;
+    int              uw_nobs_ = 0;                    // P21: own-upkeep window ordinals 1.. the last crossing met
+    std::vector<int> uw_ranks_;                       // ...their ranks (stamped as GameState::scripted_upkeep_plan)
+    std::vector<int> uw_sizes_;                       // ...their menu widths
     bool             stut_    = false;                // Profane's fetch is decided at this crossing
     bool             burn_    = false;                // suspended fixed-burn targets at cast time
     int              b_c0_    = 0;                    // ordinals covered by the inherited pin
@@ -129836,6 +129921,9 @@ bool BoundaryFan::Cross(GameState& sx)
     if (keranos_) { g_keranos_boundary_width_probe = &keranos_width; }
     int* prior_tutor_probe = t_upkeep_tutor_width_probe;
     if (tutor_) { t_upkeep_tutor_width_probe = &tutor_width; }
+    std::vector<int> uw_widths;   // P21: the widths of the window ordinals 1.. this crossing meets
+    std::vector<int>* prior_uw_probe = upkeepwin::t_ext_probe;
+    if (tutor_) { upkeepwin::t_ext_probe = &uw_widths; }
     SuspendTutorProbe stut_probe;
     SuspendTutorProbe* prior_stut_probe = t_suspend_tutor_probe;
     const bool prior_stut_crossing = t_stut_fan_crossing;
@@ -129860,6 +129948,14 @@ bool BoundaryFan::Cross(GameState& sx)
     }
     else { ok = SimulateEndAndStartNextTurn(sx); }
     t_upkeep_tutor_width_probe = prior_tutor_probe;
+    upkeepwin::t_ext_probe = prior_uw_probe;
+    if (tutor_)
+    {
+        uw_nobs_ = static_cast<int>(uw_widths.size());
+        uw_ranks_.resize(uw_widths.size(), 0);
+        uw_sizes_.resize(uw_widths.size(), 1);
+        for (std::size_t j = 0; j < uw_widths.size(); ++j) { uw_sizes_[j] = std::max(1, uw_widths[j]); }
+    }
     g_klothys_boundary_width_probe = prior_klothys_probe;
     g_eot_face_up_width_probe = prior_fu_probe;
     if (fu_) { fu_width_ = std::max(1, fu_width); }
@@ -130508,6 +130604,7 @@ int TurnSolver::ChooseRealCrossingUpkeepTutor(GameState& state, int depth, int m
     RevealLogPause _rlp;
     TranspositionTable tt;
     int chosen = -2;
+    std::vector<std::uint16_t> chosen_ext;   // P21
     // Nothing to decide unless some crossing has a pin: answer that from the crossings alone, before any rollout
     // (CrossingFanWide, an identity -- the pass-0 loop below would return the same thing after its rollouts).
     if (CrossingWidthProbeOn(/*last_node=*/false))
@@ -130522,6 +130619,7 @@ int TurnSolver::ChooseRealCrossingUpkeepTutor(GameState& state, int depth, int m
         CrossingPassCeiling _cpc(budget, sub);   // a pass that will be discarded stops where it becomes discardable
         BoundaryFan fan(state, /*with_echo=*/false, false, false, false, false, false, false, false, /*tutor_only=*/true);
         int best_wt = max_turns + 2, best_pin = -2;
+        std::vector<std::uint16_t> best_ext;   // P21: the window's ordinals 1.. (Braid of Fire widens the window)
         bool wide = false;
         while (fan.Next())
         {
@@ -130531,14 +130629,104 @@ int TurnSolver::ChooseRealCrossingUpkeepTutor(GameState& state, int depth, int m
             const int cut = best_wt <= max_turns ? best_wt - 1 : max_turns + 1;
             if (fan.Cross(ce)) { wt = SimulateToEnd(std::move(ce), sub, max_turns, budget, cut, second_main, &tt); }
             if (fan.TutorPin() != -2) { wide = true; }
-            if (wt < best_wt) { best_wt = wt; best_pin = fan.TutorPin(); }
+            if (wt < best_wt) { best_wt = wt; best_pin = fan.TutorPin(); best_ext = fan.UwPinExt(); }
         }
         if (!wide) { return -2; }
         if (sub > 0 && budget != nullptr && (budget->Exhausted() || budget->Overrun())) { break; }
         chosen = best_pin;
+        chosen_ext = std::move(best_ext);
     }
-    if (chosen != -2) { state.scripted_upkeep_tutor = static_cast<std::int16_t>(chosen); }
+    if (chosen != -2) { state.scripted_upkeep_tutor = static_cast<std::int16_t>(chosen); state.scripted_upkeep_plan = chosen_ext; }
     return chosen;
+}
+// P21: THE OWN-UPKEEP WINDOW's LIVE NODE (declared in TurnSolver.h; ai/UpkeepWindow.h has the doctrine). The
+// ChooseRealResolutionFetch shape: one copy per menu entry of the REAL upkeep's uncovered ordinal, each finishing the
+// upkeep and searched by SimulateToEnd, iteratively deepened; the deepest completed pass decides and leaving Hold (rank
+// 0, tried first) needs a strictly earlier win. Each copy holds for the rest of this step (the node decides one ordinal
+// at a time; the next uncovered ordinal of the real upkeep is searched in its turn, with the result of this one known).
+// The budget only prices the deepening: at an unlimited budget every pass runs.
+static bool FinishUpkeepForWindowNode(GameState& ce, int floated, bool spent, int haze_remaining,
+                                      const DothUpkeepCursor* p17)
+{
+    // This step's end (E34): what the window did not spend empties (the executor's UpkeepTail clear).
+    if ((floated > 0 || spent) && UpkeepFloatClearEnabled()) { CrossManaBoundary(ce, ce.active_player_index); }
+    if (haze_remaining > 0 && p17 != nullptr)
+    {
+        DothUpkeepCursor c = *p17;   // the upkeep axis's stream continues where the real upkeep stands
+        c.real_searched = false;     // a search copy, not the executor (MTG_DOTH_AXIS_STATS only)
+        // The remaining steps' windows would only Hold here (their ordinals are uncovered on a copy), so none is run.
+        PerformP17AdditionalUpkeepSteps(ce, haze_remaining, c);
+        if (ce.player_lost_on_draw) { return false; }
+    }
+    LegendKeepCloseUpkeep(ce);
+    return SimulateRolloutDrawToMain(ce);
+}
+int TurnSolver::ChooseRealUpkeepWindowPick(const GameState& state, const std::vector<upkeepwin::Option>& menu,
+                                           int floated, int haze_remaining, const DothUpkeepCursor* p17, int depth,
+                                           int max_turns, SearchBudget* budget, bool second_main)
+{
+    const int width = static_cast<int>(menu.size());
+    if (depth <= 0 || width <= 1) { return -1; }
+    RevealLogPause _rlp;   // a search, not the real game: no reveal logging, no viewer sink
+    TranspositionTable tt;
+    // The copies cast through a fresh engine (the rollout window's lazy engine): the executor's own would log.
+    std::optional<AIEngine> node_ai;
+    std::optional<GameEngine> node_game;
+    auto engine = [&]() -> GameEngine&
+    {
+        if (!node_game)
+        {
+            node_ai.emplace(MulliganProfile::DefaultProfile(), g_searched_play ? 1 : 0);
+            node_game.emplace(*node_ai);
+        }
+        return *node_game;
+    };
+    int chosen = 0;
+    for (int sub = 0; sub <= depth - 1; ++sub)
+    {
+        if (sub > 0 && budget != nullptr && (budget->Exhausted() || budget->Overrun())) { break; }
+        CrossingPassCeiling _cpc(budget, sub);   // a pass that will be discarded stops where it becomes discardable
+        int best_wt = max_turns + 2, best_rank = 0;
+        for (int r = 0; r < width; ++r)
+        {
+            GameState ce = state;
+            ce.scripted_upkeep_tutor = -1;   // consumed by the real upkeep already
+            ce.scripted_upkeep_plan.clear();
+            // A failed apply ends the real window exactly like Hold, whose branch (r = 0) is already scored.
+            if (r > 0 && !engine().CastUpkeepWindowOption(ce, menu[static_cast<std::size_t>(r)], /*defer=*/true)) { continue; }
+            int wt = max_turns + 1;
+            const int cut = (best_wt <= max_turns) ? best_wt - 1 : max_turns + 1;
+            if (FinishUpkeepForWindowNode(ce, floated, r > 0, haze_remaining, p17))
+            { wt = SimulateToEnd(std::move(ce), sub, max_turns, budget, cut, second_main, &tt); }
+            if (wt < best_wt) { best_wt = wt; best_rank = r; }
+        }
+        // A pass the budget cut short is not a completed pass: keep the shallower answer (pass 0 always stands).
+        if (sub > 0 && budget != nullptr && (budget->Exhausted() || budget->Overrun())) { break; }
+        chosen = best_rank;
+    }
+    return chosen;
+}
+// P21: the window's instant casts (declared in TurnSolver.h). The main-phase enumeration is the source of truth for the
+// fans a cast carries (X, targets, modes, kicker), so the window can never offer a variant a main phase could not; the
+// filter keeps the PLAIN hand cast of an instant only (the riders listed are other zones, other cards, or alternative
+// costs, which keep their main-phase routes).
+std::vector<Action> TurnSolver::UpkeepWindowCastActions(const GameState& state)
+{
+    std::vector<Action> out;
+    const ManaPool pool = AvailableManaPool(state);
+    for (Action& a : CollectActions(state, /*is_pre_combat=*/true))
+    {
+        if (a.kind != Action::Kind::CastFromHand || a.hand_index < 0) { continue; }
+        if (a.alt_cost || a.free_cast || a.adventure || a.bestow || a.evoke || a.cast_from_top
+            || a.gy_cast_source_id >= 0 || a.face_down != 0 || a.emerge || a.awaken || a.sacrifice_land
+            || !a.remand_by.empty() || !a.remand_chain_by.empty() || !a.pitch_name.empty() || !a.splice_pack.empty())
+        { continue; }
+        const CardDefinition* d = ActionCastDef(a);
+        if (d == nullptr || !d->card.IsInstant() || d->params.tutor_to_top) { continue; }
+        if (!pool.CanPay(a.cost)) { continue; }
+        out.push_back(std::move(a));
+    }
+    return out;
 }
 std::vector<TurnSolver::Plan> TurnSolver::EnumerateM2HostPlansForTest(const GameState& state)
 { return EnumerateM2PlansBody(state, nullptr); }
@@ -130559,6 +130747,21 @@ std::vector<std::pair<int, int>> TurnSolver::HornBoundaryForTest(const GameState
         fan.Stamp(sx);
         if (!fan.Cross(sx)) { continue; }
         out.emplace_back(fan.HornPin(), static_cast<int>(sx.players[static_cast<std::size_t>(state.active_player_index)].hand.size()));
+    }
+    return out;
+}
+std::vector<std::pair<std::vector<int>, int>> TurnSolver::UpkeepWindowBoundaryForTest(const GameState& state)
+{
+    std::vector<std::pair<std::vector<int>, int>> out;
+    BoundaryFan fan(state, /*with_echo=*/false, false, false, false, false, false, false, false, /*tutor_only=*/true);
+    while (fan.Next())
+    {
+        GameState sx = state;
+        fan.Stamp(sx);
+        if (!fan.Cross(sx)) { continue; }
+        std::vector<int> rec{ fan.TutorPin() };
+        for (std::uint16_t r : fan.UwPinExt()) { rec.push_back(static_cast<int>(r)); }
+        out.emplace_back(std::move(rec), sx.players[static_cast<std::size_t>(1 - state.active_player_index)].life);
     }
     return out;
 }
@@ -132333,6 +132536,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
             int  best_doth = -2;
             std::vector<std::uint8_t> best_doth_ext;   // P17: the pin's extension past the fourth ordinal
             int  best_tutor = -2;
+            std::vector<std::uint16_t> best_uw;   // P21: the window's ordinals 1.. (rides best_tutor)
             int  best_miracle = -2;
             int  best_stut = -2;
             std::vector<int> best_burn;
@@ -132380,6 +132584,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
                     best_doth = fan.DothPin();
                     best_doth_ext = fan.DothPinExt();
                     best_tutor = fan.TutorPin();
+                    best_uw = fan.UwPinExt();
                     best_miracle = fan.MiraclePin();
                     best_stut  = fan.StutPin();
                     best_burn = fan.BurnPins();
@@ -132403,6 +132608,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
             best_tail.boundary_doth = best_doth;
             best_tail.boundary_doth_ext = std::move(best_doth_ext);
             best_tail.boundary_tutor = best_tutor;
+            best_tail.boundary_upkeep_plan = std::move(best_uw);
             best_tail.boundary_miracle = best_miracle;
             best_tail.boundary_stut = best_stut;
             best_tail.boundary_suspend_burn_targets = std::move(best_burn);
@@ -132439,6 +132645,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
     tail_line.boundary_doth = -2;   // nothing crossed here was fanned (a deeper level's pin is not this one's)
     tail_line.boundary_doth_ext.clear();
     tail_line.boundary_tutor = -2;
+    tail_line.boundary_upkeep_plan.clear();
     tail_line.boundary_miracle = -2;
     tail_line.boundary_stut = -2;
     tail_line.boundary_suspend_burn_targets.clear();
@@ -132459,7 +132666,8 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
 static void StampBoundaryPins(TurnSolver::Plan& p, const TurnSolver::SearchLine& tail)
 {
     if (tail.boundary_doth != -2) { p.doth_put_choice = tail.boundary_doth; p.doth_put_ext = tail.boundary_doth_ext; }
-    if (tail.boundary_tutor != -2) { p.upkeep_tutor_choice = static_cast<std::int16_t>(tail.boundary_tutor); }
+    if (tail.boundary_tutor != -2)
+    { p.upkeep_tutor_choice = static_cast<std::int16_t>(tail.boundary_tutor); p.upkeep_plan_ext = tail.boundary_upkeep_plan; }
     if (tail.boundary_miracle != -2) { p.miracle_choice = static_cast<std::int8_t>(tail.boundary_miracle); }
     if (tail.boundary_stut != -2) { p.suspend_tutor_choice = static_cast<std::int16_t>(tail.boundary_stut); }
     if (!tail.boundary_suspend_burn_targets.empty())
@@ -142259,6 +142467,7 @@ struct BoundaryChoice
     int echo = -2, doth = -2, tutor = -2, stut = -2, miracle = -2, grace = -2, emeria = -2, land = -2;
     int klothys = -2, keranos = -2, face_up = -2, horn = -2, ulk = -2;
     std::vector<std::uint8_t> doth_ext;   // P17: the Defense of the Heart pin's extension past the fourth ordinal
+    std::vector<std::uint16_t> uw_ext;    // P21: the own-upkeep window's ordinals 1.. (rides tutor)
     std::int64_t crossing_lands = -2;   // Manabond / Burgeoning (I3)
     std::vector<int> dredge;
     std::vector<int> burn_targets;
@@ -142267,7 +142476,7 @@ static void RecordBoundaryChoice(TurnSolver::Plan& p, const BoundaryChoice& bc)
 {
     if (bc.echo != -2) { p.echo_choice = static_cast<std::int16_t>(bc.echo); }
     if (bc.doth != -2) { p.doth_put_choice = bc.doth; p.doth_put_ext = bc.doth_ext; }
-    if (bc.tutor != -2) { p.upkeep_tutor_choice = static_cast<std::int16_t>(bc.tutor); }
+    if (bc.tutor != -2) { p.upkeep_tutor_choice = static_cast<std::int16_t>(bc.tutor); p.upkeep_plan_ext = bc.uw_ext; }
     if (bc.miracle != -2) { p.miracle_choice = static_cast<std::int8_t>(bc.miracle); }
     if (bc.stut != -2) { p.suspend_tutor_choice = static_cast<std::int16_t>(bc.stut); }
     if (!bc.burn_targets.empty()) { p.suspend_burn_targets = bc.burn_targets; }
@@ -142306,6 +142515,7 @@ static BoundaryChoice BoundaryChooseByRollout(GameState& copy, int sub_depth, in
         {
             best_wt = wt;
             best.echo = fan.EchoPin(); best.doth = fan.DothPin(); best.doth_ext = fan.DothPinExt(); best.tutor = fan.TutorPin();
+            best.uw_ext = fan.UwPinExt();
             best.stut = fan.StutPin(); best.miracle = fan.MiraclePin(); best.grace = fan.GracePin(); best.emeria = fan.EmeriaPin();
             best.burn_targets = fan.BurnPins();
             best.land = fan.LandPin();
@@ -142319,7 +142529,7 @@ static BoundaryChoice BoundaryChooseByRollout(GameState& copy, int sub_depth, in
     fan.RecordOnState(copy, best.echo, best.doth, best.tutor, best.stut,
                       best.miracle, best.grace, best.emeria, best.land,
                       best.dredge, best.burn_targets, best.klothys, best.keranos, best.face_up, best.horn, best.ulk,
-                      best.crossing_lands, &best.doth_ext);
+                      best.crossing_lands, &best.doth_ext, &best.uw_ext);
     return best;
 }
 
@@ -146682,6 +146892,11 @@ static TranspositionTable::Key BuildBreakpointKey(const GameState& state, bool i
     }
     if (fold_upkeep_pins && state.scripted_upkeep_tutor >= 0)
     { Fold(k, 0x555054); Fold(k, static_cast<uint64_t>(state.scripted_upkeep_tutor)); }
+    if (fold_upkeep_pins && !state.scripted_upkeep_plan.empty())   // P21: the window's ordinals 1.. (empty elsewhere)
+    {
+        Fold(k, 0x5550504C); Fold(k, state.scripted_upkeep_plan.size());
+        for (std::uint16_t r : state.scripted_upkeep_plan) { Fold(k, static_cast<uint64_t>(r) + 1); }
+    }
     if (fold_upkeep_pins && state.scripted_upkeep_horn >= 0)
     { Fold(k, 0x484F52); Fold(k, static_cast<uint64_t>(state.scripted_upkeep_horn)); }
     if (fold_upkeep_pins && LegendKeepUpkeepPin(state) != 0)   // the next upkeep's legend keep (Boars LK3)
@@ -155757,6 +155972,13 @@ static std::string PlanDumpApplyLosses(const GameState& state, const TurnSolver:
             {"upkeep_gy_reanimate", copy.scripted_upkeep_gy_reanimate}, {"cheat", copy.scripted_cheat_choice} };
         for (const auto& pr : pins)
         { if (pr.second != -1) { st += std::string(" ") + pr.first + "=" + std::to_string(pr.second); } }
+        // P21: the own-upkeep window's ordinals 1.. (empty for every existing deck).
+        if (!copy.scripted_upkeep_plan.empty())
+        {
+            st += " upkeep_plan=";
+            for (std::size_t i = 0; i < copy.scripted_upkeep_plan.size(); ++i)
+            { st += (i ? "," : "") + std::to_string(copy.scripted_upkeep_plan[i]); }
+        }
         for (const SuspendedCard& sc : me.suspended_cards)
         { st += " suspended{" + sc.card.m_name.str() + "@T" + std::to_string(sc.arrive_turn) + "}"; }
         out += out.empty() ? st : " " + st;
@@ -155983,7 +156205,8 @@ void TurnSolver::WritePostApplyStatePins(GameState& s, const Plan& p)
     // Emeria's packed upkeep ranks, read at the NEXT turn's upkeep (PerformUpkeepGyReanimate, both
     // worlds) -- write-when-set, so a main-2 plan without the axis leaves main 1's pin standing.
     if (p.upkeep_gy_reanimate_choice >= 0) { s.scripted_upkeep_gy_reanimate = p.upkeep_gy_reanimate_choice; }
-    if (p.upkeep_tutor_choice >= 0) { s.scripted_upkeep_tutor = p.upkeep_tutor_choice; }
+    // P21: the window's ordinals 1.. ride ordinal 0 (written with it, so a main-2 pin replaces both halves together).
+    if (p.upkeep_tutor_choice >= 0) { s.scripted_upkeep_tutor = p.upkeep_tutor_choice; s.scripted_upkeep_plan = p.upkeep_plan_ext; }
     if (p.upkeep_horn_choice >= 0) { s.scripted_upkeep_horn = p.upkeep_horn_choice; }
     if (p.miracle_choice >= 0) { s.scripted_miracle_choice = p.miracle_choice; }
     // Profane Tutor's fetch, chosen where the turn's line crossed into the next upkeep (BoundaryFan) -- write-when-set.

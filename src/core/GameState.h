@@ -1955,6 +1955,16 @@ struct GameState
     // apply, the boundary fan's Stamp, PerformUpkeepSacTutor). FUTURE-DETERMINING: folded value-gated (non-empty
     // only) beside scripted_doth_put in dominance::Build(), BuildDedupKey's pending pins and BuildBreakpointKey.
     std::vector<std::uint8_t> scripted_doth_put_ext;
+    // P21 THE OWN-UPKEEP WINDOW'S PLAN PIN (ai/UpkeepWindow.h): the ranks of the NEXT upkeep window's ordinals 1.. (element
+    // k-1 = ordinal k; ordinal 0 is scripted_upkeep_tutor), one rank per decision whose menu offered more than "hold".
+    // Only a WIDENED window (this step's cumulative upkeep floated mana -- Braid of Fire) takes more than one decision,
+    // so it is empty for every existing deck, whose states and keys are therefore unchanged. Non-empty implies
+    // scripted_upkeep_tutor >= 0 (ordinal 1 exists only after ordinal 0 was decided; a Hold ends only that STEP's window,
+    // and a Paradox Haze step's window continues the stream). Written beside scripted_upkeep_tutor
+    // (the plan apply, the boundary fan's Stamp, the executor's crossing node) and consumed with it by the upkeep in both
+    // worlds. FUTURE-DETERMINING: folded value-gated (non-empty only) beside scripted_upkeep_tutor in dominance::Build(),
+    // BuildDedupKey's pending pins and the boundary keys.
+    std::vector<std::uint16_t> scripted_upkeep_plan;   // uint16: a widened menu can exceed 255 entries
     // Physical graveyard card number for the next draw step's dredge replacement.
     // 0 means draw normally; -1 means no searched answer is pending.
     std::int16_t             scripted_draw_dredge = -1;

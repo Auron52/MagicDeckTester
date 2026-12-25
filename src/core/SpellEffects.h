@@ -40346,10 +40346,17 @@ inline void PerformP17UpkeepTriggers(GameState& state, DothUpkeepCursor& cur)
 // step's ordinal stream on the same pin (`cur`, exported by PerformUpkeepSacTutor), so nothing in step 2 is unpinned.
 // SCOPE (disclosed in Paradox Haze's oracle bracket): only the P17 set re-triggers here. The other upkeep triggers --
 // suspend's time counters, the upkeep token makers, Defense of the Heart / Curse puts, Herald's Horn, Emeria, the Vial
-// charge, the upkeep tutor window -- run in the first step only (echo is correctly once: "since your last upkeep");
+// charge, the upkeep tutor window -- run in the first step only (echo is correctly once: "since your last upkeep"), except
+// that a WIDENED own-upkeep window (P21: the step's cumulative upkeep floated mana) re-runs in each step through `tail`;
 // no deck combines Paradox Haze with any of them today. Called identically by GameEngine::UpkeepTail and the rollout's
 // SimulateUpkeepAfterArrivals, after the first step's triggers and tutor window, before the upkeep closes.
-inline void PerformP17AdditionalUpkeepSteps(GameState& state, int extra, DothUpkeepCursor& cur)
+// P21: the additional step's own-upkeep instant window (ai/UpkeepWindow.h), run after the step's triggers and before its
+// end-of-step clear: GameEngine::UpkeepWindowStepTail in both worlds (null = no window, the pre-P21 scope). `floated` = the
+// mana this step's cumulative upkeep added, `steps_left` = additional steps after this one. Returns whether the window
+// cast something with the pool's clear deferred (then this step's end empties the pool).
+using P17StepTail = bool (*)(GameState& state, void* ctx, int floated, int steps_left, const DothUpkeepCursor& cur);
+inline void PerformP17AdditionalUpkeepSteps(GameState& state, int extra, DothUpkeepCursor& cur,
+                                            P17StepTail tail = nullptr, void* tail_ctx = nullptr)
 {
     for (int k = 0; k < extra; ++k)
     {
@@ -40366,9 +40373,11 @@ inline void PerformP17AdditionalUpkeepSteps(GameState& state, int extra, DothUpk
         const int floated = PerformUpkeepCumulativeGifts(state);
         cur.defer_float_clear = floated > 0;   // E34: Well's payment clear waits for this step's end
         PerformP17UpkeepTriggers(state, cur);
+        // P21: this step's own-upkeep window (it re-runs in every upkeep step: the player holds priority in each).
+        const bool spent = tail != nullptr && tail(state, tail_ctx, floated, extra - k - 1, cur);
         // E34: this step's end empties what Braid floated (the next step's start would too; the last step's must happen
         // before the draw).
-        if (floated > 0 && UpkeepFloatClearEnabled()) { CrossManaBoundary(state, state.active_player_index); }
+        if ((floated > 0 || spent) && UpkeepFloatClearEnabled()) { CrossManaBoundary(state, state.active_player_index); }
     }
 }
 

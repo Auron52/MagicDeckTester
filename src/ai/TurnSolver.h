@@ -1455,6 +1455,8 @@ void NoteGraveyardDamageDrop(const GameState& state, const Action& a);
 // realised whole (Dragons gate claude-queue-20261125a ORACLE-GAP). Reporting only, like the above.
 void NoteGraveyardReturnDrop(const GameState& state, const Action& a);
 
+namespace upkeepwin { struct Option; }   // P21 (ai/UpkeepWindow.h)
+struct DothUpkeepCursor;                 // P21 (core/SpellEffects.h)
 class TurnSolver
 {
 public:
@@ -2202,6 +2204,10 @@ public:
         // doth_put_choice's four; GameState::scripted_doth_put_ext). Written beside doth_put_choice, write-when-set;
         // empty for every pin of four or fewer ordinals (every existing deck).
         std::vector<std::uint8_t> doth_put_ext;
+        // P21: the own-upkeep window's ordinals 1.. at the NEXT upkeep (GameState::scripted_upkeep_plan; ai/UpkeepWindow.h).
+        // Rides upkeep_tutor_choice (ordinal 0): written beside it, write-when-set, compared beside it; empty unless
+        // that upkeep's window is widened (Braid of Fire floated mana), i.e. empty for every existing deck.
+        std::vector<std::uint16_t> upkeep_plan_ext;   // uint16: a widened menu can exceed 255 entries
 
         // Ponder-style REORDER disposition: which candidate of TopDispositionCandidates(Reorder) the
         // reorder takes. -1 == the provider heuristic, byte-identical to no branch. The FULL set
@@ -3361,8 +3367,23 @@ public:
     // to state.scripted_upkeep_tutor (an index into GameEngine::UpkeepTutorOptions, 0 = hold; -2 = nothing to decide).
     static int ChooseRealCrossingUpkeepTutor(GameState& state, int depth, int max_turns,
                                              SearchBudget* budget, bool second_main);
+    // P21: THE OWN-UPKEEP WINDOW's live node (ai/UpkeepWindow.h; the ChooseRealResolutionFetch shape): an ordinal the real
+    // upkeep meets UNCOVERED (the committed crossing did not foresee this menu -- an Impulse's reveal, a blind library) is
+    // searched there, one copy per menu entry, each finishing the upkeep (Hold for the rest of this step, the remaining
+    // Paradox Haze steps, the draw) and searched by SimulateToEnd, iteratively deepened. `state` is the search's view of
+    // the real state. Returns the rank (Hold = 0 first, so a tie keeps the Hold).
+    static int ChooseRealUpkeepWindowPick(const GameState& state, const std::vector<upkeepwin::Option>& menu, int floated,
+                                          int haze_remaining, const DothUpkeepCursor* p17, int depth, int max_turns,
+                                          SearchBudget* budget, bool second_main);
+    // P21: the window's instant casts at the live state -- CollectActions' plain hand casts of instants (no alternative
+    // cost, free cast, adventure, bestow, evoke, top / graveyard cast, face-down, emerge, awaken, land sacrifice; not a
+    // tutor-to-top instant, which the tutor half offers) that are payable from AvailableManaPool now.
+    static std::vector<Action> UpkeepWindowCastActions(const GameState& state);
     // Test hook: every crossing the horn axis makes from `state`, as (recorded pin or -2, hand size after it).
     static std::vector<std::pair<int, int>> HornBoundaryForTest(const GameState& state);
+    // Test hook (P21): every crossing the upkeep tutor / own-upkeep window digits make from `state`, as ([recorded
+    // TutorPin or -2, then UwPinExt...], the opponent's life after the crossing).
+    static std::vector<std::pair<std::vector<int>, int>> UpkeepWindowBoundaryForTest(const GameState& state);
     // Test hook: whether the main-phase hosts (FSLineWin's idle node, SolveWithLookahead) append the HOLD pass
     // to `plans` (the face-up flip hold, or the Stuffy Doll self-ping hold) -- the enumeration itself never
     // offers an empty main-1 plan once the land drop is spent.
@@ -4800,6 +4821,7 @@ public:
         int boundary_doth = -2;
         std::vector<std::uint8_t> boundary_doth_ext;   // P17: its extension past the fourth ordinal
         int boundary_tutor = -2;
+        std::vector<std::uint16_t> boundary_upkeep_plan;   // P21: the own-upkeep window's ordinals 1.. (rides boundary_tutor)
         int boundary_horn = -2;    // ...and Herald's Horn's take/leave mask (Plan::upkeep_horn_choice)
         int boundary_ulk = -2;     // ...and the next upkeep's legend keep (Plan::upkeep_legend_keep_choice, LK3)
         int boundary_miracle = -2;

@@ -3203,6 +3203,7 @@ static void ClearPrivatePins(GameState& s)
     s.scripted_fb_hold = kFresh.scripted_fb_hold;
     s.scripted_echo = kFresh.scripted_echo;
     s.scripted_upkeep_tutor = kFresh.scripted_upkeep_tutor;
+    s.scripted_upkeep_plan.clear();   // P21
     s.scripted_upkeep_horn = kFresh.scripted_upkeep_horn;
     s.scripted_suspend_tutor = kFresh.scripted_suspend_tutor;
     s.scripted_draw_dredge = kFresh.scripted_draw_dredge;
