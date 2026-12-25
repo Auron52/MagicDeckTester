@@ -124219,6 +124219,17 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         // of the very ability it was choosing to activate. Folded ONLY when set, so every deck with
         // no exert source keeps the EXACT prior key (byte-identical).
         if (perm.skip_next_untap) { Fold(tk, 0xE7E27); }
+        // E47 (P27): OWNER WHEN IT DIFFERS FROM THE CONTROLLER, and CONTROL SICKNESS. A stolen or exchanged permanent
+        // (Confusion in the Ranks, Kiora III's land steal, Captivating Vampire, Bolas -2, Expropriate) goes to its
+        // OWNER's graveyard / hand / library when it leaves, so two boards that differ only in who owns one permanent
+        // play out differently after any removal or bounce -- and this key folded controller_index alone, so the two
+        // shared an entry. gained_control_this_turn (CR 302.6) decides whether the creature can attack or tap this
+        // turn, which entered_this_turn above does not cover. dominance::Build already folds both; this brings the
+        // sim key to parity. Folded ONLY when set / when the owner differs, so every board without a control change
+        // keeps the EXACT prior key (byte-identical on every deck that never steals).
+        if (perm.owner_index != perm.controller_index)
+        { Fold(tk, 0x0E4E7C); Fold(tk, static_cast<uint64_t>(perm.owner_index)); }
+        if (perm.gained_control_this_turn) { Fold(tk, 0x51C2C); }
         // Colossification's deferred ETB tap: tapped at phase end, cannot attack -> not fungible.
         if (perm.etb_tap_pending) { Fold(tk, 0xC0105); }
         // Lizard Blades (reconfigure): an ATTACHED piece is not a creature. That is derived from
