@@ -12,6 +12,9 @@ struct MtgTestSeam
 {
     // The executor's greedy land drop (Blood Sun step 4: Fastbond's every-open-drop loop and its no-suicide stop).
     static bool TryPlayLand(AIEngine& e, GameState& s) { return e.TryPlayLand(s); }
+    // P6: the executor's NAMED land drop (lockstep twin of the rollout's PlayLandByName), with its source zone.
+    static bool TryPlaySpecificLand(AIEngine& e, GameState& s, const std::string& name, bool from_top, bool from_gy)
+    { return e.TryPlaySpecificLand(s, name, std::string(), std::string(), -1, from_top, from_gy); }
 
     static bool TapForCost(AIEngine& e, GameState& s, const ManaCost& c, ManaPool& avail,
                            bool for_creature)
