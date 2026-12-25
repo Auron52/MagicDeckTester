@@ -9544,7 +9544,8 @@ void ClaudePlayHarness::InstallResolutionChoosers(AIEngine& ai)
                 for (int bi = 0; bi < static_cast<int>(s.battlefield.size()); ++bi)
                 {
                     const Permanent& p = s.battlefield[static_cast<std::size_t>(bi)];
-                    if (!TapTargetPumpTargetLegalFor(s, p, controller, def)) { continue; }
+                    if (!TapTargetPumpTargetLegalFor(s, p, controller, def, g_tap_target_pump_chooser_source))
+                    { continue; }
                     legal.push_back({1, bi, 0});
                     legal_labels.push_back(p.card.m_name.str()
                         + (p.controller_index == controller ? " (yours)" : " (opponent)"));

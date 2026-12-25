@@ -5245,6 +5245,48 @@ public:
     std::vector<int> EtbChoiceCandidates(const GameState& s, int controller, const CardDefinition& def) const override;
 };
 
+// WILD PAIR (W/B/G creature-toolbox: Wild Pair fetches a creature of the same total power + toughness off every
+// creature cast from hand -- Phyrexian Dreadnought 24, Hunted Horror / Griselbrand / Iona / Serra's Emissary /
+// Elderscale Wurm 14, Rhonas / Gisela / Ashen Rider / Arbiter 10 -- fed by Enlightened Tutor, Sterling Grove, Lotus
+// Bloom, depletion and storage lands; onboarding 2026-12-25, docs/design/analysis-Wild Pair.md). Its own provider per
+// the always-own-a-provider rule: by its shared cards alone the deck would ride StorageLandsProvider (Rushwood Grove
+// and Hollow Trees, GREEN storage lands, set `storage_lands`, which routes above `enchanted_evening` -- Sterling
+// Grove's shroud grant -- and `gift` -- Hunted Horror's etb_opp_creates_tokens), whose Drop of Honey prune, cleanup
+// buckets and storage-name ranking belong to another deck. A DeckProvider derivation, so every hook it does not
+// override inherits Generic byte-for-byte. Signature: the deck's own new params, OR-ed across two cards so one
+// deckbuilding swap cannot lose it -- Wild Pair's cast_creature_enter_tutor_same_total_pt and Phyrexian Dreadnought's
+// etb_sacrifice_unless_sac_total_power (never a land, never a colourless staple); carried by no other deck, so it routes
+// FIRST, above `storage_lands`.
+//
+// HOOKS OWNED BY LATER BATCHES (named so an integrator knows where each lands; none is declared yet, so each
+// inherits Generic): B2 -- RestrictedSecondMainLive / MayOpenRestrictedSecondMain / RestrictedSecondMainAdmits for
+// Griselbrand's post-combat activation (the Speaker of the Heavens shape; main 1 vs main 2 is USER-owned, PROVISIONAL
+// default ON); B3 -- the Wild Pair fetch ORDER (TutorCandidates for the Wild Pair spec, ordering only) and the
+// Dreadnought sacrifice-set ORDER; B4 -- Ashen Rider's target ORDER (opponent permanents first, ordering only) and
+// Serra's Emissary's card-type menu (Land weakly dominates the folded inert type in this list). ClassifiesMainPhases
+// must stay OFF (the Generic default) unless the main-phase classifier learns that a power-4+ creature cast pre-combat
+// enables Rhonas's attack (ClassifyMainPhase sends a non-haste body to main 2).
+class WildPairProvider : public DeckProvider
+{
+public:
+    const char* Name() const override { return "WildPair"; }
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed,
+               "NOT ASSESSED. A winless-this-turn proof must bound, over the Wild Pair pairing graph, every creature "
+               "a cast from hand can put this turn (one fetch per Wild Pair in play or cast earlier, a fetched "
+               "creature never retriggers), the Phyrexian Dreadnought keep-or-sacrifice outcome, Rhonas's attack "
+               "gate (another creature with power 4+) and its repeatable {2}{G} +2/+0 pump, Gisela's doubling, "
+               "Griselbrand's pay-7-draw-7 (a mid-turn hand refill), Lotus Bloom / storage-land / depletion-land "
+               "bursts and Enlightened Tutor / Sterling Grove putting Wild Pair or a Dreadnought on top. Haste: none "
+               "in the list, so this turn's attackers are the CanAttackFull set -- the one bound that is easy." }; }
+    // Storage activation amount -- PROVISIONAL default (a per-deck USER rule; USER to confirm for this deck). The USER's
+    // Storage Lands ruling (2026-12-04), VERBATIM: "You need to choose the amount and that should just be based on what
+    // you need to cast". Adopted here because its reason ("not how it works in real games") is general: each storage
+    // activation removes exactly what the line's casts need, so unspent counters stay banked for the 8-9 mana
+    // hard-casts (Griselbrand, Ashen Rider, Iona). The base default (StorageAmount::All) is the alternative.
+    StorageAmount StorageActivationAmount(const GameState&) const override { return StorageAmount::PlanExact; }
+};
+
 class CycloneProvider : public DeckProvider
 {
 public:

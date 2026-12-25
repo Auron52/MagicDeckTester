@@ -11024,6 +11024,77 @@ inline bool DefenderMayAttack(const Permanent& p, const std::vector<Permanent>& 
     return false;
 }
 
+// PROTECTION FROM A COLOUR (CR 702.16; Wild Pair 2026-12-25). The Keyword::ProtectionFrom<colour> bits of `c` as a
+// Color mask (Card::Bit(Color)). Zero for every card and token without one.
+inline uint32_t ProtectionColorMask(const Card& c)
+{
+    uint32_t m = 0;
+    if (c.HasKeyword(Keyword::ProtectionFromWhite)) { m |= Card::Bit(Color::White); }
+    if (c.HasKeyword(Keyword::ProtectionFromBlue))  { m |= Card::Bit(Color::Blue); }
+    if (c.HasKeyword(Keyword::ProtectionFromBlack)) { m |= Card::Bit(Color::Black); }
+    if (c.HasKeyword(Keyword::ProtectionFromRed))   { m |= Card::Bit(Color::Red); }
+    if (c.HasKeyword(Keyword::ProtectionFromGreen)) { m |= Card::Bit(Color::Green); }
+    return m;
+}
+
+// "Can `source` target `target`?" -- the PROTECTION half of targeting legality only (CR 702.16b: a permanent with
+// protection from a quality can't be the target of spells with that quality or abilities from a source with it). True
+// = protected (an illegal target). Two protections are read:
+//   * a colour (ProtectionColorMask): protected from any source sharing one of the colours -- a multicoloured source
+//     is each of its colours (CR 105.2), so Ashen Rider (white AND black) cannot target a pro-black Centaur;
+//   * protection from everything (CardParams::protection_from_everything, Progenitus): protected from every source.
+// `source` is the SOURCE's card as it exists (or last existed, for a dies trigger: its last-known information). Shroud
+// and hexproof are separate rules (CreatureHasShroud / LandHasShroud / the hexproof clause) that each caller already
+// applies. Not a hot path: read only where a targeted ability chooses (Ashen Rider's exile, B4), never by a board
+// walk. Serra's Emissary's protection from a card TYPE (B4) joins here when it lands.
+inline bool PermanentProtectedFromSource(const Permanent& target, const Card& source)
+{
+    if ((ProtectionColorMask(target.card) & source.m_color_mask) != 0) { return true; }
+    if (target.def_absent) { return false; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(target.card);
+    return d != nullptr && d->params.protection_from_everything;
+}
+
+// Rhonas the Indomitable's attack restriction (CardParams::attack_requires_other_power, Wild Pair 2026-12-25): "can't
+// attack or block unless you control ANOTHER creature with power N or greater." True when some creature controlled by
+// `controller`, other than the one numbered `self_number`, has power >= n. Every other creature counts -- tapped,
+// summoning-sick and non-attacking alike (printed ruling: it need not attack); an opponent's creature never counts.
+// POWER APPROXIMATION, stated: CanAttackFull has no GameState, so the power read here is the battlefield's own --
+// printed + +1/+1 and -1/-1 counters + until-end-of-turn pumps (Permanent::EffectivePower) + an animated permanent's
+// animate_power. It omits CombatPowerOf's state-dependent addends (lords / anthems, Auras, Equipment, a
+// characteristic-defining power). That is EXACT for the one list holding Rhonas (Wild Pair): it has no lord, anthem,
+// Aura, Equipment or CDA, and every other creature in it prints power 5 or more (Dreadnought 12; Hunted Horror,
+// Griselbrand, Iona, Serra's Emissary, Elderscale Wurm 7; Gisela, Ashen Rider, Arbiter 5). A future list holding Rhonas
+// beside a power granter needs a GameState overload reading CombatPowerOf at the declaration, projection and payer sites.
+inline bool OtherOwnCreaturePowerAtLeast(const std::vector<Permanent>& battlefield, int controller, int self_number,
+                                         int n)
+{
+    for (const Permanent& q : battlefield)
+    {
+        if (q.controller_index != controller || q.card.m_number == self_number) { continue; }
+        if (!q.card.IsCreature() && !q.is_animated) { continue; }
+        int pw = q.EffectivePower();
+        if (q.is_animated && !q.def_absent)
+        {
+            if (const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card)) { pw += d->params.animate_power; }
+        }
+        if (pw >= n) { return true; }
+    }
+    return false;
+}
+
+// THE "CAN'T ATTACK UNLESS" CLAUSE of CanAttackFull (both overloads): reached only for a card carrying the
+// Keyword::AttackRestricted marker (stamped at load), so every other creature pays one bit test and no lookup -- the
+// Defender / DefenderMayAttack shape. True = the restriction FORBIDS the attack. Read at declaration only: once a
+// creature is attacking it stays attacking (CanAttackFull is not re-read during damage -- Rhonas's printed ruling).
+inline bool AttackRestrictionForbids(const Permanent& p, const std::vector<Permanent>& battlefield, int controller_index)
+{
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+    if (d == nullptr) { return false; }
+    const int need = d->params.attack_requires_other_power;
+    return need > 0 && !OtherOwnCreaturePowerAtLeast(battlefield, controller_index, p.card.m_number, need);
+}
+
 // Overload taking a GatherHasteSources() prefilter, for callers that test EVERY creature on the
 // battlefield and would otherwise re-derive the same board-level answer once per creature. The
 // three-argument form below delegates here with no prefilter and is byte-identical to before, so
@@ -11039,6 +11110,10 @@ inline bool CanAttackFull(
     if (p.etb_tap_pending)                      { return false; }   // Colossification: tapped at phase end
     if (p.card.HasKeyword(Keyword::Defender)
         && !DefenderMayAttack(p, battlefield, controller_index)) { return false; }
+    // Rhonas the Indomitable: "can't attack unless you control another creature with power 4 or greater"
+    // (AttackRestrictionForbids; one bit test for every other creature).
+    if (p.card.HasKeyword(Keyword::AttackRestricted)
+        && AttackRestrictionForbids(p, battlefield, controller_index)) { return false; }
     if (!p.entered_this_turn && !p.gained_control_this_turn) { return true; }
     if (p.card.HasKeyword(Keyword::Haste))      { return true; }
     if (p.temp_haste)                           { return true; }
@@ -11059,6 +11134,10 @@ inline bool CanAttackFull(
     if (p.etb_tap_pending)                      { return false; }   // Colossification: tapped at phase end
     if (p.card.HasKeyword(Keyword::Defender)
         && !DefenderMayAttack(p, battlefield, controller_index)) { return false; }
+    // Rhonas the Indomitable: "can't attack unless you control another creature with power 4 or greater"
+    // (AttackRestrictionForbids; one bit test for every other creature).
+    if (p.card.HasKeyword(Keyword::AttackRestricted)
+        && AttackRestrictionForbids(p, battlefield, controller_index)) { return false; }
     // Summoning sickness applies to animated lands too: an animated Mutavault may attack
     // only if the LAND has been controlled since before this turn (entered_this_turn is
     // false), or it has haste. Mutavault grants NO haste itself, so a land animated the
@@ -13087,6 +13166,34 @@ inline TokenProto BuildTokenProto(int                              power,
         else if (kw == "Lifelink")  { token.card.AddKeyword(Keyword::Lifelink); }
         else if (kw == "Deathtouch") { token.card.AddKeyword(Keyword::Deathtouch); }
         else if (kw == "Hexproof") { token.card.AddKeyword(Keyword::Hexproof); }
+        // Hunted Horror's Centaurs "with protection from black" (Wild Pair 2026-12-25) -- READ: a source of that
+        // colour cannot target the token (PermanentProtectedFromSource). All five colours parse.
+        else if (kw == "Protection from white") { token.card.AddKeyword(Keyword::ProtectionFromWhite); }
+        else if (kw == "Protection from blue")  { token.card.AddKeyword(Keyword::ProtectionFromBlue); }
+        else if (kw == "Protection from black") { token.card.AddKeyword(Keyword::ProtectionFromBlack); }
+        else if (kw == "Protection from red")   { token.card.AddKeyword(Keyword::ProtectionFromRed); }
+        else if (kw == "Protection from green") { token.card.AddKeyword(Keyword::ProtectionFromGreen); }
+    }
+    // A PROTECTED token is a different object class from an unprotected one of the same P/T and type, and the TT /
+    // dominance / fold keys fold the NAME hash (m_name_hash), not the keyword mask (see the note above). So a
+    // protection suffix goes into the generated name -- "3/3 Centaur Token (protection from black)" -- and every
+    // name-keyed identity tells the two apart with no key edit. The least invasive SOUND option: it touches only a
+    // token that carries a protection keyword (no existing token spec does, so every existing name is unchanged),
+    // whereas mixing the keyword mask into each key would move every key of every token-making deck. A printed token
+    // name (Koma's Coil) is the card's and is kept as given.
+    if (printed_name.empty() && ProtectionColorMask(token.card) != 0)
+    {
+        static const char* const kProtName[5] = { "white", "blue", "black", "red", "green" };
+        std::string suffix;
+        for (int c = 0; c < 5; ++c)
+        {
+            if ((ProtectionColorMask(token.card) & Card::Bit(static_cast<Color>(c))) == 0) { continue; }
+            suffix += suffix.empty() ? " (protection from " : " and from ";
+            suffix += kProtName[c];
+        }
+        token_name += suffix + ")";
+        token.card.m_name = token_name;
+        token.card.RehashName();
     }
     token.card.m_power     = power;
     token.card.m_toughness = toughness;
@@ -17150,6 +17257,31 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
         GainLife(state, controller, p.etb_life_floor - state.players[controller].life);
     }
 
+    // Arbiter of Knollridge (Wild Pair 2026-12-25): "each player's life total becomes the highest life total among
+    // all players." Beside Elderscale's floor and in the same shared own-enter cascade, so both worlds and every
+    // entry route (cast, Wild Pair put) run it. "Becomes N" = gain the difference (CR 119.5), and the changes are
+    // SIMULTANEOUS: the highest total and both deltas are read FIRST, then each player below it gains its delta --
+    // one life-gain event each (printed ruling: "abilities that trigger when a player gains life may trigger"),
+    // through the ordinary paths, so a gain lock, Tainted Remedy's gain-to-loss flip or a lifegain replacement
+    // applies exactly as to any other gain. Our gain is checked against the lock snapshot taken before either
+    // change. Nobody loses life (the player at the highest total gains 0 -- not an event). 2HG: the opponent team's
+    // shared total is players[1], so "each team becomes the highest team total" is exactly the printed team ruling.
+    if (p.etb_each_player_life_becomes_highest)
+    {
+        const int opp       = 1 - controller;
+        const int highest   = std::max(state.players[controller].life, state.players[opp].life);
+        const int own_delta = highest - state.players[controller].life;
+        const int opp_delta = highest - state.players[opp].life;
+        const lifechange::LockSnapshot snap = lifechange::Snapshot(state);
+        if (own_delta > 0) { GainLife(state, controller, own_delta, &snap); }
+        if (opp_delta > 0) { OpponentGainsLife(state, controller, opp_delta, def->card.m_name.str()); }
+        if (g_play_event_sink && !g_tap_speculating && (own_delta > 0 || opp_delta > 0))
+        {
+            EmitPlayEvent(state.turn_number, "ability",
+                          def->card.m_name.str() + " -- each life total becomes " + std::to_string(highest));
+        }
+    }
+
     // Kitchen Finks: "When this creature enters, you gain 2 life." A CREATURE ETB lifegain --
     // deliberately not the land-only etb_lifegain (see CardParams). Fires on every enter,
     // including a persist return (new object, new ETB).
@@ -17614,10 +17746,14 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     //      creature tokens"; single opponent -> no target choice). Same etb_created_token_* spec.
     //      Each gift enters through CreateToken -> the universal enter cascade, so it drains
     //      through Suture Priest and feeds Defense of the Heart / Massacre Wurm automatically.
+    //      Hunted Horror (Wild Pair 2026-12-25): "two 3/3 GREEN Centaur creature tokens WITH PROTECTION FROM BLACK" --
+    //      the shared created_token_color and etb_created_token_keywords pass through. Hunted Phantasm sets neither
+    //      (empty colour, no keywords: exactly the 5-argument call it made before), so it is byte-identical.
     for (int k = 0; k < p.etb_opp_creates_tokens; ++k)
     {
         CreateToken(state, 1 - controller, p.etb_created_token_power,
-                    p.etb_created_token_toughness, p.etb_created_token_subtypes);
+                    p.etb_created_token_toughness, p.etb_created_token_subtypes,
+                    p.created_token_color, p.etb_created_token_keywords);
     }
 
     // (1c) ETB opponent-board debuff sweep (Massacre Wurm: "creatures your opponents control get
@@ -45559,9 +45695,13 @@ inline bool TapTargetPumpTargetLegal(const GameState& s, const Permanent& q, int
     return true;
 }
 
+// `source_number` is the activating permanent's card number: Rhonas the Indomitable's "ANOTHER target creature"
+// (CardParams::target_pump_excludes_self) refuses the source itself. Required, not defaulted, so a caller cannot
+// silently drop the exclusion; a caller with no source permanent in hand passes 0 (no permanent is numbered 0).
 inline bool TapTargetPumpTargetLegalFor(const GameState& s, const Permanent& q, int controller,
-                                        const CardDefinition& source)
+                                        const CardDefinition& source, int source_number)
 {
+    if (source.params.target_pump_excludes_self && q.card.m_number == source_number) { return false; }
     if (source.params.tap_target_pump_targets_land)
     { return q.card.IsLand() && !LandHasShroud(q, s)
           && !(q.controller_index != controller && q.card.HasKeyword(Keyword::Hexproof)); }
@@ -45574,16 +45714,25 @@ inline bool TapTargetPumpTargetLegalFor(const GameState& s, const Permanent& q, 
 // Human play chooses the target from the live board when the activation resolves. A land played
 // earlier in the same committed line is present here even though it was absent during enumeration.
 // Search keeps its pinned target; only the real play chooser takes this route.
+// The activating permanent's card number while the human target chooser runs (0 otherwise): the viewer's target list
+// (main.cpp) applies the same TapTargetPumpTargetLegalFor, which needs it for "another target creature".
+inline thread_local int g_tap_target_pump_chooser_source = 0;
 inline int ChooseTapTargetPumpTargetAtActivation(const GameState& state, int controller,
-                                                 const CardDefinition& source, int suggested)
+                                                 const CardDefinition& source, int suggested, int source_number)
 {
     if (g_play_target_chooser == nullptr) { return suggested; }
+    struct SourceScope
+    {
+        int prev;
+        explicit SourceScope(int n) : prev(g_tap_target_pump_chooser_source) { g_tap_target_pump_chooser_source = n; }
+        ~SourceScope() { g_tap_target_pump_chooser_source = prev; }
+    } source_scope(source_number);
     std::vector<ChosenTarget> legal;
     int fallback = 0;
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
     {
         const Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
-        if (!TapTargetPumpTargetLegalFor(state, p, controller, source)) { continue; }
+        if (!TapTargetPumpTargetLegalFor(state, p, controller, source, source_number)) { continue; }
         legal.push_back({1, i, 0});
         if (fallback == 0 || p.card.m_number == suggested) { fallback = p.card.m_number; }
     }
@@ -48333,7 +48482,7 @@ inline bool PermAbilitySourceLive(const GameState& state, int controller, int so
             for (const Permanent& q : state.battlefield)
             {
                 if (want != 0 && q.card.m_number != want) { continue; }
-                if (TapTargetPumpTargetLegalFor(state, q, controller, *td)) { target_ok = true; break; }
+                if (TapTargetPumpTargetLegalFor(state, q, controller, *td, p.card.m_number)) { target_ok = true; break; }
             }
             if (!target_ok) { return false; }
         }
@@ -50095,7 +50244,7 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
             {
                 const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
-                if (!TapTargetPumpTargetLegalFor(state, q, controller, *d)) { continue; }
+                if (!TapTargetPumpTargetLegalFor(state, q, controller, *d, source_id)) { continue; }
                 if (pin.target != 0)
                 {
                     if (q.card.m_number == pin.target) { ti = i; break; }

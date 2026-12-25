@@ -227,6 +227,25 @@ enum class Keyword
     // modelled structurally via CardParams::undying (OnCreatureDies returns the card with a +1/+1
     // counter). Appended to preserve existing keyword-mask ordinals; no engine code reads it.
     Undying,
+    // PROTECTION FROM A COLOUR (CR 702.16; Wild Pair 2026-12-25 -- Hunted Horror's gift "3/3 green Centaur creature
+    // tokens with protection from black"). ENFORCED for TARGETING through PermanentProtectedFromSource
+    // (SpellEffects.h: a source of a protected colour cannot target the permanent). Its blocking / damage /
+    // enchant halves have no reader because the goldfish opponent never blocks or deals damage. Parsed from
+    // "Protection from <colour>" in a token's keywords (BuildTokenProto) and in a card's printed keywords
+    // (KeywordFromString). ProtectionColorMask (SpellEffects.h) maps the five bits to a Color mask. Appended so
+    // every existing ordinal keeps its bit; no card or token carried one before, so every existing mask is unchanged.
+    ProtectionFromWhite,
+    ProtectionFromBlue,
+    ProtectionFromBlack,
+    ProtectionFromRed,
+    ProtectionFromGreen,
+    // ENGINE MARKER, NOT A PRINTED KEYWORD (Rhonas the Indomitable, 2026-12-25): this card carries a "can't attack
+    // unless ..." restriction (CardParams::attack_requires_other_power). Stamped on the DEFINITION card at load
+    // (CardDatabase::LoadFromJson) and therefore copied onto every battlefield copy exactly like Defender, so
+    // CanAttackFull -- the hot attack-legality predicate, which has no GameState -- tests one bit and only a marked
+    // card pays the definition lookup (the Defender / DefenderMayAttack shape). A function of the card NAME, so no key
+    // needs it folded. KeywordFromString never returns it (cards.json cannot set it).
+    AttackRestricted,
     // Sentinel: MUST stay last. Keyword ordinals are bit indices into Card::m_keyword_mask (uint64_t).
     KeywordCount_
 };

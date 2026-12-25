@@ -8990,7 +8990,7 @@ try
             {
                 if (tpump && g_play_target_chooser != nullptr)
                 { g_tap_target_pump_pin.target = ChooseTapTargetPumpTargetAtActivation(
-                    state, state.active_player_index, *a.def, a.sac_victim_id); }
+                    state, state.active_player_index, *a.def, a.sac_victim_id, src_id); }
                 // Human play picks both fight targets on the live board now (null chooser: pins stand).
                 if (tfight) { ChooseTapFightTargetsAtActivation(state, state.active_player_index, *a.def); }
                 // {T} half first -- see the rollout twin and SetPermTapped.

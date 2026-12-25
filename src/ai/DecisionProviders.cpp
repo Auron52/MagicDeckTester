@@ -1924,7 +1924,8 @@ void MerfolkTurnsProvider::TapTargetPumpSamePlanTargets(const GameState& state, 
         && d->params.tap_target_pump_tough == 0 && d->params.tap_target_pump_power_per_subtype.empty()
         && d->params.tap_target_pump_per_subtype_both.empty()
         && d->params.tap_target_counters_per_subtype.empty()
-        && TapTargetPumpTargetLegalFor(state, source, state.active_player_index, *d))   // the source's own pin
+        && TapTargetPumpTargetLegalFor(state, source, state.active_player_index, *d,
+                                       source.card.m_number))   // the source's own pin
     { hand_targets.clear(); }
 }
 
@@ -33921,6 +33922,7 @@ namespace
     const BuybackProvider        g_buyback;
     const ShadesProvider         g_shades;
     const GreenStompyProvider    g_green_stompy;
+    const WildPairProvider       g_wild_pair;
 }
 
 // Buyback's card names, interned ONCE per site (perf part 3, 2026-12-13): InternedName("literal") interns through the
@@ -39714,6 +39716,11 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // (etb_destroy_artifact_enchantment) -- three cards, all new params carried by no other deck. Must beat `hydras`
     // (Primordial Hydra), `stompy` (Arbor Elf) and `melira_pod` (Kitchen Finks), so it routes FIRST.
     bool green_stompy = false;
+    // WILD PAIR (onboarding 2026-12-25): Wild Pair's cast_creature_enter_tutor_same_total_pt OR Phyrexian Dreadnought's
+    // etb_sacrifice_unless_sac_total_power -- two cards, both new params carried by no other deck (never a land, never a
+    // colourless staple). Must beat `storage_lands` (Rushwood Grove / Hollow Trees), `enchanted_evening` (Sterling
+    // Grove) and `gift` (Hunted Horror), so it routes FIRST. See WildPairProvider (DecisionProviders.h).
+    bool wild_pair = false;
     bool modern_rw_burn = false;
     bool goblin = false, gift = false, fivec = false, mirrorwing = false, equipment = false;
     bool stompy = false;   // StompySurprise (elf ramp) -- routes to Generic BEFORE the anti check
@@ -40100,6 +40107,8 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
             || (p.cast_trigger_instant_sorcery_tokens > 0 && !p.cast_token_keywords.empty()))
         { cantrips = true; }
         if (p.upkeep_triad_exile_free_play) { triple_triad = true; }
+        if (p.cast_creature_enter_tutor_same_total_pt || p.etb_sacrifice_unless_sac_total_power > 0)
+        { wild_pair = true; }
         if (p.frenetic_coin_ability || p.coin_win_treasure || p.coin_flip_double
             || p.attack_coin_flips_max > 0)
         { coin_flip = true; }
@@ -40823,6 +40832,9 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // Power's land_tap_bonus) and `anti` (the tutors).
     // Green Stompy: FIRST -- its signature is carried by no other deck (see the flag); it must beat `hydras`
     // (Primordial Hydra), `stompy` (Arbor Elf) and `melira_pod` (Kitchen Finks' persist).
+    // Wild Pair: FIRST -- its signature is carried by no other deck (see the flag); it must beat `storage_lands`
+    // (its green storage lands), `enchanted_evening` (Sterling Grove) and `gift` (Hunted Horror).
+    if (wild_pair) { return g_wild_pair; }
     if (green_stompy) { return g_green_stompy; }
     if (shades) { return g_shades; }
     if (triple_triad) { return g_triple_triad; } // before shared ramp/tutor signatures

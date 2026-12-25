@@ -426,6 +426,10 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
                                def.etbc_top_play, def.etbc_moves_top);
         // Planar Nexus: the CDA lives on the card's subtype set, where every subtype reader looks.
         if (def.params.all_nonbasic_land_types) { def.card.m_subtypes.SetAllNonbasicLandTypes(true); }
+        // Rhonas the Indomitable: the cheap "can't attack unless" marker CanAttackFull tests before it pays a lookup
+        // (Keyword::AttackRestricted -- an engine marker, never a printed keyword). On the definition card, so every
+        // battlefield copy carries it exactly as it carries Defender.
+        if (def.params.attack_requires_other_power > 0) { def.card.AddKeyword(Keyword::AttackRestricted); }
         // BEHAVIOURAL IDENTITY (see CardDefinition::behaviour_identity). Digest the WHOLE entry
         // minus the two provably non-behavioural keys, rather than digesting a hand-picked list of
         // behavioural ones. That direction is the load-bearing choice: including an irrelevant key
@@ -1539,6 +1543,13 @@ static Keyword KeywordFromString(const std::string& s)
     if (s == "Surge")         { return Keyword::Surge; }       // inert tag; param-modelled (surge_cost)
     if (s == "Shroud")        { return Keyword::Shroud; }      // ENFORCED by CreatureHasShroud (Wall of Denial)
     if (s == "Shadow")        { return Keyword::Shadow; }      // inert evasion tag; nothing blocks
+    // Protection from a colour (CR 702.16): ENFORCED for targeting (PermanentProtectedFromSource). Accepts the
+    // printed capitalisation ("Protection from black") and Scryfall's title case.
+    if (s == "Protection from white" || s == "Protection from White") { return Keyword::ProtectionFromWhite; }
+    if (s == "Protection from blue"  || s == "Protection from Blue")  { return Keyword::ProtectionFromBlue; }
+    if (s == "Protection from black" || s == "Protection from Black") { return Keyword::ProtectionFromBlack; }
+    if (s == "Protection from red"   || s == "Protection from Red")   { return Keyword::ProtectionFromRed; }
+    if (s == "Protection from green" || s == "Protection from Green") { return Keyword::ProtectionFromGreen; }
     throw std::runtime_error("Unknown keyword: " + s);
 }
 
@@ -3052,6 +3063,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
 
     // --- StompySurprise (mono-green elf ramp) ---
     p.etb_life_floor               = params.value("etb_life_floor", 0);
+    p.etb_each_player_life_becomes_highest = params.value("etb_each_player_life_becomes_highest", false);
     p.mana_per_creature_count_all  = params.value("mana_per_creature_count_all", false);
     p.mana_per_life_gained         = params.value("mana_per_life_gained", false);
     p.produces_one_color           = params.value("produces_one_color", false);
@@ -3439,6 +3451,9 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.own_creatures_toughness_damage = params.value("own_creatures_toughness_damage", false);
     p.own_defenders_toughness_damage = params.value("own_defenders_toughness_damage", false);
     p.defenders_can_attack           = params.value("defenders_can_attack", false);
+    p.attack_requires_other_power    = params.value("attack_requires_other_power", 0);
+    p.cast_creature_enter_tutor_same_total_pt = params.value("cast_creature_enter_tutor_same_total_pt", false);
+    p.etb_sacrifice_unless_sac_total_power    = params.value("etb_sacrifice_unless_sac_total_power", 0);
     if (params.contains("defender_attack_grant_cost"))
         p.defender_attack_grant_cost = ManaCostFromString(params["defender_attack_grant_cost"].get<std::string>());
     for (const std::string& k : params.value("enters_watch_keywords", json::array()))
@@ -3493,6 +3508,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
         p.tap_target_pump_cost = ManaCostFromString(params["tap_target_pump_cost"].get<std::string>());
     if (params.contains("target_pump_cost"))
         p.target_pump_cost = ManaCostFromString(params["target_pump_cost"].get<std::string>());
+    p.target_pump_excludes_self      = params.value("target_pump_excludes_self", false);
     p.tap_target_pump_power          = params.value("tap_target_pump_power", 0);
     p.tap_target_pump_tough          = params.value("tap_target_pump_tough", 0);
     p.tap_target_pump_grants_trample = params.value("tap_target_pump_grants_trample", false);

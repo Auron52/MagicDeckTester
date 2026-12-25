@@ -1915,9 +1915,11 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                 const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
                 if (!d) { continue; }
                 const CardParams& p = d->params;
+                // Arbiter of Knollridge (Wild Pair): its enter trigger reads both life totals (the highest wins).
                 if (p.life_threshold_pump_life > 0 || p.life_above_start_anthem_life > 0
                     || p.tap_token_min_life_above_start > 0
-                    || p.cost_less_per_life_below_start) { return true; }
+                    || p.cost_less_per_life_below_start
+                    || p.etb_each_player_life_becomes_highest) { return true; }
                 for (const CardParams::LoyaltyAbilityParam& ab : p.loyalty_abilities)
                 { if (ab.effect == "exile_all_opponent_artifacts_creatures") { return true; } }
             }
@@ -1980,7 +1982,8 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                     || p.endstep_lifegain_tokens > 0 || p.activate_min_life > 0
                     || p.life_threshold_pump_life > 0 || p.life_above_start_anthem_life > 0
                     || p.tap_token_min_life_above_start > 0
-                    || p.cost_less_per_life_below_start)
+                    || p.cost_less_per_life_below_start
+                    || p.etb_each_player_life_becomes_highest)   // Arbiter of Knollridge: a life-total reader
                 { return false; }
             }
         }

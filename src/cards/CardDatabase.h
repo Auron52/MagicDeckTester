@@ -4371,6 +4371,12 @@ struct CardParams
     // (The ongoing damage-floor REPLACEMENT is not modelled -- provably inert: no damage-to-us
     // source exists in this sim; disclosed on the card entry.) 0 = no floor.
     int etb_life_floor = 0;
+    // Arbiter of Knollridge (Wild Pair, 2026-12-25): "When this creature enters, each player's life total becomes the
+    // highest life total among all players." Resolved beside etb_life_floor in the shared own-enter cascade
+    // (EtbEachPlayerLifeBecomesHighest, SpellEffects.h): the highest total is read once, then every player below it
+    // GAINS the difference at the same time (CR 119.5) -- one gain event each through the ordinary gain paths; nobody
+    // loses life. 2HG: the opponent team's shared total is one players[] entry (the printed team ruling). false = inert.
+    bool etb_each_player_life_becomes_highest = false;
 
     // Priest of Titania: "{T}: Add {G} for each Elf ON THE BATTLEFIELD" -- with
     // mana_per_creature_subtype set and feeder 0 on a CREATURE, the dork's per-tap yield is the
@@ -5760,6 +5766,20 @@ struct CardParams
     // Arcades' "can attack as though it didn't have defender" for every own creature with defender
     // (DefenderMayAttack). Summoning sickness still applies. false = inert.
     bool                     defenders_can_attack = false;
+    // Rhonas the Indomitable (Wild Pair, 2026-12-25): "can't attack or block unless you control another creature with
+    // power N or greater." Read inside CanAttackFull (SpellEffects.h, OtherOwnCreaturePowerAtLeast) behind the cheap
+    // Keyword::AttackRestricted marker stamped at load. The "can't block" half is inert (the opponent never attacks).
+    // 0 = no restriction.
+    int                      attack_requires_other_power = 0;
+    // Wild Pair (Wild Pair, 2026-12-25): "Whenever a creature enters, if you cast it from your hand, you may search
+    // your library for a creature card with the same total power and toughness, put it onto the battlefield, then
+    // shuffle." PARSED ONLY in B1 (the Wild Pair provider's routing signature reads it); the trigger itself is batch B3
+    // (docs/design/wildpair-research/wildpair_core.md). false = inert.
+    bool                     cast_creature_enter_tutor_same_total_pt = false;
+    // Phyrexian Dreadnought (Wild Pair, 2026-12-25): "When this creature enters, sacrifice it unless you sacrifice any
+    // number of creatures with total power N or greater." PARSED ONLY in B1 (routing signature); the trigger is batch
+    // B3. 0 = inert.
+    int                      etb_sacrifice_unless_sac_total_power = 0;
     // Assault Formation: "{G}: Target creature with defender can attack this turn as though it didn't have
     // defender." PermAbilityMode::GrantAttackDespiteDefender -- no {T}, repeatable; sets the target's
     // Permanent::temp_attack_despite_defender. The activation COUNT K is searched; the targets are the top K by
@@ -5967,6 +5987,11 @@ struct CardParams
     std::optional<ManaCost>  tap_target_pump_cost;
     // Nylea: no {T}, repeatable; reuses tap_target_pump_power/_tough.
     std::optional<ManaCost>  target_pump_cost;
+    // Rhonas the Indomitable (Wild Pair, 2026-12-25): "ANOTHER target creature" -- the pump's source is never its own
+    // target. Read by TapTargetPumpTargetLegalFor (which takes the source's card number) and mirrored at the two
+    // enumeration sites that test the plain predicate (the TargetPump emission and the breakpoint site-9 key), so the
+    // enumeration, the key, the liveness check and the resolver agree. false = the source may target itself (Nylea).
+    bool                     target_pump_excludes_self = false;
     int                      tap_target_pump_power = 0;
     int                      tap_target_pump_tough = 0;
     bool                     tap_target_pump_grants_trample = false;

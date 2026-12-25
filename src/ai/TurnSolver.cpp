@@ -8019,7 +8019,8 @@ static std::uint64_t BpAvailablePermAbilityModes(const GameState& state, const P
         bool target = false;
         for (const Permanent& q : state.battlefield)
         {
-            if (q.controller_index == ctrl && q.card.m_number != 0 && TapTargetPumpTargetLegal(state, q, ctrl))
+            if (q.controller_index == ctrl && q.card.m_number != 0 && TapTargetPumpTargetLegal(state, q, ctrl)
+                && !(sd.params.target_pump_excludes_self && q.card.m_number == src.card.m_number))   // "another"
             { target = true; break; }
         }
         if (target) { bits |= 1ull << static_cast<int>(PermAbilityMode::TapTargetPump); }
@@ -8035,6 +8036,8 @@ static std::uint64_t BpAvailablePermAbilityModes(const GameState& state, const P
     {
         for (const Permanent& q : state.battlefield)
         {
+            // Rhonas: "ANOTHER target creature" -- the enumeration's exclusion, mirrored (target_pump_excludes_self).
+            if (sd.params.target_pump_excludes_self && q.card.m_number == src.card.m_number) { continue; }
             if (TapTargetPumpTargetLegal(state, q, ctrl))
             { bits |= 1ull << static_cast<int>(PermAbilityMode::TargetPump); break; }
         }
@@ -59238,7 +59241,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
                     {
                         const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
-                        if (q.card.m_number == 0 || !TapTargetPumpTargetLegalFor(state, q, me, *sd)) { continue; }
+                        if (q.card.m_number == 0 || !TapTargetPumpTargetLegalFor(state, q, me, *sd, src.card.m_number))
+                        { continue; }
                         if (!human)
                         {
                             if (q.controller_index != me) { continue; }
@@ -59527,6 +59531,10 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     for (const Permanent& q : state.battlefield)
                     {
                         if (q.card.m_number == 0 || !TapTargetPumpTargetLegal(state, q, me)) { continue; }
+                        // Rhonas the Indomitable: "ANOTHER target creature" (target_pump_excludes_self) -- never its
+                        // own target, human play included. Mirrored at the site-9 key and the shared liveness /
+                        // resolver legality (TapTargetPumpTargetLegalFor). Nylea leaves it false: unchanged.
+                        if (sd->params.target_pump_excludes_self && q.card.m_number == src.card.m_number) { continue; }
                         if (!HumanPlayActive())
                         {
                             if (q.controller_index != me) { continue; }
@@ -93262,7 +93270,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             {
                 if (tpump && g_play_target_chooser != nullptr)
                 { g_tap_target_pump_pin.target = ChooseTapTargetPumpTargetAtActivation(
-                    state, state.active_player_index, *a.def, a.sac_victim_id); }
+                    state, state.active_player_index, *a.def, a.sac_victim_id, src_id); }
                 // Human play picks both fight targets on the live board now (null chooser: pins stand).
                 if (tfight) { ChooseTapFightTargetsAtActivation(state, state.active_player_index, *a.def); }
                 const bool taps = PermAbilityTaps(a.ability_mode);   // SacDraw/Drain/ExileTop have no {T}
