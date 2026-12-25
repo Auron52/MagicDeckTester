@@ -364,6 +364,7 @@ void GameLogger::StartGame(const std::string& run_id, int game_number,
     m_numbering    = card_numbering;
     m_mulligan_sequence.clear();
     m_phases.clear();
+    m_off_phase.clear();
     m_in_phase     = false;
     m_win_turn     = -1;
     m_digest       = FNV_OFFSET;   // reset the running play digest for this game
@@ -387,6 +388,29 @@ void GameLogger::StartPhase(int turn, const std::string& phase)
     m_current.turn    = turn;
     m_current.phase   = phase;
     if (m_obs != nullptr) { m_obs(m_obs_ctx, *this, kObsStartPhase); }
+    // F9: the activations made while no phase was open (NoteOffPhaseAbility), first in this phase. Log only.
+    if (!m_off_phase.empty())
+    {
+        std::vector<std::tuple<int, std::string, std::string>> held;
+        held.swap(m_off_phase);
+        for (auto& [num, name, ability] : held)
+        {
+            Action a;
+            a.type      = "ABILITY";
+            a.card_num  = num;
+            a.card_name = std::move(name);
+            a.ability   = std::move(ability);
+            PushAction(std::move(a));
+        }
+    }
+}
+
+void GameLogger::NoteOffPhaseAbility(int source_card_num, const std::string& source_card_name,
+                                     const std::string& ability)
+{
+    if (m_digest_only) { return; }   // log only: nothing here touches the digest
+    if (m_in_phase) { LogAbility(source_card_num, source_card_name, ability, /*fold_digest=*/false); return; }
+    m_off_phase.emplace_back(source_card_num, source_card_name, ability);
 }
 
 void GameLogger::LogMulliganAttempt(int attempt,

@@ -504,6 +504,7 @@ add_executable(mtg-test
     test/unit/test_duel_sweep2_fix.cpp
     test/unit/test_duel_sweep2_fixb.cpp
     test/unit/test_duel_wp10b.cpp
+    test/unit/test_ee_fix.cpp
     test/unit/test_duel_landdrop.cpp
     test/unit/test_duel_wp10c.cpp
     test/unit/test_w3_trig.cpp

@@ -344,6 +344,11 @@ struct BlockPrune
 // over its Waves), or 0 when no loop is possible (no sweep rule, no Opalescence, no Wave that can target itself).
 // MTG_DUEL_WAVE_LOOP_REFUND=0 turns the refund off (returns 0).
 int WaveLoopNeed(const GameState& s);
+// F2 (ee-census-losses D2): the counters a Wave of player 0 should END this turn with so the loop runs after we cast the
+// Opalescence in our HAND next turn (the Wave + its Grove enablers + 1 for our fading upkeep), or 0 when that does not
+// apply (Opalescence already on our battlefield, none in hand, not castable by our mana sources, no Wave, two Groves).
+// WaveLoopNeed returns it in place of 0 under MTG_DUEL_WAVE_RESERVE_AHEAD=1 (DEFAULT OFF).
+int WaveReserveAhead(const GameState& s);
 struct BlockSearchStats
 {
     int cands = 0;     // declarations resolved and scored

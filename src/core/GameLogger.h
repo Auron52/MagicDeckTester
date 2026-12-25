@@ -7,6 +7,7 @@
 #include <functional>
 #include <atomic>
 #include <map>
+#include <tuple>
 #include <string>
 #include <utility>
 #include <vector>
@@ -149,6 +150,11 @@ public:
     void LogAbility(int source_card_num, const std::string& source_card_name,
                     const std::string& ability, bool fold_digest = true,
                     const std::string* digest_ability = nullptr);
+    // F9 (ee-census-losses): an activation made while NO phase is open -- the upkeep window's Sterling Grove tutor /
+    // instant tutor-to-top (GameEngine::CastUpkeepTutor), which LogAbility drops (it records only inside a phase). LOG
+    // ONLY, never folded into the digest: it is held and written as an ABILITY action at the start of the next phase
+    // (the DRAW step that follows the upkeep), so the per-side trace and the duel replay show it as a step.
+    void NoteOffPhaseAbility(int source_card_num, const std::string& source_card_name, const std::string& ability);
 
     // Captures board state snapshot at the end of the current phase. `opp_battlefield` is the
     // OPPONENT's side (Forbidden Orchard tokens, scheduled spawns) so targets are visible.
@@ -296,6 +302,7 @@ private:
     std::vector<PhaseEntry>                 m_phases;
     PhaseEntry                              m_current;
     // NotePutBack / FlushPutBack: the pending put-back of the resolving spell (empty source = none).
+    std::vector<std::tuple<int, std::string, std::string>> m_off_phase;   // F9: NoteOffPhaseAbility, flushed at StartPhase
     std::string                             m_pb_source;
     std::vector<int>                        m_pb_nums;
     std::vector<std::string>                m_pb_names;

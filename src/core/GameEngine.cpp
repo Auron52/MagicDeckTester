@@ -949,7 +949,25 @@ std::vector<std::pair<int, std::string>> GameEngine::UpkeepTutorOptions(const Ga
 
 bool GameEngine::CastUpkeepTutor(GameState& state, int hand_number, const std::string& target, bool clear_pool)
 {
+    // F9 (ee-census-losses): the upkeep has no logger phase open, so the activation was invisible in the trace (seen
+    // only from the graveyard and the tapped land). Name the source before it leaves (a hand instant or a battlefield
+    // Sterling Grove), and hold a log-only ABILITY entry for the next phase (GameLogger::NoteOffPhaseAbility).
+    std::string src_name;
+    bool from_hand = false;
+    if (m_logger != nullptr)
+    {
+        for (const Card& c : state.ActivePlayer().hand)
+        { if (c.m_number == hand_number) { src_name = c.m_name.str(); from_hand = true; break; } }
+        for (std::size_t i = 0; src_name.empty() && i < state.battlefield.size(); ++i)
+        { if (state.battlefield[i].card.m_number == hand_number) { src_name = state.battlefield[i].card.m_name.str(); } }
+    }
     if (!m_ai.CastUpkeepTutor(state, hand_number, target)) { return false; }
+    if (m_logger != nullptr)
+    {
+        m_logger->NoteOffPhaseAbility(hand_number, src_name,
+                                      std::string(from_hand ? "cast at upkeep" : "activated at upkeep (sacrificed)")
+                                      + ": tutor " + target + " to the top");
+    }
     ResolveStack(state);
     if (clear_pool && UpkeepFloatClearEnabled())
     { CrossManaBoundary(state, state.active_player_index); }

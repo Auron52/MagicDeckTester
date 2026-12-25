@@ -1900,6 +1900,47 @@ std::vector<LeafWave> LeafWavesOf(const GameState& s, const std::vector<std::pai
     return out;
 }
 
+// F2 (ee-census-losses D2, Merfolk__EE__01): THE RESERVE FOR AN OPALESCENCE IN HAND. With an Opalescence in our hand that
+// we can cast in our next main phase, the loop runs on our next turn (our own end step, or their next begin-combat), so
+// a Wave that ends THIS turn with enough counters gets every counter spent now back and exiles the creatures for good
+// -- the refund WP9b gives the loop at this turn's end step. "Enough" is one more than the loop's own need, for our
+// fading upkeep (CR 702.32a: a counter comes off before we can cast Opalescence): the Wave itself + each Sterling Grove
+// whose shroud grant must be exiled first + 1. Two Groves shroud each other (WaveSelfTargetEnablers finds no enabler):
+// no loop, 0. "Castable" counts mana SOURCES only (each land 1, each land Aura's extra, + 1 for a land in hand), not
+// colours. 0 when Opalescence is already ours on the battlefield (WaveLoopNeed's own case), when none is in hand, or
+// when we hold no Wave with a counter. Nothing is removed by its use: SearchWaveBlocks still scores every subset,
+// "spend everything" included (a lethal attack still takes it); only the refund's premise widens.
+int WaveReserveAhead(const GameState& s)
+{
+    if (!s.deck_has_wave_opal_sweep) { return 0; }
+    const Player& me = s.players[0];
+    const CardDefinition* opal_def = nullptr;
+    bool land_in_hand = false;
+    for (const Card& h : me.hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(h);
+        if (d == nullptr) { continue; }
+        if (d->params.static_animate_other_nonaura_enchantments_mv && opal_def == nullptr) { opal_def = d; }
+        land_in_hand = land_in_hand || d->card.IsLand();
+    }
+    if (opal_def == nullptr) { return 0; }
+    int sources = land_in_hand ? 1 : 0, groves = 0;
+    bool wave = false;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != 0 || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        if (d->params.static_animate_other_nonaura_enchantments_mv) { return 0; }   // WaveLoopNeed's case
+        if (p.card.IsLand()) { ++sources; }
+        if (d->params.is_land_aura) { sources += std::max(0, d->params.land_aura_extra_mana); }
+        if (d->params.grants_other_enchantments_shroud && !d->params.is_aura) { ++groves; }
+        wave = wave || (d->params.fade_exile_target_creature && p.fade_counters > 0);
+    }
+    if (!wave || groves >= 2 || sources < opal_def->card.m_mana_cost.ManaValue()) { return 0; }
+    return groves + 2;
+}
+
 int WaveLoopNeed(const GameState& s)
 {
     static const bool on = EnvOn("MTG_DUEL_WAVE_LOOP_REFUND", true);
@@ -1911,7 +1952,14 @@ int WaveLoopNeed(const GameState& s)
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (d != nullptr && d->params.static_animate_other_nonaura_enchantments_mv) { opal = true; break; }
     }
-    if (!opal) { return 0; }
+    if (!opal)
+    {
+        // F2 (ee-census-losses D2; WaveReserveAhead): an Opalescence in HAND castable in our next main phase.
+        // MTG_DUEL_WAVE_RESERVE_AHEAD, DEFAULT OFF: a change to what the response model SCORES (the refund's premise
+        // widens), not a prune and not an order, so it is measured before it is adopted (the USER's call).
+        static const bool ahead_env = EnvOn("MTG_DUEL_WAVE_RESERVE_AHEAD");   // DEFAULT OFF; per job: heurarm flags
+        return heurarm::Flag(heurarm::EE_WAVE_RESERVE_AHEAD, ahead_env) ? WaveReserveAhead(s) : 0;
+    }
     int need = 0;
     for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
     {
