@@ -1,0 +1,147 @@
+# Wild Pair -- per-deck analysis ledger
+
+Deck: `decks/Wild Pair/Wild Pair.cod` (USER-added 2026-12-25). 60 cards, W/B/G (+R splash for Gisela via
+any-colour sources), 27 lands (all non-basic, 21 enter tapped). Branch `wip/wildpair-20261225-claude`,
+worktree `.claude/worktrees/wildpair-20261225-claude`, based on `946564941`. Sideboard: none (no wish).
+
+Research notes (Scryfall oracle + rulings 2026-12-25, and four engine-research reports with file:line
+citations): `docs/design/wildpair-research/` (`oracle.txt`, `wildpair_core.md`, `opponent_board.md`,
+`combat_life.md`, `lands_mana.md`, `subterranean_hangar.entry.json.txt`).
+
+## PHASE RULE (USER, verbatim)
+"You don't need to do any parts that need the CPU, but can just do the inference heavy parts at the start for
+now." "(until the others are done in which case we should continue with it)"
+=> Until the box frees: NO builds, NO engine runs, NO unit-test runs, NO box_lane jobs. Allowed CPU:
+`-fsyntax-only` on ONE edited translation unit at a time, git, python text tooling.
+
+## Stage status
+
+| stage | status |
+|---|---|
+| 1 coverage | done (pure-python `analyze_deck.py --coverage-only`): 11 missing, 12 present all `full` |
+| 2a/2b research | done (4 Opus research agents, notes above) |
+| 2c implement | IN PROGRESS -- batches B1..B4 below (inference phase, no build) |
+| 2c-ter viewer | designed (table below); wired per batch |
+| 2d review | pending (adversarial Opus reviewer after B4) |
+| 2d-bis cost audit | pending (`audit_card_costs.py` is pure python + network, runs without a build) |
+| 2e build / Stage 3+ | CPU PHASE -- deferred until the box frees |
+
+## Pairing graph (Wild Pair keys on printed-on-battlefield power + toughness)
+
+| total | creatures (copies) | cast cost of the cheapest entrant |
+|---|---|---|
+| **24** | Phyrexian Dreadnought 12/12 (4) | {1} |
+| **14** | Hunted Horror 7/7 (4), Griselbrand 7/7 (1), Iona 7/7 (1), Serra's Emissary 7/7 (1), Elderscale Wurm 7/7 (1) | Hunted Horror {B}{B} |
+| **10** | Rhonas the Indomitable 5/5 (4), Ashen Rider 5/5 (2), Gisela 5/5 (1), Arbiter of Knollridge 5/5 (1) | Rhonas {2}{G} |
+
+* Casting from hand with N Wild Pairs out: N independent "may search" triggers, each for a creature card with
+  the same total. Fetched creatures are PUT (not cast) -> they never re-trigger Wild Pair.
+* Hunted Horror (BB) -> Griselbrand / Iona / Serra's Emissary / Elderscale Wurm / another Hunted Horror.
+* Rhonas (2G) -> Gisela / Ashen Rider / Arbiter / another Rhonas (legend rule: a 2nd Rhonas is a dead fetch).
+* Dreadnought ({1}) -> Dreadnought #2. Engine fixed trigger order (other permanents' enter watchers first,
+  then the entrant's own ETB) resolves Wild Pair first; #2's sac trigger sacrifices #1 (12 power) to keep #2;
+  #1's trigger then finds #1 gone and chooses not to sacrifice. Net: one 12/12 trample for {1}. Proven the
+  reverse order is never better (wildpair_core.md) -> sound fold, ON.
+* No P+T is (entrant total + 2), so a Rhonas pump in response to a Wild Pair trigger can never change the
+  find -> the missing response window is provably inert for this list (bracket-noted).
+* Enlightened Tutor (to top) finds Wild Pair, Phyrexian Dreadnought (artifact creature), Lotus Bloom,
+  Sterling Grove. Sterling Grove ({1}, sac) finds Wild Pair to top.
+
+## Goldfish facts the models rest on (verified in code by the research agents)
+* Opponent never attacks, blocks or casts (`Combat.cpp` has no blocker code; `OpponentDeck.h`). Trample,
+  flying, deathtouch, first strike, "can't block" are inert. Opponent creatures still exist: scheduled spawns
+  + gift tokens; they are targets and they defeat the free-turn lock (`core/FreeTurns.h`).
+* Own life reaching 0 does NOT lose the game unless the deck arms `life_cost_live`
+  (`GoldFishRunner.cpp:2534-2572`) -> Griselbrand's param must arm it (then Ancient Tomb can kill too).
+* Ancient Tomb's 2 damage is a plain life change in an unarmed deck (`ManaPayment.cpp:773`); Gisela's halving
+  and Elderscale's floor need a shared damage-to-self funnel.
+* Provider routing: as-is the deck would route to `StorageLandsProvider` (green storage land detection,
+  `DecisionProviders.cpp:40120-40125`, returns at 40841). Needs `WildPairProvider` routed ABOVE it.
+
+## Per-card status
+
+| card | tier | model (summary) | batch | status |
+|---|---|---|---|---|
+| Wild Pair | 3 | `cast_creature_enter_tutor_same_total_pt`; resolver at both cast sites between watchers and own-ETB; live P+T (LKI if gone); one search pin slot per Wild Pair (rank among distinct names, or decline); `ShuffleAfterSearch`; correct cast-from-hand test | B3 | designed |
+| Phyrexian Dreadnought | 3 | `etb_sacrifice_unless_sac_total_power 12` in `FireOwnEtbTriggers`; per-event sac-set pin list (champion_pins shape); simultaneous sacrifice then deaths; identity/readiness/minimality folds (keep supersets adding Ashen Rider) | B3 | designed |
+| Hunted Horror | 2 | `etb_opp_creates_tokens 2` 3/3 green Centaur, protection from black (new protection colour mask + source check); gift site passes colour/keywords | B1 | designed |
+| Rhonas the Indomitable | 2 | `attack_requires_other_power 4` in `CanAttackFull` (both overloads; per-permanent/deck flag for speed); Nylea pump params + `target_pump_excludes_self` | B1 | designed |
+| Subterranean Hangar | 1 | Rushwood Grove entry with B (data only) | B1 | designed |
+| Ashen Rider | 2-3 | `etb_exile_target_permanent` + `dies_exile_target_permanent` on Ulamog's cast-trigger target machinery generalised to enter/dies, protection+shroud aware, per-instance rank digits; add to `DeckMayLockOpponent` | B4 | designed |
+| Griselbrand | 2-3 | `PermAbilityMode::PayLifeDraw` (7/7), no tap/mana, breakpoint site 10 like ActivatedDig; arms `life_cost_live`; fold: never activate at exactly 7 life (certain loss) | B2 | designed |
+| Iona, Shield of Emeria | 1 | colour choice + restriction inert (opponent never casts); empty params; viewer not surfaced (all options equivalent) | B1 | designed |
+| Gisela, Blade of Goldnight | 2-3 | `damage_to_opponents_doubled` + `damage_to_self_prevent_half` via a `DamageEvents.h` helper at both combat loops, the projection, the Tomb sites; deck flag | B2 | designed |
+| Arbiter of Knollridge | 2 | `etb_each_player_life_becomes_highest` beside `etb_life_floor` (gain-only for whoever is lower) | B1 | designed |
+| Serra's Emissary | 3 | `etb_choose_card_type_protection`; `Permanent::chosen_card_type`; engine folds unobservable types; Land prevents Ancient Tomb damage (`EffectiveTapSelfDamage`); Creature blocks our creature-source targeting; NEW viewer type `choose_card_type` | B4 | designed |
+| Elderscale Wurm (existing) | 2 | ongoing damage floor NOT inert here (Ancient Tomb) -> `damage_life_floor 7` via the shared helper; fix stale bracket note | B2 | designed |
+| Enlightened Tutor, Sterling Grove, Lotus Bloom, Gemstone Mine, Tendo Ice Bridge, depletion lands, Rushwood Grove, Hollow Trees, Ancient Tomb | 1 | verified OK for this deck (lands_mana.md). Peat Bog / Remote Farm oracle_text refreshed to current wording (play-neutral). | B1 | verified |
+
+## Viewer decisions (2c-ter)
+
+| card | choice | bucket | wiring |
+|---|---|---|---|
+| Wild Pair | which creature to fetch (or decline) | A | existing `tutor` decision (Garruk emblem `tutor_etb` row) |
+| Phyrexian Dreadnought | which creatures to sacrifice (or sacrifice it) | A | existing `dragon` multi-pick (Sin's harvest) |
+| Ashen Rider | exile target permanent (enter and dies) | A | existing board-click `target` |
+| Serra's Emissary | choose a card type | **B** | NEW `choose_card_type` (clone of `creature_type`): chooser hook, emitter, GUI branch, DECISIONS.md row, audit manifest row |
+| Iona | choose a colour | inert | not surfaced (every colour equivalent; opponent never casts) -- disclosed |
+| Rhonas | pump target | A | Nylea route (`target`) |
+| Griselbrand | activate (pay 7, draw 7) | A | board activation; needs `PermAbilityLabelFor` label |
+| Enlightened Tutor / Sterling Grove | tutor target | A | plan variants (`tutor_target`), default TutorCandidates returns all |
+| Hunted Horror | "target opponent" | none | one opponent (2HG heads unobserved) |
+| Gisela, Arbiter | none | -- | -- |
+
+## Provider design -- `WildPairProvider : DeckProvider`
+* Routed in `SelectDecisionProvider` ABOVE `storage_lands`, signature OR-ing gated params of several cards
+  (Wild Pair's `cast_creature_enter_tutor_same_total_pt`, Dreadnought's
+  `etb_sacrifice_unless_sac_total_power`), never a land.
+* `Certificate()` -> NotAssessed (state what would be checked: a proven-winless certificate over the
+  pairing graph is a later Stage-5 perf item).
+* Hooks (classification):
+  * `StorageActivationAmount` -> PlanExact (USER's Storage Lands ruling: "You need to choose the amount and
+    that should just be based on what you need to cast"). PROVISIONAL per-deck default, surfaced.
+  * `RestrictedSecondMainLive` -> live when Griselbrand's activation is legal after combat (lifelink) or a
+    castable Dreadnought could sacrifice creatures that just attacked. Main-1 vs main-2 is USER-owned:
+    PROVISIONAL default ON, surfaced.
+  * Serra's Emissary type menu: engine folds unobservable types (sound); provider drops the folded
+    "inert type" option because Land weakly dominates it in this list (sound, ON, justified in code; stops
+    being sound if a card that a land/other type could target is added). Creature stays.
+  * Ashen Rider target ORDER: opponent permanents first (ordering only, no prune; restricting to opponent
+    targets would be lossy -> not done).
+  * Wild Pair fetch ORDER: by total-specific value (ordering only). Optional lossy prune of a duplicate-legend
+    fetch (2nd Rhonas/Gisela/Griselbrand/Iona dies to the legend rule) -- NOT done (lossy, USER).
+  * Dreadnought sac-set ORDER only.
+  * TutorCandidates: default (all legal). Cast order: none (USER decision). Discard buckets: Stage 5i (CPU
+    phase evidence). Mulligan: USER, last.
+
+## Batches (serial integration; each commits + pushes the wip branch)
+* **B1** data + provider + simple cards: all 11 cards.json entries, Hangar, Peat Bog/Remote Farm wording,
+  Elderscale note, `WildPairProvider` + routing, Rhonas, Hunted Horror protection, Arbiter, Iona; scryfall
+  snapshot rows for new cards; cost audit.
+* **B2** life & damage: Gisela, Elderscale floor, Ancient Tomb funnel, Griselbrand PayLifeDraw + life_cost_live
+  + provider second-main hook.
+* **B3** Wild Pair + Dreadnought: cast-from-hand test, resolver, P+T filter, pins, simultaneous sac,
+  DeckUsesSecondMain/second-main.
+* **B4** Ashen Rider + Serra's Emissary (+ Wild Pair put carrying their choices), new viewer type.
+* Then unit tests + scenarios (written, not built), 2d adversarial review, 2d-bis.
+
+## PROVISIONAL deferrals / defaults (USER decisions, surfaced)
+1. Wild Pair: no priority window between trigger and resolution (Rhonas pump in response) -- provably inert
+   for this list (no total = entrant + 2).
+2. Dreadnought/Wild Pair trigger order not offered to the human (other order never better).
+3. Iona colour choice not surfaced in the viewer (inert).
+4. Gisela: noncombat damage sites to the opponent not routed (no such source in this list).
+5. Storage activation amount = PlanExact (default taken).
+6. Griselbrand/Dreadnought restricted second main ON (default taken).
+
+## Commits
+* `14d7dac3d` decks: add Wild Pair decklist
+
+## CPU-phase work list (in order, when the box frees)
+1. `./build.sh` (mtg + mtg-analyze) and `./build.sh release -- --target mtg-test`; fix build errors.
+2. Run the new unit tests + scenarios; fix.
+3. Stage 3 coverage re-run; `audit_card_fields.py`; `audit_viewer_decisions.py --no-sweep`.
+4. Stage 4 baseline profile (`analyze_deck.py --no-rebuild`); 4a `provider_audit.py --check`.
+5. Smoke byte-identity for every other deck (shared-code changes: cast_from_hand, damage helper, protection,
+   CanAttackFull) -- expect play-changed only where rules fixes apply; classify.
+6. Stage 5 (5a-5i), 5c2 tie-break check, 5d claude-play sweep, 5h viewer surface, 5j suite cost gate.
