@@ -1294,6 +1294,7 @@ enum Slot : int
     MANAMORPHOSE_HOLD_BLUE,   // MTG_MANAMORPHOSE_HOLD_BLUE: any-combination ritual float (Manamorphose) reserves only BLUE pips from the hand; another colour only when the current line's bill needs it now. USER 2026-12-24 recommendation, DEFAULT ON
     SCRY_TWIN_SINGLE_FOLD,    // MTG_SCRY_TWIN_SINGLE_FOLD: no cast-scry twins when the provider's ScrySingleCandidate leaves one disposition (each twin clamps to the base). SOUND identity fold, DEFAULT ON
     CANTRIPS_PROBE_LIFE,      // MTG_CANTRIPS_PROBE_LIFE: Cantrips casts Gitaxian Probe paying life only (no {U}/life payment branch; USER rule: no branching on mana). DEFAULT ON
+    WILDPAIR_BUCKET_DISCARD,  // MTG_WILDPAIR_BUCKET_DISCARD  Wild Pair: the USER-ruled (2026-12-25, + three addenda) cleanup-discard buckets -- one Wild Pair (hand + battlefield) or one tutor stand-in, two entrants, mana to 6 by missing colour then yield, expensive targets shed (WildPairProvider::CleanupDiscardCandidates). DEFAULT ON (USER-directed); =0 -> the generic max-MV ranking
     COUNT
 };
 
@@ -2532,6 +2533,7 @@ inline const char* Name(int slot)
         "MTG_MANAMORPHOSE_HOLD_BLUE",
         "MTG_SCRY_TWIN_SINGLE_FOLD",
         "MTG_CANTRIPS_PROBE_LIFE",
+        "MTG_WILDPAIR_BUCKET_DISCARD",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

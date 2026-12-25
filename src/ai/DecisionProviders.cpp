@@ -24065,6 +24065,408 @@ std::vector<int> StorageLandsProvider::CleanupDiscardCandidates(
     return ranked;
 }
 
+// ---- WildPairProvider::CleanupDiscardCandidates -- the cleanup-discard BUCKETS (MTG_WILDPAIR_BUCKET_DISCARD) ----------
+// The USER's ruling (2026-12-25), VERBATIM: "we should keep 1 wild pair between hand and battlefield (duplicates are not
+// worth it and tutors can take the place of a missing one) and often discard the expensive cards. We should keep mana
+// sources with the idea to spend either 6 or more mana in one turn, but we also need to keep at least two critters to play
+// after dropping Wild Pair, usually Dreadnought. Hunted Horror or Rhonas which get significant bonuses from Wild Pair being
+// active. So if we have to trim mana slightly to fit those in hand we probably should."
+// Addenda (USER 2026-12-25), VERBATIM: "In addition if mana is tight we should keep more multi mana sources to mitigate."
+// -- "Naturally also trying our best to get the required colours, especially green and black." -- "Though we might be
+// able to drop black if our sources do not include Hunted Horror."
+// (Supersedes the 5i PROPOSAL in docs/design/analysis-Wild Pair.md.) Every role is read off the card's PARAMS through its
+// definition (a hand card is a name-only placeholder), keyed exactly as WildPairProvider::CastOrderRank keys them.
+//
+// THE BUCKETS (quota-first, board netted first, analyze-deck 5i):
+//   WILD PAIR   quota 1 counting hand + battlefield. With one on our battlefield every hand copy is extra; with none, the
+//               first hand copy is kept. Extra copies are the FIRST discards ("duplicates are not worth it").
+//   STAND-IN    with no Wild Pair in hand or on the battlefield, ONE tutor that can find it ("tutors can take the place of a
+//               missing one"): Enlightened Tutor (tutor_to_top, an Enchantment type) or Sterling Grove (sac_tutor_top_types
+//               Enchantment), the cheaper first (Enlightened Tutor {W} before Sterling Grove {G}{W} + {1}); a Sterling Grove
+//               already on our battlefield IS the stand-in (net of board). Every other tutor is extra.
+//   ENTRANTS    at least TWO of Phyrexian Dreadnought / Hunted Horror / Rhonas, counted in HAND (they are cast after Wild
+//               Pair): a name not yet kept (and, for the legendary Rhonas, not on our battlefield) first, then Dreadnought >
+//               Hunted Horror > Rhonas ("usually Dreadnought"). AGENT READING: distinct names first, because each entrant
+//               fetches a different pairing class (24 / 14 / 10) and a second copy of the same entrant needs another of its
+//               class still in the library. A duplicate Rhonas is still an entrant (cast beside Wild Pair it fetches a 10;
+//               the legend rule then bins one), so it ranks last rather than dead.
+//   MANA        lands + Lotus Bloom, aimed at spending 6+ mana in one turn (Wild Pair is 6), counting board + hand. Board
+//               capacity counts each source as StorageLandsProvider's SlLandYield does (a storage land its counters + 1, a
+//               depletion land / Ancient Tomb 2, Gemstone Mine / Tendo Ice Bridge 1) plus a Lotus Bloom's 3 (on the
+//               battlefield or suspended). A HAND source: a storage land 2 (AGENT READING: it enters tapped and banks a
+//               counter before it is tapped -- "storage lands with/able to bank counters"), a depletion land / Ancient Tomb
+//               its produces_amount (2), Lotus Bloom 3, any other mana land 1. The order is a greedy pick, each step taking
+//               the source that best (1) covers a MISSING colour pip of the kept spells, green before black on a tie
+//               ("especially green and black"), (2) yields more mana ("if mana is tight we should keep more multi mana
+//               sources"), (3) produces a colour the kept spells use at all (a spare green source outranks a spare black
+//               one when no Hunted Horror is kept: "we might be able to drop black if our sources do not include Hunted
+//               Horror"), (4) hand order. The QUOTA is the prefix that reaches 6 mana AND covers every pip a source can
+//               still cover; the rest is overflow, shed in reverse pick order. Colour coverage outranks the multi-mana
+//               preference only while a needed pip is missing. AGENT READING on "tight": the yield key applies in every
+//               state, not only when the board + hand capacity is at or below 6, because no list card would want a
+//               single-mana land over a multi-mana one for any other reason than its colour, which key (1) and (3) price.
+//               The NEED is the colour pips of the spells actually kept: Wild Pair's {G}{G} while none is on our
+//               battlefield (held, tutored for, or still to draw), each kept entrant's (Hunted Horror {B}{B}, Rhonas {G}),
+//               the kept stand-in's own ({W} / {G}{W}) -- the per-colour MAXIMUM over them (each spell castable). Supply
+//               assigns each source's whole yield to ONE colour it makes (the colour with the largest deficit; a Lotus
+//               Bloom any colour), board first.
+//   EXPENSIVE   every other creature of 6+ mana (the Wild Pair fetch targets): the usual discards ("often discard the
+//               expensive cards"), in the old proposal's order: Arbiter of Knollridge, Iona, Serra's Emissary, Elderscale
+//               Wurm, Ashen Rider, Gisela, Griselbrand. DISTANCE-TO-PLAYABLE (5i rule 4; the "often", not "always"): one
+//               castable NEXT turn -- its mana value within the board capacity plus the best hand land's yield, and each of
+//               its colour pips within the board's capacity in that colour -- is kept over the mana overflow.
+// SHED ORDER (first shed first): extra Wild Pairs, lands that make no mana, expensive cards not castable next turn, extra
+// tutors (Sterling Grove before Enlightened Tutor), anything unrecognised (an off-list card), the mana overflow (reverse
+// pick order: single-mana lands first), expensive cards castable next turn, extra entrants (Rhonas, then Hunted Horror,
+// then Dreadnought; a repeated name first), then the keep set backwards: the mana quota (reverse pick order), the two
+// entrants, the Wild Pair / stand-in. "So if we have to trim mana slightly to fit those in hand we probably should": the
+// mana quota sheds before the two entrants.
+// ONE index per consultation through CleanupDiscardRankingWithOrder (5i rule 5: the staged-card and required-piece
+// protections stay engine-enforced). Not prefix-stable (the quotas and the colour need read the hand), so the engine
+// re-ranks after every shed. DEFAULT ON (USER-directed); =0 -> the generic max-MV ranking. Per-job heurarm lever, so the
+// bucket A/B vs generic pools in one batch.
+bool WildPairProvider::BucketDiscardOn()
+{
+    static const bool on = EnvOn("MTG_WILDPAIR_BUCKET_DISCARD", true);   // DEFAULT ON (USER-directed); =0 -> generic
+    return heurarm::Flag(heurarm::WILDPAIR_BUCKET_DISCARD, on);
+}
+
+bool WildPairProvider::CleanupDiscardShedStable() const { return !BucketDiscardOn(); }
+
+namespace
+{
+constexpr int kWpManaTarget = 6;   // Wild Pair's mana value: "spend either 6 or more mana in one turn"
+constexpr int kWpColours    = 5;   // W U B R G (Color order; Colorless is never a need)
+constexpr int kWpGreen = 4, kWpBlack = 2;
+
+int WpColourIndex(Color c)
+{
+    switch (c)
+    {
+        case Color::White: return 0;
+        case Color::Blue:  return 1;
+        case Color::Black: return 2;
+        case Color::Red:   return 3;
+        case Color::Green: return 4;
+        default: break;
+    }
+    return -1;
+}
+
+bool WpIsWildPair(const CardDefinition* d) { return d != nullptr && d->params.cast_creature_enter_tutor_same_total_pt; }
+
+// A tutor that can put Wild Pair (an Enchantment) on top.
+bool WpFindsWildPair(const CardDefinition* d)
+{
+    if (d == nullptr) { return false; }
+    auto has_ench = [](const std::vector<std::string>& v)
+    { return std::find(v.begin(), v.end(), "Enchantment") != v.end(); };
+    const CardParams& p = d->params;
+    return (p.tutor_to_top && (p.tutor_types.empty() || has_ench(p.tutor_types))) || has_ench(p.sac_tutor_top_types);
+}
+
+// 0 Dreadnought, 1 Hunted Horror, 2 Rhonas; -1 not an entrant ("usually Dreadnought").
+int WpEntrantRank(const CardDefinition* d)
+{
+    if (d == nullptr || !d->card.IsCreature()) { return -1; }
+    const CardParams& q = d->params;
+    if (q.etb_sacrifice_unless_sac_total_power > 0) { return 0; }
+    if (q.etb_opp_creates_tokens > 0)               { return 1; }
+    if (q.attack_requires_other_power > 0)          { return 2; }
+    return -1;
+}
+
+// The old proposal's expensive order (lower = shed first); -1 not an expensive card.
+int WpExpensiveRank(const CardDefinition* d)
+{
+    if (d == nullptr || !d->card.IsCreature() || WpEntrantRank(d) >= 0) { return -1; }
+    const CardParams& q = d->params;
+    if (q.etb_each_player_life_becomes_highest)                  { return 0; }   // Arbiter of Knollridge
+    if (q.opponents_cant_cast_chosen_color)                      { return 1; }   // Iona
+    if (q.etb_choose_card_type_protection)                       { return 2; }   // Serra's Emissary
+    if (q.etb_life_floor > 0 || q.damage_life_floor > 0)         { return 3; }   // Elderscale Wurm
+    if (q.etb_exile_target_permanent > 0)                        { return 4; }   // Ashen Rider
+    if (q.damage_to_opponents_doubled || q.damage_to_self_prevent_half) { return 5; }   // Gisela
+    if (q.pay_life_draw_life > 0)                                { return 6; }   // Griselbrand
+    return d->card.m_mana_cost.ManaValue() >= 6 ? 7 : -1;                        // an off-list fat creature
+}
+
+// A hand card's mana as a source (0 = not a mana source; a land making no mana is 0 too).
+int WpHandYield(const CardDefinition* d)
+{
+    if (d == nullptr) { return 0; }
+    const CardParams& p = d->params;
+    if (d->card.IsLand())
+    {
+        if (p.produces.empty() && p.sac_for_mana_amount <= 0) { return 0; }
+        if (p.storage_land) { return 2; }   // AGENT READING: banks a counter before it is tapped
+        return std::max({ 1, p.produces_amount, p.sac_for_mana_amount });
+    }
+    if (!d->card.IsCreature() && p.sac_for_mana_amount > 0) { return p.sac_for_mana_amount; }   // Lotus Bloom
+    return 0;
+}
+
+// The colours a source can make (a bit per WpColourIndex); a sacrifice-for-mana source with no colour list (Lotus Bloom)
+// makes any one colour.
+unsigned WpColourMask(const CardDefinition* d)
+{
+    if (d == nullptr) { return 0u; }
+    unsigned m = 0u;
+    for (Color c : d->params.produces) { const int k = WpColourIndex(c); if (k >= 0) { m |= 1u << k; } }
+    if (m == 0u && d->params.produces.empty() && d->params.sac_for_mana_amount > 0) { m = (1u << kWpColours) - 1u; }
+    return m;
+}
+
+std::array<int, kWpColours> WpPips(const CardDefinition* d)
+{
+    std::array<int, kWpColours> a{};
+    if (d == nullptr) { return a; }
+    const ManaCost& mc = d->card.m_mana_cost;
+    a = { mc.white, mc.blue, mc.black, mc.red, mc.green };
+    return a;
+}
+
+// The colour (of `mask`) with the largest deficit; ties to green, then black, then W R U. -1 when no deficit.
+int WpBestColour(unsigned mask, const std::array<int, kWpColours>& deficit)
+{
+    static const int kPref[kWpColours] = { kWpGreen, kWpBlack, 0, 3, 1 };
+    int best = -1;
+    for (int c : kPref)
+    {
+        if (!(mask & (1u << c)) || deficit[static_cast<std::size_t>(c)] <= 0) { continue; }
+        if (best < 0 || deficit[static_cast<std::size_t>(c)] > deficit[static_cast<std::size_t>(best)]) { best = c; }
+    }
+    return best;
+}
+
+// Assign `amount` mana of one colour of `mask` against the deficit; returns the pips it covered.
+int WpAssign(unsigned mask, int amount, std::array<int, kWpColours>& deficit)
+{
+    const int c = WpBestColour(mask, deficit);
+    if (c < 0) { return 0; }
+    const int got = std::min(amount, deficit[static_cast<std::size_t>(c)]);
+    deficit[static_cast<std::size_t>(c)] -= got;
+    return got;
+}
+}   // namespace
+
+std::vector<int> WildPairProvider::BucketShedOrder(const GameState& s)
+{
+    const int me = s.active_player_index;
+    const Player& ap = s.players[static_cast<std::size_t>(me)];
+    const int n = static_cast<int>(ap.hand.size());
+    auto at = [](int i) { return static_cast<std::size_t>(i); };
+    auto def_of = [](const Card& c) { return CardDatabase::Instance().LookupCached(c); };
+
+    // ---- board census (net of board) ------------------------------------------------------------------------------
+    bool board_wp = false, board_standin = false;
+    int board_cap = 0;
+    std::array<int, kWpColours> board_colour_cap{};   // per colour: every board source that can make it, at its yield
+    struct BoardSrc { unsigned mask; int amount; };
+    std::vector<BoardSrc> board_src;
+    std::vector<std::string> board_legends;
+    auto add_board_src = [&](unsigned mask, int amount)
+    {
+        if (amount <= 0) { return; }
+        board_cap += amount;
+        board_src.push_back({ mask, amount });
+        for (int c = 0; c < kWpColours; ++c) { if (mask & (1u << c)) { board_colour_cap[at(c)] += amount; } }
+    };
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = def_of(p.card);
+        if (d == nullptr) { continue; }
+        if (WpIsWildPair(d)) { board_wp = true; }
+        if (!d->params.sac_tutor_top_types.empty() && WpFindsWildPair(d)) { board_standin = true; }   // Sterling Grove
+        if (d->card.HasSupertype(Supertype::Legendary)) { board_legends.push_back(p.card.m_name.str()); }
+        if (p.card.IsLand()) { add_board_src(WpColourMask(d), SlLandYield(p, d)); }
+        else if (!d->card.IsCreature() && d->params.sac_for_mana_amount > 0)
+        { add_board_src(WpColourMask(d), d->params.sac_for_mana_amount); }
+    }
+    for (const SuspendedCard& sc : ap.suspended_cards)
+    {
+        const CardDefinition* d = def_of(sc.card);
+        if (d != nullptr && d->params.sac_for_mana_amount > 0 && sc.arrive_turn >= 0)
+        { add_board_src(WpColourMask(d), d->params.sac_for_mana_amount); }
+    }
+
+    // ---- partition the hand -----------------------------------------------------------------------------------------
+    std::vector<const CardDefinition*> defs(at(n), nullptr);
+    for (int i = 0; i < n; ++i) { if (!ap.hand[at(i)].m_is_staged) { defs[at(i)] = def_of(ap.hand[at(i)]); } }
+    std::vector<int> wps, tutors, entrants, sources, expensive, nomana, others;
+    for (int i = 0; i < n; ++i)
+    {
+        if (ap.hand[at(i)].m_is_staged) { continue; }   // CleanupDiscardRankingWithOrder protects it
+        const CardDefinition* d = defs[at(i)];
+        if (d == nullptr)                       { others.push_back(i); }
+        else if (WpIsWildPair(d))               { wps.push_back(i); }
+        else if (WpFindsWildPair(d))            { tutors.push_back(i); }
+        else if (WpEntrantRank(d) >= 0)         { entrants.push_back(i); }
+        else if (WpHandYield(d) > 0)            { sources.push_back(i); }
+        else if (d->card.IsLand())              { nomana.push_back(i); }
+        else if (WpExpensiveRank(d) >= 0)       { expensive.push_back(i); }
+        else                                    { others.push_back(i); }
+    }
+
+    // ---- WILD PAIR / STAND-IN ---------------------------------------------------------------------------------------
+    int standin = -1;   // the kept Wild Pair or tutor (hand index)
+    std::vector<int> extra_wp, extra_tutors;
+    if (!board_wp && !wps.empty()) { standin = wps.front(); }
+    for (int i : wps) { if (i != standin) { extra_wp.push_back(i); } }
+    // The tutors, the stand-in preference first: the cheaper (Enlightened Tutor {W} before Sterling Grove's {G}{W} + {1}).
+    std::stable_sort(tutors.begin(), tutors.end(), [&](int a, int b)
+    {
+        auto cost = [&](int i)
+        {
+            const CardDefinition* d = defs[at(i)];
+            return d->card.m_mana_cost.ManaValue() + (d->params.sac_tutor_top_types.empty() ? 0 : 1);
+        };
+        return cost(a) < cost(b);
+    });
+    const bool need_standin = !board_wp && wps.empty() && !board_standin;
+    if (need_standin && !tutors.empty()) { standin = tutors.front(); }
+    for (int i : tutors) { if (i != standin) { extra_tutors.push_back(i); } }
+
+    // ---- ENTRANTS: two kept, distinct names first, Dreadnought > Hunted Horror > Rhonas -----------------------------
+    std::vector<int> ent_order;
+    {
+        std::vector<int> pool = entrants;
+        std::vector<std::string> seen = board_legends;   // a legend on our battlefield is not a fresh name
+        while (!pool.empty())
+        {
+            std::size_t best = 0;
+            auto key = [&](int i)
+            {
+                const std::string nm = ap.hand[at(i)].m_name.str();
+                const bool fresh = std::find(seen.begin(), seen.end(), nm) == seen.end();
+                return std::make_tuple(fresh ? 0 : 1, WpEntrantRank(defs[at(i)]), i);
+            };
+            for (std::size_t k = 1; k < pool.size(); ++k) { if (key(pool[k]) < key(pool[best])) { best = k; } }
+            seen.push_back(ap.hand[at(pool[best])].m_name.str());
+            ent_order.push_back(pool[best]);
+            pool.erase(pool.begin() + static_cast<std::ptrdiff_t>(best));
+        }
+    }
+    const std::size_t ent_quota = std::min<std::size_t>(2, ent_order.size());
+    std::vector<int> ent_kept(ent_order.begin(), ent_order.begin() + static_cast<std::ptrdiff_t>(ent_quota));
+    std::vector<int> ent_extra(ent_order.begin() + static_cast<std::ptrdiff_t>(ent_quota), ent_order.end());
+
+    // ---- MANA: the colour need of the kept spells, then the greedy pick -----------------------------------------------
+    std::array<int, kWpColours> need{};
+    auto need_of = [&](const CardDefinition* d)
+    {
+        const std::array<int, kWpColours> pips = WpPips(d);
+        for (int c = 0; c < kWpColours; ++c) { need[at(c)] = std::max(need[at(c)], pips[at(c)]); }
+    };
+    if (!board_wp)
+    {
+        // Wild Pair is still to be cast (held, tutored for, or drawn): its {G}{G}. The held copy's own definition when
+        // there is one, else the printed card's.
+        const CardDefinition* wp = standin >= 0 && WpIsWildPair(defs[at(standin)]) ? defs[at(standin)]
+                                                                                    : CardDatabase::Instance().Lookup("Wild Pair");
+        if (wp != nullptr) { need_of(wp); } else { need[at(kWpGreen)] = std::max(need[at(kWpGreen)], 2); }
+    }
+    if (standin >= 0 && !WpIsWildPair(defs[at(standin)])) { need_of(defs[at(standin)]); }
+    for (int i : ent_kept) { need_of(defs[at(i)]); }
+
+    std::array<int, kWpColours> deficit = need;
+    // Board supply first: single-colour sources, then the flexible ones (so a wildcard lands where it is needed).
+    for (int pass = 0; pass < 2; ++pass)
+    {
+        for (const BoardSrc& b : board_src)
+        {
+            const bool single = std::popcount(b.mask) <= 1;
+            if (single == (pass == 0)) { WpAssign(b.mask, b.amount, deficit); }
+        }
+    }
+
+    std::vector<int> mana_order;   // the greedy pick order (best first)
+    std::size_t mana_quota = 0;
+    {
+        std::vector<int> pool = sources;
+        int cap = board_cap;
+        bool quota_open = true;
+        while (!pool.empty())
+        {
+            std::size_t best = 0;
+            auto key = [&](int i)
+            {
+                const CardDefinition* d = defs[at(i)];
+                const unsigned mask = WpColourMask(d);
+                const int yield = WpHandYield(d);
+                std::array<int, kWpColours> trial = deficit;
+                const int covered = WpAssign(mask, yield, trial);
+                const bool green = covered > 0 && trial[at(kWpGreen)] < deficit[at(kWpGreen)];
+                bool useful = false;
+                for (int c = 0; c < kWpColours; ++c) { if ((mask & (1u << c)) && need[at(c)] > 0) { useful = true; } }
+                // Larger is better on every term but the index.
+                return std::make_tuple(covered, green ? 1 : 0, yield, useful ? 1 : 0, -i);
+            };
+            for (std::size_t k = 1; k < pool.size(); ++k) { if (key(pool[k]) > key(pool[best])) { best = k; } }
+            const int pick = pool[best];
+            const CardDefinition* d = defs[at(pick)];
+            const int covered = WpAssign(WpColourMask(d), WpHandYield(d), deficit);
+            if (quota_open)
+            {
+                // The quota stops once 6 mana is reached and no remaining pip can be covered (this pick covered none).
+                if (cap >= kWpManaTarget && covered == 0) { quota_open = false; }
+                else { cap += WpHandYield(d); ++mana_quota; }
+            }
+            mana_order.push_back(pick);
+            pool.erase(pool.begin() + static_cast<std::ptrdiff_t>(best));
+        }
+    }
+
+    // ---- EXPENSIVE: castable next turn or not ---------------------------------------------------------------------------
+    int best_drop = 0;
+    for (int i : sources) { if (defs[at(i)]->card.IsLand()) { best_drop = std::max(best_drop, WpHandYield(defs[at(i)])); } }
+    std::stable_sort(expensive.begin(), expensive.end(), [&](int a, int b)
+    { return WpExpensiveRank(defs[at(a)]) < WpExpensiveRank(defs[at(b)]); });
+    std::vector<int> exp_far, exp_near;
+    for (int i : expensive)
+    {
+        const CardDefinition* d = defs[at(i)];
+        bool castable = d->card.m_mana_cost.ManaValue() <= board_cap + best_drop;
+        const std::array<int, kWpColours> pips = WpPips(d);
+        for (int c = 0; c < kWpColours && castable; ++c) { if (pips[at(c)] > board_colour_cap[at(c)]) { castable = false; } }
+        (castable ? exp_near : exp_far).push_back(i);
+    }
+
+    // ---- the shed order, first shed first -------------------------------------------------------------------------------
+    std::vector<int> shed;
+    shed.reserve(at(n));
+    auto put_all = [&](const std::vector<int>& v) { for (int i : v) { shed.push_back(i); } };
+    auto put_rev = [&](const std::vector<int>& v) { for (auto it = v.rbegin(); it != v.rend(); ++it) { shed.push_back(*it); } };
+    put_all(extra_wp);
+    put_all(nomana);
+    put_all(exp_far);
+    put_rev(extra_tutors);   // the stand-in preference reversed: Sterling Grove before Enlightened Tutor
+    put_all(others);
+    put_rev(std::vector<int>(mana_order.begin() + static_cast<std::ptrdiff_t>(mana_quota), mana_order.end()));
+    put_all(exp_near);
+    put_rev(ent_extra);
+    put_rev(std::vector<int>(mana_order.begin(), mana_order.begin() + static_cast<std::ptrdiff_t>(mana_quota)));
+    put_rev(ent_kept);
+    if (standin >= 0) { shed.push_back(standin); }
+    return shed;
+}
+
+std::vector<int> WildPairProvider::CleanupDiscardCandidates(
+    const GameState& s, const std::vector<std::string>* required_pieces) const
+{
+    if (!BucketDiscardOn() || s.players[static_cast<std::size_t>(s.active_player_index)].hand.empty())
+    { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
+    std::vector<int> ranked = CleanupDiscardRankingWithOrder(s, required_pieces, BucketShedOrder(s));
+    if (ShedStats::Enabled())
+    {
+        const std::vector<int> gen = GenericProvider::CleanupDiscardCandidates(s, required_pieces);
+        ShedStats::CountPolicy(!ranked.empty() && !gen.empty() && ranked.front() != gen.front());
+    }
+    if (ranked.size() > 1) { ranked.resize(1); }
+    return ranked;
+}
+
 // ---- Goblins ---------------------------------------------------------------
 
 // Defer the creature-sac outlets (Siege-Gang damage / Pashalik tokens / Skirk's sac-for-mana and its

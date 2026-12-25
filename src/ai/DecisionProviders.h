@@ -5356,6 +5356,22 @@ public:
     // it would be lossy -- a USER decision).
     void CardTypeProtectionOrder(const GameState& s, int controller, int inert_rep,
                                  std::vector<int>& menu) const override;
+    // THE CLEANUP-DISCARD BUCKETS (USER ruling 2026-12-25 + three addenda, VERBATIM in DecisionProviders.cpp above
+    // WildPairProvider::BucketDiscardOn; supersedes the ledger's 5i proposal). Quota-first, board netted first: ONE Wild
+    // Pair counting hand + battlefield (extra copies shed first), else ONE tutor that finds it as the stand-in; TWO
+    // entrants in hand (Dreadnought > Hunted Horror > Rhonas, distinct names first); mana aimed at 6 in one turn, picked
+    // by missing colour pip of the kept spells (green before black; black only when Hunted Horror is kept), then yield
+    // (multi-mana sources over single), and it yields to the two entrants; the expensive Wild Pair targets are the usual
+    // discards (one castable next turn is kept over the mana overflow). ONE index through CleanupDiscardRankingWithOrder.
+    // MTG_WILDPAIR_BUCKET_DISCARD (heurarm WILDPAIR_BUCKET_DISCARD), DEFAULT ON (USER-directed); =0 -> the generic
+    // max-MV ranking. Not prefix-stable while on (the quotas read the hand).
+    static bool BucketDiscardOn();
+    std::vector<int> CleanupDiscardCandidates(
+        const GameState& s, const std::vector<std::string>* required_pieces) const override;
+    bool CleanupDiscardShedStable() const override;
+    // The full shed order (most expendable first; staged cards omitted), before the engine's protections. Exposed for
+    // the unit tests.
+    static std::vector<int> BucketShedOrder(const GameState& s);
 };
 
 class CycloneProvider : public DeckProvider
