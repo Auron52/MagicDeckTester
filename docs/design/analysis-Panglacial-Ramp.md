@@ -42,6 +42,23 @@ the Deathless, with Panglacial Wurms cast from the library during a search. The 
 
 See the end of this file for what was built and tested.
 
+## Claude-play sweep
+- commit: `b094204c1` (before the speed folds and the rebase)
+- seeds: 970001-970018 games: 18 (all won, T5-T7; six Opus players, `logs/panglacial/sweep/P1..P6.md`)
+- flags: 4 unresolved
+  - Line-payer restart asks a human prompt twice and leaves phantom events: fix `0551f08c3`, not yet compiled
+  - Human menu takes 50-200 CPU-s on some boards: bound `10f57e7bf`, not yet compiled
+  - Human payment holds a float the untapped lands still make (taps one land too many): fix `851bb6c3e`, not yet compiled
+  - Farewell then Debt X=2 is labelled DROPS though 12 floated mana pays both (970015); Debt first is offered and better. Not traced
+- Wording fixed: the library-cast prompt, and the name of a fetchland cracked at the land drop. Cosmetic, open: that route logs no search event.
+- Not exercised: Merciless Eviction (sideboard).
+
+## Checkpoint 2026-12-25 06:10 UTC (parent session)
+- **Branches:** `panglacial-wurm` (776a57825) is the measurement tree for the speed folds; `panglacial-next` = the same rebased onto origin 461e7e8bc plus the three human-play fixes and the opponent's-turn Wurm (072ec81cd). Land from `panglacial-next`.
+- **Speed folds:** the review (`review-perf.md`) found the ramp-twin fold ran after the breakpoint variants recorded their base index, which loses lines at every budget; it now runs before (776a57825), pinned by a test.
+- **Running:** build + unit + scenarios (`panglacial-wurm/logs/panglacial/build6.log`), then the 2,910-game replay of other decks and the 80 "after" games (`games2.log`; "before" is `games1.log`: d3 5.775 / 158 CPU-s, d5 5.875 / 177 CPU-s).
+- **Next:** (1) act on `panglacial-next/logs/panglacial/review-next.md`, build it (`build_next.sh`), run the CPU probes listed in the implementer's report; (2) replay any slower game at budgets 60 / 200 / 600; (3) coverage DONE (20 of 20 full, 9 of 9 costs match), baseline profile, `suite_gate.py --cost`, three tiers, harnesses, discard analysis, `verify_deck.py`; (4) land.
+
 ## Checkpoint 2026-12-25 05:00 UTC (parent session)
 
 - Branch `panglacial-wurm` holds everything (the sibling branch `panglacial-analysis` is an ancestor's line; do not use it). Last green commit b094204c1: 166/166 unit cases, 35/35 scenarios, 2,910 games of 13 other decks unchanged.
