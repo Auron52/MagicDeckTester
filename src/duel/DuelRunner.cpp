@@ -1598,14 +1598,46 @@ void CastHumanFov(GameState& s, RespCtx& r, const std::vector<int>& targets, boo
 
 // The human's Parallax Wave exiles at the attacker's declare-attackers step: one attacker per fade counter, "done"
 // first. Card numbers of the attackers (in the active state).
-std::vector<int> HumanWaveExiles(HumanSide& h, const GameState& s, const std::vector<int>& atk_idx, int wave_left)
+// THE FRAME'S BOARD (sweep 2, EE N4; display only): the window runs at declare attackers before the attackers are tapped
+// (CR 508.1f taps them as they are declared), and the picks are applied together after the last one, so every frame
+// showed the attackers untapped and the Wave with its counters before the first pick. Each frame is drawn off a copy
+// with the non-vigilant attackers tapped and the picks so far paid from `live` (the responder's Waves and counters, in
+// the order the application below spends them). The picks are made against `s` itself.
+std::vector<int> HumanWaveExiles(HumanSide& h, const GameState& s, const std::vector<int>& atk_idx, int wave_left,
+                                 const std::vector<std::pair<int, int>>& live)
 {
     std::vector<int> exile;
+    GameState view = s;
+    for (int i : atk_idx)
+    {
+        Permanent& p = view.battlefield[static_cast<std::size_t>(i)];
+        if (!p.HasKeyword(Keyword::Vigilance)) { p.tapped = true; }
+    }
+    auto shown_left = [&](int wnum, int cnt)
+    {
+        // The counters of Wave `wnum` once exile.size() picks are paid in `live`'s order.
+        int k = static_cast<int>(exile.size());
+        for (const auto& [w, c] : live)
+        {
+            const int paid = std::min(k, c);
+            if (w == wnum) { return cnt - paid; }
+            k -= paid;
+        }
+        return cnt;
+    };
     while (static_cast<int>(exile.size()) < wave_left)
     {
+        for (const auto& [wnum, cnt] : live)
+        {
+            for (Permanent& p : view.battlefield)
+            {
+                if (p.card.m_number == kProjBase + wnum && p.controller_index != view.active_player_index)
+                { p.fade_counters = shown_left(wnum, cnt); break; }
+            }
+        }
         HumanAsk a;
         a.type = "duel_wave";
-        a.active = &s;
+        a.active = &view;
         a.prompt = "Parallax Wave: exile an attacker? (" + std::to_string(wave_left - static_cast<int>(exile.size()))
                  + " fade counter(s) left)";
         a.options.push_back(HumanOption{ exile.empty() ? "Don't use Parallax Wave" : "Done", {} });
@@ -1767,7 +1799,7 @@ bool CombatResponse(GameState& s, std::vector<int>& atk_idx, int exalted_bonus, 
     if (HumanSide* const human = HumanResponder(r))
     {
         // The human's exiles first; its blocks then come through BlockHook (no preset), on the rebuilt attackers.
-        wc.exile = HumanWaveExiles(*human, s, atk_idx, wave_left);
+        wc.exile = HumanWaveExiles(*human, s, atk_idx, wave_left, live);
     }
     else
     {
@@ -4128,6 +4160,23 @@ static void PrepareForecastThread(const SideConfig& ycfg, int gi)
     GoldFishRunner::PopulateOpponentSpawns(scratch, sgi);
 }
 }  // namespace
+
+bool HumanLiveWaveCounters(const GameState& act, std::vector<std::pair<int, int>>& out)
+{
+    out.clear();
+    const RespCtx* rp = t_resp;
+    if (rp == nullptr || &act != rp->real || (HumanResponder(rp) == nullptr && HumanActive(rp) == nullptr)) { return false; }
+    for (const auto& [wnum, cnt] : rp->wave_all)
+    {
+        bool present = false;
+        for (const Permanent& p : act.battlefield)
+        {
+            if (p.card.m_number == kProjBase + wnum && p.controller_index != act.active_player_index) { present = true; break; }
+        }
+        if (present) { out.emplace_back(wnum, std::max(0, WaveLeft(act, *rp, wnum, cnt))); }
+    }
+    return !out.empty();
+}
 
 std::vector<std::pair<int, int>> HumanAttackDeclaration(HumanSide& human, const GameState& s, const std::vector<int>& natural)
 {
@@ -6665,7 +6714,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 bool sx = false, sy = false;
                 const Forecast* fcp = fc ? &*fc : nullptr;
                 end_step_sync(X, Y, round, [&]
-                { if (SweepWindow(X, /*own_end=*/true, round, cfg, gi, fcp)) { PerformWaveOpalSweep(X.st); } }, sx, sy);
+                { if (SweepWindow(X, /*own_end=*/true, round, cfg, gi, fcp)) { PerformWaveOpalSweep(X.st, "our end step"); } }, sx, sy);
                 x_lost = x_lost || sx;
                 y_lost = y_lost || sy;
             }

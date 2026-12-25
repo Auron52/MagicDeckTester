@@ -74,6 +74,13 @@ public:
 // counted "left" wrongly, and recorded every victim twice.)
 std::vector<int> HumanAnnihilatorPicks(HumanSide& human, const GameState& s, int defender, int n);
 
+// DISPLAY ONLY (duel Claude-play sweep 2: Merfolk G1-F2 / EE N4). A combat Wave exile in a duel window spends the
+// responder's counter in the responder's books (RespCtx::wave_ex), not on its projection in the active side's real
+// state, so a frame drawn mid-half showed the Wave with the counters it had when the half began. When `act` is the
+// active side's real state of a response context on this thread and a human is on either end, `out` gets each of the
+// responder's live Waves as (its own card number, counters left now) and the call returns true. Never read by play.
+bool HumanLiveWaveCounters(const GameState& act, std::vector<std::pair<int, int>>& out);
+
 // A HUMAN side's attack declaration in its own real state `s` (duel Claude-play sweep 2: Cyclone N3, MBurn flag 3). One
 // `duel_attack` frame per creature that can attack (CanAttackFull), in battlefield order: option 0 "Don't attack",
 // 1 "Attack the opponent", then one "Attack <planeswalker>" per planeswalker the opponent controls (CR 508.1b). The

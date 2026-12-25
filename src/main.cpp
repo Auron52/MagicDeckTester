@@ -1844,6 +1844,10 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
 // DUEL FRAMES (--claude-play --duel-opponent, duel-references.md stage 1c): appends the "duel" key -- the opponent's
 // public zones and the public turn log -- to every frame's board context. Null outside a human duel.
 static void (*g_duel_frame_writer)(std::ostream&) = nullptr;
+// EE F4 (duel sweep 2): a human duel side's own-turn board with its opponent's projections brought up to date (null
+// outside a duel; returns false when nothing changes or the state is not the human's live one). See
+// ClaudeDuelHuman::OwnTurnBoard.
+static bool (*g_duel_board_refresh)(const GameState&, GameState&) = nullptr;
 // Duel sweep 2 (MBurn flag 5): in a DUEL frame a creature and its Phantasmal Image copy had identical labels ("Kumena's
 // Speaker (opp) (opponent)" twice). The copy says so. Duel frames only: goldfish labels are a reference-replay anchor
 // (test/viewer_protocol_check.py), so they stay byte-identical.
@@ -1854,6 +1858,11 @@ static std::string DuelImageCopyTag(const Permanent& p)
 }
 static void WriteBoardContext(std::ostream& os, const GameState& s, int reveal_count)
 {
+    if (g_duel_board_refresh != nullptr)
+    {
+        GameState fresh;
+        if (g_duel_board_refresh(s, fresh)) { WriteBoardContext(os, fresh, reveal_count); return; }   // (fresh never matches)
+    }
     const Player& me  = s.ActivePlayer();
     int           opp = 1 - s.active_player_index;
     // MDFC back-face names, so the viewer can request the correct Scryfall FACE image (a back face's
@@ -10962,6 +10971,7 @@ public:
         if (m_live == nullptr && m_opp != nullptr && m_own != nullptr && m_act == m_own)
         {
             now.emplace(IdleSideNow(*m_opp, *m_own, m_given));
+            PatchLiveWaves(*now, *m_own, /*projected=*/false);
             o = &*now;
         }
         os << ", \"opponent_turn\": " << (m_live != nullptr ? "true" : "false");
@@ -11044,11 +11054,80 @@ public:
     const std::string& MulliganJson() const { return m_mulligan_json; }
     int OppMulligans() const { return m_opp_mull; }
     bool HaveFinal() const { return m_have_final; }
+    // EE F4 (duel sweep 2; g_duel_board_refresh): on the human's OWN half its state's projections of the opponent carry
+    // the P/T their owner baked in when the half began (lords, counters, Equipment). An opponent's response that removes
+    // a lord (Vodalian Hexcatcher sacrificing Merfolk Mistbinder to counter a spell) left the top-level `opponent` showing
+    // the pump while `duel.opp` was right. Display only: the projections of `s` (the human's live state) get the P/T a
+    // fresh projection of the opponent -- its real state brought up to date, IdleSideNow -- would carry. Nothing is added
+    // or removed, so every battlefield index a frame names stays put. Printed creatures only, and never while the human
+    // controls a type static (Opalescence's 7b P/T lives in the same fields).
+    bool OwnTurnBoard(const GameState& s, GameState& out) const
+    {
+        if (&s != m_own || m_live != nullptr || m_act != m_own || m_opp == nullptr) { return false; }
+        out = s;
+        bool changed = false;
+        // Merfolk G1-F2: the opponent's Wave as its combat exiles this half left it (duel::HumanLiveWaveCounters).
+        std::vector<std::pair<int, int>> wl;
+        if (duel::HumanLiveWaveCounters(s, wl))
+        {
+            for (const auto& [wn, left] : wl)
+            {
+                for (Permanent& q : out.battlefield)
+                {
+                    if (q.controller_index != 1 || q.card.m_number != duel::kProjBase + wn) { continue; }
+                    if (q.fade_counters != left) { q.fade_counters = left; changed = true; }
+                    break;
+                }
+            }
+        }
+        for (const Permanent& p : s.battlefield)
+        {
+            const CardDefinition* d = p.def_absent ? nullptr : CardDatabase::Instance().LookupCached(p.card);
+            if (d != nullptr && (d->params.static_all_permanents_enchantments
+                                 || d->params.static_animate_other_nonaura_enchantments_mv)) { return changed; }
+        }
+        GameState o = IdleSideNow(*m_opp, s, m_given);
+        o.active_player_index = 0;   // Snapshot reads the side as its state's active player
+        const duel::PublicView v = duel::Snapshot(o);
+        for (Permanent& q : out.battlefield)
+        {
+            if (q.controller_index != 1 || q.is_animated || !q.card.IsCreature()) { continue; }
+            for (const duel::PubPerm& pp : v.perms)
+            {
+                if (pp.perm.card.m_number != q.card.m_number) { continue; }
+                if (q.card.m_power != pp.perm.card.m_power || q.card.m_toughness != pp.perm.card.m_toughness)
+                {
+                    q.card.m_power = pp.perm.card.m_power;
+                    q.card.m_toughness = pp.perm.card.m_toughness;
+                    changed = true;
+                }
+                break;
+            }
+        }
+        return changed;
+    }
+    bool LastHalfOpp() const { return !m_halves.empty() && m_halves.back().half == "opp"; }
     GameState& EeFinal() { return m_ee_final; }
     const GameState& OppFinal() const { return m_opp_final; }
     void EndGame() { m_live = nullptr; m_act = nullptr; m_given = nullptr; m_own = nullptr; m_opp = m_have_final ? &m_opp_final : nullptr; }
 
 private:
+    // Merfolk G1-F2 / EE N4 (display only): each of the responder's live Waves in `g` gets the counters its combat exiles
+    // this half left it (duel::HumanLiveWaveCounters on the active real state `act`). `projected`: the Wave is a
+    // projection in `g` (kProjBase + its number, controller 1); else its own card under controller 0.
+    static void PatchLiveWaves(GameState& g, const GameState& act, bool projected)
+    {
+        std::vector<std::pair<int, int>> wl;
+        if (!duel::HumanLiveWaveCounters(act, wl)) { return; }
+        for (const auto& [wn, left] : wl)
+        {
+            const int num = projected ? duel::kProjBase + wn : wn;
+            for (Permanent& q : g.battlefield)
+            {
+                if (q.card.m_number == num && q.controller_index == (projected ? 1 : 0)) { q.fade_counters = left; break; }
+            }
+        }
+    }
     struct Line { int round; std::string half; std::string text; };
     struct Half { int round = 0; std::string half; std::vector<std::string> events; std::string ee_digest, opp_digest; };
     void NoteLive(const GameState& live)
@@ -11073,7 +11152,11 @@ private:
     {
         DecisionJson d(os, di);
         d.Type(a.type);
-        if (m_own != nullptr) { d.Turn(*m_own); }
+        // Sweep 2 (EE N5): a frame on the OPPONENT's half carries that half's turn. Each side's state counts its own
+        // turns, so the opponent's live state holds the round being played; the human's own state is one behind when
+        // the human is on the draw ("turn=3" during the opponent's round 4).
+        if (a.active != nullptr) { d.Turn(*a.active); }
+        else if (m_own != nullptr) { d.Turn(*m_own); }
         d.Str("prompt", a.prompt);
         os << "  \"options\": [";
         for (std::size_t i = 0; i < a.options.size(); ++i)
@@ -11095,6 +11178,7 @@ private:
             if (a.active != nullptr)
             {
                 GameState g = IdleSideNow(*m_own, *a.active, m_act == m_opp ? m_given : nullptr);
+                PatchLiveWaves(g, *a.active, /*projected=*/false);
                 RefreshOpponentView(g, *a.active);
                 d.Board(g);
             }
@@ -11128,6 +11212,7 @@ private:
 };
 static ClaudeDuelHuman* g_duel_human = nullptr;
 static void WriteDuelFrameBlock(std::ostream& os) { if (g_duel_human != nullptr) { g_duel_human->WriteDuelBlock(os); } }
+static bool DuelBoardRefresh(const GameState& s, GameState& out) { return g_duel_human != nullptr && g_duel_human->OwnTurnBoard(s, out); }
 
 static std::shared_ptr<const MulliganProfile> LoadDuelOpponentProfile(const std::filesystem::path& path)
 {
@@ -11196,6 +11281,7 @@ static int RunClaudeDuel(const Decklist& deck, const MulliganProfile& profile, c
     ClaudeDuelHuman human(h, opp_name);
     g_duel_human = &human;
     g_duel_frame_writer = &WriteDuelFrameBlock;
+    g_duel_board_refresh = &DuelBoardRefresh;
 
     // The duel manifest's defaults (BatchRunner's "duel" block) on both sides; side A is the human.
     duel::DuelConfig dc;
@@ -11336,7 +11422,20 @@ static int RunClaudeDuel(const Decklist& deck, const MulliganProfile& profile, c
         std::cerr << "Claude-play duel trace written to " << (log_dir / fn.str()).string() << "\n";
     }
     std::cout << "<<<CLAUDE_RESULT>>>\n{\n";
-    if (human.HaveFinal()) { WriteBoardContext(std::cout, human.EeFinal(), 0); }
+    if (human.HaveFinal())
+    {
+        // EE F4 / Merfolk G2-F2 (sweep 2): a game that ends on the OPPONENT's half leaves the human's real state stale on
+        // both counts -- its own side (the life and permanents the last half took) and its projection of the opponent
+        // (creatures that died, P/T, counters). Bring it forward from the opponent's final state, as the frames on the
+        // opponent's half do (IdleSideNow + RefreshOpponentView). A game ending on the human's half reads its own state.
+        if (human.LastHalfOpp())
+        {
+            GameState g = IdleSideNow(human.EeFinal(), human.OppFinal(), nullptr);
+            RefreshOpponentView(g, human.OppFinal());
+            WriteBoardContext(std::cout, g, 0);
+        }
+        else { WriteBoardContext(std::cout, human.EeFinal(), 0); }
+    }
     std::cout << "  \"won\": " << (won ? "true" : "false") << ",\n  \"win_turn\": " << (won ? r.round : -1)
               << ",\n  \"decisions_made\": " << h.decisions_made << ",\n  \"mulligan\": " << mulligan_json
               << ",\n  \"duel_result\": " << duel_json.str() << "\n}\n<<<END_RESULT>>>\n";
