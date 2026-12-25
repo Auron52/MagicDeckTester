@@ -687,6 +687,7 @@ add_executable(mtg-test
     test/unit/test_lfe_etb.cpp
     test/unit/test_lfe_enum_fixes.cpp
     test/unit/test_courser.cpp
+    test/unit/test_ctl_p6.cpp
     test/unit/test_land_search.cpp
     test/unit/test_fetched_land_entry.cpp
     test/unit/test_land_search_gaps.cpp

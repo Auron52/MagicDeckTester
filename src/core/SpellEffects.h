@@ -3395,7 +3395,7 @@ inline bool AnyPlayableGraveyardLand(const GameState& s)
 // playable card). Which copy is immaterial to the game (interchangeable, public), but must be the SAME in both
 // worlds, so it is fixed here: the LAST copy not held since main 1 (GameState::HeldSinceMain1), else the last
 // copy -- "not held" first so a main-2 drop takes a copy that arrived after main 1 began (the main-2 bar is by
-// NAME: TurnSolver's GraveyardLandNameBarredFromMain2), and the last so the pick is stable as cards are added.
+// NAME: TurnSolver's HeldLandBarredFromMain2 on this pick), and the last so the pick is stable as cards are added.
 inline int PlayableGraveyardLandIndex(const GameState& s, const std::string& name)
 {
     if (GyLandPlayStaticSource(s) == nullptr) { return -1; }
