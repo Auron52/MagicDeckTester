@@ -13571,6 +13571,25 @@
    }
   },
   {
+   "name": "Savage Lands",
+   "mana_cost": "",
+   "types": [
+    "Land"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "This land enters tapped.\n{T}: Add {B}, {R}, or {G}. [Tapped tri-land, the Seaside Citadel shape; both clauses modelled, nothing deferred. enters_tapped via the shared LandEntersTapped / LandWouldEnterTapped predicate; produces [B,R,G] with produces_amount default 1 (one mana per tap). No basic land types: not a Forest for Utopia Sprawl, not a fetch target for Bloodstained Mire / Wooded Foothills.]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "B",
+     "R",
+     "G"
+    ],
+    "enters_tapped": true
+   }
+  },
+  {
    "name": "Skycloud Expanse",
    "mana_cost": "",
    "types": [
@@ -14118,6 +14137,26 @@
    "subtypes": [],
    "keywords": [],
    "oracle_text": "Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle. [land_search_on_resolve + land_search_count 2 + land_search_to_hand 1: PerformLandSearch takes an ORDERED pick (battlefield basic, hand basic) from the provider-ordered LandSearchPicks -- every (battlefield, hand) split of every maximal pair of basics, identity-folded over copies; the battlefield one enters TAPPED through EnterLand (landfall), the hand one through EnterHand(Tutor), which opens the put-in-hand breakpoint (site 10) so the fetched basic can still be the turn's land drop; a lone find goes to the battlefield (ruling 2010-08-15). ONE shuffle. The reveal is public information (logged in the viewer history). 'Up to two' is collapsed for the search to as many as the library allows (dominance: one card removed from an otherwise identical future; the hand basic can at worst be the cleanup discard, which is our choice -- PROVISIONAL); the human picks each land at resolution (two `tutor_etb` prompts) and may stop early.]",
+   "template": "custom",
+   "parameters": {
+    "land_search_on_resolve": true,
+    "land_search_count": 2,
+    "land_search_basic_only": true,
+    "land_search_to_hand": 1,
+    "land_search_tapped": true
+   }
+  },
+  {
+   "name": "Kodama's Reach",
+   "mana_cost": "{2}{G}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [
+    "Arcane"
+   ],
+   "keywords": [],
+   "oracle_text": "Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle. [Cultivate's model exactly (land_search_on_resolve + count 2 + to_hand 1 + basic_only + tapped): PerformLandSearch (src/core/LandSearch.h) takes an ORDERED searched pick (battlefield basic, hand basic) from the provider-ordered LandSearchPicks -- every split of every maximal pair of basics, copies identity-folded; the battlefield one enters TAPPED through EnterLand, the hand one through EnterHand(Tutor), which opens the put-in-hand breakpoint (site 10) so it can still be the turn's land drop; a lone find goes to the battlefield. ONE shuffle. 'Up to two' is collapsed for the search to as many as the library allows (PROVISIONAL, as Cultivate); the human picks each land at resolution (two `tutor_etb` prompts) and may stop early. The Arcane subtype is carried but inert: it only matters to splice onto Arcane, and no card in this deck splices or cares.]",
    "template": "custom",
    "parameters": {
     "land_search_on_resolve": true,
