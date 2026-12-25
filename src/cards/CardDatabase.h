@@ -602,6 +602,46 @@ struct CardParams
     // REPLICATE post-pass. Flat cost; THROWN at load on a non-instant/sorcery or a non-flat cost. nullopt = none.
     std::optional<ManaCost> spell_replicate_cost;
 
+    // P18: "{cost}, {T}, Discard a card: <effect>" ACTIVATED ABILITIES (Jaya Ballard, Task Mage's three modes; Plargg,
+    // Dean of Chaos's rummage "{T}, Discard a card: Draw a card" -- an empty `cost`). One row per ability, applied by
+    // PermAbilityMode::TapDiscardAbility (ApplyTapDiscardAbility, both worlds through the shared ApplyPermAbility). The
+    // {T} is paid first (summoning sickness applies, CR 302.6), then the mana, then the DISCARD (a COST, CR 602.2b: the
+    // madness / Monument to Endurance triggers resolve BEFORE the effect). The ability index, its target, the
+    // discarded card, the madness answer, the Monument modes and a Rings of Brighthearth copy are SEARCHED pins of the
+    // Action (TapDiscardPin, carried in Action::tutor_target as "@tda/..." + discard_name + madness_*). Effects:
+    //   draw                             -- draw `amount` cards
+    //   destroy_target_color_permanent   -- destroy target permanent of colour `color` (W/U/B/R/G; never a land
+    //                                       unless the land itself has that colour -- basic lands are colourless)
+    //   damage_any_target                -- `amount` damage to any target (face, creature, planeswalker);
+    //                                       `no_regen`: "can't be regenerated this turn" (INERT until P9 adds the
+    //                                       regeneration-shield reader; no deck in the pool regenerates vs it)
+    //   damage_each_creature_and_player  -- `amount` to each creature and each player (PerformDamageEachCreatureAndPlayer)
+    struct TapDiscardAbilityParam
+    {
+        ManaCost    cost;
+        std::string effect;
+        int         amount   = 0;
+        char        color    = 0;
+        bool        no_regen = false;
+    };
+    std::vector<TapDiscardAbilityParam> tap_discard_abilities;
+    // P18: MONUMENT TO ENDURANCE -- "Whenever you discard a card, choose one that hasn't been chosen this turn --
+    // Draw a card. / Create a Treasure token. / Each opponent loses 3 life." A discard WATCHER fired by the shared
+    // DiscardCardFromHand hook (one trigger per card discarded, per Monument). The modes already chosen this turn are
+    // tracked PER MONUMENT (Permanent::MonumentModesChosen, reset at our untap in both worlds). WHICH mode is a
+    // SEARCHED pin (the "@tda/.../m<id>=<seq>" part of a discard-bearing Action) -- unpinned only beyond the horizon /
+    // at cleanup (the provider's MonumentModeDefault). 0 = mode absent.
+    bool discard_trigger_modal    = false;
+    int  discard_trigger_draw     = 0;
+    int  discard_trigger_treasure = 0;
+    int  discard_trigger_drain    = 0;
+    // P18: RINGS OF BRIGHTHEARTH -- "Whenever you activate an ability, if it isn't a mana ability, you may pay {2}. If
+    // you do, copy that ability. You may choose new targets for the copy." The copy is a SEARCHED pin of the
+    // activation (decline = the base action; one copy variant per copy target). Wired for the abilities the Madness
+    // list activates: the TapDiscardAbility family (Jaya, Plargg) and Chandra Ablaze's loyalty abilities; every other
+    // activation kind is a counted, disclosed gap (g_rings_copy_unwired). nullopt = not a Rings.
+    std::optional<ManaCost> copy_activated_ability_cost;
+
     // Creature-only mana: if true, mana from this land may only be spent to cast creature
     // spells (e.g. Ancient Ziggurat). Enforced at payment time and in solver pool checks.
     bool creature_mana_only = false;

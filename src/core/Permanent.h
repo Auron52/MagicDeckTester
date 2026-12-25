@@ -933,8 +933,8 @@ struct Permanent
         n = n < 0 ? 0 : (n > 3 ? 3 : n);
         regen_shield_b0 = (n & 1) != 0; regen_shield_b1 = (n & 2) != 0;
     }
-    // PREMERGE: P9's 2 regen bits + P15's 3 bits share this bit-field run (P15 counts 20 bits with its own, so 22:
-    // still 3 bytes); measure sizeof(Permanent) at first compile (Dominance.h / DuelWire.cpp asserts).
+    // PREMERGE: P9's 2 regen bits + P15's 3 + P18's 3 Monument bits share this bit-field run (P15 counts 20 bits with
+    // its own, so 25: a FOURTH byte); measure sizeof(Permanent) at first compile (Dominance.h / DuelWire.cpp asserts).
     // P15 (layer 4; RefreshTypeStatics): Liquimetal Coating / Torque's "becomes an artifact in addition to its other
     // types until end of turn" on THIS object (CR 400.7: a new object if it changes zones). The refresh applies it as
     // Card::kTsAddedArtifact; both cleanup sites clear it (CR 514.2). Another bit of this byte (sizeof unchanged).
@@ -948,6 +948,20 @@ struct Permanent
     // of this byte. Survives cleanup (not an end-of-turn duration): folded into the sim / dominance keys when set.
     bool      mv_animated_p0       : 1 = false;
     bool      mv_animated_p1       : 1 = false;
+    // P18: MONUMENT TO ENDURANCE's "choose one that hasn't been chosen this turn", PER OBJECT (each Monument tracks its
+    // own modes): bit 0 = draw, bit 1 = Treasure, bit 2 = drain already chosen this turn. Three more bits of the byte
+    // temp_base_set opened (it holds that one bit, so sizeof(Permanent) is unchanged). Read and written ONLY through
+    // MonumentModesChosen / SetMonumentModesChosen. Set by ResolveDiscardModalTriggers, reset at OUR untap step in
+    // BOTH worlds (GameEngine::UntapStep + TurnSolver's per-turn reset). FLIPS MID-TURN, so it carries the
+    // once_per_turn_used fold treatment (BuildSimKey bits, PermIsPlainForFoldImpl refusal, FungibilityKey,
+    // dominance::Build, the fold Fold, the payment parity check, DuelWire). Never set for any other card.
+    bool      monument_b0          : 1 = false;
+    bool      monument_b1          : 1 = false;
+    bool      monument_b2          : 1 = false;
+    int  MonumentModesChosen() const
+    { return (monument_b0 ? 1 : 0) | (monument_b1 ? 2 : 0) | (monument_b2 ? 4 : 0); }
+    void SetMonumentModesChosen(int m)
+    { monument_b0 = (m & 1) != 0; monument_b1 = (m & 2) != 0; monument_b2 = (m & 4) != 0; }
     // "As this permanent enters, choose a color" (Coldsteel Heart), CardParams::etb_choose_color.
     // The colour is LOCKED FOR THE PERMANENT'S LIFETIME -- it is a per-OBJECT property, which is
     // exactly why it cannot live on the CardDefinition like every other `produces`: four Coldsteel

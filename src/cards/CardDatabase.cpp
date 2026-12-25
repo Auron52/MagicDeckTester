@@ -3509,6 +3509,28 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     // P12: replicate on a spell (Shattering Spree). Validated against the card's types in LoadFromJson.
     if (params.contains("spell_replicate_cost"))
     { p.spell_replicate_cost = ManaCostFromString(params["spell_replicate_cost"].get<std::string>()); }
+    // P18: tap+discard abilities (Jaya Ballard, Task Mage; Plargg's rummage), Monument to Endurance's discard
+    // trigger, Rings of Brighthearth's ability copy.
+    if (params.contains("tap_discard_abilities") && params["tap_discard_abilities"].is_array())
+    {
+        for (const auto& ta : params["tap_discard_abilities"])
+        {
+            CardParams::TapDiscardAbilityParam ab;
+            ab.cost     = ManaCostFromString(ta.value("cost", std::string{}));
+            ab.effect   = ta.value("effect", std::string{});
+            ab.amount   = ta.value("amount", 0);
+            const std::string col = ta.value("color", std::string{});
+            ab.color    = col.empty() ? 0 : col[0];
+            ab.no_regen = ta.value("no_regen", false);
+            p.tap_discard_abilities.push_back(std::move(ab));
+        }
+    }
+    p.discard_trigger_modal    = params.value("discard_trigger_modal", false);
+    p.discard_trigger_draw     = params.value("discard_trigger_draw", 0);
+    p.discard_trigger_treasure = params.value("discard_trigger_treasure", 0);
+    p.discard_trigger_drain    = params.value("discard_trigger_drain", 0);
+    if (params.contains("copy_activated_ability_cost"))
+    { p.copy_activated_ability_cost = ManaCostFromString(params["copy_activated_ability_cost"].get<std::string>()); }
     p.horn_draw_on_land_play = params.value("horn_draw_on_land_play", false);
     p.mine_extra_draw = params.value("mine_extra_draw", false);
     p.cycle_or_discard_trigger_scry         = params.value("cycle_or_discard_trigger_scry", 0);

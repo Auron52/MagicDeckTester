@@ -764,6 +764,7 @@ void GameEngine::UntapStep(GameState& state)
             p.colored_cast_lifegain_used_this_turn = false;   // Ancient Cornucopia once-each-turn
             p.lifegain_counters_used_this_turn = false;   // Nykthos Paragon once-each-turn (PER COPY)
             p.once_per_turn_used = false;                 // Stromkirk Condemned once-each-turn (PER COPY)
+            p.SetMonumentModesChosen(0);                  // P18 Monument to Endurance modes (PER COPY)
             p.landfall_resolved_once  = false;            // Scythecat Cub's "second time this turn" (PER COPY)
             p.landfall_resolved_twice = false;
             p.SetAttacksThisTurn(0);                       // Moraug's per-turn attack count (PER COPY)
