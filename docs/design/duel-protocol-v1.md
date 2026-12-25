@@ -99,7 +99,7 @@ Given      {"life":20,"poison":0,"perms":[[700034,true]],"linked":[[700012,56]],
 ```
 
 `Msg.kind` names: `Life Poison Destroy Exile Bounce Tap Gift Return Mill ExileTop ExileUntilMv ExileName Sacrifice
-Dies Tuck Counters SearchBasic Island RevealTopLand Loyalty` (`duel::MsgKind`; `Loyalty` = loyalty an owner's planeswalker lost in the other state, R2-33). `life_ev.kind`: `Damage Gain SourceDealt`; `flags` bit 0 =
+Dies Tuck Counters SearchBasic Island RevealTopLand Loyalty Discard DiscardOwner RevealHand GraveExile Emblem` (`duel::MsgKind`; `Loyalty` = loyalty an owner's planeswalker lost in the other state, R2-33; the last five are wire version 2, W3-LDF: `Discard` `number` = the owner's card an effect discarded from its real hand, `DiscardOwner` `amount` = cards the owner discards by its own choice, `RevealHand` = its hand was revealed, `GraveExile` `number` = its graveyard card exiled, `Emblem` `name`/`amount` = a crossing emblem granted). Version 2 also adds optional keys: PublicView `zones` {`graveyard`,`hand_n`,`hand`,`unseen`} and `emblems` [[name,n]], Given `graveyard`/`emblems`, export seat `zone_hand`, brief `real_hand` (absent = the version-1 message; `src/duel/DuelZoneWire.cpp`). `life_ev.kind`: `Damage Gain SourceDealt`; `flags` bit 0 =
 combat, bit 1 = unpreventable (`DuelLifeEv`). `Given` never crosses between the processes in v1 (the projecting side
 keeps it); it has a wire form for references and logs.
 
