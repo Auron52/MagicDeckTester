@@ -498,3 +498,10 @@ Plan:
   launched on the stack Release binary (build/scratch/duel/claude_play/bin/mtg.stack + cards.stack.json; brief
   BRIEF2.md; sessions under claude_play/sweep2/; reports logs/duel/claude-play-sweep-2/<KEY>.md): 5 Opus pilots
   (EE, Stompy, Merfolk, Cyclone, MBurn), same 20 cells as sweep #1, checking sweep-#1 flags + new defects.
+- **wip/w3-hold part 2** (14739d997): H3 budget = 3 waves (all-pass / one reaction + one end-step / rest) + per-plan
+  price MTG_DUEL_HOLD_REACT_UNITS (default 2, unit site kReactPrice, inert at budget 0, turn-complete stop); H5
+  Remand/Lapse return the spell via memoised counter-replays of the forecast (no lever: correctness, validated by the
+  integration AB); H3b non-counter after-cast actions, after-attackers point (flash blockers), follow-ups; H4 window
+  coherence behind MTG_DUEL_HOLD_WINDOW_EOT (default OFF until AB). GameState tripwire 1992 (measure). Calibrate the
+  price from the [duel-hold] census at first compile. **W3 is now fully written** (r3, r45, r9, eot, ldf, off, modal,
+  trig, hold); none compiled.
