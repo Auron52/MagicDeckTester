@@ -8065,7 +8065,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                   { ApplySacCreatureOutletBurst(state, state.active_player_index, a.sac_source_id, a.sac_count); } }
                 else
                 { ApplySacCreatureOutlet(state, state.active_player_index, a.sac_source_id, a.sac_victim_id,
-                                         a.chosen_float_color.str()); }
+                                         a.chosen_float_color.str(), a.tutor_target.str()); }   // P1b: destroy pin
             }
         }
         else if (a.kind == Action::Kind::GraveyardExileAbility)

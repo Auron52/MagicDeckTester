@@ -29329,7 +29329,56 @@ inline bool AnyNonbasicLand(const GameState& state, int controller)
     { if (NonbasicLandTargetLegal(state, q, controller)) { return true; } }
     return false;
 }
-inline void ResolveDestroyTargetNonbasicLand(GameState& state, int controller, const std::string& src_name)
+// P1b (E4 remainder): a self-only sacrifice outlet's TARGETED destroy payload -- Fulminator Mage's nonbasic land,
+// Curious Farm Animals' up-to-one artifact or enchantment -- PAYS when it can hit an OPPOSING permanent (the goldfish
+// opponent's real lands since USER 2026-11-17, its artifact lands; the duel's whole board), so the self-only
+// dominated-no-op gate (SelfSacOutletUseful) is not the only reason to offer it. Both TurnSolver gates read this beside
+// SelfSacOutletUseful. Every other outlet: false at the first params test.
+inline bool SacOutletHitsOpposing(const GameState& state, int controller, int source_id)
+{
+    const CardParams* op = nullptr;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != controller || p.card.m_number != source_id) { continue; }
+        const CardDefinition* d = p.def_absent ? nullptr : CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr) { op = &d->params; }
+        break;
+    }
+    if (op == nullptr
+        || (!op->sac_outlet_destroy_nonbasic_land && !op->sac_outlet_destroy_artifact_enchantment_optional))
+    { return false; }
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.controller_index == controller) { continue; }
+        if (op->sac_outlet_destroy_nonbasic_land && NonbasicLandTargetLegal(state, q, controller)) { return true; }
+        if (op->sac_outlet_destroy_artifact_enchantment_optional && !OpposingUntargetable(state, q, controller)
+            && (q.card.HasType(CardType::Artifact) || q.card.IsEnchantment()))
+        { return true; }
+    }
+    return false;
+}
+// ...and the payload's legal set (battlefield indices, BOTH sides) -- the resolvers' own lists, for TurnSolver's
+// searched-target fan (the E4 remainder post-pass). Empty for an outlet without a targeted destroy payload.
+inline std::vector<int> SacOutletDestroyLegal(const GameState& state, int controller, const CardParams& op)
+{
+    std::vector<int> legal;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+        if (op.sac_outlet_destroy_nonbasic_land)
+        { if (NonbasicLandTargetLegal(state, q, controller)) { legal.push_back(i); } }
+        else if (op.sac_outlet_destroy_artifact_enchantment_optional)
+        {
+            if (!OpposingUntargetable(state, q, controller) && (q.card.HasType(CardType::Artifact) || q.card.IsEnchantment()))
+            { legal.push_back(i); }
+        }
+    }
+    return legal;
+}
+// P1b (E4 remainder): `pin` = the searched target ("OT<n>", OpposingEtbPin -- either side; the activation's
+// Action::tutor_target, TurnSolver's sac-outlet destroy fan). Empty / stale -> the provider's pick, as before.
+inline void ResolveDestroyTargetNonbasicLand(GameState& state, int controller, const std::string& src_name,
+                                             const std::string& pin = std::string())
 {
     std::vector<int> legal;
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
@@ -29338,7 +29387,8 @@ inline void ResolveDestroyTargetNonbasicLand(GameState& state, int controller, c
         if (NonbasicLandTargetLegal(state, q, controller)) { legal.push_back(i); }
     }
     if (legal.empty()) { return; }
-    int k = ResolveProvider(state).EtbDestroyTargetPick(state, controller, legal);
+    int k = OpposingEtbPinIndex(state, legal, pin);   // P1b: the searched target, else the provider's pick
+    if (k < 0) { k = ResolveProvider(state).EtbDestroyTargetPick(state, controller, legal); }
     if (k < 0 || k >= static_cast<int>(legal.size())) { k = 0; }
     if (g_play_loyalty_chooser && legal.size() > 1 && !g_tap_speculating)
     {
@@ -29363,7 +29413,8 @@ inline void ResolveDestroyTargetNonbasicLand(GameState& state, int controller, c
 }
 
 inline void ApplySacCreatureOutlet(GameState& state, int controller, int source_id, int victim_id,
-                                   const std::string& any_color_float = std::string())
+                                   const std::string& any_color_float = std::string(),
+                                   const std::string& target_pin = std::string())   // P1b: the destroy payload's pin
 {
     DrawTriggerFlushScope _dtf(state);   // the Niv loop: this effect's draws ping AFTER it resolves
     const CardParams* op = nullptr;
@@ -29737,7 +29788,7 @@ inline void ApplySacCreatureOutlet(GameState& state, int controller, int source_
     // Fulminator Mage: "Sacrifice this creature: Destroy target nonbasic land." The destroy payload,
     // resolved after the sacrifice (its cost). `op` is re-read from the definition: the victim erase
     // above did not move the card DB.
-    if (op->sac_outlet_destroy_nonbasic_land) { ResolveDestroyTargetNonbasicLand(state, controller, src_name); }
+    if (op->sac_outlet_destroy_nonbasic_land) { ResolveDestroyTargetNonbasicLand(state, controller, src_name, target_pin); }
     const bool outlet_free = !op->sac_creature_cost.has_value()
                           || op->sac_creature_cost->ManaValue() == 0;
     FireSacrificeWatchers(state, controller);   // Slaughter-Priest ("whenever YOU sacrifice ...")
@@ -29762,7 +29813,7 @@ inline void ApplySacCreatureOutlet(GameState& state, int controller, int source_
     // Curious Farm Animals: "Destroy up to one target artifact or enchantment" (Foundation Breaker's
     // resolver; zero targets is legal, so no legal-target gate on the activation).
     if (op->sac_outlet_destroy_artifact_enchantment_optional)
-    { ResolveOptionalDestroyArtifactEnchantment(state, controller, src_name); }
+    { ResolveOptionalDestroyArtifactEnchantment(state, controller, src_name, target_pin); }   // P1b: the pin
 
     // "Infinite life" detection (USER feature 2026-09-04; NOT a win since the 2026-09-05 review --
     // see GameState::inf_life_turn: turn-stamped once, reported separately, search tiebreak only).

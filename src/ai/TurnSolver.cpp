@@ -36711,7 +36711,8 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
             // The enumerator's own dominated-action gate: a self-only outlet is only an option
             // while a death payoff is live, so the site never opens for an activation it would
             // not emit.
-            ok = SelfSacOutletUseful(state, ctrl, num);
+            ok = SelfSacOutletUseful(state, ctrl, num)
+              || SacOutletHitsOpposing(state, ctrl, num);   // P1b (E4): a targeted payload with an opposing target
         }
         else if (TurnSolver::BpAbilityDeltaOn())
         {
@@ -56619,8 +56620,11 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // shape), not a heuristic narrowing; humans keep the full offer.
             // Brindle Boar's own payload (a life gain someone reads) is the other way it pays:
             // SelfSacOutletUseful = death payoff OR read lifegain payload.
+            // P1b (E4 remainder): a TARGETED destroy payload (Fulminator Mage, Curious Farm Animals) that can hit an
+            // OPPOSING permanent pays on its own -- the goldfish opponent plays real lands (USER 2026-11-17).
             if (sd->params.sac_outlet_self_only && !HumanPlayActive()
-                && !SelfSacOutletUseful(state, state.active_player_index, src.card.m_number))
+                && !SelfSacOutletUseful(state, state.active_player_index, src.card.m_number)
+                && !SacOutletHitsOpposing(state, state.active_player_index, src.card.m_number))
             { continue; }
             // A TARGETED payload needs a legal target to activate at all (CR 602.2b / 601.2c):
             // Fulminator Mage's "destroy target nonbasic land" with no nonbasic land anywhere is not
@@ -59857,9 +59861,10 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
     // enters earlier in the plan; it duplicates a variant otherwise and the post-apply dedup drops it). A single class
     // needs no variant. Decision space only (dv_space's test), never human play (the viewer board-clicks at resolution);
     // rollout leaves keep the base. A REMAND variant never resolves. Prevent Damage (Shriekmaw, Acidic Slime) is the
-    // only suite deck holding either card. NOT covered (E4 remainder, recorded in the P1a report): Fulminator Mage's
-    // sacrifice activation (sac_outlet_destroy_nonbasic_land: the activation carries no pin yet), and the optional
-    // Foundation Breaker / Curious Farm Animals destroys outside the duel's R2-49 pass.
+    // only suite deck holding either card. The E4 remainder (P1b): Fulminator Mage's / Curious Farm Animals'
+    // sacrifice activations are the sac-outlet destroy fan below; Foundation Breaker's optional ETB outside the duel is
+    // fanned here too (its OPPOSING classes only -- the decline / own-target dominance fold of EtbOptionalDestroyTargetPick
+    // is kept, a USER question).
     if (((g_search_candidate_enum && !t_rollout_narrow) || g_condemn_root_turn < 0) && !HumanPlayActive()
         && !ResolveProvider(state).SearchesOpposingEtbTargets())
     {
@@ -59870,15 +59875,23 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             if (actions[i].kind != Action::Kind::CastFromHand || actions[i].def == nullptr
                 || !actions[i].tutor_target.str().empty()) { continue; }
             const CardParams& ep = actions[i].def->params;
-            if (!ep.etb_destroy_nonartifact_nonblack && !ep.etb_destroy_artifact_enchantment_land) { continue; }
+            // P1b (E4 remainder): Foundation Breaker's OPTIONAL "you may destroy target artifact or enchantment" joins
+            // the pass over its OPPOSING legal set only (OpposingEtbRemovalLegal) -- the resolver's own pick
+            // (EtbOptionalDestroyTargetPick) keeps its dominance fold: an opposing target over declining / our own.
+            const bool fb_opt = ep.etb_destroy_artifact_enchantment_optional;
+            if (!ep.etb_destroy_nonartifact_nonblack && !ep.etb_destroy_artifact_enchantment_land && !fb_opt) { continue; }
             if (!actions[i].remand_by.empty() && actions[i].remand_chain_by.empty() && !ep.cant_be_countered)
             { continue; }
             std::vector<int> legal;
-            for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
+            if (fb_opt) { legal = OpposingEtbRemovalLegal(state, me, ep); }
+            else
             {
-                const Permanent& q = state.battlefield[static_cast<std::size_t>(bi)];
-                if (OpposingUntargetable(state, q, me)) { continue; }
-                if (EtbDestroyTargetLegal(q, ep)) { legal.push_back(bi); }
+                for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
+                {
+                    const Permanent& q = state.battlefield[static_cast<std::size_t>(bi)];
+                    if (OpposingUntargetable(state, q, me)) { continue; }
+                    if (EtbDestroyTargetLegal(q, ep)) { legal.push_back(bi); }
+                }
             }
             if (legal.size() < 2) { continue; }
             std::vector<int> linked;
@@ -59896,8 +59909,10 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 if (!placed) { reps.push_back(bi); keys.push_back(foldable ? k : 0); }
             }
             if (reps.size() < 2) { continue; }
-            // The provider's pick first (its class representative), the rest in battlefield order.
-            const int pk = ResolveProvider(state).EtbDestroyTargetPick(state, me, legal);
+            // The provider's pick first (its class representative), the rest in battlefield order. (Foundation Breaker:
+            // EtbOptionalDestroyTargetPick, the resolver's own unpinned pick; -1 = decline, which names no class.)
+            const int pk = fb_opt ? ResolveProvider(state).EtbOptionalDestroyTargetPick(state, me, legal)
+                                  : ResolveProvider(state).EtbDestroyTargetPick(state, me, legal);
             if (pk >= 0 && pk < static_cast<int>(legal.size()))
             {
                 std::uint64_t pkey = 0;
@@ -59911,6 +59926,73 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 }
             }
             for (int bi : reps)
+            {
+                Action v = actions[i];               // copy BEFORE push_back (reallocation)
+                v.tutor_target = OpposingEtbPin(state.battlefield[static_cast<std::size_t>(bi)].card.m_number);
+                actions.push_back(std::move(v));
+            }
+        }
+    }
+
+    // P1b (E4 remainder, control-decks plan §4): THE SACRIFICE-OUTLET DESTROY TARGET. Fulminator Mage ("Sacrifice this
+    // creature: Destroy target nonbasic land") and Curious Farm Animals ("{2}, Sacrifice this creature: Destroy up to one
+    // target artifact or enchantment") took their target at resolution from the provider's EtbDestroyTargetPick /
+    // EtbOptionalDestroyTargetPick -- a PICK inside the search window once the goldfish opponent has real lands (USER
+    // 2026-11-17), and in the duel. Here (every provider; R2-49 covers casts only) each such activation is fanned into one
+    // variant per identity class of the resolver's own legal set (SacOutletDestroyLegal, both sides; CastTriggerTargetFoldKey
+    // classes), RESTRICTED / ORDERED by DecisionProvider::DestroyTargetOptions (its root: the USER's S13 own-target prune,
+    // MTG_UNPRUNE=counterdestroy restores our own; the plan §8 land order), pinned "OT<n>" on tutor_target (#DV in both SAC#
+    // signatures; ApplySacCreatureOutlet hands it to the resolver in both worlds). The base keeps the EMPTY pin = the
+    // provider's pick off the LIVE board (it duplicates a variant otherwise and the post-apply dedup drops it). Farm
+    // Animals' DECLINE is not a variant: the provider's pick already declines only when no opposing target exists, and
+    // destroying an opposing artifact / enchantment is kept as the dominance fold the card's bracket states (a USER
+    // question). A single admitted class needs no variant. Decision space only, never human play (the viewer asks at
+    // resolution); rollout leaves keep the base. Moves Landfall Elementals (Fulminator Mage: now offered while an
+    // opposing nonbasic land exists, SacOutletHitsOpposing) and Martyr Lifegain (Curious Farm Animals' target).
+    if (((g_search_candidate_enum && !t_rollout_narrow) || g_condemn_root_turn < 0) && !HumanPlayActive())
+    {
+        const int me = state.active_player_index;
+        const std::size_t so_n = actions.size();
+        for (std::size_t i = 0; i < so_n; ++i)
+        {
+            if (actions[i].kind != Action::Kind::SacCreatureOutlet || actions[i].sac_count > 1
+                || !actions[i].tutor_target.empty()) { continue; }
+            const CardDefinition* od = nullptr;
+            for (const Permanent& q : state.battlefield)
+            {
+                if (q.controller_index != me || q.card.m_number != actions[i].sac_source_id) { continue; }
+                od = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
+                break;
+            }
+            if (od == nullptr || (!od->params.sac_outlet_destroy_nonbasic_land
+                                  && !od->params.sac_outlet_destroy_artifact_enchantment_optional)) { continue; }
+            const std::vector<int> legal = SacOutletDestroyLegal(state, me, od->params);
+            if (legal.size() < 2) { continue; }
+            std::vector<int> linked;
+            LandfallTargetLinks(state, linked);
+            std::vector<int> reps;
+            std::vector<std::uint64_t> keys;
+            for (int bi : legal)
+            {
+                std::uint64_t k = 0;
+                const bool foldable
+                    = CastTriggerTargetFoldKey(state, state.battlefield[static_cast<std::size_t>(bi)], k, &linked) && k != 0;
+                bool placed = false;
+                if (foldable)
+                { for (std::uint64_t kk : keys) { if (kk == k) { placed = true; break; } } }
+                if (!placed) { reps.push_back(bi); keys.push_back(foldable ? k : 0); }
+            }
+            std::vector<int> offered = reps;
+            ResolveProvider(state).DestroyTargetOptions(state, me, *od, offered);
+            std::vector<int> admitted;   // restrict-only: an index outside the classes is ignored
+            for (int bi : offered)
+            {
+                if (std::find(reps.begin(), reps.end(), bi) == reps.end()) { continue; }
+                if (std::find(admitted.begin(), admitted.end(), bi) != admitted.end()) { continue; }
+                admitted.push_back(bi);
+            }
+            if (admitted.size() < 2) { continue; }
+            for (int bi : admitted)
             {
                 Action v = actions[i];               // copy BEFORE push_back (reallocation)
                 v.tutor_target = OpposingEtbPin(state.battlefield[static_cast<std::size_t>(bi)].card.m_number);
@@ -86125,7 +86207,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 { ApplySacCreatureOutletBurst(state, state.active_player_index, a.sac_source_id, a.sac_count); }
                 else
                 { ApplySacCreatureOutlet(state, state.active_player_index, a.sac_source_id, a.sac_victim_id,
-                                         a.chosen_float_color.str()); }
+                                         a.chosen_float_color.str(), a.tutor_target.str()); }   // P1b: destroy pin
             }
         }
         else if (a.kind == Action::Kind::Channel)
@@ -91501,6 +91583,8 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 if (!act.victim_name.empty()) { w.Put('~'); w.Put(act.victim_name); }
                 if (!act.discard_name.empty()) { w.Put("#D"); w.Put(act.discard_name); }
                 w.Put(MadnessSigTag(act));
+                // P1b (E4): the destroy payload's searched target; empty for every other outlet -> byte-identical.
+                if (!act.tutor_target.empty()) { w.Put("#DV"); w.Put(act.tutor_target); }
                 w.End(); break;
             case Action::Kind::ActivatePod:
                 w.Begin(kSigM); w.Put("POD#"); w.Int(act.sac_source_id); w.Put('>'); w.Int(act.sac_victim_id);
@@ -97407,7 +97491,9 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                                   // Empty for every other outlet -> byte-identical signatures.
                                   + (act.victim_name.empty() ? std::string() : "~" + act.victim_name.str())
                                   + (act.discard_name.empty() ? std::string() : "#D" + act.discard_name.str())
-                                  + MadnessSigTag(act)); break;
+                                  + MadnessSigTag(act)
+                                  // P1b (E4): the destroy payload's searched target (empty -> byte-identical).
+                                  + (act.tutor_target.empty() ? std::string() : "#DV" + act.tutor_target.str())); break;
                 // Birthing Pod: victim AND fetch target are both real decisions -- key on both
                 // (the Gamble tutor-dedup lesson: drop the target and every Pod variant collapses
                 // to the first-enumerated fetch).
