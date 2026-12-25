@@ -17,6 +17,7 @@
 #include "DuelDpe.h"      // DPE (measurement only; DuelConfig::dpe)
 #include "DuelCensus.h"   // WP-S0: the priority-point census (logging only; MTG_DUEL_CENSUS=1)
 #include "DuelExchange.h"   // W3-R3: the exchange (duel-control-response-architecture.md section 3)
+#include "DuelXOp.h"       // W3-R45 / R4: window_x_op (the active side's library ops in a split exchange)
 #include "../ai/duel/DuelResponse.h"   // the generalised windows' menus (WP10a)
 #include "../ai/duel/OpponentResponses.h"   // WP10d: the mana helpers of the tax counters
 #include "../core/SpellEffects.h"
@@ -279,6 +280,16 @@ struct RespCtx
     std::function<void(GameState&)> x_hand;
     bool x_hand_known = false;
     int x_unsplit = 0;   // changes to the active state the patch record cannot carry (the split counts them as gaps)
+    // W3-R45 / R4 (DuelXOp.h, `window_x_op`): set with x_hand, only on the split's scratch. Sends one active-side library
+    // operation (DuelXOp.h OpToJson) to the active side's process, which applies it to X's REAL state, and returns the
+    // reply (ReplyToJson: the real cards drawn and X's real hand). The real path of an exchange calls it through
+    // WindowXLibSync after every step (GenericWindowY, CastFov). Null in-process (the state there is X's real one).
+    // `x_xop_used`: an op was mirrored during the current window / response (the patch exempts the library it moved);
+    // `x_xop_unsupported`: a library change no op shape carries (a named gap, window_xop_unsupported).
+    std::function<wire::json(const wire::json& op)> x_xop;
+    bool x_xop_used = false;
+    int x_xop_unsupported = 0;
+    int x_xop_miss = 0;   // a real drawn card the scratch's pool did not hold (counted as window_hand_pool)
     // pitched = the alternative cost (ApplyResponses chooses); window = 0 a cycle, 1 declare attackers, 2 end step.
     struct Fov { int card = 0; bool pitched = false; int window = 0; };
     std::vector<Fov> fov_cast;
@@ -1094,6 +1105,10 @@ std::string KeysOf(const FovScore& f)
 // The window split's state patch (DuelSplit.inc): `post` as a patch over `pre` (JSON text; a "gap" member names what the
 // patch cannot carry). `hand_known`: the active side's hand in both is its REAL hand (RespCtx::x_hand_known).
 std::string StatePatchText(const GameState& pre, const GameState& post, bool hand_known);
+// W3-R45 / R4 (DuelXOp.h): after ONE step of an exchange's real path on the split's scratch of the active side, the
+// change to its library since (lib0, hand0) is sent to the active side's process as window_x_op requests and the
+// scratch takes the real cards drawn. A no-op unless RespCtx::x_xop is set (in-process it never is). DuelSplit.inc.
+bool WindowXLibSync(RespCtx& r, GameState& s, const std::vector<int>& lib0, const std::vector<int>& hand0);
 
 // Y casts the Force: X's targets destroyed in X's real state (dies triggers fire), Y's resources updated.
 // WP10d: `answer` = X's counter that the counter step (FovCounterStep) chose: the Force is countered (its costs stand,
@@ -1120,9 +1135,14 @@ void CastFov(GameState& s, RespCtx& r, const FovSearchResult& fr, bool pitched, 
         // state patch, replayed in order with the other ops on X's real state.
         std::optional<GameState> pre;
         if (r.x_ops != nullptr) { pre.emplace(s); }
+        // W3-R45 / R4: the answer's library operations (a Dismiss draw) go to the active side's real state in the split.
+        const std::vector<int> lib0 = r.x_xop ? xop::LibNums(s) : std::vector<int>();
+        const std::vector<int> hand0 = r.x_xop ? xop::HandNums(s) : std::vector<int>();
         if (answer->pay_active) { answer->pay_active(s); }
         if (answer->resolve) { answer->resolve(s); }
         (void)SbaKillDeadCreatures(s, "a duel response");
+        // Mirrored on the real state already: the patch below must not name the library (it carries no library).
+        if (r.x_xop && WindowXLibSync(r, s, lib0, hand0) && pre) { pre->players[0].library = s.players[0].library; }
         if (answer->pay) { r.owner_ops.push_back(OwnerPayOf(answer->pay)); r.owner_ops_at.push_back(r.wave_ex.size()); }
         if (r.x_ops != nullptr) { r.x_ops->push_back(RespCtx::XOp{ 0, 0, {}, StatePatchText(*pre, s, r.x_hand_known) }); }
         if (r.log) { r.lines.push_back("force of vigor on " + names + " countered by " + answer->label); }
@@ -3102,8 +3122,32 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
             { if (human != nullptr) { g_play_event_sink = &events; } }
             ~EventSinkScope() { g_play_event_sink = saved; }
         } event_sink(event_human, responder_events);
-        ex.Follow(s, nullptr, rn, { res.y, res.x });
+        // W3-R45 / R4: the real path ONE STEP AT A TIME (Exchange::Follow's walk), so that in the split each step's
+        // change to the active side's library goes to its real state (WindowXLibSync, window_x_op) before the next step
+        // -- and the window's own output (Memory Lapse putting the countered spell on top) after `finalize`.
+        {
+            const std::vector<int> decisions{ res.y, res.x };
+            std::size_t at = 0;
+            while (!rn.leaf)
+            {
+                const std::vector<exch::Cand> cs = ex.Cands(s, nullptr, rn);
+                int k = 0;
+                if (cs.size() > 1)
+                {
+                    k = at < decisions.size() ? decisions[at] : 0;
+                    ++at;
+                    if (k < 0 || k >= static_cast<int>(cs.size())) { k = 0; }
+                }
+                const std::vector<int> lib0 = r.x_xop ? xop::LibNums(s) : std::vector<int>();
+                const std::vector<int> hand0 = r.x_xop ? xop::HandNums(s) : std::vector<int>();
+                ex.Apply(s, nullptr, rn, cs[static_cast<std::size_t>(k)]);
+                if (r.x_xop) { WindowXLibSync(r, s, lib0, hand0); }
+            }
+        }
+        const std::vector<int> lib0 = r.x_xop ? xop::LibNums(s) : std::vector<int>();
+        const std::vector<int> hand0 = r.x_xop ? xop::HandNums(s) : std::vector<int>();
         pair_countered = finalize(s, rn, &r.added_perms, &r.x_window_dmg);
+        if (r.x_xop) { WindowXLibSync(r, s, lib0, hand0); }
     }
     // D1 (3.3): no card is left on the stack in passing once the exchange is done.
     if (!exch::CastingEmpty(s, nullptr)) { std::abort(); }

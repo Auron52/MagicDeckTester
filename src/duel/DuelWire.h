@@ -28,8 +28,12 @@ namespace duel::wire
 // `view` reply's "real_hand") and the messages Discard, DiscardOwner, RevealHand, GraveExile, Emblem. A version-1 peer
 // cannot name the new kinds (ProtocolGap: the duel fails closed).
 // W3-MODAL: 3 = the control change MsgKind::Steal (C8) and Given "stolen". A version-2 peer cannot name Steal
-// (ProtocolGap, the duel fails closed). W3 pre-merge order: LDF 2, MODAL 3, R45 4.
-inline constexpr int kVersion = 3;
+// (ProtocolGap, the duel fails closed).
+// W3-R45 / R4: 4 = the nested `window_x_op` request (DuelXOp.h: the active side's library operations inside a split
+// exchange) and the state patch's "p0.casting" / "p1.casting" keys. A peer that does not know `window_x_op` answers it
+// with "unknown request" (a ProtocolGap: the duel fails closed, never silently approximates). W3 pre-merge renumbering
+// (2026-12-25): LDF 2, MODAL 3, R45 4 (R45 was written as 3).
+inline constexpr int kVersion = 4;
 using json = nlohmann::json;
 
 // A name (or shape) this receiver cannot represent: the duel is marked PROTOCOL-GAP, never silently defaulted.
