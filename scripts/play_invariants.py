@@ -184,7 +184,7 @@ def reply_for(dec):
 
 # Suffixes of the DB-synthesized cast faces (src/cards/CardDatabase.cpp): each names a cast variant of
 # the hand card before the suffix.
-SYNTH_FACE_SUFFIXES = (" (Face-down)", " (Kicked)", " (Bestowed)")
+SYNTH_FACE_SUFFIXES = (" (Face-down)", " (Kicked)", " (Bestowed)", " (Overloaded)")   # P23: Cyclonic Rift
 
 
 def cast_availability_advisory(dec):
