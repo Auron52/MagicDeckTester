@@ -20,7 +20,6 @@
 #include "core/GameEngine.h"
 #include "core/GameSetup.h"
 #include "core/GameState.h"
-#include "core/LandSearch.h"
 #include "runner/GoldFishRunner.h"
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
@@ -82,6 +81,12 @@ int Idx(const GameState& s, int num)
 }
 int CountIn(const std::vector<Card>& zone, const char* name)
 { int n = 0; for (const Card& c : zone) { if (c.m_name.str() == name) { ++n; } } return n; }
+int LibCount(const GameState& s, const char* name)
+{
+    int n = 0;
+    for (std::size_t i = 0; i < s.players[0].library.size(); ++i) { if (s.players[0].library[i].m_name.str() == name) { ++n; } }
+    return n;
+}
 struct HeadsScope
 {
     explicit HeadsScope(int h) { gamesetup::t_setup.opponent_heads = h; }
@@ -506,7 +511,7 @@ TEST_CASE("Brainspoil: our own Birds is a legal target; the base provider offers
 TEST_CASE("Brainspoil transmute: finds only mana-value-5 cards; discards itself; one Channel per legal name")
 {
     GameState s = Base();
-    s.players[0].library.clear();
+    CL(s.players[0].library, {});
     s.players[0].hand.push_back(CC("Brainspoil", 50));
     int n = 200;
     for (const char* c : {"Curse of Thirst", "Curse of Death's Hold", "Brainspoil", "Curse of the Pierced Heart",
@@ -521,7 +526,7 @@ TEST_CASE("Brainspoil transmute: finds only mana-value-5 cards; discards itself;
     CHECK(CountIn(a.players[0].hand, "Curse of Thirst") == 1);
     CHECK(CountIn(a.players[0].hand, "Brainspoil") == 0);
     CHECK(CountIn(a.players[0].graveyard, "Brainspoil") == 1);
-    CHECK(CountIn(a.players[0].library, "Curse of Thirst") == 0);
+    CHECK(LibCount(a, "Curse of Thirst") == 0);
     // The enumerator: one Channel (transmute) per legal name, given {1}{B}{B} available.
     GameState e = s;
     for (int k = 0; k < 3; ++k) { CP(e, "Swamp", 1 + k); }
