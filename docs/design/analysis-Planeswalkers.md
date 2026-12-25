@@ -398,6 +398,8 @@ Windows CI for C1 (run 51667218549): 5449/5451, the same two.
 All under /workspaces/MagicDeckTester/build/scratch/claude-planeswalkers/ (D):
 * batch-D `mtg-test` build (started by batch D; ~1 TU/min on the saturated box, 199/432 at ~01:40) -> `D/d-unit-build.done`
   (log `d-unit-build.log`).
+* 2026-12-25 ~02:05 UTC: the batch-D `mtg-test` build finished rc=0. The full-suite chain is waiting in box_lane for 14 GB
+  free (the Cantrips A/B holds the memory).
 * `D/unittest_chain.sh` (PID 326110): waits for that marker, then runs the FULL unit suite once in the small lane ->
   `D/d-full-tests.done`, log `D/d-full-tests.log`. Expect 5472 cases, only the two base-commit failures above.
 * `D/stage4_chain.sh` (PID 326109): `flock build/claude-box.lock` then
