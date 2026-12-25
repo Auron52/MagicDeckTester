@@ -60,6 +60,9 @@ struct LandPlayOptions
     // The land comes from the library TOP (Courser of Kruphix), not the hand. Set by
     // PlayLandFromLibraryTop itself; read only by the log (the PLAY_LAND line names its source).
     bool from_library_top = false;
+    // P6: the land comes from the GRAVEYARD (Crucible of Worlds / Icetill Explorer). Set by PlayLandFromGraveyard
+    // itself; read only by the log.
+    bool from_graveyard = false;
 };
 
 // Play ap.hand[hand_index] -- which must be `def`'s card and a land -- as the active player's land
@@ -80,6 +83,16 @@ bool PlayLandFromHand(GameState& state, std::size_t hand_index, const CardDefini
 // checks the drop and the permission (PlayableTopLandNumber, SpellEffects.h), exactly as a hand
 // caller checks the drop and picks the copy.
 bool PlayLandFromLibraryTop(GameState& state, const CardDefinition& def, const LandPlayOptions& opts);
+
+// P6: play the active player's graveyard card at `gy_index` as the land drop (Crucible of Worlds / Icetill
+// Explorer: "You may play lands from your graveyard"). `def` must be that card's definition. THE SAME BODY as
+// PlayLandFromHand (one templated core), so a fetch replayed from the graveyard cracks and returns there, a shock
+// pays, a Karoo bounces, every land ETB and the landfall dispatch fire. The card is moved out of the graveyard
+// FIRST (copied, then erased -- the rule-correct order, and it keeps the core's `card` off a vector the body
+// pushes onto: a fetch crack and a Lake of the Dead sacrifice both append to the graveyard). Returns false only on
+// a bad index; the CALLER checks the drop and the permission (PlayableGraveyardLandIndex, SpellEffects.h). Do NOT
+// confuse with Kaldring's ApplyGraveyardPlayAbility, which is an activated put that bypasses this body (E23).
+bool PlayLandFromGraveyard(GameState& state, int gy_index, const CardDefinition& def, const LandPlayOptions& opts);
 
 // THE greedy land ranker: the hand index of the land the greedy heuristic plays this turn, or -1
 // for none. Reliquary-Tower pre-pass (a no_max_hand_size land first when a Treasure Hunt is in hand
@@ -112,7 +125,11 @@ int GreedyLandChoiceIndex(const GameState& state);
 // Used ONLY at the permitted greedy sites -- the depth-0 runner (AIEngine::TryPlayLand) and the
 // beyond-horizon playout (SimulateLandPlay) -- and the enumeration's last-resort tie-break. With no
 // playable top it returns exactly GreedyLandChoiceIndex's pick, so every other deck is unchanged.
-struct GreedyLandPick { int hand_index = -1; bool from_top = false; };
+// P6: gy_index >= 0 == a GRAVEYARD land (Crucible of Worlds / Icetill Explorer): the graveyard index of the copy
+// PlayableGraveyardLandIndex takes for that name, judged by the same passes; the graveyard candidates sit at the head
+// of each pass when DecisionProvider::GraveyardLandSourceFirstOnTie (default true: a graveyard play keeps the hand
+// copy), else at its tail. Never set without a play-from-graveyard permanent.
+struct GreedyLandPick { int hand_index = -1; bool from_top = false; int gy_index = -1; };
 GreedyLandPick GreedyLandChoice(const GameState& state);
 // Blood Sun step 6d: does the active provider's land-menu restriction refuse `def` for the greedy beyond-horizon drop?
 // Only for a provider that opts in (DecisionProvider::GreedyLandHonoursOffer); never in human play or under the

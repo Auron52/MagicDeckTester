@@ -424,13 +424,15 @@ void GameLogger::LogOpeningHand(const std::vector<int>& card_nums,
     m_opening_hand_names = card_names;
 }
 
-void GameLogger::LogPlayLand(int card_num, const std::string& card_name, bool from_library_top)
+void GameLogger::LogPlayLand(int card_num, const std::string& card_name, bool from_library_top,
+                             bool from_graveyard)
 {
     if (!m_in_phase) { return; }
     FoldStr("L"); FoldInt(card_num);
     // The SOURCE is a decision (a top Forest and a hand Forest are different plays), so it is in
     // the digest -- but only when it is the new one, so every hand land keeps its exact fold.
     if (from_library_top) { FoldStr("T"); }
+    if (from_graveyard)   { FoldStr("G"); }   // P6: the graveyard source, same rule
     if (CardSummaryOn() && card_num) { m_cast_nums.push_back(card_num); }
     if (m_digest_only) { return; }
     Action a;
@@ -438,6 +440,7 @@ void GameLogger::LogPlayLand(int card_num, const std::string& card_name, bool fr
     a.card_num  = card_num;
     a.card_name = card_name;
     a.from_library_top = from_library_top;
+    a.from_graveyard   = from_graveyard;
     PushAction(std::move(a));
 }
 
@@ -715,6 +718,7 @@ struct GameLoggerJson
             act["card"]     = a.card_num;
             act["cardName"] = a.card_name;
             if (a.type == "PLAY_LAND" && a.from_library_top) { act["from"] = "library_top"; }
+            if (a.type == "PLAY_LAND" && a.from_graveyard)   { act["from"] = "graveyard"; }   // P6
             if (a.type == "CAST_SPELL")
             {
                 if (!a.mana_paid.empty()) { act["manaPaid"] = a.mana_paid; }

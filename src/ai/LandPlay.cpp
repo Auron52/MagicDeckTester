@@ -44,7 +44,7 @@ static bool PlayLandCore(GameState& state, const Card& card, const CardDefinitio
     }
 
     if (opts.record_touch) { rollout_touch::Record(card.m_name.str()); }
-    if (opts.logger)       { opts.logger->LogPlayLand(card.m_number, card.m_name, opts.from_library_top); }
+    if (opts.logger)       { opts.logger->LogPlayLand(card.m_number, card.m_name, opts.from_library_top, opts.from_graveyard); }
 
     // Fetchland: the land drop sacrifices the fetchland to search out a real land. fetch_target
     // names the searched choice; empty -> PerformFetch falls back to its own top heuristic pick.
@@ -383,6 +383,21 @@ bool PlayLandFromLibraryTop(GameState& state, const CardDefinition& def, const L
     return played;
 }
 
+bool PlayLandFromGraveyard(GameState& state, int gy_index, const CardDefinition& def, const LandPlayOptions& opts)
+{
+    Player& ap = state.ActivePlayer();
+    if (gy_index < 0 || gy_index >= static_cast<int>(ap.graveyard.size())) { return false; }
+    // Leave the graveyard first (see LandPlay.h): the body may push onto this very vector.
+    const Card land = ap.graveyard[static_cast<std::size_t>(gy_index)];
+    ap.graveyard.erase(ap.graveyard.begin() + gy_index);
+    LandPlayOptions o = opts;
+    o.from_graveyard = true;   // the log records the source (GameLogger::LogPlayLand)
+    const bool played = PlayLandCore(state, land, def, o, []() {});
+    if (played) { ResolveLandPlayDamage(state, state.active_player_index); }   // Fastbond, as PlayLandFromHand
+    if (played) { LegendRuleSbaCheckpoint(state); }   // CR 704.3, as PlayLandFromHand
+    return played;
+}
+
 // Would the extra mana from an UNTAPPED first land sit idle this turn? See the call site in
 // GreedyLandChoiceIndex for the rationale; this is the safety envelope, and every clause below is
 // there to make a false TRUE impossible rather than to widen the rule's reach.
@@ -479,7 +494,8 @@ bool GreedyLandRefused(const GameState& state, const CardDefinition& def)
     return !prov.LandPlayOffered(state, state.active_player_index, def);
 }
 
-static GreedyLandPick GreedyLandRank(const GameState& state, const Card* top, bool top_first)
+static GreedyLandPick GreedyLandRank(const GameState& state, const Card* top, bool top_first,
+                                     const std::vector<int>* gy = nullptr, bool gy_first = false)
 {
     const Player& ap = state.ActivePlayer();
     const int n = static_cast<int>(ap.hand.size());
@@ -637,25 +653,24 @@ static GreedyLandPick GreedyLandRank(const GameState& state, const Card* top, bo
         // every deck without a play-from-top permanent, which leaves the walk exactly as it was.
         const int first = (top != nullptr && top_first) ? -1 : 0;
         const int last  = (top != nullptr && !top_first) ? n : n - 1;
-        for (int k = first; k <= last; ++k)
+        // P6: the walk body as one predicate, so the graveyard candidates (Crucible of Worlds) take the SAME test.
+        // `cand` is the card judged; true == this pass takes it.
+        auto fits = [&](const Card& cand) -> bool
         {
-            const bool is_top = (k < 0 || k >= n);
-            const int  i      = is_top ? -1 : k;
-            const Card& cand  = is_top ? *top : ap.hand[i];
-            if (cand.m_impulse_no_land) { continue; }
+            if (cand.m_impulse_no_land) { return false; }
             const CardDefinition* front = CardDatabase::Instance().LookupCached(cand);
             const CardDefinition* def   = LandFaceDefOf(front);   // spell//land plays its back face
-            if (!def) { continue; }
-            if (GreedyLandRefused(state, *def)) { continue; }   // the provider's opt-in restriction (step 6d)
+            if (!def) { return false; }
+            if (GreedyLandRefused(state, *def)) { return false; }   // the provider's opt-in restriction (step 6d)
             if (hold_top_consumer && front != nullptr
-                && front->params.look_top_put_creature_count > 0) { continue; }   // combo piece, not the drop
-            if (EffectiveLandDef(state, *def).params.etb_bounce_land && (!has_other_land || karoo_returns_karoo())) { continue; }
-            if (LakeDropWithoutVictim(state, *def)) { continue; }   // see LakeDropWithoutVictim
+                && front->params.look_top_put_creature_count > 0) { return false; }   // combo piece, not the drop
+            if (EffectiveLandDef(state, *def).params.etb_bounce_land && (!has_other_land || karoo_returns_karoo())) { return false; }
+            if (LakeDropWithoutVictim(state, *def)) { return false; }   // see LakeDropWithoutVictim
             if (LandClosingWindowEnabled())
             {
                 const bool closing = def->params.fastland_max_other_lands >= 0
                                   && !LandWouldEnterTapped(state, *def);   // window still open
-                if ((sub == 0) != closing) { continue; }
+                if ((sub == 0) != closing) { return false; }
             }
             // Tapped-ness must be the DYNAMIC answer, not the static flag: a fastland and a
             // shock/reveal land all carry enters_tapped == false yet enter TAPPED depending on
@@ -673,10 +688,30 @@ static GreedyLandPick GreedyLandRank(const GameState& state, const Card* top, bo
             // board-dependent (has it got a feeder RIGHT NOW), which a static def-only test
             // cannot express -- left to the search, which reads the real board.
             const bool is_multi  = HandFixingProduces(state, state.active_player_index, *def).size() > 1;   // a fetchland: its deck-derived reach
-            if (want_untapped && is_tapped)   { continue; }
-            if (!want_untapped && !is_tapped) { continue; }
-            if (want_multi && !is_multi)      { continue; }
-            return GreedyLandPick{ i, is_top };
+            if (want_untapped && is_tapped)   { return false; }
+            if (!want_untapped && !is_tapped) { return false; }
+            if (want_multi && !is_multi)      { return false; }
+            return true;
+        };
+        // P6: the graveyard candidates (one per distinct playable name) sit at the pass's head or tail by the
+        // provider's tie rule (GraveyardLandSourceFirstOnTie, default head: a graveyard play keeps the hand copy).
+        // Absent (nullptr / empty) for every deck without a play-from-graveyard permanent.
+        if (gy != nullptr && gy_first)
+        {
+            for (int g : *gy)
+            { if (fits(ap.graveyard[static_cast<std::size_t>(g)])) { GreedyLandPick r; r.gy_index = g; return r; } }
+        }
+        for (int k = first; k <= last; ++k)
+        {
+            const bool is_top = (k < 0 || k >= n);
+            const int  i      = is_top ? -1 : k;
+            const Card& cand  = is_top ? *top : ap.hand[i];
+            if (fits(cand)) { return GreedyLandPick{ i, is_top }; }
+        }
+        if (gy != nullptr && !gy_first)
+        {
+            for (int g : *gy)
+            { if (fits(ap.graveyard[static_cast<std::size_t>(g)])) { GreedyLandPick r; r.gy_index = g; return r; } }
         }
         }
     }
@@ -696,11 +731,23 @@ int GreedyLandChoiceIndex(const GameState& state)
 
 GreedyLandPick GreedyLandChoice(const GameState& state)
 {
+    // P6: the graveyard candidates (Crucible of Worlds / Icetill Explorer) -- the copy PlayableGraveyardLandIndex
+    // takes for each distinct playable name. Empty (one bool test inside) for every deck without the permission.
+    std::vector<int> gy;
+    for (const InternedName& nm : PlayableGraveyardLandNames(state))
+    {
+        const int gi = PlayableGraveyardLandIndex(state, nm.str());
+        if (gi >= 0) { gy.push_back(gi); }
+    }
+    const bool gy_first = !gy.empty()
+        && ResolveProvider(state).GraveyardLandSourceFirstOnTie(state, state.active_player_index);
+    const std::vector<int>* gyp = gy.empty() ? nullptr : &gy;
     // No playable top (every deck without a play-from-top permanent: one bool test) -> the hand ranker.
-    if (PlayableTopLandNumber(state) == 0) { return GreedyLandRank(state, nullptr, false); }
+    if (PlayableTopLandNumber(state) == 0) { return GreedyLandRank(state, nullptr, false, gyp, gy_first); }
     const Card& top = state.ActivePlayer().library.front();
     return GreedyLandRank(state, &top,
-                          ResolveProvider(state).TopLandSourceFirstOnTie(state, state.active_player_index));
+                          ResolveProvider(state).TopLandSourceFirstOnTie(state, state.active_player_index),
+                          gyp, gy_first);
 }
 
 // ---- THE ACTIVATION-COLOUR NEED (MTG_ROLLOUT_LAND_ACT_COLOR) -------------------------------------

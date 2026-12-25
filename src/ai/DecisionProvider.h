@@ -2763,6 +2763,15 @@ public:
     virtual bool TopLandSourceFirstOnTie(const GameState& s, int controller) const
     { (void)s; (void)controller; return true; }
 
+    // GraveyardLandSourceFirstOnTie -- P6, Crucible of Worlds / Icetill Explorer ("You may play lands from your
+    // graveyard"). The graveyard twin of TopLandSourceFirstOnTie, ORDER ONLY, never a prune: (1) in
+    // EnumeratePlansWithLand's comparator, among plans equal on every other key naming the same land, the
+    // graveyard-sourced plan sorts first (exact ties only); (2) the greedy ranker's same-pass tie (GreedyLandChoice
+    // -- the d0 runner and the beyond-horizon playout). DEFAULT true: a graveyard play keeps the hand copy (it
+    // survives graveyard hate and stays a land for a later drop). Every deck without the permission never asks.
+    virtual bool GraveyardLandSourceFirstOnTie(const GameState& s, int controller) const
+    { (void)s; (void)controller; return true; }
+
     // OffersExertTokenActivation -- whether a "{cost}, {T}, EXERT: create a token" ability (Basri,
     // Tomorrow's Champion) is OFFERED to the autonomous search as a plan action. A PRUNE, owned here
     // because the engine is heuristic-free (USER HARD RULE 2026-09-30,

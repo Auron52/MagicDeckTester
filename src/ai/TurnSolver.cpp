@@ -12812,6 +12812,7 @@ static std::string FsPlanText(const TurnSolver::Plan& p)
                                       : "(heuristic)";
     if (!p.land_face.empty()) { land += "/" + p.land_face; }
     if (p.land_from_top)      { land += "@top"; }        // Courser: the library top, not a hand copy
+    if (p.land_from_gy)       { land += "@gy"; }         // P6: a graveyard land (Crucible of Worlds)
     if (p.rad_mode >= 0)
     {
         // The land-entry pin (Maze's End I2) means what the LAND's choice is: a colour, Plaza's pay / sacrifice,
@@ -14304,7 +14305,7 @@ struct KH { std::size_t operator()(const K& k) const { return static_cast<std::s
 struct Entry { bool verdict = false; std::vector<Action> acts; long long work[workctr::kKinds] = {}; unsigned long long cp_reads = 0; };
 constexpr std::size_t kMaxBytes = std::size_t{32} << 20;   // per thread: stored Actions, approximated by sizeof
 // VERIFY diagnostic: per-field census of EVERY Action member on an action difference (declaration order).
-#define SPSX_FIELDS(X) X(kind) X(steal_spec) X(card_name) X(hand_index) X(equiv_tag) X(equiv_ord) X(cost) X(sacrifice_land) X(discard_lands) X(vial_bf_index) X(dig_sacrifice) X(land_face) X(land_fetch_target) X(land_rad_mode) X(land_from_top) X(cast_from_top) X(alt_cost) X(awaken) X(alt_lifegain) X(tutor_target) X(ability_mode) X(ritual_float) X(rock_mana) X(chosen_x) X(splice_count) X(chosen_float_color) X(sac_source_id) X(sac_victim_id) X(needs_cast_mask) X(victim_name) X(discard_name) X(sac_count) X(pooled_sac) X(vamp_casts_needed) X(madness_choice) X(madness_arm) X(madness_mv) X(convoke_plan_pip) X(convoke_plan_other) X(player_target) X(dies_tuck) X(legend_keep) X(scry_pin) X(gy_cast_source_id) X(gy_exile_mode) X(loyalty_ability) X(free_cast) X(phyrexian_life) X(twobrid_colored) X(convoke_green) X(convoke_other) X(soulfire_own_targets) X(mint_gain) X(mint_hand_magnet) X(mint_magnet) X(crackle_targets) X(max_casts_after) X(enchant_target) X(trick_hand_target) X(trick_put_target) X(attach_equip_id) X(draw_target) X(attach_equip_hand) X(attach_equip_hand_ord) X(evoke) X(emerge) X(adventure) X(bestow) X(kicked) X(face_down) X(trick_redirect) X(cont_pins) X(ponder_keep) X(devour_count) X(seed_pay_split) X(replicate_count) X(remand_by) X(remand_slot) X(remand_chain_by) X(pitch_name) X(pitch_slot) X(eval) X(direct_damage) X(is_noncreature) X(card_mv) X(vial_attack_power) X(haste_attack_power) X(haste_rider_hand) X(cond_artifact_haste_power) X(adds_durable_artifact) X(haste_prowess) X(is_draw) X(has_spectacle) X(is_draw_until_nonland) X(discard_land_damage) X(ripple_pinned) X(ripple_reveals) X(ripple_take_cap) X(ripple_mask) X(ripple_decline) X(ripple_free_tutor) X(ripple_free_victim) X(ripple_granter_req) X(ripple_chain_float) X(def) X(breakpoint_casts) X(rec_mana_casts) X(rec_pump_target) X(rec_payment_traits) X(rec_line_hold) X(rec_bp_ord)
+#define SPSX_FIELDS(X) X(kind) X(steal_spec) X(card_name) X(hand_index) X(equiv_tag) X(equiv_ord) X(cost) X(sacrifice_land) X(discard_lands) X(vial_bf_index) X(dig_sacrifice) X(land_face) X(land_fetch_target) X(land_rad_mode) X(land_from_top) X(land_from_gy) X(cast_from_top) X(alt_cost) X(awaken) X(alt_lifegain) X(tutor_target) X(ability_mode) X(ritual_float) X(rock_mana) X(chosen_x) X(splice_count) X(chosen_float_color) X(sac_source_id) X(sac_victim_id) X(needs_cast_mask) X(victim_name) X(discard_name) X(sac_count) X(pooled_sac) X(vamp_casts_needed) X(madness_choice) X(madness_arm) X(madness_mv) X(convoke_plan_pip) X(convoke_plan_other) X(player_target) X(dies_tuck) X(legend_keep) X(scry_pin) X(gy_cast_source_id) X(gy_exile_mode) X(loyalty_ability) X(free_cast) X(phyrexian_life) X(twobrid_colored) X(convoke_green) X(convoke_other) X(soulfire_own_targets) X(mint_gain) X(mint_hand_magnet) X(mint_magnet) X(crackle_targets) X(max_casts_after) X(enchant_target) X(trick_hand_target) X(trick_put_target) X(attach_equip_id) X(draw_target) X(attach_equip_hand) X(attach_equip_hand_ord) X(evoke) X(emerge) X(adventure) X(bestow) X(kicked) X(face_down) X(trick_redirect) X(cont_pins) X(ponder_keep) X(devour_count) X(seed_pay_split) X(replicate_count) X(remand_by) X(remand_slot) X(remand_chain_by) X(pitch_name) X(pitch_slot) X(eval) X(direct_damage) X(is_noncreature) X(card_mv) X(vial_attack_power) X(haste_attack_power) X(haste_rider_hand) X(cond_artifact_haste_power) X(adds_durable_artifact) X(haste_prowess) X(is_draw) X(has_spectacle) X(is_draw_until_nonland) X(discard_land_damage) X(ripple_pinned) X(ripple_reveals) X(ripple_take_cap) X(ripple_mask) X(ripple_decline) X(ripple_free_tutor) X(ripple_free_victim) X(ripple_granter_req) X(ripple_chain_float) X(def) X(breakpoint_casts) X(rec_mana_casts) X(rec_pump_target) X(rec_payment_traits) X(rec_line_hold) X(rec_bp_ord)
 inline constexpr const char* kFieldNames[] = {
 #define SPSX_NAME(f) #f,
 SPSX_FIELDS(SPSX_NAME)
@@ -27496,6 +27497,7 @@ static void BuildEquipUnlandedCopy(const GameState& state, const std::vector<Act
     }
     if (!any) { return; }
     if (TopLandPlayStaticSource(state) != nullptr) { return; }
+    if (GyLandPlayStaticSource(state) != nullptr) { return; }   // P6: the graveyard site-10 route, the same refusal
     for (const Permanent& p : state.battlefield)
     {
         if (p.controller_index != state.active_player_index) { continue; }
@@ -29325,7 +29327,7 @@ static int AppendFungibleHandCopyClasses(const GameState& state, const std::vect
             FoldMix(h, (a.mint_hand_magnet ? 2u : 0u) | (a.mint_magnet ? 1u : 0u));
             FoldMix(h, static_cast<std::uint64_t>(a.attach_equip_hand_ord));
             FoldMix(h, static_cast<std::uint64_t>(a.land_rad_mode + 1));
-            FoldMix(h, a.land_from_top ? 1u : 0u);
+            FoldMix(h, (a.land_from_top ? 1u : 0u) | (a.land_from_gy ? 2u : 0u));   // P6: the graveyard source
         }
         if (ok) { sig[g] = (h == 0 ? 1ull : h); }
     }
@@ -32133,7 +32135,7 @@ static int PutBackExactWidth(const GameState& state, const TurnSolver::Plan& p, 
     if (!p.land_to_play.empty())
     {
         if (p.land_slot == TurnSolver::kLandSlotAfterCasts) { /* still in hand at the resolution */ }
-        else if (p.land_slot != 0 || p.land_from_top || !p.fetch_target.empty()) { return -1; }
+        else if (p.land_slot != 0 || p.land_from_top || p.land_from_gy || !p.fetch_target.empty()) { return -1; }
         else
         {
             const CardDefinition* ld = CardDatabase::Instance().Lookup(p.land_to_play);
@@ -32932,6 +32934,7 @@ static uint64_t BpCandFingerprint(const TurnSolver::Plan& p, int blind = kBlindN
     // The land's SOURCE ZONE (Courser of Kruphix): a top Forest and a hand Forest are different plans.
     // Folded only when set, so every plan of every other deck keeps its exact fingerprint.
     if (p.land_from_top) { fold(0x544F504C41ull); }   // "TOPLA"
+    if (p.land_from_gy)  { fold(0x4759504C41ull); }   // "GYPLA" -- P6: the graveyard source, same rule
     fold(static_cast<uint64_t>(p.scry_choice + 2) * 37 + static_cast<uint64_t>(p.etbdig_choice + 2));
     fold(static_cast<uint64_t>(p.rad_mode + 2) * 41);
     fold(static_cast<uint64_t>(p.bounce_choice + 2) * 83);
@@ -32997,6 +33000,7 @@ static uint64_t BpCandFingerprint(const TurnSolver::Plan& p, int blind = kBlindN
     else if (p.land_slot <= -2) { fold(0x4B534C4F54ull); fold(static_cast<uint64_t>(-p.land_slot)); }   // "KSLOT"
     // ...and the land's SOURCE ZONE (Courser of Kruphix's top vs a hand copy): the same must-fold.
     if (p.land_from_top)               { fold(0x4C544F50ull); }       // "LTOP"
+    if (p.land_from_gy)                { fold(0x4C475950ull); }       // "LGYP" -- P6: the graveyard source
     if (p.landfall_target_choice >= 0) { fold(static_cast<uint64_t>(p.landfall_target_choice + 2) * 89); }
     // ...and the CAST-TRIGGER target rank (Ulamog): the same must-fold, value-gated (its own tag).
     if (p.cast_trigger_target_choice >= 0)
@@ -33144,6 +33148,8 @@ static std::string ExactFalseActionDiff(const Action& x, const Action& y)
     if (static_cast<long long>(x.land_rad_mode) != static_cast<long long>(y.land_rad_mode))
     { add("land_rad_mode", std::to_string(static_cast<long long>(x.land_rad_mode)),
            std::to_string(static_cast<long long>(y.land_rad_mode))); }
+    if (x.land_from_gy != y.land_from_gy)   // P6
+    { add("land_from_gy", x.land_from_gy ? "1" : "0", y.land_from_gy ? "1" : "0"); }
     if (x.land_from_top != y.land_from_top)
     { add("land_from_top", x.land_from_top ? "1" : "0", y.land_from_top ? "1" : "0"); }
     if (static_cast<long long>(x.alt_cost) != static_cast<long long>(y.alt_cost))
@@ -33409,7 +33415,7 @@ static bool IsApplyEmptyPlan(const TurnSolver::Plan& p)
 {
     return p.actions.empty() && p.breakpoint_actions.empty()
         && p.land_decided && p.land_to_play.empty() && p.fetch_target.empty()
-        && p.land_face.empty() && p.land_slot == 0 && !p.land_from_top
+        && p.land_face.empty() && p.land_slot == 0 && !p.land_from_top && !p.land_from_gy
         && p.landfall_target_choice == -1 && p.combat_landfall_target_choice == -1
         && p.cast_trigger_target_choice == -1
         && p.scry_choice == -1 && p.etbdig_choice == -1 && p.tutor_choice == -1 && p.rad_mode == -1
@@ -34514,6 +34520,7 @@ inline std::uint64_t PlanH(const TurnSolver::Plan& p, int ax)
             h = Mix(h, StrH(p.fetch_target));
             h = Mix(h, StrH(p.land_face));
             h = Mix(h, p.land_from_top ? 1u : 0u);
+            if (p.land_from_gy) { h = Mix(h, 0x4759u); }   // P6: mixed only when set (byte-identical otherwise)
             h = Mix(h, static_cast<std::uint64_t>(p.rad_mode + 7));
         }
         else if (ax == kLandName) { h = Mix(h, p.land_to_play.empty() ? 0x11u : 0x22u); }   // has-land kept
@@ -40101,8 +40108,28 @@ bool TurnSolver::KarooSlotEveryMode()
 
 bool TurnSolver::PlanCastsEnumeratedPostDrop(const Plan& p)
 {
-    return p.land_decided && !p.land_to_play.empty() && !p.land_from_top
+    return p.land_decided && !p.land_to_play.empty() && !p.land_from_top && !p.land_from_gy   // P6: never leaves the hand
         && p.land_slot != kLandSlotAfterCasts;
+}
+
+std::vector<InternedName> TurnSolver::GraveyardLandNamesSnapshot(const GameState& state)
+{
+    return PlayableGraveyardLandNames(state);   // empty, no allocation, without the permission
+}
+
+bool TurnSolver::GraveyardLandNewlyPlayable(const std::vector<InternedName>& gy_snapshot, const GameState& state,
+                                            bool drop_reserved)
+{
+    if (!state.deck_has_gy_land_play || drop_reserved) { return false; }
+    const Player& ap = state.players[state.active_player_index];
+    if (ap.lands_played_this_turn >= ap.LandDropsAvailable()) { return false; }
+    if (GyLandPlayStaticSource(state) == nullptr) { return false; }
+    for (const Card& gc : ap.graveyard)
+    {
+        if (!GraveyardCardPlayableAsLand(gc)) { continue; }
+        if (std::find(gy_snapshot.begin(), gy_snapshot.end(), gc.m_name) == gy_snapshot.end()) { return true; }
+    }
+    return false;
 }
 
 bool TurnSolver::TopLandNewlyPlayable(int top_snapshot, const GameState& state, bool drop_reserved)
@@ -40141,6 +40168,10 @@ bool TurnSolver::LandDropNewlyOpen(int snapshot, const GameState& state, bool dr
         const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
         if (d != nullptr && d->card.IsLand()) { return true; }
     }
+    // P6 (Crucible of Worlds / Icetill Explorer): a playable GRAVEYARD land is a land to play too -- the normal
+    // Crucible board is an empty-handed one with cracked fetches in the yard, and "play the fetch, crack it, replay
+    // it with the next drop" is reachable only through this re-arm. False at the deck gate for every other deck.
+    if (AnyPlayableGraveyardLand(state)) { return true; }
     return false;
 }
 
@@ -66045,6 +66076,7 @@ namespace solvememo
             || a.saga_ch1_choice != b.saga_ch1_choice
             || a.land_slot != b.land_slot
             || a.land_from_top != b.land_from_top
+            || a.land_from_gy != b.land_from_gy
             || a.landfall_target_choice != b.landfall_target_choice
             || a.combat_landfall_target_choice != b.combat_landfall_target_choice
             || a.cast_trigger_target_choice != b.cast_trigger_target_choice
@@ -66224,7 +66256,7 @@ static bool PrecombatSwapTapsAttacker(const GameState& state, const Action& a); 
 // the combat swap is the T4 kill, and the all-attackers approximation calls it unpayable).
 static bool PlayLandByName(GameState& state, const std::string& name, const std::string& fetch_target,
                            bool allow_shock_pay, const std::string& land_face, int rad_mode,
-                           bool from_top);
+                           bool from_top, bool from_gy);
 static std::string SimulateLandPlay(GameState& state);
 static std::string SimulateLandPlayHeld(GameState& state, int hold);
 // The playout's held drops for `plan` (DecisionProvider::GreedyLandDropsHeld; autonomous only).
@@ -66281,7 +66313,7 @@ bool TurnSolver::HumanLandManaMayBeUsed(const GameState& state, const Plan& plan
     {
         RevealLogPause quiet;
         if (!PlayLandByName(hyp, plan.land_to_play, plan.fetch_target, /*allow_shock_pay=*/true,
-                            plan.land_face, plan.rad_mode, plan.land_from_top))
+                            plan.land_face, plan.rad_mode, plan.land_from_top, plan.land_from_gy))
         { return true; }   // a drop this cannot model: in doubt, a use
     }
     auto payable = [&hyp](ManaCost c, bool for_creature, const Card* ability_src) -> bool
@@ -66393,7 +66425,7 @@ static GameState WithPlanLandDrop(const GameState& state, const TurnSolver::Plan
         allow_shock_pay = TurnSolver::HumanLandShockPay(base, plan, spends, /*tapped_by_human=*/false);
     }
     PlayLandByName(base, plan.land_to_play, plan.fetch_target, allow_shock_pay, plan.land_face, plan.rad_mode,
-                   plan.land_from_top);
+                   plan.land_from_top, plan.land_from_gy);
     return base;
 }
 
@@ -66446,7 +66478,7 @@ static bool CombatSwapStaysPayable(const GameState& state, const TurnSolver::Pla
     {
         ScriptedBounceChoice _sbc(plan.bounce_choice);   // the plan's searched bounce (Plan::bounce_choice)
         PlayLandByName(cs, karoo_land, plan.fetch_target, true, plan.land_face, plan.rad_mode,
-                       plan.land_from_top);
+                       plan.land_from_top, plan.land_from_gy);
     }
     return payable && TapForCostDirect(cs, sw.cost, /*for_creature=*/false);
 }
@@ -71314,7 +71346,7 @@ const MadnessPayFn& RolloutMadnessPayer()
 static bool PlayLandByName(GameState& state, const std::string& name,
                            const std::string& fetch_target = "", bool allow_shock_pay = true,
                            const std::string& land_face = "", int rad_mode = -1,
-                           bool from_top = false);
+                           bool from_top = false, bool from_gy = false);
 static std::string SimulateLandPlay(GameState& state);
 
 // See the declaration (TurnSolver.h). The cheap pre-filter (LandWouldEnterTapped) keeps the copies
@@ -79193,6 +79225,9 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
     // the plan's own land block, so a top play that leaves another top behind for an extra drop arms
     // too. 0 (one bool test) for every deck without a play-from-top card.
     int top_at_section = PlayableTopLandNumber(state);
+    // P6: ...and the GRAVEYARD half (Crucible of Worlds; GraveyardLandNewlyPlayable), same points, same reset.
+    // Empty (no allocation) for every deck without a play-from-graveyard card.
+    std::vector<InternedName> gyland_at_section = TurnSolver::GraveyardLandNamesSnapshot(state);
     // ...and the EXTRA-DROP half (Exploration; LandDropNewlyOpen), reset with the others. 0 for every other deck.
     int drops_at_section = TurnSolver::LandDropSnapshot(state);
     // ...and the GRAVEYARD-EQUIPMENT half (Forge Anew; EquipmentReturnedFromGraveyard), reset with
@@ -79362,6 +79397,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         std::string               name, fetch, face;
         int                       rad = -1, scry = -1, bounce = -1;
         bool                      top = false;
+        bool                      gy  = false;   // P6: a graveyard land (Plan::land_from_gy)
         std::vector<Action>*      sink  = nullptr;
         const TurnSolver::Plan*   owner = nullptr;
     } cont_land;
@@ -79389,6 +79425,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
     // point, and if a cast changed the top in between, PlayLandByName refuses it -- in both worlds
     // (AIEngine::TakeTurn's twin) -- so the line scores as the wasted line it is, never as a swap.
     bool        karoo_from_top      = false;
+    bool        karoo_from_gy       = false;   // P6: ...or the GRAVEYARD (Plan::land_from_gy), the same refusal rule
 
     // Human-play mode (tools/play GUI): execute EXACTLY the committed plan -- suppress every
     // auto-heuristic that would play cards the human didn't choose (draw-breakpoint re-solve,
@@ -79537,6 +79574,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     karoo_land_name      = plan.land_to_play;
                     karoo_fetch          = plan.fetch_target;
                     karoo_from_top       = plan.land_from_top;
+                    karoo_from_gy        = plan.land_from_gy;
                     deferred_karoo_slot  = 0;
                     deferred_karoo_every = false;
                     if (!ld_karoo)
@@ -79556,6 +79594,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     karoo_land_name = plan.land_to_play;
                     karoo_fetch     = plan.fetch_target;
                     karoo_from_top  = plan.land_from_top;
+                    karoo_from_gy   = plan.land_from_gy;
                     deferred_karoo_slot  = TurnSolver::KarooSlotOrdinal(plan.land_slot);
                     deferred_karoo_every = TurnSolver::KarooSlotEvery(plan.land_slot);
                 }
@@ -79571,6 +79610,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     deferred_land_face  = plan.land_face;
                     deferred_rad_mode   = plan.rad_mode;
                     karoo_from_top      = plan.land_from_top;
+                    karoo_from_gy       = plan.land_from_gy;
                     deferred_land_slot  = plan.land_slot;
                 }
                 else
@@ -79616,7 +79656,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     ScriptedBounceChoice _sbc(plan.bounce_choice);
                     line_order_note("land", plan.land_to_play);
                     const bool land_played = PlayLandByName(state, plan.land_to_play, plan.fetch_target, allow_shock_pay,
-                                                            plan.land_face, plan.rad_mode, plan.land_from_top);
+                                                            plan.land_face, plan.rad_mode, plan.land_from_top,
+                                                            plan.land_from_gy);
                     if (!land_played && human_v2)
                     { report_step_fail("land=" + plan.land_to_play, "the land could not be played"); }
                 }
@@ -80041,6 +80082,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             seq_at_section  = g_hand_entry_seq;
         }
         top_at_section = PlayableTopLandNumber(state);   // ...and its library-top half (Courser)
+        gyland_at_section = TurnSolver::GraveyardLandNamesSnapshot(state);   // ...and its graveyard half (P6)
         drops_at_section = TurnSolver::LandDropSnapshot(state);   // ...and the extra-drop half (Exploration)
         gyeq_at_section = TurnSolver::GraveyardEquipmentNumbers(state);   // ...and Forge Anew's
         const bool class_on    = (BpSiteMask() & (1 << site)) != 0;
@@ -80606,7 +80648,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
     // Play a continuation land with its whole searched choice and RECORD it for the replay. Shared by
     // the land-first play below and a positioned continuation land's deferred play (play_cont_land).
     auto bp_play_and_record_land = [&](const std::string& name, const std::string& fetch,
-                                       const std::string& face, int rad, bool top, int scry, int bounce,
+                                       const std::string& face, int rad, bool top, bool gy, int scry, int bounce,
                                        std::vector<Action>* sink, const ManaCost* float_demand)
     {
         // The continuation's OWN land scry/surveil pin (Plan::scry_choice), exactly as the outer
@@ -80619,7 +80661,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // ...and the continuation's own cast bill for a float the land's ETB makes (g_land_float_demand,
         // MTG_KAROO_FLOAT_LINE_COLOUR); nullptr for a positioned land, which plays under the live hold.
         LandFloatDemandScope lfd(float_demand);
-        if (!PlayLandByName(state, name, fetch, true, face, rad, top)) { return; }
+        if (!PlayLandByName(state, name, fetch, true, face, rad, top, gy)) { return; }
         if (out_breakpoint != nullptr && sink != nullptr)
         {
             Action la;
@@ -80637,6 +80679,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             la.land_fetch_target = fetch;
             la.land_rad_mode     = rad;
             la.land_from_top     = top;   // ...and its source zone (Courser)
+            la.land_from_gy      = gy;    // ...or the graveyard (P6)
             sink->push_back(la);
         }
     };
@@ -80658,6 +80701,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             cont_land.face    = sp.land_face;
             cont_land.rad     = sp.rad_mode;
             cont_land.top     = sp.land_from_top;
+            cont_land.gy      = sp.land_from_gy;
             cont_land.scry    = sp.scry_choice;
             cont_land.bounce  = sp.bounce_choice;
             cont_land.sink    = sink;
@@ -80666,14 +80710,14 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         }
         const ManaCost float_demand = LineCastCostTotal(sp.actions);
         bp_play_and_record_land(sp.land_to_play, sp.fetch_target, sp.land_face, sp.rad_mode,
-                                sp.land_from_top, sp.scry_choice, sp.bounce_choice, sink, &float_demand);
+                                sp.land_from_top, sp.land_from_gy, sp.scry_choice, sp.bounce_choice, sink, &float_demand);
     };
     // Play a pending positioned continuation land NOW (its slot came, or its section ended).
     play_cont_land = [&]()
     {
         const ContSectionLand l = cont_land;
         cont_land = ContSectionLand{};   // cleared first: the land's own ETBs may re-enter the apply
-        bp_play_and_record_land(l.name, l.fetch, l.face, l.rad, l.top, l.scry, l.bounce, l.sink, nullptr);
+        bp_play_and_record_land(l.name, l.fetch, l.face, l.rad, l.top, l.gy, l.scry, l.bounce, l.sink, nullptr);
     };
     // Apply (and RECORD) a continuation's SacForMana / Suspend actions BEFORE its casts, exactly as
     // the top-level ApplyPlanDirect / TakeTurn pre-pass does. apply_plan_actions handles only
@@ -80862,6 +80906,9 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // ...and the LIBRARY-TOP twin (Courser of Kruphix): the playable top before this cast, for
         // TopLandNewlyPlayable at the arming site below. 0 (one bool test) without a play-from-top card.
         const int top_at_cast = PlayableTopLandNumber(state);
+        // P6: ...and the GRAVEYARD twin (Crucible of Worlds; GraveyardLandNewlyPlayable). Empty (no allocation)
+        // without a play-from-graveyard card.
+        const std::vector<InternedName> gyland_at_cast = TurnSolver::GraveyardLandNamesSnapshot(state);
         // ...and the GRAVEYARD-EQUIPMENT twin (Forge Anew): the graveyard's Equipment before this
         // cast, for EquipmentReturnedFromGraveyard at the same arming site. Empty (no allocation)
         // for every deck without a graveyard-Equipment return.
@@ -84204,6 +84251,9 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             && !TurnSolver::ParamKeyedDrawClass(state, def)
             && (TurnSolver::HandGainedACard(hand_at_cast, state)
                 || TurnSolver::TopLandNewlyPlayable(top_at_cast, state, karoo_deferred)
+                // P6: a NEW playable graveyard land (Crucible cast with a land in the yard; a fetch cracked or a
+                // land sacrificed / milled by the cast) -- the same rule, a new "which land now?" option.
+                || TurnSolver::GraveyardLandNewlyPlayable(gyland_at_cast, state, karoo_deferred)
                 // A graveyard Equipment returned to the battlefield (Forge Anew's ETB) is the same
                 // rule: a new equip option the plan's own Equip candidates could not see.
                 || TurnSolver::EquipmentReturnedFromGraveyard(gyeq_at_cast, state)
@@ -84224,6 +84274,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             static const std::vector<int> kNoHand;
             const bool hand_gained = TurnSolver::HandGainedACard(hand_at_cast, state);
             const bool other_half  = hand_gained || TurnSolver::TopLandNewlyPlayable(top_at_cast, state, karoo_deferred)
+                                  || TurnSolver::GraveyardLandNewlyPlayable(gyland_at_cast, state, karoo_deferred)
                                   || TurnSolver::EquipmentReturnedFromGraveyard(gyeq_at_cast, state);
             deferred_hand_before     = deferred_snapshot(other_half ? hand_at_cast : kNoHand);
             deferred_put_armed       = true;   // site 10, its own bit (see deferred_site_index)
@@ -84609,7 +84660,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             ScriptedTopChoice    _stc(plan.scry_choice);
             ScriptedBounceChoice _sbc(plan.bounce_choice);
             played = PlayLandByName(state, karoo_land_name, karoo_fetch, deferred_land_shock_pay, deferred_land_face,
-                                    deferred_rad_mode, karoo_from_top);
+                                    deferred_rad_mode, karoo_from_top, karoo_from_gy);
         }
         std::vector<std::pair<std::string, int>> held;
         held.swap(karoo_host_auras);
@@ -84639,7 +84690,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // The bounce-fold probe, when the candidate loop armed it for THIS apply (see BounceProbe).
             const bool probe_here = g_bounce_probe.armed_depth == g_apd_depth;
             if (probe_here) { g_bounce_probe.live = true; }
-            played = PlayLandByName(state, karoo_land_name, karoo_fetch, true, "", -1, karoo_from_top);
+            played = PlayLandByName(state, karoo_land_name, karoo_fetch, true, "", -1, karoo_from_top, karoo_from_gy);
             if (probe_here) { g_bounce_probe.live = false; }
         }
         // ...then the land Auras that named it (Bruna sweep D): cast now, on the karoo.
@@ -87479,6 +87530,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         && ((g_hand_entry_seq != seq_at_section
              && TurnSolver::SectionHandGainedACard(hand_at_section, state))
             || TurnSolver::TopLandNewlyPlayable(top_at_section, state, karoo_deferred)
+            // the graveyard-land half (P6, Crucible of Worlds), likewise outside the sequence pre-filter
+            || TurnSolver::GraveyardLandNewlyPlayable(gyland_at_section, state, karoo_deferred)
             // the graveyard-Equipment half (Forge Anew), likewise outside the sequence pre-filter
             || TurnSolver::EquipmentReturnedFromGraveyard(gyeq_at_section, state)
             // the extra-drop half (Exploration): a land played, another drop open, a land in hand
@@ -87819,8 +87872,17 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // Not sink-gated, like the tutor-to-top re-arm: recording and scoring applies must loop alike.
         // Deck-constant gated inside LandDropNewlyOpen: false at the first test for every deck without a
         // static extra drop, so no other deck's play moves. MTG_BP_DROP_REARM=0 is the A/B hatch (EngineFlags.h).
+        // P6 (Crucible of Worlds / Icetill Explorer): the GRAVEYARD half rides the same re-arm -- a continuation whose
+        // cast made a NEW graveyard land name playable with the drop open (Crucible cast with a land in the yard, a
+        // land milled by Icetill's landfall, a Strip Mine sacrificed) left the same kind of new option, and every
+        // in-continuation armer is sink-gated. Terminates: each such pass needs a name not playable at its own
+        // breakpoint (gyland_at_section is reset there), and a deck has finitely many land names; a REPLAYED fetch
+        // returns a name already in the snapshot, so its next drop rides LandDropNewlyOpen (bounded by the drops).
+        // Deck-gated inside (deck_has_gy_land_play): false at the first test for every other deck.
         if (BpHandEntryEnabled() && BpDropRearmEnabled() && !s_human_play && !deferred_cantrip_resolve
-            && TurnSolver::LandDropNewlyOpen(drops_at_section, state, karoo_deferred || cont_land.pending))
+            && (TurnSolver::LandDropNewlyOpen(drops_at_section, state, karoo_deferred || cont_land.pending)
+                || TurnSolver::GraveyardLandNewlyPlayable(gyland_at_section, state,
+                                                          karoo_deferred || cont_land.pending)))
         {
             deferred_cantrip_resolve = true;
             deferred_drop_rearm      = true;
@@ -89540,7 +89602,7 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
     ApplyRadMill(state, state.active_player_index);
     PerformKlothysFirstMain(state);
     MergeStagedToHandEnd(state);   // main 1's head: the executor's staged merge (see the helper)
-    state.StampMain1Hand(PlayableTopLandNumber(state));   // main-2 land drop: newly arrived lands only (lockstep w/ GameEngine::MainPhase)
+    StampMain1LandSources(state);   // main-2 land drop: newly arrived lands only, P6 graveyard lands too (lockstep w/ GameEngine::MainPhase)
     return true;
 }
 bool TurnSolver::SimulateEndAndStartNextTurnForTest(GameState& state) { return SimulateEndAndStartNextTurn(state); }
@@ -89552,10 +89614,33 @@ bool TurnSolver::SimulateEndAndStartNextTurnForTest(GameState& state) { return S
 // byte-identical placement for the same card.
 static bool PlayLandByName(GameState& state, const std::string& name,
                            const std::string& fetch_target, bool allow_shock_pay,
-                           const std::string& land_face, int rad_mode, bool from_top)
+                           const std::string& land_face, int rad_mode, bool from_top, bool from_gy)
 {
     Player& ap = state.ActivePlayer();
     if (ap.lands_played_this_turn >= ap.LandDropsAvailable()) { return false; }
+
+    // P6, THE GRAVEYARD (Crucible of Worlds / Icetill Explorer; Plan::land_from_gy). A playable graveyard copy of
+    // EXACTLY this name under a play-from-graveyard permanent (PlayableGraveyardLandIndex, the shared predicate and
+    // the shared copy pick), else NOTHING -- never a hand copy in its place (the auras-gi20 class; the from_top rule
+    // above). Same options as the hand drop below. Lockstep twin: AIEngine::TryPlaySpecificLand.
+    if (from_gy)
+    {
+        const int gi = PlayableGraveyardLandIndex(state, name);
+        if (gi < 0) { return false; }
+        const CardDefinition* gdef = CardDatabase::Instance().LookupCached(ap.graveyard[static_cast<std::size_t>(gi)]);
+        if (gdef == nullptr) { return false; }
+        LandPlayOptions o;
+        o.fetch_target        = fetch_target;
+        o.land_face           = land_face;
+        o.allow_shock_pay     = allow_shock_pay;
+        o.rad_mode            = rad_mode;
+        o.honor_entry_chooser = true;
+        static const bool s_orchard_onplay_gy = !EnvOn("MTG_LEGACY_SEARCH");
+        o.spawn_orchard_spirit = s_orchard_onplay_gy;
+        const bool ok = PlayLandFromGraveyard(state, gi, *gdef, o);
+        if (ok) { landdrop::RecordAnyLandPlay(); }
+        return ok;
+    }
 
     // THE LIBRARY TOP (Courser of Kruphix; Plan::land_from_top). The top must be a playable land of
     // EXACTLY this name under a play-from-top permanent (PlayableTopLandNumber, the shared predicate),
@@ -89782,6 +89867,15 @@ static std::string SimulateLandPlayOne(GameState& state)
         PlayLandByName(state, tname, "", true, "", -1, /*from_top=*/true);
         return tname;
     };
+    // P6, THE GRAVEYARD (Crucible of Worlds / Icetill Explorer): the same rule -- one more candidate per distinct
+    // playable graveyard name, so a playout replays a cracked fetch instead of leaving the drop idle. Empty (one
+    // bool test) for every deck without a play-from-graveyard permanent, which leaves both branches as they were.
+    const std::vector<InternedName> gy_names = PlayableGraveyardLandNames(state);
+    auto play_gy = [&](const std::string& gname) -> std::string
+    {
+        PlayLandByName(state, gname, "", true, "", -1, /*from_top=*/false, /*from_gy=*/true);
+        return gname;
+    };
     // An activation in play needs a colour nothing on the board makes (see RolloutLandActColorEnabled).
     // Under the legacy two-pass the pick is taken here; under the shared ranker the ranker's own pick
     // is offered first and kept whenever it already supplies the colour.
@@ -89809,6 +89903,15 @@ static std::string SimulateLandPlayOne(GameState& state)
     if (ranker_on)
     {
         const GreedyLandPick gp = GreedyLandChoice(state);   // == GreedyLandChoiceIndex with no top
+        if (gp.gy_index >= 0)   // P6: a graveyard pick plays as the ranker chose it (no act-colour override)
+        {
+            const Card gc = ap.graveyard[static_cast<std::size_t>(gp.gy_index)];
+            const CardDefinition* gdef = LandFaceDefOf(CardDatabase::Instance().LookupCached(gc));
+            const int pass = (gdef && PlayoutLandColours(state, *gdef).size() > 1) ? 0 : 1;
+            const std::string gname = play_gy(gc.m_name.str());
+            landdrop::Record(gname, pass, alternatives);
+            return gname;
+        }
         if (gp.from_top)
         {
             const CardDefinition* tdef = LandFaceDefOf(CardDatabase::Instance().LookupCached(ap.library.front()));
@@ -89850,8 +89953,34 @@ static std::string SimulateLandPlayOne(GameState& state)
         if (LakeDropWithoutVictim(state, *def)) { return false; }
         return pass != 0 || PlayoutLandColours(state, *def).size() > 1;
     };
+    // P6: the graveyard candidates' place within each pass (GraveyardLandSourceFirstOnTie, default first), and the
+    // same per-card test. Only read when a graveyard land is playable.
+    const bool gy_first = !gy_names.empty()
+        && ResolveProvider(state).GraveyardLandSourceFirstOnTie(state, state.active_player_index);
+    auto gy_fit = [&](int pass) -> std::string
+    {
+        for (const InternedName& nm : gy_names)
+        {
+            const int gi = PlayableGraveyardLandIndex(state, nm.str());
+            if (gi < 0) { continue; }
+            const CardDefinition* def =
+                LandFaceDefOf(CardDatabase::Instance().LookupCached(ap.graveyard[static_cast<std::size_t>(gi)]));
+            if (!def) { continue; }
+            if (GreedyLandRefused(state, *def)) { continue; }
+            if (EffectiveLandDef(state, *def).params.etb_bounce_land && !has_other_land) { continue; }
+            if (LakeDropWithoutVictim(state, *def)) { continue; }
+            if (pass == 0 && PlayoutLandColours(state, *def).size() <= 1) { continue; }
+            return nm.str();
+        }
+        return std::string();
+    };
     for (int pass = 0; pass < 2; ++pass)
     {
+        if (gy_first)
+        {
+            const std::string g = gy_fit(pass);
+            if (!g.empty()) { play_gy(g); landdrop::Record(g, pass, alternatives); return g; }
+        }
         if (top_first && top_fits(pass))
         { const std::string tname = play_top(); landdrop::Record(tname, pass, alternatives); return tname; }
         for (const Card& c : ap.hand)
@@ -89878,6 +90007,11 @@ static std::string SimulateLandPlayOne(GameState& state)
         }
         if (!top_first && top_fits(pass))
         { const std::string tname = play_top(); landdrop::Record(tname, pass, alternatives); return tname; }
+        if (!gy_names.empty() && !gy_first)
+        {
+            const std::string g = gy_fit(pass);
+            if (!g.empty()) { play_gy(g); landdrop::Record(g, pass, alternatives); return g; }
+        }
     }
     landdrop::Record(std::string(), 0, 0);
     return std::string();
@@ -95747,6 +95881,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                     plans.back().land_to_play.clear();
                     plans.back().land_face.clear();
                     plans.back().land_from_top = false;  // no land -> no source (Courser)
+                    plans.back().land_from_gy  = false;  // ...nor a graveyard one (P6)
                     plans.back().fetch_target.clear();
                     plans.back().rad_mode    = -1;
                     plans.back().scry_choice = -1;
@@ -97360,6 +97495,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             // appended only when set, so every other plan's signature is unchanged.
             if (p.land_slot != 0)          { sig += "|at" + std::to_string(static_cast<int>(p.land_slot)); }
             if (p.land_from_top)           { sig += "|top"; }
+            if (p.land_from_gy)            { sig += "|gy"; }   // P6: the graveyard source
         }
         return sig;
     };
@@ -100242,6 +100378,32 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
         }
         if (source && (!p.actions.empty() || p.land_from_top)) { mask |= 1 << 10; }
     }
+    // SITE 10's GRAVEYARD ROUTE (P6, Crucible of Worlds / Icetill Explorer). Both worlds arm site 10 when a NEW
+    // graveyard land name becomes playable with the drop open (GraveyardLandNewlyPlayable, per-cast and section
+    // windows) and when a drop stays open with a playable graveyard land after a land play (LandDropNewlyOpen's
+    // graveyard clause). "If a route is ever added, ADD IT HERE TOO": else the continuation is BpUnbranchedCanon's
+    // front -- an in-window greedy pick of which land follows the crack. A SUPERSET (the safe direction): the drop
+    // is still open after the plan's own land (counting the drops the plan's casts add -- Azusa, Icetill,
+    // Exploration), a play-from-graveyard permanent is out or the plan casts / puts one, and the plan does
+    // anything at all (any cast, or its own land -- a fetch crack fills the graveyard). Deck-constant gated: one
+    // bool test for every deck without a play-from-graveyard card.
+    if (state.deck_has_gy_land_play && BpPutInHandEnabled() && !(mask & (1 << 10)))
+    {
+        const Player& ap = state.ActivePlayer();
+        const bool plays = p.land_decided && !p.land_to_play.empty();
+        int  avail  = ap.LandDropsAvailable();
+        bool source = GyLandPlayStaticSource(state) != nullptr;
+        for (const Action& a : p.actions)
+        {
+            if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::ActivateVial) { continue; }
+            const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+            if (d == nullptr) { continue; }
+            if (d->params.play_lands_from_graveyard) { source = true; }
+            avail += d->params.static_extra_land_drops;
+        }
+        const int used = ap.lands_played_this_turn + (plays ? 1 : 0);
+        if (source && used < avail && (plays || !p.actions.empty())) { mask |= 1 << 10; }
+    }
     // SITE 10's GRAVEYARD-EQUIPMENT ROUTE (Forge Anew, 2026-10-17). A plan that casts a card whose
     // ETB returns a graveyard Equipment to the battlefield arms site 10 in both worlds
     // (TurnSolver::EquipmentReturnedFromGraveyard at the per-cast and section windows): the returned
@@ -100287,7 +100449,7 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
             const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
             if (d != nullptr && d->card.IsLand()) { ++lands_left; }
         }
-        if (plays && !p.land_from_top) { --lands_left; }
+        if (plays && !p.land_from_top && !p.land_from_gy) { --lands_left; }   // P6: a graveyard land leaves no hand
         if ((plays || avail > ap.LandDropsAvailable()) && used < avail && lands_left > 0) { mask |= 1 << 10; }
     }
     // SITE 10's LOOK-TOP ROUTE (Risen Reef, 2026-10-18). An entering Elemental with a look-top watcher
@@ -102551,7 +102713,7 @@ static bool PlanMayHoldLandAtBounce(const GameState& state, const TurnSolver::Pl
     const CardDefinition* land_def = (p.land_decided && !p.land_to_play.empty())
                                    ? CardDatabase::Instance().Lookup(p.land_to_play) : nullptr;
     if (land_def != nullptr && land_def->params.etb_bounce_land) { return true; }   // its bounce returns one
-    if (land_def != nullptr && !p.land_from_top && p.land_slot == 0 && lands > 0) { --lands; }
+    if (land_def != nullptr && !p.land_from_top && !p.land_from_gy && p.land_slot == 0 && lands > 0) { --lands; }
     if (lands > 0 || !p.breakpoint_actions.empty()) { return true; }
     for (const Permanent& q : state.battlefield)
     {
@@ -104158,6 +104320,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     // A top-played land (Courser) leaves a different library and hand from a hand
                     // copy of the same name, so its post-land state is a different cache entry.
                     if (p.land_from_top) { key += "\x1ftop"; }
+                    if (p.land_from_gy)  { key += "\x1fgy"; }   // P6: a different graveyard and hand, likewise
                 }
                 std::vector<std::string>& cands = cand_cache[key];
                 if (cands.empty())
@@ -104166,7 +104329,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     {
                         GameState ls = state;
                         PlayLandByName(ls, p.land_to_play, p.fetch_target, true, p.land_face, -1,
-                                       p.land_from_top);
+                                       p.land_from_top, p.land_from_gy);
                         cands = RankedTutorCandidates(ResolveProvider(ls), ls, ls.active_player_index,
                                                                     d->params);
                     }
@@ -111705,7 +111868,7 @@ static void PreferMillFetchHold(const GameState& state, std::vector<TurnSolver::
             return false;
         }), plain.actions.end());
         return p.land_to_play + '\x1f' + p.land_face + '\x1f'
-            + (p.land_from_top ? "top" : "hand") + '\x1f' + std::to_string(p.land_slot)
+            + (p.land_from_top ? "top" : p.land_from_gy ? "gy" : "hand") + '\x1f' + std::to_string(p.land_slot)
             + '\x1f' + PlanSignatureFast(plain, false, false, false, false);
     };
     std::unordered_set<std::string> held_actions;
@@ -111806,7 +111969,8 @@ static void DuelLandTimingFold(const GameState& state, bool is_pre_combat, std::
             }
             plain.actions.push_back(a);
         }
-        std::string k = with_land ? p.land_to_play + '\x1f' + p.land_face + '\x1f' + (p.land_from_top ? "top" : "hand")
+        std::string k = with_land ? p.land_to_play + '\x1f' + p.land_face + '\x1f'
+                                    + (p.land_from_top ? "top" : p.land_from_gy ? "gy" : "hand")
                                     + '\x1f' + std::to_string(p.land_slot) : std::string();
         return k + '\x1f' + PlanSignatureFast(plain, false, false, false, false);
     };
@@ -111902,7 +112066,7 @@ static void DuelLandTimingFold(const GameState& state, bool is_pre_combat, std::
         const bool plays = !p.land_to_play.empty();
         if (!plays && opened == 0) { return false; }
         if (ap.lands_played_this_turn + (plays ? 1 : 0) >= ap.LandDropsAvailable() + opened) { return false; }
-        bool skipped_own = !plays || p.land_from_top;
+        bool skipped_own = !plays || p.land_from_top || p.land_from_gy;   // P6: a graveyard land leaves no hand
         for (const Card& c : ap.hand)
         {
             if (c.m_is_staged) { continue; }
@@ -111911,6 +112075,10 @@ static void DuelLandTimingFold(const GameState& state, bool is_pre_combat, std::
             if (!skipped_own && c.m_name.str() == p.land_to_play) { skipped_own = true; continue; }
             return true;
         }
+        // P6 (Crucible of Worlds / Icetill Explorer): with a play-from-graveyard permanent out, the graveyard is a land
+        // source for the continuation too -- and the crack this fold would drop is exactly what PUTS the fetch there
+        // to be replayed with the open drop (the a10c83b00 class). A superset (keeps the plan; the safe direction).
+        if (GyLandPlayStaticSource(state) != nullptr) { return true; }
         return false;
     };
     std::vector<char> drop(plans.size(), 0);
@@ -112145,7 +112313,8 @@ static void PlanDomCensus(const std::vector<TurnSolver::Plan>& all)
                               // timing + source (landfall / Courser): suffixes only when set, so
                               // every other deck's key strings are unchanged.
                               + (all[i].land_slot != 0 ? "|at" + std::to_string(static_cast<int>(all[i].land_slot)) : "")
-                              + (all[i].land_from_top ? "|top" : ""), 'P'));
+                              + (all[i].land_from_top ? "|top" : "")
+                              + (all[i].land_from_gy ? "|gy" : ""), 'P'));   // P6
         }
         // EXACT-MATCH KEY for EVERY plan-level sub-decision axis, pushed unconditionally (including
         // each field's "unset" -1/0), so two plans disagreeing on any axis each hold a key the other
@@ -112200,6 +112369,7 @@ static void PlanDomCensus(const std::vector<TurnSolver::Plan>& all)
             add(pl.cast_trigger_target_choice);
             add(pl.fb_hold_choice);  // the searched banked hold: in padding, so the size pin cannot catch it
             add(pl.land_from_top);   // Courser: in padding, so the size pin below cannot catch it
+            add(pl.land_from_gy);    // P6: likewise
             add(pl.bp_choice); add(pl.bp_at); add(pl.bp_all); add(pl.bp_wave0);
             add(pl.bp_sched);  add(pl.bp_base); add(pl.bp_self);
             x += "|bpp";   // MTG_BP_DEV_SEQ's sequence (empty on every plan but a walker compound variant)
@@ -112406,6 +112576,7 @@ static std::string PbVerifyFieldDiff(const TurnSolver::Plan& a, const TurnSolver
     if (!(a.land_decided == b.land_decided)) { d += " land_decided"; }
     if (!(a.land_slot == b.land_slot)) { d += " land_slot"; }
     if (!(a.land_from_top == b.land_from_top)) { d += " land_from_top"; }
+    if (!(a.land_from_gy == b.land_from_gy)) { d += " land_from_gy"; }
     if (!(a.land_to_play == b.land_to_play)) { d += " land_to_play"; }
     if (!(a.fetch_target == b.fetch_target)) { d += " fetch_target"; }
     if (!(a.land_face == b.land_face)) { d += " land_face"; }
@@ -113572,10 +113743,13 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
     // of the greedy pick, so the tie-break below prefers exactly the play the d0 runner would make.
     // With no playable top it is GreedyLandChoiceIndex exactly and the source is the hand.
     const GreedyLandPick greedy_pick = GreedyLandChoice(state);
-    const std::string greedy_land_name = greedy_pick.from_top
+    const std::string greedy_land_name = greedy_pick.gy_index >= 0   // P6: a graveyard pick (Crucible)
+        ? std::string(ap.graveyard[static_cast<std::size_t>(greedy_pick.gy_index)].m_name)
+        : greedy_pick.from_top
         ? std::string(ap.library.front().m_name)
         : (greedy_pick.hand_index < 0 ? std::string() : std::string(ap.hand[greedy_pick.hand_index].m_name));
     const bool greedy_land_from_top = greedy_pick.from_top;
+    const bool greedy_land_from_gy  = greedy_pick.gy_index >= 0;
 
     // Early land-choice PRUNE (provider-owned; see DecisionProvider::ForcedEarlyLandName). When the
     // provider names an early land that is actually in hand, collapse the fan-out to that one name --
@@ -113653,8 +113827,13 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
     // land option the land-first enumeration did not have.
     // `top` is the option's SOURCE ZONE (Plan::land_from_top): a library-top land offered here is
     // re-offered after the casts from the top too, never as a hand copy.
-    struct LandOption { std::string land, fetch, face; bool top = false; int pin = -1; };
+    struct LandOption { std::string land, fetch, face; bool top = false; int pin = -1; bool gy = false; };
     std::vector<LandOption> offered_lands;
+    // P6 (Crucible of Worlds / Icetill Explorer): true ONLY while the GRAVEYARD group below runs, so every
+    // add_for_land / add_ranked_fetch_lines call it makes plays the land FROM THE GRAVEYARD (Plan::land_from_gy) --
+    // a scoped source flag rather than another parameter threaded through each helper's every call. Set and reset
+    // around that group alone; false everywhere else, so every other land option is exactly as before.
+    bool land_src_gy = false;
 
     // `from_top` (Courser of Kruphix): the land is the library TOP, not a hand copy -- its own land
     // option, stamped on every plan it yields (Plan::land_from_top). See the TOP group below.
@@ -113672,7 +113851,9 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
         GameState copy = state;
         if (float_old_city) { SetLegendKeepNow(copy, kLegendKeepNewFloatCity); }
         if (!land_name.empty()
-            && !PlayLandByName(copy, land_name, fetch_target, true, land_face, entry_pin, from_top)) { return; }
+            && !PlayLandByName(copy, land_name, fetch_target, true, land_face, entry_pin, from_top,
+                               land_src_gy && !land_name.empty())) { return; }
+        const bool from_gy = land_src_gy && !land_name.empty();   // P6: this option's source is the graveyard
         // Karoo (etb_bounce_land) DEFERRAL, mirroring ApplyPlanDirect / the executor: the apply
         // plays a Karoo AFTER the main casts, so the bounce returns a land that was already
         // TAPPED for this turn's casts. Folding the Karoo into `copy` up front bounced the land
@@ -113704,6 +113885,13 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
                     // worlds (PlayLandByName / TryPlaySpecificLand): a wasted line, scored as one.
                     karoo_num = copy.ActivePlayer().library.front().m_number;
                 }
+                else if (from_gy)
+                {
+                    // P6: a Karoo in the GRAVEYARD (Crucible) -- the same rule: it stays there while the casts
+                    // resolve (remove nothing from hand); its number names the bounce host for a land Aura.
+                    const int gi = PlayableGraveyardLandIndex(copy, land_name);
+                    if (gi >= 0) { karoo_num = copy.ActivePlayer().graveyard[static_cast<std::size_t>(gi)].m_number; }
+                }
                 else
                 {
                     std::vector<Card>& h = copy.ActivePlayer().hand;
@@ -113717,7 +113905,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
         if ((LandOrderMatters(state)
              || (state.deck_has_land_etb_target && TurnSolver::LandCarriesEtbPump(land_name)))
             && !land_name.empty() && !karoo_drop && !float_old_city)
-        { offered_lands.push_back(LandOption{ land_name, fetch_target, land_face, from_top, entry_pin }); }
+        { offered_lands.push_back(LandOption{ land_name, fetch_target, land_face, from_top, entry_pin, from_gy }); }
 
         // "Play this land, cast nothing" baseline (neutral value 0). Skipped in a group-wave
         // TRANCHE re-enumeration: the idle plan touches no group, so wave 0 already emitted it.
@@ -113730,6 +113918,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
             idle.fetch_target = fetch_target;
             idle.land_face    = land_face;
             idle.land_from_top = from_top;
+            idle.land_from_gy  = from_gy;
             if (entry_pin >= 0) { idle.rad_mode = entry_pin; }
             if (float_old_city) { idle.legend_keep_turn = kLegendKeepNewFloatCity; }
             all.push_back(std::move(idle));
@@ -113747,6 +113936,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
             p.fetch_target = fetch_target;
             p.land_face    = land_face;
             p.land_from_top = from_top;
+            p.land_from_gy  = from_gy;
             if (entry_pin >= 0) { p.rad_mode = entry_pin; }
             if (float_old_city) { p.legend_keep_turn = kLegendKeepNewFloatCity; }
             // The Karoo's earlier positions (see karoo_pos): one clone per counted action, r = 1..n.
@@ -114085,6 +114275,90 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
         TRACE("landtop", "T%d top land option %s (barred=%d)", state.turn_number,
               top_card.m_name.c_str(), m2_barred ? 1 : 0);
     }
+    // ---- P6: THE GRAVEYARD GROUP (Crucible of Worlds / Icetill Explorer: "You may play lands from your graveyard")
+    // With a play-from-graveyard permanent out, every DISTINCT playable land name in the graveyard is one more land
+    // option -- its own group, BRANCHED, never deduped against a same-name hand land (they leave different hands and
+    // graveyards: the hand copy survives for a later drop and graveyard hate; the CRN reshuffle keys on m_number).
+    // ONE option per NAME is the sound identity fold: graveyard copies of a name are interchangeable objects in a
+    // public zone, and PlayableGraveyardLandIndex fixes which copy both worlds take. The provider may only ORDER
+    // (GraveyardLandSourceFirstOnTie, the comparator's last key). Main 2 bars a name every graveyard copy of which
+    // was already playable as main 1 began (StampMain1LandSources), like a held hand land -- so a land that arrived
+    // in combat (a fetch cracked, a land destroyed in a duel response) is a main-2 option. Same sub-decision fans as
+    // a hand land: both MDFC faces, the fetch-target set (ranked by the provider's FetchLineRank as an ORDER), the
+    // crack-on-play variants and the Karoo self-bounce prune. Human play gets it too: the `landgy=` verb.
+    // PlayableGraveyardLandNames is empty for every deck without the permission (one bool test).
+    {
+        const std::vector<InternedName> gy_names = PlayableGraveyardLandNames(state);
+        if (!gy_names.empty()) { land_src_gy = true; }
+        for (const InternedName& gnm : gy_names)
+        {
+            const std::string gn = gnm.str();
+            const int gi = PlayableGraveyardLandIndex(state, gn);
+            if (gi < 0) { continue; }
+            const Card& gcard = ap.graveyard[static_cast<std::size_t>(gi)];
+            const CardDefinition* gfront = CardDatabase::Instance().LookupCached(gcard);
+            const CardDefinition* gdef   = LandFaceDefOf(gfront);
+            // The copy taken is the last NOT held since main 1 when one exists, so a held pick means every copy is.
+            const bool m2_barred = !is_pre_combat && HeldLandBarredFromMain2(state, gcard);
+            if (gdef == nullptr || m2_barred || karoo_self_bounce(gdef)) { continue; }
+            const CardDefinition* gl = CardDatabase::Instance().Lookup(gn);
+            if (gl && !gl->params.mdfc_back_name.empty())
+            {
+                if (gl->card.IsLand()) { add_for_land(gn, "", "front"); }
+                add_for_land(gn, "", "back");
+            }
+            else if (gl && FetchResolvesOnPlay(state, *gl))
+            {
+                // The SAME fetch fan as a hand fetchland (the TOP group's block above, verbatim but for the source).
+                std::vector<std::string> cands = OnPlayFetchCandidates(state, state.active_player_index, *gl);
+                if (HumanFetchHoldVariant(state, *gl))
+                {
+                    if (cands.empty()) { add_for_land(gn, ""); }
+                    for (const std::string& c : cands) { add_for_land(gn, c); }
+                    add_for_land(gn, kFetchHoldTarget);
+                }
+                else if (!cands.empty())
+                {
+                    if (cands.size() > 1 && !HumanPlayActive()
+                        && ResolveProvider(state).FetchLineRankEnabled(state)
+                        && !DecisionUnpruned(UnprunedGate::Fetch))
+                    {
+                        add_ranked_fetch_lines(gn, cands);
+                    }
+                    else
+                    {
+                        NarrowOnPlayFetch(state, state.active_player_index, *gl, cands);
+                        static const int s_fetch_fan_cap_gy = EnvInt("MTG_FETCH_FAN_CAP", 0);
+                        if (s_fetch_fan_cap_gy > 0 && static_cast<int>(cands.size()) > s_fetch_fan_cap_gy)
+                        { cands.resize(static_cast<std::size_t>(s_fetch_fan_cap_gy)); }
+                        for (const std::string& c : cands)
+                        {
+                            add_for_land(gn, c);
+                            if (fetched_shock_tapped_live(c)) { add_for_land(gn, c, "", false, false, 0); }   // WP-L 1
+                        }
+                    }
+                }
+                else { add_for_land(gn, ""); }
+            }
+            else
+            {
+                if (gl && FetchCrackOnPlayOffered(state, *gl))
+                {
+                    std::vector<std::string> cands =
+                        ResolveProvider(state).FetchCandidates(state, state.active_player_index, gl->params);
+                    if (cands.size() > 1 && !DecisionUnpruned(UnprunedGate::Fetch))
+                    {
+                        cands = ResolveProvider(state).FetchSearchCandidates(
+                            state, state.active_player_index, gl->params, cands);
+                    }
+                    for (const std::string& c : cands) { add_for_land(gn, c); }
+                }
+                add_for_land(gn, "");
+            }
+            TRACE("landgy", "T%d graveyard land option %s", state.turn_number, gn.c_str());
+        }
+        land_src_gy = false;   // every option below (the defer plan, the hand-copy clones) is NOT a graveyard play
+    }
     // Defer: play no land pre-main. On a flood-engine turn the strict gate (ShouldCastDrawEngine,
     // MTG_TH_STRICT_FLOOD) suppresses "play land THEN cast Treasure Hunt/Throes" in the per-land
     // plans above, so the ONLY way to cast the flood engine with no outlet is via this defer plan
@@ -114202,6 +114476,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
                     v.land_face     = lo.face;
                     v.land_slot     = TurnSolver::kLandSlotAfterCasts;
                     v.land_from_top = lo.top;   // a top land is played after the casts FROM THE TOP
+                    v.land_from_gy  = lo.gy;    // ...and a graveyard land from the graveyard (P6)
                     if (lo.pin >= 0) { v.rad_mode = lo.pin; }   // the option's land-entry pin (I2)
                     after.push_back(std::move(v));
                 }
@@ -114560,6 +114835,9 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
     // plan exists, i.e. only under a play-from-top permanent.
     const bool top_first_on_tie = PlayableTopLandNumber(state) != 0
         && ResolveProvider(state).TopLandSourceFirstOnTie(state, state.active_player_index);
+    // P6: the graveyard twin (GraveyardLandSourceFirstOnTie). False for every deck without the permission.
+    const bool gy_first_on_tie = AnyPlayableGraveyardLand(state)
+        && ResolveProvider(state).GraveyardLandSourceFirstOnTie(state, state.active_player_index);
     // THE DECK'S OWN LAND-DROP ORDER among equal plans (DecisionProvider::LandPlanTieKey; burn's "land
     // first, but before Searing Blaze / after a self-paid Light Up the Stage"). One key per plan, stamped
     // once here so the comparator stays a strict weak order; it REPLACES the develop/hold rule (1) below
@@ -114625,8 +114903,10 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
                     if (a_tap != b_tap) { return a_tap > b_tap; }                // (2) tapped-first
                 }
             }
-            bool a_greedy = (a.land_to_play == greedy_land_name && a.land_from_top == greedy_land_from_top);
-            bool b_greedy = (b.land_to_play == greedy_land_name && b.land_from_top == greedy_land_from_top);
+            bool a_greedy = (a.land_to_play == greedy_land_name && a.land_from_top == greedy_land_from_top
+                             && a.land_from_gy == greedy_land_from_gy);
+            bool b_greedy = (b.land_to_play == greedy_land_name && b.land_from_top == greedy_land_from_top
+                             && b.land_from_gy == greedy_land_from_gy);
             if (a_greedy != b_greedy) { return a_greedy > b_greedy; }
             // THE LAND'S SOURCE, LAST (Courser of Kruphix; DecisionProvider::TopLandSourceFirstOnTie):
             // among plans tied on EVERY key above and naming the same land, the top-sourced one first
@@ -114634,6 +114914,9 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
             // plan of any other deck carries land_from_top, so this never decides anything there.
             if (top_first_on_tie && a.land_from_top != b.land_from_top && a.land_to_play == b.land_to_play)
             { return a.land_from_top > b.land_from_top; }
+            // P6: ...and the graveyard-sourced one first (GraveyardLandSourceFirstOnTie), the same ORDER-only rule.
+            if (gy_first_on_tie && a.land_from_gy != b.land_from_gy && a.land_to_play == b.land_to_play)
+            { return a.land_from_gy > b.land_from_gy; }
             return false;
         });
 
@@ -114735,6 +115018,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
                 {
                     const TurnSolver::Plan& p = all[i];
                     const bool land_first = !p.land_to_play.empty() && p.land_slot == 0 && !p.land_from_top
+                                         && !p.land_from_gy   // P6: a graveyard play is not a held hand copy
                                          && p.fetch_target.empty() && p.land_face.empty();
                     if (land_first && droppable(std::string(p.land_to_play))) { drop[i] = 1; ++n_drop; }
                 }
@@ -138582,6 +138866,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                     if (!q.land_to_play.empty())  { ax += " land=" + q.land_to_play; }
                     if (!q.land_face.empty())     { ax += " face=" + q.land_face; }
                     if (q.land_from_top)          { ax += " top"; }
+                    if (q.land_from_gy)           { ax += " gy"; }   // P6
                     if (!q.fetch_target.empty())  { ax += " fetch=" + q.fetch_target; }
                     ax_i("scry",     q.scry_choice,        -1);
                     ax_i("etbdig",   q.etbdig_choice,      -1);
@@ -143683,6 +143968,9 @@ static std::vector<TurnSolver::Plan> BpDeriveContinuationList(const GameState& s
             // direction (at worst a sibling's line scored twice, never a line deleted). Only plans of
             // a deck with a play-from-top permanent carry the bit.
             if (p.land_decided && p.land_from_top) { uses_new = true; }
+            // P6: a GRAVEYARD land (Crucible) is never in the hand snapshot either -- the same keep, the same reason
+            // (a crack / mill / Crucible entering is what armed it: GraveyardLandNewlyPlayable).
+            if (p.land_decided && p.land_from_gy) { uses_new = true; }
             const int removed = land_pick_index(p);
             for (const Action& a : p.actions)
             {
@@ -145628,6 +145916,7 @@ static std::string LineSummaryOfPlan(const TurnSolver::Plan& p, const GameState*
         // part of what the human picked -- named only when set, so every other label is unchanged.
         s += "land=" + p.land_to_play;
         if (p.land_from_top)    { s += " (from library top)"; }
+        if (p.land_from_gy)     { s += " (from graveyard)"; }   // P6
         if (p.land_slot == TurnSolver::kLandSlotAfterCasts) { s += " (after the casts)"; }
         else if (p.land_slot > 0)
         { s += " (after landfall cast #" + std::to_string(static_cast<int>(p.land_slot)) + ")"; }
@@ -147106,6 +147395,8 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
         // top, `land=` / `landafter=` a hand copy. Every saved reference names a hand land, so it
         // matches exactly what it always did.
         if (!planLand.empty() && p.land_from_top != spec.land_from_top) { continue; }
+        // P6: ...and `landgy=` the graveyard (Plan::land_from_gy); `land=` never matches a graveyard plan.
+        if (!planLand.empty() && p.land_from_gy != spec.land_from_gy) { continue; }
         // Actions split by how the human commits them, each matched against its own verb:
         //   DiscardToLandsEdge -> a COUNT vs spec.lands_edge (card_name is "Land's Edge")
         //   ActivateVial       -> creature names vs spec.vial_deploys (free Vial deploy)
@@ -148661,6 +148952,11 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
             // (If a cast moves the top, the apply refuses the drop -- the line simply does less.)
             in_hand = PlayableTopLandNumber(s) != 0 && lap.library.front().m_name.str() == spec.land;
         }
+        else if (spec.land_from_gy)
+        {
+            // P6: a GRAVEYARD land after the casts (Crucible): a playable graveyard copy of that name NOW.
+            in_hand = PlayableGraveyardLandIndex(s, spec.land) >= 0;
+        }
         else
         for (const Card& c : lap.hand)
         {
@@ -148670,25 +148966,33 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
         if (!playable || !in_hand)
         {
             out.verdict = V::Illegal;
-            out.failed_action = std::string(spec.land_from_top ? "landtop=" : "landafter=") + spec.land;
+            out.failed_action = std::string(spec.land_from_top ? "landtop=" : spec.land_from_gy ? "landgy=" : "landafter=")
+                              + spec.land;
             out.reason = "can't play land '" + spec.land +
                          (spec.land_from_top
                               ? "' from the top of the library after the casts (land drop unavailable, "
                                 "no play-from-top permanent, or it is not the top card)"
+                              : spec.land_from_gy
+                              ? "' from the graveyard after the casts (land drop unavailable, no "
+                                "play-from-graveyard permanent, or no such land in the graveyard)"
                               : "' after the casts (land drop unavailable, or it is not a land in hand)");
             return out;
         }
     }
     else if (spec.has_land)
     {
-        if (!PlayLandByName(s, spec.land, "", true, "", -1, spec.land_from_top))
+        if (!PlayLandByName(s, spec.land, "", true, "", -1, spec.land_from_top, spec.land_from_gy))
         {
             out.verdict = V::Illegal;
-            out.failed_action = std::string(spec.land_from_top ? "landtop=" : "land=") + spec.land;
+            out.failed_action = std::string(spec.land_from_top ? "landtop=" : spec.land_from_gy ? "landgy=" : "land=")
+                              + spec.land;
             out.reason = "can't play land '" + spec.land +
                          (spec.land_from_top
                               ? "' from the top of the library (land drop unavailable, no play-from-top "
                                 "permanent, or it is not the top card)"
+                              : spec.land_from_gy
+                              ? "' from the graveyard (land drop unavailable, no play-from-graveyard "
+                                "permanent, or no such land in the graveyard)"
                               : "' (land drop unavailable, or it is not a land in hand)");
             return out;
         }
@@ -150164,7 +150468,7 @@ int TurnSolver::PositionedLandTwinIndex(const GameState& state, const std::vecto
                               a.phyrexian_life, a.twobrid_colored, a.convoke_green, a.convoke_other,
                               a.soulfire_own_targets, a.crackle_targets, a.ponder_keep, a.evoke ? 1 : 0,
                               a.adventure ? 1 : 0, a.bestow ? 1 : 0, a.gy_exile_mode, a.loyalty_ability,
-                              a.land_from_top ? 1 : 0, a.cast_from_top ? 1 : 0,
+                              (a.land_from_top ? 1 : 0) | (a.land_from_gy ? 2 : 0), a.cast_from_top ? 1 : 0,
                               a.land_rad_mode, a.dig_sacrifice ? 1 : 0,
                               a.attach_equip_id, a.convoke_plan_pip, a.convoke_plan_other, a.draw_target,
                               a.trick_redirect, static_cast<int>(a.face_down) };
@@ -150192,6 +150496,7 @@ int TurnSolver::PositionedLandTwinIndex(const GameState& state, const std::vecto
         if (hidden != nullptr && j < hidden->size() && (*hidden)[j]) { continue; }
         if (q.land_to_play != p.land_to_play || q.fetch_target != p.fetch_target
             || q.land_face != p.land_face || q.land_from_top != p.land_from_top
+            || q.land_from_gy != p.land_from_gy
             || q.bp_choice != p.bp_choice || q.actions.size() != p.actions.size()) { continue; }
         if (action_keys(q) != pk) { continue; }
         if (!p_state) { p_state = post_key(p); }

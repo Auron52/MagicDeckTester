@@ -1952,6 +1952,9 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         // Courser of Kruphix's top-of-library land drop (see GameState::deck_has_top_land_play): the
         // same param TopLandPlayStaticSource tests on the battlefield.
         bool top_land = false;
+        // P6: Crucible of Worlds / Icetill Explorer's graveyard land drop (GameState::deck_has_gy_land_play): the
+        // same param GyLandPlayStaticSource tests on the battlefield.
+        bool gy_land = false;
         // Maze's End I3: Exploration's static drops / Burgeoning + Manabond's crossing puts (GameState flags).
         bool static_land_drops = false, crossing_land_put = false;
         // The land-search cluster (see GameState::deck_has_land_search): the master param.
@@ -2081,6 +2084,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                 { track_noncombat = true; }
                 if (d->params.scry_reveal_land_to_battlefield) { scry_watcher = true; }
                 if (d->params.play_lands_from_library_top) { top_land = true; }
+                if (d->params.play_lands_from_graveyard)   { gy_land = true; }    // P6
                 if (d->params.static_extra_land_drops > 0) { static_land_drops = true; }
                 if (d->params.opponent_land_play_put_land_from_hand
                     || d->params.endstep_may_dump_hand_lands_discard_hand) { crossing_land_put = true; }
@@ -2281,6 +2285,8 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         // Same reasoning, no lever: a clear bit PROVES TopLandPlayStaticSource's walk finds no
         // play-from-top permanent, so every library-top land read is dead code for that deck.
         state.deck_has_top_land_play     = garth || top_land;
+        // P6, same reasoning: a clear bit PROVES GyLandPlayStaticSource's walk finds no play-from-graveyard permanent.
+        state.deck_has_gy_land_play      = garth || gy_land;
         // Same reasoning, no lever (Maze's End I3): a clear bit proves no Exploration / Burgeoning / Manabond exists,
         // so the untap walk, the site-10 extra-drop route and the crossing-land digit are dead code for that deck.
         state.deck_has_static_land_drops = garth || static_land_drops;

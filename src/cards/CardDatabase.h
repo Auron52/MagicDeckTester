@@ -413,6 +413,15 @@ struct CardParams
     // body, so every land ETB and the landfall dispatch fire exactly as for a hand land. Searched as
     // its own land option (Plan::land_from_top); never folded into a same-name hand land.
     bool                     play_lands_from_library_top    = false;
+    // P6: "You may play lands from your graveyard." (Crucible of Worlds; Icetill Explorer's second clause). The
+    // GRAVEYARD twin of play_lands_from_library_top: a STATIC permission of a permanent we control
+    // (GyLandPlayStaticSource, SpellEffects.h) making every PlayableAsLand card in our graveyard a source for the
+    // turn's land drop -- the SAME drop, never an additional one (CR 305.1; Crucible's rulings). Played through
+    // PlayLandFromGraveyard (LandPlay.cpp), the hand drop's own body, so a fetch cracks, a shock pays, a Karoo
+    // bounces and landfall fires exactly as for a hand land. Searched as its own land option per distinct NAME
+    // (Plan::land_from_gy; graveyard copies of a name are interchangeable -- a sound identity fold); never folded
+    // into a same-name hand land.
+    bool                     play_lands_from_graveyard      = false;
     bool                     cast_merfolk_from_library_top  = false;
 
     // If true, drawn cards are placed in the staged exile zone rather than the hand
@@ -4228,6 +4237,10 @@ struct CardParams
     std::vector<std::string> checkland_subtypes;
     int landfall_mill_opponent = 0;
     bool landfall_mill_target_player = false;
+    // P6: "Landfall -- Whenever a land you control enters, mill a card." (Icetill Explorer). Mandatory, no target:
+    // the CONTROLLER mills this many per land entering (played or put, on either player's turn). A separate key
+    // from landfall_mill_opponent on purpose: that one flips DuelChannel's ReadsOpponentLibrary, a self-mill must not.
+    int landfall_mill_self = 0;
 
     // ================= StompySurprise (mono-green elf ramp) =================
     // Every field below is gated (0/false/empty = inert) so other decks stay byte-identical.
@@ -6401,6 +6414,7 @@ inline bool DefHasLandfallTrigger(const CardParams& p)
 {
     return p.landfall_creates_tokens > 0
         || p.landfall_mill_opponent > 0
+        || p.landfall_mill_self > 0          // P6: Icetill Explorer
         || (p.landfall_counters_each > 0 && !p.landfall_counters_each_subtype.empty())
         || DefHasTargetedLandfall(p)   // Phylath; Scythecat Cub (any creature, 2026-10-23)
         || p.landfall_lifegain > 0
