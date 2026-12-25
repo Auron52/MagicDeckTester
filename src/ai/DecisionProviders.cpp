@@ -9483,6 +9483,13 @@ int GenericProvider::CastOrderRank(const GameState& s, const CardDefinition& def
     // Goblin Warchief (a subtype cost reducer): cast it just BEFORE other creatures (8 < 10) so a
     // same-turn Goblin it discounts is enumerated after the reducer is online. Gated on the param,
     // so every non-reducer deck keeps creatures at 10 (byte-identical).
+    // P13: an IMPRINT reducer (Semblance Anvil) the same way, one rank earlier still (7 < 8): the enumerator's
+    // same-turn credit (SameTurnReducerCounts::type_red) assumes the Anvil precedes what it discounts, so the
+    // canonical order must cast it first -- ranked with the other noncreatures (20) it came after the creatures
+    // and the Warchief (8), and the credited line (Anvil imprinting Goblin Guide + Goblin Warchief on five lands)
+    // applied minus a cast. Before the Warchief because an Anvil is never a Goblin (the Warchief cannot discount
+    // it) while its imprint can discount the Warchief. Gated on the param: every other card keeps its rank.
+    if (ReducesSpellByImprint(def.params)) { return 7; }
     if (!def.params.reduces_spell_subtype.empty()) { return 8; }
     // GROWTH tier: a creature that feeds a live scaled mana dork's count (an Elf while an untapped
     // Priest of Titania / Elvish Archdruid can tap) casts just before the other creatures, so by
