@@ -330,6 +330,22 @@ TEST_CASE("Bolas -8: an opponent without a legendary creature or planeswalker lo
     DPutBody(t, kOpp + 1, 1, 1, 1, /*legendary=*/true);
     ApplyLoyaltyAbility(t, 0, 20, minus8);
     CHECK_FALSE(t.won_by_effect);
+    // 2HG (CR 810.8a): each head is checked, and one head losing loses the team. Head 1 holds a legendary
+    // creature, head 2 holds none -> the team loses; a legend on each head -> nobody does.
+    GameState h = DBase();
+    h.opponent2_slot = 0;
+    DPutWalker(h, kBolas, 20, 8);
+    DPutBody(h, kOpp + 1, 1, 1, 1, /*legendary=*/true);
+    DPutBody(h, opponentdeck::kNumberBase2 + 1, 1, 1, 1);
+    ApplyLoyaltyAbility(h, 0, 20, minus8);
+    CHECK(h.won_by_effect);
+    GameState h2 = DBase();
+    h2.opponent2_slot = 0;
+    DPutWalker(h2, kBolas, 20, 8);
+    DPutBody(h2, kOpp + 1, 1, 1, 1, /*legendary=*/true);
+    DPutBody(h2, opponentdeck::kNumberBase2 + 1, 1, 1, 1, /*legendary=*/true);
+    ApplyLoyaltyAbility(h2, 0, 20, minus8);
+    CHECK_FALSE(h2.won_by_effect);
     // Seven loyalty cannot pay it.
     GameState u = DBase();
     DPutWalker(u, kBolas, 20, 7);
