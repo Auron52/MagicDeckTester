@@ -170,3 +170,11 @@ rescues today, at an acceptable cost. Probe in the applier, flag default off, li
   over `MTG_LINE_PAYER=0` after the cuts (+17.2% before), at < 1% unit change: niv +44%, maze +24%, elves +23%,
   alchemist +17%. HookA is 42% of that, one-cast 10%, the rest untimed (recording, demand walks, restarts). Next:
   instrument restarts (niv 1.25M per 800 games) and consider resuming at the failing cast instead of re-applying.
+- 2026-12-25 ~08:30Z: restart RESUME measured and PARKED (branch `wip/line-payer-resume-20261225`, report
+  `logs/line-payer/resume-report.md`, diagnostic patch `logs/line-payer/resume-diag.patch`; no src change). The replay
+  prefix a perfect resume could skip (attempt start to the first cast whose payment changed) is 0.9-1.4% of niv's CPU,
+  0.1-0.3% of hinata's, < 0.1% elsewhere: ~0.2% of total CPU. The first changed cast is the first recorded cast in 65%
+  of niv restarts; ~7/8 of the aborted attempts' time is HookA plus the casts that must be re-run anyway. Not exact as
+  a bounded change: casts come from 21 sites of an ~11,200-line body (a general resume = a resumable-state-machine
+  rewrite), and the replay's priced work to that cast differs from the aborted attempt's in ~40% of niv restarts, so
+  a skip re-prices the search. Next CPU targets stay HookA per drop and the untimed per-apply recording / demand walks.

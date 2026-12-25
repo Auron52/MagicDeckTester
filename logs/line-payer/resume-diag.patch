@@ -1,0 +1,140 @@
+diff --git a/src/ai/LinePayProbe.cpp b/src/ai/LinePayProbe.cpp
+index e27987fc2..b0e282dea 100644
+--- a/src/ai/LinePayProbe.cpp
++++ b/src/ai/LinePayProbe.cpp
+@@ -9,6 +9,7 @@
+ #include "../core/GameLogger.h"
+ #include "../core/GameState.h"
+ #include "../core/SpellEffects.h"
++#include "../core/WorkCounters.h"
+ #include <algorithm>
+ #include <array>
+ #include <functional>
+@@ -57,9 +58,14 @@ struct LiveState
+     std::vector<Pin> pins, next;
+     int restarts = 0;
+     std::size_t max_recs = 0;   // the most cast records an attempt made (the restart guard scales with it)
++    // RESUME DIAG
++    std::chrono::steady_clock::time_point att_t0{};
++    long long att_p0 = 0;
++    int rc_ord = -1; long long rc_priced = -1; bool rc_open = false;
+ };
+ namespace
+ {
++inline bool ResumeDiag() { static const bool v = EnvOn("MTG_LP_RESUME_DIAG"); return v; }   // TEMPORARY diagnostic
+ thread_local std::vector<LiveState*> t_live;
+ // ---- per-job counters ------------------------------------------------------------------------------------------
+ constexpr int kHist = 8;   // payer-call buckets: 0, 1, 2-4, 5-16, 17-64, 65-256, 257-1024, >1024
+@@ -114,6 +120,11 @@ struct Stats
+     // it; realised = the backtracker realised the line; applied = its payment applied; stale = board mismatch; us = time
+     std::atomic<long long> oc_checks{0}, oc_nfail{0}, oc_strands{0}, oc_realised{0}, oc_applied{0}, oc_stale{0},
+         oc_us{0};
++    // RESUME DIAG (MTG_LP_RESUME_DIAG, temporary): per restart, the replay's time and priced work from the attempt start
++    // to the first CHANGED pinned cast (what a resume could skip), the aborted attempt's whole time, the changed cast's
++    // ordinal, and whether the replay's priced delta to it equals the aborted attempt's.
++    std::atomic<long long> rs_n{0}, rs_us{0}, rs_priced{0}, rs_abort_us{0}, rs_pmis{0}, rs_ord0{0}, rs_ord1{0},
++        rs_ord2{0}, rs_nochange{0}, rs_unreached{0}, rs_recs{0};
+ };
+ std::mutex g_mu;
+ // PER-THREAD counters (step-1c perf): every apply, cast and payment bumps a counter, and the batch runs many games of
+@@ -245,6 +256,13 @@ struct Report
+                     s.h_any.load(), s.h_draw.load(), s.h_look.load(), s.h_opp.load(), s.h_flip.load(), s.h_blocked.load(),
+                     s.hs_strands.load(), s.hs_realised.load(), s.oc_checks.load(), s.oc_nfail.load(),
+                     s.oc_strands.load(), s.oc_realised.load(), s.oc_applied.load(), s.oc_stale.load(), s.oc_us.load());
++                if (ResumeDiag())
++                {
++                    std::fprintf(stderr, "[linepay-resume] job=%s n=%lld us=%lld priced=%lld abort_us=%lld pmis=%lld ord0=%lld"
++                                 " ord1=%lld ord2=%lld nochange=%lld unreached=%lld recs=%lld\n", job.c_str(), s.rs_n.load(),
++                                 s.rs_us.load(), s.rs_priced.load(), s.rs_abort_us.load(), s.rs_pmis.load(), s.rs_ord0.load(),
++                                 s.rs_ord1.load(), s.rs_ord2.load(), s.rs_nochange.load(), s.rs_unreached.load(), s.rs_recs.load());
++                }
+                 if (!ProbeOn()) { continue; }
+             }
+             auto h = [](const std::atomic<long long>* a)
+@@ -297,6 +315,7 @@ struct Rec
+     int x = -1;   // the cast's chosen X (an X spell only; the oracle cross-check pairs plans on it)
+     bool after_hidden = false;   // NC guard only: hidden information was revealed between the apply's entry and this cast
+     bool haste_strand = false;   // MTG_LINE_PAYER_HASTE: a creature cast that could take a tagged {C} and found none
++    long long d_priced = 0;      // RESUME DIAG: priced work since the attempt start at CastPre
+     // MTG_LINE_PAYER_MEMO: the memo's interned id of `pre` / `post`, valid while the stamp equals the store's generation
+     // (memo::t_gen); set by the memo, cleared whenever the snapshot is (re)written.
+     mutable std::uint64_t mg_pre = 0, mg_post = 0;
+@@ -2036,6 +2055,28 @@ void HookA(Frame& f, Rec& dropped, bool haste = false)
+     // NC soundness (measurement): a realised restart whose attempt saw hidden information since the apply's entry. The
+     // walks (kinds 1, 2) pay on scratch boards that resolve no draw: no test.
+     if (ok && live) { if (parent != nullptr) { HiddenCount(parent->live, parent->s); } else if (f.live->kind == 0) { HiddenCount(f.live, f.s); } }
++    if (ok && live && ResumeDiag())
++    {
++        Frame* const af = parent != nullptr ? parent : &f;
++        const std::size_t n = parent != nullptr ? nparent : line.size();
++        if (af->live != nullptr && af->live->kind == 0)
++        {
++            std::size_t c = n;
++            for (std::size_t i = 0; i < n && c == n; ++i)
++            {
++                const bool has_post = line[i]->done && line[i]->ok;
++                if (Key(R.path_pre[i]) != Key(line[i]->pre) || !has_post || Key(R.path_post[i]) != Key(line[i]->post)) { c = i; }
++            }
++            Stats& ds = S();
++            if (c == n) { ds.rs_nochange.fetch_add(1, std::memory_order_relaxed); c = n - 1; }
++            int ord = 0;
++            for (const Rec& q : af->recs) { if (&q == line[c]) { break; } ++ord; }
++            (ord == 0 ? ds.rs_ord0 : ord == 1 ? ds.rs_ord1 : ds.rs_ord2).fetch_add(1, std::memory_order_relaxed);
++            ds.rs_recs.fetch_add(static_cast<long long>(af->recs.size()), std::memory_order_relaxed);
++            af->live->rc_ord = ord;
++            af->live->rc_priced = line[c]->d_priced;
++        }
++    }
+     if (ok && live && parent != nullptr)
+     {
+         // A demand walk: the apply's casts are pinned for the APPLY's re-attempt (DemandCheck throws Restart once the
+@@ -2317,6 +2358,19 @@ void CastPre(const GameState& s, const ManaCost& bill, bool for_creature, const
+     f.pending = true;
+     if (f.live != nullptr) { f.live->max_recs = std::max(f.live->max_recs, f.recs.size()); }
+     Stats& st = S();
++    if (ResumeDiag() && f.live != nullptr && f.live->kind == 0)
++    {
++        LiveState& L = *f.live;
++        r.d_priced = workctr::t_priced - L.att_p0;
++        if (L.rc_open && static_cast<int>(f.recs.size()) - 1 == L.rc_ord)
++        {
++            L.rc_open = false;
++            st.rs_n.fetch_add(1, std::memory_order_relaxed);
++            st.rs_us.fetch_add(Since(L.att_t0), std::memory_order_relaxed);
++            st.rs_priced.fetch_add(r.d_priced, std::memory_order_relaxed);
++            if (r.d_priced != L.rc_priced) { st.rs_pmis.fetch_add(1, std::memory_order_relaxed); }
++        }
++    }
+     st.casts.fetch_add(1, std::memory_order_relaxed);
+     if (unmodeled_why != nullptr) { st.cast_unmodeled.fetch_add(1, std::memory_order_relaxed); }
+ }
+@@ -2475,6 +2529,7 @@ LiveScope::LiveScope(bool allow, int kind) : st(nullptr)
+     st->kind = kind;
+     t_live.push_back(st);
+     if (allow && kind == 0) { S().live_applies.fetch_add(1, std::memory_order_relaxed); }
++    if (ResumeDiag()) { st->att_t0 = std::chrono::steady_clock::now(); st->att_p0 = workctr::t_priced; st->rc_open = false; st->rc_ord = -1; }
+ }
+ int LiveScope::Restarts() const { return st != nullptr ? st->restarts : 0; }
+ void LiveScope::SetEntry(const GameState* entry)
+@@ -2482,11 +2537,21 @@ void LiveScope::SetEntry(const GameState* entry)
+ LiveScope::~LiveScope()
+ {
+     if (st == nullptr) { return; }
++    if (ResumeDiag() && st->kind == 0 && st->rc_open) { S().rs_unreached.fetch_add(1, std::memory_order_relaxed); }
+     if (!t_live.empty() && t_live.back() == st) { t_live.pop_back(); }
+     GiveLive(st);
+ }
+ bool LiveScope::Next()
+ {
++    if (ResumeDiag() && st->kind == 0)
++    {
++        Stats& ds = S();
++        if (st->rc_open) { ds.rs_unreached.fetch_add(1, std::memory_order_relaxed); }
++        ds.rs_abort_us.fetch_add(Since(st->att_t0), std::memory_order_relaxed);
++        st->att_t0 = std::chrono::steady_clock::now(); st->att_p0 = workctr::t_priced;
++        st->rc_open = st->rc_ord >= 0;
++        st->rc_ord = st->rc_open ? st->rc_ord : -1;
++    }
+     st->bound = false;
+     st->pins = std::move(st->next);
+     st->next.clear();
