@@ -544,7 +544,7 @@ TEST_CASE("P9 Jaya: the mark lasts the turn -- a later destroy ignores the shiel
     ResolveTapDiscardEffect(s, 0, P9JayaDef(), P9JayaDamage(), 311, "Jaya");
     Permanent* q = P9Find(s, 311);
     REQUIRE(q != nullptr);                                  // 3 damage on a 5/5: survives
-    CHECK(q->cant_regen_this_turn);
+    CHECK(static_cast<bool>(q->cant_regen_this_turn));
     CHECK_FALSE(RegenShieldUp(*q));
     CHECK(q->RegenShields() == 1);                          // the shield exists but cannot be used
     // A paid regeneration is not offered either (ctrlblock's abilities read the same mark).
@@ -557,11 +557,11 @@ TEST_CASE("P9 Jaya: the mark lasts the turn -- a later destroy ignores the shiel
     GameEngine ge(eng);
     MtgTestSeam::GeCleanupStep(ge, exec);
     REQUIRE(P9Find(exec, 311) != nullptr);
-    CHECK_FALSE(P9Find(exec, 311)->cant_regen_this_turn);
+    CHECK_FALSE(static_cast<bool>(P9Find(exec, 311)->cant_regen_this_turn));
     GameState roll = s;
     REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(roll));
     REQUIRE(P9Find(roll, 311) != nullptr);
-    CHECK_FALSE(P9Find(roll, 311)->cant_regen_this_turn);
+    CHECK_FALSE(static_cast<bool>(P9Find(roll, 311)->cant_regen_this_turn));
 }
 
 TEST_CASE("P9 Jaya: face / player targets mark nothing; a creature with a regeneration ability offers none while marked")
@@ -569,7 +569,7 @@ TEST_CASE("P9 Jaya: face / player targets mark nothing; a creature with a regene
     GameState s = P9Fresh();
     P9Creature(s, "their 5/5", 5, 5, 321, 1);
     ResolveTapDiscardEffect(s, 0, P9JayaDef(), P9JayaDamage(), 0, "Jaya");   // the opponent's face
-    CHECK_FALSE(P9Find(s, 321)->cant_regen_this_turn);
+    CHECK_FALSE(static_cast<bool>(P9Find(s, 321)->cant_regen_this_turn));
     const CardDefinition* raider = CardDatabase::Instance().Lookup("Deathbellow Raider");
     REQUIRE(raider != nullptr);
     Permanent p;

@@ -4453,7 +4453,7 @@ void ExchangeMenu(const duelresp::ExchangeCtx& c, std::vector<duelresp::Option>&
         if (t.gone || t.ctrl == holder || t.obj != Option::Obj::Spell || t.def == nullptr) { continue; }
         int chosen_x = 0;
         if (t.ordinal == 0 && c.site != nullptr && c.site->spell != nullptr) { chosen_x = c.site->spell->chosen_x.value_or(0); }
-        const SpellFacts f = FactsOf(t.def, chosen_x);
+        const SpellFacts f = FactsOf(X, t.ctrl, t.def, chosen_x);   // integration: P24's (state, caster) form, X's view
         int ctrl_gy = -1;
         if (t.ctrl == 0) { ctrl_gy = static_cast<int>(X.players[0].graveyard.size()); }
         else if (c.owner != nullptr) { ctrl_gy = static_cast<int>(c.owner->players[0].graveyard.size()); }

@@ -75,10 +75,12 @@ void Put(GameState& s, const std::string& name, int number, int ctrl = 0, bool t
     s.battlefield.push_back(p);
 }
 
-bool InZone(const std::vector<Card>& z, int number)
+template <class Zone>
+bool InZone(const Zone& z, int number)
 { return std::any_of(z.begin(), z.end(), [&](const Card& c) { return c.m_number == number; }); }
 
-int CountNamed(const std::vector<Card>& z, const std::string& name)
+template <class Zone>
+int CountNamed(const Zone& z, const std::string& name)
 { return static_cast<int>(std::count_if(z.begin(), z.end(), [&](const Card& c) { return c.m_name.str() == name; })); }
 
 int CountTreasures(const GameState& s, int ctrl)

@@ -71,12 +71,14 @@ Permanent* BfW19(GameState& s, int number)
     return nullptr;
 }
 
-bool InZoneW19(const std::vector<Card>& zone, int number)
+template <class Zone>
+bool InZoneW19(const Zone& zone, int number)
 {
     return std::any_of(zone.begin(), zone.end(), [number](const Card& c) { return c.m_number == number; });
 }
 
-bool NameInZoneW19(const std::vector<Card>& zone, const std::string& name)
+template <class Zone>
+bool NameInZoneW19(const Zone& zone, const std::string& name)
 {
     return std::any_of(zone.begin(), zone.end(), [&name](const Card& c) { return c.m_name.str() == name; });
 }

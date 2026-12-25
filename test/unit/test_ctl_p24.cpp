@@ -717,13 +717,8 @@ TEST_CASE("P25 C3: the responder's Arcane Denial schedules both delayed draws, a
     CHECK(X2.players[0].pending_upkeep_may_draw == 2);
     CHECK(X2.players[0].pending_upkeep_draws == 0);
     CHECK(own2.players[0].hand.size() == own.players[0].hand.size());   // nothing drawn now
-    // Countered by X's answer: the resolution closures do not run (WP-C3), so nothing is owed.
-    Option xo;
-    xo.counters_answered = true;
-    GameState own3 = own, X3 = X;
-    if (duelresp::OwnResolutionRuns(&xo)) { d->resolve_own(own3); d->resolve(X3); }
-    CHECK(own3.players[0].pending_upkeep_draws == 0);
-    CHECK(X3.players[0].pending_upkeep_may_draw == 0);
+    // Countered by X's answer: nothing is owed. Since W3-R3 the exchange runs `resolve` / `resolve_own` only when the
+    // object RESOLVES (DuelExchange.cpp FinishResolve), so WP-C3's OwnResolutionRuns gate is gone (integration).
     // A counterable spell: a real hard counter.
     const StackEntry bolt = SpellOf("Lightning Bolt", 51);
     const Option* d2 = Labelled(MenuAt(X, own, Window::AfterCast, &bolt), "Arcane Denial");

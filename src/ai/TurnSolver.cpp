@@ -119019,7 +119019,8 @@ static std::vector<TurnSolver::Plan> EnumerateM2PlansBody(const GameState& state
     return plans;
 }
 
-static constexpr std::size_t kPlanDomAssertedSize = 896;   // +24 (P17): Plan::doth_put_ext. 872 MEASURED (GCC 13) at the pre-merge.
+static constexpr std::size_t kPlanDomAssertedSize = 912;   // MEASURED (GCC, integration build 2026-12-25): +8 P27 Plan::land_exchange_pin, +8 W1-7 attack_destroy_choice (both keyed below).
+// was 896:   // +24 (P17): Plan::doth_put_ext. 872 MEASURED (GCC 13) at the pre-merge.
 // +0 (P1b / P18 no-greedy, 2026-12-25): Plan::trigger_ext_choice (int) fills the 4-byte hole after the 13 ints that
 // follow doth_put_ext (keyed in the census list below). PREMERGE-SIZE: computed, not compiled -- 872 expected.
 // +24 (P21): Plan::upkeep_plan_ext. PREMERGE-INT (integrator #2): 872 + 24 = 896 COMPUTED -- MEASURE.

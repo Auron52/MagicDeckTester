@@ -244,6 +244,7 @@
 // bit-field run (26 bits, still inside the run's 4th byte). MEASURE at first compile.
 // PREMERGE-INT: wip/ctl-nogreedy adds Permanent::cant_regen_this_turn (Jaya Ballard) as one more bit of the same run
 // (27 bits with Maze, still inside the fourth byte): +0, 344 expected. MEASURE.
+// MEASURED at the integration build (wip/ctl-integrated, GCC, 2026-12-25): the computed value holds.
 static_assert(sizeof(Permanent) == 344,
               "Permanent changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -325,6 +326,7 @@ static_assert(std::is_trivially_copyable_v<Permanent>,
 // P25 (Arcane Denial, COMPUTED, NOT MEASURED): `pending_upkeep_draws` / `pending_upkeep_may_draw` (uint8 each) took
 // those 2 pad bytes -- 232 unchanged. Both folded in Build() (and BuildSimKey) when nonzero.
 // PREMERGE-INT (integrator #2): P25 bytes fill the pad after P24's two -- 256 COMPUTED -- MEASURE.
+// MEASURED at the integration build (wip/ctl-integrated, GCC, 2026-12-25): the computed value holds.
 static_assert(sizeof(Player) == 256,
               "Player changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -827,6 +829,7 @@ static_assert(sizeof(Player) == 256,
 // vector aura_host_links, so exactly +24 on GCC and MSVC: 2000 -> 2024 (computed, not built: confirm at the first compile;
 // sibling write-ahead branches of batch 5 may add their own fields). FUTURE-DETERMINING: folded value-gated in Build().
 // PREMERGE-INT (integrator #2): 2208 + W1-7 Norin +24 = 2232 COMPUTED -- MEASURE.
+// MEASURED at the integration build (wip/ctl-integrated, GCC, 2026-12-25): the computed value holds.
 static_assert(sizeof(GameState) == 2232,   // control-injection lock bytes (Zombies marker and deck constants before)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "

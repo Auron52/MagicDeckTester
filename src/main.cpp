@@ -1755,7 +1755,7 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                 // twins differ only in Action::remand_discard (we discard and X resolves, or we
                 // let X be countered to the graveyard).
                 tag += " + " + a.remand_by.str() + " on it "
-                    + ((xd != nullptr && xd->params.cant_be_countered)
+                    + (RemandXResolves(a)   // P24 / E42 (integration: the port's `xd` never existed here)
                         ? "(can't be countered: it resolves)"
                         : (a.remand_discard != 0 ? "(discard your hand: it resolves)"
                                                  : "(countered to graveyard)"));

@@ -347,7 +347,7 @@ struct Action
     // VAMPIRES B (2026-10-18): Captivating Vampire's SEARCHED TAP SET -- the interned id of the
     // identity-folded five-body multiset an ActivatePermAbility TapSubtypeSteal taps (StealTapSpec,
     // SpellEffects.h; the target rides enchant_target). 0 = none / unpinned (human play asks). Placed
-    // HERE, in the 4-byte hole after `kind`, so sizeof(Action) stays 480. The id's VALUE depends on
+    // HERE, in the 4-byte hole after `kind`, so it adds no bytes (sizeof(Action) is not asserted; P27's land_exchange_pin added 8 since). The id's VALUE depends on
     // interning order, so every key folds its CONTENT (StealSpecFold), never the id.
     int         steal_spec     = 0;
     InternedName card_name;            // source card (creature name for ActivateVial)

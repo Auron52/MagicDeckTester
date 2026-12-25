@@ -412,8 +412,8 @@ TEST_CASE("W3-HOLD H3b: the after-attackers point offers a flash blocker on the 
         GameState a = OursH({ "Dimensional Infiltrator" });
         a.scripted_opp_reaction = { GameState::kOppReactionPinTag, 1 };
         (void)duel::LookaheadOpponentCombat(a);
-        CHECK(FindH(a, 10) >= 0 || std::any_of(a.players[0].graveyard.begin(), a.players[0].graveyard.end(),
-                                               [](const Card& c) { return c.m_number == 10; }));   // entered (it may have blocked and died)
+        CHECK((FindH(a, 10) >= 0 || std::any_of(a.players[0].graveyard.begin(), a.players[0].graveyard.end(),
+                                                [](const Card& c) { return c.m_number == 10; })));   // entered (it may have blocked and died)
         CHECK(a.players[0].hand.empty());
         CHECK(duel::t_lookahead.react_taken == 1);
     }
