@@ -52,6 +52,11 @@ See the end of this file for what was built and tested.
 - Wording fixed: the library-cast prompt, and the name of a fetchland cracked at the land drop. Cosmetic, open: that route logs no search event.
 - Not exercised: Merciless Eviction (sideboard).
 
+## Checkpoint 2026-12-25 08:05 UTC (parent session)
+- **Work only from `panglacial-next`** (HEAD includes the two-copy twin fold, the reserved-land check, suite entry rows). `panglacial-wurm` is finished: 170 cases of which 2 had wrong expectations (fixed here), 2,910 games of other decks unchanged, folds d3 5.775 -> 5.775, d5 5.875 -> 5.850, CPU 158 -> 131 and 177 -> 153 s a game.
+- **Queued on the heavy lock:** build, units, scenarios, slow menus (`logs/panglacial/next1.log`, `probe1.log`), then `logs/panglacial/stages/run.sh` (`chain.out`; `STAGES="4 5"` reruns a subset): 1 saved references, 2 human plan realised, 3 opponent's-turn window against `firstlook2` (crossing census must be 0), 4 `MTG_PANGLACIAL_CARRY_FETCH=1`, 5 baseline profile, 6 nonconv / fd-diverge, 7 cost gate, 8 budget-0 screen, 9 discard analysis.
+- **Then:** pick two backstop blocks per tier, commit the profile, three tiers, accept, `verify_deck.py`, land. USER 2026-12-25: finish everything except artifact generation (mulligan profile, value leaf).
+
 ## Checkpoint 2026-12-25 06:10 UTC (parent session)
 - **Branches:** `panglacial-wurm` (776a57825) is the measurement tree for the speed folds; `panglacial-next` = the same rebased onto origin 461e7e8bc plus the three human-play fixes and the opponent's-turn Wurm (072ec81cd). Land from `panglacial-next`.
 - **Speed folds:** the review (`review-perf.md`) found the ramp-twin fold ran after the breakpoint variants recorded their base index, which loses lines at every budget; it now runs before (776a57825), pinned by a test.
