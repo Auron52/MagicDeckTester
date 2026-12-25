@@ -1485,7 +1485,7 @@ void EffectHandler::ResolveDrawX(GameState& state, const StackEntry& entry,
             if (t.type == Target::Type::Player) { at_opponent = (t.player_index != entry.controller_index); break; }
         }
     }
-    PerformDrawX(state, entry.controller_index, at_opponent, entry.chosen_x.value_or(0));
+    PerformDrawXSpell(state, entry.controller_index, def, at_opponent, entry.chosen_x.value_or(0));   // W1-6: + Revelation's life
     MoveToGraveyard(state, entry);
 }
 

@@ -76989,6 +76989,16 @@ inline int PerformDrawX(GameState& state, int controller, bool target_opponent, 
     return draws.drawn;
 }
 
+// A draw_x SPELL's whole resolution (W1-6): every draw_x call site (EffectHandler::ResolveDrawX and both apply_one
+// DrawX branches) goes through here, so a rider on the X draw is one edit in one place. Sphinx's Revelation
+// (draw_x_gain_life_x): "You gain X life and draw X cards" -- the life first, in the printed order (CR 608.2c), then
+// PerformDrawX. Without the param this IS PerformDrawX (every existing draw_x card byte-identical).
+inline int PerformDrawXSpell(GameState& state, int controller, const CardDefinition& def, bool target_opponent, int n)
+{
+    if (def.params.draw_x_gain_life_x && n > 0) { GainLife(state, controller, n); }
+    return PerformDrawX(state, controller, target_opponent, n);
+}
+
 // =================================================================================================
 // RIPPLE (CR 702.60) -- Thrumming Stone, "Spells you cast have ripple 4" (Shadowborn INT-3, 2026-11-03)
 // =================================================================================================
