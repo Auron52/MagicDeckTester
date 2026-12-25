@@ -3928,6 +3928,8 @@ static void ClearPrivatePins(GameState& s)
     s.scripted_discard_choice = kFresh.scripted_discard_choice;
     s.scripted_vial_charge = kFresh.scripted_vial_charge;
     s.scripted_saga_target = kFresh.scripted_saga_target;
+    s.scripted_exchange_entrant = kFresh.scripted_exchange_entrant;   // P27
+    s.scripted_exchange_targets = kFresh.scripted_exchange_targets;
     s.scripted_attack_land_search = kFresh.scripted_attack_land_search;
     s.scripted_upkeep_land_search = kFresh.scripted_upkeep_land_search;
     s.scripted_combat_land_search_crack = kFresh.scripted_combat_land_search_crack;

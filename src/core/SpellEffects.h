@@ -72204,6 +72204,7 @@ inline std::vector<std::string> ExchangeOutcomeOffers(const GameState& state, in
             if (n == 0) { n = 1; walk[static_cast<std::size_t>(j)].push_back(bi); }
         }
     }
+    if (std::all_of(walk.begin(), walk.end(), [](const std::vector<int>& w) { return w.empty(); })) { return offers; }
     const int entrant_ctrl0 = state.battlefield[static_cast<std::size_t>(ei)].controller_index;
     std::vector<std::uint64_t> outcome_keys;   // 0 = no net exchange; else the exchanged permanent's class key / number
     std::vector<int> cur(static_cast<std::size_t>(k), -1);
@@ -72288,6 +72289,16 @@ inline void FireExchangeWatchersFor(GameState& state, int entrant_number)
     // The types are read off the permanents' copies: make them current first (a land played under Lattice is an artifact
     // only after the refresh; the land routes run none). Retypes only, never erases (no index moves).
     RefreshTypeStatics(state);
+    // THE PROBE CLAIM: the probed entry ALWAYS answers -- with its outcome offers, or (any early return below, or no
+    // legal target at all) with the explicit "X" -- so a later "X?" cast in the same replay can never publish into the
+    // probe and have its offers pinned onto the wrong action.
+    const bool probing = g_exchange_probe.offer != nullptr && g_exchange_probe.entrant == entrant_number
+                      && g_exchange_probe.offer->empty();
+    struct ProbeAnswer
+    {
+        bool on;
+        ~ProbeAnswer() { if (on && g_exchange_probe.offer != nullptr && g_exchange_probe.offer->empty()) { g_exchange_probe.offer->push_back("X"); } }
+    } const _probe_answer{ probing };
     const bool keyed = state.scripted_exchange_entrant != 0 && state.scripted_exchange_entrant == entrant_number;
     std::array<std::int32_t, 4> pins{};
     if (keyed) { pins = state.scripted_exchange_targets; ClearExchangePins(state); }
@@ -72327,8 +72338,6 @@ inline void FireExchangeWatchersFor(GameState& state, int entrant_number)
     std::vector<int> targets(trigs.size(), 0);
     std::vector<std::vector<int>> probe_slots;
     std::vector<int> probe_allowed;
-    const bool probing = g_exchange_probe.offer != nullptr && g_exchange_probe.entrant == entrant_number
-                      && g_exchange_probe.offer->empty();
     std::vector<int> chosen_so_far;
     for (std::size_t j = 0; j < trigs.size(); ++j)
     {
