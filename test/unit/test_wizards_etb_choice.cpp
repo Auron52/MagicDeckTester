@@ -376,6 +376,10 @@ TEST_CASE("W1-1 E5: a duel end-step Vial put of Trufflesnout is one option PER M
     v.owner_index = 0;
     v.charge_counters = 3;
     own.battlefield.push_back(v);
+    // The Vial's projection on the active side's board: a permanent of ours with no projection in X is unusable in a
+    // window (OpponentResponses Unusable()), so without it no put is offered at all.
+    for (const duel::PubPerm& pp : duel::Snapshot(own).perms)
+    { if (pp.perm.card.m_number == duel::kProjBase + 20) { X.battlefield.push_back(pp.perm); } }
     Card t = DefWb("Trufflesnout").card;
     t.m_number = 12;
     own.players[0].hand.push_back(t);
@@ -566,9 +570,10 @@ TEST_CASE("W1-1 Aether Channeler: a provider that searches opposing targets offe
     BounceTriggerLegal(s, 0, ch, /*fold=*/true, reps, /*mandatory=*/true, self);
     CHECK(std::find(reps.begin(), reps.end(), BfIndexWb(s, elf)) != reps.end());
     CHECK(std::find(reps.begin(), reps.end(), BfIndexWb(s, sgo)) != reps.end());
-    // Brinelin's "may" trigger too (the duel fix): the opponent's side is no longer dropped.
+    // Brinelin's / Hullbreaker's "may" trigger keeps the passive fold in the duel too (39638cb25: the widening is gated on
+    // a MANDATORY instance, so those decks stay byte-identical; lifting it for them is an owed duel play change).
     BounceTriggerLegal(s, 0, ch, /*fold=*/true, reps);
-    CHECK(std::find(reps.begin(), reps.end(), BfIndexWb(s, elf)) != reps.end());
+    CHECK(std::find(reps.begin(), reps.end(), BfIndexWb(s, elf)) == reps.end());
     // Mode legality: with ONLY an opposing nonland permanent, the bounce mode is offered where opposing targets are
     // searched, and not against the passive goldfish opponent.
     GameState t = FreshWb(3, {});

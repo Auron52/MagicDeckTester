@@ -120,6 +120,14 @@ std::vector<Action> PlanModeActs(const std::vector<TurnSolver::Plan>& plans, Act
     { for (const Action& a : p.actions) { if (IsMode(a, m)) { out.push_back(a); } } }
     return out;
 }
+// "Do nothing more" at a searched root: NcRootPlans is one of the hosts that append the idle pass wherever the base list
+// lacks it (IdlePassOwed); an apply-empty plan carries no action.
+bool IdleKeptAtRoot(const GameState& s, bool is_pre_combat)
+{
+    for (const TurnSolver::Plan& p : TurnSolver::NcRootPlansForTest(s, is_pre_combat))
+    { if (p.actions.empty() && p.land_to_play.empty()) { return true; } }
+    return false;
+}
 TurnSolver::Plan FOnePlan(const Action& a)
 {
     TurnSolver::Plan p;
@@ -237,16 +245,16 @@ TEST_CASE("W1-1 F: Azami -- one plan variant per body class (sick Wizards FREE a
         specs.insert(a.steal_spec);
     }
     CHECK(specs.size() == 3);
-    // At most one Azami activation per plan (its activation family); the do-nothing plan is kept.
-    bool idle_kept = false;
+    // At most one Azami activation per plan (its activation family).
     for (const TurnSolver::Plan& p : plans)
     {
         int n = 0;
         for (const Action& a : p.actions) { if (IsMode(a, Action::AbilityMode::TapSubtypeDraw)) { ++n; } }
         CHECK(n <= 1);
-        if (n == 0) { idle_kept = true; }
     }
-    CHECK(idle_kept);
+    // "Do nothing more" stays an option (CLAUDE.md hard rule). With the land drop spent, EnumerateMainPlans (the base
+    // enumeration) holds no apply-empty plan; every searched root appends the pass (IdlePassMissing) -- read a root's list.
+    CHECK(IdleKeptAtRoot(s, /*is_pre_combat=*/true));
 
     // Main 2: every body is FREE. Azami + the AEthermages are blue (one class), the Inquisitor white: two classes.
     GameState m2 = FBoard(true);
@@ -363,14 +371,7 @@ TEST_CASE("W1-1 F: Triskaidekaphile -- {3}{U}: draw is ONE emission (no K block)
     // The search offers it as a plan step, with the idle plan kept.
     const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
     CHECK_FALSE(PlanModeActs(plans, Action::AbilityMode::PayDraw).empty());
-    bool idle_kept = false;
-    for (const TurnSolver::Plan& p : plans)
-    {
-        bool any = false;
-        for (const Action& a : p.actions) { if (IsMode(a, Action::AbilityMode::PayDraw)) { any = true; } }
-        if (!any) { idle_kept = true; }
-    }
-    CHECK(idle_kept);
+    CHECK(IdleKeptAtRoot(s, /*is_pre_combat=*/true));   // the root's appended pass (see the Azami case)
 }
 
 TEST_CASE("W1-1 F: Karakas -- targets ONLY legendary creatures, either side; one variant per target")
@@ -525,8 +526,11 @@ TEST_CASE("W1-1 F: byte-identity guards -- goldfish FREE codes are the steal's; 
     const std::vector<Action> acts = TurnSolver::CollectActionsForTest(s, false);
     CHECK(ModeActs(acts, Action::AbilityMode::TapSubtypeDraw).empty());
     CHECK(ModeActs(acts, Action::AbilityMode::TapBounceLegend).empty());
-    // Trisk's PayDraw is the only new mode here, and it needs mana it does not have.
-    CHECK(ModeActs(acts, Action::AbilityMode::PayDraw).empty());
+    // Trisk's PayDraw is the only new mode here. CollectActions emits a single-emission mode whatever the pool (the
+    // TeamBasePT / SelfBounce shape: affordability is the subset enumeration's test), so the guard is that ONLY Trisk
+    // emits it -- and that with no mana no plan carries it.
+    for (const Action& a : ModeActs(acts, Action::AbilityMode::PayDraw)) { CHECK(a.sac_source_id == 12); }
+    CHECK(PlanModeActs(TurnSolver::EnumerateMainPlans(s, false), Action::AbilityMode::PayDraw).empty());
 }
 
 TEST_CASE("W1-1 F: duel end-step draw-go -- one aggregate option per N (Azami taps, then Trisk), capped by library")
