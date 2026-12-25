@@ -166,7 +166,7 @@ int TappedCount(const GameState& s, int ctrl)
     return n;
 }
 
-void Library(GameState& s, int player, const std::string& name, int first, int n)
+void FillLibrary(GameState& s, int player, const std::string& name, int first, int n)
 { for (int i = 0; i < n; ++i) { s.players[static_cast<std::size_t>(player)].library.push_back(Real(name, first + i)); } }
 }  // namespace
 
@@ -182,8 +182,8 @@ TEST_CASE("W3-X Sphinx's Revelation: an end-step X draw (X = the provider's set,
     Ours(own, X, "Plains", 20);
     for (int n = 21; n <= 24; ++n) { Ours(own, X, "Island", n); }   // {W}{U}{U} + X = 2 at most
     own.players[0].hand.push_back(Real("Sphinx's Revelation", 12));
-    Library(own, 0, "Island", 30, 6);
-    Library(X, 0, "Mountain", 80, 10);
+    FillLibrary(own, 0, "Island", 30, 6);
+    FillLibrary(X, 0, "Mountain", 80, 10);
     CHECK((opresp::Windows(own) & WindowBit(Window::EndStep)) != 0u);
 
     const std::vector<Option> m = MenuAt(X, own, Window::EndStep);
@@ -226,8 +226,8 @@ TEST_CASE("W3-X Stroke of Genius: a draw that decks the active side NOW (its lib
     GameState own = Fresh(), X = Fresh();
     for (int n = 20; n <= 24; ++n) { Ours(own, X, "Island", n); }   // {2}{U} + X = 2 at most
     own.players[0].hand.push_back(Real("Stroke of Genius", 12));
-    Library(own, 0, "Island", 30, 6);
-    Library(X, 0, "Mountain", 80, 1);
+    FillLibrary(own, 0, "Island", 30, 6);
+    FillLibrary(X, 0, "Mountain", 80, 1);
     CHECK((opresp::Windows(own) & WindowBit(Window::AfterAttackers)) != 0u);
 
     const std::vector<Option> aa = MenuAt(X, own, Window::AfterAttackers);
@@ -324,7 +324,7 @@ TEST_CASE("W3-X Whir of Invention: an end-step put-tutor at X = the fetched arti
     Ours(own, X, "Lightning Greaves", 25);   // improvise: pays {1}
     own.players[0].hand.push_back(Real("Whir of Invention", 12));
     own.players[0].library.push_back(Real("Ratchet Bomb", 40));   // {2}
-    Library(own, 0, "Island", 41, 3);
+    FillLibrary(own, 0, "Island", 41, 3);
 
     const std::vector<Option> es = MenuAt(X, own, Window::EndStep);
     const Option* o = Exactly(es, "Whir of Invention X=2 -> Ratchet Bomb");
@@ -356,7 +356,7 @@ TEST_CASE("W3-X Chord of Calling: a creature fetched after attackers is a blocke
     for (int n = 20; n <= 23; ++n) { Ours(own, X, "Forest", n); }   // {G}{G}{G} + X = 1
     own.players[0].hand.push_back(Real("Chord of Calling", 12));
     own.players[0].library.push_back(Real("Llanowar Elves", 40));
-    Library(own, 0, "Forest", 41, 3);
+    FillLibrary(own, 0, "Forest", 41, 3);
     Put(X, "Reclamation Sage", 60, 0);
     const std::vector<int> atk{ Find(X, 60) };
     const std::vector<Option> aa = MenuAt(X, own, Window::AfterAttackers, nullptr, &atk);
@@ -461,7 +461,7 @@ TEST_CASE("W3-X Impulse: a cast dig at the end step")
     Ours(own, X, "Island", 20);
     Ours(own, X, "Island", 21);
     own.players[0].hand.push_back(Real("Impulse", 12));
-    Library(own, 0, "Island", 30, 6);
+    FillLibrary(own, 0, "Island", 30, 6);
     CHECK(Labelled(MenuAt(X, own, Window::EndStep), "Impulse") != nullptr);
 }
 
@@ -474,7 +474,7 @@ TEST_CASE("W3-X Frantic Search: one option per distinct untap set; its resolve u
     Ours(own, X, "Plains", 23, /*tapped=*/true);
     Ours(own, X, "Mountain", 24, /*tapped=*/true);
     own.players[0].hand.push_back(Real("Frantic Search", 12));
-    Library(own, 0, "Island", 30, 6);
+    FillLibrary(own, 0, "Island", 30, 6);
     const std::vector<Option> es = MenuAt(X, own, Window::EndStep);
     REQUIRE(CountLabelled(es, "Frantic Search") >= 2);   // five tapped lands of three names, three untapped
     for (const Option& o : es)
@@ -509,7 +509,7 @@ TEST_CASE("W3-X Mystical Teachings: an end-step flashback from the graveyard, ex
     Ours(own, X, "Swamp", 25);   // {5}{B}
     own.players[0].graveyard.push_back(Real("Mystical Teachings", 12));
     own.players[0].library.push_back(Real("Brainstorm", 40));
-    Library(own, 0, "Island", 41, 3);
+    FillLibrary(own, 0, "Island", 41, 3);
     CHECK((opresp::Windows(own) & WindowBit(Window::EndStep)) != 0u);
     const std::vector<Option> es = MenuAt(X, own, Window::EndStep);
     const Option* o = Exactly(es, "Mystical Teachings (flashback)");
@@ -539,7 +539,7 @@ TEST_CASE("W3-X re-priority: at a deeper node with nothing live above the window
     Ours(own, X, "Island", 20);
     Ours(own, X, "Island", 21);
     own.players[0].hand.push_back(Real("Brainstorm", 14));
-    Library(own, 0, "Island", 30, 6);
+    FillLibrary(own, 0, "Island", 30, 6);
     duelresp::ExchangeCtx c;
     c.window = Window::EndStep;
     c.holder_is_active = false;
@@ -585,7 +585,7 @@ TEST_CASE("W3-X window_x_op: a mill of the top k is Op::Mill (not unsupported), 
 {
     Load();
     GameState s = Fresh();
-    Library(s, 0, "Island", 30, 5);
+    FillLibrary(s, 0, "Island", 30, 5);
     const std::vector<int> lib0 = duel::xop::LibNums(s);
     const std::vector<int> hand0 = duel::xop::HandNums(s);
     GameState milled = s;
