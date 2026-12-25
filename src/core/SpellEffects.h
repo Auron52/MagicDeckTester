@@ -41743,11 +41743,21 @@ inline void PerformP17AdditionalUpkeepSteps(GameState& state, int extra, DothUpk
         if (UpkeepFloatClearEnabled()) { CrossManaBoundary(state, state.active_player_index); }
         if (g_play_event_sink && !g_tap_speculating)
         { EmitPlayEvent(state.turn_number, "trigger", "Paradox Haze: an additional upkeep step"); }
+        // E35 (P21): cumulative upkeep is an "at the beginning of your upkeep" trigger, so it triggers in EVERY upkeep step
+        // (CR 500.8 + 702.24a): Braid of Fire gains an age counter and pays again here (k, then k+1 mana), War-Riders
+        // gifts again. Before the P17 set, the first step's order (UpkeepTail: cumulative upkeep before the sac-tutor
+        // and P17 triggers). No deck combines Paradox Haze with a cumulative-upkeep card today (Blue Lifegain holds
+        // the Haze, no cumulative upkeep), so every existing deck is byte-identical.
+        const int floated = PerformUpkeepCumulativeGifts(state);
+        cur.defer_float_clear = floated > 0;   // E34: Well's payment clear waits for this step's end
         // P26: the enchanted-player upkeep set re-triggers in each additional step too (Curse of Thirst & co. on the
-        // active player), first, as in the first step; its searched decisions continue the same ordinal stream.
+        // active player), after cumulative upkeep and before the P17 set, as in the first step; its searched decisions continue the same ordinal stream.
         PerformEnchantedPlayerUpkeepCurses(state, state.active_player_index, &cur, /*opp_turn=*/false);
         if (state.player_lost_on_draw) { return; }
         PerformP17UpkeepTriggers(state, cur);
+        // E34: this step's end empties what Braid floated (the next step's start would too; the last step's must happen
+        // before the draw).
+        if (floated > 0 && UpkeepFloatClearEnabled()) { CrossManaBoundary(state, state.active_player_index); }
     }
 }
 
