@@ -105,7 +105,7 @@ enum class Blocks : std::uint8_t { Searched, Rule, None };
 // erase; the message re-creates it in the RECEIVER's state under the receiver's control (CR 111.2: a token is created
 // under the control of the player the effect names) through the enter cascade, so the receiver's enter watchers see
 // it, and from then on it is the receiver's permanent, projected back like any other. A NONTOKEN permanent that ended
-// up under the other player's control is a control change, still not carried (noted).
+// up under the other player's control is a control change: MsgKind::Steal (W3-MODAL C8), not a Gift.
 // LINKED EXILE (E10, duel-deferral-audit.md): Parallax Wave and Oblivion Ring exile "until it leaves" (CR 607.2a,
 // 610.3c). The LINK lives in the OWNER's state, where the real card is: an Exile message carries the exiler's source
 // number, and the owner parks the card with the exile-until-leaves marker of that source's PROJECTION number there.

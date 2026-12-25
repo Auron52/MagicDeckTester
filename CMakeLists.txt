@@ -507,6 +507,7 @@ add_executable(mtg-test
     test/unit/test_ctl_p12.cpp
     test/unit/test_ctl_p18.cpp
     test/unit/test_ctl_p19.cpp
+    test/unit/test_w3_modal.cpp
     test/unit/test_duel_wpc2.cpp
     test/unit/test_duel_vial_q9.cpp
     test/unit/test_duel_wp10e.cpp
