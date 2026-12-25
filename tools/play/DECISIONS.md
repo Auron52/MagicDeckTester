@@ -862,6 +862,21 @@ fully wired (all four sites) regardless of the menu default.
 
 ## Known gaps (not yet a type — see analyze-deck Stage 6a)
 
+- **W3-TRIG: ward payment (E28) is not asked of a human** (named deferral to R9, `duel_priority` /
+  `duel_tax_pay`, 2026-12-25). When a human's spell or ability targets an opposing ward permanent
+  (Kitesail Larcenist, Neverwinter Hydra, Koma, Summon: Leviathan, Moonrage Brute, Raubahn; Archmage of
+  Echoes once its card lands), `core/Ward.h` settles the ward trigger at the effect's resolution with
+  the engine's sound fold: pay whenever able (and, for a life ward, while it leaves the payer above 0),
+  else the effect is countered. A human who would rather decline (a cast-trigger line) is not offered
+  that. The prompt is R9's `duel_tax_pay` shape ("Don't pay" / "Pay {N}" / "Pay N life"); until then
+  the human's ward is the engine's fold, stated here.
+- **W3-TRIG: trigger response windows are not asked of a human** (named deferral to R9's
+  `duel_priority`, 2026-12-25). The S1 trigger points (`PrioritySite::Kind::CastTrigger` /
+  `InlineTrigger`) open a window only when `opresp::TriggerWindowKinds` names them, which no card does
+  on the base. When a light-up lands (Sublime Epiphany's counter-ability mode, Tormod's Crypt), a HUMAN
+  responder at such a point must be asked through `duel_priority` (stack shown, `Pass` first) -- the
+  light-up commit must route it there or name its own deferral; it may not auto-pass a human with a
+  non-empty menu.
 - **Spellskite redirect in a recorded LINE** (Morph INT-1, 2026-11-11) — the plan picker offers the
   redirect variant (`verb: redirect`), but the human-sequence / `--choices` LineSpec has no `redirect`
   key yet, so `CheckLine` cannot match a hand-built line that uses it (it would read as an ENUM-GAP).
