@@ -54958,9 +54958,12 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     // Kemba exceptions, which bypass the rankings entirely. A haste-benefit pair is
                     // exempt -- that IS the second-host case -- as are the shroud and re-host
                     // equipment, whose own exceptions need somewhere else to go.
+                    // W1-2 PG5: the deathtouch equip vs a live opponent is exempt here too, as in the ranking loop -- this
+                    // second ONE-HOST site was missed, so every host but the one-host pick was still dropped at emission.
                     if (one_host_id != 0 && h.id != one_host_id && !haste_benefit
                         && !ed->params.equip_grants_shroud
-                        && !ed->params.equip_sacrifices_prior_host)
+                        && !ed->params.equip_sacrifices_prior_host
+                        && !(ed->params.equip_grants_deathtouch && TapPingOpponentLive(state)))
                     { continue; }
                     if (!open_all)
                     {
@@ -119302,7 +119305,7 @@ static std::vector<TurnSolver::Plan> EnumerateM2PlansBody(const GameState& state
     return plans;
 }
 
-static constexpr std::size_t kPlanDomAssertedSize = 936;   // P27-X: +24 Plan::exchange_entry_pins (a std::vector, keyed below). COMPUTED, NOT BUILT (write-ahead p27x): MEASURE at the first compile.
+static constexpr std::size_t kPlanDomAssertedSize = 936;   // P27-X: +24 Plan::exchange_entry_pins (a std::vector, keyed below). MEASURED (GCC, integration build of 3c238f13e, 2026-12-25).
 // was 912: MEASURED (GCC, integration build 2026-12-25): +8 P27 Plan::land_exchange_pin, +8 W1-7 attack_destroy_choice (both keyed below).
 // was 896:   // +24 (P17): Plan::doth_put_ext. 872 MEASURED (GCC 13) at the pre-merge.
 // +0 (P1b / P18 no-greedy, 2026-12-25): Plan::trigger_ext_choice (int) fills the 4-byte hole after the 13 ints that

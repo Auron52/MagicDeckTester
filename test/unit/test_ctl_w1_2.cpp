@@ -348,7 +348,11 @@ TEST_CASE("W1-2 PG5: a deathtouch equip is offered onto every host vs a live opp
         }
         std::string hs;
         for (int h : hosts) { hs += " " + std::to_string(h); }
-        INFO("live=", live, " hosts:", hs);
+        // The candidate menu (before plan enumeration): tells an admission drop from a plan-level drop.
+        std::string cs;
+        for (const Action& a : TurnSolver::CollectActionsForTest(s, true))
+        { if (a.kind == Action::Kind::Equip && a.sac_source_id == 12) { cs += " " + std::to_string(a.sac_victim_id); } }
+        INFO("live=", live, " hosts:", hs, " candidates:", cs);
         if (live) { CHECK(hosts == std::set<int>{ 11, 13 }); }   // fails without PG5 (rider delta 0: never offered)
         else      { CHECK(hosts.empty()); }                      // goldfish: no reader, byte-identical
     }

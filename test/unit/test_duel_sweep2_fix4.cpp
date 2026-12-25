@@ -233,11 +233,19 @@ TEST_CASE("Sweep 2 fix 4 (4): an Image pins a creature cast earlier in the same 
             if (a.kind == Action::Kind::CastFromHand && a.card_name.str() == "Lord of Atlantis") { lord = true; }
         }
         if (img == nullptr || img->enchant_target != CopyRankPin(0)) { continue; }
-        CHECK(lord);   // SubsetHasMissingTrickTarget / CopySameLineEntrantCapacity: rank 0 needs the Lord in the plan
         GameState after = s;
         TurnSolver::ApplyPlan(after, p, /*is_pre_combat=*/true);
         const Permanent* copy = F4Find(after, 13);
         REQUIRE(copy != nullptr);
+        // W1-4 E3's admission is LIBERAL by design: CopySameLineBonus gives every copy card one entrant no selected
+        // action names (a land drop, a landfall token), so rank 0 is admitted even without the Lord. With no entrant the
+        // rank DECLINES (enters as the printed Image: a duplicate of the -1 variant, never a pick).
+        if (!lord)
+        {
+            CHECK(copy->copy_printed_name.empty());
+            CHECK(copy->card.m_name == "Phantasmal Image");
+            continue;
+        }
         CHECK(copy->copy_printed_name == "Phantasmal Image");
         if (copy->card.m_name == "Lord of Atlantis") { found = true; }   // the Image followed the Lord's cast and copied it
     }

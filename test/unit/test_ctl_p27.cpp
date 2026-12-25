@@ -288,8 +288,12 @@ TEST_CASE("P27 the pin encoding: round trip, the sentinel and the bare X never a
     CHECK(ExchangePinString({ 5, 0, 7 }) == "X5,0,7");
 
     GameState s = P27State(true);
+    // Since P27-X the sentinel KEYS its entry with every slot unpinned (the plan's entry stream must not count it as
+    // its own; the pick is still the default), so it arms the entrant with zero targets. The bare "X" arms nothing.
     ArmExchangePins(s, 11, kExchangeUnresolved);
-    CHECK(s.scripted_exchange_entrant == 0);
+    CHECK(s.scripted_exchange_entrant == 11);
+    CHECK(s.scripted_exchange_targets[0] == 0);
+    ClearExchangePins(s);
     ArmExchangePins(s, 11, "X");
     CHECK(s.scripted_exchange_entrant == 0);
     ArmExchangePins(s, 11, "X9");

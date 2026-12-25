@@ -74,7 +74,10 @@ GameState XState(bool stamped = true)
     s.phase = Phase::PreCombatMain;
     s.players[0].life = 20;
     s.players[1].life = 20;
+    // deck_ctl_layers DEFAULTS to 0xFF (an unstamped unit-test state sees every static), so "unstamped" must CLEAR the
+    // watcher bit, as P27State(false) does.
     if (stamped) { s.deck_ctl_layers |= GameState::kCtlExchangeWatcher; }
+    else { s.deck_ctl_layers = static_cast<std::uint8_t>(s.deck_ctl_layers & ~GameState::kCtlExchangeWatcher); }
     return s;
 }
 

@@ -928,6 +928,14 @@ TEST_CASE("W1-9 S-LOOP: a same-plan Whir put of the second Anvil makes the twin 
     CHECK(line->actions[static_cast<std::size_t>(order.back())].loop_count > 0);
     W19Worlds w;
     w.Run(s, *line);
+    std::string acts;
+    for (const Action& a : line->actions)
+    {
+        acts += " [" + a.card_name.str() + " k" + std::to_string(a.kicked ? 1 : 0) + " lc" + std::to_string(a.loop_count)
+              + " cg" + std::to_string(a.convoke_green) + " co" + std::to_string(a.convoke_other) + " t="
+              + a.tutor_target.str() + "]";
+    }
+    INFO("plan:", acts, " casts roll=", w.roll.spells_cast_this_turn, " exec=", w.exec.spells_cast_this_turn);
     w.Check([](const GameState& g) {
         CHECK(CountNamedW19(g, "Semblance Anvil", 0) == 2);
         CHECK(InZoneW19(g.players[0].hand, 43));
