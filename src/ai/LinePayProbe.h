@@ -150,7 +150,10 @@ struct FrameScope
 void CastPre(const GameState& s, const ManaCost& bill, bool for_creature, const Card& spell, int sac_victim,
              int reserved_host, const char* name, const char* unmodeled_why, int chosen_x = -1,
              bool haste_missed = false);
-void CastPost(const GameState& s, bool ok);
+// `may_return` (the apply's top-level cast chain, TurnSolver.cpp apply_one): a restart is RETURNED (true, with
+// t_restart_unwinding set; SpellEffects.h) instead of thrown, and the caller returns through the chain to
+// ApplyPlanDirect's restart loop. Otherwise it throws Restart; it returns false whenever there is no restart.
+bool CastPost(const GameState& s, bool ok, bool may_return = false);
 // AN ETB-UNTAP CAST'S TAP-AHEAD (2026-12-25, the scarce-colour hold gap; logs/line-payer/gaps-report.md). An ETB-untap
 // creature (etb_untap_lands > 0: Cloud of Faeries, Peregrine Drake) is paid after its cast site TAPS AHEAD into the float
 // (EtbUntapTapAheadIntoFloat: the lands its ETB untaps make mana twice). The tap-ahead runs before CastPre, so the record's
@@ -172,6 +175,20 @@ bool TapAheadArmed(const GameState& s, const Card& spell);
 // Thrown by CastPost when the backtracker realised a dropped cast live; caught only by the LiveScope's owner
 // (TurnSolver.cpp ApplyPlanDirect), which rewinds the apply to its entry and runs it again with the pins.
 struct Restart {};
+// THE RESTART'S STATUS CHAIN (2026-12-25, line-payer CPU round 4, logs/line-payer/cpu4-report.md). Throwing Restart
+// unwinds ApplyPlanDirectBody and apply_one, whose exception tables are among the largest in the program (1.4% of a
+// NivMizzetCombo game was __cxa_throw and the unwinder). On the apply's TOP-LEVEL cast chain -- ApplyPlanDirect's restart
+// loop -> ApplyPlanDirectOnce -> ApplyPlanDirectBody -> its top-level apply_plan_actions -> a cast loop's apply_one (the
+// wrapper) -> apply_one -> CastPost -- the restart is RETURNED instead: CastPost returns true with t_restart_unwinding set
+// (SpellEffects.h), and each frame of the chain returns at once, as the exception would have left it, to the loop, which
+// clears the flag and rewinds exactly as its catch did. Every scope exit that tests std::uncaught_exceptions() tests the
+// flag too (AnyUnwinding), so every destructor does what it did under the throw. Every other route to a cast (a nested
+// cast, a continuation, a walk, a demand walk) still throws.
+// The chain is proved hop by hop: each converted call site arms the next hop's level right before its direct call, and
+// the callee takes (and clears) it as its first statement, so a frame that is not on the chain never sees its level.
+inline thread_local int t_rs_arm = 0;
+inline void RsArm(int level) { t_rs_arm = level; }
+inline bool RsTake(int level) { const bool r = t_rs_arm == level; t_rs_arm = 0; return r; }
 struct LiveState;
 // ApplyPlanDirect's attempt context. `allow` = this apply may restart (eligible context); the body's frame binds to
 // the innermost unbound scope. After catching Restart, Next() moves the realised payments into the pins for the next

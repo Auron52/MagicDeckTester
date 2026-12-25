@@ -17722,7 +17722,7 @@ OrchardPaymentTriggerScope::~OrchardPaymentTriggerScope()
         if (g_orchard_pay_scopes[i].state == &m_state)
         { g_orchard_pay_scopes.erase(g_orchard_pay_scopes.begin() + static_cast<std::ptrdiff_t>(i)); break; }
     }
-    if (m_dismissed || std::uncaught_exceptions() > 0) { return; }
+    if (m_dismissed || AnyUnwinding()) { return; }
     for (int number : m_untapped)
     {
         auto seen = std::find(m_triggered.begin(), m_triggered.end(), number);
