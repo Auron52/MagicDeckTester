@@ -21,6 +21,7 @@
 #include "core/SpellEffects.h"
 
 #include <algorithm>
+#include <initializer_list>
 #include <string>
 #include <vector>
 
@@ -423,7 +424,7 @@ TEST_CASE("W1-4 E3b: a named Vial put copies the PINNED source in the rollout an
         TurnSolver::ApplyPlan(ro, p, true);
         const GameState ex = VialExec(s, p);
         const std::string want = pin == 11 ? "Llanowar Elves" : "Phantasmal Image";
-        for (const GameState* g : { &ro, &ex })
+        for (const GameState* g : std::initializer_list<const GameState*>{ &ro, &ex })
         {
             const Permanent* img = CFind(*g, 20);
             REQUIRE(img != nullptr);                 // the put happened

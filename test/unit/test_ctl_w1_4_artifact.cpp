@@ -16,6 +16,7 @@
 #include "core/SpellEffects.h"
 
 #include <algorithm>
+#include <initializer_list>
 #include <set>
 #include <string>
 #include <vector>
@@ -668,7 +669,7 @@ TEST_CASE("W1-4 Lashwrithe: the life twins pay life, not mana, in the rollout AN
         GameState ro = s;
         TurnSolver::ApplyPlan(ro, p, /*is_pre_combat=*/true);
         const GameState ex = AExec(s, p);
-        for (const GameState* g : { &ro, &ex })
+        for (const GameState* g : std::initializer_list<const GameState*>{ &ro, &ex })
         {
             REQUIRE(AFind(*g, 100) != nullptr);
             CHECK(AFind(*g, 100)->equipped_to == 200);
@@ -683,7 +684,7 @@ TEST_CASE("W1-4 Lashwrithe: the life twins pay life, not mana, in the rollout AN
         GameState ro = s;
         TurnSolver::ApplyPlan(ro, p, true);
         const GameState ex = AExec(s, p);
-        for (const GameState* g : { &ro, &ex })
+        for (const GameState* g : std::initializer_list<const GameState*>{ &ro, &ex })
         {
             CHECK(g->players[0].life == 4);
             CHECK(AFind(*g, 100)->equipped_to == 0);
