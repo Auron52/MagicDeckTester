@@ -363,8 +363,9 @@ TEST_CASE("W1-4 Atemsis: the reveal wins iff six classes (the may-fold); only th
 TEST_CASE("W1-4 Atemsis: the {2}{U},{T} loot is offered only once it can tap (summoning sickness)")
 {
     GameState s = ABoard();
-    Permanent& a = APut(s, kAtemsis, 100);
+    // The Islands go in FIRST: APut returns a reference into s.battlefield, which a later push_back may reallocate.
     for (int k = 0; k < 3; ++k) { APut(s, "Island", 10 + k); }
+    Permanent& a = APut(s, kAtemsis, 100);
     a.entered_this_turn = true;
     CHECK(AModeActs(TurnSolver::CollectActionsForTest(s, true), Action::AbilityMode::TapDraw).empty());
     for (Permanent& p : s.battlefield) { if (p.card.m_number == 100) { p.entered_this_turn = false; } }
