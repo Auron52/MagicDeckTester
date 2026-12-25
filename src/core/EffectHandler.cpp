@@ -809,6 +809,7 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                 {
                     TeraPutChoiceScope tera_put_scope(entry.tutor_target);
                     GhaltaPutChoiceScope ghalta_put_scope(entry.tutor_target);
+                    PutImprintChoiceScope imprint_put_scope(entry.tutor_target);   // W1-9 E39 (Whir -> Anvil)
                     // Natural Order: search ONE matching (type + colour) creature and put it onto
                     // the battlefield. The additional-cost sacrifice was paid at cast time
                     // (CastSpellFromHand / ApplyPlan) -- costs precede resolution (CR 601.2h).
