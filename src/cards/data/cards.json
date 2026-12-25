@@ -22562,6 +22562,108 @@
    }
   },
   {
+   "name": "Curse of Thirst",
+   "mana_cost": "{4}{B}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura",
+    "Curse"
+   ],
+   "keywords": [
+    "Enchant"
+   ],
+   "oracle_text": "Enchant player\nAt the beginning of enchanted player's upkeep, this Aura deals damage to that player equal to the number of Curses attached to them. [ENCHANT PLAYER (P14 enchant_player, see Curse of Death's Hold): a searched cast variant per player, the opponent first and ourselves after it (cursing ourselves is legal, searched, NOT pruned -- USER Q4 default); a Curse of Misfortunes put target. UPKEEP DAMAGE (upkeep_enchanted_player_damage_per_curse; P26's enchanted-player upkeep set, PerformEnchantedPlayerUpkeepCurses): at the beginning of the ENCHANTED player's upkeep -- the passive opponent's notional upkeep in goldfish (both worlds' opponent_turn, lockstep), our own upkeep for a self-curse (first among our upkeep triggers when the opponent controls it, CR 603.3b) -- the Aura deals NONCOMBAT damage from a black enchantment to that player equal to the Curses attached to them ON RESOLUTION (CursesAttachedTo: subtype Curse, any controller, itself included; Paradox Haze is no Curse). Damage, so prevention applies on an armed board. Paradox Haze's additional upkeep steps trigger it again. DUEL: resolved in exactly ONE process (EpuResolvesHere): the ENCHANTED player's, at its own upkeep; our real state's notional opponent upkeep skips it and our lookahead models it.]",
+   "template": "custom",
+   "parameters": {
+    "enchant_player": true,
+    "upkeep_enchanted_player_damage_per_curse": true
+   }
+  },
+  {
+   "name": "Cruel Reality",
+   "mana_cost": "{5}{B}{B}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura",
+    "Curse"
+   ],
+   "keywords": [
+    "Enchant"
+   ],
+   "oracle_text": "Enchant player\nAt the beginning of enchanted player's upkeep, that player sacrifices a creature or planeswalker of their choice. If the player can't, they lose 5 life. [ENCHANT PLAYER (P14 enchant_player, see Curse of Death's Hold): a searched cast variant per player, the opponent first and ourselves after it (cursing ourselves is legal, searched, NOT pruned -- USER Q4 default); a Curse of Misfortunes put target. UPKEEP EDICT (upkeep_enchanted_player_edict_else_lose_life 5; P26's enchanted-player upkeep set): at the beginning of the ENCHANTED player's upkeep that player sacrifices a creature (live type) or planeswalker IT CONTROLS (a creature stolen from it is not its to sacrifice; one it stole is), of ITS choice: the passive goldfish opponent, and the other duel side inside our lookahead, by the opponent model (DecisionProvider::OpponentEdictVictimOrder: a token / spawn first, then a creature before a planeswalker, then the lowest power -- spawns are vanilla, so every goldfish pick is equivalent); the SEARCHING player (a self-curse, or the opponent's Cruel Reality on us) by a searched rank on the Defense of the Heart upkeep axis over one option per identity class (EdictVictimClasses, a sound fold); a human enchanted player gets the `sacrifice` click over every legal victim. Through SacrificePermanentAt (owner's graveyard, death and sacrifice watchers). If it controls neither, it LOSES 5 life (life loss, not damage: no prevention). Paradox Haze's additional upkeep steps trigger it again. DUEL: resolved in exactly ONE process (EpuResolvesHere): the ENCHANTED player's, at its own upkeep (its sacrifice crosses as a Sacrifice leave, its life as its public total); our real state skips it.]",
+   "template": "custom",
+   "parameters": {
+    "enchant_player": true,
+    "upkeep_enchanted_player_edict_else_lose_life": 5
+   }
+  },
+  {
+   "name": "Curse of Surveillance",
+   "mana_cost": "{4}{U}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura",
+    "Curse"
+   ],
+   "keywords": [
+    "Enchant"
+   ],
+   "oracle_text": "Enchant player\nAt the beginning of enchanted player's upkeep, any number of target players other than that player each draw cards equal to the number of Curses attached to that player. [ENCHANT PLAYER (P14 enchant_player, see Curse of Death's Hold): a searched cast variant per player, the opponent first and ourselves after it (cursing ourselves is legal, searched, NOT pruned -- USER Q4 default); a Curse of Misfortunes put target. UPKEEP DRAW (upkeep_others_draw_per_curse; P26's enchanted-player upkeep set): at the beginning of the ENCHANTED player's upkeep the Aura's CONTROLLER chooses the targets among the OTHER players -- two-player: the one other player (the controller itself, or the opponent for a self-curse) or nobody. SEARCHED when the controller is the searching side: a rank on the Defense of the Heart upkeep axis taken at the opponent's notional upkeep without consuming the pin (GameState::doth_opp_upkeep_ord; our next upkeep continues the ordinal stream), provider-ORDERED (DecisionProvider::SurveillanceDrawOrder: draw first; USER Q1 default -- both options searched, NO decline fold); beyond the horizon the front (draw); the opponent model's front when the other side controls it; a human gets the `dig` may-prompt (-1 = decline). Each target draws N = the Curses attached to the enchanted player ON RESOLUTION (CursesAttachedTo, itself included): ordinary draws (an empty library loses; draw watchers fire; on the opponent's turn our draw count is restored, the Asylum Visitor precedent); the opponent's draws come off its dealt library. Paradox Haze's additional upkeep steps trigger it again. DUEL: resolved in exactly ONE process (EpuResolvesHere): its CONTROLLER's (the drawing library is there): our real state resolves it at the notional opponent upkeep, beside Mogis and before the WP9 end-step deferral; the enchanted side's process skips it. Disclosed timing gap: the enchanted side gets no response window between this trigger and its resolution (removing a Curse in response to lower N is not offered).]",
+   "template": "custom",
+   "parameters": {
+    "enchant_player": true,
+    "upkeep_others_draw_per_curse": true
+   }
+  },
+  {
+   "name": "Curse of Fool's Wisdom",
+   "mana_cost": "{4}{B}{B}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura",
+    "Curse"
+   ],
+   "keywords": [
+    "Enchant",
+    "Madness"
+   ],
+   "oracle_text": "Enchant player\nWhenever enchanted player draws a card, they lose 2 life and you gain 2 life.\nMadness {3}{B} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.) [ENCHANT PLAYER (P14 enchant_player, see Curse of Death's Hold): a searched cast variant per player, the opponent first and ourselves after it (cursing ourselves is legal, searched, NOT pruned -- USER Q4 default); a Curse of Misfortunes put target. DRAW DRAIN (curse_enchanted_player_draw_drain 2; cursedraw::OnActualDraw, DrawCap.h, beside drawemblem::OnActualDraw at EVERY actual-draw chokepoint -- a player's draw, the passive opponent's notional draw, forced draws): per card the enchanted player draws (a Brainstorm is three triggers) they LOSE 2 life and the Aura's controller GAINS 2 through the shared GainLife (lifegain watchers fire, 'can't gain life' applies; in a duel the gain crosses as a DuelLifeEv::Gain event). Goldfish: the passive opponent is DEALT a library for this card (DeckTouchesOpponentZones), so its one notional draw per turn drains 2. DUEL: fires only where the draw is REAL -- the drawer's own process; a projected opponent draw in our real state never fires it (no double count); our lookahead models it on the projected library. MADNESS {3}{B} (madness_cost): any discard exiles it and offers the madness cast -- a CAST that targets a PLAYER (MadnessPin::target: the madness fan crosses every cast variant with both players, the opponent first; unpinned = the opponent; a human gets the `madness` prompt then the players-only `target` click). A self-targeted Thoughtseize is offered while this card is in hand (E57, OffersDiscardSelfTarget); Inquisition of Kozilek cannot take it (MV 6 > 3). NOT MODELLED: the duel AfterCast window for a madness cast (P18's deferral).]",
+   "template": "custom",
+   "parameters": {
+    "enchant_player": true,
+    "curse_enchanted_player_draw_drain": 2,
+    "madness_cost": "{3}{B}"
+   }
+  },
+  {
+   "name": "Curse of Unbinding",
+   "mana_cost": "{6}{U}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura",
+    "Curse"
+   ],
+   "keywords": [
+    "Enchant"
+   ],
+   "oracle_text": "Enchant player\nAt the beginning of enchanted player's upkeep, that player reveals cards from the top of their library until they reveal a creature card. Put that card onto the battlefield under your control. That player puts the rest of the revealed cards into their graveyard. [ENCHANT PLAYER (P14 enchant_player, see Curse of Death's Hold): a searched cast variant per player, the opponent first and ourselves after it (cursing ourselves is legal, searched, NOT pruned -- USER Q4 default); a Curse of Misfortunes put target. UPKEEP STEAL (upkeep_enchanted_player_reveal_until_creature_steal; P26's enchanted-player upkeep set): at the beginning of the ENCHANTED player's upkeep, reveal from the top of its library until a creature card (the CardDatabase definition; a land creature counts); that card ENTERS the battlefield under the Aura CONTROLLER's control, owner unchanged (it dies / leaves to its OWNER's zones: destroy-all and sacrifice already route to the owner), summoning sick by control (it can attack on our next turn), its ETB firing for the new controller; the other revealed cards go to the enchanted player's graveyard. No creature left: the whole library is revealed and milled, nothing enters (its next draw decks it). Goldfish: the passive opponent is DEALT a library for this card (DeckTouchesOpponentZones). Paradox Haze's additional upkeep steps trigger it again. DUEL: PENDING W3-CC (the cross-side control-change message) -- on a real duel state the trigger does NOTHING until it lands (a known gap; our lookahead still models the steal).]",
+   "template": "custom",
+   "parameters": {
+    "enchant_player": true,
+    "upkeep_enchanted_player_reveal_until_creature_steal": true
+   }
+  },
+  {
    "name": "Ivory Tower",
    "mana_cost": "{1}",
    "types": [
@@ -22762,6 +22864,23 @@
      "Creature"
     ],
     "destroy_all_cant_regenerate": true
+   }
+  },
+  {
+   "name": "Supreme Verdict",
+   "mana_cost": "{1}{W}{W}{U}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "This spell can't be countered.\nDestroy all creatures. [P2 destroy_all_types [Creature] (Wrath of God's resolver, ResolveDestroyAll, both worlds lockstep): UNTARGETED, SYMMETRIC, simultaneous -- every permanent that is a creature AS IT RESOLVES, both controllers (tokens cease to exist; an animated land or Opalescence body is a creature then; a creature stolen by Curse of Unbinding dies into its OWNER's graveyard -- DestroyRemoveTogether routes by owner_index). Indestructible read for all before any leaves (CR 702.12b). PRE-FLOAT DF/DN variants when a mana source of ours would die. Regeneration is NOT forbidden (unlike Wrath of God: no destroy_all_cant_regenerate) -- a P9 shield saves a creature. CAN'T BE COUNTERED (cant_be_countered): no duel counter menu offers a counter. Goldfish: kills the passive opponent's spawn bodies (opening Cruel Reality's 5-life branch) and our own stolen creatures.]",
+   "template": "custom",
+   "parameters": {
+    "destroy_all_types": [
+     "Creature"
+    ],
+    "cant_be_countered": true
    }
   },
   {

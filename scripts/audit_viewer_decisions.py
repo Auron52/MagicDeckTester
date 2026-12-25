@@ -1149,6 +1149,12 @@ MANIFEST = {
     # PerformUpkeepCursePuts).
     "enchant_player":                        ("target", truthy),
     "upkeep_put_curse_attached_same_player": ("dig",    truthy),
+    # P26 (control decks, 2026-12-25): the enchanted-player upkeep set (PerformEnchantedPlayerUpkeepCurses). Cruel
+    # Reality's victim, when the person is the enchanted player, is the `sacrifice` board click over every creature and
+    # planeswalker they control (the Abhorrent Overlord upkeep row's reuse); Curse of Surveillance's "draw N or nobody",
+    # when the person controls it, is the `dig` may-prompt (one option, -1 = decline).
+    "upkeep_enchanted_player_edict_else_lose_life": ("sacrifice", positive),
+    "upkeep_others_draw_per_curse":                 ("dig",       truthy),
     # P17 (control decks, 2026-12-25): our upkeep trigger set (PerformP17UpkeepTriggers). Land Tax's may + pick is the
     # land search's own `tutor_etb` prompts (PerformLandSearch, decline = -1 on the first); Well of Lost Dreams' X is the
     # `x_value` prompt (draw_target self). The trigger ORDER (only with a Well out and 2+ kinds left) is a `dig` prompt
@@ -1424,6 +1430,10 @@ INERT_PARAMS = {
     "curse_enchanted_player_creatures_toughness": "Curse of Death's Hold -- the static -1/-1 (toughness half), no choice",
     "curse_enchanted_player_creatures_humility": "Overwhelming Splendor -- static ability loss + base 1/1 on the enchanted player's creatures (P15 hook), no choice",
     "curse_enchanted_player_activation_lock": "Overwhelming Splendor -- static activation lock on the enchanted player (P16 hook), no choice",
+    # P26 (control decks, 2026-12-25): enchanted-player upkeep triggers / the draw drain with no choice of their own.
+    "upkeep_enchanted_player_damage_per_curse": "Curse of Thirst -- MANDATORY upkeep damage (N = Curses attached), no choice; the player is enchant_player's `target`",
+    "upkeep_enchanted_player_reveal_until_creature_steal": "Curse of Unbinding -- MANDATORY reveal-until-creature steal, no choice (the stolen creature's own ETB choices map through its params)",
+    "curse_enchanted_player_draw_drain": "Curse of Fool's Wisdom -- MANDATORY drain per card the enchanted player draws, no choice (madness_cost carries its `madness` prompt)",
     "extra_upkeep_steps_for_enchanted_player": "Paradox Haze -- the mandatory additional upkeep step (P17); decisions inside the step are the P17 upkeep prompts (Land Tax tutor_etb, Well x_value, order dig)",
     # P17 (control decks, 2026-12-25).
     "upkeep_lifegain_per_hand_card": "Ivory Tower / Venser's Journal -- the mandatory upkeep gain, X computed from the hand (the trigger ORDER, when a Well makes it a decision, is the Well's `dig`)",

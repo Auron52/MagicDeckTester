@@ -2030,6 +2030,62 @@
     "toughness": null,
     "type_line": "Enchantment — Aura Curse"
   },
+  "Curse of Thirst": {
+    "cmc": 5.0,
+    "keywords": [
+      "Enchant"
+    ],
+    "mana_cost": "{4}{B}",
+    "oracle_text": "Enchant player\nAt the beginning of enchanted player's upkeep, this Aura deals damage to that player equal to the number of Curses attached to them.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment — Aura Curse"
+  },
+  "Cruel Reality": {
+    "cmc": 7.0,
+    "keywords": [
+      "Enchant"
+    ],
+    "mana_cost": "{5}{B}{B}",
+    "oracle_text": "Enchant player\nAt the beginning of enchanted player's upkeep, that player sacrifices a creature or planeswalker of their choice. If the player can't, they lose 5 life.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment — Aura Curse"
+  },
+  "Curse of Surveillance": {
+    "cmc": 5.0,
+    "keywords": [
+      "Enchant"
+    ],
+    "mana_cost": "{4}{U}",
+    "oracle_text": "Enchant player\nAt the beginning of enchanted player's upkeep, any number of target players other than that player each draw cards equal to the number of Curses attached to that player.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment — Aura Curse"
+  },
+  "Curse of Fool's Wisdom": {
+    "cmc": 6.0,
+    "keywords": [
+      "Enchant",
+      "Madness"
+    ],
+    "mana_cost": "{4}{B}{B}",
+    "oracle_text": "Enchant player\nWhenever enchanted player draws a card, they lose 2 life and you gain 2 life.\nMadness {3}{B} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment — Aura Curse"
+  },
+  "Curse of Unbinding": {
+    "cmc": 7.0,
+    "keywords": [
+      "Enchant"
+    ],
+    "mana_cost": "{6}{U}",
+    "oracle_text": "Enchant player\nAt the beginning of enchanted player's upkeep, that player reveals cards from the top of their library until they reveal a creature card. Put that card onto the battlefield under your control. That player puts the rest of the revealed cards into their graveyard.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment — Aura Curse"
+  },
   "Dance of the Dead": {
     "cmc": 2.0,
     "keywords": [
@@ -10922,6 +10978,15 @@
     "keywords": [],
     "mana_cost": "{2}{W}{W}",
     "oracle_text": "Destroy all creatures. They can't be regenerated.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
+  },
+  "Supreme Verdict": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{1}{W}{W}{U}",
+    "oracle_text": "This spell can't be countered.\nDestroy all creatures.",
     "power": null,
     "toughness": null,
     "type_line": "Sorcery"

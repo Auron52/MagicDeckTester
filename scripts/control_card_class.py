@@ -94,6 +94,8 @@ PARAM_RULES = [
     (r"^endstep_(morbid_)?destroy_(target_creature|excluded_subtype)$", TRUTHY, "removal", "", "trigger",
      "end-step destroy target creature"),
     (r"^etb_each_player_sacrifice_creature$", TRUTHY, "removal", "", "primary", "edict (each player sacrifices)"),
+    (r"^upkeep_enchanted_player_edict_else_lose_life$", TRUTHY, "removal", "", "primary",
+     "recurring edict on the enchanted player's upkeep (else they lose life)"),   # P26 Cruel Reality
     (r"^etb_damage_divided_creatures$", TRUTHY, "removal", "", "primary", "ETB damage divided among creatures"),
     (r"^etb_modal_fight_opp_creature$|^tap_fight_cost$", TRUTHY, "removal", "", "primary", "fight"),
     (r"^etb_opp_creatures_debuff$", TRUTHY, "sweeper", "", "primary", "opposing creatures get -N/-N"),
