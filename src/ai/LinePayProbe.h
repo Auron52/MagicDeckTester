@@ -147,9 +147,11 @@ struct FrameScope
 // hook A runs there. `name` is the cast's card name.
 // `haste_missed`: a creature spell (not bestowed) that took NO haste-tagged {C} at the cast site
 // (TakeHasteFloatForCreatureSpell returned false). See HasteOn().
+// `tap_first` / `tap_keep` (the viewer's stated rest only, TurnSolver.cpp LinePayStatedSteps): the payment first taps that
+// permanent of ours (an activation's {T}, an attacker; `tap_keep`: only requires it untapped) -- LinePayProbe.cpp Rec.
 void CastPre(const GameState& s, const ManaCost& bill, bool for_creature, const Card& spell, int sac_victim,
              int reserved_host, const char* name, const char* unmodeled_why, int chosen_x = -1,
-             bool haste_missed = false);
+             bool haste_missed = false, int tap_first = 0, bool tap_keep = false);
 // `may_return` (the apply's top-level cast chain, TurnSolver.cpp apply_one): a restart is RETURNED (true, with
 // t_restart_unwinding set; SpellEffects.h) instead of thrown, and the caller returns through the chain to
 // ApplyPlanDirect's restart loop. Otherwise it throws Restart; it returns false whenever there is no restart.

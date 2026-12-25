@@ -1,3 +1,4 @@
+#include "HumanStatedRest.h"
 #include "../core/UpkeepPriority.h"
 #include "../core/TriadPermissions.h"
 #include "../core/CardOrigins.h"
@@ -83079,8 +83080,292 @@ static bool LinePayWalkRest(const GameState& s, const std::vector<Action>& rest,
     if (record) { ds.emplace(); }
     return SeqWalkFixedOrderImpl(s, rest, ord, ord, std::vector<int>{}, nullptr, false, nullptr);
 }
+// ---- THE VIEWER'S STATED REST (src/ai/HumanStatedRest.h; docs/design/viewer-partial-line-payment-2026-12-25.md) ----
+// One priced step of the rest: a payment (bill, plus the object's own tap: Rec::tap_first), and the permanent it puts
+// onto the battlefield after it (a cast permanent) or instead of it (a land drop: no payment, no record).
+struct StatedStep
+{
+    ManaCost bill;
+    bool for_creature = false;
+    Card spell;
+    std::string name;
+    int tap_first = 0;
+    bool tap_keep = false;
+    bool pay = true;            // false: a land drop (its permanent enters, nothing is paid)
+    bool enters = false;
+    Permanent perm;
+};
+// The rest the payment of the current cast must keep payable, as priced steps: the bound sequence's hand casts after
+// the current one (matched by name to cards in hand now, the current card excluded; actions the walk does not price
+// are skipped: they add no demand), then the human's stated items. An item whose object cannot be found adds no demand
+// either. NON-CLAIRVOYANT: hand, battlefield, graveyard and exile are visible; the library is read for its CONTENTS
+// only (the lowest card number among the copies named), never its order.
+static void LinePayStatedSteps(const GameState& s, const Card* cur, std::vector<StatedStep>& out)
+{
+    out.clear();
+    const int act = s.active_player_index;
+    const Player& me = s.players[act];
+    std::vector<int> used;   // card numbers claimed by an earlier step
+    auto is_used = [&](int n) { return std::find(used.begin(), used.end(), n) != used.end(); };
+    if (cur != nullptr) { used.push_back(cur->m_number); }
+    int fresh = 0;           // synthetic numbers for an object with none (a token): above every number on the board
+    for (const Permanent& p : s.battlefield) { fresh = std::max(fresh, p.card.m_number); }
+    for (const Player& pl : s.players)
+    {
+        for (const Card& c : pl.hand) { fresh = std::max(fresh, c.m_number); }
+        for (const Card& c : pl.graveyard) { fresh = std::max(fresh, c.m_number); }
+        for (auto it = pl.library.begin(); it != pl.library.end(); ++it) { fresh = std::max(fresh, it->m_number); }
+    }
+    for (const Card& c : s.exile) { fresh = std::max(fresh, c.m_number); }
+    fresh += 1000;
+    auto enter_perm = [&](const CardDefinition& d, int num, bool land) {
+        Permanent p;
+        p.card = d.card;
+        p.card.m_number = num;
+        p.controller_index = act;
+        p.owner_index = act;
+        p.entered_this_turn = true;
+        if (land) { p.tapped = d.params.enters_tapped || d.params.etb_pay_life_to_untap > 0; }   // (a shock: declined)
+        return p;
+    };
+    // 1. the bound sequence's hand casts after the current one
+    const LineSeq* q = g_line_seq;
+    if (q != nullptr && q->valid && q->acts != nullptr && q->next > 0)
+    {
+        const LineSeqView v = LineSeqActs(*q);
+        for (std::size_t i = static_cast<std::size_t>(q->next); i < v.size(); ++i)
+        {
+            const Action& a = v[i];
+            if (a.kind != Action::Kind::CastFromHand || a.cast_from_top || a.exile_cast_source_number > 0) { continue; }
+            const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+            if (d == nullptr) { continue; }
+            const Card* hc = nullptr;
+            for (const Card& c : me.hand) { if (c.m_name == a.card_name && !is_used(c.m_number)) { hc = &c; break; } }
+            if (hc == nullptr) { continue; }
+            used.push_back(hc->m_number);
+            StatedStep st;
+            st.bill = EffectiveCost(*d, s, a.splice_count + 1);
+            st.for_creature = d->card.IsCreature();
+            st.spell = d->card;
+            st.spell.m_number = hc->m_number;
+            st.name = d->card.m_name.str();
+            if (!d->card.IsInstant() && !d->card.IsSorcery()) { st.enters = true; st.perm = enter_perm(*d, hc->m_number, false); }
+            out.push_back(std::move(st));
+        }
+    }
+    // 2. the stated items
+    const std::vector<HumanStatedRestItem>& items = *g_human_stated_rest;
+    std::vector<int> made(items.size(), 0);   // the card number each item puts onto the battlefield (0: none)
+    auto on_bf = [&](int num) -> const Permanent* {
+        for (const Permanent& p : s.battlefield) { if (p.card.m_number == num && p.controller_index == act) { return &p; } }
+        return nullptr;
+    };
+    auto made_by_step = [&](int num) {
+        for (const StatedStep& st : out) { if (st.enters && st.perm.card.m_number == num) { return true; } }
+        return false;
+    };
+    // The hand / zone card a cast or a cycle names: by number, else by name (hand, graveyard, library contents, exile).
+    auto find_card = [&](const HumanStatedRestItem& it, bool hand_only) -> std::optional<Card> {
+        auto scan = [&](const auto& zone) -> std::optional<Card> {
+            const Card* best = nullptr;
+            for (const Card& c : zone)
+            {
+                if (is_used(c.m_number)) { continue; }
+                if (it.ref_num > 0 ? c.m_number != it.ref_num : c.m_name.str() != it.name) { continue; }
+                if (best == nullptr || c.m_number < best->m_number) { best = &c; }
+            }
+            return best ? std::optional<Card>(*best) : std::nullopt;
+        };
+        if (auto c = scan(me.hand)) { return c; }
+        if (hand_only) { return std::nullopt; }
+        if (auto c = scan(me.graveyard)) { return c; }
+        if (auto c = scan(me.library)) { return c; }   // CONTENTS: the lowest number named, whatever its position
+        if (auto c = scan(s.exile)) { return c; }
+        return std::nullopt;
+    };
+    // The permanent an act / attack names: an earlier item's, a permanent of ours, or a permanent card a cast of this
+    // segment or of the rest puts there (the current cast included: it resolves before the rest).
+    auto find_perm = [&](const HumanStatedRestItem& it, int& num) -> bool {
+        if (it.ref_item >= 0)
+        {
+            if (static_cast<std::size_t>(it.ref_item) >= made.size() || made[static_cast<std::size_t>(it.ref_item)] == 0) { return false; }
+            num = made[static_cast<std::size_t>(it.ref_item)];
+            return true;
+        }
+        if (it.ref_num > 0)
+        {
+            num = it.ref_num;
+            if (on_bf(num) != nullptr || made_by_step(num)) { return true; }
+            // a permanent card being cast now (still in hand at its payment) or earlier in the line: it resolves first
+            const Card* hc = (cur != nullptr && cur->m_number == num) ? cur : nullptr;
+            if (hc == nullptr) { for (const Card& c : me.hand) { if (c.m_number == num) { hc = &c; break; } } }
+            if (hc == nullptr) { return false; }
+            const CardDefinition* d = CardDatabase::Instance().Lookup(hc->m_name.str());
+            if (d == nullptr || d->card.IsInstant() || d->card.IsSorcery()) { return false; }
+            StatedStep st;
+            st.pay = false;
+            st.enters = true;
+            st.perm = enter_perm(*d, num, d->card.IsLand());
+            st.name = d->card.m_name.str();
+            out.push_back(std::move(st));
+            return true;
+        }
+        for (const Permanent& p : s.battlefield)
+        {
+            if (p.controller_index == act && p.card.m_name.str() == it.name && !p.tapped) { num = p.card.m_number; return true; }
+        }
+        for (const StatedStep& st : out)
+        { if (st.enters && st.perm.card.m_name.str() == it.name) { num = st.perm.card.m_number; return true; } }
+        return false;
+    };
+    auto parse_cost = [](const std::string& text, bool& taps) {
+        taps = text.find("{T}") != std::string::npos;
+        return ParseManaCostText(text);
+    };
+    for (std::size_t k = 0; k < items.size(); ++k)
+    {
+        const HumanStatedRestItem& it = items[k];
+        StatedStep st;
+        st.name = it.name;
+        if (it.kind == 'c' || it.kind == 'l')
+        {
+            const std::optional<Card> c = find_card(it, false);
+            const CardDefinition* d = CardDatabase::Instance().Lookup(c ? c->m_name.str() : it.name);
+            if (d == nullptr || (it.kind == 'l') != d->card.IsLand()) { continue; }
+            const int num = c ? c->m_number : ++fresh;
+            if (c) { used.push_back(c->m_number); }
+            if (it.kind == 'l')
+            {
+                st.pay = false;
+                st.enters = true;
+                st.perm = enter_perm(*d, num, true);
+            }
+            else
+            {
+                bool taps = false;
+                st.bill = it.cost.empty() ? EffectiveCost(*d, s, 1) : parse_cost(it.cost, taps);
+                st.for_creature = d->card.IsCreature();
+                st.spell = d->card;
+                st.spell.m_number = num;
+                if (!d->card.IsInstant() && !d->card.IsSorcery()) { st.enters = true; st.perm = enter_perm(*d, num, false); }
+            }
+            made[k] = st.enters ? num : 0;
+            out.push_back(std::move(st));
+        }
+        else if (it.kind == 't')
+        {
+            // A token an earlier step makes (a Clue, a Treasure, a Food): it enters, nothing is paid. Its definition is
+            // looked up by name; a token the card data does not define adds nothing.
+            const CardDefinition* d = CardDatabase::Instance().Lookup(it.name);
+            if (d == nullptr) { continue; }
+            st.pay = false;
+            st.enters = true;
+            st.perm = enter_perm(*d, ++fresh, false);
+            st.perm.is_token = true;
+            made[k] = st.perm.card.m_number;
+            out.push_back(std::move(st));
+        }
+        else if (it.kind == 'y')
+        {
+            const std::optional<Card> c = find_card(it, true);
+            if (!c) { continue; }
+            used.push_back(c->m_number);
+            bool taps = false;
+            const CardDefinition* d = CardDatabase::Instance().Lookup(c->m_name.str());
+            st.bill = !it.cost.empty() ? parse_cost(it.cost, taps)
+                    : (d != nullptr && d->params.cycling_cost) ? *d->params.cycling_cost : ManaCost{};
+            st.spell = *c;
+            out.push_back(std::move(st));
+        }
+        else   // 'a' act, 'k' attack
+        {
+            int num = 0;
+            if (!find_perm(it, num)) { continue; }
+            const Permanent* p = on_bf(num);
+            bool taps = it.kind == 'k';
+            if (it.kind == 'a') { st.bill = parse_cost(it.cost, taps); }
+            if (taps)
+            {
+                st.tap_first = num;
+                st.tap_keep = it.kind == 'k' && p != nullptr && CreatureHasVigilance(*p, s);
+            }
+            if (p != nullptr) { st.spell = p->card; }
+            else { for (const StatedStep& e : out) { if (e.enters && e.perm.card.m_number == num) { st.spell = e.perm.card; } } }
+            if (st.tap_first == 0 && st.bill.ManaValue() == 0) { continue; }   // nothing to price
+            out.push_back(std::move(st));
+        }
+    }
+}
+// The sequential walk of priced steps from `walk_from`, recorded when `record` (under the caller's DemandScope: a
+// strand runs the line backtracker over the caller's line plus these records, LinePayProbe.cpp HookA).
+static bool LinePayWalkStated(const GameState& walk_from, const std::vector<StatedStep>& steps, bool record)
+{
+    PayScratch scratch(walk_from);
+    GameState& cp = scratch.Board();
+    std::optional<linepay::WalkFrame> wf;
+    if (record && linepay::LiveOn()) { wf.emplace(cp); }
+    for (const StatedStep& st : steps)
+    {
+        if (st.pay)
+        {
+            linepay::CastPre(cp, st.bill, st.for_creature, st.spell, 0, 0, st.name.c_str(), nullptr, -1, false,
+                             st.tap_first, st.tap_keep);
+            bool ok = true;
+            if (st.tap_first != 0)
+            {
+                ok = false;
+                for (Permanent& p : cp.battlefield)
+                {
+                    if (p.card.m_number != st.tap_first || p.controller_index != cp.active_player_index) { continue; }
+                    if (!p.tapped) { ok = true; if (!st.tap_keep) { p.tapped = true; } }
+                    break;
+                }
+            }
+            if (ok)
+            {
+                SpellSubtypePayScope sp(&st.spell);
+                try { ok = TapForCostDirect(cp, st.bill, st.for_creature); }
+                catch (const linepay::Restart&) { throw; }
+                catch (...) { ok = false; }
+            }
+            linepay::CastPost(cp, ok);
+            if (!ok) { return false; }
+        }
+        if (st.enters)
+        {
+            bool there = false;
+            for (const Permanent& p : cp.battlefield) { if (p.card.m_number == st.perm.card.m_number) { there = true; break; } }
+            if (!there) { cp.battlefield.push_back(st.perm); }
+        }
+    }
+    return true;
+}
+// Is the bound sequence's current cast its last one (no cast after it)?
+static bool LineSeqAtLastCast()
+{
+    const LineSeq* q = g_line_seq;
+    if (q == nullptr || !q->valid || q->acts == nullptr || q->next <= 0) { return false; }
+    const LineSeqView v = LineSeqActs(*q);
+    if (static_cast<std::size_t>(q->next) > v.size()) { return false; }
+    for (std::size_t i = static_cast<std::size_t>(q->next); i < v.size(); ++i)
+    {
+        const Action::Kind k = v[i].kind;
+        if (k == Action::Kind::CastFromHand || k == Action::Kind::CastFromGraveyard) { return false; }
+    }
+    return true;
+}
 static bool LinePayDemandWalk(const GameState& s, bool& paid)
 {
+    // THE STATED REST at the segment's last cast (HumanStatedRest.h): walk the human's rest from this board. (At an
+    // earlier opener the sequence's own known rest below applies, as without a stated rest.)
+    if (HumanStatedRestOn(s) && LineSeqAtLastCast())
+    {
+        std::vector<StatedStep> steps;
+        LinePayStatedSteps(s, nullptr, steps);
+        if (steps.empty()) { return false; }
+        paid = LinePayWalkStated(s, steps, true);
+        return true;
+    }
     LinePayRestLease lease;
     std::vector<Action>& rest = *lease.v;
     LinePayKnownRest(s, /*opener_only=*/true, nullptr, rest);
@@ -83093,6 +83378,21 @@ static bool LinePayDemandWalk(const GameState& s, bool& paid)
 // demand scope when `record` -- and set `paid`.
 static bool LinePayOneCastRest(const GameState& s, const Card& cur, const GameState* walk_from, bool record, bool& paid)
 {
+    if (HumanStatedRestOn(s))
+    {
+        // THE STATED REST (HumanStatedRest.h): the sequence's later casts and the human's items, when `cur` is the
+        // sequence's current cast.
+        const LineSeq* q = g_line_seq;
+        if (q == nullptr || !q->valid || q->acts == nullptr || q->next <= 0) { return false; }
+        const LineSeqView v = LineSeqActs(*q);
+        if (static_cast<std::size_t>(q->next) > v.size() || v[static_cast<std::size_t>(q->next - 1)].card_name != cur.m_name)
+        { return false; }
+        std::vector<StatedStep> steps;
+        LinePayStatedSteps(s, &cur, steps);
+        if (steps.empty()) { return false; }
+        if (walk_from != nullptr) { paid = LinePayWalkStated(*walk_from, steps, record); }
+        return true;
+    }
     LinePayRestLease lease;
     std::vector<Action>& rest = *lease.v;
     LinePayKnownRest(s, /*opener_only=*/false, &cur, rest, /*probe=*/walk_from == nullptr);
@@ -83950,6 +84250,7 @@ void TurnSolver::ApplyHumanSequencePin(Plan& plan, const std::vector<std::string
             if (HumanUntapDemandEnabled()) { plan.human_untap_need |= ParseHumanUntapNeedToken(tok); }
             continue;
         }
+        if (IsHumanStatedRestToken(tok)) { continue; }   // the stated rest: a demand, never a step (HumanStatedRest.h)
         const HumanStepToken st = ParseHumanStepToken(tok);
         if (st.verb == "land" || st.verb == "landtop" || st.verb == "landafter" || st.verb == "landexile")
         {
@@ -86240,6 +86541,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     // segment, which this process cannot see, so the viewer declares it. 0 for every plan that
     // declared none, i.e. every rollout and every autonomous apply.
     HumanUntapNeedScope _hun(plan.human_untap_need);
+    // ...and the human's STATED REST (src/ai/HumanStatedRest.h): its board is this apply's when the plan is the human's own
+    // ("**" pinned) or a nested apply on that board; cleared for every other apply. Untouched when nothing is stated.
+    HumanStatedRestBoardScope _hsr(state, plan.human_sequence);
     PlanTraits _plan_traits;
     std::optional<PlanTraitsScope> setup_root_traits;
     std::optional<TapKeepLastScope> setup_root_keep;
