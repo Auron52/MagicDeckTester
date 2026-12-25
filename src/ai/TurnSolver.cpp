@@ -87855,7 +87855,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         if (!remand_countered && def.params.cast_dig_count > 0)
         {
             (void)PerformLookTakeDig(state, state.active_player_index, def.params.cast_dig_count, def.params.cast_dig_types,
-                                     /*max_mv=*/-1, def.card.m_name.str(), nullptr, def.params.cast_dig_bottom_random);
+                                     /*max_mv=*/-1, def.card.m_name.str(), nullptr, def.params.cast_dig_bottom_random,
+                                     def.params.cast_dig_mandatory);   // W1-6 Impulse: a mandatory take
         }
 
         // Approach of the Second Sun (W1-3): the win, or the card seventh from the top of its owner's library INSTEAD of
@@ -108841,8 +108842,17 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                         const Player& lap = state.players[state.active_player_index];
                         const int nl = std::min(d->params.cast_dig_count, static_cast<int>(lap.library.size()));
                         for (int i = 0; i < nl; ++i) { examined.push_back(lap.library[i]); }
-                        k = ResolveProvider(state).EtbDigCandidates(state, state.active_player_index,
-                                                                   examined, legal_now).size();
+                        std::vector<int> ranked = ResolveProvider(state).EtbDigCandidates(state, state.active_player_index,
+                                                                                          examined, legal_now);
+                        // W1-6 Impulse (cast_dig_mandatory): the same fallback + same-name fold PerformLookTakeDig applies
+                        // to a mandatory take, so the axis is sized by the list the pin indexes (EtbDigCandidateCountNow's
+                        // shape). Param-gated: Silundi / Peer ("may") count as before.
+                        if (d->params.cast_dig_mandatory)
+                        {
+                            if (ranked.empty()) { ranked = legal_now; }
+                            FoldSameNameDigRanks(examined, ranked);
+                        }
+                        k = ranked.size();
                     }
                     for (std::size_t c = 1; c < k; ++c)
                     {
