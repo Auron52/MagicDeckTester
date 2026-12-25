@@ -5,6 +5,11 @@
 //  2. RISK 2: a breakpoint continuation on a Wild Pair-deck state opens its OWN champion scope even with no pins, so its
 //     events never read (or advance) the outer plan's list; another deck keeps the "unset field leaves the outer pin"
 //     rule. (The end-to-end line is test/scenarios/wildpair_griselbrand_draws_horror_under_wild_pair.json.)
+//  3. RISK 3: (a) the probe-fidelity verify -- a pin list's suffix after kChampionExpectMark is the expectation, never a
+//     pin; each real event is compared (match / option-or-kind mismatch / extra / short / a skipped plan's choice);
+//     (b) the probe's identity skip (WildPairPlanMayChoose) -- a Horror cast under Wild Pair with no total-14 name in
+//     the library has no choice, one with a name does, an entering Dreadnought always may -- and the axis output is the
+//     plan alone with no probe run; (c) is a comment (ApplyPlanDirect's default arguments).
 //
 // Written under the CPU-free phase rule (no build, no run): syntax-checked only.
 #include <doctest/doctest.h>
@@ -40,6 +45,43 @@ const CardDefinition& Dw6c(const std::string& name)
     REQUIRE_MESSAGE(d != nullptr, "card not in cards.json: ", name);
     return *d;
 }
+
+int PutW6c(GameState& s, const std::string& name, int number)
+{
+    Permanent p;
+    p.card             = Dw6c(name).card;
+    p.card.m_number    = number;
+    p.controller_index = 0;
+    p.owner_index      = 0;
+    s.battlefield.push_back(p);
+    return static_cast<int>(s.battlefield.size()) - 1;
+}
+void LibW6c(GameState& s, const std::string& name, int number)
+{
+    Card c = Dw6c(name).card;
+    c.m_number = number;
+    s.players[0].library.push_back(c);
+}
+Action CastW6c(const std::string& name)
+{
+    Action a;
+    a.kind       = Action::Kind::CastFromHand;
+    a.card_name  = name;
+    a.def        = &Dw6c(name);
+    a.hand_index = -1;
+    a.cost       = Dw6c(name).card.m_mana_cost;
+    a.card_mv    = Dw6c(name).card.m_mana_cost.ManaValue();
+    return a;
+}
+// The probe-fidelity verify's verdict counts (SpellEffects.h g_champion_expect_hook).
+thread_local int t_verdicts[5] = {};
+void CountVerdict(int v) { ++t_verdicts[v]; }
+struct VerifyOn6c
+{
+    void (*old)(int) = g_champion_expect_hook;
+    VerifyOn6c() { for (int& v : t_verdicts) { v = 0; } g_champion_expect_hook = &CountVerdict; }
+    ~VerifyOn6c() { g_champion_expect_hook = old; }
+};
 
 GameState StampedWp6c(bool wild_pair_deck)
 {
@@ -119,4 +161,110 @@ TEST_CASE("Wild Pair B6c RISK 2: another deck keeps the outer champion stream ac
     }
     bool ex = false;
     CHECK(ConsumeChampionStreamPin(2, true, ex) == 1);
+}
+
+// ---- 3. RISK 3 ---------------------------------------------------------------------------------------------------
+TEST_CASE("Wild Pair B6c RISK 3a: the verify suffix is an expectation, never a pin; each real event is compared")
+{
+    LoadWp6c();
+    VerifyOn6c verify;
+    {
+        const std::vector<int> pins{ 1, 0, kChampionExpectMark,
+                                     ChampionExpectCode(1, 3, true), ChampionExpectCode(4, 2, false) };
+        ScriptedProphetsChampion scope(pins);
+        REQUIRE(g_prophets_champion_pins != nullptr);
+        CHECK(g_prophets_champion_pins->size() == 2u);               // the readers see the prefix only
+        bool ex = false;
+        CHECK(ConsumeChampionStreamPin(3, true, ex, 1) == 1);        // matches the probe
+        CHECK(ConsumeChampionStreamPin(3, false, ex, 4) == 0);       // one more option than the probe saw: mismatch
+        CHECK(ConsumeChampionStreamPin(2, true, ex, 2) == -1);       // an event the probe never reached: extra
+        CHECK(ex);
+    }
+    CHECK(t_verdicts[0] == 1);
+    CHECK(t_verdicts[1] == 1);
+    CHECK(t_verdicts[2] == 1);
+    CHECK(t_verdicts[3] == 0);
+    CHECK(g_prophets_champion_pins == nullptr);
+    CHECK(g_champion_expect == nullptr);
+
+    {   // a different KIND at an ordinal with the same option count is a mismatch too
+        const std::vector<int> pins{ 0, kChampionExpectMark, ChampionExpectCode(3, 2, false) };
+        ScriptedProphetsChampion scope(pins);
+        bool ex = false;
+        CHECK(ConsumeChampionStreamPin(2, false, ex, 4) == 0);
+    }
+    CHECK(t_verdicts[1] == 2);
+
+    {   // the scope closes before the expected sequence ended: short
+        const std::vector<int> pins{ 0, 0, kChampionExpectMark,
+                                     ChampionExpectCode(1, 1, true), ChampionExpectCode(1, 1, true) };
+        ScriptedProphetsChampion scope(pins);
+        bool ex = false;
+        CHECK(ConsumeChampionStreamPin(1, true, ex, 1) == 0);
+    }
+    CHECK(t_verdicts[3] == 1);
+
+    {   // a skipped plan's expectation: every event forced
+        const std::vector<int> pins{ kChampionExpectMark, kChampionExpectAllForced };
+        ScriptedProphetsChampion scope(pins);
+        CHECK(g_prophets_champion_pins == nullptr);                  // no pins at all: every event reads -1
+        bool ex = false;
+        CHECK(ConsumeChampionStreamPin(0, false, ex, 1) == -1);      // forced (nothing to find)
+        CHECK(ConsumeChampionStreamPin(1, true, ex, 1) == -1);       // a choice: the skip was unsound
+    }
+    CHECK(t_verdicts[4] == 1);
+
+    {   // an ordinary list (no mark) is untouched and checks nothing
+        const int before = t_verdicts[0] + t_verdicts[1] + t_verdicts[2] + t_verdicts[3] + t_verdicts[4];
+        const std::vector<int> pins{ 1, -2 };
+        ScriptedProphetsChampion scope(pins);
+        CHECK(g_prophets_champion_pins == &pins);
+        bool ex = false;
+        CHECK(ConsumeChampionStreamPin(3, true, ex, 1) == 1);
+        CHECK(t_verdicts[0] + t_verdicts[1] + t_verdicts[2] + t_verdicts[3] + t_verdicts[4] == before);
+    }
+}
+
+TEST_CASE("Wild Pair B6c RISK 3b: the probe's identity skip -- no candidate, no choice; the axis output is unchanged")
+{
+    LoadWp6c();
+    GameState s = StampedWp6c(true);
+    PutW6c(s, "Wild Pair", 1);
+    PutW6c(s, "Swamp", 50);
+    PutW6c(s, "Swamp", 51);
+    Card h = Dw6c("Hunted Horror").card;
+    h.m_number = 20;
+    s.players[0].hand.push_back(h);
+    LibW6c(s, "Rhonas the Indomitable", 103);                       // 5/5: not a 14
+    LibW6c(s, "Forest", 900);
+    TurnSolver::Plan base;
+    base.actions = { CastW6c("Hunted Horror") };
+    base.land_decided = true;
+
+    CHECK_FALSE(TurnSolver::WildPairPlanMayChooseForTest(s, base));   // the fetch has nothing to find
+    TurnSolver::ArmWildPairCensusForTest();                            // the skip count is a census figure
+    const long long probes0 = TurnSolver::WildPairProbesForTest();
+    const long long skipped0 = TurnSolver::WildPairProbesSkippedForTest();
+    const std::vector<TurnSolver::Plan> out = TurnSolver::SubdecisionAxesForTest(s, /*is_pre_combat=*/true, { base });
+    for (const TurnSolver::Plan& p : out) { CHECK(p.champion_pins.empty()); }   // no Wild Pair-deck variant
+    CHECK(TurnSolver::WildPairProbesForTest() == probes0);                    // no probe ran
+    CHECK(TurnSolver::WildPairProbesSkippedForTest() == skipped0 + 1);
+
+    GameState with = s;
+    LibW6c(with, "Elderscale Wurm", 104);                            // a 14 to find: fetch or decline
+    CHECK(TurnSolver::WildPairPlanMayChooseForTest(with, base));
+
+    GameState dread = s;                                             // an entering Dreadnought may always choose
+    Card dn = Dw6c("Phyrexian Dreadnought").card;
+    dn.m_number = 21;
+    dread.players[0].hand.push_back(dn);
+    TurnSolver::Plan dplan;
+    dplan.actions = { CastW6c("Phyrexian Dreadnought") };
+    dplan.land_decided = true;
+    CHECK(TurnSolver::WildPairPlanMayChooseForTest(dread, dplan));
+
+    GameState no_wp = StampedWp6c(true);                             // no Wild Pair live: the Horror raises nothing
+    no_wp.players[0].hand.push_back(h);
+    LibW6c(no_wp, "Elderscale Wurm", 104);
+    CHECK_FALSE(TurnSolver::WildPairPlanMayChooseForTest(no_wp, base));
 }
