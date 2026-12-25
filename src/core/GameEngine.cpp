@@ -2477,6 +2477,10 @@ void GameEngine::ResolveStack(GameState& state)
             site.object = &entry;
             if (duelhook::t_priority(state, site)) { m_ai.DropCommittedLineForCtrlInject(); }
             if (duelhook::TurnOver()) { return; }
+            // W3-MODAL (C9): the responder countered the trigger (Sublime Epiphany's "counter target activated or
+            // triggered ability"): it is removed from the stack and does nothing (CR 701.5a). Never set until a window
+            // menu offers a counter-ability option at this point (R3b opens S1 menus), so inert today.
+            if (site.countered) { continue; }
         }
 
         // DUEL WINDOW, AFTER EACH CAST (core/DuelResponseHooks.h, WP10a; null outside a duel side's real turn): the active
