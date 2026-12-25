@@ -186,9 +186,14 @@ TEST_CASE("P12 cast-copy option: encode / decode round-trips every field a copy 
     CHECK(b.attach_equip_id == 77);
     CHECK(b.dies_tuck == 1);
     CHECK(b.legend_keep == 2);
-    // Malformed / truncated -> no cast.
-    CHECK(TurnSolver::DecodeCastCopyOption("#CC \"Boros Charm\"").kind != Action::Kind::CastFromHand);
-    CHECK(TurnSolver::DecodeCastCopyOption("garbage").kind != Action::Kind::CastFromHand);
+    // Malformed / truncated -> no cast: the default Action (its kind is CastFromHand, the enum's first value, so the
+    // sentinel is the EMPTY card name and null def; every caller also requires card_name == the imprinted card's).
+    for (const char* bad : { "#CC \"Boros Charm\"", "garbage" })
+    {
+        const Action d = TurnSolver::DecodeCastCopyOption(bad);
+        CHECK(d.card_name.empty());
+        CHECK(d.def == nullptr);
+    }
 }
 
 TEST_CASE("P12 CastCopyAdditionalManaCost: kicker, multikicker, spell replicate and strive -- nothing else")
