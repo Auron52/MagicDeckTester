@@ -111,7 +111,7 @@ now." "(until the others are done in which case we should continue with it)"
   * Wild Pair fetch ORDER: by total-specific value (ordering only). Optional lossy prune of a duplicate-legend
     fetch (2nd Rhonas/Gisela/Griselbrand/Iona dies to the legend rule) -- NOT done (lossy, USER).
   * Dreadnought sac-set ORDER only.
-  * TutorCandidates: default (all legal). Cast order: none (USER decision). Discard buckets: Stage 5i (CPU
+  * TutorCandidates: default (all legal). Cast order: the FULL DRAFT order (section "Cast order -- DRAFT"; USER to review). Discard buckets: Stage 5i (CPU
     phase evidence). Mulligan: USER, last.
 
 ## Batches (serial integration; each commits + pushes the wip branch)
@@ -158,7 +158,9 @@ now." "(until the others are done in which case we should continue with it)"
 17. (B4) Protection from creatures for YOU and the Emissary's blocking half are inert (no creature source targets or
     damages us here; no blockers).
 
-20. (B6a, 2d RISK 4) **Cast order: Wild Pair (rank 9) before the creatures (10)** in `WildPairProvider::CastOrderRank`
+20. ~~(B6a, 2d RISK 4) Cast order: Wild Pair (rank 9) before the creatures (10)~~ -- SUPERSEDED 2026-12-25 by the FULL
+    draft order (section "Cast order -- DRAFT"; USER: "Wild Pair should go first, but you should create a full order"). Was:
+    in `WildPairProvider::CastOrderRank`
     -- a weak dominance (same spells and mana; casting it first only adds "you may search" triggers whose decline does
     nothing and is searched). Default taken: ON. USER decision (cast order is per deck); Enlightened Tutor / Sterling
     Grove untouched.
@@ -472,6 +474,49 @@ test_wildpair_b2.cpp, test_wildpair_b6b.cpp.
   (g) B6c: new unit site / census column `champ_probe` (census output shape changes for every deck; counts 0 off Wild
   Pair); RISK 2 / 3 / 4 play changes are Wild Pair-only (deck bits / stamps).
 
+## Cast order -- DRAFT -- USER to review (2026-12-25)
+USER, verbatim: "Yes, Wild Pair should go first, but you should create a full order for review."
+Implemented as `WildPairProvider::CastOrderRank` (`DecisionProviders.cpp`, one comment per rank), total and tie-free
+(`CastOrderTotalByName` on for off-list ties), with `CastOrderTierName` labels for `mtg <deck> --cast-order-report`.
+Lower = cast earlier. Engine facts the reasons rest on (checked in code): a plan's ACTIVATIONS run after its casts
+(Griselbrand's draw, Rhonas's pump, Sterling Grove's sacrifice), Wild Pair's fetch SHUFFLES the library
+(`ResolveWildPairTriggers` -> `ShuffleAfterSearch`), Lotus Bloom's suspend is a special action outside the cast sort, and
+Ancient Tomb is our only damage source.
+
+| Rank | Card | Reason |
+|---:|---|---|
+| 0 | Lotus Bloom | Declared so the order is complete. Suspend costs nothing and touches no other card, so its position changes no line. |
+| 10 | Wild Pair | Before every creature (USER confirmed). Each "you may search" trigger it adds can be declined, and the decline is searched. |
+| 20 | Phyrexian Dreadnought | First creature, so its "sacrifice 12+ power" menu holds only bodies from earlier turns. Sacrificing a fresh (summoning-sick) creature to keep a 12/12 never raises power, and the menu's unpinned default would pick exactly those (e.g. a fresh Horror + Rhonas). Its {1} is the cheapest cost here, so it loses nothing to the reducers. |
+| 30 | Gisela, Blade of Goldnight | Damage reducers come before the later Ancient Tomb taps. Gisela goes first because her halving is unconditional. |
+| 40 | Serra's Emissary | Prevents all Tomb damage if Land is chosen (the choice is searched). |
+| 50 | Elderscale Wurm | Its floor of 7 only matters at low life. |
+| 60 | Hunted Horror | Before Rhonas and Ashen Rider: its Centaurs give a cast Rider, or one Wild Pair fetches off a total-10 cast, an opponent permanent to exile. {B}{B} never taps the Tomb. |
+| 70 | Rhonas the Indomitable | After the Horror. Its pump is an activation, so it runs after the casts anyway. |
+| 80 | Ashen Rider | After the Horror's Centaurs exist. |
+| 90 | Griselbrand | His draw is an activation (after every cast), so his rank does not affect it. |
+| 100 | Iona, Shield of Emeria | Inert in a goldfish. Placed before Arbiter so Arbiter's reset absorbs any Tomb damage from her cast. |
+| 110 | Arbiter of Knollridge | Last creature. Its reset to the highest life total comes after every earlier cast's Tomb damage. When our life is the higher one, casting later raises the opponent's life by less. |
+| 120 | Enlightened Tutor | AFTER every creature. Any Wild Pair fetch later in the turn shuffles the library and buries the card the Tutor put on top. Griselbrand's draw (an activation) still comes after it. |
+| 130 | Sterling Grove | What matters is its sacrifice (an activation, also shuffle-then-top). Its shroud is inert and the cast has no order dependency. |
+| 5 / 105 / 200+g | off-list cards | For screening arms: a mana accelerant goes before what it funds, a creature goes between the reducers and Arbiter, and anything else goes after the list in generic order. |
+
+**Where the code changed the parent's starting draft (and why):**
+* **Enlightened Tutor 2 -> 120, Sterling Grove 3 -> 130.** The draft said "sets the top before anything draws". But the only
+  draw a plan holds is Griselbrand's activation, which runs after every cast at any rank. Meanwhile, every Wild Pair fetch
+  cast after the Tutor shuffles the library and buries its card. So late is the safe spot, which is also where the
+  generic order already put them.
+* **Arbiter 6 -> 110 (last creature).** The draft said "raise life before Griselbrand pays". The pay-7 is an activation
+  after all casts, so any rank already does that. Late is better because the reset then also absorbs this turn's Tomb
+  damage.
+* **Dreadnought 7 -> 20 (before the reducers).** This is the draft's own reason ("its sacrifice menu does not hold
+  Horror 7 + Rhonas 5") carried to its end: freshly cast reducers do not belong in that menu either, and the {1}
+  rarely needs the Tomb.
+* Every other relative position is the draft's.
+* **No `CastOrderRankLatest` ranges.** The only consumer is breakpoint condemnation, which this deck does not opt into,
+  so a range would be inert. A good candidate if that ever changes is Enlightened Tutor on a turn with no Wild Pair live,
+  where any slot is legitimate.
+
 ## Discard bucket policy -- PROPOSAL (Stage 5i; authored from the decklist, NOT implemented; USER to amend/approve)
 Evidence pass (`analyze_deck.py --discard-analysis`) is CPU phase; this is the AI's best shot to be held to non-inferiority.
 Key fact: a fat payoff in HAND is worse than in the LIBRARY (it leaves Wild Pair's fetch pool and is an 7-9 mana hard-cast),
@@ -490,7 +535,8 @@ so payoffs are the first overflow to shed. Buckets (quota-first, board netted fi
 Flag behind a default-on `MTG_WILDPAIR_BUCKET_DISCARD` once approved (=0 restores the generic ranking).
 
 ## Open USER questions (genuine; defaults taken, work not blocked)
-1. Cast order: Wild Pair before creatures in a plan (rank 9; weak dominance argued). Default ON.
+1. Cast order: the FULL DRAFT order (section "Cast order -- DRAFT") is live for review -- in particular the three moves
+   away from the parent's draft (Enlightened Tutor / Sterling Grove last, Arbiter last creature, Dreadnought first creature).
 2. Restricted post-combat main for Griselbrand (lifelink -> pay 7 again) and Dreadnought (attack, then sacrifice the
    attackers) -- `MTG_WILDPAIR_M2`, default ON. Main-1 vs main-2 is yours.
 3. Storage-land activation amount = PlanExact (your Storage Lands ruling carried over). Keep for Wild Pair?
