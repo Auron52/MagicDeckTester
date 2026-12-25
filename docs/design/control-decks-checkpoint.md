@@ -366,3 +366,10 @@ Plan:
 - Duel srace fix squashed: **a64c8d8c0** on wip/duel-scratch-race (11/11 focused, 4986/4986 full; +15-28% cost on
   EE/Merfolk; h22 replay EE wins round 6). Follow-up agent: forecast inside scratch copies (items 1+2 of the forecast
   design point) on wip/duel-srace-forecast, stacked on a64c8d8c0 so the census can take it or not.
+- **wip/ctl-p1b done** (28a37a861 on p1a 60a6637ba; Strip Mine, Wasteland, Gorilla Shaman, Sylvok Replica, Trygon,
+  Deus, Sword of Sinew and Steel; E4 remainder (Fulminator, Farm Animals, Foundation Breaker searched); LD target order
+  with fetchlands last). Moves Landfall Elementals and Martyr Lifegain. **Integrator notes (no-greedy rule):** (a) a
+  second combat destroy trigger in the same combat "takes the provider's first option" -- a greedy pick in the window,
+  must be searched (combine ranks) before landing; (b) plans already carrying a Harbinger dig / proliferate choice are
+  not fanned for destroy -- same defect, fan the product. Ability modes ~63 of 64 with siblings: widen the mode type
+  if the static_assert trips. CI-fix group F launched for p19, p17 (+p17-p2), p1b; p7/p18 added when written.
