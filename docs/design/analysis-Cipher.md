@@ -114,6 +114,6 @@ Checkpoint 2026-12-24. Worktree `.claude/worktrees/cipher`, branch `cipher-analy
 
 **Next, in order** (2026-12-25 05:00 UTC)
 1. DONE: cost gate PASS, 57.0 s a game = 0.77x Hinata in the same run (60-card list, pre-rebase binary). Stages 08 (nonconv / fd-diverge) and 09 (leaf tie-break) run on the rebased binary.
-2. Rebase onto origin (line payer batch 2, GT at 461e7e8bc moved), build, unit cases + boards, stages 08 and 09.
+2. Rebase DONE (onto 461e7e8bc, HEAD 07e415108; pre-rebase tip = branch `cipher-prerebase`). Chain queued: `logs/cipher/final/run.sh` -> `chain.out` (build + 81 unit cases + 13 boards, nonconv / fd-diverge, leaf tie-break, smoke, regression, overnight; CHAIN_DONE or CHAIN_STOPPED_AT_BUILD). It accepts nothing: inspect each tier, then accept.
 3. All three tiers for the 60-card list (accepted Cipher rows are still the 61-card list's), accept Cipher rows only; `verify_deck.py`.
-4. Push queue (at most one join per 4 h; `hold`, MTG_PGO=0 smoke), Windows CI, final report, CronDelete e68318f6.
+4. Push queue (at most one join per 4 h; `hold`, MTG_PGO=0 smoke), Windows CI, final report, CronDelete 0fd2398a (timer for both decks) once Panglacial Ramp is also landed.
