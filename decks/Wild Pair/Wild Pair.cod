@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cockatrice_deck version="1">
+    <lastLoadedTimestamp>Thu Dec 24 23:13:45 2026</lastLoadedTimestamp>
+    <deckname></deckname>
+    <format></format>
+    <bannerCard providerId=""></bannerCard>
+    <comments></comments>
+    <tags/>
+    <zone name="main">
+        <card number="1" name="Griselbrand"/>
+        <card number="1" name="Iona, Shield of Emeria"/>
+        <card number="4" name="Hunted Horror"/>
+        <card number="4" name="Phyrexian Dreadnought"/>
+        <card number="4" name="Wild Pair"/>
+        <card number="1" name="Gisela, Blade of Goldnight"/>
+        <card number="2" name="Ashen Rider"/>
+        <card number="4" name="Rhonas the Indomitable"/>
+        <card number="4" name="Enlightened Tutor"/>
+        <card number="3" name="Subterranean Hangar"/>
+        <card number="4" name="Rushwood Grove"/>
+        <card number="4" name="Hickory Woodlot"/>
+        <card number="4" name="Remote Farm"/>
+        <card number="4" name="Peat Bog"/>
+        <card number="4" name="Lotus Bloom"/>
+        <card number="4" name="Gemstone Mine"/>
+        <card number="1" name="Tendo Ice Bridge"/>
+        <card number="1" name="Arbiter of Knollridge"/>
+        <card number="1" name="Serra's Emissary"/>
+        <card number="1" name="Elderscale Wurm"/>
+        <card number="1" name="Sterling Grove"/>
+        <card number="1" name="Ancient Tomb"/>
+        <card number="2" name="Hollow Trees"/>
+    </zone>
+</cockatrice_deck>
