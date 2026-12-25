@@ -1210,6 +1210,49 @@ function checkLibraryTopLand() {
   return fails;
 }
 
+// P6: THE GRAVEYARD AS A LAND SOURCE (Crucible of Worlds; engine Plan::land_from_gy). The engine publishes
+// me.playable_graveyard_lands (distinct names) only while a play-from-graveyard permanent is ours; a click
+// queues a land entry with `fromGy`, encoded as `landgy=`. Pins: the encoding, the (name, SOURCE) toggle,
+// a name not in the list refusing, no hand-number stamp, and the landat= timing.
+function checkGraveyardLand() {
+  const hand = [{ name: 'Forest', num: 31 }, { name: 'Lava Spike', num: 40 }];
+  const dec  = { me: { hand, land_drops_left: 1, playable_graveyard_lands: ['Forest', 'Wasteland'] } };
+  const fails = [];
+  const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  let p = [];
+  p = LB.queueCard(dec, p, 'Wasteland', 'land', false, true);
+  p = LB.queueCard(dec, p, 'Lava Spike', 'nonpermanent');
+  LB.stampPlanNums(dec, p);
+  if (LB.encodeLine(p) !== 'landgy=Wasteland;cast=Lava Spike') fails.push(`gy land encodes ${LB.encodeLine(p)}`);
+  const gl = p.find(e => e.kind === 'land');
+  if (!gl || gl.num != null) fails.push(`gy land stamped num ${gl && gl.num} (must stay unstamped)`);
+  let q = [];
+  q = LB.queueCard(dec, q, 'Forest', 'land', false, true);
+  q = LB.queueCard(dec, q, 'Forest', 'land');
+  if (LB.encodeLine(q) !== 'land=Forest') fails.push(`hand Forest after gy Forest -> ${LB.encodeLine(q)}`);
+  let r = [];
+  r = LB.queueCard(dec, r, 'Forest', 'land', false, true);
+  r = LB.queueCard(dec, r, 'Forest', 'land', false, true);
+  if (r.length) fails.push(`gy Forest twice should toggle off -> ${JSON.stringify(r)}`);
+  const two = { me: { hand, land_drops_left: 2, playable_graveyard_lands: ['Forest'] } };
+  let t = [];
+  t = LB.queueCard(two, t, 'Forest', 'land', false, true);
+  t = LB.queueCard(two, t, 'Forest', 'land');
+  if (!eq(LB.encodeSegments(t), ['landgy=Forest', 'land=Forest']))
+    fails.push(`two drops, gy + hand Forest -> ${JSON.stringify(LB.encodeSegments(t))}`);
+  let u = [];
+  u = LB.queueCard({ me: { hand, land_drops_left: 1 } }, u, 'Forest', 'land', false, true);
+  u = LB.queueCard(dec, u, 'Mountain', 'land', false, true);
+  if (u.length) fails.push(`non-playable gy land queued -> ${JSON.stringify(u)}`);
+  const after = { me: { hand, land_drops_left: 1, playable_graveyard_lands: ['Wasteland'] }, plans: [{ land_after_casts: true }] };
+  let v = [];
+  v = LB.queueCard(after, v, 'Lava Spike', 'nonpermanent');
+  v = LB.queueCard(after, v, 'Wasteland', 'land', false, true);
+  if (LB.encodeLine(v) !== 'landgy=Wasteland;landat=all;cast=Lava Spike')
+    fails.push(`gy land after a cast -> ${LB.encodeLine(v)}`);
+  return fails;
+}
+
 function checkLibraryTopMerfolk() {
   const hand = [{ name: 'Silvergill Adept', num: 31 }];
   const top = { name: 'Silvergill Adept', number: 7, kind: 'spell', playable_spell: true };
@@ -1586,6 +1629,10 @@ function main() {
   topFails.forEach(m => console.log(`  FAIL  library-top land: ${m}`));
   console.log(`Viewer library-top land: ${topFails.length ? 'WRONG' : 'the revealed top queues as landtop=, separate from a hand copy'} ` +
               `(${topFails.length} FAIL)`);
+  const gyLandFails = checkGraveyardLand();   // P6
+  gyLandFails.forEach(m => console.log(`  FAIL  graveyard land: ${m}`));
+  console.log(`Viewer graveyard land: ${gyLandFails.length ? 'WRONG' : 'a playable graveyard land queues as landgy=, separate from a hand copy'} ` +
+              `(${gyLandFails.length} FAIL)`);
   const topSpellFails = checkLibraryTopMerfolk();
   topSpellFails.forEach(m => console.log(`  FAIL  library-top spell: ${m}`));
   console.log(`Viewer library-top Merfolk: ${topSpellFails.length ? 'WRONG' : 'casttop= is a distinct source and toggles independently'} ` +
@@ -1636,7 +1683,7 @@ function main() {
               `(${fetchSuspendFails.length} FAIL)`);
   return (fail + dimFails.length + repFails.length + digFails.length + landFails.length + sacFails.length + borosFails.length + exproFails.length + verbFails.length
           + mixFails.length + hostFails.length + stackFails.length + macroFails.length
-          + tapFails.length + topFails.length + topSpellFails.length + posFails.length + kickFails.length + setKickFails.length + morphFails.length
+          + tapFails.length + topFails.length + gyLandFails.length + topSpellFails.length + posFails.length + kickFails.length + setKickFails.length + morphFails.length
           + suspendFails.length + fetchSuspendFails.length + landAfterFails.length + karooFails.length + seqFails.length + shrinkFails.length + segFails.length) ? 1 : 0;
 }
 
