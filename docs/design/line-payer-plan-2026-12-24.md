@@ -152,3 +152,12 @@ rescues today, at an acceptable cost. Probe in the applier, flag default off, li
   so not adopted. Mechanism: a one-cast plan whose line hold owes a later cantrip; the line payer is ineligible there.
   `MinimalPayments` stays reachable outside NC until a one-cast demand lands (next step), then the rung's non-NC paths
   can go. NC keeps the rung (drop mask inert under the guard).
+- 2026-12-25 04:06Z: BATCH 2 LANDED `461e7e8bc` on the shared branch with smoke+regression GT: perf cuts (byte-identical),
+  hook-A memo, the cross-game leak fix (`dd553240a`: a line-payer Restart unwinding through the snow-look continuation
+  skipped `--s_snow_look_depth`, so every later snow-look continuation on that worker thread was dropped, across games;
+  now RAII, likewise `g_gy_damage_hoist_probe`), rollout payer DEFAULT ON, one-cast demand + line-keep rung retired
+  outside NC (`MinimalPayments` unreachable from the payer outside NC), and `b016b0b75` (a Restart re-arms
+  `pbfan::t_req`). Searched GT: smoke 0/1, regression 6 slower / 8 faster, all 6 recover at d8 b0. Order independence
+  checked at 1 vs 4 threads (snow 150, four wide decks 160). LESSON: any state set around an apply must be RAII, because
+  a Restart can unwind through it. Next: retire `MTG_SERVANT_HASTE_KEEP` / `RAMP_FILTER_C_FEED` if the payer subsumes
+  them; cut the line payer's CPU (rollout re-applies and entry snapshots; Maze's one-cast step); step 2.
