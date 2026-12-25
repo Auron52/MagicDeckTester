@@ -865,11 +865,19 @@ fully wired (all four sites) regardless of the menu default.
 - **W3-TRIG: ward payment (E28) is not asked of a human** (named deferral to R9, `duel_priority` /
   `duel_tax_pay`, 2026-12-25). When a human's spell or ability targets an opposing ward permanent
   (Kitesail Larcenist, Neverwinter Hydra, Koma, Summon: Leviathan, Moonrage Brute, Raubahn; Archmage of
-  Echoes once its card lands), `core/Ward.h` settles the ward trigger at the effect's resolution with
-  the engine's sound fold: pay whenever able (and, for a life ward, while it leaves the payer above 0),
-  else the effect is countered. A human who would rather decline (a cast-trigger line) is not offered
-  that. The prompt is R9's `duel_tax_pay` shape ("Don't pay" / "Pay {N}" / "Pay N life"); until then
-  the human's ward is the engine's fold, stated here.
+  Echoes once its card lands), `core/Ward.h` settles the ward trigger at the effect's resolution:
+  pay whenever able (and, for a life ward, while it leaves the payer above 0), else the effect is
+  countered. For the autonomous search that is a sound fold for activations and face-targetable burn,
+  a searched branch for Oblivion Ring's enters trigger (the `OR<n>D` decline variant), and a stated
+  approximation for Force of Vigor / Searing Blaze (W3-TRIG review). A human who would rather decline
+  is not offered that. The prompt is R9's `duel_tax_pay` shape ("Don't pay" / "Pay {N}" /
+  "Pay N life"); until then the human's ward is the engine's pay-whenever-able, stated here.
+- **W3-TRIG: which umbra armor is destroyed is not asked** (named deferral, 2026-12-25). When a
+  destroy hits a creature wearing two different umbra-armor Auras (Auras: Spider / Hyena / Lion
+  Umbra), the creature's controller chooses which Aura is destroyed instead (CR 616.1). The engine
+  takes the first in battlefield order (`DestroyRemoveTogether`, as `ai/Blocking.cpp UmbraArmorOn`
+  and `ControlInject DoDestroy` already did). Neither the search nor a human is asked; the prompt
+  would be a board-click over the creature's umbras.
 - **W3-TRIG: trigger response windows are not asked of a human** (named deferral to R9's
   `duel_priority`, 2026-12-25). The S1 trigger points (`PrioritySite::Kind::CastTrigger` /
   `InlineTrigger`) open a window only when `opresp::TriggerWindowKinds` names them, which no card does

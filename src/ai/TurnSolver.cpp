@@ -59140,6 +59140,14 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         const std::size_t or_n = actions.size();
         bool or_built = false;
         std::vector<int> or_nums;
+        // W3-TRIG E28 (core/Ward.h, Via::EnterTrigger): THE WARD DECLINE BRANCH. The enters trigger is mandatory and the
+        // Oblivion Ring stays whether or not its controller pays an opposing target's ward, so "decline" is not dominated
+        // by "not cast" (a body for Opalescence, an enchantment for Presence / devotion): per opposing ward target the
+        // search also gets the cast pinned "OR<n>D" (declined; the plain pin and the base pay whenever able). The targets
+        // are the ones the plain variants cover (the provider's restriction), or the single legal target the base takes.
+        // Empty for every board without an opposing ward permanent (every goldfish game, every duel without ward), so
+        // nothing else moves.
+        std::vector<int> or_ward_nums;
         for (std::size_t i = 0; or_decision_space && i < or_n; ++i)
         {
             if (actions[i].kind != Action::Kind::CastFromHand || actions[i].def == nullptr
@@ -59161,12 +59169,30 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                         { or_nums.push_back(num); }
                     }
                 }
+                std::vector<int> ward_scope = or_nums;
+                if (legal.size() == 1)
+                { ward_scope.push_back(state.battlefield[static_cast<std::size_t>(legal.front())].card.m_number); }
+                for (int num : ward_scope)
+                {
+                    for (const Permanent& q : state.battlefield)
+                    {
+                        if (q.card.m_number != num) { continue; }
+                        if (num > 0 && ward::Triggers(q, me)) { or_ward_nums.push_back(num); }
+                        break;
+                    }
+                }
                 or_built = true;
             }
             for (int num : or_nums)
             {
                 Action v = actions[i];               // copy BEFORE push_back (reallocation)
                 v.tutor_target = ExileUntilLeavesPin(num);
+                actions.push_back(std::move(v));
+            }
+            for (int num : or_ward_nums)
+            {
+                Action v = actions[i];               // copy BEFORE push_back (reallocation)
+                v.tutor_target = ExileUntilLeavesPinDecliningWard(num);
                 actions.push_back(std::move(v));
             }
         }

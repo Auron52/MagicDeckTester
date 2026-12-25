@@ -21962,9 +21962,13 @@ inline bool ResolveFixedBurnPin(GameState& s, int caster, const CardDefinition& 
                 && !q.card.HasType(CardType::Planeswalker)) { return false; }
             // W3-TRIG E28 (core/Ward.h): an opposing ward permanent's trigger resolves first; unpaid, the burn does
             // nothing to it. (Blaze's two-target split counters only the warded half: a stated approximation, the whole
-            // spell is countered in the rules; no warded Multi target exists in any list.) Settle taps lands in place,
-            // so `q` (an element, not moved) stays valid; it is not read again.
-            if (!ward::Settle(s, caster, target)) { return false; }
+            // spell is countered in the rules.) Via: a burn whose candidates always hold the opposing player's face is
+            // the SpellAnyTarget fold (the face pin is the sibling of every decline); Blaze (Multi) and Needle Drop (the
+            // face may be illegal) have no such sibling -- the Via::Spell stated approximation. Settle may reassign `s`
+            // (a failed payment is rolled back), so `q` is NOT read after it.
+            const ward::Via via = (d.params.targeting == Targeting::Multi || d.params.target_dealt_damage_this_turn)
+                                ? ward::Via::Spell : ward::Via::SpellAnyTarget;
+            if (!ward::Settle(s, caster, target, via)) { return false; }
             DealPermanentAbilityDamage(s, caster, d, damage, target, false, defer_sba);
             return true;
         }
@@ -24542,8 +24546,11 @@ inline int DestroyRemoveTogether(GameState& state, const std::vector<int>& numbe
     // W3-TRIG E26: umbra armor replaces the destroy of an enchanted creature (never a state-based `sba` put, CR 704.5f,
     // and never an indestructible creature, which is not destroyed at all): the creature's damage is removed and its
     // Aura is destroyed INSTEAD, in the same simultaneous event (so it reaches DestroyFireTogether: a Rancor-style
-    // return or a leave trigger of the Aura fires). One Aura per creature (the first; a second umbra stays for the next
-    // destroy, CR 616.1: the affected object's controller picks one replacement -- any one is identical here). Before
+    // return or a leave trigger of the Aura fires). One Aura per creature (a second umbra stays for the next destroy).
+    // WHICH one, when a creature wears two different umbras (Auras: Spider / Hyena / Lion Umbra), is the creature's
+    // CONTROLLER's choice (CR 616.1) and they are NOT identical (the survivor keeps a different bonus): the engine takes
+    // the first in battlefield order -- the same stated approximation as ai/Blocking.cpp UmbraArmorOn and ControlInject
+    // DoDestroy, a named deferral in tools/play/DECISIONS.md (W3-TRIG review), never asked of a human yet. Before
     // E26 the destroying side's state killed the creature (a duel projection) until the next Project restored it; the
     // owner's DoDestroy already honoured umbra. Goldfish: no deck destroys its own umbra-armoured creature, so unchanged.
     std::vector<int> umbra_nums;
@@ -25024,7 +25031,8 @@ inline void ResolveDestroyUpToArtEnch(GameState& state, int controller, const Ca
                live.end());
     // W3-TRIG E28 (core/Ward.h): the ward triggers of the opposing warded targets (Summon: Leviathan is an enchantment
     // creature) resolve before the spell; the caster pays them all or the whole spell is countered (CR 702.21a).
-    if (!live.empty() && !ward::SettleAll(state, controller, live)) { live.clear(); }
+    // Via::Spell: no face pin is a sibling here, so pay-whenever-able is the stated approximation (core/Ward.h).
+    if (!live.empty() && !ward::SettleAll(state, controller, live, ward::Via::Spell)) { live.clear(); }
     if (g_play_event_sink && !g_tap_speculating)
     {
         std::string names;
@@ -25526,11 +25534,20 @@ inline std::vector<int> OpposingEtbRemovalLegal(const GameState& state, int cont
     return out;
 }
 inline std::string ExileUntilLeavesPin(int number) { return "OR" + std::to_string(number); }
+// W3-TRIG E28 (core/Ward.h, Via::EnterTrigger): the same target, and the enters trigger's controller DECLINES that
+// target's ward (the trigger is countered; the Oblivion Ring stays). "OR<n>D" -- one trailing 'D'; #OR in both plan
+// signatures folds the whole pin, so it never collides with "OR<n>".
+inline std::string ExileUntilLeavesPinDecliningWard(int number) { return ExileUntilLeavesPin(number) + "D"; }
+inline bool ExileUntilLeavesPinDeclinesWard(const std::string& pin)
+{
+    return pin.size() >= 4 && pin[0] == 'O' && pin[1] == 'R' && pin.back() == 'D';
+}
 inline int ExileUntilLeavesPinTarget(const std::string& pin)
 {
     if (pin.size() < 3 || pin[0] != 'O' || pin[1] != 'R') { return 0; }
+    const std::size_t end = ExileUntilLeavesPinDeclinesWard(pin) ? pin.size() - 1 : pin.size();
     int n = 0;
-    for (std::size_t i = 2; i < pin.size(); ++i)
+    for (std::size_t i = 2; i < end; ++i)
     {
         if (pin[i] < '0' || pin[i] > '9') { return 0; }
         n = n * 10 + (pin[i] - '0');
@@ -25574,6 +25591,9 @@ inline void ResolveEtbExileNonlandUntilLeaves(GameState& state, int controller, 
             { k = j; break; }
         }
     }
+    // W3-TRIG E28: the searched ward-decline branch ("OR<n>D") applies to ITS pinned target only; a fallback pick or a
+    // human re-pick below pays whenever able like the base.
+    const int pinned_k = k;
     if (k < 0) { k = ResolveProvider(state).EtbExileNonlandTargetPick(state, controller, legal); }
     if (k < 0 || k >= static_cast<int>(legal.size())) { k = 0; }
     if (g_play_loyalty_chooser && legal.size() > 1)
@@ -25584,14 +25604,24 @@ inline void ResolveEtbExileNonlandUntilLeaves(GameState& state, int controller, 
                                                 legal, k);
         if (c >= 0 && c < static_cast<int>(legal.size())) { k = c; }
     }
+    const bool ward_decline = pinned_k >= 0 && k == pinned_k && ExileUntilLeavesPinDeclinesWard(pin);   // W3-TRIG E28
     int bi = legal[static_cast<std::size_t>(k)];   // W3-TRIG E28: re-found after a ward payment (no longer const)
     // WP6 (R2-29): a targeted Phantasmal Image copy is sacrificed first; the trigger then has no legal target.
     if (SacrificeTargetedImageCopy(state, state.battlefield[static_cast<std::size_t>(bi)].card.m_number)) { return; }
-    // W3-TRIG E28 (core/Ward.h): an opposing ward target's trigger resolves first; unpaid, the enters trigger is
-    // countered (nothing exiled, no link).
+    // W3-TRIG E28 (core/Ward.h, Via::EnterTrigger): an opposing ward target's trigger resolves first; unpaid (unable, or
+    // the searched decline variant), the enters trigger is countered (nothing exiled, no link; the permanent stays).
     {
         const int ward_num = state.battlefield[static_cast<std::size_t>(bi)].card.m_number;
-        if (!ward::Settle(state, controller, ward_num)) { return; }
+        if (!ward::Settle(state, controller, ward_num, ward::Via::EnterTrigger, ward_decline))
+        {
+            if (g_play_event_sink && !g_tap_speculating)
+            {
+                EmitPlayEvent(state.turn_number, "trigger",
+                              src_name + ": the ward trigger counters the exile ("
+                              + std::string(ward_decline ? "declined" : "not paid") + ")");
+            }
+            return;
+        }
         for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
         { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == ward_num) { bi = i; break; } }
     }
@@ -25771,7 +25801,7 @@ inline bool FadeExilePermanent(GameState& state, int controller, int source_numb
     if (target_number != source_number && SacrificeTargetedImageCopy(state, target_number)) { return true; }
     // W3-TRIG E28 (core/Ward.h): an opposing ward target -- its ward trigger resolved first. Unpaid: the exile is
     // countered (the fade counter stays spent; nothing is exiled or linked). Paid: the controller's mana / life went.
-    if (target_number != source_number && !ward::Settle(state, controller, target_number))
+    if (target_number != source_number && !ward::Settle(state, controller, target_number, ward::Via::Ability))
     {
         if (g_play_event_sink && !g_tap_speculating)
         {
