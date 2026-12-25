@@ -9030,6 +9030,12 @@ inline bool PayDrawPlayoutSpare(const GameState& state, int controller, const Ma
     }
     return true;
 }
+// The life each opponent loses to an {X} drain (x_drain_each_opponent) cast for `x`: X for Exsanguinate, "two times
+// X" for Debt to the Deathless (x_drain_multiplier). The ONE place the factor is applied -- executor, rollout, and the
+// enumeration's damage projection and lethal fold all read it.
+inline int XDrainPerHead(const CardDefinition& def, int x)
+{ return std::max(0, x) * std::max(1, def.params.x_drain_multiplier); }
+
 // "EACH OPPONENT LOSES N LIFE. YOU GAIN LIFE EQUAL TO THE LIFE LOST THIS WAY." (Exsanguinate's X, extort's 1; Shades
 // 2026-12-14). The Gray Merchant drain shape: in 2HG each opposing head loses `per_head` from the shared team pool,
 // so the team loses per_head * heads and the controller gains that total; one life-loss EVENT per head (Exquisite
@@ -38570,6 +38576,109 @@ inline bool HasDuplicateLegend(const GameState& state, int controller)
     return false;
 }
 
+// ---- FAREWELL / MERCILESS EVICTION (CardParams::exile_all_modes; Panglacial Ramp 2026-12-25) -------------------
+// "Choose one or more -- Exile all artifacts. / creatures. / enchantments. / graveyards." and "Choose one -- Exile all
+// artifacts. / creatures. / enchantments. / planeswalkers." The chosen modes are a bit mask over the card's printed
+// list (bit k = exile_all_modes[k]), carried by Action::chosen_x / the stack entry's chosen_x.
+// Every legal mask for `def`, ascending: exile_all_modes_min..max modes chosen.
+inline std::vector<int> ExileAllModeMasks(const CardDefinition& def)
+{
+    std::vector<int> out;
+    const int n = static_cast<int>(def.params.exile_all_modes.size());
+    for (int m = 1; m < (1 << n); ++m)
+    {
+        const int k = std::popcount(static_cast<unsigned>(m));
+        if (k >= def.params.exile_all_modes_min && k <= def.params.exile_all_modes_max) { out.push_back(m); }
+    }
+    return out;
+}
+// "artifacts, creatures" -- the label of a mask (viewer, plan text, log).
+inline std::string ExileAllModesText(const CardDefinition& def, int mask)
+{
+    std::string s;
+    for (std::size_t k = 0; k < def.params.exile_all_modes.size(); ++k)
+    {
+        if (!(mask & (1 << k))) { continue; }
+        if (!s.empty()) { s += ", "; }
+        s += def.params.exile_all_modes[k];
+    }
+    return s;
+}
+// THE ONE resolver, called at both worlds' sorcery resolution (EffectHandler's Custom-spell block, TurnSolver's
+// apply_one). Symmetric: both sides' permanents, both graveyards. The modes happen in the printed order; a permanent of
+// two chosen kinds (an artifact creature) leaves once. Kinds are read off the permanent as it is now (an animated land
+// is a creature). Exile ignores indestructible; a token ceases to exist (CR 111.7). The resolving card itself is still
+// on the stack, so the graveyard mode never takes it (CR 608.2n; both callers file it afterwards). Then the tail every
+// simultaneous departure shares: linked exiles return, leaves-the-battlefield triggers (Exploration's drop is taken back
+// there) and the 0-toughness / unattached-Aura checks (Mirari's Wake leaving shrinks our creatures at once).
+inline void ResolveExileAllModes(GameState& state, int controller, const CardDefinition& def, int mask)
+{
+    (void)controller;
+    std::vector<Permanent> departed;
+    int cards = 0;
+    for (std::size_t k = 0; k < def.params.exile_all_modes.size(); ++k)
+    {
+        if (!(mask & (1 << k))) { continue; }
+        const std::string& kind = def.params.exile_all_modes[k];
+        if (kind == "graveyards")
+        {
+            for (Player& pl : state.players)
+            {
+                for (const Card& c : pl.graveyard)
+                {
+                    const bool token = (c.m_number >= GameState::kFirstTokenNumber && c.m_number < opponentdeck::kNumberBase)
+                                    || c.m_number >= GameState::kFirstOppSpawnNumber;
+                    if (token) { continue; }
+                    state.exile.push_back(RevealedCard(c));
+                    ++cards;
+                }
+                pl.graveyard.clear();
+                pl.gy_size_at_turn_start = 0;   // DESCEND's snapshot indexes the emptied zone
+            }
+            continue;
+        }
+        auto matches = [&](const Permanent& p)
+        {
+            if (kind == "artifacts")     { return p.card.HasType(CardType::Artifact); }
+            if (kind == "creatures")     { return p.card.IsCreature() || p.is_animated; }
+            if (kind == "enchantments")  { return p.card.IsEnchantment(); }
+            if (kind == "planeswalkers") { return p.card.HasType(CardType::Planeswalker); }
+            return false;
+        };
+        std::vector<Permanent> stay;
+        stay.reserve(state.battlefield.size());
+        for (Permanent& p : state.battlefield)
+        {
+            if (!matches(p)) { stay.push_back(std::move(p)); continue; }
+            const bool token = p.is_token || p.card.m_number >= GameState::kFirstOppSpawnNumber
+                || (p.card.m_number >= GameState::kFirstTokenNumber && p.card.m_number < opponentdeck::kNumberBase);
+            if (!token) { state.exile.push_back(RevealedCard(p.card)); }
+            departed.push_back(std::move(p));
+        }
+        state.battlefield = std::move(stay);
+    }
+    for (const Permanent& d : departed)
+    {
+        for (Permanent& q : state.battlefield)
+        {
+            if (q.equipped_to == d.card.m_number)      { q.equipped_to = 0; }
+            if (q.aura_attached_to == d.card.m_number) { q.aura_attached_to = 0; }
+        }
+    }
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "exile",
+                      def.card.m_name.str() + ": exile all " + ExileAllModesText(def, mask) + " ("
+                      + std::to_string(departed.size()) + " permanent(s), " + std::to_string(cards)
+                      + " graveyard card(s))");
+    }
+    if (departed.empty()) { return; }
+    ReturnOrphanedLinkedExiles(state);
+    PermanentsLeftBattlefieldTogether(state, departed);
+    SweepZeroToughnessSba(state, "an anthem left");
+    SweepOrphanedAuras(state);
+}
+
 // THE LEGEND RULE AS A STATE-BASED ACTION (CR 704.3 / 704.5j; Boars LK, 2026-11-13). SBAs are checked whenever a
 // player would receive priority -- after every land play, every resolution, and in the end step -- not only at the
 // beginning of combat. Until this checkpoint the engine enforced the rule only where a LEGENDARY spell resolved
@@ -41141,8 +41250,61 @@ inline bool LandTapBonusQualifies(const GameState& state, const CardParams& p, C
     return true;
 }
 
-// Visit every live land-tap bonus that fires when a land of definition `ld`, controlled by `land_ctrl`,
-// is tapped for mana: f(colour, amount). See LandTapBonusQualifies for `land`.
+// MIRARI'S WAKE ("Whenever you tap a land for mana, add one mana of any type that land produced";
+// land_tap_bonus_same_as_land, "the mirror"): the bonus has no colour of its own -- it is the type THIS tap
+// made. So it is never visited by ForEachLandTapBonus (whose callback is handed a fixed colour); it is counted
+// here and typed by LandTapBonusAddToPool from the caller's `made`. Units per tap of the land, summed over
+// sources (two Wakes = +2). A fetchland's `produces` is a proxy for what it finds, not a mana ability: 0.
+inline int LandTapMirrorBonus(const GameState& state, int land_ctrl, const CardDefinition& ld, const Permanent* land)
+{
+    if (!state.deck_has_land_tap_bonus || !ld.card.IsLand()) { return 0; }
+    int n = 0;
+    for (const Permanent& a : state.battlefield)
+    {
+        const CardDefinition* sd = CardDatabase::Instance().LookupCached(a.card);
+        if (sd == nullptr || sd->params.land_tap_bonus <= 0 || !sd->params.land_tap_bonus_same_as_land) { continue; }
+        if (!LandTapBonusQualifies(state, sd->params, Color::Colorless, a.controller_index, land_ctrl, ld, land)) { continue; }
+        n += sd->params.land_tap_bonus;
+    }
+    if (n == 0) { return 0; }
+    const bool island = land != nullptr && LandTypeChangedToIsland(state, *land);
+    if (!island && !ld.params.fetch_land_types.empty()) { return 0; }
+    return EffectiveProducesFor(state, land_ctrl, ld, land, false).empty() ? 0 : n;
+}
+
+// Type `n` mirror units. `made` (a Color as int) = the type the tap really made: exact, what every REAL payment
+// passes. made < 0 = nobody has tapped yet (a pool projection, a colour bound): a land with one type is still
+// exact; a land that chooses is `wild` (and `wild_c` when {C} is one of its types), the same over-approximation
+// AddSourceToPool books for the land's own unit. Never let that form reach a real float: a Temple Garden tapped
+// for {W} makes {W}{W}, not {W}{any}.
+inline void AddLandTapMirror(ManaPool& pool, const GameState& state, int land_ctrl, const CardDefinition& ld,
+                             const Permanent* land, int n, int made)
+{
+    if (n <= 0) { return; }
+    if (made >= 0) { pool.Add(static_cast<Color>(made), n); return; }
+    const std::vector<Color>& prod = EffectiveProducesFor(state, land_ctrl, ld, land, false);
+    if (prod.empty()) { return; }
+    if (prod.size() == 1) { pool.Add(prod[0], n); return; }
+    pool.wild += n;
+    if (std::find(prod.begin(), prod.end(), Color::Colorless) != prod.end()) { pool.wild_c += n; }
+}
+
+// The type a tap made, read off the float before and after it (the mirror's `made`): the first type that grew.
+// -1 when none did (nothing typed was made).
+inline int LandTapMadeColour(const ManaPool& before, const ManaPool& after)
+{
+    const int d[6] = { after.white - before.white, after.blue - before.blue, after.black - before.black,
+                       after.red - before.red, after.green - before.green, after.colorless - before.colorless };
+    static_assert(static_cast<int>(Color::White) == 0 && static_cast<int>(Color::Blue) == 1
+                  && static_cast<int>(Color::Black) == 2 && static_cast<int>(Color::Red) == 3
+                  && static_cast<int>(Color::Green) == 4 && static_cast<int>(Color::Colorless) == 5);
+    for (int c = 0; c < 6; ++c) { if (d[c] > 0) { return c; } }
+    return -1;
+}
+
+// Visit every live FIXED-COLOUR land-tap bonus that fires when a land of definition `ld`, controlled by
+// `land_ctrl`, is tapped for mana: f(colour, amount). See LandTapBonusQualifies for `land`. A mirror
+// (LandTapMirrorBonus) has no fixed colour and is not visited.
 template <class F>
 inline void ForEachLandTapBonus(const GameState& state, int land_ctrl, const CardDefinition& ld,
                                 const Permanent* land, F&& f)
@@ -41151,7 +41313,7 @@ inline void ForEachLandTapBonus(const GameState& state, int land_ctrl, const Car
     for (const Permanent& a : state.battlefield)
     {
         const CardDefinition* sd = CardDatabase::Instance().LookupCached(a.card);
-        if (sd == nullptr || sd->params.land_tap_bonus <= 0) { continue; }
+        if (sd == nullptr || sd->params.land_tap_bonus <= 0 || sd->params.land_tap_bonus_same_as_land) { continue; }
         const std::vector<Color>& cols = LandTapBonusColorsFor(*sd, a);
         if (cols.size() != 1) { continue; }   // unlocked chooser (no multi-colour source exists)
         if (!LandTapBonusQualifies(state, sd->params, cols[0], a.controller_index, land_ctrl, ld, land)) { continue; }
@@ -41178,17 +41340,20 @@ inline int LandTapBonusOfLand(const GameState& state, const Permanent& land)
     if (!state.deck_has_land_tap_bonus || !land.card.IsLand()) { return 0; }
     const CardDefinition* ld = CardDatabase::Instance().LookupCached(land.card);
     if (ld == nullptr) { return 0; }
-    int n = 0;
+    int n = LandTapMirrorBonus(state, land.controller_index, *ld, &land);
     ForEachLandTapBonus(state, land.controller_index, *ld, &land, [&](Color, int k) { n += k; });
     return n;
 }
 
-inline void LandTapBonusAddToPool(ManaPool& pool, const GameState& state, const Permanent& land)
+// `made`: see AddLandTapMirror (read by Mirari's Wake only; every fixed-colour bonus ignores it).
+inline void LandTapBonusAddToPool(ManaPool& pool, const GameState& state, const Permanent& land, int made = -1)
 {
     if (!state.deck_has_land_tap_bonus || !land.card.IsLand()) { return; }
     const CardDefinition* ld = CardDatabase::Instance().LookupCached(land.card);
     if (ld == nullptr) { return; }
     ForEachLandTapBonus(state, land.controller_index, *ld, &land, [&](Color c, int k) { pool.Add(c, k); });
+    AddLandTapMirror(pool, state, land.controller_index, *ld, &land,
+                     LandTapMirrorBonus(state, land.controller_index, *ld, &land), made);
 }
 
 inline int LandTapBonusColorMask(const GameState& state, const Permanent& land)
@@ -41199,6 +41364,11 @@ inline int LandTapBonusColorMask(const GameState& state, const Permanent& land)
     int mask = 0;
     ForEachLandTapBonus(state, land.controller_index, *ld, &land, [&](Color c, int)
     { const int ci = static_cast<int>(c); if (ci >= 0 && ci < 5) { mask |= (1 << ci); } });
+    if (LandTapMirrorBonus(state, land.controller_index, *ld, &land) > 0)
+    {
+        for (Color c : EffectiveProducesFor(state, land.controller_index, *ld, &land, false))
+        { const int ci = static_cast<int>(c); if (ci >= 0 && ci < 5) { mask |= (1 << ci); } }
+    }
     return mask;
 }
 
@@ -41208,6 +41378,7 @@ inline ManaPool LandTapBonusForDef(const GameState& state, int ctrl, const CardD
 {
     ManaPool out;
     ForEachLandTapBonus(state, ctrl, land_def, nullptr, [&](Color c, int k) { out.Add(c, k); });
+    AddLandTapMirror(out, state, ctrl, land_def, nullptr, LandTapMirrorBonus(state, ctrl, land_def, nullptr), -1);
     return out;
 }
 
@@ -41221,7 +41392,7 @@ inline bool AnyLandTapBonusLive(const GameState& state, int controller)
         const CardDefinition* sd = CardDatabase::Instance().LookupCached(a.card);
         if (sd == nullptr || sd->params.land_tap_bonus <= 0) { continue; }
         if (sd->params.land_tap_bonus_you_only && a.controller_index != controller) { continue; }
-        if (LandTapBonusColorsFor(*sd, a).size() == 1) { return true; }
+        if (sd->params.land_tap_bonus_same_as_land || LandTapBonusColorsFor(*sd, a).size() == 1) { return true; }
     }
     // Liliana of the Dark Realms' emblem (ForEachLandTapBonus): held by the player, not on the battlefield.
     return controller >= 0 && controller < static_cast<int>(state.players.size())
@@ -41288,8 +41459,11 @@ inline std::vector<const Permanent*> AnyColorLandAurasOfLand(const GameState& st
 // (CR 106.1b: the mana's colour is chosen as the ability resolves), so the unit lands TYPED. A short
 // or absent list falls back to `wild` for the auras it does not cover, which is what keeps every
 // saved reference's colourless `tap=` token replaying exactly as it did before.
+//
+// `made` (default -1) = the type this very tap made, for a bonus that copies it (Mirari's Wake;
+// AddLandTapMirror). EVERY caller that credits a REAL tap passes it; only a projection may leave it out.
 inline void LandAuraAddToPoolOfLand(ManaPool& pool, const GameState& state, const Permanent& land,
-                                    const std::vector<int>* chosen = nullptr)
+                                    const std::vector<int>* chosen = nullptr, int made = -1)
 {
     if (!land.card.IsLand()) { return; }
     if (!state.deck_has_land_aura) { return; }   // no land Aura in this game (StampDeckTraits)
@@ -41313,7 +41487,7 @@ inline void LandAuraAddToPoolOfLand(ManaPool& pool, const GameState& state, cons
         else if (prod.size() == 1) { pool.Add(prod[0], ad->params.land_aura_extra_mana); }
         else                     { pool.wild += ad->params.land_aura_extra_mana; }
     }
-    LandTapBonusAddToPool(pool, state, land);   // global land-tap bonuses (fixed colour: no pick)
+    LandTapBonusAddToPool(pool, state, land, made);   // global land-tap bonuses (no pick)
 }
 
 // The COLOUR MASK (bit i == Color(i), i in 0..4) that land Auras attached to `land` can supply.
@@ -41610,9 +41784,9 @@ inline int LandAuraColorMask(const GameState& state, const Permanent& land)
 // choose calls UntapLandHostAddToPool). `chosen` maps onto that Forest's any-colour Auras, in the
 // order AnyColorLandAuras reports them for the same source.
 inline void LandAuraAddToPool(ManaPool& pool, const GameState& state, const Permanent& land,
-                              const std::vector<int>* chosen = nullptr)
+                              const std::vector<int>* chosen = nullptr, int made = -1)
 {
-    if (land.card.IsLand()) { LandAuraAddToPoolOfLand(pool, state, land, chosen); return; }
+    if (land.card.IsLand()) { LandAuraAddToPoolOfLand(pool, state, land, chosen, made); return; }
     if (!state.deck_has_land_aura) { return; }
     if (UntapLandSourceDef(state, land) == nullptr) { return; }   // see LandAuraBonus (P3)
     UntapLandHosts h;
@@ -52759,6 +52933,98 @@ inline ManaPool SamePlanGrantCredit(const GameState& state, int controller, cons
     return out;
 }
 
+// THE MIRROR'S CREDIT (Mirari's Wake; land_tap_bonus_same_as_land): `bonus` per own land still untapped once the
+// Wake is paid, each in THAT land's type. How many stay is the count above; WHICH stay decides the colours, so the
+// lands paying the Wake are picked the way a payer keeping the line alive picks them: one land per coloured pip
+// (fewest types first), then the types the board has most of, so the scarce ones stay up (1 Swamp + 3 Plains + 4
+// Forest: the Forests and a Plains pay, {B}{W}{W} are credited -- which is what offers "Wake, then Debt to the
+// Deathless" off one black source). A kept land that chooses its type is `wild`. With other mana about (a float, a
+// rock) the pips need not come from lands: every kept unit is `wild`. An enumeration credit only: the payer re-pays
+// the line for real, one type per tap.
+inline ManaPool SamePlanLandTapMirrorCredit(const GameState& state, int controller, const CardDefinition& def)
+{
+    ManaPool out;
+    const CardParams& p = def.params;
+    struct Src { unsigned types; int yield; bool used; };   // types: bit i == Color(i), {C} included
+    std::vector<Src> lands;
+    int other = state.floating_mana.Total();
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.controller_index != controller || q.tapped) { continue; }
+        const CardDefinition* qd = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
+        if (qd == nullptr) { continue; }
+        if (!q.card.IsLand() && !IsBaselineManaSource(*qd)) { continue; }
+        if (!qd->params.fetch_land_types.empty()) { continue; }   // a fetchland has no mana ability
+        if (!CanTapNow(q, state.battlefield, nullptr)) { continue; }
+        const int y = PermanentManaYield(state, q, *qd);
+        unsigned types = 0;
+        if (q.card.IsLand() && LandTapBonusQualifies(state, p, Color::Colorless, controller, controller, *qd, &q))
+        { for (Color c : EffectiveProducesFor(state, controller, *qd, &q, false)) { types |= 1u << static_cast<int>(c); } }
+        if (types != 0) { lands.push_back({ types, y, false }); }
+        else { other += std::max(0, y); }
+    }
+    if (lands.empty()) { return out; }
+    const ManaCost& cost = def.card.m_mana_cost;
+    int rem = cost.ManaValue() - other;
+    auto type_count = [&](unsigned types)   // how many lands make the scarcest type of `types`
+    {
+        int best = INT_MAX;
+        for (int c = 0; c < 6; ++c)
+        {
+            if (!(types & (1u << c))) { continue; }
+            int n = 0;
+            for (const Src& l : lands) { if (l.types & (1u << c)) { ++n; } }
+            best = std::min(best, n);
+        }
+        return best;
+    };
+    auto use = [&](Src& l) { l.used = true; rem -= std::max(1, l.yield); };
+    if (other == 0)
+    {
+        const int pips[5] = { cost.white, cost.blue, cost.black, cost.red, cost.green };
+        for (int c = 0; c < 5; ++c)
+        {
+            for (int left = pips[c]; left > 0; )
+            {
+                Src* pick = nullptr;
+                for (Src& l : lands)
+                {
+                    if (l.used || !(l.types & (1u << c))) { continue; }
+                    if (pick == nullptr || std::popcount(l.types) < std::popcount(pick->types)) { pick = &l; }
+                }
+                if (pick == nullptr) { break; }   // unpayable here: the payer's business
+                use(*pick);
+                left -= std::max(1, pick->yield);
+            }
+        }
+    }
+    while (rem > 0)
+    {
+        Src* pick = nullptr;
+        int pick_n = 0;
+        for (Src& l : lands)
+        {
+            if (l.used) { continue; }
+            const int n = l.types == (1u << static_cast<int>(Color::Colorless)) ? INT_MAX : type_count(l.types);
+            const bool better = pick == nullptr
+                || (std::popcount(l.types) != std::popcount(pick->types)
+                        ? std::popcount(l.types) < std::popcount(pick->types) : n > pick_n);
+            if (better) { pick = &l; pick_n = n; }
+        }
+        if (pick == nullptr) { break; }
+        use(*pick);
+    }
+    for (const Src& l : lands)
+    {
+        if (l.used) { continue; }
+        if (other == 0 && std::has_single_bit(l.types))
+        { out.Add(static_cast<Color>(std::countr_zero(l.types)), p.land_tap_bonus); continue; }
+        out.wild += p.land_tap_bonus;
+        if (l.types & (1u << static_cast<int>(Color::Colorless))) { out.wild_c += p.land_tap_bonus; }
+    }
+    return out;
+}
+
 // THE SAME-PLAN LAND-TAP BONUS CREDIT (MTG_LANDTAP_CAST_CREDIT; CollectActions stamps it on
 // Action::rock_mana, the Brightcap Badger shape above). What casting a land-tap bonus source THIS turn
 // (Vernal Bloom, Nissa, a Gauntlet of colour `colour_pin`) adds to the casts after it: `bonus` of its
@@ -52775,6 +53041,7 @@ inline ManaPool SamePlanLandTapBonusCredit(const GameState& state, int controlle
     ManaPool out;
     const CardParams& p = def.params;
     if (p.land_tap_bonus <= 0) { return out; }
+    if (p.land_tap_bonus_same_as_land) { return SamePlanLandTapMirrorCredit(state, controller, def); }
     Color c;
     if (p.etb_choose_color)
     {
@@ -53744,7 +54011,7 @@ inline void EtbUntapTapAheadIntoFloat(GameState& state, int controller, int coun
                 refloatstats::g_commit.fetch_add(1, std::memory_order_relaxed);
                 refloatstats::g_by_color[static_cast<int>(epick)].fetch_add(1, std::memory_order_relaxed);
             }
-            if (LandAuraBonus(state, p) > 0) { LandAuraAddToPool(state.floating_mana, state, p); }
+            if (LandAuraBonus(state, p) > 0) { LandAuraAddToPool(state.floating_mana, state, p, nullptr, static_cast<int>(epick)); }
             continue;
         }
         p.tapped = true;
@@ -53762,7 +54029,7 @@ inline void EtbUntapTapAheadIntoFloat(GameState& state, int controller, int coun
                 refloatstats::g_by_color[static_cast<int>(Color::Colorless)]
                     .fetch_add(1, std::memory_order_relaxed);
             }
-            if (LandAuraBonus(state, p) > 0) { LandAuraAddToPool(state.floating_mana, state, p); }
+            if (LandAuraBonus(state, p) > 0) { LandAuraAddToPool(state.floating_mana, state, p, nullptr, static_cast<int>(Color::Colorless)); }
             continue;
         }
         // COMMIT A COLOUR for a choice-limited source, exactly as RitualTapAheadIntoFloat does and
@@ -53794,9 +54061,10 @@ inline void EtbUntapTapAheadIntoFloat(GameState& state, int controller, int coun
                 refloatstats::g_by_color[static_cast<int>(combo_pick)]
                     .fetch_add(1, std::memory_order_relaxed);
             }
-            if (LandAuraBonus(state, p) > 0) { LandAuraAddToPool(state.floating_mana, state, p); }
+            if (LandAuraBonus(state, p) > 0) { LandAuraAddToPool(state.floating_mana, state, p, nullptr, static_cast<int>(combo_pick)); }
             continue;
         }
+        const ManaPool before_tap = state.floating_mana;   // what this tap makes types a mirrored bonus (Mirari's Wake)
         const bool choice_source = (amt == 1 && prod.size() > 1)
                                 && (need_model || prod.size() < 5);
         if (choice_source)
@@ -53934,7 +54202,7 @@ inline void EtbUntapTapAheadIntoFloat(GameState& state, int controller, int coun
         }
         // A land Aura's bonus rides the same tap and keeps its own colour (never wild unless the
         // aura itself says "any colour").
-        if (LandAuraBonus(state, p) > 0) { LandAuraAddToPool(state.floating_mana, state, p); }
+        if (LandAuraBonus(state, p) > 0) { LandAuraAddToPool(state.floating_mana, state, p, nullptr, LandTapMadeColour(before_tap, state.floating_mana)); }
     }
     // "One mana of any colour" (Fertile Ground, Trace of Abundance) and a full-rainbow source both
     // land in `wild` above; in human play the choice is made NOW, by demand. See the header.
@@ -63569,7 +63837,7 @@ inline bool FloatLandBeforeSacrifice(GameState& state, int controller, int idx, 
     else if (plain_c) { state.floating_mana.Add(Color::Colorless, 1); }
     else if (!FloatLineOwedColour(state, controller, *d, p))
     { FloatSourceTapCommitted(state, controller, *d, &p, false); }
-    if (LandAuraBonus(state, p) > 0) { LandAuraAddToPool(state.floating_mana, state, p); }
+    if (LandAuraBonus(state, p) > 0) { LandAuraAddToPool(state.floating_mana, state, p, nullptr, LandTapMadeColour(before, state.floating_mana)); }
     if (g_play_event_sink)   // nulled by RevealLogPause for search/rollout -> real play only
     {
         const ManaPool& a = state.floating_mana;

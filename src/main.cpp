@@ -853,6 +853,9 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                     else if (a.chosen_x == 3)
                     { tag += " (double strike to " + AuraHostLabel(s, a.enchant_target) + ")"; }
                 }
+                else if (const CardDefinition* em_def = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
+                         em_def && !em_def->params.exile_all_modes.empty())
+                { tag += " (exile all " + ExileAllModesText(*em_def, a.chosen_x) + ")"; }
                 else if (const CardDefinition* vote_def = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
                          vote_def && vote_def->params.expropriate_vote)
                 {

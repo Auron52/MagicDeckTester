@@ -4362,9 +4362,13 @@ static bool TapFlowInfeasible(const GameState& state, const ManaCost& cost, bool
         if (aura_units > 0)
         {
             const int am = LandAuraColorMask(state, state.battlefield[i]);
-            if (am != 0)
+            // A mirrored bonus (Mirari's Wake) on a land that can make {C} may itself be {C} (Krosan Verge: {C}{C}),
+            // which the five-colour mask cannot say; leaving it out would declare payable costs infeasible.
+            const bool mirror_c = (bits & (1u << static_cast<int>(Color::Colorless))) != 0
+                && LandTapMirrorBonus(state, active, *def, &state.battlefield[i]) > 0;
+            if (am != 0 || mirror_c)
             {
-                std::uint8_t abits = 0;
+                std::uint8_t abits = mirror_c ? static_cast<std::uint8_t>(1u << static_cast<int>(Color::Colorless)) : 0;
                 for (int ci = 0; ci < 5; ++ci) { if (am & (1 << ci)) { abits |= (1u << ci); } }
                 srcs.push_back({ abits, aura_units, aura_units, i });
             }
@@ -5859,7 +5863,10 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
                 const bool counter_gated = def->params.enters_with_mana_counters > 0
                                         && !def->params.mana_counters_are_mining;
                 if (PwtPop(have) >= 2 && (!counter_gated || mana_counter_spend)
-                    && !def->params.produces_any_combination && !def->params.domain_mana)
+                    && !def->params.produces_any_combination && !def->params.domain_mana
+                    // A MIRRORED land (Mirari's Wake) makes 1 + n units of ONE colour. Its own unit alone re-coloured at
+                    // spend would split the tap (a Temple Garden paying {G} and {W}), so it stays the colour it made.
+                    && LandTapMirrorBonus(state, active, *def, &state.battlefield[i]) == 0)
                 {
                     const int d[5] = { next.white - floating.white, next.blue - floating.blue,
                                        next.black - floating.black, next.red - floating.red,
@@ -5955,7 +5962,12 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
             const bool owned_untapper = !state.battlefield[i].card.IsLand() && UntapperPaymentOwned(state, *def);
             ManaPool next_with_aura = next;
             if (!owned_untapper && LandAuraBonus(state, state.battlefield[i]) > 0)
-            { LandAuraAddToPool(next_with_aura, state, state.battlefield[i]); }
+            {
+                // `made`: what this very tap added (a mirrored bonus copies it -- Mirari's Wake); a real payment, so
+                // never the `wild` projection.
+                LandAuraAddToPool(next_with_aura, state, state.battlefield[i], nullptr,
+                                  LandTapMadeColour(floating, next));
+            }
             if (const int ln = owned_untapper ? 0 : LensBonusCount(state, state.battlefield[i]))
             {
                 const auto& lp = EffectiveProducesFor(state, active, *def, &state.battlefield[i]);
@@ -7072,6 +7084,11 @@ inline bool ManaCacheKey(const GameState& state, const ManaCost& cost, bool for_
             th = th * 31ull + static_cast<std::uint64_t>(b.black);
             th = th * 31ull + static_cast<std::uint64_t>(b.red);
             th = th * 31ull + static_cast<std::uint64_t>(b.green);
+            // A mirrored bonus (Mirari's Wake) is not in the five colours on a land that chooses its type (`wild`) or
+            // makes {C}: without these terms one Wake and two Wakes would share a key. Zero for every fixed-colour
+            // source, so every other deck keys byte-identically.
+            if (b.colorless > 0 || b.wild > 0)
+            { th = (th * 31ull + static_cast<std::uint64_t>(b.colorless)) * 31ull + static_cast<std::uint64_t>(b.wild); }
             th *= 0x9E3779B97F4A7C15ull;
             bool merged = false;
             for (auto& e : s_aura_fold)

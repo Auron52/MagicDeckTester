@@ -647,6 +647,25 @@ static thread_local bool t_wf_ponder_double_blue_bank = false;
 static thread_local bool t_wf_ponder_fetched_vents_blue = false;
 static bool TapDbgReal() { return (g_real_resolution && t_refine_probe == 0) || g_tapdbg_oracle_apply > 0; }
 
+// A MIRRORED BONUS'S SHARE OF `available` (Mirari's Wake on a land that chooses its type): AddSourceToPool
+// projected those units as `wild`, the tap made them typed, and the caller is about to debit the typed units.
+// Trade the two first, so the debit retires exactly the units that were projected.
+static void RestoreMirrorProjection(const GameState& state, const Permanent& p, ManaPool* available,
+                                    const ManaPool& typed)
+{
+    if (available == nullptr || !state.deck_has_land_tap_bonus || !p.card.IsLand()) { return; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+    if (d == nullptr || LandTapMirrorBonus(state, p.controller_index, *d, &p) <= 0) { return; }
+    ManaPool projected;
+    LandAuraAddToPool(projected, state, p);
+    available->white += typed.white - projected.white; available->blue  += typed.blue - projected.blue;
+    available->black += typed.black - projected.black; available->red   += typed.red - projected.red;
+    available->green += typed.green - projected.green;
+    available->colorless += typed.colorless - projected.colorless;
+    available->wild  += typed.wild - projected.wild;
+    available->wild_c = std::max(0, available->wild_c - projected.wild_c);
+}
+
 // Tap one non-filter source, producing `amt` of colour `col`, applying depletion
 // decrement and pain. Mirrors the accounting in BuildAvailableMana (AddSourceToPool).
 //
@@ -675,7 +694,7 @@ void TapSourceIntoFloat(GameState& state, int active, Permanent& p, const CardDe
             if (available) { available->Add(Color::Blue, -ln); }
         }
         ManaPool bonus;
-        LandAuraAddToPool(bonus, state, p, aura_colors);
+        LandAuraAddToPool(bonus, state, p, aura_colors, static_cast<int>(Color::Blue));
         floating.AddPool(bonus);
         if (available)
         {
@@ -894,8 +913,16 @@ void TapSourceIntoFloat(GameState& state, int active, Permanent& p, const CardDe
         // Auras (Fertile Ground / Trace of Abundance); nullptr for every payment caller, which is
         // what keeps the allocator's credit -- and therefore GT -- byte-identical.
         if (owned_untapper) { (void)OwnedUntapHostBonusFor(state, p, col, bonus); }
-        else { LandAuraAddToPool(bonus, state, p, aura_colors); }
+        // A mirrored bonus (Mirari's Wake) is the type this tap makes: `col`, or for a one-of-each bundle its first
+        // colour (no such land shares a deck with a mirror).
+        else
+        {
+            LandAuraAddToPool(bonus, state, p, aura_colors,
+                              amt > 1 && prod.size() > 1 && !one_colour_burst ? static_cast<int>(prod.front())
+                                                                              : static_cast<int>(col));
+        }
         floating.AddPool(bonus);
+        RestoreMirrorProjection(state, p, available, bonus);
         // An Arbor Elf with several incomparable Forest classes was projected as `wild`
         // (AddSourceToPool), so its re-tap retires wild units, not the class's typed colours.
         if (available && !p.card.IsLand() && UntapLandHostBonusesVary(state, p))
@@ -964,12 +991,13 @@ static void TapConversionSource(GameState& state, Permanent& p)
 }
 
 static void CreditConversionLandAura(GameState& state, const Permanent& p, ManaPool& floating,
-                                     ManaPool* available, const std::vector<int>* aura_colors = nullptr)
+                                     ManaPool* available, const std::vector<int>* aura_colors, int made)
 {
     if (LandAuraBonus(state, p) <= 0) { return; }
     ManaPool bonus;
-    LandAuraAddToPool(bonus, state, p, aura_colors);
+    LandAuraAddToPool(bonus, state, p, aura_colors, made);
     floating.AddPool(bonus);
+    RestoreMirrorProjection(state, p, available, bonus);
     if (available)
     {
         available->white -= bonus.white; available->blue      -= bonus.blue;
@@ -3875,7 +3903,7 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                         if (LandAuraBonus(state, f) > 0)
                         {
                             ManaPool bonus;
-                            LandAuraAddToPool(bonus, state, f);
+                            LandAuraAddToPool(bonus, state, f, nullptr, static_cast<int>(fdef.params.produces.front()));
                             floating.AddPool(bonus);
                             if (available)
                             {
@@ -3966,7 +3994,7 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                     else if (available->wild > 0)  { --available->wild; }
                 }
                 // A filter's free {C} mode is a mana tap (CR 106.12): its land Aura's bonus arrives (F2).
-                CreditConversionLandAura(state, bp, floating, available);
+                CreditConversionLandAura(state, bp, floating, available, nullptr, static_cast<int>(Color::Colorless));
                 return true;
             }
             if (best_kind == 4)
@@ -4031,7 +4059,7 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
             dmgev::MarkLandTap(state, bp);   // Manabarbs: a land tapped for mana (armed only)
             floating.Add(out, 2);
             if (available && available->wild > 0) { --available->wild; }
-            CreditConversionLandAura(state, bp, floating, available);   // the fed mode is a mana tap too (F2)
+            CreditConversionLandAura(state, bp, floating, available, nullptr, static_cast<int>(out));   // the fed mode is a mana tap too (F2)
             return true;
         }
 
@@ -4089,7 +4117,7 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                 }
                 // The free {C} mode IS tapping the land for mana (CR 106.12): its land Aura's bonus arrives
                 // too (Sea Creatures I1 fix F2: Wild Growth / Overgrowth on Flooded Grove).
-                CreditConversionLandAura(state, p, floating, available);
+                CreditConversionLandAura(state, p, floating, available, nullptr, static_cast<int>(Color::Colorless));
                 return true;
             }
         }
@@ -4147,7 +4175,7 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
             TapConversionSource(state, p);
             floating.Add(out, 2);
             if (available && available->wild > 0) { --available->wild; }  // filter counted as 1 wild in the pool
-            CreditConversionLandAura(state, p, floating, available);   // the fed mode is a mana tap too (F2)
+            CreditConversionLandAura(state, p, floating, available, nullptr, static_cast<int>(out));   // the fed mode is a mana tap too (F2)
             return true;
         }
 
@@ -4189,7 +4217,8 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                 // the one payer site without it (no deck had ever paired the two). AddSourceToPool
                 // credited the same units, so retire them from `available` likewise. AFTER the
                 // `available->wild` decrement above, as it always was: the two touch the same field.
-                CreditConversionLandAura(state, p, floating, available);
+                CreditConversionLandAura(state, p, floating, available, nullptr,
+                                         static_cast<int>(def->params.produces.front()));
                 return true;
             }
         }
@@ -4222,7 +4251,7 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                 TapConversionSource(state, p);   // shared with the human pre-tap (see its header)
                 floating.Add(needed, 1);
                 if (available && available->wild > 0) { --available->wild; }   // counted as 1 wild
-                CreditConversionLandAura(state, p, floating, available);   // a land Aura's bonus (F2)
+                CreditConversionLandAura(state, p, floating, available, nullptr, static_cast<int>(needed));   // a land Aura's bonus (F2)
                 return true;
             }
         }
@@ -9514,6 +9543,25 @@ ColorFeasibility BuildColorFeasibility(const GameState& state, bool noncreature,
         // own colours. Do NOT also add(mask, amt) or the aura's mana is counted twice.
         const int aura_units = LandAuraBonus(state, p);
         const int aura_mask  = LandAuraColorMask(state, p);
+        // MIRARI'S WAKE on a land that chooses its colour: the mirrored units are the SAME colour as the land's own,
+        // so the tap is a one-colour burst of 1 + mirror (a Temple Garden is {G}{G} or {W}{W}, never {G}{W}) --
+        // Payable's exact colour choice, as for the burst sources above. Overflow keeps the free-choice credit below
+        // (permissive). A land already making several units itself, and a one-colour land, need no such record.
+        if (aura_units > 0 && (mask & (mask - 1)) != 0 && amt - aura_units == 1 && p.card.IsLand()
+            && f.nburst < ColorFeasibility::kMaxBurst)
+        {
+            const int mirror = LandTapMirrorBonus(state, p.controller_index, *def, &p);
+            if (mirror > 0)
+            {
+                f.total += 1 + mirror;
+                has_multi = true;
+                f.burst_mask[f.nburst] = mask;
+                f.burst_amt[f.nburst]  = 1 + mirror;
+                ++f.nburst;
+                if (aura_units > mirror) { add(aura_mask, aura_units - mirror); }   // other bonuses: permissive colours
+                continue;
+            }
+        }
         if (aura_units > 0 && aura_mask != 0)
         {
             add(mask, amt - aura_units);   // the host land's own tap
@@ -13784,7 +13832,7 @@ static bool FedOverpayTap(GameState& b, const FedOverpayPick& pk, ManaPool* avai
         if (available->colorless > 0)  { --available->colorless; }
         else if (available->wild > 0)  { --available->wild; }
     }
-    CreditConversionLandAura(b, *sp, b.floating_mana, available);
+    CreditConversionLandAura(b, *sp, b.floating_mana, available, nullptr, static_cast<int>(k));
     return true;
 }
 
@@ -18547,7 +18595,7 @@ static bool LineFloatTapFirstPlan(const GameState& state, const ManaCost& cost_i
                 // A land Aura can add a different colour, so count only the
                 // printed unit. The global land-tap bonuses have exact colours.
                 ManaPool bonus;
-                LandTapBonusAddToPool(bonus, state, land);
+                LandTapBonusAddToPool(bonus, state, land, short_colour);
                 const int by_colour[5] = { bonus.white, bonus.blue, bonus.black, bonus.red, bonus.green };
                 land_units += 1 + by_colour[short_colour];
             }
@@ -19915,7 +19963,27 @@ LandManaModeCatalog LandManaModeRecipesFor(const GameState& state,
             if (bonus.pay_sac_eaten) { continue; }
             const CardDefinition* bd = CardDatabase::Instance().LookupCached(bonus.card);
             if (bd == nullptr) { continue; }
-            if (bd->params.land_tap_bonus > 0)
+            if (bd->params.land_tap_bonus > 0 && bd->params.land_tap_bonus_same_as_land)
+            {
+                // Mirari's Wake: "add one mana of any type that land produced" -- one of the types THIS mode makes, {C}
+                // included. One type made = no choice left; a mode making two at once (a Karoo) would ask which.
+                if (made_mask != 0 && LandTapBonusQualifies(state, bd->params, Color::Colorless, bonus.controller_index,
+                                                            controller, *def, &land))
+                {
+                    LandManaOutput out;
+                    out.producer_number = bonus.card.m_number;
+                    out.snow = bonus.card.HasSupertype(Supertype::Snow);
+                    if (std::has_single_bit(made_mask))
+                    { out.fixed.Add(static_cast<Color>(std::countr_zero(made_mask)), bd->params.land_tap_bonus); }
+                    else
+                    {
+                        out.choose_one_color_units = bd->params.land_tap_bonus;
+                        out.choose_color_mask = made_mask;
+                    }
+                    mode.outputs.push_back(std::move(out));
+                }
+            }
+            else if (bd->params.land_tap_bonus > 0)
             {
                 const auto& bonus_colors = LandTapBonusColorsFor(*bd, bonus);
                 if (bonus_colors.size() > 1)
@@ -20322,14 +20390,16 @@ static std::string ApplyPreTapImpl(GameState& state, const TurnSolver::PreTap& t
         if (scaled_n > 0) { state.floating_mana.Add(static_cast<Color>(t.color), scaled_n); }
         else if (combo)   { for (int c : t.combo) { state.floating_mana.Add(static_cast<Color>(c), 1); } }
         else              { state.floating_mana.Add(static_cast<Color>(t.color), 1); }
-        CreditConversionLandAura(state, *found, state.floating_mana, nullptr, aura_pick);
+        CreditConversionLandAura(state, *found, state.floating_mana, nullptr, aura_pick,
+                                 combo && !t.combo.empty() ? t.combo.front() : t.color);
     }
     else if (offer.route == Route::Conversion)
     {
         // A filter's free "{T}: Add {C}" -- the payer's branch (2), credited with the land's Aura.
         TapConversionSource(state, *found);
         state.floating_mana.Add(Color::Colorless, 1);
-        CreditConversionLandAura(state, *found, state.floating_mana, nullptr, aura_pick);
+        CreditConversionLandAura(state, *found, state.floating_mana, nullptr, aura_pick,
+                                 static_cast<int>(Color::Colorless));
     }
     else if (offer.route == Route::PaySac)
     {

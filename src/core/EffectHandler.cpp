@@ -1005,9 +1005,13 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                 // apply_one's sorcery dispatch, lockstep). Param-gated.
                 if (def.params.x_drain_each_opponent)
                 {
-                    DrainEachOpponent(state, entry.controller_index, entry.chosen_x.value_or(0),
+                    DrainEachOpponent(state, entry.controller_index, XDrainPerHead(def, entry.chosen_x.value_or(0)),
                                       def.card.m_name.str() + " (X=" + std::to_string(entry.chosen_x.value_or(0)) + ")");
                 }
+                // Farewell / Merciless Eviction: exile everything of the chosen kinds (shared helper; chosen_x = the
+                // mode mask; rollout twin beside apply_one's drain, lockstep). Param-gated.
+                if (!def.params.exile_all_modes.empty())
+                { ResolveExileAllModes(state, entry.controller_index, def, entry.chosen_x.value_or(0)); }
                 // In Garruk's Wake: destroy every creature and planeswalker we don't control (shared helper;
                 // rollout twin beside apply_one's Calming Verse call, lockstep). Param-gated.
                 if (def.params.destroy_opp_creatures_planeswalkers)

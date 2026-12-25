@@ -12650,8 +12650,9 @@ static ManaPool LandPutCrossCredit(const GameState& state, const Action& src, co
         || !LandSearchPutsUntapped(*put.def)) { return out; }
     if (!CastOrderLess(state, src, put)) { return out; }
     const CardParams& p = src.def->params;
-    Color c;
-    if (p.etb_choose_color)
+    Color c = Color::Colorless;
+    if (p.land_tap_bonus_same_as_land) {}   // Mirari's Wake: each fetched land's own type (below)
+    else if (p.etb_choose_color)
     {
         const int col = LandTapCastColor(state, src);
         if (col < 0 || col >= 5) { return out; }
@@ -12673,7 +12674,13 @@ static ManaPool LandPutCrossCredit(const GameState& state, const Action& src, co
     for (int k = 0; k < bf; ++k)
     {
         const CardDefinition* d = pick[static_cast<std::size_t>(k)];
-        if (d != nullptr && LandTapBonusQualifies(state, p, c, me, me, *d, nullptr)) { out.Add(c, p.land_tap_bonus); }
+        if (d == nullptr || !LandTapBonusQualifies(state, p, c, me, me, *d, nullptr)) { continue; }
+        if (p.land_tap_bonus_same_as_land)
+        {
+            // A fetchland is no mana source: its `produces` is a proxy (LandTapMirrorBonus).
+            if (d->params.fetch_land_types.empty()) { AddLandTapMirror(out, state, me, *d, nullptr, p.land_tap_bonus, -1); }
+        }
+        else { out.Add(c, p.land_tap_bonus); }
     }
     return out;
 }
@@ -14260,6 +14267,8 @@ static std::string FsPlanText(const TurnSolver::Plan& p)
                : a.chosen_x == 2 ? "[indestructible]"
                : a.chosen_x == 3 ? "[double strike]" : "[mode?]";
         }
+        else if (a.def != nullptr && !a.def->params.exile_all_modes.empty())
+        { s += "[" + ExileAllModesText(*a.def, a.chosen_x) + "]"; }
         else if (a.card_name.str() == "Expropriate")
         { s += a.chosen_x ? "[vote time]" : "[vote money]"; }
         else if (a.chosen_x > 0) { s += "(x" + std::to_string(a.chosen_x) + ")"; }
@@ -20865,6 +20874,8 @@ static int EvalCard(const CardDefinition& def, const GameState& state, int chose
     // payoff -- the Doom Blade / Unexpectedly Absent removal precedent. Ordering and the greedy leaf only; the
     // plan's real value is the rollout board. Param-gated.
     if (def.params.destroy_opp_creatures_planeswalkers) { return 0; }
+    // Farewell / Merciless Eviction: the same (the passive opponent has nothing whose exile is worth a clock tick).
+    if (!def.params.exile_all_modes.empty()) { return 0; }
     // Overwhelming Stampede: this turn's extra combat damage -- X (the greatest power among our creatures, read the
     // way the resolution reads it) on each creature that can attack now. A scoring term for the cast ordering and
     // the greedy playout beyond the horizon only (nothing is removed; inert at an unlimited budget); without it the
@@ -51329,7 +51340,9 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 {
                     xs = ResolveProvider(state).XCandidates(state, def, dmax);
                     const int opp_life = state.players[static_cast<std::size_t>(1 - state.active_player_index)].life;
-                    const int lethal = opp_life <= 0 ? 0 : (opp_life + heads - 1) / heads;
+                    // Per point of X every head loses XDrainPerHead(1) (Debt to the Deathless: 2).
+                    const int per_x  = heads * XDrainPerHead(def, 1);
+                    const int lethal = opp_life <= 0 ? 0 : (opp_life + per_x - 1) / per_x;
                     std::vector<int> kept;
                     bool any_lethal = false;
                     for (int x : xs) { if (x >= lethal) { any_lethal = true; } else { kept.push_back(x); } }
@@ -51347,10 +51360,11 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     c.generic = std::max(0, c.generic + x * dpips - XCastGenericDiscount(def, state, x));
                     a.cost           = c;
                     a.chosen_x       = x;
-                    a.eval           = x * heads * 100;   // ordering only: the DirectDamage scale (100 per point)
+                    const int loss   = XDrainPerHead(def, x) * heads;
+                    a.eval           = loss * 100;   // ordering only: the DirectDamage scale (100 per point)
                     // Face LIFE LOSS: the win projection (direct_dmg) reads it exactly as face damage -- nothing in a
                     // goldfish prevents loss but not damage, and the opponent's life is the win test either way.
-                    a.direct_damage  = x * heads;
+                    a.direct_damage  = loss;
                     a.is_noncreature = true;
                     a.card_mv        = def.card.m_mana_cost.ManaValue();
                     actions.push_back(std::move(a));
@@ -54475,6 +54489,20 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     ? 6 * gamesetup::OpponentHeads() : 0;
                 variant.eval += still_winning ? (stop >= 3 ? 900 : stop == 2 ? 600 : 300) : 0;
                 actions.push_back(std::move(variant));
+            }
+            continue;
+        }
+        if (!def.params.exile_all_modes.empty())
+        {
+            // FAREWELL / MERCILESS EVICTION: one variant per legal set of modes (chosen_x = the mask), sharing the hand
+            // slot. The provider may decline the autonomous cast (OffersExileAllModesCast); a human sees every set.
+            if (!HumanPlayActive() && !DecisionUnpruned(UnprunedGate::UACast)
+                && !ResolveProvider(state).OffersExileAllModesCast(state, def)) { continue; }
+            for (int m : ExileAllModeMasks(def))
+            {
+                Action v = a;
+                v.chosen_x = m;
+                actions.push_back(std::move(v));
             }
             continue;
         }
@@ -80436,7 +80464,8 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
             static const bool s_filter_c = EnvOn("MTG_PREPAY_FILTER_C_PHYS", true); // DEFAULT ON; =0 disables
             const bool filter_c = s_filter_c && bd->params.is_filter && !bd->params.filter_no_free_colorless;
             if (!counter_gated_c && !costly_c && !filter_c && (!has_c || colours == 0x1Fu)) { continue; }
-            const int y = LandAuraColorMask(state, bp) != 0 ? ManaProducedPerTap(*bd)
+            // (A mirrored bonus -- Mirari's Wake -- is the tap's own type, so it counts with the printed yield.)
+            const int y = LandAuraColorMask(state, bp) != 0 ? ManaProducedPerTap(*bd) + LandTapMirrorBonus(state, state.active_player_index, *bd, &bp)
                                                             : PermanentManaYield(state, bp, *bd);
             pure += (y >= 0 ? y : ManaProducedPerTap(*bd));
         }
@@ -92081,8 +92110,14 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         {
             // Exsanguinate (shared helper -- executor twin in EffectHandler's Custom-spell resolution, lockstep):
             // each opponent loses X, we gain the life lost.
-            DrainEachOpponent(state, state.active_player_index, chosen_x,
+            DrainEachOpponent(state, state.active_player_index, XDrainPerHead(def, chosen_x),
                               def.card.m_name.str() + " (X=" + std::to_string(chosen_x) + ")");
+        }
+        else if (!def.params.exile_all_modes.empty())
+        {
+            // Farewell / Merciless Eviction (shared helper -- executor twin in EffectHandler's Custom-spell
+            // resolution, lockstep): chosen_x is the mode mask.
+            ResolveExileAllModes(state, state.active_player_index, def, chosen_x);
         }
         else if (def.params.destroy_opp_creatures_planeswalkers)
         {
@@ -100934,6 +100969,7 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                     // ...and how many of its draw picks the OPPONENT takes (0 = all ours: no bytes)
                     if (act.draw_target != 0) { w.Put("/O"); w.Int(act.draw_target); }
                 }
+                if (d && !d->params.exile_all_modes.empty()) { w.Put("#EM"); w.Int(act.chosen_x); }
                 if (d && d->params.boros_charm_modal)
                 { w.Put("#BC"); w.Int(act.chosen_x); w.Put('/'); w.Int(act.enchant_target); }
                 if (d && d->params.tooth_and_nail)
@@ -108122,6 +108158,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                             // the opponent's share of the draw picks (0 = all ours: no bytes)
                             if (act.draw_target != 0) { k += "/O"; k += std::to_string(act.draw_target); }
                         }
+                        if (cd && !cd->params.exile_all_modes.empty()) { k += "#EM"; k += std::to_string(act.chosen_x); }
                         if (cd && cd->params.boros_charm_modal)
                         { k += "#BC"; k += std::to_string(act.chosen_x); k += '/'; k += std::to_string(act.enchant_target); }
                         if (cd && cd->params.tooth_and_nail)
@@ -166803,6 +166840,12 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
                            target, a.card_name, "borostarget", a.enchant_target);
                 }
             }
+            else if (mdef && !mdef->params.exile_all_modes.empty())
+            {
+                // Farewell / Merciless Eviction: chosen_x is a mode mask, never an X.
+                const std::string mode = "Exile all " + ExileAllModesText(*mdef, a.chosen_x);
+                addSub(a.card_name + " " + mode, a.card_name + " modes", mode, a.card_name, "modal");
+            }
             else if (mdef && mdef->params.expropriate_vote)
             {
                 // Expropriate uses chosen_x for a VOTE and enchant_target for a
@@ -168925,7 +168968,7 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
                     n = std::max(0, n - amt);
                 }
                 else { lgeneric = std::max(0, lgeneric - amt); }
-                if (LandAuraBonus(g, p) > 0) { LandAuraAddToPool(g.floating_mana, g, p); }
+                if (LandAuraBonus(g, p) > 0) { LandAuraAddToPool(g.floating_mana, g, p, nullptr, static_cast<int>(pick)); }
                 ++taps;
             }
         };

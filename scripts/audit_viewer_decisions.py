@@ -1851,6 +1851,7 @@ INERT_PARAMS = {
     "land_tap_bonus_basic": "land-tap bonus qualifying detail (rides land_tap_bonus)",
     "land_tap_bonus_produces": "land-tap bonus colour, or Gauntlet's colour MENU (the pick rides etb_choose_color -> choose_color)",
     "land_tap_bonus_same_color": "land-tap bonus qualifying detail (rides land_tap_bonus)",
+    "land_tap_bonus_same_as_land": "Mirari's Wake -- the added mana is a type THAT TAP made, so the tap face the player picks fixes it (no separate decision while no land makes two types in one tap)",
     "land_tap_bonus_you_only": "land-tap bonus controller filter (rides land_tap_bonus)",
     # Gauntlet of Power's "Creatures of the chosen color get +1/+1": a static P/T anthem keyed on the
     # colour locked at entry (the choose_color decision); the anthem itself takes no decision.
@@ -2551,6 +2552,12 @@ MAINPHASE_PARAMS = {
     "x_damage_each_creature_and_player": "Rolling Earthquake -- X = a main_phase plan variant (chosen_x, full 0..max range); an untargeted symmetric sweep, so nothing else to choose",
     # Exsanguinate (Shades 2026-12-14): X is a main_phase PLAN VARIANT (chosen_x), every legal X 0..max in human play.
     "x_drain_each_opponent": "Exsanguinate -- X = a main_phase plan variant (chosen_x, full 0..max range in human play); 'each opponent' is untargeted, nothing else to choose",
+    # Debt to the Deathless (Panglacial Ramp 2026-12-25): the drain's factor of two; X itself is x_drain_each_opponent's.
+    "x_drain_multiplier": "Debt to the Deathless -- life lost per X (rides x_drain_each_opponent; no decision)",
+    # Farewell / Merciless Eviction: the mode set is a main_phase PLAN VARIANT (chosen_x = mask; the `modal` sub).
+    "exile_all_modes": "Farewell / Merciless Eviction -- the chosen mode(s) = main_phase plan variants (chosen_x mask, every legal set offered in human play, 'modal' sub in the choose dialog); untargeted, nothing else to choose",
+    "exile_all_modes_min": "fewest modes (rides exile_all_modes)",
+    "exile_all_modes_max": "most modes (rides exile_all_modes)",
     # In Garruk's Wake (Shades 2026-12-14): untargeted, mandatory -- casting it is the only choice.
     "destroy_opp_creatures_planeswalkers": "In Garruk's Wake -- an untargeted destroy-all of the opponent's creatures and planeswalkers; casting it is the main_phase choice, nothing else to choose",
     # Toxic Deluge (Black Drain, 2026-12-04): X is LIFE, not mana -- a main_phase PLAN VARIANT (chosen_x, the
@@ -3046,6 +3053,8 @@ def modeled_tokens(card):
         t.add("modal")
     if p.get("boros_charm_modal"):
         t.update({"modal", "target"})
+    if p.get("exile_all_modes"):
+        t.add("modal")
     # Kitesail Larcenist: "for each player, choose up to one other target artifact or creature" IS
     # the treasurify choice (human play: the treasurify board-pick chooser on BOTH sides; the own side
     # is a searched chosen_x plan variant only in autonomous play),
