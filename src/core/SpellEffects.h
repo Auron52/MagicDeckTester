@@ -3978,7 +3978,17 @@ inline bool TutorNumericFilterOk(const Card& card, const CardParams& pp)
     if (pp.tutor_max_mv >= 0 && card.m_mana_cost.ManaValue() > pp.tutor_max_mv) { return false; }
     // Transmute's "a card with the same mana value as this card" (Dimir House Guard). Only ever set
     // on ApplyTransmute's synthesized params -> byte-identical for every card-backed tutor.
-    if (pp.tutor_exact_mv >= 0 && card.m_mana_cost.ManaValue() != pp.tutor_exact_mv) { return false; }
+    // E48 (W1-6): a card in the library has its OFF-STACK mana value -- a split card's combined value (CR 709.4:
+    // Expansion // Explosion is 6, Commit // Memory 10), not the cast half's printed cost the entry carries. Same read
+    // as ZoneManaValue (defined below; inlined here). Only the exact-MV conjunct looks the definition up, so every
+    // non-transmute tutor is untouched; a transmute moves only when the library holds a split card.
+    if (pp.tutor_exact_mv >= 0)
+    {
+        const CardDefinition* xd = CardDatabase::Instance().LookupCached(card);
+        const int zmv = (xd != nullptr && xd->params.split_combined_mana_value > 0)
+            ? xd->params.split_combined_mana_value : card.m_mana_cost.ManaValue();
+        if (zmv != pp.tutor_exact_mv) { return false; }
+    }
     if (pp.tutor_max_toughness >= 0
         && (!card.m_toughness.has_value()
             || card.m_toughness.value() > pp.tutor_max_toughness)) { return false; }
