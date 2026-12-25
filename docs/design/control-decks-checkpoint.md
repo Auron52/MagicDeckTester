@@ -443,3 +443,8 @@ Plan:
   (trigger response windows S1/G2/G3 + E26 umbra, E27 reveal publicity, E28 Ward; base d79a583d9). Attackable walkers
   need no port (already in 2fb1076b4, checked 12-24 12:20). Left for after R3: R4 split wire, R5 uncap, R9 viewer,
   R9b, H0-H6 hold-vs-deploy.
+- **wip/w3-r3 done** (75a87f5c0; new src/duel/DuelExchange.{h,cpp}; GenericWindowY + FovCounterStep on the exchange at
+  cap 2; R3b: Force-rooted exchange, Chain copy-backs as follow-ups, S1 trigger points closed (every deck returns 0);
+  transposition memo; `[duel-exch-census]`; 300-seed randomized unit test exchange vs SearchResponse). Expected
+  movement: none (cap-2 identity argued, D gate is the check). D4 per-decider pricing wired but OFF until R5 (design
+  question surfaced). Sizes hand-computed: Player 240, GameState 1944. R4 (split wire) + R5 (uncap) next, on top.
