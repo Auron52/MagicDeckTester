@@ -11771,6 +11771,7 @@ inline std::uint64_t ActSig(const Action& a)
     if (a.emerge) { MixA(h, 0xE3E6ull + static_cast<std::uint64_t>(a.soulfire_own_targets)); }   // emerge + its victim (set-gated)
     if (a.dies_tuck != 0) { MixA(h, 0xD1E5ull + static_cast<std::uint64_t>(a.dies_tuck)); }   // Ilharg's death may (set-gated)
     if (a.legend_keep != 0) { MixA(h, 0x1E6Cull + static_cast<std::uint64_t>(a.legend_keep)); }   // CR 704.5j keep (set-gated)
+    if (!a.exchange_pin.empty()) { MixA(h, 0xE7C4ull ^ static_cast<std::uint64_t>(std::hash<std::string>{}(a.exchange_pin.str()))); }   // P27 (set-gated)
     return h;
 }
 struct Seen { const GameState* obj; bool verdict; int kind; };
@@ -14524,7 +14525,7 @@ struct KH { std::size_t operator()(const K& k) const { return static_cast<std::s
 struct Entry { bool verdict = false; std::vector<Action> acts; long long work[workctr::kKinds] = {}; unsigned long long cp_reads = 0; };
 constexpr std::size_t kMaxBytes = std::size_t{32} << 20;   // per thread: stored Actions, approximated by sizeof
 // VERIFY diagnostic: per-field census of EVERY Action member on an action difference (declaration order).
-#define SPSX_FIELDS(X) X(kind) X(steal_spec) X(card_name) X(hand_index) X(equiv_tag) X(equiv_ord) X(cost) X(sacrifice_land) X(discard_lands) X(vial_bf_index) X(dig_sacrifice) X(land_face) X(land_fetch_target) X(land_rad_mode) X(land_from_top) X(land_from_gy) X(cast_from_top) X(alt_cost) X(awaken) X(alt_lifegain) X(tutor_target) X(ability_mode) X(ritual_float) X(rock_mana) X(chosen_x) X(splice_count) X(splice_pack) X(asc_copies) X(chosen_float_color) X(sac_source_id) X(sac_victim_id) X(needs_cast_mask) X(victim_name) X(discard_name) X(sac_count) X(pooled_sac) X(vamp_casts_needed) X(madness_choice) X(madness_arm) X(madness_mv) X(madness_target) X(convoke_plan_pip) X(convoke_plan_other) X(player_target) X(dies_tuck) X(legend_keep) X(scry_pin) X(gy_cast_source_id) X(gy_exile_mode) X(loyalty_ability) X(free_cast) X(phyrexian_life) X(twobrid_colored) X(convoke_green) X(convoke_other) X(soulfire_own_targets) X(mint_gain) X(mint_hand_magnet) X(mint_magnet) X(crackle_targets) X(max_casts_after) X(enchant_target) X(trick_hand_target) X(trick_put_target) X(attach_equip_id) X(draw_target) X(attach_equip_hand) X(attach_equip_hand_ord) X(evoke) X(emerge) X(adventure) X(bestow) X(kicked) X(face_down) X(trick_redirect) X(cont_pins) X(ponder_keep) X(devour_count) X(seed_pay_split) X(replicate_count) X(remand_by) X(remand_slot) X(remand_chain_by) X(pitch_name) X(pitch_slot) X(eval) X(direct_damage) X(is_noncreature) X(card_mv) X(vial_attack_power) X(haste_attack_power) X(haste_rider_hand) X(cond_artifact_haste_power) X(adds_durable_artifact) X(haste_prowess) X(is_draw) X(has_spectacle) X(is_draw_until_nonland) X(discard_land_damage) X(ripple_pinned) X(ripple_reveals) X(ripple_take_cap) X(ripple_mask) X(ripple_decline) X(ripple_free_tutor) X(ripple_free_victim) X(ripple_granter_req) X(ripple_chain_float) X(def) X(breakpoint_casts) X(rec_mana_casts) X(rec_pump_target) X(rec_payment_traits) X(rec_line_hold) X(rec_bp_ord)
+#define SPSX_FIELDS(X) X(kind) X(steal_spec) X(card_name) X(hand_index) X(equiv_tag) X(equiv_ord) X(cost) X(sacrifice_land) X(discard_lands) X(vial_bf_index) X(dig_sacrifice) X(land_face) X(land_fetch_target) X(land_rad_mode) X(land_from_top) X(land_from_gy) X(cast_from_top) X(alt_cost) X(awaken) X(alt_lifegain) X(tutor_target) X(ability_mode) X(ritual_float) X(rock_mana) X(chosen_x) X(splice_count) X(splice_pack) X(asc_copies) X(chosen_float_color) X(sac_source_id) X(sac_victim_id) X(needs_cast_mask) X(victim_name) X(discard_name) X(sac_count) X(pooled_sac) X(vamp_casts_needed) X(madness_choice) X(madness_arm) X(madness_mv) X(madness_target) X(convoke_plan_pip) X(convoke_plan_other) X(player_target) X(dies_tuck) X(legend_keep) X(exchange_pin) X(scry_pin) X(gy_cast_source_id) X(gy_exile_mode) X(loyalty_ability) X(free_cast) X(phyrexian_life) X(twobrid_colored) X(convoke_green) X(convoke_other) X(soulfire_own_targets) X(mint_gain) X(mint_hand_magnet) X(mint_magnet) X(crackle_targets) X(max_casts_after) X(enchant_target) X(trick_hand_target) X(trick_put_target) X(attach_equip_id) X(draw_target) X(attach_equip_hand) X(attach_equip_hand_ord) X(evoke) X(emerge) X(adventure) X(bestow) X(kicked) X(face_down) X(trick_redirect) X(cont_pins) X(ponder_keep) X(devour_count) X(seed_pay_split) X(replicate_count) X(remand_by) X(remand_slot) X(remand_chain_by) X(pitch_name) X(pitch_slot) X(eval) X(direct_damage) X(is_noncreature) X(card_mv) X(vial_attack_power) X(haste_attack_power) X(haste_rider_hand) X(cond_artifact_haste_power) X(adds_durable_artifact) X(haste_prowess) X(is_draw) X(has_spectacle) X(is_draw_until_nonland) X(discard_land_damage) X(ripple_pinned) X(ripple_reveals) X(ripple_take_cap) X(ripple_mask) X(ripple_decline) X(ripple_free_tutor) X(ripple_free_victim) X(ripple_granter_req) X(ripple_chain_float) X(def) X(breakpoint_casts) X(rec_mana_casts) X(rec_pump_target) X(rec_payment_traits) X(rec_line_hold) X(rec_bp_ord)
 inline constexpr const char* kFieldNames[] = {
 #define SPSX_NAME(f) #f,
 SPSX_FIELDS(SPSX_NAME)
@@ -23453,6 +23454,7 @@ static std::uint64_t ActionFoldSig(const Action& a)
     if (a.emerge) { FoldMix(h, 0xE3E6ull); }   // emerge cast (Decimator): set-gated (else unchanged)
     if (a.dies_tuck != 0) { FoldMix(h, 0xD1E5ull + static_cast<std::uint64_t>(a.dies_tuck)); }   // Ilharg's death may (I5b)
     if (a.legend_keep != 0) { FoldMix(h, 0x1E6Cull + static_cast<std::uint64_t>(a.legend_keep)); }   // CR 704.5j keep (I5b-4)
+    if (!a.exchange_pin.empty()) { FoldMix(h, 0xE7C4ull ^ static_cast<std::uint64_t>(std::hash<std::string>{}(a.exchange_pin.str()))); }   // P27 (set-gated)
     FoldMix(h, static_cast<std::uint64_t>(a.ponder_keep));
     FoldMix(h, static_cast<std::uint64_t>(a.replicate_count));
     FoldMix(h, static_cast<std::uint64_t>(a.devour_count));   // Mycoloth: k is a searched axis
@@ -31570,6 +31572,9 @@ static thread_local int g_loam_probe_depth = -1;
 // plan prefix is replayed to Sin's entry, filled there with the live subset list (CounterHarvestSubsets).
 static thread_local std::vector<std::string>* g_harvest_probe_offer = nullptr;
 static thread_local int g_harvest_probe_depth = -1;
+// P27 (Confusion in the Ranks): the exchange fan's probe -- the same shape (AppendSubdecisionAxes; apply_one arms it).
+static thread_local std::vector<std::string>* g_exchange_probe_offer = nullptr;
+static thread_local int g_exchange_probe_depth = -1;
 
 static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool is_pre_combat,
                             std::vector<Action>* out_breakpoint = nullptr,
@@ -33310,6 +33315,7 @@ static uint64_t BpCandFingerprint(const TurnSolver::Plan& p, int blind = kBlindN
              | (static_cast<uint64_t>(a.alt_cost) << 2) | (static_cast<uint64_t>(a.dig_sacrifice) << 3));
         fold(static_cast<uint64_t>(a.chosen_x + 7) * 31 + static_cast<uint64_t>(a.splice_count));
         if (!a.splice_pack.empty()) { folds(a.splice_pack.str()); }   // P19 (set-gated)
+        if (!a.exchange_pin.empty()) { folds(a.exchange_pin.str()); }   // P27 (set-gated)
         if (a.asc_copies >= 0) { fold(0xA5C0ull + static_cast<uint64_t>(a.asc_copies)); }   // P19 (set-gated)
         fold(static_cast<uint64_t>(a.sac_source_id) * 131 + static_cast<uint64_t>(a.sac_victim_id));
         fold(static_cast<uint64_t>(a.sac_count) * 17 + static_cast<uint64_t>(a.discard_lands));
@@ -33712,6 +33718,7 @@ static std::string ExactFalseActionDiff(const Action& x, const Action& y)
     { add("dies_tuck", std::to_string(static_cast<int>(x.dies_tuck)), std::to_string(static_cast<int>(y.dies_tuck))); }
     if (x.legend_keep != y.legend_keep)
     { add("legend_keep", std::to_string(static_cast<int>(x.legend_keep)), std::to_string(static_cast<int>(y.legend_keep))); }
+    if (!(x.exchange_pin == y.exchange_pin)) { add("exchange_pin", x.exchange_pin.str(), y.exchange_pin.str()); }   // P27
     if (x.emerge != y.emerge)
     { add("emerge", std::to_string(static_cast<int>(x.emerge)), std::to_string(static_cast<int>(y.emerge))); }
     if (x.pitch_name != y.pitch_name)
@@ -63406,6 +63413,40 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         }
     }
 
+    // P27 CONFUSION IN THE RANKS: WHICH PERMANENT AN EXCHANGE TAKES IS SEARCHED. A permanent cast that may cause exchange
+    // triggers -- an exchange watcher is on the battlefield or in our hand (castable earlier in the same plan), or the
+    // card is one itself (it triggers on its own entry) -- is marked "X?"; AppendSubdecisionAxes' exchange fan replays
+    // each plan to that entry and clones it once per distinct OUTCOME (ExchangeOutcomeOffers). Over-marking is harmless:
+    // an entry with no trigger offers nothing and the plan keeps the empty pin "X" (no width). Same decision-space gate
+    // and human-play rule as the harvest marker above. Stamp-gated: one bit test for every deck without the card.
+    if (ExchangeWatcherStamped(state) && (g_search_candidate_enum || g_condemn_root_turn < 0) && !HumanPlayActive())
+    {
+        const int me = state.active_player_index;
+        bool watcher = false;
+        for (const Permanent& w : state.battlefield)
+        {
+            const CardDefinition* wd = w.def_absent ? nullptr : CardDatabase::Instance().LookupCached(w.card);
+            if (wd != nullptr && wd->params.enters_exchange_control_shared_type && !ExchangeCrossSideDeferred(w))
+            { watcher = true; break; }
+        }
+        for (std::size_t hi = 0; !watcher && hi < state.players[static_cast<std::size_t>(me)].hand.size(); ++hi)
+        {
+            const CardDefinition* hd = CardDatabase::Instance().LookupCached(state.players[static_cast<std::size_t>(me)].hand[hi]);
+            if (hd != nullptr && hd->params.enters_exchange_control_shared_type) { watcher = true; }
+        }
+        static const InternedName kXUnresolved(kExchangeUnresolved);
+        for (std::size_t i = 0; i < actions.size(); ++i)
+        {
+            Action& a = actions[i];
+            if (a.kind != Action::Kind::CastFromHand || a.def == nullptr || !a.exchange_pin.empty()) { continue; }
+            if (!a.def->card.IsPermanentCard() || a.def->card.IsLand()) { continue; }
+            if (!watcher && !a.def->params.enters_exchange_control_shared_type) { continue; }
+            if (!a.remand_by.empty() && a.remand_chain_by.empty() && !a.def->params.cant_be_countered)
+            { continue; }   // a Remanded cast never enters
+            a.exchange_pin = kXUnresolved;
+        }
+    }
+
     // THE UNTAP LOOP'S KILL FOLD (chunk C2b): only inside BpDeriveContinuationList's kill derivation --
     // admit the payoff's kill action alone (see that function for the dominance argument).
     if (g_untap_loop_kill_only != 0)
@@ -85014,6 +85055,14 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // against every creature (m_number 0) -- a systematic aura over-count vs the executor.
         const int cast_number = cast_card->m_number;
         const bool cast_public_known = cast_card->m_public_known;
+        // P27 (Confusion in the Ranks): this cast's searched exchange targets, keyed on its number (executor twin:
+        // AIEngine::CastSpellFromHand). The LIVE PROBE (AppendSubdecisionAxes' exchange fan): the first unresolved "X?"
+        // cast reached at the probed depth has its entry publish the outcomes of the board it meets.
+        ArmExchangePins(state, cast_number, riders.exchange_pin.str());
+        const ExchangeProbeScope _p27_probe(
+            (riders.exchange_pin == kExchangeUnresolved && g_exchange_probe_offer != nullptr
+             && g_apd_depth == g_exchange_probe_depth && g_exchange_probe_offer->empty()) ? g_exchange_probe_offer : nullptr,
+            cast_number);
         if (IsFireblastAlternative(def, tutor_target)
             && !PayFireblastAlternative(state, state.active_player_index, tutor_target)) { return; }
         if (IsWalkBuyback(def, tutor_target)
@@ -85496,6 +85545,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             rec.player_target      = static_cast<std::int8_t>(cast_player_target);
             rec.dies_tuck          = riders.dies_tuck;   // Ilharg's death "may" (I5b): the replay pins the same answer
             rec.legend_keep        = riders.legend_keep;   // ...and the CR 704.5j keep (I5b item 4)
+            rec.exchange_pin       = riders.exchange_pin;  // ...and P27's searched exchange targets
             rec.scry_pin           = riders.scry_pin;      // ...and a trick's own searched scry (step 9d)
             rec.splice_pack        = riders.splice_pack;   // P19: the splice pack (CastRiders::Of reads it back)
             rec.asc_copies         = riders.asc_copies;    // ...and Pyromancer Ascension's accepted copies
@@ -95170,6 +95220,7 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 if (d && d->params.emerge_cost.has_value()) { w.Put(act.emerge ? "#EM1" : "#EM0"); }   // Decimator (I4)
                 if (DiesTuckTagLive(p.actions, act)) { w.Put((act.dies_tuck & 1) ? "#DT1" : "#DT2"); }   // Ilharg's death (I5b)
                 if (act.legend_keep != 0) { w.Put(act.legend_keep == 1 ? "#LK1" : "#LK2"); }   // CR 704.5j keep (I5b-4)
+                if (!act.exchange_pin.empty()) { w.Put("#XC"); w.Put(act.exchange_pin); }   // P27 exchange targets (set-gated)
                 if (!act.pitch_name.empty()) { w.Put("#EX"); w.Put(act.pitch_name); }   // PITCH EVOKE (Fury)
                 if (d && d->params.etb_return_gy_to_hand) { w.Put("#G"); w.Put(act.tutor_target); }
                 if (d && d->params.etb_grant_flashback_instant_sorcery) { w.Put("#SN"); w.Put(act.tutor_target); }   // P5 Snapcaster
@@ -101102,6 +101153,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         // Ilharg's death "may" (I5b item 3): tuck / leave are DISTINCT plans where the rider is live.
                         if (DiesTuckTagLive(p.actions, act)) { k += ((act.dies_tuck & 1) ? "#DT1" : "#DT2"); }
                         if (act.legend_keep != 0) { k += (act.legend_keep == 1 ? "#LK1" : "#LK2"); }   // CR 704.5j keep
+                        if (!act.exchange_pin.empty()) { k += "#XC" + act.exchange_pin.str(); }   // P27 exchange targets
                         // PITCH EVOKE (Fury): WHICH card the evoke exiles -- distinct plans.
                         // Only a pitch variant carries it, so no existing deck moves.
                         if (!act.pitch_name.empty()) { k += "#EX" + act.pitch_name.str(); }
@@ -115802,6 +115854,66 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         }
     }
 
+    // P27 CONFUSION IN THE RANKS' EXCHANGE FAN: the harvest fan's twin. Which permanent each exchange trigger takes is
+    // chosen as the entrant ENTERS (its targets up front, CR 603.3d), so each plan carrying an unresolved "X?" cast is
+    // replayed on a copy under the probe (apply_one arms it for the first such cast reached; FireExchangeWatchersFor
+    // publishes the live outcome offers of the board the entry meets -- after every earlier cast of the plan) and cloned
+    // once per offer. A plan whose entry offers nothing (no trigger, no legal target, the cast never reached) gets the
+    // empty pin "X" -- no sentinel escapes enumeration. Searched, never picked: every distinct outcome is a plan (the
+    // outcome fold and the provider's strict-dominance fold are sound).
+    if (!HumanPlayActive() && g_exchange_probe_offer == nullptr)
+    {
+        bool has_exchange = false;
+        for (const auto& p : all)
+        {
+            for (const Action& a : p.actions)
+            { if (a.kind == Action::Kind::CastFromHand && a.exchange_pin == kExchangeUnresolved) { has_exchange = true; break; } }
+            if (has_exchange) { break; }
+        }
+        if (has_exchange)
+        {
+            if (pb_lazy && pb_lazy->active) { PbLazyMaterialize(all, *pb_lazy); }
+            static const InternedName kXNone("X");
+            std::vector<TurnSolver::Plan> expanded;
+            std::reverse(all.begin(), all.end());
+            std::vector<TurnSolver::Plan> work = std::move(all);
+            while (!work.empty())
+            {
+                TurnSolver::Plan p = std::move(work.back()); work.pop_back();
+                const auto unresolved = std::find_if(p.actions.begin(), p.actions.end(), [](const Action& a)
+                { return a.kind == Action::Kind::CastFromHand && a.exchange_pin == kExchangeUnresolved; });
+                if (unresolved == p.actions.end()) { expanded.push_back(std::move(p)); continue; }
+                std::vector<std::string> offer;
+                GameState copy = state;
+                {
+                    RevealLogPause quiet;
+                    struct ProbeScope
+                    {
+                        std::vector<std::string>* saved_offer;
+                        int saved_depth;
+                        explicit ProbeScope(std::vector<std::string>& out)
+                            : saved_offer(g_exchange_probe_offer), saved_depth(g_exchange_probe_depth)
+                        { g_exchange_probe_offer = &out; g_exchange_probe_depth = g_apd_depth + 1; }
+                        ~ProbeScope()
+                        { g_exchange_probe_offer = saved_offer; g_exchange_probe_depth = saved_depth; }
+                    } probe(offer);
+                    ApplyPlanDirect(copy, p, is_pre_combat);
+                }
+                if (offer.empty())
+                { unresolved->exchange_pin = kXNone; expanded.push_back(std::move(p)); continue; }
+                const std::size_t index = static_cast<std::size_t>(unresolved - p.actions.begin());
+                for (auto it = offer.rbegin(); it != offer.rend(); ++it)
+                {
+                    TurnSolver::Plan v = p;
+                    v.actions[index].exchange_pin = InternedName(*it);
+                    v.bp_wave0 = false;
+                    work.push_back(std::move(v));
+                }
+            }
+            all = std::move(expanded);
+        }
+    }
+
     // ---- LEGEND-KEEP TURN FAN (CR 704.5j; Boars LK, 2026-11-13) --------------------------------------------------
     // The routes I5b item 4 left to the provider: a legend rule no name-scoped rider decides (Action::legend_keep on a
     // cast, kAttackPutKeepNewBit on Ilharg's put) -- a legendary LAND drop beside a same-name land (The Grey Havens,
@@ -120253,6 +120365,11 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
             { mix(static_cast<std::uint64_t>(state.scripted_suspend_burn_targets[j] + 1)); }
         }
         if (state.eot_attack_draw_n != 0) { mix(0xE07D4A00ull + state.eot_attack_draw_n); }   // value-gated
+        if (state.scripted_exchange_entrant != 0)   // P27: a pending searched exchange (value-gated)
+        {
+            mix(0xE7C4E7ull + static_cast<std::uint64_t>(static_cast<std::uint32_t>(state.scripted_exchange_entrant)));
+            for (const std::int32_t t : state.scripted_exchange_targets) { mix(static_cast<std::uint64_t>(static_cast<std::uint32_t>(t)) + 1); }
+        }
         if (state.scripted_attack_choose_mode != -1)   // Elder Gargaroth's mode pin, value-gated
         { mix(0x6A26C000ull + static_cast<std::uint64_t>(static_cast<std::uint16_t>(state.scripted_attack_choose_mode))); }
         if (state.scripted_combat_dig != -1)   // Garruk's Harbinger's dig-rank pin, value-gated
@@ -125136,6 +125253,12 @@ static TranspositionTable::Key BuildDedupKeyBeforeLandSearchPins(const GameState
         if (pins[i] != -1)
         { Fold(k, 0x9e3779b97f4a7c15ULL ^ (static_cast<std::uint64_t>(i + 1) << 40)
                      ^ static_cast<std::uint64_t>(static_cast<std::uint32_t>(pins[i]))); }
+    }
+    // P27: a pending searched exchange (GameState::scripted_exchange_*; value-gated, its own tag).
+    if (state.scripted_exchange_entrant != 0)
+    {
+        Fold(k, 0xE7C4E7C4ull ^ static_cast<std::uint64_t>(static_cast<std::uint32_t>(state.scripted_exchange_entrant)));
+        for (const std::int32_t t : state.scripted_exchange_targets) { Fold(k, static_cast<std::uint64_t>(static_cast<std::uint32_t>(t)) + 1); }
     }
     // P17: the Defense of the Heart pin's extension past the fourth ordinal (value-gated: empty for every existing deck).
     if (!state.scripted_doth_put_ext.empty())
@@ -146481,6 +146604,7 @@ static TranspositionTable::Key BuildBreakpointKey(const GameState& state, bool i
     if (g_loam_probe_offer != nullptr) { Fold(k, 0x10A3B0BEull); }
     // Same for Sin's counter-harvest probe (the harvest fan runs only with no harvest probe open).
     if (g_harvest_probe_offer != nullptr) { Fold(k, 0x4A2B5E57ull); }
+    if (g_exchange_probe_offer != nullptr) { Fold(k, 0x4A2B5E58ull); }   // P27: a probe replay never shares a cache entry
     // The provider's own enumeration context (DecisionProvider::EnumerationContextKey; nonzero only where a
     // narrowing reads something besides the state -- the Gods Loam fan reads the search root).
     if (const std::uint64_t pc = ResolveProvider(state).EnumerationContextKey(state); pc != 0) { Fold(k, 0xEC0C7Eull); Fold(k, pc); }
@@ -149221,6 +149345,7 @@ static void BpVerifyStateSwap(const GameState& stored, const GameState& now, boo
     if (stored.scripted_fb_hold != now.scripted_fb_hold) { d += " scripted_fb_hold=" + std::to_string(static_cast<long long>(stored.scripted_fb_hold)) + "/" + std::to_string(static_cast<long long>(now.scripted_fb_hold)); }
     if (stored.scripted_fling_victim != now.scripted_fling_victim) { d += " scripted_fling_victim=" + std::to_string(static_cast<long long>(stored.scripted_fling_victim)) + "/" + std::to_string(static_cast<long long>(now.scripted_fling_victim)); }
     if (stored.scripted_grace_choice != now.scripted_grace_choice) { d += " scripted_grace_choice=" + std::to_string(static_cast<long long>(stored.scripted_grace_choice)) + "/" + std::to_string(static_cast<long long>(now.scripted_grace_choice)); }
+    if (stored.scripted_exchange_entrant != now.scripted_exchange_entrant || stored.scripted_exchange_targets != now.scripted_exchange_targets) { d += " scripted_exchange"; }   // P27
     if (stored.scripted_saga_target != now.scripted_saga_target) { d += " scripted_saga_target=" + std::to_string(static_cast<long long>(stored.scripted_saga_target)) + "/" + std::to_string(static_cast<long long>(now.scripted_saga_target)); }
     if (stored.scripted_tectonic_keep != now.scripted_tectonic_keep) { d += " scripted_tectonic_keep=" + std::to_string(static_cast<long long>(stored.scripted_tectonic_keep)) + "/" + std::to_string(static_cast<long long>(now.scripted_tectonic_keep)); }
     if (stored.scripted_tectonic_mode != now.scripted_tectonic_mode) { d += " scripted_tectonic_mode=" + std::to_string(static_cast<long long>(stored.scripted_tectonic_mode)) + "/" + std::to_string(static_cast<long long>(now.scripted_tectonic_mode)); }

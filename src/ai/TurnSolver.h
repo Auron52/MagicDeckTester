@@ -570,6 +570,13 @@ struct Action
     // matter). Rides CastRiders into both cast paths (a LegendKeepPinScope over the cast) and the executor's
     // StackEntry (the resolution); folded into plan_signature / ActSig / ActionFoldSig only when nonzero.
     std::int8_t legend_keep        = 0;
+    // P27 CONFUSION IN THE RANKS' EXCHANGE TARGETS (SpellEffects.h "THE CONTROL EXCHANGE CORE"): which permanent each
+    // exchange trigger THIS cast's entry causes takes. Empty = unpinned (DecisionProvider::ExchangeTargetPick, the
+    // playout policy) on every other action; "X?" = CollectActions' sentinel (decision space only), replaced by
+    // AppendSubdecisionAxes' probe fan with one "X<n>,..." per distinct outcome ("X" = the entry offers nothing). Rides
+    // CastRiders into both worlds' cast paths (ArmExchangePins -> GameState::scripted_exchange_*, keyed on the cast
+    // card's per-copy number); folded into plan_signature / ActSig / ActionFoldSig only when set.
+    InternedName exchange_pin;
     // A SPELL'S OWN SCRY (CardParams::cast_scry on a solo-target trick -- Loran's Escape's "Scry 1"; Stuffy Doll step
     // 9d, USER 2026-11-17: "It should be searched and typically overridden by a provider"): which candidate of
     // TopDispositionCandidates(Scry) the cast's scry takes at RESOLUTION. -1 = unpinned (the provider's disposition,
@@ -1322,6 +1329,10 @@ struct CastRiders
     // Action::legend_keep (CR 704.5j keep, Boars I5b item 4): installed as the legend-keep pin over the cast by both
     // worlds' cast paths, and stamped on the executor's StackEntry for the resolution.
     std::int8_t legend_keep    = 0;
+    // Action::exchange_pin (P27, Confusion in the Ranks): armed onto the GameState by both worlds' cast paths
+    // (ArmExchangePins, keyed on the cast card's number), so no StackEntry field is needed: the pins wait in the state
+    // until that card's entry consumes them.
+    InternedName exchange_pin;
     // Action::scry_pin (a spell's own searched scry, Loran's Escape): installed as a ScriptedTopChoice over the
     // trick's resolution by both worlds (rollout apply_one; executor StackEntry -> EffectHandler). -1 = unpinned.
     std::int16_t scry_pin      = -1;   // int16: per-instance own-ETB look digits (W1-1 E)
@@ -1349,6 +1360,7 @@ struct CastRiders
         r.emerge            = a.emerge;
         r.dies_tuck         = a.dies_tuck;
         r.legend_keep       = a.legend_keep;
+        r.exchange_pin      = a.exchange_pin;   // P27
         r.scry_pin          = a.scry_pin;
         r.face_down         = a.face_down;
         r.kick_count        = a.kick_count;

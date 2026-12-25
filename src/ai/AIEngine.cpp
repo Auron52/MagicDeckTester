@@ -11776,6 +11776,10 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     // The CR 704.5j keep (Action::legend_keep, Boars I5b item 4): pinned over the whole cast for any inline legend
     // rule; the spell's own resolution reads the StackEntry copy (EffectHandler::Resolve). Twin: apply_one's scope.
     LegendKeepPinScope _legend_keep(riders.legend_keep, hand_card_in.m_name.str());
+    // P27 (Confusion in the Ranks): the cast's searched exchange targets wait in the STATE, keyed on this card's number,
+    // until its entry consumes them (EffectHandler's resolution, after this returns). Lockstep twin: apply_one. Inert
+    // unless the plan pinned them.
+    ArmExchangePins(state, hand_card_number, riders.exchange_pin.str());
     m_last_cast_remanded = false;
     Player& ap = state.ActivePlayer();
     auto def = CardDatabase::Instance().LookupCached((*hand_card_p));

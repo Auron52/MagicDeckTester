@@ -768,7 +768,10 @@ static_assert(sizeof(Player) == 224,
 // GameState members together (W1-2, W1-3, P11 masks, P3 turn_player_locks, P5 flashback_grants, P14 / P15 deck
 // constants, P17 scripted_doth_put_ext, P7 aura_host_links, P18 / P19 / W1-5 additions). Each was classified on its
 // own branch (folded or a deck constant); nothing new was introduced by the merge itself.
-static_assert(sizeof(GameState) == 2000,   // control-injection lock bytes (Zombies marker and deck constants before)
+// P27 (control batch 5): +20 bytes, GameState::scripted_exchange_entrant + scripted_exchange_targets (int32 + 4 x int32,
+// after scripted_upkeep_land_search), FOLDED value-gated above and in the sim keys. COMPUTED, NOT BUILT: 2000 + 20 = 2020,
+// rounded to the struct's 8-byte alignment = 2024 if no hole absorbs it. INTEGRATOR: confirm at the first compile.
+static_assert(sizeof(GameState) == 2024,   // control-injection lock bytes (Zombies marker and deck constants before)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -1182,6 +1185,13 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
     // keeps a pinned rank 0 distinguishable from "no pin".
     if (s.scripted_saga_target >= 0)
     { fold(static_cast<std::uint64_t>(s.scripted_saga_target) + 1u); }
+    // P27 (Confusion in the Ranks): the cast's searched exchange targets wait in the state, keyed on the entrant, until
+    // its entry consumes them -- future-determining while set. Value-gated (0 in every game without the card), own tag.
+    if (s.scripted_exchange_entrant != 0)
+    {
+        fold(0xE7C4E7C4E7ull + static_cast<std::uint64_t>(static_cast<std::uint32_t>(s.scripted_exchange_entrant)));
+        for (const std::int32_t t : s.scripted_exchange_targets) { fold(static_cast<std::uint64_t>(static_cast<std::uint32_t>(t)) + 1u); }
+    }
     // Summon: Leviathan's live until-end-of-turn attack-draw instances (GameState::eot_attack_draw_n): set at the
     // draw step, read at declare-attackers -- future-determining within the turn. Value-gated with its own tag so
     // every deck without the card keeps its exact key.
