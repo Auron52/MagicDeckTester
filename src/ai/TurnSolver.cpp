@@ -113112,6 +113112,7 @@ struct Rec
 {
     int want  = 0;          // the first unpinned ordinal (the plan's pin count)
     int depth = -1;         // the g_apd_depth of the probe's ApplyPlanDirect
+    int scope = -1;         // the g_champion_scope_depth of the plan's own ScriptedProphetsChampion (ApplyPlanDirectBody)
     bool gap  = false;
     std::vector<Opt> seq;   // ordinals want, want + 1, ... in order
 };
@@ -113119,7 +113120,8 @@ static thread_local Rec* t_rec = nullptr;
 static void Note(int ordinal, int ranks, bool decline)
 {
     Rec* r = t_rec;
-    if (r == nullptr || r->gap || g_apd_depth != r->depth || ordinal < r->want) { return; }
+    if (r == nullptr || r->gap || g_apd_depth != r->depth || g_champion_scope_depth != r->scope
+        || ordinal < r->want) { return; }
     if (ordinal != r->want + static_cast<int>(r->seq.size()))
     { r->gap = true; wildpairfan::g_gaps.fetch_add(1, std::memory_order_relaxed); return; }
     r->seq.push_back(Opt{ ranks, decline });
@@ -121716,7 +121718,8 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 work.pop_back();
                 champprobe::Rec rec;
                 rec.want  = static_cast<int>(nd.plan.champion_pins.size());
-                rec.depth = g_apd_depth + 1;   // the probe's own ApplyPlanDirect
+                rec.depth = g_apd_depth + 1;            // the probe's own ApplyPlanDirect
+                rec.scope = g_champion_scope_depth + 1; // ...and the plan's own stream scope inside it
                 {
                     GameState copy = state;
                     RevealLogPause quiet;

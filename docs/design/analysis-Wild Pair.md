@@ -295,6 +295,7 @@ EffectHandler.cpp (SpellEffects.h / TypeProtection.h / Dominance.h via includes)
   probe (`g_champion_stream_probe`). The champion block PROBES each eligible plan (`WildPairProbePlan`; the damage-
   reflection probe-and-fan shape: `ApplyPlanDirect` on a copy under `RevealLogPause`, `champprobe::Scope`) and fans the
   real decision tree: each non-front option of each real choice is a child (prefix + fronts + option), probed in turn.
+  The probe records only ordinals of the plan's own apply depth AND own stream scope (`g_champion_scope_depth`).
   Exact, conditioned menus (a fetched Griselbrand raises no Rider event; the folded Dreadnought menu; the folded,
   snapshot-restricted Rider classes; the Emissary's folded menu); no product, no overflow, no eager path. One probe per
   tree node. The (b) pool fold and the Rider/Emissary width sub-points are moot (nothing is sized).

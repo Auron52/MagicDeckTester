@@ -16861,15 +16861,18 @@ inline std::vector<int> VoraciousFightTargets(const GameState& state, int contro
 inline thread_local const std::vector<int>* g_prophets_champion_pins = nullptr;
 inline thread_local int g_prophets_champion_cursor = 0;
 inline thread_local std::vector<int> g_prophets_active_champion_entries;
+// How many ScriptedProphetsChampion scopes are open (B6a): the champion probe accepts only ordinals of the plan's OWN
+// scope, never a nested scope's (a rollout or continuation inside the probed apply restarts the cursor at 0).
+inline thread_local int g_champion_scope_depth = 0;
 struct ScriptedProphetsChampion
 {
     const std::vector<int>* saved;
     int saved_cursor;
     explicit ScriptedProphetsChampion(const std::vector<int>& pins)
         : saved(g_prophets_champion_pins), saved_cursor(g_prophets_champion_cursor)
-    { g_prophets_champion_pins = pins.empty() ? nullptr : &pins; g_prophets_champion_cursor = 0; }
+    { g_prophets_champion_pins = pins.empty() ? nullptr : &pins; g_prophets_champion_cursor = 0; ++g_champion_scope_depth; }
     ~ScriptedProphetsChampion()
-    { g_prophets_champion_pins = saved; g_prophets_champion_cursor = saved_cursor; }
+    { g_prophets_champion_pins = saved; g_prophets_champion_cursor = saved_cursor; --g_champion_scope_depth; }
 };
 inline int ConsumeProphetsChampionPin()
 {
