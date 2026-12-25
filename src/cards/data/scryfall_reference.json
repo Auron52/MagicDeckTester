@@ -1530,6 +1530,15 @@
     "toughness": "1",
     "type_line": "Creature — Human Soldier"
   },
+  "Chandra Ablaze": {
+    "cmc": 6.0,
+    "keywords": [],
+    "mana_cost": "{4}{R}{R}",
+    "oracle_text": "+1: Discard a card. If a red card is discarded this way, Chandra deals 4 damage to any target.\n−2: Each player discards their hand, then draws three cards.\n−7: Cast any number of red instant and/or sorcery cards from your graveyard without paying their mana costs.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Planeswalker — Chandra"
+  },
   "Chandra's Incinerator": {
     "cmc": 6.0,
     "keywords": [
@@ -3117,6 +3126,17 @@
     "power": null,
     "toughness": null,
     "type_line": "Sorcery"
+  },
+  "Fiery Temper": {
+    "cmc": 3.0,
+    "keywords": [
+      "Madness"
+    ],
+    "mana_cost": "{1}{R}{R}",
+    "oracle_text": "Fiery Temper deals 3 damage to any target.\nMadness {R} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
   },
   "Figure of Destiny": {
     "cmc": 1.0,
@@ -4756,6 +4776,15 @@
     "toughness": null,
     "type_line": "Legendary Planeswalker — Jared"
   },
+  "Jaya Ballard, Task Mage": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{1}{R}{R}",
+    "oracle_text": "{R}, {T}, Discard a card: Destroy target blue permanent.\n{1}{R}, {T}, Discard a card: Jaya Ballard deals 3 damage to any target. A creature dealt damage this way can't be regenerated this turn.\n{5}{R}{R}, {T}, Discard a card: Jaya Ballard deals 6 damage to each creature and each player.",
+    "power": "2",
+    "toughness": "2",
+    "type_line": "Legendary Creature — Human Spellshaper"
+  },
   "Jetmir's Garden": {
     "cmc": 0.0,
     "keywords": [
@@ -6189,6 +6218,17 @@
     "toughness": "2",
     "type_line": "Creature — Human Monk"
   },
+  "Monument to Endurance": {
+    "cmc": 3.0,
+    "keywords": [
+      "Treasure"
+    ],
+    "mana_cost": "{3}",
+    "oracle_text": "Whenever you discard a card, choose one that hasn't been chosen this turn —\n• Draw a card.\n• Create a Treasure token.\n• Each opponent loses 3 life.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Artifact"
+  },
   "Moonrage Brute": {
     "cmc": 3.0,
     "keywords": [
@@ -7019,6 +7059,15 @@
     "toughness": null,
     "type_line": "Land"
   },
+  "Plargg, Dean of Chaos": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{1}{R}",
+    "oracle_text": "{T}, Discard a card: Draw a card.\n{4}{R}, {T}: Reveal cards from the top of your library until you reveal a nonlegendary, nonland card with mana value 3 or less. You may cast that card without paying its mana cost. Put all revealed cards not cast this way on the bottom of your library in a random order.",
+    "power": "2",
+    "toughness": "2",
+    "type_line": "Legendary Creature — Orc Shaman"
+  },
   "Plated Sliver": {
     "cmc": 1.0,
     "keywords": [],
@@ -7696,6 +7745,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Snow Land — Forest Island"
+  },
+  "Rings of Brighthearth": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{3}",
+    "oracle_text": "Whenever you activate an ability, if it isn't a mana ability, you may pay {2}. If you do, copy that ability. You may choose new targets for the copy.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Artifact"
   },
   "Risen Reef": {
     "cmc": 3.0,
@@ -10435,6 +10493,17 @@
     ],
     "mana_cost": "{G}",
     "oracle_text": "Kicker {G} (You may pay an additional {G} as you cast this spell.)\nTarget creature can't be the target of spells or abilities your opponents control this turn. If this spell was kicked, that creature gets +4/+4 until end of turn.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
+  },
+  "Violent Eruption": {
+    "cmc": 4.0,
+    "keywords": [
+      "Madness"
+    ],
+    "mana_cost": "{1}{R}{R}{R}",
+    "oracle_text": "Violent Eruption deals 4 damage divided as you choose among any number of targets.\nMadness {1}{R}{R} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)",
     "power": null,
     "toughness": null,
     "type_line": "Instant"
