@@ -394,6 +394,46 @@ TEST_CASE("P17 Well of Lost Dreams: X in cap..0 (cap = min(gained, payable, libr
     }
 }
 
+TEST_CASE("P17 no-greedy: a Well X menu past 128 entries is decided in digits, so every X is reachable")
+{
+    CHECK(WellXDigits(1) == 1);
+    CHECK(WellXDigits(kWellXDigitWidth) == 1);       // every real menu: one ordinal, byte-identical
+    CHECK(WellXDigits(kWellXDigitWidth + 1) == 2);
+    // 130 untapped Swamps, a 140-card library, 200 life gained: cap = 130, the menu X = 130 .. 0 has 131 entries. One
+    // ordinal (7-bit rank) used to clamp ranks 128..130 onto rank 127 (X = 3): X = 2, 1, 0 were unfindable.
+    auto board = []
+    {
+        GameState s = BaseP17(7);
+        PutP17(s, "Well of Lost Dreams", 21);
+        for (int k = 0; k < 130; ++k) { PutP17(s, "Swamp", 2000 + k); }
+        for (int k = 0; k < 130; ++k) { s.players[0].library.push_back(PhP17("Swamp", 3000 + k)); }
+        return s;
+    };
+    {
+        GameState s = board();
+        DothProbeScope probe;
+        DothUpkeepCursor cur;
+        bool paid = false;
+        P17ResolveWellTriggers(s, cur, 200, paid);
+        CHECK(probe.Read().n == 2);
+        CHECK(probe.Read().SizeAt(0) == 2);      // the high digit: block 0 (X 130..3) or block 1 (X 2..0)
+        CHECK(probe.Read().SizeAt(1) == 128);    // the low digit inside block 0
+        CHECK(cur.ord == 2);
+    }
+    struct Want { int hi, lo, x; };
+    for (const Want w : { Want{ 0, 0, 130 }, Want{ 0, 127, 3 }, Want{ 1, 0, 2 }, Want{ 1, 2, 0 } })
+    {
+        GameState s = board();
+        DothUpkeepCursor cur = CursorP17({ w.hi, w.lo });
+        bool paid = false;
+        P17ResolveWellTriggers(s, cur, 200, paid);
+        CHECK(cur.ord == 2);
+        CHECK(s.players[0].hand.size() == static_cast<std::size_t>(7 + w.x));
+        CHECK(TappedP17(s) == w.x);
+        CHECK(paid == (w.x > 0));
+    }
+}
+
 TEST_CASE("P17 the order axis: searched only with a Well and 2+ kinds; each order reachable")
 {
     // Land Tax + Ivory Tower + Well, no mana of ours (Well's X never a decision), the opponent on more lands.

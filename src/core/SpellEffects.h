@@ -39785,6 +39785,17 @@ inline bool P17OwnPermanent(const GameState& s, const Permanent& p)
     return p.controller_index == s.active_player_index && !p.def_absent
         && p.card.m_number < GameState::kDuelProjectionBase;
 }
+// P17 no-greedy closure: Well of Lost Dreams' X is decided in base-kWellXDigitWidth digits (P17WellXDecide, below), so a
+// menu past one ordinal's rank width is never cut. kWellXDigitWidth fits both the packed and the extension rank.
+constexpr int kWellXDigitWidth = kDothPinRankMask + 1;   // 128
+// The ordinals a Well X menu of `sz` entries takes (1 for every sz <= kWellXDigitWidth).
+inline int WellXDigits(int sz)
+{
+    int d = 1;
+    long long reach = kWellXDigitWidth;
+    while (reach < sz) { reach *= kWellXDigitWidth; ++d; }
+    return d;
+}
 // An UPPER bound on the decisions PerformP17UpkeepTriggers will put on the Defense of the Heart axis at the next upkeep
 // (a Land Tax pick per Land Tax, a Well X per gain per Well, one order choice per hand-reading trigger while a Well is
 // out), times the upkeep steps (Paradox Haze). Over-counting only opens a fan that learns width 1; 0 for every deck
@@ -39803,7 +39814,11 @@ inline int P17UpkeepDecisionBound(const GameState& s)
         if (d->params.upkeep_destroy_least_power_creature) { ++nodes; }   // P2's Porphyry Nodes: a tie pick each
     }
     if (taxes + gains + nodes == 0) { return 0; }
-    const int per_step = nodes + taxes + gains * wells + (wells > 0 ? taxes + gains : 0);
+    // A Well X is one ordinal per digit: X <= the cards left in the library, so the menu has at most library + 1
+    // entries (the library only shrinks before the upkeep resolves). 1 for every library under 128 cards.
+    const int x_digits = wells > 0
+        ? WellXDigits(static_cast<int>(s.players[static_cast<std::size_t>(s.active_player_index)].library.size()) + 1) : 1;
+    const int per_step = nodes + taxes + gains * wells * x_digits + (wells > 0 ? taxes + gains : 0);
     return per_step * (1 + ExtraUpkeepStepsFor(s, s.active_player_index));
 }
 inline int UpkeepSacTutorsOnBattlefield(const GameState& s)
@@ -40210,6 +40225,33 @@ inline int P17AxisDecide(GameState& state, DothUpkeepCursor& cur, int sz)
     ++cur.ord;
     return rank;
 }
+// ---- P17 no-greedy closure: WELL OF LOST DREAMS' X HAS NO MENU CAP --------------------------------------------------
+// One axis ordinal holds a rank of at most kDothPinRankMask (127, the packed pin) or kDothExtRankMax (255, the
+// extension), and P17AxisDecide clamps a wider menu onto its last addressable entry -- a REPRESENTATION cut that made
+// every X past rank 127 unfindable at ANY budget (CLAUDE.md: a budget may re-price work, never make a line unfindable).
+// A Well menu wider than kWellXDigitWidth is therefore decided as several ordinals, most significant digit first
+// (base kWellXDigitWidth, which fits both rank widths): rank = sum(digit_k * W^(n-1-k)). Each digit is an ordinary
+// axis decision, so the boundary fan learns its width through the probe and pays for each crossing out of the budget --
+// the price -- while nothing is refused at an unlimited budget. A digit whose remaining block is shorter than W reads
+// only that many entries (a later rank clamps onto the block's last, a sibling the fan folds). Every menu of W or fewer
+// entries (cap <= 127: X never exceeds the cards left in the library) is ONE ordinal exactly as before: byte-identical.
+// (kWellXDigitWidth / WellXDigits: above P17UpkeepDecisionBound, which counts the digits.)
+inline int P17WellXDecide(GameState& state, DothUpkeepCursor& cur, int sz)
+{
+    if (sz <= kWellXDigitWidth) { return P17AxisDecide(state, cur, sz); }   // the one-ordinal shape (every real menu)
+    const int nd = WellXDigits(sz);
+    long long place = 1;
+    for (int k = 1; k < nd; ++k) { place *= kWellXDigitWidth; }
+    long long base = 0;
+    for (int k = 0; k < nd; ++k)
+    {
+        const long long left  = static_cast<long long>(sz) - base;   // >= 1: base never passes the last entry
+        const int       width = static_cast<int>(std::min<long long>(kWellXDigitWidth, (left + place - 1) / place));
+        base += static_cast<long long>(P17AxisDecide(state, cur, std::max(1, width))) * place;
+        place /= kWellXDigitWidth;
+    }
+    return static_cast<int>(std::min<long long>(base, sz - 1));
+}
 // A provider REORDER of an int menu, sanitised: its legal entries once each in its order, then anything it dropped.
 inline std::vector<int> P17SanitizedOrder(const std::vector<int>& legal, const std::vector<int>& ordered)
 {
@@ -40262,7 +40304,7 @@ inline void P17ResolveWellTriggers(GameState& state, DothUpkeepCursor& cur, int 
         std::vector<int> ordered = legal;
         ResolveProvider(state).WellDrawXOptions(state, me, gained, ordered);
         ordered = P17SanitizedOrder(legal, ordered);
-        const int rank = P17AxisDecide(state, cur, static_cast<int>(ordered.size()));
+        const int rank = P17WellXDecide(state, cur, static_cast<int>(ordered.size()));
         int x = ordered[static_cast<std::size_t>(rank)];
         if (g_play_x_value_chooser != nullptr && !g_tap_speculating)
         {
