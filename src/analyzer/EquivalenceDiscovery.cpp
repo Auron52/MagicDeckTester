@@ -168,9 +168,7 @@ EquivReport DiscoverEquivalence(const Decklist& deck, const MulliganProfile& pro
     for (int k = 0; k < N; ++k)
     {
         auto def = CardDatabase::Instance().LookupCached(reps[k]);
-        // W1-5: NOT a goldfish-inert SPELL with a live LAND face (Jwari Disruption // Jwari Ruins, an MDFC): its land
-        // face is played, so it is no dead draw. No such card existed before W1-5 (byte-identical for every deck).
-        if (def && def->params.goldfish_inert && def->params.mdfc_back_name.empty())
+        if (def && InertByConstruction(*def))
         {
             if (inert_root < 0) { inert_root = k; }
             else { parent[find(k)] = find(inert_root); }

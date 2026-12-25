@@ -11,7 +11,9 @@
 //   * DUEL: CtrKind::DiscardHand on the responder's after-cast menu (Option::unless_discard_hand, countered to the
 //     graveyard), never offered against an empty hand (the sound fold), not offered as the active side's answer
 //     (deferred, W3); DuelProviders' interaction count;
-//   * TRANSMUTE: one plan variant per distinct mana-value-3 library name.
+//   * TRANSMUTE: one plan variant per distinct mana-value-3 library name;
+//   * E38: the keep model's by-construction inert merge (InertByConstruction) excludes a goldfish_inert card with a
+//     live transmute.
 // No test here builds or reads a deck folder.
 #include <doctest/doctest.h>
 
@@ -23,6 +25,7 @@
 #include "ai/duel/DuelResponse.h"
 #include "ai/duel/OpponentProfile.h"
 #include "ai/duel/OpponentResponses.h"
+#include "analyzer/EquivalenceDiscovery.h"
 #include "cards/CardDatabase.h"
 #include "core/DuelResponseHooks.h"
 #include "core/EffectHandler.h"
@@ -493,4 +496,19 @@ TEST_CASE("W1-10 Perplex transmute: one plan variant per distinct mana-value-3 l
     }
     // Whir of Invention ({X}{U}{U}{U}) is mana value 3 in the library (X = 0); Memory Lapse (2) is not legal.
     CHECK(found == std::set<std::string>{ "Semblance Anvil", "Whir of Invention" });
+}
+
+TEST_CASE("W1-10 E38: the by-construction inert merge excludes a goldfish_inert card with a live transmute")
+{
+    LoadW110();
+    CHECK(InertByConstruction(DefW110("Memory Lapse")));          // a truly dead draw
+    CHECK(InertByConstruction(DefW110("Miscalculation")));        // the cycling case is unchanged (not E38)
+    CHECK_FALSE(InertByConstruction(DefW110("Jwari Disruption"))); // W1-5: a live land face
+    CHECK_FALSE(InertByConstruction(DefW110(kPerplex)));          // not goldfish_inert at all (Q-B5-14)
+    // Perplex as the USER might rule it (goldfish_inert): its transmute is live, so it stays out of the dead bucket.
+    CardDefinition inert = DefW110(kPerplex);
+    inert.params.goldfish_inert = true;
+    CHECK_FALSE(InertByConstruction(inert));
+    inert.params.transmute_cost.reset();
+    CHECK(InertByConstruction(inert));
 }

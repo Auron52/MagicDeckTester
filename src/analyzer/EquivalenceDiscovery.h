@@ -5,6 +5,7 @@
 #include <vector>
 #include "../deck/DeckLoader.h"
 #include "../ai/MulliganProfile.h"
+#include "../cards/CardDatabase.h"
 
 // Objective-relative card equivalence, discovered by CRN substitution in the goldfish engine.
 //
@@ -30,6 +31,25 @@ struct EquivReport
     int                     distinct_cards = 0;
     std::vector<EquivClass> classes;     // largest class first
 };
+
+// The by-construction inert merge's predicate: a goldfish_inert card that is provably a dead draw (the engine never
+// casts it and it has no other live mode). False for a live land face (an MDFC, W1-5) and a live transmute (E38).
+// Inline (header-only) so the unit tests can pin it without linking the analyzer.
+inline bool InertByConstruction(const CardDefinition& d)
+{
+    const CardParams& p = d.params;
+    if (!p.goldfish_inert) { return false; }
+    // W1-5: NOT a goldfish-inert SPELL with a live LAND face (Jwari Disruption // Jwari Ruins, an MDFC): its land
+    // face is played, so it is no dead draw. No such card existed before W1-5 (byte-identical for every deck).
+    if (!p.mdfc_back_name.empty()) { return false; }
+    // E38 (W1-10, Q-B5-10 default: the transmute case only): NOT a goldfish-inert card with a live TRANSMUTE (a
+    // from-hand activation the engine does play: a tutor for an exact mana value). Merging it with a truly dead card
+    // puts a keep-critical tutor and a dead draw in one bucket. No goldfish-inert card had transmute before W1-10
+    // (byte-identical for every deck). The same flaw for goldfish_inert + cycling_cost (Miscalculation, Forsake the
+    // Worldly) is NOT changed here (a USER question).
+    if (p.transmute_cost.has_value()) { return false; }
+    return true;
+}
 
 // Discover equivalence classes for `deck`. `profile` supplies rollout fidelity (
 // required_pieces / play style) exactly as the keep-model labels use it. probes = number of CRN
