@@ -758,6 +758,10 @@ static_assert(sizeof(Player) == 232,
 // FoldTriadRulesState below; explicit physical origins also join local hand identity.
 // +48 bytes: owned current declaration numbers and waiting trigger entries;
 // exact-folded by FoldTriadRulesState and refused by AtCleanBoundary.
+// +0 bytes (2026-12-25, the payment refine's untapper rule narrowed): `deck_untap_cover` (a uint16_t in the 4-byte
+// hole after battlefield_at_combat, measured with gdb ptype /o, total 1984 unchanged). Classification: a DECK
+// CONSTANT stamped once in StampDeckTraits -- identical across every pair of states Build() compares, nothing to
+// fold. The refine memo keys it beside deck_has_mana_untapper (ManaOracle.cpp RefinePayment).
 static_assert(sizeof(GameState) == 1984,
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
