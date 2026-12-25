@@ -21164,7 +21164,7 @@ static bool IsCreatureAuraCast(const Action& a)
     // A REMANDED Aura (Action::remand_by) is countered back to hand and never attaches, so its host
     // is a cast-legality detail, not a host choice -- none of the host machinery (the host fold, the
     // host ranking) may drop or reorder it. A can't-be-countered one would attach; none exists.
-    if (d != nullptr && !a.remand_by.empty() && a.remand_chain_by.empty() && !d->params.cant_be_countered) { return false; }
+    if (d != nullptr && !a.remand_by.empty() && a.remand_chain_by.empty() && !RemandXResolves(a)) { return false; }   // E42
     return d != nullptr && d->params.is_aura && !d->params.is_land_aura;
 }
 
@@ -28540,7 +28540,7 @@ static bool RemandCountersCast(const Action& a)
 {
     // Remand-on-Remand (remand_chain_by) counters the first Remand, never X: X resolves.
     return !a.remand_by.empty() && a.remand_chain_by.empty() && a.def != nullptr
-        && !a.def->params.cant_be_countered;
+        && !RemandXResolves(a);   // P24 / E42
 }
 
 // How many SPELLS a plan action casts, as a cast restrictor (Irencrag Feat: "you can cast only one more
@@ -62219,7 +62219,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // that resolves anyway, the whole action.
             auto fold_key = [&](const Action& b) -> std::string
             {
-                if (b.def->params.cant_be_countered)
+                if (SpellUncounterableNow(state, *b.def, state.active_player_index))   // P24 / E42
                 { return "U" + std::to_string(ActionFoldSig(b)); }
                 return "C" + b.card_name.str() + "|" + b.cost.ToString()
                      + "|" + std::to_string(b.chosen_x) + "|" + std::to_string(b.phyrexian_life)
@@ -62343,13 +62343,15 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     // the budget could grow) can never be paid, so it never reaches a rollout --
                     // emitting it only widens the odometer it is rejected from.
                     if (g_emit_prune && v.cost.ManaValue() > mana_ceiling) { continue; }
+                    // P24 / E42: X resolves after the rider when it can't be countered NOW (the emission state).
+                    const bool x_resolves = SpellUncounterableNow(state, *v.def, state.active_player_index);
                     v.is_draw     = rd->params.draw > 0
-                        || (v.def->params.cant_be_countered && v.is_draw);
+                        || (x_resolves && v.is_draw);
                     v.equiv_tag   = 0;
                     v.equiv_ord   = 0;
                     v.breakpoint_casts.clear();
                     v.cont_pins.reset();
-                    if (v.def->params.cant_be_countered) { v.eval += re; actions.push_back(std::move(v)); continue; }
+                    if (x_resolves) { v.eval += re; actions.push_back(std::move(v)); continue; }
                     v.eval                 = rd->params.counters_target_spell_to_hand ? re : 0;
                     v.tutor_target         = InternedName();
                     v.ponder_keep          = -1;
@@ -62380,7 +62382,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 // never can't-be-countered here; one that were would be skipped, it would resolve).
                 for (const Action& base : inert_bases)
                 {
-                    if (base.def->params.cant_be_countered) { continue; }
+                    if (SpellUncounterableNow(state, *base.def, state.active_player_index)) { continue; }   // E42
                     Action v = base;
                     v.remand_by   = ap.hand[r].m_name;
                     v.remand_slot = r;
@@ -62471,7 +62473,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 || !actions[i].def->params.etb_exile_nonland_until_leaves
                 || !actions[i].tutor_target.str().empty()) { continue; }
             if (!actions[i].remand_by.empty() && actions[i].remand_chain_by.empty()
-                && !actions[i].def->params.cant_be_countered) { continue; }
+                && !RemandXResolves(actions[i])) { continue; }   // E42
             if (!or_built)
             {
                 const int me = state.active_player_index;
@@ -62518,7 +62520,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             if (actions[i].kind != Action::Kind::CastFromHand || actions[i].def == nullptr
                 || !HasOpposingEtbRemoval(actions[i].def->params) || !actions[i].tutor_target.str().empty()) { continue; }
             if (!actions[i].remand_by.empty() && actions[i].remand_chain_by.empty()
-                && !actions[i].def->params.cant_be_countered) { continue; }
+                && !RemandXResolves(actions[i])) { continue; }   // E42
             std::vector<int> legal = OpposingEtbRemovalLegal(state, me, actions[i].def->params);
             if (legal.size() < 2) { continue; }
             ResolveProvider(state).OpponentTargetOrder(state, me, *actions[i].def, legal);
@@ -62577,7 +62579,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // (EtbOptionalDestroyTargetPick) keeps its dominance fold: an opposing target over declining / our own.
             const bool fb_opt = ep.etb_destroy_artifact_enchantment_optional;
             if (!ep.etb_destroy_nonartifact_nonblack && !ep.etb_destroy_artifact_enchantment_land && !fb_opt) { continue; }
-            if (!actions[i].remand_by.empty() && actions[i].remand_chain_by.empty() && !ep.cant_be_countered)
+            if (!actions[i].remand_by.empty() && actions[i].remand_chain_by.empty() && !RemandXResolves(actions[i]))
             { continue; }
             std::vector<int> legal;
             if (fb_opt) { legal = OpposingEtbRemovalLegal(state, me, ep); }
@@ -62718,7 +62720,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             if (actions[i].kind != Action::Kind::CastFromHand || actions[i].def == nullptr
                 || !actions[i].def->params.etb_fight_up_to_one_opp_creature || !actions[i].tutor_target.str().empty()) { continue; }
             if (!actions[i].remand_by.empty() && actions[i].remand_chain_by.empty()
-                && !actions[i].def->params.cant_be_countered) { continue; }
+                && !RemandXResolves(actions[i])) { continue; }   // E42
             std::vector<AltisaurChain> chains = AltisaurFightChainsOnEntry(state, me, actions[i].def->card);
             if (chains.empty()) { continue; }
             ResolveProvider(state).AltisaurFightChainOrder(state, me, -1, chains);
@@ -62827,7 +62829,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             const bool dall  = pp.destroy_all_type_mask != 0;   // P2 destroy all: the pre-float axis
             if (!verse && !fov && !dall) { continue; }
             if (!actions[i].remand_by.empty() && actions[i].remand_chain_by.empty()
-                && !pp.cant_be_countered) { continue; }
+                && !RemandXResolves(actions[i])) { continue; }   // E42
             if (dall)
             {
                 // P2 (Wrath of God, Day of Judgment, Jokulhaups, Ruination): FLOAT "DF" (every untapped doomed mana
@@ -63079,7 +63081,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             if (td_cast && actions[i].chosen_x != kEtbKxHeuristic && !k_fanned) { continue; }
             if (k_fanned && actions[i].chosen_x != 0) { continue; }
             if (!actions[i].remand_by.empty() && actions[i].remand_chain_by.empty()
-                && !actions[i].def->params.cant_be_countered) { continue; }
+                && !RemandXResolves(actions[i])) { continue; }   // E42
             if (!td_built)
             {
                 td_built = true;
@@ -63165,7 +63167,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 : CardDatabase::Instance().Lookup("Ghalta, Stampede Tyrant");
             if (ghalta == nullptr || !ResolveProvider(state).OffersPutSubset(state, me, *ghalta)) { continue; }
             const Action a = candidate;   // the copies below can reallocate actions
-            if (!a.remand_by.empty() && a.remand_chain_by.empty() && !a.def->params.cant_be_countered)
+            if (!a.remand_by.empty() && a.remand_chain_by.empty() && !RemandXResolves(a))   // E42
             { continue; }
             int total = 0;
             const int exclude = (cast_ghalta || image_ghalta) ? a.hand_index : -1;
@@ -63221,7 +63223,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             const CardDefinition* cpd = actions[i].def;
             if (cpd == nullptr || !(cpd->params.EntersAsCopy()))
             { continue; }
-            if (!actions[i].remand_by.empty() && actions[i].remand_chain_by.empty() && !cpd->params.cant_be_countered)
+            if (!actions[i].remand_by.empty() && actions[i].remand_chain_by.empty() && !RemandXResolves(actions[i]))
             { continue; }
             const int f = CopySameLineRankBound(state, state.active_player_index, actions[i].hand_index, cpd->params);
             for (int r = 1; r < f; ++r)
@@ -63305,7 +63307,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // A REMAND variant (the post-pass above) of a counterable spell never resolves, so it
             // never enters and makes no ETB choice: no variants for it (they would be identical).
             if (!vial_put && !actions[i].remand_by.empty() && actions[i].remand_chain_by.empty()
-                && !ecd->params.cant_be_countered) { continue; }
+                && !RemandXResolves(actions[i])) { continue; }   // E42
             // Stuffy Doll: under the SOUND chosen-player fold the opponent dominates and the cast stays
             // unpinned (EtbChoosePlayer takes it); otherwise both players are fanned (the provider may
             // restrict / order).
@@ -63399,7 +63401,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             Action& a = actions[i];
             if (a.kind != Action::Kind::CastFromHand || a.def == nullptr
                 || a.def->params.as_enters_harvest_counters <= 0 || !a.tutor_target.empty()) { continue; }
-            if (!a.remand_by.empty() && a.remand_chain_by.empty() && !a.def->params.cant_be_countered)
+            if (!a.remand_by.empty() && a.remand_chain_by.empty() && !RemandXResolves(a))   // E42
             { continue; }   // a Remanded cast never enters
             static const InternedName kUnresolved(kCounterHarvestUnresolved);
             a.tutor_target = kUnresolved;
@@ -63577,7 +63579,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             if (a.adventure && !d->params.adventure_face_name.empty())
             { d = CardDatabase::Instance().Lookup(d->params.adventure_face_name); }   // the face resolves (CR 715.3)
             if (d == nullptr || !HasExactDestroyTarget(d->params)) { continue; }
-            if (!a.remand_by.empty() && a.remand_chain_by.empty() && !d->params.cant_be_countered) { continue; }
+            if (!a.remand_by.empty() && a.remand_chain_by.empty() && !RemandXResolves(a)) { continue; }   // E42
             const std::vector<int> reps = DestroyTargetSearchReps(state, me, *d);
             if (!td_space)
             {
@@ -85024,8 +85026,9 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         Card remand_x_card;
         if (remand_def != nullptr) { remand_x_card = *cast_card; }
         // Does the Remand counter X? Not when X can't be countered: then X resolves after it.
+        // P24 / E42: read at apply, in the rollout state (a Veil lock set earlier in the plan binds here).
         const bool remand_countered0 = remand_def != nullptr && remand_chain_def == nullptr
-                                    && !def.params.cant_be_countered;
+                                    && !SpellUncounterableNow(state, def, state.active_player_index);
         // DUEL: the other side's PUBLIC Vodalian Hexcatcher (GameState::duel_hex_search; search and rollout only -- the
         // executor's spell meets the real counter in the other side's after-cast window). The spell is paid; it is
         // countered iff we cannot pay the {1} now, and then it never resolves (the REMAND skip below), goes to the
@@ -85033,7 +85036,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // left alone (no duel deck casts either).
         bool hex_countered = false;
         if (state.duel_hex_search && remand_def == nullptr && !rip_precast && !def.card.IsCreature()
-            && !def.params.cant_be_countered && DuelOtherSideShowsHexcatcher(state))
+            && !SpellUncounterableNow(state, def, state.active_player_index) && DuelOtherSideShowsHexcatcher(state))
         {
             ManaCost one;
             one.generic = 1;
@@ -88174,7 +88177,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 FreeCastPaidInfo paid;
                 paid.cost    = EffectiveSpellCost(*rm, state, 1).ToString();
                 paid.target  = hd->card.m_name.str();
-                paid.outcome = (hd->params.cant_be_countered
+                paid.outcome = (SpellUncounterableNow(state, *hd, me)   // P24 / E42
                                     ? hd->card.m_name.str() + " can't be countered, so it still resolves"
                                     : hd->card.m_name.str() + " is countered and returns to your hand")
                              + draws_tail(*rm);
@@ -104068,7 +104071,7 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
         if (!a.remand_by.empty())
         {
             mask |= 1 << 3;
-            if (!d->params.cant_be_countered && a.remand_chain_by.empty()) { continue; }   // a chain's X resolves
+            if (!RemandXResolves(a) && a.remand_chain_by.empty()) { continue; }   // a chain's X resolves (E42)
         }
         if (d->tmpl == CardTemplate::DrawUntilNonland) { mask |= 1 << 1; }
         // A self-targeted draw X resolves through the plain-cantrip branch (site 3); one aimed at

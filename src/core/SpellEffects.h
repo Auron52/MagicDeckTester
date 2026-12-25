@@ -22,6 +22,7 @@
 #include "Splice.h"                     // P19: the cross-card splice pack encoding (SplicePack)
 #include "../cards/CardDatabase.h"
 #include "CastLock.h"                   // P11: CastLocked / CantAttackThisTurn (inert while both masks are 0)
+#include "Uncounterable.h"              // P24 / E42: SpellUncounterableNow, the one "can't be countered" predicate
 #include "../ai/DecisionProviders.h"   // ResolveProvider: route deck decisions through the provider
 #include "../ai/EngineFlags.h"         // FrontlineTriggerFirst: shared executor/rollout flag reader
 #include "../ai/HeuristicArm.h"        // per-job lever overrides, so ONE pooled batch runs both arms

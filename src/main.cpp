@@ -1704,17 +1704,16 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
         }
         else if (!a.remand_by.empty())
         {
-            const CardDefinition* xd = CardDatabase::Instance().Lookup(a.card_name);
             const CardDefinition* rider = CardDatabase::Instance().Lookup(a.remand_by);
             if (rider != nullptr && rider->params.counters_target_spell_to_graveyard)
             {
                 tag += " + " + a.remand_by.str() + " on it "
-                    + ((xd != nullptr && xd->params.cant_be_countered)
+                    + (RemandXResolves(a)   // P24 / E42
                         ? "(can't be countered: it resolves)" : "(countered to graveyard)");
             }
             else
             {
-                tag += (xd != nullptr && xd->params.cant_be_countered)
+                tag += RemandXResolves(a)   // P24 / E42
                      ? " + " + a.remand_by.str() + " on it (can't be countered: it resolves; draw a card)"
                      : " + " + a.remand_by.str() + " on it (back to hand; draw a card)";
             }

@@ -1477,7 +1477,8 @@ bool DestroysPermanents(const CardDefinition& d)
 }
 
 // The spell a counter would target: its definition, mana value (X included on the stack, CR 202.3), and whether it
-// can be countered.
+// can be countered NOW (P24 / E42: SpellUncounterableNow -- the printed text or its controller's turn lock, read in the
+// state `s` where the spell's controller is players[caster]).
 struct SpellFacts
 {
     const CardDefinition* def = nullptr;
@@ -1486,7 +1487,7 @@ struct SpellFacts
     bool creature = false;
     bool instant_or_sorcery = false;
 };
-SpellFacts FactsOf(const CardDefinition* d, int chosen_x)
+SpellFacts FactsOf(const GameState& s, int caster, const CardDefinition* d, int chosen_x)
 {
     SpellFacts f;
     f.def = d;
@@ -1494,9 +1495,21 @@ SpellFacts FactsOf(const CardDefinition* d, int chosen_x)
     // E19: a kicked spell's mana value is the printed card's (CR 202.3e), not the "(Kicked)" face's summed cost --
     // Drown in the Loch's "mana value less than or equal to ..." bound reads it.
     f.mv = PrintedSpellManaValue(*d) + (d->card.m_mana_cost.has_x ? chosen_x * std::max(1, d->card.m_mana_cost.x_pips) : 0);
-    f.uncounterable = d->params.cant_be_countered;
+    f.uncounterable = SpellUncounterableNow(s, *d, caster);   // P24 / E42: the one predicate
     f.creature = d->card.IsCreature();
     f.instant_or_sorcery = d->card.IsInstant() || d->card.IsSorcery();
+    return f;
+}
+
+// The responder's spell the ACTIVE side would answer (AnswerOptions, ModalAnswerOptions). Its controller is the
+// responder: player 0 of its own state (c.responder) and player 1 of the active state. Uncounterable when EITHER view
+// says so -- a turn lock is public once it resolved (P24: Veil of Summer), and a view that has not seen it yet must
+// not make the active side counter a spell the rules protect.
+SpellFacts AnsweredFacts(const duelresp::CounterCtx& c, int chosen_x)
+{
+    SpellFacts f = FactsOf(*c.active, 1, c.answering->spell_def, chosen_x);
+    if (f.def != nullptr && !f.uncounterable && c.responder != nullptr)
+    { f.uncounterable = SpellUncounterableNow(*c.responder, *f.def, 0); }
     return f;
 }
 
@@ -1706,7 +1719,7 @@ void CounterOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable
     const GameState& X = *c.active;
     const GameState& own = *c.owner;
     const StackEntry& e = *c.site->spell;
-    const SpellFacts f = FactsOf(Def(e.source), e.chosen_x.value_or(0));
+    const SpellFacts f = FactsOf(X, 0, Def(e.source), e.chosen_x.value_or(0));   // X cast it: player 0 of X
     if (f.def == nullptr) { return; }
     const int x_gy = static_cast<int>(X.players[0].graveyard.size());
     // (a) Spells from hand. Priced at the CASTER's effective cost (WP-C1: our Sapphire Medallion discounts our
@@ -2122,7 +2135,7 @@ void AnswerOptions(const duelresp::CounterCtx& c, std::vector<Option>& out)
     if (c.active == nullptr || c.answering == nullptr || c.answering->spell_def == nullptr) { return; }
     const GameState& act = *c.active;
     // E25 (W1-5): the answered spell's own X (Option::spell_x), not 0 -- its stack mana value includes X (CR 202.3e).
-    const SpellFacts f = FactsOf(c.answering->spell_def, c.answering->spell_x);
+    const SpellFacts f = AnsweredFacts(c, c.answering->spell_x);
     const int y_gy = c.responder != nullptr ? static_cast<int>(c.responder->players[0].graveyard.size()) : -1;
     const int y_card = c.answering->spell_number;
     auto can_pay = [&c](int n) { return c.payer_can_pay && c.payer_can_pay(n); };
@@ -3197,7 +3210,7 @@ void ModalOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, 
     if (after_cast)
     {
         const StackEntry& e = *c.site->spell;
-        f = FactsOf(Def(e.source), e.chosen_x.value_or(0));
+        f = FactsOf(X, 0, Def(e.source), e.chosen_x.value_or(0));   // X cast it: player 0 of X
     }
     const bool fog_live = ModalFogLive(c);
     std::vector<std::string> names;
@@ -3340,7 +3353,7 @@ void ModalAnswerOptions(const duelresp::CounterCtx& c, std::vector<Option>& out)
 {
     if (c.active == nullptr || c.answering == nullptr || c.answering->spell_def == nullptr) { return; }
     const GameState& act = *c.active;
-    const SpellFacts f = FactsOf(c.answering->spell_def, 0);
+    const SpellFacts f = AnsweredFacts(c, 0);
     const std::vector<int> none;
     std::vector<std::string> names;
     for (const Card& h : act.players[0].hand)
