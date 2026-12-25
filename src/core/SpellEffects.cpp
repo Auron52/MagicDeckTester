@@ -5843,7 +5843,7 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
             if (mana_counter_spend) { --state.battlefield[i].charge_counters; }
             if (def->params.storage_land) { state.battlefield[i].storage_counters -= storage_burn; }
             // A tap_self_damage_any_mode land (Ancient Tomb) hurts in its {C} mode too: the {C} is
-            // its ONLY ability, not a painland's separate painless one. No unarmed deck runs one.
+            // its ONLY ability, not a painland's separate painless one (Wild Pair runs it unarmed).
             const bool hurts = EffectiveTapSelfDamage(state, *def) > 0   // G5: City of Brass under Blood Sun
                                && (!painless || def->params.tap_self_damage_any_mode);
             if (state.dmg_events_armed)
@@ -5857,7 +5857,8 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
             {
                 if (def->params.tap_is_life_payment)
                 { (void)lifechange::PayNoEvents(state, active, def->params.tap_self_damage); }
-                else { lifechange::ChangeNoEvents(state, active, -def->params.tap_self_damage); }
+                // Damage (Gisela's half prevention / Elderscale's floor -- identity on every other deck).
+                else { dmgev::DamagePlayerNoEvents(state, active, def->params.tap_self_damage); }
             }
             // Deathrite Shaman: the tap exiles a graveyard land (eligibility guaranteed one).
             // Remember which slot so a failed branch re-inserts it exactly (byte-identical undo).

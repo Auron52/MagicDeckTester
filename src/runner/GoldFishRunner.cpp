@@ -1562,6 +1562,21 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         }
         return false;
     }();
+    // DAMAGE-TO-A-PLAYER REPLACEMENT (Wild Pair B2: Gisela's doubling / half prevention, Elderscale Wurm's ongoing life
+    // floor): mainboard + sideboard (a wish can fetch one). Gates dmgev::ReplacePlayerDamage's board walk, so a clear bit
+    // proves the walk finds nothing (dead-code elimination; every other deck byte-identical).
+    state.deck_has_damage_replacement = [&deck]{
+        for (const std::vector<Card>* zone : { &deck.mainboard, &deck.sideboard })
+        {
+            for (const Card& c : *zone)
+            {
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+                if (d && (d->params.damage_to_opponents_doubled || d->params.damage_to_self_prevent_half
+                          || d->params.damage_life_floor > 0)) { return true; }
+            }
+        }
+        return false;
+    }();
     // EXTRA TURNS (Emrakul, the Aeons Torn): MAINBOARD ONLY, the Moraug reasoning above -- this stamp
     // switches OFF the turn-edge prunes, a behaviour, so over-arming would split a screen's arms.
     state.deck_has_extra_turn = [&deck]{
@@ -1919,7 +1934,10 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                 if (p.life_threshold_pump_life > 0 || p.life_above_start_anthem_life > 0
                     || p.tap_token_min_life_above_start > 0
                     || p.cost_less_per_life_below_start
-                    || p.etb_each_player_life_becomes_highest) { return true; }
+                    || p.etb_each_player_life_becomes_highest
+                    // Wild Pair B2: Griselbrand's activation is legal only at 7+ life; Elderscale's ongoing floor
+                    // reads our total at every damage event.
+                    || p.pay_life_draw_life > 0 || p.damage_life_floor > 0) { return true; }
                 for (const CardParams::LoyaltyAbilityParam& ab : p.loyalty_abilities)
                 { if (ab.effect == "exile_all_opponent_artifacts_creatures") { return true; } }
             }
@@ -1983,7 +2001,8 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                     || p.life_threshold_pump_life > 0 || p.life_above_start_anthem_life > 0
                     || p.tap_token_min_life_above_start > 0
                     || p.cost_less_per_life_below_start
-                    || p.etb_each_player_life_becomes_highest)   // Arbiter of Knollridge: a life-total reader
+                    || p.etb_each_player_life_becomes_highest   // Arbiter of Knollridge: a life-total reader
+                    || p.pay_life_draw_life > 0 || p.damage_life_floor > 0)   // Griselbrand / Elderscale (Wild Pair B2)
                 { return false; }
             }
         }
@@ -2554,7 +2573,12 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                           // should not fastbond so much that it loses."): armed from each card's OWN param, the
                           // Stuffy Doll precedent. These params are carried by no other list's cards.
                           || d->params.land_play_damage_after_first > 0     // Fastbond (step 4)
-                          || d->params.lose_life_on_resolve > 0))           // Grim Tutor (step 5)
+                          || d->params.lose_life_on_resolve > 0             // Grim Tutor (step 5)
+                          // WILD PAIR B2 (2026-12-25): Griselbrand's "Pay 7 life" can be paid down to exactly 0
+                          // (CR 119.4), which loses at the next state-based check (CR 704.5a) -- armed from the
+                          // card's OWN param (the Stuffy Doll precedent). With it armed, Ancient Tomb's 2 damage
+                          // per tap can kill us too.
+                          || d->params.pay_life_draw_life > 0))
                 { return true; }
             }
             return false;
@@ -2774,6 +2798,7 @@ void GoldFishRunner::StampReachableOpponentRules(GameState& state, const Decklis
     state.deck_has_creature_enter_watcher = state.deck_has_creature_enter_watcher || rules.deck_has_creature_enter_watcher;
     state.deck_has_crossing_land_put = state.deck_has_crossing_land_put || rules.deck_has_crossing_land_put;
     state.deck_has_cycle_draw_replacement = state.deck_has_cycle_draw_replacement || rules.deck_has_cycle_draw_replacement;
+    state.deck_has_damage_replacement = state.deck_has_damage_replacement || rules.deck_has_damage_replacement;
     state.deck_has_deeproot_pilgrimage = state.deck_has_deeproot_pilgrimage || rules.deck_has_deeproot_pilgrimage;
     state.deck_has_demon_triggers = state.deck_has_demon_triggers || rules.deck_has_demon_triggers;
     state.deck_has_devotion_creature = state.deck_has_devotion_creature || rules.deck_has_devotion_creature;

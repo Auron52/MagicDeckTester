@@ -459,6 +459,14 @@ enum class PermAbilityMode
     // linked card is Permanent::scepter_imprinted_card_number. ResolveHideawayPlay; emitted out of band (the
     // Aura-host / Indrik / land-entry pin variants ride the Action). Appended LAST.
     HideawayPlay,
+    // Pay N life: Draw M cards  (Griselbrand, N = M = 7; CardParams::pay_life_draw_life / pay_life_draw_count; Wild
+    // Pair B2). NO {T} and NO mana -> legal the turn it enters and repeatable (in PermAbilityTaps' exclusion list);
+    // legal only while lifechange::CanPay(N) (CR 119.4: life may be paid down to exactly 0). The life is a COST, paid
+    // as the ability is activated (no damage replacement applies); the draw is the shared TrickDraw. Emitted out of
+    // band (never a ModeSpec row, never a K block -- SpendRepeatActivations bails at mana value 0): ONE action per
+    // source per main; a repeat is reached through the hand-entry breakpoint (site 10) the draw arms, the
+    // ActivatedDig shape. Appended LAST (plan signatures, ActKey slots).
+    PayLifeDraw,
 };
 // Is `m` one of the two morph turn-face-up modes?
 inline bool IsTurnFaceUpMode(PermAbilityMode m)
@@ -502,7 +510,8 @@ inline bool PermAbilityTaps(PermAbilityMode m)
         && m != PermAbilityMode::TeamBasePT           // Allosaurus Shepherd: "{4}{G}{G}:" -- no {T}
         && m != PermAbilityMode::GrantAttackDespiteDefender   // Assault Formation: "{G}:" -- no {T}
         && m != PermAbilityMode::TurnFaceUp           // morph: a special action, no {T} (CR 702.37e)
-        && m != PermAbilityMode::TurnFaceUpLate;
+        && m != PermAbilityMode::TurnFaceUpLate
+        && m != PermAbilityMode::PayLifeDraw;         // Griselbrand: "Pay 7 life:" -- no {T}
     // SacLandSearch (Evolving Wilds / Myriad Landscape) is deliberately ABSENT: its cost has {T}.
     // SacLifePerCreature (Blighted Steppe) and TapLifegain (Wellwisher) are deliberately ABSENT --
     // this is an EXCLUSION list, so anything not named here taps, which is what both want. Adding

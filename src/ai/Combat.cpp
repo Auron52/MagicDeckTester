@@ -432,7 +432,17 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
                     jitte_done[k]      = 1;
                 }
             }
-            const int lost = -lifechange::ChangeNoEvents(state, opp_idx, -power, &life_locks);
+            // Gisela's doubling (dmgev::ReplacePlayerDamage, deck-stamped: identity on every other deck) -- applied to
+            // `power` BEFORE the life change, so lifelink, the dealt-damage mark and every "that many" consumer below
+            // read the damage DEALT (CR 702.15b). Lockstep twin of the single-step loop and the projection.
+            int life_delta = -power;
+            if (state.deck_has_damage_replacement && power > 0)
+            {
+                const dmgev::PlayerDamage r = dmgev::ReplacePlayerDamage(state, opp_idx, power);
+                power = r.dealt;
+                life_delta = r.life_delta;
+            }
+            const int lost = -lifechange::ChangeNoEvents(state, opp_idx, life_delta, &life_locks);
             out.total_damage += power;
             dealt[k] += power;
             if (power > 0)
@@ -700,7 +710,15 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
             power             = jdmg;
             je.charge_counters = jafter;
         }
-        const int lost = -lifechange::ChangeNoEvents(state, opp_idx, -power);
+        // Gisela's doubling -- the two-step loop's twin (see there).
+        int life_delta = -power;
+        if (state.deck_has_damage_replacement && power > 0)
+        {
+            const dmgev::PlayerDamage r = dmgev::ReplacePlayerDamage(state, opp_idx, power);
+            power = r.dealt;
+            life_delta = r.life_delta;
+        }
+        const int lost = -lifechange::ChangeNoEvents(state, opp_idx, life_delta);
         out.total_damage += power;
         if (power > 0)
         {

@@ -962,6 +962,54 @@ void DecisionProvider::RestrictSagaStealCandidates(const GameState& s, int contr
 
 // Summon: Leviathan's draw turns open a full post-combat main (the class note). Pure state; read only through
 // ProviderSecondMainLive, which never fires on a deck that already plays a full second main.
+// ---- WildPairProvider: the restricted post-combat main (Wild Pair B2) ----------------------------------------------
+// One phase test per CLAUSE, OR-ed, so batch B3 adds Phyrexian Dreadnought's clause ("cast it after attacking with the
+// creatures it sacrifices") beside Griselbrand's without touching this one -- EXTENSION POINT: add the clause to
+// WildPairSecondMainLive below. A pure function of the post-combat state (the hook's contract: lockstep by construction,
+// nothing to fold). The menu is the base RestrictedSecondMainAdmits (everything): a restriction there would make a drawn
+// land or spell uncastable in the very phase opened for it.
+//
+// GRISELBRAND'S CLAUSE. His "Pay 7 life: Draw seven cards" (PayLifeDrawLive: payable, and not a suicide under our own
+// death) is live NOW, after combat, on a Griselbrand we control, with a library to draw from. Combat CREATES this
+// resource: his lifelink (14 with Gisela's doubling) can lift life back to a payable total, so "activate in main 1,
+// attack, activate again" exists only with this phase. Main 1's activation stays enumerated -- the search decides
+// between "draw now" and "attack, then draw"; a main-1 prune would be a second USER call. Cost is bounded: the phase
+// opens only on turns Griselbrand is out with the life to pay. DEFAULT ON, PROVISIONAL (USER-owned main-phase shape).
+namespace
+{
+bool WildPairM2Enabled()
+{
+    static const bool on = EnvOn("MTG_WILDPAIR_M2", true);   // DEFAULT ON (PROVISIONAL, USER call); =0 closes it
+    return on;
+}
+
+bool WildPairGriselbrandM2Clause(const GameState& s)
+{
+    const int me = s.active_player_index;
+    if (s.players[static_cast<std::size_t>(me)].library.empty()) { return false; }
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.pay_life_draw_life > 0 && PayLifeDrawLive(s, me, *d)) { return true; }
+    }
+    return false;
+}
+
+bool WildPairSecondMainLive(const GameState& s)
+{
+    if (!WildPairM2Enabled()) { return false; }
+    if (WildPairGriselbrandM2Clause(s)) { return true; }
+    // B3: Phyrexian Dreadnought's clause goes here.
+    return false;
+}
+}   // namespace
+
+bool WildPairProvider::RestrictedSecondMainLive(const GameState& s) const
+{
+    return WildPairSecondMainLive(s);
+}
+
 bool SeaCreaturesProvider::RestrictedSecondMainLive(const GameState& s) const
 {
     return s.eot_attack_draw_n != 0;

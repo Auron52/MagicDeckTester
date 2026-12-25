@@ -3064,6 +3064,11 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     // --- StompySurprise (mono-green elf ramp) ---
     p.etb_life_floor               = params.value("etb_life_floor", 0);
     p.etb_each_player_life_becomes_highest = params.value("etb_each_player_life_becomes_highest", false);
+    p.damage_life_floor            = params.value("damage_life_floor", 0);              // Elderscale Wurm (Wild Pair B2)
+    p.damage_to_opponents_doubled  = params.value("damage_to_opponents_doubled", false); // Gisela (Wild Pair B2)
+    p.damage_to_self_prevent_half  = params.value("damage_to_self_prevent_half", false); // Gisela (Wild Pair B2)
+    p.pay_life_draw_life           = params.value("pay_life_draw_life", 0);             // Griselbrand (Wild Pair B2)
+    p.pay_life_draw_count          = params.value("pay_life_draw_count", 0);
     p.mana_per_creature_count_all  = params.value("mana_per_creature_count_all", false);
     p.mana_per_life_gained         = params.value("mana_per_life_gained", false);
     p.produces_one_color           = params.value("produces_one_color", false);

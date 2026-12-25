@@ -742,6 +742,10 @@ MANIFEST = {
     # legal target under human play (`exile_target` on the action; the Steelbane shape). The opponent-end-step sweep
     # (USER ruling 7, the deck default) gets its decline entry in lock step 9's end-step decision.
     "fade_exile_target_creature": ("main_phase", truthy),
+    # Griselbrand (Wild Pair B2): "Pay 7 life: Draw seven cards" -- PermAbilityMode::PayLifeDraw, one main_phase plan
+    # action per main while the life is payable (labelled by PermAbilityLabelFor); a repeat is the next main_phase
+    # menu after the draw's hand-entry re-solve.
+    "pay_life_draw_life": ("main_phase", positive),
     # ---- Maze's End (I2, 2026-11-17) ----
     # Gateway Plaza "When this land enters, sacrifice it unless you pay {1}": pay or sacrifice is asked at
     # the entry (ResolveEtbSacUnlessPay, every land-entry route) on the `dig` chooser -- one examined card
@@ -1317,6 +1321,12 @@ def _cost_mv(card, cost_from):
 # one dangerous error; under-listing just yields a longer, safe review list.
 # ---------------------------------------------------------------------------
 INERT_PARAMS = {
+    # Wild Pair B2 (2026-12-25) -- replacement effects and constants, no choice. Provisional classification; collect
+    # the Stage-6 user sign-off without blocking.
+    "damage_to_opponents_doubled": "Gisela's damage doubling -- a replacement effect (CR 614), applies itself; no choice (the affected player's order choice never arises: doubling and halving hit different players)",
+    "damage_to_self_prevent_half": "Gisela's half prevention -- a prevention effect (CR 615), applies itself; no choice",
+    "damage_life_floor": "Elderscale Wurm's ongoing life floor -- a replacement effect, applies itself; no choice",
+    "pay_life_draw_count": "Griselbrand: the draw count of the pay-life activation (rides pay_life_draw_life -> main_phase)",
     # Cantrips automatic effects/metadata; provisional Stage-6 classification.
     "cast_token_keywords": "fixed keywords of the mandatory cast-created token, no choice",
     "cast_token_name": "fixed token display name, no choice",

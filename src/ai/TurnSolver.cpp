@@ -7815,6 +7815,7 @@ static std::vector<int> FadeExileAdmittedTargets(const GameState& state, int ctr
 }
 static_assert(static_cast<int>(PermAbilityMode::FadeExileCreature) < 64, "PermAbilityMode availability bits are a uint64");
 static_assert(static_cast<int>(PermAbilityMode::HideawayPlay) < 64, "PermAbilityMode availability bits are a uint64");
+static_assert(static_cast<int>(PermAbilityMode::PayLifeDraw) < 64, "PermAbilityMode availability bits are a uint64");
 
 static bool SelfBounceOffered(const GameState& state, const CardDefinition& def)
 {
@@ -8052,6 +8053,9 @@ static std::uint64_t BpAvailablePermAbilityModes(const GameState& state, const P
     if (sd.params.fade_exile_target_creature && src.fade_counters >= 1
         && !FadeExileAdmittedTargets(state, ctrl, src).empty())
     { bits |= 1ull << static_cast<int>(PermAbilityMode::FadeExileCreature); }
+    // Griselbrand: the out-of-band block's condition, mirrored (PayLifeDrawLive). No mana, no {T}.
+    if (sd.params.pay_life_draw_life > 0 && PayLifeDrawLive(state, ctrl, sd))
+    { bits |= 1ull << static_cast<int>(PermAbilityMode::PayLifeDraw); }
     // Walking Ballista's counter ping and the Heliod loop: the out-of-band blocks' conditions, mirrored
     // (the shared CollectCounterPingOffers / PingLoopLiveNow). See CollectActions, "WALKING BALLISTA".
     if (sd.params.remove_counter_ping_damage > 0)
@@ -17558,6 +17562,9 @@ static std::vector<AttackingManaSource> CollectAttackingManaSources(const GameSt
             }
         }
 
+        // Gisela's doubling: the forfeited attack is the damage PendingAttackDamage credited for it (doubled there).
+        if (state.deck_has_damage_replacement && power > 0)
+        { power = dmgev::ReplacePlayerDamage(state, 1 - active, power).dealt; }
         int y = PermanentManaYield(state, p, *def);
         if (def->params.domain_mana && AttackDomainDorkYieldEnabled())
         { y = static_cast<int>(DomainColors(state, active).size()) + LandAuraBonus(state, p); }
@@ -18361,6 +18368,18 @@ static int PendingAttackDamageImpl(const GameState& state)
     // addends reach the opponent -- exactly what ResolveCombatDamage will deal. Every lethal check
     // that reads this projection (BoardLethalAsIs, the lethal cuts) inherits it.
     if (state.combat_damage_prevented_this_turn) { return trig_life_loss + trig_damage_any + trig_modal; }
+    // Gisela's doubling (Wild Pair B2) -- the lockstep twin of the combat core's per-attacker
+    // dmgev::ReplacePlayerDamage (Combat.cpp): only the COMBAT share is replaced, exactly what the combat core routes
+    // (attack-trigger life loss is not damage; attack-trigger damage is noncombat damage to an opponent, unrouted in
+    // both worlds -- see the funnel's header). Applying the doubling to the summed combat share is exact: it is
+    // linear (x2 per doubler on every event). The opponent never controls a halver or a floor in the goldfish model,
+    // so nothing non-linear reaches this sum. Deck-stamped: every other deck returns dmg unchanged.
+    if (state.deck_has_damage_replacement)
+    {
+        const int noncombat = trig_life_loss + trig_damage_any + trig_modal;
+        const int combat    = dmg - noncombat;
+        if (combat > 0) { return noncombat + dmgev::ReplacePlayerDamage(state, 1 - active, combat).dealt; }
+    }
     return dmg;
 }
 
@@ -39040,7 +39059,11 @@ enum : uint64_t {
     // activation's bit-9 mark arms -- in the trailing pass the activation runs after the plan's casts, so without the
     // re-solve every follow-up would be unfindable. (A Bridge whose hideaway found nothing also carries it: an empty
     // continuation at most, the safe direction.)
-    kActHideawayPlayed = 234
+    kActHideawayPlayed = 234,
+    // Griselbrand (Wild Pair B2): his pay-life draw is LIVE (PayLifeDrawLive). A Griselbrand CAST this main (no {T}: legal
+    // while summoning-sick), or a mid-plan gain that lifts life past the cost (Arbiter of Knollridge's enter trigger),
+    // makes it newly activatable, which opens site 9 so the same main can draw seven.
+    kActPayLifeDraw = 235
 };
 inline uint64_t ActKey(int m_number, uint64_t ability)
 { return (static_cast<uint64_t>(static_cast<uint32_t>(m_number)) << 8) | ability; }
@@ -39410,6 +39433,8 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
     // Parallax Wave: presence-only, like the fade pop above (a counter and an admitted target).
     if (pp.fade_exile_target_creature && p.fade_counters >= 1 && !FadeExileAdmittedTargets(state, ctrl, p).empty())
     { out.push_back(ActKey(num, kActFadeExile)); }
+    // Griselbrand: presence-only (no mana; PayLifeDrawLive is the whole gate). OUT-OF-BAND slot.
+    if (pp.pay_life_draw_life > 0 && PayLifeDrawLive(state, ctrl, *d)) { out.push_back(ActKey(num, kActPayLifeDraw)); }
 
     // Lavamancer may gain fuel when the plan's earlier spells resolve. The graveyard signature
     // makes newly available fuel pairs visible even when an older pair was already available.
@@ -59625,6 +59650,29 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 }
             }
 
+            // ---- GRISELBRAND (Wild Pair B2): "Pay 7 life: Draw seven cards." No {T}, no mana (legal the turn he
+            // enters, repeatable). ONE action per source while PayLifeDrawLive (CanPay + the sound suicide fold); the
+            // life is paid by the shared resolver. Never a K block: each activation's draw changes the hand, so a
+            // repeat is a NEW decision, reached through the hand-entry breakpoint (site 10) the draw arms
+            // (PlanOpensBreakpoint marks the route), where this block offers it again -- the ActivatedDig shape. NOT
+            // pruned beyond the fold: whether to draw (and how often) is the search's call; "do nothing more" stays
+            // offered by the phase as always.
+            if (sd->params.pay_life_draw_life > 0 && PayLifeDrawLive(state, state.active_player_index, *sd))
+            {
+                Action a;
+                a.kind           = Action::Kind::ActivatePermAbility;
+                a.card_name      = src.card.m_name;
+                a.def            = sd;
+                a.hand_index     = -1;
+                a.sac_source_id  = src.card.m_number;
+                a.ability_mode   = Action::AbilityMode::PayLifeDraw;
+                a.chosen_x       = 1;
+                a.cost           = ManaCost{};   // the cost is life, not mana
+                a.eval           = 0;
+                a.is_noncreature = true;
+                actions.push_back(std::move(a));
+            }
+
             // ---- Khalni Heart Expedition: "Remove three quest counters from this enchantment and
             // sacrifice it: Search your library for up to two basic land cards, put them onto the
             // battlefield tapped, then shuffle." (PermAbilityMode::QuestSacLandSearch; core/LandSearch.h)
@@ -68301,6 +68349,7 @@ namespace shapestats
             case PermAbilityMode::TapDraw:        return "tapDraw";
             case PermAbilityMode::ScepterCast:    return "scepterCast";
             case PermAbilityMode::HideawayPlay:   return "hideawayPlay";
+            case PermAbilityMode::PayLifeDraw:    return "payLifeDraw";
             case PermAbilityMode::SacDraw:        return "sacDraw";
             case PermAbilityMode::SelfBounce:     return "selfBounce";
             case PermAbilityMode::Drain:          return "drain";
@@ -108492,6 +108541,9 @@ static bool CardHasPostEntryActivation(const CardParams& pp)
     // test/scenarios/fungusb_slimefoot_token_same_turn.json.
     if (pp.activated_dig_cost.has_value()) { return true; }
     if (pp.pay_token_cost.has_value()) { return true; }
+    // Griselbrand (Wild Pair B2): "Pay 7 life" has no {T}, so a copy CAST this main can draw in the same phase
+    // (CollectActivationKeys' kActPayLifeDraw).
+    if (pp.pay_life_draw_life > 0) { return true; }
     // Pyrohemia: {R} with no {T}, so a copy cast this main can ping in the same phase (see
     // PostEntryPingAllClauseOn above for why this clause was missing and what it cost).
     if (pp.ping_all_cost.has_value() && PostEntryPingAllClauseOn()) { return true; }
@@ -109406,6 +109458,14 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
             // pick) is reached only through that continuation. Mark the route so it is fanned.
             if (a.kind == Action::Kind::ActivatePermAbility
                 && a.ability_mode == Action::AbilityMode::ActivatedDig)
+            { mask |= 1 << 10; continue; }
+            // Griselbrand's pay-7-draw-7 (Wild Pair B2): seven cards enter hand from an ACTIVATION -- a non-cast hand
+            // entry the section-level window arms site 10 for. The drawn cards (a land with the drop still open, a
+            // spell the untapped mana pays) are castable the same phase, and a REPEAT activation is reached only
+            // through that continuation. Mark the route so it is fanned (else the continuation is an unchallengeable
+            // cands.front()).
+            if (a.kind == Action::Kind::ActivatePermAbility
+                && a.ability_mode == Action::AbilityMode::PayLifeDraw)
             { mask |= 1 << 10; continue; }
             // Arcanum Wings' main-phase swap RETURNS the Wings to hand -- a non-cast hand entry the
             // section-level window arms site 10 for, so the continuation can recast it (and swap

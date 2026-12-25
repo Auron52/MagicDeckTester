@@ -5285,6 +5285,13 @@ public:
     // activation removes exactly what the line's casts need, so unspent counters stay banked for the 8-9 mana
     // hard-casts (Griselbrand, Ashen Rider, Iona). The base default (StorageAmount::All) is the alternative.
     StorageAmount StorageActivationAmount(const GameState&) const override { return StorageAmount::PlanExact; }
+    // THE RESTRICTED POST-COMBAT MAIN (Wild Pair B2; DecisionProviders.cpp WildPairSecondMainLive). Main 1 vs main 2 is
+    // the USER's call per deck: PROVISIONAL default ON (MTG_WILDPAIR_M2=0 closes it). Opens on the turns combat leaves a
+    // resource main 1 could not spend -- Griselbrand's pay-7 draw live after combat (his lifelink, doubled by Gisela,
+    // can fund a repeat). The menu admits EVERYTHING (the base RestrictedSecondMainAdmits): the drawn seven include
+    // lands and spells the untapped mana pays. NOT DeckUsesSecondMain (a main 2 every turn, 1.6-4x).
+    bool RestrictedSecondMainLive(const GameState& s) const override;
+    bool MayOpenRestrictedSecondMain() const override { return true; }
 };
 
 class CycloneProvider : public DeckProvider

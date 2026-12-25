@@ -107,6 +107,76 @@ inline bool VerifyOn() { static const bool v = EnvOn("MTG_DMG_EVENT_VERIFY"); re
 inline const CardDefinition* Def(const Permanent& p)
 { return p.def_absent ? nullptr : CardDatabase::Instance().LookupCached(p.card); }
 
+// ---- DAMAGE-TO-A-PLAYER REPLACEMENTS (Wild Pair B2, 2026-12-25: Gisela, Blade of Goldnight; Elderscale Wurm) ----
+// THE ONE FUNNEL for "a source would deal N damage to player V": what is DEALT after the replacement effects, and the
+// LIFE CHANGE that damage makes. Read at every routed site, in both worlds (they share each site):
+//   * both combat-damage loops of the shared combat core (Combat.cpp), BEFORE the life change, so lifelink, the
+//     dealt-damage mark and every "that much" consumer see the replaced amount (CR 702.15b: lifelink gains the damage
+//     DEALT -- Griselbrand doubled by Gisela deals 14 and gains 14);
+//   * the search's attack projection (TurnSolver PendingAttackDamageImpl, CollectAttackingManaSources), so the search
+//     predicts the doubled damage it will deal;
+//   * every own-damage pain site: TapSourceIntoFloat and the batch prepay (Ancient Tomb, painlands), ArmedManaTap,
+//     DealDamageEvent's to_self share, the Grove drip and the Karoo painland float.
+// NOT ROUTED (disclosed on Gisela's card, PROVISIONAL): noncombat damage to an OPPONENT (EffectHandler direct damage,
+// Crackle, the attack-trigger damage addends, the rollout burn twins, DealDamageEvent's to_opp share) and damage to
+// PERMANENTS -- no deck holding Gisela deals either (no burn, no blockers, no fights vs the passive opponent). Route
+// them here when a deck does.
+//
+// THE RULES. Gisela doubles damage a source would deal to an OPPONENT of her controller (one doubling per such
+// permanent; the legend rule keeps one per controller), and prevents half (rounded up) of damage that would be dealt
+// to her CONTROLLER (skipped while damage can't be prevented). Elderscale: "As long as you have 7 or more life, damage
+// that would reduce your life total to less than 7 reduces it to 7 instead" -- the damage is still dealt (lifelink,
+// the dealt-damage mark), only the life change is capped. ORDER (CR 616.1): the AFFECTED player orders replacement
+// and prevention effects. Prevention first is weakly dominant for the victim: halving before doubling gives
+// 2*floor(N/2) <= N, and the floor after prevention reads the smaller damage. In every goldfish game doubling and
+// halving never meet (the doubler hits the opponent, the halver protects us, and the opponent controls neither), so
+// the order is moot here -- a fold, nothing surfaced.
+// Paying life is NOT damage (Griselbrand's cost, fetchlands, tap_is_life_payment lands): never routed here.
+struct PlayerDamage
+{
+    int dealt      = 0;   // damage actually dealt after replacement / prevention (>= 0)
+    int life_delta = 0;   // the life change it makes (<= 0), after Elderscale's floor
+};
+inline PlayerDamage ReplacePlayerDamage(const GameState& s, int victim, int amt)
+{
+    PlayerDamage r;
+    if (amt <= 0) { return r; }
+    r.dealt = amt;
+    r.life_delta = -amt;
+    if (!s.deck_has_damage_replacement) { return r; }
+    int doublers = 0, halvers = 0, floor_at = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.pay_sac_eaten) { continue; }
+        const CardDefinition* d = Def(p);
+        if (d == nullptr) { continue; }
+        const CardParams& pp = d->params;
+        if (pp.damage_to_opponents_doubled && p.controller_index != victim) { ++doublers; }
+        if (p.controller_index != victim) { continue; }
+        if (pp.damage_to_self_prevent_half) { ++halvers; }
+        if (pp.damage_life_floor > floor_at) { floor_at = pp.damage_life_floor; }
+    }
+    long long a = amt;
+    if (halvers > 0 && !DamageCantBePreventedNow(s))
+    { for (int k = 0; k < halvers && a > 0; ++k) { a -= (a + 1) / 2; } }
+    for (int k = 0; k < doublers && a > 0; ++k) { a = std::min<long long>(a * 2, 1 << 24); }
+    r.dealt = static_cast<int>(a);
+    r.life_delta = -r.dealt;
+    const int life = s.players[static_cast<std::size_t>(victim)].life;
+    if (floor_at > 0 && r.dealt > 0 && life >= floor_at && life - r.dealt < floor_at) { r.life_delta = floor_at - life; }
+    return r;
+}
+// The plain own-damage site's whole job (no events): replace, then change life. Returns the damage DEALT. Identical
+// to `ChangeNoEvents(state, victim, -amt)` on every deck without a replacement (the stamp short-circuits).
+inline int DamagePlayerNoEvents(GameState& s, int victim, int amt,
+                                const lifechange::LockSnapshot* simultaneous = nullptr)
+{
+    if (amt <= 0) { return 0; }
+    const PlayerDamage r = ReplacePlayerDamage(s, victim, amt);
+    lifechange::ChangeNoEvents(s, victim, r.life_delta, simultaneous);
+    return r.dealt;
+}
+
 inline int CountTamanoa(const GameState& s, int ctrl)
 {
     int n = 0;
@@ -211,7 +281,15 @@ inline void ArmedManaTap(GameState& s, int ctrl, Permanent& p, int pain)
     if (pain > 0 && !WonLocked(s))
     {
         if (PurityProtects(s, ctrl)) { m |= kMarkPrevented; }
-        else                         { p.mana_tap_life_loss -= lifechange::ChangeNoEvents(s, ctrl, -pain); }
+        else
+        {
+            // Gisela's half prevention / Elderscale's floor (ReplacePlayerDamage; identity on every other deck). Purity
+            // first: it prevents ALL of it and gains that much, which the affected player prefers (CR 616.1). The mark
+            // records the damage actually DEALT (Tamanoa's "that much").
+            const PlayerDamage r = ReplacePlayerDamage(s, ctrl, pain);
+            pain = r.dealt;
+            p.mana_tap_life_loss -= lifechange::ChangeNoEvents(s, ctrl, r.life_delta);
+        }
         const int tot = std::min(kMarkPainMax, (m >> kMarkPainShift) + pain);
         m = static_cast<std::uint8_t>((m & 3u) | (tot << kMarkPainShift));
     }
@@ -355,11 +433,17 @@ inline int DealDamageEvent(GameState& s, int src_ctrl, bool src_is_creature, boo
         }
         else
         {
-            lifechange::ChangeNoEvents(s, src_ctrl, -to_self, simultaneous_life);
-            s.MarkPlayerDealtDamage(src_ctrl, to_self, combat);
-            dealt += to_self;
-            Log(s, "lifeloss", std::string("🩸 ") + src + " deals " + std::to_string(to_self)
-                               + " damage to you");
+            // Gisela's half prevention / Elderscale's floor (identity on every other deck).
+            const PlayerDamage r = ReplacePlayerDamage(s, src_ctrl, to_self);
+            to_self = r.dealt;
+            lifechange::ChangeNoEvents(s, src_ctrl, r.life_delta, simultaneous_life);
+            if (to_self > 0)   // all of it prevented (Gisela halving 1): nothing was dealt
+            {
+                s.MarkPlayerDealtDamage(src_ctrl, to_self, combat);
+                dealt += to_self;
+                Log(s, "lifeloss", std::string("🩸 ") + src + " deals " + std::to_string(to_self)
+                                   + " damage to you");
+            }
         }
     }
     if (to_opp > 0)

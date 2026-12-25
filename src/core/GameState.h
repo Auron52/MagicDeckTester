@@ -1563,6 +1563,14 @@ struct GameState
     // unstamped state counts nothing (a unit test sets it). Never folded (deck constant); the count it arms
     // is folded wherever Moraug's already is (BuildSimKey, dominance::Build, the fungibility keys).
     bool                     deck_has_attack_count : 1       = false;
+    // WILD PAIR B2 (2026-12-25), a BITFIELD in the same run: the deck (mainboard + sideboard) holds a DAMAGE-TO-A-PLAYER
+    // REPLACEMENT -- Gisela's doubling / half prevention (CardParams::damage_to_opponents_doubled /
+    // damage_to_self_prevent_half) or Elderscale Wurm's ongoing life floor (damage_life_floor). Gates
+    // dmgev::ReplacePlayerDamage's board walk at every routed damage site (both combat loops, the attack projection,
+    // every own-damage pain site), so a clear bit PROVES the walk finds nothing (dead-code elimination, no lever) and
+    // every other deck is byte-identical. A DECK CONSTANT, never folded. DEFAULT TRUE (an unstamped state -- a unit
+    // test, a scenario -- walks, which finds a replacement only where one is).
+    bool                     deck_has_damage_replacement : 1 = true;
     // Does the deck hold an upkeep SAC-TUTOR (CardParams::upkeep_sac_tutor_creatures: Defense of the Heart)?
     // DECK CONSTANT, stamped by StampDeckTraits (mainboard + sideboard, Garth holding it open); gates the
     // searched put-list fan (MTG_DOTH_AXIS) so every deck without one never walks its battlefield for a

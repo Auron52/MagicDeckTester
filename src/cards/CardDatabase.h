@@ -4368,8 +4368,7 @@ struct CardParams
     // See docs/design/analysis-stompysurprise.md for the per-card mapping.
 
     // Elderscale Wurm ETB: "if your life total is less than N, your life total becomes N."
-    // (The ongoing damage-floor REPLACEMENT is not modelled -- provably inert: no damage-to-us
-    // source exists in this sim; disclosed on the card entry.) 0 = no floor.
+    // (The ongoing damage-floor REPLACEMENT is damage_life_floor below, Wild Pair B2.) 0 = no floor.
     int etb_life_floor = 0;
     // Arbiter of Knollridge (Wild Pair, 2026-12-25): "When this creature enters, each player's life total becomes the
     // highest life total among all players." Resolved beside etb_life_floor in the shared own-enter cascade
@@ -4377,6 +4376,27 @@ struct CardParams
     // GAINS the difference at the same time (CR 119.5) -- one gain event each through the ordinary gain paths; nobody
     // loses life. 2HG: the opponent team's shared total is one players[] entry (the printed team ruling). false = inert.
     bool etb_each_player_life_becomes_highest = false;
+    // Elderscale Wurm's ONGOING floor (Wild Pair B2, 2026-12-25): "As long as you have 7 or more life, damage that would
+    // reduce your life total to less than 7 reduces it to 7 instead." Applied to its CONTROLLER at every routed
+    // damage-to-a-player site through dmgev::ReplacePlayerDamage (core/DamageEvents.h), AFTER any prevention (the
+    // affected player orders replacements, CR 616.1; prevention first is weakly dominant). The damage still counts
+    // as dealt; only the life change is capped. Paying life is not damage and is untouched. Arms
+    // GameState::deck_has_damage_replacement. 0 = no floor.
+    int  damage_life_floor = 0;
+    // Gisela, Blade of Goldnight (Wild Pair B2, 2026-12-25). damage_to_opponents_doubled: "If a source would deal damage
+    // to an opponent ..., that source deals double that damage ... instead." damage_to_self_prevent_half: "If a source
+    // would deal damage to you ..., prevent half that damage, rounded up." Both through dmgev::ReplacePlayerDamage at
+    // the routed damage-to-a-player sites (both combat-damage loops + the attack projection for the doubling; every
+    // own-damage site for the halving); the permanent halves of both clauses and noncombat damage to an opponent are
+    // NOT routed (disclosed on the card: nothing in a deck holding Gisela deals them). Arm
+    // GameState::deck_has_damage_replacement.
+    bool damage_to_opponents_doubled = false;
+    bool damage_to_self_prevent_half = false;
+    // Griselbrand (Wild Pair B2, 2026-12-25): "Pay N life: Draw M cards." PermAbilityMode::PayLifeDraw -- no {T}, no
+    // mana (repeatable, legal while summoning-sick), legal only while lifechange::CanPay(N) (CR 119.4). The life is a
+    // COST (no damage replacement applies). Arms our own death (GoldFishRunner life_cost_live). 0 = no such ability.
+    int  pay_life_draw_life  = 0;
+    int  pay_life_draw_count = 0;
 
     // Priest of Titania: "{T}: Add {G} for each Elf ON THE BATTLEFIELD" -- with
     // mana_per_creature_subtype set and feeder 0 on a CREATURE, the dork's per-tap yield is the

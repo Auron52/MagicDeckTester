@@ -2691,7 +2691,7 @@ inline void TapDripLandsIfUseful(GameState& state, int controller_index)
         const int self_dmg = EffectiveTapSelfDamage(state, *def);   // G5 (Blood Sun)
         if (state.dmg_events_armed)
         { dmgev::ArmedManaTap(state, controller_index, p, self_dmg); }
-        else if (self_dmg > 0) { lifechange::ChangeNoEvents(state, controller_index, -self_dmg); }
+        else if (self_dmg > 0) { dmgev::DamagePlayerNoEvents(state, controller_index, self_dmg); }   // Gisela / Elderscale
         OpponentGainsLife(state, controller_index, def->params.tap_opponent_lifegain);
     }
     dmgev::FlushDamageEvents(state);   // no-op unless armed
@@ -48186,6 +48186,35 @@ inline void ResolveExchangeLifeToughness(GameState& state, int controller, int i
     }
 }
 
+// GRISELBRAND's "Pay 7 life: Draw seven cards." (PermAbilityMode::PayLifeDraw; Wild Pair B2) -- THE liveness predicate,
+// read by the enumeration (CollectActions), the site-9 availability bits and activation key, PermAbilitySourceLive
+// (both apply worlds) and the Wild Pair provider's post-combat main. Rules legality: the ability exists and the life
+// can be paid (lifechange::CanPay: life >= N and no life lock -- CR 119.4, the printed ruling "you can't activate it
+// with 6 or less life").
+// SOUND FOLD, DEFAULT ON (autonomous play only): with our own death live, an activation that pays our life down to 0
+// or less is never offered. Paying the cost leaves us at <= 0 and the state-based check that runs before the ability
+// can resolve (CR 704.5a) loses the game -- a certain loss, so the line is dominated by every alternative, including
+// doing nothing. The life is a COST, not damage, so no replacement (Elderscale's floor, Gisela's prevention) can save
+// it. The same holds for drawing more cards than the library holds: the draw from an empty library loses at that same
+// check (CR 704.5b; the engine's player_lost_on_draw). A "can't lose" permanent (PlayerCantLose) voids both arguments,
+// so the fold does not fire under one. Human play keeps the legal (suicidal) activation, the Scepter blank-activation
+// precedent.
+inline bool PayLifeDrawLive(const GameState& state, int controller, const CardDefinition& d)
+{
+    const int cost = d.params.pay_life_draw_life;
+    if (cost <= 0 || d.params.pay_life_draw_count <= 0) { return false; }
+    if (!lifechange::CanPay(state, controller, cost)) { return false; }
+    if (!HumanPlayActive() && !PlayerCantLose(state, controller))
+    {
+        const Player& me = state.players[static_cast<std::size_t>(controller)];
+        if (state.own_death_live && me.life - cost <= 0) { return false; }
+        // A draw cap, dredge or an empty-hand draw replacement could make a draw not a draw: no fold under one.
+        if (static_cast<int>(me.library.size()) < d.params.pay_life_draw_count && !state.deck_has_draw_cap
+            && !state.deck_has_dredge && !state.deck_has_empty_hand_draw_replacement) { return false; }
+    }
+    return true;
+}
+
 inline bool PermAbilitySourceLive(const GameState& state, int controller, int source_id,
                                   PermAbilityMode mode, const std::string* discard_pin)
 {
@@ -48276,6 +48305,13 @@ inline bool PermAbilitySourceLive(const GameState& state, int controller, int so
         if (mode == PermAbilityMode::ThresholdLoot
             && state.players[static_cast<std::size_t>(controller)].graveyard.size() < 7)
         { return false; }
+        // Griselbrand: the life COST must be payable (and the suicide fold) -- checked before anything is paid, so a
+        // stale plan (life spent since) is a clean no-op in both worlds.
+        if (mode == PermAbilityMode::PayLifeDraw)
+        {
+            const CardDefinition* gd = CardDatabase::Instance().LookupCached(p.card);
+            if (gd == nullptr || !PayLifeDrawLive(state, controller, *gd)) { return false; }
+        }
         // Heap Gate: the cost taps ANOTHER untapped Gate -- none, no activation (checked before paying).
         if (mode == PermAbilityMode::TapTreasure)
         {
@@ -48660,6 +48696,7 @@ inline const char* PermAbilityLabel(PermAbilityMode mode)
         case PermAbilityMode::ExchangeLifeToughness: return "exchange your life total with its toughness";
         case PermAbilityMode::ScepterCast: return "cast a copy of the imprinted instant";
         case PermAbilityMode::HideawayPlay: return "play the hidden card free (creatures' total power 10+)";
+        case PermAbilityMode::PayLifeDraw:  return "pay 7 life: draw seven cards";
         case PermAbilityMode::CounterPing:    return "remove a +1/+1 counter: 1 damage to any target";
         case PermAbilityMode::CounterDestroyArtEnch: return "remove a +1/+1 counter: destroy target artifact or enchantment";
         case PermAbilityMode::FadeExileCreature:     return "remove a fade counter: exile target creature";
@@ -49050,6 +49087,23 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
         case PermAbilityMode::HideawayPlay:
             ResolveHideawayPlay(state, controller, idx);
             break;
+        case PermAbilityMode::PayLifeDraw:
+        {
+            // Griselbrand: the life is the activation COST (CR 602.2b), paid here because nothing can happen between
+            // the callers' liveness check and this resolution; PayNoEvents re-checks CanPay (a refused payment is a
+            // clean no-op). It is NOT damage: no replacement applies, nothing triggers on it. Then the shared draw
+            // (draw watchers, cards_drawn_this_turn, the empty-library loss). Both worlds call this body.
+            const int cost = d->params.pay_life_draw_life;
+            if (!lifechange::PayNoEvents(state, controller, cost)) { break; }
+            if (g_play_event_sink && !g_tap_speculating)
+            {
+                EmitPlayEvent(state.turn_number, "ability",
+                              src_name + ": paid " + std::to_string(cost) + " life to draw "
+                              + std::to_string(d->params.pay_life_draw_count));
+            }
+            TrickDraw(state, controller, d->params.pay_life_draw_count);
+            break;
+        }
         case PermAbilityMode::TurnFaceUp:
         case PermAbilityMode::TurnFaceUpLate:
         {
@@ -63746,8 +63800,8 @@ inline bool FloatLandBeforeSacrifice(GameState& state, int controller, int idx, 
     if (pinned)       { state.floating_mana.Add(static_cast<Color>(pin), 1); }
     else if (pain_land && KarooFloatPainlandOwedOn() && FloatLineOwedColour(state, controller, *d, p))
     {
-        pain_paid = d->params.tap_self_damage;   // KarooBounceFloatable refused an armed damage-event board
-        lifechange::ChangeNoEvents(state, controller, -pain_paid);
+        // KarooBounceFloatable refused an armed damage-event board. Gisela / Elderscale through the shared funnel.
+        pain_paid = dmgev::DamagePlayerNoEvents(state, controller, d->params.tap_self_damage);
     }
     else if (plain_c) { state.floating_mana.Add(Color::Colorless, 1); }
     else if (!FloatLineOwedColour(state, controller, *d, p))

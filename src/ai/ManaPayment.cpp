@@ -770,7 +770,9 @@ void TapSourceIntoFloat(GameState& state, int active, Permanent& p, const CardDe
         const int pain = dmgev::PainForTap(def, col, has_c_mode);
         if (def.params.tap_is_life_payment)
         { (void)lifechange::PayNoEvents(state, active, pain); } // preflighted before tapping
-        else { lifechange::ChangeNoEvents(state, active, -pain); }
+        // Damage, not a payment: Gisela's half prevention / Elderscale's floor apply (dmgev::DamagePlayerNoEvents is
+        // exactly ChangeNoEvents(-pain) on every deck without a damage replacement).
+        else { dmgev::DamagePlayerNoEvents(state, active, pain); }
     }
     // Grove of the Burnwillows: the COLOURED tap ({R}/{G}) makes the opponent gain 1 (-> 1 damage
     // with Tainted Remedy out). A `col == Colorless` tap is the painless "{T}: Add {C}" mode --
