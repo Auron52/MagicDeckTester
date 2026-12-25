@@ -772,12 +772,15 @@ inline void PerformLandSearch(GameState& state, int controller, const LandSearch
     // This decision belongs to this search only; callbacks/nested searches cannot inherit it.
     const int shock_choice = g_land_search_shock_choice;
     g_land_search_shock_choice = -1;
+    LibrarySearchCasts library_casts(state);   // before trigger_scope: its spells resolve after the lands' triggers
     // CR 603.3: a put permanent's draw triggers wait for this search's "then shuffle" (SearchPutTriggerScope).
     SearchPutTriggerScope trigger_scope(state);
     if (spec.count <= 0) { return; }
     // A searched decline of an optional trigger is distinct from searching,
     // failing to find, and shuffling. The last pin value is reserved for it.
     if (spec.optional && pin == kLandSearchPinMask) { return; }
+    // Panglacial Wurm: cast from the library now, before the picks are read. Deck stamp first inside.
+    library_casts.Begin(controller, source, /*may_ask=*/!spec.optional);
     Player& pl = state.players[static_cast<std::size_t>(controller)];
     // THE CREDITED CAST'S RESTRICTION (land-search gap 2): the picks earning exactly the credit the
     // cast was enumerated with. Empty restriction (no credit, or nothing earns it any more -- a
@@ -1428,6 +1431,42 @@ inline void ApplyLandSearchActivation(GameState& state, int controller, int src_
     if (!lifechange::CanPay(state, controller, def.params.land_search_activation_life_cost)) { return; }
     const int pin = ConsumeScriptedLandSearchPin();   // the activation holds its ordinal regardless
     ApplyLandSearchActivationPinned(state, controller, src_idx, def, pin);
+}
+
+// PANGLACIAL WURM, the other half of the within-turn fetch hold (LibrarySearchFetchHold, DecisionProviders.cpp): the
+// fetchlands we still hold uncracked when our turn ends are cracked now, for the provider's front land, casting
+// nothing. This is the crack the land drop would have done; every other way to use the fetch (each land, each count of
+// Wurms, before or after the casts) was a plan of its own in the main phase, and leaving it alone reaches here. It is
+// what keeps the hold from carrying over to a later turn. First thing after the last main, in both worlds
+// (GameEngine::EndStep and TurnSolver's SimulateEndAndStartNextTurn), beside the end-of-turn loyalty fold.
+bool EndOfTurnFetchCrackApplies(const GameState& state);   // DecisionProviders.cpp
+inline void PerformEndOfTurnFetchCrack(GameState& state)
+{
+    if (!state.deck_has_library_search_cast) { return; }
+    const int me = state.active_player_index;
+    std::vector<int> todo;   // by number: a crack appends to and erases from the battlefield
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != me || p.tapped || p.def_absent || !p.card.IsLand()) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || d->params.fetch_land_types.empty() || !d->params.land_search_activation_cost.has_value()
+            || d->params.land_search_activation_cost->ManaValue() != 0
+            || !d->params.land_search_activation_sacrifice_self || !CanTapNow(p, state.battlefield)) { continue; }
+        todo.push_back(p.card.m_number);
+    }
+    for (const int num : todo)
+    {
+        if (!EndOfTurnFetchCrackApplies(state)) { return; }   // per crack: each costs a life
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
+            if (p.card.m_number != num || p.controller_index != me) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d->params.land_search_activation_taps) { p.tapped = true; }
+            ApplyLandSearchActivationPinned(state, me, i, *d, -1);
+            break;
+        }
+    }
 }
 
 // Re-find a list of permanents by card NUMBER after the battlefield was appended to / erased from

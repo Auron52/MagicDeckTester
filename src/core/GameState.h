@@ -226,6 +226,8 @@ struct StackEntry
                                         // Stamped from Action::bestow at the cast site; the resolver then
                                         // enters the DB's synthesized "<name> (Bestowed)" aura face instead
                                         // of the creature. false => the ordinary creature cast.
+    std::int8_t         library_casts  = 0;         // Action::library_casts (Panglacial Wurm): copies this spell's
+                                        // land search casts from the library, paid with the spell.
     ManaPool            land_put_credit;            // LAND-PUT CREDIT (Search for Tomorrow hard-cast; core/
                                         // LandSearch.h LandSearchCreditGroups): the credit this cast's
                                         // variant was enumerated with (Action::rock_mana), stamped at the
@@ -1453,6 +1455,10 @@ struct GameState
     // projection are skipped (dead-code elimination, byte-identical). Garth holds it open. DEFAULT
     // TRUE == walk, the same only-err-true rule as above.
     bool                     deck_has_land_search            = true;
+    // ...and a spell castable from the library while it is being searched (Panglacial Wurm; CardParams::
+    // cast_from_library_while_searching). A clear bit PROVES there is none, so the search hook, the count variants
+    // and the within-turn fetch hold are skipped. Same only-err-true default.
+    bool                     deck_has_library_search_cast    = true;
     // ...and a NINTH, 2026-10-15 (Landfall perf) -- "whenever another <subtype> you control enters, draw"
     // (CardParams::draw_on_other_subtype_enter). FireEtbWatchers walked the whole battlefield with a
     // LookupCached per permanent for EVERY entrant to find such a watcher, so a token-making deck paid

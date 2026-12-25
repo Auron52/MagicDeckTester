@@ -2697,6 +2697,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.land_search_subtype_alt_id      = SubtypeRegistry::Instance().Intern(
                                             params.value("land_search_subtype_alt", std::string()));
     p.land_search_on_resolve          = params.value("land_search_on_resolve", false);
+    p.cast_from_library_while_searching = params.value("cast_from_library_while_searching", false);
     p.land_search_on_enter_or_attack  = params.value("land_search_on_enter_or_attack", false);
     p.land_search_for_removal_controller = params.value("land_search_for_removal_controller", false);
     p.etb_exile_library_lands_set_base_pt = params.value("etb_exile_library_lands_set_base_pt", false);

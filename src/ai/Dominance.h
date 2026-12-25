@@ -505,6 +505,7 @@ static_assert(sizeof(Player) == 232,
 // padding) is a DECK CONSTANT stamped once in StampDeckTraits that only skips provably-empty walks --
 // identical across every pair of states Build() compares, nothing to fold. Measured sizeof, not summed.
 // +bool (2026-10-15, Landfall perf; NO size change -- existing bool padding after deck_has_land_search):
+// (`deck_has_library_search_cast`, 2026-12-25, same padding, same class: a DECK CONSTANT, never folded.)
 // `deck_has_other_subtype_enter_draw`. Classification: DECK CONSTANT, stamped once in StampDeckTraits
 // and never written again; it only skips FireEtbWatchers' subtype-enter draw walk that provably finds
 // no watcher -- identical across every pair of states Build() compares, nothing to fold.

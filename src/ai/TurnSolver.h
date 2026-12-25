@@ -594,6 +594,12 @@ struct Action
     // nothing else can ever read the graveyard). Rides CastRiders into both worlds' cast paths (PayDelve); folded
     // into plan_signature (#DV) / ActSig / ActionFoldSig / the effect signature when set.
     std::int8_t delve_exile        = -1;
+    // LIBRARY-SEARCH CASTS (CardParams::cast_from_library_while_searching; Panglacial Wurm): how many copies this
+    // action's land search casts from the library. Set on a SacLandSearch activation or on the hand cast of a
+    // land_search_on_resolve spell; Action::cost carries the search's own cost plus that many Wurms, one joint bill
+    // (AddLibrarySearchCastCost). A SEARCHED axis: 0 = "cast none" and is the untouched base action. Every plan
+    // identity folds it when set, or a line with a Wurm would merge with the same line without one.
+    std::int8_t library_casts      = 0;
     // LURRUS OF THE DREAM-DEN (CardParams::gy_cast_permanent_max_mv, 2026-11-10): a CastFromGraveyard
     // cast made under a graveyard CAST PERMISSION -- the permission source's card.m_number (a deck card
     // number, so it fits). -1 for every other action, including a retrace cast (which carries
@@ -1356,10 +1362,14 @@ struct CastRiders
     // Action::delve_exile (Treasure Cruise / Dig Through Time): -1 = exile the live max, k >= 0 = exactly k
     // (clamped). Both worlds' cast paths add DelveAddBack to the recomputed cost and PayDelve once paid.
     std::int8_t delve_exile    = -1;
+    // Action::library_casts (Panglacial Wurm): copies cast from the library during this spell's land search. Both
+    // worlds add AddLibrarySearchCastCost to the recomputed bill and resolve under a LibrarySearchCastScope.
+    std::int8_t library_casts  = 0;
 
     static CastRiders Of(const Action& a)
     {
         CastRiders r;
+        r.library_casts     = a.library_casts;
         r.delve_exile       = a.delve_exile;
         r.cast_from_top = a.cast_from_top;
         r.ritual_taps = a.ritual_taps;

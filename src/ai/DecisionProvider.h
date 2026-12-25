@@ -242,6 +242,9 @@ struct RankObjectScope
     RankObjectScope& operator=(const RankObjectScope&) = delete;
 };
 
+// Panglacial Wurm's within-turn fetch hold, the root ConsiderFetchHold's answer (DecisionProviders.cpp).
+bool LibrarySearchFetchHold(const GameState& state, const CardDefinition& fetch);
+
 class DecisionProvider
 {
 public:
@@ -702,7 +705,7 @@ public:
     // decks. Only very specific decks care about the hold."): a deck whose line
     // genuinely needs the deferred crack opts in by overriding this to true.
     virtual bool ConsiderFetchHold(const GameState& s, const CardDefinition& fetch) const
-    { (void)s; (void)fetch; return false; }
+    { return LibrarySearchFetchHold(s, fetch); }   // false unless Panglacial Wurm is in the library
 
     // When both timing choices support the same turn's other actions, a deck may
     // prefer holding a fetch for a later landfall trigger. The solver keeps a

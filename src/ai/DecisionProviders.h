@@ -36,6 +36,12 @@ bool FetchResolvesOnPlay(const GameState& state, const CardDefinition& land);
 // The immediate-crack variants offered BESIDE a kept hold (see the .cpp), and the apply's test for one.
 bool FetchCrackOnPlayOffered(const GameState& state, const CardDefinition& land);
 bool FetchCrackOnPlayPinned(const GameState& state, const CardDefinition& land, const std::string& target);
+// PANGLACIAL WURM: may a fetchland stay uncracked past its land drop? (See the .cpp; the root ConsiderFetchHold's
+// answer.) True only WITHIN a turn by default: an uncracked one is cracked at the end of our turn
+// (PerformEndOfTurnFetchCrack, LandSearch.h) unless LibrarySearchCarryFetch keeps it.
+bool LibrarySearchFetchHold(const GameState& state, const CardDefinition& fetch);
+// The wider policy, MTG_PANGLACIAL_CARRY_FETCH (DEFAULT OFF): keep it for our next turn.
+bool LibrarySearchCarryFetch(const GameState& state, const CardDefinition* playing);
 // HUMAN PLAY: this fetchland's land drop also gets a kFetchHoldTarget (play it uncracked) variant beside
 // its per-target on-play variants. False outside human play and on a legacy-rule replay.
 bool HumanFetchHoldVariant(const GameState& state, const CardDefinition& land);

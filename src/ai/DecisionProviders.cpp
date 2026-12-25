@@ -33037,6 +33037,41 @@ bool FetchResolvesOnPlay(const GameState& state, const CardDefinition& land)
     return !ResolveProvider(state).ConsiderFetchHold(state, land);
 }
 
+// PANGLACIAL WURM's FETCH TIMING. "While you're searching your library, you may cast this card from your library": the
+// fetchland that searches is worth nothing extra unless seven OTHER mana is there when it is cracked. The land drop
+// normally cracks it at once (USER 2026-11-14: "We shouldn't fetch hold for the decks. Only very specific decks care
+// about the hold."), which is before Exploration's second land, before Mirari's Wake, before anything the turn still
+// does. So a fetch may stay on the battlefield WITHIN the turn, as a permanent whose activation the search then
+// places after the casts, exactly when a Wurm is in the library and the turn can still reach the Wurm's cost without
+// it. The crack-on-play variants stay beside the hold (FetchCrackOnPlayOffered), so nothing is lost by offering it,
+// and a fetch the plan never cracks is cracked at the end of the turn.
+bool LibrarySearchCarryFetch(const GameState& state, const CardDefinition* playing)
+{
+    static const bool on = EnvOn("MTG_PANGLACIAL_CARRY_FETCH");   // DEFAULT OFF; an A/B lever (a real cross-turn hold)
+    if (!on) { return false; }
+    const CardDefinition* w = LibrarySearchCastDef(state, state.active_player_index);
+    return w != nullptr
+        && LibrarySearchManaBound(state, playing, /*next_turn=*/true) >= EffectiveSpellCost(*w, state).ManaValue();
+}
+
+bool LibrarySearchFetchHold(const GameState& state, const CardDefinition& fetch)
+{
+    const CardDefinition* w = LibrarySearchCastDef(state, state.active_player_index);   // deck stamp first inside
+    if (w == nullptr) { return false; }
+    return LibrarySearchManaBound(state, &fetch) >= EffectiveSpellCost(*w, state).ManaValue()
+        || LibrarySearchCarryFetch(state, &fetch);
+}
+
+bool EndOfTurnFetchCrackApplies(const GameState& state)
+{
+    if (!state.deck_has_library_search_cast || HumanPlayActive() || state.won_by_effect) { return false; }
+    const int me = state.active_player_index;
+    if (state.players[static_cast<std::size_t>(me)].life <= 3) { return false; }   // FetchResolvesOnPlay's own safety
+    if (LibrarySearchCastDefAnyZone(state, me) == nullptr) { return false; }        // not a Wurm deck (unstamped state)
+    if (DecisionUnpruned(UnprunedGate::Fetch)) { return false; }                    // the audit keeps every hold
+    return !LibrarySearchCarryFetch(state, nullptr);
+}
+
 // THE CRACK-ON-PLAY OPTION BESIDE THE HOLD (Spirits, 2026-11-13). When the provider keeps the
 // battlefield hold (ConsiderFetchHold true -- the root default), FetchResolvesOnPlay is false and the land
 // is played as a permanent; its activation is then a plan action that the apply runs in the TRAILING pass,

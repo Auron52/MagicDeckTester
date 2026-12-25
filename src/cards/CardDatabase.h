@@ -3230,6 +3230,9 @@ struct CardParams
     // fire sites (Primeval Titan): FireOwnEtbTriggers and FireAttackLandSearch (declare-attackers,
     // before damage, both worlds).
     bool land_search_on_resolve          = false;
+    // "While you're searching your library, you may cast this card from your library." (Panglacial Wurm):
+    // LibrarySearchCasts (SpellEffects.h) and Action::library_casts. Deck stamp deck_has_library_search_cast.
+    bool cast_from_library_while_searching = false;
     bool land_search_on_enter_or_attack  = false;
     // for_removal_controller: a creature REMOVAL's resolution, where the searcher is the removed
     // creature's CONTROLLER, not the caster (Path to Exile: "Its controller may search their library

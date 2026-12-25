@@ -1056,6 +1056,9 @@ MANIFEST = {
     "land_search_on_resolve":          ("tutor_etb",  truthy),
     "land_search_on_enter_or_attack":  ("tutor_etb",  truthy),
     "land_search_activation_cost":     ("tutor_etb",  present),
+    # Panglacial Wurm: during a land search of ours, one `dig` prompt per castable copy (examined = the Wurm, index 0 =
+    # cast it, -1 = decline), before the land is picked and only while its cost can be paid (LibrarySearchCasts).
+    "cast_from_library_while_searching": ("dig",      truthy),
     "damage_reveal_nonland_ordered": ("bottom_order", truthy),  # Kaboom!: human orders each revealed batch
     "damage_post_draw_discard_mv": ("discard", truthy),  # Blast of Genius: choose the post-draw discard
     "gy_self_return_hand_cost": ("main_phase", present),  # Earthquake Dragon: activate from graveyard

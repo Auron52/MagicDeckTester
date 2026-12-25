@@ -3936,6 +3936,8 @@ static std::vector<std::string> PlanActionKeys(const TurnSolver::Plan& p)
         if (a.scry_pin >= 0)          { k += "/SC" + std::to_string(a.scry_pin); }
         // Delve's searched exile count: a different payment (cards vs mana) of the same cast.
         if (a.delve_exile >= 0)       { k += "/DV" + std::to_string(a.delve_exile); }
+        // Panglacial Wurm: how many copies the search casts from the library.
+        if (a.library_casts != 0)     { k += "/LC" + std::to_string(a.library_casts); }
         // Morph: the face-down cast is a different line from the hard cast of the same card.
         if (a.face_down != 0)         { k += "/FD" + std::to_string(a.face_down); }
         if (a.discard_lands)          { k += "/d" + std::to_string(a.discard_lands); }
@@ -12931,6 +12933,7 @@ inline std::uint64_t ActSig(const Action& a)
             | (static_cast<std::uint64_t>(a.face_down) << 5)    // morph face-down cast (0 elsewhere)
             | (static_cast<std::uint64_t>(a.kick_count) << 8)); // multikicker / squad count (0 elsewhere)
     MixA(h, static_cast<std::uint64_t>(a.rock_mana.Total()) * 7 + static_cast<std::uint64_t>(a.splice_count));
+    if (a.library_casts != 0) { MixA(h, 0x11BCull + static_cast<std::uint64_t>(a.library_casts)); }   // set -> folded
     if (a.player_target != 0) { MixA(h, 0x9A7Eull + static_cast<std::uint64_t>(a.player_target)); }   // set -> folded
     if (a.emerge) { MixA(h, 0xE3E6ull + static_cast<std::uint64_t>(a.soulfire_own_targets)); }   // emerge + its victim (set-gated)
     if (a.dies_tuck != 0) { MixA(h, 0xD1E5ull + static_cast<std::uint64_t>(a.dies_tuck)); }   // Ilharg's death may (set-gated)
@@ -14275,6 +14278,7 @@ static std::string FsPlanText(const TurnSolver::Plan& p)
         if (a.ponder_keep >= 0) { s += a.ponder_keep ? "[keep]" : "[shuf]"; }
         if (a.scry_pin >= 0)    { s += "[scry" + std::to_string(a.scry_pin) + "]"; }
         if (a.delve_exile >= 0) { s += "[delve" + std::to_string(a.delve_exile) + "]"; }
+        if (a.library_casts != 0) { s += "[libcast" + std::to_string(a.library_casts) + "]"; }
         // An Aura's HOST is a searched variant (one plan per legal host); print it, or two host
         // variants of the same Aura read as one plan scanned twice (claude_s12_gi11 T3).
         if (a.enchant_target > 0) { s += "->#" + std::to_string(a.enchant_target); }
@@ -15496,6 +15500,7 @@ static bool SeqWalkFixedOrderImpl(const GameState& state, const std::vector<Acti
             AddRemandRiderCost(ec, cp, a.remand_by.str(), CounterTargetManaValue(def, a.chosen_x),
                                a.tutor_target == "buyback:counter");
             AddRemandRiderCost(ec, cp, a.remand_chain_by.str());   // Remand-on-Remand's A (empty = no-op)
+            AddLibrarySearchCastCost(ec, cp, a.library_casts);     // Panglacial Wurm: the same one-bill rule
             // MTG_SPASM_UNTAP_LITERAL phase 3: same tap-ahead as the apply/executor twins, so
             // this sequential-payability answer prices the chain the way it will really be paid.
             if (def.params.untap_x_mana_sources
@@ -16357,7 +16362,7 @@ struct KH { std::size_t operator()(const K& k) const { return static_cast<std::s
 struct Entry { bool verdict = false; std::vector<Action> acts; long long work[workctr::kKinds] = {}; unsigned long long cp_reads = 0; };
 constexpr std::size_t kMaxBytes = std::size_t{32} << 20;   // per thread: stored Actions, approximated by sizeof
 // VERIFY diagnostic: per-field census of EVERY Action member on an action difference (declaration order).
-#define SPSX_FIELDS(X) X(kind) X(steal_spec) X(card_name) X(hand_index) X(equiv_tag) X(equiv_ord) X(cost) X(sacrifice_land) X(discard_lands) X(vial_bf_index) X(dig_sacrifice) X(land_face) X(land_fetch_target) X(land_rad_mode) X(land_from_top) X(land_exile_number) X(cast_from_top) X(cast_card_number) X(free_mana_source_number) X(exile_cast_source_number) X(alt_cost) X(awaken) X(alt_lifegain) X(tutor_target) X(ability_mode) X(ritual_float) X(rock_mana) X(chosen_x) X(splice_count) X(chosen_float_color) X(ritual_taps) X(sac_source_id) X(sac_victim_id) X(needs_cast_mask) X(victim_name) X(discard_name) X(sac_count) X(pooled_sac) X(vamp_casts_needed) X(madness_choice) X(madness_arm) X(madness_mv) X(convoke_plan_pip) X(convoke_plan_other) X(player_target) X(dies_tuck) X(legend_keep) X(scry_pin) X(delve_exile) X(gy_cast_source_id) X(gy_exile_mode) X(loyalty_ability) X(free_cast) X(phyrexian_life) X(twobrid_colored) X(convoke_green) X(convoke_other) X(soulfire_own_targets) X(mint_gain) X(mint_hand_magnet) X(mint_magnet) X(crackle_targets) X(max_casts_after) X(enchant_target) X(trick_hand_target) X(trick_put_target) X(attach_equip_id) X(draw_target) X(attach_equip_hand) X(attach_equip_hand_ord) X(evoke) X(emerge) X(adventure) X(bestow) X(kicked) X(face_down) X(trick_redirect) X(cont_pins) X(ponder_keep) X(devour_count) X(seed_pay_split) X(replicate_count) X(remand_by) X(remand_slot) X(remand_chain_by) X(pitch_name) X(pitch_slot) X(eval) X(direct_damage) X(is_noncreature) X(card_mv) X(vial_attack_power) X(haste_attack_power) X(haste_rider_hand) X(cond_artifact_haste_power) X(adds_durable_artifact) X(haste_prowess) X(is_draw) X(has_spectacle) X(surge_pending) X(is_draw_until_nonland) X(discard_land_damage) X(ripple_pinned) X(ripple_reveals) X(ripple_take_cap) X(ripple_mask) X(ripple_decline) X(ripple_free_tutor) X(ripple_free_victim) X(ripple_granter_req) X(ripple_chain_float) X(def) X(breakpoint_casts) X(rec_mana_casts) X(rec_pump_target) X(rec_payment_traits) X(rec_line_hold) X(rec_main_preparation) X(rec_bp_ord) X(rec_orchard_collection_prefix)
+#define SPSX_FIELDS(X) X(kind) X(steal_spec) X(card_name) X(hand_index) X(equiv_tag) X(equiv_ord) X(cost) X(sacrifice_land) X(discard_lands) X(vial_bf_index) X(dig_sacrifice) X(land_face) X(land_fetch_target) X(land_rad_mode) X(land_from_top) X(land_exile_number) X(cast_from_top) X(cast_card_number) X(free_mana_source_number) X(exile_cast_source_number) X(alt_cost) X(awaken) X(alt_lifegain) X(tutor_target) X(ability_mode) X(ritual_float) X(rock_mana) X(chosen_x) X(splice_count) X(chosen_float_color) X(ritual_taps) X(sac_source_id) X(sac_victim_id) X(needs_cast_mask) X(victim_name) X(discard_name) X(sac_count) X(pooled_sac) X(vamp_casts_needed) X(madness_choice) X(madness_arm) X(madness_mv) X(convoke_plan_pip) X(convoke_plan_other) X(player_target) X(dies_tuck) X(legend_keep) X(scry_pin) X(delve_exile) X(library_casts) X(gy_cast_source_id) X(gy_exile_mode) X(loyalty_ability) X(free_cast) X(phyrexian_life) X(twobrid_colored) X(convoke_green) X(convoke_other) X(soulfire_own_targets) X(mint_gain) X(mint_hand_magnet) X(mint_magnet) X(crackle_targets) X(max_casts_after) X(enchant_target) X(trick_hand_target) X(trick_put_target) X(attach_equip_id) X(draw_target) X(attach_equip_hand) X(attach_equip_hand_ord) X(evoke) X(emerge) X(adventure) X(bestow) X(kicked) X(face_down) X(trick_redirect) X(cont_pins) X(ponder_keep) X(devour_count) X(seed_pay_split) X(replicate_count) X(remand_by) X(remand_slot) X(remand_chain_by) X(pitch_name) X(pitch_slot) X(eval) X(direct_damage) X(is_noncreature) X(card_mv) X(vial_attack_power) X(haste_attack_power) X(haste_rider_hand) X(cond_artifact_haste_power) X(adds_durable_artifact) X(haste_prowess) X(is_draw) X(has_spectacle) X(surge_pending) X(is_draw_until_nonland) X(discard_land_damage) X(ripple_pinned) X(ripple_reveals) X(ripple_take_cap) X(ripple_mask) X(ripple_decline) X(ripple_free_tutor) X(ripple_free_victim) X(ripple_granter_req) X(ripple_chain_float) X(def) X(breakpoint_casts) X(rec_mana_casts) X(rec_pump_target) X(rec_payment_traits) X(rec_line_hold) X(rec_main_preparation) X(rec_bp_ord) X(rec_orchard_collection_prefix)
 inline constexpr const char* kFieldNames[] = {
 #define SPSX_NAME(f) #f,
 SPSX_FIELDS(SPSX_NAME)
@@ -17946,13 +17951,17 @@ void TurnSolver::ApplyLandSearchActs(GameState& state, const std::vector<Action>
         if (!IsLandSearchActivation(a) || a.def == nullptr) { continue; }
         if (!PermAbilitySourceLive(state, me, a.sac_source_id, a.ability_mode)) { continue; }
         const bool taps = PermAbilityTaps(a.ability_mode);
+        const HumanSearchCastHold _search_cast_hold(state, a.def);
         if (taps) { SetPermTapped(state, me, a.sac_source_id, true); }   // {T} before the mana (CR 602.2a)
-        if (!TapForCostDirect(state, a.cost, /*for_creature=*/false))
+        if (!TapForCostDirect(state, LiveLibrarySearchBill(state, a.cost, a.library_casts), /*for_creature=*/false))
         {
             if (taps) { SetPermTapped(state, me, a.sac_source_id, false); }
             continue;
         }
-        ApplyPermAbility(state, me, a.sac_source_id, a.ability_mode);
+        {
+            const LibrarySearchCastScope _library_casts(a.library_casts);
+            ApplyPermAbility(state, me, a.sac_source_id, a.ability_mode);
+        }
         if (log != nullptr)   // same entry as the trailing pass's crack, minus the digest fold
         { log->LogAbility(a.sac_source_id, a.card_name.str(), PermAbilityLabelFor(a.ability_mode, a.def), false); }
     }
@@ -25922,6 +25931,7 @@ static std::uint64_t ActionFoldSig(const Action& a)
     if (a.trick_redirect != 0) { FoldMix(h, 0x5E11ull + static_cast<std::uint64_t>(a.trick_redirect)); }
     if (a.scry_pin >= 0) { FoldMix(h, 0x5C21ull + static_cast<std::uint64_t>(a.scry_pin)); }   // a trick's own scry (9d)
     if (a.delve_exile >= 0) { FoldMix(h, 0xDE17Eull + static_cast<std::uint64_t>(a.delve_exile)); }   // delve count
+    if (a.library_casts != 0) { FoldMix(h, 0x11BCA57ull + static_cast<std::uint64_t>(a.library_casts)); }   // library-search casts
     // Magnetic Theft's Equipment target is a searched axis too (the creature rides enchant_target,
     // above). Folded only when set, so every other deck's signature is byte-identical.
     if (a.attach_equip_id != 0)
@@ -26748,8 +26758,16 @@ static bool DupCompactReject(const std::vector<Action>& cands, const std::vector
 
 // How many copies of `name` a selected action uses up: a hand cast or a Vial put of that name (its own
 // hand slot), a pitch evoke's exiled card, an Incandescent Soulstoke / Stoneforge put, a Remand rider.
+// The contested "name" of the copies land searches cast from the LIBRARY (Action::library_casts; Panglacial Wurm):
+// a pool of its own, apart from the hand's copies of the card.
+static const InternedName& LibraryCastPoolName()
+{
+    static const InternedName n(std::string("@library-search-casts"));
+    return n;
+}
 static int CopiesOfNameUsed(const Action& b, const InternedName& name)
 {
+    if (b.library_casts != 0 && name == LibraryCastPoolName()) { return b.library_casts; }
     int n = 0;
     if ((b.kind == Action::Kind::CastFromHand || b.kind == Action::Kind::ActivateVial)
         && b.hand_index >= 0 && b.card_name == name) { ++n; }
@@ -30702,6 +30720,25 @@ static void BuildCopyCap(const GameState& state, const std::vector<Action>& cand
         if (!a.remand_by.empty())                       { bump(a.remand_by); }
         if (!a.remand_chain_by.empty())                 { bump(a.remand_chain_by); }
         if (a.kind == Action::Kind::DigDraw && !a.dig_sacrifice) { bump(a.card_name); }   // a cycle seed
+    }
+    // PANGLACIAL WURM: two searches in one selection may not cast more copies than the library holds. The variants of
+    // one search exclude each other (its hand slot / its source), so the most a selection can ask for is the sum over
+    // searches of their largest count.
+    if (state.deck_has_library_search_cast)
+    {
+        std::vector<std::pair<int, int>> per_search;   // hand slot, or -1000 - source id -> largest count
+        for (const Action& a : cands)
+        {
+            if (a.library_casts == 0) { continue; }
+            const int key = a.hand_index >= 0 ? a.hand_index : -1000 - a.sac_source_id;
+            auto it = std::find_if(per_search.begin(), per_search.end(), [key](const auto& e) { return e.first == key; });
+            if (it == per_search.end()) { per_search.emplace_back(key, a.library_casts); }
+            else { it->second = std::max<int>(it->second, a.library_casts); }
+        }
+        int most = 0;
+        for (const auto& e : per_search) { most += e.second; }
+        const int live = most > 0 ? LibrarySearchCastCount(state, state.active_player_index, most) : 0;
+        if (most > live) { out.emplace_back(LibraryCastPoolName(), live); }
     }
     if (by_name.empty()) { return; }
     const std::vector<Card>& hand = state.ActivePlayer().hand;
@@ -36060,6 +36097,7 @@ static uint64_t BpCandFingerprint(const TurnSolver::Plan& p, int blind = kBlindN
         if (a.trick_redirect != 0) { fold(0x5244ull + static_cast<uint64_t>(a.trick_redirect) * 1009); }   // "RD"
         if (a.scry_pin >= 0) { fold(0x5343ull + static_cast<uint64_t>(a.scry_pin) * 1013); }   // "SC": a trick's own scry (9d)
         if (a.delve_exile >= 0) { fold(0x4456ull + static_cast<uint64_t>(a.delve_exile) * 1031); }   // "DV": delve count
+        if (a.library_casts != 0) { fold(0x4C43ull + static_cast<uint64_t>(a.library_casts) * 1033); }   // "LC": library-search casts
         // Morph's face-down cast vs the hard cast of the same name (they collided here). Set-gated.
         if (a.face_down != 0) { fold(0x4644ull + static_cast<uint64_t>(a.face_down)); }   // "FD"
         // Lurrus: a graveyard cast's permission source (gated on set -> every other fingerprint unchanged).
@@ -36484,6 +36522,8 @@ static std::string ExactFalseActionDiff(const Action& x, const Action& y)
     { add("scry_pin", std::to_string(x.scry_pin), std::to_string(y.scry_pin)); }
     if (x.delve_exile != y.delve_exile)
     { add("delve_exile", std::to_string(x.delve_exile), std::to_string(y.delve_exile)); }
+    if (x.library_casts != y.library_casts)
+    { add("library_casts", std::to_string(x.library_casts), std::to_string(y.library_casts)); }
     if (static_cast<long long>(x.replicate_count) != static_cast<long long>(y.replicate_count))
     { add("replicate_count", std::to_string(static_cast<long long>(x.replicate_count)),
            std::to_string(static_cast<long long>(y.replicate_count))); }
@@ -37701,6 +37741,7 @@ inline std::uint64_t ActH(const Action& a, int ax)
         h = Mix(h, static_cast<std::uint64_t>(a.convoke_other));
     }
     h = Mix(h, static_cast<std::uint64_t>(a.vamp_casts_needed));
+    if (a.library_casts != 0) { h = Mix(h, 0x11BCull + static_cast<std::uint64_t>(a.library_casts)); }
     h = Mix(h, NameH(a.land_face));
     h = Mix(h, NameH(a.land_fetch_target));
     h = Mix(h, a.alt_cost ? 1u : 0u);
@@ -44838,6 +44879,7 @@ void TurnSolver::StampM1Hand(GameState& state, const std::vector<Action>* m1_cas
                                            pd ? CounterTargetManaValue(*pd, pa.chosen_x) : 0,
                                            pa.tutor_target == "buyback:counter");
                         AddRemandRiderCost(ec, state, pa.remand_chain_by.str());
+                        AddLibrarySearchCastCost(ec, state, pa.library_casts);
                     }
                     planned.generic += ec.generic; planned.white += ec.white;
                     planned.blue += ec.blue; planned.black += ec.black;
@@ -50205,6 +50247,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                         if (action.twobrid_colored > 0) { action.cost.PayTwobridWithColor(action.twobrid_colored); }
                         if (!action.remand_by.empty()) { AddRemandRiderCost(action.cost, state, action.remand_by.str()); }
                         if (!action.remand_chain_by.empty()) { AddRemandRiderCost(action.cost, state, action.remand_chain_by.str()); }
+                        AddLibrarySearchCastCost(action.cost, state, action.library_casts);
                     }
                 }
             }
@@ -59490,7 +59533,10 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     if (m.mode == Action::AbilityMode::SacLandSearch && !HumanPlayActive()
                         && sd->params.fetch_land_types.empty()
                         && LandSearchPicksMemo(state, state.active_player_index,
-                                               LandSearchSpecOf(sd->params)).empty()) { continue; }
+                                               LandSearchSpecOf(sd->params)).empty()
+                        // ...unless the search can still cast a Panglacial Wurm. The bare crack is emitted then as the
+                        // base of the count variants, and their post-pass drops it again.
+                        && LibrarySearchCastDef(state, state.active_player_index) == nullptr) { continue; }
                     // HUMAN PLAY: never offer a CREATURE-source activation the real payment cannot
                     // make (Soldiers, 2026-10-04 -- King Darien's {3}{G}{W} / Recruitment Officer's
                     // {3}{W}). The pool above is colour-blind about Cavern of Souls / Unclaimed
@@ -64208,6 +64254,65 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         }
     }
 
+    // LIBRARY-SEARCH CASTS post-pass (Action::library_casts; Panglacial Wurm: "While you're searching your library, you
+    // may cast this card from your library"). Every land search we can start from here -- a fetchland's or Krosan
+    // Verge's activation, a Cultivate from hand -- gets one variant per number of copies cast during it, beside the
+    // untouched base action (cast none). The variant's cost is the search's own plus that many Wurms: one bill, paid
+    // before the search puts a land (the rules' order: the search's cost is paid first, the Wurm during the search).
+    // The variants of one search exclude each other (one source's activation family / one hand slot), and a selection
+    // that asks two searches for more copies than the library holds is rejected (BuildCopyCap).
+    // The count stops where the turn's mana certainly ends (LibrarySearchManaBound, an upper bound), which drops only
+    // variants nothing could pay for. Human play answers a prompt during the search instead (LibrarySearchCasts).
+    if (state.deck_has_library_search_cast && !HumanPlayActive())
+    {
+        const int me = state.active_player_index;
+        if (const CardDefinition* wd = LibrarySearchCastDef(state, me))
+        {
+            const ManaCost one   = EffectiveSpellCost(*wd, state);
+            const int      copies = LibrarySearchCastCount(state, me, static_cast<int>(state.players[static_cast<std::size_t>(me)].library.size()));
+            const int      bound  = LibrarySearchManaBound(state);
+            const int      w_eval = EvalCard(*wd, state);
+            const std::size_t base_n = actions.size();
+            for (std::size_t i = 0; i < base_n; ++i)
+            {
+                const Action base = actions[i];   // a copy: push_back reallocates
+                if (base.def == nullptr || base.library_casts != 0) { continue; }
+                const bool act = TurnSolver::IsLandSearchActivation(base);
+                const bool cast = base.kind == Action::Kind::CastFromHand && base.hand_index >= 0 && !base.free_cast
+                    && !base.alt_cost && base.def->params.land_search_on_resolve && base.def->params.land_search_count > 0
+                    && (base.def->card.IsInstant() || base.def->card.IsSorcery());
+                if (!act && !cast) { continue; }
+                Action v = base;
+                for (int k = 1; k <= copies; ++k)
+                {
+                    AddManaCost(v.cost, one);
+                    if (v.cost.ManaValue() > bound) { break; }
+                    v.library_casts = static_cast<std::int8_t>(k);
+                    v.eval          = base.eval + k * w_eval;
+                    if (base.equiv_tag != 0)   // two like sources stay interchangeable at the SAME count only
+                    {
+                        for (const Permanent& q : state.battlefield)
+                        {
+                            if (q.card.m_number != base.sac_source_id) { continue; }
+                            v.equiv_tag = ActivationEquivTag(state, q, q.card.m_name.str(),
+                                                             static_cast<int>(base.ability_mode), v.cost,
+                                                             base.chosen_x + 0x100 * k);
+                            break;
+                        }
+                    }
+                    actions.push_back(v);
+                }
+            }
+            // The base crack the dominated-crack gate would have dropped (nothing legal left to find): see its site.
+            actions.erase(std::remove_if(actions.begin(), actions.end(), [&](const Action& a)
+            {
+                return a.library_casts == 0 && a.def != nullptr && a.kind == Action::Kind::ActivatePermAbility
+                    && a.ability_mode == Action::AbilityMode::SacLandSearch && a.def->params.fetch_land_types.empty()
+                    && LandSearchPicksMemo(state, me, LandSearchSpecOf(a.def->params)).empty();
+            }), actions.end());
+        }
+    }
+
     // CREATURE-SPELL CONVOKE post-pass (Vampires A1, design_A1 §2.7; Markov Baron). A creature spell
     // with convoke is cast with an explicit tap set (Action::convoke_green = bodies of the spell's PIP
     // colour, convoke_other = the rest; the reduced cost rides on Action::cost -- the Chord idiom, so
@@ -64972,6 +65077,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                      + "|" + b.cost.ToString()
                      + "|" + std::to_string(b.chosen_x) + "|" + std::to_string(b.phyrexian_life)
                      + (b.delve_exile >= 0 ? "|dv" + std::to_string(b.delve_exile) : std::string())   // cards paid
+                     + (b.library_casts != 0 ? "|lc" + std::to_string(b.library_casts) : std::string())
                      + "|" + std::to_string(b.twobrid_colored) + "|" + std::to_string(b.convoke_green)
                      + "|" + std::to_string(b.convoke_other) + "|" + std::to_string(b.splice_count)
                      + "|" + std::to_string(b.soulfire_own_targets)
@@ -71368,7 +71474,7 @@ namespace solvememo
                 || x.ascension_copy_count != y.ascension_copy_count
                 || x.attach_equip_id != y.attach_equip_id || x.draw_target != y.draw_target
                 || x.trick_redirect != y.trick_redirect || x.scry_pin != y.scry_pin
-                || x.delve_exile != y.delve_exile)
+                || x.delve_exile != y.delve_exile || x.library_casts != y.library_casts)
             { return false; }
         }
         return true;
@@ -72503,6 +72609,7 @@ static std::uint64_t PermKDomKey(const Action& a)
     b.equiv_tag = 0;
     std::uint64_t h = UntapKDomKey(b);
     FoldMix(h, 0x9E44ull + static_cast<std::uint64_t>(a.ability_mode));
+    if (a.library_casts != 0) { FoldMix(h, 0x11BCull + static_cast<std::uint64_t>(a.library_casts)); }
     return h;
 }
 static int DropGreedyDominatedUntapCounts(const std::vector<Action>& cands, std::vector<std::vector<int>>& groups)
@@ -72683,6 +72790,7 @@ static int DropGreedyTutorTargetTies(const std::vector<Action>& cands, std::vect
             {
                 std::uint64_t k = UntapKDomKey(a);
                 FoldMix(k, 0x7E70ull + static_cast<std::uint64_t>(a.ability_mode));
+                if (a.library_casts != 0) { FoldMix(k, 0x11BCull + static_cast<std::uint64_t>(a.library_casts)); }
                 FoldMix(k, static_cast<std::uint64_t>(static_cast<std::int64_t>(a.eval)));
                 const auto it = std::find(seen.begin(), seen.end(), k);
                 if (it != seen.end())
@@ -73640,6 +73748,13 @@ TurnSolver::Plan TurnSolver::SolveUncached(const GameState& state, bool is_pre_c
     return p;
 }
 
+// The crack-first roots' template list: one per distinct Action::library_casts, in the order met.
+static void AddCrackTemplate(std::vector<Action>& out, const Action& a)
+{
+    for (const Action& o : out) { if (o.library_casts == a.library_casts) { return; } }
+    out.push_back(a);
+}
+
 TurnSolver::Plan TurnSolver::SolveCrackFirst(const GameState& state, bool is_pre_combat, const GreedyPermit& permit,
                                              int floor_num)
 {
@@ -73673,22 +73788,24 @@ TurnSolver::Plan TurnSolver::SolveCrackFirst(const GameState& state, bool is_pre
         const Permanent* src = nullptr;
         for (const Permanent& q : state.battlefield) { if (q.card.m_number == num) { src = &q; break; } }
         if (src == nullptr) { continue; }
-        const Action* found = nullptr;
+        std::vector<Action> cracks;   // one per Action::library_casts (a single bare crack for every other deck)
         for (const Action& a : cands)
         {
             if (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::SacLandSearch
-                && a.card_name == src->card.m_name) { found = &a; break; }
+                && a.card_name == src->card.m_name) { AddCrackTemplate(cracks, a); }
         }
-        if (found == nullptr) { continue; }
-        Action crack = *found;
-        crack.sac_source_id = num;
-        GameState cp;
-        if (!CrackFirstApply(state, crack, num, -1, cp)) { continue; }
-        Plan q = SolveCrackFirst(cp, is_pre_combat, permit, num);
-        if (q.actions.empty()) { continue; }
-        const bool better = (q.wins_this_turn && !best.wins_this_turn) || q.value + crack.eval > best.value;
-        if (!better || !CrackFirstCompose(q, crack, -1)) { continue; }
-        best = std::move(q);
+        for (Action& crack : cracks)
+        {
+            crack.sac_source_id = num;
+            GameState cp;
+            if (!CrackFirstApply(state, crack, num, -1, cp)) { continue; }
+            Plan q = SolveCrackFirst(cp, is_pre_combat, permit, num);
+            if (q.actions.empty()) { continue; }
+            const bool better = (q.wins_this_turn && !best.wins_this_turn) || q.value + crack.eval > best.value;
+            if (!better || !CrackFirstCompose(q, crack, -1)) { continue; }
+            best = std::move(q);
+            if (best.wins_this_turn) { break; }
+        }
         if (best.wins_this_turn) { break; }
     }
     return best;
@@ -80130,6 +80247,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
         AddRemandRiderCost(ec, state, a.remand_by.str(), CounterTargetManaValue(*d, a.chosen_x),
                            a.tutor_target == "buyback:counter");
         AddRemandRiderCost(ec, state, a.remand_chain_by.str());
+        AddLibrarySearchCastCost(ec, state, a.library_casts);   // Panglacial Wurm, as enumerated
         // PINNED REPLICATE COUNT (MTG_PREPAY_REPLICATE, DEFAULT ON; =0 -> the effective cost only). A
         // pinned k is part of this cast's bill (Action::cost = effective + k x printed; the cast site
         // pays the copies right after the cast, from the pre-loaded pool), but the joint bill took
@@ -89760,6 +89878,10 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         { AddRemandRiderCost(ec, state, cast_remand.str(), CounterTargetManaValue(def, chosen_x),
                              tutor_target == "buyback:counter"); }
         if (remand_chain_def != nullptr) { AddRemandRiderCost(ec, state, cast_remand_chain.str()); }
+        // PANGLACIAL WURM: the copies this spell's land search casts are paid with the spell, in one bill, before the
+        // search puts a land (executor twin: CastSpellFromHand).
+        AddLibrarySearchCastCost(ec, state, riders.library_casts);
+        const HumanSearchCastHold _search_cast_hold(state, &def);
         // Targeting precedes mana payment. In particular, the Spirit made by an Orchard
         // paying for Fiery Gambit cannot be that Gambit's target.
         int fiery_target_number = 0;
@@ -90560,6 +90682,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             rec.legend_keep        = riders.legend_keep;   // ...and the CR 704.5j keep (I5b item 4)
             rec.scry_pin           = riders.scry_pin;      // ...and a trick's own searched scry (step 9d)
             rec.delve_exile        = riders.delve_exile;   // ...and delve's searched exile count
+            rec.library_casts      = riders.library_casts;   // ...and the copies the land search cast from the library
             // ...and the RIPPLE chain pins (Shadowborn INT-3): the replayed cast must stamp the same script.
             rec.ripple_pinned      = riders.ripple_pinned;
             rec.ripple_reveals     = riders.ripple_reveals;
@@ -93155,6 +93278,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             // ...restricted to the picks earning the credit this cast variant was enumerated with
             // (Action::rock_mana; LandSearchCreditGroups) -- the executor's StackEntry::land_put_credit.
             const bool put_cred = cast_put_credit.Total() > 0 && LandSearchPutsUntapped(def);
+            const LibrarySearchCastScope _library_casts(riders.library_casts);
             PerformLandSearch(state, state.active_player_index, LandSearchSpecOf(def.params),
                               def.card.m_name.str(), ConsumeScriptedLandSearchPin(), nullptr,
                               put_cred ? &cast_put_credit : nullptr);
@@ -95522,7 +95646,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                     ? TapBloodCostNow(state, state.active_player_index, *a.def)
                     : (a.ability_mode == Action::AbilityMode::PingLoop)
                     ? PingLoopCostNow(state, state.active_player_index, src_id).value_or(OutletOwnCost(a))
-                    : OutletOwnCost(a);
+                    : LiveLibrarySearchBill(state, OutletOwnCost(a), a.library_casts);
+                const LibrarySearchCastScope _library_casts(a.library_casts);   // consumed by this source's search
+                const HumanSearchCastHold _search_cast_hold(state, a.def);
                 // The Blood token's searched discard pin, consumed by ApplyPermAbility's BloodDraw case.
                 const ActivationDiscardPinScope _discard_pin(&a.discard_name.str());
                 // ...and its madness pin + the madness payer (Vampires A1; executor twin in AIEngine).
@@ -98635,6 +98761,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state,
         // act of the last main phase, before the mana boundary. No-op for every deck whose provider has no such fold.
         // (A CleanupPriority resume has already crossed the end step, so it does not fold again.)
         PerformEndOfTurnLoyaltyFold(state);
+        PerformEndOfTurnFetchCrack(state);   // Panglacial Wurm: lockstep twin of GameEngine::EndStep's
         // Morph CR 708.9 backstop / MTG_FACEDOWN_AUDIT tripwire, once per simulated turn boundary (the rollout's
         // twin of the executor's SBA call). No-op without deck_has_morph.
         NormalizeFaceDownZoneCards(state);
@@ -101002,6 +101129,7 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 if (act.trick_redirect != 0) { w.Put("#RD"); w.Int(act.trick_redirect); }   // Spellskite
                 if (act.scry_pin >= 0) { w.Put("#SC"); w.Int(act.scry_pin); }   // a trick's own scry (9d)
                 if (act.delve_exile >= 0) { w.Put("#DV"); w.Int(act.delve_exile); }   // delve's searched exile count
+                if (act.library_casts != 0) { w.Put("#LC"); w.Int(act.library_casts); }   // library-search casts
                 if (d && d->params.buyback_sacrifice_islands > 0)
                 { w.Put("#BB"); w.Put(act.tutor_target); }
                 if (act.player_target != 0) { w.Put("#PT"); w.Int(act.player_target); }   // target player
@@ -101231,6 +101359,7 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
             case Action::Kind::ActivatePermAbility:
                 w.Begin(kSigM); w.Put("PABIL#"); w.Int(act.sac_source_id); w.Put('m');
                 w.Int(static_cast<int>(act.ability_mode)); w.Put('x'); w.Int(act.chosen_x);
+                if (act.library_casts != 0) { w.Put("#LC"); w.Int(act.library_casts); }   // library-search casts
                 // The Blood token's discard / Voldaren Estate's cost variant (Vampires A2) and Captivating
                 // Vampire's steal target + tap spec (Vampires B) -- empty / 0 for every other ability.
                 if (!act.discard_name.empty()) { w.Put("#D"); w.Put(act.discard_name); }
@@ -108220,6 +108349,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                         // A trick's own searched scry (Loran's Escape, step 9d): another line. Set-gated.
                         if (act.scry_pin >= 0) { k += "#SC"; k += std::to_string(act.scry_pin); }
                         if (act.delve_exile >= 0) { k += "#DV"; k += std::to_string(act.delve_exile); }
+                        if (act.library_casts != 0) { k += "#LC"; k += std::to_string(act.library_casts); }
                         // Walk the Aeons' normal cast and each buyback sacrifice
                         // set are distinct plans, as in PlanSignatureFast.
                         if (cd && cd->params.buyback_sacrifice_islands > 0)
@@ -108663,6 +108793,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                     msf.push_back("PABIL#" + std::to_string(act.sac_source_id)
                                   + "m" + std::to_string(static_cast<int>(act.ability_mode))
                                   + "x" + std::to_string(act.chosen_x)
+                                  + (act.library_casts == 0 ? std::string()   // library-search casts
+                                                            : "#LC" + std::to_string(act.library_casts))
                                   // The Blood token's discard / Voldaren Estate's cost variant (Vampires
                                   // A2) -- empty / 0 for every other ability -> byte-identical.
                                   + (act.discard_name.empty() ? std::string() : "#D" + act.discard_name.str())
@@ -109514,6 +109646,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                       : a.ability_mode == Action::AbilityMode::TurnFaceUpLate ? (a.needs_cast_mask ? "flipTRAIL(hand) " : "flipTRAIL ")
                       : "act" + std::to_string(static_cast<int>(a.ability_mode)) + " ";
                     t += a.card_name.str();
+                    if (a.library_casts != 0) { t += " +libcast" + std::to_string(a.library_casts); }
                     if (a.ability_mode == Action::AbilityMode::TurnFaceUp || a.ability_mode == Action::AbilityMode::TurnFaceUpLate)
                     { t += a.tutor_target.empty() ? " >(pin)" : " >name"; }
                 }
@@ -109638,6 +109771,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                                   + "|m" + std::to_string(static_cast<int>(a.ability_mode))
                                   + "|c" + std::string(a.chosen_float_color)
                                   + "|v" + std::to_string(a.sac_victim_id);
+                    if (a.library_casts != 0) { t += "|lc" + std::to_string(a.library_casts); }
                     if (a.enchant_target != 0)
                     {
                         std::string hk = "?";
@@ -110424,32 +110558,35 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCrackFirst(const GameState& s
         if (src == nullptr) { continue; }
         // The walk's own action for this source (an interchangeable-copy fold may name a twin's number):
         // the crack is offered only where the walk offered it.
-        const Action* found = nullptr;
+        // One root per count of Panglacial Wurms the walk offered with it (Action::library_casts; the bare crack only,
+        // for every other deck).
+        std::vector<Action> cracks;
         for (const TurnSolver::Plan& p : plans)
         {
             for (const Action& a : p.actions)
             {
                 if (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::SacLandSearch
-                    && a.card_name == src->card.m_name) { found = &a; break; }
+                    && a.card_name == src->card.m_name) { AddCrackTemplate(cracks, a); break; }
             }
-            if (found != nullptr) { break; }
+            if (!cracks.empty() && !state.deck_has_library_search_cast) { break; }
         }
-        if (found == nullptr) { continue; }
-        Action crack = *found;
-        crack.sac_source_id = num;
         const CardDefinition* d = CardDatabase::Instance().LookupCached(src->card);
         if (d == nullptr) { continue; }
-        const int w = LandSearchExtendedWidth(LandSearchMemoSlot(state, me, LandSearchSpecOf(d->params)));
-        for (int r = 0; r < w; ++r)
+        for (Action& crack : cracks)
         {
-            GameState cp;
-            if (!CrackFirstApply(state, crack, num, r == 0 ? -1 : r, cp)) { continue; }
-            std::vector<TurnSolver::Plan> inner = EnumeratePlansCrackFirst(cp, is_pre_combat, num);
-            for (TurnSolver::Plan& q : inner)
+            crack.sac_source_id = num;
+            const int w = LandSearchExtendedWidth(LandSearchMemoSlot(state, me, LandSearchSpecOf(d->params)));
+            for (int r = 0; r < w; ++r)
             {
-                if (q.actions.empty()) { continue; }   // == the base plan's crack-only line
-                if (!CrackFirstCompose(q, crack, r == 0 ? -1 : r)) { continue; }
-                extra.push_back(std::move(q));
+                GameState cp;
+                if (!CrackFirstApply(state, crack, num, r == 0 ? -1 : r, cp)) { continue; }
+                std::vector<TurnSolver::Plan> inner = EnumeratePlansCrackFirst(cp, is_pre_combat, num);
+                for (TurnSolver::Plan& q : inner)
+                {
+                    if (q.actions.empty()) { continue; }   // == the base plan's crack-only line
+                    if (!CrackFirstCompose(q, crack, r == 0 ? -1 : r)) { continue; }
+                    extra.push_back(std::move(q));
+                }
             }
         }
     }
@@ -125323,7 +125460,8 @@ static void AppendHeldFetchCrackFirstPlans(const GameState& state, const GameSta
                 || !held(a.sac_source_id)) { continue; }
             const std::string nm = a.card_name.str();
             bool seen = false;
-            for (const auto& e : tmpl) { if (e.first == nm) { seen = true; break; } }
+            for (const auto& e : tmpl)   // ...and per count of Panglacial Wurms cast with it (0 for every other deck)
+            { if (e.first == nm && e.second.library_casts == a.library_casts) { seen = true; break; } }
             if (!seen) { tmpl.emplace_back(nm, a); }
         }
     }
@@ -125331,7 +125469,8 @@ static void AppendHeldFetchCrackFirstPlans(const GameState& state, const GameSta
     // The cracks below are hypothetical (enumeration), like every trial apply: no play event, no chooser
     // (EnumerateM2PlansBody is not itself under a pause).
     RevealLogPause _rlp;
-    std::sort(tmpl.begin(), tmpl.end(), [](const auto& x, const auto& y) { return x.first < y.first; });
+    std::sort(tmpl.begin(), tmpl.end(), [](const auto& x, const auto& y)
+              { return x.first != y.first ? x.first < y.first : x.second.library_casts < y.second.library_casts; });
     std::vector<TurnSolver::Plan> out;
     std::vector<Action> prefix;
     std::vector<int> pins;
@@ -126392,6 +126531,7 @@ static std::string VampDumpAction(const Action& a)
     if (a.vamp_casts_needed) { s += " k" + std::to_string((int)a.vamp_casts_needed); }
     if (a.steal_spec) { s += " S" + std::to_string(a.enchant_target) + "/" + StealSpecText(a.steal_spec); }
     if (a.chosen_x) { s += " x" + std::to_string(a.chosen_x); }
+    if (a.library_casts) { s += " lc" + std::to_string(a.library_casts); }
     if (a.equiv_tag) { s += " e" + std::to_string(a.equiv_tag) + "." + std::to_string(a.equiv_ord); }
     return s;
 }
@@ -135475,6 +135615,7 @@ static std::string ScalarStateDiffForDiagnostics(const GameState& stored, const 
     if (stored.deck_has_land_tap_bonus != now.deck_has_land_tap_bonus) { d += " deck_has_land_tap_bonus=" + std::to_string(static_cast<long long>(stored.deck_has_land_tap_bonus)) + "/" + std::to_string(static_cast<long long>(now.deck_has_land_tap_bonus)); }
     if (stored.deck_has_chosen_color_pump != now.deck_has_chosen_color_pump) { d += " deck_has_chosen_color_pump=" + std::to_string(static_cast<long long>(stored.deck_has_chosen_color_pump)) + "/" + std::to_string(static_cast<long long>(now.deck_has_chosen_color_pump)); }
     if (stored.deck_has_land_search != now.deck_has_land_search) { d += " deck_has_land_search=" + std::to_string(static_cast<long long>(stored.deck_has_land_search)) + "/" + std::to_string(static_cast<long long>(now.deck_has_land_search)); }
+    if (stored.deck_has_library_search_cast != now.deck_has_library_search_cast) { d += " deck_has_library_search_cast=" + std::to_string(static_cast<long long>(stored.deck_has_library_search_cast)) + "/" + std::to_string(static_cast<long long>(now.deck_has_library_search_cast)); }
     if (stored.deck_has_landfall != now.deck_has_landfall) { d += " deck_has_landfall=" + std::to_string(static_cast<long long>(stored.deck_has_landfall)) + "/" + std::to_string(static_cast<long long>(now.deck_has_landfall)); }
     if (stored.deck_has_look_top_watcher != now.deck_has_look_top_watcher) { d += " deck_has_look_top_watcher=" + std::to_string(static_cast<long long>(stored.deck_has_look_top_watcher)) + "/" + std::to_string(static_cast<long long>(now.deck_has_look_top_watcher)); }
     if (stored.deck_has_madness != now.deck_has_madness) { d += " deck_has_madness=" + std::to_string(static_cast<long long>(stored.deck_has_madness)) + "/" + std::to_string(static_cast<long long>(now.deck_has_madness)); }
@@ -147561,6 +147702,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
             {
                 if (a.kind == Action::Kind::PlayLand) { ax += " land=" + a.card_name; }
                 if (a.delve_exile >= 0) { ax += " delve=" + std::to_string(a.delve_exile); }
+                if (a.library_casts != 0) { ax += " libcast=" + std::to_string(a.library_casts); }
             }
             ax += " pb=" + std::to_string(p.putback_choice) + " pbg=" + std::to_string(p.putback_group)
                 + " po=" + std::to_string(p.ponder_choice) + " lt=" + std::to_string(p.looktake_choice)
@@ -162589,7 +162731,10 @@ static std::vector<TurnSolver::Plan> BpDeriveContinuationList(const GameState& s
                 // Astrolabe the plan cast is new the same way; a Sheets that was there and
                 // activatable is not.
                 case Action::Kind::ActivatePermAbility:
-                    if (!activation_was_available(a.sac_source_id, static_cast<int>(a.ability_mode)))
+                    // A search that casts from the library is keyed apart from the bare one: the source being
+                    // there before says nothing about the Wurm's seven mana having been.
+                    if (a.library_casts != 0
+                        || !activation_was_available(a.sac_source_id, static_cast<int>(a.ability_mode)))
                     { new_act = true; }
                     break;
                 // Every other activation kind is unkeyed: kept, and counted so a deck that leans
@@ -163899,7 +164044,8 @@ static BpEnumEntry* BpEnumEntryFor(const GameState& state, bool is_pre_combat,
                             d.insert(std::to_string(a.kick_count) + "/" + std::to_string(a.chosen_x) + "/"
                                      + std::to_string(a.enchant_target) + "/" + std::to_string(a.rec_pump_target) + "/"
                                      + std::to_string(a.player_target) + "/" + std::to_string(static_cast<int>(a.ability_mode))
-                                     + "/" + std::to_string(a.gy_exile_mode) + "/" + std::to_string(a.sac_victim_id));
+                                     + "/" + std::to_string(a.gy_exile_mode) + "/" + std::to_string(a.sac_victim_id)
+                                     + "/" + std::to_string(a.library_casts));
                         }
                         var += " a" + std::to_string(ai) + ":" + std::to_string(d.size());
                     }
@@ -169336,6 +169482,7 @@ int TurnSolver::PositionedLandTwinIndex(const GameState& state, const std::vecto
             if (a.seed_pay_split != 0) { k += "|ps" + std::to_string(a.seed_pay_split); }   // Q61, set only when on
             if (a.scry_pin >= 0) { k += "|sc" + std::to_string(a.scry_pin); }   // a trick's own scry (9d), set only when on
             if (a.delve_exile >= 0) { k += "|dv" + std::to_string(a.delve_exile); }   // delve's searched exile count
+            if (a.library_casts != 0) { k += "|lc" + std::to_string(a.library_casts); }   // library-search casts
             ks.push_back(std::move(k));
         }
         std::sort(ks.begin(), ks.end());

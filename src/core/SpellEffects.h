@@ -66381,6 +66381,176 @@ inline void FireScryWatchers(GameState& state)
     }
 }
 
+// ===================================================================================================
+// CASTING A CARD FROM THE LIBRARY WHILE SEARCHING IT (Panglacial Wurm; CardParams::
+// cast_from_library_while_searching). A land search asks "how many copies do I cast?" The answer is searched:
+// Action::library_casts on the search action, paid as part of that action's own bill, so when the search gets here
+// the copies are PREPAID and the only thing left is to move them.
+//
+// ONE hook for both worlds, wrapped round the two search bodies (PerformFetch below, PerformLandSearch in
+// LandSearch.h):
+//   Begin()     after the "no search happens" early returns. Takes the copies out of the library (CR 601.2a: the
+//               spell is on the stack, so the search can neither see nor shuffle it), does the cast bookkeeping and
+//               fires the cast triggers. Nothing the search puts can have paid for them: the land is not there yet.
+//   destructor  after the lands, the shuffle and the lands' draw triggers. The spells resolve (CR 608: not before the
+//               spell or ability being resolved has finished) and enter the battlefield summoning sick.
+// The one thing not modelled is the wait on GameState::stack in between; the goldfish opponent never responds.
+//
+// The count is handed over by LibrarySearchCastScope, installed only round the action's own search and consumed by
+// its Begin(). A search with no scope (a trigger's, an end-of-turn crack) casts nothing: "cast none" is the base case,
+// never a heuristic pick of a count.
+// ===================================================================================================
+inline thread_local int g_library_search_casts = 0;
+struct LibrarySearchCastScope
+{
+    int prev;
+    explicit LibrarySearchCastScope(int k) : prev(g_library_search_casts) { g_library_search_casts = k; }
+    ~LibrarySearchCastScope() { g_library_search_casts = prev; }
+    LibrarySearchCastScope(const LibrarySearchCastScope&) = delete;
+    LibrarySearchCastScope& operator=(const LibrarySearchCastScope&) = delete;
+};
+
+inline const CardDefinition* LibrarySearchCastDef(const GameState& state, int controller)
+{
+    if (!state.deck_has_library_search_cast) { return nullptr; }
+    for (const Card& c : state.players[static_cast<std::size_t>(controller)].library)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr && d->params.cast_from_library_while_searching) { return d; }
+    }
+    return nullptr;
+}
+// The same card wherever a copy of it is now (LiveLibrarySearchBill: the last copy may just have left the library).
+inline const CardDefinition* LibrarySearchCastDefAnyZone(const GameState& state, int controller)
+{
+    if (const CardDefinition* d = LibrarySearchCastDef(state, controller)) { return d; }
+    if (!state.deck_has_library_search_cast) { return nullptr; }
+    const Player& pl = state.players[static_cast<std::size_t>(controller)];
+    auto hit = [](const Card& c) -> const CardDefinition*
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        return d != nullptr && d->params.cast_from_library_while_searching ? d : nullptr;
+    };
+    for (const Permanent& p : state.battlefield) { if (const CardDefinition* d = hit(p.card)) { return d; } }
+    for (const Card& c : pl.hand)      { if (const CardDefinition* d = hit(c)) { return d; } }
+    for (const Card& c : pl.graveyard) { if (const CardDefinition* d = hit(c)) { return d; } }
+    for (const Card& c : state.exile)  { if (const CardDefinition* d = hit(c)) { return d; } }
+    return nullptr;
+}
+// How many copies a search asked for `want` can cast now: the copies in the library, and any cap on casts this turn.
+inline int LibrarySearchCastCount(const GameState& state, int controller, int want)
+{
+    if (want <= 0) { return 0; }
+    const CardDefinition* d = LibrarySearchCastDef(state, controller);
+    if (d == nullptr) { return 0; }
+    int n = 0;
+    for (const Card& c : state.players[static_cast<std::size_t>(controller)].library)
+    { if (c.m_name == d->card.m_name) { ++n; } }
+    n = std::min(n, want);
+    if (state.casts_remaining_this_turn >= 0) { n = std::min(n, state.casts_remaining_this_turn); }
+    return n;
+}
+
+class LibrarySearchCasts
+{
+public:
+    explicit LibrarySearchCasts(GameState& state) : state_(state) {}
+
+    // `may_ask` false = an optional search, whose decline is itself a prompt further down: not offered.
+    void Begin(int controller, const std::string& source, bool may_ask = true)
+    {
+        const int want = g_library_search_casts;
+        g_library_search_casts = 0;   // this search only: a nested one never inherits it
+        if (!state_.deck_has_library_search_cast) { return; }
+        controller_ = controller;
+        if (want > 0)
+        {
+            for (int n = LibrarySearchCastCount(state_, controller, want); n > 0; --n) { CastOne(source); }
+            return;
+        }
+        // HUMAN PLAY (the chooser is null in every search, rollout and enumeration): one question per copy, asked
+        // only when the copy can be paid for right now. A plan never carries a count here (CollectActions).
+        if (g_play_dig_chooser == nullptr || g_tap_speculating || !may_ask) { return; }
+        while (LibrarySearchCastCount(state_, controller, 1) > 0)
+        {
+            const CardDefinition* d = LibrarySearchCastDef(state_, controller);
+            const ManaCost cost = EffectiveSpellCost(*d, state_, 1);
+            {
+                RevealLogPause _pause;
+                TapSpeculationScope _spec;
+                GameState scratch = state_;
+                if (!TapForCostDirect(scratch, cost, /*for_creature=*/true)) { return; }
+            }
+            const std::vector<Card> examined{ d->card };
+            const std::vector<int>  legal{ 0 };
+            const int got = (*g_play_dig_chooser)(state_, controller,
+                d->card.m_name.str() + " (cast it from your library while searching with " + source + "?)",
+                examined, legal, 0);
+            if (got != 0) { return; }
+            if (!TapForCostDirect(state_, cost, /*for_creature=*/true)) { return; }
+            CastOne(source);
+        }
+    }
+
+    ~LibrarySearchCasts() noexcept(false)
+    {
+        if (cast_.empty() || !ResolutionExitMayDrain()) { return; }
+        for (const Card& c : cast_)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            Permanent perm;
+            perm.card              = d->card;
+            perm.card.m_number     = c.m_number;   // per-copy id (logging / state key / aura links)
+            if (c.m_origin_head != Card::OriginHead::Legacy) { perm.card.PreservePhysicalIdentityFrom(c); }
+            perm.controller_index  = controller_;
+            perm.owner_index       = controller_;
+            perm.entered_this_turn = true;
+            state_.battlefield.push_back(perm);
+            const int idx = static_cast<int>(state_.battlefield.size()) - 1;
+            FireEtbWatchers(state_, controller_, idx);
+            FireOwnEtbTriggers(state_, controller_, idx, std::string(), kEtbKxHeuristic);
+        }
+    }
+    LibrarySearchCasts(const LibrarySearchCasts&) = delete;
+    LibrarySearchCasts& operator=(const LibrarySearchCasts&) = delete;
+
+private:
+    // The cast itself (paid for already): the first copy in library order, and the bookkeeping every cast site does
+    // (CastFromMadness is the precedent for a cast nested in another resolution).
+    void CastOne(const std::string& source)
+    {
+        const CardDefinition* d = LibrarySearchCastDef(state_, controller_);
+        if (d == nullptr) { return; }
+        std::vector<Card>& lib = state_.players[static_cast<std::size_t>(controller_)].library;
+        for (std::size_t i = 0; i < lib.size(); ++i)
+        {
+            if (lib[i].m_name != d->card.m_name) { continue; }
+            cast_.push_back(lib[i]);
+            lib.erase(lib.begin() + static_cast<std::ptrdiff_t>(i));
+            break;
+        }
+        ++state_.spells_cast_this_turn;
+        state_.mv_cast_this_turn += PrintedSpellManaValue(*d);
+        if (state_.casts_remaining_this_turn > 0) { --state_.casts_remaining_this_turn; }
+        if (g_reveal_logger != nullptr && !g_tap_speculating)
+        {
+            g_reveal_logger->LogAbility(cast_.back().m_number, d->card.m_name.str(),
+                                        "cast from the library while searching (" + source + ")");
+        }
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state_.turn_number, "cast",
+                          d->card.m_name.str() + " -- cast from the library while searching (" + source + ")");
+        }
+        FireOnCastTriggers(state_, *d, EffectiveSpellCost(*d, state_, 1).ManaValue());
+        FireProwess(state_, *d);
+    }
+
+    GameState&        state_;
+    int               controller_ = 0;
+    std::vector<Card> cast_;
+};
+
 // Execute a fetchland (Windswept Heath etc.): pull `target_name` (empty -> the heuristic's
 // top FetchCandidates pick) from the library, make it enter the battlefield (resolving the
 // fetched land's own enters-tapped/shock choice), and pay 1 life. The caller is responsible
@@ -66398,6 +66568,7 @@ inline void PerformFetch(GameState& state, int controller_index,
     // Collapse callers check this before leaving the source zone or committing the sacrifice.
     // Recheck here for direct/stale callers, before watchers, search pins or shuffle change.
     if (!lifechange::PayNoEvents(state, controller_index, 1)) { return; }
+    LibrarySearchCasts library_casts(state);   // before trigger_scope: its spells resolve after the lands' triggers
     // CR 603.3: a put permanent's draw triggers wait for this search's "then shuffle" (SearchPutTriggerScope).
     SearchPutTriggerScope trigger_scope(state);
     Player& ap = state.players[controller_index];
@@ -66408,6 +66579,7 @@ inline void PerformFetch(GameState& state, int controller_index,
     // Bloodstained Mire pumps a Slaughter-Priest of Mogis. Fired here, at the cost, before the
     // search resolves. Param-gated -> byte-identical for every deck with no watcher in play.
     FireSacrificeWatchers(state, controller_index);
+    library_casts.Begin(controller_index, "fetchland");
 
     std::string want = target_name;
     if (want.empty())

@@ -74,7 +74,7 @@ inline void FoldOwnedStackEntry(const StackEntry& entry, Emit emit)
     optional(entry.crackle_targets); optional(entry.ponder_keep); optional(entry.splice_count);
     text(entry.tutor_target); emit(entry.tutor_resolution_selected); text(entry.chosen_float_color);
     emit(entry.cast_from_hand); emit(entry.enchant_target); emit(entry.awaken);
-    emit(entry.attach_equip_id); emit(entry.bestow);
+    emit(entry.attach_equip_id); emit(entry.bestow); emit(entry.library_casts);
     const ManaPool& pool = entry.land_put_credit;
     emit(pool.white); emit(pool.blue); emit(pool.black); emit(pool.red); emit(pool.green);
     emit(pool.colorless); emit(pool.wild); emit(pool.wild_c); emit(pool.wild_phantom);

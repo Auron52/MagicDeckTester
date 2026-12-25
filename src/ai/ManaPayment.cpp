@@ -10559,6 +10559,119 @@ void AddRemandRiderCost(ManaCost& bill, const GameState& state, const std::strin
     else { AddManaCost(bill, EffectiveSpellCost(*rd, state)); }
 }
 
+HumanSearchCastHold::HumanSearchCastHold(const GameState& state, const CardDefinition* source)
+{
+    if (!state.deck_has_library_search_cast || source == nullptr || source->params.land_search_count <= 0
+        || !HumanPlayActive()) { return; }
+    const CardDefinition* d = LibrarySearchCastDef(state, state.active_player_index);
+    if (d == nullptr) { return; }
+    m_held = EffectiveSpellCost(*d, state);
+    AddManaCost(g_line_unpaid_cost, m_held);
+    m_on = true;
+}
+HumanSearchCastHold::~HumanSearchCastHold() { if (m_on) { SubManaCost(g_line_unpaid_cost, m_held); } }
+
+int LibrarySearchManaBound(const GameState& state, const CardDefinition* playing, bool next_turn)
+{
+    const int me = state.active_player_index;
+    if (next_turn)
+    {
+        GameState nx = state;
+        for (Permanent& p : nx.battlefield)
+        { if (p.controller_index == me) { p.tapped = false; p.entered_this_turn = false; } }
+        nx.floating_mana = ManaPool{};
+        Player& np = nx.players[static_cast<std::size_t>(me)];
+        np.bonus_land_drops_this_turn = StaticExtraLandDrops(nx, me);
+        np.lands_played_this_turn = 0;
+        if (playing != nullptr)   // it is the drop being made now: neither next turn's land nor next turn's drop
+        {
+            for (std::size_t i = 0; i < np.hand.size(); ++i)
+            { if (np.hand[i].m_name == playing->card.m_name) { np.hand.erase(np.hand.begin() + static_cast<std::ptrdiff_t>(i)); break; } }
+        }
+        return LibrarySearchManaBound(nx, nullptr, false);
+    }
+    const Player& pl = state.players[static_cast<std::size_t>(me)];
+    auto grows = [](const CardDefinition& d)
+    {
+        const CardParams& p = d.params;
+        return IsManaRitual(d) || p.ritual_floating_mana > 0 || p.mana_rock || p.sac_creature_outlet
+            || p.hinata_cost_reducer || CostFallsAsCreaturesEnter(p) || !p.reduces_spell_color.empty()
+            || !p.reduces_spell_subtype.empty() || p.etb_creates_treasures > 0 || p.is_land_aura
+            || !p.loyalty_abilities.empty() || LandSearchPutsUntapped(d);
+    };
+    // What the board adds per land tap already, and how many uncracked fetches it holds (each cracks for a land).
+    int bonus = 0, fetches = 0;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != me) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        // A rock on the battlefield is in the pool already; every other growth source is not.
+        if (!d->params.mana_rock && !d->card.IsLand() && grows(*d)) { return kLibrarySearchNoBound; }
+        bonus += d->params.land_tap_bonus;
+        if (d->card.IsLand() && !p.tapped && !d->params.fetch_land_types.empty()) { ++fetches; }
+    }
+    int hand_lands = 0, more_drops = 0;
+    std::vector<std::pair<int, int>> tap_bonus;   // (mana value, bonus) of the hand's own land-tap bonuses
+    bool skipped = playing == nullptr;
+    for (const Card& c : pl.hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { return kLibrarySearchNoBound; }
+        if (d->card.IsLand())
+        {
+            if (!skipped && c.m_name == playing->card.m_name) { skipped = true; continue; }
+            ++hand_lands;
+            continue;
+        }
+        if (grows(*d)) { return kLibrarySearchNoBound; }
+        more_drops += d->params.static_extra_land_drops;   // cast for less than it can return: its price is ignored
+        if (d->params.land_tap_bonus > 0)
+        { tap_bonus.emplace_back(EffectiveSpellCost(*d, state).ManaValue(), d->params.land_tap_bonus); }
+    }
+    int drops = pl.LandDropsAvailable() - pl.lands_played_this_turn - (playing != nullptr ? 1 : 0);
+    drops = std::max(0, drops) + more_drops;
+    // Lands still to tap, in units of one tap: the pool already counts the board's bonus.
+    int per_tap = 1 + bonus;
+    const int pool = AvailableManaPool(state).Total();
+    int lands = (pool + per_tap - 1) / per_tap + fetches + std::min(drops, hand_lands);
+    int best_float = state.floating_mana.Total();
+    int best = lands * per_tap + best_float;
+    // A bonus cast from hand (Mirari's Wake) spends taps at the old rate and doubles the rest.
+    for (const auto& b : tap_bonus)
+    {
+        const int taps = std::max(0, (b.first - best_float + per_tap - 1) / per_tap);
+        if (taps > lands) { break; }
+        best_float += taps * per_tap - b.first;
+        lands      -= taps;
+        per_tap    += b.second;
+        best = std::max(best, lands * per_tap + best_float);
+    }
+    return best;
+}
+
+void AddLibrarySearchCastCost(ManaCost& bill, const GameState& state, int k)
+{
+    if (k <= 0) { return; }
+    const CardDefinition* d = LibrarySearchCastDef(state, state.active_player_index);
+    if (d == nullptr) { return; }
+    const ManaCost one = EffectiveSpellCost(*d, state);
+    for (int n = LibrarySearchCastCount(state, state.active_player_index, k); n > 0; --n) { AddManaCost(bill, one); }
+}
+
+ManaCost LiveLibrarySearchBill(const GameState& state, ManaCost bill, int k)
+{
+    if (k <= 0) { return bill; }
+    const int live = LibrarySearchCastCount(state, state.active_player_index, k);
+    if (live >= k) { return bill; }
+    // The definition comes from the database, not the library: every copy may be gone.
+    const CardDefinition* d = LibrarySearchCastDefAnyZone(state, state.active_player_index);
+    if (d == nullptr) { return bill; }
+    const ManaCost one = EffectiveSpellCost(*d, state);
+    for (int n = live; n < k; ++n) { SubManaCost(bill, one); }
+    return bill;
+}
+
 std::size_t CastAndResolveRemand(GameState& state, int controller, const CardDefinition& remand_def,
                                  bool post_combat, bool countered, const Card& x_card,
                                  Card* remand_out, int target_mv, bool buyback)

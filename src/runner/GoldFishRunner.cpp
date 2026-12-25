@@ -2068,6 +2068,8 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         bool static_land_drops = false, crossing_land_put = false;
         // The land-search cluster (see GameState::deck_has_land_search): the master param.
         bool land_search = false;
+        // Panglacial Wurm (GameState::deck_has_library_search_cast).
+        bool library_search_cast = false;
         // FireEtbWatchers' "another <subtype> enters: draw" walk (GameState::
         // deck_has_other_subtype_enter_draw): the param the walk tests.
         bool subtype_enter_draw = false;
@@ -2227,6 +2229,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                 if (d->params.opponent_land_play_put_land_from_hand
                     || d->params.endstep_may_dump_hand_lands_discard_hand) { crossing_land_put = true; }
                 if (d->params.land_search_count > 0)       { land_search = true; }
+                if (d->params.cast_from_library_while_searching) { library_search_cast = true; }
                 if (d->params.etb_destroy_nonbasic_land_optional) { land_search = true; }   // White Orchid Phantom's basic search
                 if (d->params.etb_exile_library_lands_set_base_pt) { land_search = true; }   // Trench Gorger's exile search (the in-plan pin fan)
                 // Garruk, Caller of Beasts' -7 emblem: its creature-cast search rides the in-plan land-search pin
@@ -2394,6 +2397,8 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         // Same reasoning: a clear bit proves no land-search source can exist (the stamp IS the
         // master param every land-search site tests), so skipping its walks is dead-code elimination.
         state.deck_has_land_search       = garth || land_search;
+        // No Garth clause: a Garth copy is cast from no library, so only the param itself can matter.
+        state.deck_has_library_search_cast = library_search_cast;
         // Same reasoning, no lever: a clear bit proves FireEtbWatchers' subtype-enter draw walk finds no
         // watcher (the stamp tests the very param the walk tests).
         state.deck_has_other_subtype_enter_draw = garth || subtype_enter_draw;
@@ -2820,6 +2825,7 @@ void GoldFishRunner::StampReachableOpponentRules(GameState& state, const Decklis
     state.deck_has_land_aura = state.deck_has_land_aura || rules.deck_has_land_aura;
     state.deck_has_land_etb_target = state.deck_has_land_etb_target || rules.deck_has_land_etb_target;
     state.deck_has_land_search = state.deck_has_land_search || rules.deck_has_land_search;
+    state.deck_has_library_search_cast = state.deck_has_library_search_cast || rules.deck_has_library_search_cast;
     state.deck_has_land_tap_bonus = state.deck_has_land_tap_bonus || rules.deck_has_land_tap_bonus;
     state.deck_has_landfall = state.deck_has_landfall || rules.deck_has_landfall;
     state.deck_has_least_power_destroy = state.deck_has_least_power_destroy || rules.deck_has_least_power_destroy;

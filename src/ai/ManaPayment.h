@@ -193,6 +193,37 @@ int XCastGenericDiscount(const CardDefinition& def, const GameState& state, int 
 void AddRemandRiderCost(ManaCost& bill, const GameState& state, const std::string& remand_name,
                        int target_mv = 0, bool buyback = false);
 
+// THE LIBRARY-SEARCH CASTS' share of a land search's bill (Action::library_casts; Panglacial Wurm): the live
+// count (LibrarySearchCastCount clamps to the copies still in the library) times the card's EffectiveSpellCost.
+// Added by the enumeration and by every site that re-derives a cast's bill, like the Remand rider above.
+// No-op for k <= 0, i.e. for every other action.
+void AddLibrarySearchCastCost(ManaCost& bill, const GameState& state, int k);
+// The same clamp for a bill that is carried, not re-derived (an activation's Action::cost): takes the copies that
+// are no longer there back off it.
+ManaCost LiveLibrarySearchBill(const GameState& state, ManaCost bill, int k);
+// HUMAN PLAY: a land search may be followed by a "cast the Wurm?" prompt the plan knows nothing about, so the search's
+// own payment holds the Wurm's cost back like any other unpaid part of the line (best effort: the hold never makes a
+// payment fail). A no-op outside human play, for any other card, and with no such card in the library.
+class HumanSearchCastHold
+{
+public:
+    HumanSearchCastHold(const GameState& state, const CardDefinition* source);
+    ~HumanSearchCastHold();
+    HumanSearchCastHold(const HumanSearchCastHold&) = delete;
+    HumanSearchCastHold& operator=(const HumanSearchCastHold&) = delete;
+private:
+    ManaCost m_held;
+    bool     m_on = false;
+};
+// An UPPER BOUND on the mana the active player can still make this turn, for the two gates of the library-search
+// casts: which counts CollectActions emits, and whether a fetchland may stay uncracked (LibrarySearchFetchHold). It
+// may over-state (the subset payability check is exact) and must never under-state, so anything that could add mana
+// and is not modelled here (a ritual, a rock, an untapped land put, ...) returns kLibrarySearchNoBound.
+// `playing` = a fetchland being played by the drop under decision: it uses that drop and makes nothing itself.
+// `next_turn` = the same question for our next turn (everything untapped, a fresh drop, no float).
+constexpr int kLibrarySearchNoBound = 1000000;
+int LibrarySearchManaBound(const GameState& state, const CardDefinition* playing = nullptr, bool next_turn = false);
+
 // THE REMAND RIDER's cast + resolution, ONE body for both worlds (the rollout's apply_one and the
 // executor's CastSpellFromHand call it right after X's own cast-time block -- X paid with the Remand
 // in its bill, X's FireOnCastTriggers / FireProwess done):

@@ -22388,6 +22388,18 @@
    "oracle_text": "Whenever you cast a spell, you gain 1 life for each spell you've cast this turn.\nPay 50 life: This artifact deals 50 damage to any target. [The 50-damage ability is used as soon as it wins: more than 50 life and an opponent at 50 or less. It is not offered otherwise.]",
    "template": "custom",
    "parameters": {"cast_lifegain_per_spell_this_turn": true, "pay_life_damage": 50}
+  },
+  {
+   "name": "Panglacial Wurm",
+   "mana_cost": "{5}{G}{G}",
+   "types": ["Creature"],
+   "subtypes": ["Wurm"],
+   "keywords": ["Trample"],
+   "power": 9,
+   "toughness": 5,
+   "oracle_text": "Trample\nWhile you're searching your library, you may cast this card from your library. [How many copies a land search casts is a searched count on the search itself (Action::library_casts), paid with the search as one bill before any fetched land arrives. The copies leave the library before the search, their cast triggers fire then, and they enter the battlefield after the search and its shuffle. They do not sit on the engine's stack object: the goldfish opponent never responds, so nothing can tell. In human play the search asks once per castable copy. Not offered during an optional search (a 'you may search' trigger), which no list with this card has.]",
+   "template": "vanilla_creature",
+   "parameters": {"cast_from_library_while_searching": true}
   }
 ]
 }

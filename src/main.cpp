@@ -1658,6 +1658,8 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
         if (a.browbeat_flip != 0) { tag += " (pre-ping: flip the opponent's take/decline)"; }
         // Delve variant (Action::delve_exile): a pinned exile count; the max (-1) carries no suffix.
         if (a.delve_exile >= 0) { tag += " (delve " + std::to_string(a.delve_exile) + ")"; }
+        // Panglacial Wurm: copies this land search casts from the library (0 carries no suffix).
+        if (a.library_casts != 0) { tag += " (casts " + std::to_string(a.library_casts) + " from library)"; }
         // Evoke variant (Reveillark): same lesson -- the evoke and hard casts share a name.
         if (a.evoke) { tag += " (evoke)"; }
         // Kicked and unkicked casts of one card read identically otherwise (Tourach, Black Drain sweep).
@@ -2654,6 +2656,7 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
                      + (a.evoke ? "|e" : "") + (a.free_cast ? "|f" : "")
                      + (a.browbeat_flip != 0 ? "|bb" + std::to_string(a.browbeat_flip) : std::string())
                      + (a.delve_exile >= 0 ? "|dv" + std::to_string(a.delve_exile) : std::string())
+                     + (a.library_casts != 0 ? "|lc" + std::to_string(a.library_casts) : std::string())
                      + (a.emerge ? "|em" + std::to_string(a.soulfire_own_targets) : std::string())
                      + (a.remand_by.empty() ? "" : "|rm:" + a.remand_by.str())
                      + (a.remand_chain_by.empty() ? "" : "|rc:" + a.remand_chain_by.str())
@@ -3859,6 +3862,8 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
             if (ac.browbeat_flip != 0)            { os << ", \"browbeat_flip\": " << static_cast<int>(ac.browbeat_flip); }
             // Delve variant: the pinned exile count (absent = the max).
             if (ac.delve_exile >= 0)              { os << ", \"delve_exile\": " << static_cast<int>(ac.delve_exile); }
+            // Copies a land search casts from the library (Panglacial Wurm; absent = none).
+            if (ac.library_casts != 0)            { os << ", \"library_casts\": " << static_cast<int>(ac.library_casts); }
             // "Target player draws X" (Stroke of Genius): who draws -- the searched target player.
             {
                 const CardDefinition* dd = ac.def ? ac.def : CardDatabase::Instance().Lookup(ac.card_name);

@@ -2180,6 +2180,7 @@ void GameEngine::EndStep(GameState& state)
     // so BEFORE the mana boundary. Lockstep twin at the top of TurnSolver::SimulateEndAndStartNextTurn. No-op for every
     // deck whose provider has no such fold.
     PerformEndOfTurnLoyaltyFold(state);
+    PerformEndOfTurnFetchCrack(state);   // Panglacial Wurm's within-turn fetch hold ends here (lockstep twin likewise)
     CrossManaBoundary(state, state.active_player_index);
     state.phase = Phase::Ending;
     state.step  = Step::End;
