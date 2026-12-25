@@ -10083,6 +10083,35 @@ void DecisionProvider::DestroyTargetSetOptions(const GameState& s, int controlle
         return bi < 0 || bi >= static_cast<int>(s.battlefield.size())
             || s.battlefield[static_cast<std::size_t>(bi)].controller_index == controller;
     };
+    // E54 (W1-9, Q-B5-13 default taken, pending the USER's confirmation): S13 was approved for SINGLE-target destroys.
+    // An EXACT multi-target spell needs every target, so with fewer opposing targets than it has targets the set-level
+    // prune would remove every legal set and make Curtains' Call uncastable against a lone threat at EVERY budget -- a
+    // completeness defect, not a prune. So when no all-opposing set exists, the sets of opposing targets plus our own
+    // FILLER stay (each own class its own set: which creature we give up is still searched), ordered cheapest filler
+    // first (a token, then the lowest mana value; order only). A set of our own permanents only is never offered.
+    // Adds lines only, and no deck before W1-9 holds an exact multi-target spec (byte-identical).
+    const bool any_all_opp = std::any_of(sets.begin(), sets.end(), [&](const std::vector<int>& set)
+                                         { return std::none_of(set.begin(), set.end(), own); });
+    if (!any_all_opp)
+    {
+        sets.erase(std::remove_if(sets.begin(), sets.end(),
+                                  [&](const std::vector<int>& set) { return std::all_of(set.begin(), set.end(), own); }),
+                   sets.end());
+        auto filler_cost = [&](const std::vector<int>& set) -> int
+        {
+            int c = 0;
+            for (int bi : set)
+            {
+                if (!own(bi) || bi < 0 || bi >= static_cast<int>(s.battlefield.size())) { continue; }
+                const Permanent& q = s.battlefield[static_cast<std::size_t>(bi)];
+                c += q.is_token ? 0 : 1 + q.card.m_mana_cost.ManaValue();
+            }
+            return c;
+        };
+        std::stable_sort(sets.begin(), sets.end(), [&](const std::vector<int>& a, const std::vector<int>& b)
+                         { return filler_cost(a) < filler_cost(b); });
+        return;
+    }
     // The USER's S13 own-target prune, at the set level: a set holding one of our own permanents is withdrawn.
     sets.erase(std::remove_if(sets.begin(), sets.end(),
                               [&](const std::vector<int>& set) { return std::any_of(set.begin(), set.end(), own); }),
