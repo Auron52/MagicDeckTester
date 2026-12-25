@@ -193,13 +193,18 @@ TEST_CASE("kicker: inert for every card without a kicker")
     // machinery. Keep the census explicit so a new use prompts a review of LineSpec::kickeds
     // comparisons. Cragplate Baloth (Beasts A2, 2026-11-21) is the fifth: a kicked CREATURE whose kicked face
     // differs only in kicked_enters_with_plus_counters -- no target, so a `kicked=` naming the mode is complete.
+    // Shattering Pulse (control decks P1a) is the sixth: its MANA BUYBACK {3} is modelled as a kicker face
+    // (kicker_is_buyback); the face carries the same "FV<n>" destroy pin as the unkicked cast, so a `kicked=` naming
+    // the mode still leaves the target on the cast's own pin key.
     int with_kicker = 0;
     for (const auto& name : CardDatabase::Instance().AllNames())
     {
         const CardDefinition* d = CardDatabase::Instance().Lookup(name);
         if (d != nullptr && d->params.kicker_cost.has_value()) { ++with_kicker; }
     }
-    CHECK(with_kicker == 5);
+    CHECK(with_kicker == 6);
+    CHECK(Def("Shattering Pulse").params.kicker_cost.has_value());
+    CHECK(Def("Shattering Pulse").params.kicker_is_buyback);
     CHECK(Def("Cragplate Baloth").params.kicker_cost.has_value());
     CHECK(Def("Vines of Vastwood").params.kicker_cost.has_value());
     CHECK(Def("Saproling Migration").params.kicker_cost.has_value());

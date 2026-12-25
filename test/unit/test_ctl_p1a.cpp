@@ -373,10 +373,14 @@ TEST_CASE("P1a Battle Display: the adventure cast is fanned; resolved -> the Shi
     w.Run(s, *adv);
     w.Check([](const GameState& g) {
         CHECK(P1Find(g, 100050) == nullptr);
+        // On an adventure: castable from exile. The rollout keeps it in hand flagged m_is_staged; the executor's
+        // TakeTurn returns an unplayed staged card to Player::staged_cards at its tail (ReturnStagedFromHand).
         bool staged = false;
         for (const Card& c : g.players[0].hand)
         { if (c.m_number == 33 && c.m_name.str() == "Embereth Shieldbreaker" && c.m_is_staged) { staged = true; } }
-        CHECK(staged);                                    // on an adventure: castable from exile
+        for (const StagedCard& sc : g.players[0].staged_cards)
+        { if (sc.card.m_number == 33 && sc.card.m_name.str() == "Embereth Shieldbreaker") { staged = true; } }
+        CHECK(staged);
         CHECK_FALSE(P1In(g.players[0].graveyard, 33));
     });
     const Card filed = FizzledSpellCard(P1Def("Battle Display"), P1Card("Battle Display", 33));

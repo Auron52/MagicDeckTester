@@ -316,9 +316,18 @@ TEST_CASE("WP18a R2-49: the opposing ETB-removal target is searched in a duel; t
     Duel(pd).OpponentTargetOrder(s, 0, W18Def("Acidic Slime"), order);
     CHECK(order.front() == opal);
 
+    // E4 (P1a): the goldfish now SEARCHES the mandatory target too -- one pin per both-sides identity class (the
+    // opponent's two permanents and our Forests as one class), the unpinned live-board base kept.
     s.m_provider = &Gold(pd);
-    for (const std::string& p : PinsOf(TurnSolver::EnumerateMainPlans(s, true), "Acidic Slime"))
-    { CHECK(OpposingEtbPinTarget(p) == 0); }   // goldfish: no pins
+    {
+        const std::vector<std::string> gpins = PinsOf(TurnSolver::EnumerateMainPlans(s, true), "Acidic Slime");
+        CHECK(std::find(gpins.begin(), gpins.end(), OpposingEtbPin(100001)) != gpins.end());
+        CHECK(std::find(gpins.begin(), gpins.end(), OpposingEtbPin(100002)) != gpins.end());
+        CHECK(std::find(gpins.begin(), gpins.end(), std::string()) != gpins.end());
+        int own = 0;
+        for (const std::string& p : gpins) { const int n = OpposingEtbPinTarget(p); own += (n >= 101 && n <= 105) ? 1 : 0; }
+        CHECK(own == 1);                                   // the five untapped Forests: one class
+    }
 
     s.m_provider = &Duel(pd);
     const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
