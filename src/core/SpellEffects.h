@@ -3940,6 +3940,7 @@ inline int LandPlayDamageNext(const GameState& state, int player)
 inline bool LandPlayWouldKill(const GameState& state, int player)
 {
     if (!state.own_death_live) { return false; }
+    if (PlayerCantLoseLifeNow(state, player)) { return false; }   // P3: the damage removes no life (Everybody Lives!)
     const int dmg = LandPlayDamageNext(state, player);
     return dmg > 0 && state.players[static_cast<std::size_t>(player)].life - dmg <= 0;
 }
@@ -3997,19 +3998,27 @@ inline void ResolveLandPlayDamage(GameState& state, int player)
 // GoldFishRunner::StampDeckTraits) a total at or below 0 ends the game through SelfHasLost / OpponentHasLost's
 // own-death clause; an armed deck parks the loss through the SBA checkpoint exactly as its other life changes do.
 // Called by BOTH worlds' tutor resolution (TurnSolver apply_one, EffectHandler), right after PerformTutor.
-inline void ApplyLoseLifeOnResolve(GameState& state, int controller, const CardDefinition& def)
+// P3: the body is THE "<source>: you lose N life" EVENT (ApplyLoseLife below): the central LoseLife primitive (the
+// "can't lose life" lock), ONE "lifeloss" play event, ONE SbaCheckpoint on an armed board. The same name and signature
+// as wip/ctl-p7's factoring (Reanimate's "you lose life equal to that card's mana value" calls it with the MV), so P7
+// compiles against this definition unchanged. Byte-identical for Grim Tutor: same text, same checkpoint, and a
+// locked loss (only Everybody Lives! sets the lock) is the one new branch -- it loses nothing and reports nothing.
+inline void ApplyLoseLife(GameState& state, int controller, int n, const std::string& source_name)
 {
-    const int n = def.params.lose_life_on_resolve;
     if (n <= 0) { return; }
     Player& pl = state.players[static_cast<std::size_t>(controller)];
     if (state.own_death_live && pl.life <= 0) { return; }   // the game is already over
-    pl.life -= n;
+    if (LoseLife(state, controller, n) == 0) { return; }    // P3: "can't lose life" (nothing happened)
     if (g_play_event_sink && !g_tap_speculating)
     {
         EmitPlayEvent(state.turn_number, "lifeloss",
-                      "\xF0\x9F\xA9\xB8 " + def.card.m_name.str() + ": you lose " + std::to_string(n) + " life");
+                      "\xF0\x9F\xA9\xB8 " + source_name + ": you lose " + std::to_string(n) + " life");
     }
     if (state.dmg_events_armed && controller == state.active_player_index) { dmgev::SbaCheckpoint(state); }
+}
+inline void ApplyLoseLifeOnResolve(GameState& state, int controller, const CardDefinition& def)
+{
+    ApplyLoseLife(state, controller, def.params.lose_life_on_resolve, def.card.m_name.str());
 }
 
 // DIABOLIC REVELATION (CardParams::tutor_up_to_x; Blood Sun step 6, design §4.1): "Search your library for up to X
@@ -4087,6 +4096,7 @@ inline void PerformTutorPackageToHand(GameState& state, int controller, const Ca
 inline bool CastLoseLifeWouldKill(const GameState& state, int controller, const CardDefinition& def)
 {
     if (!state.own_death_live || def.params.lose_life_on_resolve <= 0) { return false; }
+    if (PlayerCantLoseLifeNow(state, controller)) { return false; }   // P3: the loss will not land (Everybody Lives!)
     return state.players[static_cast<std::size_t>(controller)].life - def.params.lose_life_on_resolve <= 0;
 }
 

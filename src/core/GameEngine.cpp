@@ -632,6 +632,7 @@ void GameEngine::UntapStep(GameState& state)
     state.duel_opp_searched = false;
     state.players_cant_gain_life_this_turn = false;
     state.damage_cant_be_prevented_this_turn = false;
+    state.turn_player_locks = 0;           // P3: Everybody Lives!'s this-turn locks (lockstep w/ SimulateEndAndStartNextTurn)
     state.noncreature_cast_lock = false;   // Ranger-Captain's lock lasts one turn (WP10d; lockstep w/ TurnSolver)
     state.all_cast_lock_mask = 0;          // P11 cast lock (core/CastLock.h; lockstep w/ TurnSolver's turn advance)
     state.cant_attack_mask   = 0;          // P11 no-attack rider (kicked Orim's Chant / Oriss; same lockstep)

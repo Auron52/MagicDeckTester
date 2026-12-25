@@ -737,7 +737,11 @@ static_assert(sizeof(Player) == 224,
 // +8 bytes (2026-12-24, control-deck P11): GameState::all_cast_lock_mask / cant_attack_mask (core/CastLock.h), two
 // uint8_t at the END of the struct (its tail is an 8-aligned uint64_t, so exactly +8). Turn-scoped legality: folded in
 // Build() when nonzero. INTEGRATOR: sibling batches add fields too -- re-measure after merging, never add the deltas.
-// PREMERGE: measure at first compile (W1-2 1920, W1-3 alone 1912, P11 alone 1904 -- each off 1896; larger kept)
+// P3 (2026-12-25, control decks): GameState::turn_player_locks, one byte of this-turn locks (Everybody Lives!), folded
+// in Build() when nonzero. WRITTEN WITHOUT A BUILD: if it landed in padding the number below is unchanged; otherwise
+// it moved by 8 -- the integrator measures and updates it.
+// PREMERGE: measure at first compile (W1-2 1920, W1-3 alone 1912, P11 alone 1904, P3 alone 1896 -- each off 1896;
+// larger kept)
 static_assert(sizeof(GameState) == 1920,   // control-injection lock bytes (Zombies marker and deck constants before)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
@@ -1051,6 +1055,8 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
     fold(s.on_the_play ? 1u : 0u);
     fold(s.opponent_lost_life_this_turn ? 1u : 0u);
     if (s.players_cant_gain_life_this_turn) { fold(0x5C011u); }
+    // P3: Everybody Lives!'s this-turn locks (can't lose life / lose / win, player hexproof). Only when set.
+    if (s.turn_player_locks != 0) { fold(0x5C0140u + static_cast<std::uint64_t>(s.turn_player_locks)); }
     // Screaming Nemesis's rest-of-game lock: monotone and future-determining (one state can gain life
     // for the rest of the game, the other cannot). Folded only when set -> byte-identical elsewhere.
     if (s.cant_gain_life_rest_of_game_mask != 0)

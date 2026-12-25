@@ -630,6 +630,20 @@ struct GameState
     // change for either struct (gdb ptype /o, 2026-11-17). GAME STATE, future-determining: folded into
     // the state keys only when nonzero, so it is 0 -- and byte-identical -- for every other deck.
     std::uint8_t             cant_gain_life_rest_of_game_mask = 0;
+    // P3 (control decks, 2026-12-25): THIS TURN's per-player locks -- "can't lose life", "can't lose the game",
+    // "can't win the game", "has hexproof" -- two bits each (bit p = players[p]; a 2HG second head is the team, index
+    // 1). Everybody Lives! sets all eight ("Players can't lose life this turn and players can't lose the game or win
+    // the game this turn"; "Players gain hexproof until end of turn"); the decomposition is per player so Angel's
+    // Grace / Platinum Angel / Teferi's Protection-shaped cards can reuse it. Read through the helpers after
+    // OpponentHasLost below (LoseLife, CanPayLifeNow, PlayerCantLoseGameNow, PlayerHexproofNow); reset at BOTH untap
+    // sites (GameEngine::UntapStep, TurnSolver::SimulateEndAndStartNextTurn) with players_cant_gain_life_this_turn,
+    // its template. FUTURE-DETERMINING within the turn: folded into dominance::Build and BuildSimKey when nonzero, so
+    // it is 0 -- and every key byte-identical -- for every deck without such a card.
+    static constexpr std::uint8_t kLockNoLifeLoss = 0x01;   // << player
+    static constexpr std::uint8_t kLockNoLose     = 0x04;   // << player
+    static constexpr std::uint8_t kLockNoWin      = 0x10;   // << player
+    static constexpr std::uint8_t kLockHexproof   = 0x40;   // << player
+    std::uint8_t             turn_player_locks            = 0;
     // SEARCHED DEMON-TRIGGER PIN (Plan::demon_trigger_choice; Shadowborn INT-2), in the 2-byte hole
     // after this bool (gdb ptype /o, 2026-11-03). PACKED: bits 0-7 = Reaper from the Abyss's end-step
     // destroy TARGET (kDemonPinBits per trigger ordinal), bits 8-15 = Abhorrent Overlord's upkeep
@@ -2610,9 +2624,61 @@ inline bool OpponentHasLost(const GameState& s)
     // core/DamageEvents.h makes every later hit on us a no-op), and a loss is made sticky by
     // parking our life at dmgev::kLostLife, so `our life <= 0 && opponent dead` can only mean
     // "we died first" or "we died together". Unarmed decks read `raw` -- byte-identical.
+    // P3: "can't lose the game / can't win the game this turn" (Everybody Lives!): nobody's loss and nobody's win
+    // counts while the lock holds; a condition that persists (poison >= 10) is seen again by the first check after
+    // the lock resets at the next untap. turn_player_locks is 0 for every other deck: byte-identical.
+    if (s.turn_player_locks != 0
+        && ((((s.turn_player_locks >> (1 - s.active_player_index)) & GameState::kLockNoLose) != 0)
+            || (((s.turn_player_locks >> s.active_player_index) & GameState::kLockNoWin) != 0)))
+    { return false; }
     if (s.own_death_live) { return raw && s.ActivePlayer().life > 0; }
     return raw;
 }
+
+// ==== P3: THE CENTRAL LIFE-LOSS PRIMITIVES (control decks; docs/design/control-decks-integration-plan.md P3) ====
+// Every DECREMENT of a player's life total is one of two things (CR 119.3 / 119.4):
+//   * LOSS -- damage dealt to a player, or an effect that says "loses N life". LoseLife below. Under a "can't lose
+//     life" lock the total does not drop, and NOTHING ELSE about the event changes: damage is still DEALT (the
+//     caller's MarkPlayerDealtDamage / lifelink / "deals combat damage to a player" triggers / infect all happen),
+//     which is why the primitive only owns the subtraction and every caller keeps its own riders.
+//   * PAYMENT -- a cost ("Pay N life", a fetchland's 1 life, a Phyrexian symbol, a shock land's 2). PayLife below.
+//     A player who can't lose life can't PAY life > 0 at all (CR 119.8): the LEGALITY sites ask CanPayLifeNow
+//     before offering the payment, and PayLife itself subtracts unconditionally (a payment the lock would silently
+//     make free is the bug CR 119.8 rules out).
+// Both are byte-identical to the raw `life -= n` they replace whenever turn_player_locks == 0 (every deck without a
+// lock card): LoseLife subtracts exactly `amount`, negative included (no raw site relies on it, but a refactor does
+// not get to change it). A 2HG second head (index 2 in a ChosenTarget) never reaches here: every caller indexes
+// players[] directly, as the raw sites did.
+inline int LifeLockBit(int player) { return player == 0 ? 0 : 1; }
+inline bool PlayerCantLoseLifeNow(const GameState& s, int player)
+{ return ((s.turn_player_locks >> LifeLockBit(player)) & GameState::kLockNoLifeLoss) != 0; }
+// The life actually lost (0 under the lock; `amount` otherwise).
+inline int LoseLife(GameState& s, int player, int amount)
+{
+    if (amount > 0 && s.turn_player_locks != 0 && PlayerCantLoseLifeNow(s, player)) { return 0; }
+    s.players[static_cast<std::size_t>(player)].life -= amount;
+    return amount;
+}
+// CR 119.8: may `player` pay `amount` life now? ONLY the lock part -- every caller keeps its own "has enough life"
+// test (CR 119.4), which differs by card (a fetch at 1 life, a Phyrexian symbol at exactly 2, ...).
+inline bool CanPayLifeNow(const GameState& s, int player, int amount)
+{ return amount <= 0 || s.turn_player_locks == 0 || !PlayerCantLoseLifeNow(s, player); }
+inline void PayLife(GameState& s, int player, int amount)
+{ s.players[static_cast<std::size_t>(player)].life -= amount; }
+// "Can't lose the game" for `player` (its own lock, or its opponent's "can't win"): the own-death checks
+// (SelfHasLost, dmgev::SbaCheckpoint, the duel's side-lost tests) ask this.
+inline bool PlayerCantLoseGameNow(const GameState& s, int player)
+{
+    if (s.turn_player_locks == 0) { return false; }
+    const int me = LifeLockBit(player);
+    return ((s.turn_player_locks >> me) & GameState::kLockNoLose) != 0
+        || ((s.turn_player_locks >> (1 - me)) & GameState::kLockNoWin) != 0;
+}
+// "Players gain hexproof" (CR 702.11d): an OPPONENT's spell or ability can't target `player`; its own still can.
+inline bool PlayerHexproofNow(const GameState& s, int player)
+{ return ((s.turn_player_locks >> LifeLockBit(player)) & GameState::kLockHexproof) != 0; }
+inline bool PlayerTargetableBy(const GameState& s, int player, int caster)
+{ return LifeLockBit(player) == LifeLockBit(caster) || !PlayerHexproofNow(s, player); }
 
 // COMBAT-PIN READ WITNESS (perf, 2026-10-15). Bumped by EVERY reader of the two combat-resolved
 // land-search pins -- GameState::scripted_attack_land_search and scripted_combat_land_search_crack:

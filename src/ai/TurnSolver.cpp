@@ -90704,6 +90704,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     state.opponent_searched_library_this_turn = false;
     state.players_cant_gain_life_this_turn = false;
     state.damage_cant_be_prevented_this_turn = false;
+    state.turn_player_locks = 0;             // P3: Everybody Lives!'s this-turn locks (lockstep w/ GameEngine::UntapStep)
     state.noncreature_cast_lock = false;     // Ranger-Captain's lock (WP10d; lockstep w/ GameEngine::UntapStep)
     state.all_cast_lock_mask = 0;            // P11 cast lock (core/CastLock.h; lockstep w/ GameEngine::UntapStep)
     state.cant_attack_mask   = 0;            // P11 no-attack rider (kicked Orim's Chant / Oriss; same lockstep)
@@ -119079,6 +119080,8 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
     // E18: Ranger-Captain of Eos's noncreature lock (duel only; set between re-solves of the same turn by the other
     // side's response, so a cached pre-lock entry must not answer a locked state). Folded only when set.
     if (state.noncreature_cast_lock) { Fold(k, 0xCA571C500ull); }
+    // P3: Everybody Lives!'s this-turn locks (GameState::turn_player_locks): folded only when set.
+    if (state.turn_player_locks != 0) { Fold(k, 0x5C0140 + static_cast<uint64_t>(state.turn_player_locks)); }
     // Screaming Nemesis's rest-of-game lock (GameState::cant_gain_life_rest_of_game_mask): folded only
     // when set, like the turn-scoped lock above -> every other deck keeps its exact prior key.
     if (state.cant_gain_life_rest_of_game_mask != 0)
