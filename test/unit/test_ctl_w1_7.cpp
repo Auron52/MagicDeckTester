@@ -1,0 +1,383 @@
+// Control decks batch 5, W1-7 (2026-12-25; docs/design/control-decks-integration-plan-batch5.md section 1b): the
+// Confusion creatures and the cores born with them.
+//   * S4 END-STEP SELF-BOUNCE CORE (Glitterfang "each", Fleeting Effigy / Reinforced Ronin "controller"): to the OWNER's
+//     hand, at all four end-step sites.
+//   * E46: the opponent-half end steps run the delayed-return sweep.
+//   * Reinforced Ronin's channel riding the cycling machinery (cycling_is_channel).
+//   * Genesis Chamber + S6 (artifact creature tokens).
+//   * S5 Norin the Wary: any-cast / any-attack exile, delayed battlefield return under its owner.
+// WRITTEN AHEAD WITHOUT A COMPILE (write-ahead package W1-7): the integrator's first build is the first run.
+#include <doctest/doctest.h>
+
+#include "ai/AIEngine.h"
+#include "ai/TurnSolver.h"
+#include "cards/CardDatabase.h"
+#include "core/GameEngine.h"
+#include "core/GameState.h"
+#include "core/HeuristicDefaults.h"
+#include "core/SpellEffects.h"
+#include "runner/GoldFishRunner.h"
+
+#include <algorithm>
+#include <string>
+#include <vector>
+
+namespace
+{
+const CardDefinition& W17Def(const std::string& name)
+{
+    static const bool loaded = [] {
+        CardDatabase::Instance().LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));
+        return true;
+    }();
+    REQUIRE(loaded);
+    const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+    REQUIRE_MESSAGE(d != nullptr, "card not in cards.json: ", name);
+    return *d;
+}
+
+Card W17Card(const std::string& name, int number)
+{
+    Card c = W17Def(name).card;
+    c.m_number = number;
+    return c;
+}
+
+int W17Put(GameState& s, const std::string& name, int number, int controller = 0, int owner = -1)
+{
+    Permanent p;
+    p.card = W17Card(name, number);
+    p.controller_index = controller;
+    p.owner_index      = owner < 0 ? controller : owner;
+    s.battlefield.push_back(p);
+    return static_cast<int>(s.battlefield.size()) - 1;
+}
+
+GameState W17Board()
+{
+    GameState s;
+    s.active_player_index = 0;
+    s.turn_number         = 5;
+    s.phase               = Phase::PreCombatMain;
+    s.step                = Step::MainPhase;
+    s.players[0].life     = 20;
+    s.players[1].life     = 20;
+    s.players[0].lands_played_this_turn = 1;
+    for (int k = 0; k < 10; ++k) { s.players[0].library.push_back(W17Card("Mountain", 900 + k)); }
+    return s;
+}
+
+const Permanent* W17Find(const GameState& s, int number)
+{
+    for (const Permanent& p : s.battlefield) { if (p.card.m_number == number) { return &p; } }
+    return nullptr;
+}
+
+bool W17InHand(const GameState& s, int player, int number)
+{
+    for (const Card& c : s.players[static_cast<std::size_t>(player)].hand) { if (c.m_number == number) { return true; } }
+    return false;
+}
+
+bool W17InExile(const GameState& s, int number)
+{
+    for (const Card& c : s.exile) { if (c.m_number == number) { return true; } }
+    return false;
+}
+
+int W17Tokens(const GameState& s, int controller)
+{
+    int n = 0;
+    for (const Permanent& p : s.battlefield) { if (p.is_token && p.controller_index == controller) { ++n; } }
+    return n;
+}
+}   // namespace
+
+// ---- S4: the end-step self-bounce core -------------------------------------------------------------------------------
+
+TEST_CASE("W1-7 S4: card data -- Glitterfang 'each', Fleeting Effigy / Reinforced Ronin 'controller'")
+{
+    CHECK(W17Def("Glitterfang").params.endstep_return_self_to_hand == 1);
+    CHECK(W17Def("Fleeting Effigy").params.endstep_return_self_to_hand == 2);
+    CHECK(W17Def("Reinforced Ronin").params.endstep_return_self_to_hand == 2);
+    CHECK(W17Def("Fleeting Effigy").params.firebreathing_power == 2);
+    CHECK(W17Def("Reinforced Ronin").card.HasType(CardType::Artifact));
+    CHECK(W17Def("Hellspark Elemental").params.endstep_return_self_to_hand == 0);   // untouched neighbour
+}
+
+TEST_CASE("W1-7 S4: Glitterfang returns to its OWNER's hand at every end step, whoever controls it")
+{
+    GameState s = W17Board();
+    W17Put(s, "Glitterfang", 10);                       // ours
+    W17Put(s, "Glitterfang", 11, /*controller=*/1, /*owner=*/0);   // ours, exchanged to the opponent
+    PerformEndStepSelfSacrifices(s);
+    PerformEndStepSelfBounces(s, s.active_player_index);
+    CHECK(W17Find(s, 10) == nullptr);
+    CHECK(W17Find(s, 11) == nullptr);
+    CHECK(W17InHand(s, 0, 10));
+    CHECK(W17InHand(s, 0, 11));                          // the OWNER's hand, not the controller's
+    CHECK(s.players[1].hand.empty());
+}
+
+TEST_CASE("W1-7 S4: a 'controller' bouncer returns only at its controller's end step, to its owner's hand")
+{
+    GameState s = W17Board();
+    W17Put(s, "Fleeting Effigy", 20, /*controller=*/1, /*owner=*/0);
+    W17Put(s, "Reinforced Ronin", 21);
+    // OUR end step: our Ronin goes home, the Effigy the opponent controls stays.
+    PerformEndStepSelfSacrifices(s);
+    PerformEndStepSelfBounces(s, 0);
+    CHECK(W17InHand(s, 0, 21));
+    REQUIRE(W17Find(s, 20) != nullptr);
+    // THE OPPONENT's end step (the goldfish half passes player 1): the Effigy returns to OUR hand.
+    PerformEndStepSelfSacrifices(s);
+    PerformEndStepSelfBounces(s, 1);
+    CHECK(W17Find(s, 20) == nullptr);
+    CHECK(W17InHand(s, 0, 20));
+}
+
+TEST_CASE("W1-7 S4: the executor's opponent end-step half returns a player-1-controlled Effigy (OpponentEndStepHalf)")
+{
+    GameState s = W17Board();
+    W17Put(s, "Fleeting Effigy", 20, /*controller=*/1, /*owner=*/0);
+    AIEngine ai(MulliganProfile::DefaultProfile(), 3, 20);
+    GameEngine eng(ai);
+    eng.RunDeferredOpponentEndStep(s, /*wave_sweep=*/true);
+    CHECK(W17Find(s, 20) == nullptr);
+    CHECK(W17InHand(s, 0, 20));
+}
+
+TEST_CASE("W1-7 S4: the rollout's end step returns Glitterfang and a swapped Effigy (lockstep twin)")
+{
+    GameState s = W17Board();
+    W17Put(s, "Glitterfang", 10);
+    W17Put(s, "Fleeting Effigy", 20, /*controller=*/1, /*owner=*/0);   // returns at the opponent's notional end step
+    REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(s));
+    CHECK(W17Find(s, 10) == nullptr);
+    CHECK(W17Find(s, 20) == nullptr);
+    CHECK(W17InHand(s, 0, 10));
+    CHECK(W17InHand(s, 0, 20));
+}
+
+TEST_CASE("W1-7 S4: a copy that entered after the end step began does not return that end step (CR 603.2)")
+{
+    GameState s = W17Board();
+    W17Put(s, "Glitterfang", 10);
+    g_end_step_window = true;
+    g_end_step_late_entrants.clear();
+    g_end_step_late_entrants.push_back(10);
+    PerformEndStepSelfSacrifices(s);
+    PerformEndStepSelfBounces(s, 0);
+    CHECK(W17Find(s, 10) != nullptr);
+}
+
+TEST_CASE("W1-7 S4: the deck stamp -- a self-bouncer arms deck_has_endstep_self_sac, a plain list does not")
+{
+    Decklist with;
+    with.mainboard.push_back(W17Def("Glitterfang").card);
+    with.mainboard.push_back(W17Def("Mountain").card);
+    GameState a;
+    GoldFishRunner::StampDeckTraits(a, with);
+    CHECK(a.deck_has_endstep_self_sac);
+    Decklist without;
+    without.mainboard.push_back(W17Def("Mountain").card);
+    GameState b;
+    GoldFishRunner::StampDeckTraits(b, without);
+    CHECK_FALSE(b.deck_has_endstep_self_sac);
+}
+
+// ---- E46: delayed returns at the opponent's end step ----------------------------------------------------------------
+
+TEST_CASE("W1-7 E46: a delayed return armed for the opponent's end step comes back there (executor half)")
+{
+    GameState s = W17Board();
+    const int i = W17Put(s, "Ilharg, the Raze-Boar", 30);
+    s.battlefield[static_cast<std::size_t>(i)].return_at_end_step = true;
+    AIEngine ai(MulliganProfile::DefaultProfile(), 3, 20);
+    GameEngine eng(ai);
+    eng.RunDeferredOpponentEndStep(s, /*wave_sweep=*/true);
+    CHECK(W17Find(s, 30) == nullptr);
+    CHECK(W17InHand(s, 0, 30));
+}
+
+// ---- Reinforced Ronin: channel on the cycling machinery -------------------------------------------------------------
+
+TEST_CASE("W1-7 Ronin: a channel is a discard but not a cycle -- no Drannith Stinger trigger, Hollow One counts it")
+{
+    GameState s = W17Board();
+    W17Put(s, "Drannith Stinger", 40);
+    REQUIRE(W17Def("Reinforced Ronin").params.cycling_is_channel);
+    OnCardCycled(s, 0, 0, /*is_channel=*/true);
+    CHECK(s.players[1].life == 20);
+    CHECK(s.players[0].cards_cycled_or_discarded_this_turn == 1);
+    OnCardCycled(s, 0, 0, /*is_channel=*/false);   // a real cycle still pings
+    CHECK(s.players[1].life == 19);
+}
+
+TEST_CASE("W1-7 Ronin: no cycling reducer and no Cyclone replacement applies to the channel")
+{
+    GameState s = W17Board();
+    W17Put(s, "Fluctuator", 41);
+    W17Put(s, "Unpredictable Cyclone", 42);
+    s.deck_has_cycle_draw_replacement = true;
+    const CardDefinition& ronin = W17Def("Reinforced Ronin");
+    const CardDefinition& forsake = W17Def("Forsake the Worldly");
+    CHECK(EffectiveCyclingCostOf(s, 0, ronin).ManaValue() == 2);     // {1}{R}, unreduced
+    CHECK(EffectiveCyclingCostOf(s, 0, forsake).ManaValue() == 0);   // {2} - 2 (Fluctuator)
+    CHECK(CycleDrawReplacer(s, 0, ronin) == nullptr);
+    CHECK(CycleDrawReplacer(s, 0, forsake) != nullptr);
+}
+
+// ---- Genesis Chamber + S6 -------------------------------------------------------------------------------------------
+
+TEST_CASE("W1-7 Chamber: a nontoken creature entering makes its controller a 1/1 Myr ARTIFACT creature token")
+{
+    GameState s = W17Board();
+    W17Put(s, "Genesis Chamber", 50);
+    PutCardOntoBattlefield(s, 0, W17Card("Glitterfang", 10), "test");
+    REQUIRE(W17Tokens(s, 0) == 1);   // the Myr itself (a token entrant) made no further Myr
+    const Permanent* myr = nullptr;
+    for (const Permanent& p : s.battlefield) { if (p.is_token) { myr = &p; } }
+    REQUIRE(myr != nullptr);
+    CHECK(myr->card.HasType(CardType::Artifact));
+    CHECK(myr->card.IsCreature());
+    CHECK(myr->card.m_power.value_or(0) == 1);
+    CHECK(CardHasSubtype(myr->card, "Myr"));
+}
+
+TEST_CASE("W1-7 Chamber: tapped -> no Myr; two untapped Chambers -> two Myrs")
+{
+    GameState s = W17Board();
+    const int c1 = W17Put(s, "Genesis Chamber", 50);
+    s.battlefield[static_cast<std::size_t>(c1)].tapped = true;
+    PutCardOntoBattlefield(s, 0, W17Card("Glitterfang", 10), "test");
+    CHECK(W17Tokens(s, 0) == 0);
+    for (Permanent& p : s.battlefield) { p.tapped = false; }
+    W17Put(s, "Genesis Chamber", 51);
+    PutCardOntoBattlefield(s, 0, W17Card("Fleeting Effigy", 11), "test");
+    CHECK(W17Tokens(s, 0) == 2);
+}
+
+TEST_CASE("W1-7 Chamber: the Myr goes to the ENTRANT's controller (an opponent's creature makes the opponent one)")
+{
+    GameState s = W17Board();
+    W17Put(s, "Genesis Chamber", 50);
+    PutCardOntoBattlefield(s, 1, W17Card("Glitterfang", 100010), "test", 0, false, 1);
+    CHECK(W17Tokens(s, 1) == 1);
+    CHECK(W17Tokens(s, 0) == 0);
+}
+
+TEST_CASE("W1-7 S6: token creation without extra types is unchanged (a creature-only token)")
+{
+    GameState s = W17Board();
+    CreateToken(s, 0, 1, 1, { "Saproling" }, "G");
+    REQUIRE(W17Tokens(s, 0) == 1);
+    CHECK_FALSE(s.battlefield.back().card.HasType(CardType::Artifact));
+    CreateTokenWithTypes(s, 0, 1, 1, { "Thopter" }, "", { "Flying" }, { "Artifact" });
+    CHECK(s.battlefield.back().card.HasType(CardType::Artifact));
+}
+
+// ---- S5: Norin the Wary ---------------------------------------------------------------------------------------------
+
+TEST_CASE("W1-7 S5: a cast exiles Norin once; it returns at the next end step as a new object under its owner")
+{
+    GameState s = W17Board();
+    W17Put(s, "Norin the Wary", 60);
+    FireOnCastTriggers(s, W17Def("Glitterfang"), 1);
+    CHECK(W17Find(s, 60) == nullptr);
+    CHECK(W17InExile(s, 60));
+    REQUIRE(s.delayed_bf_returns.size() == 1u);
+    FireOnCastTriggers(s, W17Def("Glitterfang"), 1);   // a second spell: Norin is already gone, nothing more is armed
+    CHECK(s.delayed_bf_returns.size() == 1u);
+    PerformEndStepDelayedBattlefieldReturns(s);
+    const Permanent* n = W17Find(s, 60);
+    REQUIRE(n != nullptr);
+    CHECK(n->entered_this_turn);
+    CHECK(n->controller_index == 0);
+    CHECK_FALSE(W17InExile(s, 60));
+    CHECK(s.delayed_bf_returns.empty());
+}
+
+TEST_CASE("W1-7 S5: a Norin the opponent controls returns under its OWNER's control")
+{
+    GameState s = W17Board();
+    W17Put(s, "Norin the Wary", 60, /*controller=*/1, /*owner=*/0);
+    FireNorinWatchers(s, "test");
+    PerformEndStepDelayedBattlefieldReturns(s);
+    const Permanent* n = W17Find(s, 60);
+    REQUIRE(n != nullptr);
+    CHECK(n->controller_index == 0);
+    CHECK(n->owner_index == 0);
+}
+
+TEST_CASE("W1-7 S5: an attack exiles Norin before damage; a Norin that attacked leaves combat (atk_idx repaired)")
+{
+    GameState s = W17Board();
+    const int norin = W17Put(s, "Norin the Wary", 60);
+    const int effigy = W17Put(s, "Fleeting Effigy", 20);
+    std::vector<int> atk_idx = { norin, effigy };
+    FireNorinAttackWatchers(s, atk_idx);
+    CHECK(W17Find(s, 60) == nullptr);
+    REQUIRE(atk_idx.size() == 1u);
+    CHECK(s.battlefield[static_cast<std::size_t>(atk_idx[0])].card.m_number == 20);
+    // No attacker declared -> no trigger.
+    GameState t = W17Board();
+    W17Put(t, "Norin the Wary", 61);
+    std::vector<int> none;
+    FireNorinAttackWatchers(t, none);
+    CHECK(W17Find(t, 61) != nullptr);
+}
+
+TEST_CASE("W1-7 S5: Norin's return is a creature entrant -- an untapped Genesis Chamber makes a Myr")
+{
+    GameState s = W17Board();
+    W17Put(s, "Genesis Chamber", 50);
+    W17Put(s, "Norin the Wary", 60);
+    FireNorinWatchers(s, "test");
+    CHECK(W17Tokens(s, 0) == 0);
+    PerformEndStepDelayedBattlefieldReturns(s);
+    CHECK(W17Find(s, 60) != nullptr);
+    CHECK(W17Tokens(s, 0) == 1);
+}
+
+TEST_CASE("W1-7 S5: an exile armed after this end step's sweep waits for the NEXT end step")
+{
+    GameState s = W17Board();
+    W17Put(s, "Norin the Wary", 60);
+    PerformEndStepDelayedBattlefieldReturns(s);   // this end step's sweep: nothing armed yet
+    FireNorinWatchers(s, "an instant during the end step");
+    CHECK(W17InExile(s, 60));
+    CHECK(s.delayed_bf_returns.size() == 1u);     // still armed; the next end step's sweep returns it
+    PerformEndStepDelayedBattlefieldReturns(s);
+    CHECK(W17Find(s, 60) != nullptr);
+}
+
+TEST_CASE("W1-7 S5: the rollout's end step returns an exiled Norin (lockstep twin)")
+{
+    GameState s = W17Board();
+    W17Put(s, "Norin the Wary", 60);
+    FireNorinWatchers(s, "test");
+    REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(s));
+    CHECK(W17Find(s, 60) != nullptr);
+    CHECK(s.delayed_bf_returns.empty());
+}
+
+TEST_CASE("W1-7 S5: the deck stamp arms kCtlNorinWatch only for a list holding Norin")
+{
+    Decklist with;
+    with.mainboard.push_back(W17Def("Norin the Wary").card);
+    GameState a;
+    GoldFishRunner::StampDeckTraits(a, with);
+    CHECK((a.deck_ctl_layers & GameState::kCtlNorinWatch) != 0);
+    Decklist without;
+    without.mainboard.push_back(W17Def("Mountain").card);
+    GameState b;
+    GoldFishRunner::StampDeckTraits(b, without);
+    CHECK((b.deck_ctl_layers & GameState::kCtlNorinWatch) == 0);
+    // ...and with the bit clear the watchers are inert even on a board holding a Norin (byte-identity guard).
+    GameState c = W17Board();
+    c.deck_ctl_layers = 0;
+    W17Put(c, "Norin the Wary", 60);
+    FireNorinWatchers(c, "test");
+    CHECK(W17Find(c, 60) != nullptr);
+}
