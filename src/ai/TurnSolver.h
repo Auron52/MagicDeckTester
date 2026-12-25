@@ -3486,6 +3486,9 @@ public:
     // P25: each boundary-fan crossing of `state` -> (the may-draw pin it records, -2 = none; the active player's hand
     // size after the crossing). Test-only.
     static std::vector<std::pair<int, int>> MayDrawBoundaryForTest(const GameState& state);
+    // P25 x the upkeep window (integration fix): each FULL boundary-fan crossing -> { may-draw pin, tutor pin (-2 = none),
+    // the opponent's life after the crossing }. Test-only.
+    static std::vector<std::vector<int>> MayDrawTutorBoundaryForTest(const GameState& state);
     // Test hook: whether the main-phase hosts (FSLineWin's idle node, SolveWithLookahead) append the HOLD pass
     // to `plans` (the face-up flip hold, or the Stuffy Doll self-ping hold) -- the enumeration itself never
     // offers an empty main-1 plan once the land drop is spent.

@@ -131683,8 +131683,15 @@ public:
         // crossing (the Klothys shape). False for every deck without the card.
         horn_ = HornUncoveredPending(pre);
         // P25 Arcane Denial's next-upkeep may-draw: a digit whose width (M + 1) is learned per crossing (the Horn shape).
-        // OUTER to the Horn / legend keep / Klothys / Keranos digits, whose menus can depend on the cards it draws (a
-        // later digit's width is re-learned after every change of an outer one). False for every deck without the card.
+        // Its draws resolve at the TOP of the upkeep (ResolvePendingUpkeepDraws, before Visitor, the suspend arrivals and
+        // every upkeep trigger), so every digit decided later in the crossing can see the cards it drew: it is OUTER to
+        // the Horn / legend keep / Klothys / Keranos / crossing-land digits AND (integration fix, wip/ctl-integrated) to
+        // the dredge, miracle, tutor (+ P21 window), Profane fetch, land search, Defense of the Heart and Emeria digits,
+        // whose widths are re-learned for EVERY may-draw rank (they used to be learned at its last rank only, so an
+        // option that exists only after a draw -- a drawn instant in the upkeep window -- was unfindable at any
+        // budget). Inner to grace (our end step) and echo (a static list). Its own width is the MAX over the crossings
+        // of the current sweep (the library it is capped at can differ across inner digits, e.g. a reaction's draw); a
+        // rank past one crossing's menu clamps onto "draw 0" there (a real option). False for every deck without the card.
         may_ = MayDrawUncoveredPending(pre);
         // The next upkeep's legend keep (Boars LK3): an inner digit whose menu is learned per crossing (the Horn shape).
         ulk_ = UpkeepLegendUncoveredPending(pre);
@@ -131747,8 +131754,7 @@ public:
             ulk_rank_ = 0; ulk_width_ = 1;
             klothys_rank_ = 0; klothys_width_ = 1;
             keranos_rank_ = 0; keranos_width_ = 1;
-            may_rank_ = 0; may_width_ = 1;
-            ResetCl();
+            ResetCl();   // (P25's may-draw digit is OUTER to dredge: kept)
             if (!dredge_pending_.empty())
             {
                 dredge_current_ = std::move(dredge_pending_.back());
@@ -131798,10 +131804,6 @@ public:
         if (keranos_ && keranos_rank_ + 1 < keranos_width_)
         { ++keranos_rank_; return true; }
         keranos_rank_ = 0; keranos_width_ = 1;
-        // P25 Arcane Denial's may-draw: rank 0 (draw the most, the provider's pick) first, so ties keep it.
-        if (may_ && may_rank_ + 1 < may_width_)
-        { ++may_rank_; return true; }
-        may_rank_ = 0; may_width_ = 1;
         // The crossing land puts (I3): an inner odometer (its events -- our end step, the opponent's land play --
         // precede the upkeep digits' reads only in the Klothys sense: each ordinal's width is re-learned per crossing).
         if (cl_)
@@ -131913,6 +131915,18 @@ public:
             }
             ResetEmeria();
         }
+        // P25 Arcane Denial's may-draw: rank 0 (draw the most, the provider's pick) first, so ties keep it. OUTER to every
+        // upkeep / draw-step digit above (see the constructor): advancing it re-learns all of them (the inner digits
+        // that wrapped are already back at rank 0; the Emeria / Doth / Profane / tutor / land widths are reset here).
+        if (may_ && may_rank_ + 1 < may_width_)
+        {
+            ++may_rank_;
+            ResetEmeria();
+            ResetDoth();
+            ResetLand();
+            return dredge_ ? Next() : true;
+        }
+        may_rank_ = 0; may_width_ = 1;
         if (grace_)
         {
             for (int j = std::min(g_nobs_, kGraceMaxOrdinals) - 1; j >= 0; --j)
@@ -132658,7 +132672,7 @@ bool BoundaryFan::Cross(GameState& sx)
         rx_seen_[ReactCanon(rx_ranks_)] = { rx_sizes_, rx_kinds_ };   // the waves step over it from now on
     }
     t_upkeep_may_draw_probe = prior_may_probe;
-    if (may_) { may_width_ = std::max(1, may_width); }
+    if (may_) { may_width_ = std::max(may_width_, std::max(1, may_width)); }   // the sweep's max (constructor comment)
     t_crossing_land_probe = prior_cl_probe;
     if (cl_)
     {
@@ -133353,6 +133367,20 @@ std::vector<std::pair<int, int>> TurnSolver::MayDrawBoundaryForTest(const GameSt
         fan.Stamp(sx);
         if (!fan.Cross(sx)) { continue; }
         out.emplace_back(fan.MayDrawPin(), static_cast<int>(sx.players[static_cast<std::size_t>(state.active_player_index)].hand.size()));
+    }
+    return out;
+}
+std::vector<std::vector<int>> TurnSolver::MayDrawTutorBoundaryForTest(const GameState& state)
+{
+    std::vector<std::vector<int>> out;
+    BoundaryFan fan(state, /*with_echo=*/false);
+    while (fan.Next())
+    {
+        GameState sx = state;
+        fan.Stamp(sx);
+        if (!fan.Cross(sx)) { continue; }
+        out.push_back({ fan.MayDrawPin(), fan.TutorPin(),
+                        sx.players[static_cast<std::size_t>(1 - state.active_player_index)].life });
     }
     return out;
 }

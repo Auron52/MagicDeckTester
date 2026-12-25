@@ -379,3 +379,38 @@ TEST_CASE("P21 dominance fold: more age counters on Braid of Fire dominates fewe
     REQUIRE(wr3.comparable);
     CHECK_FALSE(dominance::Covers(wr3, wr1));
 }
+
+// Integration fix (wip/ctl-integrated; the P25 hazard, a completeness defect): Arcane Denial's may-draw resolves at the
+// TOP of the upkeep, so an upkeep-window option can exist only after it drew. Here the library's top card is a Lightning
+// Bolt and Braid of Fire floats {R} in the upkeep window: drawing 1 (may rank 0, the provider's pick) makes "cast Bolt"
+// a window option, drawing 0 (the LAST rank) does not. The tutor digit used to be outer to the may-draw digit, its width
+// learned at the may-draw's last rank (1: Hold only), so the Bolt line was unfindable at any budget. The may-draw digit
+// is now outer: the window's width is re-learned for every may-draw rank.
+TEST_CASE("P25 completeness: an upkeep-window option that exists only at a NON-last may-draw rank is crossed")
+{
+    GameState board = BaseP21(0);
+    board.turn_number = 3;
+    PutP21(board, "Braid of Fire", 30);
+    board.players[0].library.insert(board.players[0].library.begin(), CardP21("Lightning Bolt", 610));
+    AddPendingUpkeepDraws(board.players[0], 0, 1);
+    const std::vector<std::vector<int>> cr = TurnSolver::MayDrawTutorBoundaryForTest(board);
+    REQUIRE(!cr.empty());
+    bool drew_and_bolted = false, drew_and_held = false, declined = false;
+    for (const std::vector<int>& c : cr)
+    {
+        REQUIRE(c.size() == 3u);
+        CAPTURE(c[0]);
+        CAPTURE(c[1]);
+        CAPTURE(c[2]);
+        if (c[0] == 0 && c[1] > 0 && c[2] == 17) { drew_and_bolted = true; }   // drew the Bolt, cast it in the window
+        if (c[0] == 0 && c[1] == 0 && c[2] == 20) { drew_and_held = true; }
+        if (c[0] == 1 && c[2] == 20) { declined = true; }                      // drew 0: nothing to cast
+    }
+    CHECK(drew_and_bolted);
+    CHECK(drew_and_held);
+    CHECK(declined);
+    // Without the may-draw the Bolt never reaches the hand: no crossing casts it (the control).
+    GameState none = board;
+    none.players[0].pending_upkeep_may_draw = 0;
+    for (const std::vector<int>& c : TurnSolver::MayDrawTutorBoundaryForTest(none)) { CHECK(c[2] == 20); }
+}
