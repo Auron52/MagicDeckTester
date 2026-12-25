@@ -150,11 +150,10 @@ struct Option
     // (DuelRunner DropPinTargets), because a blinked permanent comes back under the SAME card number here although it is
     // a new object the spell cannot reach (CR 400.7). Empty = nothing dropped.
     std::vector<int> drop_spell_targets;
-    // CHAIN LIGHTNING'S COPY (the ChainCopy window, core/DuelResponseHooks.h; opresp::ChainCopyMenu / ChainCopyBacks).
-    // An ACTIVE side's answer only: it is not a response on the stack but the decision the answered action's resolution
-    // hands to the active side (the copy back at the responder: "that player may pay {R}{R} ... and copy"), so its
-    // pay_active and resolve run AFTER the answered action resolved (and never when that action was countered).
-    bool resolves_after = false;
+    // (W3-R3 / R3b: CHAIN LIGHTNING'S COPY BACK is no longer an answer with a `resolves_after` hand-off. In the exchange
+    // it is a FOLLOW-UP of the responder's copy -- the decision the copy's resolution hands to the player it hit ("that
+    // player may pay {R}{R} ... and copy") -- built by the window driver from opresp::ChainCopyBacks and decided at the
+    // choice node it opens (DuelExchange.h); its pay_active runs as it is put on the stack, its resolve when it resolves.)
     // A Chain Lightning copy (either side's): the player, an index of the ACTIVE state, whose side the copy damages (who
     // may continue the chain); -1 for every other option. Read by the driver only (PrioritySite::chain_next).
     int chain_hit = -1;
@@ -209,11 +208,9 @@ inline Option::Obj ObjOf(const Option& o)
     return o.spell_def != nullptr ? Option::Obj::Spell : Option::Obj::Activated;
 }
 
-// WP-C3: does a responder's option RESOLVE, given the active side's answer `xo` (null = no answer)? Not when the answer
-// counters it (counters_answered) -- unless the answer is the resolution's own hand-off (resolves_after, the Chain
-// Lightning copy back), which acts after it. The driver runs the option's `resolve` (active state) and `resolve_own`
-// (its own state) only when this is true; its `pay` and `pay_active` always stand (CR 601.2h).
-inline bool OwnResolutionRuns(const Option* xo) { return xo == nullptr || !xo->counters_answered || xo->resolves_after; }
+// (W3-R3: WP-C3's OwnResolutionRuns is gone with the one-level window. In the exchange an object's `resolve` and
+// `resolve_own` run exactly when it RESOLVES -- not when a counter made it gone, not when it fizzles (CR 608.2b); its
+// `pay` and `pay_active` always stand (CR 601.2h). DuelExchange.cpp FinishResolve / BeginResolve.)
 
 // THE RESPONDER'S CHOICES AT RESOLUTION (WP-C2; docs/design/duel-review-set1-plan.md). Some actions carry a decision
 // that the rules make WHILE they resolve, after information the window did not have: Brainstorm's put-back (after the

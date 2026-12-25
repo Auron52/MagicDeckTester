@@ -959,7 +959,6 @@ TEST_CASE("Duel chain copy: with {R}{R} the responder may copy at each player an
     {
         CHECK(o.spell_def == &ChainDef());   // a spell: counterable
         CHECK(o.spell_number == 0);          // a copy: nothing returns to a hand
-        CHECK_FALSE(o.resolves_after);
         CHECK(o.counter == Option::Counter::None);
     }
     // Paid at the active player: 3 damage there, both Mountains tapped in our state and their projections in X's.
@@ -1014,7 +1013,6 @@ TEST_CASE("Duel chain copy: the copy back -- the active side pays {R}{R} and aim
     REQUIRE(guide != nullptr);
     for (const Option& o : backs)
     {
-        CHECK(o.resolves_after);   // it resolves after the copy it answers
         CHECK(o.chain_hit == 1);   // the chain goes back to the responder
         CHECK_FALSE(o.pay);        // nothing in the responder's own state
     }

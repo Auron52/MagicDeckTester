@@ -16,6 +16,7 @@
 #include "../core/DuelResponseHooks.h"
 #include "DuelDpe.h"      // DPE (measurement only; DuelConfig::dpe)
 #include "DuelCensus.h"   // WP-S0: the priority-point census (logging only; MTG_DUEL_CENSUS=1)
+#include "DuelExchange.h"   // W3-R3: the exchange (duel-control-response-architecture.md section 3)
 #include "../ai/duel/DuelResponse.h"   // the generalised windows' menus (WP10a)
 #include "../ai/duel/OpponentResponses.h"   // WP10d: the mana helpers of the tax counters
 #include "../core/SpellEffects.h"
@@ -27,6 +28,7 @@
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
+#include <deque>
 #include "../ai/NcK.h"
 #include <cstdarg>
 #include <cstdio>
@@ -234,6 +236,11 @@ struct RespCtx
     // turn 3 by a deck-out; the size of the other side's library is public).
     bool x_reads_lib = false, y_reads_lib = false;
     int fc_n = 0;                      // the current window's candidate bound (FovForecastMs)
+    // W3-R3 / D4 (3.6, PER-DECIDER PRICING): the settings that price the current decision's forecasts (FovForecastMs:
+    // the play budget and fov_turns). Null = the responder's (y_cfg), today's price for every decision. The exchange sets
+    // it to the decider's config only when its Limits::price_by_decider is on -- off at cap 2 (it would move play when
+    // the sides' configs differ, against the cap-2 identity), so it activates with the uncap (R5).
+    const SideConfig* price_cfg = nullptr;
     struct PitchMemo { std::vector<int> key; int pick = 0; int ties = 0; };
     std::vector<PitchMemo> pitch_memo;
     // WP-C2 (duelresp::OwnerChoose, DuelResponse.h): the responder's choices at resolution, SEARCHED (OwnerPick) and
@@ -1046,9 +1053,10 @@ int FovForecastMs(const RespCtx& r, int model_ms)
     // DIAGNOSTIC (MTG_FOV_FC_MS=<ms>, root-cause probes only): every forecast decision at this many virtual ms.
     static const int s_fc_ms = [] { const char* v = std::getenv("MTG_FOV_FC_MS"); return v != nullptr ? std::atoi(v) : 0; }();
     if (s_fc_ms > 0) { return s_fc_ms; }
-    const int b = r.y_cfg->PlayBudgetMs();
+    const SideConfig& pc = r.price_cfg != nullptr ? *r.price_cfg : *r.y_cfg;   // W3-R3 / D4: the decider's price
+    const int b = pc.PlayBudgetMs();
     if (r.unlimited || b <= 0 || r.fc_n <= 0) { return model_ms; }
-    const int share = std::max(1, b / (r.fc_n * 2 * r.y_cfg->fov_turns));
+    const int share = std::max(1, b / (r.fc_n * 2 * pc.fov_turns));
     return model_ms > 0 ? std::min(model_ms, share) : share;
 }
 
@@ -1149,9 +1157,11 @@ struct XBlindY
     XBlindY& operator=(const XBlindY&) = delete;
 };
 
-// The human active side answers the engine's response `what` with one of `answers` (0 = no answer). Asked on X's thread.
-int AskActiveAnswer(HumanSide& human, const GameState& s, duelhook::Window w, const std::string& what,
-                    const std::vector<duelresp::Option>& answers)
+// The human active side answers the engine's response `what` with one of the answers labelled `labels` (0 = no
+// answer). Asked on X's thread. W3-R3: by label, so the exchange's flattened choices (the tax "pay {N}", the Chain
+// Lightning copy-backs) are offered at their old positions -- the same duel_answer prompt as before.
+int AskActiveAnswerLabels(HumanSide& human, const GameState& s, duelhook::Window w, const std::string& what,
+                          const std::vector<std::string>& labels)
 {
     HumanAsk a;
     a.type = "duel_answer";
@@ -1159,9 +1169,95 @@ int AskActiveAnswer(HumanSide& human, const GameState& s, duelhook::Window w, co
     a.prompt = std::string("The opponent responds at ") + duelhook::WindowName(w) + ": " + what + ". Your answer?";
     a.extra_json = std::string("\"window\": \"") + duelhook::WindowName(w) + "\"";
     a.options.push_back(HumanOption{ "No answer", {} });
-    for (const duelresp::Option& o : answers) { a.options.push_back(HumanOption{ o.label, {} }); }
-    return std::clamp(human.Ask(a), 0, static_cast<int>(answers.size()));
+    for (const std::string& l : labels) { a.options.push_back(HumanOption{ l, {} }); }
+    return std::clamp(human.Ask(a), 0, static_cast<int>(labels.size()));
 }
+int AskActiveAnswer(HumanSide& human, const GameState& s, duelhook::Window w, const std::string& what,
+                    const std::vector<duelresp::Option>& answers)
+{
+    std::vector<std::string> labels;
+    for (const duelresp::Option& o : answers) { labels.push_back(o.label); }
+    return AskActiveAnswerLabels(human, s, w, what, labels);
+}
+
+// W3-R3 / D4: the decider's price for the scope of one decision (RespCtx::price_cfg), only when `on`.
+struct ScopedPriceCfg
+{
+    RespCtx& r;
+    const SideConfig* saved;
+    ScopedPriceCfg(RespCtx& rr, const SideConfig* c, bool on) : r(rr), saved(rr.price_cfg) { if (on) { r.price_cfg = c; } }
+    ~ScopedPriceCfg() { r.price_cfg = saved; }
+    ScopedPriceCfg(const ScopedPriceCfg&) = delete;
+    ScopedPriceCfg& operator=(const ScopedPriceCfg&) = delete;
+};
+
+// W3-R3 / R3b: THE FORCE OF VIGOR COUNTER STEP AS AN EXCHANGE (DuelExchange.h; duel-control-response-architecture.md
+// 3.9): Y's menu is the chosen Force (its resolution destroys the chosen targets), X acts on top of it with its answers.
+// The leaf is the step's own continuation and scorer, the Y-side ops are the answers' `pay` closures, and the creature
+// SBA runs only after an answer (the one-level step never ran it after the Force's destroy alone).
+struct FovSpace final : exch::Space
+{
+    const std::vector<duelresp::Option>* menu = nullptr;   // [the Force]
+    const std::vector<duelresp::Option>* ans = nullptr;    // X's answers on top of it
+    const std::function<int(GameState& probe, int det)>* cont = nullptr;
+    const FovScorer* scorer = nullptr;
+    RespCtx* r = nullptr;
+    std::uint64_t seed = 0;
+    int k = 1;
+    void Menu(const GameState& x, const GameState* y, const exch::Node& n, std::vector<exch::OptPtr>& out) override
+    {
+        (void)x;
+        (void)y;
+        if (n.holder == 1 && n.acts == 0) { for (const duelresp::Option& o : *menu) { out.push_back(exch::Ref(o)); } return; }
+        if (n.holder == 0 && n.acts == 1 && ans != nullptr) { for (const duelresp::Option& o : *ans) { out.push_back(exch::Ref(o)); } }
+    }
+    void Sba(GameState& x, GameState* y, const exch::Node& n) override
+    {
+        (void)y;
+        if (n.acts_x > 0) { (void)SbaKillDeadCreatures(x, "a duel response"); }
+    }
+    FovScore Leaf(const GameState& x, const GameState* y, const exch::Node& n) override
+    {
+        (void)y;
+        FovScore sum;
+        const int me = x.active_player_index;
+        for (int d = 0; d < k; ++d)
+        {
+            GameState probe = x;
+            int resume = 0;
+            {
+                RevealLogPause pause;   // the probes' reveals are not the real game's
+                resume = (*cont)(probe, d);
+            }
+            Determinise(probe, me, FovDetSeed(seed, d));
+            r->probe_owner_ops.clear();
+            for (const exch::YOp& op : n.yops)
+            {
+                if (op.kind == exch::YOp::Kind::Pay && op.opt != nullptr && op.opt->pay) { r->probe_owner_ops.push_back(OwnerPayOf(op.opt->pay)); }
+            }
+            const FovScore f = (*scorer)(probe, resume, /*cast=*/n.root_act >= 0, d);
+            r->probe_owner_ops.clear();
+            if (d == 0) { sum = f; }
+            else { sum.Add(f); }
+        }
+        return sum;
+    }
+    // CAP-2 COMPAT (deleted with the cap, R5): the one-level X decision was a SearchResponse with one responder option
+    // whose pass row scored below every leaf without a forecast -- but its continuation still ran K times. Kept, so the
+    // cap-2 identity holds whatever that continuation touches.
+    void DummyPassRow(const GameState& base) const
+    {
+        for (int d = 0; d < k; ++d)
+        {
+            GameState probe = base;
+            {
+                RevealLogPause pause;
+                (void)(*cont)(probe, d);
+            }
+            Determinise(probe, base.active_player_index, FovDetSeed(seed, d));
+        }
+    }
+};
 
 // WP10d (R2-15): THE ACTIVE SIDE ANSWERS Y'S FORCE OF VIGOR (a counterspell: Remand, Counterspell, Drown in the Loch,
 // Sink into Stupor's spell mode, a Hexcatcher / Wanderer tax counter Y cannot pay). The Force windows choose the
@@ -1238,43 +1334,60 @@ FovCounterResult FovCounterStep(GameState& s, RespCtx& r, const FovSearchResult&
     if (y_blind && model.empty()) { real_answers(); }
     if ((y_blind ? model : out.answers).empty() && out.answers.empty()) { return out; }
     const std::vector<int> targets = fr.cands[static_cast<std::size_t>(fr.best)];
-    // The exchange over `ans` on `base`: n_y = 1 (the Force); `x_only` = X's decision (Y's Force fixed; hold scores
-    // below every leaf, so the answer is the one returned).
+    // W3-R3 / R3b: THE EXCHANGE rooted at the Force (FovSpace above), at cap 2. `x_only` = X's decision on the Force Y
+    // fixed (rooted at X's node: holder X, after Y's Force and Y's pass).
+    duelresp::Option force = fo;
+    force.resolve = [targets](GameState& g) { ctrlinject::ApplyOwnerOp(g, ctrlinject::OwnerOp::Destroy, targets); };
+    const std::vector<duelresp::Option> force_menu{ force };
+    FovSpace fsp;
+    fsp.menu = &force_menu;
+    fsp.cont = &cont;
+    fsp.scorer = &scorer;
+    fsp.r = &r;
+    fsp.seed = seed ^ 0xC0FFEE10Dull;
+    fsp.k = FovK(r);
+    exch::Exchange ex(fsp, exch::Limits::Cap2());
     auto exchange = [&](const GameState& base, const std::vector<duelresp::Option>& ans, bool x_only)
     {
-        const int n_x = static_cast<int>(ans.size());
-        r.fc_n = 2 + n_x;
-        return SearchResponse(
-            base, 1, [n_x](int) { return n_x; },
-            [&](GameState& probe, int y, int x, int det)
-            {
-                if (y == 1)
-                {
-                    if (x == 0) { ctrlinject::ApplyOwnerOp(probe, ctrlinject::OwnerOp::Destroy, targets); }
-                    else
-                    {
-                        const duelresp::Option& xo = ans[static_cast<std::size_t>(x - 1)];
-                        if (xo.pay_active) { xo.pay_active(probe); }
-                        if (xo.resolve) { xo.resolve(probe); }
-                        (void)SbaKillDeadCreatures(probe, "a duel response");
-                    }
-                }
-                return cont(probe, det);
-            },
-            [&](GameState& probe, int resume, int y, int x, int det)
-            {
-                if (x_only && y == 0) { FovScore worst; worst.outcome = -1; return worst; }
-                r.probe_owner_ops.clear();
-                if (y == 1 && x > 0)
-                {
-                    const duelresp::Option& xo = ans[static_cast<std::size_t>(x - 1)];
-                    if (xo.pay) { r.probe_owner_ops.push_back(OwnerPayOf(xo.pay)); }
-                }
-                const FovScore f = scorer(probe, resume, /*cast=*/y == 1, det);
-                r.probe_owner_ops.clear();
-                return f;
-            },
-            seed ^ 0xC0FFEE10Dull, x_only ? false : RaceTies(r), FovK(r));
+        fsp.ans = &ans;
+        RespSearchResult rr_out;
+        if (!x_only)
+        {
+            r.fc_n = ex.CountLeaves(base, nullptr, exch::RootNode());   // 2 + |ans|, as before
+            exch::RootRules rr;
+            rr.race_ties = RaceTies(r);
+            const exch::Result er = ex.Search(base, nullptr, exch::RootNode(), rr);
+            duelcensus::OnExchange(static_cast<int>(as_window), er.max_level, er.scored, er.transposed);
+            rr_out.y = er.best;
+            rr_out.x = (er.best > 0 && !er.pv[static_cast<std::size_t>(er.best)].empty()) ? er.pv[static_cast<std::size_t>(er.best)].front() : 0;
+            rr_out.scored = er.scored;
+            rr_out.demoted = er.demoted;
+            rr_out.best_score = er.best_score;
+            rr_out.pass_score = er.pass_score;
+            return rr_out;
+        }
+        GameState xs = base;
+        exch::Node xn = exch::RootNode();
+        {
+            RevealLogPause pause;
+            exch::Cand c;
+            c.act = 0;   // Y casts the Force; Y's pass is forced (no stacking at cap 2)
+            ex.Apply(xs, nullptr, xn, c);
+            ex.Forward(xs, nullptr, xn);
+        }
+        r.fc_n = 1 + ex.CountLeaves(xs, nullptr, xn);   // CAP-2 COMPAT: + the old dummy pass row (= 2 + |ans|)
+        const ScopedPriceCfg price(r, r.x_cfg, ex.limits().price_by_decider);   // D4: off at cap 2
+        fsp.DummyPassRow(base);
+        const exch::Result er = ex.Search(xs, nullptr, xn);
+        // X's node: [pass, answers...] -- the old answer numbering. The one-level selection: X's minimum is taken only
+        // when it beats the dummy pass row's worst score (otherwise the old search kept "Y passes": no answer).
+        FovScore worst;
+        worst.outcome = -1;
+        rr_out.y = 1;
+        rr_out.x = worst < er.best_score ? er.best : 0;
+        rr_out.scored = 1 + er.scored;
+        duelcensus::OnExchange(static_cast<int>(as_window), er.max_level, er.scored, er.transposed);
+        return rr_out;
     };
     RespSearchResult res;
     if (!y_blind) { res = exchange(s, out.answers, false); }
@@ -2007,15 +2120,166 @@ RespCtx::OwnerPay PitchOp(RespCtx& r, const std::string& color)
 // (Remand's return), then -- only when the answer did NOT counter it -- the option's resolution in Y's own state
 // (`resolve_own`: Remand's / Dismiss's draw, Brainstorm's draws, a flash creature entering). Every path that replays a
 // taken pair into Y's state (the window scorers' probes and the real application) builds it here, so they agree.
-std::vector<RespCtx::OwnerPay> ResponderOwnerOps(RespCtx& r, const duelresp::Option& yo, const duelresp::Option* xo)
+// W3-R3: the Y-side effects of an exchange path (DuelExchange.h YOp, in path order) as owner ops: the real path's queue
+// (ApplyResponses) and the scored leaf's probe_owner_ops (FovForecast). At cap 2 the order is the one-level window's
+// ResponderOwnerOps, which this replaces: Y's pay, its pitches, X's answer's pay (in Y's state), then Y's resolve_own
+// when Y's object resolved.
+std::vector<RespCtx::OwnerPay> OwnerOpsOf(RespCtx& r, const std::vector<exch::YOp>& yops)
 {
     std::vector<RespCtx::OwnerPay> ops;
-    if (yo.pay) { ops.push_back(OwnerPayOf(yo.pay)); }
-    for (int i = 0; !yo.pitch_color.empty() && i < std::max(1, yo.pitch_count); ++i) { ops.push_back(PitchOp(r, yo.pitch_color)); }
-    if (xo != nullptr && xo->pay) { ops.push_back(OwnerPayOf(xo->pay)); }
-    if (duelresp::OwnResolutionRuns(xo) && yo.resolve_own) { ops.push_back(OwnerPayOf(yo.resolve_own)); }
+    for (const exch::YOp& op : yops)
+    {
+        switch (op.kind)
+        {
+            case exch::YOp::Kind::Pay: if (op.opt != nullptr && op.opt->pay) { ops.push_back(OwnerPayOf(op.opt->pay)); } break;
+            case exch::YOp::Kind::Pitch: if (op.opt != nullptr) { ops.push_back(PitchOp(r, op.opt->pitch_color)); } break;
+            case exch::YOp::Kind::ResolveOwn:
+                if (op.opt != nullptr && op.opt->resolve_own) { ops.push_back(OwnerPayOf(op.opt->resolve_own)); }
+                break;
+            case exch::YOp::Kind::Fn: if (op.fn) { ops.push_back(OwnerPayOf(op.fn)); } break;
+        }
+    }
     return ops;
 }
+
+// W3-R3: GENERICWINDOW'S EXCHANGE SPACE (DuelExchange.h). Its menus at cap 2 are exactly the one-level window's: Y's
+// window menu at the root, X's answers (DuelCounterMenu) on top of the root option; the driver-made "pay {N}" answer is
+// now the exchange's tax choice node and the Chain Lightning copy-backs its follow-ups (R3b), both FLATTENED into X's
+// decision in their old positions. Deeper nodes (reached only uncapped, R5) ask the holder's DuelExchangeMenu. The leaf
+// is the window's continuation and scorer, K determinisations, as SearchResponse scored them.
+struct WindowSpace final : exch::Space
+{
+    RespCtx* r = nullptr;
+    const duelhook::PrioritySite* site = nullptr;
+    const std::vector<duelresp::Option>* menu = nullptr;                   // Y's root menu
+    const std::vector<std::vector<duelresp::Option>>* ans = nullptr;       // X's acts on top of each root option
+    const GameState* owner_view = nullptr;                                 // Y's state as the window opened
+    bool sweep_choice = false;     // ALWAYS-SWEEP with several variants: pass and the unflagged options score worst
+    bool etb_after = false;        // an EtbTrigger window whose menu holds an after_resolve part (the scorer reads it)
+    std::uint64_t seed = 0;
+    int k_dets = 1;
+    // The leaf's window outputs and continuation (GenericWindowY's finalize + cont), on a probe; returns the resume point.
+    std::function<int(GameState& probe, const exch::Node& n)> finalize_cont;
+    FovScorer scorer;
+    std::deque<std::vector<duelresp::Option>> arena;   // deeper menus' storage (uncapped only)
+
+    void Menu(const GameState& x, const GameState* y, const exch::Node& n, std::vector<exch::OptPtr>& out) override
+    {
+        if (n.holder == 1 && n.acts == 0 && n.st.objs.size() == 1)
+        { for (const duelresp::Option& o : *menu) { out.push_back(exch::Ref(o)); } return; }
+        const duelresp::ExObj* top = n.st.TopLive();
+        if (n.holder == 0 && n.acts == 1 && top != nullptr && top->ctrl == 1 && top->ordinal == 1 && n.root_act >= 0
+            && ans != nullptr && n.root_act < static_cast<int>(ans->size()))
+        { for (const duelresp::Option& o : (*ans)[static_cast<std::size_t>(n.root_act)]) { out.push_back(exch::Ref(o)); } return; }
+        // DEEPER NODES (uncapped, R5): the holder's DuelExchangeMenu on this node's public stack.
+        const duelresp::Responder* m = n.holder == 1 ? r->y_menu : r->x_menu;
+        if (m == nullptr) { return; }
+        duelresp::ExchangeCtx c;
+        c.window = site->window;
+        c.site = site;
+        c.holder_is_active = n.holder == 0;
+        c.active = &x;
+        c.owner = y;
+        c.level = n.acts;
+        c.human = n.holder == 1 ? HumanResponder(r) != nullptr : HumanActive(r) != nullptr;
+        for (const duelresp::ExObj& o : n.st.objs)
+        {
+            duelresp::ExchangeCtx::Item it;
+            it.ordinal = o.ordinal;
+            it.ctrl = o.ctrl;
+            it.gone = o.gone;
+            it.target = o.target;
+            if (o.opt != nullptr)
+            {
+                it.obj = duelresp::ObjOf(*o.opt);
+                it.def = o.opt->spell_def;
+                it.number = o.opt->card_number != 0 ? o.opt->card_number : o.opt->spell_number;
+                it.label = o.opt->label;
+            }
+            else if (const StackEntry* e = site->spell != nullptr ? site->spell : site->object)
+            {
+                it.def = CardDatabase::Instance().LookupCached(e->source);
+                it.number = e->source.m_number;
+                it.label = e->source.m_name.str();
+            }
+            c.stack.push_back(std::move(it));
+        }
+        arena.emplace_back();
+        {
+            const ScopedSideFlags levers(n.holder == 1 ? r->y_cfg : r->x_cfg);   // the holder's decision, its levers
+            m->DuelExchangeMenu(c, arena.back());
+        }
+        for (const duelresp::Option& o : arena.back()) { out.push_back(exch::Ref(o)); }
+    }
+    void ApplyOwner(GameState& y, const exch::YOp& op) override
+    {
+        if (op.kind == exch::YOp::Kind::Pitch && op.opt != nullptr)
+        {
+            RespCtx& rr = *r;
+            PitchOp(rr, op.opt->pitch_color)(y, [&rr](const GameState& g, const std::vector<int>& c) { return FovPitch(rr, g, c); });
+            return;
+        }
+        exch::Space::ApplyOwner(y, op);
+    }
+    const GameState* OwnerView() const override { return owner_view; }
+    // R3b: the Chain Lightning copy-backs, a FOLLOW-UP of the responder's copy that hit the active side ("that player
+    // may pay {R}{R} ... and copy"), decided by X ("decline" = candidate 0, today's pass). Built on the state after Y's
+    // copy resolved: a copy-back aims only at the responder's side, which Y's copy (at X's side) never touched, and its
+    // {R}{R} reads X's sources, which Y's copy never taps -- so the list is the one the one-level window built before Y's
+    // copy resolved.
+    std::vector<duelresp::Option> FollowUps(const GameState& x, const exch::ExObj& resolved, int& decider, bool& may) override
+    {
+        decider = -1;
+        may = true;
+        std::vector<duelresp::Option> out;
+        if (site->window != duelhook::Window::ChainCopy || site->chain_def == nullptr || resolved.ctrl != 1
+            || resolved.opt == nullptr || resolved.opt->chain_hit != x.active_player_index)
+        { return out; }
+        opresp::ChainCopyBacks(x, *site->chain_def, out);
+        if (!out.empty()) { decider = 0; }
+        return out;
+    }
+    int LeafClass(const exch::Node& n) const override { return (sweep_choice || etb_after) ? n.root_act : -2; }
+    FovScore Leaf(const GameState& x, const GameState* y, const exch::Node& n) override
+    {
+        (void)y;
+        FovScore sum;
+        const int me = x.active_player_index;
+        const bool worst = sweep_choice
+            && (n.root_act < 0 || !(*menu)[static_cast<std::size_t>(n.root_act)].wins_ties);
+        for (int d = 0; d < k_dets; ++d)
+        {
+            GameState probe = x;
+            int resume = 0;
+            {
+                RevealLogPause pause;   // the probes' reveals are not the real game's
+                resume = finalize_cont(probe, n);
+            }
+            Determinise(probe, me, FovDetSeed(seed, d));
+            FovScore f;
+            if (worst) { f.outcome = -1; }
+            else
+            {
+                r->probe_owner_ops.clear();
+                r->probe_after = duelhook::AfterResolve{};
+                if (n.root_act >= 0)
+                {
+                    const duelresp::Option& yo = (*menu)[static_cast<std::size_t>(n.root_act)];
+                    // WP10e (cand11): an EtbTrigger option's after-resolve part.
+                    if (yo.after_resolve && site->spell != nullptr && site->window == duelhook::Window::EtbTrigger)
+                    { r->probe_after = duelhook::AfterResolve{ site->spell->source.m_number, yo.after_resolve }; }
+                    r->probe_owner_ops = OwnerOpsOf(*r, n.yops);
+                }
+                f = scorer(probe, resume, /*cast=*/false, d);
+                r->probe_owner_ops.clear();
+                r->probe_after = duelhook::AfterResolve{};
+            }
+            if (d == 0) { sum = f; }
+            else { sum.Add(f); }
+        }
+        return sum;
+    }
+};
 
 // What Y did on X's turn, applied in Y's state (Y's thread). Returns true if anything changed. `choose_pitch` is the
 // SEARCHED alternative-cost choice (SearchPitch): given Y's state and the candidates (one per name), the card to exile.
@@ -2281,7 +2545,12 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
     // Calming Verse on Y's Telepathy: its after-cast window comes before it resolves). RunDuel installs the hook for
     // this whenever X's hand is revealed; with Y's window mask empty a legacy window returns below.
     if (rp != nullptr && &s == rp->real && rp->x_cfg != nullptr && rp->x_cfg->nc) { MarkRevealedHand(s, s.active_player_index); }
-    if (site.kind != duelhook::PrioritySite::Kind::Window) { return false; }   // S1 points have empty menus for now
+    // S1 points (C9, duel-control-response-architecture.md 3.9): an exchange opens there only for a responder whose
+    // DuelExchangeMenu names the point's kind (Responder::DuelExchangeKinds; 0 for every deck today, so they stay closed).
+    const bool s1 = site.kind != duelhook::PrioritySite::Kind::Window;
+    if (s1 && (rp == nullptr || rp->y_menu == nullptr
+               || (rp->y_menu->DuelExchangeKinds() & duelresp::KindBit(site.kind)) == 0))
+    { return false; }
     // THE AGREEMENT METRIC (log only, MTG_DUEL_AGREE): at X's draw step, Y's model of X plays X's main phases out.
     if (AgreeOn() && rp != nullptr && &s == rp->real && rp->x_acts != nullptr && site.window == duelhook::Window::DrawStep
         && !duelhook::TurnOver())
@@ -2296,7 +2565,7 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
     const bool chain_copy = site.window == duelhook::Window::ChainCopy;   // the driver's menu: no provider needed
     if (rp == nullptr || &s != rp->real || (rp->y_menu == nullptr && !chain_copy) || rp->owner == nullptr) { return false; }
     if (duelhook::TurnOver()) { return false; }   // the game already ended in an earlier window
-    if ((rp->win_mask & duelhook::WindowBit(site.window)) == 0) { return false; }
+    if (!s1 && (rp->win_mask & duelhook::WindowBit(site.window)) == 0) { return false; }
     RespCtx& r = *rp;
     using duelresp::Option;
     // The responder must enumerate from the same information set it scores.
@@ -2325,11 +2594,36 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
     }
     std::vector<Option> menu;
     GameState own;
-    BuildWindowMenu(r, *menu_active, *menu_site, own, menu);
+    if (!s1) { BuildWindowMenu(r, *menu_active, *menu_site, own, menu); }
+    else
+    {
+        // W3-R3: an S1 point's root menu is the responder's DuelExchangeMenu with object 0 = the trigger (no level-1
+        // window shape: a deck's DuelResponseMenu is never asked at a point it did not name as a window).
+        RevealLogPause pause;
+        const ScopedSideFlags responder_levers(r.y_cfg);
+        own = *r.owner;
+        (void)ApplyResponses(own, r, [&r](const GameState& g, const std::vector<int>& c) { return FovPitch(r, g, c); });
+        duelresp::ExchangeCtx xc;
+        xc.window = site.window;
+        xc.site = menu_site;
+        xc.active = menu_active;
+        xc.owner = &own;
+        xc.human = HumanResponder(&r) != nullptr;
+        duelresp::ExchangeCtx::Item it;
+        if (const StackEntry* e = menu_site->object)
+        {
+            it.obj = duelresp::Option::Obj::Triggered;
+            it.def = CardDatabase::Instance().LookupCached(e->source);
+            it.number = e->source.m_number;
+            it.label = e->source.m_name.str();
+        }
+        xc.stack.push_back(std::move(it));
+        r.y_menu->DuelExchangeMenu(xc, menu);
+    }
     duelcensus::OnWindow(static_cast<int>(site.window), !menu.empty());   // WP-S0 census (logging only; null when off)
     if (menu.empty()) { return false; }
     if (!r.wave_all.empty()) { SyncWaveProjections(s, r); }   // WP10b: exact Wave counters for the closures below
-    // X's answers to each option, asked on `base` (X's state) with that option cast.
+    // X's answers (its DuelCounterMenu acts) to each option, asked on `base` (X's state) with that option cast.
     auto build_answers = [&](const GameState& base, std::vector<std::vector<Option>>& answers)
     {
         RevealLogPause pause;   // on copies of `base`: not the real game's events (as BuildWindowMenu)
@@ -2360,34 +2654,10 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
                 r.x_menu->DuelCounterMenu(cc, answers[y]);
             }
         }
-        // WP10d: Y's TAX COUNTER on X's spell ("unless its controller pays {N}"): X may pay. A searched answer like any
-        // other (pass = X does not pay, and the spell is countered); offered only when X can pay it now, after Y's cost.
-        for (std::size_t y = 0; y < menu.size(); ++y)
-        {
-            if (menu[y].tax <= 0 || !menu[y].answerable) { continue; }
-            GameState cast = base;
-            if (menu[y].pay_active) { menu[y].pay_active(cast); }
-            if (!opresp::CanPayGenericActive(cast, menu[y].tax)) { continue; }
-            Option pay;
-            pay.label = "pay {" + std::to_string(menu[y].tax) + "}";
-            const int n = menu[y].tax;
-            pay.pay_active = [n](GameState& g) { (void)opresp::PayGenericActive(g, n); };
-            pay.counters_answered = true;   // the counter does nothing; Y's cost (the sacrifice) stands
-            answers[y].push_back(std::move(pay));
-        }
-        // THE CHAIN LIGHTNING COPY BACK: Y's copy that hits X's side hands the chain to X ("that player ... may pay
-        // {R}{R}"), decided here as X's answer (searched with X's other answers; pass = X does not pay). It resolves
-        // after Y's copy (Option::resolves_after). OpponentResponses.h ChainCopyBacks.
-        if (chain_copy && site.chain_def != nullptr)
-        {
-            for (std::size_t y = 0; y < menu.size(); ++y)
-            {
-                if (menu[y].chain_hit != base.active_player_index) { continue; }
-                GameState cast = base;
-                if (menu[y].pay_active) { menu[y].pay_active(cast); }
-                opresp::ChainCopyBacks(cast, *site.chain_def, answers[y]);
-            }
-        }
+        // (W3-R3 / R3b: the driver-made "pay {N}" answer to Y's TAX COUNTER and the Chain Lightning COPY BACKS are no
+        // longer answers listed here. In the exchange they are the tax choice node of Y's counter (decided by X when it
+        // resolves) and the follow-up of Y's copy (WindowSpace::FollowUps), both flattened into X's decision at their old
+        // positions after these answers, so the search and its tie order are unchanged.)
     };
     // X's REAL answers (X's real hand). In-process they are built here, as always; in the split (RespCtx::x_hand, the
     // responder's scratch of X) the real hand is fetched first, and under nc only once Y's choice is fixed.
@@ -2407,10 +2677,9 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
     // A HUMAN active side is always modelled so (its hand is never read), and its real answer is ASKED (USER Q5).
     std::vector<std::vector<Option>> model_answers;
     if (y_blind) { build_answers(xd, model_answers); }
-    const std::vector<std::vector<Option>>* cur = &answers;   // the answer list apply_pair reads
-    auto dest_of = [](Option::Counter c) { return c == Option::Counter::Graveyard ? 0 : (c == Option::Counter::Hand ? 1 : 2); };
+    const std::vector<std::vector<Option>>* cur = &answers;   // the answer list the exchange's X node reads (WindowSpace::ans)
     // WP10e: the spell's permanent targets by card number (Option::remap_spell_targets re-finds them after an option that
-    // moved other permanents); `remap_now` carries the applied option's flag from apply_pair to the continuation.
+    // moved other permanents); `remap_now` carries the applied path's flag from `finalize` to the continuation.
     std::vector<int> tgt_nums;
     if (site.spell != nullptr)
     {
@@ -2422,7 +2691,7 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
         }
     }
     bool remap_now = false;
-    std::vector<int> drop_now;   // Option::drop_spell_targets of the applied option (apply_pair -> the continuation)
+    std::vector<int> drop_now;   // Option::drop_spell_targets of the applied path (finalize -> the continuation)
     auto remap = [&tgt_nums, &drop_now](StackEntry& e, const GameState& g)
     {
         for (std::size_t k = 0; k < e.targets.size() && k < tgt_nums.size(); ++k)
@@ -2439,79 +2708,40 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
             if (!found) { e.targets[k].permanent_index = -1; }   // the response destroyed this target (CR 608.2b)
         }
     };
-    // The pair (y, x) on state g (y, x 1-based; 0 = pass). Returns whether the window's spell is countered.
-    // WP10c: `added` receives the projections the pair put onto X's battlefield (see RespCtx::added_perms), `x_dmg` the
-    // life X lost to Y's action (RespCtx::x_window_dmg).
-    auto apply_pair = [&](GameState& g, int y, int x, std::vector<std::pair<int, bool>>* added = nullptr,
-                          int* x_dmg = nullptr) -> bool
+    // W3-R3: THE WINDOW'S OUTPUTS of an exchange path (the tail of the one-level window's apply_pair), on a leaf's probe
+    // or on the real state after the real path: the spell's targets to re-find or drop, the countered spell moved to its
+    // zone, the projections the path put onto X's battlefield (WP10c: RespCtx::added_perms), and the life X lost to Y's
+    // objects (RespCtx::x_window_dmg). The exchange itself (DuelExchange.h) applied the closures in apply_pair's order and
+    // ran the creature SBA. Returns whether the window's spell is countered.
+    std::vector<int> root_proj;   // Y's projections on the window's battlefield (apply_pair's `before`)
+    for (const Permanent& p : s.battlefield)
+    { if (p.controller_index == 1 && IsProjection(p.card.m_number)) { root_proj.push_back(p.card.m_number); } }
+    auto finalize = [&](GameState& g, const exch::Node& n, std::vector<std::pair<int, bool>>* added, int* x_dmg) -> bool
     {
-        remap_now = false;
-        drop_now.clear();
-        if (y == 0) { return false; }
-        std::vector<int> before;
-        if (added != nullptr)
+        remap_now = n.fin.remap;
+        drop_now = n.fin.drop;
+        if (n.fin.departures)
         {
-            for (const Permanent& p : g.battlefield)
-            { if (p.controller_index == 1 && IsProjection(p.card.m_number)) { before.push_back(p.card.m_number); } }
-        }
-        struct Done
-        {
-            GameState& g; const std::vector<int>& before; std::vector<std::pair<int, bool>>* added;
-            ~Done()
+            const std::vector<int>& departed = n.fin.departed;
+            drop_now.erase(std::remove_if(drop_now.begin(), drop_now.end(), [&g, &departed](int num)
             {
-                if (added == nullptr) { return; }
-                for (const Permanent& p : g.battlefield)
-                {
-                    if (p.controller_index != 1 || !IsProjection(p.card.m_number)) { continue; }
-                    if (std::find(before.begin(), before.end(), p.card.m_number) != before.end()) { continue; }
-                    added->emplace_back(p.card.m_number, p.tapped);
-                }
-            }
-        } done{ g, before, added };
-        const Option& yo = menu[static_cast<std::size_t>(y - 1)];
-        remap_now = yo.remap_spell_targets;
-        std::vector<int> departed;
-        if (yo.pay_active) { yo.pay_active(g); }
-        bool y_countered = false;
-        const Option* x_after = nullptr;   // an answer the action's resolution hands to X (the Chain Lightning copy back)
-        if (x > 0)
-        {
-            const Option& xo = (*cur)[static_cast<std::size_t>(y - 1)][static_cast<std::size_t>(x - 1)];
-            if (xo.resolves_after) { x_after = &xo; }
-            else
-            {
-                if (xo.pay_active) { xo.pay_active(g); }
-                if (xo.resolve) { xo.resolve(g); }
-                y_countered = xo.counters_answered;
-            }
-        }
-        bool spell_countered = false;
-        if (!y_countered)
-        {
-            const int life0 = g.players[0].life;
-            drop_now = yo.drop_spell_targets;
-            if (yo.resolve_with_departures) { yo.resolve_with_departures(g, departed); }
-            else if (yo.resolve) { yo.resolve(g); }
-            if (x_dmg != nullptr && g.players[0].life < life0) { *x_dmg += life0 - g.players[0].life; }
-            spell_countered = site.window == duelhook::Window::AfterCast && site.spell != nullptr
-                           && yo.counter != Option::Counter::None;
-            if (x_after != nullptr)
-            {
-                if (x_after->pay_active) { x_after->pay_active(g); }
-                if (x_after->resolve) { x_after->resolve(g); }
-            }
-        }
-        (void)SbaKillDeadCreatures(g, "a duel response");
-        if (yo.resolve_with_departures)
-        {
-            drop_now.erase(std::remove_if(drop_now.begin(), drop_now.end(), [&g, &departed](int n)
-            {
-                return std::find(departed.begin(), departed.end(), n) == departed.end()
+                return std::find(departed.begin(), departed.end(), num) == departed.end()
                     && std::any_of(g.battlefield.begin(), g.battlefield.end(),
-                                   [n](const Permanent& p) { return p.card.m_number == n; });
+                                   [num](const Permanent& p) { return p.card.m_number == num; });
             }), drop_now.end());
         }
-        if (spell_countered) { (void)ctrlinject::MoveCounteredSpell(g, *site.spell, dest_of(yo.counter)); }
+        const bool spell_countered = n.fin.countered && site.window == duelhook::Window::AfterCast && site.spell != nullptr;
+        if (spell_countered) { (void)ctrlinject::MoveCounteredSpell(g, *site.spell, n.fin.obj0_dest); }
+        if (added != nullptr && n.next_ord > 1)
+        {
+            for (const Permanent& p : g.battlefield)
+            {
+                if (p.controller_index != 1 || !IsProjection(p.card.m_number)) { continue; }
+                if (std::find(root_proj.begin(), root_proj.end(), p.card.m_number) != root_proj.end()) { continue; }
+                added->emplace_back(p.card.m_number, p.tapped);
+            }
+        }
+        if (x_dmg != nullptr) { *x_dmg += n.fin.x_dmg; }
         return spell_countered;
     };
     std::vector<int> nums;
@@ -2521,6 +2751,9 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
     auto cont = [&](GameState& g, bool spell_countered) -> int
     {
         using RA = GameEngine::ResumeAt;
+        // W3-R3: an S1 point's exchange resumes the current step after the trigger (a stated approximation, as the
+        // after-cast window's; the engine site reads site.countered for the trigger itself).
+        if (s1) { return FovResumeAfter(g); }
         switch (site.window)
         {
             case duelhook::Window::BeginCombat:
@@ -2561,13 +2794,32 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
         }
         return FovResumeAfter(g);
     };
+    // W3-R3: THE EXCHANGE (DuelExchange.h, duel-control-response-architecture.md 3.1-3.10) at cap 2. Its space
+    // (WindowSpace) holds the window's menus, its leaf the window's continuation and scorer; the cap-2 identity (3.10)
+    // makes every search, price count, tie and application below the one-level window's (SearchResponse + apply_pair).
+    WindowSpace wsp;
+    wsp.r = &r;
+    wsp.site = &site;
+    wsp.menu = &menu;
+    wsp.owner_view = &own;
+    wsp.k_dets = FovK(r);
+    wsp.etb_after = site.spell != nullptr && site.window == duelhook::Window::EtbTrigger
+        && std::any_of(menu.begin(), menu.end(), [](const Option& o) { return static_cast<bool>(o.after_resolve); });
+    wsp.finalize_cont = [&](GameState& g, const exch::Node& n) -> int
+    {
+        r.probe_added_perms.clear();   // WP10c (cand11): the leaf's own projections
+        return cont(g, finalize(g, n, &r.probe_added_perms, nullptr));
+    };
+    exch::Exchange ex(wsp, exch::Limits::Cap2());
     int leaves = 1;
     {
         // The window's forecast price (FovForecastMs) counts the leaves Y's search scores: under NC those of Y's model
-        // of X, so X's real answers (its hand) do not reach Y's budget split either.
+        // of X, so X's real answers (its hand) do not reach Y's budget split either. Cap 2: every leaf, the one-level
+        // count 1 + sum(1 + |answers|) (the tax "pay" and the copy-backs, once answers, are now flattened choices).
         if (!y_blind) { real_answers(); }   // the joint search reads X's real answers (nc off)
-        const std::vector<std::vector<Option>>& la = y_blind ? model_answers : answers;
-        for (std::size_t y = 0; y < menu.size(); ++y) { leaves += 1 + static_cast<int>(la[y].size()); }
+        cur = y_blind ? &model_answers : &answers;
+        wsp.ans = cur;
+        leaves = ex.CountLeaves(y_blind ? xd : s, nullptr, exch::RootNode());
     }
     const FovCpuMark m(r);
     r.win_seed = FovSeed(r, s, 8 + static_cast<int>(site.window), static_cast<std::uint64_t>(r.gw_windows));
@@ -2575,6 +2827,8 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
     r.resolve_stack_first = site.window == duelhook::Window::AfterCast || site.window == duelhook::Window::EtbTrigger
                          || chain_copy;
     const FovScorer scorer = ScorerFor(r);
+    wsp.scorer = scorer;
+    wsp.seed = r.win_seed;
     // ALWAYS-SWEEP (USER 2026-12-11 Q2: "Always sweep makes sense for any opponent creatures."; 2026-12-09: "always
     // sweeping creatures immediately upon combo availability and when new creatures enter is possibly the best option."):
     // a USER-owned PRUNE of the hold, read from the RESPONDER's duel provider (DuelAlwaysSweepsCreatures; Enchanted
@@ -2599,74 +2853,94 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
     // unsearched as before.
     const bool sweep_choice = forced_sweep
         && std::count_if(menu.begin(), menu.end(), [](const Option& o) { return o.wins_ties; }) > 1;
+    wsp.sweep_choice = sweep_choice;
     RespSearchResult res;
-    // X's ANSWER to the option `hy` Y fixed: SearchResponse over that one option and X's REAL answers (pass first), with
-    // pass scored below every leaf so the answer is the one returned. X's own decision: it reads X's real hand. NC, the
-    // ACTIVE side's (SideConfig::nc of X): the scorer's copy of Y is Y's hidden zones sampled (X does not know Y's hand).
-    auto answer_search = [&](int hy) -> RespSearchResult
+    // X'S DECISION NODE after Y's root option `hy` (1-based), on X's REAL answers: the state and node there (Y's option
+    // on the stack, Y's pass forced at cap 2) and X's candidates -- [pass, X's answers..., the flattened tax "pay" or
+    // copy-backs...], the one-level answer numbering (0 = no answer). Empty at a leaf (X has nothing to decide).
+    GameState xs;
+    exch::Node xn;
+    auto x_node = [&](int hy) -> std::vector<exch::Cand>
     {
         cur = &answers;
+        wsp.ans = &answers;
+        xs = s;
+        xn = exch::RootNode();
+        {
+            RevealLogPause pause;   // a copy of the real state: not the real game's events
+            exch::Cand c;
+            c.act = hy - 1;
+            ex.Apply(xs, nullptr, xn, c);
+            ex.Forward(xs, nullptr, xn);
+        }
+        if (xn.leaf) { return {}; }
+        return ex.Cands(xs, nullptr, xn);
+    };
+    auto labels_of = [](const std::vector<exch::Cand>& cs)
+    {
+        std::vector<std::string> out;
+        for (std::size_t k = 1; k < cs.size(); ++k) { out.push_back(cs[k].label); }
+        return out;
+    };
+    // X's ANSWER to the option `hy` Y fixed (x_node computed first): the exchange searched at X's node, pass first. X's
+    // own decision: it reads X's real hand. NC, the ACTIVE side's (SideConfig::nc of X): the scorer's copy of Y is Y's
+    // hidden zones sampled (X does not know Y's hand). D4 (3.6, per-decider pricing) is the exchange's: off at cap 2.
+    auto answer_search = [&](int hy) -> RespSearchResult
+    {
+        (void)hy;
+        cur = &answers;
+        wsp.ans = &answers;
         const XBlindY blind(r, r.win_seed);
-        const RespSearchResult ax = SearchResponse(
-            s, 1, [&](int) { return static_cast<int>(answers[static_cast<std::size_t>(hy - 1)].size()); },
-            [&](GameState& probe, int y, int x, int)
+        const ScopedPriceCfg price(r, r.x_cfg, ex.limits().price_by_decider);
+        // CAP-2 COMPAT (deleted with the cap, R5): the one-level X decision was a SearchResponse over one responder
+        // option, whose pass row (Y passes) scored below every leaf without a forecast -- but its continuation still ran
+        // K times, first. Kept, so the cap-2 identity holds whatever that continuation touches.
+        for (int d = 0; d < wsp.k_dets; ++d)
+        {
+            GameState probe = s;
             {
-                r.probe_added_perms.clear();   // WP10c (cand11): as the searched path below
-                return cont(probe, apply_pair(probe, y == 0 ? 0 : hy, x, &r.probe_added_perms));
-            },
-            [&](GameState& probe, int resume, int y, int x, int det)
-            {
-                if (y == 0) { FovScore worst; worst.outcome = -1; return worst; }
-                r.probe_owner_ops.clear();
-                r.probe_after = duelhook::AfterResolve{};
-                const Option& yo = menu[static_cast<std::size_t>(hy - 1)];
-                // WP10e (cand11): an EtbTrigger option's after-resolve part, as the searched path below.
-                if (yo.after_resolve && site.spell != nullptr && site.window == duelhook::Window::EtbTrigger)
-                { r.probe_after = duelhook::AfterResolve{ site.spell->source.m_number, yo.after_resolve }; }
-                r.probe_owner_ops = ResponderOwnerOps(
-                    r, yo, x > 0 ? &answers[static_cast<std::size_t>(hy - 1)][static_cast<std::size_t>(x - 1)] : nullptr);
-                const FovScore f = scorer(probe, resume, /*cast=*/false, det);
-                r.probe_owner_ops.clear();
-                r.probe_after = duelhook::AfterResolve{};
-                return f;
-            },
-            r.win_seed, /*race_ties=*/false, FovK(r));
+                RevealLogPause pause;
+                r.probe_added_perms.clear();
+                remap_now = false;
+                drop_now.clear();
+                (void)cont(probe, false);
+            }
+            Determinise(probe, s.active_player_index, FovDetSeed(r.win_seed, d));
+        }
+        const exch::Result er = ex.Search(xs, nullptr, xn);
+        RespSearchResult ax;
+        // The one-level selection: X's minimum (ties to the earlier answer) is taken only when it beats the pass row's
+        // worst score; otherwise the old search kept "Y passes" and returned no answer.
+        FovScore worst;
+        worst.outcome = -1;
+        ax.y = worst < er.best_score ? 1 : 0;
+        ax.x = ax.y == 1 ? er.best : 0;
+        ax.scored = 1 + er.scored;
+        duelcensus::OnExchange(static_cast<int>(site.window), er.max_level, er.scored, er.transposed);
         return ax;
     };
-    // The JOINT search (Y's options x the answers in `ans`) on the active state `base` (Y's choice).
+    // The JOINT search (Y's options x the answers in `ans`) on the active state `base` (Y's choice); X's answer is the
+    // principal variation's first decision below Y's choice.
     auto joint_search = [&](const GameState& base, const std::vector<std::vector<Option>>& ans) -> RespSearchResult
     {
         cur = &ans;
-        return SearchResponse(
-            base, static_cast<int>(menu.size()),
-            [&](int y) { return static_cast<int>(ans[static_cast<std::size_t>(y - 1)].size()); },
-            [&](GameState& probe, int y, int x, int)
-            {
-                r.probe_added_perms.clear();
-                return cont(probe, apply_pair(probe, y, x, &r.probe_added_perms));
-            },
-            [&](GameState& probe, int resume, int y, int x, int det)
-            {
-                if (sweep_choice && (y == 0 || !menu[static_cast<std::size_t>(y - 1)].wins_ties))
-                { FovScore worst; worst.outcome = -1; return worst; }
-                r.probe_owner_ops.clear();
-                r.probe_after = duelhook::AfterResolve{};
-                if (y > 0)
-                {
-                    const Option& yo = menu[static_cast<std::size_t>(y - 1)];
-                    if (yo.after_resolve && site.spell != nullptr && site.window == duelhook::Window::EtbTrigger)
-                    { r.probe_after = duelhook::AfterResolve{ site.spell->source.m_number, yo.after_resolve }; }
-                    r.probe_owner_ops = ResponderOwnerOps(
-                        r, yo, x > 0 ? &ans[static_cast<std::size_t>(y - 1)][static_cast<std::size_t>(x - 1)] : nullptr);
-                }
-                const FovScore f = scorer(probe, resume, /*cast=*/false, det);
-                r.probe_owner_ops.clear();
-                r.probe_after = duelhook::AfterResolve{};
-                return f;
-            },
-            r.win_seed, RaceTies(r), FovK(r),
-            [&menu](int y) { return y > 0 && menu[static_cast<std::size_t>(y - 1)].wins_ties; });
+        wsp.ans = &ans;
+        exch::RootRules rr;
+        rr.race_ties = RaceTies(r);
+        rr.wins_ties = [&menu](int act) { return act >= 0 && menu[static_cast<std::size_t>(act)].wins_ties; };
+        const exch::Result er = ex.Search(base, nullptr, exch::RootNode(), rr);
+        RespSearchResult out;
+        out.y = er.best;
+        out.x = (er.best > 0 && !er.pv[static_cast<std::size_t>(er.best)].empty())
+              ? er.pv[static_cast<std::size_t>(er.best)].front() : 0;
+        out.scored = er.scored;
+        out.demoted = er.demoted;
+        out.best_score = er.best_score;
+        out.pass_score = er.pass_score;
+        duelcensus::OnExchange(static_cast<int>(site.window), er.max_level, er.scored, er.transposed);
+        return out;
     };
+    std::vector<std::string> xlab;   // X's candidates' labels at its node (the answers, flattened choices included)
     if (HumanSide* const human = HumanResponder(&r))
     {
         // The human picks its own option; the ACTIVE side's answer to it is still searched (the engine's decision).
@@ -2689,11 +2963,15 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
         for (const Option& o : menu) { a.options.push_back(HumanOption{ o.label, {} }); }
         res.y = human->Ask(a);
         if (res.y > 0) { real_answers(); }
-        if (res.y > 0 && !answers[static_cast<std::size_t>(res.y - 1)].empty())
+        if (res.y > 0)
         {
-            const RespSearchResult ax = answer_search(res.y);
-            res.x = ax.x;
-            res.scored = ax.scored;
+            const std::vector<exch::Cand> xc = x_node(res.y);
+            if (xc.size() > 1)
+            {
+                const RespSearchResult ax = answer_search(res.y);
+                res.x = ax.x;
+                res.scored = ax.scored;
+            }
         }
     }
     else if (forced_sweep && !sweep_choice)
@@ -2703,16 +2981,17 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
         res.y = force_y;
         res.x = 0;
         real_answers();
-        if (!answers[static_cast<std::size_t>(res.y - 1)].empty())
+        const std::vector<exch::Cand> xc = x_node(res.y);
+        if (xc.size() > 1)
         {
             if (human_x != nullptr)
             {
-                res.x = AskActiveAnswer(*human_x, s, site.window, menu[static_cast<std::size_t>(res.y - 1)].label,
-                                        answers[static_cast<std::size_t>(res.y - 1)]);
+                res.x = AskActiveAnswerLabels(*human_x, s, site.window, menu[static_cast<std::size_t>(res.y - 1)].label,
+                                              labels_of(xc));
             }
             else
             {
-                r.fc_n = 2 + static_cast<int>(answers[static_cast<std::size_t>(res.y - 1)].size());
+                r.fc_n = 1 + ex.CountLeaves(xs, nullptr, xn);   // X's decision's leaves (2 + |answers|, as before)
                 const RespSearchResult ax = answer_search(res.y);
                 res.x = ax.x;
                 res.scored += ax.scored;
@@ -2725,25 +3004,33 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
         res = joint_search(xd, model_answers);
         res.x = 0;
         if (res.y > 0) { real_answers(); }   // Y's choice is fixed: X's real hand may be read now
-        if (res.y > 0 && !answers[static_cast<std::size_t>(res.y - 1)].empty())
+        if (res.y > 0)
         {
-            if (human_x != nullptr)
+            const std::vector<exch::Cand> xc = x_node(res.y);
+            if (xc.size() > 1)
             {
-                // USER Q5: the engine fixed its option on its forecast of the human's answer; the human answers it.
-                res.x = AskActiveAnswer(*human_x, s, site.window, menu[static_cast<std::size_t>(res.y - 1)].label,
-                                        answers[static_cast<std::size_t>(res.y - 1)]);
-            }
-            else
-            {
-                r.fc_n = 2 + static_cast<int>(answers[static_cast<std::size_t>(res.y - 1)].size());   // X's decision's leaves
-                const RespSearchResult ax = answer_search(res.y);
-                res.x = ax.x;
-                res.scored += ax.scored;
+                if (human_x != nullptr)
+                {
+                    // USER Q5: the engine fixed its option on its forecast of the human's answer; the human answers it.
+                    res.x = AskActiveAnswerLabels(*human_x, s, site.window, menu[static_cast<std::size_t>(res.y - 1)].label,
+                                                  labels_of(xc));
+                }
+                else
+                {
+                    r.fc_n = 1 + ex.CountLeaves(xs, nullptr, xn);   // X's decision's leaves (2 + |answers|, as before)
+                    const RespSearchResult ax = answer_search(res.y);
+                    res.x = ax.x;
+                    res.scored += ax.scored;
+                }
             }
         }
     }
     else res = joint_search(s, answers);
     cur = &answers;
+    wsp.ans = &answers;
+    if (res.y > 0) { xlab = labels_of(x_node(res.y)); }
+    auto x_label = [&xlab](int x) -> std::string
+    { return x > 0 && x <= static_cast<int>(xlab.size()) ? xlab[static_cast<std::size_t>(x - 1)] : std::string(); };
     r.resolve_stack_first = false;
     r.probe_added_perms.clear();
     ++r.gw_windows;
@@ -2752,8 +3039,7 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
     if (r.log)
     {
         std::string what = res.y == 0 ? std::string("pass") : menu[static_cast<std::size_t>(res.y - 1)].label;
-        if (res.x > 0)
-        { what += " answered by " + answers[static_cast<std::size_t>(res.y - 1)][static_cast<std::size_t>(res.x - 1)].label; }
+        if (res.x > 0) { what += " answered by " + x_label(res.x); }
         r.lines.push_back(std::string("window ") + duelhook::WindowName(site.window) + ": " + what + " [options="
                           + std::to_string(menu.size()) + " leaves=" + std::to_string(res.scored)
                           + (res.demoted != 0 ? " race-tie kept pass" : "")
@@ -2764,6 +3050,12 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
                           + (std::any_of(menu.begin(), menu.end(), [](const Option& o) { return o.wins_ties; })
                                  ? " tie-winner-offered" : "")
                           + " keys " + KeysOf(res.pass_score) + "->" + KeysOf(res.best_score) + "]");
+        // W3-R3 census line (log only, and only with the census on: the existing logs stay byte-identical).
+        if (duelcensus::Enabled())
+        {
+            r.lines.push_back(std::string("[duel-exch] window ") + duelhook::WindowName(site.window) + " cap=2 leaves="
+                              + std::to_string(res.scored));
+        }
     }
     AgreeNote(r, std::string("window ") + duelhook::WindowName(site.window), res.best_score,
               res.y == 0 ? std::string("pass") : menu[static_cast<std::size_t>(res.y - 1)].label);
@@ -2775,6 +3067,7 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
     std::vector<PlayEvent> responder_events;
     HumanSide* const event_human = HumanResponder(&r);
     bool pair_countered;
+    exch::Node rn = exch::RootNode();   // the real path's node: its Y-side ops and chain outcome are read below
     {
         struct EventSinkScope
         {
@@ -2783,8 +3076,11 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
             { if (human != nullptr) { g_play_event_sink = &events; } }
             ~EventSinkScope() { g_play_event_sink = saved; }
         } event_sink(event_human, responder_events);
-        pair_countered = apply_pair(s, res.y, res.x, &r.added_perms, &r.x_window_dmg);
+        ex.Follow(s, nullptr, rn, { res.y, res.x });
+        pair_countered = finalize(s, rn, &r.added_perms, &r.x_window_dmg);
     }
+    // D1 (3.3): no card is left on the stack in passing once the exchange is done.
+    if (!exch::CastingEmpty(s, nullptr)) { std::abort(); }
     // Duel sweep 9/11: what the ENGINE did in the window, as a play event for a human on the other end -- a human
     // ACTIVE side saw its spell vanish into the graveyard with no word of Hexcatcher's counter. On X's thread the
     // human X's event sink is the live one; a human responder's goes through RecordEvents with its own events.
@@ -2794,15 +3090,13 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
         if (HumanActive(&r) != nullptr)
         {
             std::string t = "Opponent responds: " + menu[static_cast<std::size_t>(res.y - 1)].label;
-            if (res.x > 0)
-            { t += " (you answered: " + answers[static_cast<std::size_t>(res.y - 1)][static_cast<std::size_t>(res.x - 1)].label + ")"; }
+            if (res.x > 0) { t += " (you answered: " + x_label(res.x) + ")"; }
             EmitPlayEvent(s.turn_number, "duel_response", t + countered);
         }
         else if (event_human != nullptr && res.x > 0)
         {
             responder_events.push_back(PlayEvent{ s.turn_number, "duel_response",
-                "Opponent answers your response: "
-                + answers[static_cast<std::size_t>(res.y - 1)][static_cast<std::size_t>(res.x - 1)].label + countered });
+                "Opponent answers your response: " + x_label(res.x) + countered });
         }
     }
     if (event_human != nullptr && !responder_events.empty()) { event_human->RecordEvents(responder_events); }
@@ -2812,21 +3106,15 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
     if (!site.countered && site.spell != nullptr) { DropPinTargets(*const_cast<StackEntry*>(site.spell), drop_now); }
     const Option& yo = menu[static_cast<std::size_t>(res.y - 1)];
     if (site.window == duelhook::Window::EtbTrigger && yo.after_resolve) { site.after_resolve = yo.after_resolve; }
-    for (RespCtx::OwnerPay& op : ResponderOwnerOps(
-             r, yo, res.x > 0 ? &answers[static_cast<std::size_t>(res.y - 1)][static_cast<std::size_t>(res.x - 1)] : nullptr))
+    for (RespCtx::OwnerPay& op : OwnerOpsOf(r, rn.yops))
     { r.owner_ops.push_back(std::move(op)); r.owner_ops_at.push_back(r.wave_ex.size()); }
     if (res.x > 0) { ++r.gw_answered; }
     if (chain_copy)
     {
-        // Who may continue the chain (PrioritySite::chain_next): the side the LAST copy hit, unless that is X, whose
-        // copy-back was its answer here (taken or declined), or the copy was countered.
-        int next = yo.chain_hit;
-        if (res.x > 0)
-        {
-            const Option& xo = answers[static_cast<std::size_t>(res.y - 1)][static_cast<std::size_t>(res.x - 1)];
-            if (xo.resolves_after) { next = xo.chain_hit; }
-            else if (xo.counters_answered) { next = -1; }
-        }
+        // Who may continue the chain (PrioritySite::chain_next): the side the LAST copy that resolved hit, unless that
+        // is X, whose copy-back was its decision here (taken or declined), or the copy was countered (Fin::chain_last
+        // = -1). The one-level window's rule, now read off the exchange's real path.
+        const int next = rn.fin.chain_last;
         site.chain_next = next == s.active_player_index ? -1 : next;
     }
     ++r.gw_taken;
@@ -5801,6 +6089,9 @@ DuelResult RunDuel(const DuelConfig& cfg)
             const Side& y = xp == &A ? B : A;
             std::fprintf(stderr, "[duel-census] job=%s gi=%d active=%s holder=%s %s\n", cfg.job, gi, x.cfg->name.c_str(),
                          y.cfg->name.c_str(), x.census_tally.Format().c_str());
+            // W3-R3: the response exchanges of this side's turns (3.6), on their own line.
+            std::fprintf(stderr, "[duel-exch-census] job=%s gi=%d active=%s holder=%s %s\n", cfg.job, gi,
+                         x.cfg->name.c_str(), y.cfg->name.c_str(), x.census_tally.FormatExchange().c_str());
         }
     }
     // The engines and states are torn down on their own threads (thread-affine caches in their destructors).

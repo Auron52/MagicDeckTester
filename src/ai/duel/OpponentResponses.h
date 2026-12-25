@@ -124,11 +124,20 @@ bool PayGenericActive(GameState& active, int n);
 //                       spell, so the active side's counterspells may answer it (spell_def set, nothing to return).
 //   ChainCopyBacks   -- as the ACTIVE side (player 0 of `active`), the answer to a copy that hit its own side: pay
 //                       {R}{R} from its sources and copy it back, one option per legal target on the RESPONDER's side
-//                       (Option::resolves_after). A copy at its own side would hand the chain straight back to itself,
+//                       (W3-R3: a FOLLOW-UP of the responder's copy in the exchange, decided at its choice node). A copy at its own side would hand the chain straight back to itself,
 //                       and the window does not model that further turn of it: not offered (a stated restriction).
 // A copy is not cast (CR 707.10): no storm, prowess, Eidolon or Steam-Kin trigger. Its own noncombat-damage triggers
 // (Chandra's Incinerator) resolve right after it.
 unsigned ChainCopyWindows(const GameState& own, const std::vector<Card>& other_mainboard);
 void ChainCopyMenu(const duelresp::MenuCtx& c, const CardDefinition& def, std::vector<duelresp::Option>& out);
 void ChainCopyBacks(const GameState& active, const CardDefinition& def, std::vector<duelresp::Option>& out);
+
+// W3-R3 (duel-control-response-architecture.md 3.4): THE DEEPER NODES' EXCHANGE MENU (Responder::DeeperExchangeMenu's
+// default): the holder's actions at an exchange node past today's two levels (a Y re-response, an X act after a
+// resolution, a stacked act). Reached only when the driver's exchange limits admit a deeper act -- never at cap 2 (R3),
+// where every node is today's window menu or today's answers. EMPTY in R3, stated: the counter family generalised over
+// the stack (a hand counter at any opposing live spell object, counter_target that object's ordinal, card_number set so
+// the card goes onto the stack via Player::casting, Leave::ExileAlways for a flashback cast) is R5's to fill when it
+// lifts the cap, with its own units. An empty menu offers pass only, so the node is a forced pass.
+void ExchangeMenu(const duelresp::ExchangeCtx& c, std::vector<duelresp::Option>& out);
 }  // namespace opresp

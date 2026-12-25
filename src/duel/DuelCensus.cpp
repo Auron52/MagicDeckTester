@@ -7,6 +7,7 @@
 #include "../ai/ManaPayment.h"
 #include "DuelChannel.h"
 
+#include <algorithm>
 #include <cstdio>
 
 namespace duelcensus
@@ -144,6 +145,14 @@ std::string Tally::Format() const
     return s;
 }
 
+std::string Tally::FormatExchange() const
+{
+    std::string s = "exchanges=" + std::to_string(ex.n) + " leaves=" + std::to_string(ex.leaves) + " transposed="
+                  + std::to_string(ex.transposed) + " max_level=" + std::to_string(ex.max_level) + " by_level=";
+    for (int i = 0; i < 8; ++i) { s += (i == 0 ? "" : ",") + std::to_string(ex.by_level[i]); }
+    return s;
+}
+
 void OnEvent(const GameState& s, Ev ev, const EvArgs& a)
 {
     Ctx* c = t_ctx;
@@ -276,5 +285,18 @@ void OnWindow(int w, bool menu_nonempty)
     if (k < 0) { return; }
     ++c->tally->k[k].named;
     if (menu_nonempty) { ++c->tally->k[k].menu; }
+}
+
+void OnExchange(int w, int max_level, long long leaves, long long transposed)
+{
+    (void)w;
+    Ctx* c = t_ctx;
+    if (c == nullptr || c->tally == nullptr) { return; }
+    Tally::Exch& e = c->tally->ex;
+    ++e.n;
+    e.leaves += leaves;
+    e.transposed += transposed;
+    e.max_level = std::max(e.max_level, max_level);
+    ++e.by_level[std::clamp(max_level, 0, 7)];
 }
 }  // namespace duelcensus

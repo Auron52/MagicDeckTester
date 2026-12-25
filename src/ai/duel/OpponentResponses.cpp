@@ -2978,7 +2978,6 @@ void ChainCopyBacks(const GameState& active, const CardDefinition& def, std::vec
         if (hit < 0 || hit == me) { continue; }   // OpponentResponses.h: a copy at our own side is not offered
         Option o;
         o.label = def.card.m_name.str() + " copy back -> " + ChainTargetLabel(active, me, pin.first);
-        o.resolves_after = true;
         o.chain_hit = hit;
         o.pay_active = [](GameState& g) { (void)PayChainCost(g, {}); };
         o.resolve = [d, pin, me](GameState& g) { ResolveChainCopy(g, me, *d, pin); };
@@ -2986,3 +2985,19 @@ void ChainCopyBacks(const GameState& active, const CardDefinition& def, std::vec
     }
 }
 }  // namespace opresp
+
+namespace opresp
+{
+void ExchangeMenu(const duelresp::ExchangeCtx& c, std::vector<duelresp::Option>& out)
+{
+    // EMPTY in R3 (OpponentResponses.h): unreachable at cap 2; R5 fills it.
+    (void)c;
+    (void)out;
+}
+}  // namespace opresp
+
+// W3-R3: the Responder's deeper-node default (DuelResponse.h), out of line so DuelResponse.h need not see opresp.
+void duelresp::Responder::DeeperExchangeMenu(const ExchangeCtx& c, std::vector<Option>& out) const
+{
+    opresp::ExchangeMenu(c, out);
+}

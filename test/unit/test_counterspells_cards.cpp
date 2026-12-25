@@ -286,18 +286,8 @@ TEST_CASE("Counterspells WP-C3: Remand's draw is its RESOLUTION (resolve_own), n
     REQUIRE(o->resolve_own);
     o->resolve_own(paid);
     CHECK(InZone(paid.players[0].hand, 30));    // the resolution draws
-    // The driver's rule: a countering answer stops the resolution; no answer, a non-countering answer, or a
-    // resolves-after hand-off do not.
-    Option counter;
-    counter.counters_answered = true;
-    Option other;
-    Option after;
-    after.counters_answered = true;
-    after.resolves_after = true;
-    CHECK(!duelresp::OwnResolutionRuns(&counter));
-    CHECK(duelresp::OwnResolutionRuns(nullptr));
-    CHECK(duelresp::OwnResolutionRuns(&other));
-    CHECK(duelresp::OwnResolutionRuns(&after));
+    // The driver's rule (a countering answer stops the resolution; no answer or a non-countering answer does not) is
+    // the exchange's now: test_w3_r3.cpp "W3-R3 cap 2: a countered responder object runs neither resolve nor resolve_own".
 }
 
 TEST_CASE("Counterspells WP-C3: an end-step Brainstorm and a flashed creature resolve in resolve_own (a countered one "
