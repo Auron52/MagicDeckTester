@@ -39,9 +39,12 @@ attackers come from the engine's own attack policy. Work: `wip/attack-pay-202612
 
 ## Open: fitting it into the 1v1 design
 
-* **Where the branch lives.** The control-mode / duel work on `feature/control-mode` (see
-  `docs/design/control-searched-decisions.md` and `control-mode-stage3-search.md` there) does not yet search our attack
-  set against blockers. When it does, its attack step is where the offer is consumed.
+* **Where the branch lives.** The duel work on `feature/control-mode` already searches attacks. In
+  `docs/design/duel-provider.md` §B.2, "Searched attack holds (`MayDeclineAttack`)" admits decline branches, and an
+  existing fan searches attacker subsets (`TurnSolver.cpp:108220-108278`, `Combat.cpp:61` on that branch), with
+  identical bodies folded by identity class. That fan is where the offer would be consumed. Its candidate
+  creatures would come from the payer's keepable set, instead of from whatever main 1 happened to leave untapped.
+  The blocking design (`control-mode-blocking.md`) covers the defender's side.
 * **Ordering of payment and attacks.** Main-1 payments are made before attacks are declared, so the plan must carry its
   intended attack set (or priority) into main 1, or main 1's payment must keep the offer open until the attack step.
   Decide this with the 1v1 design.
