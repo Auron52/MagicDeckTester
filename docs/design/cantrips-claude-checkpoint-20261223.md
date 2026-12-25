@@ -512,3 +512,16 @@ over-weights s3003 gi102, a ~1 h game: 95.7 s). Cantrips d5, every 5th gi of bot
   (rebuild after stage4.done, units, VERIFY kill_only_LATER==0, per-deck held-out A/B, d8 b0 recovery). Planeswalkers
   worktree switched back to wip/planeswalkers-20261224-claude (Stage 4 profile commits there).
 - Wild Pair (USER 12-25 06:14): inference-only Opus agent, worktree .claude/worktrees/wildpair-20261225-claude.
+
+## 08:30 UTC (12-25) — pre-compaction snapshot
+- Prune A/B 6788/8300 (std 2427 pairs -0.221, 2HG 809 -0.292; BAR 0.641x); ETA ~12-13 UTC. When DONE: final read +
+  BAR; `python3 prune-rec/make_classify.py` (ON-worse pairs at b80/b320, one pooled batch on claude-box.lock -- the
+  Planeswalkers stage4_chain.sh grabs the lock first); then `--d8 <classify.out>` on 16x persists only.
+- Curses: Stages 1-3 done (401972705); Stage 4 running in lane (stage4.done -> commit decks/Curses/Curses.profile.json
+  in the Curses worktree); CI run 51752443940 watched. 4 USER Qs + deferrals in docs/design/analysis-Curses.md.
+- Planeswalkers: stage4_chain.sh pid 326109 queued on claude-box.lock -> stage4.done -> commit profile on
+  wip/planeswalkers-20261224-claude + provider_audit.py --check. 6 USER Qs in the ledger. Free-turn per-state branch
+  wip/pw-freeturn-perstate-20261225-claude (CI 51747967937 watched) awaits its CPU phase.
+- Wild Pair: inference-only Opus agent running (B3 committed f8e91ab6d); CPU phase after the others finish.
+- Owed at landing: smoke PERSIST games recovered (d8 b0); Cantrips discard analysis, suite admission, Stage 5,
+  claude-play sweep; then Cantrips mulligan profile.
