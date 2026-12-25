@@ -249,7 +249,12 @@ TEST_CASE("Wild Pair: two Wild Pairs fetch twice")
     LibW3(s, kHorror, 102);
     LibW3(s, kRhonas, 103);
     ResolveWildPairTriggers(s, 0, 10, true);
-    CHECK(s.battlefield.size() == 5);
+    // Ours: two Wild Pairs, the Horror, and the two fetches (Griselbrand + Horror). The fetched Hunted Horror's ETB
+    // also gives the opponent two 3/3 Centaurs, which share the battlefield vector.
+    const auto ours = std::count_if(s.battlefield.begin(), s.battlefield.end(),
+                                    [](const auto& p) { return p.controller_index == 0; });
+    CHECK(ours == 5);
+    CHECK(s.battlefield.size() == 7);
     CHECK(s.players[0].library.size() == 1);
     CHECK(s.players[0].library[0].m_name == kRhonas);
 }
