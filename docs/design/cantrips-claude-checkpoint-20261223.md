@@ -544,3 +544,19 @@ over-weights s3003 gi102, a ~1 h game: 95.7 s). Cantrips d5, every 5th gi of bot
   nothing" IS searched (kept). Discard-bucket agent running (USER ruling + 3 addenda: 1 Wild Pair hand+bf / tutor
   stand-in; >=2 of Dreadnought/Horror/Rhonas; 6+ mana; multi-mana sources when tight; colours from KEPT spells, green
   always, black only with Hunted Horror). CPU phase when box frees (list in its ledger).
+
+## 2026-12-25 13:40 UTC -- prune A/B ON arms complete; bar is tail-noise; oracle fix agent
+- Prune A/B: all ON arms done (7 OFF jobs in tail). std 2998 pairs -0.2185 [-0.244,-0.193] (699/204); 2HG 998
+  -0.2796 [-0.327,-0.232] (281/79); excl-bottom ON 38.0 s vs OFF 107.8 s. BAR 0.654x but bootstrap 90% CI
+  0.29-2.03x: one 9139 s Hinata game is half Hinata's mean (medians Cantrips 13.9 s vs Hinata 5.6 s). USER asked
+  how the bar should be estimated; default = treat as met (heavily pruned, within noise).
+- Classify queued: prune-rec/run_classify.sh (bg) waits prune-ab/DONE + planeswalkers stage4.done, regenerates
+  classify.json (283 worse pairs, 566 jobs b80/b320), runs on claude-box.lock -> prune-rec/classify.{out,err,trace},
+  then writes prune-rec/d8.json (16x persists) and CLASSIFY_DONE.
+- Planeswalkers Stage 4 first try OOM at cap 12 (exit 137, card-score phase, ~350 MB/game x 32): rerun cap 15
+  (bg) -> build/scratch/claude-planeswalkers/stage4.{json,err,done}; old log stage4-cap12-oom.err.
+- CI 51783853896 (Cantrips) / 51783925446 (Curses): only the known oracle pre=true v2 failure.
+- Oracle fix: Opus agent in .claude/worktrees/cantrips-integrate-20261224 (mtg-cantrips-test in lane). Finding so
+  far: mode-0 (original) search at main 1 commits an idle plan with committed_win=5 while the on-stack trigger is
+  lethal (opp 2); the kill comes from the exit drain, so Applied=0.
+- Wild Pair discard buckets done (d3fa73d80, 1ee7eaf99; syntax only). Readings surfaced to USER.
