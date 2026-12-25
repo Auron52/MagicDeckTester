@@ -47923,11 +47923,15 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 {
                     const CardDefinition* ld = CardDatabase::Instance().LookupCached(lc);
                     const Card& lcard = ld ? ld->card : lc;
-                    if (!lcard.IsCreature()) { continue; }
-                    // Green Sun's Zenith: "a GREEN creature card" -- the same colour conjunct the
-                    // resolution applies (PerformTutorToBattlefield). Empty tutor_color (Chord of
-                    // Calling) passes everything -> byte-identical.
-                    if (!CardHasColorNamed(lcard, def.params.tutor_color)) { continue; }
+                    // E40 (W1-9): the card's OWN filter, the very predicate the resolution applies
+                    // (PerformTutorToBattlefield's matches_types -> TutorPutTargetMatches: colour + every
+                    // numeric conjunct + the tutor_types OR-list). This used to hard-code IsCreature() plus
+                    // the colour conjunct, so an X put-tutor for any other type (Whir of Invention: "an
+                    // artifact card with mana value X or less") fanned the library's creatures and none of
+                    // its artifacts. Chord of Calling and Green Sun's Zenith list tutor_types ["Creature"]
+                    // (CardMatchesTypeName -> IsCreature()) and set no numeric conjunct; GSZ's tutor_color
+                    // is the same CardHasColorNamed test as before -> byte-identical for both.
+                    if (!TutorPutTargetMatches(lcard, def.params)) { continue; }
                     if (chord_pol.narrow && (!ld || !chord_prov.PutTargetOk(chord_pol, *ld)))
                     { continue; }
                     if (!chord_seen.insert(lc.m_name.str()).second) { continue; }
