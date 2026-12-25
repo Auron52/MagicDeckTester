@@ -246,7 +246,7 @@ inline int ApplyDamageToPlayer(GameState& s, const SourceRef& src, int player, i
     }
     // The won-lock (DamageEvents.h point 4): once the opponent has lost, damage to us is a no-op.
     if (s.own_death_live && player == s.active_player_index && dmgev::WonLocked(s)) { return 0; }
-    s.players[player].life -= n;
+    LoseLife(s, player, n);
     if (player != s.active_player_index) { s.opponent_lost_life_this_turn = true; }
     if (!combat) { RecordNoncombatDamageToPlayer(s, src.controller, player, n); }
     return n;

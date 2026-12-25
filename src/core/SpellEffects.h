@@ -2869,7 +2869,7 @@ inline void OpponentGainsLife(GameState& state, int controller_index, int amount
     }
     if (remedied)
     {
-        state.players[opp].life -= amount;
+        LoseLife(state, opp, amount);
         state.opponent_lost_life_this_turn = true;
     }
     else
@@ -2910,7 +2910,7 @@ inline int ApplyTapManaPing(GameState& state, int active, const CardDefinition& 
     const int dmg = per * gamesetup::OpponentHeads();
     const int opp = 1 - active;
     const int before = state.players[opp].life;
-    state.players[opp].life -= dmg;
+    LoseLife(state, opp, dmg);
     state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp, dmg);
     if (g_play_event_sink && !g_tap_speculating)
     {
@@ -3067,7 +3067,7 @@ inline void TapDripLandsIfUseful(GameState& state, int controller_index)
         const int self_dmg = EffectiveTapSelfDamage(state, *def);   // G5 (Blood Sun)
         if (state.dmg_events_armed)
         { dmgev::ArmedManaTap(state, controller_index, p, self_dmg); }
-        else if (self_dmg > 0) { state.players[controller_index].life -= self_dmg; }
+        else if (self_dmg > 0) { LoseLife(state, controller_index, self_dmg); }
         OpponentGainsLife(state, controller_index, def->params.tap_opponent_lifegain);
     }
     dmgev::FlushDamageEvents(state);   // no-op unless armed
@@ -3933,7 +3933,7 @@ inline void ResolveLandPlayDamage(GameState& state, int player)
         }
         Player& pl = state.players[static_cast<std::size_t>(player)];
         if (state.own_death_live && pl.life <= 0) { break; }   // the game is already over
-        pl.life -= dmg;
+        LoseLife(state, player, dmg);
         state.MarkPlayerDealtDamage(player, dmg);
         if (g_play_event_sink && !g_tap_speculating)
         {
@@ -4357,7 +4357,7 @@ inline LandPlayResult PlayLeftmostLandFromLegacy(GameState& state, std::vector<C
         return result;
     }
     // Fetch activation: tap and sacrifice this just-played land as costs.
-    opp.life -= life_cost;
+    PayLife(state, 1, life_cost);
     if (graveyard != nullptr) { graveyard->push_back(card); }
     result.searched = true;
     auto pick = std::find_if(library.begin(), library.end(), [&](const Card& candidate) {
@@ -4421,7 +4421,7 @@ inline LandPlayResult PlayLeftmostLandFrom(GameState& state, std::vector<Card>& 
         return result;
     }
     // Fetch activation: tap and sacrifice this just-played land as costs.
-    opp.life -= life_cost;
+    PayLife(state, 1, life_cost);
     if (graveyard != nullptr) { graveyard->push_back(card); }
     result.searched = true;
     auto pick = std::find_if(library.begin(), library.end(), [&](const Card& candidate) {
@@ -7202,7 +7202,7 @@ inline void ApplyBurnToCreature(GameState& state, Permanent& target, int damage_
     if (damage_before < tough && target.damage >= tough && target.pending_death_trigger > 0)
     {
         const int ctrl = target.controller_index;
-        state.players[ctrl].life -= target.pending_death_trigger;
+        LoseLife(state, ctrl, target.pending_death_trigger);
         if (ctrl != caster_index) { state.opponent_lost_life_this_turn = true; }
         state.MarkPlayerDealtDamage(ctrl, target.pending_death_trigger);   // Needle Drop's damaged-this-turn: ANY damaged player
         target.pending_death_trigger = 0;   // fired -- the transition gate also prevents a re-fire
@@ -9657,7 +9657,7 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
             }
             else
             {
-                state.players[active].life -= def->params.on_cast_trigger_damage;
+                LoseLife(state, active, def->params.on_cast_trigger_damage);
                 RecordNoncombatDamageToPlayer(state, p.controller_index, active, def->params.on_cast_trigger_damage);
             }
         }
@@ -9670,7 +9670,7 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
         {
             const int before = state.players[1 - active].life;
             const int dmg = cast_def.card.ColorCount();
-            state.players[1 - active].life -= dmg;
+            LoseLife(state, 1 - active, dmg);
             RecordNoncombatDamageToPlayer(state, p.controller_index, 1 - active, dmg);
             state.opponent_lost_life_this_turn = true;
             if (g_play_event_sink)
@@ -9705,7 +9705,7 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
             const int before = state.players[1 - active].life;
             state.battlefield[i].verse_counters += 1;
             const int dmg = state.battlefield[i].verse_counters;
-            state.players[1 - active].life -= dmg;
+            LoseLife(state, 1 - active, dmg);
             RecordNoncombatDamageToPlayer(state, p.controller_index, 1 - active, dmg);
             state.opponent_lost_life_this_turn = true;
             // Play-viewer history: Aria's verse damage as a "damage" event (nulled by RevealLogPause
@@ -12010,7 +12010,7 @@ inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, 
             && enters_subtype_ok(wp))
         {
             const int opp = 1 - w.controller_index;
-            state.players[opp].life -= wp.own_creature_enters_opp_life_loss * gamesetup::OpponentHeads();
+            LoseLife(state, opp, wp.own_creature_enters_opp_life_loss * gamesetup::OpponentHeads());
             if (opp != state.active_player_index) { state.opponent_lost_life_this_turn = true; }
             if (log) { note(opp, w.card.m_name.str()); }
         }
@@ -12022,7 +12022,7 @@ inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, 
             const int opp = 1 - w.controller_index;
             const int damage = wp.own_creature_enters_opp_damage * gamesetup::OpponentHeads();
             const int before = state.players[opp].life;
-            state.players[opp].life -= damage;
+            LoseLife(state, opp, damage);
             RecordNoncombatDamageToPlayer(state, w.controller_index, opp, damage);
             if (opp != state.active_player_index) { state.opponent_lost_life_this_turn = true; }
             if (log)
@@ -12050,7 +12050,7 @@ inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, 
         // clause 2 -- the drain engine; life LOSS, not damage).
         if (wp.opp_creature_enters_life_loss > 0 && w.controller_index != entered_controller)
         {
-            state.players[entered_controller].life -= wp.opp_creature_enters_life_loss;
+            LoseLife(state, entered_controller, wp.opp_creature_enters_life_loss);
             if (entered_controller != state.active_player_index)
             { state.opponent_lost_life_this_turn = true; }
             if (log) { note(entered_controller, w.card.m_name.str()); }
@@ -12210,7 +12210,7 @@ inline void FireOppCreatureDies(GameState& state, int dead_controller,
         if (IsDuelProjectionNumber(wcard.m_number)) { return; }
         const CardDefinition* wd = CardDatabase::Instance().LookupCached(wcard);
         if (!wd || wd->params.opp_dies_life_loss <= 0) { return; }
-        state.players[dead_controller].life -= wd->params.opp_dies_life_loss;
+        LoseLife(state, dead_controller, wd->params.opp_dies_life_loss);
         if (dead_controller != state.active_player_index)
         { state.opponent_lost_life_this_turn = true; }
         if (log)
@@ -12250,7 +12250,7 @@ inline void FireProjectionOppDies(GameState& state, int dead_controller, int dea
         { continue; }
         const CardDefinition* wd = CardDatabase::Instance().LookupCached(w.card);
         if (!wd || wd->params.opp_dies_life_loss <= 0) { continue; }
-        state.players[dead_controller].life -= wd->params.opp_dies_life_loss;
+        LoseLife(state, dead_controller, wd->params.opp_dies_life_loss);
         if (dead_controller != state.active_player_index) { state.opponent_lost_life_this_turn = true; }
         if (g_play_event_sink != nullptr && !g_tap_speculating)
         {
@@ -12932,7 +12932,7 @@ inline void FireLifegainWatchers(GameState& state, int player, int amount)
         // Guarded by the early-out above (param presence), so every other deck skips both.
         if (wp.lifegain_target_opp_loses_that_much && amount > 0)
         {
-            state.players[1 - player].life -= amount;
+            LoseLife(state, 1 - player, amount);
             if (player == state.active_player_index) { state.opponent_lost_life_this_turn = true; }
             if (log) { ev += (ev.empty() ? "" : ", ") + state.battlefield[i].card.m_name.str()
                            + ": opponent loses " + std::to_string(amount); }
@@ -12940,7 +12940,7 @@ inline void FireLifegainWatchers(GameState& state, int player, int amount)
         if (wp.lifegain_each_opp_loses > 0)
         {
             const int loss = wp.lifegain_each_opp_loses * gamesetup::OpponentHeads();
-            state.players[1 - player].life -= loss;
+            LoseLife(state, 1 - player, loss);
             if (player == state.active_player_index) { state.opponent_lost_life_this_turn = true; }
             if (log) { ev += (ev.empty() ? "" : ", ") + state.battlefield[i].card.m_name.str()
                            + ": each opponent loses " + std::to_string(wp.lifegain_each_opp_loses); }
@@ -15788,7 +15788,7 @@ inline void FireEtbWatchers(GameState& state, int controller, int entered_index,
         const CardDefinition* sdef = CardDatabase::Instance().LookupCached(src.card);
         if (!sdef || !sdef->params.dragon_ping_on_enter) { continue; }
         const int before = state.players[opp].life;
-        state.players[opp].life -= dragon_count;
+        LoseLife(state, opp, dragon_count);
         state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp, dragon_count);
         if (g_play_event_sink)   // nulled by RevealLogPause during search/rollout -> byte-identical
         {
@@ -18135,7 +18135,7 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
         // In 2HG, both opponents lose life separately from the shared team pool.
         // Life can go below zero; the full amount is lost and gained.
         const int lost = devotion * heads;
-        state.players[opp].life -= lost;
+        LoseLife(state, opp, lost);
         if (lost > 0)
         {
             state.opponent_lost_life_this_turn = true;
@@ -18166,7 +18166,7 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     if (face_dmg > 0)
     {
         const int before = state.players[opp].life;
-        state.players[opp].life -= face_dmg;
+        LoseLife(state, opp, face_dmg);
         state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp, face_dmg);
         // Play-viewer history: an ETB burn moves the opponent's life with NOTHING on screen to
         // explain it -- the creature just enters and the total drops. Every other life-changing
@@ -19740,7 +19740,7 @@ inline void ResolveAthreosDeath(GameState& state, const Card& dead_card, bool de
         const CardDefinition* d = CardDatabase::Instance().LookupCached(source.card);
         if (!d || !d->params.athreos_passage) { continue; }
         const int opponent = 1 - owner;
-        if (state.players[opponent].life > 3) { state.players[opponent].life -= 3; }
+        if (state.players[opponent].life > 3) { PayLife(state, opponent, 3); }
         else
         {
             Card back = state.players[owner].graveyard[static_cast<std::size_t>(gy_idx)];
@@ -20213,7 +20213,7 @@ inline void OnCreatureDies(GameState& state, int dead_controller, const Card& de
             const int heads = wp.dies_trigger_damage_each_opponent ? gamesetup::OpponentHeads() : 1;
             const int dmg   = wp.dies_trigger_damage * heads;
             const int before = state.players[opp].life;
-            state.players[opp].life -= dmg;                      // "1 damage to any target" -> face
+            LoseLife(state, opp, dmg);                      // "1 damage to any target" -> face
             state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp, dmg);
             // The history panel had NO entry for this damage. Near-invisible while the only card
             // here was Pashalik Mons (it fires rarely); with Slimefoot it fires on EVERY Saproling
@@ -21148,7 +21148,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
     {
         // Bolas -9: 7 damage to the opponent's face (the discard-7 / sacrifice-7 riders are
         // inert vs a hand-less opponent whose only permanents are spawn tokens; user-approved).
-        state.players[1 - controller].life -= ab.amount;
+        LoseLife(state, 1 - controller, ab.amount);
         state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(1 - controller, ab.amount);
     }
     else if (ab.effect == "food_token")
@@ -22266,7 +22266,7 @@ inline bool DealPermanentAbilityDamage(GameState& s, int controller, const CardD
                                  self ? amount : 0, self ? 0 : amount, 0, d.card.m_name.str().c_str()); }
         else
         {
-            s.players[self ? controller : 1 - controller].life -= amount;
+            LoseLife(s, self ? controller : 1 - controller, amount);
             if (!self) { s.opponent_lost_life_this_turn = true; }
             s.MarkPlayerDealtDamage(self ? controller : 1 - controller, amount);   // Needle Drop's damaged-this-turn: ANY damaged player
         }
@@ -22816,8 +22816,8 @@ inline void ApplyGraveyardExileAbility(GameState& state, int controller, int sou
         if (mode == 1)
         {
             // Deathrite: "each opponent loses 2 life" -- once per head (2HG = x2, shared pool).
-            state.players[1 - controller].life -=
-                d->params.gy_exile_instant_sorcery_drain * gamesetup::OpponentHeads();
+            LoseLife(state, 1 - controller,
+                     d->params.gy_exile_instant_sorcery_drain * gamesetup::OpponentHeads());
             state.opponent_lost_life_this_turn = true;
         }
         else
@@ -27146,8 +27146,8 @@ inline void PerformDamageEachCreatureAndPlayer(GameState& state, int controller,
                                def.card.m_name.str().c_str(), tamanoa_lki);
         return;
     }
-    state.players[controller].life     -= amt;
-    state.players[1 - controller].life -= opp_hit;
+    LoseLife(state, controller, amt);
+    LoseLife(state, 1 - controller, opp_hit);
     state.opponent_lost_life_this_turn  = true; state.MarkPlayerDealtDamage(1 - controller, opp_hit); state.MarkPlayerDealtDamage(controller, amt);
 }
 
@@ -27380,7 +27380,7 @@ inline void FireAttackSacFlingImpl(GameState& state, int controller,
 
         if (dmg > 0)
         {
-            state.players[1 - controller].life -= dmg;
+            LoseLife(state, 1 - controller, dmg);
             state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(1 - controller, dmg);
         }
         if (g_play_event_sink)   // nulled by RevealLogPause -> autonomous byte-identity
@@ -29359,7 +29359,7 @@ inline void ApplySacCreatureOutlet(GameState& state, int controller, int source_
     if (!mana_color.empty()) { AddChosenColorFloat(state, mana_color, mana_amt); }
     else if (mana_any && !any_color_float.empty())
     { AddChosenColorFloat(state, any_color_float, std::max(1, mana_amt)); }
-    if (dmg > 0) { state.players[1 - controller].life -= dmg; state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(1 - controller, dmg); }
+    if (dmg > 0) { LoseLife(state, 1 - controller, dmg); state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(1 - controller, dmg); }
     // LIFE payload (Brindle Boar): ONE gain event through the shared hook -> life_gained_this_turn
     // (Accomplished Alchemist's X) and the lifegain watchers, identically in both worlds.
     if (sac_gain > 0) { GainLife(state, controller, sac_gain); }
@@ -30830,7 +30830,7 @@ inline void ApplyChannel(GameState& state, int controller, int hand_index,
     std::vector<MadnessPending> mq;
     DiscardCardFromHand(state, controller, idx, &mq, card_name);
     ResolvePendingMadness(state, mq, MadnessWindowNow(state), TakeMadnessPin(), card_name);
-    state.players[1 - controller].life -= damage;
+    LoseLife(state, 1 - controller, damage);
     state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(1 - controller, damage);
 }
 
@@ -32524,7 +32524,7 @@ inline bool ApplyAttackTriggerDamage(GameState& state, int controller,
                 if (duelhook::TurnOver()) { return priority_changed; }
             }
             const int dmg = trigger.amount;
-            state.players[opp].life -= dmg;
+            LoseLife(state, opp, dmg);
             state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp, dmg);
             if (g_play_event_sink)
             {
@@ -32546,7 +32546,7 @@ inline bool ApplyAttackTriggerDamage(GameState& state, int controller,
         const CardDefinition* d = CardDatabase::Instance().LookupCached(self.card);
         if (!d || d->params.attack_trigger_damage_any <= 0) { continue; }
         const int dmg = d->params.attack_trigger_damage_any;
-        state.players[opp].life -= dmg;
+        LoseLife(state, opp, dmg);
         state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp, dmg);
         if (g_play_event_sink)   // nulled by RevealLogPause -> autonomous byte-identity
         {
@@ -32834,7 +32834,7 @@ inline bool ApplyAttackModalTriggersImpl(GameState& state, int controller,
             const int dmg = d->params.attack_trigger_damage_each_opponent;
             if (dmg <= 0) { continue; }
             const int heads = gamesetup::OpponentHeads();
-            state.players[1 - controller].life -= dmg * heads;
+            LoseLife(state, 1 - controller, dmg * heads);
             state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(1 - controller, dmg);
             if (g_play_event_sink)
             {
@@ -33983,7 +33983,7 @@ inline int ApplyFirebreathing(GameState& state, int controller,
             {
                 const int opp = 1 - controller;
                 const int before = state.players[opp].life;
-                state.players[opp].life -= d->params.firebreathing_threshold_damage;
+                LoseLife(state, opp, d->params.firebreathing_threshold_damage);
                 state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp, d->params.firebreathing_threshold_damage);
                 if (g_play_event_sink && !g_tap_speculating)
                 {
@@ -34107,7 +34107,7 @@ inline void ResolveNonbasicLandDamage(GameState& state, int controller, int mult
     for (int who = 0; who < static_cast<int>(state.players.size()); ++who)
     {
         const int amount = NonbasicLandDamage(state, who, multiplier);
-        state.players[who].life -= amount;
+        LoseLife(state, who, amount);
         RecordNoncombatDamageToPlayer(state, controller, who, amount);
         if (who != controller && amount > 0) { state.opponent_lost_life_this_turn = true; }
     }
@@ -34931,7 +34931,7 @@ inline void ApplyRadMill(GameState& state, int controller)
         // decay (see the zone-card placeholder-mask trap).
         if (d && !d->card.IsLand())
         {
-            p.life -= 1;
+            LoseLife(state, controller, 1);
             if (p.rad_counters > 0) { --p.rad_counters; }
         }
     }
@@ -35580,7 +35580,7 @@ inline void HellbentUpkeepResolve(GameState& state, int me, const CardParams& vp
             drawn_names += name.str();
         });
     }
-    ap.life -= vp.hellbent_upkeep_life_loss;
+    LoseLife(state, me, vp.hellbent_upkeep_life_loss);
     if (g_play_event_sink && !g_tap_speculating)
     {
         EmitPlayEvent(state.turn_number, "draw",
@@ -38891,7 +38891,7 @@ inline void RunDrawPingStack(GameState& state, std::vector<DrawPingItem>& st, co
         {
             const int idx = t.idx[it.slot];
             const CardDefinition* d = CardDatabase::Instance().LookupCached(state.battlefield[static_cast<std::size_t>(idx)].card);
-            state.players[opp].life -= d->params.draw_trigger_damage;   // "any target" -> face (fold)
+            LoseLife(state, opp, d->params.draw_trigger_damage);   // "any target" -> face (fold)
             state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp, d->params.draw_trigger_damage);
             ++pings;
             if (OpponentHasLost(state)) { return; }
@@ -42874,7 +42874,7 @@ inline int SpendSurplusOnDamageSinks(GameState& state, int controller, const Man
         if (!pay(c)) { SetPermTapped(state, controller, sink, false); continue; }
         // Shivan Gorge: "deals 1 damage to each opponent" -- once per head (2HG = x2, shared pool).
         const int dmg = d->params.tap_damage_each_opponent * gamesetup::OpponentHeads();
-        state.players[1 - controller].life -= dmg;
+        LoseLife(state, 1 - controller, dmg);
         state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(1 - controller, dmg);
         dealt += dmg;
         if (g_play_event_sink)
@@ -45106,7 +45106,7 @@ inline void PayAllCreaturesMinusXLife(GameState& state, int controller, const Ca
     if (n <= 0) { return; }
     Player& pl = state.players[static_cast<std::size_t>(controller)];
     const int before = pl.life;
-    pl.life -= n;
+    PayLife(state, controller, n);
     if (g_play_event_sink && !g_tap_speculating)
     {
         EmitPlayEvent(state.turn_number, "life",
@@ -46608,7 +46608,7 @@ inline bool ResolveCounterPing(GameState& state, int controller, int source_id, 
         }
         else
         {
-            state.players[t_player].life -= dmg;
+            LoseLife(state, t_player, dmg);
             if (!to_me) { state.opponent_lost_life_this_turn = true; }
             state.MarkPlayerDealtDamage(t_player, dmg);   // Needle Drop's damaged-this-turn: ANY damaged player
         }
@@ -48257,7 +48257,7 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
         {
             // "Each opponent" -- once per head (2HG = x2, shared pool).
             const int dmg = d->params.tap_damage_each_opponent * gamesetup::OpponentHeads();
-            state.players[1 - controller].life -= dmg;
+            LoseLife(state, 1 - controller, dmg);
             state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(1 - controller, dmg);
             if (g_play_event_sink)
             {
@@ -48404,7 +48404,7 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             // "Each opponent" (Scholar of Athreos) is per head, and its gain is "equal to the life
             // lost this way": ONE gain event of the whole amount (CR 119.10), via the helpers.
             const int amt = DrainLossPerActivation(d->params);
-            state.players[1 - controller].life -= amt;
+            LoseLife(state, 1 - controller, amt);
             state.opponent_lost_life_this_turn = true;
             if (DrainGainPerActivation(d->params) > 0)
             { GainLife(state, controller, DrainGainPerActivation(d->params)); }
@@ -53443,11 +53443,11 @@ inline void CrackleHitExtraTargets(GameState& state, int controller, int per_tar
         int bi = order[s];
         if (bi == CRACKLE_OPP_FACE2)   // 2HG second head: 5X more into the shared team pool
         {
-            state.players[1 - controller].life -= per_target_dmg;
+            LoseLife(state, 1 - controller, per_target_dmg);
             state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(1 - controller, per_target_dmg);
             continue;
         }
-        if (bi < 0) { state.players[controller].life -= per_target_dmg; continue; }   // self
+        if (bi < 0) { LoseLife(state, controller, per_target_dmg); continue; }   // self
         Permanent& cre = state.battlefield[bi];
         cre.damage += per_target_dmg;
         if (cre.damage >= cre.EffectiveToughness()) { dead.push_back(bi); }
@@ -53495,8 +53495,8 @@ inline bool CrackleApplyTargets(GameState& state, int controller, int per_target
     for (int t : targets)
     {
         if (t == CRACKLE_OPP_FACE || t == CRACKLE_OPP_FACE2)   // either head -> the shared team pool
-        { state.players[1 - controller].life -= per_target_dmg; hit_opp = true; }
-        else if (t == CRACKLE_SELF_FACE) { state.players[controller].life -= per_target_dmg; }
+        { LoseLife(state, 1 - controller, per_target_dmg); hit_opp = true; }
+        else if (t == CRACKLE_SELF_FACE) { LoseLife(state, controller, per_target_dmg); }
         else if (t >= 0 && t < static_cast<int>(state.battlefield.size()))
         {
             Permanent& cre = state.battlefield[t];
@@ -59387,7 +59387,7 @@ inline void PayCyclingLife(GameState& state, int controller, const CardDefinitio
     if (n <= 0) { return; }
     Player& pl = state.players[static_cast<std::size_t>(controller)];
     const int before = pl.life;
-    pl.life -= n;
+    PayLife(state, controller, n);
     if (g_play_event_sink && !g_tap_speculating)
     {
         EmitPlayEvent(state.turn_number, "life",
@@ -59463,7 +59463,7 @@ inline void FireCycleWatchers(GameState& state, int controller)
         const int dmg    = wd->params.cycle_trigger_damage_each_opponent
                              * gamesetup::OpponentHeads();
         const int before = state.players[opp].life;
-        state.players[opp].life -= dmg;
+        LoseLife(state, opp, dmg);
         state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp, dmg);
         if (g_play_event_sink && !g_tap_speculating)
         {
@@ -62328,7 +62328,7 @@ inline bool FloatLandBeforeSacrifice(GameState& state, int controller, int idx, 
     else if (pain_land && KarooFloatPainlandOwedOn() && FloatLineOwedColour(state, controller, *d, p))
     {
         pain_paid = d->params.tap_self_damage;   // KarooBounceFloatable refused an armed damage-event board
-        state.players[controller].life -= pain_paid;
+        LoseLife(state, controller, pain_paid);
     }
     else if (plain_c) { state.floating_mana.Add(Color::Colorless, 1); }
     else if (!FloatLineOwedColour(state, controller, *d, p))
@@ -64688,7 +64688,7 @@ inline void PerformFetch(GameState& state, int controller_index,
     // CR 603.3: a put permanent's draw triggers wait for this search's "then shuffle" (SearchPutTriggerScope).
     SearchPutTriggerScope trigger_scope(state);
     Player& ap = state.players[controller_index];
-    ap.life -= 1;   // pay 1 life (irrelevant vs a passive opponent, but faithful)
+    PayLife(state, controller_index, 1);   // pay 1 life (irrelevant vs a passive opponent, but faithful)
     // "Sacrifice this land" is the OTHER half of the activation cost, and it is a real sacrifice
     // even though this engine collapses the fetchland's own battlefield stay to nothing (see the
     // card's bracket note: it never enters, so it never taps). A sacrifice-watcher must still see

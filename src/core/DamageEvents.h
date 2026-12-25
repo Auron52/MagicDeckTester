@@ -202,14 +202,14 @@ inline void ArmedManaTap(GameState& s, int ctrl, Permanent& p, int pain)
     {
         // The cost was checked before activation. It cannot be prevented and records NO pain;
         // the land mark remains, so Manabarbs still observes this mana tap.
-        s.players[ctrl].life -= pain;
+        PayLife(s, ctrl, pain);
         p.mana_tap_mark = m;
         return;
     }
     if (pain > 0 && !WonLocked(s))
     {
         if (PurityProtects(s, ctrl)) { m |= kMarkPrevented; }
-        else                         { s.players[ctrl].life -= pain; }
+        else                         { LoseLife(s, ctrl, pain); }
         const int tot = std::min(kMarkPainMax, (m >> kMarkPainShift) + pain);
         m = static_cast<std::uint8_t>((m & 3u) | (tot << kMarkPainShift));
     }
@@ -309,7 +309,7 @@ inline int DealDamageEvent(GameState& s, int src_ctrl, bool src_is_creature, boo
         }
         else
         {
-            s.players[src_ctrl].life -= to_self;
+            LoseLife(s, src_ctrl, to_self);
             s.MarkPlayerDealtDamage(src_ctrl, to_self, combat);
             dealt += to_self;
             Log(s, "lifeloss", std::string("🩸 ") + src + " deals " + std::to_string(to_self)
@@ -318,7 +318,7 @@ inline int DealDamageEvent(GameState& s, int src_ctrl, bool src_is_creature, boo
     }
     if (to_opp > 0)
     {
-        s.players[opp].life -= to_opp;
+        LoseLife(s, opp, to_opp);
         // "The opponent lost life" is the ACTIVE player's opponent: a source of the other duel side (a Manabarbs /
         // Spellshock projection) hitting the active player is not that (WP7). Every goldfish source is ours: unchanged.
         if (opp != s.active_player_index) { s.opponent_lost_life_this_turn = true; }
@@ -414,7 +414,7 @@ inline void FlushDamageEvents(GameState& s)
                     if (e.prevented) { g.push_back(e.pain); }
                     else
                     {
-                        s.players[ctrl].life -= e.pain;
+                        LoseLife(s, ctrl, e.pain);
                         for (int k = 0; k < tam; ++k) { g.push_back(e.pain); }
                     }
                 }

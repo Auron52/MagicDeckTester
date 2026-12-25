@@ -5621,7 +5621,7 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
                                     hurts ? def->params.tap_self_damage : 0);
             }
             else if (hurts)
-            { state.players[active].life -= def->params.tap_self_damage; }
+            { LoseLife(state, active, def->params.tap_self_damage); }
             // Deathrite Shaman: the tap exiles a graveyard land (eligibility guaranteed one).
             // Remember which slot so a failed branch re-inserts it exactly (byte-identical undo).
             // gy_exiled_card is lazy (std::optional): a plain `Card` here default-constructs an
@@ -7695,7 +7695,7 @@ static bool TapForCostBacktrackTop(GameState& state, const ManaCost& cost,
             // gain to a loss (and sets opponent_lost_life_this_turn) exactly as the real solve would.
             if (e.drip_life > 0) { OpponentGainsLife(state, hit_active, e.drip_life); }
             // Painland tap damage, as the solve's aggregate (see the tap loop's note above).
-            if (e.self_life > 0) { state.players[hit_active].life -= e.self_life; }
+            if (e.self_life > 0) { LoseLife(state, hit_active, e.self_life); }
             // Aether Hub {E}: same aggregate replay -- without it a cached coloured-Hub tap never
             // paid its energy, leaving the Hub an unmetered rainbow source on the hit world.
             // MTG_ENERGY_REFUND=0 also suppresses this half (one-binary isolation hatch).
