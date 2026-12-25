@@ -2436,6 +2436,12 @@ void GameEngine::ResolveStack(GameState& state)
         // changed.
         // WP-S0 census (logging only): the point after the active side's spell is put on the stack, and -- below, once
         // it was not countered -- the enters-trigger point of a creature spell with its own enters trigger.
+        // THE COMMIT-TIME BECOMES-THE-TARGET POINT (SpellEffects.h SpellTargetsBecomeTargets; review of duel sweep 2,
+        // finding 1): a spell's "becomes the target" triggers (a Phantasmal Image copy's sacrifice) resolve above it, so
+        // they happen BEFORE the after-cast window and the control-mode counter below can counter it. A targeted Image is
+        // sacrificed whether or not the spell then resolves; the entry's departed targets are made illegal. A no-op
+        // without an Image copy on the battlefield (every goldfish board but Merfolk's, whose spells never target one).
+        if (entry.type == StackEntry::EntryType::Spell) { SpellTargetsBecomeTargets(state, entry, *def); }
         const bool census_spell = duelcensus::On() && entry.type == StackEntry::EntryType::Spell && !entry.is_copy
                                && entry.controller_index == state.active_player_index;
         if (census_spell) { duelcensus::Note(state, duelcensus::Ev::Cast, duelcensus::EvArgs{ &entry.source, 0, 1, nullptr }); }

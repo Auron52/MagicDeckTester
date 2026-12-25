@@ -2466,6 +2466,11 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
         remap_now = yo.remap_spell_targets;
         std::vector<int> departed;
         if (yo.pay_active) { yo.pay_active(g); }
+        // The option's becomes-the-target triggers resolve above it, before X's answer (Option::target_numbers): a
+        // targeted Phantasmal Image copy is sacrificed even when X then counters the option. A departure shifts the
+        // battlefield, so the window's spell (AfterCast / EtbTrigger) re-finds its index targets by card number.
+        for (int n : yo.target_numbers)
+        { if (PermanentBecomesTarget(g, n)) { remap_now = true; } }
         bool y_countered = false;
         const Option* x_after = nullptr;   // an answer the action's resolution hands to X (the Chain Lightning copy back)
         if (x > 0)

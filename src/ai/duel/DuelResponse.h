@@ -93,6 +93,12 @@ struct Option
     // A Chain Lightning copy (either side's): the player, an index of the ACTIVE state, whose side the copy damages (who
     // may continue the chain); -1 for every other option. Read by the driver only (PrioritySite::chain_next).
     int chain_hit = -1;
+    // A responder's option: the permanents it TARGETS, as card numbers in the ACTIVE state (review of duel sweep 2,
+    // finding 1). Their "becomes the target" triggers (a Phantasmal Image copy's sacrifice: PermanentBecomesTarget) go on
+    // the stack above the option and resolve before any answer to it, so the driver runs them right after pay_active --
+    // before the active side's answer -- and a countered Bolt at an Image still sacrifices it. The option's own resolve
+    // keeps its resolution-time check (then a no-op). Empty = it targets no permanent.
+    std::vector<int> target_numbers;
 };
 
 // THE RESPONDER'S CHOICES AT RESOLUTION (WP-C2; docs/design/duel-review-set1-plan.md). Some actions carry a decision
