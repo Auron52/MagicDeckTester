@@ -83,9 +83,12 @@ int CountCasts(const std::vector<Action>& acts, const std::string& name)
     return n;
 }
 
-bool HasLandPlay(const std::vector<Action>& acts)
+// The land drop is not a CollectActions action (Action::Kind::PlayLand is only a breakpoint record): the plan
+// enumeration's land axis carries it as Plan::land_to_play. So "the land drop stays" is read off the plan menu.
+bool HasLandPlan(const GameState& s)
 {
-    return std::any_of(acts.begin(), acts.end(), [](const Action& a) { return a.kind == Action::Kind::PlayLand; });
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true);
+    return std::any_of(plans.begin(), plans.end(), [](const TurnSolver::Plan& p) { return !p.land_to_play.empty(); });
 }
 
 void PResolveStack(GameState& st)
@@ -229,12 +232,12 @@ TEST_CASE("P11 CollectActions: a cast-locked player is offered no cast; the land
     const std::vector<Action> open = TurnSolver::CollectActionsForTest(s, true);
     REQUIRE(CountCasts(open, "Llanowar Elves") >= 1);
     REQUIRE(CountCasts(open, "Saproling Migration") >= 1);
-    REQUIRE(HasLandPlay(open));
+    REQUIRE(HasLandPlan(s));
     ApplyCastLock(s, 0, false, false);
     const std::vector<Action> locked = TurnSolver::CollectActionsForTest(s, true);
     CHECK(CountCasts(locked, "Llanowar Elves") == 0);
     CHECK(CountCasts(locked, "Saproling Migration") == 0);
-    CHECK(HasLandPlay(locked));
+    CHECK(HasLandPlan(s));
     // The OPPONENT's lock does not touch our casts.
     GameState t = PState();
     PAdd(t, "Forest", 50);

@@ -195,9 +195,11 @@ TEST_CASE("kicker: inert for every card without a kicker")
     // differs only in kicked_enters_with_plus_counters -- no target, so a `kicked=` naming the mode is complete.
     // Shattering Pulse (control decks P1a) is the sixth: its MANA BUYBACK {3} is modelled as a kicker face
     // (kicker_is_buyback); the face carries the same "FV<n>" destroy pin as the unkicked cast, so a `kicked=` naming
-    // the mode still leaves the target on the cast's own pin key. Orim's Chant (control decks P11) is the seventh: its
-    // kicked face adds "creatures can't attack this turn" to the same player target (no new target), so a `kicked=`
-    // naming the mode is complete (census merged at the control-deck pre-merge).
+    // the mode still leaves the target on the cast's own pin key.
+    // Orim's Chant (control decks P11) is the seventh (census merged at the control-deck pre-merge): its kicked face adds
+    // kicked_creatures_cant_attack_this_turn; the target PLAYER rides Action::player_target on both faces and LineSpec
+    // has no player-target key, so a `kicked=` names the mode but not the target (the same gap every player-target cast
+    // has in a --line spec today).
     int with_kicker = 0;
     for (const auto& name : CardDatabase::Instance().AllNames())
     {
@@ -212,6 +214,7 @@ TEST_CASE("kicker: inert for every card without a kicker")
     CHECK(Def("Saproling Migration").params.kicker_cost.has_value());
     CHECK(Def("Tide Shaper").params.kicker_cost.has_value());
     CHECK(Def("Silvergill Adept").params.kicker_cost.has_value());
+    CHECK(Def("Orim's Chant").params.kicker_cost.has_value());
 }
 
 TEST_CASE("kicker: ManaCost::PlusAdditionalCost adds, and refuses a cost it cannot add")
