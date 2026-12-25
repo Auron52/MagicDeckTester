@@ -83125,7 +83125,8 @@ static void LinePayStatedSteps(const GameState& s, const Card* cur, std::vector<
         p.controller_index = act;
         p.owner_index = act;
         p.entered_this_turn = true;
-        if (land) { p.tapped = d.params.enters_tapped || d.params.etb_pay_life_to_untap > 0; }   // (a shock: declined)
+        // The board's own entry rule (a Gate under Gond Gate enters untapped); a shock's life is declined (pessimistic).
+        if (land) { p.tapped = LandWouldEnterTapped(s, d, /*allow_pay_life=*/false, act); }
         return p;
     };
     // 1. the bound sequence's hand casts after the current one
@@ -83210,10 +83211,16 @@ static void LinePayStatedSteps(const GameState& s, const Card* cur, std::vector<
             out.push_back(std::move(st));
             return true;
         }
+        // By name: an untapped permanent of ours first, else a tapped one (the payment being checked may be what
+        // tapped it: the walk then strands on it and the backtracker re-chooses), else one a step puts there.
+        const Permanent* tapped_match = nullptr;
         for (const Permanent& p : s.battlefield)
         {
-            if (p.controller_index == act && p.card.m_name.str() == it.name && !p.tapped) { num = p.card.m_number; return true; }
+            if (p.controller_index != act || p.card.m_name.str() != it.name) { continue; }
+            if (!p.tapped) { num = p.card.m_number; return true; }
+            if (tapped_match == nullptr) { tapped_match = &p; }
         }
+        if (tapped_match != nullptr) { num = tapped_match->card.m_number; return true; }
         for (const StatedStep& st : out)
         { if (st.enters && st.perm.card.m_name.str() == it.name) { num = st.perm.card.m_number; return true; } }
         return false;
@@ -83300,6 +83307,8 @@ static void LinePayStatedSteps(const GameState& s, const Card* cur, std::vector<
 // strand runs the line backtracker over the caller's line plus these records, LinePayProbe.cpp HookA).
 static bool LinePayWalkStated(const GameState& walk_from, const std::vector<StatedStep>& steps, bool record)
 {
+    std::optional<linepay::DemandScope> ds;   // the kind-3 LiveState the WalkFrame below records under (as LinePayWalkRest)
+    if (record) { ds.emplace(); }
     PayScratch scratch(walk_from);
     GameState& cp = scratch.Board();
     std::optional<linepay::WalkFrame> wf;
