@@ -9284,6 +9284,19 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 return cast_in(live);
             };
             const PaidExileCastScope chandra_host(&chandra_cast);
+            // P18 (Chandra Ablaze): a discard-bearing loyalty action carries its pins like a TapDiscardAbility -- the
+            // "@tda/..." target + Monument modes, the discarded card, the madness answer. Installed ONLY for such an
+            // action (every other loyalty ability sees exactly the scopes it saw before).
+            const bool p18_tda = a.tutor_target.str().rfind("@tda/", 0) == 0;
+            std::optional<TapDiscardPinScope> _tda_pin;
+            std::optional<ActivationDiscardPinScope> _discard_pin;
+            std::optional<MadnessHostScope> _mh;
+            if (p18_tda)
+            {
+                _tda_pin.emplace(&a.tutor_target.str());
+                _discard_pin.emplace(&a.discard_name.str());
+                _mh.emplace(&MadnessPayer(), MadnessPinOf(a));
+            }
             ApplyLoyaltyAbility(state, state.active_player_index, a.sac_source_id, a.loyalty_ability,
                                 a.enchant_target, a.tutor_target, a.ponder_keep == 1, a.chosen_x - 1);
             log_loyalty_if_fired(b, a.loyalty_ability);
