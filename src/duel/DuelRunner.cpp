@@ -2436,11 +2436,17 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
     // The pair (y, x) on state g (y, x 1-based; 0 = pass). Returns whether the window's spell is countered.
     // WP10c: `added` receives the projections the pair put onto X's battlefield (see RespCtx::added_perms), `x_dmg` the
     // life X lost to Y's action (RespCtx::x_window_dmg).
+    // Whether the Chain Lightning copy of the pair last applied FIZZLED (opresp::t_chain_copy_resolved; review of duel
+    // sweep 2, finding 3): Y's copy, or X's copy back. A fizzled copy does not resolve, so nobody copies it on: X's copy
+    // back is not made, and the window passes the chain to nobody (as the executor's ContinueChainLightning is skipped).
+    bool y_copy_fizzled = false, x_copy_fizzled = false;
     auto apply_pair = [&](GameState& g, int y, int x, std::vector<std::pair<int, bool>>* added = nullptr,
                           int* x_dmg = nullptr) -> bool
     {
         remap_now = false;
         drop_now.clear();
+        y_copy_fizzled = false;
+        x_copy_fizzled = false;
         if (y == 0) { return false; }
         std::vector<int> before;
         if (added != nullptr)
@@ -2489,15 +2495,19 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
         {
             const int life0 = g.players[0].life;
             drop_now = yo.drop_spell_targets;
+            opresp::t_chain_copy_resolved = -1;
             if (yo.resolve_with_departures) { yo.resolve_with_departures(g, departed); }
             else if (yo.resolve) { yo.resolve(g); }
+            y_copy_fizzled = opresp::t_chain_copy_resolved == 0;
             if (x_dmg != nullptr && g.players[0].life < life0) { *x_dmg += life0 - g.players[0].life; }
             spell_countered = site.window == duelhook::Window::AfterCast && site.spell != nullptr
                            && yo.counter != Option::Counter::None;
-            if (x_after != nullptr)
+            if (x_after != nullptr && !y_copy_fizzled)   // a fizzled copy hands nobody the chain (CR 608.2b)
             {
+                opresp::t_chain_copy_resolved = -1;
                 if (x_after->pay_active) { x_after->pay_active(g); }
                 if (x_after->resolve) { x_after->resolve(g); }
+                x_copy_fizzled = opresp::t_chain_copy_resolved == 0;
             }
         }
         (void)SbaKillDeadCreatures(g, "a duel response");
@@ -2829,12 +2839,14 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
     if (chain_copy)
     {
         // Who may continue the chain (PrioritySite::chain_next): the side the LAST copy hit, unless that is X, whose
-        // copy-back was its answer here (taken or declined), or the copy was countered.
-        int next = yo.chain_hit;
+        // copy-back was its answer here (taken or declined), or the copy was countered, or the last copy FIZZLED (its
+        // target gone: it did not resolve, so nobody may copy it -- the executor's -1; y_copy_fizzled / x_copy_fizzled
+        // from the real application just above).
+        int next = y_copy_fizzled ? -1 : yo.chain_hit;
         if (res.x > 0)
         {
             const Option& xo = answers[static_cast<std::size_t>(res.y - 1)][static_cast<std::size_t>(res.x - 1)];
-            if (xo.resolves_after) { next = xo.chain_hit; }
+            if (xo.resolves_after) { next = y_copy_fizzled || x_copy_fizzled ? -1 : xo.chain_hit; }
             else if (xo.counters_answered) { next = -1; }
         }
         site.chain_next = next == s.active_player_index ? -1 : next;

@@ -140,4 +140,10 @@ bool PayGenericActive(GameState& active, int n);
 unsigned ChainCopyWindows(const GameState& own, const std::vector<Card>& other_mainboard);
 void ChainCopyMenu(const duelresp::MenuCtx& c, const CardDefinition& def, std::vector<duelresp::Option>& out);
 void ChainCopyBacks(const GameState& active, const CardDefinition& def, std::vector<duelresp::Option>& out);
+// Did the last Chain Lightning copy resolved on this thread (a ChainCopyMenu / ChainCopyBacks option's resolve) resolve?
+// 1 yes, 0 it FIZZLED (its only target was illegal on resolution -- a Phantasmal Image copy sacrificed as it became the
+// target, a creature that left: CR 608.2b), -1 no copy since the driver's reset. A fizzled copy does not resolve, so
+// nobody may copy it on (the chain ends there: the executor's ContinueChainLightning is skipped the same way). The
+// driver (DuelRunner GenericWindow) resets it before a copy's resolve and reads it after.
+inline thread_local int t_chain_copy_resolved = -1;
 }  // namespace opresp
