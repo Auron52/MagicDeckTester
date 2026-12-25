@@ -264,6 +264,13 @@ struct StackEntry
     // sizeof(StackEntry) stays 384 -- DuelWire.cpp's static_assert.)
     std::int8_t         browbeat_flip = 0;   // Browbeat's searched pre-ping sub-decision (Action::browbeat_flip via
                                         // the CastRiders rider), read by EffectHandler::ResolveDrawSpell.
+    std::int8_t         untap_pin     = 0;   // P22: the searched untap set of this spell's untap_lands_on_resolve
+                                        // (Action::untap_pin via CastRiders; Frantic Search / Snap), stamped by
+                                        // the executor's cast site and read by EffectHandler's ResolveDrawSpell /
+                                        // ResolveRemoval through ResolveUntapLandsOnResolve (the rollout twin is
+                                        // apply_one's rider). 0 = the yield-order pick. Placed in the int8 run after
+                                        // browbeat_flip, in the padding before `modal` (sizeof(StackEntry) expected
+                                        // unchanged at 424 -- DuelWire.cpp's static_assert checks it).
     ModalPlan           modal;                      // P4: a modal_modes card's chosen modes + per-mode targets
                                         // (Action::modal via the CastRiders rider), stamped by the executor's cast
                                         // site and resolved by EffectHandler through ResolveModalSpell (the rollout

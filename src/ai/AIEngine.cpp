@@ -11992,6 +11992,7 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     if (def->params.modal_choose_n > 0 && riders.draw_target > 0) { entry.modal_opp_draw_picks = riders.draw_target; }
     // Browbeat's pre-ping sub-decision (Action::browbeat_flip); the rollout twin passes apply_one's rider.
     if (riders.browbeat_flip != 0) { entry.browbeat_flip = riders.browbeat_flip; }
+    entry.untap_pin = riders.untap_pin;   // P22: the searched untap set (0 = the yield-order pick)
     entry.dies_tuck = riders.dies_tuck;   // Ilharg's death "may" for this spell's resolution (legend-rule loser)
     entry.legend_keep = riders.legend_keep;   // the CR 704.5j keep for this spell's resolution (I5b item 4)
     if (riders.trick_redirect != 0) { entry.trick_redirect = riders.trick_redirect; }   // Spellskite
@@ -12501,10 +12502,14 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         // and lets the rest of the turn spend it. Lockstep twins in ApplyPlanDirect's cast branch
         // and SubsetPayableSequential -- all four worlds tap ahead or none do, or the executor
         // realises a different board than the plan priced ([fd-diverge]).
-        if (def->params.etb_untap_lands > 0)
+        // P22: keyed on the ACTION-level refund (CastLandUntapRefund): the card's own untap (etb_untap_lands, or
+        // untap_lands_on_resolve on Frantic Search / Snap) unless a rider counters it, plus a Rewind / Unwind rider's.
+        // == def->params.etb_untap_lands for every deck before P22 (byte-identical).
+        if (const int untap_refund = CastLandUntapRefund(def, riders.remand_by, riders.remand_chain_by);
+            untap_refund > 0)
         {
             _tau.Run(state, state.active_player_index, [&] {
-                EtbUntapTapAheadIntoFloat(state, state.active_player_index, def->params.etb_untap_lands,
+                EtbUntapTapAheadIntoFloat(state, state.active_player_index, untap_refund,
                                           ColoredPipReserveMask(def->card.m_mana_cost),
                                           &def->card.m_mana_cost, &g_line_unpaid_cost);
             });
@@ -13030,7 +13035,7 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         Card remand_card;
         const std::size_t before_draw =
             CastAndResolveRemand(state, state.active_player_index, *remand_def, m_exec_post_combat,
-                                 remand_countered, remand_x_card, &remand_card);
+                                 remand_countered, remand_x_card, &remand_card, riders.untap_pin);   // P22 pin
         m_last_cast_remanded = true;
         if (m_logger)
         {

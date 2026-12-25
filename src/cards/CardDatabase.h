@@ -5605,6 +5605,16 @@ struct CardParams
     // that distinction is the whole deck: the untapped lands must be re-tappable so a blink loop
     // nets mana. 0 = no such trigger.
     int etb_untap_lands = 0;
+    // P22 (control-decks batch 5, shared core C1): "Untap up to N lands." as an instant's own RESOLUTION clause --
+    // Rewind 4, Unwind 3, Snap 2, Frantic Search 3. Resolved in both worlds by ResolveUntapLandsOnResolve
+    // (SpellEffects.h) ONLY when the spell resolves: the goldfish counter rider (CastAndResolveRemand), the
+    // single-target bounce resolution (Snap: inside the CR 608.2b legality branch) and the draw-spell resolution
+    // (Frantic Search, after its discard). A countered or fizzled spell untaps nothing. WHICH lands come back is a
+    // SEARCHED axis (Action::untap_pin), folded by land identity class. Every MANA-REFUND reader reads the one
+    // predicate LandUntapRefund below (or the action-level CastLandUntapRefund), never this field directly; the
+    // ETB-trigger readers stay on etb_untap_lands. The loader refuses it on any other template (fail closed: a
+    // template with no resolution site would silently never untap). 0 = none (every card before P22).
+    int untap_lands_on_resolve = 0;
 
     // Land Auras (Wild Growth / Fertile Ground / Overgrowth / Trace of Abundance): "Enchant land.
     // Whenever enchanted land is tapped for mana, its controller adds an additional <X>."
@@ -6727,6 +6737,20 @@ struct CardParams
     bool cant_block = false;
     bool aura_grants_cant_block = false;
 };
+
+// P22 THE LAND-UNTAP REFUND PREDICATE (control-decks batch 5, shared core C1): how many lands a card's own arrival or
+// resolution untaps -- Cloud of Faeries / Peregrine Drake's ETB trigger (etb_untap_lands) or an instant's resolution
+// clause (untap_lands_on_resolve: Rewind, Unwind, Snap, Frantic Search). A card never carries both (the loader
+// refuses it), so this is whichever one it has. EVERY site that reads the untap as a MANA REFUND -- the enumerator's
+// supply bounds, the sequential payability walks, the cast-site tap-ahead, the rider eligibility -- reads THIS, so
+// the two halves cannot drift. Sites that read etb_untap_lands as an ETB TRIGGER (the flicker-loop recognisers, a
+// blink payload's re-fire, FireOwnEtbTriggers, EldraziFlickerProvider's routing) stay on the field. With
+// untap_lands_on_resolve == 0 (every card before P22) this IS etb_untap_lands, so every existing deck is byte-identical
+// at every site that moved onto it.
+inline int LandUntapRefund(const CardParams& p)
+{
+    return p.etb_untap_lands > p.untap_lands_on_resolve ? p.etb_untap_lands : p.untap_lands_on_resolve;
+}
 
 // A BLOCKING-ONLY param key (CardParams::kEv* block; defined in CardDatabase.cpp).
 bool IsBlockingOnlyParamKey(const std::string& k);

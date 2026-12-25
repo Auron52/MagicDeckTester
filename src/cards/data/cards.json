@@ -17136,6 +17136,23 @@
    }
   },
   {
+   "name": "Snap",
+   "mana_cost": "{1}{U}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Return target creature to its owner's hand. Untap up to two lands. [SINGLE-TARGET CREATURE BOUNCE + UNTAP ON RESOLVE (P22). The bounce is Boomerang's route (bounce_target_permanent, the shared BounceTargetLegal helper) narrowed by its creature targeting (BounceScopeOf: bounce_target_permanent + targeting creature -> BounceScope::AnyCreature): any creature on either side, an animated land included (a token ceases to exist, CR 111.7; Auras fall off and are swept; a stolen creature goes to its OWNER). The target is a SEARCHED axis (one variant per identity class). Re-checked on resolution: an illegal target means Snap does not resolve and untaps nothing (CR 608.2b). Then untap_lands_on_resolve 2. 'Up to' N is taken in full over OUR tapped lands (an untapped land of ours is never worse in goldfish; untapping an opponent's land only helps them: both dominance folds). WHICH lands come back is SEARCHED (Action::untap_pin, CollectActions' P22 untap pass): candidate 0 is the yield-order pick (EtbUntapLands, highest per-tap yield first), each alternative a different per-class untap set over the lands really tapped at resolution, folded by land identity class (SacLandTwins twins are interchangeable: a sound fold), priced one decision unit per twin (inert at an unlimited budget). The cast-site tap-ahead banks still-untapped lands into the float first (CastLandUntapRefund), so the untap is used in full; the planner's walks and supply bounds credit the refund through the one predicate LandUntapRefund / CastLandUntapRefund. GOLDFISH: targets a scheduled opponent blocker or our own Saproling token (+1 mana under an instant-imprinted Anvil); never cast with no creature. DUEL: Sink into Stupor's instant-bounce menu (end step, after attackers) against the active side's creatures (the scope-aware filter). DEFERRED duel half (W3-r45): the untap on a duel resolution (projections + owner mirror), and the windows Sink lacks (shared with Sink / Boomerang); the human viewer's untap chooser (disclosed gap shared with Cloud of Faeries).]",
+   "template": "removal",
+   "parameters": {
+    "targeting": "creature",
+    "bounce_target_permanent": true,
+    "allow_self_target": true,
+    "untap_lands_on_resolve": 2
+   }
+  },
+  {
    "name": "Dark Ritual",
    "mana_cost": "{B}",
    "types": [
@@ -18113,6 +18130,22 @@
    "parameters": {
     "draw": 2,
     "post_draw_discard": 2
+   }
+  },
+  {
+   "name": "Frantic Search",
+   "mana_cost": "{2}{U}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Draw two cards, then discard two cards. Untap up to three lands. [DRAW 2 / DISCARD 2 + UNTAP ON RESOLVE (P22). The draw/discard is Careful Study's shape (draw 2, post_draw_discard 2): the two discards are a SEARCHED put-back choice fan over the post-draw hand, sent through the shared discard hook; human play picks them through the discard prompt. Then untap_lands_on_resolve 3, the last clause of the resolution, before the draw breakpoint's re-solve (which can spend the lands). 'Up to' N is taken in full over OUR tapped lands (an untapped land of ours is never worse in goldfish; untapping an opponent's land only helps them: both dominance folds). WHICH lands come back is SEARCHED (Action::untap_pin, CollectActions' P22 untap pass): candidate 0 is the yield-order pick (EtbUntapLands, highest per-tap yield first), each alternative a different per-class untap set over the lands really tapped at resolution, folded by land identity class (SacLandTwins twins are interchangeable: a sound fold), priced one decision unit per twin (inert at an unlimited budget). The cast-site tap-ahead banks still-untapped lands into the float first (CastLandUntapRefund), so the untap is used in full; the planner's walks and supply bounds credit the refund through the one predicate LandUntapRefund / CastLandUntapRefund. Under one instant-imprinted Semblance Anvil it costs {U} and nets +2 mana. Instant timing: our main phases in goldfish. DUEL: our own turn resolves through the same executor path (the untap included). DEFERRED duel half: the opponent's end-step cast (its discard pair is searched only by W3-X; the untap there by W3-r45); the human viewer's untap chooser (disclosed gap shared with Cloud of Faeries).]",
+   "template": "draw_spell",
+   "parameters": {
+    "draw": 2,
+    "post_draw_discard": 2,
+    "untap_lands_on_resolve": 3
    }
   },
   {
@@ -19433,6 +19466,40 @@
    "template": "counter_spell",
    "parameters": {
     "counters_target_spell_to_graveyard": true
+   }
+  },
+  {
+   "name": "Rewind",
+   "mana_cost": "{2}{U}{U}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Counter target spell. Untap up to four lands. [HARD COUNTER + UNTAP ON RESOLVE (P22: counters_target_spell_to_graveyard, untap_lands_on_resolve 4). Both clauses happen only when Rewind RESOLVES (CR 608.2): a countered Rewind untaps nothing; against a spell that can't be countered it still resolves and untaps. 'Up to' N is taken in full over OUR tapped lands (an untapped land of ours is never worse in goldfish; untapping an opponent's land only helps them: both dominance folds). WHICH lands come back is SEARCHED (Action::untap_pin, CollectActions' P22 untap pass): candidate 0 is the yield-order pick (EtbUntapLands, highest per-tap yield first), each alternative a different per-class untap set over the lands really tapped at resolution, folded by land identity class (SacLandTwins twins are interchangeable: a sound fold), priced one decision unit per twin (inert at an unlimited budget). The cast-site tap-ahead banks still-untapped lands into the float first (CastLandUntapRefund), so the untap is used in full; the planner's walks and supply bounds credit the refund through the one predicate LandUntapRefund / CastLandUntapRefund. GOLDFISH: the passive opponent casts nothing, so the only target is one of OUR own spells -- the self-target rider (Action::remand_by) on another hand cast, ONE combined bill, resolved by the shared CastAndResolveRemand (X to its graveyard, then the untap); usually dominated, a legal line the search evaluates (with an instant-imprinted Semblance Anvil it costs {U}{U} and nets +2). DUEL: a searched hard counter in the after-cast counter menu and the own-turn answer menu (CtrKind::Hard). DEFERRED duel half (W3-r45): the untap on a duel resolution (our lands' projections in the opponent's state and the owner-state mirror) -- in the duel Rewind is a plain hard counter today; and the human viewer's untap chooser (a disclosed gap shared with Cloud of Faeries: a human gets the yield-order pick).]",
+   "template": "counter_spell",
+   "parameters": {
+    "counters_target_spell_to_graveyard": true,
+    "untap_lands_on_resolve": 4
+   }
+  },
+  {
+   "name": "Unwind",
+   "mana_cost": "{2}{U}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Counter target noncreature spell. Untap up to three lands. [HARD COUNTER OF A NONCREATURE SPELL + UNTAP ON RESOLVE (P22 + W1-10 C2: counters_target_spell_to_graveyard; counter_target_spell_types [\"Card\",\"-Creature\"] read by the shared CounterTargetTypeOk through DigFilterMatches at both counter legality predicates -- an artifact creature spell is a creature spell, never a target; untap_lands_on_resolve 3). Both clauses happen only when Unwind RESOLVES: countered or fizzled, nothing untaps. 'Up to' N is taken in full over OUR tapped lands (an untapped land of ours is never worse in goldfish; untapping an opponent's land only helps them: both dominance folds). WHICH lands come back is SEARCHED (Action::untap_pin, CollectActions' P22 untap pass): candidate 0 is the yield-order pick (EtbUntapLands, highest per-tap yield first), each alternative a different per-class untap set over the lands really tapped at resolution, folded by land identity class (SacLandTwins twins are interchangeable: a sound fold), priced one decision unit per twin (inert at an unlimited budget). The cast-site tap-ahead banks still-untapped lands into the float first (CastLandUntapRefund), so the untap is used in full; the planner's walks and supply bounds credit the refund through the one predicate LandUntapRefund / CastLandUntapRefund. GOLDFISH: the only target is one of our own noncreature spells -- the self-target rider on another hand cast, one combined bill, CastAndResolveRemand counters it and untaps. DUEL: a searched hard counter (type-filtered) in the after-cast counter menu and the own-turn answer menu. DEFERRED duel half (W3-r45): the untap on a duel resolution (projections + owner mirror); and the human viewer's untap chooser (disclosed gap shared with Cloud of Faeries).]",
+   "template": "counter_spell",
+   "parameters": {
+    "counters_target_spell_to_graveyard": true,
+    "counter_target_spell_types": [
+     "Card",
+     "-Creature"
+    ],
+    "untap_lands_on_resolve": 3
    }
   },
   {

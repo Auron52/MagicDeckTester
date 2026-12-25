@@ -821,7 +821,7 @@ ManaPool PoolFromJson(const json& j)
 #define MTG_SE_INTS(X) X("enchant_target", enchant_target, 0) X("attach_equip_id", attach_equip_id, 0)               \
     X("trick_redirect", trick_redirect, 0) X("dies_tuck", dies_tuck, 0) X("legend_keep", legend_keep, 0)                \
     X("scry_pin", scry_pin, -1) X("browbeat_flip", browbeat_flip, 0) X("modal_opp_draw_picks", modal_opp_draw_picks, 0) \
-    X("player_target", player_target, 0)
+    X("player_target", player_target, 0) X("untap_pin", untap_pin, 0)   /* P22 */
 #define MTG_SE_BOOLS(X) X("flashback", cast_with_flashback, false) X("from_hand", cast_from_hand, true)                \
     X("awaken", awaken, false) X("bestow", bestow, false) X("evoke", evoke, false)                                   \
     X("face_up", face_up_on_resolve, false) X("haste_from_mana", haste_from_mana, false) X("copy", is_copy, false)   \
@@ -905,6 +905,7 @@ void ClearPrivateStackRiders(StackEntry& e)
     e.legend_keep = 0;
     e.scry_pin = -1;
     e.browbeat_flip = 0;
+    e.untap_pin = 0;   // P22: the caster's private untap pick (its search's pin), like the other riders above
 }
 
 json PublicStackEntryToJson(const GameState& s, const StackEntry& e)

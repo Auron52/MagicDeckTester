@@ -2877,8 +2877,11 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
                     // replays it). [Partial: only the windows Sink has (end step, after attackers), and only the
                     // active side's permanents -- our own (resolve_owner) and the draw-step / begin-combat windows are
                     // the deferred duel half; see the card's oracle bracket.]
-                    if (p.controller_index != 0 || (p.card.IsLand() && !d->params.bounce_target_permanent)
-                        || !SpellCanTargetPermanent(X, 1, p)) { continue; }
+                    // P22 (Snap): the shared scope rule (BounceTargetLegal + BounceScopeOf) instead of a hand-coded land
+                    // test, so Snap (bounce_target_permanent + creature targeting -> AnyCreature) refuses a land or an
+                    // enchantment. Same result for Sink (OpponentNonland: the land test + SpellCanTargetPermanent) and
+                    // Boomerang (AnyPermanent: SpellCanTargetPermanent alone) -- byte-identical for both.
+                    if (p.controller_index != 0 || !BounceTargetLegal(X, 1, p, BounceScopeOf(d->params))) { continue; }
                     if (!end && std::find(atk.begin(), atk.end(), p.card.m_number) == atk.end()) { continue; }
                     bool dup = false;
                     for (int k : kept)
@@ -2907,10 +2910,15 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
                     GameState after = own;
                     o.pay(after);
                     o.pay_active = TapProjections(TapsOf(own, after));
+                    // CR 608.2b re-check through the same scope rule (P22: Snap's target must still be a creature).
+                    // DEFERRED (W3-r45 closures, not P22): Snap's "untap up to two lands" is NOT applied here -- our lands'
+                    // tapped state on the opponent's turn lives in X's projections; the projection untap + the owner-
+                    // state mirror is the W3-r45 package (control-decks-integration-plan-batch5.md, 1d / 2b P22).
                     o.resolve = [t, dd](GameState& g)
                     {
                         const int i2 = BfIndex(g, t);
-                        if (i2 < 0 || !SpellCanTargetPermanent(g, 1, g.battlefield[static_cast<std::size_t>(i2)])) { return; }
+                        if (i2 < 0 || !BounceTargetLegal(g, 1, g.battlefield[static_cast<std::size_t>(i2)],
+                                                         BounceScopeOf(dd->params))) { return; }
                         (void)ReturnPermanentToOwnersHand(g, i2, dd->card.m_name.str());
                         SweepOrphanedAuras(g);
                         if (g.deck_has_type_statics) { (void)RefreshTypeStatics(g); }

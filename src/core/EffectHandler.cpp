@@ -1339,6 +1339,14 @@ void EffectHandler::ResolveRemoval(GameState& state, const StackEntry& entry,
                 {
                     BounceOpponentNonlandAt(state, t.permanent_index);
                     if (def.params.bounce_target_permanent) { SweepOrphanedAuras(state); }   // CR 704.5m
+                    // P22 Snap: "...Untap up to two lands." -- inside the legality branch: with its only target
+                    // illegal the spell does not resolve (CR 608.2b) and untaps nothing. Rollout twin: apply_one's
+                    // bounce branch (the same helper, the same pin).
+                    if (def.params.untap_lands_on_resolve > 0)
+                    {
+                        ResolveUntapLandsOnResolve(state, entry.controller_index, def.params.untap_lands_on_resolve,
+                                                   entry.untap_pin);
+                    }
                 }
                 continue;
             }
@@ -1457,6 +1465,15 @@ void EffectHandler::ResolveDrawSpell(GameState& state, const StackEntry& entry,
         if (def.params.put_back_from_hand > 0)
         { ResolvePutBackFromHand(state, entry.controller_index, def.params.put_back_from_hand,
                                  def.card.m_name.str(), def.params.post_draw_discard > 0); }
+    }
+    // P22 Frantic Search: "Draw two cards, then discard two cards. Untap up to three lands." -- the last clause of
+    // this resolution, after the discard (oracle order). Rollout twin: apply_one's DrawSpell branch, before its draw
+    // breakpoint (so the re-solve over the drawn cards can spend the lands, as the executor's post-resolution
+    // re-solve can). The same helper and pin in both worlds.
+    if (def.params.untap_lands_on_resolve > 0)
+    {
+        ResolveUntapLandsOnResolve(state, entry.controller_index, def.params.untap_lands_on_resolve,
+                                   entry.untap_pin);
     }
 
     MoveToGraveyard(state, entry);

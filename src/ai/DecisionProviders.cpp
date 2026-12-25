@@ -56097,7 +56097,8 @@ bool SnowCertKnownDef(const CardDefinition* d)
     if (ok)
     {
         const CardParams& p = d->params;
-        if (p.untap_x_mana_sources || p.etb_untap_lands > 0 || p.etb_pay_life_to_untap > 0
+        // P22 census: REFUND (a soundness gate) -- an untap_lands_on_resolve spell untaps lands too (LandUntapRefund).
+        if (p.untap_x_mana_sources || LandUntapRefund(p) > 0 || p.etb_pay_life_to_untap > 0
             || p.untap_creature_cost.has_value() || !p.etb_untap_reveal_subtypes.empty())
         {
             static std::once_flag once;

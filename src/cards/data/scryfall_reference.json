@@ -11034,5 +11034,41 @@
     "power": "1",
     "toughness": "1",
     "type_line": "Creature — Human Druid"
+  },
+  "Rewind": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{2}{U}{U}",
+    "oracle_text": "Counter target spell. Untap up to four lands.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
+  },
+  "Unwind": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{2}{U}",
+    "oracle_text": "Counter target noncreature spell. Untap up to three lands.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
+  },
+  "Snap": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{1}{U}",
+    "oracle_text": "Return target creature to its owner's hand. Untap up to two lands.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
+  },
+  "Frantic Search": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{2}{U}",
+    "oracle_text": "Draw two cards, then discard two cards. Untap up to three lands.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
   }
 }

@@ -970,6 +970,35 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
         // for the single kicker. The faces bound the axis at kMaxMultikick kicks -- far past any pool a
         // goldfish turn reaches (Warcaller at 20 kicks costs 41 mana), and an affordable count above it is
         // the one disclosed limit of the model (CollectActions also clamps there).
+        // P22: untap_lands_on_resolve has exactly three resolution sites (SpellEffects.h ResolveUntapLandsOnResolve's
+        // callers): the counter rider (counter_spell with a hard / Remand counter), the single-target bounce (removal +
+        // IsSingleTargetBounceSpell) and the draw spell (draw_spell). Any other shape would silently never untap, so it
+        // is refused here; a card never carries both untap params (LandUntapRefund reads whichever one it has).
+        {
+            const CardParams& up = def.params;
+            if (up.untap_lands_on_resolve < 0)
+            { throw std::runtime_error("untap_lands_on_resolve must be >= 0: " + def.card.m_name.str()); }
+            if (up.untap_lands_on_resolve > 0)
+            {
+                const bool counter = def.tmpl == CardTemplate::CounterSpell
+                    && (up.counters_target_spell_to_graveyard || up.counters_target_spell_to_hand);
+                // IsSingleTargetBounceSpell (SpellEffects.h, not included here) -- the same two fields:
+                const bool bounce  = def.tmpl == CardTemplate::Removal
+                    && (up.bounce_opponent_nonland_permanent || up.bounce_target_permanent);
+                const bool draw    = def.tmpl == CardTemplate::DrawSpell;
+                if (!counter && !bounce && !draw)
+                {
+                    throw std::runtime_error("untap_lands_on_resolve has no resolution site for this card's template "
+                                             "(counter_spell / single-target bounce removal / draw_spell): "
+                                             + def.card.m_name.str());
+                }
+                if (up.etb_untap_lands > 0)
+                {
+                    throw std::runtime_error("a card carries at most one of etb_untap_lands / untap_lands_on_resolve: "
+                                             + def.card.m_name.str());
+                }
+            }
+        }
         // P7: the reanimation route's shape checks. A reanimation Aura is an Aura; a searched reanimation spell is never
         // also Unearth's legacy max-MV route (one target route per card); "tapped" / "any graveyard" ride a route.
         {
@@ -3473,6 +3502,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
 
     // ---- Flicker combo (see CardParams' block comment for each field's semantics) ----
     p.etb_untap_lands               = params.value("etb_untap_lands", 0);
+    p.untap_lands_on_resolve        = params.value("untap_lands_on_resolve", 0);   // P22 (Rewind / Unwind / Snap / Frantic)
     p.is_land_aura                  = params.value("is_land_aura", false);
     p.land_aura_can_target_opponent = params.value("land_aura_can_target_opponent", false);
     p.land_aura_sets_island         = params.value("land_aura_sets_island", false);
