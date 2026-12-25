@@ -905,6 +905,13 @@ fully wired (all four sites) regardless of the menu default.
   follow-up.
 - **Cascade / Retrace SEARCH target** — which card the flip casts. Heuristic-picked today;
   build a type only when a deck needs it.
+- **Duel exchange nodes past today's two levels** (W3-R3, 2026-12-25; named deferral to R9's
+  `duel_priority`) — the response exchange (`src/duel/DuelExchange.h`) runs at cap 2 in play, where
+  every human-facing decision is an existing prompt: the responder's option (`duel_window`) and the
+  active side's answer (`duel_answer`), the tax "pay {N}" and the Chain Lightning copy-backs offered
+  in `duel_answer` at their old positions. A deeper node (a re-response, an act after a resolution, a
+  stacked act, a non-flattened resolution choice) is reachable only uncapped (R5) and has NO prompt
+  yet; R5 must not lift the cap for a human side before R9 wires `duel_priority`.
   <!-- Light-Paws fetch target is now the wired `lightpaws` type (see Registry), no longer a gap. -->
 
 **A hand card's PLAYABLE FACES are a wiring site too** (added 2026-08-24 after a user report). An MDFC
