@@ -208,9 +208,9 @@ TEST_CASE("Wild Pair: no trigger for a non-hand cast, and the decline pin search
     CHECK(s.battlefield.size() == 2);
     CHECK(s.players[0].library.size() == 1);
     {
-        LandPins pins({ kLandSearchPinMask });
+        ChampionPins pins({ -2 });   // B6a: the fetch rides the champion stream; -2 = decline
         ResolveWildPairTriggers(s, 0, 10, true);
-        CHECK(g_scripted_land_search_cursor == 1);   // the ordinal was consumed
+        CHECK(g_prophets_champion_cursor == 1);   // the ordinal was consumed
     }
     CHECK(s.battlefield.size() == 2);
     CHECK(s.players[0].library.size() == 1);
@@ -231,7 +231,7 @@ TEST_CASE("Wild Pair: a rank pin picks that rank among the distinct names")
     const std::vector<std::string> names = WildPairCandidates(s, 0, 10);
     REQUIRE(names.size() == 2);
     {
-        LandPins pins({ 1 });
+        ChampionPins pins({ 1 });   // B6a: champion stream
         ResolveWildPairTriggers(s, 0, 10, true);
     }
     CHECK(CountOnBoard(s, names[1]) == 1);
