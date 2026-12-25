@@ -10,12 +10,16 @@
 //     (b) the probe's identity skip (WildPairPlanMayChoose) -- a Horror cast under Wild Pair with no total-14 name in
 //     the library has no choice, one with a name does, an entering Dreadnought always may -- and the axis output is the
 //     plan alone with no probe run; (c) is a comment (ApplyPlanDirect's default arguments).
+//  4. RISK 4: the joint prepay's damage-timing decline is NARROWED to plans whose entries can change the hurting tap
+//     (DamageTimingDeclinesPrepay), and a declined line binds the line-keep rung in FULL mode (LineKeepBound(state, ..)),
+//     so the reviewer's {Wild Pair, Hunted Horror} line off Tomb + 2 Swamps + 2 Forests + Lotus Bloom keeps {B}{B}.
 //
 // Written under the CPU-free phase rule (no build, no run): syntax-checked only.
 #include <doctest/doctest.h>
 
 #include "ai/ContPinScope.h"
 #include "ai/DecisionProviders.h"
+#include "ai/HeuristicArm.h"
 #include "ai/ManaPayment.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
@@ -267,4 +271,100 @@ TEST_CASE("Wild Pair B6c RISK 3b: the probe's identity skip -- no candidate, no 
     no_wp.players[0].hand.push_back(h);
     LibW6c(no_wp, "Elderscale Wurm", 104);
     CHECK_FALSE(TurnSolver::WildPairPlanMayChooseForTest(no_wp, base));
+}
+
+// ---- 4. RISK 4 ---------------------------------------------------------------------------------------------------
+namespace
+{
+struct Arm6c
+{
+    heurarm::Slot slot;
+    Arm6c(heurarm::Slot sl, bool on) : slot(sl) { heurarm::t_arm[sl] = on ? 1 : 0; }
+    ~Arm6c() { heurarm::t_arm[slot] = -1; }
+};
+// The reviewer's board: Ancient Tomb, two Swamps, two Forests, Lotus Bloom (on-demand: cracked for three of one colour
+// by the payer when a cost needs it). Wild Pair and Hunted Horror in hand; the plan casts Wild Pair, then the Horror.
+GameState Risk4Board6c()
+{
+    GameState s = StampedWp6c(true);
+    s.deck_has_damage_replacement = true;
+    s.deck_has_type_protection    = true;
+    s.players[0].lands_played_this_turn = 1;
+    PutW6c(s, "Ancient Tomb", 40);
+    PutW6c(s, "Swamp", 41);
+    PutW6c(s, "Swamp", 42);
+    PutW6c(s, "Forest", 43);
+    PutW6c(s, "Forest", 44);
+    PutW6c(s, "Lotus Bloom", 45);
+    Card wp = Dw6c("Wild Pair").card;
+    wp.m_number = 30;
+    s.players[0].hand.push_back(wp);
+    Card h = Dw6c("Hunted Horror").card;
+    h.m_number = 31;
+    s.players[0].hand.push_back(h);
+    LibW6c(s, "Griselbrand", 110);                                  // 7/7: a 14, but changes no damage
+    LibW6c(s, "Gisela, Blade of Goldnight", 111);                   // a halver, but 5/5: not a 14
+    for (int k = 0; k < 6; ++k) { LibW6c(s, "Forest", 920 + k); }
+    return s;
+}
+}   // namespace
+
+TEST_CASE("Wild Pair B6c RISK 4: the damage-timing decline holds only when a plan entry can change the hurting tap")
+{
+    LoadWp6c();
+    const std::vector<Action> line{ CastW6c("Wild Pair"), CastW6c("Hunted Horror") };
+    GameState s = Risk4Board6c();
+    // No total-14 damage changer in the library: the Tomb hurts the same whenever it is tapped -- the joint prepay is kept.
+    CHECK_FALSE(DamageTimingDeclinesPrepay(s, line));
+
+    GameState elder = s;                                             // Elderscale (7/7) is a fetch candidate off the Horror
+    LibW6c(elder, "Elderscale Wurm", 112);
+    CHECK(DamageTimingDeclinesPrepay(elder, line));
+
+    // The fetch exists only after Wild Pair is cast: the Horror BEFORE Wild Pair triggers nothing.
+    const std::vector<Action> horror_first{ CastW6c("Hunted Horror"), CastW6c("Wild Pair") };
+    CHECK_FALSE(DamageTimingDeclinesPrepay(elder, horror_first));
+
+    // A changer cast directly declines on its own (Gisela halves the Tomb's later tap).
+    const std::vector<Action> gisela{ CastW6c("Gisela, Blade of Goldnight"), CastW6c("Hunted Horror") };
+    CHECK(DamageTimingDeclinesPrepay(s, gisela));
+
+    // Nothing hurts now (the Tomb tapped): no decline whatever enters.
+    GameState tapped = elder;
+    tapped.battlefield[0].tapped = true;
+    CHECK_FALSE(DamageTimingDeclinesPrepay(tapped, line));
+
+    // A deck without either stamp: never (the B5 decline's gate).
+    GameState plain = elder;
+    plain.deck_has_damage_replacement = false;
+    plain.deck_has_type_protection    = false;
+    CHECK_FALSE(DamageTimingDeclinesPrepay(plain, line));
+}
+
+TEST_CASE("Wild Pair B6c RISK 4: a declined line binds the line-keep rung in FULL mode and keeps the Horror's {B}{B}")
+{
+    LoadWp6c();
+    Arm6c all(heurarm::LINE_KEEP_ALL, false);                       // the shipped rungs: ALL off (USER-owned), ROCK + CRIT on
+    Arm6c rock(heurarm::LINE_KEEP_ROCK, true);
+    Arm6c crit(heurarm::LINE_KEEP_CRIT, true);
+    const std::vector<Action> line{ CastW6c("Wild Pair"), CastW6c("Hunted Horror") };
+    GameState s = Risk4Board6c();
+    REQUIRE(LineKeepBound(line) == kLineKeepCrit);
+    CHECK(LineKeepBound(s, line) == kLineKeepCrit);                  // the joint prepay is kept: no upgrade
+    GameState elder = s;
+    LibW6c(elder, "Elderscale Wurm", 112);
+    CHECK(LineKeepBound(elder, line) == kLineKeepFull);              // declined: the per-cast payer keeps the rest
+    const std::vector<int> sel{ 0, 1 };
+    CHECK(LineKeepBound(elder, line, sel) == kLineKeepFull);
+    const std::vector<int> one{ 0 };
+    CHECK(LineKeepBound(elder, line, one) == 0);                     // one cast owes no rest
+
+    // The per-cast payments under the apply worlds' seeds: Wild Pair's {4}{G}{G}, then the Horror's {B}{B} is still
+    // payable (the Swamps were not spent on Wild Pair's generic). (Under the CRIT mode alone the outcome is the greedy's
+    // -- Lotus Bloom's any colour can defeat the last-source gate -- and is not asserted here.)
+    LineUnpaidCostScope luc(LineCastCostTotal(line));
+    const int bound = LineKeepBound(elder, line);
+    LineReducerCreditScope lrc(0, LineNoncreatureMv(line), bound);
+    REQUIRE(TapForCostDirect(elder, line[0].cost, /*for_creature=*/false));
+    CHECK(TapForCostDirect(elder, line[1].cost, /*for_creature=*/true));
 }
