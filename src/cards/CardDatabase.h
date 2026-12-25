@@ -6844,6 +6844,17 @@ inline bool SacCreatureCostLegacyRoute(const CardParams& p)
 inline bool IsLibraryTutor(const CardParams& p)
 { return p.tutor_to_hand || p.tutor_to_top || p.tutor_library_position > 1; }
 
+// W1-9: does a FLASHBACK (graveyard) cast of this card take the resolution tutor INDEX axis (TurnSolver's
+// Plan::tutor_choice fan)? An own-flashback LIBRARY tutor (Mystical Teachings) does. Excluded, each with an axis or a
+// route of its own: a regrowth (tutor_from_graveyard: Mystic Retrieval), a wish (the sideboard), Increasing Ambition's
+// package (tutor_count_if_cast_from_graveyard) and Diabolic Revelation's (tutor_up_to_x). false for every card before
+// W1-9, so the fan is byte-identical for them.
+inline bool GyCastTutorIndexFans(const CardParams& p)
+{
+    return p.flashback_cost.has_value() && IsLibraryTutor(p) && !p.tutor_from_graveyard && !p.wish_from_sideboard
+        && p.tutor_count_if_cast_from_graveyard == 0 && !p.tutor_up_to_x;
+}
+
 // P14: is this definition an AURA in the rules sense (CR 303.4) -- a creature / land Aura (is_aura) OR an "Enchant
 // player" Aura (enchant_player, which is deliberately not is_aura: see CardParams::enchant_player)? For the
 // rules-level readers only (Opalescence's "each other non-Aura enchantment", the control lock's Aura exemption);
