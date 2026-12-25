@@ -484,3 +484,8 @@ Plan:
   viewer 988bd0d9d: stack panel, auto-pass stops (Q2 defaults), DECISIONS/audit rows, node checks pass; R9b 0beacbd28
   separable: OwnerChoose choices as exchange choice nodes (moves Cyclone/Snow/Mill duels -> own AB)). USER Qs: Q2
   stop defaults (beginning-of-combat and draw step now auto-pass for a human); R9b default ON.
+- **wip/w3-hold (H0-H3 + part H4)** (f6298c2b8 on w3-r45; handoff logs/control-decks/w3-hold-handoff.md): forecast
+  records per-spell casts (H1), lookahead walks them with counter/end-step reactions as a `react_` BoundaryFan axis
+  (H2/H3, src/duel/DuelHold.*), hold census (H0); levers MTG_DUEL_HOLD_PAY / MTG_DUEL_HOLD_PLAYOUT default OFF (USER
+  Qs). OWED before adoption: H3 budget waves / per-branch price (cost risk: crossings multiply by reaction width),
+  H5 (Remand/Lapse return the spell -- current bias over-values them), H3b non-counter reactions. HOLD agent #2 launched.
