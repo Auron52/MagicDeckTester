@@ -403,3 +403,9 @@ Plan:
   Integrator: with P7, keep P3's ApplyLoseLife block; sibling sites to migrate listed in the agent report (W1-2
   DrawCap.h:100, W1-3, W1-4 eq_life/Aetherflux, P17 One Ring, P18, P4 ModalSpell.h:469, duel pay_active lambdas).
   Sizes: GameState 1896 (alone), Permanent 336. Smoke byte-identity is the gate (refactor).
+- **wip/ctl-p6 done** (f769f9336 on 39638cb25; Crucible of Worlds + Icetill Explorer full; ~165 threaded sites; name
+  fold ON; E14 graveyard-name key fold; E23 premise stale (Kaldring fires landfall; skips only land-play riders) ->
+  comment only; Strip Mine loop composes with P1b with no extra code). "Replay a fetch only if a drop remains" prune NOT
+  implemented (lossy -> USER + data if Crucible misses the 3x Hinata gate). Viewer check on the untouched base fails one
+  Sea Gate Oracle dig prompt -> told W1-1 agent #3. CI-fix group G launched for p3 + p6.
+  **ALL planned write-ahead batches are now written** (W3 duel architecture is the only unwritten part of the plan).
