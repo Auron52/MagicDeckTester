@@ -45935,7 +45935,11 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             }
             continue;
         }
-        if (def.card.m_mana_cost.has_x && !def.params.solo_target_trick)
+        // P5 Commit (a FIXED-depth tuck, no {X}): the tuck branch below lives in this {X} block and is its only
+        // emitter (targets on both sides, the fixed depth), so a fixed-depth tuck enters the block too.
+        const bool fixed_depth_tuck = def.tmpl == CardTemplate::Removal && def.params.tuck_to_library
+                                   && def.params.tuck_fixed_depth > 0;
+        if ((def.card.m_mana_cost.has_x || fixed_depth_tuck) && !def.params.solo_target_trick)
         {
             // WALKING BALLISTA ({X}{X}, "enters with X +1/+1 counters"): an {X} CREATURE. Without this
             // branch the terminal `continue` below (DirectDamage only) drops it from enumeration
