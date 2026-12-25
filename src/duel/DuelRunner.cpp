@@ -1072,7 +1072,9 @@ int FovForecastMs(const RespCtx& r, int model_ms)
     if (s_fc_ms > 0) { return s_fc_ms; }
     const SideConfig& pc = r.price_cfg != nullptr ? *r.price_cfg : *r.y_cfg;   // W3-R3 / D4: the decider's price
     const int b = pc.PlayBudgetMs();
-    if (r.unlimited || b <= 0 || r.fc_n <= 0) { return model_ms; }
+    // W3 review (D4): the DECIDER's unlimited budget when the decision is priced by its settings (r.unlimited is Y's).
+    const bool unlimited = r.price_cfg != nullptr ? pc.budget_ms == 0 : r.unlimited;
+    if (unlimited || b <= 0 || r.fc_n <= 0) { return model_ms; }
     const int share = std::max(1, b / (r.fc_n * 2 * pc.fov_turns));
     return model_ms > 0 ? std::min(model_ms, share) : share;
 }
