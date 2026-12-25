@@ -105,7 +105,15 @@ Checkpoint 2026-12-24. Worktree `.claude/worktrees/cipher`, branch `cipher-analy
 
 **List change (USER 2026-12-24): 61 -> 60, the single Venomthrope is out** ("half-baked potential modification state ... leave it without that card for now"). Every Cipher number, the baseline profile and all accepted Cipher rows above are for the 61-card list and are superseded. The card stays implemented.
 
-**Next, in order**
-0. `logs/cipher/build8.sh` (output `build8.out`): build, tests, NEW baseline profile, one arm per USER ruling, the big-creature copy arm, cost, consistency, leaf tie-break. Then run and accept all three tiers for the 60-card list.
-1. Run `verify_deck.py decks/Cipher/Cipher.cod`.
-2. Land through the push queue (full smoke under the lease), watch CI, final report with the disclosures.
+**USER rulings measured on the 60-card list** (d5 b20, 160 paired games, seeds 950001+; `logs/cipher/staged.out`, `ab7.py`)
+- Old rules 5.581; approved cast order 5.588 (0 faster / 1 slower); per-turn second main 5.525 (11 / 2, ~21% less wall); artifact copies 5.531 (0 / 1).
+- The four slower games are explained: three are equal or recovered at 10x budget; seed 950142 gi 1 diverges at the turn-1 Ponder (a guess past the horizon; its faster line uses no second main).
+- Opposing 6/6 or 4/4 with an artifact out (`MTG_CIPHER_COPY_BIG`): 120 games, 5.408 both ways, 1 changed play. Stays off: delete the lever before landing.
+- Discard analysis: STATUS_QUO_OK (43 of 46 decisions optimal in 400 games). Keep the current rule unless the USER objects.
+- New baseline profile committed (f2aaed9de). 81 of 81 unit cases, 13 of 13 boards.
+
+**Next, in order** (2026-12-25 05:00 UTC)
+1. Cost check running (`stages/07.sh`, result in `logs/cipher/verify/cost.out`). A waiter then stops `staged.sh`; stages 08 (nonconv / fd-diverge) and 09 (leaf tie-break) are held for the rebased binary.
+2. Rebase onto origin (line payer batch 2, GT at 461e7e8bc moved), delete the COPY_BIG lever, build, unit cases + boards, stages 07 to 09.
+3. All three tiers for the 60-card list (accepted Cipher rows are still the 61-card list's), accept Cipher rows only; `verify_deck.py`.
+4. Push queue (at most one join per 4 h; `hold`, MTG_PGO=0 smoke), Windows CI, final report, CronDelete e68318f6.
