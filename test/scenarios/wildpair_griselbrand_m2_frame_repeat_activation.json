@@ -1,0 +1,25 @@
+{
+  "deck": "decks/Wild Pair/Wild Pair.cod",
+  "resume_at": "main2",
+  "lands_played_this_turn": 0,
+  "on_the_play": true,
+  "turn": 5,
+  "active_life": 15,
+  "opponent_life": 19,
+  "battlefield": [
+    { "name": "Swamp" },
+    { "name": "Swamp" },
+    { "name": "Swamp" },
+    { "name": "Griselbrand", "sick": false, "tapped": true }
+  ],
+  "hand": [],
+  "library_top": ["Swamp", "Hunted Horror", "Forest", "Forest", "Forest", "Forest", "Forest",
+                  "Hunted Horror", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest"],
+  "library_filler": "Forest",
+  "library_size": 30,
+  "depth": 3,
+  "budget_ms": 0,
+  "max_turns": 7,
+  "expect_win_turn": 6,
+  "_comment": "Wild Pair B6b (2d 'rest' RISK 5; written under the CPU-free phase rule, NOT YET RUN). The POST-COMBAT frame of the main-1 twin (wildpair_griselbrand_m2_repeat_after_land_and_spell): lifelinked Griselbrand attacked at 8 (tapped; 8 -> 15, opponent 26 -> 19), drop still open, three untapped Swamps. The restricted main 2 opens (Griselbrand's pay-7 is live at 15). The only turn-6 kill is: activate (15 -> 8, draw Swamp + Horror #1), play the drawn Swamp, cast Horror #1, activate AGAIN (8 -> 1, draw Horror #2), cast Horror #2 -- T6 attack 7 + 7 + 7 = 21 >= 19. Isolates the repeat inside ONE restricted main: the second activation and the drawn land / spell are reachable only through the site-10 continuation (one PayLifeDraw action per source per enumeration; never a K block). Stopping after either activation leaves T6 at 14 or 7: turn 7."
+}
