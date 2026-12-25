@@ -15,6 +15,7 @@
 #include "../../core/EffectHandler.h"
 #include "../../core/EnvFlags.h"
 #include "../../core/FlashGrant.h"   // W3-EOT: CreatureHasFlashNow (Teferi's grant)
+#include "../../core/OpponentChoice.h"   // W3-EOT light-up [P8]: Fact or Fiction's pile pins
 #include "../../core/SpellEffects.h"
 #include "../../core/ModalSpell.h"   // P4: EnumerateModalPlans / ResolveModalSpell (section 7)
 #include "../../duel/DuelChannel.h"
