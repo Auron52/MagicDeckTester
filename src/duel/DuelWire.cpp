@@ -765,7 +765,7 @@ std::vector<int> IndicesOf(const GameState& s, const std::vector<int>& nums)
 
 // ---- StackEntry ------------------------------------------------------------------------------------------------------
 #if !defined(_MSC_VER)   // measured on GCC (as Card's guard above)
-static_assert(sizeof(StackEntry) == 384, "StackEntry changed: put the new member on the duel wire (StackEntryToJson)");
+static_assert(sizeof(StackEntry) == 392, "StackEntry changed: put the new member on the duel wire (StackEntryToJson)");
 static_assert(sizeof(ManaPool) == 44, "ManaPool changed: put the new member on the duel wire (StackEntryToJson)");
 #endif
 namespace
@@ -848,6 +848,7 @@ json StackEntryToJson(const GameState& s, const StackEntry& e)
 #undef MTG_X
     if (!e.tutor_target.empty()) { j["tutor_target"] = e.tutor_target; }
     if (!e.chosen_float_color.empty()) { j["float_color"] = e.chosen_float_color; }
+    if (!e.splice_pack.empty()) { j["splice_pack"] = e.splice_pack.str(); }   // P19: the revealed splice pack (public)
     if (!(e.land_put_credit == ManaPool{})) { j["land_put_credit"] = PoolToJson(e.land_put_credit); }
     return j;
 }
@@ -934,6 +935,7 @@ StackEntry StackEntryFromJson(const GameState& s, const json& j)
 #undef MTG_X
     e.tutor_target = j.value("tutor_target", std::string());
     e.chosen_float_color = j.value("float_color", std::string());
+    e.splice_pack = j.value("splice_pack", std::string());   // P19
     if (j.contains("land_put_credit")) { e.land_put_credit = PoolFromJson(j["land_put_credit"]); }
     return e;
 }
