@@ -1139,11 +1139,14 @@ void WildPairProvider::OrderSacPowerMenu(const GameState& s, int controller, int
     // B6a (2d NIT 11): an Ashen Rider rides as the LAST key, so a Rider superset sorts right after its plain twin (the
     // set without the Rider) instead of after every plain set; and a member's power counts as lost ATTACK only if it
     // could attack on the board the sacrifice leaves (Rhonas loses its gate when its power-4 partner goes with it).
-    // ORDER ONLY (the resolver ignores anything but a permutation).
-    auto key = [&](const std::vector<int>& o)
+    // ORDER ONLY (the resolver ignores anything but a permutation). Each option's key is computed ONCE (2d round-2 NIT 9,
+    // B6c: the comparator rebuilt the left-behind board for every comparison); one scratch board is reused.
+    using Key = std::tuple<int, int, int, int, int>;
+    std::vector<Permanent> left;
+    left.reserve(s.battlefield.size());
+    auto key = [&](const std::vector<int>& o) -> Key
     {
-        std::vector<Permanent> left;
-        left.reserve(s.battlefield.size());
+        left.clear();
         for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
         { if (std::find(o.begin(), o.end(), i) == o.end()) { left.push_back(s.battlefield[static_cast<std::size_t>(i)]); } }
         int self = 0, attack = 0, power = 0, size = 0, rider = 0;
@@ -1160,8 +1163,16 @@ void WildPairProvider::OrderSacPowerMenu(const GameState& s, int controller, int
         }
         return std::make_tuple(self, attack, power, size, rider);
     };
-    std::stable_sort(options.begin(), options.end(),
-                     [&](const std::vector<int>& a, const std::vector<int>& b) { return key(a) < key(b); });
+    std::vector<std::pair<Key, std::size_t>> keyed;
+    keyed.reserve(options.size());
+    for (std::size_t i = 0; i < options.size(); ++i) { keyed.emplace_back(key(options[i]), i); }
+    std::stable_sort(keyed.begin(), keyed.end(),
+                     [](const std::pair<Key, std::size_t>& a, const std::pair<Key, std::size_t>& b)
+                     { return a.first < b.first; });
+    std::vector<std::vector<int>> sorted;
+    sorted.reserve(options.size());
+    for (const auto& k : keyed) { sorted.push_back(std::move(options[k.second])); }
+    options.swap(sorted);
 }
 
 bool SeaCreaturesProvider::RestrictedSecondMainLive(const GameState& s) const

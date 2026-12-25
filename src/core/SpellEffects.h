@@ -13980,6 +13980,9 @@ constexpr int kPendingEtbBounce = 0, kPendingEtbExile = 1, kPendingDiesExile = 2
 // the battlefield when the trigger was PUT ON THE STACK -- its target is chosen then, not at the drain -- so a creature a
 // simultaneous Wild Pair trigger puts, or anything a later event of the same resolution adds, is not a legal target.
 // The drain (FireExileTargetPermanentTrigger) offers only snapshot members still on the battlefield.
+// KNOWN GAP (2d round-2 NIT 10, B6c; disclosed, not fixed): the snapshot is keyed by m_number, so a permanent that left
+// and returned within the same resolution (a new object, CR 400.7) would still read as legal. Not reachable with the
+// current list (no flicker or return between the Rider's entry and its drain); an object id would close it.
 struct PendingEtbBounce { int controller; int src_number; const CardDefinition* src; int kind = kPendingEtbBounce;
                           std::vector<int> legal = {}; bool snapshot = false; };
 inline thread_local std::vector<PendingEtbBounce> g_pending_etb_bounces;

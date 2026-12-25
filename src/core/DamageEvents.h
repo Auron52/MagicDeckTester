@@ -350,6 +350,12 @@ inline int PainForTap(const GameState& s, const CardDefinition& def, Color col, 
 // greedy's pain band, the backtracker's painless-first pass). A life PAYMENT is a cost, never replaced. With neither
 // deck stamp set (every deck but Wild Pair / Stompy Surprise) it is EffectiveTapSelfDamage exactly, so those decks'
 // pricing is byte-identical.
+// AT THE CURRENT LIFE (2d round-2 NIT 8, B6c; kept, disclosed): a payment that has not yet tapped is priced on today's
+// life, so under Elderscale two Tombs at 9 price 2 + 2 where the second realises 0. The read is ORDER ONLY (the pain
+// band, the painless-first pass) and errs toward "hurts" (the floor only lowers the realised damage); the realised
+// damage is exact through the funnel at each tap, which lowers the state's life before the next read. A running-life
+// price (ReplacePlayerDamageAtLife over the taps already planned) would have to thread through the greedy's one-shot
+// sort and the backtracker's node loop.
 inline int TapSelfDamageNow(const GameState& s, int ctrl, const CardDefinition& def)
 {
     const int dmg = EffectiveTapSelfDamage(s, def);

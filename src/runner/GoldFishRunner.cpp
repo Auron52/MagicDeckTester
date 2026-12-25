@@ -1524,8 +1524,11 @@ static void StampWaveOpalSweep(GameState& state, const Decklist& deck)
 //   self_dmg  -- a ROUTED damage-to-us source: a non-payment tap_self_damage source (Ancient Tomb, painlands, City of
 //                Brass, the Grove drip, the Karoo float -- every unarmed own-damage site keys on it) or a card that arms
 //                the damage-event model (dmg_events_armed: DealDamageEvent's to_self share is routed on an armed board;
-//                the arming list is StampDeckTraits' own, repeated here). Nothing else damages us against a passive
-//                opponent, and unrouted damage never reaches the funnel.
+//                the arming list is StampDeckTraits' own, repeated here). These are the ONLY sites that reach the funnel
+//                (dmgev::ReplacePlayerDamage) today; other damage to us (Fastbond, Price of Progress, ...) is not routed
+//                through it, so a protector never applies there and the bits need not see it (2d round-2 NIT 12, B6c).
+//                ANY FUTURE FUNNEL SITE MUST ADD ITS PARAM HERE, or a protector on a deck holding only that source keeps
+//                its bits clear and the funnel is skipped.
 //   gift      -- a control gift (Donate's donate_own_permanent, the upkeep exchange) that can put a protector under the
 //                opponent, where it would replace OUR combat damage.
 // A protector with neither self_dmg nor gift is provably never applied: the bits stay clear and the floor is not a
