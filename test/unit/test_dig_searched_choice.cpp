@@ -417,18 +417,45 @@ TEST_CASE("Dig searched choice: treasure_hunt's provider prunes the dig to its g
     CHECK(InGraveyard(s, "Lonely Sandbar"));
 }
 
+// MTG_HAND_CYCLE_SEARCH's unit-test override (TurnSolver.cpp; >= 0 wins over the env): 0 = pre-E7, 1 = E7 ungated,
+// 2 = E7 restricted by the provider's dig gate (the default). Temporary, with the selector.
+extern int g_hand_cycle_mode_test;
+
 TEST_CASE("Dig searched choice: MTG_TH_DIG_PRUNE=0 gives treasure_hunt the no-dig twin again")
 {
     EnsureCardsLoaded();
     heurarm::Clear();
     ArmScope off(heurarm::TH_DIG_PRUNE, 0);
     const GameState pre = ThStuck();
-    REQUIRE(pre.m_provider->DigOfferAt(pre).no_dig);       // the searched offer: the no-dig twin
-    const std::vector<TurnSolver::Plan> plans = TurnSolver::IdlePassWithAxes(pre);
-    REQUIRE(plans.size() == 2);
-    CHECK(plans[0].dig_choice == 2);
-    CHECK(plans[1].dig_choice == 0);
-    GameState s = pre;
-    TurnSolver::ApplyPlan(s, plans[1], /*is_pre_combat=*/true);
-    CHECK(InHand(s, "Lonely Sandbar"));         // the twin keeps the land
+    REQUIRE(pre.m_provider->DigOfferAt(pre).no_dig);       // the searched offer: the no-dig world
+    {   // E7 (the default, MTG_HAND_CYCLE_SEARCH=2, pinned here): with the prune off the deck is in E7's scope -- the cycle is a
+        // searched SEED plan (the gate passes here, so it cycles), and the pass is the no-cycle world; the dig twins
+        // would apply exactly as their base plan (no sac-draw source), so they are collapsed (DigOfferFor).
+        const int saved = g_hand_cycle_mode_test;
+        g_hand_cycle_mode_test = 2;
+        const std::vector<TurnSolver::Plan> en = TurnSolver::EnumerateMainPlans(pre, /*is_pre_combat=*/true);
+        const std::vector<TurnSolver::Plan> plans = TurnSolver::IdlePassWithAxes(pre);
+        const TurnSolver::Plan* cyc = SeedPlanWith(en, "Lonely Sandbar");
+        REQUIRE(cyc != nullptr);
+        GameState c = pre;
+        TurnSolver::ApplyPlan(c, *cyc, /*is_pre_combat=*/true);
+        GameState s = pre;
+        if (!plans.empty()) { TurnSolver::ApplyPlan(s, plans[0], /*is_pre_combat=*/true); }
+        g_hand_cycle_mode_test = saved;
+        CHECK(InGraveyard(c, "Lonely Sandbar"));
+        REQUIRE(plans.size() == 1);
+        CHECK(InHand(s, "Lonely Sandbar"));     // the pass keeps the land
+    }
+    {   // Pre-E7 (MTG_HAND_CYCLE_SEARCH=0): the gate's dig world and its no-dig twin on the pass.
+        const int saved = g_hand_cycle_mode_test;
+        g_hand_cycle_mode_test = 0;
+        const std::vector<TurnSolver::Plan> plans = TurnSolver::IdlePassWithAxes(pre);
+        g_hand_cycle_mode_test = saved;
+        REQUIRE(plans.size() == 2);
+        CHECK(plans[0].dig_choice == 2);
+        CHECK(plans[1].dig_choice == 0);
+        GameState s = pre;
+        TurnSolver::ApplyPlan(s, plans[1], /*is_pre_combat=*/true);
+        CHECK(InHand(s, "Lonely Sandbar"));     // the twin keeps the land
+    }
 }

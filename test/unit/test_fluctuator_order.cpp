@@ -397,6 +397,23 @@ static bool SomeVariantRealises(const GameState& pre, const TurnSolver::Plan& ba
     }
     return false;
 }
+// One plan that only cycles a Forsake the Worldly as its seed (no land, no cast), or nullptr.
+static const TurnSolver::Plan* OneForsakeSeed(const std::vector<TurnSolver::Plan>& plans)
+{
+    for (const TurnSolver::Plan& p : plans)
+    {
+        if (p.bp_choice >= 0 || !p.land_to_play.empty() || p.actions.size() != 1 || !IsCycleSeed(p.actions[0])) { continue; }
+        if (p.actions[0].card_name.str() == "Forsake the Worldly") { return &p; }
+    }
+    return nullptr;
+}
+// The plan, then nothing more this phase: "cast nothing" at every breakpoint it opens.
+static TurnSolver::Plan StopAfter(TurnSolver::Plan p)
+{
+    p.bp_choice = TurnSolver::kBpEmptyChoice;
+    p.bp_all    = true;
+    return p;
+}
 static void CheckDrawnLandLine(const std::vector<std::string>& top)
 {
     const std::vector<std::string> hand = { "Forsake the Worldly", "Forsake the Worldly", "Forsake the Worldly" };
@@ -408,6 +425,42 @@ static void CheckDrawnLandLine(const std::vector<std::string>& top)
         FoArms arms(1, on, on);
         const GameState pre = FoState(hand, board, /*lands_played=*/0, top, /*library_filler=*/25);
         const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(pre, true);
+        // E7 (control decks W1-1; MTG_HAND_CYCLE_SEARCH 1/2): the in-window pass no longer hand-cycles, so there is no
+        // in-plan chain for the hook to re-solve. Each cycle is a searched SEED, one per plan, and every draw is a
+        // fresh decision (the executor stops after a seed and re-solves; the rollout's breakpoint does the same). The
+        // line is therefore reachable whether or not the hook is on: seed (draw the first card), seed (draw the
+        // second), then a plan that drops the City and casts the Stinger -- and the next seed pings.
+        const TurnSolver::Plan* seed1 = OneForsakeSeed(plans);
+        if (seed1 != nullptr)
+        {
+            INFO("E7 hook=" << on << " top=" << top[0]);
+            GameState a = pre;
+            TurnSolver::ApplyPlan(a, StopAfter(*seed1), true);
+            CHECK_FALSE(OnBf(a, kS));
+            CHECK(a.players[1].life == 20);
+            const TurnSolver::Plan* seed2 = OneForsakeSeed(TurnSolver::EnumerateMainPlans(a, true));
+            REQUIRE(seed2 != nullptr);
+            GameState b = a;
+            TurnSolver::ApplyPlan(b, StopAfter(*seed2), true);
+            bool found = false;
+            for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(b, true))
+            {
+                if (found || p.bp_choice >= 0 || p.land_to_play != "Capital City") { continue; }
+                bool casts = false;
+                for (const Action& x : p.actions) { if (x.kind == Action::Kind::CastFromHand && x.card_name.str() == kS) { casts = true; } }
+                if (!casts) { continue; }
+                GameState c = b;
+                TurnSolver::ApplyPlan(c, StopAfter(p), true);
+                if (line(c)) { found = true; break; }
+                const TurnSolver::Plan* seed3 = OneForsakeSeed(TurnSolver::EnumerateMainPlans(c, true));
+                if (seed3 == nullptr) { continue; }
+                TurnSolver::ApplyPlan(c, StopAfter(*seed3), true);
+                found = line(c);
+            }
+            CHECK(found);
+            continue;
+        }
+        // Pre-E7 (mode 0, no plain-cycling seed): the chain is the pass, whose legacy loop cycles.
         const TurnSolver::Plan* base = nullptr;
         for (const TurnSolver::Plan& p : plans)
         {
