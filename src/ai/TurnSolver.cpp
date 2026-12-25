@@ -7041,7 +7041,7 @@ static std::vector<int> FadeExileAdmittedTargets(const GameState& state, int ctr
     }
     return out;
 }
-static_assert(static_cast<int>(PermAbilityMode::TapBounceLegend) < 64, "PermAbilityMode availability bits are a uint64");
+static_assert(static_cast<int>(PermAbilityMode::DestroyArtifactMvX) < 64, "PermAbilityMode availability bits are a uint64");
 
 static bool SelfBounceOffered(const GameState& state, const CardDefinition& def)
 {
@@ -7287,6 +7287,30 @@ static std::uint64_t BpAvailablePermAbilityModes(const GameState& state, const P
         && !(src.card.IsLand() && LandTypeChangedToIsland(state, src))
         && TapBounceLegendTargetLive(state, ctrl, 0))
     { bits |= 1ull << static_cast<int>(PermAbilityMode::TapBounceLegend); }
+    // P1b: the typed destroy-target activations, mirrored off the enumerator (EmitTypedDestroyActivations): the {T}
+    // gate, the cost, and an ADMITTED target (Gorilla Shaman: some admitted target whose {1} + 2X the pool pays).
+    {
+        const PermAbilityMode p1b_modes[] = { PermAbilityMode::SacDestroyLand, PermAbilityMode::SacDestroyTarget,
+                                              PermAbilityMode::DestroyArtifactMvX };
+        for (PermAbilityMode m : p1b_modes)
+        {
+            if (!ActivatedDestroyCarries(sd.params, m)) { continue; }
+            if (PermAbilityTaps(m) && (src.tapped || !CanTapNow(src, state.battlefield))) { continue; }
+            if (src.card.IsLand() && LandTypeChangedToIsland(state, src)) { continue; }
+            if (m == PermAbilityMode::SacDestroyTarget
+                && !pool.CanPay(EffectiveActivationCost(state, ctrl, src.card, *sd.params.sac_self_destroy_art_ench_cost)))
+            { continue; }
+            bool live = false;
+            for (int ti : ActivatedDestroyAdmittedTargets(state, ctrl, src, sd, m))
+            {
+                if (m != PermAbilityMode::DestroyArtifactMvX) { live = true; break; }
+                const int mv = state.battlefield[static_cast<std::size_t>(ti)].card.m_mana_cost.ManaValue();
+                if (pool.CanPay(EffectiveActivationCost(state, ctrl, src.card, GorillaShamanCostFor(sd, mv))))
+                { live = true; break; }
+            }
+            if (live) { bits |= 1ull << static_cast<int>(m); }
+        }
+    }
     return bits;
 }
 
@@ -22038,6 +22062,7 @@ std::vector<int> TurnSolver::ActivationTapReserve(const GameState& state,
             && a.ability_mode != Action::AbilityMode::TapTargetPump
             && a.ability_mode != Action::AbilityMode::TapFight      // Contested Cliffs: a {C} land, same hold
             && a.ability_mode != Action::AbilityMode::TapBounceLegend   // Karakas: a {W} land, same hold (W1-1 F)
+            && a.ability_mode != Action::AbilityMode::SacDestroyLand    // Strip Mine / Wasteland: {C} lands (P1b)
             && !maze_hold) { continue; }
         for (const Permanent& p : state.battlefield)
         {
@@ -36137,7 +36162,10 @@ enum : uint64_t {
     kActFadeExile = 225,
     // W1-1 F: Azami's tap-a-Wizard draw is live (an untapped body of the subtype) -- an Azami CAST this main is newly
     // activatable (she may tap herself while sick), which opens site 9; and Karakas's legend bounce is live.
-    kActTapSubtypeDraw = 226, kActTapBounceLegend = 227
+    kActTapSubtypeDraw = 226, kActTapBounceLegend = 227,
+    // P1b: the typed destroy-target activations are live (CollectActivationKeys; out-of-band slots, no existing key
+    // moves) -- a Strip Mine played this main, a Replica / Gorilla Shaman cast this main, or a target the plan created.
+    kActSacDestroyLand = 250, kActSacDestroyTarget = 251, kActDestroyArtMvX = 252
 };
 inline uint64_t ActKey(int m_number, uint64_t ability)
 { return (static_cast<uint64_t>(static_cast<uint32_t>(m_number)) << 8) | ability; }
@@ -36457,6 +36485,21 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
     if (pp.tap_bounce_legendary_creature && !p.tapped && CanTapNow(p, state.battlefield)
         && TapBounceLegendTargetLive(state, ctrl, 0))
     { out.push_back(ActKey(num, kActTapBounceLegend)); }
+    // P1b: Strip Mine / Wasteland (untapped, able to tap, an admitted target), Sylvok Replica and Gorilla Shaman (an
+    // admitted target; presence-only like Azami -- the cost is checked by the enumerator). A source that ARRIVES mid-plan
+    // (a land drop, a cast) presents a NEW key, so site 9 re-plans the rest of the main with it.
+    if (pp.tap_sac_destroy_land && !p.tapped && CanTapNow(p, state.battlefield)
+        && !ActivatedDestroyAdmittedTargets(state, ctrl, p, *d,
+                                            PermAbilityMode::SacDestroyLand).empty())
+    { out.push_back(ActKey(num, kActSacDestroyLand)); }
+    if (pp.sac_self_destroy_art_ench_cost.has_value()
+        && !ActivatedDestroyAdmittedTargets(state, ctrl, p, *d,
+                                            PermAbilityMode::SacDestroyTarget).empty())
+    { out.push_back(ActKey(num, kActSacDestroyTarget)); }
+    if (pp.destroy_noncreature_artifact_mv_x_cost.has_value()
+        && !ActivatedDestroyAdmittedTargets(state, ctrl, p, *d,
+                                            PermAbilityMode::DestroyArtifactMvX).empty())
+    { out.push_back(ActKey(num, kActDestroyArtMvX)); }
     // Khalni Heart Expedition (QuestSacLandSearch): the same counter-gated shape as the spore clause.
     // A mid-plan landfall that brings the Expedition to its count makes the crack newly activatable,
     // and without this key the site-9 breakpoint never opens for it -- the crack would wait a turn
@@ -43330,6 +43373,58 @@ static void EmitTapBounceLegendVariants(const GameState& state, const Permanent&
         a.is_noncreature = true;
         a.eval           = t.controller_index != me ? 2 : 1;   // order only: an opposing legend first
         actions.push_back(std::move(a));
+    }
+}
+
+// P1b: THE TYPED DESTROY-TARGET ACTIVATIONS (SpellEffects.h "P1b"; resolver ResolveActivatedDestroy). One
+// ActivatePermAbility per ADMITTED target (ActivatedDestroyAdmittedTargets: identity classes, the provider's
+// DestroyTargetOptions restriction / order; human play every legal target), the target pinned on sac_victim_id. All of a
+// source's variants are ONE activation family (one per plan; a sacrificed source has no second one, and Gorilla
+// Shaman's next activation is reached through the main phase's re-prompt / site 9 like Steelbane's). Whether to
+// activate is the empty choice ("do nothing more" stays offered by the phase).
+//   * Strip Mine / Wasteland (SacDestroyLand): untapped and able to tap; no mana (its own {C} is spent by the {T}).
+//   * Sylvok Replica (SacDestroyTarget): its {G} payable from `have` (the turn's pool + floating).
+//   * Gorilla Shaman (DestroyArtifactMvX): per target, {1} + 2X generic payable, X = the target's mana value.
+static void EmitTypedDestroyActivations(const GameState& state, const Permanent& src, const CardDefinition* sd,
+                                        const ManaPool& have, std::vector<Action>& actions)
+{
+    const int me = state.active_player_index;
+    const PermAbilityMode modes[] = { PermAbilityMode::SacDestroyLand, PermAbilityMode::SacDestroyTarget,
+                                      PermAbilityMode::DestroyArtifactMvX };
+    for (PermAbilityMode mode : modes)
+    {
+        if (!ActivatedDestroyCarries(sd->params, mode)) { continue; }
+        if (PermAbilityTaps(mode) && (src.tapped || !CanTapNow(src, state.battlefield))) { continue; }
+        if (src.card.IsLand() && LandTypeChangedToIsland(state, src)) { continue; }   // CR 305.7 (Harbinger)
+        ManaCost base;
+        if (mode == PermAbilityMode::SacDestroyTarget)
+        {
+            base = EffectiveActivationCost(state, me, src.card, *sd->params.sac_self_destroy_art_ench_cost);
+            if (!have.CanPay(base)) { continue; }
+        }
+        for (int ti : ActivatedDestroyAdmittedTargets(state, me, src, *sd, mode))
+        {
+            const Permanent& t = state.battlefield[static_cast<std::size_t>(ti)];
+            ManaCost cost = base;
+            if (mode == PermAbilityMode::DestroyArtifactMvX)
+            {
+                cost = EffectiveActivationCost(state, me, src.card,
+                                               GorillaShamanCostFor(*sd, t.card.m_mana_cost.ManaValue()));
+                if (!have.CanPay(cost)) { continue; }
+            }
+            Action a;
+            a.kind           = Action::Kind::ActivatePermAbility;
+            a.card_name      = src.card.m_name;
+            a.def            = sd;
+            a.hand_index     = -1;
+            a.sac_source_id  = src.card.m_number;
+            a.sac_victim_id  = t.card.m_number;
+            a.ability_mode   = mode;
+            a.cost           = cost;
+            a.is_noncreature = true;
+            a.eval           = t.controller_index != me ? 2 : 0;   // order / depth-0 only: an opposing target first
+            actions.push_back(std::move(a));
+        }
     }
 }
 
@@ -55100,6 +55195,15 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             { EmitTapSubtypeDrawVariants(state, src.card, sd, actions); }
             if (sd->params.tap_bounce_legendary_creature)
             { EmitTapBounceLegendVariants(state, src, sd, actions); }
+            // ---- P1b: the typed destroy-target ACTIVATIONS (Strip Mine / Wasteland, Sylvok Replica, Gorilla Shaman;
+            // EmitTypedDestroyActivations). Out of band (never a K block): one variant per admitted target class.
+            if (sd->params.tap_sac_destroy_land || sd->params.sac_self_destroy_art_ench_cost.has_value()
+                || sd->params.destroy_noncreature_artifact_mv_x_cost.has_value())
+            {
+                ManaPool have = turn_pool();
+                have.AddPool(state.floating_mana);
+                EmitTypedDestroyActivations(state, src, sd, have, actions);
+            }
 
             // ---- Voldaren Estate: "{5}, {T}: Create a Blood token. This ability costs {1} less to
             // activate for each Vampire you control." (PermAbilityMode::TapBlood; Vampires A2.) NOT in
@@ -86235,6 +86339,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                                   || a.ability_mode == Action::AbilityMode::CounterDestroyArtEnch   // Steelbane's target
                                   || a.ability_mode == Action::AbilityMode::FadeExileCreature       // Parallax Wave's
                                   || a.ability_mode == Action::AbilityMode::TapBounceLegend         // Karakas's (W1-1 F)
+                                  || IsTypedDestroyAbilityMode(a.ability_mode)                      // P1b destroy targets
                                   || a.ability_mode == Action::AbilityMode::GrantLifelink;          // Heliod's (duel, R2-64)
             const bool untap_land = a.ability_mode == Action::AbilityMode::UntapLand;
             const TapTargetPumpPinScope _tpump_pin((tpump || target_pump || untap_land) ? a.sac_victim_id : 0,
@@ -86274,6 +86379,10 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     ? TapBloodCostNow(state, state.active_player_index, *a.def)
                     : (a.ability_mode == Action::AbilityMode::PingLoop)
                     ? PingLoopCostNow(state, state.active_player_index, src_id).value_or(OutletOwnCost(a))
+                    // P1b Gorilla Shaman: {1} + 2X at the pinned target's mana value NOW (executor twin: AIEngine).
+                    : (a.ability_mode == Action::AbilityMode::DestroyArtifactMvX)
+                    ? GorillaShamanCostNow(state, state.active_player_index, src_id, *a.def, a.sac_victim_id,
+                                           OutletOwnCost(a))
                     : OutletOwnCost(a);
                 // The Blood token's searched discard pin, consumed by ApplyPermAbility's BloodDraw case.
                 const ActivationDiscardPinScope _discard_pin(&a.discard_name.str());
@@ -91492,7 +91601,8 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                     || act.ability_mode == Action::AbilityMode::UntapLand
                     || act.ability_mode == Action::AbilityMode::CounterDestroyArtEnch
                     || act.ability_mode == Action::AbilityMode::FadeExileCreature
-                    || act.ability_mode == Action::AbilityMode::TapBounceLegend)   // Karakas's target (W1-1 F)
+                    || act.ability_mode == Action::AbilityMode::TapBounceLegend    // Karakas's target (W1-1 F)
+                    || IsTypedDestroyAbilityMode(act.ability_mode))                 // P1b destroy targets
                 { w.Put("#P"); w.Int(act.sac_victim_id); }
                 // Contested Cliffs' fight: WHICH of ours and WHICH of theirs are distinct plans. Lockstep with
                 // the legacy builder. Every other ability: no tag.
@@ -97453,7 +97563,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                                       && act.ability_mode != Action::AbilityMode::UntapLand
                                       && act.ability_mode != Action::AbilityMode::CounterDestroyArtEnch
                                       && act.ability_mode != Action::AbilityMode::FadeExileCreature
-                                      && act.ability_mode != Action::AbilityMode::TapBounceLegend)
+                                      && act.ability_mode != Action::AbilityMode::TapBounceLegend
+                                      && !IsTypedDestroyAbilityMode(act.ability_mode))   // P1b destroy targets
                                      ? std::string() : "#P" + std::to_string(act.sac_victim_id))
                                   // Contested Cliffs' fight pair (TapFight). Every other ability: no tag.
                                   + (act.ability_mode != Action::AbilityMode::TapFight ? std::string()
@@ -112269,7 +112380,8 @@ static std::string PlanDomKey(const Action& a)
             || a.ability_mode == Action::AbilityMode::UntapLand
             || a.ability_mode == Action::AbilityMode::CounterDestroyArtEnch
             || a.ability_mode == Action::AbilityMode::FadeExileCreature
-            || a.ability_mode == Action::AbilityMode::TapBounceLegend))   // Karakas (W1-1 F)
+            || a.ability_mode == Action::AbilityMode::TapBounceLegend      // Karakas (W1-1 F)
+            || IsTypedDestroyAbilityMode(a.ability_mode)))                  // P1b destroy targets
     { k += "|T"; k += std::to_string(a.sac_victim_id); }   // Kessig Wolf Run: the pump's target
     if (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::TapFight)
     { k += "|F"; k += std::to_string(a.sac_victim_id); k += '/'; k += std::to_string(a.enchant_target); }   // Contested Cliffs
@@ -150912,7 +151024,8 @@ static const char* PlanDumpModeName(PermAbilityMode m)
         "SacNamedTutorPut", "TargetPump", "UntapLand", "FigureTwo", "FigureFour", "FigureEight",
         "ThresholdLoot", "CounterDestroyArtEnch", "TurnFaceUp", "TurnFaceUpLate", "SelfBounce", "TapTutorPut", "TapTreasure",
         "SelfPing", "TapPing", "TapFight", "SacTutorTop", "FadeExileCreature", "TeamBasePT",
-        "TapSubtypeDraw", "PayDraw", "TapBounceLegend"
+        "TapSubtypeDraw", "PayDraw", "TapBounceLegend",
+        "SacDestroyLand", "SacDestroyTarget", "DestroyArtifactMvX"   // P1b
     };
     const int i = static_cast<int>(m);
     if (i >= 0 && i < static_cast<int>(sizeof(kNames) / sizeof(kNames[0]))) { return kNames[i]; }

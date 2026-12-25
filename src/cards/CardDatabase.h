@@ -39,6 +39,9 @@ constexpr int kUnlimitedDrops = 64;
 constexpr std::uint8_t kDestroyTypeArtifact    = 1u << 0;
 constexpr std::uint8_t kDestroyTypeEnchantment = 1u << 1;
 constexpr std::uint8_t kDestroyTypeLand        = 1u << 2;
+// P1b: "target planeswalker" (Sword of Sinew and Steel's trigger; DestroyTargetSpec::type_mask only -- no cards.json
+// destroy_target_types spelling: no P1 spell names it).
+constexpr std::uint8_t kDestroyTypePlaneswalker = 1u << 3;
 
 // Parameters extracted from a card's JSON definition, forwarded to the template handler.
 struct CardParams
@@ -5676,6 +5679,32 @@ struct CardParams
     // its owner's hand (IsBuybackResolved, SpellEffects.h); countered, Remanded or fizzled it goes where it would have.
     // Walk the Aeons' sacrifice buyback (buyback_sacrifice_islands) is the other, non-mana, form.
     bool                     kicker_is_buyback = false;
+    // P1b: THE TYPED DESTROY-TARGET ROUTE, ABILITIES AND TRIGGERS HALF (control decks P1; SpellEffects.h "P1b"). Each
+    // builds a DestroyTargetSpec in code (ActivatedDestroySpecOf / CombatDestroySpecOf) and resolves through P1a's
+    // ResolveDestroyTargetSpec; the target is a SEARCHED axis in both worlds (activations: one ActivatePermAbility
+    // variant per admitted identity class, the target on Action::sac_victim_id; triggers: the combat-time trigger pin).
+    //   tap_sac_destroy_land: "{T}, Sacrifice this land: Destroy target land." (Strip Mine; PermAbilityMode::
+    //     SacDestroyLand). With tap_sac_destroy_land_nonbasic_only: "... target nonbasic land." (Wasteland). The target
+    //     is chosen BEFORE the costs (CR 602.2b / 601.2c), so the land may target itself (then the ability fizzles).
+    //   sac_self_destroy_art_ench_cost: "{cost}, Sacrifice this creature: Destroy target artifact or enchantment."
+    //     (Sylvok Replica "{G}"; PermAbilityMode::SacDestroyTarget). No {T}.
+    //   destroy_noncreature_artifact_mv_x_cost: "{X}{X}{base}: Destroy target noncreature artifact with mana value X."
+    //     (Gorilla Shaman, base "{1}"; PermAbilityMode::DestroyArtifactMvX). X is not a free choice: X = the target's
+    //     mana value, so each target variant is priced base + 2X generic (GorillaShamanCostFor). No {T}: repeatable.
+    //   combat_damage_self_destroy_art_ench_of_player: "Whenever this creature deals combat damage to a player, you
+    //     may destroy target artifact or enchantment that player controls." (Trygon Predator).
+    //   damage_to_opponent_min_destroy_land N: "Whenever this creature deals N or more damage to an opponent, destroy
+    //     target land that player controls." (Deus of Calamity, N = 6). Only combat damage reaches it in the pool (no
+    //     noncombat damage source carries it), so it fires from the combat core.
+    //   equip_combat_damage_player_destroy_pw_artifact: "Whenever equipped creature deals combat damage to a player,
+    //     destroy up to one target planeswalker and up to one target artifact." (Sword of Sinew and Steel; either side).
+    bool                     tap_sac_destroy_land = false;
+    bool                     tap_sac_destroy_land_nonbasic_only = false;
+    std::optional<ManaCost>  sac_self_destroy_art_ench_cost;
+    std::optional<ManaCost>  destroy_noncreature_artifact_mv_x_cost;
+    bool                     combat_damage_self_destroy_art_ench_of_player = false;
+    int                      damage_to_opponent_min_destroy_land = 0;
+    bool                     equip_combat_damage_player_destroy_pw_artifact = false;
     // Parallax Wave (lock cluster step 4; PermAbilityMode::FadeExileCreature, ResolveFadeExileCreature in SpellEffects.h):
     // "Remove a fade counter from this enchantment: Exile target creature. When this enchantment leaves the battlefield,
     // each player returns to the battlefield all cards they own exiled with it." The fade counters are fading_counters'

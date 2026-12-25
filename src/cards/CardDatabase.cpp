@@ -2601,6 +2601,22 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
         && p.destroy_up_to_artifacts_enchantments > 0)
         throw std::runtime_error("a card carries one destroy-target spec (destroy_target_* or destroy_up_to_*)");
     p.kicker_is_buyback                = params.value("kicker_is_buyback", false);
+    // P1b: the typed destroy-target route's activations and combat triggers (CardDatabase.h "P1b").
+    p.tap_sac_destroy_land               = params.value("tap_sac_destroy_land", false);
+    p.tap_sac_destroy_land_nonbasic_only = params.value("tap_sac_destroy_land_nonbasic_only", false);
+    if (p.tap_sac_destroy_land_nonbasic_only && !p.tap_sac_destroy_land)
+        throw std::runtime_error("tap_sac_destroy_land_nonbasic_only needs tap_sac_destroy_land");
+    if (params.contains("sac_self_destroy_art_ench_cost"))
+        p.sac_self_destroy_art_ench_cost
+            = ManaCostFromString(params["sac_self_destroy_art_ench_cost"].get<std::string>());
+    if (params.contains("destroy_noncreature_artifact_mv_x_cost"))
+        p.destroy_noncreature_artifact_mv_x_cost
+            = ManaCostFromString(params["destroy_noncreature_artifact_mv_x_cost"].get<std::string>());
+    p.combat_damage_self_destroy_art_ench_of_player
+        = params.value("combat_damage_self_destroy_art_ench_of_player", false);
+    p.damage_to_opponent_min_destroy_land = params.value("damage_to_opponent_min_destroy_land", 0);
+    p.equip_combat_damage_player_destroy_pw_artifact
+        = params.value("equip_combat_damage_player_destroy_pw_artifact", false);
     p.fade_exile_target_creature = params.value("fade_exile_target_creature", false);
     if (params.contains("sac_tutor_top_cost"))
         p.sac_tutor_top_cost = ManaCostFromString(params["sac_tutor_top_cost"].get<std::string>());

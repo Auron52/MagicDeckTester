@@ -25411,6 +25411,11 @@ struct DestroyTargetSpec
     int          max_mv        = -1;     // "with mana value N or less"; -1 = no cap
     int          n_max         = 0;      // how many targets (0 = no spec)
     bool         up_to         = false;  // "up to N" (the empty set is legal) vs exactly N (a required target)
+    // P1b (activations / triggers; every field defaults to the P1a behaviour, so every P1a spec is unchanged):
+    bool         ability       = false;  // the source is an ABILITY, not a spell: "protection from colored spells"
+                                         // (Emrakul) does not stop it (CR 702.16b reads the source's kind)
+    int          exact_mv      = -1;     // "with mana value X" (Gorilla Shaman); -1 = no exact test
+    int          controller_only = -1;   // "... that player controls" (Trygon Predator, Deus of Calamity); -1 = any
     bool Active() const { return n_max > 0; }
     bool Exact()  const { return n_max > 0 && !up_to; }
 };
@@ -25449,14 +25454,17 @@ inline bool DestroyTargetLegal(const GameState& state, int controller, const Per
         const bool art  = (spec.type_mask & kDestroyTypeArtifact) != 0 && q.card.HasType(CardType::Artifact);
         const bool ench = (spec.type_mask & kDestroyTypeEnchantment) != 0 && q.card.IsEnchantment();
         const bool land = (spec.type_mask & kDestroyTypeLand) != 0 && q.card.IsLand();
-        if (!(art || ench || land)) { return false; }
+        const bool pw   = (spec.type_mask & kDestroyTypePlaneswalker) != 0 && q.card.HasType(CardType::Planeswalker);
+        if (!(art || ench || land || pw)) { return false; }
     }
     if (spec.nonbasic_only && (!q.card.IsLand() || IsBasicLandCard(q.card))) { return false; }
     if (spec.noncreature && (q.card.IsCreature() || q.is_animated)) { return false; }
     if (spec.max_mv >= 0 && q.card.m_mana_cost.ManaValue() > spec.max_mv) { return false; }
+    if (spec.exact_mv >= 0 && q.card.m_mana_cost.ManaValue() != spec.exact_mv) { return false; }   // P1b
+    if (spec.controller_only >= 0 && q.controller_index != spec.controller_only) { return false; }  // P1b
     if (PermanentHasShroud(q, state)) { return false; }
     if (OpposingHexproof(state, q, controller)) { return false; }
-    if (ProtectedFromSource(q, src_colors, /*is_spell=*/true)) { return false; }
+    if (ProtectedFromSource(q, src_colors, /*is_spell=*/!spec.ability)) { return false; }
     return true;
 }
 // THE RULES NAME for "permanents with the same name" (Maelstrom Pulse): the card name with a duel projection's
@@ -46084,6 +46092,185 @@ inline Card FizzledSpellCard(const CardDefinition& def, const Card& resolved)
     return UnkickedSpellCard(def, resolved);
 }
 
+// ==== P1b: THE TYPED DESTROY-TARGET ROUTE, ABILITIES HALF (control decks P1; plan §5 P1 row, second half) ==========
+// Strip Mine / Wasteland (PermAbilityMode::SacDestroyLand), Sylvok Replica (SacDestroyTarget) and Gorilla Shaman
+// (DestroyArtifactMvX): "[{cost}, ][{T}, ][Sacrifice this: ]Destroy target <spec>." Each builds its DestroyTargetSpec in
+// code (ActivatedDestroySpecOf -- an ABILITY spec: "protection from colored spells" does not stop it) and resolves
+// through P1a's ResolveDestroyTargetSpec, so legality, the CR 608.2b re-check, the Phantasmal Image copy, indestructible
+// and the shared destroy + leave cascade are one implementation with the spells.
+//   * THE TARGET IS SEARCHED (no greedy pick in the window): TurnSolver emits one ActivatePermAbility per ADMITTED
+//     identity class (ActivatedDestroyAdmittedTargets: DestroyTargetClassReps, then DecisionProvider::
+//     DestroyTargetOptions -- RESTRICT / ORDER only; its root holds the USER's S13 own-target prune and the plan §8
+//     land order), the target on Action::sac_victim_id, installed as TapTargetPumpPinScope's target in BOTH worlds and
+//     read here. Human play: every legal target is its own plan variant (the source itself included -- CR 602.2b: the
+//     target is chosen before the costs, so a Strip Mine may target itself and then fizzles).
+//   * COSTS FIRST (CR 602.2b / 601.2h): the {T} and the mana were paid by the caller; the SACRIFICE is paid here, before
+//     the destroy resolves -- a land through the land path (no dies watchers; FireSacrificeWatchers), a creature
+//     through SacrificePermanentAt (its dies triggers). Then the destroy, re-checked on the live board: a target that
+//     left (or the source itself) -> nothing happens (CR 608.2b), no substitution.
+//   * GORILLA SHAMAN'S X is not a free choice: X = the target's mana value (CR 107.3 + the "with mana value X" test), so
+//     each target variant carries its own price {base} + 2X generic (GorillaShamanCostFor) and the payment re-prices at
+//     activation (GorillaShamanCostNow, both worlds) -- the spec's exact_mv is then the target's own MV by construction.
+inline bool ActivatedDestroyCarries(const CardParams& p, PermAbilityMode mode)
+{
+    switch (mode)
+    {
+        case PermAbilityMode::SacDestroyLand:     return p.tap_sac_destroy_land;
+        case PermAbilityMode::SacDestroyTarget:   return p.sac_self_destroy_art_ench_cost.has_value();
+        case PermAbilityMode::DestroyArtifactMvX: return p.destroy_noncreature_artifact_mv_x_cost.has_value();
+        default:                                  return false;
+    }
+}
+inline DestroyTargetSpec ActivatedDestroySpecOf(const CardDefinition& def, PermAbilityMode mode)
+{
+    DestroyTargetSpec s;
+    if (!ActivatedDestroyCarries(def.params, mode)) { return s; }
+    s.n_max   = 1;
+    s.ability = true;
+    switch (mode)
+    {
+        case PermAbilityMode::SacDestroyLand:
+            s.type_mask     = kDestroyTypeLand;
+            s.nonbasic_only = def.params.tap_sac_destroy_land_nonbasic_only;
+            break;
+        case PermAbilityMode::SacDestroyTarget:
+            s.type_mask = kDestroyTypeArtifact | kDestroyTypeEnchantment;
+            break;
+        case PermAbilityMode::DestroyArtifactMvX:
+            s.type_mask   = kDestroyTypeArtifact;
+            s.noncreature = true;
+            break;
+        default: break;
+    }
+    return s;
+}
+// Gorilla Shaman's price for a target of mana value `mv`: {base} + 2*mv generic ("{X}{X}{1}"), before cost modifiers.
+inline ManaCost GorillaShamanCostFor(const CardDefinition& def, int mv)
+{
+    ManaCost c = def.params.destroy_noncreature_artifact_mv_x_cost.value_or(ManaCost{});
+    c.generic += 2 * std::max(0, mv);
+    return c;
+}
+// ...the price NOW for the pinned target (both worlds' payment, the TapBloodCostNow shape): the target's current MV, the
+// source's activation-cost modifiers applied. `fallback` when the target is gone (the liveness check refuses first).
+inline ManaCost GorillaShamanCostNow(const GameState& state, int controller, int source_id, const CardDefinition& def,
+                                     int target_num, const ManaCost& fallback)
+{
+    const Card* src = nullptr;
+    for (const Permanent& q : state.battlefield)
+    { if (q.card.m_number == source_id && q.controller_index == controller) { src = &q.card; break; } }
+    if (src == nullptr || target_num <= 0) { return fallback; }
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.card.m_number != target_num) { continue; }
+        return EffectiveActivationCost(state, controller, *src, GorillaShamanCostFor(def, q.card.m_mana_cost.ManaValue()));
+    }
+    return fallback;
+}
+// The legal targets of `def`'s `mode` activation (battlefield indices). `fold` = one representative per identity class
+// in the provider's CastTriggerTargetOrder (DestroyTargetClassReps); unfolded = every legal permanent (human play).
+inline std::vector<int> ActivatedDestroyLegalTargets(const GameState& state, int controller, const CardDefinition& def,
+                                                     PermAbilityMode mode, bool fold)
+{
+    const DestroyTargetSpec spec = ActivatedDestroySpecOf(def, mode);
+    if (!spec.Active()) { return {}; }
+    if (fold) { return DestroyTargetClassReps(state, controller, spec, def.card.m_color_mask, /*same_name=*/false); }
+    std::vector<int> out;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        if (DestroyTargetLegal(state, controller, state.battlefield[static_cast<std::size_t>(i)], spec,
+                               def.card.m_color_mask))
+        { out.push_back(i); }
+    }
+    return out;
+}
+// The targets the SEARCH is offered (one activation variant each): human play every legal target; otherwise the
+// identity classes, restricted / ordered by DecisionProvider::DestroyTargetOptions (restrict-only enforced). The SOURCE
+// itself is never offered autonomously: it is sacrificed by the cost, so targeting it is "pay everything, destroy
+// nothing" -- a dominated line while no graveyard-land replay (Crucible of Worlds, P6) can reward it; the human keeps it.
+inline std::vector<int> ActivatedDestroyAdmittedTargets(const GameState& state, int controller, const Permanent& src,
+                                                        const CardDefinition& def, PermAbilityMode mode)
+{
+    const bool human = HumanPlayActive();
+    const std::vector<int> legal = ActivatedDestroyLegalTargets(state, controller, def, mode, /*fold=*/!human);
+    if (human || legal.empty()) { return legal; }
+    const bool sacrifices = mode == PermAbilityMode::SacDestroyLand || mode == PermAbilityMode::SacDestroyTarget;
+    std::vector<int> offered;
+    for (int bi : legal)
+    {
+        if (sacrifices && state.battlefield[static_cast<std::size_t>(bi)].card.m_number == src.card.m_number) { continue; }
+        offered.push_back(bi);
+    }
+    if (offered.empty()) { return offered; }
+    std::vector<int> ordered = offered;
+    ResolveProvider(state).DestroyTargetOptions(state, controller, def, ordered);
+    std::vector<int> out;
+    for (int bi : ordered)
+    {
+        if (std::find(offered.begin(), offered.end(), bi) == offered.end()) { continue; }   // restrict only
+        if (std::find(out.begin(), out.end(), bi) != out.end()) { continue; }
+        out.push_back(bi);
+    }
+    return out;
+}
+// Liveness (PermAbilitySourceLive): the pinned target `want` is still a legal target (a stale plan -- it left, gained
+// shroud -- is a clean no-op, nothing paid); unpinned (0): some legal target exists.
+inline bool ActivatedDestroyTargetLive(const GameState& state, int controller, const CardDefinition& def,
+                                       PermAbilityMode mode, int want)
+{
+    const DestroyTargetSpec spec = ActivatedDestroySpecOf(def, mode);
+    if (!spec.Active()) { return false; }
+    for (const Permanent& q : state.battlefield)
+    {
+        if (want > 0 && q.card.m_number != want) { continue; }
+        if (DestroyTargetLegal(state, controller, q, spec, def.card.m_color_mask)) { return true; }
+    }
+    return false;
+}
+// In-window unpinned resolutions (audit; must read 0): every searched / human activation carries its target.
+inline std::atomic<long long> g_typed_destroy_unpinned{0};
+// RESOLUTION (both worlds, ApplyPermAbility). `idx` = the source's battlefield index; the caller paid the {T} / mana.
+// Returns whether the ability resolved (its target was still legal).
+inline bool ResolveActivatedDestroy(GameState& state, int controller, int idx, const CardDefinition& def,
+                                    PermAbilityMode mode, int want)
+{
+    if (idx < 0 || idx >= static_cast<int>(state.battlefield.size())) { return false; }
+    DestroyTargetSpec spec = ActivatedDestroySpecOf(def, mode);
+    if (!spec.Active()) { return false; }
+    if (want <= 0 && !HumanPlayActive() && greedywindow::InWindow(0))
+    { g_typed_destroy_unpinned.fetch_add(1, std::memory_order_relaxed); }
+    // Gorilla Shaman: X was fixed at activation as the target's mana value (the price paid, GorillaShamanCostNow).
+    if (mode == PermAbilityMode::DestroyArtifactMvX && want > 0)
+    {
+        for (const Permanent& q : state.battlefield)
+        { if (q.card.m_number == want) { spec.exact_mv = q.card.m_mana_cost.ManaValue(); break; } }
+    }
+    // THE SACRIFICE COST (Strip Mine / Wasteland: the land; Sylvok Replica: the creature), before the destroy.
+    if (mode == PermAbilityMode::SacDestroyLand)
+    {
+        const Permanent& sq   = state.battlefield[static_cast<std::size_t>(idx)];
+        const int        snum = sq.card.m_number;
+        const bool       tok  = sq.is_token;
+        const int        own  = sq.owner_index;
+        const Card       zone = RevealedCard(sq);
+        state.NoteDuelLeave(snum, GameState::DuelLeave::Sacrifice);   // a projection crosses as a SACRIFICE (R2-17)
+        state.battlefield.erase(state.battlefield.begin() + idx);
+        for (Permanent& o : state.battlefield)   // CR 301.5c, parity with every death path
+        {
+            if (o.equipped_to      == snum) { o.equipped_to      = 0; }
+            if (o.aura_attached_to == snum) { o.aura_attached_to = 0; }
+        }
+        if (!tok) { state.players[static_cast<std::size_t>(own)].graveyard.push_back(zone); }
+        FireSacrificeWatchers(state, controller);   // a sac cost IS a sacrifice; a land does not "die"
+    }
+    else if (mode == PermAbilityMode::SacDestroyTarget)
+    {
+        SacrificePermanentAt(state, controller, idx);   // its dies triggers (CR 603.3: they resolve first)
+    }
+    const std::string pin = want > 0 ? DestroyUpToArtEnchPin(std::vector<int>{ want }) : std::string();
+    return ResolveDestroyTargetSpec(state, controller, def, spec, def.card.m_color_mask, /*same_name=*/false, pin);
+}
+
 // ==== GRAVEYARD -> BATTLEFIELD SINGLE-TARGET RETURN: the shared helper set ===========================
 // Abiding Grace's end-step mode 2 ("return target creature card with mana value 1 from your graveyard
 // to the battlefield") and Emeria, the Sky Ruin's upkeep ("you may return target creature card from
@@ -47974,6 +48161,17 @@ inline bool PermAbilitySourceLive(const GameState& state, int controller, int so
             if (p.card.IsLand() && LandTypeChangedToIsland(state, p)) { return false; }   // CR 305.7 (Harbinger)
             if (!TapBounceLegendTargetLive(state, controller, g_tap_target_pump_pin.target)) { return false; }
         }
+        // P1b: Strip Mine / Wasteland / Sylvok Replica / Gorilla Shaman -- the source carries the ability and the pinned
+        // TARGET (TapTargetPumpPinScope's) is still legal (CR 602.2b: chosen on activation; a stale plan is a clean
+        // no-op, nothing paid). Unpinned (human play): some legal target exists. A land whose abilities a Harbinger
+        // retype removed (CR 305.7) has no activation.
+        if (IsTypedDestroyAbilityMode(mode))
+        {
+            const CardDefinition* ad = CardDatabase::Instance().LookupCached(p.card);
+            if (ad == nullptr || !ActivatedDestroyCarries(ad->params, mode)) { return false; }
+            if (p.card.IsLand() && LandTypeChangedToIsland(state, p)) { return false; }
+            if (!ActivatedDestroyTargetLive(state, controller, *ad, mode, g_tap_target_pump_pin.target)) { return false; }
+        }
         // Shadowborn Apostle: "Sacrifice six creatures named ~" is part of the COST (CR 602.2b), so the
         // activation is impossible without six copies -- checked before the {B} is paid. Pinned (the
         // searched readiness-count code): THAT composition must still be realisable (ResolveSacNamedBodies),
@@ -48222,6 +48420,9 @@ inline const char* PermAbilityLabel(PermAbilityMode mode)
         case PermAbilityMode::TapSubtypeDraw: return "tap an untapped Wizard you control: draw a card";
         case PermAbilityMode::PayDraw:        return "draw a card";
         case PermAbilityMode::TapBounceLegend: return "return target legendary creature to its owner's hand";
+        case PermAbilityMode::SacDestroyLand:     return "sacrifice it: destroy target land";               // P1b
+        case PermAbilityMode::SacDestroyTarget:   return "sacrifice it: destroy target artifact or enchantment";
+        case PermAbilityMode::DestroyArtifactMvX: return "destroy target noncreature artifact with mana value X";
         case PermAbilityMode::PingLoop:       return "Heliod loop: ping until the opponent is dead";
         case PermAbilityMode::SacNamedTutorPut:
                                               return "sacrifice six of them: search for a Demon, put it onto the battlefield";
@@ -48376,6 +48577,9 @@ inline std::string PermAbilityLabelFor(PermAbilityMode mode, const CardDefinitio
         return "remove " + std::to_string(d->params.remove_counter_destroy_art_ench_oil)
              + " oil counters: destroy target artifact or enchantment";
     }
+    // P1b: Wasteland's "nonbasic" (only a nonbasic-only SacDestroyLand carries the param, so Strip Mine's label stands).
+    if (mode == PermAbilityMode::SacDestroyLand && d != nullptr && d->params.tap_sac_destroy_land_nonbasic_only)
+    { return "sacrifice it: destroy target nonbasic land"; }
     if (mode == PermAbilityMode::SelfPing && d != nullptr && d->params.self_ping_damage != 1)
     { return "it deals " + std::to_string(d->params.self_ping_damage) + " damage to itself"; }
     // A tap pinger's manual {T} (human play): the damage and the target class off the params (Vulshok
@@ -49490,6 +49694,17 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             if (g_play_event_sink && !g_tap_speculating)
             { EmitPlayEvent(state.turn_number, "ability", src_name + ": draw a card"); }
             TrickDraw(state, controller, 1);
+            break;
+        }
+        case PermAbilityMode::SacDestroyLand:
+        case PermAbilityMode::SacDestroyTarget:
+        case PermAbilityMode::DestroyArtifactMvX:
+        {
+            // P1b: Strip Mine / Wasteland / Sylvok Replica / Gorilla Shaman. The {T} / mana were paid by the caller; the
+            // sacrifice and the destroy are ResolveActivatedDestroy's (the target = the searched pin, CONSUMED here).
+            const int want = g_tap_target_pump_pin.target;
+            g_tap_target_pump_pin.target = 0;
+            (void)ResolveActivatedDestroy(state, controller, idx, *d, mode, want);
             break;
         }
         case PermAbilityMode::TapBounceLegend:

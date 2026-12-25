@@ -8572,6 +8572,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                   || a.ability_mode == Action::AbilityMode::CounterDestroyArtEnch   // Steelbane's target
                                   || a.ability_mode == Action::AbilityMode::FadeExileCreature       // Parallax Wave's
                                   || a.ability_mode == Action::AbilityMode::TapBounceLegend         // Karakas's (W1-1 F)
+                                  || IsTypedDestroyAbilityMode(a.ability_mode)                      // P1b destroy targets
                                   || a.ability_mode == Action::AbilityMode::GrantLifelink;          // Heliod's (duel, R2-64)
             const bool untap_land = a.ability_mode == Action::AbilityMode::UntapLand;
             const TapTargetPumpPinScope _tpump_pin((tpump || target_pump || untap_land) ? a.sac_victim_id : 0,
@@ -8608,6 +8609,10 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     ? TapBloodCostNow(state, state.active_player_index, *a.def)
                     : (a.ability_mode == Action::AbilityMode::PingLoop)
                     ? PingLoopCostNow(state, state.active_player_index, src_id).value_or(OutletOwnCost(a))
+                    // P1b Gorilla Shaman: {1} + 2X at the pinned target's mana value NOW (rollout twin).
+                    : (a.ability_mode == Action::AbilityMode::DestroyArtifactMvX)
+                    ? GorillaShamanCostNow(state, state.active_player_index, src_id, *a.def, a.sac_victim_id,
+                                           OutletOwnCost(a))
                     : OutletOwnCost(a);
                 const ActivationDiscardPinScope _discard_pin(&a.discard_name.str());   // BloodDraw
                 const MadnessHostScope _mh(&MadnessPayer(), MadnessPinOf(a));       // A1 (rollout twin)
