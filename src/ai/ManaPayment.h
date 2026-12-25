@@ -23,6 +23,7 @@
 #include "../core/GameState.h"
 #include "TurnSolver.h"   // Action
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -650,6 +651,27 @@ ManaPool AvailableManaPoolNoAttackers(const GameState& state);
 bool AuraHostHoldKeepsLine(const GameState& s, const Card& aura, int host_num, const ManaCost& bill, bool for_creature);
 bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creature,
                       ManaPool* available, bool honor_legacy_cco);
+// ---- THE ATTACK RELEASE'S HOLD (MTG_LINE_PAYER_ATTACK; TurnSolver.cpp, "THE ATTACK RELEASE") ----
+// The release re-applies a pre-combat plan with a hold armed on the apply's own board: every OUTERMOST payment on that
+// board (TapForCostShared, and the joint prepay TurnSolver::BatchPrepayMainCasts) first pays with the longest prefix of
+// `order` (the intended attackers, most valuable first) held -- tapped for the span of the payment, as PayHoldingSet
+// holds -- dropping the least valuable until it pays, and pays unheld when none does. That is the OFFER: what the payer
+// can leave untapped while it pays the plan. The release then keeps the re-applied line only if it realises the plan
+// identically and deals more damage (TurnSolver.cpp). Payments on any other board (walks, scratch copies) are untouched.
+namespace atkpay
+{
+struct Hold
+{
+    const GameState* board = nullptr;
+    std::vector<int> order;     // card numbers, most valuable first
+    int depth = 0;              // the hold's own trial payments re-enter the payer unheld
+    long long held_pays = 0;    // payments that paid with at least one creature held
+};
+inline thread_local Hold* t_hold = nullptr;
+inline bool HoldHere(const GameState& s) { return t_hold != nullptr && t_hold->board == &s && t_hold->depth == 0; }
+// `pay` makes the payment on the board it is given; a failed trial is rewound to the board as the payment found it.
+bool HoldPay(GameState& state, const std::function<bool(GameState&)>& pay);
+}   // namespace atkpay
 // MTG_POST_APPLY_ORACLE (PostApplyOracle.h): manaoracle::RefinePayment on a recorded real payment, under the refine's
 // own scratch context. Diagnostic; copies only.
 namespace manaoracle { struct PayOption; }
