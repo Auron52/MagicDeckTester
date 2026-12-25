@@ -20,7 +20,7 @@ now." "(until the others are done in which case we should continue with it)"
 |---|---|
 | 1 coverage | done (pure-python `analyze_deck.py --coverage-only`): 11 missing, 12 present all `full` |
 | 2a/2b research | done (4 Opus research agents, notes above) |
-| 2c implement | IN PROGRESS -- batches B1..B4 below (inference phase, no build) |
+| 2c implement | IN PROGRESS -- batches B1..B5 below (inference phase, no build) |
 | 2c-ter viewer | designed (table below); wired per batch |
 | 2d review | pending (adversarial Opus reviewer after B4) |
 | 2d-bis cost audit | B1: see Commits / audits below |
@@ -123,6 +123,8 @@ now." "(until the others are done in which case we should continue with it)"
 * **B3** Wild Pair + Dreadnought: cast-from-hand test, resolver, P+T filter, pins, simultaneous sac,
   DeckUsesSecondMain/second-main.
 * **B4** Ashen Rider + Serra's Emissary (+ Wild Pair put carrying their choices), new viewer type.
+* **B5** mana solver (B2/B4 finding): effective-damage pricing of damaging taps; never pay with a lethal tap on an
+  own-death deck; mana-cache / fail-memo keys; batch prepay timing decline. DONE (`6f8b168ea`, tests `be209f4ef`).
 * Then unit tests + scenarios (written, not built), 2d adversarial review, 2d-bis.
 
 ## PROVISIONAL deferrals / defaults (USER decisions, surfaced)
@@ -147,8 +149,13 @@ now." "(until the others are done in which case we should continue with it)"
     damages us).
 15. (B4) `WildPairProvider::CardTypeProtectionOrder` drops the folded inert type when Land is offered (sound weak
     dominance: Land's only reader is Ancient Tomb's damage to us); Creature is KEPT. Human play sees all nine.
-16. (B4) Payer pain pricing still reads Ancient Tomb's printed 2 under an Emissary on Land (conservative); the tap
-    itself deals 0.
+16. (B4) ~~Payer pain pricing still reads Ancient Tomb's printed 2 under an Emissary on Land~~ -- FIXED by B5 (pricing
+    reads the effective damage).
+18. (B5) A lethal COLOURED mode of a source that also has a painless {C} (Voldaren Estate in Vampires; painlands) is
+    NOT refused -- only sources whose every mode kills (Tomb, City of Brass, Waterlogged Grove). Per-mode refusal not
+    built (inert for Wild Pair). A lethal life PAYMENT tap (tap_is_life_payment, legal to 0) is not refused either.
+19. (B5) Non-lethal Ancient Tomb ordering (rank it behind painless sources to save life for Griselbrand) NOT done: a
+    judgement, not a dominance (the Tomb untapped keeps 2 mana) -- CPU-phase evidence / USER.
 17. (B4) Protection from creatures for YOU and the Emissary's blocking half are inert (no creature source targets or
     damages us here; no blockers).
 
@@ -168,6 +175,8 @@ now." "(until the others are done in which case we should continue with it)"
 * `b98d6eea7` B4 viewer: `choose_card_type` panel, DECISIONS.md rows, audit manifest rows (4 params classified)
 * `ba612f987` B4 cards.json bracket notes MODELLED (Rider, Emissary, Rhonas, Hunted Horror)
 * `79245742f` B4 unit tests `test/unit/test_wildpair_b4.cpp` (syntax-checked only) + scenario `wildpair_emissary_land_shields_tomb_for_pump.json` (not run)
+* `6f8b168ea` B5 engine: effective-damage pricing, lethal-tap refusal (greedy, backtracker, flow oracle, hold-gate supply), fail-memo + mana-cache self-damage keys, batch prepay timing decline
+* `be209f4ef` B5 unit tests `test/unit/test_wildpair_b5.cpp` (syntax-checked only)
 * B1 audits (2026-12-25): `audit_card_fields.py` exit 0 (all hard fields match, 1093 cards); full
   `audit_card_costs.py` exit 2 = DID-NOT-RUN for 14 unrelated cards (HTTP 429; 859/859 compared match) --
   re-run the full sweep later; deck-scoped `--deck decks/Wild Pair/Wild Pair.cod` exit 0 (13/13 costed match).
@@ -199,8 +208,11 @@ now." "(until the others are done in which case we should continue with it)"
   rank, "nor is Ancient Tomb's colourless burst"), and no unarmed payer path is own-death-aware, so at <= 2 life it can tap
   the Tomb (now a loss) when another source could pay. The search sees the loss in the rollout; the fix belongs in the
   payer's pain rank (own_death_live && life <= pain -> rank last), measured in the CPU phase.
+  -> RESOLVED by B5 (`6f8b168ea`): a lethal tap is refused outright (stronger than rank-last); see B5 notes.
 * Payer pain ESTIMATES (PaymentDamage / PaymentDamageLowerBound / pre-tap annotation) keep the printed 2 under Gisela /
   Elderscale (conservative over-estimate).
+  -> B5: the unarmed pricing reads + the pre-tap annotation now read the effective damage; PaymentDamage /
+  PaymentDamageLowerBound are armed-only (Prevent Damage) and stay as they were.
 
 ## B3 notes for later batches
 * Provenance: `CastOriginIsHand(from_top, from_exile, staged, from_graveyard, free_walk)` + `SpellCastFromHand(entry)`
@@ -244,6 +256,27 @@ now." "(until the others are done in which case we should continue with it)"
 * Scenario loader key `"chosen_card_type"` (default "land") for an Emissary placed on the battlefield.
 * CPU phase must check: TurnSolver size/`static_assert`s held under `-fsyntax-only`; the Rider/Emissary fan's census
   must read 0 exhausted; smoke byte-identity for other decks (every new read is behind a deck bit or a param).
+
+## B5 notes for later batches
+* New dmgev helpers (DamageEvents.h): `DamageReplacementProfileFor`, `ReplacePlayerDamageAtLife` (ReplacePlayerDamage is
+  now a wrapper -- byte-identical), `TapSelfDamageNow`, `TapHurtsForPricing`, `ManaTapKillsUs`,
+  `UntappedTapDamagePotential`, `PaymentLethalTapPossible`, `PaymentSelfDamageContext`. DamageEvents.h is not
+  standalone: include it via core/SpellEffects.h.
+* Lethal refusal = the CanPayManaTapLife shape (source unusable for the payment) at: greedy `usable()`, backtracker
+  per-node loop, `TapFlowInfeasible`, `ScanHoldSupply` (drops damaging sources in the lethal zone). NOT in
+  `AddSourceToPool` on purpose: lethality can lift mid-plan (Emissary / Gisela / Elderscale entering -- B4's scenario),
+  so the planner's supply still credits the Tomb and a still-lethal payment drops that cast at apply (no death). NOT in
+  the human pre-tap (rules-legal).
+* Moves play (correctness, only at life <= the source's damage) in Blood Sun (City of Brass unless Blood Sun is out),
+  Landfall Elementals (Waterlogged Grove), Vampires (Voldaren Estate: never refused, painless {C}) -- smoke must
+  classify; every other deck byte-identical (own death off, armed, or no damaging source). The mana-cache key fold is
+  a relabel at ordinary life (clamped), so those decks' cache partition only splits in the lethal zone.
+* FOUND, fixed: the mana cache replayed a stored `self_life` across a Gisela / Elderscale / Emissary change (none of
+  them is a mana source the key saw). FOUND, fixed: the whole-turn prepay tapped the Tomb before a plan's Gisela /
+  Emissary / Elderscale entered (prepay now declines on a stamped deck with a creature entry and a hurting source).
+* NOT fixed (outside Wild Pair's reach): `FloatLandBeforeSacrifice` floats a Tomb's {C} free (treats any
+  tap_self_damage land as a painland); the mana oracle (ManaOracle.cpp) knows neither life-payment legality nor the
+  lethal refusal, so it may flag a refused cast as APPLY-DROP.
 
 ## CPU-phase work list (in order, when the box frees)
 1. `./build.sh` (mtg + mtg-analyze) and `./build.sh release -- --target mtg-test`; fix build errors.
