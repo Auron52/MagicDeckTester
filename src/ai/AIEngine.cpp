@@ -6501,9 +6501,12 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // additional cost. The card is removed from the graveyard onto the stack; on
     // resolution EffectHandler::MoveToGraveyard returns it (Retrace does not exile),
     // so it remains available to retrace again on a later turn.
+    // P7: `pin` = the plan action's tutor_target -- a reanimation flashback's searched target rank (Unburial Rites,
+    // "RA<n>"), converted to the exact card at this cast (ReanimatePinAtCast); ignored for every other graveyard cast.
+    // Lockstep with the rollout's ReanimateGyPin. (P1a reads the same `pin` as a typed-destroy "FV<n>" pin.)
     auto cast_from_graveyard = [&](const std::string& name, int discard_lands,
                                    const std::string& gy_tutor_target = std::string(),   // W1-3 Ambition package
-                                   const std::string& pin = std::string())               // P1a typed-destroy pin
+                                   const std::string& pin = std::string())               // P1a typed-destroy / P7 pin
     {
         Player& ap = state.ActivePlayer();
         // Same pre-cast snapshot cast_by_name takes -- without it a later put_in_hand_armed()
@@ -6592,6 +6595,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         entry.controller_index = state.active_player_index;
         entry.cast_with_flashback = flashback;
         if (!gy_tutor_target.empty()) { entry.tutor_target = gy_tutor_target; }   // W1-3: a graveyard-cast package
+        if (UsesReanimatePin(def->params))   // P7 (CR 601.2c: the target is chosen as the spell is cast)
+        { entry.tutor_target = ReanimatePinAtCast(state, state.active_player_index, *def, pin); }
         // Retrace cards in this set (Throes of Chaos) target nothing; if a future
         // retrace card needs targets, mirror CastSpellFromHand's targeting switch here.
         // P1a: a typed-destroy flashback (Ancient Grudge) carries its searched target pin ("FV<n>") as a hand cast
@@ -6633,7 +6638,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             return;
         }
         cast_from_graveyard(a.card_name, a.discard_lands, TurnSolver::GyCastPackageTarget(a),   // W1-3
-                            a.tutor_target.str());                                                // P1a FV pin
+                            a.tutor_target.str());                                                // P1a FV / P7 RA pin
     };
 
     // Note whether an action casts a draw-engine spell (DrawUntilNonland / cascade /
@@ -11907,6 +11912,12 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     // leaves the stack (EffectHandler::MoveToGraveyard, ctrlinject::MoveCounteredSpell). Lurrus / Gravecrawler and
     // every hand cast: false, unchanged. Rollout twin: apply_one's from_graveyard exile sites.
     if (gy_cast_src >= 0 && GyCastExilesOnLeave(gy_cast_src)) { entry.cast_with_flashback = true; }
+    // P7 Reanimate / Unburial Rites / Animate Dead / Dance of the Dead: the plan's target rank (or empty: the
+    // provider's front; human play: the viewer asks) becomes the exact graveyard card now, as the spell is cast
+    // (CR 601.2c); resolution rechecks it (CR 608.2b). Lockstep with the rollout's apply_one, which converts at its
+    // single cast+resolve step against the same state.
+    if (UsesReanimatePin(def->params))
+    { entry.tutor_target = ReanimatePinAtCast(state, state.active_player_index, *def, tutor_target); }
     // The land-put credit the cast's variant was enumerated with -- only on a LandSearchPutsUntapped
     // card (a mana rock / ETB-Treasure maker carries rock_mana too, and its resolution reads nothing
     // here). Lockstep with the rollout's apply_one (its cast rider land_put).

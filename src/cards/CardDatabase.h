@@ -5774,6 +5774,35 @@ struct CardParams
     // ceiling (3 for Unearth); 0 = not a reanimation spell.
     int reanimate_creature_max_mv = 0;
 
+    // P7: THE SHARED GRAVEYARD-REANIMATE ROUTE (control-deck package P7; SpellEffects.h "P7 REANIMATION"). A SEARCHED
+    // single target: "put / return target creature card from a graveyard (or your graveyard) onto the battlefield".
+    // The target is a RANK pin ("RA<r>") into ReanimateTargetOptions evaluated on the LIVE state at the cast (so a
+    // card put there earlier in the same plan is a target), converted to the exact card ("RN<owner>.<num>") as the
+    // spell goes on the stack (CR 601.2c) and rechecked at resolution (CR 608.2b). Every field defaults off, so every
+    // existing card is byte-identical.
+    //  * reanimate_target_creature -- a reanimation SPELL (Reanimate, Unburial Rites): resolves by ResolveReanimateSpell.
+    //  * reanimate_any_graveyard   -- "from A graveyard": the opponent's graveyard too (false = "from your graveyard").
+    //  * reanimate_lose_life_mv    -- Reanimate: "You lose life equal to that card's mana value" (LOSS, not damage).
+    //  * reanimate_tapped          -- the creature enters tapped (Dance of the Dead).
+    //  * aura_reanimate            -- a REANIMATION AURA (Animate Dead, Dance of the Dead; requires is_aura): "Enchant
+    //    creature card in a graveyard" -- the cast targets a graveyard card (never the battlefield enchant fan), the
+    //    Aura enters, its ETB returns the card under our control and attaches to it (ResolveReanimationAuraEntered).
+    //  * aura_ltb_sacrifice_host   -- "When this Aura leaves the battlefield, that creature's controller sacrifices it"
+    //    (GameState::aura_host_links + SweepReanimationAuraLinks).
+    //  * aura_host_doesnt_untap    -- "Enchanted creature ... doesn't untap during its controller's untap step"
+    //    (SkipsUntapStep, both untap loops).
+    //  * aura_upkeep_untap_cost    -- "At the beginning of the upkeep of enchanted creature's controller, that player may
+    //    pay {1}{B}. If the player does, untap that creature." A SEARCHED pay / decline riding the upkeep reanimate pin
+    //    (PerformUpkeepGyReanimate's Dance ordinals).
+    bool reanimate_target_creature = false;
+    bool reanimate_any_graveyard   = false;
+    bool reanimate_lose_life_mv    = false;
+    bool reanimate_tapped          = false;
+    bool aura_reanimate            = false;
+    bool aura_ltb_sacrifice_host   = false;
+    bool aura_host_doesnt_untap    = false;
+    std::optional<ManaCost> aura_upkeep_untap_cost;
+
     // Emiel the Blessed's second ability: "Whenever ANOTHER creature you control enters, you may
     // pay {G/W}. If you do, put a +1/+1 counter on it. If it's a Unicorn, put two instead." An
     // optional-cost ETB WATCHER (fires from FireEtbWatchers, so a blinked creature re-triggers it

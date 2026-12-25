@@ -968,6 +968,28 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
         // for the single kicker. The faces bound the axis at kMaxMultikick kicks -- far past any pool a
         // goldfish turn reaches (Warcaller at 20 kicks costs 41 mana), and an affordable count above it is
         // the one disclosed limit of the model (CollectActions also clamps there).
+        // P7: the reanimation route's shape checks. A reanimation Aura is an Aura; a searched reanimation spell is never
+        // also Unearth's legacy max-MV route (one target route per card); "tapped" / "any graveyard" ride a route.
+        {
+            const CardParams& rp = def.params;
+            if (rp.aura_reanimate && !rp.is_aura)
+            { throw std::runtime_error("aura_reanimate requires is_aura: " + def.card.m_name.str()); }
+            if (rp.reanimate_target_creature && (rp.aura_reanimate || rp.reanimate_creature_max_mv > 0))
+            {
+                throw std::runtime_error("a card carries at most one of reanimate_target_creature / aura_reanimate / "
+                                         "reanimate_creature_max_mv: " + def.card.m_name.str());
+            }
+            if ((rp.reanimate_any_graveyard || rp.reanimate_tapped || rp.reanimate_lose_life_mv)
+                && !rp.reanimate_target_creature && !rp.aura_reanimate)
+            {
+                throw std::runtime_error("reanimate_any_graveyard / reanimate_tapped / reanimate_lose_life_mv need "
+                                         "reanimate_target_creature or aura_reanimate: " + def.card.m_name.str());
+            }
+            if ((rp.aura_ltb_sacrifice_host || rp.aura_host_doesnt_untap || rp.aura_upkeep_untap_cost.has_value())
+                && !rp.is_aura)
+            { throw std::runtime_error("aura_ltb_sacrifice_host / aura_host_doesnt_untap / aura_upkeep_untap_cost "
+                                       "need is_aura: " + def.card.m_name.str()); }
+        }
         {
             const std::optional<ManaCost>& rep = def.params.multikicker_cost.has_value()
                 ? def.params.multikicker_cost : def.params.squad_cost;
@@ -3498,6 +3520,16 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.put_into_graveyard_shuffles_graveyard = params.value("put_into_graveyard_shuffles_graveyard", false);
     p.cost_less_per_cycle_or_discard = params.value("cost_less_per_cycle_or_discard", 0);
     p.reanimate_creature_max_mv      = params.value("reanimate_creature_max_mv", 0);
+    // P7: the shared graveyard-reanimate route (CardDatabase.h "P7: THE SHARED GRAVEYARD-REANIMATE ROUTE").
+    p.reanimate_target_creature      = params.value("reanimate_target_creature", false);
+    p.reanimate_any_graveyard        = params.value("reanimate_any_graveyard", false);
+    p.reanimate_lose_life_mv         = params.value("reanimate_lose_life_mv", false);
+    p.reanimate_tapped               = params.value("reanimate_tapped", false);
+    p.aura_reanimate                 = params.value("aura_reanimate", false);
+    p.aura_ltb_sacrifice_host        = params.value("aura_ltb_sacrifice_host", false);
+    p.aura_host_doesnt_untap         = params.value("aura_host_doesnt_untap", false);
+    if (params.contains("aura_upkeep_untap_cost"))
+    { p.aura_upkeep_untap_cost = ManaCostFromString(params["aura_upkeep_untap_cost"].get<std::string>()); }
     if (params.contains("other_creature_etb_counter_cost"))
         p.other_creature_etb_counter_cost =
             ManaCostFromString(params["other_creature_etb_counter_cost"].get<std::string>());

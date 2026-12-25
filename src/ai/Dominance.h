@@ -760,8 +760,12 @@ static_assert(sizeof(Player) == 224,
 // measures with gdb ptype /o and corrects this number): GameState::scripted_doth_put_ext, a std::vector<uint8_t>
 // beside scripted_suspend_burn_cursor. FUTURE-DETERMINING (the Defense of the Heart axis's ordinals past the
 // fourth): FOLDED in Build() value-gated (non-empty only), so every existing deck keeps its exact key.
-// PREMERGE: measure at first compile (W1-2 1920, W1-3 alone 1912, P11 alone 1904, P3 alone 1896, P5 alone 1920, P15/P16 +0, P17 alone 1920 (est.) -- each off 1896; the sum is certainly larger; larger kept)
-static_assert(sizeof(GameState) == 1920,   // control-injection lock bytes (Zombies marker and deck constants before)
+// +24 bytes (2026-12-25, P7 reanimation): GameState::aura_host_links (a std::vector<int> placed right after the vector
+// athreos_coin_ids, so exactly +24 on GCC and MSVC). NOT folded: a function of the board at every clean boundary (see
+// its GameState note). 1920 -> 1944 (computed, not built: confirm at the first compile; P5's flashback_grants is a
+// second +24 on a sibling branch, so the integrated number is 1968).
+// PREMERGE: measure at first compile (W1-2 1920, W1-3 alone 1912, P11 alone 1904, P3 alone 1896, P5 alone 1920, P15/P16 +0, P17 +24 est., P7 1944 off 1920 -- the sum is certainly larger; larger kept)
+static_assert(sizeof(GameState) == 1944,   // control-injection lock bytes (Zombies marker and deck constants before)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
