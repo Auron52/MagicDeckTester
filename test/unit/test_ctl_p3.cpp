@@ -13,6 +13,7 @@
 #include "ai/Dominance.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
+#include "core/EffectHandler.h"
 #include "core/GameEngine.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
@@ -61,6 +62,18 @@ GameState P3Board(int plains = 2)
     for (int k = 0; k < plains; ++k) { P3Put(s, "Plains", 20 + k); }
     for (int k = 0; k < 10; ++k) { s.players[0].library.push_back(P3Card("Plains", 40 + k)); }
     return s;
+}
+// The executor's stack-resolve callback: TakeTurn puts the cast on the stack and hands resolution to the caller
+// (the same helper as the other executor == rollout tests, e.g. test_boars_cards.cpp ResolveAllSh).
+void P3ResolveAll(GameState& st)
+{
+    while (!st.stack.empty())
+    {
+        const StackEntry e = st.stack.back();
+        st.stack.pop_back();
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(e.source);
+        if (d != nullptr) { EffectHandler::Resolve(st, e, *d); }
+    }
 }
 constexpr std::uint8_t kAllLocks = 0xFF;   // what Everybody Lives! sets: every lock for both players
 }   // namespace
@@ -301,7 +314,7 @@ TEST_CASE("P3 card: the enumerated Everybody Lives! cast resolves identically in
     AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
     MtgTestSeam::CommitPhasePlan(eng, *found, true);
     GameState ex = s;
-    eng.TakeTurn(ex, true, [](GameState&) {});
+    eng.TakeTurn(ex, true, P3ResolveAll);   // the instant resolves through EffectHandler::Resolve
     CHECK(ro.turn_player_locks == kAllLocks);
     CHECK(ex.turn_player_locks == ro.turn_player_locks);
     auto elf = [](const GameState& g) -> const Permanent* {
