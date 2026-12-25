@@ -101,3 +101,34 @@ namespace drawemblem
         { if (p.emblem_draw_life_loss > 0) { p.life -= p.emblem_draw_life_loss; } }
     }
 }
+
+// P26 CURSE OF FOOL'S WISDOM (CardParams::curse_enchanted_player_draw_drain): "Whenever enchanted player draws a card,
+// they lose N life and you gain N life." Called beside drawemblem::OnActualDraw at EVERY actual-draw chokepoint, with
+// the DRAWER (HandEntry's AttemptDrawIntoHand: the drawing player; OpponentDeck's notional and forced draws: player 1),
+// once per card (a Brainstorm is three triggers). Life LOSS for the drawer (no prevention), then the Aura controller's
+// GAIN through the shared GainLife primitive (lifegain watchers, "can't gain life", Rhox Faithmender; in a duel a gain
+// by player 1 is recorded as DuelLifeEv::Gain and crosses to its owner) -- reached through g_gain_life, which
+// SpellEffects.h sets to GainLife (this header precedes it). DUEL: fires only where the draw is REAL -- on a duel side's
+// real state (g_duel_life_real) only for player 0's own draws, so a projected opponent draw in our real state never
+// double-counts the drain their own process applies. A no-op (one bool test) for every deck without a player Aura.
+namespace cursedraw
+{
+    inline void (*g_gain_life)(GameState&, int, int) = nullptr;
+    inline void OnActualDraw(GameState& state, int drawer)
+    {
+        if (!state.deck_has_player_auras || drawer < 0 || drawer > 1) { return; }
+        if (&state == g_duel_life_real && drawer != 0) { return; }
+        for (std::size_t i = 0; i < state.battlefield.size(); ++i)
+        {
+            const Permanent& q = state.battlefield[i];
+            if (q.chosen_player != drawer || q.def_absent) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+            if (d == nullptr || !d->params.enchant_player || d->params.curse_enchanted_player_draw_drain <= 0) { continue; }
+            const int n = d->params.curse_enchanted_player_draw_drain;
+            const int ctrl = q.controller_index;   // copied: the gain's watchers may grow the battlefield
+            LoseLife(state, drawer, n);
+            if (drawer != state.active_player_index) { state.opponent_lost_life_this_turn = true; }
+            if (g_gain_life != nullptr) { g_gain_life(state, ctrl, n); }
+        }
+    }
+}

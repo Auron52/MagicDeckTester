@@ -144,6 +144,8 @@ void ArmCrossSide(GameState& s, const std::vector<Card>& other_mainboard)
         if (d->params.static_all_permanents_enchantments || d->params.static_animate_other_nonaura_enchantments_mv)
         { s.deck_has_type_statics = true; }
         if (d->params.enchant_player) { s.deck_has_player_auras = true; }   // P14: the other side's Curses
+        // P26: the other side's Cruel Reality on this side makes THIS side choose a victim on its upkeep axis.
+        if (d->params.upkeep_enchanted_player_edict_else_lose_life > 0) { s.deck_has_sac_tutor = true; }
         // P15: the other side's layer statics apply to this side's permanents (Humility, Living Plane, Lattice, Urborg /
         // Yavimaya; a Liquimetal grant on one of ours).
         if (const std::uint8_t cb = CtlLayerBits(d->params); cb != 0)
@@ -162,7 +164,9 @@ bool ReadsOpponentLibrary(const std::vector<Card>& mainboard)
         const CardParams& p = d->params;
         if (p.spell_mill_opponent > 0 || p.landfall_mill_opponent > 0 || p.spell_exile_opponent_until_mv > 0
             || p.cycling_mill_opponent > 0 || p.attack_exile_defender_top > 0
-            || p.tuck_to_library)   // WP19e: the tuck's X is a depth in the owner's library
+            || p.tuck_to_library   // WP19e: the tuck's X is a depth in the owner's library
+            // P26: Curse of Fool's Wisdom drains per projected draw in our lookahead; Curse of Unbinding reveals it.
+            || p.curse_enchanted_player_draw_drain > 0 || p.upkeep_enchanted_player_reveal_until_creature_steal)
         { return true; }
     }
     return false;

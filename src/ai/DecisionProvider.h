@@ -5959,6 +5959,37 @@ public:
     {
         if (names.size() > 1 && names.front().empty()) { std::rotate(names.begin(), names.begin() + 1, names.end()); }
     }
+    // OpponentEdictVictimOrder -- P26, Cruel Reality's "that player sacrifices a creature or planeswalker of their
+    // choice" (PerformEnchantedPlayerUpkeepCurses, SpellEffects.h). `nums` arrives as the card numbers of the legal
+    // victims (creatures and planeswalkers `victim` CONTROLS) in battlefield order; for the SEARCHING victim it is
+    // already folded to one representative per identity class (EdictVictimClasses, a sound fold). REORDER only: the
+    // front is (a) the opponent model's pick where the victim is not the searching side (the passive goldfish
+    // opponent, or the other duel side inside our lookahead) -- a forecast, not a decision of ours -- and (b) the
+    // playout's pick beyond the horizon / the human prompt's default where the victim searches; inside the window the
+    // victim's choice is a searched rank on the upkeep axis. The engine re-adds anything dropped. Default: least
+    // valuable first -- a token (a spawn) before a card, a creature before a planeswalker, then the lowest power, then
+    // the lowest toughness (the Fleshbag / Mogis passive rule; spawns are vanilla, so every goldfish pick is equivalent).
+    virtual void OpponentEdictVictimOrder(const GameState& s, int /*victim*/, std::vector<int>& nums) const
+    {
+        auto rank = [&](int num) -> std::tuple<int, int, int, int>
+        {
+            for (const Permanent& p : s.battlefield)
+            {
+                if (p.card.m_number != num) { continue; }
+                const bool token = p.is_token || GameState::IsSpawnNumber(num);
+                const bool walker = p.card.HasType(CardType::Planeswalker) && !p.card.IsCreature();
+                return { token ? 0 : 1, walker ? 1 : 0, p.EffectivePower(), p.EffectiveToughness() };
+            }
+            return { 2, 2, 0, 0 };
+        };
+        std::stable_sort(nums.begin(), nums.end(), [&](int a, int b) { return rank(a) < rank(b); });
+    }
+    // SurveillanceDrawOrder -- P26, Curse of Surveillance's "any number of target players other than that player each
+    // draw N" -- two-player: the Aura's CONTROLLER draws N (1) or nobody does (0), a searched choice on the upkeep axis
+    // (USER Q1 default: both options searched, NO fold). `opts` arrives as {1, 0}. REORDER only: entry 0 is the
+    // playout's pick beyond the horizon and the human prompt's default. Default: draw first (near-dominant; a short
+    // library or a draw punisher on us is exactly why "decline" stays searched).
+    virtual void SurveillanceDrawOrder(const GameState&, int /*controller*/, int /*n*/, std::vector<int>& /*opts*/) const {}
     // P17UpkeepOrderOptions -- P17, the ORDER of our simultaneous upkeep triggers that read the hand (CR 603.3b;
     // PerformP17UpkeepTriggers, SpellEffects.h). Asked only when the order is a real decision (Well of Lost Dreams on our
     // battlefield and two or more distinct trigger kinds left); one call per resolution position ("which kind resolves

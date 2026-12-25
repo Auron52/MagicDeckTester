@@ -45468,6 +45468,26 @@ static std::vector<MadnessVariant> MadnessFanForUncached(const GameState& state,
         else if (tgts.size() == 1)
         { for (MadnessVariant& v : fan) { if (v.choice > 0) { v.target = tgts.front().first; } } }
     }
+    // P26: an "Enchant player" PERMANENT cast for madness (Curse of Fool's Wisdom) targets a player as it is cast: every
+    // CAST variant is crossed with both players -- the opponent (target 0, the base slot) first and the caster (target
+    // -1) after it, the EnchantPlayerOpponentFirst order of the hand-cast route (P14: the self target is searched, never
+    // pruned -- USER Q4 default). CastFromMadness reads the pin into Permanent::chosen_player. Only for such a card, so
+    // every other madness fan is unchanged.
+    if (d->card.IsPermanentCard() && d->params.enchant_player)
+    {
+        const bool opp_first = ResolveProvider(state).EnchantPlayerOpponentFirst(state, *d);
+        std::vector<MadnessVariant> wide;
+        wide.reserve(fan.size() * 2);
+        for (const MadnessVariant& v : fan)
+        {
+            if (v.choice <= 0) { wide.push_back(v); continue; }   // the decline carries no target
+            MadnessVariant opp = v;  opp.target = 0;
+            MadnessVariant self = v; self.target = -1;
+            wide.push_back(opp_first ? opp : self);
+            wide.push_back(opp_first ? self : opp);
+        }
+        fan.swap(wide);
+    }
     full = true;   // the caller bumps g_axis_madness_vars (MadnessFanFor), exactly as this did here
     return fan;
 }
@@ -92963,6 +92983,11 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
         state.compressed_opponent_upkeep = false;
         if (state.player_lost_on_draw) { return false; }
         if (!PerformOpponentUpkeepHellbentDraw(state)) { return false; }
+        // P26: our Curses on the opponent at THEIR upkeep (executor twin: RunTurnFrom's opponent_turn). A no-op for
+        // every deck without a player Aura.
+        PerformOpponentUpkeepCurses(state);
+        if (state.player_lost_on_draw) { return false; }
+        if (OpponentHasLost(state)) { return true; }
         opponentdeck::EndOfTurnDraw(state);
         if (!state.opponent_decked) { DrawHowlingMineCards(state, 1 - state.active_player_index); }
         if (!state.opponent_decked) { ResolvePassiveOpponentLandTurn(state); }
@@ -120241,6 +120266,8 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
             mix(state.scripted_doth_put_ext.size());
             for (std::uint8_t r : state.scripted_doth_put_ext) { mix(static_cast<std::uint64_t>(r) + 1); }
         }
+        // P26: the opponent-upkeep ordinals of the same axis (Curse of Surveillance; 0 for every other deck).
+        if (state.doth_opp_upkeep_ord != 0) { mix(0xD0E70E); mix(state.doth_opp_upkeep_ord); }
         if (state.scripted_suspend_burn_cursor < state.scripted_suspend_burn_targets.size())
         {
             mix(0x53554255ull);
@@ -125141,6 +125168,8 @@ static TranspositionTable::Key BuildDedupKeyBeforeLandSearchPins(const GameState
         Fold(k, state.scripted_doth_put_ext.size());
         for (std::uint8_t r : state.scripted_doth_put_ext) { Fold(k, static_cast<std::uint64_t>(r) + 1); }
     }
+    // P26: the opponent-upkeep ordinals of the same axis (Curse of Surveillance; 0 for every other deck).
+    if (state.doth_opp_upkeep_ord != 0) { Fold(k, 0xD0E70Eull); Fold(k, state.doth_opp_upkeep_ord); }
     if (state.scripted_suspend_burn_cursor < state.scripted_suspend_burn_targets.size())
     {
         Fold(k, 0x53554255ull);

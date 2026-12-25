@@ -1955,6 +1955,16 @@ struct GameState
     // apply, the boundary fan's Stamp, PerformUpkeepSacTutor). FUTURE-DETERMINING: folded value-gated (non-empty
     // only) beside scripted_doth_put in dominance::Build(), BuildDedupKey's pending pins and BuildBreakpointKey.
     std::vector<std::uint8_t> scripted_doth_put_ext;
+    // P26 CURSE OF SURVEILLANCE: how many ordinals of the Defense of the Heart upkeep axis (scripted_doth_put + its
+    // extension) the passive opponent's notional upkeep of THIS crossing already consumed -- our searched "draw N or
+    // decline" for each Surveillance we control on the opponent (PerformEnchantedPlayerUpkeepCurses). The pin itself is
+    // left in place there; the NEXT upkeep (PerformUpkeepSacTutor, both worlds) starts its ordinal stream here and
+    // resets this to 0, so the opponent-upkeep choices and our own upkeep's decisions share ONE pin and ONE probe
+    // without colliding. 0 for every deck without a Surveillance (and at every search root: it is nonzero only between
+    // the opponent's upkeep and our next upkeep). FUTURE-DETERMINING: folded value-gated (nonzero only) beside
+    // scripted_doth_put in dominance::Build(), BuildDedupKey's pending pins and the sim key. A uint8 placed after
+    // scripted_doth_put_ext (sizeof(GameState): NOT MEASURED -- the write-ahead branch was not compiled; see Dominance.h).
+    std::uint8_t             doth_opp_upkeep_ord = 0;
     // Physical graveyard card number for the next draw step's dredge replacement.
     // 0 means draw normally; -1 means no searched answer is pending.
     std::int16_t             scripted_draw_dredge = -1;

@@ -299,6 +299,7 @@ inline void EndOfTurnDrawHead1(GameState& state)
     opp.hand.push_back(opp.library.front());
     opp.library.erase(opp.library.begin());
     drawemblem::OnActualDraw(state);   // W1-2 Ob Nixilis -8 emblem: the opponent's own draw drains it too
+    cursedraw::OnActualDraw(state, 1);   // P26 Curse of Fool's Wisdom on the opponent (no-op without a player Aura)
     // Counted for the cap only (a Howling Mine draw that follows on their turn is their second). Deck-gated:
     // every other deck leaves the opponent's count untouched, exactly as before.
     if (state.deck_has_draw_cap) { ++opp.cards_drawn_this_turn; }
@@ -537,6 +538,7 @@ inline int ForcedDraw(GameState& state, int n)
         opp.hand.push_back(opp.library.front());
         opp.library.erase(opp.library.begin());
         drawemblem::OnActualDraw(state);   // W1-2 Ob Nixilis -8 emblem (no-op without one)
+        cursedraw::OnActualDraw(state, 1);   // P26 Curse of Fool's Wisdom on the opponent (no-op without a player Aura)
     }
     if (state.deck_has_draw_cap) { opp.cards_drawn_this_turn += drawn; }
     if (opp.library.empty()) { state.opponent_decked = true; }

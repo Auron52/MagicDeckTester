@@ -402,6 +402,12 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
         // Asylum Visitor at THE OPPONENT'S upkeep (Vampires A1), which precedes their notional draw below.
         // A no-op unless the opponent was dealt a hand and holds none. Lockstep twin: the rollout's.
         if (!PerformOpponentUpkeepHellbentDraw(state)) { MarkLostOnDraw(state); }
+        // P26: our Curses on the opponent fire at THEIR upkeep (Curse of Thirst / Cruel Reality / Curse of Surveillance /
+        // Curse of Unbinding), before their notional draw. On a duel side's REAL state only the ones whose process this
+        // is resolve (Surveillance: ours; the rest resolve in the enchanted side's own upkeep) -- EpuResolvesHere.
+        // A no-op for every deck without a player Aura. Lockstep twin: SimulateEndAndStartNextTurn's opponent_turn.
+        PerformOpponentUpkeepCurses(state);
+        if (OpponentHasLost(state) || state.player_lost_on_draw) { return; }
         // The passive opponent's notional draw for THEIR turn, which falls between ours (see
         // core/OpponentDeck.h for why here, and why that makes a deck-out's win turn OUR turn).
         // No-op for every deck that was not dealt an opponent library. Lockstep with the rollout's
