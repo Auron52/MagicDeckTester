@@ -443,6 +443,49 @@ test_wildpair_b2.cpp, test_wildpair_b6b.cpp.
   Dreadnought / Rider / Emissary) -- the plan is the axis output unchanged. Verify mode probes skipped plans too and
   counts an unsound skip. (c) comment: `ApplyPlanDirect`'s defaulted arguments are resolution-identical (output channels;
   the breakpoint capture carries `pin_champion_cursor`).
+* **RISK 3 follow-up (2026-12-25, CPU phase): the verify had been a VACUOUS PASS, and the census vanished under --batch.**
+  Measured at `3411f2311`: one game (`--seed 700005 --game-index 5 --depth 5 --budget-ms 20`) printed probes=103560
+  leaves=63171 beside verify match=0 and every other verify counter 0 in both worlds -- it compared nothing; and a
+  12-game `--batch` printed the verify line but none of the three census lines. Two threading defects, both in the
+  diagnostics only:
+  (1) `g_champion_expect_hook` was `thread_local`. The static-init `wildpaircensus::Installer` armed it on the MAIN
+  thread only; every game runs on a runner worker thread (GoldFishRunner, `--batch`), where it stayed null, so
+  `ConsumeChampionStreamPin` never reported. (The RISK 3a unit test arms and runs on one thread, so it could not see it.)
+  (2) `champprobe::Scope` silenced the census and verify hooks by SAVING, NULLING and RESTORING the process-wide
+  `g_wildpair_unpinned_hook`. Across two batch workers that races: A saves Note and nulls, B saves null, A restores
+  Note, B restores null -- the hook stays null for good (the Installer's destructor then returns before printing), and
+  meanwhile any probe on one thread silenced the census on every other thread.
+  Fix: the verify hook is process-wide (armed once at static init, read-only after), and a probe silences both hooks
+  per thread through a thread-local counter `g_wildpair_probe_silence` (the census `Note`, the `count_skips` test and the
+  two verify call sites check it); the probe no longer writes either shared pointer. New unit tests in
+  `test_wildpair_b6c.cpp`: the verify hook armed on one thread reports an event resolved on another; two concurrent
+  probe-and-fans never disarm the census hook. Play: flags OFF, the 12-game manifest (seeds 700000-700011, b20, max 8
+  turns) is byte-identical before / after (12/12 digests); with the census or the verify ON its digests are identical
+  too (the suffix did not move tie order on these games).
+  Real numbers after the fix, the same 12-game batch, `MTG_WILDPAIR_PROBE_VERIFY=1 MTG_WILDPAIR_AXIS_STATS=1`:
+  scored applies match=162565, option-or-kind-mismatch=0, extra-event=0, short=0, skip-event-had-choice=0; real
+  resolution all 0 (match=0 -- see below); probes-skipped=0 skip-unsound=0. Census: every searched-frame exhausted=0;
+  unlisted fetch=1992 sacrifice-set=2186 rider-target=0 emissary-type=292; playout=139624 outside-window=8477 real=17;
+  probes=1050257 leaves=165386, out-of-sequence / unprobed / live-total-drift / menu-truncated / deferred-tail all 0.
+  **Real-resolution match=0 is not a hook failure:** the executor installs the chosen plan's pins
+  (`AIEngine.cpp` `_spc_exec`) with `g_real_resolution` true, so a chosen non-root leaf would report there. `real=17`
+  counts the real choice events read with NO list, i.e. from the unpinned root (all-front) plan, which carries no
+  suffix by design. On these games the search never committed a non-front leaf (ties keep the root, which is first).
+  A further 36 games (seeds 700012-700047, same flags) agree: scored applies match=547067, every mismatch / extra /
+  short / skip counter 0; real resolution all 0 again with census real=35; probes=3593287 leaves=2570646; every census
+  must-be-0 counter 0 (unlisted fetch=5573 sacrifice-set=2301 rider-target=0 emissary-type=282). So across 48 games the
+  real-resolution half of the verify has still never been EXERCISED (52 real choice events, all off the root plan); it
+  becomes informative only on a game whose search commits a non-front fetch / sacrifice set / type. Open item for the
+  CPU phase: find such a game (a `--game-log-dir` run, a Wild Pair fetch that is not the provider's front or a decline)
+  and confirm world 1 counts on it.
+  **probes-skipped=0 with the verify OFF too** (census-only run: probes=1050257, the same as under the verify, so the
+  skip saved nothing). Not a broken skip: on THIS list it is structurally near-dead. It can only fire for a creature cast
+  under a live Wild Pair whose printed total has NO same-total name left in the library (any candidate is already a
+  choice: fetch or decline), and an entering Dreadnought / Rider / Emissary always probes. The list's totals are 14
+  (Griselbrand, Iona, 4 Hunted Horror, Serra's Emissary, Elderscale Wurm: 8 cards), 10 (Gisela, 2 Ashen Rider, 4 Rhonas,
+  Arbiter: 8 cards) and 24 (4 Dreadnought, which enter and so always probe), so a total runs dry only after all its
+  library partners are gone -- not within
+  eight goldfish turns on these seeds. The RISK 3b unit test still exercises the skip (probes-skipped +1, no probe).
 * **RISK 4** (Wild Pair-first cast order vs the B5 prepay decline) -> `5d9f55ed4`. The decline is NARROWED
   (`DamageTimingDeclinesPrepay`): only when an untapped source of ours hurts now AND a plan entry can change that damage
   (a halver / floor / type-protection creature cast, Vial'd, graveyard-cast, or a library creature of a Wild Pair-live
