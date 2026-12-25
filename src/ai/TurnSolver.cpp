@@ -734,6 +734,7 @@ inline uint64_t FungibilityKey(const Permanent& p)
     if (p.temp_base_set) { Mix(h, 0xBA5E5E7ull); }
     // P9: regeneration shields (CR 701.15) decide whether the next destroy / lethal damage kills it. Nonzero-gated.
     if (p.RegenShields() != 0) { Mix(h, 0x2E6E0000ull | static_cast<std::uint64_t>(p.RegenShields())); }
+    if (p.cant_regen_this_turn) { Mix(h, 0x2E6ECA47ull); }   // P9: Jaya's "can't be regenerated this turn". Set-gated.
     // P18 Monument to Endurance's modes chosen this turn (Permanent::MonumentModesChosen): decides which modes a later
     // discard this turn can choose. Set-gated.
     if (p.MonumentModesChosen() != 0) { Mix(h, 0x30A0E000ull + static_cast<uint64_t>(p.MonumentModesChosen())); }
@@ -22917,7 +22918,7 @@ static bool PermIsPlainForFoldImpl(const GameState& state, const Permanent& p, i
     why = foldcensus::kTempHasteEtc;
     if (p.temp_haste || p.temp_lifelink || p.temp_double_strike || p.temp_vigilance || p.temp_evasion != 0
         || p.exile_at_end || p.sac_at_end_step || p.destroy_at_end_if_attacked || p.return_at_end_step || p.unearthed
-        || p.temp_base_set || p.RegenShields() != 0) { return false; }   // P9: a regeneration shield
+        || p.temp_base_set || p.RegenShields() != 0 || p.cant_regen_this_turn) { return false; }   // P9: a regeneration shield / Jaya's bit
     why = foldcensus::kChosenSubtype;
     if (p.chosen_subtype_id != 0) { return false; }
     // Rick's chosen keyword pair / Brutal Cathar's linked exile: per-object state that makes two
@@ -46608,6 +46609,7 @@ static bool LegendKeepOldDominates(const GameState& state, int me, const CardDef
         || q.chosen_subtype_id != 0 || q.chosen_keyword_mask != 0 || q.linked_exile_number != 0
         || q.chosen_player >= 0 || q.once_per_turn_used || q.skip_next_untap || q.paired_with != 0
         || q.RegenShields() != 0   // P9: a regeneration shield (until end of turn)
+        || q.cant_regen_this_turn  // P9: Jaya's "can't be regenerated this turn"
         || q.MonumentModesChosen() != 0)   // P18
     { return false; }
     for (const Permanent& o : state.battlefield)
@@ -80667,6 +80669,7 @@ static bool HumanTwinPermanents(const GameState* state, int x, int y)
         && a.enduring_noncreature == b.enduring_noncreature
         && a.once_per_turn_used == b.once_per_turn_used && a.cond_haste == b.cond_haste
         && a.RegenShields() == b.RegenShields()   // P9
+        && a.cant_regen_this_turn == b.cant_regen_this_turn   // P9 (Jaya)
         && a.MonumentModesChosen() == b.MonumentModesChosen()   // P18
         && a.landfall_resolved_once == b.landfall_resolved_once
         && a.landfall_resolved_twice == b.landfall_resolved_twice
@@ -92973,6 +92976,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
         p.temp_tough_bonus      = 0;
         p.temp_base_set         = false;   // Allosaurus Shepherd's base set (lockstep w/ CleanupStep)
         p.SetRegenShields(0);              // P9: regeneration shields end at cleanup (lockstep w/ CleanupStep)
+        p.cant_regen_this_turn = false;    // P9: Jaya's "can't be regenerated this turn" (lockstep w/ CleanupStep)
         p.temp_haste            = false;   // Expedite until-EOT haste expires (lockstep w/ CleanupStep)
         p.temp_lifelink         = false;   // Heliod's until-EOT lifelink grant expires (same lockstep)
         p.temp_double_strike    = false;   // Valiant Knight's until-EOT team grant expires (CR 514.2)
@@ -120511,6 +120515,7 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
             | (static_cast<std::uint64_t>(pm.MonumentModesChosen()) << 53));
         if (pm.temp_evasion != 0) { mix(0xE7A5E7A500ull | pm.temp_evasion); }   // ctrl_block evasion (0 in goldfish)
         if (pm.RegenShields() != 0) { mix(0x2E6E2E6E00ull | static_cast<std::uint64_t>(pm.RegenShields())); }   // P9
+        if (pm.cant_regen_this_turn) { mix(0x2E6ECA4700ull); }   // P9 (Jaya), set-gated
         mix(static_cast<std::uint64_t>(static_cast<std::uint8_t>(pm.chosen_color)) | (static_cast<std::uint64_t>(pm.garth_chosen_mask) << 8)
             | (static_cast<std::uint64_t>(pm.chosen_keyword_mask) << 16) | (static_cast<std::uint64_t>(pm.chosen_subtype_id) << 24));
         if (pm.chosen_player >= 0) { mix(0xD011ull ^ (static_cast<std::uint64_t>(pm.chosen_player) << 20)); }   // Stuffy Doll
@@ -122977,6 +122982,7 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         if (perm.temp_base_set) { Fold(tk, 0xBA5E5E7ull); }   // Allosaurus Shepherd base set (nonzero-gated)
         if (perm.RegenShields() != 0)   // P9 regeneration shields (nonzero-gated)
         { Fold(tk, 0x2E6E5E7ull ^ static_cast<std::uint64_t>(perm.RegenShields())); }
+        if (perm.cant_regen_this_turn) { Fold(tk, 0x2E6ECA47E7ull); }   // P9 (Jaya), set-gated
         // Rick's chosen keyword pair / Brutal Cathar's linked exile: per-object, future-determining
         // (lifelink + vigilance on every Human; which opponent creature returns). Nonzero-gated.
         if (perm.chosen_keyword_mask != 0)

@@ -240,6 +240,8 @@
 // the first local build.
 // Control-deck pre-merge (2026-12-25): P9's two regen bits and P18's three Monument bits join the same run; 344
 // MEASURED (GCC 13) at the first integrated compile.
+// wip/ctl-nogreedy (2026-12-25): Permanent::cant_regen_this_turn (Jaya Ballard) is a 26th bit of that run, inside the
+// fourth byte the 25 bits already use: +0, PREMERGE-SIZE 344 (computed, not yet compiled). Folded set-gated above.
 static_assert(sizeof(Permanent) == 344,
               "Permanent changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -990,7 +992,7 @@ inline bool AtCleanBoundary(const GameState& s)
         if (p.temp_haste || p.is_animated || p.exile_at_end
             || p.sac_at_end_step || p.destroy_at_end_if_attacked
             || p.return_at_end_step || p.unearthed || p.temp_base_set
-            || p.RegenShields() != 0) { return false; }   // P9: a regeneration shield (until end of turn)
+            || p.RegenShields() != 0 || p.cant_regen_this_turn) { return false; }   // P9: a regeneration shield / Jaya's bit
         if (p.temp_lifelink)                                        { return false; }   // Heliod until-EOT grant
         if (p.temp_double_strike)                                   { return false; }   // Valiant Knight until-EOT grant
         if (p.temp_vigilance)                                       { return false; }   // End-Raze Forerunners until-EOT grant
@@ -1810,6 +1812,7 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         if (p.once_per_turn_used)               { mfold(0x0CE7Aull); }
         // P18 Monument to Endurance's modes chosen this turn: exact-match, gated on SET.
         if (p.MonumentModesChosen() != 0)       { mfold(0x30A00ull + static_cast<std::uint64_t>(p.MonumentModesChosen())); }
+        if (p.cant_regen_this_turn)             { mfold(0x2E6ECA47ull); }   // P9 (Jaya), set-gated
         // Scythecat Cub's "second time this turn" bits: exact-match, gated on SET (the same shape).
         if (p.landfall_resolved_once)           { mfold(0x5C7C1ull); }
         if (p.landfall_resolved_twice)          { mfold(0x5C7C2ull); }

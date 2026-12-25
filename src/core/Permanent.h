@@ -942,6 +942,7 @@ struct Permanent
     }
     // PREMERGE: P9's 2 regen bits + P15's 3 + P18's 3 Monument bits share this bit-field run (P15 counts 20 bits with
     // its own, so 25: a FOURTH byte); measure sizeof(Permanent) at first compile (Dominance.h / DuelWire.cpp asserts).
+    // The no-greedy / rules closure's cant_regen_this_turn (after monument_b2) makes it 26 bits: still the fourth byte.
     // P15 (layer 4; RefreshTypeStatics): Liquimetal Coating / Torque's "becomes an artifact in addition to its other
     // types until end of turn" on THIS object (CR 400.7: a new object if it changes zones). The refresh applies it as
     // Card::kTsAddedArtifact; both cleanup sites clear it (CR 514.2). Another bit of this byte (sizeof unchanged).
@@ -965,6 +966,13 @@ struct Permanent
     bool      monument_b0          : 1 = false;
     bool      monument_b1          : 1 = false;
     bool      monument_b2          : 1 = false;
+    // P9 rules closure (wip/ctl-nogreedy, 2026-12-25): "A creature dealt damage this way can't be regenerated this turn"
+    // (Jaya Ballard, Task Mage's 3-damage ability, CardParams::TapDiscardAbilityParam::no_regen). Set on the creature when
+    // that damage is DEALT to it (ResolveTapDiscardEffect), read by the regeneration chokepoint (RegenShieldUp: no shield
+    // is used, CR 701.15c) and by every paid-regeneration offer, cleared at EVERY cleanup site in lockstep with the
+    // shields. One more bit of the run monument_b2 sits in (25 -> 26 bits, still the fourth byte: sizeof unchanged).
+    // FLIPS MID-TURN: folded wherever RegenShields is, set-gated. Never set without a no_regen ability.
+    bool      cant_regen_this_turn : 1 = false;
     int  MonumentModesChosen() const
     { return (monument_b0 ? 1 : 0) | (monument_b1 ? 2 : 0) | (monument_b2 ? 4 : 0); }
     void SetMonumentModesChosen(int m)
