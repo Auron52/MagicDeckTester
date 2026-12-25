@@ -457,3 +457,37 @@ TEST_CASE("W1-9 Curtains' Call resolution: both targets destroyed together in bo
         CHECK(BfW19(g, 100052) != nullptr);
     }
 }
+
+TEST_CASE("W1-9 E54: against a LONE opposing creature Curtains' Call pairs it with our own filler, cheapest first")
+{
+    // Before E54 the set-level S13 prune withdrew every set holding our own creature, so with one opposing creature no
+    // set was left and the spell was uncastable against a lone threat at every budget.
+    const CardDefinition& cc = DefW19("Curtains' Call");
+    const DestroyTargetSpec spec = DestroyTargetSpecOf(cc.params);
+    GameState s = BaseW19();
+    for (int k = 0; k < 5; ++k) { PutW19(s, "Swamp", 20 + k); }
+    PutW19(s, "Keldon Marauders", 100052, 1);
+    PutW19(s, "Llanowar Elves", 60, 0);
+    PutW19(s, "Goblin Guide", 61, 0).is_token = true;   // a token: the cheapest filler
+    const std::vector<std::vector<int>> legal = DestroyTargetLegalSets(s, 0, spec, cc.card.m_color_mask);
+    CHECK(legal.size() == 3);                            // {opp, elves}, {opp, token}, {elves, token} in some order
+    if (DecisionUnpruned(UnprunedGate::CounterDestroy)) { return; }   // unpruned: every legal set (nothing to test)
+    const std::vector<std::vector<int>> offered = DestroyTargetSearchSets(s, 0, cc, spec, cc.card.m_color_mask);
+    REQUIRE(offered.size() == 2);                        // never the own-only set
+    auto holds = [&](const std::vector<int>& set, int number)
+    {
+        return std::any_of(set.begin(), set.end(), [&](int bi)
+                           { return s.battlefield[static_cast<std::size_t>(bi)].card.m_number == number; });
+    };
+    CHECK(holds(offered[0], 100052));
+    CHECK(holds(offered[0], 61));                        // the token first
+    CHECK(holds(offered[1], 100052));
+    CHECK(holds(offered[1], 60));
+    // ...and the plan menu carries both casts.
+    s.players[0].hand.push_back(CardW19("Curtains' Call", 41));
+    CHECK(PinsOfW19(TurnSolver::EnumerateMainPlans(s, true), "Curtains' Call").size() == 2);
+    // With two opposing creatures the plain S13 set prune applies again: no own filler.
+    PutW19(s, "Goblin Guide", 100053, 1);
+    for (const std::vector<int>& set : DestroyTargetSearchSets(s, 0, cc, spec, cc.card.m_color_mask))
+    { CHECK_FALSE((holds(set, 60) || holds(set, 61))); }
+}
