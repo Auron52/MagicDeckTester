@@ -20676,6 +20676,29 @@
    }
   },
   {
+   "name": "Genesis Chamber",
+   "mana_cost": "{2}",
+   "types": [
+    "Artifact"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Whenever a nontoken creature enters, if this artifact is untapped, that creature's controller creates a 1/1 colorless Myr artifact creature token. [GENESIS CORE (control batch 5, W1-7): nontoken_creature_enters_token_for_its_controller, a clause of the ANY-SIDE creature-enters cascade (FireCreatureEnterWatchers, the Soul Warden scope, so the same in executor and rollout): the ENTRANT must be nontoken; intervening-if 'this artifact is untapped' (watcher_requires_untapped) checked as it triggers and again as it resolves (CR 603.4); the token goes to the entrant's CONTROLLER read as it resolves. The triggers are recorded during the walk and resolved after it, one per untapped Chamber per entrant (Naban repeats apply to our own). The token is a 1/1 colourless Myr ARTIFACT creature (S6, the ARTIFACT TOKEN CORE: watcher_token_types [\"Artifact\"] through CreateTokenWithTypes), so it is an artifact for every artifact reader and an exchange entrant for Confusion in the Ranks; being a token, it makes no further Myr. Mandatory and untargeted (no viewer decision). ORDER versus a simultaneous Confusion in the Ranks trigger (who gets the Myr) is P27's searched trigger order; until P27 lands, Chamber's trigger resolves after the cascade's other watchers. DUEL: the projection of our Chamber in the opponent's state (their creatures make THEM Myrs) is DEFERRED to W3-CC (CrossSideCard).]",
+   "template": "custom",
+   "parameters": {
+    "nontoken_creature_enters_token_for_its_controller": true,
+    "watcher_requires_untapped": true,
+    "watcher_token_power": 1,
+    "watcher_token_toughness": 1,
+    "watcher_token_subtypes": [
+     "Myr"
+    ],
+    "watcher_token_types": [
+     "Artifact"
+    ]
+   }
+  },
+  {
    "name": "Nova Chaser",
    "mana_cost": "{3}{R}",
    "types": [

@@ -1425,6 +1425,9 @@ struct IncineratorPinScope
         g_incinerator_probe_fan_depth = old_probe_depth;
     }
 };
+// W1-7 (S6, the ARTIFACT TOKEN CORE): CreateToken with extra card types ("Artifact" / "Enchantment"). Defined below.
+inline void CreateTokenWithTypes(GameState&, int, int, int, const std::vector<std::string>&, const std::string&,
+                                 const std::vector<std::string>&, const std::vector<std::string>&);
 // Forward declaration: CreateToken is defined further down but used by FireOnCastTriggers.
 inline void CreateToken(GameState&, int, int, int, const std::vector<std::string>&,
                         const std::string& = std::string(),
@@ -13239,6 +13242,7 @@ inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, 
     // repeats (Naban: "a triggered ability of a permanent YOU control").
     const int own_reps =
         EtbTriggerReps(state, entered_controller, state.battlefield[static_cast<std::size_t>(entered_index)]);
+    std::vector<int> genesis_watchers;   // W1-7: Genesis Chamber triggers, resolved after the walk (watcher numbers)
     for (int i = 0; i < n; ++i)
     {
         if (i == entered_index) { continue; }   // "another creature"
@@ -13462,6 +13466,14 @@ inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, 
             RecordLookTopTrigger(entered_controller, state.battlefield[entered_index].card.m_number,
                                  w.card.m_name.str());
         }
+        // W1-7: GENESIS CHAMBER ("Whenever a nontoken creature enters, if this artifact is untapped, that creature's
+        // controller creates a 1/1 colorless Myr artifact creature token"). ANY side (no controller test). The
+        // intervening-if is checked here as it triggers; the trigger is RECORDED (watcher number) and resolved after
+        // this walk -- CreateToken appends to the battlefield and re-enters this cascade, and the walk holds indices.
+        if (wp.nontoken_creature_enters_token_for_its_controller
+            && !state.battlefield[static_cast<std::size_t>(entered_index)].is_token
+            && (!wp.watcher_requires_untapped || !w.tapped))
+        { genesis_watchers.push_back(w.card.m_number); }
         // "Whenever a creature an opponent controls enters, that player loses N" (Suture Priest
         // clause 2 -- the drain engine; life LOSS, not damage).
         if (wp.opp_creature_enters_life_loss > 0 && w.controller_index != entered_controller)
@@ -13598,6 +13610,44 @@ inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, 
                       DescribeLifeWatchers(state, entered_controller, entered_index,
                                            on_entered, on_other,
                                            life_before_entered, life_before_other));
+    }
+    // W1-7: GENESIS CHAMBER's recorded triggers resolve LAST, in watcher order (each is mandatory and untargeted; they
+    // commute). On resolution (CR 603.4): the Chamber must still be on the battlefield and -- when the intervening-if
+    // applies -- still untapped; the token goes to the entrant's controller AS IT RESOLVES (the entrant re-found by
+    // number; an entrant that already left uses its last-known controller, `entered_controller`). Each token enters
+    // through the full cascade (it is a token, so it makes no further Myr). Empty for every deck without the param.
+    // DUEL: a projected Chamber already sees only the active player's entrants (DuelProjectionWatchesEntrant), so the
+    // token is the active side's own; making the projection count (CrossSideCard) is DEFERRED to W3-CC.
+    if (!genesis_watchers.empty())
+    {
+        const int entrant_number = state.battlefield[static_cast<std::size_t>(entered_index)].card.m_number;
+        for (const int wnum : genesis_watchers)
+        {
+            const Permanent* chamber = nullptr;
+            for (const Permanent& q : state.battlefield) { if (q.card.m_number == wnum) { chamber = &q; break; } }
+            if (chamber == nullptr) { continue; }
+            const CardDefinition* cd = CardDatabase::Instance().LookupCached(chamber->card);
+            if (cd == nullptr || !cd->params.nontoken_creature_enters_token_for_its_controller) { continue; }
+            if (cd->params.watcher_requires_untapped && chamber->tapped) { continue; }
+            int who = entered_controller;
+            for (const Permanent& q : state.battlefield)
+            { if (q.card.m_number == entrant_number) { who = q.controller_index; break; } }
+            const CardParams cp = cd->params;   // by value: the token's cascade may reshape the battlefield
+            if (log)
+            {
+                EmitPlayEvent(state.turn_number, "trigger",
+                              chamber->card.m_name.str() + ": "
+                              + (who == state.active_player_index ? std::string("you create")
+                                                                  : std::string("the opponent creates"))
+                              + " a " + std::to_string(cp.watcher_token_power) + "/"
+                              + std::to_string(cp.watcher_token_toughness)
+                              + (cp.watcher_token_subtypes.empty() ? std::string() : " " + cp.watcher_token_subtypes[0])
+                              + " token");
+            }
+            CreateTokenWithTypes(state, who, cp.watcher_token_power, cp.watcher_token_toughness,
+                                 cp.watcher_token_subtypes, cp.watcher_token_color, std::vector<std::string>(),
+                                 cp.watcher_token_types);
+        }
     }
 }
 
@@ -14473,7 +14523,8 @@ inline TokenProto BuildTokenProto(int                              power,
                                   const std::vector<std::string>&  subtypes,
                                   const std::string&               color,
                                   const std::vector<std::string>&  keywords,
-                                  const std::string&               printed_name = std::string())
+                                  const std::string&               printed_name = std::string(),
+                                  const std::vector<std::string>*  extra_types = nullptr)
 {
     TokenProto proto;
     TokenProto& token = proto;   // the body below is the original, verbatim, on the prototype
@@ -14505,6 +14556,17 @@ inline TokenProto BuildTokenProto(int                              power,
     token.card.m_name      = token_name;   // single intern of the full token name
     token.card.RehashName();
     token.card.AddType(CardType::Creature);
+    // W1-7 (S6, the ARTIFACT TOKEN CORE): extra printed types -- Genesis Chamber's "1/1 colorless Myr ARTIFACT creature
+    // token" is an artifact for every artifact reader (Confusion in the Ranks's shared-type test, Karn's static, artifact
+    // removal, Ratchet Bomb). Null for every existing caller -> byte-identical.
+    if (extra_types != nullptr)
+    {
+        for (const std::string& t : *extra_types)
+        {
+            if (t == "Artifact")         { token.card.AddType(CardType::Artifact); }
+            else if (t == "Enchantment") { token.card.AddType(CardType::Enchantment); }
+        }
+    }
     token.card.m_subtypes  = subtypes;
     // Token keywords. Lathliss's and Utvara's tokens are printed "with flying", which was dropped
     // here because Flying is inert in a goldfish (no blockers) -- until Dragon Tempest made it
@@ -14613,6 +14675,22 @@ inline void CreateToken(
     const int reps = 1 << DoublerShift(state, controller_index, /*for_tokens=*/true);
     // The card is identical for all 2^N replicas -- build it once (see TokenProto).
     const TokenProto proto = BuildTokenProto(power, toughness, subtypes, color, keywords);
+    for (int i = 0; i < reps; ++i) { CreateTokenFromProto(state, controller_index, proto); }
+}
+
+// W1-7 (S6): CreateToken with extra printed card types (see BuildTokenProto's extra_types). Same Doubling Season rule,
+// same per-body enter cascade.
+inline void CreateTokenWithTypes(GameState&                       state,
+                                 int                              controller_index,
+                                 int                              power,
+                                 int                              toughness,
+                                 const std::vector<std::string>&  subtypes,
+                                 const std::string&               color,
+                                 const std::vector<std::string>&  keywords,
+                                 const std::vector<std::string>&  extra_types)
+{
+    const int reps = 1 << DoublerShift(state, controller_index, /*for_tokens=*/true);
+    const TokenProto proto = BuildTokenProto(power, toughness, subtypes, color, keywords, std::string(), &extra_types);
     for (int i = 0; i < reps; ++i) { CreateTokenFromProto(state, controller_index, proto); }
 }
 

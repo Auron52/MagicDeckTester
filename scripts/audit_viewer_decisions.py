@@ -1410,6 +1410,11 @@ def _cost_mv(card, cost_from):
 INERT_PARAMS = {
     # W1-7 Confusion creatures (control batch 5, 2026-12-25).
     "cycling_is_channel": "Reinforced Ronin -- marks its cycling_cost activation as a CHANNEL (no cycle watchers / reducers / Cyclone); the activation itself is cycling_cost's main_phase play, no extra choice",
+    "nontoken_creature_enters_token_for_its_controller": "Genesis Chamber -- MANDATORY untargeted any-side enter trigger (Myr for the entrant's controller); no choice (its order vs Confusion in the Ranks is P27's)",
+    "watcher_requires_untapped": "Genesis Chamber's intervening-if (untapped), a condition; no choice",
+    "watcher_token_power": "Genesis Chamber token spec constant", "watcher_token_toughness": "Genesis Chamber token spec constant",
+    "watcher_token_subtypes": "Genesis Chamber token spec constant", "watcher_token_types": "Genesis Chamber token spec constant (Artifact)",
+    "watcher_token_color": "Genesis Chamber token spec constant (colourless)",
     "endstep_return_self_to_hand": "Glitterfang / Fleeting Effigy / Reinforced Ronin -- MANDATORY end-step return to the owner's hand (S4), untargeted; no choice",
     # Control decks W1-4 (2026-12-24).
     "upkeep_charge_counter": "Shrine of Burning Rage -- MANDATORY upkeep charge counter, no choice",

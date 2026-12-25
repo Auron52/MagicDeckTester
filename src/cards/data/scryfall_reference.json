@@ -3791,6 +3791,15 @@
     "toughness": "1",
     "type_line": "Creature — Elemental"
   },
+  "Genesis Chamber": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{2}",
+    "oracle_text": "Whenever a nontoken creature enters, if this artifact is untapped, that creature's controller creates a 1/1 colorless Myr artifact creature token.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Artifact"
+  },
   "Genesis Wave": {
     "cmc": 3.0,
     "keywords": [],

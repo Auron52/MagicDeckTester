@@ -3500,6 +3500,24 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.creature_enters_min_power     = params.value("creature_enters_min_power", 0);
     p.own_creature_enters_draw      = params.value("own_creature_enters_draw", 0);
     p.creature_enters_includes_self = params.value("creature_enters_includes_self", false);
+    // W1-7: Genesis Chamber -- see CardParams::nontoken_creature_enters_token_for_its_controller.
+    p.nontoken_creature_enters_token_for_its_controller =
+        params.value("nontoken_creature_enters_token_for_its_controller", false);
+    p.watcher_requires_untapped = params.value("watcher_requires_untapped", false);
+    p.watcher_token_power       = params.value("watcher_token_power", 0);
+    p.watcher_token_toughness   = params.value("watcher_token_toughness", 0);
+    p.watcher_token_color       = params.value("watcher_token_color", std::string());
+    for (const std::string& s : params.value("watcher_token_subtypes", json::array()))
+        p.watcher_token_subtypes.push_back(s);
+    for (const std::string& s : params.value("watcher_token_types", json::array()))
+    {
+        if (s != "Artifact" && s != "Enchantment")
+            throw std::runtime_error("watcher_token_types: only \"Artifact\" / \"Enchantment\" are modelled, got " + s);
+        p.watcher_token_types.push_back(s);
+    }
+    if (p.nontoken_creature_enters_token_for_its_controller
+        && (p.watcher_token_power <= 0 || p.watcher_token_toughness <= 0))
+        throw std::runtime_error("nontoken_creature_enters_token_for_its_controller needs watcher_token_power/_toughness");
     p.creature_enters_max_power     = params.value("creature_enters_max_power", -1);
     p.own_creature_enters_draw_once_each_turn =
         params.value("own_creature_enters_draw_once_each_turn", false);
