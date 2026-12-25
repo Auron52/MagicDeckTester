@@ -12534,6 +12534,8 @@ static bool DomainWidenPartialOn()
 }
 // MTG_RAMP_FILTER_C_FEED (DEFAULT ON; =0 -> a ramp filter's feed is assumed coloured). See the RAMP-FILTER
 // {C} FEED relabel at EnumeratePlans' flat mana test.
+// RETIRED outside the NC guard with the line payer on (linepay::RungsRetired, 2026-12-25): the walks' line payer pays
+// the {C} feed itself there (test_ramp_filter_c_feed.cpp). It runs under NC and with MTG_LINE_PAYER=0.
 static bool RampFilterCFeedOn()
 {
     static const bool on = EnvOn("MTG_RAMP_FILTER_C_FEED", true);
@@ -79690,8 +79692,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
         // MTG_PREPAY_COLOURS: a plain any-colour float is settled with the rest of the pool (PrepayColoursFit).
         const bool wild_ok = f.wild == 0
                           || (PrepayColoursOn() && f.wild_c == 0 && f.wild_phantom == 0 && f.wild_conv == 0);
-        if (!PrepayFloatPoolOn() || (linepay::LiveFrameDrop(state) & linepay::kDropFloatPool) != 0
-            || linepay::Retired(linepay::kRetFloatPool) || !wild_ok
+        if (!PrepayFloatPoolOn() || linepay::RungsRetired() || !wild_ok
             || f.snow_units != 0)
         { return Pp(PP_FLOAT_NZ); }
     }
@@ -101823,7 +101824,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
             { ++ready_aura_untappers; }
         }
     }
-    if (RampFilterCFeedOn() && !linepay::Retired(linepay::kRetRampFilterCFeed))
+    if (RampFilterCFeedOn() && !linepay::RungsRetired())   // NC / MTG_LINE_PAYER=0 only (LinePayProbe.h RungsRetired)
     {
         for (const Permanent& p : state.battlefield)
         {
