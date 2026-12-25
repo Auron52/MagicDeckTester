@@ -7047,6 +7047,19 @@ inline bool ManaCacheKey(const GameState& state, const ManaCost& cost, bool for_
         }
         if (board_big != nullptr)
         { mix(h, BigSpellManaUsable(*board_big, 3) ? 0xB16B16ull : 0xB16B17ull); }
+        // W1-7: a board holding BOTH restricted shapes (a Powerstone and a Troyan) -- the second one's verdict joins the
+        // key too. Scanned only when the first is found; a board with one shape keys exactly as before.
+        if (board_big != nullptr)
+        {
+            for (const Permanent& bp : state.battlefield)
+            {
+                const CardDefinition* bd = CardDatabase::Instance().LookupCached(bp.card);
+                if (bd == nullptr || !BigSpellOnlySource(bd->params)) { continue; }
+                if (bd->params.mana_not_for_nonartifact_spells == board_big->mana_not_for_nonartifact_spells) { continue; }
+                mix(h, BigSpellManaUsable(bd->params, 3) ? 0xB16B18ull : 0xB16B19ull);
+                break;
+            }
+        }
         // SECLUDED COURTYARD'S ABILITY CLAUSE (colored_creature_ability_ok): since the backtracker
         // honours it under the creature-ability context (the greedy always did), a creature source's
         // ability and any other non-creature payment of the same cost can get different answers -- so

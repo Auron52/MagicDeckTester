@@ -78088,11 +78088,18 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
     // Troyan's big-spell-only mana (see the scope note after the loop): the restriction, if such a
     // source is untapped on our side, and the qualifying casts' share of `combined`.
     const CardParams* big_only_p = nullptr;
+    // W1-7: a Powerstone (mana_not_for_nonartifact_spells) beside a Troyan-shaped source is TWO restrictions, and the
+    // batch verdict below speaks for one. Then the batch runs with both refused (scope 0, no staged solve) and each
+    // cast's own payment decides. The first source found stays big_only_p, so every existing board is unchanged.
+    bool big_two_kinds = false;
     for (const Permanent& bp : state.battlefield)
     {
         if (bp.controller_index != state.active_player_index || bp.tapped || bp.def_absent) { continue; }
         const CardDefinition* bd = CardDatabase::Instance().LookupCached(bp.card);
-        if (bd != nullptr && BigSpellOnlySource(bd->params)) { big_only_p = &bd->params; break; }
+        if (bd == nullptr || !BigSpellOnlySource(bd->params)) { continue; }
+        if (big_only_p == nullptr) { big_only_p = &bd->params; continue; }
+        if (bd->params.mana_not_for_nonartifact_spells != big_only_p->mana_not_for_nonartifact_spells)
+        { big_two_kinds = true; break; }
     }
     ManaCost c_bigq;
     bool hybrid_overflow = false;  // MTG_PREPAY_COLOURS: more hybrid pips than ManaCost carries
@@ -78617,6 +78624,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
         }
         big_mixed = yes > 0 && no > 0;
         big_batch = (yes > 0 && no == 0) ? 1 : 0;
+        if (big_two_kinds) { big_mixed = false; big_batch = 0; }   // W1-7: see big_two_kinds
     }
     BigSpellBatchScope _big_batch_scope(big_batch);
 
@@ -80549,6 +80557,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
     // same rule. Inert unless big_batch == 1 and such a source tapped.
     ManaPool big_moved;
     const CardParams* big_pp = nullptr;
+    bool big_two = false;   // W1-7: a Powerstone and another restricted shape (big_batch is 0 then: never set)
     if (big_batch == 1 && s_true_colours)
     {
         int big = 0;
@@ -80561,6 +80570,9 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
             if (bd == nullptr || !BigSpellOnlySource(bd->params)) { continue; }
             const int y = PermanentManaYield(state, bp, *bd);
             big += (y >= 0 ? y : ManaProducedPerTap(*bd));
+            if (big_pp != nullptr && big_pp != &bd->params
+                && (big_pp->mana_not_for_nonartifact_spells || bd->params.mana_not_for_nonartifact_spells))
+            { big_two = true; }
             big_pp = &bd->params;
         }
         int drop = std::min(big, std::max(0, produced.Total() - combined.ManaValue()));
@@ -80573,8 +80585,13 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
         const int* fu = pwt_restricted.fund;
         const int pin[6] = { combined.green + fu[4], combined.blue + fu[1], combined.white + fu[0], combined.black + fu[2],
                              combined.red + fu[3], combined.colorless + c_funded_kept };
-        for (int k = 0; k < 6 && drop > 0; ++k)
+        // W1-7: a Powerstone's surplus is its own {C} first (see the per-cast payer's commit_leftover).
+        static const int kOrdTroyan[6] = { 0, 1, 2, 3, 4, 5 };
+        static const int kOrdCFirst[6] = { 5, 0, 1, 2, 3, 4 };
+        const int* ord = (big_pp != nullptr && big_pp->mana_not_for_nonartifact_spells) ? kOrdCFirst : kOrdTroyan;
+        for (int kk = 0; kk < 6 && drop > 0; ++kk)
         {
+            const int k = ord[kk];
             const int t = std::min(drop, std::max(0, *col[k] - pin[k]));
             *col[k] -= t; *dst[k] += t; drop -= t;
         }
@@ -80590,7 +80607,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
     }
     // The haste tag never outgrows the {C} it marks (see the retention above; a no-op without a tag).
     if (float_in) { ClampHasteFloat(state); }
-    if (big_pp != nullptr && FloatLeftoverManaEnabled()) { AddBigSpellFloat(state, big_moved, *big_pp); }
+    if (big_pp != nullptr && !big_two && FloatLeftoverManaEnabled()) { AddBigSpellFloat(state, big_moved, *big_pp); }
     // CREATURE-ONLY PROVENANCE (see GameState::floating_creature_mana). An all-creature batch may tap
     // a creature_mana_only source (Somberwald Sage), and its output must not survive the batch as
     // GENERAL float -- a mid-phase draw could then spend it on a noncreature spell. Every cast in an
@@ -123707,7 +123724,12 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
     fold_restricted_float(state.floating_creature_mana, 0xC8EA7);
     fold_restricted_float(state.floating_bigspell_mana, 0xB1659);
     if (state.floating_bigspell_mana.Total() > 0 && state.floating_bigspell_pp != nullptr)
-    { Fold(k, std::hash<std::string>{}(state.floating_bigspell_pp->mana_only_subtype)); }
+    {
+        Fold(k, std::hash<std::string>{}(state.floating_bigspell_pp->mana_only_subtype));
+        // W1-7: a Powerstone reserve and a Troyan reserve of equal units are different futures. Folded only for the
+        // Powerstone shape, so every existing key is unchanged.
+        if (state.floating_bigspell_pp->mana_not_for_nonartifact_spells) { Fold(k, 0x9A7E57ull); }
+    }
     // NOT folded: m1_hand (the order-condemnation stamp). Tested 2026-08-20 against the gi66
     // class and byte-inert -- no same-turn live-stamp state reaches a memo today (the rollout
     // memo keys turn-boundary states, where stamps are stale and filter nothing, so sharing is

@@ -2248,6 +2248,7 @@ inline bool EtbTreasureSpendOn();   // defined below (MTG_ETB_TREASURE_SPEND, be
 inline void CreateTreasureTokens(GameState& state, int controller, int n,
                                  bool fresh_hold_exempt = false);   // defined below
 inline void CreateClueTokens(GameState& state, int controller, int n);       // defined below
+inline void CreatePowerstoneToken(GameState& state, int controller, bool tapped);   // W1-7, defined beside CreateBloodTokens
 // etb_kx sentinel: "PUT entry with no searched destroy-K axis -- pick heuristically at
 // resolution" (full rationale at kEtbKxHeuristic's consumers near HeuristicEtbDestroyK).
 constexpr int kEtbKxHeuristic = -2;
@@ -50178,6 +50179,35 @@ inline void CreateClueTokens(GameState& state, int controller, int n)
 // card, Sacrifice this token: Draw a card.')" The ability lives on the "Blood Token" NAMED TOKEN DEF in
 // cards.json (blood_draw_cost) -- the Clue Token precedent above -- so each Blood is a real, searched
 // ActivatePermAbility source (PermAbilityMode::BloodDraw). next_token_number keeps each one addressable.
+// W1-7 (README-D E4): "create a [tapped] Powerstone token. (It's an artifact with '{T}: Add {C}. This mana can't be
+// spent to cast a nonartifact spell.')" The ability lives on the "Powerstone Token" NAMED TOKEN DEF in cards.json
+// (mana_rock, produces C, mana_not_for_nonartifact_spells: the restricted-spell machinery's second shape), the Clue /
+// Blood precedent. Through the UNIVERSAL ENTER CASCADE like the Clue and the Blood (E36: an artifact entering -- P27's
+// exchange guard rides FireEtbWatchers), never a bare push. `tapped`: Cityscape Leveler's is ("a tapped Powerstone").
+// Owned and controlled by `controller`, the player who creates it (the destroyed permanent's controller for the
+// Leveler). Not doubled by a token doubler, exactly like the Clue / Blood / Treasure makers.
+inline void CreatePowerstoneToken(GameState& state, int controller, bool tapped)
+{
+    Permanent token;
+    token.card.m_name = "Powerstone Token";
+    token.card.RehashName();
+    token.card.AddType(CardType::Artifact);
+    token.card.m_subtypes   = std::vector<std::string>{ "Powerstone" };
+    token.card.m_number     = state.next_token_number++;
+    token.controller_index  = controller;
+    token.owner_index       = controller;
+    token.entered_this_turn = true;   // an artifact: no summoning sickness (a tapped one untaps at its untap step)
+    token.is_token          = true;
+    token.tapped            = tapped;
+    state.battlefield.push_back(token);
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "token", std::string("P") + std::to_string(controller + 1)
+                      + " creates a " + (tapped ? "tapped " : "") + "Powerstone token");
+    }
+    FireEtbWatchers(state, controller, static_cast<int>(state.battlefield.size()) - 1);
+}
+
 inline void CreateBloodTokens(GameState& state, int controller, int n)
 {
     for (int k = 0; k < n; ++k)
@@ -66596,9 +66626,13 @@ struct BigSpellBatchScope
     explicit BigSpellBatchScope(int st) : prev(BigSpellBatchState()) { BigSpellBatchState() = st; }
     ~BigSpellBatchScope() { BigSpellBatchState() = prev; }
 };
-inline bool BigSpellOnlySource(const CardParams& pp) { return pp.mana_only_spell_min_mv > 0; }
+// W1-7: a Powerstone (mana_not_for_nonartifact_spells) is the second spell-restricted shape -- see that param.
+inline bool BigSpellOnlySource(const CardParams& pp) { return pp.mana_only_spell_min_mv > 0 || pp.mana_not_for_nonartifact_spells; }
 inline bool SpellQualifiesForBigMana(const Card& spell, const CardParams& pp)
 {
+    // W1-7 Powerstone: an ARTIFACT spell qualifies (the paying identity is always a definition card, so its printed
+    // type mask is filled in). Checked first: its min_mv is 0, which the test below would read as "every spell".
+    if (pp.mana_not_for_nonartifact_spells) { return spell.HasType(CardType::Artifact); }
     return spell.m_mana_cost.ManaValue() >= pp.mana_only_spell_min_mv
         || (pp.mana_only_spell_or_x && spell.m_mana_cost.has_x);
 }
@@ -66607,7 +66641,15 @@ inline bool BigSpellManaUsable(const CardParams& pp, int site)
     const int batch = BigSpellBatchState();
     if (batch >= 0) { return batch == 1; }
     const Card* c = PayingSpellCard();
-    if (c == nullptr) { return site == 2 || site == 4; }
+    if (c == nullptr)
+    {
+        // W1-7 Powerstone: an ability payment that NAMES itself may spend it ("can't be spent to cast a nonartifact
+        // SPELL" leaves abilities free). A bare null identity stays refused: madness and Garth copy casts and several
+        // probes pay spells with no scope set, and Troyan's rule (refused) is the safe reading of those.
+        if (pp.mana_not_for_nonartifact_spells && (PayingAbilitySource() != nullptr || PayingCreatureAbility()))
+        { return true; }
+        return site == 2 || site == 4;
+    }
     return SpellQualifiesForBigMana(*c, pp);
 }
 
@@ -66654,6 +66696,12 @@ inline bool BigFloatMayBeUsable(const GameState& state)
 inline void AddBigSpellFloat(GameState& state, const ManaPool& units, const CardParams& pp)
 {
     if (units.Total() <= 0) { return; }
+    // W1-7: one reserve holds ONE restriction. A Powerstone surplus never merges with a Troyan / subtype reserve (or
+    // the reverse): relabelled, its units could pay a spell its own rule forbids. Dropped instead (conservative).
+    // Only a Powerstone on either side can reach this, so every existing deck is byte-identical.
+    if (state.floating_bigspell_mana.Total() > 0 && state.floating_bigspell_pp != nullptr && state.floating_bigspell_pp != &pp
+        && (pp.mana_not_for_nonartifact_spells || state.floating_bigspell_pp->mana_not_for_nonartifact_spells))
+    { return; }
     if (BigFloatStats::Enabled())
     { BigFloatStats::g_booked.fetch_add(static_cast<std::uint64_t>(units.Total()), std::memory_order_relaxed); }
     state.floating_bigspell_mana.AddPool(units);

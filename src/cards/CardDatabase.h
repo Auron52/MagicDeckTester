@@ -703,6 +703,14 @@ struct CardParams
     // (byte-identical for every other source).
     int  mana_only_spell_min_mv = 0;
     bool mana_only_spell_or_x   = false;
+    // W1-7: POWERSTONE mana ("{T}: Add {C}. This mana can't be spent to cast a nonartifact spell.", README-D E4). A
+    // second shape of the same SPELL-RESTRICTED machinery (BigSpellOnlySource is true for it): the qualifying test is
+    // "the paying spell is an ARTIFACT" (SpellQualifiesForBigMana), and unlike Troyan it MAY pay an activated ability --
+    // admitted when the payment names its ability (PayingAbilitySource / PayingCreatureAbility); an UNNAMED ability
+    // payment (equip, a land's activation) stays refused, the safe direction (a null spell identity also covers the
+    // madness / Garth / probe spell payments that set no scope). Its surplus floats in the same restricted reserve. False
+    // for every other source (byte-identical). Only the Powerstone Token def sets it.
+    bool mana_not_for_nonartifact_spells = false;
 
     // Colored-creature-only mana (Unclaimed Territory / Cavern of Souls / Secluded Courtyard):
     // "{T}: Add {C}. {T}: Add one mana of any color -- spend only on a creature spell of the chosen
