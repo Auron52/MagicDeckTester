@@ -5262,6 +5262,10 @@ public:
 //   * CastsModelledInertCard + OffersCastNow: Toxic Deluge is cast (opt-in) ONLY while an opponent creature is on the
 //     battlefield -- PROVISIONAL (orchestrator decision 6): killing a spawn can keep the FREE-TURN lock
 //     (core/FreeTurns.h), while with no opposing creature the sweep only costs life and our Birds.
+//   * OffersCastNow, THE CURSES-WORKING GATE (W5; a LOSSY narrowing, USER-ruled DEFAULT ON 2026-12-25; own switches
+//     MTG_CURSES_JOKULHAUPS_GATE / MTG_CURSES_WILDFIRE_GATE, also off under MTG_CURSES_PRUNE=0): Jokulhaups only while a
+//     Curse of Thirst / the Pierced Heart / Misfortunes enchants an opposing head; Wildfire only then AND when it fully
+//     wipes the opponent (CursesWipeGateRefuses).
 class CursesProvider : public DeckProvider
 {
 public:
@@ -7735,5 +7739,12 @@ void CursesWipeKeepDominance(const GameState& s, int controller, int need, std::
 std::vector<int> CursesWipeSacrificeRanking(const GameState& s, int controller, std::vector<int> base);
 bool CursesWipeCastOrderRank(const CardDefinition& def, int& rank);   // PROVISIONAL, USER-owned cast order
 bool CursesWipeSignature(const CardParams& p);
+// (W5) THE CURSES-WORKING GATE (LOSSY, USER-ruled DEFAULT ON 2026-12-25; definitions and the rulings verbatim in
+// DecisionProviders.cpp beside CursesProvider::OffersCastNow). MTG_CURSES_JOKULHAUPS_GATE / MTG_CURSES_WILDFIRE_GATE.
+bool CursesJokulhaupsGateOn();
+bool CursesWildfireGateOn();
+bool CursesWorkingOnOpponent(const GameState& s, int controller);
+bool CursesWildfireFullyWipesOpponent(const GameState& s, int controller, const CardDefinition& def);
+bool CursesWipeGateRefuses(const GameState& s, int controller, const CardDefinition& def);   // OffersCastNow: true = drop
 
 #endif // MTG_DECISION_PROVIDERS_H

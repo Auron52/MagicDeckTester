@@ -6,10 +6,17 @@
 //     the searched chosen_x axis; the human `sacrifice` clicks.
 //   * The land-drop position (deck_has_land_wipe / PutsLandfallWatcher) and the free-turn lock trait.
 //   * The CursesProvider rules, called as the free functions they are until the merge (CursesWipe*).
+//   * THE LOCK through the real opponent turn (int-a4, 2026-12-25; USER: "Jokulhaups has actual lock potential, though
+//     it doesn't lock an opponent with lands in hand"): both worlds' end-of-turn path after a Jokulhaups.
+//   * (W5) the USER-ruled Curses-working gate on Jokulhaups / Wildfire (CursesWipeGateRefuses, OffersCastNow).
 #include <doctest/doctest.h>
 
+#include "ai/AIEngine.h"
 #include "ai/DecisionProviders.h"
+#include "ai/EngineFlags.h"
+#include "ai/HeuristicArm.h"
 #include "ai/TurnSolver.h"
+#include "core/GameEngine.h"
 #include "cards/CardDatabase.h"
 #include "core/FreeTurns.h"
 #include "core/GameLogger.h"
@@ -20,6 +27,8 @@
 #include "runner/GoldFishRunner.h"
 
 #include <algorithm>
+#include <cstdint>
+#include <initializer_list>
 #include <set>
 #include <string>
 #include <vector>
@@ -541,4 +550,282 @@ TEST_CASE("Curses provider (W3/W4): the victim order is a permutation; the PROVI
     CHECK(CursesWipeSignature(LwDef("Jokulhaups").params));
     CHECK(CursesWipeSignature(LwDef("Wildfire").params));
     CHECK_FALSE(CursesWipeSignature(LwDef("Pyroclasm").params));
+}
+
+// ======================================== THE LOCK (int-a4, 2026-12-25) ========================================
+// Through the REAL opponent turn of both worlds (TurnSolver's SimulateEndAndStartNextTurn and GameEngine's RunTurnFrom
+// via AdvanceToFirstMainForTest): the opponent draws, plays the leftmost land of its hand (opponentdeck), and the lock
+// is read at the end of its turn (freeturn::NoteOpponentTurnEnd). A free turn keeps turn_number (the round).
+namespace
+{
+struct LwFreeTurns
+{
+    int saved = freeturn::t_force, saved_h = freeturn::t_force_hurdles;
+    LwFreeTurns() { freeturn::t_force = 1; freeturn::t_force_hurdles = 0; }
+    ~LwFreeTurns() { freeturn::t_force = saved; freeturn::t_force_hurdles = saved_h; }
+};
+// A real-opponent game (GoldFishRunner::SetupGame), zones then set by hand: six Mountains of ours, the opponent on two
+// Mountains and a 2/2 spawn, its hand and library as given; then our Jokulhaups resolves.
+GameState LwAfterJokulhaups(std::initializer_list<const char*> opp_hand, std::initializer_list<const char*> opp_library)
+{
+    LwDef("Forest");
+    GameState s = GoldFishRunner::SetupGame(LwDeck({ "Jokulhaups" }), 8, 0);
+    REQUIRE(s.opponent_plays_lands);
+    s.players[1].hand.clear();
+    s.opponent2_hand.clear();
+    s.battlefield.clear();
+    s.opponent_spawns = nullptr;
+    s.turn_number = 3;
+    s.deck_has_free_turn = true;   // stamped for the Curses list by DeckMayLockOpponent (the wipes are in it)
+    for (int k = 0; k < 6; ++k) { LwPut(s, "Mountain", 100 + k); }
+    LwPut(s, "Mountain", opponentdeck::kNumberBase + 0, 1);
+    LwPut(s, "Mountain", opponentdeck::kNumberBase + 1, 1);
+    LwPutBear(s, GameState::kFirstOppSpawnNumber, 1);
+    int n = opponentdeck::kNumberBase + 20;
+    for (const char* c : opp_hand) { s.players[1].hand.push_back(LwCard(c, n++)); }
+    while (!s.players[1].library.empty()) { s.players[1].library.erase(s.players[1].library.begin()); }
+    for (const char* c : opp_library) { s.players[1].library.push_back(LwCard(c, n++)); }
+    ResolveDestroyAllArtifactsCreaturesLands(s, 0, LwDef("Jokulhaups"));
+    for (const Permanent& p : s.battlefield) { REQUIRE(p.controller_index == 0); }
+    return s;
+}
+struct LwTurnResult { int turn; bool free; bool opp_land; };
+LwTurnResult LwRollout(GameState s)
+{
+    REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(s));
+    return { s.turn_number, static_cast<bool>(s.in_free_turn), freeturn::OpponentControlsLand(s) };
+}
+LwTurnResult LwExecutor(GameState s)
+{
+    AIEngine ai(MulliganProfile::DefaultProfile(), 0, 0);
+    GameEngine engine(ai);
+    REQUIRE(engine.AdvanceToFirstMainForTest(s));
+    return { s.turn_number, static_cast<bool>(s.in_free_turn), freeturn::OpponentControlsLand(s) };
+}
+}   // namespace
+
+TEST_CASE("Jokulhaups lock (a): an opponent holding a land replays it (leftmost land) -- NO free turn, both worlds")
+{
+    LwFreeTurns on;
+    const GameState s = LwAfterJokulhaups({ "Lightning Bolt", "Mountain" }, { "Lightning Bolt", "Lightning Bolt" });
+    for (const LwTurnResult& r : { LwRollout(s), LwExecutor(s) })
+    {
+        CHECK(r.opp_land);          // the Mountain from its hand is on the battlefield again
+        CHECK(r.turn == 4);         // the round advanced: a land out AND a nonland (Bolt) in hand -> not locked
+        CHECK_FALSE(r.free);
+    }
+}
+
+TEST_CASE("Jokulhaups lock (b): no land in hand and no creature -> a FREE turn (the round does not advance), both worlds")
+{
+    LwFreeTurns on;
+    const GameState s = LwAfterJokulhaups({ "Lightning Bolt", "Lightning Bolt" }, { "Lightning Bolt", "Lightning Bolt" });
+    for (const LwTurnResult& r : { LwRollout(s), LwExecutor(s) })
+    {
+        CHECK_FALSE(r.opp_land);
+        CHECK(r.turn == 3);
+        CHECK(r.free);
+    }
+    // ...and the draw can break it: a land on top is played, the Bolts stay in hand -> not locked.
+    const GameState d = LwAfterJokulhaups({ "Lightning Bolt", "Lightning Bolt" }, { "Mountain", "Lightning Bolt" });
+    for (const LwTurnResult& r : { LwRollout(d), LwExecutor(d) })
+    {
+        CHECK(r.opp_land);
+        CHECK(r.turn == 4);
+        CHECK_FALSE(r.free);
+    }
+}
+
+TEST_CASE("Jokulhaups lock: a LANDS-ONLY hand replays a land and is still locked (nothing to cast; the USER's rule)")
+{
+    // FreeTurns.h's head rule is (no land) OR (no nonland card in hand): an opponent holding only lands puts one back
+    // but has nothing to cast, so it stays locked. (With the flood hurdle a dealt hand starts with >= 2 nonlands, and
+    // the passive opponent never casts them, so in a real game this needs the cleanup to have shed them.)
+    LwFreeTurns on;
+    const GameState s = LwAfterJokulhaups({ "Mountain" }, { "Forest", "Forest" });
+    for (const LwTurnResult& r : { LwRollout(s), LwExecutor(s) })
+    {
+        CHECK(r.opp_land);
+        CHECK(r.turn == 3);
+        CHECK(r.free);
+    }
+}
+
+TEST_CASE("Wildfire lock: a full wipe (<= 4 lands, a 2/2) locks a land-less hand; a fifth land keeps the round moving")
+{
+    LwFreeTurns on;
+    for (int opp_lands : { 4, 5 })
+    {
+        LwDef("Forest");
+        GameState s = GoldFishRunner::SetupGame(LwDeck({ "Wildfire" }), 8, 0);
+        REQUIRE(s.opponent_plays_lands);
+        s.players[1].hand = { LwCard("Lightning Bolt", opponentdeck::kNumberBase + 40) };
+        s.opponent2_hand.clear();
+        s.battlefield.clear();
+        s.opponent_spawns = nullptr;
+        s.turn_number = 3;
+        s.deck_has_free_turn = true;
+        for (int k = 0; k < 6; ++k) { LwPut(s, "Mountain", 100 + k); }
+        for (int k = 0; k < opp_lands; ++k) { LwPut(s, "Mountain", opponentdeck::kNumberBase + k, 1); }
+        LwPutBear(s, GameState::kFirstOppSpawnNumber, 1);
+        while (!s.players[1].library.empty()) { s.players[1].library.erase(s.players[1].library.begin()); }
+        s.players[1].library.push_back(LwCard("Lightning Bolt", opponentdeck::kNumberBase + 41));
+        s.players[1].library.push_back(LwCard("Lightning Bolt", opponentdeck::kNumberBase + 42));
+        CHECK(CursesWildfireFullyWipesOpponent(s, 0, LwDef("Wildfire")) == (opp_lands <= 4));
+        ResolveEachPlayerSacrificesLands(s, 0, LwDef("Wildfire"), -1);
+        INFO("opponent lands = " << opp_lands);
+        const LwTurnResult r = LwRollout(s);
+        CHECK(r.free == (opp_lands <= 4));
+        CHECK(r.turn == (opp_lands <= 4 ? 3 : 4));
+    }
+}
+
+// ================================ (W5) THE CURSES-WORKING GATE (int-a4, 2026-12-25) ================================
+namespace
+{
+const CursesProvider& LwProv() { static const CursesProvider p; return p; }
+struct LwArm
+{
+    explicit LwArm(heurarm::Slot slot, int v) { heurarm::t_arm[static_cast<std::size_t>(slot)] = static_cast<std::int8_t>(v); }
+    ~LwArm() { heurarm::Clear(); }
+};
+void LwCurse(GameState& s, const char* name, int number, int who)
+{
+    const int i = LwPut(s, name, number);
+    s.battlefield[static_cast<std::size_t>(i)].enchanted_player = static_cast<int8_t>(who);
+}
+// The opponent on two Mountains and a 2/2 (so W1 never folds); six Mountains of ours.
+GameState LwGateBase()
+{
+    GameState s = LwBase();
+    s.deck_has_player_curses = true;
+    s.deck_has_curse_pt = true;
+    for (int k = 0; k < 6; ++k) { LwPut(s, "Mountain", 100 + k); }
+    LwPut(s, "Mountain", opponentdeck::kNumberBase + 0, 1);
+    LwPut(s, "Mountain", opponentdeck::kNumberBase + 1, 1);
+    LwPutBear(s, GameState::kFirstOppSpawnNumber, 1);
+    return s;
+}
+bool LwOffered(const GameState& s, const char* card) { return LwProv().OffersCastNow(s, 0, LwDef(card)); }
+}   // namespace
+
+TEST_CASE("Curses provider (W5): Jokulhaups only while a damage Curse or a Misfortunes enchants an opposing head")
+{
+    const GameState base = LwGateBase();
+    CHECK(CursesJokulhaupsGateOn());   // DEFAULT ON
+    CHECK(CursesWildfireGateOn());
+    CHECK_FALSE(LwOffered(base, "Jokulhaups"));
+    CHECK(CursesWipeGateRefuses(base, 0, LwDef("Jokulhaups")));
+    CHECK_FALSE(CursesWipeGateRefuses(base, 0, LwDef("Lightning Bolt")));   // a non-wipe is never gated
+    CHECK(LwOffered(base, "Lightning Bolt"));
+    struct Case { const char* curse; int who; bool offered; };
+    for (const Case& c : { Case{ "Curse of Thirst", 1, true }, Case{ "Curse of the Pierced Heart", 1, true },
+                           Case{ "Curse of Misfortunes", 1, true }, Case{ "Curse of Thirst", 2, true },
+                           Case{ "Curse of Bloodletting", 1, false }, Case{ "Curse of Death's Hold", 1, false },
+                           Case{ "Curse of Thirst", 0, false } })
+    {
+        GameState s = base;
+        LwCurse(s, c.curse, 300, c.who);
+        INFO(c.curse << " on player " << c.who);
+        CHECK(CursesWorkingOnOpponent(s, 0) == c.offered);
+        CHECK(LwOffered(s, "Jokulhaups") == c.offered);
+    }
+    // Bloodletting beside a damage Curse: offered (the damage Curse opens it).
+    GameState bt = base;
+    LwCurse(bt, "Curse of Bloodletting", 300, 1);
+    LwCurse(bt, "Curse of the Pierced Heart", 301, 1);
+    CHECK(LwOffered(bt, "Jokulhaups"));
+    // W1 still folds a wipe that removes nothing, Curse or not.
+    GameState empty = LwBase();
+    LwPut(empty, "Mountain", 100);
+    LwCurse(empty, "Curse of Thirst", 300, 1);
+    CHECK_FALSE(LwOffered(empty, "Jokulhaups"));
+    // MTG_CURSES_JOKULHAUPS_GATE=0 (the per-job arm): offered with no Curse; the Wildfire switch is independent.
+    {
+        LwArm off(heurarm::CURSES_JOKULHAUPS_GATE, 0);
+        CHECK_FALSE(CursesJokulhaupsGateOn());
+        CHECK(LwOffered(base, "Jokulhaups"));
+        CHECK_FALSE(LwOffered(base, "Wildfire"));
+    }
+    CHECK_FALSE(LwOffered(base, "Jokulhaups"));
+}
+
+TEST_CASE("Curses provider (W5): Wildfire only under the Curse condition AND a full wipe (live toughness, per head)")
+{
+    GameState s = LwGateBase();   // two opposing Mountains + a 2/2
+    CHECK_FALSE(LwOffered(s, "Wildfire"));   // no Curse
+    LwCurse(s, "Curse of Thirst", 300, 1);
+    CHECK(LwOffered(s, "Wildfire"));
+    CHECK(LwOffered(s, "Jokulhaups"));
+    // Lands: four per head is a full wipe, a fifth is not.
+    GameState l4 = s;
+    LwPut(l4, "Mountain", opponentdeck::kNumberBase + 2, 1);
+    LwPut(l4, "Mountain", opponentdeck::kNumberBase + 3, 1);
+    CHECK(LwOffered(l4, "Wildfire"));
+    GameState l5 = l4;
+    LwPut(l5, "Mountain", opponentdeck::kNumberBase + 4, 1);
+    CHECK_FALSE(LwOffered(l5, "Wildfire"));
+    CHECK(LwOffered(l5, "Jokulhaups"));
+    // Creatures: a 5-toughness spawn survives 4 damage...
+    GameState t5 = s;
+    const int big = LwPutBear(t5, GameState::kFirstOppSpawnNumber + 1, 1, /*toughness=*/5);
+    CHECK_FALSE(LwOffered(t5, "Wildfire"));
+    // ...unless Curse of Death's Hold on its controller makes it 4 (the engine's live LethalToughness)...
+    GameState dh = t5;
+    LwCurse(dh, "Curse of Death's Hold", 301, 1);
+    CHECK(LethalToughness(dh.battlefield[static_cast<std::size_t>(big)], dh) == 4);
+    CHECK(LwOffered(dh, "Wildfire"));
+    // ...or it already carries marked damage (6 toughness, 2 marked).
+    GameState dmg = s;
+    const int six = LwPutBear(dmg, GameState::kFirstOppSpawnNumber + 2, 1, /*toughness=*/6);
+    CHECK_FALSE(LwOffered(dmg, "Wildfire"));
+    dmg.battlefield[static_cast<std::size_t>(six)].damage = 2;
+    CHECK(LwOffered(dmg, "Wildfire"));
+    // An indestructible 1/1 never dies to damage.
+    GameState ind = s;
+    const int tiny = LwPutBear(ind, GameState::kFirstOppSpawnNumber + 3, 1, /*toughness=*/1);
+    ind.battlefield[static_cast<std::size_t>(tiny)].card.AddKeyword(Keyword::Indestructible);
+    CHECK_FALSE(LwOffered(ind, "Wildfire"));
+    // 2HG: each head sacrifices four of its own.
+    GameState h = s;
+    h.opponent2_slot = 0;
+    REQUIRE(opponentdeck::HasSecondHead(h));
+    for (int k = 0; k < 4; ++k) { LwPut(h, "Forest", opponentdeck::kNumberBase2 + k, 1); }
+    CHECK(LwOffered(h, "Wildfire"));
+    LwPut(h, "Forest", opponentdeck::kNumberBase2 + 4, 1);
+    CHECK_FALSE(LwOffered(h, "Wildfire"));
+    // MTG_CURSES_WILDFIRE_GATE=0: offered everywhere W1 allows (no Curse, a fifth land); Jokulhaups keeps its gate.
+    {
+        LwArm off(heurarm::CURSES_WILDFIRE_GATE, 0);
+        GameState n = LwGateBase();
+        LwPut(n, "Mountain", opponentdeck::kNumberBase + 2, 1);
+        LwPut(n, "Mountain", opponentdeck::kNumberBase + 3, 1);
+        LwPut(n, "Mountain", opponentdeck::kNumberBase + 4, 1);
+        CHECK(LwOffered(n, "Wildfire"));
+        CHECK_FALSE(LwOffered(n, "Jokulhaups"));
+    }
+    // Both switches =0: both wipes offered with no Curse.
+    {
+        LwArm a(heurarm::CURSES_JOKULHAUPS_GATE, 0);
+        heurarm::t_arm[static_cast<std::size_t>(heurarm::CURSES_WILDFIRE_GATE)] = 0;
+        const GameState n = LwGateBase();
+        CHECK(LwOffered(n, "Jokulhaups"));
+        CHECK(LwOffered(n, "Wildfire"));
+    }
+}
+
+TEST_CASE("Curses provider (W5): the gate holds at the CollectActions choke point (search, rollouts, d0 re-solves)")
+{
+    GameState s = LwGateBase();
+    s.m_provider = &LwProv();
+    s.players[0].hand.push_back(LwCard("Jokulhaups", 400));
+    for (int k = 0; k < 10; ++k) { s.players[0].library.push_back(LwCard("Forest", 900 + k)); }
+    auto offers = [](const GameState& g) {
+        for (const Action& a : TurnSolver::CollectActionsForTest(g, true))
+        { if (a.kind == Action::Kind::CastFromHand && a.card_name.str() == "Jokulhaups") { return true; } }
+        return false;
+    };
+    CHECK_FALSE(offers(s));
+    LwCurse(s, "Curse of Misfortunes", 300, 1);
+    CHECK(offers(s));
 }

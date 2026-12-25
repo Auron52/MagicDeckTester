@@ -29,6 +29,36 @@ the Curses (enchanting a PLAYER) survive.
 | 4-bis / 5j suite | OWED: cost bar 0.65x Hinata excl. bottoming (USER 12-24). FIRST READ (5f, 2026-12-25, snapshot 2c46341d9, one pooled batch, d5 b20 = the no-profile play shape, seed 2002, **20 games per deck**, contended box): Curses excl. bottoming **4.48 s CPU/game vs Hinata 26.6 s (b20, same batch) = 0.17x** (wall 5.21 vs 31.5 s = 0.17x); bottoming = 86% of Curses' cost (4 mulligan games of 20). Small heavy-tailed sample: confirm on the suite's pooled cost run. Details `logs/curses/perf-5f.md` |
 | 5 verify | pending |
 
+## USER rulings (verbatim)
+
+2026-12-25, on the land wipes (binding):
+- "As a side note Jokulhaups has actual lock potential, though it doesn't lock an opponent with lands in hand."
+- "It is the kind that is probably pure downside, except if you already have curses working on board, especially Curse of Misfortunes."
+- "Yes, it isn't always worth it to do this in goldfishing, so it is fine to skip playing it. This will still underestimate the power of Jokulhaups which usually ends the game when Curse of Misfortunes is out, but will at least give it some upside."
+- "And yes, Wildfire is a poor man's version of Jokulhaups. Worth considering in the same places if it would fully wipe the opponent's board."
+
+## The Curses-working gate on the land wipes (W5; int-a4, 2026-12-25)
+
+A LOSSY narrowing, USER-ruled DEFAULT ON (rulings above). CursesProvider::OffersCastNow -> `CursesWipeGateRefuses`
+(DecisionProviders.cpp, beside OffersCastNow), after the sound W1 fold:
+* **Jokulhaups** (`MTG_CURSES_JOKULHAUPS_GATE`, default on; heurarm slot): offered only while a Curse of Thirst, a Curse
+  of the Pierced Heart (the damage Curses) or a Curse of Misfortunes that we control enchants an opposing player (any 2HG
+  head). Curse of Bloodletting does NOT count alone (it deals no damage; beside a damage Curse that Curse already opens
+  the gate, and alone it doubles only a later Bolt, which after the wipe has lost our mana too); Death's Hold does not
+  count. "Already on board": the Curse must be on the battlefield in the state the cast is collected from, so casting a
+  Curse and then Jokulhaups in the SAME main is not offered (nine-plus mana).
+* **Wildfire** (`MTG_CURSES_WILDFIRE_GATE`, default on; heurarm slot; independent of the Jokulhaups switch): the same
+  Curse condition AND a full wipe of the opponent: every opposing head on four lands or fewer (exactly the
+  `OpponentHeadsLandSacrificeVictims` set) and every opposing nonland creature dies to the 4 damage by the engine's live
+  values (marked damage + 4 >= `LethalToughness`, which includes Death's Hold's -1/-1; not indestructible; not protected).
+* Off in human play, under `MTG_UNPRUNED`, and under `MTG_CURSES_PRUNE=0`. The search still branches over every admitted
+  option; the idle pass is untouched.
+* **Every world consults it consistently:** OffersCastNow is read at TurnSolver's single CollectActions choke point
+  (TurnSolver.cpp ~50341; the DecisionProvider.h contract: "search, breakpoint continuations, rollouts and d0 re-solves
+  inherit them"), so the in-window search, the beyond-horizon playout, the d0 runner and the bottoming trials all see the
+  same gate. No other cast enumerator reads NeverCast / OffersCastNow (grep, 2026-12-25).
+* Bracket notes added to both cards' `oracle_text` (the goldfish undervalues them; offered only under the gate).
+
 ## Goldfish facts the models rest on
 
 * Passive opponent, 20 life (2HG: 30 team life, 2 heads); real library + hand from the opponent-deck pool; its turn
@@ -94,6 +124,10 @@ Free turns: both wipes in `DeckMayLockOpponent`. Land drop after a wipe: `deck_h
 * Self-curse prune and Brainspoil own-creature prune: ON in CursesProvider (MTG_CURSES_PRUNE, default on), off in
   human / unpruned play.
 * Free-turn rule: NO new wipe fairness veto added (USER's design).
+* DISCLOSURE (bracket notes, 2026-12-25): the goldfish UNDERVALUES Jokulhaups and Wildfire. With Curse of Misfortunes out
+  Jokulhaups usually ends a real game (USER), and Wildfire is a weaker version of it; the goldfish credits them only via
+  the free-turn lock and the spawns they kill. CursesProvider offers them only under the USER-ruled gate (W5 above), so
+  every Curses number understates both cards.
 
 ## Viewer decisions (2c-ter)
 

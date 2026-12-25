@@ -90266,6 +90266,90 @@ bool CursesProvider::OffersDestroyOwnTarget(const GameState& s, const CardDefini
     return !CursesPruneLive();
 }
 
+// (W5) THE CURSES-WORKING GATE ON THE LAND WIPES -- a LOSSY narrowing, USER-RULED DEFAULT ON (2026-12-25). NOT a
+// dominance proof: a land wipe with no Curse working can still be the best goldfish line (a free-turn lock, a spawn
+// that would block). The USER ruled it out anyway; their words, verbatim:
+//   "As a side note Jokulhaups has actual lock potential, though it doesn't lock an opponent with lands in hand."
+//   "It is the kind that is probably pure downside, except if you already have curses working on board, especially
+//    Curse of Misfortunes."
+//   "Yes, it isn't always worth it to do this in goldfishing, so it is fine to skip playing it. This will still
+//    underestimate the power of Jokulhaups which usually ends the game when Curse of Misfortunes is out, but will at
+//    least give it some upside."
+//   "And yes, Wildfire is a poor man's version of Jokulhaups. Worth considering in the same places if it would fully
+//    wipe the opponent's board."
+// THE RULE (a provider RESTRICTION at CollectActions -- the search, breakpoint continuations, the rollouts / beyond-
+// horizon playout and the d0 runner's re-solves all ask OffersCastNow there, so every world agrees; the search still
+// branches over everything admitted, and the idle pass is untouched):
+//   * Jokulhaups (MTG_CURSES_JOKULHAUPS_GATE): offered only while "curses [are] working on board" -- a Curse of Thirst,
+//     a Curse of the Pierced Heart (the two that deal damage) or a Curse of Misfortunes (which fetches them, the USER's
+//     "especially") that we control enchants an opposing player (any 2HG head). Curse of Bloodletting does NOT count on
+//     its own: it deals no damage, it only doubles damage some other source deals -- with a damage Curse beside it that
+//     Curse already opens the gate, and alone it doubles only a later Lightning Bolt, which after the wipe has lost
+//     our mana too. Curse of Death's Hold does not count (no damage; after the wipe the opponent has no creatures).
+//     "Already ... on board": the Curse must be on the battlefield in the state the cast is collected from, so a plan
+//     casting a Curse and then Jokulhaups in the SAME main is not offered (nine-plus mana; a disclosed consequence).
+//   * Wildfire (MTG_CURSES_WILDFIRE_GATE): offered only under the same Curse condition AND when it "would fully wipe the
+//     opponent's board": every opposing head holds four lands or fewer (all of them sacrificed -- exactly
+//     OpponentHeadsLandSacrificeVictims' set) and every opposing nonland creature dies to its 4 damage, read through
+//     the engine's live values (marked damage + 4 >= LethalToughness, which includes Curse of Death's Hold's -1/-1 via
+//     ComputeLordBonus; not indestructible; not protected from the spell) -- the same test PerformDamageAllCreatures
+//     applies. Independent of the Jokulhaups switch.
+// Off in human play, under MTG_UNPRUNED and under MTG_CURSES_PRUNE=0 (CursesPruneLive); =0 on either switch offers that
+// wipe everywhere. Both switches are heurarm slots (per-job "flags" in a pooled A/B batch).
+bool CursesJokulhaupsGateOn()
+{
+    static const bool on = EnvOn("MTG_CURSES_JOKULHAUPS_GATE", true);   // DEFAULT ON (USER ruling); =0 offers it everywhere
+    return heurarm::Flag(heurarm::CURSES_JOKULHAUPS_GATE, on);
+}
+bool CursesWildfireGateOn()
+{
+    static const bool on = EnvOn("MTG_CURSES_WILDFIRE_GATE", true);   // DEFAULT ON (USER ruling); =0 offers it everywhere
+    return heurarm::Flag(heurarm::CURSES_WILDFIRE_GATE, on);
+}
+bool CursesWorkingOnOpponent(const GameState& s, int controller)
+{
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != controller || p.enchanted_player < 0 || p.enchanted_player == controller
+            || p.def_absent)
+        { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        const CardParams& q = d->params;
+        if (q.enchanted_upkeep_damage_per_curse || q.enchanted_upkeep_damage > 0 || q.upkeep_curse_tutor) { return true; }
+    }
+    return false;
+}
+bool CursesWildfireFullyWipesOpponent(const GameState& s, int controller, const CardDefinition& def)
+{
+    const int need = def.params.each_player_sacrifices_lands;
+    if (need <= 0) { return false; }
+    int opp_lands = 0;
+    for (const Permanent& q : s.battlefield)
+    { if (q.controller_index != controller && q.card.IsLand()) { ++opp_lands; } }
+    if (static_cast<int>(OpponentHeadsLandSacrificeVictims(s, need).size()) != opp_lands) { return false; }
+    const int dmg = def.params.damage_all_creatures;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index == controller || q.card.IsLand() || !(q.card.IsCreature() || q.is_animated)) { continue; }
+        if (dmg <= 0 || q.HasKeyword(Keyword::Indestructible) || SpellDamageBlockedByProtection(s, q, def.card)
+            || q.damage + dmg < LethalToughness(q, s))
+        { return false; }
+    }
+    return true;
+}
+bool CursesWipeGateRefuses(const GameState& s, int controller, const CardDefinition& def)
+{
+    const bool jok = def.params.destroy_all_artifacts_creatures_lands;
+    const bool wf  = def.params.each_player_sacrifices_lands > 0;
+    if (!jok && !wf) { return false; }
+    if (jok && !CursesJokulhaupsGateOn()) { return false; }
+    if (wf && !jok && !CursesWildfireGateOn()) { return false; }
+    if (!CursesPruneLive()) { return false; }
+    if (!CursesWorkingOnOpponent(s, controller)) { return true; }
+    return wf && !jok && !CursesWildfireFullyWipesOpponent(s, controller, def);
+}
+
 // TOXIC DELUGE (opted in above): offered only while an opponent creature is on the battlefield. PROVISIONAL
 // (orchestrator decision 6, USER sign-off owed): an opposing creature at the end of the opponent's turn breaks the
 // free-turn lock, and the Deluge is the list's sweeper for spawns Wildfire's 4 damage leaves alive; with no opposing
@@ -90275,6 +90359,8 @@ bool CursesProvider::OffersCastNow(const GameState& s, int controller, const Car
     // (W1) a land wipe that removes nothing of the opponent's: not offered (sound fold; its own switch
     // MTG_CURSES_WIPE_FOLD, skipped in human play / MTG_UNPRUNED inside the function).
     if (CursesWipeRemovesNothing(s, controller, def)) { return false; }
+    // (W5) the USER's Curses-working gate (lossy, default ON; above).
+    if (CursesWipeGateRefuses(s, controller, def)) { return false; }
     if (!def.params.pay_x_life_all_creatures_minus_x || !CursesPruneLive()) { return true; }
     for (const Permanent& p : s.battlefield)
     { if (p.controller_index != controller && (p.card.IsCreature() || p.is_animated)) { return true; } }
