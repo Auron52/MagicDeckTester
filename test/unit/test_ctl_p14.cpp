@@ -322,11 +322,13 @@ TEST_CASE("P14 Curse of Misfortunes: the menu excludes attached names; decline i
 {
     const GameState s = MisfortunesBoard();
     const std::vector<std::string> menu = UpkeepCursePutMenu(s, 0, 1);
-    // Default order: the first eligible Curse, the rest, decline last. Misfortunes is attached to the player: excluded.
-    REQUIRE(menu.size() == 3);
+    // Default order: the first eligible Curse, the rest, decline, then (P17) the search that finds nothing, last.
+    // Misfortunes is attached to the player: excluded.
+    REQUIRE(menu.size() == 4);
     CHECK(menu[0] == "Curse of Death's Hold");
     CHECK(menu[1] == "Overwhelming Splendor");
     CHECK(menu[2].empty());
+    CHECK(menu[3] == CursePutFailToFind());
     // A Death's Hold already on the player (anyone's) removes that name too.
     GameState h = s;
     CurseP14(h, "Curse of Death's Hold", 801, 1);
@@ -344,9 +346,9 @@ TEST_CASE("P14 Curse of Misfortunes: the rollout's and the executor's upkeep res
 {
     const GameState board = MisfortunesBoard();
     const std::vector<std::string> menu = UpkeepCursePutMenu(board, 0, 1);
-    REQUIRE(menu.size() == 3);
+    REQUIRE(menu.size() == 4);   // P17: + the fail-to-find (a shuffle, nothing put)
     const std::size_t hand0 = board.players[0].hand.size();
-    for (int r = 0; r < 3; ++r)
+    for (int r = 0; r < 4; ++r)
     {
         const int rr[1] = { r };
         GameState ro = board;
@@ -387,7 +389,7 @@ TEST_CASE("P14 Curse of Misfortunes: the boundary fan crosses every menu entry, 
     ArmP14 on(heurarm::DOTH_AXIS, 1);
     const GameState board = MisfortunesBoard();
     const std::vector<int> pins = TurnSolver::DothBoundaryPinsForTest(board);
-    REQUIRE(pins.size() == 3);
+    REQUIRE(pins.size() == 4);   // P17: the fail-to-find is the fourth entry
     for (std::size_t i = 0; i < pins.size(); ++i)
     {
         REQUIRE(pins[i] >= 0);
@@ -395,6 +397,45 @@ TEST_CASE("P14 Curse of Misfortunes: the boundary fan crosses every menu entry, 
         CHECK(DothPinRank(pins[i], 0) == static_cast<int>(i));
     }
     CHECK(UpkeepSacTutorsOnBattlefield(board) == 1);
+}
+
+TEST_CASE("P17 no-greedy: Curse of Misfortunes can search and find nothing -- a shuffle, nothing put, searched")
+{
+    // No eligible Curse left in the library: the menu used to be the decline alone (no decision). Now it is the
+    // decline and the fail-to-find, and the boundary fan crosses both.
+    GameState s = MisfortunesBoard();
+    Library lib;
+    for (int k = 0; k < 10; ++k) { lib.push_back(PhP14("Swamp", 50 + k)); }
+    s.players[0].library = lib;
+    const std::vector<std::string> menu = UpkeepCursePutMenu(s, 0, 1);
+    REQUIRE(menu.size() == 2);
+    CHECK(menu[0].empty());
+    CHECK(menu[1] == CursePutFailToFind());
+    {
+        ArmP14 on(heurarm::DOTH_AXIS, 1);
+        CHECK(TurnSolver::DothBoundaryPinsForTest(s).size() == 2);
+    }
+    // Rank 1 on the full board (Curses in the library): searched, nothing put, the library shuffled (one search).
+    const GameState board = MisfortunesBoard();
+    const std::vector<std::string> m4 = UpkeepCursePutMenu(board, 0, 1);
+    REQUIRE(m4.size() == 4);
+    const int rr[1] = { 3 };
+    DothUpkeepCursor cur;
+    cur.pin = DothPinPack(1, rr);
+    GameState g = board;
+    PerformUpkeepCursePuts(g, cur);
+    CHECK(cur.ord == 1);
+    CHECK(AttachedNamed(g, "Curse of Death's Hold", 1) == 0);
+    CHECK(AttachedNamed(g, "Overwhelming Splendor", 1) == 0);
+    CHECK(g.players[0].library.size() == board.players[0].library.size());   // nothing left the library
+    CHECK(g.search_count == board.search_count + 1);                         // ... but it was searched (shuffled)
+    // The decline (rank 2) does not search.
+    const int rd[1] = { 2 };
+    DothUpkeepCursor cd;
+    cd.pin = DothPinPack(1, rd);
+    GameState d = board;
+    PerformUpkeepCursePuts(d, cd);
+    CHECK(d.search_count == board.search_count);
 }
 
 TEST_CASE("P14 human play: one cast, the player asked at resolution, default = the provider's first")
