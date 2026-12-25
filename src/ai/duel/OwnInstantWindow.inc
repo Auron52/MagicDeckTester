@@ -292,3 +292,44 @@ unsigned EotWindows(const GameState& own)
     }
     return m;
 }
+
+// ---- light-up [W1-1]: TYPECYCLING at instant speed (Lorien Revealed's islandcycling; Vedalken AEthermage's and Step
+// Through's wizardcycling). The cycling option itself is OwnActionOptions (a) (every card with a cycling cost, the
+// caster's effective cycling cost); its EFFECT is the search, routed here from CycleResolveOwn. The FIND is searched:
+// one OwnerChoose candidate per distinct find NAME, in the order the own-turn search's cycle seeds use (TurnSolver
+// TypecyclingFindNames, replicated: a land subtype -> the land search's identity classes; any other subtype -> the
+// provider-ranked tutor candidates), candidate 0 = the provider's front. No find (empty library of that type): the
+// search fails to find (CR 701.19b) and the library is still shuffled (TypecyclingResolve).
+std::vector<std::string> EotTypecycleFinds(const GameState& g, const CardDefinition& cyc)
+{
+    std::vector<std::string> out;
+    if (cyc.params.cycling_search_is_land)
+    {
+        for (const std::vector<std::string>& pk : LandSearchPicksMemo(g, 0, TypecyclingLandSpec(cyc.params)))
+        { if (!pk.empty() && std::find(out.begin(), out.end(), pk[0]) == out.end()) { out.push_back(pk[0]); } }
+    }
+    else
+    {
+        for (const std::string& nm : RankedTutorCandidates(ResolveProvider(g), g, 0, TypecyclingTutorParams(cyc.params)))
+        { if (std::find(out.begin(), out.end(), nm) == out.end()) { out.push_back(nm); } }
+    }
+    if (out.empty()) { out.push_back(std::string()); }
+    return out;
+}
+
+void EotTypecycleResolveOwn(GameState& g, const CardDefinition& cyc)
+{
+    const std::vector<std::string> finds = EotTypecycleFinds(g, cyc);
+    int k = 0;
+    if (finds.size() > 1)
+    {
+        duelresp::OwnerChoice oc;
+        oc.what = cyc.card.m_name.str() + " (typecycling: the card found)";
+        oc.n = static_cast<int>(finds.size());
+        const CardDefinition* cp = &cyc;
+        oc.apply = [finds, cp](GameState& h, int i) { TypecyclingResolve(h, 0, *cp, finds[static_cast<std::size_t>(i)]); };
+        oc.describe = [finds](int i) { return "find " + finds[static_cast<std::size_t>(i)]; };
+        k = duelresp::OwnerChoose(g, oc);
+    }
+    TypecyclingResolve(g, 0, cyc, finds[static_cast<std::size_t>(k)]);
+}

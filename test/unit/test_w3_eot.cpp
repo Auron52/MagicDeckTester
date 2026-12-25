@@ -423,3 +423,37 @@ TEST_CASE("W3-EOT [W1-3] Ire of Kaminari at the end step: the live Arcane count 
     o->resolve(x2);
     CHECK(x2.players[0].life == X.players[0].life - 2);
 }
+
+// ---- light-up [W1-1]: needs wip/ctl-w1's typecycling (cycling_search_subtype, TypecyclingResolve) and Lorien Revealed.
+
+TEST_CASE("W3-EOT [W1-1] islandcycling at the end step searches (never draws); the Island-typed find is the chooser's")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    Ours(own, X, "Island", 20);
+    own.players[0].hand.push_back(Real("Lórien Revealed", 12));
+    own.players[0].library.push_back(Real("Lightning Bolt", 50));
+    own.players[0].library.push_back(Real("Island", 51));
+    own.players[0].library.push_back(Real("Zagoth Triome", 52));   // Swamp Forest Island: Island-typed
+    own.players[0].library.push_back(Real("Mountain", 53));
+    CHECK((opresp::Windows(own) & WindowBit(Window::EndStep)) != 0u);
+    const std::vector<Option> menu = MenuAt(X, own, Window::EndStep);
+    const Option* o = Labelled(menu, "cycle Lórien Revealed");
+    REQUIRE(o != nullptr);
+    GameState g = own;
+    o->pay(g);
+    if (o->resolve_own) { o->resolve_own(g); }
+    CHECK(InZone(g.players[0].graveyard, 12));
+    REQUIRE(g.players[0].hand.size() == 1u);           // the find, not the top card
+    CHECK_FALSE(InZone(g.players[0].hand, 50));       // the Bolt on top was NOT drawn
+    CHECK(g.players[0].library.size() == 3u);
+    Pick p(1);
+    const duelresp::OwnerChooserScope scope(&p.fn);
+    GameState h = own;
+    o->pay(h);
+    if (o->resolve_own) { o->resolve_own(h); }
+    REQUIRE(p.ns.size() == 1u);
+    CHECK(p.ns[0] == 2);                                // Island, Zagoth Triome
+    REQUIRE(h.players[0].hand.size() == 1u);
+    CHECK(h.players[0].hand[0].m_name.str() != g.players[0].hand[0].m_name.str());
+}
