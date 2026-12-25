@@ -4,6 +4,7 @@
 #include "DuelWire.h"
 #include "../core/DuelHooks.h"
 #include "../core/GameState.h"
+#include "../core/SpellEffects.h"   // TrickDraw (the draw the in-process real path makes)
 
 #include <algorithm>
 #include <cstddef>
@@ -127,13 +128,21 @@ std::vector<Card> ApplyReal(GameState& g, const Op& o)
     switch (o.kind)
     {
         case Op::Kind::Draw:
-            for (int i = 0; i < o.n && !p.library.empty(); ++i)
+        {
+            // W3 review: the SAME draw the in-process real path makes (the option's TrickDraw on X's real state):
+            // cards_drawn_this_turn, a deck-out's player_lost_on_draw, the actual-draw observer (nc), the draw sinks and
+            // the reveal log all run here, in X's own process. A raw DrawTop left them out (split != in-process).
+            std::vector<int> before;
+            for (const Card& h : p.hand) { before.push_back(h.m_number); }
+            TrickDraw(g, 0, o.n);
+            for (const Card& h : p.hand)
             {
-                Card c = p.library.DrawTop();
-                drawn.push_back(c);
-                p.hand.push_back(std::move(c));
+                const auto it = std::find(before.begin(), before.end(), h.m_number);
+                if (it != before.end()) { before.erase(it); continue; }
+                drawn.push_back(h);
             }
             break;
+        }
         case Op::Kind::LibTop:
         {
             Card c = o.card;
@@ -158,6 +167,15 @@ json ReplyToJson(const std::vector<Card>& drawn, const std::vector<Card>& hand)
     for (const Card& c : drawn) { d.push_back(wire::CardToJson(c)); }
     for (const Card& c : hand) { h.push_back(wire::CardToJson(c)); }
     return json{ { "drawn", std::move(d) }, { "hand", std::move(h) } };
+}
+
+void ExemptMirrored(GameState& pre, const GameState& post)
+{
+    pre.players[0].library = post.players[0].library;
+    pre.players[0].cards_drawn_this_turn = post.players[0].cards_drawn_this_turn;
+    pre.players[0].first_draw_card_number_this_turn = post.players[0].first_draw_card_number_this_turn;
+    pre.players[0].pending_miracle_card_number = post.players[0].pending_miracle_card_number;
+    pre.player_lost_on_draw = post.player_lost_on_draw;
 }
 
 int ApplyDrawToScratch(GameState& g, const std::vector<int>& sampled, const std::vector<Card>& drawn)

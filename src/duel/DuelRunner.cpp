@@ -1158,7 +1158,7 @@ void CastFov(GameState& s, RespCtx& r, const FovSearchResult& fr, bool pitched, 
         { (void)exch::LeaveCasting(s, 0, answer->card_number, exch::LeaveDest(answer->leave, exch::kGraveyard)); }
         (void)SbaKillDeadCreatures(s, "a duel response");
         // Mirrored on the real state already: the patch below must not name the library (it carries no library).
-        if (r.x_xop && WindowXLibSync(r, s, lib0, hand0) && pre) { pre->players[0].library = s.players[0].library; }
+        if (r.x_xop && WindowXLibSync(r, s, lib0, hand0) && pre) { xop::ExemptMirrored(*pre, s); }
         if (answer->pay) { r.owner_ops.push_back(OwnerPayOf(answer->pay)); r.owner_ops_at.push_back(r.wave_ex.size()); }
         // Its effect in Y's state on resolution (a Remand's return of the Force, which has no card_number here).
         if (answer->resolve_own)
@@ -2224,7 +2224,11 @@ struct WindowSpace final : exch::Space
             cc.responder = yv;
             cc.payer_can_pay = [&x, yv](int k) { return yv != nullptr && opresp::CanPayGeneric(x, *yv, k); };
             arena.emplace_back();
-            r->x_menu->DuelCounterMenu(cc, arena.back());
+            {
+                // W3 review: X's decision, X's levers -- as the deeper nodes below (in the split this runs in Y's process).
+                const ScopedSideFlags levers(r->x_cfg);
+                r->x_menu->DuelCounterMenu(cc, arena.back());
+            }
             for (const duelresp::Option& o : arena.back()) { out.push_back(exch::Ref(o)); }
             return;
         }
