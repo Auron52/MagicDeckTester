@@ -2,7 +2,8 @@
 // (docs/design/wildpair-research/review_round2.md).
 //
 //  (BUG 1 -- the Garruk emblem's fallback -- is in test/unit/test_greenstompy_garruk.cpp, beside the emblem's tests.)
-//  2. RISK 2: a breakpoint continuation on a Wild Pair-deck state opens its OWN champion scope even with no pins, so its
+//  2. RISK 2: a breakpoint continuation on a Wild Pair-deck state (and, fixed 2026-12-25, a Wanderwine Prophets deck)
+//     opens its OWN champion scope even with no pins, so its
 //     events never read (or advance) the outer plan's list; another deck keeps the "unset field leaves the outer pin"
 //     rule. (The end-to-end line is test/scenarios/wildpair_griselbrand_draws_horror_under_wild_pair.json.)
 //  3. RISK 3: (a) the probe-fidelity verify -- a pin list's suffix after kChampionExpectMark is the expectation, never a
@@ -167,6 +168,30 @@ TEST_CASE("Wild Pair B6c RISK 2: another deck keeps the outer champion stream ac
     }
     bool ex = false;
     CHECK(ConsumeChampionStreamPin(2, true, ex) == 1);
+}
+
+TEST_CASE("Prophets (2026-12-25 fix): a pin-less continuation on a Wanderwine Prophets deck reads the front, not -2")
+{
+    LoadWp6c();
+    const std::vector<int> outer{ 0 };                              // the outer plan's one Prophets entry
+    ScriptedProphetsChampion outer_scope(outer);
+    const int outer_depth = g_champion_scope_depth;
+    REQUIRE(ConsumeProphetsChampionPin() == 0);                     // consumed before the breakpoint
+    REQUIRE(g_prophets_champion_cursor == 1);
+    GameState s = StampedWp6c(false);
+    s.deck_has_prophets = true;
+    const ContPins none;
+    CHECK(ContPinsFreshChampionScope(s));
+    CHECK(ContPinScopeWanted(none, s));
+    {
+        ContPinScope cont(&none, s);
+        CHECK(g_champion_scope_depth == outer_depth + 1);
+        CHECK(g_prophets_champion_pins == nullptr);
+        CHECK(ConsumeProphetsChampionPin() == -1);                  // champion the first legal Merfolk -- NOT -2 (decline)
+    }
+    CHECK(g_prophets_champion_pins == &outer);
+    CHECK(g_prophets_champion_cursor == 1);                         // the outer cursor did not move
+    CHECK(ConsumeProphetsChampionPin() == -2);                      // (the outer list itself is past its end)
 }
 
 // ---- 3. RISK 3 ---------------------------------------------------------------------------------------------------

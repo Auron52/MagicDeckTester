@@ -514,7 +514,18 @@ test_wildpair_b2.cpp, test_wildpair_b6b.cpp.
   can probably survive without for the time being." -> ADOPTED FOR TRIAL as implemented (B6c RISK 4). Its cost is a CPU-phase
   measurement; it may be dropped if expensive.
 * **Wanderwine Prophets (Q5):** "I don't know what the issue is and would like an explanation, but if there is a bug then yes it
-  should be fixed." then "Okay, let's fix it when we have time to do so." -> item 4.
+  should be fixed." then "Okay, let's fix it when we have time to do so." -> item 4, **FIXED** (one line,
+  `ContPinsFreshChampionScope` in `src/ai/ContPinScope.h` now also covers `deck_has_prophets`; test in
+  `test_wildpair_b6c.cpp`). **The explanation in plain words:** when the search plans a turn, a plan that casts Wanderwine
+  Prophets carries a short list of "which Merfolk to champion" choices, one per Prophets it casts. Some plans stop mid-turn
+  (after a draw, say) and continue with a second, separately searched piece of the turn. That second piece was searched
+  with NO list, meaning "champion the first legal Merfolk". But when the whole turn was replayed, the second piece's
+  Prophets read the FIRST piece's list instead: either a choice meant for a different Prophets, or, past the list's end,
+  the code for "decline", so the Prophets was sacrificed instead of championing. So the search could pick a line because it
+  looked good, and then play it differently and worse. The fix gives the second piece its own (empty) list, the same
+  repair Wild Pair's own events already had. **Expected mover: Merfolk Turns only** (the one list with Prophets; it has no
+  Well of Lost Dreams, the only other thing the change touches) -- it needs a Merfolk Turns A/B and a GT accept in the CPU
+  phase.
 * **Deferrals (Q6):**
   * (a) Iona: "Actually I disagree on Iona. I think we need to model her blocking the opponents cards of a particular colour. If
     that locks them fully, then it is a true lock." -> deferral 3 REVERSED. AMENDED, VERBATIM: "For Iona I don't think we
@@ -717,8 +728,8 @@ Flag behind a default-on `MTG_WILDPAIR_BUCKET_DISCARD` once approved (=0 restore
 3. Storage-land activation amount = PlanExact (your Storage Lands ruling carried over). Keep for Wild Pair?
 4. B6c: FULL line-keep binds on lines whose joint prepay is declined (Ancient Tomb damage-timing), although
    `MTG_LINE_KEEP_ALL` is off (precedent `MTG_LINE_KEEP_ROCK`). Keep, or gate it on the line-keep flags?
-5. Pre-existing (not Wild Pair): Wanderwine Prophets decks have the same continuation-reads-outer-champion-pins defect as
-   2d RISK 2; fixing it moves Merfolk play. Fix it (separately)?
+5. ~~Prophets~~ -- FIXED 2026-12-25 per your ruling (explanation in the rulings section). Merfolk Turns is the expected
+   mover (CPU phase: A/B + GT accept).
 6. Deferrals (PROVISIONAL list above): 1-4, 7, 9-12, 14, 15, 17-19 -- sign-off or implement.
 7. Discard bucket proposal above.
 
@@ -740,4 +751,6 @@ Flag behind a default-on `MTG_WILDPAIR_BUCKET_DISCARD` once approved (=0 restore
    counts -- expect 0 mismatch); confirm upkeep Enlightened Tutor / Sterling Grove picks occur (no code change); count free
    turns credited under Iona (the lock now reads her colour) and the reach certificate's stand-downs (cost); the storage
    prepay-ladder census (Q3 (3)). Other decks: every new hook defaults to a no-op and every Iona mask is 0 without an Iona
-   -> byte-identity expected.
+   -> byte-identity expected, EXCEPT **Merfolk Turns** (the Prophets continuation fix, item 4: a real play change --
+   Merfolk Turns A/B, then accept its smoke/regression GT). Smoke classification: add Merfolk Turns to the expected
+   play-changed list.
