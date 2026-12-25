@@ -167,6 +167,16 @@ inline void Log(const GameState& s, const char* kind, const std::string& text)
 inline bool SbaCheckpoint(GameState& s)
 {
     Player& me = s.ActivePlayer();
+    // P3: "can't lose / can't win the game this turn" (Everybody Lives!). Our 0-life loss and the opponent's loss are
+    // each suspended for the player the lock protects (nothing is parked: the life total cannot drop under the same
+    // card's "can't lose life", and a total already <= 0 is re-checked after the lock resets). 0 for every other deck.
+    if (s.turn_player_locks != 0)
+    {
+        const bool me_safe  = PlayerCantLoseGameNow(s, s.active_player_index);
+        const bool opp_safe = PlayerCantLoseGameNow(s, 1 - s.active_player_index);
+        if (me_safe) { return !opp_safe && OpponentLostRaw(s); }
+        if (opp_safe && me.life > 0) { return s.player_lost_on_draw; }
+    }
     if (me.life <= 0)
     {
         if (me.life > kLostLife)
@@ -1575,4 +1585,7 @@ inline bool PainAwarePay(GameState& s, ManaPool* available, bool allow_lethal, A
 
 // The own-death predicate (CR 704.5a + a draw from an empty library).
 inline bool SelfHasLost(const GameState& s)
-{ return s.ActivePlayer().life <= 0 || s.player_lost_on_draw; }
+{
+    if (PlayerCantLoseGameNow(s, s.active_player_index)) { return false; }   // P3: Everybody Lives! (0 elsewhere)
+    return s.ActivePlayer().life <= 0 || s.player_lost_on_draw;
+}

@@ -1092,7 +1092,7 @@ void EffectHandler::ResolveDirectDamage(GameState& state, const StackEntry& entr
             state, entry.controller_index, def.params.cast_draw, HandEntryReason::Draw,
             g_reveal_logger ? &actual_draws : nullptr);
         cp.cards_drawn_this_turn += draws.drawn;
-        if (draws.satisfied < def.params.cast_draw) { state.player_lost_on_draw = true; }
+        if (draws.satisfied < def.params.cast_draw) { MarkLostOnDraw(state); }
         // g_reveal_logger is null in every search/rollout scope (RevealLogPause), so this fires only
         // for the REAL game's resolution -- the same guard every reveal site uses.
         if (g_reveal_logger != nullptr)
@@ -1256,7 +1256,7 @@ void EffectHandler::ResolveDrawSpell(GameState& state, const StackEntry& entry,
         const DrawBatchResult draws = DrawIntoHandDetailed(state, entry.controller_index,
                                                             n, HandEntryReason::Draw);
         controller.cards_drawn_this_turn += draws.drawn;
-        if (draws.satisfied < n) { state.player_lost_on_draw = true; }
+        if (draws.satisfied < n) { MarkLostOnDraw(state); }
         // Brainstorm: "...then put two cards from your hand on top of your library in any order" --
         // PART OF THIS RESOLUTION, so it lands before any "whenever you draw" trigger (those wait for
         // the spell to finish resolving, CR 603.3). Lockstep twin: apply_one's DrawSpell branch.
