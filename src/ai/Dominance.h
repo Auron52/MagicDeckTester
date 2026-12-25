@@ -1946,9 +1946,41 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
                 // here AND given a direction in DominanceAxisDirection.
             }
         }
+        // P21 BRAID OF FIRE'S AGE COUNTERS: MORE DOMINATES FEWER, for a cumulative upkeep that ADDS mana
+        // (CardParams::cumulative_upkeep_add_mana), on that permanent only -- a SOUND DOMINANCE FOLD, so engine-side and
+        // always on (no lever). The deck-wide AgeCounters direction stays the provider's (EqualRequired by default:
+        // War-Riders' counters are a cost or fuel by deck), and it is overridden for EVERY such permanent whatever its
+        // count, so the count never enters its match key (two Braids pair on the vector alone).
+        //
+        // PROOF, within this comparator's own premise (goldfish rules, the top of this file: the opponent never acts).
+        // Take A and B equal except that one Braid carries a > b age counters. Every future of B is available to A:
+        //   (1) the counters' only reader is Braid's own cumulative upkeep: +1 counter, then PAY (add one {R} per counter
+        //       to the pool) or sacrifice. Paying is optional in both, and declining is the same sacrifice in both.
+        //   (2) A's payment adds a - b more {R} than B's. Mana is never a liability in this engine: no mana burn, the
+        //       unspent pool empties without penalty at the step's end (E34; Kruphix, God of Horizons keeps it as {C},
+        //       still more), and a player may always spend only what B would (each window offers Hold, a cast spends
+        //       exactly its cost). So A replays B's line and lets the surplus lapse.
+        //   (3) Every other reader in the pool is monotone in A's favour: proliferate (Bloated Contaminator; Karn's
+        //       Bastion, W1-6) chooses its permanents, so A's extra counters only add options; Doubling Season doubles
+        //       both; our own Sin, Unending Cataclysm harvests a CHOSEN subset (searched), so more counters = a bigger
+        //       Sin, never worse; Paradox Haze's extra steps re-run the same payment (E35).
+        //   (4) Nothing in the pool rewards FEWER age counters (cards.json scanned for "age counter", counter removal or
+        //       movement, "number of counters", unspent mana and mana burn, 2026-12-25).
+        // DUEL CAVEAT (outside this file's premise, disclosed): an OPPOSING Sin, Unending Cataclysm (Sea Creatures) may
+        // harvest our Braid's counters to grow, so in a duel more counters can be worse. That is the same caveat every
+        // existing MoreDominates counter axis already carries (+1/+1, storage, spore, ...), because the comparator as a
+        // whole is goldfish-scoped; EOT dominance is not enabled in shipped play.
+        DomDir age_dir = dir[static_cast<std::size_t>(DomAxis::AgeCounters)];
+        if (age_dir != DomDir::MoreDominates)
+        {
+            if (const CardDefinition* ad = CardDatabase::Instance().LookupCached(p.card);
+                ad != nullptr && !ad->params.cumulative_upkeep_add_mana.empty())
+            { age_dir = DomDir::MoreDominates; }
+        }
         for (std::size_t i = 0; i < raw.size(); ++i)
         {
-            switch (dir[i])
+            const DomDir di = (i == static_cast<std::size_t>(DomAxis::AgeCounters)) ? age_dir : dir[i];
+            switch (di)
             {
                 case DomDir::MoreDominates:
                     dp.v[i] =  static_cast<std::int32_t>(raw[i]); break;

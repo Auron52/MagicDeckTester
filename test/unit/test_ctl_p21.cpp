@@ -7,6 +7,8 @@
 #include <doctest/doctest.h>
 #include "mtg_test_seam.h"
 #include "ai/AIEngine.h"
+#include "ai/DecisionProviders.h"
+#include "ai/Dominance.h"
 #include "ai/EngineFlags.h"
 #include "ai/MulliganProfile.h"
 #include "ai/TurnSolver.h"
@@ -352,4 +354,28 @@ TEST_CASE("P21 wave 2 ships default OFF: a step whose cumulative upkeep floated 
     if (UpkeepWindowWave2Enabled()) { MESSAGE("MTG_UPKEEP_WINDOW_WAVE2 is set in this environment: skipped"); return; }
     CHECK_FALSE(upkeepwin::Widened(0));
     CHECK(upkeepwin::Widened(1));
+}
+
+TEST_CASE("P21 dominance fold: more age counters on Braid of Fire dominates fewer (War-Riders keeps exact match)")
+{
+    // Fails without the fold: the default provider's AgeCounters axis is EqualRequired, so the two Braids' counts land in
+    // their match keys and the snapshots never compare.
+    auto snap = [](const std::string& card, int age)
+    {
+        GameState g = BaseP21(0);
+        g.step = Step::Untap;   // a clean boundary (the Migloz test's shape)
+        PutP21(g, card, 30).age_counters = age;
+        return dominance::Build(g, DefaultProvider());
+    };
+    const dominance::DomSnap more = snap("Braid of Fire", 3);
+    const dominance::DomSnap less = snap("Braid of Fire", 1);
+    REQUIRE(more.comparable);
+    REQUIRE(less.comparable);
+    CHECK(dominance::Covers(more, less));
+    CHECK_FALSE(dominance::Covers(less, more));
+    // Varchild's War-Riders: its counters are a cost or fuel by deck, so the default stays exact match (no cover).
+    const dominance::DomSnap wr3 = snap("Varchild's War-Riders", 3);
+    const dominance::DomSnap wr1 = snap("Varchild's War-Riders", 1);
+    REQUIRE(wr3.comparable);
+    CHECK_FALSE(dominance::Covers(wr3, wr1));
 }
