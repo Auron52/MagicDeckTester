@@ -1650,6 +1650,8 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
             eot_put = eot_put || (d->params.tap_put_from_hand_cost.has_value() && d->params.tap_put_from_hand_creature_only);
             morph   = morph   || d->params.morph_cost.has_value() || d->params.megamorph_cost.has_value();
             selfsac = selfsac || d->params.endstep_sacrifice_self;
+            // W1-7: the end-step self-bounce sweep (S4) rides the same gate: one stamp, two adjacent sweeps.
+            selfsac = selfsac || d->params.endstep_return_self_to_hand != 0;
             lifelock = lifelock || d->params.static_players_cant_gain_life
                                 || d->params.static_damage_cant_be_prevented;
         }

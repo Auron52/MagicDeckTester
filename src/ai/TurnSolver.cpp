@@ -92771,6 +92771,8 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     // Blistering Firecat's "at the beginning of the end step, sacrifice this creature" (face-up only;
     // lockstep twin at the same position in the other world). No-op without deck_has_endstep_self_sac.
     PerformEndStepSelfSacrifices(state);
+    // W1-7: the end-step self-bounce core (S4) -- lockstep twin of GameEngine::EndStep, same position, same helper.
+    PerformEndStepSelfBounces(state, state.active_player_index);
 
     // "At the beginning of your end step, if you gained life this turn, create a 1/1 white Cat"
     // (Ocelot Pride). Lockstep twin of GameEngine::EndStep -- same position (after the exile
@@ -92974,6 +92976,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
         freeturn::NoteSireBeforeDiscard(state);   // MTG_FREE_TURN_SIRE_FAIR (executor twin: RunTurnFrom)
         PerformEndStepDiscardHands(state, state.active_player_index);   // Sire at the opponent's end step (twin)
         PerformEndStepSelfSacrifices(state);   // morph at the opponent's end step (twin of RunTurnFrom's)
+        PerformEndStepSelfBounces(state, 1 - state.active_player_index);   // W1-7 S4 at the opponent's end step (twin)
         if (state.deck_has_eot_tap_put) { PerformEndStepDelayedSacrifices(state); }   // Soulstoke (twin)
         PerformOpponentEndStepFaceUp(state);   // ...the window: flips, then Soulstoke puts
         opponentdeck::EndOfTurnCleanup(state);

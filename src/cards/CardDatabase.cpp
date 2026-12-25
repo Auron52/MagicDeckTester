@@ -3060,6 +3060,18 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     if (params.contains("megamorph_cost"))
         p.megamorph_cost = ManaCostFromString(params["megamorph_cost"].get<std::string>());
     p.endstep_sacrifice_self      = params.value("endstep_sacrifice_self", false);
+    // W1-7: the end-step self-bounce core (S4) -- see CardParams::endstep_return_self_to_hand.
+    if (params.contains("endstep_return_self_to_hand"))
+    {
+        const std::string mode = params["endstep_return_self_to_hand"].get<std::string>();
+        if (mode == "each")            { p.endstep_return_self_to_hand = 1; }
+        else if (mode == "controller") { p.endstep_return_self_to_hand = 2; }
+        else
+        {
+            throw std::runtime_error("endstep_return_self_to_hand must be \"each\" or \"controller\", got \""
+                                     + mode + "\"");
+        }
+    }
     p.combat_damage_self_may_draw = params.value("combat_damage_self_may_draw", 0);
     // Garruk's Harbinger (Beasts D) -- see CardParams::combat_damage_dig_per_damage.
     p.combat_damage_dig_per_damage = params.value("combat_damage_dig_per_damage", 0);

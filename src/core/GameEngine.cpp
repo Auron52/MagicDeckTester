@@ -359,6 +359,10 @@ static void OpponentEndStepHalf(GameState& state, bool wave_sweep)
     // then the searched flip window (the plan's pin, the human's `face_up` prompt, or beyond the horizon the
     // provider's front). Lockstep twin: SimulateEndAndStartNextTurn's opponent_turn. Deck-gated.
     PerformEndStepSelfSacrifices(state);
+    // W1-7: the end-step self-bounce core (S4) at the OPPONENT's end step: Glitterfang ("each") whoever controls it, and a
+    // "controller" bouncer (Fleeting Effigy / Reinforced Ronin) that player 1 controls, to its OWNER's hand. Rollout twin:
+    // SimulateEndAndStartNextTurn's opponent_turn, same position. Deck-gated (deck_has_endstep_self_sac).
+    PerformEndStepSelfBounces(state, 1 - state.active_player_index);
     // ...and Soulstoke's delayed "sacrifice it at the beginning of the next end step" for a body a previous
     // opponent-end-step window put (only an opponent EXTRA turn reaches one; our own end step swept every other).
     // The window below (flips, then Soulstoke puts) runs after it, so ITS puts meet our end step. Deck-gated.
@@ -2265,6 +2269,9 @@ void GameEngine::EndStep(GameState& state)
     // Blistering Firecat's "at the beginning of the end step, sacrifice this creature" (face-up only;
     // lockstep twin at the same position in the other world). No-op without deck_has_endstep_self_sac.
     PerformEndStepSelfSacrifices(state);
+    // W1-7: the end-step self-bounce core (S4): Glitterfang / Fleeting Effigy / Reinforced Ronin return to their OWNER's
+    // hand (lockstep twin at the same position in TurnSolver::SimulateEndAndStartNextTurn). Same deck gate as above.
+    PerformEndStepSelfBounces(state, state.active_player_index);
     // "At the beginning of your end step, if you gained life this turn, create a 1/1 white Cat"
     // (Ocelot Pride). Lockstep twin at the top of TurnSolver::SimulateEndAndStartNextTurn; after
     // the exile sweep above, which is the other beginning-of-end-step effect. Param-gated ->

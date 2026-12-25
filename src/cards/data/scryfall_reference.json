@@ -3230,6 +3230,17 @@
     "toughness": "1",
     "type_line": "Creature — Elemental Shaman"
   },
+  "Fleeting Effigy": {
+    "cmc": 1.0,
+    "keywords": [
+      "Haste"
+    ],
+    "mana_cost": "{R}",
+    "oracle_text": "Haste\nAt the beginning of your end step, return this creature to its owner's hand. (Return it only if it's on the battlefield.)\n{2}{R}: This creature gets +2/+0 until end of turn.",
+    "power": "2",
+    "toughness": "2",
+    "type_line": "Creature — Elemental"
+  },
   "Fleshbag Marauder": {
     "cmc": 3.0,
     "keywords": [],
@@ -3759,6 +3770,17 @@
     "power": null,
     "toughness": null,
     "type_line": "Sorcery"
+  },
+  "Glitterfang": {
+    "cmc": 1.0,
+    "keywords": [
+      "Haste"
+    ],
+    "mana_cost": "{R}",
+    "oracle_text": "Haste\nAt the beginning of the end step, return this creature to its owner's hand.",
+    "power": "1",
+    "toughness": "1",
+    "type_line": "Creature — Spirit"
   },
   "Glittering Massif": {
     "cmc": 0.0,

@@ -20134,6 +20134,48 @@
    }
   },
   {
+   "name": "Glitterfang",
+   "mana_cost": "{R}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Spirit"
+   ],
+   "keywords": [
+    "Haste"
+   ],
+   "power": 1,
+   "toughness": 1,
+   "oracle_text": "Haste\nAt the beginning of the end step, return this creature to its owner's hand. [Haste (keyword). END-STEP SELF-BOUNCE CORE (control batch 5, W1-7 S4): endstep_return_self_to_hand \"each\" = at the beginning of EVERY end step (ours and the opponent's), whoever controls it, it returns to its OWNER's hand (ReturnPermanentToOwnersHand reads owner_index, so a copy exchanged away by Confusion in the Ranks comes home). Swept by PerformEndStepSelfBounces right after the end-step self-sacrifice sweep at all four end-step sites in lockstep (GameEngine::EndStep, the goldfish/deferred OpponentEndStepHalf, both rollout end steps). Mandatory and untargeted (no viewer decision). A copy that entered after the end step began has no trigger for that step (CR 603.2, the shared late-entrant list). Within one controller it resolves BEFORE a delayed battlefield return (Norin the Wary; the plan's sound order fold). DUEL: a Glitterfang controlled by the OTHER side crossing home is DEFERRED to W3-CC (the duel control-change core); until then the duel never hands one over.]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "endstep_return_self_to_hand": "each"
+   }
+  },
+  {
+   "name": "Fleeting Effigy",
+   "mana_cost": "{R}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Elemental"
+   ],
+   "keywords": [
+    "Haste"
+   ],
+   "power": 2,
+   "toughness": 2,
+   "oracle_text": "Haste\nAt the beginning of your end step, return this creature to its owner's hand. (Return it only if it's on the battlefield.)\n{2}{R}: This creature gets +2/+0 until end of turn. [Haste (keyword). END-STEP SELF-BOUNCE CORE (control batch 5, W1-7 S4): endstep_return_self_to_hand \"controller\" = only at the end step of the player who CONTROLS it as that step begins, to its OWNER's hand (a copy exchanged away by Confusion in the Ranks stays with the opponent through their turn and returns to OUR hand at THEIR end step: the goldfish OpponentEndStepHalf and the rollout's opponent turn sweep player-1-controlled bouncers). Swept by PerformEndStepSelfBounces at all four end-step sites, lockstep; mandatory, no decision. Pump: firebreathing_cost {2}{R} / firebreathing_power 2 (the existing repeatable firebreathing machinery: leftover mana converted to attacker power in both worlds' combat; the duel's blocker/trick firebreathing options). DUEL: crossing home from the other side is DEFERRED to W3-CC.]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "endstep_return_self_to_hand": "controller",
+    "firebreathing_cost": "{2}{R}",
+    "firebreathing_power": 2
+   }
+  },
+  {
    "name": "Nova Chaser",
    "mana_cost": "{3}{R}",
    "types": [

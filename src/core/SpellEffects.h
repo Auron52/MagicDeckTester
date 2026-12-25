@@ -1822,6 +1822,8 @@ inline void ResolveOwnEtbLook(GameState& state, int controller, const CardDefini
 // recorded here. Empty for every deck without a champion.
 inline thread_local bool             g_end_step_window = false;
 inline thread_local std::vector<int> g_end_step_late_entrants;
+// W1-7: PerformEndStepSelfSacrifices hands its late-entrant list to the adjacent PerformEndStepSelfBounces.
+inline thread_local std::vector<int> g_end_step_late_for_bounce;
 inline void ResolveEtbDestroyNonbasicLandOptional(GameState& state, int controller, const std::string& pin,
                                                   const std::string& src_name);
 // The lethal-damage SBA's toughness (CR 704.5g) -- see the definition for why it is shared.
@@ -27072,6 +27074,7 @@ inline void PerformEndStepSelfSacrifices(GameState& state)
     std::vector<int> late;
     if (g_end_step_window) { late.swap(g_end_step_late_entrants); g_end_step_window = false; }
     if (!state.deck_has_endstep_self_sac) { return; }
+    g_end_step_late_for_bounce = late;   // W1-7: the adjacent self-bounce sweep honours the same late entrants
     std::vector<std::pair<int, int>> due;   // (m_number, controller)
     for (const Permanent& p : state.battlefield)
     {
@@ -27097,6 +27100,58 @@ inline void PerformEndStepSelfSacrifices(GameState& state)
             break;
         }
     }
+}
+
+// W1-7: END-STEP SELF-BOUNCE CORE (S4; control batch 5) -- CardParams::endstep_return_self_to_hand.
+// Glitterfang ("each"): "At the beginning of the end step, return this creature to its owner's hand." Fleeting Effigy /
+// Reinforced Ronin ("controller"): "At the beginning of YOUR end step, ..." = the end step of the player who CONTROLS it
+// as the step begins. `end_step_player` names whose end step this is: our end step passes state.active_player_index
+// (GameEngine::EndStep, the rollout's SimulateEndAndStartNextTurn); the passive opponent's notional end step passes
+// 1 - state.active_player_index (OpponentEndStepHalf, the rollout's opponent_turn lambda) -- so a "controller" bouncer
+// that player 1 controls (one Confusion in the Ranks exchanged away) returns THERE, to its OWNER's hand.
+// Called RIGHT AFTER PerformEndStepSelfSacrifices at every site (it shares that sweep's deck gate and its CR 603.2 late-
+// entrant list: a copy that entered after this end step began has no trigger for it). The triggers are mandatory and
+// untargeted; their order is irrelevant to the outcome except for who controls them (APNAP: the NON-active player's
+// resolve first), which this walk follows. Each copy is re-found by number after every return (a leaves trigger may
+// reshape the board) and returned through THE shared ReturnPermanentToOwnersHand (owner_index; unearth's exile
+// replacement; attachments fall off; a token ceases; LTB triggers; revolt). Orphaned Auras are swept once at the end.
+// Within one controller, these self-bounces resolve BEFORE the delayed battlefield returns (Norin the Wary; the sound
+// order fold proved in the batch-5 plan, section 5: the bouncers' destination is identical either way, and a returning
+// Norin's exchange can never be wasted on a bouncer that is leaving). DUEL: a bouncer controlled by the OTHER side is
+// a projection here; its crossing home is W3-CC's (docs/design/control-decks-integration-plan-batch5.md, W3-CC).
+inline bool ReturnPermanentToOwnersHand(GameState& state, int bf_index, const std::string& src_name);   // below
+inline void PerformEndStepSelfBounces(GameState& state, int end_step_player)
+{
+    std::vector<int> late;
+    late.swap(g_end_step_late_for_bounce);
+    if (!state.deck_has_endstep_self_sac) { return; }
+    std::vector<std::pair<int, int>> due;   // (m_number, controller)
+    for (int pass = 0; pass < 2; ++pass)    // APNAP: the non-active player's triggers resolve first
+    {
+        const int ctl = pass == 0 ? 1 - state.active_player_index : state.active_player_index;
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.controller_index != ctl || p.def_absent) { continue; }
+            if (!late.empty() && std::find(late.begin(), late.end(), p.card.m_number) != late.end()) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d == nullptr || d->params.endstep_return_self_to_hand == 0) { continue; }
+            if (d->params.endstep_return_self_to_hand == 2 && p.controller_index != end_step_player) { continue; }
+            due.emplace_back(p.card.m_number, p.controller_index);
+        }
+    }
+    if (due.empty()) { return; }
+    for (const std::pair<int, int>& d : due)
+    {
+        for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)
+        {
+            const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+            if (q.card.m_number != d.first || q.controller_index != d.second) { continue; }
+            const std::string label = q.card.m_name.str() + " (end step)";
+            ReturnPermanentToOwnersHand(state, i, label);
+            break;
+        }
+    }
+    SweepOrphanedAuras(state);
 }
 
 // Pyroclasm: "deals N damage to each creature" -- a SYMMETRIC untargeted sweep over BOTH sides.

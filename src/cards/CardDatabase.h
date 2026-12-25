@@ -5561,6 +5561,14 @@ struct CardParams
     // Blistering Firecat: "At the beginning of the end step, sacrifice this creature." Every end step
     // (ours and the opponent's), only while the ability EXISTS -- a face-down Firecat has none (CR 603.2).
     bool endstep_sacrifice_self = false;
+    // W1-7: END-STEP SELF-BOUNCE CORE (S4; control batch 5). "At the beginning of [the|your] end step, return this
+    // creature to its owner's hand." 0 = none; 1 = "each" (Glitterfang: EVERY end step, whoever controls it);
+    // 2 = "controller" (Fleeting Effigy, Reinforced Ronin: "your end step" = the end step of the player who CONTROLS
+    // it when that step begins). The card goes to its OWNER's hand (ReturnPermanentToOwnersHand reads owner_index),
+    // so a copy exchanged away (Confusion in the Ranks, P27) comes home. Swept by PerformEndStepSelfBounces at all
+    // four end-step sites. Only while the ability exists (a face-down copy has none, CR 603.2). JSON: the strings
+    // "each" / "controller". Deck stamp: widens GameState::deck_has_endstep_self_sac (GoldFishRunner).
+    std::uint8_t endstep_return_self_to_hand = 0;
     // Hystrodon: "Whenever this creature deals combat damage to a player, you may draw a card." N cards
     // per combat-damage event (two events under double strike). "May" is folded to "draw iff the library
     // is non-empty" (the Curiosity fold -- PROVISIONAL, USER sign-off owed).
