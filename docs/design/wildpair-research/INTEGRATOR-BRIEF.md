@@ -8,7 +8,7 @@ Edit ONLY files in that worktree. Never touch `references/`, other worktrees, or
 ## PHASE RULE (USER, verbatim): "You don't need to do any parts that need the CPU, but can just do the inference heavy parts at the start for now." "(until the others are done in which case we should continue with it)"
 So: NO builds (no ./build.sh, no cmake, no make/ninja), NO engine runs, NO unit-test runs, NO box_lane jobs. The box is
 saturated by other analyses. The ONLY compile allowed is `-fsyntax-only` on a SINGLE edited translation unit at a time
-(take the flags for that TU from /workspaces/MagicDeckTester/build/Release/compile_commands.json, swap the source path
+(take the flags for that TU from /workspaces/MagicDeckTester/build/compile_commands.json, swap the source path
 to the worktree's file and the include dirs to the worktree's src/, drop -o/-c, add -fsyntax-only; run them one after
 another, never in parallel). git and python text tooling are fine. NO `timeout` anywhere (no `timeout N`, no Bash timeout
 parameter).
