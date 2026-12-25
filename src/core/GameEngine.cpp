@@ -15,6 +15,7 @@
 #include "../ai/DecisionProviders.h"   // M2FixModeFor -- the per-deck fixpoint resolver
 #include "../ai/ManaPayment.h"  // upkeep instant tutor affordability
 #include "../ai/TurnSolver.h"   // EquipmentEtbDrawFires (the log's draw reporter, below)
+#include "../ai/UpkeepWindow.h"   // P21: the own-upkeep instant window
 #include "../ai/GameWorkMeter.h"
 #include "../ai/EscStats.h"     // t_job / t_gi: the batch job a bottom trial belongs to (MTG_BOTTOM_TRIAL_TRACE)
 #include "../cards/CardDatabase.h"
@@ -937,6 +938,50 @@ bool GameEngine::CastUpkeepTutor(GameState& state, int hand_number, const std::s
     return true;
 }
 
+// ---- P21: THE OWN-UPKEEP INSTANT WINDOW (ai/UpkeepWindow.h) ------------------------------------------------------
+namespace upkeepwin
+{
+std::vector<Option> Options(const GameState& state)
+{
+    std::vector<Option> out(1);   // entry 0: Hold ("do nothing more", always offered)
+    const auto tutors = GameEngine::UpkeepTutorOptions(state);
+    for (std::size_t i = 1; i < tutors.size(); ++i)
+    {
+        Option o;
+        o.kind   = Option::Kind::Tutor;
+        o.number = tutors[i].first;
+        o.target = tutors[i].second;
+        out.push_back(std::move(o));
+    }
+    return out;
+}
+}   // namespace upkeepwin
+
+bool GameEngine::CastUpkeepWindowOption(GameState& state, const upkeepwin::Option& option)
+{
+    switch (option.kind)
+    {
+        case upkeepwin::Option::Kind::Tutor: return CastUpkeepTutor(state, option.number, option.target);
+        case upkeepwin::Option::Kind::Hold:  break;
+    }
+    return false;
+}
+
+// One upkeep STEP's window, both worlds. The menu is built at the live state only when a pick or a width probe needs
+// it (Options is a pure read, so skipping it is unobservable): the executor's old branch built it only for a pick > 0,
+// the rollout's for a pick >= 0 or an open probe -- each reproduced exactly here (byte-identical refactor).
+void GameEngine::RunUpkeepWindowStep(GameState& state, upkeepwin::Cursor& cur)
+{
+    const int pick = cur.first;
+    cur.first = -1;
+    if (pick <= 0 && cur.width0_probe == nullptr) { return; }
+    if (pick > 0 && cur.resolve_first) { cur.engine().ResolveStack(state); }   // upkeep triggers resolve first
+    const std::vector<upkeepwin::Option> options = upkeepwin::Options(state);
+    if (cur.width0_probe != nullptr) { *cur.width0_probe = static_cast<int>(options.size()); }
+    if (pick > 0 && pick < static_cast<int>(options.size()))
+    { cur.engine().CastUpkeepWindowOption(state, options[static_cast<std::size_t>(pick)]); }
+}
+
 bool GameEngine::CastMiracleFromHand(GameState& state, int hand_number)
 {
     if (!m_ai.CastMiracleFromHand(state, hand_number)) { return false; }
@@ -1198,14 +1243,15 @@ void GameEngine::UpkeepTail(GameState& state)
             g_play_tutor_chooser = chooser;
         }
     }
-    else if (state.scripted_upkeep_tutor > 0)
+    else
     {
-        ResolveStack(state);  // upkeep triggers resolve before the priority window
-        const auto options = UpkeepTutorOptions(state);
-        const int pick = state.scripted_upkeep_tutor;
-        if (pick < static_cast<int>(options.size()))
-        { CastUpkeepTutor(state, options[static_cast<std::size_t>(pick)].first,
-                          options[static_cast<std::size_t>(pick)].second); }
+        // P21: the window's shared body (lockstep twin: the rollout's SimulateUpkeepAfterArrivals). The pin is consumed
+        // just below, after the window, exactly where this branch always consumed it.
+        upkeepwin::Cursor window;
+        window.first = state.scripted_upkeep_tutor;
+        window.resolve_first = true;
+        window.engine = [this]() -> GameEngine& { return *this; };
+        RunUpkeepWindowStep(state, window);
     }
     state.scripted_upkeep_tutor = -1;
 

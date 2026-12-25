@@ -31,6 +31,7 @@
 #include "../core/GameEngine.h"
 #include "../core/MemBudget.h"
 #include "AIEngine.h"
+#include "UpkeepWindow.h"   // P21: the own-upkeep instant window (the rollout runs its shared body)
 #include "../core/SpellEffects.h"
 #include "../core/OpponentDiscard.h"   // P20: opponent discard (resolvers + the search axes; lockstep with EffectHandler)
 #include "../core/ModalSpell.h"   // P4: EnumerateModalPlans / ResolveModalSpell / ModalPlanLabel
@@ -94667,20 +94668,26 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
     // The searched paid tutor-to-top cast happens after upkeep obligations and before the draw.
     // Rank 0 is hold; positive ranks are (physical tutor, target) pairs on the LIVE upkeep
     // state. The boundary fan probes that menu and scores every branch through the next turn.
+    // P21: the window's shared body (GameEngine::RunUpkeepWindowStep, ai/UpkeepWindow.h) -- the executor's UpkeepTail
+    // runs the same function at the same point, so the two worlds cannot diverge.
     if (state.scripted_upkeep_tutor >= 0 || t_upkeep_tutor_width_probe != nullptr)
     {
-        const auto options = GameEngine::UpkeepTutorOptions(state);
-        if (t_upkeep_tutor_width_probe != nullptr)
-        { *t_upkeep_tutor_width_probe = static_cast<int>(options.size()); }
-        const int pick = state.scripted_upkeep_tutor;
+        upkeepwin::Cursor window;
+        window.first = state.scripted_upkeep_tutor;
+        window.width0_probe = t_upkeep_tutor_width_probe;
         state.scripted_upkeep_tutor = -1;
-        if (pick > 0 && pick < static_cast<int>(options.size()))
+        std::optional<AIEngine> tutor_ai;
+        std::optional<GameEngine> tutor_game;
+        window.engine = [&]() -> GameEngine&
         {
-            AIEngine tutor_ai(MulliganProfile::DefaultProfile(), g_searched_play ? 1 : 0);
-            GameEngine tutor_game(tutor_ai);
-            tutor_game.CastUpkeepTutor(state, options[static_cast<std::size_t>(pick)].first,
-                                      options[static_cast<std::size_t>(pick)].second);
-        }
+            if (!tutor_game)
+            {
+                tutor_ai.emplace(MulliganProfile::DefaultProfile(), g_searched_play ? 1 : 0);
+                tutor_game.emplace(*tutor_ai);
+            }
+            return *tutor_game;
+        };
+        GameEngine::RunUpkeepWindowStep(state, window);
     }
     // P17 PARADOX HAZE: each additional upkeep step (lockstep twin of GameEngine::UpkeepTail's, after the first step's
     // tutor window). A no-op for every deck without a Haze.

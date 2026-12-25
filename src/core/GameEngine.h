@@ -6,6 +6,7 @@
 #include <vector>
 
 class AIEngine;
+namespace upkeepwin { struct Option; struct Cursor; }   // P21 (ai/UpkeepWindow.h)
 
 // MTG_BOTTOM_TRIAL_TRACE (diagnostic only, default off => no behaviour): AIEngine::BottomCards sets
 // this to the trial's id right before a bottom trial's playout; PlayOutFrom takes it (resetting it
@@ -86,6 +87,11 @@ public:
     static std::vector<std::pair<int, std::string>> UpkeepTutorOptions(const GameState& state);
     // One shared paid-cast and stack-resolution path for the real game and search rollout.
     bool CastUpkeepTutor(GameState& state, int hand_number, const std::string& target);
+    // P21: the own-upkeep instant window (ai/UpkeepWindow.h). ONE body for both worlds: the real engine's UpkeepTail and
+    // the rollout's upkeep (a fresh engine) each run one upkeep STEP's window through it, so they stay in lockstep.
+    // Apply one menu entry (Hold does nothing and returns false).
+    bool CastUpkeepWindowOption(GameState& state, const upkeepwin::Option& option);
+    static void RunUpkeepWindowStep(GameState& state, upkeepwin::Cursor& cursor);   // casts through cursor.engine()
     bool CastMiracleFromHand(GameState& state, int hand_number);
     // Focused lockstep hook: run the real phase primitives through the next
     // first-main trigger, stopping before the AI chooses a spell to cast.
