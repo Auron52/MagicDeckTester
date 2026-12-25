@@ -67,8 +67,9 @@ never repays the costs (no second discard). One Rings, one copy (a second Rings 
   Resolution: discard (mandatory; a stale pin takes the unpinned route) -> 4 damage if red (target re-checked, 608.2b)
   -> madness. A permanent target that is no longer legal makes the activation a clean no-op before loyalty is paid.
 * `wheel_discard_hand_draw` (-2): each player discards their hand (opponent only when dealt one; the Sire precedent),
-  then draws three; Monument sequences over hand-size discards; the FIRST madness trigger (the last madness card in
-  hand order: the discard runs back to front) is pinned.
+  then draws three; Monument sequences over hand-size discards; ONE madness trigger is pinned: the card named
+  by `discard_name` (the last madness card in hand order at enumeration; the resolver moves that card's trigger to the
+  front of the queue, and drops the pin if the card is no longer there).
 * `cast_gy_red_instants_sorceries_free` (-7): offered only where `FixedBurnSearchEnabled` is false (goldfish); every
   `ChandraUltimateCastable` card is cast free at the face (`ResolveChandraUltimate`).
 * Both trailing passes install `TapDiscardPinScope` + `ActivationDiscardPinScope` + `MadnessHostScope` around
