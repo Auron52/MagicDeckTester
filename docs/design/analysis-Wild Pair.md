@@ -20,10 +20,10 @@ now." "(until the others are done in which case we should continue with it)"
 |---|---|
 | 1 coverage | done (pure-python `analyze_deck.py --coverage-only`): 11 missing, 12 present all `full` |
 | 2a/2b research | done (4 Opus research agents, notes above) |
-| 2c implement | IN PROGRESS -- batches B1..B5 below (inference phase, no build) |
-| 2c-ter viewer | designed (table below); wired per batch |
+| 2c implement | DONE for the inference phase (B1-B5 + 2d fixes B6a-B6c); nothing built or run yet |
+| 2c-ter viewer | wired (table below); static `audit_viewer_decisions.py --no-sweep` clean (expected types: choose_card_type, legend_keep, sacrifice, target, tutor_etb; 2 advisory 'search' regex hits, both modelled) |
 | 2d review | done: round 1 fixed in B6a/B6b, round 2 fixed in B6c (see sections below) |
-| 2d-bis cost audit | B1: see Commits / audits below |
+| 2d-bis cost audit | deck-scoped exit 0; full sweep exit 2 (429 on 14 unrelated cards) -- rerun later. Coverage re-run (pure python) 2026-12-25 after B6c: 0 missing, 0 partial |
 | 2e build / Stage 3+ | CPU PHASE -- deferred until the box frees |
 
 ## Pairing graph (Wild Pair keys on printed-on-battlefield power + toughness)
@@ -136,15 +136,14 @@ now." "(until the others are done in which case we should continue with it)"
 5. Storage activation amount = PlanExact (default taken).
 6. Griselbrand/Dreadnought restricted second main ON (default taken).
 7. (B3) Wild Pair fail-to-find offered to the human only; with two Wild Pairs the trigger order is not asked.
-8. (B3) Wild Pair fan sizes each trigger on the entrant's PRINTED total; Dreadnought fan sizes plan entrants on printed power.
+8. ~~(B3) printed-total fan sizing~~ -- SUPERSEDED by B6a (probe-and-fan: no up-front sizing; census kind 8 flags a live != printed total).
 9. (B3) A Dreadnought already gone when its trigger resolves sacrifices nothing (the other legal option not modelled).
 10. (B3) Dreadnought menu capped at 4096 sets (census reports truncation; unreachable here).
 11. (B3) Human Dreadnought choice: after the Dreadnought itself is clicked no further over-threshold add is offered.
 12. (B4) Ashen Rider target ORDER = the base `CastTriggerTargetOrder` (opponent first, then our tapped lands, untapped
     lands, creatures by power, other permanents). Order only, nothing pruned (restricting to opponent targets would be
     lossy -- a USER decision if ever wanted).
-13. (B4) Rider enter trigger's target is chosen at the drain, i.e. after a simultaneous Wild Pair trigger resolved: the
-    set may include the just-fetched creature (adds options only, loses none in this list).
+13. ~~(B4) Rider target chosen after a simultaneous Wild Pair put~~ -- FIXED by B6a (trigger-time snapshot, CR 603.3d).
 14. (B4) Emissary on a CAST entry chooses after its Wild Pair trigger resolved (inert: nothing fetched at 14 targets or
     damages us).
 15. (B4) `WildPairProvider::CardTypeProtectionOrder` drops the folded inert type when Land is offered (sound weak
@@ -473,7 +472,38 @@ test_wildpair_b2.cpp, test_wildpair_b6b.cpp.
   (g) B6c: new unit site / census column `champ_probe` (census output shape changes for every deck; counts 0 off Wild
   Pair); RISK 2 / 3 / 4 play changes are Wild Pair-only (deck bits / stamps).
 
+## Discard bucket policy -- PROPOSAL (Stage 5i; authored from the decklist, NOT implemented; USER to amend/approve)
+Evidence pass (`analyze_deck.py --discard-analysis`) is CPU phase; this is the AI's best shot to be held to non-inferiority.
+Key fact: a fat payoff in HAND is worse than in the LIBRARY (it leaves Wild Pair's fetch pool and is an 7-9 mana hard-cast),
+so payoffs are the first overflow to shed. Buckets (quota-first, board netted first, return ONE index):
+* **Mana** -- lands + Lotus Bloom: keep land drops until board + hand sources reach 6 (Wild Pair), preferring depletion lands
+  (2 mana) and the colour Wild Pair / the held entrants need (G for Wild Pair/Rhonas, B for Hunted Horror); Lotus Bloom counts
+  as one source; overflow beyond 6 sheds (enters-tapped storage lands before depletion lands while a cast is pending).
+* **Combo: Wild Pair** -- quota 1 (2 if the board already has one? no: a 2nd copy doubles every fetch -> quota 2 when castable).
+* **Combo: entrants** -- one each of Hunted Horror (14), Rhonas (10), Phyrexian Dreadnought (24; quota 0 while no Wild Pair is
+  on board / in hand / tutorable AND board creature power < 12). Extra copies are threats (overflow ranked below).
+* **Tutors** -- Enlightened Tutor / Sterling Grove: quota 1 while no Wild Pair is in hand or on board, else 0.
+* **Threat overflow / shed order (first shed first)**: Arbiter of Knollridge > Iona > Serra's Emissary > Elderscale Wurm >
+  Ashen Rider > Gisela > Griselbrand (each only while NOT castable this turn or next -- distance-to-playable; a castable
+  Griselbrand at >= 8 life jumps to the keep set) > extra legend copy (2nd Rhonas) > extra Enlightened Tutor > extra Dreadnought
+  > extra Hunted Horror > extra Rhonas.
+Flag behind a default-on `MTG_WILDPAIR_BUCKET_DISCARD` once approved (=0 restores the generic ranking).
+
+## Open USER questions (genuine; defaults taken, work not blocked)
+1. Cast order: Wild Pair before creatures in a plan (rank 9; weak dominance argued). Default ON.
+2. Restricted post-combat main for Griselbrand (lifelink -> pay 7 again) and Dreadnought (attack, then sacrifice the
+   attackers) -- `MTG_WILDPAIR_M2`, default ON. Main-1 vs main-2 is yours.
+3. Storage-land activation amount = PlanExact (your Storage Lands ruling carried over). Keep for Wild Pair?
+4. B6c: FULL line-keep binds on lines whose joint prepay is declined (Ancient Tomb damage-timing), although
+   `MTG_LINE_KEEP_ALL` is off (precedent `MTG_LINE_KEEP_ROCK`). Keep, or gate it on the line-keep flags?
+5. Pre-existing (not Wild Pair): Wanderwine Prophets decks have the same continuation-reads-outer-champion-pins defect as
+   2d RISK 2; fixing it moves Merfolk play. Fix it (separately)?
+6. Deferrals (PROVISIONAL list above): 1-4, 7, 9-12, 14, 15, 17-19 -- sign-off or implement.
+7. Discard bucket proposal above.
+
 ## CPU-phase work list (in order, when the box frees)
+0. RISK on rebase: the `Keyword` enum is at 63/64 bits (B1 added 6) -- rebasing onto a branch that adds keywords trips the
+   `<= 64` static_assert. Nothing has been compiled beyond `-fsyntax-only`; expect link/build errors.
 1. `./build.sh` (mtg + mtg-analyze) and `./build.sh release -- --target mtg-test`; fix build errors.
 2. Run the new unit tests + scenarios; fix.
 3. Stage 3 coverage re-run; `audit_card_fields.py`; `audit_viewer_decisions.py --no-sweep`.
