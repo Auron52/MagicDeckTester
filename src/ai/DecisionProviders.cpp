@@ -49924,6 +49924,11 @@ static void RouteSig(const GameState& s, std::vector<long long>& v)
     v.push_back(s.scripted_upkeep_gy_reanimate);
     v.push_back(s.scripted_echo);
     v.push_back(s.scripted_doth_put);
+    if (!s.scripted_doth_put_ext.empty())   // P17: the pin's extension, value-gated (empty for every existing deck)
+    {
+        v.push_back(0xD0E7E000LL + static_cast<long long>(s.scripted_doth_put_ext.size()));
+        for (std::uint8_t r : s.scripted_doth_put_ext) { v.push_back(static_cast<long long>(r)); }
+    }
     if (s.scripted_attack_choose_mode != -1) { v.push_back(0x6A26C000LL + s.scripted_attack_choose_mode); }   // Gargaroth, value-gated
     if (s.scripted_combat_dig != -1) { v.push_back(0xC0D16A00LL + s.scripted_combat_dig); }   // Harbinger dig rank, value-gated
     if (const long long dk = s.DoublerDeferKey(); dk != -1) { v.push_back(dk); }   // doubler-after-exalted run

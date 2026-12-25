@@ -756,7 +756,11 @@ static_assert(sizeof(Player) == 224,
 // (1896 -> 1920) on MSVC and GCC alike.
 // +0 bytes (2026-12-24, control decks P15 / P16): `deck_ctl_layers` and `deck_act_statics` (uint8 each) sit in the
 // pad before scripted_attack_choose_mode. DECK CONSTANTS stamped from both lists (and ArmCrossSide) -- nothing to fold.
-// PREMERGE: measure at first compile (W1-2 1920, W1-3 alone 1912, P11 alone 1904, P3 alone 1896, P5 alone 1920, P15/P16 +0 -- each off 1896; larger kept)
+// +24 bytes (2026-12-25, P17 -- ESTIMATED, NOT MEASURED: the write-ahead batch was not compiled; the integrator
+// measures with gdb ptype /o and corrects this number): GameState::scripted_doth_put_ext, a std::vector<uint8_t>
+// beside scripted_suspend_burn_cursor. FUTURE-DETERMINING (the Defense of the Heart axis's ordinals past the
+// fourth): FOLDED in Build() value-gated (non-empty only), so every existing deck keeps its exact key.
+// PREMERGE: measure at first compile (W1-2 1920, W1-3 alone 1912, P11 alone 1904, P3 alone 1896, P5 alone 1920, P15/P16 +0, P17 alone 1920 (est.) -- each off 1896; the sum is certainly larger; larger kept)
 static_assert(sizeof(GameState) == 1920,   // control-injection lock bytes (Zombies marker and deck constants before)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
@@ -1272,6 +1276,12 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
     // consumed at the NEXT upkeep -- value-gated with its own domain tag so every deck without the card keeps its key.
     if (s.scripted_doth_put >= 0)
     { fold(0xD0E700000000ull + static_cast<std::uint64_t>(s.scripted_doth_put)); }
+    // ...and its extension past the fourth ordinal (P17; empty -- not folded -- for every pin of <= 4 ordinals).
+    if (!s.scripted_doth_put_ext.empty())
+    {
+        fold(0xD0E7E0000000ull + s.scripted_doth_put_ext.size());
+        for (std::uint8_t r : s.scripted_doth_put_ext) { fold(static_cast<std::uint64_t>(r) + 1); }
+    }
     if (s.scripted_upkeep_tutor >= 0)
     { fold(0x555054555400ull + static_cast<std::uint64_t>(s.scripted_upkeep_tutor)); }
     // Herald's Horn's take/leave mask (Boars I1): the same set-at-apply, consumed-at-next-upkeep class.

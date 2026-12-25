@@ -3192,6 +3192,7 @@ static void ClearPrivatePins(GameState& s)
     s.scripted_early_ondemand_crack = kFresh.scripted_early_ondemand_crack;
     s.scripted_miracle_choice = kFresh.scripted_miracle_choice;
     s.scripted_doth_put = kFresh.scripted_doth_put;
+    s.scripted_doth_put_ext.clear();   // P17
     s.scripted_attack_reanimate = kFresh.scripted_attack_reanimate;
     s.scripted_combat_landfall_target = kFresh.scripted_combat_landfall_target;
     s.scripted_combat_transform = kFresh.scripted_combat_transform;

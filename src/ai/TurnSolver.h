@@ -2177,6 +2177,10 @@ public:
         // Cast-time targets for fixed burn spells arriving off suspend at the next upkeep.
         // Ordinals are learned at that crossing, after earlier upkeep effects have resolved.
         std::vector<int> suspend_burn_targets;
+        // P17: the Defense of the Heart pin's EXTENSION (the ranks of the upkeep-axis ordinals past the packed
+        // doth_put_choice's four; GameState::scripted_doth_put_ext). Written beside doth_put_choice, write-when-set;
+        // empty for every pin of four or fewer ordinals (every existing deck).
+        std::vector<std::uint8_t> doth_put_ext;
 
         // Ponder-style REORDER disposition: which candidate of TopDispositionCandidates(Reorder) the
         // reorder takes. -1 == the provider heuristic, byte-identical to no branch. The FULL set
@@ -4773,6 +4777,7 @@ public:
         // the plan of the turn that crossed -- the CALLER's main-1 plan, which this line does not contain. The
         // caller stamps it there (StampBoundaryPins); -2 = nothing chosen. Never set by FSLineWin itself.
         int boundary_doth = -2;
+        std::vector<std::uint8_t> boundary_doth_ext;   // P17: its extension past the fourth ordinal
         int boundary_tutor = -2;
         int boundary_horn = -2;    // ...and Herald's Horn's take/leave mask (Plan::upkeep_horn_choice)
         int boundary_ulk = -2;     // ...and the next upkeep's legend keep (Plan::upkeep_legend_keep_choice, LK3)
