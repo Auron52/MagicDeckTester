@@ -2031,6 +2031,17 @@
     "toughness": null,
     "type_line": "Enchantment"
   },
+  "Deus of Calamity": {
+    "cmc": 5.0,
+    "keywords": [
+      "Trample"
+    ],
+    "mana_cost": "{R/G}{R/G}{R/G}{R/G}{R/G}",
+    "oracle_text": "Trample\nWhenever this creature deals 6 or more damage to an opponent, destroy target land that player controls.",
+    "power": "6",
+    "toughness": "6",
+    "type_line": "Creature — Spirit Avatar"
+  },
   "Diabolic Intent": {
     "cmc": 2.0,
     "keywords": [],
@@ -3633,6 +3644,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Land — Gate"
+  },
+  "Gorilla Shaman": {
+    "cmc": 1.0,
+    "keywords": [],
+    "mana_cost": "{R}",
+    "oracle_text": "{X}{X}{1}: Destroy target noncreature artifact with mana value X.",
+    "power": "1",
+    "toughness": "1",
+    "type_line": "Creature — Ape Shaman"
   },
   "Grafted Wargear": {
     "cmc": 3.0,
@@ -8226,6 +8246,15 @@
     "toughness": "1",
     "type_line": "Creature — Sliver"
   },
+  "Strip Mine": {
+    "cmc": 0.0,
+    "keywords": [],
+    "mana_cost": "",
+    "oracle_text": "{T}: Add {C}.\n{T}, Sacrifice this land: Destroy target land.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Land"
+  },
   "Stroke of Genius": {
     "cmc": 3.0,
     "keywords": [],
@@ -8411,6 +8440,17 @@
     "toughness": "1",
     "type_line": "Creature — Human Soldier"
   },
+  "Sword of Sinew and Steel": {
+    "cmc": 3.0,
+    "keywords": [
+      "Equip"
+    ],
+    "mana_cost": "{3}",
+    "oracle_text": "Equipped creature gets +2/+2 and has protection from black and from red.\nWhenever equipped creature deals combat damage to a player, destroy up to one target planeswalker and up to one target artifact.\nEquip {2}",
+    "power": null,
+    "toughness": null,
+    "type_line": "Artifact — Equipment"
+  },
   "Swords to Plowshares": {
     "cmc": 1.0,
     "keywords": [],
@@ -8428,6 +8468,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Sorcery"
+  },
+  "Sylvok Replica": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{3}",
+    "oracle_text": "{G}, Sacrifice this creature: Destroy target artifact or enchantment.",
+    "power": "1",
+    "toughness": "3",
+    "type_line": "Artifact Creature — Shaman"
   },
   "Tainted Remedy": {
     "cmc": 3.0,
@@ -9022,6 +9071,17 @@
     "toughness": "2",
     "type_line": "Creature — Boar"
   },
+  "Trygon Predator": {
+    "cmc": 3.0,
+    "keywords": [
+      "Flying"
+    ],
+    "mana_cost": "{1}{G}{U}",
+    "oracle_text": "Flying\nWhenever this creature deals combat damage to a player, you may destroy target artifact or enchantment that player controls.",
+    "power": "2",
+    "toughness": "3",
+    "type_line": "Creature — Beast"
+  },
   "Tukatongue Thallid": {
     "cmc": 1.0,
     "keywords": [],
@@ -9520,6 +9580,15 @@
     "power": "4",
     "toughness": "4",
     "type_line": "Creature — Merfolk Wizard"
+  },
+  "Wasteland": {
+    "cmc": 0.0,
+    "keywords": [],
+    "mana_cost": "",
+    "oracle_text": "{T}: Add {C}.\n{T}, Sacrifice this land: Destroy target nonbasic land.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Land"
   },
   "Waterlogged Grove": {
     "cmc": 0.0,
