@@ -787,3 +787,119 @@ TEST_CASE("W1-7 Cityscape Leveler cast trigger: a non-Leveler spell fires no ins
     LevelerTriggerLegal(s, 0, /*fold=*/true, folded);
     CHECK(folded.size() == 2);   // DECLINE + our Sol Ring (the passive opponent's side folded away)
 }
+
+// ---- Cityscape Leveler's attack trigger (W1-7 item 5, the Gargaroth-pattern pin) --------------------------------
+namespace
+{
+// W17LevelerBoard + an attacking Leveler (80): battlefield order 60 (own tapped Sol Ring), 61 (Island), 70 (opponent's
+// Sol Ring), 80 (the Leveler). Folded own classes vs a passive opponent: DECLINE, Sol Ring 60, Leveler 80.
+GameState W17AttackBoard(std::vector<int>& atk_idx)
+{
+    GameState s = W17LevelerBoard();
+    const int li = W17Put(s, "Cityscape Leveler", 80);
+    s.battlefield[static_cast<std::size_t>(li)].tapped = true;   // declared
+    atk_idx = { li };
+    return s;
+}
+}   // namespace
+
+TEST_CASE("W1-7 Cityscape Leveler attack trigger: unpinned = rank 0 = DECLINE, and the pin is consumed")
+{
+    std::vector<int> atk;
+    GameState s = W17AttackBoard(atk);
+    CHECK_FALSE(FireLevelerAttackTriggers(s, 0, atk, /*live=*/false));
+    CHECK(W17Find(s, 60) != nullptr);
+    CHECK(W17CountPowerstones(s, 0) + W17CountPowerstones(s, 1) == 0);
+    CHECK(s.scripted_attack_destroy == -1);
+    REQUIRE(atk.size() == 1);
+}
+
+TEST_CASE("W1-7 Cityscape Leveler attack trigger: each rank is a searched option -- Sol Ring, the Leveler itself, clamp")
+{
+    SUBCASE("rank 1 = our Sol Ring: destroyed, a tapped Powerstone for us, the Leveler still attacking")
+    {
+        std::vector<int> atk;
+        GameState s = W17AttackBoard(atk);
+        const int pin[1] = { 1 };
+        s.scripted_attack_destroy = AttackDestroyPack(pin, 1);
+        CHECK(FireLevelerAttackTriggers(s, 0, atk, /*live=*/false));
+        CHECK(W17Find(s, 60) == nullptr);
+        CHECK(W17InGy(s, 0, 60));
+        CHECK(W17Find(s, 70) != nullptr);   // the passive opponent's side is never offered
+        CHECK(W17CountPowerstones(s, 0) == 1);
+        CHECK(s.scripted_attack_destroy == -1);
+        REQUIRE(atk.size() == 1);   // repaired by number after the erase
+        CHECK(s.battlefield[static_cast<std::size_t>(atk[0])].card.m_number == 80);
+    }
+    SUBCASE("rank 2 (and a rank past the list, clamped) = the Leveler itself: it leaves combat (CR 506.4)")
+    {
+        for (int r : { 2, 9 })
+        {
+            std::vector<int> atk;
+            GameState s = W17AttackBoard(atk);
+            const int pin[1] = { r };
+            s.scripted_attack_destroy = AttackDestroyPack(pin, 1);
+            CHECK(FireLevelerAttackTriggers(s, 0, atk, /*live=*/false));
+            CHECK(W17Find(s, 80) == nullptr);
+            CHECK(atk.empty());
+            CHECK(W17Find(s, 60) != nullptr);
+            CHECK(W17CountPowerstones(s, 0) == 1);
+        }
+    }
+}
+
+TEST_CASE("W1-7 Cityscape Leveler attack trigger: two attacking Levelers take independent ordinals; both resolve")
+{
+    std::vector<int> atk;
+    GameState s = W17AttackBoard(atk);
+    const int l2 = W17Put(s, "Cityscape Leveler", 81);
+    s.battlefield[static_cast<std::size_t>(l2)].tapped = true;
+    atk.push_back(l2);
+    // Ordinal 0 (Leveler 80): DECLINE, Sol Ring 60, Leveler(s) -> rank 1 takes the Sol Ring (a Powerstone for us).
+    // Ordinal 1 (Leveler 81, already triggered): DECLINE, Leveler 80 (class rep), ..., the new Powerstone -> rank 1
+    // takes Leveler 80, whose own trigger has already resolved. One Leveler dies; both triggers made a Powerstone.
+    const int pin[2] = { 1, 1 };
+    s.scripted_attack_destroy = AttackDestroyPack(pin, 2);
+    CHECK(FireLevelerAttackTriggers(s, 0, atk, /*live=*/false));
+    CHECK(W17Find(s, 60) == nullptr);
+    int levelers = 0;
+    for (const Permanent& p : s.battlefield) { if (p.card.m_name.str() == "Cityscape Leveler") { ++levelers; } }
+    CHECK(levelers == 1);
+    CHECK(W17CountPowerstones(s, 0) == 2);
+    CHECK(atk.size() == 1);
+}
+
+TEST_CASE("W1-7 Cityscape Leveler attack trigger: the plan pin reaches the state; the deck gate and turn-start clear hold")
+{
+    TurnSolver::Plan p;
+    const int pin[1] = { 2 };
+    p.attack_destroy_choice = AttackDestroyPack(pin, 1);
+    GameState s = W17Board();
+    TurnSolver::WritePostApplyStatePins(s, p);
+    CHECK(s.scripted_attack_destroy == p.attack_destroy_choice);
+    TurnSolver::Plan none;
+    TurnSolver::WritePostApplyStatePins(s, none);   // -1 writes nothing (write-when-set)
+    CHECK(s.scripted_attack_destroy == p.attack_destroy_choice);
+    // Gate off: no trigger, pin untouched.
+    std::vector<int> atk;
+    GameState g = W17AttackBoard(atk);
+    g.deck_ctl_layers = 0;
+    g.scripted_attack_destroy = p.attack_destroy_choice;
+    CHECK_FALSE(FireLevelerAttackTriggers(g, 0, atk, /*live=*/false));
+    CHECK(W17Find(g, 80) != nullptr);
+    // Rank / pack round trip.
+    const int three[3] = { 5, 0, 200 };
+    const int packed = AttackDestroyPack(three, 3);
+    CHECK(AttackDestroyRankFor(packed, 0) == 5);
+    CHECK(AttackDestroyRankFor(packed, 1) == 0);
+    CHECK(AttackDestroyRankFor(packed, 2) == 200);
+    CHECK(AttackDestroyRankFor(packed, 3) == 0);
+    CHECK(AttackDestroyRankFor(-1, 0) == 0);
+}
+
+TEST_CASE("W1-7 Cityscape Leveler attack trigger: the deck stamp sets kCtlLevelerAttack only for a list holding the Leveler")
+{
+    CHECK((GameState::kCtlLevelerAttack & GameState::kCtlNorinWatch) == 0);
+    CHECK(W17Def("Cityscape Leveler").params.attack_trigger_destroy_nonland_up_to_one);
+    CHECK_FALSE(W17Def("Sol Ring").params.attack_trigger_destroy_nonland_up_to_one);
+}

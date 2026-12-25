@@ -1072,7 +1072,7 @@ static bool PlanHasCombatPin(const TurnSolver::Plan& p)
         || p.legend_keep_turn != 0             // the turn's legend-rule keep (Boars LK)
         || p.attack_attach_choice >= 0         // Raubahn's attack attach: read in THIS combat only
         || p.attack_reanimate_choice >= 0      // Thunderkin Awakener's attack return: read in THIS combat only
-        || p.attack_choose_mode_choice >= 0    // Elder Gargaroth's mode: read in THIS combat only
+        || p.attack_choose_mode_choice >= 0 || p.attack_destroy_choice >= 0    // Elder Gargaroth's mode: read in THIS combat only
         || p.combat_dig_choice >= 0            // Garruk's Harbinger's dig rank: read in THIS combat's damage only
         || DestroyExtPinned(p.trigger_ext_choice)   // P1b destroy ordinals 1..4: read in THIS combat's damage only
         || p.fb_hold_choice >= 0               // the searched banked hold: read at THIS combat's pump only
@@ -1769,6 +1769,7 @@ inline void Record(const GameState& s, const TurnSolver::Plan& first, const Turn
     pl("aattach", first.attack_attach_choice != dup.attack_attach_choice);
     pl("areanimate", first.attack_reanimate_choice != dup.attack_reanimate_choice);
     pl("achoose", first.attack_choose_mode_choice != dup.attack_choose_mode_choice);
+    pl("adestroy", first.attack_destroy_choice != dup.attack_destroy_choice);   // W1-7 Leveler
     pl("cdig", first.combat_dig_choice != dup.combat_dig_choice);
     pl("trigext", first.trigger_ext_choice != dup.trigger_ext_choice);
     pl("clandfall", first.combat_landfall_target_choice != dup.combat_landfall_target_choice);
@@ -33872,6 +33873,9 @@ static uint64_t BpCandFingerprint(const TurnSolver::Plan& p, int blind = kBlindN
     // Elder Gargaroth's packed attack-trigger modes -- same must-fold rule, value-gated (own domain tag).
     if (p.attack_choose_mode_choice != -1)
     { fold(0x6A26C00000000000ull + static_cast<uint64_t>(static_cast<uint32_t>(p.attack_choose_mode_choice))); }
+    // W1-7 Cityscape Leveler's packed attack-target ranks -- same must-fold rule, value-gated (own domain tag).
+    if (p.attack_destroy_choice != -1)
+    { fold(0x1E7E1D0000000000ull + static_cast<uint64_t>(static_cast<uint32_t>(p.attack_destroy_choice))); }
     // Garruk's Harbinger's packed combat-dig ranks -- same must-fold rule, value-gated (own domain tag).
     if (p.combat_dig_choice != -1)
     { fold(0xC0D16A0000000000ull + static_cast<uint64_t>(static_cast<uint32_t>(p.combat_dig_choice))); }
@@ -34297,7 +34301,7 @@ static bool IsApplyEmptyPlan(const TurnSolver::Plan& p)
         && p.tectonic_keep_choice == -1
         && p.bruna_gather_choice == -1 && p.combat_aura_swap_choice == -1
         && p.attack_attach_choice == -1 && p.fb_hold_choice == -1
-        && p.attack_reanimate_choice == -1 && p.attack_choose_mode_choice == -1 && p.combat_dig_choice == -1
+        && p.attack_reanimate_choice == -1 && p.attack_choose_mode_choice == -1 && p.attack_destroy_choice == -1 && p.combat_dig_choice == -1
         && p.trigger_ext_choice == -1
         && p.saga_ch1_choice == -1
         && !p.searched_order && p.atk_dork_release == -1
@@ -34376,7 +34380,7 @@ static bool PlanIsAxisVariantExceptOrder(const TurnSolver::Plan& p)
         || p.legend_keep_turn != 0   // the turn's legend-rule keep (Boars LK): an inert twin lands on its base's state
         || p.upkeep_legend_keep_choice >= 0   // ...and the next upkeep's (LK3, a boundary pin)
         || p.attack_reanimate_choice >= 0   // Thunderkin's attack return (a clamped rank lands on a sibling)
-        || p.attack_choose_mode_choice >= 0   // Elder Gargaroth's mode (an inert pin lands on its base's state)
+        || p.attack_choose_mode_choice >= 0 || p.attack_destroy_choice >= 0   // Elder Gargaroth's mode (an inert pin lands on its base's state)
         || p.combat_dig_choice >= 0           // Garruk's Harbinger's dig rank (a clamped rank lands on a sibling)
         || p.trigger_ext_choice >= 0          // P1b destroy ordinals 1..4 / P18 Monument ranks (clamped ranks, same)
         || p.early_ondemand_crack >= 0
@@ -70492,6 +70496,7 @@ namespace solvememo
             || a.attack_attach_choice != b.attack_attach_choice
             || a.attack_reanimate_choice != b.attack_reanimate_choice
             || a.attack_choose_mode_choice != b.attack_choose_mode_choice
+            || a.attack_destroy_choice != b.attack_destroy_choice
             || a.combat_dig_choice != b.combat_dig_choice
             || a.trigger_ext_choice != b.trigger_ext_choice
             || a.fb_hold_choice != b.fb_hold_choice
@@ -93327,7 +93332,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                         || plan.combat_aura_swap_choice >= 0 || plan.saga_target_choice >= 0
                         || plan.grace_choice >= 0 || plan.upkeep_gy_reanimate_choice >= 0 || plan.demon_trigger_choice >= 0
                         || plan.attack_attach_choice >= 0 || plan.fb_hold_choice >= 0
-                        || plan.attack_reanimate_choice >= 0 || plan.attack_choose_mode_choice >= 0
+                        || plan.attack_reanimate_choice >= 0 || plan.attack_choose_mode_choice >= 0 || plan.attack_destroy_choice >= 0
                         || plan.combat_dig_choice >= 0 || plan.trigger_ext_choice >= 0
                         || plan.saga_ch1_choice != -1 || !plan.sac_pins.empty()
                         || plan.tapmode_choice != 0 || plan.freshmode_choice != 0
@@ -93727,6 +93732,9 @@ static void SimulateOneCombat(GameState& state, bool additional)
     ApplyAttackModalTriggers(state, active, atk_idx);
     // Elder Gargaroth's "choose one" attack trigger. Mirrors GameEngine::CombatPhase (lockstep, ONE shared helper).
     ApplyAttackChooseOneTriggers(state, active, atk_idx);
+    // W1-7 Cityscape Leveler's attack trigger (searched GameState::scripted_attack_destroy; repairs atk_idx). Mirrors
+    // GameEngine::CombatPhase (lockstep, ONE shared helper). Deck-gated inert.
+    FireLevelerAttackTriggers(state, active, atk_idx, /*live=*/false);
 
     // Primeval Titan's attack trigger (land search, before damage; repairs atk_idx). Mirrors
     // GameEngine::CombatPhase (lockstep, ONE shared helper). Param-gated inert.
@@ -94498,6 +94506,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     state.scripted_attack_attach  = -1;            // searched Raubahn attack attach (same lockstep)
     state.scripted_attack_reanimate = -1;          // searched Thunderkin Awakener return (same lockstep)
     state.scripted_attack_choose_mode = -1;        // searched Elder Gargaroth mode (same lockstep)
+    state.scripted_attack_destroy = -1;            // W1-7 searched Cityscape Leveler attack target (same lockstep)
     state.scripted_combat_dig     = -1;            // searched Garruk's Harbinger dig rank (same lockstep)
     state.scripted_trigger_ext    = -1;            // P1b destroy ordinals 1..4 + P18 Monument cleanup ranks (same lockstep)
     state.scripted_fb_hold        = -1;            // searched banked-hold rank (MTG_FB_HOLD_SEARCHED; same lockstep)
@@ -111281,7 +111290,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     || p.fling_victim_choice != -1 || p.tectonic_mode_choice >= 0
                     || p.tectonic_keep_choice >= 0
                     || p.bruna_gather_choice >= 0 || p.combat_aura_swap_choice >= 0
-                    || p.attack_attach_choice >= 0 || p.attack_reanimate_choice >= 0 || p.attack_choose_mode_choice >= 0 || p.combat_dig_choice >= 0 || p.trigger_ext_choice >= 0)
+                    || p.attack_attach_choice >= 0 || p.attack_reanimate_choice >= 0 || p.attack_choose_mode_choice >= 0 || p.attack_destroy_choice >= 0 || p.combat_dig_choice >= 0 || p.trigger_ext_choice >= 0)
                 { continue; }
                 const int n = std::min(kAttackReanimateMaxOrdinals, n_bf + entries_per_plan[i]);
                 if (n <= 0) { continue; }
@@ -111373,7 +111382,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     || p.tectonic_keep_choice >= 0
                     || p.bruna_gather_choice >= 0 || p.combat_aura_swap_choice >= 0
                     || p.attack_attach_choice >= 0 || p.attack_reanimate_choice >= 0
-                    || p.attack_choose_mode_choice >= 0 || p.combat_dig_choice >= 0 || p.trigger_ext_choice >= 0)
+                    || p.attack_choose_mode_choice >= 0 || p.attack_destroy_choice >= 0 || p.combat_dig_choice >= 0 || p.trigger_ext_choice >= 0)
                 { continue; }
                 int n_ord = std::min(kAttackChooseMaxOrdinals, n_bf + brings[i]);
                 if (n_ord <= 0) { continue; }
@@ -111397,6 +111406,97 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             all.insert(all.end(), std::make_move_iterator(extra.begin()),
                                   std::make_move_iterator(extra.end()));
         }
+    }
+    // W1-7: SEARCHED CITYSCAPE LEVELER ATTACK TARGET (Plan::attack_destroy_choice) -- the Gargaroth per-ordinal pattern
+    // (base plans only, one axis at a time; decided in main, consumed at declare-attackers through
+    // GameState::scripted_attack_destroy by FireLevelerAttackTriggers, both worlds). Per ordinal the options are
+    // LevelerTriggerEnginePick's resolution-time list (DECLINE + identity classes of legal nonland permanents), so a
+    // code is a tuple of RANKS, each over [0, width): width = an UPPER BOUND on one trigger's options -- decline + our
+    // nonland permanents now + TWO per nonland permanent this plan casts or puts (the permanent and one enter token) +
+    // the opponent's nonland permanents when the provider searches opposing targets (LevelerTriggerLegal keeps them
+    // only then). A rank past the real list clamps at resolution and lands on a sibling's state (the post-combat fold
+    // collapses it), so the bound costs applies, never a line. ORDINALS per plan: every Leveler of ours that can attack
+    // this turn, plus every Leveler this plan casts / puts while a haste source is reachable, plus every Leveler it
+    // UNEARTHS (unearth grants haste). Every code of the product is emitted except the one the base plan already plays
+    // (all-zero = decline everywhere on a fresh turn, else the inherited pin). NO CAP inside the representation
+    // (kAttackDestroyMaxOrdinals ordinals x 255 ranks: a 4th attacking Leveler takes rank 0 -- disclosed in
+    // FireLevelerAttackTriggers). A POST-COMBAT list is dead (read at THIS turn's declare-attackers) unless an extra
+    // combat follows. Deck-gated (GameState::kCtlLevelerAttack): every other deck skips this block on one byte test.
+    const bool lev_list_dead = !is_pre_combat && CombatPinPrecombatOn() && !state.deck_has_extra_combat;
+    if (!cont_axes_only && !HumanPlayActive() && (state.deck_ctl_layers & GameState::kCtlLevelerAttack) != 0
+        && !lev_list_dead)
+    {
+        const int me = state.active_player_index;
+        int n_bf = 0;
+        long long own_nl = 0, opp_nl = 0;
+        bool haste_bf = state.floating_haste_c > 0;
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.card.IsLand()) { continue; }
+            if (q.controller_index != me) { ++opp_nl; continue; }
+            ++own_nl;
+            if (q.def_absent) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+            if (GrantsHasteToOther(d)) { haste_bf = true; }
+            if (d == nullptr || !d->params.attack_trigger_destroy_nonland_up_to_one || !q.card.IsCreature()) { continue; }
+            if (!CanAttackFull(q, state.battlefield, me)) { continue; }
+            ++n_bf;
+        }
+        const bool opp_side = ResolveProvider(state).SearchesOpposingEtbTargets();
+        auto is_src = [](const CardDefinition* d)
+        { return d != nullptr && d->params.attack_trigger_destroy_nonland_up_to_one && d->card.IsCreature(); };
+        std::vector<TurnSolver::Plan> extra;
+        const int inherited = state.scripted_attack_destroy;
+        for (std::size_t i = 0, n_base = all.size(); i < n_base; ++i)
+        {
+            const TurnSolver::Plan& p = all[i];
+            if (p.scry_choice >= 0 || p.bp_choice >= 0 || p.etbdig_choice >= 0
+                || p.lackey_choice >= 0 || p.ponder_choice >= 0 || p.putback_choice >= 0
+                || p.discard_choice >= 0 || p.vial_charge_choice >= 0
+                || p.fling_victim_choice != -1 || p.tectonic_mode_choice >= 0
+                || p.tectonic_keep_choice >= 0
+                || p.bruna_gather_choice >= 0 || p.combat_aura_swap_choice >= 0
+                || p.attack_attach_choice >= 0 || p.attack_reanimate_choice >= 0
+                || p.attack_choose_mode_choice >= 0 || p.attack_destroy_choice >= 0 || p.combat_dig_choice >= 0)
+            { continue; }
+            int brings = 0, unearths = 0;
+            long long added = 0;
+            bool c_haste = false;
+            for (const Action& a : p.actions)
+            {
+                const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+                if (d == nullptr) { continue; }
+                if (GrantsHasteToOther(d)) { c_haste = true; }
+                if (a.kind == Action::Kind::Unearth) { if (is_src(d)) { ++unearths; } continue; }
+                if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::PutFromHandAbility) { continue; }
+                if (d->card.IsPermanentCard() && !d->card.IsLand()) { added += 2; }
+                if (!is_src(d)) { continue; }
+                ++brings;
+                if (d->card.HasKeyword(Keyword::Haste)) { c_haste = true; }
+            }
+            if (!(haste_bf || c_haste)) { brings = 0; }
+            const int n_ord = std::min(kAttackDestroyMaxOrdinals, n_bf + brings + unearths);
+            if (n_ord <= 0) { continue; }
+            const long long w_ll = 1 + own_nl + added + (opp_side ? opp_nl : 0);
+            const int width = static_cast<int>(std::min<long long>(w_ll, kAttackDestroyPinMask + 1));
+            if (width <= 1) { continue; }
+            long long total = 1;
+            for (int k = 0; k < n_ord; ++k) { total *= width; }
+            int ranks[kAttackDestroyMaxOrdinals] = { 0, 0, 0 };
+            for (long long code = 0; code < total; ++code)
+            {
+                long long c = code;
+                for (int k = 0; k < n_ord; ++k) { ranks[k] = static_cast<int>(c % width); c /= width; }
+                const int packed = AttackDestroyPack(ranks, n_ord);
+                if (inherited >= 0 ? packed == inherited : packed == 0) { continue; }
+                TurnSolver::Plan v = p;
+                v.attack_destroy_choice = packed;
+                extra.push_back(std::move(v));
+            }
+        }
+        TRACE("leveleraxis", "T%d %zu plan(s) -> %zu variant(s) (bf=%d own=%lld opp=%lld)",
+              state.turn_number, all.size(), extra.size(), n_bf, own_nl, opp_nl);
+        all.insert(all.end(), std::make_move_iterator(extra.begin()), std::make_move_iterator(extra.end()));
     }
 
     // SEARCHED GARRUK'S HARBINGER DIG (Plan::combat_dig_choice; Beasts D, 2026-11-21) -- the Goblin Lackey shape
@@ -111536,7 +111636,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     || p.tectonic_keep_choice >= 0
                     || p.bruna_gather_choice >= 0 || p.combat_aura_swap_choice >= 0
                     || p.attack_attach_choice >= 0 || p.attack_reanimate_choice >= 0
-                    || p.attack_choose_mode_choice >= 0 || p.combat_dig_choice >= 0 || p.trigger_ext_choice >= 0)
+                    || p.attack_choose_mode_choice >= 0 || p.attack_destroy_choice >= 0 || p.combat_dig_choice >= 0 || p.trigger_ext_choice >= 0)
                 { continue; }
                 int n_ord = std::min(kCombatDigMaxOrdinals, n_bf + brings[i]);
                 if (n_ord <= 0) { continue; }
@@ -111671,7 +111771,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     || p.tectonic_keep_choice >= 0
                     || p.bruna_gather_choice >= 0 || p.combat_aura_swap_choice >= 0
                     || p.attack_attach_choice >= 0 || p.attack_reanimate_choice >= 0
-                    || p.attack_choose_mode_choice >= 0 || p.combat_dig_choice >= 0 || p.trigger_ext_choice >= 0)
+                    || p.attack_choose_mode_choice >= 0 || p.attack_destroy_choice >= 0 || p.combat_dig_choice >= 0 || p.trigger_ext_choice >= 0)
                 { continue; }
                 const int n_ord = std::min(kProlifMaxOrdinals, n_bf + brings[i]);
                 if (n_ord <= 0) { continue; }
@@ -111852,7 +111952,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     || p.tectonic_keep_choice >= 0
                     || p.bruna_gather_choice >= 0 || p.combat_aura_swap_choice >= 0
                     || p.attack_attach_choice >= 0 || p.attack_reanimate_choice >= 0
-                    || p.attack_choose_mode_choice >= 0)
+                    || p.attack_choose_mode_choice >= 0 || p.attack_destroy_choice >= 0)
                 { continue; }
                 // P1b no-greedy closure: a plan that already carries a Harbinger dig / Contaminator proliferate pin
                 // (the two axes above, same int) is fanned TOO -- the product, not a skip. Its pin holds the
@@ -113258,7 +113358,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                         || p.fling_victim_choice != -1 || p.tectonic_mode_choice >= 0
                         || p.tectonic_keep_choice >= 0
                         || p.bruna_gather_choice >= 0 || p.combat_aura_swap_choice >= 0
-                        || p.attack_attach_choice >= 0 || p.attack_reanimate_choice >= 0 || p.attack_choose_mode_choice >= 0 || p.combat_dig_choice >= 0 || p.trigger_ext_choice >= 0
+                        || p.attack_attach_choice >= 0 || p.attack_reanimate_choice >= 0 || p.attack_choose_mode_choice >= 0 || p.attack_destroy_choice >= 0 || p.combat_dig_choice >= 0 || p.trigger_ext_choice >= 0
                         || p.saga_target_choice >= 0 || p.grace_choice >= 0 || p.upkeep_gy_reanimate_choice >= 0 || p.demon_trigger_choice >= 0 || p.saga_ch1_choice != -1
                         || !p.sac_pins.empty()) { continue; }
                     // k = 0 is the heuristic's own pick, which the base plan already carries.
@@ -113375,7 +113475,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                         || p.fling_victim_choice != -1 || p.tectonic_mode_choice >= 0
                         || p.tectonic_keep_choice >= 0
                         || p.bruna_gather_choice >= 0 || p.combat_aura_swap_choice >= 0
-                        || p.attack_attach_choice >= 0 || p.attack_reanimate_choice >= 0 || p.attack_choose_mode_choice >= 0 || p.combat_dig_choice >= 0 || p.trigger_ext_choice >= 0
+                        || p.attack_attach_choice >= 0 || p.attack_reanimate_choice >= 0 || p.attack_choose_mode_choice >= 0 || p.attack_destroy_choice >= 0 || p.combat_dig_choice >= 0 || p.trigger_ext_choice >= 0
                         || p.saga_target_choice >= 0 || p.grace_choice >= 0 || p.upkeep_gy_reanimate_choice >= 0 || p.demon_trigger_choice >= 0 || p.saga_ch1_choice != -1
                         || !p.sac_pins.empty()) { continue; }
                     // k = 0 is the heuristic's own pick, which the base plan carries on a fresh state.
@@ -113493,7 +113593,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     || p.fling_victim_choice != -1 || p.tectonic_mode_choice >= 0
                     || p.tectonic_keep_choice >= 0
                     || p.bruna_gather_choice >= 0 || p.combat_aura_swap_choice >= 0
-                    || p.attack_attach_choice >= 0 || p.attack_reanimate_choice >= 0 || p.attack_choose_mode_choice >= 0 || p.combat_dig_choice >= 0 || p.trigger_ext_choice >= 0
+                    || p.attack_attach_choice >= 0 || p.attack_reanimate_choice >= 0 || p.attack_choose_mode_choice >= 0 || p.attack_destroy_choice >= 0 || p.combat_dig_choice >= 0 || p.trigger_ext_choice >= 0
                     || p.saga_target_choice >= 0 || p.grace_choice >= 0 || p.upkeep_gy_reanimate_choice >= 0 || p.demon_trigger_choice >= 0 || p.saga_ch1_choice != -1
                     || !p.sac_pins.empty()) { continue; }
                 const int n = std::min(kGraceMaxOrdinals, n_bf + casts_per_plan[i]);
@@ -113646,7 +113746,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 || p.fling_victim_choice != -1 || p.tectonic_mode_choice >= 0
                 || p.tectonic_keep_choice >= 0
                 || p.bruna_gather_choice >= 0 || p.combat_aura_swap_choice >= 0
-                || p.attack_attach_choice >= 0 || p.attack_reanimate_choice >= 0 || p.attack_choose_mode_choice >= 0 || p.combat_dig_choice >= 0 || p.trigger_ext_choice >= 0
+                || p.attack_attach_choice >= 0 || p.attack_reanimate_choice >= 0 || p.attack_choose_mode_choice >= 0 || p.attack_destroy_choice >= 0 || p.combat_dig_choice >= 0 || p.trigger_ext_choice >= 0
                 || p.saga_target_choice >= 0 || p.grace_choice >= 0 || p.upkeep_gy_reanimate_choice >= 0
                 || p.demon_trigger_choice >= 0 || p.saga_ch1_choice != -1
                 || !p.sac_pins.empty()) { continue; }
@@ -113883,7 +113983,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                             || p.fling_victim_choice != -1 || p.tectonic_mode_choice >= 0
                             || p.tectonic_keep_choice >= 0
                             || p.bruna_gather_choice >= 0 || p.combat_aura_swap_choice >= 0
-                            || p.attack_attach_choice >= 0 || p.attack_reanimate_choice >= 0 || p.attack_choose_mode_choice >= 0 || p.combat_dig_choice >= 0 || p.trigger_ext_choice >= 0
+                            || p.attack_attach_choice >= 0 || p.attack_reanimate_choice >= 0 || p.attack_choose_mode_choice >= 0 || p.attack_destroy_choice >= 0 || p.combat_dig_choice >= 0 || p.trigger_ext_choice >= 0
                             || p.saga_target_choice >= 0 || p.grace_choice >= 0 || p.upkeep_gy_reanimate_choice >= 0 || p.demon_trigger_choice >= 0
                             || p.saga_ch1_choice != -1
                             || !p.sac_pins.empty()) { continue; }
@@ -114178,7 +114278,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     || p.fling_victim_choice != -1 || p.tectonic_mode_choice >= 0
                     || p.tectonic_keep_choice >= 0
                     || p.bruna_gather_choice >= 0 || p.combat_aura_swap_choice >= 0
-                    || p.attack_attach_choice >= 0 || p.attack_reanimate_choice >= 0 || p.attack_choose_mode_choice >= 0 || p.combat_dig_choice >= 0 || p.trigger_ext_choice >= 0
+                    || p.attack_attach_choice >= 0 || p.attack_reanimate_choice >= 0 || p.attack_choose_mode_choice >= 0 || p.attack_destroy_choice >= 0 || p.combat_dig_choice >= 0 || p.trigger_ext_choice >= 0
                     || p.saga_target_choice >= 0 || p.grace_choice >= 0 || p.upkeep_gy_reanimate_choice >= 0 || p.demon_trigger_choice >= 0 || p.saga_ch1_choice != -1
                     || !p.sac_pins.empty() || p.tapmode_choice != 0
                     || p.freshmode_choice != 0) { continue; }
@@ -115095,7 +115195,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 && p.vial_charge_choice == -1 && p.fling_victim_choice == -1
                 && p.tectonic_mode_choice == -1 && p.tectonic_keep_choice == -1
                 && p.bruna_gather_choice == -1 && p.combat_aura_swap_choice == -1
-                && p.attack_attach_choice == -1 && p.attack_reanimate_choice == -1 && p.attack_choose_mode_choice == -1
+                && p.attack_attach_choice == -1 && p.attack_reanimate_choice == -1 && p.attack_choose_mode_choice == -1 && p.attack_destroy_choice == -1
                 && p.combat_dig_choice == -1 && p.trigger_ext_choice == -1
                 && p.freshmode_choice == 0 && p.tapmode_choice == 0 && p.dig_choice == -1
                 && !p.soulbond_decline && p.land_search_pins.empty()
@@ -115901,7 +116001,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     || p.vial_charge_choice >= 0 || p.fling_victim_choice != -1
                     || p.tectonic_mode_choice >= 0 || p.tectonic_keep_choice >= 0
                     || p.bruna_gather_choice >= 0 || p.combat_aura_swap_choice >= 0
-                    || p.attack_attach_choice >= 0 || p.attack_reanimate_choice >= 0 || p.attack_choose_mode_choice >= 0 || p.combat_dig_choice >= 0 || p.trigger_ext_choice >= 0 || p.saga_target_choice >= 0 || p.grace_choice >= 0 || p.upkeep_gy_reanimate_choice >= 0 || p.demon_trigger_choice >= 0 || p.saga_ch1_choice != -1
+                    || p.attack_attach_choice >= 0 || p.attack_reanimate_choice >= 0 || p.attack_choose_mode_choice >= 0 || p.attack_destroy_choice >= 0 || p.combat_dig_choice >= 0 || p.trigger_ext_choice >= 0 || p.saga_target_choice >= 0 || p.grace_choice >= 0 || p.upkeep_gy_reanimate_choice >= 0 || p.demon_trigger_choice >= 0 || p.saga_ch1_choice != -1
                     || p.freshmode_choice != 0 || p.tapmode_choice != 0 || p.dig_choice != -1
                     || p.soulbond_decline || p.fb_hold_choice >= 0)
                 { continue; }
@@ -115976,7 +116076,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 && p.vial_charge_choice == -1 && p.fling_victim_choice == -1
                 && p.tectonic_mode_choice == -1 && p.tectonic_keep_choice == -1
                 && p.bruna_gather_choice == -1 && p.combat_aura_swap_choice == -1
-                && p.attack_attach_choice == -1 && p.attack_reanimate_choice == -1 && p.attack_choose_mode_choice == -1 && p.combat_dig_choice == -1 && p.trigger_ext_choice == -1 && p.freshmode_choice == 0 && p.tapmode_choice == 0
+                && p.attack_attach_choice == -1 && p.attack_reanimate_choice == -1 && p.attack_choose_mode_choice == -1 && p.attack_destroy_choice == -1 && p.combat_dig_choice == -1 && p.trigger_ext_choice == -1 && p.freshmode_choice == 0 && p.tapmode_choice == 0
                 && !p.soulbond_decline;
         };
         std::vector<TurnSolver::Plan> extra;
@@ -118570,6 +118670,7 @@ static void PlanDomCensus(const std::vector<TurnSolver::Plan>& all)
             add(pl.bruna_gather_choice); add(pl.combat_aura_swap_choice); add(pl.attack_attach_choice);
             add(pl.attack_reanimate_choice); add(pl.attack_choose_mode_choice); add(pl.combat_dig_choice);
             add(pl.trigger_ext_choice);   // P1b / P18 trigger-pin extension
+            add(pl.attack_destroy_choice);   // W1-7 Leveler
             add(pl.ponder_choice); add(pl.discard_choice); add(pl.vial_charge_choice);
             add(pl.putback_choice); add(pl.putback_group);
             add(pl.etbcounter_choice); add(pl.sweep_choice); add(pl.le_fire_choice);
@@ -118856,6 +118957,7 @@ static std::string PbVerifyFieldDiff(const TurnSolver::Plan& a, const TurnSolver
     if (!(a.attack_attach_choice == b.attack_attach_choice)) { d += " attack_attach_choice"; }
     if (!(a.attack_reanimate_choice == b.attack_reanimate_choice)) { d += " attack_reanimate_choice"; }
     if (!(a.attack_choose_mode_choice == b.attack_choose_mode_choice)) { d += " attack_choose_mode_choice"; }
+    if (!(a.attack_destroy_choice == b.attack_destroy_choice)) { d += " attack_destroy_choice"; }
     if (!(a.combat_dig_choice == b.combat_dig_choice)) { d += " combat_dig_choice"; }
     if (!(a.trigger_ext_choice == b.trigger_ext_choice)) { d += " trigger_ext_choice"; }
     if (!(a.horizon_leaf == b.horizon_leaf)) { d += " horizon_leaf"; }
@@ -122093,6 +122195,8 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
         }
         if (state.scripted_attack_choose_mode != -1)   // Elder Gargaroth's mode pin, value-gated
         { mix(0x6A26C000ull + static_cast<std::uint64_t>(static_cast<std::uint16_t>(state.scripted_attack_choose_mode))); }
+        if (state.scripted_attack_destroy != -1)   // W1-7 Cityscape Leveler's attack-target pin, value-gated
+        { mix(0x1E7E1D0000ull + static_cast<std::uint64_t>(static_cast<std::uint32_t>(state.scripted_attack_destroy))); }
         if (state.scripted_combat_dig != -1)   // Garruk's Harbinger's dig-rank pin, value-gated
         { mix(0xC0D16A00ull + static_cast<std::uint64_t>(static_cast<std::uint32_t>(state.scripted_combat_dig))); }
         if (state.scripted_trigger_ext != -1)   // P1b destroy ordinals 1..4 + P18 Monument cleanup ranks, value-gated
@@ -127144,7 +127248,9 @@ static TranspositionTable::Key BuildDedupKeyBeforeLandSearchPins(const GameState
                               // + Elder Gargaroth's packed modes (Beasts C, 2026-11-21), the next LAST slot.
                               state.scripted_attack_choose_mode,
                               // + Garruk's Harbinger's packed dig ranks (Beasts D, 2026-11-21), the next LAST slot.
-                              state.scripted_combat_dig };
+                              state.scripted_combat_dig,
+                              // + W1-7 Cityscape Leveler's packed attack-target ranks, the next LAST slot.
+                              state.scripted_attack_destroy };
         for (int i = 0; i < static_cast<int>(sizeof(cpins) / sizeof(cpins[0])); ++i)
         {
             if (cpins[i] != -1)
@@ -158497,6 +158603,8 @@ void TurnSolver::WritePostApplyStatePins(GameState& s, const Plan& p)
     if (p.attack_reanimate_choice >= 0) { s.scripted_attack_reanimate = p.attack_reanimate_choice; }
     // Elder Gargaroth's packed attack-trigger modes, at declare-attackers.
     if (p.attack_choose_mode_choice >= 0) { s.scripted_attack_choose_mode = static_cast<std::int16_t>(p.attack_choose_mode_choice); }
+    // W1-7 Cityscape Leveler's packed attack-target ranks, at declare-attackers.
+    if (p.attack_destroy_choice >= 0) { s.scripted_attack_destroy = static_cast<std::int32_t>(p.attack_destroy_choice); }
     // Garruk's Harbinger's packed combat-dig ranks, at combat damage.
     if (p.combat_dig_choice >= 0) { s.scripted_combat_dig = static_cast<std::int32_t>(p.combat_dig_choice); }
     // The trigger-pin extension (P1b destroy ordinals 1..4 at combat damage, P18 Monument ranks at the cleanup).

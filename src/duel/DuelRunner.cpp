@@ -3942,6 +3942,7 @@ static void ClearPrivatePins(GameState& s)
     s.scripted_trigger_ext = kFresh.scripted_trigger_ext;   // P1b / P18 trigger-pin extension
     s.scripted_upkeep_gy_reanimate = kFresh.scripted_upkeep_gy_reanimate;
     s.scripted_attack_choose_mode = kFresh.scripted_attack_choose_mode;
+    s.scripted_attack_destroy = kFresh.scripted_attack_destroy;   // W1-7 Leveler
     // These containers are also private plan choices. The split scalar patch skips them,
     // so retaining them in the in-process NC model makes the two responder models differ.
     s.scripted_mihail_pay_choice.Clear();

@@ -711,6 +711,7 @@ void GameEngine::UntapStep(GameState& state)
     state.scripted_attack_attach = -1;  // searched Raubahn attack attach (same lockstep)
     state.scripted_attack_reanimate = -1;  // searched Thunderkin Awakener return (same lockstep)
     state.scripted_attack_choose_mode = -1;  // searched Elder Gargaroth mode (same lockstep)
+    state.scripted_attack_destroy = -1;      // W1-7 searched Cityscape Leveler attack target (same lockstep)
     state.scripted_combat_dig = -1;     // searched Garruk's Harbinger dig rank (same lockstep)
     state.scripted_trigger_ext = -1;    // P1b destroy ordinals 1..4 + P18 Monument cleanup ranks (same lockstep)
     state.scripted_fb_hold = -1;        // searched banked-hold rank (MTG_FB_HOLD_SEARCHED; same lockstep)
@@ -1993,6 +1994,15 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // helper). Deck-gated inert.
     if (ApplyAttackChooseOneTriggers(state, state.active_player_index, atk_idx,
                                      duelhook::t_priority != nullptr ? &choose_triggers : nullptr))
+    {
+        m_ai.DropCommittedLineForCtrlInject();
+        duelhook::RefindAttackers(state, declaration_nums, original_declared_n, atk_idx, declared_n);
+    }
+    if (duelhook::TurnOver()) { return; }
+    // W1-7 Cityscape Leveler's attack trigger: same CR 508.4 point, the searched GameState::scripted_attack_destroy pin
+    // (the human is asked). Mirrors TurnSolver's SimulateOneCombat (lockstep, ONE shared helper; it repairs atk_idx).
+    // Deck-gated inert. No duel response window (disclosed in the helper).
+    if (FireLevelerAttackTriggers(state, state.active_player_index, atk_idx, /*live=*/true))
     {
         m_ai.DropCommittedLineForCtrlInject();
         duelhook::RefindAttackers(state, declaration_nums, original_declared_n, atk_idx, declared_n);

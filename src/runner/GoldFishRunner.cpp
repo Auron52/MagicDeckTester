@@ -2126,6 +2126,8 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                 if (const std::uint8_t cb = CtlLayerBits(d->params); cb != 0) { ctl_layers |= cb; type_statics = true; }   // P15
                 if (d->params.exile_self_on_any_cast_or_attack_return_next_end_step)   // W1-7: Norin (no type statics)
                 { ctl_layers |= GameState::kCtlNorinWatch; }
+                if (d->params.attack_trigger_destroy_nonland_up_to_one)   // W1-7: Cityscape Leveler's attack trigger
+                { ctl_layers |= GameState::kCtlLevelerAttack; }
                 act_statics |= ActStaticBits(d->params);   // P16
                 if (d->params.dragon_ping_on_enter)           { dragon_ping = true; }
                 if (IsSacManaOutlet(d->params))               { sac_mana_outlet = true; }

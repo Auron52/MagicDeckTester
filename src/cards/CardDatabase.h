@@ -5979,8 +5979,9 @@ struct CardParams
     //       worlds) after the Hullbreaker / Brinelin bounces, one per-instance digit of Plan::cast_trigger_target_choice
     //       (the Raggadragga / Hullbreaker machinery): DECLINE + one option per identity class of targetable nonland
     //       permanents, either side (FireLevelerTriggerInstance). Not on unearth (an activation, not a cast).
-    //   attack_trigger_destroy_nonland_up_to_one -- the ATTACK half. PARSED, NOT YET FIRED (owed: a Gargaroth-shape
-    //       searched combat axis; see logs/control-decks/w1-7-handoff.md). A no-op, never an unsearched default.
+    //   attack_trigger_destroy_nonland_up_to_one -- the ATTACK half: FireLevelerAttackTriggers at declare-attackers in
+    //       both worlds, its own searched pin (Plan::attack_destroy_choice -> GameState::scripted_attack_destroy), the
+    //       same option list and resolution as the cast half. Fires for an unearthed Leveler too.
     //   destroyed_controller_creates_powerstone  -- the rider: the TARGET's controller creates a TAPPED Powerstone when
     //       the trigger resolves with its target still legal, destroyed or not (indestructible, a regeneration shield).
     bool cast_trigger_destroy_nonland_up_to_one   = false;
