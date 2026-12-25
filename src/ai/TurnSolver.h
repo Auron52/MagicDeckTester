@@ -3699,6 +3699,14 @@ public:
     static bool BatchPrepayMainCasts(GameState& state, const std::vector<Action>& acts,
                                      bool mint_prefix = false, bool hand_demand = false,
                                      bool allow_partial = false);
+    // STRICT REVEAL COSTS IN A FIXED ORDER (duel sweep 2 N1; Silvergill Adept's plain cast): the indices of `acts`,
+    // walked in vector order from the active player's hand, whose reveal finds no other card of the subtype left at
+    // its position -- conservatively (nothing before it can refill the hand). RevealFeasiblePrepayActs is `acts`
+    // without them (`acts` itself when none): the whole-turn prepay of an EXPLICIT-order plan (Plan::searched_order)
+    // must not tap for a cast the apply will refuse. Both apply worlds call it at the same point (lockstep).
+    static void RevealStrandedCasts(const GameState& state, const std::vector<Action>& acts, std::vector<int>& out);
+    static const std::vector<Action>& RevealFeasiblePrepayActs(const GameState& state, const std::vector<Action>& acts,
+                                                               std::vector<Action>& scratch);
     static bool IsPreTrickPut(const std::vector<Action>& acts, const Action& put);
     // DOUBLER AFTER EXALTED (MTG_DOUBLER_AFTER_EXALTED, USER 2026-11-13; GameState::dbl_defer_* note):
     // the CR 500.4 half. Called by BOTH plan appliers (ApplyPlanDirect, the executor's TakeTurn) at the
