@@ -1046,7 +1046,8 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                 {
                     (void)PerformLookTakeDig(state, entry.controller_index, def.params.cast_dig_count,
                                              def.params.cast_dig_types, /*max_mv=*/-1, def.card.m_name.str(), nullptr,
-                                             def.params.cast_dig_bottom_random);
+                                             def.params.cast_dig_bottom_random,
+                                             def.params.cast_dig_mandatory);   // W1-6 Impulse: a mandatory take
                 }
                 // P2 destroy all (Wrath of God, Day of Judgment, Jokulhaups, Ruination): the shared resolver with the
                 // cast's pre-float pin ("DF"/"DN" on entry.tutor_target). Rollout twin in apply_one beside its Calming
