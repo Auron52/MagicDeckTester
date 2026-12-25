@@ -334,7 +334,10 @@ const ForecastTurn* Walk::Events(const ForecastTurn& ft, const CtrSource& src, T
                 const std::vector<int> key(chain.begin() + 1, chain.end());
                 const std::vector<ForecastTurn>& alt = src.ctr->Turns(key);
                 const std::size_t ki = static_cast<std::size_t>(src.k - 1);
-                if (ki < alt.size() && i < alt[ki].events.size() && alt[ki].events[i].countered == 1 + dest)
+                // The replay reproduced this turn up to this spell (common random numbers): its event i is this card,
+                // countered. Anything else (a replay that diverged earlier) keeps the struck model.
+                if (ki < alt.size() && i < alt[ki].events.size() && alt[ki].events[i].countered == 1 + dest
+                    && alt[ki].events[i].card.m_name == ev.card.m_name)
                 {
                     s_.duel_fc_ctr = std::move(chain);
                     cur = &alt[ki];
@@ -417,17 +420,18 @@ void Walk::EndStep()
         }
         // H4 playout rule: the offered action of the highest mana value (ties: menu order).
         int policy = 0, best = -1;
-        for (std::size_t k = 0; k < keep.size(); ++k)
+        for (std::size_t q = 0; q < keep.size(); ++q)
         {
-            const Option& o = *keep[k];
+            const Option& o = *keep[q];
             const int mv = o.spell_def != nullptr ? o.spell_def->card.m_mana_cost.ManaValue() : 0;
-            if (mv > best) { policy = static_cast<int>(k) + 1; best = mv; }
+            if (mv > best) { policy = static_cast<int>(q) + 1; best = mv; }
         }
         const int rank = Decide(1 + static_cast<int>(keep.size()), policy, duelhook::ReactPoint::End);
         if (rank == 0) { return; }
         Apply(*keep[static_cast<std::size_t>(rank - 1)], t);
     }
 }
+
 bool HoldWindowEotOn()
 {
     static const bool on = EnvOn("MTG_DUEL_HOLD_WINDOW_EOT");   // DEFAULT OFF (DuelHold.h)
