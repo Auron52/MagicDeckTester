@@ -44,7 +44,15 @@ bool LeaveCasting(GameState& g, int p, int number, int dest)
         pl.casting.erase(pl.casting.begin() + static_cast<std::ptrdiff_t>(i));
         switch (dest)
         {
-            case kGraveyard: pl.graveyard.push_back(std::move(c)); break;
+            case kGraveyard:
+                // W3 review: as ctrlinject::MoveCounteredSpell sends a countered spell there -- the graveyard-shuffle
+                // replacement and the graveyard-entry triggers apply to a card leaving the exchange's stack too.
+                if (!MaybeReplaceGraveyardWithLibraryShuffle(g, p, c))
+                {
+                    pl.graveyard.push_back(c);
+                    FireGraveyardEntryTriggers(g, p, c);
+                }
+                break;
             case kHand:
                 // It was on the stack: both players saw it (a Remanded card is public knowledge, nc_known).
                 if (duelhook::t_track_public) { c.m_public_known = true; }
@@ -279,7 +287,13 @@ void Exchange::Apply(GameState& x, GameState* y, Node& n, const Cand& c)
 
 void Exchange::PushYOp(GameState* y, Node& n, YOp op)
 {
-    if (y != nullptr && lim_.track_owner) { sp_.ApplyOwner(*y, op); }
+    if (y != nullptr && lim_.track_owner)
+    {
+        // W3 review: the tracked Y state is always a COPY (Y's real state takes the ops on its own thread later), also
+        // on the real path -- its reveals, events and human choosers are never the real game's.
+        RevealLogPause pause;
+        sp_.ApplyOwner(*y, op);
+    }
     n.yops.push_back(std::move(op));
 }
 
