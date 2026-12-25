@@ -106,6 +106,13 @@ PARAM_RULES = [
      r"|^etb_destroy_artifact_enchantment(_optional|_land)?$|^remove_counter_destroy_art_ench_cost$"
      r"|^sac_outlet_destroy_artifact_enchantment_optional$", TRUTHY, "removal", "art_ench", "primary",
      "destroy artifact / enchantment"),
+    # P1b typed destroy-target route (2026-12-25): the activations and combat triggers.
+    (r"^sac_self_destroy_art_ench_cost$|^destroy_noncreature_artifact_mv_x_cost$", TRUTHY, "removal", "art_ench",
+     "primary", "activated: destroy target artifact / enchantment (Sylvok Replica, Gorilla Shaman)"),
+    (r"^combat_damage_self_destroy_art_ench_of_player$", TRUTHY, "removal", "art_ench", "trigger",
+     "combat damage to a player: may destroy their artifact / enchantment (Trygon Predator)"),
+    (r"^equip_combat_damage_player_destroy_pw_artifact$", TRUTHY, "removal", "", "trigger",
+     "equipped creature's combat damage: destroy up to one planeswalker and one artifact (Sword of Sinew and Steel)"),
     # P1a typed destroy-target route (2026-12-24): one key, a list of types -- each type family is its own finding.
     (r"^destroy_target_types$", lambda v: isinstance(v, list) and ("Artifact" in v or "Enchantment" in v),
      "removal", "art_ench", "primary", "destroy target artifact / enchantment (typed destroy)"),
@@ -154,6 +161,11 @@ PARAM_RULES = [
     # land destruction
     (r"^sac_outlet_destroy_nonbasic_land$|^etb_destroy_nonbasic_land_optional$", TRUTHY, "land_destruction", "",
      "primary", "destroy a nonbasic land"),
+    # P1b typed destroy-target route (2026-12-25): Strip Mine / Wasteland's {T}-sacrifice, Deus of Calamity's trigger.
+    (r"^tap_sac_destroy_land$", TRUTHY, "land_destruction", "", "primary",
+     "{T}, sacrifice this land: destroy target (nonbasic) land (Strip Mine / Wasteland)"),
+    (r"^damage_to_opponent_min_destroy_land$", TRUTHY, "land_destruction", "", "trigger",
+     "6+ damage to an opponent: destroy target land that player controls (Deus of Calamity)"),
     # tax / lock pieces
     (r"^noncreature_spell_tax$", TRUTHY, "tax", "", "primary", "opponents' noncreature spells cost more"),
     (r"^hinata_cost_reducer$", TRUTHY, "tax", "", "incidental",

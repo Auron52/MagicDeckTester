@@ -4502,6 +4502,41 @@
    }
   },
   {
+   "name": "Strip Mine",
+   "mana_cost": "",
+   "types": [
+    "Land"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "{T}: Add {C}.\n{T}, Sacrifice this land: Destroy target land. [Mana: basic_land producing {C}. LAND DESTRUCTION: tap_sac_destroy_land -> PermAbilityMode::SacDestroyLand, a {T} ability sharing the {T} with the mana ability; legal set = every land on EITHER side. The TARGET is SEARCHED (P1b, the typed destroy-target route): one ActivatePermAbility variant per identity class of legal target (DestroyTargetClassReps; DecisionProvider::DestroyTargetOptions restricts / orders -- the root's S13 prune drops our own permanents unless MTG_UNPRUNE=counterdestroy; duel land order: the opponent's only source of a colour first, then a nonbasic utility land, then an untapped land, the rest after -- a provider ORDER, never a prune), carried on Action::sac_victim_id and re-checked on resolution (CR 608.2b), executor and rollout lockstep (ResolveActivatedDestroy). The sacrifice is a COST: targeting this land itself is legal but fizzles (it is gone at resolution, CR 608.2b), so that dominated variant is not offered. Either main; the casts' payment holds it back when a plan carries the activation. Against the goldfish opponent the targets are the real lands it plays (OpponentDeckPool; never invented), and a deck holding it counts as one that may lock the opponent (GoldFishRunner::DeckMayLockOpponent, the free-turn trait). A copy made an Island (Harbinger) loses the ability (CR 305.7). DEFERRED: the duel's OPPONENT-TURN windows (destroying a land in response or at the end of the opponent's turn) -- a new responder option family; the human-play target is a plan variant (one per legal land), not a resolution prompt.]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "C"
+    ],
+    "tap_sac_destroy_land": true
+   }
+  },
+  {
+   "name": "Wasteland",
+   "mana_cost": "",
+   "types": [
+    "Land"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "{T}: Add {C}.\n{T}, Sacrifice this land: Destroy target nonbasic land. [Mana: basic_land producing {C}. LAND DESTRUCTION: tap_sac_destroy_land + tap_sac_destroy_land_nonbasic_only -> PermAbilityMode::SacDestroyLand; legal set = every land WITHOUT the Basic supertype on either side (a snow-covered basic is basic; a shock or fetchland is not). The TARGET is SEARCHED (P1b, the typed destroy-target route): one ActivatePermAbility variant per identity class of legal target (DestroyTargetClassReps; DecisionProvider::DestroyTargetOptions restricts / orders -- the root's S13 prune drops our own permanents unless MTG_UNPRUNE=counterdestroy; duel land order: the opponent's only source of a colour first, then a nonbasic utility land, then an untapped land, the rest after -- a provider ORDER, never a prune), carried on Action::sac_victim_id and re-checked on resolution (CR 608.2b), executor and rollout lockstep (ResolveActivatedDestroy). The sacrifice is a COST: targeting this land itself is legal but fizzles (it is gone at resolution, CR 608.2b), so that dominated variant is not offered. Either main; the casts' payment holds it back when a plan carries the activation. Against the goldfish opponent the targets are the real lands it plays (OpponentDeckPool; never invented), and a deck holding it counts as one that may lock the opponent (GoldFishRunner::DeckMayLockOpponent, the free-turn trait). A copy made an Island (Harbinger) loses the ability (CR 305.7). DEFERRED: the duel's OPPONENT-TURN windows (destroying a land in response or at the end of the opponent's turn) -- a new responder option family; the human-play target is a plan variant (one per legal land), not a resolution prompt.]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "C"
+    ],
+    "tap_sac_destroy_land": true,
+    "tap_sac_destroy_land_nonbasic_only": true
+   }
+  },
+  {
    "name": "Hunted Phantasm",
    "mana_cost": "{1}{U}{U}",
    "types": [
@@ -5867,6 +5902,28 @@
     "is_equipment": true,
     "equip_cost_generic": 1,
     "equip_power_bonus": 2
+   }
+  },
+  {
+   "name": "Sword of Sinew and Steel",
+   "mana_cost": "{3}",
+   "types": [
+    "Artifact"
+   ],
+   "subtypes": [
+    "Equipment"
+   ],
+   "keywords": [
+    "Equip"
+   ],
+   "oracle_text": "Equipped creature gets +2/+2 and has protection from black and from red.\nWhenever equipped creature deals combat damage to a player, destroy up to one target planeswalker and up to one target artifact.\nEquip {2} [MODELLED (P1b): is_equipment, equip {2}, +2/+2 (equip_power_bonus / equip_tough_bonus). TRIGGER equip_combat_damage_player_destroy_pw_artifact -- fired from both damage-step shapes of the shared combat core when the equipped creature connects (FireCombatDamageDestroy). Legal sets = every planeswalker and every artifact on EITHER side (the Sword itself included). THE CHOICE IS SEARCHED: CombatDestroyMenu = (planeswalker class or none) x (artifact class or none), \"none, none\" LAST, the main phase fanning each plan over its ranks on bits 12-15 of the combat-time pin; the root's S13 prune keeps our own permanents out unless MTG_UNPRUNE=counterdestroy. ONE pinned ordinal per combat (a second destroy trigger takes the provider's front, counted). The two targets are destroyed together (one event). [DEFERRED -- PROTECTION FROM BLACK AND FROM RED is NOT modelled: the engine's protection test reads the creature's own card, not an equipment grant, so the equipped creature can still be targeted / damaged / enchanted / blocked by black and red sources. Inert against the goldfish opponent (no targeting, no blocks); relevant in the duel only. PROVISIONAL deferral.]]",
+   "template": "custom",
+   "parameters": {
+    "is_equipment": true,
+    "equip_cost_generic": 2,
+    "equip_power_bonus": 2,
+    "equip_tough_bonus": 2,
+    "equip_combat_damage_player_destroy_pw_artifact": true
    }
   },
   {
@@ -12253,6 +12310,85 @@
    "template": "custom",
    "parameters": {
     "etb_destroy_artifact_enchantment_land": true
+   }
+  },
+  {
+   "name": "Gorilla Shaman",
+   "mana_cost": "{R}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Ape",
+    "Shaman"
+   ],
+   "keywords": [],
+   "power": 1,
+   "toughness": 1,
+   "oracle_text": "{X}{X}{1}: Destroy target noncreature artifact with mana value X. [MODELLED (P1b): destroy_noncreature_artifact_mv_x_cost {1} -> PermAbilityMode::DestroyArtifactMvX, no {T} (usable the turn it enters, repeatable while mana lasts). X IS SEARCHED THROUGH THE TARGET: one variant per identity class of legal NONCREATURE artifact (either side; the root's S13 prune drops our own unless MTG_UNPRUNE=counterdestroy), each priced {X}{X}{1} with X = that artifact's mana value ({X} in its cost counts 0, CR 202.3e) and re-priced at activation in both worlds (GorillaShamanCostNow; an activation-cost reducer applies). Only the X that names a legal target is offered: any other X fizzles for nothing. Resolution re-checks the target's type and mana value (CR 608.2b). Against the goldfish opponent the targets are its real artifact lands (Ancient Den, Tree of Tales: MV 0, cost {1}). DEFERRED: instant-speed activation on the opponent's turn (a responder option family).]",
+   "template": "custom",
+   "parameters": {
+    "destroy_noncreature_artifact_mv_x_cost": "{1}"
+   }
+  },
+  {
+   "name": "Sylvok Replica",
+   "mana_cost": "{3}",
+   "types": [
+    "Artifact",
+    "Creature"
+   ],
+   "subtypes": [
+    "Shaman"
+   ],
+   "keywords": [],
+   "power": 1,
+   "toughness": 3,
+   "oracle_text": "{G}, Sacrifice this creature: Destroy target artifact or enchantment. [MODELLED (P1b): sac_self_destroy_art_ench_cost {G} -> PermAbilityMode::SacDestroyTarget, no {T} (usable the turn it enters). The TARGET is SEARCHED: one variant per identity class of legal artifact or enchantment, either side, never the Replica itself (it is sacrificed as a COST, CR 602.2c -- targeting itself is legal but fizzles, a dominated variant that is not offered); the root's S13 prune drops our own unless MTG_UNPRUNE=counterdestroy. The sacrifice fires its dies watchers before the destroy resolves. Re-checked on resolution (CR 608.2b), executor and rollout lockstep. DEFERRED: instant-speed activation (in response / on the opponent's turn).]",
+   "template": "custom",
+   "parameters": {
+    "sac_self_destroy_art_ench_cost": "{G}"
+   }
+  },
+  {
+   "name": "Trygon Predator",
+   "mana_cost": "{1}{G}{U}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Beast"
+   ],
+   "keywords": [
+    "Flying"
+   ],
+   "power": 2,
+   "toughness": 3,
+   "oracle_text": "Flying\nWhenever this creature deals combat damage to a player, you may destroy target artifact or enchantment that player controls. [MODELLED (P1b): combat_damage_self_destroy_art_ench_of_player -- fired from both damage-step shapes of the shared combat core (FireCombatDamageDestroy). Legal set = the DAMAGED player's artifacts and enchantments. THE CHOICE IS SEARCHED, the decline included (\"you may\" is a variant, not a fold -- destroying an opposing artifact is not proven to dominate): CombatDestroyMenu lists one option per identity class (provider restricts / orders) then the decline, and the main phase fans each plan over its ranks on bits 12-15 of the combat-time pin. ONE pinned ordinal per combat: a second destroy trigger in the same combat takes the provider's front (counted, disclosed). Against the goldfish opponent the targets are its real artifact lands. Human play: the `dig` '(may destroy)' modal; -1 declines.]",
+   "template": "custom",
+   "parameters": {
+    "combat_damage_self_destroy_art_ench_of_player": true
+   }
+  },
+  {
+   "name": "Deus of Calamity",
+   "mana_cost": "{R/G}{R/G}{R/G}{R/G}{R/G}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Spirit",
+    "Avatar"
+   ],
+   "keywords": [
+    "Trample"
+   ],
+   "power": 6,
+   "toughness": 6,
+   "oracle_text": "Trample\nWhenever this creature deals 6 or more damage to an opponent, destroy target land that player controls. [MODELLED (P1b): damage_to_opponent_min_destroy_land 6 -- fired from both damage-step shapes of the shared combat core when ONE combat-damage event of this creature deals 6+ to the opponent (FireCombatDamageDestroy; first-strike and regular steps are separate events). MANDATORY: legal set = that player's lands; with none the trigger is removed (CR 603.3d). THE TARGET IS SEARCHED: one option per identity class (provider order: the only source of a colour first, then a nonbasic utility land, then an untapped land), the main phase fanning each plan over the ranks on bits 12-15 of the combat-time pin; ONE pinned ordinal per combat (a second destroy trigger takes the provider's front, counted). A deck holding it counts as one that may lock the opponent (GoldFishRunner::DeckMayLockOpponent, the free-turn trait). Hybrid {R/G}: real either-colour pips. [PARTIAL: noncombat damage of 6+ (a fight / a damage-redirect) does not fire it -- no card in its decks makes the Deus deal noncombat damage. PROVISIONAL deferral.] Human play: the board-click `target` over every legal land.]",
+   "template": "custom",
+   "parameters": {
+    "damage_to_opponent_min_destroy_land": 6
    }
   },
   {

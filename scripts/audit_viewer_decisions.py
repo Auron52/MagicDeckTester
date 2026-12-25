@@ -732,6 +732,23 @@ MANIFEST = {
     # 2026-11-11): the TARGET is a main_phase plan VARIANT (one activation per legal target under human
     # play, `destroy_target` on the action; the Nylea/TargetPump shape).
     "remove_counter_destroy_art_ench_cost": ("main_phase", truthy),
+    # P1b typed destroy-target route (2026-12-25): Strip Mine / Wasteland's "{T}, Sacrifice this land: Destroy target
+    # (nonbasic) land", Sylvok Replica's "{G}, Sacrifice: destroy target artifact or enchantment" and Gorilla Shaman's
+    # "{X}{X}{1}: destroy target noncreature artifact with mana value X" -- the TARGET (and Gorilla's X, fixed by it)
+    # is a main_phase plan VARIANT: one ActivatePermAbility per legal target under human play (`destroy_target` on
+    # the action), per identity class autonomously.
+    "tap_sac_destroy_land":                   ("main_phase", truthy),
+    "sac_self_destroy_art_ench_cost":         ("main_phase", truthy),
+    "destroy_noncreature_artifact_mv_x_cost": ("main_phase", truthy),
+    # P1b combat triggers: Trygon Predator's "you may destroy target artifact or enchantment that player controls" and
+    # Sword of Sinew and Steel's "destroy up to one target planeswalker and up to one target artifact" ask the `dig`
+    # "(may destroy)" modal at resolution (-1 = none; the Sword asks once per kind); Deus of Calamity's MANDATORY
+    # "destroy target land that player controls" is the `target` board-click (loyalty-chooser shape). Fired by
+    # FireCombatDamageDestroy in both damage-step shapes; autonomous play ranks the menu (the destroy field of
+    # Plan::combat_dig_choice).
+    "combat_damage_self_destroy_art_ench_of_player":  ("dig",    truthy),
+    "equip_combat_damage_player_destroy_pw_artifact": ("dig",    truthy),
+    "damage_to_opponent_min_destroy_land":            ("target", positive),
     # ---- Beasts E (2026-11-21): Migloz, Maze Crusher ----
     # "{2}, Remove two oil counters: +2/+2" -- routed OUT of the combat converter and INTO a searched main-phase
     # ActivatePump (mode 7), one plan variant per activation count K (the Resplendent Angel shape). The human picks
@@ -1279,6 +1296,7 @@ INERT_PARAMS = {
     "destroy_target_nonbasic_damage_controller": "Molten Rain -- the mandatory 2 damage to a nonbasic land's controller, no choice",
     "destroy_target_damage_controller_gy_lands": "Roiling Terrain -- the mandatory damage to the land's controller, fixed by its graveyard, no choice",
     "destroy_target_no_regenerate": "Pillage -- 'It can't be regenerated', a rules property (inert until the P9 regeneration shield), no choice",
+    "tap_sac_destroy_land_nonbasic_only": "Wasteland -- 'nonbasic', a legality filter on tap_sac_destroy_land's searched target (main_phase), no choice of its own",
     "kicker_is_buyback": "Shattering Pulse -- marks the kicker face as a buyback (the card returns to hand on resolution); WHETHER to pay it is kicker_cost's main_phase variant, no choice of its own",
     # Wizards (W1-1, 2026-12-24).
     "cast_copy_permanent_spell_subtypes": "Archmage of Echoes -- the mandatory cast copy (no 'may', no target); a copied legend's keep is the `legend_keep` decision (LegendKeepPick), the copy's own ETB choices are that card's",
@@ -2579,6 +2597,19 @@ STATE_GATED_TYPES = {
         "battlefield (Brinelin: MV >= 6); a short forward sweep can cast the 7-8 drop without reaching that later "
         "state. Pinned by test/unit/test_sea_bounce.cpp 'human play -- the full legal set (both sides) and (no "
         "target) declines'.",
+    ("combat_damage_self_destroy_art_ench_of_player", "dig"):
+        "Trygon Predator asks only when it CONNECTS while the damaged player controls an artifact or enchantment -- "
+        "against the goldfish opponent only its artifact lands (Ancient Den, Tree of Tales), so a short forward sweep "
+        "rarely reaches it. Pinned by test/unit/test_ctl_p1b.cpp 'P1b Trygon: human play sees every legal target, "
+        "-1 declines'.",
+    ("equip_combat_damage_player_destroy_pw_artifact", "dig"):
+        "Sword of Sinew and Steel asks only when the equipped creature CONNECTS while a planeswalker or artifact is on "
+        "the battlefield (a sideboard Equipment: cast, equipped and connecting is several turns deep). Pinned by "
+        "test/unit/test_ctl_p1b.cpp 'P1b Sword: human play asks once per kind'.",
+    ("damage_to_opponent_min_destroy_land", "target"):
+        "Deus of Calamity asks only when ONE damage event of it deals 6+ to the opponent while that player controls two "
+        "or more lands (a single land is not prompted) -- a 5-drop attacking, rarely reached by a short sweep. Pinned "
+        "by test/unit/test_ctl_p1b.cpp 'P1b Deus: human play picks from every legal land'.",
     ("combat_damage_self_proliferate", "dragon"):
         "Bloated Contaminator asks only when it CONNECTS (combat damage to the opponent) and something then has a "
         "counter -- always true after its own toxic poison, but a short forward sweep rarely reaches an attack with the "
@@ -2822,6 +2853,12 @@ def modeled_tokens(card):
     if real_target(p.get("targeting", "none")) or p.get("keranos_first_draw") or p.get("spectacle_cost") \
             or p.get("target_pump_cost") or "tap_target_pump_cost" in p or "tap_fight_cost" in p or p.get("untap_target_land") \
             or p.get("etb_modal_fight_opp_creature") or p.get("remove_counter_destroy_art_ench_cost"):
+        t.add("target")
+    # P1b typed destroy-target route: every activation's and combat trigger's target choice.
+    if (p.get("tap_sac_destroy_land") or p.get("sac_self_destroy_art_ench_cost")
+            or p.get("destroy_noncreature_artifact_mv_x_cost") or p.get("combat_damage_self_destroy_art_ench_of_player")
+            or p.get("equip_combat_damage_player_destroy_pw_artifact")
+            or p.get("damage_to_opponent_min_destroy_land", 0) > 0):
         t.add("target")
     if p.get("sacrifice_land"):                                            t.add("sacrifice")
     if p.get("etb_scry", 0) > 0 or p.get("cast_scry", 0) > 0:              t.add("scry")
