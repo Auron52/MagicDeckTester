@@ -192,7 +192,7 @@ anyway (1,471 -> 1,431 s summed over all decks).
 | (this report) | `logs/line-payer/gaps-report.md`, plan status |
 
 Windows CI: run `51769561346` (`49ee49f8b`) FAILED in unit tests with exactly the 4 cases section 3 lists for g1
-(fixed by `8f9342561`). Run `51773827616` (`8f9342561`) is the one that counts.
+(fixed by `8f9342561`). Run `51773827616` (`8f9342561`): **PASSED** (Windows build and checks green).
 
 ## 9. Recommendation
 
