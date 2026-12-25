@@ -137,35 +137,54 @@ struct PlayerDamage
     int dealt      = 0;   // damage actually dealt after replacement / prevention (>= 0)
     int life_delta = 0;   // the life change it makes (<= 0), after Elderscale's floor
 };
-inline PlayerDamage ReplacePlayerDamage(const GameState& s, int victim, int amt)
+// The replacement effects that apply to damage dealt to `victim`, as counts (one board walk). The replacement
+// arithmetic below reads only these, so a caller that needs them once for several amounts (the mana cache's
+// self-damage context, Wild Pair B5) walks once. All zero when the deck stamp is clear.
+struct DamageReplacementProfile
 {
-    PlayerDamage r;
-    if (amt <= 0) { return r; }
-    r.dealt = amt;
-    r.life_delta = -amt;
-    if (!s.deck_has_damage_replacement) { return r; }
-    int doublers = 0, halvers = 0, floor_at = 0;
+    int doublers = 0;   // Giselas controlled by someone other than the victim
+    int halvers  = 0;   // Giselas controlled by the victim (counted even while damage can't be prevented: the caller skips them)
+    int floor_at = 0;   // the highest Elderscale floor the victim controls (0 = none)
+};
+inline DamageReplacementProfile DamageReplacementProfileFor(const GameState& s, int victim)
+{
+    DamageReplacementProfile pr;
+    if (!s.deck_has_damage_replacement) { return pr; }
     for (const Permanent& p : s.battlefield)
     {
         if (p.pay_sac_eaten) { continue; }
         const CardDefinition* d = Def(p);
         if (d == nullptr) { continue; }
         const CardParams& pp = d->params;
-        if (pp.damage_to_opponents_doubled && p.controller_index != victim) { ++doublers; }
+        if (pp.damage_to_opponents_doubled && p.controller_index != victim) { ++pr.doublers; }
         if (p.controller_index != victim) { continue; }
-        if (pp.damage_to_self_prevent_half) { ++halvers; }
-        if (pp.damage_life_floor > floor_at) { floor_at = pp.damage_life_floor; }
+        if (pp.damage_to_self_prevent_half) { ++pr.halvers; }
+        if (pp.damage_life_floor > pr.floor_at) { pr.floor_at = pp.damage_life_floor; }
     }
+    return pr;
+}
+// The funnel at an explicit life total (the floor reads it). `ReplacePlayerDamage` below passes the victim's current
+// life; a payer that prices a tap AHEAD of the taps before it (Wild Pair B5) passes the running total.
+inline PlayerDamage ReplacePlayerDamageAtLife(const GameState& s, int victim, int amt, int life)
+{
+    PlayerDamage r;
+    if (amt <= 0) { return r; }
+    r.dealt = amt;
+    r.life_delta = -amt;
+    if (!s.deck_has_damage_replacement) { return r; }
+    const DamageReplacementProfile pr = DamageReplacementProfileFor(s, victim);
     long long a = amt;
-    if (halvers > 0 && !DamageCantBePreventedNow(s))
-    { for (int k = 0; k < halvers && a > 0; ++k) { a -= (a + 1) / 2; } }
-    for (int k = 0; k < doublers && a > 0; ++k) { a = std::min<long long>(a * 2, 1 << 24); }
+    if (pr.halvers > 0 && !DamageCantBePreventedNow(s))
+    { for (int k = 0; k < pr.halvers && a > 0; ++k) { a -= (a + 1) / 2; } }
+    for (int k = 0; k < pr.doublers && a > 0; ++k) { a = std::min<long long>(a * 2, 1 << 24); }
     r.dealt = static_cast<int>(a);
     r.life_delta = -r.dealt;
-    const int life = s.players[static_cast<std::size_t>(victim)].life;
-    if (floor_at > 0 && r.dealt > 0 && life >= floor_at && life - r.dealt < floor_at) { r.life_delta = floor_at - life; }
+    if (pr.floor_at > 0 && r.dealt > 0 && life >= pr.floor_at && life - r.dealt < pr.floor_at)
+    { r.life_delta = pr.floor_at - life; }
     return r;
 }
+inline PlayerDamage ReplacePlayerDamage(const GameState& s, int victim, int amt)
+{ return ReplacePlayerDamageAtLife(s, victim, amt, s.players[static_cast<std::size_t>(victim)].life); }
 // The plain own-damage site's whole job (no events): replace, then change life. Returns the damage DEALT. Identical
 // to `ChangeNoEvents(state, victim, -amt)` on every deck without a replacement (the stamp short-circuits).
 inline int DamagePlayerNoEvents(GameState& s, int victim, int amt,
@@ -316,6 +335,122 @@ inline int PainForTap(const CardDefinition& def, Color col, bool has_c_mode)
 inline int PainForTap(const GameState& s, const CardDefinition& def, Color col, bool has_c_mode)
 {
     return EffectiveTapSelfDamage(s, def) <= 0 ? 0 : PainForTap(def, col, has_c_mode);
+}
+
+// ---- EFFECTIVE SELF-DAMAGE OF A MANA TAP, AND THE LETHAL TAP (Wild Pair B5, 2026-12-25) ----
+// WHY. Every unarmed payment path realises a damaging tap through ONE chain: EffectiveTapSelfDamage (Serra's Emissary
+// on Land prevents it, Blood Sun removes City of Brass's trigger) -> PainForTap (a painland's painless {C}) ->
+// DamagePlayerNoEvents = ReplacePlayerDamage (Gisela's half prevention, Elderscale's floor) -> the life lock. The
+// payer's own PRICING read the printed tap_self_damage instead, so under Gisela it priced Ancient Tomb at 2 where the
+// tap takes 1, and nothing in the unarmed payer knew our own death is live: in Wild Pair (Griselbrand arms
+// own_death_live) a Tomb tap at 2 life is a game loss, and the payer could take it with another source untapped.
+// These helpers are that same chain, so estimate == realised damage by construction.
+//
+// TapSelfDamageNow: the life a tap of `def` in its DAMAGING mode costs `ctrl` now -- the pricing estimate (the
+// greedy's pain band, the backtracker's painless-first pass). A life PAYMENT is a cost, never replaced. With neither
+// deck stamp set (every deck but Wild Pair / Stompy Surprise) it is EffectiveTapSelfDamage exactly, so those decks'
+// pricing is byte-identical.
+inline int TapSelfDamageNow(const GameState& s, int ctrl, const CardDefinition& def)
+{
+    const int dmg = EffectiveTapSelfDamage(s, def);
+    if (dmg <= 0 || def.params.tap_is_life_payment || !s.deck_has_damage_replacement) { return dmg; }
+    if (lifechange::LockedNow(s, ctrl)) { return 0; }   // ChangeNoEvents: a locked total does not move
+    return -ReplacePlayerDamage(s, ctrl, dmg).life_delta;
+}
+// Does the pricing band treat this source's damaging mode as costing life? The printed test (tap_self_damage > 0) on
+// every deck without a damage-replacement / type-protection stamp -- the historical key, byte-identical -- and the
+// effective one on a deck with either (Gisela halves a 1-damage painland to 0; an Emissary on Land makes the Tomb free).
+inline bool TapHurtsForPricing(const GameState& s, int ctrl, const CardDefinition& def)
+{
+    if (def.params.tap_self_damage <= 0) { return false; }
+    if (!s.deck_has_damage_replacement && !s.deck_has_type_protection) { return true; }
+    return TapSelfDamageNow(s, ctrl, def) > 0;
+}
+
+// ManaTapKillsUs: would tapping `def` for mana NOW, in ANY of its modes, take `ctrl` to 0 or less life on a deck where
+// that loses the game (own_death_live)? Then the payer treats the source as unusable for this payment -- exactly how a
+// tap_is_life_payment land we cannot afford is unusable (CanPayManaTapLife) -- so a payment that can avoid it does,
+// and a cost whose ONLY payments kill us is unpayable: the cast is not made, the line plays on without it, and the
+// search never scores a line that pays with our own death.
+// SOUND (a dominance fold, not a heuristic): the damage is dealt during casting and the state-based check that
+// follows (CR 704.5a, before the spell resolves and before anything it enables) ends the game in a loss -- the worst
+// outcome -- so a payment that kills us is never better than not making it, and "do nothing" stays offered at every
+// root. Refusing on the CURRENT life is valid at every later point of the same payment: an unarmed payment only lowers
+// our life, and lethality is monotone in life (the floor stops applying below it, halving is life-independent).
+// SCOPE. own_death_live && !dmg_events_armed: every deck without own death keeps life as bookkeeping (a tap cannot
+// lose), and an armed deck (Prevent Damage) has its own rules-safety policy (PaymentPainSafe / PainAwarePay) -- both
+// return false at the first test, byte-identical. Unarmed own-death decks that run a damaging source, and so MOVE
+// (a correctness fix, only at life <= the source's damage): Wild Pair (Ancient Tomb), Blood Sun (City of Brass),
+// Landfall Elementals (Waterlogged Grove), Vampires (Voldaren Estate's coloured mode -- see the next line).
+// NOT refused: a source with a painless mode (a painland's separate {C}, Voldaren Estate's {C}) -- refusing the
+// source would drop its free mode; its lethal COLOURED mode is not refused (a per-mode refusal is not built: the
+// greedy's colour pick and the backtracker's mode branch would each need it; PROVISIONAL, disclosed). A life PAYMENT
+// (Fiery Islet, Horizon lands modelled as tap_is_life_payment) is a cost, legal down to 0 (CR 119.4), and is left to
+// CanPayManaTapLife, unchanged. The human pre-tap may still tap such a source (rules-legal; the human's choice).
+inline bool ManaTapKillsUs(const GameState& s, int ctrl, const CardDefinition& def)
+{
+    if (!s.own_death_live || s.dmg_events_armed) { return false; }
+    const CardParams& q = def.params;
+    if (q.tap_self_damage <= 0 || q.tap_is_life_payment) { return false; }
+    if (!q.tap_self_damage_any_mode)
+    { for (Color c : q.produces) { if (c == Color::Colorless) { return false; } } }   // a painless {C} mode exists
+    const int life = s.players[static_cast<std::size_t>(ctrl)].life;
+    // Without a replacement stamp the funnel is the identity: lethal iff the printed damage reaches our life.
+    if (!s.deck_has_damage_replacement && life > q.tap_self_damage) { return false; }
+    const int dmg = EffectiveTapSelfDamage(s, def);   // Serra's Emissary on Land / Blood Sun -> 0
+    if (dmg <= 0) { return false; }
+    if (life + ReplacePlayerDamage(s, ctrl, dmg).life_delta > 0) { return false; }
+    return !lifechange::LockedNow(s, ctrl);   // a locked total does not move, so nothing is lethal
+}
+
+// The most damage our untapped damaging (non-payment) sources can still deal us in this payment, doublers applied
+// (an opposing Gisela; none in a goldfish) -- an upper bound, since halving and the floor only shrink it.
+inline int UntappedTapDamagePotential(const GameState& s, int ctrl)
+{
+    int sum = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != ctrl || p.tapped || p.pay_sac_eaten) { continue; }
+        const CardDefinition* d = Def(p);
+        if (d && d->params.tap_self_damage > 0 && !d->params.tap_is_life_payment) { sum += d->params.tap_self_damage; }
+    }
+    if (sum > 0 && s.deck_has_damage_replacement)
+    { sum <<= std::min(DamageReplacementProfileFor(s, ctrl).doublers, 8); }
+    return sum;
+}
+// Can a tap still to come in this payment be refused as lethal (ManaTapKillsUs)? Only on an own-death unarmed deck
+// whose life is within reach of its untapped damaging sources. The backtracker's fail memo and the provider hold
+// gate's supply proof read it: both assume a source's usability is a function of WHICH sources are tapped, and a
+// lethal refusal reads life, which two tap orders can leave different (a painland's coloured vs {C} mode).
+inline bool PaymentLethalTapPossible(const GameState& s, int ctrl)
+{
+    if (!s.own_death_live || s.dmg_events_armed) { return false; }
+    const int pot = UntappedTapDamagePotential(s, ctrl);
+    return pot > 0 && s.players[static_cast<std::size_t>(ctrl)].life <= pot;
+}
+// THE MANA CACHE'S SELF-DAMAGE CONTEXT. A cached solve replays its OBSERVED self-damage (ManaCacheEntry::self_life) and,
+// on an own-death deck, its payability depends on our life (ManaTapKillsUs). What both read beyond the source list:
+// the replacement profile (Gisela halving, Elderscale's floor) and -- when the floor or own death makes it matter --
+// the life total, clamped where it stops mattering: at life >= floor + potential + 1 no tap of this payment can hit
+// the floor or kill us, so every such life solves identically (and the key partition at ordinary life totals is
+// the historical one, relabelled). 0 -- nothing folded, keys unchanged -- on an armed board, on a deck with neither
+// own death nor a replacement stamp, and on a board with no untapped damaging source.
+inline std::uint64_t PaymentSelfDamageContext(const GameState& s, int ctrl)
+{
+    if (s.dmg_events_armed || !(s.own_death_live || s.deck_has_damage_replacement)) { return 0; }
+    const int pot = UntappedTapDamagePotential(s, ctrl);
+    if (pot <= 0) { return 0; }
+    const DamageReplacementProfile pr = DamageReplacementProfileFor(s, ctrl);
+    const int halvers = DamageCantBePreventedNow(s) ? 0 : pr.halvers;
+    std::uint64_t lw = 0;
+    if (s.own_death_live || pr.floor_at > 0)
+    {
+        const int clamp = pr.floor_at + pot + 1;
+        lw = static_cast<std::uint64_t>(std::clamp(s.players[static_cast<std::size_t>(ctrl)].life, -1, clamp) + 2);
+    }
+    return (0xB5ull << 56) | (static_cast<std::uint64_t>(std::min(pr.doublers, 15)) << 52)
+         | (static_cast<std::uint64_t>(std::min(halvers, 15)) << 48)
+         | (static_cast<std::uint64_t>(std::min(pr.floor_at, 255)) << 40) | (lw & 0xFFFFFFFFFFull);
 }
 
 // ApplyLifegainReplacements -- CR 616.1: the affected player orders the replacement effects, and
