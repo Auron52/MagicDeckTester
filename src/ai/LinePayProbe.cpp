@@ -148,31 +148,34 @@ const char* CtxName(int c)
 { return c == 5 ? "demand" : c == 4 ? "walk" : c == 3 ? "oracle" : c == 2 ? "real" : c == 1 ? "trial" : "search"; }
 Stats& S()
 {
+    // A per-context cache for the current job: the contexts alternate constantly (an apply's search frame, a walk's
+    // pass 2, a demand walk), and each switch used to rebuild the "job@ctx" string and look it up in a map.
+    constexpr int kCtxs = 8;
     thread_local std::string last;
     thread_local const char* last_ptr = nullptr;   // the fast path: the same job string object as last time
-    thread_local int last_ctx = -1;
-    thread_local Stats* st = nullptr;
+    thread_local Stats* cache[kCtxs] = {};
     const char* j = escstats::t_job != nullptr ? escstats::t_job : "-";
-    if (st != nullptr && last_ctx == t_cur_ctx && j == last_ptr) { return *st; }
-    if (st == nullptr || last_ctx != t_cur_ctx || last != j)
+    if (j != last_ptr)
     {
-        // This thread's own Stats for the key (found by thread: the cache above holds only the last one).
-        thread_local std::map<std::string, Stats*> mine;
-        const std::string key = std::string(j) + "@" + CtxName(t_cur_ctx);
-        Stats*& m = mine[key];
-        if (m == nullptr)
-        {
-            std::lock_guard<std::mutex> lk(g_mu);
-            auto& v = Table()[key];
-            v.push_back(std::make_unique<Stats>());
-            m = v.back().get();
-        }
-        last_ctx = t_cur_ctx;
-        st = m;
-        last = j;
+        if (last_ptr == nullptr || last != j) { for (Stats*& c : cache) { c = nullptr; } last = j; }
+        last_ptr = j;
     }
-    last_ptr = j;
-    return *st;
+    const int c = t_cur_ctx;
+    Stats** slot = (c >= 0 && c < kCtxs) ? &cache[c] : nullptr;
+    if (slot != nullptr && *slot != nullptr) { return **slot; }
+    // This thread's own Stats for the key (found by thread: the cache above holds only the current job's).
+    thread_local std::map<std::string, Stats*> mine;
+    const std::string key = std::string(j) + "@" + CtxName(c);
+    Stats*& m = mine[key];
+    if (m == nullptr)
+    {
+        std::lock_guard<std::mutex> lk(g_mu);
+        auto& v = Table()[key];
+        v.push_back(std::make_unique<Stats>());
+        m = v.back().get();
+    }
+    if (slot != nullptr) { *slot = m; }
+    return *m;
 }
 void MaxInto(std::atomic<long long>& a, long long v)
 {
@@ -541,7 +544,8 @@ Tx Transfer(const GameState& a_post, const GameState& n_post, const GameState& n
     thread_local std::vector<int> nn_post, na_post, nn_next, n_out;
     NumsOf(n_post, nn_post);
     NumsOf(a_post, na_post);
-    std::vector<int> erase_idx;
+    thread_local std::vector<int> erase_idx;
+    erase_idx.clear();
     for (std::size_t i = 0; i < out.battlefield.size(); ++i)
     {
         Permanent& r = out.battlefield[i];
@@ -753,7 +757,7 @@ bool SameSource(const Permanent& a, const Permanent& b)
 // permanent something is attached to is its own class); -1 for other players' permanents.
 // (The candidates j < i are the class REPRESENTATIVES -- cls[j] is j's own number -- that are not hosts, scanned in index
 // order: kept in `reps` as they appear instead of re-testing every earlier permanent; the same first match.)
-std::vector<int> ClassOf(const GameState& s)
+void ClassOfInto(const GameState& s, std::vector<int>& cls)
 {
     const int act = s.active_player_index;
     thread_local std::vector<int> hosts;
@@ -762,7 +766,7 @@ std::vector<int> ClassOf(const GameState& s)
     reps.clear();
     for (const Permanent& p : s.battlefield) { if (p.aura_attached_to != 0) { hosts.push_back(p.aura_attached_to); } }
     auto is_host = [](int num) { return std::find(hosts.begin(), hosts.end(), num) != hosts.end(); };
-    std::vector<int> cls(s.battlefield.size(), -1);
+    cls.assign(s.battlefield.size(), -1);
     for (std::size_t i = 0; i < s.battlefield.size(); ++i)
     {
         const Permanent& p = s.battlefield[i];
@@ -776,13 +780,21 @@ std::vector<int> ClassOf(const GameState& s)
         }
         if (cls[i] == p.card.m_number) { reps.push_back(i); }
     }
+}
+std::vector<int> ClassOf(const GameState& s)
+{
+    std::vector<int> cls;
+    ClassOfInto(s, cls);
     return cls;
 }
-// Key with identical permanents folded: rows (class, tapped, storage, charge, depletion), sorted.
-std::vector<int> CKey(const GameState& s)
+// Key with identical permanents folded: rows (class, tapped, storage, charge, depletion), sorted. Written into `k`
+// (a caller's warm buffer: the dedup sets look a key up before they copy it in, InsertCKey).
+void CKeyInto(const GameState& s, std::vector<int>& k)
 {
-    const std::vector<int> cls = ClassOf(s);
-    std::vector<std::array<int, 5>> rows;
+    thread_local std::vector<int> cls;
+    thread_local std::vector<std::array<int, 5>> rows;
+    ClassOfInto(s, cls);
+    rows.clear();
     for (std::size_t i = 0; i < s.battlefield.size(); ++i)
     {
         if (cls[i] < 0) { continue; }
@@ -790,7 +802,7 @@ std::vector<int> CKey(const GameState& s)
         rows.push_back({ cls[i], p.tapped ? 1 : 0, p.storage_counters, p.charge_counters, Depl(p) });
     }
     std::sort(rows.begin(), rows.end());
-    std::vector<int> k;
+    k.clear();
     k.reserve(rows.size() * 5 + 40);
     for (const auto& r : rows) { k.insert(k.end(), r.begin(), r.end()); }
     k.push_back(-1);
@@ -800,7 +812,21 @@ std::vector<int> CKey(const GameState& s)
     k.push_back(s.floating_haste_c);
     k.push_back(s.players[s.active_player_index].life);
     k.push_back(s.players[s.active_player_index].energy_counters);
+}
+std::vector<int> CKey(const GameState& s)
+{
+    std::vector<int> k;
+    CKeyInto(s, k);
     return k;
+}
+// keys.insert(CKey(s)).second without allocating a fresh key when it is already there (duplicates are common).
+bool InsertCKey(std::set<std::vector<int>>& keys, const GameState& s)
+{
+    thread_local std::vector<int> k;
+    CKeyInto(s, k);
+    if (keys.find(k) != keys.end()) { return false; }
+    keys.insert(k);
+    return true;
 }
 int FloatUnits(const GameState& s)
 {
@@ -846,6 +872,8 @@ int FirstOfClass(const GameState& x, const std::map<int, int>& cls_of, int c, co
 // re-price work, it may not make a line unfindable). Under a finite budget the work is charged as the payer's other
 // work is (the live backtracker runs outside the observer isolation, so every payer call counts workctr::kPay).
 bool CapsOn() { return g_unbudgeted_play == 0; }
+thread_local std::vector<std::unique_ptr<GameState>> t_gen_boards;   // GenEnum's pre-tapped boards (GenEnum::GenSlot)
+thread_local std::size_t t_gen_top = 0;
 
 // THE LAZY ENUMERATION (step 1b's first CPU cut): the best-first search yields its payments one at a time, in the same
 // order the eager version produced them, so the backtrack takes the first option that completes the line without
@@ -864,7 +892,7 @@ struct GenEnum
     std::vector<std::pair<int, TurnSolver::PreTap>> feeders;   // (class, a free-face pre-tap of its first copy)
     struct Board
     {
-        GameState x;               // board 0 (nothing pre-tapped) leaves it empty and reads a_pre (BX)
+        GameState* x = nullptr;    // a warm board leased from t_gen_boards; board 0 (nothing pre-tapped) reads a_pre (BX)
         std::vector<Pool6> outs;   // per pre-tap: its GROSS output (the units a later activation would remake)
         std::vector<char> prun;
         std::vector<int> used;     // M sources pre-tapped (numbers), and feeders
@@ -881,7 +909,18 @@ struct GenEnum
     long long seq = 0;
     int max_act = 0;
     Scratch xs, ys;   // warm boards: a node's payment (Next), a pre-tap's board (the classification, ExpandPretaps)
-    const GameState& BX(std::size_t bi) const { return bi == 0 ? a_pre : boards[bi].x; }
+    const GameState& BX(std::size_t bi) const { return bi == 0 ? a_pre : *boards[bi].x; }
+    // The pre-tapped boards' storage: a per-thread stack of warm boards (GenEnums nest strictly -- a deeper Dfs step's
+    // enumeration is gone before the outer one expands again -- so each leases from the top and gives back at its end).
+    // A candidate board is copy-assigned into the slot at the top and kept only when it is new (ExpandPretaps), so a
+    // duplicate or failed pre-tap costs no allocation and a kept board keeps its buffers for the next enumeration.
+    std::size_t gen_lease0 = t_gen_top;
+    GameState& GenSlot()
+    {
+        if (t_gen_top == t_gen_boards.size()) { t_gen_boards.push_back(std::make_unique<GameState>()); }
+        return *t_gen_boards[t_gen_top];
+    }
+    ~GenEnum() { t_gen_top = gen_lease0; }
 
     GenEnum(Run& R_, const GameState& a_pre_, const Rec& r_, const GameState* n_next, std::set<std::vector<int>>& keys_)
         : R(R_), a_pre(a_pre_), r(r_), keys(keys_)
@@ -959,7 +998,7 @@ struct GenEnum
         //    The root (nothing pre-tapped, held or set aside) is the payer's own payment.
         boards.reserve(32);
         boards.emplace_back();   // board 0 = a_pre itself (BX), not a copy
-        board_keys.insert(CKey(a_pre));
+        (void)InsertCKey(board_keys, a_pre);
         pq.push(QE{ 0, seq++, Node{} });
         seen.insert({ 0, std::vector<int>{}, Pool6{} });
         max_act = r.bill.ManaValue() + 2;
@@ -999,7 +1038,7 @@ struct GenEnum
                 {
                     if (caps && boards.size() >= kMaxGenBoards) { trunc = true; return; }
                     const Board& B0 = boards[bi];
-                    GameState& y = *ys;
+                    GameState& y = GenSlot();
                     y = BX(bi);
                     std::vector<int> used = B0.used;
                     const Pool6 b = P6(y.floating_mana);
@@ -1034,7 +1073,7 @@ struct GenEnum
                     ok = ok && ApplyEnginePreTap(y, a.tap).empty();
                     for (int c = 0; c < 6; ++c) { *PoolField(y.floating_mana, c) += hidden[c]; }
                     if (!ok) { continue; }
-                    if (!board_keys.insert(CKey(y)).second) { ++R.gen_prof_dups; continue; }
+                    if (!InsertCKey(board_keys, y)) { ++R.gen_prof_dups; continue; }
                     Board nb;
                     nb.outs = B0.outs; nb.prun = B0.prun; nb.nact = B0.nact + 1;
                     Pool6 o{};
@@ -1044,7 +1083,8 @@ struct GenEnum
                     used.push_back(g.num);
                     nb.used = std::move(used);
                     if (verbose) { nb.label = B0.label + (B0.label.empty() ? "" : "+") + lab; }
-                    nb.x = std::move(y);   // the lease keeps an emptied board; the next pre-tap re-assigns it
+                    nb.x = &y;
+                    ++t_gen_top;   // the slot is this board's until the enumeration ends
                     boards.push_back(std::move(nb));
                     const std::size_t nbi = boards.size() - 1;
                     seen.insert({ nbi, std::vector<int>{}, Pool6{} });
@@ -1148,7 +1188,7 @@ struct GenEnum
                 dominated = inside;
             }
             if (dominated) { ++R.gen_dominated; continue; }
-            if (!keys.insert(CKey(x)).second) { continue; }
+            if (!InsertCKey(keys, x)) { continue; }
             if (pretap_or_stash != nullptr) { *pretap_or_stash = B.nact > 0 || !(nd.stash == Pool6{}); }
             std::string h;
             if (Verbose())
@@ -1382,7 +1422,7 @@ bool Dfs(Run& R, const std::vector<const Rec*>& line, std::size_t t, const GameS
     Scratch opt_s, next_s;
     GameState& opt = *opt_s;
     const bool have_first = PayerFirstInto(R, a_pre, r, native_path && use_recorded, opt);
-    if (have_first) { keys.insert(CKey(opt)); }
+    if (have_first) { (void)InsertCKey(keys, opt); }
     std::unique_ptr<GenEnum> gen;
     for (int stage = 0; stage < (native_only ? 1 : 2); ++stage)
     {
@@ -1899,7 +1939,10 @@ void HookA(Frame& f, Rec& dropped, bool haste = false)
     const bool float_pre = line[0]->pre.floating_mana.Total() + line[0]->pre.floating_creature_mana.Total() > 0;
     if (float_line) { st.a_float_line.fetch_add(1, std::memory_order_relaxed); }
     if (float_pre) { st.a_float_pre.fetch_add(1, std::memory_order_relaxed); }
-    const std::string fx = std::string(float_line ? ",\"float_line\":1" : "") + (float_pre ? ",\"float_pre\":1" : "");
+    // The per-event line's text is built only when the lines are written (Out); Log drops it otherwise.
+    const bool logging = Out() != nullptr;
+    const std::string fx = !logging ? std::string()
+                         : std::string(float_line ? ",\"float_line\":1" : "") + (float_pre ? ",\"float_pre\":1" : "");
     Run R;
     InitRun(R, line.size());
     Rec hr;   // the haste strand's demand: the cast with the rest of its bill after the tagged {C} it takes
@@ -1918,13 +1961,13 @@ void HookA(Frame& f, Rec& dropped, bool haste = false)
     {
         st.a_unmodeled.fetch_add(1, std::memory_order_relaxed);
         R.unmod_why = um;
-        Log(st, "A", f, line, "unmodeled", R, 0, (after_drop ? ",\"after_drop\":1" : "") + fx);
+        if (logging) { Log(st, "A", f, line, "unmodeled", R, 0, (after_drop ? ",\"after_drop\":1" : "") + fx); }
         return;
     }
     if (line.size() == 1)
     {
         st.a_single.fetch_add(1, std::memory_order_relaxed);
-        Log(st, "A", f, line, "single", R, 0, (after_drop ? ",\"after_drop\":1" : "") + fx);
+        if (logging) { Log(st, "A", f, line, "single", R, 0, (after_drop ? ",\"after_drop\":1" : "") + fx); }
         return;
     }
     const auto t0 = std::chrono::steady_clock::now();
@@ -2048,11 +2091,12 @@ void HookA(Frame& f, Rec& dropped, bool haste = false)
     {
         st.a_hist_fail[Bucket(R.calls)].fetch_add(1, std::memory_order_relaxed);
         if (R.error) { st.a_error.fetch_add(1, std::memory_order_relaxed); }
-        else if (std::string(res) == "root-infeasible") { st.a_root_inf.fetch_add(1, std::memory_order_relaxed); }
+        else if (std::strcmp(res, "root-infeasible") == 0) { st.a_root_inf.fetch_add(1, std::memory_order_relaxed); }
         else if (R.capped) { st.a_capped.fetch_add(1, std::memory_order_relaxed); }
         else { st.a_exhausted.fetch_add(1, std::memory_order_relaxed); }
     }
     if (!ok && R.enum_trunc) { st.a_enum_trunc.fetch_add(1, std::memory_order_relaxed); }
+    if (!logging) { return; }
     Log(st, haste ? "H" : "A", f, line, res, R, us,
         std::string(R.enum_trunc ? ",\"enum_trunc\":1" : "") + (used_float ? ",\"float\":1" : "")
         + (R.last_float ? ",\"last_float\":1" : "") + (R.restored > 0 ? ",\"restored\":1" : "")
