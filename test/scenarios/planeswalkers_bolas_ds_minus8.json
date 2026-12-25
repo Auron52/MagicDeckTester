@@ -1,0 +1,25 @@
+{
+  "deck": "decks/Planeswalkers/Planeswalkers.cod",
+  "turn": 6,
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 20,
+  "library_filler": "Plains",
+  "library_size": 30,
+  "depth": 3,
+  "budget_ms": 50,
+  "max_turns": 10,
+  "_comment": "Planeswalkers batch D (2026-12-24). NICOL BOLAS, DRAGON-GOD under DOUBLING SEASON: he enters with 8 loyalty (4 doubled), so his -8 -- 'each opponent who doesn't control a legendary creature or planeswalker loses the game' -- is payable the turn he lands. Board: Doubling Season + Island, three Swamps, Mountain (exactly {U}{B}{B}{B}{R}); hand: Bolas alone; no creature, no other walker. expect_win_turn 6. WHY IT DISCRIMINATES: nothing else on the board or in hand deals damage, so a T6 win needs the cast + activate variant (SearchesWalkerCastActivation) carrying the -8 at the DOUBLED entry loyalty AND the -8's won_by_effect read by the search (OpponentHasLost); without either the earliest win is a later turn.",
+  "battlefield": [
+    { "name": "Doubling Season" },
+    { "name": "Island" },
+    { "name": "Swamp" },
+    { "name": "Swamp" },
+    { "name": "Swamp" },
+    { "name": "Mountain" }
+  ],
+  "hand": [
+    "Nicol Bolas, Dragon-God"
+  ],
+  "expect_win_turn": 6
+}

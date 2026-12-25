@@ -6506,6 +6506,15 @@
     "toughness": null,
     "type_line": "Instant"
   },
+  "Nicol Bolas, Dragon-God": {
+    "cmc": 5.0,
+    "keywords": [],
+    "mana_cost": "{U}{B}{B}{B}{R}",
+    "oracle_text": "Nicol Bolas has all loyalty abilities of all other planeswalkers on the battlefield.\n+1: You draw a card. Each opponent exiles a card from their hand or a permanent they control.\n−3: Destroy target creature or planeswalker.\n−8: Each opponent who doesn't control a legendary creature or planeswalker loses the game.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Planeswalker — Bolas"
+  },
   "Nicol Bolas, Planeswalker": {
     "cmc": 8.0,
     "keywords": [],

@@ -1084,32 +1084,24 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                     // Nissa -8's count keeps its " (n)"; Liliana of the Dark Realms' -3 MODE and +1 pick read as words
                     // (LoyaltySummaryChoiceSuffix): "(0)"/"(1)" left the human unable to tell +X/+X from -X/-X before
                     // committing (Shades claude-play sweep seed 61015, 2026-12-16). Label only; no play reads it.
+                    // (LoyaltyAbilityOf: a BORROWED ability -- Nicol Bolas, Dragon-God, batch D -- reads its lender's.)
                     const CardDefinition* ld = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name.str());
-                    if (ld != nullptr && a.loyalty_ability >= 0
-                        && a.loyalty_ability < static_cast<int>(ld->params.loyalty_abilities.size()))
-                    {
-                        tag += LoyaltySummaryChoiceSuffix(
-                            ld->params.loyalty_abilities[static_cast<std::size_t>(a.loyalty_ability)], a.chosen_x);
-                    }
+                    if (const CardParams::LoyaltyAbilityParam* lab = LoyaltyAbilityOf(ld, a.loyalty_ability))
+                    { tag += LoyaltySummaryChoiceSuffix(*lab, a.chosen_x); }
                     else { tag += " (" + std::to_string(a.chosen_x - 1) + ")"; }
                 }
                 {
                     // Garruk, Caller of Beasts -3's put card ("-- put <name>" / "-- put nothing"; empty elsewhere).
                     const CardDefinition* ld = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name.str());
-                    if (ld != nullptr && a.loyalty_ability >= 0
-                        && a.loyalty_ability < static_cast<int>(ld->params.loyalty_abilities.size()))
-                    {
-                        tag += LoyaltyPutPickSuffix(
-                            ld->params.loyalty_abilities[static_cast<std::size_t>(a.loyalty_ability)], a.tutor_target.str());
-                    }
+                    if (const CardParams::LoyaltyAbilityParam* lab = LoyaltyAbilityOf(ld, a.loyalty_ability))
+                    { tag += LoyaltyPutPickSuffix(*lab, a.tutor_target.str()); }
                 }
                 if (a.enchant_target > 0) { tag += " \xE2\x86\x92 " + EnchantTargetName(s, a.enchant_target); }
                 {
                     // Target-player axis (LoyaltyAbilityParam::target_player): name the player, the human sees both.
                     const CardDefinition* ld = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name.str());
-                    if (ld != nullptr && a.loyalty_ability >= 0
-                        && a.loyalty_ability < static_cast<int>(ld->params.loyalty_abilities.size())
-                        && ld->params.loyalty_abilities[static_cast<std::size_t>(a.loyalty_ability)].target_player)
+                    const CardParams::LoyaltyAbilityParam* lab = LoyaltyAbilityOf(ld, a.loyalty_ability);
+                    if (lab != nullptr && lab->target_player)
                     { tag += a.player_target != 0 ? " \xE2\x86\x92 opponent" : " \xE2\x86\x92 you"; }
                 }
                 if (a.card_name == "Chandra, Torch of Defiance" && a.loyalty_ability == 0)

@@ -22610,6 +22610,25 @@
      {"delta": -3, "effect": "bounce_up_to_one_art_cre_ench_draw"}
     ]
    }
+  },
+  {
+   "name": "Nicol Bolas, Dragon-God",
+   "mana_cost": "{U}{B}{B}{B}{R}",
+   "types": ["Planeswalker"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Bolas"],
+   "keywords": [],
+   "oracle_text": "Nicol Bolas has all loyalty abilities of all other planeswalkers on the battlefield.\n+1: You draw a card. Each opponent exiles a card from their hand or a permanent they control.\n−3: Destroy target creature or planeswalker.\n−8: Each opponent who doesn't control a legendary creature or planeswalker loses the game. [Planeswalkers batch D, 2026-12-24 -- the deck's engine. Enters L4 (Doubling Season: 8, so the -8 the turn he lands, through the cast + activate variant). STATIC = has_other_walkers_loyalty_abilities: Bolas has every loyalty ability of every OTHER planeswalker on the battlefield (any controller -- the passive opponent controls none), evaluated live at every enumeration and at activation (an ability-granting static, layer 6). A borrowed ability is ENUMERATED on Bolas beside his own (Action::loyalty_ability carries the lender's name key and ability index; two copies of one lender give the same actions -- an identity fold), with the LENDER's option lists (targets, X, the target-player axis and its provider prune, the dig pick) and paid from BOLAS's loyalty (a + cost is never doubled; a -X ranges over his loyalty). It is Bolas's one loyalty activation this turn; the lender keeps its own. Self-references mean Bolas: a borrowed Gideon +1 makes HIM a 5/5 until end of turn (the lender's animate P/T, carried as a layer-7b delta in his until-end-of-turn bonus -- the Allosaurus Shepherd precedent), and a borrowed ability's damage is dealt as Bolas's ability (DISCLOSED: the damage event names the lender's card -- no reader in this list distinguishes the source). Activation needs the lender on the battlefield; once activated it resolves even if its own effect removes the lender. +1 = draw_then_opponents_exile_hand_or_permanent: one real draw, then EACH opponent (2HG: each head) exiles a card from its hand or a permanent it controls -- ITS choice, by the passive opponent's cleanup rule extended to permanents (AGENT DEFAULT, a USER question: the kind the cleanup would shed, from its hand when it holds one, else a permanent of that kind, never a creature token while another permanent qualifies; oldest-first when free turns are off). -3 = destroy_target_creature_or_planeswalker: ENUMERATED at every OPPONENT creature / planeswalker identity class (the free-turn lens: the lock needs no opponent creature); own targets HUMAN PLAY ONLY (PROVISIONAL, a pure loss in this list); human play asks the target at resolution (Bolas himself is always legal). -8 = opponents_without_legend_creature_or_walker_lose: each opponent head that controls no legendary creature or planeswalker loses -- in 2HG one head's loss is the team's (CR 810.8a) -- through GameState::won_by_effect, the one win predicate both worlds read (OpponentHasLost); not under Abyssal Persecutor's lock.]",
+   "template": "custom",
+   "parameters": {
+    "loyalty_start": 4,
+    "has_other_walkers_loyalty_abilities": true,
+    "loyalty_abilities": [
+     {"delta": 1, "effect": "draw_then_opponents_exile_hand_or_permanent"},
+     {"delta": -3, "effect": "destroy_target_creature_or_planeswalker"},
+     {"delta": -8, "effect": "opponents_without_legend_creature_or_walker_lose"}
+    ]
+   }
   }
 ]
 }

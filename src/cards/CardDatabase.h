@@ -2141,6 +2141,11 @@ struct CardParams
         std::string text;
     };
     std::vector<LoyaltyAbilityParam> loyalty_abilities;
+    // Nicol Bolas, Dragon-God (Planeswalkers batch D, 2026-12-24): "Nicol Bolas has all loyalty abilities of all other
+    // planeswalkers on the battlefield." The walker's activatable abilities are its own plus every loyalty ability of
+    // every OTHER planeswalker on the battlefield, evaluated live (SpellEffects.h LoyaltyAbilityRefs; a borrowed ability
+    // rides an ENCODED Action::loyalty_ability -- IsBorrowedLoyalty / LoyaltyAbilityOf). false for every other card.
+    bool has_other_walkers_loyalty_abilities = false;
 
     // Unite the Coalition (user-approved collapse 2026-08-06): "Choose five. You may choose the
     // same mode more than once." -> a SEARCHED split S in [0..modal_choose_n]: S picks of "deal

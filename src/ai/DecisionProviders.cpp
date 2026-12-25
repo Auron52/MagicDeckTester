@@ -39765,8 +39765,9 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     bool green_stompy = false;
     // PLANESWALKERS (2026-12-24). Signature = gated params carried by no other card, OR'd across THREE cards (Oath of
     // Nissa's walker_spells_any_color_mana, Oath of Liliana's etb_each_opponent_sacrifices_creature /
-    // endstep_walker_entered_zombie, Interplanar Beacon's cast_planeswalker_gain_life); batch D adds Nicol Bolas,
-    // Dragon-God's. NOT keyed on loyalty_start / Doubling Season / Birds (shared with FiveColour, Fungus, Hydras...).
+    // endstep_walker_entered_zombie, Interplanar Beacon's cast_planeswalker_gain_life), and since batch D Nicol Bolas,
+    // Dragon-God's has_other_walkers_loyalty_abilities (FOUR cards). NOT keyed on loyalty_start / Doubling Season / Birds
+    // (shared with FiveColour, Fungus, Hydras...).
     // Routes FIRST: the list holds Garruk, Primal Hunter (draw_greatest_power -> `hydras`) and Oko (FiveColour).
     bool planeswalkers = false;
     bool modern_rw_burn = false;
@@ -40350,7 +40351,8 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
         // Mosswort Bridge (the hideaway power threshold) -- each carried by no other card in cards.json (checked
         // 2026-12-20), so no other deck's routing moves.
         if (p.walker_spells_any_color_mana || p.etb_each_opponent_sacrifices_creature
-            || p.endstep_walker_entered_zombie || p.cast_planeswalker_gain_life > 0)
+            || p.endstep_walker_entered_zombie || p.cast_planeswalker_gain_life > 0
+            || p.has_other_walkers_loyalty_abilities)   // batch D: Nicol Bolas, Dragon-God
         { planeswalkers = true; }
         if (!p.pt_equals_devotion_color.empty() || p.resolve_team_pump_greatest_power
             || p.etb_destroy_artifact_enchantment

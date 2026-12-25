@@ -2592,6 +2592,10 @@ MAINPHASE_PARAMS = {
     "gy_exile_creature_lifegain": "Deathrite creature-exile lifegain activation = a main_phase plan action (DRE#); which card = fungible (disclosed 6a)",
     "is_equipment": "Equip = a main_phase plan action (EQ#), one variant per legal creature target",
     "loyalty_abilities": "planeswalker loyalty activation = a main_phase plan action (PW#), one variant per affordable ability; ability sub-targets heuristic-resolved (disclosed 6a)",
+    # Planeswalkers batch D (2026-12-24): Nicol Bolas, Dragon-God's static. Each BORROWED loyalty ability is a main_phase
+    # plan action on Bolas exactly like his own (PW#, its lender named in the label -- LoyaltyActionLabel), and each one's
+    # own sub-decisions are the lender's (target / dig / scry ... -- audited on the lender's card).
+    "has_other_walkers_loyalty_abilities": "Nicol Bolas, Dragon-God's static: every borrowed loyalty ability = a main_phase plan action on Bolas (lender named in the label); its sub-decisions are the lender's",
     "garth_copy_ability": "Garth One-Eye conjure-cast = a main_phase plan action (GARTH#), one variant per un-used name; conjured-card sub-targets heuristic-resolved (disclosed 6a)",
     "modal_choose_n": "Unite the Coalition: S in [0..5] mode-count split = main_phase plan variants (#S); mode collapse user-approved 2026-08-06 (disclosed 6a)",
 }
@@ -2984,7 +2988,10 @@ B1_TARGET_LOYALTY_EFFECTS = {"damage_any_target_gain_life", "damage_any_target",
                              "bounce_target_creature",
                              # Planeswalkers batch C2 (2026-12-24): Teferi, Time Raveler -3 -- the board click at resolution
                              # over every artifact / creature / enchantment (its "return nothing" is a separate action).
-                             "bounce_up_to_one_art_cre_ench_draw"}
+                             "bounce_up_to_one_art_cre_ench_draw",
+                             # Planeswalkers batch D (2026-12-24): Nicol Bolas, Dragon-God -3 -- the board click at
+                             # resolution over every creature / planeswalker (the searched opponent target preselected).
+                             "destroy_target_creature_or_planeswalker"}
 
 
 def _state_gate_key(params, key):

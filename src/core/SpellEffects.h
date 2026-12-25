@@ -20178,7 +20178,169 @@ inline bool LoyaltyEffectPutsInHand(const std::string& effect)
 {
     return effect == "reveal_top_to_hand_opp_loses_mv" || effect == "gain_draw_per_land"
         || effect == "draw_put_back_from_hand" || LoyaltyEffectIsLookTakeDig(effect)
-        || effect == "bounce_up_to_one_art_cre_ench_draw";
+        || effect == "bounce_up_to_one_art_cre_ench_draw"
+        // Planeswalkers batch D: Nicol Bolas, Dragon-God +1 ("You draw a card. ...").
+        || effect == "draw_then_opponents_exile_hand_or_permanent";
+}
+
+// ---- NICOL BOLAS, DRAGON-GOD: BORROWED LOYALTY ABILITIES (Planeswalkers batch D, 2026-12-24) ----------------------------
+// "Nicol Bolas has all loyalty abilities of all other planeswalkers on the battlefield." (CardParams::
+// has_other_walkers_loyalty_abilities; an ability-granting static, layer 6 -- CR 613.1f -- evaluated LIVE off the
+// battlefield at every enumeration and again at activation.) A borrowed ability is activated BY the borrower: its loyalty
+// cost (and any -X) is paid from the BORROWER's loyalty (Doubling Season never doubles a + cost), it is the borrower's one
+// loyalty activation this turn (CR 606.3; the lender's own once-a-turn use is untouched), and its self-references mean
+// the borrower (CR 113.7 / 201.5: a borrowed Gideon +1 animates Bolas; "Chandra Nalaar deals 1 damage" is dealt by him).
+// ENCODING: a borrowed ability rides the SAME Action::loyalty_ability int as an own ability,
+//     kLoyaltyBorrowFlag | (LoyaltyLenderKey(lender name) << 4) | the lender's ability index,
+// so every plan signature / dedup / sim / fold key that already folds loyalty_ability folds WHICH lender and WHICH ability
+// for free, and two copies of one lender (one name -> one key) emit the SAME action -- the identity fold (a copy's
+// abilities are its definition's). Every reader that resolves an action's ability goes through LoyaltyAbilityOf (the
+// LENDER's definition + ability: its option lists, its provider prunes, its animate params); a bare bounds-checked index
+// read sees a code as out of range, i.e. "not this effect" -- fail closed, never another ability. Only a walker with the
+// param ever produces a code, so every other deck is byte-identical.
+constexpr int kLoyaltyBorrowFlag = 1 << 30;
+inline int LoyaltyLenderKey(const std::string& name)   // FNV-1a folded to 22 bits (bits 4..25 of a code)
+{
+    std::uint32_t h = 2166136261u;
+    for (const unsigned char c : name) { h ^= c; h *= 16777619u; }
+    return static_cast<int>((h ^ (h >> 22)) & 0x3FFFFFu);
+}
+inline bool IsBorrowedLoyalty(int idx) { return idx >= 0 && (idx & kLoyaltyBorrowFlag) != 0; }
+inline int  EncodeBorrowedLoyalty(const std::string& lender, int li)
+{ return kLoyaltyBorrowFlag | (LoyaltyLenderKey(lender) << 4) | (li & 0xF); }
+inline int  BorrowedLoyaltyKey(int idx)   { return (idx >> 4) & 0x3FFFFF; }
+inline int  BorrowedLoyaltyIndex(int idx) { return idx & 0xF; }
+inline bool BorrowsLoyaltyAbilities(const CardDefinition* d)
+{ return d != nullptr && d->params.has_other_walkers_loyalty_abilities; }
+// A definition that can LEND: a planeswalker with printed loyalty abilities that does not borrow itself (a second
+// borrower's abilities are its printed ones -- the borrower's own; the legend rule keeps one Bolas per controller).
+inline bool LoyaltyLenderDef(const CardDefinition* d)
+{
+    return d != nullptr && !d->params.loyalty_abilities.empty() && !d->params.has_other_walkers_loyalty_abilities
+        && d->card.HasType(CardType::Planeswalker) && d->params.loyalty_abilities.size() <= 16;
+}
+// The key -> lender table over EVERY definition in the database, built once on first use (deterministic: a key is a
+// function of the name alone). A key two lender names share maps to nullptr (fail closed: the borrowed ability is never
+// offered and never resolves); `collisions` counts such keys for the unit test, which asserts the loaded database has none.
+inline const CardDefinition* LoyaltyLenderDefByKey(int key, int* collisions = nullptr)
+{
+    struct Table { std::unordered_map<int, const CardDefinition*> m; int collisions = 0; };
+    static const Table t = [] {
+        Table out;
+        for (const std::string& n : CardDatabase::Instance().AllNames())
+        {
+            const CardDefinition* d = CardDatabase::Instance().Lookup(n);
+            if (!LoyaltyLenderDef(d)) { continue; }
+            const auto ins = out.m.emplace(LoyaltyLenderKey(n), d);
+            if (!ins.second && ins.first->second != d)
+            {
+                if (ins.first->second != nullptr) { ++out.collisions; }
+                ins.first->second = nullptr;
+            }
+        }
+        return out;
+    }();
+    if (collisions != nullptr) { *collisions = t.collisions; }
+    const auto it = t.m.find(key);
+    return it == t.m.end() ? nullptr : it->second;
+}
+// The ability an action's loyalty index names on walker definition `w`: its own (bounds-checked) or -- on a borrower only
+// -- the borrowed one (the lender's definition and ability). `src` (optional) receives the definition the ability is
+// printed on. nullptr when the index names nothing (a stranded action).
+inline const CardParams::LoyaltyAbilityParam* LoyaltyAbilityOf(const CardDefinition* w, int idx,
+                                                               const CardDefinition** src = nullptr)
+{
+    if (src != nullptr) { *src = w; }
+    if (w == nullptr || idx < 0) { return nullptr; }
+    if (!IsBorrowedLoyalty(idx))
+    {
+        if (idx >= static_cast<int>(w->params.loyalty_abilities.size())) { return nullptr; }
+        return &w->params.loyalty_abilities[static_cast<std::size_t>(idx)];
+    }
+    if (!BorrowsLoyaltyAbilities(w)) { return nullptr; }
+    const CardDefinition* l = LoyaltyLenderDefByKey(BorrowedLoyaltyKey(idx));
+    const int li = BorrowedLoyaltyIndex(idx);
+    if (l == nullptr || li >= static_cast<int>(l->params.loyalty_abilities.size())) { return nullptr; }
+    if (src != nullptr) { *src = l; }
+    return &l->params.loyalty_abilities[static_cast<std::size_t>(li)];
+}
+// The lender of borrowed index `idx` that is ON THE BATTLEFIELD now -- another planeswalker (any controller; the passive
+// opponent controls none) of that key's name. The ability exists only while one is there, so an activation needs one;
+// nullptr when none is. Once activated it resolves even if its effect removes the lender (it is already on the stack:
+// the definition pointer stays valid for the whole resolution).
+inline const CardDefinition* BorrowedLenderOnBattlefield(const GameState& s, int borrower_number, int idx)
+{
+    const CardDefinition* l = LoyaltyLenderDefByKey(BorrowedLoyaltyKey(idx));
+    if (l == nullptr) { return nullptr; }
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.card.m_number == borrower_number || !q.card.HasType(CardType::Planeswalker)) { continue; }
+        if (CardDatabase::Instance().LookupCached(q.card) == l) { return l; }
+    }
+    return nullptr;
+}
+// ONE LIST of the loyalty abilities walker definition `w` has right now (as permanent `walker_number`, or as the walker
+// about to enter for a cast variant -- a hand number never matches a battlefield permanent): its own, then -- on a borrower
+// -- every ability of every OTHER planeswalker on the battlefield, one lender per definition (the identity fold), the
+// lenders in NAME order (canonical: independent of battlefield order). `code` is the Action::loyalty_ability to emit.
+// Read by the on-board enumerator, the cast-variant table, the site-9 activation key and every per-walker ability scan.
+struct LoyaltyAbilityRef { const CardDefinition* def = nullptr; int li = 0; int code = 0; };
+inline void LoyaltyAbilityRefs(const GameState& s, int walker_number, const CardDefinition& w,
+                               std::vector<LoyaltyAbilityRef>& out)
+{
+    out.clear();
+    for (int li = 0; li < static_cast<int>(w.params.loyalty_abilities.size()); ++li) { out.push_back({ &w, li, li }); }
+    if (!BorrowsLoyaltyAbilities(&w)) { return; }
+    std::vector<const CardDefinition*> lenders;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.card.m_number == walker_number || !q.card.HasType(CardType::Planeswalker)) { continue; }
+        const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+        if (!LoyaltyLenderDef(qd) || std::find(lenders.begin(), lenders.end(), qd) != lenders.end()) { continue; }
+        if (LoyaltyLenderDefByKey(LoyaltyLenderKey(qd->card.m_name.str())) != qd) { continue; }   // a key collision: fail closed
+        lenders.push_back(qd);
+    }
+    std::sort(lenders.begin(), lenders.end(), [](const CardDefinition* a, const CardDefinition* b)
+              { return a->card.m_name.str() < b->card.m_name.str(); });
+    for (const CardDefinition* l : lenders)
+    {
+        for (int li = 0; li < static_cast<int>(l->params.loyalty_abilities.size()); ++li)
+        { out.push_back({ l, li, EncodeBorrowedLoyalty(l->card.m_name.str(), li) }); }
+    }
+}
+// Every loyalty ability walker `w` (permanent `walker_number`) has right now, own then borrowed, for the per-walker
+// ability SCANS (the site-9 continuation keys, the mana ceiling). `f` returns true to stop. A non-borrower iterates its
+// own list with no allocation (byte-identical).
+template <class F>
+inline void ForEachLoyaltyAbility(const GameState& s, int walker_number, const CardDefinition& w, F&& f)
+{
+    for (const CardParams::LoyaltyAbilityParam& ab : w.params.loyalty_abilities) { if (f(ab)) { return; } }
+    if (!BorrowsLoyaltyAbilities(&w)) { return; }
+    std::vector<LoyaltyAbilityRef> refs;
+    LoyaltyAbilityRefs(s, walker_number, w, refs);
+    for (const LoyaltyAbilityRef& r : refs)
+    {
+        if (r.def == &w) { continue; }
+        if (f(r.def->params.loyalty_abilities[static_cast<std::size_t>(r.li)])) { return; }
+    }
+}
+// The lender-set signature of a borrower (XOR of its lenders' keys; 0 for a non-borrower / no lender): the site-9
+// activation key carries it, so a lender ENTERING mid-plan (a new borrowed ability, even when the lender itself has
+// already activated through its cast variant) is a new key and arms the searched post-entry continuation.
+inline std::uint64_t BorrowedLenderSetSig(const GameState& s, int walker_number, const CardDefinition& w)
+{
+    if (!BorrowsLoyaltyAbilities(&w)) { return 0; }
+    std::vector<LoyaltyAbilityRef> refs;
+    LoyaltyAbilityRefs(s, walker_number, w, refs);
+    std::uint64_t sig = 0;
+    const CardDefinition* last = &w;
+    for (const LoyaltyAbilityRef& r : refs)
+    {
+        if (r.def == last) { continue; }
+        last = r.def;
+        sig ^= static_cast<std::uint64_t>(BorrowedLoyaltyKey(r.code)) * 0x9E3779B1ull;
+    }
+    return sig & 0xFFFFFFull;
 }
 
 inline std::string LoyaltyAbilityText(const CardParams::LoyaltyAbilityParam& ab)
@@ -20307,6 +20469,14 @@ inline std::string LoyaltyAbilityText(const CardParams::LoyaltyAbilityParam& ab)
         ab.effect == "bounce_up_to_one_art_cre_ench_draw"
                                                ? "return up to one target artifact, creature, or enchantment to its "
                                                  "owner's hand; draw a card" :
+        // Planeswalkers batch D (2026-12-24): Nicol Bolas, Dragon-God
+        ab.effect == "draw_then_opponents_exile_hand_or_permanent"
+                                               ? "you draw a card; each opponent exiles a card from their hand or a "
+                                                 "permanent they control" :
+        ab.effect == "destroy_target_creature_or_planeswalker" ? "destroy target creature or planeswalker" :
+        ab.effect == "opponents_without_legend_creature_or_walker_lose"
+                                               ? "each opponent who doesn't control a legendary creature or planeswalker "
+                                                 "loses the game" :
                                                  ab.effect;
     // Chandra Nalaar's / Sorin, Grim Nemesis's -X: the printed sign is "-X", not the stored delta (0; the X is paid in
     // ApplyLoyaltyAbility).
@@ -20366,13 +20536,15 @@ inline std::string LoyaltyPutPickSuffix(const CardParams::LoyaltyAbilityParam& a
 
 // "<walker>: <printed ability>", or the bare walker name when the index is out of range (a
 // stranded action). Used by both plan-summary writers.
+// A BORROWED ability (Nicol Bolas, Dragon-God, batch D) names its lender: "<walker>: <lender>'s <printed ability>".
 inline std::string LoyaltyActionLabel(const std::string& walker_name, int ability_index)
 {
     const CardDefinition* d = CardDatabase::Instance().Lookup(walker_name);
-    if (!d || ability_index < 0
-        || ability_index >= static_cast<int>(d->params.loyalty_abilities.size()))
-    { return walker_name; }
-    return walker_name + ": " + LoyaltyAbilityText(d->params.loyalty_abilities[ability_index]);
+    const CardDefinition* src = nullptr;
+    const CardParams::LoyaltyAbilityParam* ab = LoyaltyAbilityOf(d, ability_index, &src);
+    if (ab == nullptr) { return walker_name; }
+    if (src != d) { return walker_name + ": " + src->card.m_name.str() + "'s " + LoyaltyAbilityText(*ab); }
+    return walker_name + ": " + LoyaltyAbilityText(*ab);
 }
 
 // Nissa, Who Shakes the World's +1 / -8 and Garruk, Primal Hunter's -3 / -6 resolvers (defined below,
@@ -20410,6 +20582,9 @@ inline void ResolveEachPlayerDiscardsOne(GameState& s, int controller, const std
 inline void ResolveSeparatePilesSacrifice(GameState& s, int controller, int target_player, int count,
                                           const std::string& src_name);
 inline int  OpponentChoiceHandIndex(const GameState& s, const std::vector<Card>& hand, int head);
+// Planeswalkers batch D (defined beside OpponentChoiceHandIndex): Nicol Bolas, Dragon-God +1's "each opponent exiles a card
+// from their hand or a permanent they control" (the opponent's choice).
+inline void ResolveEachOpponentExilesHandOrPermanent(GameState& s, int controller, const std::string& src_name);
 inline bool FadeExilePermanent(GameState& state, int controller, int source_number, const std::string& src_name,
                                int target_number, bool linked);   // defined below (Saproling Burst's fade exile)
 inline bool ReturnPermanentToOwnersHand(GameState& state, int bi, const std::string& src_name);   // defined below
@@ -20509,6 +20684,43 @@ inline int LoyaltyPinnedTargetIndex(const GameState& s, int controller, int pin,
     return pick;
 }
 
+// Nicol Bolas, Dragon-God -8 (Planeswalkers batch D): "Each opponent who doesn't control a legendary creature or
+// planeswalker loses the game." Each opponent HEAD (1v1: players[1]; 2HG: both heads, HeadControls) is checked at
+// resolution; one head that controls none loses, and in Two-Headed Giant a player's loss is the team's (CR 810.8a), so
+// the opponent has lost -> GameState::won_by_effect, the ONE win predicate every reader in both worlds uses
+// (OpponentHasLost / dmgev::OpponentLostRaw: the executor, the plan loops, the rollout and the projections alike -- the
+// GameState.h "Dragonstorm" rule). Under Abyssal Persecutor's lock (we control one: "your opponents can't lose") nothing
+// happens and nothing is remembered. A legendary ANIMATED planeswalker counts once (it is a planeswalker either way).
+inline void ResolveOpponentsWithoutLegendLose(GameState& state, int controller, const std::string& src_name)
+{
+    if (state.won_by_effect || controller != state.active_player_index || PlayerCantWin(state, controller)) { return; }
+    if (controller != 0) { return; }   // the goldfish opponent never activates a loyalty ability
+    auto head_has_legend = [&](int head) {
+        for (const Permanent& q : state.battlefield)
+        {
+            if (!opponentdeck::HeadControls(q, head) || !q.card.HasSupertype(Supertype::Legendary)) { continue; }
+            if (q.card.IsCreature() || q.is_animated || q.card.HasType(CardType::Planeswalker)) { return true; }
+        }
+        return false;
+    };
+    const bool lost = !head_has_legend(1) || (opponentdeck::HasSecondHead(state) && !head_has_legend(2));
+    if (!lost)
+    {
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "ability",
+                          src_name + ": every opponent controls a legendary creature or planeswalker -- nobody loses");
+        }
+        return;
+    }
+    state.won_by_effect = true;
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "win", "\xF0\x9F\x8F\x86 " + src_name
+                      + ": the opponent controls no legendary creature or planeswalker -- it loses the game");
+    }
+}
+
 // `player_target`: the searched TARGET-PLAYER pin (Action::player_target; 0 for every ability without the axis). An
 // effect with LoyaltyAbilityParam::target_player reads LoyaltyTargetPlayerIndex(controller, player_target).
 inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id, int ability_index,
@@ -20531,10 +20743,31 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         break;
     }
     if (wi < 0 || !d) { return; }
+    // NICOL BOLAS, DRAGON-GOD (Planeswalkers batch D): a BORROWED index (IsBorrowedLoyalty) names a LENDER's ability.
+    // From here on `d` / `ability_index` are the definition the ability is printed on and its index there -- every effect
+    // reads the lender's params (amounts, animate P/T, the target-player flag) -- while `w` / `walker_id` stay the
+    // ACTIVATING walker: the loyalty paid (a -X too), the one-activation-a-turn flag, and every self-reference (CR 113.7 /
+    // 201.5: "Gideon becomes a 5/5" animates Bolas, "Ajani ... exile Ajani" exiles Bolas). The ability exists only while
+    // a lender is on the battlefield (BorrowedLenderOnBattlefield, read at activation); without one nothing activates.
+    // Activation and resolution are one step here, so a lender that its own borrowed effect removes (Vraska -3 aimed at
+    // Vraska) leaves the resolution intact -- the definition pointer stays valid, as on the stack.
+    const CardDefinition* const wd = d;
+    const bool borrowed = IsBorrowedLoyalty(ability_index);
+    if (borrowed)
+    {
+        if (!BorrowsLoyaltyAbilities(d)) { return; }
+        d = BorrowedLenderOnBattlefield(state, walker_id, ability_index);
+        if (d == nullptr) { return; }
+        ability_index = BorrowedLoyaltyIndex(ability_index);
+    }
     if (ability_index < 0
         || ability_index >= static_cast<int>(d->params.loyalty_abilities.size())) { return; }
     const CardParams::LoyaltyAbilityParam& ab = d->params.loyalty_abilities[ability_index];
     Permanent& w = state.battlefield[wi];
+    // The name every log line and human prompt of the effect uses: the walker's, and for a borrowed ability whose it is.
+    std::string borrowed_label;
+    if (borrowed) { borrowed_label = wd->card.m_name.str() + " (" + d->card.m_name.str() + "'s ability)"; }
+    const std::string& src_label = borrowed ? borrowed_label : d->card.m_name.str();
     if (ab.effect == "damage_target_creature" || ab.effect == "swamps_pump_or_shrink_target")
     {
         bool legal = false;
@@ -20605,7 +20838,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         int heur = 0;
         for (int k = 0; k < static_cast<int>(legal.size()); ++k)
         { if (legal[k] == fallback) { heur = k; break; } }
-        const std::string src = d->card.m_name.str() + " " + ability_label;
+        const std::string src = src_label + " " + ability_label;
         const int pick = (*g_play_loyalty_chooser)(state, controller, src, prompt, legal, heur);
         if (pick < 0 || pick >= static_cast<int>(legal.size())) { return fallback; }
         return legal[pick];
@@ -20660,7 +20893,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         if (g_play_event_sink && !g_tap_speculating)
         {
             EmitPlayEvent(state.turn_number, "lifegain",
-                          "\xE2\x9D\xA4\xEF\xB8\x8F " + d->card.m_name.str() + " +1: gain "
+                          "\xE2\x9D\xA4\xEF\xB8\x8F " + src_label + " +1: gain "
                           + std::to_string(n) + " life");
         }
         GainLife(state, controller, n);
@@ -20714,14 +20947,14 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
             if (g_play_event_sink && !g_tap_speculating)
             {
                 EmitPlayEvent(state.turn_number, "exile",
-                              "\xE2\x98\x80 " + d->card.m_name.str()
+                              "\xE2\x98\x80 " + src_label
                               + " 0: exiled itself and every opposing artifact and creature");
             }
         }
         else if (g_play_event_sink && !g_tap_speculating)
         {
             EmitPlayEvent(state.turn_number, "ability",
-                          d->card.m_name.str() + " 0: life below starting+"
+                          src_label + " 0: life below starting+"
                           + std::to_string(ab.amount) + " -- nothing happens");
         }
     }
@@ -20751,7 +20984,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         if (g_play_event_sink && !g_tap_speculating)
         {
             EmitPlayEvent(state.turn_number, "ability",
-                          d->card.m_name.str() + " +" + std::to_string(ab.delta)
+                          src_label + " +" + std::to_string(ab.delta)
                           + ": " + std::to_string(pumped) + " flier(s) get +"
                           + std::to_string(ab.amount) + "/+" + std::to_string(ab.amount));
         }
@@ -20808,10 +21041,20 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         // card.m_number and two Gideons must animate independently.
         state.battlefield[wi].is_animated            = true;
         state.battlefield[wi].animated_printed_types = true;
+        // A BORROWED +1 (Nicol Bolas, Dragon-God, batch D): the borrower becomes the LENDER's N/N ("Gideon becomes a 5/5"
+        // means Bolas). Every animated-P/T reader adds the PERMANENT's own definition's animate_power (Bolas's: 0), so the
+        // lender's P/T is carried as a layer-7b delta in the until-end-of-turn bonuses -- the Allosaurus Shepherd base-set
+        // precedent (Permanent::temp_power_bonus): 7c effects still apply on top, and both reset at cleanup with the
+        // animation itself. Once per turn by construction (one loyalty activation a turn), so the delta never stacks.
+        if (borrowed)
+        {
+            state.battlefield[wi].temp_power_bonus += d->params.animate_power - wd->params.animate_power;
+            state.battlefield[wi].temp_tough_bonus += d->params.animate_toughness - wd->params.animate_toughness;
+        }
         if (g_play_event_sink && !g_tap_speculating)
         {
             EmitPlayEvent(state.turn_number, "ability",
-                          d->card.m_name.str() + " +" + std::to_string(ab.delta)
+                          src_label + " +" + std::to_string(ab.delta)
                           + ": becomes a "
                           + std::to_string(d->params.animate_power) + "/"
                           + std::to_string(d->params.animate_toughness)
@@ -20858,7 +21101,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         if (g_play_event_sink && !g_tap_speculating)
         {
             EmitPlayEvent(state.turn_number, "ability",
-                          d->card.m_name.str() + " " + std::to_string(ab.delta)
+                          src_label + " " + std::to_string(ab.delta)
                           + ": emblem -- creatures you control get +"
                           + std::to_string(ab.amount) + "/+" + std::to_string(ab.amount));
         }
@@ -20917,7 +21160,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         if (g_play_event_sink && !g_tap_speculating)
         {
             EmitPlayEvent(state.turn_number, "ability",
-                          d->card.m_name.str() + " -8: emblem (lands have indestructible); put "
+                          src_label + " -8: emblem (lands have indestructible); put "
                           + std::to_string(put) + " Forest" + (put == 1 ? "" : "s")
                           + " onto the battlefield tapped, then shuffled");
         }
@@ -20939,7 +21182,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         if (g_play_event_sink && !g_tap_speculating)
         {
             EmitPlayEvent(state.turn_number, "ability",
-                          d->card.m_name.str() + " -3: greatest power " + std::to_string(n) + " -- draw "
+                          src_label + " -3: greatest power " + std::to_string(n) + " -- draw "
                           + std::to_string(n) + " card" + (n == 1 ? "" : "s"));
         }
         TrickDraw(state, controller, n);
@@ -20960,7 +21203,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         // breakpoint; the shuffle runs on a fail-to-find too, CR 701.19b). `count` is the SEARCHED pick
         // (Action::chosen_x - 1; -1 = the provider's front); human play asks it through the tutor_etb prompt.
         // "Reveal" is inert vs the passive opponent.
-        PerformLandSearch(state, controller, SwampToHandSearchSpec(), d->card.m_name.str(), count, " +1");
+        PerformLandSearch(state, controller, SwampToHandSearchSpec(), src_label, count, " +1");
     }
     else if (ab.effect == "swamps_pump_or_shrink_target")
     {
@@ -20990,7 +21233,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
             if (g_play_event_sink && !g_tap_speculating)
             {
                 EmitPlayEvent(state.turn_number, "ability",
-                              d->card.m_name.str() + " -3: " + q.card.m_name.str() + " gets "
+                              src_label + " -3: " + q.card.m_name.str() + " gets "
                               + (shrink ? "-" : "+") + std::to_string(x) + "/" + (shrink ? "-" : "+")
                               + std::to_string(x) + " until end of turn");
             }
@@ -21006,7 +21249,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         if (g_play_event_sink && !g_tap_speculating)
         {
             EmitPlayEvent(state.turn_number, "ability",
-                          d->card.m_name.str() + " -6: emblem -- Swamps you control tap for {B}{B}{B}{B}");
+                          src_label + " -6: emblem -- Swamps you control tap for {B}{B}{B}{B}");
         }
     }
     else if (ab.effect == "reveal_top_creatures_to_hand")
@@ -21041,7 +21284,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
                 (creature[i] ? kept : bottomed).push_back(revealed[i].m_number);
                 disp.push_back(creature[i] ? "\xE2\x86\x92 hand" : "\xE2\x86\x92 library bottom");
             }
-            EmitReveal(state.turn_number, d->card.m_name.str() + " +1", nums, names, kept, bottomed, disp);
+            EmitReveal(state.turn_number, src_label + " +1", nums, names, kept, bottomed, disp);
         }
         std::vector<Card> rest;
         for (std::size_t i = 0; i < revealed.size(); ++i)
@@ -21054,7 +21297,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
             std::size_t pick = 0;
             if (g_play_top_chooser && rest.size() > 1)
             {
-                const TopDisposition td = (*g_play_top_chooser)(state, d->card.m_name.str() + " +1 bottom order", rest,
+                const TopDisposition td = (*g_play_top_chooser)(state, src_label + " +1 bottom order", rest,
                                                                  LookKind::BottomPick);
                 if (!td.top_order.empty() && td.top_order.front() >= 0
                     && static_cast<std::size_t>(td.top_order.front()) < rest.size())
@@ -21089,13 +21332,13 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         if (hi < 0)
         {
             if (g_play_event_sink && !g_tap_speculating)
-            { EmitPlayEvent(state.turn_number, "ability", d->card.m_name.str() + " -3: puts nothing"); }
+            { EmitPlayEvent(state.turn_number, "ability", src_label + " -3: puts nothing"); }
         }
         else
         {
             Card raw = pl.hand[static_cast<std::size_t>(hi)];
             pl.hand.erase(pl.hand.begin() + hi);
-            PutCreatureCardOntoBattlefield(state, controller, std::move(raw), d->card.m_name.str() + " -3",
+            PutCreatureCardOntoBattlefield(state, controller, std::move(raw), src_label + " -3",
                                            "\xE2\x86\x92 battlefield (from hand)", etb_pin);
         }
     }
@@ -21108,7 +21351,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         if (g_play_event_sink && !g_tap_speculating)
         {
             EmitPlayEvent(state.turn_number, "ability",
-                          d->card.m_name.str() + " -7: emblem -- whenever you cast a creature spell, you may search "
+                          src_label + " -7: emblem -- whenever you cast a creature spell, you may search "
                           "for a creature card and put it onto the battlefield");
         }
     }
@@ -21324,7 +21567,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
     {
         // Ajani Vengeant -7: "Destroy all lands target player controls." (target-player axis; feeds FREE TURNS --
         // GoldFishRunner::DeckMayLockOpponent audits this effect).
-        ResolveDestroyAllLandsOfPlayer(state, controller, target_player_index, d->card.m_name.str() + " -7");
+        ResolveDestroyAllLandsOfPlayer(state, controller, target_player_index, src_label + " -7");
     }
     else if (ab.effect == "damage_target_player")
     {
@@ -21375,7 +21618,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         // the mana layer (ResolveUntapOwnManaPermanent), never a search branch (USER 2026-12-16). The TAP half is
         // inert: a target that makes it a no-op always exists (Ral himself -- tapping a planeswalker stops nothing --
         // or an opponent permanent, which its own untap step untaps before it could matter).
-        ResolveUntapOwnManaPermanent(state, controller, d->card.m_name.str() + " +1");
+        ResolveUntapOwnManaPermanent(state, controller, src_label + " +1");
     }
     else if (ab.effect == "extra_turns_coin_flips")
     {
@@ -21407,7 +21650,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         }
         if (g_play_event_sink && !g_tap_speculating)
         {
-            EmitPlayEvent(state.turn_number, "ability", d->card.m_name.str() + " " + ab_sign + ": a +1/+1 counter on "
+            EmitPlayEvent(state.turn_number, "ability", src_label + " " + ab_sign + ": a +1/+1 counter on "
                           + std::to_string(n) + " creature" + (n == 1 ? "" : "s"));
         }
     }
@@ -21422,7 +21665,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         { if (q.controller_index == controller && q.card.IsLand()) { ++x; } }
         if (g_play_event_sink && !g_tap_speculating)
         {
-            EmitPlayEvent(state.turn_number, "ability", d->card.m_name.str() + " " + ab_sign + ": X = "
+            EmitPlayEvent(state.turn_number, "ability", src_label + " " + ab_sign + ": X = "
                           + std::to_string(x) + " lands -- gain " + std::to_string(x) + " life, draw "
                           + std::to_string(x));
         }
@@ -21453,10 +21696,10 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
             if (!(q.card.IsCreature() || q.is_animated)) { continue; }
             if (CombatPowerOf(q, state) >= ab.amount) { nums.push_back(q.card.m_number); }
         }
-        const int n = ResolveDestroyPermanentsTogether(state, controller, nums, d->card.m_name.str() + " " + ab_sign);
+        const int n = ResolveDestroyPermanentsTogether(state, controller, nums, src_label + " " + ab_sign);
         if (g_play_event_sink && !g_tap_speculating)
         {
-            EmitPlayEvent(state.turn_number, "ability", d->card.m_name.str() + " " + ab_sign + ": destroyed "
+            EmitPlayEvent(state.turn_number, "ability", src_label + " " + ab_sign + ": destroyed "
                           + std::to_string(n) + " creature" + (n == 1 ? "" : "s") + " with power "
                           + std::to_string(ab.amount) + " or greater");
         }
@@ -21465,7 +21708,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
     {
         // Sorin, Grim Nemesis +1: "Reveal the top card of your library and put that card into your hand. Each opponent
         // loses life equal to its mana value."
-        ResolveRevealTopOppLosesMv(state, controller, d->card.m_name.str() + " +1");
+        ResolveRevealTopOppLosesMv(state, controller, src_label + " +1");
     }
     else if (ab.effect == "damage_x_creature_or_walker_gain_life")
     {
@@ -21502,7 +21745,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         for (const Player& pl : state.players) { n = std::max(n, pl.life); }
         if (g_play_event_sink && !g_tap_speculating)
         {
-            EmitPlayEvent(state.turn_number, "ability", d->card.m_name.str() + " " + ab_sign + ": highest life total "
+            EmitPlayEvent(state.turn_number, "ability", src_label + " " + ab_sign + ": highest life total "
                           + std::to_string(n) + " -- " + std::to_string(n) + " Vampire Knight token"
                           + (n == 1 ? "" : "s"));
         }
@@ -21521,8 +21764,41 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         {
             ResolveDestroyPermanentsTogether(state, controller,
                                              { state.battlefield[static_cast<std::size_t>(pick)].card.m_number },
-                                             d->card.m_name.str() + " " + ab_sign);
+                                             src_label + " " + ab_sign);
         }
+    }
+    // ---- Planeswalkers batch D (2026-12-24): Nicol Bolas, Dragon-God's own three ------------------------------------
+    else if (ab.effect == "draw_then_opponents_exile_hand_or_permanent")
+    {
+        // +1: "You draw a card. Each opponent exiles a card from their hand or a permanent they control." One real draw
+        // (TrickDraw: draw triggers, the hand-entry breakpoint), then each opponent head gives up a card of ITS choice
+        // (ResolveEachOpponentExilesHandOrPermanent: the passive opponent's cleanup rule extended to permanents).
+        TrickDraw(state, controller, 1);
+        ResolveEachOpponentExilesHandOrPermanent(state, controller, src_label + " " + ab_sign);
+    }
+    else if (ab.effect == "destroy_target_creature_or_planeswalker")
+    {
+        // -3: "Destroy target creature or planeswalker." ENUMERATED at every OPPONENT creature / planeswalker identity
+        // class (the free-turn lens; the searched pin `elk_target`); own targets human play only (PROVISIONAL). Unpinned /
+        // stale pin: the first opponent one, else the last legal one (Bolas himself is always legal -- the Vraska -3
+        // precedent). HUMAN PLAY asks over the full rules-legal set; one destroy event (indestructible stays, a token
+        // ceases to exist, a walker goes to its owner's graveyard).
+        auto legal = [](const Permanent& q) {
+            return q.card.IsCreature() || q.is_animated || q.card.HasType(CardType::Planeswalker);
+        };
+        int pick = LoyaltyPinnedTargetIndex(state, controller, elk_target, legal);
+        pick = human_target(ab_sign, "destroyed", legal, pick);
+        if (pick >= 0)
+        {
+            ResolveDestroyPermanentsTogether(state, controller,
+                                             { state.battlefield[static_cast<std::size_t>(pick)].card.m_number },
+                                             src_label + " " + ab_sign);
+        }
+    }
+    else if (ab.effect == "opponents_without_legend_creature_or_walker_lose")
+    {
+        // -8: "Each opponent who doesn't control a legendary creature or planeswalker loses the game."
+        ResolveOpponentsWithoutLegendLose(state, controller, src_label + " " + ab_sign);
     }
     else if (ab.effect == "assassin_tokens")
     {
@@ -21542,7 +21818,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
     {
         // Karn Liberated +4: "Target player exiles a card from their hand." (target-player axis)
         ResolveTargetPlayerExilesHandCard(state, controller, target_player_index, cast_option,
-                                          d->card.m_name.str() + " " + ab_sign);
+                                          src_label + " " + ab_sign);
     }
     else if (ab.effect == "exile_target_permanent" || ab.effect == "exile_target_nonland_permanent_mv_le")
     {
@@ -21575,7 +21851,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         pick = human_target(ab_sign, "exiled", legal_pred, pick);
         if (pick >= 0)
         {
-            FadeExilePermanent(state, controller, walker_id, d->card.m_name.str() + " " + ab_sign,
+            FadeExilePermanent(state, controller, walker_id, src_label + " " + ab_sign,
                                state.battlefield[static_cast<std::size_t>(pick)].card.m_number, /*linked=*/false);
         }
     }
@@ -21585,7 +21861,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         // creature card was exiled this way." player_target picks the graveyard (1 = the opponent's, 0 = ours); `count`
         // is the searched number of cards (see ResolveKayaGraveyardExile for the identity fold of WHICH cards).
         ResolveKayaGraveyardExile(state, controller, target_player_index, count, std::max(1, ab.amount),
-                                  d->card.m_name.str() + " " + ab_sign);
+                                  src_label + " " + ab_sign);
     }
     else if (ab.effect == "damage_target_player_owned_exile_gain")
     {
@@ -21595,7 +21871,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         const int n = OwnedExileCount(state, target_player_index);
         if (g_play_event_sink && !g_tap_speculating)
         {
-            EmitPlayEvent(state.turn_number, "ability", d->card.m_name.str() + " " + ab_sign + ": "
+            EmitPlayEvent(state.turn_number, "ability", src_label + " " + ab_sign + ": "
                           + (target_player_index == controller ? std::string("you own ") : std::string("the opponent owns "))
                           + std::to_string(n) + " card" + (n == 1 ? "" : "s") + " in exile");
         }
@@ -21610,7 +21886,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
     {
         // Jace, the Mind Sculptor +2: "Look at the top card of target player's library. You may put that card on the
         // bottom of that player's library." (target-player axis; `count` 0 = keep, 1 = bottom -- searched).
-        ResolveLookTopMayBottom(state, controller, target_player_index, count, d->card.m_name.str() + " " + ab_sign);
+        ResolveLookTopMayBottom(state, controller, target_player_index, count, src_label + " " + ab_sign);
     }
     else if (ab.effect == "draw_put_back_from_hand")
     {
@@ -21620,7 +21896,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         // this activation and the cast variant that carries it), the provider only ordering the candidates; human play
         // answers the `dig` (put back: top / second) frames.
         TrickDraw(state, controller, std::max(1, ab.amount));
-        ResolvePutBackFromHand(state, controller, 2, d->card.m_name.str(), /*discard_instead=*/false, nullptr);
+        ResolvePutBackFromHand(state, controller, 2, src_label, /*discard_instead=*/false, nullptr);
     }
     else if (ab.effect == "bounce_target_creature")
     {
@@ -21637,19 +21913,19 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         }
         pick = human_target(ab_sign, "returned to its owner's hand",
                             [](const Permanent& q) { return q.card.IsCreature() || q.is_animated; }, pick);
-        if (pick >= 0 && ReturnPermanentToOwnersHand(state, pick, d->card.m_name.str() + " " + ab_sign))
+        if (pick >= 0 && ReturnPermanentToOwnersHand(state, pick, src_label + " " + ab_sign))
         { SweepOrphanedAuras(state); }
     }
     else if (ab.effect == "exile_library_shuffle_hand_in")
     {
         // Jace, the Mind Sculptor -12 (target-player axis).
-        ResolveExileLibraryShuffleHandIn(state, controller, target_player_index, d->card.m_name.str() + " " + ab_sign);
+        ResolveExileLibraryShuffleHandIn(state, controller, target_player_index, src_label + " " + ab_sign);
     }
     else if (ab.effect == "each_player_discards_one")
     {
         // Liliana of the Veil +1: "Each player discards a card." Our card is the searched NAME pin (cast_option); the
         // opponent's is ITS choice (OpponentChoiceHandIndex).
-        ResolveEachPlayerDiscardsOne(state, controller, cast_option, d->card.m_name.str() + " " + ab_sign);
+        ResolveEachPlayerDiscardsOne(state, controller, cast_option, src_label + " " + ab_sign);
     }
     else if (ab.effect == "target_player_sacrifices_creature")
     {
@@ -21661,7 +21937,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
     else if (ab.effect == "separate_piles_target_player_sacrifices")
     {
         // Liliana of the Veil -6 (target-player axis; `count` = the searched separation).
-        ResolveSeparatePilesSacrifice(state, controller, target_player_index, count, d->card.m_name.str() + " " + ab_sign);
+        ResolveSeparatePilesSacrifice(state, controller, target_player_index, count, src_label + " " + ab_sign);
     }
     // ---- Planeswalkers batch C2 (2026-12-24) ------------------------------------------------------------------------
     else if (ab.effect == "dig_noncreature_nonland_bottom_random")
@@ -21678,7 +21954,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         // at the same point -- the engine's established deterministic equivalent of a shuffle of the bottomed cards).
         // "Reveal" is inert vs the passive opponent.
         PerformLookTakeDig(state, controller, std::max(1, ab.amount), LoyaltyDigTypes(), /*max_mv=*/-1,
-                           d->card.m_name.str() + " " + ab_sign, nullptr, /*bottom_random=*/true);
+                           src_label + " " + ab_sign, nullptr, /*bottom_random=*/true);
     }
     else if (ab.effect == "bounce_up_to_one_art_cre_ench_draw")
     {
@@ -21707,12 +21983,12 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
             }
             else { pick = LoyaltyPinnedTargetIndex(state, controller, 0, legal); }
             pick = human_target(ab_sign, "returned to its owner's hand", legal, pick);
-            if (pick >= 0 && ReturnPermanentToOwnersHand(state, pick, d->card.m_name.str() + " " + ab_sign))
+            if (pick >= 0 && ReturnPermanentToOwnersHand(state, pick, src_label + " " + ab_sign))
             { SweepOrphanedAuras(state); }
         }
         else if (g_play_event_sink && !g_tap_speculating)
         {
-            EmitPlayEvent(state.turn_number, "ability", d->card.m_name.str() + " " + ab_sign + ": no target returned");
+            EmitPlayEvent(state.turn_number, "ability", src_label + " " + ab_sign + ": no target returned");
         }
         TrickDraw(state, controller, 1);
     }
@@ -70915,6 +71191,85 @@ inline int OpponentChoiceHandIndex(const GameState& s, const std::vector<Card>& 
 {
     if (hand.empty()) { return -1; }
     return opponentdeck::CleanupShedIndex(s, hand, head, FreeTurnHurdlesOn() && s.deck_has_free_turn);
+}
+
+// Nicol Bolas, Dragon-God +1, second sentence (Planeswalkers batch D): "Each opponent exiles a card from their hand or a
+// permanent they control." EACH opponent head (1v1: players[1]; 2HG: both) gives up one card of ITS choice. The passive
+// opponent's one documented choice rule is its cleanup's (OpponentChoiceHandIndex -- batch C1's default for Karn +4 /
+// Liliana +1). AGENT DEFAULT (batch D, surfaced to the USER), the same rule extended to "or a permanent":
+//   * under the free-turn rule (hurdles on, a lock-trait deck -- as the cleanup arms it): the head gives up the KIND the
+//     cleanup would shed (opponentdeck::CleanupShedsLand: the more common of lands / nonlands over its hand AND
+//     battlefield, creature tokens not counted, a tie sheds a land) -- the oldest HAND card of that kind when it holds
+//     one (a land in hand is worth less to it than a land in play), else its oldest PERMANENT of that kind (a creature
+//     token never counts as the kind, as in the cleanup's count), else the cleanup's own hand fallback, else its oldest
+//     permanent of any kind ("keep the thing we might be missing");
+//   * otherwise: its oldest hand card, else its oldest permanent.
+// A hand card goes to exile under its own number (OwnedExileCount: the targeted head's band); a permanent through
+// FadeExilePermanent (a token ceases to exist, a card is exiled with its leave triggers). Nothing to give up: nothing.
+inline void ResolveEachOpponentExilesHandOrPermanent(GameState& s, int controller, const std::string& src_name)
+{
+    if (controller != 0) { return; }   // the goldfish opponent never activates a loyalty ability
+    const bool by_kind = FreeTurnHurdlesOn() && s.deck_has_free_turn;
+    for (int head = 1; head <= 2; ++head)
+    {
+        if (head == 2 && !opponentdeck::HasSecondHead(s)) { break; }
+        std::vector<Card>& hand = head == 1 ? s.players[1].hand : s.opponent2_hand;
+        int hand_at = -1;
+        int perm_number = 0;
+        auto oldest_perm = [&](int kind) {   // kind: 1 = a land, 0 = a nonland (not a creature token), -1 = any
+            for (const Permanent& q : s.battlefield)
+            {
+                if (!opponentdeck::HeadControls(q, head)) { continue; }
+                if (kind == 1 && !q.card.IsLand()) { continue; }
+                if (kind == 0 && (q.card.IsLand() || (q.is_token && q.card.IsCreature()))) { continue; }
+                return q.card.m_number;
+            }
+            return 0;
+        };
+        if (by_kind)
+        {
+            const bool shed_land = opponentdeck::CleanupShedsLand(s, hand, head);
+            for (int i = 0; i < static_cast<int>(hand.size()); ++i)
+            {
+                const Card& c = hand[static_cast<std::size_t>(i)];
+                if (opponentdeck::IsSpellLandMdfc(CardDatabase::Instance().LookupCached(c))) { continue; }
+                if (opponentdeck::HandCardIsLandFront(c) == shed_land) { hand_at = i; break; }
+            }
+            if (hand_at < 0) { perm_number = oldest_perm(shed_land ? 1 : 0); }
+            if (hand_at < 0 && perm_number == 0 && !hand.empty())
+            { hand_at = opponentdeck::CleanupShedIndex(s, hand, head, true); }
+        }
+        else if (!hand.empty()) { hand_at = 0; }
+        if (hand_at < 0 && perm_number == 0) { perm_number = oldest_perm(-1); }
+        if (hand_at >= 0 && hand_at < static_cast<int>(hand.size()))
+        {
+            Card gone = hand[static_cast<std::size_t>(hand_at)];
+            hand.erase(hand.begin() + hand_at);
+            if (g_play_event_sink && !g_tap_speculating)
+            {
+                EmitPlayEvent(s.turn_number, "ability", src_name + ": the opponent" + (head == 2 ? " (second head)" : "")
+                              + " exiles " + gone.m_name.str() + " from hand");
+            }
+            gone.m_is_staged = false;
+            gone.m_staged_expiry = 0;
+            s.exile.push_back(RevealedCard(gone));
+        }
+        else if (perm_number != 0)
+        {
+            std::string nm;
+            for (const Permanent& q : s.battlefield) { if (q.card.m_number == perm_number) { nm = q.card.m_name.str(); break; } }
+            if (g_play_event_sink && !g_tap_speculating)
+            {
+                EmitPlayEvent(s.turn_number, "ability", src_name + ": the opponent" + (head == 2 ? " (second head)" : "")
+                              + " exiles " + nm + " (a permanent it controls)");
+            }
+            FadeExilePermanent(s, controller, 0, src_name, perm_number, /*linked=*/false);
+        }
+        else if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(s.turn_number, "ability", src_name + ": the opponent has no card in hand and no permanent");
+        }
+    }
 }
 
 // Karn Liberated +4: "Target player exiles a card from their hand." THE OPPONENT chooses (OpponentChoiceHandIndex) from

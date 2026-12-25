@@ -5235,7 +5235,9 @@ public:
 // behaviour) -- every judgement hook it does not override is the generic one byte-for-byte. Routed FIRST (see
 // DetectDecisionProvider) on params carried by no other card: the two Oaths' walker_spells_any_color_mana /
 // etb_each_opponent_sacrifices_creature / endstep_walker_entered_zombie and Interplanar Beacon's
-// cast_planeswalker_gain_life (batch D adds Nicol Bolas, Dragon-God's borrowed-abilities static).
+// cast_planeswalker_gain_life, and Nicol Bolas, Dragon-God's borrowed-abilities static (has_other_walkers_loyalty_abilities,
+// batch D). Every loyalty hook it overrides receives the LENDER's definition and ability index for a borrowed ability
+// (OffersLoyaltyTargetPlayer is consulted by C1LoyaltyOptions / the generic emission with the printed-on definition).
 class PlaneswalkersProvider : public DeckProvider
 {
 public:

@@ -415,9 +415,11 @@ inline bool AnnihilatorWouldKeepPermanent(const GameState& state, int total, int
 // Plain oldest-first shed the opening hand's nonlands once one of OUR cards grew the opponent's hand past seven
 // (Goblin Guide's reveal, Howling Mine), so a land-heavy list kept a hand of lands only and "locked" with no lock card
 // in play (Burn s3664 gi661). Off the rule, and for every deck without the lock trait: oldest first, as ever.
-inline int CleanupShedIndex(const GameState& state, const std::vector<Card>& hand, int head, bool by_kind)
+// The KIND the by-kind rule sheds for `head` (true = a land): the count over its hand AND battlefield described above.
+// Split out of CleanupShedIndex (Planeswalkers batch D, a pure refactor) so an effect-forced choice that may also take a
+// PERMANENT (Nicol Bolas, Dragon-God +1) reads the same kind.
+inline bool CleanupShedsLand(const GameState& state, const std::vector<Card>& hand, int head)
 {
-    if (!by_kind || hand.empty()) { return 0; }
     int lands = 0, nonlands = 0, mdfcs = 0;
     for (const Card& c : hand)
     {
@@ -433,7 +435,12 @@ inline int CleanupShedIndex(const GameState& state, const std::vector<Card>& han
         else { ++nonlands; }
     }
     for (; mdfcs > 0; --mdfcs) { if (lands < nonlands) { ++lands; } else { ++nonlands; } }
-    const bool shed_land = lands >= nonlands;   // tie -> a land (agent default)
+    return lands >= nonlands;   // tie -> a land (agent default)
+}
+inline int CleanupShedIndex(const GameState& state, const std::vector<Card>& hand, int head, bool by_kind)
+{
+    if (!by_kind || hand.empty()) { return 0; }
+    const bool shed_land = CleanupShedsLand(state, hand, head);
     int mdfc_at = -1;
     for (int i = 0; i < static_cast<int>(hand.size()); ++i)
     {

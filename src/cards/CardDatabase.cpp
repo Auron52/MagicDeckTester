@@ -2350,6 +2350,9 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.walker_spells_any_color_mana          = params.value("walker_spells_any_color_mana", false);
     p.etb_each_opponent_sacrifices_creature = params.value("etb_each_opponent_sacrifices_creature", false);
     p.endstep_walker_entered_zombie         = params.value("endstep_walker_entered_zombie", false);
+    // Nicol Bolas, Dragon-God (batch D). NOT in kSafe / kReachAuditedParams on purpose: both whitelists fail closed per
+    // KEY, and a walker that borrows arbitrary abilities can move any card any lender can, so it is unsafe for both.
+    p.has_other_walkers_loyalty_abilities   = params.value("has_other_walkers_loyalty_abilities", false);
     p.cast_planeswalker_gain_life           = params.value("cast_planeswalker_gain_life", 0);
     p.fed_two_colors_walker_only            = params.value("fed_two_colors_walker_only", false);
 

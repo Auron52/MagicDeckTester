@@ -797,6 +797,15 @@ bool GoldFishRunner::DeckTouchesOpponentZones(const Decklist& deck, bool library
 //   OUT  dig_noncreature_nonland_bottom_random (Narset, Parter of Veils -2): our own library only. (Narset's static,
 //        "each opponent can't draw more than one card each turn", is inert: the opponent draws exactly one card a turn
 //        and nothing in the list makes it draw more.)
+//   Planeswalkers batch D (2026-12-24), Nicol Bolas, Dragon-God:
+//   IN   draw_then_opponents_exile_hand_or_permanent (+1): each opponent exiles a card from its hand OR a permanent it
+//        controls (its own pick, the cleanup rule extended -- a land in play included); repeated, it empties its hand.
+//   OUT  destroy_target_creature_or_planeswalker (-3): creatures / planeswalkers only (the steal_tap_count reason);
+//        enumerated at opponent creatures because the lock needs "no creature" too.
+//   OUT  opponents_without_legend_creature_or_walker_lose (-8): a win, not a lock.
+//   The STATIC (has_other_walkers_loyalty_abilities) lends Bolas the abilities of the walkers beside him: every such
+//   lender is a card of the same list (the passive opponent controls no planeswalker), so its effect is audited on its
+//   own row above -- the static adds no effect of its own.
 // MAIN, plus the SIDEBOARD only when a main-deck wish can fetch from it (DeckWishesFromSideboard): an unreachable
 // sideboard card never resolves (Vampires holds Worldfire in a wishless sideboard). A deck this misses still
 // receives the credit in play (the lock check is general, USER 2026-11-21); only the search's turn-edge prunes stay
@@ -825,7 +834,8 @@ bool GoldFishRunner::DeckMayLockOpponent(const Decklist& deck)
             {
                 if (ab.effect == "destroy_all_lands_target_player" || ab.effect == "exile_target_permanent"
                     || ab.effect == "target_player_exiles_hand_card" || ab.effect == "each_player_discards_one"
-                    || ab.effect == "exile_library_shuffle_hand_in" || ab.effect == "separate_piles_target_player_sacrifices")
+                    || ab.effect == "exile_library_shuffle_hand_in" || ab.effect == "separate_piles_target_player_sacrifices"
+                    || ab.effect == "draw_then_opponents_exile_hand_or_permanent")
                 { return true; }
             }
         }
@@ -869,11 +879,12 @@ bool GoldFishRunner::DeckLockNeedsLandStrip(const Decklist& deck)
             if (p.exile_all_permanents_hands_graveyards || p.endstep_each_player_discards_hand)
             { return true; }
             // Planeswalkers batch C1: the loyalty effects that take a card from the opponent's HAND (Karn +4,
-            // Liliana +1; Jace -12 is already out through DeckTouchesOpponentZones).
+            // Liliana +1; Jace -12 is already out through DeckTouchesOpponentZones). Batch D: Nicol Bolas, Dragon-God +1.
             for (const CardParams::LoyaltyAbilityParam& ab : p.loyalty_abilities)
             {
                 if (ab.effect == "target_player_exiles_hand_card" || ab.effect == "each_player_discards_one"
-                    || ab.effect == "exile_library_shuffle_hand_in")
+                    || ab.effect == "exile_library_shuffle_hand_in"
+                    || ab.effect == "draw_then_opponents_exile_hand_or_permanent")
                 { return true; }
             }
         }
