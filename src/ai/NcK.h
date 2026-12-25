@@ -72,6 +72,7 @@ inline std::string RootKey(const TurnSolver::Plan& p, const GameState* root = nu
     }
     if (p.legend_keep_turn != 0) { s += " lkeep" + std::to_string(static_cast<int>(p.legend_keep_turn)); }
     if (p.upkeep_legend_keep_choice >= 0) { s += " ulkeep" + std::to_string(static_cast<int>(p.upkeep_legend_keep_choice)); }
+    if (p.upkeep_may_draw_choice >= 0) { s += " maydraw" + std::to_string(static_cast<int>(p.upkeep_may_draw_choice)); }   // P25
     return s;
 }
 inline std::string RootKey(const TurnSolver::SearchLine& l, const GameState* root = nullptr)

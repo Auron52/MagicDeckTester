@@ -592,6 +592,7 @@ static std::string FdPlanText(const TurnSolver::Plan& p)
     // knights s1115 d3's T3 "Plains + Acclaimed Contender" only wins T4 WITH its recorded Vial.
     if (p.legend_keep_turn != 0) { s += " lkeep" + std::to_string(static_cast<int>(p.legend_keep_turn)); }   // Boars LK
     if (p.upkeep_legend_keep_choice >= 0) { s += " ulkeep" + std::to_string(static_cast<int>(p.upkeep_legend_keep_choice)); }   // LK3
+    if (p.upkeep_may_draw_choice >= 0) { s += " maydraw" + std::to_string(static_cast<int>(p.upkeep_may_draw_choice)); }   // P25
     if (!p.breakpoint_actions.empty())
     {
         s += " | bp[";
@@ -779,7 +780,7 @@ inline bool CarriesPostApplyPin(const TurnSolver::Plan& p)
         || p.attack_land_search_choice >= 0 || p.combat_crack_choice >= 0 || p.discard_choice >= 0
         || p.vial_charge_choice >= 0 || p.saga_target_choice >= 0 || p.upkeep_land_search_choice >= 0
         || p.grace_choice >= 0 || p.upkeep_gy_reanimate_choice >= 0 || p.demon_trigger_choice >= 0
-        || p.upkeep_tutor_choice >= 0 || p.upkeep_horn_choice >= 0 || p.upkeep_legend_keep_choice >= 0 || p.miracle_choice >= 0 || p.suspend_tutor_choice >= 0 || !p.suspend_burn_targets.empty() || p.echo_choice >= 0
+        || p.upkeep_tutor_choice >= 0 || p.upkeep_horn_choice >= 0 || p.upkeep_may_draw_choice >= 0 || p.upkeep_legend_keep_choice >= 0 || p.miracle_choice >= 0 || p.suspend_tutor_choice >= 0 || !p.suspend_burn_targets.empty() || p.echo_choice >= 0
         || p.doth_put_choice >= 0 || p.eot_face_up_choice >= 0 || p.crossing_land_choice >= 0
         || p.atk_dork_release >= 0 || p.combat_landfall_target_choice >= 0 || p.landfall_target_choice >= 0
         || p.cast_trigger_target_choice >= 0
@@ -848,6 +849,7 @@ inline void RecordReSolveRealized(const GameState& s, const TurnSolver::Plan& p,
     if (p.upkeep_tutor_choice >= 0 && s.scripted_upkeep_tutor != p.upkeep_tutor_choice)            { ok = false; }
     if (p.upkeep_tutor_choice >= 0 && s.scripted_upkeep_plan != p.upkeep_plan_ext)                 { ok = false; }   // P21
     if (p.upkeep_horn_choice >= 0 && s.scripted_upkeep_horn != p.upkeep_horn_choice)               { ok = false; }
+    if (p.upkeep_may_draw_choice >= 0 && s.scripted_upkeep_may_draw != p.upkeep_may_draw_choice)   { ok = false; }   // P25
     if (p.miracle_choice >= 0 && s.scripted_miracle_choice != p.miracle_choice)                    { ok = false; }
     if (p.suspend_tutor_choice >= 0 && s.scripted_suspend_tutor != p.suspend_tutor_choice)          { ok = false; }
     if (!p.suspend_burn_targets.empty() && s.scripted_suspend_burn_targets != p.suspend_burn_targets)
@@ -3574,6 +3576,15 @@ void AIEngine::DecideCrossingFetch(GameState& state)
     {
         state.scripted_upkeep_horn = static_cast<std::int16_t>(horn_pin);
         if (horn_pin != 0) { m_committed_line.clear(); }
+    }
+    // P25 Arcane Denial's next-upkeep may-draw, when the committed line's crossing recorded none. The queued line's
+    // playout drew the most (rank 0), so any other rank deviates from it and clears that line.
+    const int may_pin = TurnSolver::ChooseRealCrossingMayDraw(view, m_lookahead_depth, m_max_turns, &budget,
+                                                              m_search_post_combat);
+    if (may_pin != -2)
+    {
+        state.scripted_upkeep_may_draw = static_cast<std::int8_t>(may_pin);
+        if (may_pin != 0) { m_committed_line.clear(); }
     }
     // The next upkeep's tutor-to-top window (a tutor-to-top instant in hand, or a Sterling Grove activation; USER
     // 2026-12-20), when the committed line's crossing recorded none. The queued line's playout held (rank 0), so any
