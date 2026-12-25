@@ -929,11 +929,11 @@ std::vector<std::pair<int, std::string>> GameEngine::UpkeepTutorOptions(const Ga
     return out;
 }
 
-bool GameEngine::CastUpkeepTutor(GameState& state, int hand_number, const std::string& target)
+bool GameEngine::CastUpkeepTutor(GameState& state, int hand_number, const std::string& target, bool clear_pool)
 {
     if (!m_ai.CastUpkeepTutor(state, hand_number, target)) { return false; }
     ResolveStack(state);
-    if (UpkeepFloatClearEnabled())
+    if (clear_pool && UpkeepFloatClearEnabled())
     { CrossManaBoundary(state, state.active_player_index); }
     return true;
 }
@@ -957,11 +957,12 @@ std::vector<Option> Options(const GameState& state)
 }
 }   // namespace upkeepwin
 
-bool GameEngine::CastUpkeepWindowOption(GameState& state, const upkeepwin::Option& option)
+bool GameEngine::CastUpkeepWindowOption(GameState& state, const upkeepwin::Option& option, bool defer_float_clear)
 {
     switch (option.kind)
     {
-        case upkeepwin::Option::Kind::Tutor: return CastUpkeepTutor(state, option.number, option.target);
+        case upkeepwin::Option::Kind::Tutor:
+            return CastUpkeepTutor(state, option.number, option.target, /*clear_pool=*/!defer_float_clear);
         case upkeepwin::Option::Kind::Hold:  break;
     }
     return false;
@@ -979,7 +980,7 @@ void GameEngine::RunUpkeepWindowStep(GameState& state, upkeepwin::Cursor& cur)
     const std::vector<upkeepwin::Option> options = upkeepwin::Options(state);
     if (cur.width0_probe != nullptr) { *cur.width0_probe = static_cast<int>(options.size()); }
     if (pick > 0 && pick < static_cast<int>(options.size()))
-    { cur.engine().CastUpkeepWindowOption(state, options[static_cast<std::size_t>(pick)]); }
+    { cur.engine().CastUpkeepWindowOption(state, options[static_cast<std::size_t>(pick)], cur.floated > 0); }
 }
 
 bool GameEngine::CastMiracleFromHand(GameState& state, int hand_number)
@@ -1122,7 +1123,10 @@ void GameEngine::UpkeepTail(GameState& state)
     // cumulative-upkeep gifts FIRST (the fresh Survivors count toward DotH's >= 3), then the
     // Defense of the Heart sac-tutor check. Mirrors the rollout's identical block in
     // TurnSolver::SimulateEndAndStartNextTurn (lockstep); param-gated -> byte-identical elsewhere.
-    PerformUpkeepCumulativeGifts(state);
+    // P21: Braid of Fire's payment returns the mana it floated (0 for every other deck) -- the window's admission and
+    // the end-of-step clear (E34) key on it.
+    const int upkeep_floated = PerformUpkeepCumulativeGifts(state);
+    p17_cursor.defer_float_clear = upkeep_floated > 0;   // E34: Well's payment clear waits for the step's end
     // Defense of the Heart: resolves the searched put list the previous turn's plan pinned
     // (GameState::scripted_doth_put, MTG_DOTH_AXIS) through the same function the rollout uses, and
     // consumes the pin whatever it finds. The flag only feeds the MTG_DOTH_AXIS_STATS census.
@@ -1142,7 +1146,7 @@ void GameEngine::UpkeepTail(GameState& state)
     // AIEngine::ResolveEchoUpkeep for why this matters (goblins gi=149: a declined echo's
     // death-trigger impulse exile must eat the pre-draw library top, exactly as the search
     // modelled it). Param-gated on echo_cost -> byte-identical for every non-echo deck.
-    m_ai.ResolveEchoUpkeep(state);
+    m_ai.ResolveEchoUpkeep(state, /*defer_float_clear=*/upkeep_floated > 0);   // E34 (P21)
     // ...and the searched echo pin (Plan::echo_choice) is CONSUMED by this upkeep whatever it found -- the
     // rollout's echo block clears it the same way -- so a pin whose obligation left the battlefield before
     // the upkeep (a Mogg War Marshal sacrificed in main 2) cannot leak into this turn's plans as a cover.
@@ -1151,7 +1155,7 @@ void GameEngine::UpkeepTail(GameState& state)
     // Upkeep Call of the Wild (MTG_UPKEEP_CALL, default OFF -> byte-identical): put a fatty stacked
     // by LAST turn's tutor into play before the draw step pulls it into hand. After echo so the
     // obligation claims mana first; lockstep twin in TurnSolver::SimulateEndAndStartNextTurn.
-    m_ai.ResolveUpkeepRevealTop(state);
+    m_ai.ResolveUpkeepRevealTop(state, /*defer_float_clear=*/upkeep_floated > 0);   // E34 (P21)
     if (state.deck_has_dredge) { PerformProviderUpkeepTapDraw(state); }
 
     // MTG_UPKEEP_TUTOR_TRACE (diagnostic, default off; logging only): at the REAL upkeep's tutor window, the menu's
@@ -1211,7 +1215,7 @@ void GameEngine::UpkeepTail(GameState& state)
             // redundant resolution-time repick while preserving event and reveal logging.
             auto* chooser = g_play_tutor_chooser;
             g_play_tutor_chooser = nullptr;
-            CastUpkeepTutor(state, number, names[static_cast<std::size_t>(selected)]);
+            CastUpkeepTutor(state, number, names[static_cast<std::size_t>(selected)], /*clear_pool=*/upkeep_floated == 0);
             g_play_tutor_chooser = chooser;
         }
         // Sterling Grove's activation in the same window (the autonomous options' battlefield half).
@@ -1239,7 +1243,7 @@ void GameEngine::UpkeepTail(GameState& state)
             if (selected < 0 || selected >= static_cast<int>(names.size())) { continue; }
             auto* chooser = g_play_tutor_chooser;
             g_play_tutor_chooser = nullptr;
-            CastUpkeepTutor(state, number, names[static_cast<std::size_t>(selected)]);
+            CastUpkeepTutor(state, number, names[static_cast<std::size_t>(selected)], /*clear_pool=*/upkeep_floated == 0);
             g_play_tutor_chooser = chooser;
         }
     }
@@ -1250,10 +1254,19 @@ void GameEngine::UpkeepTail(GameState& state)
         upkeepwin::Cursor window;
         window.first = state.scripted_upkeep_tutor;
         window.resolve_first = true;
+        window.floated = upkeep_floated;
         window.engine = [this]() -> GameEngine& { return *this; };
         RunUpkeepWindowStep(state, window);
     }
     state.scripted_upkeep_tutor = -1;
+    // E34 (P21): END OF THE UPKEEP STEP (CR 500.4) when this step's cumulative upkeep floated mana (Braid of Fire): what
+    // the window did not spend empties now, before any additional step or the draw. The per-cast and per-trigger clears
+    // above were deferred to here. Lockstep twin: the rollout's SimulateUpkeepAfterArrivals, after its window.
+    if (upkeep_floated > 0)
+    {
+        ResolveStack(state);
+        if (UpkeepFloatClearEnabled()) { CrossManaBoundary(state, state.active_player_index); }
+    }
 
     ResolveStack(state);
     // P17 PARADOX HAZE: each additional upkeep step, after this step's triggers and its priority window (lockstep twin in

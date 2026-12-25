@@ -40533,6 +40533,10 @@ struct DothUpkeepCursor
     int                       ord = 0;
     DothSearchNote            search_note = nullptr;
     bool                      real_searched = false;
+    // E34 (P21): this STEP's cumulative upkeep floated mana (Braid of Fire), so the step's intra-trigger pool clears
+    // (Well of Lost Dreams' payments below) wait for the end of the step, after the own-upkeep window (CR 500.4: the
+    // pool empties as the STEP ends). False for every deck without an add-mana cumulative upkeep.
+    bool                      defer_float_clear = false;
     int  Rank() const { return DothRankAt(pin, ext, ord); }
     bool Covered() const { return ord < DothCoverTotal(pin, ext); }
 };
@@ -41370,7 +41374,8 @@ inline void PerformP17UpkeepTriggers(GameState& state, DothUpkeepCursor& cur)
     }
     // END OF THE STEP'S PAYMENTS (CR 500.4): Well's leftover mana cannot cross into the next step or the draw -- the
     // echo payment's rule (UpkeepFloatClearEnabled), from the shared body so both worlds clear at the same point.
-    if (paid && UpkeepFloatClearEnabled()) { CrossManaBoundary(state, me); }
+    // E34 (P21): with Braid of Fire's mana floating this step the clear waits for the step's end (the caller's).
+    if (paid && !cur.defer_float_clear && UpkeepFloatClearEnabled()) { CrossManaBoundary(state, me); }
 }
 // ==== P26: THE ENCHANTED-PLAYER UPKEEP (EPU) SET (Esper Curse Control, 2026-12-25) ===================================
 // "At the beginning of ENCHANTED PLAYER'S upkeep, ..." -- Curse of Thirst (upkeep_enchanted_player_damage_per_curse),
@@ -41774,6 +41779,7 @@ inline void PerformUpkeepSacTutor(GameState& state, DothSearchNote search_note =
     cur.ext.swap(state.scripted_doth_put_ext);
     cur.search_note = search_note;
     cur.real_searched = real_searched;
+    if (cursor_out != nullptr) { cur.defer_float_clear = cursor_out->defer_float_clear; }   // E34 (P21)
     state.scripted_doth_put = -1;
     state.scripted_doth_put_ext.clear();
     // P26: the passive opponent's notional upkeep of this crossing may already have taken ordinals of this pin (Curse

@@ -86,11 +86,13 @@ public:
     // choices at the current upkeep, ordered by the deck provider.
     static std::vector<std::pair<int, std::string>> UpkeepTutorOptions(const GameState& state);
     // One shared paid-cast and stack-resolution path for the real game and search rollout.
-    bool CastUpkeepTutor(GameState& state, int hand_number, const std::string& target);
+    // `clear_pool` (E34, P21): false while Braid of Fire's upkeep mana floats -- the step's pool then empties at the
+    // step's end, after the whole window, not after this cast. True (the old behaviour) for every other caller.
+    bool CastUpkeepTutor(GameState& state, int hand_number, const std::string& target, bool clear_pool = true);
     // P21: the own-upkeep instant window (ai/UpkeepWindow.h). ONE body for both worlds: the real engine's UpkeepTail and
     // the rollout's upkeep (a fresh engine) each run one upkeep STEP's window through it, so they stay in lockstep.
     // Apply one menu entry (Hold does nothing and returns false).
-    bool CastUpkeepWindowOption(GameState& state, const upkeepwin::Option& option);
+    bool CastUpkeepWindowOption(GameState& state, const upkeepwin::Option& option, bool defer_float_clear = false);
     static void RunUpkeepWindowStep(GameState& state, upkeepwin::Cursor& cursor);   // casts through cursor.engine()
     bool CastMiracleFromHand(GameState& state, int hand_number);
     // Focused lockstep hook: run the real phase primitives through the next
