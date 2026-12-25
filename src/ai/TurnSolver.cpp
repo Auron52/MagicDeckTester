@@ -79690,7 +79690,8 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
         // MTG_PREPAY_COLOURS: a plain any-colour float is settled with the rest of the pool (PrepayColoursFit).
         const bool wild_ok = f.wild == 0
                           || (PrepayColoursOn() && f.wild_c == 0 && f.wild_phantom == 0 && f.wild_conv == 0);
-        if (!PrepayFloatPoolOn() || (linepay::LiveFrameDrop(state) & linepay::kDropFloatPool) != 0 || !wild_ok
+        if (!PrepayFloatPoolOn() || (linepay::LiveFrameDrop(state) & linepay::kDropFloatPool) != 0
+            || linepay::Retired(linepay::kRetFloatPool) || !wild_ok
             || f.snow_units != 0)
         { return Pp(PP_FLOAT_NZ); }
     }
@@ -101822,7 +101823,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
             { ++ready_aura_untappers; }
         }
     }
-    if (RampFilterCFeedOn())
+    if (RampFilterCFeedOn() && !linepay::Retired(linepay::kRetRampFilterCFeed))
     {
         for (const Permanent& p : state.battlefield)
         {
