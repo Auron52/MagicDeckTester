@@ -75195,6 +75195,21 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
             ApplyDeckCastArrangement(state, cands, arr);
             return arr != rk && SubsetPayableSequential(state, cands, sel);
         };
+        // MIRARI'S WAKE beside another cast (land_tap_bonus_same_as_land). The flat pool credits the colours of ONE choice
+        // of lands to pay the Wake with (SamePlanLandTapMirrorCredit), so a refusal on colour is not a proof: the
+        // sequential walk pays the Wake and the casts after it for real. EnumeratePlans asks the same walk
+        // (exec_feas_rescues); this is the d0 runner's and the horizon playouts' half. The total is still a bound.
+        const auto mirror_rescue = [&]() -> bool
+        {
+            if (sel.size() < 2 || combined.ManaValue() > static_cast<int>((credited ? eff : pool).Total())) { return false; }
+            for (int j : sel)
+            {
+                const Action& a = cands[static_cast<std::size_t>(j)];
+                if (a.kind == Action::Kind::CastFromHand && a.def != nullptr && a.def->params.land_tap_bonus_same_as_land)
+                { return SubsetPayableSequential(state, cands, sel); }
+            }
+            return false;
+        };
         // The real-payment RESCUE of a subset the flat gates call unpayable, DEFERRED like the land-Aura
         // payer (see aura_payer_defer) when it is the expensive kind (a filter board -> a board copy and
         // a full payment walk). Only then: without a filter the rescue is free to refuse, and scoring
@@ -75202,6 +75217,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
         if (!mana_ok && any_filter && aura_payer_defer && s_rescue_defer) { rescue_pending = true; }
         else if (!mana_ok && !(any_filter && SubsetPayableWithFilters(state, cands, sel))
                  && !range_rescue()
+                 && !mirror_rescue()
                  && !(pending_noncombat_discount && SubsetPayableSequential(state, cands, sel)))
         { mc_store_reject(); return; }
         // Reached here on a !mana_ok subset => the real payment RESCUED it. If that subset was also
@@ -127983,7 +127999,10 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
             add_for_land(ln, "", "", false, false, 0);
             continue;
         }
-        add_for_land(ln, "");   // ordinary land, a fetch with nothing to find, or the held modern fetch
+        // ordinary land, a fetch with nothing to find, or the held modern fetch. A hold offered only for a Panglacial
+        // Wurm (LibrarySearchFetchHold) depends on the mana left, so the plan names it: a drop placed after casts must
+        // not re-decide it on the poorer board and crack the fetch the plan's own activation needs.
+        add_for_land(ln, ld != nullptr && LibrarySearchHoldNamed(state, *ld) ? kFetchHoldTarget : "");
         // Three Tree City can float its free {C} immediately before a second copy enters and the
         // legend rule removes the old one. This is an extra searched payment route, not a delayed
         // legend-rule window: the new City alone supplies mana after the drop.
@@ -128092,7 +128111,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
                     }
                     for (const std::string& c : cands) { add_for_land(tn, c, "", source.top, false, -1, source.exile); }
                 }
-                add_for_land(tn, "", "", source.top, false, -1, source.exile);
+                add_for_land(tn, tl != nullptr && LibrarySearchHoldNamed(state, *tl) ? kFetchHoldTarget : "",
+                             "", source.top, false, -1, source.exile);
             }
         }
         TRACE("landtop", "T%d top land option %s (barred=%d)", state.turn_number,

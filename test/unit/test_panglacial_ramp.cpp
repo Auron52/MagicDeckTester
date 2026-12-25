@@ -233,7 +233,8 @@ TEST_CASE("Mirari's Wake then Debt to the Deathless off the lands kept untapped:
     const ManaPool credit = SamePlanLandTapBonusCredit(s, 0, PrDef(kWake));
     CHECK(credit.Total() == 3);
     CHECK(credit.black == 1);
-    CHECK(credit.white == 2);
+    CHECK(credit.white == 1);   // three Forests and two Plains pay {3}{G}{W}: one of each type stays up
+    CHECK(credit.green == 1);
     bool wake_alone = false;
     int best = 20;
     for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
@@ -439,7 +440,8 @@ TEST_CASE("Burgeoning with this deck's lands: a shock land enters tapped for fre
 TEST_CASE("Krosan Verge and Kodama's Reach: what the searches may find")
 {
     GameState s = PrBoard({});
-    s.players[0].library.clear();
+    const std::vector<Card> none;
+    s.players[0].library.assign(none.begin(), none.end());
     int n = 600;
     for (const char* l : { "Forest", "Plains", "Swamp", "Overgrown Tomb", kShrine, "Indatha Triome" })
     { s.players[0].library.push_back(PrCard(l, n++)); }
@@ -453,5 +455,116 @@ TEST_CASE("Krosan Verge and Kodama's Reach: what the searches may find")
     for (const auto& pick : LandSearchPicks(s, 0, LandSearchSpecOf(PrDef("Kodama's Reach").params)))
     {
         for (const std::string& l : pick) { CHECK_MESSAGE((l == "Forest" || l == "Plains" || l == "Swamp"), l); }
+    }
+}
+
+namespace
+{
+TurnSolver::Plan PrSolve(const GameState& s)
+{ return TurnSolver::Solve(s, true, TurnSolver::GreedyPermit(TurnSolver::GreedySite::HorizonLeaf, 0)); }
+bool PrKills(const GameState& s, const TurnSolver::Plan& p)
+{ GameState t = s; TurnSolver::ApplyPlan(t, p, true); return t.players[1].life <= 0; }
+}
+
+TEST_CASE("Mirari's Wake then a lethal Debt: the greedy finds it whatever order the lands are in")
+{
+    // Review A's board: the credit used to keep a Swamp, a Swamp and a Forest and lose the white.
+    GameState s = PrBoard({ "Plains", "Plains", "Swamp", "Swamp", "Forest", "Forest", kVerge, kVerge });
+    PrHand(s, kWake);
+    PrHand(s, kDebt);
+    s.players[1].life = 4;
+    const TurnSolver::Plan p = PrSolve(s);
+    CHECK(PrCast(p, kWake) != nullptr);
+    CHECK(PrCast(p, kDebt) != nullptr);
+    CHECK(PrKills(s, p));
+}
+
+TEST_CASE("Mirari's Wake then Debt: every mix of eight basics and Verges, both land orders, greedy and enumeration")
+{
+    // Five lands pay {3}{G}{W} for one each, three make two each: X = 2 (the opponent at 4) exactly when a Forest and a
+    // Plains can pay the Wake with a Plains and a Swamp left over: P >= 2, S >= 1, F >= 1 (the other four cover {3}).
+    int bad_solve = 0, bad_enum = 0;
+    for (int P = 0; P <= 8; ++P) for (int S = 0; P + S <= 8; ++S) for (int F = 0; P + S + F <= 8; ++F)
+    {
+        std::vector<std::string> lands;
+        lands.insert(lands.end(), static_cast<std::size_t>(P), "Plains");
+        lands.insert(lands.end(), static_cast<std::size_t>(S), "Swamp");
+        lands.insert(lands.end(), static_cast<std::size_t>(F), "Forest");
+        lands.insert(lands.end(), static_cast<std::size_t>(8 - P - S - F), kVerge);
+        const bool want = P >= 2 && S >= 1 && F >= 1;
+        for (int rev = 0; rev < 2; ++rev)
+        {
+            if (rev) { std::reverse(lands.begin(), lands.end()); }
+            GameState s = PrBoard(lands);
+            PrHand(s, kWake);
+            PrHand(s, kDebt);
+            s.players[1].life = 4;
+            const bool solve = PrKills(s, PrSolve(s));
+            bool en = false;
+            for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+            { if (PrCast(p, kDebt) != nullptr && PrKills(s, p)) { en = true; break; } }
+            if (solve != want) { ++bad_solve; MESSAGE("solve ", solve, " want ", want, " P", P, " S", S, " F", F, " rev", rev); }
+            if (en != want)    { ++bad_enum;  MESSAGE("enum ", en, " want ", want, " P", P, " S", S, " F", F, " rev", rev); }
+        }
+    }
+    CHECK(bad_solve == 0);
+    CHECK(bad_enum == 0);
+}
+
+TEST_CASE("Every enumerated line casts everything it names (Wake-mirrored duals: joint prepay, line payer)")
+{
+    const std::vector<std::string> pool = { "Forest", "Plains", "Swamp", kGarden, "Overgrown Tomb", kShrine,
+                                            "Indatha Triome", kVerge };
+    const std::vector<std::string> spells = { "Exploration", "Burgeoning", "Cultivate", "Kodama's Reach", kWake, kDebt };
+    unsigned rng = 20261225u;
+    const auto roll = [&rng](int n) { rng = rng * 1103515245u + 12345u; return static_cast<int>((rng >> 16) % static_cast<unsigned>(n)); };
+    int plans = 0, dropped = 0;
+    for (int g = 0; g < 80; ++g)
+    {
+        std::vector<std::string> perms;
+        for (int k = roll(3); k > 0; --k) { perms.push_back(kWake); }
+        for (int k = 3 + roll(5); k > 0; --k) { perms.push_back(pool[static_cast<std::size_t>(roll(static_cast<int>(pool.size())))]); }
+        GameState s = PrBoard(perms);
+        std::vector<std::string> hand;
+        for (int k = 2 + roll(3); k > 0; --k) { hand.push_back(spells[static_cast<std::size_t>(roll(static_cast<int>(spells.size())))]); }
+        for (const std::string& h : hand) { PrHand(s, h); }
+        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+        {
+            ++plans;
+            GameState t = s;
+            TurnSolver::ApplyPlan(t, p, true);
+            bool all = true;
+            for (const Action& a : p.actions)
+            {
+                if (a.kind != Action::Kind::CastFromHand) { continue; }
+                const int num = s.players[0].hand[static_cast<std::size_t>(a.hand_index)].m_number;
+                for (const Card& c : t.players[0].hand) { if (c.m_number == num) { all = false; } }
+            }
+            if (all) { continue; }
+            if (++dropped > 12) { continue; }
+            std::string m = "board:";
+            for (const std::string& x : perms) { m += " " + x + ","; }
+            m += " hand:";
+            for (const std::string& x : hand) { m += " " + x + ","; }
+            m += " plan:";
+            for (const Action& a : p.actions) { m += " " + a.card_name.str() + "/x" + std::to_string(a.chosen_x); }
+            MESSAGE(m);
+        }
+    }
+    MESSAGE("plans applied: ", plans, ", lines with a dropped cast: ", dropped);
+    CHECK(plans > 500);
+    CHECK(dropped == 0);
+}
+
+TEST_CASE("Kodama's Reach keeps the land a Debt in hand needs, wherever the lands stand")
+{
+    for (const std::vector<std::string>& lands : std::vector<std::vector<std::string>>{
+             { kWake, "Plains", "Forest", "Forest" }, { kWake, "Forest", "Plains", "Forest" },
+             { kWake, "Forest", "Forest", "Plains" }, { kWake, "Plains", "Forest", "Forest", "Forest" } })
+    {
+        GameState s = PrBoard(lands);
+        PrHand(s, kDebt);
+        CHECK(TapForCostDirect(s, PrCost(2, 0, 0, 1), false));
+        for (const Permanent& p : s.battlefield) { if (p.card.m_name.str() == "Plains") { CHECK_FALSE(p.tapped); } }
     }
 }

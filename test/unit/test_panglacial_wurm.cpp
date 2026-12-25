@@ -357,3 +357,27 @@ TEST_CASE("Panglacial Wurm: a cleared deck stamp turns every part of it off")
     PerformEndOfTurnFetchCrack(s);
     CHECK(PwCount(s, kHeath) == 1);
 }
+
+TEST_CASE("Panglacial Wurm: a held fetchland's plan names the hold, and the land drop keeps it on a poorer board")
+{
+    GameState s = PwBoard(7, {}, {kHeath});
+    s.players[0].lands_played_this_turn = 0;
+    bool named = false, cracked = false;
+    for (const TurnSolver::Plan& p : PwPlans(s))
+    {
+        if (p.land_to_play != kHeath) { continue; }
+        if (p.fetch_target == kFetchHoldTarget) { named = true; }
+        else { cracked = cracked || !p.fetch_target.empty(); }
+        CHECK_FALSE(p.fetch_target.empty());
+    }
+    CHECK(named);
+    CHECK(cracked);   // the crack-on-play variants stay beside it
+    TurnSolver::Plan hold;
+    hold.land_decided = true;
+    hold.land_to_play = kHeath;
+    hold.fetch_target = kFetchHoldTarget;
+    GameState poor = PwBoard(2, {}, {kHeath});   // two lands: re-deciding here would crack it
+    poor.players[0].lands_played_this_turn = 0;
+    TurnSolver::ApplyPlan(poor, hold, true);
+    CHECK(PwCount(poor, kHeath) == 1);
+}

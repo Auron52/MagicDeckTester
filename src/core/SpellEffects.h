@@ -38616,6 +38616,14 @@ inline void ResolveExileAllModes(GameState& state, int controller, const CardDef
     (void)controller;
     std::vector<Permanent> departed;
     int cards = 0;
+    // The number ranges mean "token" only on a Legacy-numbered card (the sibling removal sites' guard): a real card with
+    // its own physical identity may carry any number.
+    const auto is_token_number = [](const Card& c)
+    {
+        return c.m_origin_head == Card::OriginHead::Legacy
+            && ((c.m_number >= GameState::kFirstTokenNumber && c.m_number < opponentdeck::kNumberBase)
+                || c.m_number >= GameState::kFirstOppSpawnNumber);
+    };
     for (std::size_t k = 0; k < def.params.exile_all_modes.size(); ++k)
     {
         if (!(mask & (1 << k))) { continue; }
@@ -38626,9 +38634,7 @@ inline void ResolveExileAllModes(GameState& state, int controller, const CardDef
             {
                 for (const Card& c : pl.graveyard)
                 {
-                    const bool token = (c.m_number >= GameState::kFirstTokenNumber && c.m_number < opponentdeck::kNumberBase)
-                                    || c.m_number >= GameState::kFirstOppSpawnNumber;
-                    if (token) { continue; }
+                    if (is_token_number(c)) { continue; }
                     state.exile.push_back(RevealedCard(c));
                     ++cards;
                 }
@@ -38650,8 +38656,7 @@ inline void ResolveExileAllModes(GameState& state, int controller, const CardDef
         for (Permanent& p : state.battlefield)
         {
             if (!matches(p)) { stay.push_back(std::move(p)); continue; }
-            const bool token = p.is_token || p.card.m_number >= GameState::kFirstOppSpawnNumber
-                || (p.card.m_number >= GameState::kFirstTokenNumber && p.card.m_number < opponentdeck::kNumberBase);
+            const bool token = p.is_token || is_token_number(p.card);
             if (!token) { state.exile.push_back(RevealedCard(p.card)); }
             departed.push_back(std::move(p));
         }
@@ -52936,11 +52941,12 @@ inline ManaPool SamePlanGrantCredit(const GameState& state, int controller, cons
 // THE MIRROR'S CREDIT (Mirari's Wake; land_tap_bonus_same_as_land): `bonus` per own land still untapped once the
 // Wake is paid, each in THAT land's type. How many stay is the count above; WHICH stay decides the colours, so the
 // lands paying the Wake are picked the way a payer keeping the line alive picks them: one land per coloured pip
-// (fewest types first), then the types the board has most of, so the scarce ones stay up (1 Swamp + 3 Plains + 4
-// Forest: the Forests and a Plains pay, {B}{W}{W} are credited -- which is what offers "Wake, then Debt to the
-// Deathless" off one black source). A kept land that chooses its type is `wild`. With other mana about (a float, a
-// rock) the pips need not come from lands: every kept unit is `wild`. An enumeration credit only: the payer re-pays
-// the line for real, one type per tap.
+// (fewest types first), then the types the board has most of STILL UNUSED, so the scarce ones stay up (1 Swamp + 3
+// Plains + 4 Forest: three Forests and two Plains pay, {B}{W}{G} are credited -- which is what offers "Wake, then Debt
+// to the Deathless" off one black source). A kept land that chooses its type is `wild`. With other mana about (a float,
+// a rock) the pips need not come from lands: every kept unit is `wild`. An enumeration credit only: the payer re-pays
+// the line for real, one type per tap. It is ONE way to pay the Wake, so a subset the flat pool refuses on it is asked
+// again of the sequential walk (Solve's mirror_rescue; EnumeratePlans' exec_feas_rescues).
 inline ManaPool SamePlanLandTapMirrorCredit(const GameState& state, int controller, const CardDefinition& def)
 {
     ManaPool out;
@@ -52966,14 +52972,14 @@ inline ManaPool SamePlanLandTapMirrorCredit(const GameState& state, int controll
     if (lands.empty()) { return out; }
     const ManaCost& cost = def.card.m_mana_cost;
     int rem = cost.ManaValue() - other;
-    auto type_count = [&](unsigned types)   // how many lands make the scarcest type of `types`
+    auto type_count = [&](unsigned types)   // how many lands not yet used make the scarcest type of `types`
     {
         int best = INT_MAX;
         for (int c = 0; c < 6; ++c)
         {
             if (!(types & (1u << c))) { continue; }
             int n = 0;
-            for (const Src& l : lands) { if (l.types & (1u << c)) { ++n; } }
+            for (const Src& l : lands) { if (!l.used && (l.types & (1u << c))) { ++n; } }
             best = std::min(best, n);
         }
         return best;

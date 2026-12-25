@@ -1,0 +1,41 @@
+{
+  "_comment": "Five permanents, three Forests: Cultivate {2}{G} off two doubled Forests leaves {G} floating, the third Forest, the Plains and the fetched Swamp (the land drop) make 6: 7 mana, Debt for X = 3 is 6 life. The opponent is at 4 (X = 2 is enough). Paying Cultivate with the Plains, first in battlefield order, loses the only {W}{W}.",
+  "deck": "decks/Panglacial Ramp/Panglacial Ramp.cod",
+  "turn": 6,
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 4,
+  "resume_at": "main1",
+  "lands_played_this_turn": 0,
+  "battlefield": [
+    {
+      "name": "Mirari's Wake"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    }
+  ],
+  "hand": [
+    "Cultivate",
+    "Debt to the Deathless"
+  ],
+  "library_filler": "Farewell",
+  "library_size": 30,
+  "depth": 3,
+  "budget_ms": 0,
+  "max_turns": 6,
+  "library": [
+    "Swamp",
+    "Swamp"
+  ],
+  "expect_win_turn": 6
+}

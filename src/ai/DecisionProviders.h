@@ -40,6 +40,8 @@ bool FetchCrackOnPlayPinned(const GameState& state, const CardDefinition& land, 
 // answer.) True only WITHIN a turn by default: an uncracked one is cracked at the end of our turn
 // (PerformEndOfTurnFetchCrack, LandSearch.h) unless LibrarySearchCarryFetch keeps it.
 bool LibrarySearchFetchHold(const GameState& state, const CardDefinition& fetch);
+// ...and whether an autonomous land drop's plan names that hold (Plan::fetch_target == kFetchHoldTarget).
+bool LibrarySearchHoldNamed(const GameState& state, const CardDefinition& land);
 // The wider policy, MTG_PANGLACIAL_CARRY_FETCH (DEFAULT OFF): keep it for our next turn.
 bool LibrarySearchCarryFetch(const GameState& state, const CardDefinition* playing);
 // HUMAN PLAY: this fetchland's land drop also gets a kFetchHoldTarget (play it uncracked) variant beside
@@ -5281,6 +5283,8 @@ public:
     // Per deck, not a general rule: another list may want the untapped land then (an instant, an off-turn activation).
     // REVISIT if casting a Wurm off a search on the opponent's turn is ever modelled.
     bool LandEntersUntapped(const GameState& s, const CardDefinition& def, bool heuristic) const override;
+    // The hand's payoffs a payment before a breakpoint cannot see (Cultivate's basic, an Exploration drop): see the .cpp.
+    std::vector<ManaCost> PaymentHoldUp(const GameState& s, int controller) const override;
 };
 
 class CycloneProvider : public DeckProvider

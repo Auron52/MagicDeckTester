@@ -33095,10 +33095,16 @@ bool FetchCrackOnPlayOffered(const GameState& state, const CardDefinition& land)
 }
 
 // The apply's half: a modern fetch played WITH a pinned target is the crack-on-play variant above.
-// (A held autonomous variant carries an empty target; the human hold uses kFetchHoldTarget.)
+// (A held autonomous variant carries an empty target; the human hold and a Panglacial Wurm's use kFetchHoldTarget.)
 bool FetchCrackOnPlayPinned(const GameState& state, const CardDefinition& land, const std::string& target)
 {
-    return !target.empty() && !HumanPlayActive() && ModernFetchCollapsible(state, land.params);
+    return !target.empty() && target != kFetchHoldTarget && !HumanPlayActive() && ModernFetchCollapsible(state, land.params);
+}
+
+bool LibrarySearchHoldNamed(const GameState& state, const CardDefinition& land)
+{
+    return state.deck_has_library_search_cast && !HumanPlayActive() && FetchCrackOnPlayOffered(state, land)
+        && LibrarySearchFetchHold(state, land);
 }
 
 bool HumanFetchHoldVariant(const GameState& state, const CardDefinition& land)
@@ -66836,6 +66842,46 @@ bool PanglacialRampProvider::LandEntersUntapped(const GameState& s, const CardDe
 {
     if (def.params.etb_pay_life_to_untap > 0 && t_passive_opponent_turn > 0) { return false; }
     return DeckProvider::LandEntersUntapped(s, def, heuristic);
+}
+
+// WHAT A PAYMENT KEEPS PAYABLE (DecisionProvider::PaymentHoldUp: an order of payments, never a refusal). Cultivate and
+// Kodama's Reach put a basic into the hand, and that basic is often the land that makes Debt to the Deathless or a Wake
+// castable -- in a continuation the search's payment cannot see. With Wake, Plains, Forest and Forest, Reach's {2}{G} was
+// paid with the Plains, and the fetched Swamp's {B}{B} then had no {W}{W} beside it
+// (test/scenarios/panglacial_reach_basic_is_the_drop.json). So the deck names the coloured part of each payoff in hand:
+// a Wake's whole cost, else its colours; Debt's {W}{W}{B}{B}, else the half the board already makes (the fetched basic
+// supplies the other). The first entry the board can keep beside the bill is kept. PROVISIONAL.
+std::vector<ManaCost> PanglacialRampProvider::PaymentHoldUp(const GameState& s, int controller) const
+{
+    static const bool s_on = EnvOn("MTG_PANGLACIAL_HOLD_UP", true);   // DEFAULT ON; =0 off (A/B lever)
+    if (!s_on || controller < 0 || controller >= static_cast<int>(s.players.size())) { return {}; }
+    const CardDefinition* wake = nullptr;
+    const CardDefinition* debt = nullptr;
+    for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { continue; }
+        if (d->params.land_tap_bonus_same_as_land) { wake = d; }
+        else if (d->params.x_drain_each_opponent)  { debt = d; }
+    }
+    std::vector<ManaCost> out;
+    if (wake != nullptr)
+    {
+        ManaCost pips = wake->card.m_mana_cost;
+        out.push_back(pips);
+        pips.generic = 0;
+        out.push_back(pips);
+    }
+    if (debt != nullptr)
+    {
+        ManaCost both, w, b;
+        both.white = w.white = debt->card.m_mana_cost.white;
+        both.black = b.black = debt->card.m_mana_cost.black;
+        out.push_back(both);
+        out.push_back(w);
+        out.push_back(b);
+    }
+    return out;
 }
 
 // The green-only Sprawl fold's PROOF (GreenStompyProvider::EtbChoiceCandidates). A Sprawl mana of colour C beats a
