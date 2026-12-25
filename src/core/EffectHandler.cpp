@@ -753,11 +753,16 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                 }
                 // Unearth: "Return target creature card with mana value 3 or less from your
                 // graveyard to the battlefield." Lockstep with TurnSolver::apply_one.
+                // E31: the target is the cast's exact pin (AIEngine converted the plan's searched rank at the cast;
+                // ReanimatePinAtCast passes an exact pin through and turns an empty one into the provider's front,
+                // the legacy pick).
                 if (def.params.reanimate_creature_max_mv > 0)
                 {
                     PerformReanimateFromGraveyard(state, entry.controller_index,
                                                   def.params.reanimate_creature_max_mv,
-                                                  def.card.m_name.str());
+                                                  def.card.m_name.str(),
+                                                  ReanimatePinAtCast(state, entry.controller_index, def,
+                                                                     entry.tutor_target));
                 }
                 if (def.params.tooth_and_nail)
                 {
