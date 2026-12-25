@@ -85,5 +85,11 @@
   "mana_cost": "The AFTERMATH HALF of Commit // Memory -- see that entry. Scryfall's combined cost is '{3}{U} // {4}{U}{U}'; this entry models the {4}{U}{U} half.",
   "types": "Memory is a SORCERY (the aftermath half; CR 709.3: on the stack only the cast half's characteristics exist). Scryfall's combined type line 'Instant // Sorcery' parses to the left half (Instant), which is Commit's.",
   "keywords": "Aftermath is modelled structurally (see Commit // Memory), not via a Keyword enumerator."
+ },
+ "Expansion // Explosion": {
+  "mana_cost": "SPLIT CARD (CR 709), authored as TWO entries like Commit // Memory -- 'Expansion // Explosion' (the physical card AND its Explosion half, {X}{U}{U}{R}{R}) and 'Expansion' (the {U/R}{U/R} half, split_face_name / split_parent_name). Scryfall reports the combined cost pair '{U/R}{U/R} // {X}{U}{U}{R}{R}'; every on-stack reader of an Explosion cast must see Explosion's cost. The off-stack combined mana value 6 rides split_combined_mana_value (ZoneManaValue, and the exact-MV tutor filter, E48)."
+ },
+ "Expansion": {
+  "mana_cost": "The EXPANSION HALF of Expansion // Explosion -- see that entry. Scryfall's combined cost is '{U/R}{U/R} // {X}{U}{U}{R}{R}'; this half's own cost is the left one."
  }
 }
