@@ -974,8 +974,11 @@ struct Permanent
     // ResolveMazeOfIth (a duel window; Maze is never activated in goldfish: the passive opponent never attacks, and
     // on our own attacker it is dominated there), read by ResolveCombatDamage (both shapes) and the block
     // projections (ctrlblock::CombatDamageToItPrevented / MazeShielded), cleared with the until-EOT state at every
-    // cleanup site (CR 514.2). The 7th bit of this second byte (sizeof unchanged). FLIPS MID-TURN: folded into
-    // BuildSimKey and refused by dominance::Build like temp_base_set. Never set outside a duel -> byte-identical.
+    // cleanup site (CR 514.2). The 18th consecutive 1-bit bool of this run (loyalty_activated_this_turn ..
+    // maze_shield_eot: three bytes, which temp_base_set's 17th bit had already opened -- sizeof unchanged; room for six
+    // more). FLIPS MID-TURN: folded wherever temp_base_set is (BuildSimKeyBase, FoldPhysicalCards, FungibilityKey, the
+    // fold refusals and signatures) and refused at dominance's clean boundary. Never set outside a duel ->
+    // byte-identical.
     bool      maze_shield_eot      : 1 = false;
     // "As this permanent enters, choose a color" (Coldsteel Heart), CardParams::etb_choose_color.
     // The colour is LOCKED FOR THE PERMANENT'S LIFETIME -- it is a per-OBJECT property, which is

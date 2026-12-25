@@ -2630,17 +2630,12 @@ struct ActivePutSpace final : exch::Space
     }
 };
 
-namespace { void NoteGap(const char* what); }   // W3-OFF: DuelSplit.inc (included at the end, same namespace)
+// W3-OFF: the split route never runs this (its Brief leaves x_win_mask 0); it counts the named gap active_combat_split
+// on X's real state instead (NoteActiveCombatSplitGap, DuelSplit.inc: RemoteWindow / EmuWindow).
 static bool ActiveAfterBlockersPut(RespCtx& r, GameState& s, const duelhook::PrioritySite& site)
 {
     if (site.window != duelhook::Window::AfterBlockers || (r.x_win_mask & duelhook::WindowBit(site.window)) == 0)
     { return false; }
-    // W3-OFF: on the split route (r.x_hand: the responder's scratch of X) this route is not run; with X's own priority
-    // named for this step that is a counted GAP, never a silent divergence (NoteGap: DuelSplit.inc; a no-op in-process).
-    // Keyed on THIS package's sources only (the Q9 Vial put keeps its own stated gap); hand instants are read from the
-    // scratch's sampled hand there, so the battlefield sources (Maze, a pinger) are the reliable trigger.
-    if (r.x_hand && site.atk_idx != nullptr && !site.atk_idx->empty() && opresp::OffTurnActiveWindows(s) != 0)
-    { NoteGap("active_combat_split"); }
     if (HumanActive(&r) != nullptr || r.x_hand || site.atk_idx == nullptr || site.atk_idx->empty()) { return false; }
     std::vector<duelresp::Option> opts;
     {

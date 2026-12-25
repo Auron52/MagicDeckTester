@@ -8582,8 +8582,6 @@ inline bool CreatureHasShroud(const Permanent& creature, const GameState& state,
     return EnchantmentShroudFromGrant(creature, state);
 }
 
-// Shroud on ANY permanent (a noncreature, nonland one included -- Oblivion Ring's "target nonland
-// permanent"): the land and creature predicates above, plus Sterling Grove's enchantment grant.
 // W3-OFF: MAZE OF ITH (CardParams::maze_untap_prevent_attacker). "{T}: Untap target attacking creature. Prevent all
 // combat damage that would be dealt to and dealt by that creature this turn." MazeShielded is THE test every combat
 // damage site and block projection reads: the creature's Permanent::maze_shield_eot, unless damage can't be prevented
@@ -8611,6 +8609,8 @@ inline bool ResolveMazeOfIth(GameState& state, int target_number)
     return false;
 }
 
+// Shroud on ANY permanent (a noncreature, nonland one included -- Oblivion Ring's "target nonland
+// permanent"): the land and creature predicates above, plus Sterling Grove's enchantment grant.
 inline bool PermanentHasShroud(const Permanent& p, const GameState& state)
 {
     if (p.card.IsLand() && LandHasShroud(p, state)) { return true; }
@@ -15288,7 +15288,8 @@ inline bool LandfallTargetFoldKey(const GameState& state, const Permanent& p, st
     if (p.temp_power_bonus != 0 || p.temp_tough_bonus != 0)                       { return false; }
     if (p.temp_lifelink || p.temp_double_strike || p.temp_vigilance || p.temp_evasion != 0 || p.return_at_end_step
         || p.skip_next_untap || p.etb_tap_pending || p.temp_base_set
-        || p.RegenShields() != 0)                                                  { return false; }   // P9 shield
+        || p.RegenShields() != 0                                                   // P9 shield
+        || p.maze_shield_eot)                                                     { return false; }   // W3-OFF: Maze
     if (!mix_doom && (p.temp_haste || p.exile_at_end || p.sac_at_end_step
                       || p.destroy_at_end_if_attacked || p.unearthed))           { return false; }
     if (p.is_animated || p.echo_resolved)                                         { return false; }
@@ -71970,6 +71971,7 @@ inline bool SacLandTwins(const GameState& state, const Permanent& a, const Perma
             || p->lore_counters != 0 || p->skip_next_untap || p->exile_at_end || p->sac_at_end_step
             || p->destroy_at_end_if_attacked || p->return_at_end_step || p->unearthed || p->temp_base_set
             || p->RegenShields() != 0                                                  // P9 shield
+            || p->maze_shield_eot   // W3-OFF: Maze of Ith's until-EOT prevention
             || p->marked_for_destruction || p->islandize_target != 0 || p->paired_with != 0
             || p->aura_attached_to != 0 || p->equipped_to != 0) { return false; }
     }
@@ -76546,6 +76548,7 @@ inline std::string RemovalSelfTargetFoldKey(const GameState& s, const Permanent&
         | (p.temp_base_set ? 268435456 : 0));               // Allosaurus Shepherd's until-EOT base set
     if (p.AttacksThisTurn() != 0) { k += "|atk"; add(p.AttacksThisTurn()); }   // Moraug's attack count (gated)
     if (p.return_at_end_step) { k += "|ret"; }   // Ilharg put body: returns to hand at end step (gated)
+    if (p.maze_shield_eot) { k += "|mz"; }   // W3-OFF: Maze of Ith's until-EOT combat-damage prevention (gated)
     if (p.enduring_noncreature) { k += "|encr"; }   // Enduring Innocence's noncreature return (gated)
     if (p.chosen_player >= 0) { k += "|cp"; add(p.chosen_player); }   // Stuffy Doll's chosen player (gated)
     if (p.temp_vigilance) { k += "|vig"; }   // End-Raze Forerunners' until-EOT vigilance (gated)

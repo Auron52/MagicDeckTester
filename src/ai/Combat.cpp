@@ -548,8 +548,14 @@ static void DropGoneConnectors(std::vector<int>& idx, std::vector<int>& pw, std:
 // In a duel Jorn already untapped these attackers when its trigger resolved. The legacy
 // damage core applies the declaration tap late, so preserve an attacker that has remained
 // untapped through the last response. A later tap action is deliberately not undone.
+// W3-OFF: MAZE OF ITH's "Untap target attacking creature" is the same shape: it resolves in a duel window (after
+// attackers / after blockers) that may come BEFORE this late declaration tap, so an attacker Maze untapped
+// (Permanent::maze_shield_eot, set only by ResolveMazeOfIth) and still untapped stays untapped -- it may block on the
+// other side's turn. A later tap is not undone (p.tapped). Simplification, stated: a second combat this turn would also
+// leave it untapped (Maze + an extra combat: no deck holds both). The flag is never set outside a duel window.
 static bool JornKeepsUntapped(const Permanent& p, const std::vector<int>* nums)
 {
+    if (p.maze_shield_eot && !p.tapped) { return true; }
     return nums != nullptr && !p.tapped
         && std::find(nums->begin(), nums->end(), p.card.m_number) != nums->end();
 }

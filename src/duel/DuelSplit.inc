@@ -1162,6 +1162,26 @@ void NoteGap(const char* what)
     std::fprintf(stderr, "[duel-split] job=%s gi=%d GAP %s (not split yet; this duel is not comparable)\n",
                  t_gap_cfg != nullptr ? t_gap_cfg->job : "", t_gap_cfg != nullptr ? t_gap_cfg->game_index : -1, what);
 }
+// W3-OFF: THE ACTIVE SIDE'S OWN AFTER-BLOCKERS PRIORITY is in-process only (DuelRunner ActiveAfterBlockersPut): the split's
+// Brief leaves RespCtx::x_win_mask 0 and its scratch window runs only the responder's menu. Where the in-process route
+// would offer X one of W3-OFF's own-combat options (opresp::OffTurnActiveOptions: Maze of Ith on its own attacker, a
+// removal / a tap pinger at a blocker) the split counts the named gap active_combat_split, never a silent divergence.
+// Called on X's thread with X's REAL state (RemoteWindow / EmuWindow), where t_gap_count is installed (a no-op
+// elsewhere). A HUMAN X is offered nothing in-process either (tools/play/DECISIONS.md deferral): no gap. The Q9 Vial put
+// (opresp::ActivePuts) keeps its own stated, uncounted gap.
+void NoteActiveCombatSplitGap(bool x_human, const GameState& s, const duelhook::PrioritySite& site)
+{
+    if (x_human || t_gap_count == nullptr || site.kind != duelhook::PrioritySite::Kind::Window
+        || site.window != duelhook::Window::AfterBlockers || site.atk_idx == nullptr || site.atk_idx->empty()
+        || duelhook::TurnOver())
+    { return; }
+    std::vector<duelresp::Option> opts;
+    {
+        RevealLogPause pause;   // built on the real state but only read
+        opresp::OffTurnActiveOptions(s, site, opts);
+    }
+    if (!opts.empty()) { NoteGap("active_combat_split"); }
+}
 // The window site on the wire (protocol 5, `window`): the window by name, the attackers by card number (atk_idx order),
 // declared_n / exalted_bonus, the blocks (already card numbers) and the AfterCast / EtbTrigger spell (StackEntry codec).
 json SiteToJson(const GameState& s, const duelhook::PrioritySite& site)
@@ -2079,6 +2099,8 @@ private:
             return false;
         }
         LocalPeer& p = *t_emu;
+        if (p.emu_x_ != nullptr && &s == &p.emu_x_->st)
+        { NoteActiveCombatSplitGap(p.emu_x_->cfg->human != nullptr, s, site); }   // W3-OFF: as RemoteWindow
         RespCtx* rp = t_resp;
         if (!(rp != nullptr && &s == rp->real
               && (rp->y_menu != nullptr || site.window == duelhook::Window::ChainCopy) && rp->owner != nullptr
@@ -2457,6 +2479,7 @@ private:
             return false;
         }
         if (&s != &p.x_->st) { return false; }   // the real state only (the in-process hook's `&s != real` guard)
+        NoteActiveCombatSplitGap(p.x_->cfg->human != nullptr, s, site);   // W3-OFF (before the responder's mask test)
         if (duelhook::TurnOver()) { return false; }
         if ((p.brief_.win_mask & duelhook::WindowBit(site.window)) == 0) { return false; }
         const json r = p.s_.Call("window", json{ { "active", p.ExportX() }, { "site", SiteToJson(s, site) },
