@@ -32180,6 +32180,49 @@ static bool LandExchangeAxisLive(const GameState& state)
     }
     return false;
 }
+// OWED NO-GREEDY DEFECT (b) (integration, 2026-12-25): a land that enters AFTER some of the plan's actions -- a positioned
+// drop (Plan::land_slot), the deferred Karoo, the land-after-casts re-offer -- meets the board those actions leave: a
+// permanent they make is a possible target, and a target the land-first probe named may have left (the stale-pin
+// default). So its outcome is NOT the land-first one the option was probed with: such a plan carries the sentinel "X?"
+// (LandXUnresolved) and AppendSubdecisionAxes' exchange fan replays it to the land's entry (LandExchangeProbeClaim at
+// ApplyPlanDirect's land sites) and clones it once per outcome, exactly the cast route's "X?" fan. Live when the
+// land-first axis is, or when the plan itself casts a watcher before the drop.
+static const InternedName& LandXUnresolved()
+{
+    static const InternedName k(kExchangeUnresolved);
+    return k;
+}
+static bool LandExchangeReprobeLive(const GameState& state, const TurnSolver::Plan& p)
+{
+    if (p.land_to_play.empty() || p.actions.empty()) { return false; }
+    if (!ExchangeWatcherStamped(state) || !(g_search_candidate_enum || g_condemn_root_turn < 0) || HumanPlayActive())
+    { return false; }
+    if (LandExchangeAxisLive(state)) { return true; }
+    for (const Action& a : p.actions)
+    { if (a.def != nullptr && a.def->params.enters_exchange_control_shared_type) { return true; } }
+    return false;
+}
+// The fan's probe at a plan's LAND entry: armed when the plan's land pin is the sentinel and the fan probes THIS apply
+// (g_exchange_probe_depth, the cast route's rule). Tells the fan the land took it (g_land_xprobe_claimed), and always
+// closes it on exit ("X" when the entry published nothing: refused, or a fetch that found nothing), so a later "X?" cast
+// of the same replay can never publish into a probe the land claimed.
+static thread_local bool* g_land_xprobe_claimed = nullptr;
+struct LandExchangeProbeClaim
+{
+    std::vector<std::string>* offer = nullptr;
+    explicit LandExchangeProbeClaim(const TurnSolver::Plan& plan)
+    {
+        if (plan.land_exchange_pin == LandXUnresolved() && g_exchange_probe_offer != nullptr
+            && g_apd_depth == g_exchange_probe_depth && g_exchange_probe_offer->empty())
+        {
+            offer = g_exchange_probe_offer;
+            if (g_land_xprobe_claimed != nullptr) { *g_land_xprobe_claimed = true; }
+        }
+    }
+    ~LandExchangeProbeClaim() { if (offer != nullptr && offer->empty()) { offer->push_back("X"); } }
+    LandExchangeProbeClaim(const LandExchangeProbeClaim&)            = delete;
+    LandExchangeProbeClaim& operator=(const LandExchangeProbeClaim&) = delete;
+};
 struct PbLazyLayout;
 static std::vector<TurnSolver::Plan> EnumeratePlansWithLand(const GameState& state,
                                                             bool is_pre_combat,
@@ -84607,9 +84650,10 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     // deferred (MTG_NO_KAROO_DEFER). Consumed by the first bounce; -1 is the front.
                     ScriptedBounceChoice _sbc(plan.bounce_choice);
                     line_order_note("land", plan.land_to_play);
+                    const LandExchangeProbeClaim _lxc(plan);   // the exchange fan's probe (owed defect (b))
                     const bool land_played = PlayLandByName(state, plan.land_to_play, plan.fetch_target, allow_shock_pay,
                                                             plan.land_face, plan.rad_mode, plan.land_from_top,
-                                                            plan.land_from_gy, plan.land_exchange_pin.str());
+                                                            plan.land_from_gy, plan.land_exchange_pin.str(), _lxc.offer);
                     if (!land_played && human_v2)
                     { report_step_fail("land=" + plan.land_to_play, "the land could not be played"); }
                 }
@@ -90163,8 +90207,10 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         {
             ScriptedTopChoice    _stc(plan.scry_choice);
             ScriptedBounceChoice _sbc(plan.bounce_choice);
+            const LandExchangeProbeClaim _lxc(plan);   // the exchange fan's probe at the positioned entry (owed defect (b))
             played = PlayLandByName(state, karoo_land_name, karoo_fetch, deferred_land_shock_pay, deferred_land_face,
-                                    deferred_rad_mode, karoo_from_top, karoo_from_gy, plan.land_exchange_pin.str());
+                                    deferred_rad_mode, karoo_from_top, karoo_from_gy, plan.land_exchange_pin.str(),
+                                    _lxc.offer);
         }
         std::vector<std::pair<std::string, int>> held;
         held.swap(karoo_host_auras);
@@ -90194,8 +90240,9 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // The bounce-fold probe, when the candidate loop armed it for THIS apply (see BounceProbe).
             const bool probe_here = g_bounce_probe.armed_depth == g_apd_depth;
             if (probe_here) { g_bounce_probe.live = true; }
+            const LandExchangeProbeClaim _lxc(plan);   // the exchange fan's probe at the deferred entry (owed defect (b))
             played = PlayLandByName(state, karoo_land_name, karoo_fetch, true, "", -1, karoo_from_top, karoo_from_gy,
-                                    plan.land_exchange_pin.str());
+                                    plan.land_exchange_pin.str(), _lxc.offer);
             if (probe_here) { g_bounce_probe.live = false; }
         }
         // ...then the land Auras that named it (Bruna sweep D): cast now, on the karoo.
@@ -109496,6 +109543,35 @@ static bool TriggerExtFanAdmit(std::size_t list_clones)
     return true;
 }
 
+static std::string PbVerifyFieldDiff(const TurnSolver::Plan& a, const TurnSolver::Plan& b);   // defined below
+// Owed defect (b)'s IDENTITY FOLD: the land-first fan emits each land option once per land-first outcome, so its
+// after-the-casts plans (sentinel "X?") can repeat exactly -- the land-first pin was their only difference, and the
+// sentinel replaced it. Two such plans equal in every field (PbVerifyFieldDiff; the enumerator's ordering estimate
+// `value` aside, the first kept) are one line: keep the first. Plans without the sentinel are untouched.
+static void FoldLandExchangeReprobeTwins(std::vector<TurnSolver::Plan>& all)
+{
+    std::unordered_map<std::uint64_t, std::vector<std::size_t>> seen;
+    std::vector<TurnSolver::Plan> out;
+    out.reserve(all.size());
+    for (TurnSolver::Plan& p : all)
+    {
+        if (!(p.land_exchange_pin == LandXUnresolved())) { out.push_back(std::move(p)); continue; }
+        std::string k = p.land_to_play;
+        k += '\x1f'; k += std::to_string(static_cast<int>(p.land_slot));
+        for (const Action& a : p.actions) { k += '\x1f'; k += a.card_name.str(); }
+        std::vector<std::size_t>& bucket = seen[std::hash<std::string>{}(k)];
+        bool twin = false;
+        for (const std::size_t j : bucket)
+        {
+            const std::string d = PbVerifyFieldDiff(out[j], p);
+            if (d.empty() || d == " value") { twin = true; break; }
+        }
+        if (twin) { continue; }
+        bucket.push_back(out.size());
+        out.push_back(std::move(p));
+    }
+    all = std::move(out);
+}
 static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                                   std::vector<TurnSolver::Plan>& all, bool idle_pass = false,
                                   PbLazyLayout* pb_lazy = nullptr)
@@ -117997,6 +118073,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         bool has_exchange = false;
         for (const auto& p : all)
         {
+            if (p.land_exchange_pin == LandXUnresolved()) { has_exchange = true; break; }   // a land after casts (defect (b))
             for (const Action& a : p.actions)
             { if (a.kind == Action::Kind::CastFromHand && a.exchange_pin == kExchangeUnresolved) { has_exchange = true; break; } }
             if (has_exchange) { break; }
@@ -118004,6 +118081,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         if (has_exchange)
         {
             if (pb_lazy && pb_lazy->active) { PbLazyMaterialize(all, *pb_lazy); }
+            FoldLandExchangeReprobeTwins(all);
             static const InternedName kXNone("X");
             std::vector<TurnSolver::Plan> expanded;
             std::reverse(all.begin(), all.end());
@@ -118013,8 +118091,10 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 TurnSolver::Plan p = std::move(work.back()); work.pop_back();
                 const auto unresolved = std::find_if(p.actions.begin(), p.actions.end(), [](const Action& a)
                 { return a.kind == Action::Kind::CastFromHand && a.exchange_pin == kExchangeUnresolved; });
-                if (unresolved == p.actions.end()) { expanded.push_back(std::move(p)); continue; }
+                const bool land_unresolved = p.land_exchange_pin == LandXUnresolved();   // owed defect (b)
+                if (unresolved == p.actions.end() && !land_unresolved) { expanded.push_back(std::move(p)); continue; }
                 std::vector<std::string> offer;
+                bool land_claimed = false;
                 GameState copy = state;
                 {
                     RevealLogPause quiet;
@@ -118022,13 +118102,32 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     {
                         std::vector<std::string>* saved_offer;
                         int saved_depth;
-                        explicit ProbeScope(std::vector<std::string>& out)
-                            : saved_offer(g_exchange_probe_offer), saved_depth(g_exchange_probe_depth)
-                        { g_exchange_probe_offer = &out; g_exchange_probe_depth = g_apd_depth + 1; }
+                        bool* saved_land;
+                        ProbeScope(std::vector<std::string>& out, bool& land)
+                            : saved_offer(g_exchange_probe_offer), saved_depth(g_exchange_probe_depth),
+                              saved_land(g_land_xprobe_claimed)
+                        { g_exchange_probe_offer = &out; g_exchange_probe_depth = g_apd_depth + 1; g_land_xprobe_claimed = &land; }
                         ~ProbeScope()
-                        { g_exchange_probe_offer = saved_offer; g_exchange_probe_depth = saved_depth; }
-                    } probe(offer);
+                        { g_exchange_probe_offer = saved_offer; g_exchange_probe_depth = saved_depth; g_land_xprobe_claimed = saved_land; }
+                    } probe(offer, land_claimed);
                     ApplyPlanDirect(copy, p, is_pre_combat);
+                }
+                // THE LAND'S ENTRY took the probe (it came first in the replay; LandExchangeProbeClaim), or no entry did:
+                // the land's outcomes become its pin -- one clone per outcome, a single outcome (or none: the drop was
+                // refused, the fetch found nothing) is no axis (empty pin, as add_for_land). Any "X?" cast still on the
+                // plan is resolved on the next pass, on the board THIS land outcome makes.
+                if (land_unresolved && (land_claimed || unresolved == p.actions.end() || offer.empty()))
+                {
+                    if (!land_claimed || offer.size() <= 1)
+                    { p.land_exchange_pin = InternedName(); work.push_back(std::move(p)); continue; }
+                    for (auto it = offer.rbegin(); it != offer.rend(); ++it)
+                    {
+                        TurnSolver::Plan v = p;
+                        v.land_exchange_pin = InternedName(*it);
+                        v.bp_wave0 = false;
+                        work.push_back(std::move(v));
+                    }
+                    continue;
                 }
                 if (offer.empty())
                 { unresolved->exchange_pin = kXNone; expanded.push_back(std::move(p)); continue; }
@@ -120734,6 +120833,9 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
             p.land_from_gy  = from_gy;
             if (entry_pin >= 0) { p.rad_mode = entry_pin; }
             if (!xpin.empty()) { p.land_exchange_pin = InternedName(xpin); }   // P27 x integration
+            // ...but a deferred Karoo enters AFTER the casts: its outcomes are re-probed on the board they leave (owed
+            // defect (b)); its position clones below inherit the sentinel.
+            if (karoo_drop && LandExchangeReprobeLive(state, p)) { p.land_exchange_pin = LandXUnresolved(); }
             if (float_old_city) { p.legend_keep_turn = kLegendKeepNewFloatCity; }
             // The Karoo's earlier positions (see karoo_pos): one clone per counted action, r = 1..n.
             if (karoo_drop && karoo_pos_on && !p.actions.empty() && p.land_slot == 0)
@@ -121300,7 +121402,10 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
                     v.land_from_top = lo.top;   // a top land is played after the casts FROM THE TOP
                     v.land_from_gy  = lo.gy;    // ...and a graveyard land from the graveyard (P6)
                     if (lo.pin >= 0) { v.rad_mode = lo.pin; }   // the option's land-entry pin (I2)
-                    if (!lo.xpin.empty()) { v.land_exchange_pin = InternedName(lo.xpin); }   // ...and its exchange (P27)
+                    // ...and its exchange (P27): entering AFTER the casts, its outcomes are re-probed on the board they
+                    // leave, never the land-first outcome the option was probed with (owed defect (b)).
+                    if (LandExchangeReprobeLive(state, v)) { v.land_exchange_pin = LandXUnresolved(); }
+                    else if (!lo.xpin.empty()) { v.land_exchange_pin = InternedName(lo.xpin); }
                     after.push_back(std::move(v));
                 }
             }
@@ -121420,6 +121525,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
                 if (dropped[static_cast<std::size_t>(k)]) { continue; }
                 TurnSolver::Plan v = p;
                 v.land_slot = static_cast<int8_t>(k);
+                // The land now enters after k watcher casts: its exchange outcomes are re-probed there (owed defect (b)).
+                if (LandExchangeReprobeLive(state, v)) { v.land_exchange_pin = LandXUnresolved(); }
                 if (prefer_late)
                 {
                     // "...and we prefer the one after the landfall sources" (USER): the after-sources

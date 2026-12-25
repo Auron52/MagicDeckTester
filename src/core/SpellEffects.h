@@ -73254,6 +73254,25 @@ struct ExchangeProbeScope
     ExchangeProbeScope& operator=(const ExchangeProbeScope&) = delete;
 };
 
+// THE FETCHED LAND'S ENTRY (integration, owed no-greedy defect (a), 2026-12-25). A crack-on-play fetchland never stays on
+// the battlefield (PlayLandCore sends it straight to the graveyard), so its own entry exchanges nothing: the land drop's
+// exchange entry is the FETCHED land's, which enters inside PerformFetch under a number the drop does not know until the
+// search picks the copy. PlayLandCore's fetch branch installs the drop's pin (Plan::land_exchange_pin) and the land
+// enumeration's probe here instead of keying them on the fetchland; PerformFetch consumes them on the copy it puts
+// (ArmExchangePins + ExchangeProbeScope keyed on THAT number), so both worlds pin the fetched land's entry and the probe
+// publishes ITS outcomes -- each (fetch target, outcome) pair is its own land option. Null/empty everywhere else.
+struct FetchExchangeRedirect { const std::string* pin = nullptr; std::vector<std::string>* probe = nullptr; };
+inline thread_local FetchExchangeRedirect g_fetch_exchange_redirect;
+struct FetchExchangeRedirectScope
+{
+    FetchExchangeRedirect prev;
+    FetchExchangeRedirectScope(const std::string* pin, std::vector<std::string>* probe) : prev(g_fetch_exchange_redirect)
+    { g_fetch_exchange_redirect = FetchExchangeRedirect{ pin, probe }; }
+    ~FetchExchangeRedirectScope() { g_fetch_exchange_redirect = prev; }
+    FetchExchangeRedirectScope(const FetchExchangeRedirectScope&)            = delete;
+    FetchExchangeRedirectScope& operator=(const FetchExchangeRedirectScope&) = delete;
+};
+
 // THE SOUND OUTCOME FOLD. `slots[j]` = trigger j's FULL legal list (battlefield indices; a provider prune here could
 // remove the "filler" a void later trigger needs, so it is not applied per slot); `allowed` = the provider-restricted
 // set (DecisionProvider::RestrictExchangeCandidates), applied to the OUTCOME only. The entrant is at `ei`.
@@ -75484,6 +75503,12 @@ inline void PerformFetch(GameState& state, int controller_index,
     if (idx < 0) { WhiffShuffle(state, controller_index, "fetch"); return; }
     Card lc = ap.library[idx];
     ap.library.erase(ap.library.begin() + idx);
+    // The land drop's exchange pin / probe, re-keyed onto the copy this search puts (FetchExchangeRedirect; owed defect
+    // (a)). Consumed here, so a nested search can never inherit it. Inert (no arm, no probe) for every other fetch.
+    const FetchExchangeRedirect fx = g_fetch_exchange_redirect;
+    g_fetch_exchange_redirect = FetchExchangeRedirect{};
+    if (fx.pin != nullptr) { ArmExchangePins(state, lc.m_number, *fx.pin); }
+    const ExchangeProbeScope _fetched_xprobe(fx.probe, lc.m_number);
     const CardDefinition* def = CardDatabase::Instance().LookupCached(lc);
     DeferredLandLooks looks;   // a fetched look-land surveils AFTER the shuffle (F1, see DeferredLandLooks)
     if (def) { EnterLand(state, *def, lc.m_number, false, true, FetchedLandEntry(state, *def, shock_tapped, fetched_entry), -1, &looks); }

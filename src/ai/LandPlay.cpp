@@ -24,11 +24,6 @@ static bool PlayLandCore(GameState& state, const Card& card, const CardDefinitio
                          const LandPlayOptions& opts, LeaveZone&& leave_zone)
 {
     Player& ap = state.ActivePlayer();
-    // P27 x integration: the land's searched exchange targets (Plan::land_exchange_pin), keyed on THIS copy's number so
-    // its own entry (OnLandEntered -> FireExchangeWatchersFor) consumes them -- the one land-play body, so the executor
-    // and the rollout arm the same pin. And the land enumeration's probe (add_for_land). Both inert by default.
-    ArmExchangePins(state, card.m_number, opts.exchange_pin);
-    const ExchangeProbeScope _land_xprobe(opts.exchange_probe_offer, card.m_number);
 
     // A searched keep-new City line may use the old City's free {C} before the land drop. The
     // legend rule then removes that old source before the new City can activate. Tap through the
@@ -62,10 +57,20 @@ static bool PlayLandCore(GameState& state, const Card& card, const CardDefinitio
     // The same for an opponent's lock (ctrl_inject's zero_toughness, CtrlZtKillsLandDef; false at ctrl_zt == 0).
     // P16: a prohibition on the fetch's activation (a Pithing Needle naming it, an opposing Karn over a Lattice'd land, an
     // Overwhelming Splendor on us) leaves it uncracked: it enters as a permanent below. One byte test elsewhere.
-    if (!LandDiesToTypeStatics(state, def) && !CtrlZtKillsLandDef(state, def, state.active_player_index)
+    const bool fetch_crack = !LandDiesToTypeStatics(state, def) && !CtrlZtKillsLandDef(state, def, state.active_player_index)
         && !FetchCrackBlocked(state, card, state.active_player_index)
         && ((FetchResolvesOnPlay(state, def) && opts.fetch_target != kFetchHoldTarget)
-            || FetchCrackOnPlayPinned(state, def, opts.fetch_target)))
+            || FetchCrackOnPlayPinned(state, def, opts.fetch_target));
+    // P27 x integration: the land's searched exchange targets (Plan::land_exchange_pin) and the land enumeration's probe
+    // (add_for_land / the exchange fan), armed in the ONE land-play body, so the executor and the rollout arm the same
+    // pin at the same entry. Keyed on the entry the drop really makes: THIS copy's number for a land that stays; for a
+    // crack-on-play fetch the FETCHED land's (the fetchland never stays, so its own entry exchanges nothing --
+    // FetchExchangeRedirect, consumed by PerformFetch on the copy it puts; owed no-greedy defect (a)). Inert by default.
+    if (!fetch_crack) { ArmExchangePins(state, card.m_number, opts.exchange_pin); }
+    const ExchangeProbeScope _land_xprobe(fetch_crack ? nullptr : opts.exchange_probe_offer, card.m_number);
+    const FetchExchangeRedirectScope _fetch_xredirect(fetch_crack ? &opts.exchange_pin : nullptr,
+                                                      fetch_crack ? opts.exchange_probe_offer : nullptr);
+    if (fetch_crack)
     {
         Card fetchland = card;
         leave_zone();

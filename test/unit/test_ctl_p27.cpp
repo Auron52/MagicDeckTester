@@ -407,3 +407,98 @@ TEST_CASE("P27 land drop: every exchange outcome of an artifact land's entry is 
     for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(u, /*is_pre_combat=*/true))
     { CHECK(p.land_exchange_pin.empty()); }
 }
+
+// Owed no-greedy defect (a) (integration, 2026-12-25): a crack-on-play fetchland never stays on the battlefield, so the
+// land drop's exchange entry is the FETCHED land's. Under Mycosynth Lattice the fetched Forest is an artifact entrant:
+// each (fetch target, outcome) pair is its own searched land option, and the one land-play body (PlayLandCore ->
+// FetchExchangeRedirect -> PerformFetch) arms the pin on the fetched copy in both worlds.
+TEST_CASE("P27 land drop (a): a crack-on-play fetch's exchange outcomes are the FETCHED land's, each its own option")
+{
+    const char* const kHeath   = "Windswept Heath";
+    const char* const kLattice = "Mycosynth Lattice";
+    GameState s = P27State(true);
+    s.deck_ctl_layers |= GameState::kCtlLayerArtifact;
+    s.players[0].life = 20;
+    s.players[1].life = 20;
+    P27Add(s, kConfusion, 20, 0);
+    P27Add(s, kLattice, 21, 0);
+    P27Add(s, kForest, 600, 1);
+    P27Add(s, kIsland, 601, 1);
+    RefreshTypeStatics(s);
+    Card heath = P27Def(kHeath).card;
+    heath.m_number = 12;
+    s.players[0].hand.push_back(heath);
+    for (int k = 0; k < 10; ++k)
+    {
+        Card c = P27Def(kForest).card;
+        c.m_number = 900 + k;
+        s.players[0].library.push_back(c);
+    }
+    std::vector<std::string> pins;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true))
+    {
+        CHECK(p.land_exchange_pin.str() != kExchangeUnresolved);   // no sentinel escapes enumeration
+        if (!p.land_decided || p.land_to_play != kHeath || p.fetch_target != kForest) { continue; }
+        const std::string pin = p.land_exchange_pin.str();
+        if (std::find(pins.begin(), pins.end(), pin) == pins.end()) { pins.push_back(pin); }
+    }
+    std::sort(pins.begin(), pins.end());
+    CHECK(pins == std::vector<std::string>{ "X600", "X601" });   // the FETCHED Forest takes the Forest / the Island
+
+    // The arming path both worlds share: the pin lands on the fetched copy (the first library Forest, 900).
+    for (const int want : { 600, 601 })
+    {
+        GameState g = s;
+        LandPlayOptions o;
+        o.fetch_target = kForest;
+        o.exchange_pin = "X" + std::to_string(want);
+        REQUIRE(PlayLandFromHand(g, 0, P27Def(kHeath), o));
+        CHECK(P27Perm(g, 900).controller_index == 1);
+        CHECK(P27Perm(g, want).controller_index == 0);
+        CHECK(P27Perm(g, want == 600 ? 601 : 600).controller_index == 1);
+        CHECK(g.scripted_exchange_entrant == 0);   // consumed by the fetched land's entry
+    }
+}
+
+// Owed no-greedy defect (b) (integration, 2026-12-25): a land that enters AFTER casts meets the board they leave. The
+// deferred Karoo (played after the main casts in both worlds) under Lattice: Llanowar Elves enters first and Confusion
+// trades it to the opponent, so the Karoo's entry can take the Elves BACK -- an outcome the land-first probe (made
+// before any cast) cannot see. The plan carries the sentinel "X?" and the exchange fan re-probes it at the Karoo's
+// own entry, in replay order.
+TEST_CASE("P27 land drop (b): a land entering after casts is re-probed at its own entry")
+{
+    const char* const kKaroo   = "Simic Growth Chamber";
+    const char* const kLattice = "Mycosynth Lattice";
+    GameState s = P27State(true);
+    s.deck_ctl_layers |= GameState::kCtlLayerArtifact;
+    s.players[0].life = 20;
+    s.players[1].life = 20;
+    P27Add(s, kConfusion, 20, 0);
+    P27Add(s, kLattice, 21, 0);
+    P27Add(s, kForest, 30, 0);
+    P27Add(s, kForest, 600, 1);
+    P27Add(s, kIsland, 601, 1);
+    RefreshTypeStatics(s);
+    Card karoo = P27Def(kKaroo).card;
+    karoo.m_number = 12;
+    s.players[0].hand.push_back(karoo);
+    Card elves = P27Def(kElves).card;
+    elves.m_number = 13;
+    s.players[0].hand.push_back(elves);
+    for (int k = 0; k < 10; ++k)
+    {
+        Card c = P27Def(kForest).card;
+        c.m_number = 900 + k;
+        s.players[0].library.push_back(c);
+    }
+    bool took_elves_back = false;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true))
+    {
+        CHECK(p.land_exchange_pin.str() != kExchangeUnresolved);   // no sentinel escapes enumeration
+        if (!p.land_decided || p.land_to_play != kKaroo) { continue; }
+        const bool casts_elves = std::any_of(p.actions.begin(), p.actions.end(),
+                                             [](const Action& a) { return a.card_name == kElves; });
+        if (casts_elves && p.land_exchange_pin.str() == "X13") { took_elves_back = true; }
+    }
+    CHECK(took_elves_back);
+}
