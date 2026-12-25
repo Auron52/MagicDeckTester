@@ -156,15 +156,12 @@ lock. The 15 other decks have a zero cover, so the lever cannot fire there (thei
 
 | deck | games/arm (paired) | base turns | b2 - base | se | faster | slower | CPU b2/base |
 |---|---|---|---|---|---|---|---|
-| elves | 299 | 4.2140 | -0.0033 | 0.0033 | 1 | 0 | (job not finished) |
+| elves | 300 | 4.2167 | -0.0033 | 0.0033 | 1 | 0 | 0.983 |
 | selesnyav2 | 300 | 4.5933 | +0.0000 | 0.0082 | 3 | 3 | 0.912 |
 | wwelves | 300 | 4.5800 | -0.0167 | 0.0110 | 8 | 3 | 0.895 |
 
-Total: 12 faster, 6 slower, net -6 turns. **Status at 19:25 UTC:** 1,798 of 1,800 games done. The last one is Elves
-gi 90, **in both arms**: the same NC game is slow with and without the fold. Other Elves NC games took 34-50 minutes
-each, and gi 97 finished 5/5 after more than an hour in both arms. So the tail predates B2. The batch is still
-running (`run_checks.sh` PID 939758, `mtg` PID 939888, marker `build/scratch/attack-tap-b2/checks.DONE`, output
-`nc.out` / `nc.err`).
+Total: 12 faster, 6 slower, net -6 turns. **Complete** (20:03 UTC, rc=0): all 1,800 games, no crash, abort or assert. The long tail (Elves gi 88, 90 and 97,
+each 50+ minutes) was the same games in both arms with equal results (4/4, 5/5, 5/5), so it predates B2.
 
 **The NC slower games.** Six games were slower under NC: selesnyav2 gi 84, 132, 175 and wwelves gi 118, 286, 291.
 I replayed all six at `--depth 8 --budget-ms 0` (clairvoyant, the adoption bar's setting), and every one gives the
