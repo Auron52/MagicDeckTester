@@ -4943,6 +4943,20 @@ struct CardParams
     int  creature_enters_min_power     = 0;
     int  own_creature_enters_draw      = 0;
     bool creature_enters_includes_self = false;
+    // W1-7: GENESIS CHAMBER (control batch 5). "Whenever a nontoken creature enters, if this artifact is untapped, that
+    // creature's controller creates a 1/1 colorless Myr artifact creature token." An ANY-SIDE watcher clause in
+    // FireCreatureEnterWatchers (the Soul Warden scope): the ENTRANT must be nontoken; intervening-if "untapped"
+    // (watcher_requires_untapped) checked as it triggers and again as it resolves (CR 603.4); the token goes to the
+    // entrant's CONTROLLER read on resolution. The token spec: watcher_token_power / _toughness / _subtypes / _color /
+    // _types (the S6 ARTIFACT TOKEN CORE: _types ["Artifact"] makes it an artifact creature, CreateTokenWithTypes).
+    // A DefHasCreatureEnterWatcher term. Zero / false / empty on every existing card.
+    bool nontoken_creature_enters_token_for_its_controller = false;
+    bool watcher_requires_untapped = false;
+    int  watcher_token_power       = 0;
+    int  watcher_token_toughness   = 0;
+    std::vector<std::string> watcher_token_subtypes;
+    std::vector<std::string> watcher_token_types;
+    std::string              watcher_token_color;
     // Enduring Innocence: "Whenever one or more other creatures you control with power 2 or LESS enter,
     // draw a card. This ability triggers only once each turn." A DRAW-ONLY own-lane enter watcher (no
     // lifegain payload) read in FireCreatureEnterWatchers:
@@ -7198,6 +7212,7 @@ inline bool DefHasCreatureEnterWatcher(const CardParams& p)
         || p.own_creature_enters_opp_life_loss > 0    // Forerunner of the Coalition (2026-09-26)
         || p.own_creature_enters_opp_damage > 0
         || p.enters_look_top_land_or_hand             // Risen Reef (2026-10-18)
+        || p.nontoken_creature_enters_token_for_its_controller   // W1-7: Genesis Chamber
         || p.own_creature_enters_draw > 0;            // Enduring Innocence's draw-only watcher (2026-11-10);
                                                       // Vaultborn Tyrant, the only other carrier, is
                                                       // already a term (lifegain) -> byte-identical
