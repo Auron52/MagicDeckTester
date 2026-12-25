@@ -107155,6 +107155,128 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         }
     }
 
+    // P1b: SEARCHED COMBAT DESTROY TRIGGER (Trygon Predator, Deus of Calamity, Sword of Sinew and Steel) -- the
+    // Harbinger dig's shape, on the DESTROY field of the same combat-time pin (bits 12-15 of Plan::combat_dig_choice;
+    // CombatDestroyRankAt, SpellEffects.h). WHY IT EXISTS (NO-GREEDY): which target the trigger destroys -- and, for
+    // Trygon's "you may" and the Sword's "up to one", whether it destroys at all -- is a real choice, so whenever the
+    // menu (CombatDestroyMenu: one entry per identity class of legal target, the provider restricting / ordering, the
+    // decline LAST) can hold more than one option, each base plan is fanned over its RANKS. The decline is a variant,
+    // not a fold: destroying an opposing artifact is not proven to dominate (a Wave-animated land, an artifact land the
+    // opponent needs, a symmetric board are all reasons the search may prefer to leave it).
+    //   * PRESENCE: an own creature with a destroy trigger that can attack now, a Sword on our battlefield or in hand
+    //     with an attack-capable creature, or a source THIS plan casts while a haste source is reachable.
+    //   * WIDTH W = min(kCombatDestroyMaxRank + 1, the largest menu over the present kinds on the board NOW). The
+    //     opponent's board does not change in our main phase, so W bounds the menu at resolution; a target the plan
+    //     itself removes clamps onto the last rank (a sibling's state, folded after combat). DISCLOSED LIMITS: ONE
+    //     ordinal (a second destroy trigger in the same combat takes the provider's front, counted); an own artifact
+    //     the plan casts (own targets are the S13 root prune's, so only under MTG_UNPRUNE=counterdestroy) is not in W.
+    if (!cont_axes_only && !HumanPlayActive() && !dig_list_dead)
+    {
+        const int me = state.active_player_index;
+        const CardDefinition* kind_def[3] = { nullptr, nullptr, nullptr };   // Trygon, Deus, Sword
+        bool present[3] = { false, false, false };
+        bool haste_bf = state.floating_haste_c > 0, attacker_bf = false;
+        auto kinds_of = [&](const CardDefinition* d, bool on_bf_attacker, bool sword_ok)
+        {
+            if (d == nullptr) { return; }
+            if (d->params.combat_damage_self_destroy_art_ench_of_player && d->card.IsCreature())
+            { kind_def[0] = d; if (on_bf_attacker) { present[0] = true; } }
+            if (d->params.damage_to_opponent_min_destroy_land > 0 && d->card.IsCreature())
+            { kind_def[1] = d; if (on_bf_attacker) { present[1] = true; } }
+            if (d->params.equip_combat_damage_player_destroy_pw_artifact)
+            { kind_def[2] = d; if (sword_ok) { present[2] = true; } }
+        };
+        std::vector<const CardDefinition*> swords_seen;
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.controller_index != me || q.def_absent) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+            if (d == nullptr) { continue; }
+            if (GrantsHasteToOther(d)) { haste_bf = true; }
+            const bool atk = q.card.IsCreature() && CanAttackFull(q, state.battlefield, me);
+            if (atk) { attacker_bf = true; }
+            kinds_of(d, atk, false);
+            if (d->params.equip_combat_damage_player_destroy_pw_artifact) { swords_seen.push_back(d); }
+        }
+        for (const Card& hc : state.players[static_cast<std::size_t>(me)].hand)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(hc);
+            if (d != nullptr && d->params.equip_combat_damage_player_destroy_pw_artifact) { swords_seen.push_back(d); }
+            if (d != nullptr) { kinds_of(d, false, false); }
+        }
+        if (attacker_bf && !swords_seen.empty()) { present[2] = true; }
+        // A source THIS plan casts: a creature with haste reachable (its own or a granter), or a Sword cast this turn.
+        auto plan_brings = [&](const TurnSolver::Plan& p, bool out[3])
+        {
+            bool c_haste = false, cast_kind[3] = { false, false, false };
+            for (const Action& a : p.actions)
+            {
+                const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+                if (d == nullptr) { continue; }
+                if (GrantsHasteToOther(d)) { c_haste = true; }
+                if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::PutFromHandAbility) { continue; }
+                if (d->params.combat_damage_self_destroy_art_ench_of_player && d->card.IsCreature())
+                { cast_kind[0] = true; if (d->card.HasKeyword(Keyword::Haste)) { c_haste = true; } }
+                if (d->params.damage_to_opponent_min_destroy_land > 0 && d->card.IsCreature())
+                { cast_kind[1] = true; if (d->card.HasKeyword(Keyword::Haste)) { c_haste = true; } }
+                if (d->params.equip_combat_damage_player_destroy_pw_artifact && attacker_bf) { cast_kind[2] = true; }
+            }
+            const bool h = haste_bf || c_haste;
+            out[0] = present[0] || (cast_kind[0] && h);
+            out[1] = present[1] || (cast_kind[1] && h);
+            out[2] = present[2] || cast_kind[2];
+        };
+        int kind_w[3] = { 0, 0, 0 };
+        constexpr CombatDestroyKind kKinds[3] = { CombatDestroyKind::Trygon, CombatDestroyKind::Deus,
+                                                  CombatDestroyKind::Sword };
+        bool any_kind = false;
+        for (int k = 0; k < 3; ++k)
+        {
+            if (kind_def[k] == nullptr) { continue; }
+            kind_w[k] = std::min(kCombatDestroyMaxRank + 1,
+                                 static_cast<int>(CombatDestroyMenu(state, me, *kind_def[k], kKinds[k], 1 - me).size()));
+            if (kind_w[k] >= 2) { any_kind = true; }
+        }
+        if (any_kind)
+        {
+            const int inherited = state.scripted_combat_dig;
+            std::vector<TurnSolver::Plan> extra;
+            std::size_t n_fanned = 0;
+            for (std::size_t i = 0, n_base = all.size(); i < n_base; ++i)
+            {
+                const TurnSolver::Plan& p = all[i];
+                if (p.scry_choice >= 0 || p.bp_choice >= 0 || p.etbdig_choice >= 0
+                    || p.lackey_choice >= 0 || p.ponder_choice >= 0 || p.putback_choice >= 0
+                    || p.discard_choice >= 0 || p.vial_charge_choice >= 0
+                    || p.fling_victim_choice != -1 || p.tectonic_mode_choice >= 0
+                    || p.tectonic_keep_choice >= 0
+                    || p.bruna_gather_choice >= 0 || p.combat_aura_swap_choice >= 0
+                    || p.attack_attach_choice >= 0 || p.attack_reanimate_choice >= 0
+                    || p.attack_choose_mode_choice >= 0 || p.combat_dig_choice >= 0)
+                { continue; }
+                bool has[3];
+                plan_brings(p, has);
+                int width = 0;
+                for (int k = 0; k < 3; ++k) { if (has[k]) { width = std::max(width, kind_w[k]); } }
+                if (width < 2) { continue; }
+                ++n_fanned;
+                for (const int r : StatePinVariantRanks(CombatDestroyRankAt(inherited), width))
+                {
+                    TurnSolver::Plan v = p;
+                    v.combat_dig_choice = CombatDestroyPinWith(inherited, r);
+                    extra.push_back(std::move(v));
+                }
+            }
+            if (n_fanned > 0)
+            {
+                TRACE("destroyaxis", "T%d %zu plan(s) fanned -> %zu variant(s) (w=%d/%d/%d)",
+                      state.turn_number, n_fanned, extra.size(), kind_w[0], kind_w[1], kind_w[2]);
+                all.insert(all.end(), std::make_move_iterator(extra.begin()),
+                                      std::make_move_iterator(extra.end()));
+            }
+        }
+    }
+
     // SEARCHED PONDER KEEP-vs-SHUFFLE -- the post-dedup fan-out that makes the decision real. Both
     // ponder_keep values are always legal, so unlike the tutor/dig axes there is no candidate list to
     // size: emit the two pinned alternatives and let the base plan carry the heuristic. One of the
