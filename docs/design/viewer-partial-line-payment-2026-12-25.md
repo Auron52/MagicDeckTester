@@ -129,6 +129,10 @@ not evaluate value. The search informs it:
      or at a commit that ends before a reveal (a cantrip, a draw step). This also covers case 2 (hold for a card in
      hand), as one of the rests the search proposes.
 
+USER (same day), on the "hold for <card>" marker of case 2: *"We could try just doing it without the hold idea first and
+see if it is sufficient."* So build the search-informed demands WITHOUT a hold marker first. Add the marker only if
+measurement shows the search's demands miss holds the human wants.
+
 ## USER rules this must respect
 
 * The viewer uses exactly the human's order (`docs/design/human-line-order-as-is.md`). A stated rest is a DEMAND on
