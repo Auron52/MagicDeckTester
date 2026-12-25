@@ -120598,6 +120598,31 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         if (state.deck_has_land_search && !BpFrontOnlyHere())
         {
             std::vector<TurnSolver::Plan> extra;
+            // WILD PAIR x TUTOR-TARGET (B3): a plan that is a pure tutor-target variant (Enlightened Tutor's pick, a
+            // Sterling Grove crack) and also casts a creature while a Wild Pair triggers would otherwise resolve that
+            // trigger unpinned (the front, never the decline): an in-window greedy. Such a variant is a BASE for the
+            // Wild Pair ordinals below (the tutor pick and the fetch are independent pins, so the clone carries both,
+            // the lazy-fan test shape kFanTutorRun + kFanLandSearch). Materialise the tutor fans first, so the variants
+            // are in `all`; gated on the deck stamp, so no other deck's layout moves.
+            auto wp_tutor_base = [&](const TurnSolver::Plan& p) -> bool
+            {
+                if (!state.deck_has_wild_pair || p.tutor_choice < 0 || p.tutor_choice == kTutorDeclineChoice) { return false; }
+                TurnSolver::Plan q = p;
+                q.tutor_choice = -1;
+                if (!base_plan(q)) { return false; }
+                int live = WildPairCount(state, me);
+                for (const Action& a : p.actions)
+                {
+                    if (a.kind != Action::Kind::CastFromHand) { continue; }
+                    const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name.str());
+                    if (d == nullptr) { continue; }
+                    if (live > 0 && d->card.IsCreature()) { return true; }
+                    if (d->params.cast_creature_enter_tutor_same_total_pt) { ++live; }
+                }
+                return false;
+            };
+            if (state.deck_has_wild_pair)
+            { tutor_fan_barrier([&](const TurnSolver::Plan& p, std::size_t) { return wp_tutor_base(p); }); }
             const bool lazy = pb_lazy != nullptr && PbLazyLandSearchOn();
             if (lazy) { pb_lazy->OpenBlock(all.size()); }
             bool gorger_known = false;          // Trench Gorger's pin values: one menu per node (the state is fixed)
@@ -120671,7 +120696,8 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             for (std::size_t pi = 0; pi < all.size(); ++pi)
             {
                 const TurnSolver::Plan& p = all[pi];
-                if (!base_plan(p)) { continue; }
+                const bool tutor_base = !base_plan(p) && wp_tutor_base(p);   // Wild Pair x tutor (above)
+                if (!base_plan(p) && !tutor_base) { continue; }
                 int n_cast = 0, n_act = 0;
                 std::vector<int> v_cast{ 0 }, v_act{ 0 };
                 int wp_plan = 0;   // Wild Pairs this plan has cast so far (they trigger for the later casts)
