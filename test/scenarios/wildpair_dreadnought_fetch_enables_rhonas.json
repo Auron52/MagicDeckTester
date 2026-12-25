@@ -1,0 +1,24 @@
+{
+  "deck": "decks/Wild Pair/Wild Pair.cod",
+  "resume_at": "main1",
+  "lands_played_this_turn": 1,
+  "on_the_play": true,
+  "active_life": 20,
+  "library_filler": "Forest",
+  "library_size": 30,
+  "library": ["Phyrexian Dreadnought"],
+  "depth": 3,
+  "budget_ms": 0,
+  "max_turns": 7,
+  "turn": 5,
+  "opponent_life": 5,
+  "expect_win_turn": 5,
+  "battlefield": [
+    { "name": "Forest" },
+    { "name": "Forest" },
+    { "name": "Wild Pair" },
+    { "name": "Rhonas the Indomitable", "sick": false }
+  ],
+  "hand": ["Phyrexian Dreadnought"],
+  "_comment": "Wild Pair B3: casting Phyrexian Dreadnought from hand triggers Wild Pair (total 24), which resolves BEFORE the Dreadnought's own ETB and puts the library's second Dreadnought; the put Dreadnought's ETB sacrifices the first (12 power), the first's own ETB finds itself gone, and one 12/12 stays -- so Rhonas (power 5, 'another creature with power 4 or greater') can attack for exactly 5. Without the fetch the lone Dreadnought is sacrificed (Rhonas' 5 < 12) and Rhonas cannot attack; declining the search loses the same way. Needs the searched Wild Pair pick (in-plan land-search stream) and the sac-power ETB in both worlds."
+}
