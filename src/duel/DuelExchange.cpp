@@ -97,6 +97,7 @@ int Pending::N() const
     {
         case Kind::Res: return (rc != nullptr && rc_at < rc->size()) ? std::max(1, (*rc)[rc_at].n) : 1;
         case Kind::Follow: return (follow != nullptr ? static_cast<int>(follow->size()) : 0) + (may ? 1 : 0);
+        case Kind::Own: return std::max(1, own_n);
         default: return 1;
     }
 }
@@ -120,6 +121,7 @@ static std::string ChoiceLabel(const Pending& p, int i)
         const ResChoice& c = (*p.rc)[p.rc_at];
         return c.describe ? c.describe(i) : c.what + " #" + std::to_string(i);
     }
+    if (p.kind == Pending::Kind::Own) { return p.own_describe ? p.own_describe(i) : p.own_what + " #" + std::to_string(i); }
     if (p.kind == Pending::Kind::Follow)
     {
         const int k = i - (p.may ? 1 : 0);
@@ -128,6 +130,47 @@ static std::string ChoiceLabel(const Pending& p, int i)
     }
     return "#" + std::to_string(i);
 }
+
+// ---- W3-R9 / R9b: THE RESPONDER'S RESOLUTION CHOICES, SCRIPTED ---------------------------------------------------------
+// The OwnerChoose calls inside one resolve_own run (duelresp::OwnerChoose reaches the chooser only for a choice with
+// n > 1): the first `picks.size()` take `picks` in order. In CAPTURE mode (the probe) the first call beyond them is
+// recorded and answered 0, as is every later one. Otherwise (the queued owner op, on every reconstruction of Y's state and
+// on the real application) a call beyond them goes to the chooser installed around it -- the driver's searched OwnerPick,
+// or none (candidate 0) -- so a state that somehow offers one more choice than the exchange saw still gets a decision.
+namespace
+{
+struct OwnerScript
+{
+    std::vector<int> picks;
+    std::size_t at = 0;
+    bool capture = false;
+    bool captured = false;
+    duelresp::OwnerChoice cap;   // what / n / describe of the captured call (its apply is not kept)
+};
+void RunOwnScripted(const Option& o, GameState& g, OwnerScript& sc)
+{
+    const duelresp::OwnerChooser* const prev = duelresp::t_owner_chooser;
+    const duelresp::OwnerChooser ch = [&sc, prev](const GameState& gs, const duelresp::OwnerChoice& c) -> int
+    {
+        if (sc.at < sc.picks.size()) { return sc.picks[sc.at++]; }
+        ++sc.at;
+        if (sc.capture)
+        {
+            if (!sc.captured)
+            {
+                sc.captured = true;
+                sc.cap.what = c.what;
+                sc.cap.n = c.n;
+                sc.cap.describe = c.describe;
+            }
+            return 0;
+        }
+        return (prev != nullptr && *prev) ? (*prev)(gs, c) : 0;
+    };
+    const duelresp::OwnerChooserScope scope(&ch);
+    o.resolve_own(g);
+}
+}  // namespace
 
 // ---- THE SPACE'S DEFAULTS ---------------------------------------------------------------------------------------------
 void Space::Sba(GameState& x, GameState* y, const Node& n)
@@ -453,10 +496,62 @@ void Exchange::BeginResolve(GameState& x, GameState* y, Node& n, const ExObj& to
             n.pend = std::move(p);
             return;
         }
-        FinishResolve(x, y, n, top, &p);
+        OwnOrFinish(x, y, n, top, &p);
         return;
     }
-    FinishResolve(x, y, n, top, nullptr);
+    OwnOrFinish(x, y, n, top, nullptr);
+}
+
+// W3-R9 / R9b (duel-control-response-architecture.md 3.5, U3): the responder's OwnerChoose choices inside the resolving
+// object's resolve_own become CHOICE NODES of Y here, when the exchange tracks Y's state; at a window's real resolution
+// they used to be searched only afterwards (the real application's OwnerPick), and every search inside the window took
+// candidate 0 (the provider's default) even at an unlimited budget -- so a window decision that depends on the put-back
+// was not complete. Admitted with the wave of the act that put the object on the stack (a choice node is not an act),
+// so at --budget-ms 0 every candidate is searched. Untracked (cap 2: the Force of Vigor counter step, the active put):
+// unchanged, the legacy owner op.
+void Exchange::OwnOrFinish(GameState& x, GameState* y, Node& n, const ExObj& top, const Pending* res)
+{
+    if (lim_.track_owner && y != nullptr)
+    {
+        Pending p;
+        if (ProbeOwn(*y, top, res, {}, p))
+        {
+            n.pend = std::move(p);
+            return;
+        }
+    }
+    FinishResolve(x, y, n, top, res);
+}
+
+bool Exchange::ProbeOwn(const GameState& y, const ExObj& top, const Pending* res, const std::vector<int>& prefix,
+                        Pending& out) const
+{
+    if (top.opt == nullptr || !top.opt->resolve_own) { return false; }
+    GameState g = y;
+    RevealLogPause pause;   // a probe copy: never the real game's events
+    // FinishResolve's order: the object's resolution choices' Y-side parts come before its resolve_own.
+    if (res != nullptr && res->rc != nullptr)
+    {
+        for (std::size_t j = 0; j < res->picks.size() && j < res->rc->size(); ++j)
+        {
+            const ResChoice& c = (*res->rc)[j];
+            if (c.apply_owner) { c.apply_owner(g, res->picks[j]); }
+        }
+    }
+    OwnerScript sc;
+    sc.picks = prefix;
+    sc.capture = true;
+    RunOwnScripted(*top.opt, g, sc);
+    if (!sc.captured || sc.cap.n <= 1) { return false; }
+    out = res != nullptr ? *res : Pending{};
+    out.kind = Pending::Kind::Own;
+    out.decider = 1;   // OwnerChoose decides in the responder's own state: Y's choice
+    out.obj = top;
+    out.own_picks = prefix;
+    out.own_n = sc.cap.n;
+    out.own_what = sc.cap.what;
+    out.own_describe = sc.cap.describe;
+    return true;
 }
 
 void Exchange::ApplyChoice(GameState& x, GameState* y, Node& n, int i)
@@ -473,6 +568,20 @@ void Exchange::ApplyChoice(GameState& x, GameState* y, Node& n, int i)
         {
             p.decider = (*p.rc)[p.rc_at].decider;
             n.pend = std::move(p);
+            return;
+        }
+        const ExObj obj = p.obj;
+        OwnOrFinish(x, y, n, obj, &p);
+        return;
+    }
+    if (p.kind == Pending::Kind::Own)
+    {
+        // W3-R9 / R9b: the responder's next resolution choice of the same resolve_own, or the resolution itself.
+        p.own_picks.push_back(i);
+        Pending next;
+        if (y != nullptr && ProbeOwn(*y, p.obj, &p, p.own_picks, next))
+        {
+            n.pend = std::move(next);
             return;
         }
         const ExObj obj = p.obj;
@@ -523,7 +632,28 @@ void Exchange::FinishResolve(GameState& x, GameState* y, Node& n, const ExObj& t
     }
     else if (o.resolve) { o.resolve(x); }
     if (top.ctrl == 1 && x.players[0].life < life0) { n.fin.x_dmg += life0 - x.players[0].life; }
-    if (o.resolve_own) { YOp q; q.kind = YOp::Kind::ResolveOwn; q.opt = top.opt; PushYOp(y, n, std::move(q)); }
+    if (o.resolve_own)
+    {
+        YOp q;
+        q.opt = top.opt;
+        if (choices != nullptr && choices->kind == Pending::Kind::Own)
+        {
+            // W3-R9 / R9b: its resolution choices were the exchange's choice nodes: the op replays them (scripted) on the
+            // tracked state here, the scorer's probes, every reconstruction of Y's state and the real application.
+            const OptPtr op = top.opt;
+            const std::vector<int> picks = choices->own_picks;
+            q.kind = YOp::Kind::Fn;
+            q.fn = [op, picks](GameState& g)
+            {
+                OwnerScript sc;
+                sc.picks = picks;
+                RunOwnScripted(*op, g, sc);
+            };
+            q.sig = 0;   // not comparable untracked (an Own node exists only with Y's state tracked: keyed by its board)
+        }
+        else { q.kind = YOp::Kind::ResolveOwn; }
+        PushYOp(y, n, std::move(q));
+    }
     // Its counter.
     if (top.target >= 0 && !stopped)
     {
@@ -852,6 +982,8 @@ HumanAsk PriorityAsk(duelhook::Window w, const Node& n, const std::vector<Cand>&
                  + ", \"stack\": " + st.dump();
     if (n.pend.kind == Pending::Kind::Res && n.pend.rc != nullptr && n.pend.rc_at < n.pend.rc->size())
     { a.extra_json += ", \"choice\": " + nlohmann::json((*n.pend.rc)[n.pend.rc_at].what).dump(); }
+    else if (n.pend.kind == Pending::Kind::Own)   // W3-R9 / R9b
+    { a.extra_json += ", \"choice\": " + nlohmann::json(n.pend.own_what).dump(); }
     if (decor != nullptr)
     {
         if (!decor->extra_json.empty()) { a.extra_json += ", " + decor->extra_json; }
@@ -870,6 +1002,7 @@ const char* AskTypeAt(const Node& n)
             { return (*n.pend.rc)[n.pend.rc_at].ask_type; }
             return "duel_res_choice";
         case Pending::Kind::Follow: return "duel_follow_up";
+        case Pending::Kind::Own: return "duel_owner_choice";   // R9b: the existing prompt of the responder's choice
         default: return "duel_priority";
     }
 }
