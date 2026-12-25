@@ -121,7 +121,7 @@ TEST_CASE("W1-4 Phyrexian Arena: per copy, draw a card and lose 1 life at our up
     CHECK(s.players[0].cards_drawn_this_turn == 2);
     // Empty library: the draw loses, exactly as the draw step's.
     GameState e = PBoard();
-    e.players[0].library.clear();
+    e.players[0].library = Library{};
     PPut(e, "Phyrexian Arena", 10);
     CHECK_FALSE(PerformUpkeepDrawLossAndSelfReturn(e));
     CHECK(e.player_lost_on_draw);
@@ -191,7 +191,7 @@ TEST_CASE("W1-4 Alhammarret's Archive: a draw outside the draw step becomes two;
     const DrawAttemptResult st = AttemptDrawIntoHand(s, 0, HandEntryReason::DrawStep);
     CHECK(st.drawn_count == 1);                      // "except the first one you draw in each of your draw steps"
     CHECK(s.players[0].hand.size() == 3);
-    CHECK(ApplyLifegainReplacements(s, 0, 3) == 6);
+    CHECK(dmgev::ApplyLifegainReplacements(s, 0, 3) == 6);
     // The opponent's draws are not ours to double.
     PPut(s, "Island", 11, /*controller=*/1);
     CHECK(DrawDoublersOf(s, 1) == 0);
