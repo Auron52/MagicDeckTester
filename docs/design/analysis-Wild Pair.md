@@ -474,6 +474,43 @@ test_wildpair_b2.cpp, test_wildpair_b6b.cpp.
   (g) B6c: new unit site / census column `champ_probe` (census output shape changes for every deck; counts 0 off Wild
   Pair); RISK 2 / 3 / 4 play changes are Wild Pair-only (deck bits / stamps).
 
+## USER rulings of 2026-12-25 (VERBATIM) and their status
+* **Cast order (Q1):** "Yes, Wild Pair should go first, but you should create a full order for review." -> DONE `9fc98cc7e`
+  (section "Cast order -- DRAFT").
+* **Restricted post-combat main (Q2):** "Honestly those lines are not super common. The Dreadnought one does not increase the
+  power of our creatures and the Griselbrand one is a bit suspect when we can already draw as much as we can now. You may end
+  up pitching a lot of stuff for little to no value. That said, we'll have to play with it a bit. I don't want to dismiss this
+  idea entirely, but figure out a way to make it cheaper." Addenda: "We could almost make main 2 only work, but there is
+  Gisela and, to a lesser extent, Rhonas that need main 1 casts." and "I guess we could potentially restrict casts to Gisela
+  and one big creature when Rhonas is missing it, but that is a bit messy." -> see "Post-combat main" section (item 2).
+* **Storage lands (Q3):** "Yes, but we should try to prevent the need to tap other storage lands or Lotus Blooms etc. even if
+  that costs us additional counters. We should not pick a few counters from here a few from there." Follow-up: "I think it
+  might already work this way, I'm just giving you precautions." -> check first; see "Storage payment check" (item 3).
+* **FULL line-keep on declined prepay (Q4):** "Sure, let's try it out. Hopefully the costs are not large. If they are then we
+  can probably survive without for the time being." -> ADOPTED FOR TRIAL as implemented (B6c RISK 4). Its cost is a CPU-phase
+  measurement; it may be dropped if expensive.
+* **Wanderwine Prophets (Q5):** "I don't know what the issue is and would like an explanation, but if there is a bug then yes it
+  should be fixed." then "Okay, let's fix it when we have time to do so." -> item 4.
+* **Deferrals (Q6):**
+  * (a) Iona: "Actually I disagree on Iona. I think we need to model her blocking the opponents cards of a particular colour. If
+    that locks them fully, then it is a true lock." -> deferral 3 REVERSED; model it (searched colour choice, viewer surface).
+  * (b) Wild Pair find-nothing: "I presume you meant that 'find nothing' is not offered to the search." -> verify in code.
+  * (c) Dreadnought: "Dreadnoughts should only sacrifice other Dreadnoughts off Wild Pair. It should be pruned in casting because
+    it is literally strictly worse in Goldfish. (the creatures you sacrifice are at least 12 power)" -> provider prunes.
+  * (d) Ashen Rider: "We should actually prune Ashen Rider's trigger to one of the opponent's permanents as long as they have
+    some. I suppose we should prioritize creatures, largest first, and then lands. We may be able to prune our side as well, but
+    I think if we choose the opponent's permanents down to one option we will probaby be okay here in every case that can happen
+    with this list." -> provider prune (supersedes deferral 12's order-only stance).
+  * (e) Ancient Tomb ranking: "The Ancient Tomb thing is a bit of a headache if it is still there. I will ask another agent about
+    that. For now you can leave it alone." -> untouched (deferral 19 stays as is).
+  * (f) Every other listed deferral the USER did not object to is **SIGNED OFF (USER 2026-12-25, by not objecting when listed)**:
+    1 (no response window before Wild Pair resolves), 2 (trigger order not shown to the human), 4 (Gisela noncombat sites),
+    7 (find-nothing offered to the human; see (b)), 9 (a Dreadnought already gone sacrifices nothing), 10 (the 4096 cap),
+    11 (human Dreadnought pick after clicking the Dreadnought), 14 (Emissary cast-timing), 15 (Emissary inert-type drop),
+    17 (protection for you / the Emissary's blocking half), 18 (lethal coloured mode of painlands not refused). Superseded rather
+    than signed off: 12 (Rider target order -> (d)); the Dreadnought menu (9/10/11 as they touch the menu -> (c)); 3 (Iona -> (a)).
+* **Discard buckets:** no ruling yet; the proposal stands.
+
 ## Cast order -- DRAFT -- USER to review (2026-12-25)
 USER, verbatim: "Yes, Wild Pair should go first, but you should create a full order for review."
 Implemented as `WildPairProvider::CastOrderRank` (`DecisionProviders.cpp`, one comment per rank), total and tie-free
