@@ -68,12 +68,12 @@ now." "(until the others are done in which case we should continue with it)"
 | Rhonas the Indomitable | 2 | `attack_requires_other_power 4` in `CanAttackFull` (both overloads) behind the load-stamped `Keyword::AttackRestricted` marker (one bit test for every other creature); power read = `EffectivePower` + animate (exact for this list, stated); Nylea pump params + `target_pump_excludes_self` at legality / liveness / resolver / site-9 key / both emissions | B1 | implemented (`25ccc0737`), tests written; pump-before-cast window is B3 |
 | Subterranean Hangar | 1 | Rushwood Grove entry with B (data only) | B1 | implemented (`1fa630227`) |
 | Ashen Rider | 2-3 | `etb_exile_target_permanent` + `dies_exile_target_permanent` on Ulamog's cast-trigger target machinery generalised to enter/dies, protection+shroud aware, per-instance rank digits; add to `DeckMayLockOpponent` | B4 | cards.json entry + params parsed/data (`1fa630227`); engine B4 pending |
-| Griselbrand | 2-3 | `PermAbilityMode::PayLifeDraw` (7/7), no tap/mana, breakpoint site 10 like ActivatedDig; arms `life_cost_live`; fold: never activate at exactly 7 life (certain loss) | B2 | cards.json entry + params parsed/data (`1fa630227`); engine B2 pending |
+| Griselbrand | 2-3 | `PermAbilityMode::PayLifeDraw` (7/7), no tap/mana, breakpoint site 10 like ActivatedDig; arms `life_cost_live`; fold: never activate at exactly 7 life (certain loss) | B2 | DONE (`fd165c8a9`, tests `5340ea1cd`, syntax-checked only): PayLifeDraw + 2 sound folds (suicide, deck-out), site 9/10, own death armed, post-combat main (PROVISIONAL) |
 | Iona, Shield of Emeria | 1 | colour choice + restriction inert (opponent never casts); empty params; viewer not surfaced (all options equivalent) | B1 | implemented (`1fa630227`) |
-| Gisela, Blade of Goldnight | 2-3 | `damage_to_opponents_doubled` + `damage_to_self_prevent_half` via a `DamageEvents.h` helper at both combat loops, the projection, the Tomb sites; deck flag | B2 | cards.json entry + params parsed/data (`1fa630227`); engine B2 pending |
+| Gisela, Blade of Goldnight | 2-3 | `damage_to_opponents_doubled` + `damage_to_self_prevent_half` via a `DamageEvents.h` helper at both combat loops, the projection, the Tomb sites; deck flag | B2 | DONE (`fd165c8a9`, tests `5340ea1cd`): `dmgev::ReplacePlayerDamage` funnel, deck stamp `deck_has_damage_replacement`; combat x2 before lifelink + projection; own-damage halving at every pain site; permanent clauses + noncombat-to-opponent unrouted (PROVISIONAL) |
 | Arbiter of Knollridge | 2 | `etb_each_player_life_becomes_highest` beside `etb_life_floor` (gain-only for whoever is lower: `GainLife` / `OpponentGainsLife`); GoldFishRunner life-reader lists | B1 | implemented (`25ccc0737`), tests written |
 | Serra's Emissary | 3 | `etb_choose_card_type_protection`; `Permanent::chosen_card_type`; engine folds unobservable types; Land prevents Ancient Tomb damage (`EffectiveTapSelfDamage`); Creature blocks our creature-source targeting; NEW viewer type `choose_card_type` | B4 | cards.json entry + params parsed/data (`1fa630227`); engine B4 pending |
-| Elderscale Wurm (existing) | 2 | ongoing damage floor NOT inert here (Ancient Tomb) -> `damage_life_floor 7` via the shared helper; fix stale bracket note | B2 | note fixed (`1fa630227`); floor B2 pending |
+| Elderscale Wurm (existing) | 2 | ongoing damage floor NOT inert here (Ancient Tomb) -> `damage_life_floor 7` via the shared helper; fix stale bracket note | B2 | DONE (`fd165c8a9`): `damage_life_floor 7` through the funnel (after prevention), note rewritten |
 | Enlightened Tutor, Sterling Grove, Lotus Bloom, Gemstone Mine, Tendo Ice Bridge, depletion lands, Rushwood Grove, Hollow Trees, Ancient Tomb | 1 | verified OK for this deck (lands_mana.md). Peat Bog / Remote Farm oracle_text refreshed to current wording (play-neutral). | B1 | verified |
 
 ## Viewer decisions (2c-ter)
@@ -140,6 +140,8 @@ now." "(until the others are done in which case we should continue with it)"
 * `25ccc0737` B1 engine: WildPairProvider + routing, Rhonas gate + pump exclusion, Hunted Horror protected tokens, Arbiter
 * `4844465a4` B1 unit tests `test/unit/test_wildpair_b1.cpp` (syntax-checked only)
 * `55083bb22` B1 Scryfall snapshot rows (11 new cards; 0 existing rows changed)
+* `fd165c8a9` B2 engine: damage-replacement funnel (Gisela, Elderscale floor, Tomb sites), Griselbrand PayLifeDraw, WildPair restricted post-combat main (`MTG_WILDPAIR_M2`, default ON PROVISIONAL)
+* `5340ea1cd` B2 unit tests `test/unit/test_wildpair_b2.cpp` (syntax-checked only)
 * B1 audits (2026-12-25): `audit_card_fields.py` exit 0 (all hard fields match, 1093 cards); full
   `audit_card_costs.py` exit 2 = DID-NOT-RUN for 14 unrelated cards (HTTP 429; 859/859 compared match) --
   re-run the full sweep later; deck-scoped `--deck decks/Wild Pair/Wild Pair.cod` exit 0 (13/13 costed match).
@@ -157,6 +159,22 @@ now." "(until the others are done in which case we should continue with it)"
   Ashen Rider / Griselbrand / Gisela / Emissary params (B2 / B4).
 * `WildPairProvider::ClassifiesMainPhases()` must stay false unless the classifier learns Rhonas enabling.
 * Rhonas pump on a Serra's Emissary-protected creature (protection from Creature) is B4's legality question.
+
+## B2 notes for later batches
+* New: `dmgev::ReplacePlayerDamage(s, victim, amt) -> {dealt, life_delta}` and `dmgev::DamagePlayerNoEvents` (DamageEvents.h);
+  any NEW damage-to-a-player site in a Gisela/Elderscale deck must route through it. `GameState::deck_has_damage_replacement`
+  (bitfield, default true, stamped main+side). Stompy Surprise now stamps it too (Elderscale) -- its walk finds nothing
+  (no damage-to-us source), so play is unchanged; Elderscale's behaviour_identity changed (new param).
+* `PermAbilityMode::PayLifeDraw` = 55 (appended). `PayLifeDrawLive(state, ctrl, def)` (SpellEffects.h) is the one predicate.
+  `kActPayLifeDraw = 235`.
+* `WildPairSecondMainLive` (DecisionProviders.cpp, anon namespace) ORs clauses: B3 adds Dreadnought's clause at the marked
+  line. `WildPairProvider::MayOpenRestrictedSecondMain()` is now true (disables the kill-only no-m2 parity for this deck).
+* FINDING (mana solver, not fixed): the unarmed payer does NOT demote Ancient Tomb's colourless burst (ManaPayment.cpp pain
+  rank, "nor is Ancient Tomb's colourless burst"), and no unarmed payer path is own-death-aware, so at <= 2 life it can tap
+  the Tomb (now a loss) when another source could pay. The search sees the loss in the rollout; the fix belongs in the
+  payer's pain rank (own_death_live && life <= pain -> rank last), measured in the CPU phase.
+* Payer pain ESTIMATES (PaymentDamage / PaymentDamageLowerBound / pre-tap annotation) keep the printed 2 under Gisela /
+  Elderscale (conservative over-estimate).
 
 ## CPU-phase work list (in order, when the box frees)
 1. `./build.sh` (mtg + mtg-analyze) and `./build.sh release -- --target mtg-test`; fix build errors.
