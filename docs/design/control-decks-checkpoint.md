@@ -433,3 +433,9 @@ Plan:
   moves. Follow-ups (completeness, not USER questions): generic own-state instants (Spore Swarm, Harrow, Nourish ...)
   not offered; Intuition/Gifts at the end step; Snapcaster grant target unsearched (R3/R7). Latent defect noted:
   Hullbreaker Horror's cast trigger in the flash option acts on the other side.
+- **wip/w3-ldf done** (ef331c3a8; LD-F land counterfactual in MakeForecast (no lever; rides develop_alt; identical when
+  no land leaves); duel wire v2: Discard / DiscardOwner / RevealHand / GraveExile / Emblem + zone views; K-sample
+  re-deal of hidden cards; per-consumer one-line hooks in DuelZoneWire.cpp for P20/W1-4/P4/P7/W1-2). Expected duel
+  movement at integration: EE (FoV / O-Ring on lands), Stompy (Terastodon), Cyclone (Ulamog) -> play change, AB.
+  Follow-up (correctness, not a USER question): existing graveyard readers (Deathrite etc.) into ZoneReadsOf (moves
+  duels -> its own AB). Siblings adding MsgKinds append after Emblem (kVersion 2).
