@@ -9528,6 +9528,13 @@ std::vector<std::vector<int>> ProliferateMenu(const GameState& state, int contro
 // in 2HG (CR 701.34b: only one head of a team can be given the extra poison counter -- one Player here).
 void ApplyProliferate(GameState& state, int controller, const std::vector<ProliferateCand>& cands,
                       const std::vector<int>& chosen);
+// W1-6: the shared WHICH-candidates chooser (Bloated Contaminator's combat trigger, Karn's Bastion's activation):
+// the searched menu rank (clamped), or the human's multi-pick. Body in SpellEffects.cpp.
+std::vector<int> ChooseProliferateSubset(GameState& state, int controller, const std::string& name,
+                                         const std::vector<ProliferateCand>& cands, int rank);
+// One candidate as viewer text ("Garruk, Primal Hunter: 4 loyalty", "Opponent: 3 poison"). Body in SpellEffects.cpp
+// (static until W1-6; exported for Karn's Bastion's narration).
+std::string ProliferateCandLabel(const GameState& state, const ProliferateCand& c, int controller);
 // FireCombatDamageProliferate -- "Whenever this creature deals combat damage to a player, proliferate": one trigger per
 // connecting source carrying combat_damage_self_proliferate in this damage event, fired LAST among the step's
 // combat-damage triggers (the controller orders simultaneous triggers, CR 603.3b, and proliferating after every other
@@ -52682,6 +52689,20 @@ struct TapPingTargetPinScope
     TapPingTargetPinScope(const TapPingTargetPinScope&)            = delete;
     TapPingTargetPinScope& operator=(const TapPingTargetPinScope&) = delete;
 };
+// W1-6 Karn's Bastion ({4},{T}: Proliferate; PermAbilityMode::TapProliferate): the activation's searched ProliferateMenu
+// RANK (Action::chosen_x - 1; -1 = unpinned = rank 0, the default), installed by TapProliferatePinScope in BOTH apply
+// worlds (TurnSolver's trailing pass, AIEngine's plan execution) and CONSUMED by ApplyPermAbility's TapProliferate case,
+// so the executor and the rollout proliferate the same subset. A RANK into the menu as it stands at RESOLUTION (clamped),
+// the combat proliferate pin's convention: the plan's own casts may add candidates before the trailing activation.
+inline thread_local int g_tap_proliferate_rank = -1;
+struct TapProliferatePinScope
+{
+    int prev;
+    explicit TapProliferatePinScope(int r) : prev(g_tap_proliferate_rank) { g_tap_proliferate_rank = r; }
+    ~TapProliferatePinScope() { g_tap_proliferate_rank = prev; }
+    TapProliferatePinScope(const TapProliferatePinScope&)            = delete;
+    TapProliferatePinScope& operator=(const TapProliferatePinScope&) = delete;
+};
 // Is the opponent LIVE -- does an opposing creature or planeswalker matter as a target for what it DOES, and does an
 // untapped pinger keep value after our last main (it blocks)? True on a duel side (its provider is a duel class) and in
 // a control-mode replay whose opponent blocks (GameState::ctrl_block, ai/Blocking.h's BlockingOn). False against the
@@ -53895,6 +53916,15 @@ inline bool PermAbilitySourceLive(const GameState& state, int controller, int so
             if (ad == nullptr || ad->params.tap_grant_artifact_type_target.empty()) { return false; }
             if (!TapGrantArtifactTargetLive(state, controller, *ad, g_tap_target_pump_pin.target)) { return false; }
         }
+        // W1-6 Karn's Bastion: the source still carries the proliferate (an Islandized land has lost it, CR 305.7). No
+        // target (CR 701.34: the choice is made on resolution), so a proliferate with no candidate left is still a
+        // legal activation that does nothing -- the emission never offers one, but a stale plan pays and resolves.
+        if (mode == PermAbilityMode::TapProliferate)
+        {
+            const CardDefinition* ad = CardDatabase::Instance().LookupCached(p.card);
+            if (ad == nullptr || !ad->params.tap_proliferate_cost.has_value()) { return false; }
+            if (p.card.IsLand() && LandTypeChangedToIsland(state, p)) { return false; }
+        }
         if (mode == PermAbilityMode::TapBounceLegend)
         {
             const CardDefinition* ad = CardDatabase::Instance().LookupCached(p.card);
@@ -54209,6 +54239,7 @@ inline const char* PermAbilityLabel(PermAbilityMode mode)
         case PermAbilityMode::TapBounceMvX:    return "return target creature with mana value X to its owner's hand";
         case PermAbilityMode::TapGyToTop:     return "put target card from your graveyard on top of your library";
         case PermAbilityMode::TapGrantArtifact: return "target permanent becomes an artifact until end of turn";
+        case PermAbilityMode::TapProliferate: return "proliferate";
         case PermAbilityMode::PingLoop:       return "Heliod loop: ping until the opponent is dead";
         case PermAbilityMode::SacNamedTutorPut:
                                               return "sacrifice six of them: search for a Demon, put it onto the battlefield";
@@ -55953,6 +55984,35 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             g_tap_target_pump_pin.target = 0;
             const CardDefinition* gd = CardDatabase::Instance().Lookup(src_name);
             if (gd != nullptr) { (void)ResolveTapGrantArtifact(state, controller, *gd, src_name, want); }
+            break;
+        }
+        case PermAbilityMode::TapProliferate:
+        {
+            // W1-6 Karn's Bastion: "{4}, {T}: Proliferate." (CR 701.34). The {4} and {T} were paid by the caller. The
+            // candidates are the board NOW; WHICH ones is the searched rank (TapProliferatePinScope, CONSUMED here)
+            // through the shared chooser (the human's multi-pick in play), then the shared ApplyProliferate.
+            const int rank = g_tap_proliferate_rank;
+            g_tap_proliferate_rank = -1;
+            const std::vector<ProliferateCand> cands = ProliferateCandidates(state);
+            if (cands.empty()) { break; }   // nothing has a counter: the proliferate does nothing
+            const std::vector<int> chosen = ChooseProliferateSubset(state, controller, src_name, cands, rank);
+            std::string narration;
+            if (g_play_event_sink && !g_tap_speculating)
+            {
+                for (int ci : chosen)
+                {
+                    narration += (narration.empty() ? "" : "; ")
+                               + ProliferateCandLabel(state, cands[static_cast<std::size_t>(ci)], controller);
+                }
+            }
+            ApplyProliferate(state, controller, cands, chosen);
+            if (g_play_event_sink && !g_tap_speculating)
+            {
+                EmitPlayEvent(state.turn_number, "activate",
+                              src_name + " proliferates: " + (narration.empty() ? std::string("nothing chosen") : narration)
+                              + " (+1 each kind)"
+                              + (OpponentHasLost(state) ? " -- the opponent has lost (poison)" : ""));
+            }
             break;
         }
         case PermAbilityMode::SacNamedTutorPut:

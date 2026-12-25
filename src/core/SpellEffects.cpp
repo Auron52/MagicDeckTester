@@ -3290,7 +3290,7 @@ void ApplyProliferate(GameState& state, int controller, const std::vector<Prolif
 }
 
 // The human chooser's per-candidate label ("Herald of Ilharg: 4 +1/+1" / "Opponent: 3 poison").
-static std::string ProliferateCandLabel(const GameState& state, const ProliferateCand& c, int controller)
+std::string ProliferateCandLabel(const GameState& state, const ProliferateCand& c, int controller)   // W1-6: exported
 {
     if (c.player >= 0)
     {
@@ -3307,6 +3307,63 @@ static std::string ProliferateCandLabel(const GameState& state, const Proliferat
     if (q.loyalty > 0 && d.find("loyalty") == std::string::npos)
     { d += (d.empty() ? "" : ", ") + std::to_string(q.loyalty) + " loyalty"; }
     return q.card.m_name.str() + (q.controller_index != controller ? " (opponent's)" : "") + ": " + d;
+}
+
+// W1-6: WHICH candidates a proliferate gives a counter -- the one chooser every proliferate source shares (Bloated
+// Contaminator's combat trigger, Karn's Bastion's {4},{T} activation), factored verbatim out of
+// FireCombatDamageProliferate so the two cannot drift. `rank` is the searched pin (-1 / 0 = menu rank 0, the default;
+// r = rank r into ProliferateMenu as it stands NOW, clamped to its last entry). HUMAN PLAY (the dragon multi-pick
+// chooser): every candidate, every subset, the pinned subset (else the dominant default) preselected; the reply
+// REPLACES the selection and an empty reply stands. `name` labels the prompt. Indices into `cands`, sorted.
+std::vector<int> ChooseProliferateSubset(GameState& state, int controller, const std::string& name,
+                                         const std::vector<ProliferateCand>& cands, int rank)
+{
+    std::vector<int> chosen;
+    if (g_play_dragon_chooser && !g_tap_speculating)
+    {
+        // HUMAN PLAY: every candidate, every subset (the search's collapse never narrows the human). Preselected:
+        // the pinned subset, else the dominant default. The reply REPLACES the selection; an empty reply stands.
+        std::vector<int> heur = ProliferateDefaultSubset(state, controller, cands);
+        if (rank > 0)
+        {
+            const std::vector<std::vector<int>> menu = ProliferateMenu(state, controller, cands);
+            heur = menu[static_cast<std::size_t>(std::min<int>(rank, static_cast<int>(menu.size()) - 1))];
+        }
+        std::vector<Card> shown;
+        std::string listing;
+        for (std::size_t k = 0; k < cands.size(); ++k)
+        {
+            const ProliferateCand& c = cands[k];
+            if (c.player >= 0)
+            {
+                Card pc;
+                pc.m_name   = InternedName(c.player == controller ? "You" : "Opponent");
+                pc.m_number = -1 - c.player;   // a PLAYER tile (the viewer renders it as one)
+                shown.push_back(pc);
+            }
+            else { shown.push_back(state.battlefield[static_cast<std::size_t>(c.bf)].card); }
+            listing += (listing.empty() ? "" : "; ") + std::to_string(k + 1) + ": "
+                     + ProliferateCandLabel(state, c, controller);
+        }
+        const std::vector<int> got = (*g_play_dragon_chooser)(
+            state, controller,
+            name + " (proliferate) \xE2\x80\x94 choose any number of (" + listing
+                + "); each gets one more counter of each kind it has",
+            shown, static_cast<int>(shown.size()), heur);
+        for (int g : got)
+        {
+            if (g >= 0 && g < static_cast<int>(cands.size())
+                && std::find(chosen.begin(), chosen.end(), g) == chosen.end()) { chosen.push_back(g); }
+        }
+        std::sort(chosen.begin(), chosen.end());
+    }
+    else
+    {
+        const std::vector<std::vector<int>> menu = ProliferateMenu(state, controller, cands);
+        const int r = std::clamp(rank, 0, static_cast<int>(menu.size()) - 1);
+        chosen = menu[static_cast<std::size_t>(r)];
+    }
+    return chosen;
 }
 
 void FireCombatDamageProliferate(GameState& state, int controller, const std::vector<int>& damaging_idx)
@@ -3332,50 +3389,7 @@ void FireCombatDamageProliferate(GameState& state, int controller, const std::ve
         const std::vector<ProliferateCand> cands = ProliferateCandidates(state);
         if (cands.empty()) { continue; }   // nothing has a counter: the proliferate does nothing
         std::vector<int> chosen;
-        if (g_play_dragon_chooser && !g_tap_speculating)
-        {
-            // HUMAN PLAY: every candidate, every subset (the search's collapse never narrows the human). Preselected:
-            // the pinned subset, else the dominant default. The reply REPLACES the selection; an empty reply stands.
-            std::vector<int> heur = ProliferateDefaultSubset(state, controller, cands);
-            if (rank > 0)
-            {
-                const std::vector<std::vector<int>> menu = ProliferateMenu(state, controller, cands);
-                heur = menu[static_cast<std::size_t>(std::min<int>(rank, static_cast<int>(menu.size()) - 1))];
-            }
-            std::vector<Card> shown;
-            std::string listing;
-            for (std::size_t k = 0; k < cands.size(); ++k)
-            {
-                const ProliferateCand& c = cands[k];
-                if (c.player >= 0)
-                {
-                    Card pc;
-                    pc.m_name   = InternedName(c.player == controller ? "You" : "Opponent");
-                    pc.m_number = -1 - c.player;   // a PLAYER tile (the viewer renders it as one)
-                    shown.push_back(pc);
-                }
-                else { shown.push_back(state.battlefield[static_cast<std::size_t>(c.bf)].card); }
-                listing += (listing.empty() ? "" : "; ") + std::to_string(k + 1) + ": "
-                         + ProliferateCandLabel(state, c, controller);
-            }
-            const std::vector<int> got = (*g_play_dragon_chooser)(
-                state, controller,
-                name + " (proliferate) \xE2\x80\x94 choose any number of (" + listing
-                    + "); each gets one more counter of each kind it has",
-                shown, static_cast<int>(shown.size()), heur);
-            for (int g : got)
-            {
-                if (g >= 0 && g < static_cast<int>(cands.size())
-                    && std::find(chosen.begin(), chosen.end(), g) == chosen.end()) { chosen.push_back(g); }
-            }
-            std::sort(chosen.begin(), chosen.end());
-        }
-        else
-        {
-            const std::vector<std::vector<int>> menu = ProliferateMenu(state, controller, cands);
-            const int r = std::clamp(rank, 0, static_cast<int>(menu.size()) - 1);
-            chosen = menu[static_cast<std::size_t>(r)];
-        }
+        chosen = ChooseProliferateSubset(state, controller, name, cands, rank);
         std::string narration;
         if (g_play_event_sink && !g_tap_speculating)
         {
