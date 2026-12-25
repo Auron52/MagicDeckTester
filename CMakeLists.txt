@@ -525,6 +525,7 @@ add_executable(mtg-test
     test/unit/test_duel_wp10e.cpp
     test/unit/test_ctl_p11.cpp   # P11: control-deck cast lock (Orim's Chant) + E18 + E19
     test/unit/test_ctl_p10.cpp   # P10: control-deck grandeur (Oriss / Linessa / Korlash)
+    test/unit/test_ctl_p23.cpp   # P23: overload (Cyclonic Rift) + the opponent-nonland mass bounce
     test/unit/test_duel_census.cpp
     test/unit/test_w3_r3.cpp
     test/unit/test_w3_r45.cpp
