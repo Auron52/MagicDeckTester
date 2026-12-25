@@ -552,3 +552,17 @@ Plan:
 - Stopped CI-fix agents A2 (only waiting on the w1-2 run) and F (only waiting on the p7 run). Both had written their handoffs.
   Everything they produced is already in the pre-merge, which compiles locally.
 - One notifier only: build/scratch/ci_notify.sh (premerge, duel-stage3-stack, duel-sweep2-fix-b; polls every 10 min). Nothing waits on it.
+
+## 2026-12-25 ~06:50 UTC — pre-merge COMPILES; inference fan-out round 2
+- wip/ctl-premerge e869c4072 (pushed): GCC Release builds all 606 targets. pm1 units 5474/5477.
+  The kicker census and P11 failures are fixed (test-only, not yet rebuilt). W1-2 PG5 deathtouch equip is open.
+  Sizes: Player 224, GameState 2000, Permanent 344, StackEntry 424, Plan 872. PermAbilityMode bits widened to 128.
+  Successor agent works from logs/control-decks/premerge-compile-handoff.md: lane builds (the census holds the box), PG5, then cherry-pick wip/ctl-nogreedy.
+- wip/ctl-nogreedy (unbuilt): 5c7955b5a P1b destroy fan, ca12c3dbc P17 Well X multi-digit, 004769440 Misfortunes find-nothing,
+  544ecfce5 P18 Chandra −2 all madness triggers searched, c22379553 Pillage no-regeneration.
+  Part 2 agent (nogreedy-handoff.md): a new pin field for the P1b second trigger and P18 Monument mode; DotH 128, Harbinger 27 and cleanup-pin gates to prices; Jaya and Terror regeneration.
+- Docs committed: docs/design/control-decks-user-questions.md (consolidated questions, top 10); docs/design/discard-drafts-2026-12-25/ (all 16 decks).
+- Sweep-2 review findings: fix-4 agent on wip/duel-sweep2-fix4 (duel-sweep2-fix3 worktree; Image trigger at targeting time, gone-target riders, Chain copy fizzle,
+  Image plan-local pins, creature-type mana, forced-discard wrong-hand bug).
+- W3 review agents (a: r3/r45/r9/hold; b: eot/ldf/off/modal/trig) fix by reading. Notes in logs/control-decks/w3-review-notes.md.
+- CI-fix agents all stopped or finished (USER: never wait on CI).
