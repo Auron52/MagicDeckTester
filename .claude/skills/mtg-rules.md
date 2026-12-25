@@ -199,7 +199,7 @@ For review, build, and card modes, use the rules sections below as the authorita
 | **Convoke** | Tap creatures you control to pay for colored or generic mana in this spell's cost |
 | **Delve** | Exile cards from your graveyard to pay for generic mana in this spell's cost |
 | **Improvise** | Tap artifacts you control to pay for generic mana in this spell's cost |
-| **Undaunted** | Costs {1} less for each opponent beyond the first |
+| **Undaunted** | Costs {1} less for each opponent (CR 702.125a; in 1v1 that is {1} less) |
 | **Replicate {cost}** | Pay the replicate cost any number of additional times on cast; put that many copies on the stack |
 | **Splice onto [type] {cost}** | When casting a spell of the named type, pay splice cost to add this card's effects to that spell |
 | **Suspend N {cost}** | Exile with N time counters for the suspend cost; at each upkeep remove a counter; cast for free when the last is removed (creature gains haste) |
