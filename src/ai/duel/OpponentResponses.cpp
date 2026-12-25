@@ -1603,7 +1603,9 @@ SpellFacts AnsweredFacts(const duelresp::CounterCtx& c, int chosen_x)
 // Does a counter of kind `k` legally target and counter `f`? Drown's bound is the spell controller's graveyard size
 // (`ctrl_gy`, -1 = unknown: not offered). Sink is not a counter (it returns the spell), so "can't be countered" does
 // not stop it (CR 101.1 / the card's own text).
-bool CounterLegal(CtrKind k, const CardDefinition* counter, const SpellFacts& f, int ctrl_gy)
+// The TARGETING half alone (CR 115.1 / 601.2c): may this counter target `f` at all, whether or not it can then counter
+// it? C3 (P24) asks it for a counter that resolves for its extras against an uncounterable spell.
+bool CounterTargetLegal(const CardDefinition* counter, const SpellFacts& f)
 {
     if (f.def == nullptr) { return false; }
     // Spell Snare: "target spell with mana value 2" -- the stack mana value (FactsOf: X included).
@@ -1612,6 +1614,12 @@ bool CounterLegal(CtrKind k, const CardDefinition* counter, const SpellFacts& f,
     { return false; }
     // Muddle the Mixture (W1-5): "target instant or sorcery spell" -- the spell's own types (the shared filter).
     if (counter != nullptr && !CounterTargetTypeOk(counter->params, f.def->card)) { return false; }
+    return true;
+}
+
+bool CounterLegal(CtrKind k, const CardDefinition* counter, const SpellFacts& f, int ctrl_gy)
+{
+    if (!CounterTargetLegal(counter, f)) { return false; }
     switch (k)
     {
         case CtrKind::Hard:
@@ -1624,6 +1632,25 @@ bool CounterLegal(CtrKind k, const CardDefinition* counter, const SpellFacts& f,
         case CtrKind::None: return false;
     }
     return false;
+}
+
+// C3 (P24; README-F C3): A COUNTER WITH EXTRAS AGAINST AN UNCOUNTERABLE SPELL. "Counter target spell. Draw a card."
+// (Dismiss, Exclude, Remand) still TARGETS a spell that can't be countered (CR 101.2: only the counter part is
+// prohibited) and still RESOLVES: it counters nothing, and every other instruction happens -- the draw, Rewind's
+// untap (P22's untap_lands_on_resolve), Arcane Denial's delayed draws (P25). So such a counter is offered against it
+// with Option::counter = None (the answered side's spell resolves) and its extras on resolution. A counter whose only
+// effect is the counter does nothing there and stays unoffered: casting it is dominated by passing (sound fold).
+// The kinds whose ONLY blocker is uncounterability (Hard, Remand, LibraryTop, Tax); Drown's other mode is a separate
+// modal route and Sink / Charm are not counters.
+bool CounterResolvesForExtras(const CardDefinition& d)
+{
+    return d.params.draw > 0;
+}
+bool C3CounterOffered(CtrKind k, const CardDefinition* counter, const SpellFacts& f)
+{
+    if (counter == nullptr || !f.uncounterable) { return false; }
+    if (k != CtrKind::Hard && k != CtrKind::Remand && k != CtrKind::LibraryTop && k != CtrKind::Tax) { return false; }
+    return CounterTargetLegal(counter, f) && CounterResolvesForExtras(*counter);
 }
 
 // Our creatures a sacrifice may take (THE PRUNES: one per name, a tapped one first), `pred` on the card; `gone` /
@@ -1818,27 +1845,31 @@ void CounterOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable
     {
         const CardDefinition* d = Def(h);
         const CtrKind k = HandCounterKind(d);
-        if (k == CtrKind::None || !CounterLegal(k, d, f, x_gy)) { continue; }
+        if (k == CtrKind::None) { continue; }
+        // C3 (P24): not a legal counter, but a legal TARGET it resolves against for its extras (X's spell can't be
+        // countered): offered as a non-counter.
+        const bool c3 = !CounterLegal(k, d, f, x_gy) && C3CounterOffered(k, d, f);
+        if (!c3 && !CounterLegal(k, d, f, x_gy)) { continue; }
         if (std::find(names.begin(), names.end(), h.m_name.str()) != names.end()) { continue; }   // copies: identical
         names.push_back(h.m_name.str());
         const int hn = h.m_number;
         // The card's "Draw a card" (Remand, Dismiss): on RESOLUTION, in our own state -- resolve_own, which the driver
         // skips when the active side counters this response (WP-C3). It never sat in `pay` (paid even when countered).
-        const int draw = (k == CtrKind::Remand || k == CtrKind::Hard) ? d->params.draw : 0;
+        const int draw = c3 ? d->params.draw : (k == CtrKind::Remand || k == CtrKind::Hard) ? d->params.draw : 0;
         const CardDefinition* dd = d;
         auto base = [&](const std::string& how)
         {
             Option o;
             o.label = h.m_name.str() + how + (k == CtrKind::Charm ? std::string(" (indestructible)") : std::string())
-                    + " -> " + SpellLabel(f);
+                    + " -> " + SpellLabel(f) + (c3 ? std::string(" (can't be countered: it resolves)") : std::string());
             o.spell_def = d;
             o.spell_number = hn;
             // W3-R45 / R5 (D2): the DRIVER moves the card -- hand -> Player::casting when it is cast (CastToStack), and on
             // to its zone when it leaves the stack (resolved: graveyard; countered by an answer: that answer's
             // destination, a Remand's to our hand). `pay` no longer takes it from the hand.
             o.card_number = hn;
-            if (k != CtrKind::Charm) { o.counter = DestOf(k); }
-            if (k == CtrKind::Tax) { o.tax = d->params.counter_unless_pays; }
+            if (k != CtrKind::Charm && !c3) { o.counter = DestOf(k); }   // C3 (P24): Counter::None -- X's spell resolves
+            if (k == CtrKind::Tax && !c3) { o.tax = d->params.counter_unless_pays; }
             if (draw > 0) { o.resolve_own = [draw](GameState& g) { TrickDraw(g, 0, draw); }; }
             if (k == CtrKind::Charm)
             {
@@ -2260,30 +2291,35 @@ void AnswerOptions(const duelresp::CounterCtx& c, std::vector<Option>& out)
     {
         const CardDefinition* d = Def(h);
         const CtrKind k = HandCounterKind(d);
-        if (k == CtrKind::None || !CounterLegal(k, d, f, y_gy)) { continue; }
+        if (k == CtrKind::None) { continue; }
+        // C3 (P24): the responder's spell can't be countered; a counter with extras still resolves against it.
+        const bool c3 = !CounterLegal(k, d, f, y_gy) && C3CounterOffered(k, d, f);
+        if (!c3 && !CounterLegal(k, d, f, y_gy)) { continue; }
         // A hand TAX counter (Miscalculation) only when the responder cannot pay (THE PRUNES, as the battlefield tax
         // counters below: one level, so the responder's pay is not searched here; with the mana it would pay).
-        if (k == CtrKind::Tax && can_pay(d->params.counter_unless_pays)) { continue; }
+        if (!c3 && k == CtrKind::Tax && can_pay(d->params.counter_unless_pays)) { continue; }
         if (std::find(names.begin(), names.end(), h.m_name.str()) != names.end()) { continue; }
         names.push_back(h.m_name.str());
         const int hn = h.m_number;
-        const int draw = (k == CtrKind::Remand || k == CtrKind::Hard) ? d->params.draw : 0;   // Remand, Dismiss
+        const int draw = c3 ? d->params.draw
+                            : (k == CtrKind::Remand || k == CtrKind::Hard) ? d->params.draw : 0;   // Remand, Dismiss
         const CardDefinition* dd = d;
         auto base = [&](const std::string& how)
         {
             Option o;
             o.label = h.m_name.str() + how + (k == CtrKind::Charm ? std::string(" (indestructible)") : std::string())
-                    + " -> " + SpellLabel(f);
+                    + " -> " + SpellLabel(f) + (c3 ? std::string(" (can't be countered: it resolves)") : std::string());
             o.cast_def = d;               // P11: a spell answer (DropLockedCasts: none while the active side is cast-locked)
-            o.counters_answered = true;   // a Charm against a destroy-only spell: it destroys nothing (it then fizzles
-                                          // on its targets or hits nothing; the same as countered for the window)
+            o.counters_answered = !c3;    // a Charm against a destroy-only spell: it destroys nothing (it then fizzles
+                                          // on its targets or hits nothing; the same as countered for the window).
+                                          // C3 (P24): the responder's spell is NOT countered -- its resolve still runs.
             // W3-R45 / R5 (D2): the card moves through our Player::casting (the driver's CastToStack / LeaveCasting),
             // it is a SPELL the responder may counter in turn (spell_def / spell_number), and what it counters goes
             // where its kind sends it (`counter`: a Remand's target to its owner's hand, a Memory Lapse's to the top).
             o.card_number = hn;
             o.spell_def = d;
             o.spell_number = hn;
-            if (k != CtrKind::Charm) { o.counter = DestOf(k); }
+            if (k != CtrKind::Charm && !c3) { o.counter = DestOf(k); }   // C3: Counter::None
             if (k == CtrKind::Charm)
             {
                 o.resolve = [](GameState& g)
@@ -2296,7 +2332,7 @@ void AnswerOptions(const duelresp::CounterCtx& c, std::vector<Option>& out)
             // counter step, whose card its own cost op moved to the graveyard) is moved by this closure, in the
             // responder's state ON RESOLUTION (resolve_own: never when this answer is countered). A card-numbered one
             // is the driver's move (its casting zone -> `counter`'s zone).
-            if (c.answering->card_number == 0)
+            if (c.answering->card_number == 0 && !c3)   // C3 (P24): nothing is countered, nothing moves
             {
                 if (k == CtrKind::Remand || k == CtrKind::Sink) { o.resolve_own = back_to_hand; }
                 if (k == CtrKind::LibraryTop) { o.resolve_own = back_to_top; }
