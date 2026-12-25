@@ -374,6 +374,7 @@ TEST_CASE("P13 Semblance Anvil same-turn credit: Anvil imprinting a creature, th
     s.players[0].hand.push_back(CardP13("Goblin Warchief", 3));
     const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
     bool found = false, realised = false;
+    std::string diag;
     for (const TurnSolver::Plan& p : plans)
     {
         bool anvil_guide = false, warchief = false;
@@ -388,7 +389,16 @@ TEST_CASE("P13 Semblance Anvil same-turn credit: Anvil imprinting a creature, th
         GameState roll = s;
         TurnSolver::ApplyPlan(roll, p, true);
         if (BfP13(roll, 1) != nullptr && BfP13(roll, 3) != nullptr) { realised = true; break; }
+        // On failure: what the plan held, in plan order, and what the rollout left behind.
+        diag += "| plan:";
+        for (const Action& a : p.actions) { diag += " " + a.card_name.str() + "/x" + std::to_string(a.chosen_x); }
+        diag += " searched_order=" + std::to_string(p.searched_order ? 1 : 0) + " bf:";
+        for (const Permanent& bp : roll.battlefield)
+        { diag += " " + bp.card.m_name.str() + (bp.tapped ? "(T)" : "") + (bp.lens_imprinted_land.empty() ? "" : "[" + bp.lens_imprinted_land.str() + "]"); }
+        diag += " hand:";
+        for (const Card& c : roll.players[0].hand) { diag += " " + c.m_name.str(); }
     }
+    INFO("unrealised plans ", diag);
     CHECK(found);
     CHECK(realised);
 }
