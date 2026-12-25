@@ -110215,7 +110215,8 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     //     with an attack-capable creature, or a source THIS plan casts while a haste source is reachable.
     //   * WIDTH W = min(kCombatDestroyMaxRank + 1, the largest menu over the present kinds on the board NOW). The
     //     opponent's board does not change in our main phase, so W bounds the menu at resolution; a target the plan
-    //     itself removes clamps onto the last rank (a sibling's state, folded after combat). DISCLOSED LIMITS: ONE
+    //     itself removes clamps onto the last rank (a sibling's state, folded after combat). PRODUCT: a plan the dig /
+    //     proliferate axes above already pinned is fanned too (P1b no-greedy closure). DISCLOSED LIMITS: ONE
     //     ordinal (a second destroy trigger in the same combat takes the provider's front, counted); an own artifact
     //     the plan casts (own targets are the S13 root prune's, so only under MTG_UNPRUNE=counterdestroy) is not in W.
     if (!cont_axes_only && !HumanPlayActive() && !dig_list_dead)
@@ -110300,8 +110301,15 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     || p.tectonic_keep_choice >= 0
                     || p.bruna_gather_choice >= 0 || p.combat_aura_swap_choice >= 0
                     || p.attack_attach_choice >= 0 || p.attack_reanimate_choice >= 0
-                    || p.attack_choose_mode_choice >= 0 || p.combat_dig_choice >= 0)
+                    || p.attack_choose_mode_choice >= 0)
                 { continue; }
+                // P1b no-greedy closure: a plan that already carries a Harbinger dig / Contaminator proliferate pin
+                // (the two axes above, same int) is fanned TOO -- the product, not a skip. Its pin holds the
+                // inherited destroy field (CombatPinMerge carries bits 12-15 from the inherited side), so the
+                // variant ranks are the base plan's, and CombatDestroyPinWith keeps its dig / proliferate halves.
+                // Before this a plan with a dig or proliferate choice resolved its destroy trigger at the
+                // provider's front: a greedy pick inside the window.
+                const int carried = p.combat_dig_choice >= 0 ? p.combat_dig_choice : inherited;
                 bool has[3];
                 plan_brings(p, has);
                 int width = 0;
@@ -110311,7 +110319,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 for (const int r : StatePinVariantRanks(CombatDestroyRankAt(inherited), width))
                 {
                     TurnSolver::Plan v = p;
-                    v.combat_dig_choice = CombatDestroyPinWith(inherited, r);
+                    v.combat_dig_choice = CombatDestroyPinWith(carried, r);
                     extra.push_back(std::move(v));
                 }
             }

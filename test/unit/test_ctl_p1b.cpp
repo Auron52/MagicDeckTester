@@ -455,6 +455,44 @@ TEST_CASE("P1b combat destroy fan: a Trygon that can attack fans the main-phase 
     for (const TurnSolver::Plan& p : none) { CHECK(CombatDestroyRankAt(p.combat_dig_choice) == -1); }
 }
 
+TEST_CASE("P1b no-greedy: a plan carrying a Harbinger dig pin is ALSO fanned over the destroy ranks (the product)")
+{
+    // Garruk's Harbinger and Trygon Predator both able to attack, three Harbinger matches in the library and two
+    // opposing artifacts. Before the closure the destroy axis skipped every plan the dig axis had pinned, so a dig
+    // variant always destroyed the provider's front. Now some variant pins BOTH a non-front dig rank and a non-front
+    // destroy rank, and the dig half of every destroy variant is intact.
+    GameState s = PbBoard();
+    s.deck_has_combat_damage_dig = true;
+    s.players[0].library = Library();
+    const char* lib[] = { "Forest", "Thragtusk", "Forest", "Questing Beast", "Elder Gargaroth", "Forest" };
+    int n = 0;
+    for (const char* nm : lib) { s.players[0].library.push_back(PbCard(nm, 300 + n++)); }
+    PbPut(s, "Garruk's Harbinger", 7);
+    PbPut(s, "Trygon Predator", 8);
+    PbPut(s, "Sol Ring", 100040, 1);
+    PbPut(s, "Ancient Den", 100041, 1);
+    TurnSolver::Plan base;
+    base.land_decided = true;
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::SubdecisionAxesForTest(s, true, { base });
+    bool dig_and_destroy = false, dig_only = false;
+    for (const TurnSolver::Plan& p : plans)
+    {
+        const int dig = CombatDigRankAt(p.combat_dig_choice, 0);
+        const int des = CombatDestroyRankAt(p.combat_dig_choice);
+        if (dig >= 1 && des >= 1) { dig_and_destroy = true; }
+        if (dig >= 1 && des == -1) { dig_only = true; }
+    }
+    CHECK(dig_only);            // the dig variant itself (destroy at the front) is still a plan
+    CHECK(dig_and_destroy);     // ... and so is each of its destroy siblings
+    // Every destroy rank is reachable alongside a non-front dig rank (menu = Sol Ring, Ancient Den, decline).
+    std::set<int> des_with_dig;
+    for (const TurnSolver::Plan& p : plans)
+    {
+        if (CombatDigRankAt(p.combat_dig_choice, 0) == 1) { des_with_dig.insert(CombatDestroyRankAt(p.combat_dig_choice)); }
+    }
+    CHECK(des_with_dig == std::set<int>{ -1, 1, 2 });
+}
+
 TEST_CASE("P1b E4: Fulminator Mage's target is searched against the goldfish's nonbasic lands -- lockstep")
 {
     GameState s = PbBoard();
