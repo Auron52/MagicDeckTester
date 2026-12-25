@@ -135,7 +135,9 @@ now." "(until the others are done in which case we should continue with it)"
 4. Gisela: noncombat damage sites to the opponent not routed (no such source in this list).
 5. Storage activation amount = PlanExact (default taken).
 6. Griselbrand/Dreadnought restricted second main ON (default taken).
-7. (B3) Wild Pair fail-to-find offered to the human only; with two Wild Pairs the trigger order is not asked.
+7. (B3, wording corrected 2026-12-25 per (b)) Wild Pair: the search offers "decline to search" (find nothing, no shuffle) on
+   every trigger with a candidate; only the shuffling "search and fail to find" is human-only. With two Wild Pairs the
+   trigger order is not asked.
 8. ~~(B3) printed-total fan sizing~~ -- SUPERSEDED by B6a (probe-and-fan: no up-front sizing; census kind 8 flags a live != printed total).
 9. (B3) A Dreadnought already gone when its trigger resolves sacrifices nothing (the other legal option not modelled).
 10. (B3) Dreadnought menu capped at 4096 sets (census reports truncation; unreachable here).
@@ -519,7 +521,16 @@ test_wildpair_b2.cpp, test_wildpair_b6b.cpp.
     * Other decks: every mask is 0 without an Iona, so byte-identical by construction.
     * Tests: `test/unit/test_wildpair_rulings.cpp` (pick maximal + WUBRG ties over all 50 lists, mask only with Iona,
       lock with/without Iona, a white card or a creature defeats it, certificate with/without the stamp, the trait).
-  * (b) Wild Pair find-nothing: "I presume you meant that 'find nothing' is not offered to the search." -> verify in code.
+  * (b) Wild Pair find-nothing: "I presume you meant that 'find nothing' is not offered to the search." -> VERIFIED IN CODE
+    (2026-12-25), NO CHANGE: the presumption does not hold -- **the search DOES offer "find nothing"** on every Wild Pair
+    trigger that has at least one candidate. `ResolveWildPairTriggers` (`SpellEffects.h` ~26469) consumes
+    `ConsumeChampionStreamPin(uniq.size(), /*decline=*/!uniq.empty(), ...)` and a -2 pin means "declines to search" (nothing
+    put, no shuffle); the champion probe-and-fan (`TurnSolver.cpp` AppendSubdecisionAxes ~121963) records that option and
+    adds a -2 child plan (`if (o.decline && o.ranks > 0) codes.push_back(-2);`) beside one child per fetchable name. With no
+    candidate the trigger is forced (nothing to find). Unpinned (beyond the horizon, the d0 runner) takes the provider's
+    front fetch, never the decline. What IS human-only is the OTHER way of finding nothing -- "search, fail to find, then
+    shuffle" (`kWildPairFailToFind` -> `WhiffShuffle`): it differs from the decline only by shuffling the library, which
+    the search does not branch on (a shuffle's outcome would be read clairvoyantly). Deferral 7's wording is corrected below.
   * (c) Dreadnought: "Dreadnoughts should only sacrifice other Dreadnoughts off Wild Pair. It should be pruned in casting because
     it is literally strictly worse in Goldfish. (the creatures you sacrifice are at least 12 power)" -> provider prunes.
     **DONE** (`MTG_WILDPAIR_DREADNOUGHT_PRUNE`, default ON, USER-directed; autonomous play only, the viewer keeps both):
