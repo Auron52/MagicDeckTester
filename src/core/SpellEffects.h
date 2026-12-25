@@ -6624,6 +6624,10 @@ inline const CardDefinition* KickedFaceFor(const CardDefinition& d, bool kicked,
     // it exactly as the kicker face: printed + entwine, every mode chosen). A card has at most one of the two.
     if (d.params.entwine_cost.has_value())
     { return CardDatabase::Instance().Lookup(d.card.m_name.str() + " (Entwined)"); }
+    // P23 OVERLOAD: a kicked cast of a card carrying overload_cost is its "(Overloaded)" face (CardDatabase: cost =
+    // the overload cost, an ALTERNATIVE cost that replaces the printed one; "target" -> "each"). One face per card.
+    if (d.params.overload_cost.has_value())
+    { return CardDatabase::Instance().Lookup(d.card.m_name.str() + " (Overloaded)"); }
     if (HasRepeatKicker(d.params) && kick_count >= 1 && kick_count <= kMaxMultikick)
     { return CardDatabase::Instance().Lookup(MultikickFaceName(d.card.m_name.str(), kick_count)); }
     return nullptr;
@@ -6636,6 +6640,21 @@ inline const CardDefinition* EntwinedFaceFor(const CardDefinition& d)
 {
     if (!d.params.entwine_cost.has_value()) { return nullptr; }
     return CardDatabase::Instance().Lookup(d.card.m_name.str() + " (Entwined)");
+}
+
+// P23: the "(Overloaded)" face of a card carrying overload_cost (nullptr otherwise) -- what the kicked cast of it
+// resolves (KickedFaceFor) and what the enumeration prices (EffectiveCost of the face: reducers on the overload cost).
+inline const CardDefinition* OverloadedFaceFor(const CardDefinition& d)
+{
+    if (!d.params.overload_cost.has_value()) { return nullptr; }
+    return CardDatabase::Instance().Lookup(d.card.m_name.str() + " (Overloaded)");
+}
+// P23: is this kicked cast of `printed` (the HAND card's definition, Action::def) the OVERLOADED cast? Overload is an
+// alternative cost (CR 118.9), so the readers that treat `kicked` as an ADDITIONAL cost a free or copied cast may
+// still pay (CastCopyAdditionalManaCost, the Archangel free-cast twin) must refuse it instead (CR 118.9a).
+inline bool IsOverloadedCast(const CardDefinition& printed, bool kicked)
+{
+    return kicked && printed.params.overload_cost.has_value();
 }
 
 // MORPH (CR 708.9): a face-down permanent that leaves the battlefield is REVEALED and arrives in its
@@ -75704,6 +75723,48 @@ inline int PerformBounceAllCreaturesExcept(GameState& state, const std::string& 
     if (n == 0 && g_play_event_sink && !g_tap_speculating)
     { EmitPlayEvent(state.turn_number, "trigger", src_name + ": no creature to return"); }
     return n;
+}
+
+// P23 CYCLONIC RIFT OVERLOADED: "Return each nonland permanent you don't control to its owner's hand."
+// (CardParams::bounce_all_opp_nonland, set only on the synthesized "(Overloaded)" face.) THE one body for the
+// executor's Custom-spell resolution and the rollout's apply_one chain (lockstep by construction). Untargeted, so
+// hexproof / shroud do not stop it and it cannot fizzle (CR 702.96b: "each" replaces "target"). Simultaneous (CR
+// 608.2): every permanent another player controls whose card is not a LAND (BounceScope::OpponentNonland's land
+// test, the single-target face's rule minus targeting: an animated land is still a land and stays) is SELECTED by
+// card number first, then each is re-found and returned through ReturnPermanentToOwnersHand (a token or a scheduled
+// spawn ceases to exist; a card goes to its OWNER's hand -- one of OUR cards that an opponent controls comes back to
+// us; attachments fall off; leave triggers fire; in the duel the departure crosses the channel as a Bounce, which
+// ReturnPermanentToOwnersHand records). An Aura an opponent controls is itself a nonland permanent they control, so
+// it returns wherever it is attached; OUR Aura on a returned permanent is orphaned and goes to our graveyard in the one
+// CR 704.5m sweep after the last return. Returns the number of permanents returned.
+inline int PerformBounceAllOppNonland(GameState& state, int controller, const std::string& src_name)
+{
+    std::vector<int> picked;
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.controller_index == controller || q.card.IsLand()) { continue; }
+        picked.push_back(q.card.m_number);
+    }
+    int n = 0;
+    for (const int num : picked)
+    {
+        int bi = -1;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == num) { bi = i; break; } }
+        if (bi >= 0 && ReturnPermanentToOwnersHand(state, bi, src_name)) { ++n; }
+    }
+    if (n > 0) { SweepOrphanedAuras(state); }
+    if (n == 0 && g_play_event_sink && !g_tap_speculating)
+    { EmitPlayEvent(state.turn_number, "trigger", src_name + ": no nonland permanent to return"); }
+    return n;
+}
+// P23: does `controller` face at least one opposing NONLAND permanent (the overloaded face's whole effect)? The
+// enumeration's no-op fold reads it (TurnSolver CollectActions, OverloadNoopUnobserved).
+inline bool AnyOpposingNonlandPermanent(const GameState& state, int controller)
+{
+    for (const Permanent& q : state.battlefield)
+    { if (q.controller_index != controller && !q.card.IsLand()) { return true; } }
+    return false;
 }
 
 // "...put it into its owner's hand instead of into that player's graveyard." The card is a NEW

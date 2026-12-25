@@ -2292,6 +2292,22 @@ struct CardParams
     // of that face (Action::kicked, KickedFaceFor) with every mode in its plan. Must be a flat cost (thrown).
     std::optional<ManaCost> entwine_cost;
     bool                    modal_entwined = false;   // set ONLY on the synthesized "(Entwined)" face
+    // P23: OVERLOAD (CR 702.96 -- Cyclonic Rift "Overload {6}{U}"): an ALTERNATIVE cost (CR 118.9), not an additional
+    // one. CardDatabase synthesizes "<name> (Overloaded)" on the kicker / entwine face route: a full copy whose cost
+    // REPLACES the printed cost (cost = overload_cost, so every reducer applies to it, CR 601.2f), with "target"
+    // changed to "each" -- the face carries NO target and its own untargeted payload (bounce_all_opp_nonland), and
+    // kicked_base_name links the printed card (the graveyard gets the printed card: UnkickedSpellCard). The
+    // overloaded cast is the KICKED cast of that face (Action::kicked, KickedFaceFor), so both cast sites, the walks
+    // and the plan signatures reuse the kicked axis; never combined with a free cast or another alternative cost
+    // (CR 118.9a: the Archangel free-cast twin and CastCopyVariantAdmissible refuse it). Mana value is unchanged by
+    // the alternative cost (CR 118.9c): the cast's Action::card_mv reads the PRINTED cost. Must be flat (thrown),
+    // and a card carries no kicker / entwine / multikicker / squad beside it (one face per kicked axis).
+    std::optional<ManaCost> overload_cost;
+    // Set ONLY on the synthesized "(Overloaded)" face of a bounce_opponent_nonland_permanent card: "Return EACH
+    // nonland permanent you don't control to its owner's hand." Untargeted (hexproof / shroud do not stop it; it
+    // cannot fizzle). THE one resolver PerformBounceAllOppNonland (SpellEffects.h), called by the executor's
+    // Custom-spell resolution and the rollout's apply_one chain (lockstep). false = inert.
+    bool                    bounce_all_opp_nonland = false;
 
     // Garth One-Eye: "{T}: Choose a card name that hasn't been chosen -- Disenchant, Braingeyser,
     // Terror, Shivan Dragon, Regrowth, or Black Lotus. Create a copy of the card with the chosen
