@@ -4991,7 +4991,8 @@ static int CtrlInjectSpellTax(const CardDefinition& def, const GameState& state)
 // part once X is chosen -- see XSpellUnabsorbedReduction. Summing each floored step's own excess is
 // exact: for a, b >= 0, max(0, a - g) + max(0, b - max(0, g - a)) == max(0, a + b - g).
 static ManaCost EffectiveSpellCostImpl(const CardDefinition& def, const GameState& state, int copies,
-                                       const ManaCost* alternate_base, int* x_excess = nullptr, int caster_in = -1)
+                                       const ManaCost* alternate_base, int* x_excess = nullptr, int caster_in = -1,
+                                       const ManaCost* splice_extra = nullptr)
 {
     // THE CASTER (WP-C1, Counterspells 2026-12-24): whose permanents reduce this spell ("spells YOU cast"). -1 = the
     // active player, which is every own-turn caller (byte-identical). A duel response is cast by the side that is NOT
@@ -5011,6 +5012,7 @@ static ManaCost EffectiveSpellCostImpl(const CardDefinition& def, const GameStat
     {
         // An alternative cost still takes cost increases (CR 118.9d).
         ManaCost sc = def.params.spectacle_cost.value();
+        if (splice_extra != nullptr) { sc = sc.PlusAdditionalCost(*splice_extra); }   // P19: splice is additional
         sc.generic += NoncreatureSpellTax(def, state) + CtrlInjectSpellTax(def, state);
         return sc;
     }
@@ -5036,6 +5038,10 @@ static ManaCost EffectiveSpellCostImpl(const CardDefinition& def, const GameStat
         cost.green     += k * sc.green;
         cost.colorless += k * sc.colorless;
     }
+    // P19 CROSS-CARD SPLICE PACK: every spliced card's splice cost joins the RAW cost here, before every reduction
+    // below (CR 601.2f -- one floor for the whole total, the same rule as the same-name splice above). nullptr (every
+    // cast without a pack) adds nothing -> byte-identical.
+    if (splice_extra != nullptr) { cost = cost.PlusAdditionalCost(*splice_extra); }
     // ADDITIONAL COST "reveal a <subtype> card or pay <cost>" (Daring Buccaneer: Pirate / {2}).
     // CR 601.2f: total cost = mana cost + additional costs - reductions, so it joins the RAW cost
     // here, before every reducer below (a Warchief-style Pirate discount would take the {2} off too).
@@ -5248,6 +5254,14 @@ ManaCost EffectiveSpellCost(const CardDefinition& def, const GameState& state, i
 
 ManaCost EffectiveSpellCostFor(const CardDefinition& def, const GameState& state, int caster)
 { return EffectiveSpellCostImpl(def, state, 1, nullptr, nullptr, caster); }
+
+ManaCost EffectiveSpellCostSpliced(const CardDefinition& def, const GameState& state, int copies,
+                                   const std::string& splice_pack)
+{
+    if (splice_pack.empty()) { return EffectiveSpellCostImpl(def, state, copies, nullptr); }
+    const ManaCost extra = SplicePackRawCost(splice_pack);
+    return EffectiveSpellCostImpl(def, state, copies, nullptr, nullptr, -1, &extra);
+}
 
 ManaCost EffectiveSpellCostWithBase(const CardDefinition& def, const GameState& state,
                                     const ManaCost& alternate_base)

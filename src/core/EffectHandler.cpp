@@ -322,7 +322,27 @@ bool EffectHandler::Resolve(GameState& state, const StackEntry& entry, const Car
         return ResolveTriggered(state, entry, def);
     }
 
+    // P19 CR 608.2b over the spliced spell (host + spliced parts): a spell with targets, every one of them illegal now,
+    // does not resolve at all -- none of its effects (the host's untargeted draw included) -- and the host goes to its
+    // graveyard (a copy ceases to exist: MoveToGraveyard's is_copy test). Empty pack -> one empty() test.
+    // Rollout twin: apply_one's test before its resolution chain.
+    if (entry.type == StackEntry::EntryType::Spell && !entry.splice_pack.empty()
+        && SpliceWholeSpellFizzles(state, entry.controller_index, def, entry.tutor_target, entry.splice_pack.str()))
+    {
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "ability",
+                          def.card.m_name.str() + ": every target is illegal -- the spliced spell does nothing");
+        }
+        MoveToGraveyard(state, entry);
+        return true;
+    }
     const bool ok = ResolveImpl(state, entry, def);
+    // P19: the spliced parts, after the host's own effect (CR 702.47b), each skipped alone when its target is illegal.
+    // The host card has already been filed by its template resolver; no modelled part reads the spell's zone, the
+    // graveyard or the library order, so the rollout's position (just before its graveyard move) gives the same state.
+    if (entry.type == StackEntry::EntryType::Spell && !entry.splice_pack.empty())
+    { ResolveSplicedParts(state, entry.controller_index, def, entry.splice_pack.str()); }
     // Legend rule (CR 704.5j) is a STATE-BASED ACTION: it is checked the moment the duplicate is on
     // the battlefield, NOT deferred. The executor used to enforce it only for Vial-deployed
     // creatures (AIEngine) and at the start of combat (GameEngine::CombatPhase), so a legendary CAST
@@ -873,6 +893,14 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                 { ResolveCalmingVerse(state, entry.controller_index, def, entry.tutor_target); }
                 if (def.params.destroy_up_to_artifacts_enchantments > 0)
                 { ResolveDestroyUpToArtEnch(state, entry.controller_index, def, entry.tutor_target); }
+                // P19 Psychic Puppetry: "You may tap or untap target permanent." -- the searched "@pup/<target>/<mode>"
+                // pin. Rollout twin in apply_one beside its Force of Vigor call (lockstep).
+                if (def.params.tap_or_untap_target_permanent)
+                {
+                    int pup_t = 0, pup_m = 0;
+                    if (DecodePuppetPin(entry.tutor_target, pup_t, pup_m))
+                    { ResolveTapOrUntapTarget(state, entry.controller_index, pup_t, pup_m, def); }
+                }
                 MoveToGraveyard(state, entry);
             }
             return true;

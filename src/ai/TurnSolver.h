@@ -444,6 +444,17 @@ struct Action
                                        // 0 for every non-splice action (all other decks). A per-plan
                                        // legality guard (SubsetHasIllegalSplice) rejects the physically
                                        // impossible over-splice combinations.
+    InternedName splice_pack;          // P19 cross-card SPLICE PACK onto an Arcane host (core/Splice.h canonical
+                                       // encoding: which splice cards are revealed, with a target / mode per spliced
+                                       // instance). A SEARCHED cast axis: CollectActions' "P19 SPLICE PACK" post-pass
+                                       // emits one variant per pack (sharing hand_index -> mutually exclusive), cost
+                                       // already includes every part's splice cost; both apply worlds read it off the
+                                       // cast riders. Empty for every action without a pack (every existing deck).
+    std::int8_t asc_copies = -1;       // P19 Pyromancer Ascension's "you may copy that spell": how many of this cast's
+                                       // live copy triggers are ACCEPTED (0 = decline all). A SEARCHED cast axis (the
+                                       // "P19 ASCENSION COPY" post-pass emits 0..n). -1 = unpinned: accept every
+                                       // trigger (reached only when no Ascension was live at enumeration -- see
+                                       // AscensionCopiesAccepted). -1 for every action of every deck without one.
     InternedName chosen_float_color;    // The REUSABLE "N mana of one CHOSEN colour" dimension
                                        // (Lotus Bloom's SacForMana; Apex of Power's "add ten of one
                                        // colour" will reuse it). CollectActions emits one plan VARIANT
@@ -1289,10 +1300,16 @@ struct CastRiders
     // Read by AIEngine::CastSpellFromHand only. NEVER set by Of() (no plan Action carries it): the executor's Scepter
     // branch sets it on the riders it builds for the nested cast.
     bool     cast_copy         = false;
+    // P19: Action::splice_pack (the cross-card splice pack, core/Splice.h) and Action::asc_copies (Pyromancer Ascension's
+    // accepted copy count). Read by both worlds' cast paths: CastSpellFromHand and apply_one.
+    InternedName splice_pack;
+    std::int8_t  asc_copies    = -1;
 
     static CastRiders Of(const Action& a)
     {
         CastRiders r;
+        r.splice_pack       = a.splice_pack;
+        r.asc_copies        = a.asc_copies;
         r.cast_from_top = a.cast_from_top;
         r.emerge            = a.emerge;
         r.dies_tuck         = a.dies_tuck;

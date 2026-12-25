@@ -2565,6 +2565,26 @@ struct CardParams
     // case, e.g. Glacial Ray, Kodama's Reach) so the (k+1)-copy price is correct rather than assuming
     // splice cost == cast cost.
     std::optional<ManaCost> splice_cost;
+    // P19 (control-deck splice package; docs/design/splice-p19.md). All default off -> every existing card is unchanged.
+    // NO MANA COST (CR 202.1b / 118.6): DERIVED at load, never read from JSON -- a NONLAND card whose JSON mana_cost is
+    // "" can't be cast normally (Evermind; Lotus Bloom and Profane Tutor are suspend-only for the same reason, and
+    // CollectActions' hand-cast skip now reads this one flag for all three -- the old "suspend_time_counters > 0 &&
+    // MV == 0" test selected exactly those two cards, so the absorb is byte-identical). Tokens and back faces also
+    // carry it; none of them is ever a hand card.
+    bool no_mana_cost = false;
+    // Psychic Puppetry: "You may tap or untap target permanent." (ResolveTapOrUntapTarget, both worlds; the hard
+    // cast's pin rides tutor_target "@pup/<target>/<mode>", a spliced part's rides its SplicePart).
+    bool tap_or_untap_target_permanent = false;
+    // Pyromancer Ascension clause 1: "Whenever you cast an instant or sorcery spell that has the same name as a card in
+    // your graveyard, you may put a quest counter on this enchantment." N counters per trigger (1); the "may" is
+    // folded TAKE (no cost, no cap, no downside -- the quest_counter_per_attacker precedent). FireOnCastTriggers.
+    int  cast_quest_counter_same_name_gy = 0;
+    // Pyromancer Ascension clause 2: "Whenever you cast an instant or sorcery spell while this enchantment has N or
+    // more quest counters on it, you may copy that spell. You may choose new targets for the copy." N (2); 0 = off.
+    // Read BEFORE this cast's own clause-1 counter (CR 603.2: both trigger on the same event). The copy count is a
+    // searched cast axis (Action::asc_copies); the copies ride P12's spell_copy_pins (SpellEffects.h
+    // AscensionCopyTriggers).
+    int  cast_copy_spell_min_quest = 0;
 
     // --- Lotus Bloom (Suspend 3-{0}; {T},Sacrifice: add 3 mana of ONE chosen color) ---
     // Suspend: the number of time counters the card is exiled with by the {0} suspend action (3 for

@@ -80586,6 +80586,14 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // actual hand when this base cast begins.
         if (splice_count > 0 && opt->params.splice_onto_arcane
             && !SpliceHandHasReveals(state, *cast_card, splice_count)) { return; }
+        // P19 CROSS-CARD SPLICE PACK: the executor's identical gate (AIEngine::CastSpellFromHand) -- an Arcane host, every
+        // spliced card still in the LIVE hand, every part modelled, every part's target legal. Refused -> nothing paid.
+        if (!riders.splice_pack.empty()
+            && (!IsArcaneSpell(*opt)
+                || !SplicePackCastLegal(state, state.active_player_index, cast_card->m_number, riders.splice_pack.str())))
+        { return; }
+        // P19 local: splice parts already resolved inside the DrawSpell branch (before its cantrip breakpoint).
+        bool splice_parts_done = false;
         // BESTOW: the card leaves the hand exactly as it would for a normal cast, but everything
         // downstream -- the cost paid, the permanent that enters, its params -- comes from the DB's
         // synthesized "<name> (Bestowed)" AURA face instead of the creature. Swapping the def here,
@@ -80800,6 +80808,9 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // executor's cast_from_graveyard and the enumeration read the same helper -> lockstep).
         ManaCost ec = from_graveyard ? GraveyardCastSpellCost(def, state, splice_count + 1)
                                      : EffectiveCost(def, state, splice_count + 1);
+        // P19: a hand cast carrying a splice pack -- the executor's EffectiveSpellCostSpliced, the same price.
+        if (!riders.splice_pack.empty() && !from_graveyard && !riders.miracle)
+        { ec = EffectiveSpellCostSpliced(def, state, splice_count + 1, riders.splice_pack.str()); }
         if (def.params.tooth_and_nail && chosen_x == 2) { ec.generic += 2; }
         // EVOKE (Reveillark): the alternate cost replaces the printed one wholesale (CR 702.75;
         // lockstep with the enumeration's a.cost and the executor's CastSpellFromHand).
@@ -81729,6 +81740,11 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // A life-cost payment to zero commits the cast but ends the game before
         // cast triggers or the spell resolve (executor's identical boundary).
         if (state.own_death_live && SelfHasLost(state)) { return; }
+        // P19 PYROMANCER ASCENSION clause 2: read BEFORE FireOnCastTriggers adds this cast's own clause-1 counter (CR
+        // 603.2) -- the executor's twin read sits at the same point of CastSpellFromHand. A copy (rip_precast) is not cast.
+        int asc_copy_n = 0;
+        if (!rip_precast)
+        { asc_copy_n = AscensionCopiesAccepted(AscensionCopyTriggers(state, state.active_player_index, def), riders.asc_copies); }
         if (!rip_precast)   // a ripple cast fired these at its cast (the handler; PushFreeCast's order)
         {
             FireOnCastTriggers(state, def, cast_mana_spent);
@@ -81808,6 +81824,10 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             spell_copy_pins.assign(rep_pins.begin() + 1, rep_pins.end());
             tutor_target = rep_pins.front();
         }
+        // P19 Pyromancer Ascension: the accepted copies, appended after the replicate pins (the executor's order), each
+        // keeping the original's target pin; the riders copied below carry the splice pack, so a copy of a spliced spell
+        // re-runs its spliced parts (CR 707.10).
+        for (int c = 0; c < asc_copy_n; ++c) { spell_copy_pins.push_back(tutor_target); }
         if (!spell_copy_pins.empty())
         {
             const int me_rc = state.active_player_index;
@@ -81958,6 +81978,17 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             { cantrip_breakpoint(*remand_def, /*plain_cantrip=*/true); }
         }
 
+        // P19 CR 608.2b over host + parts: every target of the spliced spell illegal -> nothing happens, the host goes to
+        // its graveyard (a copy is erased by its caller). The executor's twin is EffectHandler::Resolve's test. Inline
+        // resolution leaves nothing between the cast gate and here but cast triggers, so this is rare in the rollout.
+        if (!remand_countered && !riders.splice_pack.empty()
+            && SpliceWholeSpellFizzles(state, state.active_player_index, def, tutor_target, riders.splice_pack.str()))
+        {
+            Card self = def.card;
+            if (SpellCopyIdOn()) { self.m_number = cast_number; }
+            ap.graveyard.push_back(UnkickedSpellCard(def, self));
+            return;
+        }
         bool direct_damage_resolved = true;
         if (remand_countered)
         {
@@ -82782,6 +82813,14 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // (sink_stack empty) defers its re-solve until after every main cast, matching
             // the executor's post-loop replay (see deferred_cantrip_resolve). Everything
             // else (EI/staging, or a cantrip already inside a re-solve) re-solves inline.
+            // P19: a spliced draw host's parts resolve HERE, after its own draws and BEFORE its breakpoint, so a
+            // continuation the breakpoint opens sees the whole spell resolved (as the executor's post-resolution
+            // re-solve does). The generic tail below then skips them.
+            if (!riders.splice_pack.empty())
+            {
+                ResolveSplicedParts(state, state.active_player_index, def, riders.splice_pack.str());
+                splice_parts_done = true;
+            }
             cantrip_breakpoint(def, /*plain_cantrip=*/!is_ei && !def.params.stages_cards);
         }
         else if (def.tmpl == CardTemplate::DrawUntilNonland)
@@ -83774,6 +83813,16 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         { ResolveCalmingVerse(state, state.active_player_index, def, tutor_target); }
         if (!remand_countered && def.params.destroy_up_to_artifacts_enchantments > 0)
         { ResolveDestroyUpToArtEnch(state, state.active_player_index, def, tutor_target); }
+        // P19: Psychic Puppetry's own text (the hard cast's "@pup/<target>/<mode>" pin), then the spliced parts -- the
+        // executor's twin in EffectHandler::ResolveImpl beside its Force of Vigor call (lockstep).
+        if (!remand_countered && def.params.tap_or_untap_target_permanent)
+        {
+            int pup_t = 0, pup_m = 0;
+            if (DecodePuppetPin(tutor_target, pup_t, pup_m))
+            { ResolveTapOrUntapTarget(state, state.active_player_index, pup_t, pup_m, def); }
+        }
+        if (!remand_countered && !splice_parts_done && !riders.splice_pack.empty())
+        { ResolveSplicedParts(state, state.active_player_index, def, riders.splice_pack.str()); }
 
         // A resolved instant or sorcery goes to the graveyard (mirrors the real game's
         // MoveToGraveyard). This makes a retrace card recur and keeps the inline
