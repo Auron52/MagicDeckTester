@@ -2099,6 +2099,7 @@ INERT_PARAMS = {
     "etb_opp_creatures_debuff": "automatic ETB sweep, hits every qualifying opponent creature",
     "opp_dies_life_loss": "automatic death trigger",
     "cumulative_upkeep_opp_token": "always-paid auto-decision (disclosed; weakly dominant in goldfish)",
+    "cumulative_upkeep_add_mana": "always-paid auto-decision (P21 Braid of Fire: paying only ADDS mana -- a sound dominance fold, disclosed); the mana is spent in the own-upkeep instant window (upkeep prompt)",
     "upkeep_sac_tutor_opp_min": "trigger threshold (rides upkeep_sac_tutor_creatures -> sac_tutor)",
     # --- Dragonstorm (mono-red ritual/storm combo) -----------------------------------------
     # Token creation is automatic (no choice); its P/T/subtypes are computed detail.

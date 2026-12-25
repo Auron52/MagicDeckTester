@@ -39406,18 +39406,29 @@ inline bool EchoUpkeepWantsPay(const GameState& s, const Permanent& p, int ordin
 // drains). A declined upkeep sacrifices through SacrificePermanentAt, so death watchers fire.
 // Walks a SNAPSHOT of card numbers: gifts append to the battlefield and a sacrifice erases from it,
 // so a live index walk would skip or double-visit; created tokens never trigger anything here.
-inline void PerformUpkeepCumulativeGifts(GameState& state)
+//
+// P21 BRAID OF FIRE (CardParams::cumulative_upkeep_add_mana, "Cumulative upkeep--Add {R}."): the same loop, the other
+// payload. +1 age counter (PutAgeCounters, doubler-aware), then PAY by adding one unit of each payload letter per age
+// counter to the active player's floating pool. Paying only adds mana, so it is a sound dominance fold (no mana burn;
+// a sacrifice only loses future mana); the provider's PaysCumulativeUpkeep (default pay) is still asked, the shape
+// War-Riders uses. Returns the mana units this call ADDED (0 for every deck without such a card): the caller's
+// own-upkeep window admission (ai/UpkeepWindow.h) and its end-of-step clear (CR 500.4) key on it. Several sources
+// commute (each only adds mana), so battlefield order is an identity fold.
+inline void AddColorToPool(ManaPool& pool, const std::string& col, int amt);   // defined below (P21 uses it)
+inline int PerformUpkeepCumulativeGifts(GameState& state)
 {
     // WP20: the driver's boundary pin is consumed by this upkeep (after the loop below reads it), whether or not a
     // War-Riders is out; its Orchard half was consumed at the untap step.
     struct PinClear { GameState& s; ~PinClear() { if (duelhook::t_gift_pin.real == &s) { duelhook::t_gift_pin = {}; } } } pin_clear{ state };
     const int active = state.active_player_index;
+    int floated = 0;   // P21: mana units added by an add-mana payload
     std::vector<int> sources;
     for (const Permanent& p : state.battlefield)
     {
         if (p.controller_index != active) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-        if (d && d->params.cumulative_upkeep_opp_token) { sources.push_back(p.card.m_number); }
+        if (d && (d->params.cumulative_upkeep_opp_token || !d->params.cumulative_upkeep_add_mana.empty()))
+        { sources.push_back(p.card.m_number); }
     }
     for (int num : sources)
     {
@@ -39435,6 +39446,35 @@ inline void PerformUpkeepCumulativeGifts(GameState& state)
         // the CardDatabase and is unaffected.
         PutAgeCounters(state, state.battlefield[idx], 1);   // E22 (W1-4): through the doubler, not a bare ++
         const int gifts = state.battlefield[idx].age_counters;
+        // P21: Braid of Fire's payload (see the note above). Never the duel's gift pin: that pin is War-Riders' pay /
+        // sacrifice (DuelRunner keys it on cumulative_upkeep_opp_token), and a Braid's payment is a dominance fold.
+        if (!d->params.cumulative_upkeep_add_mana.empty())
+        {
+            if (!ResolveProvider(state).PaysCumulativeUpkeep(state, idx))
+            {
+                if (g_play_event_sink)
+                {
+                    EmitPlayEvent(state.turn_number, "sacrifice",
+                                  state.battlefield[idx].card.m_name.str()
+                                  + ": cumulative upkeep not paid -- sacrificed");
+                }
+                SacrificePermanentAt(state, active, idx);
+                continue;
+            }
+            for (char ch : d->params.cumulative_upkeep_add_mana)
+            {
+                AddColorToPool(state.floating_mana, std::string(1, ch), gifts);
+                floated += gifts;
+            }
+            if (g_play_event_sink && !g_tap_speculating)
+            {
+                EmitPlayEvent(state.turn_number, "trigger",
+                              state.battlefield[idx].card.m_name.str() + ": cumulative upkeep (age "
+                              + std::to_string(gifts) + ") -- added {" + d->params.cumulative_upkeep_add_mana + "} x"
+                              + std::to_string(gifts));
+            }
+            continue;
+        }
         // WP20: the REAL duel state's upkeep takes the driver's searched pay / sacrifice (duelhook::t_gift_pin.cu_pay;
         // core/DuelHooks.h); every other state (goldfish, search and rollout copies) asks the provider, as before.
         const bool pinned = duelhook::t_gift_pin.real == &state && duelhook::t_gift_pin.cu_pay >= 0;
@@ -39455,6 +39495,7 @@ inline void PerformUpkeepCumulativeGifts(GameState& state)
                         d->params.upkeep_token_toughness, d->params.upkeep_token_subtypes);
         }
     }
+    return floated;
 }
 
 // ---- Dwarven Hold's upkeep HOLD (storage_charge_mode "upkeep_if_tapped"), ONE function for both worlds ----------

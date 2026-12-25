@@ -1169,6 +1169,15 @@
     "toughness": null,
     "type_line": "Land"
   },
+  "Braid of Fire": {
+    "cmc": 2.0,
+    "keywords": [
+      "Cumulative upkeep"
+    ],
+    "mana_cost": "{1}{R}",
+    "oracle_text": "Cumulative upkeep—Add {R}. (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)",
+    "type_line": "Enchantment"
+  },
   "Braingeyser": {
     "cmc": 2.0,
     "keywords": [],

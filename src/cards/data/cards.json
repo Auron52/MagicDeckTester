@@ -4976,6 +4976,22 @@
    }
   },
   {
+   "name": "Braid of Fire",
+   "mana_cost": "{1}{R}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [],
+   "keywords": [
+    "Cumulative upkeep"
+   ],
+   "oracle_text": "Cumulative upkeep—Add {R}. (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.) [cumulative_upkeep_add_mana \"R\" (P21): the shared cumulative-upkeep loop (PerformUpkeepCumulativeGifts, both worlds in lockstep) puts one age counter through PutAgeCounters (doubler-aware), then PAYS by adding one {R} per age counter to the floating pool. Paying is a sound dominance fold (no mana burn; a sacrifice only loses future mana; nothing rewards it), disclosed, never a surfaced choice. The mana exists only inside that upkeep STEP: the own-upkeep instant window (ai/UpkeepWindow.h) runs after the step's triggers and can spend it on instants and cycling (do nothing more is always offered), then the pool empties (CR 500.4; ruling: it cannot be saved for the card drawn this turn). Paradox Haze's additional upkeep steps each re-run the payment and the window (CR 500.8). PARTIAL: instant-speed ACTIVATED abilities (Karn's Bastion) are not yet in the window's menu; in the duel an upkeep cast does not yet open the opponent's after-cast window (E51, deferred to the W3 duel work).]",
+   "template": "custom",
+   "parameters": {
+    "cumulative_upkeep_add_mana": "R"
+   }
+  },
+  {
    "name": "Azorius Chancery",
    "mana_cost": "",
    "types": [

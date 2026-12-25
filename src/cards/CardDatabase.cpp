@@ -128,6 +128,7 @@ static bool BpPutLandReaderFromJson(const json& entry, bool& mana_reader)
         "chosen_color_pump_tough",
         // upkeep-only effects: they resolve before our main phase, never inside it
         "cumulative_upkeep_opp_token", "upkeep_token_power", "upkeep_token_subtypes", "upkeep_token_toughness",
+        "cumulative_upkeep_add_mana",   // P21: Braid of Fire's upkeep mana (spent in the upkeep window, never in main)
         "upkeep_sac_tutor_creatures", "upkeep_sac_tutor_opp_min",
         // spells that search / tutor: they read the LIBRARY, and each lands its card through a route that arms
         // (to hand, onto the battlefield) or onto the library top (read only by a top-play permission -- a reader)
@@ -991,6 +992,20 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
                 && !rp.is_aura)
             { throw std::runtime_error("aura_ltb_sacrifice_host / aura_host_doesnt_untap / aura_upkeep_untap_cost "
                                        "need is_aura: " + def.card.m_name.str()); }
+        }
+        // P21: Braid of Fire's payload is colour letters only, and one cumulative-upkeep payload per card.
+        if (!def.params.cumulative_upkeep_add_mana.empty())
+        {
+            for (char ch : def.params.cumulative_upkeep_add_mana)
+            {
+                if (std::string("WUBRGC").find(ch) == std::string::npos)
+                { throw std::runtime_error("cumulative_upkeep_add_mana takes letters from WUBRGC: " + def.card.m_name.str()); }
+            }
+            if (def.params.cumulative_upkeep_opp_token)
+            {
+                throw std::runtime_error("a card carries at most one of cumulative_upkeep_add_mana / "
+                                         "cumulative_upkeep_opp_token: " + def.card.m_name.str());
+            }
         }
         {
             const std::optional<ManaCost>& rep = def.params.multikicker_cost.has_value()
@@ -2758,6 +2773,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.etb_opp_creatures_debuff      = params.value("etb_opp_creatures_debuff", 0);
     p.opp_dies_life_loss            = params.value("opp_dies_life_loss", 0);
     p.cumulative_upkeep_opp_token   = params.value("cumulative_upkeep_opp_token", false);
+    p.cumulative_upkeep_add_mana    = params.value("cumulative_upkeep_add_mana", std::string());   // P21 (Braid of Fire)
     p.upkeep_sac_tutor_creatures    = params.value("upkeep_sac_tutor_creatures", 0);
     p.upkeep_sac_tutor_opp_min      = params.value("upkeep_sac_tutor_opp_min", 0);
     p.tutor_land_to_battlefield     = params.value("tutor_land_to_battlefield", false);
