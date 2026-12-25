@@ -628,3 +628,53 @@ TEST_CASE("W1-9 improvise never pays a coloured pip: three blank Anvils + two Is
     CHECK(hit->actions.front().convoke_other == 3);
     CHECK(hit->actions.front().cost.ManaValue() == 3);
 }
+
+TEST_CASE("W1-9 E39: Whir's put Semblance Anvil imprints the SEARCHED hand card in both worlds (or declines)")
+{
+    // Before E39 the put Anvil entered blank in every world: the imprint body declined any entry without a cast
+    // variant, so Whir modelled the fetch but never the discount.
+    CHECK(ImprintPutChoicePin("Semblance Anvil", 41) == "Semblance Anvil@IM41");
+    CHECK(TeraPutChoiceName("Semblance Anvil@IM41") == "Semblance Anvil");
+    CHECK(TeraPutChoiceName("Semblance Anvil") == "Semblance Anvil");   // no carrier: unchanged
+    GameState s = BaseW19();
+    for (int k = 0; k < 6; ++k) { PutW19(s, "Island", 20 + k); }
+    Player& me = s.players[0];
+    me.library.push_back(CardW19("Semblance Anvil", 62));
+    me.hand.push_back(CardW19("Whir of Invention", 40));
+    me.hand.push_back(CardW19("Lightning Bolt", 41));     // an instant: the deck's engine fodder
+    me.hand.push_back(CardW19("Llanowar Elves", 42));     // any nonland card is legal
+    me.hand.push_back(CardW19("Lightning Bolt", 43));     // a same-name copy: folded
+    me.hand.push_back(CardW19("Island", 44));             // a land: never
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+    const std::set<std::string> pins = PinsOfW19(plans, "Whir of Invention");
+    CHECK(pins == std::set<std::string>{ "Semblance Anvil@IM0", "Semblance Anvil@IM41", "Semblance Anvil@IM42" });
+
+    const std::optional<TurnSolver::Plan> bolt = PlanWithPinW19(plans, "Whir of Invention", "Semblance Anvil@IM41");
+    REQUIRE(bolt.has_value());
+    W19Worlds w;
+    w.Run(s, *bolt);
+    w.Check([](const GameState& g) {
+        const Permanent* anvil = nullptr;
+        for (const Permanent& p : g.battlefield) { if (p.card.m_number == 62) { anvil = &p; } }
+        REQUIRE(anvil != nullptr);
+        CHECK(anvil->lens_imprinted_land.str() == "Lightning Bolt");
+        CHECK(InZoneW19(g.exile, 41));
+        CHECK_FALSE(InZoneW19(g.players[0].hand, 41));
+        CHECK(InZoneW19(g.players[0].hand, 43));
+        // ...and the discount is live: an instant costs {2} less.
+        const ManaCost mt = EffectiveSpellCost(DefW19("Mystical Teachings"), g);
+        CHECK(mt.generic == 1);
+    });
+
+    const std::optional<TurnSolver::Plan> none = PlanWithPinW19(plans, "Whir of Invention", "Semblance Anvil@IM0");
+    REQUIRE(none.has_value());
+    W19Worlds w0;
+    w0.Run(s, *none);
+    w0.Check([](const GameState& g) {
+        const Permanent* anvil = nullptr;
+        for (const Permanent& p : g.battlefield) { if (p.card.m_number == 62) { anvil = &p; } }
+        REQUIRE(anvil != nullptr);
+        CHECK(anvil->lens_imprinted_land.empty());
+        CHECK(InZoneW19(g.players[0].hand, 41));
+    });
+}

@@ -47986,6 +47986,37 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                         a.direct_damage  = 0;
                         a.is_noncreature = true;
                         a.card_mv        = def.card.m_mana_cost.ManaValue();
+                        // W1-9 E39: THE PUT IMPRINT AXIS. A target with a hand imprint (Whir of Invention ->
+                        // Semblance Anvil) enters with an imprint choice its own cast would carry on chosen_x; on
+                        // a put it rides the "@IM<n>" carrier on tutor_target (ImprintPutChoicePin; n = the hand
+                        // card's number, 0 = decline) down to the put's enter trigger in both worlds
+                        // (PutImprintChoiceScope). The Anvil cast's own axis, verbatim: the decline plus one variant
+                        // per DISTINCT legal hand name (same-name copies are identical: a lossless fold), never this
+                        // spell's own slot, never a staged card; the provider ORDERS only (HandImprintValueBonus).
+                        // Emitted wherever the Anvil cast's axis is (autonomous and human alike); a pin whose card
+                        // the same plan casts first resolves as a decline (the imprint body's no-re-pick rule).
+                        // Before E39 the put entered blank (the imprint body declined every put).
+                        if (ld != nullptr && HasHandImprint(ld->params))
+                        {
+                            const std::string tname = lc.m_name.str();
+                            { Action v = a; v.tutor_target = ImprintPutChoicePin(tname, 0); actions.push_back(std::move(v)); }
+                            std::vector<InternedName> seen_imp;
+                            for (int h = 0; h < static_cast<int>(ap.hand.size()); ++h)
+                            {
+                                if (h == i) { continue; }
+                                const Card& hc = ap.hand[static_cast<std::size_t>(h)];
+                                if (hc.m_is_staged) { continue; }
+                                const CardDefinition* hd = CardDatabase::Instance().LookupCached(hc);
+                                if (hd == nullptr || !ImprintFromHandLegal(ld->params, *hd)) { continue; }
+                                if (std::find(seen_imp.begin(), seen_imp.end(), hc.m_name) != seen_imp.end()) { continue; }
+                                seen_imp.push_back(hc.m_name);
+                                Action v = a;
+                                v.tutor_target = ImprintPutChoicePin(tname, hc.m_number);
+                                v.eval += ResolveProvider(state).HandImprintValueBonus(state, *ld, *hd);
+                                actions.push_back(std::move(v));
+                            }
+                            continue;
+                        }
                         actions.push_back(std::move(a));
                     }
                 }
@@ -87261,6 +87292,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         {
             TeraPutChoiceScope tera_put_scope(tutor_target);
             GhaltaPutChoiceScope ghalta_put_scope(tutor_target);
+            PutImprintChoiceScope imprint_put_scope(tutor_target);   // W1-9 E39 (Whir -> Anvil), lockstep with EffectHandler
             // Natural Order (rollout side, lockstep with CastSpellFromHand + EffectHandler): pay
             // the "sacrifice a green creature" additional cost FIRST (CR 601.2h; the victim rides
             // own_targets as a card m_number) -- its dies-triggers (Worldspine tokens +

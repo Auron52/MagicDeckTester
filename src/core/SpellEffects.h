@@ -1985,8 +1985,61 @@ inline bool SplitTeraPutChoice(const std::string& carrier, std::string& name,
     return true;
 }
 
-inline std::string TeraPutChoiceName(const std::string& carrier)
+// W1-9 E39: THE PUT IMPRINT CARRIER, "<name>@IM<n>" on a put-tutor's tutor_target (Whir of Invention fetching Semblance
+// Anvil): the imprint the put permanent's enter trigger takes -- n = the hand card's m_number, 0 = decline -- the very
+// etb_kx an Anvil CAST carries on chosen_x (CollectActions' imprint variants). Stripped FIRST (outermost suffix) by
+// TeraPutChoiceName, so every name reader sees the plain card name; no other carrier ever coexists with it (only an
+// artifact with a hand imprint takes one, and the Ghalta / Terastodon carriers name creatures). No carrier before W1-9
+// holds "@IM", so every existing tutor_target parses exactly as before.
+inline bool SplitImprintPutChoice(const std::string& carrier, std::string& base, int& number)
 {
+    const std::size_t mark = carrier.rfind("@IM");
+    if (mark == std::string::npos || mark + 3 == carrier.size()) { return false; }
+    int n = 0;
+    for (std::size_t i = mark + 3; i < carrier.size(); ++i)
+    {
+        if (carrier[i] < '0' || carrier[i] > '9') { return false; }
+        n = n * 10 + (carrier[i] - '0');
+        if (n > 9999999) { return false; }
+    }
+    base = carrier.substr(0, mark);
+    number = n;
+    return true;
+}
+inline std::string ImprintPutChoiceBase(const std::string& carrier)
+{
+    std::string base;
+    int n = 0;
+    return SplitImprintPutChoice(carrier, base, n) ? base : carrier;
+}
+inline std::string ImprintPutChoicePin(const std::string& name, int number)
+{
+    return name + "@IM" + std::to_string(number < 0 ? 0 : number);
+}
+// The resolution's read: installed by both worlds' put-tutor resolution sites (EffectHandler and the rollout's apply_one)
+// from the cast's tutor_target, consumed ONCE by PerformTutorToBattlefield for a single put of a hand-imprint permanent.
+struct PutImprintChoice
+{
+    int  number = 0;
+    bool armed  = false;
+};
+inline thread_local PutImprintChoice g_put_imprint_choice;
+struct PutImprintChoiceScope
+{
+    PutImprintChoice saved;
+    bool installed = false;
+    explicit PutImprintChoiceScope(const std::string& carrier) : saved(g_put_imprint_choice)
+    {
+        std::string base;
+        int n = 0;
+        if (SplitImprintPutChoice(carrier, base, n)) { g_put_imprint_choice = { n, true }; installed = true; }
+    }
+    ~PutImprintChoiceScope() { if (installed) { g_put_imprint_choice = saved; } }
+};
+
+inline std::string TeraPutChoiceName(const std::string& carrier_in)
+{
+    const std::string carrier = ImprintPutChoiceBase(carrier_in);   // W1-9 E39: the imprint suffix first
     std::string name, pin;
     int k = 0;
     return SplitTeraPutChoice(carrier, name, pin, k) ? name : GhaltaPutChoiceBase(carrier);
@@ -7415,8 +7468,19 @@ inline void PerformTutorToBattlefield(GameState& state, int controller, const Ca
         // No-op for every Dragon (no such params) -> Dragonstorm byte-identical.
         // kEtbKxHeuristic: a put Terastodon's destroy-K is picked by the resolution-time
         // lethality heuristic (no searched axis on this path); inert for every other creature.
+        // W1-9 E39: a single put of a HAND-IMPRINT permanent (Whir of Invention -> Semblance Anvil) takes the cast's
+        // searched imprint (PutImprintChoiceScope, the "@IM<n>" carrier: n = the hand card's number, 0 = decline) as
+        // its etb_kx, exactly as an Anvil cast passes chosen_x; consumed once. Unarmed (no carrier: every other put, or
+        // a put beyond the horizon) -> kEtbKxHeuristic, which the imprint body reads as a decline, as before.
+        int put_kx = kEtbKxHeuristic;
+        if (g_put_imprint_choice.armed && max_puts == 1)
+        {
+            const CardDefinition* pd = CardDatabase::Instance().LookupCached(state.battlefield.back().card);
+            if (pd != nullptr && HasHandImprint(pd->params))
+            { put_kx = g_put_imprint_choice.number; g_put_imprint_choice.armed = false; }
+        }
         FireOwnEtbTriggers(state, controller, static_cast<int>(state.battlefield.size()) - 1,
-                       std::string(), kEtbKxHeuristic);
+                       std::string(), put_kx);
     }
 
     // "then shuffle your library" (KEPT per user): deterministic CRN reshuffle like a fetch, so
@@ -20178,7 +20242,8 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     // "...an instant card with mana value 2 or less from your hand"). The searched cast carries the hand card's
     // m_number in etb_kx (CollectActions' imprint variants; 0 / unpinned = decline). A pinned card no longer in hand
     // -- cast earlier in the same plan -- is a DECLINE, never a re-pick (a re-pick would be an in-window greedy).
-    // An entry with no cast variant (a put: no route reaches either card today) also declines. Human play re-asks
+    // A PUT carries the pin only from Whir of Invention (W1-9 E39: the "@IM<n>" carrier, PutImprintChoiceScope ->
+    // PerformTutorToBattlefield's put_kx); any other entry with no cast variant declines. Human play re-asks
     // on the live hand (g_play_lackey_chooser, the plan's pick preselected, -1 = decline). The card is exiled face
     // up and its name is stored on THIS permanent's imprint slot (Permanent::lens_imprinted_land); it stays in
     // exile when the permanent leaves (CR 607.2a). Both worlds run this body (lockstep). Param-gated.
