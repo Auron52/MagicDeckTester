@@ -124,8 +124,8 @@ face:
 | `test/scenarios.sh` | 797 / 797 PASS |
 | Wellwisher scenario (`ww_priest_perfect`, d6 b20) | base: Llanowar + Archdruid tapped for Perfect, win T5 at -1. B2: Archdruid alone, Llanowar swings, win T5 at **-4**. This is the probe's result, now from a sound fold. |
 | lever-off arm vs the real `84b7734ad` binary | 1,800 / 1,800 games identical (Lodge decks, first 600 seeds each) |
-| thread invariance | 240 games: 1 thread = 32 threads (the A/B), 0 differences. 4 threads: see below. |
-| NC (`MTG_NC_SEARCH=1`) | see below |
+| thread invariance | 240 games (80 per Lodge deck, B2 arm): 1, 4 and 32 threads (the A/B) give identical per-game outcomes and identical digests. |
+| NC (`MTG_NC_SEARCH=1`) | No crash, abort or error across the run. Per-deck results are below. |
 
 ### Held-out A/B
 
@@ -149,6 +149,20 @@ face:
 Total: 97 faster and 1 slower, net -96 turns. The CPU ratios on the 15 byte-identical decks show this pooled batch's
 CPU noise at about ±10%. The units column is the clean cost signal.
 
+### NC sanity check (`MTG_NC_SEARCH=1`)
+
+**Setup.** One pooled batch, 300 games per arm on the three Lodge decks, seed 9450001, at play settings, under the
+lock. The 15 other decks have a zero cover, so the lever cannot fire there (their A/B digests were identical).
+
+NC_TABLE_PLACEHOLDER
+
+**The NC slower games.** Six games were slower under NC: selesnyav2 gi 84, 132, 175 and wwelves gi 118, 286, 291.
+I replayed all six at `--depth 8 --budget-ms 0` (clairvoyant, the adoption bar's setting), and every one gives the
+same turn in both arms (4/4, 4/4, 6/6, 4/4, 5/5, 5/5). So they recover. A replay at d8 b0 **with** NC was not run:
+NC games at play settings already run up to 34 minutes each, and unbudgeted NC at d8 would cost far more. NC
+search picks lines without seeing the library, so a game in it can swing either way for reasons unrelated to the
+fold. The faster/slower split (12 vs 6) and the -0.0167 / 0 / -0.0034 deltas are within about 1.5 se of zero.
+
 ### The slower game (Elves, gi=2050, seed 9352051)
 
 **Recovery.** Base wins T4 and B2 wins T5. At `--depth 8 --budget-ms 0` it is the same: base 4, B2 5. It is also
@@ -169,14 +183,16 @@ CPU noise at about ±10%. The units column is the clean cost signal.
 - Both boards hold the same mana.
 - Searches rooted at T3 and at T4 (scenarios with the real library top) find the T4 kill in both arms. So does a
   T2-rooted scenario with the true top three cards.
-- Not the cause: `MTG_BP_PUT_IN_HAND=0`, `MTG_LINE_PAYER_MEMO=0` and `MTG_PAY_REFINE_MEMO=0` each leave base 4,
-  B2 5.
+- Not the cause: each of `MTG_BP_PUT_IN_HAND=0`, `MTG_LINE_PAYER_MEMO=0`, `MTG_PAY_REFINE_MEMO=0`,
+  `MTG_LINE_PAYER=0`, `MTG_LINE_PAYER_ROLLOUT=0`, `MTG_LINE_PAYER_ONECAST=0` and `MTG_PAY_REFINE_SCALED=0` (set
+  on both arms) still leaves base 4, B2 5. So the line payer is not where the scoring differs.
 
 **So the loss is a non-monotonicity in how the real game's T2-root search scores its T3 continuation.** That
 continuation starts from (Forest up, nothing floating) rather than (Forest tapped, {G} floating), with a 4-pip line
 still unpaid. Two candidates are worth checking next. Neither is proven:
-- a line-payer or rest-bound check that credits a float differently from an untapped land mid-line;
-- the line's sequential payer taking the untapped Forest for something the float would not have paid.
+- a rest-bound or playout check that credits a float differently from an untapped land mid-line (the line payer
+  itself is ruled out above);
+- the greedy playout beyond the horizon spending the untapped Forest differently from how it would have spent the float.
 
 **Repro (both arms, about 1 s each):**
 
