@@ -1512,7 +1512,7 @@ inline void LibrarySearchOffMainBank(GameState& s)
         for (const Permanent& p : s.battlefield) { if (OffMainLibrarySearchSource(s, p, me)) { ++search_lands; } }
         const CardDefinition* wurm = LibrarySearchCastDef(s, me);
         const bool in_reach = search_lands > 1 && wurm != nullptr
-            && LibrarySearchManaBound(s, nullptr, false) >= EffectiveSpellCost(*wurm, s).ManaValue();
+            && LibrarySearchManaBound(s, nullptr, false) >= EffectiveSpellCost(*wurm, s, 1).ManaValue();
         std::vector<Src> srcs;   // one per land name: copies of one search land are the same object class
         for (const Permanent& p : s.battlefield)
         {
