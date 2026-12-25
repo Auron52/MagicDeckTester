@@ -6631,6 +6631,17 @@
     "toughness": null,
     "type_line": "Land — Island"
   },
+  "Mystical Teachings": {
+    "cmc": 4.0,
+    "keywords": [
+      "Flashback"
+    ],
+    "mana_cost": "{3}{U}",
+    "oracle_text": "Search your library for an instant card or a card with flash, reveal it, put it into your hand, then shuffle.\nFlashback {5}{B} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
+  },
   "Mystical Tutor": {
     "cmc": 1.0,
     "keywords": [],
@@ -10977,6 +10988,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Land"
+  },
+  "Waterlogged Teachings": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{3}{U/B}",
+    "oracle_text": "Search your library for an instant card or a card with flash, reveal it, put it into your hand, then shuffle.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
   },
   "Watery Grave": {
     "cmc": 0.0,

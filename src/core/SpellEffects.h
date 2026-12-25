@@ -3931,6 +3931,13 @@ inline bool CardMatchesTypeName(const Card& card, const std::string& type_name)
     // into your hand"). No card has the subtype "Card", so no existing filter reaches this; tested after the six type
     // names, so every existing filter returns before it (byte-identical).
     if (tn == "Card"sv)        { return true; }
+    // W1-9 (S-FLASH): "Flash" = the KEYWORD pseudo-name "a card with flash" (Mystical Teachings / Waterlogged Teachings:
+    // "an instant card or a card with flash"; the tutor_types filter is already an OR over names). Read off the card's
+    // keyword set, so the caller must pass the DEFINITION card (every tutor filter site does: `def ? def->card : lc`).
+    // A granted flash (a cast permission such as Teferi's) is not a keyword on the library card and correctly does not
+    // match. No card has the subtype "Flash" and no existing filter names it, so tested here, after "Card", every
+    // existing filter returns before it (byte-identical).
+    if (tn == "Flash"sv)       { return card.HasKeyword(Keyword::Flash); }
     // Fallback: a SUBTYPE filter (Dragonstorm's tutor_types=["Dragon"]; also Sliver/Goblin/... tutors).
     // Reached only for names that are not one of the card TYPES above, so every existing type-name tutor
     // (Idyllic=Enchantment, Enlightened=Artifact/Enchantment) returns before here -> byte-identical.

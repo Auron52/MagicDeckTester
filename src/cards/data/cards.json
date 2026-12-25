@@ -15622,6 +15622,51 @@
    }
   },
   {
+   "name": "Mystical Teachings",
+   "mana_cost": "{3}{U}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Search your library for an instant card or a card with flash, reveal it, put it into your hand, then shuffle.\nFlashback {5}{B} (You may cast this card from your graveyard for its flashback cost. Then exile it.) [W1-9. TUTOR: tutor_to_hand + tutor_types [Instant, Flash] + tutor_shuffle_after. 'Flash' is CardMatchesTypeName's KEYWORD pseudo-name (the card definition's Flash keyword; the filter is an OR, so 'an instant card or a card with flash'); a granted flash is a cast permission, not a keyword on the library card, and does not match. Every distinct legal name is a SEARCHED variant (Plan::tutor_choice, resolved at the true plan state); the provider orders only; human play: the tutor chooser lists every legal name. The shuffle is mandatory (a failed search still shuffles, CR 701.19b), so a card Enlightened Tutor put on top is lost if this resolves after it (CR-correct). FLASHBACK {5}{B} (flashback_cost): the existing graveyard cast, exiled as it leaves the stack whether it resolves or not (CR 702.34a); its tutor pick is searched by the same index axis (GyCastTutorIndexFans); reducers apply to the flashback total (CR 601.2f: Semblance Anvil imprinting an instant makes it {3}{B}). Instant speed: own main phases in goldfish (main 2 = the passive opponent's end step, disclosed: only the cleanup timing of a card drawn at that end step differs); duel: the HAND cast also at the other side's end step (OwnActionOptions, IsInstantTutor). [PARTIAL (duel): the FLASHBACK cast is not offered at the other side's end step (package R7, graveyard-source responses); flashback happens in our own main phases there.] [PARTIAL: 'reveal' is not public to the duel opponent model (E27).] Keyword tag 'Flashback' omitted: the engine has no such tag (the Faithless Looting convention); the mechanic is the param.]",
+   "template": "custom",
+   "parameters": {
+    "tutor_to_hand": true,
+    "tutor_types": [
+     "Instant",
+     "Flash"
+    ],
+    "tutor_shuffle_after": true,
+    "flashback_cost": "{5}{B}"
+   }
+  },
+  {
+   "name": "Waterlogged Teachings",
+   "mana_cost": "{3}{U/B}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Search your library for an instant card or a card with flash, reveal it, put it into your hand, then shuffle. // Inundated Archive -- Land. This land enters tapped. {T}: Add {U} or {B}. [W1-9. Modal double-faced SPELL//LAND (the Legion Leadership // Legion Stronghold shape): the back face is DB-synthesized from mdfc_back_* and offered by land enumeration as the card's land face; mdfc_back_enters_tapped -> it always enters tapped; it taps for {U} or {B}. Spell vs land is therefore a searched choice; the card counts as a land for keep evaluation (the existing MDFC route). FRONT: Mystical Teachings' tutor without flashback (tutor_to_hand + tutor_types [Instant, Flash] + tutor_shuffle_after; 'Flash' = CardMatchesTypeName's keyword pseudo-name); every distinct legal name a searched variant (Plan::tutor_choice), the provider orders only. Hybrid {U/B}: either colour pays it (the shared hybrid machinery); Semblance Anvil's discount reduces generic only, never the hybrid pip. Instant speed: own main phases in goldfish (main 2 = the passive opponent's end step, disclosed); duel: the front also at the other side's end step (OwnActionOptions, IsInstantTutor). [PARTIAL: 'reveal' is not public to the duel opponent model (E27).]]",
+   "template": "custom",
+   "parameters": {
+    "tutor_to_hand": true,
+    "tutor_types": [
+     "Instant",
+     "Flash"
+    ],
+    "tutor_shuffle_after": true,
+    "mdfc_back_name": "Inundated Archive",
+    "mdfc_back_produces": [
+     "U",
+     "B"
+    ],
+    "mdfc_back_enters_tapped": true
+   }
+  },
+  {
    "name": "Swiftblade Vindicator",
    "mana_cost": "{R}{W}",
    "types": [

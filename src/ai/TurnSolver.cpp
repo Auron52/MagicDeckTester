@@ -109673,7 +109673,13 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 // tutor (Ranger of Eos) and the Muxus reveal resolve elsewhere and are not pinned.
                 const bool put_tutor = act.kind == Action::Kind::ActivateVial
                                     || act.kind == Action::Kind::PutFromHandAbility;
-                if (act.kind != Action::Kind::CastFromHand && !put_tutor) { continue; }
+                // W1-9: a FLASHBACK cast of a library tutor (Mystical Teachings' {5}{B}) resolves PerformTutor inside
+                // this apply exactly as a hand cast does, so the same index pin steers it. Before W1-9 only hand casts
+                // and puts fanned, so a flashback tutor would have taken the provider's front -- an unsearched pick in
+                // the window. Only an OWN flashback_cost library tutor fans (GyCastTutorIndexFans), so Mystic
+                // Retrieval's regrowth and Increasing Ambition's package axis are untouched (byte-identical).
+                const bool gy_tutor = act.kind == Action::Kind::CastFromGraveyard;
+                if (act.kind != Action::Kind::CastFromHand && !put_tutor && !gy_tutor) { continue; }
                 std::string tera_name, tera_pin;
                 int tera_k = 0;
                 if (SplitTeraPutChoice(act.tutor_target.str(), tera_name, tera_pin, tera_k)) { continue; }
@@ -109681,9 +109687,11 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 if (d == nullptr || !(IsLibraryTutor(d->params)
                                       || d->params.tutor_land_to_battlefield
                                       || d->params.tutor_to_battlefield_single)) { continue; }
+                if (gy_tutor && !GyCastTutorIndexFans(d->params)) { continue; }
                 // A per-cast NAMED tutor (DecisionProvider::TutorCastTimeAxis) is searched by the named axis below,
-                // never by this index pin (it would only duplicate one of its names).
-                if (!put_tutor && ResolveProvider(state).TutorCastTimeAxis(d->params)) { continue; }
+                // never by this index pin (it would only duplicate one of its names). The named axis walks hand casts
+                // only, so a flashback cast keeps the index pin.
+                if (!put_tutor && !gy_tutor && ResolveProvider(state).TutorCastTimeAxis(d->params)) { continue; }
                 // Diabolic Revelation's package is its own cast-time axis (tutor_up_to_x): never index-pinned.
                 if (d->params.tutor_up_to_x) { continue; }
                 // Archdruid's Charm mode 3 (an AX<n> exile pin) searches nothing: no tutor variants.
