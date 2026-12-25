@@ -367,6 +367,11 @@ static void OpponentEndStepHalf(GameState& state, bool wave_sweep)
     // opponent-end-step window put (only an opponent EXTRA turn reaches one; our own end step swept every other).
     // The window below (flips, then Soulstoke puts) runs after it, so ITS puts meet our end step. Deck-gated.
     if (state.deck_has_eot_tap_put) { PerformEndStepDelayedSacrifices(state); }
+    // E46 (control batch 5): "at the beginning of the next end step" delayed returns armed during the opponent's turn
+    // come back at THEIR end step (Ilharg's Permanent::return_at_end_step; whoever controls the body, to its owner's
+    // hand). Latent for every existing deck: Ilharg arms it only on our turn and our own end step sweeps it, so the
+    // walk finds no bit here. One bit test per permanent. Rollout twin: SimulateEndAndStartNextTurn's opponent_turn.
+    PerformEndStepDelayedReturns(state);
     PerformOpponentEndStepFaceUp(state);
     opponentdeck::EndOfTurnCleanup(state);
     DayNightTurnBoundary(state);

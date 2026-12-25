@@ -92978,6 +92978,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
         PerformEndStepSelfSacrifices(state);   // morph at the opponent's end step (twin of RunTurnFrom's)
         PerformEndStepSelfBounces(state, 1 - state.active_player_index);   // W1-7 S4 at the opponent's end step (twin)
         if (state.deck_has_eot_tap_put) { PerformEndStepDelayedSacrifices(state); }   // Soulstoke (twin)
+        PerformEndStepDelayedReturns(state);   // E46: delayed returns at the opponent's end step (executor twin)
         PerformOpponentEndStepFaceUp(state);   // ...the window: flips, then Soulstoke puts
         opponentdeck::EndOfTurnCleanup(state);
         DayNightTurnBoundary(state);
