@@ -2538,13 +2538,22 @@ unsigned CounterWindows(const GameState& own)
 // THE SPLIT OF ONE PLAN across the two states: the counter is Option::counter (the driver moves the spell); the
 // bounce of an opposing permanent, the tap, the fog -> `resolve` (active state, the shared resolver with the responder
 // as player 1); our draw and our token copy -> `resolve_own` (our state) plus the copy's projection in `resolve`.
-// STATED PARTIALS (each a later package, never a silent gap): bouncing OUR OWN permanent (an own-state rebuy, P5/R7),
-// the opponent as the draw target (R4's window_x_op: the active library is a scratch sample in the split), the steal
-// (C8: a control change does not cross the channel), a token copy's own enter trigger (P5 pins Gearhulk/Snapcaster),
-// and "counter target spell that targets you" as our own turn's ANSWER (the answered Option carries no player
-// targets yet). At cap 2 nothing acts between the cast and the resolution but a counter, so 608.2b across the two
-// states needs no cross-check.
+// W3-MODAL (R6/R8, on P4): our OWN permanent is a bounce target too (resolve_own bounces it in our state; recasting
+// it the same turn needs it in our hand, which resolve_own gives), the active side is a draw target when the draw decks
+// it (and always for a human: ledger Q3), and the steal is live (C8: MsgKind::Steal carries the control change).
+// STATED PARTIALS (each a later package, never a silent gap): a NON-decking opponent draw for the engine (ledger Q3)
+// and our own turn's answer drawing the responder (its draw lives in the responder's state: an answer has no own-state
+// closure until R3), a token copy's own enter trigger (P5 pins Gearhulk/Snapcaster), and "counter target spell that
+// targets you" as our own turn's ANSWER (the answered Option carries no player targets yet). At cap 2 nothing acts
+// between the cast and the resolution but a counter, so 608.2b across the two states needs no cross-check.
 bool IsModalCard(const CardDefinition* d) { return d != nullptr && !d->params.modal_modes.empty() && d->card.IsInstant(); }
+
+// W3-MODAL: would "target player draws n" at the active side (player 0 of `active`) deck it? Its library COUNT is public
+// (the split's scratch holds a sample of the right size), so this reads nothing hidden.
+bool ModalDecks(const GameState& active, int n)
+{
+    return n > 0 && static_cast<int>(active.players[0].library.size()) < n;
+}
 
 // Does the stack entry `e` target player `player` (an index of the state it lives in)? Its Target list, or a fixed
 // burn pin's first target (0 = the caster's opponent, -1 = the caster).
@@ -2600,9 +2609,15 @@ void ModalOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, 
         ModalCtx mc;
         mc.controller = 1;                  // we are player 1 of the active state
         mc.human = c.human;
-        mc.opp_draw = false;                // stated partial (R4)
-        mc.bounce_sides = 2;                // opposing permanents only (own-permanent rebuy: stated partial)
-        mc.allow_steal = false;             // C8
+        // W3-MODAL (R6): "target player draws" at the ACTIVE side (Archmage's Charm 2, Sublime 1). Offered when it
+        // decks the active side (its library, a public COUNT, holds fewer cards than the draw: the line that wins), and
+        // always to a human. The non-decking opponent draw is the ledger Q3 default (decking only, as Stroke of Genius;
+        // USER question, design 8.3 / R10 owns any lever). It resolves in the active state (TrickDraw on player 0):
+        // in the split that state is the responder's scratch, whose library is a sample of the right SIZE, so a decking
+        // draw ends the game the same way in both routes; a non-decking one (human only) is a D3 GAP until R4.
+        mc.opp_draw = c.human || ModalDecks(X, d->params.modal_target_player_draws);
+        mc.bounce_sides = 3;                // W3-MODAL: our own permanents too (resolve_own below; design 8.2)
+        mc.allow_steal = true;              // W3-MODAL: C8 (a control change crosses the channel: MsgKind::Steal)
         mc.spell_target = after_cast && f.def != nullptr;
         mc.spell_uncounterable = mc.spell_target && f.uncounterable;
         mc.spell_targets_caster = mc.spell_target && SpellTargetsPlayer(*c.site->spell, 1);
@@ -2615,12 +2630,25 @@ void ModalOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, 
             unsigned x_modes = 0, own_modes = 0;
             bool counter = false, fog = false, copy = false;
             int copy_own = 0;
+            int opp_draw_n = 0;      // W3-MODAL: the active side draws (TargetPlayerDraws at player 1 = our opponent)
+            int own_bounce = 0;      // W3-MODAL: our own permanent bounced (its number in OUR state)
             for (std::size_t i = 0; i < d->params.modal_modes.size(); ++i)
             {
                 if (!mp.Has(static_cast<int>(i))) { continue; }
                 const ModalMode m = d->params.modal_modes[i];
                 if (ModalModeCounters(m)) { counter = true; continue; }
+                if (m == ModalMode::TargetPlayerDraws && mp.tgt[i] == 1)
+                { opp_draw_n += d->params.modal_target_player_draws; continue; }
                 if (m == ModalMode::YouDraw || m == ModalMode::TargetPlayerDraws) { own_modes |= 1u << i; continue; }
+                if ((m == ModalMode::BouncePermanent || m == ModalMode::BounceNonland) && mp.tgt[i] >= kProjBase
+                    && ModalBfIndexOf(X, mp.tgt[i]) >= 0
+                    && X.battlefield[static_cast<std::size_t>(ModalBfIndexOf(X, mp.tgt[i]))].controller_index == 1)
+                {
+                    // Our own permanent's projection: the shared resolver bounces it in the active state (x_modes: the
+                    // channel's Bounce then finds it already in our hand -- a no-op), and resolve_own bounces the real one
+                    // in our state at once, so our later responses this turn cannot tap or sacrifice it.
+                    own_bounce = mp.tgt[i] - kProjBase;
+                }
                 if (m == ModalMode::TokenCopyOwnCreature)
                 {
                     copy = true;
@@ -2662,10 +2690,17 @@ void ModalOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, 
                           }
                           return k; }()
                 : 0;
-            if (you_draw > 0 || copy)
+            if (you_draw > 0 || copy || own_bounce > 0)
             {
-                o.resolve_own = [you_draw, copy_own](GameState& g)
+                const std::string nm = d->card.m_name.str();
+                o.resolve_own = [you_draw, copy_own, own_bounce, nm](GameState& g)
                 {
+                    // Printed order (CR 608.2c): Cryptic / Sublime list the bounce before the copy and the draws.
+                    if (own_bounce > 0)   // W3-MODAL: our own permanent to our hand (no-op if it already left)
+                    {
+                        const int i2 = BfIndex(g, own_bounce);
+                        if (i2 >= 0) { (void)ReturnPermanentToOwnersHand(g, i2, nm); (void)SweepOrphanedAuras(g); }
+                    }
                     if (copy_own > 0)
                     {
                         const int i2 = BfIndex(g, copy_own);
@@ -2684,13 +2719,16 @@ void ModalOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, 
                 if (i2 >= 0) { const Card src = with_copy.battlefield[static_cast<std::size_t>(i2)].card; CreateTokenCopyOfCard(with_copy, 0, src); }
                 project = PutResolve(own, with_copy, -1, false);
             }
-            if (x_modes != 0 || project)
+            if (x_modes != 0 || project || opp_draw_n > 0)
             {
                 const ModalPlan plan = mp;
-                o.resolve = [dd, plan, x_modes, project](GameState& g)
+                o.resolve = [dd, plan, x_modes, project, opp_draw_n](GameState& g)
                 {
                     if (x_modes != 0) { ResolveModalSpell(g, 1, *dd, plan, dd->card.m_name.str(), x_modes); }
                     if (project) { project(g); }
+                    // W3-MODAL: the active side draws in its own (active) state -- player 0 there. Printed order puts
+                    // "target player draws" last on both cards, after the bounce / copy above.
+                    if (opp_draw_n > 0) { TrickDraw(g, 0, opp_draw_n); }
                     if (g.deck_has_type_statics) { (void)RefreshTypeStatics(g); }
                 };
                 o.remap_spell_targets = true;
@@ -2742,7 +2780,7 @@ void ModalAnswerOptions(const duelresp::CounterCtx& c, std::vector<Option>& out)
         mc.controller = 0;
         mc.opp_draw = false;
         mc.bounce_sides = 3;
-        mc.allow_steal = false;  // C8: a control change of the responder's projection does not cross the channel yet
+        mc.allow_steal = true;   // W3-MODAL: C8 (the responder's projection changes control: MsgKind::Steal crosses)
         mc.spell_target = true;
         mc.spell_uncounterable = f.uncounterable;
         std::vector<ModalPlan> plans;

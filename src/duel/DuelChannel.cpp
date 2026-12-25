@@ -1224,6 +1224,25 @@ LeafScore DefenderLeaf(const GameState& s, const DecisionProvider* defender_prov
     return best;
 }
 
+// W3-MODAL (design 8.4): a modal instant with a mode that changes a combat -- a bounce, the tap-all, a steal, a token
+// copy (a blocker), the fog, a regeneration -- is a combat trick for the race lookahead (a counter-only or draw-only
+// modal card is not). Param-gated on CardParams::modal_modes: every list without such a card is unchanged.
+static bool ModalCombatTrick(const CardParams& p)
+{
+    for (ModalMode m : p.modal_modes)
+    {
+        switch (m)
+        {
+            case ModalMode::BouncePermanent: case ModalMode::BounceNonland: case ModalMode::TapAllOppCreatures:
+            case ModalMode::GainControlNonlandMvLe: case ModalMode::TokenCopyOwnCreature:
+            case ModalMode::PreventAllCombatDamage: case ModalMode::RegenerateTargetCreature:
+                return true;
+            default: break;
+        }
+    }
+    return false;
+}
+
 TrickList TricksOf(const std::vector<Card>& mainboard)
 {
     TrickList out;
@@ -1236,7 +1255,8 @@ TrickList TricksOf(const std::vector<Card>& mainboard)
         const CardParams& p = d->params;
         const bool combat = (flash && d->card.IsCreature()) || p.damage > 0 || p.power_bonus != 0 || p.tough_bonus != 0
                          || p.destroy_target_creature_max_mv > 0 || p.bounce_opponent_nonland_permanent
-                         || p.tuck_to_library || p.boros_charm_modal || p.modal_counter_or_destroy_by_controller_graveyard;
+                         || p.tuck_to_library || p.boros_charm_modal || p.modal_counter_or_destroy_by_controller_graveyard
+                         || ModalCombatTrick(p);   // W3-MODAL (design 8.4): Cryptic / Charm / Sublime / Dawn Charm
         if (!combat) { continue; }
         out.push_back(TrickCard{ d->card.m_mana_cost.ManaValue(),
                                  p.sacrifice_mountains_alternative || !p.alt_cost_requires_subtype.empty() });
