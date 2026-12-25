@@ -311,6 +311,8 @@ static_assert(std::is_trivially_copyable_v<Permanent>,
 // Player gained `colors_cast_this_turn` and `hexproof_from_colors_this_turn` (uint8 each) after the 4 bools, which
 // pushes the 7-int block to 128..156 and the vectors to 160. Both folded in Build() when nonzero. P25's two pending
 // next-upkeep draw bytes take the remaining 2 pad bytes of that slot, so they do not move it again.
+// P25 (Arcane Denial, COMPUTED, NOT MEASURED): `pending_upkeep_draws` / `pending_upkeep_may_draw` (uint8 each) took
+// those 2 pad bytes -- 232 unchanged. Both folded in Build() (and BuildSimKey) when nonzero.
 static_assert(sizeof(Player) == 232,
               "Player changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -1302,6 +1304,9 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
     // Herald's Horn's take/leave mask (Boars I1): the same set-at-apply, consumed-at-next-upkeep class.
     if (s.scripted_upkeep_horn >= 0)
     { fold(0x484F524E0000ull + static_cast<std::uint64_t>(s.scripted_upkeep_horn)); }
+    // P25 Arcane Denial's searched next-upkeep may-draw rank: the same set-at-apply, consumed-at-next-upkeep class.
+    if (s.scripted_upkeep_may_draw >= 0)
+    { fold(0x4D4159440000ull + static_cast<std::uint64_t>(s.scripted_upkeep_may_draw)); }
     if (s.scripted_miracle_choice >= 0)
     { fold(0x4D4952410000ull + static_cast<std::uint64_t>(s.scripted_miracle_choice)); }
     // Profane Tutor's off-suspend fetch (GameState::scripted_suspend_tutor): set at a crossing, consumed at the
@@ -1528,6 +1533,12 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         { fold(0xC0C47ull); fold(static_cast<std::uint64_t>(p.colors_cast_this_turn)); }
         if (p.hexproof_from_colors_this_turn != 0)
         { fold(0x4EF27ull); fold(static_cast<std::uint64_t>(p.hexproof_from_colors_this_turn)); }
+        // P25 Arcane Denial's pending next-upkeep draws: future-determining (cards arrive at the next upkeep), so two
+        // states differing only in them are never equal. Folded only when nonzero.
+        if (p.pending_upkeep_draws != 0)
+        { fold(0xDE1A7D0ull); fold(static_cast<std::uint64_t>(p.pending_upkeep_draws)); }
+        if (p.pending_upkeep_may_draw != 0)
+        { fold(0xDE1A7D1ull); fold(static_cast<std::uint64_t>(p.pending_upkeep_may_draw)); }
         fold(static_cast<std::uint64_t>(p.poison_counters));
         // Hollow One cycle/discard-count. NOT folded unconditionally like the counters above: every
         // dig deck (treasure_hunt / auras / dragons) drives this counter nonzero, so an

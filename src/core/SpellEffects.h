@@ -39116,6 +39116,164 @@ inline bool PerformUpkeepDrawLossAndSelfReturn(GameState& state)
     return true;
 }
 
+// ---- P25: DELAYED NEXT-UPKEEP DRAWS (Arcane Denial; README-F C5) ---------------------------------------------------
+// "Its controller may draw up to two cards at the beginning of the next turn's upkeep. You draw a card at the
+// beginning of the next turn's upkeep." Two delayed triggers, created when the counter RESOLVES (CardParams::
+// delayed_draw_next_upkeep / delayed_target_controller_may_draw_next_upkeep) and owed on Player::pending_upkeep_draws /
+// pending_upkeep_may_draw, which ACCUMULATE (two resolutions in one turn owe both; see Player.h for why one summed
+// "up to" choice is an identity fold of the per-trigger ones).
+//
+// SCHEDULING (AddPendingUpkeepDraws): goldfish -- CastAndResolveRemand (ManaPayment.cpp), the self-target rider's ONE
+// resolution body for both worlds, where we are both the caster and the countered spell's controller; duel -- the
+// response menus' resolution closures (OpponentResponses.cpp: each side's own state, its player 0).
+//
+// RESOLUTION (ResolvePendingUpkeepDraws): at the TOP of GameEngine::UpkeepStep and the same point of TurnSolver::
+// SimulateEndAndStartNextTurn (beside Asylum Visitor; lockstep by construction, one body). In a goldfish the passive
+// opponent's notional turn is not stepped through for this (the draft's ruling, README-F C5): the cards arrive at the
+// start of our next turn, before our draw step, and they are NOT counted as cards drawn during that turn
+// (cards_drawn_this_turn -- Fists of Flame, the per-turn draw cap) because they belong to the opponent's turn between.
+// The one exception is an EXTRA turn right after the turn the trigger was made (Nexus of Fate): then no opponent turn
+// came between, our extra turn IS the next turn, and its upkeep draws count (state.in_extra_turn).
+// APNAP (CR 101.4): the active player's triggers go on the stack first, so the NON-active player's resolve first.
+// Within one player: the mandatory draws, then the "may" choice (the controller orders its own triggers, and choosing
+// after seeing the mandatory card is never worse).
+//
+// THE "MAY DRAW UP TO N" CHOICE (the upkeep's active player, i.e. the searching side): menu k = M, M-1, ..., 0 with
+// M = min(N, library) -- the full list, one entry per position (USER 2026-12-20), the most first (README-F Q2's order
+// "2, 1, 0"; M is the provider's horizon default, so rank 0 is the fan's follow branch). Drawing past the library is
+// not offered: it loses the game on the spot (CR 704.5b) where drawing the whole library does not -- a SOUND dominance
+// fold. SEARCHED, never defaulted inside the window: GameState::scripted_upkeep_may_draw (a rank, written by the plan
+// apply from Plan::upkeep_may_draw_choice, by the BoundaryFan's Stamp at an in-window crossing, and by the executor's
+// crossing node TurnSolver::ChooseRealCrossingMayDraw), consumed and cleared here. Unpinned = beyond the horizon (a
+// playout, the d0 runner) -> the provider's UpkeepMayDrawDefault (draw the most). Human play: asked (x_value,
+// x_kind may_draw_upkeep). The menu width is reported to the crossing's probe (t_upkeep_may_draw_probe).
+// THE PROPOSED PRUNE (README-F Q2, USER-owned, DEFAULT OFF): DecisionProvider::UpkeepMayDrawMaxOnly restricts the
+// menu to {M} -- "always draw the maximum unless the library holds 2 or fewer". Not a sound fold (decking, hand size,
+// discard payoffs), so it stays off until the USER agrees on data.
+// A NON-active player's may-draw (the countered spell's controller while another player's upkeep runs) takes that
+// player's projected choice, the provider default: it is not the searching side's decision (the duel's real one is
+// made by that side in its own process -- the duel turn boundary, DEFERRED to W3-r45).
+inline constexpr int kUpkeepMayDrawMaxRank = 127;   // int8 pin; a width past 128 needs 64+ resolutions in one turn
+inline thread_local int* t_upkeep_may_draw_probe = nullptr;
+inline void AddPendingUpkeepDraws(Player& p, int draws, int may)
+{
+    if (draws > 0)
+    { p.pending_upkeep_draws = static_cast<std::uint8_t>(std::min(255, static_cast<int>(p.pending_upkeep_draws) + draws)); }
+    if (may > 0)
+    { p.pending_upkeep_may_draw = static_cast<std::uint8_t>(std::min(255, static_cast<int>(p.pending_upkeep_may_draw) + may)); }
+}
+// The counter's two delayed triggers on resolution, when the caster also controls the countered spell (the goldfish
+// self-target rider): one player gets both. No-op for every card without the params.
+inline void ScheduleSelfTargetUpkeepDraws(GameState& state, int controller, const CardDefinition& counter)
+{
+    const int must = counter.params.delayed_draw_next_upkeep;
+    const int may  = counter.params.delayed_target_controller_may_draw_next_upkeep;
+    if (must <= 0 && may <= 0) { return; }
+    AddPendingUpkeepDraws(state.players[static_cast<std::size_t>(controller)], must, may);
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "trigger", counter.card.m_name.str() + ": at the next upkeep you draw "
+                      + std::to_string(must) + (may > 0 ? " and may draw up to " + std::to_string(may) : std::string()));
+    }
+}
+// The may-draw menu's size for `who` now: M + 1 entries (M = min(owed, library)), or 1 under the provider's prune.
+inline int UpkeepMayDrawMax(const GameState& state, int who)
+{
+    const Player& pl = state.players[static_cast<std::size_t>(who)];
+    return std::min(static_cast<int>(pl.pending_upkeep_may_draw), static_cast<int>(pl.library.size()));
+}
+inline int UpkeepMayDrawWidth(const GameState& state, int who)
+{
+    const int m = UpkeepMayDrawMax(state, who);
+    if (m <= 0) { return 1; }
+    if (ResolveProvider(state).UpkeepMayDrawMaxOnly(state, who, m)) { return 1; }
+    return std::min(m + 1, kUpkeepMayDrawMaxRank + 1);
+}
+// Draw `n` cards for `who` at the upkeep (a real CR 121 draw: replacements, the draw cap, the viewer sink, the saved
+// log). `count` = whether they count as drawn this turn. False = a draw met an empty library.
+inline bool UpkeepDelayedDraw(GameState& state, int who, int n, bool count, std::string& drawn_names)
+{
+    Player& pl = state.players[static_cast<std::size_t>(who)];
+    for (int k = 0; k < n; ++k)
+    {
+        const DrawAttemptResult draw = AttemptDrawIntoHand(state, who, HandEntryReason::Draw);
+        if (!draw.satisfied) { return false; }
+        if (count) { pl.cards_drawn_this_turn += draw.drawn_count; }
+        ForEachActualDraw(draw, [&](int number, const InternedName& name, bool)
+        {
+            if (g_play_draw_sink && !g_tap_speculating)
+            { g_play_draw_sink->push_back({ state.turn_number, name.str() }); }
+            if (g_reveal_logger) { g_reveal_logger->LogDraw(number, name.str()); }
+            if (!drawn_names.empty()) { drawn_names += ", "; }
+            drawn_names += name.str();
+        });
+    }
+    return true;
+}
+// Returns false when the ACTIVE player's draw met an empty library (the callers' convention: the executor marks the
+// loss, the rollout returns false). The pin is consumed whatever happens.
+inline bool ResolvePendingUpkeepDraws(GameState& state)
+{
+    const int pin = state.scripted_upkeep_may_draw;
+    state.scripted_upkeep_may_draw = -1;   // consumed by this upkeep whatever it finds
+    const int me = state.active_player_index;
+    const int opp = 1 - me;
+    const Player& a = state.players[static_cast<std::size_t>(me)];
+    const Player& o = state.players[static_cast<std::size_t>(opp)];
+    if (a.pending_upkeep_draws == 0 && a.pending_upkeep_may_draw == 0
+        && o.pending_upkeep_draws == 0 && o.pending_upkeep_may_draw == 0) { return true; }
+    const bool count = state.in_extra_turn;   // see the block comment: only an extra turn's upkeep is "this turn"
+    for (const int who : { opp, me })
+    {
+        Player& pl = state.players[static_cast<std::size_t>(who)];
+        const int must = pl.pending_upkeep_draws;
+        if (must == 0 && pl.pending_upkeep_may_draw == 0) { continue; }
+        std::string drawn;
+        if (!UpkeepDelayedDraw(state, who, must, count, drawn))
+        {
+            pl.pending_upkeep_draws = 0;
+            pl.pending_upkeep_may_draw = 0;
+            if (who == me) { return false; }
+            continue;   // an opponent's projected library ran out: no loss is recorded for it here
+        }
+        pl.pending_upkeep_draws = 0;
+        // The "may" half: k from the menu M, M-1, ..., 0.
+        const int m = UpkeepMayDrawMax(state, who);
+        int k = 0;
+        if (m > 0)
+        {
+            const int width = UpkeepMayDrawWidth(state, who);
+            const int dflt = std::clamp(ResolveProvider(state).UpkeepMayDrawDefault(state, who, m), 0, m);
+            k = dflt;
+            if (who == me)
+            {
+                if (t_upkeep_may_draw_probe != nullptr) { *t_upkeep_may_draw_probe = width; }
+                if (width == 1) { k = m; }   // the prune's only entry (or a 0-card library: m == 0 above)
+                else if (pin >= 0) { k = m - std::min(pin, width - 1); }
+                else if (g_play_x_value_chooser != nullptr && !g_tap_speculating)
+                {
+                    const int reply = (*g_play_x_value_chooser)(state, who, "Delayed upkeep draw (may draw up to "
+                                                                + std::to_string(m) + ")", 6, m, dflt, 0);
+                    if (reply >= 0 && reply <= m) { k = reply; }
+                }
+            }
+        }
+        pl.pending_upkeep_may_draw = 0;
+        std::string may_drawn;
+        const bool ok = UpkeepDelayedDraw(state, who, k, count, may_drawn);   // k <= library: cannot fail
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "draw",
+                          std::string(who == me ? "Delayed upkeep draws: drew " : "Delayed upkeep draws (opponent): drew ")
+                          + (drawn.empty() ? std::string("nothing") : drawn)
+                          + (m > 0 ? "; chose to draw " + std::to_string(k) + " of up to " + std::to_string(m)
+                                     + (may_drawn.empty() ? std::string() : " (" + may_drawn + ")") : std::string()));
+        }
+        if (!ok && who == me) { return false; }
+    }
+    return true;
+}
+
 // THE OPPONENT'S UPKEEP -- PerformOpponentUpkeepHellbentDraw, at the turn boundary immediately BEFORE
 // opponentdeck::EndOfTurnDraw in both worlds (their upkeep precedes their draw). "That player" is the
 // opponent: the condition reads THEIR hand, and only when one was dealt (opponent_library_dealt);

@@ -161,6 +161,19 @@ struct Player
     // 124; these 2 bytes + 2 pad keep the next int at 128, so the int block ends at 156 and the vectors start at 160).
     std::uint8_t colors_cast_this_turn          = 0;
     std::uint8_t hexproof_from_colors_this_turn = 0;
+    // P25 (Arcane Denial): DELAYED NEXT-UPKEEP DRAWS owed to this player, set when such a counter RESOLVES and
+    // consumed by ResolvePendingUpkeepDraws (SpellEffects.h) at the next upkeep either world steps through (the top of
+    // GameEngine::UpkeepStep / the same point of TurnSolver::SimulateEndAndStartNextTurn). They ACCUMULATE -- two
+    // resolutions in one turn owe both -- and are NOT reset at untap (the upkeep consumes them). 0 for every player of
+    // every deck without such a card; saturating at 255 (AddPendingUpkeepDraws).
+    //   * pending_upkeep_draws: the mandatory draws (the caster's "you draw a card");
+    //   * pending_upkeep_may_draw: the SUM of the "may draw up to N" maxima. Several such triggers resolve back to back
+    //     with nothing between them, so "k1 of up to N1, then k2 of up to N2" reaches exactly the totals 0..N1+N2 in the
+    //     same cards (draws come off the top in order): one choice 0..sum is an identity fold of the per-trigger ones.
+    // Folded into dominance::Build and BuildSimKey when nonzero. LAYOUT: the 2 pad bytes P24 left after
+    // hexproof_from_colors_this_turn, so sizeof(Player) stays 232 (COMPUTED, not measured).
+    std::uint8_t pending_upkeep_draws           = 0;
+    std::uint8_t pending_upkeep_may_draw        = 0;
     // EMBLEMS granting "Creatures you control get +1/+1" (CR 114; Gideon, Ally of Zendikar -4).
     // Held as a COUNT of stacked emblems rather than a bool: two Gideons each ultimating give
     // +2/+2, and CR 114.3 makes an emblem a permanent-for-the-rest-of-the-game object with no

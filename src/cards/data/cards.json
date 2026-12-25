@@ -19480,6 +19480,22 @@
    }
   },
   {
+   "name": "Arcane Denial",
+   "mana_cost": "{1}{U}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Counter target spell. Its controller may draw up to two cards at the beginning of the next turn's upkeep.\nYou draw a card at the beginning of the next turn's upkeep. [P25. HARD COUNTER + TWO DELAYED DRAW TRIGGERS (counters_target_spell_to_graveyard; delayed_draw_next_upkeep 1 for the caster; delayed_target_controller_may_draw_next_upkeep 2 for the countered spell's controller). Both triggers are created when Arcane Denial RESOLVES: a countered or fizzled Arcane Denial schedules nothing (CR 608.2b); against a can't-be-countered spell it still resolves, counters nothing, and both are scheduled (C3). They ACCUMULATE on Player::pending_upkeep_draws / pending_upkeep_may_draw (two resolutions = both owed; the summed 'up to' choice is an identity fold of the per-trigger ones) and resolve at the next upkeep, the top of GameEngine::UpkeepStep and the same point of TurnSolver::SimulateEndAndStartNextTurn (one body, ResolvePendingUpkeepDraws; lockstep), non-active player first (APNAP), mandatory draws then the may-draw. 'UP TO TWO' is the drawer's choice k in min(2, library)..0, SEARCHED in the order 2, 1, 0 (a BoundaryFan digit: Plan::upkeep_may_draw_choice -> GameState::scripted_upkeep_may_draw; the executor's crossing node ChooseRealCrossingMayDraw when the committed line left it open); only beyond the horizon the provider's default (draw the most); drawing past the library is not offered (it loses at once: a sound fold). The 'always draw the maximum' prune (DecisionProvider::UpkeepMayDrawMaxOnly) is USER-owned and DEFAULT OFF. Human play: asked (x_value, x_kind may_draw_upkeep). GOLDFISH: the only legal target is one of our own spells, so we are both 'you' and 'its controller' -- the self-target rider on another hand cast (Action::remand_by, CastAndResolveRemand): X to our graveyard, and at the start of our next turn, before the draw step, we draw 1 and may draw up to 2 more. The passive opponent's notional turn is not stepped through for this: the cards are not counted as drawn during our next turn (cards_drawn_this_turn, the draw cap), except after an extra turn, which IS the next turn. DUEL: a searched hard counter at the after-cast window (CounterOptions: our draw in our state, the may-draw on the countered side's own state) and as our own turn's answer (AnswerOptions: our draw in our state, the may-draw on the responder's state). DEFERRED (W3-r45): the duel TURN BOUNDARY (the non-active side's may-draw resolved at the other side's upkeep, decided by that side in its own process; our draw after an own-turn answer belongs to the responder's upkeep and lands a turn late until then), the FORECAST applying either side's pending draws (so the search does not yet see the +2 it hands the opponent), and the W3 ExchangeMenu. Semblance Anvil imprinting an instant makes it {U}.]",
+   "template": "counter_spell",
+   "parameters": {
+    "counters_target_spell_to_graveyard": true,
+    "delayed_draw_next_upkeep": 1,
+    "delayed_target_controller_may_draw_next_upkeep": 2
+   }
+  },
+  {
    "name": "Spell Snare",
    "mana_cost": "{U}",
    "types": [

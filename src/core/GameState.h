@@ -1967,6 +1967,16 @@ struct GameState
     // Physical graveyard card number for the next draw step's dredge replacement.
     // 0 means draw normally; -1 means no searched answer is pending.
     std::int16_t             scripted_draw_dredge = -1;
+    // P25 ARCANE DENIAL's searched "may draw up to N" at the next upkeep (Plan::upkeep_may_draw_choice, a BoundaryFan
+    // digit): the RANK r into the menu min(N, library), min(N, library) - 1, ..., 0 -- r = 0 draws the most (the
+    // provider's horizon default, so it is the fan's "follow" branch); a rank past the menu clamps to its last entry.
+    // -1 = unpinned (beyond the horizon: the provider's UpkeepMayDrawDefault; human play: asked). Written by the plan
+    // apply (WritePostApplyStatePins), the crossing's Stamp and the executor's crossing node; consumed AND cleared by
+    // ResolvePendingUpkeepDraws for the upkeep's active player whatever it finds. FUTURE-DETERMINING: folded
+    // value-gated (>= 0 only) in dominance::Build(), BuildDedupKey's pending pins and BuildBreakpointKey.
+    // LAYOUT: the 6-byte hole between scripted_draw_dredge (int16) and the 8-aligned vector below, so sizeof(GameState)
+    // is unchanged (COMPUTED, not measured).
+    std::int8_t              scripted_upkeep_may_draw = -1;
     // Physical dredger IDs for each eligible draw between this turn's end step
     // and the next main phase. Zero selects the ordinary draw. The searched
     // boundary may include opponent-upkeep and own-upkeep draws before DrawStep.

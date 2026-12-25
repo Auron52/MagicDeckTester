@@ -1817,6 +1817,10 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
         p.spells_cant_be_countered_this_turn = params.value("spells_cant_be_countered_this_turn", false);
         p.temp_hexproof_from_colors_mask     = color_mask("temp_hexproof_from_colors");
     }
+    // P25: Arcane Denial's delayed next-upkeep draws (the caster's mandatory N; the countered spell's controller's up to N).
+    p.delayed_draw_next_upkeep = params.value("delayed_draw_next_upkeep", 0);
+    p.delayed_target_controller_may_draw_next_upkeep =
+        params.value("delayed_target_controller_may_draw_next_upkeep", 0);
     p.attack_defending_player_reveal_land_to_hand =
         params.value("attack_defending_player_reveal_land_to_hand", false);
     p.sacrifice_land = params.value("sacrifice_land", false);

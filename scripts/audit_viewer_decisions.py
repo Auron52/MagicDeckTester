@@ -776,6 +776,10 @@ MANIFEST = {
     # the `x_value` prompt (x_kind etb_tap_draw), WHICH Gates the `target` board picks that follow
     # (g_play_loyalty_chooser), both at FireOwnEtbTriggersBody (shared executor + rollout/viewer apply).
     "etb_tap_subtype_draw":           ("x_value",     truthy),
+    # P25 Arcane Denial: "Its controller may draw up to two cards at the beginning of the next turn's upkeep" -- HOW
+    # MANY is the `x_value` prompt (x_kind may_draw_upkeep, 0..min(N, library)), asked at the upkeep by
+    # ResolvePendingUpkeepDraws (shared executor + rollout/viewer apply).
+    "delayed_target_controller_may_draw_next_upkeep": ("x_value", truthy),
     # Archdruid's Charm mode 3 "Exile target artifact or enchantment": the MODE and its TARGET are cast
     # variants (one per legal artifact/enchantment, Action::tutor_target "AX<n>") in HUMAN play; the deck
     # provider withholds the mode autonomously (OffersModalExileArtEnch -- every legal target is our own).
@@ -1582,6 +1586,8 @@ INERT_PARAMS = {
     "draw_if_opponent_cast_colors_count": "Veil of Summer's conditional draw count; no choice",
     "spells_cant_be_countered_this_turn": "Veil of Summer turn-scoped rule effect on the caster; no player choice",
     "temp_hexproof_from_colors": "Veil of Summer grant to the caster and every permanent it controls at resolution; no target or player choice",
+    # P25 Arcane Denial: the caster's delayed draw is mandatory (the may-draw half is the x_value row in MANIFEST).
+    "delayed_draw_next_upkeep": "Arcane Denial's 'you draw a card at the beginning of the next turn's upkeep'; mandatory delayed draw, no choice",
     "attack_defending_player_reveal_land_to_hand": "Goblin Guide attack trigger is mandatory; no player choice",
     "attack_exile_defender_top": "Ulamog, the Ceaseless Hunger exiles the defending player's top N cards on attack; mandatory trigger, no player choice (trigger event only)",
     # Midrange Burn: fixed arithmetic/cost semantics; the existing cast/tap actions own timing.
