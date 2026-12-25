@@ -3366,6 +3366,91 @@ inline int PlayableTopLandNumber(const GameState& s)
     if (!PlayableAsLand(CardDatabase::Instance().LookupCached(top))) { return 0; }
     return top.m_number;
 }
+// ---- THE GRAVEYARD AS A LAND-DROP SOURCE (P6: Crucible of Worlds, Icetill Explorer) -----------------
+// "You may play lands from your graveyard." The graveyard twin of the library-top source above, with the
+// same contract: ONE definition of legality read by BOTH worlds (the enumeration and its rollout apply, the
+// executor's drop, the greedy d0 / beyond-horizon drops, the breakpoint arming, the extra-drop re-arm) and by
+// the viewer, so the worlds can never disagree. Timing is the caller's (own turn, main phase, empty stack, a
+// drop open -- exactly the hand gates); the permission only adds a SOURCE (CR 305.1: no extra drop).
+//
+// The active player's permanent carrying play_lands_from_graveyard, or nullptr. Deck-constant gated first
+// (GameState::deck_has_gy_land_play), so every deck without such a card pays one bool test. A live board
+// query: Crucible leaving mid-turn ends the permission at once (nothing to unwind).
+inline const Permanent* GyLandPlayStaticSource(const GameState& s)
+{
+    if (!s.deck_has_gy_land_play) { return nullptr; }
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != s.active_player_index || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.play_lands_from_graveyard) { return &p; }
+    }
+    return nullptr;
+}
+// Is graveyard card `gc` a land card as far as a land PLAY goes? PlayableAsLand on its DEFINITION (graveyard
+// cards are name-only placeholders whose masks are empty -- the Kaldring / Deathrite trap), so a spell//land
+// MDFC's land face counts (the ZNR ruling: an effect that lets you play lands from a zone lets you play the
+// land face from it). A numberless card (0) is never offered: it could alias a token and has no identity.
+inline bool GraveyardCardPlayableAsLand(const Card& gc)
+{
+    return gc.m_number != 0 && PlayableAsLand(CardDatabase::Instance().LookupCached(gc));
+}
+// The DISTINCT names of the active player's playable graveyard lands, in first-seen graveyard order
+// (deterministic in both worlds), or empty without a permission. One land option per NAME: graveyard copies
+// of one name are interchangeable objects in a public zone (a sound identity fold -- the copy taken is fixed
+// by PlayableGraveyardLandIndex). Empty, no allocation, for every deck without the permission.
+inline std::vector<InternedName> PlayableGraveyardLandNames(const GameState& s)
+{
+    std::vector<InternedName> out;
+    if (GyLandPlayStaticSource(s) == nullptr) { return out; }
+    for (const Card& gc : s.players[s.active_player_index].graveyard)
+    {
+        if (!GraveyardCardPlayableAsLand(gc)) { continue; }
+        if (std::find(out.begin(), out.end(), gc.m_name) == out.end()) { out.push_back(gc.m_name); }
+    }
+    return out;
+}
+// Cheap existence test (no allocation): may the active player play SOME graveyard land right now as far as
+// its source goes? The extra-drop re-arm (TurnSolver::LandDropNewlyOpen) and the executor's drop loops ask it.
+inline bool AnyPlayableGraveyardLand(const GameState& s)
+{
+    if (GyLandPlayStaticSource(s) == nullptr) { return false; }
+    for (const Card& gc : s.players[s.active_player_index].graveyard)
+    { if (GraveyardCardPlayableAsLand(gc)) { return true; } }
+    return false;
+}
+// The graveyard INDEX of the copy of `name` a graveyard land play takes, or -1 (no permission / no such
+// playable card). Which copy is immaterial to the game (interchangeable, public), but must be the SAME in both
+// worlds, so it is fixed here: the LAST copy not held since main 1 (GameState::HeldSinceMain1), else the last
+// copy -- "not held" first so a main-2 drop takes a copy that arrived after main 1 began (the main-2 bar is by
+// NAME: TurnSolver's GraveyardLandNameBarredFromMain2), and the last so the pick is stable as cards are added.
+inline int PlayableGraveyardLandIndex(const GameState& s, const std::string& name)
+{
+    if (GyLandPlayStaticSource(s) == nullptr) { return -1; }
+    const std::vector<Card>& gy = s.players[s.active_player_index].graveyard;
+    int any = -1;
+    for (int i = static_cast<int>(gy.size()) - 1; i >= 0; --i)
+    {
+        const Card& gc = gy[static_cast<std::size_t>(i)];
+        if (gc.m_name != name || !GraveyardCardPlayableAsLand(gc)) { continue; }
+        if (!s.HeldSinceMain1(gc)) { return i; }
+        if (any < 0) { any = i; }
+    }
+    return any;
+}
+// THE MAIN-1 STAMP OVER EVERY LAND SOURCE: StampMain1Hand (the hand + a playable Courser top) plus, P6, every
+// graveyard land that is playable as main 1 begins (marked held, so main 2 re-offers only graveyard lands that
+// ARRIVED after main 1 began -- a fetch cracked in combat, a land destroyed on the other side's response).
+// Both worlds call this one function (GameEngine::MainPhase pre-combat, TurnSolver's SimulateEndAndStartNextTurn),
+// so the stamp is lockstep. Byte-identical to StampMain1Hand(PlayableTopLandNumber(s)) without the permission.
+inline void StampMain1LandSources(GameState& s)
+{
+    s.StampMain1Hand(PlayableTopLandNumber(s));
+    if (GyLandPlayStaticSource(s) == nullptr) { return; }
+    for (const Card& gc : s.players[s.active_player_index].graveyard)
+    { if (GraveyardCardPlayableAsLand(gc)) { s.MarkHeldSinceMain1(gc.m_number); } }
+}
+
 // VIEWER ONLY: should the board show the active player's library top face-up? True while they
 // control a permanent that reveals it ("play with the top card of your library revealed") or lets
 // them play from it (a permission over a hidden card is meaningless -- every such card in print

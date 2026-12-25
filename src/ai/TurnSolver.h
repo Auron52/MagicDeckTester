@@ -401,6 +401,8 @@ struct Action
     // than a hand copy. Same reason as the three above -- the record must carry the WHOLE land choice,
     // or the replay plays a hand copy the search never played.
     bool        land_from_top  = false;
+    // P6: ...or the GRAVEYARD (Plan::land_from_gy, Crucible of Worlds / Icetill Explorer). Never both.
+    bool        land_from_gy   = false;
     bool        cast_from_top  = false; // Mihail: this cast uses the exact current library top, not a hand copy.
     bool        alt_cost       = false;// CastFromHand via an alternative cost (Invigorate /
     bool        awaken         = false; // Part the Waterveil: alternative mana cost and target land.
@@ -1734,6 +1736,14 @@ public:
         // different lines, BRANCHED and never folded. Composes with land_slot (a top land played
         // after a cast) and the other land sub-decisions. Human play: the `landtop=` line verb.
         bool        land_from_top = false;
+        // P6 (Crucible of Worlds / Icetill Explorer: "You may play lands from your graveyard"): the land_to_play
+        // names a GRAVEYARD land -- the copy PlayableGraveyardLandIndex picks (copies of a name are interchangeable:
+        // the enumeration offers one option per distinct name, a sound identity fold). Same contract as
+        // land_from_top: both worlds' PlayLandByName / TryPlaySpecificLand refuse when no playable graveyard copy of
+        // that name exists (never a hand substitute); every site that carries land_from_top carries this; every plan
+        // identity key folds it (a graveyard Wasteland and a hand Wasteland leave different hands and graveyards:
+        // BRANCHED, never folded). Never true together with land_from_top. Human play: the `landgy=` line verb.
+        bool        land_from_gy = false;
         std::string land_to_play;
 
         // Fetchland search target (Pass 2 of the real-fetch model): when land_to_play is a
@@ -2598,6 +2608,17 @@ public:
     // section twin), so they count the same breakpoints. Deck-constant gated: false at the first test
     // for every deck without a play-from-top card.
     static bool TopLandNewlyPlayable(int top_snapshot, const GameState& state, bool drop_reserved);
+    // P6, THE GRAVEYARD TWIN (Crucible of Worlds / Icetill Explorer): a playable graveyard land NAME exists now
+    // that was not playable at the snapshot (`gy_snapshot` = GraveyardLandNamesSnapshot at the same points as the
+    // hand / top snapshots), the drop is open and not reserved. A fetch cracked, a Strip Mine / Wasteland
+    // sacrificed, a land milled (Icetill's landfall) or the permission itself entering (Crucible / Icetill cast)
+    // all make a NEW land option, so it arms the SAME site 10 (no BpSiteMask renumbering), at the same windows as
+    // TopLandNewlyPlayable in both worlds. By NAME, not copy: a second copy of a name already offered is no new
+    // option (the enumeration's identity fold). The snapshot is EMPTY (no allocation) and the predicate false at
+    // its first test for every deck without the permission (GameState::deck_has_gy_land_play).
+    static std::vector<InternedName> GraveyardLandNamesSnapshot(const GameState& state);
+    static bool GraveyardLandNewlyPlayable(const std::vector<InternedName>& gy_snapshot, const GameState& state,
+                                           bool drop_reserved);
     // THE EXTRA-DROP TWIN (Exploration, Maze's End I3). A Plan carries ONE land drop, so with a static extra drop
     // (CardParams::static_extra_land_drops) a second / third land in one main phase is reachable only through a
     // re-solve after the first: when a section PLAYED a land (or opened a drop -- an Exploration cast) and a drop
@@ -4254,6 +4275,8 @@ public:
         // false == a hand copy, as `land=` / `landafter=` always meant, so saved references replay
         // unchanged.
         bool        land_from_top = false;
+        // P6: "landgy=<name>": the land is a GRAVEYARD land (Plan::land_from_gy, Crucible of Worlds).
+        bool        land_from_gy = false;
         std::vector<std::string> casts;      // hand spells to cast, in clicked order
         std::vector<std::string> cast_tops;  // casttop= spells; included in casts order, but exact source matched
         // "seq=<step>|...": the "**" whole-sequence pin the commit will use (the viewer's

@@ -625,6 +625,13 @@ def CheckExistingCoverage(card_names: list[str], cards_json: Path,
             gaps.append("'play lands from the top of your library' in oracle text but "
                         "play_lands_from_library_top not set")
 
+        # P6: playing lands from the graveyard (Crucible of Worlds, Icetill Explorer) -- the GRAVEYARD source zone,
+        # read by every land-drop site through GyLandPlayStaticSource. Without the param the card is inert.
+        if "play lands from your graveyard" in oracle.lower() \
+                and not params.get("play_lands_from_graveyard"):
+            gaps.append("'play lands from your graveyard' in oracle text but "
+                        "play_lands_from_graveyard not set")
+
         # "Your opponents play with their hands revealed." (Telepathy): information for the duel's
         # non-clairvoyant model (src/cards/RevealedHands.h). Without the param the revealed hand would
         # still be resampled as hidden.

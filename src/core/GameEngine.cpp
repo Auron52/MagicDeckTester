@@ -1288,7 +1288,7 @@ void GameEngine::BeginMainPhase(GameState& state, bool is_pre_combat)
         state.scripted_boundary_keranos = -1;
     }
     state.phase = is_pre_combat ? Phase::PreCombatMain : Phase::PostCombatMain;
-    if (is_pre_combat) { state.StampMain1Hand(PlayableTopLandNumber(state)); }   // main-2 land drop: newly arrived lands only (lockstep w/ SimulateEndAndStartNextTurn)
+    if (is_pre_combat) { StampMain1LandSources(state); }   // main-2 land drop (P6: + playable graveyard lands): newly arrived lands only (lockstep w/ SimulateEndAndStartNextTurn)
     state.step  = Step::MainPhase;
 
     // Rad counters mill at the beginning of the PREcombat main only (see ApplyRadMill). Before the

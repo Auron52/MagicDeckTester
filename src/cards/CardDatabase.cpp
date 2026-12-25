@@ -1788,6 +1788,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.landfall_target_second_doubles = params.value("landfall_target_second_doubles", false);   // Scythecat Cub
     p.landfall_lifegain              = params.value("landfall_lifegain", 0);
     p.landfall_mill_opponent = params.value("landfall_mill_opponent", 0);
+    p.landfall_mill_self = params.value("landfall_mill_self", 0);   // P6: Icetill Explorer
     p.landfall_mill_target_player = params.value("landfall_mill_target_player", false);
     p.landfall_quest_counters        = params.value("landfall_quest_counters", 0);
     p.landfall_double_self_counters  = params.value("landfall_double_self_counters", false);   // Mossborn Hydra
@@ -1799,6 +1800,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     // Courser of Kruphix's two static clauses (CardParams' LIBRARY TOP block).
     p.library_top_revealed           = params.value("library_top_revealed", false);
     p.play_lands_from_library_top    = params.value("play_lands_from_library_top", false);
+    p.play_lands_from_graveyard      = params.value("play_lands_from_graveyard", false);   // P6: Crucible / Icetill
     p.cast_merfolk_from_library_top  = params.value("cast_merfolk_from_library_top", false);
     p.stages_cards           = params.value("stages_cards", false);
     p.death_trigger_damage   = params.value("death_trigger_damage", 0);

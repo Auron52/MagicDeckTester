@@ -1485,6 +1485,13 @@ struct GameState
     // walk finds nothing (dead-code elimination, no lever). DEFAULT TRUE == walk, so an unstamped
     // GameState (the scenario harness, a unit test) can never silently lose a Courser. Only ever err true.
     bool                     deck_has_top_land_play          = true;  // Courser of Kruphix
+    // P6 -- "you may play lands from your graveyard" (Crucible of Worlds, Icetill Explorer;
+    // CardParams::play_lands_from_graveyard). The graveyard twin of deck_has_top_land_play: gates
+    // GyLandPlayStaticSource's battlefield walk (every land enumeration, breakpoint arming site, greedy drop and
+    // the extra-drop re-arm ask it). Stamped from the param, mainboard + sideboard, Garth holding it open, so a
+    // clear bit PROVES the walk finds nothing. DEFAULT TRUE == walk (an unstamped scenario / unit state keeps the
+    // permission). A DECK CONSTANT: never folded. Only ever err true.
+    bool                     deck_has_gy_land_play           = true;  // Crucible of Worlds / Icetill Explorer
     // Maze's End I3 -- Exploration's static extra land drops (CardParams::static_extra_land_drops). Gates the
     // untap-step walk (StaticExtraLandDrops) and the site-10 "drop still open after a land" route
     // (TurnSolver::LandDropNewlyOpen). DEFAULT TRUE == walk (an unstamped scenario/unit state keeps the drops);
@@ -2565,6 +2572,14 @@ struct GameState
         if (top_land_number > 0 && top_land_number < 128)
         { m1start_hand_mask[top_land_number >> 6] |= (1ULL << (top_land_number & 63)); }
         m1start_hand_turn = TurnSeq();
+    }
+    // P6 (Crucible of Worlds): mark one more deck card as "held since main 1" -- a graveyard land that was already
+    // PLAYABLE as main 1 began (StampMain1LandSources, SpellEffects.h, passes each one; this header cannot reach the
+    // card database). Call right after StampMain1Hand. Main 1 could play it exactly like a held hand land, so main 2
+    // re-offering it would re-derive a main-1 line (the Courser top rule, the same reason).
+    void MarkHeldSinceMain1(int number)
+    {
+        if (number >= 0 && number < 128) { m1start_hand_mask[number >> 6] |= (1ULL << (number & 63)); }
     }
     bool HeldSinceMain1(const Card& c) const
     {

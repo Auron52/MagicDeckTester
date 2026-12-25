@@ -1416,6 +1416,7 @@ INERT_PARAMS = {
     "draw_if_any_graveyard_at_least": "Visions of Beyond's mandatory graveyard threshold, with no player choice",
     "draw_instead_if_threshold": "Visions of Beyond's mandatory replacement draw count, with no player choice",
     "landfall_mill_opponent": "printed mill count of an automatic landfall trigger; Hedron's target choice is classified separately",
+    "landfall_mill_self": "P6 Icetill Explorer's mandatory landfall self-mill count -- no target, no choice",
     "revolt_destroy_max_mv": "Fatal Push's conditional target-legality threshold; creature target is the existing target decision",
     "spell_exile_opponent_until_mv": "Tasha's mandatory top-library exile threshold, with no target or mode choice",
     "spell_mill_opponent": "printed mill count; cast timing and Glimpse's player target are classified separately",
@@ -2470,6 +2471,11 @@ MAINPHASE_PARAMS = {
     # verb is `landtop=<name>` (`landtop=<name>;landat=all` for after the casts). The top land's own
     # sub-choices reuse the existing `face` / `fetch` subs and the `bounce` decision.
     "play_lands_from_library_top": "Courser of Kruphix's 'You may play lands from the top of your library' -- the land drop's SOURCE is a main_phase plan variant (Plan::land_from_top; line verb landtop=, board field library_top)",
+    # P6 (Crucible of Worlds / Icetill Explorer): WHICH land and FROM WHERE (a hand copy vs a graveyard land) is a
+    # main_phase plan variant -- Plan::land_from_gy, one per distinct graveyard land name, branched against every hand
+    # land (never folded), offered unpruned to the human; line verb `landgy=<name>` (`landgy=<name>;landat=all` after
+    # the casts), board field `playable_graveyard_lands`. The land's own sub-choices reuse the `face` / `fetch` subs.
+    "play_lands_from_graveyard": "Crucible of Worlds' 'You may play lands from your graveyard' -- the land drop's SOURCE is a main_phase plan variant (Plan::land_from_gy; line verb landgy=, board field playable_graveyard_lands)",
     "cast_merfolk_from_library_top": "Emperor Mihail II's permission is a distinct main_phase cast source (Action::cast_from_top; casttop= verb; private library_top field)",
     "cycling_cost":        "cycling = discard-to-draw activation from hand (main_phase play)",
     # Street Wraith (2026-10-26): "Cycling--Pay 2 life" -- the LIFE half of the cycling cost. It prices the
