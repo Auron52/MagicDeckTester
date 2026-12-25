@@ -1469,6 +1469,96 @@ inline void PerformEndOfTurnFetchCrack(GameState& state)
     }
 }
 
+// PANGLACIAL WURM ON THE OPPONENT'S TURN, right after Burgeoning put a land (ResolveBurgeoningTriggers, both worlds).
+// Our lands do not untap between our turn and theirs, so in general a search on their turn can only spend what our own
+// main could have spent on the same search. A Burgeoning put is the exception: the fetchland itself, or the last land a
+// Krosan Verge's search still lacked, arrives now, and a Wurm cast now attacks on our next turn instead of the one after.
+// (A zero-mana fetchland that was already in play is gone by now: PerformEndOfTurnFetchCrack, unless
+// MTG_PANGLACIAL_CARRY_FETCH kept it for exactly this, in which case it is a source here like any other.)
+// A SEARCHED choice, on the crossing-land pin's ordinals like MazeOffMainBank: {decline, each source}, then how many
+// copies, then the land. Rank 0 = decline, so an unpinned playout casts nothing. Only searches that can pay for at
+// least one copy are asked about; a plain crack on their turn is left out (disclosed: it could untap a tapped Triome
+// for us, which our own turn's crack cannot). Human play: the same question as a `dig` prompt, declined by default;
+// the search then asks about each copy itself (LibrarySearchCasts).
+bool TapForLibrarySearchHeld(GameState& state, int source_number, const CardDefinition& source);   // ManaPayment.cpp
+inline void LibrarySearchOffMainBank(GameState& s)
+{
+    const int me = 0;   // the passive opponent is seat 1 (ResolvePassiveOpponentLandTurn)
+    if (!s.deck_has_library_search_cast || s.active_player_index != me) { return; }
+    const bool human = g_play_dig_chooser != nullptr && !g_tap_speculating;
+    struct Src { int num; const CardDefinition* def; int most; };
+    // The search's cost and `k` copies, paid on `b` with the source tapped first (CR 602.2a). False = not payable.
+    auto pay = [&](GameState& b, const Src& src, int k)
+    {
+        for (Permanent& p : b.battlefield)
+        { if (p.card.m_number == src.num && p.controller_index == me) { p.tapped = true; } }
+        ManaCost c = *src.def->params.land_search_activation_cost;
+        const CardDefinition* w = LibrarySearchCastDef(b, me);
+        const ManaCost one = w != nullptr ? EffectiveSpellCost(*w, b, 1) : ManaCost{};
+        for (int i = 0; i < k; ++i)
+        {
+            c.generic += one.generic; c.white += one.white; c.blue += one.blue; c.black += one.black;
+            c.red += one.red; c.green += one.green; c.colorless += one.colorless;
+        }
+        return TapForCostDirect(b, c, /*for_creature=*/false);
+    };
+    while (!s.won_by_effect)
+    {
+        const int copies = LibrarySearchCastCount(s, me, static_cast<int>(s.players[me].library.size()));
+        if (copies <= 0) { return; }
+        std::vector<Src> srcs;   // one per land name: copies of one search land are the same object class
+        for (const Permanent& p : s.battlefield)
+        {
+            if (!OffMainLibrarySearchSource(s, p, me)) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (std::any_of(srcs.begin(), srcs.end(), [d](const Src& x) { return x.def == d; })) { continue; }
+            Src src{ p.card.m_number, d, 0 };
+            {
+                RevealLogPause _pause;
+                TapSpeculationScope _spec;
+                for (int k = 1; k <= copies; ++k)
+                {
+                    GameState scratch = s;
+                    if (!pay(scratch, src, k)) { break; }
+                    src.most = k;
+                }
+            }
+            if (src.most > 0) { srcs.push_back(src); }
+        }
+        if (srcs.empty()) { return; }
+        int pick = -1, k = 0, land = -1;
+        if (human)
+        {
+            std::vector<Card> cards;
+            std::vector<int>  legal;
+            for (const Src& x : srcs) { legal.push_back(static_cast<int>(cards.size())); cards.push_back(x.def->card); }
+            pick = (*g_play_dig_chooser)(s, me, "Search your library now, on the opponent's turn? (Panglacial Wurm)",
+                                         cards, legal, -1);
+            if (pick < 0 || pick >= static_cast<int>(srcs.size())) { return; }
+        }
+        else
+        {
+            pick = TakeCrossingLandRank(s, static_cast<int>(srcs.size()) + 1) - 1;   // rank 0 = decline
+            if (pick < 0) { return; }
+            k    = 1 + TakeCrossingLandRank(s, srcs[static_cast<std::size_t>(pick)].most);
+            land = TakeCrossingLandRank(s, static_cast<int>(
+                LandSearchPicksMemo(s, me, LandSearchSpecOf(srcs[static_cast<std::size_t>(pick)].def->params)).size()));
+        }
+        const Src src = srcs[static_cast<std::size_t>(pick)];
+        // Human play asks about each copy during the search, so the search's own cost keeps the Wurm's mana (Verge's {2}
+        // must not take one of its two green sources). The autonomous bill is one joint payment.
+        if (human ? !TapForLibrarySearchHeld(s, src.num, *src.def) : !pay(s, src, k)) { return; }   // unreachable: the probe paid it
+        const LibrarySearchCastScope _library_casts(k);
+        const LandEntryNoFloatScope no_float;   // off our main phase, like the put itself
+        for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+        {
+            if (s.battlefield[static_cast<std::size_t>(i)].card.m_number != src.num) { continue; }
+            ApplyLandSearchActivationPinned(s, me, i, *src.def, land);
+            break;
+        }
+    }
+}
+
 // Re-find a list of permanents by card NUMBER after the battlefield was appended to / erased from
 // (a land search appends lands; a fetched Karoo's bounce erases one). Both operations keep the
 // relative order of the survivors, so the j-th occurrence of a number among `nums` maps to the j-th

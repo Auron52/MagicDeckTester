@@ -10627,6 +10627,14 @@ HumanSearchCastHold::HumanSearchCastHold(const GameState& state, const CardDefin
 }
 HumanSearchCastHold::~HumanSearchCastHold() { if (m_on) { SubManaCost(g_line_unpaid_cost, m_held); } }
 
+bool TapForLibrarySearchHeld(GameState& state, int source_number, const CardDefinition& source)
+{
+    const HumanSearchCastHold hold(state, &source);
+    if (source.params.land_search_activation_taps)
+    { for (Permanent& p : state.battlefield) { if (p.card.m_number == source_number) { p.tapped = true; } } }
+    return TapForCostDirect(state, *source.params.land_search_activation_cost, /*for_creature=*/false);
+}
+
 int LibrarySearchManaBound(const GameState& state, const CardDefinition* playing, bool next_turn)
 {
     const int me = state.active_player_index;

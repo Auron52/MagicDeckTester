@@ -1,0 +1,49 @@
+{
+  "_comment": "Burgeoning puts the Heath on the opponent's turn and seven Forests are untapped: the Wurm lands then and attacks on turn 4.",
+  "deck": "decks/Panglacial Ramp/Panglacial Ramp.cod",
+  "turn": 3,
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 9,
+  "resume_at": "main1",
+  "lands_played_this_turn": 1,
+  "battlefield": [
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Burgeoning"
+    }
+  ],
+  "hand": [
+    "Windswept Heath"
+  ],
+  "library_top": [
+    "Forest",
+    "Panglacial Wurm"
+  ],
+  "library_filler": "Forest",
+  "library_size": 30,
+  "depth": 3,
+  "budget_ms": 0,
+  "max_turns": 8,
+  "expect_win_turn": 4
+}

@@ -1,0 +1,72 @@
+{
+  "_comment": "Human play: Burgeoning's Swamp is the ninth mana on the opponent's turn. The Verge's {2} is paid with the two Forests held back, so the Wurm ({5}{G}{G}) can still be cast when the search asks.",
+  "deck": "decks/Panglacial Ramp/Panglacial Ramp.cod",
+  "turn": 3,
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 9,
+  "resume_at": "main1",
+  "lands_played_this_turn": 1,
+  "battlefield": [
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Swamp"
+    },
+    {
+      "name": "Swamp"
+    },
+    {
+      "name": "Swamp"
+    },
+    {
+      "name": "Swamp"
+    },
+    {
+      "name": "Swamp"
+    },
+    {
+      "name": "Swamp"
+    },
+    {
+      "name": "Krosan Verge"
+    },
+    {
+      "name": "Burgeoning"
+    }
+  ],
+  "hand": [
+    "Swamp"
+  ],
+  "library_top": [
+    "Forest",
+    "Plains",
+    "Panglacial Wurm"
+  ],
+  "library_filler": "Forest",
+  "library_size": 30,
+  "depth": 1,
+  "budget_ms": 50,
+  "max_turns": 3,
+  "env": {
+    "MTG_HUMAN_PLAY": "1"
+  },
+  "expect_no_win": true,
+  "human_lines": [
+    "pass",
+    "pass"
+  ],
+  "human_dig_picks": [
+    "Swamp",
+    "Krosan Verge",
+    "Panglacial Wurm"
+  ],
+  "expect_history_contains": [
+    "Burgeoning puts Swamp",
+    "Panglacial Wurm -- cast from the library while searching (Krosan Verge)"
+  ]
+}

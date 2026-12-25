@@ -5279,9 +5279,10 @@ public:
     // graveyard reader, and a spare card can be discarded at cleanup). SOUND. Every X >= 1 stays searched.
     std::vector<int> XCandidates(const GameState& s, const CardDefinition& def, int max_affordable) const override;
     // A shock land Burgeoning puts onto the battlefield during the opponent's turn enters TAPPED, 2 life saved: it
-    // untaps in our untap step, and this list holds no instant, flash card or ability the simulator uses on that turn.
+    // untaps in our untap step, and this list has one use for its mana before that: a land search that casts a
+    // Panglacial Wurm on the opponent's turn. For that case the untapped entry is a searched option of the put itself
+    // (OffMainShockUntapOffered, SpellEffects.h); this is the default beside it.
     // Per deck, not a general rule: another list may want the untapped land then (an instant, an off-turn activation).
-    // REVISIT if casting a Wurm off a search on the opponent's turn is ever modelled.
     // On our own turn it also enters tapped when its mana can pay for nothing this turn (LandManaIdleThisTurn, .cpp).
     bool LandEntersUntapped(const GameState& s, const CardDefinition& def, bool heuristic) const override;
     // The hand's payoffs a payment before a breakpoint cannot see (Cultivate's basic, an Exploration drop): see the .cpp.

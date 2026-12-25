@@ -66858,20 +66858,30 @@ static bool LandManaIdleThisTurn(const GameState& s)
         if (d->params.cycling_cost.has_value()) { ask(*d->params.cycling_cost); }
         for (const auto& kc : d->param_mana_costs) { if (kc.first != "land_search_activation_cost") { ask(kc.second); } }
     }
-    int per_tap = 1;
+    int per_tap = 1, puts = 0;
     for (const Permanent& p : s.battlefield)
     {
         if (p.controller_index != s.active_player_index) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (d == nullptr) { return false; }
         per_tap += d->params.land_tap_bonus;
+        if (d->params.opponent_land_play_put_land_from_hand) { ++puts; }
         const bool fetch = !d->params.fetch_land_types.empty();   // {T} and 1 life: no mana
         if (!fetch && d->params.land_search_activation_cost.has_value() && !p.tapped) { ask(*d->params.land_search_activation_cost); }
         for (const auto& kc : d->param_mana_costs) { if (kc.first != "land_search_activation_cost") { ask(kc.second); } }
     }
-    if (const CardDefinition* w = LibrarySearchCastDef(s, s.active_player_index)) { ask(EffectiveSpellCost(*w, s)); }
+    int wurm = 1 << 20;
+    if (const CardDefinition* w = LibrarySearchCastDef(s, s.active_player_index))
+    { const ManaCost c = EffectiveSpellCost(*w, s); ask(c); wurm = c.ManaValue(); }
     if (cheapest <= per_tap) { return false; }   // before the bound, which walks the board
     const int bound = LibrarySearchManaBound(s);
+    // The land also stays untapped into the opponent's turn, where each Burgeoning puts one more land per opponent's land
+    // play and a search may then cast the Wurm (LibrarySearchOffMainBank).
+    if (puts > 0 && s.opponent_plays_lands)
+    {
+        const int more = puts * (opponentdeck::HasSecondHead(s) ? 2 : 1);
+        if (bound >= kLibrarySearchNoBound || bound + per_tap * (1 + more) >= wurm) { return false; }
+    }
     return bound < kLibrarySearchNoBound && bound + per_tap < cheapest;
 }
 

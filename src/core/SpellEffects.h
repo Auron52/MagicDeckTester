@@ -65777,6 +65777,30 @@ inline bool BurgeoningIdleFoldOn()
     static const bool s_on = EnvOn("MTG_BURGEONING_IDLE_FOLD", true);   // DEFAULT ON (exact identity fold); =0 disables
     return s_on;
 }
+inline void LibrarySearchOffMainBank(GameState& s);   // LandSearch.h (Panglacial Wurm)
+inline const CardDefinition* LibrarySearchCastDef(const GameState& state, int controller);   // below
+// A search land of ours that could be activated now: Krosan Verge, a fetchland put or carried (LibrarySearchOffMainBank).
+inline bool OffMainLibrarySearchSource(const GameState& s, const Permanent& p, int me)
+{
+    if (p.controller_index != me || p.tapped || p.def_absent || !p.card.IsLand()) { return false; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+    return d != nullptr && d->params.land_search_activation_taps && d->params.land_search_activation_cost.has_value()
+        && d->params.land_search_activation_sacrifice_self && CanTapNow(p, s.battlefield)
+        && lifechange::CanPay(s, me, d->params.land_search_activation_life_cost);
+}
+// May the shock land Burgeoning puts enter UNTAPPED as a searched option beside the provider's tapped default? Its one
+// use on the opponent's turn is the mana of a search that casts a Panglacial Wurm, so only while a copy is in the library
+// and a search land is already untapped on our battlefield. Human play is asked at the entry instead.
+inline bool OffMainShockUntapOffered(const GameState& s, int me, const CardDefinition& def)
+{
+    if (!s.deck_has_library_search_cast || def.params.etb_pay_life_to_untap <= 0) { return false; }
+    if (g_play_dig_chooser != nullptr && !g_tap_speculating) { return false; }
+    if (LibrarySearchCastDef(s, me) == nullptr || !LandWouldEnterTapped(s, def, true, me)) { return false; }
+    if (s.players[static_cast<std::size_t>(me)].life <= def.params.etb_pay_life_to_untap
+        || !lifechange::CanPay(s, me, def.params.etb_pay_life_to_untap)) { return false; }
+    for (const Permanent& p : s.battlefield) { if (OffMainLibrarySearchSource(s, p, me)) { return true; } }
+    return false;
+}
 inline void ResolveBurgeoningTriggers(GameState& state)
 {
     if (!state.deck_has_crossing_land_put) { return; }
@@ -65793,7 +65817,7 @@ inline void ResolveBurgeoningTriggers(GameState& state)
         if (state.won_by_effect) { return; }
         const bool redeploy_only = responded >= 0 && !(g_play_dig_chooser && !g_tap_speculating)
             && ResolveProvider(state).OffMainMazeRedeployForced(state, me);
-        struct Opt { int number; const CardDefinition* def; int pin; };
+        struct Opt { int number; const CardDefinition* def; int pin; bool shock_untap = false; };
         std::vector<Opt> opts;
         std::vector<Card> human_cards;
         std::vector<std::string> seen;
@@ -65811,6 +65835,7 @@ inline void ResolveBurgeoningTriggers(GameState& state)
             seen.push_back(c.m_name.str());
             human_cards.push_back(c);
             for (int pin : CrossingLandEntryPins(state, me, *d)) { opts.push_back(Opt{ c.m_number, d, pin }); }
+            if (OffMainShockUntapOffered(state, me, *d)) { opts.push_back(Opt{ c.m_number, d, -1, true }); }
         }
         // The idle-trigger fold (above): after an idle trigger, drop the puts whose "put first, then idle" twin exists.
         bool idle_folded = false;
@@ -65833,13 +65858,16 @@ inline void ResolveBurgeoningTriggers(GameState& state)
             prev_idle = responded < 0;
             if (idle_folded) { continue; }   // every put folded: this trigger is idle too
             if (MazeOffMainRespondLever() && state.deck_has_crossing_land_put) { continue; }
+            if (state.deck_has_library_search_cast) { break; }   // an earlier trigger's put still opens the window below
             return;
         }
         const int width = static_cast<int>(opts.size()) + (redeploy_only ? 0 : 1);   // + "none" (P6: none withheld)
         int k = TakeCrossingLandRank(state, width);
         int number = -1, pin = -1;
         const CardDefinition* def = nullptr;
-        if (k < static_cast<int>(opts.size())) { number = opts[k].number; def = opts[k].def; pin = opts[k].pin; }
+        bool shock_untap = false;
+        if (k < static_cast<int>(opts.size()))
+        { number = opts[k].number; def = opts[k].def; pin = opts[k].pin; shock_untap = opts[k].shock_untap; }
         if (g_play_dig_chooser && !g_tap_speculating)
         {
             std::vector<int> legal;
@@ -65876,12 +65904,16 @@ inline void ResolveBurgeoningTriggers(GameState& state)
         { EmitPlayEvent(state.turn_number, "land", "Burgeoning puts " + def->card.m_name.str()); }
         LandEntryNoFloatScope no_float;
         LandEntryPinScope pin_scope(pin);
-        EnterLand(state, *def, number, /*resolve_full_etb=*/true, /*fire_landfall=*/true, LandEntryTap::Natural, me);
+        const LandEntryTap entry = shock_untap && ApplyLandUntapPayment(state, *def, me) ? LandEntryTap::PreDecidedUntapped
+                                                                                         : LandEntryTap::Natural;
+        EnterLand(state, *def, number, /*resolve_full_etb=*/true, /*fire_landfall=*/true, entry, me);
         ++puts_made;
     }
     // P6: after a put the board is one our main phase never saw -- the off-main win, then the searched bank.
     if (puts_made > 0 && MazeOffMainBankLever() && !TryOffMainAltWinActivation(state))
     { MazeOffMainBank(state, "after a Burgeoning put"); }
+    // Panglacial Wurm: the put can be the fetchland, or the last land a Krosan Verge's search lacked.
+    if (puts_made > 0 && state.deck_has_library_search_cast && !state.won_by_effect) { LibrarySearchOffMainBank(state); }
 }
 
 // ---- MAZE'S END: THE OFF-MAIN WIN (sweep 61001 gi8; F1 defect 4) --------------------------------------------

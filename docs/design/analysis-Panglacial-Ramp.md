@@ -13,7 +13,7 @@ the Deathless, with Panglacial Wurms cast from the library during a search. The 
 | Farewell, Merciless Eviction | One shared resolver, one cast variant per legal set of modes, both players affected. |
 | Kodama's Reach, Indatha Triome | Cultivate's and the other Triomes' existing parameters. |
 | Routing | `PanglacialRampProvider`, first in the chain, on Wake's and Debt's own parameters. |
-| Burgeoning + shock land | Provider decision, not a general rule: during the opponent's turn the land enters tapped and no life is paid. It untaps before this deck can use it. A deck with instants or off-turn abilities would want it untapped, so every other deck keeps paying. Revisit if a Wurm cast on the opponent's turn is ever modelled. |
+| Burgeoning + shock land | Provider decision, not a general rule: during the opponent's turn the land enters tapped and no life is paid. It untaps before this deck can use it, except for a search that casts a Panglacial Wurm on that turn: while a search land is untapped the untapped entry is a searched option of the put. A deck with instants or off-turn abilities would want it untapped, so every other deck keeps paying. |
 | Debt at X = 0 | Not offered to the search (it does nothing); every X from 1 up to the smallest lethal X is searched. |
 
 ## Waiting for the user (current default in brackets)
@@ -30,7 +30,10 @@ the Deathless, with Panglacial Wurms cast from the library during a search. The 
 - Farewell and Merciless Eviction are never cast by the AI. The simulated opponent has nothing worth exiling, and they
   would exile our own permanents. The simulator therefore undervalues them: a list screen that cuts them will look
   better than it is.
-- No ability is activated on the opponent's turn (fetchlands, Krosan Verge).
+- On the opponent's turn a fetchland or Krosan Verge is activated only right after a Burgeoning put, and only to cast at
+  least one Panglacial Wurm during the search (`LibrarySearchOffMainBank`, searched; human play is asked). A plain crack on
+  that turn is not offered. A fetchland already in play is cracked at our own end step unless `MTG_PANGLACIAL_CARRY_FETCH`
+  (default off) keeps it.
 - Cultivate and Kodama's Reach are not folded as twins, because "Arcane" is part of a card's identity. This costs search
   time only.
 - Arbor Elf style untappers together with Wake would still project the extra mana as any colour. No list holds both.

@@ -1,0 +1,52 @@
+{
+  "_comment": "Six lands and a Heath, with MTG_PANGLACIAL_CARRY_FETCH: the Heath is kept past our end step, Burgeoning's Forest is the seventh mana on the opponent's turn, the Wurm attacks on turn 4.",
+  "env": {
+    "MTG_PANGLACIAL_CARRY_FETCH": "1"
+  },
+  "deck": "decks/Panglacial Ramp/Panglacial Ramp.cod",
+  "turn": 3,
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 9,
+  "resume_at": "main1",
+  "lands_played_this_turn": 1,
+  "battlefield": [
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Windswept Heath"
+    },
+    {
+      "name": "Burgeoning"
+    }
+  ],
+  "hand": [
+    "Forest"
+  ],
+  "library_top": [
+    "Forest",
+    "Panglacial Wurm"
+  ],
+  "library_filler": "Forest",
+  "library_size": 30,
+  "depth": 3,
+  "budget_ms": 0,
+  "max_turns": 8,
+  "expect_win_turn": 4
+}

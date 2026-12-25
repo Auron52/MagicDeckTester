@@ -356,6 +356,78 @@ TEST_CASE("Panglacial Wurm: human play is asked during the search, once per copy
     g_play_dig_chooser = saved;
 }
 
+TEST_CASE("Panglacial Wurm: a fetchland Burgeoning puts on the opponent's turn may cast it, and may be declined")
+{
+    GameState s = PwBoard(7, {"Burgeoning"}, {kHeath});
+    GameState playout = s, decline = s, cast = s, six = PwBoard(6, {"Burgeoning"}, {kHeath});
+    const PassiveOpponentTurnScope opponents_turn;      // where ResolvePassiveOpponentLandTurn calls it
+    ResolveBurgeoningTriggers(playout);                 // unpinned: the put happens, nothing is cast
+    CHECK(PwCount(playout, kHeath) == 1);
+    CHECK(PwCount(playout, kWurm) == 0);
+    decline.scripted_crossing_lands = 0;                // {put Heath, decline}
+    ResolveBurgeoningTriggers(decline);
+    CHECK(PwCount(decline, kWurm) == 0);
+    cast.scripted_crossing_lands = 1ll << kCrossingLandPinBits;   // {put Heath, crack it}; one copy, the front land
+    ResolveBurgeoningTriggers(cast);
+    CHECK(PwCount(cast, kWurm) == 1);
+    CHECK(PwCount(cast, kHeath) == 0);
+    CHECK(cast.players[0].life == 19);
+    CHECK(cast.search_count == s.search_count + 1);
+    CrossingLandProbe pr;                               // six other lands: the only question is the put itself
+    t_crossing_land_probe = &pr;
+    ResolveBurgeoningTriggers(six);
+    t_crossing_land_probe = nullptr;
+    CHECK(pr.n == 1);
+    CHECK(PwCount(six, kWurm) == 0);
+    GameState none = PwBoard(7, {"Burgeoning", kHeath});   // no put, no question
+    CrossingLandProbe pr2;
+    t_crossing_land_probe = &pr2;
+    ResolveBurgeoningTriggers(none);
+    t_crossing_land_probe = nullptr;
+    CHECK(pr2.n == 0);
+}
+
+TEST_CASE("Panglacial Wurm: a shock land Burgeoning puts may enter untapped only when a search could use it")
+{
+    GameState s = PwBoard(8, {kVerge, "Burgeoning"}, {"Temple Garden"});
+    const PassiveOpponentTurnScope opponents_turn;                  // the provider's tapped default is for that turn
+    auto run = [](GameState b, std::int64_t pin) { b.scripted_crossing_lands = pin; ResolveBurgeoningTriggers(b); return b; };
+    const GameState tapped = run(s, 0);                             // rank 0: the provider's tapped entry, no question after
+    CHECK(PwCount(tapped, kWurm) == 0);
+    CHECK(tapped.players[0].life == 20);
+    // rank 1: untapped (2 life); then {decline, Verge} = Verge, one copy, its front pair: {2} + {5}{G}{G} on nine lands
+    const GameState cast = run(s, 1ll | (1ll << kCrossingLandPinBits));
+    CHECK(PwCount(cast, kWurm) == 1);
+    CHECK(PwCount(cast, kVerge) == 0);
+    CHECK(cast.players[0].life == 18);
+    auto width0 = [](GameState b)
+    {
+        CrossingLandProbe pr;
+        t_crossing_land_probe = &pr;
+        ResolveBurgeoningTriggers(b);
+        t_crossing_land_probe = nullptr;
+        return pr.size[0];
+    };
+    CHECK(width0(s) == 3);                                                          // tapped, untapped, none
+    CHECK(width0(PwBoard(8, {"Burgeoning"}, {"Temple Garden"})) == 2);              // no search land
+    CHECK(width0(PwBoard(8, {kVerge, "Burgeoning"}, {"Temple Garden"}, 0)) == 2);   // no Wurm
+}
+
+TEST_CASE("Panglacial Wurm: a shock land played on our turn keeps its mana when a Burgeoning put can still complete a Wurm")
+{
+    // Five Forests, a Temple Garden to play: six mana this turn, one short of the Wurm, so the 2 life buys nothing...
+    const CardDefinition& garden = PwDef("Temple Garden");
+    GameState s = PwBoard(5, {"Burgeoning"}, {"Temple Garden", "Forest", kHeath});
+    s.opponent_plays_lands = false;
+    CHECK_FALSE(PwProv().LandEntersUntapped(s, garden, true));
+    // ...unless the opponent's land play lets Burgeoning put a seventh source beside it.
+    s.opponent_plays_lands = true;
+    CHECK(PwProv().LandEntersUntapped(s, garden, true));
+    GameState far = PwBoard(4, {"Burgeoning"}, {"Temple Garden", "Forest", kHeath});   // five and one: still short
+    far.opponent_plays_lands = true;
+    CHECK_FALSE(PwProv().LandEntersUntapped(far, garden, true));
+}
+
 TEST_CASE("Panglacial Wurm: a cleared deck stamp turns every part of it off")
 {
     GameState s = PwBoard(14, {kHeath}, {kCult}, 2);
