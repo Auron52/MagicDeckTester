@@ -345,6 +345,99 @@ inline HandSides CountHandSides(const std::vector<Card>& hand, int skip = -1)
     return h;
 }
 
+// ---- IONA, SHIELD OF EMERIA: "Your opponents can't cast spells of the chosen color." (Wild Pair; USER 2026-12-25) ----
+// USER, VERBATIM: "Actually I disagree on Iona. I think we need to model her blocking the opponents cards of a particular
+// colour. If that locks them fully, then it is a true lock." and then "For Iona I don't think we need to search her
+// colour. You can choose the best one against the opponent based on cards in their deck and call it a day. Anything else
+// is clairvoyance and okay to skip."
+// THE PICK is therefore ONE colour, a pure function of the dealt opponent DECKLIST(S) -- never of the hand, the library
+// order or the board (that would be clairvoyance): the colour that blocks the most NONLAND copies in the list (a
+// multicoloured card counts for each of its colours, CR 105.2; a colourless card for none; a card the database does not
+// know counts for none), ties W, U, B, R, G. 2HG: both heads' lists summed (Iona stops every opponent). Since the lists are
+// fixed for the game, the pick is the same whenever an Iona enters: nothing is stored, searched, or folded. -1 = no pick
+// (no dealt pool list: the fixed list never reaches the lock, LockHolds needs opponent_plays_lands).
+inline const std::array<int, 5>& NonlandColourCopies(std::size_t slot)
+{
+    static const std::vector<std::array<int, 5>> kCounts = [] {
+        std::vector<std::array<int, 5>> out;
+        for (const DeckSpec& spec : Pool())
+        {
+            std::array<int, 5> n{};
+            for (const std::pair<const char*, int>& e : spec.cards)
+            {
+                const CardDefinition* d = CardDatabase::Instance().Lookup(std::string(e.first));
+                if (d == nullptr || d->card.IsLand()) { continue; }
+                for (int k = 0; k < 5; ++k)
+                { if (d->card.HasColor(static_cast<Color>(k))) { n[static_cast<std::size_t>(k)] += e.second; } }
+            }
+            out.push_back(n);
+        }
+        return out;
+    }();
+    static const std::array<int, 5> kNone{};
+    return slot < kCounts.size() ? kCounts[slot] : kNone;
+}
+inline int OpponentCastBlockPickColor(const GameState& state)
+{
+    if (!state.opponent_plays_lands) { return -1; }
+    std::array<int, 5> n = NonlandColourCopies(state.opponent_slot);
+    if (HasSecondHead(state))
+    {
+        const std::array<int, 5>& m = NonlandColourCopies(state.opponent2_slot);
+        for (std::size_t k = 0; k < 5; ++k) { n[k] += m[k]; }
+    }
+    int best = 0;
+    for (int k = 1; k < 5; ++k) { if (n[static_cast<std::size_t>(k)] > n[static_cast<std::size_t>(best)]) { best = k; } }
+    return best;
+}
+// The colour mask (Card::Bit) the opponent cannot cast RIGHT NOW: the pick while WE control a permanent with
+// opponents_cant_cast_chosen_color (Iona), else 0. Read only where the free-turn rule asks what the opponent could cast.
+inline std::uint32_t OpponentCastBlockedMask(const GameState& state)
+{
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != 0 || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || !d->params.opponents_cant_cast_chosen_color) { continue; }
+        const int k = OpponentCastBlockPickColor(state);
+        return k >= 0 ? Card::Bit(static_cast<Color>(k)) : 0u;
+    }
+    return 0u;
+}
+// The mask a deck MAY impose this game: the pick whenever the deck holds such a card at all
+// (GameState::deck_has_opp_cast_color_block), whether or not it is on the battlefield yet -- for the reachable-lock
+// certificate, which must hold for the rest of our turn (an Iona cast later this turn blocks the colour by the time the
+// opponent's turn ends). Conservative: it can only remove nonlands from the certificate's evidence.
+inline std::uint32_t OpponentCastMayBlockMask(const GameState& state)
+{
+    if (!state.deck_has_opp_cast_color_block) { return 0u; }
+    const int k = OpponentCastBlockPickColor(state);
+    return k >= 0 ? Card::Bit(static_cast<Color>(k)) : 0u;
+}
+// Is this opponent card's (front-face) spell blocked by `mask`? A land front never is (playing a land is not casting).
+inline bool CastBlockedBy(const CardDefinition* d, std::uint32_t mask)
+{
+    return mask != 0 && d != nullptr && !d->card.IsLand() && (d->card.m_color_mask & mask) != 0;
+}
+// CountHandSides under a cast block: a plain nonland the block stops is not a castable nonland (it is left out); a
+// spell//land MDFC whose spell face is blocked can still be PLAYED as its land face, so it counts as a land. mask 0 ==
+// CountHandSides exactly.
+inline HandSides CountHandSidesUnderBlock(const std::vector<Card>& hand, std::uint32_t mask)
+{
+    if (mask == 0) { return CountHandSides(hand); }
+    HandSides h;
+    int mdfcs = 0;
+    for (const Card& c : hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (IsSpellLandMdfc(d)) { if (CastBlockedBy(d, mask)) { ++h.lands; } else { ++mdfcs; } }
+        else if (HandCardIsLandFront(c)) { ++h.lands; }
+        else if (!CastBlockedBy(d, mask)) { ++h.nonlands; }
+    }
+    for (; mdfcs > 0; --mdfcs) { if (h.lands < h.nonlands) { ++h.lands; } else { ++h.nonlands; } }
+    return h;
+}
+
 // THE FREE-TURN FAIRNESS CHECKS' MANA (core/FreeTurns.h SireDeployablePermanent; AnnihilatorWouldKeepPermanent below).
 // One head's lands on the battlefield (its card-number band; a land token counts, a land is a land) and, per colour,
 // how many of them produce it. A card is castable with that when its mana value <= the land count and each coloured
@@ -389,13 +482,14 @@ inline bool AnnihilatorWouldKeepPermanent(const GameState& state, int total, int
     { if (defender_head == 0 ? p.controller_index == 1 : HeadControls(p,defender_head)) { ++real; } }
     if (real > total) { return false; }   // it keeps a real permanent: the lock check reads the board as usual
     int virt = 0;
+    const std::uint32_t block = OpponentCastBlockedMask(state);   // Iona: a blocked colour could not have been cast
     auto count_hand = [&](const std::vector<Card>& hand, int head) {
         const HeadMana m = HeadManaOf(state, head);
         for (const Card& c : hand)
         {
             const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
             if (d == nullptr || d->card.IsLand() || !d->card.IsPermanentCard()) { continue; }
-            if (CastableWith(d, m)) { ++virt; }
+            if (CastableWith(d, m) && !CastBlockedBy(d, block)) { ++virt; }
         }
     };
     if (defender_head == 0 || defender_head == 1) { count_hand(state.players[1].hand, 1); }

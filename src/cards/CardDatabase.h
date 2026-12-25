@@ -4381,6 +4381,16 @@ struct CardParams
     // GAINS the difference at the same time (CR 119.5) -- one gain event each through the ordinary gain paths; nobody
     // loses life. 2HG: the opponent team's shared total is one players[] entry (the printed team ruling). false = inert.
     bool etb_each_player_life_becomes_highest = false;
+    // Iona, Shield of Emeria (Wild Pair; USER 2026-12-25): "As Iona enters, choose a color. Your opponents can't cast spells
+    // of the chosen color." NO searched choice (USER: "For Iona I don't think we need to search her colour. You can choose
+    // the best one against the opponent based on cards in their deck and call it a day. Anything else is clairvoyance and
+    // okay to skip."): the colour is ONE deterministic pick from the dealt opponent DECKLIST(S) -- the colour that blocks
+    // the most nonland copies (a multicoloured card counts for each of its colours; ties W, U, B, R, G) --
+    // opponentdeck::OpponentCastBlockPickColor. The passive opponent never casts, so the one reader is the free-turn lock
+    // (core/FreeTurns.h): under an Iona we control, the opponent's nonland hand cards of that colour are not castable
+    // and do not keep it out of the lock (USER: "If that locks them fully, then it is a true lock."). Also in
+    // DeckMayLockOpponent's trait list and the Sire / annihilator fairness checks. false = inert.
+    bool opponents_cant_cast_chosen_color = false;
     // Elderscale Wurm's ONGOING floor (Wild Pair B2, 2026-12-25): "As long as you have 7 or more life, damage that would
     // reduce your life total to less than 7 reduces it to 7 instead." Applied to its CONTROLLER at every routed
     // damage-to-a-player site through dmgev::ReplacePlayerDamage (core/DamageEvents.h), AFTER any prevention (the

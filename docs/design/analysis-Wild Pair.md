@@ -69,7 +69,7 @@ now." "(until the others are done in which case we should continue with it)"
 | Subterranean Hangar | 1 | Rushwood Grove entry with B (data only) | B1 | implemented (`1fa630227`) |
 | Ashen Rider | 2-3 | `etb_exile_target_permanent` + `dies_exile_target_permanent` on Ulamog's cast-trigger target machinery generalised to enter/dies, protection+shroud aware, per-instance rank digits; add to `DeckMayLockOpponent` | B4 | DONE (`ba0b4ac7b`; viewer `b98d6eea7`; brackets `ba612f987`; tests `79245742f`): pending-queue records `kPendingEtbExile` / `kPendingDiesExile` -> `FireExileTargetPermanentTrigger` (both worlds; every entry route + death); legality `CastTriggerPermanentTargetLegal(..., source)` (shroud, hexproof, colour / everything / card-type protection; LKI on death); WHICH target = champion pin stream (Wild Pair puts searched; NOT the ctt digit axis, which cannot cover puts); provider ORDER only (base: opponent first); `DeckMayLockOpponent` + `CardCanEndOwnEnchantment`; viewer board-click `target` |
 | Griselbrand | 2-3 | `PermAbilityMode::PayLifeDraw` (7/7), no tap/mana, breakpoint site 10 like ActivatedDig; arms `life_cost_live`; fold: never activate at exactly 7 life (certain loss) | B2 | DONE (`fd165c8a9`, tests `5340ea1cd`, syntax-checked only): PayLifeDraw + 2 sound folds (suicide, deck-out), site 9/10, own death armed, post-combat main (PROVISIONAL) |
-| Iona, Shield of Emeria | 1 | colour choice + restriction inert (opponent never casts); empty params; viewer not surfaced (all options equivalent) | B1 | implemented (`1fa630227`) |
+| Iona, Shield of Emeria | 2 | USER (a): `opponents_cant_cast_chosen_color`; colour = ONE pick from the opponent's DECKLIST (most nonland copies blocked, ties WUBRG; no search); under her the opponent's nonland hand cards of that colour are uncastable for the free-turn lock, the Sire / annihilator fairness checks, and (deck-wide) the reach certificate | (a) | DONE (see the (a) ruling entry; syntax-checked only) |
 | Gisela, Blade of Goldnight | 2-3 | `damage_to_opponents_doubled` + `damage_to_self_prevent_half` via a `DamageEvents.h` helper at both combat loops, the projection, the Tomb sites; deck flag | B2 | DONE (`fd165c8a9`, tests `5340ea1cd`): `dmgev::ReplacePlayerDamage` funnel, deck stamp `deck_has_damage_replacement`; combat x2 before lifelink + projection; own-damage halving at every pain site; permanent clauses + noncombat-to-opponent unrouted (PROVISIONAL) |
 | Arbiter of Knollridge | 2 | `etb_each_player_life_becomes_highest` beside `etb_life_floor` (gain-only for whoever is lower: `GainLife` / `OpponentGainsLife`); GoldFishRunner life-reader lists | B1 | implemented (`25ccc0737`), tests written |
 | Serra's Emissary | 3 | `etb_choose_card_type_protection`; `Permanent::chosen_card_type`; engine folds unobservable types; Land prevents Ancient Tomb damage (`EffectiveTapSelfDamage`); Creature blocks our creature-source targeting; NEW viewer type `choose_card_type` | B4 | DONE (`ba0b4ac7b`; viewer `b98d6eea7`; brackets `ba612f987`; tests `79245742f`): `Permanent::chosen_card_type_p1` (4 bits, folded into every key); `ChooseCardTypeProtection` in the enter cascade (both worlds, every entry route) on the champion pin stream; engine menu = observed types + one inert representative (`TypeProtectionEngineMenu`, sound fold); `WildPairProvider::CardTypeProtectionOrder` = Land first, inert rep dropped under Land (sound weak dominance); Land -> `EffectiveTapSelfDamage` 0 (not a life payment); Creature -> Rhonas pump / Rider exile illegal on our creatures; viewer `choose_card_type` (all nine types) |
@@ -84,7 +84,7 @@ now." "(until the others are done in which case we should continue with it)"
 | Phyrexian Dreadnought | which creatures to sacrifice (or sacrifice it) | A | existing `sacrifice` board click, once per victim (B3: the USER board-pick rule for sacrifice overrides the planned `dragon` multi-pick) |
 | Ashen Rider | exile target permanent (enter and dies) | A | existing board-click `target` (B4 DONE; DECISIONS.md reuse row; manifest `etb_exile_target_permanent` / `dies_exile_target_permanent` -> `target`) |
 | Serra's Emissary | choose a card type | **B** | NEW `choose_card_type` (B4 DONE): `g_play_card_type_chooser` (+ RevealLogPause / ComboOffApplyPause save-null-restore), `WriteCardTypeDecisionJson` + RunClaudePlay chooser (main.cpp), `chooseCardTypePanelHtml` modal (index.html), DECISIONS.md row, manifest `etb_choose_card_type_protection` -> `choose_card_type`; all nine types offered |
-| Iona | choose a colour | inert | not surfaced (every colour equivalent; opponent never casts) -- disclosed |
+| Iona | choose a colour | none (USER: not searched) | not asked; an information play event names the picked colour when she enters (`FireOwnEtbTriggersBody`) |
 | Rhonas | pump target | A | Nylea route (`target`) |
 | Griselbrand | activate (pay 7, draw 7) | A | board activation; needs `PermAbilityLabelFor` label |
 | Enlightened Tutor / Sterling Grove | tutor target | A | plan variants (`tutor_target`), default TutorCandidates returns all |
@@ -131,7 +131,7 @@ now." "(until the others are done in which case we should continue with it)"
 1. Wild Pair: no priority window between trigger and resolution (Rhonas pump in response) -- provably inert
    for this list (no total = entrant + 2).
 2. Dreadnought/Wild Pair trigger order not offered to the human (other order never better).
-3. Iona colour choice not surfaced in the viewer (inert).
+3. ~~Iona colour choice not surfaced in the viewer (inert).~~ SUPERSEDED by USER (a): modelled as a deterministic pick.
 4. Gisela: noncombat damage sites to the opponent not routed (no such source in this list).
 5. Storage activation amount = PlanExact (default taken).
 6. Griselbrand/Dreadnought restricted second main ON (default taken).
@@ -498,6 +498,27 @@ test_wildpair_b2.cpp, test_wildpair_b6b.cpp.
     need to search her colour. You can choose the best one against the opponent based on cards in their deck and call it a
     day. Anything else is clairvoyance and okay to skip." -> ONE provider pick from the opponent's DECKLIST composition (no
     search branch), and the free-turn lock treats the opponent's nonland hand cards of that colour as uncastable.
+    **DONE** (no flag: a rules model the USER asked for, not a lever):
+    * THE PICK `opponentdeck::OpponentCastBlockPickColor` (`OpponentDeck.h`): the colour with the most NONLAND copies in the
+      dealt pool list (multicolour counts for each colour, colourless for none, ties W>U>B>R>G; 2HG sums both lists). A pure
+      function of the decklist, so nothing is stored, searched or folded, and the hand is never read for it. Offline count
+      over the 50-list pool: G 15, W 12, R 12, U 8, B 3.
+    * THE LOCK (`FreeTurns.h` HeadLocked): `CountHandSidesUnderBlock(hand, OpponentCastBlockedMask(state))` -- under an Iona
+      WE control a nonland of her colour does not count; a blocked spell//land MDFC counts as its land face. So an opponent
+      with lands whose hand holds only her colour, and no creature, is LOCKED (a true lock).
+    * THE REACH CERTIFICATE (`FreeTurnMayFollow`, MTG_FREE_TURN_REACH): a nonland of the picked colour is no longer evidence
+      of "holds a nonland" whenever the deck HOLDS an Iona (new deck stamp `GameState::deck_has_opp_cast_color_block`, in
+      padding -- sizeof guard re-checked by `-fsyntax-only`), on the battlefield or not: an Iona cast later this turn blocks
+      it by the end of the opponent's turn. Sound (it only removes evidence); costs search where it stands down more.
+    * Sire of Insanity / annihilator fairness checks skip a blocked card (inert for this list; correct for any future deck).
+    * `DeckMayLockOpponent` lists the param (Wild Pair already had the trait via Ashen Rider). `DeckLockNeedsLandStrip`
+      unchanged (Iona touches no hand or library).
+    * Viewer: NOT asked (USER: not searched); an information play event names the pick when she enters.
+    * NOT modelled (disclosed in the card note): scheduled opponent creature SPAWNS are not colour-filtered -- they are not
+      cards of the list.
+    * Other decks: every mask is 0 without an Iona, so byte-identical by construction.
+    * Tests: `test/unit/test_wildpair_rulings.cpp` (pick maximal + WUBRG ties over all 50 lists, mask only with Iona,
+      lock with/without Iona, a white card or a creature defeats it, certificate with/without the stamp, the trait).
   * (b) Wild Pair find-nothing: "I presume you meant that 'find nothing' is not offered to the search." -> verify in code.
   * (c) Dreadnought: "Dreadnoughts should only sacrifice other Dreadnoughts off Wild Pair. It should be pruned in casting because
     it is literally strictly worse in Goldfish. (the creatures you sacrifice are at least 12 power)" -> provider prunes.

@@ -764,6 +764,12 @@ bool GoldFishRunner::DeckTouchesOpponentZones(const Decklist& deck, bool library
 //        exile -- Wild Pair B4: "exile target permanent" removes a land just as Ulamog's destroy does).
 //        The lock test itself is unchanged: a turn the opponent ends with a land is never free.
 //        (White Orchid Phantom stays OUT for its own reason above: the opponent's land count never falls.)
+//   IN   opponents_cant_cast_chosen_color (Iona, Shield of Emeria; Wild Pair, USER 2026-12-25: "I think we need to
+//        model her blocking the opponents cards of a particular colour. If that locks them fully, then it is a true
+//        lock."): under her the opponent's nonland hand cards of the picked colour are not castable
+//        (FreeTurns.h HeadLocked), so against a list whose nonlands are all that colour she empties its castable hand.
+//        She touches neither the opponent's hand nor its library, so DeckLockNeedsLandStrip is unchanged; the
+//        reachable-lock certificate discounts the picked colour instead (deck_has_opp_cast_color_block).
 // MAIN, plus the SIDEBOARD only when a main-deck wish can fetch from it (DeckWishesFromSideboard): an unreachable
 // sideboard card never resolves (Vampires holds Worldfire in a wishless sideboard). A deck this misses still
 // receives the credit in play (the lock check is general, USER 2026-11-21); only the search's turn-edge prunes stay
@@ -787,7 +793,8 @@ bool GoldFishRunner::DeckMayLockOpponent(const Decklist& deck)
                 || (sire_in && p.endstep_each_player_discards_hand)
                 || p.etb_destroy_artifact_enchantment_land || p.sac_outlet_destroy_nonbasic_land
                 || p.saga_ch3_gain_control_opp_permanent || p.cast_trigger_destroy_target_permanents > 0
-                || p.etb_exile_target_permanent > 0 || p.dies_exile_target_permanent > 0)   // Ashen Rider (B4)
+                || p.etb_exile_target_permanent > 0 || p.dies_exile_target_permanent > 0    // Ashen Rider (B4)
+                || p.opponents_cant_cast_chosen_color)                                        // Iona (Wild Pair)
             { return true; }
         }
         return false;
@@ -1692,6 +1699,17 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
     // exactly as for an extra-turn deck. FALSE for every deck while the flag is off (byte-identical).
     state.deck_has_free_turn = FreeTurnsOn() && DeckMayLockOpponent(deck);
     state.deck_free_turn_hand_intact = state.deck_has_free_turn && DeckLockNeedsLandStrip(deck);
+    state.deck_has_opp_cast_color_block = [&deck]{   // Iona (Wild Pair): main deck + the sideboard a wish reaches
+        auto has = [](const std::vector<Card>& zone) {
+            for (const Card& c : zone)
+            {
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+                if (d != nullptr && d->params.opponents_cant_cast_chosen_color) { return true; }
+            }
+            return false;
+        };
+        return has(deck.mainboard) || (DeckWishesFromSideboard(deck) && has(deck.sideboard));
+    }();
     state.deck_has_prophets = [&deck]{
         for (const Card& c : deck.mainboard)
         {
@@ -2993,6 +3011,7 @@ void GoldFishRunner::StampReachableOpponentRules(GameState& state, const Decklis
                                                        rules.deck_endstep_lifegain_max_threshold);
     state.deck_life_inert = state.deck_life_inert && rules.deck_life_inert;
     state.deck_free_turn_hand_intact = state.deck_free_turn_hand_intact && rules.deck_free_turn_hand_intact;
+    state.deck_has_opp_cast_color_block = state.deck_has_opp_cast_color_block || rules.deck_has_opp_cast_color_block;
     state.dmg_events_armed = state.dmg_events_armed || rules.dmg_events_armed;
     state.reflect_armed = state.reflect_armed || rules.reflect_armed;
     state.own_death_live = state.own_death_live || rules.own_death_live;

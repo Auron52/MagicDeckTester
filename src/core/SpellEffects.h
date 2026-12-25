@@ -17471,6 +17471,20 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     // applies exactly as to any other gain. Our gain is checked against the lock snapshot taken before either
     // change. Nobody loses life (the player at the highest total gains 0 -- not an event). 2HG: the opponent team's
     // shared total is players[1], so "each team becomes the highest team total" is exactly the printed team ruling.
+    // IONA (Wild Pair, USER 2026-12-25): the colour is ONE deterministic pick from the opponent's decklist
+    // (opponentdeck::OpponentCastBlockPickColor) -- nothing is chosen, stored or searched here; the viewer sees it as an
+    // information line. Its only reader is the free-turn lock (FreeTurns.h HeadLocked).
+    if (p.opponents_cant_cast_chosen_color && g_play_event_sink && !g_tap_speculating && controller == 0)
+    {
+        static const char* kColourNames[5] = { "white", "blue", "black", "red", "green" };
+        const int k = opponentdeck::OpponentCastBlockPickColor(state);
+        EmitPlayEvent(state.turn_number, "trigger",
+                      def->card.m_name.str() + (k >= 0
+                          ? std::string(" -- chose ") + kColourNames[k]
+                            + " (the colour with the most nonland cards in the opponent's list): the opponent can't cast "
+                            + kColourNames[k] + " spells"
+                          : std::string(" -- chose a colour (no dealt opponent list: nothing to block)")));
+    }
     if (p.etb_each_player_life_becomes_highest)
     {
         const int opp       = 1 - controller;

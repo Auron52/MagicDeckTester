@@ -123,6 +123,9 @@ static bool BpPutLandReaderFromJson(const json& entry, bool& mana_reader)
         "etb_created_token_subtypes", "etb_created_token_toughness", "created_token_color", "etb_opp_creates_tokens",
         "ltb_return_creatures", "ltb_return_max_power", "evoke_cost", "etb_choose_color", "chosen_color_pump_power",
         "chosen_color_pump_tough",
+        // Iona (Wild Pair, 2026-12-25): reads only the opponent's DECKLIST and hand (the free-turn lock), never our lands;
+        // moves no card; no activation (reviewed against FreeTurns.h HeadLocked / OpponentCastBlockedMask).
+        "opponents_cant_cast_chosen_color",
         // upkeep-only effects: they resolve before our main phase, never inside it
         "cumulative_upkeep_opp_token", "upkeep_token_power", "upkeep_token_subtypes", "upkeep_token_toughness",
         "upkeep_sac_tutor_creatures", "upkeep_sac_tutor_opp_min",
@@ -3064,6 +3067,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     // --- StompySurprise (mono-green elf ramp) ---
     p.etb_life_floor               = params.value("etb_life_floor", 0);
     p.etb_each_player_life_becomes_highest = params.value("etb_each_player_life_becomes_highest", false);
+    p.opponents_cant_cast_chosen_color = params.value("opponents_cant_cast_chosen_color", false);   // Iona (Wild Pair)
     p.damage_life_floor            = params.value("damage_life_floor", 0);              // Elderscale Wurm (Wild Pair B2)
     p.damage_to_opponents_doubled  = params.value("damage_to_opponents_doubled", false); // Gisela (Wild Pair B2)
     p.damage_to_self_prevent_half  = params.value("damage_to_self_prevent_half", false); // Gisela (Wild Pair B2)

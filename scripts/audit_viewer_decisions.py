@@ -1349,6 +1349,8 @@ INERT_PARAMS = {
     "target_pump_excludes_self": "Rhonas's 'another target creature' -- a target-legality filter on the target_pump_cost activation (main_phase); no choice of its own",
     # Wild Pair B4 (2026-12-25) -- B1's Arbiter param, classified here. Provisional; collect the Stage-6 user sign-off.
     "etb_each_player_life_becomes_highest": "Arbiter of Knollridge's 'each player's life total becomes the highest life total among all players' -- automatic ETB life set, no choice",
+    # Wild Pair (a) (2026-12-25) -- Iona. USER: "For Iona I don't think we need to search her colour. You can choose the best one against the opponent based on cards in their deck and call it a day."
+    "opponents_cant_cast_chosen_color": "Iona's colour -- ONE deterministic pick from the opponent's DECKLIST (USER 2026-12-25: not searched, not asked); shown to the viewer as an information line; read only by the free-turn lock",
     # Cantrips automatic effects/metadata; provisional Stage-6 classification.
     "cast_token_keywords": "fixed keywords of the mandatory cast-created token, no choice",
     "cast_token_name": "fixed token display name, no choice",
