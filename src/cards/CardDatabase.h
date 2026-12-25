@@ -3462,6 +3462,14 @@ struct CardParams
     // age_counters tokens using the shared upkeep_token_* spec. Pay-vs-sacrifice is a
     // disclosed auto-decision, not a surfaced choice.
     bool cumulative_upkeep_opp_token = false;
+    // P21: Braid of Fire ("Cumulative upkeep--Add {R}."): the OTHER cumulative-upkeep payload. Colour letters from
+    // WUBRGC, one unit of EACH letter per age counter ("R" = one {R} per counter), added to the active player's
+    // floating pool when the upkeep is paid. Paying only adds mana (no mana burn; a sacrifice only loses future
+    // mana), so it is always paid -- a sound dominance fold, never a surfaced choice. The mana exists only inside the
+    // upkeep STEP: the own-upkeep instant window (ai/UpkeepWindow.h) can spend it, then the pool empties (CR 500.4).
+    // Run by the shared cumulative-upkeep loop (PerformUpkeepCumulativeGifts, both worlds). Empty = not this payload;
+    // a card carries at most one of this and cumulative_upkeep_opp_token (loader check).
+    std::string cumulative_upkeep_add_mana;
     // Defense of the Heart: "At the beginning of your upkeep, if an opponent controls three
     // or more creatures, sacrifice this enchantment, search your library for up to two
     // creature cards, put those cards onto the battlefield, then shuffle."
