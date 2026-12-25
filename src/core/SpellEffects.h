@@ -27828,6 +27828,21 @@ struct DestroyedTogether
 // keeps every permanent this holds for, and the Force of Vigor target-set fold (DestroyTargetSpared) reads the SAME
 // test, so the two cannot drift apart.
 inline bool DestroyLeavesInPlace(const GameState& state, const Permanent& q) { return PermanentIndestructible(state, q); }
+// W3-TRIG E26: UMBRA ARMOR (CR 702.89a, formerly totem armor): "If enchanted creature would be destroyed, instead remove
+// all damage from it and destroy this Aura." The Aura (its card number) with umbra armor attached to `q`, or 0. The same
+// test as ai/Blocking.cpp UmbraArmorOn (combat) and ControlInject DoDestroy (the duel owner's Destroy message), read here
+// for every other DESTROY: a creature card's keyword on the Aura's permanent or on its printed card.
+inline int UmbraArmorAuraOn(const GameState& state, const Permanent& q)
+{
+    for (const Permanent& a : state.battlefield)
+    {
+        if (a.aura_attached_to != q.card.m_number || a.card.m_number == q.card.m_number) { continue; }
+        if (a.HasKeyword(Keyword::UmbraArmor) || a.card.HasKeyword(Keyword::UmbraArmor)) { return a.card.m_number; }
+        const CardDefinition* d = a.def_absent ? nullptr : CardDatabase::Instance().LookupCached(a.card);
+        if (d != nullptr && d->card.HasKeyword(Keyword::UmbraArmor)) { return a.card.m_number; }
+    }
+    return 0;
+}
 // `sba` (the duel channel's Dies message, R2-17): the permanents are PUT INTO THE GRAVEYARD by a state-based action
 // (CR 704.5f, toughness 0 or less), which is not destruction: indestructible does not keep them (CR 702.12b). Every
 // other caller destroys (false).
@@ -27840,6 +27855,55 @@ inline int DestroyRemoveTogether(GameState& state, const std::vector<int>& numbe
     // `!cant_regenerate` here.
     CantBeRegeneratedScope no_regen(!may_regenerate);
     int n = 0;
+    // W3-TRIG E26: umbra armor replaces the destroy of an enchanted creature (never a state-based `sba` put, CR 704.5f,
+    // and never an indestructible creature, which is not destroyed at all): the creature's damage is removed and its
+    // Aura is destroyed INSTEAD, in the same simultaneous event (so it reaches DestroyFireTogether: a Rancor-style
+    // return or a leave trigger of the Aura fires). One Aura per creature (the first; a second umbra stays for the next
+    // destroy, CR 616.1: the affected object's controller picks one replacement -- any one is identical here). Before
+    // E26 the destroying side's state killed the creature (a duel projection) until the next Project restored it; the
+    // owner's DoDestroy already honoured umbra. Goldfish: no deck destroys its own umbra-armoured creature, so unchanged.
+    std::vector<int> umbra_nums;
+    const std::vector<int>* list = &numbers;
+    if (!sba)
+    {
+        bool any = false;
+        for (int num : numbers)
+        {
+            for (const Permanent& q : state.battlefield)
+            {
+                if (q.card.m_number != num) { continue; }
+                if ((q.card.IsCreature() || q.is_animated) && !DestroyLeavesInPlace(state, q)
+                    && UmbraArmorAuraOn(state, q) != 0) { any = true; }
+                break;
+            }
+        }
+        if (any)
+        {
+            for (int num : numbers)
+            {
+                int aura = 0;
+                for (Permanent& q : state.battlefield)
+                {
+                    if (q.card.m_number != num) { continue; }
+                    if ((q.card.IsCreature() || q.is_animated) && !DestroyLeavesInPlace(state, q))
+                    { aura = UmbraArmorAuraOn(state, q); }
+                    if (aura != 0)
+                    {
+                        q.damage = 0;
+                        if (g_play_event_sink && !g_tap_speculating)
+                        {
+                            EmitPlayEvent(state.turn_number, "trigger",
+                                          src_name + ": " + q.card.m_name.str() + "'s umbra armor -- its Aura is destroyed instead");
+                        }
+                    }
+                    break;
+                }
+                const int keep = aura != 0 ? aura : num;
+                if (std::find(umbra_nums.begin(), umbra_nums.end(), keep) == umbra_nums.end()) { umbra_nums.push_back(keep); }
+            }
+            list = &umbra_nums;
+        }
+    }
     // The destroy is simultaneous: indestructibility is read for every permanent BEFORE any of them leaves, so a Knight
     // Exemplar destroyed in the same "destroy all" still protects the other Knights from it (CR 702.12b, 613.1f).
     std::vector<int> spared;
@@ -27850,11 +27914,11 @@ inline int DestroyRemoveTogether(GameState& state, const std::vector<int>& numbe
         // rest-of-turn proof and a shield is a one-shot.
         for (Permanent& q : state.battlefield)
         {
-            if (std::find(numbers.begin(), numbers.end(), q.card.m_number) != numbers.end()
+            if (std::find(list->begin(), list->end(), q.card.m_number) != list->end()
                 && (DestroyLeavesInPlace(state, q) || ConsumeRegenShield(state, q))) { spared.push_back(q.card.m_number); }
         }
     }
-    for (int num : numbers)
+    for (int num : *list)
     {
         int bi = -1;
         for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
