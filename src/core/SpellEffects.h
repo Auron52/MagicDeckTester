@@ -43387,6 +43387,12 @@ inline void CreateTreasureTokens(GameState& state, int controller, int n, bool f
         token.is_token          = true;
         token.fresh_hold_exempt = fresh_hold_exempt;
         state.battlefield.push_back(token);
+        // E36 (P27): a Treasure is an ARTIFACT entering, so "whenever an artifact enters" watchers (Confusion in the
+        // Ranks) must see it. Only the exchange watcher runs here -- NOT the whole enter cascade, which would move every
+        // existing Treasure deck (Gold Rush, Corsair Captain) through readers that never saw a Treasure before. Stamp-
+        // gated inside (one bit test for every deck without an exchange watcher). A new artifact-token maker (W1-7's
+        // CreatePowerstoneToken) routes through the cascade or calls this, never a bare push.
+        FireExchangeWatchersFor(state, token.card.m_number);
     }
 }
 
