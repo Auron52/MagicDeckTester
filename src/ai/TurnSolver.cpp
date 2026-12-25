@@ -130685,6 +130685,16 @@ static bool UpkeepTutorUncoveredPending(const GameState& pre)
         // ordinal 0 (this digit) and ordinals 1.. (the uw_ odometer, inner to it) are decided at this crossing.
         if (d && !d->params.cumulative_upkeep_add_mana.empty()) { return true; }
     }
+    // P21 wave 2 (MTG_UPKEEP_WINDOW_WAVE2, default OFF): every upkeep window is widened, so the digit is live for any hand
+    // holding an instant or a cycling card (the menu itself decides what is payable; a Hold-only crossing records nothing).
+    if (upkeepwin::Widened(0))
+    {
+        for (const Card& c : pre.ActivePlayer().hand)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d && (d->card.IsInstant() || d->params.cycling_cost.has_value())) { return true; }
+        }
+    }
     return false;
 }
 // THE NEXT UPKEEP's LEGEND-RULE KEEP (Boars LK3). A legend rule met in the upkeep -- Marit Lage's Slumber's legendary

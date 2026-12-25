@@ -943,7 +943,8 @@ namespace upkeepwin
 {
 bool Widened(int floated)
 {
-    return floated > 0;
+    // Wave 1: this step's cumulative upkeep floated mana. Wave 2 (MTG_UPKEEP_WINDOW_WAVE2, default OFF): every step.
+    return floated > 0 || UpkeepWindowWave2Enabled();
 }
 
 std::vector<Option> Options(const GameState& state, bool widened)

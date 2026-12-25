@@ -2942,6 +2942,19 @@ inline bool UpkeepFloatClearEnabled()
     return v;
 }
 
+// MTG_UPKEEP_WINDOW_WAVE2=1 -- P21 WAVE 2 of the own-upkeep instant window (ai/UpkeepWindow.h; Q-B5-3 default (c)).
+// DEFAULT OFF: a PLAY CHANGE for every deck holding an instant or a cycling card, so it ships behind this lever until a
+// held-out A/B on the instant decks (and the d8 b0 recovery of every slower game) supports it and the USER rules. ON:
+// every own upkeep step's window is WIDENED whether or not mana floated -- the instants payable from untapped sources
+// and cycling join the tutor half, each frame priced through ChargeDecisionUnits by its width (inert at an unlimited
+// budget), and the BoundaryFan's tutor / uw_ digits go live for any hand holding an instant or a cycling card. Read by
+// both worlds through upkeepwin::Widened (one reader).
+inline bool UpkeepWindowWave2Enabled()
+{
+    static const bool v = EnvOn("MTG_UPKEEP_WINDOW_WAVE2");
+    return v;
+}
+
 // MTG_ACT_TAP_RESERVE=1 -- measurement lever (DEFAULT OFF; it changes which source pays, so it moves
 // ground truth): a planned `{cost}, {T}` activation's SOURCE is held back from mana payment for the
 // whole plan, so no earlier cost in the same plan can spend it and strand the activation.
