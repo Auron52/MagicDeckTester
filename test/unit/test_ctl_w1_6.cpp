@@ -409,3 +409,82 @@ TEST_CASE("W1-6 E50: an age counter is beneficial only when its cumulative upkee
     s.battlefield[static_cast<std::size_t>(i)].controller_index = 1;
     CHECK_FALSE(ProliferateCandBeneficial(s, 0, c));
 }
+
+// ================================================================================================================
+// Expansion -- the copy RIDER on our own instant / sorcery (Action::copy_rider_n)
+// ================================================================================================================
+
+TEST_CASE("W1-6 Expansion rider: face lookup, the MV-4 eligibility, the hybrid bill, the cast")
+{
+    const CardDefinition& ee = W6Def("Expansion // Explosion");
+    const CardDefinition* face = CopyRiderFaceDef(ee);
+    REQUIRE(face != nullptr);
+    CHECK(face->card.m_name.str() == "Expansion");
+    CHECK(CopyRiderFaceDef(W6Def("Impulse")) == nullptr);
+    // Eligibility: instant / sorcery, stack MV (printed + X) <= 4.
+    CHECK(CopyRiderTargetEligible(*face, W6Def("Impulse"), 0));
+    CHECK(CopyRiderTargetEligible(*face, W6Def("Sphinx's Revelation"), 1));        // 3 + 1
+    CHECK_FALSE(CopyRiderTargetEligible(*face, W6Def("Sphinx's Revelation"), 2));  // 3 + 2
+    CHECK_FALSE(CopyRiderTargetEligible(*face, W6Def("Patron Wizard"), 0));        // a creature spell
+    // The bill: {U/R}{U/R} per copier, hybrid metadata kept.
+    ManaCost bill = W6Def("Impulse").card.m_mana_cost;
+    AddCopyRiderCost(bill, *face, 1);
+    CHECK(bill.ManaValue() == 4);
+    CHECK(static_cast<int>(bill.hybrid_count) == 2);
+
+    // The hand: Impulse + one Expansion // Explosion; CopyRiderNameInHand finds the copier, the cast card excluded.
+    GameState s = W6Board(10);
+    s.players[0].hand.push_back(W6Card("Impulse", 81));
+    s.players[0].hand.push_back(W6Card("Expansion // Explosion", 82));
+    int held = 0;
+    CHECK(CopyRiderNameInHand(s, 0, 81, &held) == "Expansion // Explosion");
+    CHECK(held == 1);
+    CHECK(CopyRiderNameInHand(s, 0, 82, &held).empty());
+    CHECK(CopyRiderCount(s, 0, W6Def("Impulse"), 0, /*pin=*/3, 81) == 1);   // capped by the copiers held
+    CHECK(CopyRiderCount(s, 0, W6Def("Impulse"), 0, 0, 81) == 0);
+    // CastCopyRiders: the copier leaves the hand, is counted as a cast, and lands in the graveyard.
+    GameState c = s;
+    const int spells0 = c.spells_cast_this_turn;
+    CHECK(CastCopyRiders(c, 0, 1, 81, "Impulse") == 1);
+    CHECK(c.spells_cast_this_turn == spells0 + 1);
+    CHECK(c.players[0].hand.size() == 1u);
+    REQUIRE(c.players[0].graveyard.size() == 1u);
+    CHECK(c.players[0].graveyard[0].m_number == 82);
+}
+
+TEST_CASE("W1-6 Expansion rider: the cast fans copy_rider_n beside the plain cast; the plan resolves the copy")
+{
+    GameState r = W6Board(10);
+    for (int k = 0; k < 3; ++k) { W6Put(r, "Island", 21 + k, 0); }
+    for (int k = 0; k < 3; ++k) { W6Put(r, "Mountain", 31 + k, 0); }
+    r.players[0].hand.push_back(W6Card("Impulse", 81));
+    r.players[0].hand.push_back(W6Card("Expansion // Explosion", 82));
+    std::set<int> riders;
+    for (const Action& a : TurnSolver::CollectActionsForTest(r, /*is_pre_combat=*/true))
+    {
+        if (a.kind != Action::Kind::CastFromHand || a.card_name.str() != "Impulse") { continue; }
+        riders.insert(a.copy_rider_n);
+        if (a.copy_rider_n == 1) { CHECK(a.cost.ManaValue() == 4); }
+    }
+    CHECK(riders == std::set<int>{ 0, 1 });
+    // The copier is never itself a rider's target.
+    for (const Action& a : TurnSolver::CollectActionsForTest(r, true))
+    { if (a.card_name.str() == "Expansion // Explosion") { CHECK(a.copy_rider_n == 0); } }
+
+    bool found = false;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(r, /*is_pre_combat=*/true))
+    {
+        if (p.actions.size() != 1 || p.actions[0].card_name.str() != "Impulse" || p.actions[0].copy_rider_n != 1) { continue; }
+        found = true;
+        GameState ro = r;
+        TurnSolver::ApplyPlan(ro, p, /*is_pre_combat=*/true);
+        CHECK(ro.spells_cast_this_turn == 2);              // Impulse + Expansion (the copy is not cast)
+        CHECK(ro.players[0].library.size() == 8u);         // two looks of four, one card taken each
+        CHECK(ro.players[0].hand.size() == 2u);            // Impulse and Expansion gone; two cards taken
+        int ee_in_gy = 0;
+        for (const Card& g : ro.players[0].graveyard) { if (g.m_number == 82) { ++ee_in_gy; } }
+        CHECK(ee_in_gy == 1);
+        break;
+    }
+    CHECK(found);
+}

@@ -3726,6 +3726,7 @@ static std::vector<std::string> PlanActionKeys(const TurnSolver::Plan& p)
         if (a.splice_count)           { k += "/s" + std::to_string(a.splice_count); }
         if (!a.splice_pack.empty())   { k += "/SP" + a.splice_pack.str(); }      // P19
         if (a.asc_copies >= 0)        { k += "/AC" + std::to_string(a.asc_copies); }   // P19
+        if (a.copy_rider_n > 0)       { k += "/CR" + std::to_string(a.copy_rider_n); }   // W1-6
         if (a.replicate_count >= 0)   { k += "/r" + std::to_string(a.replicate_count); }
         // Mycoloth's devour count. WITHOUT THIS the name-only dedup collapses every k to the
         // first-enumerated variant -- the documented tutor-target failure mode, where a generic
@@ -11772,6 +11773,7 @@ inline std::uint64_t ActSig(const Action& a)
     MixA(h, static_cast<std::uint64_t>(a.rock_mana.Total()) * 7 + static_cast<std::uint64_t>(a.splice_count));
     if (!a.splice_pack.empty()) { MixA(h, 0x5B1Cull ^ static_cast<std::uint64_t>(std::hash<std::string>{}(a.splice_pack.str()))); }   // P19 (set-gated)
     if (a.asc_copies >= 0) { MixA(h, 0xA5C0ull + static_cast<std::uint64_t>(a.asc_copies)); }   // P19 (set-gated)
+    if (a.copy_rider_n > 0) { MixA(h, 0xC0A0ull + static_cast<std::uint64_t>(a.copy_rider_n)); }   // W1-6 (set-gated)
     if (a.player_target != 0) { MixA(h, 0x9A7Eull + static_cast<std::uint64_t>(a.player_target)); }   // set -> folded
     if (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::Grandeur)
     { MixA(h, 0x6A4Dull + static_cast<std::uint64_t>(a.draw_target)); }   // P10 grandeur's target player (mode-gated)
@@ -13812,6 +13814,13 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
             // enumeration's combined a.cost, apply_one and CastSpellFromHand). Empty name = no-op.
             AddRemandRiderCost(ec, cp, a.remand_by.str());
             AddRemandRiderCost(ec, cp, a.remand_chain_by.str());   // Remand-on-Remand's A (empty = no-op)
+            // W1-6 COPY RIDER: the copiers join the same bill (apply_one / CastSpellFromHand's CopyRiderCount).
+            if (a.copy_rider_n > 0)
+            {
+                const int crn = CopyRiderCount(cp, cp.active_player_index, def, a.chosen_x, a.copy_rider_n, -1);
+                const CardDefinition* crf = crn > 0 ? CopyRiderFaceInHand(cp, cp.active_player_index, -1) : nullptr;
+                if (crf != nullptr) { AddCopyRiderCost(ec, *crf, crn); }
+            }
             // MTG_SPASM_UNTAP_LITERAL phase 3: same tap-ahead as the apply/executor twins, so
             // this sequential-payability answer prices the chain the way it will really be paid.
             if (def.params.untap_x_mana_sources) { RitualTapAheadIntoFloat(cp, a.chosen_x); }
@@ -14531,7 +14540,7 @@ struct KH { std::size_t operator()(const K& k) const { return static_cast<std::s
 struct Entry { bool verdict = false; std::vector<Action> acts; long long work[workctr::kKinds] = {}; unsigned long long cp_reads = 0; };
 constexpr std::size_t kMaxBytes = std::size_t{32} << 20;   // per thread: stored Actions, approximated by sizeof
 // VERIFY diagnostic: per-field census of EVERY Action member on an action difference (declaration order).
-#define SPSX_FIELDS(X) X(kind) X(steal_spec) X(card_name) X(hand_index) X(equiv_tag) X(equiv_ord) X(cost) X(sacrifice_land) X(discard_lands) X(vial_bf_index) X(dig_sacrifice) X(land_face) X(land_fetch_target) X(land_rad_mode) X(land_from_top) X(land_from_gy) X(cast_from_top) X(alt_cost) X(awaken) X(alt_lifegain) X(tutor_target) X(ability_mode) X(ritual_float) X(rock_mana) X(chosen_x) X(splice_count) X(splice_pack) X(asc_copies) X(chosen_float_color) X(sac_source_id) X(sac_victim_id) X(needs_cast_mask) X(victim_name) X(discard_name) X(sac_count) X(pooled_sac) X(vamp_casts_needed) X(madness_choice) X(madness_arm) X(madness_mv) X(madness_target) X(convoke_plan_pip) X(convoke_plan_other) X(player_target) X(dies_tuck) X(legend_keep) X(scry_pin) X(gy_cast_source_id) X(gy_exile_mode) X(loyalty_ability) X(free_cast) X(phyrexian_life) X(twobrid_colored) X(convoke_green) X(convoke_other) X(soulfire_own_targets) X(mint_gain) X(mint_hand_magnet) X(mint_magnet) X(crackle_targets) X(max_casts_after) X(enchant_target) X(trick_hand_target) X(trick_put_target) X(attach_equip_id) X(draw_target) X(attach_equip_hand) X(attach_equip_hand_ord) X(evoke) X(emerge) X(adventure) X(bestow) X(kicked) X(face_down) X(trick_redirect) X(cont_pins) X(ponder_keep) X(devour_count) X(seed_pay_split) X(replicate_count) X(remand_by) X(remand_slot) X(remand_chain_by) X(pitch_name) X(pitch_slot) X(eval) X(direct_damage) X(is_noncreature) X(card_mv) X(vial_attack_power) X(haste_attack_power) X(haste_rider_hand) X(cond_artifact_haste_power) X(adds_durable_artifact) X(haste_prowess) X(is_draw) X(has_spectacle) X(is_draw_until_nonland) X(discard_land_damage) X(ripple_pinned) X(ripple_reveals) X(ripple_take_cap) X(ripple_mask) X(ripple_decline) X(ripple_free_tutor) X(ripple_free_victim) X(ripple_granter_req) X(ripple_chain_float) X(def) X(breakpoint_casts) X(rec_mana_casts) X(rec_pump_target) X(rec_payment_traits) X(rec_line_hold) X(rec_bp_ord)
+#define SPSX_FIELDS(X) X(kind) X(steal_spec) X(card_name) X(hand_index) X(equiv_tag) X(equiv_ord) X(cost) X(sacrifice_land) X(discard_lands) X(vial_bf_index) X(dig_sacrifice) X(land_face) X(land_fetch_target) X(land_rad_mode) X(land_from_top) X(land_from_gy) X(cast_from_top) X(alt_cost) X(awaken) X(alt_lifegain) X(tutor_target) X(ability_mode) X(ritual_float) X(rock_mana) X(chosen_x) X(splice_count) X(splice_pack) X(asc_copies) X(copy_rider_n) X(chosen_float_color) X(sac_source_id) X(sac_victim_id) X(needs_cast_mask) X(victim_name) X(discard_name) X(sac_count) X(pooled_sac) X(vamp_casts_needed) X(madness_choice) X(madness_arm) X(madness_mv) X(madness_target) X(convoke_plan_pip) X(convoke_plan_other) X(player_target) X(dies_tuck) X(legend_keep) X(scry_pin) X(gy_cast_source_id) X(gy_exile_mode) X(loyalty_ability) X(free_cast) X(phyrexian_life) X(twobrid_colored) X(convoke_green) X(convoke_other) X(soulfire_own_targets) X(mint_gain) X(mint_hand_magnet) X(mint_magnet) X(crackle_targets) X(max_casts_after) X(enchant_target) X(trick_hand_target) X(trick_put_target) X(attach_equip_id) X(draw_target) X(attach_equip_hand) X(attach_equip_hand_ord) X(evoke) X(emerge) X(adventure) X(bestow) X(kicked) X(face_down) X(trick_redirect) X(cont_pins) X(ponder_keep) X(devour_count) X(seed_pay_split) X(replicate_count) X(remand_by) X(remand_slot) X(remand_chain_by) X(pitch_name) X(pitch_slot) X(eval) X(direct_damage) X(is_noncreature) X(card_mv) X(vial_attack_power) X(haste_attack_power) X(haste_rider_hand) X(cond_artifact_haste_power) X(adds_durable_artifact) X(haste_prowess) X(is_draw) X(has_spectacle) X(is_draw_until_nonland) X(discard_land_damage) X(ripple_pinned) X(ripple_reveals) X(ripple_take_cap) X(ripple_mask) X(ripple_decline) X(ripple_free_tutor) X(ripple_free_victim) X(ripple_granter_req) X(ripple_chain_float) X(def) X(breakpoint_casts) X(rec_mana_casts) X(rec_pump_target) X(rec_payment_traits) X(rec_line_hold) X(rec_bp_ord)
 inline constexpr const char* kFieldNames[] = {
 #define SPSX_NAME(f) #f,
 SPSX_FIELDS(SPSX_NAME)
@@ -23429,6 +23438,7 @@ static std::uint64_t ActionFoldSig(const Action& a)
     FoldMix(h, static_cast<std::uint64_t>(a.splice_count));
     if (!a.splice_pack.empty()) { FoldMix(h, static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(&a.splice_pack.str()))); }   // P19
     if (a.asc_copies >= 0) { FoldMix(h, 0xA5C0ull + static_cast<std::uint64_t>(a.asc_copies)); }   // P19
+    if (a.copy_rider_n > 0) { FoldMix(h, 0xC0A0ull + static_cast<std::uint64_t>(a.copy_rider_n)); }   // W1-6
     FoldMix(h, static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(&a.chosen_float_color.str())));
     if (!src_is_sac) { FoldMix(h, static_cast<std::uint64_t>(a.sac_source_id)); }
     FoldMix(h, static_cast<std::uint64_t>(a.sac_victim_id));
@@ -24330,6 +24340,13 @@ static int CopiesOfNameUsed(const Action& b, const InternedName& name)
     // plan's later Remands are its continuation's (the Remand draw opens the cantrip breakpoint).
     if (!b.remand_chain_by.empty() && b.remand_chain_by == name) { ++n; }
     if (b.kind == Action::Kind::DigDraw && !b.dig_sacrifice && b.card_name == name) { ++n; }   // a cycle seed
+    // W1-6 COPY RIDER: the cast spends copy_rider_n copier cards BY NAME (the copier is the card whose split face
+    // carries copy_target_spell_max_mv; SpellEffects.h CopyRiderFaceDef).
+    if (b.copy_rider_n > 0)
+    {
+        const CardDefinition* nd = CardDatabase::Instance().Lookup(name.str());
+        if (nd != nullptr && CopyRiderFaceDef(*nd) != nullptr) { n += b.copy_rider_n; }
+    }
     return n;
 }
 
@@ -28175,6 +28192,12 @@ static void BuildCopyCap(const GameState& state, const std::vector<Action>& cand
         if (!a.remand_by.empty())                       { bump(a.remand_by); }
         if (!a.remand_chain_by.empty())                 { bump(a.remand_chain_by); }
         if (a.kind == Action::Kind::DigDraw && !a.dig_sacrifice) { bump(a.card_name); }   // a cycle seed
+        // W1-6 COPY RIDER: copy_rider_n copier cards by name (the copier in the active player's hand).
+        if (a.copy_rider_n > 0)
+        {
+            const std::string cn = CopyRiderNameInHand(state, state.active_player_index, /*exclude_number=*/-1);
+            if (!cn.empty()) { for (int k = 0; k < a.copy_rider_n; ++k) { bump(InternedName(cn)); } }
+        }
     }
     if (by_name.empty()) { return; }
     const std::vector<Card>& hand = state.ActivePlayer().hand;
@@ -33319,6 +33342,7 @@ static uint64_t BpCandFingerprint(const TurnSolver::Plan& p, int blind = kBlindN
         fold(static_cast<uint64_t>(a.chosen_x + 7) * 31 + static_cast<uint64_t>(a.splice_count));
         if (!a.splice_pack.empty()) { folds(a.splice_pack.str()); }   // P19 (set-gated)
         if (a.asc_copies >= 0) { fold(0xA5C0ull + static_cast<uint64_t>(a.asc_copies)); }   // P19 (set-gated)
+        if (a.copy_rider_n > 0) { fold(0xC0A0ull + static_cast<uint64_t>(a.copy_rider_n)); }   // W1-6 (set-gated)
         fold(static_cast<uint64_t>(a.sac_source_id) * 131 + static_cast<uint64_t>(a.sac_victim_id));
         fold(static_cast<uint64_t>(a.sac_count) * 17 + static_cast<uint64_t>(a.discard_lands));
         // `devour_count` -- MUST be folded, and it was the third hole found at this site (after
@@ -33647,6 +33671,8 @@ static std::string ExactFalseActionDiff(const Action& x, const Action& y)
     if (!(x.splice_pack == y.splice_pack)) { add("splice_pack", x.splice_pack.str(), y.splice_pack.str()); }   // P19
     if (x.asc_copies != y.asc_copies)
     { add("asc_copies", std::to_string(static_cast<int>(x.asc_copies)), std::to_string(static_cast<int>(y.asc_copies))); }
+    if (x.copy_rider_n != y.copy_rider_n)   // W1-6
+    { add("copy_rider_n", std::to_string(static_cast<int>(x.copy_rider_n)), std::to_string(static_cast<int>(y.copy_rider_n))); }
     if (static_cast<long long>(x.sac_source_id) != static_cast<long long>(y.sac_source_id))
     { add("sac_source_id", std::to_string(static_cast<long long>(x.sac_source_id)),
            std::to_string(static_cast<long long>(y.sac_source_id))); }
@@ -41446,6 +41472,13 @@ void TurnSolver::StampM1Hand(GameState& state, const std::vector<Action>* m1_cas
                         // Remand rider: the Remand is part of the same bill.
                         AddRemandRiderCost(ec, state, pa.remand_by.str());
                         AddRemandRiderCost(ec, state, pa.remand_chain_by.str());
+                        // W1-6 COPY RIDER: the copiers join the same bill.
+                        if (pa.copy_rider_n > 0 && pd != nullptr)
+                        {
+                            const int crn = CopyRiderCount(state, state.active_player_index, *pd, pa.chosen_x, pa.copy_rider_n, -1);
+                            const CardDefinition* crf = crn > 0 ? CopyRiderFaceInHand(state, state.active_player_index, -1) : nullptr;
+                            if (crf != nullptr) { AddCopyRiderCost(ec, *crf, crn); }
+                        }
                     }
                     planned.generic += ec.generic; planned.white += ec.white;
                     planned.blue += ec.blue; planned.black += ec.black;
@@ -60761,6 +60794,49 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         }
     }
 
+    // ---- W1-6 COPY RIDER: Expansion // Explosion's Expansion half cast on OUR instant / sorcery -- SEARCHED -------------
+    // With a copier card in hand (SpellEffects.h CopyRiderNameInHand), every paid hand cast of an instant / sorcery whose
+    // stack mana value (printed + X, kicks excluded) is within the face's cap fans copy_rider_n = 1..held (the plain cast
+    // is the 0): each copier costs its face's {U/R}{U/R} in the cast's one bill (hybrid kept), is cast, and makes one
+    // copy. Every count is a variant -- no pick (a copy can be wasted mana, or the line). The copier itself is never a
+    // target (copying an Explosion is only reachable at X = 0, which deals and draws nothing: a sound fold). Free / alt-
+    // cost / Remand-ridden casts are not given a rider (disclosed: a free cast's bill is waived wholesale, so the rider's
+    // own mana would be skipped too). Inert without a copier in hand (every existing deck).
+    {
+        int held = 0;
+        const std::string cname = CopyRiderNameInHand(state, state.active_player_index, /*exclude_number=*/-1, &held);
+        const CardDefinition* cdef = cname.empty() ? nullptr : CardDatabase::Instance().Lookup(cname);
+        const CardDefinition* face = cdef != nullptr ? CopyRiderFaceDef(*cdef) : nullptr;
+        if (face != nullptr && held > 0)
+        {
+            const int ceiling = OptimisticTurnMana(state);
+            long long emitted = 0;
+            const std::size_t base_n = actions.size();
+            for (std::size_t i = 0; i < base_n; ++i)
+            {
+                const Action& a0 = actions[i];
+                if (a0.kind != Action::Kind::CastFromHand || a0.hand_index < 0
+                    || a0.hand_index >= static_cast<int>(ap.hand.size()) || a0.copy_rider_n > 0 || a0.alt_cost
+                    || a0.free_cast || !a0.remand_by.empty() || !a0.remand_chain_by.empty() || a0.card_name.str() == cname)
+                { continue; }
+                const CardDefinition* hd = CollectedActionDef(ap, a0);
+                if (hd == nullptr || !CopyRiderTargetEligible(*face, *hd, a0.chosen_x)) { continue; }
+                const Action base = a0;   // copy: the pushes below reallocate `actions`
+                for (int c = 1; c <= std::min(held, 100); ++c)
+                {
+                    Action v = base;
+                    v.copy_rider_n = static_cast<std::int8_t>(c);
+                    AddCopyRiderCost(v.cost, *face, c);
+                    if (v.cost.ManaValue() > ceiling) { break; }   // cannot be paid this turn (lossless; larger c costs more)
+                    actions.push_back(std::move(v));
+                    ++emitted;
+                }
+            }
+            if (emitted > 0)
+            { TurnSolver::ChargeDecisionUnits(TurnSolver::DecisionBudget(), static_cast<int>(std::min<long long>(emitted, INT_MAX))); }
+        }
+    }
+
     // Maelstrom Archangel free-cast variants: with N banked free casts (post-combat main only --
     // the counter is 0 pre-combat), every CastFromHand candidate gains one variant per bank SLOT
     // with its mana cost cleared. Same-card variants share hand_index (mutually exclusive with the
@@ -62524,6 +62600,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                      + "|" + std::to_string(b.convoke_other) + "|" + std::to_string(b.splice_count)
                      + (b.splice_pack.empty() ? std::string() : "|SP" + b.splice_pack.str())   // P19
                      + (b.asc_copies < 0 ? std::string() : "|AC" + std::to_string(static_cast<int>(b.asc_copies)))
+                     + (b.copy_rider_n <= 0 ? std::string() : "|CR" + std::to_string(static_cast<int>(b.copy_rider_n)))   // W1-6
                      + "|" + std::to_string(b.soulfire_own_targets)
                      + "|" + std::to_string(b.crackle_targets)
                      + (b.evoke ? "|e" : "") + (b.kicked ? (b.kick_count > 0 ? "|k" + std::to_string(b.kick_count) : std::string("|k")) : std::string()) + (b.bestow ? "|b" : "")
@@ -67177,6 +67254,7 @@ namespace shapestats
                     if (a.splice_count != 0)  { line += ":splice=" + std::to_string(a.splice_count); }
                     if (!a.splice_pack.empty()) { line += ":pack=" + a.splice_pack.str(); }   // P19
                     if (a.asc_copies >= 0)    { line += ":asc=" + std::to_string(static_cast<int>(a.asc_copies)); }
+                    if (a.copy_rider_n > 0)   { line += ":copyrider=" + std::to_string(static_cast<int>(a.copy_rider_n)); }
                 }
                 line += "]";
                 out.push_back(line);
@@ -69691,6 +69769,7 @@ namespace solvememo
             if (x.kind != y.kind || !(x.card_name == y.card_name) || x.hand_index != y.hand_index
                 || x.chosen_x != y.chosen_x || x.splice_count != y.splice_count
                 || !(x.splice_pack == y.splice_pack) || x.asc_copies != y.asc_copies   // P19
+                || x.copy_rider_n != y.copy_rider_n                                     // W1-6
                 || x.replicate_count != y.replicate_count || x.devour_count != y.devour_count
                 || x.seed_pay_split != y.seed_pay_split
                 || !(x.tutor_target == y.tutor_target) || x.sacrifice_land != y.sacrifice_land
@@ -70762,6 +70841,7 @@ static std::uint64_t UntapKDomKey(const Action& a)
     FoldMix(h, static_cast<std::uint64_t>(static_cast<std::int64_t>(a.splice_count)));
     if (!a.splice_pack.empty()) { FoldMix(h, static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(&a.splice_pack.str()))); }   // P19
     if (a.asc_copies >= 0) { FoldMix(h, 0xA5C0ull + static_cast<std::uint64_t>(a.asc_copies)); }   // P19
+    if (a.copy_rider_n > 0) { FoldMix(h, 0xC0A0ull + static_cast<std::uint64_t>(a.copy_rider_n)); }   // W1-6
     return h;
 }
 // MTG_GREEDY_UNTAP_TARGET_TIE (DEFAULT ON, =0 keeps every target): the same walk cannot tell untap TARGETS
@@ -77531,6 +77611,13 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
         // Remand rider: the Remand joins X's bill, as enumerated (AddRemandRiderCost).
         AddRemandRiderCost(ec, state, a.remand_by.str());
         AddRemandRiderCost(ec, state, a.remand_chain_by.str());
+        // W1-6 COPY RIDER: the copiers join X's bill, as enumerated.
+        if (a.copy_rider_n > 0 && d != nullptr)
+        {
+            const int crn = CopyRiderCount(state, state.active_player_index, *d, a.chosen_x, a.copy_rider_n, -1);
+            const CardDefinition* crf = crn > 0 ? CopyRiderFaceInHand(state, state.active_player_index, -1) : nullptr;
+            if (crf != nullptr) { AddCopyRiderCost(ec, *crf, crn); }
+        }
         // PINNED REPLICATE COUNT (MTG_PREPAY_REPLICATE, DEFAULT ON; =0 -> the effective cost only). A
         // pinned k is part of this cast's bill (Action::cost = effective + k x printed; the cast site
         // pays the copies right after the cast, from the pre-loaded pool), but the joint bill took
@@ -85051,6 +85138,17 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         int cast_mana_spent = (free_cast || alt_cost) ? 0 : ec.ManaValue();
         if (remand_def != nullptr) { AddRemandRiderCost(ec, state, cast_remand.str()); }
         if (remand_chain_def != nullptr) { AddRemandRiderCost(ec, state, cast_remand_chain.str()); }
+        // W1-6 COPY RIDER (Action::copy_rider_n; executor twin: CastSpellFromHand): the copiers join the ONE bill, after
+        // the mana-spent reading (each copier's own cast reports its own face cost). The count is capped by the copiers
+        // still in hand and 0 on an ineligible target (CopyRiderCount, shared). Never on a graveyard / free / alt cast.
+        const int copy_rider_cnt = (from_graveyard || free_cast || alt_cost || riders.copy_rider_n <= 0) ? 0
+            : CopyRiderCount(state, state.active_player_index, def, chosen_x, riders.copy_rider_n, cast_zone_number);
+        if (copy_rider_cnt > 0)
+        {
+            if (const CardDefinition* crf = CopyRiderFaceInHand(state, state.active_player_index, cast_zone_number))
+            { AddCopyRiderCost(ec, *crf, copy_rider_cnt); }
+        }
+        int copy_rider_cast = 0;   // set at the cast triggers below; the SPELL-COPY block appends that many pins
         if (!free_cast && !alt_cost)
         {
             if (AffordAuditOn()) { g_afford_rollout_attempts.fetch_add(1, std::memory_order_relaxed); }
@@ -85797,6 +85895,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             rec.scry_pin           = riders.scry_pin;      // ...and a trick's own searched scry (step 9d)
             rec.splice_pack        = riders.splice_pack;   // P19: the splice pack (CastRiders::Of reads it back)
             rec.asc_copies         = riders.asc_copies;    // ...and Pyromancer Ascension's accepted copies
+            rec.copy_rider_n       = riders.copy_rider_n;  // ...and the W1-6 Expansion copy rider
             // ...and the RIPPLE chain pins (Shadowborn INT-3): the replayed cast must stamp the same script.
             rec.ripple_pinned      = riders.ripple_pinned;
             rec.ripple_reveals     = riders.ripple_reveals;
@@ -85924,6 +86023,10 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             const CastCopyEtbPinScope _ccp(&def, riders.scry_pin, chosen_x);
             FireOnCastTriggers(state, def, cast_mana_spent);
             FireProwess(state, def);
+            // W1-6 COPY RIDER: the copiers are cast now, in response (each counted, its cast triggers and prowess);
+            // executor twin right after CastSpellFromHand's FireProwess. Their copies are the pins appended below.
+            if (copy_rider_cnt > 0)
+            { copy_rider_cast = CastCopyRiders(state, state.active_player_index, copy_rider_cnt, cast_zone_number, name); }
             FlushNoncombatTriggersAtPriorityBoundary(state);
         }
         if (state.own_death_live && SelfHasLost(state)) { return; }
@@ -86003,6 +86106,9 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // keeping the original's target pin; the riders copied below carry the splice pack, so a copy of a spliced spell
         // re-runs its spliced parts (CR 707.10).
         for (int c = 0; c < asc_copy_n; ++c) { spell_copy_pins.push_back(tutor_target); }
+        // W1-6 COPY RIDER: one copy per copier cast, after the Ascension copies (the executor's order), each keeping the
+        // original's target pin (the copy's new-target choice is the copied spell's own pin family; see SpellEffects.h).
+        for (int c = 0; c < copy_rider_cast; ++c) { spell_copy_pins.push_back(tutor_target); }
         if (!spell_copy_pins.empty())
         {
             const int me_rc = state.active_player_index;
@@ -95486,6 +95592,7 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 // DISTINCT plans (writer twin of the legacy signature's #SP/#AC/#PU). Set-gated: no existing deck moves.
                 if (!act.splice_pack.empty()) { w.Put("#SP"); w.Put(act.splice_pack); }
                 if (act.asc_copies >= 0) { w.Put("#AC"); w.Int(act.asc_copies); }
+                if (act.copy_rider_n > 0) { w.Put("#CR"); w.Int(act.copy_rider_n); }   // W1-6
                 if (d && d->params.tap_or_untap_target_permanent) { w.Put("#PU"); w.Put(act.tutor_target); }
                 if (d && d->params.evoke_cost.has_value()) { w.Put(act.evoke ? "#E1" : "#E0"); }
                 if (d && d->params.emerge_cost.has_value()) { w.Put(act.emerge ? "#EM1" : "#EM0"); }   // Decimator (I4)
@@ -101416,6 +101523,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         // Psychic Puppetry's target/mode are DISTINCT plans. Set-gated: no existing deck's signature moves.
                         if (!act.splice_pack.empty()) { k += "#SP"; k += act.splice_pack.str(); }
                         if (act.asc_copies >= 0) { k += "#AC"; k += std::to_string(act.asc_copies); }
+                        if (act.copy_rider_n > 0) { k += "#CR"; k += std::to_string(act.copy_rider_n); }   // W1-6
                         if (cd && cd->params.tap_or_untap_target_permanent) { k += "#PU"; k += act.tutor_target.str(); }
                         // Evoke (Reveillark): the evoke cast and the hard cast are two different
                         // spells sharing a name (different cost, the body self-sacs) -- the
@@ -101843,6 +101951,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 // P19: the splice pack and the Ascension copy count are distinct human choices too.
                 if (!act.splice_pack.empty())    { sub.push_back("p" + act.card_name + "=" + act.splice_pack.str()); }
                 if (act.asc_copies >= 0)         { sub.push_back("a" + act.card_name + "=" + std::to_string(static_cast<int>(act.asc_copies))); }
+                if (act.copy_rider_n > 0)        { sub.push_back("e" + act.card_name + "=" + std::to_string(static_cast<int>(act.copy_rider_n))); }   // W1-6
                 // Replicate COUNT: distinct k are distinct human choices (each buys another token
                 // copy with mana the rest of the turn wanted), so they must survive as separate plan
                 // variants. Keyed from >= 0, not > 0: "replicate ZERO times" is a real, chosen line
@@ -125864,6 +125973,7 @@ static std::string PlanCopySig(const TurnSolver::Plan& plan)
         s += std::to_string(a.splice_count);
         if (!a.splice_pack.empty()) { s += "/SP"; s += a.splice_pack.str(); }   // P19 (set-gated)
         if (a.asc_copies >= 0) { s += "/AC"; s += std::to_string(static_cast<int>(a.asc_copies)); }
+        if (a.copy_rider_n > 0) { s += "/CR"; s += std::to_string(static_cast<int>(a.copy_rider_n)); }   // W1-6
         s += ':';
         s += std::to_string(a.ritual_float);
         s += ':';
@@ -143621,6 +143731,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                     if (a.splice_count != 0)  { s += "|sp" + std::to_string(a.splice_count); }
                     if (!a.splice_pack.empty()) { s += "|SP" + a.splice_pack.str(); }   // P19
                     if (a.asc_copies >= 0)    { s += "|AC" + std::to_string(static_cast<int>(a.asc_copies)); }
+                    if (a.copy_rider_n > 0)   { s += "|CR" + std::to_string(static_cast<int>(a.copy_rider_n)); }   // W1-6
                     if (a.alt_cost)       { s += "|alt"; }
                     if (a.free_cast)      { s += "|free"; }
                     if (a.sacrifice_land) { s += "|sacland"; }
@@ -153383,6 +153494,12 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
                            a.card_name + " Ascension copies", std::to_string(static_cast<int>(a.asc_copies)),
                            a.card_name, "asccopy");
                 }
+                if (a.copy_rider_n > 0)   // W1-6: Expansion copies of this cast
+                {
+                    addSub(a.card_name + " Expansion x" + std::to_string(static_cast<int>(a.copy_rider_n)),
+                           a.card_name + " Expansion copies", std::to_string(static_cast<int>(a.copy_rider_n)),
+                           a.card_name, "copyrider");
+                }
                 if (adef && adef->params.tap_or_untap_target_permanent && !a.tutor_target.empty())
                 {
                     addSub(a.card_name + " " + a.tutor_target.str(), a.card_name + " target",
@@ -155437,6 +155554,7 @@ int TurnSolver::PositionedLandTwinIndex(const GameState& state, const std::vecto
             if (a.delve_count >= 0) { k += "|dl" + std::to_string(a.delve_count) + "/" + std::to_string(a.delve_pick); }
             if (!a.splice_pack.empty()) { k += "|SP" + a.splice_pack.str(); }   // P19, set only when on
             if (a.asc_copies >= 0) { k += "|AC" + std::to_string(static_cast<int>(a.asc_copies)); }   // P19
+            if (a.copy_rider_n > 0) { k += "|CR" + std::to_string(static_cast<int>(a.copy_rider_n)); }   // W1-6
             ks.push_back(std::move(k));
         }
         std::sort(ks.begin(), ks.end());

@@ -12451,6 +12451,15 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         AddRemandRiderCost(effective, state, remand_name.str());
         if (remand_chain_def != nullptr) { AddRemandRiderCost(effective, state, remand_chain_name.str()); }
     }
+    // W1-6 COPY RIDER (Action::copy_rider_n; rollout twin: apply_one beside its Remand rider): the copiers join the ONE
+    // bill after the mana-spent reading; the count is capped by the copiers still in hand (CopyRiderCount, shared).
+    const int copy_rider_cnt = (gy_cast_src >= 0 || riders.cast_copy || free_cast || riders.copy_rider_n <= 0) ? 0
+        : CopyRiderCount(state, state.active_player_index, *def, chosen_x, riders.copy_rider_n, hand_card_number);
+    if (copy_rider_cnt > 0)
+    {
+        if (const CardDefinition* crf = CopyRiderFaceInHand(state, state.active_player_index, hand_card_number))
+        { AddCopyRiderCost(effective, *crf, copy_rider_cnt); }
+    }
     // Maelstrom Archangel: spend a banked free cast (mirror of the rollout's prep_free +
     // cascade_free arm). Consumed here so exactly this cast skips payment; a stranded marker
     // (bank empty) falls through to the normal paid attempt below, matching apply_one.
@@ -12947,6 +12956,14 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         FireOnCastTriggers(state, *def, cast_mana_spent);
     }
     FireProwess(state, *def);
+    // W1-6 COPY RIDER: the copiers are cast now, in response (rollout twin: apply_one right after its FireProwess); one
+    // copy each, appended after the Ascension copies, each keeping the original's target pin.
+    if (copy_rider_cnt > 0)
+    {
+        const int crc = CastCopyRiders(state, state.active_player_index, copy_rider_cnt, hand_card_number,
+                                       def->card.m_name.str());
+        for (int c = 0; c < crc; ++c) { spell_copy_pins.push_back(tutor_target); }
+    }
     // Real-stack cast triggers (cascade instances, demonstrate): pushed ABOVE the spell entry
     // so they -- and the free casts they make -- resolve BEFORE the spell itself (CR 601.2i /
     // 702.85a). This is what makes cascade fire on CREATURE casts. No-op for every card

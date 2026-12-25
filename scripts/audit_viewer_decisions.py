@@ -2591,7 +2591,7 @@ INERT_PARAMS = {
     "modal_mill_x_multiplier": "Drown in Dreams -- the mill mode mills X times this (2X); payload of the modal mode (rides modal_modes + chosen_x)",
     "split_face_name": "split-card link (Expansion // Explosion -> its Expansion face entry), card data, no choice",
     "split_parent_name": "split-card link (the Expansion face -> its parent card), card data, no choice",
-    "copy_target_spell_max_mv": "Expansion's copy rider (copy target instant/sorcery with MV <= 4) -- the face entry is not a deck card; the rider is a searched cast variant of the parent (Action::expansion_copies) or, until it lands, a named deferral W1-6-EXP in its oracle bracket",
+    "copy_target_spell_max_mv": "Expansion's copy rider (copy target instant/sorcery with MV <= 4) -- the face entry is not a deck card; the rider is a searched cast variant of the copied spell (Action::copy_rider_n, CheckLine sub `copyrider`)",
 }
 
 # Decisions the human makes by picking among main_phase PLAN VARIANTS or a board-click

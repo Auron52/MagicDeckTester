@@ -457,6 +457,11 @@ struct Action
                                        // "P19 ASCENSION COPY" post-pass emits 0..n). -1 = unpinned: accept every
                                        // trigger (reached only when no Ascension was live at enumeration -- see
                                        // AscensionCopiesAccepted). -1 for every action of every deck without one.
+    std::int8_t copy_rider_n = 0;      // W1-6 COPY RIDER: how many copier cards in hand (Expansion // Explosion's
+                                       // Expansion half, SpellEffects.h CopyRiderFaceDef) are cast on this instant /
+                                       // sorcery, each paid in this cast's bill and making one copy. A SEARCHED cast
+                                       // axis ("W1-6 COPY RIDER" post-pass: 1..held, the plain cast is the 0). 0 for
+                                       // every action of every deck without a copier (in padding beside asc_copies).
     InternedName chosen_float_color;    // The REUSABLE "N mana of one CHOSEN colour" dimension
                                        // (Lotus Bloom's SacForMana; Apex of Power's "add ten of one
                                        // colour" will reuse it). CollectActions emits one plan VARIANT
@@ -1338,6 +1343,7 @@ struct CastRiders
     // accepted copy count). Read by both worlds' cast paths: CastSpellFromHand and apply_one.
     InternedName splice_pack;
     std::int8_t  asc_copies    = -1;
+    std::int8_t  copy_rider_n  = 0;    // W1-6: Action::copy_rider_n (Expansion copies of this cast)
 
     static CastRiders Of(const Action& a)
     {
@@ -1345,6 +1351,7 @@ struct CastRiders
         r.modal             = a.modal;
         r.splice_pack       = a.splice_pack;
         r.asc_copies        = a.asc_copies;
+        r.copy_rider_n      = a.copy_rider_n;
         r.cast_from_top = a.cast_from_top;
         r.emerge            = a.emerge;
         r.dies_tuck         = a.dies_tuck;
