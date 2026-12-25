@@ -1370,7 +1370,8 @@ public:
             if (X.cfg != nullptr && X.cfg->deck != nullptr)
             { Y.resp.win_mask |= opresp::ChainCopyWindows(Y.st, X.cfg->deck->mainboard); }
             Y.resp.owner = &Y.st;
-            if ((Y.cfg->respond && !Y.resp.fov.empty()) || Y.resp.win_mask != 0)
+            if ((Y.cfg->respond && !Y.resp.fov.empty()) || Y.resp.win_mask != 0
+                || (X.cfg != nullptr && X.cfg->deck != nullptr && ModalListHasOppChoice(X.cfg->deck->mainboard)))   // W3-MODAL
             {
                 Y.resp.y_st = std::make_shared<const GameState>(Y.st);
                 Y.resp.y_ai = std::make_shared<const AIEngine>(*Y.ai);
@@ -1468,6 +1469,10 @@ public:
             t_resp = &Y.resp;
             if (!Y.resp.x_ai) { Y.resp.x_ai = std::make_shared<const AIEngine>(*X.ai); }
         }
+        // W3-MODAL (R8): RunDuel's separator (DuelModal.inc), on the same RespCtx.
+        ModalInstallSeparator(&Y.resp, &X.st, /*remote=*/false);
+        if (X.cfg->deck != nullptr && ModalListHasOppChoice(X.cfg->deck->mainboard) && !Y.resp.x_ai)
+        { Y.resp.x_ai = std::make_shared<const AIEngine>(*X.ai); }
         duelhook::t_devil = duelhook::DevilDefender{ &X.st, Y.devil_removal, Y.devil_soon, &DevilKillChoice, Y.cfg->provider };
         if (Y.cfg->human != nullptr)
         {
@@ -1500,6 +1505,7 @@ public:
     { return (Y.resp.turn_over && Y.resp.dead_state) ? Y.resp.dead_state.get() : nullptr; }
     void Uninstall(Side&) override
     {
+        ModalUninstallSeparator();   // W3-MODAL (R8)
         t_emu = nullptr;
         emu_x_ = nullptr;
         t_gap_count = nullptr;
@@ -2180,6 +2186,7 @@ public:
             duelhook::t_end_step_response = &RemoteEndStepResponse;
         }
         duelhook::t_priority = &RemoteWindow;
+        ModalInstallSeparator(nullptr, &X.st, /*remote=*/true);   // W3-MODAL (R8): GAP opp_choice_split (no message yet)
         duelhook::t_devil = duelhook::DevilDefender{ &X.st, brief_.devil_removal, brief_.devil_soon, &RemoteDevil, nullptr };
         if (brief_.human) { duelhook::t_devil.human_choice = &RemoteDevil; }   // the human is asked in its own process
     }
@@ -2187,6 +2194,7 @@ public:
     const GameState* DeadState() const override { return dead_.get(); }
     void Uninstall(Side&) override
     {
+        ModalUninstallSeparator();   // W3-MODAL (R8)
         t_remote = nullptr;
         t_window_hand_src = nullptr;
         t_gap_count = nullptr;
