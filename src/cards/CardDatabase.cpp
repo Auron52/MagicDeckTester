@@ -2717,8 +2717,35 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.pitch_alt_cost_life       = params.value("pitch_alt_cost_life", 0);
     p.pitch_alt_cost_not_your_turn = params.value("pitch_alt_cost_not_your_turn", false);
     // W1-5: Muddle the Mixture's target-type filter; Foil's discard pitch.
-    for (const std::string& s : params.value("counter_target_spell_types", json::array()))
-        p.counter_target_spell_types.push_back(s);
+    // W1-10 C2: read by CounterTargetTypeOk through DigFilterMatches, so "-Name" excludes (Unwind's
+    // ["Card","-Creature"] = noncreature). Every entry is VALIDATED here: a name CardMatchesTypeName does not
+    // know as a card type would fall through to its SUBTYPE scan and silently match nothing, leaving the counter
+    // with no legal target at all. A list must also hold at least one positive entry (exclusions alone admit
+    // nothing).
+    {
+        bool any_positive = false;
+        for (const std::string& s : params.value("counter_target_spell_types", json::array()))
+        {
+            const std::string bare = (!s.empty() && s[0] == '-') ? s.substr(1) : s;
+            static const char* const kCounterTypeNames[] =
+                { "Card", "Creature", "Artifact", "Enchantment", "Land", "Instant", "Sorcery" };
+            bool known = false;
+            for (const char* k : kCounterTypeNames) { if (bare == k) { known = true; break; } }
+            if (!known)
+            {
+                throw std::runtime_error("cards.json counter_target_spell_types entry \"" + s
+                                         + "\" is not a card type name (Card, Creature, Artifact, Enchantment, "
+                                           "Land, Instant, Sorcery; prefix '-' to exclude)");
+            }
+            if (s.empty() || s[0] != '-') { any_positive = true; }
+            p.counter_target_spell_types.push_back(s);
+        }
+        if (!p.counter_target_spell_types.empty() && !any_positive)
+        {
+            throw std::runtime_error("cards.json counter_target_spell_types needs at least one positive entry "
+                                     "(e.g. \"Card\" before \"-Creature\")");
+        }
+    }
     p.pitch_alt_cost_discard       = params.value("pitch_alt_cost_discard", false);                       // Foil
     p.pitch_alt_cost_subtype       = params.value("pitch_alt_cost_subtype", std::string());
     p.pitch_alt_cost_subtype_count = params.value("pitch_alt_cost_subtype_count", 0);
