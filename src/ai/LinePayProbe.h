@@ -70,60 +70,24 @@ inline thread_local unsigned long long t_hidden_epoch = 0;
 inline void NoteHiddenEvent() { ++t_hidden_epoch; }
 // Test seam: t_nc_force >= 0 pins the non-clairvoyant guard (MTG_NC_SEARCH / human play) on this thread; -1 = as run.
 inline thread_local int t_nc_force = -1;
-// RUNG DELETIONS (step 1c C; MTG_LINE_PAYER_DROP, a bitmask, DEFAULT kDropAdopted; =0 = every rung as before). A set bit stands the rung
-// down ONLY where the line payer can repair the payment it would have protected: a payment inside a live, restartable
-// apply (or a walk's pass 2) on that board, outside the NC guard (under NC the casts before a hidden event cannot be
-// re-chosen, so the forward rungs stay). Everywhere else (rollouts with MTG_LINE_PAYER_ROLLOUT=0, walk pass 1, an
-// apply past its restart guard) the rung runs as before. The default is the adopted set (kDropAdopted).
-// THE LINE-KEEP RUNG IS NOT A BIT ANY MORE (2026-12-24, logs/line-payer/onecast-report.md): with the one-cast demand
-// (MTG_LINE_PAYER_ONECAST) the line payer protects the known line in every apply, restartable or not, so the whole rung
-// (LineReducerKeepHold, the payer's only use of the oracle's MinimalPayments) and its sub-modes -- crit (1), crit-multi
-// (2), rock (4), seq-walk (8), the whole rung in live frames (128), in the rollouts (256) and everywhere (512), all
-// stood down by the earlier bits -- are retired wherever the line payer is on outside the NC guard (LineKeepRetired).
-// They run only with MTG_LINE_PAYER=0 (the native payer, byte for byte) and under the NC guard.
-enum DropBit
-{
-    kDropSpareTight = 16, // MTG_LINE_SPARE_TIGHT (per payment)
-    kDropFloatPool = 32,  // MTG_PREPAY_FLOAT_POOL (the apply's whole-turn prepay)
-    kDropRampFeed = 64,   // MTG_RAMP_FEED_ROUTE (per payment)
-    // Adopted 2026-12-24 (logs/line-payer/step1c-report.md, section C: no slower game on 6,000 held-out games each).
-    // kDropFloatPool adopted 2026-12-24 too (logs/line-payer/float-report.md): the niv s8500105 gi104 turn it cost was
-    // a lost Generator Servant haste, which the line payer now realises itself (MTG_LINE_PAYER_HASTE).
-    kDropAdopted = kDropSpareTight | kDropFloatPool | kDropRampFeed,
-};
-int DropMask();
-// CastPre..CastPost of a payment the line payer can repair (set only when DropMask() != 0).
-inline thread_local bool t_cast_live = false;
-inline bool RungDropped(int bit) { return t_cast_live && (DropMask() & bit) != 0; }
-// DropMask() when the innermost frame on `s` is a live restartable apply or walk pass 2 (not under the NC guard), else 0.
-int LiveFrameDrop(const GameState& s);
-// The line-keep rung (LineReducerKeepHold) is retired: the line payer is on and the NC guard is off. See DropBit.
-bool LineKeepRetired();
-// RUNG RETIREMENT, MEASUREMENT (MTG_LINE_PAYER_RETIRE, a bitmask, DEFAULT 0 = every rung as before; 2026-12-25,
-// logs/line-payer/standdown-report.md). A set bit stands the rung down wherever LineKeepRetired() holds (the line payer
-// on, the NC guard off): search, real play, rollouts and walks alike, the way the line-keep rung was retired. Under the
-// NC guard and with MTG_LINE_PAYER=0 every rung runs as before.
-enum RetireBit
-{
-    kRetHasteKeep = 1,         // MTG_SERVANT_HASTE_KEEP (HasteKeepUnits)
-    kRetRampFilterCFeed = 2,   // MTG_RAMP_FILTER_C_FEED (EnumeratePlans' flat mana test relabel)
-    kRetRampFeed = 4,          // MTG_RAMP_FEED_ROUTE (RampFeedRouteRepay), beyond the live frames (kDropRampFeed)
-    kRetSpareTight = 8,        // MTG_LINE_SPARE_TIGHT, beyond the live frames (kDropSpareTight)
-    kRetFloatPool = 16,        // MTG_PREPAY_FLOAT_POOL, beyond the live frames (kDropFloatPool)
-    kRetAnyFilter = 32,        // the any-colour filter feed route (AnyFilterFeedRouteHold)
-    kRetScaledLand = 64,       // the scaled-land feed route (ScaledLandRouteHold)
-    kRetOwedFloat = 128,       // the owed-float keep (KeepOwedFloatPay) + the leftover swap (SwapLeftoverForLine)
-    kRetOnDemandKeep = 256,    // MTG_ONDEMAND_KEEP_COLOUR + MTG_ONDEMAND_LUMP_KEEP_OWED
-    kRetUnseenScarce = 512,    // MTG_UNSEEN_KEEP_SCARCE (UnseenScarceNamedMask)
-    kRetExactFloat = 1024,     // the exact line float (ExactLineFloatAfter)
-    kRetLineSpare = 2048,      // MTG_LINE_SPARE_GENERIC_FIRST (LineSpareSourceMask), the whole tap-order rung
-    kRetTapFirst = 4096,       // MTG_LINE_FLOAT_TAP_FIRST (LineFloatTapFirstPlan)
-    kRetScarceHold = 8192,     // the scarce-colour hold mask (ScarceColorHoldMask)
-};
-int RetireMask();
-inline bool Retired(int bit) { return (RetireMask() & bit) != 0 && LineKeepRetired(); }
-// Diagnostic (MTG_LINE_REDUCER_KEEP_STATS's per-context split): why LiveFrameDrop(s) is 0 -- 0 it is not (a live
-// restartable frame), 1 line payer off, 2 backtracker busy, 3 no frame, 4 the innermost frame is another board's,
+// RETIRED RUNGS (RungsRetired: the line payer on and the NC guard off). With the line payer owning the known line --
+// the restart backtracker in restartable applies and walk pass 2, the one-cast demand where the frame cannot restart
+// (MTG_LINE_PAYER_ONECAST), the known rest across a breakpoint opener (MTG_LINE_PAYER_DEMAND), the haste demand
+// (MTG_LINE_PAYER_HASTE) -- the native payer's line-protection rungs stand down everywhere outside the NC guard: search,
+// real play, rollouts and walks alike. They run only with MTG_LINE_PAYER=0 (the native payer, byte for byte) and under
+// the NC guard, where a payment made before a hidden event cannot be re-chosen, so the forward rungs stay.
+//   * 2026-12-24 (logs/line-payer/onecast-report.md): the line-keep rung (LineReducerKeepHold, the payer's only use of the
+//     oracle's MinimalPayments) and every sub-mode of it.
+//   * 2026-12-25 (logs/line-payer/standdown-report.md; 12,000 held-out games, every deck net <= 0, the slower games
+//     recover at --depth 8 --budget-ms 0): MTG_SERVANT_HASTE_KEEP (HasteKeepUnits), MTG_RAMP_FILTER_C_FEED
+//     (EnumeratePlans' flat-test relabel), MTG_RAMP_FEED_ROUTE, MTG_LINE_SPARE_TIGHT and MTG_PREPAY_FLOAT_POOL (each
+//     stood down in live frames only since step 1c, by the deleted MTG_LINE_PAYER_DROP mask), the any-colour filter
+//     feed route, the scaled-land feed route, the owed-float keep + leftover swap, MTG_ONDEMAND_KEEP_COLOUR /
+//     MTG_ONDEMAND_LUMP_KEEP_OWED, MTG_UNSEEN_KEEP_SCARCE, the exact line float, MTG_LINE_SPARE_GENERIC_FIRST,
+//     MTG_LINE_FLOAT_TAP_FIRST and the scarce-colour hold mask.
+bool RungsRetired();
+// Diagnostic (MTG_LINE_REDUCER_KEEP_STATS's per-context split): why the innermost frame on `s` cannot restart -- 0 it
+// can (a live restartable frame), 1 line payer off, 2 backtracker busy, 3 no frame, 4 the innermost frame is another board's,
 // 5 frame disabled (records nothing), 6 the frame's apply was ineligible (no live scope), 7 restart not allowed,
 // 8 a counting walk / demand walk, 9 the NC guard.
 int LiveFrameWhy(const GameState& s);
@@ -359,7 +323,7 @@ MemoCounts MemoCountsForTest();
 // first payment of this cast with which the whole known line pays is applied (as PinPay applies a pinned one). Nothing
 // already paid is re-chosen and nothing is restarted, so no rewind snapshot is needed, and the demand reads only the
 // line's known casts and the visible board, never a library: non-clairvoyant by construction (it runs under the NC
-// guard too). It is what lets the line-keep rung retire outside the NC guard (LineKeepRetired). MTG_LINE_PAYER_ONECAST
+// guard too). It is what lets the line-keep rung retire outside the NC guard (RungsRetired). MTG_LINE_PAYER_ONECAST
 // (read only with MTG_LINE_PAYER on): DEFAULT ON since 2026-12-24 (logs/line-payer/onecast-report.md); =0 disables
 // (measurement only: the rung does not come back).
 // Test seam: t_onecast_force >= 0 pins MTG_LINE_PAYER_ONECAST on this thread (unit tests); -1 = the environment.

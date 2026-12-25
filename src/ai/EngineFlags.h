@@ -1973,6 +1973,8 @@ inline bool NivCastOrderOn()
 // MTG_SERVANT_HASTE_KEEP -- DEFAULT ON; =0 restores the drain-first payment (a noncreature cast spends
 // Generator Servant's haste-tagged {C} even when a later creature in the same line could take the haste).
 // See g_line_haste_takers (ManaPayment.h). Shared payer, so executor, rollout and human play agree.
+// RETIRED outside the NC guard with the line payer on (linepay::RungsRetired, 2026-12-25): the line payer's haste demand
+// (MTG_LINE_PAYER_HASTE) keeps the tagged {C} for the line's creature there. The rung runs under NC and with MTG_LINE_PAYER=0.
 inline bool ServantHasteKeepOn()
 {
     static const bool env_on = EnvOn("MTG_SERVANT_HASTE_KEEP", true);

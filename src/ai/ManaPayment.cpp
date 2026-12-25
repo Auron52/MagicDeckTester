@@ -1279,8 +1279,7 @@ static std::uint64_t LineSpareSourceMask(const GameState& state, int active, boo
     // Valkyrie {2}{W} ahead of Lightstall Inquisitor {W} off Remote Farm ({W}{W}) + Sol Ring ({C}{C}) --
     // the Farm's second {W} paid Righteous's generic, Sol Ring's {C} floated, and Lightstall was dropped
     // (strict `>` read owed 1 vs supply 1 as not short).
-    const bool tight = LineSpareTightOn() && !linepay::RungDropped(linepay::kDropSpareTight)
-                    && !linepay::Retired(linepay::kRetSpareTight);
+    const bool tight = LineSpareTightOn() && !linepay::RungsRetired();
     if (depletion_tier)
     {
         // The tier spends a COUNTER, so it is taken only when it RESCUES the line on this count: no colour is
@@ -2559,7 +2558,7 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
         // below still runs whenever it does not fire. test/scenarios/spirits_human_souls_flashback_pays_
         // like_autonomous.json; test/human_plan_realised_check.py walks every offered plan.
         if (any && !paying_snow && !line_float_bypass && !feeding && LineSpareGenericFirstOn()
-            && !linepay::Retired(linepay::kRetLineSpare))
+            && !linepay::RungsRetired())
         {
             const ManaCost& lu = g_line_unpaid_cost;
             const int n = static_cast<int>(state.battlefield.size());
@@ -10904,7 +10903,7 @@ static std::uint64_t ScarceColorHoldMask(const GameState& state, const ManaCost&
                     || spirits_line;
     const bool counter_only = ScarceCounterMaskOn();
     if (!broad && !counter_only) { return 0; }
-    if (linepay::Retired(linepay::kRetScarceHold)) { return 0; }   // measurement (LinePayProbe.h RetireBit)
+    if (linepay::RungsRetired()) { return 0; }   // the line payer owns the line outside NC (LinePayProbe.h RungsRetired)
     const PlanTraits* pt = CurrentPlanTraits();
     if (!pt || pt->mana_casts < 2) { return 0; }
     const int n = static_cast<int>(state.battlefield.size());
@@ -14763,8 +14762,7 @@ static bool TapForCostSharedCore(GameState& state, const ManaCost& cost_in, bool
     // MTG_RAMP_FEED_ROUTE (see RampFeedRouteRepay): the outermost payment of an applying line, decided
     // before it is made. Off, outside a line, or with no ramp filter up: a board scan and out.
     std::optional<RampRouteScope> _ramp_route;
-    if (t_pay_nest == 1 && !t_ramp_route && RampFeedRouteOn() && !linepay::RungDropped(linepay::kDropRampFeed)
-        && !linepay::Retired(linepay::kRetRampFeed)
+    if (t_pay_nest == 1 && !t_ramp_route && RampFeedRouteOn() && !linepay::RungsRetired()
         && RampFeedRouteRepay(state, cost_in, for_creature, available, honor_legacy_cco))
     { _ramp_route.emplace(); }
     // MTG_SERVANT_HASTE_KEEP (see HasteKeepUnits): a noncreature payment of an applying line leaves the tagged
@@ -14773,18 +14771,18 @@ static bool TapForCostSharedCore(GameState& state, const ManaCost& cost_in, bool
     int haste_keep = 0;
     if (t_pay_nest == 1 && !_ramp_route && !for_creature && g_line_haste_takers > 0 && state.floating_haste_c > 0
         && PayingAbilitySource() == nullptr && !manaoracle::t_float_only && ServantHasteKeepOn()
-        && !linepay::Retired(linepay::kRetHasteKeep))
+        && !linepay::RungsRetired())
     { haste_keep = HasteKeepUnits(state, cost_in, available, honor_legacy_cco); }
     // THE ANY-COLOUR FILTER FEED ROUTE (see AnyFilterFeedRouteHold): the same decision for an any-colour filter's feed --
     // the source the greedy would spend that the rest of the line needs, held out of this payment.
     int afr_held = 0;
-    if (t_pay_nest == 1 && !_ramp_route && haste_keep == 0 && !linepay::Retired(linepay::kRetAnyFilter))
+    if (t_pay_nest == 1 && !_ramp_route && haste_keep == 0 && !linepay::RungsRetired())
     { afr_held = AnyFilterFeedRouteHold(state, cost_in, for_creature, available, honor_legacy_cco); }
     // THE SCALED-LAND FEED ROUTE (see ScaledLandRouteHold): the same hold-out, for a payment that leaves a scaled land
     // (Three Tree City) unable to fund the rest of the line.
     FedOverpayPick fed_pick;
     if (t_pay_nest == 1 && !_ramp_route && haste_keep == 0 && afr_held == 0 && !manaoracle::t_float_only
-        && !linepay::Retired(linepay::kRetScaledLand))
+        && !linepay::RungsRetired())
     { afr_held = ScaledLandRouteHold(state, cost_in, for_creature, available, honor_legacy_cco, &fed_pick); }
     const bool fed_over = fed_pick.num != 0;
     // THE PROVIDER'S HOLD-UP (see ProviderHoldUpHold): the same hold-out, for a cost the deck wants left payable.
@@ -14820,7 +14818,7 @@ static bool TapForCostSharedCore(GameState& state, const ManaCost& cost_in, bool
     const bool refine = can_snap && PayRefineOn();
     const bool exact_float = can_snap && !for_creature && cost_in.has_x
                           && state.deck_has_land_aura && state.deck_has_mana_untapper
-                          && !linepay::Retired(linepay::kRetExactFloat);
+                          && !linepay::RungsRetired();
     // MTG_SCALED_FED_FLOAT (ScaledFedFloatAfter): a bill with >= 3 generic and a gainful scaled land up.
     const bool scaled_fed = can_snap && cost_in.generic >= 3 && cost_in.colorless == 0 && ScaledFedFloatOn()
                          && BoardHasGainfulScaledLand(state);
@@ -14831,7 +14829,7 @@ static bool TapForCostSharedCore(GameState& state, const ManaCost& cost_in, bool
         && !fed_over && (g_line_reducer_credit > 0 ? LineReducerKeepOn() : g_line_keep_bound != 0)
         && !state.dmg_events_armed && !manaoracle::t_float_only
         && linepay::t_suppress_lrk == 0    // MTG_LINEPAY_PROBE's own payments only (always 0 with the probe off)
-        && !linepay::LineKeepRetired())    // the line payer owns the line (outside the NC guard): LinePayProbe.h
+        && !linepay::RungsRetired())    // the line payer owns the line (outside the NC guard): LinePayProbe.h
     {
         static const bool s_lkx = EnvOn("MTG_LINE_REDUCER_KEEP_STATS");
         if (s_lkx) { LkxBump(0, state); }
@@ -15680,7 +15678,7 @@ static thread_local int t_pilgrimage_pay_depth = 0;
 // which can make every colour. Board state only.
 int UnseenScarceNamedMask(const GameState& state, int active, const int later[5], const ManaPool& reserve)
 {
-    if (!UnseenKeepScarceOn() || linepay::Retired(linepay::kRetUnseenScarce)) { return 0; }
+    if (!UnseenKeepScarceOn() || linepay::RungsRetired()) { return 0; }
     const int have[5] = { reserve.white, reserve.blue, reserve.black, reserve.red, reserve.green };
     int kinds = 0;
     for (int c = 0; c < 5; ++c) { if (have[c] > 0) { ++kinds; } }
@@ -16212,7 +16210,7 @@ static bool TapForCostSharedBody(GameState& state, const ManaCost& cost_in, bool
     if (!t_keep_owed_float_busy && t_pilgrimage_pay_depth == 0 && g_line_seq != nullptr && t_pay_nest == 0
         && !t_pay_refining && !manaoracle::t_float_only
         && !(manaoracle::t_hook != nullptr && &state == manaoracle::t_hook->target) && !HumanPlayActive()
-        && !linepay::Retired(linepay::kRetOwedFloat))
+        && !linepay::RungsRetired())
     {
         const int r = KeepOwedFloatPay(state, cost_in, for_creature, available, honor_legacy_cco);
         if (r >= 0) { return r != 0; }
@@ -17245,7 +17243,7 @@ static bool TapForCostSharedBody(GameState& state, const ManaCost& cost_in, bool
     // automatic payment all pay here). Only an on-demand land deck reaches it (the `lands.empty()` exit above).
     static const bool s_keep_colour = EnvOn("MTG_ONDEMAND_KEEP_COLOUR", true);
     const bool keep_colour = heurarm::Flag(heurarm::ONDEMAND_KEEP_COLOUR, s_keep_colour) && !lands.empty()
-                          && !linepay::Retired(linepay::kRetOnDemandKeep);
+                          && !linepay::RungsRetired();
     int keep_pips[5] = { 0, 0, 0, 0, 0 };
     bool held_strands = false;
     std::unique_ptr<GameState> held_board;
@@ -17669,7 +17667,7 @@ static bool TapForCostSharedBody(GameState& state, const ManaCost& cost_in, bool
             recipe.push_back(k);
             if (trial_keeps(recipe, true))
             {
-                if (OnDemandLumpKeepOwedOn() && !linepay::Retired(linepay::kRetOnDemandKeep) && keep_owed(recipe, order))
+                if (OnDemandLumpKeepOwedOn() && !linepay::RungsRetired() && keep_owed(recipe, order))
                 { return true; }
                 return commit(recipe, true);
             }
@@ -17692,7 +17690,7 @@ static bool TapForCostSharedBody(GameState& state, const ManaCost& cost_in, bool
     }();
     if (paid && outer_pilgrimage_pay && t_pay_nest == 0 && !t_pay_refining && !manaoracle::t_float_only
         && !(manaoracle::t_hook != nullptr && &state == manaoracle::t_hook->target) && !HumanPlayActive()
-        && LeftoverLineSwapOn() && !linepay::Retired(linepay::kRetOwedFloat))
+        && LeftoverLineSwapOn() && !linepay::RungsRetired())
     { SwapLeftoverForLine(state, cost_in, float_before, available); }
     --t_pilgrimage_pay_depth;
     if (paid && outer_pilgrimage_pay)
@@ -19093,7 +19091,7 @@ static bool TapForCostSharedImpl(GameState& state, const ManaCost& cost_in, bool
     // human commit (and the viewer's declared-order walk) dropped Obliterator, while the same line pays in
     // autonomous play. Keep the human extension scoped to the deck that needs it: the global extension
     // moved a recorded Unpredictable Cyclone human line (s8_gi7) from a T5 win to a loss.
-    if (LineFloatTapFirstOn() && !linepay::Retired(linepay::kRetTapFirst)
+    if (LineFloatTapFirstOn() && !linepay::RungsRetired()
         && (!HumanPlayActive() || std::strcmp(ResolveProvider(state).Name(), "BlackDrain") == 0))
     {
         int fk = 0;
