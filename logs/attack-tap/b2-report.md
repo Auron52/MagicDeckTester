@@ -154,14 +154,24 @@ CPU noise at about ±10%. The units column is the clean cost signal.
 **Setup.** One pooled batch, 300 games per arm on the three Lodge decks, seed 9450001, at play settings, under the
 lock. The 15 other decks have a zero cover, so the lever cannot fire there (their A/B digests were identical).
 
-NC_TABLE_PLACEHOLDER
+| deck | games/arm (paired) | base turns | b2 - base | se | faster | slower | CPU b2/base |
+|---|---|---|---|---|---|---|---|
+| elves | 299 | 4.2140 | -0.0033 | 0.0033 | 1 | 0 | (job not finished) |
+| selesnyav2 | 300 | 4.5933 | +0.0000 | 0.0082 | 3 | 3 | 0.912 |
+| wwelves | 300 | 4.5800 | -0.0167 | 0.0110 | 8 | 3 | 0.895 |
+
+Total: 12 faster, 6 slower, net -6 turns. **Status at 19:25 UTC:** 1,798 of 1,800 games done. The last one is Elves
+gi 90, **in both arms**: the same NC game is slow with and without the fold. Other Elves NC games took 34-50 minutes
+each, and gi 97 finished 5/5 after more than an hour in both arms. So the tail predates B2. The batch is still
+running (`run_checks.sh` PID 939758, `mtg` PID 939888, marker `build/scratch/attack-tap-b2/checks.DONE`, output
+`nc.out` / `nc.err`).
 
 **The NC slower games.** Six games were slower under NC: selesnyav2 gi 84, 132, 175 and wwelves gi 118, 286, 291.
 I replayed all six at `--depth 8 --budget-ms 0` (clairvoyant, the adoption bar's setting), and every one gives the
 same turn in both arms (4/4, 4/4, 6/6, 4/4, 5/5, 5/5). So they recover. A replay at d8 b0 **with** NC was not run:
 NC games at play settings already run up to 34 minutes each, and unbudgeted NC at d8 would cost far more. NC
 search picks lines without seeing the library, so a game in it can swing either way for reasons unrelated to the
-fold. The faster/slower split (12 vs 6) and the -0.0167 / 0 / -0.0034 deltas are within about 1.5 se of zero.
+fold. The faster/slower split (12 vs 6) and the -0.0033 / 0 / -0.0167 deltas (elves / selesnyav2 / wwelves) are each within 1.5 se of zero.
 
 ### The slower game (Elves, gi=2050, seed 9352051)
 
@@ -203,8 +213,12 @@ MTG_PAY_REFINE_UNTAP_COVER=<0|1> build/Release/mtg decks/Elves/Elves.cod --profi
 
 ## 4. Status for the parent
 
-- Commit: `5e20d2d7b` (code and tests), plus the report and scripts commit.
-- Raw output is in `build/scratch/attack-tap-b2/`: `ab.*`, `bin84.*`, `nc.*`, `ti1.*`, `ti4.*`, `slow.*`, `g2050/`.
+- Commits on `wip/attack-tap-b2-20261225` (pushed; not on the shared branch, no GT accepted): `5e20d2d7b` (code and
+  tests), `ffaed426f` (report and scripts), `858e8a719` and later (report updates).
+- Raw output is in `build/scratch/attack-tap-b2/`: `ab.*`, `bin84.*`, `nc.*`, `ncslow.*`, `ti1.*`, `ti4.*`, `slow.*`,
+  `g2050/`.
+- Windows CI for `858e8a719` (run 51829441062) was still running when this was written; its log is
+  `build/scratch/attack-tap-b2/ci.log`.
 - The scenario files for the slower game are `build/scratch/attack-tap-b2/g2050_t{2,3,3b,4}.json`.
 - **Decision needed:** whether one unrecovered slower game against 97 faster blocks adoption. By the letter of
   CLAUDE.md it does. My recommendation is to root-cause the T2-root continuation first. The defect it points at is a
