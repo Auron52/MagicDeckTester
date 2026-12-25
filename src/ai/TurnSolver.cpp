@@ -98803,7 +98803,7 @@ static void CrackFirstSources(const GameState& s, int floor_num, std::vector<int
         const CardParams& p = d->params;
         if (p.land_search_tapped || p.land_search_count - p.land_search_to_hand < 1) { continue; }
         if (ap.life < p.land_search_activation_life_cost) { continue; }
-        if (!CanPayLifeNow(state, state.active_player_index, p.land_search_activation_life_cost)) { continue; }   // P3
+        if (!CanPayLifeNow(s, me, p.land_search_activation_life_cost)) { continue; }   // P3 / CR 119.8
         if (!CanTapNow(q, s.battlefield)) { continue; }
         if (!PermAbilitySourceLive(s, me, q.card.m_number, PermAbilityMode::SacLandSearch)) { continue; }
         const std::string nm = q.card.m_name.str();
