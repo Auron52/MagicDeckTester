@@ -536,10 +536,36 @@ test_wildpair_b2.cpp, test_wildpair_b6b.cpp.
     than signed off: 12 (Rider target order -> (d)); the Dreadnought menu (9/10/11 as they touch the menu -> (c)); 3 (Iona -> (a)).
 * **Upkeep Enlightened Tutor / Sterling Grove (Q7):** "One thing I noticed is that we do need to consider the Enlightened
   Tutor + Sterling grove tutor in the upkeep." Follow-up: "We already have this option for other decks in my understanding."
-  -> reuse the EXISTING upkeep instant/activation route other decks use; no new engine machinery. See "Upkeep tutor window".
+  -> the EXISTING route already covers Wild Pair (generic boundary-crossing tutor axis; Anti-Lifegain / Creature Giving /
+  Fluctuator / Enchanted Evening precedents); NO code change. See "Upkeep tutor window".
 * **Ancient Tomb ranking (Q6e follow-up):** "The Ancient Tomb thing is a bit of a headache if it is still there. I will ask
   another agent about that. For now you can leave it alone." -> nothing done (deferral 19 stands).
 * **Discard buckets:** no ruling yet; the proposal stands.
+
+## Upkeep tutor window (USER Q7, 2026-12-25) -- ALREADY LIVE for this deck, no code change
+USER, VERBATIM: "One thing I noticed is that we do need to consider the Enlightened Tutor + Sterling grove tutor in the upkeep."
+and "We already have this option for other decks in my understanding." -- correct: the route exists, is generic (keyed on card
+params, not on a deck or a provider), and Wild Pair already takes it. Traced in code:
+* **The search (the route reused):** the turn-boundary crossing's TUTOR axis (`TurnSolver.cpp` ~140207, the `tutor_` digit of
+  the boundary fan). At every crossing into our next turn it opens when the active player holds an INSTANT with `tutor_to_top`
+  (Enlightened Tutor) or controls a permanent with an `activated_tutor` + `sac_tutor_top_cost` (Sterling Grove). Its menu is
+  `GameEngine::UpkeepTutorOptions` (`GameEngine.cpp` 749): option 0 = HOLD (do nothing -- always present), then one option per
+  (payable source, target) -- every name the provider's candidate rule returns (`WildPairProvider::TutorCandidates` passes
+  both to the Generic rule: its Wild Pair branch keys on `tutor_exact_total_pt`, which they do not set). Payability is the mana
+  solver's (`TapForCostShared`), at the upkeep state after untap and the upkeep triggers -- no mana branching. The chosen rank
+  rides `Plan::upkeep_tutor_choice` -> `scripted_upkeep_tutor` (`TurnSolver.cpp` ~168556), and the next upkeep casts / activates
+  it before the draw (`GameEngine.cpp` ~1400; the rollout twin `TurnSolver.cpp` ~97273), so the tutored card is THAT turn's draw.
+  Off the crossing (beyond the horizon, the d0 runner) the playout takes option 0, the hold -- the permitted greedy.
+* **Decks already on it (precedents):** Enlightened Tutor -- Anti-Lifegain, Creature Giving, Fluctuator (same crossing axis);
+  Sterling Grove -- Enchanted Evening (the axis's battlefield half was added for it, `d1eba42f6`). Triple Triad's Enlightened /
+  Worldly Tutor take the OWNED-STACK upkeep host instead (`CollectUpkeepResponses`), which this deck does not arm (it stamps
+  no `stack_rules_observable` / `triad_rules_observable` trait -- checked against `GoldFishRunner.cpp` ~1803).
+* **Human play:** the viewer's upkeep prompt (`GameEngine.cpp` ~1323, `g_play_tutor_chooser`: "<card> (upkeep cast)" /
+  "Sterling Grove (upkeep activation)", default hold) -- already wired.
+* **Main-phase use stays** (an ordinary cast / activation; the cast order ranks them last because a later Wild Pair fetch
+  shuffles the library -- the upkeep window is exactly where that shuffle cannot follow, which is why it matters most).
+* **Nothing changed in code.** CPU phase: confirm in one Wild Pair batch that upkeep tutor picks occur (the `upktutor` plan
+  diff label / a trace), and add the upkeep prompt to the Stage 5h viewer surface check.
 
 ## Cast order -- DRAFT -- USER to review (2026-12-25)
 USER, verbatim: "Yes, Wild Pair should go first, but you should create a full order for review."
