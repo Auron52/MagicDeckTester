@@ -375,6 +375,24 @@ Register the new key in CardDatabase.cpp (~841, ~1982), LandAbilityClasses.h (Ma
 * Root-menu probe (Bolas L4 + Gideon AoZ + Chandra Nalaar on board, `expect_menu` dump): 96 plans. Bolas offers his own +1 and every borrowed ability, labelled `"Nicol Bolas, Dragon-God: Gideon, Ally of Zendikar's +1: ..."`. Chandra's +1 keeps the target-player axis, the provider prunes the self target, and the idle pass "(nothing)" is present.
 * Sanity (d3 b20, seed 41, 1 thread, box lane 1 slot cap 8 GB): 5/5 finished games won (T5, T6 x2, T7 x2). Game gi 3 won T5 with **Bolas cast + -8** in real play. Probe stopped by me at ~11 min (gi 5 still running, single thread, pre-keep-table bottoming); per-game 44-250 s.
 
+## Known unit-test failures are pre-existing at the base (orchestrator, 2026-12-25)
+
+Every full `mtg-test` run on this branch (Linux and Windows CI) fails exactly two cases: "Moltensteel can pay life
+for a Firebreathing activation in upkeep" and "Leaf game over: a depth-0 leafless frame ...". Neither touches a
+loyalty, Beacon, Oath or doubler path (the branch's diff changes no `OpponentHasLost` / `won_by_effect` / leaf /
+firebreath code). The shared branch's own Windows CI FAILED at our base fe9575704 (run 51564034031) and went green
+at d462dbb24 / a995b08f1, so they are base-commit failures already fixed upstream; they disappear on rebase.
+Windows CI for C1 (run 51667218549): 5449/5451, the same two.
+
+## Cost findings for the suite/cost gate (orchestrator summary)
+
+* With no keep table yet, MULLIGAN BOTTOMING playouts dominate some games: seed 11 took 624 s (B1) / >18 min (B2)
+  at d3 b20; C1's 8-game probe ranged 35-1067 s per game.
+* C2's new searched options (Narset's dig pick axis, Teferi -3 / Chandra -X targets and their cast variants, the
+  hand-entry marks) cost 3.8x units on seed 38 gi7 vs the C1 binary (marks alone ~1/4 of it); no lossy cut taken.
+  One sound collapse is still open: sub-lethal Chandra X is wasted unless another creature-damage source acts that turn.
+* The CLI default (unlimited budget) at d3 is very slow on this deck (batch A).
+
 ## Implementation batches (serial; one integrator at a time on this branch)
 
 * **A -- foundation:** DS entry loyalty; Interplanar Beacon; Oath of Nissa; Oath of Liliana; the shared
