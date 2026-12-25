@@ -7,7 +7,8 @@
 //      in BOTH worlds (GameEngine::RunTurnFrom, TurnSolver's SimulateEndAndStartNextTurn -- lockstep). The
 //      opponent is LOCKED when EVERY opposing head (2HG: both, each on its own zones -- USER) has
 //      (no land on the battlefield) OR (no nonland card in hand; an MDFC counts as the side the hand has fewer
-//      of, CountHandSides), AND no creature is on the opposing side (the shared board) -- counting a scheduled
+//      of, CountHandSides; under an Iona we control a nonland of her colour does not count -- Wild Pair, USER
+//      2026-12-25, CountHandSidesUnderBlock), AND no creature is on the opposing side (the shared board) -- counting a scheduled
 //      spawn due with our next turn ONLY when it passes the spawn land requirement (SpawnMayAppear), since
 //      that body is the opponent's for the turn that just ended. The decision reads the board as it stands at
 //      the END of the opponent's turn (USER 2026-11-22). A locked turn raises GameState::pending_free_turn and the
@@ -100,6 +101,9 @@ inline bool SpawnMayAppear(const GameState& state)
 // land) OR its hand holds no nonland card (opponentdeck::CountHandSides: an MDFC counts as the side the hand has
 // fewer of, so it fills an empty side -- {Mountain, Turntimber Symbiosis} holds a nonland; a lone MDFC is a nonland,
 // the tie, so an opponent with a land out and a lone MDFC is NOT locked: it would cast the spell side).
+// IONA (Wild Pair, USER 2026-12-25: "If that locks them fully, then it is a true lock."): under an Iona we control, a
+// nonland hand card of her colour is not castable, so it does not count (opponentdeck::CountHandSidesUnderBlock; a
+// blocked spell//land MDFC counts as its land face). With no Iona the mask is 0 and this is CountHandSides exactly.
 inline bool HeadLocked(const GameState& state, int head)
 {
     bool land = false;
@@ -109,7 +113,7 @@ inline bool HeadLocked(const GameState& state, int head)
     }
     if (!land) { return true; }
     const std::vector<Card>& hand = head == 2 ? state.opponent2_hand : state.players[1].hand;
-    return opponentdeck::CountHandSides(hand).nonlands == 0;
+    return opponentdeck::CountHandSidesUnderBlock(hand, opponentdeck::OpponentCastBlockedMask(state)).nonlands == 0;
 }
 
 // Condition 2, on the shared board: no creature controlled by the opponent side, and no scheduled spawn due with
@@ -150,11 +154,12 @@ inline bool SireDeployablePermanent(const GameState& state)
     }
     if (!sire) { return false; }
     const opponentdeck::HeadMana m = opponentdeck::HeadManaOf(state, 1);
+    const std::uint32_t block = opponentdeck::OpponentCastBlockedMask(state);   // Iona: a blocked colour is not castable
     for (const Card& c : state.players[1].hand)
     {
         const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
         if (d != nullptr && !d->card.IsLand() && d->card.IsPermanentCard()
-            && opponentdeck::CastableWith(d, m)) { return true; }
+            && opponentdeck::CastableWith(d, m) && !opponentdeck::CastBlockedBy(d, block)) { return true; }
     }
     return false;
 }
@@ -236,15 +241,22 @@ inline bool OpponentFetchLand(const CardDefinition* def)
 {
     return def != nullptr && (!def->params.fetch_land_types.empty() || def->params.land_search_activation_sacrifice_self);
 }
-// Condition (a) AND (b) for one head's hand.
-inline bool HeadHoldsSureLandAndNonland(const std::vector<Card>& hand)
+// Condition (a) AND (b) for one head's hand. `block` (IONA, Wild Pair): a nonland of a colour the deck may block this
+// game (opponentdeck::OpponentCastMayBlockMask -- the pick whenever the deck HOLDS an Iona, on the battlefield or not:
+// one cast later this turn blocks it by the end of the opponent's turn) is no evidence for (b): HeadLocked would not
+// count it. A blocked card is still not a land, so it never supplies (a). 0 = every plain nonland counts, as before.
+inline bool HeadHoldsSureLandAndNonland(const std::vector<Card>& hand, std::uint32_t block = 0)
 {
     bool fetch_left = false, sure_land = false, nonland = false;
     for (const Card& c : hand)
     {
         const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
         if (opponentdeck::IsSpellLandMdfc(d)) { continue; }   // either side: no claim from it
-        if (!opponentdeck::HandCardIsLandFront(c)) { nonland = true; continue; }
+        if (!opponentdeck::HandCardIsLandFront(c))
+        {
+            if (!opponentdeck::CastBlockedBy(d, block)) { nonland = true; }
+            continue;
+        }
         if (d == nullptr) { return false; }   // an unknown land: no claim
         if (OpponentFetchLand(d)) { fetch_left = true; continue; }
         if (!fetch_left && LandStaysAlone(d)) { sure_land = true; }
@@ -256,8 +268,9 @@ inline bool FreeTurnMayFollow(const GameState& state)
 {
     if (!state.deck_free_turn_hand_intact || !FreeTurnReachOn()) { return true; }
     if (!state.opponent_plays_lands || state.opponent_decked) { return false; }   // LockHolds is false for good
-    if (HeadHoldsSureLandAndNonland(state.players[1].hand)) { return false; }
-    if (opponentdeck::HasSecondHead(state) && HeadHoldsSureLandAndNonland(state.opponent2_hand)) { return false; }
+    const std::uint32_t block = opponentdeck::OpponentCastMayBlockMask(state);    // Iona (0 for every other deck)
+    if (HeadHoldsSureLandAndNonland(state.players[1].hand, block)) { return false; }
+    if (opponentdeck::HasSecondHead(state) && HeadHoldsSureLandAndNonland(state.opponent2_hand, block)) { return false; }
     return true;
 }
 // The turn-edge prunes' gate: a following turn may share this turn's ROUND -- an extra turn, or a free turn that is
