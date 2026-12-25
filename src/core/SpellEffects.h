@@ -47014,9 +47014,19 @@ inline bool AnyLandTapBonusLive(const GameState& state, int controller)
 // spaces. That is exactly what this keeps: a pair is skipped only when ONE of them is a projection. Equivalent to the
 // old test wherever control never changes (every pre-P27 game: same side <=> same controller), so no existing deck moves.
 // W3-CC: a swapped Aura that crosses the channel must keep its host link in the controller's state.
+// ...AND only when the controllers differ too. "A number >= kDuelProjectionBase" is not only a projection: the engine
+// mints synthetic permanents far above that base in goldfish and control states, and one of them is a land Aura --
+// BatchPrepayMainCasts' staged solve (MTG_PREPAY_AURA_STAGE) attaches a STAND-IN copy of each held Aura to its host
+// (m_number 2000000000 + k, controller = the host's) so stage 2 credits the host's bonus. The projection-only test read
+// every stand-in as cross-side, stage 2 lost the bonus, and every batch that needs its own land Aura's bonus declined
+// to the per-cast walk: an EXISTING goldfish deck moved (EDF / Bruna / AccomplishedAlchemist; test_prepay_colours,
+// test_edf_prepay_energy). So: a same-space pair follows E37 (the land's controller adds, whoever controls the Aura);
+// a cross-space pair keeps the pre-P27 rule exactly (skipped when the controllers differ) -- never less side-safe than
+// before P27, and identical to the old controller test in every game where no control change happens.
 inline bool LandAuraCrossSide(const Permanent& aura, const Permanent& land)
 {
-    return IsDuelProjectionNumber(aura.card.m_number) != IsDuelProjectionNumber(land.card.m_number);
+    return aura.controller_index != land.controller_index
+        && IsDuelProjectionNumber(aura.card.m_number) != IsDuelProjectionNumber(land.card.m_number);
 }
 
 inline int LandAuraBonusOfLandUncached(const GameState& state, const Permanent& land)
