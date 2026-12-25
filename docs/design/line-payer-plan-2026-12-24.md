@@ -161,3 +161,12 @@ rescues today, at an acceptable cost. Probe in the applier, flag default off, li
   checked at 1 vs 4 threads (snow 150, four wide decks 160). LESSON: any state set around an apply must be RAII, because
   a Restart can unwind through it. Next: retire `MTG_SERVANT_HASTE_KEEP` / `RAMP_FILTER_C_FEED` if the payer subsumes
   them; cut the line payer's CPU (rollout re-applies and entry snapshots; Maze's one-cast step); step 2.
+- 2026-12-25 ~08:30Z: STAND-DOWN (branch `wip/line-payer-standdown-20261225`, report `logs/line-payer/standdown-report.md`).
+  Fourteen line-protection rungs inventoried and measured together outside NC (12,000 held-out games, seeds
+  9100001/9200001: net <= 0 everywhere, CPU -2.1%), but the full unit target found holes the 15 decks cannot see, so five
+  stay: scaled-land route and tap-first (demands outside the line), scarce-colour hold and line-spare generic-first + tight
+  (line-payer gaps: a land Aura's host hold; a continuation whose rest ends in a creature Aura). `98b4e13f1` retires the
+  other nine outside NC (`RungsRetired()`, was `LineKeepRetired()`; `MTG_LINE_PAYER_DROP` keeps bit 16 only): 0 faster /
+  0 slower on 12,000 games, CPU -2.3%, NC identical, unit 5,416/5,416, scenarios 797/797, order independent. GT is the
+  parent's. Next: close the two payer gaps, then re-test the scarce hold and line-spare for retirement.
+
