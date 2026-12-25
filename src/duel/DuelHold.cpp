@@ -73,7 +73,10 @@ Walk::Walk(GameState& s, LookaheadCfg& cfg) : s_(s), cfg_(cfg)
     s.scripted_opp_reaction.clear();   // consumed: nothing deeper in this line reads this turn's pin
     probe_ = duelhook::t_react_probe;
     r_ = cfg.forecast != nullptr ? ResponderOf(s) : nullptr;
-    active_ = r_ != nullptr && (pinned_ || probe_ != nullptr);
+    // H4 PLAYOUT RULE (DuelHold.h), behind MTG_DUEL_HOLD_PLAYOUT (DEFAULT OFF; a heuristic beyond the horizon).
+    static const bool s_playout = EnvOn("MTG_DUEL_HOLD_PLAYOUT");
+    policy_ = s_playout && !pinned_ && probe_ == nullptr;
+    active_ = r_ != nullptr && (pinned_ || probe_ != nullptr || policy_);
     if (active_) { y_lands_ = YLands(s); }
     // H3 census (MTG_DUEL_HOLD_CENSUS, logging only: the windows read costs a hand scan per notional turn): a turn with
     // reaction windows that no fan pinned -- its points play the playout policy (pass).
@@ -82,12 +85,16 @@ Walk::Walk(GameState& s, LookaheadCfg& cfg) : s_(s), cfg_(cfg)
 }
 
 // One reaction digit of `width` candidates (rank 0 = pass / the default). A forced point (width 1) is no digit.
-int Walk::Decide(int width)
+int Walk::Decide(int width, int policy)
 {
     if (width <= 1) { return 0; }
     ++cfg_.react_points;
     if (probe_ != nullptr) { probe_->sizes.push_back(width); }
-    if (!pinned_) { ++cfg_.react_unpinned; return 0; }   // a probe without a pin: learn the width, play the policy
+    if (!pinned_)   // the playout policy (a probe without a pin only learns the width)
+    {
+        ++cfg_.react_unpinned;
+        return (policy_ && policy > 0 && policy < width) ? policy : 0;
+    }
     ++cfg_.react_pinned;
     const std::size_t i = 1 + cursor_++;
     const int rank = i < pin_.size() ? pin_[i] : 0;
@@ -245,7 +252,15 @@ void Walk::Events(const ForecastTurn& ft, TurnReactions& r)
             if (inert && !o.resolve_own) { ++cfg_.react_folded; continue; }
             keep.push_back(&o);
         }
-        const int rank = Decide(1 + static_cast<int>(keep.size()));
+        // H4 playout rule: the cheapest offered counter (a pitch costs no mana but a card: last).
+        int policy = 0, best = 0;
+        for (std::size_t k = 0; k < keep.size(); ++k)
+        {
+            const Option& o = *keep[k];
+            const int price = o.pitch_count > 0 ? 1000 : (o.spell_def != nullptr ? o.spell_def->card.m_mana_cost.ManaValue() : 0);
+            if (policy == 0 || price < best) { policy = static_cast<int>(k) + 1; best = price; }
+        }
+        const int rank = Decide(1 + static_cast<int>(keep.size()), policy);
         if (rank == 0) { continue; }
         Apply(*keep[static_cast<std::size_t>(rank - 1)], t);
         ++cfg_.react_struck;
@@ -279,7 +294,15 @@ void Walk::EndStep()
             if (o.counter != Option::Counter::None || o.pitch_count > 1) { continue; }   // nothing to counter here; H3b
             keep.push_back(&o);
         }
-        const int rank = Decide(1 + static_cast<int>(keep.size()));
+        // H4 playout rule: the offered action of the highest mana value (ties: menu order).
+        int policy = 0, best = -1;
+        for (std::size_t k = 0; k < keep.size(); ++k)
+        {
+            const Option& o = *keep[k];
+            const int mv = o.spell_def != nullptr ? o.spell_def->card.m_mana_cost.ManaValue() : 0;
+            if (mv > best) { policy = static_cast<int>(k) + 1; best = mv; }
+        }
+        const int rank = Decide(1 + static_cast<int>(keep.size()), policy);
         if (rank == 0) { return; }
         Apply(*keep[static_cast<std::size_t>(rank - 1)], t);
     }

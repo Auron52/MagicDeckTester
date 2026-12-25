@@ -14,6 +14,8 @@
 // setup and is immutable, process-lifetime and shared between threads (duelprov::SelectDuelProvider interns them).
 #include "../DecisionProviders.h"
 #include "../DuelDefenderModel.h"
+#include "../ManaPayment.h"            // W3-HOLD: EffectiveSpellCostFor (PaymentHoldUp)
+#include "../../cards/CardDatabase.h"  // W3-HOLD
 #include "../../core/DuelHooks.h"
 #include "DuelProviders.h"
 #include "ColourNeed.h"
@@ -691,6 +693,35 @@ public:
     {
         opresp::Menu(c, out);
         OrderBounceOptions(c, out);
+    }
+    // W3-HOLD H4 (docs/design/duel-hold-vs-deploy.md 4.8 "Payment"). LEVER MTG_DUEL_HOLD_PAY, DEFAULT OFF: which costs to
+    // keep payable is a judgement (USER question). The deck's own hold-ups first (Base), then the costs of our
+    // instant-speed cards in hand (instants and flash creatures; one per name), cheapest first: the shared payer then
+    // PREFERS a payment of the same bill that keeps one payable (Cyclone pays a 2-drop with the Mountain and keeps the
+    // Island for Remand), so a hold line the search scores (the reaction axis, duel/DuelHold.h) is one the payer can
+    // actually leave on the board. An ORDERING of payments under the standing mana-payment exemption, never a refusal;
+    // whether to hold stays the search's. Executor and rollout share the payer, so both pay alike.
+    std::vector<ManaCost> PaymentHoldUp(const GameState& s, int controller) const override
+    {
+        std::vector<ManaCost> v = Base::PaymentHoldUp(s, controller);
+        static const bool s_on = EnvOn("MTG_DUEL_HOLD_PAY");
+        if (!s_on || controller < 0 || controller > 1) { return v; }
+        std::vector<std::pair<int, ManaCost>> held;
+        std::vector<std::string> seen;
+        for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d == nullptr || d->card.IsLand()) { continue; }
+            if (!d->card.IsInstant() && !(d->card.IsCreature() && d->card.HasKeyword(Keyword::Flash))) { continue; }
+            const std::string n = c.m_name.str();
+            if (std::find(seen.begin(), seen.end(), n) != seen.end()) { continue; }
+            seen.push_back(n);
+            const ManaCost cost = EffectiveSpellCostFor(*d, s, controller);
+            held.emplace_back(cost.ManaValue(), cost);
+        }
+        std::stable_sort(held.begin(), held.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+        for (auto& h : held) { v.push_back(std::move(h.second)); }
+        return v;
     }
     // E1 consumer added with the Q4 amendments: our Sink into Stupor in the other side's turn (the end-step / after-
     // attackers window, OpponentResponses.cpp OwnActionOptions (c)) lists its targets in the owner's declared order for

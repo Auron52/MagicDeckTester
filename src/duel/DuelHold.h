@@ -14,7 +14,11 @@
 // GameState::scripted_opp_reaction): rank 0 = pass, first, so ties keep the old line and "do nothing more" is always
 // a candidate. A choice made while an option resolves (OwnerChoose: Brainstorm's put-back, a cycling scry; a pitch
 // card; a ResChoice of ours) is a further digit of the same odometer. With no pin on the state (a rollout, the playout
-// beyond the horizon) the policy is PASS at every point (H4 replaces it with the measured playout rule).
+// beyond the horizon) the policy is PASS at every point, or, with the H4 lever MTG_DUEL_HOLD_PLAYOUT (DEFAULT OFF: a
+// heuristic, adopted only on a held-out A/B and the USER's word), the playout rule of 4.5: counter each live event with
+// the cheapest offered counter (a pitch last), then at the end step take the offered action of the highest mana value
+// while one is offered (ties: menu order). Permitted only BEYOND the horizon (the playout); inside the search window
+// every point carries a fan pin, and the census (react_unpinned) counts any that does not.
 //
 // Model (stated approximations; the real window is exact):
 //   * counter wars are one level: the forecast side never answers our reaction (as 4.10);
@@ -71,7 +75,7 @@ public:
     void EndStep();
 
 private:
-    int Decide(int width);
+    int Decide(int width, int policy = 0);
     GameState MirrorActive();
     void Apply(const duelresp::Option& o, GameState& t);
     void Pitch(const std::string& color);
@@ -84,6 +88,7 @@ private:
     std::size_t cursor_ = 0;
     bool pinned_ = false;
     bool active_ = false;
+    bool policy_ = false;         // H4: unpinned and unprobed, with MTG_DUEL_HOLD_PLAYOUT: the playout rule decides
     duelhook::ReactProbe* probe_ = nullptr;
     std::vector<int> mirrored_;   // our card numbers projected into the current mirror
     int y_lands_ = 0;             // the forecast side's lands at its untap step (the tax model)
