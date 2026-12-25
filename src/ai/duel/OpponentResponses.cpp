@@ -266,21 +266,64 @@ auto WithHeld(GameState& g, const std::vector<int>& unusable, F&& f)
     return r;
 }
 
-bool CanPayLive(const GameState& own, const std::vector<int>& unusable, const ManaCost& cost)
-{
-    GameState g = own;
-    return WithHeld(g, unusable, [&] { return AvailableManaPool(g).CanPay(cost); });
-}
-
-// Pay `cost` from our usable sources (the shared payment: which sources is the standing mana-payment exemption).
-bool PayMana(GameState& g, const std::vector<int>& unusable, const ManaCost& cost)
+// THE EXACT PAYMENT (duel Claude-play sweep 2, N1/N2, 2026-12-25). Pay `cost` from player 0's usable sources of `g`
+// (not in `unusable`) with the executor's REAL payer: the shared payment (which sources is the standing mana-payment
+// exemption), or the direct payer when the flat pool cannot express the payment (a filter land: AvailableManaPool
+// models Cascade Bluffs' {U} -> {R}{R} as one wild). False, and `g` untouched, when it cannot be paid. The flat pool
+// (AvailableManaPool) is only the shared payer's input: it is deliberately OPTIMISTIC about colour -- a dual credits
+// one `wild` that pays any pip, so Blood Crypt (B/R) read as a blue source, and a colored_creature_only land (Unclaimed
+// Territory) as coloured mana for a noncreature spell -- so it never decides payability on its own. Reading it as the
+// answer offered (and, through the ignored failure, resolved) a Remand with only Mountain + Blood Crypt untapped and a
+// {U} Curator cycle with no blue source. `for_creature`: a creature spell (Hexcatcher's flash, a flash creature) may
+// spend creature-only mana.
+bool PayMana(GameState& g, const std::vector<int>& unusable, const ManaCost& cost, bool for_creature = false)
 {
     return WithHeld(g, unusable, [&]
     {
         ManaPool pool = AvailableManaPool(g);
-        if (!pool.CanPay(cost)) { return false; }
-        return TapForCostSharedOnce(g, cost, /*for_creature=*/false, 0, &pool, /*honor_legacy_cco=*/false);
+        if (pool.CanPay(cost))
+        {
+            GameState trial = g;
+            if (TapForCostSharedOnce(trial, cost, for_creature, 0, &pool, /*honor_legacy_cco=*/false))
+            {
+                g = std::move(trial);
+                return true;
+            }
+        }
+        GameState trial = g;
+        if (!TapForCostDirect(trial, cost, for_creature)) { return false; }
+        g = std::move(trial);
+        return true;
     });
+}
+
+// Can we pay `cost` at this window? The exact payment above, run on a copy of our state.
+bool CanPayLive(const GameState& own, const std::vector<int>& unusable, const ManaCost& cost, bool for_creature = false)
+{
+    GameState g = own;
+    return PayMana(g, unusable, cost, for_creature);
+}
+
+// AN OPTION'S PAYMENT REPORTS SUCCESS (sweep 2, N1). A builder writes the payment as a body returning whether it paid,
+// simulates it on a copy of our state now (Simulate: the same state the real replay starts from, so the same result),
+// and DROPS the option when it fails -- an unpayable option is not a legal action (a correctness rule, not a prune).
+// The option's `pay` is the body Committed: it runs on a scratch copy and lands only when the whole payment succeeded,
+// so a failure leaves our state untouched (no card moved, no trigger, no draw) instead of half-applied.
+using PayBody = std::function<bool(GameState&)>;
+
+bool Simulate(const GameState& own, const PayBody& body, GameState& after)
+{
+    after = own;
+    return body(after);
+}
+
+std::function<void(GameState&)> Committed(PayBody body)
+{
+    return [body = std::move(body)](GameState& g)
+    {
+        GameState t = g;
+        if (body(t)) { g = std::move(t); }
+    };
 }
 
 bool TakeFromHand(GameState& g, int number, std::vector<Card>& to)
@@ -798,18 +841,20 @@ void PutOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, st
                 {
                     Option o;
                     o.label = v.card.m_name.str() + " -> " + h.m_name.str() + (tut.empty() ? std::string() : " (tutor " + tut + ")");
-                    o.pay = [src, hn, cost, unusable, haste, tut](GameState& g)
+                    const PayBody body = [src, hn, cost, unusable, haste, tut](GameState& g)
                     {
                         const int si = BfIndex(g, src);
-                        if (si < 0 || g.battlefield[static_cast<std::size_t>(si)].tapped) { return; }
+                        if (si < 0 || g.battlefield[static_cast<std::size_t>(si)].tapped) { return false; }
                         g.battlefield[static_cast<std::size_t>(si)].tapped = true;
                         std::vector<int> un = unusable;
                         un.push_back(src);
-                        if (!PayMana(g, un, cost)) { return; }
+                        if (!PayMana(g, un, cost)) { return false; }
                         PutFromHand(g, hn, haste, tut);
+                        return true;
                     };
-                    GameState after = own;
-                    o.pay(after);
+                    GameState after;
+                    if (!Simulate(own, body, after)) { continue; }   // unpayable: not a legal action
+                    o.pay = Committed(body);
                     o.pay_active = TapProjections(TapsOf(own, after));
                     // "Sacrifice it at the beginning of the next end step" -- this turn's (X's): the projection carries the
                     // delayed trigger, the engine's end-step sweep sacrifices it in X's state, and the Sacrifice crosses.
@@ -897,16 +942,17 @@ void BurnOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, c
                 o.label = h.m_name.str() + w.tag + " -> " + (t == 0 ? std::string("face") : NameOf(X, t));
                 o.spell_def = d;   // WP10d: a spell, so the active side's counterspells may answer it
                 o.spell_number = hn;
-                o.pay = [hn, cost, w, unusable, gone, cast_draw, cast_scry, dd](GameState& g)
+                const PayBody body = [hn, cost, w, unusable, gone, cast_draw, cast_scry, dd](GameState& g)
                 {
                     std::vector<Card> gy;
-                    if (!TakeFromHand(g, hn, gy)) { return; }
-                    if (w.mana) { (void)PayMana(g, unusable, cost); }   // payable: checked on this window's live sources
+                    if (!TakeFromHand(g, hn, gy)) { return false; }
+                    if (w.mana && !PayMana(g, unusable, cost)) { return false; }   // the exact payment (sweep 2, N1)
                     for (int s : w.sac)
                     {
                         if (s >= 0) { SacrificeOwn(g, s); continue; }
                         const std::vector<int> order = SacLandOrder(g, unusable, gone, false);
-                        if (!order.empty()) { SacrificeOwn(g, order.front()); }
+                        if (order.empty()) { return false; }   // no land to sacrifice: the cost cannot be paid
+                        SacrificeOwn(g, order.front());
                     }
                     for (Card& c2 : gy) { g.players[0].graveyard.push_back(std::move(c2)); }
                     FireOnCastTriggers(g, *dd, w.mana ? cost.ManaValue() : 0);   // our own Eidolon sees our cast
@@ -921,9 +967,11 @@ void BurnOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, c
                         ScryTop(g, cast_scry, dd->card.m_name.str());
                         g.active_player_index = was;
                     }
+                    return true;
                 };
-                GameState after = own;
-                o.pay(after);
+                GameState after;
+                if (!Simulate(own, body, after)) { continue; }   // unpayable: not a legal action
+                o.pay = Committed(body);
                 o.pay_active = TapProjections(TapsOf(own, after));
                 const int lifegain = pp.cast_lifegain;
                 const int death_dmg = pp.death_trigger_damage;
@@ -1001,16 +1049,17 @@ void PairedBurnOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusa
                     + (player_target == 0 ? std::string("face") : NameOf(X, player_target)) + " + " + target_label;
                 o.spell_def = d;
                 o.spell_number = hn;
-                o.pay = [hn, cost, unusable, dd](GameState& g)
+                const PayBody body = [hn, cost, unusable, dd](GameState& g)
                 {
                     std::vector<Card> gy;
-                    if (!TakeFromHand(g, hn, gy)) { return; }
-                    (void)PayMana(g, unusable, cost);
+                    if (!TakeFromHand(g, hn, gy) || !PayMana(g, unusable, cost)) { return false; }
                     for (Card& c2 : gy) { g.players[0].graveyard.push_back(std::move(c2)); }
                     FireOnCastTriggers(g, *dd, cost.ManaValue());
+                    return true;
                 };
-                GameState after = own;
-                o.pay(after);
+                GameState after;
+                if (!Simulate(own, body, after)) { continue; }   // unpayable: not a legal action
+                o.pay = Committed(body);
                 o.pay_active = TapProjections(TapsOf(own, after));
                 o.resolve = [dd, t, player_target](GameState& g)
                 {
@@ -1065,16 +1114,17 @@ void NonbasicBurnOptions(const duelresp::MenuCtx& c, const std::vector<int>& unu
         o.label = h.m_name.str() + " -> each player";
         o.spell_def = d;
         o.spell_number = hn;
-        o.pay = [hn, cost, unusable, dd](GameState& g)
+        const PayBody body = [hn, cost, unusable, dd](GameState& g)
         {
             std::vector<Card> gy;
-            if (!TakeFromHand(g, hn, gy)) { return; }
-            (void)PayMana(g, unusable, cost);
+            if (!TakeFromHand(g, hn, gy) || !PayMana(g, unusable, cost)) { return false; }
             for (Card& c2 : gy) { g.players[0].graveyard.push_back(std::move(c2)); }
             FireOnCastTriggers(g, *dd, cost.ManaValue());
+            return true;
         };
-        GameState after = own;
-        o.pay(after);
+        GameState after;
+        if (!Simulate(own, body, after)) { continue; }   // unpayable: not a legal action
+        o.pay = Committed(body);
         o.pay_active = TapProjections(TapsOf(own, after));
         o.resolve = [dd, mult](GameState& g)
         {
@@ -1128,9 +1178,10 @@ void PingOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, s
                 const int src = kProjBase + p.card.m_number;
                 Option o;
                 o.label = p.card.m_name.str() + " x" + std::to_string(k);
-                o.pay = [cost, unusable](GameState& g) { (void)PayMana(g, unusable, cost); };
-                GameState after = own;
-                o.pay(after);
+                const PayBody body = [cost, unusable](GameState& g) { return PayMana(g, unusable, cost); };
+                GameState after;
+                if (!Simulate(own, body, after)) { break; }   // unpayable (the exact payment): neither is a larger k
+                o.pay = Committed(body);
                 o.pay_active = TapProjections(TapsOf(own, after));
                 const CardDefinition* dd = d;
                 o.resolve = [dd, amt, k, src](GameState& g)
@@ -1162,14 +1213,14 @@ void PingOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, s
                 const int src = p.card.m_number;
                 Option o;
                 o.label = p.card.m_name.str() + " -> " + (t == 0 ? std::string("face") : NameOf(X, t));
-                o.pay = [src, cost, unusable](GameState& g)
+                const PayBody body = [src, cost, unusable](GameState& g)
                 {
                     const int si = BfIndex(g, src);
-                    if (si < 0) { return; }
+                    if (si < 0) { return false; }
                     g.battlefield[static_cast<std::size_t>(si)].tapped = true;
                     std::vector<int> un = unusable;
                     un.push_back(src);
-                    (void)PayMana(g, un, cost);
+                    if (!PayMana(g, un, cost) || g.players[0].graveyard.size() < 2) { return false; }
                     // Which two graveyard cards: the oldest two (a sound fold -- our list reads the graveyard only
                     // through its size: Lavamancer's own fuel).
                     std::vector<Card>& gy = g.players[0].graveyard;
@@ -1178,9 +1229,11 @@ void PingOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, s
                         g.exile.push_back(gy.front());
                         gy.erase(gy.begin());
                     }
+                    return true;
                 };
-                GameState after = own;
-                o.pay(after);
+                GameState after;
+                if (!Simulate(own, body, after)) { break; }   // unpayable: no target makes it payable
+                o.pay = Committed(body);
                 o.pay_active = TapProjections(TapsOf(own, after));
                 const CardDefinition* dd = d;
                 const int psrc = kProjBase + p.card.m_number;
@@ -1240,9 +1293,10 @@ void FirebreathOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusa
                 const int dp = step * n, dt = d->params.firebreathing_tough * n;
                 Option o;
                 o.label = own.battlefield[static_cast<std::size_t>(oi)].card.m_name.str() + " +" + std::to_string(dp) + "/+0";
-                o.pay = [cost, unusable](GameState& g) { (void)PayMana(g, unusable, cost); };
-                GameState after = own;
-                o.pay(after);
+                const PayBody body = [cost, unusable](GameState& g) { return PayMana(g, unusable, cost); };
+                GameState after;
+                if (!Simulate(own, body, after)) { break; }   // unpayable (the exact payment): neither is a larger k
+                o.pay = Committed(body);
                 o.pay_active = TapProjections(TapsOf(own, after));
                 o.resolve = [bnum, dp, dt](GameState& g)
                 {
@@ -1775,18 +1829,23 @@ void CounterOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable
             return o;
         };
         const ManaCost cost = EffectiveSpellCostFor(*d, own, 0);
-        if (CanPayLive(own, unusable, cost))
         {
-            Option o = base("");
-            o.pay = [cost, unusable, dd](GameState& g)
+            // The exact payment (sweep 2, N1; onto W3-R45's driver-moved card): the body is simulated now, an unpayable
+            // counter is not offered, and `pay` lands only when the whole payment succeeds (no trigger, no draw).
+            const PayBody body = [cost, unusable, dd](GameState& g)
             {
-                (void)PayMana(g, unusable, cost);   // the card: the driver's (card_number)
+                if (!PayMana(g, unusable, cost)) { return false; }   // the card: the driver's (card_number)
                 FireOnCastTriggers(g, *dd, cost.ManaValue());
+                return true;
             };
-            GameState after = own;
-            o.pay(after);
-            o.pay_active = TapProjections(TapsOf(own, after));
-            out.push_back(std::move(o));
+            GameState after;
+            if (Simulate(own, body, after))   // unpayable: not a legal action
+            {
+                Option o = base("");
+                o.pay = Committed(body);
+                o.pay_active = TapProjections(TapsOf(own, after));
+                out.push_back(std::move(o));
+            }
         }
         // The PITCH (Force of Will: "pay 1 life and exile a blue card from your hand rather than pay this spell's mana
         // cost"; CR 118.9). On X's turn, so a "not your turn" pitch is legal here. Offered while the hand holds the
@@ -1866,7 +1925,7 @@ void CounterOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable
                 if (!IsHexcatcher(h)) { continue; }
                 if (RespHandActBlocked(c, h)) { break; }   // P16: a Needle on the name stops the new one's ability too
                 const CardDefinition* d = Def(h);
-                if (d == nullptr || !CanPayLive(own, unusable, EffectiveSpellCostFor(*d, own, 0))) { break; }
+                if (d == nullptr || !CanPayLive(own, unusable, EffectiveSpellCostFor(*d, own, 0), /*for_creature=*/true)) { break; }
                 const int hn = h.m_number;
                 const ManaCost cost = EffectiveSpellCostFor(*d, own, 0);   // WP-C1: the caster's reducers
                 std::vector<int> sacs = SacCandidates(own, unusable, gone, [](const Card& cd) { return IsMerfolk(cd); });
@@ -1880,15 +1939,17 @@ void CounterOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable
                     o.counter = Option::Counter::Graveyard;
                     o.tax = 1;
                     const CardDefinition* dd = d;
-                    o.pay = [hn, s, cost, unusable, dd](GameState& g)
+                    const PayBody body = [hn, s, cost, unusable, dd](GameState& g)
                     {
-                        if (!PayMana(g, unusable, cost)) { return; }
+                        if (!PayMana(g, unusable, cost, /*for_creature=*/true)) { return false; }
                         PutFromHand(g, hn, false);   // cast and resolved (flash; one level: never answered)
                         FireOnCastTriggers(g, *dd, cost.ManaValue());
                         SacrificeOwn(g, s);
+                        return true;
                     };
-                    GameState after = own;
-                    o.pay(after);
+                    GameState after;
+                    if (!Simulate(own, body, after)) { continue; }   // unpayable: not a legal action
+                    o.pay = Committed(body);
                     std::function<void(GameState&)> taps = TapProjections(TapsOf(own, after));
                     std::function<void(GameState&)> put = PutResolve(own, after, hn, false);
                     const bool old_sac = s != hn;
@@ -2222,15 +2283,22 @@ void AnswerOptions(const duelresp::CounterCtx& c, std::vector<Option>& out)
         };
         // WP-C1: our own reducers price it (we are player 0 of `act`, the active player).
         const ManaCost cost = EffectiveSpellCostFor(*d, act, 0);
-        if (AvailableManaPool(act).CanPay(cost))
         {
-            Option o = base("");
-            o.pay_active = [cost, none, dd](GameState& g)
+            // The exact payment (sweep 2, N1), simulated on the active side's state as it answers (the flat pool's
+            // colour optimism offered an answer the payer then could not pay).
+            const PayBody body = [cost, none, dd](GameState& g)
             {
-                (void)PayMana(g, none, cost);   // the card: the driver's (card_number)
+                if (!PayMana(g, none, cost)) { return false; }   // the card: the driver's (card_number)
                 FireOnCastTriggers(g, *dd, cost.ManaValue());
+                return true;
             };
-            out.push_back(std::move(o));
+            GameState after;
+            if (Simulate(act, body, after))
+            {
+                Option o = base("");
+                o.pay_active = Committed(body);
+                out.push_back(std::move(o));
+            }
         }
         // The PITCH on our own turn (Force of Will; a "not your turn" pitch is not legal here). WHICH card is exiled is
         // searched as this answer menu is: one option per distinct pitchable name (the answer search scores each).
@@ -2604,16 +2672,17 @@ struct HumanResolutionScope
 
 // CASTING `hn` (an instant in our hand) in our state: its cost, its cast triggers (our own Eidolon / prowess resolve
 // first), and the card parked in our graveyard -- where it ends whether it resolves or is countered (WP-C3: the
-// option's `pay`, paid even when the active side counters it; X's Remand answer returns it from there).
-void CastOwnInstantPay(GameState& g, int hn, const ManaCost& cost, const std::vector<int>& unusable)
+// option's `pay`, paid even when the active side counters it; X's Remand answer returns it from there). False when it
+// cannot be cast (not in hand, or the exact payment fails: sweep 2 N1/N2): then nothing has moved.
+bool CastOwnInstantPay(GameState& g, int hn, const ManaCost& cost, const std::vector<int>& unusable)
 {
     Player& me = g.players[0];
     auto it = std::find_if(me.hand.begin(), me.hand.end(), [hn](const Card& c) { return c.m_number == hn; });
-    if (it == me.hand.end()) { return; }
+    if (it == me.hand.end()) { return false; }
     const CardDefinition* d = Def(*it);
-    if (d == nullptr || !PayMana(g, unusable, cost)) { return; }
+    if (d == nullptr || !PayMana(g, unusable, cost)) { return false; }
     it = std::find_if(me.hand.begin(), me.hand.end(), [hn](const Card& c) { return c.m_number == hn; });
-    if (it == me.hand.end()) { return; }
+    if (it == me.hand.end()) { return false; }
     const Card card = *it;
     me.hand.erase(it);
     {
@@ -2622,6 +2691,7 @@ void CastOwnInstantPay(GameState& g, int hn, const ManaCost& cost, const std::ve
         ResolveOwnStack(g);   // its cast triggers (our own Eidolon / prowess) resolve first
     }
     me.graveyard.push_back(card);
+    return true;
 }
 
 // RESOLVING it (the option's `resolve_own`: skipped when the active side counters it, WP-C3), with its resolution
@@ -2854,16 +2924,16 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
                 Option o;
                 o.label = "cycle " + h.m_name.str();
                 const bool human = c.human;   // W3-EOT review [W1-1]: a typecycler's find is an OwnerChoose (below)
-                o.pay = [hn, cost, unusable, human](GameState& g)
+                const PayBody body = [hn, cost, unusable, human](GameState& g)
                 {
                     Player& me = g.players[0];
                     auto it = std::find_if(me.hand.begin(), me.hand.end(), [hn](const Card& x) { return x.m_number == hn; });
-                    if (it == me.hand.end()) { return; }
+                    if (it == me.hand.end()) { return false; }
                     const CardDefinition* cd = Def(*it);
-                    if (cd == nullptr || !CyclingLifePayable(g, 0, *cd) || !PayMana(g, unusable, cost)) { return; }
+                    if (cd == nullptr || !CyclingLifePayable(g, 0, *cd) || !PayMana(g, unusable, cost)) { return false; }
                     PayCyclingLife(g, 0, *cd);
                     it = std::find_if(me.hand.begin(), me.hand.end(), [hn](const Card& x) { return x.m_number == hn; });
-                    if (it == me.hand.end()) { return; }
+                    if (it == me.hand.end()) { return false; }
                     {
                         std::vector<MadnessPending> mq;
                         const CycleDiscardScope cds;   // the cycle fires Curator's trigger itself (CycleResolveOwn)
@@ -2876,11 +2946,15 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
                     // prompt and its memo key agree. Plain cycling is untouched (the scope is off for it).
                     const HumanResolutionScope human_scope(human && IsTypecycler(*cd));
                     CycleResolveOwn(g, *cd);
+                    return true;
                 };
-                GameState after = own;
-                o.pay(after);
-                o.pay_active = TapProjections(TapsOf(own, after));
-                out.push_back(std::move(o));   // resolve: none in X's turn (see the section comment)
+                GameState after;
+                if (Simulate(own, body, after))   // unpayable (sweep 2, N2): not a legal action, not offered
+                {
+                    o.pay = Committed(body);
+                    o.pay_active = TapProjections(TapsOf(own, after));
+                    out.push_back(std::move(o));   // resolve: none in X's turn (see the section comment)
+                }
             }
         }
         // (b) Our own-state instants at the end step (W3-EOT: the classifier EotKindOf -- instant draws, tutors and the
@@ -2896,13 +2970,17 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
                 o.spell_number = hn;
                 const bool human = c.human;
                 // WP-C3: the cast (`pay`) and the resolution (`resolve_own`, skipped when the active side counters it)
-                // are separate, so a countered Brainstorm draws nothing.
-                o.pay = [hn, cost, unusable](GameState& g) { CastOwnInstantPay(g, hn, cost, unusable); };
-                o.resolve_own = [hn, human](GameState& g) { CastOwnInstant(g, hn, human); };
-                GameState after = own;
-                o.pay(after);
-                o.pay_active = TapProjections(TapsOf(own, after));
-                out.push_back(std::move(o));
+                // are separate, so a countered Brainstorm draws nothing. The exact payment (sweep 2, N1/N2): the cast
+                // is simulated now and an unpayable one is not offered.
+                const PayBody body = [hn, cost, unusable](GameState& g) { return CastOwnInstantPay(g, hn, cost, unusable); };
+                GameState after;
+                if (Simulate(own, body, after))   // unpayable: not a legal action, not offered
+                {
+                    o.pay = Committed(body);
+                    o.resolve_own = [hn, human](GameState& g) { CastOwnInstant(g, hn, human); };
+                    o.pay_active = TapProjections(TapsOf(own, after));
+                    out.push_back(std::move(o));
+                }
             }
         }
         // (c) Sink into Stupor's permanent mode (its spell mode is section 5).
@@ -2947,16 +3025,17 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
                     o.spell_number = hn;
                     o.order_target = t;          // the responder's threat ORDER (DuelBase::OrderBounceOptions)
                     o.order_temporary = true;    // a bounce: the permanent comes back
-                    o.pay = [hn, cost, unusable, dd](GameState& g)
+                    const PayBody body = [hn, cost, unusable, dd](GameState& g)
                     {
                         std::vector<Card> gy;
-                        if (!TakeFromHand(g, hn, gy)) { return; }
-                        (void)PayMana(g, unusable, cost);
+                        if (!TakeFromHand(g, hn, gy) || !PayMana(g, unusable, cost)) { return false; }
                         for (Card& c2 : gy) { g.players[0].graveyard.push_back(std::move(c2)); }
                         FireOnCastTriggers(g, *dd, cost.ManaValue());
+                        return true;
                     };
-                    GameState after = own;
-                    o.pay(after);
+                    GameState after;
+                    if (!Simulate(own, body, after)) { continue; }   // unpayable: not a legal action
+                    o.pay = Committed(body);
                     o.pay_active = TapProjections(TapsOf(own, after));
                     o.resolve = [t, dd](GameState& g)
                     {
@@ -2976,7 +3055,7 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
             && first_of("flash " + h.m_name.str()))
         {
             const ManaCost cost = EffectiveSpellCostFor(*d, own, 0);   // WP-C1: the caster's reducers
-            if (CanPayLive(own, unusable, cost))
+            if (CanPayLive(own, unusable, cost, /*for_creature=*/true))
             {
                 const CardDefinition* dd = d;
                 Option o;
@@ -2986,14 +3065,15 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
                 // WP-C3: cast (`pay`: the mana, the card onto the "stack" -- parked in our graveyard, where a countered
                 // creature spell goes -- and its cast triggers) apart from resolving (`resolve_own`: it enters, with its
                 // enter cascade), which the driver skips when the active side counters it.
-                o.pay = [hn, cost, unusable, dd](GameState& g)
+                const PayBody body = [hn, cost, unusable, dd](GameState& g)
                 {
-                    if (!PayMana(g, unusable, cost)) { return; }
+                    if (!PayMana(g, unusable, cost, /*for_creature=*/true)) { return false; }
                     std::vector<Card> gy;
-                    if (!TakeFromHand(g, hn, gy)) { return; }
+                    if (!TakeFromHand(g, hn, gy)) { return false; }
                     for (Card& c2 : gy) { g.players[0].graveyard.push_back(std::move(c2)); }
                     const duelhook::OffTurnOwnCastScope offturn;   // W3-EOT review: an optional bounce trigger declines
                     FireOnCastTriggers(g, *dd, cost.ManaValue());
+                    return true;
                 };
                 // W3-EOT: an enter LOOK-TAKE DIG's pick is searched (EotResolveSearched); without one, the plain entry.
                 // A HUMAN responder's resolution reads human play on every thread (HumanResolutionScope, WP-S2): the dig's
@@ -3016,13 +3096,16 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
                         PutFromHand(s, hn, false);   // resolved: it enters (one level: an answer is never answered)
                     });
                 };
-                GameState after = own;
-                o.pay(after);
-                o.pay_active = TapProjections(TapsOf(own, after));
-                GameState resolved = after;
-                o.resolve_own(resolved);
-                o.resolve = PutResolve(own, resolved, hn, false);
-                out.push_back(std::move(o));
+                GameState after;
+                if (Simulate(own, body, after))   // unpayable (sweep 2, N1/N2): not a legal action, not offered
+                {
+                    o.pay = Committed(body);
+                    o.pay_active = TapProjections(TapsOf(own, after));
+                    GameState resolved = after;
+                    o.resolve_own(resolved);
+                    o.resolve = PutResolve(own, resolved, hn, false);
+                    out.push_back(std::move(o));
+                }
             }
         }
     }
@@ -3046,18 +3129,20 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
             const int src = p.card.m_number;
             Option o;
             o.label = p.card.m_name.str() + " (sacrifice: draw)";
-            o.pay = [src, cost, un](GameState& g)
+            const PayBody body = [src, cost, un](GameState& g)
             {
                 const int si = BfIndex(g, src);
-                if (si < 0 || g.battlefield[static_cast<std::size_t>(si)].tapped) { return; }
+                if (si < 0 || g.battlefield[static_cast<std::size_t>(si)].tapped) { return false; }
                 g.battlefield[static_cast<std::size_t>(si)].tapped = true;
-                if (!PayMana(g, un, cost)) { g.battlefield[static_cast<std::size_t>(BfIndex(g, src))].tapped = false; return; }
+                if (!PayMana(g, un, cost)) { return false; }
                 SacrificeOwn(g, src);
                 TrickDraw(g, 0, 1);
+                return true;
             };
             o.answerable = true;
-            GameState after = own;
-            o.pay(after);
+            GameState after;
+            if (!Simulate(own, body, after)) { continue; }   // unpayable: not a legal action
+            o.pay = Committed(body);
             o.pay_active = TapProjections(TapsOf(own, after));
             out.push_back(std::move(o));
         }
@@ -3632,16 +3717,7 @@ bool PayChainCost(GameState& g, const std::vector<int>& unusable)
 {
     ManaCost rr;
     rr.red = 2;
-    return WithHeld(g, unusable, [&]
-    {
-        ManaPool pool = AvailableManaPool(g);
-        if (pool.CanPay(rr))
-        { return TapForCostSharedOnce(g, rr, /*for_creature=*/false, 0, &pool, /*honor_legacy_cco=*/false); }
-        GameState trial = g;
-        if (!TapForCostDirect(trial, rr, /*for_creature=*/false)) { return false; }
-        g = std::move(trial);
-        return true;
-    });
+    return PayMana(g, unusable, rr);   // the exact payment (sweep 2): the shared payer, else the direct one
 }
 
 bool CanPayChainCost(const GameState& g, const std::vector<int>& unusable)
@@ -4117,7 +4193,8 @@ bool CanPayGenericActive(const GameState& active, int n)
 {
     ManaCost c;
     c.generic = n;
-    return AvailableManaPool(active).CanPay(c);
+    GameState g = active;
+    return PayMana(g, {}, c);   // the exact payment (sweep 2), on a copy
 }
 
 bool PayGenericActive(GameState& active, int n)
