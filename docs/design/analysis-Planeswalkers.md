@@ -423,3 +423,11 @@ All under /workspaces/MagicDeckTester/build/scratch/claude-planeswalkers/ (D):
 * 2026-12-24 Batch C1 (Karn Liberated, Kaya, Jace TMS, Liliana of the Veil) implemented + unit-tested (8ebe7811a, 98a239132, 87834b8f0 + ledger).
 * 2026-12-24 Batch C2 (Narset, Teferi; Chandra -X / Sorin -X / Vraska -3 / Elspeth -3 on the free-turn lens).
 * 2026-12-25 Batch D (Nicol Bolas, Dragon-God: borrowed abilities, +1 / -3 / -8) implemented + unit-tested (a67f558bd, 806758caa + ledger).
+
+### Full unit suite at batch D (parent session, 2026-12-25 ~02:40 UTC)
+Binary: worktree `build/Release/mtg-test` from the batch-D build (d-unit-build.done rc=0). Run on 1 box-lane slot
+(the queued 2-slot chain was replaced: it needed 14 GB free). Result: **5472 cases, 5470 passed, 2 failed** -- exactly
+the two known pre-existing failures ("Moltensteel can pay life for a Firebreathing activation in upkeep",
+test_cumulative_upkeep.cpp:193; "Leaf game over: a depth-0 leafless frame ...", test_leaf_game_over.cpp:58), both red
+on the shared branch at our base and fixed upstream. Log: build/scratch/claude-planeswalkers/d-full-tests.log.
+Stage 4 profile still queued on build/claude-box.lock (stage4_chain.sh).
