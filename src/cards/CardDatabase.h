@@ -2477,6 +2477,11 @@ struct CardParams
     int pitch_alt_cost_count = 1;
     int pitch_alt_cost_life = 0;
     bool pitch_alt_cost_not_your_turn = false;
+    // W3-EOT: Teferi, Mage of Zhalfir -- "Creature cards you own that aren't on the battlefield have flash." The
+    // controller's creature cards pass the instant-timing test (core/FlashGrant.h CreatureHasFlashNow) while this permanent
+    // is on the battlefield. Duel-only reader (the responder windows' flash family, OpponentResponses W3-EOT; DuelChannel
+    // TricksOf); inert in goldfish (no window on the other side's turn).
+    bool creature_cards_you_own_have_flash = false;
     // "This spell can't be countered." (Niv-Mizzet, Parun; Emrakul, the Aeons Torn). A Remand
     // aimed at such a spell still resolves: the counter does nothing (CR 701.5a needs the spell to
     // be countered), the spell stays on the stack and resolves normally, and Remand still draws --

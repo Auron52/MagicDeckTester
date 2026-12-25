@@ -2348,6 +2348,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.counter_target_spell_exact_mv = params.value("counter_target_spell_exact_mv", -1);                   // Spell Snare
     p.counter_unless_pays       = params.value("counter_unless_pays", 0);                                  // Miscalculation
     p.pitch_alt_cost_color      = params.value("pitch_alt_cost_color", std::string());                     // Force of Will
+    p.creature_cards_you_own_have_flash = params.value("creature_cards_you_own_have_flash", false);   // W3-EOT Teferi
     p.pitch_alt_cost_count      = params.value("pitch_alt_cost_count", 1);
     p.pitch_alt_cost_life       = params.value("pitch_alt_cost_life", 0);
     p.pitch_alt_cost_not_your_turn = params.value("pitch_alt_cost_not_your_turn", false);
