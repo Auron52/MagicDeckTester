@@ -159,6 +159,11 @@ now." "(until the others are done in which case we should continue with it)"
 17. (B4) Protection from creatures for YOU and the Emissary's blocking half are inert (no creature source targets or
     damages us here; no blockers).
 
+20. (B6a, 2d RISK 4) **Cast order: Wild Pair (rank 9) before the creatures (10)** in `WildPairProvider::CastOrderRank`
+    -- a weak dominance (same spells and mana; casting it first only adds "you may search" triggers whose decline does
+    nothing and is searched). Default taken: ON. USER decision (cast order is per deck); Enlightened Tutor / Sterling
+    Grove untouched.
+
 ## Commits
 * `14d7dac3d` decks: add Wild Pair decklist
 * `1fa630227` B1 cards.json: 10 new entries + Subterranean Hangar, Peat Bog / Remote Farm wording, Elderscale note
@@ -177,6 +182,9 @@ now." "(until the others are done in which case we should continue with it)"
 * `79245742f` B4 unit tests `test/unit/test_wildpair_b4.cpp` (syntax-checked only) + scenario `wildpair_emissary_land_shields_tomb_for_pump.json` (not run)
 * `6f8b168ea` B5 engine: effective-damage pricing, lethal-tap refusal (greedy, backtracker, flow oracle, hold-gate supply), fail-memo + mana-cache self-damage keys, batch prepay timing decline
 * `be209f4ef` B5 unit tests `test/unit/test_wildpair_b5.cpp` (syntax-checked only)
+* `2e2c11b02` B6a engine: champion-stream probe-and-fan (2d BUG 1/2, RISK 5), Wild Pair fetch onto the champion stream, Rider target snapshot (RISK 7), census kinds 8/9; B4 census test fix (BUG 3)
+* `02f23d09d` B6a provider: Wild Pair cast-order rank 9 (RISK 4, PROVISIONAL); `a8c4caed8` computed Emissary inert drop (RISK 6)
+* `1c253bf82` B6a NITs 11-15; `695944de5` B6a tests `test/unit/test_wildpair_b6a.cpp` (syntax-checked only); `39e586b4a` / `296e33c08` comments + DECISIONS.md
 * B1 audits (2026-12-25): `audit_card_fields.py` exit 0 (all hard fields match, 1093 cards); full
   `audit_card_costs.py` exit 2 = DID-NOT-RUN for 14 unrelated cards (HTTP 429; 859/859 compared match) --
   re-run the full sweep later; deck-scoped `--deck decks/Wild Pair/Wild Pair.cod` exit 0 (13/13 costed match).
@@ -277,6 +285,58 @@ now." "(until the others are done in which case we should continue with it)"
 * NOT fixed (outside Wild Pair's reach): `FloatLandBeforeSacrifice` floats a Tomb's {C} free (treats any
   tap_self_damage land as a painland); the mana oracle (ManaOracle.cpp) knows neither life-payment legality nor the
   lethal refusal, so it may flag a refused cast as APPLY-DROP.
+
+## 2d review fixes (B6a, 2026-12-25) -- findings of `wildpair-research/review_core.md`
+Every finding verified against the code before fixing. TUs syntax-checked: TurnSolver.cpp, DecisionProviders.cpp,
+EffectHandler.cpp (SpellEffects.h / TypeProtection.h / Dominance.h via includes), test_wildpair_b3/b4/b6a.cpp.
+* **BUG 1** (uniform-width product, overflow -> eager loop) -> `2e2c11b02`. Not patched in place: the up-front sizing is
+  GONE. The four Wild Pair-deck choices (fetch, Dreadnought set, Rider target, Emissary type) read the stream through
+  `ConsumeChampionStreamPin(ranks, decline, exhausted)`, which reports each ordinal's real option count to an installed
+  probe (`g_champion_stream_probe`). The champion block PROBES each eligible plan (`WildPairProbePlan`; the damage-
+  reflection probe-and-fan shape: `ApplyPlanDirect` on a copy under `RevealLogPause`, `champprobe::Scope`) and fans the
+  real decision tree: each non-front option of each real choice is a child (prefix + fronts + option), probed in turn.
+  Exact, conditioned menus (a fetched Griselbrand raises no Rider event; the folded Dreadnought menu; the folded,
+  snapshot-restricted Rider classes; the Emissary's folded menu); no product, no overflow, no eager path. One probe per
+  tree node. The (b) pool fold and the Rider/Emissary width sub-points are moot (nothing is sized).
+* **BUG 2** (joint fetches past 64 -> additive one-hot = greedy) -> `2e2c11b02`. The fetch left the in-plan land-search
+  stream (and B3's `wp_tutor_base` barrier is deleted); it is an ordinal on the champion stream, so "Horror fetches
+  Griselbrand AND Rhonas fetches Gisela" and any 3+ trigger combination is a leaf of the probed tree. There is no
+  unpinned fallback left to count; census: `out-of-sequence` and `unprobed-plans` must read 0.
+* **BUG 3** (census test) -> `2e2c11b02`: RAII clears/restores `g_real_resolution` in the test.
+* **RISK 5** (only tutor variants were bases) -> `2e2c11b02`: the probe runs on EVERY plan in the list at the champion
+  block (bp_choice, X, tap modes, tutor decline, land-search variants -- the block materialises every lazy fan first when
+  a Wild Pair-deck plan exists). Axes after the champion block do not touch Wild Pair plans.
+* **RISK 7** (Rider target too late) -> `2e2c11b02`: `PendingEtbBounce::legal` = the battlefield's m_numbers as the
+  trigger went on the stack -- the ENTRY snapshot (`RiderEntrySnapshot`, taken in `ResolveWildPairTriggers` before its
+  puts) for a cast Rider, the board at its entry for a put Rider, the board after the death event for the dies trigger;
+  `CastTriggerTargetClasses` / `ChooseCastTriggerTargets` take `only_numbers`. Emissary: provably unobservable for this
+  list (comment at `ChooseCardTypeProtection`; the drain runs after the cast's own ETB, so a fetched Rider sees the
+  chosen protection, as the real stack would). Disclosed: a fetched Rider's exile still RESOLVES at the drain (after a
+  second Wild Pair trigger), its target set being right.
+* **RISK 4** (Wild Pair after the creatures) -> `02f23d09d`, PROVISIONAL item 20. Decline verified: no search, no
+  shuffle (`ResolveWildPairTriggers`' -2 branch). A breakpoint after the cast was rejected (the rank already makes every
+  line findable; the decline is searched).
+* **RISK 6** (Land drop assumed sound) -> `a8c4caed8`: `TypeProtectionLandObserversOnlyHurtUs` computes it.
+* **RISK 7/9 guard** -> `2e2c11b02`: census kind 8 counts an entrant whose live total differs from its printed total
+  (nothing is sized off the printed total any more; the counter catches a list change that breaks the docs' assumption).
+* **RISK 8** (cast-provenance moves other decks) -- no code change (correct per CR). Behaviour changes smoke must
+  classify, all from B3: a free-walk cast (cascade, ripple, Cyclone, Bridge, Scepter) and every graveyard / replicate-copy
+  cast stamps `cast_from_hand=false` -> Apex of Power's float off a cascaded / rippled Apex, the rollout's rebound exile
+  off a cascade (lockstep fix), and `CardOrigins.h`'s stack-entry fold for flashback / retrace / escape casts. Added by
+  B6a: the champion block no longer runs on an unstamped state unless a plan can raise a Wild Pair-deck event; the B5
+  lethal-tap items stand as listed in the B5 notes.
+* **RISK 10** (deck bits default true) -- KEPT TRUE, the codebase convention for a gate whose clear value proves absence
+  (deck_has_damage_replacement, deck_has_land_search's siblings: an unstamped unit-test / scenario state walks and finds
+  only what is there). The review's concern (work on unstamped states) is fixed instead by gating the champion block's
+  work on a plan that can raise an event (`WildPairProbePlan`), so other decks' unit tests skip the barrier/materialise.
+* **NIT 11** -> `1c253bf82` (Rider sets after their plain twin; attack readiness on the post-sacrifice board).
+  **NIT 12** -> census kind 10. **NIT 13** -> chosen type / champion link split the Dreadnought fold. **NIT 14** ->
+  Dominance.h ledger entry. **NIT 15** -> lord SBA before the deaths (inert here).
+* Disclosed, not fixed: a plan with a Prophets entry AND a Wild Pair-deck event (no deck) keeps the Prophets fan only
+  (census kind 9); events consumed inside a nested apply (a different `g_apd_depth`) are fanned by that continuation's
+  own derivation; events in a `MayDeferToPostCombat` tail are applied after the probe's apply.
+* CPU phase must check: the probe cost (`probes=` in the MTG_WILDPAIR_AXIS_STATS line) and the `out-of-sequence` /
+  `unprobed-plans` / exhausted counters at 0; the B4 note's "census must read 0 exhausted" now covers the fetch too.
 
 ## CPU-phase work list (in order, when the box frees)
 1. `./build.sh` (mtg + mtg-analyze) and `./build.sh release -- --target mtg-test`; fix build errors.
