@@ -89,6 +89,9 @@
  "Expansion // Explosion": {
   "mana_cost": "SPLIT CARD (CR 709), authored as TWO entries like Commit // Memory -- 'Expansion // Explosion' (the physical card AND its Explosion half, {X}{U}{U}{R}{R}) and 'Expansion' (the {U/R}{U/R} half, split_face_name / split_parent_name). Scryfall reports the combined cost pair '{U/R}{U/R} // {X}{U}{U}{R}{R}'; every on-stack reader of an Explosion cast must see Explosion's cost. The off-stack combined mana value 6 rides split_combined_mana_value (ZoneManaValue, and the exact-MV tutor filter, E48)."
  },
+ "Karn's Bastion": {
+  "keywords": "Proliferate is a keyword ACTION, not an engine keyword (the loader has no tag for it): the {4},{T} activation is tap_proliferate_cost (PermAbilityMode::TapProliferate, a searched subset through the shared ChooseProliferateSubset). The Bloated Contaminator precedent. W1-6, 2026-12-25."
+ },
  "Expansion": {
   "mana_cost": "The EXPANSION HALF of Expansion // Explosion -- see that entry. Scryfall's combined cost is '{U/R}{U/R} // {X}{U}{U}{R}{R}'; this half's own cost is the left one."
  }
