@@ -211,7 +211,8 @@ bool TapsOutIntoHexTax(const GameState& s, const std::vector<Action>& cands, con
         mv += a.cost.ManaValue();
         if (a.kind != Action::Kind::CastFromHand || counterable) { continue; }
         const CardDefinition* d = CardDatabase::Instance().Lookup(a.card_name);
-        if (d != nullptr && !d->card.IsCreature() && !d->params.cant_be_countered) { counterable = true; }
+        if (d != nullptr && !d->card.IsCreature() && !SpellUncounterableNow(s, *d, s.active_player_index))   // P24 / E42
+        { counterable = true; }
     }
     if (!counterable || !DuelOtherSideShowsHexcatcher(s)) { return false; }
     return mv >= AvailableManaPool(s).Total();

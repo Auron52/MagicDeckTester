@@ -448,6 +448,7 @@ add_executable(mtg-test
     test/unit/test_bloodsun_fastbond.cpp
     test/unit/test_bloodsun_step5.cpp
     test/unit/test_ctl_p20.cpp
+    test/unit/test_ctl_p24.cpp   # P24: the one "can't be countered" predicate + Veil (+ P25 next-upkeep draws)
     test/unit/test_bloodsun_revelation.cpp
     test/unit/test_ctl_p8.cpp   # P8: opponent-choice packages (Intuition, Gifts Ungiven, Fact or Fiction)
     test/unit/test_bloodsun_lotus.cpp

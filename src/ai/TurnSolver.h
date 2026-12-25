@@ -1093,6 +1093,17 @@ struct Action
     bool operator==(const Action&) const = default;
 };
 
+// P24 / E42: THE ACTION FORM OF THE ONE "can't be countered" PREDICATE (SpellUncounterableNow, core/Uncounterable.h),
+// for the readers of a self-target counter rider's variant (Action::remand_by) that hold no state -- the host folds,
+// the resolution-shape skips of CollectActions' post-passes, the plan fills, the breakpoint census, the viewer label.
+// Does X RESOLVE although a counter rider targets it? Exactly SpellUncounterableNow at the emission state, which is
+// the printed "can't be countered" of X (the lookup fallback matches the raw reads it replaced byte for byte).
+inline bool RemandXResolves(const Action& a)
+{
+    const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+    return d != nullptr && d->params.cant_be_countered;
+}
+
 // VAMPIRES A1: the part of a discard-cost activation's `cost` the OUTLET itself pays -- `cost` minus the
 // madness option's mana folded in as generic (Action::madness_mv). Every trailing-pass pay site of the
 // three outlet kinds (both worlds) pays THIS; the madness trigger pays its own exact coloured cost.

@@ -1866,7 +1866,7 @@ bool OnSpellResolving(GameState& state, const StackEntry& entry)
         // "Can't be countered" (CR 101.2: the prohibition wins): the counter is spent on it and does nothing.
         // A policy counter (mv>= / name= / all) would never be aimed at it, so it keeps waiting instead; an
         // index counter names this spell, so it is spent.
-        if (d != nullptr && d->params.cant_be_countered)
+        if (d != nullptr && SpellUncounterableNow(state, *d, entry.controller_index))   // P24 / E42
         {
             if (e.sel == Sel::Index)
             {

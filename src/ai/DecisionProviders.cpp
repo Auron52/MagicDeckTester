@@ -41871,10 +41871,9 @@ bool CycloneProvider::TakeFreeCast(const GameState& s, int controller, const Car
 
 bool CycloneProvider::AdmitRemandOnFreeCast(const GameState& s, int controller, const CardDefinition& hit) const
 {
-    (void)s; (void)controller;
     const bool targeted_cast_trigger = hit.params.cast_trigger_exile_target_permanents > 0
                                     || hit.params.cast_trigger_destroy_target_permanents > 0;
-    return hit.params.cant_be_countered || !targeted_cast_trigger;
+    return SpellUncounterableNow(s, hit, controller) || !targeted_cast_trigger;   // P24 / E42
 }
 
 // MTG_CYCLONE_REMAND_MAX_MV: the hand-cast self-Remand ceiling. The per-job numeric arm wins, then the env,

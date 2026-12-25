@@ -11429,7 +11429,7 @@ AIEngine::DigOutcome AIEngine::PerformDigFull(GameState& state, const std::strin
                 const ManaCost rc = EffectiveSpellCost(*rm, state, 1);
                 if (TapForCost(state, rc, pool, /*for_creature=*/false))
                 {
-                    const bool countered = !hd->params.cant_be_countered;
+                    const bool countered = !SpellUncounterableNow(state, *hd, me);   // P24 / E42
                     if (countered)
                     {
                         for (auto sit = state.stack.end(); sit != state.stack.begin(); )
@@ -11939,8 +11939,9 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
                                            hand_card_number);
         if (remand_chain_def == nullptr) { remand_def = nullptr; }
     }
+    // P24 / E42: read in the REAL state at the moment the Remand resolves (a Veil lock set earlier this turn binds).
     const bool remand_countered = remand_def != nullptr && remand_chain_def == nullptr
-                               && !def->params.cant_be_countered;
+                               && !SpellUncounterableNow(state, *def, state.active_player_index);
 
     StackEntry entry;
     entry.type             = StackEntry::EntryType::Spell;
