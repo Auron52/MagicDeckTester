@@ -1577,7 +1577,14 @@ inline bool FireAttackLandSearch(GameState& state, int controller, std::vector<i
                 site.counterable = true;   // W3-TRIG: this site skips its resolution when the point countered it
                 priority_changed |= duelhook::t_priority(state, site);
                 if (duelhook::TurnOver()) { return priority_changed; }
-                if (site.countered) { continue; }   // W3-TRIG: a countered trigger does nothing (CR 701.5a); the next one opens
+                // W3-TRIG: a countered trigger does nothing (CR 701.5a); the next one opens. Its slot of the packed pin
+                // stream and its ordinal are still spent, so the later triggers keep the pins the plan gave THEM.
+                if (site.countered)
+                {
+                    (void)ConsumePackedLandSearchPin(state.scripted_attack_land_search);
+                    ++attack_ordinal;
+                    continue;
+                }
             }
             // A response has fully resolved before this search begins. Its landfalls must not
             // inherit the attack plan's target pin from this trigger.

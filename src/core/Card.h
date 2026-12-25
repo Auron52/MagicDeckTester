@@ -135,12 +135,11 @@ enum class Keyword
     // ConvokeBodies). Kept only so the Scryfall keywords field stays faithful; no engine code reads
     // this enumerator.
     Convoke,
-    // Ward (Kitesail Larcenist's "ward {1}"): an INERT
-    // keyword-ability tag -- "whenever this becomes the target of a spell or ability an opponent
-    // controls, counter it unless that player pays {cost}." Provably inert vs the passive goldfish
-    // opponent, which never casts spells or activates abilities, so nothing ever targets our
-    // permanents. Kept only so the Scryfall keywords field ["Ward"] stays faithful; no engine code
-    // reads it.
+    // Ward (Kitesail Larcenist's "ward {1}"): "whenever this becomes the target of a spell or ability
+    // an opponent controls, counter it unless that player pays {cost}." Provably inert vs the passive
+    // goldfish opponent, which never casts spells or activates abilities, so nothing ever targets our
+    // permanents. In a DUEL it is settled by core/Ward.h (W3-TRIG E28), which reads this tag beside
+    // the cost params CardParams::ward_mana / ward_life / ward_life_power.
     Ward,
     // Fear (Dimir House Guard, Shriekmaw): an INERT evasion tag -- "can't be blocked except by
     // artifact creatures and/or black creatures." Provably inert vs the passive goldfish opponent,

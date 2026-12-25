@@ -103,18 +103,18 @@ TEST_CASE("W3-TRIG E28: the active controller pays a mana ward when it can, else
     Put(s, "Neverwinter Hydra", 900, /*ctrl=*/1);   // the opponent's (a duel projection's controller)
     for (int k = 0; k < 3; ++k) { Put(s, "Forest", 10 + k, 0); }
     // Three lands: ward {4} cannot be paid -> countered, nothing tapped.
-    CHECK_FALSE(ward::Settle(s, 0, 900));
+    CHECK_FALSE(ward::Settle(s, 0, 900, ward::Via::SpellAnyTarget));
     CHECK(Untapped(s, 0) == 3);
     // Four lands: paid, every land tapped.
     Put(s, "Forest", 13, 0);
-    CHECK(ward::Settle(s, 0, 900));
+    CHECK(ward::Settle(s, 0, 900, ward::Via::SpellAnyTarget));
     CHECK(Untapped(s, 0) == 0);
     // Our own Hydra: ward reacts only to an opponent's effect (CR 702.21a).
     GameState t = Fresh();
     Put(t, "Neverwinter Hydra", 901, 0);
-    CHECK(ward::Settle(t, 0, 901));
+    CHECK(ward::Settle(t, 0, 901, ward::Via::SpellAnyTarget));
     // An absent target owes nothing (CR 608.2b is the effect's business).
-    CHECK(ward::Settle(t, 0, 12345));
+    CHECK(ward::Settle(t, 0, 12345, ward::Via::SpellAnyTarget));
 }
 
 TEST_CASE("W3-TRIG E28: life ward -- paid while it leaves the payer above 0; Raubahn's reads its power")
@@ -123,10 +123,10 @@ TEST_CASE("W3-TRIG E28: life ward -- paid while it leaves the payer above 0; Rau
     GameState s = Fresh();
     Put(s, "Moonrage Brute", 902, 1);
     s.players[0].life = 10;
-    CHECK(ward::Settle(s, 0, 902));
+    CHECK(ward::Settle(s, 0, 902, ward::Via::Ability));
     CHECK(s.players[0].life == 7);
     s.players[0].life = 3;
-    CHECK_FALSE(ward::Settle(s, 0, 902));   // paying 3 of 3 would lose the game: declined, the effect countered
+    CHECK_FALSE(ward::Settle(s, 0, 902, ward::Via::Ability));   // paying 3 of 3 would lose the game: declined, the effect countered
     CHECK(s.players[0].life == 3);
     GameState r = Fresh();
     Permanent& raub = Put(r, "Raubahn, Bull of Ala Mhigo", 903, 1);
@@ -143,18 +143,52 @@ TEST_CASE("W3-TRIG E28: a responder (not this state's active player) is countere
     GameState X = Fresh();   // the active side's state: player 1 is the responder
     Put(X, "Neverwinter Hydra", 904, 0);
     for (int k = 0; k < 4; ++k) { Put(X, "Forest", 20 + k, 1); }   // its lands here are projections: never tapped for it
-    CHECK_FALSE(ward::Settle(X, 1, 904));
+    CHECK_FALSE(ward::Settle(X, 1, 904, ward::Via::Spell));
     CHECK(Untapped(X, 1) == 4);
     const std::vector<int> paid{ 904 };
     {
         const ward::PrepaidScope scope(&paid);
-        CHECK(ward::Settle(X, 1, 904));
+        CHECK(ward::Settle(X, 1, 904, ward::Via::Spell));
     }
     bool ran = false;
-    const auto wrapped = ward::WithPrepaid({ 904 }, [&ran](GameState& g) { ran = ward::Settle(g, 1, 904); });
+    const auto wrapped = ward::WithPrepaid({ 904 }, [&ran](GameState& g) { ran = ward::Settle(g, 1, 904, ward::Via::Spell); });
     wrapped(X);
     CHECK(ran);
     CHECK(ward::t_prepaid == nullptr);   // the scope is gone
+}
+
+TEST_CASE("W3-TRIG E28 review: the searched decline branch counters even when payable, and leaves everything untouched")
+{
+    Load();
+    GameState s = Fresh();
+    Put(s, "Neverwinter Hydra", 907, 1);
+    for (int k = 0; k < 4; ++k) { Put(s, "Forest", 60 + k, 0); }
+    const long long declined = ward::t_declined;
+    CHECK_FALSE(ward::Settle(s, 0, 907, ward::Via::EnterTrigger, /*decline=*/true));
+    CHECK(Untapped(s, 0) == 4);
+    CHECK(ward::t_declined == declined + 1);
+    CHECK(ward::Settle(s, 0, 907, ward::Via::EnterTrigger));   // the pay branch of the same board
+    CHECK(Untapped(s, 0) == 0);
+    // No ward owed: `decline` is inert (the variant then duplicates the plain pin; the dedup drops it).
+    GameState t = Fresh();
+    Put(t, "Llanowar Elves", 908, 1);
+    CHECK(ward::Settle(t, 0, 908, ward::Via::EnterTrigger, /*decline=*/true));
+}
+
+TEST_CASE("W3-TRIG E28 review: the Oblivion Ring decline pin round-trips and never collides with the plain pin")
+{
+    const std::string plain = ExileUntilLeavesPin(123);
+    const std::string decl = ExileUntilLeavesPinDecliningWard(123);
+    CHECK(plain == "OR123");
+    CHECK(decl == "OR123D");
+    CHECK(plain != decl);
+    CHECK(ExileUntilLeavesPinTarget(plain) == 123);
+    CHECK(ExileUntilLeavesPinTarget(decl) == 123);
+    CHECK_FALSE(ExileUntilLeavesPinDeclinesWard(plain));
+    CHECK(ExileUntilLeavesPinDeclinesWard(decl));
+    CHECK_FALSE(ExileUntilLeavesPinDeclinesWard(""));
+    CHECK(ExileUntilLeavesPinTarget("ORD") == 0);
+    CHECK(ExileUntilLeavesPinTarget("OR12X") == 0);
 }
 
 TEST_CASE("W3-TRIG E28: Parallax Wave's exile of an opposing ward creature is countered when unpaid")
