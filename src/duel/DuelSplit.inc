@@ -1878,7 +1878,7 @@ public:
             if (fetched) { (void)HandSwap(pre, real_hand); }
             // W3-R45 / R4: the library moves the real path made were mirrored on X's real state by window_x_op as they
             // happened; the patch (which carries no library) must not name them as a gap.
-            if (Y.resp.x_xop_used && Y.resp.x_xop_unsupported == 0) { pre.players[0].library = xs.players[0].library; }
+            if (Y.resp.x_xop_used && Y.resp.x_xop_unsupported == 0) { xop::ExemptMirrored(pre, xs); }
             miss += Y.resp.x_xop_miss;
             DisarmXOp(out);
             out["patch"] = StatePatchOf(pre, xs, fetched);
