@@ -535,3 +535,12 @@ Plan:
 - CI-fix G: P3 b0e5d560d and P6 f769f9336 are clean (only the 12 base failures). A2: routing compiles; w1-2 and w1-3 CI pending. D2: waiting on p8.
 - Pre-merge DONE: wip/ctl-premerge tip 67cd97047 (199 commits on c98c927db, never compiled). Notes in logs/control-decks/premerge-notes.md. git rerere holds a BAD P14 record.
   A first-compile agent is running in .claude/worktrees/ctl-premerge (bursts tagged pm*). Handoff file: logs/control-decks/premerge-compile-handoff.md.
+
+## 2026-12-25 05:54 UTC — sweep-2 fixes 1-3 merged; census chain RELAUNCHED on a7036f467
+- wip/duel-stage3-stack (pushed) = 8788b4639, then fix 1 (6da373704, 88c63d21d), then fix 2 87b757c6e (from e650915fd), then fix 3 ab271382b/da8d51eea/a7036f467 (from d51f70ea3/37a620e86/601f09905).
+  Fix 3: the Vial-put Image now branches on its copy target, which moves Merfolk goldfish GT. Searing Blaze without landfall = a poor choice, not a model bug. Cascade Protege left heuristic.
+  At landing, run `test/viewer_protocol_check.py --strict` on references/Merfolk/.
+- chain.sh a7036f467 launched 05:53:40: gate, then PGO, then the 600-job census, then the K A/B resume. Old markers renamed *.8788b4639 / *.killed. Waiter: wait_chain.sh.
+- The fix-2 successor is on wip/duel-sweep2-fix-b (base 87b757c6e) doing EE N1, EE N2 and the display items. Cherry-pick its commits onto the stack for landing.
+- CI-fix B done (p2/p1a/w1-4 clean). srace CI green. A2: w1-3 green; w1-2 pending. F: p17-p2 and p1b clean; p7 fix 53670e280 (picked into pre-merge as 2ae88fdb5); p17 pending.
+- Pre-merge first compile: 4d5a56779 picked as cb8ce7cd2. pm1 burst queued. That agent hands off after pm1.
