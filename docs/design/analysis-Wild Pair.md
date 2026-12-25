@@ -22,7 +22,7 @@ now." "(until the others are done in which case we should continue with it)"
 | 2a/2b research | done (4 Opus research agents, notes above) |
 | 2c implement | IN PROGRESS -- batches B1..B5 below (inference phase, no build) |
 | 2c-ter viewer | designed (table below); wired per batch |
-| 2d review | pending (adversarial Opus reviewer after B4) |
+| 2d review | done: round 1 fixed in B6a/B6b, round 2 fixed in B6c (see sections below) |
 | 2d-bis cost audit | B1: see Commits / audits below |
 | 2e build / Stage 3+ | CPU PHASE -- deferred until the box frees |
 
@@ -187,6 +187,10 @@ now." "(until the others are done in which case we should continue with it)"
 * `1c253bf82` B6a NITs 11-15; `695944de5` B6a tests `test/unit/test_wildpair_b6a.cpp` (syntax-checked only); `39e586b4a` / `296e33c08` comments + DECISIONS.md
 * `7b7b027cc` B6b stamp split (2d rest RISK 3, NITs 8/9); `5ff4676cd` B6b Griselbrand M2 scenarios (RISK 5); `8f806549c`
   deferred-tail census kind 11 + CanAttackWithRestriction (NIT 6); `f8a52b2ac` B6b tests `test/unit/test_wildpair_b6b.cpp`
+* B6c (2d round-2 fixes): `bf2ebdad9` Garruk emblem fallback (BUG 1); `a311ce216` continuation champion scope (RISK 2);
+  `4c16358b9` probe verify / price / identity skip (RISK 3); `5d9f55ed4` prepay decline narrowed + FULL line keep (RISK 4,
+  NIT 7); `42b696ee9` triggered pain never refused + effective lethal zone (RISK 5, NIT 6); `7d17c4c3d` NITs 8-12. Tests
+  `test/unit/test_wildpair_b6c.cpp` + a Garruk case in `test_greenstompy_garruk.cpp` (syntax-checked only)
 * B1 audits (2026-12-25): `audit_card_fields.py` exit 0 (all hard fields match, 1093 cards); full
   `audit_card_costs.py` exit 2 = DID-NOT-RUN for 14 unrelated cards (HTTP 429; 859/859 compared match) --
   re-run the full sweep later; deck-scoped `--deck decks/Wild Pair/Wild Pair.cod` exit 0 (13/13 costed match).
@@ -277,7 +281,8 @@ now." "(until the others are done in which case we should continue with it)"
   `AddSourceToPool` on purpose: lethality can lift mid-plan (Emissary / Gisela / Elderscale entering -- B4's scenario),
   so the planner's supply still credits the Tomb and a still-lethal payment drops that cast at apply (no death). NOT in
   the human pre-tap (rules-legal).
-* Moves play (correctness, only at life <= the source's damage) in Blood Sun (City of Brass unless Blood Sun is out),
+* [B6c: Blood Sun NO LONGER moves -- City of Brass's ping is triggered and never refused (RISK 5).] Moves play
+  (correctness, only at life <= the source's damage) in Blood Sun (City of Brass unless Blood Sun is out),
   Landfall Elementals (Waterlogged Grove), Vampires (Voldaren Estate: never refused, painless {C}) -- smoke must
   classify; every other deck byte-identical (own death off, armed, or no damaging source). The mana-cache key fold is
   a relabel at ordinary life (clamped), so those decks' cache partition only splits in the lethal zone.
@@ -373,9 +378,10 @@ test_wildpair_b2.cpp, test_wildpair_b6b.cpp.
   (a) B3 cast provenance: free-walk casts (cascade, ripple, Cyclone, Bridge, Scepter) and graveyard / replicate-copy casts
   stamp `cast_from_hand=false` -> Apex of Power's float off a cascaded/rippled Apex, the rollout's rebound exile off a
   cascade (lockstep fix), `CardOrigins.h`'s stack-entry fold for flashback / retrace / escape;
-  (b) B5 lethal-tap refusal at life <= the source's damage on own-death unarmed decks: Blood Sun (City of Brass unless Blood
-  Sun is out), Landfall Elementals (Waterlogged Grove), Vampires (Voldaren Estate: never refused); mana-cache key relabel
-  (same partition at ordinary life);
+  (b) B5 lethal-tap refusal at life <= the source's damage on own-death unarmed decks: Landfall Elementals (Waterlogged
+  Grove), Vampires (Voldaren Estate: never refused); mana-cache key relabel (same partition at ordinary life). [B6c: Blood
+  Sun REMOVED from this list -- City of Brass is a triggered pain source, never refused, and a board of only triggered
+  sources folds nothing into the cache key; see the B6c section's list for the current set];
   (c) Storage Lands: `Subterranean Hangar` (sideboard) now resolves in cards.json -- no stamp reads it found; include
   Storage Lands in the smoke scope;
   (d) Elderscale Wurm's behaviour identity changed (new `damage_life_floor` param) -- any fingerprint keyed on card params
@@ -407,11 +413,74 @@ test_wildpair_b2.cpp, test_wildpair_b6b.cpp.
 * Tests (written, syntax-checked, NOT run): `test/unit/test_wildpair_b6b.cpp` (registered in CMakeLists.txt);
   `test_wildpair_b2.cpp`'s Stompy stamp expectation flipped to CLEAR (+ the opp bit for Wild Pair).
 
+## 2d review fixes (B6c, 2026-12-25) -- findings of `wildpair-research/review_round2.md`
+* **BUG 1** (Garruk emblem fallback) -> `bf2ebdad9`. `ResolveCreatureCastTutorEmblem` again reads
+  `(pin >= 0 && pin < kLandSearchPinMask) ? pin : 0`: an Indrik pin with no Indrik in the library takes the FRONT, not
+  the last name (B6a had widened it to the Wild Pair copy's `pin >= 0 ? pin : 0`). Test in `test_greenstompy_garruk.cpp`.
+  Audit of the whole B6a diff (`68f5caf83..4bee1461a`) for other shared edits that move another deck: none. Everything
+  else is gated on a Wild Pair param / deck bit or is a no-op on default arguments (the scope depth counter,
+  `only_numbers = nullptr`, the champion-block gating -- identical for Prophets decks --, the Rider snapshot, the sac-power
+  helpers only the Dreadnought reaches, `WildPairProvider` only).
+* **RISK 2** (a pin-less continuation read the outer plan's champion list) -> `a311ce216`. `ContPinsFreshChampionScope`
+  (Wild Pair / sac-power / enter-dies deck bits) makes `ContPinScope` open its own champion scope with no pins, in both
+  worlds (the rollout's `ContPinFrame` and the executor's three continuation appliers via `ContPinScopeWanted`); the
+  probe already ran each continuation in a fresh scope, so probe and real now agree. Scenario
+  `test/scenarios/wildpair_griselbrand_draws_horror_under_wild_pair.json` (Griselbrand draws Horror under Wild Pair, the
+  fetch of Elderscale inside the continuation; not run). The same "unset field leaves the outer pin" shape exists for
+  PROPHETS decks (pre-existing; fixing it would move Merfolk play) -- left as is and surfaced to the USER.
+* **RISK 3** (probe fidelity) -> `4c16358b9`. (a) `MTG_WILDPAIR_PROBE_VERIFY=1` (diagnostic, default off): every probed
+  leaf carries its expected event sequence after `kChampionExpectMark`; the real resolution compares kind + option count
+  per event (match / mismatch / extra / short / skipped-plan-had-a-choice), split by world, printed with the census. (b)
+  each probe is charged to the decision budget (new unit site `kChampProbe`, census column `u_champ_probe`;
+  `MTG_WILDPAIR_PROBE_CHARGE`, default ON -- a re-price, inert at unlimited budget) and the fan polls the budget every 64
+  probes (the RFX fan precedent); a sound identity skip `WildPairPlanMayChoose` runs no probe for a plan whose entries
+  can raise no choice (no Wild Pair-live creature cast with a candidate of its printed total, no entering
+  Dreadnought / Rider / Emissary) -- the plan is the axis output unchanged. Verify mode probes skipped plans too and
+  counts an unsound skip. (c) comment: `ApplyPlanDirect`'s defaulted arguments are resolution-identical (output channels;
+  the breakpoint capture carries `pin_champion_cursor`).
+* **RISK 4** (Wild Pair-first cast order vs the B5 prepay decline) -> `5d9f55ed4`. The decline is NARROWED
+  (`DamageTimingDeclinesPrepay`): only when an untapped source of ours hurts now AND a plan entry can change that damage
+  (a halver / floor / type-protection creature cast, Vial'd, graveyard-cast, or a library creature of a Wild Pair-live
+  creature cast's printed total that is one). The reviewer's case (no total-14 damage changer in the library) keeps the
+  joint prepay. A declined line of two or more held casts binds the line-keep rung in FULL mode at every bind site
+  (`LineKeepBound(state, ..)`: both apply worlds, the three rollout walks, the continuation seeds, main setup), so the
+  per-cast payer never strands a later cast the joint allocation would have paid. This is the mana solver's fix, no
+  search branch. The decline is now counted (`PP_DMG_TIMING`, NIT 7). Tests: the predicate cases and the reviewer's
+  board (Tomb, 2 Swamps, 2 Forests, Lotus Bloom; Wild Pair then Hunted Horror) paid per cast under the bound.
+  DECISION TAKEN (surfaced): FULL mode on declined lines even with `MTG_LINE_KEEP_ALL` off (USER-owned, OFF) -- the
+  precedent is `MTG_LINE_KEEP_ROCK` (FULL on the lines the joint prepay declines with PP_PRODUCER).
+* **RISK 5** (lethal refusal of a triggered pain source) -> `42b696ee9`. `ManaTapRefusable` excludes
+  `tap_self_damage_is_trigger` (City of Brass: its ping is ordered with the spell's cast triggers, CR 603.3b, so a winning
+  cast trigger could resolve first). With NIT 6, `UntappedTapDamagePotential` sums `EffectiveTapSelfDamage`;
+  `PaymentLethalTapPossible` and the mana-cache context's life word need a refusable source; `ScanHoldSupply` drops only
+  refusable sources in the lethal zone. Blood Sun returns to its pre-Wild Pair behaviour.
+* **NITs**: 6 -> `42b696ee9`; 7 -> `5d9f55ed4`; 9 (sac-power menu keys computed once, same permutation), 11 (scenario
+  comment: seven cards drawn), 12 (`DamageReplacementTraitsOf` comment: routed sites only, a future funnel site must add
+  its param) -> `7d17c4c3d`. SKIPPED with reason, disclosed in code: 8 (`TapSelfDamageNow` prices at the current life --
+  order only, errs toward "hurts", realised damage exact; a running-life price would thread through the greedy's sort
+  and the backtracker's node loop), 10 (Rider snapshot keyed by `m_number` -- unreachable with this list).
+* **Other-deck changes for the CPU-phase smoke classification -- CURRENT LIST (supersedes B5/B6b's)**:
+  (a) B3 cast provenance (free-walk / graveyard / copy casts stamp `cast_from_hand=false`): Apex of Power, cascade /
+  ripple / Cyclone / Bridge / Scepter decks, flashback / retrace / escape decks;
+  (b) B5 lethal-tap refusal at life <= the source's damage on own-death unarmed decks with a REFUSABLE damaging source:
+  Landfall Elementals (Waterlogged Grove), Vampires (Voldaren Estate: never refused, so expect byte-identity). Blood Sun:
+  expected byte-identical again (B6c RISK 5);
+  (c) Storage Lands (Subterranean Hangar resolves) -- include in smoke scope;
+  (d) Elderscale Wurm's behaviour identity (Stompy fingerprints may read changed, play identical);
+  (e) B4 Ashen Rider removal predicate (inert without Ashen Rider);
+  (f) B6c BUG 1: Garruk-emblem decks (GreenStompy / StompySurprise) return to their pre-B6a emblem fallback -- expect
+  byte-identity with the pre-Wild Pair tree there;
+  (g) B6c: new unit site / census column `champ_probe` (census output shape changes for every deck; counts 0 off Wild
+  Pair); RISK 2 / 3 / 4 play changes are Wild Pair-only (deck bits / stamps).
+
 ## CPU-phase work list (in order, when the box frees)
 1. `./build.sh` (mtg + mtg-analyze) and `./build.sh release -- --target mtg-test`; fix build errors.
 2. Run the new unit tests + scenarios; fix.
 3. Stage 3 coverage re-run; `audit_card_fields.py`; `audit_viewer_decisions.py --no-sweep`.
 4. Stage 4 baseline profile (`analyze_deck.py --no-rebuild`); 4a `provider_audit.py --check`.
 5. Smoke byte-identity for every other deck (shared-code changes: cast_from_hand, damage helper, protection,
-   CanAttackFull) -- expect play-changed only where rules fixes apply; classify.
+   CanAttackFull) -- expect play-changed only where rules fixes apply; classify against the CURRENT list in the B6c
+   section (Blood Sun expected byte-identical after B6c RISK 5; Garruk decks byte-identical after B6c BUG 1). Also run
+   one Wild Pair batch with `MTG_WILDPAIR_PROBE_VERIFY=1` (expect 0 mismatch / extra / short / unsound-skip) and check
+   the `champ_probe` units against `meter_main_setup` for the probe's share.
 6. Stage 5 (5a-5i), 5c2 tie-break check, 5d claude-play sweep, 5h viewer surface, 5j suite cost gate.
