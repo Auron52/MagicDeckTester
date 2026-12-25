@@ -585,3 +585,91 @@ TEST_CASE("W1-7 Henge same-turn credit is a MAX and not a free lunch: EIGHT Fore
     const GameState s = W17HengeBoard(&prov, 8);
     CHECK(W17FindPair(TurnSolver::EnumerateMainPlans(s, true)) == nullptr);
 }
+
+// ---- The Powerstone token (README-D E4): mana_not_for_nonartifact_spells -------------------------------------------
+TEST_CASE("W1-7 Powerstone: CreatePowerstoneToken makes a tapped artifact Powerstone for the given player")
+{
+    GameState s = W17Board();
+    const std::size_t n0 = s.battlefield.size();
+    CreatePowerstoneToken(s, 1, /*tapped=*/true);
+    REQUIRE(s.battlefield.size() == n0 + 1);
+    const Permanent& t = s.battlefield.back();
+    CHECK(t.is_token);
+    CHECK(t.tapped);
+    CHECK(t.controller_index == 1);
+    CHECK(t.owner_index == 1);
+    CHECK(t.card.HasType(CardType::Artifact));
+    CHECK(CardHasSubtype(t.card, "Powerstone"));
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(t.card);
+    REQUIRE(d != nullptr);
+    CHECK(d->params.mana_rock);
+    CHECK(d->params.mana_not_for_nonartifact_spells);
+    CHECK(BigSpellOnlySource(d->params));
+}
+
+TEST_CASE("W1-7 Powerstone: its mana pays an artifact spell and a named ability, never a nonartifact spell")
+{
+    const CardParams& pp = W17Def("Powerstone Token").params;
+    const Card& artifact_spell    = W17Def("The Great Henge").card;
+    const Card& nonartifact_spell = W17Def("Questing Beast").card;
+    const Card& ability_source    = W17Def("Glitterfang").card;
+    {
+        SpellSubtypePayScope sc(&artifact_spell);
+        CHECK(RestrictedManaUsable(pp, /*for_creature=*/false, 1));
+    }
+    {
+        SpellSubtypePayScope sc(&nonartifact_spell);
+        CHECK_FALSE(RestrictedManaUsable(pp, /*for_creature=*/true, 1));
+        CHECK_FALSE(RestrictedManaUsable(pp, /*for_creature=*/true, 4));   // even the bound refuses a known non-qualifier
+    }
+    {
+        CreatureAbilityPayScope sc(&ability_source);
+        CHECK(RestrictedManaUsable(pp, false, 1));
+    }
+    // A bare null identity (madness / Garth copy casts / probes set no scope) stays refused at the exact sites and
+    // permissive at the bound sites -- Troyan's rule.
+    CHECK_FALSE(RestrictedManaUsable(pp, false, 1));
+    CHECK(RestrictedManaUsable(pp, false, 4));
+}
+
+TEST_CASE("W1-7 Powerstone: a real payment -- {1} for an artifact spell is paid, {1} for a nonartifact spell is not")
+{
+    ManaCacheClearPerGame();
+    GameState s = W17Board();
+    CreatePowerstoneToken(s, 0, /*tapped=*/false);
+    ManaCost one; one.generic = 1;
+    {
+        GameState a = s;
+        SpellSubtypePayScope sc(&W17Def("Questing Beast").card);
+        ManaPool leftover;
+        CHECK_FALSE(TapForCostBacktrack(a, one, /*for_creature=*/true, ManaPool{}, nullptr, nullptr, &leftover));
+        CHECK_FALSE(a.battlefield.back().tapped);
+    }
+    {
+        GameState b = s;
+        SpellSubtypePayScope sc(&W17Def("The Great Henge").card);
+        ManaPool leftover;
+        CHECK(TapForCostBacktrack(b, one, /*for_creature=*/false, ManaPool{}, nullptr, nullptr, &leftover));
+        CHECK(b.battlefield.back().tapped);
+    }
+    ManaCacheClearPerGame();
+}
+
+TEST_CASE("W1-7 Powerstone: Troyan's big-spell-only mana is unchanged (a named ability still refuses it; MV gate intact)")
+{
+    const CardParams& tp = W17Def("Troyan, Gutsy Explorer").params;
+    REQUIRE(tp.mana_only_spell_min_mv > 0);
+    CHECK_FALSE(tp.mana_not_for_nonartifact_spells);
+    {
+        CreatureAbilityPayScope sc(&W17Def("Glitterfang").card);
+        CHECK_FALSE(RestrictedManaUsable(tp, false, 1));
+    }
+    {
+        SpellSubtypePayScope sc(&W17Def("The Great Henge").card);   // MV 9: qualifies by MV, artifact or not
+        CHECK(RestrictedManaUsable(tp, false, 1));
+    }
+    {
+        SpellSubtypePayScope sc(&W17Def("Glitterfang").card);       // MV 1: does not
+        CHECK_FALSE(RestrictedManaUsable(tp, true, 1));
+    }
+}

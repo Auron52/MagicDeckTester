@@ -5581,6 +5581,26 @@
    }
   },
   {
+   "name": "Powerstone Token",
+   "mana_cost": "",
+   "types": [
+    "Artifact"
+   ],
+   "subtypes": [
+    "Powerstone"
+   ],
+   "keywords": [],
+   "oracle_text": "{T}: Add {C}. This mana can't be spent to cast a nonartifact spell. [Token definition (never in a decklist; W1-7, README-D E4): created by Cityscape Leveler's cast / attack trigger for the destroyed permanent's controller (CreatePowerstoneToken, tapped, through the universal enter cascade). MANA: mana_rock producing {C}, restricted by mana_not_for_nonartifact_spells -- the restricted-spell machinery's second shape (BigSpellOnlySource; Troyan's is the first): it pays an ARTIFACT spell, and an activated ability whose payment names its source (CreatureAbilityPayScope); a nonartifact spell never. Its surplus floats in the restricted reserve (floating_bigspell_mana), {C} first, never as general float; it never merges with another restriction's reserve. PARTIAL (the safe direction): an UNNAMED ability payment (equip, a land's activation, a Vial tick, Leveler's unearth if its payment names no source) and a filter / ramp feed refuse it, and the human pre-tap refuses it -- the mana is under-used there, never mis-spent.]",
+   "template": "custom",
+   "parameters": {
+    "mana_rock": true,
+    "produces": [
+     "C"
+    ],
+    "mana_not_for_nonartifact_spells": true
+   }
+  },
+  {
    "name": "Garth One-Eye",
    "mana_cost": "{W}{U}{B}{R}{G}",
    "types": [

@@ -4470,6 +4470,7 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
       {
           int big = 0;
           const CardParams* big_pp = nullptr;
+          bool big_two = false;   // W1-7: a Powerstone and another restricted shape tapped by ONE payment
           const int nb = static_cast<int>(std::min(bf_pre.size(), state.battlefield.size()));
           for (int bi = 0; bi < nb; ++bi)
           {
@@ -4480,15 +4481,33 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
               if (bd == nullptr || !BigSpellOnlySource(bd->params)) { continue; }
               const int y = PermanentManaYield(state, bp, *bd);
               big += (y >= 0 ? y : ManaProducedPerTap(*bd));
+              if (big_pp != nullptr && big_pp != &bd->params
+                  && (big_pp->mana_not_for_nonartifact_spells || bd->params.mana_not_for_nonartifact_spells))
+              { big_two = true; }
               big_pp = &bd->params;
           }
           big = std::min(big, lo.Total());
           ManaPool bigp;
+          // W1-7: a Powerstone makes {C}, so ITS surplus is taken from {C} first (Troyan's G/U order would book a
+          // general {G} as restricted and leave the Powerstone's own {C} in the general float -- laundering).
+          const bool big_c_first = big_pp != nullptr && big_pp->mana_not_for_nonartifact_spells;
           int* order[7] = { &lo.green, &lo.blue, &lo.wild, &lo.white, &lo.black, &lo.red, &lo.colorless };
+          if (big_c_first)
+          {
+              order[0] = &lo.colorless; order[1] = &lo.wild; order[2] = &lo.green; order[3] = &lo.blue;
+              order[4] = &lo.white;     order[5] = &lo.black; order[6] = &lo.red;
+          }
           int* dst[7]   = { &bigp.green, &bigp.blue, &bigp.wild, &bigp.white, &bigp.black, &bigp.red, &bigp.colorless };
+          if (big_c_first)
+          {
+              dst[0] = &bigp.colorless; dst[1] = &bigp.wild; dst[2] = &bigp.green; dst[3] = &bigp.blue;
+              dst[4] = &bigp.white;     dst[5] = &bigp.black; dst[6] = &bigp.red;
+          }
           for (int k = 0; k < 7 && big > 0; ++k)
           { const int t = std::min(big, *order[k]); *order[k] -= t; *dst[k] += t; big -= t; }
-          if (FloatLeftoverManaEnabled() && big_pp != nullptr) { AddBigSpellFloat(state, bigp, *big_pp); }
+          // Two restricted shapes in one payment (W1-7): the units are removed from the general float but booked
+          // nowhere -- dropped, never relabelled under one restriction.
+          if (FloatLeftoverManaEnabled() && big_pp != nullptr && !big_two) { AddBigSpellFloat(state, bigp, *big_pp); }
       }
       if (FloatLeftoverManaEnabled()) { state.floating_mana.AddPool(lo); }
       // NO GENERIC MANA IN A HUMAN-PLAY POOL (see ConcretiseHumanFloat). This is the REQUEST site,

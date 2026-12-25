@@ -1963,6 +1963,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.mana_only_subtype              = params.value("mana_only_subtype", std::string());
     p.mana_only_spell_min_mv         = params.value("mana_only_spell_min_mv", 0);
     p.mana_only_spell_or_x           = params.value("mana_only_spell_or_x", false);
+    p.mana_not_for_nonartifact_spells = params.value("mana_not_for_nonartifact_spells", false);   // W1-7 (Powerstone)
     p.colored_creature_only          = params.value("colored_creature_only", false);
     p.colored_creature_ability_ok    = params.value("colored_creature_ability_ok", false);
     if (params.contains("gy_return_cost"))
