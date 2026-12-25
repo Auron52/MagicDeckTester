@@ -115,7 +115,7 @@ TEST_CASE("W3-OFF Maze of Ith: the shared resolver untaps and shields; unprevent
     CHECK(ResolveMazeOfIth(s, 7));
     const Permanent& p = s.battlefield[static_cast<std::size_t>(Find(s, 7))];
     CHECK_FALSE(p.tapped);
-    CHECK(p.maze_shield_eot);
+    CHECK(static_cast<bool>(p.maze_shield_eot));   // GCC: doctest cannot bind a bit-field
     CHECK(MazeShielded(s, p));
     s.damage_cant_be_prevented_this_turn = true;   // Skullcrack: the untap stands, the prevention does nothing
     CHECK_FALSE(MazeShielded(s, s.battlefield[static_cast<std::size_t>(Find(s, 7))]));
@@ -169,7 +169,7 @@ TEST_CASE("W3-OFF Maze of Ith: the responder is offered it at X's attacker after
         if (o->resolve) { o->resolve(x2); }
         const Permanent& a = x2.battlefield[static_cast<std::size_t>(Find(x2, 7))];
         CHECK_FALSE(a.tapped);
-        CHECK(a.maze_shield_eot);
+        CHECK(static_cast<bool>(a.maze_shield_eot));   // GCC: doctest cannot bind a bit-field
         CHECK(x2.battlefield[static_cast<std::size_t>(Find(x2, kProjBase + 50))].tapped);   // the Maze's projection paid
         GameState o2 = own;
         if (o->pay) { o->pay(o2); }
@@ -205,7 +205,7 @@ TEST_CASE("W3-OFF Maze of Ith: the active side's own after-blockers option on it
     REQUIRE(opts.size() == 1);
     opts[0].pay_active(X);
     CHECK(X.battlefield[static_cast<std::size_t>(Find(X, 40))].tapped);
-    CHECK(X.battlefield[static_cast<std::size_t>(Find(X, 7))].maze_shield_eot);
+    CHECK(static_cast<bool>(X.battlefield[static_cast<std::size_t>(Find(X, 7))].maze_shield_eot));   // GCC: bit-field
     CHECK_FALSE(X.battlefield[static_cast<std::size_t>(Find(X, 7))].tapped);
     // Not at another window.
     site.window = Window::AfterAttackers;
