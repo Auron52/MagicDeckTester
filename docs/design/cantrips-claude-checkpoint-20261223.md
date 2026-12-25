@@ -490,3 +490,13 @@ over-weights s3003 gi102, a ~1 h game: 95.7 s). Cantrips d5, every 5th gi of bot
 - d8 b0 Cantrips games cost 2 h+ each (probe prune-rec/probe.*, gi8/gi52 still running), so ~300 worse pairs cannot
   all go to d8 b0. Plan, same as smoke: after the A/B, `prune-rec/make_classify.py` -> ON arm at b80/b320 (one
   pooled batch); then `make_classify.py --d8 <classify.out>` -> d8 b0 on 16x persists only.
+
+## 01:45 UTC (12-25) — Planeswalkers: all 21 cards implemented (orchestrator done at 320K); Curses started
+- Planeswalkers head a4ee36ad7 (wip/planeswalkers-20261224-claude), ledger docs/design/analysis-Planeswalkers.md in
+  that worktree (6 USER questions + provisional deferrals there). Detached chains (setsid, not harness-tracked;
+  watched by this session's waiters): unittest_chain.sh pid 326110 -> build/scratch/claude-planeswalkers/
+  d-full-tests.{done,log} (expect 5472 cases, only the 2 known fails); stage4_chain.sh pid 326109 queued on
+  build/claude-box.lock (runs after the prune A/B, BEFORE the prune classify batch) -> stage4.{done,json,err}; then
+  commit decks/Planeswalkers/Planeswalkers.profile.json + provider_audit.py --check.
+- Curses analysis (USER 12-24 23:2x): Opus agent in .claude/worktrees/curses-20261224-claude, branch
+  wip/curses-20261224-claude, ledger docs/design/analysis-Curses.md.
