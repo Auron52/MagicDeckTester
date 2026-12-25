@@ -396,3 +396,10 @@ Plan:
 - **Census chain ready, NOT launched:** build/scratch/duel/stage3_stack/chain.sh <head> = pause K A/B -> 10-job Release
   build + full mtg-test (gate.DONE) -> PGO -> 600-job census (base 200 + ATTACK_HOLD 200 + DEATH_RANK 200, both sides)
   -> verify on manifest_base.json -> resume K. Prior 280-job census took 3.5 h at 24 threads, so ~7.5 h.
+- **wip/ctl-p3 done** (d3f1f5a13 on 39638cb25; central LoseLife/PayLife + turn_player_locks (can't lose life / can't
+  lose game / can't win / player hexproof); 84 raw sites migrated (72 LoseLife, 12 PayLife), pure refactor with no lock;
+  game-end lock at every loss/win setter incl. 25 empty-library sites (MarkLostOnDraw); CR 119.8 pay-life gates;
+  Everybody Lives! partial (duel opponent-turn cast deferred; player-hexproof not read by face-target enumeration).
+  Integrator: with P7, keep P3's ApplyLoseLife block; sibling sites to migrate listed in the agent report (W1-2
+  DrawCap.h:100, W1-3, W1-4 eq_life/Aetherflux, P17 One Ring, P18, P4 ModalSpell.h:469, duel pay_active lambdas).
+  Sizes: GameState 1896 (alone), Permanent 336. Smoke byte-identity is the gate (refactor).
