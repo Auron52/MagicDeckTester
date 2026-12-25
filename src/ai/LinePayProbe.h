@@ -99,6 +99,29 @@ inline bool RungDropped(int bit) { return t_cast_live && (DropMask() & bit) != 0
 int LiveFrameDrop(const GameState& s);
 // The line-keep rung (LineReducerKeepHold) is retired: the line payer is on and the NC guard is off. See DropBit.
 bool LineKeepRetired();
+// RUNG RETIREMENT, MEASUREMENT (MTG_LINE_PAYER_RETIRE, a bitmask, DEFAULT 0 = every rung as before; 2026-12-25,
+// logs/line-payer/standdown-report.md). A set bit stands the rung down wherever LineKeepRetired() holds (the line payer
+// on, the NC guard off): search, real play, rollouts and walks alike, the way the line-keep rung was retired. Under the
+// NC guard and with MTG_LINE_PAYER=0 every rung runs as before.
+enum RetireBit
+{
+    kRetHasteKeep = 1,         // MTG_SERVANT_HASTE_KEEP (HasteKeepUnits)
+    kRetRampFilterCFeed = 2,   // MTG_RAMP_FILTER_C_FEED (EnumeratePlans' flat mana test relabel)
+    kRetRampFeed = 4,          // MTG_RAMP_FEED_ROUTE (RampFeedRouteRepay), beyond the live frames (kDropRampFeed)
+    kRetSpareTight = 8,        // MTG_LINE_SPARE_TIGHT, beyond the live frames (kDropSpareTight)
+    kRetFloatPool = 16,        // MTG_PREPAY_FLOAT_POOL, beyond the live frames (kDropFloatPool)
+    kRetAnyFilter = 32,        // the any-colour filter feed route (AnyFilterFeedRouteHold)
+    kRetScaledLand = 64,       // the scaled-land feed route (ScaledLandRouteHold)
+    kRetOwedFloat = 128,       // the owed-float keep (KeepOwedFloatPay) + the leftover swap (SwapLeftoverForLine)
+    kRetOnDemandKeep = 256,    // MTG_ONDEMAND_KEEP_COLOUR + MTG_ONDEMAND_LUMP_KEEP_OWED
+    kRetUnseenScarce = 512,    // MTG_UNSEEN_KEEP_SCARCE (UnseenScarceNamedMask)
+    kRetExactFloat = 1024,     // the exact line float (ExactLineFloatAfter)
+    kRetLineSpare = 2048,      // MTG_LINE_SPARE_GENERIC_FIRST (LineSpareSourceMask), the whole tap-order rung
+    kRetTapFirst = 4096,       // MTG_LINE_FLOAT_TAP_FIRST (LineFloatTapFirstPlan)
+    kRetScarceHold = 8192,     // the scarce-colour hold mask (ScarceColorHoldMask)
+};
+int RetireMask();
+inline bool Retired(int bit) { return (RetireMask() & bit) != 0 && LineKeepRetired(); }
 // Diagnostic (MTG_LINE_REDUCER_KEEP_STATS's per-context split): why LiveFrameDrop(s) is 0 -- 0 it is not (a live
 // restartable frame), 1 line payer off, 2 backtracker busy, 3 no frame, 4 the innermost frame is another board's,
 // 5 frame disabled (records nothing), 6 the frame's apply was ineligible (no live scope), 7 restart not allowed,

@@ -1720,6 +1720,7 @@ std::uint64_t CtxDigest()
     h = Mix(h, static_cast<std::uint32_t>(g_line_haste_takers));
     h = Mix(h, static_cast<std::uint32_t>(t_pay_self_tap_src));
     h = Mix(h, LineKeepRetired() ? 1u : 0u);   // whether the line-keep rung runs in TapForCostDirect (was the drop bind)
+    if (RetireMask() != 0) { h = Mix(h, LineKeepRetired() ? static_cast<std::uint32_t>(RetireMask()) : 0u); }   // retired rungs
     h = Mix(h, (g_line_hold_has_acts ? 1u : 0u) | (g_line_unseen_carried ? 2u : 0u)
                | (TurnSolver::InRolloutPlayout() ? 4u : 0u) | (CapsOn() ? 8u : 0u) | (t_suppress_lrk > 0 ? 16u : 0u)
                | (static_cast<std::uint64_t>(static_cast<std::uint32_t>(NodeCap())) << 8));
@@ -2540,6 +2541,11 @@ int LiveFrameDrop(const GameState& s)
     return DropMask();
 }
 bool LineKeepRetired() { return LiveOn() && !NcGuardOn(); }
+int RetireMask()
+{
+    static const int v = EnvInt("MTG_LINE_PAYER_RETIRE", 0);   // measurement bitmask (LinePayProbe.h RetireBit)
+    return v;
+}
 int LiveFrameWhy(const GameState& s)
 {
     if (!LiveOn()) { return 1; }
