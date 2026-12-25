@@ -350,6 +350,17 @@
     "toughness": null,
     "type_line": "Sorcery"
   },
+  "Arbiter of Knollridge": {
+    "cmc": 7.0,
+    "keywords": [
+      "Vigilance"
+    ],
+    "mana_cost": "{6}{W}",
+    "oracle_text": "Vigilance\nWhen this creature enters, each player's life total becomes the highest life total among all players.",
+    "power": "5",
+    "toughness": "5",
+    "type_line": "Creature — Giant Wizard"
+  },
   "Arbor Elf": {
     "cmc": 1.0,
     "keywords": [],
@@ -474,6 +485,17 @@
     "power": "3",
     "toughness": "3",
     "type_line": "Creature — Cat Knight"
+  },
+  "Ashen Rider": {
+    "cmc": 8.0,
+    "keywords": [
+      "Flying"
+    ],
+    "mana_cost": "{4}{W}{W}{B}{B}",
+    "oracle_text": "Flying\nWhen this creature enters or dies, exile target permanent.",
+    "power": "5",
+    "toughness": "5",
+    "type_line": "Creature — Archon"
   },
   "Assault Formation": {
     "cmc": 2.0,
@@ -3681,6 +3703,19 @@
     "toughness": "10",
     "type_line": "Creature — Dinosaur"
   },
+  "Gisela, Blade of Goldnight": {
+    "cmc": 7.0,
+    "keywords": [
+      "Double",
+      "First strike",
+      "Flying"
+    ],
+    "mana_cost": "{4}{R}{W}{W}",
+    "oracle_text": "Flying, first strike\nIf a source would deal damage to an opponent or a permanent an opponent controls, that source deals double that damage to that player or permanent instead.\nIf a source would deal damage to you or a permanent you control, prevent half that damage, rounded up.",
+    "power": "5",
+    "toughness": "5",
+    "type_line": "Legendary Creature — Angel"
+  },
   "Gitaxian Probe": {
     "cmc": 1.0,
     "keywords": [],
@@ -4046,6 +4081,18 @@
     "power": null,
     "toughness": null,
     "type_line": "Sorcery"
+  },
+  "Griselbrand": {
+    "cmc": 8.0,
+    "keywords": [
+      "Flying",
+      "Lifelink"
+    ],
+    "mana_cost": "{4}{B}{B}{B}{B}",
+    "oracle_text": "Flying, lifelink\nPay 7 life: Draw seven cards.",
+    "power": "7",
+    "toughness": "7",
+    "type_line": "Legendary Creature — Demon"
   },
   "Grove of the Burnwillows": {
     "cmc": 0.0,
@@ -4417,6 +4464,17 @@
     "toughness": "8",
     "type_line": "Creature — Kraken Horror"
   },
+  "Hunted Horror": {
+    "cmc": 2.0,
+    "keywords": [
+      "Trample"
+    ],
+    "mana_cost": "{B}{B}",
+    "oracle_text": "Trample\nWhen this creature enters, target opponent creates two 3/3 green Centaur creature tokens with protection from black.",
+    "power": "7",
+    "toughness": "7",
+    "type_line": "Creature — Horror"
+  },
   "Hunted Phantasm": {
     "cmc": 3.0,
     "keywords": [],
@@ -4675,6 +4733,17 @@
     "power": null,
     "toughness": null,
     "type_line": "Instant"
+  },
+  "Iona, Shield of Emeria": {
+    "cmc": 9.0,
+    "keywords": [
+      "Flying"
+    ],
+    "mana_cost": "{6}{W}{W}{W}",
+    "oracle_text": "Flying\nAs Iona enters, choose a color.\nYour opponents can't cast spells of the chosen color.",
+    "power": "7",
+    "toughness": "7",
+    "type_line": "Legendary Creature — Angel"
   },
   "Irencrag Feat": {
     "cmc": 4.0,
@@ -6898,6 +6967,17 @@
     "toughness": null,
     "type_line": "Enchantment"
   },
+  "Phyrexian Dreadnought": {
+    "cmc": 1.0,
+    "keywords": [
+      "Trample"
+    ],
+    "mana_cost": "{1}",
+    "oracle_text": "Trample\nWhen this creature enters, sacrifice it unless you sacrifice any number of creatures with total power 12 or greater.",
+    "power": "12",
+    "toughness": "12",
+    "type_line": "Artifact Creature — Phyrexian Dreadnought"
+  },
   "Phyrexian Obliterator": {
     "cmc": 4.0,
     "keywords": [
@@ -7531,6 +7611,18 @@
     "toughness": null,
     "type_line": "Sorcery"
   },
+  "Rhonas the Indomitable": {
+    "cmc": 3.0,
+    "keywords": [
+      "Deathtouch",
+      "Indestructible"
+    ],
+    "mana_cost": "{2}{G}",
+    "oracle_text": "Deathtouch, indestructible\nRhonas can't attack or block unless you control another creature with power 4 or greater.\n{2}{G}: Another target creature gets +2/+0 and gains trample until end of turn.",
+    "power": "5",
+    "toughness": "5",
+    "type_line": "Legendary Creature — God"
+  },
   "Rhox Faithmender": {
     "cmc": 4.0,
     "keywords": [
@@ -8075,6 +8167,17 @@
     "power": null,
     "toughness": null,
     "type_line": "Legendary Planeswalker — Serra"
+  },
+  "Serra's Emissary": {
+    "cmc": 7.0,
+    "keywords": [
+      "Flying"
+    ],
+    "mana_cost": "{4}{W}{W}{W}",
+    "oracle_text": "Flying\nAs this creature enters, choose a card type.\nYou and creatures you control have protection from the chosen card type.",
+    "power": "7",
+    "toughness": "7",
+    "type_line": "Creature — Angel"
   },
   "Sethron, Hurloon General": {
     "cmc": 5.0,
@@ -9023,6 +9126,15 @@
     "power": "0",
     "toughness": "1",
     "type_line": "Artifact Creature — Construct"
+  },
+  "Subterranean Hangar": {
+    "cmc": 0.0,
+    "keywords": [],
+    "mana_cost": "",
+    "oracle_text": "This land enters tapped.\n{T}: Put a storage counter on this land.\n{T}, Remove any number of storage counters from this land: Add {B} for each storage counter removed this way.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Land"
   },
   "Sulfur Falls": {
     "cmc": 0.0,
@@ -10537,6 +10649,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Enchantment — Aura"
+  },
+  "Wild Pair": {
+    "cmc": 6.0,
+    "keywords": [],
+    "mana_cost": "{4}{G}{G}",
+    "oracle_text": "Whenever a creature enters, if you cast it from your hand, you may search your library for a creature card with the same total power and toughness, put it onto the battlefield, then shuffle.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment"
   },
   "Wilderness Reclamation": {
     "cmc": 4.0,
