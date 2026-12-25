@@ -716,3 +716,28 @@ USER (after the compact): "It would be nice to get them all in one branch at som
   the census chain (pid 795794) runs and CHAIN.DONE is absent (backup .bak-prehold); mtg.kab paused (rc=143, marker
   renamed batch.DONE.paused-census). Burst s2fixb3 (fix-b) took the locks next, then the PGO build, then the census.
   Any burst's resume_k now queues a K A/B that waits for the chain.
+
+## 2026-12-25 ~11:40 UTC — PRE-COMPACT #5
+- **Census** (chain.sh pid 795794, head a7036f467): gate OK 08:11, PGO OK 10:23, census batch running since ~10:24 at
+  24/24 workers (~7.5 h). K A/B resume HELD until CHAIN.DONE (kab_resume12.sh hold; backup .bak-prehold). Waiter
+  wait_chain.sh re-armed. On completion: report base vs MTG_DUEL_ATTACK_HOLD vs MTG_DUEL_DEATH_RANK to the USER.
+- **Combined branch wip/ctl-integrated f529b3eb5** (pushed) = Phase A + all batch-5 packages (W0-5, W1-6, P21, P22,
+  P23, P24+P25, P27, W1-8, W1-7 13/15 [bd91f995c+35d40103a cancel], W1-9 11/11 incl. Perplex port a68e9a7a2, E38),
+  fix-b display 89e6f12da, P25 completeness fix b3c6c5f2f, land-exchange axis 83fa5ace2 + fixes 9b90a6aad, W1-1 CI
+  test fix d411de45d (3b5bd25ba), compile fixes 6b1a2b769 + f529b3eb5 (syntax-only pass over 75 TUs). Plan measured 912.
+  Build 2 = lane PID 1052362, log build/scratch/ctl-integrated/build2.log. ctl-int-c has 58d3edd38 (P24 E42 routing).
+- **Agents running:** integrator #5 (build 2 -> units/attribution incl. PG5 -> duel probes; handoff file
+  integration-handoff-5.md); P27-X write-ahead (wip/ctl-p27x off f529b3eb5: searched exchange for every non-cast,
+  non-land-drop entry route; handoff p27x-handoff.md); W1-1 #5 (E7 mode-2 smoke scenario failures
+  fluctuator_drawn_land_{after,casts}_stinger, then lazy instance fan; handoff w1-1-handoff-6.md); fix-b successor
+  (Hexcatcher real-state fix building; 4d Wave-counter display VERIFIED; then EE N3, Merfolk G1-F3; handoff
+  logs/duel/sweep2-fixb-handoff.md).
+- **Done this window:** W1-7 (210c43a14) and W1-9 (ad12280a6) write-ahead finished; fix-4 done (cc4bedb92 compiles,
+  5038/5039, only Q9(c) from superseded finding 4; smoke owed); W1-1 Windows CI cause = test use-after-free (reproduced
+  with jemalloc junk:free; fixed 3b5bd25ba). CI green: wip/duel-sweep2-fix-b 04802be74.
+- **Second wave** (W3-CC, W3-ZN, W3-X write-ahead) launches once the integrated tip compiles + units are attributed.
+- **New USER questions (W1-9 defaults, proceeding meanwhile):** Whir ranked with reducers in RCI's cast order
+  (recommended); Sprout loop always last vs a cast-order entry; Perplex playable in goldfish; Curtains' Call may hit
+  own creature vs a lone opposing creature; loop option at max count capped 250; E38 transmute-only.
+- Timer: cron e6489345 (2-hourly, session-only; replaced obsolete 1b2d44cc). Waiters: wait_chain, claude-watch,
+  ci_notify (wip/ctl-w1, fix4, ctl-integrated).
