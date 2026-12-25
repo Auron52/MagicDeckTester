@@ -147,6 +147,12 @@ inline thread_local AfterResolve t_after_resolve;
 // Returns true iff the active state changed (the executor then drops its committed line, as the windows above do).
 using PriorityFn = bool (*)(GameState& s, PrioritySite& site);
 inline thread_local PriorityFn t_priority = nullptr;
+// THE ACTIVE SIDE'S REAL STATE while t_priority is installed for its real turn (both routes set it beside t_priority:
+// DuelRunner's in-process turn, DuelSplit's LocalPeer / RemotePeer), null otherwise. TurnSolver's apply_one reads it
+// when a plan is applied to the REAL state (the human commit, AIEngine's main-2 kill scan): there the spell meets the
+// other side's real AfterCast window, and the search's Hexcatcher prediction (GameState::duel_hex_search) is never
+// applied. Every search / rollout copy has another address, so the prediction stays in the search (lockstep).
+inline thread_local const GameState* t_real = nullptr;
 // THE GAME ENDED IN A WINDOW (CR 704.5a / 704.5b, 104.3): a response left a player at 0 or less life (or otherwise
 // lost), and the state-based-action check that follows it ends the game at once. The window sets this; the engine then
 // plays nothing more of the turn: each window site and each step boundary of the turn returns, and the driver restores

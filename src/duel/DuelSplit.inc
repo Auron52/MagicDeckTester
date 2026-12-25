@@ -1539,6 +1539,7 @@ public:
         }
         // S1 priority points open on every real duel turn; only named legacy windows build menus.
         duelhook::t_priority = &GenericWindow;
+        duelhook::t_real = &X.st;
         if (Y.resp.win_mask != 0 || Y.resp.x_win_mask != 0)
         {
             t_resp = &Y.resp;
@@ -1595,6 +1596,7 @@ public:
         duelhook::t_cycle_response = nullptr;
         duelhook::t_end_step_response = nullptr;
         duelhook::t_priority = nullptr;
+        duelhook::t_real = nullptr;
         Y.resp.x_ai.reset();
         Y.block.has_preset = false;
         ctrlblock::SetDuelBlockHook(nullptr, nullptr, nullptr);
@@ -2332,6 +2334,7 @@ public:
         }
         duelhook::t_priority = &RemoteWindow;
         ModalInstallSeparator(nullptr, &X.st, /*remote=*/true);   // W3-MODAL (R8): GAP opp_choice_split (no message yet)
+        duelhook::t_real = &X.st;
         duelhook::t_devil = duelhook::DevilDefender{ &X.st, brief_.devil_removal, brief_.devil_soon, &RemoteDevil, nullptr };
         if (brief_.human) { duelhook::t_devil.human_choice = &RemoteDevil; }   // the human is asked in its own process
     }
@@ -2352,6 +2355,7 @@ public:
         duelhook::t_cycle_response = nullptr;
         duelhook::t_end_step_response = nullptr;
         duelhook::t_priority = nullptr;
+        duelhook::t_real = nullptr;
         ctrlblock::SetDuelBlockHook(nullptr, nullptr, nullptr);
     }
     bool Deviated() const override { return deviated_; }
