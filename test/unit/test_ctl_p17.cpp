@@ -511,3 +511,62 @@ TEST_CASE("P17 the boundary fan crosses every ordinal, past the old four-ordinal
     PutP17(one, "Paradox Haze", 800).chosen_player = 0;
     CHECK(TurnSolver::DothBoundaryPinsForTest(one).size() == 4);
 }
+
+namespace
+{
+// A definition-less X/X creature body (P2's test shape).
+Permanent& BodyP17(GameState& s, int controller, int pw, int number)
+{
+    Card c;
+    c.m_name = std::to_string(pw) + "/" + std::to_string(pw) + " Creature";
+    c.RehashName();
+    c.AddType(CardType::Creature);
+    c.m_power = pw;
+    c.m_toughness = pw;
+    c.m_number = number;
+    Permanent p;
+    p.card = c;
+    p.controller_index = p.owner_index = controller;
+    s.battlefield.push_back(p);
+    return s.battlefield.back();
+}
+}   // namespace
+
+TEST_CASE("P17 Porphyry Nodes (P2's destroy, wired here): the upkeep destroys the least power; a tie is one ordinal")
+{
+    GameState s = BaseP17(0);
+    PutP17(s, "Porphyry Nodes", 20);
+    BodyP17(s, 0, 3, 201);
+    BodyP17(s, 1, 1, 100201);
+    BodyP17(s, 1, 2, 100202);
+    CHECK(P17UpkeepDecisionBound(s) == 1);
+    {
+        GameState a = s;
+        DothUpkeepCursor cur;
+        PerformP17UpkeepTriggers(a, cur);
+        CHECK(FindP17(a, 100201) == nullptr);
+        CHECK(FindP17(a, 100202) != nullptr);
+        CHECK(FindP17(a, 201) != nullptr);
+        CHECK(cur.ord == 0);   // one class: no decision
+    }
+    BodyP17(s, 0, 1, 202);    // ours, also power 1: a second tied class
+    const std::vector<int> reps = LeastPowerDestroyClasses(s);
+    REQUIRE(reps.size() == 2);
+    {
+        GameState a = s;
+        DothProbeScope probe;
+        DothUpkeepCursor cur;
+        PerformP17UpkeepTriggers(a, cur);
+        CHECK(probe.Read().n == 1);
+        CHECK(probe.Read().SizeAt(0) == 2);
+    }
+    for (int r = 0; r < 2; ++r)
+    {
+        GameState a = s;
+        DothUpkeepCursor cur = CursorP17({ r });
+        PerformP17UpkeepTriggers(a, cur);
+        CHECK(FindP17(a, reps[static_cast<std::size_t>(r)]) == nullptr);
+        CHECK(FindP17(a, reps[static_cast<std::size_t>(1 - r)]) != nullptr);
+        CHECK(cur.ord == 1);
+    }
+}

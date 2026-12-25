@@ -1137,6 +1137,9 @@ MANIFEST = {
     # over one card per kind, asked by the same routine -- keyed on the Well, the card that makes it a decision.
     "upkeep_land_tax_basics":                ("tutor_etb", positive),
     "lifegain_pay_x_draw":                   ("x_value",  truthy),
+    # P2's Porphyry Nodes, wired by P17: the least-power TIE is a `dig` prompt over one card per tied class (asked only
+    # when two or more classes tie; PerformP17UpkeepTriggers).
+    "upkeep_destroy_least_power_creature":   ("dig",      truthy),
     # Soulfire own-target selection is name/logic-driven (no param); handled by NAME_CHOICES.
 }
 
@@ -2708,6 +2711,7 @@ DEFERRED_PARAMS = {
     "upkeep_destroy_least_power_creature": "Porphyry Nodes' least-power tie pick -- the upkeep site is package P17 (not "
                                            "wired yet); the human tie chooser lands with it",
     # (P11 Oriss grandeur_cant_cast_and_attack was deferred here until P10 wired the grandeur activation, 2026-12-24.)
+    # (P2's Porphyry Nodes deferral, upkeep_destroy_least_power_creature, CLOSED by P17 2026-12-25: MANIFEST `dig`.)
     # (Mycoloth's DEVOUR was disclosed here 2026-09-17 and CLOSED 2026-09-18. The rationale for
     #  deferring it was that wiring it "means a MULTI-select sacrifice, which the existing
     #  single-victim `sacrifice` chooser has no shape for". That was the wrong shape to look for:

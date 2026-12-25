@@ -39424,7 +39424,7 @@ inline bool P17OwnPermanent(const GameState& s, const Permanent& p)
 // without a P17 card (UpkeepSacTutorsOnBattlefield's caller already returned for a deck without the stamp).
 inline int P17UpkeepDecisionBound(const GameState& s)
 {
-    int taxes = 0, gains = 0, wells = 0;
+    int taxes = 0, gains = 0, wells = 0, nodes = 0;
     for (const Permanent& p : s.battlefield)
     {
         if (!P17OwnPermanent(s, p)) { continue; }
@@ -39433,9 +39433,10 @@ inline int P17UpkeepDecisionBound(const GameState& s)
         if (d->params.upkeep_land_tax_basics > 0)        { ++taxes; }
         if (d->params.upkeep_lifegain_per_hand_card > 0) { ++gains; }
         if (d->params.lifegain_pay_x_draw)               { ++wells; }
+        if (d->params.upkeep_destroy_least_power_creature) { ++nodes; }   // P2's Porphyry Nodes: a tie pick each
     }
-    if (taxes + gains == 0) { return 0; }
-    const int per_step = taxes + gains * wells + (wells > 0 ? taxes + gains : 0);
+    if (taxes + gains + nodes == 0) { return 0; }
+    const int per_step = nodes + taxes + gains * wells + (wells > 0 ? taxes + gains : 0);
     return per_step * (1 + ExtraUpkeepStepsFor(s, s.active_player_index));
 }
 inline int UpkeepSacTutorsOnBattlefield(const GameState& s)
@@ -39925,6 +39926,7 @@ inline void PerformP17UpkeepTriggers(GameState& state, DothUpkeepCursor& cur)
     struct Kind { int key = 0; int count = 0; int per = 0; int offset = 0; int basics = 0; Card rep; };
     std::vector<Kind> kinds;    // the hand readers: Land Tax (key -basics) and the gain classes (key per << 8 | offset)
     std::vector<int>  rings;    // our Rings' card numbers (the burden loss)
+    std::vector<std::pair<int, bool>> nodes;   // our Porphyry Nodes: (card number, can't be regenerated)
     for (const Permanent& p : state.battlefield)
     {
         if (!P17OwnPermanent(state, p)) { continue; }
@@ -39943,8 +39945,53 @@ inline void PerformP17UpkeepTriggers(GameState& state, DothUpkeepCursor& cur)
         if (cp.upkeep_lifegain_per_hand_card > 0)
         { add(P17GainKindKey(cp), cp.upkeep_lifegain_per_hand_card, cp.upkeep_lifegain_hand_offset, 0); }
         if (cp.upkeep_life_loss_per_burden) { rings.push_back(p.card.m_number); }
+        if (cp.upkeep_destroy_least_power_creature) { nodes.emplace_back(p.card.m_number, cp.destroy_all_cant_regenerate); }
     }
-    if (kinds.empty() && rings.empty()) { return; }
+    if (kinds.empty() && rings.empty() && nodes.empty()) { return; }
+    // PORPHYRY NODES (P2's destroy half, wired here): "destroy the creature with the least power. It can't be
+    // regenerated. If two or more creatures are tied for least power, you choose one of them." Each Nodes resolves
+    // FIRST, in battlefield order (identical Nodes: an identity fold). The fold: a destroy changes none of what the
+    // hand readers read (hand, life, library, land counts), and nothing they do changes a creature's power -- sound
+    // for every creature the engine models today; a power that READS the hand or life (a */* characteristic-defining
+    // ability) would make it an order decision (disclosed in Porphyry Nodes' oracle bracket). The TIE is searched: one
+    // ordinal over P2's identity-folded classes (LeastPowerDestroyClasses, battlefield order); a single class takes
+    // none. Human play: the `dig` prompt over one card per tied class. The "no creatures: sacrifice" state trigger is
+    // not built (disclosed).
+    for (const auto& nd : nodes)
+    {
+        if (state.player_lost_on_draw) { return; }
+        const Permanent* src_p = nullptr;
+        for (const Permanent& p : state.battlefield) { if (p.card.m_number == nd.first) { src_p = &p; break; } }
+        const std::string src = src_p != nullptr ? src_p->card.m_name.str() : std::string("Porphyry Nodes");
+        const std::vector<int> reps = LeastPowerDestroyClasses(state);
+        if (reps.empty()) { continue; }
+        int pick = reps.front();
+        if (reps.size() > 1)
+        {
+            pick = reps[static_cast<std::size_t>(P17AxisDecide(state, cur, static_cast<int>(reps.size())))];
+            if (g_play_dig_chooser != nullptr && !g_tap_speculating)
+            {
+                std::vector<Card> examined;
+                std::vector<int>  legal;
+                int heur = 0;
+                for (int num : reps)
+                {
+                    for (const Permanent& p : state.battlefield)
+                    {
+                        if (p.card.m_number != num) { continue; }
+                        if (num == pick) { heur = static_cast<int>(examined.size()); }
+                        legal.push_back(static_cast<int>(examined.size()));
+                        examined.push_back(p.card);
+                        break;
+                    }
+                }
+                const int h = (*g_play_dig_chooser)(state, me, src + " (destroy: tied for least power)", examined,
+                                                   legal, heur);
+                if (h >= 0 && h < static_cast<int>(reps.size())) { pick = reps[static_cast<std::size_t>(h)]; }
+            }
+        }
+        ResolveLeastPowerDestroy(state, me, src, pick, nd.second);
+    }
     // Canonical order: Land Tax kinds (negative keys) first, then the gains by ascending key (= ascending offset for one
     // per-card rate: Journal before Tower).
     std::sort(kinds.begin(), kinds.end(), [](const Kind& a, const Kind& b) { return a.key < b.key; });

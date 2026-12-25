@@ -2180,7 +2180,8 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                 // these keep the stamp exactly as before).
                 if (d->params.upkeep_lifegain_per_hand_card > 0 || d->params.upkeep_land_tax_basics > 0
                     || d->params.upkeep_life_loss_per_burden || d->params.lifegain_pay_x_draw
-                    || d->params.extra_upkeep_steps_for_enchanted_player > 0)
+                    || d->params.extra_upkeep_steps_for_enchanted_player > 0
+                    || d->params.upkeep_destroy_least_power_creature)   // P2's Porphyry Nodes, wired by P17
                 { sac_tutor = true; }
                 if (d->params.draw_trigger_damage > 0 || d->params.cast_trigger_instant_sorcery_draw > 0
                     || d->params.aura_damage_trigger_draw || d->params.soulbond_damage_trigger_draw
