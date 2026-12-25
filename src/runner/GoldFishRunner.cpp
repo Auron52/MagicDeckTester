@@ -678,6 +678,10 @@ bool GoldFishRunner::DeckTouchesOpponentZones(const Decklist& deck)
             // Dimir Machinations may target the opponent: its look reads and exiles the opponent library's top
             // cards card by card (Blood Sun step 5).
             if (def->params.look_top_target_player_exile_reorder > 0) { return true; }
+            // P26 (E56): Curse of Fool's Wisdom drains per opposing DRAW and Curse of Unbinding reveals the opposing
+            // LIBRARY -- without a dealt library the passive opponent never draws and holds nothing to reveal.
+            if (def->params.curse_enchanted_player_draw_drain > 0
+                || def->params.upkeep_enchanted_player_reveal_until_creature_steal) { return true; }
             // W1-2 Ob Nixilis Reignited -8: the emblem drains the opponent on ITS draws too, so its notional turn must
             // really draw (opponentdeck::EndOfTurnDraw needs a dealt library).
             for (const CardParams::LoyaltyAbilityParam& ab : def->params.loyalty_abilities)
@@ -2178,6 +2182,9 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                 // upkeep put rides the Defense of the Heart boundary axis, so it arms that gate too.
                 if (d->params.enchant_player) { player_auras = true; }
                 if (d->params.upkeep_put_curse_attached_same_player) { sac_tutor = true; }
+                // P26: Cruel Reality's victim and Curse of Surveillance's draw / decline ride the same upkeep axis.
+                if (d->params.upkeep_enchanted_player_edict_else_lose_life > 0 || d->params.upkeep_others_draw_per_curse)
+                { sac_tutor = true; }
                 // P17: our own upkeep trigger set (PerformP17UpkeepTriggers) and Paradox Haze's additional steps ride
                 // the Defense of the Heart upkeep axis and its pass, so they arm that gate too (decks holding none of
                 // these keep the stamp exactly as before).

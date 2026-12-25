@@ -3596,6 +3596,31 @@ struct CardParams
     // upkeep loop runs 1 + ExtraUpkeepStepsFor(state, active) steps (SpellEffects.h), snapshotted at the start of the
     // first upkeep. The value is the number of extra steps one copy grants (1).
     int  extra_upkeep_steps_for_enchanted_player = 0;
+    // ---- P26: THE ENCHANTED-PLAYER UPKEEP (EPU) SET + THE CURSE DRAW HOOK (Esper Curse Control, 2026-12-25) ---------
+    // "At the beginning of ENCHANTED PLAYER'S upkeep, ..." -- triggers of an enchant_player Aura that fire on the upkeep
+    // of the player it is attached to, whoever controls the Aura. Resolved by PerformEnchantedPlayerUpkeepCurses
+    // (SpellEffects.h) at the passive opponent's notional upkeep (both worlds' opponent_turn), at the active player's
+    // own upkeep (PerformUpkeepSacTutor, both worlds) and in every Paradox Haze additional upkeep step; in a duel each
+    // resolves in exactly ONE process (EpuResolvesHere). Every default is 0/false: no existing card sets any of them.
+    // Curse of Thirst: "this Aura deals damage to that player equal to the number of Curses attached to them".
+    bool upkeep_enchanted_player_damage_per_curse = false;
+    // Cruel Reality: "that player sacrifices a creature or planeswalker of their choice. If the player can't, they lose
+    // N life" (N = 5). The victim is the ENCHANTED player's choice: searched on the upkeep axis when that player is the
+    // active (searching) side, the opponent model (DecisionProvider::OpponentEdictVictimOrder) at a notional upkeep.
+    int  upkeep_enchanted_player_edict_else_lose_life = 0;
+    // Curse of Surveillance: "any number of target players other than that player each draw cards equal to the number
+    // of Curses attached to that player". Two-player: the Aura's controller draws N or declines -- the CONTROLLER's
+    // searched choice, on the upkeep axis ordinals taken at the opponent's upkeep (GameState::doth_opp_upkeep_ord).
+    bool upkeep_others_draw_per_curse = false;
+    // Curse of Unbinding: "that player reveals cards from the top of their library until they reveal a creature card. Put
+    // that card onto the battlefield under your control. That player puts the rest of the revealed cards into their
+    // graveyard." Owner = the enchanted player, controller = the Aura's controller. GOLDFISH half only: the duel steal
+    // needs the W3-CC control-change message (DEFERRED; the duel's EPU scope skips it, see EpuResolvesHere).
+    bool upkeep_enchanted_player_reveal_until_creature_steal = false;
+    // Curse of Fool's Wisdom: "Whenever enchanted player draws a card, they lose N life and you gain N life" (N = 2).
+    // cursedraw::OnActualDraw (DrawCap.h) at every ACTUAL-draw chokepoint, keyed on the drawer. Deals the passive
+    // opponent a library (GoldFishRunner DeckTouchesOpponentZones), or it never draws.
+    int  curse_enchanted_player_draw_drain = 0;
     // ---- P17: OWN-UPKEEP TRIGGERS (Blue Lifegain; resolved by PerformP17UpkeepTriggers, SpellEffects.h, inside the
     // shared upkeep pass in BOTH worlds, again in every additional upkeep step; their searched decisions ride the
     // Defense of the Heart upkeep axis). Every default is 0/false: no existing card sets any of them.

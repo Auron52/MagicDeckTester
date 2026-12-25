@@ -797,6 +797,11 @@ static_assert(sizeof(Player) == 248,
 // extension (destroy ordinals 1..4, Monument cleanup ranks). FUTURE-DETERMINING: FOLDED in Build() value-gated. Placed
 // in the tail word the two P11 masks open (masks at +0/+1, the int32 at +4), so the size should not move.
 // PREMERGE-INT: scripted_trigger_ext lands in existing padding (+0 expected); 2144 stays the W3 computed value -- MEASURE.
+// P26 (2026-12-25, write-ahead, NOT MEASURED): GameState::doth_opp_upkeep_ord (a uint8 after scripted_doth_put_ext;
+// +0 or +8 depending on the pad there -- the integrator measures with gdb ptype /o and corrects the number below).
+// FUTURE-DETERMINING within the crossing (nonzero only between the opponent's upkeep and our next upkeep): FOLDED in
+// Build() value-gated, so every existing deck keeps its exact key.
+// PREMERGE-INT: doth_opp_upkeep_ord (P26) +0 or +8 on top of the W3 2144 -- MEASURE.
 static_assert(sizeof(GameState) == 2144,   // control-injection lock bytes (Zombies marker and deck constants before)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
@@ -1338,6 +1343,9 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         fold(0xD0E7E0000000ull + s.scripted_doth_put_ext.size());
         for (std::uint8_t r : s.scripted_doth_put_ext) { fold(static_cast<std::uint64_t>(r) + 1); }
     }
+    // P26: the upkeep-axis ordinals the opponent's notional upkeep already consumed (Curse of Surveillance); 0 -- not
+    // folded -- for every deck without one and at every search root.
+    if (s.doth_opp_upkeep_ord != 0) { fold(0xD0E70E000000ull + static_cast<std::uint64_t>(s.doth_opp_upkeep_ord)); }
     if (s.scripted_upkeep_tutor >= 0)
     { fold(0x555054555400ull + static_cast<std::uint64_t>(s.scripted_upkeep_tutor)); }
     // Herald's Horn's take/leave mask (Boars I1): the same set-at-apply, consumed-at-next-upkeep class.

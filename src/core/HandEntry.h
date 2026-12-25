@@ -521,6 +521,7 @@ inline DrawAttemptResult AttemptOneDrawIntoHand(GameState& state, int player_ind
     {
         QueueKeranosActualDraw(state, player_index, is_land);
         drawemblem::OnActualDraw(state);   // W1-2 Ob Nixilis -8 emblem (no-op without one)
+        cursedraw::OnActualDraw(state, player_index);   // P26 Curse of Fool's Wisdom (no-op without a player Aura)
     }
     if ((why == HandEntryReason::Draw || why == HandEntryReason::DrawStep)
         && g_actual_draw_observer != nullptr)

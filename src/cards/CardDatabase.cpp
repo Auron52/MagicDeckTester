@@ -2819,6 +2819,12 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.curse_enchanted_player_creatures_humility  = params.value("curse_enchanted_player_creatures_humility", false);
     p.curse_enchanted_player_activation_lock     = params.value("curse_enchanted_player_activation_lock", false);
     p.extra_upkeep_steps_for_enchanted_player    = params.value("extra_upkeep_steps_for_enchanted_player", 0);
+    // P26: the enchanted-player upkeep (EPU) set + the curse draw hook (CardParams block after Paradox Haze's).
+    p.upkeep_enchanted_player_damage_per_curse            = params.value("upkeep_enchanted_player_damage_per_curse", false);
+    p.upkeep_enchanted_player_edict_else_lose_life        = params.value("upkeep_enchanted_player_edict_else_lose_life", 0);
+    p.upkeep_others_draw_per_curse                        = params.value("upkeep_others_draw_per_curse", false);
+    p.upkeep_enchanted_player_reveal_until_creature_steal = params.value("upkeep_enchanted_player_reveal_until_creature_steal", false);
+    p.curse_enchanted_player_draw_drain                   = params.value("curse_enchanted_player_draw_drain", 0);
     // P17: own-upkeep triggers (CardParams block beside extra_upkeep_steps_for_enchanted_player).
     p.upkeep_lifegain_per_hand_card         = params.value("upkeep_lifegain_per_hand_card", 0);
     p.upkeep_lifegain_hand_offset           = params.value("upkeep_lifegain_hand_offset", 0);

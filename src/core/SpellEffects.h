@@ -13578,6 +13578,9 @@ inline void GainLife(GameState& state, int player, int amount)
     pl.life_gained_this_turn += amount;
     FireLifegainWatchers(state, player, amount);
 }
+// P26: Curse of Fool's Wisdom's gain half reaches GainLife from DrawCap.h (which precedes this header) through this
+// pointer, set once at static initialisation (an inline variable: one instance across every translation unit).
+inline const bool g_cursedraw_gain_hooked = (cursedraw::g_gain_life = &GainLife, true);
 
 // ---- WALKING BALLISTA: the pieces the lifegain-counter target needs (defined with the Ballista block
 // beside ApplyPermAbility) ------------------------------------------------------------------------------
@@ -34190,6 +34193,8 @@ inline bool MadnessInstantTargetLegal(const GameState& s, int controller, const 
     { if (p.first == target) { return true; } }
     return false;
 }
+inline int HumanEnchantPlayerTarget(GameState& state, const CardDefinition& def, int controller,
+                                    int planned_player);   // P26: defined below (P14's players-only `target` click)
 inline void CastFromMadness(GameState& state, int controller, const Card& card, const std::string& source,
                             int mana_spent,   // the madness cost actually paid (MadnessOption::reduced)
                             int target = 0)   // P18: a madness instant's pinned target (MadnessPin::target)
@@ -34236,12 +34241,26 @@ inline void CastFromMadness(GameState& state, int controller, const Card& card, 
     perm.controller_index  = controller;
     perm.owner_index       = controller;
     perm.entered_this_turn = true;
+    // P26: an "Enchant player" Aura cast for madness (Curse of Fool's Wisdom) targets a PLAYER as it is cast: the pinned
+    // MadnessPin::target (-1 = the caster, anything else = the opponent -- the fixed-burn stable-id encoding; unpinned =
+    // 0 = the opponent, the EnchantPlayerOpponentFirst front). The madness fan offers both (MadnessFanForUncached).
+    // HUMAN PLAY: the players-only `target` click after the `madness` prompt (HumanEnchantPlayerTarget; a no-op outside
+    // human play, where g_play_target_chooser is null).
+    if (d->params.enchant_player)
+    {
+        const int planned = EnchantPlayerIndexForCast(controller, target == -1 ? 0 : 1);
+        perm.chosen_player = static_cast<int8_t>(HumanEnchantPlayerTarget(state, *d, controller, planned));
+    }
     state.battlefield.push_back(perm);
     const int idx = static_cast<int>(state.battlefield.size()) - 1;
     if (g_play_event_sink && !g_tap_speculating)
     {
         EmitPlayEvent(state.turn_number, "cast",
-                      card.m_name.str() + " -- cast for its madness cost (" + source + ")");
+                      card.m_name.str() + " -- cast for its madness cost (" + source + ")"
+                      + (d->params.enchant_player
+                         ? (perm.chosen_player == controller ? std::string(", attached to you")
+                                                             : std::string(", attached to the opponent"))
+                         : std::string()));
     }
     FireEtbWatchers(state, controller, idx);
     FireOwnEtbTriggers(state, controller, idx, std::string(), kEtbKxHeuristic);
@@ -40222,6 +40241,26 @@ inline int UpkeepSacTutorsOnBattlefield(const GameState& s)
         else if (IsUpkeepCursePutter(d) && p.chosen_player >= 0 && p.card.m_number < GameState::kDuelProjectionBase)
         { ++n; }   // P14: one Misfortunes resolution per copy (an upper bound, like a sac-tutor's)
     }
+    // P26: the enchanted-player upkeep set's searched decisions in this crossing (an UPPER bound; over-counting only opens
+    // a fan that learns width 1): Cruel Reality's victim, once per upkeep step, for each one attached to the active
+    // player (any controller -- the victim chooses); Curse of Surveillance's draw / decline, once per upkeep step of the
+    // player it enchants (the opponent's notional upkeep, or ours for a self-curse), for each one the active player
+    // controls. 0 for every deck without such a Curse.
+    if (s.deck_has_player_auras)
+    {
+        const int me = s.active_player_index;
+        for (const Permanent& p : s.battlefield)
+        {
+            if (p.chosen_player < 0 || p.def_absent) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d == nullptr || !d->params.enchant_player) { continue; }
+            if (d->params.upkeep_enchanted_player_edict_else_lose_life > 0 && p.chosen_player == me)
+            { n += 1 + ExtraUpkeepStepsFor(s, me); }
+            if (d->params.upkeep_others_draw_per_curse && p.controller_index == me
+                && p.card.m_number < GameState::kDuelProjectionBase)
+            { n += 1 + ExtraUpkeepStepsFor(s, p.chosen_player); }
+        }
+    }
     return n;
 }
 
@@ -40947,6 +40986,352 @@ inline void PerformP17UpkeepTriggers(GameState& state, DothUpkeepCursor& cur)
     // echo payment's rule (UpkeepFloatClearEnabled), from the shared body so both worlds clear at the same point.
     if (paid && UpkeepFloatClearEnabled()) { CrossManaBoundary(state, me); }
 }
+// ==== P26: THE ENCHANTED-PLAYER UPKEEP (EPU) SET (Esper Curse Control, 2026-12-25) ===================================
+// "At the beginning of ENCHANTED PLAYER'S upkeep, ..." -- Curse of Thirst (upkeep_enchanted_player_damage_per_curse),
+// Cruel Reality (upkeep_enchanted_player_edict_else_lose_life), Curse of Surveillance (upkeep_others_draw_per_curse),
+// Curse of Unbinding (upkeep_enchanted_player_reveal_until_creature_steal). A trigger of an "Enchant player" Aura (P14)
+// on the upkeep of the player it is ATTACHED to, whoever controls the Aura. Three fire sites, the same function in both
+// worlds (executor / rollout LOCKSTEP by construction):
+//   (a) the passive opponent's notional upkeep -- PerformOpponentUpkeepCurses, from RunTurnFrom's opponent_turn and its
+//       twin in SimulateEndAndStartNextTurn, after Mogis / Ephara / Asylum Visitor, before the notional draw; once per
+//       upkeep step (1 + the opponent's Paradox Hazes);
+//   (b) the active player's own upkeep -- PerformUpkeepSacTutor (GameEngine::UpkeepTail / SimulateUpkeepAfterArrivals),
+//       FIRST in the upkeep's trigger pass: the NONACTIVE player's curses on the active player go on the stack last
+//       under APNAP (CR 603.3b) and so resolve first; the active player's own (a self-curse) follow, then the active
+//       player's other upkeep triggers (Defense of the Heart, Curse of Misfortunes puts, the P17 set);
+//   (c) every Paradox Haze additional upkeep step (PerformP17AdditionalUpkeepSteps).
+// THE ORDER is canonical (battlefield = Aura timestamp order, nonactive controller first): a SOUND identity fold, no
+// searched order and no viewer prompt. Thirst's damage, Cruel Reality's edict / life loss, Surveillance's draw (drawn by
+// a player other than the enchanted one) and Unbinding's steal (from the library, not the board) do not change one
+// another's results. Disclosed edge: a stolen creature's own ETB that reads life totals or curse counts.
+// THE DECISIONS are searched on the Defense of the Heart upkeep axis (scripted_doth_put + its extension, the same
+// DothProbe, P17AxisDecide): Cruel Reality's victim when the ENCHANTED player is the active (searching) side -- one
+// option per identity class (EdictVictimClasses, a sound fold), provider-ORDERED (OpponentEdictVictimOrder) -- and
+// Surveillance's "draw N or decline" when its CONTROLLER is the searching side (USER Q1 default: both searched, NO
+// fold; SurveillanceDrawOrder). At the notional opponent upkeep the ordinals are taken from the SAME pin without
+// consuming it (GameState::doth_opp_upkeep_ord), so the next upkeep continues the stream. Where the deciding player is
+// not the searching side (the passive goldfish opponent's victim, the other duel side in our lookahead) the provider's
+// front is the OPPONENT MODEL -- a forecast, not a pick of ours. An ordinal the pin does not cover takes the front: the
+// playout's pick beyond the horizon only (MTG_DOTH_AXIS_STATS counts any in-window uncovered resolution).
+// DUEL SCOPE (EpuResolvesHere): goldfish, control and every rollout / lookahead resolve all of them in the one state. On
+// a duel side's REAL state (the state g_duel_life_real points at -- the driver's real state on its own thread; every
+// search copy has another address) each trigger resolves in exactly ONE process: Surveillance in its CONTROLLER's (the
+// drawing library is there: the Aura is real, not a projection, in that state), Thirst / Cruel Reality in the ENCHANTED
+// player's (each duel side is player 0 in its own state; its creatures, choices and damage prevention are there; the
+// life change crosses with the public view). Curse of Unbinding's duel steal needs the W3-CC control-change message
+// (DuelChannel "unsupported: control change"): PENDING W3-CC, it does nothing on a real duel state (named deferral; the
+// lookahead still models it).
+inline int CursesAttachedTo(const GameState& state, int player)
+{
+    int n = 0;
+    ForEachAuraOnPlayer(state, player, [&](const Permanent& q, const CardParams&)
+    {
+        const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+        if (qd != nullptr && CardHasSubtype(qd->card, "Curse")) { ++n; }   // Paradox Haze is no Curse
+    });
+    return n;
+}
+inline bool IsEpuParams(const CardParams& cp)
+{
+    return cp.upkeep_enchanted_player_damage_per_curse || cp.upkeep_enchanted_player_edict_else_lose_life > 0
+        || cp.upkeep_others_draw_per_curse || cp.upkeep_enchanted_player_reveal_until_creature_steal;
+}
+// Each duel side is player 0 in its own real state (the WP7 convention: player 1 is the other side).
+inline constexpr int kEpuDuelOwnPlayer = 0;
+inline bool EpuResolvesHere(const GameState& state, const Permanent& aura, const CardParams& cp, int enchanted)
+{
+    if (&state != g_duel_life_real) { return true; }   // goldfish / control / every search copy and rollout
+    if (cp.upkeep_others_draw_per_curse) { return aura.card.m_number < GameState::kDuelProjectionBase; }
+    if (cp.upkeep_enchanted_player_reveal_until_creature_steal) { return false; }   // PENDING W3-CC (see above)
+    return enchanted == kEpuDuelOwnPlayer;
+}
+// Noncombat damage from a NONCREATURE source `src_ctrl` controls to `player` -- dmgrfx::ApplyDamageToPlayer's shape
+// (that one is defined after this point): the damage-event model on an armed board (prevention, the won-lock,
+// Tamanoa), else the legacy shape (life down, the opponent-lost-life bit, the noncombat record).
+inline int EpuDamagePlayer(GameState& s, int src_ctrl, int player, int n, const std::string& src)
+{
+    if (n <= 0 || player < 0 || player > 1) { return 0; }
+    int dealt = n;
+    if (s.dmg_events_armed)
+    {
+        dealt = dmgev::DealDamageEvent(s, src_ctrl, /*src_is_creature=*/false, /*combat=*/false,
+                                       player == src_ctrl ? n : 0, player != src_ctrl ? n : 0, 0, src.c_str());
+    }
+    else
+    {
+        if (s.own_death_live && player == s.active_player_index && dmgev::WonLocked(s)) { return 0; }
+        LoseLife(s, player, n);
+        if (player != s.active_player_index) { s.opponent_lost_life_this_turn = true; }
+        RecordNoncombatDamageToPlayer(s, src_ctrl, player, n);
+    }
+    if (dealt > 0 && g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(s.turn_number, "trigger", src + ": deals " + std::to_string(dealt) + " damage to "
+                      + (player == s.active_player_index ? std::string("you") : std::string("the opponent")));
+    }
+    return dealt;
+}
+// Cruel Reality's legal victims: the creatures (live type: an animated land / Opalescence body counts) and planeswalkers
+// `victim` CONTROLS -- never a creature someone else stole from it, always one it stole (CR 701.17a). `fold` = one
+// representative per identity class (CastTriggerTargetFoldKey, sound: identical permanents are one choice), battlefield
+// order. Card numbers.
+inline std::vector<int> EdictVictimClasses(const GameState& state, int victim, bool fold)
+{
+    std::vector<int> reps;
+    std::vector<int> linked;
+    if (fold) { LandfallTargetLinks(state, linked); }
+    std::vector<std::uint64_t> keys;   // parallel to reps; 0 = a singleton class
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != victim) { continue; }
+        if (!(p.card.IsCreature() || p.is_animated || p.card.HasType(CardType::Planeswalker))) { continue; }
+        std::uint64_t k = 0;
+        const bool foldable = fold && CastTriggerTargetFoldKey(state, p, k, &linked) && k != 0;
+        if (foldable && std::find(keys.begin(), keys.end(), k) != keys.end()) { continue; }
+        reps.push_back(p.card.m_number);
+        keys.push_back(foldable ? k : 0);
+    }
+    return reps;
+}
+inline bool EpuGameOver(const GameState& s)
+{
+    return OpponentHasLost(s) || s.player_lost_on_draw
+        || (s.own_death_live && s.players[static_cast<std::size_t>(s.active_player_index)].life <= 0);
+}
+// CRUEL REALITY: "that player sacrifices a creature or planeswalker of their choice. If the player can't, they lose N
+// life." Life LOSS, not damage (no prevention). `cur` = the searching player's upkeep-axis cursor (null: no searched
+// decision at this site).
+inline void EpuResolveEdict(GameState& state, DothUpkeepCursor* cur, const std::string& name, int enchanted, int life)
+{
+    const bool searching = cur != nullptr && enchanted == state.active_player_index;
+    const std::vector<int> legal = EdictVictimClasses(state, enchanted, /*fold=*/searching);
+    if (legal.empty())
+    {
+        if (LoseLife(state, enchanted, life) == 0) { return; }   // "can't lose life" (P3 lock)
+        if (enchanted != state.active_player_index) { state.opponent_lost_life_this_turn = true; }
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "lifeloss", "\xF0\x9F\xA9\xB8 " + name + ": "
+                          + (enchanted == state.active_player_index ? std::string("you lose ") : std::string("the opponent loses "))
+                          + std::to_string(life) + " life (no creature or planeswalker to sacrifice)");
+        }
+        if (state.dmg_events_armed && enchanted == state.active_player_index) { dmgev::SbaCheckpoint(state); }
+        return;
+    }
+    std::vector<int> ordered = legal;
+    ResolveProvider(state).OpponentEdictVictimOrder(state, enchanted, ordered);
+    ordered = P17SanitizedOrder(legal, ordered);
+    int pick = ordered.front();
+    if (searching && ordered.size() > 1)
+    { pick = ordered[static_cast<std::size_t>(P17AxisDecide(state, *cur, static_cast<int>(ordered.size())))]; }
+    int idx = -1;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == pick) { idx = i; break; } }
+    // HUMAN PLAY (the enchanted player is the person): the `sacrifice` board click over EVERY legal victim (never folded).
+    if (searching && g_play_sacrifice_chooser && !g_tap_speculating)
+    {
+        const std::vector<int> all = EdictVictimClasses(state, enchanted, /*fold=*/false);
+        std::vector<int> lidx;
+        int def = 0;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            const int num = state.battlefield[static_cast<std::size_t>(i)].card.m_number;
+            if (std::find(all.begin(), all.end(), num) == all.end()) { continue; }
+            if (i == idx) { def = static_cast<int>(lidx.size()); }
+            lidx.push_back(i);
+        }
+        if (lidx.size() > 1)
+        {
+            const int sel = (*g_play_sacrifice_chooser)(state, enchanted, name, lidx, def);
+            if (sel >= 0 && sel < static_cast<int>(lidx.size())) { idx = lidx[static_cast<std::size_t>(sel)]; }
+        }
+    }
+    if (idx < 0) { return; }   // cannot happen: the menu was built off this battlefield
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "trigger", name + ": "
+                      + (enchanted == state.active_player_index ? std::string("you sacrifice ") : std::string("the opponent sacrifices "))
+                      + state.battlefield[static_cast<std::size_t>(idx)].card.m_name.str());
+    }
+    SacrificePermanentAt(state, enchanted, idx);   // owner's graveyard, death / sacrifice watchers, DuelLeave::Sacrifice
+}
+// CURSE OF SURVEILLANCE: "any number of target players other than that player each draw cards equal to the number of
+// Curses attached to that player." Two-player: the other player is the Aura's controller unless the controller cursed
+// itself, in which case it is the opponent. The CONTROLLER chooses the target set (draw or nobody): searched when the
+// controller is the searching side (`cur` non-null and the controller active), else the model's front (draw). N is read
+// on resolution. Ordinary draws (an empty library loses; draw watchers fire).
+inline void EpuResolveSurveillance(GameState& state, DothUpkeepCursor* cur, const Card& aura_card,
+                                   const std::string& name, int controller, int enchanted, bool opp_turn)
+{
+    const int drawer = enchanted == controller ? 1 - controller : controller;
+    const int n = CursesAttachedTo(state, enchanted);
+    if (n <= 0) { return; }
+    const std::vector<int> legal{ 1, 0 };   // 1 = target the drawer, 0 = no target
+    std::vector<int> ordered = legal;
+    ResolveProvider(state).SurveillanceDrawOrder(state, controller, n, ordered);
+    ordered = P17SanitizedOrder(legal, ordered);
+    const bool searching = cur != nullptr && controller == state.active_player_index;
+    int draw = ordered.front();
+    if (searching) { draw = ordered[static_cast<std::size_t>(P17AxisDecide(state, *cur, 2))]; }
+    if (searching && g_play_dig_chooser && !g_tap_speculating)
+    {
+        // The `dig` may-prompt: the Aura shown as the one option ("draw N"); -1 = decline.
+        const std::vector<Card> examined{ aura_card };
+        const std::vector<int> lg{ 0 };
+        const int got = (*g_play_dig_chooser)(state, controller, name + " (" + std::string(opp_turn ? "opponent's" : "your")
+                                              + " upkeep: " + (drawer == controller ? "you draw " : "the opponent draws ")
+                                              + std::to_string(n) + ")", examined, lg, draw == 1 ? 0 : -1);
+        draw = got == 0 ? 1 : 0;
+    }
+    if (draw == 0)
+    {
+        if (g_play_event_sink && !g_tap_speculating) { EmitPlayEvent(state.turn_number, "trigger", name + ": no target"); }
+        return;
+    }
+    if (drawer != state.active_player_index)
+    {
+        // The passive opponent / the other duel side's projection: its dealt library (inert when none was dealt).
+        const int got = drawer == 1 ? opponentdeck::ForcedDraw(state, n) : 0;
+        if (g_play_event_sink && !g_tap_speculating)
+        { EmitPlayEvent(state.turn_number, "trigger", name + ": the opponent draws " + std::to_string(got)); }
+        return;
+    }
+    Player& dp = state.players[static_cast<std::size_t>(drawer)];
+    const int drawn_before = dp.cards_drawn_this_turn;
+    std::string drawn_names;
+    for (int k = 0; k < n; ++k)
+    {
+        const DrawAttemptResult r = AttemptDrawIntoHand(state, drawer, HandEntryReason::Draw);
+        if (!r.satisfied) { MarkLostOnDraw(state); break; }
+        dp.cards_drawn_this_turn += r.drawn_count;
+        ForEachActualDraw(r, [&](int number, const InternedName& nm, bool)
+        {
+            if (g_play_draw_sink && !g_tap_speculating) { g_play_draw_sink->push_back({ state.turn_number, nm.str() }); }
+            if (g_reveal_logger) { g_reveal_logger->LogDraw(number, nm.str()); }
+            if (!drawn_names.empty()) { drawn_names += ", "; }
+            drawn_names += nm.str();
+        });
+    }
+    // On the OPPONENT's turn our draw count is theirs to keep only under a per-turn draw cap (the Asylum Visitor
+    // opponent-upkeep precedent, PerformOpponentUpkeepHellbentDraw); ours restarts at our untap either way.
+    if (opp_turn && !state.deck_has_draw_cap) { dp.cards_drawn_this_turn = drawn_before; }
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "draw", name + ": drew "
+                      + (drawn_names.empty() ? std::string("nothing") : drawn_names));
+    }
+}
+// CURSE OF UNBINDING (goldfish half): reveal from the top of the enchanted player's library until a creature card (the
+// CardDatabase definition -- a library holds name-only placeholders); it ENTERS under the Aura controller's control,
+// owner unchanged (owner_index = the enchanted player; it dies / leaves to its OWNER's zones), summoning sick by control
+// (entered_this_turn); the other revealed cards go to the enchanted player's graveyard. No creature: the whole library
+// is revealed and milled, nothing enters (the next draw decks them). Its own ETB fires for the new controller.
+inline void EpuResolveUnbinding(GameState& state, const std::string& name, int controller, int enchanted)
+{
+    Player& ep = state.players[static_cast<std::size_t>(enchanted)];
+    int milled = 0;
+    while (!ep.library.empty())
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(ep.library.front());
+        if (d != nullptr && d->card.IsCreature())
+        {
+            const Card raw = ep.library.DrawTop();
+            Permanent perm;
+            perm.card              = d->card;
+            perm.card.m_number     = raw.m_number;
+            perm.controller_index  = controller;
+            perm.owner_index       = enchanted;
+            perm.entered_this_turn = true;
+            state.battlefield.push_back(perm);
+            const int slot = static_cast<int>(state.battlefield.size()) - 1;
+            if (g_play_event_sink && !g_tap_speculating)
+            {
+                EmitPlayEvent(state.turn_number, "trigger", name + ": milled " + std::to_string(milled) + ", put "
+                              + d->card.m_name.str() + " onto the battlefield under "
+                              + (controller == state.active_player_index ? std::string("your") : std::string("the opponent's"))
+                              + " control");
+            }
+            FireEtbWatchers(state, controller, slot);
+            for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)   // the cascade may move it
+            {
+                const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+                if (q.card.m_number == raw.m_number && q.controller_index == controller)
+                { FireOwnEtbTriggers(state, controller, i); break; }
+            }
+            TypeStaticsSbaCheckpoint(state);
+            return;
+        }
+        ep.graveyard.push_back(ep.library.DrawTop());
+        ++milled;
+    }
+    if (g_play_event_sink && !g_tap_speculating)
+    { EmitPlayEvent(state.turn_number, "trigger", name + ": revealed no creature, milled " + std::to_string(milled)); }
+}
+// THE WALK: every EPU trigger of the Auras attached to `enchanted`, snapshotted as they trigger (CR 603.2; each resolves
+// even if its Aura left in between, CR 113.7a), in the canonical order: the nonactive player's Auras first, then the
+// active player's, each in battlefield order. `cur` = the active (searching) player's upkeep-axis cursor at this site.
+// `opp_turn` = this is the passive opponent's notional upkeep (our draws there are counted on their turn).
+inline void PerformEnchantedPlayerUpkeepCurses(GameState& state, int enchanted, DothUpkeepCursor* cur, bool opp_turn)
+{
+    if (!state.deck_has_player_auras || enchanted < 0) { return; }
+    struct Trig { Card card; std::string name; int controller; const CardParams* cp; };   // cp: the stable definition's
+    std::vector<Trig> trigs;
+    const int active = state.active_player_index;
+    for (int pass = 0; pass < 2; ++pass)
+    {
+        const int want = pass == 0 ? 1 - active : active;
+        ForEachAuraOnPlayer(state, enchanted, [&](const Permanent& q, const CardParams& cp)
+        {
+            if (q.controller_index != want || !IsEpuParams(cp) || !EpuResolvesHere(state, q, cp, enchanted)) { return; }
+            trigs.push_back(Trig{ q.card, q.card.m_name.str(), static_cast<int>(q.controller_index), &cp });
+        });
+    }
+    for (const Trig& t : trigs)
+    {
+        if (EpuGameOver(state)) { return; }
+        if (t.cp->upkeep_enchanted_player_damage_per_curse)
+        {
+            // CURSE OF THIRST: N = the Curses attached to them ON RESOLUTION (any controller, itself included).
+            EpuDamagePlayer(state, t.controller, enchanted, CursesAttachedTo(state, enchanted), t.name);
+            if (EpuGameOver(state)) { return; }
+        }
+        if (t.cp->upkeep_enchanted_player_edict_else_lose_life > 0)
+        {
+            EpuResolveEdict(state, cur, t.name, enchanted, t.cp->upkeep_enchanted_player_edict_else_lose_life);
+            if (EpuGameOver(state)) { return; }
+            TypeStaticsSbaCheckpoint(state);
+        }
+        if (t.cp->upkeep_others_draw_per_curse)
+        {
+            EpuResolveSurveillance(state, cur, t.card, t.name, t.controller, enchanted, opp_turn);
+            if (EpuGameOver(state)) { return; }
+        }
+        if (t.cp->upkeep_enchanted_player_reveal_until_creature_steal)
+        { EpuResolveUnbinding(state, t.name, t.controller, enchanted); }
+    }
+}
+// Site (a): the passive opponent's notional upkeep (both worlds' opponent_turn). The ordinals of OUR searched decisions
+// here (Surveillance) are taken from the upkeep axis's pin WITHOUT consuming it: they start at doth_opp_upkeep_ord and
+// the count is left there for the next upkeep (PerformUpkeepSacTutor) to continue from. One pass per upkeep step: the
+// first, plus one per Paradox Haze on the opponent (snapshotted here, CR 113.7a). A no-op for every deck without a player
+// Aura.
+inline void PerformOpponentUpkeepCurses(GameState& state)
+{
+    if (!state.deck_has_player_auras) { return; }
+    const int opp = 1 - state.active_player_index;
+    bool any = false;
+    ForEachAuraOnPlayer(state, opp, [&](const Permanent&, const CardParams& cp) { if (IsEpuParams(cp)) { any = true; } });
+    if (!any) { return; }
+    DothUpkeepCursor cur;
+    cur.pin = state.scripted_doth_put;
+    cur.ext = state.scripted_doth_put_ext;   // a COPY: the pin stays in place for our upkeep
+    cur.ord = state.doth_opp_upkeep_ord;
+    const int steps = 1 + ExtraUpkeepStepsFor(state, opp);
+    for (int k = 0; k < steps && !EpuGameOver(state); ++k)
+    { PerformEnchantedPlayerUpkeepCurses(state, opp, &cur, /*opp_turn=*/true); }
+    state.doth_opp_upkeep_ord = static_cast<std::uint8_t>(std::max(0, std::min(cur.ord, 255)));
+}
+
 // PARADOX HAZE: "At the beginning of enchanted player's first upkeep each turn, that player gets an additional upkeep
 // step after this step." `extra` = ExtraUpkeepStepsFor(state, active) SNAPSHOTTED by the caller at the start of the first
 // upkeep (a Haze removed in response still grants its step, CR 113.7a; one cast later that turn adds none; the
@@ -40967,6 +41352,10 @@ inline void PerformP17AdditionalUpkeepSteps(GameState& state, int extra, DothUpk
         if (UpkeepFloatClearEnabled()) { CrossManaBoundary(state, state.active_player_index); }
         if (g_play_event_sink && !g_tap_speculating)
         { EmitPlayEvent(state.turn_number, "trigger", "Paradox Haze: an additional upkeep step"); }
+        // P26: the enchanted-player upkeep set re-triggers in each additional step too (Curse of Thirst & co. on the
+        // active player), first, as in the first step; its searched decisions continue the same ordinal stream.
+        PerformEnchantedPlayerUpkeepCurses(state, state.active_player_index, &cur, /*opp_turn=*/false);
+        if (state.player_lost_on_draw) { return; }
         PerformP17UpkeepTriggers(state, cur);
     }
 }
@@ -41001,6 +41390,14 @@ inline void PerformUpkeepSacTutor(GameState& state, DothSearchNote search_note =
     cur.real_searched = real_searched;
     state.scripted_doth_put = -1;
     state.scripted_doth_put_ext.clear();
+    // P26: the passive opponent's notional upkeep of this crossing may already have taken ordinals of this pin (Curse
+    // of Surveillance); continue after them. 0 for every deck without one.
+    cur.ord = state.doth_opp_upkeep_ord;
+    state.doth_opp_upkeep_ord = 0;
+    // P26: the enchanted-player upkeep set on the ACTIVE player (Curse of Thirst, Cruel Reality, Curse of Surveillance,
+    // Curse of Unbinding -- the nonactive controller's first, CR 603.3b), before the active player's own upkeep
+    // triggers below. A no-op for every deck without a player Aura.
+    PerformEnchantedPlayerUpkeepCurses(state, active, &cur, /*opp_turn=*/false);
     // Snapshot the triggering copies first: resolving one (sacrifice + puts) mutates the
     // battlefield. Two copies both fire if the condition holds for each in turn.
     for (;;)
