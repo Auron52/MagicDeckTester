@@ -36,7 +36,7 @@ change. See section 4 for where a worthwhile play-changing cut would have to com
   equal to base).
 - Order independence (`--threads 1` vs `--threads 4`, per-game outcomes): identical on `leak/snowfull.json` (Snow, 150 games) and `leak/wide.json` (4 jobs x 40: alchemist, extraturns, five colour, niv): 0 games differ, job digests and units identical
 - Scenarios (`test/scenarios.sh`, `MTG_BIN=mtg.fin`): 797 passed, 0 failed.
-- Full `mtg-test` (built with `./build.sh release -- --target mtg-test`, run in full): UNIT_RESULT
+- Full `mtg-test` (built with `./build.sh release -- --target mtg-test`, run in full): 5416/5416 test cases, 3,893,351 assertions, 0 failed
 
 ## 3. CPU per deck (held-out ab.json, 12,000 games, 32 threads, one lock hold, arms back to back)
 
@@ -96,9 +96,13 @@ alchemist +18%). The brief's "+6.6% search" must have come from a different samp
 
 Every payer call counts `workctr::kPay` and touches the mana caches, so cutting any of this WORK (not just its
 bookkeeping) re-prices the search and needs the held-out A/B. The candidates, by size:
-1. **Restart resume** (niv, alchemist, hinata): resume a restart at the failing cast with the new payment, instead
-   of re-applying the plan prefix. Structural, and could be exact if the prefix's re-application is deterministic.
-   Size unknown until timed; niv's 1.25M restarts make it the first thing to instrument.
+1. **Restart resume** (niv first): resume a restart at the failing cast with the new payment, instead of
+   re-applying the plan prefix. Structural; it could be exact if re-applying the prefix is deterministic. Timed
+   with a temporary diagnostic build (not committed; prof.json, 2 threads in the lane, digests equal to base). Time
+   spent in attempts that ended in a Restart, as a share of the deck's CPU: **niv 11.1%** (5.47 s of 49.1 s),
+   hinata 3.3%, five colour 0.6%, maze 0.8%, walls and elves ~0. That is an upper bound: it includes the HookA run
+   that decided each restart. The wrapper's entry copy and save/restore cost almost nothing (niv 0.2 s, 0.4%). So
+   resume could remove up to about a quarter of niv's +44%, and little elsewhere.
 2. **HookA work per drop**: 1.09M drops on niv over 47M nodes. The verdict memo exists (21% hit rate on
    hinata/niv/maze); its key is the expensive part.
 3. **Recording**: snapshot only the fields the payer and HookA read, instead of the whole board less libraries.
@@ -110,6 +114,7 @@ bookkeeping) re-prices the search and needs the held-out A/B. The candidates, by
 - Memo verify: 0 mismatches.
 - Held-out and corpus byte identity: above.
 - Order independence and full unit run: section 2.
+- Windows CI on the pushed branch: see the final message.
 
 Scratch: `/workspaces/MagicDeckTester/build/scratch/line-payer-cpu2/` (`ab.{base,fin,off,base2}.*`, `corp.*`,
 `oi_*`, `mv.*`, `scen.out`, `ut_all.out`). Scripts: `logs/line-payer/cpu2-scripts/` (`abtable.py` makes the
