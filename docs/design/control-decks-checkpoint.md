@@ -473,3 +473,9 @@ Plan:
   MODAL. **Integrator (completeness rule):** "opponent draws" for Charm/Sublime offered only when it decks the opponent
   is the design's 8.3 LOSSY narrowing -> engine default must offer it always; the decking-only restriction becomes a
   default-OFF lever (R10) for a USER decision.
+- **wip/w3-r45 done** (a85cf0510 on w3-r3; R4: window_x_op (src/duel/DuelXOp.*), casting zone in the split patch,
+  duel_priority frame (unwired until R9); R5: uncapped for engine sides (human sides stay cap 2 until R9; FovCounterStep
+  stays cap 2 = R5-FOV), depth waves priced by kExchLeafFloorMs (default 1 virtual ms, MTG_DUEL_EXCH_LEAF_FLOOR_MS;
+  inert at unlimited), D4 per-decider pricing ON, K-sample Combine, SearchResponse deleted (Q9 put moved). Play change
+  for every deck with counters -> R5 AB + backstop + d8 b0 at integration. kVersion collision with LDF (both "3" /
+  "2") -> renumber at merge. USER question: the existing U2 tax-counter prune is LOSSY in a counter war (kept as is).
