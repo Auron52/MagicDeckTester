@@ -307,7 +307,11 @@ static_assert(std::is_trivially_copyable_v<Permanent>,
 // gated on nonzero so every deck without the card keeps its exact prior key.
 // Control-deck pre-merge (2026-12-25): W1-2 and W1-3 together -- 224 MEASURED (GCC 13): both ints fit the 8-aligned
 // tail, so the stacked size did not move past either branch's own figure.
-static_assert(sizeof(Player) == 224,
+// 216 -> 240 (W3-R3, duel exchange): Player gained `casting` (std::vector<Card>, 24 bytes), the stack zone of a duel
+// exchange. Classification: NOT folded -- it is empty in every state this file compares (it exists only inside a duel
+// exchange's driver, asserted empty at every exchange leaf and after every real exchange). Same shape as `sideboard`.
+// PREMERGE-W3-SIZE: computed 248 = measured 224 + W3-R3 casting (std::vector<Card>, +24 if it lands 8-aligned). MEASURE at first compile.
+static_assert(sizeof(Player) == 248,
               "Player changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
 // 688 -> 696 (2026-09-01): ManaPool gained `wild_c`, and GameState embeds one as floating_mana.
@@ -776,8 +780,9 @@ static_assert(sizeof(Player) == 224,
 // GameState::duel_lent, this side's own permanents the other side controls (a steal), held off the battlefield by the
 // duel driver's Apply / Project only. Constant inside every search tree (no search action reads or writes it; leave
 // messages are applied between turns), empty in every goldfish and control game: nothing to fold.
-// PREMERGE-W3-SIZE: computed 2048 = measured 2000 + W3-LDF duel_zone_ops (+24) + W3-MODAL duel_lent (std::vector after duel_leaves, +24). MEASURE at first compile.
-static_assert(sizeof(GameState) == 2048,   // control-injection lock bytes (Zombies marker and deck constants before)
+// +48 bytes (W3-R3, duel exchange): GameState embeds two Players, each grown by `casting` (24). Not folded (above).
+// PREMERGE-W3-SIZE: computed 2096 = measured 2000 + W3-LDF duel_zone_ops (+24) + W3-MODAL duel_lent (+24) + 2 x W3-R3 Player::casting (+48). MEASURE at first compile.
+static_assert(sizeof(GameState) == 2096,   // control-injection lock bytes (Zombies marker and deck constants before)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");

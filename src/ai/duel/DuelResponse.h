@@ -31,11 +31,65 @@
 #include <algorithm>
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <string>
 #include <vector>
 
 namespace duelresp
 {
+// ---- W3-R3: THE EXCHANGE'S STACK (docs/design/duel-control-response-architecture.md 3.1-3.2) ------------------------
+// The driver-local stack of one exchange (src/duel/DuelExchange.h), NOT GameState::stack. Object 0 is the window's own
+// object (PrioritySite::spell / object, or nothing in a step window): it has no Option, and its effects are the engine's,
+// run by the window's continuation. Objects 1.. are the options cast or activated during the exchange, bottom to top.
+struct Option;
+struct ExObj
+{
+    std::shared_ptr<const Option> opt;   // null for object 0
+    int ctrl = 0;                        // 0 = X (the active side), 1 = Y (the responder)
+    int ordinal = 0;                     // its position when pushed (0 = the window's object); never reused
+    bool gone = false;                   // countered while on the stack: skipped when the stack reaches it
+    int target = -1;                     // a COUNTER's target ordinal, fixed when pushed (CR 601.2c); -1 = not a counter
+};
+struct ExStack
+{
+    std::vector<ExObj> objs;             // bottom (object 0) .. top
+    const ExObj* ByOrdinal(int ord) const
+    {
+        for (const ExObj& o : objs) { if (o.ordinal == ord) { return &o; } }
+        return nullptr;
+    }
+    ExObj* ByOrdinal(int ord)
+    {
+        for (ExObj& o : objs) { if (o.ordinal == ord) { return &o; } }
+        return nullptr;
+    }
+    // The topmost object that is still on the stack (not gone); null when only gone objects (or none) are left.
+    const ExObj* TopLive() const
+    {
+        for (auto it = objs.rbegin(); it != objs.rend(); ++it) { if (!it->gone) { return &*it; } }
+        return nullptr;
+    }
+};
+// W3-R3 (3.5): A CHOICE MADE WHILE AN OBJECT RESOLVES by `decider` (a tax payment, a Fact or Fiction split). The driver
+// opens a choice node of the decider (max for Y, min for X: the zero-sum read), candidates 0..n-1 in provider order,
+// candidate 0 the default (the horizon policy when the node is not admitted). The application is split by state, as an
+// Option's closures are, because Y's state is not at hand on the real path (its side is queued as an owner op):
+//   apply_active -- candidate i in X's state (the active side's; may be empty);
+//   apply_owner  -- candidate i in Y's own state (player 0 there; run after the turn on the real path; may be empty).
+// `stops_counter(i)`: candidate i makes the resolving object's COUNTER do nothing ("unless its controller pays": the
+// payment). The object still resolves otherwise (its other effects stand). Empty = never.
+// (Design deviation, stated: 3.5 wrote one `apply(X, Y, i)`; the split is what the real path needs.)
+struct ResChoice
+{
+    int decider = 0;                                         // 0 = X, 1 = Y
+    std::string what;                                        // "tax {2}", "Fact or Fiction split" (log / human)
+    int n = 0;                                               // candidates 0..n-1 (0 = the default)
+    std::function<void(GameState& active, int i)> apply_active;
+    std::function<void(GameState& owner, int i)> apply_owner;
+    std::function<bool(int i)> stops_counter;
+    std::function<std::string(int i)> describe;
+};
+
 struct Option
 {
     std::string label;                                   // the [duel-resp] log ("Lightning Bolt -> Tarmogoyf")
@@ -116,7 +170,56 @@ struct Option
     // A Chain Lightning copy (either side's): the player, an index of the ACTIVE state, whose side the copy damages (who
     // may continue the chain); -1 for every other option. Read by the driver only (PrioritySite::chain_next).
     int chain_hit = -1;
+
+    // ---- W3-R3: THE EXCHANGE FIELDS (duel-control-response-architecture.md 3.1). Every default reproduces the
+    // behaviour above, so an option built before R3 means in an exchange exactly what it meant in the one-level window.
+    // WHAT KIND OF STACK OBJECT IT IS (Sublime's "counter target activated or triggered ability" reads it; a counterspell
+    // needs Spell). Special = a mana ability or a special action: never on the stack (answerable = false). Read through
+    // ObjOf(), which derives it when left at Auto: spell_def != nullptr -> Spell, else Activated.
+    enum class Obj : std::uint8_t { Auto, Spell, Activated, Triggered, Special };
+    Obj obj = Obj::Auto;
+    // A COUNTER's target: the ORDINAL of the exchange object it counters (0 = the window's own spell / trigger, k = the
+    // k-th object pushed in this exchange). -1 = the legacy meaning: a responder's `counter` targets object 0, an active
+    // side's `counters_answered` targets the responder's object it answered (the live top when it is cast). Its
+    // destination is `counter` (Graveyard when None: an answer's own Y-side moves sit in its legacy `pay`).
+    int counter_target = -1;
+    // `resolve_own` (above) IS the design's `resolve_owner`: the RESPONDER's state on resolution, whoever controls the
+    // object. For an active side's object it is its effect in Y's state when it resolves (never when it is countered or
+    // fizzles). The legacy answers still carry their Y-side effects in `pay` (Remand's back_to_hand): exact while an answer
+    // can never be answered (cap 2); they move to resolve_own when the cap is lifted (R5, the D2 migration).
+    // WHERE THE CARD GOES WHEN IT LEAVES THE STACK (D2 / CR 702.34a / Gearhulk). The DRIVER moves it, from its
+    // controller's Player::casting; no closure does. Only for an option with card_number != 0 (the new shape: the
+    // driver also takes the card from the hand into `casting` when it is cast, CastToStack); card_number 0 = the legacy
+    // shape (the builder moved the card itself) or no card (an ability, a copy): the driver moves nothing.
+    enum class Leave : std::uint8_t { Graveyard, ExileAlways /*flashback*/, ExileIfGraveyard /*Gearhulk*/, None /*copy*/ };
+    Leave leave = Leave::Graveyard;
+    int card_number = 0;
+    // LEGALITY RECHECK ON RESOLUTION (CR 608.2b), in the states the effect applies to (`owner` null when the driver does
+    // not track Y's state, i.e. at cap 2). False = every target is illegal: the object does nothing (no draw) and leaves
+    // as countered-on-resolution. Empty = untargeted (always resolves). A counter whose target object is gone fizzles
+    // without this (the driver checks it).
+    std::function<bool(const GameState& active, const GameState* owner, const ExStack& stack)> targets_legal;
+    // RESOLUTION FOLLOW-UPS (3.2 / section 6): objects this one puts on the stack when it resolves (an enters trigger,
+    // the free recast, a copy), built from the post-resolution states (`owner` as in targets_legal; the driver passes
+    // the window's owner state when it does not track Y). Each returned option is a CHOICE of `push_decider` (-1 = this
+    // object's controller, 0 = X, 1 = Y): the driver opens a choice node (one child per option, plus "decline" when
+    // push_may), never a pick. A chosen follow-up is pushed as an object of the decider (its pay_active / pay run as it
+    // is put on the stack) and is not an act (no cap counts it).
+    std::function<std::vector<Option>(const GameState& active, const GameState* owner)> on_resolve_push;
+    int push_decider = -1;
+    bool push_may = true;
+    // RESOLUTION CHOICES (3.5): a tax payment, a Fact or Fiction split. A legacy tax counter (tax > 0, no res_choices)
+    // gets its payment choice from the driver (decider: the countered object's controller).
+    std::function<std::vector<ResChoice>(const GameState& active, const GameState* owner)> res_choices;
 };
+
+// W3-R3: the option's stack-object kind (Option::obj; Auto derived).
+inline Option::Obj ObjOf(const Option& o)
+{
+    if (o.obj != Option::Obj::Auto) { return o.obj; }
+    if (!o.answerable) { return Option::Obj::Special; }
+    return o.spell_def != nullptr ? Option::Obj::Spell : Option::Obj::Activated;
+}
 
 // WP-C3: does a responder's option RESOLVE, given the active side's answer `xo` (null = no answer)? Not when the answer
 // counters it (counters_answered) -- unless the answer is the resolution's own hand-off (resolves_after, the Chain
@@ -211,11 +314,63 @@ struct CounterCtx
     const GameState* responder = nullptr;
 };
 
+// W3-R3 (3.4): ONE NODE OF AN EXCHANGE, as the holder's menu sees it. Public information only: the stack's objects
+// (bottom = object 0 .. top), what each is, and who controls it. `owner` is null when the driver does not track Y's state
+// (cap 2) -- the default menu then answers only the level-1 / level-2 shapes, which never read it beyond the existing
+// contexts. Under nc the driver hands an X-held node Y's MODEL, never Y's real state (3.7).
+struct ExchangeCtx
+{
+    duelhook::Window window = duelhook::Window::EndStep;
+    const duelhook::PrioritySite* site = nullptr;
+    bool holder_is_active = false;       // X (the active side) holds priority; false = Y (the responder)
+    const GameState* active = nullptr;   // X's state at this node (Y's permanents projections; read only)
+    const GameState* owner = nullptr;    // Y's state at this node (player 0 there; read only); may be null
+    struct Item
+    {
+        int ordinal = 0;
+        int ctrl = 0;                    // 0 = X, 1 = Y
+        Option::Obj obj = Option::Obj::Spell;
+        const CardDefinition* def = nullptr;   // a spell's card (object 0: the window's spell; null for an ability)
+        int number = 0;                  // its card number in its controller's state (0 = none)
+        int target = -1;                 // a counter's target ordinal (-1 = not a counter)
+        bool gone = false;
+        std::string label;
+    };
+    std::vector<Item> stack;
+    int level = 0;                       // acts so far in this exchange
+    std::function<bool(int n)> other_can_pay;   // can the OTHER player still pay {n} generic now (CounterCtx's payer_can_pay)
+    bool human = false;
+    // The level-1 / level-2 shapes, for the default dispatch below: the window's menu context (Y at the root) and the
+    // counter context of the Y object on top (X on top of one Y object). Null when the node is neither.
+    const MenuCtx* as_menu = nullptr;
+    const CounterCtx* as_counter = nullptr;
+};
+// W3-R3 (C9, 3.9): the bit of an S1 priority-point kind for Responder::DuelExchangeKinds.
+constexpr unsigned KindBit(duelhook::PrioritySite::Kind k) { return 1u << static_cast<unsigned>(k); }
+
 // The menu interface, mixed into every duel provider by DuelBase (ai/duel/DuelBase.h); the driver reaches it with a
 // dynamic_cast of the side's provider. Every default is empty.
 class Responder
 {
 public:
+    // W3-R3 (3.4): THE EXCHANGE MENU, both roles, every node: the holder's legal instant-speed actions, without pass.
+    // The DEFAULT is the card-driven dispatch: Y at level 0 with only object 0 on the stack -> DuelResponseMenu (today's
+    // menu, unchanged); X with one Y object on top -> DuelCounterMenu (today's answers, its counter_target that object);
+    // every deeper node -> opresp::ExchangeMenu (the counter family generalised over the stack; reached only when the
+    // driver's limits admit a deeper act, i.e. from R5 on). A deck that overrides DuelResponseMenu / DuelCounterMenu
+    // keeps its shape at levels 1-2 through this default; one that needs its own deeper shape overrides this too.
+    virtual void DuelExchangeMenu(const ExchangeCtx& c, std::vector<Option>& out) const
+    {
+        if (c.as_menu != nullptr) { DuelResponseMenu(*c.as_menu, out); return; }
+        if (c.as_counter != nullptr) { DuelCounterMenu(*c.as_counter, out); return; }
+        DeeperExchangeMenu(c, out);
+    }
+    // The S1 priority-point kinds (KindBit mask of PrioritySite::Kind, Window excluded) at which this side's
+    // DuelExchangeMenu offers something, so GenericWindow opens an exchange there (C9). 0 = none: the S1 points stay
+    // closed for this side exactly as before R3.
+    virtual unsigned DuelExchangeKinds() const { return 0; }
+    // The deeper nodes' menu (see DuelExchangeMenu). Defined in OpponentResponses.cpp (opresp::ExchangeMenu).
+    virtual void DeeperExchangeMenu(const ExchangeCtx& c, std::vector<Option>& out) const;
     virtual ~Responder() = default;
     // The windows (duelhook::WindowBit mask) this side MAY act in during the other side's coming turn, read from its own
     // state (player 0) before that turn. 0 = none: no window opens, nothing is copied, nothing is searched.

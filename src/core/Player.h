@@ -211,6 +211,16 @@ struct Player
     // Populated for a wish deck or an eligible selected Kaheera companion. Other decks keep it empty.
     std::vector<Card> sideboard;
 
+    // W3-R3: THE STACK ZONE OF A DUEL EXCHANGE (docs/design/duel-control-response-architecture.md 3.1, defect D2): the
+    // cards of this player's objects currently on an exchange's stack (src/duel/DuelExchange.h), in either duel state.
+    // A card moves hand -> here when the driver casts it (CastToStack) and leaves by the driver only (graveyard, exile,
+    // hand, library top: Option::leave and the counter's destination). It exists only DURING an exchange: empty at
+    // every exchange leaf and after every real exchange (asserted there), so it is empty in every goldfish, control,
+    // search, rollout and forecast state. Never read outside an exchange; not folded into any key (always empty where
+    // keys are built). Before it, a responder's counter reached its graveyard the moment it was cast, where a deeper
+    // level could target a card still on the stack.
+    std::vector<Card> casting;
+
     // POISON (CR 704.5c): ten or more poison counters loses -- but in Two-Headed Giant that rule is IGNORED and a TEAM
     // loses at FIFTEEN (CR 704.6b / 810.8d; the team shares one poison total, CR 810.10, which is exactly what one
     // Player models here: players[1] is the opposing team, gamesetup::OpponentHeads() == 2). The heads read is reached
