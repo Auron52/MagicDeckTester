@@ -613,6 +613,13 @@ struct Action
                                        // SLOT id -1000-slot so two free casts never share a slot).
                                        // Emitted by CollectActions' free-variant post-pass only when
                                        // the counter is > 0 (the post-combat main).
+    // W1-9 S-LOOP (Sprout Swarm, Q-B5-12; SpellEffects.h ApplyBuybackTokenLoop): on a BUYBACK cast of a buyback
+    // token-convoke card (BuybackTokenLoopCard), the TOTAL number of casts this action makes -- the searched cast
+    // itself (this action's own arm and cost, paid as an ordinary cast), then up to loop_count - 1 FREE iterations
+    // while BuybackTokenLoopIterationLive holds (each taps one free convoke body and pays nothing). 0 = an ordinary
+    // single cast (every other action). In the 3-byte hole after free_cast (sizeof(Action) unchanged). Keyed into
+    // every plan / action signature when nonzero; rides CastRiders and the breakpoint record.
+    std::int16_t loop_count    = 0;
     int         phyrexian_life = 0;    // PHYREXIAN pips ({G/P} -- Birthing Pod's cast AND its
                                        // ActivatePod activation): the LIFE this variant pays in
                                        // place of mana (2 per pip, CR 107.4f). The variant's
@@ -1338,10 +1345,15 @@ struct CastRiders
     // accepted copy count). Read by both worlds' cast paths: CastSpellFromHand and apply_one.
     InternedName splice_pack;
     std::int8_t  asc_copies    = -1;
+    // W1-9 S-LOOP: Action::loop_count (the buyback token loop's total cast count; 0 = a single cast). Read at the head
+    // of the rollout's apply_one and at the end of the executor's cast_by_name, which run the shared driver
+    // (ApplyBuybackTokenLoop) after the ordinary first cast. The driver's own iteration casts carry none.
+    std::int16_t loop_count    = 0;
 
     static CastRiders Of(const Action& a)
     {
         CastRiders r;
+        r.loop_count        = a.loop_count;   // W1-9 S-LOOP
         r.modal             = a.modal;
         r.splice_pack       = a.splice_pack;
         r.asc_copies        = a.asc_copies;

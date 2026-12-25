@@ -244,6 +244,14 @@ bool OrderHoldsGyCast(const std::vector<Action>& acts, const std::vector<int>& o
 // already does this (same card, same rank, plan order); this keeps it true under any later reorder.
 void ApplyGraveyardCastDependencyOrder(const GameState& state, const std::vector<Action>& acts,
                                        std::vector<int>& order);
+// W1-9 S-LOOP: STRUCTURAL, very last (inside ApplyPayableCastOrder / ApplyPayableCastOrderAt, both worlds and the
+// enumeration's sequential walk). A buyback token loop cast (Action::loop_count > 0, Sprout Swarm) moves to the END of
+// the section, keeping the plan order among loop casts. Why: the loop's free iterations are live only once the buyback
+// face costs one body, and the S-LOOP post-pass offers the loop on the strength of reducers the SAME plan brings (a
+// Whir-fetched or cast second Semblance Anvil) -- they must be on the battlefield before the loop runs. Last dominates:
+// the loop only adds 1/1 tokens and returns its card to hand, and no other cast of the section was enumerated against
+// those tokens (every other cast is priced off the frame's starting board). No-op without a loop cast.
+void ApplyBuybackLoopLastOrder(const std::vector<Action>& acts, std::vector<int>& order);
 
 // The deck's SET-level arrangement of a comparator-sorted cast order (DecisionProvider::
 // ArrangeCastOrder; a no-op for every provider that does not override it). Called right after the

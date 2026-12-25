@@ -806,3 +806,126 @@ TEST_CASE("W1-9 Sprout Swarm buyback under two imprinted Anvils costs {G}; a con
         CHECK(InZoneW19(g.players[0].hand, 40));          // buyback
     });
 }
+
+// ================================================================================================================
+// Sprout Swarm: the S-LOOP driver (Q-B5-12; SpellEffects.h ApplyBuybackTokenLoop, Action::loop_count)
+// ================================================================================================================
+
+namespace
+{
+std::vector<Action> SproutActionsW19(const std::vector<TurnSolver::Plan>& plans)
+{
+    std::vector<Action> out;
+    for (const TurnSolver::Plan& p : plans)
+    {
+        for (const Action& a : p.actions)
+        {
+            if (a.kind == Action::Kind::CastFromHand && a.card_name.str() == "Sprout Swarm") { out.push_back(a); }
+        }
+    }
+    return out;
+}
+
+int UntappedSaprolingsW19(const GameState& g)
+{
+    int n = 0;
+    for (const Permanent& p : g.battlefield)
+    { if (p.controller_index == 0 && p.is_token && !p.tapped && CardHasSubtype(p.card, "Saproling")) { ++n; } }
+    return n;
+}
+}  // namespace
+
+TEST_CASE("W1-9 S-LOOP: two imprinted Anvils -- the loop twin is offered beside the single cast and doing nothing; both worlds make K Saprolings")
+{
+    // Before the driver, one plan could cast the hand slot once: a single free buyback cast (one Saproling), however many
+    // free iterations the board paid for.
+    GameState s = BaseW19();
+    for (int k = 0; k < 2; ++k)
+    {
+        Permanent& anvil = PutW19(s, "Semblance Anvil", 10 + k);
+        anvil.lens_imprinted_land = DefW19("Lightning Bolt").card.m_name;
+    }
+    PutW19(s, "Llanowar Elves", 30).entered_this_turn = true;   // sick: a FREE green body (no live mana tap)
+    s.players[0].hand.push_back(CardW19("Sprout Swarm", 40));
+    const int cap = BuybackTokenLoopCap(s, 0);
+    CHECK(cap == 22);   // 20 life + 0 opposing creatures + 2
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+    CHECK(std::any_of(plans.begin(), plans.end(), [](const TurnSolver::Plan& p) { return p.actions.empty(); }));
+    const std::vector<Action> acts = SproutActionsW19(plans);
+    CHECK(std::any_of(acts.begin(), acts.end(), [](const Action& a) { return a.kicked && a.loop_count == 0; }));
+    const auto loop = std::find_if(acts.begin(), acts.end(), [](const Action& a) { return a.kicked && a.loop_count > 0; });
+    REQUIRE(loop != acts.end());
+    CHECK(loop->loop_count == cap);
+    CHECK(loop->cost.ManaValue() == 0);
+    CHECK(std::none_of(acts.begin(), acts.end(), [](const Action& a) { return !a.kicked && a.loop_count != 0; }));
+    W19Worlds w;
+    w.Run(s, PlanOfW19(*loop));
+    w.Check([cap](const GameState& g) {
+        CHECK(SaprolingsW19(g) == cap);                 // one per cast
+        CHECK(UntappedSaprolingsW19(g) == 1);           // each iteration convoked the Saproling the last one made
+        CHECK(InZoneW19(g.players[0].hand, 40));        // bought back every time
+        CHECK(g.spells_cast_this_turn == cap);          // each iteration is a real cast
+        CHECK(BfW19(const_cast<GameState&>(g), 30)->tapped);
+    });
+    CHECK(w.roll.battlefield.size() == w.exec.battlefield.size());
+}
+
+TEST_CASE("W1-9 S-LOOP: under ONE imprinted Anvil the buyback face costs two bodies -- no loop twin")
+{
+    // {4}{G} - {2} = {2}{G}: an iteration taps three bodies for one new one, a trade the single casts already search.
+    GameState s = BaseW19();
+    Permanent& anvil = PutW19(s, "Semblance Anvil", 10);
+    anvil.lens_imprinted_land = DefW19("Lightning Bolt").card.m_name;
+    for (int k = 0; k < 3; ++k) { PutW19(s, "Llanowar Elves", 30 + k).entered_this_turn = true; }
+    s.players[0].hand.push_back(CardW19("Sprout Swarm", 40));
+    const std::vector<Action> acts = SproutActionsW19(TurnSolver::EnumerateMainPlans(s, true));
+    CHECK(std::any_of(acts.begin(), acts.end(), [](const Action& a) { return a.kicked; }));
+    CHECK(std::none_of(acts.begin(), acts.end(), [](const Action& a) { return a.loop_count != 0; }));
+    int g = 0, o = 0;
+    CHECK_FALSE(BuybackTokenLoopIterationLive(s, 0, DefW19("Sprout Swarm"), g, o));
+}
+
+TEST_CASE("W1-9 S-LOOP: a same-plan Whir put of the second Anvil makes the twin live; the loop is sequenced after the put")
+{
+    // One imprinted Anvil on the board; Whir of Invention ({U}{U}{U}: X = 3 less the Anvil's {2}, the Anvil improvising
+    // {1}) puts the second Anvil imprinting the hand's Lightning Bolt. The loop twin must be on the menu although the
+    // board alone leaves the buyback face at {2}{G}, and the plan "Whir, Sprout loop" must loop in both worlds: the loop
+    // cast runs last (ApplyBuybackLoopLastOrder), after the put.
+    GameState s = BaseW19();
+    for (int k = 0; k < 5; ++k) { PutW19(s, "Island", 20 + k); }
+    Permanent& anvil = PutW19(s, "Semblance Anvil", 10);
+    anvil.lens_imprinted_land = DefW19("Lightning Bolt").card.m_name;
+    PutW19(s, "Llanowar Elves", 30).entered_this_turn = true;
+    Player& me = s.players[0];
+    me.library.push_back(CardW19("Semblance Anvil", 62));
+    me.hand.push_back(CardW19("Whir of Invention", 41));
+    me.hand.push_back(CardW19("Lightning Bolt", 42));
+    me.hand.push_back(CardW19("Sprout Swarm", 43));
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+    const TurnSolver::Plan* line = nullptr;
+    for (const TurnSolver::Plan& p : plans)
+    {
+        bool whir = false, loop = false;
+        for (const Action& a : p.actions)
+        {
+            if (a.kind != Action::Kind::CastFromHand) { continue; }
+            whir = whir || (a.card_name.str() == "Whir of Invention" && a.tutor_target.str() == "Semblance Anvil@IM42");
+            loop = loop || (a.card_name.str() == "Sprout Swarm" && a.loop_count > 0);
+        }
+        if (whir && loop) { line = &p; break; }
+    }
+    REQUIRE(line != nullptr);
+    std::vector<int> order;
+    for (int i = 0; i < static_cast<int>(line->actions.size()); ++i) { order.push_back(i); }
+    std::reverse(order.begin(), order.end());
+    ApplyBuybackLoopLastOrder(line->actions, order);
+    CHECK(line->actions[static_cast<std::size_t>(order.back())].loop_count > 0);
+    W19Worlds w;
+    w.Run(s, *line);
+    w.Check([](const GameState& g) {
+        CHECK(CountNamedW19(g, "Semblance Anvil", 0) == 2);
+        CHECK(InZoneW19(g.players[0].hand, 43));
+        CHECK(SaprolingsW19(g) == 22);
+        CHECK(UntappedSaprolingsW19(g) == 1);
+    });
+}

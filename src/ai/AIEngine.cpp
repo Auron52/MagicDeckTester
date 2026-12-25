@@ -6458,6 +6458,38 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                   + " *" + std::to_string(f.wild) + "}";
             std::fprintf(stderr, "%s\n", line.c_str());
         }
+        // W1-9 S-LOOP (SpellEffects.h ApplyBuybackTokenLoop; Action::loop_count via CastRiders): the cast above was the
+        // loop's ORDINARY first cast; resolve it (the buyback face returns the card to hand), then the shared driver's
+        // FREE iterations, each through this world's ordinary cast path (CastSpellFromHand with the iteration's convoke
+        // taps, then the stack resolution). The driver re-checks liveness before every iteration on this board, exactly
+        // as the rollout's does on its own, so the two iterate equally far. No price here (the executor spends no search
+        // budget). Rollout twin: the head of ApplyPlanDirect's apply_one. Same copy pick as above (a staged,
+        // earliest-expiring copy first). riders.loop_count is 0 for every other cast.
+        if (riders.loop_count > 1)
+        {
+            resolve_now();
+            if (const CardDefinition* loop_def = CardDatabase::Instance().Lookup(cast_name))
+            {
+                ApplyBuybackTokenLoop(state, state.active_player_index, *loop_def, riders.loop_count - 1,
+                    [&](int loop_g, int loop_o)
+                    {
+                        Player& lp = state.ActivePlayer();
+                        Card* pick = nullptr;
+                        for (Card& c : lp.hand)
+                        {
+                            if (c.m_name != loop_def->card.m_name) { continue; }
+                            if (pick == nullptr) { pick = &c; continue; }
+                            if (c.m_is_staged && (!pick->m_is_staged || c.m_staged_expiry < pick->m_staged_expiry))
+                            { pick = &c; }
+                        }
+                        if (pick == nullptr) { return; }
+                        ManaPool loop_avail = AvailableManaPool(state);
+                        CastSpellFromHand(state, *pick, loop_avail, 0, "", 0, 0, -1, -1, 0, "", 0, false, false, -1,
+                                          loop_g, loop_o, 0, false, false, /*kicked=*/true, CastRiders{});
+                        resolve_now();
+                    });
+            }
+        }
     };
 
     // Cast a spell from hand via its alternative cost (Invigorate / Skyshroud Cutter /

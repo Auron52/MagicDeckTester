@@ -3741,6 +3741,8 @@ static std::vector<std::string> PlanActionKeys(const TurnSolver::Plan& p)
         if (a.draw_target != 0)       { k += "/DT" + std::to_string(a.draw_target); }
         // Browbeat's pre-ping sub-decision: the other opponent outcome is a substitution, not a subset.
         if (a.browbeat_flip != 0)     { k += "/BB" + std::to_string(a.browbeat_flip); }
+        // W1-9 S-LOOP: the buyback token loop twin is a different line from its single cast. Set-gated.
+        if (a.loop_count != 0)        { k += "/LO" + std::to_string(a.loop_count); }
         // Spellskite's redirect of a trick: a different line from the same cast unredirected.
         if (a.trick_redirect != 0)    { k += "/RD" + std::to_string(a.trick_redirect); }
         // A trick's own searched scry (Loran's Escape, step 9d): keep vs bottom are two lines. Set-gated.
@@ -23500,6 +23502,7 @@ static std::uint64_t ActionFoldSig(const Action& a)
     FoldMix(h, static_cast<std::uint64_t>(a.phyrexian_life));
     if (a.twobrid_colored > 0) { FoldMix(h, 0x7B2Cu + static_cast<std::uint64_t>(a.twobrid_colored)); }
     if (a.browbeat_flip != 0) { FoldMix(h, 0xB0B0Fu + static_cast<std::uint64_t>(a.browbeat_flip)); }   // Browbeat pre-ping
+    if (a.loop_count != 0) { FoldMix(h, 0x100B0ull + static_cast<std::uint64_t>(a.loop_count)); }   // W1-9 S-LOOP twin
     FoldMix(h, static_cast<std::uint64_t>(a.convoke_green));
     FoldMix(h, static_cast<std::uint64_t>(a.convoke_other));
     // Vampires sweep item B: a plan-body convoke arm (folded only when set -> every other key unchanged).
@@ -33411,6 +33414,8 @@ static uint64_t BpCandFingerprint(const TurnSolver::Plan& p, int blind = kBlindN
         if (a.draw_target != 0) { fold(0x4454ull + static_cast<uint64_t>(a.draw_target) * 977); }   // "DT"
         // Browbeat's pre-ping sub-decision: a must-fold (two outcomes are two plays). Set-gated.
         if (a.browbeat_flip != 0) { fold(0x4242ull + static_cast<uint64_t>(a.browbeat_flip) * 1019); }   // "BB"
+        // W1-9 S-LOOP: the buyback token loop twin vs its single cast are two plays. Set-gated.
+        if (a.loop_count != 0) { fold(0x4C4Full + static_cast<uint64_t>(a.loop_count) * 1021); }   // "LO"
         // Spellskite's trick redirect: a must-fold (redirected vs not are two plays). Set-gated.
         if (a.trick_redirect != 0) { fold(0x5244ull + static_cast<uint64_t>(a.trick_redirect) * 1009); }   // "RD"
         if (a.scry_pin >= 0) { fold(0x5343ull + static_cast<uint64_t>(a.scry_pin) * 1013); }   // "SC": a trick's own scry (9d)
@@ -33737,6 +33742,8 @@ static std::string ExactFalseActionDiff(const Action& x, const Action& y)
     { add("twobrid_colored", std::to_string(x.twobrid_colored), std::to_string(y.twobrid_colored)); }
     if (x.browbeat_flip != y.browbeat_flip)
     { add("browbeat_flip", std::to_string(x.browbeat_flip), std::to_string(y.browbeat_flip)); }
+    if (x.loop_count != y.loop_count)   // W1-9 S-LOOP
+    { add("loop_count", std::to_string(x.loop_count), std::to_string(y.loop_count)); }
     if (static_cast<long long>(x.phyrexian_life) != static_cast<long long>(y.phyrexian_life))
     { add("phyrexian_life", std::to_string(static_cast<long long>(x.phyrexian_life)),
            std::to_string(static_cast<long long>(y.phyrexian_life))); }
@@ -61874,6 +61881,87 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         { actions.erase(actions.begin() + static_cast<std::ptrdiff_t>(*it)); }
     }
 
+    // ---- W1-9 S-LOOP post-pass: THE BUYBACK TOKEN LOOP (Sprout Swarm, Q-B5-12; SpellEffects.h ApplyBuybackTokenLoop) ---
+    // For every BUYBACK cast (kicked; every convoke arm the post-pass above left) of a buyback token-convoke card, ONE
+    // TWIN with loop_count = BuybackTokenLoopCap: the same cast (its own arm and cost, paid as an ordinary cast), then the
+    // free iterations while they are live. Same hand_index -> mutually exclusive with the single casts, which stay, as
+    // does "do nothing more"; the search decides whether to loop, in which main and beside what. Keyed ("#LO" / "/LO")
+    // in every signature, so the dedup never folds the twin into its single cast.
+    // THE PRECONDITION COUNTS SAME-PLAN REDUCERS (the Q-B5-12 open choice, decided here). A free iteration needs the
+    // buyback face at one body after reducers (two imprinted Anvils), and "Whir of Invention puts the second Anvil, then
+    // the loop" is one main's line, so the twin must be on the menu while only one Anvil is on the board. It is emitted
+    // when the reduction still MISSING on this board is within the most the plan's own reducer ARRIVALS can take off one
+    // later spell: a cast reducer (GenericSpellReductionCeiling of its def) or a Whir put carrying a pinned imprint
+    // reducer (E41's PutsPinnedImprintReducer), the max per hand slot summed over slots (one plan casts each slot once).
+    // An upper bound: a twin whose loop never goes live plays exactly as its single cast (a wasted branch, never a lost
+    // line). The apply re-checks liveness before EVERY iteration on its own board in both worlds, and the loop cast is
+    // sequenced LAST in its plan (ApplyBuybackLoopLastOrder, ManaPayment.cpp), so every same-plan reducer is in by then.
+    // Chosen over a breakpoint re-solve after the put because (1) the re-solve needs a new breakpoint site in BOTH worlds
+    // (record, replay, frame numbering) and the line then spans two frames, while here the whole line is one plan whose
+    // actions both worlds apply in the same order; (2) the loop's liveness is a pure function of the board at its apply
+    // point, so the executor and the rollout iterate identically (lockstep by construction); (3) nothing is refused at
+    // any budget -- the superset only ADDS twins, and every iteration is priced (ChargeDecisionUnits), never cut.
+    // Emitted in the decision space AND the rollout leaf: the playout must be able to find the kill line.
+    // Gated on BuybackTokenLoopCard -> byte-identical for every deck without Sprout Swarm.
+    {
+        const int sl_me = state.active_player_index;
+        const std::size_t sl_n = actions.size();
+        int sl_arrivals = -1;   // lazily: the most the plan's reducer arrivals can take off one later spell
+        auto arrival_ceiling = [&]() -> int
+        {
+            if (sl_arrivals >= 0) { return sl_arrivals; }
+            std::vector<std::pair<int, int>> per_slot;   // (hand_index, best ceiling of that slot's variants)
+            for (std::size_t j = 0; j < sl_n; ++j)
+            {
+                const Action& r = actions[j];
+                if (r.kind != Action::Kind::CastFromHand) { continue; }
+                int c = 0;
+                if (PutsPinnedImprintReducer(r))
+                {
+                    std::string pbase;
+                    int pn = 0;
+                    if (SplitImprintPutChoice(r.tutor_target.str(), pbase, pn))
+                    {
+                        if (const CardDefinition* td = CardDatabase::Instance().Lookup(pbase))
+                        { c = GenericSpellReductionCeiling(td->params); }
+                    }
+                }
+                else if (const CardDefinition* rd = r.def != nullptr ? r.def
+                                                     : CardDatabase::Instance().LookupInterned(r.card_name))
+                { if (IsGenericSpellCostReducer(rd->params)) { c = GenericSpellReductionCeiling(rd->params); } }
+                if (c <= 0) { continue; }
+                auto it = std::find_if(per_slot.begin(), per_slot.end(),
+                                       [&r](const std::pair<int, int>& e) { return e.first == r.hand_index; });
+                if (it == per_slot.end()) { per_slot.emplace_back(r.hand_index, c); }
+                else                      { it->second = std::max(it->second, c); }
+            }
+            int sum = 0;
+            for (const std::pair<int, int>& e : per_slot) { sum += e.second; }
+            sl_arrivals = sum;
+            return sl_arrivals;
+        };
+        for (std::size_t i = 0; i < sl_n; ++i)
+        {
+            if (actions[i].kind != Action::Kind::CastFromHand || !actions[i].kicked || actions[i].loop_count != 0)
+            { continue; }
+            const CardDefinition* pd = CardDatabase::Instance().LookupInterned(actions[i].card_name);
+            if (pd == nullptr || !BuybackTokenLoopCard(*pd)) { continue; }
+            const CardDefinition* face = KickedFaceFor(*pd, /*kicked=*/true, 0);
+            if (face == nullptr) { continue; }
+            ManaCost fc = EffectiveCost(*face, state);
+            const ConvokeRules lr = ConvokeRulesFor(*face, !is_pre_combat);
+            const int pips = *ConvokePipField(fc, lr.pip);
+            if (fc.has_x || pips > 1 || fc.ManaValue() - pips - fc.generic != 0) { continue; }   // reducers take generic only
+            const int missing = std::max(0, fc.generic - (pips == 0 ? 1 : 0));
+            if (missing > 0 && missing > arrival_ceiling()) { continue; }
+            const int cap = BuybackTokenLoopCap(state, sl_me);
+            if (cap <= 1) { continue; }
+            Action t = actions[i];   // copy BEFORE the push_back (reallocation)
+            t.loop_count = static_cast<std::int16_t>(cap);
+            actions.push_back(std::move(t));
+        }
+    }
+
     // LAND-PUT CREDIT post-pass (land-search gap 2; core/LandSearch.h LandSearchCreditGroups). A hard
     // cast whose resolution puts an UNTAPPED basic (Search for Tomorrow) is a same-turn mana producer
     // for the casts after it, exactly as a cast mana rock is, so it carries its credit on rock_mana --
@@ -69615,7 +69703,7 @@ namespace solvememo
                 || x.seed_pay_split != y.seed_pay_split
                 || !(x.tutor_target == y.tutor_target) || x.sacrifice_land != y.sacrifice_land
                 || x.discard_lands != y.discard_lands || x.twobrid_colored != y.twobrid_colored
-                || x.browbeat_flip != y.browbeat_flip
+                || x.browbeat_flip != y.browbeat_flip || x.loop_count != y.loop_count   // W1-9 S-LOOP
                 || x.attach_equip_id != y.attach_equip_id || x.draw_target != y.draw_target
                 || x.trick_redirect != y.trick_redirect || x.scry_pin != y.scry_pin)
             { return false; }
@@ -84412,6 +84500,9 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
     // every early return, exactly where the executor's CastSpellFromHand spends it -- so a skipped
     // free cast keeps the charge and the next cast pays. (prep_free spent the bank BEFORE the call
     // and armed cascade_free, which the skip then handed to the next cast.)
+    // W1-9 S-LOOP: true while apply_one is inside a buyback token loop (its first cast and the driver's iterations), so
+    // the re-entered first cast runs as an ordinary cast. See the head of apply_one.
+    bool buyback_loop_inner = false;
     std::function<void(const std::string&, bool, bool, int, bool, int, const std::string&, int, int, int, int, int, const std::string&, int, bool, int, int, int, int, bool, bool, bool)> apply_one;
     struct MiracleResolutionScope
     {
@@ -84425,6 +84516,36 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     int replicate_count, int convoke_green, int convoke_other, int phyrexian_life,
                     bool evoke, bool adventure, bool kicked)
     {
+        // W1-9 S-LOOP (SpellEffects.h ApplyBuybackTokenLoop; Action::loop_count via CastRiders): a loop-carrying cast is
+        // its ORDINARY first cast -- this lambda re-entered with the riders intact, so the breakpoint record below
+        // carries loop_count and the executor's replay of it runs the same loop -- then the shared driver's FREE
+        // iterations, each an ordinary apply_one cast of the buyback face with the iteration's convoke taps, unrecorded
+        // (the record's replay re-runs the loop) and PRICED one decision unit on the decision's budget (inert at an
+        // unlimited budget; the price never changes what is applied). Executor twin: the end of AIEngine's
+        // cast_by_name. One int test for every other cast.
+        if (cast_riders.loop_count > 1 && !buyback_loop_inner)
+        {
+            const int         loop_total = cast_riders.loop_count;
+            const std::string loop_name  = name;
+            buyback_loop_inner = true;
+            apply_one(name, is_sacrifice, from_graveyard, discard_lands, alt_cost, alt_lifegain, tutor_target, chosen_x,
+                      own_targets, ponder_keep, crackle_targets, splice_count, chosen_float_color, enchant_target, bestow,
+                      replicate_count, convoke_green, convoke_other, phyrexian_life, evoke, adventure, kicked);
+            if (const CardDefinition* loop_def = CardDatabase::Instance().Lookup(loop_name))
+            {
+                ApplyBuybackTokenLoop(state, state.active_player_index, *loop_def, loop_total - 1,
+                    [&](int loop_g, int loop_o)
+                    {
+                        TurnSolver::ChargeDecisionUnits(TurnSolver::DecisionBudget(), 1);
+                        cast_riders          = CastRiders{};
+                        suppress_cast_record = true;
+                        apply_one(loop_name, false, false, 0, false, 0, std::string{}, 0, 0, -1, -1, 0, std::string{}, 0,
+                                  false, -1, loop_g, loop_o, 0, false, false, /*kicked=*/true);
+                    });
+            }
+            buyback_loop_inner = false;
+            return;
+        }
         // THE ROLLOUT'S SPELL-RESOLUTION FLUSH for the Niv draw/damage loop (SpellEffects.h): every
         // draw this cast's resolution made pings once it has finished (CR 603.3). The normal path
         // flushes explicitly just before the site-10 arming at the end of this lambda (so that check
@@ -85729,6 +85850,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             rec.ripple_free_victim = riders.ripple_free_victim;
             rec.twobrid_colored    = cast_twobrid;
             rec.browbeat_flip      = riders.browbeat_flip;   // Browbeat's pre-ping sub-decision rides the replay too
+            rec.loop_count         = riders.loop_count;      // W1-9 S-LOOP: the replayed cast runs the loop (executor)
             rec.rock_mana          = cast_put_credit;
             rec.loyalty_ability    = cast_loyalty;
             // MAGNETIC THEFT's Equipment target (the consume-once CastRiders::attach_equip_id) must ride the
@@ -95369,6 +95491,7 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 if (act.phyrexian_life > 0) { w.Put("#P"); w.Int(act.phyrexian_life); }
                 if (act.twobrid_colored > 0) { w.Put("#W"); w.Int(act.twobrid_colored); }
                 if (act.browbeat_flip != 0) { w.Put("#BB"); w.Int(act.browbeat_flip); }   // Browbeat pre-ping (set-gated)
+                if (act.loop_count != 0) { w.Put("#LO"); w.Int(act.loop_count); }   // W1-9 S-LOOP twin (set-gated)
                 if (d && d->params.x_damage_each_creature_and_player) { w.Put("#Q"); w.Int(act.chosen_x); }
                 if (CastKeysX(d)) { w.Put("#XV"); w.Int(act.chosen_x); }   // every {X} cast (see CastKeysX)
                 if (d && d->params.pay_x_life_all_creatures_minus_x && act.chosen_x != 0) { w.Put("#TD"); w.Int(act.chosen_x); }   // Toxic Deluge X (X=0 writes nothing: the Cyclone Remand-only cast keys as before)
@@ -101290,6 +101413,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         if (act.twobrid_colored > 0) { k += "#W"; k += std::to_string(act.twobrid_colored); }
                         // Browbeat's pre-ping sub-decision: a different outcome of the same cast. Set-gated.
                         if (act.browbeat_flip != 0) { k += "#BB"; k += std::to_string(act.browbeat_flip); }
+                        // W1-9 S-LOOP: the buyback token loop twin (lockstep with PlanSignatureFast). Set-gated.
+                        if (act.loop_count != 0) { k += "#LO"; k += std::to_string(act.loop_count); }
                         // Rolling Earthquake: X decides which of OUR creatures die and how much
                         // every player takes -- distinct X are DISTINCT plans (the #X precedent).
                         if (cd && cd->params.x_damage_each_creature_and_player) { k += "#Q"; k += std::to_string(act.chosen_x); }
@@ -153294,6 +153419,19 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
                     addSub(a.card_name + " replicate+" + std::to_string(a.replicate_count),
                            a.card_name + " replicate", "+" + std::to_string(a.replicate_count),
                            a.card_name, "replicate");
+                }
+                // W1-9 S-LOOP (Action::loop_count; Sprout Swarm): the loop twin is a CastFromHand of the same card, so with
+                // no sub it shares the buyback cast's signature and the composer could not choose "loop" at all. Emitted
+                // for BOTH values on every buyback cast of a loop-class card, so a lone single cast is a single-valued key
+                // the choose-walk never asks. The count is the representation bound (BuybackTokenLoopCap), fixed: a human
+                // stops the loop early only by casting the card singly. No other card's signature moves.
+                if (adef && a.kicked && BuybackTokenLoopCard(*adef))
+                {
+                    const std::string lc = a.loop_count > 0
+                        ? "loop: up to " + std::to_string(a.loop_count) + " casts (free while one body pays)"
+                        : "single buyback cast";
+                    addSub(a.card_name + (a.loop_count > 0 ? " loop+1" : " loop+0"), a.card_name + " loop", lc,
+                           a.card_name, "loop");
                 }
                 // BROWBEAT PRE-PING (Action::browbeat_flip; Creature Burn batch 2/3). The flip variant is a CastFromHand of
                 // the same card, so with no sub it shared the base's signature and the dedup kept whichever was

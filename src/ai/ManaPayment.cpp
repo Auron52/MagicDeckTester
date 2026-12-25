@@ -5638,6 +5638,16 @@ bool OrderHoldsGyCast(const std::vector<Action>& acts, const std::vector<int>& o
     return std::find(order.begin(), order.end(), static_cast<int>(i)) != order.end();
 }
 
+void ApplyBuybackLoopLastOrder(const std::vector<Action>& acts, std::vector<int>& order)
+{
+    auto is_loop = [&acts](int i) { return acts[static_cast<std::size_t>(i)].loop_count > 0; };
+    if (std::none_of(order.begin(), order.end(), is_loop)) { return; }
+    std::vector<int> loops;
+    for (int i : order) { if (is_loop(i)) { loops.push_back(i); } }
+    order.erase(std::remove_if(order.begin(), order.end(), is_loop), order.end());
+    order.insert(order.end(), loops.begin(), loops.end());
+}
+
 void ApplyGraveyardCastDependencyOrder(const GameState& state, const std::vector<Action>& acts,
                                        std::vector<int>& order)
 {
@@ -8646,6 +8656,7 @@ void ApplyPayableCastOrder(const GameState& state, const std::vector<Action>& ac
     ApplyConvokeArrivalDependencyOrder(acts, order);   // structural (Vampires item B)
     ApplyConvokeShortfallOrder(state, acts, order);    // structural (mana-clean gate, Vampires)
     ApplyGraveyardCastDependencyOrder(state, acts, order);   // structural (graveyard casts in the sequence)
+    ApplyBuybackLoopLastOrder(acts, order);                  // structural, very last (W1-9 S-LOOP)
 }
 
 void ApplyPayableCastOrderAt(const GameState& state, const std::vector<Action>& acts,
@@ -8658,6 +8669,7 @@ void ApplyPayableCastOrderAt(const GameState& state, const std::vector<Action>& 
     ApplyConvokeArrivalDependencyOrder(acts, order);   // structural (Vampires item B)
     ApplyConvokeShortfallOrder(state, acts, order);    // structural (mana-clean gate, Vampires)
     ApplyGraveyardCastDependencyOrder(state, acts, order);   // structural (graveyard casts in the sequence)
+    ApplyBuybackLoopLastOrder(acts, order);                  // structural, very last (W1-9 S-LOOP)
 }
 
 void ApplyCastOrderRangeLadder(const GameState& state, const std::vector<Action>& acts,

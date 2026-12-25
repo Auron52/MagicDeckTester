@@ -1684,6 +1684,8 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
         // Browbeat pre-ping variant (Action::browbeat_flip): the other opponent outcome -- ping first so the
         // opponent declines, or hold Cinder Pyromancer's response pings so it takes (BrowbeatFlipPrePings).
         if (a.browbeat_flip != 0) { tag += " (pre-ping: flip the opponent's take/decline)"; }
+        // W1-9 S-LOOP: the buyback token loop twin (Sprout Swarm) -- the cast, then free buyback casts while one body pays.
+        if (a.loop_count > 0) { tag += " (loop: up to " + std::to_string(a.loop_count) + " casts, free while one body pays)"; }
         // Evoke variant (Reveillark): same lesson -- the evoke and hard casts share a name.
         if (a.evoke) { tag += " (evoke)"; }
         // EMERGE (Decimator): one variant per victim, each a different bill -- name the victim.
@@ -2668,6 +2670,7 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
                      + (a.draw_target != 0 ? "|dt" + std::to_string(a.draw_target) : std::string())
                      + (a.evoke ? "|e" : "") + (a.free_cast ? "|f" : "")
                      + (a.browbeat_flip != 0 ? "|bb" + std::to_string(a.browbeat_flip) : std::string())
+                     + (a.loop_count != 0 ? "|lo" + std::to_string(a.loop_count) : std::string())   // W1-9 S-LOOP
                      + (a.emerge ? "|em" + std::to_string(a.soulfire_own_targets) : std::string())
                      + (a.remand_by.empty() ? "" : "|rm:" + a.remand_by.str())
                      + (a.remand_chain_by.empty() ? "" : "|rc:" + a.remand_chain_by.str())
@@ -2928,6 +2931,7 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
                  + (a.draw_target != 0 ? "|dt" + std::to_string(a.draw_target) : std::string())
                  // PITCH EVOKE: Fury evoked exiling X and exiling Y are different payloads.
                  + (a.browbeat_flip != 0 ? "|bb" + std::to_string(a.browbeat_flip) : std::string())
+                 + (a.loop_count != 0 ? "|lo" + std::to_string(a.loop_count) : std::string())   // W1-9 S-LOOP
                  + (a.pitch_name.empty() ? std::string() : "|px" + a.pitch_name.str())
                  + "|" + tgt;
         };
@@ -3811,6 +3815,8 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
             if (ac.twobrid_colored > 0)           { os << ", \"twobrid_colored\": " << ac.twobrid_colored; }
             // Browbeat pre-ping variant: the other opponent outcome (BrowbeatFlipPrePings).
             if (ac.browbeat_flip != 0)            { os << ", \"browbeat_flip\": " << static_cast<int>(ac.browbeat_flip); }
+            // W1-9 S-LOOP: the buyback token loop twin's total cast count.
+            if (ac.loop_count != 0)               { os << ", \"loop_count\": " << ac.loop_count; }
             // "Target player draws X" (Stroke of Genius): who draws -- the searched target player.
             {
                 const CardDefinition* dd = ac.def ? ac.def : CardDatabase::Instance().Lookup(ac.card_name);

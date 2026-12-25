@@ -479,6 +479,8 @@ MANIFEST = {
     "pod_mv_delta":          ("main_phase",           truthy),
     # Chord of Calling: X, the fetch target and the convoke tap counts all ride the CastFromHand
     # plan-variant axis (one variant per (target, X=MV) x convoke arm; #X#T#C signature keys).
+    # W1-9 Sprout Swarm: a NONCREATURE convoke spell's arms ride the same axis; its buyback cast's S-LOOP twin is the
+    # main_phase "loop" sub (Action::loop_count; TurnSolver's composer addSub), no new param.
     "convoke":               ("main_phase",           truthy),
     # W1-9 Whir of Invention: IMPROVISE's tap count rides the same CastFromHand variant axis (Action::convoke_other,
     # the free / free+attacking-artifact-creature arms), and the artifacts are named in the "improvise" play event.
@@ -1416,7 +1418,7 @@ INERT_PARAMS = {
     "undaunted": "Curtains' Call -- a static self cost reduction ({1} less per opponent, gamesetup::OpponentHeads()), no choice",
     "destroy_target_no_regenerate": "Pillage -- 'It can't be regenerated', a rules property (inert until the P9 regeneration shield), no choice",
     "tap_sac_destroy_land_nonbasic_only": "Wasteland -- 'nonbasic', a legality filter on tap_sac_destroy_land's searched target (main_phase), no choice of its own",
-    "kicker_is_buyback": "Shattering Pulse -- marks the kicker face as a buyback (the card returns to hand on resolution); WHETHER to pay it is kicker_cost's main_phase variant, no choice of its own",
+    "kicker_is_buyback": "Shattering Pulse -- marks the kicker face as a buyback (the card returns to hand on resolution); WHETHER to pay it is kicker_cost's main_phase variant, no choice of its own. W1-9 S-LOOP: with convoke + cast_creates_tokens (Sprout Swarm) the buyback cast also has a loop twin (Action::loop_count), the main_phase 'loop' sub-decision on the same CastFromHand variant axis",
     # P2 destroy all (2026-12-24).
     "destroy_all_cant_regenerate": "Wrath of God / Jokulhaups / Porphyry Nodes -- 'can't be regenerated', a fixed rider on the destroy (no choice); inert until P9's regeneration shield",
     # P20 opponent discard (control decks, 2026-12-24).
