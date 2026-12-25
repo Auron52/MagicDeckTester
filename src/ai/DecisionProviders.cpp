@@ -6666,9 +6666,11 @@ std::vector<std::vector<std::string>> DecisionProvider::SacTutorPutOptions(
     // ORDER (the provider's prerogative): the same immediate-drain score SacTutorPutList maximises, best
     // first, enumeration order among equals -- so a cutoff found early prunes the rest.
     std::stable_sort(cands.begin(), cands.end(), [](const Cand& x, const Cand& y) { return x.score > y.score; });
+    // NO CUT (no-greedy closure 2026-12-25): every class is offered. This loop used to stop at 128 entries ("the pin
+    // addresses ranks 0..127") -- a representation cut that made every later list unfindable at ANY budget. A menu
+    // wider than one ordinal's rank width is now decided in base-128 digits (DothUpkeepPutList, SpellEffects.h).
     for (const Cand& c : cands)
     {
-        if (static_cast<int>(out.size()) > kDothPinRankMask) { break; }   // the pin addresses ranks 0..127
         std::vector<std::string> lst;
         for (int a : c.seq) { lst.push_back(names[a]->card.m_name.str()); }
         out.push_back(std::move(lst));

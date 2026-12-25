@@ -689,3 +689,40 @@ TEST_CASE("P1b no-greedy: the extension is written by the shared post-apply writ
     TurnSolver::WritePostApplyStatePins(b, TurnSolver::Plan{});
     CHECK(b.scripted_trigger_ext == 12345);
 }
+
+TEST_CASE("P1b no-greedy: the Harbinger dig product is the full width^ordinals (the old 27 cap is a price now)")
+{
+    // Three Garruk's Harbingers that can attack and exactly five creature cards in the library: width 5, three
+    // ordinals, 125 tuples. Before the closure the product stopped at 25 (the largest power of 5 within 27): the
+    // third ordinal always took the provider's front. Now every tuple but the base's is a plan (no decision budget in
+    // a unit test, so the price is never read), and the first 25 codes keep their old values (third ordinal unpinned).
+    GameState s = PbBoard();
+    s.deck_has_combat_damage_dig = true;
+    s.players[0].library = Library();
+    const char* lib[] = { "Forest", "Thragtusk", "Questing Beast", "Forest", "Elder Gargaroth", "Trygon Predator",
+                          "Forest", "Garruk's Harbinger", "Forest" };
+    int n = 0;
+    for (const char* nm : lib) { s.players[0].library.push_back(PbCard(nm, 300 + n++)); }
+    PbPut(s, "Garruk's Harbinger", 7);
+    PbPut(s, "Garruk's Harbinger", 8);
+    PbPut(s, "Garruk's Harbinger", 9);
+    TurnSolver::Plan base;
+    base.land_decided = true;
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::SubdecisionAxesForTest(s, true, { base });
+    std::set<int> codes;
+    bool third_deep = false, third_only = false;
+    for (const TurnSolver::Plan& p : plans)
+    {
+        if (p.combat_dig_choice < 0) { continue; }
+        codes.insert(p.combat_dig_choice);
+        const int d0 = CombatDigRankAt(p.combat_dig_choice, 0);
+        const int d1 = CombatDigRankAt(p.combat_dig_choice, 1);
+        const int d2 = CombatDigRankAt(p.combat_dig_choice, 2);
+        if (d0 == 4 && d1 == 4 && d2 == 4) { third_deep = true; }
+        if (d0 == 0 && d1 == 0 && d2 == 3) { third_only = true; }
+        CHECK(d2 != 0);                                     // a third-ordinal 0 is left unpinned (the old codes)
+    }
+    CHECK(codes.size() == 124u);                            // 5^3, less the base's (0, 0, 0)
+    CHECK(third_deep);
+    CHECK(third_only);
+}

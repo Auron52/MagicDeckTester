@@ -13188,11 +13188,15 @@ Card* AIEngine::ChooseDiscard(GameState& state)
     // deviate from the scored line. Consume-and-clear on first shed, clamped -- byte-for-byte the
     // rollout's semantics (TurnSolver::SimulateEndAndStartNextTurn). Never inside a rollout: a
     // shared-engine playout saves/restores the pin and sheds heuristically, as it always has.
+    // No-greedy closure (2026-12-25): the pin is MULTI-DIGIT (DiscardPinPack, SpellEffects.h) -- this shed takes
+    // digit 0 and the rest shift down for the next shed of the same cleanup, re-asked against the shrunken hand,
+    // exactly as CleanupDiscardShed walks the same digits. A pin with no later digits shifts to -1: the old
+    // consume-and-clear, byte-identical.
     if (!m_in_rollout && m_discard_choice_pin >= 0)
     {
-        const std::size_t pick = std::min(static_cast<std::size_t>(m_discard_choice_pin),
+        const std::size_t pick = std::min(static_cast<std::size_t>(DiscardPinFirst(m_discard_choice_pin)),
                                           cand.size() - 1);
-        m_discard_choice_pin = -1;
+        m_discard_choice_pin = DiscardPinShift(m_discard_choice_pin);
         return &ap.hand[cand[pick]];
     }
 

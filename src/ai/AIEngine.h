@@ -151,6 +151,11 @@ public:
 
     // Returns a pointer to a card in the active player's hand to discard.
     Card* ChooseDiscard(GameState& state);
+    // The end of a cleanup that shed at least one card (GameEngine::CleanupStep): later digits of the searched
+    // discard pin that this cleanup did not reach are dropped, as the rollout clears scripted_discard_choice
+    // once CleanupDiscardShed consulted the rule (no-greedy closure, 2026-12-25). Never inside a rollout: a
+    // shared-engine playout runs with the pin saved and cleared.
+    void EndCleanupDiscard() { if (!m_in_rollout) { m_discard_choice_pin = -1; } }
 
     void SetLogger(GameLogger* logger) { m_logger = logger; }
 

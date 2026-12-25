@@ -610,3 +610,60 @@ TEST_CASE("P17 Porphyry Nodes (P2's destroy, wired here): the upkeep destroys th
         CHECK(cur.ord == 1);
     }
 }
+
+// ---- No-greedy closure (2026-12-25): the Defense of the Heart put menu has no 128-entry cut ---------------------------
+TEST_CASE("P17 no-greedy: a Defense of the Heart put menu past 128 entries is decided in digits, every list reachable")
+{
+    // Twelve distinct creature names, one copy each: the default menu is the provider's pick, the empty list, 12 single
+    // lists and 12 x 11 ordered pairs = 146 entries. SacTutorPutOptions used to stop at 128 and DothUpkeepPutList read
+    // one 7-bit ordinal: the last 18 lists were unfindable at any budget.
+    const char* names[12] = { "Diregraf Ghoul", "Undead Warchief", "Gray Merchant of Asphodel", "Lord of the Undead",
+                              "Death Baron", "Dread Wanderer", "Cemetery Reaper", "Fleshbag Marauder",
+                              "Merfolk Sovereign", "Silvergill Douser", "Tidal Warrior", "Seahunter" };
+    auto board = [&]
+    {
+        GameState s = BaseP17(0);
+        s.players[0].library = Library{};
+        for (int k = 0; k < 12; ++k) { s.players[0].library.push_back(PhP17(names[k], 3000 + k)); }
+        PutP17(s, "Defense of the Heart", 20);
+        for (int k = 0; k < 3; ++k) { PutP17(s, "Diregraf Ghoul", 100100 + k, 1); }   // the opponent's three creatures
+        return s;
+    };
+    const GameState s0 = board();
+    const std::vector<std::vector<std::string>> menu
+        = ResolveProvider(s0).SacTutorPutOptions(s0, 0, DefP17("Defense of the Heart").params, 2);
+    REQUIRE(menu.size() > static_cast<std::size_t>(kWellXDigitWidth));
+    CHECK(UpkeepSacTutorsOnBattlefield(s0) >= 2);        // the fan's liveness bound counts both digits
+    {
+        GameState t = board();
+        DothProbeScope probe;
+        PerformUpkeepSacTutor(t);
+        CHECK(probe.Read().n == 2);
+        CHECK(probe.Read().SizeAt(0) == 2);              // the high digit: block 0 (ranks 0..127) or block 1
+        CHECK(probe.Read().SizeAt(1) == kWellXDigitWidth);
+    }
+    // The LAST list: rank = 1 * 128 + (size - 129).
+    {
+        GameState t = board();
+        const int r[4] = { 1, static_cast<int>(menu.size()) - 1 - kWellXDigitWidth, 0, 0 };
+        t.scripted_doth_put = DothPinPack(2, r);
+        PerformUpkeepSacTutor(t);
+        REQUIRE_FALSE(menu.back().empty());
+        for (const std::string& nm : menu.back())
+        {
+            int on_bf = 0;
+            for (const Permanent& p : t.battlefield)
+            { if (p.controller_index == 0 && p.card.m_name.str() == nm) { ++on_bf; } }
+            CHECK(on_bf == 1);
+        }
+    }
+    // A menu of 128 or fewer entries stays ONE ordinal (byte-identical): eleven names -> 2 + 121 = 123 entries.
+    {
+        GameState t = board();
+        t.players[0].library = Library{};
+        for (int k = 0; k < 11; ++k) { t.players[0].library.push_back(PhP17(names[k], 3000 + k)); }
+        DothProbeScope probe;
+        PerformUpkeepSacTutor(t);
+        CHECK(probe.Read().n == 1);
+    }
+}
