@@ -1646,7 +1646,10 @@ bool CounterResolvesForExtras(const CardDefinition& d)
 {
     return d.params.draw > 0
         || d.params.delayed_draw_next_upkeep > 0                          // P25 Arcane Denial: "you draw" next upkeep
-        || d.params.delayed_target_controller_may_draw_next_upkeep > 0;   // ...and "its controller may draw up to two"
+        || d.params.delayed_target_controller_may_draw_next_upkeep > 0    // ...and "its controller may draw up to two"
+        || d.params.untap_lands_on_resolve > 0;   // P22 Rewind / Unwind: "untap up to four / three lands" (the duel-side
+                                                  // untap itself is DEFERRED to W3-r45's projection untaps; the C3 offer
+                                                  // is the rule: the counter still resolves against the target)
 }
 bool C3CounterOffered(CtrKind k, const CardDefinition* counter, const SpellFacts& f)
 {
