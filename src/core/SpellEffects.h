@@ -47185,13 +47185,25 @@ constexpr int kUpkeepReanimatePinBits     = 4;
 constexpr int kUpkeepReanimatePinMask     = (1 << kUpkeepReanimatePinBits) - 1;
 constexpr int kUpkeepReanimateDecline     = kUpkeepReanimatePinMask;   // the "you may" decline code
 constexpr int kUpkeepReanimateMaxRanks    = kUpkeepReanimatePinMask;   // ranks 0..14
-constexpr int kUpkeepReanimateMaxOrdinals = 3;   // the int16 pin holds 3 x 4 bits; a 4th+ copy takes its front
+// The int32 pin holds 7 x 4 bits (28; the sign bit keeps the -1 unpinned sentinel). Emeria is legendary (at most two
+// sources at one upkeep: the one in play plus a fresh drop before the legend rule), so 7 matters only for Curse of
+// Misfortunes, whose ordinals follow Emeria's: four Misfortunes on one player, or more across 2HG heads, are each
+// searched (2d review finding 3: at 3 ordinals a 4th trigger took the playout's answer inside the search window). An
+// 8th+ simultaneous trigger would still take the unpinned answer: it needs eight Misfortunes on the battlefield (a
+// Misfortunes never fetches a Misfortunes, and the pool holds none beyond the decklist's copies).
+constexpr int kUpkeepReanimateMaxOrdinals = 7;
+static_assert(kUpkeepReanimatePinBits * kUpkeepReanimateMaxOrdinals <= 31, "the upkeep reanimate pin is an int32");
+inline constexpr std::array<int, kUpkeepReanimateMaxOrdinals> kUpkeepReanimateOnes = [] {
+    std::array<int, kUpkeepReanimateMaxOrdinals> a{};
+    for (int& v : a) { v = 1; }
+    return a;
+}();
 
 struct UpkeepReanimatePickProbe
 {
     int n = 0;
-    int size[kUpkeepReanimateMaxOrdinals] = { 1, 1, 1 };
-    bool may[kUpkeepReanimateMaxOrdinals] = { false, false, false };
+    std::array<int, kUpkeepReanimateMaxOrdinals>  size = kUpkeepReanimateOnes;
+    std::array<bool, kUpkeepReanimateMaxOrdinals> may{};
 };
 inline thread_local UpkeepReanimatePickProbe* t_upkeep_reanimate_pick_probe = nullptr;
 
@@ -47334,8 +47346,8 @@ inline void PerformUpkeepGyReanimate(GameState& state, const UpkeepGyReanimateSn
 // search crosses into that upkeep and at the executor's crossing node (ChooseRealCrossingReanimate). Every key, fold and
 // plan site that carries the Emeria pin therefore carries this one. Misfortunes' ordinals FOLLOW Emeria's (`ordinal_base`
 // = Emeria's trigger count this upkeep; both resolvers read the one pin, Emeria first), so a deck holding both is one
-// odometer: the field is shared, never overloaded. A trigger past kUpkeepReanimateMaxOrdinals (a 4th simultaneous
-// Misfortunes) takes the unpinned answer -- Emeria's pin-width cap, PROVISIONAL. Unpinned (-1) = the provider's playout
+// odometer: the field is shared, never overloaded. A trigger past kUpkeepReanimateMaxOrdinals (7: an 8th simultaneous
+// Misfortunes, unreachable with the list's copies) would take the unpinned answer. Unpinned (-1) = the provider's playout
 // policy (CurseTutorPlayoutDeclines ? decline : the menu's front), the permitted policy beyond the horizon.
 //
 // THE SAME-UPKEEP ORDER FOLD (MTG_CURSE_TUTOR_FOLDS, DEFAULT ON; =0 is a measurement arm; a SOUND identity fold, run only

@@ -78,15 +78,18 @@ Free turns: both wipes in `DeckMayLockOpponent`. Land drop after a wipe: `deck_h
   Utopia Sprawl is 45 ONLY while a land wipe is in hand; otherwise it keeps Generic's ramp tier 5 (cast first onto an
   untapped Forest, so its colour fixes this main's Curses / Bolt). Open alternative for the USER: Jokulhaups FIRST
   (order-neutral vs the Curses / Bolt, which survive / are paid from its float) would let Sprawl keep tier 5 always.
-* Curse of Misfortunes: a 4th SIMULTANEOUS trigger (four Misfortunes in play) takes the menu's front (fetch) -- the
-  Emeria pin holds three ordinals (int16, 4 bits each); "search, find nothing, shuffle" (CR 701.19b) is not offered,
-  decline is (engine tutor_optional convention).
+* Curse of Misfortunes: "search, find nothing, shuffle" (CR 701.19b) is not offered, decline is (engine
+  tutor_optional convention). (The 4th-simultaneous-trigger item is FIXED, int-a3: the shared Emeria pin is an int32
+  with 7 ordinals, so every trigger is searched -- 2d review finding 3.)
 * Curse of Bloodletting: a Bloodletting cast earlier in the SAME plan as a Bolt is not credited by the plan-level
   lethal projection (the board multiplier cannot see it); rollouts apply the real doubling, so only the greedy ordering
   under-ranks it. Damage sites this pool never reaches (other decks' burn) do not scale. 2HG combat damage takes the
   attacker's best head (the engine does not model which head is attacked; Birds has 0 power).
 * 2HG Bolt head fold in CursesProvider (FoldsBurnHeadsByDamageMultiplier, under MTG_CURSES_PRUNE): only the head with
   more Bloodlettings (head 1 on a tie) -- an identity on a tie, a dominance otherwise (proof at the definition).
+  Since int-a3 (2d review finding 1) it folds the ENUMERATION list only (the cast-time legality list keeps both
+  heads) and is off while a Bloodletting in hand, or a tutor / transmute with one in the library, could change a
+  head's multiplier within the turn.
 * Toxic Deluge: CursesProvider opts in only while an opponent creature is on the battlefield.
 * Self-curse prune and Brainspoil own-creature prune: ON in CursesProvider (MTG_CURSES_PRUNE, default on), off in
   human / unpruned play.

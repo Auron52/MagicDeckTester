@@ -118220,7 +118220,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                         {
                             if (inherited >= 0 ? packed == inherited : packed == 0) { continue; }
                             TurnSolver::Plan v = p;
-                            v.upkeep_gy_reanimate_choice = static_cast<std::int16_t>(packed);
+                            v.upkeep_gy_reanimate_choice = static_cast<std::int32_t>(packed);
                             extra.push_back(std::move(v));
                         }
                     }
@@ -123603,7 +123603,7 @@ static void PlanDomCensus(const std::vector<TurnSolver::Plan>& all)
             add(pl.etbcounter_choice); add(pl.sweep_choice); add(pl.le_fire_choice);
             add(pl.saga_target_choice); add(pl.saga_ch1_choice); add(pl.dig_choice);
             add(pl.grace_choice); add(pl.athreos_coin_choice);
-            add(pl.upkeep_gy_reanimate_choice);   // Emeria: in padding, so the size pin cannot catch it
+            add(pl.upkeep_gy_reanimate_choice);   // Emeria / Misfortunes: in padding, so the size pin cannot catch it
             add(pl.upkeep_tutor_choice);
             add(static_cast<bool>(pl.upkeep_responses));
             if (pl.upkeep_responses) { adds(std::to_string(UpkeepResponseScriptKeyOf(*pl.upkeep_responses))); }
@@ -139927,7 +139927,7 @@ public:
         if (stut_) { sx.scripted_suspend_tutor = static_cast<std::int16_t>(StutPack(kSuspendTutorPinOrdinals)); }
         if (land_) { sx.scripted_upkeep_land_search = LandPack(); }
         if (grace_) { sx.scripted_grace_choice = static_cast<std::int16_t>(GracePack()); }
-        if (emeria_) { sx.scripted_upkeep_gy_reanimate = static_cast<std::int16_t>(EmeriaPack()); }
+        if (emeria_) { sx.scripted_upkeep_gy_reanimate = static_cast<std::int32_t>(EmeriaPack()); }
         // The crossing's pin covers every ordinal (unexplored ones at rank 0 = the provider's pick, which IS the
         // branch being scored), so nothing in it resolves uncovered.
         if (doth_) { sx.scripted_doth_put = DothPinPack(kDothPinMaxOrd, ranks_); }
@@ -139998,7 +139998,7 @@ public:
         if (StutPin() != -2) { p.suspend_tutor_choice = static_cast<std::int16_t>(StutPin()); }
         if (LandPin() != -2) { p.upkeep_land_search_choice = LandPin(); }
         if (GracePin() != -2) { p.grace_choice = GracePin(); }
-        if (EmeriaPin() != -2) { p.upkeep_gy_reanimate_choice = static_cast<std::int16_t>(EmeriaPin()); }
+        if (EmeriaPin() != -2) { p.upkeep_gy_reanimate_choice = static_cast<std::int32_t>(EmeriaPin()); }
         if (!dredge_current_.empty()) { p.next_draw_dredge_pins = dredge_current_; }
         if (KlothysPin() != -2) { p.next_klothys_choice = KlothysPin(); }
         if (KeranosPin() != -2) { p.next_keranos_choice = KeranosPin(); }
@@ -140025,7 +140025,7 @@ public:
         if (miracle_pin != -2) { sx.scripted_miracle_choice = static_cast<std::int8_t>(miracle_pin); }
         if (stut_pin != -2) { sx.scripted_suspend_tutor = static_cast<std::int16_t>(stut_pin); }
         if (grace_pin != -2) { sx.scripted_grace_choice = static_cast<std::int16_t>(grace_pin); }
-        if (emeria_pin != -2) { sx.scripted_upkeep_gy_reanimate = static_cast<std::int16_t>(emeria_pin); }
+        if (emeria_pin != -2) { sx.scripted_upkeep_gy_reanimate = static_cast<std::int32_t>(emeria_pin); }
         if (land_pin != -2) { sx.scripted_upkeep_land_search = land_pin; }
         if (!dredge_pins.empty()) { sx.scripted_boundary_dredge = dredge_pins; }
         if (klothys_pin != -2) { sx.scripted_boundary_klothys = klothys_pin; }
@@ -140215,8 +140215,8 @@ private:
     bool             emeria_ = false;
     int              e_nobs_ = 0;
     int              e_ranks_[kUpkeepReanimateMaxOrdinals] = {};
-    int              e_sizes_[kUpkeepReanimateMaxOrdinals] = { 1, 1, 1 };
-    bool             e_may_[kUpkeepReanimateMaxOrdinals] = {};
+    std::array<int, kUpkeepReanimateMaxOrdinals>  e_sizes_ = kUpkeepReanimateOnes;
+    std::array<bool, kUpkeepReanimateMaxOrdinals> e_may_{};
     int              c0_      = 0;                    // ordinals the state's pin already covers (kept fixed)
     int              nobs_    = 0;                    // ordinals the last crossing resolved
     int              ranks_[kDothPinMaxOrd] = {};
@@ -140808,7 +140808,7 @@ std::pair<int, int> TurnSolver::ChooseRealCrossingReanimate(GameState& state, in
         chosen = best;
     }
     if (chosen.first != -2) { state.scripted_grace_choice = static_cast<std::int16_t>(chosen.first); }
-    if (chosen.second != -2) { state.scripted_upkeep_gy_reanimate = static_cast<std::int16_t>(chosen.second); }
+    if (chosen.second != -2) { state.scripted_upkeep_gy_reanimate = static_cast<std::int32_t>(chosen.second); }
     return chosen;
 }
 // THE EXECUTOR'S CROSSING NODE for morph's opponent-end-step flip (the ChooseRealCrossingFetch shape): the committed
@@ -143358,7 +143358,7 @@ static void StampBoundaryPins(TurnSolver::Plan& p, const TurnSolver::SearchLine&
     if (tail.boundary_stut != -2) { p.suspend_tutor_choice = static_cast<std::int16_t>(tail.boundary_stut); }
     if (tail.boundary_grace != -2) { p.grace_choice = tail.boundary_grace; }
     if (tail.boundary_emeria != -2)
-    { p.upkeep_gy_reanimate_choice = static_cast<std::int16_t>(tail.boundary_emeria); }
+    { p.upkeep_gy_reanimate_choice = static_cast<std::int32_t>(tail.boundary_emeria); }
     if (tail.boundary_land != -2) { p.upkeep_land_search_choice = tail.boundary_land; }
     if (tail.boundary_klothys != -2) { p.next_klothys_choice = tail.boundary_klothys; }
     if (tail.boundary_keranos != -2) { p.next_keranos_choice = tail.boundary_keranos; }
@@ -153861,7 +153861,7 @@ static void RecordBoundaryChoice(TurnSolver::Plan& p, const BoundaryChoice& bc)
     if (bc.miracle != -2) { p.miracle_choice = static_cast<std::int8_t>(bc.miracle); }
     if (bc.stut != -2) { p.suspend_tutor_choice = static_cast<std::int16_t>(bc.stut); }
     if (bc.grace != -2) { p.grace_choice = bc.grace; }
-    if (bc.emeria != -2) { p.upkeep_gy_reanimate_choice = static_cast<std::int16_t>(bc.emeria); }
+    if (bc.emeria != -2) { p.upkeep_gy_reanimate_choice = static_cast<std::int32_t>(bc.emeria); }
     if (bc.land != -2) { p.upkeep_land_search_choice = bc.land; }
     if (!bc.dredge.empty()) { p.next_draw_dredge_pins = bc.dredge; }
     if (bc.klothys != -2) { p.next_klothys_choice = bc.klothys; }

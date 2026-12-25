@@ -2005,6 +2005,9 @@ public:
         // axis on the plan of the turn that crossed; written write-when-set by WritePostApplyStatePins. In the
         // int16 hole after next_draw_dredge_choice (sizeof(Plan) unchanged).
         std::int16_t eot_face_up_choice = -1;
+        // The EMERIA / CURSE OF MISFORTUNES UPKEEP PIN (documented below, beside looktake_choice), an int32_t in the
+        // 4-byte hole after eot_face_up_choice (sizeof(Plan) unchanged, gdb ptype /o 2026-12-25).
+        std::int32_t upkeep_gy_reanimate_choice = -1;
         // Maze's End I3: the CROSSING LAND PUTS pin (Manabond's end-step yes/no + each dumped land's as-enters
         // choice, then Burgeoning's which-land per trigger), recorded where the turn's line crossed the boundary
         // (BoundaryFan's crossing-land digit) -> GameState::scripted_crossing_lands. -1 = none recorded.
@@ -2251,9 +2254,9 @@ public:
         // at the trigger's own resolution (out-of-range ranks clamp to the last option, duplicate-not-
         // whiff) or kUpkeepReanimateDecline ("you may"). Decided in this turn's main phase, consumed at
         // the NEXT upkeep, so it rides GameState::scripted_upkeep_gy_reanimate (the Search for Tomorrow
-        // upkeep_land_search_choice shape). An int16_t in the 3-byte hole after horizon_leaf (gdb
-        // ptype /o: no size change); folded into the census Xaxes key by hand.
-        std::int16_t upkeep_gy_reanimate_choice = -1;
+        // upkeep_land_search_choice shape). DECLARED after eot_face_up_choice (above): an int32_t since
+        // 2026-12-25 (Curse of Misfortunes shares it; 7 ordinals x 4 bits), in the 4-byte hole there (gdb
+        // ptype /o: sizeof(Plan) unchanged); folded into the census Xaxes key by hand.
         // Next upkeep's paid tutor-to-top choice: 0 hold, positive index into the
         // live payable source/target menu. The boundary fan chooses it before draw.
         std::int16_t upkeep_tutor_choice = -1;

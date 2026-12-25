@@ -3584,7 +3584,7 @@ void AIEngine::DecideCrossingFetch(GameState& state)
     }
     if (reanim.second != -2)
     {
-        state.scripted_upkeep_gy_reanimate = static_cast<std::int16_t>(reanim.second);
+        state.scripted_upkeep_gy_reanimate = static_cast<std::int32_t>(reanim.second);
         if (reanim.second != 0) { ClearCommittedContinuation(); }
     }
     const int land_pin = TurnSolver::ChooseRealCrossingLand(view, m_lookahead_depth, m_max_turns, &budget,

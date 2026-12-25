@@ -2063,6 +2063,11 @@ struct GameState
     // each trigger reads ordinal 0 and shifts the rest down; MTG_LACKEY_PIN_FOLD spends whatever is left at
     // the end of combat damage.
     int                      scripted_cheat_choice = -1;
+    // The EMERIA / CURSE OF MISFORTUNES UPKEEP PIN (documented above, beside deck_has_upkeep_reanimate): packed
+    // per trigger ordinal, kUpkeepReanimatePinBits each, up to kUpkeepReanimateMaxOrdinals (7 -> 28 bits; the
+    // sign bit keeps the -1 unpinned sentinel). In the 4-byte hole after scripted_cheat_choice (gdb ptype /o,
+    // 2026-12-25: sizeof(GameState) unchanged).
+    std::int32_t             scripted_upkeep_gy_reanimate = -1;
     // Wanderwine Prophets: one resolution-time sacrifice rank per combat-damage
     // trigger this turn. -2 declines, -1 uses the front legal Merfolk; nonnegative
     // ranks select a legal permanent after earlier triggers have resolved.
@@ -2393,10 +2398,11 @@ struct GameState
     // and consumed + cleared by the NEXT turn's upkeep (PerformUpkeepGyReanimate) -- so, like
     // scripted_upkeep_land_search, it must SURVIVE the turn boundary and is never cleared with the
     // per-turn pins. FUTURE-DETERMINING: folded value-gated in dominance::Build() and BuildDedupKey's
-    // pending pins. An int16_t in the 4-byte hole after m_discard_protect (gdb ptype /o, 2026-10-27).
-    std::int16_t             scripted_upkeep_gy_reanimate = -1;
-    // ...and an UPKEEP GRAVEYARD REANIMATOR in the deck (CardParams::upkeep_gy_reanimate, Emeria), same
-    // hole: gates PerformUpkeepGyReanimate's walk at both upkeep sites and the plan axis's consumer
+    // pending pins. DECLARED beside scripted_cheat_choice (below): an int32_t since 2026-12-25 (Curse of
+    // Misfortunes shares this pin, kUpkeepReanimateMaxOrdinals = 7 x 4 bits), moved into the 4-byte hole after
+    // scripted_cheat_choice so sizeof(GameState) is unchanged (gdb ptype /o).
+    // An UPKEEP GRAVEYARD REANIMATOR in the deck (CardParams::upkeep_gy_reanimate, Emeria), in the 4-byte
+    // hole after m_discard_protect: gates PerformUpkeepGyReanimate's walk at both upkeep sites and the plan axis's consumer
     // scan, so a clear bit PROVES both find nothing. DEFAULT TRUE (an unstamped GameState -- the
     // scenario harness -- keeps the walks). A deck constant: never folded.
     bool                     deck_has_upkeep_reanimate    = true;

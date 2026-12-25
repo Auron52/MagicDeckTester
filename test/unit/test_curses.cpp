@@ -693,7 +693,7 @@ TEST_CASE("Misfortunes fold soundness: fetching {A,B} in either order reaches th
 TEST_CASE("Misfortunes in the rollout: the upkeep pin is consumed at our next upkeep and the Curse is put")
 {
     GameState s = MisBoard(1);
-    s.scripted_upkeep_gy_reanimate = static_cast<std::int16_t>(Pin1(3));   // Death's Hold
+    s.scripted_upkeep_gy_reanimate = static_cast<std::int32_t>(Pin1(3));   // Death's Hold
     REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(s));
     CHECK(s.scripted_upkeep_gy_reanimate == -1);
     CHECK(CursesOn(s, 1) == std::vector<std::string>{ "Curse of Death's Hold", "Curse of Misfortunes" });
@@ -708,6 +708,42 @@ TEST_CASE("Misfortunes boundary fan: one crossing per legal name + decline, the 
     CHECK((pins.back() & kUpkeepReanimatePinMask) == kUpkeepReanimateDecline);
     GameState covered = board; covered.scripted_upkeep_gy_reanimate = 1;
     CHECK(TurnSolver::UpkeepPickBoundaryPinsForTest(covered) == std::vector<int>{ -1 });
+}
+
+// 2d review finding 3 (NO-GREEDY): the 4th simultaneous Misfortunes trigger is searched, not collapsed to the playout's
+// answer. Two Misfortunes per 2HG head (ordinals 0,1 on head 1; 2,3 on head 2): ordinal 3's code is honoured (names
+// after ordinal 2's pick under the order fold, or decline), and the boundary fan gives it a digit.
+TEST_CASE("Misfortunes: a 4th simultaneous trigger is searched (int32 pin, 7 ordinals)")
+{
+    HeadsScope heads(2);
+    auto board = [] {
+        GameState s = MisBoard(2, 1); s.players[1].life = 30;
+        s.battlefield.push_back(Curse("Curse of Misfortunes", 12, 2));
+        s.battlefield.push_back(Curse("Curse of Misfortunes", 13, 2));
+        return s;
+    };
+    auto run = [&](int pin) { GameState s = board(); PerformUpkeepCurseTutor(s, SnapshotUpkeepCurseTutor(s), pin, 0); return s; };
+    const int sh3 = 3 * kUpkeepReanimatePinBits;
+    const auto r0 = CursesOn(run(0), 2), r1 = CursesOn(run(1 << sh3), 2), rd = CursesOn(run(kUpkeepReanimateDecline << sh3), 2);
+    CHECK(r0.size() == 4);
+    CHECK(r1.size() == 4);
+    CHECK(r0 != r1);                     // ordinal 3's rank is read (it was the front whatever the pin)
+    CHECK(rd.size() == 3);               // ordinal 3 declines: no fetch
+    CHECK(std::find(r1.begin(), r1.end(), "Curse of Death's Hold") != r1.end());
+    // All four decline (0xFFFF) is a real pin, not the -1 unpinned sentinel.
+    const GameState none = run(0xFFFF);
+    CHECK(CursesOn(none, 1).size() == 2);
+    CHECK(CursesOn(none, 2).size() == 2);
+    CHECK(CursesOn(run(-1), 2).size() == 4);
+    // The boundary fan explores ordinal 3: some crossing records each of rank 0, a later rank and the decline there.
+    std::set<int> ord3;
+    for (int p : TurnSolver::UpkeepPickBoundaryPinsForTest(board()))
+    { if (p >= 0) { ord3.insert((p >> sh3) & kUpkeepReanimatePinMask); } }
+    CHECK(ord3.count(0) == 1);
+    CHECK(ord3.count(1) == 1);
+    CHECK(ord3.count(kUpkeepReanimateDecline) == 1);
+    static_assert(sizeof(GameState::scripted_upkeep_gy_reanimate) == 4);
+    static_assert(sizeof(TurnSolver::Plan::upkeep_gy_reanimate_choice) == 4);
 }
 
 TEST_CASE("Misfortunes 2HG: it fetches onto the head it enchants, testing that head's names only")
