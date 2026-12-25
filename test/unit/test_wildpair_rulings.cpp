@@ -9,6 +9,9 @@
 //  (a) Iona: "For Iona I don't think we need to search her colour. You can choose the best one against the opponent based
 //      on cards in their deck and call it a day." / "If that locks them fully, then it is a true lock." --
 //      opponentdeck::OpponentCastBlockPickColor / CountHandSidesUnderBlock, freeturn::HeadLocked / FreeTurnMayFollow.
+//  Q3 storage: "we should try to prevent the need to tap other storage lands or Lotus Blooms etc. even if that costs us
+//      additional counters. We should not pick a few counters from here a few from there." --
+//      WildPairProvider::StorageFitCountsEveryBankedSource (MTG_WILDPAIR_STORAGE_FEWEST_BANKED, default ON).
 #include <doctest/doctest.h>
 
 #include "ai/DecisionProviders.h"
@@ -20,6 +23,7 @@
 #include "core/FreeTurns.h"
 #include "core/OpponentDeck.h"
 #include "runner/GoldFishRunner.h"
+#include "ai/ManaPayment.h"
 
 #include <string>
 #include <vector>
@@ -338,4 +342,32 @@ TEST_CASE("Wild Pair (a): Iona alone gives a deck the free-turn lock trait")
     CHECK_FALSE(GoldFishRunner::DeckMayLockOpponent(deck));
     deck.mainboard.push_back(DwR("Iona, Shield of Emeria").card);
     CHECK(GoldFishRunner::DeckMayLockOpponent(deck));
+}
+
+// ---- Q3 STORAGE SELECTION ---------------------------------------------------------------------------------------------
+TEST_CASE("Wild Pair Q3: one storage land pays the whole bill rather than a depletion counter plus a storage counter")
+{
+    LoadWpR();
+    WildPairProvider wp;
+    REQUIRE(wp.StorageFitCountsEveryBankedSource());
+    REQUIRE(wp.StorageActivationAmount(FreshWR()) == StorageAmount::PlanExact);
+    GameState s = FreshWR();
+    s.m_provider = &wp;
+    const int trees = PutWR(s, "Hollow Trees", 40, /*fresh=*/false);
+    s.battlefield[static_cast<std::size_t>(trees)].storage_counters = 3;
+    const int lot = PutWR(s, "Hickory Woodlot", 41, false);
+    s.battlefield[static_cast<std::size_t>(lot)].counters.Add(Counter::Type::Depletion, 2);
+    ManaCost bill;
+    bill.generic = 2;
+    bill.green = 1;
+    REQUIRE(TapForCostShared(s, bill, /*for_creature=*/false, nullptr, /*honor_legacy_cco=*/true));
+    // Whatever the greedy tapped first, the refit's first term (banked sources tapped) keeps the Woodlot out of it.
+    const Permanent& t = s.battlefield[static_cast<std::size_t>(trees)];
+    const Permanent& w = s.battlefield[static_cast<std::size_t>(lot)];
+    CHECK(t.tapped);
+    CHECK(t.storage_counters == 0);
+    CHECK_FALSE(w.tapped);
+    int dep = 0;
+    for (const Counter& c : w.counters) { if (c.type == Counter::Type::Depletion) { dep = c.count; } }
+    CHECK(dep == 2);
 }
