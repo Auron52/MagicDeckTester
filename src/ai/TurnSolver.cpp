@@ -144596,7 +144596,19 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
     // CANONICAL GO-OFF SEED (see WinlessSeedWins). Not a bound -- an execution. If the deck's own
     // go-off machinery kills from here, this turn IS the node's earliest win (a this-turn win is
     // the minimum), so the plan space below cannot improve on it and is skipped outright.
-    if (seed_scope && winlesscert::SeedOn() && winlesscert::Enabled())
+    // NOT AT AN OWNED NATIVE PRIORITY WINDOW (NativeMainPriorityRequired: an owned stack or a pending
+    // miracle in a main). Every seed is a plan WITHOUT main_preparation, and no such plan exists there:
+    // the window's only completions are MainPreparationPlans' preparation scripts (this node lists no
+    // bare pass there either, IdlePassMissing below). Applied anyway, the null seed resolved the pending
+    // stack through the plan apply's legacy drain, and the executor, replaying the same bare plan, idled
+    // the main and let the phase-exit drain resolve it -- a route outside the native window. The
+    // Cantrips OLD forecast oracle caught it (Opt paid with a lethal Guttersnipe trigger on the stack,
+    // pre-combat, unbudgeted: the original selected the bare seed, the singleton shortcut the
+    // preparation). Nothing becomes unfindable: the enumeration below lists the preparation endpoint
+    // that kills (MainPreparationPlans' terminal plan, wins_this_turn), so the same this-turn win is
+    // found through the window. It restricts the seed wherever the seed runs (seed_scope), at every
+    // budget; no budgeted search runs a seed for it to restrict elsewhere.
+    if (seed_scope && winlesscert::SeedOn() && winlesscert::Enabled() && !NativeMainPriorityRequired(state))
     {
         const bool at_edge = (state.turn_number >= cutoff);
         if (winlesscert::StatsOn())
@@ -152878,7 +152890,9 @@ TurnSolver::EarliestWinReport TurnSolver::EnumerateEarliestWins(const GameState&
     // apply, never a phantom win). An observed kill is therefore the exact label, and the whole
     // ladder -- including EnumeratePlansWithLand itself, which explodes on the same infinite-mana
     // boards the seeds resolve -- is skipped.
-    const bool lgoff = earliest_only && winlesscert::LabelGoffOn();
+    // Not at an owned native priority window: a seed is a bare plan, outside that window's preparation
+    // scripts (see the FSLineWin seed). The ladder below finds the same this-turn kill through the window.
+    const bool lgoff = earliest_only && winlesscert::LabelGoffOn() && !NativeMainPriorityRequired(state);
     if (lgoff)
     {
         winlesscert::g_lgoff_roots.fetch_add(1, std::memory_order_relaxed);
