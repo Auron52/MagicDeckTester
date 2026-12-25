@@ -365,3 +365,41 @@ TEST_CASE("W0-5 Supreme Verdict's E55 check: destroy-all files a stolen creature
     CHECK_FALSE(W5InZone(s.players[0].graveyard, 100042));
     CHECK_FALSE(W5InZone(s.players[1].graveyard, GameState::kFirstOppSpawnNumber));   // a spawn is a token
 }
+
+TEST_CASE("W0-5 a Karn deck's side zone is dealt: DeckWishesFromSideboard reads the -2 loyalty wish")
+{
+    // Before W0-5 the deal was gated on the SPELL wish's param alone (wish_from_sideboard), so a deck whose only wish is
+    // Karn, the Great Creator (Confusion, Artifact Destruction) had an EMPTY Player::sideboard in every real game and the
+    // -2 could only decline or take an exiled artifact. Fails without the GoldFishRunner change.
+    Decklist deck;
+    deck.mainboard.push_back(W5Card("Karn, the Great Creator", 1));
+    deck.mainboard.push_back(W5Card("Mountain", 2));
+    deck.sideboard.push_back(W5Card(kFurnace, 61));
+    deck.sideboard.push_back(W5Card("Ancient Den", 62));
+    CHECK(GoldFishRunner::DeckWishesFromSideboard(deck));
+    GameState s = W5Board();
+    GoldFishRunner::DealWishPool(s, deck);
+    REQUIRE(s.players[0].sideboard.size() == 2);
+    CHECK(s.players[0].sideboard[0].m_number == 200000);   // the wish pool's own number base (DealWishPool)
+    const std::vector<std::string> pins = KarnWishPins(s, 0);
+    CHECK(W5Has(pins, kFurnace));
+    CHECK(W5Has(pins, "Ancient Den"));
+
+    // No wish in the main deck: the side zone stays undealt (every existing wishless deck is byte-identical).
+    Decklist plain;
+    plain.mainboard.push_back(W5Card("Mountain", 1));
+    plain.sideboard.push_back(W5Card(kFurnace, 61));
+    CHECK_FALSE(GoldFishRunner::DeckWishesFromSideboard(plain));
+    GameState p = W5Board();
+    GoldFishRunner::DealWishPool(p, plain);
+    CHECK(p.players[0].sideboard.empty());
+
+    // Karn in the SIDEBOARD only is no wish (it could never be activated), and Karn with no sideboard deals nothing.
+    Decklist side_karn;
+    side_karn.mainboard.push_back(W5Card("Mountain", 1));
+    side_karn.sideboard.push_back(W5Card("Karn, the Great Creator", 61));
+    CHECK_FALSE(GoldFishRunner::DeckWishesFromSideboard(side_karn));
+    Decklist no_side;
+    no_side.mainboard.push_back(W5Card("Karn, the Great Creator", 1));
+    CHECK_FALSE(GoldFishRunner::DeckWishesFromSideboard(no_side));
+}

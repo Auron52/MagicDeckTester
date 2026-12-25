@@ -617,13 +617,28 @@ int GoldFishRunner::DeckVialTargetMv(const Decklist& deck)
     return best_mv;
 }
 
+// W0-5: a LOYALTY wish -- P16 Karn, the Great Creator's -2 (wish_artifact_or_own_exile: "reveal an artifact card you own
+// from outside the game ..."). KarnWishPins reads Player::sideboard, which only DealWishPool fills, and the deal was gated
+// on the SPELL wish's param alone, so a deck whose only wish is Karn (Confusion; Artifact Destruction) had an empty side
+// zone in every real game: the -2 offered the decline and its exile pins and never a sideboard card (USER AD-1 / Q-B5-2
+// default (a), "the toolbox"). The P16 unit tests filled the zone by hand, so nothing caught it. The whole sideboard is
+// dealt (KarnWishPins filters by the Artifact type at the pin), the same conservative "reachable" reading the other
+// DeckWishesFromSideboard consumers (the lock trait, the life-reader stamps) already take for a type-restricted spell wish.
+static bool DefWishesFromSideboard(const CardDefinition& def)
+{
+    if (def.params.wish_from_sideboard) { return true; }
+    for (const CardParams::LoyaltyAbilityParam& ab : def.params.loyalty_abilities)
+    { if (ab.effect == "wish_artifact_or_own_exile") { return true; } }
+    return false;
+}
+
 bool GoldFishRunner::DeckWishesFromSideboard(const Decklist& deck)
 {
     if (deck.sideboard.empty()) { return false; }
     for (const Card& c : deck.mainboard)
     {
         const CardDefinition* def = CardDatabase::Instance().LookupCached(c);
-        if (def && def->params.wish_from_sideboard) { return true; }
+        if (def && DefWishesFromSideboard(*def)) { return true; }
     }
     return false;
 }
