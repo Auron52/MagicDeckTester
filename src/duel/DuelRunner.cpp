@@ -3478,6 +3478,40 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
                 else { fa.turns = PlayForecast(*Y.cfg, *Y.ai, std::move(alt), turns, seed, abandon_units, sample); }
                 fc.alt.push_back(std::move(fa));
             }
+            // W3-LDF: LAND COUNTERFACTUALS (DuelChannel.h ForecastRemovalAlt). Y's nontoken lands on the starting
+            // board, and a maker that plays this same forecast (same frozen state, engine copy, seed and sample) without
+            // a lookahead line's removed set. Always lazy: the set is the line's, never known here. A copy of the
+            // frozen state and of the engine is the whole cost when no line removes a land.
+            for (const Permanent& p : st0.battlefield)
+            {
+                if (p.controller_index == 0 && p.card.IsLand() && !p.is_token)
+                { fc.start_lands.push_back(kProjBase + p.card.m_number); }
+            }
+            if (!fc.start_lands.empty())
+            {
+                if (!yai) { yai = std::make_shared<const AIEngine>(*Y.ai); }
+                auto base_st = std::make_shared<const GameState>(st0);
+                const SideConfig* ycfg = Y.cfg;
+                auto ra = std::make_shared<ForecastRemovalAlt>();
+                ra->make = [ycfg, yai, base_st, turns, seed, abandon_units, gi, lazy_cpu_us, sample]
+                           (const std::vector<ForecastRemoval>& removed)
+                {
+                    GameState alt = *base_st;
+                    ApplyForecastRemovals(alt, removed);
+                    std::vector<ForecastTurn> out;
+                    PooledThread t;
+                    t.Run([&]
+                    {
+                        const long long l0 = ThisThreadCpuUs();
+                        PrepareForecastThread(*ycfg, gi);
+                        out = PlayForecast(*ycfg, *yai, std::move(alt), turns, seed, abandon_units, sample);
+                        TurnSolver::ClearPerGameCaches();
+                        if (lazy_cpu_us != nullptr) { *lazy_cpu_us += ThisThreadCpuUs() - l0; }
+                    });
+                    return out;
+                };
+                fc.removal = std::move(ra);
+            }
         }
         TurnSolver::ClearPerGameCaches();
         cpu_us = ThisThreadCpuUs() - c0;

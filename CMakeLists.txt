@@ -166,6 +166,7 @@ add_library(mtg-core STATIC
     src/duel/DuelDpe.cpp
     src/duel/DuelWire.cpp
     src/duel/DuelProc.cpp
+    src/duel/DuelLandForecast.cpp   # W3-LDF
     # Duel providers (docs/design/duel-provider.md B.1): the shared DuelBase + one class per deck
     src/ai/duel/AccomplishedAlchemistDuel.cpp
     src/ai/duel/AngelsDuel.cpp
@@ -487,6 +488,7 @@ add_executable(mtg-test
     test/unit/test_duel_wp7.cpp
     test/unit/test_duel_wp8.cpp
     test/unit/test_duel_midburn.cpp
+    test/unit/test_w3_ldf.cpp   # W3-LDF
     test/unit/test_duel_wp9.cpp
     test/unit/test_duel_wpa.cpp
     test/unit/test_duel_wp10a.cpp

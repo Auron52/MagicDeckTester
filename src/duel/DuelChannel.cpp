@@ -2728,20 +2728,44 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
         // switches the forecast to the one played without it. Several removed: the one whose forecast burns us least
         // (ties: board order) -- the removals' effects are not combined (a known approximation).
         const std::vector<ForecastTurn>* src = &cfg.forecast->turns;
-        int src_burn = INT_MAX;
-        for (const ForecastAlt& fa : cfg.forecast->alt)
+        // W3-LDF (DuelChannel.h ForecastRemovalAlt): a line that removed one of its starting lands (or put a
+        // ForecastSensitiveStatic permanent onto our battlefield) reads the forecast played without everything it
+        // removed; any other line reads ForecastAlt / the forecast exactly as before.
+        std::vector<int> land_removed;
+        const std::vector<ForecastTurn>* land = RemovalCounterfactual(s, *cfg.forecast, &land_removed);
+        if (land != nullptr)
         {
-            if (FindBf(s, fa.num) >= 0) { continue; }
-            int b = 0;
-            for (const ForecastTurn& t : fa.Turns()) { b += t.burn; }
-            if (b < src_burn) { src = &fa.Turns(); src_burn = b; }
+            src = land;
+            ++cfg.dev_land_alt_used;
+        }
+        else
+        {
+            int src_burn = INT_MAX;
+            for (const ForecastAlt& fa : cfg.forecast->alt)
+            {
+                if (FindBf(s, fa.num) >= 0) { continue; }
+                int b = 0;
+                for (const ForecastTurn& t : fa.Turns()) { b += t.burn; }
+                if (b < src_burn) { src = &fa.Turns(); src_burn = b; }
+            }
         }
         if (src != &cfg.forecast->turns) { ++cfg.dev_alt_used; }
         const int k = s.turn_number - cfg.forecast->base_turn + 1;
         if (k >= 1 && k <= static_cast<int>(src->size()))
         {
             ft = &(*src)[static_cast<std::size_t>(k - 1)];
-            if (k == 1) { prev = &cfg.forecast->start; }
+            if (k == 1 && land != nullptr && !land_removed.empty())
+            {
+                // W3-LDF: what the line removed is not "already there" -- a bounced land the counterfactual replays
+                // from hand is new on its first turn (its removed permanents are absent from that forecast otherwise).
+                for (const int n : cfg.forecast->start)
+                {
+                    if (std::find(land_removed.begin(), land_removed.end(), n) == land_removed.end())
+                    { prev_end.push_back(n); }
+                }
+                prev = &prev_end;
+            }
+            else if (k == 1) { prev = &cfg.forecast->start; }
             else
             {
                 for (const PubPerm& pp : (*src)[static_cast<std::size_t>(k - 2)].end.perms)

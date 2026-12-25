@@ -10,8 +10,10 @@
 #include "../ai/Blocking.h"
 #include "../core/GameState.h"
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -719,13 +721,64 @@ struct ForecastAlt
     mutable bool ready = true;
     mutable std::function<std::vector<ForecastTurn>()> make;
 };
+// W3-LDF: LAND COUNTERFACTUALS (docs/design/control-decks-integration-plan.md section 6, "LD-F"; the model fix every
+// land-destruction card's duel value waits on). ForecastAlt holds no LAND: a lookahead line that destroyed, exiled,
+// bounced or tucked one of the forecast side's lands still met the development that land paid for in the forecast, so
+// land destruction (Stone Rain, Strip Mine, Wasteland, Ruination, Jokulhaups, Ajani Vengeant's -7, Deus of Calamity's
+// trigger; Terastodon or Ulamog on a land; Force of Vigor / Oblivion Ring on a land under Enchanted Evening) was worth
+// nothing to the lookahead while it cost us the card, the mana, or our own land -- "we lost a land".
+// With at least one of the forecast side's starting-board LANDS gone from the line's state, the line reads the forecast
+// played WITHOUT EVERY ELIGIBLE PERMANENT THE LINE REMOVED -- its lands and the permanents ForecastAlt covers (noncreature
+// nonland; creatures when the forecast burns us) -- each put where the line put it (graveyard, hand, exile, library
+// position; a token ceases to exist). The same model as ForecastAlt (the same frozen inputs, determinisation seed and
+// engine copy), keyed by the removed SET, so ForecastAlt's "several removed: the least-burning one" approximation does
+// not apply to it (a land destroy-all removes many). Played on the first read of each distinct set (there is no finite
+// set to compute up front, so it is lazy whatever MTG_DUEL_ALT_LAZY says) and cached for the round. A line that
+// removed no land of theirs reads exactly what it read before (ForecastAlt or the forecast): a duel in which no land of
+// the forecast side ever leaves the battlefield inside a lookahead is unchanged.
+// NAMED GAP LDF-X-STATIC (not wired here): OUR permanents that change how the forecast side develops -- Thalia and The
+// Gitrog Monster's "creatures and nonbasic lands your opponents control enter tapped" (its static is itself a W1-4
+// deferral), Harbinger of the Seas' "nonbasic lands are Islands" (P1a), Spreading Seas on one of its lands (Merfolk,
+// already live) -- are seen by the forecast only when they were on our board when it was made (Project puts them into
+// the forecast side's state). One entering during the line is missed until the next round's forecast. The fix has the
+// same shape as this one (a set key of our permanents added since the forecast, the forecast re-played with them
+// projected), but it needs the forecasting side's decklist at MakeForecast (to keep the hook's scan off every duel
+// without such a card) and both routes' export of it.
+struct ForecastRemoval
+{
+    int num = 0;            // the projection number (kProjBase + the owner's number) of the removed permanent
+    std::uint8_t dest = 0;  // where the line put it: 0 graveyard (a token: gone), 1 hand, 2 exile, 3 library
+    int pos = 0;            // dest 3: its position from the top of the line's projected library (0 = top)
+};
+struct ForecastRemovalAlt
+{
+    // make(removed): the forecast played without `removed`. Set by MakeForecast; a unit test may set its own.
+    std::function<std::vector<ForecastTurn>(const std::vector<ForecastRemoval>&)> make;
+    // Keyed by (num, dest, pos) of every removal, sorted.
+    mutable std::map<std::vector<std::array<int, 3>>, std::vector<ForecastTurn>> cache;
+    mutable long long made = 0;     // instrumentation: distinct sets played
+};
 struct Forecast
 {
     int base_turn = 0;              // our turn_number during the real turn this forecast was made for
     std::vector<int> start;         // the projection numbers on the board it was made from
     std::vector<ForecastTurn> turns;
     std::vector<ForecastAlt> alt;   // counterfactuals (above); empty unless "develop_alt" is on
+    // W3-LDF (above): the forecast side's NONTOKEN lands on the starting board (projection numbers) and the lazy
+    // set-keyed counterfactual. Empty / null unless "develop_alt" is on.
+    std::vector<int> start_lands;
+    std::shared_ptr<const ForecastRemovalAlt> removal;
 };
+// W3-LDF: the forecast turns lookahead line `s` (our state; the forecast side is player 1) reads under the land
+// counterfactual, or null when the line removed none of the forecast side's starting lands (the caller then reads
+// ForecastAlt / the forecast exactly as before).
+// `removed_nums` (optional) receives the projection numbers of the removals the read was keyed on.
+const std::vector<ForecastTurn>* RemovalCounterfactual(const GameState& s, const Forecast& fc,
+                                                       std::vector<int>* removed_nums = nullptr);
+// W3-LDF: apply `removed` to the forecast side's OWN state `st` (player 0 = that side): each starting-board permanent
+// (found by its owner number) leaves the battlefield for its destination; a token ceases to exist. Pure state edit, no
+// triggers (as ForecastAlt's erase: the forecast starts after the removal happened).
+void ApplyForecastRemovals(GameState& st, const std::vector<ForecastRemoval>& removed);
 // Replace player `player`'s hand + library by one seeded shuffle of the same cards (hand size kept).
 // NON-CLAIRVOYANT DUELS (t_nc_canon, docs/design/duel-nc.md section 2.8): the pooled hidden cards are first put in a
 // CANONICAL order (card number), so the sample depends only on WHICH cards are hidden and the seed, never on their real
@@ -774,6 +827,7 @@ struct LookaheadCfg
     long long wave_used = 0;           // instrumentation: Wave exiles chosen in the lookahead
     long long dev_added = 0;           // instrumentation: forecast permanents added in the lookahead
     long long dev_alt_used = 0;        // instrumentation: lookahead turns that read a counterfactual forecast
+    long long dev_land_alt_used = 0;   // W3-LDF instrumentation: ... of which the land counterfactual (RemovalCounterfactual)
     long long calls = 0;               // instrumentation: combats resolved / block declarations scored
     long long hook_calls = 0;          // instrumentation: notional opponent turns this hook ran (attack or not)
     long long kills = 0;               // instrumentation: notional opponent turns that killed us (the hook returned false)
