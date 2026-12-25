@@ -16927,6 +16927,30 @@
    }
   },
   {
+   "name": "Teferi, Mage of Zhalfir",
+   "mana_cost": "{2}{U}{U}{U}",
+   "types": [
+    "Creature"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [
+    "Human",
+    "Wizard"
+   ],
+   "keywords": [
+    "Flash"
+   ],
+   "power": 3,
+   "toughness": 4,
+   "oracle_text": "Flash\nCreature cards you own that aren't on the battlefield have flash.\nEach opponent can cast spells only any time they could cast a sorcery. [W3-EOT. FLASH (keyword) and THE GRANT (creature_cards_you_own_have_flash: a creature card of Teferi's controller, not on the battlefield, passes the shared instant-timing test core/FlashGrant.h CreatureHasFlashNow while Teferi is on the battlefield; owner == controller in every route this engine has) are MODELLED in the duel: the responder windows' flash family (OpponentResponses OwnActionOptions (d): after attackers when the other side attacked, and at the end step) casts any such creature card whose enter cascade our own state can carry, and DuelChannel TricksOf counts every creature card of a list holding Teferi as a potential flash blocker. Both are provably INERT in goldfish: there is no priority window on the passive opponent's turn, and an end-step cast is weakly dominated by the same turn cycle's main-phase cast (the Cathar Commando / Ice-Fang Coatl precedent); goldfish casts Teferi as a 3/4 legendary creature in a main phase. DEFERRED (named, not silent): THE LOCK -- 'each opponent can cast spells only any time they could cast a sorcery' (2021-03-19 ruling: only on its own turn, in a main phase, with an empty stack) is NOT modelled; it belongs to the cast-lock package (P11's CastLocked predicate, reused by the W3 timing-lock work). Until then a duel opponent of a Teferi still responds on our turn and answers our responses on its own. Also deferred with it: Teferi's own extra flash windows (draw step / beginning of combat / after a cast), whose point is the lock arriving early. Inert in goldfish (the passive opponent casts nothing).]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "creature_cards_you_own_have_flash": true
+   }
+  },
+  {
    "name": "Merfolk Mistbinder",
    "mana_cost": "{G}{U}",
    "types": [

@@ -2609,6 +2609,10 @@ MAINPHASE_PARAMS = {
     # the mana cost; the discard pitch there is a disclosed dominated gap).
     "pitch_alt_cost_discard": "FOIL PITCH: duel-only -- one duel_window/duel answer option per legal discard set (an Island card + another card)",
     "boros_charm_modal": "Boros Charm modes and double-strike creature target are separate main_phase plan variants (chosen_x and enchant_target)",
+    # Teferi, Mage of Zhalfir (W3-EOT, 2026-12-25): the grant makes our creature cards instant-speed; each such cast on the
+    # other side's turn is one duel_window option (OpponentResponses OwnActionOptions (d), the flash family), the same
+    # menu a printed-Flash creature uses. Inert in goldfish (no window on the passive opponent's turn).
+    "creature_cards_you_own_have_flash": "TEFERI'S FLASH GRANT: duel-only -- each instant-speed creature cast is a duel_window option (the flash family, after attackers / end step); goldfish inert",
     # Fury (2026-10-18): "Evoke--Exile a red card from your hand" -- WHICH red card is exiled is one
     # main_phase CastFromHand evoke variant per distinct legal red hand name (Action::pitch_name, #EX in
     # the plan signature, the CheckLine `pitch` sub after the `evoke` mode sub), offered unpruned.

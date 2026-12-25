@@ -9558,6 +9558,17 @@
     "toughness": null,
     "type_line": "Land"
   },
+  "Teferi, Mage of Zhalfir": {
+    "cmc": 5.0,
+    "keywords": [
+      "Flash"
+    ],
+    "mana_cost": "{2}{U}{U}{U}",
+    "oracle_text": "Flash\nCreature cards you own that aren't on the battlefield have flash.\nEach opponent can cast spells only any time they could cast a sorcery.",
+    "power": "3",
+    "toughness": "4",
+    "type_line": "Legendary Creature — Human Wizard"
+  },
   "Telepathy": {
     "cmc": 1.0,
     "keywords": [],
