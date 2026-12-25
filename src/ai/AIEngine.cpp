@@ -9859,8 +9859,14 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         // would strand the trailing activations' mana and one joint solve pays the whole line, pay it jointly.
         // Never with a doubler armed for combat (its mana must not float in main).
         const std::vector<Action>& pre_acts = TurnSolver::DoublerPrepayActs(state, plan.actions, dbl_prepay_scratch);
+        // An EXPLICIT-order plan never taps for a strict reveal cast it strands (duel sweep 2 N1; rollout twin in
+        // ApplyPlanDirect -- TurnSolver::RevealFeasiblePrepayActs).
+        std::vector<Action> rv_prepay_scratch;
         if (!(&pre_acts == &plan.actions && TurnSolver::OwedActsJointPrepay(state, plan.actions)))
-        { TurnSolver::BatchPrepayMainCasts(state, pre_acts, /*mint_prefix=*/false, /*hand_demand=*/false,
+        { TurnSolver::BatchPrepayMainCasts(state, plan.searched_order
+                                               ? TurnSolver::RevealFeasiblePrepayActs(state, pre_acts, rv_prepay_scratch)
+                                               : pre_acts,
+                                          /*mint_prefix=*/false, /*hand_demand=*/false,
                                           /*allow_partial=*/true); }
     }
     // Indices of sac-land casts hoisted ahead of the Spectacle spell (mirrors ApplyPlanDirect);
