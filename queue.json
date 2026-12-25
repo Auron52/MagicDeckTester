@@ -1,13 +1,3 @@
 {
- "entries": [
-  {
-   "branch": "wip/line-payer-batch2-20261225",
-   "head_since": "2026-12-25T02:54:21Z",
-   "heartbeat": "2026-12-25T04:04:47Z",
-   "host": "839667a3a15d",
-   "id": "839667a3a15d:wip/line-payer-batch2-20261225",
-   "joined": "2026-12-25T02:54:21Z",
-   "note": ""
-  }
- ]
+ "entries": []
 }
