@@ -513,3 +513,15 @@ Plan:
   markers val_v3/DU.DONE, val_v2/POST2.DONE, val_v3/PROBE3.DONE, LAUNCH3.DONE) ~6-10 h. Agent #4 launches at
   LAUNCH3.DONE. P1b/W1-3 CI: W1-3 Increasing Ambition = real fold defect (BuildGyCopyRuns folded pinned packages),
   fixed 4d5a56779.
+
+## 2026-12-25 04:10 UTC — census STOPPED for a correctness defect; two sweep-2 fix agents
+- The phase-1 investigation of the sweep-2 Remand flag (Cyclone N1/N2) found that **engine responders are affected too**:
+  `CanPayLive`/`PayMana` (src/ai/duel/OpponentResponses.cpp ~224) check `AvailableManaPool().CanPay`, which credits any multi-colour land as
+  wild. Blood Crypt "pays" {U}, and Merfolk's creature-only lands "pay" Sink into Stupor. `(void)PayMana` sites still counter and draw.
+  Extracts are in build/scratch/duelinv/.
+- I killed the census chain (my own run) at 04:02 during its PGO link. No census games had been played. The K A/B was resumed by hand (kab_resume12e.nohup).
+- Fix agent 1 (exact affordability) works in .claude/worktrees/duel-stage3-final (wip/duel-stage3-stack, incremental build).
+- Fix agent 2 (annihilator pool, Phantasmal Image becomes-targeted sacrifice, human attack declaration in duels, block-prompt attacker
+  targets) works in .claude/worktrees/duel-sweep2-fix (wip/duel-sweep2-fix).
+- Burst build helper: build/scratch/duel/stage3_stack/burst_build.sh <wt> <tag> [test]. It pauses the K A/B, runs `-j10` under both locks, then resumes the K A/B.
+- Next: merge both fixes onto wip/duel-stage3-stack, then relaunch chain.sh <newhead> (rename the old gate.DONE first), then read the census arms.
