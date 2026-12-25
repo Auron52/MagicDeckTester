@@ -287,7 +287,9 @@ TEST_CASE("W1-4 Copy Artifact: the decline enters as the printed enchantment in 
     REQUIRE(CFind(ex, 20) != nullptr);
     CHECK(CFind(ex, 20)->card.m_name == "Copy Artifact");
     CHECK_FALSE(CFind(ex, 20)->card.HasType(CardType::Artifact));
-    const TurnSolver::Plan* p = CopyPlan(TurnSolver::EnumerateMainPlans(s, true), "Copy Artifact", -1);
+    // Keep the plans alive: CopyPlan returns a pointer INTO the vector (a temporary here would dangle).
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+    const TurnSolver::Plan* p = CopyPlan(plans, "Copy Artifact", -1);
     REQUIRE(p != nullptr);
     GameState ro = s;
     TurnSolver::ApplyPlan(ro, *p, true);
