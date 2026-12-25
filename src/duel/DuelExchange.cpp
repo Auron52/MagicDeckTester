@@ -785,6 +785,29 @@ Result Combine(const std::vector<Result>& per_sample, const RootRules& rr, bool 
     return r;
 }
 
+int AdmitWaves(Exchange& ex, const GameState& x, const GameState* y, const Node& n, double share_ms, double floor_ms)
+{
+    if (share_ms <= 0.0)
+    {
+        ex.SetMaxActs(INT_MAX);
+        return INT_MAX;
+    }
+    int k = n.acts + 2;
+    ex.SetMaxActs(k);
+    int all = ex.CountLeavesAll(x, y, n);
+    for (;;)
+    {
+        ex.SetMaxActs(k + 1);
+        const int all2 = ex.CountLeavesAll(x, y, n);
+        if (all2 == all) { break; }   // nothing deeper: the whole tree is admitted
+        if (static_cast<double>(ex.CountLeaves(x, y, n)) * floor_ms > share_ms) { break; }
+        ++k;
+        all = all2;
+    }
+    ex.SetMaxActs(k);
+    return k;
+}
+
 HumanAsk PriorityAsk(duelhook::Window w, const Node& n, const std::vector<Cand>& cands, int asked)
 {
     HumanAsk a;
@@ -847,8 +870,9 @@ int Exchange::CountRec(const GameState& x, const GameState* y, const Node& n, st
 
 int Exchange::CountLeaves(const GameState& x, const GameState* y, const Node& n)
 {
-    // Distinct leaves after transposition (3.6 "two passes per decision"). W3-R45 / R5: the cap-2 branch that counted
-    // every leaf (the one-level window's price, kept for the cap-2 identity) is deleted with the identity.
+    // Cap 2 (a window with a human side until R9, the counter step, the active put): every leaf, the one-level window's
+    // price. Uncapped: distinct leaves after transposition (3.6 "two passes per decision").
+    if (lim_.IsCap2()) { return CountRec(x, y, n, nullptr); }
     std::vector<std::uint64_t> seen;
     return CountRec(x, y, n, &seen);
 }

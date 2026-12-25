@@ -2252,64 +2252,8 @@ int ResolveDeclaredCombat(GameState& probe, const std::vector<int>& nums, int de
     return static_cast<int>(GameEngine::ResumeAt::Main2);
 }
 
-RespSearchResult SearchResponse(const GameState& s, int n_y, const std::function<int(int y)>& n_x,
-                                const std::function<int(GameState& probe, int y, int x, int det)>& play,
-                                const std::function<FovScore(GameState& probe, int resume, int y, int x, int det)>& score,
-                                std::uint64_t seed, bool race_ties, int k_dets,
-                                const std::function<bool(int y)>& wins_ties)
-{
-    RespSearchResult out;
-    const int kd = std::max(1, k_dets);
-    const int me = s.active_player_index;
-    auto leaf = [&](int y, int x)
-    {
-        ++out.scored;
-        FovScore sum;
-        for (int d = 0; d < kd; ++d)
-        {
-            GameState probe = s;
-            int resume = 0;
-            {
-                RevealLogPause pause;   // the probes' reveals are not the real game's
-                resume = play(probe, y, x, d);
-            }
-            Determinise(probe, me, FovDetSeed(seed, d));
-            const FovScore f = score(probe, resume, y, x, d);
-            if (d == 0) { sum = f; }
-            else { sum.Add(f); }
-        }
-        return sum;
-    };
-    out.pass_score = leaf(0, 0);
-    out.best_score = out.pass_score;
-    for (int y = 1; y <= n_y; ++y)
-    {
-        // The active side's answer: the responder's WORST answered score; ties keep the earlier answer (pass first).
-        FovScore ans = leaf(y, 0);
-        int ans_x = 0;
-        const int nx = n_x ? std::max(0, n_x(y)) : 0;
-        for (int x = 1; x <= nx; ++x)
-        {
-            const FovScore f = leaf(y, x);
-            if (f < ans) { ans = f; ans_x = x; }
-        }
-        // WP10e TIE ORDER: an option flagged wins_ties (Option::wins_ties) takes a tie from pass and from any unflagged
-        // option; between two flagged ones the earlier keeps it. Unflagged: ties keep the earlier candidate (pass).
-        const bool tie_win = wins_ties && wins_ties(y) && !(out.y != 0 && wins_ties(out.y)) && !(ans < out.best_score);
-        if (out.best_score < ans || tie_win) { out.best_score = ans; out.y = y; out.x = ans_x; }
-    }
-    // RACE TIES: the best option is the full order's best, so it also has the best race keys of every option; when those
-    // equal pass's, no option improves the race and the tie keeps pass.
-    // A wins_ties option is never demoted: a tie (race keys included) is its by the same deck rule.
-    if (race_ties && out.y != 0 && !(wins_ties && wins_ties(out.y)) && !out.pass_score.RaceLess(out.best_score))
-    {
-        out.demoted = out.y;
-        out.y = 0;
-        out.x = 0;
-        out.best_score = out.pass_score;
-    }
-    return out;
-}
+// (W3-R45 / R5: SearchResponse, the one-level generic response search, is DELETED. Every response decision is an
+// exchange now (DuelExchange.h): GenericWindow, the Force of Vigor counter step and the active side's after-blockers put.)
 
 // The defender's SACRIFICE ORDER and identity classes (SearchAnnihilator's `classes`), cheapest first. It is the order
 // of the candidates, not the choice: SearchAnnihilator resolves and scores every candidate (every one at an unlimited

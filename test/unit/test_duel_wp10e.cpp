@@ -5,8 +5,8 @@
 //     (five counters in both states). Never at the end step (WP9's sweep window), never without the loop (ruling 17).
 //   * A spell whose every target the loop removes does not resolve (graveyard route); one whose targets it does not touch
 //     keeps them (remap); the EtbTrigger option exiles the entering creature once its trigger resolved.
-//   * SearchResponse: pass is always scored; a wins_ties option takes a tie from pass and from an unflagged option, and
-//     loses to a strictly better one.
+//   * (The wins_ties tie order's unit moved with SearchResponse's deletion to test_w3_r45.cpp, on the exchange's root
+//     rules: W3-R45 / R5.)
 //   * The engine opens AfterCast, then EtbTrigger (only for a creature with its own enters trigger), and runs the chosen
 //     after-resolve part once the creature has entered and its trigger resolved.
 //   * Own turn: the loop macro (kWaveLoopSweepPin) is offered against a duel opponent's creature only, and sweeps.
@@ -310,46 +310,6 @@ TEST_CASE("Duel WP10e: the enters-trigger option exiles the entering creature af
     CHECK_FALSE(D("Goblin Guide").self_etb_trigger);
     CHECK_FALSE(D("Llanowar Elves").self_etb_trigger);
     CHECK_FALSE(D("Sacred Foundry").self_etb_trigger);   // a replacement (pay life or enter tapped), no trigger
-}
-
-TEST_CASE("Duel WP10e: SearchResponse -- pass is always scored; a wins_ties option takes a tie and loses to a better one")
-{
-    GameState s = Fresh();
-    // Scores by candidate y (0 = pass): the leaf's clock read as a plain key.
-    auto run = [&](const std::vector<int>& score, const std::vector<bool>& ties)
-    {
-        return duel::SearchResponse(
-            s, static_cast<int>(score.size()) - 1, [](int) { return 0; },
-            [](GameState&, int, int, int) { return 0; },
-            [&](GameState&, int, int y, int, int)
-            {
-                duel::FovScore f;
-                f.won = score[static_cast<std::size_t>(y)];
-                return f;
-            },
-            1, false, 1, [&](int y) { return ties[static_cast<std::size_t>(y)]; });
-    };
-    {   // all tied: the flagged option (2) wins over pass and over the unflagged option (1)
-        const duel::RespSearchResult r = run({ 0, 0, 0 }, { false, false, true });
-        CHECK(r.y == 2);
-        CHECK(r.scored == 3);   // pass + both options
-    }
-    {   // unflagged: the tie keeps pass
-        const duel::RespSearchResult r = run({ 0, 0, 0 }, { false, false, false });
-        CHECK(r.y == 0);
-    }
-    {   // pass strictly better: pass
-        const duel::RespSearchResult r = run({ 1, 0, 0 }, { false, false, true });
-        CHECK(r.y == 0);
-    }
-    {   // an unflagged option strictly better than the flagged one: it wins
-        const duel::RespSearchResult r = run({ 0, 2, 1 }, { false, false, true });
-        CHECK(r.y == 1);
-    }
-    {   // the flagged option first and an unflagged one tying it later: the flagged keeps it
-        const duel::RespSearchResult r = run({ 0, 1, 1 }, { false, true, false });
-        CHECK(r.y == 1);
-    }
 }
 
 TEST_CASE("Duel WP10e: the engine opens after-cast, then the enters-trigger window; the after-resolve part runs once "

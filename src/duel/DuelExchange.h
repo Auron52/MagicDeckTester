@@ -309,6 +309,14 @@ private:
     int scored_ = 0, transposed_ = 0, max_level_ = 0;
 };
 
+// ---- W3-R45 / R5: THE DEPTH-WAVE ADMISSION (duel-control-response-architecture.md 3.8; a PRICE) ----------------------
+// For ONE real decision at `n`: waves 1-2 of the decision (acts up to n.acts + 2: its act and the other side's answer)
+// are always admitted; wave k+1 while it adds a leaf (CountLeavesAll grows: an unchanged count means nothing deeper
+// exists) and its distinct leaves times `floor_ms` fit `share_ms` (the decider's PlayBudgetMs / (2 * fov_turns)).
+// share_ms <= 0 = an unlimited budget: every wave (INT_MAX), nothing counted -- the price is never read. Sets the
+// exchange's max_acts (SetMaxActs) and returns it. Monotone: a larger share admits at least the same waves.
+int AdmitWaves(Exchange& ex, const GameState& x, const GameState* y, const Node& n, double share_ms, double floor_ms);
+
 // ---- W3-R45 / R4: THE duel_priority ASK FRAME (docs/design/duel-control-response-architecture.md section 10) --------
 // The prompt a human gets at an exchange node where it holds priority (or decides a choice node): type "duel_priority",
 // option 0 = the node's candidate 0 (pass / the choice's default), then the other candidates by label, in Cands order (so

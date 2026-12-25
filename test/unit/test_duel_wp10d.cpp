@@ -16,6 +16,7 @@
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
 #include "duel/DuelChannel.h"
+#include "duel/DuelExchange.h"
 
 #include <algorithm>
 #include <string>
@@ -162,7 +163,11 @@ TEST_CASE("Duel WP10d: Counterspell -- {U}{U} at the after-cast window only, aga
     CHECK(x2.battlefield[static_cast<std::size_t>(Find(x2, kProjBase + 20))].tapped);
     CHECK(x2.battlefield[static_cast<std::size_t>(Find(x2, kProjBase + 21))].tapped);
     GameState o2 = own;
+    // W3-R45 / R5 (D2): the driver casts the card (hand -> casting) and moves it on when it leaves the stack.
+    CHECK(o->card_number == 12);
+    REQUIRE(duel::exch::CastToStack(o2, 0, o->card_number));
     o->pay(o2); if (o->resolve_own) { o->resolve_own(o2); }   // WP-C3: the resolution
+    REQUIRE(duel::exch::LeaveCasting(o2, 0, o->card_number, duel::exch::kGraveyard));
     CHECK(InZone(o2.players[0].graveyard, 12));
     CHECK(!InZone(o2.players[0].hand, 12));
     // "This spell can't be countered" (Hullbreaker Horror): no counter.
@@ -205,7 +210,9 @@ TEST_CASE("Duel WP10d: Remand -- {1}{U}, the spell returns to its owner's hand a
     REQUIRE(o != nullptr);
     CHECK(o->counter == Option::Counter::Hand);
     GameState o2 = own;
+    REQUIRE(duel::exch::CastToStack(o2, 0, o->card_number));   // W3-R45 / R5: the driver's move (D2)
     o->pay(o2); if (o->resolve_own) { o->resolve_own(o2); }   // WP-C3: the resolution
+    REQUIRE(duel::exch::LeaveCasting(o2, 0, o->card_number, duel::exch::kGraveyard));
     CHECK(InZone(o2.players[0].graveyard, 12));
     CHECK(InZone(o2.players[0].hand, 30));   // the draw
     GameState x2 = X;
@@ -385,14 +392,20 @@ TEST_CASE("Duel WP10d: the active side answers the responder's spell -- Remand o
     const Option* r = Labelled(a, "Remand");
     REQUIRE(r != nullptr);
     CHECK(r->counters_answered);
+    CHECK(r->counter == Option::Counter::Hand);   // W3-R45 / R5: a card-numbered target goes to its owner's hand
     GameState x2 = X;
+    REQUIRE(duel::exch::CastToStack(x2, 0, r->card_number));   // W3-R45 / R5: the driver's move (D2)
     r->pay_active(x2);
     r->resolve(x2);
+    REQUIRE(duel::exch::LeaveCasting(x2, 0, r->card_number, duel::exch::kGraveyard));
     CHECK(InZone(x2.players[0].graveyard, 3));
     CHECK(InZone(x2.players[0].hand, 4));   // Remand's draw
     GameState y = Fresh();
     y.players[0].graveyard.push_back(Real("Force of Vigor", 77));
-    r->pay(y);
+    // The Force has no card_number (its cost op moved it): the legacy move, on resolution (resolve_own).
+    CHECK(!r->pay);
+    REQUIRE(r->resolve_own);
+    r->resolve_own(y);
     CHECK(InZone(y.players[0].hand, 77));
     // An ability or a put (no spell_def): nothing to counter.
     Option wave;

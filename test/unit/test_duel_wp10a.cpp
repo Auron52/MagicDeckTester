@@ -4,8 +4,8 @@
 //     the game exactly as it was.
 //   * After a window changed the board the engine re-finds the attackers by card number; a blocker that left keeps its
 //     attacker blocked (CR 509.1h / 506.4); a countered spell never resolves.
-//   * The generic search (duel::SearchResponse) always offers pass, which wins every tie; the active side answers with
-//     the option worst for the responder.
+//   * (The generic search's units -- pass always offered and winning every tie, the active side's worst answer, race
+//     ties -- moved with SearchResponse's deletion to test_w3_r45.cpp, on the exchange: W3-R45 / R5.)
 //   * Every duel provider carries the menu interface, empty by default (no window opens).
 //   * A taken response that leaves a player at 0 or less life ends the game at once (CR 704.5a), not at the end of
 //     the turn: nothing more of the turn is played.
@@ -643,69 +643,6 @@ TEST_CASE("Duel WP10a: the probe's declared combat keeps a departed blocker's at
     CHECK(resume == static_cast<int>(GameEngine::ResumeAt::Main2));
     CHECK(a.players[1].life == 18);   // only the unblocked 2/2
     CHECK(!ctrlblock::ForcedPlanDeclared());
-}
-
-TEST_CASE("Duel WP10a: the generic response search -- pass is always offered and wins ties; the active side answers "
-          "with the responder's worst; race ties keep pass")
-{
-    Load();
-    GameState s = Fresh();
-    // Responder options: y1 deals 3 to the active player, y2 deals 1, y3 does nothing (a tie with pass).
-    // Active answers: to y1, x1 counters it; to y2, x1 gains 5 (worse for the responder than not answering).
-    auto play = [](GameState& g, int y, int x, int) -> int
-    {
-        const int dmg[4] = { 0, 3, 1, 0 };
-        bool countered = false;
-        if (y == 1 && x == 1) { countered = true; }
-        if (y == 2 && x == 1) { g.players[0].life += 5; }
-        if (!countered) { g.players[0].life -= dmg[y]; }
-        return 0;
-    };
-    // The responder's score: the active player's life, lower is better; it lives in the leaf's race keys (clock) or
-    // below them (life), by case.
-    auto score_clock = [](GameState& g, int, int, int, int) { duel::FovScore f; f.leaf.clock = -g.players[0].life; return f; };
-    auto score_life = [](GameState& g, int, int, int, int) { duel::FovScore f; f.leaf.life = -g.players[0].life; return f; };
-    // No answers: the strongest option.
-    {
-        const duel::RespSearchResult r = duel::SearchResponse(s, 3, [](int) { return 0; }, play, score_clock, 1);
-        CHECK(r.y == 1);
-        CHECK(r.x == 0);
-        CHECK(r.scored == 4);
-    }
-    // With answers: y1 is countered (= pass), y2 answered by the life gain (+5 - 1 = worse than pass): pass wins.
-    {
-        const duel::RespSearchResult r = duel::SearchResponse(s, 3, [](int y) { return y <= 2 ? 1 : 0; }, play, score_clock, 1);
-        CHECK(r.y == 0);
-        CHECK(r.scored == 6);
-    }
-    // Only the tie: pass.
-    {
-        auto play_tie = [](GameState&, int, int, int) -> int { return 0; };
-        const duel::RespSearchResult r = duel::SearchResponse(s, 2, [](int) { return 0; }, play_tie, score_clock, 1);
-        CHECK(r.y == 0);
-    }
-    // No option at all: pass, scored once.
-    {
-        const duel::RespSearchResult r = duel::SearchResponse(s, 0, nullptr, play, score_clock, 1);
-        CHECK(r.y == 0);
-        CHECK(r.scored == 1);
-    }
-    // Race ties: an option that only moves keys below the race (life) keeps pass; without the rule it is taken.
-    {
-        const duel::RespSearchResult on = duel::SearchResponse(s, 3, [](int) { return 0; }, play, score_life, 1, true);
-        CHECK(on.y == 0);
-        CHECK(on.demoted == 1);
-        const duel::RespSearchResult off = duel::SearchResponse(s, 3, [](int) { return 0; }, play, score_life, 1, false);
-        CHECK(off.y == 1);
-    }
-    // K determinisations: every leaf scored K times (scored counts leaves), the same decision.
-    {
-        const duel::RespSearchResult r = duel::SearchResponse(s, 3, [](int) { return 0; }, play, score_clock, 1, false, 3);
-        CHECK(r.y == 1);
-        CHECK(r.scored == 4);
-        CHECK(r.best_score.leaf.clock == 3 * -17);
-    }
-    CHECK(s.players[0].life == 20);   // the real state is untouched
 }
 
 TEST_CASE("Duel WP10a: every duel provider carries the response menus, empty by default")

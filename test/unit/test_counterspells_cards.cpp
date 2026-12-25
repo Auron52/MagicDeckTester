@@ -16,6 +16,7 @@
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
 #include "duel/DuelChannel.h"
+#include "duel/DuelExchange.h"
 
 #include <algorithm>
 #include <string>
@@ -213,7 +214,8 @@ TEST_CASE("Counterspells WP-C1: a duel counter on the other side's turn is price
     GameState o2 = own;
     o->pay(o2);
     CHECK(TappedCount(o2, 0) == 1);   // exactly the Island
-    CHECK(InZone(o2.players[0].graveyard, 12));
+    CHECK(o->card_number == 12);      // W3-R45 / R5: the card is the driver's move (casting zone), not the closure's
+    CHECK(InZone(o2.players[0].hand, 12));
     // An instant draw at the end step, likewise: Brainstorm is {U} anyway; Dismiss on 3 Islands + Medallion.
     GameState own3 = Fresh(), X3 = Fresh();
     Ours(own3, X3, "Island", 20);
@@ -281,7 +283,8 @@ TEST_CASE("Counterspells WP-C3: Remand's draw is its RESOLUTION (resolve_own), n
     REQUIRE(o != nullptr);
     GameState paid = own;
     o->pay(paid);
-    CHECK(InZone(paid.players[0].graveyard, 12));
+    CHECK(o->card_number == 12);                // W3-R45 / R5: the driver moves the card (casting zone)
+    CHECK(InZone(paid.players[0].hand, 12));
     CHECK(!InZone(paid.players[0].hand, 30));   // the cost alone draws nothing (it used to)
     REQUIRE(o->resolve_own);
     o->resolve_own(paid);
@@ -447,8 +450,10 @@ TEST_CASE("Counterspells WP-C2 Memory Lapse: a duel counter to the top of its ow
     CHECK(ml->counters_answered);
     GameState y = Fresh();
     y.players[0].graveyard.push_back(Real("Force of Vigor", 77));
-    REQUIRE(ml->pay);
-    ml->pay(y);
+    // W3-R45 / R5: the legacy move (the Force has no card_number) is on RESOLUTION, resolve_own (never when countered).
+    CHECK(!ml->pay);
+    REQUIRE(ml->resolve_own);
+    ml->resolve_own(y);
     CHECK(!InZone(y.players[0].graveyard, 77));
     REQUIRE(y.players[0].library.size() >= 1u);
     CHECK(y.players[0].library[0].m_number == 77);
@@ -502,7 +507,8 @@ TEST_CASE("Counterspells Force of Will: the pitch alternative cost -- a separate
     CHECK(x2.players[1].life == 19);                 // our life in X's view
     GameState g = own;
     o->pay(g);
-    CHECK(InZone(g.players[0].graveyard, 12));
+    CHECK(o->card_number == 12);                     // W3-R45 / R5: the driver's CastToStack moves the card
+    CHECK(InZone(g.players[0].hand, 12));
     CHECK(InZone(g.players[0].hand, 13));            // the pitch is the driver's searched op, not the closure's
     CHECK(g.players[0].life == 20);                  // not paid twice
     // Only a colourless card besides it: no pitch.
@@ -546,9 +552,11 @@ TEST_CASE("Counterspells Force of Will: as our own turn's answer, one pitch opti
     REQUIRE(o != nullptr);
     CHECK(o->counters_answered);
     GameState a2 = A;
+    REQUIRE(duel::exch::CastToStack(a2, 0, o->card_number));   // W3-R45 / R5: the driver casts the card first (D2)
     o->pay_active(a2);
     CHECK(a2.players[0].life == 19);
-    CHECK(InZone(a2.players[0].graveyard, 3));
+    CHECK(o->card_number == 3);
+    CHECK(InZone(a2.players[0].casting, 3));
     CHECK(InZone(a2.exile, 4));
     CHECK(InZone(a2.players[0].hand, 5));
 }
