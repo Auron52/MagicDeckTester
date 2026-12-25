@@ -10159,7 +10159,7 @@ void AddRemandRiderCost(ManaCost& bill, const GameState& state, const std::strin
 
 std::size_t CastAndResolveRemand(GameState& state, int controller, const CardDefinition& remand_def,
                                  bool post_combat, bool countered, const Card& x_card,
-                                 Card* remand_out)
+                                 Card* remand_out, int untap_pin)
 {
     Player& p = state.players[controller];
     auto rit = p.hand.end();
@@ -10189,6 +10189,12 @@ std::size_t CastAndResolveRemand(GameState& state, int controller, const CardDef
         { p.graveyard.push_back(x_card); }
         else { ReturnCounteredSpellToHand(state, controller, x_card); }
     }
+    // P22 (Rewind / Unwind: "Counter target spell. Untap up to N lands."): the untap is part of THIS resolution, in
+    // oracle order after the counter, and happens even when X can't be countered (the rider still resolves; its counter
+    // just does nothing). The shared body, so the executor and the rollout untap the same set; the lands the rider's
+    // own cast site tapped ahead into the float (CastLandUntapRefund) come back here. 0 for every other rider.
+    if (remand_def.params.untap_lands_on_resolve > 0)
+    { ResolveUntapLandsOnResolve(state, controller, remand_def.params.untap_lands_on_resolve, untap_pin); }
     const std::size_t before = p.hand.size();
     const int want = remand_def.params.draw;
     const DrawBatchResult draws = DrawIntoHandDetailed(state, controller, want, HandEntryReason::Draw);

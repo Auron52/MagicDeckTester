@@ -3754,6 +3754,7 @@ static std::vector<std::string> PlanActionKeys(const TurnSolver::Plan& p)
         if (a.trick_redirect != 0)    { k += "/RD" + std::to_string(a.trick_redirect); }
         // A trick's own searched scry (Loran's Escape, step 9d): keep vs bottom are two lines. Set-gated.
         if (a.scry_pin >= 0)          { k += "/SC" + std::to_string(a.scry_pin); }
+        if (a.untap_pin != 0)         { k += "/UT" + std::to_string(a.untap_pin); }   // P22 untap set. Set-gated.
         if (!a.modal.Empty())         { k += "/MM" + ModalPlanKey(a.modal); }   // P4: modes + targets are the play
         if (a.gy_card_number != 0)    { k += "/GN" + std::to_string(a.gy_card_number); }   // P5 exact graveyard copy
         if (a.delve_count >= 0)       { k += "/DL" + std::to_string(a.delve_count) + "." + std::to_string(a.delve_pick); }
@@ -11036,6 +11037,31 @@ static bool SacFodderMenuPrefixOk(const SacFodderMenuCtx& ctx, const std::vector
 // mana are added on top (the sequencing rescues' own supply terms), and a subset holding a supply this cannot price
 // (an ETB land untapper, an untap-X effect, a cost reducer) is never called short. An UPPER bound of the non-fodder
 // supply, so a plan the board can pay is never tagged: the tag only demotes, and only a plan that must eat.
+// P22 THE ACTION-LEVEL LAND-UNTAP REFUND of a plan Action (CastLandUntapRefund, SpellEffects.h): a hand cast's own untap
+// (LandUntapRefund: etb_untap_lands / untap_lands_on_resolve) unless its counter rider counters it, plus the rider's
+// (Rewind / Unwind via remand_by); every other kind keeps the card's own LandUntapRefund (nothing rides it). THE refund
+// every mana-refund reader in this file reads (the P22 census: the supply bounds, both sequential walks, the hoist
+// retry, the bound credit, the exec-feas ceiling). == a.def->params.etb_untap_lands for every deck before P22.
+static int ActionLandUntapRefund(const Action& a)
+{
+    if (a.def == nullptr) { return 0; }
+    if (a.kind == Action::Kind::CastFromHand) { return CastLandUntapRefund(a.def, a.remand_by, a.remand_chain_by); }
+    return LandUntapRefund(a.def->params);
+}
+// P22: the untap_lands_on_resolve count whose WHICH-lands choice this action's untap_pin steers -- a Rewind / Unwind
+// rider's (it resolves first), else the cast card's own when it resolves (Frantic Search / Snap, not countered by a
+// rider). 0 = nothing to pin: Cloud of Faeries' ETB untap (etb_untap_lands) is not fanned and keeps the yield order.
+static int ActionUntapPinCount(const Action& a)
+{
+    if (a.kind != Action::Kind::CastFromHand || a.def == nullptr) { return 0; }
+    if (!a.remand_by.empty() && a.remand_chain_by.empty())
+    {
+        const CardDefinition* rd = CardDatabase::Instance().LookupInterned(a.remand_by);
+        if (rd != nullptr && rd->params.untap_lands_on_resolve > 0) { return rd->params.untap_lands_on_resolve; }
+        if (!a.def->params.cant_be_countered) { return 0; }   // X is countered: its own untap never happens
+    }
+    return a.def->params.untap_lands_on_resolve;
+}
 static bool SacFodderBoardShort(const std::vector<Action>& cands, const std::vector<int>& sel, int supply, int need)
 {
     for (int j : sel)
@@ -11045,7 +11071,8 @@ static bool SacFodderBoardShort(const std::vector<Action>& cands, const std::vec
         {
             const CardParams& cp = c.def->params;
             // P13: + the imprint reducer (Anvil); no chosen-type term, as before (see the P13 site list).
-            if (cp.etb_untap_lands > 0 || cp.untap_x_mana_sources
+            // P22: the action-level refund (a Frantic Search / Snap cast, a Rewind / Unwind rider) -- census: REFUND.
+            if (ActionLandUntapRefund(c) > 0 || cp.untap_x_mana_sources
                 || ReducesSpellByPrintedSubtype(cp) || ReducesSpellByColor(cp) || ReducesSpellByImprint(cp))
             { return false; }
             if (cp.is_land_aura) { supply += std::max(0, cp.land_aura_extra_mana); }
@@ -11357,8 +11384,9 @@ static bool SolveAuraPayerCheckOn()
 }
 static bool IsEtbUntapCast(const Action& a)
 {
+    // P22 census: REFUND -- the action-level refund (an untap_lands_on_resolve cast or rider walks the same way).
     return a.kind == Action::Kind::CastFromHand && a.def != nullptr
-        && a.def->params.etb_untap_lands > 0;
+        && ActionLandUntapRefund(a) > 0;
 }
 
 // ---- THE REAL PAYER'S TOTAL-SUPPLY GATE (MTG_SPWF_SUPPLY_GATE, DEFAULT ON; =0 restores the old path) --
@@ -11646,8 +11674,8 @@ static bool SpwfProvablySupplyShort(const GameState& state, const std::vector<Ac
         if (def->params.mana_rock && !def->card.IsCreature() && !def->params.enters_tapped) { return false; }
         if (def->params.is_land_aura && def->params.land_aura_extra_mana > 0)
         { aura_extra += def->params.land_aura_extra_mana; }
-        if (a.kind == Action::Kind::CastFromHand && def->params.etb_untap_lands > 0)
-        { untap_lands += def->params.etb_untap_lands; }
+        if (a.kind == Action::Kind::CastFromHand)   // P22 census: REFUND (action-level: own + rider)
+        { untap_lands += CastLandUntapRefund(def, a.remand_by, a.remand_chain_by); }
     }
     // SUPPLY THE BOUND CANNOT SEE ON THIS BOARD (AccomplishedAlchemist; found by the rebase onto this gate,
     // 2026-10-21 -- the USER's reference claude_s9_gi8 T2 lost its recorded Sprawl + Alchemist line, and
@@ -12542,9 +12570,11 @@ static bool SubsetPayableWithFiltersImpl(const GameState& state, const std::vect
             // MTG_SOLVE_UNTAP_CREDIT: the executor's tap-ahead for an untapper (AIEngine's cast site,
             // ApplyPlanDirect and SubsetPayableSequential make the same call), before its payment.
             const bool untapper = untap_walk && IsEtbUntapCast(a);
+            // P22 census: REFUND -- the action-level refund (== etb_untap_lands before P22).
+            const int untap_n = untapper ? ActionLandUntapRefund(a) : 0;
             if (untapper)
             {
-                EtbUntapTapAheadIntoFloat(cp, cp.active_player_index, def->params.etb_untap_lands,
+                EtbUntapTapAheadIntoFloat(cp, cp.active_player_index, untap_n,
                                           ColoredPipReserveMask(bill), &bill, &g_line_unpaid_cost);
             }
             bool cost_ok = TapForCostDirect(cp, bill, for_creature);
@@ -12581,7 +12611,7 @@ static bool SubsetPayableWithFiltersImpl(const GameState& state, const std::vect
             { PushEtbPutPhantoms(cp, state, *def, /*with_reducers=*/false); }
             // ...and its resolution: the ETB untap, after the creature's own payment.
             if (untapper)
-            { EtbUntapLands(cp, cp.active_player_index, def->params.etb_untap_lands, /*log_ledger=*/false); }
+            { EtbUntapLands(cp, cp.active_player_index, untap_n, /*log_ledger=*/false); }
             if (is_etb_treasure)   // the maker's ETB Treasure (not the body) funds later casts
             {
                 CreateTreasureTokens(cp, cp.active_player_index, def->params.etb_creates_treasures,
@@ -13009,6 +13039,7 @@ static std::string FsPlanText(const TurnSolver::Plan& p)
         else if (a.chosen_x > 0) { s += "(x" + std::to_string(a.chosen_x) + ")"; }
         if (a.ponder_keep >= 0) { s += a.ponder_keep ? "[keep]" : "[shuf]"; }
         if (a.scry_pin >= 0)    { s += "[scry" + std::to_string(a.scry_pin) + "]"; }
+        if (a.untap_pin != 0)   { s += "[untap" + std::to_string(a.untap_pin) + "]"; }   // P22
         if (!a.modal.Empty())   { s += "[mm" + ModalPlanKey(a.modal) + "]"; }   // P4 modal plan
         if (a.gy_card_number != 0) { s += "[gn" + std::to_string(a.gy_card_number) + "]"; }   // P5
         if (a.delve_count >= 0) { s += "[dl" + std::to_string(a.delve_count) + "/" + std::to_string(a.delve_pick) + "]"; }
@@ -13838,14 +13869,16 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
             // MTG_SPASM_UNTAP_LITERAL phase 3: same tap-ahead as the apply/executor twins, so
             // this sequential-payability answer prices the chain the way it will really be paid.
             if (def.params.untap_x_mana_sources) { RitualTapAheadIntoFloat(cp, a.chosen_x); }
-        if (def.params.etb_untap_lands > 0)
+            // P22 census: REFUND -- the action-level refund (own + a Rewind / Unwind rider; == etb_untap_lands before P22).
+            const int seq_untap_n = CastLandUntapRefund(&def, a.remand_by, a.remand_chain_by);
+        if (seq_untap_n > 0)
             {
                 // The line's still-owed coloured pips steer which colour a banked unit commits to
                 // (see the line_cost priority in EtbUntapTapAheadIntoFloat -- USER, EDF seed 9
                 // gi=8 T4). g_line_unpaid_cost still includes THIS cast's own cost here (it is
                 // subtracted after payment), which is fine: the pending-pip override outranks the
                 // line priority for the cast's own pips.
-                EtbUntapTapAheadIntoFloat(cp, cp.active_player_index, def.params.etb_untap_lands,
+                EtbUntapTapAheadIntoFloat(cp, cp.active_player_index, seq_untap_n,
                                           ColoredPipReserveMask(ec), &ec, &g_line_unpaid_cost);
             }
             if (_dbg) { ManaPool _ap = AvailableManaPool(cp);
@@ -13940,8 +13973,9 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
         // the refund can fund a LATER cast and can never pay for the creature itself, which is the
         // exact unsoundness that removed the flat-pool credit (see the a.ritual_float note in
         // EnumeratePlans and SeqEtbUntapEnabled in EngineFlags.h). Scratch state -> no viewer ledger.
-        if (def.params.etb_untap_lands > 0)
-        { EtbUntapLands(cp, cp.active_player_index, def.params.etb_untap_lands, /*log_ledger=*/false); }
+        // P22: the same action-level refund as the tap-ahead above (recomputed: that one lives in the bill's block).
+        if (const int seq_untap_after = CastLandUntapRefund(&def, a.remand_by, a.remand_chain_by); seq_untap_after > 0)
+        { EtbUntapLands(cp, cp.active_player_index, seq_untap_after, /*log_ledger=*/false); }
         // A LAND AURA is a same-turn mana PRODUCER too ("enchanted land taps for an additional {G}"),
         // and this walk was the one payability path that did not know it. SubsetPayableWithFilters
         // has carried the credit for a while; this function -- the MTG_EXEC_FEAS rescue, and the one
@@ -15332,8 +15366,8 @@ static bool SubsetPayableSequentialTail(const GameState& state, const std::vecto
         for (int j : order)
         {
             const Action& a = cands[j];
-            if (a.def != nullptr
-                && (a.def->params.etb_untap_lands > 0 || a.def->params.untap_x_mana_sources))
+            if (a.def != nullptr   // P22 census: REFUND (action-level)
+                && (ActionLandUntapRefund(a) > 0 || a.def->params.untap_x_mana_sources))
             { hoisted.push_back(j); }
             else { rest_o.push_back(j); }
         }
@@ -23562,6 +23596,7 @@ static std::uint64_t ActionFoldSig(const Action& a)
     // Spellskite's trick redirect (Action::trick_redirect): a searched axis, folded only when set.
     if (a.trick_redirect != 0) { FoldMix(h, 0x5E11ull + static_cast<std::uint64_t>(a.trick_redirect)); }
     if (a.scry_pin >= 0) { FoldMix(h, 0x5C21ull + static_cast<std::uint64_t>(a.scry_pin)); }   // a trick's own scry (9d)
+    if (a.untap_pin != 0) { FoldMix(h, 0x5554ull + static_cast<std::uint64_t>(a.untap_pin)); }   // P22 untap set (set-gated)
     if (!a.modal.Empty()) { FoldMix(h, 0x4D4Dull ^ ModalPlanHash(a.modal)); }   // P4: the modal plan (set-gated)
     // P5: the exact graveyard copy and the delve exile (set only by P5 routes).
     if (a.gy_card_number != 0) { FoldMix(h, 0x474Eull + (static_cast<std::uint64_t>(a.gy_card_number) << 8)); }
@@ -33532,6 +33567,7 @@ static uint64_t BpCandFingerprint(const TurnSolver::Plan& p, int blind = kBlindN
         // Spellskite's trick redirect: a must-fold (redirected vs not are two plays). Set-gated.
         if (a.trick_redirect != 0) { fold(0x5244ull + static_cast<uint64_t>(a.trick_redirect) * 1009); }   // "RD"
         if (a.scry_pin >= 0) { fold(0x5343ull + static_cast<uint64_t>(a.scry_pin) * 1013); }   // "SC": a trick's own scry (9d)
+        if (a.untap_pin != 0) { fold(0x5554ull + static_cast<uint64_t>(a.untap_pin) * 1021); }   // "UT": P22 untap set (set-gated)
         if (!a.modal.Empty()) { fold(0x4D4Dull ^ ModalPlanHash(a.modal)); }   // "MM": the P4 modal plan (set-gated)
         if (a.gy_card_number != 0) { fold(0x474Eull + static_cast<uint64_t>(a.gy_card_number) * 1031); }   // "GN" (P5)
         if (a.delve_count >= 0)                                                                            // "DL" (P5)
@@ -33948,6 +33984,8 @@ static std::string ExactFalseActionDiff(const Action& x, const Action& y)
     { add("trick_redirect", std::to_string(x.trick_redirect), std::to_string(y.trick_redirect)); }
     if (x.scry_pin != y.scry_pin)
     { add("scry_pin", std::to_string(x.scry_pin), std::to_string(y.scry_pin)); }
+    if (x.untap_pin != y.untap_pin)   // P22
+    { add("untap_pin", std::to_string(x.untap_pin), std::to_string(y.untap_pin)); }
     if (static_cast<long long>(x.replicate_count) != static_cast<long long>(y.replicate_count))
     { add("replicate_count", std::to_string(static_cast<long long>(x.replicate_count)),
            std::to_string(static_cast<long long>(y.replicate_count))); }
@@ -64594,6 +64632,46 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             actions.swap(fanned);
         }
     }
+    // ---- P22: THE UNTAP SET (CardParams::untap_lands_on_resolve -- a Rewind / Unwind rider, Snap, Frantic Search) ------
+    // WHICH lands "untap up to N lands" returns is a SEARCHED axis (P22 brief: a searched choice when it matters). Every
+    // hand cast whose resolution untaps lands by the new param (ActionUntapPinCount: the rider's, else the card's own
+    // when it resolves) gains one twin per ALTERNATIVE untap set, pinned by Action::untap_pin (k >= 1); the untwinned
+    // cast is candidate 0 (EtbUntapLands' yield-order pick). The alternatives are per-CLASS untap sets over SacLandTwins
+    // identity classes (the sound identity fold, ResolveUntapLandsOnResolve) computed AT RESOLUTION on the lands that
+    // are really tapped; the WIDTH is sized here with no clairvoyance about the payment (UntapOnResolveAltCount: every
+    // land of ours plus the hand's land names -- an upper bound, so a resolution alternative is never past it; a stale
+    // pin clamps to a duplicate line, never a lost one). Board-gated and no budget gate: when every land is one class,
+    // or the untap covers every land, the width is 0 and nothing is twinned.
+    // PRICE, NOT A CAP (CLAUDE.md "A BUDGET MAY RE-PRICE WORK"): one decision unit per emitted twin through
+    // ChargeDecisionUnits on the decision's budget -- inert at an unlimited budget, so every set stays findable there.
+    // A ROLLOUT LEAF emits only the base (beyond the horizon the permitted playout policy is the default pick, the scry
+    // twin's rule), and human play never (the human's untap is candidate 0 today: the viewer chooser is a disclosed gap).
+    // Cloud of Faeries / Peregrine Drake (etb_untap_lands) are NOT fanned: ActionUntapPinCount reads only the new param,
+    // so every existing deck enumerates exactly what it did.
+    if (!HumanPlayActive() && (g_search_candidate_enum || g_condemn_root_turn < 0))
+    {
+        const int me = state.active_player_index;
+        long long emitted = 0;
+        const std::size_t n0 = actions.size();
+        for (std::size_t i = 0; i < n0; ++i)
+        {
+            const int cnt = ActionUntapPinCount(actions[i]);
+            if (cnt <= 0 || actions[i].untap_pin != 0) { continue; }
+            const int alts = UntapOnResolveAltCount(state, me, cnt);
+            for (int k = 1; k <= alts; ++k)
+            {
+                Action v = actions[i];   // by index: push_back may reallocate
+                v.untap_pin = static_cast<std::int8_t>(k);
+                actions.push_back(std::move(v));
+                ++emitted;
+            }
+        }
+        if (emitted > 0)
+        {
+            TurnSolver::ChargeDecisionUnits(TurnSolver::DecisionBudget(),
+                                            static_cast<int>(std::min<long long>(emitted, INT_MAX)));
+        }
+    }
     // P16 THE ACTIVATION PROHIBITIONS (Pithing Needle, Karn, the Great Creator, Overwhelming Splendor): ONE post-filter
     // over every enumerated action -- each Action::Kind is classified by TurnSolver::ActivationClassOfKind, and an
     // activation whose source a prohibition on this board forbids is not offered (to the search, the playout, the D0
@@ -66485,7 +66563,7 @@ static int EtbUntapBoundCredit(const GameState* etb_state, const Action& a)
     // refund is the separate MTG_EDF_BLINK_CREDIT lever -- keeping this test explicit means a future
     // action kind carrying a payload's def cannot silently start crediting a refund it never gets.
     if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::ActivateVial) { return 0; }
-    const int n = a.def->params.etb_untap_lands;
+    const int n = ActionLandUntapRefund(a);   // P22 census: REFUND (== etb_untap_lands before P22)
     if (n <= 0) { return 0; }
     return EtbUntapLandsCredit(*etb_state, n) + EtbUntapAuraRefundBound(*etb_state, n);
 }
@@ -70110,7 +70188,8 @@ namespace solvememo
                 || x.discard_lands != y.discard_lands || x.twobrid_colored != y.twobrid_colored
                 || x.browbeat_flip != y.browbeat_flip
                 || x.attach_equip_id != y.attach_equip_id || x.draw_target != y.draw_target
-                || x.trick_redirect != y.trick_redirect || x.scry_pin != y.scry_pin)
+                || x.trick_redirect != y.trick_redirect || x.scry_pin != y.scry_pin
+                || x.untap_pin != y.untap_pin)   // P22
             { return false; }
         }
         return true;
@@ -85546,16 +85625,19 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 { manaoracle::EngineStepScope _es(state, oracle_owns); RitualTapAheadIntoFloat(state, chosen_x); }
                 });
             }
-            if (def.params.etb_untap_lands > 0)
+            // P22: keyed on the ACTION-level refund (CastLandUntapRefund; == etb_untap_lands before P22) -- lockstep with
+            // the executor's CastSpellFromHand and both sequential walks.
+            if (const int untap_refund = CastLandUntapRefund(&def, riders.remand_by, riders.remand_chain_by);
+                untap_refund > 0)
             {
                 _tau.Run(state, state.active_player_index, [&]
                 {
-                    if (oracle_owns && !manaoracle::TakeEngineStep(state, def.params.etb_untap_lands)
-                        && manaoracle::ScriptedTapAhead(state, def.params.etb_untap_lands, /*lands_only=*/true)) {}
+                    if (oracle_owns && !manaoracle::TakeEngineStep(state, untap_refund)
+                        && manaoracle::ScriptedTapAhead(state, untap_refund, /*lands_only=*/true)) {}
                     else
                     {
                         manaoracle::EngineStepScope _es(state, oracle_owns);
-                        EtbUntapTapAheadIntoFloat(state, state.active_player_index, def.params.etb_untap_lands,
+                        EtbUntapTapAheadIntoFloat(state, state.active_player_index, untap_refund,
                                                   ColoredPipReserveMask(ec), &ec, &g_line_unpaid_cost);
                     }
                 });
@@ -86268,6 +86350,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             rec.ripple_free_victim = riders.ripple_free_victim;
             rec.twobrid_colored    = cast_twobrid;
             rec.browbeat_flip      = riders.browbeat_flip;   // Browbeat's pre-ping sub-decision rides the replay too
+            rec.untap_pin          = riders.untap_pin;   // P22: the searched untap set (CastRiders::Of reads it back)
             rec.rock_mana          = cast_put_credit;
             rec.loyalty_ability    = cast_loyalty;
             // MAGNETIC THEFT's Equipment target (the consume-once CastRiders::attach_equip_id) must ride the
@@ -86600,7 +86683,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         {
             const std::size_t before_draw =
                 CastAndResolveRemand(state, state.active_player_index, *remand_def, !is_pre_combat,
-                                     remand_countered, remand_x_card, nullptr);
+                                     remand_countered, remand_x_card, nullptr, riders.untap_pin);   // P22 pin
             if (g_play_draw_sink)   // human-play draw reporting (nulled by RevealLogPause in search)
             {
                 for (std::size_t hi = before_draw; hi < ap.hand.size(); ++hi)
@@ -87508,6 +87591,13 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     { apd_pb_w = g_putback_resolved_w; apd_pb_i = g_putback_resolved_i; }
                 }
             }
+            // P22 Frantic Search: the untap, last clause of the resolution (after the discard), BEFORE the draw
+            // breakpoint so its re-solve can spend the lands -- lockstep with EffectHandler::ResolveDrawSpell.
+            if (def.params.untap_lands_on_resolve > 0)
+            {
+                ResolveUntapLandsOnResolve(state, state.active_player_index, def.params.untap_lands_on_resolve,
+                                           riders.untap_pin);
+            }
 
             // Draw breakpoint: play a revealed land (the real engine's second pass
             // does), then re-solve with updated hand and remaining mana so newly
@@ -87683,6 +87773,13 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 // Boomerang can return a permanent with an Aura on it (CR 704.5m); Sink's targets never carried
                 // one in a goldfish, and the sweep is a no-op without an orphaned Aura.
                 if (def.params.bounce_target_permanent) { SweepOrphanedAuras(state); }
+                // P22 Snap: the untap, only when the bounce resolved against a legal target (CR 608.2b) -- lockstep
+                // with EffectHandler::ResolveRemoval (the same helper, the same pin).
+                if (def.params.untap_lands_on_resolve > 0)
+                {
+                    ResolveUntapLandsOnResolve(state, state.active_player_index, def.params.untap_lands_on_resolve,
+                                               riders.untap_pin);
+                }
             }
             else if (spell_idx >= 0) { BounceTargetSpellAt(state, spell_idx); }
         }
@@ -95631,7 +95728,7 @@ static bool HumanEnumSaturated(const GameState& state,
         for (const Action& a : cands)
         {
             if (a.ritual_float > 0 || a.rock_mana.Total() > 0
-                || (a.def && a.def->params.etb_untap_lands > 0))
+                || ActionLandUntapRefund(a) > 0)   // P22 census: REFUND (action-level)
             {
                 if (HumanSatDiagOn())
                 {
@@ -95962,6 +96059,7 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 if (d && (d->params.morph_cost || d->params.megamorph_cost)) { w.Put(act.face_down == 2 ? "#FD2" : act.face_down == 1 ? "#FD1" : "#FD0"); }
                 if (act.trick_redirect != 0) { w.Put("#RD"); w.Int(act.trick_redirect); }   // Spellskite
                 if (act.scry_pin >= 0) { w.Put("#SC"); w.Int(act.scry_pin); }   // a trick's own scry (9d)
+                if (act.untap_pin != 0) { w.Put("#UT"); w.Int(act.untap_pin); }   // P22 untap set (set-gated)
                 if (!act.modal.Empty())   // P4: the modal plan -- every mask x target is a distinct play
                 { w.Put("#MM"); w.Int(act.modal.mask); for (int mt : act.modal.tgt) { w.Put('/'); w.Int(mt); } }
                 if (d && d->params.buyback_sacrifice_islands > 0)
@@ -99460,7 +99558,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 // so it answers "is this chain payable IN ORDER" instead of "is the total big
                 // enough". Conservative by construction -- it only ever RESCUES a subset the flat
                 // gate already rejected. See SeqEtbUntapEnabled() in EngineFlags.h.
-                if (seq_on_etb && c.def && c.def->params.etb_untap_lands > 0)
+                if (seq_on_etb && c.def && ActionLandUntapRefund(c) > 0)   // P22 census: REFUND (action-level)
                 { interacts = true; other_inter = true; }
                 // A LAND AURA is the same shape one step further out: it produces mana that did not
                 // exist, but only from the NEXT tap of the land it enchants, so it is a pure
@@ -99602,7 +99700,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 for (int j : sel)
                 {
                     const Action& c = cands[j];
-                    const int n = (c.def && c.kind == Action::Kind::CastFromHand) ? c.def->params.etb_untap_lands : 0;
+                    const int n = (c.def && c.kind == Action::Kind::CastFromHand) ? ActionLandUntapRefund(c) : 0;   // P22: REFUND
                     if (n <= 0) { continue; }
                     ef_ceiling += EtbUntapLandsCredit(state, n);
                     for (int i = 0; i < n && i < static_cast<int>(sub_aura.size()); ++i) { ef_ceiling += sub_aura[i]; }
@@ -101790,6 +101888,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         if (act.trick_redirect != 0) { k += "#RD"; k += std::to_string(act.trick_redirect); }
                         // A trick's own searched scry (Loran's Escape, step 9d): another line. Set-gated.
                         if (act.scry_pin >= 0) { k += "#SC"; k += std::to_string(act.scry_pin); }
+                        if (act.untap_pin != 0) { k += "#UT"; k += std::to_string(act.untap_pin); }   // P22 untap set
                         if (!act.modal.Empty()) { k += "#MM"; k += ModalPlanKey(act.modal); }   // P4 modal plan
                         // TARGET PLAYER ("target player gains N life": Heroes' Reunion / Rest for the
                         // Weary). The kicker case once more -- both targets share one card name, so
@@ -113810,7 +113909,8 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name.str());
                     if (a.ritual_float > 0 || a.rock_mana.Total() > 0 || a.kind == Action::Kind::SacForMana
                         || d == nullptr || d->params.creates_treasures > 0 || d->params.etb_creates_treasures > 0
-                        || d->params.mana_rock || d->params.etb_untap_lands > 0)
+                        || d->params.mana_rock || LandUntapRefund(d->params) > 0
+                        || ActionLandUntapRefund(a) > 0)   // P22 census: REFUND (own + a rider's)
                     { producer = true; break; }
                 }
                 int clean_mana = 0;
@@ -155674,8 +155774,8 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
                 else if (col == "C") { fl.colorless += amt; }
                 else                 { fl.wild      += amt; }
             }
-            if (pc.def->params.etb_untap_lands > 0)
-            { EtbUntapLands(cp, cp.active_player_index, pc.def->params.etb_untap_lands, /*log_ledger=*/false); }
+            if (LandUntapRefund(pc.def->params) > 0)   // P22 census: REFUND (the viewer line check; no rider here)
+            { EtbUntapLands(cp, cp.active_player_index, LandUntapRefund(pc.def->params), /*log_ledger=*/false); }
         }
         return true;
     };
@@ -156123,7 +156223,7 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
     {
         for (const PendingCast& pc : pending)
         {
-            if (pc.def && !pc.board_act && pc.def->params.etb_untap_lands > 0)
+            if (pc.def && !pc.board_act && LandUntapRefund(pc.def->params) > 0)   // P22 census: REFUND
             { pending_etb_untap = true; break; }
         }
     }
@@ -156378,11 +156478,11 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
                     bool cost_ok = false;
                     bool banked  = false;
                     if (ta == 1 && pending[k].def && !pending[k].board_act
-                        && pending[k].def->params.etb_untap_lands > 0)
+                        && LandUntapRefund(pending[k].def->params) > 0)   // P22 census: REFUND
                     {
                         GameState bank_cp = cp;
                         line_tap_ahead(bank_cp, paid, k, cost,
-                                       pending[k].def->params.etb_untap_lands);
+                                       LandUntapRefund(pending[k].def->params));
                         cost_ok = (cost.ManaValue() == 0)
                                || TapForCostDirect(bank_cp, cost, for_creature);
                         if (cost_ok) { cp = std::move(bank_cp); banked = true; }
@@ -156435,10 +156535,10 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
                     // rejected one. Same yield-ordered pick as the real effect (EtbUntapLands), and
                     // ledger-silent because this is a hypothetical copy, not the played game.
                     if (s_checkline_etb_untap && pending[k].def && !pending[k].board_act
-                        && pending[k].def->params.etb_untap_lands > 0)
+                        && LandUntapRefund(pending[k].def->params) > 0)   // P22 census: REFUND
                     {
                         EtbUntapLands(cp, cp.active_player_index,
-                                      pending[k].def->params.etb_untap_lands,
+                                      LandUntapRefund(pending[k].def->params),
                                       /*log_ledger=*/false);
                     }
                     if (deals_opponent_damage(*pending[k].def)) { spec = true; }
@@ -156584,6 +156684,7 @@ int TurnSolver::PositionedLandTwinIndex(const GameState& state, const std::vecto
             for (int v : f) { k += "|" + std::to_string(v); }
             if (a.seed_pay_split != 0) { k += "|ps" + std::to_string(a.seed_pay_split); }   // Q61, set only when on
             if (a.scry_pin >= 0) { k += "|sc" + std::to_string(a.scry_pin); }   // a trick's own scry (9d), set only when on
+            if (a.untap_pin != 0) { k += "|ut" + std::to_string(a.untap_pin); }   // P22 untap set, set only when on
             if (!a.modal.Empty()) { k += "|mm" + ModalPlanKey(a.modal); }   // P4 modal plan, set only when on
             // P5: the exact graveyard copy, a reserved graveyard-cast source and the delve exile (set only by P5 routes).
             if (a.gy_card_number != 0) { k += "|gn" + std::to_string(a.gy_card_number); }

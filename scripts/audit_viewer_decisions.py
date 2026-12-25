@@ -2058,6 +2058,10 @@ INERT_PARAMS = {
     # "choose up to N of these lands"), which is a bucket-B build, not a mapping.
     # PROVISIONAL -- surfaced for user sign-off; see docs/design/analysis-Eldrazi Displacer Flicker.md.
     "etb_untap_lands": "DISCLOSED VIEWER GAP (not inert): which lands to untap is auto-resolved by yield order; needs a new multi-pick type. PROVISIONAL",
+    # P22 (Rewind / Unwind / Snap / Frantic Search): the same untap body, at the spell's resolution. The engine
+    # SEARCHES which lands (Action::untap_pin) but human play takes the yield-order pick, so the human chooser is the
+    # same disclosed gap as etb_untap_lands (Q-B5-11 (ii): default "build it" -- owed, one multi-pick type for both).
+    "untap_lands_on_resolve": "DISCLOSED VIEWER GAP (not inert): which lands to untap is auto-resolved by yield order under human play (searched by the engine via Action::untap_pin); shares etb_untap_lands' owed multi-pick type. PROVISIONAL",
     # self-declared
     "goldfish_inert": "self-declared inert marker",
     # "This spell can't be countered" (Niv-Mizzet, Parun; Emrakul): a static property read only by the

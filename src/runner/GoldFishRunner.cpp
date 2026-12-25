@@ -2148,7 +2148,8 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                     || !d->params.transform_front_name.empty())           { transform = true; }
                 if (d->params.steal_tap_count > 0)                       { tap_steal = true; }
                 if (d->params.enters_look_top_land_or_hand) { look_top_watcher = true; }
-                if (d->params.etb_untap_lands > 0 || d->params.untap_x_mana_sources
+                // P22 census: REFUND -- Rewind / Unwind / Snap / Frantic Search untap lands mid-phase (LandUntapRefund).
+                if (LandUntapRefund(d->params) > 0 || d->params.untap_x_mana_sources
                     || !d->params.mana_requires_land_subtype.empty() || d->params.untap_creature_cost.has_value()
                     || d->params.untap_target_creature_cost.has_value()
                     || d->params.soulbond_grants_untap_self_cost.has_value() || d->params.untap_pump_cost.has_value())

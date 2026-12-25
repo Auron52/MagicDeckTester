@@ -59713,6 +59713,30 @@ inline int EtbUntapLandsCredit(const GameState& state, int count)
     return total;
 }
 
+// P22 THE ACTION-LEVEL LAND-UNTAP REFUND (control-decks batch 5, shared core C1): how many lands a CAST's own
+// resolutions untap, as a mana refund -- the cast card's own (LandUntapRefund: Cloud of Faeries' ETB, Frantic Search /
+// Snap's resolution) unless a goldfish counter rider counters it (Action::remand_by with no Remand-on-Remand chain, on a
+// card that can be countered: it never resolves), PLUS the rider's own untap_lands_on_resolve (Rewind / Unwind riding
+// the cast resolve first and untap). The ONE action-level refund the sequential payability walks, the enumerator's
+// supply bounds and the four cast-site tap-aheads read, so the planner prices exactly what the applies do.
+// Byte-identical for every deck before P22: no rider carries untap_lands_on_resolve, and a card with etb_untap_lands is
+// never a rider's base (the rider post-pass's eligible_base refuses it), so the countered branch never drops a
+// nonzero refund and the sum is LandUntapRefund(x) == x's etb_untap_lands.
+inline int CastLandUntapRefund(const CardDefinition* x, const InternedName& remand_by,
+                               const InternedName& remand_chain_by)
+{
+    int n = 0;
+    const bool single_rider = !remand_by.empty() && remand_chain_by.empty();
+    const bool x_countered  = single_rider && x != nullptr && !x->params.cant_be_countered;
+    if (x != nullptr && !x_countered) { n += LandUntapRefund(x->params); }
+    if (single_rider)
+    {
+        const CardDefinition* rd = CardDatabase::Instance().LookupInterned(remand_by);
+        if (rd != nullptr) { n += rd->params.untap_lands_on_resolve; }
+    }
+    return n;
+}
+
 // TAP-AHEAD for an ETB-untap creature -- the same manoeuvre RitualTapAheadIntoFloat performs for
 // Reality Spasm, and for the same reason: the cast is about to untap up to N lands, so every land
 // tapped BEFORE paying comes straight back. Without it the Drake resolves onto a mostly-untapped
@@ -73293,6 +73317,189 @@ inline std::vector<int> SacLandClassRanking(const GameState& state, const std::v
     return out;
 }
 
+// ---- P22 UNTAP LANDS ON RESOLVE (CardParams::untap_lands_on_resolve; control-decks batch 5, shared core C1) ----------
+// "Untap up to N lands." -- Rewind 4, Unwind 3, Snap 2, Frantic Search 3 -- resolved by ONE body in both worlds:
+//   * the goldfish counter rider (CastAndResolveRemand, ManaPayment.cpp: the executor's CastSpellFromHand and the
+//     rollout's apply_one share it), after the counter, whether or not the target could be countered;
+//   * the single-target bounce (EffectHandler::ResolveRemoval / apply_one's bounce branch: Snap), inside the CR 608.2b
+//     legality branch, so an illegal target untaps nothing;
+//   * the draw spell (EffectHandler::ResolveDrawSpell / apply_one's DrawSpell branch: Frantic Search), after the
+//     discard, before the draw breakpoint's re-solve (which can then spend the lands).
+// A countered or fizzled spell never reaches any of them. The cast-site TAP-AHEAD (EtbUntapTapAheadIntoFloat, keyed on
+// CastLandUntapRefund at all four cast sites) banks still-untapped lands into the float first, exactly as for Cloud of
+// Faeries, so the untap is used in full.
+//
+// "UP TO" N IS TAKEN IN FULL (the EtbUntapLands rule, a sound dominance fold): an untapped land of ours is never worse
+// than a tapped one in goldfish, and nothing in the batch-5 decks punishes an untapped land. Untapping an OPPONENT's
+// land only adds options for them, so it is never offered (dominance).
+//
+// WHICH LANDS COME BACK IS SEARCHED (Action::untap_pin; Q-B5-11 (i) default "exemption" was overridden for the new
+// param by the P22 brief: a searched choice when it matters). Candidate 0 is EtbUntapLands' own pick (the yield order:
+// highest per-tap yield first) -- pin 0 calls EtbUntapLands unchanged, which is also what Cloud of Faeries / Peregrine
+// Drake keep (their etb_untap_lands untap is not fanned, byte-identical). Candidate k >= 1 is the k-th ALTERNATIVE
+// untap set in a canonical order, computed AT RESOLUTION on the tapped lands that are really there.
+// THE IDENTITY FOLD (sound, default on): a set is a per-CLASS count, where a class is lands that are twins under
+// SacLandTwins -- same name, controller and token-ness, no counters / damage / attachments / pins / animation, and the
+// same age unless the land can animate (fail closed: any field outside that list that differs keeps two lands apart).
+// Twins are interchangeable for everything an untap can affect: they tap for the same mana with the same side effects,
+// carry the same abilities, and every later effect that could distinguish them (an Aura, a counter, a pin) is already a
+// field that splits the class. So untapping one twin or the other leads to boards that differ only in which equal card
+// number carries the flag, and the search loses nothing by trying one representative per class count. (A colour-
+// superset DOMINANCE fold -- e.g. a Watery Grave over an Island -- would cut further, but is not taken: a land's non-mana
+// abilities and side effects would have to be proven irrelevant first; it is a candidate prune for the USER.)
+inline std::vector<std::vector<int>> UntapLandClasses(const GameState& state, int controller, bool tapped_only)
+{
+    std::vector<std::vector<int>> classes;
+    for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
+    {
+        const Permanent& p = state.battlefield[static_cast<std::size_t>(bi)];
+        if (p.controller_index != controller || !p.card.IsLand()) { continue; }
+        if (tapped_only && !p.tapped) { continue; }
+        if (CardDatabase::Instance().LookupCached(p.card) == nullptr) { continue; }   // EtbUntapLands' own filter
+        bool placed = false;
+        for (std::vector<int>& cl : classes)
+        {
+            if (SacLandTwins(state, state.battlefield[static_cast<std::size_t>(cl[0])], p))
+            { cl.push_back(bi); placed = true; break; }
+        }
+        if (!placed) { classes.push_back(std::vector<int>{ bi }); }
+    }
+    return classes;
+}
+// Every per-class take vector summing to `left` from class `c` on (class sizes `sizes`, `suffix[c]` = the members of
+// classes c..end), in canonical order: class 0 most significant, the LARGER take first. Stops at `cap` vectors.
+inline void UntapTakeVectorsRec(const std::vector<int>& sizes, const std::vector<int>& suffix, std::size_t cap,
+                                std::size_t c, int left, std::vector<int>& take, std::vector<std::vector<int>>& out)
+{
+    if (out.size() >= cap) { return; }
+    if (c == sizes.size()) { if (left == 0) { out.push_back(take); } return; }
+    const int hi = std::min(sizes[c], left);
+    const int lo = std::max(0, left - suffix[c + 1]);
+    for (int t = hi; t >= lo; --t)
+    {
+        take[c] = t;
+        UntapTakeVectorsRec(sizes, suffix, cap, c + 1, left - t, take, out);
+        if (out.size() >= cap) { break; }
+    }
+    take[c] = 0;
+}
+inline std::vector<std::vector<int>> UntapTakeVectors(const std::vector<int>& sizes, int n, std::size_t cap)
+{
+    std::vector<std::vector<int>> out;
+    std::vector<int> suffix(sizes.size() + 1, 0);
+    for (std::size_t c = sizes.size(); c-- > 0; ) { suffix[c] = suffix[c + 1] + sizes[c]; }
+    std::vector<int> take(sizes.size(), 0);
+    UntapTakeVectorsRec(sizes, suffix, cap, 0, n, take, out);
+    return out;
+}
+// How many distinct n-subsets (per-class counts) classes of these sizes admit, capped at `cap` (a small DP).
+inline int UntapSetCount(const std::vector<int>& sizes, int n, int cap)
+{
+    if (n <= 0) { return 1; }
+    std::vector<long long> ways(static_cast<std::size_t>(n) + 1, 0);
+    ways[0] = 1;
+    for (int sz : sizes)
+    {
+        std::vector<long long> nx(ways.size(), 0);
+        for (int j = 0; j <= n; ++j)
+        {
+            for (int t = 0; t <= sz && t <= j; ++t) { nx[static_cast<std::size_t>(j)] += ways[static_cast<std::size_t>(j - t)]; }
+            if (nx[static_cast<std::size_t>(j)] > cap) { nx[static_cast<std::size_t>(j)] = cap; }
+        }
+        ways.swap(nx);
+    }
+    return static_cast<int>(std::min<long long>(ways[static_cast<std::size_t>(n)], cap));
+}
+// The most ALTERNATIVES (pins 1..k) the axis ever emits. Action::untap_pin is an int8; an untap of 4 over 8 distinct
+// tapped lands has C(8,4) - 1 = 69 alternatives, so the cap is far past any board in the batch-5 lists (RCI holds 8 land
+// names). Past it the tail is unreachable: the one disclosed width limit.
+inline constexpr int kUntapPinCap = 126;
+// THE ENUMERATION WIDTH of the untap axis for a cast that untaps `count` lands (alternatives beyond candidate 0), sized
+// on the state the cast is enumerated on, with NO clairvoyance about the payment: every land of ours, tapped or not (the
+// lands that will pay are still untapped now), plus one more copy per distinct land NAME in hand (the plan's land drop
+// can precede the cast). The resolution's tapped lands are a sub-multiset of those, and a sub-multiset admits no more
+// n-subsets (or exactly one, once fewer lands are tapped than the count), so the resolution never has an alternative
+// past this width. A pin past the resolution's own last alternative clamps to it: a duplicate line, never a lost one
+// (the scry / tutor axes' rule). The one gap: a land that splits from its class between enumeration and resolution (an
+// Aura or counter put on it mid-plan) can add sets the width did not see; no batch-5 card does that to a tapped land.
+inline int UntapOnResolveAltCount(const GameState& state, int controller, int count)
+{
+    if (count <= 0 || controller < 0 || controller > 1) { return 0; }
+    std::vector<std::vector<int>> classes = UntapLandClasses(state, controller, /*tapped_only=*/false);
+    std::vector<int> sizes;
+    std::vector<std::string> names;
+    for (const std::vector<int>& cl : classes)
+    {
+        sizes.push_back(static_cast<int>(cl.size()));
+        names.push_back(state.battlefield[static_cast<std::size_t>(cl[0])].card.m_name.str());
+    }
+    std::vector<std::string> hand_seen;
+    for (const Card& hc : state.players[static_cast<std::size_t>(controller)].hand)
+    {
+        const CardDefinition* hd = CardDatabase::Instance().LookupCached(hc);
+        if (hd == nullptr || !hd->card.IsLand()) { continue; }
+        const std::string nm = hc.m_name.str();
+        if (std::find(hand_seen.begin(), hand_seen.end(), nm) != hand_seen.end()) { continue; }
+        hand_seen.push_back(nm);
+        bool placed = false;
+        for (std::size_t c = 0; c < names.size(); ++c) { if (names[c] == nm) { ++sizes[c]; placed = true; break; } }
+        if (!placed) { sizes.push_back(1); names.push_back(nm); }
+    }
+    int lands = 0;
+    for (int sz : sizes) { lands += sz; }
+    const int n = std::min(count, lands);
+    if (n <= 0 || n >= lands) { return 0; }
+    return std::max(0, UntapSetCount(sizes, n, kUntapPinCap + 1) - 1);
+}
+// THE RESOLUTION (both worlds, every site above). `pin` = Action::untap_pin (via CastRiders / StackEntry::untap_pin);
+// 0 = candidate 0. Human play always takes candidate 0 here (the fan is never emitted under human play; the viewer's
+// own untap chooser is a disclosed gap shared with Cloud of Faeries, see audit_viewer_decisions.py).
+inline void ResolveUntapLandsOnResolve(GameState& state, int controller, int count, int pin, bool log_ledger = true)
+{
+    if (pin <= 0 || count <= 0 || HumanPlayActive())
+    { EtbUntapLands(state, controller, count, log_ledger); return; }
+    const std::vector<std::vector<int>> classes = UntapLandClasses(state, controller, /*tapped_only=*/true);
+    int tapped = 0;
+    std::vector<int> sizes;
+    for (const std::vector<int>& cl : classes) { tapped += static_cast<int>(cl.size()); sizes.push_back(static_cast<int>(cl.size())); }
+    if (tapped <= count || classes.size() <= 1)   // one candidate: every tapped land, or n twins of one class
+    { EtbUntapLands(state, controller, count, log_ledger); return; }
+    const int n = count;   // tapped > count
+    // Candidate 0, read off the real rule: run EtbUntapLands ledger-silent, record which class members came back, and
+    // tap them again. Only class members can have changed (it untaps only our tapped lands with a definition, which is
+    // exactly the class population). Its pay-ledger note (NoteUntapEffect) stands: this resolution untaps regardless.
+    std::vector<int> def_take(classes.size(), 0);
+    EtbUntapLands(state, controller, count, /*log_ledger=*/false);
+    for (std::size_t c = 0; c < classes.size(); ++c)
+    {
+        for (int bi : classes[c])
+        {
+            Permanent& lp = state.battlefield[static_cast<std::size_t>(bi)];
+            if (!lp.tapped) { ++def_take[c]; lp.tapped = true; }
+        }
+    }
+    const std::vector<std::vector<int>> takes = UntapTakeVectors(sizes, n, static_cast<std::size_t>(kUntapPinCap) + 2);
+    std::vector<std::size_t> alts;
+    for (std::size_t i = 0; i < takes.size(); ++i) { if (takes[i] != def_take) { alts.push_back(i); } }
+    const std::vector<int>& pick = alts.empty()
+        ? def_take
+        : takes[alts[std::min<std::size_t>(static_cast<std::size_t>(pin - 1), alts.size() - 1)]];
+    std::vector<int> nums;
+    std::vector<std::string> names;
+    for (std::size_t c = 0; c < classes.size(); ++c)
+    {
+        for (int i = 0; i < pick[c]; ++i)   // twins: the first members stand for the class (the identity fold)
+        {
+            Permanent& lp = state.battlefield[static_cast<std::size_t>(classes[c][static_cast<std::size_t>(i)])];
+            lp.tapped = false;
+            nums.push_back(lp.card.m_number);
+            names.push_back(lp.card.m_name.str());
+        }
+    }
+    // The real-game untap ledger for the viewer, as EtbUntapLands writes it (nulled by RevealLogPause in search).
+    if (log_ledger && !nums.empty() && g_reveal_logger != nullptr) { g_reveal_logger->LogUntapSources(nums, names); }
+}
+
 inline void PerformSacrificeLandCost(GameState& state, const std::string& spell_name)
 {
     // Consume this call's ordinal from the searched pin list (Plan::sac_pins) FIRST,
@@ -76811,7 +77018,13 @@ inline bool BounceTargetLegal(const GameState& state, int caster, const Permanen
 // The scope a spell's params name (OpponentNonland for Sink, the historical default).
 inline BounceScope BounceScopeOf(const CardParams& pp)
 {
-    if (pp.bounce_target_permanent) { return BounceScope::AnyPermanent; }
+    // P22 (Snap, C6: "Return target creature to its owner's hand."): bounce_target_permanent narrowed by its
+    // `targeting` -- Creature -> AnyCreature (any creature on either side, an animated land included). Boomerang
+    // carries NonlandPermanent targeting and keeps AnyPermanent, so every existing card is byte-identical. Every
+    // enumeration / resolution site (CollectActions, AIEngine's cast target, EffectHandler::ResolveRemoval, apply_one,
+    // the duel's Sink menu via IsSink) reads the scope here, so one line narrows Snap everywhere.
+    if (pp.bounce_target_permanent)
+    { return pp.targeting == Targeting::Creature ? BounceScope::AnyCreature : BounceScope::AnyPermanent; }
     if (pp.bounce_target_creatures > 0) { return BounceScope::AnyCreature; }
     if (pp.tap_bounce_legendary_creature) { return BounceScope::LegendaryCreature; }
     return BounceScope::OpponentNonland;

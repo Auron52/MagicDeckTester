@@ -575,6 +575,15 @@ struct Action
     // matter). Rides CastRiders into both cast paths (a LegendKeepPinScope over the cast) and the executor's
     // StackEntry (the resolution); folded into plan_signature / ActSig / ActionFoldSig only when nonzero.
     std::int8_t legend_keep        = 0;
+    // P22 UNTAP SET (CardParams::untap_lands_on_resolve -- Frantic Search / Snap's own resolution, or a Rewind / Unwind
+    // riding this cast via remand_by): WHICH lands the untap returns. 0 = candidate 0 (EtbUntapLands' yield-order pick,
+    // every other action and human play); k >= 1 = the k-th alternative per-class untap set AT RESOLUTION
+    // (ResolveUntapLandsOnResolve, SpellEffects.h: the tapped lands folded to SacLandTwins identity classes; a pin past
+    // the last alternative clamps). A SEARCHED axis: CollectActions' P22 untap pass twins each such cast once per
+    // alternative the enumeration-time width admits (UntapOnResolveAltCount), priced one decision unit per twin.
+    // Rides CastRiders into both worlds' resolution (apply_one; the executor's StackEntry::untap_pin, and
+    // CastAndResolveRemand's pin for a rider). Folded into every plan / action signature only when nonzero.
+    std::int8_t untap_pin          = 0;
     // A SPELL'S OWN SCRY (CardParams::cast_scry on a solo-target trick -- Loran's Escape's "Scry 1"; Stuffy Doll step
     // 9d, USER 2026-11-17: "It should be searched and typically overridden by a provider"): which candidate of
     // TopDispositionCandidates(Scry) the cast's scry takes at RESOLUTION. -1 = unpinned (the provider's disposition,
@@ -1346,6 +1355,10 @@ struct CastRiders
     // Action::legend_keep (CR 704.5j keep, Boars I5b item 4): installed as the legend-keep pin over the cast by both
     // worlds' cast paths, and stamped on the executor's StackEntry for the resolution.
     std::int8_t legend_keep    = 0;
+    // Action::untap_pin (P22): the searched untap set of this cast's own untap_lands_on_resolve (Frantic Search / Snap:
+    // apply_one's resolution; executor StackEntry::untap_pin -> EffectHandler) or of its rider (Rewind / Unwind:
+    // CastAndResolveRemand in both worlds). 0 = the yield-order pick.
+    std::int8_t untap_pin      = 0;
     // Action::scry_pin (a spell's own searched scry, Loran's Escape): installed as a ScriptedTopChoice over the
     // trick's resolution by both worlds (rollout apply_one; executor StackEntry -> EffectHandler). -1 = unpinned.
     std::int16_t scry_pin      = -1;   // int16: per-instance own-ETB look digits (W1-1 E)
@@ -1375,6 +1388,7 @@ struct CastRiders
         r.emerge            = a.emerge;
         r.dies_tuck         = a.dies_tuck;
         r.legend_keep       = a.legend_keep;
+        r.untap_pin         = a.untap_pin;   // P22
         r.scry_pin          = a.scry_pin;
         r.face_down         = a.face_down;
         r.kick_count        = a.kick_count;

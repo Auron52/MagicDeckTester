@@ -165,9 +165,12 @@ void AddRemandRiderCost(ManaCost& bill, const GameState& state, const std::strin
 //             draw), and the Remand goes to the graveyard.
 // Returns the hand size just before the draw, so each world reports the drawn cards to its own
 // sink (the rollout's viewer draw sink, the executor's game log). `remand_out` gets the Remand card.
+// P22: a rider with untap_lands_on_resolve (Rewind / Unwind) untaps right after its counter -- whether or not X could
+// be countered (the rider still resolves) -- through ResolveUntapLandsOnResolve, `untap_pin` = X's Action::untap_pin
+// (the searched untap set; 0 = the yield-order pick). Every other rider ignores it.
 std::size_t CastAndResolveRemand(GameState& state, int controller, const CardDefinition& remand_def,
                                  bool post_combat, bool countered, const Card& x_card,
-                                 Card* remand_out);
+                                 Card* remand_out, int untap_pin = 0);
 
 // REMAND-ON-REMAND (Action::remand_chain_by; the Cyclone remand ceiling >= 2, USER 2026-10-28), ONE body
 // for both worlds, called at the same point as CastAndResolveRemand (X's cast-time block done, X paid
