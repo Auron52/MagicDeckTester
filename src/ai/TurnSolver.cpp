@@ -79169,6 +79169,38 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
             { return false; }
         }
     }
+    // WILD PAIR B5: the joint prepay taps the turn's sources BEFORE its casts resolve, so a damaging tap (Ancient Tomb)
+    // takes its damage on the board as it stands now. A creature this plan brings in -- cast, Vial'd, or fetched by Wild
+    // Pair off a creature cast -- can be Gisela (halves it), Elderscale Wurm (floors it) or Serra's Emissary on Land
+    // (prevents it); per-cast payment taps the Tomb when ITS spell is paid, after those have entered, which is when the
+    // real game takes the damage. So on a deck with either stamp, with an untapped source of ours that hurts now, a
+    // plan with a creature entry declines the joint prepay and pays per cast (the standing rung every decline takes --
+    // an ordering of the same payment machinery, no search branch). Every deck without the stamps: untouched. (With
+    // own death live this also keeps the prepay from killing us at low life before a protection arrives:
+    // dmgev::ManaTapKillsUs refuses the lethal tap here, and the per-cast payer re-reads it after the entry.)
+    if (state.deck_has_damage_replacement || state.deck_has_type_protection)
+    {
+        const int me = state.active_player_index;
+        bool hurts_now = false;
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.controller_index != me || p.tapped || p.def_absent) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d != nullptr && d->params.tap_self_damage > 0 && !d->params.tap_is_life_payment
+                && dmgev::TapSelfDamageNow(state, me, *d) > 0)
+            { hurts_now = true; break; }
+        }
+        if (hurts_now)
+        {
+            for (const Action& a : acts)
+            {
+                if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::ActivateVial
+                    && a.kind != Action::Kind::CastFromGraveyard) { continue; }
+                const CardDefinition* cd = ActionCastDef(a);
+                if (cd != nullptr && cd->card.IsCreature()) { return false; }
+            }
+        }
+    }
     // Attribution (fivecolour-payment-query-fold.md step 0): count every invocation, and every one
     // that DECLINES -- a decline is what routes the turn's casts to the per-cast fallback, i.e. what
     // turns one folded question into one question per cast.
@@ -80744,7 +80776,8 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
                 if (!body && !p.card.IsLand() && !(d != nullptr && (d->params.mana_rock || !d->params.produces.empty())))
                 { continue; }
                 rel[n_rel] = i;
-                key0[n_rel] = (body ? 2 : 0) + ((d != nullptr && d->params.tap_self_damage > 0) ? 1 : 0);
+                // Wild Pair B5: the EFFECTIVE pain (printed, byte-identical, on every deck without the stamps).
+                key0[n_rel] = (body ? 2 : 0) + ((d != nullptr && dmgev::TapHurtsForPricing(state, active, *d)) ? 1 : 0);
                 { const RankObjectScope ro(&p); key1[n_rel] = d != nullptr ? prov.ManaSourceRank(state, *d) : 1000; }
                 ++n_rel;
             }

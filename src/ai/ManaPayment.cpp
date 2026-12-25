@@ -2493,6 +2493,11 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
         if (LandTypeChangedToIsland(state, p))
         { return !paying_snow || def.card.HasSupertype(Supertype::Snow); }
         if (!dmgev::CanPayManaTapLife(state, active, def)) { return false; }
+        // Wild Pair B5: a tap whose damage would kill us on an own-death deck is never paid with (a sound fold --
+        // dmgev::ManaTapKillsUs; false at the first test on every deck without own death or with the armed policy).
+        // Read at the RUNNING life: tap_source lowers it as this payment taps, so a second Ancient Tomb at 3 life is
+        // refused after the first.
+        if (dmgev::ManaTapKillsUs(state, active, def)) { return false; }
         if (paying_snow && !def.card.HasSupertype(Supertype::Snow)) { return false; }
         if (feeding && (def.params.creature_mana_only || BigSpellOnlySource(def.params))) { return false; }
         if (reserved_mask)   // reservation audit: a held source is not tappable this attempt
@@ -2860,7 +2865,7 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                     const CardDefinition* sd = CardDatabase::Instance().LookupCached(fq.card);
                     if (!sd || IsManaConversionSource(sd->params) || !usable(fq, *sd)) { continue; }
                     if (sd->params.creature_mana_only || BigSpellOnlySource(sd->params)) { continue; }
-                    if (sd->params.tap_self_damage > 0) { continue; }   // a painful feeder
+                    if (dmgev::TapHurtsForPricing(state, active, *sd)) { continue; }   // a painful feeder (B5: effective)
                     for (Color pc : EffectiveProducesFor(state, active, *sd, &fq))
                     { for (Color ic : fd.params.produces) { if (pc == ic) { return false; } } }
                 }
@@ -3355,7 +3360,9 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                 if (kind == 2 && pay_pain_last) { pain = filter_feed_painful(*def) ? 1 : 0; }
                 if (kind == 1)
                 {
-                    if (pay_pain_last && def->params.tap_self_damage > 0)
+                    // Wild Pair B5: the band reads the EFFECTIVE damage on a damage-replacement / type-protection
+                    // deck (dmgev::TapHurtsForPricing: the printed test, byte-identical, everywhere else).
+                    if (pay_pain_last && dmgev::TapHurtsForPricing(state, active, *def))
                     {
                         if (!any) { pain = (needed != Color::Colorless) ? 1 : 0; }
                         else
@@ -4018,7 +4025,7 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                     int r = 0;
                     { const RankObjectScope ro(&s); r = ResolveProvider(state).ManaSourceRank(state, *sd); }
                     // MTG_PAY_PAIN_LAST: a feed is a coloured tap, so a pain source feeds last.
-                    if (pay_pain_last && (sd->params.tap_self_damage > 0
+                    if (pay_pain_last && (dmgev::TapHurtsForPricing(state, active, *sd)   // Wild Pair B5: effective
                                           || (sd->params.energy_per_colored_tap > 0 && PayEnergyLastOn())))
                     { r += kPainBand; }   // ...and an energy-paid colour likewise (MTG_PAY_ENERGY_LAST)
                     // Sac-fodder-first, same bias as the direct-source loop above.
@@ -11629,6 +11636,11 @@ static void ScanHoldSupply(const GameState& s, HoldSupply& h)
 {
     const int active = s.active_player_index;
     const int life   = s.players[static_cast<std::size_t>(active)].life;
+    // Wild Pair B5: while a lethal-tap refusal can still fire in this payment (dmgev::PaymentLethalTapPossible: an
+    // own-death deck within reach of its untapped damaging sources), the payer's usability of a damaging source depends
+    // on our RUNNING life, which this static count cannot follow -- so no damaging source is counted (fewer counted
+    // sources only withholds claims; every claim still holds on the payer's real supply). False on every other deck.
+    const bool lethal_zone = dmgev::PaymentLethalTapPossible(s, active);
     for (const Permanent& q : s.battlefield)
     {
         if (q.controller_index != active || q.tapped || q.def_absent) { continue; }
@@ -11642,6 +11654,7 @@ static void ScanHoldSupply(const GameState& s, HoldSupply& h)
         const bool dork = qd->tmpl == CardTemplate::ManaDork && CanTapNow(q, s.battlefield);
         if (!dork && !qd->card.IsLand() && !pp.mana_rock) { continue; }
         if (pp.tap_is_life_payment && life <= std::max(1, pp.tap_self_damage)) { continue; }
+        if (lethal_zone && pp.tap_self_damage > 0 && !pp.tap_is_life_payment) { continue; }
         if (!StorageSourceLive(q, *qd) || !ManaSubtypeGateLive(s, active, *qd)) { continue; }
         unsigned m = 0;
         for (Color c : EffectiveProducesFor(s, active, *qd, &q))
@@ -19686,8 +19699,15 @@ LandManaModeCatalog LandManaModeRecipesFor(const GameState& state,
         if (!island && !fed && offer.route == HumanPreTapOffer::Route::Plain)
         {
             const bool has_c = std::find(colors.begin(), colors.end(), Color::Colorless) != colors.end();
-            const int pain = EffectiveTapSelfDamage(state, *def) > 0
-                ? dmgev::PainForTap(*def, static_cast<Color>(mode.tap.color), has_c) : 0;
+            int pain = dmgev::PainForTap(state, *def, static_cast<Color>(mode.tap.color), has_c);
+            // Wild Pair B5: the damage this tap REALLY deals (Gisela's half prevention, Elderscale's floor -- the funnel
+            // TapSourceIntoFloat applies), not the printed amount. A life payment is a cost and is never replaced.
+            // Identity with the stamp clear.
+            if (pain > 0 && !q.tap_is_life_payment && state.deck_has_damage_replacement)
+            {
+                const int me = state.active_player_index;
+                pain = lifechange::LockedNow(state, me) ? 0 : -dmgev::ReplacePlayerDamage(state, me, pain).life_delta;
+            }
             if (q.tap_is_life_payment) { mode.pay_life = pain; }
             else { mode.self_damage = pain; }
             mode.energy = mode.tap.color != static_cast<int>(Color::Colorless) ? q.energy_per_colored_tap : 0;

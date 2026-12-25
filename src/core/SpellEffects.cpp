@@ -3939,7 +3939,9 @@ static thread_local bool g_bt_painless_pass = false;
 static int BtPainlessMode(const GameState& state, const CardDefinition& d)
 {
     if (!g_bt_painless_pass) { return 0; }
-    const int self_dmg = EffectiveTapSelfDamage(state, d);
+    // Wild Pair B5: the EFFECTIVE damage (Gisela / Elderscale through the funnel; EffectiveTapSelfDamage exactly on
+    // every deck without the damage-replacement stamp).
+    const int self_dmg = dmgev::TapSelfDamageNow(state, state.active_player_index, d);
     // MTG_PAY_ENERGY_LAST: an energy-paid colour (Aether Hub) is withheld like a damaging one; the source
     // keeps its free {C} mode (or is skipped when it has none).
     if (self_dmg <= 0 && d.params.energy_per_colored_tap > 0 && PayEnergyLastOn())
@@ -3975,7 +3977,7 @@ static bool BoardHasPainfulColourSource(const GameState& state, std::uint64_t re
         if (i < 64 && (reserved_mask & (1ull << i))) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (d == nullptr) { continue; }
-        if (EffectiveTapSelfDamage(state, *d) <= 0   // G5: City of Brass under Blood Sun is painless
+        if (dmgev::TapSelfDamageNow(state, active, *d) <= 0   // G5 (Blood Sun) + Wild Pair B5 (Gisela/Elderscale), = BtPainlessMode
             && !(d->params.energy_per_colored_tap > 0 && PayEnergyLastOn())) { continue; }   // MTG_PAY_ENERGY_LAST
         for (Color c : d->params.produces) { if (c != Color::Colorless) { return true; } }
     }
@@ -4059,6 +4061,9 @@ static bool TapFlowInfeasible(const GameState& state, const ManaCost& cost, bool
         if (!RestrictedManaUsable(def->params, for_creature, 2)) { continue; }
         if (!StorageSourceLive(state.battlefield[i], *def)) { continue; }
         if (!dmgev::CanPayManaTapLife(state, active, *def)) { continue; }
+        // Wild Pair B5: the DFS below refuses a lethal tap (dmgev::ManaTapKillsUs); lethal at the entry life means lethal
+        // at every node of this payment (life only falls), so pricing it out here keeps the oracle's claim exact.
+        if (dmgev::ManaTapKillsUs(state, active, *def)) { continue; }
         if (!GraveyardFuelLive(state, active, *def)) { continue; }
         if (!ManaSubtypeGateLive(state, active, *def)) { continue; }   // Arbor Elf: no Forest = dead
         // PAINLESS-FIRST PASS (see BtPainlessMode): the oracle prices exactly the sources the restricted
@@ -5645,6 +5650,10 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
         if (!RestrictedManaUsable(def->params, for_creature, 3)) { continue; }
         if (!StorageSourceLive(state.battlefield[i], *def)) { continue; }   // uncharged storage: no mana
         if (!dmgev::CanPayManaTapLife(state, active, *def)) { continue; }
+        // Wild Pair B5: never pay with a tap that kills us on an own-death deck (dmgev::ManaTapKillsUs, a sound fold;
+        // false at its first test elsewhere). Read per NODE at the running life -- activate() below applies each tap's
+        // damage to `state` -- and identical siblings at one node see one life, so the dup chain's premise holds.
+        if (dmgev::ManaTapKillsUs(state, active, *def)) { continue; }
         if (!GraveyardFuelLive(state, active, *def)) { continue; }   // Deathrite: no gy land = no mana
         if (!ManaSubtypeGateLive(state, active, *def)) { continue; }   // Arbor Elf: no Forest = no mana
         // PAINLESS-FIRST PASS (MTG_PAY_PAIN_LAST; see BtPainlessMode): while the restricted pass runs, a
@@ -6526,6 +6535,12 @@ static bool TapForCostBacktrackSolve(GameState& state, const ManaCost& cost, boo
         if (d && d->params.controller_life_cant_change)
         { life_history_sensitive = true; break; }
     }
+    // Wild Pair B5: while a lethal-tap refusal can fire in this payment, a node's usable sources depend on the life it
+    // was reached at, and one (tapped set, float) can be reached at two lives (a painland's coloured vs {C} mode) --
+    // so the fail memo keys the payment state too. Off (keys unchanged) outside the lethal zone and on every deck
+    // without own death (dmgev::PaymentLethalTapPossible).
+    if (!life_history_sensitive && dmgev::PaymentLethalTapPossible(state, state.active_player_index))
+    { life_history_sensitive = true; }
     if (fail_memo == nullptr && !g_bt_painless_pass && PayPainLastOn() && !state.dmg_events_armed
         && !g_bt_pay_with_pain && BoardHasPainfulColourSource(state, reserved_mask))
     {
@@ -7050,6 +7065,7 @@ inline bool ManaCacheKey(const GameState& state, const ManaCost& cost, bool for_
     bool domain_done = false;   // lazy, hashed once on the first domain source (Elder / Bloom Tender)
     bool scaled_done = false;   // lazy, hashed once on the first scaled source (Three Tree City)
     bool devotion_done = false; // lazy, hashed once on the first devotion land (Nykthos; Beasts F)
+    bool selfdmg_done = false;  // lazy, hashed once on the first damaging source (Wild Pair B5)
     if (out_ord) { out_ord->assign(state.battlefield.size(), -1); }
     int nsrc = 0;
     // Resolved once for the whole walk, the same shape the payer uses (and free for every deck
@@ -7150,6 +7166,26 @@ inline bool ManaCacheKey(const GameState& state, const ManaCost& cost, bool for_
         {
             const std::uint64_t life = static_cast<std::uint64_t>(state.players[active].life);
             smix(0x11FEC057ull ^ life, 0x11FEC057ull + life);
+        }
+        // WILD PAIR B5: a DAMAGING source's solve depends on more than the source list. Its stored self_life is the
+        // OBSERVED delta, which Gisela's halving and Elderscale's floor (a non-source permanent; the floor reads our
+        // life) shape, and on an own-death deck its payability reads our life (dmgev::ManaTapKillsUs). Hash
+        // dmgev::PaymentSelfDamageContext once (0 -- nothing hashed, keys unchanged -- on every deck with neither own
+        // death nor a replacement stamp, on an armed board, or with no untapped damaging source), and per damaging
+        // source its EFFECTIVE damage on a type-protection deck (Serra's Emissary on Land makes Ancient Tomb free).
+        if (d->params.tap_self_damage > 0 && !d->params.tap_is_life_payment)
+        {
+            if (!selfdmg_done)
+            {
+                selfdmg_done = true;
+                const std::uint64_t w = dmgev::PaymentSelfDamageContext(state, active);
+                if (w != 0) { mix(h1, 0x5E1FDA30ull ^ w); mix(h2, 0x5E1FDA31ull + w * 0x9E3779B97F4A7C15ull); }
+            }
+            if (state.deck_has_type_protection)
+            {
+                const std::uint64_t ed = static_cast<std::uint64_t>(EffectiveTapSelfDamage(state, *d)) + 1;
+                smix(0x5E1FDA40ull ^ ed, 0x5E1FDA41ull + ed);
+            }
         }
         smix(p.tapped ? 1ull : 2ull, p.tapped ? 3ull : 5ull);
         // SCALED MANA DORK YIELD (Priest of Titania / Elvish Archdruid: the live Elf count; Accomplished
