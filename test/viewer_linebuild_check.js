@@ -249,7 +249,10 @@ function checkDigPrompts() {
     if (!p) { fails.push(`${d.source}${d.role ? ` [${d.role}]` : ''}: no prompt (generic dig text)`); return; }
     if (p.shape !== shape) fails.push(`${d.source}: shape ${p.shape}, expected ${shape}`);
     const text = `${p.title} | ${p.body} | ${p.yes || ''} | ${p.no || ''}`;
-    if (/top \d+ cards?|rest go to the bottom/i.test(text)) fails.push(`${d.source}: still reads as a dig: ${text}`);
+    // A frame that IS a dig (Sea Gate Oracle's mandatory look-take, role dig_take_one: "Look at the top two cards ...")
+    // is SUPPOSED to read as one; only the non-dig frames above must not.
+    if (d.role !== 'dig_take_one' && /top \d+ cards?|rest go to the bottom/i.test(text))
+      fails.push(`${d.source}: still reads as a dig: ${text}`);
     needles.forEach(n => { if (text.indexOf(n) < 0) fails.push(`${d.source}: "${n}" missing from: ${text}`); });
   };
   want({ source: 'Manabond (end step): put 3 land(s), discard 4 card(s)', examined: ex(['Manabond']) }, 'yesno',
