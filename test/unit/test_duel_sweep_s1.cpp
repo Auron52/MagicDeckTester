@@ -27,9 +27,12 @@
 #include "runner/GoldFishRunner.h"
 
 #include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <memory>
 #include <set>
 #include <string>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -612,5 +615,147 @@ TEST_CASE("Duel scratch race: a scratch copy of a Forbidden Orchard deck taps th
         const std::vector<duel::ScratchModelRec> recs = RecsAt("variants");
         REQUIRE(recs.size() == 1);
         CheckSwitches(recs[0], c, /*orchard=*/gifts);
+    }
+}
+
+// THE SIDE'S DEVELOPMENT FORECAST IN ITS OWN-TURN COPIES (scratch-race forecast follow-up, 2026-12-25). A side's real turn
+// searches with its forecast of the other side installed (t_lookahead.forecast). Two scratch copies predict that same
+// side straight after: the window scorer's copy of the ACTIVE side (FovForecast: the rest of its turn and its later plies;
+// the window opens on its thread, inside its turn) and the own-end-step sweep window's playout of its next turn
+// (SweepWindow -> SearchBoundary). Both now search with the forecast the real turn holds (ModelSwitchesOf `fc`). The
+// forecast here burns 100 at the other side's 2nd and 3rd turns (none at its 1st), so a copy that reads it dies inside
+// its searches of its next turn, while without it (Merfolk has no creature) nothing can kill Enchanted Evening. A lazy
+// counterfactual (absent permanent, so every forecast read consults it) is first read on the copy's scratch thread, once.
+namespace duel
+{
+bool DuelScratchSweepForTest(const SideConfig& xcfg, const AIEngine& xai, const GameState& xst, bool own_end,
+                             const Forecast* fc, int gi);
+}   // namespace duel
+
+TEST_CASE("Duel scratch race: a lazy forecast counterfactual is played once when many threads read it first")
+{
+    std::atomic<int> calls{ 0 };
+    const duel::ForecastAlt fa = duel::ForecastAlt::MakeLazy(duel::kProjBase + 5, [&calls]
+    {
+        calls.fetch_add(1);
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));   // a slow build: the readers overlap it
+        std::vector<duel::ForecastTurn> t(3);
+        t[1].burn = 7;
+        return t;
+    });
+    CHECK_FALSE(fa.Ready());
+    const duel::ForecastAlt copy = fa;   // a copy made before the first read shares the build
+    std::vector<const std::vector<duel::ForecastTurn>*> seen(8, nullptr);
+    {
+        std::vector<std::thread> th;
+        for (std::size_t i = 0; i < seen.size(); ++i)
+        { th.emplace_back([&, i] { seen[i] = &(i % 2 == 0 ? fa : copy).Turns(); }); }
+        for (std::thread& t : th) { t.join(); }
+    }
+    CHECK(calls.load() == 1);
+    CHECK(fa.Ready());
+    CHECK(copy.Ready());
+    for (const std::vector<duel::ForecastTurn>* v : seen)
+    {
+        REQUIRE(v == &fa.Turns());
+        REQUIRE(v->size() == 3);
+        CHECK((*v)[1].burn == 7);
+    }
+    // An up-front alternative (no lazy state) is ready and returns its own turns.
+    duel::ForecastAlt eager{ duel::kProjBase + 6, std::vector<duel::ForecastTurn>(2) };
+    CHECK(eager.Ready());
+    CHECK(eager.Turns().size() == 2);
+}
+
+TEST_CASE("Duel scratch race: the active side's window copy and its own-end-step sweep playout search with its forecast")
+{
+    (void)SDef("Opalescence");   // loads cards.json
+    const Decklist mer = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Merfolk/Merfolk.cod"));
+    const Decklist ee = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Enchanted Evening/Enchanted Evening.cod"));
+    constexpr int kGi = 7;
+    duel::SideConfig y = ScratchCfg("B", mer, 31, kGi);   // Merfolk: the responder (the forecast's side)
+    duel::SideConfig x = ScratchCfg("A", ee, 57, kGi);    // Enchanted Evening: the active side, holding the forecast
+    x.race = y.race = true;
+
+    // Enchanted Evening: Opalescence, a Parallax Wave with four fade counters (the sweep tops it up: SweepChanges), the
+    // Presence, four Plains. Merfolk: four Islands, no creature, 4 life, Enchanted Evening's board projected in.
+    AIEngine xai(*x.profile, x.depth, x.budget_ms);
+    GameState xst = ScratchState(ee, x.seed, kGi, xai);
+    SPut(xst, "Opalescence", 926);
+    SPut(xst, "Parallax Wave", 930);
+    xst.battlefield.back().fade_counters = 4;
+    SPut(xst, "Enchantress's Presence", 908);
+    for (int k = 0; k < 4; ++k) { SPut(xst, "Plains", 940 + k); }
+    xst.deck_has_type_statics = true;
+    xst.deck_has_wave_opal_sweep = true;
+    RefreshTypeStatics(xst);
+    duel::ArmCrossSide(xst, mer.mainboard);
+    REQUIRE(duel::SweepChanges(xst));
+    AIEngine yai(*y.profile, y.depth, y.budget_ms);
+    GameState yst = ScratchState(mer, y.seed, kGi, yai);
+    for (int k = 0; k < 4; ++k) { SPut(yst, "Island", 800 + k); }
+    yst.players[0].life = 4;
+    ProjectInto(yst, xst);
+    duel::ArmCrossSide(yst, ee.mainboard);
+    RefreshTypeStatics(yst);
+
+    // X's forecast of Y, made for X's current turn: Y's 1st turn harmless, its 2nd and 3rd burn X out.
+    std::atomic<int> alt_calls{ 0 };
+    auto turns = [] { std::vector<duel::ForecastTurn> t(3); t[1].burn = 100; t[2].burn = 100; return t; };
+    duel::Forecast fc;
+    fc.base_turn = xst.turn_number;
+    fc.turns = turns();
+    fc.alt.push_back(duel::ForecastAlt::MakeLazy(duel::kProjBase + 4242, [&alt_calls, turns]
+    {
+        alt_calls.fetch_add(1);
+        return turns();
+    }));
+
+    for (const bool with_fc : { true, false })
+    {
+        CAPTURE(with_fc);
+        const duel::Forecast* const f = with_fc ? &fc : nullptr;
+        duel::ScratchModelRecordForTest(true);
+        // The window opens inside X's turn on X's thread, X's forecast installed there (as RunDuel installs it).
+        const duel::Forecast* const saved = duel::t_lookahead.forecast;
+        duel::t_lookahead.forecast = f;
+        (void)duel::DuelScratchFovForTest(x, xai, xst, y, yai, yst, 99, kGi);
+        duel::t_lookahead.forecast = saved;
+        (void)duel::DuelScratchSweepForTest(x, xai, xst, /*own_end=*/true, f, kGi);
+        duel::ScratchModelRecordForTest(false);
+        const std::vector<duel::ScratchModelRec> fx = RecsAt("fov_x"), fy = RecsAt("fov_y"), bd = RecsAt("boundary");
+        REQUIRE(fx.size() == 1);
+        REQUIRE(fy.size() == 1);
+        REQUIRE(bd.size() == 1);
+        MESSAGE("with_fc=", with_fc, ": fov_x hook calls ", fx[0].hook_calls, ", deaths ", fx[0].kills, ", alt reads ",
+                fx[0].dev_alt_used, "; boundary hook calls ", bd[0].hook_calls, ", deaths ", bd[0].kills, ", alt reads ",
+                bd[0].dev_alt_used, "; fov_y hook calls ", fy[0].hook_calls, "; alt builds ", alt_calls.load());
+        CHECK(fx[0].forecast == f);         // the active side's copy holds the forecast its real turn holds
+        CHECK(bd[0].forecast == f);         // ...and so does the playout of its next turn after its own end step
+        CHECK(fy[0].forecast == nullptr);   // the responder's copy: no forecast exists for its next turn yet
+        CHECK(fx[0].hook_calls > 0);
+        CHECK(bd[0].hook_calls > 0);
+        if (with_fc)
+        {
+            CHECK(fx[0].kills > 0);          // its 2nd / 3rd forecast turns burn the copy out inside its searches
+            CHECK(bd[0].kills > 0);
+            CHECK(fx[0].dev_alt_used > 0);   // the lazy counterfactual was read on the copy's thread...
+            CHECK(bd[0].dev_alt_used > 0);
+        }
+        else
+        {
+            CHECK(fx[0].kills == 0);         // nothing on Merfolk's side can kill Enchanted Evening
+            CHECK(bd[0].kills == 0);
+        }
+    }
+    CHECK(alt_calls.load() == 1);   // ...and built once, for every copy and every read
+    // The opponent's end step holds no forecast for our next turn (it is built after that window).
+    {
+        duel::ScratchModelRecordForTest(true);
+        (void)duel::DuelScratchSweepForTest(x, xai, xst, /*own_end=*/false, &fc, kGi);
+        duel::ScratchModelRecordForTest(false);
+        const std::vector<duel::ScratchModelRec> bd = RecsAt("boundary");
+        REQUIRE(bd.size() == 1);
+        CHECK(bd[0].forecast == nullptr);
     }
 }

@@ -343,12 +343,15 @@ std::string WindowPatchCheck(const GameState& pre, const GameState& post, bool h
 // TEST INSTRUMENTATION (unit tests only; play never reads it). While armed, every scratch-thread model scope
 // (DuelRunner.cpp ScratchModelScope: a copy of a side's engine playing that side's turns on a scratch thread) leaves one
 // record as it closes: the site, whether the modelled side races, whether the opponent-combat hook was armed, how often
-// it ran and killed the modelled side inside the copy's searches, and the side switches the copy searched with.
+// it ran and killed the modelled side inside the copy's searches, the development forecast it held, and the side
+// switches the copy searched with.
 struct ScratchModelRec
 {
     std::string site;   // "forecast", "fov_x", "fov_y", "variants", "boundary"
     bool race = false, hook = false;
     long long hook_calls = 0, kills = 0;
+    const Forecast* forecast = nullptr;   // the development forecast the copy's lookahead read (null = none)
+    long long dev_alt_used = 0;           // lookahead turns in the copy that read a counterfactual of it
     bool unlimited = false;
     Blocks blocks = Blocks::Searched;
     bool respond = false;

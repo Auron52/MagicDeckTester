@@ -3020,7 +3020,8 @@ void InstallThreadSettings(const SideConfig& c, bool own_side = false)
 // A DUEL SIDE'S SEARCH SWITCHES: the thread-locals a side's own thread installs after its mulligan (RunDuel `begin` /
 // SplitBegin) on top of InstallThreadSettings -- the race-aware lookahead (t_lookahead + the opponent-combat hook) and
 // the land / fetch / Evening / Devil / Orchard models. The per-turn hooks (t_devil, t_annihilator, the response hooks,
-// t_lookahead.forecast, nck::t_k) belong to the side's REAL turn and are not part of this set.
+// nck::t_k) belong to the side's REAL turn and are not part of this set; t_lookahead.forecast is (it is a member of `la`),
+// and a scratch copy gets the side's current forecast only where that turn's forecast applies (ModelSwitchesOf).
 struct DuelSwitches
 {
     LookaheadCfg la;
@@ -3087,10 +3088,19 @@ int CopyBudgetMs(const SideConfig& c)
 // other side attack, so they could not die), nor the land / fetch / Evening / Devil / Orchard models (the boundary
 // playouts set five of the seven by hand). Built from the side's CONFIG exactly as RunDuel's `begin` builds the side's
 // own thread: the race lookahead with the side's `blocks` / `respond`, unlimited iff `budget_ms` (the budget the copy
-// really searches at) is 0. Two parts of the side's own thread are deliberately left out: the block prune (it needs
-// both sides' trick lists, which a scratch thread does not hold; default off), and a development forecast of the other
-// side (a forecast inside a scratch copy is not modelled: the other side's board as it stands attacks).
-DuelSwitches ModelSwitchesOf(const SideConfig& c, int budget_ms)
+// really searches at) is 0. The block prune is deliberately left out (it needs both sides' trick lists, which a scratch
+// thread does not hold; default off).
+// THE DEVELOPMENT FORECAST (`fc`; scratch-race forecast follow-up, 2026-12-25): the side's own thread searches its real
+// turn with its forecast of the other side installed (t_lookahead.forecast: inside its rollouts the other side's board
+// grows and burns per the forecast). A copy that plays the rest of that same turn, or the side's next turn straight
+// after it, predicts a side that searches WITH that forecast, so it gets the same one: `fc` is the forecast the side's
+// real turn holds (FovForecast's active-side copy: captured where the window opens, on the side's thread; the own-end-step
+// sweep window: the forecast its turn used). The hook indexes it by turn (k = turn_number - base_turn + 1), so the copy
+// reads exactly the forecast turns the real side's lookahead reads. Null where no such forecast exists yet (the copies of
+// the RESPONDING side, the variant choice, the fetch crack, the gifts, the crack-shuffle response: the side's next real
+// turn will be searched with a forecast built later, from a board the candidate changes) and in the forecast games
+// themselves (a forecast inside a forecast is not modelled): the other side's board as it stands attacks there.
+DuelSwitches ModelSwitchesOf(const SideConfig& c, int budget_ms, const Forecast* fc)
 {
     DuelSwitches s;
     if (c.race)
@@ -3098,6 +3108,7 @@ DuelSwitches ModelSwitchesOf(const SideConfig& c, int budget_ms)
         s.la.unlimited = budget_ms == 0;
         s.la.blocks = c.blocks;
         s.la.respond = c.respond;
+        s.la.forecast = fc;
         s.opp_combat = &LookaheadOpponentCombat;
     }
     s.land_life = c.land_life;
@@ -3114,15 +3125,17 @@ std::atomic<bool> g_scratch_rec_on{ false };
 std::mutex g_scratch_rec_mx;
 std::vector<ScratchModelRec> g_scratch_recs;
 
-// Installs ModelSwitchesOf(c, budget_ms) on the calling (scratch) thread for the scope and restores the thread's previous
-// switches after it (a pooled scratch thread runs other work later). Construct and destroy on the SAME thread.
+// Installs ModelSwitchesOf(c, budget_ms, fc) on the calling (scratch) thread for the scope and restores the thread's
+// previous switches after it (a pooled scratch thread runs other work later). Construct and destroy on the SAME thread,
+// and clear the thread's per-game search caches after constructing it (every site does: a cache entry made under another
+// forecast must not be read under this one, as on the side's own thread). `fc` must outlive the scope.
 class ScratchModelScope
 {
 public:
-    ScratchModelScope(const SideConfig& c, int budget_ms, const char* site)
+    ScratchModelScope(const SideConfig& c, int budget_ms, const char* site, const Forecast* fc = nullptr)
         : saved_(DuelSwitches::Read()), site_(site), race_(c.race)
     {
-        ModelSwitchesOf(c, budget_ms).Install();
+        ModelSwitchesOf(c, budget_ms, fc).Install();
     }
     ~ScratchModelScope()
     {
@@ -3134,6 +3147,8 @@ public:
             rec.hook = duelhook::t_opp_combat != nullptr;
             rec.hook_calls = t_lookahead.hook_calls;
             rec.kills = t_lookahead.kills;
+            rec.forecast = t_lookahead.forecast;
+            rec.dev_alt_used = t_lookahead.dev_alt_used;
             rec.unlimited = t_lookahead.unlimited;
             rec.blocks = t_lookahead.blocks;
             rec.respond = t_lookahead.respond;
@@ -3588,8 +3603,11 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
                 {
                     auto alt_st = std::make_shared<const GameState>(std::move(alt));
                     const SideConfig* ycfg = Y.cfg;
-                    fa.ready = false;
-                    fa.make = [ycfg, yai, alt_st, turns, seed, abandon_units, gi, lazy_cpu_us, sample]()
+                    // First read from any thread (ForecastAlt::Turns: once, synchronised): the side's own thread or
+                    // a scratch copy of the side holding this forecast (ScratchModelScope). The CPU is booked under a
+                    // lock, since alternatives of one forecast may be first read on different threads.
+                    fa = ForecastAlt::MakeLazy(fa.num,
+                                               [ycfg, yai, alt_st, turns, seed, abandon_units, gi, lazy_cpu_us, sample]()
                     {
                         std::vector<ForecastTurn> out;
                         PooledThread t;
@@ -3599,10 +3617,16 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
                             PrepareForecastThread(*ycfg, gi);
                             out = PlayForecast(*ycfg, *yai, *alt_st, turns, seed, abandon_units, sample);
                             TurnSolver::ClearPerGameCaches();
-                            if (lazy_cpu_us != nullptr) { *lazy_cpu_us += ThisThreadCpuUs() - l0; }
+                            if (lazy_cpu_us != nullptr)
+                            {
+                                static std::mutex s_cpu_mx;
+                                const long long d = ThisThreadCpuUs() - l0;
+                                const std::lock_guard<std::mutex> lk(s_cpu_mx);
+                                *lazy_cpu_us += d;
+                            }
                         });
                         return out;
-                    };
+                    });
                 }
                 else { fa.turns = PlayForecast(*Y.cfg, *Y.ai, std::move(alt), turns, seed, abandon_units, sample); }
                 fc.alt.push_back(std::move(fa));
@@ -3706,6 +3730,14 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
     // the scopes give the searches inside each ply the same clock. Opened on each scratch thread at its first ply and
     // closed there at the end (a pooled thread runs other work later).
     std::optional<ScratchModelScope> x_scope, y_scope;
+    // X's DEVELOPMENT FORECAST of Y (ModelSwitchesOf `fc`): the window opens inside X's real turn, on X's thread, where X's
+    // forecast for this turn is installed right now -- the one X's own searches of the rest of this turn read. X's copy
+    // plays the rest of this turn and X's later plies, so it searches with the same forecast (the hook reads it by turn
+    // number, as X's lookahead does). Captured here, on the calling thread: in-process and in the split's direct peer
+    // that is X's thread. In the split's scratch import the scorer runs on Y's thread between Y's turns, where no forecast
+    // is installed (Y's own forecast of X is cleared after Y's turn), so X's copy there has none: X's forecast lives in
+    // X's process (a stated split gap). Y's copy gets none (its next real turn's forecast does not exist yet).
+    const Forecast* const x_fc = t_lookahead.forecast;
     GameLogger xlg{ /*digest_only=*/!AgreeOn() }, ylg{ /*digest_only=*/true };   // AgreeOn: x0's lines (log only)
     Capture xcap, ycap;
     int y_lost = 0, won = 0;
@@ -3733,7 +3765,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
     {
         const long long c0 = ThisThreadCpuUs();
         PrepareForecastThread(xc, gi);
-        x_scope.emplace(xc, x_ms, "fov_x");
+        x_scope.emplace(xc, x_ms, "fov_x", x_fc);
         // NC: the caller determinised X's hidden zones; the salts are re-keyed too, so a fetch X makes in this ply
         // does not land on X's real post-shuffle order.
         if (yc.nc) { nclib::RekeySalts(xs, nclib::Mix(FovDetSeed(r.win_seed, det), 0x58534C54ull)); }
@@ -4244,10 +4276,15 @@ constexpr int kCrackTurns = 1;
 // `between` (WP9; empty for every other window): run on each candidate's copy after the library order is keyed and
 // before our turn is played -- the own-end-step sweep window plays the projected opponent's turn there. false = we died
 // in it (the candidate scores as a loss, below every live one).
+// `fc` (ModelSwitchesOf): the development forecast X's playout searches with -- the own-end-step sweep window's, X's
+// forecast for the turn just played, since the playout's turn is X's next one and X's real lookahead reads that
+// forecast's next turns there; null for every other window (X's next real turn will be searched with a forecast built
+// later, from a board the candidate changes).
 template <class Apply>
 int SearchBoundary(const Side& X, const GameState& st, std::size_t n_cands, const Apply& apply, std::uint64_t seed,
                    long long abandon_units, int gi, long long& cpu_us,
-                   const std::function<bool(GameState&)>& between = {}, std::string* keys = nullptr)
+                   const std::function<bool(GameState&)>& between = {}, std::string* keys = nullptr,
+                   const Forecast* fc = nullptr)
 {
     int best_i = 0;
     PooledThread f;
@@ -4258,7 +4295,7 @@ int SearchBoundary(const Side& X, const GameState& st, std::size_t n_cands, cons
         // X's playouts search as X's own thread does (ScratchModelScope): the race lookahead -- the other side attacks at
         // every notional turn inside the playout's searches; `between` plays the top-level opponent turn -- and X's land /
         // fetch / Evening / Devil / Orchard models (this used to set five of them by hand, with no hook and no Devil).
-        const ScratchModelScope model_scope(*X.cfg, CopyBudgetMs(*X.cfg), "boundary");
+        const ScratchModelScope model_scope(*X.cfg, CopyBudgetMs(*X.cfg), "boundary", fc);
         bool have = false;
         int best_won = 0, best_alive = 0;
         long long best_res = 0;
@@ -4653,8 +4690,11 @@ bool SweepWindow(Side& X, bool own_end, int round, const DuelConfig& cfg, int gi
         }
         else
         {
+            // OUR OWN END STEP: the playout of our next turn searches with this turn's forecast of the opponent, as our
+            // real lookahead does (the hook reads its next turns by turn number; `between` read its first). The
+            // opponent's end step has none (its forecast for our next turn is built after this window): fc is null.
             pick = SearchBoundary(X, X.st, cands.size(), apply, seed, cfg.abandon_units, gi, c, between,
-                                  cfg.log ? &keys : nullptr);
+                                  cfg.log ? &keys : nullptr, own_end ? fc : nullptr);
         }
     }
     X.sw_cpu_us += c;
@@ -4734,6 +4774,18 @@ int DuelScratchFovForTest(const SideConfig& xcfg, const AIEngine& xai, const Gam
     r.max_turns = 15;
     const FovScore sc = FovForecast(r, xs, static_cast<int>(GameEngine::ResumeAt::NewTurn), /*cast=*/false, 0, false);
     return sc.outcome;
+}
+// The sweep window at X's own end step (own_end) or the opponent's, on X's state `xst` (a Wave + Opalescence board whose
+// sweep changes something), with `fc` as the forecast X's turn held. Returns whether it sweeps.
+bool DuelScratchSweepForTest(const SideConfig& xcfg, const AIEngine& xai, const GameState& xst, bool own_end,
+                             const Forecast* fc, int gi)
+{
+    Side x;
+    x.cfg = &xcfg;
+    x.ai.emplace(xai);
+    x.st = xst;
+    DuelConfig cfg;
+    return SweepWindow(x, own_end, /*round=*/1, cfg, gi, fc);
 }
 
 bool SweepEngineOut(const GameState& st)

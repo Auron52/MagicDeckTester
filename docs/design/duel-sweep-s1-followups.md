@@ -109,7 +109,8 @@ its turn budget). The `between` lambdas of the crack-shuffle response and the ow
 the playout's lookahead instead of clearing it. Left out by design: the per-turn hooks of the side's REAL turn
 (`t_devil`, `t_annihilator`, the response hooks, `t_lookahead.forecast`, `nck::t_k`: forecasts decide with one sample),
 the block prune (needs both sides' trick lists; default off), and a development forecast of the other side inside a copy
-(see "Open: the copies' forecast of the other side" below). A correctness fix of the opponent model: no lever, no flag.
+(see "The copies' forecast of the other side" below: since the follow-up, the active side's own-turn copies carry it).
+A correctness fix of the opponent model: no lever, no flag.
 
 **Tests** (`test/unit/test_duel_sweep_s1.cpp`): `Duel scratch race: every scratch-thread copy of a side searches with
 that side's clock and switches` (Merfolk at 4 life, no blocker, against EE's Opalescence-animated Wave + Presence; per
@@ -131,25 +132,50 @@ differed):
   in all four games. The cost rises because copies that used to coast now search lines in which they are attacked; the
   pooled census A/B decides the per-deck aggregate.
 
-**Open: the copies' forecast of the other side.** A side's REAL turn searches with its development forecast of the other
-side installed (`t_lookahead.forecast`, `develop` on by default): in its rollouts the other side's board grows as
-forecast. No scratch copy installs one, so inside a copy the other side's board attacks as it stands. Per site:
-* `FovForecast`, X's copy (the rest of X's CURRENT turn, then X's later plies): X's live forecast exists and is installed
-  on X's thread at that moment (the window runs inside X's turn), so the copy that predicts X's continuation searches
-  differently from X itself. Fix: capture `t_lookahead.forecast` on X's thread when the window opens and install it in
-  `x_scope` (its turn index k = turn - base + 1 also covers X's later plies, up to `develop_turns`). No new forecast
-  game; cost = the extra search a growing board causes. Requires the counterfactual alternatives (`ForecastAlt::Turns`,
-  lazy, `mutable`, unsynchronised) to be made thread-safe or forced first, since a scratch thread would now read them.
-* `SweepWindow` at our own end step: X's current forecast is already passed in and used for the projected opponent turn
-  (`between`, k = 1), but the playout of X's next turn searches without it (k = 2 applies). Fix: install the same
-  forecast in the playout's scope after `between`. No new forecast game; same thread-safety requirement.
+**The copies' forecast of the other side.** A side's REAL turn searches with its development forecast of the other side
+installed (`t_lookahead.forecast`, `develop` on by default): in its rollouts the other side's board grows and burns as
+forecast. Until the follow-up below no scratch copy installed one, so inside a copy the other side's board attacked as it
+stands. Per site:
+* `FovForecast`, X's copy (the rest of X's CURRENT turn, then X's later plies): **FIXED** (branch
+  `wip/duel-srace-forecast`, see below).
+* `SweepWindow` at our own end step, the playout of X's next turn: **FIXED** (same commit).
 * `FovForecast`'s Y copy, `SearchVariants` (Y's continuation on X's turn), and the fetch crack / gifts at the end of the
-  other side's turn: the forecast the side's real next turn will use does not exist yet; it is made later, from a board
-  the candidate changes. Faithful = one forecast per candidate (a `develop_turns`-turn game of the other side at its model
-  budget each, the costliest unit in these duels); cheap approximation = keep the side's last forecast alive and install
-  it with the turn offset (stale by one turn, candidate-independent). A cost/fidelity call for the USER.
+  other side's turn: OPEN, unchanged. The forecast the side's real next turn will use does not exist yet; it is made
+  later, from a board the candidate changes. Faithful = one forecast per candidate (a `develop_turns`-turn game of the
+  other side at its model budget each, the costliest unit in these duels); cheap approximation = keep the side's last
+  forecast alive and install it with the turn offset (stale by one turn, candidate-independent). A cost/fidelity call
+  for the USER.
 * `PlayForecast` (a forecast inside a forecast) and the crack-shuffle response (explicitly forecast-free): recursive /
   by design; not proposed.
+
+**Fix (items 1 and 2; scratch-race forecast follow-up, 2026-12-25).** `ModelSwitchesOf(cfg, budget_ms, fc)` and
+`ScratchModelScope(..., fc)` now take the forecast the side's real turn holds and install it as the copy's
+`t_lookahead.forecast` (only with `race`, as the real side). The hook indexes it by turn number (k = turn - base + 1), so
+the copy reads exactly the forecast turns the real side's lookahead reads; every site already clears the scratch thread's
+per-game caches after opening its scope.
+* `FovForecast` captures `t_lookahead.forecast` on the calling thread when the window opens. In-process (and in the
+  split's direct peer) that is X's thread inside X's turn, where X's forecast for this turn (NcK sample 0, the one the
+  executor runs with) is installed; X's copy (`x_scope`) installs it. Y's copy gets none. In the split's scratch import
+  the scorer runs on Y's thread between Y's turns, where no forecast is installed, so X's copy there has none (X's
+  forecast lives in X's process): a stated split gap, no protocol change.
+* `SearchBoundary` takes an optional `fc`; `SweepWindow` passes its forecast for the own end step only (the opponent's
+  end step has none: the forecast for our next turn is built after that window). `between` still reads its first turn
+  (k = 1) and the playout of our next turn now reads the next ones.
+* `ForecastAlt::Turns()` is thread-safe: the lazy state (`make`, the turns, a done flag) sits in a shared `Lazy` built
+  under `std::call_once`, so a scratch copy can be the first reader; copies of an alternative share one build; a
+  single-threaded reader sees exactly what it saw before. The lazy alternatives' CPU is booked under a lock.
+No new forecast game anywhere: the cost is the copies' extra search against a growing / burning board.
+
+**Tests** (`test/unit/test_duel_sweep_s1.cpp`): `Duel scratch race: a lazy forecast counterfactual is played once when
+many threads read it first` (8 threads over an alternative and a copy of it: one build, every reader sees the same
+turns) and `... the active side's window copy and its own-end-step sweep playout search with its forecast` (EE's
+Opalescence + Wave + Presence vs Merfolk with no creature; a forecast that burns 100 at Merfolk's 2nd and 3rd turns,
+plus a lazy counterfactual of an absent permanent). With the forecast: fov_x 516 hook calls / 516 deaths / 516
+counterfactual reads, boundary 1,454 / 1,454 / 1,454, fov_y holds none, the counterfactual built once; without it:
+fov_x 167 / 0, boundary 458 / 0. Fail-without: with `ModelSwitchesOf` stubbed to install no
+forecast (`s.la.forecast = nullptr`, both items at once), the forecast test fails 6 of its assertions (fov_x and boundary
+hold no forecast, 0 deaths, 0 counterfactual reads: fov_x 167 / 0, boundary 458 / 0, as without one); 12 of the 13
+focused cases still pass. With the fix all 13 pass (488 assertions).
 
 `MTG_DUEL_FC_TRACE=1` now also prints, per forecast, whether the scratch thread had a hook before the forecast armed one,
 and per forecast turn: both life totals, the lookahead hook's calls / attacks / kills in that turn, and the other side's
