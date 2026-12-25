@@ -3105,8 +3105,9 @@ std::vector<ProliferateCand> ProliferateCandidates(const GameState& state)
 }
 
 // The closed table of PROVEN weakly-beneficial kinds (see DecisionProvider::ProliferateCollapse). Everything else --
-// -1/-1, poison or depletion or coin on a permanent, charge / verse / lore / storage / ice / age / spore / fade / quest
-// / hone, rad, our own poison, any counter on an opponent's permanent, energy on the opponent -- is NOT proven, so a
+// -1/-1, poison or depletion or coin on a permanent, charge / verse / lore / storage / ice / age (except an add-mana
+// cumulative upkeep's, E50) / spore / fade / quest / hone, rad, our own poison, any counter on an opponent's permanent,
+// energy on the opponent -- is NOT proven, so a
 // candidate holding one is not beneficial and the dominance collapse is refused (the subsets are searched instead).
 // OPPONENT PERMANENTS: the goldfish opponent's permanents never carry a counter today (lands, and the 1/1 spawns), so
 // they never become candidates; one that did would be refused here, never auto-added.
@@ -3127,9 +3128,24 @@ bool ProliferateCandBeneficial(const GameState& s, int controller, const Prolife
         if (k.count <= 0) { continue; }
         if (k.type != Counter::Type::PlusOnePlusOne && k.type != Counter::Type::Loyalty) { return false; }
     }
+    // E50 (W1-6): an AGE counter on a cumulative-upkeep permanent whose payload ADDS mana (Braid of Fire,
+    // cumulative_upkeep_add_mana "R": "Cumulative upkeep -- Add {R}") is proven beneficial -- paying the upkeep only
+    // adds mana, one more {R} per age counter, and the permanent is never sacrificed for it. Only that payload: an age
+    // counter whose upkeep COSTS something stays unproven (the closed table above). Looked up only when the permanent
+    // has age counters, so every existing deck (no add-mana cumulative upkeep) is byte-identical.
+    bool age_adds_mana = false;
+    if (q.age_counters != 0 && !q.def_absent)
+    {
+        const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+        age_adds_mana = qd != nullptr && !qd->params.cumulative_upkeep_add_mana.empty();
+    }
     bool other = false;
-    ForEachDedicatedCounterField(q, [&other](const char* name, const int& v)
-    { if (v != 0 && std::strcmp(name, "oil") != 0) { other = true; } });
+    ForEachDedicatedCounterField(q, [&other, age_adds_mana](const char* name, const int& v)
+    {
+        if (v == 0 || std::strcmp(name, "oil") == 0) { return; }
+        if (age_adds_mana && std::strcmp(name, "age") == 0) { return; }
+        other = true;
+    });
     return !other;
 }
 
