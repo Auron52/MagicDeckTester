@@ -1,0 +1,120 @@
+## Ancient Tomb | mana_cost '' | cmc 0.0 | Land | P/T / | keywords=[]
+{T}: Add {C}{C}. This land deals 2 damage to you.
+
+## Arbiter of Knollridge | mana_cost '{6}{W}' | cmc 7.0 | Creature — Giant Wizard | P/T 5/5 | keywords=['Vigilance']
+Vigilance
+When this creature enters, each player's life total becomes the highest life total among all players.
+  RULING: In a Two-Headed Giant game, each team chooses one person on that team to gain the appropriate amount of life. This basically means that the triggered ability will set the life total of each team to that of the team with the highest life total.
+  RULING: Abilities that trigger when a player gains life may trigger as a result of this ability.
+  RULING: In other multiplayer formats, each player's life total is set to the highest life total within their range of influence. These changes happen at the same time. For example, if each player has a range of influence of one, and the players in the game are Alice (4 life), Barry (8 life), Carrie (11 life), and Doug (7 life), in that order, then Alice's life total will become 8 and Barry and Doug's life totals will each become 11.
+
+## Ashen Rider | mana_cost '{4}{W}{W}{B}{B}' | cmc 8.0 | Creature — Archon | P/T 5/5 | keywords=['Flying']
+Flying
+When this creature enters or dies, exile target permanent.
+
+## Elderscale Wurm | mana_cost '{4}{G}{G}{G}' | cmc 7.0 | Creature — Wurm | P/T 7/7 | keywords=['Trample']
+Trample
+When this creature enters, if your life total is less than 7, your life total becomes 7.
+As long as you have 7 or more life, damage that would reduce your life total to less than 7 reduces it to 7 instead.
+
+## Enlightened Tutor | mana_cost '{W}' | cmc 1.0 | Instant | P/T / | keywords=[]
+Search your library for an artifact or enchantment card, reveal it, then shuffle and put that card on top.
+
+## Gemstone Mine | mana_cost '' | cmc 0.0 | Land | P/T / | keywords=[]
+This land enters with three mining counters on it.
+{T}, Remove a mining counter from this land: Add one mana of any color. If there are no mining counters on this land, sacrifice it.
+
+## Gisela, Blade of Goldnight | mana_cost '{4}{R}{W}{W}' | cmc 7.0 | Legendary Creature — Angel | P/T 5/5 | keywords=['Flying', 'First strike', 'Double']
+Flying, first strike
+If a source would deal damage to an opponent or a permanent an opponent controls, that source deals double that damage to that player or permanent instead.
+If a source would deal damage to you or a permanent you control, prevent half that damage, rounded up.
+  RULING: Gisela doubles damage dealt to opponents and permanents your opponents control from any source, including sources controlled by those opponents.
+  RULING: If multiple replacement effects would modify how damage would be dealt, the player being dealt damage (or the controller of the permanent being dealt damage) chooses the order in which to apply those effects.
+  RULING: If damage dealt by a source you control is being divided or assigned among multiple permanents an opponent controls or among an opponent and one or more permanents they control simultaneously, divide the original amount and double the results. For example, if you attack with a 5/5 creature with trample and your opponent blocks with a 2/2 creature, you can assign 2 damage to the blocker and 3 damage to the defending player. These amounts are then doubled to 4 and 6 damage, respectively. You can't double the damage to 10 first and then assign 2 to the creature and 8 to the player.
+
+## Griselbrand | mana_cost '{4}{B}{B}{B}{B}' | cmc 8.0 | Legendary Creature — Demon | P/T 7/7 | keywords=['Flying', 'Lifelink']
+Flying, lifelink
+Pay 7 life: Draw seven cards.
+  RULING: You can’t activate Griselbrand’s ability if you have 6 or less life.
+
+## Hickory Woodlot | mana_cost '' | cmc 0.0 | Land | P/T / | keywords=[]
+This land enters tapped with two depletion counters on it.
+{T}, Remove a depletion counter from this land: Add {G}{G}. If there are no depletion counters on this land, sacrifice it.
+
+## Hollow Trees | mana_cost '' | cmc 0.0 | Land | P/T / | keywords=[]
+This land enters tapped.
+You may choose not to untap this land during your untap step.
+At the beginning of your upkeep, if this land is tapped, put a storage counter on it.
+{T}, Remove any number of storage counters from this land: Add {G} for each storage counter removed this way.
+
+## Hunted Horror | mana_cost '{B}{B}' | cmc 2.0 | Creature — Horror | P/T 7/7 | keywords=['Trample']
+Trample
+When this creature enters, target opponent creates two 3/3 green Centaur creature tokens with protection from black.
+
+## Iona, Shield of Emeria | mana_cost '{6}{W}{W}{W}' | cmc 9.0 | Legendary Creature — Angel | P/T 7/7 | keywords=['Flying']
+Flying
+As Iona enters, choose a color.
+Your opponents can't cast spells of the chosen color.
+  RULING: Iona's third ability includes permanent spells (artifacts, creatures, enchantments, and planeswalkers), not just instant and sorcery spells. It does not include lands or abilities (such as cycling or unearth).
+  RULING: Once the color is chosen, it's too late for opponents to respond by casting spells of that color. Iona is not yet in the battlefield at the time the color is chosen, so, for example, there's no way for an opponent to destroy it by casting Doom Blade if the chosen color is black.
+
+## Lotus Bloom | mana_cost '' | cmc 0.0 | Artifact | P/T / | keywords=['Suspend']
+Suspend 3—{0} (Rather than cast this card from your hand, pay {0} and exile it with three time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost.)
+{T}, Sacrifice this artifact: Add three mana of any one color.
+
+## Peat Bog | mana_cost '' | cmc 0.0 | Land | P/T / | keywords=[]
+This land enters tapped with two depletion counters on it.
+{T}, Remove a depletion counter from this land: Add {B}{B}. If there are no depletion counters on this land, sacrifice it.
+
+## Phyrexian Dreadnought | mana_cost '{1}' | cmc 1.0 | Artifact Creature — Phyrexian Dreadnought | P/T 12/12 | keywords=['Trample']
+Trample
+When this creature enters, sacrifice it unless you sacrifice any number of creatures with total power 12 or greater.
+  RULING: If you are unable to sacrifice 12 power worth of creatures, then you cannot choose that option; in that case, you must sacrifice Phyrexian Dreadnought.
+  RULING: Reverted to its original wording, this now has an "enters" triggered ability. During resolution of the triggered ability, you choose one option or the other.
+  RULING: If the Dreadnought is no longer on the battlefield when the triggered ability resolves, you may still choose either option.
+  RULING: The sacrifices are simultaneous, not one at a time.
+  RULING: Phasing in does not trigger "enters" abilities, so you don't have to sacrifice again if it phases in.
+
+## Remote Farm | mana_cost '' | cmc 0.0 | Land | P/T / | keywords=[]
+This land enters tapped with two depletion counters on it.
+{T}, Remove a depletion counter from this land: Add {W}{W}. If there are no depletion counters on this land, sacrifice it.
+
+## Rhonas the Indomitable | mana_cost '{2}{G}' | cmc 3.0 | Legendary Creature — God | P/T 5/5 | keywords=['Indestructible', 'Deathtouch']
+Deathtouch, indestructible
+Rhonas can't attack or block unless you control another creature with power 4 or greater.
+{2}{G}: Another target creature gets +2/+0 and gains trample until end of turn.
+  RULING: Once Rhonas has attacked or blocked, it will remain in combat even if you no longer control another creature with power 4 or greater.
+  RULING: You don't have to attack with another creature with power 4 or greater for Rhonas to be able to attack. The same is true of blocking.
+
+## Rushwood Grove | mana_cost '' | cmc 0.0 | Land | P/T / | keywords=[]
+This land enters tapped.
+{T}: Put a storage counter on this land.
+{T}, Remove any number of storage counters from this land: Add {G} for each storage counter removed this way.
+
+## Serra's Emissary | mana_cost '{4}{W}{W}{W}' | cmc 7.0 | Creature — Angel | P/T 7/7 | keywords=['Flying']
+Flying
+As this creature enters, choose a card type.
+You and creatures you control have protection from the chosen card type.
+  RULING: You may choose any card type. The ones that may appear in a normal game of Magic are artifact, battle, creature, enchantment, instant, kindred, land, planeswalker, and sorcery. Supertypes such as snow and basic may not be chosen. Subtypes such as Angel, Aura, and Forest also may not be chosen.
+  RULING: The card type choice is a replacement effect, not a triggered ability. It doesn't use the stack and can't be responded to. Notably, if you choose instant, your opponent can't try to cast an instant on the Emissary before it has protection.
+
+## Sterling Grove | mana_cost '{G}{W}' | cmc 2.0 | Enchantment | P/T / | keywords=[]
+Other enchantments you control have shroud. (They can't be the targets of spells or abilities.)
+{1}, Sacrifice this enchantment: Search your library for an enchantment card, reveal it, then shuffle and put that card on top.
+
+## Subterranean Hangar | mana_cost '' | cmc 0.0 | Land | P/T / | keywords=[]
+This land enters tapped.
+{T}: Put a storage counter on this land.
+{T}, Remove any number of storage counters from this land: Add {B} for each storage counter removed this way.
+
+## Tendo Ice Bridge | mana_cost '' | cmc 0.0 | Land | P/T / | keywords=[]
+This land enters with a charge counter on it.
+{T}: Add {C}.
+{T}, Remove a charge counter from this land: Add one mana of any color.
+
+## Wild Pair | mana_cost '{4}{G}{G}' | cmc 6.0 | Enchantment | P/T / | keywords=[]
+Whenever a creature enters, if you cast it from your hand, you may search your library for a creature card with the same total power and toughness, put it onto the battlefield, then shuffle.
+  RULING: If you cast a 2/2 Grizzly Bears, for example, you may then search for any creature with total power and toughness 4. It can be 0/4, 1/3, 2/2, or 3/1.
+  RULING: The game checks the power and toughness of the creature that just entered as it exists on the battlefield. That might mean it's impossible to get another copy of that same card. For example, a Triskelion on the battlefield is 4/4, but a Triskelion in your library is 1/1. The power and toughness might also have been affected while the triggered ability was on the stack (such as with Giant Growth, Sudden Death, or Ovinize).
+  RULING: If the creature that entered has left the battlefield by the time the ability resolves, use the power and toughness of that creature as it last appeared before leaving the battlefield.
+
