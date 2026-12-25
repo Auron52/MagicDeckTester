@@ -1,0 +1,47 @@
+# Attack-aware payment in 1v1: the payer offers, the attack step chooses (deferred, 2026-12-25)
+
+## Context
+
+Before combat, the payer sometimes taps a creature that would have attacked when a non-attacking source could have paid
+instead. Measured on 18,000 goldfish games (`logs/partial-line/attack-tap-report.md` on `wip/partial-line-measure-20261225`):
+917 substitutable taps, concentrated in the Elf decks.
+
+The goldfish fix is a within-turn optimisation in the line payer, adding no search branch: among the payments that
+realise the turn's plan identically, take the one that keeps the intended attackers untapped. In goldfish the intended
+attackers come from the engine's own attack policy. Work: `wip/attack-pay-20261225`, report
+`logs/line-payer/attack-pay-report.md`.
+
+## USER rulings (2026-12-25), verbatim
+
+* "best way to pay turn with plan X is not something that should add branches."
+* "Yes, and even in the case where the search does inform the mana system the mana system itself is not adding the
+  branches. The search is seeing what it might need and letting the mana system know. The mana system NEVER adds
+  branches."
+* "Similarily in 1v1 the search chooses what attacks and not. We may have to get that information from the search to
+  inform us. In goldfishing the decision is simpler because there is no evasion and such, but in a real game perhaps the
+  bird would be the right decision for the attack because of the flying."
+* "We'll have to figure out how that fits in with the current 1v1 design. I think preferable would be more like a
+  priority from 1v1. I suppose that does create an extra branch, but it's not the end of the world if it happens in the
+  search attack step. Realistically it does need to consider what it wants to attack with. This might actually be a case
+  where the payer should specify what it can leave untapped and then let the search choose what it wants to keep. I
+  suppose that idea is close to the mana system branching, but this is an actual distinguished plan for the attack phase
+  and hence fair game."
+
+## The 1v1 shape (not built)
+
+1. **The payer offers.** While paying plan X, the payer reports what it can leave untapped. This is the frontier of
+   attacker sets it can keep while X still realises identically: every cast and activation of the turn, in both mains,
+   where an attacker without vigilance is tapped for main 2.
+2. **The attack step chooses.** The search's attack step picks among the offered sets, or takes a priority from the 1v1
+   search (evasion, blockers, an attack trigger). Any branch here belongs to the attack-phase plan, not to the mana
+   system.
+3. **Goldfish is the degenerate case.** The engine's attack policy is the chooser, with no extra branch.
+
+## Open: fitting it into the 1v1 design
+
+* **Where the branch lives.** The control-mode / duel work on `feature/control-mode` (see
+  `docs/design/control-searched-decisions.md` and `control-mode-stage3-search.md` there) does not yet search our attack
+  set against blockers. When it does, its attack step is where the offer is consumed.
+* **Ordering of payment and attacks.** Main-1 payments are made before attacks are declared, so the plan must carry its
+  intended attack set (or priority) into main 1, or main 1's payment must keep the offer open until the attack step.
+  Decide this with the 1v1 design.
