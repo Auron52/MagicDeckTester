@@ -84,7 +84,15 @@ int PwMaxK(const GameState& s)
     int k = 0;
     bool idle = false;
     for (const TurnSolver::Plan& p : PwPlans(s)) { k = std::max(k, PwTotalK(p)); idle = idle || p.actions.empty(); }
-    CHECK(idle);   // "do nothing" is on every menu
+    // "Do nothing" is on every menu the search sees: the enumeration holds the empty plan only while the land drop is open
+    // (it is spent here), and every search host appends the idle pass when the list lacks it (IdlePassMissing ->
+    // AppendIdlePassAxes; the convention of test_ancestors_prophet.cpp).
+    if (!idle)
+    {
+        const std::vector<TurnSolver::Plan> pass = TurnSolver::IdlePassWithAxes(s);
+        idle = !pass.empty() && pass.front().actions.empty() && pass.front().land_to_play.empty();
+    }
+    CHECK(idle);
     return k;
 }
 int PwCount(const GameState& s, const std::string& name)

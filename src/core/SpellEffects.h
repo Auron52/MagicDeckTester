@@ -52945,8 +52945,8 @@ inline ManaPool SamePlanGrantCredit(const GameState& state, int controller, cons
 // Plains + 4 Forest: three Forests and two Plains pay, {B}{W}{G} are credited -- which is what offers "Wake, then Debt
 // to the Deathless" off one black source). A kept land that chooses its type is `wild`. With other mana about (a float,
 // a rock) the pips need not come from lands: every kept unit is `wild`. An enumeration credit only: the payer re-pays
-// the line for real, one type per tap. It is ONE way to pay the Wake, so a subset the flat pool refuses on it is asked
-// again of the sequential walk (Solve's mirror_rescue; EnumeratePlans' exec_feas_rescues).
+// the line for real, one type per tap. It is ONE way to pay the Wake, so whether a
+// line pays is the sequential walk's verdict (TurnSolver.cpp MirrorSubsetVerdict); this credit bounds the total.
 inline ManaPool SamePlanLandTapMirrorCredit(const GameState& state, int controller, const CardDefinition& def)
 {
     ManaPool out;

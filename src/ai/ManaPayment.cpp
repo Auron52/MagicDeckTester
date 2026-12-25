@@ -11835,8 +11835,8 @@ static bool HoldSupplyCovers(const HoldSupply& h, const ManaCost& need, int k)
 }
 
 // THE INFEASIBILITY HALF (exact): a NECESSARY condition for the board to pay `need` at all, on a deliberately LARGER
-// supply than the payer's: every untapped permanent of ours that makes mana, each counted at its per-tap amount of
-// ANY of its current colours (a scaled land -- Baldur's Gate -- at X of any colour, a filter at one of any colour),
+// supply than the payer's: every untapped permanent of ours that makes mana, each counted at its per-tap amount (the
+// land Auras' and land-tap bonuses' mana included) of ANY of its current colours (a scaled land -- Baldur's Gate -- at X of any colour, a filter at one of any colour),
 // and every floating mana as any colour. If for some set S of need's colours that supply short of need's pips in S,
 // nothing pays `need`: a target whose bill-plus-target fails it can neither be kept by the greedy nor by a held
 // payment, and the trial's loop passes it over (its joint test), so it is passed over here, with no copy and no solve.
@@ -11873,6 +11873,15 @@ static void ScanHoldSupplyMax(const GameState& s, HoldSupplyMax& h)
             if (ci >= 0 && ci <= 5) { m |= 1u << ci; }
         }
         if (m == 0) { continue; }
+        // The mana a tap TRIGGERS (a land Aura, a global land-tap bonus such as Mirari's Wake) is part of what the tap
+        // pays with. Without it the bound was no bound: one Plains beside a Wake makes {W}{W}, and a {W}{W} hold read
+        // "nothing pays this", so the hold-up was passed over (Panglacial Ramp, 2026-12-25; VERIFY counted it).
+        const int bonus = LandAuraBonus(s, q);
+        if (bonus > 0)
+        {
+            amt += bonus;
+            m   |= static_cast<unsigned>(LandAuraColorMask(s, q));
+        }
         if (h.n == HoldSupplyMax::kMax) { h.wide = true; return; }
         h.mask[h.n] = static_cast<std::uint8_t>(m);
         h.amt[h.n]  = amt;

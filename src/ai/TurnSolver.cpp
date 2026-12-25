@@ -16582,6 +16582,27 @@ static bool SubsetPayableSequentialBody(const GameState& state, const std::vecto
     if (paycensus::On()) { paycensus::Record(paycensus::SPS, state, cands, sel, r, _pc_t0); }
     return r;
 }
+// MIRARI'S WAKE CAST BESIDE ANOTHER CAST (land_tap_bonus_same_as_land): 1 = the line pays, 0 = it does not, -1 = no
+// such subset, or one holding an action the walk does not model (the flat gates judge it, as before). The flat pool can
+// only credit the mirrored mana approximately (SamePlanLandTapMirrorCredit): it fixes ONE choice of lands to pay the
+// Wake with, credits a dual as free-choice, and credits two Wakes for the same lands. So it both refused lines the
+// board pays and named lines it cannot pay (a Wake with no white source; Debt beside a Wake short one {W}), whose cast
+// the apply then dropped. The walk pays the casts in the order the apply does.
+static int MirrorSubsetVerdict(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel)
+{
+    if (sel.size() < 2) { return -1; }
+    bool mirror = false;
+    int casts = 0;
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (a.kind != Action::Kind::CastFromHand || a.def == nullptr) { continue; }
+        ++casts;
+        mirror = mirror || a.def->params.land_tap_bonus_same_as_land;
+    }
+    if (!mirror || casts < 2 || SubsetHasUnmodelledSeqKind(state, cands, sel)) { return -1; }
+    return SubsetPayableSequential(state, cands, sel) ? 1 : 0;
+}
 // A burn spell can lower a later Incinerator's bill inside the same line. The
 // flat cost sum prices Incinerator before that damage, so let the existing live
 // sequential payer adjudicate these subsets when the flat gate rejects them.
@@ -75195,21 +75216,12 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
             ApplyDeckCastArrangement(state, cands, arr);
             return arr != rk && SubsetPayableSequential(state, cands, sel);
         };
-        // MIRARI'S WAKE beside another cast (land_tap_bonus_same_as_land). The flat pool credits the colours of ONE choice
-        // of lands to pay the Wake with (SamePlanLandTapMirrorCredit), so a refusal on colour is not a proof: the
-        // sequential walk pays the Wake and the casts after it for real. EnumeratePlans asks the same walk
-        // (exec_feas_rescues); this is the d0 runner's and the horizon playouts' half. The total is still a bound.
-        const auto mirror_rescue = [&]() -> bool
-        {
-            if (sel.size() < 2 || combined.ManaValue() > static_cast<int>((credited ? eff : pool).Total())) { return false; }
-            for (int j : sel)
-            {
-                const Action& a = cands[static_cast<std::size_t>(j)];
-                if (a.kind == Action::Kind::CastFromHand && a.def != nullptr && a.def->params.land_tap_bonus_same_as_land)
-                { return SubsetPayableSequential(state, cands, sel); }
-            }
-            return false;
-        };
+        // MIRARI'S WAKE beside another cast: the walk's verdict, not the flat pool's (see MirrorSubsetVerdict). A yes also
+        // stands in for the per-colour gates below, which price the credit; the total is still a bound. Lockstep twin in
+        // EnumeratePlans.
+        const int mirror_verdict = combined.ManaValue() > static_cast<int>((credited ? eff : pool).Total())
+                                 ? -1 : MirrorSubsetVerdict(state, cands, sel);
+        if (mirror_verdict == 0) { return; }   // not cached: the verdict reads the casts, not only their mana
         // The real-payment RESCUE of a subset the flat gates call unpayable, DEFERRED like the land-Aura
         // payer (see aura_payer_defer) when it is the expensive kind (a filter board -> a board copy and
         // a full payment walk). Only then: without a filter the rescue is free to refuse, and scoring
@@ -75217,7 +75229,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
         if (!mana_ok && any_filter && aura_payer_defer && s_rescue_defer) { rescue_pending = true; }
         else if (!mana_ok && !(any_filter && SubsetPayableWithFilters(state, cands, sel))
                  && !range_rescue()
-                 && !mirror_rescue()
+                 && mirror_verdict != 1
                  && !(pending_noncombat_discount && SubsetPayableSequential(state, cands, sel)))
         { mc_store_reject(); return; }
         // Reached here on a !mana_ok subset => the real payment RESCUED it. If that subset was also
@@ -75260,7 +75272,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
         // Computed INSIDE the guard, not before it: `have_eff_c` is read by nothing but the
         // SubsetPayable call, and on a mana-cache hit (or a filter-rescued !mana_ok subset) that
         // call does not happen -- so the widen used to run for a value that was then dropped.
-        if (!mc_hit && (mana_ok || s_rescued_color_gate))
+        if (!mc_hit && mirror_verdict != 1 && (mana_ok || s_rescued_color_gate))
         {
             bool have_rock_c[5];
             const bool* have_eff_c = WidenHaveWithSubsetRocks(have_colors, have_rock_c, cands, sel,
@@ -75283,7 +75295,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
         // ... and the COUNT the gate above deliberately does not model: two white pips off one white
         // source. Only on the flat-pool path -- a subset rescued by SubsetPayableWithFilters was
         // judged by a real payment, and colour_feas is unusable on a filter board anyway.
-        if (!mc_hit && mana_ok
+        if (!mc_hit && mana_ok && mirror_verdict != 1
             && ((colour_feas.usable
                  && !colour_feas.Payable(cands, sel, PoolCredit(pool, eff_cg),
                                          /*noncreature_only=*/false, &colour_demand))
@@ -75299,7 +75311,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
         // credit. Flat path only, like the gates themselves -- a rescued subset was already judged by
         // the real payer. The cache key (the group-part mask) covers every hand cast, so a cached
         // verdict already carries this answer.
-        if (aura_exact && !mc_hit && mana_ok)
+        if (aura_exact && !mc_hit && mana_ok && mirror_verdict != 1)
         {
             bool have_rock_b[5];
             const bool* have_b = WidenHaveWithSubsetRocks(have_colors_board, have_rock_b, cands, sel,
@@ -105409,6 +105421,14 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
             if (gefcensus::On()) { GefWalkLog(state, cands, sel, pool, eff, credited, combined, ef_pips, ef_ceiling, aura_bonus, exec_feas == 1); }
             return exec_feas == 1;
         };
+        // MIRARI'S WAKE beside another cast: the walk's verdict (see MirrorSubsetVerdict; lockstep twin in
+        // Solve::consider). A yes is an exec_feas yes: it overrides the flat refusal and the per-colour gates.
+        if (exec_feas < 0 && combined.ManaValue() <= static_cast<int>((credited ? eff : pool).Total()))
+        {
+            const int mirror_verdict = MirrorSubsetVerdict(state, cands, sel);
+            if (mirror_verdict >= 0) { exec_feas = mirror_verdict; }
+            if (mirror_verdict == 0 && !manaoracle::t_gate_observe) { _ct.label = "mirror-walk"; return; }
+        }
         // Filter/ramp-land color conversion the flat pool can't express -> real-payment fallback.
         // TOTAL-SHORTFALL shortcut, same argument as Solve's (see ConversionTotalPreserving): a
         // re-colouring filter cannot fund a subset the board cannot pay for at all, so skip the

@@ -481,8 +481,10 @@ TEST_CASE("Mirari's Wake then a lethal Debt: the greedy finds it whatever order 
 
 TEST_CASE("Mirari's Wake then Debt: every mix of eight basics and Verges, both land orders, greedy and enumeration")
 {
-    // Five lands pay {3}{G}{W} for one each, three make two each: X = 2 (the opponent at 4) exactly when a Forest and a
-    // Plains can pay the Wake with a Plains and a Swamp left over: P >= 2, S >= 1, F >= 1 (the other four cover {3}).
+    // The opponent is at 4, so X = 2 kills. Two ways to make it:
+    //  * Wake first: five lands pay {3}{G}{W} for one each, three make two each = 6 = {2}{W}{W}{B}{B}, when a Forest and
+    //    a Plains can pay the Wake with a Plains and a Swamp left over: P >= 2, S >= 1, F >= 1 (the others cover {3}).
+    //  * Debt alone: eight lands make 8 >= 6, when two Plains and two Swamps pay {W}{W}{B}{B}: P >= 2, S >= 2.
     int bad_solve = 0, bad_enum = 0;
     for (int P = 0; P <= 8; ++P) for (int S = 0; P + S <= 8; ++S) for (int F = 0; P + S + F <= 8; ++F)
     {
@@ -491,7 +493,7 @@ TEST_CASE("Mirari's Wake then Debt: every mix of eight basics and Verges, both l
         lands.insert(lands.end(), static_cast<std::size_t>(S), "Swamp");
         lands.insert(lands.end(), static_cast<std::size_t>(F), "Forest");
         lands.insert(lands.end(), static_cast<std::size_t>(8 - P - S - F), kVerge);
-        const bool want = P >= 2 && S >= 1 && F >= 1;
+        const bool want = P >= 2 && ((S >= 1 && F >= 1) || S >= 2);
         for (int rev = 0; rev < 2; ++rev)
         {
             if (rev) { std::reverse(lands.begin(), lands.end()); }
@@ -548,6 +550,9 @@ TEST_CASE("Every enumerated line casts everything it names (Wake-mirrored duals:
             for (const std::string& x : hand) { m += " " + x + ","; }
             m += " plan:";
             for (const Action& a : p.actions) { m += " " + a.card_name.str() + "/x" + std::to_string(a.chosen_x); }
+            m += " land:" + p.land_to_play + (p.land_decided ? "(decided)" : "");
+            GameState d = s;
+            m += TapForCostDirect(d, p.actions.front().cost, false) ? " (the first cast alone pays)" : " (the first cast alone does not pay)";
             MESSAGE(m);
         }
     }
