@@ -344,6 +344,17 @@ TEST_CASE("P8 lockstep: the rollout's plan apply and the executor's resolution a
         auto& hand = exec.players[0].hand;
         hand.erase(std::find_if(hand.begin(), hand.end(), [&](const Card& c) { return c.m_name.str() == card; }));
         EffectHandler::Resolve(exec, EntryP8(card, pin), DefP8(card));
+        auto join = [](const std::vector<std::string>& v)
+        {
+            std::string out;
+            for (const std::string& x : v) { out += (out.empty() ? "" : ", ") + x; }
+            return "[" + out + "]";
+        };
+        std::string plan_kinds;
+        for (const Action& a : p.actions) { plan_kinds += std::to_string(static_cast<int>(a.kind)) + " "; }
+        INFO("card=", card, " pin=", pin, " plan action kinds=", plan_kinds);
+        INFO("roll hand=", join(NamesP8(roll.players[0].hand)), " exec hand=", join(NamesP8(exec.players[0].hand)));
+        INFO("roll gy=", join(NamesP8(roll.players[0].graveyard)), " exec gy=", join(NamesP8(exec.players[0].graveyard)));
         CHECK(NamesP8(roll.players[0].hand) == NamesP8(exec.players[0].hand));
         CHECK(NamesP8(roll.players[0].graveyard, card) == NamesP8(exec.players[0].graveyard, card));
         CHECK(roll.players[0].library.size() == exec.players[0].library.size());
