@@ -542,8 +542,30 @@ Given Project(GameState& s, const PublicView& v)
         for (const Card& c : v.graveyard) { s.players[1].graveyard.push_back(c); g.graveyard.push_back(c.m_number); }
         if (!v.hand.empty() || !v.unseen.empty())
         {
-            for (const Card& c : v.hand) { s.players[1].hand.push_back(c); }
-            if (!v.has_library) { for (const Card& c : v.unseen) { s.players[1].library.push_back(c); } }
+            if (!v.has_library)
+            {
+                for (const Card& c : v.hand) { s.players[1].hand.push_back(c); }
+                for (const Card& c : v.unseen) { s.players[1].library.push_back(c); }
+            }
+            else
+            {
+                // W3-LDF review: the E8 library (HiddenLibrary) is ITS OWN determinisation of the same hidden pool, so
+                // the view's sampled hand may hold cards that library holds too. Keep the hidden multiset exact: the
+                // hand is the known cards plus the pool cards the E8 library left out (view order: hand, then unseen),
+                // up to the view's hand size. Deterministic in the view, so both routes agree.
+                std::vector<int> lib;
+                for (const Card& c : v.library) { lib.push_back(c.m_number); }
+                std::sort(lib.begin(), lib.end());
+                auto in_lib = [&](int n) { return std::binary_search(lib.begin(), lib.end(), n); };
+                std::vector<Card>& hand = s.players[1].hand;
+                const std::size_t want = static_cast<std::size_t>(std::max(0, v.hand_n));
+                for (const Card& c : v.hand) { if (c.m_public_known && !in_lib(c.m_number)) { hand.push_back(c); } }
+                for (const Card& c : v.hand)
+                { if (hand.size() < want && !c.m_public_known && !in_lib(c.m_number)) { hand.push_back(c); } }
+                for (const Card& c : v.unseen)
+                { if (hand.size() < want && !in_lib(c.m_number)) { hand.push_back(c); } }
+            }
+            for (const Card& c : s.players[1].hand) { if (IsProjection(c.m_number)) { g.zone_hand.push_back(c.m_number); } }
             s.duel_send_zones = static_cast<std::uint8_t>(s.duel_send_zones | kZoneRecvHand);
         }
     }
@@ -738,9 +760,17 @@ std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vecto
             { names.push_back(c->m_name.str()); }
         }
         int milled = 0, exiled = 0;
+        // W3-LDF review: a card of the E8 library that the real-hand scope (RealHandScope) put into the real hand and an
+        // effect then discarded crosses as its Discard (DiffZones), never also as a milled card.
+        auto zone_discarded = [&](int num)
+        {
+            for (const std::int32_t op : s.duel_zone_ops)
+            { if ((op >> 16) == 1 && (op & 0xFFFF) == (OwnerNumber(num) & 0xFFFF)) { return true; } }
+            return false;
+        };
         for (const int num : g.library)
         {
-            if (InZone(opp.graveyard, num)) { ++milled; continue; }
+            if (InZone(opp.graveyard, num)) { if (!zone_discarded(num)) { ++milled; } continue; }
             const Card* c = card_of(num);
             if (c == nullptr) { continue; }
             if (std::find(names.begin(), names.end(), c->m_name.str()) == names.end()) { ++exiled; }
@@ -1127,6 +1157,7 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
                            + (m.kind == MsgKind::Life || m.kind == MsgKind::Poison || m.kind == MsgKind::Mill
                               || m.kind == MsgKind::ExileTop || m.kind == MsgKind::ExileUntilMv || m.kind == MsgKind::Tuck
                               || m.kind == MsgKind::Counters || m.kind == MsgKind::Island || m.kind == MsgKind::Loyalty
+                              || m.kind == MsgKind::DiscardOwner || m.kind == MsgKind::Emblem   // W3-LDF
                               ? " " + std::to_string(m.amount) : "")
                            + (m.link != 0 ? " (until #" + std::to_string(m.link) + " leaves)" : "")
                            + (applied > 0 ? "" : " (no effect)"));
@@ -2760,9 +2791,9 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
         // switches the forecast to the one played without it. Several removed: the one whose forecast burns us least
         // (ties: board order) -- the removals' effects are not combined (a known approximation).
         const std::vector<ForecastTurn>* src = &cfg.forecast->turns;
-        // W3-LDF (DuelChannel.h ForecastRemovalAlt): a line that removed one of its starting lands (or put a
-        // ForecastSensitiveStatic permanent onto our battlefield) reads the forecast played without everything it
-        // removed; any other line reads ForecastAlt / the forecast exactly as before.
+        // W3-LDF (DuelChannel.h ForecastRemovalAlt): a line that removed one of its starting lands reads the forecast
+        // played without everything it removed; any other line reads ForecastAlt / the forecast exactly as before.
+        // (Our permanents that change its development -- the named gap LDF-X-STATIC -- are not covered.)
         std::vector<int> land_removed;
         const std::vector<ForecastTurn>* land = RemovalCounterfactual(s, *cfg.forecast, &land_removed);
         if (land != nullptr)

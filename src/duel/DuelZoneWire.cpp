@@ -4,10 +4,10 @@
 // without one is byte-identical. Reached only by the duel driver and the unit tests.
 #include "DuelChannel.h"
 #include "../cards/CardDatabase.h"
-#include "../cards/RevealedHands.h"
 #include "../core/SpellEffects.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -46,6 +46,12 @@ std::uint64_t ZoneSeed(const GameState& s, std::uint64_t salt)
     return (s.game_seed * 0x9E3779B97F4A7C15ull) ^ (static_cast<std::uint64_t>(s.turn_number) << 32) ^ kZoneTag ^ salt;
 }
 void Gap(const char* what) { if (t_zone_gap != nullptr) { t_zone_gap(what); } }
+// A recorded real-hand Discard op of the owner's card `own` (GameState::duel_zone_ops kind 1).
+bool DiscardOpFor(const GameState& s, int own)
+{
+    for (const std::int32_t op : s.duel_zone_ops) { if ((op >> 16) == 1 && (op & 0xFFFF) == (own & 0xFFFF)) { return true; } }
+    return false;
+}
 }  // namespace
 
 // ---- the consumer registry ------------------------------------------------------------------------------------------
@@ -246,6 +252,23 @@ void DiffZones(const GameState& s, const Given& g, std::vector<Msg>& out, std::v
         if (kind == 1) { out.push_back(Msg{ MsgKind::Discard, val, 0, "" }); }
         else if (kind == 2) { out.push_back(Msg{ MsgKind::DiscardOwner, 0, val, "" }); }
         else if (kind == 3) { out.push_back(Msg{ MsgKind::RevealHand, 0, 0, "" }); }
+    }
+    // W3-LDF review: a zone-view hand card that left players[1]'s hidden zones (hand + library) for any other zone
+    // without a recorded op was taken by a hand effect that resolved on the SAMPLE outside RealHandScope (a rollout-only
+    // path in the executor, an off-turn window where no real hand is installed, a consumer that did not open the scope):
+    // nothing reaches the owner, so it is named, never silent. A card the scope or a re-deal moved into the library is
+    // still hidden (not a departure).
+    int owner_discards = 0;
+    for (const std::int32_t op : s.duel_zone_ops) { if ((op >> 16) == 2) { owner_discards += op & 0xFFFF; } }
+    for (const int num : g.zone_hand)
+    {
+        if (InCardsZ(opp.hand, num) || DiscardOpFor(s, OwnerNumber(num))) { continue; }
+        bool hidden = false;
+        for (std::size_t i = 0; i < opp.library.size() && !hidden; ++i) { hidden = opp.library.RawAt(i).m_number == num; }
+        if (hidden) { continue; }
+        if (owner_discards > 0) { --owner_discards; continue; }   // the sample's share of an owner-choice discard
+        if (notes) { notes->push_back("unsupported: LDF-HAND-UNSCOPED #" + std::to_string(OwnerNumber(num))); }
+        Gap("ldf_hand_unscoped");
     }
     for (const auto& [name, n] : EmblemsOf(opp))
     {

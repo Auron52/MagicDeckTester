@@ -3482,10 +3482,14 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
             // board, and a maker that plays this same forecast (same frozen state, engine copy, seed and sample) without
             // a lookahead line's removed set. Always lazy: the set is the line's, never known here. A copy of the
             // frozen state and of the engine is the whole cost when no line removes a land.
+            // Only lands in the starting VIEW (fc.start, what the lookahead side's state was given): a land of Y's state
+            // that view did not carry could never be "found" in a lookahead line, so it would read as removed in every
+            // line and break the identity below (review hardening; Snapshot sends every Y permanent today).
             for (const Permanent& p : st0.battlefield)
             {
-                if (p.controller_index == 0 && p.card.IsLand() && !p.is_token)
-                { fc.start_lands.push_back(kProjBase + p.card.m_number); }
+                if (p.controller_index != 0 || !p.card.IsLand() || p.is_token) { continue; }
+                const int num = kProjBase + p.card.m_number;
+                if (std::find(fc.start.begin(), fc.start.end(), num) != fc.start.end()) { fc.start_lands.push_back(num); }
             }
             if (!fc.start_lands.empty())
             {
