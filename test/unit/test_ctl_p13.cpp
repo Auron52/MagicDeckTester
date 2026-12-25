@@ -498,7 +498,7 @@ TEST_CASE("P13 E10: PushFreeCast honours a searched burn target; unpinned it tak
         REQUIRE(EffectHandler::PushFreeCast(g, CardP13("Lightning Bolt", 2), 0, true, 0, EncodeFixedBurnPin(pin)));
         REQUIRE(g.stack.size() == 1);
         FixedBurnPin got;
-        REQUIRE(DecodeFixedBurnPin(g.stack.back().tutor_target.str(), got));
+        REQUIRE(DecodeFixedBurnPin(g.stack.back().tutor_target, got));
         CHECK(got.first == 30);
         ResolveAllP13(g);
         CHECK(BfP13(g, 30) == nullptr);
@@ -509,7 +509,7 @@ TEST_CASE("P13 E10: PushFreeCast honours a searched burn target; unpinned it tak
         REQUIRE(EffectHandler::PushFreeCast(g, CardP13("Lightning Bolt", 2), 0));
         REQUIRE(g.stack.size() == 1);
         FixedBurnPin got;
-        CHECK(DecodeFixedBurnPin(g.stack.back().tutor_target.str(), got));   // a target was still chosen
+        CHECK(DecodeFixedBurnPin(g.stack.back().tutor_target, got));   // a target was still chosen
     }
 }
 
