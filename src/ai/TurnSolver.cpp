@@ -116178,6 +116178,22 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         Fold(k, 0x8EF1EC71ull);
         for (int v : state.scripted_combat_reflect) { Fold(k, static_cast<uint64_t>(static_cast<std::int64_t>(v) + 0x40000000LL)); }
     }
+    // W3-HOLD review: the duel reaction pin and the line's counter counterfactual (GameState::scripted_opp_reaction /
+    // duel_fc_ctr). duel_fc_ctr is GAME STATE that outlives the crossing (every later notional opponent turn of the line
+    // reads the replayed forecast it names), so two lookahead states equal in everything else but holding different
+    // strikes have different futures: without this fold the sim key (and every cache built on it) conflated them. The
+    // pin is folded beside it for the one-rollout hosts' re-stamped copies. Both value-gated: empty on every goldfish,
+    // control and mulligan state, so every other key is byte-identical.
+    if (!state.scripted_opp_reaction.empty())
+    {
+        Fold(k, 0x4F525241ull);
+        for (int v : state.scripted_opp_reaction) { Fold(k, static_cast<uint64_t>(static_cast<std::int64_t>(v) + 0x40000000LL)); }
+    }
+    if (!state.duel_fc_ctr.empty())
+    {
+        Fold(k, 0x46434341ull);
+        for (int v : state.duel_fc_ctr) { Fold(k, static_cast<uint64_t>(static_cast<std::int64_t>(v) + 0x40000000LL)); }
+    }
     Fold(k, state.on_the_play ? 1u : 0u);
     if (state.opponent_plays_lands) { Fold(k, 0x0A11D5u); }
     Fold(k, state.opponent_lost_life_this_turn ? 1u : 0u);
