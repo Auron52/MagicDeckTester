@@ -62,10 +62,10 @@ now." "(until the others are done in which case we should continue with it)"
 
 | card | tier | model (summary) | batch | status |
 |---|---|---|---|---|
-| Wild Pair | 3 | `cast_creature_enter_tutor_same_total_pt`; resolver at both cast sites between watchers and own-ETB; live P+T (LKI if gone); one search pin slot per Wild Pair (rank among distinct names, or decline); `ShuffleAfterSearch`; correct cast-from-hand test | B3 | cards.json entry + params parsed/data (`1fa630227`); engine B3 pending |
-| Phyrexian Dreadnought | 3 | `etb_sacrifice_unless_sac_total_power 12` in `FireOwnEtbTriggers`; per-event sac-set pin list (champion_pins shape); simultaneous sacrifice then deaths; identity/readiness/minimality folds (keep supersets adding Ashen Rider) | B3 | cards.json entry + params parsed/data (`1fa630227`); engine B3 pending |
+| Wild Pair | 3 | `cast_creature_enter_tutor_same_total_pt`; resolver at both cast sites between watchers and own-ETB; live P+T (LKI if gone); one search pin slot per Wild Pair (rank among distinct names, or decline); `ShuffleAfterSearch`; correct cast-from-hand test | B3 | DONE (`4e65c1afd` + `bcba3e207`, `ddaa122df`, tests `ba4dc2b33`, syntax-checked only): `CastOriginIsHand`/`SpellCastFromHand`; `ResolveWildPairTriggers` at both cast-enter sites; `tutor_exact_total_pt`; in-plan pin fan (tutor-target variants included); viewer `tutor_etb`; PROVISIONAL: no priority window, trigger order, fail-to-find human-only, printed-total sizing |
+| Phyrexian Dreadnought | 3 | `etb_sacrifice_unless_sac_total_power 12` in `FireOwnEtbTriggers`; per-event sac-set pin list (champion_pins shape); simultaneous sacrifice then deaths; identity/readiness/minimality folds (keep supersets adding Ashen Rider) | B3 | DONE (`4e65c1afd`, `ddaa122df`, tests `ba4dc2b33`): `ResolveSacUnlessTotalPowerEtb` in the `FireOwnEtbTriggers` wrapper, champion stream (-2 = sacrifice it), `SacPowerMenu` folds, `SacrificeCreaturesTogether`, provider `OrderSacPowerMenu`, census; viewer `sacrifice` board click per victim (USER board-pick rule, not `dragon`); M2 clause; PROVISIONAL: gone-Dreadnought other option, menu cap 4096 |
 | Hunted Horror | 2 | `etb_opp_creates_tokens 2` 3/3 green Centaur, protection from black (five `Keyword::ProtectionFrom<Colour>` bits -- `Card` has no padding for a mask field; `ProtectionColorMask` + `PermanentProtectedFromSource`); gift site passes colour/keywords; protected token name gets a `(protection from black)` suffix so name-keyed identities tell it apart | B1 | implemented (`25ccc0737`), tests written |
-| Rhonas the Indomitable | 2 | `attack_requires_other_power 4` in `CanAttackFull` (both overloads) behind the load-stamped `Keyword::AttackRestricted` marker (one bit test for every other creature); power read = `EffectivePower` + animate (exact for this list, stated); Nylea pump params + `target_pump_excludes_self` at legality / liveness / resolver / site-9 key / both emissions | B1 | implemented (`25ccc0737`), tests written; pump-before-cast window is B3 |
+| Rhonas the Indomitable | 2 | `attack_requires_other_power 4` in `CanAttackFull` (both overloads) behind the load-stamped `Keyword::AttackRestricted` marker (one bit test for every other creature); power read = `EffectivePower` + animate (exact for this list, stated); Nylea pump params + `target_pump_excludes_self` at legality / liveness / resolver / site-9 key / both emissions | B1 | implemented (`25ccc0737`), tests written; pump-before-cast reached as main-1 pump + main-2 Dreadnought (B3 M2 clause) |
 | Subterranean Hangar | 1 | Rushwood Grove entry with B (data only) | B1 | implemented (`1fa630227`) |
 | Ashen Rider | 2-3 | `etb_exile_target_permanent` + `dies_exile_target_permanent` on Ulamog's cast-trigger target machinery generalised to enter/dies, protection+shroud aware, per-instance rank digits; add to `DeckMayLockOpponent` | B4 | cards.json entry + params parsed/data (`1fa630227`); engine B4 pending |
 | Griselbrand | 2-3 | `PermAbilityMode::PayLifeDraw` (7/7), no tap/mana, breakpoint site 10 like ActivatedDig; arms `life_cost_live`; fold: never activate at exactly 7 life (certain loss) | B2 | DONE (`fd165c8a9`, tests `5340ea1cd`, syntax-checked only): PayLifeDraw + 2 sound folds (suicide, deck-out), site 9/10, own death armed, post-combat main (PROVISIONAL) |
@@ -81,7 +81,7 @@ now." "(until the others are done in which case we should continue with it)"
 | card | choice | bucket | wiring |
 |---|---|---|---|
 | Wild Pair | which creature to fetch (or decline) | A | existing `tutor` decision (Garruk emblem `tutor_etb` row) |
-| Phyrexian Dreadnought | which creatures to sacrifice (or sacrifice it) | A | existing `dragon` multi-pick (Sin's harvest) |
+| Phyrexian Dreadnought | which creatures to sacrifice (or sacrifice it) | A | existing `sacrifice` board click, once per victim (B3: the USER board-pick rule for sacrifice overrides the planned `dragon` multi-pick) |
 | Ashen Rider | exile target permanent (enter and dies) | A | existing board-click `target` |
 | Serra's Emissary | choose a card type | **B** | NEW `choose_card_type` (clone of `creature_type`): chooser hook, emitter, GUI branch, DECISIONS.md row, audit manifest row |
 | Iona | choose a colour | inert | not surfaced (every colour equivalent; opponent never casts) -- disclosed |
@@ -133,6 +133,11 @@ now." "(until the others are done in which case we should continue with it)"
 4. Gisela: noncombat damage sites to the opponent not routed (no such source in this list).
 5. Storage activation amount = PlanExact (default taken).
 6. Griselbrand/Dreadnought restricted second main ON (default taken).
+7. (B3) Wild Pair fail-to-find offered to the human only; with two Wild Pairs the trigger order is not asked.
+8. (B3) Wild Pair fan sizes each trigger on the entrant's PRINTED total; Dreadnought fan sizes plan entrants on printed power.
+9. (B3) A Dreadnought already gone when its trigger resolves sacrifices nothing (the other legal option not modelled).
+10. (B3) Dreadnought menu capped at 4096 sets (census reports truncation; unreachable here).
+11. (B3) Human Dreadnought choice: after the Dreadnought itself is clicked no further over-threshold add is offered.
 
 ## Commits
 * `14d7dac3d` decks: add Wild Pair decklist
@@ -142,6 +147,10 @@ now." "(until the others are done in which case we should continue with it)"
 * `55083bb22` B1 Scryfall snapshot rows (11 new cards; 0 existing rows changed)
 * `fd165c8a9` B2 engine: damage-replacement funnel (Gisela, Elderscale floor, Tomb sites), Griselbrand PayLifeDraw, WildPair restricted post-combat main (`MTG_WILDPAIR_M2`, default ON PROVISIONAL)
 * `5340ea1cd` B2 unit tests `test/unit/test_wildpair_b2.cpp` (syntax-checked only)
+* `4e65c1afd` B3 engine: cast-from-hand provenance, Wild Pair resolver + in-plan fan, Dreadnought sac-power ETB, provider ORDER hooks, M2 Dreadnought clause
+* `bcba3e207` B3 tutor-target variants are Wild Pair fan bases; `ddaa122df` Dreadnought human = per-victim `sacrifice` click, cards.json brackets MODELLED
+* `40248d545` B3 viewer manifest rows + DECISIONS.md rows (Rhonas params classified inert, provisional)
+* `ba4dc2b33` B3 unit tests `test/unit/test_wildpair_b3.cpp` + scenario `wildpair_dreadnought_fetch_enables_rhonas.json`
 * B1 audits (2026-12-25): `audit_card_fields.py` exit 0 (all hard fields match, 1093 cards); full
   `audit_card_costs.py` exit 2 = DID-NOT-RUN for 14 unrelated cards (HTTP 429; 859/859 compared match) --
   re-run the full sweep later; deck-scoped `--deck decks/Wild Pair/Wild Pair.cod` exit 0 (13/13 costed match).
@@ -175,6 +184,27 @@ now." "(until the others are done in which case we should continue with it)"
   payer's pain rank (own_death_live && life <= pain -> rank last), measured in the CPU phase.
 * Payer pain ESTIMATES (PaymentDamage / PaymentDamageLowerBound / pre-tap annotation) keep the printed 2 under Gisela /
   Elderscale (conservative over-estimate).
+
+## B3 notes for later batches
+* Provenance: `CastOriginIsHand(from_top, from_exile, staged, from_graveyard, free_walk)` + `SpellCastFromHand(entry)`
+  (GameState.h) is THE cast-from-hand test. Behaviour changes (both worlds): a free-walk cast (cascade, ripple, Bridge)
+  is no longer "from hand" (Apex of Power's float no longer added on a free cast); the rollout no longer rebound-exiles a
+  cascaded rebound spell (lockstep fix with the executor); graveyard / replicate-copy / free entries now fold apart from
+  hand entries in the stack-entry key. Smoke must classify these.
+* New names: `ResolveWildPairTriggers`, `WildPairCandidates/Count/EntrantTotal/TutorSpec`, `g_wildpair_unpinned_hook`
+  (kinds 0/1 fetch exhausted/unlisted, 2/3 sac exhausted/unlisted), `SacPowerVictim`, `SacPowerMenu`,
+  `SacPowerDeathObservable`, `SacrificeCreaturesTogether`, `ResolveSacUnlessTotalPowerEtb`,
+  `DecisionProvider::OrderSacPowerMenu`, deck bits `deck_has_wild_pair` / `deck_has_sac_power_etb`, census
+  `MTG_WILDPAIR_AXIS_STATS` (`TurnSolver::WildPairSearchedFrameExhaustedForTest`, `ArmWildPairCensusForTest`).
+* B4 (Ashen Rider): REUSE `CardParams::dies_exile_target_permanent` (parsed in B3; `SacPowerDeathObservable` already
+  treats it as observable). The Rider's dies trigger must fire from `OnCreatureDies`, which `FireDeferredDevourDeaths`
+  reaches after a Dreadnought's simultaneous sacrifice. Wild Pair puts pass an EMPTY `etb_pin` to
+  `PutCreatureCardOntoBattlefield`, so an Emissary / Rider put by Wild Pair must carry its choice on the put path
+  (a per-event stream like the champion one, not the cast's etb_pin).
+* Projection gap (documented, not fixed): the lethal/attack estimates do not foresee a Wild Pair put that enables Rhonas
+  (the rollout does). A doomed-Dreadnought prune was NOT added: not provably dominated (Wild Pair can fetch a second).
+* Remaining unclassified viewer params are B4's: `dies_exile_target_permanent`, `etb_exile_target_permanent`,
+  `etb_choose_card_type_protection`, `etb_each_player_life_becomes_highest`.
 
 ## CPU-phase work list (in order, when the box frees)
 1. `./build.sh` (mtg + mtg-analyze) and `./build.sh release -- --target mtg-test`; fix build errors.
