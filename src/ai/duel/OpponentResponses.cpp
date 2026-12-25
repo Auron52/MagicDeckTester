@@ -2761,13 +2761,9 @@ void CastOwnInstant(GameState& g, int hn, bool human)
         g_scripted_putback_choice = -1;
         return;
     }
-    // W3-EOT: the resolution's look-take dig (a hook's card: EotResolutionDigs) is searched through OwnerChoose; every
+    // W3-EOT: a hook card's resolution choice (an entry pin, a look-take dig) is searched through OwnerChoose; every
     // other resolution is exactly the plain resolve.
-    EotResolveSearched(g, d->card.m_name.str(), EotResolutionDigs(*d), [e, d](GameState& h)
-    {
-        StackEntry x = e;
-        (void)EffectHandler::Resolve(h, x, *d);
-    });
+    EotResolveOwnInstant(g, e, *d);
 }
 
 void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, const std::vector<int>& gone,
