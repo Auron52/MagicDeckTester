@@ -193,18 +193,22 @@ TEST_CASE("kicker: inert for every card without a kicker")
     // machinery. Keep the census explicit so a new use prompts a review of LineSpec::kickeds
     // comparisons. Cragplate Baloth (Beasts A2, 2026-11-21) is the fifth: a kicked CREATURE whose kicked face
     // differs only in kicked_enters_with_plus_counters -- no target, so a `kicked=` naming the mode is complete.
+    // Orim's Chant (control decks P11) is the sixth: its kicked face adds kicked_creatures_cant_attack_this_turn; the
+    // target PLAYER rides Action::player_target on both faces and LineSpec has no player-target key, so a `kicked=`
+    // names the mode but not the target (the same gap every player-target cast has in a --line spec today).
     int with_kicker = 0;
     for (const auto& name : CardDatabase::Instance().AllNames())
     {
         const CardDefinition* d = CardDatabase::Instance().Lookup(name);
         if (d != nullptr && d->params.kicker_cost.has_value()) { ++with_kicker; }
     }
-    CHECK(with_kicker == 5);
+    CHECK(with_kicker == 6);
     CHECK(Def("Cragplate Baloth").params.kicker_cost.has_value());
     CHECK(Def("Vines of Vastwood").params.kicker_cost.has_value());
     CHECK(Def("Saproling Migration").params.kicker_cost.has_value());
     CHECK(Def("Tide Shaper").params.kicker_cost.has_value());
     CHECK(Def("Silvergill Adept").params.kicker_cost.has_value());
+    CHECK(Def("Orim's Chant").params.kicker_cost.has_value());
 }
 
 TEST_CASE("kicker: ManaCost::PlusAdditionalCost adds, and refuses a cost it cannot add")
