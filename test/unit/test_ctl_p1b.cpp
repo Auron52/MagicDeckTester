@@ -440,7 +440,9 @@ TEST_CASE("P1b combat destroy fan: a Trygon that can attack fans the main-phase 
     PbPut(s, "Trygon Predator", 7);
     PbPut(s, "Sol Ring", 100040, 1);
     PbPut(s, "Ancient Den", 100041, 1);
-    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+    // Fan a real idle base plan (the Harbinger dig test's route): MainPlansBase can omit the idle plan from an
+    // empty-hand frame before AppendSubdecisionAxes is reached, which left EnumerateMainPlans with nothing to fan.
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::SubdecisionAxesForTest(s, true, { TurnSolver::Plan{} });
     std::set<int> ranks;
     for (const TurnSolver::Plan& p : plans) { ranks.insert(CombatDestroyRankAt(p.combat_dig_choice)); }
     CHECK(ranks.count(-1) == 1);                          // the base (the provider's front at resolution)
@@ -449,8 +451,8 @@ TEST_CASE("P1b combat destroy fan: a Trygon that can attack fans the main-phase 
     // No legal target: no fan.
     GameState n = PbBoard();
     PbPut(n, "Trygon Predator", 7);
-    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(n, true))
-    { CHECK(CombatDestroyRankAt(p.combat_dig_choice) == -1); }
+    const std::vector<TurnSolver::Plan> none = TurnSolver::SubdecisionAxesForTest(n, true, { TurnSolver::Plan{} });
+    for (const TurnSolver::Plan& p : none) { CHECK(CombatDestroyRankAt(p.combat_dig_choice) == -1); }
 }
 
 TEST_CASE("P1b E4: Fulminator Mage's target is searched against the goldfish's nonbasic lands -- lockstep")
