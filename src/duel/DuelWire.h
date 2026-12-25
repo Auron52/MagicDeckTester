@@ -24,7 +24,10 @@
 
 namespace duel::wire
 {
-inline constexpr int kVersion = 1;
+// W3-MODAL: 3 = the control change MsgKind::Steal (C8) and Given "stolen". 2 is W3-LDF's (the zone view and Discard ..
+// Emblem, whose MsgKind slots this tree reserves): with both merged the version is 3; with W3-MODAL alone it is still 3
+// (a version-2 peer of either kind cannot name Steal: ProtocolGap, the duel fails closed).
+inline constexpr int kVersion = 3;
 using json = nlohmann::json;
 
 // A name (or shape) this receiver cannot represent: the duel is marked PROTOCOL-GAP, never silently defaulted.

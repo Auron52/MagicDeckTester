@@ -99,7 +99,7 @@ Given      {"life":20,"poison":0,"perms":[[700034,true]],"linked":[[700012,56]],
 ```
 
 `Msg.kind` names: `Life Poison Destroy Exile Bounce Tap Gift Return Mill ExileTop ExileUntilMv ExileName Sacrifice
-Dies Tuck Counters SearchBasic Island RevealTopLand Loyalty` (`duel::MsgKind`; `Loyalty` = loyalty an owner's planeswalker lost in the other state, R2-33). `life_ev.kind`: `Damage Gain SourceDealt`; `flags` bit 0 =
+Dies Tuck Counters SearchBasic Island RevealTopLand Loyalty Discard DiscardOwner RevealHand GraveExile Emblem Steal` (`duel::MsgKind`; `Loyalty` = loyalty an owner's planeswalker lost in the other state, R2-33; `Discard`..`Emblem` are W3-LDF's wire version 2; `Steal` is W3-MODAL's wire version 3 (C8, a control change): `number` = the owner's card number, `amount` 0 = the sender took the receiver's permanent (the receiver lends it and replies), 1 = the receiver controls the sender's permanent, which `gift` carries as it stands in the owner's state; Given gains the optional `stolen` [projection numbers] (absent = no steal)). `life_ev.kind`: `Damage Gain SourceDealt`; `flags` bit 0 =
 combat, bit 1 = unpreventable (`DuelLifeEv`). `Given` never crosses between the processes in v1 (the projecting side
 keeps it); it has a wire form for references and logs.
 

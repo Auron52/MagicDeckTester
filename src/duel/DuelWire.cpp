@@ -343,8 +343,12 @@ namespace
 {
 const char* const kMsgNames[] = { "Life", "Poison", "Destroy", "Exile", "Bounce", "Tap", "Gift", "Return", "Mill",
                                   "ExileTop", "ExileUntilMv", "ExileName", "Sacrifice", "Dies", "Tuck", "Counters",
-                                  "SearchBasic", "Island", "RevealTopLand", "Loyalty" };
-static_assert(sizeof(kMsgNames) / sizeof(kMsgNames[0]) == static_cast<std::size_t>(MsgKind::Loyalty) + 1,
+                                  "SearchBasic", "Island", "RevealTopLand", "Loyalty",
+                                  // W3-LDF (wire version 2; reserved in W3-MODAL's tree, LDF's own names)
+                                  "Discard", "DiscardOwner", "RevealHand", "GraveExile", "Emblem",
+                                  // W3-MODAL (wire version 3, C8)
+                                  "Steal" };
+static_assert(sizeof(kMsgNames) / sizeof(kMsgNames[0]) == static_cast<std::size_t>(MsgKind::Steal) + 1,
               "a MsgKind was added: name it on the duel wire (and in docs/design/duel-protocol-v1.md 3.3)");
 const char* const kLifeEvNames[] = { "?", "Damage", "Gain", "SourceDealt" };
 const char* const kBlocksNames[] = { "Searched", "Rule", "None" };
@@ -378,7 +382,8 @@ json MsgToJson(const Msg& m)
         ? "Face-down creature" : m.name;
     if (m.link != 0) { j["link"] = m.link; }
     if (m.src_life != 0) { j["src_life"] = m.src_life; }
-    if (m.kind == MsgKind::Gift) { j["gift"] = PublicPermToJson(m.gift); }
+    // W3-MODAL: a Steal carries the permanent too (the real card: the taker controls it, so its identity is public).
+    if (m.kind == MsgKind::Gift || m.kind == MsgKind::Steal) { j["gift"] = PublicPermToJson(m.gift); }
     if (!m.life_ev.empty())
     {
         json a = json::array();
@@ -443,6 +448,7 @@ json GivenToJson(const Given& g)
     j["linked"] = std::move(linked);
     j["library"] = g.library;
     j["island"] = g.island;
+    if (!g.stolen.empty()) { j["stolen"] = g.stolen; }   // W3-MODAL (optional: absent = no steal)
     if (!g.loyalty.empty())   // R2-33 (optional: absent = no projected walker, every older message)
     {
         json loy = json::array();
@@ -463,6 +469,7 @@ Given GivenFromJson(const json& j)
     g.island = j.at("island").get<std::vector<int>>();
     if (j.contains("loyalty"))
     { for (const json& p : j.at("loyalty")) { g.loyalty.emplace_back(p.at(0).get<int>(), p.at(1).get<int>()); } }
+    if (j.contains("stolen")) { g.stolen = j.at("stolen").get<std::vector<int>>(); }   // W3-MODAL
     return g;
 }
 
