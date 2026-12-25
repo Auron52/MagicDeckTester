@@ -213,6 +213,13 @@ struct Option
     // RESOLUTION CHOICES (3.5): a tax payment, a Fact or Fiction split. A legacy tax counter (tax > 0, no res_choices)
     // gets its payment choice from the driver (decider: the countered object's controller).
     std::function<std::vector<ResChoice>(const GameState& active, const GameState* owner)> res_choices;
+
+    // A responder's option: the permanents it TARGETS, as card numbers in the ACTIVE state (review of duel sweep 2,
+    // finding 1). Their "becomes the target" triggers (a Phantasmal Image copy's sacrifice: PermanentBecomesTarget) go on
+    // the stack above the option and resolve before any answer to it, so the exchange runs them right after pay_active --
+    // before the active side's answer -- and a countered Bolt at an Image still sacrifices it. The option's own resolve
+    // keeps its resolution-time check (then a no-op). Empty = it targets no permanent.
+    std::vector<int> target_numbers;
 };
 
 // W3-R3: the option's stack-object kind (Option::obj; Auto derived).

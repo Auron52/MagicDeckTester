@@ -943,6 +943,7 @@ void BurnOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, c
                 o.label = h.m_name.str() + w.tag + " -> " + (t == 0 ? std::string("face") : NameOf(X, t));
                 o.spell_def = d;   // WP10d: a spell, so the active side's counterspells may answer it
                 o.spell_number = hn;
+                if (t != 0) { o.target_numbers.push_back(t); }   // its Image target dies even if it is countered
                 const PayBody body = [hn, cost, w, unusable, gone, cast_draw, cast_scry, dd](GameState& g)
                 {
                     std::vector<Card> gy;
@@ -1053,6 +1054,8 @@ void PairedBurnOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusa
                     + (player_target == 0 ? std::string("face") : NameOf(X, player_target)) + " + " + target_label;
                 o.spell_def = d;
                 o.spell_number = hn;
+                o.target_numbers.push_back(t);   // the becomes-the-target point at the cast (Option::target_numbers)
+                if (player_target > 0) { o.target_numbers.push_back(player_target); }
                 const PayBody body = [hn, cost, unusable, dd](GameState& g)
                 {
                     std::vector<Card> gy;
@@ -1217,6 +1220,7 @@ void PingOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, s
                 const int src = p.card.m_number;
                 Option o;
                 o.label = p.card.m_name.str() + " -> " + (t == 0 ? std::string("face") : NameOf(X, t));
+                if (t != 0) { o.target_numbers.push_back(t); }   // the becomes-the-target point at the activation
                 const PayBody body = [src, cost, unusable](GameState& g)
                 {
                     const int si = BfIndex(g, src);
@@ -3029,6 +3033,7 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
                     o.spell_number = hn;
                     o.order_target = t;          // the responder's threat ORDER (DuelBase::OrderBounceOptions)
                     o.order_temporary = true;    // a bounce: the permanent comes back
+                    o.target_numbers.push_back(t);   // the becomes-the-target point at the cast (Option::target_numbers)
                     const PayBody body = [hn, cost, unusable, dd](GameState& g)
                     {
                         std::vector<Card> gy;
@@ -4239,6 +4244,7 @@ void ChainCopyMenu(const duelresp::MenuCtx& c, const CardDefinition& def, std::v
         o.spell_def = d;     // a copy is a spell: the active side's counterspells may answer it
         o.spell_number = 0;  // ...and a countered copy ceases to exist (nothing returns to a hand)
         o.chain_hit = BurnTargetController(X, 1, pin.first);
+        if (pin.first > 0) { o.target_numbers.push_back(pin.first); }   // the copy's target: its trigger before X's answer
         o.pay = pay;
         o.pay_active = taps;
         o.resolve = [d, pin](GameState& g) { ResolveChainCopy(g, 1, *d, pin); };

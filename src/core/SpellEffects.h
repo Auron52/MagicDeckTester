@@ -28853,6 +28853,11 @@ inline bool SacrificeTargetedImageCopy(GameState& state, int target_number)
 //     Apex Altisaur's and Contested Cliffs' fights; creature removal (ResolveCreatureRemovalAt); Sink into Stupor's
 //     bounce (BounceOpponentNonlandAt); tuck removal (both resolution callers -- TuckPermanentIntoLibrary itself also
 //     replays the duel's Tuck message); Parallax Wave's exile, Oblivion Ring's trigger, Force of Vigor.
+// WHEN (review of duel sweep 2, finding 1): the trigger fires on the CAST, so a spell that is then countered still
+// sacrifices the Image. Two commit-time points run it before anything can counter: SpellTargetsBecomeTargets (a spell
+// reaching the top of the stack, before the duel's after-cast window and the control-mode counter injection) and the
+// duel driver's Option::target_numbers (a response's targets, before the active side's answer). The resolution-time
+// calls listed here remain, a no-op for those spells and the only point for effects no counter can reach.
 // NOT routed (no such effect can reach an Image copy in any shipped list or the duel small set): auras cast on a
 // creature, pump spells, equip, and the many single-card target paths outside those primitives. A new route that can
 // target an opposing creature calls this before acting.
@@ -28918,6 +28923,77 @@ inline bool DestroyUpToArtEnchPinTargets(const std::string& pin, std::vector<int
     if (!any && pin.size() > 2) { numbers.clear(); return false; }   // a trailing comma ("FV1,") is malformed
     if (any) { numbers.push_back(n); }
     return true;
+}
+// Any permanent with a "when this becomes the target of a spell or ability" trigger the engine models (a Phantasmal Image
+// copy: SacrificeTargetedImageCopy). The cheap gate of the commit-time point below: false on every goldfish board but
+// Merfolk's with an Image copy, and then nothing below runs.
+inline bool AnyBecomesTargetTrigger(const GameState& state)
+{
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.copy_printed_name.empty()) { continue; }
+        const CardDefinition* pd = CardDatabase::Instance().Lookup(q.copy_printed_name);
+        if (pd != nullptr && pd->params.enter_as_copy_of_creature) { return true; }
+    }
+    return false;
+}
+// THE COMMIT-TIME BECOMES-THE-TARGET POINT OF A SPELL ON THE STACK (review of duel sweep 2, finding 1; CR 603.2, 603.3).
+// "When this creature becomes the target of a spell or ability, sacrifice it" triggers when the spell is CAST and its
+// trigger goes on the stack above the spell, so it resolves -- the Image is sacrificed -- even if the spell is later
+// countered (a Hexcatcher or a Remand on a Bolt aimed at the Image) or never resolves. GameEngine::ResolveStack calls this
+// when the spell reaches the top of the stack, BEFORE the duel's after-cast window and the control-mode counter
+// injection (the only points at which it can be countered), so a counter can no longer keep a targeted Image alive.
+// Every permanent the entry targets -- StackEntry::targets, a fixed-burn pin (Bolt, Chain Lightning, Searing Blaze's
+// creature half, ...), a Force of Vigor pin -- passes PermanentBecomesTarget; a departed target is made illegal on the
+// entry (an index target becomes -1 and the survivors are re-found by card number; a burn pin's slot is dropped the way
+// the duel's DropPinTargets drops it), so the resolution treats it as gone (CR 608.2b) and the rest of the spell still
+// resolves. The resolution-time calls of PermanentBecomesTarget stay, now a no-op for these spells (the Image is gone).
+// The rollout needs no twin: it resolves a cast at once with nothing between the cast and the resolution that could
+// counter it, so its resolution-time point is the same moment. (A self-Remand of a spell that targets an opposing
+// Image -- a Merfolk mirror only -- neither reaches this point nor the rollout's resolution: the two worlds agree, and
+// the Image survives there; stated as a known gap.)
+inline void SpellTargetsBecomeTargets(GameState& state, StackEntry& entry, const CardDefinition& def)
+{
+    if (!AnyBecomesTargetTrigger(state)) { return; }
+    std::vector<int> idx_nums(entry.targets.size(), 0);
+    for (std::size_t k = 0; k < entry.targets.size(); ++k)
+    {
+        const Target& t = entry.targets[k];
+        if (t.type == Target::Type::Permanent && t.permanent_index >= 0
+            && t.permanent_index < static_cast<int>(state.battlefield.size()))
+        { idx_nums[k] = state.battlefield[static_cast<std::size_t>(t.permanent_index)].card.m_number; }
+    }
+    FixedBurnPin pin;
+    const bool has_pin = FixedTargetedBurn(def) && DecodeFixedBurnPin(entry.tutor_target, pin);
+    std::vector<int> fv;
+    (void)DestroyUpToArtEnchPinTargets(entry.tutor_target, fv);
+    std::vector<int> all = idx_nums;
+    if (has_pin) { all.push_back(pin.first); all.push_back(pin.second); }
+    all.insert(all.end(), fv.begin(), fv.end());
+    std::vector<int> seen, gone;
+    for (int n : all)
+    {
+        if (n <= 0 || std::find(seen.begin(), seen.end(), n) != seen.end()) { continue; }
+        seen.push_back(n);
+        if (PermanentBecomesTarget(state, n)) { gone.push_back(n); }
+    }
+    if (gone.empty()) { return; }
+    const auto left = [&gone](int n) { return n > 0 && std::find(gone.begin(), gone.end(), n) != gone.end(); };
+    for (std::size_t k = 0; k < entry.targets.size(); ++k)
+    {
+        if (idx_nums[k] == 0) { continue; }
+        Target& t = entry.targets[k];
+        t.permanent_index = -1;
+        if (left(idx_nums[k])) { continue; }   // sacrificed: illegal (a later object with that number is a new one)
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == idx_nums[k]) { t.permanent_index = i; break; } }
+    }
+    if (has_pin && (left(pin.first) || left(pin.second)))
+    {
+        if (left(pin.first)) { pin.first = -3; }    // as duel::DropPinTargets: an illegal slot
+        if (left(pin.second)) { pin.second = -2; }
+        entry.tutor_target = WithFixedBurnPin(entry.tutor_target, pin);
+    }
 }
 // WP-S2 (duel Claude-play sweep flag 7): does the Force of Vigor pin `pin` ("FV<n>[,<m>]") name a permanent of `state`
 // that is NOT a legal target there? True for a set the lock-entrant board offers (creatures and lands under Enchanted

@@ -391,6 +391,11 @@ void Exchange::Act(GameState& x, GameState* y, Node& n, const OptPtr& o, int who
             PushYOp(y, n, std::move(q));
         }
         if (op.remap_spell_targets) { n.fin.remap = true; }   // apply_pair: read from the Y act whatever resolves
+        // Duel sweep 2 fix 4 (1), moved here from the one-level apply_pair (PREMERGE-INT): the option's "becomes the
+        // target" triggers (Option::target_numbers; a Phantasmal Image copy's sacrifice) go on the stack above it and
+        // resolve before any answer, so a countered Bolt at an Image still sacrifices it. A departure shifts X's
+        // battlefield: the window's spell re-finds its index targets by card number.
+        for (int tn : op.target_numbers) { if (PermanentBecomesTarget(x, tn)) { n.fin.remap = true; } }
     }
     ExObj e;
     e.opt = o;
