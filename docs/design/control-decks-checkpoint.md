@@ -456,3 +456,20 @@ Plan:
   **Integrator (soundness):** the ward "pay whenever able" fold is sound only when the cast itself is worth nothing --
   restrict it to sides with no cast-matters effect (prowess, storm, magecraft, Archmage copy) and search pay/decline
   otherwise. Viewer-audit inert classification of the ward params = USER OK (surfaced).
+
+## Update 2026-12-25 02:30 UTC: forecast follow-up done; census chain LAUNCHED
+- **wip/duel-srace-forecast done** (aa2abac30 + doc 0dd584533): active side's window copy and own-end-step sweep playout
+  search with its forecast; thread-safe lazy ForecastAlt; fail-without 6 assertions; full mtg-test 4988/4988; cost
+  ~flat. EE-vs-Merfolk play moved (Hexcatcher sacrifices Kumena's Speaker) **with the game digest unchanged** -> the
+  duel digest misses response choices (instrument gap; owed: put window picks in the digest). Split route: X's copy in
+  Y's process gets no forecast (documented gap).
+- **Stack tip 01d249049** on wip/duel-stage3-stack (pushed) = 2fb1076b4 + wave (2) + srace + forecast (2).
+- **Census chain launched 02:28** (build/scratch/duel/stage3_stack/chain.sh 01d2490...; log chain.log; markers gate.DONE,
+  pgo_build.DONE/pgo_binary.sha256, dry.DONE, batch.DONE, verify.DONE, CHAIN.DONE). K A/B paused at 418/600; the chain
+  resumes it at the end (~10 h).
+- **wip/w3-modal done** (86a9a4cd4 on p4; R6 duel completions (own-permanent bounce, steal in menus, TricksOf), C8
+  MsgKind::Steal (closes LDF-FOREIGN-REANIMATE), R8 FoF separator searched by the real opponent (in-process + LocalPeer;
+  split = GAP opp_choice_split), C9 partial (needs R3b's S1 opening)). Wire kVersion 3; merge order P4 -> LDF -> P8 ->
+  MODAL. **Integrator (completeness rule):** "opponent draws" for Charm/Sublime offered only when it decks the opponent
+  is the design's 8.3 LOSSY narrowing -> engine default must offer it always; the decking-only restriction becomes a
+  default-OFF lever (R10) for a USER decision.
