@@ -332,3 +332,23 @@ TEST_CASE("P23 CR 118.9a: the cast-copy variant fan (Isochron Scepter's copy, ca
     }
     CHECK(single == 1);
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The census (the kicker census's twin, test_kicker_additional_cost.cpp): overload rides the KICKED axis, so a new
+// overload card must prompt the same review of LineSpec::kickeds (a `kicked=` line names the overloaded MODE; the
+// single-target cast's target rides its own #BN / enchant_target key, the overloaded cast has none).
+// ---------------------------------------------------------------------------------------------------------------------
+
+TEST_CASE("P23 census: Cyclonic Rift is the one card carrying overload_cost; no face re-carries it")
+{
+    P23Load();
+    int with_overload = 0;
+    for (const auto& name : CardDatabase::Instance().AllNames())
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+        if (d != nullptr && d->params.overload_cost.has_value()) { ++with_overload; }
+    }
+    CHECK(with_overload == 1);
+    CHECK(P23Def("Cyclonic Rift").params.overload_cost.has_value());
+    CHECK_FALSE(P23Def("Cyclonic Rift").params.kicker_cost.has_value());   // overload never counts as a kicker
+}
