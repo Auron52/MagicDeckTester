@@ -469,7 +469,27 @@ enum class PermAbilityMode
     // The life is a COST (CR 119.4: payable only with life >= N). TARGET searched exactly as SacCounterDamage's.
     // Resolver: ResolvePayLifeDamage.
     PayLifeDamage,
+    // P1b (control decks, the typed destroy-target route's ACTIVATIONS; SpellEffects.h "P1b"). Each resolves through
+    // P1a's ResolveDestroyTargetSpec with a spec built in code (ActivatedDestroySpecOf). The TARGET is SEARCHED: one
+    // ActivatePermAbility per admitted identity class (Action::sac_victim_id, read through TapTargetPumpPinScope --
+    // the Steelbane / Karakas shape). Appended LAST (plan signatures, ActKey slots, availability bits).
+    //   SacDestroyLand     -- "{T}, Sacrifice this land: Destroy target [nonbasic] land" (Strip Mine, Wasteland). A {T}
+    //                         mode with no mana half (the Karakas all-zero cost); once per source (sacrificed).
+    //   SacDestroyTarget   -- "{cost}, Sacrifice this creature: Destroy target artifact or enchantment" (Sylvok
+    //                         Replica). NO {T} (legal the turn it enters; in PermAbilityTaps' exclusion list).
+    //   DestroyArtifactMvX -- "{X}{X}{1}: Destroy target noncreature artifact with mana value X" (Gorilla Shaman). NO
+    //                         {T}, no sacrifice: repeatable, each activation its own decision (no K block).
+    SacDestroyLand,
+    SacDestroyTarget,
+    DestroyArtifactMvX,
 };
+// P1b: is `m` one of the typed destroy-target ACTIVATIONS (its target rides Action::sac_victim_id)? One predicate for
+// every pin / signature / label site that lists the target-carrying modes.
+inline bool IsTypedDestroyAbilityMode(PermAbilityMode m)
+{
+    return m == PermAbilityMode::SacDestroyLand || m == PermAbilityMode::SacDestroyTarget
+        || m == PermAbilityMode::DestroyArtifactMvX;
+}
 // Is `m` one of the two morph turn-face-up modes?
 inline bool IsTurnFaceUpMode(PermAbilityMode m)
 { return m == PermAbilityMode::TurnFaceUp || m == PermAbilityMode::TurnFaceUpLate; }
@@ -520,7 +540,9 @@ inline bool PermAbilityTaps(PermAbilityMode m)
         && m != PermAbilityMode::PayDraw              // Triskaidekaphile: "{3}{U}: Draw a card" -- no {T}
         && m != PermAbilityMode::PayLifeDamage        // Aetherflux Reservoir: "Pay 50 life:" -- no {T} (W1-4)
         && m != PermAbilityMode::TurnFaceUp           // morph: a special action, no {T} (CR 702.37e)
-        && m != PermAbilityMode::TurnFaceUpLate;
+        && m != PermAbilityMode::TurnFaceUpLate
+        && m != PermAbilityMode::SacDestroyTarget     // P1b Sylvok Replica: "{G}, Sacrifice this creature" -- no {T}
+        && m != PermAbilityMode::DestroyArtifactMvX;  // P1b Gorilla Shaman: "{X}{X}{1}:" -- no {T}
     // SacLandSearch (Evolving Wilds / Myriad Landscape) is deliberately ABSENT: its cost has {T}.
     // SacLifePerCreature (Blighted Steppe) and TapLifegain (Wellwisher) are deliberately ABSENT --
     // this is an EXCLUSION list, so anything not named here taps, which is what both want. Adding
