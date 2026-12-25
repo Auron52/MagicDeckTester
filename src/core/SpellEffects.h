@@ -1537,6 +1537,7 @@ struct ChampionPinScope
     ChampionPinScope& operator=(const ChampionPinScope&) = delete;
 };
 inline void ResolveChampionEtb(GameState& state, int controller, int champion_number, const CardDefinition& def);
+inline void ResolveSacUnlessTotalPowerEtb(GameState& state, int controller, int entrant_number, int threshold);   // Dreadnought
 inline void ReturnChampionedCard(GameState& state, const Card& left);
 // "At the beginning of the end step" triggers all trigger when the step BEGINS (CR 603.2): a card that
 // returns to the battlefield DURING our end-step sweeps (a champion sacrificed by its delayed trigger
@@ -3250,6 +3251,13 @@ inline bool TutorNumericFilterOk(const Card& card, const CardParams& pp)
     // Transmute's "a card with the same mana value as this card" (Dimir House Guard). Only ever set
     // on ApplyTransmute's synthesized params -> byte-identical for every card-backed tutor.
     if (pp.tutor_exact_mv >= 0 && card.m_mana_cost.ManaValue() != pp.tutor_exact_mv) { return false; }
+    // Wild Pair's "a creature card with the same total power and toughness" (WildPairTutorSpec only): the PRINTED
+    // power + toughness of the definition card (a library card has no counters, pumps or lords -- the Triskelion
+    // ruling); a card without printed P/T never matches. A printed '*' (a CDA, CR 604.3 -- e.g. Tarmogoyf) reads its
+    // stored value here [PROVISIONAL: no such creature in the Wild Pair list]. -1 everywhere else -> byte-identical.
+    if (pp.tutor_exact_total_pt >= 0
+        && (!card.m_power.has_value() || !card.m_toughness.has_value()
+            || card.m_power.value() + card.m_toughness.value() != pp.tutor_exact_total_pt)) { return false; }
     if (pp.tutor_max_toughness >= 0
         && (!card.m_toughness.has_value()
             || card.m_toughness.value() > pp.tutor_max_toughness)) { return false; }
@@ -18735,6 +18743,9 @@ inline void FireOwnEtbTriggers(GameState& state, int controller, int entered_ind
     int devil_number = 0;
     bool fleshbag_etb = false;
     int fleshbag_number = 0;
+    // PHYREXIAN DREADNOUGHT (Wild Pair B3): same placement and reasons as champion. One int test for every other entrant.
+    int sacpow_threshold = 0;
+    int sacpow_number = 0;
     if (entered_index >= 0 && entered_index < static_cast<int>(state.battlefield.size()))
     {
         const Permanent& ep = state.battlefield[static_cast<std::size_t>(entered_index)];
@@ -18744,6 +18755,8 @@ inline void FireOwnEtbTriggers(GameState& state, int controller, int entered_ind
             && ep.controller_index == controller) { devil_def = ed; devil_number = ep.card.m_number; }
         if (ed != nullptr && ed->params.etb_each_player_sacrifice_creature)
         { fleshbag_etb = true; fleshbag_number = ep.card.m_number; }
+        if (ed != nullptr && ed->params.etb_sacrifice_unless_sac_total_power > 0 && ep.controller_index == controller)
+        { sacpow_threshold = ed->params.etb_sacrifice_unless_sac_total_power; sacpow_number = ep.card.m_number; }
     }
     ++g_own_etb_depth;
     FireOwnEtbTriggersBody(state, controller, entered_index, chosen_tutor, etb_kx);
@@ -18751,6 +18764,7 @@ inline void FireOwnEtbTriggers(GameState& state, int controller, int entered_ind
     if (devil_def != nullptr) { ResolveVexingDevilEtb(state, controller, devil_number, *devil_def); }
     if (fleshbag_etb)
     { ResolveEachPlayerSacrificeCreatureEtb(state, controller, fleshbag_number, etb_kx); }
+    if (sacpow_threshold > 0) { ResolveSacUnlessTotalPowerEtb(state, controller, sacpow_number, sacpow_threshold); }
     --g_own_etb_depth;
     if (g_own_etb_depth == 0 && !g_pending_look_top.empty()) { DrainPendingLookTop(state); }
 }
@@ -26034,6 +26048,191 @@ inline void ResolveCreatureCastTutorEmblem(GameState& state, int active)
     PutCreatureCardOntoBattlefield(state, active, std::move(lc), kGarrukEmblemSource,
                                    "\xE2\x86\x92 battlefield (from library)", etb_pin);
     ShuffleAfterSearch(state, active);
+}
+
+// ---- WILD PAIR (CardParams::cast_creature_enter_tutor_same_total_pt; Wild Pair B3, 2026-12-25) ------------------------
+// "Whenever a creature enters, if you cast it from your hand, you may search your library for a creature card with the
+// same total power and toughness, put it onto the battlefield, then shuffle."
+//
+// THE ONE RESOLVER, both worlds: EffectHandler::EnterBattlefield (executor) and apply_one's creature and noncreature
+// enter branches (rollout) call ResolveWildPairTriggers right AFTER FireEtbWatchers and BEFORE the entrant's own
+// FireOwnEtbTriggers, gated on the shared cast-provenance rule (SpellCastFromHand / CastOriginIsHand, GameState.h).
+// Not inside FireEtbWatchers: that cascade has no cast provenance, and a Wild Pair put can lead (through a fetched
+// Phyrexian Dreadnought's trigger) to the entrant being sacrificed, which would leave every later watcher block
+// indexing a stale battlefield slot. Both call sites re-find the entrant by number afterwards.
+//
+// One "may search" per Wild Pair we control as the creature enters (the count is snapshotted: each Wild Pair
+// triggered). X = the entrant's LIVE power + toughness (CombatPowerOf + LethalToughness: counters, pumps, lords,
+// Auras -- "as it exists on the battlefield"), re-read at each resolution while the entrant is still there and the
+// LAST-KNOWN total once it has left (the 2006 rulings). The found card is PUT (PutCreatureCardOntoBattlefield: full
+// enter cascade, legend rule, zero-toughness sweep) -- not cast, so it never retriggers Wild Pair and no cast trigger
+// fires -- then the library is shuffled (ShuffleAfterSearch, inside SearchPutTriggerScope). The nested put's own
+// enter trigger resolves before the next Wild Pair trigger: the real stack order for triggers created mid-resolution.
+//
+// SEARCHED on the in-plan land-search pin stream (ConsumeScriptedLandSearchPin, the Garruk emblem shape; the fan is
+// TurnSolver.cpp's in-plan block, one ordinal per Wild Pair trigger a creature cast of the plan can raise):
+//   -1 (unpinned)               rank 0 = the provider's front (WildPairProvider orders, never prunes);
+//   0 .. kLandSearchPinMask - 1 rank r of the DISTINCT library creature names with total X AT RESOLUTION (copies are
+//                               one choice -- an identity fold), clamped to the last (a duplicate, never a whiff);
+//   kLandSearchPinMask          DECLINE: no search, no shuffle. A real option (a fetched Arbiter can RAISE the
+//                               opponent's life; a dead legend; keeping the library order), so the fan always offers it.
+// [PARTIAL, PROVISIONAL] the FAIL-TO-FIND (search, put nothing, shuffle) is offered to the HUMAN only (the Garruk emblem /
+// Chord / Sterling Grove convention): it differs from the decline only by a shuffle the search evaluates under its own
+// salt. HUMAN PLAY: the `tutor` dialog over every distinct legal name, the fail-to-find entry, and -1 = decline.
+//
+// ORDER vs THE ENTRANT'S OWN ENTER TRIGGER (CR 603.3b: we order our simultaneous triggers). The engine's fixed order
+// resolves Wild Pair FIRST. Proven never worse for this list (docs/design/wildpair-research/wildpair_core.md, Q3):
+// cast Dreadnought #1 with Wild Pair out -> Wild Pair puts #2 -> #2's trigger sacrifices #1 (power 12) -> #1's
+// trigger finds #1 gone and does nothing: one 12/12 for {1}. Every outcome of the reverse order (#1's sacrifice choice
+// first, then the fetch at last-known total 24) is reproduced here with at most the same sacrifices, up to swapping
+// the two identical Dreadnoughts; the search never reads the sacrifices (no graveyard / count reader in the list), and
+// every other own-ETB in the list (Hunted Horror's gift, Ashen Rider's exile, Arbiter's life, Elderscale's floor)
+// commutes with the fetch. A DOMINANCE FOLD, default ON; it needs re-proof if a list adds an own-ETB that changes the
+// entrant's P/T or reads the library. The human is not offered the order [PROVISIONAL, USER].
+// [PROVISIONAL] NO PRIORITY WINDOW between the trigger and its resolution, so an instant-speed pump in response cannot
+// change X. Provably INERT for this decklist: the only pump is Rhonas's +2/+0 (another target creature -- the
+// entrant), and no creature in the list has total = an entrant's total + 2k for a payable k that differs from casting
+// that creature directly (totals are 24 / 14 / 10, so +2 never lands on another class; +4 from 10 is 14, which
+// costs {4}{G}{G} more than the 14 the deck casts for {B}{B}). Re-check if the list changes.
+// UPKEEP: no creature in the list can be cast outside a main phase (no flash), so the two main-phase cast sites
+// cover every trigger; an off-turn cast would reach the same EnterBattlefield site.
+inline constexpr const char* kWildPairSource      = "Wild Pair";
+inline constexpr const char* kWildPairFailToFind  = "(search: find nothing, then shuffle)";
+// The no-greedy census hook for the Wild Pair deck's two searched resolution-time choices (TurnSolver.cpp
+// wildpaircensus, MTG_WILDPAIR_AXIS_STATS). kind 0 = a Wild Pair fetch whose pin list was EXHAUSTED (the fan under-
+// sized it), 1 = a Wild Pair fetch with NO list installed (a base plan's front: the fan's elided rank-0 variant, or a
+// frame the fan did not visit), 2 / 3 = the same two for a Dreadnought sacrifice set. Null = off (every build).
+inline void (*g_wildpair_unpinned_hook)(const GameState&, int width, int kind) = nullptr;
+// The synthesized search spec for total X: any creature card, put onto the battlefield, "you may", then shuffle, with
+// tutor_exact_total_pt = X (TutorNumericFilterOk). One cached spec per total, so a provider reads a stable object; the
+// tutor_exact_total_pt >= 0 field is what marks a Wild Pair search for WildPairProvider::TutorCandidates.
+inline const CardParams& WildPairTutorSpec(int total)
+{
+    total = std::max(0, total);
+    auto make = [](int x)
+    {
+        CardParams p;
+        p.tutor_types                 = { "Creature" };
+        p.tutor_to_battlefield_single = true;
+        p.tutor_optional              = true;
+        p.tutor_shuffle_after         = true;
+        p.tutor_exact_total_pt        = x;
+        return p;
+    };
+    static thread_local std::vector<std::unique_ptr<CardParams>> cache;
+    if (total < 256)
+    {
+        if (cache.size() <= static_cast<std::size_t>(total)) { cache.resize(static_cast<std::size_t>(total) + 1); }
+        std::unique_ptr<CardParams>& slot = cache[static_cast<std::size_t>(total)];
+        if (!slot) { slot = std::make_unique<CardParams>(make(total)); }
+        return *slot;
+    }
+    static thread_local CardParams big;   // a counter-swollen entrant: rebuilt per call (never nested -- puts never retrigger)
+    big = make(total);
+    return big;
+}
+// The distinct library creature names with printed total X, in the provider's rank order (identity fold on the name).
+inline std::vector<std::string> WildPairCandidates(const GameState& state, int controller, int total)
+{
+    std::vector<std::string> uniq;
+    for (std::string& c : RankedTutorCandidates(ResolveProvider(state), state, controller, WildPairTutorSpec(total)))
+    { if (std::find(uniq.begin(), uniq.end(), c) == uniq.end()) { uniq.push_back(std::move(c)); } }
+    return uniq;
+}
+// How many Wild Pairs `controller` controls (each one triggers). def_absent bodies carry no text.
+inline int WildPairCount(const GameState& state, int controller)
+{
+    int n = 0;
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.controller_index != controller || q.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d != nullptr && d->params.cast_creature_enter_tutor_same_total_pt) { ++n; }
+    }
+    return n;
+}
+// The entrant's live total power + toughness ("as it exists on the battlefield"); nullopt when it is not (or no longer)
+// a creature on the battlefield.
+inline std::optional<int> WildPairEntrantTotal(const GameState& state, int entrant_number)
+{
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.card.m_number != entrant_number) { continue; }
+        if (!(q.card.IsCreature() || q.is_animated)) { return std::nullopt; }
+        return CombatPowerOf(q, state) + LethalToughness(q, state);
+    }
+    return std::nullopt;
+}
+// Resolve every Wild Pair trigger a creature entering under `controller` raises. `cast_from_hand` is the caller's
+// shared provenance answer (the intervening if: checked as the creature enters; nothing can change it afterwards).
+inline void ResolveWildPairTriggers(GameState& state, int controller, int entrant_number, bool cast_from_hand)
+{
+    if (!state.deck_has_wild_pair || !cast_from_hand || entrant_number == 0) { return; }
+    const int triggers = WildPairCount(state, controller);
+    if (triggers == 0) { return; }
+    std::optional<int> live = WildPairEntrantTotal(state, entrant_number);
+    if (!live.has_value()) { return; }   // not a creature as it entered ("whenever a CREATURE enters")
+    int lki = *live;
+    for (int t = 0; t < triggers; ++t)
+    {
+        // The entrant's total NOW, or its last-known total once it has left (sacrificed to a fetched Dreadnought).
+        if (const std::optional<int> now = WildPairEntrantTotal(state, entrant_number)) { lki = *now; }
+        const bool listed    = g_scripted_land_search_pins != nullptr;
+        const bool exhausted = listed
+            && g_scripted_land_search_cursor >= static_cast<int>(g_scripted_land_search_pins->size());
+        const int pin = ConsumeScriptedLandSearchPin();
+        g_in_plan_ls_last = -1;   // not a land search: the put-bounce fold's ordinal witness records nothing for it
+        auto declined = [&]()
+        {
+            if (g_play_event_sink && !g_tap_speculating)
+            {
+                EmitPlayEvent(state.turn_number, "trigger",
+                              std::string(kWildPairSource) + ": declines to search (total "
+                              + std::to_string(lki) + ")");
+            }
+        };
+        if (pin == kLandSearchPinMask) { declined(); continue; }
+        const std::vector<std::string> uniq = WildPairCandidates(state, controller, lki);
+        std::string pick;
+        if (g_play_tutor_chooser != nullptr)   // human play: nulled in every search / rollout scope
+        {
+            std::vector<std::string> choices = uniq;
+            choices.push_back(kWildPairFailToFind);
+            const int heur = uniq.empty() ? static_cast<int>(choices.size()) - 1 : 0;
+            const std::string label = std::string(kWildPairSource) + " (total power and toughness "
+                                    + std::to_string(lki) + ")";
+            const int c = (*g_play_tutor_chooser)(state, controller, label, choices, heur, std::vector<int>{});
+            if (c < 0 || c >= static_cast<int>(choices.size())) { declined(); continue; }
+            if (c == static_cast<int>(choices.size()) - 1)
+            {
+                SearchPutTriggerScope trigger_scope(state);
+                WhiffShuffle(state, controller, kWildPairSource);
+                continue;
+            }
+            pick = choices[static_cast<std::size_t>(c)];
+        }
+        else
+        {
+            if (uniq.empty()) { declined(); continue; }   // nothing to find; the fail-to-find is human-only (above)
+            if (pin < 0 && g_wildpair_unpinned_hook != nullptr)
+            { g_wildpair_unpinned_hook(state, static_cast<int>(uniq.size()) + 1, exhausted ? 0 : 1); }
+            const int r = (pin >= 0 && pin < kLandSearchPinMask) ? pin : 0;
+            pick = uniq[std::min<std::size_t>(static_cast<std::size_t>(r), uniq.size() - 1)];
+        }
+        Player& me = state.players[static_cast<std::size_t>(controller)];
+        int idx = -1;
+        for (int i = 0; i < static_cast<int>(me.library.size()); ++i)
+        { if (me.library[static_cast<std::size_t>(i)].m_name == pick) { idx = i; break; } }
+        // CR 603.3: a put permanent's draw triggers wait for the "then shuffle" (SearchPutTriggerScope).
+        SearchPutTriggerScope trigger_scope(state);
+        if (idx < 0) { WhiffShuffle(state, controller, kWildPairSource); continue; }   // unreachable: the list is the library's
+        Card lc = me.library[static_cast<std::size_t>(idx)];
+        me.library.erase(me.library.begin() + idx);
+        PutCreatureCardOntoBattlefield(state, controller, std::move(lc), kWildPairSource,
+                                       "\xE2\x86\x92 battlefield (from library)", std::string());
+        ShuffleAfterSearch(state, controller);
+        if (SelfHasLostUnderModel(state)) { return; }
+    }
 }
 
 // "When you cast this spell, creatures you control get +P/+T and gain trample until end of turn" (Decimator of
@@ -67126,6 +67325,324 @@ inline std::vector<int> SacReadinessVictimReps(const GameState& state, int contr
     }
     return out;
 }
+// ---- PHYREXIAN DREADNOUGHT (CardParams::etb_sacrifice_unless_sac_total_power; Wild Pair B3, 2026-12-25) ------------------
+// "When this creature enters, sacrifice it unless you sacrifice any number of creatures with total power 12 or greater."
+//
+// RESOLVED in the FireOwnEtbTriggers wrapper (beside champion / Vexing Devil / Fleshbag: out of reach of the body's early
+// returns), so EVERY entry route reaches it -- a cast, a Wild Pair put, a Vial or Pod put -- in both worlds. The choice is
+// made ON RESOLUTION against the board as it is then (CR 608.2), and it is SEARCHED on the per-event champion ordinal stream
+// (Plan::champion_pins, the Wanderwine Prophets shape; ConsumeSacPowerPin): one ordinal per resolution, in resolution order.
+//   -2                 "sacrifice it" (the decline). Forced, and never prompted, when no set of our creatures reaches N;
+//   0 .. width - 1     rank k of the MENU (SacPowerMenu, then the provider's ORDER), clamped to the last;
+//   -1                 unpinned: the menu's front (a base plan = the fan's elided all-zero variant; beyond the horizon the
+//                      permitted playout). An EXHAUSTED list (the fan under-sized the events) is counted by the census.
+// THE MENU: sets S of creatures we control whose summed power (CombatPowerOf) is >= N, after three SOUND folds:
+//   * IDENTITY: victims compared by SacReadinessBaseKey + live power + readiness (tapped, entered this turn) -- two sets
+//     equal up to relabelling are one option;
+//   * READINESS dominance (the SacReadinessVictimReps argument): within one base identity a strong copy (untapped, not new)
+//     is sacrificed only once every weak copy is;
+//   * MINIMALITY with a death guard: a set is offered only when every member whose death is UNOBSERVABLE is NECESSARY
+//     (removing it drops the total below N). Removing such a member keeps the set legal and leaves strictly more of our
+//     board, so the superset is dominated. A member whose death DOES something (SacPowerDeathObservable: Ashen Rider's
+//     dies exile, a dies/leave trigger, a death / sacrifice watcher, a graveyard reader, a body that is a liability) may
+//     ride as an extra -- "sacrifice Hunted Horror, Rhonas AND Ashen Rider for its exile" stays a choice.
+// The Dreadnought itself is a legal victim (it is a creature); {it} alone IS "sacrifice it" (the decline, not repeated),
+// while {it} + an observable extra stays on the menu. Rhonas is a legal victim (indestructible does not stop a sacrifice).
+// THE SACRIFICES ARE SIMULTANEOUS (the 2006 ruling): every victim leaves first (owner's graveyard, attachments off, unearth's
+// exile replacement), the "whenever you sacrifice" watchers fire once per victim, then -- after the lord SBA -- the death
+// triggers resolve (FireDeferredDevourDeaths, the devour precedent): Ashen Rider's exile sees the final board.
+// THE DREADNOUGHT ALREADY LEFT (sacrificed to a second Dreadnought's trigger -- the Wild Pair line): both enter sites skip its
+// own ETB, i.e. it "chooses" to sacrifice it, which does nothing. [PROVISIONAL] the other choice -- sacrificing a >= N set
+// for a Dreadnought that is gone -- is not modelled: it only kills our own creatures, and the one observable upside (an
+// Ashen Rider's dies exile) is reachable through the living Dreadnought's own trigger. HUMAN PLAY: the `dragon` multi-pick
+// over every creature we control (the Dreadnought included), the searched pick preselected; a reply whose total power is
+// below N (or empty) = "sacrifice the Dreadnought". Not prompted when the menu is empty (forced).
+// The Dreadnought / Wild Pair trigger ORDER is the proven fold documented at ResolveWildPairTriggers.
+struct SacPowerVictim
+{
+    int         bf         = -1;      // battlefield index (-1 for a sizing pool's synthetic entrant)
+    int         power      = 0;       // CombatPowerOf at resolution
+    bool        observable = false;   // SacPowerDeathObservable
+    bool        strong     = false;   // SacReadinessStrong
+    bool        is_self    = false;   // the resolving Dreadnought
+    std::string base;                 // SacReadinessBaseKey + power (the identity fold)
+    std::string key;                  // base + readiness (the class)
+};
+// Does sacrificing `v` (beyond what the set needs) change anything but the size of our board? CONSERVATIVE IN THE TRUE
+// DIRECTION: true keeps a superset on the menu (never fewer lines); a false negative is the only error that could hide a
+// line, so every death-side mechanism OnCreatureDies / SacrificePermanentAt can fire is admitted, plus a body that is a
+// liability to keep (echo / cumulative upkeep) and any graveyard reader that sees a creature card.
+inline bool SacPowerDeathObservable(const GameState& s, int controller, const Permanent& v)
+{
+    if (s.deck_has_endstep_reanimate || s.deck_has_upkeep_reanimate) { return true; }
+    if (!v.is_token && (s.deck_gy_readers & ~(GyR_RetraceNames | GyR_LandsEdgeNames | GyR_EquipmentNames)) != 0)
+    { return true; }
+    if (v.unearthed) { return true; }   // exiled instead of dying: its leave fires
+    const CardDatabase& db = CardDatabase::Instance();
+    if (!v.def_absent)
+    {
+        if (const CardDefinition* vd = db.LookupCached(v.card))
+        {
+            const CardParams& vp = vd->params;
+            if (vp.dies_exile_target_permanent > 0) { return true; }   // Ashen Rider (its trigger is batch B4)
+            if ((vp.persist && MinusCountersOn(v) == 0) || (vp.undying && PlusCountersOn(v) == 0)
+                || vp.ltb_self_creates_tokens > 0 || vp.ltb_return_creatures > 0) { return true; }
+            if (vp.echo_cost.has_value() || vp.cumulative_upkeep_cost.has_value()) { return true; }
+            if (vp.dies_trigger_damage > 0 || vp.dies_trigger_creates_tokens > 0 || vp.dies_trigger_tokens_per_counter
+                || vp.dies_trigger_self_gain > 0 || vp.dies_trigger_impulse_exile) { return true; }
+        }
+    }
+    for (const Permanent& w : s.battlefield)
+    {
+        if (w.controller_index != controller || w.def_absent || w.card.m_number == v.card.m_number) { continue; }
+        const CardDefinition* wd = db.LookupCached(w.card);
+        if (wd == nullptr) { continue; }
+        const CardParams& wp = wd->params;
+        if (wp.sacrifice_watch_pump_power > 0 || wp.own_creature_dies_lifegain > 0 || wp.ltb_return_creatures > 0
+            || !wp.dies_watch_subtype.empty()) { return true; }
+    }
+    return DeathOfWouldPay(s, controller, v);
+}
+inline SacPowerVictim MakeSacPowerVictim(const GameState& s, int controller, const Permanent& q, int bf, bool is_self)
+{
+    SacPowerVictim v;
+    v.bf         = bf;
+    v.power      = CombatPowerOf(q, s);
+    v.observable = SacPowerDeathObservable(s, controller, q);
+    v.strong     = SacReadinessStrong(q);
+    v.is_self    = is_self;
+    v.base       = SacReadinessBaseKey(s, q) + "|p" + std::to_string(v.power) + (v.observable ? "|obs" : "|");
+    if (is_self) { v.base += "|self" + std::to_string(q.card.m_number); }   // the entrant is its own class
+    v.key        = v.base + (q.tapped ? "|t" : "|u") + (q.entered_this_turn ? "|s" : "|r");
+    return v;
+}
+// Every creature `controller` controls, battlefield order; the entrant (if on the battlefield) flagged is_self.
+inline std::vector<SacPowerVictim> SacPowerVictimsOnBoard(const GameState& s, int controller, int entrant_number)
+{
+    std::vector<SacPowerVictim> out;
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    {
+        const Permanent& q = s.battlefield[static_cast<std::size_t>(i)];
+        if (q.controller_index != controller || !(q.card.IsCreature() || q.is_animated)) { continue; }
+        out.push_back(MakeSacPowerVictim(s, controller, q, i, entrant_number != 0 && q.card.m_number == entrant_number));
+    }
+    return out;
+}
+// THE MENU over `v` (positions into v, each option sorted ascending), in the ENGINE's default order: sets without the
+// entrant first; then the least power that could still attack (strong victims), the least total power, the fewest bodies.
+// Output-sensitive DFS over the identity classes: once a partial set reaches N no further UNOBSERVABLE victim is added (it
+// could only be unnecessary). `cap` bounds the options returned (never reached by a realistic board; a truncated menu is
+// reported through `truncated`).
+inline std::vector<std::vector<int>> SacPowerMenu(const std::vector<SacPowerVictim>& v, int threshold,
+                                                  bool* truncated = nullptr, std::size_t cap = 4096)
+{
+    if (truncated != nullptr) { *truncated = false; }
+    struct Cls { std::vector<int> pos; int power; bool observable; bool strong; bool self; const std::string* base; };
+    std::vector<Cls> cls;
+    for (int i = 0; i < static_cast<int>(v.size()); ++i)
+    {
+        const SacPowerVictim& x = v[static_cast<std::size_t>(i)];
+        auto it = std::find_if(cls.begin(), cls.end(), [&](const Cls& c)
+                               { return v[static_cast<std::size_t>(c.pos.front())].key == x.key; });
+        if (it == cls.end()) { cls.push_back(Cls{ { i }, x.power, x.observable, x.strong, x.is_self, &x.base }); }
+        else                 { it->pos.push_back(i); }
+    }
+    // Strongest first: a feasible partial set is reached early, so the unobservable prune bites.
+    std::stable_sort(cls.begin(), cls.end(), [](const Cls& a, const Cls& b) { return a.power > b.power; });
+    std::vector<std::vector<int>> menu;
+    std::vector<int> take(cls.size(), 0);
+    std::function<void(std::size_t, int)> dfs = [&](std::size_t k, int total)
+    {
+        if (menu.size() >= cap) { if (truncated != nullptr) { *truncated = true; } return; }
+        if (k == cls.size())
+        {
+            if (total < threshold) { return; }
+            int bodies = 0;
+            bool only_self = true;
+            for (std::size_t c = 0; c < cls.size(); ++c)
+            {
+                if (take[c] == 0) { continue; }
+                bodies += take[c];
+                if (!cls[c].self) { only_self = false; }
+                // MINIMALITY: an unobservable member must be necessary.
+                if (!cls[c].observable && total - cls[c].power >= threshold) { return; }
+                // READINESS: a strong copy goes only after every weak copy of its base identity.
+                if (cls[c].strong)
+                {
+                    for (std::size_t w = 0; w < cls.size(); ++w)
+                    {
+                        if (w == c || cls[w].strong || *cls[w].base != *cls[c].base) { continue; }
+                        if (take[w] < static_cast<int>(cls[w].pos.size())) { return; }
+                    }
+                }
+            }
+            if (bodies == 0 || only_self) { return; }   // nothing, or {it} alone (= the decline)
+            std::vector<int> opt;
+            for (std::size_t c = 0; c < cls.size(); ++c)
+            { for (int j = 0; j < take[c]; ++j) { opt.push_back(cls[c].pos[static_cast<std::size_t>(j)]); } }
+            std::sort(opt.begin(), opt.end());
+            menu.push_back(std::move(opt));
+            return;
+        }
+        const int maxn = static_cast<int>(cls[k].pos.size());
+        for (int n = 0; n <= maxn; ++n)
+        {
+            if (n > 0 && !cls[k].observable && total + (n - 1) * cls[k].power >= threshold) { break; }
+            take[k] = n;
+            dfs(k + 1, total + n * cls[k].power);
+        }
+        take[k] = 0;
+    };
+    dfs(0, 0);
+    auto rank = [&](const std::vector<int>& o)
+    {
+        int self = 0, strong_pw = 0, pw = 0;
+        for (int p : o)
+        {
+            const SacPowerVictim& x = v[static_cast<std::size_t>(p)];
+            if (x.is_self) { self = 1; }
+            if (x.strong) { strong_pw += x.power; }
+            pw += x.power;
+        }
+        return std::make_tuple(self, strong_pw, pw, static_cast<int>(o.size()));
+    };
+    std::stable_sort(menu.begin(), menu.end(),
+                     [&](const std::vector<int>& a, const std::vector<int>& b) { return rank(a) < rank(b); });
+    return menu;
+}
+// The resolution's ordinal on the per-event champion stream (Plan::champion_pins; installed by ScriptedProphetsChampion in
+// both worlds and carried by a breakpoint continuation as ContPins::champion). -2 = decline, k >= 0 = a menu rank, -1 =
+// unpinned; `exhausted` = a list was installed but this ordinal is past its end.
+inline int ConsumeSacPowerPin(bool& exhausted)
+{
+    const std::vector<int>* pins = g_prophets_champion_pins;
+    const int ordinal = g_prophets_champion_cursor++;
+    exhausted = pins != nullptr && ordinal >= static_cast<int>(pins->size());
+    if (pins != nullptr && !exhausted) { return (*pins)[static_cast<std::size_t>(ordinal)]; }
+    return -1;
+}
+// Sacrifice the creatures at battlefield indices `idxs` SIMULTANEOUSLY (see the header): every victim leaves, then the
+// sacrifice watchers (one per victim), then the lord SBA and the deaths. The devour Phase 2 shape, attachments included.
+inline void SacrificeCreaturesTogether(GameState& state, int controller, std::vector<int> idxs, const std::string& source)
+{
+    std::sort(idxs.begin(), idxs.end(), std::greater<int>());
+    idxs.erase(std::unique(idxs.begin(), idxs.end()), idxs.end());
+    std::vector<DevourDeath> deferred;
+    std::vector<Permanent>   unearth_left;
+    std::string              names;
+    int                      sacrificed = 0;
+    for (int idx : idxs)
+    {
+        if (idx < 0 || idx >= static_cast<int>(state.battlefield.size())) { continue; }
+        const Permanent v = state.battlefield[static_cast<std::size_t>(idx)];
+        names += (names.empty() ? "" : ", ") + v.card.m_name.str();
+        ++sacrificed;
+        for (Permanent& q : state.battlefield)
+        {
+            if (q.equipped_to      == v.card.m_number) { q.equipped_to      = 0; }
+            if (q.aura_attached_to == v.card.m_number) { q.aura_attached_to = 0; }
+        }
+        if (UnearthExileDeferred(state, static_cast<std::size_t>(idx), "sacrificed", unearth_left)) { continue; }
+        deferred.push_back(DevourDeath{ v.card, v.is_token, MinusCountersOn(v), DyingCountersTotal(v), v.owner_index,
+                                        DeathTriggerDamageLki(v) });
+        CardOwnersGraveyard(state, v.card, v.owner_index).push_back(RevealedCard(v.card));   // OWNER's (CR 400.3)
+        state.battlefield.erase(state.battlefield.begin() + idx);
+    }
+    if (g_play_event_sink && !g_tap_speculating && sacrificed > 0)
+    { EmitPlayEvent(state.turn_number, "sacrifice", "\xF0\x9F\x94\xA5 " + source + ": sacrificed " + names); }
+    FireUnearthedLeaves(state, unearth_left);
+    for (int i = 0; i < sacrificed; ++i) { FireSacrificeWatchers(state, controller); }
+    FireDeferredDevourDeaths(state, controller, deferred);
+}
+inline void ResolveSacUnlessTotalPowerEtb(GameState& state, int controller, int entrant_number, int threshold)
+{
+    int si = -1;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+        if (q.card.m_number == entrant_number && q.controller_index == controller) { si = i; break; }
+    }
+    if (si < 0) { return; }   // already gone (see the header)
+    const std::string src = state.battlefield[static_cast<std::size_t>(si)].card.m_name.str();
+    const std::vector<SacPowerVictim> victims = SacPowerVictimsOnBoard(state, controller, entrant_number);
+    std::vector<std::vector<int>> menu;   // battlefield indices
+    for (const std::vector<int>& o : SacPowerMenu(victims, threshold))
+    {
+        std::vector<int> bf;
+        for (int p : o) { bf.push_back(victims[static_cast<std::size_t>(p)].bf); }
+        menu.push_back(std::move(bf));
+    }
+    if (menu.size() > 1)
+    {
+        // The provider ORDERS the menu (never prunes): anything but a permutation is ignored.
+        std::vector<std::vector<int>> ordered = menu;
+        ResolveProvider(state).OrderSacPowerMenu(state, controller, entrant_number, ordered);
+        std::vector<std::vector<int>> a = menu, b = ordered;
+        std::sort(a.begin(), a.end());
+        std::sort(b.begin(), b.end());
+        if (a == b) { menu.swap(ordered); }
+    }
+    bool exhausted = false;
+    const int pin = ConsumeSacPowerPin(exhausted);
+    int choice = -1;   // -1 = sacrifice it
+    if (!menu.empty())
+    {
+        if (pin == -2) { choice = -1; }
+        else if (pin >= 0) { choice = std::min(pin, static_cast<int>(menu.size()) - 1); }
+        else
+        {
+            choice = 0;
+            if (g_wildpair_unpinned_hook != nullptr && g_play_dragon_chooser == nullptr)
+            { g_wildpair_unpinned_hook(state, static_cast<int>(menu.size()) + 1, exhausted ? 2 : 3); }
+        }
+    }
+    std::vector<int> chosen = choice >= 0 ? menu[static_cast<std::size_t>(choice)] : std::vector<int>{};
+    // HUMAN PLAY: every creature we control (the Dreadnought included), the searched pick preselected. Not asked when the
+    // menu is empty (no set reaches N: the sacrifice is forced).
+    if (g_play_dragon_chooser != nullptr && !g_tap_speculating && !menu.empty())
+    {
+        std::vector<Card> shown;
+        std::vector<int>  idx, heur;
+        for (const SacPowerVictim& x : victims)
+        {
+            if (std::find(chosen.begin(), chosen.end(), x.bf) != chosen.end())
+            { heur.push_back(static_cast<int>(idx.size())); }
+            shown.push_back(state.battlefield[static_cast<std::size_t>(x.bf)].card);
+            idx.push_back(x.bf);
+        }
+        const std::vector<int> got = (*g_play_dragon_chooser)(
+            state, controller,
+            src + " \xE2\x80\x94 sacrifice any number of creatures with total power " + std::to_string(threshold)
+                + " or greater, or sacrifice " + src + " (pick none, or less than " + std::to_string(threshold)
+                + " power, to sacrifice it)",
+            shown, static_cast<int>(shown.size()), heur);
+        std::vector<int> picked;
+        int total = 0;
+        for (int g : got)
+        {
+            if (g < 0 || g >= static_cast<int>(idx.size())) { continue; }
+            const int bf = idx[static_cast<std::size_t>(g)];
+            if (std::find(picked.begin(), picked.end(), bf) != picked.end()) { continue; }
+            picked.push_back(bf);
+            total += victims[static_cast<std::size_t>(g)].power;
+        }
+        chosen = total >= threshold ? picked : std::vector<int>{};
+    }
+    if (chosen.empty())
+    {
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "trigger",
+                          src + ": sacrificed (" + (menu.empty() ? std::string("no creatures with total power ")
+                                                                    + std::to_string(threshold) : std::string("chosen"))
+                              + ")");
+        }
+        SacrificePermanentAt(state, controller, si);
+        return;
+    }
+    SacrificeCreaturesTogether(state, controller, std::move(chosen), src);
+}
+
 // The victim a readiness-route cast actually sacrifices, by card m_number. A pin naming a creature on
 // the battlefield is honoured as is. A pin naming a HAND card (the same-plan victim variant: "cast
 // this creature, then sacrifice it") whose name the plan cast from ANOTHER copy maps to the freshly

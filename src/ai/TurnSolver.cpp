@@ -87683,7 +87683,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             announced.splice_count = splice_count;
             announced.bestow = bestow;
             announced.evoke = evoke;
-            announced.cast_from_hand = !from_top && !from_exile && !physical_cast_card.m_is_staged;
+            announced.cast_from_hand = CastOriginIsHand(from_top, from_exile, physical_cast_card.m_is_staged,
+                                                        from_graveyard, cascade_hit_free);
             const auto source_zone = from_top ? CastAnnouncement::Zone::LibraryTop
                 : from_exile ? CastAnnouncement::Zone::Exile : CastAnnouncement::Zone::Hand;
             announcement.emplace(state, physical_cast_card, source_zone, std::move(announced));
@@ -88150,7 +88151,12 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             cast_card = it == zone.end() ? nullptr : &*it;
             if (cast_card == nullptr) { return; }
         }
-        const bool cast_from_hand = !from_top && !from_exile && !cast_card->m_is_staged;
+        // THE shared provenance rule (CastOriginIsHand, GameState.h; Wild Pair B3): a graveyard cast and a FREE WALK
+        // cast (cascade / ripple / Cyclone, armed through cascade_free -- the walk parks the card in the hand for this
+        // tick) are not hand casts. Before B3 this read only the top / exile / staged zones, so a cascaded rebound spell
+        // was exiled for rebound here but not in the executor (PushFreeCast), and a cascaded Apex floated here only.
+        const bool cast_from_hand = CastOriginIsHand(from_top, from_exile, cast_card->m_is_staged,
+                                                     from_graveyard, cascade_hit_free);
         // Per-copy stable ID of the card being cast. The permanent must carry it (like the
         // executor's EffectHandler::EnterBattlefield does via entry.source.m_number) so that
         // aura attachment (Permanent::aura_attached_to == creature m_number) resolves to the
@@ -89577,6 +89583,10 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 FireEtbWatchers(state, state.active_player_index,
                                static_cast<int>(state.battlefield.size()) - 1);
             }
+            // WILD PAIR (B3): its cast-from-hand enter trigger, after the other watchers and before this creature's own
+            // ETB -- lockstep twin of EffectHandler::EnterBattlefield (SpellEffects.h ResolveWildPairTriggers). The own-ETB
+            // loop below re-finds the entrant, so a fetched Dreadnought sacrificing it skips its own trigger, as there.
+            ResolveWildPairTriggers(state, state.active_player_index, cast_number, cast_from_hand);
 
             // Goblins tribal ETB cascade (rollout side, lockstep with EffectHandler): self-tokens,
             // ETB burn, Matron tutor (search target = tutor_target), Muxus reveal. No-op for every
@@ -90803,6 +90813,21 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                         && state.battlefield[bi].controller_index == state.active_player_index)
                     {
                         FireEtbWatchers(state, state.active_player_index, bi);
+                        // WILD PAIR (B3): lockstep with EffectHandler::EnterBattlefield, which runs it on EVERY entry;
+                        // the resolver returns at once unless the entrant IS a creature as it enters (an animated
+                        // artifact/enchantment). A put may move the vector, so re-find the slot before the own ETB.
+                        if (state.deck_has_wild_pair)
+                        {
+                            ResolveWildPairTriggers(state, state.active_player_index, cast_number, cast_from_hand);
+                            bi = -1;
+                            for (int r = 0; r < static_cast<int>(state.battlefield.size()); ++r)
+                            {
+                                if (state.battlefield[r].card.m_number == cast_number
+                                    && state.battlefield[r].controller_index == state.active_player_index)
+                                { bi = r; break; }
+                            }
+                            if (bi < 0) { break; }   // it left: the executor's re-find skips its own ETB too
+                        }
                         // ...and the param-gated ETB cascade, so this branch is lockstep with the
                         // executor's EffectHandler::EnterBattlefield (which fires it on EVERY entry).
                         // Closes the gap documented in docs/design/etb-cascade-projection-gap.md:
@@ -120617,12 +120642,39 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 }
                 return emblem_vals;
             };
+            // WILD PAIR (ResolveWildPairTriggers, SpellEffects.h; B3): every creature CAST FROM HAND in the plan raises one
+            // search per Wild Pair we control as it enters -- those on the battlefield at the node plus those the plan
+            // cast EARLIER (action order = cast order) -- each consumed on this same stream as the creature enters. Values
+            // per trigger: every rank 0 .. names-1 of the distinct library creature names whose PRINTED total equals the
+            // entrant's printed total (no width: the fold is the name dedup), plus the DECLINE (kLandSearchPinMask). The
+            // printed total is the entrant's live total for this list (no lord, no enters-with counter, and Rhonas's pump
+            // targets ANOTHER creature, so it cannot touch an entrant before its trigger); a list whose entrant total can
+            // differ from the printed one must widen this (a short width clamps a rank to the last name). A fetched
+            // creature is PUT, so it never adds an ordinal. Gated on the deck stamp: nothing walks for any other deck.
+            const int wp_board = state.deck_has_wild_pair ? WildPairCount(state, me) : 0;
+            std::vector<std::pair<int, std::vector<int>>> wp_vals_memo;   // total -> values, one menu per node
+            auto wp_values = [&](int total) -> const std::vector<int>&
+            {
+                for (const auto& e : wp_vals_memo) { if (e.first == total) { return e.second; } }
+                std::vector<int> vals;
+                const std::vector<std::string> names = WildPairCandidates(state, me, total);
+                if (names.empty()) { vals.push_back(0); }
+                else
+                {
+                    const int w = std::min<int>(static_cast<int>(names.size()), kLandSearchPinMask);
+                    for (int i = 0; i < w; ++i) { vals.push_back(i); }
+                    vals.push_back(kLandSearchPinMask);   // "you may search": the searched decline
+                }
+                wp_vals_memo.emplace_back(total, std::move(vals));
+                return wp_vals_memo.back().second;
+            };
             for (std::size_t pi = 0; pi < all.size(); ++pi)
             {
                 const TurnSolver::Plan& p = all[pi];
                 if (!base_plan(p)) { continue; }
                 int n_cast = 0, n_act = 0;
                 std::vector<int> v_cast{ 0 }, v_act{ 0 };
+                int wp_plan = 0;   // Wild Pairs this plan has cast so far (they trigger for the later casts)
                 const CardDefinition* karametra = CardDatabase::Instance().Lookup("Karametra, God of Harvests");
                 int karametra_sources = 0;
                 for (const Permanent& q : state.battlefield)
@@ -120654,6 +120706,16 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     }
                     if (emblem_live && a.kind == Action::Kind::CastFromHand && d->card.IsCreature())
                     { ++n_cast; union_into(v_cast, emblem_values()); }   // Garruk's emblem (above)
+                    if (state.deck_has_wild_pair && a.kind == Action::Kind::CastFromHand)   // Wild Pair (above)
+                    {
+                        if (d->card.IsCreature() && d->card.m_power.has_value() && d->card.m_toughness.has_value())
+                        {
+                            const int triggers = wp_board + wp_plan;
+                            const int total = d->card.m_power.value() + d->card.m_toughness.value();
+                            for (int t = 0; t < triggers; ++t) { ++n_cast; union_into(v_cast, wp_values(total)); }
+                        }
+                        if (d->params.cast_creature_enter_tutor_same_total_pt) { ++wp_plan; }
+                    }
                     // ...and Mosswort Bridge's free play of a hidden CREATURE is a creature cast too (PushFreeCast ->
                     // FireOnCastTriggers): one more ordinal, consumed as the trailing activation resolves (an
                     // activation ordinal). Sized in BOTH classes, so a pre-cast or mid-sequence slot is never short.
@@ -121506,7 +121568,11 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     // Prophets' champion happens inside each cast or put's enter cascade. Fan
     // every legal victim rank and the decline before applying the plan. Each
     // event gets its own ordinal, so two Prophets may champion different bodies.
-    if (state.deck_has_prophets && !HumanPlayActive())
+    // PHYREXIAN DREADNOUGHT (Wild Pair B3) rides the SAME per-event stream (ResolveSacUnlessTotalPowerEtb consumes one
+    // ordinal per resolution, ConsumeSacPowerPin): its events are counted below beside the champion entries and the width
+    // is the larger of the two menus, so a deck holding both stays sound (over-sizing clamps + dedups). Gated on its deck
+    // stamp: a deck without a Dreadnought counts nothing and is byte-identical.
+    if ((state.deck_has_prophets || state.deck_has_sac_power_etb) && !HumanPlayActive())
     {
         tutor_fan_barrier_all();   // the champion axis has no base-only filter for tutor variants
         // Champion clones land-search variants too; unlike the later base-only axes it needs their
@@ -121536,7 +121602,83 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     && a.tutor_target.str() == "Wanderwine Prophets") { ++entries; }
                 if (entering && d && d->card.IsCreature()) { ++added; }
             }
-            if (entries == 0) { continue; }
+            // ---- Phyrexian Dreadnought's events and menu bound (B3). One event per sac-power creature the plan casts or
+            // Vial-puts, plus one per Wild Pair trigger the plan raises whose total class holds a sac-power creature (the
+            // fetched Dreadnought's own trigger). The width bounds the menu over a POOL that contains every creature that
+            // can be on our battlefield when any of those triggers resolves: the node's creatures, every creature the
+            // plan casts / puts, and every name each Wild Pair trigger could fetch -- each plan entrant its own identity
+            // class (finer classes only raise the count). A smaller board's menu is a subset of the pool's (a set minimal
+            // on a sub-board is minimal on the pool; the identity / readiness folds only merge), so this is an upper
+            // bound: a rank past the real menu clamps and the post-apply dedup drops it. Plan entrants are sized at their
+            // power on entering (CombatPowerOf of a fresh body under the node's statics); a same-plan lord would raise it
+            // -- none in the Wild Pair list.
+            int sp_events = 0, sp_width = 0;
+            if (state.deck_has_sac_power_etb)
+            {
+                int wp_seen = state.deck_has_wild_pair ? WildPairCount(state, me) : 0;
+                std::vector<SacPowerVictim> pool = SacPowerVictimsOnBoard(state, me, 0);
+                std::vector<int> thresholds;
+                int synth = 0;
+                auto add_synth = [&](const CardDefinition* d)
+                {
+                    Permanent q;
+                    q.card              = d->card;
+                    q.card.m_number     = -(1000 + synth);
+                    q.controller_index  = me;
+                    q.owner_index       = me;
+                    q.entered_this_turn = true;
+                    SacPowerVictim v = MakeSacPowerVictim(state, me, q, -1, false);
+                    v.base = "synth|" + std::to_string(synth);
+                    v.key  = v.base;
+                    ++synth;
+                    pool.push_back(std::move(v));
+                };
+                auto note_threshold = [&](const CardDefinition* d)
+                {
+                    const int t = d->params.etb_sacrifice_unless_sac_total_power;
+                    if (t > 0 && std::find(thresholds.begin(), thresholds.end(), t) == thresholds.end())
+                    { thresholds.push_back(t); }
+                };
+                for (const Action& a : p.actions)
+                {
+                    const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+                    if (d == nullptr) { continue; }
+                    const bool entering = a.kind == Action::Kind::CastFromHand
+                        || a.kind == Action::Kind::ActivateVial;
+                    if (entering && d->card.IsCreature())
+                    {
+                        if (d->params.etb_sacrifice_unless_sac_total_power > 0) { ++sp_events; note_threshold(d); }
+                        if (a.kind == Action::Kind::CastFromHand && wp_seen > 0
+                            && d->card.m_power.has_value() && d->card.m_toughness.has_value())
+                        {
+                            const std::vector<std::string> names = WildPairCandidates(
+                                state, me, d->card.m_power.value() + d->card.m_toughness.value());
+                            for (int t = 0; t < wp_seen; ++t)
+                            {
+                                bool fetches_sp = false;
+                                for (const std::string& nm : names)
+                                {
+                                    const CardDefinition* nd = CardDatabase::Instance().Lookup(nm);
+                                    if (nd == nullptr) { continue; }
+                                    add_synth(nd);
+                                    if (nd->params.etb_sacrifice_unless_sac_total_power > 0)
+                                    { fetches_sp = true; note_threshold(nd); }
+                                }
+                                if (fetches_sp) { ++sp_events; }
+                            }
+                        }
+                        add_synth(d);
+                    }
+                    if (a.kind == Action::Kind::CastFromHand && d->params.cast_creature_enter_tutor_same_total_pt)
+                    { ++wp_seen; }
+                }
+                if (sp_events > 0)
+                {
+                    for (int t : thresholds)
+                    { sp_width = std::max(sp_width, static_cast<int>(SacPowerMenu(pool, t).size())); }
+                }
+            }
+            if (entries == 0 && sp_events == 0) { continue; }
             const bool multiple_entries = entries > 1;
             // A championed Prophets can return during one of these entries and
             // resolve another champion ability before the plan resumes. Count
@@ -121561,8 +121703,13 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             // The upper bound includes potential same-plan token makers. A rank
             // beyond the actual list clamps at resolution and post-apply dedup
             // removes it; under-sizing would make a choice unreachable.
-            const int width = ResolveProvider(state).ProphetsMerfolkVictimWidth(
-                state, p.actions, board_merfolk, added);
+            int width = entries > 0 ? ResolveProvider(state).ProphetsMerfolkVictimWidth(
+                state, p.actions, board_merfolk, added) : 0;
+            if (sp_events > 0)   // Dreadnought (above): its events share the stream; the width covers both menus
+            {
+                entries += sp_events;
+                width = std::max(width, sp_width);
+            }
             if (width <= 0) { continue; }
             int fan = 1;
             for (int e = 0; e < entries; ++e)
@@ -139467,6 +139614,54 @@ static Installer s_installer;
 }
 long long TurnSolver::ChampionSearchedFrameUnpinnedForTest() { return championcensus::g_searched.load(); }
 void TurnSolver::ArmChampionCensusForTest() { g_champion_unpinned_hook = &championcensus::Note; }
+
+// MTG_WILDPAIR_AXIS_STATS: the no-greedy census for the Wild Pair deck's two resolution-time choices (B3) -- the Wild Pair
+// fetch (the in-plan land-search stream) and Phyrexian Dreadnought's sacrifice set (the per-event champion stream). A
+// resolution reads a pin, or falls to the front when (kind 0 / 2) its plan's list was EXHAUSTED -- the fan under-sized the
+// events, a real no-greedy defect that must read 0 in a searched frame -- or (kind 1 / 3) no list was installed: a base
+// plan, whose front IS the fan's elided rank-0 variant (by construction, not a pick), or a frame the fan did not visit
+// (the continuation of a breakpoint that installs no list -- the second number to watch). Buckets as championcensus.
+// =2 prints each searched-frame exhausted hit.
+namespace wildpaircensus
+{
+inline std::atomic<long long> g_exhausted[2] = {}, g_unlisted[2] = {}, g_narrow{0}, g_outside{0}, g_real{0};
+static void Note(const GameState& s, int width, int kind)
+{
+    if (g_real_resolution) { g_real.fetch_add(1, std::memory_order_relaxed); return; }
+    if (HumanPlayActive() || !greedywindow::InWindow(0)) { g_outside.fetch_add(1, std::memory_order_relaxed); return; }
+    if (t_rollout_narrow || (g_rollout_nest > 0 && t_echo_rollout_turn_depth <= 0))
+    { g_narrow.fetch_add(1, std::memory_order_relaxed); return; }
+    const int which = kind >= 2 ? 1 : 0;
+    if (kind == 0 || kind == 2)
+    {
+        g_exhausted[which].fetch_add(1, std::memory_order_relaxed);
+        if (EnvInt("MTG_WILDPAIR_AXIS_STATS", 0) >= 2)
+        {
+            std::fprintf(stderr, "[wildpair-axis] SEARCHED-FRAME exhausted %s pin: seed=%llu T%d width=%d\n",
+                         which == 0 ? "fetch" : "sacrifice-set",
+                         static_cast<unsigned long long>(s.game_seed), s.turn_number, width);
+        }
+    }
+    else { g_unlisted[which].fetch_add(1, std::memory_order_relaxed); }
+}
+struct Installer
+{
+    Installer() { if (EnvOn("MTG_WILDPAIR_AXIS_STATS")) { g_wildpair_unpinned_hook = &Note; } }
+    ~Installer()
+    {
+        if (g_wildpair_unpinned_hook == nullptr) { return; }
+        std::fprintf(stderr, "[wildpair-axis] fetch: searched-frame exhausted=%lld (must be 0) unlisted=%lld | "
+                             "sacrifice-set: searched-frame exhausted=%lld (must be 0) unlisted=%lld | playout=%lld "
+                             "outside-window=%lld real=%lld\n",
+                     g_exhausted[0].load(), g_unlisted[0].load(), g_exhausted[1].load(), g_unlisted[1].load(),
+                     g_narrow.load(), g_outside.load(), g_real.load());
+    }
+};
+static Installer s_installer;
+}
+long long TurnSolver::WildPairSearchedFrameExhaustedForTest(int which)
+{ return wildpaircensus::g_exhausted[which != 0 ? 1 : 0].load(); }
+void TurnSolver::ArmWildPairCensusForTest() { g_wildpair_unpinned_hook = &wildpaircensus::Note; }
 
 namespace nativepriorityfold
 {

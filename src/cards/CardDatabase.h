@@ -3083,6 +3083,11 @@ struct CardParams
     // NOT a cards.json field: set only on the SYNTHESIZED search params ApplyTransmute builds
     // ("a card with the same mana value as this card"), read by TutorNumericFilterOk. -1 = none.
     int  tutor_exact_mv                         = -1;
+    // NOT a cards.json field either: set only on the SYNTHESIZED search spec Wild Pair's trigger builds
+    // (WildPairTutorSpec: "a creature card with the same total power and toughness"), read by TutorNumericFilterOk
+    // against the PRINTED power + toughness (no continuous effect applies in a library). -1 = none, so every
+    // card-backed tutor is byte-identical. Also the provider's marker for "this is a Wild Pair search".
+    int  tutor_exact_total_pt                   = -1;
     // ---- Ocelot Pride: end-step token trigger + ASCEND (the city's blessing) ----------------
     // "At the beginning of your end step, if you gained life this turn, create a 1/1 white Cat
     //  creature token. Then if you have the city's blessing, for each token you control that
@@ -5793,13 +5798,18 @@ struct CardParams
     int                      attack_requires_other_power = 0;
     // Wild Pair (Wild Pair, 2026-12-25): "Whenever a creature enters, if you cast it from your hand, you may search
     // your library for a creature card with the same total power and toughness, put it onto the battlefield, then
-    // shuffle." PARSED ONLY in B1 (the Wild Pair provider's routing signature reads it); the trigger itself is batch B3
-    // (docs/design/wildpair-research/wildpair_core.md). false = inert.
-    bool                     cast_creature_enter_tutor_same_total_pt = false;
+    // shuffle." Resolved by ResolveWildPairTriggers (SpellEffects.h) at the two CAST-enter sites (B3); also the Wild
+    // Pair provider's routing signature. false = inert.
+    bool                     cast_creature_enter_tutor_same_total_pt = false;   // B3: ResolveWildPairTriggers
     // Phyrexian Dreadnought (Wild Pair, 2026-12-25): "When this creature enters, sacrifice it unless you sacrifice any
-    // number of creatures with total power N or greater." PARSED ONLY in B1 (routing signature); the trigger is batch
-    // B3. 0 = inert.
+    // number of creatures with total power N or greater." Resolved by ResolveSacUnlessTotalPowerEtb (SpellEffects.h) in
+    // the FireOwnEtbTriggers wrapper on every entry route; the sacrifice set is searched on the per-event champion pin
+    // stream (Plan::champion_pins). 0 = inert.
     int                      etb_sacrifice_unless_sac_total_power = 0;
+    // Ashen Rider (Wild Pair, 2026-12-25): "When this creature enters or dies, exile target permanent." PARSED here in
+    // B3 for ONE reader -- SacPowerDeathObservable, the Dreadnought minimality fold's guard (a superset adding a
+    // creature whose death does something is kept). The trigger itself is batch B4, which reuses this field.
+    int                      dies_exile_target_permanent = 0;
     // Assault Formation: "{G}: Target creature with defender can attack this turn as though it didn't have
     // defender." PermAbilityMode::GrantAttackDespiteDefender -- no {T}, repeatable; sets the target's
     // Permanent::temp_attack_despite_defender. The activation COUNT K is searched; the targets are the top K by

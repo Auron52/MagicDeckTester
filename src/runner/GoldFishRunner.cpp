@@ -1577,6 +1577,30 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         }
         return false;
     }();
+    // WILD PAIR (B3): the cast-from-hand enter tutor and the Dreadnought "sacrifice it unless" set -- mainboard + sideboard
+    // (a wish can fetch either). Each gates its own walk / fan (GameState.h), so a clear bit proves nothing triggers.
+    state.deck_has_wild_pair = [&deck]{
+        for (const std::vector<Card>* zone : { &deck.mainboard, &deck.sideboard })
+        {
+            for (const Card& c : *zone)
+            {
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+                if (d && d->params.cast_creature_enter_tutor_same_total_pt) { return true; }
+            }
+        }
+        return false;
+    }();
+    state.deck_has_sac_power_etb = [&deck]{
+        for (const std::vector<Card>* zone : { &deck.mainboard, &deck.sideboard })
+        {
+            for (const Card& c : *zone)
+            {
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+                if (d && d->params.etb_sacrifice_unless_sac_total_power > 0) { return true; }
+            }
+        }
+        return false;
+    }();
     // EXTRA TURNS (Emrakul, the Aeons Torn): MAINBOARD ONLY, the Moraug reasoning above -- this stamp
     // switches OFF the turn-edge prunes, a behaviour, so over-arming would split a screen's arms.
     state.deck_has_extra_turn = [&deck]{
@@ -2230,6 +2254,8 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                 // stream (ResolveCreatureCastTutorEmblem), so the in-plan pin fan must stay open for the deck.
                 for (const auto& lab : d->params.loyalty_abilities)
                 { if (lab.effect == "emblem_creature_cast_tutor_put") { land_search = true; } }
+                // Wild Pair (B3): its fetch rides the same in-plan pin stream (ResolveWildPairTriggers).
+                if (d->params.cast_creature_enter_tutor_same_total_pt) { land_search = true; }
                 if (!d->params.draw_on_other_subtype_enter.empty()) { subtype_enter_draw = true; }
                 if (d->params.reconfigure_cost.has_value())   { reconfigure = true; }
                 if (d->params.equip_grants_double_strike)     { equip_ds_grant = true; }
@@ -2799,6 +2825,8 @@ void GoldFishRunner::StampReachableOpponentRules(GameState& state, const Decklis
     state.deck_has_crossing_land_put = state.deck_has_crossing_land_put || rules.deck_has_crossing_land_put;
     state.deck_has_cycle_draw_replacement = state.deck_has_cycle_draw_replacement || rules.deck_has_cycle_draw_replacement;
     state.deck_has_damage_replacement = state.deck_has_damage_replacement || rules.deck_has_damage_replacement;
+    state.deck_has_wild_pair = state.deck_has_wild_pair || rules.deck_has_wild_pair;
+    state.deck_has_sac_power_etb = state.deck_has_sac_power_etb || rules.deck_has_sac_power_etb;
     state.deck_has_deeproot_pilgrimage = state.deck_has_deeproot_pilgrimage || rules.deck_has_deeproot_pilgrimage;
     state.deck_has_demon_triggers = state.deck_has_demon_triggers || rules.deck_has_demon_triggers;
     state.deck_has_devotion_creature = state.deck_has_devotion_creature || rules.deck_has_devotion_creature;

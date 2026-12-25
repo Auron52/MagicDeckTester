@@ -996,11 +996,52 @@ bool WildPairGriselbrandM2Clause(const GameState& s)
     return false;
 }
 
+// PHYREXIAN DREADNOUGHT'S CLAUSE (B3). A Dreadnought in HAND whose {1} the untapped board can pay (a land or mana source
+// we control that is untapped, a floating mana, or a storage counter -- a total test, the site-9 convention: a colour
+// miss only yields an empty phase), and our creatures' power (CombatPowerOf, the pumps of this turn included) reaches
+// its threshold. Combat CREATES the value: "attack with Hunted Horror and Rhonas, then sacrifice them to a post-combat
+// Dreadnought" keeps their damage, which a main-1 cast throws away (the Dreadnought is summoning sick either way). It is
+// also how "pump with Rhonas, then cast Dreadnought" is reached: a plan's activations run AFTER its casts, so within one
+// main the pump can never precede the Dreadnought's trigger; pumping in main 1 (the +2/+0 lasts until end of turn and the
+// pumped creature attacks for it) and casting in this phase reaches the same board with the attacks added, i.e. it weakly
+// dominates the same-main ordering. Main 1's cast stays enumerated (the search compares both). DEFAULT ON, PROVISIONAL
+// (USER-owned main-phase shape), under the same MTG_WILDPAIR_M2 switch.
+bool WildPairDreadnoughtM2Clause(const GameState& s)
+{
+    const int me = s.active_player_index;
+    const Player& pl = s.players[static_cast<std::size_t>(me)];
+    int threshold = 0;
+    for (const Card& c : pl.hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr && d->params.etb_sacrifice_unless_sac_total_power > 0)
+        {
+            threshold = threshold == 0 ? d->params.etb_sacrifice_unless_sac_total_power
+                                       : std::min(threshold, d->params.etb_sacrifice_unless_sac_total_power);
+        }
+    }
+    if (threshold == 0) { return false; }
+    bool mana = s.floating_mana.Total() > 0;
+    int power = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me) { continue; }
+        if (p.card.IsCreature() || p.is_animated) { power += CombatPowerOf(p, s); }
+        if (!mana && !p.tapped && (p.card.IsLand() || p.storage_counters > 0)) { mana = true; }
+        if (!mana && !p.tapped && !p.def_absent)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d != nullptr && d->params.sac_for_mana_amount > 0) { mana = true; }
+        }
+    }
+    return mana && power >= threshold;
+}
+
 bool WildPairSecondMainLive(const GameState& s)
 {
     if (!WildPairM2Enabled()) { return false; }
     if (WildPairGriselbrandM2Clause(s)) { return true; }
-    // B3: Phyrexian Dreadnought's clause goes here.
+    if (WildPairDreadnoughtM2Clause(s)) { return true; }   // B3
     return false;
 }
 }   // namespace
@@ -1008,6 +1049,57 @@ bool WildPairSecondMainLive(const GameState& s)
 bool WildPairProvider::RestrictedSecondMainLive(const GameState& s) const
 {
     return WildPairSecondMainLive(s);
+}
+
+std::vector<std::string> WildPairProvider::TutorCandidates(const GameState& s, int controller,
+                                                           const CardParams& pp) const
+{
+    std::vector<std::string> out = DeckProvider::TutorCandidates(s, controller, pp);
+    if (pp.tutor_exact_total_pt < 0 || out.size() < 2) { return out; }
+    auto key = [&](const std::string& nm)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(nm);
+        if (d == nullptr) { return std::make_tuple(1, 0, 0, 0); }
+        int dup = 0;
+        if (d->card.HasSupertype(Supertype::Legendary))
+        {
+            for (const Permanent& q : s.battlefield)
+            { if (q.controller_index == controller && q.card.m_name == d->card.m_name) { dup = 1; break; } }
+        }
+        const CardParams& p = d->params;
+        const int cost  = p.etb_each_player_life_becomes_highest ? 2 : (p.etb_opp_creates_tokens > 0 ? 1 : 0);
+        const int bonus = p.damage_to_opponents_doubled ? 2 : (p.pay_life_draw_life > 0 ? 1 : 0);
+        return std::make_tuple(dup, cost, -bonus, -d->card.m_power.value_or(0));
+    };
+    std::vector<std::pair<std::tuple<int, int, int, int>, std::string>> keyed;
+    keyed.reserve(out.size());
+    for (std::string& nm : out) { auto k = key(nm); keyed.emplace_back(k, std::move(nm)); }
+    std::stable_sort(keyed.begin(), keyed.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+    for (std::size_t i = 0; i < keyed.size(); ++i) { out[i] = std::move(keyed[i].second); }
+    return out;
+}
+
+void WildPairProvider::OrderSacPowerMenu(const GameState& s, int controller, int entrant_number,
+                                         std::vector<std::vector<int>>& options) const
+{
+    if (options.size() < 2) { return; }
+    auto key = [&](const std::vector<int>& o)
+    {
+        int self = 0, attack = 0, power = 0, rider = 0;
+        for (int bi : o)
+        {
+            const Permanent& q = s.battlefield[static_cast<std::size_t>(bi)];
+            const int pw = CombatPowerOf(q, s);
+            power += pw;
+            if (q.card.m_number == entrant_number) { self = 1; continue; }
+            const CardDefinition* d = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
+            if (d != nullptr && d->params.dies_exile_target_permanent > 0) { rider = 1; }
+            if (!q.tapped && !q.entered_this_turn && CanAttackFull(q, s.battlefield, controller)) { attack += pw; }
+        }
+        return std::make_tuple(self, rider, attack, power, static_cast<int>(o.size()));
+    };
+    std::stable_sort(options.begin(), options.end(),
+                     [&](const std::vector<int>& a, const std::vector<int>& b) { return key(a) < key(b); });
 }
 
 bool SeaCreaturesProvider::RestrictedSecondMainLive(const GameState& s) const

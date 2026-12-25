@@ -3572,6 +3572,10 @@ public:
     static long long FaceUpSearchedFrameUnpinnedForTest();
     static long long ChampionSearchedFrameUnpinnedForTest();
     static void ArmChampionCensusForTest();
+    // The Wild Pair deck's no-greedy census (B3; MTG_WILDPAIR_AXIS_STATS): searched-frame EXHAUSTED pin lists, which = 0
+    // for the Wild Pair fetch, 1 for Phyrexian Dreadnought's sacrifice set. Must read 0.
+    static long long WildPairSearchedFrameExhaustedForTest(int which);
+    static void ArmWildPairCensusForTest();
     static std::vector<std::pair<int, int>> FaceUpBoundaryForTest(const GameState& state);
     // ...and its RESOLUTION node: a suspended tutor's search the real upkeep meets uncovered (a ripple free copy no
     // crossing could foresee) is searched at resolution, one copy per rank; returns the rank (-1 = one candidate).

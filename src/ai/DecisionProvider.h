@@ -357,6 +357,15 @@ public:
     // broad action allowance; a provider may prove a tighter deck bound.
     virtual int ProphetsMerfolkVictimWidth(const GameState&, const std::vector<Action>& actions,
                                            int board_merfolk, int added_merfolk) const;
+    // Phyrexian Dreadnought's "sacrifice it unless you sacrifice creatures with total power N" (ResolveSacUnlessTotalPowerEtb,
+    // SpellEffects.h): the ORDER of the engine's folded menu of sacrifice sets (each option = battlefield indices, the
+    // resolving entrant `entrant_number` possibly among them). ORDERING ONLY -- the engine ignores anything that is not
+    // a permutation of what it passed in, and the search fans every rank plus "sacrifice it". The front is the unpinned
+    // default (beyond the horizon, the d0 runner, the human prompt's preselection). Generic: the engine's own order
+    // (sets without the entrant first, the least attack-ready power lost, the least power, the fewest bodies).
+    virtual void OrderSacPowerMenu(const GameState& s, int controller, int entrant_number,
+                                   std::vector<std::vector<int>>& options) const
+    { (void)s; (void)controller; (void)entrant_number; (void)options; }
     // Historical burn target policy: Any targets opponent face; Multi chooses the
     // opponent creature or the existing surviving-own-creature prowess fallback.
     // Decks may opt into the complete target axis; human/unpruned always see it.

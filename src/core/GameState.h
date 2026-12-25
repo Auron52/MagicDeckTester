@@ -326,6 +326,23 @@ struct StackEntry
     bool operator==(const StackEntry&) const = default;
 };
 
+// THE ONE CAST-PROVENANCE RULE (Wild Pair B3, 2026-12-25): was a spell CAST FROM ITS OWNER'S HAND? A cast
+// is from hand only when the card left the HAND to be cast: not off the library top (Future Sight / Bolas's
+// Citadel permissions), not from exile (an impulse / staged card, a suspend or hideaway or cascade walk), not
+// from a graveyard (flashback / retrace / escape), and not a FREE WALK cast (cascade, ripple, Unpredictable
+// Cyclone, Mosswort Bridge, Isochron Scepter copies: the card is revealed from the library or exile and cast
+// from there -- the rollout parks it in the hand for a tick, which does not make it a hand cast). A free cast
+// FROM HAND (Maelstrom Archangel's banked charge, an alternative cost such as Fireblast) IS a hand cast.
+// Every stamp of StackEntry::cast_from_hand (both worlds) and the rollout's local bool go through this, so
+// Apex of Power's float, rebound's exile and Wild Pair's intervening "if you cast it from your hand" read the
+// same answer in the executor and in the search.
+inline bool CastOriginIsHand(bool from_top, bool from_exile, bool staged, bool from_graveyard, bool free_walk_cast)
+{ return !from_top && !from_exile && !staged && !from_graveyard && !free_walk_cast; }
+// ...and its reader on a resolving stack entry: a COPY of a spell (demonstrate, replicate, Ascension, Scepter)
+// was never cast at all (CR 707.10), so it is never "cast from hand" whatever the field says.
+inline bool SpellCastFromHand(const StackEntry& e)
+{ return e.type == StackEntry::EntryType::Spell && e.cast_from_hand && !e.is_copy; }
+
 // MANA-PAYMENT ROLLBACK ledger (MTG_PAY_ROLLBACK; src/ai/PayRollback.h): this turn's committed
 // payment taps, so a later same-turn line short of a colour can re-pay one earlier pip from another
 // source. On the STATE rather than thread-local so every rollout branch and the executor carry their
@@ -1571,6 +1588,16 @@ struct GameState
     // every other deck is byte-identical. A DECK CONSTANT, never folded. DEFAULT TRUE (an unstamped state -- a unit
     // test, a scenario -- walks, which finds a replacement only where one is).
     bool                     deck_has_damage_replacement : 1 = true;
+    // WILD PAIR B3 (2026-12-25), two more BITFIELDS in the same run (sizeof(GameState) unchanged): the deck (mainboard
+    // + sideboard, merged with the reachable-pool stamp) holds Wild Pair's cast-from-hand enter trigger
+    // (CardParams::cast_creature_enter_tutor_same_total_pt) / a "sacrifice it unless you sacrifice creatures with total
+    // power N" enter trigger (etb_sacrifice_unless_sac_total_power: Phyrexian Dreadnought). DECK CONSTANTS, never
+    // folded. The first gates ResolveWildPairTriggers' battlefield walk at both cast-enter sites and the Wild Pair
+    // ordinals of the in-plan land-search fan; the second gates the sacrifice-set ordinals of the per-event champion
+    // stream fan (TurnSolver.cpp) -- a clear bit proves the walk finds nothing, so every other deck is byte-identical.
+    // DEFAULT TRUE (an unstamped unit-test / scenario state walks, finding a trigger only where one is).
+    bool                     deck_has_wild_pair : 1          = true;
+    bool                     deck_has_sac_power_etb : 1      = true;
     // Does the deck hold an upkeep SAC-TUTOR (CardParams::upkeep_sac_tutor_creatures: Defense of the Heart)?
     // DECK CONSTANT, stamped by StampDeckTraits (mainboard + sideboard, Garth holding it open); gates the
     // searched put-list fan (MTG_DOTH_AXIS) so every deck without one never walks its battlefield for a

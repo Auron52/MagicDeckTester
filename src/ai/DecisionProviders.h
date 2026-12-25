@@ -5292,6 +5292,20 @@ public:
     // lands and spells the untapped mana pays. NOT DeckUsesSecondMain (a main 2 every turn, 1.6-4x).
     bool RestrictedSecondMainLive(const GameState& s) const override;
     bool MayOpenRestrictedSecondMain() const override { return true; }
+    // Wild Pair's fetch (a WildPairTutorSpec, marked by tutor_exact_total_pt >= 0): ORDER ONLY -- every distinct library
+    // name with the entrant's total stays (the in-plan pin fans every rank plus the decline). The front is the unpinned
+    // default (beyond the horizon, the d0 runner, the human prompt's preselection): a legend we already control last (it
+    // dies to the legend rule), then the clauses that cost us (Arbiter of Knollridge raises the opponent's life too;
+    // Hunted Horror gifts the opponent two Centaurs, which also end any free-turn lock), then what the body adds (Gisela
+    // doubles our damage, Griselbrand draws seven), then printed power. Ties keep Generic's (library) order. Every other
+    // search: Generic. PROVISIONAL, USER-owned ordering.
+    std::vector<std::string> TutorCandidates(const GameState& s, int controller, const CardParams& pp) const override;
+    // Phyrexian Dreadnought's sacrifice-set menu: ORDER ONLY (see DecisionProvider::OrderSacPowerMenu). Front = keep the
+    // Dreadnought; then lose the least power that could still ATTACK this turn (an untapped creature that is not summoning
+    // sick, and a Rhonas only while another power-4 creature would remain), then the least total power, then the fewest
+    // bodies; sets that include an Ashen Rider for its exile follow their plain twin. PROVISIONAL, USER-owned ordering.
+    void OrderSacPowerMenu(const GameState& s, int controller, int entrant_number,
+                           std::vector<std::vector<int>>& options) const override;
 };
 
 class CycloneProvider : public DeckProvider

@@ -206,6 +206,10 @@ void EffectHandler::EnterBattlefield(GameState& state, const StackEntry& entry,
                                     edef->params.as_enters_harvest_counters > 0 ? &entry.tutor_target : nullptr);
         FireEtbWatchers(state, entry.controller_index, static_cast<int>(state.battlefield.size()) - 1);
     }
+    // WILD PAIR (Wild Pair B3): its cast-from-hand enter trigger, after the other enter watchers and before this
+    // entrant's own ETB (the proven order fold; SpellEffects.h ResolveWildPairTriggers). Lockstep twin: apply_one's
+    // creature and noncreature enter branches. One bit test for every deck without Wild Pair.
+    ResolveWildPairTriggers(state, entry.controller_index, entered_number, SpellCastFromHand(entry));
     // Goblins tribal ETB cascade (self-tokens / ETB burn / Matron tutor / Muxus reveal). No-op for
     // every non-Goblin permanent (early param return). entry.tutor_target carries a search/human
     // Goblin Matron fetch target (empty -> the provider's pick).
@@ -1798,9 +1802,11 @@ bool EffectHandler::PushFreeCast(GameState& state, const Card& card, int control
         face.player_index = 1 - controller;
         e.targets.push_back(face);
     }
-    // A free cast (cascade / ripple / readiness) is not a cast FROM HAND: a rebound spell cast this way is not
-    // exiled for rebound (CR 702.88a). Gated on the param so every other free cast keeps its old entry exactly.
-    if (def->params.rebound) { e.cast_from_hand = false; }
+    // A free WALK cast (cascade / ripple / readiness / Cyclone / Mosswort Bridge / a Scepter copy) is not a cast FROM
+    // HAND (CastOriginIsHand, GameState.h): a rebound spell cast this way is not exiled for rebound (CR 702.88a), an
+    // Apex of Power cast this way adds no float, and Wild Pair does not trigger. (Before Wild Pair B3 this was gated on
+    // the rebound param alone; the field's other readers -- Apex's float, the stack-entry fold -- now see the truth.)
+    e.cast_from_hand = CastOriginIsHand(false, false, false, false, /*free_walk_cast=*/true);
     // Free targeted burn needs the same cast-time target selection as a hand cast.
     // Otherwise its empty stack-entry targets resolve no damage while the rollout's
     // recursive apply_one chooses a real target. Prepare before counting/firing CAST.
