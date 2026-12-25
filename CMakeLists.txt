@@ -486,6 +486,7 @@ add_executable(mtg-test
     test/unit/test_duel_life_danger.cpp
     test/unit/test_duel_sweep_s4.cpp
     test/unit/test_duel_sweep2_fix3.cpp
+    test/unit/test_duel_sweep2_fix4.cpp
     test/unit/test_duel_wp22.cpp
     test/unit/test_duel_wp4.cpp
     test/unit/test_duel_wp6.cpp
