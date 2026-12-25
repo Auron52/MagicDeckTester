@@ -278,7 +278,7 @@ TEST_CASE("Panglacial Wurm: a fetch may wait within the turn only while seven ot
     s.players[0].lands_played_this_turn = 0;
     CHECK(PwProv().ConsiderFetchHold(s, heath));
     CHECK_FALSE(FetchResolvesOnPlay(s, heath));
-    CHECK(PwMaxK(s) == 0);   // the plain main menu has no land drop in it
+    CHECK(PwMaxK(s) == 1);   // play the Heath, leave it, crack it for the Wurm
     GameState six = PwBoard(6, {}, {kHeath});
     six.players[0].lands_played_this_turn = 0;
     CHECK_FALSE(PwProv().ConsiderFetchHold(six, heath));

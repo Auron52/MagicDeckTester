@@ -109773,7 +109773,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                                   + "|m" + std::to_string(static_cast<int>(a.ability_mode))
                                   + "|c" + std::string(a.chosen_float_color)
                                   + "|v" + std::to_string(a.sac_victim_id);
-                    if (a.library_casts != 0) { t += "|lc" + std::to_string(a.library_casts); }
+                    if (a.library_casts != 0) { v += "|lc" + std::to_string(a.library_casts); }
                     if (a.enchant_target != 0)
                     {
                         std::string hk = "?";
