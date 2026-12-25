@@ -525,3 +525,13 @@ Plan:
   targets) works in .claude/worktrees/duel-sweep2-fix (wip/duel-sweep2-fix).
 - Burst build helper: build/scratch/duel/stage3_stack/burst_build.sh <wt> <tag> [test]. It pauses the K A/B, runs `-j10` under both locks, then resumes the K A/B.
 - Next: merge both fixes onto wip/duel-stage3-stack, then relaunch chain.sh <newhead> (rename the old gate.DONE first), then read the census arms.
+
+## 2026-12-25 ~05:00 UTC — sweep 2 complete; pre-merge done; first-compile agent launched
+- Sweep 2: all 5 pilots done. Summary in logs/duel/claude-play-sweep-2/SUMMARY.md (EE 2-2, Merfolk 3-1, Stompy 2-2, Cyclone 0-4, MBurn 4-0).
+- Fix 1 (exact affordability): 6da373704 on wip/duel-stage3-stack; units 5019/5019. A Force of Vigor LiveCanPay follow-up is in progress (same agent, its last step).
+- Fix 2 (wip/duel-sweep2-fix) and fix 3 (wip/duel-sweep2-fix3) are both past 250K and handing off after their current bursts: logs/duel/sweep2-fix-handoff.md and logs/duel/sweep2-fix3-handoff.md.
+  The successor of fix 2 also takes EE N1 (FoV menu targets the land the same plan fetches) and EE N2 (Burn's Fireblast after combat / prowess), plus the stale-display items.
+- Two burst failures (s2fix1, s2fix3a) were stale PCH from headers edited mid-build. Briefs now forbid editing during a burst.
+- CI-fix G: P3 b0e5d560d and P6 f769f9336 are clean (only the 12 base failures). A2: routing compiles; w1-2 and w1-3 CI pending. D2: waiting on p8.
+- Pre-merge DONE: wip/ctl-premerge tip 67cd97047 (199 commits on c98c927db, never compiled). Notes in logs/control-decks/premerge-notes.md. git rerere holds a BAD P14 record.
+  A first-compile agent is running in .claude/worktrees/ctl-premerge (bursts tagged pm*). Handoff file: logs/control-decks/premerge-compile-handoff.md.
