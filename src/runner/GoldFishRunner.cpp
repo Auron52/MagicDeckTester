@@ -2045,6 +2045,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         bool look_top_watcher = false;
         // A same-phase mana untapper (see GameState::deck_has_mana_untapper): the params below.
         bool mana_untapper = false;
+        std::uint16_t untap_cover = 0x7FFF;   // GameState::deck_untap_cover, min over the untappers
         // Courser of Kruphix's top-of-library land drop (see GameState::deck_has_top_land_play): the
         // same param TopLandPlayStaticSource tests on the battlefield.
         bool top_land = false;
@@ -2184,8 +2185,25 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                 if (d->params.etb_untap_lands > 0 || d->params.untap_x_mana_sources
                     || !d->params.mana_requires_land_subtype.empty() || d->params.untap_creature_cost.has_value()
                     || d->params.untap_target_creature_cost.has_value()
-                    || d->params.soulbond_grants_untap_self_cost.has_value() || d->params.untap_pump_cost.has_value())
-                { mana_untapper = true; }
+                    || d->params.soulbond_grants_untap_self_cost.has_value() || d->params.untap_pump_cost.has_value()
+                    || d->params.untap_enchanted_cost.has_value())
+                {
+                    mana_untapper = true;
+                    // GameState::deck_untap_cover: what this untapper is GUARANTEED to spend per untap. Only an
+                    // untap-ONLY ability with a mana cost counts (Wirewood Lodge, Staff of Domination, Galvanic
+                    // Alchemist's grant, Crab Umbra); a free one (an enter trigger, Arbor Elf / Voyaging Satyr's
+                    // tap, Reality Spasm's X) or one that does more (Seedcradle Witch's +3/+3) covers nothing.
+                    const bool free_untap = d->params.etb_untap_lands > 0 || d->params.untap_x_mana_sources
+                                         || !d->params.mana_requires_land_subtype.empty()
+                                         || d->params.untap_pump_cost.has_value();
+                    std::uint16_t cv = free_untap ? 0 : 0x7FFF;
+                    for (const std::optional<ManaCost>* oc : { &d->params.untap_creature_cost,
+                                                               &d->params.untap_target_creature_cost,
+                                                               &d->params.soulbond_grants_untap_self_cost,
+                                                               &d->params.untap_enchanted_cost })
+                    { if (oc->has_value()) { cv = UntapCoverMin(cv, UntapCoverOfCost(**oc)); } }
+                    untap_cover = UntapCoverMin(untap_cover, cv);
+                }
                 if (d->params.cost_less_per_opponent_noncombat_damage || d->params.incinerator_damage_trigger)
                 { track_noncombat = true; }
                 if (d->params.scry_reveal_land_to_battlefield) { scry_watcher = true; }
@@ -2350,6 +2368,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         // Black Lotus), none of which untaps anything, and Regrowth returns only this deck's own cards -- the
         // ones scanned here. (Holding it open cost FiveColour every trade: 2,019 refines -> 0 on 3 games.)
         state.deck_has_mana_untapper     = mana_untapper;
+        state.deck_untap_cover           = mana_untapper ? untap_cover : 0;
         // Same reasoning, no lever: a clear bit PROVES TopLandPlayStaticSource's walk finds no
         // play-from-top permanent, so every library-top land read is dead code for that deck.
         state.deck_has_top_land_play     = garth || top_land;
@@ -2792,6 +2811,12 @@ void GoldFishRunner::StampReachableOpponentRules(GameState& state, const Decklis
     state.deck_has_look_top_watcher = state.deck_has_look_top_watcher || rules.deck_has_look_top_watcher;
     state.deck_has_madness = state.deck_has_madness || rules.deck_has_madness;
     state.deck_has_mana_grant = state.deck_has_mana_grant || rules.deck_has_mana_grant;
+    // The cover is a min over the untappers: both sides' untappers bind (an unstamped side reads 0).
+    if (rules.deck_has_mana_untapper)
+    {
+        state.deck_untap_cover = state.deck_has_mana_untapper
+                               ? UntapCoverMin(state.deck_untap_cover, rules.deck_untap_cover) : rules.deck_untap_cover;
+    }
     state.deck_has_mana_untapper = state.deck_has_mana_untapper || rules.deck_has_mana_untapper;
     state.deck_has_miracle = state.deck_has_miracle || rules.deck_has_miracle;
     state.deck_has_morbid = state.deck_has_morbid || rules.deck_has_morbid;

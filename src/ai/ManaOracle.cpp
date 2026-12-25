@@ -3516,10 +3516,54 @@ bool PayOptionOn(GameState& sc, const PayOption& o, const ManaCost& cost, bool f
     return paid;
 }
 
+// A face THE PAID-UNTAPPER COVER admits (GameState::deck_untap_cover; RefinePaymentImpl's untapper rule): tapping
+// source `num` on `f` from board `c` does nothing but tap that source and add coloured units, each colour no more
+// than every untapper in the deck must spend on one untap. Then the engine's (source tapped + that float) is never
+// worth more than (source untapped): an untap of it spends a payment M that covers the float colour by colour, so
+// whatever the engine does with the float and an untap, the untapped source does with M left unspent, and anything
+// it does with the float alone, the untapped source does by tapping (ReachesByTapping). No life, energy, opponent
+// life, {C}, wild, snow, haste-tag or other permanent may move: those are not what M covers.
+bool UntapCoverAdmits(const GameState& c, int num, const Face& f, std::uint16_t cover)
+{
+    if (!f.regular || f.gains || f.fed) { return false; }
+    OracleScratch tscr(c);
+    GameState& t = tscr.Board();
+    if (!(f.creature ? OracleCreatureTap(t, f.pt) : ApplyEnginePreTap(t, f.pt)).empty()) { return false; }
+    if (t.battlefield.size() != c.battlefield.size()) { return false; }
+    for (std::size_t i = 0; i < c.battlefield.size(); ++i)
+    {
+        const Permanent& p0 = c.battlefield[i];
+        const Permanent& p1 = t.battlefield[i];
+        if (p0.card.m_number != p1.card.m_number) { return false; }
+        const bool self = p0.card.m_number == num && p0.controller_index == c.active_player_index;
+        if (self ? (p0.tapped || !p1.tapped) : p0.tapped != p1.tapped) { return false; }
+    }
+    for (int pl = 0; pl < 2; ++pl)
+    {
+        if (t.players[pl].life != c.players[pl].life || t.players[pl].energy_counters != c.players[pl].energy_counters
+            || t.players[pl].poison_counters != c.players[pl].poison_counters) { return false; }
+    }
+    if (t.floating_haste_c != c.floating_haste_c) { return false; }
+    const ManaPool* tp[3] = { &t.floating_mana, &t.floating_creature_mana, &t.floating_bigspell_mana };
+    const ManaPool* cp[3] = { &c.floating_mana, &c.floating_creature_mana, &c.floating_bigspell_mana };
+    int col[5] = { 0, 0, 0, 0, 0 };
+    for (int k = 0; k < 3; ++k)
+    {
+        const ManaPool& a = *tp[k];
+        const ManaPool& b = *cp[k];
+        if (a.colorless != b.colorless || a.wild != b.wild || a.snow_units != b.snow_units) { return false; }
+        const int d[5] = { a.white - b.white, a.blue - b.blue, a.black - b.black, a.red - b.red, a.green - b.green };
+        for (int x = 0; x < 5; ++x) { if (d[x] < 0) { return false; } col[x] += d[x]; }
+    }
+    for (int x = 0; x < 5; ++x) { if (col[x] > UntapCoverAt(cover, x)) { return false; } }
+    return true;
+}
+
 // Can mana abilities alone take `c` to at least `e`'s resources, floating pools included? Only by tapping the
 // sources `c` left untapped that `e` tapped -- each on any of its faces (BuildSources' table for them, every
-// colour useful). Bounded: a few sources, a few faces.
-bool ReachesByTapping(const GameState& c, const GameState& e)
+// colour useful). Bounded: a few sources, a few faces. `cover` (nonzero: RefinePaymentImpl's untapper rule) admits
+// only the faces UntapCoverAdmits.
+bool ReachesByTapping(const GameState& c, const GameState& e, std::uint16_t cover = 0)
 {
     const int a = c.active_player_index;
     std::vector<int> released;
@@ -3543,7 +3587,18 @@ bool ReachesByTapping(const GameState& c, const GameState& e)
         for (const SrcClass& sc : srcs)
         {
             if (std::find(sc.nums.begin(), sc.nums.end(), num) == sc.nums.end()) { continue; }
-            for (const Face& f : sc.faces) { TurnSolver::PreTap t = f.pt; t.num = num; fs.emplace_back(t, f.creature); }
+            for (const Face& f : sc.faces)
+            {
+                TurnSolver::PreTap t = f.pt;
+                t.num = num;
+                if (cover != 0)
+                {
+                    Face g = f;
+                    g.pt = t;
+                    if (!UntapCoverAdmits(c, num, g, cover)) { continue; }
+                }
+                fs.emplace_back(t, f.creature);
+            }
         }
         if (fs.empty()) { return false; }
         faces_of.push_back(std::move(fs));
@@ -3579,6 +3634,16 @@ static bool RefineVictimSpentOn()
 {
     static const bool s_on = EnvOn("MTG_REFINE_VICTIM_SPENT", true);
     return heurarm::Flag(heurarm::REFINE_VICTIM_SPENT, s_on);
+}
+
+// MTG_PAY_REFINE_UNTAP_COVER (DEFAULT ON, a sound fold; =0 the full no-trade rule) -- the paid-untapper cover that
+// narrows the refine's untapper rule (GameState::deck_untap_cover; see RefinePaymentImpl's `consider`). A heurarm slot
+// so a play-change A/B pools both arms; also in the refine memo's key. 0 = no cover (the full rule).
+static std::uint16_t RefineUntapCover(const GameState& pre)
+{
+    static const bool s_on = EnvOn("MTG_PAY_REFINE_UNTAP_COVER", true);
+    return (pre.deck_has_mana_untapper && heurarm::Flag(heurarm::PAY_REFINE_UNTAP_COVER, s_on)) ? pre.deck_untap_cover
+                                                                                                 : std::uint16_t{0};
 }
 
 // MTG_PAY_REFINE_BOUND_VERIFY=1 (diagnostic only): every refine the release bound answers is answered again with the
@@ -3673,7 +3738,9 @@ static bool RefinePaymentImpl(const GameState& pre, const GameState& post, const
     {
         static const bool s_ntb      = EnvOn("MTG_PAY_REFINE_NOTRADE_BOUND");        // DEFAULT OFF (see above)
         static const bool s_ntb_diag = EnvOn("MTG_PAY_REFINE_NOTRADE_BOUND_DIAG");   // DEFAULT OFF; counts only
-        if ((s_ntb || s_ntb_diag) && no_trade)
+        // (Not under a paid-untapper cover: its premise, that a candidate must keep the engine's float outright,
+        // no longer holds there -- see the untapper rule in `consider`.)
+        if ((s_ntb || s_ntb_diag) && no_trade && RefineUntapCover(pre) == 0)
         {
             auto ftot = [](const GameState& g) { return g.floating_mana.Total() + g.floating_creature_mana.Total()
                                                      + g.floating_bigspell_mana.Total() + g.floating_haste_c; };
@@ -3746,6 +3813,7 @@ static bool RefinePaymentImpl(const GameState& pre, const GameState& post, const
             }
         }
     }
+    const std::uint16_t untap_cover = no_trade ? RefineUntapCover(pre) : std::uint16_t{0};
     std::size_t expanded = 0;
     bool found = false;
     int  best_rel = -1, best_life = 0, best_energy = 0;
@@ -3794,7 +3862,19 @@ static bool RefinePaymentImpl(const GameState& pre, const GameState& post, const
         // (one unit floating) comes back with both lands up AND the unit, where Adarkar alone leaves Brushland
         // up and nothing floating -- one mana down, and the go-off turn short (EDF seed 1170039 gi38 and
         // seed 2110 gi108, T3 -> T4 at d8 b0). There the candidate must keep the engine's float outright.
-        if (no_trade ? !CoversBoards(c, post, true, nullptr) : !ReachesByTapping(c, post)) { ++t_trc_rej[6]; return; }
+        // NARROWED BY THE PAID-UNTAPPER COVER (GameState::deck_untap_cover; a sound fold, MTG_PAY_REFINE_UNTAP_COVER
+        // default on -- RefineUntapCover): an untap that
+        // costs at least the unit it gives back cannot make the float worth more than the source. Wellwisher Elves
+        // claude_s4_gi3 T3: Imperious Perfect's {2}{G} off Llanowar Elves AND Elvish Archdruid (three Elves, {G}{G}{G})
+        // floated a {G}; Wirewood Lodge ({G},{T}: untap target Elf) is the deck's only untapper, and untapping Llanowar
+        // with it spends the very {G} Llanowar makes, so Archdruid alone dominates and Llanowar keeps its attack.
+        // Every released source must re-make the engine's float on a face the cover admits (UntapCoverAdmits); a
+        // source whose float exceeds the cover (Archdruid's burst under Lodge's {G}) keeps the rule, as does every
+        // deck with a free untapper (cover 0 -- Cloud of Faeries' enter, Arbor Elf's tap).
+        const bool kept_float = no_trade ? (CoversBoards(c, post, true, nullptr)
+                                            || (untap_cover != 0 && ReachesByTapping(c, post, untap_cover)))
+                                         : ReachesByTapping(c, post);
+        if (!kept_float) { ++t_trc_rej[6]; return; }
         found = true; best_rel = rel; best_life = life; best_energy = energy; best_at = at; out = o;
     };
     // THE RELEASE BOUND (with the lazy surplus, every face regular). The choice ranks by release first, and a set of n
@@ -4075,6 +4155,8 @@ bool RefinePayment(const GameState& pre, const GameState& post, const ManaCost& 
     k.bill     = ManaCostDigest(cost);
     k.ctx      = (for_creature ? 1 : 0) | (creature_ability ? 2 : 0) | (PayingCreatureAbility() ? 4 : 0)
                | (useful << 3) | (no_trade ? (1 << 12) : 0) | (RefineVictimSpentOn() ? (1 << 13) : 0);
+    // The paid-untapper cover (a deck constant) narrows the no-trade rule, so it is part of the answer's context.
+    if (no_trade && RefineUntapCover(pre) != 0) { k.bill ^= 0x0C0E'7A9D'0000'0000ULL | RefineUntapCover(pre); }
     // The {C} fold (MTG_PAY_REFINE_C_FOLD) changes the answer, and ctx's high bits are the subtype sources' below.
     if (!pre.deck_spends_c_pip && PayRefineCFoldOn()) { k.bill ^= 0xC0F0'1D5D'0000'0001ULL; }
     // The PAYING identity, where a SUBTYPE source reads it (Giada / Smokebraider: the spell's subtype, the ability
