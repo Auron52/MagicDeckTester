@@ -288,7 +288,10 @@ static_assert(std::is_trivially_copyable_v<Permanent>,
 // cast, and Build() compares only END-OF-TURN states -- so two end-of-turn siblings differing only in
 // it have identical futures. (Mid-turn identity keys are another matter: TurnSolver's BuildSimKey
 // folds its vanished-land residual, gated on a same-turn reader in hand.)
-static_assert(sizeof(Player) == 216,
+// 216 -> 240 (W3-R3, duel exchange): Player gained `casting` (std::vector<Card>, 24 bytes), the stack zone of a duel
+// exchange. Classification: NOT folded -- it is empty in every state this file compares (it exists only inside a duel
+// exchange's driver, asserted empty at every exchange leaf and after every real exchange). Same shape as `sideboard`.
+static_assert(sizeof(Player) == 240,
               "Player changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
 // 688 -> 696 (2026-09-01): ManaPool gained `wild_c`, and GameState embeds one as floating_mana.
@@ -719,7 +722,8 @@ static_assert(sizeof(Player) == 216,
 // control game. Not folded.
 // +40 bytes (2026-12-22, duel suspended burn): target ranks, their consumed cursor, and alignment. Unconsumed
 // ranks are future determining and folded in Build(); consumed ranks expire at this upkeep.
-static_assert(sizeof(GameState) == 1896,   // control-injection lock bytes (Zombies marker and deck constants before)
+// +48 bytes (W3-R3, duel exchange): GameState embeds two Players, each grown by `casting` (24). Not folded (above).
+static_assert(sizeof(GameState) == 1944,   // control-injection lock bytes (Zombies marker and deck constants before)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
