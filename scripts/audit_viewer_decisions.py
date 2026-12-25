@@ -121,6 +121,13 @@ MANIFEST = {
     "athreos_shroud": ("target", truthy),
     "keranos_first_draw":   ("target",             truthy),
     "klothys_first_main":   ("tutor_etb",          truthy),
+    # Wild Pair B3 (2026-12-25). Wild Pair's "may search" is the tutor dialog at each trigger's resolution
+    # (g_play_tutor_chooser in ResolveWildPairTriggers: the distinct same-total names plus fail-to-find; the Garruk
+    # emblem shape). Phyrexian Dreadnought's "sacrifice it unless ..." is the `sacrifice` board click once per victim
+    # (ResolveSacUnlessTotalPowerEtb; clicking the Dreadnought itself sacrifices it; the devour shape, USER board-pick
+    # rule). Provisional classification; collect the Stage-6 user sign-off without blocking.
+    "cast_creature_enter_tutor_same_total_pt": ("tutor_etb", truthy),
+    "etb_sacrifice_unless_sac_total_power": ("sacrifice", positive),
     "targeting":             ("target",               real_target),
     "aura_can_target_opponent_creature": ("target", truthy),  # Keen Sense: choose either player's creature as Aura host.
     "spectacle_cost":        ("target",               truthy),   # cast post-combat, still targets
@@ -1327,6 +1334,9 @@ INERT_PARAMS = {
     "damage_to_self_prevent_half": "Gisela's half prevention -- a prevention effect (CR 615), applies itself; no choice",
     "damage_life_floor": "Elderscale Wurm's ongoing life floor -- a replacement effect, applies itself; no choice",
     "pay_life_draw_count": "Griselbrand: the draw count of the pay-life activation (rides pay_life_draw_life -> main_phase)",
+    # Wild Pair B3 (2026-12-25) -- B1's Rhonas params, classified here. Provisional; collect the Stage-6 user sign-off.
+    "attack_requires_other_power": "Rhonas's attack restriction -- a legality predicate read inside CanAttackFull; whether to attack rides the attack decision, no choice of its own",
+    "target_pump_excludes_self": "Rhonas's 'another target creature' -- a target-legality filter on the target_pump_cost activation (main_phase); no choice of its own",
     # Cantrips automatic effects/metadata; provisional Stage-6 classification.
     "cast_token_keywords": "fixed keywords of the mandatory cast-created token, no choice",
     "cast_token_name": "fixed token display name, no choice",
