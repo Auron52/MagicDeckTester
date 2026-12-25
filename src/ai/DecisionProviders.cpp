@@ -66980,10 +66980,10 @@ void PanglacialRampProvider::PlanIdentityFold(const GameState& s, const std::vec
         p.value = 0;
         for (Action& a : p.actions)
         {
-            // equiv_tag / equiv_ord are the enumerator's own copy tags (FinalizeFoldTags): set only when a name is in hand
-            // twice, and about which copy, never about what the cast does.
-            if (twin_cast(a))
-            { a.card_name = InternedName(); a.def = nullptr; a.hand_index = 0; a.cast_card_number = 0; a.equiv_tag = 0; a.equiv_ord = 0; }
+            // equiv_tag stays: it differs by name once a name is in hand twice, so such hands do not fold. They must not:
+            // casting the Reach from {Cultivate, Reach, Cultivate} leaves two Cultivates and casting a Cultivate leaves one
+            // of each, and the end states differ in which lands stay untapped (test_panglacial_ramp.cpp).
+            if (twin_cast(a)) { a.card_name = InternedName(); a.def = nullptr; a.hand_index = 0; a.cast_card_number = 0; }
         }
         return p;
     };

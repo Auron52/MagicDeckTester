@@ -738,8 +738,13 @@ TEST_CASE("Panglacial Ramp: Kodama's Reach beside a Cultivate is one spell, and 
         for (const GameState& t : before.ends) { b.insert(PrSig(t, true, true)); }
         for (const GameState& t : after.ends)  { a.insert(PrSig(t, true, true)); }
         MESSAGE("ramp twins: plans " << before.plans << " -> " << after.plans << ", end states up to the name " << b.size());
+        for (const std::string& x : b) { if (!a.count(x)) { MESSAGE("lost by the fold: " << x); } }
+        for (const std::string& x : a) { if (!b.count(x)) { MESSAGE("only with the fold: " << x); } }
         CHECK(a == b);
-        CHECK(after.plans < before.plans);   // two copies of one name in hand fold too
+        // With a name in hand twice the two casts leave different hands and different lands untapped, so nothing may fold.
+        const bool dup = std::count(hand.begin(), hand.end(), "Cultivate") > 1
+                      || std::count(hand.begin(), hand.end(), "Kodama's Reach") > 1;
+        if (dup) { CHECK(after.plans == before.plans); } else { CHECK(after.plans < before.plans); }
 
         // Every breakpoint variant still names its own base plan (Plan::bp_base is a list index the search's wave-0
         // skips read), and no dropped plan left variants behind.

@@ -34,7 +34,7 @@ the Deathless, with Panglacial Wurms cast from the library during a search. The 
   least one Panglacial Wurm during the search (`LibrarySearchOffMainBank`, searched; human play is asked). A plain crack on
   that turn is not offered. A fetchland already in play is cracked at our own end step unless `MTG_PANGLACIAL_CARRY_FETCH`
   (default off) keeps it.
-- Cultivate and Kodama's Reach are searched as one spell (`PlanIdentityFold`): no card of the deck splices onto Arcane.
+- Cultivate and Kodama's Reach are searched as one spell (`PlanIdentityFold`): no card of the deck splices onto Arcane. Not with either name in hand twice: then the end states really differ (lands left untapped).
 - Arbor Elf style untappers together with Wake would still project the extra mana as any colour. No list holds both.
 
 ## State
@@ -53,7 +53,7 @@ See the end of this file for what was built and tested.
 - Not exercised: Merciless Eviction (sideboard).
 
 ## Checkpoint 2026-12-25 08:05 UTC (parent session)
-- **Work only from `panglacial-next`** (HEAD includes the two-copy twin fold, the reserved-land check, suite entry rows). `panglacial-wurm` is finished: 170 cases of which 2 had wrong expectations (fixed here), 2,910 games of other decks unchanged, folds d3 5.775 -> 5.775, d5 5.875 -> 5.850, CPU 158 -> 131 and 177 -> 153 s a game.
+- **Work only from `panglacial-next`** (HEAD includes the reserved-land check and the suite entry rows; the two-copy twin fold was tried and withdrawn). `panglacial-wurm` is finished: 170 cases of which 2 had wrong expectations (fixed here), 2,910 games of other decks unchanged, folds d3 5.775 -> 5.775, d5 5.875 -> 5.850, CPU 158 -> 131 and 177 -> 153 s a game.
 - **Queued on the heavy lock:** build, units, scenarios, slow menus (`logs/panglacial/next1.log`, `probe1.log`), then `logs/panglacial/stages/run.sh` (`chain.out`; `STAGES="4 5"` reruns a subset): 1 saved references, 2 human plan realised, 3 opponent's-turn window against `firstlook2` (crossing census must be 0), 4 `MTG_PANGLACIAL_CARRY_FETCH=1`, 5 baseline profile, 6 nonconv / fd-diverge, 7 cost gate, 8 budget-0 screen, 9 discard analysis.
 - **Then:** pick two backstop blocks per tier, commit the profile, three tiers, accept, `verify_deck.py`, land. USER 2026-12-25: finish everything except artifact generation (mulligan profile, value leaf).
 
