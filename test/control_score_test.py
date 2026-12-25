@@ -321,6 +321,13 @@ def test_classifier():
           "classifier: Worldfire is goldfish-credited (free-turn rule), so it does not gate a screen")
     bolt = cc.classify_card(cards["Lightning Helix"])
     check(not cc.is_control_based(bolt), "classifier: Lightning Helix's life gain is a burn spell's rider")
+    # W0-5: Evacuation's bare bounce_all_creatures (no exception list) is a sweeper, like Whelming Wave's excepted one.
+    if "Evacuation" in cards:
+        evac = cc.classify_card(cards["Evacuation"])
+        check(cc.is_control_based(evac) and kinds(evac) == {"sweeper"},
+              "classifier: Evacuation (bounce_all_creatures) is a sweeper", evac)
+    check(kinds(cc.classify_card(cards["Whelming Wave"])) == {"sweeper"},
+          "classifier: Whelming Wave stays one sweeper finding")
 
 
 def main():
