@@ -9417,6 +9417,26 @@
    }
   },
   {
+   "name": "Whir of Invention",
+   "mana_cost": "{X}{U}{U}{U}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Improvise (Your artifacts can help cast this spell. Each artifact you tap after you're done activating mana abilities pays for {1}.)\nSearch your library for an artifact card with mana value X or less, put it onto the battlefield, then shuffle. [W1-9. FETCH: Chord of Calling's route generalised to tutor_types (E40) -- tutor_to_battlefield_single + tutor_mv_max_is_x + tutor_types [Artifact] + tutor_shuffle_after: one variant per (distinct library artifact name, X = its MV); X > MV(target) is strictly dominated (same fetch, more mana); the target MV <= X cap is threaded identically through enumeration and resolution; the put artifact gets its full ETB cascade, then the library is shuffled. A reducer's excess over the printed generic comes off X (CR 601.2f; Semblance Anvil imprinting an instant makes Whir for an Anvil {1}{U}{U}{U}). IMPRINT (E39): a put Semblance Anvil's imprint is a SEARCHED second axis on the Whir variant -- one per distinct nonland hand card (ImprintFromHandLegal) other than this Whir, plus decline -- carried to the Anvil's enter trigger exactly as an Anvil cast carries it; unpinned (beyond the horizon) declines. IMPROVISE (improvise, CR 702.126): a cast-time GENERIC reduction with an explicit tap count (Action::convoke_other; ConvokeRules::artifacts): untapped artifacts we control pay {1} each, never a coloured pip; summoning sickness irrelevant; an artifact with a live mana ability is excluded by dominance (tapping it for mana yields at least the {1}); an artifact creature that could attack is a separate arm (the convoke free / free+attackers shape). The artifacts tap AT THE CAST and the cost comes down by the artifacts actually tapped (an Anvil tapped for improvise still discounts: its reduction is static). Instant speed: own main phases (goldfish: main 2 = the passive opponent's end step). [PARTIAL (duel): the classic end-of-the-other-side's-turn Whir is NOT offered -- the duel end-step window covers instant tutors to hand only (IsInstantTutor rejects X costs, IsLibraryTutor excludes tutor_to_battlefield); the 'instant put-tutor' end-step option family is DEFERRED (W3-X; it would also close Chord of Calling's off-turn gap).] Keyword tag 'Improvise' omitted: the engine has no such tag; the mechanic is the param.]",
+   "template": "custom",
+   "parameters": {
+    "improvise": true,
+    "tutor_to_battlefield_single": true,
+    "tutor_mv_max_is_x": true,
+    "tutor_types": [
+     "Artifact"
+    ],
+    "tutor_shuffle_after": true
+   }
+  },
+  {
    "name": "Reveillark",
    "mana_cost": "{4}{W}",
    "types": [

@@ -2080,6 +2080,14 @@ struct CardParams
     // untapped creature you control may be tapped while casting to pay {1} or one mana of its
     // colour; summoning sickness is irrelevant (no {T} symbol). Both false/absent = byte-identical.
     bool                     convoke = false;
+    // W1-9 IMPROVISE (Whir of Invention, CR 702.126): "Your artifacts can help cast this spell. Each artifact you tap
+    // after you're done activating mana abilities pays for {1}." Convoke's sibling, GENERIC only: each untapped
+    // artifact you control may be tapped while casting to pay {1} (never a coloured pip); summoning sickness is
+    // irrelevant. Modelled on the convoke machinery: the body class is ConvokeRules::artifacts (ConvokeRulesFor), the
+    // tap count rides Action::convoke_other (convoke_green stays 0: no artifact pays a pip), and the artifacts tap AT
+    // THE CAST (ConvokeCastTaps, ImproviseTapsAtCast) with the cost reduced by the artifacts actually tapped. Exclusive
+    // with convoke (the loader rejects both: they would share the tap count). False/absent = byte-identical.
+    bool                     improvise = false;
     bool                     tutor_mv_max_is_x = false;
     // Multi-mode creature tutors. The chosen mode is carried by Action::chosen_x.
     bool                     tooth_and_nail = false;

@@ -11067,6 +11067,17 @@
     "toughness": null,
     "type_line": "Sorcery"
   },
+  "Whir of Invention": {
+    "cmc": 3.0,
+    "keywords": [
+      "Improvise"
+    ],
+    "mana_cost": "{X}{U}{U}{U}",
+    "oracle_text": "Improvise (Your artifacts can help cast this spell. Each artifact you tap after you're done activating mana abilities pays for {1}.)\nSearch your library for an artifact card with mana value X or less, put it onto the battlefield, then shuffle.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
+  },
   "White Orchid Phantom": {
     "cmc": 2.0,
     "keywords": [

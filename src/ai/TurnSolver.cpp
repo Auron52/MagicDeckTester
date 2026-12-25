@@ -13972,7 +13972,9 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
             // the bodies actually tapped -- the apply sites' ConvokeCastTaps (a same-plan arrival is not
             // on this scratch board, so a plan-body arm reads under-reduced: a missed rescue, never an
             // unsound one).
-            if (def.params.convoke && (a.convoke_green > 0 || a.convoke_other > 0) && ConvokeTapsAtCast(&def))
+            // W1-9: an IMPROVISE cast (Whir of Invention) taps its artifacts here the same way (ImproviseTapsAtCast).
+            if (((def.params.convoke && ConvokeTapsAtCast(&def)) || ImproviseTapsAtCast(&def))
+                && (a.convoke_green > 0 || a.convoke_other > 0))
             {
                 ConvokeCastTaps _cv;
                 _cv.Tap(cp, cp.active_player_index, def, a.convoke_green, a.convoke_other, ec);
@@ -41833,7 +41835,8 @@ void TurnSolver::StampM1Hand(GameState& state, const std::vector<Action>* m1_cas
                         }
                         // Convoke: the committed taps reduce the cast's mana cost (lockstep with
                         // the enumeration's reduced emission -- shared ApplyConvokeReduction).
-                        if (pd != nullptr && pd->params.convoke)
+                        // W1-9: an improvise cast's artifact taps (convoke_other, generic only) likewise.
+                        if (pd != nullptr && (pd->params.convoke || pd->params.improvise))
                         { ApplyConvokeReduction(ec, pa.convoke_green, pa.convoke_other, ConvokePipColor(*pd)); }
                         if (pa.trick_redirect != 0) { AddSpellRedirectPip(ec); }   // Spellskite {U/P}
                         // Phyrexian: a life-paid pip is not part of the plan's MANA bill.
@@ -48509,8 +48512,15 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             {
                 const ManaCost chord_base = EffectiveCost(def, state);   // {G}{G}{G}; X excluded
                 int cpips = def.card.m_mana_cost.x_pips; if (cpips < 1) { cpips = 1; }
+                // W1-9 IMPROVISE (Whir of Invention): the artifact bodies (ConvokeRulesFor -> ConvokeRules::artifacts),
+                // all in the *_other lists (generic only), so fg = ag = 0 and the arms below tap artifacts for {1}
+                // each. The counts ride convoke_other; the artifacts tap at the cast (ImproviseTapsAtCast).
                 const ConvokeClasses cc = def.params.convoke
-                    ? ClassifyConvokeBodies(state, state.active_player_index) : ConvokeClasses{};
+                    ? ClassifyConvokeBodies(state, state.active_player_index)
+                    : def.params.improvise
+                        ? ClassifyConvokeBodiesEx(state, state.active_player_index,
+                                                  ConvokeRulesFor(def, state.phase == Phase::PostCombatMain))
+                        : ConvokeClasses{};
                 const int fg = static_cast<int>(cc.free_green.size());
                 const int fo = static_cast<int>(cc.free_other.size());
                 const int ag = static_cast<int>(cc.atk_green.size());
@@ -48586,12 +48596,19 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                         // the payability sims) apply the identical function off the identical
                         // counts, which is what keeps a committed convoke cast payable
                         // everywhere (the 5d dropped-cast bug).
-                        const int g1 = std::min(avail_g, chord_base.green);
-                        const int o1 = std::min(avail_o, x * cpips);
-                        const int g2 = std::min(avail_g - g1, x * cpips - o1);
+                        // W1-9: the X part first takes the CR 601.2f discount both worlds apply to an X cast
+                        // (XCastGenericDiscount: a reducer's excess over the printed generic -- Semblance Anvil on
+                        // Whir's X -- plus Hinata's), so the bodies tap only against the generic that is left.
+                        // 0 without a reducer: Chord of Calling / Green Sun's Zenith (printed generic 0, so
+                        // gen_room == x * cpips as before) are byte-identical.
                         ManaCost c  = chord_base;
                         c.generic  += x * cpips;
-                        ApplyConvokeReduction(c, g1 + g2, o1);
+                        if (x > 0) { c.generic = std::max(0, c.generic - XCastGenericDiscount(def, state, x, -1)); }
+                        const int gen_room = c.generic;   // (the executor discounts only a chosen_x > 0 cast)
+                        const int g1 = std::min(avail_g, chord_base.green);
+                        const int o1 = std::min(avail_o, gen_room);
+                        const int g2 = std::min(avail_g - g1, gen_room - o1);
+                        ApplyConvokeReduction(c, g1 + g2, o1, ConvokePipColor(def));
                         if (c.ManaValue() > pool_total) { continue; }   // unpayable even now
                         Action a;
                         a.kind           = Action::Kind::CastFromHand;
@@ -48624,12 +48641,14 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     {
                         for (int x = 0; x <= 20; ++x)
                         {
-                            const int g1 = std::min(fg, chord_base.green);
-                            const int o1 = std::min(fo, x * cpips);
-                            const int g2 = std::min(fg - g1, x * cpips - o1);
                             ManaCost c  = chord_base;
                             c.generic  += x * cpips;
-                            ApplyConvokeReduction(c, g1 + g2, o1);
+                            if (x > 0) { c.generic = std::max(0, c.generic - XCastGenericDiscount(def, state, x, -1)); }
+                            const int gen_room = c.generic;   // W1-9: as in the arms above
+                            const int g1 = std::min(fg, chord_base.green);
+                            const int o1 = std::min(fo, gen_room);
+                            const int g2 = std::min(fg - g1, gen_room - o1);
+                            ApplyConvokeReduction(c, g1 + g2, o1, ConvokePipColor(def));
                             if (c.ManaValue() > pool_total) { break; }   // nondecreasing in X
                             Action a;
                             a.kind           = Action::Kind::CastFromHand;
@@ -70803,7 +70822,7 @@ bool TurnSolver::HumanLandManaMayBeUsed(const GameState& state, const Plan& plan
             // Supply this check does not model: a free mana source in hand, a convoke cast.
             if (printed.ManaValue() == 0 && !printed.has_x && (d->params.mana_rock || !d->params.produces.empty()))
             { return true; }
-            if (d->params.convoke && printed.ManaValue() > 0) { return true; }
+            if ((d->params.convoke || d->params.improvise) && printed.ManaValue() > 0) { return true; }   // W1-9: improvise
             if (payable(EffectiveSpellCost(*d, hyp), d->card.IsCreature(), nullptr)) { return true; }
         }
         for (const auto& [key, pc] : d->param_mana_costs)

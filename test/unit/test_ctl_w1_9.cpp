@@ -524,3 +524,107 @@ TEST_CASE("W1-9 E40: Chord of Calling / Green Sun's Zenith still fan exactly the
         CHECK(pins.count("Mystical Teachings") == 0);
     }
 }
+
+// ================================================================================================================
+// Whir of Invention: E40 (an artifact X put-tutor) + IMPROVISE
+// ================================================================================================================
+
+TEST_CASE("W1-9 E40: Whir of Invention fans the library's ARTIFACTS (never its creatures), X = the target's MV")
+{
+    // Before E40 the Chord branch hard-coded IsCreature(): Whir fanned Llanowar Elves (which the resolution's artifact
+    // filter then refused to put) and never the Anvil.
+    GameState s = BaseW19();
+    for (int k = 0; k < 6; ++k) { PutW19(s, "Island", 20 + k); }
+    Player& me = s.players[0];
+    me.library.push_back(CardW19("Llanowar Elves", 60));
+    me.library.push_back(CardW19("Semblance Anvil", 62));
+    me.library.push_back(CardW19("Mystical Teachings", 63));
+    me.hand.push_back(CardW19("Whir of Invention", 40));
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+    const std::set<std::string> pins = PinsOfW19(plans, "Whir of Invention");
+    CHECK(pins.count("Semblance Anvil") == 1);
+    CHECK(pins.count("Llanowar Elves") == 0);
+    CHECK(pins.count("Mystical Teachings") == 0);
+    const std::optional<TurnSolver::Plan> hit = PlanWithPinW19(plans, "Whir of Invention", "Semblance Anvil");
+    REQUIRE(hit.has_value());
+    CHECK(hit->actions.front().chosen_x == 3);
+    CHECK(hit->actions.front().cost.ManaValue() == 6);   // {3}{U}{U}{U}: no artifact on board to improvise
+    // Both worlds put the Anvil and shuffle the Whir away.
+    W19Worlds w;
+    w.Run(s, *hit);
+    w.Check([](const GameState& g) {
+        CHECK(CountNamedW19(g, "Semblance Anvil", 0) == 1);
+        CHECK_FALSE(InZoneW19(g.players[0].library, 62));
+        CHECK(InZoneW19(g.players[0].graveyard, 40));
+    });
+}
+
+TEST_CASE("W1-9 improvise: the bodies are untapped artifacts; a live mana rock and a non-artifact creature are not")
+{
+    GameState s = BaseW19();
+    PutW19(s, "Semblance Anvil", 10);
+    PutW19(s, "Mind Stone", 11);         // a live mana ability: excluded by dominance
+    PutW19(s, "Hollow One", 12);         // an artifact creature that could attack: the would-attack class
+    PutW19(s, "Llanowar Elves", 13);     // a creature, not an artifact
+    PutW19(s, "Semblance Anvil", 14, 0, /*tapped=*/true);
+    const ConvokeRules r = ConvokeRulesFor(DefW19("Whir of Invention"), false);
+    CHECK(r.artifacts);
+    const ConvokeClasses cc = ClassifyConvokeBodiesEx(s, 0, r);
+    CHECK(cc.free_green.empty());
+    CHECK(cc.atk_green.empty());
+    CHECK(cc.free_other == std::vector<int>{ 10 });
+    CHECK(cc.atk_other == std::vector<int>{ 12 });
+    // After combat an artifact creature can no longer attack: every body is free.
+    const ConvokeClasses post = ClassifyConvokeBodiesEx(s, 0, ConvokeRulesFor(DefW19("Whir of Invention"), true));
+    CHECK(post.free_other == std::vector<int>{ 10, 12 });
+    // Convoke's classifications are unchanged (Chord: the creatures, not the artifacts).
+    const ConvokeClasses chord = ClassifyConvokeBodies(s, 0);
+    CHECK(std::find(chord.free_other.begin(), chord.free_other.end(), 10) == chord.free_other.end());
+}
+
+TEST_CASE("W1-9 improvise: the imprinted Anvil discounts Whir's X AND pays {1} tapped -> Whir for an Anvil is {U}{U}{U}")
+{
+    // CR 601.2f: the Anvil's {2} comes off X (the printed generic is 0); improvise then taps the Anvil itself for the
+    // remaining {1} (its reduction is static, so it still applies while tapped). Both worlds tap it AT THE CAST.
+    GameState s = BaseW19();
+    for (int k = 0; k < 3; ++k) { PutW19(s, "Island", 20 + k); }
+    Permanent& anvil = PutW19(s, "Semblance Anvil", 10);
+    anvil.lens_imprinted_land = DefW19("Lightning Bolt").card.m_name;
+    s.players[0].library.push_back(CardW19("Semblance Anvil", 62));
+    s.players[0].hand.push_back(CardW19("Whir of Invention", 40));
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+    const std::optional<TurnSolver::Plan> hit = PlanWithPinW19(plans, "Whir of Invention", "Semblance Anvil");
+    REQUIRE(hit.has_value());   // fails without improvise or without the X discount: 3 Islands cannot pay {1}{U}{U}{U}
+    const Action& a = hit->actions.front();
+    CHECK(a.convoke_green == 0);
+    CHECK(a.convoke_other == 1);
+    CHECK(a.cost.ManaValue() == 3);
+    CHECK(a.cost.blue == 3);
+    W19Worlds w;
+    w.Run(s, *hit);
+    w.Check([](const GameState& g) {
+        CHECK(CountNamedW19(g, "Semblance Anvil", 0) == 2);
+        CHECK(InZoneW19(g.players[0].graveyard, 40));
+        const Permanent* old = nullptr;
+        for (const Permanent& p : g.battlefield) { if (p.card.m_number == 10) { old = &p; } }
+        REQUIRE(old != nullptr);
+        CHECK(old->tapped);        // improvised
+    });
+}
+
+TEST_CASE("W1-9 improvise never pays a coloured pip: three blank Anvils + two Islands cannot cast Whir for an Anvil")
+{
+    GameState s = BaseW19();
+    for (int k = 0; k < 2; ++k) { PutW19(s, "Island", 20 + k); }
+    for (int k = 0; k < 3; ++k) { PutW19(s, "Semblance Anvil", 10 + k); }   // blank: no imprint, no discount
+    s.players[0].library.push_back(CardW19("Semblance Anvil", 62));
+    s.players[0].hand.push_back(CardW19("Whir of Invention", 40));
+    CHECK(PinsOfW19(TurnSolver::EnumerateMainPlans(s, true), "Whir of Invention").empty());
+    // A third Island pays the {U}{U}{U}; the three Anvils pay X = 3.
+    PutW19(s, "Island", 22);
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+    const std::optional<TurnSolver::Plan> hit = PlanWithPinW19(plans, "Whir of Invention", "Semblance Anvil");
+    REQUIRE(hit.has_value());
+    CHECK(hit->actions.front().convoke_other == 3);
+    CHECK(hit->actions.front().cost.ManaValue() == 3);
+}
