@@ -1005,7 +1005,7 @@ int FovPitch(RespCtx& r, const GameState& st, const std::vector<int>& cands);
 int OwnerPick(const RespCtx& r, const GameState& st, const duelresp::OwnerChoice& c);
 std::vector<int> PitchKey(const GameState& st, const std::vector<int>& cands);
 long long PitchRes(const GameState& g);
-RespCtx::OwnerPay FovCostOp(RespCtx& r, int card, bool pitched);
+RespCtx::OwnerPay FovCostOp(RespCtx& r, int card, bool pitched, int preset_pitch = 0);
 std::vector<int> PitchCandidates(const GameState& st, const std::vector<int>& exclude, Color color = Color::Green);
 GameState PaidOwnerState(RespCtx& r);
 
@@ -1143,14 +1143,14 @@ bool WindowXLibSync(RespCtx& r, GameState& s, const std::vector<int>& lib0, cons
 // CR 601.2h; nothing is destroyed), X's answer is paid and resolves in X's real state, and its part in Y's state (a
 // Remand's return to Y's hand) is queued with Y's other window actions.
 void CastFov(GameState& s, RespCtx& r, const FovSearchResult& fr, bool pitched, int window,
-             const duelresp::Option* answer = nullptr)
+             const duelresp::Option* answer = nullptr, int preset_pitch = 0)
 {
     const std::vector<int>& targets = fr.cands[static_cast<std::size_t>(fr.best)];
     const int card = r.fov.back();
     const std::string names = NamesOf(s, targets);
     // The Force's card, pitch or mana leaves Y's resources at this window, before any counter's
     // cost and before a later Wave exile. `ApplyResponses` replays this ordered owner operation.
-    r.owner_ops.push_back(FovCostOp(r, card, pitched));
+    r.owner_ops.push_back(FovCostOp(r, card, pitched, preset_pitch));
     r.owner_ops_at.push_back(r.wave_ex.size());
     if (answer == nullptr)
     {
@@ -1587,13 +1587,40 @@ std::vector<int> HumanFovTargets(HumanSide& h, const GameState& s, const std::ve
 }
 
 // Cast the human's Force of Vigor (the search's CastFov, on a one-candidate result).
-void CastHumanFov(GameState& s, RespCtx& r, const std::vector<int>& targets, bool pitched, int window)
+// THE PITCH IS CHOSEN AT THE CAST (sweep 2, EE N3): a pitched Force's green card is part of its cost (CR 601.2h), so the
+// human picks it here, right after the targets, from Y's hand as it stands at this window (PaidOwnerState: every earlier
+// cost of the turn replayed, the Forces being cast excluded). The pick rides in the Force's cost operation (FovCostOp's
+// preset), which ApplyResponses replays on Y's thread in both routes; it used to be asked there, after X's half ended.
+void CastHumanFov(HumanSide& h, GameState& s, RespCtx& r, const std::vector<int>& targets, bool pitched, int window)
 {
     FovSearchResult fr;
     fr.cands = { {}, targets };
     fr.best = 1;
     ++r.fov_windows;
-    CastFov(s, r, fr, pitched, window);
+    int preset = 0;
+    if (pitched && !r.fov.empty())
+    {
+        const GameState paid = PaidOwnerState(r);
+        std::vector<int> casting{ r.fov.back() };
+        for (const RespCtx::Fov& f : r.fov_cast) { casting.push_back(f.card); }
+        const std::vector<int> cands = PitchCandidates(paid, casting);
+        if (cands.size() == 1) { preset = cands[0]; }
+        else if (cands.size() > 1)
+        {
+            HumanAsk a;
+            a.type = "duel_fov_pitch";
+            a.active = &s;
+            a.prompt = "Force of Vigor: exile which green card from your hand?";
+            for (int n : cands)
+            {
+                std::string nm = std::to_string(n);
+                for (const Card& c : paid.players[0].hand) { if (c.m_number == n) { nm = c.m_name.str(); break; } }
+                a.options.push_back(HumanOption{ "Exile " + nm, { n } });
+            }
+            preset = cands[static_cast<std::size_t>(std::clamp(h.Ask(a), 0, static_cast<int>(cands.size()) - 1))];
+        }
+    }
+    CastFov(s, r, fr, pitched, window, nullptr, preset);
 }
 
 // The human's Parallax Wave exiles at the attacker's declare-attackers step: one attacker per fade counter, "done"
@@ -1753,7 +1780,7 @@ bool CombatResponse(GameState& s, std::vector<int>& atk_idx, int exalted_bonus, 
             const std::vector<int> t = HumanFovTargets(*human, s, hclasses, 1, pitched);
             if (!t.empty())
             {
-                CastHumanFov(s, *r, t, pitched, 1);
+                CastHumanFov(*human, s, *r, t, pitched, 1);
                 RebuildAttackers(s, nums, declared_n, atk_idx, declared_n);
                 changed = true;
                 if (atk_idx.empty()) { return true; }
@@ -2007,7 +2034,7 @@ bool CycleResponse(GameState& s, const CardDefinition& cycled)
     {
         const std::vector<int> t = HumanFovTargets(*human, s, classes, 0, pitched);
         if (t.empty()) { return false; }
-        CastHumanFov(s, *r, t, pitched, 0);
+        CastHumanFov(*human, s, *r, t, pitched, 0);
         return true;
     }
     const std::uint64_t seed = r->seed ^ (static_cast<std::uint64_t>(s.turn_number) * 0x9E3779B97F4A7C15ull)
@@ -2050,7 +2077,7 @@ bool EndStepResponse(GameState& s)
     {
         const std::vector<int> t = HumanFovTargets(*human, s, classes, 2, pitched);
         if (t.empty()) { return false; }
-        CastHumanFov(s, *r, t, pitched, 2);
+        CastHumanFov(*human, s, *r, t, pitched, 2);
         return true;
     }
     const int resume = FovResumeAfter(s);
@@ -2131,9 +2158,9 @@ std::vector<int> PitchCandidates(const GameState& st, const std::vector<int>& ex
 // countered it. The older Force windows keep their searched pitch choice, evaluated on the owner
 // state as it stands at this operation. `fov_cast` names every Force reserved by those windows;
 // none of those cards may be pitched to pay another one.
-RespCtx::OwnerPay FovCostOp(RespCtx& r, int card, bool pitched)
+RespCtx::OwnerPay FovCostOp(RespCtx& r, int card, bool pitched, int preset_pitch)
 {
-    return [&r, card, pitched](GameState& st, const RespCtx::PitchChoice& choose_pitch)
+    return [&r, card, pitched, preset_pitch](GameState& st, const RespCtx::PitchChoice& choose_pitch)
     {
         Player& me = st.players[0];
         auto take = [&](int num, std::vector<Card>& to) -> const Card*
@@ -2173,7 +2200,13 @@ RespCtx::OwnerPay FovCostOp(RespCtx& r, int card, bool pitched)
         std::vector<int> casting;
         for (const RespCtx::Fov& f : r.fov_cast) { casting.push_back(f.card); }
         const std::vector<int> cands = PitchCandidates(st, casting);
-        const int pick = cands.empty() ? 0 : (cands.size() == 1 ? cands[0] : choose_pitch(st, cands));
+        // A human's pick made at the cast (CastHumanFov) stands while that card is still in hand and not a Force being
+        // cast; otherwise the choice falls back to `choose_pitch` as before.
+        const bool preset_ok = preset_pitch != 0
+            && std::find(casting.begin(), casting.end(), preset_pitch) == casting.end()
+            && std::any_of(me.hand.begin(), me.hand.end(), [preset_pitch](const Card& c) { return c.m_number == preset_pitch; });
+        const int pick = preset_ok ? preset_pitch
+                       : (cands.empty() ? 0 : (cands.size() == 1 ? cands[0] : choose_pitch(st, cands)));
         std::vector<Card> ex;
         if (pick == 0 || take(pick, ex) == nullptr) { return; }
         if (r.log)
@@ -6647,7 +6680,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 {
                     if (Y.cfg->human != nullptr && !cands.empty())
                     {
-                        // A human responder pitches the green card of its choice (no pass: the cast is committed).
+                        // A human responder pitches the green card of its choice (no pass: the cast is committed). Normally
+                        // asked at the cast (CastHumanFov's preset); this is the fallback when that card has left the hand.
                         HumanAsk a;
                         a.type = "duel_fov_pitch";
                         // The pitch's colour is the candidates' (every candidate shares it): Force of Vigor's green,
