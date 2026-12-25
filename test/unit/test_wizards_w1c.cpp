@@ -119,10 +119,16 @@ std::vector<Action> SeedsOf(const std::vector<Action>& acts, const std::string& 
     { if (IsCycleSeed(a) && a.card_name.str() == name) { out.push_back(a); } }
     return out;
 }
+// One action, and NOTHING after it: every breakpoint the action opens (Boomerang returning a castable creature to hand,
+// a cycle's draw, a typecycled find) continues with "cast nothing" (kBpEmptyChoice at every site). An unpinned plan
+// (bp_choice -1) takes the greedy continuation there, as a playout does -- it re-casts the bounced AEthermage or plays
+// the found Island with the open land drop, which is not what these cases measure.
 TurnSolver::Plan OnePlan(const Action& a)
 {
     TurnSolver::Plan p;
     p.land_decided = true;
+    p.bp_choice    = TurnSolver::kBpEmptyChoice;
+    p.bp_all       = true;
     p.actions.push_back(a);
     return p;
 }
@@ -494,4 +500,33 @@ TEST_CASE("W1-1 E7(b): the provider's dig gate restricts the searched seed (defa
         TurnSolver::ApplyPlan(g, p, true);
         CHECK(InGy(g, 50));
     }
+}
+
+// THE INSTANCE-FAN PRICE (TurnSolver.cpp AppendRaggaInstanceVariants; 2026-12-25, the seat-B Wizards vs Stompy duel
+// blowup). Raggadragga / Hullbreaker / Aether Channeler per-instance target digits: one list's clones past the free
+// allowance (4,096) are priced one decision unit each and admitted while the budget lasts; no budget = every tuple.
+std::size_t RaggaInstanceFanForTest(const GameState& state, long long w, int instances, std::size_t prefill,
+                                    SearchBudget* budget);   // TurnSolver.cpp
+
+TEST_CASE("W1-1 instance fan: past the free allowance clones are priced; unlimited emits every tuple")
+{
+    const GameState s = WBoard();
+    // Two instances over width 9: every tuple but the base plan's (all zero) -- 80 clones.
+    CHECK(RaggaInstanceFanForTest(s, 9, 2, 0, nullptr) == 80);
+    // Under the allowance the budget is never read, even a spent one: byte-identical to before.
+    SearchBudget spent(1);
+    spent.Consume(5);
+    CHECK(RaggaInstanceFanForTest(s, 9, 2, 0, &spent) == 80);
+    // Past it: no budget / an Unlimited one -> all of them (the price is never read: completeness at unlimited).
+    CHECK(RaggaInstanceFanForTest(s, 9, 2, 4096, nullptr) == 80);
+    SearchBudget unlimited;
+    CHECK(RaggaInstanceFanForTest(s, 9, 2, 4096, &unlimited) == 80);
+    // ...a large budget admits all, one unit each (monotone in budget)...
+    SearchBudget big(1LL << 40);
+    CHECK(RaggaInstanceFanForTest(s, 9, 2, 4096, &big) == 80);
+    CHECK(big.Used() == 80);
+    // ...a small one admits what it can pay for, a spent one none.
+    SearchBudget ten(10);
+    CHECK(RaggaInstanceFanForTest(s, 9, 2, 4096, &ten) == 10);
+    CHECK(RaggaInstanceFanForTest(s, 9, 2, 4096, &spent) == 0);
 }

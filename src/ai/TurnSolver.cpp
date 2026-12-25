@@ -6435,10 +6435,28 @@ static long long BounceTriggerAxisWidth(const GameState& state, const TurnSolver
     return 1 + own + added + (modal ? vial_added : 0) + (modal && prov.SearchesOpposingEtbTargets() ? opp : 0);
 }
 
-static void AppendRaggaInstanceVariants(const GameState& state, const TurnSolver::Plan& p, long long w, int instances,
-                                        std::vector<TurnSolver::Plan>& extra)
+// THE FAN PRICE (W1-1, 2026-12-25). The fan is EAGER: every base plan with an instance clones itself into prod(w) - 1
+// variants, and nothing bounded the total. Aether Channeler's bounce mode (W1-1 B) makes it reachable on ordinary turns:
+// four Channelers (cast and Vial-put, the ETB CHOICE AXIS pinning the bounce mode, a Naban doubling the trigger) put two
+// or three MANDATORY instances into thousands of base plans of one breakpoint-continuation list, and in the duel each
+// instance's width also counts the opponent's nonland permanents (w 8-14). Measured (the W1 Wizards probe vs Stompy
+// Surprise, seat B, inside Stompy's forecast of the Wizards turn): ~4,700 such fans in one decision, ~1.3 GB of Plan
+// objects in one `extra` list and 5.6 GB RSS before the first candidate was scored (12.7 GB with two such games).
+// So in one list, every clone past kInstanceFanFreeClones is PRICED one decision unit (unitsite::kPlanPrice, the
+// materialised-variant price -- the Q3 ETB-pin fan's and PlanListPricePer's unit) and admitted while the decision
+// budget lasts; the base plan itself always stays. With no decision budget (`--budget-ms 0`, or no decision frame:
+// the viewer, the executor's committed apply) the price is never read and every tuple is emitted as before -- the
+// completeness rule (CLAUDE.md "A BUDGET MAY RE-PRICE WORK, IT MAY NOT MAKE A LINE UNFINDABLE"; the
+// MTG_EQUIP_ROUTE_NODE_UNITS shape: inert at unlimited, monotone in budget below it). A list under the allowance is
+// untouched, so Raggadragga / Hullbreaker boards that never reach it play byte-identically.
+// DISCLOSED / OWED: at an unlimited budget such a board still materialises the whole fan (a b0 Wizards duel can run out of
+// memory there); the fix for that is holding these clones in the lazy clone layout (PbLazyLayout), as the Ulamog fan is.
+constexpr std::size_t kInstanceFanFreeClones = 4096;
+static void AppendRaggaInstanceVariantsWith(const GameState& state, const TurnSolver::Plan& p, long long w, int instances,
+                                            std::vector<TurnSolver::Plan>& extra, SearchBudget* price)
 {
     if (w <= 1 || instances <= 0) { return; }
+    const bool priced = price != nullptr && !price->Unlimited();
     int b = 1;
     while ((1LL << b) < w) { ++b; }
     const int m = std::max(1, std::min(instances, kUntapPumpPayloadBits / b));
@@ -6468,6 +6486,11 @@ static void AppendRaggaInstanceVariants(const GameState& state, const TurnSolver
         const int k = UntapPumpRankPack(d, b);
         if (k != inh_k)
         {
+            if (priced && extra.size() >= kInstanceFanFreeClones)
+            {
+                if (price->Exhausted() || price->Overrun()) { return; }
+                ConsumeAt(price, unitsite::kPlanPrice);
+            }
             TurnSolver::Plan v = p;
             v.cast_trigger_target_choice = k;
             extra.push_back(std::move(v));
@@ -6476,6 +6499,20 @@ static void AppendRaggaInstanceVariants(const GameState& state, const TurnSolver
         while (j < d.size() && ++d[j] >= w) { d[j] = 0; ++j; }
         if (j == d.size()) { break; }
     }
+}
+static void AppendRaggaInstanceVariants(const GameState& state, const TurnSolver::Plan& p, long long w, int instances,
+                                        std::vector<TurnSolver::Plan>& extra)
+{
+    AppendRaggaInstanceVariantsWith(state, p, w, instances, extra, g_decision_budget);
+}
+// Test hook (test_wizards_w1c.cpp declares it; no header): the clones one base plan adds to a list already holding
+// `prefill` clones, under `budget` (nullptr = no decision budget).
+std::size_t RaggaInstanceFanForTest(const GameState& state, long long w, int instances, std::size_t prefill,
+                                    SearchBudget* budget)
+{
+    std::vector<TurnSolver::Plan> extra(prefill);
+    AppendRaggaInstanceVariantsWith(state, TurnSolver::Plan{}, w, instances, extra, budget);
+    return extra.size() - prefill;
 }
 
 static bool BpSiteAddedMana(const GameState& state)
