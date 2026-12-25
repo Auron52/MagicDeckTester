@@ -45089,6 +45089,29 @@ std::vector<std::pair<std::string, int>> TurnSolver::CallTerastodonMenu(
     const GameState& state, int controller, const CardDefinition& def)
 { return TerastodonTriggerMenu(state, controller, def); }
 
+// THE COPY-TARGET MENU OF AN ENTER-AS-COPY ENTRANT (Phantasmal Image, Sakashima's Protege): the card m_number of
+// every battlefield permanent the copy may become -- any creature (Image), or any permanent that entered this turn
+// (Protege) -- after the provider's CopyCreatureCandidates, which may only ORDER or RESTRICT it. ONE menu for both
+// routes onto the battlefield: the hand CAST and the Aether Vial PUT each emit one variant per entry (riding
+// Action::enchant_target) plus an explicit DECLINE (-1), beside the unpinned base (0). The Vial put used to take
+// ChooseCopyEntrantIndex(..., 0, ...) -- the provider's front candidate -- at every depth, a greedy pick inside the
+// search window (duel Claude-play sweep 2, Merfolk N2: a Vial'd Image copied Master of the Pearl Trident while a
+// copy of the opponent's Craterhoof Behemoth won on the spot).
+static std::vector<int> CopyEntrantVariantTargets(const GameState& state, const CardDefinition& def)
+{
+    std::vector<int> copy_targets;
+    for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
+    {
+        if (def.params.enter_as_copy_of_creature)
+        { if (!state.battlefield[bi].card.IsCreature()) { continue; } }
+        else if (!state.battlefield[bi].entered_this_turn) { continue; }
+        copy_targets.push_back(state.battlefield[bi].card.m_number);
+    }
+    if (def.params.enter_as_copy_of_creature && state.m_provider)
+    { state.m_provider->CopyCreatureCandidates(state, def, copy_targets); }
+    return copy_targets;
+}
+
 static std::vector<Action> CollectActions(const GameState& state, bool is_pre_combat)
 {
     CollectMemoScope collect_memo_scope(state);   // per-call memo for the emission helpers (CollectMemo)
@@ -48019,16 +48042,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         // distinct (lossless -- core invariant).
         if (def.params.enter_as_copy_of_entrant || def.params.enter_as_copy_of_creature)
         {
-            std::vector<int> copy_targets;
-            for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
-            {
-                if (def.params.enter_as_copy_of_creature)
-                { if (!state.battlefield[bi].card.IsCreature()) { continue; } }
-                else if (!state.battlefield[bi].entered_this_turn) { continue; }
-                copy_targets.push_back(state.battlefield[bi].card.m_number);
-            }
-            if (def.params.enter_as_copy_of_creature && state.m_provider)
-            { state.m_provider->CopyCreatureCandidates(state, def, copy_targets); }
+            const std::vector<int> copy_targets = CopyEntrantVariantTargets(state, def);
             for (int target_number : copy_targets)
             {
                 Action a;
@@ -50059,6 +50073,23 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 // ahead of the casts its Treasure funds exactly as it would a cast Captain.
                 if (copt->params.etb_creates_treasures > 0 && EtbTreasureSpendOn())
                 { a.rock_mana.wild += copt->params.etb_creates_treasures; }
+                // WHICH permanent a Vial-put Image / Protege copies is a SEARCH decision, exactly as for its hand
+                // cast (CopyEntrantVariantTargets): one put per copy target plus the DECLINE (-1), all sharing
+                // hand_index (mutually exclusive), each pinning enchant_target, beside the unpinned base below (0:
+                // the apply-time pick, which also reaches a creature entering earlier in the same plan). #CP in both
+                // signatures and the Vial same-card collapse keep every variant distinct. Gated on the params.
+                if (copt->params.enter_as_copy_of_entrant || copt->params.enter_as_copy_of_creature)
+                {
+                    for (int target_number : CopyEntrantVariantTargets(state, *copt))
+                    {
+                        Action v = a;
+                        v.enchant_target = target_number;
+                        actions.push_back(std::move(v));
+                    }
+                    Action d = a;
+                    d.enchant_target = -1;   // decline: enter as the printed card
+                    actions.push_back(std::move(d));
+                }
                 actions.push_back(std::move(a));
             }
         }
@@ -69980,7 +70011,8 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
             for (int existing : groups[gi])
             {
                 if (cands[existing].kind == Action::Kind::ActivateVial
-                    && cands[existing].tutor_target == cands[j].tutor_target) { has_vial = true; break; }   // White Orchid pins stay distinct
+                    && cands[existing].tutor_target == cands[j].tutor_target   // White Orchid pins stay distinct
+                    && cands[existing].enchant_target == cands[j].enchant_target) { has_vial = true; break; }   // ...and Image copy targets
             }
             if (has_vial) { continue; }
         }
@@ -79039,7 +79071,9 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
     }
 
     // Deploy creatures via Aether Vial before casting spells so lord effects are live.
-    auto apply_vial = [&](const std::string& name, const std::string& etb_pin = std::string())
+    // copy_target: a Vial-put Image / Protege's searched copy source (Action::enchant_target -- a card m_number,
+    // -1 = decline, 0 = the apply-time pick), the cast route's carrier.
+    auto apply_vial = [&](const std::string& name, const std::string& etb_pin = std::string(), int copy_target = 0)
     {
         // A put rides the cast sequence now, so a PARTITION truncation (bp_truncate) ends it like a
         // cast: the continuation already decided the rest (AIEngine::TakeTurn breaks its loop).
@@ -79067,10 +79101,13 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             perm.owner_index       = state.active_player_index;
             perm.entered_this_turn = true;
             // Lockstep with AIEngine's Vial put: the copy replacement applies to
-            // a put as well as to a cast, before the new permanent enters.
+            // a put as well as to a cast, before the new permanent enters. The SEARCHED pick rides
+            // copy_target (the plan's ActivateVial variant), never a fixed heuristic index.
+            int copied_number = -1;   // what the put became (the recorded continuation put replays it)
             if (copt->params.enter_as_copy_of_entrant || copt->params.enter_as_copy_of_creature)
             {
-                const int src_bi = ChooseCopyEntrantIndex(state, state.active_player_index, 0, *copt);
+                const int src_bi = ChooseCopyEntrantIndex(state, state.active_player_index, copy_target, *copt);
+                if (src_bi >= 0) { copied_number = state.battlefield[src_bi].card.m_number; }
                 if (src_bi >= 0)
                 {
                     perm.card          = CopiableCardOf(state.battlefield[src_bi]);   // printed card (duel projection too)
@@ -79137,6 +79174,9 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 rec.kind      = Action::Kind::ActivateVial;
                 rec.card_name = name;
                 if (copt->params.etb_destroy_nonbasic_land_optional) { rec.tutor_target = etb_pin; }
+                // The copy the put RESOLVED to (or -1, entered as itself), so the executor's replay makes the same one.
+                if (copt->params.enter_as_copy_of_entrant || copt->params.enter_as_copy_of_creature)
+                { rec.enchant_target = copied_number; }
                 sink_stack.back()->push_back(rec);
             }
             return;
@@ -84434,7 +84474,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                         line_order_trace("vial", a);
                         karoo_pre_hook(a);
                         const bool tb = bp_truncate;
-                        apply_vial(a.card_name, a.tutor_target.str());
+                        apply_vial(a.card_name, a.tutor_target.str(), a.enchant_target);
                         fire_unlock();
                         slot_hook(a, tb);
                     }
@@ -84555,7 +84595,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     line_order_trace("vial", a);
                     karoo_pre_hook(a);
                     const bool tb = bp_truncate;
-                    apply_vial(a.card_name, a.tutor_target.str());
+                    apply_vial(a.card_name, a.tutor_target.str(), a.enchant_target);
                     fire_unlock();
                     slot_hook(a, tb);
                 }
@@ -84817,7 +84857,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     line_order_trace(is_put(a) ? "vial" : a.sacrifice_land ? "sacland" : "cast", a);
                     karoo_pre_hook(a);
                     const bool tb = bp_truncate;
-                    if (is_put(a)) { apply_vial(a.card_name, a.tutor_target.str()); fire_unlock(); slot_hook(a, tb); continue; }
+                    if (is_put(a)) { apply_vial(a.card_name, a.tutor_target.str(), a.enchant_target); fire_unlock(); slot_hook(a, tb); continue; }
                     const int dbg_before = dbg_count(a);
                     // BREAKPOINT LEFTOVERS (see lo_pending): this list's remaining casts.
                     {
@@ -84883,7 +84923,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     line_order_trace(is_put(a) ? "vial" : a.sacrifice_land ? "sacland" : "cast", a);
                     karoo_pre_hook(a);
                     const bool tb = bp_truncate;
-                    if (is_put(a)) { apply_vial(a.card_name, a.tutor_target.str()); fire_unlock(); slot_hook(a, tb); continue; }
+                    if (is_put(a)) { apply_vial(a.card_name, a.tutor_target.str(), a.enchant_target); fire_unlock(); slot_hook(a, tb); continue; }
                     if (a.sacrifice_land) { spec_hoisted_sac.insert(static_cast<size_t>(i)); }   // cast here, not in the trailing pass
                     cast_riders = CastRiders::Of(a); apply_one(a.card_name, a.sacrifice_land, false, 0, a.alt_cost, a.alt_lifegain, a.tutor_target, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
                     fire_unlock();
@@ -90322,6 +90362,10 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 // White Orchid Phantom's own-land pin rides a Vial put too (gated on the param).
                 const CardDefinition* vd = act.def ? act.def : CardDatabase::Instance().LookupInterned(act.card_name);
                 if (vd && vd->params.etb_destroy_nonbasic_land_optional) { w.Put("#WO"); w.Put(act.tutor_target); }
+                // A Vial-put Image / Protege's copy target or decline (the cast's #CP; 0 = the apply-time pick).
+                if (vd && (vd->params.enter_as_copy_of_creature || vd->params.enter_as_copy_of_entrant)
+                    && act.enchant_target != 0)
+                { w.Put("#CP"); w.Int(act.enchant_target); }
                 w.End(); break;
             }
             case Action::Kind::CastFromHand:
@@ -91992,7 +92036,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             for (int existing : groups[gi])
             {
                 if (cands[existing].kind == Action::Kind::ActivateVial
-                    && cands[existing].tutor_target == cands[j].tutor_target) { has_vial = true; break; }   // White Orchid pins stay distinct
+                    && cands[existing].tutor_target == cands[j].tutor_target   // White Orchid pins stay distinct
+                    && cands[existing].enchant_target == cands[j].enchant_target) { has_vial = true; break; }   // ...and Image copy targets
             }
             if (has_vial) { continue; }
         }
@@ -96022,6 +96067,10 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                     const CardDefinition* vd = act.def ? act.def : CardDatabase::Instance().LookupInterned(act.card_name);
                     if (vd && vd->params.etb_destroy_nonbasic_land_optional)
                     { v.push_back(act.card_name.str() + "#WO" + act.tutor_target.str()); }
+                    // A Vial-put Image / Protege's copy target or decline (#CP, the cast's key; 0 = apply-time pick).
+                    else if (vd && (vd->params.enter_as_copy_of_creature || vd->params.enter_as_copy_of_entrant)
+                             && act.enchant_target != 0)
+                    { v.push_back(act.card_name.str() + "#CP" + std::to_string(act.enchant_target)); }
                     else { v.push_back(act.card_name); }
                     break;
                 }
