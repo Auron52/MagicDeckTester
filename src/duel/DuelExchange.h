@@ -71,7 +71,10 @@ inline OptPtr Ref(const Option& o) { return OptPtr(std::shared_ptr<void>(), &o);
 
 // ---- THE LIMITS ------------------------------------------------------------------------------------------------------
 // `cap` is a constructor argument of the exchange, used by the gate and the units (3.10). It is NOT a manifest key or a
-// lever: the play default is Cap2 until R5, which uncaps and deletes the cap-2 path ("delete, don't lever").
+// lever. W3-R45 / R5: play is uncapped for engine sides, with depth waves (SetMaxActs, a price inert at unlimited budget).
+// Cap2 remains ONLY for a window with a HUMAN side, whose deeper nodes have no prompt until R9 wires duel_priority
+// (tools/play/DECISIONS.md, the R3 deferral) -- a stated deferral, deleted with R9; the cap-2 identity leftovers (the
+// one-level window's dummy pass row, its "answer only when it beats that row's worst score") are deleted.
 struct Limits
 {
     int max_acts = 2;            // acts per exchange
@@ -259,6 +262,13 @@ public:
     // The number of leaves of the subtree at `n` (no scoring): the decision's price count (FovForecastMs' fc_n). Cap 2:
     // every leaf (today's count); uncapped: distinct leaves after transposition (3.6 "two passes per decision").
     int CountLeaves(const GameState& x, const GameState* y, const Node& n);
+    // W3-R45 / R5: every leaf of the subtree, transpositions included (the wave admission's growth test: a level that
+    // admits any act strictly adds leaves to this count, so an unchanged count means the tree has nothing deeper).
+    int CountLeavesAll(const GameState& x, const GameState* y, const Node& n);
+    // W3-R45 / R5: THE DEPTH WAVE (3.8, a PRICE): the acts admitted per exchange from now on (Limits::max_acts). A node
+    // whose acts reached it offers only pass (the horizon policy, "both pass from here"), and its choice nodes stay
+    // admitted (they sit in the wave of the act that opened them). INT_MAX = every wave (an unlimited budget).
+    void SetMaxActs(int k) { lim_.max_acts = k; }
     // The real path from `n`: at each decision node take the next of `decisions` (an index into Cands; candidate 0 when
     // they run out), forced nodes as they come, until a leaf. Applied in place.
     void Follow(GameState& x, GameState* y, Node& n, const std::vector<int>& decisions);

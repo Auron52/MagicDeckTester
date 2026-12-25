@@ -3946,11 +3946,205 @@ void ChainCopyBacks(const GameState& active, const CardDefinition& def, std::vec
 
 namespace opresp
 {
+// W3-R45 / R5: THE COUNTER FAMILY GENERALISED OVER THE STACK (OpponentResponses.h; duel-control-response-architecture.md
+// 3.4). The holder's counters at every LIVE OPPOSING SPELL object on the exchange's stack -- object 0 (the window's spell)
+// included when it is the other side's -- one option per (card name, target object): copies of a card are one option
+// (an identity fold), and each target is its own option. Spells only (Option::Obj::Spell): an ability or a trigger is not
+// a spell a counterspell may target. Each option carries counter_target (the target's ordinal), card_number (the driver
+// moves the card through Player::casting: CastToStack when cast, its zone when it leaves) and its destination.
+//   * hand counters (HandCounterKind: Hard, Remand, LibraryTop, Tax, Drown, Sink), priced at the caster's effective cost
+//     (WP-C1), legal per CounterLegal (Spell Snare's exact mana value, Drown's graveyard bound, "can't be countered");
+//     a pitch alternative cost (Force of Will) as a second option, as CounterOptions / AnswerOptions offer it;
+//   * battlefield tax counters: Vodalian Hexcatcher (sacrifice a Merfolk; noncreature spells) and Mausoleum Wanderer
+//     (sacrifice it; instants and sorceries), one per sacrifice class (SacCandidates' folds).
+// THE PRUNES, unchanged and still the USER's (ledger Q1 / U2 -- they are LOSSY in a counter war, reported, not removed):
+// the ACTIVE side's tax counters (hand Miscalculation, Hexcatcher, Wanderer) are offered only when the responder cannot
+// pay (`other_can_pay`), exactly as AnswerOptions offers them. The responder's are offered always (CounterOptions' rule:
+// the active side's payment is the tax choice node).
+// NOT HERE (stated): Boros Charm's indestructible mode (a window menu's answer to a destroy spell, not a counter of an
+// exchange object); the flashed-in or Vial-put Hexcatcher (a composite cast -- the creature spell, then its ability --
+// that R7's follow-up shape will decompose; the window menus keep offering it at levels 1-2); Sublime Epiphany's
+// counter-ability mode (R6 / R8). The responder's NON-counter options at a deeper node (a flash creature, a draw) are the
+// driver's: GenericWindow adds its window menu's non-counter options there (DuelRunner.cpp WindowSpace::Menu).
 void ExchangeMenu(const duelresp::ExchangeCtx& c, std::vector<duelresp::Option>& out)
 {
-    // EMPTY in R3 (OpponentResponses.h): unreachable at cap 2; R5 fills it.
-    (void)c;
-    (void)out;
+    if (c.active == nullptr) { return; }
+    const bool x_holds = c.holder_is_active;
+    if (!x_holds && c.owner == nullptr) { return; }   // Y's state is not tracked: nothing deeper to build from
+    const GameState& X = *c.active;
+    const GameState& own = x_holds ? X : *c.owner;   // the holder's own state (player 0 there)
+    const int holder = x_holds ? 0 : 1;
+    const std::vector<int> none;
+    const std::vector<int> unusable = x_holds ? none : Unusable(X, own);
+    const std::vector<int> gone = x_holds ? none : Gone(X, own);
+    auto other_pays = [&c](int n) { return c.other_can_pay && c.other_can_pay(n); };
+    auto payable = [&](const ManaCost& cost)
+    { return x_holds ? AvailableManaPool(X).CanPay(cost) : CanPayLive(own, unusable, cost); };
+    const int my_life = x_holds ? X.players[0].life : X.players[1].life;   // Y's life as X's view carries it
+    for (auto it = c.stack.rbegin(); it != c.stack.rend(); ++it)   // top first: the likeliest target leads the menu
+    {
+        const duelresp::ExchangeCtx::Item& t = *it;
+        if (t.gone || t.ctrl == holder || t.obj != Option::Obj::Spell || t.def == nullptr) { continue; }
+        int chosen_x = 0;
+        if (t.ordinal == 0 && c.site != nullptr && c.site->spell != nullptr) { chosen_x = c.site->spell->chosen_x.value_or(0); }
+        const SpellFacts f = FactsOf(t.def, chosen_x);
+        int ctrl_gy = -1;
+        if (t.ctrl == 0) { ctrl_gy = static_cast<int>(X.players[0].graveyard.size()); }
+        else if (c.owner != nullptr) { ctrl_gy = static_cast<int>(c.owner->players[0].graveyard.size()); }
+        const std::string tl = t.label.empty() ? SpellLabel(f) : t.label;
+        std::vector<std::string> names;
+        for (const Card& h : own.players[0].hand)
+        {
+            const CardDefinition* d = Def(h);
+            const CtrKind k = HandCounterKind(d);
+            if (k == CtrKind::None || k == CtrKind::Charm || !CounterLegal(k, d, f, ctrl_gy)) { continue; }
+            if (x_holds && k == CtrKind::Tax && other_pays(d->params.counter_unless_pays)) { continue; }   // THE PRUNES
+            if (std::find(names.begin(), names.end(), h.m_name.str()) != names.end()) { continue; }
+            names.push_back(h.m_name.str());
+            const int hn = h.m_number;
+            const int draw = (k == CtrKind::Remand || k == CtrKind::Hard) ? d->params.draw : 0;   // Remand, Dismiss
+            const CardDefinition* dd = d;
+            auto base = [&](const std::string& how)
+            {
+                Option o;
+                o.label = h.m_name.str() + how + " -> " + tl;
+                o.spell_def = d;
+                o.spell_number = hn;
+                o.card_number = hn;   // through the casting zone (D2): the driver moves the card, no closure does
+                o.counter = DestOf(k);
+                o.counter_target = t.ordinal;
+                if (k == CtrKind::Tax) { o.tax = d->params.counter_unless_pays; }
+                if (draw > 0)
+                {
+                    // "Draw a card" on RESOLUTION, in the caster's own state (never when countered or fizzled).
+                    if (x_holds) { o.resolve = [draw](GameState& g) { TrickDraw(g, 0, draw); }; }
+                    else { o.resolve_own = [draw](GameState& g) { TrickDraw(g, 0, draw); }; }
+                }
+                return o;
+            };
+            const ManaCost cost = EffectiveSpellCostFor(*d, own, 0);
+            if (payable(cost))
+            {
+                Option o = base("");
+                if (x_holds)
+                {
+                    o.pay_active = [cost, none, dd](GameState& g)
+                    {
+                        (void)PayMana(g, none, cost);
+                        FireOnCastTriggers(g, *dd, cost.ManaValue());
+                    };
+                }
+                else
+                {
+                    o.pay = [cost, unusable, dd](GameState& g)
+                    {
+                        (void)PayMana(g, unusable, cost);
+                        FireOnCastTriggers(g, *dd, cost.ManaValue());
+                    };
+                    GameState after = own;
+                    o.pay(after);
+                    o.pay_active = TapProjections(TapsOf(own, after));
+                }
+                out.push_back(std::move(o));
+            }
+            // The pitch (CR 118.9), as CounterOptions (responder: the driver's searched pitch) and AnswerOptions (active:
+            // one option per distinct pitchable name; "not your turn" pitches are not legal on its own turn).
+            const CardParams& pp = d->params;
+            if (pp.pitch_alt_cost_color.empty() || my_life <= pp.pitch_alt_cost_life) { continue; }
+            const int life = pp.pitch_alt_cost_life;
+            if (!x_holds)
+            {
+                if (!PitchPayable(own.players[0].hand, pp.pitch_alt_cost_color, pp.pitch_alt_cost_count, hn)) { continue; }
+                Option o = base(" (pitch" + (life > 0 ? ", " + std::to_string(life) + " life" : std::string()) + ")");
+                o.pitch_color = pp.pitch_alt_cost_color;
+                o.pitch_count = std::max(1, pp.pitch_alt_cost_count);
+                o.pay = [dd](GameState& g) { FireOnCastTriggers(g, *dd, 0); };
+                if (life > 0) { o.pay_active = [life](GameState& g) { g.players[1].life -= life; }; }
+                out.push_back(std::move(o));
+                continue;
+            }
+            if (pp.pitch_alt_cost_not_your_turn || pp.pitch_alt_cost_count > 1) { continue; }
+            for (int pn : PitchableHand(own.players[0].hand, pp.pitch_alt_cost_color, hn))
+            {
+                std::string pname = "?";
+                for (const Card& hc : own.players[0].hand) { if (hc.m_number == pn) { pname = hc.m_name.str(); break; } }
+                Option o = base(" (pitch " + pname + (life > 0 ? ", " + std::to_string(life) + " life" : std::string()) + ")");
+                o.pay_active = [pn, life, dd](GameState& g)
+                {
+                    std::vector<Card> ex;
+                    if (!TakeFromHand(g, pn, ex)) { return; }
+                    for (Card& c2 : ex) { g.exile.push_back(std::move(c2)); }
+                    g.players[0].life -= life;   // life LOSS (CR 119.4), not damage
+                    FireOnCastTriggers(g, *dd, 0);
+                };
+                out.push_back(std::move(o));
+            }
+        }
+        if (f.uncounterable) { continue; }
+        // Battlefield tax counters. The holder's Merfolk / Wanderers: X's in X's state; Y's in its own state, their
+        // projections in X's (a sacrifice moves both, as CounterOptions' Hexcatcher does).
+        auto add_tax = [&](const std::string& label, int tax, int sac)
+        {
+            Option o;
+            o.label = label + " -> " + tl;
+            o.counter = Option::Counter::Graveyard;
+            o.counter_target = t.ordinal;
+            o.tax = tax;
+            if (x_holds)
+            {
+                o.pay_active = [sac](GameState& g)
+                {
+                    const int i = BfIndex(g, sac);
+                    if (i >= 0 && g.battlefield[static_cast<std::size_t>(i)].controller_index == 0) { SacrificePermanentAt(g, 0, i); }
+                };
+            }
+            else
+            {
+                o.pay = [sac](GameState& g) { SacrificeOwn(g, sac); };
+                o.pay_active = SacProjection(own, sac);
+            }
+            out.push_back(std::move(o));
+        };
+        if (!f.creature && !(x_holds && other_pays(1)))
+        {
+            bool hex_out = false;
+            for (const Permanent& p : own.battlefield)
+            {
+                if (p.controller_index == 0 && IsHexcatcher(p.card)
+                    && std::find(gone.begin(), gone.end(), p.card.m_number) == gone.end())
+                { hex_out = true; break; }
+            }
+            if (hex_out)
+            {
+                for (int sn : SacCandidates(own, unusable, gone, [](const Card& cd) { return IsMerfolk(cd); }))
+                {
+                    const std::string nm = x_holds ? NameOf(X, sn) : NameOf(X, kProjBase + sn);
+                    add_tax("Vodalian Hexcatcher (sacrificing " + nm + ")", 1, sn);
+                }
+            }
+        }
+        if (f.instant_or_sorcery)
+        {
+            std::vector<int> taxes;
+            for (const Permanent& p : own.battlefield)
+            {
+                if (p.controller_index != 0 || !IsWanderer(p.card)
+                    || std::find(gone.begin(), gone.end(), p.card.m_number) != gone.end())
+                { continue; }
+                int tax = p.EffectivePower();
+                if (!x_holds)
+                {
+                    const int i = BfIndex(X, kProjBase + p.card.m_number);   // its projection's power (this turn's pumps)
+                    if (i < 0) { continue; }
+                    tax = X.battlefield[static_cast<std::size_t>(i)].EffectivePower();
+                }
+                if (tax <= 0 || (x_holds && other_pays(tax)) || std::find(taxes.begin(), taxes.end(), tax) != taxes.end())
+                { continue; }
+                taxes.push_back(tax);
+                add_tax("Mausoleum Wanderer (power " + std::to_string(tax) + ")", tax, p.card.m_number);
+            }
+        }
+    }
 }
 }  // namespace opresp
 

@@ -861,10 +861,13 @@ int Exchange::CountRec(const GameState& x, const GameState* y, const Node& n, st
 
 int Exchange::CountLeaves(const GameState& x, const GameState* y, const Node& n)
 {
-    if (lim_.IsCap2()) { return CountRec(x, y, n, nullptr); }   // today's count: every leaf (the cap-2 identity)
+    // Distinct leaves after transposition (3.6 "two passes per decision"). W3-R45 / R5: the cap-2 branch that counted
+    // every leaf (the one-level window's price, kept for the cap-2 identity) is deleted with the identity.
     std::vector<std::uint64_t> seen;
     return CountRec(x, y, n, &seen);
 }
+
+int Exchange::CountLeavesAll(const GameState& x, const GameState* y, const Node& n) { return CountRec(x, y, n, nullptr); }
 
 void Exchange::Forward(GameState& x, GameState* y, Node& n)
 {
