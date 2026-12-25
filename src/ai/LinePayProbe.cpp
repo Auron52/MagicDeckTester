@@ -1346,18 +1346,26 @@ bool RestBound(Run& R, const std::vector<const Rec*>& line, std::size_t from, co
         if (am == 0x3F) { continue; }
         ManaCost late{};
         bool any = false;
+        // A creature cast's pips moved into the split's payment keep their creature-spell context: creature-only mana
+        // (Secluded Courtyard's any colour, a creature float) may pay them. Paid as a noncreature bill they read short
+        // -- Spirits {Lingering Souls, White Orchid Phantom} off Plains, Azorius Chancery, Watery Grave and a Spirit
+        // Courtyard was "proved" unpayable while Chancery + Grave pay the Souls and Plains + Courtyard the Phantom
+        // (test_spirits_geist_wanderer.cpp). As in the summed bill above: the bill is for a creature when any part is.
+        bool late_fc = false;
         for (std::size_t m = e + 1; m < line.size(); ++m)
         {
             const ManaCost& b = line[m]->bill;
             if (b.hybrid_count > 0 || b.twobrid_count > 0 || b.phyrexian_count > 0) { continue; }   // pips with a choice
             int* dst[5] = { &late.white, &late.blue, &late.black, &late.red, &late.green };
             const int src[5] = { b.white, b.blue, b.black, b.red, b.green };
-            for (int c = 0; c < 5; ++c) { if (src[c] > 0 && (am & (1 << c)) == 0) { *dst[c] += src[c]; any = true; } }
-            if (b.colorless > 0 && (am & (1 << 5)) == 0) { late.colorless += b.colorless; any = true; }
+            bool moved = false;
+            for (int c = 0; c < 5; ++c) { if (src[c] > 0 && (am & (1 << c)) == 0) { *dst[c] += src[c]; moved = true; } }
+            if (b.colorless > 0 && (am & (1 << 5)) == 0) { late.colorless += b.colorless; moved = true; }
+            if (moved) { any = true; late_fc = late_fc || line[m]->for_creature; }
         }
         if (!any) { continue; }
         ManaCost dem = late;
-        bool fc2 = false;
+        bool fc2 = late_fc;
         for (std::size_t m = from; m <= e; ++m) { AddManaCost(dem, line[m]->bill); fc2 = fc2 || line[m]->for_creature; }
         ++R.calls;
         try

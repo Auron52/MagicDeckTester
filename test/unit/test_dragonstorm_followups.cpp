@@ -1288,6 +1288,9 @@ std::vector<Action> NeedleLineFu(const GameState& s)
 
 TEST_CASE("Line-spare generic: a colour-short line pays a generic pip with the spare {C} first (MTG_LINE_SPARE_GENERIC_FIRST)")
 {
+    // The rung's own behaviour, as it runs with the line payer off and under the NC guard: outside NC the line payer
+    // owns the line and the rung is retired (linepay::RungsRetired, logs/line-payer/gaps-report.md).
+    linepay::LiveForce rung_pin(0);
     const GameState s0 = NeedleTerritoryFu();
     const std::vector<Action> line = NeedleLineFu(s0);
     ManaCost total;
@@ -1355,6 +1358,9 @@ TEST_CASE("Line-spare generic: a colour-short line pays a generic pip with the s
 
 TEST_CASE("Line-spare generic, depletion tier: {Treasure Hunt x2} off Saprazzan Skerry + Sandstone Needle pays both (MTG_LINE_SPARE_DEPLETION)")
 {
+    // The rung's own behaviour, as it runs with the line payer off and under the NC guard: outside NC the line payer
+    // owns the line and the rung is retired (linepay::RungsRetired, logs/line-payer/gaps-report.md).
+    linepay::LiveForce rung_pin(0);
     // mana-clean item 6, treasure_hunt s30060139 T3: Hunt 1's {U} taps the Skerry ({U}{U}); its {1} must tap the
     // Needle ({R}{R}) rather than eat the second {U}, or Hunt 2's {U} is unpayable. The Needle is a depletion land,
     // which the plain spare set excludes; the depletion tier admits it only on a SHORT line.
@@ -1388,6 +1394,9 @@ TEST_CASE("Line-spare generic, depletion tier: {Treasure Hunt x2} off Saprazzan 
 
 TEST_CASE("Line-spare generic, filter feed: {Land's Edge + Treasure Hunt} off Skerry + two Cascade Bluffs + Reliquary Tower pays both (MTG_LINE_SPARE_FILTER_FEED)")
 {
+    // The rung's own behaviour, as it runs with the line payer off and under the NC guard: outside NC the line payer
+    // owns the line and the rung is retired (linepay::RungsRetired, logs/line-payer/gaps-report.md).
+    linepay::LiveForce rung_pin(0);
     // mana-clean item 6, treasure_hunt s30070121 T4: Land's Edge's {R}{R} taps the Skerry ({U}{U}) and feeds one {U}
     // to a Bluffs; its {1} must tap the Tower ({C}) rather than eat the second {U}, which is the other Bluffs' only
     // feed and Hunt's {U}. The plain over-count credits the unfed Bluffs with two {U}, so the line read as not short.
@@ -1419,6 +1428,35 @@ TEST_CASE("Line-spare generic, filter feed: {Land's Edge + Treasure Hunt} off Sk
         GameState s = s0;
         REQUIRE(TapForCostDirect(s, edge, /*for_creature=*/false));
         CHECK_FALSE(PermFu(s, "Reliquary Tower").tapped);
+    }
+}
+
+// THE LINE PAYER, the line-spare rung retired (linepay::RungsRetired): the depletion-tier and filter-feed boards above,
+// applied as plans. The rung's per-payment hold is gone; the line backtracker re-chooses the first cast's payment when
+// the second drops (the Needle / the Tower pays the generic, the second {U} survives).
+TEST_CASE("Line payer: {Treasure Hunt x2} and {Land's Edge, Treasure Hunt} pay both with the line-spare rung retired")
+{
+    linepay::LiveForce lp(1);
+    {
+        GameState s = BoardFu({ "Saprazzan Skerry", "Sandstone Needle" }, { "Treasure Hunt", "Treasure Hunt" }, 3);
+        for (Permanent& p : s.battlefield) { PutDepletionCounters(s, p, 2); }
+        TurnSolver::Plan plan;
+        plan.actions = { CastFu(s, "Treasure Hunt"), CastFu(s, "Treasure Hunt") };
+        plan.searched_order = true;
+        plan.land_decided = true;
+        TurnSolver::ApplyPlan(s, plan, /*is_pre_combat=*/true);
+        CHECK(s.spells_cast_this_turn == 2);
+    }
+    {
+        GameState s = BoardFu({ "Saprazzan Skerry", "Cascade Bluffs", "Cascade Bluffs", "Reliquary Tower" },
+                              { "Land's Edge", "Treasure Hunt" }, 4);
+        for (Permanent& p : s.battlefield) { if (&p == &PermFu(s, "Saprazzan Skerry")) { PutDepletionCounters(s, p, 1); } }
+        TurnSolver::Plan plan;
+        plan.actions = { CastFu(s, "Land's Edge"), CastFu(s, "Treasure Hunt") };
+        plan.searched_order = true;
+        plan.land_decided = true;
+        TurnSolver::ApplyPlan(s, plan, /*is_pre_combat=*/true);
+        CHECK(s.spells_cast_this_turn == 2);
     }
 }
 
