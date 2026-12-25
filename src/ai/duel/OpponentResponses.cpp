@@ -18,6 +18,7 @@
 #include "../../core/ModalSpell.h"   // P4: EnumerateModalPlans / ResolveModalSpell (section 7)
 #include "../../duel/DuelChannel.h"
 #include "../DecisionProviders.h"
+#include "../EngineFlags.h"     // W3-MODAL review: ModalOppDrawDeckingOnly (shared with TurnSolver)
 #include "../ManaPayment.h"
 #include "../TurnSolver.h"
 
@@ -3151,17 +3152,19 @@ unsigned CounterWindows(const GameState& own)
 // bounce of an opposing permanent, the tap, the fog -> `resolve` (active state, the shared resolver with the responder
 // as player 1); our draw and our token copy -> `resolve_own` (our state) plus the copy's projection in `resolve`.
 // W3-MODAL (R6/R8, on P4): our OWN permanent is a bounce target too (resolve_own bounces it in our state; recasting
-// it the same turn needs it in our hand, which resolve_own gives), the active side is a draw target when the draw decks
-// it (and always for a human: ledger Q3), and the steal is live (C8: MsgKind::Steal carries the control change).
-// STATED PARTIALS (each a later package, never a silent gap): a NON-decking opponent draw for the engine (ledger Q3)
-// and our own turn's answer drawing the responder (its draw lives in the responder's state: an answer has no own-state
+// it the same turn needs it in our hand, which resolve_own gives), the active side is a draw target, decking or not
+// (review: the decking-only narrowing is the default-OFF lever MTG_MODAL_OPP_DRAW_DECKING_ONLY), and the steal is live
+// (C8: MsgKind::Steal carries the control change).
+// STATED PARTIALS (each a later package, never a silent gap): the split's library patch for the active side's draw (a
+// counted window-patch GAP until R4), our own turn's answer drawing the responder (its draw lives in the responder's state: an answer has no own-state
 // closure until R3), a token copy's own enter trigger (P5 pins Gearhulk/Snapcaster), and "counter target spell that
 // targets you" as our own turn's ANSWER (the answered Option carries no player targets yet). At cap 2 nothing acts
 // between the cast and the resolution but a counter, so 608.2b across the two states needs no cross-check.
 bool IsModalCard(const CardDefinition* d) { return d != nullptr && !d->params.modal_modes.empty() && d->card.IsInstant(); }
 
 // W3-MODAL: would "target player draws n" at the active side (player 0 of `active`) deck it? Its library COUNT is public
-// (the split's scratch holds a sample of the right size), so this reads nothing hidden.
+// (the split's scratch holds a sample of the right size), so this reads nothing hidden. Read only under the default-OFF
+// lever MTG_MODAL_OPP_DRAW_DECKING_ONLY (EngineFlags.h).
 bool ModalDecks(const GameState& active, int n)
 {
     return n > 0 && static_cast<int>(active.players[0].library.size()) < n;
@@ -3231,13 +3234,16 @@ void ModalOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, 
         ModalCtx mc;
         mc.controller = 1;                  // we are player 1 of the active state
         mc.human = c.human;
-        // W3-MODAL (R6): "target player draws" at the ACTIVE side (Archmage's Charm 2, Sublime 1). Offered when it
-        // decks the active side (its library, a public COUNT, holds fewer cards than the draw: the line that wins), and
-        // always to a human. The non-decking opponent draw is the ledger Q3 default (decking only, as Stroke of Genius;
-        // USER question, design 8.3 / R10 owns any lever). It resolves in the active state (TrickDraw on player 0):
-        // in the split that state is the responder's scratch, whose library is a sample of the right SIZE, so a decking
-        // draw ends the game the same way in both routes; a non-decking one (human only) is a D3 GAP until R4.
-        mc.opp_draw = c.human || ModalDecks(X, d->params.modal_target_player_draws);
+        // W3-MODAL (R6; review): "target player draws" at the ACTIVE side (Archmage's Charm 2, Sublime 1) is SEARCHED
+        // beside our own draw, decking or not (the active side really draws: its own state, its own library). The
+        // decking-only restriction -- offered only when the active side's library (a public COUNT) holds fewer cards
+        // than the draw -- is the design's 8.3 LOSSY narrowing: the default-OFF lever MTG_MODAL_OPP_DRAW_DECKING_ONLY
+        // (EngineFlags.h; the own-turn enumerator reads the same reader), pending data + the USER. A human always sees
+        // both. It resolves in the active state (TrickDraw on player 0). SPLIT: the window runs on the responder's
+        // scratch of the active state, whose library is a SAMPLE, so the taken draw's patch cannot carry the library
+        // and StatePatchOf names it (window patch GAP "p0.library", counted by NoteGap: never silent) until R4's
+        // window_x_op runs the closure on the active side's real state.
+        mc.opp_draw = c.human || !ModalOppDrawDeckingOnly() || ModalDecks(X, d->params.modal_target_player_draws);
         mc.bounce_sides = 3;                // W3-MODAL: our own permanents too (resolve_own below; design 8.2)
         mc.allow_steal = true;              // W3-MODAL: C8 (a control change crosses the channel: MsgKind::Steal)
         mc.spell_target = after_cast && f.def != nullptr;

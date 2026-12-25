@@ -137,6 +137,11 @@ struct PublicExport
     // the stack, a staged card dropped at its expiry (Light Up the Stage). All public; without them the importer counted
     // them HIDDEN and its pool held more cards than the hand and library (a real hidden card dropped instead).
     std::vector<int> limbo;
+    // W3-MODAL review (C8): GameState::duel_lent -- the exporter's own permanents the OTHER side controls (a steal), held
+    // off the battlefield. Public (the taker's battlefield shows each one). The scratch import needs them so a leave
+    // message for a lent card returns it to the owner's zone there as in-process (ReturnLentCard); without them the split's
+    // scratch forecasts differed from the in-process ones after a steal. Their numbers are in `limbo` (no zone): not hidden.
+    std::vector<Permanent> lent;
     // Public stack descriptors (resolution-only search riders omitted; permanent targets by card number).
     json stack = json::array();
 };

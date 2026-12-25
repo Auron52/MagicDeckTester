@@ -7,6 +7,8 @@
 
 #include "ai/duel/DuelResponse.h"
 #include "ai/duel/OpponentResponses.h"
+#include "ai/EngineFlags.h"
+#include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/DuelResponseHooks.h"
 #include "core/GameState.h"
@@ -111,6 +113,16 @@ int W3MBf(const GameState& s, int number)
     return -1;
 }
 
+// The decking-only lever forced for one scope (EngineFlags.h ModalOppDrawDeckingOnly's unit-test override).
+struct W3MDeckingOnly
+{
+    explicit W3MDeckingOnly(int v) : saved(modaloppdraw::t_force) { modaloppdraw::t_force = v; }
+    ~W3MDeckingOnly() { modaloppdraw::t_force = saved; }
+    W3MDeckingOnly(const W3MDeckingOnly&) = delete;
+    W3MDeckingOnly& operator=(const W3MDeckingOnly&) = delete;
+    int saved;
+};
+
 std::vector<duel::Msg> W3MOfKind(const std::vector<duel::Msg>& ms, duel::MsgKind k)
 {
     std::vector<duel::Msg> out;
@@ -144,8 +156,8 @@ TEST_CASE("W3-MODAL duel: Cryptic Command bounces our OWN permanent -- resolve_o
     CHECK(W3MBf(x2, kProjBase + 25) < 0);
 }
 
-TEST_CASE("W3-MODAL duel: Archmage's Charm's opponent draw is offered when it decks the active side (and always to a "
-          "human); our own draw always")
+TEST_CASE("W3-MODAL duel: Archmage's Charm's opponent draw is SEARCHED beside our own, decking or not; the decking-only "
+          "narrowing is the default-OFF lever MTG_MODAL_OPP_DRAW_DECKING_ONLY; a human always sees both")
 {
     GameState own = W3MDuel(), X = W3MDuel();
     for (int i = 0; i < 3; ++i) { W3MOurs(own, X, "Island", 20 + i); }
@@ -154,10 +166,29 @@ TEST_CASE("W3-MODAL duel: Archmage's Charm's opponent draw is offered when it de
     for (int k = 0; k < 10; ++k) { X.players[0].library.push_back(W3MCard("Forest", 900 + k)); }
     const std::vector<Option> full = W3MMenu(X, own, Window::EndStep);
     CHECK(W3MLabelled(full, "Archmage's Charm (you draw 2)") != nullptr);
-    CHECK(W3MLabelled(full, "Archmage's Charm (opponent draws 2)") == nullptr);
-    CHECK(W3MLabelled(W3MMenu(X, own, Window::EndStep, true), "Archmage's Charm (opponent draws 2)") != nullptr);
-    // One card left: the draw of two decks it.
+    const Option* od10 = W3MLabelled(full, "Archmage's Charm (opponent draws 2)");
+    REQUIRE(od10 != nullptr);   // default: a non-decking opponent draw is a searched option too
+    CHECK_FALSE(od10->resolve_own);
+    REQUIRE(od10->resolve);
+    {
+        GameState x2 = X;
+        od10->resolve(x2);
+        CHECK(x2.players[0].library.size() == 8);   // the active side really draws, in its own state
+        CHECK(x2.players[0].hand.size() == 2);
+    }
+    {
+        W3MDeckingOnly lever(1);
+        CHECK(W3MLabelled(W3MMenu(X, own, Window::EndStep), "Archmage's Charm (opponent draws 2)") == nullptr);
+        CHECK(W3MLabelled(W3MMenu(X, own, Window::EndStep), "Archmage's Charm (you draw 2)") != nullptr);
+        CHECK(W3MLabelled(W3MMenu(X, own, Window::EndStep, true), "Archmage's Charm (opponent draws 2)") != nullptr);
+    }
+    {
+        W3MDeckingOnly lever(0);   // =0 is off (the EnvOn convention): the same menu as the default
+        CHECK(W3MLabelled(W3MMenu(X, own, Window::EndStep), "Archmage's Charm (opponent draws 2)") != nullptr);
+    }
+    // One card left: the draw of two decks it -- offered under the lever too.
     while (X.players[0].library.size() > 1) { (void)X.players[0].library.DrawTop(); }
+    W3MDeckingOnly lever(1);
     const std::vector<Option> low = W3MMenu(X, own, Window::EndStep);
     const Option* od = W3MLabelled(low, "Archmage's Charm (opponent draws 2)");
     REQUIRE(od != nullptr);
@@ -166,6 +197,66 @@ TEST_CASE("W3-MODAL duel: Archmage's Charm's opponent draw is offered when it de
     GameState x2 = X;
     od->resolve(x2);
     CHECK(x2.players[0].library.size() == 0);
+}
+
+TEST_CASE("W3-MODAL review: on our own turn Archmage's Charm's opponent draw is searched whenever an opponent library "
+          "is dealt; the lever restores the decking-only count; a duel side keeps the decking count (OPP-DRAW-CARRY)")
+{
+    GameState s;
+    W3MLoad();
+    s.active_player_index = 0;
+    s.turn_number = 5;
+    s.players[0].life = 20;
+    s.players[1].life = 20;
+    for (int k = 0; k < 10; ++k) { s.players[0].library.push_back(W3MCard("Island", 900 + k)); }
+    for (int k = 0; k < 3; ++k) { W3MPut(s, "Island", 10 + k, 0); }
+    s.players[0].lands_played_this_turn = 1;
+    s.players[0].hand.push_back(W3MCard("Archmage's Charm", 40));
+    s.opponent_library_dealt = true;
+    for (int k = 0; k < 10; ++k) { s.players[1].library.push_back(W3MCard("Forest", 800 + k)); }
+    // Archmage's Charm: mode 1 is "target player draws two"; target 1 = the opponent.
+    auto opp_draws = [](const GameState& g)
+    {
+        int n = 0;
+        for (const Action& a : TurnSolver::CollectActionsForTest(g, /*is_pre_combat=*/true))
+        {
+            if (a.kind != Action::Kind::CastFromHand || a.card_name.str() != "Archmage's Charm") { continue; }
+            if (a.modal.Has(1) && a.modal.tgt[1] == 1) { ++n; }
+        }
+        return n;
+    };
+    auto self_draws = [](const GameState& g)
+    {
+        int n = 0;
+        for (const Action& a : TurnSolver::CollectActionsForTest(g, /*is_pre_combat=*/true))
+        {
+            if (a.kind != Action::Kind::CastFromHand || a.card_name.str() != "Archmage's Charm") { continue; }
+            if (a.modal.Has(1) && a.modal.tgt[1] == 0) { ++n; }
+        }
+        return n;
+    };
+    CHECK(self_draws(s) == 1);
+    CHECK(opp_draws(s) == 1);   // default: searched though it decks nobody
+    GameState lethal = s;
+    while (lethal.players[1].library.size() > 2) { (void)lethal.players[1].library.DrawTop(); }
+    {
+        W3MDeckingOnly lever(1);
+        CHECK(opp_draws(s) == 0);        // the narrowing: ten cards, a draw of two decks nobody
+        CHECK(opp_draws(lethal) == 1);   // two cards: it decks them
+        CHECK(self_draws(s) == 1);
+    }
+    // No opponent library: ForcedDraw is inert, so no opponent variant (as before).
+    GameState none = s;
+    none.opponent_library_dealt = false;
+    none.players[1].library = Library{};
+    CHECK(opp_draws(none) == 0);
+    // A duel side: the non-decking forced draw is not carried to the owner (named partial OPP-DRAW-CARRY).
+    GameState duel_side = s;
+    duel_side.duel_hex_search = true;
+    CHECK(opp_draws(duel_side) == 0);
+    GameState duel_lethal = lethal;
+    duel_lethal.duel_hex_search = true;
+    CHECK(opp_draws(duel_lethal) == 1);
 }
 
 TEST_CASE("W3-MODAL C8: a steal in the responder's window crosses as Steal 1; the owner lends its card and gets it back "

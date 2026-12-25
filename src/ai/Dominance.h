@@ -772,8 +772,12 @@ static_assert(sizeof(Player) == 224,
 // side's real hand this turn, recorded only into the duel driver's REAL state and read by its Diff (as duel_life).
 // History, not position; empty in every search, goldfish and control state. Not folded. (duel_send_zones sits in
 // existing padding.)
-// PREMERGE-W3-SIZE: computed 2024 = measured 2000 + W3-LDF duel_zone_ops (std::vector after duel_life, +24); duel_send_zones assumed in the padding after duel_guide_reveals. MEASURE at first compile.
-static_assert(sizeof(GameState) == 2024,   // control-injection lock bytes (Zombies marker and deck constants before)
+// +24 bytes (2026-12-25, W3-MODAL C8; hand-computed, not built: a std::vector after duel_leaves, both 8-aligned):
+// GameState::duel_lent, this side's own permanents the other side controls (a steal), held off the battlefield by the
+// duel driver's Apply / Project only. Constant inside every search tree (no search action reads or writes it; leave
+// messages are applied between turns), empty in every goldfish and control game: nothing to fold.
+// PREMERGE-W3-SIZE: computed 2048 = measured 2000 + W3-LDF duel_zone_ops (+24) + W3-MODAL duel_lent (std::vector after duel_leaves, +24). MEASURE at first compile.
+static_assert(sizeof(GameState) == 2048,   // control-injection lock bytes (Zombies marker and deck constants before)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");

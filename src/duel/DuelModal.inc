@@ -144,12 +144,28 @@ int OppChoiceSearch(RespCtx& r, const oppchoice::Query& q)
     std::size_t leaves = 0;
     for (int o : cand) { leaves += q.options[static_cast<std::size_t>(o)].size(); }
     // This decision's leaves price each forecast (FovForecastMs); the window's per-leaf extras are not this decision's.
+    // The scorer reads the CURRENT decision's context off the RespCtx (FovForecast): the seed of the responder's hidden
+    // draws (win_seed), whether the probe's stack resolves first, the leaf's own owner ops / puts / after-resolve. Set for
+    // THIS decision (the last window's values are stale here) and restored after, so the turn's later windows are
+    // unchanged. resolve_stack_first: the probe is the caster's state INSIDE the opponent-choice spell's resolution (the
+    // spell already popped, CR 608.2), so whatever is below it on the stack resolves before the rest of the phase, as in
+    // the real ResolveStack (the after-cast window's rule).
     const int saved_fc = r.fc_n;
     const auto saved_ops = r.probe_owner_ops;
     const auto saved_added = r.probe_added_perms;
+    const std::uint64_t saved_seed = r.win_seed;
+    const bool saved_rsf = r.resolve_stack_first;
+    const duelhook::AfterResolve saved_after = r.probe_after;
     r.fc_n = static_cast<int>(leaves);
     r.probe_owner_ops.clear();
     r.probe_added_perms.clear();
+    r.win_seed = seed;
+    r.resolve_stack_first = true;
+    r.probe_after = duelhook::AfterResolve{};
+    // FovForecast arms and then CLEARS the thread's after-resolve hook around each probe; this decision runs inside the
+    // real resolution, where a window's real pending after-resolve (WP10e, an EtbTrigger option taken earlier this turn)
+    // may still be armed for a spell below -- keep it.
+    const duelhook::AfterResolve saved_t_after = duelhook::t_after_resolve;
     int best = -1;
     FovScore best_v;
     for (int o : cand)
@@ -162,12 +178,17 @@ int OppChoiceSearch(RespCtx& r, const oppchoice::Query& q)
             for (int d = 0; d < kd; ++d)
             {
                 GameState probe = base;
+                // W3-MODAL review: determinise the caster's hidden zones FIRST, then place the revealed cards. The
+                // revealed cards are public (CR 701.20a / Fact or Fiction's "reveal"), but Determinise re-deals hand +
+                // library together (the clairvoyant arm shuffles every hand card back in; the NC arm keeps only a
+                // public-known hand card, which a Reveal entry is only under t_track_public), so placing them first let
+                // the re-deal replace the very cards the options differ by -- every split would score the same.
+                Determinise(probe, q.caster, FovDetSeed(seed, d));
                 {
                     RevealLogPause pause;   // a probe's reveal is not the real game's
                     std::vector<Card> rv = *q.revealed;
                     oppchoice::PlaceRevealed(probe, q.caster, rv, m);
                 }
-                Determinise(probe, q.caster, FovDetSeed(seed, d));
                 const FovScore f = FovForecast(r, probe, FovResumeAfter(probe), /*cast=*/false, d, /*combat_probe=*/false);
                 if (d == 0) { sum = f; }
                 else { sum.Add(f); }
@@ -179,6 +200,10 @@ int OppChoiceSearch(RespCtx& r, const oppchoice::Query& q)
     r.fc_n = saved_fc;
     r.probe_owner_ops = saved_ops;
     r.probe_added_perms = saved_added;
+    r.win_seed = saved_seed;
+    r.resolve_stack_first = saved_rsf;
+    r.probe_after = saved_after;
+    duelhook::t_after_resolve = saved_t_after;
     if (r.log)
     {
         Trace("[duel-resp] job=%s gi=%d opponent choice %s: %s (searched %zu of %zu options, %zu leaves x%d)\n", r.job,
