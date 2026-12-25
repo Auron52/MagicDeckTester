@@ -1,3 +1,4 @@
+#include "HumanStatedRest.h"
 #include "../core/UpkeepPriority.h"
 #include "../core/OutputHealth.h"
 #include "ValueArm.h"
@@ -256,6 +257,9 @@ static void ReorderPlanCasts(TurnSolver::Plan& plan, const std::vector<std::stri
     // but it carries NO position: it describes the rest of the human's QUEUE (the segments still to
     // be committed), not a point inside this one, so it holds for the whole apply.
     plan.human_untap_need = 0;
+    // A stated rest (`rest=`, src/ai/HumanStatedRest.h) rides only a "**" list; one in an older form is not a name.
+    order.erase(std::remove_if(order.begin(), order.end(), [](const std::string& t) { return IsHumanStatedRestToken(t); }),
+                order.end());
     if (HumanUntapDemandEnabled() && HumanPlayActive())
     {
         std::vector<std::string> names;
@@ -340,6 +344,9 @@ HumanCommitPreview PrepareHumanCommit(const GameState& state, const TurnSolver::
                                       bool trial_result)
 {
     HumanCommitPreview pv;
+    // THE STATED REST (src/ai/HumanStatedRest.h): bound for the trial applies below, so the validation previews the
+    // payment the commit makes (the commit binds the same list around its own apply, AIEngine::TakeTurn).
+    HumanStatedRestScope _stated(ord);
     pv.sequence = s_human_line_order && HumanPlayActive() && !ord.empty() && ord.front() == kSequenceMarker;
     TurnSolver::Plan pinned = chosen;
     ReorderPlanCasts(pinned, ord, &state, &pv.errors);
@@ -5114,11 +5121,14 @@ try
             // #10: honour a human-pinned cast order for this main-phase decision (empty / unset =>
             // no-op => canonical). Copy the chosen plan so the enumerated menu stays untouched.
             TurnSolver::Plan chosen = plans[idx];
+            // The commit's stated rest (src/ai/HumanStatedRest.h), bound until this iteration's apply is done.
+            std::optional<HumanStatedRestScope> stated_rest;
             if (this_main_ordinal >= 0 && (g_play_cast_order_chooser
                 || (state.triad_rules_observable && HumanPlayActive())))
             {
                 std::vector<std::string> ord = g_play_cast_order_chooser
                     ? (*g_play_cast_order_chooser)(this_main_ordinal) : std::vector<std::string>{};
+                if (HumanPlayActive()) { stated_rest.emplace(ord); }
                 // The pin, the "your order cannot pay" fallback and what to tell the human: ONE body
                 // (PrepareHumanCommit), shared with the line validation so the order the validation
                 // previews is the order this commit applies.

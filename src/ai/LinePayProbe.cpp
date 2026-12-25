@@ -303,6 +303,11 @@ struct Rec
     bool after_hidden = false;   // NC guard only: hidden information was revealed between the apply's entry and this cast
     bool haste_strand = false;   // MTG_LINE_PAYER_HASTE: a creature cast that could take a tagged {C} and found none
     int haste_pre = 0;           // HasteFloatUnits of the board before the payment (CastPost's haste strand test)
+    // THE VIEWER'S STATED REST (src/ai/HumanStatedRest.h; TurnSolver.cpp LinePayStatedSteps): an item whose cost taps
+    // a permanent of ours -- an activation's {T}, an attack -- names it here. Its payment requires that permanent present
+    // and untapped, taps it (unless `tap_keep`: a vigilant attacker), then pays the bill (Pay). 0 for every cast.
+    int tap_first = 0;
+    bool tap_keep = false;
     // POISONED-FRAME SNAPSHOT SKIP (Frame::poisoned): `pre` / `post` were NOT taken -- they hold whatever an earlier use
     // of this warm record left. Nothing reads them (SnapSkipOk lists why).
     bool snapless = false;
@@ -323,6 +328,7 @@ struct Rec
         pre_full.reset(); bill = ManaCost{}; for_creature = false; spell = Card{}; sac_victim = 0;
         done = ok = lrk_fired = false; name.clear(); unmodeled.clear(); lrk0 = 0; x = -1; after_hidden = false;
         haste_strand = false; haste_pre = 0; snapless = false; mg_pre = mg_post = 0; ta = false;
+        tap_first = 0; tap_keep = false;
     }
 };
 // A frame's records: stable addresses (each record its own allocation), REUSED across applies -- the frames come from a
@@ -713,9 +719,22 @@ struct Run
     int dead_skips = 0;
 };
 
+// A stated-rest item's own tap (Rec::tap_first), before its bill: false when the permanent is gone or tapped.
+bool TapFirst(GameState& s, int num, bool keep)
+{
+    for (Permanent& p : s.battlefield)
+    {
+        if (p.card.m_number != num || p.controller_index != s.active_player_index) { continue; }
+        if (p.tapped) { return false; }
+        if (!keep) { p.tapped = true; }
+        return true;
+    }
+    return false;
+}
 bool Pay(GameState& s, const Rec& r, Run& R)
 {
     ++R.calls;
+    if (r.tap_first != 0 && !TapFirst(s, r.tap_first, r.tap_keep)) { return false; }
     SpellSubtypePayScope sp(&r.spell);
     PaySacVictimScope sv(r.sac_victim);
     try { return TapForCostDirect(s, r.bill, r.for_creature); }
@@ -2247,6 +2266,8 @@ void HookA(Frame& f, Rec& dropped, bool haste = false)
         // tap-ahead's, so two such lines it calls equal may not be.)
         bool ta_inside = false;
         for (std::size_t i = 1; i < line.size(); ++i) { if (line[i]->ta) { ta_inside = true; break; } }
+        // (Nor for a line holding a stated-rest tap, Rec::tap_first: the memo's key does not hold it. Viewer only.)
+        for (const Rec* q : line) { if (q->tap_first != 0) { ta_inside = true; break; } }
         const bool use_memo = live && !ProbeOn() && memo::On() && !ta_inside;
         R.dead_skip = use_memo && memo::DeadSkipOn();
         if (!RestBound(R, line, 0, line[0]->pre)) { res = "root-infeasible"; }
@@ -2591,7 +2612,8 @@ bool TapAheadArmed(const GameState& s, const Card& spell)
 }
 
 void CastPre(const GameState& s, const ManaCost& bill, bool for_creature, const Card& spell, int sac_victim,
-             int reserved_host, const char* name, const char* unmodeled_why, int chosen_x, bool haste_missed)
+             int reserved_host, const char* name, const char* unmodeled_why, int chosen_x, bool haste_missed,
+             int tap_first, bool tap_keep)
 {
     if (!On() || t_busy != 0 || t_frames.empty()) { return; }
     Frame& f = *t_frames.back();
@@ -2629,6 +2651,8 @@ void CastPre(const GameState& s, const ManaCost& bill, bool for_creature, const 
     r.for_creature = for_creature;
     r.spell = spell;
     r.sac_victim = sac_victim;
+    r.tap_first = tap_first;
+    r.tap_keep = tap_keep;
     if (Verbose()) { r.name = name != nullptr ? name : "?"; }   // the per-event lines only (Reset cleared it)
     r.x = spell.m_mana_cost.has_x ? chosen_x : -1;
     if (unmodeled_why != nullptr) { r.unmodeled = unmodeled_why; }

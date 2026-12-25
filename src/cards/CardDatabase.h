@@ -6883,3 +6883,8 @@ private:
 
     static CardDatabase s_instance;   // eager singleton storage (see Instance())
 };
+
+// A mana cost written as text ("{3}", "{1}{G}", "{2}{U}{T}"), parsed by the same parser cards.json's `mana_cost` uses.
+// Symbols it does not know ({T}, {Q}, {E}) are ignored. Used by the viewer's stated rest (src/ai/HumanStatedRest.h),
+// whose activation costs arrive as text.
+ManaCost ParseManaCostText(const std::string& cost_str);

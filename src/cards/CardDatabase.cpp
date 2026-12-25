@@ -1691,6 +1691,7 @@ static ManaCost ManaCostFromString(const std::string& cost_str)
     }
     return cost;
 }
+ManaCost ParseManaCostText(const std::string& cost_str) { return ManaCostFromString(cost_str); }
 
 Card CardDatabase::BuildCardFromJson(const json& entry) const
 {
