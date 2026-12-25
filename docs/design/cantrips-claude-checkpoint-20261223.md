@@ -586,3 +586,17 @@ over-weights s3003 gi102, a ~1 h game: 95.7 s). Cantrips d5, every 5th gi of bot
   0d139c075; routing-table entry 3411f2311 (pushed). Full mtg-test rerun RUNNING in lane ->
   build/scratch/claude-wildpair/unit-full2.{log,done} (expect 0 failures). Next per its ledger CPU list.
 - Lesson: start the next big run when a batch hits its tail (box sat ~idle 16:30-18:24 waiting for one classify game).
+
+## 2026-12-25 20:45 UTC -- USER: one deck at a time for CPU (Cantrips); others fill in; inference free
+- USER: "focus on mostly one deck at a time for the CPU/memory so that we can get a deck in the viewer. Let's fill in
+  with other decks primarily just to use the resources effectively, so inference we can freely run for the other decks."
+- Planeswalkers Stage 4 waiter re-gated: build/scratch/claude-planeswalkers/stage4_alone.sh now waits for `GO` in that
+  dir (touch it only when Cantrips has no heavy work queued).
+- Landing route: integration branch is 350 ahead / 155 behind the shared tip, 10 conflict hunks in 8 files. Agent is
+  building ONE squashed commit on `wip/cantrips-land-20261225` (worktree .claude/worktrees/cantrips-land-20261225) off
+  origin/phase-1-2-deck-analyzer; lane build + full units. Then on that binary: claude-play sweep (Stage 5d), suite
+  admission (rows all 3 tiers + backstop screen + suite_gate --cost), discard analysis, smoke, push_queue land, PRIMARY
+  rebuild + viewer restart, tell USER.
+- Wild Pair: full units 5605/5605 (lane). PROBE_VERIFY reads vacuous (match=0 with 103K probes) and the census does not
+  print under --batch: agent fixing on wip/wildpair-20261225-claude (lane only).
+- Still running: prune-attr (b758vg8p3), control tail (b4ku5oefl), control2 (bifhk7o8i).
