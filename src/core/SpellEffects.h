@@ -25657,8 +25657,8 @@ inline void ResolveDestroyOppCreaturesPlaneswalkers(GameState& state, int contro
 // and land on the battlefield, both sides, is removed together. An indestructible one stays (CR 702.12b), an
 // unearthed one is exiled instead, and a token ceases to exist (the passive opponent's spawns included). Then each
 // departure's cascade fires, and the closing CR 704.5m sweep bins an Aura whose host is gone (Utopia Sprawl).
-// Enchantments / planeswalkers stay, so a Curse enchanting a player survives (that needs SweepOrphanedAuras to exempt
-// a player-enchanting Aura -- the Curse model's job, docs/design/analysis-Curses.md).
+// Enchantments / planeswalkers stay, so a Curse enchanting a player survives (a player Curse is no is_aura, and
+// SweepOrphanedAuras also skips any enchanted_player >= 0; test_curses.cpp "Jokulhaups leaves our Curses").
 // TAP-FIRST (a SOUND fold, no colour picked here): with the spell on the stack we hold priority and may activate
 // mana abilities (CR 605.3a); the mana floats to the end of the phase (CR 106.4) and empties without burn. Each of
 // OUR untapped lands that is about to be destroyed therefore floats first (FloatLandBeforeSacrifice, the Lotus Field
@@ -38468,6 +38468,10 @@ inline int SweepOrphanedAuras(GameState& state)
         if (a.def_absent) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(a.card);
         if (d == nullptr || !d->params.is_aura || d->params.aura_is_bestow_face) { continue; }
+        // A player Curse (Permanent::enchanted_player) is attached to a PLAYER, never orphaned by a permanent leaving
+        // (Jokulhaups, Wildfire). Curses ship without is_aura so the test above already skips them; this guard keeps
+        // a future enchant_player card that also sets is_aura safe. -1 on every other permanent: byte-identical.
+        if (a.enchanted_player >= 0) { continue; }
         bool attached = false;
         if (a.aura_attached_to != 0)
         {

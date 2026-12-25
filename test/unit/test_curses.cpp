@@ -305,6 +305,22 @@ TEST_CASE("A Curse is not an orphaned Aura and does not enchant a creature")
     CHECK_FALSE(PermanentIsEnchanted(s, s.battlefield[0]));
 }
 
+TEST_CASE("Jokulhaups leaves our Curses on the battlefield, still attached and still counted by Thirst")
+{
+    GameState s = Base();
+    CP(s, "Forest", 200); CP(s, "Mountain", 201); CP(s, "Birds of Paradise", 202);
+    s.battlefield.push_back(Spawn(9001, 2, 2));
+    s.battlefield.push_back(Curse("Curse of Thirst", 101, 1));
+    s.battlefield.push_back(Curse("Curse of the Pierced Heart", 102, 1));
+    ResolveDestroyAllArtifactsCreaturesLands(s, 0, CD("Jokulhaups"));
+    REQUIRE(s.battlefield.size() == 2);
+    CHECK(Has(s, 101)); CHECK(Has(s, 102));
+    CHECK(s.battlefield[static_cast<std::size_t>(Idx(s, 101))].enchanted_player == 1);
+    CHECK(CursesAttachedTo(s, 1) == 2);
+    PerformCurseUpkeepTriggers(s, /*opponent_upkeep=*/true);
+    CHECK(s.players[1].life == 20 - (2 + 1));   // Thirst still counts both Curses
+}
+
 TEST_CASE("Enchant-player axis: the engine offers every player; CursesProvider prunes ourselves; 2HG searches both heads")
 {
     GameState s = Base();
@@ -404,6 +420,23 @@ TEST_CASE("CursesProvider: routing, Curse cast-order tier, greedy value")
     GameState s = Base();
     CHECK(Prov().CastOrderRank(s, CD("Curse of Thirst")) == 17);
     CHECK(Prov().CastOrderRank(s, CD("Curse of Thirst")) < Prov().CastOrderRank(s, CD("Lightning Bolt")));
+    // ONE order with the land wipes (PROVISIONAL): Curses < Bolt / Tutor / Brainspoil / Deluge < Jokulhaups < Reach
+    // < Wildfire < Birds; Utopia Sprawl joins the wipe tier (45) only while a land wipe is in hand.
+    const int bolt = Prov().CastOrderRank(s, CD("Lightning Bolt"));
+    for (const char* n : { "Diabolic Tutor", "Brainspoil", "Toxic Deluge" })
+    { CHECK(Prov().CastOrderRank(s, CD(n)) < 40); }
+    CHECK(bolt < Prov().CastOrderRank(s, CD("Jokulhaups")));
+    CHECK(Prov().CastOrderRank(s, CD("Jokulhaups")) == 40);
+    CHECK(Prov().CastOrderRank(s, CD("Kodama's Reach")) == 45);
+    CHECK(Prov().CastOrderRank(s, CD("Wildfire")) == 50);
+    CHECK(Prov().CastOrderRank(s, CD("Birds of Paradise")) == 55);
+    CHECK(Prov().CastOrderRank(s, CD("Utopia Sprawl")) == Gen().CastOrderRank(s, CD("Utopia Sprawl")));
+    CHECK(Prov().CastOrderRank(s, CD("Utopia Sprawl")) < 17);   // no wipe in hand: Generic's ramp tier, fixes first
+    {
+        GameState h = s; h.players[0].hand.push_back(CC("Wildfire", 300));
+        CHECK(Prov().CastOrderRank(h, CD("Utopia Sprawl")) == 45);
+    }
+    CHECK(std::string(Prov().CastOrderTierName(40)).find("JOKULHAUPS") == 0);
     int v = 0;
     REQUIRE(Prov().ArchetypeCardValue(s, CD("Curse of Thirst"), 100, v));
     CHECK(v == 100);                                   // a lone Thirst deals 1 at the next upkeep

@@ -39719,7 +39719,8 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // the Pierced Heart / Death's Hold / Misfortunes / Bloodletting) and Brainspoil's destroy_target_unenchanted --
     // OR-ed across six cards so no single deckbuilding swap loses the routing. EXCLUDED, with reasons: Utopia Sprawl /
     // Birds / Kodama's Reach (generic green ramp), Toxic Deluge / Diabolic Tutor (shared with Black Drain / Donate),
-    // Lightning Bolt and the fetch / shock lands (staples). The land-wipe params join the OR when those cards land.
+    // Lightning Bolt and the fetch / shock lands (staples). OR-ed with the land wipes (CursesWipeSignature: Jokulhaups'
+    // destroy_all_artifacts_creatures_lands, Wildfire's each_player_sacrifices_lands -- carried by no other deck).
     bool curses = false;
     bool modern_rw_burn = false;
     bool goblin = false, gift = false, fivec = false, mirrorwing = false, equipment = false;
@@ -40107,7 +40108,7 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
             || (p.cast_trigger_instant_sorcery_tokens > 0 && !p.cast_token_keywords.empty()))
         { cantrips = true; }
         if (p.upkeep_triad_exile_free_play) { triple_triad = true; }
-        if (p.enchant_player || p.destroy_target_unenchanted) { curses = true; }
+        if (p.enchant_player || p.destroy_target_unenchanted || CursesWipeSignature(p)) { curses = true; }
         if (p.frenetic_coin_ability || p.coin_win_treasure || p.coin_flip_double
             || p.attack_coin_flips_max > 0)
         { coin_flip = true; }
@@ -90271,6 +90272,9 @@ bool CursesProvider::OffersDestroyOwnTarget(const GameState& s, const CardDefini
 // creature it only pays life and kills our own Birds. Every other card: offered (Generic).
 bool CursesProvider::OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const
 {
+    // (W1) a land wipe that removes nothing of the opponent's: not offered (sound fold; its own switch
+    // MTG_CURSES_WIPE_FOLD, skipped in human play / MTG_UNPRUNED inside the function).
+    if (CursesWipeRemovesNothing(s, controller, def)) { return false; }
     if (!def.params.pay_x_life_all_creatures_minus_x || !CursesPruneLive()) { return true; }
     for (const Permanent& p : s.battlefield)
     { if (p.controller_index != controller && (p.card.IsCreature() || p.is_animated)) { return true; } }
@@ -90308,15 +90312,56 @@ bool CursesProvider::ArchetypeCardValue(const GameState& s, const CardDefinition
     return true;
 }
 
+// ONE PROVISIONAL, USER-OWNED cast order (orchestrator decision 4; the USER has not ruled on Curses' order):
+//   17 every Curse            -- before damage spells: a Bloodletting cast this main doubles this main's Bolt.
+//   20 Bolt, Diabolic Tutor, Brainspoil, Toxic Deluge (Generic's noncreature tier) -- order-neutral vs the wipes.
+//   40 Jokulhaups, 45 Kodama's Reach / Utopia Sprawl, 50 Wildfire, 55 Birds -- CursesWipeCastOrderRank's proofs
+//      (wipes before the PERMANENT mana producers they would destroy).
+// Every non-wipe card stays below 40 (Generic gives these cards 5 / 10 / 15-20 at most; the Curses 17). Exception,
+// so the two tables do not cost a non-wipe turn: Utopia Sprawl keeps Generic's ramp tier (5: cast first onto an
+// untapped Forest, its colour then fixes this main's Curses / Bolt) unless a land wipe is IN HAND -- with none in hand
+// no wipe can be in this cast set, so its rank against the wipes is moot. (Birds and Reach add no mana this turn --
+// a sick creature, a tapped land -- so 55 / 45 cost nothing against the Curses.)
+static bool CursesLandWipeInHand(const GameState& s)
+{
+    for (const Card& c : s.ActivePlayer().hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr && CursesWipeSignature(d->params)) { return true; }
+    }
+    return false;
+}
+
 int CursesProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
 {
-    if (def.params.enchant_player) { return 17; }   // PROVISIONAL, USER-owned (see the declaration)
+    if (def.params.enchant_player) { return 17; }   // PROVISIONAL, USER-owned (see above)
+    int rank = 0;
+    if (CursesWipeCastOrderRank(def, rank) && !(def.params.is_land_aura && !CursesLandWipeInHand(s))) { return rank; }
     return DeckProvider::CastOrderRank(s, def);
 }
 
 const char* CursesProvider::CastOrderTierName(int rank) const
 {
-    if (rank == 17)
-    { return "CURSE (Enchant player): before damage spells, so a Bloodletting doubles this main's Bolt (PROVISIONAL, USER-owned)"; }
+    switch (rank)
+    {
+    case 17: return "CURSE (Enchant player): before damage spells, so a Bloodletting doubles this main's Bolt (PROVISIONAL, USER-owned)";
+    case 40: return "JOKULHAUPS: after the Curses / Bolt (order-neutral), before the permanent mana producers it would destroy (PROVISIONAL)";
+    case 45: return "LAND-PUTTING SPELL / LAND AURA (wipe in hand): after Jokulhaups, before Wildfire (PROVISIONAL)";
+    case 50: return "WILDFIRE: after the land-putting spells (more victims to choose from), before Birds (PROVISIONAL)";
+    case 55: return "MANA CREATURE: after both wipes (a sick Birds dies to either) (PROVISIONAL)";
+    default: break;
+    }
     return DeckProvider::CastOrderTierName(rank);
+}
+
+void CursesProvider::SpellLandSacrificeRestrict(const GameState& s, int controller, int need,
+                                                std::vector<std::vector<int>>& picks) const
+{
+    CursesWipeKeepDominance(s, controller, need, picks);   // (W2) sound; its own switch + human / unpruned skip inside
+}
+
+std::vector<int> CursesProvider::SpellLandSacrificeRanking(const GameState& s, int controller,
+                                                           const std::vector<int>& land_indices) const
+{
+    return CursesWipeSacrificeRanking(s, controller, DeckProvider::SpellLandSacrificeRanking(s, controller, land_indices));
 }

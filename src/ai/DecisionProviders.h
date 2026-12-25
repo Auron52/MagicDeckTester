@@ -5252,7 +5252,7 @@ public:
 // DeckProvider derivation -- every hook it does not override inherits Generic byte-for-byte. SIGNATURE
 // (DetectDecisionProvider's `curses`): the deck's own new params, carried by no other card -- enchant_player (five
 // Curses) and Brainspoil's destroy_target_unenchanted -- OR-ed across six cards so no deckbuilding swap loses it
-// (the land-wipe params join the OR when those cards land). Routed FIRST: the signature is carried by no other deck,
+// OR-ed with the land-wipe params (CursesWipeSignature: Jokulhaups / Wildfire). Routed FIRST: the signature is carried by no other deck,
 // so the position is free.
 //
 // THE PRUNES (each a provider RESTRICTION; human play and MTG_UNPRUNED see every option; MTG_CURSES_PRUNE=0 turns all
@@ -5288,8 +5288,19 @@ public:
     // noncreature tier (20) that holds Lightning Bolt, so a Curse of Bloodletting cast this main doubles this main's
     // Bolt (strict dominance: the same casts, more damage), after rituals (15) and reducers (16). Every other card
     // takes Generic's rank.
+    // ...and AROUND THE LAND WIPES (CursesWipeCastOrderRank, also PROVISIONAL): Jokulhaups 40, a land Aura / land-
+    // putting spell 45 (a land Aura only while a land wipe is in hand -- else Generic's ramp tier), Wildfire 50, a mana
+    // creature 55. One order: Curses 17 < Bolt / Tutor / Brainspoil / Deluge 20 < Jokulhaups 40 < Reach 45 < Wildfire
+    // 50 < Birds 55 (definition).
     int         CastOrderRank(const GameState& s, const CardDefinition& def) const override;
     const char* CastOrderTierName(int rank) const override;
+    // LAND WIPES (int-b's rules, bodies in DecisionProviders.cpp "CURSES LAND WIPES"): Wildfire's keep-dominance fold
+    // (W2, a RESTRICTION) and its victim ORDER (W3); W1 (a wipe removing nothing of the opponent's is not offered) is in
+    // OffersCastNow.
+    void SpellLandSacrificeRestrict(const GameState& s, int controller, int need,
+                                    std::vector<std::vector<int>>& picks) const override;
+    std::vector<int> SpellLandSacrificeRanking(const GameState& s, int controller,
+                                               const std::vector<int>& land_indices) const override;
 };
 
 class CycloneProvider : public DeckProvider
