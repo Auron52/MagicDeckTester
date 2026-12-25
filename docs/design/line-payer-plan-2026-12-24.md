@@ -161,3 +161,12 @@ rescues today, at an acceptable cost. Probe in the applier, flag default off, li
   checked at 1 vs 4 threads (snow 150, four wide decks 160). LESSON: any state set around an apply must be RAII, because
   a Restart can unwind through it. Next: retire `MTG_SERVANT_HASTE_KEEP` / `RAMP_FILTER_C_FEED` if the payer subsumes
   them; cut the line payer's CPU (rollout re-applies and entry snapshots; Maze's one-cast step); step 2.
+- 2026-12-25 ~07Z: CPU round 2 (branch `wip/line-payer-cpu2-20261225`, report `logs/line-payer/cpu2-report.md`).
+  `d8b9dfa51` exact bookkeeping cuts in `LinePayProbe.cpp` (per-context stats cache, lookup-first CKey sets, pooled
+  GenEnum boards, HookA text only when logged): digests AND units identical on the corpus (520) and held-out 12,000
+  (seeds 9400001/9500001), order-independent at 1 vs 4 threads, scenarios 797/797, memo verify 0 mismatches; about
+  -2% total CPU (noise band +-3%). Walk verdict memo parked (`wip/line-payer-walkmemo-parked-20261225`: 74% hits but
+  ~0.5% CPU, re-pricing). MEASURED on the held-out 12,000, same binary back to back: the line payer costs +14.7% CPU
+  over `MTG_LINE_PAYER=0` after the cuts (+17.2% before), at < 1% unit change: niv +44%, maze +24%, elves +23%,
+  alchemist +17%. HookA is 42% of that, one-cast 10%, the rest untimed (recording, demand walks, restarts). Next:
+  instrument restarts (niv 1.25M per 800 games) and consider resuming at the failing cast instead of re-applying.
