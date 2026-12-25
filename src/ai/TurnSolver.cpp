@@ -7110,7 +7110,7 @@ struct PermModeBits
     }
     bool Test(int i) const { return ((w[i >> 6] >> (i & 63)) & 1ull) != 0; }
 };
-static_assert(static_cast<int>(PermAbilityMode::TapDiscardAbility) < 128, "PermModeBits holds 128 modes");
+static_assert(static_cast<int>(PermAbilityMode::StoneBrainExtirpate) < 128, "PermModeBits holds 128 modes");   // W1-8: the last mode
 
 // W1-4: is one of the batch's artifact activations available on `src` right now (ignoring mana: the caller prices
 // the cost)? The ONE predicate behind the breakpoint availability bits, site 9's activation keys and the emission
@@ -112168,6 +112168,15 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             if (d != nullptr && d->card.IsLand() && HasUpkeepGyReanimate(d->params))
             { hand_src = true; if (src_def == nullptr) { src_def = d; } }
         }
+        // W1-8 Portal to Phyrexia: a NONLAND upkeep-reanimate card a plan CASTS this turn arms the next upkeep too (an
+        // artifact cast from hand: counted per plan from its actions in ordinals_of). Null for every other deck.
+        const CardDefinition* cast_src = nullptr;
+        for (const Card& c : ap.hand)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d != nullptr && !d->card.IsLand() && HasUpkeepGyReanimate(d->params)) { cast_src = d; break; }
+        }
+        if (src_def == nullptr) { src_def = cast_src; }
         if (src_def != nullptr)
         {
             const CardParams& ep = src_def->params;
@@ -112199,6 +112208,14 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     if (hand_src) { ++sources; }
                     if (hand_sub_land) { ++lands; }
                 }
+                if (cast_src != nullptr)   // W1-8: each copy this plan casts from hand
+                {
+                    for (const Action& a : p.actions)
+                    {
+                        if (a.kind == Action::Kind::CastFromHand && a.def != nullptr && !a.def->card.IsLand()
+                            && HasUpkeepGyReanimate(a.def->params)) { ++sources; }
+                    }
+                }
                 if (sources <= 0) { return 0; }
                 if (ep.upkeep_gy_reanimate_land_threshold > 0 && lands < ep.upkeep_gy_reanimate_land_threshold)
                 { return 0; }
@@ -112216,8 +112233,25 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 spec.max_rank     = kUpkeepReanimateMaxRanks;   // 0..14; 15 is the decline code
                 spec.headroom     = ReanimateHeadroomNames(state, me, f, /*cleanup_discard=*/true);
                 spec.decline_code = ep.upkeep_gy_reanimate_may ? kUpkeepReanimateDecline : -1;
-                spec.options = [&](const GameState& g) { return GyReanimateCandidateNames(g, me, f, nullptr); };
-                spec.apply   = [&](GameState& g, int num) { ResolveGyReanimate(g, me, num, src_def->card.m_name.str()); };
+                // W1-8: UpkeepReanimateOptions / ResolveUpkeepReanimate are Emeria's GyReanimateCandidateNames /
+                // ResolveGyReanimate exactly unless the source reads "a graveyard" (Portal to Phyrexia), which adds the
+                // opponent's creature cards -- and the headroom counts the opposing creature NAMES on the battlefield that
+                // can reach that graveyard by the next upkeep (Portal's own edict puts three there). Over-counting only
+                // adds a clamped duplicate rank; a mixed Emeria + Portal board shares one spec (the last source's): a
+                // disclosed limit, no list holds both.
+                spec.options = [&](const GameState& g) { return UpkeepReanimateOptions(g, me, ep, nullptr); };
+                spec.apply   = [&](GameState& g, int num)
+                { (void)ResolveUpkeepReanimate(g, me, num, src_def->card.m_name.str(), ep); };
+                if (ep.upkeep_gy_reanimate_any_graveyard)
+                {
+                    std::vector<InternedName> seen;
+                    for (const Permanent& q : state.battlefield)
+                    {
+                        if (q.controller_index == me || q.is_token || !q.card.IsCreature()) { continue; }
+                        if (std::find(seen.begin(), seen.end(), q.card.m_name) == seen.end()) { seen.push_back(q.card.m_name); }
+                    }
+                    spec.headroom += static_cast<int>(seen.size());
+                }
                 std::vector<std::vector<int>> codes_by_n(static_cast<std::size_t>(kUpkeepReanimateMaxOrdinals) + 1);
                 auto codes_for = [&](int n) -> const std::vector<int>&
                 {
