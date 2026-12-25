@@ -1,0 +1,848 @@
+// W3-R3: THE EXCHANGE (see DuelExchange.h; docs/design/duel-control-response-architecture.md section 3).
+#include "DuelExchange.h"
+
+#include "../ai/BoardIdentity.h"
+#include "../ai/duel/OpponentResponses.h"
+#include "../core/DuelHooks.h"
+#include "../core/GameLogger.h"   // RevealLogPause
+#include "../core/SpellEffects.h"  // SbaKillDeadCreatures
+
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <utility>
+
+namespace duel
+{
+namespace exch
+{
+// ---- ZONES ------------------------------------------------------------------------------------------------------------
+bool CastToStack(GameState& g, int p, int number)
+{
+    if (number == 0 || p < 0 || p > 1) { return false; }
+    Player& pl = g.players[static_cast<std::size_t>(p)];
+    for (std::size_t i = 0; i < pl.hand.size(); ++i)
+    {
+        if (pl.hand[i].m_number != number) { continue; }
+        pl.casting.push_back(pl.hand[i]);
+        pl.hand.erase(pl.hand.begin() + static_cast<std::ptrdiff_t>(i));
+        return true;
+    }
+    return false;
+}
+
+bool LeaveCasting(GameState& g, int p, int number, int dest)
+{
+    if (number == 0 || p < 0 || p > 1) { return false; }
+    Player& pl = g.players[static_cast<std::size_t>(p)];
+    for (std::size_t i = 0; i < pl.casting.size(); ++i)
+    {
+        if (pl.casting[i].m_number != number) { continue; }
+        Card c = pl.casting[i];
+        pl.casting.erase(pl.casting.begin() + static_cast<std::ptrdiff_t>(i));
+        switch (dest)
+        {
+            case kGraveyard: pl.graveyard.push_back(std::move(c)); break;
+            case kHand:
+                // It was on the stack: both players saw it (a Remanded card is public knowledge, nc_known).
+                if (duelhook::t_track_public) { c.m_public_known = true; }
+                pl.hand.push_back(std::move(c));
+                break;
+            case kLibraryTop:
+                if (duelhook::t_track_public) { c.m_public_known = true; }
+                pl.library.insert(pl.library.begin(), std::move(c));
+                break;
+            case kExile: g.exile.push_back(std::move(c)); break;
+            default: break;   // kNowhere: a copy ceases to exist
+        }
+        return true;
+    }
+    return false;
+}
+
+int CounterDest(const Option& o)
+{
+    switch (o.counter)
+    {
+        case Option::Counter::Hand: return kHand;
+        case Option::Counter::LibraryTop: return kLibraryTop;
+        default: return kGraveyard;
+    }
+}
+
+int LeaveDest(Option::Leave l, int dest)
+{
+    switch (l)
+    {
+        case Option::Leave::None: return kNowhere;
+        case Option::Leave::ExileAlways: return kExile;   // CR 702.34a: a flashback card leaving the stack anywhere
+        case Option::Leave::ExileIfGraveyard: return dest == kGraveyard ? kExile : dest;   // Gearhulk's rider
+        default: return dest;
+    }
+}
+
+bool CastingEmpty(const GameState& x, const GameState* y)
+{
+    for (const Player& p : x.players) { if (!p.casting.empty()) { return false; } }
+    if (y != nullptr) { for (const Player& p : y->players) { if (!p.casting.empty()) { return false; } } }
+    return true;
+}
+
+// ---- NODES ------------------------------------------------------------------------------------------------------------
+int Pending::N() const
+{
+    switch (kind)
+    {
+        case Kind::Res: return (rc != nullptr && rc_at < rc->size()) ? std::max(1, (*rc)[rc_at].n) : 1;
+        case Kind::Follow: return (follow != nullptr ? static_cast<int>(follow->size()) : 0) + (may ? 1 : 0);
+        default: return 1;
+    }
+}
+
+Node RootNode(int holder, int passes)
+{
+    Node n;
+    ExObj o0;
+    o0.ordinal = 0;
+    o0.ctrl = 0;
+    n.st.objs.push_back(o0);
+    n.holder = holder;
+    n.passes = passes;
+    return n;
+}
+
+static std::string ChoiceLabel(const Pending& p, int i)
+{
+    if (p.kind == Pending::Kind::Res && p.rc != nullptr && p.rc_at < p.rc->size())
+    {
+        const ResChoice& c = (*p.rc)[p.rc_at];
+        return c.describe ? c.describe(i) : c.what + " #" + std::to_string(i);
+    }
+    if (p.kind == Pending::Kind::Follow)
+    {
+        const int k = i - (p.may ? 1 : 0);
+        if (k < 0) { return "decline"; }
+        if (p.follow != nullptr && k < static_cast<int>(p.follow->size())) { return (*p.follow)[static_cast<std::size_t>(k)].label; }
+    }
+    return "#" + std::to_string(i);
+}
+
+// ---- THE SPACE'S DEFAULTS ---------------------------------------------------------------------------------------------
+void Space::Sba(GameState& x, GameState* y, const Node& n)
+{
+    (void)y;
+    (void)n;
+    (void)SbaKillDeadCreatures(x, "a duel response");
+}
+bool Space::GameOver(const GameState& x, const GameState* y) const
+{
+    (void)x;
+    (void)y;
+    return false;
+}
+void Space::ApplyOwner(GameState& y, const YOp& op)
+{
+    switch (op.kind)
+    {
+        case YOp::Kind::Pay: if (op.opt != nullptr && op.opt->pay) { op.opt->pay(y); } break;
+        case YOp::Kind::ResolveOwn: if (op.opt != nullptr && op.opt->resolve_own) { op.opt->resolve_own(y); } break;
+        case YOp::Kind::Fn: if (op.fn) { op.fn(y); } break;
+        case YOp::Kind::Pitch: break;   // the window's searched pitch is its own (the Space overrides)
+    }
+}
+bool Space::XCanPay(const GameState& x, int n) const { return opresp::CanPayGenericActive(x, n); }
+void Space::XPay(GameState& x, int n) const { (void)opresp::PayGenericActive(x, n); }
+std::vector<Option> Space::FollowUps(const GameState& x, const ExObj& resolved, int& decider, bool& may)
+{
+    (void)x;
+    (void)resolved;
+    decider = -1;
+    may = true;
+    return {};
+}
+
+// ---- THE TREE ---------------------------------------------------------------------------------------------------------
+int Exchange::ObjectBound(const GameState& x, const GameState* y)
+{
+    std::size_t n = x.battlefield.size();
+    for (const Player& p : x.players) { n += p.hand.size() + p.graveyard.size(); }
+    if (y != nullptr)
+    {
+        n += y->battlefield.size();
+        for (const Player& p : y->players) { n += p.hand.size() + p.graveyard.size(); }
+    }
+    return static_cast<int>(2 * n + 8);
+}
+
+bool Exchange::ActsAllowed(const Node& n) const
+{
+    if (n.pend.kind != Pending::Kind::None || n.leaf) { return false; }
+    if (n.acts >= lim_.max_acts) { return false; }
+    if (!lim_.stacking && n.just_acted) { return false; }
+    if (!lim_.repriority && n.resolved_any) { return false; }
+    return true;
+}
+
+std::vector<Cand> Exchange::Cands(const GameState& x, const GameState* y, const Node& n)
+{
+    std::vector<Cand> out;
+    if (n.leaf) { return out; }
+    if (n.pend.kind != Pending::Kind::None)
+    {
+        const int k = n.pend.N();
+        for (int i = 0; i < k; ++i)
+        {
+            Cand c;
+            c.choice = i;
+            c.label = ChoiceLabel(n.pend, i);
+            out.push_back(std::move(c));
+        }
+        return out;
+    }
+    // THE FLATTENING RULE (header): does PASS lead straight to a choice node of this same holder?
+    Cand pass;
+    pass.label = "pass";
+    std::vector<Cand> extra;
+    {
+        GameState px = x;
+        std::unique_ptr<GameState> py;
+        if (y != nullptr) { py = std::make_unique<GameState>(*y); }
+        Node pn = n;
+        RevealLogPause pause;   // a look-ahead copy, also on the real path: never the real game's events
+        Pass(px, py.get(), pn);
+        if (!pn.leaf && pn.pend.kind != Pending::Kind::None && pn.pend.decider == n.holder)
+        {
+            const int k = pn.pend.N();
+            pass.choice = 0;
+            for (int i = 1; i < k; ++i)
+            {
+                Cand c;
+                c.choice = i;
+                c.label = ChoiceLabel(pn.pend, i);
+                extra.push_back(std::move(c));
+            }
+        }
+    }
+    out.push_back(std::move(pass));
+    if (ActsAllowed(n))
+    {
+        std::vector<OptPtr> menu;
+        sp_.Menu(x, y, n, menu);
+        for (std::size_t k = 0; k < menu.size(); ++k)
+        {
+            Cand c;
+            c.act = static_cast<int>(k);
+            c.label = menu[k] != nullptr ? menu[k]->label : std::string("?");
+            out.push_back(std::move(c));
+        }
+    }
+    for (Cand& c : extra) { out.push_back(std::move(c)); }
+    return out;
+}
+
+void Exchange::Apply(GameState& x, GameState* y, Node& n, const Cand& c)
+{
+    n.path.push_back(c);
+    if (n.pend.kind != Pending::Kind::None)
+    {
+        ApplyChoice(x, y, n, c.choice < 0 ? 0 : c.choice);
+        return;
+    }
+    if (c.act >= 0)
+    {
+        std::vector<OptPtr> menu;
+        sp_.Menu(x, y, n, menu);
+        if (c.act >= static_cast<int>(menu.size()) || menu[static_cast<std::size_t>(c.act)] == nullptr)
+        {
+            std::fprintf(stderr, "[duel-exch] FATAL: act %d not on the holder's menu (%zu) -- the menu is not "
+                                 "deterministic\n", c.act, menu.size());
+            std::abort();
+        }
+        if (n.root_act < 0 && n.holder == 1 && n.acts == 0) { n.root_act = c.act; }
+        Act(x, y, n, menu[static_cast<std::size_t>(c.act)], n.holder, /*counts_as_act=*/true);
+        return;
+    }
+    const int holder = n.holder;
+    Pass(x, y, n);
+    if (c.choice >= 0)
+    {
+        if (n.pend.kind == Pending::Kind::None || n.pend.decider != holder)
+        {
+            std::fprintf(stderr, "[duel-exch] FATAL: a flattened pass found no choice node of its holder\n");
+            std::abort();
+        }
+        ApplyChoice(x, y, n, c.choice);
+    }
+}
+
+void Exchange::PushYOp(GameState* y, Node& n, YOp op)
+{
+    if (y != nullptr && lim_.track_owner) { sp_.ApplyOwner(*y, op); }
+    n.yops.push_back(std::move(op));
+}
+
+int Exchange::TargetOf(const Node& n, const Option& o, int who) const
+{
+    if (o.counter_target >= 0) { return o.counter_target; }
+    if (who == 1 && o.counter != Option::Counter::None) { return 0; }   // legacy: a responder's counter of object 0
+    if (who == 0 && o.counters_answered)
+    {
+        // legacy: an active side's answer counters the responder's object it answers (the live top of Y's)
+        for (auto it = n.st.objs.rbegin(); it != n.st.objs.rend(); ++it)
+        {
+            if (!it->gone && it->ordinal != 0 && it->ctrl == 1) { return it->ordinal; }
+        }
+    }
+    return -1;
+}
+
+void Exchange::Act(GameState& x, GameState* y, Node& n, const OptPtr& o, int who, bool counts_as_act)
+{
+    const Option& op = *o;
+    // The card first (D2), so a pitch or a cost never takes the card being cast (CR 601.2a / 601.2h).
+    if (who == 0)
+    {
+        if (op.card_number != 0) { (void)CastToStack(x, 0, op.card_number); }
+        if (op.pay_active) { op.pay_active(x); }
+        // A legacy answer's Y-side effect (Remand's back_to_hand): in Y's state, in today's order (after Y's costs).
+        if (op.pay) { YOp q; q.kind = YOp::Kind::Pay; q.opt = o; PushYOp(y, n, std::move(q)); }
+    }
+    else
+    {
+        if (op.pay_active) { op.pay_active(x); }
+        if (op.card_number != 0)
+        {
+            const int card = op.card_number;
+            YOp q;
+            q.kind = YOp::Kind::Fn;
+            q.fn = [card](GameState& g) { (void)CastToStack(g, 0, card); };
+            q.sig = card * 16 + 15;
+            PushYOp(y, n, std::move(q));
+        }
+        if (op.pay) { YOp q; q.kind = YOp::Kind::Pay; q.opt = o; PushYOp(y, n, std::move(q)); }
+        for (int i = 0; !op.pitch_color.empty() && i < std::max(1, op.pitch_count); ++i)
+        {
+            YOp q;
+            q.kind = YOp::Kind::Pitch;
+            q.opt = o;
+            PushYOp(y, n, std::move(q));
+        }
+        if (op.remap_spell_targets) { n.fin.remap = true; }   // apply_pair: read from the Y act whatever resolves
+    }
+    ExObj e;
+    e.opt = o;
+    e.ctrl = who;
+    e.ordinal = n.next_ord++;
+    e.target = TargetOf(n, op, who);
+    n.st.objs.push_back(std::move(e));
+    if (counts_as_act)
+    {
+        ++n.acts;
+        if (who == 0) { ++n.acts_x; }
+        n.max_level = std::max(n.max_level, n.acts);
+        n.holder = who;      // 117.3c: the player who acted receives priority
+        n.passes = 0;
+        n.just_acted = true;
+    }
+    if (static_cast<int>(n.st.objs.size()) > ObjectBound(x, y))
+    {
+        std::fprintf(stderr, "[duel-exch] FATAL: %zu objects on an exchange's stack exceed the structural bound %d (a "
+                             "menu offered an action whose cost was already paid; last: %s)\n",
+                     n.st.objs.size(), ObjectBound(x, y), op.label.c_str());
+        std::abort();
+    }
+}
+
+void Exchange::Pass(GameState& x, GameState* y, Node& n)
+{
+    n.just_acted = false;
+    if (n.passes >= 1) { ResolveTop(x, y, n); return; }   // both passed in succession (117.4)
+    n.holder = 1 - n.holder;
+    n.passes = 1;
+}
+
+void Exchange::AfterResolution(GameState& x, GameState* y, Node& n)
+{
+    (void)x;
+    (void)y;
+    n.holder = 0;   // 117.3b: the ACTIVE player receives priority after a resolution
+    n.passes = 0;
+    n.just_acted = false;
+}
+
+void Exchange::ResolveTop(GameState& x, GameState* y, Node& n)
+{
+    while (n.st.objs.size() > 1 && n.st.objs.back().gone) { n.st.objs.pop_back(); }   // countered while waiting
+    if (n.st.objs.size() <= 1)
+    {
+        // Both passed with only object 0 left: the LEAF. Cap 2 runs the creature SBA here, once, as apply_pair did (and
+        // only when something was pushed: a pass leaf never ran it).
+        if (!lim_.sba_each && n.next_ord > 1) { sp_.Sba(x, y, n); }
+        n.leaf = true;
+        return;
+    }
+    const ExObj top = n.st.objs.back();
+    n.st.objs.pop_back();
+    n.resolved_any = true;
+    BeginResolve(x, y, n, top);
+}
+
+std::vector<ResChoice> Exchange::ChoicesOf(const GameState& x, const GameState* y, const Node& n, const ExObj& top) const
+{
+    const Option& o = *top.opt;
+    if (o.res_choices) { return o.res_choices(x, y); }
+    if (o.tax <= 0 || top.target < 0) { return {}; }
+    // A LEGACY TAX COUNTER ("unless its controller pays {N}"): the payment is the countered object's controller's choice.
+    // Object 0 is X's; a Y object's controller is Y, whose payment the legacy builders never offer (THE PRUNES: X's tax
+    // answers exist only when Y cannot pay), so there is nothing to choose.
+    int payer = 0;
+    if (top.target != 0)
+    {
+        const ExObj* t = n.st.ByOrdinal(top.target);
+        payer = t != nullptr ? t->ctrl : 1;
+    }
+    if (payer != 0) { return {}; }
+    ResChoice c;
+    c.decider = 0;
+    const int tax = o.tax;
+    c.what = "tax {" + std::to_string(tax) + "}";
+    c.n = sp_.XCanPay(x, tax) ? 2 : 1;   // "pay" only when X can pay it now (today's pay answer's condition)
+    const Space* sp = &sp_;
+    c.apply_active = [sp, tax](GameState& g, int i) { if (i == 1) { sp->XPay(g, tax); } };
+    c.stops_counter = [](int i) { return i == 1; };
+    c.describe = [tax](int i) { return i == 1 ? "pay {" + std::to_string(tax) + "}" : std::string("do not pay"); };
+    return { c };
+}
+
+void Exchange::BeginResolve(GameState& x, GameState* y, Node& n, const ExObj& top)
+{
+    const Option& o = *top.opt;
+    const GameState* yv = y != nullptr ? y : sp_.OwnerView();
+    // 608.2b: a counter whose target is gone (or object 0 already countered) does nothing; so does an object whose
+    // every target is illegal now.
+    bool fizzle = false;
+    if (top.target == 0) { fizzle = n.fin.countered; }
+    else if (top.target > 0)
+    {
+        const ExObj* t = n.st.ByOrdinal(top.target);
+        fizzle = t == nullptr || t->gone;
+    }
+    if (!fizzle && o.targets_legal && !o.targets_legal(x, yv, n.st)) { fizzle = true; }
+    if (fizzle)
+    {
+        if (o.chain_hit >= 0) { n.fin.chain_last = -1; }
+        LeaveStack(x, y, n, top, kGraveyard);   // countered on resolution: no effect, no draw (Dismiss)
+        if (lim_.sba_each) { sp_.Sba(x, y, n); }
+        AfterResolution(x, y, n);
+        return;
+    }
+    const std::vector<ResChoice> rc = ChoicesOf(x, yv, n, top);
+    if (!rc.empty())
+    {
+        Pending p;
+        p.kind = Pending::Kind::Res;
+        p.obj = top;
+        p.rc = std::make_shared<const std::vector<ResChoice>>(rc);
+        while (p.rc_at < p.rc->size() && (*p.rc)[p.rc_at].n <= 1) { p.picks.push_back(0); ++p.rc_at; }
+        if (p.rc_at < p.rc->size())
+        {
+            p.decider = (*p.rc)[p.rc_at].decider;
+            n.pend = std::move(p);
+            return;
+        }
+        FinishResolve(x, y, n, top, &p);
+        return;
+    }
+    FinishResolve(x, y, n, top, nullptr);
+}
+
+void Exchange::ApplyChoice(GameState& x, GameState* y, Node& n, int i)
+{
+    Pending p = n.pend;
+    n.pend = Pending{};
+    if (i < 0 || i >= p.N()) { i = 0; }
+    if (p.kind == Pending::Kind::Res)
+    {
+        p.picks.push_back(i);
+        ++p.rc_at;
+        while (p.rc_at < p.rc->size() && (*p.rc)[p.rc_at].n <= 1) { p.picks.push_back(0); ++p.rc_at; }
+        if (p.rc_at < p.rc->size())
+        {
+            p.decider = (*p.rc)[p.rc_at].decider;
+            n.pend = std::move(p);
+            return;
+        }
+        const ExObj obj = p.obj;
+        FinishResolve(x, y, n, obj, &p);
+        return;
+    }
+    // A FOLLOW-UP choice: the chosen object goes on the stack as the decider's (its costs paid as it is put there); not
+    // an act. Then the active player receives priority (117.3b).
+    const int k = i - (p.may ? 1 : 0);
+    if (k >= 0 && p.follow != nullptr && k < static_cast<int>(p.follow->size()))
+    {
+        const OptPtr fo(p.follow, &(*p.follow)[static_cast<std::size_t>(k)]);   // aliasing: keeps the list alive
+        Act(x, y, n, fo, p.decider, /*counts_as_act=*/false);
+    }
+    AfterResolution(x, y, n);
+}
+
+void Exchange::FinishResolve(GameState& x, GameState* y, Node& n, const ExObj& top, const Pending* choices)
+{
+    const Option& o = *top.opt;
+    bool stopped = false;
+    if (choices != nullptr && choices->rc != nullptr)
+    {
+        for (std::size_t j = 0; j < choices->picks.size() && j < choices->rc->size(); ++j)
+        {
+            const ResChoice& c = (*choices->rc)[j];
+            const int pk = choices->picks[j];
+            if (c.apply_active) { c.apply_active(x, pk); }
+            if (c.apply_owner)
+            {
+                const std::function<void(GameState&, int)> fn = c.apply_owner;
+                YOp q;
+                q.kind = YOp::Kind::Fn;
+                q.fn = [fn, pk](GameState& g) { fn(g, pk); };
+                q.sig = 0;   // not comparable (the transposition key then needs the tracked Y state)
+                PushYOp(y, n, std::move(q));
+            }
+            if (c.stops_counter && c.stops_counter(pk)) { stopped = true; }
+        }
+    }
+    // Its effects: in X's state, then in Y's (queued). X's life lost to a Y object is the window's x_dmg.
+    const int life0 = x.players[0].life;
+    if (top.ctrl == 1) { n.fin.drop.insert(n.fin.drop.end(), o.drop_spell_targets.begin(), o.drop_spell_targets.end()); }
+    if (o.resolve_with_departures)
+    {
+        o.resolve_with_departures(x, n.fin.departed);
+        n.fin.departures = true;
+    }
+    else if (o.resolve) { o.resolve(x); }
+    if (top.ctrl == 1 && x.players[0].life < life0) { n.fin.x_dmg += life0 - x.players[0].life; }
+    if (o.resolve_own) { YOp q; q.kind = YOp::Kind::ResolveOwn; q.opt = top.opt; PushYOp(y, n, std::move(q)); }
+    // Its counter.
+    if (top.target >= 0 && !stopped)
+    {
+        if (top.target == 0)
+        {
+            n.fin.countered = true;
+            n.fin.obj0_dest = CounterDest(o);
+        }
+        else if (ExObj* t = n.st.ByOrdinal(top.target))
+        {
+            t->gone = true;
+            if (t->opt != nullptr && t->opt->chain_hit >= 0) { n.fin.chain_last = -1; }
+            LeaveStack(x, y, n, *t, CounterDest(o));
+        }
+    }
+    if (o.chain_hit >= 0) { n.fin.chain_last = o.chain_hit; }
+    LeaveStack(x, y, n, top, kGraveyard);
+    if (lim_.sba_each)
+    {
+        sp_.Sba(x, y, n);
+        if (sp_.GameOver(x, y))
+        {
+            n.leaf = true;
+            n.terminal = true;
+            return;
+        }
+    }
+    // Its follow-ups: a choice node of their decider.
+    const GameState* yv = y != nullptr ? y : sp_.OwnerView();
+    int dec = -1;
+    bool may = true;
+    std::vector<Option> fu;
+    if (o.on_resolve_push)
+    {
+        fu = o.on_resolve_push(x, yv);
+        dec = o.push_decider >= 0 ? o.push_decider : top.ctrl;
+        may = o.push_may;
+    }
+    else { fu = sp_.FollowUps(x, top, dec, may); }
+    if (!fu.empty() && dec >= 0)
+    {
+        Pending p;
+        p.kind = Pending::Kind::Follow;
+        p.decider = dec;
+        p.obj = top;
+        p.follow = std::make_shared<const std::vector<Option>>(std::move(fu));
+        p.may = may;
+        n.pend = std::move(p);
+        return;
+    }
+    AfterResolution(x, y, n);
+}
+
+void Exchange::LeaveStack(GameState& x, GameState* y, Node& n, const ExObj& o, int dest)
+{
+    if (o.opt == nullptr || o.opt->card_number == 0) { return; }   // legacy shape, an ability or a copy: no card here
+    const int card = o.opt->card_number;
+    const int d = LeaveDest(o.opt->leave, dest);
+    if (o.ctrl == 0)
+    {
+        (void)LeaveCasting(x, 0, card, d);
+        return;
+    }
+    YOp q;
+    q.kind = YOp::Kind::Fn;
+    q.fn = [card, d](GameState& g) { (void)LeaveCasting(g, 0, card, d); };
+    q.sig = card * 16 + (d + 2);
+    PushYOp(y, n, std::move(q));
+}
+
+// ---- THE SEARCH -------------------------------------------------------------------------------------------------------
+static bool SameFin(const Fin& a, const Fin& b)
+{
+    return a.countered == b.countered && a.obj0_dest == b.obj0_dest && a.remap == b.remap && a.drop == b.drop
+        && a.departed == b.departed && a.departures == b.departures;
+}
+
+FovScore Exchange::LeafValue(const GameState& x, const GameState* y, const Node& n)
+{
+    ++scored_;
+    if (!CastingEmpty(x, y))
+    {
+        std::fprintf(stderr, "[duel-exch] FATAL: a card is still in a casting zone at a leaf (a driver bug)\n");
+        std::abort();
+    }
+    // The transposition key (header). Untracked Y: the Y-side closures in order; an incomparable one disables the key.
+    bool keyable = true;
+    std::vector<std::pair<const void*, int>> sig;
+    if (y == nullptr)
+    {
+        for (const YOp& op : n.yops)
+        {
+            if (op.kind == YOp::Kind::Fn)
+            {
+                if (op.sig == 0) { keyable = false; break; }
+                sig.emplace_back(nullptr, op.sig);
+            }
+            else { sig.emplace_back(op.opt.get(), static_cast<int>(op.kind)); }
+        }
+    }
+    const int cls = sp_.LeafClass(n);
+    std::uint64_t h = 0;
+    if (keyable)
+    {
+        h = boardid::BoardHash(x);
+        if (y != nullptr) { h = boardid::Mix(h, boardid::BoardHash(*y)); }
+        for (const Memo& m : memo_)
+        {
+            if (m.h != h || m.leaf_class != cls || m.sig != sig || !SameFin(m.fin, n.fin)) { continue; }
+            if ((m.y != nullptr) != (y != nullptr)) { continue; }
+            if (!boardid::BoardsEqual(m.x, x)) { continue; }
+            if (y != nullptr && !boardid::BoardsEqual(*m.y, *y)) { continue; }
+            ++transposed_;
+            return m.f;
+        }
+    }
+    const FovScore f = sp_.Leaf(x, y, n);
+    if (keyable)
+    {
+        Memo m;
+        m.h = h;
+        m.x = x;
+        if (y != nullptr) { m.y = std::make_shared<const GameState>(*y); }
+        m.sig = std::move(sig);
+        m.fin = n.fin;
+        m.leaf_class = cls;
+        m.f = f;
+        memo_.push_back(std::move(m));
+    }
+    return f;
+}
+
+FovScore Exchange::Eval(const GameState& x, const GameState* y, const Node& n, std::vector<int>* pv)
+{
+    if (n.leaf) { return LeafValue(x, y, n); }
+    max_level_ = std::max(max_level_, n.max_level);
+    const std::vector<Cand> cs = Cands(x, y, n);
+    const bool maxer = Decider(n) == 1;
+    FovScore best;
+    bool have = false;
+    std::vector<int> best_pv;
+    for (std::size_t k = 0; k < cs.size(); ++k)
+    {
+        GameState cx = x;
+        std::unique_ptr<GameState> cy;
+        if (y != nullptr) { cy = std::make_unique<GameState>(*y); }
+        Node cn = n;
+        {
+            RevealLogPause pause;   // the probes' reveals are not the real game's
+            Apply(cx, cy.get(), cn, cs[k]);
+        }
+        std::vector<int> child_pv;
+        const FovScore v = Eval(cx, cy.get(), cn, pv != nullptr ? &child_pv : nullptr);
+        // Ties keep the earlier candidate (pass first) for both sides.
+        if (!have || (maxer ? best < v : v < best))
+        {
+            best = v;
+            have = true;
+            if (pv != nullptr)
+            {
+                best_pv.clear();
+                if (cs.size() > 1) { best_pv.push_back(static_cast<int>(k)); }
+                best_pv.insert(best_pv.end(), child_pv.begin(), child_pv.end());
+            }
+        }
+    }
+    if (pv != nullptr) { *pv = std::move(best_pv); }
+    return best;
+}
+
+// The decider's choice from per-candidate values: SearchResponse's selection, byte for byte, when Y decides (its root
+// rules included); the minimum, ties to the earlier candidate, when X decides.
+static void Select(Result& r, const RootRules& rr, bool maxer)
+{
+    r.best = 0;
+    r.demoted = 0;
+    if (r.vals.empty()) { return; }
+    r.pass_score = r.vals[0];
+    r.best_score = r.vals[0];
+    auto wins = [&](int k)
+    {
+        if (!rr.wins_ties || k <= 0 || k >= static_cast<int>(r.cands.size())) { return false; }
+        const int act = r.cands[static_cast<std::size_t>(k)].act;
+        return act >= 0 && rr.wins_ties(act);
+    };
+    for (int k = 1; k < static_cast<int>(r.vals.size()); ++k)
+    {
+        const FovScore& v = r.vals[static_cast<std::size_t>(k)];
+        if (maxer)
+        {
+            const bool tie_win = wins(k) && !(r.best != 0 && wins(r.best)) && !(v < r.best_score);
+            if (r.best_score < v || tie_win) { r.best_score = v; r.best = k; }
+        }
+        else if (v < r.best_score) { r.best_score = v; r.best = k; }
+    }
+    if (maxer && rr.race_ties && r.best != 0 && !wins(r.best) && !r.pass_score.RaceLess(r.best_score))
+    {
+        r.demoted = r.best;
+        r.best = 0;
+        r.best_score = r.pass_score;
+    }
+}
+
+Result Exchange::Search(const GameState& x, const GameState* y, const Node& n, const RootRules& rr)
+{
+    memo_.clear();
+    scored_ = 0;
+    transposed_ = 0;
+    max_level_ = n.max_level;
+    Result r;
+    if (n.leaf)
+    {
+        r.cands.push_back(Cand{});
+        r.vals.push_back(LeafValue(x, y, n));
+    }
+    else
+    {
+        r.cands = Cands(x, y, n);
+        r.vals.resize(r.cands.size());
+        r.pv.resize(r.cands.size());
+        for (std::size_t k = 0; k < r.cands.size(); ++k)
+        {
+            GameState cx = x;
+            std::unique_ptr<GameState> cy;
+            if (y != nullptr) { cy = std::make_unique<GameState>(*y); }
+            Node cn = n;
+            {
+                RevealLogPause pause;
+                Apply(cx, cy.get(), cn, r.cands[k]);
+            }
+            r.vals[k] = Eval(cx, cy.get(), cn, &r.pv[k]);
+        }
+    }
+    Select(r, rr, Decider(n) == 1);
+    r.scored = scored_;
+    r.transposed = transposed_;
+    r.max_level = max_level_;
+    memo_.clear();
+    return r;
+}
+
+Result Combine(const std::vector<Result>& per_sample, const RootRules& rr, bool decider_is_y)
+{
+    Result r;
+    if (per_sample.empty()) { return r; }
+    r.cands = per_sample.front().cands;
+    r.vals = per_sample.front().vals;
+    for (std::size_t s = 1; s < per_sample.size(); ++s)
+    {
+        const Result& q = per_sample[s];
+        for (std::size_t k = 0; k < r.vals.size() && k < q.vals.size(); ++k) { r.vals[k].Add(q.vals[k]); }
+        r.scored += q.scored;
+        r.transposed += q.transposed;
+        r.max_level = std::max(r.max_level, q.max_level);
+    }
+    r.scored += per_sample.front().scored;
+    r.transposed += per_sample.front().transposed;
+    r.max_level = std::max(r.max_level, per_sample.front().max_level);
+    Select(r, rr, decider_is_y);
+    return r;
+}
+
+int Exchange::CountRec(const GameState& x, const GameState* y, const Node& n, std::vector<std::uint64_t>* seen)
+{
+    if (n.leaf)
+    {
+        if (seen == nullptr) { return 1; }
+        std::uint64_t h = boardid::BoardHash(x);
+        if (y != nullptr) { h = boardid::Mix(h, boardid::BoardHash(*y)); }
+        h = boardid::Mix(h, static_cast<std::uint64_t>(n.fin.countered) | (static_cast<std::uint64_t>(n.yops.size()) << 1));
+        if (std::find(seen->begin(), seen->end(), h) != seen->end()) { return 0; }
+        seen->push_back(h);
+        return 1;
+    }
+    int total = 0;
+    for (const Cand& c : Cands(x, y, n))
+    {
+        GameState cx = x;
+        std::unique_ptr<GameState> cy;
+        if (y != nullptr) { cy = std::make_unique<GameState>(*y); }
+        Node cn = n;
+        {
+            RevealLogPause pause;
+            Apply(cx, cy.get(), cn, c);
+        }
+        total += CountRec(cx, cy.get(), cn, seen);
+    }
+    return total;
+}
+
+int Exchange::CountLeaves(const GameState& x, const GameState* y, const Node& n)
+{
+    if (lim_.IsCap2()) { return CountRec(x, y, n, nullptr); }   // today's count: every leaf (the cap-2 identity)
+    std::vector<std::uint64_t> seen;
+    return CountRec(x, y, n, &seen);
+}
+
+void Exchange::Forward(GameState& x, GameState* y, Node& n)
+{
+    while (!n.leaf)
+    {
+        const std::vector<Cand> cs = Cands(x, y, n);
+        if (cs.size() != 1) { return; }
+        Apply(x, y, n, cs.front());
+    }
+}
+
+void Exchange::Follow(GameState& x, GameState* y, Node& n, const std::vector<int>& decisions)
+{
+    std::size_t at = 0;
+    while (!n.leaf)
+    {
+        const std::vector<Cand> cs = Cands(x, y, n);
+        int k = 0;
+        if (cs.size() > 1)
+        {
+            k = at < decisions.size() ? decisions[at] : 0;
+            ++at;
+            if (k < 0 || k >= static_cast<int>(cs.size())) { k = 0; }
+        }
+        Apply(x, y, n, cs[static_cast<std::size_t>(k)]);
+    }
+}
+}  // namespace exch
+}  // namespace duel
