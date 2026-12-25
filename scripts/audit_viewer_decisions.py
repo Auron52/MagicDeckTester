@@ -1080,6 +1080,9 @@ MANIFEST = {
     # side's nonland permanents (plus Hullbreaker's always-empty opponent-spell mode).
     "cast_trigger_bounce_nonland": ("target", truthy),
     "etb_bounce_nonland":          ("target", truthy),
+    # W1-7 Cityscape Leveler: the optional destroy cast trigger -- the same `target` board-click at
+    # FireLevelerTriggerInstance (min 0 = "(no target)" declines), either side's nonland permanents.
+    "cast_trigger_destroy_nonland_up_to_one": ("target", truthy),
     # Sin, Unending Cataclysm (Sea Creatures I5): "remove all counters from any number of artifacts, creatures, and
     # enchantments" -- the generic `dragon` multi-pick at ApplyCounterHarvestAsEnters (the enter cascade, shared
     # executor+rollout), one Card per counter-bearing candidate (either side), the pin / provider default
@@ -1392,6 +1395,8 @@ INERT_PARAMS = {
     "own_nontoken_creature_enters_counter": "The Great Henge -- MANDATORY +1/+1 counter on our nontoken entrant, untargeted; no choice",
     "creature_enters_nontoken_only": "The Great Henge -- the nontoken filter on its enter-draw, a condition; no choice",
     "mana_not_for_nonartifact_spells": "Powerstone Token -- a spend RESTRICTION on its mana (artifact spells / named abilities only), a payment constraint; no choice",
+    "attack_trigger_destroy_nonland_up_to_one": "Cityscape Leveler's ATTACK trigger -- parsed but NOT FIRED yet (OWED: a searched attack-time target axis, then a `target` MANIFEST row like cast_trigger_destroy_nonland_up_to_one); no choice is surfaced today because nothing happens",
+    "destroyed_controller_creates_powerstone": "Cityscape Leveler -- MANDATORY rider: the target's controller creates a tapped Powerstone (the target is cast_trigger_destroy_nonland_up_to_one's decision); no choice",
     "tap_self_lifegain": "The Great Henge -- MANDATORY 2 life on each tap for mana (part of the mana ability); which source pays is the standing mana-payment exemption; no choice",
     "endstep_return_self_to_hand": "Glitterfang / Fleeting Effigy / Reinforced Ronin -- MANDATORY end-step return to the owner's hand (S4), untargeted; no choice",
     # Control decks W1-4 (2026-12-24).
@@ -2821,6 +2826,10 @@ STATE_GATED_TYPES = {
         "battlefield (Brinelin: MV >= 6); a short forward sweep can cast the 7-8 drop without reaching that later "
         "state. Pinned by test/unit/test_sea_bounce.cpp 'human play -- the full legal set (both sides) and (no "
         "target) declines'.",
+    ("cast_trigger_destroy_nonland_up_to_one", "target"):
+        "Cityscape Leveler (an 8-drop, in Confusion only reachable through Karn, the Great Creator's -2 wish) asks for a "
+        "target only when at least one nonland permanent is targetable as it is cast; a short forward sweep rarely reaches "
+        "the cast. Pinned by test/unit/test_ctl_w1_7.cpp 'W1-7 Cityscape Leveler cast trigger'.",
     ("combat_damage_self_destroy_art_ench_of_player", "dig"):
         "Trygon Predator asks only when it CONNECTS while the damaged player controls an artifact or enchantment -- "
         "against the goldfish opponent only its artifact lands (Ancient Den, Tree of Tales), so a short forward sweep "
@@ -3201,6 +3210,8 @@ def modeled_tokens(card):
             or p.get("cast_trigger_untap_pump_target_min_spent", 0) > 0):   # + Raggadragga (Boars I3b)
         t.add("target")
     if p.get("cast_trigger_bounce_nonland") or p.get("etb_bounce_nonland"):   # Hullbreaker / Brinelin (Sea I4)
+        t.add("target")
+    if p.get("cast_trigger_destroy_nonland_up_to_one"):   # W1-7 Cityscape Leveler
         t.add("target")
     if p.get("transmute_cost") or p.get("life_gated_put_creatures_cost"):
         t.add("search")

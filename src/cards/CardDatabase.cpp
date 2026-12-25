@@ -3586,6 +3586,13 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.cast_trigger_exile_target_permanents  = params.value("cast_trigger_exile_target_permanents", 0);
     p.attack_exile_defender_top             = params.value("attack_exile_defender_top", 0);
     p.cast_trigger_destroy_target_permanents = params.value("cast_trigger_destroy_target_permanents", 0);
+    // W1-7: Cityscape Leveler (see CardParams::cast_trigger_destroy_nonland_up_to_one).
+    p.cast_trigger_destroy_nonland_up_to_one   = params.value("cast_trigger_destroy_nonland_up_to_one", false);
+    p.attack_trigger_destroy_nonland_up_to_one = params.value("attack_trigger_destroy_nonland_up_to_one", false);
+    p.destroyed_controller_creates_powerstone  = params.value("destroyed_controller_creates_powerstone", false);
+    if (p.destroyed_controller_creates_powerstone && !p.cast_trigger_destroy_nonland_up_to_one
+        && !p.attack_trigger_destroy_nonland_up_to_one)
+        throw std::runtime_error("destroyed_controller_creates_powerstone requires a Leveler destroy trigger");
     p.annihilator                           = params.value("annihilator", 0);
     p.put_into_graveyard_shuffles_graveyard = params.value("put_into_graveyard_shuffles_graveyard", false);
     p.cost_less_per_cycle_or_discard = params.value("cost_less_per_cycle_or_discard", 0);

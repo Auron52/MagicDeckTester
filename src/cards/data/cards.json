@@ -5601,6 +5601,30 @@
    }
   },
   {
+   "name": "Cityscape Leveler",
+   "mana_cost": "{8}",
+   "types": [
+    "Artifact",
+    "Creature"
+   ],
+   "subtypes": [
+    "Construct"
+   ],
+   "keywords": [
+    "Trample"
+   ],
+   "power": 8,
+   "toughness": 8,
+   "oracle_text": "Trample\nWhen you cast this spell and whenever this creature attacks, destroy up to one target nonland permanent. Its controller creates a tapped Powerstone token.\nUnearth {8} [W1-7. CAST TRIGGER (cast_trigger_destroy_nonland_up_to_one): FireLevelerTriggerInstance from FireOnCastTriggers, resolved in place before the spell (it resolves even if the Leveler is later countered). One SEARCHED decision per instance on the Hullbreaker per-instance target digit (Plan::cast_trigger_target_choice, LevelerTriggerAxisWidth): DECLINE (always offered) or one nonland permanent of EITHER side (SpellCanTargetPermanent: shroud, opposing hexproof), identity-folded; a passive goldfish opponent's permanents are folded out (decline weakly dominates them), while under a duel provider (SearchesOpposingEtbTargets) every opposing class is searched. Provider ORDER only (BounceTriggerTargetOrder; base = decline first). RESOLUTION: a target gone or now a land -> nothing (no Powerstone); otherwise the Ulamog Gyre destroy route (indestructible / regeneration spare it, dies triggers, an unearthed object is exiled), then destroyed_controller_creates_powerstone: the target's controller creates a TAPPED Powerstone Token, also when the target survived (ruling). Not a cast on unearth, so unearth fires no cast trigger (ruling). Deck stamp scans the SIDEBOARD too (Karn, the Great Creator -2 wish). PARTIAL / OWED: the ATTACK trigger (attack_trigger_destroy_nonland_up_to_one) is parsed but NOT FIRED -- an attacking Leveler destroys nothing yet; it needs a searched attack-time target axis (the Gargaroth attack_choose_mode shape, lockstep GameEngine::CombatPhase / SimulateOneCombat). Protection from artifacts is not checked by the target test (no such permanent in the pool). DUEL: a Powerstone for the opponent made on our turn is created in OUR state only (the cross-side gift token is W3-CC). Unearth {8}: the existing unearth_cost route.]",
+   "template": "custom",
+   "parameters": {
+    "cast_trigger_destroy_nonland_up_to_one": true,
+    "attack_trigger_destroy_nonland_up_to_one": true,
+    "destroyed_controller_creates_powerstone": true,
+    "unearth_cost": "{8}"
+   }
+  },
+  {
    "name": "Garth One-Eye",
    "mana_cost": "{W}{U}{B}{R}{G}",
    "types": [

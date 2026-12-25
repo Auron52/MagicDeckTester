@@ -1630,6 +1630,18 @@
     "toughness": null,
     "type_line": "Land"
   },
+  "Cityscape Leveler": {
+    "cmc": 8.0,
+    "keywords": [
+      "Trample",
+      "Unearth"
+    ],
+    "mana_cost": "{8}",
+    "oracle_text": "Trample\nWhen you cast this spell and whenever this creature attacks, destroy up to one target nonland permanent. Its controller creates a tapped Powerstone token.\nUnearth {8}",
+    "power": "8",
+    "toughness": "8",
+    "type_line": "Artifact Creature — Construct"
+  },
   "Cliffgate": {
     "cmc": 0.0,
     "keywords": [],

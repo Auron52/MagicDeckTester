@@ -8536,10 +8536,16 @@ void ClaudePlayHarness::InstallResolutionChoosers(AIEngine& ai)
             // FireBounceTriggerInstance with the source's def. Either side, (no target) declines.
             // Aether Channeler's bounce MODE (W1-1 B) rides the same branch: MANDATORY (min 1) and "another" (the source
             // excluded), both handed in by FireBounceTriggerInstance through g_bounce_trigger_ask.
+            // W1-7: Cityscape Leveler's destroy trigger rides the same ask (FireLevelerTriggerInstance; may, either side).
+            const bool leveler_trigger = def.params.cast_trigger_destroy_nonland_up_to_one;
             const bool bounce_trigger = def.params.cast_trigger_bounce_nonland || def.params.etb_bounce_nonland
+                || leveler_trigger
                 || std::find(def.params.etb_modal_modes.begin(), def.params.etb_modal_modes.end(),
                              CardParams::EtbModalMode::BounceOtherNonland) != def.params.etb_modal_modes.end();
-            const std::string remove_desc = (bounce_trigger && g_bounce_trigger_ask.mandatory)
+            const std::string remove_desc = leveler_trigger
+                ? std::string("destroyed (indestructible survives); its controller creates a tapped Powerstone token "
+                              "-- pick the (no target) option to decline")
+                : (bounce_trigger && g_bounce_trigger_ask.mandatory)
                 ? std::string("returned to its owner's hand (a token ceases to exist; counters and Auras are lost) "
                               "-- the mode was chosen, so a target is required")
                 : bounce_trigger
