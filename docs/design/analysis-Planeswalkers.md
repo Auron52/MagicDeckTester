@@ -390,8 +390,72 @@ Windows CI for C1 (run 51667218549): 5449/5451, the same two.
   at d3 b20; C1's 8-game probe ranged 35-1067 s per game.
 * C2's new searched options (Narset's dig pick axis, Teferi -3 / Chandra -X targets and their cast variants, the
   hand-entry marks) cost 3.8x units on seed 38 gi7 vs the C1 binary (marks alone ~1/4 of it); no lossy cut taken.
-  One sound collapse is still open: sub-lethal Chandra X is wasted unless another creature-damage source acts that turn.
+  The sub-lethal Chandra X collapse is now fold F4 (section Search cost 5f).
 * The CLI default (unlimited budget) at d3 is very slow on this deck (batch A).
+
+## Search cost 5f -- sound loyalty-menu folds F1-F5 (cost subagent, 2026-12-25)
+
+Code: `PlaneswalkersProvider::CollectedActionAllowed` (src/ai/DecisionProviders.cpp, end of file; full soundness
+argument in its comment block), flag `MTG_PW_LOYALTY_FOLDS` (EnvOn, **default ON**, `=0` = the unfolded menu; human play
+and `MTG_UNPRUNED` keep the full set). All five are SOUND (identity or dominance); none is a lossy narrowing, so none
+needs a USER A/B. The engine is untouched (the X > lethal / X = 0 Chandra folds stay in `C1LoyaltyOptions`).
+
+* **F1 identity:** a borrowed loyalty-only ability (Ajani +1, Vraska +1, Teferi +1) beside another loyalty-only ability
+  of the same delta on the borrower -> one representative.
+* **F2 identity:** a borrowed Vraska -3 at a creature / planeswalker when Bolas's own -3 destroys exactly that.
+* **F3 dominance:** a borrowed Ral -2 at the opponent when Ajani -2 (same cost, same damage, plus 3 life) is offered.
+* **F4 dominance (the C2 ledger's open collapse):** sub-lethal Chandra -X (own or borrowed) with no other creature-damage
+  source present this turn (another unactivated walker of ours, or a hand card, with Chandra/Sorin -X or a non-lethal
+  Chandra -8; any borrower counts). A finisher that arrives later acts at a later root (hand-entry continuation keeps
+  every walker activation; main 2) where Chandra is still offered. SOUND WHILE the list has no burn / fight / pinger,
+  the opponent never blocks, and Ajani -2 / Ral -2 are never enumerated at creatures autonomously.
+* **F5 dominance:** on Bolas, options that only make one OPPONENT TOKEN leave (own -3, borrowed Vraska -3 / Karn -3 /
+  Kaya -1 / Jace -1 / exactly-lethal Chandra -X) differ only in loyalty: keep the cheapest (ties: first in
+  `LoyaltyAbilityRefs` order); all drop beside a borrowed Sorin -X that kills it for no more loyalty.
+
+**Rejected as LOSSY, not shipped (no flag added):** Sorin -X over-lethal X (the life feeds Sorin -9's N: a real
+trade); Teferi -3 at our own Birds / Deathrite (hand size interacts with Liliana +1); plan-level combined-damage folds
+(would need a new plan-level hook).
+
+**Unit tests:** `test/unit/test_planeswalkers_cost_folds.cpp` (registered in mtg-test). Run via a mini runner linked
+against the scratch libmtg-core with the fold object (all seven Planeswalkers test TUs): **72 cases / 1585 assertions,
+all pass.** The worktree `build/Release` was NOT rebuilt (the Stage 4 chain uses that binary): the fold binary
+`build/scratch/claude-planeswalkers/cost/obj/mtg-fold` is HEAD's libmtg-core.a with DecisionProviders.cpp.o replaced
+(Release flags) and relinked; its engine-fp / flag registry are stale (generated headers untouched). **Owed:** a real
+`./build.sh` + full `mtg-test` after Stage 4 lands.
+
+**Root-menu probes** (scenario `expect_menu`, plan counts; scratch `cost/menu{A,B,C,D}.json`):
+
+| board | base | folds OFF | folds ON |
+|---|---|---|---|
+| A Chandra L6, Sorin L6, Bolas L5 vs opp 6/6 + 1/1 tokens | 2868 | 2868 | 2616 (-8.8%) |
+| B Chandra L5, Teferi L4, Narset L5 vs opp 4/4 | 192 | 192 | 144 (-25%) |
+| C Bolas L5, Jace L3, Vraska L5, Karn L6 vs opp 1/1 + 2/2 tokens | 2272 | 2272 | 1504 (-33.8%) |
+| D Bolas L5, Ajani L3, Ral L4, Teferi L4 | 312 | 312 | 258 (-17.3%) |
+
+Folds OFF reproduces the base exactly; the idle row (`cast: (nothing)`) is present in every folded menu.
+
+**Game A/B** (one manifest, 10 games, d5 b20 max_turns 8, seed 2512250+gi, game_index gi, no profile; arm A = HEAD
+`build/Release/mtg` (md5 3d3a7066), arm B = mtg-fold; two 1-thread box-lane processes, since a per-job arm would need a
+HeuristicArm.h change and a full rebuild): **10/10 digests identical.** Units differ only in gi3 (-181), gi5 (+1613),
+gi7 (-1502), gi9 (-1211): the folds fire but never change a decision in these games. Totals A 78,812,014 / B
+78,810,733 units (B/A = 0.99998). In goldfish the opponent rarely has creature targets and Bolas rarely sits beside 2+
+walkers, so the folds remove real work only on multi-walker boards; they are kept for soundness and census legibility
+(USER 2026-10-01), not wall.
+
+**Cost per game at play settings (d5 b20, same 10 games, units; wall is contended and not quoted):** total 7.88M
+units/game; bottoming (`[dprog] bot`) 5.59M = **71%**; **excl. bottoming 2.29M units/game** (of which `real` decisions
+0.82M). Avg win turn 6.2 (all 10 won by T8). The **0.65x-Hinata bar (USER 12-24) is OWED** -- not measurable on this
+box (contended, no same-batch Hinata arm).
+
+**TOP COST LEAD (engine, not done here):** `[rollout-stats] slack0_turns off: extra-turn deck: n=4937 units=27,165,320
+share=0.34` -- a third of all units are in turns where the kill-only leaf identity (`MTG_LEAF_KILL_ONLY`) cannot arm.
+The label is misleading: Ral Zarek -7 makes the deck an "extra-turn deck", and `deck_free_turn_hand_intact`
+(`deck_has_free_turn && DeckLockNeedsLandStrip`) is false because Karn +4 / Liliana +1 / Bolas +1 strip hand cards, so
+`freeturn::FreeTurnMayFollow(state)` is always true. A sound per-state certificate "no free/extra turn is reachable
+this turn" (e.g. no Ral at >= 7 reachable loyalty, no lock piece castable) in src/ai/FreeTurns.h would let kill-only and
+the other NextTurnMayShareRound-gated turn-edge prunes arm. Engine change, full rebuild, needs its own A/B as a play
+change.
 
 ## Running jobs (orchestrator, 2026-12-25 ~01:45 UTC) -- detached, survive the agent
 
@@ -434,3 +498,5 @@ the two known pre-existing failures ("Moltensteel can pay life for a Firebreathi
 test_cumulative_upkeep.cpp:193; "Leaf game over: a depth-0 leafless frame ...", test_leaf_game_over.cpp:58), both red
 on the shared branch at our base and fixed upstream. Log: build/scratch/claude-planeswalkers/d-full-tests.log.
 Stage 4 profile still queued on build/claude-box.lock (stage4_chain.sh).
+* 2026-12-25 5f cost folds F1-F5 (d36b2bda2, cd6283447 + ledger): menus -9..-34% on multi-walker boards; 10-game A/B
+  digest-identical; cost excl. bottoming 2.29M units/game at d5 b20; bottoming 71%; kill-only lead (34% of units).
