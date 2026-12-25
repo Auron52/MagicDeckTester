@@ -1719,6 +1719,15 @@
     "toughness": null,
     "type_line": "Instant"
   },
+  "Crucible of Worlds": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{3}",
+    "oracle_text": "You may play lands from your graveyard.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Artifact"
+  },
   "Crumbling Necropolis": {
     "cmc": 0.0,
     "keywords": [],
@@ -4057,6 +4066,18 @@
     "power": "1",
     "toughness": "1",
     "type_line": "Snow Creature — Snake"
+  },
+  "Icetill Explorer": {
+    "cmc": 4.0,
+    "keywords": [
+      "Landfall",
+      "Mill"
+    ],
+    "mana_cost": "{2}{G}{G}",
+    "oracle_text": "You may play an additional land on each of your turns.\nYou may play lands from your graveyard.\nLandfall — Whenever a land you control enters, mill a card.",
+    "power": "2",
+    "toughness": "4",
+    "type_line": "Creature — Insect Scout"
   },
   "Icy Blast": {
     "cmc": 1.0,
