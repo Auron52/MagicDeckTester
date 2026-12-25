@@ -126,6 +126,12 @@ enum GyReader : std::uint32_t
     // unstamped state, deck_gy_readers' 0xFFFFFFFF default), so every other deck skips them all.
     GyR_GyCastNames     = 1u << 11,
     GyR_BothCreatureNames = 1u << 12, // Pharika can target either player's creature cards
+    // E14 (P6): GRAVEYARD LAND PLAY (Crucible of Worlds / Icetill Explorer, CardParams::play_lands_from_graveyard).
+    // Every playable land card in our graveyard is a land-drop option this turn and every later one, so two states
+    // differing only in WHICH lands sit there (a Strip Mine vs a Forest to replay) reach different futures. Folds
+    // every LAND card name, plus every MDFC with a land face (a superset of PlayableAsLand -- finer only declines a
+    // fold). Without it the TT / dominance / enumeration-memo keys merged such states: an unsound fold.
+    GyR_PlayableLandNames = 1u << 13,
 };
 
 enum class Phase { Beginning, PreCombatMain, Combat, PostCombatMain, Ending };

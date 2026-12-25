@@ -117871,6 +117871,28 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
                 Fold(k, gc_acc);
             }
         }
+        // E14 (P6): GRAVEYARD LAND PLAY readers (GyR_PlayableLandNames; Crucible of Worlds / Icetill Explorer):
+        // which land cards sit in OUR graveyard decides which land-drop options exist this turn and every later
+        // one, so two states differing only there must not share a memo / TT entry. Folds every LAND card name and
+        // every MDFC with a land face (a superset of PlayableAsLand -- finer only declines a hit). Same shape and
+        // gate as the folds above -> every deck without the permission keeps its exact key.
+        if (gy_stamped && (state.deck_gy_readers & GyR_PlayableLandNames) != 0)
+        {
+            uint64_t gl_acc = 0;
+            int      gl_n   = 0;
+            for (const Card& c : p.graveyard)
+            {
+                const CardDefinition* gd = CardDatabase::Instance().LookupCached(c);
+                if (gd != nullptr && (gd->card.IsLand() || !gd->params.mdfc_back_name.empty()))
+                { gl_acc += c.m_name_hash; ++gl_n; }
+            }
+            if (gl_n > 0)
+            {
+                Fold(k, 0x67D1);
+                Fold(k, static_cast<uint64_t>(gl_n));
+                Fold(k, gl_acc);
+            }
+        }
         const bool gy_retrace_possible = !gy_stamped
                                       || (state.deck_gy_readers & GyR_RetraceNames) != 0;
         const bool gy_fuel_possible    = !gy_stamped
