@@ -83897,11 +83897,13 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         }
         else if (def.params.reanimate_creature_max_mv > 0)
         {
-            // Unearth (rollout side, lockstep with EffectHandler): return the biggest creature
-            // card in the graveyard whose mana value is within the cap to the battlefield.
+            // Unearth (rollout side, lockstep with EffectHandler): return the plan's SEARCHED creature card
+            // (E31: tutor_target "RA<r>", fanned only when two or more distinct names are legal; unpinned = the
+            // provider's front = the legacy highest-MV pick) within the cap to the battlefield.
             PerformReanimateFromGraveyard(state, state.active_player_index,
                                           def.params.reanimate_creature_max_mv,
-                                          def.card.m_name.str());
+                                          def.card.m_name.str(),
+                                          ReanimatePinAtCast(state, state.active_player_index, def, tutor_target));
         }
         else if (def.params.tutor_to_battlefield_single)
         {

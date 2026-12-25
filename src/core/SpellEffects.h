@@ -46246,9 +46246,11 @@ inline bool ResolveGyReanimate(GameState& state, int controller, int card_number
 // message) is a disclosed W3 deferral.
 struct ReanimateOpt { int owner = 0; int number = 0; };
 
-// The cards that cast through the route. E31 (Unearth's reanimate_creature_max_mv) joins in its own commit.
+// The cards that cast through the route. IsReanimateTargetCast = the P7 cards (their own resolvers); UsesReanimatePin
+// adds E31's Unearth (reanimate_creature_max_mv): its TARGET rides the same pin (fan, #RA, cast-time conversion), while
+// its put stays PerformReanimateFromGraveyard's legacy block (byte-identical whenever the pick is unchanged).
 inline bool IsReanimateTargetCast(const CardParams& p) { return p.reanimate_target_creature || p.aura_reanimate; }
-inline bool UsesReanimatePin(const CardParams& p) { return IsReanimateTargetCast(p); }
+inline bool UsesReanimatePin(const CardParams& p) { return IsReanimateTargetCast(p) || p.reanimate_creature_max_mv > 0; }
 
 // The target class: "creature card" (all three P7 cards); Unearth adds its mana-value ceiling.
 inline GyReanimateFilter ReanimateFilterOf(const CardParams& p)
@@ -60278,11 +60280,32 @@ inline bool HasGraveyardTutorTarget(const GameState& state, int controller, cons
 }
 
 // Returns true if a creature was reanimated. `controller` owns the graveyard and the permanent.
+// E31 (control-decks plan §5 P7): `exact` = the cast's exact target pin ("RN<owner>.<number>", ReanimatePinAtCast --
+// the searched rank converted at the cast in the executor, at this single cast+resolve step in the rollout). Set: that
+// card, rechecked (CR 608.2b: gone or no longer a creature card within the cap -> the spell does nothing). Empty: the
+// legacy pick (ReanimateTargetIndex: highest MV, then lowest number) -- which is also what an unpinned cast converts
+// to, since DecisionProvider::ReanimateTargetOrder's default is that same order. The put block is unchanged.
 inline bool PerformReanimateFromGraveyard(GameState& state, int controller, int max_mv,
-                                          const std::string& source_name)
+                                          const std::string& source_name, const std::string& exact = std::string())
 {
-    const int best = ReanimateTargetIndex(state, controller, max_mv);
-    if (best < 0) { return false; }   // no legal target -> the spell does nothing (CR 601.2c)
+    int best = -1;
+    if (exact.empty()) { best = ReanimateTargetIndex(state, controller, max_mv); }
+    else
+    {
+        int owner = -1, num = 0;
+        if (DecodeReanimateCardPin(exact, owner, num) && owner == controller && max_mv > 0)
+        {
+            const std::vector<Card>& gy = state.players[static_cast<std::size_t>(controller)].graveyard;
+            for (int i = 0; i < static_cast<int>(gy.size()); ++i)
+            {
+                if (gy[static_cast<std::size_t>(i)].m_number != num) { continue; }
+                const Card& probe = ZoneCard(gy[static_cast<std::size_t>(i)]);
+                if (probe.IsCreature() && probe.m_mana_cost.ManaValue() <= max_mv) { best = i; }
+                break;
+            }
+        }
+    }
+    if (best < 0) { return false; }   // no legal target -> the spell does nothing (CR 601.2c / 608.2b)
     Player& ap = state.players[controller];
 
     Card gc = ap.graveyard[best];
