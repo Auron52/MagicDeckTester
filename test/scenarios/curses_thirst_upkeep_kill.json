@@ -1,0 +1,21 @@
+{
+  "_comment": [
+    "Curses (2026-12-24). Curse of Thirst (2 Curses on the opponent -> 2 damage) + Curse of the Pierced Heart (1) at",
+    "the OPPONENT's upkeep after our turn 3 kill an opponent at 3 life IN THAT UPKEEP. The kill is credited to OUR",
+    "turn 3 (the executor's opponent turn and the rollout's opponent_lost_in_own_turn agree), and the opponent ends",
+    "on exactly 0: nothing else dealt damage (no creatures, nothing castable)."
+  ],
+  "deck": "decks/Curses/Curses.cod",
+  "turn": 3, "on_the_play": true, "active_life": 20, "opponent_life": 3,
+  "resume_at": "main1",
+  "battlefield": [
+    { "name": "Curse of Thirst", "enchanted_player": 1 },
+    { "name": "Curse of the Pierced Heart", "enchanted_player": 1 },
+    { "name": "Swamp" }, { "name": "Mountain" }
+  ],
+  "hand": [],
+  "library_filler": "Swamp", "library_size": 30,
+  "depth": 1, "budget_ms": 50, "max_turns": 6,
+  "expect_win_turn": 3,
+  "expect_opponent_life": 0
+}

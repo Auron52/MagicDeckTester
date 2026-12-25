@@ -1,0 +1,15 @@
+{
+  "_comment": [
+    "Curses (2026-12-24). Savage Lands enters tapped: played as the turn's land with one Swamp out, its red cannot",
+    "pay for Lightning Bolt this turn, so 'land=Savage Lands;cast=Lightning Bolt' is illegal."
+  ],
+  "deck": "decks/Curses/Curses.cod",
+  "turn": 2, "on_the_play": true, "active_life": 20, "opponent_life": 20,
+  "resume_at": "main1",
+  "battlefield": [ { "name": "Swamp" } ],
+  "hand": [ "Savage Lands", "Lightning Bolt" ],
+  "library_filler": "Swamp", "library_size": 30,
+  "depth": 0, "budget_ms": 20, "max_turns": 2,
+  "validate_line": "land=Savage Lands;cast=Lightning Bolt",
+  "expect_verdict": "illegal"
+}

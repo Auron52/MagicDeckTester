@@ -1,0 +1,20 @@
+{
+  "_comment": [
+    "Curses (2026-12-24), 2HG twin. Curse of Thirst on head 2 counts only head 2's Curses (1); Curse of the Pierced",
+    "Heart on head 1 deals 1. Both hit the shared 30-life pool at each opponent upkeep: 2 per upkeep crossed; turns 3",
+    "and 4 cross two opponent upkeeps, so 30 - 4 = 26 (confirmed by a Release run)."
+  ],
+  "deck": "decks/Curses/Curses.cod",
+  "opponent_heads": 2,
+  "turn": 3, "on_the_play": true, "active_life": 20, "opponent_life": 30,
+  "resume_at": "main1",
+  "battlefield": [
+    { "name": "Curse of Thirst", "enchanted_player": 2 },
+    { "name": "Curse of the Pierced Heart", "enchanted_player": 1 },
+    { "name": "Swamp" }, { "name": "Mountain" }
+  ],
+  "hand": [],
+  "library_filler": "Swamp", "library_size": 30,
+  "depth": 1, "budget_ms": 50, "max_turns": 4,
+  "expect_opponent_life": 26
+}

@@ -328,6 +328,7 @@ unset(CMAKE_POLICY_VERSION_MINIMUM)
 enable_testing()
 add_executable(mtg-test
     test/unit/test_cantrips.cpp
+    test/unit/test_curses.cpp
     test/unit/test_mana_payment.cpp
     test/unit/test_deeproot_pilgrimage.cpp
     test/unit/test_hand_demand_pay.cpp
@@ -755,6 +756,11 @@ target_link_libraries(mtg-test PRIVATE mtg-core doctest::doctest)
 add_executable(mtg-cantrips-test EXCLUDE_FROM_ALL
     test/unit/cantrips_main.cpp test/unit/test_cantrips.cpp)
 target_link_libraries(mtg-cantrips-test PRIVATE mtg-core doctest::doctest)
+# Curses onboarding (2026-12-24): the Enchant-player Curse model, Kodama's Reach / Savage Lands, Brainspoil and
+# CursesProvider. Focused target so an integrator need not build the full mtg-test.
+add_executable(mtg-curses-test EXCLUDE_FROM_ALL
+    test/unit/curses_main.cpp test/unit/test_curses.cpp)
+target_link_libraries(mtg-curses-test PRIVATE mtg-core doctest::doctest)
 
 # The test target has a large PCH and each concurrent GCC frontend consumed
 # over 1 GiB in measured parallel builds on a 23 GiB host (2026-11-30).
