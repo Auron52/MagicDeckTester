@@ -129,6 +129,11 @@ struct Option
     // whenever it can still pay it (GenericWindow); paying is a searched answer like any other, and not paying is its
     // pass. 0 = an unconditional counter.
     int tax = 0;
+    // W1-10 PERPLEX ("counter target spell unless its controller discards their hand"): true on a responder's AfterCast
+    // counter of that kind. The driver then offers the active side the answer "discard your hand", searched like "pay
+    // {N}" (not discarding is its pass, and the spell is countered). Never set against an empty hand: the counter
+    // would do nothing then, so it is not offered at all (CounterLegal's fold). False = no such rider.
+    bool unless_discard_hand = false;
     // WP10d. The option is a SPELL being cast (so a counterspell may target it): its card's definition and its number in
     // the caster's own state. Null for an ability, a special action or a put (nothing a counterspell can target).
     const CardDefinition* spell_def = nullptr;

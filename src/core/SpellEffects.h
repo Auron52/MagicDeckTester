@@ -65414,6 +65414,28 @@ inline int ApplyBuybackTokenLoop(GameState& s, int controller, const CardDefinit
     return done;
 }
 
+// ---- W1-10 Perplex: "discards their hand" -- the WHOLE hand of `controller`, one simultaneous discard event --------------
+// Every non-staged card (an impulse-STAGED card is in exile: the rollout keeps it in hand flagged, the executor already
+// moved it out, so skipping it keeps the two worlds in lockstep -- PerformEndStepDiscardHands' rule), last to first,
+// through the shared DiscardCardFromHand hook (graveyard replacements, discard watchers; no madness host is reachable
+// from a counter's resolution, so the queue is null and a madness card stays in the graveyard, the duel-cost rule).
+// Counted as discards this turn. Returns the number discarded. Read by CastAndResolveRemand (the goldfish self-target
+// rider's "discard" answer, both worlds) and the duel's synthesized "discard your hand" answer.
+inline int DiscardEntireHand(GameState& state, int controller, const std::string& cause)
+{
+    Player& pl = state.players[static_cast<std::size_t>(controller)];
+    int shed = 0;
+    GyShuffleBatch _gyb(state);
+    for (int i = static_cast<int>(pl.hand.size()) - 1; i >= 0; --i)
+    {
+        if (pl.hand[static_cast<std::size_t>(i)].m_is_staged) { continue; }
+        (void)DiscardCardFromHand(state, controller, i, nullptr, cause);
+        ++pl.cards_cycled_or_discarded_this_turn;
+        ++shed;
+    }
+    return shed;
+}
+
 inline ManaCost ScaleFlatManaCost(const ManaCost& u, int k)
 {
     ManaCost c;
@@ -79026,14 +79048,16 @@ inline bool CastableOnItsOwn(const CardDefinition& d)
 {
     return !d.params.goldfish_inert && !d.params.counters_target_spell_to_hand
         && !(d.params.counters_target_spell_to_graveyard
-             && !d.params.modal_counter_or_destroy_by_controller_graveyard);
+             && !d.params.modal_counter_or_destroy_by_controller_graveyard)
+        && !d.params.counter_unless_discards_hand;   // W1-10 Perplex: a counter, cast only as the rider
 }
 
 inline bool CounterRiderCanTarget(const GameState& state, int controller,
                                  const CardDefinition& counter, const CardDefinition& target)
 {
     if (!counter.params.counters_target_spell_to_hand
-        && !counter.params.counters_target_spell_to_graveyard) { return false; }
+        && !counter.params.counters_target_spell_to_graveyard
+        && !counter.params.counter_unless_discards_hand) { return false; }   // W1-10 Perplex
     if (counter.params.modal_counter_or_destroy_by_controller_graveyard
         && target.card.m_mana_cost.ManaValue()
              > static_cast<int>(state.players[controller].graveyard.size())) { return false; }

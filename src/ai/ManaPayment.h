@@ -168,9 +168,14 @@ void AddRemandRiderCost(ManaCost& bill, const GameState& state, const std::strin
 // P22: a rider with untap_lands_on_resolve (Rewind / Unwind) untaps right after its counter -- whether or not X could
 // be countered (the rider still resolves) -- through ResolveUntapLandsOnResolve, `untap_pin` = X's Action::untap_pin
 // (the searched untap set; 0 = the yield-order pick). Every other rider ignores it.
+// W1-10 Perplex (an unless-discard-hand counter, CardParams::counter_unless_discards_hand): a COUNTERED X goes to its
+// owner's graveyard (only a to-hand counter -- Remand -- returns it), and `discard_hand` (Action::remand_discard, the
+// controller's searched answer, X then NOT countered) discards the controller's whole hand -- every non-staged card,
+// through the shared discard hook (DiscardEntireHand) -- as the counter resolves, before X does. X has already left
+// the hand in both worlds (the rollout erased it, the executor holds it on the stack). False for every other caller.
 std::size_t CastAndResolveRemand(GameState& state, int controller, const CardDefinition& remand_def,
                                  bool post_combat, bool countered, const Card& x_card,
-                                 Card* remand_out, int untap_pin = 0);
+                                 Card* remand_out, int untap_pin = 0, bool discard_hand = false);
 
 // REMAND-ON-REMAND (Action::remand_chain_by; the Cyclone remand ceiling >= 2, USER 2026-10-28), ONE body
 // for both worlds, called at the same point as CastAndResolveRemand (X's cast-time block done, X paid

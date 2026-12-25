@@ -514,6 +514,7 @@ add_executable(mtg-test
     test/unit/test_ctl_p22.cpp   # P22: untap lands on resolve (Rewind, Unwind, Snap, Frantic Search) + W1-10 C2
     test/unit/test_ctl_w1_8.cpp   # W1-8 Confusion sideboard artifacts
     test/unit/test_ctl_w1_9.cpp  # W1-9: RCI tutors (S-FLASH), Curtains' Call (S-DESTROY-N, undaunted), Whir (improvise), Sprout Swarm (convoke, S-LOOP)
+    test/unit/test_ctl_w1_10.cpp  # W1-10: Perplex (counter_unless_discards_hand: the goldfish rider twins, the duel DiscardHand counter, transmute)
     test/unit/test_ctl_p4.cpp
     test/unit/test_ctl_p5.cpp   # P5: graveyard casts (Snapcaster, Gearhulk, delve, Commit // Memory)
     test/unit/test_ctl_p13.cpp

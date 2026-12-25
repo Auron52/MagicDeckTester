@@ -459,6 +459,36 @@ std::vector<ResChoice> Exchange::ChoicesOf(const GameState& x, const GameState* 
 {
     const Option& o = *top.opt;
     if (o.res_choices) { return o.res_choices(x, y); }
+    if (o.unless_discard_hand && top.target >= 0)
+    {
+        // W1-10 PERPLEX ("counter target spell unless its controller discards their hand"), ported onto the exchange
+        // (W3-R3 moved the WP10d "pay {N}" reply here; the Perplex package had synthesized its reply beside it in the old
+        // one-level answer lists). The countered object's controller decides AT RESOLUTION, searched like the tax payment:
+        // 0 = keep the hand (the object is countered), 1 = discard the whole hand (the counter does nothing). Offered
+        // whenever X is the controller -- an empty hand can be "discarded" too (it costs nothing and stops the counter),
+        // so it is never folded away here. Y's menu never builds this counter against an empty hand (CounterLegal's
+        // fold); a Y object is never this counter's target (AnswerOptions does not offer DiscardHand to X).
+        int payer = 0;
+        if (top.target != 0)
+        {
+            const ExObj* t = n.st.ByOrdinal(top.target);
+            payer = t != nullptr ? t->ctrl : 1;
+        }
+        if (payer != 0) { return {}; }
+        ResChoice c;
+        c.decider = 0;
+        const std::size_t held = x.players[0].hand.size();
+        c.what = "discard hand (" + std::to_string(held) + ")";
+        c.n = 2;
+        c.apply_active = [](GameState& g, int i) { if (i == 1) { (void)DiscardEntireHand(g, 0, "Perplex"); } };
+        c.stops_counter = [](int i) { return i == 1; };
+        c.describe = [held](int i)
+        {
+            return i == 1 ? "discard your hand (" + std::to_string(held) + (held == 1 ? " card)" : " cards)")
+                          : std::string("do not discard");
+        };
+        return { c };   // ask_type null = "duel_res_choice" for a human decider
+    }
     if (o.tax <= 0 || top.target < 0) { return {}; }
     // A LEGACY TAX COUNTER ("unless its controller pays {N}"): the payment is the countered object's controller's choice.
     // Object 0 is X's; a Y object's controller is Y, whose payment the legacy builders never offer (THE PRUNES: X's tax

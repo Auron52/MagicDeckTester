@@ -7194,6 +7194,17 @@
     "toughness": "3",
     "type_line": "Creature — Drake"
   },
+  "Perplex": {
+    "cmc": 3.0,
+    "keywords": [
+      "Transmute"
+    ],
+    "mana_cost": "{1}{U}{B}",
+    "oracle_text": "Counter target spell unless its controller discards their hand.\nTransmute {1}{U}{B} ({1}{U}{B}, Discard this card: Search your library for a card with the same mana value as this card, reveal it, put it into your hand, then shuffle. Transmute only as a sorcery.)",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
+  },
   "Personal Tutor": {
     "cmc": 1.0,
     "keywords": [],

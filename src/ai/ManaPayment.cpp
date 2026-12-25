@@ -10207,7 +10207,7 @@ void AddRemandRiderCost(ManaCost& bill, const GameState& state, const std::strin
 
 std::size_t CastAndResolveRemand(GameState& state, int controller, const CardDefinition& remand_def,
                                  bool post_combat, bool countered, const Card& x_card,
-                                 Card* remand_out, int untap_pin)
+                                 Card* remand_out, int untap_pin, bool discard_hand)
 {
     Player& p = state.players[controller];
     auto rit = p.hand.end();
@@ -10233,10 +10233,15 @@ std::size_t CastAndResolveRemand(GameState& state, int controller, const CardDef
     // owner's graveyard. Both use this combined-cast rider to target a spell.
     if (countered)
     {
-        if (remand_def.params.counters_target_spell_to_graveyard)
+        // W1-10: an unless-discard-hand counter (Perplex) counters to the graveyard as a hard counter does. Every
+        // existing rider card is to-hand or to-graveyard, so this reads exactly as before for them.
+        if (remand_def.params.counters_target_spell_to_graveyard || remand_def.params.counter_unless_discards_hand)
         { p.graveyard.push_back(x_card); }
         else { ReturnCounteredSpellToHand(state, controller, x_card); }
     }
+    // W1-10 Perplex: the controller's answer "discard your hand" (X is not countered and resolves after this).
+    else if (discard_hand && remand_def.params.counter_unless_discards_hand)
+    { (void)DiscardEntireHand(state, controller, remand_def.card.m_name.str()); }
     // P22 (Rewind / Unwind: "Counter target spell. Untap up to N lands."): the untap is part of THIS resolution, in
     // oracle order after the counter, and happens even when X can't be countered (the rider still resolves; its counter
     // just does nothing). The shared body, so the executor and the rollout untap the same set; the lands the rider's

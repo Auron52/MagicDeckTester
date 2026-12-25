@@ -3755,6 +3755,8 @@ static std::vector<std::string> PlanActionKeys(const TurnSolver::Plan& p)
         if (a.browbeat_flip != 0)     { k += "/BB" + std::to_string(a.browbeat_flip); }
         // W1-9 S-LOOP: the buyback token loop twin is a different line from its single cast. Set-gated.
         if (a.loop_count != 0)        { k += "/LO" + std::to_string(a.loop_count); }
+        // W1-10 Perplex: discard the hand (X resolves) vs keep it (X countered) are two lines. Set-gated.
+        if (a.remand_discard != 0)    { k += "/RX" + std::to_string(a.remand_discard); }
         // Spellskite's redirect of a trick: a different line from the same cast unredirected.
         if (a.trick_redirect != 0)    { k += "/RD" + std::to_string(a.trick_redirect); }
         // A trick's own searched scry (Loran's Escape, step 9d): keep vs bottom are two lines. Set-gated.
@@ -23753,6 +23755,7 @@ static std::uint64_t ActionFoldSig(const Action& a)
     if (a.twobrid_colored > 0) { FoldMix(h, 0x7B2Cu + static_cast<std::uint64_t>(a.twobrid_colored)); }
     if (a.browbeat_flip != 0) { FoldMix(h, 0xB0B0Fu + static_cast<std::uint64_t>(a.browbeat_flip)); }   // Browbeat pre-ping
     if (a.loop_count != 0) { FoldMix(h, 0x100B0ull + static_cast<std::uint64_t>(a.loop_count)); }   // W1-9 S-LOOP twin
+    if (a.remand_discard != 0) { FoldMix(h, 0xD15CAull + static_cast<std::uint64_t>(a.remand_discard)); }   // W1-10 Perplex
     FoldMix(h, static_cast<std::uint64_t>(a.convoke_green));
     FoldMix(h, static_cast<std::uint64_t>(a.convoke_other));
     // Vampires sweep item B: a plan-body convoke arm (folded only when set -> every other key unchanged).
@@ -33781,6 +33784,7 @@ static uint64_t BpCandFingerprint(const TurnSolver::Plan& p, int blind = kBlindN
         if (a.browbeat_flip != 0) { fold(0x4242ull + static_cast<uint64_t>(a.browbeat_flip) * 1019); }   // "BB"
         // W1-9 S-LOOP: the buyback token loop twin vs its single cast are two plays. Set-gated.
         if (a.loop_count != 0) { fold(0x4C4Full + static_cast<uint64_t>(a.loop_count) * 1021); }   // "LO"
+        if (a.remand_discard != 0) { fold(0x5258ull + static_cast<uint64_t>(a.remand_discard) * 1031); }   // "RX" W1-10
         // Spellskite's trick redirect: a must-fold (redirected vs not are two plays). Set-gated.
         if (a.trick_redirect != 0) { fold(0x5244ull + static_cast<uint64_t>(a.trick_redirect) * 1009); }   // "RD"
         if (a.scry_pin >= 0) { fold(0x5343ull + static_cast<uint64_t>(a.scry_pin) * 1013); }   // "SC": a trick's own scry (9d)
@@ -34122,6 +34126,8 @@ static std::string ExactFalseActionDiff(const Action& x, const Action& y)
     { add("browbeat_flip", std::to_string(x.browbeat_flip), std::to_string(y.browbeat_flip)); }
     if (x.loop_count != y.loop_count)   // W1-9 S-LOOP
     { add("loop_count", std::to_string(x.loop_count), std::to_string(y.loop_count)); }
+    if (x.remand_discard != y.remand_discard)   // W1-10 Perplex
+    { add("remand_discard", std::to_string(x.remand_discard), std::to_string(y.remand_discard)); }
     if (static_cast<long long>(x.phyrexian_life) != static_cast<long long>(y.phyrexian_life))
     { add("phyrexian_life", std::to_string(static_cast<long long>(x.phyrexian_life)),
            std::to_string(static_cast<long long>(y.phyrexian_life))); }
@@ -63476,7 +63482,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             {
                 const CardDefinition* rd = CardDatabase::Instance().LookupCached(ap.hand[i]);
                 if (rd != nullptr && (rd->params.counters_target_spell_to_hand
-                    || rd->params.counters_target_spell_to_graveyard)) { rm_slots.push_back(i); }
+                    || rd->params.counters_target_spell_to_graveyard
+                    || rd->params.counter_unless_discards_hand)) { rm_slots.push_back(i); }   // + W1-10 Perplex
             }
         }
         if (!rm_slots.empty())
@@ -63488,7 +63495,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 if (b.hand_index < 0 || b.hand_index >= n || b.def == nullptr) { return false; }
                 if (b.free_cast || b.alt_cost || b.sacrifice_land) { return false; }
                 const CardParams& bp = b.def->params;
-                if (bp.counters_target_spell_to_hand || bp.counters_target_spell_to_graveyard) { return false; }
+                if (bp.counters_target_spell_to_hand || bp.counters_target_spell_to_graveyard
+                    || bp.counter_unless_discards_hand) { return false; }
                 if (bp.cascade_max_mv > 0 || bp.demonstrate) { return false; }
                 if (bp.untap_x_mana_sources || bp.etb_untap_lands > 0) { return false; }
                 if (HasSacCreatureAdditionalCost(bp) || b.emerge) { return false; }   // + emerge (a sac cost too)
@@ -63630,6 +63638,33 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 const CardDefinition* rd = CardDatabase::Instance().LookupCached(ap.hand[r]);
                 const ManaCost rc = EffectiveCost(*rd, state);
                 const int      re = EvalCard(*rd, state);
+                // W1-10 PERPLEX (counter_unless_discards_hand; Q-B5-14 default: offered, not goldfish_inert). The
+                // countered variants below are the controller's "keep the hand" answer (X to the graveyard). This is
+                // its "discard the hand" answer: X RESOLVES (CastAndResolveRemand discards the rest of the hand as
+                // Perplex resolves, then X resolves), so -- unlike a countered X, folded by what it costs -- EVERY
+                // eligible X variant gets its twin (its resolution pins are the play), the can't-be-countered shape.
+                // Weak (it feeds Dig Through Time's delve) but not dominated, so both answers are SEARCHED (the 12-22
+                // rule). None for a can't-be-countered X: the counter does nothing there, and "keep the hand" (the
+                // full-copy variant below) is already the whole line.
+                if (rd->params.counter_unless_discards_hand)
+                {
+                    for (std::size_t i = 0; i < base_n; ++i)
+                    {
+                        if (!eligible(actions[i]) || actions[i].def->params.cant_be_countered) { continue; }
+                        if (!CounterRiderCanTarget(state, state.active_player_index, *rd, *actions[i].def)) { continue; }
+                        Action dv = actions[i];              // copy BEFORE push_back (reallocation)
+                        dv.remand_by      = ap.hand[r].m_name;
+                        dv.remand_slot    = r;
+                        dv.remand_discard = 1;
+                        AddManaCost(dv.cost, rc);            // ONE bill (AddRemandRiderCost at every recompute site)
+                        if (g_emit_prune && dv.cost.ManaValue() > mana_ceiling) { continue; }
+                        dv.equiv_tag = 0;
+                        dv.equiv_ord = 0;
+                        dv.breakpoint_casts.clear();
+                        dv.cont_pins.reset();
+                        actions.push_back(std::move(dv));
+                    }
+                }
                 for (std::size_t p : picks)
                 {
                     if (!CounterRiderCanTarget(state, state.active_player_index, *rd, *actions[p].def)
@@ -70844,6 +70879,7 @@ namespace solvememo
                 || !(x.tutor_target == y.tutor_target) || x.sacrifice_land != y.sacrifice_land
                 || x.discard_lands != y.discard_lands || x.twobrid_colored != y.twobrid_colored
                 || x.browbeat_flip != y.browbeat_flip || x.loop_count != y.loop_count   // W1-9 S-LOOP
+                || x.remand_discard != y.remand_discard   // W1-10 Perplex
                 || x.attach_equip_id != y.attach_equip_id || x.draw_target != y.draw_target
                 || x.trick_redirect != y.trick_redirect || x.scry_pin != y.scry_pin
                 || x.untap_pin != y.untap_pin)   // P22
@@ -86608,7 +86644,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // Does the Remand counter X? Not when X can't be countered: then X resolves after it.
         // P24 / E42: read at apply, in the rollout state (a Veil lock set earlier in the plan binds here).
         const bool remand_countered0 = remand_def != nullptr && remand_chain_def == nullptr
-                                    && !SpellUncounterableNow(state, def, state.active_player_index);
+                                    && !SpellUncounterableNow(state, def, state.active_player_index)
+                                    && riders.remand_discard == 0;   // W1-10 Perplex: the "discard your hand" answer
         // DUEL: the other side's PUBLIC Vodalian Hexcatcher (GameState::duel_hex_search; search and rollout only -- the
         // executor's spell meets the real counter in the other side's after-cast window). The spell is paid; it is
         // countered iff we cannot pay the {1} now, and then it never resolves (the REMAND skip below), goes to the
@@ -87096,6 +87133,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             rec.browbeat_flip      = riders.browbeat_flip;   // Browbeat's pre-ping sub-decision rides the replay too
             rec.untap_pin          = riders.untap_pin;   // P22: the searched untap set (CastRiders::Of reads it back)
             rec.loop_count         = riders.loop_count;      // W1-9 S-LOOP: the replayed cast runs the loop (executor)
+            rec.remand_discard     = riders.remand_discard;  // W1-10 Perplex: the replayed rider answers the same way
             rec.rock_mana          = cast_put_credit;
             rec.loyalty_ability    = cast_loyalty;
             // MAGNETIC THEFT's Equipment target (the consume-once CastRiders::attach_equip_id) must ride the
@@ -87428,7 +87466,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         {
             const std::size_t before_draw =
                 CastAndResolveRemand(state, state.active_player_index, *remand_def, !is_pre_combat,
-                                     remand_countered, remand_x_card, nullptr, riders.untap_pin);   // P22 pin
+                                     remand_countered, remand_x_card, nullptr, riders.untap_pin,   // P22 pin
+                                     /*discard_hand=*/riders.remand_discard != 0);   // W1-10 Perplex
             if (g_play_draw_sink)   // human-play draw reporting (nulled by RevealLogPause in search)
             {
                 for (std::size_t hi = before_draw; hi < ap.hand.size(); ++hi)
@@ -87436,14 +87475,16 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             }
             if (g_play_event_sink)
             {
-                const bool hard_counter = remand_def->params.counters_target_spell_to_graveyard;
+                const bool hard_counter = remand_def->params.counters_target_spell_to_graveyard
+                                       || remand_def->params.counter_unless_discards_hand;   // W1-10 Perplex
                 EmitPlayEvent(state.turn_number, "trigger",
                               remand_def->card.m_name.str() + " targets " + def.card.m_name.str()
                               + (remand_countered
                                      ? (hard_counter ? " -- countered to graveyard"
                                                      : " -- countered, back to hand; draw a card")
-                                     : (hard_counter ? " -- it can't be countered"
-                                                     : " -- it can't be countered; draw a card")));
+                                     : (riders.remand_discard != 0 ? " -- you discard your hand; it resolves"
+                                        : hard_counter ? " -- it can't be countered"
+                                                       : " -- it can't be countered; draw a card")));
             }
             if (remand_countered && remand_def->params.draw > 0)
             { cantrip_breakpoint(*remand_def, /*plain_cantrip=*/true); }
@@ -96915,6 +96956,7 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 if (act.twobrid_colored > 0) { w.Put("#W"); w.Int(act.twobrid_colored); }
                 if (act.browbeat_flip != 0) { w.Put("#BB"); w.Int(act.browbeat_flip); }   // Browbeat pre-ping (set-gated)
                 if (act.loop_count != 0) { w.Put("#LO"); w.Int(act.loop_count); }   // W1-9 S-LOOP twin (set-gated)
+                if (act.remand_discard != 0) { w.Put("#RX"); w.Int(act.remand_discard); }   // W1-10 Perplex (set-gated)
                 if (d && d->params.x_damage_each_creature_and_player) { w.Put("#Q"); w.Int(act.chosen_x); }
                 if (CastKeysX(d)) { w.Put("#XV"); w.Int(act.chosen_x); }   // every {X} cast (see CastKeysX)
                 if (d && d->params.pay_x_life_all_creatures_minus_x && act.chosen_x != 0) { w.Put("#TD"); w.Int(act.chosen_x); }   // Toxic Deluge X (X=0 writes nothing: the Cyclone Remand-only cast keys as before)
@@ -102845,6 +102887,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         if (act.browbeat_flip != 0) { k += "#BB"; k += std::to_string(act.browbeat_flip); }
                         // W1-9 S-LOOP: the buyback token loop twin (lockstep with PlanSignatureFast). Set-gated.
                         if (act.loop_count != 0) { k += "#LO"; k += std::to_string(act.loop_count); }
+                        // W1-10 Perplex: the self-target answer (lockstep with PlanSignatureFast). Set-gated.
+                        if (act.remand_discard != 0) { k += "#RX"; k += std::to_string(act.remand_discard); }
                         // Rolling Earthquake: X decides which of OUR creatures die and how much
                         // every player takes -- distinct X are DISTINCT plans (the #X precedent).
                         if (cd && cd->params.x_damage_each_creature_and_player) { k += "#Q"; k += std::to_string(act.chosen_x); }
@@ -155660,6 +155704,19 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
                                   : " (via " + a.remand_chain_by.str() + " on it, Remand-on-Remand)"),
                            a.remand_by.str() + " target",
                            a.card_name.str(), a.card_name.str(), "remand");
+                    // W1-10 PERPLEX (Action::remand_discard): the discard-your-hand twin and the countered twin
+                    // share every other key, so without this sub the composer could not choose between them.
+                    // Emitted for BOTH values on every remand rider whose card is a discard-hand counter, so a
+                    // single offered twin (e.g. an uncounterable X) is a single-valued key the walk never asks.
+                    const CardDefinition* rdef = CardDatabase::Instance().Lookup(a.remand_by);
+                    if (rdef != nullptr && rdef->params.counter_unless_discards_hand)
+                    {
+                        addSub(a.remand_by.str() + (a.remand_discard != 0 ? " discard+1" : " discard+0"),
+                               a.remand_by.str() + " answer",
+                               a.remand_discard != 0 ? "discard your hand (it resolves)"
+                                                     : "let it be countered (to the graveyard)",
+                               a.remand_by.str(), "remand_discard");
+                    }
                 }
             }
             // Aura enchant TARGET: which permanent this Aura attaches to. Emit a sub per legal target so
