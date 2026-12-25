@@ -10,6 +10,8 @@
 #include "../core/SpellEffects.h"
 
 #include <algorithm>
+#include <atomic>
+#include <cstdio>
 #include <functional>
 #include <string>
 #include <vector>
@@ -60,6 +62,54 @@ unsigned HeldWindows(const GameState& s)
 {
     const duelresp::Responder* r = ResponderOf(s);
     return r == nullptr ? 0u : (r->DuelResponseWindows(s) & kHeldBits);
+}
+
+// ---- H0/H3 CENSUS REPORT (DuelHold.h) -----------------------------------------------------------------------------------
+namespace
+{
+constexpr int kCensusN = 13;
+const char* const kCensusNames[kCensusN] = {
+    "hold_turns", "hold_lands", "hold_answer_turns", "fc_events", "react_points", "react_pinned", "react_unpinned",
+    "react_taken", "react_struck", "react_folded", "react_replayed", "react_ctr_turns", "react_followups"
+};
+std::atomic<long long> g_census[kCensusN];
+struct CensusPrinter
+{
+    ~CensusPrinter()
+    {
+        if (!CensusOn()) { return; }
+        std::fprintf(stderr, "[duel-hold] lookahead census:");
+        for (int i = 0; i < kCensusN; ++i) { std::fprintf(stderr, " %s=%lld", kCensusNames[i], g_census[i].load()); }
+        std::fprintf(stderr, "\n");
+    }
+};
+CensusPrinter s_census_printer;
+}  // namespace
+
+bool CensusOn()
+{
+    static const bool on = EnvOn("MTG_DUEL_HOLD_CENSUS");   // DEFAULT OFF (diagnostic)
+    return on;
+}
+
+CensusSnap CensusTake(const LookaheadCfg& c)
+{
+    CensusSnap s;
+    const long long v[kCensusN] = { c.hold_turns, c.hold_lands, c.hold_answer_turns, c.fc_events, c.react_points,
+                                    c.react_pinned, c.react_unpinned, c.react_taken, c.react_struck, c.react_folded,
+                                    c.react_replayed, c.react_ctr_turns, c.react_followups };
+    for (int i = 0; i < kCensusN; ++i) { s.v[i] = v[i]; }
+    return s;
+}
+
+void CensusAdd(const CensusSnap& before, const LookaheadCfg& after)
+{
+    const CensusSnap now = CensusTake(after);
+    for (int i = 0; i < kCensusN; ++i)
+    {
+        const long long d = now.v[i] - before.v[i];
+        if (d != 0) { g_census[i].fetch_add(d, std::memory_order_relaxed); }
+    }
 }
 
 bool ReactLive(const GameState& s)

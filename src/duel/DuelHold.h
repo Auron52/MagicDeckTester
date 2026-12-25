@@ -68,6 +68,14 @@ bool ReactLive(const GameState& s);
 // The response windows (AfterCast | AfterAttackers | EndStep bits) our provider names from `s` (0 without a responder).
 unsigned HeldWindows(const GameState& s);
 
+// H0/H3 CENSUS REPORT (MTG_DUEL_HOLD_CENSUS, diagnostic, DEFAULT OFF). LookaheadCfg's hold / react counters are per
+// thread and are restored around every forecast, so on their own nobody could read them. Each notional turn's delta is
+// added to process totals (relaxed atomics) and printed once at exit as "[duel-hold] lookahead census: ...".
+bool CensusOn();
+struct CensusSnap { long long v[13] = {}; };
+CensusSnap CensusTake(const LookaheadCfg& c);
+void CensusAdd(const CensusSnap& before, const LookaheadCfg& after);
+
 // H4 WINDOW COHERENCE (docs/design/duel-hold-vs-deploy.md 4.8 "The real window's scorer"; LEVER MTG_DUEL_HOLD_WINDOW_EOT,
 // DEFAULT OFF: a playout policy, adopted only on a held-out A/B and the USER's word). The responder's END-STEP PLAYOUT
 // RULE (4.5, the same rule as the reaction walk's MTG_DUEL_HOLD_PLAYOUT end step): while the responder's own end-step
