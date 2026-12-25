@@ -10143,7 +10143,7 @@ std::size_t CastAndResolveRemand(GameState& state, int controller, const CardDef
     const int want = remand_def.params.draw;
     const DrawBatchResult draws = DrawIntoHandDetailed(state, controller, want, HandEntryReason::Draw);
     p.cards_drawn_this_turn += draws.drawn;
-    if (draws.satisfied < want) { state.player_lost_on_draw = true; }
+    if (draws.satisfied < want) { MarkLostOnDraw(state); }
     p.graveyard.push_back(remand_card);
     // Remand has finished resolving: its draw's triggers (Niv-Mizzet's ping) go on the stack NOW,
     // above X (CR 603.3), so they resolve before an uncounterable X does. Without this flush the

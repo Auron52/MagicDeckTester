@@ -2099,9 +2099,12 @@ static void GameOverCheck(RespCtx& r, const GameState& s, const duelhook::Priori
         RevealLogPause pause;
         (void)ApplyResponses(own, r, [&r](const GameState& g, const std::vector<int>& c) { return FovPitch(r, g, c); });
     }
-    const bool x_dead = s.player_lost_on_draw || (r.x_life_counts && s.players[0].HasLost())
-                     || (!r.x_life_counts && r.x_window_dmg > 0 && r.x_view_life - r.x_window_dmg <= 0);
-    const bool y_dead = own.player_lost_on_draw || (r.y_life_counts && own.players[0].HasLost());
+    // P3: Everybody Lives! resolves in X's (active) state, so X's state carries both sides' "can't lose the game" locks.
+    const bool x_dead = !PlayerCantLoseGameNow(s, 0)
+                     && (s.player_lost_on_draw || (r.x_life_counts && s.players[0].HasLost())
+                         || (!r.x_life_counts && r.x_window_dmg > 0 && r.x_view_life - r.x_window_dmg <= 0));
+    const bool y_dead = !PlayerCantLoseGameNow(s, 1)
+                     && (own.player_lost_on_draw || (r.y_life_counts && own.players[0].HasLost()));
     if (!x_dead && !y_dead && !OpponentHasLost(s)) { return; }
     r.turn_over = true;
     r.x_dead = x_dead;
@@ -3047,7 +3050,8 @@ long long ThisThreadCpuUs()
 #endif
 }
 
-bool SideLost(const GameState& s) { return s.player_lost_on_draw || s.players[0].HasLost(); }
+bool SideLost(const GameState& s)
+{ return !PlayerCantLoseGameNow(s, 0) && (s.player_lost_on_draw || s.players[0].HasLost()); }   // P3 lock
 
 // The other side's public state as held in `s` (controller-1 permanents + player 1's life / poison), with tapped
 // flags normalised away: a canonical string for the skippable-re-solve identity test.

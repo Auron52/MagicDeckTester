@@ -84103,7 +84103,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     state, state.active_player_index, def.params.cast_draw,
                     HandEntryReason::Draw, g_play_draw_sink ? &actual_draws : nullptr);
                 ap.cards_drawn_this_turn += draws.drawn;
-                if (draws.satisfied < def.params.cast_draw) { state.player_lost_on_draw = true; }
+                if (draws.satisfied < def.params.cast_draw) { MarkLostOnDraw(state); }
                 // Human-play accurate draw reporting (nulled by RevealLogPause during search).
                 if (g_play_draw_sink)
                 {
@@ -84505,7 +84505,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                         state, state.active_player_index, n, HandEntryReason::Draw,
                         g_play_draw_sink ? &actual_draws : nullptr);
                     ap.cards_drawn_this_turn += draws.drawn;
-                    if (draws.satisfied < n) { state.player_lost_on_draw = true; }
+                    if (draws.satisfied < n) { MarkLostOnDraw(state); }
                 }
                 // Human-play accurate draw reporting (nulled by RevealLogPause during search).
                 if (g_play_draw_sink)
@@ -86131,7 +86131,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         if (!replaced && !typecycle)
         {
             const DrawAttemptResult draw = AttemptDrawIntoHand(state, me, HandEntryReason::Draw);
-            if (!draw.satisfied) { state.player_lost_on_draw = true; }
+            if (!draw.satisfied) { MarkLostOnDraw(state); }
             ap.cards_drawn_this_turn += draw.drawn_count;
             if (state.deck_has_draw_ping) { ResolveDrawTriggers(state); }
             ResolvePendingMiracle(state);
@@ -87243,7 +87243,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             {
                 const DrawAttemptResult draw = AttemptDrawIntoHand(state, state.active_player_index,
                                                                     HandEntryReason::Draw);
-                if (!draw.satisfied) { state.player_lost_on_draw = true; }
+                if (!draw.satisfied) { MarkLostOnDraw(state); }
                 ap.cards_drawn_this_turn += draw.drawn_count;
                 // Human-play accurate draw reporting (nulled by RevealLogPause during search).
                 if (g_play_draw_sink) { ForEachActualDraw(draw, [&](int, const InternedName& name, bool)
@@ -89630,7 +89630,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             {
             const DrawAttemptResult draw = AttemptDrawIntoHand(state, state.active_player_index,
                                                                 HandEntryReason::Draw);
-            if (!draw.satisfied) { state.player_lost_on_draw = true; break; }
+            if (!draw.satisfied) { MarkLostOnDraw(state); break; }
             ap.cards_drawn_this_turn += draw.drawn_count;
             drew_land = false;
             ForEachActualDraw(draw, [&](int number, const InternedName& name, bool is_land)

@@ -11299,7 +11299,7 @@ AIEngine::DigOutcome AIEngine::PerformDigFull(GameState& state, const std::strin
     TRACE("dig", "T%d %s %s", state.turn_number, is_sacrifice ? "sac" : "cycle", source.c_str());
     const DrawAttemptResult draw = AttemptDrawIntoHand(state, state.active_player_index,
                                                        HandEntryReason::Draw);
-    if (!draw.satisfied) { state.player_lost_on_draw = true; return DigOutcome::Failed; }
+    if (!draw.satisfied) { MarkLostOnDraw(state); return DigOutcome::Failed; }
     ap.cards_drawn_this_turn += draw.drawn_count;
     bool drew_land = false;
     int drawn_num = 0;

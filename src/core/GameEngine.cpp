@@ -214,7 +214,7 @@ int GameEngine::PlayOutFrom(GameState& state, int max_turns, ResumeAt from)
     {
         RunTurnFrom(state, from);
         if (CheckWinCondition(state))       { return state.turn_number; }
-        if (state.ActivePlayer().HasLost()) { return -1; }
+        if (state.ActivePlayer().HasLost() && !PlayerCantLoseGameNow(state, state.active_player_index)) { return -1; }
     }
     // An extra turn owed at the end of round max_turns is still played (it is part of that round:
     // USER 2026-10-26, extra turns do not count toward the turn count). `pending_extra_turns` is 0 for
@@ -250,7 +250,8 @@ int GameEngine::PlayOutFrom(GameState& state, int max_turns, ResumeAt from)
         // Check opponent loss first: if we dealt lethal and also triggered ourselves to
         // death in the same turn, the win still counts.
         if (CheckWinCondition(state)) { return tnote(state.turn_number); }
-        if (state.ActivePlayer().HasLost()) { return tnote(-1); }
+        if (state.ActivePlayer().HasLost() && !PlayerCantLoseGameNow(state, state.active_player_index))
+        { return tnote(-1); }   // P3: suspended under "can't lose the game this turn" (re-checked next turn)
         // The search refuted every line through max_turns (see GameState::proven_no_win). Not while a
         // control-injection benefit the search cannot see is still to come (an exiled card due back, a tax due to
         // end): the proof was made without it. Inert (false) for every game without ctrl_inject.
@@ -400,7 +401,7 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
         if (state.player_lost_on_draw) { return; }
         // Asylum Visitor at THE OPPONENT'S upkeep (Vampires A1), which precedes their notional draw below.
         // A no-op unless the opponent was dealt a hand and holds none. Lockstep twin: the rollout's.
-        if (!PerformOpponentUpkeepHellbentDraw(state)) { state.player_lost_on_draw = true; }
+        if (!PerformOpponentUpkeepHellbentDraw(state)) { MarkLostOnDraw(state); }
         // The passive opponent's notional draw for THEIR turn, which falls between ours (see
         // core/OpponentDeck.h for why here, and why that makes a deck-out's win turn OUR turn).
         // No-op for every deck that was not dealt an opponent library. Lockstep with the rollout's
@@ -797,9 +798,9 @@ void GameEngine::UpkeepStep(GameState& state)
     // Asylum Visitor (Vampires A1): FIRST among our upkeep triggers -- see PerformUpkeepHellbentDraw.
     // Here at the top of UpkeepStep, so a ResumeAt::UpkeepTail resume never re-runs it. An empty-library
     // draw loses exactly as the draw step's. Lockstep twin: SimulateEndAndStartNextTurn.
-    if (!PerformUpkeepHellbentDraw(state)) { state.player_lost_on_draw = true; }
+    if (!PerformUpkeepHellbentDraw(state)) { MarkLostOnDraw(state); }
     // W1-4: Squee's return + Phyrexian Arena's draw/loss, right after Visitor (lockstep twin: SimulateEndAndStartNextTurn).
-    if (!state.player_lost_on_draw && !PerformUpkeepDrawLossAndSelfReturn(state)) { state.player_lost_on_draw = true; }
+    if (!state.player_lost_on_draw && !PerformUpkeepDrawLossAndSelfReturn(state)) { MarkLostOnDraw(state); }   // + P3 lock
     if (state.deck_has_turn_gods) { FlushKeranosTriggers(state); }
 
     // Suspend (Lotus Bloom): at the controller's upkeep, remove one time counter from each suspended
@@ -1215,7 +1216,7 @@ void GameEngine::DrawStep(GameState& state)
                                                        HandEntryReason::DrawStep);
     if (!draw.satisfied)
     {
-        state.player_lost_on_draw = true;
+        MarkLostOnDraw(state);
         return;
     }
     // Dredge replaces the draw; it does not count as a card drawn or fire draw triggers.

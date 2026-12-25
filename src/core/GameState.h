@@ -2674,6 +2674,11 @@ inline bool PlayerCantLoseGameNow(const GameState& s, int player)
     return ((s.turn_player_locks >> me) & GameState::kLockNoLose) != 0
         || ((s.turn_player_locks >> (1 - me)) & GameState::kLockNoWin) != 0;
 }
+// CR 704.5b under the lock: a draw from an empty library while the drawer can't lose the game is consumed by that
+// SBA check and never loses later. EVERY "the active player drew from an empty library" site goes through here
+// (25 sites, byte-identical with no lock).
+inline void MarkLostOnDraw(GameState& s)
+{ if (!PlayerCantLoseGameNow(s, s.active_player_index)) { s.player_lost_on_draw = true; } }
 // "Players gain hexproof" (CR 702.11d): an OPPONENT's spell or ability can't target `player`; its own still can.
 inline bool PlayerHexproofNow(const GameState& s, int player)
 { return ((s.turn_player_locks >> LifeLockBit(player)) & GameState::kLockHexproof) != 0; }

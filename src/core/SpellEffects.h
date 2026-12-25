@@ -17151,7 +17151,7 @@ inline void DrawForPlayedLand(GameState& state, int player, GameLogger* logger =
         if (drawcap::Blocks(state, player)) { break; }
         if (state.players[player].library.empty())
         {
-            if (player == state.active_player_index) { state.player_lost_on_draw = true; }
+            if (player == state.active_player_index) { MarkLostOnDraw(state); }
             else { state.opponent_decked = true; }
             break;
         }
@@ -17162,7 +17162,7 @@ inline void DrawForPlayedLand(GameState& state, int player, GameLogger* logger =
         { for (const auto& card : actual) { g_play_draw_sink->push_back({ state.turn_number, card.second.str() }); } }
         if (drawn.satisfied == 0)
         {
-            if (player == state.active_player_index) { state.player_lost_on_draw = true; }
+            if (player == state.active_player_index) { MarkLostOnDraw(state); }
             else { state.opponent_decked = true; }
             break;
         }
@@ -17191,7 +17191,7 @@ inline void DrawHowlingMineCards(GameState& state, int player, GameLogger* logge
         if (drawcap::Blocks(state, player)) { break; }
         if (state.players[player].library.empty())
         {
-            if (player == state.active_player_index) { state.player_lost_on_draw = true; }
+            if (player == state.active_player_index) { MarkLostOnDraw(state); }
             else { state.opponent_decked = true; }
             break;
         }
@@ -17202,7 +17202,7 @@ inline void DrawHowlingMineCards(GameState& state, int player, GameLogger* logge
         { for (const auto& card : actual) { g_play_draw_sink->push_back({ state.turn_number, card.second.str() }); } }
         if (drawn.satisfied == 0)
         {
-            if (player == state.active_player_index) { state.player_lost_on_draw = true; }
+            if (player == state.active_player_index) { MarkLostOnDraw(state); }
             else { state.opponent_decked = true; }
             break;
         }
@@ -17474,7 +17474,8 @@ inline void ResolveEtbDevotionLook(GameState& state, int controller, const CardP
     BottomInRandomOrder(state, controller, std::move(rest));
     if (has_kept) { pl.library.insert(pl.library.begin(), std::move(kept)); }
     if (pp.etb_devotion_look_win_if_ge_library && !state.won_by_effect
-        && x >= static_cast<int>(pl.library.size()) && controller == state.active_player_index)
+        && x >= static_cast<int>(pl.library.size()) && controller == state.active_player_index
+        && !PlayerCantLoseGameNow(state, 1 - controller))   // P3: "can't win the game this turn" -> nothing happens
     {
         state.won_by_effect = true;
         if (g_play_event_sink && !g_tap_speculating)
@@ -33489,7 +33490,7 @@ inline void ApplyAttackDrawTriggers(GameState& state, int controller,
             for (int r = 0; r < trigger.cards; ++r)
             {
                 const DrawAttemptResult draw = AttemptDrawIntoHand(state, controller, HandEntryReason::Draw);
-                if (!draw.satisfied) { state.player_lost_on_draw = true; return; }
+                if (!draw.satisfied) { MarkLostOnDraw(state); return; }
                 pl.cards_drawn_this_turn += draw.drawn_count;
                 if (g_play_draw_sink) { ForEachActualDraw(draw, [&](int, const InternedName& name, bool)
                     { g_play_draw_sink->push_back({ state.turn_number, name.str() }); }); }
@@ -33512,7 +33513,7 @@ inline void ApplyAttackDrawTriggers(GameState& state, int controller,
         for (int k = 0; k < d->params.attack_draw_cards; ++k)
         {
             const DrawAttemptResult draw = AttemptDrawIntoHand(state, controller, HandEntryReason::Draw);
-            if (!draw.satisfied) { state.player_lost_on_draw = true; return; }
+            if (!draw.satisfied) { MarkLostOnDraw(state); return; }
             pl.cards_drawn_this_turn += draw.drawn_count;
             if (g_play_draw_sink) { ForEachActualDraw(draw, [&](int, const InternedName& name, bool)
                 { g_play_draw_sink->push_back({ state.turn_number, name.str() }); }); }
@@ -33541,7 +33542,7 @@ inline void ApplyAttackDrawTriggers(GameState& state, int controller,
             for (int r = 0; r < state.eot_attack_draw_n; ++r)
             {
                 const DrawAttemptResult draw = AttemptDrawIntoHand(state, controller, HandEntryReason::Draw);
-                if (!draw.satisfied) { state.player_lost_on_draw = true; return; }
+                if (!draw.satisfied) { MarkLostOnDraw(state); return; }
                 pl.cards_drawn_this_turn += draw.drawn_count;
                 if (g_play_draw_sink) { ForEachActualDraw(draw, [&](int, const InternedName& name, bool)
                     { g_play_draw_sink->push_back({ state.turn_number, name.str() }); }); }
@@ -34654,7 +34655,7 @@ inline bool ResolveAttackChooseOneMode(GameState& state, int controller, const C
     for (int r = 0; r < p.attack_choose_draw; ++r)
     {
         const DrawAttemptResult draw = AttemptDrawIntoHand(state, controller, HandEntryReason::Draw);
-        if (!draw.satisfied) { state.player_lost_on_draw = true; return false; }
+        if (!draw.satisfied) { MarkLostOnDraw(state); return false; }
         if (draw.drew)
         {
             pl.cards_drawn_this_turn += draw.drawn_count;
@@ -37135,7 +37136,7 @@ inline void HellbentUpkeepResolve(GameState& state, int me, const CardParams& vp
     for (int k = 0; k < vp.hellbent_upkeep_draw; ++k)
     {
         const DrawAttemptResult draw = AttemptDrawIntoHand(state, me, HandEntryReason::Draw);
-        if (!draw.satisfied) { state.player_lost_on_draw = true; break; }
+        if (!draw.satisfied) { MarkLostOnDraw(state); break; }
         ap.cards_drawn_this_turn += draw.drawn_count;
         ForEachActualDraw(draw, [&](int number, const InternedName& name, bool)
         {
@@ -37335,7 +37336,7 @@ inline void PerformEpharaUpkeep(GameState& state)
     for (int k = 0; k < copies; ++k)
     {
         const DrawAttemptResult draw = AttemptDrawIntoHand(state, me, HandEntryReason::Draw);
-        if (!draw.satisfied) { state.player_lost_on_draw = true; return; }
+        if (!draw.satisfied) { MarkLostOnDraw(state); return; }
         if (draw.drew)
         {
             state.players[static_cast<std::size_t>(me)].cards_drawn_this_turn += draw.drawn_count;
@@ -37703,6 +37704,7 @@ inline void ResolveUpkeepWinExactHand(GameState& state)
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (d == nullptr || d->params.upkeep_win_exact_hand_size <= 0
             || hand != d->params.upkeep_win_exact_hand_size) { continue; }
+        if (PlayerCantLoseGameNow(state, 1 - me)) { continue; }   // P3: "can't win the game this turn"
         state.won_by_effect = true;
         if (g_play_event_sink && !g_tap_speculating)
         {
@@ -40314,7 +40316,7 @@ inline void TrickDraw(GameState& state, int controller, int n)
     const DrawBatchResult draws = DrawIntoHandDetailed(state, controller, n,
                                                       HandEntryReason::Draw, &actual);
     pl.cards_drawn_this_turn += draws.drawn;
-    if (draws.satisfied < n) { state.player_lost_on_draw = true; }
+    if (draws.satisfied < n) { MarkLostOnDraw(state); }
     if (g_play_draw_sink)
     {
         for (const auto& [number, name] : actual)
@@ -40641,7 +40643,7 @@ inline void FlushKeranosTriggers(GameState& state)
             --state.keranos_pending_land_draws;
             const DrawAttemptResult draw = AttemptDrawIntoHand(
                 state, state.active_player_index, HandEntryReason::Draw);
-            if (!draw.satisfied) { state.player_lost_on_draw = true; return; }
+            if (!draw.satisfied) { MarkLostOnDraw(state); return; }
             if (draw.drew)
             {
             state.ActivePlayer().cards_drawn_this_turn += draw.drawn_count;
@@ -50895,6 +50897,7 @@ inline void ResolveAltWinDistinctNamed(GameState& state, int controller, const C
     if (state.won_by_effect || !AltWinDistinctNamedMet(state, controller, pp)) { return; }
     // Only the active player wins in this engine (a goldfish: we are always the activator).
     if (controller != state.active_player_index) { return; }
+    if (PlayerCantLoseGameNow(state, 1 - controller)) { return; }   // P3: "can't win the game this turn"
     state.won_by_effect = true;
     if (g_play_event_sink)
     {
@@ -73080,7 +73083,7 @@ inline int PerformDrawX(GameState& state, int controller, bool target_opponent, 
     if (target_opponent) { return opponentdeck::ForcedDraw(state, n); }
     const DrawBatchResult draws = DrawIntoHandDetailed(state, controller, n, HandEntryReason::Draw);
     state.players[controller].cards_drawn_this_turn += draws.drawn;
-    if (draws.satisfied < n) { state.player_lost_on_draw = true; }
+    if (draws.satisfied < n) { MarkLostOnDraw(state); }
     return draws.drawn;
 }
 
