@@ -68,9 +68,9 @@ public:
     // Moved from the top of the pre-combat main (post-draw) 2026-08-15: a declined echo whose
     // death trigger consumes library cards (Mogg -> Rundvelt Hordemaster impulse exile)
     // resolved one card later than the rollout modelled, transposing the draw (goblins gi=149).
-    void ResolveEchoUpkeep(GameState& state);
+    void ResolveEchoUpkeep(GameState& state, bool defer_float_clear = false);   // E34 (P21): see the .cpp
     // Upkeep Call of the Wild window (MTG_UPKEEP_CALL, default OFF) -- see the definition.
-    void ResolveUpkeepRevealTop(GameState& state);
+    void ResolveUpkeepRevealTop(GameState& state, bool defer_float_clear = false);   // E34 (P21)
 
     // Returns the card names of the hand kept after the most recent HandleMulligan call.
     const std::vector<std::string>& GetKeptOpeningHand() const { return m_kept_opening_hand; }

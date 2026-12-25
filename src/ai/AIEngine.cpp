@@ -1818,7 +1818,7 @@ int AIEngine::HeuristicBottomPick(const std::vector<Card>& hand,
     return chosen;
 }
 
-void AIEngine::ResolveEchoUpkeep(GameState& state)
+void AIEngine::ResolveEchoUpkeep(GameState& state, bool defer_float_clear)
 {
     bool echo_processed = false;   // did an echo obligation actually come due THIS pass?
     // The SEARCHED echo pin (Plan::echo_choice, written by the previous turn's committed plan through
@@ -1890,7 +1890,11 @@ void AIEngine::ResolveEchoUpkeep(GameState& state)
     // this fixes, was untouched. The echo loop is idempotent via Permanent::echo_resolved, so
     // keying on "an obligation actually came due in THIS pass" inherits that once-per-turn
     // latch. Nothing else floats mana during upkeep, so this is exactly the echo leftover.
-    if (echo_processed && UpkeepFloatClearEnabled()) { CrossManaBoundary(state, state.active_player_index); }
+    // E34 (P21): when this step's cumulative upkeep floated mana (Braid of Fire), the echo leftover and Braid's mana
+    // empty TOGETHER at the end of the step, after the own-upkeep window (GameEngine::UpkeepTail's clear) -- the premise
+    // above ("nothing else floats mana during upkeep") is false for that deck. defer_float_clear is false for every
+    // other deck and at the TakeTurn backstop call, so this is byte-identical for them.
+    if (echo_processed && !defer_float_clear && UpkeepFloatClearEnabled()) { CrossManaBoundary(state, state.active_player_index); }
     if (echo_processed) { state.scripted_echo = -1; }   // the pin this upkeep consumed
 }
 
@@ -1908,7 +1912,7 @@ void AIEngine::ResolveEchoUpkeep(GameState& state)
 // fire autonomously mid-viewer-session and record an activation the player never chose, which is
 // exactly the kind of un-surfaced decision the viewer protocol check exists to catch. Harmless while
 // the lever is default-OFF; wire a chooser before flipping it on.
-void AIEngine::ResolveUpkeepRevealTop(GameState& state)
+void AIEngine::ResolveUpkeepRevealTop(GameState& state, bool defer_float_clear)
 {
     if (!UpkeepRevealTopEnabled()) { return; }
     const int controller = state.active_player_index;
@@ -1927,8 +1931,9 @@ void AIEngine::ResolveUpkeepRevealTop(GameState& state)
     // END OF THE UPKEEP STEP (CR 500.4), same reasoning as echo's clear directly above: mana
     // over-produced by a lumpy source paying {2}{G}{G} must not survive into this main phase, or the
     // rollout scores a turn the executor cannot pay. Unconditional here (unlike echo's
-    // echo_processed latch) because reaching this line means we DID just pay at upkeep.
-    if (UpkeepFloatClearEnabled()) { CrossManaBoundary(state, state.active_player_index); }
+    // echo_processed latch) because reaching this line means we DID just pay at upkeep. E34 (P21): deferred to the
+    // step's end when Braid of Fire's mana floats (false for every other deck).
+    if (!defer_float_clear && UpkeepFloatClearEnabled()) { CrossManaBoundary(state, state.active_player_index); }
 }
 
 void AIEngine::FlagNonConvergence(const GameState& state, const TurnSolver::Plan& plan,

@@ -93347,7 +93347,9 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
     // cumulative-upkeep gifts FIRST (the fresh Survivors count toward DotH's >= 3), then the
     // Defense of the Heart sac-tutor check. Mirrors GameEngine::UpkeepTail's identical block
     // (lockstep); param-gated -> byte-identical for every other deck.
-    PerformUpkeepCumulativeGifts(state);
+    // P21: Braid of Fire's payment returns the mana it floated (0 for every other deck); lockstep twin of UpkeepTail's.
+    const int upkeep_floated = PerformUpkeepCumulativeGifts(state);
+    p17_cursor.defer_float_clear = upkeep_floated > 0;   // E34: Well's payment clear waits for the step's end
     // Defense of the Heart: the searched put list the previous turn's plan pinned (or the fan's crossing stamped),
     // through the same function the executor's upkeep uses; consumes the pin whatever it finds.
     PerformUpkeepSacTutor(state, &NoteDothUncoveredSearch, false, &p17_cursor);
@@ -93418,7 +93420,8 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
     // pre-combat main in AIEngine::TakeTurn -- both worlds must drop it at the same point, and on
     // the same CONDITION, or the rollout scores a line the executor cannot pay. See
     // UpkeepFloatClearEnabled (viewer issue #6).
-    if (echo_processed && UpkeepFloatClearEnabled()) { CrossManaBoundary(state, state.active_player_index); }
+    // E34 (P21): deferred to the step's end while Braid of Fire's mana floats (the executor twin's defer_float_clear).
+    if (echo_processed && upkeep_floated == 0 && UpkeepFloatClearEnabled()) { CrossManaBoundary(state, state.active_player_index); }
 
     // UPKEEP Call of the Wild (MTG_UPKEEP_CALL, default OFF -> byte-identical) -- the rollout half,
     // lockstep twin of AIEngine::ResolveUpkeepRevealTop. Position is load-bearing twice over: AFTER
@@ -93444,8 +93447,8 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
                                     /*for_creature=*/false))
             {
                 ApplyRevealTopDeploy(state, rt_ctrl);
-                // CR 500.4, same clear as echo's above and as the executor's twin.
-                if (UpkeepFloatClearEnabled()) { CrossManaBoundary(state, state.active_player_index); }
+                // CR 500.4, same clear as echo's above and as the executor's twin (E34: deferred while Braid's mana floats).
+                if (upkeep_floated == 0 && UpkeepFloatClearEnabled()) { CrossManaBoundary(state, state.active_player_index); }
             }
         }
     }
@@ -93462,6 +93465,7 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
         upkeepwin::Cursor window;
         window.first = state.scripted_upkeep_tutor;
         window.width0_probe = t_upkeep_tutor_width_probe;
+        window.floated = upkeep_floated;
         state.scripted_upkeep_tutor = -1;
         std::optional<AIEngine> tutor_ai;
         std::optional<GameEngine> tutor_game;
@@ -93476,6 +93480,8 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
         };
         GameEngine::RunUpkeepWindowStep(state, window);
     }
+    // E34 (P21): the end of the upkeep step when Braid of Fire's mana floated -- lockstep twin of UpkeepTail's clear.
+    if (upkeep_floated > 0 && UpkeepFloatClearEnabled()) { CrossManaBoundary(state, state.active_player_index); }
     // P17 PARADOX HAZE: each additional upkeep step (lockstep twin of GameEngine::UpkeepTail's, after the first step's
     // tutor window). A no-op for every deck without a Haze.
     if (p17_extra_steps > 0)
