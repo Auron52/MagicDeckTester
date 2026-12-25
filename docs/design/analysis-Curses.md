@@ -74,6 +74,28 @@ behave as the USER described; no gap found:
 assertions), mtg-curses-landwipe-test 43/43 (6312). At int-a4 (be1a8dea3 source): mtg-curses-test 40/40 (1842),
 mtg-curses-landwipe-test 50/50 (7303; +4 lock, +3 gate cases); all 10 `test/scenarios/curses_*.json` fixtures pass.
 
+**Information batch (the USER asked for it as information; the default stays ON, the USER's call).** One pooled
+`mtg --batch`, box lane 2 slots / `--threads 2`, contended box; Curses d5 b20 (no profile), held-out seeds
+7810001..7810100 (`seed = 7810001+k`, `game_index = k`), 100 PAIRED games, arms adjacent per game via per-job heurarm
+`flags` (ON = both gates true, OFF = both `false`). Binary = be1a8dea3 source. Scratch:
+`build/scratch/claude-curses/int-a4/ab/` (manifest.json, ab.out, ab.err, analyze.py).
+
+| arm | wins | avg win turn | units | CPU s | CPU s excl. bottoming |
+|---|---|---|---|---|---|
+| gates ON (default) | 96 | 6.0600 | 32.6M | 2,641 | 474 |
+| both gates =0 | 96 | 6.0900 | 70.9M | 4,611 | 674 |
+
+* Net **-3 game-turns with the gate ON** (5 games faster: gi9 4 vs 5, gi27 6/7, gi35 7/8, gi49 6/7, gi56 6/7; 2 slower:
+  gi6 6 vs 5, gi24 6 vs 5); win count equal. Units **0.46x**, CPU excluding bottoming **0.70x**; the biggest single saving
+  is a mulligan game (gi29: 3.0M vs 31.8M units, 372 s vs 2,077 s wall) -- the no-Curse Jokulhaups lines the 5f perf
+  read found at the overrun ceiling in bottoming trials.
+* Slower games, read from replays (`spot/`): in BOTH, the OFF arm won by a Jokulhaups cast with Curse of Misfortunes
+  already attached (gi6 T5: Misfortunes since T4; gi24 T5: Misfortunes + Thirst) -- a line the gate ADMITS. The arms
+  diverge at TURN 1 (gi6: Foothills + Bolt vs Swamp; gi24: Mire + Sprawl vs Tomb + Sprawl), so a different fetch crack
+  shuffles different draws. The only difference between the arms is the gate, so the T1 choice moved because the
+  beyond-horizon playouts no longer score no-Curse Jokulhaups lines; neither slower game lost a line at the point of
+  play. Not a loss of a real line in either game as far as these two replays show.
+
 ## Goldfish facts the models rest on
 
 * Passive opponent, 20 life (2HG: 30 team life, 2 heads); real library + hand from the opponent-deck pool; its turn
