@@ -796,7 +796,7 @@ unsigned OffTurnActiveWindows(const GameState& active)
         any = any || (d->params.tap_ping_damage > 0 && d->params.tap_ping_any_target);
 #endif
     }
-    auto from_zone = [&any](const std::vector<Card>& zone)
+    auto from_zone = [&any](const auto& zone)   // hand (std::vector<Card>) and library (Library)
     {
         for (const Card& h : zone)
         {
