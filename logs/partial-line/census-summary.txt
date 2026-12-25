@@ -1,0 +1,13 @@
+later-segment steps class 0a: 125
+later-segment steps class 0b: 10
+later-segment steps class 1: 387
+later-segment steps class 2: 137
+later-segment steps class 3: 231
+turns: 6801
+turns with >=2 paid commits: 510
+turns with a paid commit: 4614
+turns exposed to class 0a: 105
+turns exposed to class 0b: 10
+turns exposed to class 1: 128
+turns exposed to class 2: 115
+turns exposed to class 3: 130

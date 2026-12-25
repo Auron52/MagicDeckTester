@@ -135,6 +135,11 @@ measurement shows the search's demands miss holds the human wants.
 
 ## USER rules this must respect
 
+* **The mana system NEVER adds search branches** (USER 2026-12-25): *"Yes, and even in the case where the search does
+  inform the mana system the mana system itself is not adding the branches. The search is seeing what it might need and
+  letting the mana system know. The mana system NEVER adds branches."* Same day, on attacker-aware payment: *"best way to
+  pay turn with plan X is not something that should add branches."* Within-turn payment quality is optimised inside the
+  payer for the plan it is given; only the search, sampling unknown futures, may hand the payer demands.
 * The viewer uses exactly the human's order (`docs/design/human-line-order-as-is.md`). A stated rest is a DEMAND on
   payments, never steps the engine performs by itself. The human still commits each segment, and a later deviation
   forces nothing.
@@ -147,5 +152,11 @@ measurement shows the search's demands miss holds the human wants.
 1. **Measure first.** Use the USER's saved reference games under `references/`, which record whole human turns. For each
    turn, pay it step by step with no knowledge of the rest, then pay it knowing the whole turn. Count the turns where the
    first strands a later human cast, split by case (1 / 2 / 3).
+   **DONE 2026-12-25** (branch `wip/partial-line-measure-20261225`, report `logs/partial-line/measure-report.md`).
+   1,159 references and 3,912 turns tested: arm P strands a later human step on 5 turns. All 5 stranded objects were
+   known at the stranding payment. By class: case 1 none, case 2 one, case 3 none. The other four: two known rests that
+   existed but crossed a viewer-forced commit (a tutor's resolution; a cycle), and two attacks by a creature the payment
+   tapped. Of 13 manual taps, 6 were necessary. `need=` was never load-bearing. Implication: build the engine half of
+   case 1 (a stated known rest read by the line payer's demand) first; case 3 last.
 2. **Cases 1 and 2:** new viewer queue entries plus the rest sent to the line payer's demand.
 3. **Case 3:** search-informed demands (the USER ruling on 3b), shared with NC search and 1v1; in the viewer, on request.
