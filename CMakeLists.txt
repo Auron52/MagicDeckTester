@@ -648,6 +648,7 @@ add_executable(mtg-test
     test/unit/test_ctl_w1_4_perm.cpp
     test/unit/test_ctl_w1_4_artifact.cpp
     test/unit/test_ctl_p2.cpp   # P2: control-deck destroy-all / sweepers
+    test/unit/test_ctl_w0_5.cpp   # W0-5: batch-5 data-only cards (Glacial Fortress, Towers, Great Furnace, Cunning Wish, Exclude, Evacuation)
     test/unit/test_ctl_p3.cpp
     test/unit/test_ctl_p14.cpp
     test/unit/test_ctl_p15.cpp
