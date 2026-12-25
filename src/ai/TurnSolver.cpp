@@ -7145,6 +7145,35 @@ static constexpr PermAbilityMode kW14Modes[] = {
     PermAbilityMode::SacCounterDamage, PermAbilityMode::TapChargeSelf, PermAbilityMode::SacDestroyNonlandMvCharge,
     PermAbilityMode::SacExileGraveyard, PermAbilityMode::PayLifeDamage,
 };
+// W1-8: is one of the Confusion sideboard artifacts' activations available on `src` right now (ignoring mana: the
+// caller prices the cost)? THE predicate behind the breakpoint availability bits, site 9's activation keys and the
+// emission (EmitW18Activations), so the three cannot drift (the W14 shape). {T} modes need the source untapped and able
+// to tap; a Harbinger'd Vault (an Island) has no activation (CR 305.7). Relic's {T}: a graveyard holds a card (with
+// both empty the activation changes nothing but the Relic's tapped bit -- a dominated no-op, the sound fold, never
+// offered). The Stone Brain: on its controller's turn (W18ModeCarried; sorcery speed is the main-phase emitter).
+static bool W18ActivationLive(const GameState& state, int ctrl, const Permanent& src, const CardDefinition& sd,
+                              PermAbilityMode m)
+{
+    if (!W18ModeCarried(state, ctrl, sd, m)) { return false; }
+    if (src.card.IsLand() && LandTypeChangedToIsland(state, src)) { return false; }
+    if (PermAbilityTaps(m) && (src.tapped || !CanTapNow(src, state.battlefield))) { return false; }
+    if (m == PermAbilityMode::TapPlayerExileGyCard)
+    {
+        bool any = false;
+        for (const Player& pl : state.players) { if (!pl.graveyard.empty()) { any = true; break; } }
+        return any;
+    }
+    return true;
+}
+static bool CardHasW18Activation(const CardParams& pp)
+{
+    return pp.tap_sac_create_x_treasures || pp.tap_target_player_exiles_gy_card
+        || pp.exile_self_exile_all_graveyards_draw_cost.has_value() || pp.stone_brain_extirpate_cost.has_value();
+}
+static constexpr PermAbilityMode kW18Modes[] = {
+    PermAbilityMode::TapSacXTreasures, PermAbilityMode::TapPlayerExileGyCard,
+    PermAbilityMode::ExileSelfExileAllGyDraw, PermAbilityMode::StoneBrainExtirpate,
+};
 
 static bool SelfBounceOffered(const GameState& state, const CardDefinition& def)
 {
@@ -7412,6 +7441,22 @@ static PermModeBits BpAvailablePermAbilityModes(const GameState& state, const Pe
             if (!W14ActivationLive(state, ctrl, src, sd, m)) { continue; }
             if (m == PermAbilityMode::SacCounterDamage
                 && static_cast<int>(pool.Total()) < sd.params.sac_counter_damage_cost->ManaValue()) { continue; }
+            bits.Set(m);
+        }
+    }
+    // W1-8: the Confusion sideboard artifacts (W18ActivationLive; Relic's {1} and The Stone Brain's {2} priced against
+    // the pool; the Vault's X = 0 always pays).
+    if (CardHasW18Activation(sd.params))
+    {
+        for (PermAbilityMode m : kW18Modes)
+        {
+            if (!W18ActivationLive(state, ctrl, src, sd, m)) { continue; }
+            if (m == PermAbilityMode::ExileSelfExileAllGyDraw
+                && !pool.CanPay(EffectiveActivationCost(state, ctrl, src.card, *sd.params.exile_self_exile_all_graveyards_draw_cost)))
+            { continue; }
+            if (m == PermAbilityMode::StoneBrainExtirpate
+                && !pool.CanPay(EffectiveActivationCost(state, ctrl, src.card, *sd.params.stone_brain_extirpate_cost)))
+            { continue; }
             bits.Set(m);
         }
     }
@@ -36615,6 +36660,11 @@ enum : uint64_t {
     // plan CAST, or a Lightning Greaves equip, makes a ping newly available, which opens site 9 so the same main can
     // aim it. (Numbered apart from the other write-ahead batches' additions to keep the cherry-pick conflict-free.)
     kActTapPingLive = 240,
+    // W1-8: Treasure Vault / Relic of Progenitus (both modes) / The Stone Brain live (W18ActivationLive, presence-only)
+    // -- a Vault played or a Relic / Stone Brain cast this main is activatable the same main (an artifact has no
+    // summoning sickness), which opens site 9. Numbered in the free 135..199 band, apart from every sibling batch's
+    // additions (kActModeBase + table index stays far below it), so the cherry-pick is conflict-free.
+    kActW18VaultTreasures = 180, kActW18RelicTap = 181, kActW18RelicExileAll = 182, kActW18StoneBrain = 183,
     // W1-2: Goblin Sharpshooter's chain key -- 241..254, one per battlefield creature count mod 14 (see the clause).
     kActTapPingChain = 241
 };
@@ -36991,6 +37041,15 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
                                                  kActW14CryptExile, kActW14PayLifeDamage };
         for (std::size_t i = 0; i < sizeof kW14Modes / sizeof kW14Modes[0]; ++i)
         { if (W14ActivationLive(state, ctrl, p, *d, kW14Modes[i])) { out.push_back(ActKey(num, kW14Keys[i])); } }
+    }
+    // W1-8: the Confusion sideboard artifacts' activations (presence-only, mana ignored -- the shared W18ActivationLive).
+    if (d != nullptr && CardHasW18Activation(d->params))
+    {
+        static constexpr uint64_t kW18Keys[] = { kActW18VaultTreasures, kActW18RelicTap, kActW18RelicExileAll,
+                                                 kActW18StoneBrain };
+        static_assert(sizeof kW18Keys / sizeof kW18Keys[0] == sizeof kW18Modes / sizeof kW18Modes[0], "one key per W1-8 mode");
+        for (std::size_t i = 0; i < sizeof kW18Modes / sizeof kW18Modes[0]; ++i)
+        { if (W18ActivationLive(state, ctrl, p, *d, kW18Modes[i])) { out.push_back(ActKey(num, kW18Keys[i])); } }
     }
     // P1b: Strip Mine / Wasteland (untapped, able to tap, an admitted target), Sylvok Replica and Gorilla Shaman (an
     // admitted target; presence-only like Azami -- the cost is checked by the enumerator). A source that ARRIVES mid-plan
@@ -44025,6 +44084,136 @@ static void EmitW14ArtifactActivations(const GameState& state, const Permanent& 
             actions.push_back(std::move(a));
         }
     }
+}
+
+// W1-8: THE CONFUSION SIDEBOARD ARTIFACTS' ACTIVATIONS -- every searched variant (resolvers: SpellEffects.h "W1-8
+// RESOLVERS"; liveness: W18ActivationLive; the pin: W18PinScope, installed by both trailing passes). Out of band like the
+// W14 family: all of a source's modes share its activation family (one per source per plan). Whether to activate at all
+// is the empty choice / idle pass, always offered; WHEN is the main the plan sits in. `have` = the turn's pool +
+// floating with the SOURCE's own mana debited (PermAbilityTapDebitOf: the Vault's {T} is part of the cost, so it never
+// pays its own {X}{X}).
+//   * TREASURE VAULT ({X}{X},{T},sac): one variant per X = 0 .. the largest X `have` can pay (Action::chosen_x; the
+//     price {2X} on Action::cost). X = 0 stays (sacrificing for nothing is not proven dominated: sacrifice and
+//     land-count readers exist). The fan is SEARCHED and PRICED (ChargeDecisionUnits: one unit per variant past the
+//     first; inert at unlimited budget) -- never capped as a gate (USER 2026-10-06).
+//   * RELIC'S {T}: the OPPONENT (chosen_x 1; offered when its graveyard holds a card -- its own fixed pick) and OURSELVES
+//     (chosen_x 2) once per distinct name in our graveyard (tutor_target = the name; copies are an identity fold).
+//     No restriction to artifacts / Karn targets (that would be a lossy provider prune: a USER question, default off).
+//   * RELIC'S {1}, exile: one variant (no {T}; chosen_x 1, so the {T}-less repeat block never repeats it).
+//   * THE STONE BRAIN ({2},{T},exile; sorcery): one variant per (name, take): StoneBrainNameMenu x StoneBrainTakes, the
+//     inert class "" once (take 0). PRICED like the Vault's fan.
+// HUMAN PLAY: the Vault's X and Relic's targets are plan variants (main.cpp labels them); The Stone Brain emits ONE
+// unpinned action (chosen_x 0): the name and the take are asked at resolution.
+static void EmitW18Activations(const GameState& state, const Permanent& src, const CardDefinition* sd,
+                               const ManaPool& have, std::vector<Action>& actions)
+{
+    const int me = state.active_player_index;
+    const bool human = HumanPlayActive();
+    const CardParams& pp = sd->params;
+    auto base = [&](PermAbilityMode m)
+    {
+        Action a;
+        a.kind           = Action::Kind::ActivatePermAbility;
+        a.card_name      = src.card.m_name;
+        a.def            = sd;
+        a.hand_index     = -1;
+        a.sac_source_id  = src.card.m_number;
+        a.ability_mode   = m;
+        a.chosen_x       = 1;
+        a.cost           = ManaCost{};
+        a.is_noncreature = true;
+        return a;
+    };
+    long long fan = 0;
+    if (W18ActivationLive(state, me, src, *sd, PermAbilityMode::TapSacXTreasures))
+    {
+        // Termination bound only (CanPay is the test): no X above the pool's total plus any activation discount pays.
+        const int bound = have.Total() + have.wild_c + 16;
+        int n = 0;
+        for (int x = 0; x <= bound; ++x)
+        {
+            ManaCost raw;
+            raw.generic = 2 * x;
+            const ManaCost cost = EffectiveActivationCost(state, me, src.card, raw);
+            if (!have.CanPay(cost)) { break; }
+            Action a = base(PermAbilityMode::TapSacXTreasures);
+            a.chosen_x = x;
+            a.cost     = cost;
+            a.eval     = x;   // order only: the larger X first in the depth-0 runner's list
+            actions.push_back(std::move(a));
+            ++n;
+        }
+        if (n > 1) { fan += n - 1; }
+    }
+    if (W18ActivationLive(state, me, src, *sd, PermAbilityMode::TapPlayerExileGyCard))
+    {
+        if (!state.players[static_cast<std::size_t>(1 - me)].graveyard.empty())
+        {
+            Action a = base(PermAbilityMode::TapPlayerExileGyCard);
+            a.chosen_x = 1;
+            a.eval     = 1;   // order only: the opponent first
+            actions.push_back(std::move(a));
+        }
+        for (const std::string& nm : RelicSelfNames(state, me))
+        {
+            Action a = base(PermAbilityMode::TapPlayerExileGyCard);
+            a.chosen_x     = 2;
+            a.tutor_target = nm;
+            a.eval         = 0;
+            actions.push_back(std::move(a));
+        }
+    }
+    if (W18ActivationLive(state, me, src, *sd, PermAbilityMode::ExileSelfExileAllGyDraw))
+    {
+        const ManaCost cost = EffectiveActivationCost(state, me, src.card, *pp.exile_self_exile_all_graveyards_draw_cost);
+        if (have.CanPay(cost))
+        {
+            Action a = base(PermAbilityMode::ExileSelfExileAllGyDraw);
+            a.cost = cost;
+            a.eval = 1;
+            actions.push_back(std::move(a));
+        }
+    }
+    if (W18ActivationLive(state, me, src, *sd, PermAbilityMode::StoneBrainExtirpate))
+    {
+        const ManaCost cost = EffectiveActivationCost(state, me, src.card, *pp.stone_brain_extirpate_cost);
+        if (have.CanPay(cost))
+        {
+            if (human)
+            {
+                Action a = base(PermAbilityMode::StoneBrainExtirpate);
+                a.chosen_x = 0;   // unpinned: asked at resolution
+                a.cost     = cost;
+                actions.push_back(std::move(a));
+            }
+            else
+            {
+                const int cap = pp.stone_brain_extirpate_max > 0 ? pp.stone_brain_extirpate_max : 4;
+                int n = 0;
+                for (const std::string& nm : StoneBrainNameMenu(state, me))
+                {
+                    std::vector<int> takes;
+                    if (nm.empty()) { takes.push_back(StoneBrainTakeCode(0, 0, 0)); }
+                    else { takes = StoneBrainTakes(state, me, nm, cap); }
+                    for (int code : takes)
+                    {
+                        int g = 0, l = 0, h = 0;
+                        StoneBrainTakeDecode(code, g, l, h);
+                        Action a = base(PermAbilityMode::StoneBrainExtirpate);
+                        a.chosen_x     = code;
+                        a.tutor_target = NeedleNamePin(nm);
+                        a.cost         = cost;
+                        a.eval         = g + l + h;   // order only
+                        actions.push_back(std::move(a));
+                        ++n;
+                    }
+                }
+                if (n > 1) { fan += n - 1; }
+            }
+        }
+    }
+    if (fan > 0)
+    { TurnSolver::ChargeDecisionUnits(TurnSolver::DecisionBudget(), static_cast<int>(std::min<long long>(fan, INT_MAX))); }
 }
 
 // P1b: THE TYPED DESTROY-TARGET ACTIVATIONS (SpellEffects.h "P1b"; resolver ResolveActivatedDestroy). One
@@ -57363,6 +57552,15 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // EmitW14ArtifactActivations). Out of band: one activation per source per plan.
             if (CardHasW14Activation(sd->params))
             { EmitW14ArtifactActivations(state, src, sd, actions); }
+            // ---- W1-8: Treasure Vault / Relic of Progenitus / The Stone Brain (see EmitW18Activations). Out of band: one
+            // activation per source per plan. The source's own mana is debited (the Vault's {T} is part of its cost).
+            if (CardHasW18Activation(sd->params))
+            {
+                ManaPool others = turn_pool();
+                others.AddPool(state.floating_mana);
+                SubtractPoolClamped(others, PermAbilityTapDebitOf(state, turn_pool(), src.card.m_number));
+                EmitW18Activations(state, src, sd, others, actions);
+            }
             // ---- P1b: the typed destroy-target ACTIVATIONS (Strip Mine / Wasteland, Sylvok Replica, Gorilla Shaman;
             // EmitTypedDestroyActivations). Out of band (never a K block): one variant per admitted target class.
             if (sd->params.tap_sac_destroy_land || sd->params.sac_self_destroy_art_ench_cost.has_value()
@@ -89900,6 +90098,10 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // tutor_target), read by the liveness check and the resolver. Null for every other mode. Twin in the other world.
             const TapDiscardPinScope _tda_pin(
                 a.ability_mode == Action::AbilityMode::TapDiscardAbility ? &a.tutor_target.str() : nullptr);
+            // W1-8: Treasure Vault's X / Relic's target + pick / The Stone Brain's name + take (chosen_x, tutor_target), read
+            // by the liveness check and the resolver. Installed only for the four W1-8 modes. Twin in the other world.
+            std::optional<W18PinScope> _w18_pin;
+            if (IsW18Mode(a.ability_mode)) { _w18_pin.emplace(a.chosen_x, &a.tutor_target.str()); }
             // The {T} half of the cost is paid BEFORE the mana half, so the source cannot tap
             // itself toward its own activation (see SetPermTapped). Restored if the mana fails.
             if (a.def != nullptr && PermAbilitySourceLive(state, state.active_player_index,
@@ -94969,6 +95171,12 @@ static bool TapTutorPutTargetTagged(const Action& act)
     { return true; }
     // Academy Ruins (TapGyToTop, W1-5): WHICH graveyard card goes on top is the activation's searched axis, likewise.
     if (act.kind == Action::Kind::ActivatePermAbility && act.ability_mode == Action::AbilityMode::TapGyToTop)
+    { return true; }
+    // W1-8: Relic of Progenitus's own-graveyard pick and The Stone Brain's named card ride tutor_target (their X / target
+    // player / take ride chosen_x, already keyed): every name is a distinct plan. Lockstep in both builders.
+    if (act.kind == Action::Kind::ActivatePermAbility
+        && (act.ability_mode == Action::AbilityMode::TapPlayerExileGyCard
+            || act.ability_mode == Action::AbilityMode::StoneBrainExtirpate))
     { return true; }
     if (act.kind != Action::Kind::ActivatePermAbility || act.ability_mode != Action::AbilityMode::TapTutorPut)
     { return false; }
@@ -103556,6 +103764,9 @@ static bool CardHasPostEntryActivation(const CardParams& pp)
     // W1-4: an artifact's {T} activation (Shrine, Ratchet Bomb, Tormod's Crypt -- no summoning sickness) and
     // Aetherflux's {T}-less 50 are live the moment the permanent lands -- CollectActivationKeys' kActW14* keys.
     if (CardHasW14Activation(pp)) { return true; }
+    // W1-8: Relic of Progenitus / The Stone Brain (artifacts: no summoning sickness) and Treasure Vault (a land played
+    // this plan) are live the moment they land -- CollectActivationKeys' kActW18* keys.
+    if (CardHasW18Activation(pp)) { return true; }
     // P10: grandeur has no {T} (a copy cast this plan activates in the same main, discarding another copy) --
     // CollectActivationKeys carries kActGrandeur.
     if (CardHasGrandeur(pp)) { return true; }
@@ -104413,6 +104624,12 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
             if (a.kind == Action::Kind::ActivatePermAbility
                 && (a.ability_mode == Action::AbilityMode::TapSubtypeDraw
                     || a.ability_mode == Action::AbilityMode::PayDraw))
+            { mask |= 1 << 10; continue; }
+            // W1-8: Relic of Progenitus's "{1}, Exile this artifact: Exile all graveyards. Draw a card." -- the same class
+            // (a draw from an activation; the drawn card must be castable the same main). No other W1-8 mode draws for
+            // us (The Stone Brain's draws are the OPPONENT's).
+            if (a.kind == Action::Kind::ActivatePermAbility
+                && a.ability_mode == Action::AbilityMode::ExileSelfExileAllGyDraw)
             { mask |= 1 << 10; continue; }
             // W1-1 F: Karakas returning a legend WE OWN puts it in our hand (a non-cast hand entry -- the recast /
             // ETB-replay line), so the continuation must be fanned. An opposing-owned target enters their hand: no mark.
@@ -155689,7 +155906,9 @@ static const char* PlanDumpModeName(PermAbilityMode m)
         "TapGyToTop",                                                 // W1-5
         "ImprintCopyCast",                                            // P13
         "TapGrantArtifact",                                           // P15
-        "TapDiscardAbility"                                           // P18
+        "TapDiscardAbility",                                          // P18
+        "TapSacXTreasures", "TapPlayerExileGyCard",                   // W1-8
+        "ExileSelfExileAllGyDraw", "StoneBrainExtirpate"              // W1-8
     };
     const int i = static_cast<int>(m);
     if (i >= 0 && i < static_cast<int>(sizeof(kNames) / sizeof(kNames[0]))) { return kNames[i]; }
