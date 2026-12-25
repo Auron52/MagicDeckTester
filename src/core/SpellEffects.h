@@ -31588,7 +31588,21 @@ inline int ChooseNonCleanupDiscardIndex(const GameState& state, int controller,
 {
     const Player& ap = state.players[controller];
     if (ap.hand.empty()) { return -1; }
-    const std::vector<int> rank = ResolveProvider(state).CleanupDiscardCandidates(state, nullptr);
+    // The ranking (CleanupDiscardCandidates -> CleanupDiscardRankingWithOrder) reads the ACTIVE player's hand and board.
+    // A discard forced on the NON-active player (an opponent's hand disruption in a duel) must rank the DISCARDER's
+    // hand, so it is asked on a copy whose active player is the discarder: hand, board and the provider's other
+    // active-player reads then all describe the discarder. The provider is the state's own (ResolveProvider): in a duel
+    // side's state that is the owner's deck, the only player whose hand that state holds -- an opposing player there is
+    // a projection with no hand, which returned above. controller == active (every goldfish call) takes the original
+    // path, byte-identical. (Coordinator item 7 of the sweep-2 review fixes.)
+    const std::vector<int> rank = controller == state.active_player_index
+        ? ResolveProvider(state).CleanupDiscardCandidates(state, nullptr)
+        : [&state, controller]
+          {
+              GameState view = state;
+              view.active_player_index = controller;
+              return ResolveProvider(view).CleanupDiscardCandidates(view, nullptr);
+          }();
     const int hn = static_cast<int>(ap.hand.size());
     int pick = (!rank.empty() && rank.front() >= 0 && rank.front() < hn) ? rank.front() : 0;
 
