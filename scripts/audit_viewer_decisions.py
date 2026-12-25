@@ -271,6 +271,13 @@ MANIFEST = {
     # variant per distinct target set (replicate_count + the "FV<a>,<b>,..." pin), offered on the main-phase menu.
     # (Its destroy_target_types key is registered by P1a.)
     "spell_replicate_cost":       ("main_phase",      truthy),
+    # P18 (docs/design/control-decks-p18.md): Jaya Ballard, Task Mage / Plargg, Dean of Chaos "{cost}, {T}, Discard a card:
+    # <effect>" -- the card is the `discard` decision at resolution (human play emits one unpinned entry per (ability,
+    # target, Rings copy) -- those are main_phase plan entries, added in expected_for_card), its madness answer the
+    # `madness` decision.
+    "tap_discard_abilities":      ("discard",         truthy),
+    # P18 Rings of Brighthearth: the copy (and its target) is a separate main_phase plan entry of the copied activation.
+    "copy_activated_ability_cost": ("main_phase",     truthy),
     "etb_bounce_land":       ("bounce",               truthy),
     "sacrifice_land":        ("sacrifice",            truthy),
     "sacrifice_mountains_alternative": ("sacrifice", truthy),
@@ -1198,6 +1205,10 @@ def _cost_mv(card, cost_from):
 # one dangerous error; under-listing just yields a longer, safe review list.
 # ---------------------------------------------------------------------------
 INERT_PARAMS = {
+    # P18 Monument to Endurance -- magnitudes of the modes (the mode choice itself is discard_trigger_modal, DEFERRED).
+    "discard_trigger_draw": "Monument to Endurance -- the draw mode's card count (rides discard_trigger_modal), no choice of its own",
+    "discard_trigger_treasure": "Monument to Endurance -- the Treasure mode's token count (rides discard_trigger_modal), no choice of its own",
+    "discard_trigger_drain": "Monument to Endurance -- the drain mode's life loss per opponent (rides discard_trigger_modal), no choice of its own",
     # Counterspells (2026-12-24).
     "counter_target_spell_exact_mv": "Spell Snare -- a target-legality filter (mana value 2) on the counter rider and the duel counter menus, no choice of its own",
     "counters_target_spell_to_library_top": "Memory Lapse -- the duel counter kind (the countered spell to its library top); the card is goldfish_inert (never cast in goldfish); in a duel it is a searched duel-window option, no extra choice",
@@ -2400,6 +2411,10 @@ MAINPHASE_PARAMS = {
 
 # Known unwired decision gaps, DEFERRED with the user's sign-off (disclosed in Stage 6a).
 DEFERRED_PARAMS = {
+    # P18 (2026-12-25): the search pins the mode on every discarding action; HUMAN PLAY takes the provider's
+    # MonumentModeDefault (announced in the log) until the viewer `mode` chooser lands (docs/design/control-decks-p18.md).
+    "discard_trigger_modal": "Monument to Endurance mode choice -- searched autonomously; the viewer chooser is owed "
+                             "(human play resolves by the provider default: drain if lethal, else draw, Treasure, drain)",
     # (Mycoloth's DEVOUR was disclosed here 2026-09-17 and CLOSED 2026-09-18. The rationale for
     #  deferring it was that wiring it "means a MULTI-select sacrifice, which the existing
     #  single-victim `sacrifice` chooser has no shape for". That was the wrong shape to look for:
@@ -2596,6 +2611,13 @@ def expected_for_card(card, deck_cards=None):
     loyalty_effects = {a.get("effect") for a in p.get("loyalty_abilities", [])}
     if "exile_top_cast_or_damage" in loyalty_effects:
         exp.add("free_cast")  # paid_cast=true; reuses the optional-cast protocol
+    # P18 Chandra Ablaze +1 / -2: the +1's card is the `discard` decision at resolution (its target is a main_phase plan
+    # entry per target); a discarded madness card asks `madness`.
+    if "discard_red_damage" in loyalty_effects:
+        exp.add("discard")
+    # P18 Jaya Ballard / Plargg: the activation itself is a main_phase plan entry (per ability, target, Rings copy).
+    if p.get("tap_discard_abilities"):
+        exp.add("main_phase")
     if loyalty_effects & {"damage_target_creature", "emblem_spell_cast_damage", "untap_land_animate"}:
         exp.add("target")   # Nissa +1: the land target, asked at resolution over the full legal set
     # X spells: {X} in the mana cost -> chosen_x plan variant (rides main_phase)
@@ -2706,6 +2728,9 @@ def modeled_tokens(card):
         t.add("target")
     if p.get("etb_bounce_land"):                                          t.add("bounce")
     if p.get("retrace") or p.get("discard_land_damage"):                  t.add("discard")
+    if p.get("tap_discard_abilities") or any(a.get("effect") in {"discard_red_damage", "wheel_discard_hand_draw"}
+                                             for a in p.get("loyalty_abilities", [])):
+        t.add("discard")   # P18: the discard is a modelled choice (the -2 discards the whole hand: nothing to pick)
     if (p.get("tap_draw_then_discard") or p.get("post_draw_discard", 0) > 0
             or p.get("tap_post_draw_discard", 0) > 0 or p.get("threshold_loot_cost") is not None):
         t.add("discard")   # Troyan / Study / Magus / Coliseum

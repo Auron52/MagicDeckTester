@@ -698,6 +698,26 @@
    }
   },
   {
+   "name": "Fiery Temper",
+   "mana_cost": "{1}{R}{R}",
+   "types": ["Instant"],
+   "subtypes": [],
+   "keywords": ["Madness"],
+   "oracle_text": "Fiery Temper deals 3 damage to any target.\nMadness {R} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.) [P18. HARD CAST: direct_damage 3, targeting any -- the Lightning Bolt shape on every route (goldfish: the face; duel: the fixed-burn target axis). MADNESS (madness_cost {R}): the first madness INSTANT -- CastFromMadness's non-permanent branch (P18) casts it (a cast: cast triggers, prowess, spells_cast) and resolves it at the PINNED target, then puts it into the graveyard. The madness cast-or-decline is a searched variant of the discarding action (decline = graveyard) and, on a board that searches burn targets (FixedBurnSearchEnabled), so is its target (MadnessPin::target, crossed with each payable cast); goldfish: the face only (byte-identical fan). Unpinned (beyond the horizon / the cleanup discard): the provider's MadnessBurnTargetDefault (the face). DEFERRED (docs/design/control-decks-p18.md): the duel AfterCast response window for a madness-cast spell (W3) -- it does not traverse the stack (the A1 creature-branch simplification); the instant-speed opponent-turn discard (responder menus, W3).]",
+   "template": "direct_damage",
+   "parameters": {"damage": 3, "targeting": "any", "madness_cost": "{R}"}
+  },
+  {
+   "name": "Violent Eruption",
+   "mana_cost": "{1}{R}{R}{R}",
+   "types": ["Instant"],
+   "subtypes": [],
+   "keywords": ["Madness"],
+   "oracle_text": "Violent Eruption deals 4 damage divided as you choose among any number of targets.\nMadness {1}{R}{R} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.) [P18. direct_damage 4 + damage_divided: ALL 4 to the opponent's face on every route (hard cast and madness cast) -- the existing damage_divided model (Fiery Justice), optimal vs the passive goldfish opponent. MADNESS (madness_cost {1}{R}{R}): cast by CastFromMadness's non-permanent branch (P18); cast-or-decline searched on the discarding action. DEFERRED (docs/design/control-decks-p18.md): the SEARCHED DIVISION among creatures / planeswalkers / faces in a duel (shared with every damage_divided card -- the duel still sends all of it to the face, a disclosed gap, not a pick among searched options); the duel AfterCast window for a madness cast (W3).]",
+   "template": "direct_damage",
+   "parameters": {"damage": 4, "targeting": "any", "damage_divided": true, "madness_cost": "{1}{R}{R}"}
+  },
+  {
    "name": "Monastery Swiftspear",
    "mana_cost": "{R}",
    "types": [
@@ -16227,6 +16247,63 @@
     ],
     "spell_replicate_cost": "{R}"
    }
+  },
+  {
+   "name": "Jaya Ballard, Task Mage",
+   "mana_cost": "{1}{R}{R}",
+   "types": ["Creature"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Human", "Spellshaper"],
+   "keywords": [],
+   "power": 2,
+   "toughness": 2,
+   "oracle_text": "{R}, {T}, Discard a card: Destroy target blue permanent.\n{1}{R}, {T}, Discard a card: Jaya Ballard deals 3 damage to any target. A creature dealt damage this way can't be regenerated this turn.\n{5}{R}{R}, {T}, Discard a card: Jaya Ballard deals 6 damage to each creature and each player. [P18 tap_discard_abilities (PermAbilityMode::TapDiscardAbility, ApplyPermAbility in both worlds). EVERY axis searched on the Action: WHICH ability x its TARGET (every rules-legal one; the blue-destroy is offered only when a blue permanent exists -- the goldfish spawns are colourless) x WHICH card is discarded (one variant per distinct hand name) x that card's MADNESS answer x each live Monument to Endurance's mode x the Rings of Brighthearth copy (decline + one per copy target, its {2} folded into the cost). {T}: summoning sickness gates it (haste lifts it); once per untap. The discard is a COST: Monument triggers, then the madness trigger, then the Rings copy, then the ability resolve (a stated fixed order). 608.2b: an illegal target at resolution = the ability does nothing. The 6-to-everything mode hits us and our creatures too. INERT until P9: 'can't be regenerated this turn' (no_regen -- no regeneration shield exists in the engine yet). DEFERRED: instant-speed activation in the opponent's turn (duel responder menus, W3); a same-turn re-solve breakpoint after the rummage-free discard (none needed: Jaya draws nothing).]",
+   "template": "vanilla_creature",
+   "parameters": {"tap_discard_abilities": [{"cost": "{R}", "effect": "destroy_target_color_permanent", "color": "U"}, {"cost": "{1}{R}", "effect": "damage_any_target", "amount": 3, "no_regen": true}, {"cost": "{5}{R}{R}", "effect": "damage_each_creature_and_player", "amount": 6}]}
+  },
+  {
+   "name": "Plargg, Dean of Chaos",
+   "mana_cost": "{1}{R}",
+   "types": ["Creature"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Orc", "Shaman"],
+   "keywords": [],
+   "power": 2,
+   "toughness": 2,
+   "oracle_text": "{T}, Discard a card: Draw a card.\n{4}{R}, {T}: Reveal cards from the top of your library until you reveal a nonlegendary, nonland card with mana value 3 or less. You may cast that card without paying its mana cost. Put all revealed cards not cast this way on the bottom of your library in a random order. // Augusta, Dean of Order {2}{W} 1/3: Other tapped creatures you control get +1/+0. Other untapped creatures you control get +0/+1. Whenever you attack, untap each creature you control, then tap any number of creatures you control. [P18: FRONT FACE ONLY. RUMMAGE modelled: tap_discard_abilities [{cost '', effect draw}] -- the Jaya family: {T} (summoning sickness), the discard is a COST (WHICH card searched; madness answer, Monument mode and Rings copy searched on the Action), Monument / madness / Rings copy resolve before the draw. DEFERRED (docs/design/control-decks-p18.md): the {4}{R} REVEAL ability (not offered -- a missing activation, never a pick); the AUGUSTA back face (the engine's MDFC support is land-back only; a creature-back MDFC is a USER question -- cast as Plargg only); instant-speed activation in the opponent's turn (W3). P/T 2/2 from the research draft's Scryfall section (the verified oracle cache holds no P/T for this MDFC).]",
+   "template": "vanilla_creature",
+   "parameters": {"tap_discard_abilities": [{"cost": "", "effect": "draw", "amount": 1}]}
+  },
+  {
+   "name": "Monument to Endurance",
+   "mana_cost": "{3}",
+   "types": ["Artifact"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Whenever you discard a card, choose one that hasn't been chosen this turn —\n• Draw a card.\n• Create a Treasure token.\n• Each opponent loses 3 life. [P18 discard_trigger_modal (+ discard_trigger_draw 1 / _treasure 1 / _drain 3): a 'whenever you discard' watcher fired from the shared DiscardCardFromHand hook (every discard route: outlet costs, Chandra Ablaze, the cleanup discard), resolved right after the card reaches its zone and BEFORE the discarding effect's madness trigger (the Monument-first fold, stated). The modes chosen this turn live on the permanent (3 bits, reset at our untap; folded by every state key). WHICH mode is a SEARCHED pin of the discarding action (one variant per sequence of distinct remaining modes, identity-folded across Monuments with the same remaining set). Unpinned (cleanup discard, human play, beyond the horizon): the provider's MonumentModeDefault (drain when lethal, else draw, else Treasure, else drain) -- the cleanup default is a USER question; counters g_monument_cleanup_default / g_monument_unpinned_in_window. CR 700.2: with no mode left the trigger does nothing. DEFERRED: the viewer chooser for the mode (human play takes the provider default, announced in the log); last-known-information resolution of a Monument that left the battlefield before its trigger (inert in the list); a discard in the OPPONENT's turn (the modes reset only at our untap: a duel-only gap).]",
+   "template": "custom",
+   "parameters": {"discard_trigger_modal": true, "discard_trigger_draw": 1, "discard_trigger_treasure": 1, "discard_trigger_drain": 3}
+  },
+  {
+   "name": "Chandra Ablaze",
+   "mana_cost": "{4}{R}{R}",
+   "types": ["Planeswalker"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Chandra"],
+   "keywords": [],
+   "oracle_text": "+1: Discard a card. If a red card is discarded this way, Chandra deals 4 damage to any target.\n−2: Each player discards their hand, then draws three cards.\n−7: Cast any number of red instant and/or sorcery cards from your graveyard without paying their mana costs. [P18 PLANESWALKER (loyalty_start 5). +1 discard_red_damage 4: the TARGET (chosen at activation) and WHICH card is discarded are searched pins of the loyalty Action, crossed with that card's madness answer and the Monument modes; a non-red discard deals nothing, so its variant carries one target (a sound identity fold); damage, then the madness trigger (CR 603.3). -2 wheel_discard_hand_draw 3: each player discards their hand (the opponent only when dealt one), then draws three; the FIRST madness trigger's answer and the Monument modes are searched, a SECOND madness card in the same wheel takes the provider default (counted -- a disclosed P18 gap). -7 cast_gy_red_instants_sorceries_free: offered only where burn targets are not searched (goldfish): every red burn instant / sorcery in the graveyard is cast free at the opponent's face -- 'any number' collapsed to ALL, a weak-dominance fold vs the passive opponent (USER question); on a duel board the -7 is NOT offered until P5's graveyard-cast route lands (the P5 hook). DEFERRED: a Rings of Brighthearth copy of a loyalty ability (not offered; counted g_rings_copy_unwired); the -2's multi-madness pin axis.]",
+   "template": "custom",
+   "parameters": {"loyalty_start": 5, "loyalty_abilities": [{"delta": 1, "effect": "discard_red_damage", "amount": 4}, {"delta": -2, "effect": "wheel_discard_hand_draw", "amount": 3}, {"delta": -7, "effect": "cast_gy_red_instants_sorceries_free", "amount": 0}]}
+  },
+  {
+   "name": "Rings of Brighthearth",
+   "mana_cost": "{3}",
+   "types": ["Artifact"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Whenever you activate an ability, if it isn't a mana ability, you may pay {2}. If you do, copy that ability. You may choose new targets for the copy. [P18 copy_activated_ability_cost {2}. MODELLED for the tap+discard family (Jaya Ballard, Task Mage; Plargg's rummage): the copy is a searched axis of the activation (decline = the plain variant; one variant per legal COPY target, CR 707.10c), its {2} folded into the activation's cost and paid with it; the copy resolves before the original and never repays the costs (no second discard). One Rings, one copy (a second Rings would trigger again: disclosed). DEFERRED (docs/design/control-decks-p18.md): copying Chandra Ablaze's loyalty abilities (not offered; counted g_rings_copy_unwired), Mind Stone's sacrifice-draw, equip and every other non-mana activation (not offered -- a missing option, never a pick); the viewer chooser for the copy (human play offers the copy variants as separate actions).]",
+   "template": "custom",
+   "parameters": {"copy_activated_ability_cost": "{2}"}
   },
   {
    "name": "Semblance Anvil",
