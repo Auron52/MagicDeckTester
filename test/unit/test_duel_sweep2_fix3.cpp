@@ -102,7 +102,7 @@ const Action* VialImageAction(const TurnSolver::Plan& p)
 }
 }  // namespace
 
-TEST_CASE("Duel sweep 2 N2: a Vial-put Phantasmal Image offers one put per copy target, a decline and the unpinned put")
+TEST_CASE("Duel sweep 2 N2: a Vial-put Phantasmal Image offers one put per copy target and a decline, no unpinned put")
 {
     const GameState s = StompyProbe(15);
     const int hoof = duel::kProjBase + 40;
@@ -117,7 +117,7 @@ TEST_CASE("Duel sweep 2 N2: a Vial-put Phantasmal Image offers one put per copy 
     CHECK(has(10));     // Kumena's Speaker
     CHECK(has(11));     // Master of the Pearl Trident
     CHECK(has(-1));     // decline: enter as the printed card
-    CHECK(has(0));      // the unpinned put (reaches a creature entering earlier in the same plan)
+    CHECK(!has(0));     // no unpinned put (sweep-2 fix 4: a same-plan entrant is a pin of its own, so it folded away)
 
     // Each pinned put survives the plan dedup as its own plan, and applying the Hoof one makes the Hoof.
     bool hoof_plan = false, master_plan = false;

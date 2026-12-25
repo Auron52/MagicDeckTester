@@ -25768,6 +25768,24 @@ static bool SubsetHasMissingTrickTarget(const GameState& state,
             if (!cast) { return true; }
             continue;
         }
+        // A Vial-put Phantasmal Image pinned to a SAME-PLAN hand entrant (CopyEntrantSameLineEntrants) needs this subset
+        // to cast a creature of that name; ApplyAttachSpellDependencyOrder puts the put after that cast. (The Image's
+        // CastFromHand twin takes the generic trick_hand_target clause below.)
+        if (cands[j].kind == Action::Kind::ActivateVial && !cands[j].trick_hand_target.empty())
+        {
+            bool cast = false;
+            for (int k : sel)
+            {
+                if (k == j) { continue; }
+                const Action& c = cands[k];
+                if (c.kind != Action::Kind::CastFromHand || c.card_name != cands[j].trick_hand_target) { continue; }
+                if (c.adventure || c.bestow || c.face_down == 1) { continue; }   // lands no creature of that number
+                const CardDefinition* cd = c.def ? c.def : CardDatabase::Instance().LookupInterned(c.card_name);
+                if (cd != nullptr && cd->card.IsCreature()) { cast = true; break; }
+            }
+            if (!cast) { return true; }
+            continue;
+        }
         if (cands[j].kind != Action::Kind::CastFromHand) { continue; }
         // RIPPLE (Shadowborn INT-3): a chain pin that only means something with a granter cast by this plan
         // (EmitRipplePins, the Stone in hand) -- without one it is a duplicate of its "no ripple" sibling.
@@ -27869,7 +27887,11 @@ static SubsetFilterPre BuildSubsetFilterPre(const GameState& state, const std::v
             case Action::Kind::Equip:             p.equip          = true; break;
             case Action::Kind::ActivatePod:       p.pod_activation = true; break;
             case Action::Kind::ComboRoute:        p.combo_route    = true; break;
-            case Action::Kind::ActivateVial:      p.vial           = true; break;
+            case Action::Kind::ActivateVial:
+                p.vial = true;
+                // A Vial-put Image's same-plan entrant pin (SubsetHasMissingTrickTarget's Vial clause).
+                if (!a.trick_hand_target.empty()) { p.trick_target = true; }
+                break;
             case Action::Kind::ActivateBlink:
                 if (a.needs_cast_mask != 0) { p.hand_blink = true; }
                 p.dup_source = true;                      // two blinks of one outlet
@@ -45206,6 +45228,36 @@ static std::vector<int> CopyEntrantVariantTargets(const GameState& state, const 
     return copy_targets;
 }
 
+// THE SAME-PLAN COPY TARGETS OF A PHANTASMAL IMAGE (review of duel sweep 2, finding 4): a creature this very plan casts
+// from hand BEFORE the Image enters is not on the board at enumeration, so CopyEntrantVariantTargets cannot pin it. One
+// pin per distinct creature NAME in hand (the champion's ChampionSameLineEntrants precedent): Action::enchant_target = the
+// m_number of the FIRST copy of that name in hand (a plan's k-th cast of a name takes the first copy still in hand, and
+// a card keeps its m_number onto the battlefield, so ChooseCopyEntrantIndex finds it there by that number), and
+// Action::trick_hand_target = the name, so SubsetHasMissingTrickTarget requires the plan to cast that creature and
+// ApplyAttachSpellDependencyOrder puts the Image after the cast, in both apply worlds. `self_hand` (the Image itself) and
+// cards of the Image's own name are excluded (copying a same-plan Image is not offered: a stated gap). With these pins the
+// unpinned base (enchant_target 0, the provider's apply-time pick) is folded away in the search (CollectActions' tail).
+struct CopySameLineEntrant { int number; std::string name; };
+static std::vector<CopySameLineEntrant> CopyEntrantSameLineEntrants(const GameState& state, int self_hand,
+                                                                    const CardDefinition& def)
+{
+    std::vector<CopySameLineEntrant> out;
+    if (!def.params.enter_as_copy_of_creature) { return out; }
+    const Player& ap = state.ActivePlayer();
+    for (int j = 0; j < static_cast<int>(ap.hand.size()); ++j)
+    {
+        if (j == self_hand || ap.hand[j].m_is_staged) { continue; }
+        const Card& c = ap.hand[j];
+        if (c.m_name == def.card.m_name) { continue; }
+        const CardDefinition* cd = CardDatabase::Instance().LookupCached(c);
+        if (cd == nullptr || !cd->card.IsCreature()) { continue; }
+        const std::string nm = c.m_name.str();
+        if (std::any_of(out.begin(), out.end(), [&nm](const CopySameLineEntrant& e) { return e.name == nm; })) { continue; }
+        out.push_back(CopySameLineEntrant{ c.m_number, nm });
+    }
+    return out;
+}
+
 static std::vector<Action> CollectActions(const GameState& state, bool is_pre_combat)
 {
     CollectMemoScope collect_memo_scope(state);   // per-call memo for the emission helpers (CollectMemo)
@@ -48160,6 +48212,23 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 a.enchant_target = -1;   // decline: enter as the printed card
                 actions.push_back(std::move(a));
             }
+            // An Image's SAME-PLAN entrants (CopyEntrantSameLineEntrants): a creature this plan casts first.
+            if (!HumanPlayActive())
+            {
+                for (const CopySameLineEntrant& e : CopyEntrantSameLineEntrants(state, i, def))
+                {
+                    Action a;
+                    a.kind              = Action::Kind::CastFromHand;
+                    a.card_name         = ap.hand[i].m_name;
+                    a.hand_index        = i;
+                    a.cost              = EffectiveCost(def, state);
+                    a.eval              = EvalCard(def, state);
+                    a.card_mv           = def.card.m_mana_cost.ManaValue();
+                    a.enchant_target    = e.number;
+                    a.trick_hand_target = e.name;
+                    actions.push_back(std::move(a));
+                }
+            }
         }
 
         // CHAMPION (CardParams::champion_subtype; Nova Chaser, CR 702.72): WHICH <subtype> permanent its
@@ -50183,6 +50252,17 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     Action d = a;
                     d.enchant_target = -1;   // decline: enter as the printed card
                     actions.push_back(std::move(d));
+                    // An Image's SAME-PLAN entrants (CopyEntrantSameLineEntrants): a creature this plan casts first.
+                    if (!HumanPlayActive())
+                    {
+                        for (const CopySameLineEntrant& e : CopyEntrantSameLineEntrants(state, i, *copt))
+                        {
+                            Action v = a;
+                            v.enchant_target    = e.number;
+                            v.trick_hand_target = e.name;
+                            actions.push_back(std::move(v));
+                        }
+                    }
                 }
                 actions.push_back(std::move(a));
             }
@@ -60121,6 +60201,49 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             return real != nullptr && real->params.endstep_sacrifice_self && prov.EndStepSacFaceUpDeadAfterCombat(state, *real);
         };
         actions.erase(std::remove_if(actions.begin(), actions.end(), dead), actions.end());
+    }
+    // PHANTASMAL IMAGE: NO UNPINNED COPY IN THE SEARCH (review of duel sweep 2, finding 4; CLAUDE.md NO GREEDY). The
+    // unpinned base (enchant_target 0) resolves through ChooseCopyEntrantIndex's provider pick -- a greedy choice inside
+    // the window. Every copy it can make is now an explicit variant: a board creature (CopyEntrantVariantTargets, which
+    // the provider orders / restricts, and whose front is that same pick), a creature this plan casts first
+    // (CopyEntrantSameLineEntrants), or none (DECLINE, -1: also what the base does with nothing to copy). So the base is
+    // a duplicate and is folded away, on the cast and the Vial put alike. Kept for HUMAN play (its resolution asks the
+    // person) and for a remanded cast (it never resolves: no copy is made). Scoped to the Image (enter_as_copy_of_creature):
+    // Sakashima's Protege keeps its base until it gets the same same-plan pins.
+    // Only a base whose explicit set WAS emitted is folded: one with a DECLINE sibling (same route, same hand card, same
+    // Vial), so a cast route that emits no copy variants keeps its base.
+    if (!HumanPlayActive())
+    {
+        auto image_route = [](const Action& a)
+        {
+            if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::ActivateVial) { return false; }
+            const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+            return d != nullptr && d->params.enter_as_copy_of_creature && !d->params.enter_as_copy_of_entrant;
+        };
+        std::vector<const Action*> declines;
+        for (const Action& a : actions) { if (a.enchant_target == -1 && image_route(a)) { declines.push_back(&a); } }
+        if (!declines.empty())
+        {
+            std::vector<char> drop(actions.size(), 0);
+            bool any = false;
+            for (std::size_t k = 0; k < actions.size(); ++k)
+            {
+                const Action& a = actions[k];
+                if (a.enchant_target != 0 || !a.remand_by.empty() || !image_route(a)) { continue; }
+                for (const Action* dcl : declines)
+                {
+                    if (dcl->kind == a.kind && dcl->hand_index == a.hand_index && dcl->vial_bf_index == a.vial_bf_index)
+                    { drop[k] = 1; any = true; break; }
+                }
+            }
+            if (any)
+            {
+                std::vector<Action> kept;
+                kept.reserve(actions.size());
+                for (std::size_t k = 0; k < actions.size(); ++k) { if (!drop[k]) { kept.push_back(std::move(actions[k])); } }
+                actions.swap(kept);
+            }
+        }
     }
     actions.insert(actions.end(), companion_actions.begin(), companion_actions.end());
     FinalizeFoldTags(state, actions);

@@ -8288,6 +8288,14 @@ static bool CastSatisfiesAttachTarget(const Action& c, const std::string& nm, bo
 }
 static bool IsDependentAttachSpell(const Action& a)
 {
+    // A PHANTASMAL IMAGE cast or Vial put pinned to a SAME-PLAN hand entrant (TurnSolver CopyEntrantSameLineEntrants;
+    // review of duel sweep 2, finding 4): it copies a creature this plan casts, so it follows that cast under any rank.
+    if ((a.kind == Action::Kind::CastFromHand || a.kind == Action::Kind::ActivateVial) && !a.trick_hand_target.empty()
+        && a.enchant_target > 0 && a.attach_equip_id == 0)
+    {
+        const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
+        if (d != nullptr && d->params.enter_as_copy_of_creature) { return true; }
+    }
     if (a.kind != Action::Kind::CastFromHand) { return false; }
     if (a.attach_equip_id != 0 && (!a.attach_equip_hand.empty() || !a.trick_hand_target.empty())) { return true; }
     // The same structural dependency for a "sacrifice a creature" additional cost whose victim is a
