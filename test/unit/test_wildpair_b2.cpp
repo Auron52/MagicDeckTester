@@ -375,8 +375,20 @@ TEST_CASE("Wild Pair's restricted post-combat main opens exactly when Griselbran
     PutW2(s, kGriselbrand, 1);
     s.players[0].life = 7;
     CHECK_FALSE(wp.RestrictedSecondMainLive(s));   // exactly 7: the suicide fold
-    s.players[0].life = 14;                        // lifelink funded a repeat
+    s.players[0].life = 14;                        // lifelink funded a repeat (no combat stamp: the -1 reading, open)
     CHECK(wp.RestrictedSecondMainLive(s));
+    // 2026-12-25 narrowing (USER: "make it cheaper"): with the combat-start life stamped, main 2 opens only when combat
+    // raised the number of payable activations, floor((life - 1) / 7).
+    s.life_at_combat = 14;                         // no life gained in combat: main 1 had the same draws
+    CHECK_FALSE(wp.RestrictedSecondMainLive(s));
+    s.life_at_combat = 8;                          // 8 -> 14: still ONE activation (1 -> 1)
+    CHECK_FALSE(wp.RestrictedSecondMainLive(s));
+    s.players[0].life = 15;                        // 8 -> 15: lifelink created a second activation (1 -> 2)
+    CHECK(wp.RestrictedSecondMainLive(s));
+    s.life_at_combat = 1;                          // 1 -> 15: from none to two
+    CHECK(wp.RestrictedSecondMainLive(s));
+    s.life_at_combat = -1;
+    s.players[0].life = 14;
     // The menu admits everything (drawn lands and spells are castable in the phase opened for them).
     Action land;
     land.kind = Action::Kind::PlayLand;

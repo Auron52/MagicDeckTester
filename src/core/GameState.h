@@ -1708,6 +1708,11 @@ struct GameState
     // DECK CONSTANT, stamped in StampDeckTraits (main + sideboard); 0 (the default, an unstamped board) keeps
     // the full no-trade rule. In the 4-byte hole after battlefield_at_combat (sizeof unchanged).
     std::uint16_t            deck_untap_cover          = 0;
+    // WILD PAIR's post-combat main (Griselbrand's clause, USER 2026-12-25: "the Griselbrand one is a bit suspect when we
+    // can already draw as much as we can now ... figure out a way to make it cheaper"): the active player's LIFE as the
+    // first combat begins, so main 2 opens only when combat created a NEW pay-7 activation. Stamped ONLY on a Wild Pair
+    // deck (deck_has_wild_pair), so -1 for every other deck; reset with the markers above; folded VALUE-GATED.
+    int                      life_at_combat            = -1;
     // MAIN-1 START HAND (the main-2 land drop offers only lands NOT in it -- TurnSolver's
     // HeldLandBarredFromMain2; distinct from the condemnation m1_hand): which deck cards (m_number 0..127)
     // were in the active player's hand when this turn's pre-combat main began. Stamped at
@@ -2647,6 +2652,7 @@ struct GameState
         }
         if (battlefield_at_combat < 0)
         { battlefield_at_combat = static_cast<int>(battlefield.size()); }
+        if (life_at_combat < 0 && deck_has_wild_pair) { life_at_combat = ActivePlayer().life; }   // Wild Pair M2 only
     }
 
     // See m1start_hand_mask. StampMain1Hand records the active hand as main 1 begins; HeldSinceMain1 is
