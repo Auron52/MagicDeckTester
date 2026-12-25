@@ -2045,6 +2045,36 @@ bool AnnihilatorHook(GameState& s, int defender, int n, std::vector<int>& atk_id
     return true;
 }
 
+// W3-ZN: THE DEFENDER'S CHOICE OUTSIDE COMBAT (core/DuelHooks.h t_defender_pick). Installed on X's thread for its real
+// turn beside the annihilator hook, with the SAME context (t_zn: X's real state, Y's real state, Y's blocking context
+// for its budget, prune, provider and CPU booking). Y chooses: its searched DefenderPickChoice, or a HUMAN Y's own frames.
+thread_local AnnihCtx* t_zn = nullptr;
+
+bool DefenderPickHook(GameState& s, int defender, int kind, int n, std::vector<int>& picks)
+{
+    AnnihCtx* a = t_zn;
+    if (a == nullptr || &s != a->real || defender != 1 || a->owner == nullptr || a->block == nullptr) { return false; }
+    if (HumanSide* const human = a->block->human)
+    {
+        picks = HumanDefenderPicks(*human, s, 1, kind, n);
+        return true;
+    }
+    const long long c0 = ThisThreadCpuUs();
+    int cands = 0;
+    picks = DefenderPickChoice(s, *a->owner, kind, n, a->block->prune.defender_provider, a->block->unlimited,
+                               &a->block->prune, SacCandidateCap(a->block->budget_ms), &cands);
+    a->block->cpu_us += ThisThreadCpuUs() - c0;   // booked as the defender's CPU, like the annihilator's search
+    a->block->cands += cands;
+    if (t_resp != nullptr && t_resp->log)
+    {
+        t_resp->lines.push_back(std::string(kind == static_cast<int>(duelhook::DefenderPick::EdictCreatures)
+                                            ? "edict " : "graveyard exile ")
+                                + std::to_string(n) + ": " + std::to_string(picks.size()) + " chosen (cands="
+                                + std::to_string(cands) + ")");
+    }
+    return true;
+}
+
 bool CycleResponse(GameState& s, const CardDefinition& cycled)
 {
     RespFlush replay_flush;   // the replay's response steps (log only)
@@ -4304,6 +4334,51 @@ void InstallHumanAttack(HumanSide* h, const GameState* own)
     duelhook::t_human_attack = h != nullptr ? &HumanAttackHook : nullptr;
 }
 
+// W3-ZN: a HUMAN defender's choice outside combat (DuelHuman.h HumanDefenderPicks).
+std::vector<int> HumanDefenderPicks(HumanSide& human, const GameState& s, int defender, int kind, int n)
+{
+    const bool edict = kind == static_cast<int>(duelhook::DefenderPick::EdictCreatures);
+    std::vector<int> pool;
+    std::vector<std::string> labels;
+    if (edict)
+    {
+        for (const Permanent& p : s.battlefield)
+        {
+            if (p.controller_index != defender || !(p.card.IsCreature() || p.is_animated)) { continue; }
+            pool.push_back(p.card.m_number);
+            labels.push_back("Sacrifice " + PermLabel(s, p));
+        }
+    }
+    else
+    {
+        for (const Card& c : s.players[static_cast<std::size_t>(defender)].graveyard)
+        {
+            pool.push_back(c.m_number);
+            labels.push_back("Exile " + c.m_name.str() + " from your graveyard");
+        }
+    }
+    if (static_cast<int>(pool.size()) <= n) { return pool; }   // all of them: no choice, no frame
+    std::vector<int> picked;
+    while (static_cast<int>(picked.size()) < n && !pool.empty())
+    {
+        HumanAsk q;
+        q.type = edict ? "duel_edict" : "duel_graveyard_exile";
+        q.active = &s;
+        const int left = n - static_cast<int>(picked.size());
+        q.prompt = edict ? ("Sacrifice " + std::to_string(n) + " creatures: which one? (" + std::to_string(left) + " left)")
+                         : ("Exile " + std::to_string(n) + " card(s) from your graveyard: which one? (" + std::to_string(left)
+                            + " left)");
+        for (std::size_t i = 0; i < pool.size(); ++i) { q.options.push_back(HumanOption{ labels[i], { pool[i] } }); }
+        q.extra_json = std::string("\"kind\": ") + std::to_string(kind) + ", \"n\": " + std::to_string(n)
+                     + ", \"left\": " + std::to_string(left);
+        const int k = std::clamp(human.Ask(q), 0, static_cast<int>(pool.size()) - 1);
+        picked.push_back(pool[static_cast<std::size_t>(k)]);
+        pool.erase(pool.begin() + k);
+        labels.erase(labels.begin() + k);
+    }
+    return picked;
+}
+
 std::vector<int> HumanAnnihilatorPicks(HumanSide& human, const GameState& s, int defender, int n)
 {
     std::vector<int> pool;
@@ -6479,6 +6554,10 @@ DuelResult RunDuel(const DuelConfig& cfg)
                     t_annih = &annih;
                     duelhook::t_annihilator = &AnnihilatorHook;
                 }
+                // W3-ZN: the defender's choices outside combat (Portal's edict, Relic's graveyard exile) are Y's in
+                // every blocks mode (CR 701.17a: the defender chooses; no rule-mode stand-in exists for them).
+                t_zn = &annih;
+                duelhook::t_defender_pick = &DefenderPickHook;
                 if (Y.cfg->respond)
                 {
                     t_resp = &Y.resp;
@@ -6653,6 +6732,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 ModalUninstallSeparator();   // W3-MODAL (R8)
                 t_annih = nullptr;
                 duelhook::t_annihilator = nullptr;
+                t_zn = nullptr;                          // W3-ZN
+                duelhook::t_defender_pick = nullptr;
                 duelhook::t_combat_response = nullptr;
                 duelhook::t_cycle_response = nullptr;
                 duelhook::t_end_step_response = nullptr;

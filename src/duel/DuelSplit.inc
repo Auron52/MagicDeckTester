@@ -1304,6 +1304,7 @@ bool ApplyWindowResult(GameState& s, duelhook::PrioritySite& site, const json& r
         duelhook::t_cycle_response = nullptr;
         duelhook::t_end_step_response = nullptr;
         duelhook::t_annihilator = nullptr;
+        duelhook::t_defender_pick = nullptr;   // W3-ZN
         GameState snap = s;
         if (site.window == duelhook::Window::AfterCast && !site.countered && site.spell != nullptr)
         { snap.stack.push_back(*site.spell); }
@@ -1552,6 +1553,8 @@ public:
             t_annih = &annih_;
             duelhook::t_annihilator = &AnnihilatorHook;
         }
+        t_zn = &annih_;                               // W3-ZN: the defender's choices outside combat (every blocks mode)
+        duelhook::t_defender_pick = &DefenderPickHook;
         if (Y.cfg->respond)
         {
             t_resp = &Y.resp;
@@ -1606,6 +1609,7 @@ public:
                 duelhook::t_end_step_response = &EmuEndStepResponse;
             }
             if (Y.cfg->blocks == Blocks::Searched) { duelhook::t_annihilator = &EmuAnnihilator; }
+            duelhook::t_defender_pick = &EmuDefenderPick;   // W3-ZN
             duelhook::t_priority = &EmuWindow;
         }
     }
@@ -1623,6 +1627,8 @@ public:
         t_resp = nullptr;
         t_annih = nullptr;
         duelhook::t_annihilator = nullptr;
+        t_zn = nullptr;                          // W3-ZN
+        duelhook::t_defender_pick = nullptr;
         duelhook::t_combat_response = nullptr;
         duelhook::t_cycle_response = nullptr;
         duelhook::t_end_step_response = nullptr;
@@ -1939,6 +1945,7 @@ public:
             const auto y0 = duelhook::t_cycle_response;
             const auto e0 = duelhook::t_end_step_response;
             const auto a0 = duelhook::t_annihilator;
+            const auto zn0 = duelhook::t_defender_pick;   // W3-ZN
             Y.resp.real = &xs;
             Y.resp.x_given = &xg;
             Y.resp.x_ai = xai;
@@ -1970,6 +1977,7 @@ public:
             duelhook::t_cycle_response = y0;
             duelhook::t_end_step_response = e0;
             duelhook::t_annihilator = a0;
+            duelhook::t_defender_pick = zn0;
             GameState pre = pristine;
             if (fetched) { (void)HandSwap(pre, real_hand); }
             // W3-R45 / R4: the library moves the real path made were mirrored on X's real state by window_x_op as they
@@ -2109,6 +2117,25 @@ public:
         });
         return out;
     }
+    // defender_pick (W3-ZN): Y's UNCHANGED DefenderPickHook on a scratch import of X's export, with Y's own real state
+    // and blocking context (budget, prune, provider, CPU booking; a human Y is asked in this process).
+    json DefenderPick(const json& req)
+    {
+        json out;
+        Y.thread.Run([&]
+        {
+            GameState xs = ScratchX(req.at("active"), 0x5A4E5049ull);   // "ZNPI"
+            AnnihCtx a{ &xs, &Y.st, &Y.block, nullptr };
+            AnnihCtx* const saved = t_zn;
+            t_zn = &a;
+            std::vector<int> picks;
+            const bool chosen = DefenderPickHook(xs, 1, req.at("kind").get<int>(), req.at("n").get<int>(), picks);
+            t_zn = saved;
+            out["chosen"] = chosen;
+            out["picks"] = picks;
+        });
+        return out;
+    }
     json Export(bool reveal_hand = false)
     {
         json out;
@@ -2232,6 +2259,15 @@ private:
         LocalPeer& p = *t_emu;
         if (chooser != 1) { return -1; }
         return ExchangeReplyIndex(s, p.ExchangeChoiceReq(ExchangeReqJson(ExportJsonOf(*p.emu_x_), s, entrant_number, cands)));
+    }
+    static bool EmuDefenderPick(GameState& s, int defender, int kind, int n, std::vector<int>& picks)   // W3-ZN
+    {
+        LocalPeer& p = *t_emu;
+        if (defender != 1 || &s != &p.emu_x_->st) { return false; }   // the real state only (DefenderPickHook's guard)
+        const json r = p.DefenderPick(json{ { "active", ExportJsonOf(*p.emu_x_) }, { "kind", kind }, { "n", n } });
+        if (!r.at("chosen").get<bool>()) { return false; }
+        picks = r.at("picks").get<std::vector<int>>();
+        return true;
     }
     static bool EmuDevil(const GameState&, int defender, int amount, int devil_number)
     {
@@ -2388,6 +2424,7 @@ public:
         t_zone_gap = &NoteGap;   // W3-LDF
         ctrlblock::SetDuelBlockHook(&X.st, &RemoteBlocks, this);
         if (brief_.blocks == Blocks::Searched) { duelhook::t_annihilator = &RemoteAnnihilator; }
+        duelhook::t_defender_pick = &RemoteDefenderPick;   // W3-ZN (every blocks mode; the defender chooses)
         if (brief_.respond)
         {
             duelhook::t_combat_response = &RemoteCombatResponse;
@@ -2414,6 +2451,7 @@ public:
         t_zone_gap = nullptr;   // W3-LDF
         x_ = nullptr;
         duelhook::t_annihilator = nullptr;
+        duelhook::t_defender_pick = nullptr;   // W3-ZN
         duelhook::t_combat_response = nullptr;
         duelhook::t_cycle_response = nullptr;
         duelhook::t_end_step_response = nullptr;
@@ -2521,6 +2559,16 @@ private:
         const json r = p.s_.Call("annihilator", json{ { "combat", wire::CombatToJson(wire::CombatOf(s, atk_idx, declared_n, 0)) },
                                                       { "active", p.ExportX() }, { "n", n } });
         return ApplyAnnihReply(s, r, atk_idx, declared_n, victims);
+    }
+    static bool RemoteDefenderPick(GameState& s, int defender, int kind, int n, std::vector<int>& picks)   // W3-ZN
+    {
+        RemotePeer& p = *t_remote;
+        if (defender != 1) { return false; }   // DefenderPickHook declines any other defender
+        if (&s != &p.x_->st) { return false; }   // the real state only
+        const json r = p.s_.Call("defender_pick", json{ { "active", p.ExportX() }, { "kind", kind }, { "n", n } });
+        if (!r.at("chosen").get<bool>()) { return false; }
+        picks = r.at("picks").get<std::vector<int>>();
+        return true;
     }
     static bool RemoteCombatResponse(GameState& s, std::vector<int>& atk_idx, int exalted_bonus, int& declared_n)
     {
@@ -2678,6 +2726,7 @@ json ServeYOp(LocalPeer& p, const XInfo& x, const DuelConfig& cfg, const std::st
     else if (t == "blocks") { return p.Blocks(req); }
     else if (t == "combat_response") { return p.CombatResp(req); }
     else if (t == "annihilator") { return p.Annih(req); }
+    else if (t == "defender_pick") { return p.DefenderPick(req); }   // W3-ZN
     else if (t == "cycle_response") { return p.CycleResp(req); }
     else if (t == "end_step_response") { return p.EndStepResp(req); }
     else if (t == "window") { return p.Window(req); }

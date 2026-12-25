@@ -36,7 +36,11 @@ namespace duel::wire
 // W3-CC: 5 = MsgKind::Steal's sub-kinds 2 (back to the receiver), 3 (back to the sender) and 4 (enter under the
 // receiver's control) -- C8 extended, no new kind (DuelChannel.h kSteal*). A version-4 peer would read them as a lend or a
 // take, so the handshake refuses it (ProtocolGap: the duel fails closed).
-inline constexpr int kVersion = 5;
+// W3-ZN: 6 = the messages HandExile, LibExile, ShuffleDraw, the Steal sub-kind 5 (kStealReanimate: a graveyard card
+// reanimated by the sender; written as direction 2, renumbered past W3-CC's 2..4 at integration), and the
+// `defender_pick` request (DuelSplit.inc: the defender's edict / graveyard choice outside combat). A version-5 peer
+// cannot name the kinds or answer the request (ProtocolGap: the duel fails closed).
+inline constexpr int kVersion = 6;
 using json = nlohmann::json;
 
 // A name (or shape) this receiver cannot represent: the duel is marked PROTOCOL-GAP, never silently defaulted.

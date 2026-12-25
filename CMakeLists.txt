@@ -496,6 +496,7 @@ add_executable(mtg-test
     test/unit/test_duel_wp8.cpp
     test/unit/test_duel_midburn.cpp
     test/unit/test_w3_ldf.cpp   # W3-LDF
+    test/unit/test_w3_zn.cpp    # W3-ZN opponent zones and defender choices
     test/unit/test_duel_wp9.cpp
     test/unit/test_duel_wpa.cpp
     test/unit/test_duel_wp10a.cpp

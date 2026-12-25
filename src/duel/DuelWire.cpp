@@ -387,8 +387,10 @@ const char* const kMsgNames[] = { "Life", "Poison", "Destroy", "Exile", "Bounce"
                                   // W3-LDF (wire version 2; reserved in W3-MODAL's tree, LDF's own names)
                                   "Discard", "DiscardOwner", "RevealHand", "GraveExile", "Emblem",
                                   // W3-MODAL (wire version 3, C8)
-                                  "Steal" };
-static_assert(sizeof(kMsgNames) / sizeof(kMsgNames[0]) == static_cast<std::size_t>(MsgKind::Steal) + 1,
+                                  "Steal",
+                                  // W3-ZN (wire version 5)
+                                  "HandExile", "LibExile", "ShuffleDraw" };
+static_assert(sizeof(kMsgNames) / sizeof(kMsgNames[0]) == static_cast<std::size_t>(MsgKind::ShuffleDraw) + 1,
               "a MsgKind was added: name it on the duel wire (and in docs/design/duel-protocol-v1.md 3.3)");
 const char* const kLifeEvNames[] = { "?", "Damage", "Gain", "SourceDealt" };
 const char* const kBlocksNames[] = { "Searched", "Rule", "None" };
