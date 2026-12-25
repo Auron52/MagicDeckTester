@@ -434,3 +434,183 @@ TEST_CASE("Duel sweep S1: the development forecast's model of the opponent is at
     CHECK(on[3] >= 1);
     CHECK(on[2] < off[2]);   // dead rollouts stop early: the forecast is cheaper than with no clock
 }
+
+// THE SCRATCH-THREAD COPIES, ALL OF THEM (the same defect as the forecast above, in the other copies of a side's engine
+// on scratch threads). The window scorer (FovForecast: both sides), the searched variant choice (SearchVariants: the
+// Force pitch, the resolution choices) and the boundary playouts (SearchBoundary: the fetch crack, the gifts, the sweep
+// windows) each play a side's turns with a COPY of that side's engine on a scratch thread prepared by
+// InstallThreadSettings alone: no opponent-combat hook (the copy's searches never saw the other side attack), and none
+// (or, for the boundary playouts, five) of the side's land / fetch / Evening / Devil / Orchard switches. Each now opens a
+// ScratchModelScope with the modelled side's full switch set (ModelSwitchesOf). Checked per site: with `race` the hook is
+// armed and runs inside the copy's searches (and Merfolk at 4 life dies to the animated Wave + Presence there), without
+// it nothing runs; the switches are the side's config.
+namespace duel
+{
+int DuelScratchVariantsForTest(const SideConfig& ycfg, const AIEngine& yai, const GameState& st, int n,
+                               std::uint64_t seed, int gi);
+int DuelScratchBoundaryForTest(const SideConfig& xcfg, const AIEngine& xai, const GameState& st, int n,
+                               std::uint64_t seed, int gi);
+int DuelScratchFovForTest(const SideConfig& xcfg, const AIEngine& xai, const GameState& xst, const SideConfig& ycfg,
+                          const AIEngine& yai, const GameState& yst, std::uint64_t seed, int gi);
+}   // namespace duel
+
+namespace
+{
+duel::SideConfig ScratchCfg(const char* name, const Decklist& deck, std::uint64_t seed, int gi)
+{
+    duel::SideConfig c;
+    c.name = name;
+    c.deck = &deck;
+    c.profile = std::make_shared<MulliganProfile>(MulliganProfile::DefaultProfile());
+    c.depth = 1;
+    c.budget_ms = 5;
+    c.seed = seed;
+    c.game_index = gi;
+    c.nc = false;
+    c.develop = false;
+    // Non-default switch values, so a copy that searched with the thread-local defaults is told apart.
+    c.blocks = duel::Blocks::Rule;
+    c.respond = false;
+    c.land_life = true;
+    c.fetch_mode = 3;
+    c.ee_tutor = 2;
+    c.ee_cast_draft = true;
+    c.vexing_defender = true;
+    c.gifts = true;
+    return c;
+}
+// A side's duel state right after its mulligan (the side's own engine took it), as RunDuel prepares one.
+GameState ScratchState(const Decklist& deck, std::uint64_t seed, int gi, AIEngine& ai)
+{
+    GameState st = GoldFishRunner::SetupGame(deck, seed, gi);
+    GoldFishRunner::PopulateOpponentSpawns(st, gi);
+    {
+        GameEngine eng(ai);
+        eng.BeginDuelGame(st, 15);
+    }
+    duel::PrepareDuelState(st);
+    return st;
+}
+void CheckSwitches(const duel::ScratchModelRec& r, const duel::SideConfig& c, bool orchard)
+{
+    CHECK(r.land_life == c.land_life);
+    CHECK(r.fetch_mode == c.fetch_mode);
+    CHECK(r.ee_tutor == c.ee_tutor);
+    CHECK(r.ee_cast == c.ee_cast_draft);
+    CHECK(r.vexing == c.vexing_defender);
+    CHECK(r.orchard == orchard);
+    if (c.race)
+    {
+        CHECK(r.blocks == c.blocks);
+        CHECK(r.respond == c.respond);
+        CHECK(r.unlimited == false);
+    }
+}
+std::vector<duel::ScratchModelRec> RecsAt(const char* site)
+{
+    std::vector<duel::ScratchModelRec> out;
+    for (const duel::ScratchModelRec& r : duel::ScratchModelRecsForTest()) { if (r.site == site) { out.push_back(r); } }
+    return out;
+}
+}  // namespace
+
+TEST_CASE("Duel scratch race: every scratch-thread copy of a side searches with that side's clock and switches")
+{
+    (void)SDef("Opalescence");   // loads cards.json
+    const Decklist mer = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Merfolk/Merfolk.cod"));
+    const Decklist ee = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Enchanted Evening/Enchanted Evening.cod"));
+    constexpr int kGi = 7;
+    duel::SideConfig y = ScratchCfg("B", mer, 31, kGi);   // Merfolk: the modelled side of the variants / boundary sites
+    duel::SideConfig x = ScratchCfg("A", ee, 57, kGi);    // Enchanted Evening: the window scorer's active side
+
+    // Enchanted Evening (player 0 of its own state): Opalescence animates the Wave (4/4) and the Presence (3/3).
+    AIEngine xai(*x.profile, x.depth, x.budget_ms);
+    GameState xst = ScratchState(ee, x.seed, kGi, xai);
+    SPut(xst, "Opalescence", 926);
+    SPut(xst, "Parallax Wave", 930);
+    xst.battlefield.back().fade_counters = 5;
+    SPut(xst, "Enchantress's Presence", 908);
+    for (int k = 0; k < 4; ++k) { SPut(xst, "Plains", 940 + k); }
+    xst.deck_has_type_statics = true;
+    RefreshTypeStatics(xst);
+    duel::ArmCrossSide(xst, mer.mainboard);
+    // Merfolk (player 0 of its own state): four Islands, no creature, 4 life; Enchanted Evening's board projected in.
+    AIEngine yai(*y.profile, y.depth, y.budget_ms);
+    GameState yst = ScratchState(mer, y.seed, kGi, yai);
+    for (int k = 0; k < 4; ++k) { SPut(yst, "Island", 800 + k); }
+    yst.players[0].life = 4;
+    ProjectInto(yst, xst);
+    duel::ArmCrossSide(yst, ee.mainboard);
+    RefreshTypeStatics(yst);
+    const Permanent* wave = SFind(yst, duel::kProjBase + 930);
+    REQUIRE(wave != nullptr);
+    REQUIRE(CombatPowerOf(*wave, yst) == 4);
+
+    for (const bool race : { true, false })
+    {
+        CAPTURE(race);
+        x.race = race;
+        y.race = race;
+        duel::ScratchModelRecordForTest(true);
+        (void)duel::DuelScratchVariantsForTest(y, yai, yst, 2, 99, kGi);
+        (void)duel::DuelScratchBoundaryForTest(y, yai, yst, 2, 99, kGi);
+        (void)duel::DuelScratchFovForTest(x, xai, xst, y, yai, yst, 99, kGi);
+        duel::ScratchModelRecordForTest(false);
+        for (const char* site : { "variants", "boundary", "fov_x", "fov_y" })
+        {
+            CAPTURE(site);
+            const std::vector<duel::ScratchModelRec> recs = RecsAt(site);
+            REQUIRE(recs.size() == 1);
+            const duel::ScratchModelRec& r = recs[0];
+            const duel::SideConfig& c = std::string(site) == "fov_x" ? x : y;
+            MESSAGE(std::string(site), " race=", race, ": hook calls ", r.hook_calls, ", deaths ", r.kills);
+            CHECK(r.race == race);
+            CHECK(r.hook == race);
+            if (race) { CHECK(r.hook_calls > 0); }   // the copy's searches ran the other side's notional turns
+            else      { CHECK(r.hook_calls == 0); }
+            CheckSwitches(r, c, /*orchard=*/false);
+        }
+        // Merfolk's copies die to the animated Wave + Presence inside their searches (Merfolk at 4 life, no blocker).
+        if (race)
+        {
+            CHECK(RecsAt("variants")[0].kills > 0);
+            CHECK(RecsAt("boundary")[0].kills > 0);
+            CHECK(RecsAt("fov_y")[0].kills > 0);
+        }
+    }
+    // The development forecast's copy carries the same switch set (its hook: the test above).
+    {
+        duel::ScratchModelRecordForTest(true);
+        long long out[4] = { 0, 0, 0, 0 };
+        y.race = true;
+        duel::DuelSweepS1PlayForecastForTest(y, yai, yst, 1, 99, kGi, out);
+        duel::ScratchModelRecordForTest(false);
+        const std::vector<duel::ScratchModelRec> recs = RecsAt("forecast");
+        REQUIRE(recs.size() == 1);
+        CHECK(recs[0].hook);
+        CHECK(recs[0].hook_calls == out[0]);
+        CheckSwitches(recs[0], y, /*orchard=*/false);
+    }
+}
+
+TEST_CASE("Duel scratch race: a scratch copy of a Forbidden Orchard deck taps the Orchard as printed iff the side gifts")
+{
+    (void)SDef("Forbidden Orchard");
+    const Decklist cg = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Creature Giving/Creature Giving.cod"));
+    constexpr int kGi = 3;
+    duel::SideConfig c = ScratchCfg("A", cg, 41, kGi);
+    c.race = false;   // the Orchard switch alone
+    AIEngine ai(*c.profile, c.depth, c.budget_ms);
+    const GameState st = ScratchState(cg, c.seed, kGi, ai);
+    for (const bool gifts : { true, false })
+    {
+        CAPTURE(gifts);
+        c.gifts = gifts;
+        duel::ScratchModelRecordForTest(true);
+        (void)duel::DuelScratchVariantsForTest(c, ai, st, 1, 5, kGi);
+        duel::ScratchModelRecordForTest(false);
+        const std::vector<duel::ScratchModelRec> recs = RecsAt("variants");
+        REQUIRE(recs.size() == 1);
+        CheckSwitches(recs[0], c, /*orchard=*/gifts);
+    }
+}

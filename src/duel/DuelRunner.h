@@ -340,6 +340,25 @@ GameState NcModelOfPlayer(const GameState& g, int p, std::uint64_t seed);
 // members the patch did not carry (the "gap" a split reply would report). `hand_known`: player 0's hand is real.
 std::string WindowPatchCheck(const GameState& pre, const GameState& post, bool hand_known);
 
+// TEST INSTRUMENTATION (unit tests only; play never reads it). While armed, every scratch-thread model scope
+// (DuelRunner.cpp ScratchModelScope: a copy of a side's engine playing that side's turns on a scratch thread) leaves one
+// record as it closes: the site, whether the modelled side races, whether the opponent-combat hook was armed, how often
+// it ran and killed the modelled side inside the copy's searches, and the side switches the copy searched with.
+struct ScratchModelRec
+{
+    std::string site;   // "forecast", "fov_x", "fov_y", "variants", "boundary"
+    bool race = false, hook = false;
+    long long hook_calls = 0, kills = 0;
+    bool unlimited = false;
+    Blocks blocks = Blocks::Searched;
+    bool respond = false;
+    bool land_life = false;
+    int fetch_mode = 0, ee_tutor = 0;
+    bool ee_cast = false, vexing = false, orchard = false;
+};
+void ScratchModelRecordForTest(bool on);   // arms (clearing the record) / disarms (keeping it)
+std::vector<ScratchModelRec> ScratchModelRecsForTest();
+
 // Join every pooled side thread the CALLING thread keeps (MTG_DUEL_THREAD_POOL). A thread that ran duels calls this
 // before it exits: otherwise its thread_local pool joins them during thread exit, which on Windows runs under the loader
 // lock and deadlocks (the joined thread cannot exit without the lock). The main thread's pool is released by exit()
