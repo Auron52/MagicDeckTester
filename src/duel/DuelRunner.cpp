@@ -1895,6 +1895,33 @@ bool DevilKillChoice(const GameState& s, int defender, int amount, int devil_num
     return SearchDevilKillChoice(s, defender, amount, devil_number, duelhook::t_devil.defender_provider);
 }
 
+// W3-CC: the NON-active side's Confusion in the Ranks choice inside the active side's real state (duelhook::
+// t_exchange_choice; SpellEffects.h FireExchangeWatchersFor). Its own model scores every legal target (SearchExchangeChoice),
+// or the human chooser is asked over the full list (`duel_res_choice`: candidate 0 = the engine order's front).
+thread_local HumanSide* t_human_exchange = nullptr;   // the non-active side of this turn, when it is a human side
+int HumanExchangeChoice(const GameState& s, int chooser, int entrant_number, const std::vector<int>& cands)
+{
+    (void)chooser;
+    if (t_human_exchange == nullptr || cands.empty()) { return -1; }
+    HumanAsk a;
+    a.type = "duel_res_choice";
+    a.active = &s;
+    std::string entrant = "your permanent";
+    for (const Permanent& p : s.battlefield) { if (p.card.m_number == entrant_number) { entrant = p.card.m_name.str(); break; } }
+    a.prompt = "Confusion in the Ranks: " + entrant + " entered -- choose the permanent to exchange it for";
+    for (const int bi : cands)
+    {
+        const Permanent& q = s.battlefield[static_cast<std::size_t>(bi)];
+        a.options.push_back(HumanOption{ "Exchange for " + q.card.m_name.str(), { entrant_number, q.card.m_number } });
+    }
+    const int k = t_human_exchange->Ask(a);
+    return (k >= 0 && k < static_cast<int>(cands.size())) ? cands[static_cast<std::size_t>(k)] : cands.front();
+}
+int ExchangeChoice(const GameState& s, int chooser, int entrant_number, const std::vector<int>& cands)
+{
+    return SearchExchangeChoice(s, chooser, entrant_number, cands, duelhook::t_exchange_choice.chooser_provider);
+}
+
 bool AnnihilatorHook(GameState& s, int defender, int n, std::vector<int>& atk_idx, int& declared_n,
                      std::vector<int>& victims)
 {
@@ -6467,6 +6494,13 @@ DuelResult RunDuel(const DuelConfig& cfg)
                     t_human_devil = Y.cfg->human;
                     duelhook::t_devil.human_choice = &HumanDevilChoice;
                 }
+                // W3-CC: Y's own choice for an entrant it controls inside X's real turn (Confusion in the Ranks).
+                duelhook::t_exchange_choice = duelhook::ExchangeChooser{ &X.st, &ExchangeChoice, Y.cfg->provider };
+                if (Y.cfg->human != nullptr)
+                {
+                    t_human_exchange = Y.cfg->human;
+                    duelhook::t_exchange_choice.choose = &HumanExchangeChoice;
+                }
                 // K JOINT SAMPLES (NcK.h): this side's K for its real turn, and the hook that installs joint sample k's
                 // forecast (and clears the per-game caches filled under another forecast, as above).
                 NcKSamples nck_ctx;
@@ -6561,6 +6595,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 }
                 duelhook::t_devil = duelhook::DevilDefender{};
                 t_human_devil = nullptr;
+                duelhook::t_exchange_choice = duelhook::ExchangeChooser{};   // W3-CC
+                t_human_exchange = nullptr;
                 // A response ended the game (GameOverCheck, CR 704.5a): X's state is the one at that moment; whatever the
                 // engine did while it unwound the rest of the turn never happened.
                 if (Y.resp.turn_over && Y.resp.dead_state) { X.st = *Y.resp.dead_state; }

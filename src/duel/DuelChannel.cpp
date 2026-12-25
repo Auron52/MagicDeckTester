@@ -93,9 +93,13 @@ void ReturnOwnerCard(GameState& s, std::size_t i, const std::string& why)
 // When it leaves the taker's battlefield, the taker's Diff (or, for a departure caused by a message, its Apply's reply)
 // sends the ordinary leave message keyed by the owner's number; the owner's Apply moves the lent card to that zone.
 // Its leave triggers fired in the taker's state, where it was controlled (CR 603.6c/603.10), so the owner fires none.
-// NAMED GAPS (logged as "unsupported:" notes, never silent): STEAL-RETURN (control goes back to the owner while the
-// permanent stays: a "until end of turn" steal; no card of this package does it), STEAL-ATTACH (an Aura or Equipment
-// attached to the stolen permanent stays with the owner's state; the taker's real permanent carries no attachment).
+// NAMED GAP (logged as an "unsupported:" note, never silent): STEAL-ATTACH (an Aura or Equipment attached to the stolen
+// permanent stays with the owner's state; the taker's real permanent carries no attachment).
+// W3-CC extends C8 (DuelChannel.h kSteal*): STEAL-RETURN is closed (control going back to the owner while the permanent
+// stays crosses as BACK_TO_RECEIVER / BACK_TO_SENDER), a card entering from its owner's library under the other side's
+// control crosses as ENTER (Curse of Unbinding), and the OWNER's state holds its lent card's view as the REAL card
+// (Project: HydrateLentViews), so on the owner's own turn the card acts with its real abilities (Glitterfang's end-step
+// bounce, Norin) and a departure there puts the real card in the owner's own zone; Diff then tells the taker (where()).
 bool StolenHere(const Permanent& p) { return p.controller_index == 0 && IsProjection(p.card.m_number); }
 
 int LentIndex(const GameState& s, int own_number)
@@ -123,6 +127,59 @@ bool IsLeaveKind(MsgKind k)
         || k == MsgKind::Dies || k == MsgKind::Tuck;
 }
 
+// W3-CC: the owner's state: has its lent card `own_number` already come home here -- left the battlefield on the owner's
+// own turn (its view is the real card, so the card went to the owner's own zone), or back on the battlefield under the
+// owner's control (Norin's return, a control change taken back)? Then duel_lent holds a stale entry.
+bool LentCameHome(const GameState& s, int own_number)
+{
+    const Player& me = s.players[static_cast<std::size_t>(s.active_player_index)];
+    auto in = [own_number](const auto& z)
+    { return std::any_of(z.begin(), z.end(), [own_number](const Card& c) { return c.m_number == own_number; }); };
+    if (in(me.hand) || in(me.graveyard) || in(s.exile)) { return true; }
+    for (std::size_t i = 0; i < me.library.size(); ++i) { if (me.library.RawAt(i).m_number == own_number) { return true; } }
+    for (const Permanent& p : s.battlefield)
+    { if (p.card.m_number == own_number && p.controller_index == s.active_player_index) { return true; } }
+    return false;
+}
+
+// W3-CC: the owner's state: drop every duel_lent entry whose card came home (LentCameHome). Returns how many.
+int PruneLentHome(GameState& s)
+{
+    int n = 0;
+    for (std::size_t i = 0; i < s.duel_lent.size(); )
+    {
+        if (LentCameHome(s, s.duel_lent[i].card.m_number)) { s.duel_lent.erase(s.duel_lent.begin() + static_cast<std::ptrdiff_t>(i)); ++n; }
+        else { ++i; }
+    }
+    return n;
+}
+
+// W3-CC: the owner's state, at Project: each view projection of a LENT card (our own number, controlled by the other
+// side) becomes our REAL card -- its definition, its real name, owner = us -- keeping what the view says of its state
+// now (tapped, damage, counters, controller, sickness). duel_lent keeps the authoritative copy, so the next Project
+// erases this permanent exactly as it erased the plain view (LentIndex >= 0). Returns how many were hydrated.
+int HydrateLentViews(GameState& s)
+{
+    int n = 0;
+    const int me = s.active_player_index;
+    for (Permanent& p : s.battlefield)
+    {
+        if (p.controller_index == me || IsProjection(p.card.m_number)) { continue; }
+        const int li = LentIndex(s, p.card.m_number);
+        if (li < 0) { continue; }
+        const Permanent& l = s.duel_lent[static_cast<std::size_t>(li)];
+        const std::optional<int> pw = p.card.m_power, tg = p.card.m_toughness;   // the view's observed P/T (baked)
+        p.card        = l.card;
+        p.card.m_power     = pw;
+        p.card.m_toughness = tg;
+        p.def_absent  = l.def_absent;
+        p.is_token    = l.is_token;
+        p.owner_index = me;
+        ++n;
+    }
+    return n;
+}
+
 // The owner's state: the lent card `li` left the taker's battlefield as `m` says. Returns 1 (applied).
 int ReturnLentCard(GameState& s, int li, const Msg& m, std::string& name)
 {
@@ -130,6 +187,9 @@ int ReturnLentCard(GameState& s, int li, const Msg& m, std::string& name)
     s.duel_lent.erase(s.duel_lent.begin() + li);
     EraseLentGhosts(s, lent.card.m_number);
     name = lent.card.m_name.str() + " (lent)";
+    // W3-CC: it already came home in this state (it left on our own turn as the real card, and this is the taker's
+    // replay of that departure): only the stale entry goes, never a second copy.
+    if (LentCameHome(s, lent.card.m_number)) { name += " (already home)"; return 1; }
     if (lent.is_token) { return 1; }   // a token ceases to exist in any zone but the battlefield (CR 111.7)
     const int me = s.active_player_index;
     Player& pl = s.players[static_cast<std::size_t>(me)];
@@ -221,6 +281,77 @@ void TakeStolen(GameState& s, const Msg& m)
     if (s.deck_has_type_statics) { RefreshTypeStatics(s); }
 }
 
+// W3-CC (Steal BACK_TO_RECEIVER): the owner's state: its own card `m.number`, which the sender controlled, is ours again
+// and stays on the battlefield. The authoritative card comes off duel_lent (LendGiven ran at the start of Apply, so a card
+// taken during our own turn is there too); the sender's state of it now (`gift`: tapped, counters) is kept. Not an
+// entering and not a zone change: no trigger. Any view of it here (a hydrated view) goes first. Returns 1 if applied.
+int StealBackToReceiver(GameState& s, const Msg& m, std::string& name)
+{
+    const int li = LentIndex(s, m.number);
+    if (li < 0) { return 0; }
+    Permanent back = s.duel_lent[static_cast<std::size_t>(li)];
+    s.duel_lent.erase(s.duel_lent.begin() + li);
+    EraseLentGhosts(s, m.number);
+    const int me = s.active_player_index;
+    s.battlefield.erase(std::remove_if(s.battlefield.begin(), s.battlefield.end(),
+                                       [&](const Permanent& p) { return p.card.m_number == m.number && p.controller_index != me; }),
+                        s.battlefield.end());
+    back.controller_index = me;
+    back.owner_index = me;
+    back.tapped = m.gift.tapped;
+    back.counters = m.gift.counters;
+    back.damage = 0;
+    back.entered_this_turn = false;
+    back.gained_control_this_turn = true;   // CR 302.6 (cleared at our next untap)
+    back.skip_next_untap = false;
+    name = back.card.m_name.str() + " (back)";
+    s.battlefield.push_back(std::move(back));
+    SweepOrphanedAuras(s);   // an Aura the taker put on it there is not here (STEAL-ATTACH, the same gap)
+    if (s.deck_has_type_statics) { RefreshTypeStatics(s); }
+    return 1;
+}
+
+// W3-CC (Steal BACK_TO_SENDER): the taker's state: the sender's own card `m.number` (ours as kProjBase + number) is the
+// sender's again. Our copy is dropped with no event (not a zone change); the next Project brings the owner's view of it.
+int StealBackToSender(GameState& s, const Msg& m, std::string& name)
+{
+    const int bi = FindBf(s, kProjBase + m.number);
+    if (bi < 0 || s.battlefield[static_cast<std::size_t>(bi)].controller_index != s.active_player_index) { return 0; }
+    name = s.battlefield[static_cast<std::size_t>(bi)].card.m_name.str() + " (back to its owner)";
+    s.battlefield.erase(s.battlefield.begin() + bi);
+    if (s.deck_has_type_statics) { RefreshTypeStatics(s); }
+    return 1;
+}
+
+// W3-CC (Steal ENTER): the taker's state: the sender's card `m.number` entered the battlefield from the sender's library
+// under OUR control (Curse of Unbinding). A real permanent under its projection number (controller us, owner the sender,
+// so a departure routes home: StolenLeaveMsg), entering here through the enter cascade with the owner's watchers quiet
+// for it (they saw it in the owner's state; g_duel_quiet_entrant), then its own enter triggers, which are ours.
+int StealEnter(GameState& s, const Msg& m, std::string& name)
+{
+    const int me = s.active_player_index;
+    const int num = kProjBase + m.number;
+    if (FindBf(s, num) >= 0) { return 0; }
+    Permanent r = m.gift;
+    r.card.m_number = num;
+    r.controller_index = me;
+    r.owner_index = 1 - me;
+    r.def_absent = false;
+    r.entered_this_turn = true;
+    r.gained_control_this_turn = true;
+    r.aura_attached_to = 0;
+    r.equipped_to = 0;
+    name = r.card.m_name.str() + " (entered under our control)";
+    g_duel_quiet_entrant = num;
+    s.battlefield.push_back(std::move(r));
+    FireEtbWatchers(s, me, static_cast<int>(s.battlefield.size()) - 1);
+    g_duel_quiet_entrant = 0;
+    const int bi = FindBf(s, num);   // the cascade may have moved it
+    if (bi >= 0) { FireOwnEtbTriggers(s, me, bi); }
+    if (s.deck_has_type_statics) { RefreshTypeStatics(s); }
+    return 1;
+}
+
 // The owner's state: every OWN, nontoken permanent the other side now controls here (a steal resolved during this
 // side's turn by the other side's response -- Archmage's Charm in a window -- or a Donate-style gift) is lent: it leaves
 // the battlefield for duel_lent with no event. Run at the start of Apply (the taker's turn is over, so the owner's
@@ -288,6 +419,14 @@ bool CrossSideCard(const CardDefinition& d)
         || p.enchant_player
         || CtlLayerBits(p) != 0   // P15: Humility / Living Plane / Lattice / Liquimetal / Urborg act on the other state
         || ActStaticBits(p) != 0  // P16: Pithing Needle / Karn's prohibitions bind the other side's activations
+        // W3-CC: the Confusion cross-side cards (Confusion in the Ranks itself rides CtlLayerBits' kCtlExchangeWatcher):
+        // Genesis Chamber's any-side nontoken-creature watcher, Norin the Wary's any-player cast / any-creature attack
+        // exile (it returns at THIS side's end step, under its owner), Glitterfang's every-end-step self-bounce ("each").
+        // A "controller" bouncer (Fleeting Effigy, Reinforced Ronin) and The Great Henge act only for their controller:
+        // they work after a swap through the control-change core's hydrate, not as projections.
+        || p.nontoken_creature_enters_token_for_its_controller
+        || p.exile_self_on_any_cast_or_attack_return_next_end_step
+        || p.endstep_return_self_to_hand == 1
         || d.duel_cross_side;   // WP6 (G7): the param-key scan (CardDefinition::duel_cross_side)
 }
 
@@ -314,6 +453,14 @@ void ArmCrossSide(GameState& s, const std::vector<Card>& other_mainboard)
         { s.deck_has_type_statics = true; s.deck_ctl_layers |= cb; }
         // P16: the other side's Pithing Needle / Karn prohibit this side's activations (in this side's own process).
         s.deck_act_statics |= ActStaticBits(d->params);
+        // W3-CC: the other side's Confusion cross-side cards act here (CrossSideCard), and any of its cards can end up
+        // under THIS side's control (an exchange, a steal): the deck gates their machinery needs here. Genesis Chamber
+        // rides the enter-watcher stamp above (an enter watcher); Norin's walks need kCtlNorinWatch; a self-bouncer the
+        // end-step sweep's gate; a taken Cityscape Leveler its attack-trigger gate.
+        if (d->params.exile_self_on_any_cast_or_attack_return_next_end_step) { s.deck_ctl_layers |= GameState::kCtlNorinWatch; }
+        if (d->params.endstep_return_self_to_hand != 0) { s.deck_has_endstep_self_sac = true; }
+        if (d->params.attack_trigger_destroy_nonland_up_to_one) { s.deck_ctl_layers |= GameState::kCtlLevelerAttack; }
+        if (d->params.nontoken_creature_enters_token_for_its_controller) { s.deck_has_creature_enter_watcher = true; }
         // W3-LDF: the other side reads this side's graveyard / hand: this side's turn view sends them (ZoneReadsOf).
         s.duel_send_zones = static_cast<std::uint8_t>(s.duel_send_zones | (ZoneReadsOf(*d) & 0x7F));
     }
@@ -621,6 +768,7 @@ Given Project(GameState& s, const PublicView& v)
     // W3-MODAL (C8): except our OWN nontoken permanent the other side took control of (a steal by its response): it is
     // not the view, and it stays until Apply lends it (LendGiven) -- a mid-turn Project (the end-step sync) comes
     // before the Diff that tells the taker, so lending here could lose the message.
+    (void)PruneLentHome(s);   // W3-CC: a lent card that came home on our last turn is no longer lent
     s.battlefield.erase(std::remove_if(s.battlefield.begin(), s.battlefield.end(),
                                        [&s](const Permanent& p)
                                        {
@@ -675,6 +823,8 @@ Given Project(GameState& s, const PublicView& v)
             if (d != nullptr && d->params.creature_requires_devotion > 0) { s.deck_has_devotion_creature = true; }
         }
     }
+    // W3-CC: our LENT cards' views are our real cards (their abilities act on our turn; a departure goes to our zone).
+    if (HydrateLentViews(s) > 0 && s.deck_has_type_statics) { RefreshTypeStatics(s); }
     // W3-MODAL (C8): the other side's permanents we control (Diff reports each one that leaves).
     for (const Permanent& p : s.battlefield) { if (StolenHere(p)) { g.stolen.push_back(p.card.m_number); } }
     // WP8 (R2-16): the other side searched since our last turn.
@@ -965,6 +1115,19 @@ std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vecto
     auto where = [&](int num)
     {
         const int own = CrossNumber(num);   // W3-MODAL: == OwnerNumber(num) for every projection number
+        // W3-CC: OUR lent card's view (our own number; the real card since HydrateLentViews) left the battlefield on our
+        // turn: the card is in OUR zone now. The taker drops its copy (keyed kProjBase + num = `own` here), and its reply
+        // finds the card already home (ReturnLentCard).
+        if (!IsProjection(num))
+        {
+            const Player& me = s.players[0];
+            if (InZone(me.hand, num)) { out.push_back(Msg{ MsgKind::Bounce, own, 0, "" }); return; }
+            if (InZone(s.exile, num)) { out.push_back(Msg{ MsgKind::Exile, own, 0, "" }); return; }
+            for (std::size_t i = 0; i < me.library.size(); ++i)
+            { if (me.library.RawAt(i).m_number == num) { out.push_back(Msg{ MsgKind::Tuck, own, static_cast<int>(i), "" }); return; } }
+            out.push_back(Msg{ MsgKind::Destroy, own, 0, "" });   // our graveyard (or a card no zone retains)
+            return;
+        }
         if (InZone(opp.hand, num)) { out.push_back(Msg{ MsgKind::Bounce, own, 0, "" }); return; }
         for (const Card& c : s.exile)
         {
@@ -1015,11 +1178,19 @@ std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vecto
                 // The owner lends its card and replies with it (Steal 1), so our projection becomes the real card.
                 if (p.controller_index == 0 && IsProjection(num))
                 {
-                    Msg m{ MsgKind::Steal, own, 0, p.card.m_name.str() };
+                    Msg m{ MsgKind::Steal, own, kStealTake, p.card.m_name.str() };
                     m.gift = p;
                     out.push_back(std::move(m));
                 }
-                else if (notes) { notes->push_back("unsupported: control change of " + p.card.m_name.str()); }
+                else if (p.controller_index == 0)
+                {
+                    // W3-CC: OUR lent card is ours again (an exchange swapped it back, a steal took it back, Norin came
+                    // home): the taker drops its copy. `num` is our own number here (owner's numbering).
+                    Msg m{ MsgKind::Steal, num, kStealBackToSender, p.card.m_name.str() };
+                    m.gift = p;
+                    out.push_back(std::move(m));
+                }
+                else if (notes) { notes->push_back("unsupported: control change of " + p.card.m_name.str()); }   // a third controller (none in a duel)
                 continue;
             }
             if (p.tapped && !was_tapped) { out.push_back(Msg{ MsgKind::Tap, own, 0, p.card.m_name.str() }); }
@@ -1075,7 +1246,10 @@ std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vecto
         {
             // W3-MODAL (C8): the other side took control of our permanent (its response stole it, CR 506.4 removed it
             // from our combat). It crosses as the real permanent; our Project / Apply lend it (LendGiven).
-            Msg m{ MsgKind::Steal, p.card.m_number, 1, p.card.m_name.str() };
+            // W3-CC: one that ENTERED from our library under its control (Curse of Unbinding) crosses as ENTER, so the
+            // taker's cascade and its own enter triggers run there.
+            const bool entered_there = s.DuelLeaveOf(p.card.m_number) == static_cast<int>(GameState::DuelLeave::ControlEnter);
+            Msg m{ MsgKind::Steal, p.card.m_number, entered_there ? kStealEnter : kStealGive, p.card.m_name.str() };
             m.gift = p;
             out.push_back(std::move(m));
             continue;
@@ -1091,14 +1265,19 @@ std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vecto
     }
     DiffZones(s, g, out, notes);   // W3-LDF: graveyard exiles, the real-hand discards / reveal, emblems (none without zones)
     // W3-MODAL (C8): the other side's permanents we controlled at the projection that are gone now -- the owner gets
-    // its card where ours went. Still here under its owner's control again: STEAL-RETURN (a named gap).
+    // its card where ours went. W3-CC: still here under its owner's control again (an exchange swapped it back): Steal
+    // BACK_TO_RECEIVER, the owner takes its card back off duel_lent (closes C8's STEAL-RETURN gap).
     for (const int num : g.stolen)
     {
         const int bi = FindBf(s, num);
         if (bi < 0) { StolenLeaveMsg(s, num, out); continue; }
         const Permanent& p = s.battlefield[static_cast<std::size_t>(bi)];
-        if (p.controller_index != 0 && notes)
-        { notes->push_back("unsupported: STEAL-RETURN, control of " + p.card.m_name.str() + " went back to its owner"); }
+        if (p.controller_index != 0)
+        {
+            Msg m{ MsgKind::Steal, OwnerNumber(num), kStealBackToReceiver, p.card.m_name.str() };
+            m.gift = p;
+            out.push_back(std::move(m));
+        }
     }
     return out;
 }
@@ -1129,6 +1308,7 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
     }
     std::vector<int> stolen_before;
     for (const Permanent& p : s.battlefield) { if (StolenHere(p)) { stolen_before.push_back(p.card.m_number); } }
+    std::vector<int> handed_back;   // W3-CC: stolen permanents a BACK_TO_SENDER returned (no leave reply for them)
     for (const Msg& m : msgs)
     {
         int applied = 0;
@@ -1141,7 +1321,21 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
         {
         case MsgKind::Steal:
         {
-            if (m.amount == 1)
+            // W3-CC's sub-kinds (DuelChannel.h kSteal*).
+            if (m.amount == kStealBackToReceiver) { applied = StealBackToReceiver(s, m, name); break; }
+            if (m.amount == kStealBackToSender)
+            {
+                applied = StealBackToSender(s, m, name);
+                handed_back.push_back(kProjBase + m.number);   // not a departure: no leave reply for it below
+                break;
+            }
+            if (m.amount == kStealEnter)
+            {
+                applied = StealEnter(s, m, name);
+                if (applied > 0) { entered = true; }
+                break;
+            }
+            if (m.amount == kStealGive)
             {
                 // We control the sender's permanent: it becomes (or already is, as our projection) the real card.
                 TakeStolen(s, m);
@@ -1438,7 +1632,11 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
     // projection on its turn) -- the owner gets the card where ours went, in the same exchange.
     if (reply != nullptr)
     {
-        for (const int num : stolen_before) { if (FindBf(s, num) < 0) { StolenLeaveMsg(s, num, *reply); } }
+        for (const int num : stolen_before)
+        {
+            if (FindBf(s, num) >= 0 || std::find(handed_back.begin(), handed_back.end(), num) != handed_back.end()) { continue; }
+            StolenLeaveMsg(s, num, *reply);
+        }
     }
     // WP7: the replay's effect on the sender (Vito / Dina drains), back to the sender in the same exchange.
     if (record)
@@ -1790,6 +1988,26 @@ bool SearchDevilKillChoice(const GameState& s, int defender, int amount, int dev
     (void)SearchBlocks(s, { di }, 0, 1, /*unlimited=*/false, nullptr, nullptr, &bp, &let_score);
     t_leaf_heal = saved_heal;
     return !(let_score < take_score); // ties retain the prior rule: let the Devil resolve
+}
+
+int SearchExchangeChoice(const GameState& s, int chooser, int entrant_number, const std::vector<int>& cands,
+                         const DecisionProvider* chooser_provider)
+{
+    if (cands.empty() || chooser != 1 - s.active_player_index) { return -1; }
+    const RevealLogPause quiet;   // the scoring copies emit no play events
+    int best = -1;
+    LeafScore best_score;
+    for (const int bi : cands)
+    {
+        if (bi < 0 || bi >= static_cast<int>(s.battlefield.size())) { continue; }
+        GameState c = s;
+        if (!ExchangeControl(c, entrant_number, s.battlefield[static_cast<std::size_t>(bi)].card.m_number,
+                             "Confusion in the Ranks"))
+        { continue; }
+        const LeafScore sc = DefenderLeaf(c, chooser_provider);
+        if (best < 0 || best_score < sc) { best = bi; best_score = sc; }   // ties: the earlier (engine order)
+    }
+    return best;
 }
 
 bool WaveTargetable(const Permanent& p, const GameState& s)

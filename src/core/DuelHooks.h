@@ -82,6 +82,25 @@ struct DevilDefender
 };
 inline thread_local DevilDefender t_devil{};
 
+// W3-CC: THE NON-ACTIVE SIDE'S EXCHANGE CHOICE (Confusion in the Ranks: "its controller chooses target permanent another
+// player controls"). An entrant can enter under the NON-active side's control inside the active side's state -- a token
+// the active side's effect makes for it (Cityscape Leveler's Powerstone, a Gift), a card of the active side's library
+// put under its control, the other side's Norin returning at our end step -- and then the CHOOSER is the other player.
+// That is the opponent's decision, never one of the searching side's options, so it is decided by the other side's own
+// model: duel::SearchExchangeChoice (DuelChannel.cpp, the SearchDevilKillChoice precedent: each legal target resolved on
+// a copy and scored by DefenderLeaf with the chooser's provider), or a human chooser's own prompt. Installed by the duel
+// driver on the active side's thread for its REAL turn only (`real` = that state; every search / rollout / forecast copy
+// has another address and takes DecisionProvider::ExchangeTargetPick, the forecast of the choice, as before). Returns
+// the battlefield index chosen out of `cands`, or -1 (not handled: the provider pick stands). Null on every goldfish,
+// control and mulligan thread.
+struct ExchangeChooser
+{
+    const GameState* real = nullptr;
+    int (*choose)(const GameState& s, int chooser, int entrant_number, const std::vector<int>& cands) = nullptr;
+    const DecisionProvider* chooser_provider = nullptr;
+};
+inline thread_local ExchangeChooser t_exchange_choice{};
+
 // GIFTS ON A DUEL SIDE (WP20; USER 2026-12-06 Q4: "What widening is needed? Being careful about when to gift I suppose?
 // If you are gaining life it is probably safe to always gift. As a side note, we probably should fix the Forbidden
 // Orchard timing to actually match the card. One reason is that a typical play when you don't need the mana is to drop

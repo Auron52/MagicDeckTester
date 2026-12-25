@@ -432,13 +432,13 @@ TEST_CASE("P26 duel scope: each EPU trigger resolves in exactly one process")
         duel::DuelLifeScope rec(x);
         CHECK_FALSE(here(x, 800, 1));   // Thirst: the enchanted side's process
         CHECK(here(x, 801, 1));         // Surveillance: the controller's process (ours)
-        CHECK_FALSE(here(x, 802, 1));   // Unbinding: PENDING W3-CC
+        CHECK_FALSE(here(x, 802, 1));   // Unbinding: the enchanted side's process (W3-CC: its library is there)
     }
     {
         duel::DuelLifeScope rec(y);
         CHECK(here(y, proj + 800, 0));
         CHECK_FALSE(here(y, proj + 801, 0));
-        CHECK_FALSE(here(y, proj + 802, 0));
+        CHECK(here(y, proj + 802, 0));   // W3-CC: Unbinding resolves in the enchanted side's process
     }
     // End to end: X's notional opponent upkeep and Y's own upkeep together deal Thirst's damage ONCE.
     GameState xt = BaseP26();

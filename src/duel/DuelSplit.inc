@@ -1363,6 +1363,27 @@ public:
     int gaps = 0;
 };
 
+// ---- W3-CC: the non-active side's exchange choice on the wire (request "exchange_choice") ----------------------------
+// The active side's real state is exported whole ("active"); the entrant and the legal targets travel as CARD NUMBERS
+// (the receiver's scratch import keeps the numbers, never the battlefield indices). The reply names the chosen card
+// ("pick", 0 = none: the active side's provider pick then stands, as with no hook).
+json ExchangeReqJson(json active, const GameState& s, int entrant_number, const std::vector<int>& cands)
+{
+    std::vector<int> nums;
+    nums.reserve(cands.size());
+    for (const int bi : cands)
+    {
+        if (bi >= 0 && bi < static_cast<int>(s.battlefield.size()))
+        { nums.push_back(s.battlefield[static_cast<std::size_t>(bi)].card.m_number); }
+    }
+    return json{ { "active", std::move(active) }, { "entrant", entrant_number }, { "cands", nums } };
+}
+int ExchangeReplyIndex(const GameState& s, const json& r)
+{
+    const int pick = r.value("pick", 0);
+    return pick > 0 ? ExchangeFindByNumber(s, pick) : -1;
+}
+
 // ---- LocalPeer -----------------------------------------------------------------------------------------------------
 class LocalPeer final : public Peer
 {
@@ -1556,6 +1577,13 @@ public:
             t_human_devil = Y.cfg->human;
             duelhook::t_devil.human_choice = &HumanDevilChoice;
         }
+        // W3-CC: Y's own Confusion in the Ranks choice for its entrant inside X's real turn (as RunDuel).
+        duelhook::t_exchange_choice = duelhook::ExchangeChooser{ &X.st, &ExchangeChoice, Y.cfg->provider };
+        if (Y.cfg->human != nullptr)
+        {
+            t_human_exchange = Y.cfg->human;
+            duelhook::t_exchange_choice.choose = &HumanExchangeChoice;
+        }
         if (emu_blocks)
         {
             emu_x_ = &X;
@@ -1567,6 +1595,7 @@ public:
             ctrlblock::SetDuelBlockHook(&X.st, &EmuBlocks, this);
             duelhook::t_devil.kill_choice = &EmuDevil;
             if (Y.cfg->human != nullptr) { duelhook::t_devil.human_choice = &EmuDevil; }
+            duelhook::t_exchange_choice.choose = &EmuExchange;   // W3-CC: the split's request, emulated in process
             if (Y.cfg->respond)
             {
                 duelhook::t_combat_response = &EmuCombatResponse;
@@ -1708,6 +1737,30 @@ public:
         });
         out["deviated"] = Y.block.deviated;
         return out;
+    }
+    // W3-CC: Y's exchange choice on a scratch import of X's export: `entrant` and `cands` travel as CARD NUMBERS (the
+    // import keeps the active state's numbers, never its battlefield indices); the reply names the chosen card (0 = none).
+    json ExchangeChoiceReq(const json& req)
+    {
+        int pick = 0;
+        Y.thread.Run([&]
+        {
+            GameState xs = ScratchX(req.at("active"), 0x43435843ull);
+            std::vector<int> idx;
+            for (const int num : req.at("cands").get<std::vector<int>>())
+            { const int bi = ExchangeFindByNumber(xs, num); if (bi >= 0) { idx.push_back(bi); } }
+            int bi = -1;
+            if (Y.cfg->human != nullptr)
+            {
+                HumanSide* const saved = t_human_exchange;
+                t_human_exchange = Y.cfg->human;
+                bi = HumanExchangeChoice(xs, 1, req.at("entrant").get<int>(), idx);
+                t_human_exchange = saved;
+            }
+            else { bi = SearchExchangeChoice(xs, 1, req.at("entrant").get<int>(), idx, Y.cfg->provider); }
+            if (bi >= 0) { pick = xs.battlefield[static_cast<std::size_t>(bi)].card.m_number; }
+        });
+        return json{ { "pick", pick } };
     }
     json Devil(const json& req)
     {
@@ -2169,6 +2222,12 @@ private:
                         { "active", ExportJsonOf(*p.emu_x_) }, { "n", n } };
         return ApplyAnnihReply(s, p.Annih(req), atk_idx, declared_n, victims);
     }
+    static int EmuExchange(const GameState& s, int chooser, int entrant_number, const std::vector<int>& cands)
+    {
+        LocalPeer& p = *t_emu;
+        if (chooser != 1) { return -1; }
+        return ExchangeReplyIndex(s, p.ExchangeChoiceReq(ExchangeReqJson(ExportJsonOf(*p.emu_x_), s, entrant_number, cands)));
+    }
     static bool EmuDevil(const GameState&, int defender, int amount, int devil_number)
     {
         LocalPeer& p = *t_emu;
@@ -2334,6 +2393,7 @@ public:
         ModalInstallSeparator(nullptr, &X.st, /*remote=*/true);   // W3-MODAL (R8): GAP opp_choice_split (no message yet)
         duelhook::t_devil = duelhook::DevilDefender{ &X.st, brief_.devil_removal, brief_.devil_soon, &RemoteDevil, nullptr };
         if (brief_.human) { duelhook::t_devil.human_choice = &RemoteDevil; }   // the human is asked in its own process
+        duelhook::t_exchange_choice = duelhook::ExchangeChooser{ &X.st, &RemoteExchange, nullptr };   // W3-CC
     }
     long long BlockCpu() const override { return 0; }   // the defender's CPU is the other process's
     const GameState* DeadState() const override { return dead_.get(); }
@@ -2430,6 +2490,12 @@ private:
         const json r = p.s_.Call("blocks", json{ { "combat", wire::CombatToJson(cv) }, { "active", p.ExportX() } });
         p.deviated_ = r.at("deviated").get<bool>();
         return PlanOfReply(r, atk_idx);
+    }
+    static int RemoteExchange(const GameState& s, int chooser, int entrant_number, const std::vector<int>& cands)
+    {
+        RemotePeer& p = *t_remote;
+        if (chooser != 1) { p.Gap("exchange chooser != 1"); return -1; }
+        return ExchangeReplyIndex(s, p.s_.Call("exchange_choice", ExchangeReqJson(p.ExportX(), s, entrant_number, cands)));
     }
     static bool RemoteDevil(const GameState& s, int defender, int amount, int devil_number)
     {
@@ -2627,6 +2693,7 @@ json ServeYOp(LocalPeer& p, const XInfo& x, const DuelConfig& cfg, const std::st
         return xop::ReplyToJson(drawn, t_window_xop_dst->players[0].hand);
     }
     else if (t == "devil") { return p.Devil(req); }
+    else if (t == "exchange_choice") { return p.ExchangeChoiceReq(req); }   // W3-CC
     else { throw wire::ProtocolGap("unknown request '" + t + "'"); }
     Facts(p, out);
     return out;
@@ -2865,6 +2932,8 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
         if (X.cfg->nc) { MarkRevealedHand(X.st, 0); }   // TELEPATHY: what X drew this turn was seen (as RunDuel)
         duelhook::t_devil = duelhook::DevilDefender{};
         t_human_devil = nullptr;
+        duelhook::t_exchange_choice = duelhook::ExchangeChooser{};   // W3-CC
+        t_human_exchange = nullptr;
         if (const GameState* dead = Y.DeadState()) { X.st = *dead; }
         duelhook::t_turn_over = false;
         {
