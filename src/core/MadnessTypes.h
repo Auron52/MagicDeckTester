@@ -70,4 +70,9 @@ struct MadnessPin
 {
     std::int8_t choice = -1;
     std::int8_t arm    = 0;
+    // P18: the madness CAST's TARGET for a targeted instant / sorcery (Fiery Temper), in the fixed-burn stable-id
+    // encoding (FixedBurnPin::first): 0 = the opponent, -1 = the caster, > 0 = a permanent's m_number -- a pin names
+    // a thing on the board, never an index into a list. Read only when the pending card is not a permanent card.
+    // 0 for every creature madness card (the default every existing site keeps).
+    std::int32_t target = 0;
 };

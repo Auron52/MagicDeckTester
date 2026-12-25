@@ -2875,6 +2875,27 @@ public:
     // return such as Bloodghast) must override it -- VampiresProvider does, for Bloodghast.
     virtual int MadnessCastDefault(const GameState& s, int controller, const CardDefinition& def,
                                    const std::vector<MadnessOption>& opts, MadnessWindow w) const;
+    // P18: MadnessBurnTargetDefault -- the TARGET of an UNPINNED madness cast of a fixed targeted burn instant
+    // (Fiery Temper), in the fixed-burn stable-id encoding (0 = the opponent, -1 = us, > 0 = a permanent's m_number).
+    // Reached exactly where MadnessCastDefault is (beyond the horizon, the depth-0 runner, the cleanup, the human
+    // chooser's preselect); inside the window the outlet Action's madness fan carries the target. DEFAULT: the
+    // opponent's face (in goldfish the one candidate the fan ever offers, so the default IS the searched answer there).
+    virtual int MadnessBurnTargetDefault(const GameState& /*s*/, int /*controller*/, const CardDefinition& /*def*/) const
+    { return 0; }
+    // P18: MonumentModeDefault -- MONUMENT TO ENDURANCE's mode for an UNPINNED discard trigger (beyond the horizon, the
+    // depth-0 runner, the cleanup discard, the human chooser's preselect). `remaining` = the modes not yet chosen this
+    // turn by THIS Monument (bit 0 draw, bit 1 Treasure, bit 2 drain; never 0 here), `drain_lethal` = the drain alone
+    // kills now. Returns the bit index (0 / 1 / 2). Inside the window every discard-bearing Action of the Madness
+    // list carries the mode pin (TapDiscardPin::mon); an unpinned in-window trigger is counted
+    // (g_monument_unpinned_in_window) and must read 0 except at the cleanup (a disclosed gap, USER question).
+    // DEFAULT ORDER (the playout policy only): drain when lethal, else draw, else Treasure, else drain.
+    virtual int MonumentModeDefault(const GameState& /*s*/, int /*controller*/, int remaining, bool drain_lethal) const
+    {
+        if (drain_lethal && (remaining & 4) != 0) { return 2; }
+        if ((remaining & 1) != 0) { return 0; }
+        if ((remaining & 2) != 0) { return 1; }
+        return 2;
+    }
 
     // EtbDestroyVictimClass -- Terastodon's own-permanent victim ORDER class for `q` (lower = eaten
     // first, -1 = not a victim). Shared by the resolution loop, the emission's K cap and the K

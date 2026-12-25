@@ -726,6 +726,9 @@ inline uint64_t FungibilityKey(const Permanent& p)
     if (p.unearthed) { Mix(h, 0x0E0A57E5ull); }
     // Allosaurus Shepherd's base set (Permanent::temp_base_set): decides what a second activation does.
     if (p.temp_base_set) { Mix(h, 0xBA5E5E7ull); }
+    // P18 Monument to Endurance's modes chosen this turn (Permanent::MonumentModesChosen): decides which modes a later
+    // discard this turn can choose. Set-gated.
+    if (p.MonumentModesChosen() != 0) { Mix(h, 0x30A0E000ull + static_cast<uint64_t>(p.MonumentModesChosen())); }
     // Soulbond partner (Silverblade Paladin). A full int, not a bit: WHICH creature is paired is
     // what decides who double-strikes, so two otherwise-identical Paladins paired to different
     // bodies are NOT fungible.
@@ -10422,7 +10425,8 @@ bool TapForCostDirect(GameState& state, const ManaCost& cost_in, bool for_creatu
 static std::string MadnessSigTag(const Action& a)
 {
     if (a.madness_choice < 0) { return std::string(); }
-    return "#M" + std::to_string(static_cast<int>(a.madness_choice)) + "." + std::to_string(static_cast<int>(a.madness_arm));
+    return "#M" + std::to_string(static_cast<int>(a.madness_choice)) + "." + std::to_string(static_cast<int>(a.madness_arm))
+         + (a.madness_target != 0 ? "@" + std::to_string(a.madness_target) : std::string());   // P18 target (nonzero-gated)
 }
 
 // Real-payment affordability fallback for filter / ramp lands. AvailableManaPool models a filter land
@@ -14286,7 +14290,7 @@ struct KH { std::size_t operator()(const K& k) const { return static_cast<std::s
 struct Entry { bool verdict = false; std::vector<Action> acts; long long work[workctr::kKinds] = {}; unsigned long long cp_reads = 0; };
 constexpr std::size_t kMaxBytes = std::size_t{32} << 20;   // per thread: stored Actions, approximated by sizeof
 // VERIFY diagnostic: per-field census of EVERY Action member on an action difference (declaration order).
-#define SPSX_FIELDS(X) X(kind) X(steal_spec) X(card_name) X(hand_index) X(equiv_tag) X(equiv_ord) X(cost) X(sacrifice_land) X(discard_lands) X(vial_bf_index) X(dig_sacrifice) X(land_face) X(land_fetch_target) X(land_rad_mode) X(land_from_top) X(cast_from_top) X(alt_cost) X(awaken) X(alt_lifegain) X(tutor_target) X(ability_mode) X(ritual_float) X(rock_mana) X(chosen_x) X(splice_count) X(chosen_float_color) X(sac_source_id) X(sac_victim_id) X(needs_cast_mask) X(victim_name) X(discard_name) X(sac_count) X(pooled_sac) X(vamp_casts_needed) X(madness_choice) X(madness_arm) X(madness_mv) X(convoke_plan_pip) X(convoke_plan_other) X(player_target) X(dies_tuck) X(legend_keep) X(scry_pin) X(gy_cast_source_id) X(gy_exile_mode) X(loyalty_ability) X(free_cast) X(phyrexian_life) X(twobrid_colored) X(convoke_green) X(convoke_other) X(soulfire_own_targets) X(mint_gain) X(mint_hand_magnet) X(mint_magnet) X(crackle_targets) X(max_casts_after) X(enchant_target) X(trick_hand_target) X(trick_put_target) X(attach_equip_id) X(draw_target) X(attach_equip_hand) X(attach_equip_hand_ord) X(evoke) X(emerge) X(adventure) X(bestow) X(kicked) X(face_down) X(trick_redirect) X(cont_pins) X(ponder_keep) X(devour_count) X(seed_pay_split) X(replicate_count) X(remand_by) X(remand_slot) X(remand_chain_by) X(pitch_name) X(pitch_slot) X(eval) X(direct_damage) X(is_noncreature) X(card_mv) X(vial_attack_power) X(haste_attack_power) X(haste_rider_hand) X(cond_artifact_haste_power) X(adds_durable_artifact) X(haste_prowess) X(is_draw) X(has_spectacle) X(is_draw_until_nonland) X(discard_land_damage) X(ripple_pinned) X(ripple_reveals) X(ripple_take_cap) X(ripple_mask) X(ripple_decline) X(ripple_free_tutor) X(ripple_free_victim) X(ripple_granter_req) X(ripple_chain_float) X(def) X(breakpoint_casts) X(rec_mana_casts) X(rec_pump_target) X(rec_payment_traits) X(rec_line_hold) X(rec_bp_ord)
+#define SPSX_FIELDS(X) X(kind) X(steal_spec) X(card_name) X(hand_index) X(equiv_tag) X(equiv_ord) X(cost) X(sacrifice_land) X(discard_lands) X(vial_bf_index) X(dig_sacrifice) X(land_face) X(land_fetch_target) X(land_rad_mode) X(land_from_top) X(cast_from_top) X(alt_cost) X(awaken) X(alt_lifegain) X(tutor_target) X(ability_mode) X(ritual_float) X(rock_mana) X(chosen_x) X(splice_count) X(chosen_float_color) X(sac_source_id) X(sac_victim_id) X(needs_cast_mask) X(victim_name) X(discard_name) X(sac_count) X(pooled_sac) X(vamp_casts_needed) X(madness_choice) X(madness_arm) X(madness_mv) X(madness_target) X(convoke_plan_pip) X(convoke_plan_other) X(player_target) X(dies_tuck) X(legend_keep) X(scry_pin) X(gy_cast_source_id) X(gy_exile_mode) X(loyalty_ability) X(free_cast) X(phyrexian_life) X(twobrid_colored) X(convoke_green) X(convoke_other) X(soulfire_own_targets) X(mint_gain) X(mint_hand_magnet) X(mint_magnet) X(crackle_targets) X(max_casts_after) X(enchant_target) X(trick_hand_target) X(trick_put_target) X(attach_equip_id) X(draw_target) X(attach_equip_hand) X(attach_equip_hand_ord) X(evoke) X(emerge) X(adventure) X(bestow) X(kicked) X(face_down) X(trick_redirect) X(cont_pins) X(ponder_keep) X(devour_count) X(seed_pay_split) X(replicate_count) X(remand_by) X(remand_slot) X(remand_chain_by) X(pitch_name) X(pitch_slot) X(eval) X(direct_damage) X(is_noncreature) X(card_mv) X(vial_attack_power) X(haste_attack_power) X(haste_rider_hand) X(cond_artifact_haste_power) X(adds_durable_artifact) X(haste_prowess) X(is_draw) X(has_spectacle) X(is_draw_until_nonland) X(discard_land_damage) X(ripple_pinned) X(ripple_reveals) X(ripple_take_cap) X(ripple_mask) X(ripple_decline) X(ripple_free_tutor) X(ripple_free_victim) X(ripple_granter_req) X(ripple_chain_float) X(def) X(breakpoint_casts) X(rec_mana_casts) X(rec_pump_target) X(rec_payment_traits) X(rec_line_hold) X(rec_bp_ord)
 inline constexpr const char* kFieldNames[] = {
 #define SPSX_NAME(f) #f,
 SPSX_FIELDS(SPSX_NAME)
@@ -22597,6 +22601,7 @@ static bool PermIsPlainForFoldImpl(const GameState& state, const Permanent& p, i
     if (p.enduring_noncreature)             { return false; }   // Enduring Innocence (noncreature return)
     // Stromkirk Condemned: a used copy cannot pump again this turn, an unused one can (Vampires A2).
     if (p.once_per_turn_used)               { return false; }
+    if (p.MonumentModesChosen() != 0)       { return false; }   // P18 Monument modes chosen this turn
     // Scythecat Cub: its next landfall puts a counter, doubles, or puts again by how often it resolved.
     if (p.landfall_resolved_once || p.landfall_resolved_twice) { return false; }
     // Moraug: a creature that attacked this turn hits harder in the next combat than one that did not.
@@ -23175,6 +23180,7 @@ static std::uint64_t ActionFoldSig(const Action& a)
     if (a.madness_choice >= 0)
     { FoldMix(h, 0x3AD0ull + static_cast<std::uint64_t>(a.madness_choice) * 64
                  + static_cast<std::uint64_t>(a.madness_arm)); }
+    if (a.madness_target != 0) { FoldMix(h, 0x3AD7ull ^ (static_cast<std::uint64_t>(static_cast<std::uint32_t>(a.madness_target)) << 16)); }   // P18
     if (a.kind == Action::Kind::SacCreatureOutlet && !a.victim_name.empty())
     { FoldMix(h, 0x5A1Cull); FoldMix(h, static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(&a.victim_name.str()))); }
     // Stroke of Genius's target player is a searched axis too; folded only when set (opponent), so
@@ -32750,6 +32756,7 @@ static uint64_t BpCandFingerprint(const TurnSolver::Plan& p, int blind = kBlindN
         // Vampires A1: the madness answer of the discard (decline / which cast) -- a must-fold.
         if (a.madness_choice >= 0)
         { fold(0x4D41444Eull + static_cast<uint64_t>(a.madness_choice) * 64 + static_cast<uint64_t>(a.madness_arm)); }   // "MADN"
+        if (a.madness_target != 0) { fold(0x4D415447ull ^ (static_cast<uint64_t>(static_cast<std::uint32_t>(a.madness_target)) << 20)); }   // P18 "MATG"
         if (a.kind == Action::Kind::SacCreatureOutlet && !a.victim_name.empty())
         { fold(0x56494354ull); folds(a.victim_name.str()); }   // "VICT"
         // The permanent-ability MODE (2026-10-20): Staff of Domination's draw (mode 3) and its lifegain
@@ -33109,6 +33116,8 @@ static std::string ExactFalseActionDiff(const Action& x, const Action& y)
     { add("attach_equip_id", std::to_string(x.attach_equip_id), std::to_string(y.attach_equip_id)); }
     if (x.discard_name != y.discard_name)
     { add("discard_name", x.discard_name.str(), y.discard_name.str()); }
+    if (x.madness_target != y.madness_target)   // P18
+    { add("madness_target", std::to_string(x.madness_target), std::to_string(y.madness_target)); }
     if (x.madness_choice != y.madness_choice || x.madness_arm != y.madness_arm)
     { add("madness", std::to_string(static_cast<int>(x.madness_choice)) + "/" + std::to_string(static_cast<int>(x.madness_arm)),
                      std::to_string(static_cast<int>(y.madness_choice)) + "/" + std::to_string(static_cast<int>(y.madness_arm))); }
@@ -34325,6 +34334,7 @@ inline std::uint64_t ActH(const Action& a, int ax)
     {
         h = Mix(h, static_cast<std::uint64_t>(static_cast<int>(a.madness_choice) + 7));
         h = Mix(h, static_cast<std::uint64_t>(static_cast<int>(a.madness_arm) + 7));
+        if (a.madness_target != 0) { h = Mix(h, 0x4D415447ull ^ static_cast<std::uint64_t>(static_cast<std::uint32_t>(a.madness_target))); }   // P18
     }
     return h;
 }
@@ -42635,7 +42645,7 @@ static std::vector<AttachSpellPair> BuildAttachSpellPairs(const GameState& state
 // call's state object -- any other state (a copy, a probe) misses and computes as before. Every cached
 // value is a pure function of (state, the helper's arguments), so a hit returns what a recompute would.
 // One madness answer of a pinned discard (see MadnessFanFor below). Defined here: CollectMemo caches fans.
-struct MadnessVariant { std::int8_t choice = 0; std::int8_t arm = 0; std::int8_t mv = 0; };
+struct MadnessVariant { std::int8_t choice = 0; std::int8_t arm = 0; std::int8_t mv = 0; std::int32_t target = 0; };   // target: P18
 struct CollectMemo
 {
     const GameState* st = nullptr;
@@ -44030,6 +44040,9 @@ static std::vector<MadnessVariant> MadnessFanForUncached(const GameState& state,
     if (d == nullptr) { return fan; }
     const std::vector<ManaCost> costs = MadnessFanCosts(state, me, c);
     if (costs.empty()) { return fan; }
+    // P18: a madness instant / sorcery whose resolution is not modelled is never cast (the resolver declines it too):
+    // the decline is its whole fan, so the action is still explicitly pinned (never an unpinned in-window trigger).
+    if (!MadnessInstantSupported(*d)) { fan.push_back(MadnessVariant{}); return fan; }
     // The post-discard board (no payability probe -- see the block note). Inside a CollectActions call
     // (CollectMemo) the board is copied ONCE per call and each pin erases / re-inserts its card: the same
     // board a fresh copy-and-erase gives, without a GameState copy per pin.
@@ -44180,6 +44193,30 @@ static std::vector<MadnessVariant> MadnessFanForUncached(const GameState& state,
     if (!(g_search_candidate_enum || g_condemn_root_turn < 0)) { fan.resize(1); return fan; }
     for (int k = 0; k < static_cast<int>(opts.size()); ++k)
     { if (k != dflt && !colour_dead[static_cast<std::size_t>(k)]) { fan.push_back(var_of(opts[static_cast<std::size_t>(k)])); } }
+    // P18: a TARGETED madness INSTANT / SORCERY (Fiery Temper) -- its target is chosen as the madness cast is made, so it
+    // is a searched axis of the same Action: every CAST variant is crossed with the fixed-burn target candidates
+    // (FixedBurnCandidates on the post-discard board -- the provider's sound / USER-agreed restrictions apply, exactly
+    // as on the hand-cast route). Only where the fixed-burn target axis is searched at all (FixedBurnSearchEnabled:
+    // the duel classes, human play, the unprune audit gate); in goldfish the face is the one target and the fan is
+    // unchanged (byte-identical). The first candidate keeps the cast variant's slot (stable ordering).
+    if (!d->card.IsPermanentCard() && FixedTargetedBurn(*d) && FixedBurnSearchEnabled(state))
+    {
+        const std::vector<FixedBurnPin> tgts = FixedBurnCandidates(*probe_p, me, *d);
+        if (tgts.size() > 1)
+        {
+            std::vector<MadnessVariant> wide;
+            wide.reserve(fan.size() * tgts.size());
+            for (const MadnessVariant& v : fan)
+            {
+                if (v.choice <= 0) { wide.push_back(v); continue; }   // the decline carries no target
+                for (const FixedBurnPin& t : tgts)
+                { MadnessVariant w = v; w.target = t.first; wide.push_back(w); }
+            }
+            fan.swap(wide);
+        }
+        else if (tgts.size() == 1)
+        { for (MadnessVariant& v : fan) { if (v.choice > 0) { v.target = tgts.front().first; } } }
+    }
     full = true;   // the caller bumps g_axis_madness_vars (MadnessFanFor), exactly as this did here
     return fan;
 }
@@ -44211,7 +44248,8 @@ static std::vector<MadnessVariant> MadnessFanFor(const GameState& state, const s
                         MadnessFanForUncached(state, pin, outlet_cost, src_name, outlet_sacrifices, full2);
                     bool same = full2 == e.full && f2.size() == e.fan.size();
                     for (std::size_t k = 0; same && k < f2.size(); ++k)
-                    { same = f2[k].choice == e.fan[k].choice && f2[k].arm == e.fan[k].arm && f2[k].mv == e.fan[k].mv; }
+                    { same = f2[k].choice == e.fan[k].choice && f2[k].arm == e.fan[k].arm && f2[k].mv == e.fan[k].mv
+                             && f2[k].target == e.fan[k].target; }
                     if (!same) { std::fprintf(stderr, "[collect-memo] MISMATCH madness fan t%d\n", state.turn_number); std::abort(); }
                 }
                 return e.fan;
@@ -44432,6 +44470,7 @@ static void PushWithMadnessFan(std::vector<Action>& actions, Action&& a,
         b.madness_choice = v.choice;
         b.madness_arm    = v.arm;
         b.madness_mv     = v.mv;
+        b.madness_target = v.target;   // P18 (0 on every goldfish fan)
         b.cost.generic  += v.mv;
     };
     for (std::size_t k = 0; k + 1 < fan.size(); ++k)
@@ -44995,7 +45034,8 @@ static bool LegendKeepOldDominates(const GameState& state, int me, const CardDef
         || q.destroy_at_end_if_attacked || q.return_at_end_step || q.AttacksThisTurn() != 0 || q.is_animated
         || !static_cast<const std::string&>(q.copy_printed_name).empty() || q.chosen_color != -1
         || q.chosen_subtype_id != 0 || q.chosen_keyword_mask != 0 || q.linked_exile_number != 0
-        || q.chosen_player >= 0 || q.once_per_turn_used || q.skip_next_untap || q.paired_with != 0)
+        || q.chosen_player >= 0 || q.once_per_turn_used || q.skip_next_untap || q.paired_with != 0
+        || q.MonumentModesChosen() != 0)   // P18
     { return false; }
     for (const Permanent& o : state.battlefield)
     { if (o.aura_attached_to == q.card.m_number || o.equipped_to == q.card.m_number) { return false; } }
@@ -76860,6 +76900,7 @@ static bool HumanTwinPermanents(const GameState* state, int x, int y)
         && a.storied_draw_used_this_turn == b.storied_draw_used_this_turn
         && a.enduring_noncreature == b.enduring_noncreature
         && a.once_per_turn_used == b.once_per_turn_used && a.cond_haste == b.cond_haste
+        && a.MonumentModesChosen() == b.MonumentModesChosen()   // P18
         && a.landfall_resolved_once == b.landfall_resolved_once
         && a.landfall_resolved_twice == b.landfall_resolved_twice
         && a.AttacksThisTurn() == b.AttacksThisTurn()
@@ -88924,6 +88965,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
             p.colored_cast_lifegain_used_this_turn = false;   // Ancient Cornucopia once-each-turn
             p.lifegain_counters_used_this_turn = false;   // Nykthos Paragon once-each-turn (PER COPY)
             p.once_per_turn_used = false;                 // Stromkirk Condemned once-each-turn (PER COPY)
+            p.SetMonumentModesChosen(0);                  // P18 Monument to Endurance modes (PER COPY)
             p.landfall_resolved_once  = false;            // Scythecat Cub's "second time this turn" (PER COPY)
             p.landfall_resolved_twice = false;
             p.SetAttacksThisTurn(0);                       // Moraug's per-turn attack count (PER COPY)
@@ -112156,6 +112198,7 @@ static std::string VampDumpAction(const Action& a)
     if (a.sac_source_id) { s += "@" + std::to_string(a.sac_source_id); }
     if (!a.discard_name.empty()) { s += " D=" + a.discard_name.str(); }
     if (a.madness_choice >= 0) { s += " M" + std::to_string((int)a.madness_choice) + "." + std::to_string((int)a.madness_arm); }
+    if (a.madness_target != 0) { s += "@" + std::to_string(a.madness_target); }   // P18
     if (a.sac_victim_id) { s += " V#" + std::to_string(a.sac_victim_id); }
     if (!a.victim_name.empty()) { s += " V~" + a.victim_name.str(); }
     if (a.convoke_green || a.convoke_other) { s += " C" + std::to_string(a.convoke_green) + "/" + std::to_string(a.convoke_other) + "+" + std::to_string((int)a.convoke_plan_pip) + "/" + std::to_string((int)a.convoke_plan_other); }
@@ -115029,7 +115072,8 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
             | (static_cast<std::uint64_t>(pm.temp_vigilance) << 41)     // End-Raze until-EOT grant (0 elsewhere)
             | (static_cast<std::uint64_t>(pm.return_at_end_step) << 42) // Ilharg put body (0 elsewhere)
             | (static_cast<std::uint64_t>(pm.unearthed) << 48)          // Unearth (0 elsewhere)
-            | (static_cast<std::uint64_t>(pm.temp_base_set) << 49));    // Allosaurus Shepherd (0 elsewhere)
+            | (static_cast<std::uint64_t>(pm.temp_base_set) << 49)      // Allosaurus Shepherd (0 elsewhere)
+            | (static_cast<std::uint64_t>(pm.MonumentModesChosen()) << 50)); // P18 Monument modes, bits 50-52 (0 elsewhere)
         if (pm.temp_evasion != 0) { mix(0xE7A5E7A500ull | pm.temp_evasion); }   // ctrl_block evasion (0 in goldfish)
         mix(static_cast<std::uint64_t>(static_cast<std::uint8_t>(pm.chosen_color)) | (static_cast<std::uint64_t>(pm.garth_chosen_mask) << 8)
             | (static_cast<std::uint64_t>(pm.chosen_keyword_mask) << 16) | (static_cast<std::uint64_t>(pm.chosen_subtype_id) << 24));
@@ -117481,6 +117525,7 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         if (perm.storied_draw_used_this_turn)      { Fold(tk, 0x57091); }
         if (perm.enduring_noncreature)             { Fold(tk, 0xE1DC0); }   // Enduring Innocence returned as an enchantment
         if (perm.once_per_turn_used)               { Fold(tk, 0x0CE7A); }   // Stromkirk Condemned (Vampires A2)
+        if (perm.MonumentModesChosen() != 0)       { Fold(tk, 0x30A00 + static_cast<std::uint64_t>(perm.MonumentModesChosen())); }   // P18 Monument
         if (perm.landfall_resolved_once)           { Fold(tk, 0x5C7C1); }   // Scythecat Cub (resolved once)
         if (perm.landfall_resolved_twice)          { Fold(tk, 0x5C7C2); }   // ... and twice
         if (perm.AttacksThisTurn() != 0)           { Fold(tk, 0xA77C0 + perm.AttacksThisTurn()); }   // Moraug

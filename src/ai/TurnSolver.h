@@ -517,6 +517,10 @@ struct Action
     std::int8_t madness_choice = -1;
     std::int8_t madness_arm    = 0;
     std::int8_t madness_mv     = 0;
+    // P18: the madness cast's TARGET (MadnessPin::target; 0 = the opponent's face -- the only value a goldfish fan
+    // ever stamps, so every key below folds it GATED ON NONZERO and every existing deck keeps its exact keys).
+    // Non-zero only on a duel fan (FixedBurnSearchEnabled) over a targeted madness instant (Fiery Temper).
+    std::int32_t madness_target = 0;
     // VAMPIRES sweep item B (2026-10-18): a CREATURE-SPELL convoke arm (Markov Baron) that counts bodies
     // the SAME plan puts onto the battlefield first -- this many pip-coloured / other creature arrivals
     // (hand casts, Vial puts) must precede the cast (the subset rule requires them; ConvokeArrivalsFirst
@@ -1103,7 +1107,7 @@ inline ManaCost PumpCostForActivations(const Action& a, int n)
     }
     return c;
 }
-inline MadnessPin MadnessPinOf(const Action& a) { return MadnessPin{ a.madness_choice, a.madness_arm }; }
+inline MadnessPin MadnessPinOf(const Action& a) { return MadnessPin{ a.madness_choice, a.madness_arm, a.madness_target }; }
 // Vampires B. // A hand-source activation (needs_cast_mask bit0) names the hand copy's number; the cast may have taken
 // a different copy of the same name, so the apply re-resolves BY NAME (the hand-Pod / hand go-off
 // precedent): the lowest-numbered permanent of that name we control that entered this turn.
