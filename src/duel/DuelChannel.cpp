@@ -164,6 +164,8 @@ bool ReadsOpponentLibrary(const std::vector<Card>& mainboard)
             || p.cycling_mill_opponent > 0 || p.attack_exile_defender_top > 0
             || p.tuck_to_library)   // WP19e: the tuck's X is a depth in the owner's library
         { return true; }
+        // W1-6 Drown in Dreams: its mill-X mode mills the opponent's library (the deck-out sizes X off it).
+        for (const ModalMode mm : p.modal_modes) { if (mm == ModalMode::TargetPlayerMillsX) { return true; } }
     }
     return false;
 }

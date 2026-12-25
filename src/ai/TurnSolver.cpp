@@ -48197,6 +48197,78 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 }
                 continue;
             }
+            // W1-6 DROWN IN DREAMS -- a P4 MODAL card with a printed {X} (modes TargetPlayerDrawsX / TargetPlayerMillsX).
+            // The P4 mode-mask emission below the {X} block never sees an {X} card (this block ends in the terminal
+            // `continue`), so its plans are fanned HERE: one CastFromHand per (plan, X) -- the plan from the shared
+            // EnumerateModalPlans (mode x target player), X from the per-target candidate sets (DrawXCandidates for the
+            // draw -- the self cap / the opponent's minimal deck-out; MillXCandidates for the mill), every X 0..max in
+            // human play (no payment-time X chooser exists for a custom-template cast, so X is a menu variant there).
+            // Shared hand_index (mutually exclusive); the plan rides Action::modal (#MM) and X rides chosen_x (#XV),
+            // both keyed in every signature; both worlds resolve through ResolveModalSpell with the cast's X. a.eval
+            // ordering only. A modal {X} card whose plans have no admitted X is not cast (nothing offered).
+            if (!def.params.modal_modes.empty())
+            {
+                const ManaCost mxbase = EffectiveCost(def, state);
+                ManaPool mxpool = turn_pool();
+                mxpool.AddPool(state.floating_mana);
+                int mxpips = def.card.m_mana_cost.x_pips; if (mxpips < 1) { mxpips = 1; }
+                const int mxex  = XSpellUnabsorbedReduction(def, state);   // CR 601.2f excess (0: no reducer)
+                const int mxmax = (static_cast<int>(mxpool.Total()) - mxbase.ManaValue() + mxex) / mxpips;
+                if (mxmax < 0) { continue; }   // cannot pay even the base -> uncastable now
+                const bool human = HumanPlayActive();
+                ModalCtx mctx;
+                mctx.controller = state.active_player_index;
+                mctx.human      = human;
+                static thread_local std::vector<ModalPlan> mxplans;
+                EnumerateModalPlans(state, def, mctx, mxplans);
+                const DecisionProvider& mxprov = ResolveProvider(state);
+                for (const ModalPlan& mpl : mxplans)
+                {
+                    std::vector<int> xs;
+                    bool self_draw = false;
+                    bool x_mode = false;
+                    for (int mi = 0; mi < static_cast<int>(def.params.modal_modes.size()); ++mi)
+                    {
+                        if (!mpl.Has(mi)) { continue; }
+                        const ModalMode mm = def.params.modal_modes[static_cast<std::size_t>(mi)];
+                        if (mm != ModalMode::TargetPlayerDrawsX && mm != ModalMode::TargetPlayerMillsX) { continue; }
+                        x_mode = true;
+                        const bool at_opp = mpl.tgt[static_cast<std::size_t>(mi)] == 1;
+                        if (mm == ModalMode::TargetPlayerDrawsX && !at_opp) { self_draw = true; }
+                        if (human) { continue; }   // every X below
+                        const std::vector<int> c = mm == ModalMode::TargetPlayerDrawsX
+                            ? mxprov.DrawXCandidates(state, def, at_opp, mxmax)
+                            : mxprov.MillXCandidates(state, def, at_opp, mxmax);
+                        for (int xv : c) { if (std::find(xs.begin(), xs.end(), xv) == xs.end()) { xs.push_back(xv); } }
+                    }
+                    if (human || !x_mode)
+                    {
+                        // Human play: every legal X. A plan with no {X} mode (none in the pool today): X = 0 only.
+                        xs.clear();
+                        const int hi = (human && x_mode) ? mxmax : 0;
+                        for (int xv = 0; xv <= hi; ++xv) { xs.push_back(xv); }
+                    }
+                    for (int xv : xs)
+                    {
+                        if (xv < 0 || xv > mxmax) { continue; }
+                        Action a;
+                        a.kind           = Action::Kind::CastFromHand;
+                        a.card_name      = ap.hand[i].m_name;
+                        a.hand_index     = i;
+                        ManaCost c = mxbase; c.generic = std::max(0, c.generic + xv * mxpips - mxex);
+                        a.cost           = c;
+                        a.chosen_x       = xv;
+                        a.modal          = mpl;
+                        a.eval           = xv;   // ordering only
+                        a.direct_damage  = 0;
+                        a.is_noncreature = !def.card.IsCreature();
+                        a.is_draw        = self_draw && xv > 0;
+                        a.card_mv        = def.card.m_mana_cost.ManaValue();
+                        actions.push_back(std::move(a));
+                    }
+                }
+                continue;
+            }
             // W1-6 STARSTORM (x_damage_all_creatures: X to each creature, no player) rides the same branch: X is the
             // same real decision (which creatures on EITHER side survive; how much mana stays for a second instant),
             // so XCandidates returns its whole 1..max (X = 0 only unpruned / human). No face damage: direct_damage 0,
@@ -87809,7 +87881,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // P4 MODAL MODE-MASK: the plan the variant pinned (CastRiders::modal), the one shared resolver (executor twin:
         // EffectHandler's custom branch reading StackEntry::modal).
         if (!remand_countered && !def.params.modal_modes.empty())
-        { ResolveModalSpell(state, state.active_player_index, def, riders.modal, def.card.m_name.str()); }
+        { ResolveModalSpell(state, state.active_player_index, def, riders.modal, def.card.m_name.str(),
+                            0xFFu, chosen_x); }   // W1-6: the cast's X ({X} modes; executor twin passes entry.chosen_x)
         // Dimir Machinations (Blood Sun step 5): the look on the TARGET's library (lockstep with EffectHandler).
         // Human play asks the target player here (HumanLookTargetPlayer, SpellEffects.h: the viewer's plan carries only
         // the self cast). The executor's twin (EffectHandler) is not asked: its cast path already picked the target.

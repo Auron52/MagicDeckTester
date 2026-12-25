@@ -687,6 +687,10 @@ bool GoldFishRunner::DeckTouchesOpponentZones(const Decklist& deck)
                 || def->params.landfall_mill_opponent > 0
                 || def->params.cycling_mill_opponent > 0
                 || def->params.surgical_extraction) { return true; }
+            // W1-6 Drown in Dreams (SC6): its {X} modes draw or mill the OPPONENT's library (the deck-out kills), so the
+            // opponent needs a dealt library.
+            for (const ModalMode mm : def->params.modal_modes)
+            { if (mm == ModalMode::TargetPlayerDrawsX || mm == ModalMode::TargetPlayerMillsX) { return true; } }
         }
         return false;
     };

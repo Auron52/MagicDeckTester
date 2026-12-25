@@ -641,7 +641,8 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                 // resolved by the one shared body (lockstep twin: TurnSolver apply_one).
                 if (!def.params.modal_modes.empty())
                 {
-                    ResolveModalSpell(state, entry.controller_index, def, entry.modal, def.card.m_name.str());
+                    ResolveModalSpell(state, entry.controller_index, def, entry.modal, def.card.m_name.str(),
+                                      0xFFu, entry.chosen_x.value_or(0));   // W1-6: the cast's X ({X} modes)
                 }
                 // Dimir Machinations (Blood Sun step 5): the look on the TARGET's library (lockstep with apply_one).
                 if (def.params.look_top_target_player_exile_reorder > 0)

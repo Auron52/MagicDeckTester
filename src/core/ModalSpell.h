@@ -114,6 +114,14 @@ inline std::vector<int> ModalModeTargets(const GameState& s, const CardDefinitio
             out.push_back(0);
             if (c.opp_draw) { out.push_back(1); }
             return out;
+        // W1-6 Drown in Dreams' {X} modes: both players are legal targets; WHICH X each takes is the cast's X axis
+        // (CollectActions' modal-X branch: DrawXCandidates / MillXCandidates per target restrict there, so an X set
+        // that is empty for a target simply emits no variant for it).
+        case ModalMode::TargetPlayerDrawsX:
+        case ModalMode::TargetPlayerMillsX:
+            out.push_back(0);
+            out.push_back(1);
+            return out;
         case ModalMode::RegenerateTargetCreature:
             if (!kModalRegenerateWired) { return out; }   // P9 hook (above)
             [[fallthrough]];
@@ -326,6 +334,14 @@ inline std::string ModalPlanLabel(const GameState& s, const CardDefinition& def,
             case ModalMode::ExileAllCreatures: out += "exile all creatures"; break;
             case ModalMode::ExileAllEnchantments: out += "exile all enchantments"; break;
             case ModalMode::ExileAllGraveyards: out += "exile all graveyards"; break;
+            case ModalMode::TargetPlayerDrawsX:   // W1-6 (X is the cast's, shown with it)
+                out += (t == 1 ? std::string("opponent draws X") : std::string("you draw X"));
+                break;
+            case ModalMode::TargetPlayerMillsX:
+                out += (t == 1 ? std::string("opponent mills ") : std::string("you mill "))
+                     + (def.params.modal_mill_x_multiplier > 1 ? std::to_string(def.params.modal_mill_x_multiplier) : std::string())
+                     + "X";
+                break;
         }
     }
     return out;
@@ -355,7 +371,8 @@ inline bool ModalTargetStillLegal(const GameState& s, const CardDefinition& def,
                                   int controller)
 {
     const ModalMode m = def.params.modal_modes[static_cast<std::size_t>(i)];
-    if (ModalModeCounters(m) || m == ModalMode::TargetPlayerDraws) { return true; }
+    if (ModalModeCounters(m) || m == ModalMode::TargetPlayerDraws
+        || m == ModalMode::TargetPlayerDrawsX || m == ModalMode::TargetPlayerMillsX) { return true; }   // a player
     const int bi = ModalBfIndexOf(s, p.tgt[static_cast<std::size_t>(i)]);
     return bi >= 0 && ModalPermanentTargetLegal(s, def, m, controller, s.battlefield[static_cast<std::size_t>(bi)]);
 }
@@ -364,9 +381,10 @@ inline bool ModalTargetStillLegal(const GameState& s, const CardDefinition& def,
 // cast's plan. Printed order (CR 700.2 / 608.2c); each targeted mode re-checks its target (608.2b: an illegal one does
 // nothing); if EVERY target is illegal the spell does nothing at all (no untargeted mode either). Counter modes are a
 // no-op here (goldfish: never chosen; duel: the driver's move). `which` = the modes to apply (the duel splits a plan
-// across its two states; the engine passes all).
+// across its two states; the engine passes all). `x` (W1-6) = the cast's X for the {X} modes (Drown in Dreams); both
+// engine callers pass the cast's chosen_x, and 0 (the default) leaves an {X} mode doing nothing (CR 107.3).
 inline void ResolveModalSpell(GameState& state, int controller, const CardDefinition& def, const ModalPlan& plan_in,
-                              const std::string& src, unsigned which = 0xFFu)
+                              const std::string& src, unsigned which = 0xFFu, int x = 0)
 {
     const int n = static_cast<int>(def.params.modal_modes.size());
     if (n == 0) { return; }
@@ -425,6 +443,30 @@ inline void ResolveModalSpell(GameState& state, int controller, const CardDefini
             case ModalMode::TargetPlayerDraws:
                 if (t == 0) { TrickDraw(state, controller, def.params.modal_target_player_draws); }
                 else { opponentdeck::ForcedDraw(state, def.params.modal_target_player_draws); }
+                break;
+            case ModalMode::TargetPlayerDrawsX:
+                // W1-6 Drown in Dreams: the caster draws X (an over-draw loses, TrickDraw's MarkLostOnDraw), or the
+                // opponent's forced draw (the deck-out kill) -- TargetPlayerDraws' two bodies at the cast's X.
+                if (x > 0)
+                {
+                    if (t == 0) { TrickDraw(state, controller, x); }
+                    else { opponentdeck::ForcedDraw(state, x); }
+                }
+                break;
+            case ModalMode::TargetPlayerMillsX:
+                // W1-6 Drown in Dreams: "mills twice X" -- the shared MillPlayerLibrary (the opponent's mill through
+                // opponentdeck::MillToGraveyard: an emptied library is their deck-out at the next draw).
+                if (x > 0)
+                {
+                    const int who = t == 0 ? controller : 1 - controller;
+                    const int milled = MillPlayerLibrary(state, who, x * def.params.modal_mill_x_multiplier);
+                    if (g_play_event_sink && !g_tap_speculating)
+                    {
+                        EmitPlayEvent(state.turn_number, "trigger",
+                                      src + ": " + (t == 0 ? std::string("you mill ") : std::string("the opponent mills "))
+                                      + std::to_string(milled));
+                    }
+                }
                 break;
             case ModalMode::TokenCopyOwnCreature:
             {

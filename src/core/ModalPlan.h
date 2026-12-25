@@ -33,6 +33,10 @@ enum class ModalMode : std::uint8_t
     ExileAllCreatures,
     ExileAllEnchantments,
     ExileAllGraveyards,
+    // W1-6 (Drown in Dreams): the {X} modes. X is the CAST's chosen_x (Action::chosen_x / StackEntry::chosen_x, keyed
+    // #XV), passed to ResolveModalSpell; the target is a player (tgt 0 = the caster, 1 = the caster's opponent).
+    TargetPlayerDrawsX,           // "Target player draws X cards."
+    TargetPlayerMillsX,           // "Target player mills N times X cards." (CardParams::modal_mill_x_multiplier)
 };
 
 // The longest printed mode list a card may carry (Sublime Epiphany has five). CardDatabase throws above it.
@@ -42,7 +46,8 @@ inline constexpr int kMaxModalModes = 6;
 // for a chosen TARGETED mode:
 //   * a permanent mode (bounce, token copy, gain control, regenerate): the target's card.m_number in the state the
 //     plan was enumerated on (a duel projection's number in the active side's state);
-//   * TargetPlayerDraws: 0 = the caster, 1 = the caster's opponent (relative, so it survives the duel's two states);
+//   * TargetPlayerDraws (and W1-6's TargetPlayerDrawsX / TargetPlayerMillsX): 0 = the caster, 1 = the caster's opponent
+//     (relative, so it survives the duel's two states);
 //   * a counter mode: 0 = the window's object (the spell the window opened on; the duel driver counters it through
 //     Option::counter -- the resolver never touches the stack). Ability objects (CounterAbility) have no window yet.
 // mask == 0 = no plan (every non-modal cast, and an unpinned modal cast: ModalSpell.h's resolution default).
@@ -78,6 +83,8 @@ inline bool ParseModalMode(const std::string& s, ModalMode& out)
         { "ExileAllCreatures", ModalMode::ExileAllCreatures },
         { "ExileAllEnchantments", ModalMode::ExileAllEnchantments },
         { "ExileAllGraveyards", ModalMode::ExileAllGraveyards },
+        { "TargetPlayerDrawsX", ModalMode::TargetPlayerDrawsX },   // W1-6
+        { "TargetPlayerMillsX", ModalMode::TargetPlayerMillsX },   // W1-6
     };
     for (const auto& n : kNames) { if (s == n.name) { out = n.m; return true; } }
     return false;
@@ -96,7 +103,9 @@ inline bool ModalModeTargeted(ModalMode m)
         case ModalMode::TargetPlayerDraws:
         case ModalMode::TokenCopyOwnCreature:
         case ModalMode::GainControlNonlandMvLe:
-        case ModalMode::RegenerateTargetCreature: return true;
+        case ModalMode::RegenerateTargetCreature:
+        case ModalMode::TargetPlayerDrawsX:   // W1-6: target player
+        case ModalMode::TargetPlayerMillsX: return true;
         default: return false;
     }
 }

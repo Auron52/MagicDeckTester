@@ -3156,7 +3156,13 @@ unsigned CounterWindows(const GameState& own)
 // and "counter target spell that targets you" as our own turn's ANSWER (the answered Option carries no player
 // targets yet). At cap 2 nothing acts between the cast and the resolution but a counter, so 608.2b across the two
 // states needs no cross-check.
-bool IsModalCard(const CardDefinition* d) { return d != nullptr && !d->params.modal_modes.empty() && d->card.IsInstant(); }
+// W1-6: a modal card with a printed {X} (Drown in Dreams) is NOT a responder here -- these windows pay the printed cost
+// with X = 0, which makes its {X} modes do nothing. Its off-turn cast (X searched at the opponent's end step) is the
+// W3 X-instant family (W3-X, deferred); its own-turn cast is the engine's modal-X fan.
+bool IsModalCard(const CardDefinition* d)
+{
+    return d != nullptr && !d->params.modal_modes.empty() && d->card.IsInstant() && !d->card.m_mana_cost.has_x;
+}
 
 // Does the stack entry `e` target player `player` (an index of the state it lives in)? Its Target list, or a fixed
 // burn pin's first target (0 = the caster's opponent, -1 = the caster).
