@@ -409,3 +409,12 @@ Plan:
   implemented (lossy -> USER + data if Crucible misses the 3x Hinata gate). Viewer check on the untouched base fails one
   Sea Gate Oracle dig prompt -> told W1-1 agent #3. CI-fix group G launched for p3 + p6.
   **ALL planned write-ahead batches are now written** (W3 duel architecture is the only unwritten part of the plan).
+
+## Update 2026-12-25 01:35 UTC: W3 (duel architecture) write-ahead started
+- Brief: logs/control-decks/w3-write-ahead-brief.md. Base I1 d79a583d9 (wip/counterspells-cards). Worktrees
+  .claude/worktrees/w3-<pkg>, branches wip/w3-<pkg>:
+  - **r3**: R3 + R3b, the response exchange capped at 2 (cap-2 byte identity is the gate).
+  - **eot**: draw-go end-step own-instant window (§5) + flash creatures / composite casts (§6).
+  - **ldf**: LD-F land destruction forecast + opponent graveyard/hand/emblem/player-aura wire verbs.
+  - **off**: off-turn instant removal / activations (§3.9, S4/G6), PG4 ping responder, Maze, Karakas.
+- CI-fix: P2, P9, P14 compile clean (base-only failures); P1a test fixes 499622b29; W1-4 a435bcc7e; P10 4d178dc3f.
