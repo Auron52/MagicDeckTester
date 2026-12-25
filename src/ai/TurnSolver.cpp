@@ -14,6 +14,7 @@
 #include "ContPinScope.h"
 #include "ObservedBreakpointFrame.h"
 #include "ManaPayment.h"
+#include "AttackTapDiag.h"   // MTG_ATTACK_TAP_DIAG / _PROBE (measurement only, default off)
 #include "LinePayProbe.h"           // MTG_LINEPAY_PROBE: the line-payer step-0 probe (count-only)
 #include "ManaOracle.h"             // MTG_MANA_ORACLE: the batch prepay stands down on the oracle's copy
 #include "PlanContext.h"
@@ -79375,6 +79376,20 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
                                       bool mint_prefix, bool hand_demand, bool allow_partial)
 {
     static const bool s_enabled = !EnvOn("MTG_NO_BATCH_PAY");
+    // MTG_ATTACK_TAP_DIAG / MTG_ATTACK_TAP_PROBE (AttackTapDiag.h, both DEFAULT OFF): the outermost joint prepay of a
+    // pre-combat main runs through the measurement wrapper. A hold-out counts only when the line's whole unpaid bill
+    // (g_line_unpaid_cost, the float included) stays payable on its board whenever it did on the engine's (a partial
+    // prepay leaves the rest to the per-cast payer, which is hooked on its own).
+    if (s_enabled && atktap::AnyOn() && atktap::Eligible(state))
+    {
+        const ManaCost line_bill = g_line_unpaid_cost;
+        const atktap::RestFn rest = [&](const GameState& b) -> bool
+        { return line_bill.ManaValue() <= 0 || LineBillPayableFor(b, line_bill, false); };
+        return atktap::Pay(state, nullptr, 1,
+                           [&](GameState& b, ManaPool*)
+                           { return BatchPrepayMainCasts(b, acts, mint_prefix, hand_demand, allow_partial); },
+                           &rest);
+    }
     static const bool s_oracle_batch_float = EnvOn("MTG_ORACLE_BATCH_FLOAT", true); // DEFAULT ON; =0 disables
     static const bool s_oracle_wf_storage_batch = EnvOn("MTG_ORACLE_WF_STORAGE_BATCH_FLOAT", true);
     if (!s_enabled) { return false; }

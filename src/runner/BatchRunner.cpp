@@ -1,3 +1,4 @@
+#include "../ai/AttackTapDiag.h"   // MTG_ATTACK_TAP_DIAG per-game line (measurement only, default off)
 #include "../core/Tier1Ledger.h"
 #include "../core/WorkCounters.h"
 #include "BatchRunner.h"
@@ -2625,6 +2626,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                 const auto g_t0 = std::chrono::steady_clock::now();
                 const long long g_cpu0 = ThreadCpuUs();
                 t_pwt_game_viol = 0; t_pwt_game_refused = 0; t_pwt_game_single = 0;   // MTG_PREPAY_WILD_AUDIT per-game counts
+                atktap::ResetGame();   // MTG_ATTACK_TAP_DIAG per-game counts (AttackTapDiag.h)
                 // Arm the per-game work ceiling (see ai/GameWorkMeter.h). Paired with End() below so
                 // a pooled worker thread can never carry one game's meter into the next; Begin also
                 // resets, so the pairing is belt-and-braces rather than load-bearing.
@@ -3022,6 +3024,13 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                 {
                     std::fprintf(stderr, "[win] job=%s gi=%d wt=%d\n",
                                  job.name.c_str(), global_gi, win_turns[wi.job][wi.game]);
+                }
+                if (atktap::DiagOn())
+                {
+                    const std::string at = atktap::GameLine();
+                    std::string line = "[atk-tap-game] job=" + job.name + " gi=" + std::to_string(global_gi)
+                                     + " wt=" + std::to_string(win_turns[wi.job][wi.game]) + at + "\n";
+                    std::fputs(line.c_str(), stderr);
                 }
                 if (PrepayWildAuditLevel() > 0 && (t_pwt_game_viol != 0 || t_pwt_game_refused != 0 || t_pwt_game_single != 0))
                 {

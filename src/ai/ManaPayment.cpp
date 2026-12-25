@@ -11,6 +11,7 @@
 #include "ManaOracle.h"           // MTG_MANA_ORACLE: the scripted-payment hook (null unless the oracle runs)
 #include "PostApplyOracle.h"      // MTG_POST_APPLY_ORACLE: the real board's payment recorder (null unless armed)
 #include "LinePayProbe.h"         // MTG_LINEPAY_PROBE: the line-payer step-0 probe (count-only)
+#include "AttackTapDiag.h"        // MTG_ATTACK_TAP_DIAG / _PROBE (measurement only, default off)
 #include "EngineFlags.h"          // shared executor/rollout reader for the triple-suspend trial
 #include "../cards/CardDatabase.h"
 #include "../core/SpellEffects.h"
@@ -17749,9 +17750,240 @@ bool PostApplyRefineCheck(const GameState& pre, const GameState& post, const Man
     return found;
 }
 
+// ---- ATTACK-TAP MEASUREMENT (AttackTapDiag.h; MTG_ATTACK_TAP_DIAG / MTG_ATTACK_TAP_PROBE, both DEFAULT OFF) ----------
+namespace atktap
+{
+namespace
+{
+struct Ev { int turn = 0; int active = 0; int num = 0; int kind = 0; bool subst = false; int pre_power = 0; };
+thread_local std::vector<Ev> t_events;
+// DIAG coverage: every own creature any hooked real payment tapped this game, attack-capable at the payment or not (a
+// 0-power Birds is pumped by the Raggadragga it paid for). A tapped mana creature at combat that is in neither list
+// was tapped by a path the hook does not cover.
+struct Seen { int turn; int active; int num; };
+thread_local std::vector<Seen> t_seen;
+
+int AttackPower(const GameState& s, const Permanent& p)
+{
+    const int lord = ComputeLordBonus(p.card, s, p.controller_index, false, &p).first;
+    return std::max(0, p.EffectivePower() + lord);
+}
+int TapGain(const Permanent& p)
+{
+    const CardDefinition* d = p.def_absent ? nullptr : CardDatabase::Instance().LookupCached(p.card);
+    if (d == nullptr) { return 0; }
+    return d->params.tap_mana_damage_each_opponent * std::max(1, gamesetup::OpponentHeads());
+}
+bool AttackCapable(const GameState& s, const Permanent& p)
+{
+    if (p.controller_index != s.active_player_index || p.tapped) { return false; }
+    if (!p.card.IsCreature() && !p.is_animated) { return false; }
+    if (!CanAttackFull(p, s.battlefield, s.active_player_index)) { return false; }
+    return AttackPower(s, p) > 0;
+}
+// Card numbers of the untapped attack-capable creatures on `s`.
+std::vector<int> AttackersUp(const GameState& s)
+{
+    std::vector<int> out;
+    for (const Permanent& p : s.battlefield)
+    { if (p.card.m_number != 0 && AttackCapable(s, p)) { out.push_back(p.card.m_number); } }
+    return out;
+}
+// Pay on `b` with every listed creature held (tapped for the span of the payment, then untapped again).
+bool PayHeld(GameState& b, ManaPool* av, const std::vector<int>& held, const PayFn& pay)
+{
+    std::vector<int> marked;
+    for (int num : held)
+    {
+        Permanent* hp = PermByNumber(b, num);
+        if (hp != nullptr && !hp->tapped) { hp->tapped = true; marked.push_back(num); }
+    }
+    const bool ok = pay(b, av);
+    for (int num : marked)
+    {
+        Permanent* hq = PermByNumber(b, num);
+        if (hq != nullptr) { hq->tapped = false; }
+    }
+    return ok;
+}
+}  // namespace
+
+void ResetGame() { t_game = GameCounts{}; t_events.clear(); t_seen.clear(); }
+
+std::string GameLine()
+{
+    const GameCounts& g = t_game;
+    if (g.pays == 0 && g.lost == 0 && g.unattrib == 0 && g.swaps == 0) { return std::string(); }
+    char buf[320];
+    std::snprintf(buf, sizeof(buf),
+                  " pays=%lld taps=%lld subst=%lld prepay_taps=%lld lost=%lld lost_subst=%lld lost_dmg=%lld"
+                  " turns_lost=%lld unattrib=%lld swaps=%lld",
+                  g.pays, g.taps, g.subst, g.prepay_taps, g.lost, g.lost_subst, g.lost_dmg, g.turns_lost,
+                  g.unattrib, g.swaps);
+    return std::string(buf);
+}
+
+bool Eligible(const GameState& state)
+{
+    return t_depth == 0 && state.phase == Phase::PreCombatMain && !HumanPlayActive() && !t_pay_refining
+        && !manaoracle::t_float_only && !(manaoracle::t_hook != nullptr && &state == manaoracle::t_hook->target);
+}
+
+bool Pay(GameState& state, ManaPool* available, int kind, const PayFn& pay, const RestFn* rest_ok)
+{
+    const bool diag  = DiagOn() && g_real_resolution && linepay::IsRealBoard(state);
+    const bool probe = ProbeOn();
+    ++t_depth;   // before ANY call of `pay`: it re-enters TapForCostShared / the prepay, whose hook must stand down
+    struct Depth { ~Depth() { --t_depth; } } depth_guard;
+    if (!diag && !probe) { return pay(state, available); }
+    RampScratch pre_scr(state);
+    const GameState& pre = pre_scr.Board();
+    const ManaPool av0 = available != nullptr ? *available : ManaPool{};
+    const std::vector<int> up = AttackersUp(pre);
+    bool ok = pay(state, available);
+    if (ok && diag)
+    {
+        for (const Permanent& p0 : pre.battlefield)
+        {
+            if (p0.controller_index != pre.active_player_index || p0.tapped || p0.card.m_number == 0) { continue; }
+            if (!p0.card.IsCreature() && !p0.is_animated) { continue; }
+            const Permanent* q = PermByNumber(state, p0.card.m_number);
+            if (q != nullptr && q->tapped) { t_seen.push_back({ state.turn_number, state.active_player_index, p0.card.m_number }); }
+        }
+    }
+    if (!ok || up.empty()) { return ok; }
+    struct Cand { int num; int power; int gain; bool subst; };
+    std::vector<Cand> tapped;
+    std::vector<int> held;   // attack-capable creatures the engine's payment left untapped
+    for (int num : up)
+    {
+        const Permanent* q = PermByNumber(state, num);
+        const Permanent* p0 = nullptr;
+        for (const Permanent& p : pre.battlefield) { if (p.card.m_number == num) { p0 = &p; break; } }
+        if (q != nullptr && q->tapped && p0 != nullptr) { tapped.push_back({ num, AttackPower(pre, *p0), TapGain(*p0), false }); }
+        else if (q != nullptr && !q->tapped) { held.push_back(num); }
+    }
+    if (tapped.empty()) { return ok; }
+    std::stable_sort(tapped.begin(), tapped.end(), [](const Cand& a, const Cand& b) { return a.power > b.power; });
+    const bool rest_orig = rest_ok == nullptr || (*rest_ok)(state);
+    // Hold-out trials on scratch copies of the board as the payment found it. DIAG: each tapped attacker on its own
+    // (held + it). PROBE: cumulative (held + every attacker already proved substitutable + it). The probe does not ask
+    // power > tap gain here: power is read BEFORE the paid spell resolves (Raggadragga's +2/+2 is not on the board yet),
+    // and a held pinger that does not attack still pings at the end step (PingDorkEndSweep).
+    std::vector<int> chosen;
+    for (Cand& c : tapped)
+    {
+        std::vector<int> h = held;
+        if (probe) { h.insert(h.end(), chosen.begin(), chosen.end()); }
+        h.push_back(c.num);
+        RampScratch alt(pre);
+        ManaPool av_alt = av0;
+        const bool aok = PayHeld(alt.Board(), available != nullptr ? &av_alt : nullptr, h, pay);
+        c.subst = aok && (!rest_orig || rest_ok == nullptr || (*rest_ok)(alt.Board()));
+        if (probe && c.subst) { chosen.push_back(c.num); }
+    }
+    if (probe && !chosen.empty())
+    {
+        std::vector<int> h = held;
+        h.insert(h.end(), chosen.begin(), chosen.end());
+        GameState made = state;
+        const ManaPool av_made = available != nullptr ? *available : ManaPool{};
+        state = pre;
+        if (available != nullptr) { *available = av0; }
+        if (PayHeld(state, available, h, pay)) { if (diag) { ++t_game.swaps; } }
+        else { state = std::move(made); if (available != nullptr) { *available = av_made; } }   // never expected
+    }
+    if (diag)
+    {
+        int still = 0;
+        for (const Cand& c : tapped)
+        {
+            const Permanent* q = PermByNumber(state, c.num);
+            if (q == nullptr || !q->tapped) { continue; }   // the probe's re-made payment spared it
+            ++still;
+            ++t_game.taps;
+            if (kind == 1) { ++t_game.prepay_taps; }
+            if (c.subst) { ++t_game.subst; }
+            Ev e; e.turn = state.turn_number; e.active = state.active_player_index; e.num = c.num; e.kind = kind;
+            e.subst = c.subst; e.pre_power = c.power;
+            bool dup = false;
+            for (Ev& x : t_events)
+            {
+                if (x.turn == e.turn && x.active == e.active && x.num == e.num) { x = e; dup = true; break; }
+            }
+            if (!dup) { t_events.push_back(e); }
+        }
+        if (still > 0) { ++t_game.pays; }
+    }
+    return ok;
+}
+
+void OnDeclareAttackers(const GameState& state)
+{
+    if (!DiagOn()) { return; }
+    const int turn = state.turn_number, active = state.active_player_index;
+    bool any_lost_subst = false;
+    for (const Ev& e : t_events)
+    {
+        if (e.turn != turn || e.active != active) { continue; }
+        const Permanent* q = nullptr;
+        for (const Permanent& p : state.battlefield) { if (p.card.m_number == e.num) { q = &p; break; } }
+        if (q == nullptr || !q->tapped) { continue; }
+        Permanent u = *q;
+        u.tapped = false;
+        const bool can = CanAttackFull(u, state.battlefield, active);
+        const int power = AttackPower(state, *q);
+        const int gain = TapGain(*q);
+        const bool lost = can && power > gain;
+        if (lost)
+        {
+            ++t_game.lost;
+            if (e.subst) { ++t_game.lost_subst; t_game.lost_dmg += power - gain; any_lost_subst = true; }
+        }
+        std::fprintf(stderr, "[atk-tap] job=%s T%d %s#%d kind=%s subst=%d power_at_pay=%d power_at_combat=%d tap_gain=%d"
+                             " could_attack=%d lost=%d\n",
+                     heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-", turn, q->card.m_name.str().c_str(),
+                     e.num, e.kind == 1 ? "prepay" : "pay", e.subst ? 1 : 0, e.pre_power, power, gain, can ? 1 : 0,
+                     lost ? 1 : 0);
+    }
+    if (any_lost_subst) { ++t_game.turns_lost; }
+    // Coverage: tapped mana creatures that could attack untapped and that no hooked payment recorded this turn.
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != active || !p.tapped || p.card.m_number == 0) { continue; }
+        if (!p.card.IsCreature() && !p.is_animated) { continue; }
+        if (!CreatureHasManaAbility(state, &p, p.card)) { continue; }
+        bool rec = false;
+        for (const Ev& e : t_events) { if (e.turn == turn && e.active == active && e.num == p.card.m_number) { rec = true; break; } }
+        for (const Seen& e : t_seen) { if (e.turn == turn && e.active == active && e.num == p.card.m_number) { rec = true; break; } }
+        if (rec) { continue; }
+        Permanent u = p;
+        u.tapped = false;
+        if (!CanAttackFull(u, state.battlefield, active) || AttackPower(state, p) <= 0) { continue; }
+        ++t_game.unattrib;
+        std::fprintf(stderr, "[atk-tap] job=%s T%d %s#%d UNATTRIBUTED tapped mana creature\n",
+                     heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-", turn, p.card.m_name.str().c_str(),
+                     p.card.m_number);
+    }
+}
+}  // namespace atktap
+
 bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creature,
                       ManaPool* available, bool honor_legacy_cco)
 {
+    // MTG_ATTACK_TAP_DIAG / MTG_ATTACK_TAP_PROBE (AttackTapDiag.h, both DEFAULT OFF): the outermost pre-combat payment
+    // runs through the measurement wrapper, which pays exactly as below and only then looks.
+    if (atktap::AnyOn() && atktap::Eligible(state))
+    {
+        const atktap::RestFn rest = [&](const GameState& b) -> bool
+        {
+            const ManaCost later = RampLaterBill(cost_in);
+            return later.ManaValue() <= 0 || LineBillPayable(b, later, for_creature);
+        };
+        return atktap::Pay(state, available, 0,
+                           [&](GameState& b, ManaPool* av) { return TapForCostShared(b, cost_in, for_creature, av, honor_legacy_cco); },
+                           &rest);
+    }
     // A mana payment may try and roll back several source assignments. Resolve Orchard's
     // trigger only for the committed taps, after the payer releases battlefield references.
     // The outer scope also covers payment refinements that call this payer recursively.

@@ -13,6 +13,7 @@
 #include "ManaPayment.h"
 #include "MainSetupPayment.h"
 #include "LinePayProbe.h"
+#include "AttackTapDiag.h"   // MTG_ATTACK_TAP_DIAG (measurement only, default off)
 #include "ManaOracle.h"   // MTG_MANA_ORACLE: the real-decision audit hook
 #include "LandPlay.h"
 #include "Combat.h"
@@ -8559,6 +8560,10 @@ std::vector<Permanent*> AIEngine::DeclareAttackers(GameState& state)
     // "keep it home" answer lands as a hold code on the state, read by AttackWith and the --force-attackers pin.
     // Inert unless the dig chooser is set (human play) and the provider names a would-attack creature.
     if (!m_in_rollout) { AskHumanAttackHolds(state); }
+    // MTG_ATTACK_TAP_DIAG (AttackTapDiag.h, DEFAULT OFF, count-only): read this turn's recorded pre-combat attacker taps
+    // on the real board, before the declaration.
+    if (atktap::DiagOn() && !m_in_rollout && g_real_resolution && m_shared_tt == nullptr && !HumanPlayActive())
+    { atktap::OnDeclareAttackers(state); }
     std::vector<Permanent*> attackers;
     for (int idx : DeclareAttackerIndices(state))
     { attackers.push_back(&state.battlefield[idx]); }
