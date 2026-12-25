@@ -649,7 +649,7 @@ std::vector<int> MassThreat(const GameState& act, const StackEntry& e, const Car
     int minus = 0;   // Toxic Deluge's -X/-X (X = the cast's chosen_x, the life it paid)
     bool ench = false;
     if (d.params.damage_all_creatures > 0) { dmg = d.params.damage_all_creatures; }
-    else if (d.params.x_damage_each_creature_and_player) { dmg = e.chosen_x.value_or(0); }
+    else if (d.params.x_damage_each_creature_and_player || d.params.x_damage_all_creatures) { dmg = e.chosen_x.value_or(0); }
     else if (d.params.damage_opp_creatures_mv_cast) { dmg = act.mv_cast_this_turn - d.card.m_mana_cost.ManaValue(); }
     else if (d.params.destroy_all_enchantments) { ench = true; }
     else if (d.params.pay_x_life_all_creatures_minus_x) { minus = e.chosen_x.value_or(0); }

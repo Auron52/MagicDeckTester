@@ -993,6 +993,12 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                     PerformDamageEachCreatureAndPlayer(state, entry.controller_index, def,
                                                        entry.chosen_x.value_or(0));
                 }
+                // W1-6 Starstorm: X to each creature (the symmetric sweep at the cast's X; rollout twin in apply_one's
+                // dispatch, lockstep).
+                if (def.params.x_damage_all_creatures)
+                {
+                    PerformDamageAllCreatures(state, entry.controller_index, def, entry.chosen_x.value_or(0));
+                }
                 // Reality Spasm / Irencrag Feat -- mana RITUAL. On resolution, add its floating
                 // mana to the turn-scoped reserve so a later same-turn cast (Crackle) can spend
                 // it (the Hinata combo). Modelled as floating, NOT a literal untap, so this stays

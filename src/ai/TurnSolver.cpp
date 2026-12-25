@@ -18045,7 +18045,7 @@ static int BorosMode3ExtraStrike(const GameState& state, bool is_pre_combat,
                               || !b.def->params.damage_all_creatures_x_per_subtype.empty()
                               || !b.def->params.all_creatures_minus_x_per_land_subtype.empty()
                               || b.def->params.damage_all_creatures_count_creatures
-                              || b.def->params.x_damage_each_creature_and_player)))
+                              || (b.def->params.x_damage_each_creature_and_player || b.def->params.x_damage_all_creatures))))
             { may_leave_or_tap = true; break; }
         }
         if (may_leave_or_tap) { continue; }
@@ -26023,7 +26023,7 @@ static bool OrderingPlacesSweeperBeforeGrant(const std::vector<Action>& acts)
         if (d == nullptr) { continue; }
         if (d->params.grants_temp_indestructible) { if (swept) { return true; } continue; }
         if (d->params.damage_all_creatures > 0 || d->params.damage_all_creatures_count_creatures
-            || d->params.x_damage_each_creature_and_player
+            || d->params.x_damage_each_creature_and_player || d->params.x_damage_all_creatures
             || d->params.destroy_all_type_mask != 0)   // P2 destroy all (Wrath, Jokulhaups, ...)
         { swept = true; }
     }
@@ -48279,8 +48279,13 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 }
                 continue;
             }
-            if (def.params.x_damage_each_creature_and_player)
+            // W1-6 STARSTORM (x_damage_all_creatures: X to each creature, no player) rides the same branch: X is the
+            // same real decision (which creatures on EITHER side survive; how much mana stays for a second instant),
+            // so XCandidates returns its whole 1..max (X = 0 only unpruned / human). No face damage: direct_damage 0,
+            // eval = X as ordering only. Without it the terminal `continue` below dropped the card.
+            if (def.params.x_damage_each_creature_and_player || def.params.x_damage_all_creatures)
             {
+                const bool q_face = def.params.x_damage_each_creature_and_player;
                 const ManaCost qbase = EffectiveCost(def, state);
                 ManaPool qpool = turn_pool();
                 qpool.AddPool(state.floating_mana);
@@ -48299,10 +48304,10 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     ManaCost c = qbase; c.generic = std::max(0, c.generic + x * qpips - qx);
                     a.cost           = c;
                     a.chosen_x       = x;
-                    a.eval           = x * heads;
+                    a.eval           = q_face ? x * heads : x;
                     // Face damage only: the Tamanoa / Vito / Dina payoff is realised by the apply
                     // (an under-estimate here is the safe direction for the win projection).
-                    a.direct_damage  = x * heads;
+                    a.direct_damage  = q_face ? x * heads : 0;
                     a.is_noncreature = !def.card.IsCreature();
                     a.card_mv        = def.card.m_mana_cost.ManaValue();
                     actions.push_back(std::move(a));
@@ -75854,7 +75859,7 @@ PlanTraits TurnSolver::ComputePlanTraits(const GameState& state, const std::vect
         // ...and a cast that hits the board: a damage-each-creature sorcery (Rolling Earthquake), an
         // ETB destroy (Shriekmaw / Acidic Slime -- either may be pointed at our side), a creature
         // sacrificed as an additional cost.
-        if (d->params.x_damage_each_creature_and_player || d->params.etb_destroy_nonartifact_nonblack
+        if (d->params.x_damage_each_creature_and_player || d->params.x_damage_all_creatures || d->params.etb_destroy_nonartifact_nonblack
             || d->params.etb_destroy_artifact_enchantment_land
             || CastSacsCreature(d->params, a.emerge))
         { t.own_board_hazard = true; }
@@ -87100,6 +87105,12 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // Rolling Earthquake (shared helper -- executor twin in EffectHandler's Custom-spell
             // resolution, lockstep): X to each creature and each player, ONE damage event.
             PerformDamageEachCreatureAndPlayer(state, state.active_player_index, def, chosen_x);
+        }
+        else if (def.params.x_damage_all_creatures)
+        {
+            // W1-6 Starstorm (shared helper -- executor twin in EffectHandler's Custom-spell resolution, lockstep): X
+            // to each creature, the symmetric Pyroclasm sweep at the cast's X.
+            PerformDamageAllCreatures(state, state.active_player_index, def, chosen_x);
         }
         else if (IsSingleTargetBounceSpell(def.params))
         {
@@ -102976,7 +102987,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             if (d->params.grants_temp_indestructible || d->params.aura_host_damage_back
                 || (d->params.boros_charm_modal && a.chosen_x == 2)) { setup = true; }
             else if (d->params.damage_all_creatures > 0 || d->params.damage_all_creatures_count_creatures
-                     || d->params.x_damage_each_creature_and_player
+                     || d->params.x_damage_each_creature_and_player || d->params.x_damage_all_creatures
                      || d->params.destroy_all_type_mask != 0) { sweep = true; }
         }
         return setup && sweep;
