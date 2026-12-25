@@ -528,9 +528,9 @@ Ancient Tomb is our only damage source.
 | 30 | Gisela, Blade of Goldnight | Damage reducers come before the later Ancient Tomb taps. Gisela goes first because her halving is unconditional. |
 | 40 | Serra's Emissary | Prevents all Tomb damage if Land is chosen (the choice is searched). |
 | 50 | Elderscale Wurm | Its floor of 7 only matters at low life. |
-| 60 | Hunted Horror | Before Rhonas and Ashen Rider: its Centaurs give a cast Rider, or one Wild Pair fetches off a total-10 cast, an opponent permanent to exile. {B}{B} never taps the Tomb. |
-| 70 | Rhonas the Indomitable | After the Horror. Its pump is an activation, so it runs after the casts anyway. |
-| 80 | Ashen Rider | After the Horror's Centaurs exist. |
+| 60 | Hunted Horror | Order-neutral; kept in the draft's place. The draft's reason was "its Centaurs give Ashen Rider an opponent target", which is **false**: the Centaurs have protection from black and the Rider is white and black, so they are illegal Rider targets. |
+| 70 | Rhonas the Indomitable | Order-neutral; its pump is an activation and runs after the casts anyway. |
+| 80 | Ashen Rider | Order-neutral; its target set is the board when it enters. |
 | 90 | Griselbrand | His draw is an activation (after every cast), so his rank does not affect it. |
 | 100 | Iona, Shield of Emeria | Inert in a goldfish. Placed before Arbiter so Arbiter's reset absorbs any Tomb damage from her cast. |
 | 110 | Arbiter of Knollridge | Last creature. Its reset to the highest life total comes after every earlier cast's Tomb damage. When our life is the higher one, casting later raises the opponent's life by less. |
@@ -549,6 +549,8 @@ Ancient Tomb is our only damage source.
 * **Dreadnought 7 -> 20 (before the reducers).** This is the draft's own reason ("its sacrifice menu does not hold
   Horror 7 + Rhonas 5") carried to its end: freshly cast reducers do not belong in that menu either, and the {1}
   rarely needs the Tomb.
+* **Hunted Horror -> Rhonas -> Ashen Rider keep the draft's places, but its reason is false** (pro-black Centaurs cannot be
+  targeted by the white-and-black Rider). The three are order-neutral; the USER may reorder them freely.
 * Every other relative position is the draft's.
 * **No `CastOrderRankLatest` ranges.** The only consumer is breakpoint condemnation, which this deck does not opt into,
   so a range would be inert. A good candidate if that ever changes is Enlightened Tutor on a turn with no Wild Pair live,

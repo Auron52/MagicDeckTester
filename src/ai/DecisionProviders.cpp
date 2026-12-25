@@ -1080,11 +1080,12 @@ bool WildPairProvider::RestrictedSecondMainLive(const GameState& s) const
 //      in the list, so that half has no order).
 //   40 SERRA'S EMISSARY -- prevents the Tomb's damage entirely when Land is chosen (the choice is searched), so second.
 //   50 ELDERSCALE WURM -- its floor (damage cannot take us below 7) binds only at low life, so the last reducer.
-//   60 HUNTED HORROR -- before Rhonas and Ashen Rider: its two Centaurs give an Ashen Rider (cast, or fetched by Wild Pair
-//      off a Rhonas / Arbiter cast -- all total 10) an OPPONENT permanent for its mandatory exile, where otherwise the
-//      only legal targets may be ours. {B}{B} never taps Ancient Tomb, so its spot costs no life.
-//   70 RHONAS THE INDOMITABLE -- after the Horror (above); its pump is an activation, after every cast anyway.
-//   80 ASHEN RIDER -- after the Horror's Centaurs exist (above).
+//   60 HUNTED HORROR -- ORDER-NEUTRAL; the draft's place kept. (The draft's reason -- its Centaurs give Ashen Rider an
+//      opponent target -- is FALSE: the Centaurs have protection from black and the Rider is white and black, so they are
+//      illegal Rider targets; FireExileTargetPermanentTrigger's legal set.) {B}{B} never taps Ancient Tomb.
+//   70 RHONAS THE INDOMITABLE -- order-neutral (its pump is an activation, after every cast); the draft's place.
+//   80 ASHEN RIDER -- order-neutral (its target set is the board at its entry; nothing cast this turn changes the
+//      opponent's side); the draft's place.
 //   90 GRISELBRAND -- order-neutral for its draws (an activation, after every cast); placed with the late bodies.
 //  100 IONA, SHIELD OF EMERIA -- inert in a goldfish (the opponent casts nothing); before Arbiter so her Tomb damage, if
 //      any, is absorbed by Arbiter's reset.
@@ -1158,9 +1159,9 @@ const char* WildPairProvider::CastOrderTierName(int rank) const
         case kWpRankGisela:      return "DAMAGE REDUCER: Gisela halves the later Ancient Tomb taps";
         case kWpRankEmissary:    return "DAMAGE REDUCER: Serra's Emissary (Land) prevents the later Tomb taps";
         case kWpRankElderscale:  return "DAMAGE REDUCER: Elderscale Wurm's floor of 7";
-        case kWpRankHorror:      return "HUNTED HORROR: its Centaurs are Ashen Rider's opponent targets";
-        case kWpRankRhonas:      return "RHONAS: after the Horror (a fetched Rider finds a Centaur)";
-        case kWpRankRider:       return "ASHEN RIDER: after the Horror's Centaurs";
+        case kWpRankHorror:      return "HUNTED HORROR: order-neutral (pro-black Centaurs are no Rider target)";
+        case kWpRankRhonas:      return "RHONAS: order-neutral (its pump is an activation)";
+        case kWpRankRider:       return "ASHEN RIDER: order-neutral";
         case kWpRankGriselbrand: return "GRISELBRAND: his draw is an activation, after every cast";
         case kWpRankIona:        return "IONA: inert in a goldfish";
         case kWpRankOffCreature: return "OFF-LIST creature: after Wild Pair and the reducers, before Arbiter";
