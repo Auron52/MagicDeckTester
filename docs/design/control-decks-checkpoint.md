@@ -795,3 +795,24 @@ queued behind it by burst3_chain.sh. Still to requeue: Terastodon r6 A/B, MTG_NC
 **Waiters:** claude-watch bgt0scg1l; K bp2tf5oq8; W3-ZN syntax ba1hgado3; CI bysg304l3. Cron e6489345 (2-hourly).
 **Next:** integrator #6 result -> smoke under locks -> push queue to feature/control-mode (batched) -> viewer restart
 from primary + curated review links; W3-ZN successor; EE F1-F4 fix agent; P27-X gap agent; integrate W3 wave + W1-1.
+
+## 2026-12-25 23:00 UTC: burst4, W3 syntax passes, EE fix agent
+
+- **burst4** (`build/scratch/ctl-integrated/burst4.sh`, marker `burst4.DONE`): the lane was saturated, so the
+  integration critical path runs as one full-core burst with the K A/B paused (447/600) and the horizon resume #3
+  relaunched after K. Queued lane copies were killed (agents told).
+  - W3 syntax passes in 36 s: W3-ZN 0 failed, W3-CC 0 failed, W3-X 1 failed (test helper name clash, fixed 30088b93c,
+    re-check passed in syn2).
+  - Integrator #6's b4 chain at af0d607cb: build rc=0; units 5841/5842 (only test_ctl_w1_9.cpp:942 Saprolings).
+  - Probe (40 games, 6 threads) running. FLAG: CEN__Stompy__Cyclone__00 gi=7050 ran >1.5 h vs 444 s in the census
+    (>=12x, Cyclone side); sent to integrator #6 to root-cause.
+- **Second wave all syntax-clean:** wip/w3-cc 323e575f5, wip/w3-zn 280f758c6, wip/w3-x 30088b93c. W3-ZN agent handed
+  off (321K); its remaining items (Stone Brain decklist-names test, first compile, LDF tests, E43 duel A/B) fold into
+  the next integrator, which merges W3-CC / W3-ZN / W3-X / W1-1 onto the combined branch after #6 lands. W3-X's two new
+  restrictions (combat convoke bodies, Frantic-after-cast) must ship OFF behind EnvOn (questions doc R-8).
+- **EE root-cause final** (wip/ee-census-losses 95b6c1718): 43 structural, 5 defect-decisive, 4 grey of 52 losses;
+  ceiling about Stompy 3/20, Merfolk 9/20. **EE fix agent** launched for F1/F3/F2/F9/F4/F4b on `wip/ee-fix` off
+  af0d607cb (worktree `.claude/worktrees/ee-fix`; first build via burst_build_v2 tag eefix1); it writes the held-out
+  A/B manifest under `build/scratch/ee-fix/ab/` for the parent to run.
+- **Fix-b successor** at 247K: hands off to `logs/duel/sweep2-fixb-handoff.md` after its N3 build + Hexcatcher repro.
+- Waiters: burst4 bovrwebze, K bxm1ajuar, CI bstrplwws, watch bi2b0yg8v. Cron b48c240f (session-only).

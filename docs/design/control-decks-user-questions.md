@@ -1104,6 +1104,19 @@ handoff-3).** Each item is disclosed in the card's oracle bracket note. "Owner" 
 
 ---
 
+**R-8. W3-X's provider defaults (`wip/w3-x` 30088b93c; written, syntax-checked, not yet built).** Two are new
+restrictions, so they ship **default OFF behind an EnvOn flag** (or become an ORDER) until a duel A/B is in; the
+adoption question comes back to you with numbers then. Nothing to answer now.
+- Convoke / improvise during combat: only non-creature bodies pay (tapping a creature removes a blocker). Restriction.
+- Frantic Search right after an opponent's cast: offered only while a counter is in hand. Restriction.
+- Not restrictions (default ON): the opponent X-draw "library + 1" kill option beside the goldfish's lethal X (adds an
+  option with duel timing); Sprout Swarm's buyback loop offered as one object beside the single casts.
+
+**R-9. W3-CC's defaults (`wip/w3-cc` 323e575f5; syntax-checked).** Information only:
+- A human choosing what to exchange (Confusion) gets the generic `duel_res_choice` frame until a dedicated one exists.
+- Existing steals (Archmage's Charm, Kiora, Bolas, Captivating Vampire, Expropriate) now play differently in duels; this
+  is a play change validated by the E44 duel A/B. (W3-CC Q1, the DefenderLeaf exchange scoring, is in the Top 10.)
+
 ## Duel small set (EE, Stompy, Merfolk, Cyclone, Midrange Burn); levers on `wip/duel-stage3-stack` a7036f467
 
 **D-1. `MTG_DUEL_LIFE_TIE` default (EE against life-pressure opponents).**
