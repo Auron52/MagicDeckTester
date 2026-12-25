@@ -308,6 +308,26 @@ TEST_CASE("P1a fizzle: a gone or illegal target -> the spell does not resolve (n
     });
 }
 
+TEST_CASE("P9 wiring: Pillage's \"It can't be regenerated\" ignores a regeneration shield; Smash's destroy does not")
+{
+    // P9's shield is live, so the flag that was inert before it (destroy_target_no_regenerate) must now be read.
+    GameState s = P1Board();
+    P1Put(s, "Sol Ring", 100050, 1);
+    REQUIRE(GrantRegenShield(s, 100050));
+    {
+        GameState g = s;
+        CHECK(ResolveDestroyTarget(g, 0, P1Def("Smash"), Pin(100050)));
+        REQUIRE(P1Find(g, 100050) != nullptr);              // regenerated: the shield was used ...
+        CHECK(P1Find(g, 100050)->RegenShields() == 0);
+        CHECK(P1Find(g, 100050)->tapped);                   // ... and it is tapped (CR 701.15b)
+    }
+    {
+        GameState g = s;
+        CHECK(ResolveDestroyTarget(g, 0, P1Def("Pillage"), Pin(100050)));
+        CHECK(P1Find(g, 100050) == nullptr);                // CR 701.15c: no shield is used
+    }
+}
+
 TEST_CASE("P1a Shattering Pulse: the buyback cast returns the card on resolution; a fizzled buyback goes to the graveyard")
 {
     GameState s = P1Board();

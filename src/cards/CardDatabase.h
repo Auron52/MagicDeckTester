@@ -6266,8 +6266,8 @@ struct CardParams
     //     controller" (Molten Rain; LKI of the target).
     //   destroy_target_damage_controller_gy_lands: "then ~ deals damage to that land's controller equal to the number
     //     of land cards in that player's graveyard" (Roiling Terrain; counted after the destroy).
-    //   destroy_target_no_regenerate: "It can't be regenerated." (Pillage). INERT until the regeneration shield (P9)
-    //     exists: the engine has no out-of-combat regeneration; P9's destroy chokepoint reads this flag.
+    //   destroy_target_no_regenerate: "It can't be regenerated." (Pillage). Read by ResolveDestroyTargetSpec as
+    //     DestroyRemoveTogether's may_regenerate = false (P9 wired, CR 701.15c).
     std::uint8_t             destroy_target_type_mask = 0;
     bool                     destroy_target_nonland_permanent = false;
     int                      destroy_target_max_mv = -1;
