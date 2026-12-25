@@ -9957,6 +9957,23 @@ int DecisionProvider::DestroyTargetPick(const GameState& s, int controller, cons
     return -1;
 }
 
+// W1-9 (S-DESTROY-N): the root's target-set restriction (the contract is in DecisionProvider.h).
+void DecisionProvider::DestroyTargetSetOptions(const GameState& s, int controller, const CardDefinition& def,
+                                               std::vector<std::vector<int>>& sets) const
+{
+    (void)def;
+    if (HumanPlayActive() || DecisionUnpruned(UnprunedGate::CounterDestroy)) { return; }
+    auto own = [&](int bi)
+    {
+        return bi < 0 || bi >= static_cast<int>(s.battlefield.size())
+            || s.battlefield[static_cast<std::size_t>(bi)].controller_index == controller;
+    };
+    // The USER's S13 own-target prune, at the set level: a set holding one of our own permanents is withdrawn.
+    sets.erase(std::remove_if(sets.begin(), sets.end(),
+                              [&](const std::vector<int>& set) { return std::any_of(set.begin(), set.end(), own); }),
+               sets.end());
+}
+
 bool DecisionProvider::OffersOilVigilanceMenace(const GameState& s, const CardDefinition& src) const
 {
     (void)s; (void)src;

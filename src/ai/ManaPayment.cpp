@@ -5241,6 +5241,15 @@ static ManaCost EffectiveSpellCostImpl(const CardDefinition& def, const GameStat
     {
         reduce_generic(cost, state.noncombat_damage_received_this_turn[1 - caster]);
     }
+    // W1-9 UNDAUNTED (Curtains' Call; CR 702.125a): "This spell costs {1} less to cast for each opponent." EACH opponent
+    // (not "beyond the first"): gamesetup::OpponentHeads() -- 1 in goldfish and in the duel (either caster), 2 in 2HG.
+    // A self-reduction of the spell, constant within a game, so it needs no deck stamp and no same-turn credit; it
+    // shares the one floor with every reducer above (CR 601.2f: max(0, max(0, g - a) - b) == max(0, g - a - b)).
+    // false for every card before W1-9 -> byte-identical.
+    if (def.params.undaunted)
+    {
+        reduce_generic(cost, gamesetup::OpponentHeads());
+    }
     // Hinata's per-target cost reduction (fixed-cost spells; {X} spells apply it at the X-cost
     // sites where the whole generic, incl. X, is known -- CastSpellFromHand / apply_one).
     if (caster_active && !def.card.m_mana_cost.has_x)

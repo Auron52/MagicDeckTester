@@ -58,6 +58,10 @@ MODELED_ELSEWHERE_KEYWORDS = {
     # to our creatures, and the passive opponent never controls a creature to fight. This
     # strip is about the TAG being categorically wrong, NOT a sign-off on that ability.
     "enrage", "imprint", "council's dilemma",
+    # W1-9: undaunted (Curtains' Call) and improvise (Whir of Invention) are keyword abilities modelled STRUCTURALLY by
+    # the `undaunted` / `improvise` params (a self cost reduction; a cast-time artifact tap set), not keyword tags --
+    # the loader has no tag for either. Neither is a combat/evasion keyword, so stripping them cannot mask a missing one.
+    "undaunted", "improvise",
     # Keyword ACTIONS -- what an ability DOES, never an innate property of a permanent
     # (CR 701). `scry` and `surveil` are the same class and already sit in the bucket
     # below for historical reasons.

@@ -12,12 +12,16 @@
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/EffectHandler.h"
+#include "core/GameEngine.h"
+#include "core/GameSetup.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
 #include "mtg_test_seam.h"
 
 #include <algorithm>
+#include <functional>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -133,6 +137,63 @@ std::vector<Action> CastsOfW19(const std::vector<Action>& acts, const std::strin
     { if (a.kind == kind && a.card_name.str() == name) { out.push_back(a); } }
     return out;
 }
+
+// Both apply worlds for one plan (the P1a shape): the rollout's ApplyPlan and the executor's TakeTurn.
+struct W19Worlds
+{
+    AIEngine   eng{ MulliganProfile::DefaultProfile(), 3, 20 };
+    GameEngine ge{ eng };
+    GameState  roll;
+    GameState  exec;
+    void Run(const GameState& s, const TurnSolver::Plan& plan)
+    {
+        roll = s;
+        TurnSolver::ApplyPlan(roll, plan, true);
+        MtgTestSeam::CommitPhasePlan(eng, plan, true);
+        exec = s;
+        eng.TakeTurn(exec, true, [this](GameState& st) { MtgTestSeam::GeResolveStack(ge, st); });
+    }
+    void Check(const std::function<void(const GameState&)>& f) const
+    {
+        for (const GameState* g : { &roll, &exec })
+        {
+            INFO("world: " << std::string(g == &roll ? "rollout (ApplyPlan)" : "executor (AIEngine::TakeTurn)"));
+            f(*g);
+        }
+    }
+};
+
+// The single-cast plans of `name` and their tutor_target pins.
+std::set<std::string> PinsOfW19(const std::vector<TurnSolver::Plan>& plans, const std::string& name)
+{
+    std::set<std::string> out;
+    for (const TurnSolver::Plan& p : plans)
+    {
+        if (p.actions.size() != 1 || p.actions.front().kind != Action::Kind::CastFromHand
+            || p.actions.front().card_name.str() != name) { continue; }
+        out.insert(p.actions.front().tutor_target.str());
+    }
+    return out;
+}
+
+std::optional<TurnSolver::Plan> PlanWithPinW19(const std::vector<TurnSolver::Plan>& plans, const std::string& name,
+                                               const std::string& pin)
+{
+    for (const TurnSolver::Plan& p : plans)
+    {
+        if (p.actions.size() != 1 || p.actions.front().card_name.str() != name
+            || p.actions.front().tutor_target.str() != pin) { continue; }
+        return p;
+    }
+    return std::nullopt;
+}
+
+struct ScopedHeadsW19
+{
+    int saved;
+    explicit ScopedHeadsW19(int n) : saved(gamesetup::t_setup.opponent_heads) { gamesetup::t_setup.opponent_heads = n; }
+    ~ScopedHeadsW19() { gamesetup::t_setup.opponent_heads = saved; }
+};
 
 }  // namespace
 
@@ -271,4 +332,128 @@ TEST_CASE("W1-9 Waterlogged Teachings: the MDFC back is a tapped U/B land; the h
     CHECK(c.generic == 1);             // {3} - {2}
     CHECK(c.hybrid_count == 1);        // the {U/B} pip is never absorbed
     CHECK(c.ManaValue() == 2);
+}
+
+// ================================================================================================================
+// Curtains' Call: S-UNDAUNTED + S-DESTROY-N
+// ================================================================================================================
+
+TEST_CASE("W1-9 Curtains' Call undaunted: {1} less per opponent ({4}{B} 1v1, {3}{B} 2HG), stacks with Semblance Anvil")
+{
+    const CardDefinition& cc = DefW19("Curtains' Call");
+    CHECK(cc.params.undaunted);
+    CHECK(cc.params.destroy_target_count == 2);
+    CHECK((cc.params.destroy_target_type_mask & kDestroyTypeCreature) != 0);
+    GameState s = BaseW19();
+    {
+        const ManaCost c = EffectiveSpellCost(cc, s);
+        CHECK(c.generic == 4);          // "for EACH opponent": one opponent -> {1} less (not "beyond the first")
+        CHECK(c.black == 1);
+        CHECK(EffectiveSpellCostFor(cc, s, 1).generic == 4);   // the duel: either caster has one opponent
+    }
+    {
+        ScopedHeadsW19 heads(2);
+        CHECK(EffectiveSpellCost(cc, s).generic == 3);          // 2HG: two opponents
+    }
+    Permanent& anvil = PutW19(s, "Semblance Anvil", 10);
+    anvil.lens_imprinted_land = DefW19("Lightning Bolt").card.m_name;
+    CHECK(EffectiveSpellCost(cc, s).generic == 2);              // {5} - 1 - 2, one floor
+    PutW19(s, "Semblance Anvil", 11).lens_imprinted_land = DefW19("Lightning Bolt").card.m_name;
+    CHECK(EffectiveSpellCost(cc, s).generic == 0);              // {5} - 1 - 4, floored
+    CHECK(EffectiveSpellCost(cc, s).black == 1);                // the coloured pip is never reduced
+    // Byte-identity guard: no other card carries the self-reduction.
+    CHECK_FALSE(DefW19("Smash").params.undaunted);
+    CHECK(DefW19("Smash").params.destroy_target_count == 1);
+}
+
+TEST_CASE("W1-9 Curtains' Call legality: creatures (an animated land too), two DISTINCT targets, no single-creature cast")
+{
+    const CardDefinition& cc = DefW19("Curtains' Call");
+    const DestroyTargetSpec spec = DestroyTargetSpecOf(cc.params);
+    CHECK(spec.n_max == 2);
+    CHECK(spec.Exact());
+    GameState s = BaseW19();
+    PutW19(s, "Goblin Guide", 100050, 1);
+    Permanent& land = PutW19(s, "Mountain", 100051, 1);
+    CHECK(DestroyTargetLegal(s, 0, s.battlefield[0], spec, cc.card.m_color_mask));
+    CHECK_FALSE(DestroyTargetLegal(s, 0, land, spec, cc.card.m_color_mask));
+    // One creature on the whole battlefield: no legal SET, so no cast at any budget (CR 601.2c).
+    CHECK(DestroyTargetLegalSets(s, 0, spec, cc.card.m_color_mask).empty());
+    BfW19(s, 100051)->is_animated = true;                       // an animated land is a creature target
+    CHECK(DestroyTargetLegal(s, 0, *BfW19(s, 100051), spec, cc.card.m_color_mask));
+    CHECK(DestroyTargetLegalSets(s, 0, spec, cc.card.m_color_mask).size() == 1);
+    // Smash's spec is untouched (n_max 1: the pair builder emits nothing for it).
+    CHECK(DestroyTargetLegalSets(s, 0, DestroyTargetSpecOf(DefW19("Smash").params), 0u).empty());
+}
+
+TEST_CASE("W1-9 Curtains' Call: one searched variant per full target SET (identical creatures fold); S13 at set level")
+{
+    GameState s = BaseW19();
+    for (int k = 0; k < 5; ++k) { PutW19(s, "Swamp", 20 + k); }
+    PutW19(s, "Goblin Guide", 100050, 1);       // two identical opposing Goblin Guides: one identity class
+    PutW19(s, "Goblin Guide", 100051, 1);
+    PutW19(s, "Keldon Marauders", 100052, 1);
+    PutW19(s, "Llanowar Elves", 60, 0);         // ours
+    s.players[0].hand.push_back(CardW19("Curtains' Call", 41));
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+    const std::set<std::string> pins = PinsOfW19(plans, "Curtains' Call");
+    std::set<std::string> want{ DestroyUpToArtEnchPin({ 100050, 100051 }), DestroyUpToArtEnchPin({ 100050, 100052 }) };
+    if (DecisionUnpruned(UnprunedGate::CounterDestroy))
+    {
+        want.insert(DestroyUpToArtEnchPin({ 100050, 60 }));
+        want.insert(DestroyUpToArtEnchPin({ 100052, 60 }));
+    }
+    // Either class order is legal (the provider orders classes); compare as sets of target sets.
+    auto norm = [](const std::set<std::string>& in)
+    {
+        std::set<std::set<int>> out;
+        for (const std::string& p : in)
+        {
+            std::vector<int> nums;
+            if (DestroyUpToArtEnchPinTargets(p, nums)) { out.insert(std::set<int>(nums.begin(), nums.end())); }
+            else { out.insert(std::set<int>{ -1 }); }
+        }
+        return out;
+    };
+    CHECK(norm(pins) == norm(want));
+    CHECK(pins.count("") == 0);                 // never an unpinned cast in the decision space
+}
+
+TEST_CASE("W1-9 Curtains' Call resolution: both targets destroyed together in both worlds; CR 608.2b per target")
+{
+    GameState s = BaseW19();
+    for (int k = 0; k < 5; ++k) { PutW19(s, "Swamp", 20 + k); }
+    PutW19(s, "Goblin Guide", 100050, 1);
+    PutW19(s, "Keldon Marauders", 100052, 1);
+    s.players[0].hand.push_back(CardW19("Curtains' Call", 41));
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+    std::optional<TurnSolver::Plan> hit = PlanWithPinW19(plans, "Curtains' Call", DestroyUpToArtEnchPin({ 100050, 100052 }));
+    if (!hit) { hit = PlanWithPinW19(plans, "Curtains' Call", DestroyUpToArtEnchPin({ 100052, 100050 })); }
+    REQUIRE(hit.has_value());
+    W19Worlds w;
+    w.Run(s, *hit);
+    w.Check([](const GameState& g) {
+        CHECK(std::none_of(g.battlefield.begin(), g.battlefield.end(),
+                           [](const Permanent& p) { return p.controller_index == 1; }));
+        CHECK(InZoneW19(g.players[1].graveyard, 100050));
+        CHECK(InZoneW19(g.players[1].graveyard, 100052));
+        CHECK(InZoneW19(g.players[0].graveyard, 41));
+    });
+
+    // CR 608.2b, direct: one target gone -> the other is still destroyed (the spell resolved); both gone -> it does not.
+    const CardDefinition& cc = DefW19("Curtains' Call");
+    {
+        GameState g = s;
+        g.battlefield.erase(std::remove_if(g.battlefield.begin(), g.battlefield.end(),
+                                           [](const Permanent& p) { return p.card.m_number == 100050; }),
+                            g.battlefield.end());
+        CHECK(ResolveDestroyTarget(g, 0, cc, DestroyUpToArtEnchPin({ 100050, 100052 })));
+        CHECK(BfW19(g, 100052) == nullptr);
+    }
+    {
+        GameState g = s;
+        CHECK_FALSE(ResolveDestroyTarget(g, 0, cc, DestroyUpToArtEnchPin({ 424242, 434343 })));
+        CHECK(BfW19(g, 100050) != nullptr);
+        CHECK(BfW19(g, 100052) != nullptr);
+    }
 }

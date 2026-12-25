@@ -63578,6 +63578,23 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             { d = CardDatabase::Instance().Lookup(d->params.adventure_face_name); }   // the face resolves (CR 715.3)
             if (d == nullptr || !HasExactDestroyTarget(d->params)) { continue; }
             if (!a.remand_by.empty() && a.remand_chain_by.empty() && !d->params.cant_be_countered) { continue; }
+            // W1-9 (S-DESTROY-N): an exact MULTI-target spec (Curtains' Call) fans its admitted target SETS
+            // ("FV<a>,<b>", DestroyTargetSearchPins); beyond the horizon it stays unpinned (the resolver takes the
+            // front admitted set) and is dropped when none is admitted. Every n_max-1 spec takes the block below.
+            if (DestroyTargetSpecOf(d->params).n_max >= 2)
+            {
+                const std::vector<std::string> spins = DestroyTargetSearchPins(state, me, *d);
+                if (spins.empty()) { td_drop.push_back(i); continue; }
+                if (!td_space) { continue; }
+                a.tutor_target = spins.front();
+                for (std::size_t k = 1; k < spins.size(); ++k)
+                {
+                    Action v = actions[i];   // copy BEFORE push_back (reallocation); `a` is not used after this
+                    v.tutor_target = spins[k];
+                    actions.push_back(std::move(v));
+                }
+                continue;
+            }
             const std::vector<int> reps = DestroyTargetSearchReps(state, me, *d);
             if (!td_space)
             {

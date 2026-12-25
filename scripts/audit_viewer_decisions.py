@@ -793,6 +793,9 @@ MANIFEST = {
     # pin), every class in human play's main_phase menu (a flashback cast likewise, labelled "(destroy ...)").
     "destroy_target_types":             ("main_phase", truthy),
     "destroy_target_nonland_permanent": ("main_phase", truthy),
+    # W1-9 Curtains' Call: the exact target count (2) -- one cast variant per legal target SET ("FV<a>,<b>"), every set
+    # in human play's main_phase menu.
+    "destroy_target_count":             ("main_phase", lambda v: isinstance(v, int) and v > 1),
     # P2 destroy all (Wrath of God, Day of Judgment, Jokulhaups, Ruination; 2026-12-24): untargeted, no mode, no 'may'.
     # The only choice beyond whether/when to cast is the PRE-FLOAT (tap the doomed mana sources first or not): two cast
     # variants (tutor_target "DF" / "DN") in human play's main_phase menu, offered when a source of ours would die.
@@ -1407,6 +1410,7 @@ INERT_PARAMS = {
     "destroy_then_draw": "Smash -- the mandatory 'Draw a card' on resolution, no choice",
     "destroy_target_nonbasic_damage_controller": "Molten Rain -- the mandatory 2 damage to a nonbasic land's controller, no choice",
     "destroy_target_damage_controller_gy_lands": "Roiling Terrain -- the mandatory damage to the land's controller, fixed by its graveyard, no choice",
+    "undaunted": "Curtains' Call -- a static self cost reduction ({1} less per opponent, gamesetup::OpponentHeads()), no choice",
     "destroy_target_no_regenerate": "Pillage -- 'It can't be regenerated', a rules property (inert until the P9 regeneration shield), no choice",
     "tap_sac_destroy_land_nonbasic_only": "Wasteland -- 'nonbasic', a legality filter on tap_sac_destroy_land's searched target (main_phase), no choice of its own",
     "kicker_is_buyback": "Shattering Pulse -- marks the kicker face as a buyback (the card returns to hand on resolution); WHETHER to pay it is kicker_cost's main_phase variant, no choice of its own",

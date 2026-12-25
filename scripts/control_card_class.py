@@ -120,6 +120,9 @@ PARAM_RULES = [
      "destroy target land (typed destroy)"),
     (r"^destroy_target_nonland_permanent$", TRUTHY, "removal", "", "primary",
      "destroy target nonland permanent (typed destroy)"),
+    # W1-9 (2026-12-25): "destroy two target creatures" (Curtains' Call; destroy_target_count 2).
+    (r"^destroy_target_types$", lambda v: isinstance(v, list) and "Creature" in v, "removal", "", "primary",
+     "destroy target creature(s) (typed destroy)"),
     (r"^bounce_opponent_nonland_permanent$|^etb_bounce_nonland$|^cast_trigger_bounce_nonland$",
      TRUTHY, "removal", "bounce", "trigger", "return a nonland permanent to hand"),
     (r"^bounce_target_permanent$|^bounce_target_creatures$", TRUTHY, "removal", "bounce", "primary",

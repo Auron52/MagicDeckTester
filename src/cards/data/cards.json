@@ -22927,6 +22927,24 @@
    }
   },
   {
+   "name": "Curtains' Call",
+   "mana_cost": "{5}{B}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Undaunted (This spell costs {1} less to cast for each opponent.)\nDestroy two target creatures. [W1-9. P1a TYPED DESTROY-TARGET ROUTE with an EXACT count of two (destroy_target_types [Creature] + destroy_target_count 2): exactly two DISTINCT targets, both required (CR 601.2c / 115.3: fewer than two legal creatures -> not castable), either side, read off each permanent's CURRENT characteristics (an animated permanent counts); shroud, an opponent's hexproof and protection from black respected (DestroyTargetLegal). The target SET is a SEARCHED cast axis (DestroyTargetLegalSets: two members of one identity class, or one of each of two classes -- identical creatures fold; pinned 'FV<a>,<b>'); the provider restricts / orders only (the USER's S13 own-target prune at the set level: no set holding our own creature is offered, except as the own filler below; human play is offered every set). OWN FILLER (Q-B5-13 default): with only one opposing creature the spell is castable only by also targeting one of ours, so for an exact multi-target spec the prune admits sets of one opposing creature plus one of ours (which one is still searched, cheapest first). CR 608.2b: each target is re-checked on resolution; an illegal one is unaffected and the legal ones are destroyed together; none legal -> the spell does not resolve. Indestructible creatures stay. UNDAUNTED (undaunted): {1} less generic for EACH opponent (CR 702.125a; gamesetup::OpponentHeads(): {4}{B} in goldfish and the duel, {3}{B} in 2HG), inside the one reducer walk with Semblance Anvil, floored once (CR 601.2f): {2}{B} under one Anvil imprinting an instant, {B} under two. Instant speed: own main phases (goldfish: a faithful dead card, the passive opponent has no creatures; main 2 = the passive opponent's end step). [PARTIAL (duel): cast on our own turn only; the other side's combat and end step wait on the off-turn instant-removal window (W3), as Shattering Pulse and Go for the Throat do.] Keyword tag 'Undaunted' omitted: the engine has no such tag; the mechanic is the param.]",
+   "template": "custom",
+   "parameters": {
+    "destroy_target_types": [
+     "Creature"
+    ],
+    "destroy_target_count": 2,
+    "undaunted": true
+   }
+  },
+  {
    "name": "Embereth Shieldbreaker",
    "mana_cost": "{1}{R}",
    "types": [

@@ -44,6 +44,10 @@ constexpr std::uint8_t kDestroyTypeLand        = 1u << 2;
 // P1b: "target planeswalker" (Sword of Sinew and Steel's trigger; DestroyTargetSpec::type_mask only -- no cards.json
 // destroy_target_types spelling: no P1 spell names it).
 constexpr std::uint8_t kDestroyTypePlaneswalker = 1u << 3;
+// W1-9 (S-DESTROY-N, Curtains' Call "Destroy two target creatures"): "target creature", read on the permanent's CURRENT
+// characteristics (an animated land, an Opalescence enchantment, a Karn-animated artifact count). cards.json spelling
+// "Creature" in destroy_target_types; no card before W1-9 names it, so every existing mask is unchanged.
+constexpr std::uint8_t kDestroyTypeCreature     = 1u << 4;
 
 // Parameters extracted from a card's JSON definition, forwarded to the template handler.
 struct CardParams
@@ -6276,6 +6280,16 @@ struct CardParams
     int                      destroy_target_nonbasic_damage_controller = 0;
     bool                     destroy_target_damage_controller_gy_lands = false;
     bool                     destroy_target_no_regenerate = false;
+    // W1-9 (S-DESTROY-N): "Destroy TWO target creatures" (Curtains' Call) -- the EXACT target count of a
+    // destroy_target_types spec (DestroyTargetSpecOf's n_max; 1 = every P1a spell). Exactly N DISTINCT targets, all
+    // required (CR 601.2c / 115.3: fewer legal targets -> not castable). The target SET is a searched cast axis
+    // (DestroyTargetSetOptions, pinned "FV<a>,<b>"), each target re-checked on resolution (CR 608.2b). The loader
+    // admits 1..2 (the set options enumerate pairs) and refuses it with the same-name sweep.
+    int                      destroy_target_count = 1;
+    // W1-9 (S-UNDAUNTED, CR 702.125a): "This spell costs {1} less to cast for EACH opponent" (Curtains' Call) -- one more
+    // generic self-reduction in EffectiveSpellCostImpl, gamesetup::OpponentHeads() (1 in goldfish and the duel, 2 in
+    // 2HG), floored once with every other reducer (CR 601.2f).
+    bool                     undaunted = false;
     // P1a: MANA BUYBACK (CR 702.27; Shattering Pulse "Buyback {3}"). Modelled on the KICKER face trick: the card sets
     // kicker_cost = the buyback cost (an OPTIONAL ADDITIONAL cost, exactly kicker's cost shape, CR 601.2b) plus this
     // flag; the synthesized "<name> (Kicked)" face is the bought-back cast. Only a RESOLVING bought-back spell goes to
