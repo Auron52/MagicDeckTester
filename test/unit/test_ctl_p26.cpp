@@ -20,6 +20,7 @@
 #include "mtg_test_seam.h"
 #include "ai/AIEngine.h"
 #include "ai/DecisionProviders.h"
+#include "ai/HeuristicArm.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/GameEngine.h"
@@ -480,4 +481,24 @@ TEST_CASE("P26 E57: the discard self target is offered only when a madness card 
     GameState none = BaseP26();
     none.players[0].hand.push_back(CardP26("Swamp", 901));
     CHECK_FALSE(ResolveProvider(none).OffersDiscardSelfTarget(none, DefP26("Thoughtseize")));
+}
+
+TEST_CASE("P26 the boundary fan crosses both Surveillance options (draw first) at the opponent's upkeep")
+{
+    struct Arm
+    {
+        Arm() { heurarm::t_arm[heurarm::DOTH_AXIS] = 1; }
+        ~Arm() { heurarm::t_arm[heurarm::DOTH_AXIS] = -1; }
+    } on;
+    GameState board = BaseP26();
+    board.deck_has_sac_tutor = true;
+    CurseP26(board, "Curse of Surveillance", 800, 1);
+    const std::vector<int> pins = TurnSolver::DothBoundaryPinsForTest(board);
+    REQUIRE(pins.size() == 2);
+    for (std::size_t i = 0; i < pins.size(); ++i)
+    {
+        REQUIRE(pins[i] >= 0);
+        CHECK(DothPinCover(pins[i]) == 1);
+        CHECK(DothPinRank(pins[i], 0) == static_cast<int>(i));
+    }
 }
