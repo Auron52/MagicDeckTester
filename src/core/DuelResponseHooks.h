@@ -131,10 +131,8 @@ struct PrioritySite
     // chain is over (nothing taken, the copy countered, or the active side already decided its copy-back in the window).
     int chain_next = -1;
 };
-// W3-TRIG: the bit of an S1 point kind in a side's trigger-window mask (RespCtx::trig_mask; opresp::TriggerWindowKinds).
-// The same value as W3-R3's duelresp::KindBit (DuelResponse.h): the integrator keeps one of the two.
-constexpr unsigned TrigKindBit(PrioritySite::Kind k) { return 1u << static_cast<unsigned>(k); }
-constexpr unsigned kTrigKindsMask = TrigKindBit(PrioritySite::Kind::CastTrigger) | TrigKindBit(PrioritySite::Kind::InlineTrigger);
+// (W3-TRIG's TrigKindBit / kTrigKindsMask lived here; the W3 pre-merge kept W3-R3's duelresp::KindBit, DuelResponse.h,
+// and moved the mask beside it as duelresp::kTrigKindsMask.)
 
 // THE PENDING AFTER-RESOLVE (WP10e; EtbTrigger): `fn` runs on whatever state resolves the spell `spell_num` next on this
 // thread (GameEngine::ResolveStack, right after EffectHandler::Resolve), then is cleared. Set by the engine from

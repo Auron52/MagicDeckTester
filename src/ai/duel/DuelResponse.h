@@ -350,6 +350,10 @@ struct ExchangeCtx
 };
 // W3-R3 (C9, 3.9): the bit of an S1 priority-point kind for Responder::DuelExchangeKinds.
 constexpr unsigned KindBit(duelhook::PrioritySite::Kind k) { return 1u << static_cast<unsigned>(k); }
+// W3-TRIG: the S1 trigger-point kinds of a side's trigger-window mask (RespCtx::trig_mask; opresp::TriggerWindowKinds).
+// (TRIG wrote its own duelhook::TrigKindBit, the same value; the W3 pre-merge kept this KindBit.)
+constexpr unsigned kTrigKindsMask = KindBit(duelhook::PrioritySite::Kind::CastTrigger)
+                                  | KindBit(duelhook::PrioritySite::Kind::InlineTrigger);
 
 // The menu interface, mixed into every duel provider by DuelBase (ai/duel/DuelBase.h); the driver reaches it with a
 // dynamic_cast of the side's provider. Every default is empty.

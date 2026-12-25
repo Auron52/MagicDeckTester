@@ -258,8 +258,8 @@ TEST_CASE("W3-TRIG trigger windows: closed on the base (no card answers a trigge
     GameState s = Fresh();
     for (int k = 0; k < 6; ++k) { Put(s, "Forest", 50 + k, 0); }
     CHECK(opresp::TriggerWindowKinds(s) == 0u);
-    CHECK(duelhook::TrigKindBit(duelhook::PrioritySite::Kind::CastTrigger) != 0u);
-    CHECK((duelhook::kTrigKindsMask & duelhook::TrigKindBit(duelhook::PrioritySite::Kind::Window)) == 0u);
+    CHECK(duelresp::KindBit(duelhook::PrioritySite::Kind::CastTrigger) != 0u);
+    CHECK((duelresp::kTrigKindsMask & duelresp::KindBit(duelhook::PrioritySite::Kind::Window)) == 0u);
     duelhook::PrioritySite site;
     CHECK_FALSE(site.counterable);
     CHECK_FALSE(site.countered);

@@ -144,7 +144,7 @@ void ExchangeMenu(const duelresp::ExchangeCtx& c, std::vector<duelresp::Option>&
 // W3-TRIG: TRIGGER RESPONSE WINDOWS (duel-stack-priority.md S1 / G2 / G3; duel-control-response-architecture.md 3.9 and
 // C9; integration plan section 6 "Trigger response windows"). Card-driven, for EVERY responder (no provider override
 // needed, the ChainCopyWindows shape), defined in TriggerResponses.inc:
-//   TriggerWindowKinds -- the S1 trigger-point kinds (duelhook::TrigKindBit of PrioritySite::Kind; CastTrigger /
+//   TriggerWindowKinds -- the S1 trigger-point kinds (duelresp::KindBit of PrioritySite::Kind; CastTrigger /
 //                         InlineTrigger) at which this side, from its own state `own` before the active side's turn,
 //                         holds something that answers a trigger. Read beside win_mask into RespCtx::trig_mask (both
 //                         routes; it crosses in the split's brief). 0 on the base: no card of any list answers a

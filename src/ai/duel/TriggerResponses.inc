@@ -18,7 +18,7 @@ namespace opresp
 unsigned TriggerWindowKinds(const GameState& own)
 {
     (void)own;
-    // Light-up hook: OR in duelhook::TrigKindBit(...) for each answering card held (hand, or a battlefield source with
+    // Light-up hook: OR in duelresp::KindBit(...) for each answering card held (hand, or a battlefield source with
     // its activation affordable): e.g. a Sublime Epiphany in hand with {4}{U}{U} available -> CastTrigger | InlineTrigger.
     return 0u;
 }

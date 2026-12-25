@@ -2075,7 +2075,7 @@ private:
             // the in-process route may open an exchange here, so the duel is not comparable: a named GAP, never a
             // silent divergence. (0 on the base: no list answers a trigger.)
             if (RespCtx* rp = t_resp; rp != nullptr && &s == rp->real && !duelhook::TurnOver()
-                && (rp->trig_mask & duelhook::TrigKindBit(site.kind)) != 0) { NoteGap("trigger_window"); }
+                && (rp->trig_mask & duelresp::KindBit(site.kind)) != 0) { NoteGap("trigger_window"); }
             return false;
         }
         LocalPeer& p = *t_emu;
@@ -2452,7 +2452,7 @@ private:
         if (site.kind != duelhook::PrioritySite::Kind::Window)
         {
             // W3-TRIG: as EmuWindow -- an S1 trigger point Y's mask names is a GAP until the wire carries the site.
-            if (&s == &p.x_->st && !duelhook::TurnOver() && (p.brief_.trig_mask & duelhook::TrigKindBit(site.kind)) != 0)
+            if (&s == &p.x_->st && !duelhook::TurnOver() && (p.brief_.trig_mask & duelresp::KindBit(site.kind)) != 0)
             { p.Gap("trigger_window"); }
             return false;
         }

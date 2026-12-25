@@ -308,7 +308,7 @@ struct RespCtx
     // action of its own (opresp::ActiveWindows: a lord Vial put after blockers), read on X's state before its turn. Kept
     // apart from win_mask so Y's menus open exactly where Y's provider named them.
     unsigned x_win_mask = 0;
-    // W3-TRIG: the S1 trigger-point kinds (duelhook::TrigKindBit) at which Y holds an answer to a trigger
+    // W3-TRIG: the S1 trigger-point kinds (duelresp::KindBit) at which Y holds an answer to a trigger
     // (opresp::TriggerWindowKinds, read on Y's state before X's turn beside win_mask). 0 for every list on the base.
     unsigned trig_mask = 0;
     const GameState* owner = nullptr;
