@@ -3666,6 +3666,64 @@ struct Capture
     ForecastTurn* ft = nullptr;
     int combat_dmg = 0;
 };
+// W3-HOLD H1: THE CAST RECORDER (DuelChannel.h ForecastEvent; core/DuelHooks.h t_fc_cast_record). One per forecast game,
+// on the forecast's scratch thread. A MARK (a cast, the turn's combat, its end) closes the interval since the previous
+// mark: the life the other side (player 1 of the forecast state) lost and the nonland permanents that entered the
+// forecast side's battlefield go to the event the interval belongs to (`open`), else to the turn's burn_other.
+struct CastRecorder
+{
+    const GameState* real = nullptr;   // the forecast game's own state: every other state (a search, a rollout) is ignored
+    ForecastTurn* ft = nullptr;
+    int mark_life = 0;
+    std::vector<int> mark_perms;       // the forecast side's nonland permanents (its own numbers) at the last mark
+    int open = -1;                     // the event the current interval belongs to (-1: none)
+    bool after_combat = false;
+};
+thread_local CastRecorder* t_cast_rec = nullptr;
+std::vector<int> NonlandPermsOf(const GameState& s)
+{
+    std::vector<int> out;
+    for (const Permanent& p : s.battlefield) { if (p.controller_index == 0 && !p.card.IsLand()) { out.push_back(p.card.m_number); } }
+    return out;
+}
+// Close the open interval at `s` and start the next one at life `next_life` (the life the interval after this mark
+// starts from: the combat mark passes its life minus the combat damage about to be dealt).
+void RecMark(CastRecorder& r, const GameState& s, int next_life)
+{
+    if (r.ft == nullptr) { return; }
+    const int lost = r.mark_life - s.players[1].life;
+    if (r.open >= 0 && r.open < static_cast<int>(r.ft->events.size()))
+    {
+        ForecastEvent& ev = r.ft->events[static_cast<std::size_t>(r.open)];
+        ev.burn += lost;
+        for (const Permanent& p : s.battlefield)
+        {
+            if (p.controller_index != 0 || p.card.IsLand()) { continue; }
+            if (std::find(r.mark_perms.begin(), r.mark_perms.end(), p.card.m_number) != r.mark_perms.end()) { continue; }
+            ev.produced.push_back(kProjBase + p.card.m_number);
+        }
+    }
+    else { r.ft->burn_other += lost; }
+    r.mark_life = next_life;
+    r.mark_perms = NonlandPermsOf(s);
+}
+void RecordCast(const GameState& s, const StackEntry& e)
+{
+    CastRecorder* r = t_cast_rec;
+    if (r == nullptr || &s != r->real || r->ft == nullptr) { return; }
+    RecMark(*r, s, s.players[1].life);
+    ForecastEvent ev;
+    ev.seq = static_cast<int>(r->ft->events.size());
+    ev.after_combat = r->after_combat;
+    ev.card = e.source;
+    ev.card.m_number = kProjBase + e.source.m_number;
+    ev.x_value = e.chosen_x.value_or(0);
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(e.source);
+    ev.mv = (d != nullptr ? d->card.m_mana_cost.ManaValue() : e.source.m_mana_cost.ManaValue()) + ev.x_value;
+    ev.counterable = d == nullptr || !d->params.cant_be_countered;
+    r->ft->events.push_back(std::move(ev));
+    r->open = static_cast<int>(r->ft->events.size()) - 1;
+}
 ctrlblock::Plan CaptureHook(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus, int declared_n,
                             void* ctx)
 {
@@ -3683,6 +3741,13 @@ ctrlblock::Plan CaptureHook(const GameState& s, const std::vector<int>& atk_idx,
         ResolveCombatDamage(probe, atk_idx, exalted_bonus, /*collect_descs=*/false, declared_n);
         ctrlblock::ForcePlanForTest(nullptr);
         c.combat_dmg += s.players[1].life - probe.players[1].life;
+        // W3-HOLD H1: the combat is a mark; the interval after it starts from the life its damage leaves.
+        if (t_cast_rec != nullptr && &s == t_cast_rec->real)
+        {
+            RecMark(*t_cast_rec, s, probe.players[1].life);
+            t_cast_rec->open = -1;
+            t_cast_rec->after_combat = true;
+        }
     }
     return plan;
 }
@@ -3744,6 +3809,7 @@ static void ClearPrivatePins(GameState& s)
     s.scripted_boundary_dredge.clear();
     s.scripted_prophets_sac.clear();
     s.scripted_combat_reflect.clear();
+    s.scripted_opp_reaction.clear();   // W3-HOLD: the reaction pin (a crossing's, never live between turns)
 }
 
 // One forecast game: `turns` turns of Y from `st` (X's board projected in), its hidden zones determinised with `seed`,
@@ -3829,12 +3895,24 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
     }
     Capture cap;
     ctrlblock::SetDuelBlockHook(&st, &CaptureHook, &cap);
+    // W3-HOLD H1: the cast recorder (read-only), installed for this forecast game only and restored after it.
+    CastRecorder rec;
+    rec.real = &st;
+    CastRecorder* const saved_rec = t_cast_rec;
+    const duelhook::CastRecordFn saved_record = duelhook::t_fc_cast_record;
+    t_cast_rec = &rec;
+    duelhook::t_fc_cast_record = &RecordCast;
     for (int k = 0; k < turns; ++k)
     {
         ForecastTurn ft;
         cap.ft = &ft;
         cap.combat_dmg = 0;
         const int life0 = st.players[1].life;
+        rec.ft = &ft;
+        rec.mark_life = life0;
+        rec.mark_perms = NonlandPermsOf(st);
+        rec.open = -1;
+        rec.after_combat = false;
         fc_turn.store(k);
         const long long hook0 = t_lookahead.hook_calls, atk0 = t_lookahead.calls, kill0 = t_lookahead.kills;
         eng.RunDuelTurn(st);
@@ -3857,13 +3935,31 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
                          t_lookahead.calls - atk0, t_lookahead.kills - kill0, xa.c_str());
         }
         cap.ft = nullptr;
+        RecMark(rec, st, st.players[1].life);   // W3-HOLD H1: the end of the turn closes its last interval
+        rec.ft = nullptr;
         ft.end = Snapshot(st);
         ft.burn = std::max(0, life0 - st.players[1].life - cap.combat_dmg);
+        // W3-HOLD H1 INVARIANT (diagnostic, MTG_DUEL_HOLD_CENSUS): the intervals partition the raw non-combat life loss.
+        // A mismatch means a mark was missed (a combat the capture hook saw on a copy, a cast resolved off ResolveStack).
+        static const bool s_hold_census = EnvOn("MTG_DUEL_HOLD_CENSUS");
+        if (s_hold_census)
+        {
+            int sum = ft.burn_other;
+            for (const ForecastEvent& ev : ft.events) { sum += ev.burn; }
+            const int raw = life0 - st.players[1].life - cap.combat_dmg;
+            if (sum != raw)
+            {
+                std::fprintf(stderr, "[duel-hold] H1 burn partition mismatch: seed=%llu sample=%d turn=%d events=%zu "
+                             "sum=%d raw=%d\n", static_cast<unsigned long long>(seed), sample, k, ft.events.size(), sum, raw);
+            }
+        }
         out.push_back(std::move(ft));
         st.proven_no_win = false;
         if (SideLost(st) || OpponentHasLost(st) || gamework::Abandoned()) { break; }
     }
     ctrlblock::SetDuelBlockHook(nullptr, nullptr, nullptr);
+    t_cast_rec = saved_rec;
+    duelhook::t_fc_cast_record = saved_record;
     if (stats != nullptr) { stats[0] = t_lookahead.hook_calls; stats[1] = t_lookahead.kills; stats[2] = gamework::Used(); }
     t_lookahead = saved_la;
     duelhook::t_opp_combat = saved_opp_combat;

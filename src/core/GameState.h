@@ -2038,6 +2038,15 @@ struct GameState
     // WritePostApplyStatePins, consumed (erased from the front) by dmgrx::CombatDamageDealt in both worlds.
     // Empty on every deck without reflect_armed. Per-turn; FOLDED wherever scripted_prophets_sac is.
     std::vector<int>          scripted_combat_reflect;
+    // W3-HOLD (docs/design/duel-hold-vs-deploy.md 4.3, core/DuelHooks.h): THE OPPONENT-TURN REACTION PIN. Stamped by the
+    // BoundaryFan's `react_` axis on a crossing copy just before the crossing, consumed (cleared) by the duel lookahead hook
+    // at the notional opponent turn it covers, and expired at that crossing's end (SimulateEndAndStartNextTurn, lockstep
+    // twin in GameEngine::RunTurnFrom). Empty = unpinned (the hook plays its playout policy: every point passes). Else
+    // [0] = kOppReactionPinTag, then one rank per reaction point in time order (0 = pass; a point past the end = 0).
+    // FUTURE-DETERMINING while present, so FOLDED (value-gated: only when non-empty) wherever scripted_combat_reflect is.
+    // Empty on every goldfish, control and mulligan state, and on every duel state without an instant-speed reaction.
+    std::vector<int>          scripted_opp_reaction;
+    static constexpr int      kOppReactionPinTag = -7;
     bool                      deck_has_prophets = false;
     // Searched SURTLAND FLINGER victim (Plan::fling_victim_choice): the CARD NUMBER of the
     // creature this turn's first fling sacrifices, -2 = DECLINE ("you may sacrifice"), -1 = the

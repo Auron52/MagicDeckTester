@@ -18,6 +18,7 @@
 
 struct CardDefinition;
 class DecisionProvider;
+namespace duelresp { class Responder; }   // W3-HOLD: LookaheadCfg::responder (ai/duel/DuelResponse.h)
 
 namespace duel
 {
@@ -669,6 +670,29 @@ struct RespSearchResult
 // information only), against our board as it stands: what its public board looks like at each of its combats (pumps
 // included) and at each turn's end, and the non-combat damage it dealt us. Inside our race lookahead, its notional
 // turn k then adds what it developed (new permanents, changed characteristics) and that damage to the projection.
+// W3-HOLD H1 (docs/design/duel-hold-vs-deploy.md 4.1): ONE SPELL the forecast side cast on a forecast turn, recorded at
+// the point it was about to resolve (GameEngine::ResolveStack's AfterCast point, duelhook::t_fc_cast_record), so our
+// lookahead can react to it (H3: a counter strikes it). Public information only: the card was cast, so its face is
+// known. Its two EFFECTS the lookahead represents are attributed by interval: everything between this record and the
+// next MARK (the next cast, the turn's combat damage, the end of the turn) belongs to this spell --
+//   produced -- the projection numbers of the NONLAND permanents that entered the forecast side's battlefield in that
+//               interval (the spell itself, its tokens, what it put);
+//   burn     -- the life WE lost in that interval, combat damage excluded (negative = we gained).
+// A spell with neither is MODEL-INERT: the lookahead does not represent what it did (removal of our permanents, discard,
+// its own card draw), so a counter of it changes nothing the model sees (H3 folds such a counter into pass unless the
+// counter has a rider of its own, e.g. Remand's and Dismiss's draw). Approximation, stated: a permanent or a life change
+// from another source inside the interval (a trigger of something already there) is credited to the spell.
+struct ForecastEvent
+{
+    int seq = 0;                    // its order among the turn's events (0, 1, ...)
+    bool after_combat = false;      // cast after the turn's combat damage (false: before it, or a turn without combat)
+    Card card;                      // its public face; m_number = its projection number (kProjBase + its owner's number)
+    int mv = 0;                     // its mana value, X included
+    int x_value = 0;                // its chosen X (0 = none)
+    bool counterable = true;        // false: "can't be countered" (CardParams::cant_be_countered)
+    std::vector<int> produced;      // projection numbers (above)
+    int burn = 0;                   // (above)
+};
 struct ForecastTurn
 {
     bool had_combat = false;
@@ -676,6 +700,12 @@ struct ForecastTurn
     std::vector<int> attackers;     // the projection numbers that attacked
     PublicView end;                 // its board at the end of its turn
     int burn = 0;                   // life we lost during its turn, combat damage excluded
+    // W3-HOLD H1: its spells, in cast order (above), and the part of the raw life loss no spell's interval holds (its
+    // upkeep, before its first cast; after its combat until its next cast). Unless `burn` was clamped at 0 (a turn in
+    // which we gained more than we lost), burn == burn_other + the sum of events[i].burn. Nothing read these before H2;
+    // with every reaction a pass (H2/H3) the lookahead still reads `burn` alone, so the forecast's lump is unchanged.
+    std::vector<ForecastEvent> events;
+    int burn_other = 0;
 };
 // COUNTERFACTUAL FORECASTS (tenth duel agent, 2026-12-05; the forecast-harm root cause, results section 10). The
 // forecast is made before our turn, so without these its burn and its development are FIXED whatever our turn
@@ -767,6 +797,28 @@ struct LookaheadCfg
     long long hook_calls = 0;          // instrumentation: notional opponent turns this hook ran (attack or not)
     long long kills = 0;               // instrumentation: notional opponent turns that killed us (the hook returned false)
     long long cands = 0;
+    // ---- W3-HOLD (docs/design/duel-hold-vs-deploy.md) -------------------------------------------------------------
+    // H0 CENSUS (instrumentation only, no behaviour): per notional opponent turn, what we HELD into it -- our untapped
+    // lands (summed), the turns in which we held at least one, the turns in which we also held an instant-speed card
+    // our duel provider's response windows name (DuelResponseWindows: AfterCast or EndStep), and the forecast events
+    // the turn had (H1).
+    long long hold_turns = 0;          // notional opponent turns with >= 1 untapped land of ours
+    long long hold_lands = 0;          // the untapped lands of ours, summed over the notional opponent turns
+    long long hold_answer_turns = 0;   // ...of which our response windows (AfterCast / EndStep) were non-empty
+    long long fc_events = 0;           // forecast events (H1) the notional opponent turns walked
+    // H3 CENSUS: reaction points met with a non-empty menu; those decided by a fan pin (searched) and those played by the
+    // playout policy because the turn carried no pin (a rollout, beyond the horizon, or a crossing no fan covered --
+    // the no-greedy invariant's count; see LookaheadOpponentCombat); reactions taken (a non-pass rank applied); events
+    // struck by a taken counter; menus folded by the sound folds (H3, DuelHold.cpp).
+    long long react_points = 0;
+    long long react_pinned = 0;
+    long long react_unpinned = 0;
+    long long react_taken = 0;
+    long long react_struck = 0;
+    long long react_folded = 0;
+    // TEST SEAM (unit tests only): the responder whose menu the reaction points read. Null (every duel thread) = the
+    // calling state's own duel provider (s.m_provider as a duelresp::Responder).
+    const duelresp::Responder* responder = nullptr;
 };
 inline thread_local LookaheadCfg t_lookahead;
 // The hook (core/DuelHooks.h): false iff player 0 lost in the combat.
