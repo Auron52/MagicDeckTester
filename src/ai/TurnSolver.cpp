@@ -25557,6 +25557,100 @@ static bool OrderingPlacesTrickBeforeHandTarget(const std::vector<Action>& acts)
     return false;
 }
 
+// A STRICT REVEAL COST IN A FIXED ORDER (duel Claude-play sweep 2, Merfolk N1). Silvergill Adept's "reveal a Merfolk
+// card from your hand or pay {3}" is two cast variants: the plain cast REVEALS (CardParams::reveal_subtype_or_pay; the
+// cast is refused when no other card of the subtype is in hand -- CanRevealAdditionalCost, both worlds) and the kicked
+// face PAYS {3} (it clears the reveal). Emission checks the reveal against the PRE-PLAN hand, so with hand = {Master of
+// the Pearl Trident, Adept} the plain Adept is offered, and the human menu's full-order expansion then offered
+// "Master, Adept": Master leaves the hand first, nothing is left to reveal, the Adept is refused -- an order that can
+// never be played as declared. RevealStrandedCasts names the casts of `acts`, walked IN ITS ORDER from the hand, that
+// find no other card of their subtype left at their position. It is CONSERVATIVE: a cast is named only when nothing
+// before it in the order can put a card into the hand (an ETB draw or dig, an enter-as-copy that may copy a drawer, a
+// non-creature cast, any activation), since a card drawn mid-plan may be the Merfolk the reveal needs.
+static bool RevealOrderMayRefillHand(const Action& a)
+{
+    if (a.kind == Action::Kind::Suspend || a.kind == Action::Kind::Channel || a.kind == Action::Kind::PlayLand
+        || a.kind == Action::Kind::SacForMana) { return false; }
+    if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::ActivateVial) { return true; }
+    const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+    if (d == nullptr || !d->card.IsCreature()) { return true; }
+    return d->params.etb_self_draw > 0 || d->params.etb_dig_count > 0
+        || d->params.enter_as_copy_of_creature || d->params.enter_as_copy_of_entrant;
+}
+static const std::string& StrictRevealSubtype(const Action& a)
+{
+    static const std::string kNone;
+    if (a.kind != Action::Kind::CastFromHand || a.kicked) { return kNone; }
+    const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+    return d != nullptr ? d->params.reveal_subtype_or_pay : kNone;
+}
+void TurnSolver::RevealStrandedCasts(const GameState& state, const std::vector<Action>& acts, std::vector<int>& out)
+{
+    out.clear();
+    if (std::none_of(acts.begin(), acts.end(), [](const Action& a) { return !StrictRevealSubtype(a).empty(); }))
+    { return; }
+    struct HandCard { InternedName name; const CardDefinition* def; };
+    std::vector<HandCard> hand;
+    for (const Card& c : state.ActivePlayer().hand)
+    {
+        if (c.m_is_staged) { continue; }
+        hand.push_back({ c.m_name, CardDatabase::Instance().LookupCached(c) });
+    }
+    auto remove_one = [&hand](const InternedName& n)
+    {
+        for (std::size_t i = 0; i < hand.size(); ++i)
+        { if (hand[i].name == n) { hand.erase(hand.begin() + static_cast<long>(i)); return; } }
+    };
+    // Suspend / channel exits leave the hand before every cast (the pre-cast pass of both worlds).
+    for (const Action& a : acts)
+    { if (a.kind == Action::Kind::Suspend || a.kind == Action::Kind::Channel) { remove_one(a.card_name); } }
+    // An activation is applied after the casts (the trailing pass) unless it is a pre-cast kind, so its position in
+    // the vector is not its position in the line: any refilling non-cast action anywhere voids the verdict.
+    for (const Action& a : acts)
+    {
+        if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::ActivateVial
+            && RevealOrderMayRefillHand(a)) { return; }
+    }
+    for (int i = 0; i < static_cast<int>(acts.size()); ++i)
+    {
+        const Action& a = acts[static_cast<std::size_t>(i)];
+        if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::ActivateVial) { continue; }
+        const std::string& want = StrictRevealSubtype(a);
+        if (!want.empty())
+        {
+            bool self_skipped = a.cast_from_top, found = false;   // a top-of-library cast is not in the hand
+            for (const HandCard& h : hand)
+            {
+                if (!self_skipped && h.name == a.card_name) { self_skipped = true; continue; }
+                if (h.def && CardHasSubtype(h.def->card, want)) { found = true; break; }
+            }
+            if (!found) { out.push_back(i); }
+        }
+        if (!a.cast_from_top) { remove_one(a.card_name); }
+        if (RevealOrderMayRefillHand(a)) { return; }   // a card drawn from here on may be the reveal
+    }
+}
+static bool OrderingStrandsReveal(const GameState& state, const std::vector<Action>& acts)
+{
+    std::vector<int> stranded;
+    TurnSolver::RevealStrandedCasts(state, acts, stranded);
+    return !stranded.empty();
+}
+const std::vector<Action>& TurnSolver::RevealFeasiblePrepayActs(const GameState& state, const std::vector<Action>& acts,
+                                                                 std::vector<Action>& scratch)
+{
+    std::vector<int> stranded;
+    RevealStrandedCasts(state, acts, stranded);
+    if (stranded.empty()) { return acts; }
+    scratch.clear();
+    for (int i = 0; i < static_cast<int>(acts.size()); ++i)
+    {
+        if (std::find(stranded.begin(), stranded.end(), i) == stranded.end())
+        { scratch.push_back(acts[static_cast<std::size_t>(i)]); }
+    }
+    return scratch;
+}
+
 // STUFFY DOLL step 11 (DecisionProvider::FixesTrickBeforeSweeperOrder): a searched ordering that casts a creature
 // sweeper BEFORE a same-plan indestructible grant (Loran's Escape). The deck's USER order fixes the grant first
 // (2026-11-18 00:45: "Loran's escape should be before sweepers which are cast in the second main"), so the rfx
@@ -80389,7 +80483,23 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         }
         const CardDefinition& def = *opt;
         if (cast_card != nullptr && !CanRevealAdditionalCost(state, state.active_player_index,
-                cast_card->m_number, def.params.reveal_subtype_or_pay)) { return; }
+                cast_card->m_number, def.params.reveal_subtype_or_pay))
+        {
+            // A DROP like an unpayable cast (duel sweep 2 N1): the menu's drop probe and the viewer learn that this
+            // declared cast did not happen. Top-level casts only; play-neutral (the sinks are labels and a census).
+            if (sink_stack.empty())
+            {
+                if (g_play_dropped_cast_sink)
+                {
+                    PlayReportDrop(name, PlayDropReasonWanted()
+                        ? name + ": no other " + def.params.reveal_subtype_or_pay + " card in hand to reveal"
+                        : std::string());
+                }
+                ++g_dropped_cast_count;
+                if (g_enum_drop_names) { g_enum_drop_names->push_back(name); }
+            }
+            return;
+        }
         if (def.params.surgical_extraction)
         {
             tutor_target = ResolveProvider(state).SurgicalCastTarget(state, tutor_target);
@@ -86558,7 +86668,14 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         const std::vector<Action>& pre_acts = TurnSolver::DoublerPrepayActs(state, plan.actions, dbl_prepay_scratch);
         if (!(&pre_acts == &plan.actions && TurnSolver::OwedActsJointPrepay(state, plan.actions)))
         {
-            TurnSolver::BatchPrepayMainCasts(state, pre_acts, /*mint_prefix=*/false, /*hand_demand=*/HumanPlayActive(),
+            // An EXPLICIT order (a searched ordering, a human "**" line) is played as declared, so a strict reveal cast
+            // it strands is refused at its step: never tap for it here (duel sweep 2 N1 -- "Master, Adept" tapped all
+            // four lands, Waterlogged Grove's life included, and floated U:2). Executor twin: AIEngine::TakeTurn.
+            std::vector<Action> rv_prepay_scratch;
+            TurnSolver::BatchPrepayMainCasts(state, plan.searched_order
+                                                 ? TurnSolver::RevealFeasiblePrepayActs(state, pre_acts, rv_prepay_scratch)
+                                                 : pre_acts,
+                                             /*mint_prefix=*/false, /*hand_demand=*/HumanPlayActive(),
                                              /*allow_partial=*/true);
         }
     }
@@ -98028,6 +98145,10 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             // 930006/930009/930014/930015). Autonomous play reaches this loop only through the rfx expansion,
             // which already filtered it, and Dragonstorm's opt-in, which has no same-plan hand-target trick.
             if (OrderingPlacesTrickBeforeHandTarget(cand.actions)) { continue; }
+            // ...or a strict reveal cast (Silvergill Adept's plain cast) after the last other card of its subtype left
+            // the hand: refused as declared, never a legal line (duel Claude-play sweep 2, Merfolk N1: "Master, Adept"
+            // with no Merfolk left to reveal). Conservative -- see TurnSolver::RevealStrandedCasts.
+            if (OrderingStrandsReveal(state, cand.actions)) { continue; }
             // ...or (STUFFY DOLL step 11, the USER's fixed order) a sweeper before a same-plan Loran's Escape.
             if (rfx_plan && fix_grant && OrderingPlacesSweeperBeforeGrant(cand.actions)) { continue; }
             // ...or a target-less Path BEFORE a Theft whose piece an Equip in this plan needs freed again
