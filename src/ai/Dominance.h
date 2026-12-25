@@ -1612,7 +1612,7 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
                 }
                 // Name-level readers: a card's IDENTITY is observable only if some reader can name
                 // it. Anything else in the graveyard is invisible and must not block a comparison.
-                bool named = (gy_bits & GyR_AllNames) != 0;
+                bool named = (gy_bits & (GyR_AllNames | GyR_BothAllNames)) != 0;   // + E43 goldfish side (W1-8)
                 if (!named && gd)
                 {
                     const CardParams& gp = gd->params;

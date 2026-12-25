@@ -1013,6 +1013,14 @@ std::uint32_t GoldFishRunner::DeckGraveyardReaders(const Decklist& deck)
             if (!def) { continue; }
             if (def->params.etb_return_gy_to_hand)        { m |= GyR_AllNames; }
             if (def->params.eternalize_cost.has_value())  { m |= GyR_SelfCopyNames; }
+            // E43 GOLDFISH SIDE (W1-8): the Confusion sideboard artifacts (reached by Karn, the Great Creator's wish)
+            // read the OPPONENT's graveyard: Relic of Progenitus and The Stone Brain every name (GyR_BothAllNames),
+            // Portal to Phyrexia's upkeep its creature cards (GyR_BothCreatureNames). Scanned in both zones; no card
+            // outside W1-8 carries these params, so every other deck's mask is unchanged.
+            if (def->params.tap_target_player_exiles_gy_card
+                || def->params.exile_self_exile_all_graveyards_draw_cost.has_value()
+                || def->params.stone_brain_extirpate_cost.has_value()) { m |= GyR_BothAllNames; }
+            if (def->params.upkeep_gy_reanimate_any_graveyard)     { m |= GyR_BothCreatureNames; }
         }
     }
     // MISSED CLASS 4 (a learned model branching on graveyard_size) is NOT here: it is a per-GAME
