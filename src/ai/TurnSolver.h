@@ -3858,6 +3858,10 @@ public:
                            long long verified = 0; long long mismatches = 0; long long bound = 0; };
     // Force MTG_LEAF_KILL_ONLY_VERIFY on/off for this thread (test hook; the env value still turns it on).
     static void SetKillOnlyVerifyForTest(bool on);
+    // MTG_FREE_TURN_PERSTATE test hook: may a kill-only skip site NOT skip this end-of-turn state (true = keep it)?
+    // On the per-state path: some branch of the host's boundary fan kept the round; elsewhere: the boundary ends the
+    // game this turn (KillOnlyBoundaryEndsGame).
+    static bool KillOnlyBoundaryKeepsRoundForTest(const GameState& after_turn, bool cl_only = false);
     static int SimulateToEndForTest(const GameState& state, int depth, int max_turns, int cutoff,
                                     bool second_main, KillOnlyTally* tally = nullptr,
                                     long long budget_units = 0);

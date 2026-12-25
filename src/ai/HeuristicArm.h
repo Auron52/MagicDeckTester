@@ -1114,6 +1114,7 @@ enum Slot : int
     FREE_TURN_SIRE_FAIR,      // MTG_FREE_TURN_SIRE_FAIR   Sire's lock is vetoed when the discarded hand held a castable nonland permanent. Default ON
     FREE_TURN_ANNIHILATOR_FAIR, // MTG_FREE_TURN_ANNIHILATOR_FAIR  a land-play turn's annihilator wipe is vetoed when castable nonland permanents would have kept one. Default ON
     FREE_TURN_REACH,          // MTG_FREE_TURN_REACH       the turn-edge prunes stand down for a lock-trait deck only where a free turn is REACHABLE (freeturn::FreeTurnMayFollow, a sound certificate). Default ON; =0 -> stand down at every node of a trait deck
+    FREE_TURN_PERSTATE,       // MTG_FREE_TURN_PERSTATE    the kill-only leaf identity arms on a lock-trait turn the certificate cannot clear, and tests the free turn PER CANDIDATE on its boundary crossing (freeturn::PerStateKillOnlyHere, TurnSolver KillOnlyBoundaryKeepsRound; docs/design/freeturn-perstate-gate.md). SOUND. Default ON; =0 -> the per-deck stand-down
     BLOODSUN_USER_PRUNE,      // MTG_BLOODSUN_USER_PRUNE  Blood Sun step 6c: the USER's tutor-target and land-play RESTRICTIONS (ledger B3 / B4, USER 2026-11-20; BloodSunProvider): Revelation never at X 0, at X 1 only with another Revelation in hand; tutor targets (Revelation packages, Grim Tutor, Machinations' transmute) limited to Blood Sun while we have none, Fastbond until one is out or in hand, Exploration at life <= 10 with no Fastbond out, the Lotuses / Scorched Ruins, Time Warp, Revelation, Emrakul (+ Carnarium / City of Brass when Blood Sun is in hand with no red source; Grim Tutor by transmute only); Lotus Field == Lotus Vale under Blood Sun always; pre-Blood Sun no Scorched Ruins and a Lotus only to cast a Blood Sun in hand. Default ON (USER-authored); =0 -> the unrestricted step-6b search (the A/B arm)
     BLOODSUN_EXPLORATION_ANYLIFE,// MTG_BLOODSUN_EXPLORATION_ANYLIFE  A/B ARM of MTG_BLOODSUN_USER_PRUNE: Exploration is a tutor target at ANY life (still never with a Fastbond on our battlefield). Default OFF (the USER's low-life reading, life <= 10); inert while the prune is off
     BLOODSUN_PRUNE_MACHINATIONS_CAST,// MTG_BLOODSUN_PRUNE_MACHINATIONS_CAST  SUB-LEVER of MTG_BLOODSUN_USER_PRUNE (Blood Sun step 6e, ledger B5): Dimir Machinations' CAST mode (the top-3 look) is not offered at all, the transmute only. The opponent-target cast is pruned by MTG_BLOODSUN_USER_PRUNE itself (B5, decided); this sub-lever removes the SELF-target cast too (the USER's "tempted" lean, measured at Stage 5). Default ON (provisional); inert while the prune is off
@@ -2339,6 +2340,7 @@ inline const char* Name(int slot)
         "MTG_FREE_TURN_SIRE_FAIR",
         "MTG_FREE_TURN_ANNIHILATOR_FAIR",
         "MTG_FREE_TURN_REACH",
+        "MTG_FREE_TURN_PERSTATE",
         "MTG_BLOODSUN_USER_PRUNE",
         "MTG_BLOODSUN_EXPLORATION_ANYLIFE",
         "MTG_BLOODSUN_PRUNE_MACHINATIONS_CAST",

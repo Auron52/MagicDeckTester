@@ -9316,7 +9316,12 @@ static TurnSolver::Plan SolveSecondMainInSearch(const GameState& state, int dept
     if (!NativeMainPriorityRequired(state) && SecondMainUnproductive(state)) { return TurnSolver::Plan{}; }
     // MTG_KO_M2_NO_REACH (see KoM2NoReachOn): in a kill-only turn this main exists only to find a kill,
     // and the deck vouches it has none after combat.
+    // MTG_FREE_TURN_PERSTATE: a kill-only turn may now be armed where a free turn can still follow (the per-candidate
+    // test, KillOnlyBoundaryKeepsRound). There this main can also CREATE the lock that keeps the round, so it is not
+    // "only there to find a kill": the fold keeps the deck-level free-turn gate the arming site used to apply. (Inside
+    // a turn armed the old way the term is false, so this is byte-identical with the flag off.)
     if (!NativeMainPriorityRequired(state) && KillOnlyHere(state) && KoM2NoReachOn()
+        && !(state.deck_has_free_turn && freeturn::FreeTurnMayFollow(state))
         && ResolveProvider(state).PostCombatCannotKillOptIn())
     {
         if (s_rollout_stats) { g_ko_m2_noreach.fetch_add(1, std::memory_order_relaxed); }
@@ -135530,8 +135535,11 @@ static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
                           && (!state.deck_has_extra_turn || LeafKillOnlyExtraOn())
                           // a FREE turn of this round may follow (MTG_FREE_TURNS) -- unless the reachable-lock
                           // certificate says none can follow this turn (freeturn::FreeTurnMayFollow, MTG_FREE_TURN_REACH;
-                          // the seventh stand-down site, the one the fourth pass's six-site conversion missed)
-                          && !(state.deck_has_free_turn && freeturn::FreeTurnMayFollow(state))
+                          // the seventh stand-down site, the one the fourth pass's six-site conversion missed), or the
+                          // per-candidate test takes over (MTG_FREE_TURN_PERSTATE: each skip site then skips only a
+                          // candidate whose own boundary crossing advanced the round -- KillOnlyBoundaryKeepsRound)
+                          && !(state.deck_has_free_turn && freeturn::FreeTurnMayFollow(state)
+                               && !freeturn::PerStateKillOnlyHere(state))
                           && state.turn_number == cutoff_turn && cutoff_turn < max_turns
                           && (second_main || KillOnlyNoM2Parity(state, second_main)) && !g_honest_teacher
                           && M2FixModeFor(state) == 0 && !HumanPlayActive();
@@ -155516,6 +155524,49 @@ static bool KillOnlyBoundaryEndsGame(const GameState& after_turn, bool cl_only)
     return false;
 }
 
+// MTG_FREE_TURN_PERSTATE (core/FreeTurns.h FreeTurnPerStateOn; docs/design/freeturn-perstate-gate.md) -- THE ROUND TEST.
+// KillOnlyBoundaryEndsGame (above) asks one question of a candidate's boundary: does the game end there, credited to
+// this turn? On a turn the kill-only identity armed through the per-candidate free-turn test it must ask the
+// identity's whole premise instead: does the round ADVANCE? AdvanceTurnCounter keeps turn_number on a free turn (the
+// opponent's lock check, NoteOpponentTurnEnd, runs inside this crossing) and on an extra turn granted in the
+// boundary, and every game-ending return before it leaves turn_number unchanged too; once the counter has moved it
+// never moves back. So a branch whose crossing leaves turn_number == t (free turn, extra turn, game end, or a
+// crossing that stopped before deciding) may still win inside the cutoff round and KEEPS the candidate; a candidate
+// is skipped only when EVERY branch moved the counter. The branches are exactly the ones the site's own chooser walks:
+// BoundaryChooseByRollout's fan (with_echo) at the main-loop and breakpoint-variant sites, the crossing-land digit
+// alone at the group-wave tranche site (cl_only), the unfanned crossing when that fan has no copies -- the same
+// selection KillOnlyBoundaryEndsGame makes for a crossing-land deck. The crossing ignores MTG_KO_BOUNDARY_SIM: it is
+// the premise check, not an optional refinement. Off the per-state path this IS KillOnlyBoundaryEndsGame.
+static bool CrossKeepsRound(const GameState& after_turn)
+{
+    const int t = after_turn.turn_number;
+    struct StopScope
+    {
+        const GameState* prev;
+        StopScope(const GameState* s, bool on) : prev(t_cross_stop_at_round) { if (on) { t_cross_stop_at_round = s; } }
+        ~StopScope() { t_cross_stop_at_round = prev; }
+    };
+    GameState ce = after_turn;
+    StopScope _st(&ce, KoCrossRoundStopOn());   // stops right after a counter move: the answer is already "advanced"
+    (void)SimulateEndAndStartNextTurn(ce);
+    return ce.turn_number == t;
+}
+static bool KillOnlyBoundaryKeepsRound(const GameState& after_turn, bool cl_only)
+{
+    if (!freeturn::PerStateKillOnlyHere(after_turn)) { return KillOnlyBoundaryEndsGame(after_turn, cl_only); }
+    const int t = after_turn.turn_number;
+    BoundaryFan fan(after_turn, /*with_echo=*/!cl_only, false, false, false, false, false, false, cl_only);
+    if (cl_only ? !fan.CrossingLandLive() : !fan.Copies()) { return CrossKeepsRound(after_turn); }
+    while (fan.Next())
+    {
+        GameState ce = after_turn;
+        fan.Stamp(ce);
+        (void)fan.Cross(ce);
+        if (ce.turn_number == t) { return true; }
+    }
+    return false;
+}
+
 static thread_local const GameState* g_current_search_root_state = nullptr;
 
 const GameState* TurnSolver::CurrentSearchRootState()
@@ -155715,7 +155766,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
     // MTG_LEAF_KILL_ONLY (see LeafKillOnlyOn): only a this-turn kill matters to the enclosing rollout,
     // so no candidate's next-turn rollout is run. Never at an enforcing root (it IS the decision).
     const bool ko = !enforce_budget && KillOnlyHere(state);
-    bool ko_rolled = false;   // a kill-only pass scored an extra-turn candidate (MTG_LEAF_KILL_ONLY_EXTRA)
+    bool ko_rolled = false;   // a kill-only pass scored an extra-turn (MTG_LEAF_KILL_ONLY_EXTRA) or free-turn candidate
 
     // Candidate set is land-folded: when a land drop is available this enumerates
     // every (land choice x spell subset) plus a defer option, each plan tagged with
@@ -157903,13 +157954,14 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             // play happens here.
             // Kill-only (see LeafKillOnlyOn): this candidate did not kill this turn, and nothing after
             // this turn can change the enclosing rollout's answer.
-            if (ko && KillOnlySkippable(copy) && !KillOnlyBoundaryEndsGame(copy, /*cl_only=*/false))
+            if (ko && KillOnlySkippable(copy) && !KillOnlyBoundaryKeepsRound(copy, /*cl_only=*/false))
             {
                 ++t_ko_skipped_n; if (s_rollout_stats || LeafKillOnlyVerifyOn()) { g_ko_skipped.fetch_add(1, std::memory_order_relaxed); }
                 ++candidates_done;
                 continue;
             }
-            if (ko) { ko_rolled = true; }   // an extra turn pending: scored as the full solve scores it
+            if (ko) { ko_rolled = true; }   // an extra turn pending, or a boundary that keeps the round (a free turn,
+                                            // MTG_FREE_TURN_PERSTATE): scored as the full solve scores it
             // THE BOUNDARY FAN (BoundaryChooseByRollout): an echo obligation this candidate's apply created, or a
             // Defense of the Heart trigger at the next upkeep, is decided here, and the chosen pins ride the plan
             // if it is adopted.
@@ -158240,7 +158292,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                         if (BpWaveProbeOn()) { g_bp_wave_probe.rolled.fetch_add(1);
                                                g_bp_wave_probe.la_rolled.fetch_add(1); }
                     }
-                    if (ko && KillOnlySkippable(copy) && !KillOnlyBoundaryEndsGame(copy, /*cl_only=*/false))   // kill-only: the variant did not kill this turn (see LeafKillOnlyOn)
+                    if (ko && KillOnlySkippable(copy) && !KillOnlyBoundaryKeepsRound(copy, /*cl_only=*/false))   // kill-only: the variant did not kill this turn (see LeafKillOnlyOn)
                     {
                         ++t_ko_skipped_n; if (s_rollout_stats || LeafKillOnlyVerifyOn()) { g_ko_skipped.fetch_add(1, std::memory_order_relaxed); }
                         continue;
@@ -158336,7 +158388,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 if (OpponentHasLost(copy)) { won_out = true; return true; }
                 if (LandTwinDup(bp_seen_states, bp_twins, copy)) { return true; }
             }
-            if (ko && KillOnlySkippable(copy) && !KillOnlyBoundaryEndsGame(copy, /*cl_only=*/true))   // kill-only: the tranche plan did not kill this turn (see LeafKillOnlyOn)
+            if (ko && KillOnlySkippable(copy) && !KillOnlyBoundaryKeepsRound(copy, /*cl_only=*/true))   // kill-only: the tranche plan did not kill this turn (see LeafKillOnlyOn)
             {
                 ++t_ko_skipped_n; if (s_rollout_stats || LeafKillOnlyVerifyOn()) { g_ko_skipped.fetch_add(1, std::memory_order_relaxed); }
                 return true;
@@ -169905,6 +169957,8 @@ int TurnSolver::SimulateToEndForTest(const GameState& state, int depth, int max_
     return w;
 }
 void TurnSolver::SetKillOnlyVerifyForTest(bool on) { t_ko_verify_force = on; }
+bool TurnSolver::KillOnlyBoundaryKeepsRoundForTest(const GameState& after_turn, bool cl_only)
+{ return KillOnlyBoundaryKeepsRound(after_turn, cl_only); }
 
 // MTG_EXH_LEAF_MEMO test hook (see TurnSolver.h).
 TurnSolver::SpentTwice TurnSolver::SimulateToEndSpentTwiceForTest(const GameState& state, int depth,

@@ -267,6 +267,43 @@ inline bool NextTurnMayShareRound(const GameState& state)
     return state.deck_has_extra_turn || (state.deck_has_free_turn && FreeTurnMayFollow(state));
 }
 
+// ---- the kill-only leaf identity's free-turn gate, PER CANDIDATE (MTG_FREE_TURN_PERSTATE) -----------------------
+//
+// docs/design/freeturn-perstate-gate.md. The kill-only leaf identity (TurnSolver.cpp, MTG_LEAF_KILL_ONLY) rests on one
+// premise: a candidate that has not killed by the end of its turn hands the rollout to the NEXT ROUND, past the
+// cutoff. A free turn breaks it (the round stays), so the identity used to stand down for the WHOLE TURN wherever the
+// certificate above could not rule a free turn out -- i.e. at every node of a deck whose cards touch the opponent's
+// hand (Planeswalkers: Karn +4, Liliana +1, Bolas +1, Jace -12), and at every node of the others once the opponent's
+// hand held no sure land. Planeswalkers 5f: 34% of all search units were spent in such turns.
+//
+// THE PER-CANDIDATE TEST. The kill-only skip sites already cross the boundary of every candidate they would skip, on a
+// copy, with the rollout's own SimulateEndAndStartNextTurn over the host's own boundary fan (KillOnlyBoundaryEndsGame,
+// MTG_KO_BOUNDARY_SIM). That crossing runs the opponent's turn and its lock check (NoteOpponentTurnEnd), so it ALSO
+// answers the premise directly: did the round advance? With this flag the identity arms on such turns too, and a
+// candidate is skipped only when, on EVERY branch of that fan, the crossing advanced turn_number (no free turn, no
+// extra turn granted in the boundary, no game end credited to this turn). Any branch that kept the round -- or
+// stopped before deciding it -- is scored exactly as the full solve scores it, as an extra-turn candidate already is
+// (MTG_LEAF_KILL_ONLY_EXTRA). The answer each leaf returns is unchanged at any budget; a finite budget only re-spends
+// the units the skipped rollouts no longer consume (a play change under a budget, tested as one).
+// Scope: only where the deck-level gate used to block (RuleArmed AND FreeTurnMayFollow); every other node, and every
+// deck without the lock trait, keeps the old arming and the old skip test byte-identically.
+// SOUND, hence DEFAULT ON (CLAUDE.md "COLLAPSE WASTED SEARCH UNCONDITIONALLY"); =0 restores the per-deck stand-down.
+// MTG_LEAF_KILL_ONLY_VERIFY checks it (forked full-solve references, mismatches must be 0).
+inline bool FreeTurnPerStateOn()
+{
+    static const bool on = EnvOn("MTG_FREE_TURN_PERSTATE", true);   // DEFAULT ON; =0 -> stand down per deck
+    return heurarm::Flag(heurarm::FREE_TURN_PERSTATE, on);           // per-job arm (one pooled A/B batch)
+}
+// The per-candidate test replaces the stand-down at THIS node: the rule acts in this game, the old gate would have
+// stood down here (no certificate), and the flag is on. Read at the rollout's arming site (the turn's start) and at
+// each skip site (the candidate's end-of-turn state). The two reads need not agree for soundness: at a skip site
+// where it is true the round test runs (exact on its own); where it is false the certificate holds AT that state, so
+// no free turn can follow it and the old game-end test is exact there, exactly as on a turn armed the old way.
+inline bool PerStateKillOnlyHere(const GameState& state)
+{
+    return RuleArmed(state) && FreeTurnMayFollow(state) && FreeTurnPerStateOn();
+}
+
 // MTG_FREE_TURN_REACH_AUDIT=1 (MEASUREMENT ONLY; no behaviour): both worlds evaluate the certificate on the state
 // that ENDS our turn (right before the opponent's regular turn) and, after its lock check, count every turn the
 // certificate called unlockable that locked anyway (UNSOUND, must be 0). The executor also checks the certificate's
