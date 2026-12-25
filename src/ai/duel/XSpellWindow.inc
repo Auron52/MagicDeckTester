@@ -277,6 +277,18 @@ void XDrawOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, 
             if (r.mode == 0)
             {
                 xs = XKeep(prov.DrawXCandidates(view, *d, r.opp, xmax), xmax, c.human);
+                if (r.opp && !c.human)
+                {
+                    // THE DUEL'S LETHAL-NOW X (CR 704.5b): the provider's minimal lethal X is the goldfish's
+                    // (ForcedDrawLethalX = the whole library, lost at the NEXT draw). In the duel that hands the active
+                    // side its library for the rest of its turn; one card more loses it at once. So the provider's
+                    // lethal X also admits x_lib + 1 -- the same restriction read with the duel's timing, not a new
+                    // pick (unpruned / human sets already hold every X).
+                    const int lethal = opponentdeck::ForcedDrawLethalX(view);
+                    if (lethal > 0 && std::find(xs.begin(), xs.end(), lethal) != xs.end() && x_lib + 1 <= xmax
+                        && std::find(xs.begin(), xs.end(), x_lib + 1) == xs.end())
+                    { xs.push_back(x_lib + 1); }
+                }
                 if (!r.opp)
                 {
                     // An over-draw loses (CR 104.3c): never more than our library (the provider's own cap; a human too).
