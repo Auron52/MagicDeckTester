@@ -240,6 +240,8 @@ static_assert(sizeof(Card) == 136, "Card changed: put the new member on the duel
     X("coated_artifact_eot", coated_artifact_eot, bool) X("mv_animated_p0", mv_animated_p0, bool)  /* P15 */          \
     X("mv_animated_p1", mv_animated_p1, bool) X("ts_stamp", ts_stamp, int) X("ts_anim_stamp", ts_anim_stamp, int)    \
     X("monument_b0", monument_b0, bool) X("monument_b1", monument_b1, bool) X("monument_b2", monument_b2, bool)       \
+    X("hexfrom_w", hexfrom_w, bool) X("hexfrom_u", hexfrom_u, bool) X("hexfrom_b", hexfrom_b, bool)  /* P24 */        \
+    X("hexfrom_r", hexfrom_r, bool) X("hexfrom_g", hexfrom_g, bool)                                                   \
     X("garth_chosen_mask", garth_chosen_mask, int) X("chosen_keyword_mask", chosen_keyword_mask, int)                 \
     X("oil_counters", oil_counters, int) X("paired_with", paired_with, int) X("damage", damage, int)                  \
     X("temp_power_bonus", temp_power_bonus, int) X("temp_tough_bonus", temp_tough_bonus, int)                         \

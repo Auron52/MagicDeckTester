@@ -1552,6 +1552,7 @@ void ProjectNextTurn(GameState& g)
         p.temp_evasion             = 0;
         p.temp_indestructible      = false;
         p.temp_hexproof = false;   // P3 (lockstep with temp_indestructible)
+        p.SetTempHexproofFromMask(0);   // P24 Veil of Summer (lockstep with temp_hexproof)
         p.entered_this_turn        = false;
         p.gained_control_this_turn = false;
     }

@@ -8796,6 +8796,17 @@ inline bool OppHasArtEnchTarget(const GameState& s, int controller)
 // WaveTargetable). Protection from everything counts too (CR 702.16j). A projection of a "protection from colored
 // spells" permanent (Emrakul) carries Keyword::ProtectionFromColoredSpells, baked by the duel snapshot, so the OTHER
 // side's own-turn search sees it too (WP-B item 1: Force of Vigor's own-turn cast under Enchanted Evening).
+// P24 HEXPROOF FROM COLOURS (Veil of Summer; CR 702.11d): `q` can't be the target of a spell or ability of colours
+// `src_colors` (Card::Bit(Color) mask) that an OPPONENT of q's controller controls; its own controller's sources still
+// can. Permanent::TempHexproofFromMask, 0 for every permanent of every deck without the card. Read beside
+// ProtectedFromSource where the source's colours and controller are both known (DestroyTargetLegal); the other side's
+// duel targeting sites that lack the source's colours are DEFERRED with the W3-r45 work (Veil's oracle bracket).
+inline bool HexproofFromColorsBlocks(const Permanent& q, int src_controller, std::uint32_t src_colors)
+{
+    const std::uint32_t m = q.TempHexproofFromMask();
+    return m != 0 && (m & src_colors) != 0 && q.controller_index != src_controller;
+}
+
 inline bool ProtectedFromSource(const Permanent& q, std::uint32_t src_colors, bool is_spell)
 {
     if (is_spell && src_colors != 0 && q.card.HasKeyword(Keyword::ProtectionFromColoredSpells)) { return true; }
@@ -13543,7 +13554,8 @@ inline bool LegendCopiesInterchangeable(const GameState& state, const std::vecto
             || p.marked_for_destruction || p.temp_power_bonus != 0 || p.temp_tough_bonus != 0
             || p.charge_counters != 0 || p.verse_counters != 0 || p.storage_counters != 0 || p.loyalty != 0
             || p.loyalty_activated_this_turn || p.temp_haste || p.temp_lifelink || p.temp_double_strike
-            || p.temp_vigilance || p.temp_evasion != 0 || p.temp_indestructible || p.temp_hexproof || p.exile_at_end
+            || p.temp_vigilance || p.temp_evasion != 0 || p.temp_indestructible || p.temp_hexproof
+            || p.TempHexproofFromMask() != 0 || p.exile_at_end
             || p.sac_at_end_step
             || p.destroy_at_end_if_attacked || p.return_at_end_step || p.AttacksThisTurn() != 0 || p.is_animated
             || !static_cast<const std::string&>(p.copy_printed_name).empty() || p.chosen_color != -1
@@ -28069,6 +28081,7 @@ inline bool DestroyTargetLegal(const GameState& state, int controller, const Per
     if (PermanentHasShroud(q, state)) { return false; }
     if (OpposingHexproof(state, q, controller)) { return false; }
     if (ProtectedFromSource(q, src_colors, /*is_spell=*/!spec.ability)) { return false; }
+    if (HexproofFromColorsBlocks(q, controller, src_colors)) { return false; }   // P24 Veil of Summer
     return true;
 }
 // THE RULES NAME for "permanents with the same name" (Maelstrom Pulse): the card name with a duel projection's
@@ -35434,6 +35447,61 @@ inline void ApplyEverybodyLives(GameState& state, const CardParams& pp, const st
         EmitPlayEvent(state.turn_number, "trigger",
                       source_name + ": creatures gain hexproof and indestructible; players gain hexproof, can't lose "
                       "life, and can't lose or win the game this turn");
+    }
+}
+
+// ==== P24 VEIL OF SUMMER (control decks batch 5, Reduce Cost Instants) ====
+// "Draw a card if an opponent has cast a blue or black spell this turn. Spells you control can't be countered this
+// turn. You and permanents you control gain hexproof from blue and from black until end of turn." One resolver for BOTH
+// worlds (EffectHandler's custom instant branch and TurnSolver apply_one, beside ApplyEverybodyLives -- lockstep).
+// Untargeted: nothing to recheck. In order:
+//   (1) the DRAW, read on resolution from the opponent's Player::colors_cast_this_turn (TrickDraw: a real CR 121
+//       draw). Goldfish: the passive opponent casts nothing, so it never draws (faithful). Duel: the record of the
+//       other side's casts is written by the duel layer (DEFERRED, W3-r45).
+//   (2) the caster's uncounterable lock (GameState::turn_player_locks2): every counter reads it through
+//       SpellUncounterableNow, for spells already on the stack and those cast later this turn;
+//   (3) hexproof from the colours for the caster (Player::hexproof_from_colors_this_turn) and for every permanent the
+//       caster controls NOW (CR 611.2c: a later entrant gains nothing).
+// All three reset at the next untap (the P3 turn-lock template).
+inline bool VeilShaped(const CardParams& pp)
+{
+    return pp.spells_cant_be_countered_this_turn || pp.temp_hexproof_from_colors_mask != 0
+        || pp.draw_if_opponent_cast_colors_count > 0;
+}
+inline void ApplyVeilOfSummer(GameState& state, int caster, const CardParams& pp, const std::string& source_name)
+{
+    const int me = LifeLockBit(caster);
+    bool drew = false;
+    if (pp.draw_if_opponent_cast_colors_count > 0 && pp.draw_if_opponent_cast_colors_mask != 0)
+    {
+        const Player& opp = state.players[static_cast<std::size_t>(1 - me)];
+        if ((static_cast<std::uint32_t>(opp.colors_cast_this_turn) & pp.draw_if_opponent_cast_colors_mask) != 0)
+        {
+            TrickDraw(state, caster, pp.draw_if_opponent_cast_colors_count);
+            drew = true;
+        }
+    }
+    if (pp.spells_cant_be_countered_this_turn)
+    {
+        state.turn_player_locks2 = static_cast<std::uint8_t>(state.turn_player_locks2
+                                                             | (GameState::kLock2Uncounterable << me));
+    }
+    if (pp.temp_hexproof_from_colors_mask != 0)
+    {
+        Player& pl = state.players[static_cast<std::size_t>(me)];
+        pl.hexproof_from_colors_this_turn = static_cast<std::uint8_t>(pl.hexproof_from_colors_this_turn
+                                                                      | (pp.temp_hexproof_from_colors_mask & 0x1Fu));
+        for (Permanent& p : state.battlefield)
+        {
+            if (LifeLockBit(p.controller_index) != me) { continue; }
+            p.SetTempHexproofFromMask(p.TempHexproofFromMask() | pp.temp_hexproof_from_colors_mask);
+        }
+    }
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "trigger",
+                      source_name + ": spells you control can't be countered this turn; you and your permanents gain "
+                      "hexproof from blue and from black" + (drew ? std::string(" (drew a card)") : std::string()));
     }
 }
 
@@ -49206,6 +49274,7 @@ inline std::uint64_t StealAttackBodyKey(const GameState& s, const Permanent& q)
     c.temp_evasion = 0;
     c.temp_indestructible = false;
     c.temp_hexproof = false;   // P3 (lockstep with temp_indestructible)
+    c.SetTempHexproofFromMask(0);   // P24 Veil of Summer (lockstep with temp_hexproof)
     c.coated_artifact_eot = false;   // P15: Liquimetal's until-EOT grant
     c.once_per_turn_used = false;
     c.SetRegenShields(0);   // P9: mixed below (gated)
@@ -63571,6 +63640,7 @@ inline void EotWindowEndOfTurnReset(GameState& state)
         p.temp_indestructible   = false;
         p.SetRegenShields(0);   // P9: a regeneration shield lasts until end of turn (CR 701.15a, 514.2)
         p.temp_hexproof = false;   // P3 (lockstep with temp_indestructible)
+        p.SetTempHexproofFromMask(0);   // P24 Veil of Summer (lockstep with temp_hexproof)
         p.is_animated           = false;
         p.animated_printed_types = false;
     }

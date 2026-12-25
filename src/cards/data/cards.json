@@ -1037,6 +1037,21 @@
    }
   },
   {
+   "name": "Veil of Summer",
+   "mana_cost": "{G}",
+   "types": ["Instant"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Draw a card if an opponent has cast a blue or black spell this turn. Spells you control can't be countered this turn. You and permanents you control gain hexproof from blue and from black until end of turn. (You and they can't be the targets of blue or black spells or abilities your opponents control.) [P24. Untargeted instant, one shared resolver for both worlds (ApplyVeilOfSummer). UNCOUNTERABLE (spells_cant_be_countered_this_turn): the caster's turn lock (GameState::turn_player_locks2), covering its spells already on the stack and those cast later this turn; every counter reads ONE predicate (SpellUncounterableNow = printed can't-be-countered or the lock): the duel menus (the responder's counters, the active side's answers), the Hexcatcher models, the goldfish self-target rider (both rider shapes are emitted while Veil is in hand; apply voids the one the rules contradict), the executor. A counter with extras (Remand's or Dismiss's draw, Rewind's untap, Arcane Denial's delayed draws) still resolves against the locked spell for its extras (C3). HEXPROOF FROM BLUE AND BLACK (temp_hexproof_from_colors): the caster (Player::hexproof_from_colors_this_turn) and every permanent the caster controls AT RESOLUTION (CR 611.2c; Permanent hexfrom bits, on the duel wire), until the next untap; read by the typed destroy route (DestroyTargetLegal: an opponent's blue/black destroy cannot target them). DRAW (draw_if_opponent_cast_colors [U, B], 1): read on resolution from the opponent's Player::colors_cast_this_turn. GOLDFISH: a faithful dead card (the passive opponent casts and targets nothing): castable for {G}, it draws nothing and protects nothing. DEFERRED (duel, W3-r45): the record of the other side's casts (so the draw never fires yet in the duel), the other side's targeting sites that lack the source's colours (bounce, discard, player targets), the W3 ExchangeMenu's uncounterability read, and Veil's AfterCast 'protect' option (casting it in response to a counter or to a targeting blue/black spell). Until they land the duel casts it proactively on its own turn, before a key spell.]",
+   "template": "custom",
+   "parameters": {
+    "draw_if_opponent_cast_colors": ["U", "B"],
+    "draw_if_opponent_cast_colors_count": 1,
+    "spells_cant_be_countered_this_turn": true,
+    "temp_hexproof_from_colors": ["U", "B"]
+   }
+  },
+  {
    "name": "Lightning Helix",
    "mana_cost": "{R}{W}",
    "types": ["Instant"],

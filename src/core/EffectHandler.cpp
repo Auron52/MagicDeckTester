@@ -637,6 +637,9 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                 }
                 // P3 Everybody Lives! (rollout twin: apply_one beside ApplyBorosCharm).
                 if (EverybodyLivesShaped(def.params)) { ApplyEverybodyLives(state, def.params, def.card.m_name.str()); }
+                // P24 Veil of Summer (rollout twin: apply_one beside ApplyEverybodyLives).
+                if (VeilShaped(def.params))
+                { ApplyVeilOfSummer(state, entry.controller_index, def.params, def.card.m_name.str()); }
                 // P4 MODAL MODE-MASK: the cast's searched plan (StackEntry::modal, stamped from the CastRiders rider),
                 // resolved by the one shared body (lockstep twin: TurnSolver apply_one).
                 if (!def.params.modal_modes.empty())

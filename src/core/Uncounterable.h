@@ -25,7 +25,6 @@
 
 inline bool SpellUncounterableNow(const GameState& s, const CardDefinition& d, int caster)
 {
-    (void)s;
-    (void)caster;
-    return d.params.cant_be_countered;
+    return d.params.cant_be_countered
+        || (s.turn_player_locks2 != 0 && SpellsUncounterableLockNow(s, caster));   // P24: Veil of Summer's lock
 }

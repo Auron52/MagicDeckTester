@@ -98,6 +98,19 @@ struct CardParams
     bool players_hexproof_this_turn = false;
     bool players_cant_lose_life_this_turn = false;
     bool players_cant_lose_or_win_this_turn = false;
+    // P24: VEIL OF SUMMER ("Draw a card if an opponent has cast a blue or black spell this turn. Spells you control
+    // can't be countered this turn. You and permanents you control gain hexproof from blue and from black until end of
+    // turn."), decomposed. Resolved by ApplyVeilOfSummer (SpellEffects.h), both worlds. All 0 / false elsewhere.
+    //   * draw_if_opponent_cast_colors (JSON colour letters -> Card::Bit(Color) mask) + _count: draw `count` on
+    //     resolution if an opponent's Player::colors_cast_this_turn meets the mask;
+    //   * spells_cant_be_countered_this_turn: GameState::turn_player_locks2 kLock2Uncounterable for the caster, read
+    //     through SpellUncounterableNow (core/Uncounterable.h);
+    //   * temp_hexproof_from_colors (letters -> mask): the caster's Player::hexproof_from_colors_this_turn and every
+    //     permanent the caster controls AT RESOLUTION (Permanent::SetTempHexproofFromMask; CR 611.2c).
+    std::uint32_t draw_if_opponent_cast_colors_mask = 0;
+    int draw_if_opponent_cast_colors_count = 0;
+    bool spells_cant_be_countered_this_turn = false;
+    std::uint32_t temp_hexproof_from_colors_mask = 0;
     bool attack_defending_player_reveal_land_to_hand = false;
     int damage_per_nonbasic_land = 0; // each player takes their own live nonbasic-land count
     // SUNSPINE LYNX. The ETB twin of damage_per_nonbasic_land: "When this creature enters, it deals

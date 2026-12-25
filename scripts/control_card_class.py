@@ -197,6 +197,11 @@ PARAM_RULES = [
      "players can't lose life or the game this turn"),
     (r"^mass_temp_indestructible$|^mass_temp_hexproof$|^players_hexproof_this_turn$", TRUTHY, "fog", "", "incidental",
      "creatures gain hexproof and indestructible; players gain hexproof (this turn)"),
+    # P24 Veil of Summer: a protection spell (uncounterable lock + hexproof from colours) with a conditional draw.
+    (r"^spells_cant_be_countered_this_turn$|^temp_hexproof_from_colors$", TRUTHY, "fog", "", "incidental",
+     "our spells can't be countered; we and our permanents gain hexproof from colours (this turn)"),
+    (r"^draw_if_opponent_cast_colors$|^draw_if_opponent_cast_colors_count$", TRUTHY, "draw", "", "incidental",
+     "draws if an opponent cast a spell of the named colours this turn"),
     (r"^ice_counters_dont_untap$", TRUTHY, "fog", "tapdown", "trigger", "tap a creature; it does not untap"),
     (r"^etb_tap_opp_creature$|^saga_ch2_tap_opp_nonland$", TRUTHY, "fog", "tapdown", "trigger",
      "tap opposing permanent(s)"),

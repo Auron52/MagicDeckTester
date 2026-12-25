@@ -634,6 +634,9 @@ void GameEngine::UntapStep(GameState& state)
     state.players_cant_gain_life_this_turn = false;
     state.damage_cant_be_prevented_this_turn = false;
     state.turn_player_locks = 0;           // P3: Everybody Lives!'s this-turn locks (lockstep w/ SimulateEndAndStartNextTurn)
+    state.turn_player_locks2 = 0;          // P24: Veil of Summer's uncounterable lock (lockstep w/ SimulateEndAndStartNextTurn)
+    for (Player& pl : state.players)       // P24: Veil's per-turn records (lockstep w/ SimulateEndAndStartNextTurn)
+    { pl.colors_cast_this_turn = 0; pl.hexproof_from_colors_this_turn = 0; }
     state.noncreature_cast_lock = false;   // Ranger-Captain's lock lasts one turn (WP10d; lockstep w/ TurnSolver)
     state.all_cast_lock_mask = 0;          // P11 cast lock (core/CastLock.h; lockstep w/ TurnSolver's turn advance)
     state.cant_attack_mask   = 0;          // P11 no-attack rider (kicked Orim's Chant / Oriss; same lockstep)
@@ -2378,6 +2381,7 @@ void GameEngine::CleanupStep(GameState& state)
         p.temp_indestructible   = false;
         p.SetRegenShields(0);              // P9: regeneration shields last until end of turn (CR 701.15a, 514.2)
         p.temp_hexproof = false;   // P3 (lockstep with temp_indestructible)
+        p.SetTempHexproofFromMask(0);   // P24 Veil of Summer (lockstep with temp_hexproof)
         if (p.islandize_target == p.card.m_number) { p.islandize_target = 0; }
         p.is_animated           = false;
         p.animated_printed_types = false;   // qualifies the animation, so it expires with it
