@@ -595,7 +595,7 @@ GameState PrSearchBoard(const std::vector<std::string>& perms, const std::vector
     GameState s = PrBoard(perms);
     s.players[0].lands_played_this_turn = drops_used;
     for (const std::string& n : hand) { PrHand(s, n); }
-    s.players[0].library.clear();
+    s.players[0].library = Library();
     for (int r = 0; r < 3; ++r) { for (const std::string& n : lib) { s.players[0].library.push_back(PrCard(n, g_pr_num++)); } }
     s.deck_has_landfall = false;
     return s;
