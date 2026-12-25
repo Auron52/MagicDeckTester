@@ -11640,6 +11640,8 @@ static void ScanHoldSupply(const GameState& s, HoldSupply& h)
     // own-death deck within reach of its untapped damaging sources), the payer's usability of a damaging source depends
     // on our RUNNING life, which this static count cannot follow -- so no damaging source is counted (fewer counted
     // sources only withholds claims; every claim still holds on the payer's real supply). False on every other deck.
+    // Only a REFUSABLE source (dmgev::ManaTapRefusable: not City of Brass's triggered ping, not a painland with its
+    // painless {C}) has a life-dependent usability, so only those are dropped (B6c RISK 5).
     const bool lethal_zone = dmgev::PaymentLethalTapPossible(s, active);
     for (const Permanent& q : s.battlefield)
     {
@@ -11654,7 +11656,7 @@ static void ScanHoldSupply(const GameState& s, HoldSupply& h)
         const bool dork = qd->tmpl == CardTemplate::ManaDork && CanTapNow(q, s.battlefield);
         if (!dork && !qd->card.IsLand() && !pp.mana_rock) { continue; }
         if (pp.tap_is_life_payment && life <= std::max(1, pp.tap_self_damage)) { continue; }
-        if (lethal_zone && pp.tap_self_damage > 0 && !pp.tap_is_life_payment) { continue; }
+        if (lethal_zone && dmgev::ManaTapRefusable(pp)) { continue; }
         if (!StorageSourceLive(q, *qd) || !ManaSubtypeGateLive(s, active, *qd)) { continue; }
         unsigned m = 0;
         for (Color c : EffectiveProducesFor(s, active, *qd, &q))

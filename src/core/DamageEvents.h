@@ -379,21 +379,32 @@ inline bool TapHurtsForPricing(const GameState& s, int ctrl, const CardDefinitio
 // our life, and lethality is monotone in life (the floor stops applying below it, halving is life-independent).
 // SCOPE. own_death_live && !dmg_events_armed: every deck without own death keeps life as bookkeeping (a tap cannot
 // lose), and an armed deck (Prevent Damage) has its own rules-safety policy (PaymentPainSafe / PainAwarePay) -- both
-// return false at the first test, byte-identical. Unarmed own-death decks that run a damaging source, and so MOVE
-// (a correctness fix, only at life <= the source's damage): Wild Pair (Ancient Tomb), Blood Sun (City of Brass),
-// Landfall Elementals (Waterlogged Grove), Vampires (Voldaren Estate's coloured mode -- see the next line).
+// return false at the first test, byte-identical. Unarmed own-death decks that run a refusable damaging source, and so
+// MOVE (a correctness fix, only at life <= the source's damage): Wild Pair (Ancient Tomb), Landfall Elementals
+// (Waterlogged Grove), Vampires (Voldaren Estate's coloured mode -- see the next line).
 // NOT refused: a source with a painless mode (a painland's separate {C}, Voldaren Estate's {C}) -- refusing the
 // source would drop its free mode; its lethal COLOURED mode is not refused (a per-mode refusal is not built: the
 // greedy's colour pick and the backtracker's mode branch would each need it; PROVISIONAL, disclosed). A life PAYMENT
 // (Fiery Islet, Horizon lands modelled as tap_is_life_payment) is a cost, legal down to 0 (CR 119.4), and is left to
 // CanPayManaTapLife, unchanged. The human pre-tap may still tap such a source (rules-legal; the human's choice).
+// NOT refused either: a TRIGGERED pain source (City of Brass, tap_self_damage_is_trigger; Wild Pair 2d round-2 RISK 5,
+// B6c). Its damage is a triggered ability that goes on the stack beside the spell's own cast triggers, in the order we
+// choose (CR 603.3b), so a cast trigger that wins (lethal damage to the opponent) can resolve first: the tap is not
+// provably a loss, and refusing it could make a winning line unfindable. Only a damage that is PART of the mana
+// ability (Ancient Tomb, a painland, Grand Coliseum) is dealt during casting and checked by the state-based actions
+// before any trigger is put on the stack (CR 117.5, 704.5a). So Blood Sun (City of Brass) no longer moves.
+inline bool ManaTapRefusable(const CardParams& q)
+{
+    if (q.tap_self_damage <= 0 || q.tap_is_life_payment || q.tap_self_damage_is_trigger) { return false; }
+    if (!q.tap_self_damage_any_mode)
+    { for (Color c : q.produces) { if (c == Color::Colorless) { return false; } } }   // a painless {C} mode exists
+    return true;
+}
 inline bool ManaTapKillsUs(const GameState& s, int ctrl, const CardDefinition& def)
 {
     if (!s.own_death_live || s.dmg_events_armed) { return false; }
     const CardParams& q = def.params;
-    if (q.tap_self_damage <= 0 || q.tap_is_life_payment) { return false; }
-    if (!q.tap_self_damage_any_mode)
-    { for (Color c : q.produces) { if (c == Color::Colorless) { return false; } } }   // a painless {C} mode exists
+    if (!ManaTapRefusable(q)) { return false; }
     const int life = s.players[static_cast<std::size_t>(ctrl)].life;
     // Without a replacement stamp the funnel is the identity: lethal iff the printed damage reaches our life.
     if (!s.deck_has_damage_replacement && life > q.tap_self_damage) { return false; }
@@ -404,29 +415,40 @@ inline bool ManaTapKillsUs(const GameState& s, int ctrl, const CardDefinition& d
 }
 
 // The most damage our untapped damaging (non-payment) sources can still deal us in this payment, doublers applied
-// (an opposing Gisela; none in a goldfish) -- an upper bound, since halving and the floor only shrink it.
-inline int UntappedTapDamagePotential(const GameState& s, int ctrl)
+// (an opposing Gisela; none in a goldfish) -- an upper bound, since halving and the floor only shrink it. Each source
+// counts its EFFECTIVE damage (EffectiveTapSelfDamage: City of Brass under Blood Sun, a Tomb under an Emissary on Land
+// deal 0; 2d round-2 NIT 6, B6c -- the printed sum opened the lethal zone where nothing could be refused). When
+// `any_refusable` is given it reports whether one of those sources can be refused as lethal (ManaTapRefusable).
+inline int UntappedTapDamagePotential(const GameState& s, int ctrl, bool* any_refusable = nullptr)
 {
     int sum = 0;
+    bool refusable = false;
     for (const Permanent& p : s.battlefield)
     {
         if (p.controller_index != ctrl || p.tapped || p.pay_sac_eaten) { continue; }
         const CardDefinition* d = Def(p);
-        if (d && d->params.tap_self_damage > 0 && !d->params.tap_is_life_payment) { sum += d->params.tap_self_damage; }
+        if (d == nullptr || d->params.tap_self_damage <= 0 || d->params.tap_is_life_payment) { continue; }
+        const int dmg = EffectiveTapSelfDamage(s, *d);
+        if (dmg <= 0) { continue; }
+        sum += dmg;
+        refusable = refusable || ManaTapRefusable(d->params);
     }
     if (sum > 0 && s.deck_has_damage_replacement)
     { sum <<= std::min(DamageReplacementProfileFor(s, ctrl).doublers, 8); }
+    if (any_refusable != nullptr) { *any_refusable = refusable; }
     return sum;
 }
 // Can a tap still to come in this payment be refused as lethal (ManaTapKillsUs)? Only on an own-death unarmed deck
-// whose life is within reach of its untapped damaging sources. The backtracker's fail memo and the provider hold
-// gate's supply proof read it: both assume a source's usability is a function of WHICH sources are tapped, and a
-// lethal refusal reads life, which two tap orders can leave different (a painland's coloured vs {C} mode).
+// with an untapped REFUSABLE damaging source, whose life is within reach of its untapped damaging sources (every one
+// of them lowers the life the refusal reads). The backtracker's fail memo and the provider hold gate's supply proof
+// read it: both assume a source's usability is a function of WHICH sources are tapped, and a lethal refusal reads
+// life, which two tap orders can leave different (a painland's coloured vs {C} mode).
 inline bool PaymentLethalTapPossible(const GameState& s, int ctrl)
 {
     if (!s.own_death_live || s.dmg_events_armed) { return false; }
-    const int pot = UntappedTapDamagePotential(s, ctrl);
-    return pot > 0 && s.players[static_cast<std::size_t>(ctrl)].life <= pot;
+    bool refusable = false;
+    const int pot = UntappedTapDamagePotential(s, ctrl, &refusable);
+    return refusable && pot > 0 && s.players[static_cast<std::size_t>(ctrl)].life <= pot;
 }
 // THE MANA CACHE'S SELF-DAMAGE CONTEXT. A cached solve replays its OBSERVED self-damage (ManaCacheEntry::self_life) and,
 // on an own-death deck, its payability depends on our life (ManaTapKillsUs). What both read beyond the source list:
@@ -434,16 +456,21 @@ inline bool PaymentLethalTapPossible(const GameState& s, int ctrl)
 // the life total, clamped where it stops mattering: at life >= floor + potential + 1 no tap of this payment can hit
 // the floor or kill us, so every such life solves identically (and the key partition at ordinary life totals is
 // the historical one, relabelled). 0 -- nothing folded, keys unchanged -- on an armed board, on a deck with neither
-// own death nor a replacement stamp, and on a board with no untapped damaging source.
+// own death nor a replacement stamp, and on a board with no untapped damaging source. Own death reads life only through
+// a REFUSABLE source (ManaTapKillsUs), so a board whose damaging sources are all triggered (City of Brass, B6c RISK 5)
+// folds nothing for it: Blood Sun's keys are the historical ones again.
 inline std::uint64_t PaymentSelfDamageContext(const GameState& s, int ctrl)
 {
     if (s.dmg_events_armed || !(s.own_death_live || s.deck_has_damage_replacement)) { return 0; }
-    const int pot = UntappedTapDamagePotential(s, ctrl);
+    bool refusable = false;
+    const int pot = UntappedTapDamagePotential(s, ctrl, &refusable);
     if (pot <= 0) { return 0; }
+    const bool death = s.own_death_live && refusable;
+    if (!death && !s.deck_has_damage_replacement) { return 0; }
     const DamageReplacementProfile pr = DamageReplacementProfileFor(s, ctrl);
     const int halvers = DamageCantBePreventedNow(s) ? 0 : pr.halvers;
     std::uint64_t lw = 0;
-    if (s.own_death_live || pr.floor_at > 0)
+    if (death || pr.floor_at > 0)
     {
         const int clamp = pr.floor_at + pot + 1;
         lw = static_cast<std::uint64_t>(std::clamp(s.players[static_cast<std::size_t>(ctrl)].life, -1, clamp) + 2);
