@@ -200,13 +200,15 @@ TEST_CASE("kicker: inert for every card without a kicker")
     // kicked_creatures_cant_attack_this_turn; the target PLAYER rides Action::player_target on both faces and LineSpec
     // has no player-target key, so a `kicked=` names the mode but not the target (the same gap every player-target cast
     // has in a --line spec today).
+    // Sprout Swarm (control decks W1-9, S-LOOP) is the eighth: its BUYBACK {3} is a kicker face (kicker_is_buyback),
+    // as Shattering Pulse's; no target, so a `kicked=` naming the mode is complete.
     int with_kicker = 0;
     for (const auto& name : CardDatabase::Instance().AllNames())
     {
         const CardDefinition* d = CardDatabase::Instance().Lookup(name);
         if (d != nullptr && d->params.kicker_cost.has_value()) { ++with_kicker; }
     }
-    CHECK(with_kicker == 7);
+    CHECK(with_kicker == 8);
     CHECK(Def("Shattering Pulse").params.kicker_cost.has_value());
     CHECK(Def("Shattering Pulse").params.kicker_is_buyback);
     CHECK(Def("Cragplate Baloth").params.kicker_cost.has_value());
