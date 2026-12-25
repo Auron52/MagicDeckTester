@@ -137,6 +137,37 @@ inline std::uint32_t TypeProtectionObservedTypes(const GameState& s, int player)
     for (const Card& c : s.exile) { add(c); }
     return m;
 }
+// THE PREDICATE behind WildPairProvider::CardTypeProtectionOrder's drop (2d review RISK 6, B6a): is every LAND-typed
+// protection observer among the same cards a pure damage-to-its-controller source (tap_self_damage, not a life payment)
+// that targets nothing? Then protection from Land only prevents that damage to us (and can block no useful targeting of
+// ours), so Land weakly dominates the folded inert type. False as soon as a land-typed TARGETING source (Kessig Wolf
+// Run's tap_target_pump_cost, Contested Cliffs' tap_fight_cost, ...) can be a source in this game.
+inline bool TypeProtectionLandObserversOnlyHurtUs(const GameState& s, int player)
+{
+    const CardDatabase& db = CardDatabase::Instance();
+    const std::uint32_t land_bit = Card::Bit(CardType::Land);
+    bool ok = true;
+    auto check = [&](const Card& c)
+    {
+        if (!ok) { return; }
+        const CardDefinition* d = db.LookupCached(c);
+        if (d == nullptr || (TypeProtectionObserverTypes(*d) & land_bit) == 0) { return; }
+        const CardParams& p = d->params;
+        const bool targets = p.etb_exile_target_permanent > 0 || p.dies_exile_target_permanent > 0
+            || p.tap_target_pump_cost.has_value() || p.target_pump_cost.has_value() || p.tap_fight_cost.has_value();
+        if (targets || !(p.tap_self_damage > 0 && !p.tap_is_life_payment)) { ok = false; }
+    };
+    for (const Permanent& q : s.battlefield) { if (!q.def_absent) { check(q.card); } }
+    if (player >= 0 && player < static_cast<int>(s.players.size()))
+    {
+        const Player& pl = s.players[static_cast<std::size_t>(player)];
+        for (const Card& c : pl.library)   { check(c); }
+        for (const Card& c : pl.hand)      { check(c); }
+        for (const Card& c : pl.graveyard) { check(c); }
+    }
+    for (const Card& c : s.exile) { check(c); }
+    return ok;
+}
 // THE ENGINE MENU (before the provider): every observed type in CardType order, then -- when some type is unobserved
 // -- ONE representative of the unobserved ones (the first in CardType order). Ordinals.
 inline std::vector<int> TypeProtectionEngineMenu(const GameState& s, int player, int* inert_rep = nullptr)
