@@ -634,6 +634,7 @@ add_executable(mtg-test
     test/unit/test_ctl_p15.cpp
     test/unit/test_ctl_p16.cpp
     test/unit/test_ctl_p17.cpp
+    test/unit/test_ctl_p21.cpp
     test/unit/test_ctl_p7.cpp
     test/unit/test_sea_sin.cpp
     test/unit/test_sea_gorger.cpp
