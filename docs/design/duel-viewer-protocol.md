@@ -58,7 +58,7 @@ on EE's own turn. Every frame (goldfish types included) gains one key from the b
   battlefield", "your life a -> b", "<token> entered the battlefield under your control"); `duel_result.opponent_log`
   holds the same lines per half (before, a half with a response window kept only the part after it). The engine's
   own responses in a window reach your `events` as `duel_response` ("Opponent responds: ... -- <spell> is
-  countered"). A `duel_window` frame names the spell or trigger it responds to (`spell`, `spell_num`).
+  countered"). A `duel_priority` frame (formerly `duel_window`) names the spell or trigger it responds to (`spell`, `spell_num`).
 * Before both sides are set up (EE's own mulligan frames) the key is `{ "opponent_deck": ..., "pregame": true, "log": [] }`.
 * The goldfish `"opponent"` key keeps its meaning: the opponent as EE's state sees it (its projections: life, the
   permanents EE's engine sees).
@@ -89,7 +89,10 @@ number, as in `duel.opp.battlefield`; an EE number is EE's own).
 | `duel_devil` | the opponent's Vexing Devil entered | 0 let it stay (no damage), 1 take the damage (it is sacrificed) | `amount`, `life` |
 | `duel_fetch_crack` | the end of the opponent's turn, EE holds an uncracked fetchland | 0 hold, then each fetch target | `fetch` (number) |
 | `duel_sweep` | an end step with EE's Parallax Wave + Opalescence out and a sweep that would change something: `own_end` true (EE's end step) or false (the opponent's) | 0 hold, 1 sweep | `own_end` |
-| `duel_window` | a WP10 generalised response window opens for EE (its duel provider's menu is non-empty; the WP10a menus are all empty, so this does not fire in default play) | 0 pass, then each menu option | `window` |
+| `duel_priority` | W3-R9 (replaces `duel_window` and the exchange's `duel_answer`): the human holds priority at a node of the response exchange (a WP10 window's root as the responder, or any later node: a re-response, an act after a resolution, a second act stacked on its own) and has at least one legal action | 0 pass, then each act of the human's unpruned menu, labelled with its target object | `window`, `level`, `stack` (top first: `ord`, `mine`, `name`, `num`, `target`), `spell`, `spell_num` |
+| `duel_tax_pay` | W3-R9: a tax counter resolves against the human's object and the human can pay (asked after the human's Pass) | 0 do not pay, 1 pay {N} | as `duel_priority` + `choice` |
+| `duel_follow_up` | W3-R9: an object of the human's resolved and offers a follow-up (a Chain Lightning copy-back; Gearhulk / Snapcaster with R7) | 0 decline, then each follow-up | as `duel_priority` |
+| `duel_res_choice` | W3-R9: any other resolution choice of the human's without its own prompt type | candidate 0 = the default, then the rest | as `duel_priority` + `choice` |
 | `duel_owner_choice` | a choice the human's own window action makes while it resolves (Brainstorm's put-back, Long-Term Plans' / Worldly Tutor's card, a Curator scry, Unpredictable Cyclone's free cast): ONE frame per choice, every legal candidate (WP-S2) | each candidate (no pass: option 0 is the engine's default) | |
 | `duel_annihilator` | the opponent's annihilator trigger resolves and the human controls more permanents than it must sacrifice: one frame per sacrifice (CR 702.86a, the defending player chooses) | each permanent the human still controls (no pass) | `annihilator`, `left` |
 
@@ -107,7 +110,7 @@ An out-of-range pick exits 2 with a message on stderr (never silently mapped to 
 | `duel_fov` at "declare attackers" | `combat_response` |
 | `duel_fov` at "a cycle" | `cycle_response` |
 | `duel_fov` at "the end step" | `end_step_response` |
-| `duel_window` | `window` (the opponent's answer is still the engine's: searched, `counter`) |
+| `duel_priority`, `duel_tax_pay`, `duel_follow_up`, `duel_res_choice` | inside `window` (a human responder: in its own process; a human active side: nested `human_ask` from the responder's process, no `active` state) |
 | `duel_devil` | `devil` |
 | `duel_fetch_crack`, `duel_sweep` | none: EE's own state, decided in the driver |
 

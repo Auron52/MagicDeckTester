@@ -1452,8 +1452,8 @@ INERT_PARAMS = {
     "cast_quest_counter_same_name_gy": "Pyromancer Ascension's 'you may put a quest counter' on a same-name cast -- folded TAKE (a counter has no cost, cap or downside; the quest_counter_per_attacker precedent), no choice",
     # Counterspells (2026-12-24).
     "counter_target_spell_exact_mv": "Spell Snare -- a target-legality filter (mana value 2) on the counter rider and the duel counter menus, no choice of its own",
-    "counters_target_spell_to_library_top": "Memory Lapse -- the duel counter kind (the countered spell to its library top); the card is goldfish_inert (never cast in goldfish); in a duel it is a searched duel-window option, no extra choice",
-    "counter_unless_pays": "Miscalculation -- the duel tax amount; the card is goldfish_inert (never cast in goldfish); in a duel the payer's pay-or-not is the driver's searched answer, no choice for the caster",
+    "counters_target_spell_to_library_top": "Memory Lapse -- the duel counter kind (the countered spell to its library top); the card is goldfish_inert (never cast in goldfish); in a duel it is a searched exchange option (a human: one duel_priority option per target object, W3-R9), no extra choice",
+    "counter_unless_pays": "Miscalculation -- the duel tax amount; the card is goldfish_inert (never cast in goldfish); in a duel the payer's pay-or-not is the exchange's tax choice node (searched; a human payer is asked duel_tax_pay, W3-R9), no choice for the caster",
     "checkland_min_count": "static land entry condition count (Mystic Sanctuary: three Islands), no choice",
     # P4 modal mode-mask payload details (the CHOICE -- which modes, which targets -- rides modal_modes).
     "modal_choose_min": "P4 modal: the choose range's floor (rides modal_modes), no choice of its own",
@@ -2596,7 +2596,7 @@ MAINPHASE_PARAMS = {
     # self-counter rider pays the mana cost; the pitched rider is a disclosed dominated gap). Hard vs pitch = two duel
     # window / answer options; WHICH blue card = the responder's searched pitch (a human is asked: duel_fov_pitch) or,
     # as the active side's answer, one answer option per distinct blue name.
-    "pitch_alt_cost_color": "FORCE OF WILL PITCH: duel-only -- hard vs pitch are separate duel_window/duel answer options; which blue card is the duel pitch ask (duel_fov_pitch) or one answer option per name",
+    "pitch_alt_cost_color": "FORCE OF WILL PITCH: duel-only -- hard vs pitch are separate duel_priority options (the response exchange, W3-R9); which blue card is the duel pitch ask (duel_fov_pitch) or one answer option per name",
     "opp_discard_random_x": "Mind Twist -- X = a main_phase plan variant (chosen_x, every legal X 0..max in human play); the target rides discard_target_player -> target, the discarded cards are random",
     # Foil (W1-5, 2026-12-24): "discard an Island card and another card rather than pay" -- duel-only like Force of
     # Will; WHICH two cards = one duel_window / duel answer option per legal distinct-name set (the goldfish rider pays

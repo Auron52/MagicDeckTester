@@ -57,6 +57,26 @@ lines.forEach((line, i) => {
     const duelTypes = (duelCpp.match(/\.type\s*=\s*"([a-z_]+)"/g) || []).map(m => m.match(/"([a-z_]+)"/)[1]);
     if (!duelTypes.length) { fail(`main.cpp:${i + 1}: .Type(a.type) — no duel HumanAsk types found in DuelRunner.cpp`); }
     duelTypes.forEach(t => engineTypes.add(t));
+    // W3-R9: the response exchange builds its asks in DuelExchange.cpp (PriorityAsk's `a.type = "duel_priority"`, the
+    // choice-node types AskTypeAt returns, every ResChoice `ask_type = "..."` in the duel sources), and other duel
+    // sources may build HumanAsks too (DuelSplit.inc, DuelModal.inc): scan every src/duel and src/ai/duel source.
+    const duelDirs = [path.join(ROOT, 'src', 'duel'), path.join(ROOT, 'src', 'ai', 'duel')];
+    for (const dir of duelDirs) {
+      let names = [];
+      try { names = fs.readdirSync(dir); } catch (e) { continue; }
+      for (const n of names) {
+        if (!/\.(cpp|inc|h)$/.test(n) || n === 'DuelRunner.cpp') continue;
+        const src = fs.readFileSync(path.join(dir, n), 'utf8');
+        (src.match(/\.type\s*=\s*"([a-z_]+)"/g) || []).forEach(m => engineTypes.add(m.match(/"([a-z_]+)"/)[1]));
+        (src.match(/ask_type\s*=\s*"([a-z_]+)"/g) || []).forEach(m => engineTypes.add(m.match(/"([a-z_]+)"/)[1]));
+        // AskTypeAt's returns (DuelExchange.cpp): `return "duel_...";` inside that function only.
+        const at = src.indexOf('const char* AskTypeAt(const Node& n)\n{');
+        if (at >= 0) {
+          const body = src.slice(at, src.indexOf('\n}\n', at));
+          (body.match(/return\s+"([a-z_]+)"/g) || []).forEach(m => engineTypes.add(m.match(/"([a-z_]+)"/)[1]));
+        }
+      }
+    }
     return;
   }
   // `.Type(<identifier>)` — resolve the identifier from its declaration elsewhere in the file.
