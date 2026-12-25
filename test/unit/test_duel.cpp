@@ -1768,6 +1768,34 @@ TEST_CASE("Duel response: Force of Vigor's mana after land destruction")
     CHECK_FALSE(duel::LiveCanPay(x2, y, cost));
 }
 
+// Duel Claude-play sweep 2: LiveCanPay asks the real payer. The flat pool credits a dual as a `wild` that pays any pip,
+// so a Forest and three Blood Crypts read as {2}{G}{G}; they make only one green.
+TEST_CASE("Duel response: Force of Vigor's mana is the real payer's, not the flat pool's colour-blind wilds")
+{
+    EnsureCardsLoaded();
+    static const GenericProvider gp;
+    GameState x = Fresh(), y = Fresh();
+    y.m_provider = &gp;
+    y.active_player_index = 0;
+    const char* names[] = { "Forest", "Blood Crypt", "Blood Crypt", "Blood Crypt" };
+    for (int i = 0; i < 4; ++i)
+    {
+        Permanent q;
+        q.card = CardD(names[i], 20 + i);
+        q.controller_index = 0;
+        q.owner_index = 0;
+        y.battlefield.push_back(q);
+    }
+    const ManaCost cost = DefD("Force of Vigor").card.m_mana_cost;
+    duel::Project(x, duel::Snapshot(y));
+    CHECK_FALSE(duel::LiveCanPay(x, y, cost));
+    // A second Forest (Blood Crypt 23 replaced): {G}{G} from the Forests, {2} from the Crypts.
+    y.battlefield[3].card = CardD("Forest", 23);
+    GameState x2 = Fresh();
+    duel::Project(x2, duel::Snapshot(y));
+    CHECK(duel::LiveCanPay(x2, y, cost));
+}
+
 // ---- Force of Vigor windows on the active side's turn (duel-fov-audit.md section 7) ---------------------------------
 namespace
 {
