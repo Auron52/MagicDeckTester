@@ -103,6 +103,32 @@ Consequences for the design above:
   is (classes x worlds) per arming. It should arm only where a reveal precedes a later possible spend and the leftover
   classes differ.
 
+## USER ruling on 3b (2026-12-25), verbatim
+
+> "Yeah, that case is messy. I don't want searches to generally be a part of the mana engine but, in regular 1v1 or
+> non-clairvoyant play, we could search ahead in multiple possible futures and decide some of the mana decisions based
+> on what they find. So essentially it would not be that the mana system searches, but that the search informs the mana
+> system. In the viewer, its possible we could live with paying the search cost since we don't need it otherwise."
+
+This SUPERSEDES the "payment becomes a searched choice" shape above. The mana system does not search futures and does
+not evaluate value. The search informs it:
+
+1. **The search looks ahead.** Under NC or in 1v1, before a reveal (a draw, an opponent's window), the search samples
+   possible futures from the information set (never the real order) and solves each world's continuation, as NC search
+   already does.
+2. **It hands the payer demands.** From those worlds it extracts the rests worth protecting, each with a weight: the
+   casts the best continuation makes, and how much that world gains from them. In the Hinata example, the world where
+   Hinata is drawn yields "keep Hinata's cost payable" with a high weight.
+3. **The payer honours them.** The payer takes these as soft demands, in the search's priority order, through the same
+   machinery as the known-rest demand (`MTG_LINE_PAYER_ONECAST` / `MTG_LINE_PAYER_DEMAND`). It checks only payability, as
+   it does today. When the demands conflict, the search's order decides, never the payer. The line payer's bounded
+   enumeration of payments for a GIVEN line stays as it is; it evaluates no futures.
+4. **Where it runs:**
+   * NC search and 1v1: at the frames where a reveal precedes a later possible spend.
+   * The viewer: the search cost is acceptable there, since the viewer does not otherwise need it. Run it on request,
+     or at a commit that ends before a reveal (a cantrip, a draw step). This also covers case 2 (hold for a card in
+     hand), as one of the rests the search proposes.
+
 ## USER rules this must respect
 
 * The viewer uses exactly the human's order (`docs/design/human-line-order-as-is.md`). A stated rest is a DEMAND on
@@ -118,4 +144,4 @@ Consequences for the design above:
    turn, pay it step by step with no knowledge of the rest, then pay it knowing the whole turn. Count the turns where the
    first strands a later human cast, split by case (1 / 2 / 3).
 2. **Cases 1 and 2:** new viewer queue entries plus the rest sent to the line payer's demand.
-3. **Case 3:** (a) a declared reservation; (b) rule 2, shared with NC and 1v1.
+3. **Case 3:** search-informed demands (the USER ruling on 3b), shared with NC search and 1v1; in the viewer, on request.
