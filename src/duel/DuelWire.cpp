@@ -220,6 +220,7 @@ static_assert(sizeof(Card) == 136, "Card changed: put the new member on the duel
     X("temp_lifelink", temp_lifelink, bool) X("temp_double_strike", temp_double_strike, bool)                         \
     X("temp_vigilance", temp_vigilance, bool) X("temp_evasion", temp_evasion, int)                                    \
     X("temp_indestructible", temp_indestructible, bool) X("skip_next_untap", skip_next_untap, bool)                   \
+    X("temp_hexproof", temp_hexproof, bool)                                                                           \
     X("etb_tap_pending", etb_tap_pending, bool) X("exile_at_end", exile_at_end, bool)                                 \
     X("pay_sac_eaten", pay_sac_eaten, bool) X("mana_tap_mark", mana_tap_mark, int) X("mana_flex", mana_flex, int)     \
     X("echo_resolved", echo_resolved, bool) X("storage_hold_this_turn", storage_hold_this_turn, bool)                 \

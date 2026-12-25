@@ -1643,6 +1643,12 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.boros_charm_modal = params.value("boros_charm_modal", false);
     p.players_cant_gain_life_this_turn = params.value("players_cant_gain_life_this_turn", false);
     p.damage_cant_be_prevented_this_turn = params.value("damage_cant_be_prevented_this_turn", false);
+    // P3: Everybody Lives!
+    p.mass_temp_indestructible = params.value("mass_temp_indestructible", false);
+    p.mass_temp_hexproof = params.value("mass_temp_hexproof", false);
+    p.players_hexproof_this_turn = params.value("players_hexproof_this_turn", false);
+    p.players_cant_lose_life_this_turn = params.value("players_cant_lose_life_this_turn", false);
+    p.players_cant_lose_or_win_this_turn = params.value("players_cant_lose_or_win_this_turn", false);
     p.attack_defending_player_reveal_land_to_hand =
         params.value("attack_defending_player_reveal_land_to_hand", false);
     p.sacrifice_land = params.value("sacrifice_land", false);

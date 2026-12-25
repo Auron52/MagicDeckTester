@@ -2337,6 +2337,7 @@ void GameEngine::CleanupStep(GameState& state)
         p.temp_vigilance        = false;   // End-Raze Forerunners' team "gain vigilance until EOT"
         p.temp_evasion          = 0;       // ctrl_block until-EOT evasion (Blocking.h)
         p.temp_indestructible   = false;
+        p.temp_hexproof = false;   // P3 (lockstep with temp_indestructible)
         if (p.islandize_target == p.card.m_number) { p.islandize_target = 0; }
         p.is_animated           = false;
         p.animated_printed_types = false;   // qualifies the animation, so it expires with it

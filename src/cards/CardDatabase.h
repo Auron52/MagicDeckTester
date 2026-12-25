@@ -50,6 +50,18 @@ struct CardParams
     bool boros_charm_modal = false; // three cast-time modes
     bool players_cant_gain_life_this_turn = false;
     bool damage_cant_be_prevented_this_turn = false;
+    // P3: EVERYBODY LIVES! ("All creatures gain hexproof and indestructible until end of turn. Players gain hexproof
+    // until end of turn. Players can't lose life this turn and players can't lose the game or win the game this
+    // turn."), decomposed so Angel's Grace / Platinum Angel / Teferi's Protection-shaped cards can reuse the pieces.
+    // Resolved by ApplyEverybodyLives (SpellEffects.h), both worlds. mass_temp_*: every creature on the battlefield AT
+    // RESOLUTION (CR 611.2c), both sides -> Permanent::temp_indestructible / temp_hexproof. players_*: the per-player
+    // GameState::turn_player_locks bits for BOTH players (CR 702.11d hexproof; CR 119.8 no life payment; CR 104.3 /
+    // 704.5 no loss or win). All false for every other card.
+    bool mass_temp_indestructible = false;
+    bool mass_temp_hexproof = false;
+    bool players_hexproof_this_turn = false;
+    bool players_cant_lose_life_this_turn = false;
+    bool players_cant_lose_or_win_this_turn = false;
     bool attack_defending_player_reveal_land_to_hand = false;
     int damage_per_nonbasic_land = 0; // each player takes their own live nonbasic-land count
     // SUNSPINE LYNX. The ETB twin of damage_per_nonbasic_land: "When this creature enters, it deals

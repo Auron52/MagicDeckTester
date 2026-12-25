@@ -12444,7 +12444,8 @@ inline bool LegendCopiesInterchangeable(const GameState& state, const std::vecto
             || p.marked_for_destruction || p.temp_power_bonus != 0 || p.temp_tough_bonus != 0
             || p.charge_counters != 0 || p.verse_counters != 0 || p.storage_counters != 0 || p.loyalty != 0
             || p.loyalty_activated_this_turn || p.temp_haste || p.temp_lifelink || p.temp_double_strike
-            || p.temp_vigilance || p.temp_evasion != 0 || p.temp_indestructible || p.exile_at_end || p.sac_at_end_step
+            || p.temp_vigilance || p.temp_evasion != 0 || p.temp_indestructible || p.temp_hexproof || p.exile_at_end
+            || p.sac_at_end_step
             || p.destroy_at_end_if_attacked || p.return_at_end_step || p.AttacksThisTurn() != 0 || p.is_animated
             || !static_cast<const std::string&>(p.copy_printed_name).empty() || p.chosen_color != -1
             || p.chosen_subtype_id != 0 || p.chosen_keyword_mask != 0 || p.linked_exile_number != 0
@@ -32091,6 +32092,46 @@ inline bool ApplyGoblinGuideAttackTriggers(GameState& state, int controller,
     return false;
 }
 
+// ==== P3 EVERYBODY LIVES! (control decks, Boros Control) ====
+// One resolver for BOTH worlds (EffectHandler's custom instant branch and TurnSolver apply_one, lockstep). Untargeted:
+// nothing to recheck at resolution. The creature grants lock in the set of creatures on the battlefield NOW (CR
+// 611.2c): a creature entering later this turn gets neither. The player locks are this turn's
+// (GameState::turn_player_locks, reset at both untap sites). Damage to a locked player is still DEALT (lifelink,
+// "deals combat damage to a player" triggers, Needle Drop's damaged-this-turn): only LoseLife's subtraction is
+// suppressed. NOT MODELLED YET (oracle bracket): the duel response windows (the card is cast on the OTHER side's turn,
+// WP10 ProtectOptions), and players-hexproof gating our own face targets (the bit is set; only the 'can't lose life'
+// half binds a face hit, so the gap is the riders of a face-targeted spell -- Helix's gain, Skullcrack's lock).
+inline bool EverybodyLivesShaped(const CardParams& pp)
+{
+    return pp.mass_temp_indestructible || pp.mass_temp_hexproof || pp.players_hexproof_this_turn
+        || pp.players_cant_lose_life_this_turn || pp.players_cant_lose_or_win_this_turn;
+}
+inline void ApplyEverybodyLives(GameState& state, const CardParams& pp, const std::string& source_name)
+{
+    if (pp.mass_temp_indestructible || pp.mass_temp_hexproof)
+    {
+        for (Permanent& p : state.battlefield)
+        {
+            if (!p.card.IsCreature() && !p.is_animated) { continue; }
+            if (pp.mass_temp_indestructible) { p.temp_indestructible = true; }
+            if (pp.mass_temp_hexproof)       { p.temp_hexproof = true; }
+        }
+    }
+    constexpr int kBoth = 0x3;   // players[0] and players[1] (a 2HG team is index 1)
+    std::uint8_t m = 0;
+    if (pp.players_cant_lose_life_this_turn)   { m = static_cast<std::uint8_t>(m | GameState::kLockNoLifeLoss * kBoth); }
+    if (pp.players_cant_lose_or_win_this_turn)
+    { m = static_cast<std::uint8_t>(m | GameState::kLockNoLose * kBoth | GameState::kLockNoWin * kBoth); }
+    if (pp.players_hexproof_this_turn)         { m = static_cast<std::uint8_t>(m | GameState::kLockHexproof * kBoth); }
+    state.turn_player_locks = static_cast<std::uint8_t>(state.turn_player_locks | m);
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "trigger",
+                      source_name + ": creatures gain hexproof and indestructible; players gain hexproof, can't lose "
+                      "life, and can't lose or win the game this turn");
+    }
+}
+
 inline bool SpellCanTargetPermanent(const GameState& s, int controller, const Permanent& p);
 inline void ApplyBorosCharm(GameState& state, int controller, int mode, int target_number)
 {
@@ -44628,6 +44669,7 @@ inline std::uint64_t StealAttackBodyKey(const GameState& s, const Permanent& q)
     c.temp_vigilance = false;
     c.temp_evasion = 0;
     c.temp_indestructible = false;
+    c.temp_hexproof = false;   // P3 (lockstep with temp_indestructible)
     c.once_per_turn_used = false;
     std::uint64_t k = 0;
     if (!LandfallTargetFoldKey(s, c, k))
@@ -56707,6 +56749,7 @@ inline void EotWindowEndOfTurnReset(GameState& state)
         p.temp_double_strike    = false;
         p.temp_evasion          = 0;
         p.temp_indestructible   = false;
+        p.temp_hexproof = false;   // P3 (lockstep with temp_indestructible)
         p.is_animated           = false;
         p.animated_printed_types = false;
     }
