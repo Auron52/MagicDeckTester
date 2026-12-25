@@ -8751,7 +8751,10 @@ Card* AIEngine::ChooseDiscard(GameState& state)
             // per-candidate mv / hand-copy count / land / protected let the parser evaluate
             // candidate RULES (spare-copy band, name orders) against the searched labels without
             // re-deriving card data. Keep the fields in sync with the parser.
-            std::cerr << "[discard_trace turn=" << state.turn_number
+            // One write per block: the evidence run is multi-threaded, and pieces from two games would interleave.
+            // The leading newline ends any partial line another thread has left open.
+            std::ostringstream block;
+            block << "\n[discard_trace turn=" << state.turn_number
                       << " depth=" << m_lookahead_depth << " seed=" << state.game_seed
                       << " handsize=" << hand_size << " heur=" << ap.hand[heur].m_name << "]\n";
             for (int j = 0; j < hand_size; ++j)
@@ -8760,7 +8763,7 @@ Card* AIEngine::ChooseDiscard(GameState& state)
                 int copies = 0;
                 for (int k = 0; k < hand_size; ++k)
                 { if (!ap.hand[k].m_is_staged && ap.hand[k].m_name == ap.hand[j].m_name) { ++copies; } }
-                std::cerr << "  discard " << ap.hand[j].m_name
+                block << "  discard " << ap.hand[j].m_name
                           << " mv=" << CleanupDiscardManaValue(ap.hand[j])
                           << " copies=" << copies
                           << " land=" << (CleanupDiscardIsLand(ap.hand[j]) ? 1 : 0)
@@ -8769,6 +8772,7 @@ Card* AIEngine::ChooseDiscard(GameState& state)
                           << " -> win=" << win_turn[j]
                           << (win_turn[j] == best_win ? " *" : "") << "\n";
             }
+            std::cerr << block.str();
         }
         // Tie-break among the win-optimal discards: prefer the heuristic pick if it is win-optimal,
         // else the first win-optimal card (stable, index order).

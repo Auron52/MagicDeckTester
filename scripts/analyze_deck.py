@@ -105,7 +105,7 @@ def ParseArgs():
                         "candidate-rule derivation, paired outcome A/B, recommendation report. "
                         "Report only — adoption means writing a PROVIDER override, user-approved.")
     p.add_argument("--discard-evidence-games", type=int, default=400,
-                   help="Evidence-run games (searched trial tables, d3, single-thread; default 400)")
+                   help="Evidence-run games (searched trial tables, d3; default 400)")
     p.add_argument("--discard-ab-games", type=int, default=4000,
                    help="Outcome-A/B games per arm at d0 (default 4000); play-config arm uses 1/5th")
     p.add_argument("--offline", action="store_true",
@@ -113,7 +113,7 @@ def ParseArgs():
                         "knowable locally (cards.json, scryfall_reference.json, the logs/ "
                         "scryfall cache) stays CONSERVATIVELY reachable by a restricted wish.")
     p.add_argument("--discard-ab-threads", type=int, default=0,
-                   help="Threads for the outcome-A/B batch (0 = all cores). Lower this when "
+                   help="Threads for the evidence run and the outcome-A/B batches (0 = all cores). Lower this when "
                         "running several decks' analyses concurrently.")
     a = p.parse_args()
     # A goldfish-disabled deck (decks/<Name>/<Name>.modes.json) still runs on an explicit path, for development;
@@ -1101,6 +1101,8 @@ def _ParseTraceDecisions(lines) -> list[dict]:
                                  "copies": int(c.group(3)), "land": c.group(4) == "1",
                                  "prot": c.group(5) == "1", "win": int(c.group(6)),
                                  "opt": c.group(7) is not None})
+    # Games finish in any order on a pooled run; sort so the derived order does not depend on that.
+    decisions.sort(key=lambda d: (d["seed"], d["turn"]))
     return [d for d in decisions if d["cands"]]
 
 
@@ -1161,13 +1163,14 @@ def DiscardAnalysis(deck_path: Path, evidence_games: int, ab_games: int,
     out: dict = {"deck": deck_name}
 
     # -- 1. EVIDENCE: searched trial tables from the offline probe -----------------------
-    print(f"  [discard] evidence run: {evidence_games} games d3, single-thread, probe as "
+    print(f"  [discard] evidence run: {evidence_games} games d3, probe as "
           f"offline labeller...", file=sys.stderr)
     ev_manifest = {"jobs": [{
         "name": f"{deck_name}_evidence", "deck": str(deck_path), "profile": str(profile_path),
         "games": evidence_games, "seed": 930000, "depth": 3, "budget_ms": 10,
         "ignore_play_profile": True, "weight": 0}]}
-    err = _RunBatch(ev_manifest, scratch / "evidence", threads=1,
+    err = _RunBatch(ev_manifest, scratch / "evidence",
+                    threads=ab_threads or os.cpu_count() or 8,
                     extra_env={"MTG_DISCARD_NODE": "0", "MTG_DISCARD_TRACE": "1"},
                     # MTG_DISCARD_TRACE also turns on the Gamble random-discard line, printed for
                     # every discard INSIDE the search: on Coin Flip ~50K lines/game, 99.9% of an
