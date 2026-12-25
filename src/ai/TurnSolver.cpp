@@ -139715,16 +139715,17 @@ void TurnSolver::ArmChampionCensusForTest() { g_champion_unpinned_hook = &champi
 namespace wildpaircensus
 {
 // B4: kinds 4 / 5 = Ashen Rider's exile target, 6 / 7 = Serra's Emissary's card type (same champion stream).
-// B6a: the fetch moved onto the champion stream (the probe-and-fan); kinds 8 (live total != printed total, RISK 9 guard)
-// and 9 (a plan the probe-and-fan skipped: Prophets beside a Wild Pair event) are informational and counted everywhere;
+// B6a: the fetch moved onto the champion stream (the probe-and-fan); kinds 8 (live total != printed total, RISK 9 guard),
+// 9 (a plan the probe-and-fan skipped: Prophets beside a Wild Pair event) and 10 (a truncated sacrifice menu) are informational and counted everywhere;
 // the probe-and-fan's own work (probes, leaves, out-of-sequence records) prints beside them.
 inline std::atomic<long long> g_exhausted[4] = {}, g_unlisted[4] = {}, g_narrow{0}, g_outside{0}, g_real{0};
-inline std::atomic<long long> g_total_drift{0}, g_unprobed{0};
+inline std::atomic<long long> g_total_drift{0}, g_unprobed{0}, g_menu_truncated{0};
 inline const char* const kWhich[4] = { "fetch", "sacrifice-set", "rider-target", "emissary-type" };
 static void Note(const GameState& s, int width, int kind)
 {
     if (kind == 8) { g_total_drift.fetch_add(1, std::memory_order_relaxed); return; }
     if (kind == 9) { g_unprobed.fetch_add(1, std::memory_order_relaxed); return; }
+    if (kind == 10) { g_menu_truncated.fetch_add(1, std::memory_order_relaxed); return; }
     if (g_real_resolution) { g_real.fetch_add(1, std::memory_order_relaxed); return; }
     if (HumanPlayActive() || !greedywindow::InWindow(0)) { g_outside.fetch_add(1, std::memory_order_relaxed); return; }
     if (t_rollout_narrow || (g_rollout_nest > 0 && t_echo_rollout_turn_depth <= 0))
@@ -139757,9 +139758,10 @@ struct Installer
                      g_exhausted[2].load(), g_unlisted[2].load(), g_exhausted[3].load(), g_unlisted[3].load(),
                      g_narrow.load(), g_outside.load(), g_real.load());
         std::fprintf(stderr, "[wildpair-axis] probe-and-fan: probes=%lld leaves=%lld out-of-sequence=%lld (must be 0) "
-                             "unprobed-plans=%lld (must be 0) live-total-drift=%lld (must be 0 for the current list)\n",
+                             "unprobed-plans=%lld (must be 0) live-total-drift=%lld (must be 0 for the current list) "
+                             "sacrifice-menu-truncated=%lld (must be 0)\n",
                      wildpairfan::g_probes.load(), wildpairfan::g_leaves.load(), wildpairfan::g_gaps.load(),
-                     g_unprobed.load(), g_total_drift.load());
+                     g_unprobed.load(), g_total_drift.load(), g_menu_truncated.load());
     }
 };
 static Installer s_installer;

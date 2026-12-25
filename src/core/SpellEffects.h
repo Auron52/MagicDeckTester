@@ -26260,7 +26260,8 @@ inline constexpr const char* kWildPairFailToFind  = "(search: find nothing, then
 // frame the fan did not visit), 2 / 3 = the same two for a Dreadnought sacrifice set, 4 / 5 for an Ashen Rider exile target and 6 / 7 for a Serra's
 // Emissary card type (B4). B6a: every kind fires only when the resolution has two or more options (a forced pick is no
 // choice), and two INFORMATIONAL kinds: 8 = a Wild Pair entrant whose live total differs from its printed total (RISK 9
-// guard), 9 = a plan the champion probe-and-fan did not probe (a Prophets entry beside a Wild Pair event: no such deck).
+// guard), 9 = a plan the champion probe-and-fan did not probe (a Prophets entry beside a Wild Pair event: no such deck),
+// 10 = a Dreadnought menu truncated at SacPowerMenu's cap (a silent lossy cut if it ever happened).
 // Null = off (every build).
 inline void (*g_wildpair_unpinned_hook)(const GameState&, int width, int kind) = nullptr;
 // The synthesized search spec for total X: any creature card, put onto the battlefield, "you may", then shuffle, with
@@ -67593,6 +67594,10 @@ inline SacPowerVictim MakeSacPowerVictim(const GameState& s, int controller, con
     v.is_self    = is_self;
     v.base       = SacReadinessBaseKey(s, q) + "|p" + std::to_string(v.power) + (v.observable ? "|obs" : "|");
     if (is_self) { v.base += "|self" + std::to_string(q.card.m_number); }   // the entrant is its own class
+    // B6a (2d NIT 13): per-object state SacReadinessBaseKey does not carry and that makes two same-name bodies differ --
+    // a Serra's Emissary's chosen type (two Emissaries on different types protect differently), a champion link.
+    if (q.chosen_card_type_p1 != 0) { v.base += "|ct" + std::to_string(static_cast<int>(q.chosen_card_type_p1)); }
+    if (q.linked_exile_number != 0) { v.base += "|lx" + std::to_string(q.linked_exile_number); }
     v.key        = v.base + (q.tapped ? "|t" : "|u") + (q.entered_this_turn ? "|s" : "|r");
     return v;
 }
@@ -67732,6 +67737,9 @@ inline void SacrificeCreaturesTogether(GameState& state, int controller, std::ve
     { EmitPlayEvent(state.turn_number, "sacrifice", "\xF0\x9F\x94\xA5 " + source + ": sacrificed " + names); }
     FireUnearthedLeaves(state, unearth_left);
     for (int i = 0; i < sacrificed; ++i) { FireSacrificeWatchers(state, controller); }
+    // The lord SBA the header promises (2d NIT 15, B6a): a sacrificed lord's bonus is gone before the deaths resolve
+    // (the ResolveEachPlayerSacrificeCreatureEtb precedent). Inert for the Wild Pair list (no lord).
+    for (const DevourDeath& dd : deferred) { if (CardIsLord(dd.card)) { SweepZeroToughnessSba(state); break; } }
     FireDeferredDevourDeaths(state, controller, deferred);
 }
 inline void ResolveSacUnlessTotalPowerEtb(GameState& state, int controller, int entrant_number, int threshold)
@@ -67746,7 +67754,12 @@ inline void ResolveSacUnlessTotalPowerEtb(GameState& state, int controller, int 
     const std::string src = state.battlefield[static_cast<std::size_t>(si)].card.m_name.str();
     const std::vector<SacPowerVictim> victims = SacPowerVictimsOnBoard(state, controller, entrant_number);
     std::vector<std::vector<int>> menu;   // battlefield indices
-    for (const std::vector<int>& o : SacPowerMenu(victims, threshold))
+    bool truncated = false;
+    const std::vector<std::vector<int>> raw_menu = SacPowerMenu(victims, threshold, &truncated);
+    // 2d NIT 12 (B6a): a truncated menu (the 4096 cap; unreachable on a realistic board) would be a silent lossy cut --
+    // counted (census kind 10).
+    if (truncated && g_wildpair_unpinned_hook != nullptr) { g_wildpair_unpinned_hook(state, 4096, 10); }
+    for (const std::vector<int>& o : raw_menu)
     {
         std::vector<int> bf;
         for (int p : o) { bf.push_back(victims[static_cast<std::size_t>(p)].bf); }

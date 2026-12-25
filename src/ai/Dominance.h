@@ -218,6 +218,14 @@
 // this enters, choose a player"), in the pad byte after chosen_keyword_mask -- THE TRIPWIRE DID NOT
 // FIRE. Classification: EXACT-MATCH per-object state (which player the Doll's reflection hits),
 // folded below and in the sim keys, gated on >= 0.
+// NO size change (2026-12-25, Wild Pair B2-B4; ledger entry added by the 2d review fix B6a, NIT 14): Permanent gained
+// `chosen_card_type_p1` (a 4-bit field, Serra's Emissary's "as this enters, choose a card type", in existing padding) --
+// THE TRIPWIRE DID NOT FIRE. Classification: EXACT-MATCH per-object state (which card type the Emissary protects us
+// and our creatures from), folded below and in the sim keys, gated on nonzero -- the chosen_player argument. GameState
+// gained five BITFIELDS in the deck-bit run (deck_has_damage_replacement, deck_has_wild_pair, deck_has_sac_power_etb,
+// deck_has_enter_dies_choice, deck_has_type_protection; no size change): DECK CONSTANTS stamped once in
+// StampDeckTraits that only skip provably-empty walks -- identical across every pair of states Build() compares,
+// nothing to fold (the deck_has_land_search argument).
 // 328 -> 336 (2026-11-20, Creature Burn / Keldon Marauders): Permanent gained `time_counters` (VANISHING,
 // CR 702.63), an int with no pad hole left to sit in, so the size moved. Classification: EXACT-MATCH,
 // folded below GATED ON NONZERO -- NOT a directional axis: more time counters is a LONGER life (more

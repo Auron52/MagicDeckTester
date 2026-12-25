@@ -1136,20 +1136,29 @@ void WildPairProvider::OrderSacPowerMenu(const GameState& s, int controller, int
                                          std::vector<std::vector<int>>& options) const
 {
     if (options.size() < 2) { return; }
+    // B6a (2d NIT 11): an Ashen Rider rides as the LAST key, so a Rider superset sorts right after its plain twin (the
+    // set without the Rider) instead of after every plain set; and a member's power counts as lost ATTACK only if it
+    // could attack on the board the sacrifice leaves (Rhonas loses its gate when its power-4 partner goes with it).
+    // ORDER ONLY (the resolver ignores anything but a permutation).
     auto key = [&](const std::vector<int>& o)
     {
-        int self = 0, attack = 0, power = 0, rider = 0;
+        std::vector<Permanent> left;
+        left.reserve(s.battlefield.size());
+        for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+        { if (std::find(o.begin(), o.end(), i) == o.end()) { left.push_back(s.battlefield[static_cast<std::size_t>(i)]); } }
+        int self = 0, attack = 0, power = 0, size = 0, rider = 0;
         for (int bi : o)
         {
             const Permanent& q = s.battlefield[static_cast<std::size_t>(bi)];
-            const int pw = CombatPowerOf(q, s);
-            power += pw;
             if (q.card.m_number == entrant_number) { self = 1; continue; }
             const CardDefinition* d = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
-            if (d != nullptr && d->params.dies_exile_target_permanent > 0) { rider = 1; }
-            if (!q.tapped && !q.entered_this_turn && CanAttackFull(q, s.battlefield, controller)) { attack += pw; }
+            if (d != nullptr && d->params.dies_exile_target_permanent > 0) { ++rider; continue; }
+            const int pw = CombatPowerOf(q, s);
+            power += pw;
+            ++size;
+            if (!q.tapped && !q.entered_this_turn && CanAttackFull(q, left, controller)) { attack += pw; }
         }
-        return std::make_tuple(self, rider, attack, power, static_cast<int>(o.size()));
+        return std::make_tuple(self, attack, power, size, rider);
     };
     std::stable_sort(options.begin(), options.end(),
                      [&](const std::vector<int>& a, const std::vector<int>& b) { return key(a) < key(b); });
