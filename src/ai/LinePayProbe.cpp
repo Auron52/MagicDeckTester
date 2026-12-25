@@ -34,6 +34,8 @@
 // ManaPayment.cpp: the offer ApplyEnginePreTap enforces (declared here, not in ManaPayment.h, so the probe does not
 // rebuild every includer of that header).
 HumanPreTapOffer EnginePreTapOfferFor(const GameState& state, const Permanent& p);
+std::string ApplyEnginePreTapKnownOffer(GameState& state, const TurnSolver::PreTap& t, const HumanPreTapOffer& offer,
+                                        int num);
 
 namespace linepay
 {
@@ -983,6 +985,49 @@ bool RootPayUsable(const RootPay* rp, const GameState& b)
     return rp != nullptr && rp->known && rp->dn[workctr::kPay] == 1 && b.floating_mana.snow_units <= b.floating_mana.Total();
 }
 
+// THE ENUMERATION'S OFFER LOOKUPS, ONCE PER BOARD (2026-12-25, line-payer CPU round 4, logs/line-payer/cpu4-report.md).
+// ApplyEnginePreTap asks the source's offer (EnginePreTapOfferFor: ManaTapOfferFor's legality walk) before every pre-tap.
+// The enumeration pre-taps the same source on copies of ONE board once per face and per feed colour, and its
+// classification has just asked that offer on that board. So the offer is asked once per (board, source) and handed in
+// (ApplyEnginePreTapKnownOffer): exact where the pre-tap's board is the board the offer was asked on, or differs from it
+// only in the floating pools (a fed face's set-aside colours) -- the offer reads no floating pool (ManaTapOfferFor and
+// its callees: controller, tapped, life, counters, graveyard, battlefield). A FEEDER's pre-tap first taps another
+// permanent, so the fed face after it asks its own offer as before.
+// MTG_LINE_PAYER_OFFER_VERIFY=1 (diagnostic, default off): asks the offer on the pre-tap's own board too and counts every
+// difference ([linepay-offer] mismatch=; expected 0).
+bool OfferVerifyOn() { static const bool v = EnvOn("MTG_LINE_PAYER_OFFER_VERIFY"); return v; }   // DIAGNOSTIC
+std::atomic<long long> g_offer_checks{ 0 }, g_offer_bad{ 0 }, g_offer_asks{ 0 };   // asks: offers ExpandPretaps asked
+struct OfferReport
+{
+    ~OfferReport()
+    {
+        if (OfferVerifyOn())
+        {
+            std::fprintf(stderr, "[linepay-offer] checks=%lld mismatch=%lld expand_asks=%lld\n", g_offer_checks.load(),
+                         g_offer_bad.load(), g_offer_asks.load());
+        }
+    }
+} g_offer_report;
+bool SameOffer(const HumanPreTapOffer& a, const HumanPreTapOffer& b)
+{
+    return a.route == b.route && a.free_faces == b.free_faces && a.fed_faces == b.fed_faces && a.feed == b.feed
+        && a.sacrifice == b.sacrifice && a.sac_amount == b.sac_amount && a.note == b.note && a.why_not == b.why_not;
+}
+// The pre-tap of `t` on `y` with the source's offer `o` (asked on a board that reads the same for it), verified on demand.
+std::string PreTapKnown(GameState& y, const TurnSolver::PreTap& t, const HumanPreTapOffer& o)
+{
+    if (OfferVerifyOn())
+    {
+        const int i = Find(y, t.num);
+        if (i >= 0)
+        {
+            g_offer_checks.fetch_add(1, std::memory_order_relaxed);
+            if (!SameOffer(o, EnginePreTapOfferFor(y, y.battlefield[i]))) { g_offer_bad.fetch_add(1, std::memory_order_relaxed); }
+        }
+    }
+    return ApplyEnginePreTapKnownOffer(y, t, o, t.num);
+}
+
 thread_local std::vector<std::unique_ptr<GameState>> t_gen_boards;   // GenEnum's pre-tapped boards (GenEnum::GenSlot)
 thread_local std::size_t t_gen_top = 0;
 
@@ -1062,7 +1107,7 @@ struct GenEnum
                 t.name = p.card.m_name.str(); t.num = num; t.color = LetterColor(o.free_faces[0]);
                 const int before = FloatUnits(x);
                 ++R.pretaps;
-                if (t.color >= 0 && ApplyEnginePreTap(x, t).empty() && FloatUnits(x) - before > 1) { multi = true; }
+                if (t.color >= 0 && PreTapKnown(x, t, o).empty() && FloatUnits(x) - before > 1) { multi = true; }
             }
             if (!multi)
             {
@@ -1130,6 +1175,9 @@ struct GenEnum
         const bool verbose = Verbose();
         if (caps && (boards[bi].nact >= max_act || boards.size() >= kMaxGenBoards))
         { if (boards.size() >= kMaxGenBoards) { trunc = true; } return; }
+        // The feeders' offers on this board (a feeder pre-tap runs on a fresh copy of BX(bi): PreTapKnown), by number.
+        std::vector<std::pair<int, HumanPreTapOffer>>& feeder_offers = v_feeder_offers;
+        feeder_offers.clear();
         for (const GenSrc& g : msrc)
         {
             const Board& B = boards[bi];   // re-read: boards may grow below
@@ -1137,6 +1185,9 @@ struct GenEnum
             const GameState& bx = BX(bi);
             const int gi = Find(bx, g.num);
             if (gi < 0 || bx.battlefield[gi].tapped) { continue; }
+            // The source's offer on this board, asked once for all its faces and feed colours (PreTapKnown).
+            // BX(bi) is not touched below: boards only grows (the slots are separate warm boards).
+            std::optional<HumanPreTapOffer> g_offer;
             for (const GenAct& a : g.opts)
             {
                 // variants: free face (one); fed face from the float (per floating colour); fed face via a feeder class
@@ -1166,7 +1217,15 @@ struct GenEnum
                         for (const auto& [k, t0] : feeders) { if (k == fcls) { ft = t0; break; } }
                         ft.num = y.battlefield[fi].card.m_number;
                         ++R.pretaps;
-                        ok = ApplyEnginePreTap(y, ft).empty();
+                        const HumanPreTapOffer* fo = nullptr;
+                        for (const auto& [n, o] : feeder_offers) { if (n == ft.num) { fo = &o; break; } }
+                        if (fo == nullptr)
+                        {
+                            feeder_offers.emplace_back(ft.num, EnginePreTapOfferFor(y, y.battlefield[fi]));
+                            if (OfferVerifyOn()) { g_offer_asks.fetch_add(1, std::memory_order_relaxed); }
+                            fo = &feeder_offers.back().second;
+                        }
+                        ok = PreTapKnown(y, ft, *fo).empty();
                         used.push_back(ft.num);
                         if (verbose) { lab = ft.name + ">" + lab; }
                     }
@@ -1183,7 +1242,18 @@ struct GenEnum
                         if (verbose) { lab += std::string("(feed") + kL[fc] + ")"; }
                     }
                     ++R.pretaps;
-                    ok = ok && ApplyEnginePreTap(y, a.tap).empty();
+                    if (ok && fcls == 0)
+                    {
+                        // y is BX(bi), its floating pools aside: the offer reads the same (PreTapKnown)
+                        if (!g_offer)
+                        {
+                            const GameState& b0 = BX(bi);
+                            g_offer = EnginePreTapOfferFor(b0, b0.battlefield[gi]);
+                            if (OfferVerifyOn()) { g_offer_asks.fetch_add(1, std::memory_order_relaxed); }
+                        }
+                        ok = PreTapKnown(y, a.tap, *g_offer).empty();
+                    }
+                    else { ok = ok && ApplyEnginePreTap(y, a.tap).empty(); }
                     for (int c = 0; c < 6; ++c) { *PoolField(y.floating_mana, c) += hidden[c]; }
                     if (!ok) { continue; }
                     if (!InsertCKey(board_keys, y)) { ++R.gen_prof_dups; continue; }
@@ -1365,6 +1435,7 @@ struct GenEnum
     }
     int opts_out = 0;
     std::vector<int> v_held, v_held_idx, v_untapped, v_paid, v_xn;   // Next's per-node lists, reused (warm)
+    std::vector<std::pair<int, HumanPreTapOffer>> v_feeder_offers;    // ExpandPretaps' feeder offers, reused (warm)
 };
 
 // The eager form (hook B's diagnostics): every payment Next() yields, or the first one (first_only).

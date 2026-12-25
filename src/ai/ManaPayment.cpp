@@ -20025,7 +20025,8 @@ std::string HumanPreTapFaceText(const TurnSolver::PreTap& t)
 // only a tap the HUMAN declared may print a `[pre-tap]` line, because test/manual_tap_check.py reads those lines
 // as "the taps the human forced" -- an engine caller tracing through here (the mana oracle's scratch probes, the
 // MTG_PAY_REFINE payment) once printed hundreds of them on a commit that declared none.
-static std::string ApplyPreTapImpl(GameState& state, const TurnSolver::PreTap& t, bool trace)
+static std::string ApplyPreTapImpl(GameState& state, const TurnSolver::PreTap& t, bool trace,
+                                   const HumanPreTapOffer* known_offer = nullptr, int known_num = 0)
 {
     const bool tracing = trace && PreTapTraceOn();
     auto reject = [&](const std::string& why) -> std::string
@@ -20125,11 +20126,20 @@ static std::string ApplyPreTapImpl(GameState& state, const TurnSolver::PreTap& t
     // draining a hasted untapper before moving its Equipment. The human menu
     // instead exposes the literal targeted activation. Do not let that menu's
     // exclusion silently remove an existing automatic payment route.
-    const CardDefinition* actual_def = CardDatabase::Instance().LookupCached(found->card);
-    const bool engine_untapper = !trace && actual_def && actual_def->params.untap_target_land;
-    const HumanPreTapOffer offer = engine_untapper
-        ? ManaTapOfferFor(state, *found, false, nullptr, true)
-        : HumanPreTapOfferFor(state, *found);
+    // An engine caller that already holds EnginePreTapOfferFor(state', *found) for a board state' on which the offer
+    // reads the same (ApplyEnginePreTapKnownOffer below; the line payer's enumeration) passes it in `known_offer`.
+    // (Both arms are prvalues, so `computed` is built in place: no move on the path every other caller takes.)
+    const bool use_known = !trace && known_offer != nullptr && known_num != 0 && found->card.m_number == known_num;
+    auto compute_offer = [&]() -> HumanPreTapOffer
+    {
+        const CardDefinition* actual_def = CardDatabase::Instance().LookupCached(found->card);
+        const bool engine_untapper = !trace && actual_def && actual_def->params.untap_target_land;
+        return engine_untapper
+            ? ManaTapOfferFor(state, *found, false, nullptr, true)
+            : HumanPreTapOfferFor(state, *found);
+    };
+    const HumanPreTapOffer computed = use_known ? HumanPreTapOffer{} : compute_offer();
+    const HumanPreTapOffer& offer = use_known ? *known_offer : computed;
     const std::string& faces = offer.free_faces;
     if (faces.empty() && offer.fed_faces.empty())
     {
@@ -20382,6 +20392,13 @@ bool OracleOptionConsumesEarlyCrackPin(const GameState& state, const std::vector
 
 std::string ApplyHumanPreTap(GameState& state, const TurnSolver::PreTap& t)  { return ApplyPreTapImpl(state, t, true); }
 std::string ApplyEnginePreTap(GameState& state, const TurnSolver::PreTap& t) { return ApplyPreTapImpl(state, t, false); }
+// ApplyEnginePreTap with the source's offer already known: `offer` must be EnginePreTapOfferFor(b, p) for the permanent
+// numbered `num` on a board `b` on which that offer reads the same as on `state` (the caller's proof). Used only when the
+// pre-tap's source resolves to that permanent; otherwise the offer is computed as ever. Called by the line payer's
+// enumeration (LinePayProbe.cpp GenEnum), which asks the same source's offer once per board instead of once per face.
+std::string ApplyEnginePreTapKnownOffer(GameState& state, const TurnSolver::PreTap& t, const HumanPreTapOffer& offer,
+                                        int num)
+{ return ApplyPreTapImpl(state, t, false, &offer, num); }
 // The offer ApplyEnginePreTap enforces for `p` (ApplyPreTapImpl's own choice: the engine untapper projection for a
 // targeted land untapper, the manual offer otherwise) -- the faces an engine caller may pre-tap. Read-only; called by
 // the line-payer probe (MTG_LINEPAY_PROBE, LinePayProbe.cpp) only.
