@@ -840,6 +840,17 @@ zeroed either way, so no `#FREE` variant ever reaches the plan menu in human pla
 still uses the plan-variant path (the chooser is null there, and nulled by `RevealLogPause` in every
 rollout), so ground truth is unaffected.
 
+### Duel: the opponent's choice in a resolution (W3-MODAL R8, 2026-12-25)
+
+`fof_separate` and `opp_choice_pick` are DUEL asks (`HumanAsk`, the `duel_*` route: `tools/play/duel.js` DUEL_TYPES,
+`index.html` SUBDECISIONS + titles), not goldfish choosers. When the ENGINE side resolves Fact or Fiction (or Intuition /
+Gifts Ungiven) on its real turn, the HUMAN opponent separates the revealed cards into two piles (`fof_separate`: one
+option per distinct split, name-multiset folded, "pile A: ... | pile B: ..."; option 0 = the provider rule's split) or
+picks for it (`opp_choice_pick`). Call site: `src/duel/DuelModal.inc` OppChoiceSearch (the hook P8 left in
+`oppchoice::OpponentChooses`). The caster's own pile is P8's goldfish `fof_pile` dig prompt. Split route: the ask crosses
+as an Ask without `active` state like every duel ask. NAMED DEFERRAL: no card-image grid yet (labels only; R9 owns the
+stack panel / art).
+
 ## Surfacing options (viewer "⚙ Options" menu)
 
 The engine **always emits** every decision it can (the chooser is installed unconditionally in

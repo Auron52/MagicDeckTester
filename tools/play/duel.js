@@ -25,7 +25,7 @@
   // The decision types the engine asks on the opponent's turn and in the duel's own windows (protocol 2.1).
   const DUEL_TYPES = ['duel_block', 'duel_wave', 'duel_fov', 'duel_fov_second', 'duel_fov_pitch', 'duel_devil',
                       'duel_fetch_crack', 'duel_sweep', 'duel_window', 'duel_answer', 'duel_owner_choice',
-                      'duel_annihilator'];
+                      'duel_annihilator', 'fof_separate', 'opp_choice_pick'];   // W3-MODAL (R8)
   const DUEL_MAX_TURNS = 15;   // rounds; the engine's own default for a duel (protocol section 1)
 
   const isDuelType = (t) => typeof t === 'string' && t.indexOf('duel_') === 0;

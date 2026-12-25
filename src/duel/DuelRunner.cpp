@@ -23,6 +23,12 @@
 #include "../ai/ManaPayment.h"
 #include "../cards/CardDatabase.h"
 #include "../runner/GoldFishRunner.h"
+#if __has_include("../core/OpponentChoice.h")
+#include "../core/OpponentChoice.h"   // W3-MODAL (R8): P8's opponent-choice module (Fact or Fiction / Intuition / Gifts)
+#define MTG_W3_MODAL_OPPCHOICE 1
+#else
+#define MTG_W3_MODAL_OPPCHOICE 0      // W3-MODAL stacked without P8: the separator hook compiles to nothing
+#endif
 #include <nlohmann/json.hpp>
 #include <atomic>
 #include <chrono>
@@ -1132,6 +1138,11 @@ struct FovCpuMark
 HumanSide* HumanActive(const RespCtx* r) { return (r != nullptr && r->x_cfg != nullptr) ? r->x_cfg->human : nullptr; }
 
 static GameState NcModelOf(const GameState& g, int p, std::uint64_t seed);
+
+// W3-MODAL (R8; DuelModal.inc): the real opponent decides Fact or Fiction's separation (Intuition / Gifts' pick).
+bool ModalListHasOppChoice(const std::vector<Card>& mainboard);
+void ModalInstallSeparator(RespCtx* r, const GameState* x_real, bool remote);
+void ModalUninstallSeparator();
 
 // X's OWN answer decision under X's nc (SideConfig::nc of X): the scorer's copy of Y (RespCtx::y_st) is Y's hidden zones
 // sampled, so X's answer never reads Y's hand. Restores the real copy on scope exit. Off => untouched.
@@ -5189,7 +5200,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 Y.resp.win_mask |= opresp::ChainCopyWindows(Y.st, X.cfg->deck->mainboard);
                 Y.resp.x_win_mask = x_own_windows;
                 Y.resp.owner = &Y.st;
-                if ((Y.cfg->respond && !Y.resp.fov.empty()) || Y.resp.win_mask != 0 || Y.resp.x_win_mask != 0)
+                if ((Y.cfg->respond && !Y.resp.fov.empty()) || Y.resp.win_mask != 0 || Y.resp.x_win_mask != 0
+                    || ModalListHasOppChoice(X.cfg->deck->mainboard))   // W3-MODAL (R8): Y separates X's Fact or Fiction
                 {
                     // The window scorer's copies of Y (FovForecast): made here, on Y's thread; the engine copy is
                     // released on Y's thread after X's turn.
@@ -5338,6 +5350,10 @@ DuelResult RunDuel(const DuelConfig& cfg)
                     t_resp = &Y.resp;
                     if (!Y.resp.x_ai) { Y.resp.x_ai = std::make_shared<const AIEngine>(*X.ai); }
                 }
+                // W3-MODAL (R8): an opponent-choice resolution on X's REAL state is Y's decision (DuelModal.inc).
+                ModalInstallSeparator(&Y.resp, &X.st, /*remote=*/false);
+                if (ModalListHasOppChoice(X.cfg->deck->mainboard) && !Y.resp.x_ai)
+                { Y.resp.x_ai = std::make_shared<const AIEngine>(*X.ai); }
                 if (fc)
                 {
                     // The forecast changes what the lookahead's opponent turns do without changing the state, so no
@@ -5472,6 +5488,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 }
                 t_lookahead.forecast = nullptr;
                 t_resp = nullptr;
+                ModalUninstallSeparator();   // W3-MODAL (R8)
                 t_annih = nullptr;
                 duelhook::t_annihilator = nullptr;
                 duelhook::t_combat_response = nullptr;
@@ -5813,5 +5830,6 @@ DuelResult RunDuel(const DuelConfig& cfg)
 }
 
 // The two-process duel (stage 1b): RunDuelSplit, the opponent server.
+#include "DuelModal.inc"   // W3-MODAL (R8): before DuelSplit.inc, whose peers install it
 #include "DuelSplit.inc"
 }  // namespace duel
