@@ -226,33 +226,6 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
     }
     // Blood Sun's mana-only projections to build once every definition is final (see the land block below).
     std::vector<std::pair<std::string, json>> land_twin_params;
-    // P15 HUMILITY's ability-loss twins (CardDefinition::ability_loss_twin): every PERMANENT definition, a copy with
-    // every param at its default, no keyword and no derived behaviour. A twin has no twin (idempotent), and points back
-    // to its original. Never in m_cards or the interned index (reached only through Card::m_def).
-    {
-        m_ability_twins.clear();
-        const CardParams kDefault = BuildParamsFromJson(json::object());
-        for (auto& [name, d] : m_cards)
-        {
-            const Card& c = d.card;
-            if (!(c.IsCreature() || c.IsLand() || c.IsEnchantment() || c.HasType(CardType::Artifact)
-                  || c.HasType(CardType::Planeswalker))) { continue; }
-            CardDefinition twin;
-            twin.card = d.card;
-            twin.card.m_keyword_mask = 0;
-            twin.tier = CardTier::Custom;
-            twin.tmpl = c.IsCreature() ? CardTemplate::VanillaCreature : CardTemplate::None;
-            twin.params = kDefault;
-            twin.ability_loss_original = &d;
-            CardDefinition& slot = m_ability_twins[name];
-            slot = std::move(twin);
-        }
-        for (auto& [name, slot] : m_ability_twins)
-        {
-            auto it = m_cards.find(name);
-            if (it != m_cards.end()) { it->second.ability_loss_twin = &slot; }
-        }
-    }
     // WP9 (R2-23): the duel live-condition twins to build once every definition is final (see the end of the load).
     std::vector<std::pair<std::string, json>> duel_twin_params;
 
@@ -1122,6 +1095,37 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
         CardDefinition& slot = m_duel_twins[tname];
         slot = std::move(twin);
         it->second.duel_live_twin = &slot;
+    }
+    // P15 HUMILITY's ability-loss twins (CardDefinition::ability_loss_twin): every PERMANENT definition, a copy with
+    // every param at its default, no keyword and no derived behaviour. A twin has no twin (idempotent), and points back
+    // to its original. Never in m_cards or the interned index (reached only through Card::m_def). Built HERE, once every
+    // definition is final (CI fix: it ran before the card loop, over an empty m_cards, so no card had a twin; and a
+    // later m_cards[name] = def would have wiped the pointer). Every m_cards entry is (re)pointed, a non-permanent
+    // to nullptr, so a reload never leaves a pointer into the cleared map.
+    {
+        m_ability_twins.clear();
+        const CardParams kDefault = BuildParamsFromJson(json::object());
+        for (auto& [name, d] : m_cards)
+        {
+            d.ability_loss_twin = nullptr;
+            const Card& c = d.card;
+            if (!(c.IsCreature() || c.IsLand() || c.IsEnchantment() || c.HasType(CardType::Artifact)
+                  || c.HasType(CardType::Planeswalker))) { continue; }
+            CardDefinition twin;
+            twin.card = d.card;
+            twin.card.m_keyword_mask = 0;
+            twin.tier = CardTier::Custom;
+            twin.tmpl = c.IsCreature() ? CardTemplate::VanillaCreature : CardTemplate::None;
+            twin.params = kDefault;
+            twin.ability_loss_original = &d;
+            CardDefinition& slot = m_ability_twins[name];
+            slot = std::move(twin);
+        }
+        for (auto& [name, slot] : m_ability_twins)
+        {
+            auto it = m_cards.find(name);
+            if (it != m_cards.end()) { it->second.ability_loss_twin = &slot; }
+        }
     }
     RebuildInternedIndex();
 }
