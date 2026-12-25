@@ -2004,7 +2004,9 @@ static Color AuraLinePipColor(const GameState& state, const Permanent& p,
 // floats? Then keeping a floating unit of it buys nothing. False when nothing is short, when two colours are, or when a
 // banked, restricted or painful land is untapped. Shared by the autonomous line-float rung (LineFloatTapFirstPlan) and
 // the human line-float hold in the payer below, so the two agree on when a float is worth holding.
-static bool LandsCoverOwedColour(const GameState& state, const ManaPool& left, const int (&later)[5], bool for_creature)
+// `reserved_mask` (battlefield-index bits; 0 = none): lands this payment may not tap, which therefore cover nothing.
+static bool LandsCoverOwedColour(const GameState& state, const ManaPool& left, const int (&later)[5], bool for_creature,
+                                 std::uint64_t reserved_mask = 0)
 {
     if (left.wild != 0) { return false; }
     const int remaining[5] = { left.white, left.blue, left.black, left.red, left.green };
@@ -2021,6 +2023,8 @@ static bool LandsCoverOwedColour(const GameState& state, const ManaPool& left, c
     for (const Permanent& land : state.battlefield)
     {
         if (land.controller_index != state.active_player_index || land.tapped || !land.card.IsLand()) { continue; }
+        const std::size_t bit = static_cast<std::size_t>(&land - state.battlefield.data());
+        if (bit < 64 && ((reserved_mask >> bit) & 1u) != 0) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(land.card);
         // A banked or restricted land changes which source the later
         // payment should preserve. The simple capacity check does not
@@ -2725,7 +2729,7 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                   {
                       ManaPool left = floating;
                       Color took;
-                      if (ConsumeFloatingAny(left, took) && LandsCoverOwedColour(state, left, later, for_creature))
+                      if (ConsumeFloatingAny(left, took) && LandsCoverOwedColour(state, left, later, for_creature, reserved_mask))
                       { all_needed = false; }
                   }
                   // An untapped source of mana nobody later in the line needs.

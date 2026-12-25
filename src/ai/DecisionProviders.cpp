@@ -66979,7 +66979,12 @@ void PanglacialRampProvider::PlanIdentityFold(const GameState& s, const std::vec
         TurnSolver::Plan p = *static_cast<const TurnSolver::Plan*>(plans[i].plan);
         p.value = 0;
         for (Action& a : p.actions)
-        { if (twin_cast(a)) { a.card_name = InternedName(); a.def = nullptr; a.hand_index = 0; a.cast_card_number = 0; } }
+        {
+            // equiv_tag / equiv_ord are the enumerator's own copy tags (FinalizeFoldTags): set only when a name is in hand
+            // twice, and about which copy, never about what the cast does.
+            if (twin_cast(a))
+            { a.card_name = InternedName(); a.def = nullptr; a.hand_index = 0; a.cast_card_number = 0; a.equiv_tag = 0; a.equiv_ord = 0; }
+        }
         return p;
     };
     std::unordered_map<std::uint64_t, std::vector<std::pair<std::size_t, TurnSolver::Plan>>> lines;

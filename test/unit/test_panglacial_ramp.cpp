@@ -739,10 +739,7 @@ TEST_CASE("Panglacial Ramp: Kodama's Reach beside a Cultivate is one spell, and 
         for (const GameState& t : after.ends)  { a.insert(PrSig(t, true, true)); }
         MESSAGE("ramp twins: plans " << before.plans << " -> " << after.plans << ", end states up to the name " << b.size());
         CHECK(a == b);
-        // Two copies of either name in hand: nothing folds yet (some per-copy field differs; a missed saving, not a loss).
-        const bool dup = std::count(hand.begin(), hand.end(), "Cultivate") > 1
-                      || std::count(hand.begin(), hand.end(), "Kodama's Reach") > 1;
-        if (dup) { CHECK(after.plans <= before.plans); } else { CHECK(after.plans < before.plans); }
+        CHECK(after.plans < before.plans);   // two copies of one name in hand fold too
 
         // Every breakpoint variant still names its own base plan (Plan::bp_base is a list index the search's wave-0
         // skips read), and no dropped plan left variants behind.

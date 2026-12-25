@@ -1,0 +1,57 @@
+{
+  "_comment": "Human play. Cultivate {2}{G} then a Panglacial Wurm {5}{G}{G} out of its search is all ten mana of five lands under one Mirari's Wake, so the second generic must leave the second Forest untapped: Forest's floating {G} may pay the first generic only because that Forest still makes the Wurm's {G}{G}.",
+  "deck": "decks/Panglacial Ramp/Panglacial Ramp.cod",
+  "turn": 5,
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 40,
+  "resume_at": "main1",
+  "lands_played_this_turn": 1,
+  "battlefield": [
+    {
+      "name": "Mirari's Wake"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Swamp"
+    },
+    {
+      "name": "Swamp"
+    },
+    {
+      "name": "Swamp"
+    }
+  ],
+  "hand": [
+    "Cultivate"
+  ],
+  "library_top": [
+    "Forest",
+    "Plains",
+    "Panglacial Wurm"
+  ],
+  "library_filler": "Forest",
+  "library_size": 30,
+  "depth": 1,
+  "budget_ms": 50,
+  "max_turns": 5,
+  "env": {
+    "MTG_HUMAN_PLAY": "1"
+  },
+  "human_lines": [
+    "cast=Cultivate"
+  ],
+  "human_dig_picks": [
+    "Panglacial Wurm"
+  ],
+  "expect_history_contains": [
+    "Panglacial Wurm -- cast from the library while searching (Cultivate)"
+  ],
+  "expect_dropped": [],
+  "expect_no_win": true
+}
