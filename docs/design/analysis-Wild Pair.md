@@ -23,7 +23,7 @@ now." "(until the others are done in which case we should continue with it)"
 | 2c implement | IN PROGRESS -- batches B1..B4 below (inference phase, no build) |
 | 2c-ter viewer | designed (table below); wired per batch |
 | 2d review | pending (adversarial Opus reviewer after B4) |
-| 2d-bis cost audit | pending (`audit_card_costs.py` is pure python + network, runs without a build) |
+| 2d-bis cost audit | B1: see Commits / audits below |
 | 2e build / Stage 3+ | CPU PHASE -- deferred until the box frees |
 
 ## Pairing graph (Wild Pair keys on printed-on-battlefield power + toughness)
@@ -62,18 +62,18 @@ now." "(until the others are done in which case we should continue with it)"
 
 | card | tier | model (summary) | batch | status |
 |---|---|---|---|---|
-| Wild Pair | 3 | `cast_creature_enter_tutor_same_total_pt`; resolver at both cast sites between watchers and own-ETB; live P+T (LKI if gone); one search pin slot per Wild Pair (rank among distinct names, or decline); `ShuffleAfterSearch`; correct cast-from-hand test | B3 | designed |
-| Phyrexian Dreadnought | 3 | `etb_sacrifice_unless_sac_total_power 12` in `FireOwnEtbTriggers`; per-event sac-set pin list (champion_pins shape); simultaneous sacrifice then deaths; identity/readiness/minimality folds (keep supersets adding Ashen Rider) | B3 | designed |
-| Hunted Horror | 2 | `etb_opp_creates_tokens 2` 3/3 green Centaur, protection from black (new protection colour mask + source check); gift site passes colour/keywords | B1 | designed |
-| Rhonas the Indomitable | 2 | `attack_requires_other_power 4` in `CanAttackFull` (both overloads; per-permanent/deck flag for speed); Nylea pump params + `target_pump_excludes_self` | B1 | designed |
-| Subterranean Hangar | 1 | Rushwood Grove entry with B (data only) | B1 | designed |
-| Ashen Rider | 2-3 | `etb_exile_target_permanent` + `dies_exile_target_permanent` on Ulamog's cast-trigger target machinery generalised to enter/dies, protection+shroud aware, per-instance rank digits; add to `DeckMayLockOpponent` | B4 | designed |
-| Griselbrand | 2-3 | `PermAbilityMode::PayLifeDraw` (7/7), no tap/mana, breakpoint site 10 like ActivatedDig; arms `life_cost_live`; fold: never activate at exactly 7 life (certain loss) | B2 | designed |
-| Iona, Shield of Emeria | 1 | colour choice + restriction inert (opponent never casts); empty params; viewer not surfaced (all options equivalent) | B1 | designed |
-| Gisela, Blade of Goldnight | 2-3 | `damage_to_opponents_doubled` + `damage_to_self_prevent_half` via a `DamageEvents.h` helper at both combat loops, the projection, the Tomb sites; deck flag | B2 | designed |
-| Arbiter of Knollridge | 2 | `etb_each_player_life_becomes_highest` beside `etb_life_floor` (gain-only for whoever is lower) | B1 | designed |
-| Serra's Emissary | 3 | `etb_choose_card_type_protection`; `Permanent::chosen_card_type`; engine folds unobservable types; Land prevents Ancient Tomb damage (`EffectiveTapSelfDamage`); Creature blocks our creature-source targeting; NEW viewer type `choose_card_type` | B4 | designed |
-| Elderscale Wurm (existing) | 2 | ongoing damage floor NOT inert here (Ancient Tomb) -> `damage_life_floor 7` via the shared helper; fix stale bracket note | B2 | designed |
+| Wild Pair | 3 | `cast_creature_enter_tutor_same_total_pt`; resolver at both cast sites between watchers and own-ETB; live P+T (LKI if gone); one search pin slot per Wild Pair (rank among distinct names, or decline); `ShuffleAfterSearch`; correct cast-from-hand test | B3 | cards.json entry + params parsed/data (`1fa630227`); engine B3 pending |
+| Phyrexian Dreadnought | 3 | `etb_sacrifice_unless_sac_total_power 12` in `FireOwnEtbTriggers`; per-event sac-set pin list (champion_pins shape); simultaneous sacrifice then deaths; identity/readiness/minimality folds (keep supersets adding Ashen Rider) | B3 | cards.json entry + params parsed/data (`1fa630227`); engine B3 pending |
+| Hunted Horror | 2 | `etb_opp_creates_tokens 2` 3/3 green Centaur, protection from black (five `Keyword::ProtectionFrom<Colour>` bits -- `Card` has no padding for a mask field; `ProtectionColorMask` + `PermanentProtectedFromSource`); gift site passes colour/keywords; protected token name gets a `(protection from black)` suffix so name-keyed identities tell it apart | B1 | implemented (`25ccc0737`), tests written |
+| Rhonas the Indomitable | 2 | `attack_requires_other_power 4` in `CanAttackFull` (both overloads) behind the load-stamped `Keyword::AttackRestricted` marker (one bit test for every other creature); power read = `EffectivePower` + animate (exact for this list, stated); Nylea pump params + `target_pump_excludes_self` at legality / liveness / resolver / site-9 key / both emissions | B1 | implemented (`25ccc0737`), tests written; pump-before-cast window is B3 |
+| Subterranean Hangar | 1 | Rushwood Grove entry with B (data only) | B1 | implemented (`1fa630227`) |
+| Ashen Rider | 2-3 | `etb_exile_target_permanent` + `dies_exile_target_permanent` on Ulamog's cast-trigger target machinery generalised to enter/dies, protection+shroud aware, per-instance rank digits; add to `DeckMayLockOpponent` | B4 | cards.json entry + params parsed/data (`1fa630227`); engine B4 pending |
+| Griselbrand | 2-3 | `PermAbilityMode::PayLifeDraw` (7/7), no tap/mana, breakpoint site 10 like ActivatedDig; arms `life_cost_live`; fold: never activate at exactly 7 life (certain loss) | B2 | cards.json entry + params parsed/data (`1fa630227`); engine B2 pending |
+| Iona, Shield of Emeria | 1 | colour choice + restriction inert (opponent never casts); empty params; viewer not surfaced (all options equivalent) | B1 | implemented (`1fa630227`) |
+| Gisela, Blade of Goldnight | 2-3 | `damage_to_opponents_doubled` + `damage_to_self_prevent_half` via a `DamageEvents.h` helper at both combat loops, the projection, the Tomb sites; deck flag | B2 | cards.json entry + params parsed/data (`1fa630227`); engine B2 pending |
+| Arbiter of Knollridge | 2 | `etb_each_player_life_becomes_highest` beside `etb_life_floor` (gain-only for whoever is lower: `GainLife` / `OpponentGainsLife`); GoldFishRunner life-reader lists | B1 | implemented (`25ccc0737`), tests written |
+| Serra's Emissary | 3 | `etb_choose_card_type_protection`; `Permanent::chosen_card_type`; engine folds unobservable types; Land prevents Ancient Tomb damage (`EffectiveTapSelfDamage`); Creature blocks our creature-source targeting; NEW viewer type `choose_card_type` | B4 | cards.json entry + params parsed/data (`1fa630227`); engine B4 pending |
+| Elderscale Wurm (existing) | 2 | ongoing damage floor NOT inert here (Ancient Tomb) -> `damage_life_floor 7` via the shared helper; fix stale bracket note | B2 | note fixed (`1fa630227`); floor B2 pending |
 | Enlightened Tutor, Sterling Grove, Lotus Bloom, Gemstone Mine, Tendo Ice Bridge, depletion lands, Rushwood Grove, Hollow Trees, Ancient Tomb | 1 | verified OK for this deck (lands_mana.md). Peat Bog / Remote Farm oracle_text refreshed to current wording (play-neutral). | B1 | verified |
 
 ## Viewer decisions (2c-ter)
@@ -136,6 +136,24 @@ now." "(until the others are done in which case we should continue with it)"
 
 ## Commits
 * `14d7dac3d` decks: add Wild Pair decklist
+* `1fa630227` B1 cards.json: 10 new entries + Subterranean Hangar, Peat Bog / Remote Farm wording, Elderscale note
+* `25ccc0737` B1 engine: WildPairProvider + routing, Rhonas gate + pump exclusion, Hunted Horror protected tokens, Arbiter
+* `4844465a4` B1 unit tests `test/unit/test_wildpair_b1.cpp` (syntax-checked only)
+* B1 Scryfall snapshot rows (11 new cards) + audits: see the B1 audit line below
+
+## B1 notes for later batches
+* `Keyword` enum now uses 63 of 64 mask bits (B1 added ProtectionFromWhite/Blue/Black/Red/Green + AttackRestricted).
+  ONE bit is left: a rebase onto a branch that also adds keywords will hit the `<= 64` static_assert.
+* `TapTargetPumpTargetLegalFor(s, q, controller, source, int source_number)` and
+  `ChooseTapTargetPumpTargetAtActivation(state, controller, source, suggested, int source_number)` take a NEW required
+  source-number argument (0 = no source permanent). Viewer list reads `g_tap_target_pump_chooser_source`.
+* New helpers (SpellEffects.h, before CanAttackFull): `ProtectionColorMask`, `PermanentProtectedFromSource` (B4 Ashen
+  Rider reads it; Serra's Emissary card-type protection joins it), `OtherOwnCreaturePowerAtLeast`,
+  `AttackRestrictionForbids`.
+* Parsed with NO reader yet: `cast_creature_enter_tutor_same_total_pt`, `etb_sacrifice_unless_sac_total_power` (B3);
+  Ashen Rider / Griselbrand / Gisela / Emissary params (B2 / B4).
+* `WildPairProvider::ClassifiesMainPhases()` must stay false unless the classifier learns Rhonas enabling.
+* Rhonas pump on a Serra's Emissary-protected creature (protection from Creature) is B4's legality question.
 
 ## CPU-phase work list (in order, when the box frees)
 1. `./build.sh` (mtg + mtg-analyze) and `./build.sh release -- --target mtg-test`; fix build errors.
