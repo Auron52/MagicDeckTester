@@ -3836,6 +3836,21 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
                 else { os << ", \"soulfire_targets\": " << ac.soulfire_own_targets; }
             }
             if (ac.splice_count > 0)      { os << ", \"splice_count\": " << ac.splice_count; }
+            // P19: the cross-card splice pack (one object per spliced instance) and Pyromancer Ascension's accepted copies.
+            if (!ac.splice_pack.empty())
+            {
+                os << ", \"splices\": [";
+                const SplicePack pk = DecodeSplicePack(ac.splice_pack.str());
+                for (std::size_t pi = 0; pi < pk.parts.size(); ++pi)
+                {
+                    if (pi > 0) { os << ", "; }
+                    os << "{\"name\": ";
+                    JsonStr(os, pk.parts[pi].name);
+                    os << ", \"target\": " << pk.parts[pi].target << ", \"mode\": " << pk.parts[pi].mode << "}";
+                }
+                os << "]";
+            }
+            if (ac.asc_copies >= 0)       { os << ", \"asc_copies\": " << static_cast<int>(ac.asc_copies); }
             // Replicate: how many EXTRA token copies this cast pays for (CR 702.56). Emitted from
             // >= 0, not > 0 -- "replicate zero times" is a real declared line whose whole point is
             // the mana it does NOT spend, so the GUI must be able to tell it from a cast that never

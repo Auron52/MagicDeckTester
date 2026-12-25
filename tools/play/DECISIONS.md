@@ -1279,3 +1279,11 @@ Replenish's only conditional player choice is where an Aura attaches as it enter
 
 `dredge` fires before each individual draw when the player's graveyard contains at least one card with dredge and enough library cards to pay its mill count. Option 0 draws normally; each positive option names a physical graveyard card to return to hand after milling. The choices are rebuilt after every draw attempt, so a dredger milled by the first replacement can be chosen for the second draw. The viewer shows the card images in a modal and sends the option index through the ordinary positional choice stream.
 The draw option shows a Magic card back. `heuristic_default` identifies the provider's suggested option in this full human menu; for Gods it uses the ordinary dredge policy even though human play keeps every legal choice available. Validation and cast-order trial applies suppress the human dredge chooser so simulated draw attempts never appear as real decisions in the viewer history.
+
+### Splice onto Arcane, Psychic Puppetry and Pyromancer Ascension (Arcane, P19)
+
+No new decision type. All three are `main_phase` plan variants (Bucket A), so the human picks them in the choose-variant dialog, before any mana is committed. This is the replicate lesson above: a resolution dialog would be asked after payment.
+* **Splice pack.** Each Arcane host cast is offered once per pack: which splice cards are revealed, a count per name, and a target for each spliced instance. Main.cpp emits it as `splices: [{name, target, mode}]`, and the CheckLine sub kind is `splicepack`. It is deliberately NOT the legacy `splice` kind, so #7's greedy max-splice default (Desperate Ritual) never chooses a pack for the human.
+* **Psychic Puppetry.** The hard cast's target and tap/untap mode is a pinned variant (`@pup/<target>/<mode>` on `tutor_target`, CheckLine sub `puppet`). The unpinned cast declines the "may".
+* **Pyromancer Ascension.** The accepted copy count is a variant (`asc_copies`, CheckLine sub `asccopy`). Its quest counter is folded take (no choice).
+* **Not offered to the human (disclosed).** The order of spliced effects is not offered: it is a sound fold, because the pool's splice texts commute. A copy's new targets are also not offered: a copy keeps the original's targets (`docs/design/splice-p19.md`).

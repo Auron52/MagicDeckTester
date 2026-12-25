@@ -2476,6 +2476,17 @@
     "toughness": null,
     "type_line": "Enchantment — Aura"
   },
+  "Evermind": {
+    "cmc": 0.0,
+    "keywords": [
+      "Splice"
+    ],
+    "mana_cost": "",
+    "oracle_text": "(Nonexistent mana costs can't be paid.)\nDraw a card.\nSplice onto Arcane {1}{U} (As you cast an Arcane spell, you may reveal this card from your hand and pay its splice cost. If you do, add this card's effects to that spell.)",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant — Arcane"
+  },
   "Evolving Wilds": {
     "cmc": 0.0,
     "keywords": [],
@@ -3264,6 +3275,17 @@
     "power": null,
     "toughness": null,
     "type_line": "Sorcery"
+  },
+  "Glacial Ray": {
+    "cmc": 2.0,
+    "keywords": [
+      "Splice"
+    ],
+    "mana_cost": "{1}{R}",
+    "oracle_text": "Glacial Ray deals 2 damage to any target.\nSplice onto Arcane {1}{R} (As you cast an Arcane spell, you may reveal this card from your hand and pay its splice cost. If you do, add this card's effects to that spell.)",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant — Arcane"
   },
   "Gladecover Scout": {
     "cmc": 1.0,
@@ -6233,6 +6255,17 @@
     "toughness": "10",
     "type_line": "Legendary Creature — Hydra Avatar"
   },
+  "Psychic Puppetry": {
+    "cmc": 2.0,
+    "keywords": [
+      "Splice"
+    ],
+    "mana_cost": "{1}{U}",
+    "oracle_text": "You may tap or untap target permanent.\nSplice onto Arcane {U} (As you cast an Arcane spell, you may reveal this card from your hand and pay its splice cost. If you do, add this card's effects to that spell.)",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant — Arcane"
+  },
   "Psychotrope Thallid": {
     "cmc": 3.0,
     "keywords": [],
@@ -6309,6 +6342,15 @@
     "keywords": [],
     "mana_cost": "{2}{R}{R}",
     "oracle_text": "At the beginning of the end step, if no creatures are on the battlefield, sacrifice this enchantment.\n{R}: This enchantment deals 1 damage to each creature and each player.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment"
+  },
+  "Pyromancer Ascension": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{1}{R}",
+    "oracle_text": "Whenever you cast an instant or sorcery spell that has the same name as a card in your graveyard, you may put a quest counter on this enchantment.\nWhenever you cast an instant or sorcery spell while this enchantment has two or more quest counters on it, you may copy that spell. You may choose new targets for the copy.",
     "power": null,
     "toughness": null,
     "type_line": "Enchantment"
@@ -9224,6 +9266,17 @@
     "power": null,
     "toughness": null,
     "type_line": "Land — Island Swamp"
+  },
+  "Wear Away": {
+    "cmc": 2.0,
+    "keywords": [
+      "Splice"
+    ],
+    "mana_cost": "{G}{G}",
+    "oracle_text": "Destroy target artifact or enchantment.\nSplice onto Arcane {3}{G} (As you cast an Arcane spell, you may reveal this card from your hand and pay its splice cost. If you do, add this card's effects to that spell.)",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant — Arcane"
   },
   "Weather the Storm": {
     "cmc": 2.0,
