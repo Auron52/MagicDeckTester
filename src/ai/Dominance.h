@@ -781,8 +781,12 @@ static_assert(sizeof(Player) == 248,
 // duel driver's Apply / Project only. Constant inside every search tree (no search action reads or writes it; leave
 // messages are applied between turns), empty in every goldfish and control game: nothing to fold.
 // +48 bytes (W3-R3, duel exchange): GameState embeds two Players, each grown by `casting` (24). Not folded (above).
-// PREMERGE-W3-SIZE: computed 2096 = measured 2000 + W3-LDF duel_zone_ops (+24) + W3-MODAL duel_lent (+24) + 2 x W3-R3 Player::casting (+48). MEASURE at first compile.
-static_assert(sizeof(GameState) == 2096,   // control-injection lock bytes (Zombies marker and deck constants before)
+// +24 bytes (W3-HOLD, duel hold-vs-deploy H3): GameState::scripted_opp_reaction (std::vector<int>, beside
+// scripted_combat_reflect), the crossing's opponent-turn reaction pin. FUTURE-DETERMINING while present (stamped just
+// before a crossing, consumed by the duel hook inside it), FOLDED in Build() value-gated. WRITTEN UNCOMPILED: the
+// integrator measures this number at the first compile (1944 + 24 if the vector packs beside the other one).
+// PREMERGE-W3-SIZE: computed 2120 = measured 2000 + LDF duel_zone_ops (+24) + MODAL duel_lent (+24) + 2 x R3 Player::casting (+48) + HOLD scripted_opp_reaction (std::vector<int> beside scripted_combat_reflect, +24). MEASURE at first compile.
+static_assert(sizeof(GameState) == 2120,   // control-injection lock bytes (Zombies marker and deck constants before)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -1282,6 +1286,13 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
     {
         fold(0x1A6E000000ull);
         for (int v : s.scripted_combat_reflect) { fold(static_cast<std::uint64_t>(static_cast<std::int64_t>(v) + 0x40000000LL)); }
+    }
+    // W3-HOLD: the crossing's opponent-turn reaction pin (GameState::scripted_opp_reaction). Value-gated: empty on every
+    // goldfish / control / mulligan state and every duel state without an instant-speed reaction.
+    if (!s.scripted_opp_reaction.empty())
+    {
+        fold(0x4F5252ull << 16);
+        for (int v : s.scripted_opp_reaction) { fold(static_cast<std::uint64_t>(static_cast<std::int64_t>(v) + 0x40000000LL)); }
     }
     if (s.scripted_attack_put != -1)   // Ilharg's attack put (I5a), its own domain tag
     { fold(0x1A66000000ull + static_cast<std::uint64_t>(static_cast<std::uint32_t>(s.scripted_attack_put + 3))); }

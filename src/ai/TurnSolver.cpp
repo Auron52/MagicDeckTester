@@ -7946,6 +7946,7 @@ static bool SuspendTutorUncoveredPending(const GameState& state);   // fwd (Prof
 static bool SuspendBurnUncoveredPending(const GameState& state);    // fwd (Rift Bolt's cast-time target)
 static bool FaceUpUncoveredPending(const GameState& state);   // fwd (morph's opponent-end-step flip, with BoundaryFan)
 static bool HornUncoveredPending(const GameState& state);     // fwd (Herald's Horn's upkeep take/leave, with BoundaryFan)
+static bool OppReactionUncoveredPending(const GameState& state);   // fwd (W3-HOLD: the duel reaction axis, with BoundaryFan)
 static bool SecondMainUnproductive(const GameState& state)
 {
     static const bool s_kill  = EnvOn("MTG_NO_M2_PRODUCTIVE");
@@ -7963,6 +7964,9 @@ static bool SecondMainUnproductive(const GameState& state)
     if (SuspendBurnUncoveredPending(state)) { return false; }
     // ...and morph's opponent-end-step flip (a face-down permanent of ours): decided at the second main's crossing.
     if (FaceUpUncoveredPending(state)) { return false; }
+    // W3-HOLD: ...and our reactions on the opponent's next notional turn (a duel side holding an instant-speed answer):
+    // decided at the second main's crossing, so it is never skipped while they are pending.
+    if (OppReactionUncoveredPending(state)) { return false; }
     // Moraug: any landfall main 2 can make (a held land, a ramp spell main 1 could have cast, a fetch to crack)
     // buys an additional combat, so the phase is never skipped as a re-run of main 1 while the source is ours.
     if (ExtraCombatSecondMainLive(state)) { return false; }
@@ -93006,6 +93010,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     PerformLastChanceTreasure(state);   // Heap Gate's last-chance Treasure (Maze's End P5; executor twin, same position)
     state.scripted_eot_face_up = -1;   // twin of RunTurnFrom's expiry
     state.scripted_crossing_lands = -1;   // Manabond / Burgeoning pin (I3): consumed by this crossing, expires here
+    state.scripted_opp_reaction.clear();  // W3-HOLD: the reaction pin (consumed by the duel hook), expires here (twin)
     state.ephara_creature_entered_last_turn = state.ephara_creature_entered_this_turn;
     state.ephara_creature_entered_this_turn = false;
     // DAY / NIGHT turn-based check (CR 726.3a) -- lockstep twin of GameEngine::RunTurnFrom's call,
@@ -120274,6 +120279,11 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
             mix(0x8EF1EC71ull);
             for (int v : state.scripted_combat_reflect) { mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(v) + 0x40000000LL)); }
         }
+        if (!state.scripted_opp_reaction.empty())   // W3-HOLD: the opponent-turn reaction pin, value-gated
+        {
+            mix(0x4F525241ull);
+            for (int v : state.scripted_opp_reaction) { mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(v) + 0x40000000LL)); }
+        }
         if (state.scripted_mihail_pay_choice.IsPinned() || state.scripted_mihail_pay_choice.PaySpare() || state.scripted_mihail_trigger_ordinal > 0)
         {
             mix(0x1A63000000ull);
@@ -125171,6 +125181,11 @@ static TranspositionTable::Key BuildDedupKeyBeforeLandSearchPins(const GameState
     { Fold(k, 0x46435550ull + static_cast<std::uint64_t>(state.scripted_eot_face_up)); }
     if (state.scripted_crossing_lands >= 0)   // Manabond / Burgeoning (I3)
     { Fold(k, 0x584C414E44ull); Fold(k, static_cast<std::uint64_t>(state.scripted_crossing_lands)); }
+    if (!state.scripted_opp_reaction.empty())   // W3-HOLD: the opponent-turn reaction pin, value-gated
+    {
+        Fold(k, 0x4F525241ull);
+        for (int v : state.scripted_opp_reaction) { Fold(k, static_cast<std::uint64_t>(static_cast<std::int64_t>(v) + 0x40000000LL)); }
+    }
     if (state.deck_has_turn_gods)
     {
         Fold(k, 0x474F44530000ull + (state.keranos_first_own_draw_seen ? 1ull : 0ull));
@@ -128810,6 +128825,20 @@ static bool FaceUpUncoveredPending(const GameState& state)
         && !HumanPlayActive() && !EchoEdgeFoldHere(state)
         && (AnyEotFaceUpCandidate(state) || AnyEotPutCandidate(state));
 }
+// W3-HOLD (docs/design/duel-hold-vs-deploy.md 4.3; core/DuelHooks.h): OUR REACTIONS ON THE OPPONENT'S NOTIONAL TURN in a
+// duel side's lookahead -- a counter at a forecast cast, an instant-speed action at its end step (duel/DuelHold.h). Live
+// when the state's pin does not cover the crossing and our duel provider's response windows may offer one
+// (duelhook::g_react_live: false on every thread without the duel lookahead hook and a development forecast, so every
+// goldfish, control and mulligan search is untouched). Same scope as the face-up axis above: beyond the horizon (a
+// narrowed playout, the d0 runner, a breakpoint enumeration) the hook's playout policy (pass) is the permitted greedy;
+// at a constant-leaf edge a deeper pass searches the crossing; a human side decides its real reactions itself. Each
+// reaction point's width is learned per crossing (t_react_probe), the crossing-land odometer's shape.
+static bool OppReactionUncoveredPending(const GameState& state)
+{
+    return duelhook::g_react_live != nullptr && duelhook::t_opp_combat != nullptr
+        && state.scripted_opp_reaction.empty() && g_bp_enum_depth == 0 && !t_rollout_narrow
+        && !HumanPlayActive() && !EchoEdgeFoldHere(state) && duelhook::g_react_live(state);
+}
 // MAZE'S END I3 -- THE CROSSING LAND PUTS (SpellEffects.h, "THE CROSSING LAND PUTS"): Manabond's end-step yes/no
 // (+ each dumped land's as-enters choice) and Burgeoning's which-land per trigger on the opponent's land play.
 // Live when the state's pin does not cover the crossing and a source of ours could ask: a Manabond with a non-empty
@@ -129187,11 +129216,15 @@ public:
         // Manabond / Burgeoning (Maze's End I3): an odometer over the crossing's land-put decisions, in event order,
         // each ordinal's width learned by the crossing that resolves it. False for every other deck.
         cl_ = CrossingLandUncoveredPending(pre);
+        // W3-HOLD: our reactions on the opponent's notional turn (OppReactionUncoveredPending): an odometer over its
+        // reaction points in time order, each width learned by the crossing that meets it. False off a duel side.
+        react_ = OppReactionUncoveredPending(pre);
     }
     // Will the site cross more than once? Decided BEFORE the first crossing, so a live Defense of the Heart counts
     // (its menu is learned on the first crossing): the site then crosses per-crossing copies of its state.
-    bool Copies() const { return echo_.size() > 1 || doth_ || tutor_ || stut_ || burn_ || miracle_ || land_ || grace_ || emeria_ || dredge_ || klothys_ || keranos_ || fu_ || horn_ || ulk_ || cl_; }
+    bool Copies() const { return echo_.size() > 1 || doth_ || tutor_ || stut_ || burn_ || miracle_ || land_ || grace_ || emeria_ || dredge_ || klothys_ || keranos_ || fu_ || horn_ || ulk_ || cl_ || react_; }
     bool CrossingLandLive() const { return cl_; }
+    bool ReactLive() const { return react_; }   // W3-HOLD
     bool FaceUpLive() const { return fu_; }
     bool HornLive() const { return horn_; }
     bool UpkeepLegendLive() const { return ulk_; }
@@ -129224,13 +129257,14 @@ public:
     {
         if (!started_)
         {
-            started_ = true; ResetDoth(); ResetBurn(); ResetDredge();
+            started_ = true; ResetDoth(); ResetBurn(); ResetReact(); ResetDredge();
             if (!dredge_) { return true; }
         }
         if (dredge_incomplete_)
         {
             dredge_incomplete_ = false;
             ResetBurn();
+            ResetReact();   // W3-HOLD
             fu_rank_ = 0; fu_width_ = 1;
             horn_rank_ = 0; horn_width_ = 1;
             ulk_rank_ = 0; ulk_width_ = 1;
@@ -129260,6 +129294,23 @@ public:
                 }
             }
             ResetBurn();
+        }
+        // W3-HOLD: the opponent-turn reactions, an odometer over its points (the crossing-land shape: incrementing point
+        // j resets the later points, whose widths the next crossing re-learns).
+        if (react_)
+        {
+            for (int j = static_cast<int>(rx_nobs_) - 1; j >= 0; --j)
+            {
+                if (rx_ranks_[static_cast<std::size_t>(j)] + 1 < rx_sizes_[static_cast<std::size_t>(j)])
+                {
+                    ++rx_ranks_[static_cast<std::size_t>(j)];
+                    rx_ranks_.resize(static_cast<std::size_t>(j + 1));
+                    rx_sizes_.resize(static_cast<std::size_t>(j + 1));
+                    rx_nobs_ = static_cast<std::size_t>(j + 1);
+                    return true;
+                }
+            }
+            ResetReact();
         }
         if (fu_ && fu_rank_ + 1 < fu_width_)
         { ++fu_rank_; return true; }
@@ -129422,6 +129473,22 @@ public:
         if (horn_) { sx.scripted_upkeep_horn = static_cast<std::int16_t>(horn_rank_); }
         if (ulk_) { SetLegendKeepUpkeepPin(sx, ulk_menu_[ulk_rank_]); }
         if (cl_) { sx.scripted_crossing_lands = ClPack(); }
+        // W3-HOLD: the crossing's reactions; unexplored points read rank 0 (pass), which IS the branch being scored.
+        if (react_) { StampReact(sx, rx_ranks_); }
+    }
+    // W3-HOLD: write a reaction rank vector as the state's pin (GameState::scripted_opp_reaction).
+    static void StampReact(GameState& sx, const std::vector<int>& ranks)
+    {
+        sx.scripted_opp_reaction.clear();
+        sx.scripted_opp_reaction.push_back(GameState::kOppReactionPinTag);
+        sx.scripted_opp_reaction.insert(sx.scripted_opp_reaction.end(), ranks.begin(), ranks.end());
+    }
+    // The reaction ranks to re-stamp for the winning crossing (the one-rollout hosts' RecordOnState); empty = none.
+    std::vector<int> ReactPins() const
+    {
+        if (!react_) { return {}; }
+        for (std::size_t j = 0; j < rx_nobs_; ++j) { if (rx_sizes_[j] > 1) { return rx_ranks_; } }
+        return {};
     }
     // The crossing itself (SimulateEndAndStartNextTurn), with the probe open when a Defense of the Heart is live
     // so the fan learns the menu sizes this crossing met.
@@ -129509,8 +129576,10 @@ public:
                        int klothys_pin, int keranos_pin,
                        int face_up_pin = -2, int horn_pin = -2, int ulk_pin = -2,
                        std::int64_t cl_pin = -2,
-                       const std::vector<std::uint8_t>* doth_ext = nullptr) const
+                       const std::vector<std::uint8_t>* doth_ext = nullptr,
+                       const std::vector<int>& react_pins = {}) const   // P17 doth_ext + W3-HOLD react_pins
     {
+        if (!react_pins.empty()) { StampReact(sx, react_pins); }   // W3-HOLD
         if (cl_pin != -2) { sx.scripted_crossing_lands = cl_pin; }
         if (ulk_pin != -2) { SetLegendKeepUpkeepPin(sx, ulk_pin); }
         if (horn_pin != -2) { sx.scripted_upkeep_horn = static_cast<std::int16_t>(horn_pin); }
@@ -129547,6 +129616,12 @@ private:
         for (int j = 0; j < kCrossingLandMaxOrdinals; ++j)
         { pin |= static_cast<std::int64_t>(cl_ranks_[j] & kCrossingLandPinMask) << (kCrossingLandPinBits * j); }
         return pin;
+    }
+    void ResetReact()   // W3-HOLD
+    {
+        rx_ranks_.clear();
+        rx_sizes_.clear();
+        rx_nobs_ = 0;
     }
     void ResetCl()
     {
@@ -129702,6 +129777,11 @@ private:
     int              e_ranks_[kUpkeepReanimateMaxOrdinals] = {};
     int              e_sizes_[kUpkeepReanimateMaxOrdinals] = { 1, 1, 1 };
     bool             e_may_[kUpkeepReanimateMaxOrdinals] = {};
+    // W3-HOLD: the opponent-turn reaction odometer (ranks / widths per reaction point met, in time order).
+    bool             react_ = false;
+    std::vector<int> rx_ranks_;
+    std::vector<int> rx_sizes_;
+    std::size_t      rx_nobs_ = 0;
     int              c0_      = 0;                    // ordinals the state's pin already covers (kept fixed)
     int              nobs_    = 0;                    // ordinals the last crossing resolved
     // P17: vectors (no ordinal cap); sized max(c0_, kDothPinMaxOrd) at construction and grown by Cross.
@@ -129715,7 +129795,7 @@ static void DothStatsFanCounts(long long* fans, long long* crossings)
 // namespace deadfanfold). Without one, every crossing of the fan has the same pre-advance history: the DEAD-FAN FOLD
 // proves the fan's dead crossings after the first one redundant, and the DEAD-CROSSING UNIT PRICE does not bill it.
 static inline bool FanPreAdvanceLive(const BoundaryFan& fan)
-{ return fan.CrossingLandLive() || fan.FaceUpLive() || fan.GraceLive(); }
+{ return fan.CrossingLandLive() || fan.FaceUpLive() || fan.GraceLive() || fan.ReactLive(); }   // W3-HOLD: decided in the opponent's turn
 // (THE DEAD-FAN FOLD's per-fan state; the argument is at namespace deadfanfold above.)
 struct DeadFanFold
 {
@@ -129792,8 +129872,12 @@ struct DeadCrossMeter
 bool BoundaryFan::Cross(GameState& sx)
 {
     if (!doth_ && !tutor_ && !stut_ && !burn_ && !miracle_ && !land_ && !grace_ && !emeria_ && !dredge_ && !klothys_ && !keranos_ && !fu_
-        && !horn_ && !ulk_ && !cl_)
+        && !horn_ && !ulk_ && !cl_ && !react_)
     { return SimulateEndAndStartNextTurn(sx); }
+    // W3-HOLD: the reaction probe records each reaction point's width as the duel hook meets it.
+    duelhook::ReactProbe react_probe;
+    duelhook::ReactProbe* prior_react_probe = duelhook::t_react_probe;
+    if (react_) { duelhook::t_react_probe = &react_probe; }
     // The crossing land puts (I3): the probe records each ordinal's width as this crossing resolves it.
     CrossingLandProbe cl_probe;
     CrossingLandProbe* prior_cl_probe = t_crossing_land_probe;
@@ -129893,6 +129977,14 @@ bool BoundaryFan::Cross(GameState& sx)
     if (keranos_) { keranos_width_ = std::max(1, keranos_width); }
     t_upkeep_horn_probe = prior_horn_probe;
     if (horn_) { horn_width_ = 1 << std::min(horn_residuals, kHornPinOrdinals); }
+    duelhook::t_react_probe = prior_react_probe;
+    if (react_)   // W3-HOLD: the widths this crossing met; the ranks of points it did not reach are dropped
+    {
+        rx_nobs_ = react_probe.sizes.size();
+        rx_sizes_ = react_probe.sizes;
+        rx_ranks_.resize(rx_nobs_, 0);
+        for (std::size_t j = 0; j < rx_nobs_; ++j) { if (rx_ranks_[j] >= rx_sizes_[j]) { rx_ranks_[j] = 0; } }
+    }
     t_crossing_land_probe = prior_cl_probe;
     if (cl_)
     {
@@ -129952,6 +130044,24 @@ bool BoundaryFan::Cross(GameState& sx)
         if (first && ei_ == 0) { g_doth_fans.fetch_add(1, std::memory_order_relaxed); }
     }
     return ok;
+}
+// W3-HOLD: the opponent-turn reaction ranks each crossing of a fan from `state` was stamped with (one entry per crossing,
+// in fan order; the first is the all-pass crossing, empty).
+std::vector<std::vector<int>> TurnSolver::OppReactionBoundaryPinsForTest(const GameState& state)
+{
+    std::vector<std::vector<int>> out;
+    BoundaryFan fan(state, /*with_echo=*/false);
+    while (fan.Next())
+    {
+        GameState sx = state;
+        fan.Stamp(sx);
+        std::vector<int> ranks;
+        if (!sx.scripted_opp_reaction.empty())
+        { ranks.assign(sx.scripted_opp_reaction.begin() + 1, sx.scripted_opp_reaction.end()); }
+        fan.Cross(sx);
+        out.push_back(std::move(ranks));
+    }
+    return out;
 }
 std::vector<long long> TurnSolver::CrossingLandBoundaryPinsForTest(const GameState& state)
 {
@@ -131132,6 +131242,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
             && !SuspendTutorUncoveredPending(state) && !SuspendBurnUncoveredPending(state)
             && !UpkeepLandUncoveredPending(state)
             && !FaceUpUncoveredPending(state)
+            && !OppReactionUncoveredPending(state)   // W3-HOLD
             && !state.deck_has_endstep_reanimate && !state.deck_has_upkeep_reanimate)
         {
             if (ConstantLeafExhausted(budget)) { ++g_fs_trunc_events; return { max_turns + 1, {} }; }
@@ -142258,6 +142369,7 @@ struct BoundaryChoice
     std::int64_t crossing_lands = -2;   // Manabond / Burgeoning (I3)
     std::vector<int> dredge;
     std::vector<int> burn_targets;
+    std::vector<int> react;   // W3-HOLD: the opponent-turn reaction ranks (re-stamped on the host's copy; no plan record)
 };
 static void RecordBoundaryChoice(TurnSolver::Plan& p, const BoundaryChoice& bc)
 {
@@ -142310,12 +142422,13 @@ static BoundaryChoice BoundaryChooseByRollout(GameState& copy, int sub_depth, in
             best.crossing_lands = fan.CrossingLandPin();
             best.horn = fan.HornPin();
             best.ulk = fan.UpkeepLegendPin();
+            best.react = fan.ReactPins();   // W3-HOLD
         }
     }
     fan.RecordOnState(copy, best.echo, best.doth, best.tutor, best.stut,
                       best.miracle, best.grace, best.emeria, best.land,
                       best.dredge, best.burn_targets, best.klothys, best.keranos, best.face_up, best.horn, best.ulk,
-                      best.crossing_lands, &best.doth_ext);
+                      best.crossing_lands, &best.doth_ext, best.react);
     return best;
 }
 
@@ -146718,6 +146831,11 @@ static TranspositionTable::Key BuildBreakpointKey(const GameState& state, bool i
         { Fold(k, 0x46435550ull + static_cast<std::uint64_t>(state.scripted_eot_face_up)); }
         if (state.scripted_crossing_lands >= 0)   // Manabond / Burgeoning (I3)
         { Fold(k, 0x584C414E44ull); Fold(k, static_cast<std::uint64_t>(state.scripted_crossing_lands)); }
+    }
+    if (!state.scripted_opp_reaction.empty())   // W3-HOLD: the opponent-turn reaction pin, value-gated (not deck-gated)
+    {
+        Fold(k, 0x4F525241ull);
+        for (int v : state.scripted_opp_reaction) { Fold(k, static_cast<std::uint64_t>(static_cast<std::int64_t>(v) + 0x40000000LL)); }
     }
     // Shadowborn's demon-trigger pin (Reaper end step + Overlord next upkeep): the axis skips the variant
     // equal to the inherited pin, so a memoised list under one pin is not another's. Value-gated.
