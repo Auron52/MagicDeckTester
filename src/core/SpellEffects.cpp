@@ -2713,8 +2713,11 @@ bool ApplyAuraSwap(GameState& state, int controller, int wings_number, int hand_
     Card back = RevealedCard(state.battlefield[static_cast<std::size_t>(wi)].card);
     back.m_is_staged = false;
     back.m_def = nullptr;
+    // P27 (F6): "return this permanent to its OWNER's hand" -- an exchanged Arcanum Wings (Confusion in the Ranks) is
+    // controlled by one player and owned by the other. Owner == controller on every board without a control change.
+    const int back_owner = state.battlefield[static_cast<std::size_t>(wi)].owner_index;
     state.battlefield.erase(state.battlefield.begin() + wi);
-    EnterHand(state, controller, std::move(back), HandEntryReason::Bounce);
+    EnterHand(state, back_owner, std::move(back), HandEntryReason::Bounce);
     Permanent perm;
     perm.card              = cd->card;
     perm.card.m_number     = in_number;
@@ -3766,7 +3769,9 @@ void BounceKarooLand(GameState& state, int controller, int self_index)
     // BACK face (Boulderloft Pathway, Legion Stronghold) returns to hand as its FRONT, keeping the
     // modal land-or-spell choice. RevealedCard above does it -- the same mapping every other
     // battlefield -> zone push uses (graveyard, exile, library), so this site is not special.
-    EnterHand(state, controller, c, HandEntryReason::Bounce);
+    // P27 (F6): the Karoo returns "a land you control to its OWNER's hand" -- a land exchanged by Confusion in the Ranks
+    // (lands share a card type) belongs to the other player. Owner == controller on every board without a control change.
+    EnterHand(state, state.battlefield[pick].owner_index, c, HandEntryReason::Bounce);
     if (state.battlefield[pick].controller_index == state.active_player_index)
     { state.permanent_left_under_control_this_turn = true; }
     state.battlefield.erase(state.battlefield.begin() + pick);
