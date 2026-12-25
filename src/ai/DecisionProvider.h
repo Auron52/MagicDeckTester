@@ -3059,14 +3059,35 @@ public:
     // of Kozilek). The engine treats the target as a real two-way choice (Action::player_target, resolved identically in
     // both worlds by oppdiscard::ResolveTargetedDiscard); this hook only RESTRICTS it: the opponent variant is always
     // emitted, the self variant only when this returns true (or under MTG_UNPRUNED).
-    // DEFAULT false, a provider PRUNE. Why it is safe for the lists that hold these cards today (Swamps, Crucible,
-    // Reduce Cost Sorceries): discarding OUR OWN cards is weakly dominated by not casting -- none of them holds madness,
-    // a discard watcher or a graveyard payoff for a discarded card. A deck that does (a madness list, Curator of
-    // Mysteries) overrides this to admit the self target. Human play never asks: the human is offered both players at
-    // resolution (the `target` decision), default the opponent.
+    // DEFAULT: a provider PRUNE of the self target, EXCEPT where its premise fails. The premise ("discarding OUR OWN
+    // cards is weakly dominated by not casting") holds for a hand with no card that profits from its own discard; it is
+    // FALSE when the caster's hand holds a MADNESS card this spell could make it discard (P26 / E57, Esper Curse Control:
+    // a self-Thoughtseize pitching Curse of Fool's Wisdom casts the 6-drop for {B} + {3}{B}). So the self target is
+    // admitted exactly then: a card in the caster's hand (staged cards excluded) with a madness cost that passes the
+    // spell's own pick filter -- reveal-and-choose: nonland if it says so, mana value <= its cap (Inquisition: 3, so
+    // never Fool's Wisdom); a random / whole-hand discard: any madness card. Completeness (it ADDS lines, removes none),
+    // so not a USER prune question; byte-identical for every list without a madness card next to a targeted discard
+    // (Swamps, Crucible, Reduce Cost Sorceries hold none). A deck with another self-discard payoff (a discard watcher,
+    // Curator of Mysteries) overrides this. Human play never asks: the human is offered both players at resolution (the
+    // `target` decision), default the opponent.
     virtual bool OffersDiscardSelfTarget(const GameState& s, const CardDefinition& def) const
     {
-        (void)s; (void)def;
+        const CardParams& sp = def.params;
+        const int me = s.active_player_index;
+        if (me < 0 || me >= static_cast<int>(s.players.size())) { return false; }
+        for (const Card& c : s.players[static_cast<std::size_t>(me)].hand)
+        {
+            if (c.m_is_staged) { continue; }
+            const CardDefinition* hd = CardDatabase::Instance().LookupCached(c);
+            if (hd == nullptr || !hd->params.madness_cost.has_value()) { continue; }
+            if (sp.reveal_hand_choose_discard)
+            {
+                if (sp.reveal_hand_choose_nonland && hd->card.IsLand()) { continue; }
+                if (sp.reveal_hand_choose_max_mv >= 0 && hd->card.m_mana_cost.ManaValue() > sp.reveal_hand_choose_max_mv)
+                { continue; }
+            }
+            return true;
+        }
         return false;
     }
     // P20: OrderHandDiscardPicks -- the ORDER of the searched pick of a reveal-and-choose discard (Thoughtseize,
