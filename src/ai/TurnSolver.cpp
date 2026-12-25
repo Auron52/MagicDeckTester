@@ -93568,6 +93568,7 @@ static void AppendSequencedAuraCandidates(const GameState& state, std::vector<Ac
     for (const Card& c : ap.hand)
     {
         const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d && d->params.aura_reanimate) { continue; }   // P7: a graveyard-target Aura enables no host
         if (d && d->params.is_aura) { ++aura_count; }
         if (d && d->params.is_aura && !d->params.is_land_aura && d->params.aura_enchant_requires.empty())
         { plain_creature_aura = true; }
@@ -93715,6 +93716,9 @@ static void AppendCreatureTargetAuraCandidates(const GameState& state, std::vect
         // crowded the aura's hand-slot group so the LEGAL land-target casts stopped being offered --
         // an engine CheckLine confirmed a standalone Wild Growth as "legal_not_enumerated".
         if (def->params.is_land_aura) { continue; }
+        // P7: a reanimation Aura (Animate Dead) targets a graveyard CARD, never a creature being cast -- the same
+        // illegal-target-class reason as the land Auras above.
+        if (def->params.aura_reanimate) { continue; }
         for (int ci : hand_creatures)
         {
             Action a;
