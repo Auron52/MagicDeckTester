@@ -592,6 +592,8 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
                 "loyalty_start", "loyalty_abilities",
                 "suspend_time_counters", "suspend_cost",
                 "is_equipment", "equip_cost_generic", "equip_grants_haste", "equip_grants_shroud",
+                // W3-TRIG ward {N} (Neverwinter Hydra): a cost the OPPONENT pays to target it; the walk never reads it.
+                "ward_mana",
             };
             static const char* const kWalkTemplates[] = { "custom", "vanilla_creature", "basic_land" };
             static const char* const kWalkKeywords[] = {
