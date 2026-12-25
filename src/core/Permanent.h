@@ -686,6 +686,11 @@ struct Permanent
     // set; a BOUNDARY ASSERTION in Dominance beside temp_vigilance.
     std::uint8_t temp_evasion      = 0;
     bool      temp_indestructible  = false; // Boros Charm; battlefield-only until cleanup
+    // P3 (Everybody Lives!): "All creatures gain hexproof ... until end of turn". Honoured by HasKeyword(Hexproof), so
+    // every opposing-target legality site sees it; cleared with temp_indestructible (both cleanups, zone change);
+    // folded where temp_indestructible is. Only CardParams::mass_temp_hexproof sets it (Loran's Escape's
+    // grants_temp_hexproof stays recorded-only): false -- byte-identical -- for every existing deck.
+    bool      temp_hexproof        = false;
     // EXERT (CR 701.38, Amonkhet): "it doesn't untap during your next untap step". Set when an
     // ability whose cost includes exerting this permanent is activated (CardParams::tap_token_exerts
     // -- Basri, Tomorrow's Champion), and CONSUMED by the next untap step of its controller, which
@@ -1113,7 +1118,10 @@ struct Permanent
     // questions ("is it a creature?" and "does it have all creature types?") are no longer the same.
     bool AnimatedAllTypes() const { return is_animated && !animated_printed_types; }
     bool HasKeyword(Keyword keyword) const
-    { return card.HasKeyword(keyword) || (keyword == Keyword::Indestructible && temp_indestructible); }
+    {
+        return card.HasKeyword(keyword) || (keyword == Keyword::Indestructible && temp_indestructible)
+            || (keyword == Keyword::Hexproof && temp_hexproof);   // P3
+    }
 
     // A permanent can attack if it is an untapped creature (or animated land) without
     // Defender that is not summoning sick (CR 302.6, CR 508.1).

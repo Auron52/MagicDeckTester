@@ -1551,6 +1551,7 @@ void ProjectNextTurn(GameState& g)
         p.temp_double_strike       = false;
         p.temp_evasion             = 0;
         p.temp_indestructible      = false;
+        p.temp_hexproof = false;   // P3 (lockstep with temp_indestructible)
         p.entered_this_turn        = false;
         p.gained_control_this_turn = false;
     }

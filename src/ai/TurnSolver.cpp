@@ -46024,7 +46024,8 @@ static bool LegendKeepOldDominates(const GameState& state, int me, const CardDef
         || q.marked_for_destruction || q.temp_power_bonus != 0 || q.temp_tough_bonus != 0
         || q.charge_counters != 0 || q.verse_counters != 0 || q.storage_counters != 0 || q.loyalty != 0
         || q.loyalty_activated_this_turn || q.temp_haste || q.temp_lifelink || q.temp_double_strike
-        || q.temp_vigilance || q.temp_evasion != 0 || q.temp_indestructible || q.exile_at_end || q.sac_at_end_step
+        || q.temp_vigilance || q.temp_evasion != 0 || q.temp_indestructible || q.temp_hexproof || q.exile_at_end
+        || q.sac_at_end_step
         || q.destroy_at_end_if_attacked || q.return_at_end_step || q.AttacksThisTurn() != 0 || q.is_animated
         || !static_cast<const std::string&>(q.copy_printed_name).empty() || q.chosen_color != -1
         || q.chosen_subtype_id != 0 || q.chosen_keyword_mask != 0 || q.linked_exile_number != 0
@@ -49626,6 +49627,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     if (CastTriggerTargetFoldKey(state, p, k, &linked))
                     {
                         k ^= p.temp_indestructible ? 0x1D357ull : 0ull;
+                        k ^= p.temp_hexproof ? 0x4E8971ull : 0ull;   // P3
                         if (std::find(seen_keys.begin(), seen_keys.end(), k) != seen_keys.end()) { continue; }
                         seen_keys.push_back(k);
                     }
@@ -85544,6 +85546,9 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
 
         if (!remand_countered && def.params.boros_charm_modal)
         { ApplyBorosCharm(state, state.active_player_index, chosen_x, enchant_target); }
+        // P3 Everybody Lives! (executor twin: EffectHandler's custom instant branch beside ApplyBorosCharm).
+        if (!remand_countered && EverybodyLivesShaped(def.params))
+        { ApplyEverybodyLives(state, def.params, def.card.m_name.str()); }
         // Dimir Machinations (Blood Sun step 5): the look on the TARGET's library (lockstep with EffectHandler).
         // Human play asks the target player here (HumanLookTargetPlayer, SpellEffects.h: the viewer's plan carries only
         // the self cast). The executor's twin (EffectHandler) is not asked: its cast path already picked the target.
@@ -90592,6 +90597,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
         p.temp_vigilance        = false;   // End-Raze Forerunners' until-EOT grant (lockstep w/ CleanupStep)
         p.temp_evasion          = 0;       // ctrl_block until-EOT evasion (lockstep w/ CleanupStep)
         p.temp_indestructible   = false;
+        p.temp_hexproof = false;   // P3 (lockstep with temp_indestructible)
         if (p.islandize_target == p.card.m_number) { p.islandize_target = 0; }
         p.is_animated           = false;
         p.animated_printed_types = false;   // qualifies the animation, so it expires with it (lockstep)
@@ -119929,6 +119935,7 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         if (perm.temp_vigilance) { Fold(tk, 0x7161A); }   // End-Raze Forerunners' until-EOT grant
         if (perm.temp_evasion != 0) { Fold(tk, 0xE7A50000ull | perm.temp_evasion); }   // ctrl_block evasion grant
         if (perm.temp_indestructible) { Fold(tk, 0x1D357); }  // Boros Charm until-EOT grant
+        if (perm.temp_hexproof) { Fold(tk, 0x4E8971); }       // P3 Everybody Lives! grant (only when set)
         // Soulbond pair (Silverblade Paladin). NONZERO-gated, so every deck without soulbond keeps
         // its exact prior key. Future-determining: which creature is paired decides which body
         // double-strikes for the rest of the game, so two boards differing only in the partner are

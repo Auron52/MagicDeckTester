@@ -1445,6 +1445,12 @@ INERT_PARAMS = {
     "players_cant_gain_life_this_turn": "Skullcrack turn-scoped rule effect; no player choice",
     "damage_cant_be_prevented_this_turn": "Skullcrack turn-scoped rule effect; no player choice",
     "kicked_creatures_cant_attack_this_turn": "P11 Orim's Chant kicked-face payload (read only on the '(Kicked)' face); the kick choice itself rides kicker_cost -> main_phase",
+    # P3 Everybody Lives!: an untargeted instant; casting it (and when) is the only decision (main-phase cast list).
+    "mass_temp_indestructible": "Everybody Lives! grant to every creature on the battlefield; no target or player choice",
+    "mass_temp_hexproof": "Everybody Lives! grant to every creature on the battlefield; no target or player choice",
+    "players_hexproof_this_turn": "Everybody Lives! turn-scoped rule effect; no player choice",
+    "players_cant_lose_life_this_turn": "Everybody Lives! turn-scoped rule effect; no player choice",
+    "players_cant_lose_or_win_this_turn": "Everybody Lives! turn-scoped rule effect; no player choice",
     "attack_defending_player_reveal_land_to_hand": "Goblin Guide attack trigger is mandatory; no player choice",
     "attack_exile_defender_top": "Ulamog, the Ceaseless Hunger exiles the defending player's top N cards on attack; mandatory trigger, no player choice (trigger event only)",
     # Midrange Burn: fixed arithmetic/cost semantics; the existing cast/tap actions own timing.

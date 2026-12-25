@@ -2724,6 +2724,15 @@
     "toughness": null,
     "type_line": "Enchantment — Aura"
   },
+  "Everybody Lives!": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{1}{W}",
+    "oracle_text": "All creatures gain hexproof and indestructible until end of turn. Players gain hexproof until end of turn. Players can't lose life this turn and players can't lose the game or win the game this turn.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
+  },
   "Evolving Wilds": {
     "cmc": 0.0,
     "keywords": [],

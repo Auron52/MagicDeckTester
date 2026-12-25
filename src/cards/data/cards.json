@@ -1001,6 +1001,22 @@
    }
   },
   {
+   "name": "Everybody Lives!",
+   "mana_cost": "{1}{W}",
+   "types": ["Instant"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "All creatures gain hexproof and indestructible until end of turn. Players gain hexproof until end of turn. Players can't lose life this turn and players can't lose the game or win the game this turn. [P3. Untargeted instant, one shared resolver for both worlds (ApplyEverybodyLives). mass_temp_indestructible + mass_temp_hexproof: every creature on the battlefield AT RESOLUTION, both sides (CR 611.2c), gets Permanent::temp_indestructible (the Boros Charm field) and Permanent::temp_hexproof (honoured by HasKeyword(Hexproof), so every opposing-target legality site sees it); both clear at cleanup. players_cant_lose_life_this_turn: the central LoseLife primitive removes no life from either player this turn, while damage is still DEALT (lifelink, combat-damage triggers, Needle Drop's damaged-this-turn all happen); no player may PAY life this turn (CR 119.8: fetchland, shock land untapped, Phyrexian, cycling, pay-life mana gated by CanPayLifeNow). players_cant_lose_or_win_this_turn: OpponentHasLost / SelfHasLost / the SBA checkpoint / the won_by_effect setters / the duel side-lost tests are suspended this turn; poison >= 10 is seen at the first check after the lock resets; an empty-library draw during the lock is consumed (MarkLostOnDraw). GOLDFISH: almost always a faithful dead draw (no win this turn, no face damage lands); its one live use is keeping our creatures through our own destroy sweeper, which the search can find. DEFERRED (duel): the opponent's-turn response-window cast (WP10 ProtectOptions in AfterCast / AfterAttackers / AfterBlockers) -- until it lands the duel can cast it only on its own turn. PARTIAL: players_hexproof_this_turn sets the lock bit (PlayerTargetableBy) but our face-target enumeration does not read it yet, so after our own cast a face-targeted spell keeps its riders (Lightning Helix's gain); its damage removes no life. Concession not modelled.]",
+   "template": "custom",
+   "parameters": {
+    "mass_temp_indestructible": true,
+    "mass_temp_hexproof": true,
+    "players_hexproof_this_turn": true,
+    "players_cant_lose_life_this_turn": true,
+    "players_cant_lose_or_win_this_turn": true
+   }
+  },
+  {
    "name": "Lightning Helix",
    "mana_cost": "{R}{W}",
    "types": ["Instant"],

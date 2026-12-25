@@ -192,6 +192,11 @@ PARAM_RULES = [
      "primary", "target player can't cast spells this turn (Orim's Chant / Oriss; kicked: no attacks either)"),
     (r"^static_players_cant_gain_life$|^players_cant_gain_life_this_turn$|^reflect_player_cant_gain_life$",
      TRUTHY, "lock_piece", "", "incidental", "stops life gain"),
+    # P3 Everybody Lives!: a one-turn stay (no life loss, no loss or win, hexproof/indestructible creatures).
+    (r"^players_cant_lose_life_this_turn$|^players_cant_lose_or_win_this_turn$", TRUTHY, "fog", "", "primary",
+     "players can't lose life or the game this turn"),
+    (r"^mass_temp_indestructible$|^mass_temp_hexproof$|^players_hexproof_this_turn$", TRUTHY, "fog", "", "incidental",
+     "creatures gain hexproof and indestructible; players gain hexproof (this turn)"),
     (r"^ice_counters_dont_untap$", TRUTHY, "fog", "tapdown", "trigger", "tap a creature; it does not untap"),
     (r"^etb_tap_opp_creature$|^saga_ch2_tap_opp_nonland$", TRUTHY, "fog", "tapdown", "trigger",
      "tap opposing permanent(s)"),
