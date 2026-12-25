@@ -71,12 +71,12 @@ def step_tokens(p):
             if not summ.startswith("cycle "):
                 return None
             toks.append("cycle=" + a["card"])
+        elif a.get("landsedge") or a.get("sacout") or a.get("sac_mana"):
+            return None                           # (before act: a sac outlet's step is not act=)
         elif a.get("activate"):
             if not isinstance(a.get("src_num"), int):
                 return None
             toks.append("act=%s#%d" % (a["card"], a["src_num"]))
-        elif a.get("landsedge") or a.get("sacout") or a.get("sac_mana"):
-            return None
         elif a.get("verb") == "adventure":        # the adventure half rides its cast (linebuild.js sequenceToken)
             toks.append("cast=%s+adventure" % a["card"])
         elif a.get("verb"):                       # suspend=, channel=, ... (TurnSolver's HumanStepToken verbs)
