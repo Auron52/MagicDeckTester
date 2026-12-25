@@ -432,6 +432,7 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
                     jitte_done[k]      = 1;
                 }
             }
+            power = dmgscale::Scale(state, dmgscale::BestHead(state, opp_idx), power);   // Curse of Bloodletting (gated)
             const int lost = -lifechange::ChangeNoEvents(state, opp_idx, -power, &life_locks);
             out.total_damage += power;
             dealt[k] += power;
@@ -700,6 +701,7 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
             power             = jdmg;
             je.charge_counters = jafter;
         }
+        power = dmgscale::Scale(state, dmgscale::BestHead(state, opp_idx), power);   // Curse of Bloodletting (gated)
         const int lost = -lifechange::ChangeNoEvents(state, opp_idx, -power);
         out.total_damage += power;
         if (power > 0)

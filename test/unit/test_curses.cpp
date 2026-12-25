@@ -397,7 +397,7 @@ TEST_CASE("PutAuraAttachedToPlayer (the Misfortunes hook): put, attached, counte
     CHECK(s.battlefield[static_cast<std::size_t>(idx)].enchanted_player == 1);
     CHECK(s.battlefield[static_cast<std::size_t>(idx)].card.m_number == 102);
     CHECK(CursesAttachedTo(s, 1) == 2);
-    CHECK(CurseDamageMultiplier(s, 1) == 1);   // Bloodletting's stub until that card lands
+    CHECK(CurseDamageMultiplier(s, 1) == 1);   // no Curse of Bloodletting on the opponent
 }
 
 TEST_CASE("Keys: states differing only in a Curse's enchanted player do not share a simulation key")
@@ -570,4 +570,229 @@ TEST_CASE("Brainspoil transmute: finds only mana-value-5 cards; discards itself;
         { if (x.kind == Action::Kind::Channel && x.card_name.str() == "Brainspoil") { found.insert(x.tutor_target.str()); } }
     }
     CHECK(found == std::set<std::string>{ "Curse of Thirst", "Curse of Death's Hold", "Brainspoil" });
+}
+
+// ===================================== Curse of Misfortunes / Curse of Bloodletting (int-a2) ======================
+//   * Curse of Misfortunes {4}{B}: "Enchant player. At the beginning of your upkeep, you may search your library for a
+//     Curse card that doesn't have the same name as a Curse attached to enchanted player, put it onto the battlefield
+//     attached to that player, then shuffle."
+//   * Curse of Bloodletting {3}{R}{R}: "Enchant player. If a source would deal damage to enchanted player, it deals
+//     double that damage to that player instead."
+namespace
+{
+// Library: Thirst x2, Bloodletting, Pierced Heart, Death's Hold, Misfortunes (numbers 40..45), then Swamps (Base()).
+GameState MisBoard(int n_mis, int who = 1)
+{
+    GameState s = Base();
+    std::vector<Card> lib;
+    int num = 40;
+    for (const char* n : { "Curse of Thirst", "Curse of Thirst", "Curse of Bloodletting", "Curse of the Pierced Heart",
+                           "Curse of Death's Hold", "Curse of Misfortunes" })
+    { lib.push_back(CC(n, num++)); }
+    for (int k = 0; k < 10; ++k) { lib.push_back(CC("Swamp", 60000 + k)); }
+    s.players[0].library.assign(lib.begin(), lib.end());
+    for (int k = 0; k < n_mis; ++k) { s.battlefield.push_back(Curse("Curse of Misfortunes", 10 + k, who)); }
+    return s;
+}
+std::vector<std::string> CursesOn(const GameState& s, int who)
+{
+    std::vector<std::string> v;
+    for (const Permanent& p : s.battlefield) { if (p.enchanted_player == who) { v.push_back(p.card.m_name.str()); } }
+    std::sort(v.begin(), v.end());
+    return v;
+}
+int Pin1(int code) { return code; }   // ordinal 0 only
+int Pin2(int c0, int c1) { return c0 | (c1 << kUpkeepReanimatePinBits); }
+} // namespace
+
+TEST_CASE("Misfortunes: params; legal names exclude Curses already on THAT player (the source included)")
+{
+    CHECK(CD("Curse of Misfortunes").params.upkeep_curse_tutor);
+    CHECK(CD("Curse of Misfortunes").params.enchant_player);
+    CHECK_FALSE(CD("Curse of Misfortunes").params.is_aura);
+    GameState s = MisBoard(1);
+    auto names = CurseTutorLegalNames(s, 0, 1);
+    CHECK(names.size() == 4);   // Thirst, Bloodletting, Pierced Heart, Death's Hold -- never Misfortunes
+    CHECK(std::find(names.begin(), names.end(), "Curse of Misfortunes") == names.end());
+    s.battlefield.push_back(Curse("Curse of Thirst", 20, 1));
+    names = CurseTutorLegalNames(s, 0, 1);
+    CHECK(std::find(names.begin(), names.end(), "Curse of Thirst") == names.end());
+    GameState t = MisBoard(1);
+    t.battlefield.push_back(Curse("Curse of Thirst", 21, 0));   // on US: does not count against the opponent
+    names = CurseTutorLegalNames(t, 0, 1);
+    CHECK(std::find(names.begin(), names.end(), "Curse of Thirst") != names.end());
+    // The provider's front order.
+    const auto ord = CurseTutorOrdered(MisBoard(1), 0, 1);
+    REQUIRE(ord.size() == 4);
+    CHECK(ord[0] == "Curse of Bloodletting");
+    CHECK(ord[1] == "Curse of Thirst");
+    CHECK(ord[2] == "Curse of the Pierced Heart");
+    CHECK(ord[3] == "Curse of Death's Hold");
+    CHECK(Prov().CurseTutorFoldProven(s, ord));
+    CHECK_FALSE(Prov().CurseTutorFoldProven(s, { "Curse of Thirst", "Some Other Curse" }));
+    CHECK_FALSE(Gen().CurseTutorFoldProven(s, ord));
+}
+
+TEST_CASE("Misfortunes: a pinned code puts that Curse on the opponent, the lowest-numbered copy, and shuffles once")
+{
+    const GameState board = MisBoard(1);
+    const auto ord = CurseTutorOrdered(board, 0, 1);
+    for (int code : { 0, 1, 3 })
+    {
+        GameState s = board;
+        const std::uint64_t sc = s.search_count;
+        PerformUpkeepCurseTutor(s, SnapshotUpkeepCurseTutor(s), Pin1(code), 0);
+        auto want = std::vector<std::string>{ "Curse of Misfortunes", ord[static_cast<std::size_t>(code)] };
+        std::sort(want.begin(), want.end());
+        CHECK(CursesOn(s, 1) == want);
+        CHECK(s.search_count == sc + 1);
+        CHECK(s.players[0].library.size() == board.players[0].library.size() - 1);
+    }
+    GameState t = board;   // Thirst: number 40 (the lowest of 40 / 41) is the one put
+    PerformUpkeepCurseTutor(t, SnapshotUpkeepCurseTutor(t), Pin1(1), 0);
+    CHECK(Has(t, 40)); CHECK_FALSE(Has(t, 41));
+    GameState d = board;   // decline: no search, no shuffle
+    PerformUpkeepCurseTutor(d, SnapshotUpkeepCurseTutor(d), Pin1(kUpkeepReanimateDecline), 0);
+    CHECK(CursesOn(d, 1) == std::vector<std::string>{ "Curse of Misfortunes" });
+    CHECK(d.search_count == board.search_count);
+    GameState u = board;   // unpinned: the provider's front (the beyond-horizon playout)
+    PerformUpkeepCurseTutor(u, SnapshotUpkeepCurseTutor(u), -1, 0);
+    CHECK(Has(u, 42));     // Bloodletting
+    GameState off = board; off.deck_has_player_curses = false;   // deck-gated
+    CHECK(SnapshotUpkeepCurseTutor(off).triggers.empty());
+}
+
+TEST_CASE("Misfortunes: two triggers -- the second never repeats the first's name; the order fold walks combinations")
+{
+    GameState s = MisBoard(2);
+    PerformUpkeepCurseTutor(s, SnapshotUpkeepCurseTutor(s), Pin2(0, 0), 0);
+    CHECK(CursesOn(s, 1) == std::vector<std::string>{ "Curse of Bloodletting", "Curse of Misfortunes",
+                                                      "Curse of Misfortunes", "Curse of Thirst" });
+    GameState t = MisBoard(2);   // fold: after a decline nothing more is fetched
+    PerformUpkeepCurseTutor(t, SnapshotUpkeepCurseTutor(t), Pin2(kUpkeepReanimateDecline, 0), 0);
+    CHECK(CursesOn(t, 1).size() == 2);
+    GameState u = MisBoard(2);   // fold: ordinal 1 offers only names AFTER ordinal 0's pick (rank 0 = Death's Hold)
+    PerformUpkeepCurseTutor(u, SnapshotUpkeepCurseTutor(u), Pin2(2, 0), 0);
+    CHECK(CursesOn(u, 1) == std::vector<std::string>{ "Curse of Death's Hold", "Curse of Misfortunes",
+                                                      "Curse of Misfortunes", "Curse of the Pierced Heart" });
+}
+
+TEST_CASE("Misfortunes fold soundness: fetching {A,B} in either order reaches the same library and battlefield")
+{
+    const GameState board = MisBoard(0);
+    GameState x = board, y = board;
+    ResolveCurseTutorPut(x, 0, 1, "Curse of Bloodletting"); ResolveCurseTutorPut(x, 0, 1, "Curse of Thirst");
+    ResolveCurseTutorPut(y, 0, 1, "Curse of Thirst");       ResolveCurseTutorPut(y, 0, 1, "Curse of Bloodletting");
+    CHECK(CursesOn(x, 1) == CursesOn(y, 1));
+    REQUIRE(x.players[0].library.size() == y.players[0].library.size());
+    for (std::size_t i = 0; i < x.players[0].library.size(); ++i)
+    { CHECK(x.players[0].library[i].m_number == y.players[0].library[i].m_number); }
+    CHECK(x.search_count == y.search_count);
+}
+
+TEST_CASE("Misfortunes in the rollout: the upkeep pin is consumed at our next upkeep and the Curse is put")
+{
+    GameState s = MisBoard(1);
+    s.scripted_upkeep_gy_reanimate = static_cast<std::int16_t>(Pin1(3));   // Death's Hold
+    REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(s));
+    CHECK(s.scripted_upkeep_gy_reanimate == -1);
+    CHECK(CursesOn(s, 1) == std::vector<std::string>{ "Curse of Death's Hold", "Curse of Misfortunes" });
+}
+
+TEST_CASE("Misfortunes boundary fan: one crossing per legal name + decline, the provider's front first; covered = none")
+{
+    const GameState board = MisBoard(1);
+    const auto pins = TurnSolver::UpkeepPickBoundaryPinsForTest(board);
+    REQUIRE(pins.size() == 5);   // 4 names + decline
+    CHECK((pins.front() & kUpkeepReanimatePinMask) == 0);
+    CHECK((pins.back() & kUpkeepReanimatePinMask) == kUpkeepReanimateDecline);
+    GameState covered = board; covered.scripted_upkeep_gy_reanimate = 1;
+    CHECK(TurnSolver::UpkeepPickBoundaryPinsForTest(covered) == std::vector<int>{ -1 });
+}
+
+TEST_CASE("Misfortunes 2HG: it fetches onto the head it enchants, testing that head's names only")
+{
+    HeadsScope heads(2);
+    GameState s = MisBoard(0); s.players[1].life = 30;
+    s.battlefield.push_back(Curse("Curse of Misfortunes", 10, 2));
+    s.battlefield.push_back(Curse("Curse of Bloodletting", 11, 1));   // on head 1: still legal for head 2
+    PerformUpkeepCurseTutor(s, SnapshotUpkeepCurseTutor(s), Pin1(0), 0);
+    CHECK(CursesOn(s, 2) == std::vector<std::string>{ "Curse of Bloodletting", "Curse of Misfortunes" });
+}
+
+TEST_CASE("Bloodletting doubles Bolt at the shared choke; two copies quadruple; our own face is not doubled")
+{
+    CHECK(CD("Curse of Bloodletting").params.enchanted_player_damage_multiplier == 2);
+    GameState s = Base();
+    s.battlefield.push_back(Curse("Curse of Bloodletting", 70, 1));
+    CHECK(dmgscale::Multiplier(s, 1) == 2);
+    CHECK(dmgscale::Multiplier(s, 0) == 1);
+    REQUIRE(DealPermanentAbilityDamage(s, 0, CD("Lightning Bolt"), 3, 0, false));
+    CHECK(s.players[1].life == 14);
+    s.battlefield.push_back(Curse("Curse of Bloodletting", 71, 1));
+    FixedBurnPin pin; pin.first = 0;
+    REQUIRE(ResolveFixedBurnPin(s, 0, CD("Lightning Bolt"), pin, 3));
+    CHECK(s.players[1].life == 2);
+    CHECK(dmgscale::LethalThreshold(s, 1) == 1);
+    REQUIRE(DealPermanentAbilityDamage(s, 0, CD("Lightning Bolt"), 3, kAbilitySelfTarget, false));
+    CHECK(s.players[0].life == 17);
+    GameState u = Base(); u.deck_has_player_curses = false;   // the deck gate: identity without a walk
+    u.battlefield.push_back(Curse("Curse of Bloodletting", 70, 1));
+    CHECK(dmgscale::Multiplier(u, 1) == 1);
+    CHECK(dmgscale::LethalThreshold(u, 1) == 20);
+}
+
+TEST_CASE("Bloodletting doubles each Curse upkeep hit (Thirst counts Bloodletting too); the projection sees it")
+{
+    GameState s = Base();
+    s.battlefield.push_back(Curse("Curse of Thirst", 101, 1));
+    s.battlefield.push_back(Curse("Curse of Bloodletting", 102, 1));
+    CHECK(CurseDamageMultiplier(s, 1) == 2);
+    PerformCurseUpkeepTriggers(s, /*opponent_upkeep=*/true);
+    CHECK(s.players[1].life == 20 - 2 * 2);   // Thirst: 2 Curses, doubled
+    int v = 0;
+    REQUIRE(Prov().ArchetypeCardValue(s, CD("Curse of the Pierced Heart"), 100, v));
+    CHECK(v == 2 * (1 + 1) * 100);           // Thirst +1 and the Pierced Heart's 1, both doubled
+}
+
+TEST_CASE("Bloodletting 2HG: only the enchanted head doubles; Bolt offers the better head; each-opponent sums per head")
+{
+    HeadsScope heads(2);
+    GameState s = Base(); s.players[1].life = 30;
+    s.battlefield.push_back(Curse("Curse of Bloodletting", 70, 2));
+    CHECK(dmgscale::Multiplier(s, 1) == 1);
+    CHECK(dmgscale::Multiplier(s, 2) == 2);
+    CHECK(dmgscale::BestHead(s, 1) == 2);
+    CHECK(dmgscale::EachHeadTotal(s, 1, 3) == 9);
+    CHECK(dmgscale::LethalThreshold(s, 1) == 15);
+    REQUIRE(DealPermanentAbilityDamage(s, 0, CD("Lightning Bolt"), 3, kXBurnHead2, false));
+    CHECK(s.players[1].life == 24);
+    // Autonomous candidates (CursesProvider folds the heads): head 2's face pin, not head 1's; never our face.
+    const auto c = FixedBurnCandidates(s, 0, CD("Lightning Bolt"));
+    auto has = [&](int first) { for (const auto& p : c) { if (p.first == first && p.second == -2) { return true; } } return false; };
+    CHECK(has(kXBurnHead2));
+    CHECK_FALSE(has(0));
+    CHECK_FALSE(has(-1));
+    // The base provider keeps both heads (no fold without a proof).
+    GameState g = s; g.m_provider = &Gen();
+    const auto gc = FixedBurnCandidates(g, 0, CD("Lightning Bolt"));
+    int faces = 0; for (const auto& p : gc) { if ((p.first == 0 || p.first == kXBurnHead2) && p.second == -2) { ++faces; } }
+    CHECK(faces == 2);
+    // Equal multipliers (none): head 1 kept, head 2 folded (identity).
+    GameState e = Base(); e.players[1].life = 30;
+    const auto ec = FixedBurnCandidates(e, 0, CD("Lightning Bolt"));
+    int h2 = 0, h1 = 0; for (const auto& p : ec) { if (p.first == kXBurnHead2) { ++h2; } if (p.first == 0) { ++h1; } }
+    CHECK(h1 == 1); CHECK(h2 == 0);
+    CHECK(BurnChoiceForPin(s, 0, kXBurnHead2).index == 2);
+    CHECK(BurnPinForChoice(s, 0, ChosenTarget{ 0, 2, 0 }) == kXBurnHead2);
+}
+
+TEST_CASE("Bloodletting: Curses search Bolt's target; the cast-order tier puts the Curse before Bolt")
+{
+    CHECK(Prov().SearchesFixedBurnTargets());
+    CHECK(Prov().PrunesOwnFixedBurnTargets());
+    CHECK_FALSE(Prov().PrunesPassiveBurnTargets());
+    GameState s = Base();
+    CHECK(Prov().CastOrderRank(s, CD("Curse of Bloodletting")) < Prov().CastOrderRank(s, CD("Lightning Bolt")));
+    CHECK(Prov().CastOrderRank(s, CD("Curse of Misfortunes")) == 17);
 }

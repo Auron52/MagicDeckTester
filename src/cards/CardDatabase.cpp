@@ -3573,6 +3573,10 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.enchant_player                    = params.value("enchant_player", false);
     p.enchanted_upkeep_damage           = params.value("enchanted_upkeep_damage", 0);
     p.enchanted_upkeep_damage_per_curse = params.value("enchanted_upkeep_damage_per_curse", false);
+    p.enchanted_player_damage_multiplier = params.value("enchanted_player_damage_multiplier", 1);
+    p.upkeep_curse_tutor                = params.value("upkeep_curse_tutor", false);
+    if ((p.enchanted_player_damage_multiplier != 1 || p.upkeep_curse_tutor) && !p.enchant_player)
+    { throw std::runtime_error("cards.json: enchanted_player_damage_multiplier / upkeep_curse_tutor need enchant_player"); }
     p.enchanted_creatures_power         = params.value("enchanted_creatures_power", 0);
     p.enchanted_creatures_toughness     = params.value("enchanted_creatures_toughness", 0);
     if (p.enchant_player && p.is_aura)

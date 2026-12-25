@@ -9203,7 +9203,8 @@ inline bool InfWinTie()
 // difference), which is the Karoo class -- a wasted land drop leaves less board.
 inline long long Quantity(const GameState& state)
 {
-    const int opp = state.players[1 - state.active_player_index].life;
+    // RAW damage still needed (Curse of Bloodletting: ceil(life / multiplier); the life itself for every other deck).
+    const int opp = dmgscale::LethalThreshold(state, 1 - state.active_player_index);
     long long q = static_cast<long long>(opp) * 1000000LL;
     // Infinite-life dominant term (see InfLifeTb above): a proven loop beats ANY life/board
     // grade (the life term cannot reach 1e12 -- life is bounded far below 1e6 in practice), and
@@ -65394,7 +65395,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         {
             Action v = a;
             v.tutor_target = WithFixedBurnPin(a.tutor_target.str(), pin);
-            if (pin.first != 0 && pin.second != 0) { v.direct_damage = 0; }
+            if (pin.first != 0 && pin.first != kXBurnHead2 && pin.second != 0) { v.direct_damage = 0; }
             burn_targets.push_back(std::move(v));
         }
     }
@@ -72049,7 +72050,7 @@ bool TurnSolver::BoardLethalAsIs(const GameState& state, bool is_pre_combat)
     if (OpponentHasLost(state)) { return true; }
     if (!is_pre_combat) { return false; }
     const int pending = PendingAttackDamage(state);
-    if (pending < state.Opponent().life) { return false; }   // the cheap necessary test first
+    if (pending < dmgscale::LethalThreshold(state, 1 - state.active_player_index)) { return false; }   // the cheap necessary test first (Bloodletting-aware)
     TurnSolver::Plan idle;
     idle.land_decided = true;      // no land, no action: the board as it stands
     return LethalCutKillIsReal(state, idle, is_pre_combat, /*land_played=*/true, pending, "board-as-is");
@@ -75124,7 +75125,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
                               : 0;
         bool wins = (projected_atk + boros_extra + direct_dmg + extra_lethal + cannons_dmg + herald_dmg + freecast_dmg + kill_combo_dmg + ping_reach
                      + trick_stack)
-                    >= state.Opponent().life;
+                    >= dmgscale::LethalThreshold(state, 1 - state.active_player_index);   // raw damage vs the Bloodletting-aware threshold
         // A NON-DAMAGE win this turn (Dimensional Infiltrator decking them out). Rides the same
         // has_extra_lethal gate, so a deck with no such model never calls it and stays
         // byte-identical. This is a separate channel on purpose: a deck-out is a different loss
@@ -75722,7 +75723,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
     const bool greedy_lethal_stop = heurarm::Flag(heurarm::GREEDY_LETHAL_STOP, s_greedy_lethal_stop_env);
     if (!conditional_orchard && !s_no_lethal_cut && (ResolveProvider(state).UseLethalShortCircuit() || greedy_lethal_stop)
         && !DecisionUnpruned(UnprunedGate::ComboLine)
-        && pending_atk >= state.Opponent().life)
+        && pending_atk >= dmgscale::LethalThreshold(state, 1 - state.active_player_index))
     {
         // A deck reached only through MTG_GREEDY_LETHAL_STOP is always verified (its kill is never taken on trust).
         const bool verify = LethalCutVerifyEnabled() || !ResolveProvider(state).UseLethalShortCircuit();
@@ -96986,6 +96987,7 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
     // triggers go on the stack -- BEFORE any of the upkeep triggers below resolves (CR 603.3d / 603.4).
     // Lockstep twin at the top of GameEngine::UpkeepTail; empty for every deck without the card.
     const UpkeepGyReanimateSnapshot emeria_snapshot = SnapshotUpkeepGyReanimate(state);
+    const UpkeepCurseTutorSnapshot curse_tutor_snapshot = SnapshotUpkeepCurseTutor(state);   // Misfortunes (lockstep)
     // Upkeep token creation (e.g. Thrumming Hivepool). Iterate over initial size only.
     int upkeep_bf_size = static_cast<int>(state.battlefield.size());
     for (int i = 0; i < upkeep_bf_size; ++i)
@@ -97045,7 +97047,13 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
     PerformUpkeepSlumber(state);   // Marit Lage's Slumber (lockstep twin in GameEngine's upkeep)
     // Emeria, the Sky Ruin (lockstep twin in GameEngine::UpkeepTail): consumes the searched pin the
     // previous turn's plan left on the state, against the snapshot taken before the upkeep tokens.
-    PerformUpkeepGyReanimate(state, emeria_snapshot);
+    {
+        const int upkeep_pick_pin = state.scripted_upkeep_gy_reanimate;   // Emeria consumes it; Misfortunes shares it
+        PerformUpkeepGyReanimate(state, emeria_snapshot);
+        // Curse of Misfortunes (lockstep twin in GameEngine::UpkeepTail): same pin, ordinals after Emeria's.
+        PerformUpkeepCurseTutor(state, curse_tutor_snapshot, upkeep_pick_pin,
+                                static_cast<int>(emeria_snapshot.triggers.size()));
+    }
     // Mirri's Guile: arrange the top 3 at upkeep (before the draw). Lockstep in both worlds.
     PerformUpkeepReorder(state);
     // Herald's Horn's look-at-top "may" (Boars I1): folded take, else the searched pin. Lockstep twin.
@@ -101139,7 +101147,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
             if (xa.haste_prowess) { ++n_hp; }
         }
         ub += static_cast<long long>(n_nc) * (std::max(0, prowess_attackers) + n_hp);
-        xw_nowin = inert && ub < state.Opponent().life && !poison_reach_call;   // a poison kill is not a no-win (Beasts G)
+        xw_nowin = inert && ub < dmgscale::LethalThreshold(state, 1 - state.active_player_index) && !poison_reach_call;   // SOUND with Bloodletting (raw vs ceil(life/m))   // a poison kill is not a no-win (Beasts G)
     }
 
     // SATURATED HUMAN-PLAY COLLAPSE (see HumanEnumSaturated above the function). Evaluated ONCE
@@ -103387,7 +103395,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
         const int boros_extra = BorosMode3ExtraStrike(state, is_pre_combat, cands, sel,
                                                       atk_mana_srcs, noncreature_count);
         bool wins = (projected_atk + boros_extra + direct_dmg + cannons_dmg + herald_dmg + freecast_dmg + kill_combo_dmg + ping_reach)
-                    >= state.Opponent().life;
+                    >= dmgscale::LethalThreshold(state, 1 - state.active_player_index);
         // A NON-DAMAGE win this turn (a deck-out). Board-level, so it needs no `casting` list and
         // costs one virtual call behind the has_extra_lethal gate; false for every deck without an
         // alternate-win model -> byte-identical. NOTE this site deliberately does NOT add
@@ -104689,7 +104697,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
     // above verifies; a refused trial is popped and the frame enumerates as with no cut.
     if (!conditional_orchard && !s_no_lethal_cut && ResolveProvider(state).UseLethalShortCircuit()
         && !DecisionUnpruned(UnprunedGate::ComboLine)
-        && pending_atk >= state.Opponent().life)
+        && pending_atk >= dmgscale::LethalThreshold(state, 1 - state.active_player_index))
     {
         const size_t before = plans.size();
         eval_and_push(std::vector<int>{});                  // the empty (attack-only) subset
@@ -105704,7 +105712,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
             }
             plan.actions.push_back(draw);  // draw spell at its Spectacle cost
             plan.value += draw.eval;
-            plan.wins_this_turn = (pending_atk + direct_dmg) >= state.Opponent().life;
+            plan.wins_this_turn = (pending_atk + direct_dmg) >= dmgscale::LethalThreshold(state, 1 - state.active_player_index);
             plans.push_back(std::move(plan));
             workctr::Inc(workctr::kPlanEmit);
         }
@@ -140063,6 +140071,9 @@ private:
         }
         if (pre.deck_has_upkeep_reanimate && pre.scripted_upkeep_gy_reanimate < 0)
         { emeria_ = !SnapshotUpkeepGyReanimate(pre).triggers.empty(); }
+        // Curse of Misfortunes shares the Emeria upkeep pin and this digit (SpellEffects.h "CURSE OF MISFORTUNES").
+        if (!emeria_ && pre.deck_has_player_curses && pre.scripted_upkeep_gy_reanimate < 0)
+        { emeria_ = !SnapshotUpkeepCurseTutor(pre).triggers.empty(); }
     }
     int GracePack() const
     {
@@ -140532,6 +140543,20 @@ std::vector<int> TurnSolver::DothBoundaryPinsForTest(const GameState& state)
         fan.Stamp(sx);
         fan.Cross(sx);
         out.push_back(fan.DothPin() == -2 ? -1 : fan.DothPin());
+    }
+    return out;
+}
+std::vector<int> TurnSolver::UpkeepPickBoundaryPinsForTest(const GameState& state)
+{
+    // Every crossing the fan makes from `state`, as the Emeria / Misfortunes upkeep pin it records (-1 = none).
+    std::vector<int> out;
+    BoundaryFan fan(state, /*with_echo=*/false);
+    while (fan.Next())
+    {
+        GameState sx = state;
+        fan.Stamp(sx);
+        fan.Cross(sx);
+        out.push_back(fan.EmeriaPin() == -2 ? -1 : fan.EmeriaPin());
     }
     return out;
 }
@@ -142006,7 +142031,8 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
             && SecondMainUnproductive(state) && !EchoUncoveredPending(state) && !DothUncoveredPending(state)
             && !SuspendTutorUncoveredPending(state) && !UpkeepLandUncoveredPending(state)
             && !FaceUpUncoveredPending(state)
-            && !state.deck_has_endstep_reanimate && !state.deck_has_upkeep_reanimate)
+            && !state.deck_has_endstep_reanimate && !state.deck_has_upkeep_reanimate
+            && !(state.deck_has_player_curses && !SnapshotUpkeepCurseTutor(state).triggers.empty()))
         {
             if (ConstantLeafExhausted(budget)) { ++g_fs_trunc_events; return { max_turns + 1, {} }; }
             ConsumeAt(budget, unitsite::kFsMain2);   // the one interior node this decision is worth

@@ -5301,6 +5301,18 @@ public:
                                     std::vector<std::vector<int>>& picks) const override;
     std::vector<int> SpellLandSacrificeRanking(const GameState& s, int controller,
                                                const std::vector<int>& land_indices) const override;
+    // LIGHTNING BOLT'S TARGET is searched (the USER's "allow either target, prune in the provider"): every legal target
+    // in both worlds through ResolveFixedBurnPin (so Bloodletting's doubling reaches it at the shared choke); own face
+    // and own Birds pruned (proof at the definition). PrunesPassiveBurnTargets is NOT overridden: Bolting a spawn can
+    // complete a free-turn lock after a land wipe (core/FreeTurns.h), so the opponent-creature targets stay.
+    bool SearchesFixedBurnTargets() const override { return true; }
+    bool PrunesOwnFixedBurnTargets() const override;
+    // 2HG: Bolt only at the head with more Bloodlettings (proof at the definition).
+    bool FoldsBurnHeadsByDamageMultiplier(const GameState& s) const override;
+    // Curse of Misfortunes: the menu's front order and the order fold's proof (definitions).
+    std::vector<std::string> CurseTutorOrder(const GameState& s, int controller, int player,
+                                             const std::vector<std::string>& legal) const override;
+    bool CurseTutorFoldProven(const GameState& s, const std::vector<std::string>& names) const override;
 };
 
 class CycloneProvider : public DeckProvider

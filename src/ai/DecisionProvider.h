@@ -6089,6 +6089,23 @@ public:
     // prunes `who == 0` (its proof is in its override). Never consulted in human play (asked at resolution) nor under
     // MTG_UNPRUNED. A 2HG head fold may live ONLY in a provider override, with a comment proving it.
     virtual bool OffersCurseTarget(const GameState&, const CardDefinition&, int /*who*/) const { return true; }
+    // ---- CURSE OF MISFORTUNES (SpellEffects.h "CURSE OF MISFORTUNES"; Curses 2026-12-24) -------------------------
+    // CurseTutorOrder -- ORDERS the legal Curse names (`legal`, first-occurrence library order) for a Misfortunes
+    // trigger onto `player`, at that player's FIRST trigger of the upkeep. ORDER only: the resolver keeps every legal
+    // name (dropped ones are appended); rank 0 is the menu's front (the beyond-horizon playout and the first branch).
+    // CurseTutorFoldProven -- may the same-upkeep ORDER fold run over these names (its proof obligations are at the
+    // fold's comment)? Base: false (no fold without a proof). CurseTutorPlayoutDeclines -- the UNPINNED answer (beyond
+    // the horizon only) declines. Base: when the Curse would go onto its own controller.
+    virtual std::vector<std::string> CurseTutorOrder(const GameState&, int /*controller*/, int /*player*/,
+                                                     const std::vector<std::string>& legal) const
+    { return legal; }
+    virtual bool CurseTutorFoldProven(const GameState&, const std::vector<std::string>&) const { return false; }
+    virtual bool CurseTutorPlayoutDeclines(const GameState&, int controller, int player) const
+    { return player == controller; }
+    // FoldsBurnHeadsByDamageMultiplier -- 2HG with Curse of Bloodletting (FixedBurnCandidates): keep only the face pin
+    // of the opposing head with the higher damage multiplier (head 1 on a tie). A provider FOLD; the override must
+    // prove it. Base: false (both heads searched). Never consulted in human play or under MTG_UNPRUNED.
+    virtual bool FoldsBurnHeadsByDamageMultiplier(const GameState&) const { return false; }
     // OffersSelfDiscardName -- for a self-targeted "you choose a nonland card" discard (Thoughtseize at OURSELVES,
     // discard_target_player_chosen_nonland), may autonomous play bin a card of THIS name? The engine emits one cast
     // variant per distinct nonland name in hand; false RESTRICTS a name away AT EMISSION. Restricting here rather than

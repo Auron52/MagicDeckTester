@@ -90354,6 +90354,62 @@ const char* CursesProvider::CastOrderTierName(int rank) const
     return DeckProvider::CastOrderTierName(rank);
 }
 
+// BOLT AT OUR OWN FACE OR OUR OWN CREATURE: never (MTG_CURSES_PRUNE). PROOF (list-specific): our only creature is
+// Birds of Paradise (no dies / leaves trigger; nothing reads our creature deaths -- the Brainspoil proof above), and
+// nothing in the list profits from damage to us or a lower life total of ours (no damage-to-you watcher, no
+// life-threshold payoff; our life is read only as the loss condition and as payment capacity for fetch / shock /
+// Deluge, which lower life can only hurt). So the same plan with the Bolt at the opponent's face weakly dominates.
+bool CursesProvider::PrunesOwnFixedBurnTargets() const { return CursesPruneLive(); }
+
+// 2HG BOLT HEAD FOLD (MTG_CURSES_PRUNE). PROOF: the two opposing heads share one life total (players[1].life), so a
+// face hit's only head-dependent outcome in this engine is Curse of Bloodletting's multiplier (dmgscale: head 1 and
+// head 2 differ only in the Curses enchanting each; MarkPlayerDealtDamage / receipts credit the one opposing player
+// either way, and the list holds no "dealt damage this turn" payoff). Equal multipliers: an IDENTITY (the same state);
+// a lower one: strictly DOMINATED (less life lost, nothing else differs). Keeping the higher-multiplier head (head 1 on
+// a tie) therefore loses no line. Human play and MTG_UNPRUNED keep both heads.
+bool CursesProvider::FoldsBurnHeadsByDamageMultiplier(const GameState& s) const { (void)s; return CursesPruneLive(); }
+
+// CURSE OF MISFORTUNES' FRONT (ORDER only): Bloodletting > Thirst > the Pierced Heart > Death's Hold > anything else.
+// Bloodletting doubles every later hit (Thirst, Pierced Heart, Bolt), Thirst grows with each Curse, the Pierced Heart
+// is a flat 1, Death's Hold is damage-free. This is the beyond-horizon playout's pick and the fan's first branch; the
+// search decides inside the window.
+std::vector<std::string> CursesProvider::CurseTutorOrder(const GameState& s, int controller, int player,
+                                                         const std::vector<std::string>& legal) const
+{
+    (void)s; (void)controller; (void)player;
+    auto rank = [](const std::string& n) -> int
+    {
+        if (n == "Curse of Bloodletting")      { return 0; }
+        if (n == "Curse of Thirst")            { return 1; }
+        if (n == "Curse of the Pierced Heart") { return 2; }
+        if (n == "Curse of Death's Hold")      { return 3; }
+        return 4;
+    };
+    std::vector<std::string> out = legal;
+    std::stable_sort(out.begin(), out.end(), [&](const std::string& a, const std::string& b) { return rank(a) < rank(b); });
+    return out;
+}
+
+// THE MISFORTUNES ORDER FOLD'S PROOF (SpellEffects.h "THE SAME-UPKEEP ORDER FOLD"), by NAME so a new Curse gets no fold
+// until it is checked: every name is in {Thirst, Bloodletting, Death's Hold, the Pierced Heart, Misfortunes}. Card by
+// card from cards.json: none has an enter trigger or an "as enters" choice; nothing in the Curses list watches an
+// enchantment / Aura entering (Utopia Sprawl's colour choice is its own entry, not a watcher); Thirst's and the Pierced
+// Heart's damage at the opposing upkeep are summed and Bloodletting multiplies each hit, so their battlefield order
+// changes only which trigger resolves first (the kill lands in the same upkeep either way); Death's Hold is a static
+// -1/-1 whose SBA deaths happen at the checkpoint after each put, the same deaths in either order (no opposing-creature
+// death watcher in the list); a Misfortunes is never put (its own name is always attached). CAVEAT: a Curse with an
+// enter trigger or an enchantment-enters watcher added to the list breaks it (and gets no fold by name).
+bool CursesProvider::CurseTutorFoldProven(const GameState& s, const std::vector<std::string>& names) const
+{
+    (void)s;
+    for (const std::string& n : names)
+    {
+        if (n != "Curse of Thirst" && n != "Curse of Bloodletting" && n != "Curse of Death's Hold"
+            && n != "Curse of the Pierced Heart" && n != "Curse of Misfortunes") { return false; }
+    }
+    return true;
+}
+
 void CursesProvider::SpellLandSacrificeRestrict(const GameState& s, int controller, int need,
                                                 std::vector<std::vector<int>>& picks) const
 {

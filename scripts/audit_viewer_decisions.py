@@ -491,6 +491,9 @@ MANIFEST = {
     # card" -- the same `gy_return_one` pick (a graveyard card image, or the "Return nothing" alt button)
     # at the shared PerformUpkeepGyReanimate; asked only when the intervening if holds and a target exists.
     "upkeep_gy_reanimate":   ("gy_return_one",        truthy),
+    # Curse of Misfortunes (Curses 2026-12-24): the upkeep "you may search for a Curse ... put it onto the battlefield
+    # attached to that player" -- the `tutor` pick at the shared PerformUpkeepCurseTutor (every legal name; -1 declines).
+    "upkeep_curse_tutor":    ("tutor",                truthy),
     # Celes: WHICH cards to rummage away -- its own `rummage` multi-pick chooser
     # (g_play_rummage_chooser at the etb_discard_any_number resolution, the sac_tutor reply
     # shape over the whole hand; zero picks legal) wired 2026-09-05. Default = excess lands.
@@ -1324,6 +1327,12 @@ def _cost_mv(card, cost_from):
 # one dangerous error; under-listing just yields a longer, safe review list.
 # ---------------------------------------------------------------------------
 INERT_PARAMS = {
+    # Curses (2026-12-24): automatic Curse effects -- the only Curse choice is enchant_player's `target`.
+    "enchanted_upkeep_damage": "Curse of the Pierced Heart: fixed damage to the enchanted player at its upkeep, no choice ('or a planeswalker' inert in goldfish)",
+    "enchanted_upkeep_damage_per_curse": "Curse of Thirst: damage = Curses attached to the enchanted player at its upkeep, no choice",
+    "enchanted_creatures_power": "Curse of Death's Hold: static -1/-1 to the enchanted player's creatures, no choice",
+    "enchanted_creatures_toughness": "Curse of Death's Hold: static -1/-1 to the enchanted player's creatures, no choice",
+    "destroy_target_unenchanted": "Brainspoil: a LEGALITY filter (the target must not be enchanted) on the existing targeted-destroy `target` decision, no choice of its own",
     # Cantrips automatic effects/metadata; provisional Stage-6 classification.
     "cast_token_keywords": "fixed keywords of the mandatory cast-created token, no choice",
     "cast_token_name": "fixed token display name, no choice",
@@ -2560,6 +2569,7 @@ MAINPHASE_PARAMS = {
     "destroy_opp_creatures_planeswalkers": "In Garruk's Wake -- an untargeted destroy-all of the opponent's creatures and planeswalkers; casting it is the main_phase choice, nothing else to choose",
     # Jokulhaups (Curses 2026-12-24): untargeted, mandatory, symmetric -- casting it is the only choice (the tap-first
     # float of our untapped lands is automatic, like Lotus Field's victims).
+    "enchanted_player_damage_multiplier": "Curse of Bloodletting -- a replacement doubling damage to the enchanted player (dmgscale); no choice (the order of several doublers is irrelevant, the product is the same); its only choice is the enchant-player `target`, riding enchant_player",
     "destroy_all_artifacts_creatures_lands": "Jokulhaups -- an untargeted destroy-all of artifacts, creatures and lands (both sides); casting it is the main_phase choice, nothing else to choose (our untapped lands float first, automatically)",
     # Toxic Deluge (Black Drain, 2026-12-04): X is LIFE, not mana -- a main_phase PLAN VARIANT (chosen_x, the
     # CheckLine "x" sub names X and the life), every legal X 0..life-1 offered in human play (the autonomous search

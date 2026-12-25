@@ -3778,6 +3778,8 @@ public:
     // Test hook (searched Defense of the Heart, MTG_DOTH_AXIS): every crossing the boundary fan makes from `state`
     // (a state at the end of its turn), in order, as the pin it would record (-1 = that crossing decided nothing).
     static std::vector<int> DothBoundaryPinsForTest(const GameState& state);
+    // The Emeria / Curse of Misfortunes upkeep-pin crossings of the boundary fan from `state` (-1 = decided nothing).
+    static std::vector<int> UpkeepPickBoundaryPinsForTest(const GameState& state);
     // Every crossing the fan makes from `state`, as the crossing-land pin it records (-1 = decided nothing). I3.
     static std::vector<long long> CrossingLandBoundaryPinsForTest(const GameState& state);
     static std::vector<int> DredgeBoundaryPinsForTest(const GameState& state);

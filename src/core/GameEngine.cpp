@@ -1229,6 +1229,8 @@ void GameEngine::UpkeepTail(GameState& state)
     // triggers go on the stack -- BEFORE any of the upkeep triggers below resolves (CR 603.3d / 603.4).
     // Lockstep twin before the rollout's upkeep-token loop; empty for every deck without the card.
     const UpkeepGyReanimateSnapshot emeria_snapshot = SnapshotUpkeepGyReanimate(state);
+    // Curse of Misfortunes: its triggers are fixed beside Emeria's (lockstep twin in SimulateEndAndStartNextTurn).
+    const UpkeepCurseTutorSnapshot curse_tutor_snapshot = SnapshotUpkeepCurseTutor(state);
     // Upkeep token creation (e.g. Thrumming Hivepool: create two 1/1 Sliver tokens).
     // Iterate over initial size only — tokens added here must not trigger their own upkeep.
     int bf_size = static_cast<int>(state.battlefield.size());
@@ -1291,7 +1293,13 @@ void GameEngine::UpkeepTail(GameState& state)
     // Emeria, the Sky Ruin's intervening-if return (consumes the previous turn's searched pin), against
     // the triggers and targets fixed at the top of this upkeep (emeria_snapshot). Lockstep twin in
     // SimulateEndAndStartNextTurn; gated on deck_has_upkeep_reanimate -> inert elsewhere.
-    PerformUpkeepGyReanimate(state, emeria_snapshot);
+    {
+        const int upkeep_pick_pin = state.scripted_upkeep_gy_reanimate;   // Emeria consumes it; Misfortunes shares it
+        PerformUpkeepGyReanimate(state, emeria_snapshot);
+        // Curse of Misfortunes: the searched Curse tutor on the same pin, ordinals after Emeria's (deck-gated).
+        PerformUpkeepCurseTutor(state, curse_tutor_snapshot, upkeep_pick_pin,
+                                static_cast<int>(emeria_snapshot.triggers.size()));
+    }
     // Mirri's Guile: arrange the top 3 at upkeep (before the draw). Lockstep in both worlds.
     PerformUpkeepReorder(state);
     // Herald's Horn's look-at-top "may" (Boars I1): folded take, else the searched pin. Lockstep twin.

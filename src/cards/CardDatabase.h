@@ -6187,6 +6187,15 @@ struct CardParams
     // ...or "deals damage to that player equal to the number of Curses attached to them" (Curse of Thirst). Counted
     // at resolution (CR 608.2h) by CursesAttachedTo, this Aura included.
     bool                     enchanted_upkeep_damage_per_curse = false;
+    // Curse of Bloodletting: "If a source would deal damage to enchanted player, it deals double that damage to that
+    // player instead." The factor applied to damage dealt to the player this Curse enchants (1 = none; copies
+    // multiply, CR 616.1). Read ONLY by dmgscale (SpellEffects.h), deck-gated on GameState::deck_has_player_curses.
+    int                      enchanted_player_damage_multiplier = 1;
+    // Curse of Misfortunes: "At the beginning of your upkeep, you may search your library for a Curse card that
+    // doesn't have the same name as a Curse attached to enchanted player, put it onto the battlefield attached to that
+    // player, then shuffle." Resolved by the shared PerformUpkeepCurseTutor (both worlds); WHICH Curse (or decline) is
+    // searched on the Emeria upkeep pin (SpellEffects.h "CURSE OF MISFORTUNES").
+    bool                     upkeep_curse_tutor = false;
     // "Creatures enchanted player controls get -1/-1" (Curse of Death's Hold). A layer-7c static read by
     // ComputeLordBonus (CursePtModFor), so every P/T reader and both SBA passes see it. NEGATIVE values: the
     // executor SBA's never-negative fast path and SweepZeroToughnessSba's are opened by GameState::deck_has_curse_pt.

@@ -9492,7 +9492,8 @@ void ClaudePlayHarness::InstallResolutionChoosers(AIEngine& ai)
                     { if (old.kind == t.kind && old.index == t.index) { seen = true; break; } }
                     if (seen) { continue; }
                     legal.push_back(t);
-                    legal_labels.push_back(t.kind == 0 ? (t.index == controller ? "You (face)" : "Opponent (face)")
+                    legal_labels.push_back(t.kind == 0 ? (t.index == controller ? "You (face)"
+                                                          : t.index == 2 ? "Opponent head 2 (face)" : "Opponent (face)")
                         : s.battlefield[t.index].card.m_name.str()
                           + (s.battlefield[t.index].controller_index == controller ? " (yours)" : " (opponent)"));
                 }
