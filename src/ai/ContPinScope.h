@@ -26,6 +26,7 @@ struct ContPinScope
     std::optional<ScriptedDredge>     dredge;
     std::optional<ScriptedPutBounce>  put_bounce;   // the continuation's Genesis Wave put Karoo
     std::optional<ScriptedPutBack>    putback;      // the continuation's Brainstorm put-back
+    std::optional<ExchangeEntryPinScope> exchange_entry;   // P27-X: the continuation's own exchange entry stream
 
     // `st` is the state the continuation's casts resolve on: the one pin kept in GameState (ContPins::mihail)
     // is written there.
@@ -66,6 +67,10 @@ struct ContPinScope
         if (!p->dredge.empty())      { dredge.emplace(p->dredge); }
         if (p->put_bounce >= 1)      { put_bounce.emplace(p->put_bounce); }
         if (p->putback >= 0)         { putback.emplace(p->putback); }
+        // P27-X: a fresh stream from element 0 (the continuation's own fan built it that way), homed on the state its
+        // casts resolve on. Set only: an empty list leaves the outer plan's stream installed, as for every field here.
+        if (!p->exchange_entry_pins.empty())
+        { exchange_entry.emplace(p->exchange_entry_pins, st, ExchangeWatcherStamped(st)); }
     }
     ContPinScope(const ContPinScope&) = delete;
     ContPinScope& operator=(const ContPinScope&) = delete;
@@ -90,6 +95,7 @@ inline ContPins ContPinsOf(const TurnSolver::Plan& p)
     c.incinerator_targets = p.incinerator_targets;
     c.call_tera_choices = p.call_tera_choices;
     c.reflect_targets = p.reflect_targets;
+    c.exchange_entry_pins = p.exchange_entry_pins;   // P27-X
     c.put_bounce  = PutBouncePinOf(p.bounce_choice, p.land_decided, p.land_to_play);
     c.putback     = p.putback_choice;
     c.mihail      = p.mihail_pay_choice;
