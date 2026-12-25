@@ -36339,7 +36339,8 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
         if (modes[i].mode == PermAbilityMode::SelfBounce && !SelfBounceOffered(state, *d))
         { continue; }
         if (modes[i].mode == PermAbilityMode::SacLandSearch
-            && state.players[ctrl].life < pp.land_search_activation_life_cost) { continue; }
+            && (state.players[ctrl].life < pp.land_search_activation_life_cost
+                || !CanPayLifeNow(state, ctrl, pp.land_search_activation_life_cost))) { continue; }   // P3 / CR 119.8
         if (modes[i].mode == PermAbilityMode::ThresholdLoot
             && state.players[ctrl].graveyard.size() < 7) { continue; }
         if (PermAbilityTaps(modes[i].mode) && (p.tapped || !CanTapNow(p, state.battlefield))) { continue; }
@@ -58706,7 +58707,9 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         const bool phy_decision_space = g_search_candidate_enum || g_condemn_root_turn < 0;
         bool     phy_pool_ready = false;
         ManaPool phy_pool;
-        const int life_now = state.players[state.active_player_index].life;
+        // P3 / CR 119.8: under "can't lose life" no Phyrexian pip can be paid with life (0 -> no life variant).
+        const int life_now = CanPayLifeNow(state, state.active_player_index, 2)
+                           ? state.players[state.active_player_index].life : 0;
         const std::size_t phy_n = actions.size();
         for (std::size_t i = 0; i < phy_n; ++i)
         {
@@ -85878,7 +85881,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // gated FIRST (no mutation) and deducted once the mana half commits -- an unpayable
             // life half no-ops the activation exactly like stranded mana.
             if ((a.phyrexian_life == 0
-                 || state.players[state.active_player_index].life > a.phyrexian_life)
+                 || (state.players[state.active_player_index].life > a.phyrexian_life
+                     && CanPayLifeNow(state, state.active_player_index, a.phyrexian_life)))
                 && TapForCostDirect(state, a.cost, /*for_creature=*/false))
             {
                 PayLife(state, state.active_player_index, a.phyrexian_life);
@@ -98793,6 +98797,7 @@ static void CrackFirstSources(const GameState& s, int floor_num, std::vector<int
         const CardParams& p = d->params;
         if (p.land_search_tapped || p.land_search_count - p.land_search_to_hand < 1) { continue; }
         if (ap.life < p.land_search_activation_life_cost) { continue; }
+        if (!CanPayLifeNow(state, state.active_player_index, p.land_search_activation_life_cost)) { continue; }   // P3
         if (!CanTapNow(q, s.battlefield)) { continue; }
         if (!PermAbilitySourceLive(s, me, q.card.m_number, PermAbilityMode::SacLandSearch)) { continue; }
         const std::string nm = q.card.m_name.str();

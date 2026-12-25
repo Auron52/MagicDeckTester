@@ -8148,7 +8148,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             // lockstep twin of the rollout's trailing-pass site.
             ManaPool avail = AvailableManaPool(state);
             if ((a.phyrexian_life == 0
-                 || state.players[state.active_player_index].life > a.phyrexian_life)
+                 || (state.players[state.active_player_index].life > a.phyrexian_life
+                     && CanPayLifeNow(state, state.active_player_index, a.phyrexian_life)))
                 && TapForCost(state, a.cost, avail, /*for_creature=*/false))
             {
                 PayLife(state, state.active_player_index, a.phyrexian_life);

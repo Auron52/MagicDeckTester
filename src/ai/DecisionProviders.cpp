@@ -6794,7 +6794,10 @@ static bool BounceReplayEntersUntapped(const GameState& s, int controller, int i
     const CardParams& q = d.params;
     if (q.etb_bounce_land || q.enters_tapped_with_depletion > 0) { return false; }
     if (q.etb_pay_life_to_untap > 0)
-    { return s.players[static_cast<std::size_t>(controller)].life > q.etb_pay_life_to_untap; }
+    {
+        return s.players[static_cast<std::size_t>(controller)].life > q.etb_pay_life_to_untap
+            && CanPayLifeNow(s, controller, q.etb_pay_life_to_untap);   // P3 / CR 119.8
+    }
     if (!q.etb_untap_reveal_subtypes.empty()) { return LandControlUntapMet(s, d) || LandCanReveal(s, d); }
     if (!q.etb_untap_control_subtypes.empty()) { return LandControlUntapMet(s, d); }
     if (q.fastland_max_other_lands >= 0)
@@ -40418,7 +40421,8 @@ WfLand WfLandOf(const GameState& s, int me, const CardDefinition& d)
     else if (p.etb_pay_life_to_untap > 0)
     {
         l.order  = 8;
-        l.tapped = s.players[static_cast<std::size_t>(me)].life <= p.etb_pay_life_to_untap;
+        l.tapped = s.players[static_cast<std::size_t>(me)].life <= p.etb_pay_life_to_untap
+                || !CanPayLifeNow(s, me, p.etb_pay_life_to_untap);   // P3 / CR 119.8
     }
     else if (!p.fetch_land_types.empty())
     {
