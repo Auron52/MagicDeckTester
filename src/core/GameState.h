@@ -133,6 +133,13 @@ enum GyReader : std::uint32_t
     // every LAND card name, plus every MDFC with a land face (a superset of PlayableAsLand -- finer only declines a
     // fold). Without it the TT / dominance / enumeration-memo keys merged such states: an unsound fold.
     GyR_PlayableLandNames = 1u << 13,
+    // E43 GOLDFISH SIDE (W1-8): EVERY card name in EITHER player's graveyard is observable. Relic of Progenitus ("target
+    // player exiles a card from their graveyard": our searched pick names our cards, the opponent's fixed pick reads
+    // theirs) and The Stone Brain (names a card in the opponent's graveyard). In the goldfish the passive opponent's
+    // graveyard is real state (milled / discarded / sacrificed cards), so two states differing only in WHICH cards sit
+    // in it reach different futures under these readers. Folds every name, both players (BuildSimKey; Dominance's
+    // `named` test). Set only by those two cards (mainboard or sideboard), so every other deck keeps its exact keys.
+    GyR_BothAllNames      = 1u << 14,
 };
 
 enum class Phase { Beginning, PreCombatMain, Combat, PostCombatMain, Ending };

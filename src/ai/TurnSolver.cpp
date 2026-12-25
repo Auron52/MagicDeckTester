@@ -123811,6 +123811,22 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
                 Fold(k, cr_acc);
             }
         }
+        // E43 GOLDFISH SIDE (W1-8; GyR_BothAllNames -- Relic of Progenitus, The Stone Brain): EVERY card name in EITHER
+        // player's graveyard is read (Relic's pick on either side, Stone Brain's name over the opponent's graveyard), so
+        // two states differing only there must not share a memo / TT entry. Both players (the bit describes readers of
+        // the opponent's graveyard too, like GyR_BothCreatureNames). Same order-insensitive shape; set only by those two
+        // cards -> every other deck keeps its exact key.
+        if ((state.deck_gy_readers & GyR_BothAllNames) != 0)
+        {
+            uint64_t an_acc = 0;
+            for (const Card& c : p.graveyard) { an_acc += c.m_name_hash; }
+            if (!p.graveyard.empty())
+            {
+                Fold(k, 0x67A3);
+                Fold(k, static_cast<uint64_t>(p.graveyard.size()));
+                Fold(k, an_acc);
+            }
+        }
         // GRAVEYARD-EQUIPMENT readers (GyR_EquipmentNames; Forge Anew): which Equipment cards sit
         // in OUR graveyard decides what the ETB can return and which cast variants exist. Same
         // shape and the same gate as the creature fold above -> every other deck keeps its key.
