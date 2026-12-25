@@ -1408,6 +1408,8 @@ def _cost_mv(card, cost_from):
 # one dangerous error; under-listing just yields a longer, safe review list.
 # ---------------------------------------------------------------------------
 INERT_PARAMS = {
+    # W1-7 Confusion creatures (control batch 5, 2026-12-25).
+    "endstep_return_self_to_hand": "Glitterfang / Fleeting Effigy / Reinforced Ronin -- MANDATORY end-step return to the owner's hand (S4), untargeted; no choice",
     # Control decks W1-4 (2026-12-24).
     "upkeep_charge_counter": "Shrine of Burning Rage -- MANDATORY upkeep charge counter, no choice",
     "equip_scale_per_land_subtype": "Lashwrithe -- the land subtype its static +1/+1 counts (Swamp), automatic",
