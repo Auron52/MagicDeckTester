@@ -1020,6 +1020,16 @@ MANIFEST = {
     # prompted.
     "cast_trigger_exile_target_permanents":   ("target", positive),
     "cast_trigger_destroy_target_permanents": ("target", positive),
+    # Wild Pair B4 (2026-12-25): Ashen Rider's "When this creature enters or dies, exile target permanent." -- the same
+    # shared `target` board-click at ChooseCastTriggerTargets (FireExileTargetPermanentTrigger, drained after the enter /
+    # death event), over EVERY permanent this source may target (protection from black / a card type, shroud), the
+    # engine's searched option (the champion pin stream) preselected; fires on cast, Wild Pair put and death alike.
+    # Serra's Emissary's "As this creature enters, choose a card type" -- the NEW `choose_card_type` modal
+    # (g_play_card_type_chooser in ChooseCardTypeProtection; all nine types, alphabetical). Provisional; collect the
+    # Stage-6 user sign-off without blocking.
+    "etb_exile_target_permanent":      ("target", positive),
+    "dies_exile_target_permanent":     ("target", positive),
+    "etb_choose_card_type_protection": ("choose_card_type", truthy),
     # Raggadragga, Goreguts Boss (Boars I3b): "untap target creature. It gets +7/+7 ..." -- the same shared `target`
     # board-click at ChooseCastTriggerTargets(untap_pump), creatures only, full legal set in human play.
     "cast_trigger_untap_pump_target_min_spent": ("target", positive),
@@ -1337,6 +1347,8 @@ INERT_PARAMS = {
     # Wild Pair B3 (2026-12-25) -- B1's Rhonas params, classified here. Provisional; collect the Stage-6 user sign-off.
     "attack_requires_other_power": "Rhonas's attack restriction -- a legality predicate read inside CanAttackFull; whether to attack rides the attack decision, no choice of its own",
     "target_pump_excludes_self": "Rhonas's 'another target creature' -- a target-legality filter on the target_pump_cost activation (main_phase); no choice of its own",
+    # Wild Pair B4 (2026-12-25) -- B1's Arbiter param, classified here. Provisional; collect the Stage-6 user sign-off.
+    "etb_each_player_life_becomes_highest": "Arbiter of Knollridge's 'each player's life total becomes the highest life total among all players' -- automatic ETB life set, no choice",
     # Cantrips automatic effects/metadata; provisional Stage-6 classification.
     "cast_token_keywords": "fixed keywords of the mandatory cast-created token, no choice",
     "cast_token_name": "fixed token display name, no choice",
@@ -3106,6 +3118,10 @@ def modeled_tokens(card):
         t.add("target")
     if p.get("cast_trigger_bounce_nonland") or p.get("etb_bounce_nonland"):   # Hullbreaker / Brinelin (Sea I4)
         t.add("target")
+    if p.get("etb_exile_target_permanent", 0) > 0 or p.get("dies_exile_target_permanent", 0) > 0:   # Ashen Rider (B4)
+        t.add("target")
+    if p.get("etb_choose_card_type_protection"):   # Serra's Emissary (Wild Pair B4)
+        t.add("choose_card_type")
     if p.get("transmute_cost") or p.get("life_gated_put_creatures_cost"):
         t.add("search")
     # Seahunter / Maze's End / Elvish Clancaller: "{cost}, {T}: Search your library for ..." -- the find rides the

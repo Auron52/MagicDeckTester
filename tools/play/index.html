@@ -2585,7 +2585,7 @@ function legendKeepLabel(o){
   if (Array.isArray(o.attached) && o.attached.length) bits.push('with '+o.attached.join(', '));
   return bits.join(' · ');
 }
-const SUBDECISIONS = ['attack_defender','upkeep_priority','scry','reorder','surveil','exile_reorder','bottom_order','target','vial_charge','bounce','sacrifice','legend_keep','dig','discard','dredge','divide','expressive_iteration','retrace_discard','replicate','mulligan','bottom','dragon','lightpaws','firebreathe','storage_hold','lackey_put','free_cast','demonstrate','echo','land_entry','tutor_etb','sac_tutor','revive','rummage','attach_host','flicker','champion','face_up','treasurify','jitte','choose_color','choose_creature_type','choose_abilities','creature_type','attack_mode','lifegain_counters','madness','x_value','gy_return_one','eot_put'];
+const SUBDECISIONS = ['attack_defender','upkeep_priority','scry','reorder','surveil','exile_reorder','bottom_order','target','vial_charge','bounce','sacrifice','legend_keep','dig','discard','dredge','divide','expressive_iteration','retrace_discard','replicate','mulligan','bottom','dragon','lightpaws','firebreathe','storage_hold','lackey_put','free_cast','demonstrate','echo','land_entry','tutor_etb','sac_tutor','revive','rummage','attach_host','flicker','champion','face_up','treasurify','jitte','choose_color','choose_creature_type','choose_abilities','creature_type','choose_card_type','attack_mode','lifegain_counters','madness','x_value','gy_return_one','eot_put'];
 // The plan the engine flagged as a go-off, or null.
 //
 // TWO STRENGTHS, and the button says which (USER 2026-09-10: *"we require a much more aggressive,
@@ -4962,7 +4962,7 @@ function renderDecisionPanel(d, dec){
   const isLook = dec==='scry'||dec==='surveil'||dec==='reorder'||dec==='exile_reorder'||dec==='bottom_order';
   const isModal = isLook || dec==='attack_defender' || dec==='upkeep_priority' || dec==='dig' || dec==='discard' || dec==='dredge' || dec==='expressive_iteration' || dec==='retrace_discard'
                 || dec==='replicate' || dec==='mulligan' || dec==='bottom' || dec==='land_entry' || dec==='dragon' || dec==='sac_tutor' || dec==='revive' || dec==='rummage'
-                || dec==='lightpaws' || dec==='firebreathe' || dec==='storage_hold' || dec==='jitte' || dec==='choose_color' || dec==='choose_creature_type' || dec==='choose_abilities' || dec==='creature_type'
+                || dec==='lightpaws' || dec==='firebreathe' || dec==='storage_hold' || dec==='jitte' || dec==='choose_color' || dec==='choose_creature_type' || dec==='choose_abilities' || dec==='creature_type' || dec==='choose_card_type'
                 || dec==='lackey_put' || dec==='demonstrate' || dec==='echo' || dec==='tutor_etb' // centered card-image modals
                 || dec==='attack_mode'   // Tectonic Giant's modal attack trigger -- centred, like demonstrate
                 || dec==='lifegain_counters'   // Nykthos Paragon's once-each-turn team wave -- same shape
@@ -5013,6 +5013,7 @@ function renderDecisionPanel(d, dec){
                   : dec==='choose_creature_type' ? chooseCreatureTypePanelHtml(d)
                   : dec==='choose_abilities' ? chooseAbilitiesPanelHtml(d)
                   : dec==='creature_type' ? creatureTypePanelHtml(d)
+                  : dec==='choose_card_type' ? chooseCardTypePanelHtml(d)
                   : promptPanelHtml(d, dec);   // divide + target/bounce/vial are bottom board prompts
   panel.dataset.decisionIndex=String(d.decision_index);
   panel.dataset.decisionType=dec;
@@ -6619,6 +6620,8 @@ function wireDecisionPanel(d, dec){
     panel.querySelectorAll('[data-kw]').forEach(b=>b.onclick=()=>commitChooseAbilities(d, +b.dataset.kw));
   else if (dec==='creature_type')
     panel.querySelectorAll('[data-ct]').forEach(b=>b.onclick=()=>commitCreatureType(d, +b.dataset.ct));
+  else if (dec==='choose_card_type')
+    panel.querySelectorAll('[data-cardtype]').forEach(b=>b.onclick=()=>commitChooseCardType(d, +b.dataset.cardtype));
   else if (dec==='land_entry')
     panel.querySelectorAll('button[data-le]').forEach(b=>b.onclick=()=>commitLandEntry(d, +b.dataset.le));
   else if (dec==='mulligan')
@@ -7390,6 +7393,27 @@ function commitCreatureType(d, idx){
   const nm=((d.types||[]).find(t=>t.index===idx)||{}).name||idx;
   pushChoice(d, idx, `${d.source||'permanent'}: chose ${nm}`);
 }
+// Serra's Emissary (Wild Pair B4): "As this creature enters, choose a card type. You and creatures you control have
+// protection from the chosen card type." All nine card types (alphabetical); reply = an option index. A centred
+// card-image modal like creature_type; each button carries a small glyph so the type reads at a glance.
+const CARD_TYPE_GLYPH = { Artifact:'⚙', Battle:'⚔', Creature:'🐾', Enchantment:'✨', Instant:'⚡',
+                          Kindred:'👥', Land:'⛰', Planeswalker:'🌀', Sorcery:'🔥' };
+function chooseCardTypePanelHtml(d){
+  const src=d.source||'this permanent', ai=(d.heuristic_default===undefined?-1:d.heuristic_default);
+  let h=`<h3>${esc(src)} — choose a card type</h3>`;
+  h+=`<div class="sub">This is an <b>as-enters</b> choice, <b>locked for the rest of the game</b>: you and the creatures you control get <b>protection</b> from sources of that type (their damage to you is prevented and they cannot target you or your creatures — your own sources too: Land stops Ancient Tomb's damage; Creature stops Rhonas's pump and Ashen Rider's exile on your creatures). The AI's pick is highlighted.</div>`;
+  h+=`<div class="tutgrid">`+cardMini(src)+`</div>`;
+  h+=`<div class="pbtns" style="margin-top:10px;flex-wrap:wrap"><span class="spacer"></span>`;
+  for (const t of (d.options||[])){
+    const isAi = (t.index===ai);
+    h+=`<button class="${isAi?'primary':'ghost'}" data-cardtype="${t.index}">${CARD_TYPE_GLYPH[t.name]||''} ${esc(t.name)}${isAi?'  ·  AI':''}</button>`;
+  }
+  return h+`</div>`;
+}
+function commitChooseCardType(d, idx){
+  const nm=((d.options||[]).find(t=>t.index===idx)||{}).name||idx;
+  pushChoice(d, idx, `${d.source||'permanent'}: chose ${nm}`);
+}
 function commitChooseColor(d, ord){
   const nm=((d.colors||[]).find(c=>c.ordinal===ord)||{}).name||ord;
   pushChoice(d, ord, `${d.source||'permanent'}: chose ${nm}`);
@@ -7623,6 +7647,7 @@ const AUTO_RESOLVABLE = {
   three_tree_city_type: 'Three Tree City — choose a creature type',
   choose_abilities:'As it enters — choose two abilities (locked for the game)',
   creature_type:   'As it enters — choose a creature type (locked for the game)',
+  choose_card_type:'As it enters — choose a card type for protection (Serra\'s Emissary)',
   // Not a dec.type: the `dig` modal's "(galadriel reveal)" source, special-cased in autoResolveDecision.
   galadriel_reveal:'Galadriel of Lothlórien — reveal a land and put it onto the battlefield',
 };
