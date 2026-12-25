@@ -14313,6 +14313,41 @@
    }
   },
   {
+   "name": "Crucible of Worlds",
+   "mana_cost": "{3}",
+   "types": [
+    "Artifact"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "You may play lands from your graveyard. [GRAVEYARD LAND PLAY (play_lands_from_graveyard; the Courser of Kruphix library-top precedent, generalised to a land SOURCE ZONE): while we control a permanent with the param, every playable land NAME in our graveyard (PlayableAsLand, so a spell//land MDFC's land face too) is a land-drop option -- the SAME drop, never an additional one (CR 305.1; extra drops come from Exploration / Azusa / Icetill Explorer / Gitrog) -- played through the hand drop's own body (PlayLandFromGraveyard over the shared PlayLand core), so fetch-on-entry, shock / enters-tapped, Karoo bounce, every land ETB and the landfall dispatch fire exactly as for a hand land. One option per distinct graveyard name (copies of a name in the public graveyard are interchangeable: a sound identity fold), each with its own fetch-target / face / as-enters sub-choices. BRANCHED and never folded into a same-name hand land (they leave different hands and graveyards); on an exact tie the provider orders the graveyard copy first (GraveyardLandSourceFirstOnTie: it keeps the hand copy). A land that arrives in the graveyard mid-turn while a drop is open (a fetch cracked, Wasteland / Strip Mine sacrificed, Crop Rotation's sacrifice, Icetill Explorer's mill) or Crucible itself entering re-solves the turn (breakpoint site 10, GraveyardLandNewlyPlayable), and the extra-drop re-arm (LandDropNewlyOpen) counts a playable graveyard land like a hand land. Main 2 bars only graveyard lands already there as main 1 began (StampMain1Hand), exactly like held hand lands. Permission ends the moment the source leaves (a board query: nothing to unwind). Human play: the landgy= verb.]",
+   "template": "custom",
+   "parameters": {
+    "play_lands_from_graveyard": true
+   }
+  },
+  {
+   "name": "Icetill Explorer",
+   "mana_cost": "{2}{G}{G}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Insect",
+    "Scout"
+   ],
+   "keywords": [],
+   "power": 2,
+   "toughness": 4,
+   "oracle_text": "You may play an additional land on each of your turns.\nYou may play lands from your graveyard.\nLandfall — Whenever a land you control enters, mill a card. [Clause 1: static_extra_land_drops 1 -- the Exploration machinery (untap seed, +1 the turn it enters, taken back for the rest of the turn when it leaves on our turn; copies stack). Clause 2: play_lands_from_graveyard -- a static land-PLAY permission (CR 305.1: still a land play, spends a drop) shared with Crucible of Worlds: every distinct land name in our graveyard is its own BRANCHED land option beside the hand lands (never deduped against a same-name hand copy), played through PlayLandCore so the land's own enter triggers, landfall, Fastbond damage and the legend rule all fire; MDFC land faces and fetchlands included (a fetch replayed from the graveyard cracks normally and returns to the graveyard). A land arriving in the graveyard mid-turn with a drop open re-arms the site-10 breakpoint. Clause 3: landfall_mill_self 1 -- mandatory, per land entering under our control (played or put, on either player's turn); no choice, so no searched branch; an empty library mills nothing (decking is a loss only at the draw).]",
+   "template": "custom",
+   "parameters": {
+    "static_extra_land_drops": 1,
+    "play_lands_from_graveyard": true,
+    "landfall_mill_self": 1
+   }
+  },
+  {
    "name": "Khalni Heart Expedition",
    "mana_cost": "{1}{G}",
    "types": [
