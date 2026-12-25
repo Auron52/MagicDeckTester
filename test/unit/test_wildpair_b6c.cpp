@@ -13,6 +13,8 @@
 //  4. RISK 4: the joint prepay's damage-timing decline is NARROWED to plans whose entries can change the hurting tap
 //     (DamageTimingDeclinesPrepay), and a declined line binds the line-keep rung in FULL mode (LineKeepBound(state, ..)),
 //     so the reviewer's {Wild Pair, Hunted Horror} line off Tomb + 2 Swamps + 2 Forests + Lotus Bloom keeps {B}{B}.
+//  5. RISK 5: a TRIGGERED pain source (City of Brass) is never refused as lethal (a winning cast trigger can resolve
+//     first); with NIT 6 the lethal zone and the cache context read the EFFECTIVE damage of refusable sources only.
 //
 // Written under the CPU-free phase rule (no build, no run): syntax-checked only.
 #include <doctest/doctest.h>
@@ -367,4 +369,69 @@ TEST_CASE("Wild Pair B6c RISK 4: a declined line binds the line-keep rung in FUL
     LineReducerCreditScope lrc(0, LineNoncreatureMv(line), bound);
     REQUIRE(TapForCostDirect(elder, line[0].cost, /*for_creature=*/false));
     CHECK(TapForCostDirect(elder, line[1].cost, /*for_creature=*/true));
+}
+
+// ---- 5. RISK 5 (+ NIT 6) ------------------------------------------------------------------------------------------
+namespace
+{
+// An own-death, unarmed board (Griselbrand's deck shape) at `life`, with the given stamps.
+GameState OwnDeath6c(int life, bool replacement_stamps)
+{
+    GameState s = StampedWp6c(false);
+    s.players[0].life             = life;
+    s.own_death_live              = true;
+    s.dmg_events_armed            = false;
+    s.deck_has_damage_replacement = replacement_stamps;
+    s.deck_has_type_protection    = replacement_stamps;
+    return s;
+}
+}   // namespace
+
+TEST_CASE("Wild Pair B6c RISK 5: City of Brass's triggered ping is never refused as lethal; Ancient Tomb's still is")
+{
+    LoadWp6c();
+    const CardDefinition& city = Dw6c("City of Brass");
+    const CardDefinition& tomb = Dw6c("Ancient Tomb");
+    REQUIRE(city.params.tap_self_damage_is_trigger);
+    REQUIRE_FALSE(tomb.params.tap_self_damage_is_trigger);
+    CHECK_FALSE(dmgev::ManaTapRefusable(city.params));
+    CHECK(dmgev::ManaTapRefusable(tomb.params));
+    CHECK_FALSE(dmgev::ManaTapRefusable(Dw6c("Adarkar Wastes").params));   // a painless {C} mode: as before
+
+    for (const bool stamps : { false, true })
+    {
+        CAPTURE(stamps);
+        GameState s = OwnDeath6c(1, stamps);
+        PutW6c(s, "City of Brass", 60);
+        CHECK_FALSE(dmgev::ManaTapKillsUs(s, 0, city));          // a cast trigger could win first (CR 603.3b)
+        CHECK_FALSE(dmgev::PaymentLethalTapPossible(s, 0));      // nothing refusable: no lethal zone
+        if (!stamps) { CHECK(dmgev::PaymentSelfDamageContext(s, 0) == 0u); }   // Blood Sun's keys: the historical ones
+
+        GameState t = OwnDeath6c(2, stamps);
+        PutW6c(t, "Ancient Tomb", 61);
+        CHECK(dmgev::ManaTapKillsUs(t, 0, tomb));                 // part of the mana ability: dead before any trigger
+        CHECK(dmgev::PaymentLethalTapPossible(t, 0));
+        CHECK(dmgev::PaymentSelfDamageContext(t, 0) != 0u);
+
+        // City beside the Tomb: the City's damage still counts toward the reach (it lowers the life the refusal reads).
+        GameState both = OwnDeath6c(3, stamps);
+        PutW6c(both, "Ancient Tomb", 62);
+        PutW6c(both, "City of Brass", 63);
+        CHECK(dmgev::UntappedTapDamagePotential(both, 0) == 3);
+        CHECK(dmgev::PaymentLethalTapPossible(both, 0));
+    }
+}
+
+TEST_CASE("Wild Pair B6c NIT 6: the lethal zone reads the EFFECTIVE damage -- a Tomb under an Emissary on Land opens none")
+{
+    LoadWp6c();
+    GameState s = OwnDeath6c(2, true);
+    PutW6c(s, "Ancient Tomb", 64);
+    const int em = PutW6c(s, "Serra's Emissary", 65);
+    s.battlefield[static_cast<std::size_t>(em)].SetChosenCardType(static_cast<int>(CardType::Land));
+    CHECK(EffectiveTapSelfDamage(s, Dw6c("Ancient Tomb")) == 0);
+    CHECK(dmgev::UntappedTapDamagePotential(s, 0) == 0);           // the printed sum was 2
+    CHECK_FALSE(dmgev::PaymentLethalTapPossible(s, 0));
+    CHECK_FALSE(dmgev::ManaTapKillsUs(s, 0, Dw6c("Ancient Tomb")));
+    CHECK(dmgev::PaymentSelfDamageContext(s, 0) == 0u);             // no untapped source that deals damage
 }
