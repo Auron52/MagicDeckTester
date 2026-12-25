@@ -599,8 +599,9 @@ TEST_CASE("P4 duel: Cryptic Command at AfterCast offers its counter pairs (count
     P4Put(X, "Llanowar Elves", 60, 0);
     const StackEntry opal = P4SpellOf("Opalescence", 50);
     const std::vector<Option> m = P4MenuAt(X, own, Window::AfterCast, &opal);
-    // {C,B} {C,T} {C,Y} {B,T} {B,Y} {T,Y} (one opposing bounce target; our projected Islands are not offered).
-    CHECK(P4CountLabelled(m, "Cryptic Command (") == 6);
+    // {C,B} {C,T} {C,Y} {B,T} {B,Y} {T,Y}; the bounce has two targets -- the opposing Elves and our own Island (W3-MODAL:
+    // our permanents are bounce targets in the duel windows too; the four identical projected Islands fold to one).
+    CHECK(P4CountLabelled(m, "Cryptic Command (") == 9);
     const Option* cy = P4Labelled(m, "Cryptic Command (counter target spell + draw 1)");
     REQUIRE(cy != nullptr);
     CHECK(cy->counter == Option::Counter::Graveyard);
@@ -618,9 +619,9 @@ TEST_CASE("P4 duel: Cryptic Command at AfterCast offers its counter pairs (count
     GameState x2 = X;
     cb->resolve(x2);
     CHECK(P4Bf(x2, 60) < 0);
-    // End step: the three non-counter pairs only.
+    // End step: the non-counter pairs only ({B,T} {B,Y} over two bounce targets, {T,Y}; W3-MODAL).
     const std::vector<Option> e = P4MenuAt(X, own, Window::EndStep);
-    CHECK(P4CountLabelled(e, "Cryptic Command (") == 3);
+    CHECK(P4CountLabelled(e, "Cryptic Command (") == 5);
     for (const Option& o : e) { CHECK(o.counter == Option::Counter::None); }
     const Option* ty = P4Labelled(e, "Cryptic Command (tap all opposing creatures + draw 1)");
     REQUIRE(ty != nullptr);
