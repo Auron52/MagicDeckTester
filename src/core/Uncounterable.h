@@ -23,8 +23,13 @@
 #include "GameState.h"
 #include "../cards/CardDatabase.h"
 
+// The PRINTED half alone ("This spell can't be countered"), for the readers that distinguish a rider variant's SHAPE
+// (the printed shape vs the turn lock's stamped one, CastRiders::remand_lock_resolves) -- never a legality read: a
+// counter's legality is SpellUncounterableNow. Named here so no raw member read lives outside this file.
+inline bool SpellUncounterablePrinted(const CardDefinition& d) { return d.params.cant_be_countered; }
+
 inline bool SpellUncounterableNow(const GameState& s, const CardDefinition& d, int caster)
 {
-    return d.params.cant_be_countered
+    return SpellUncounterablePrinted(d)
         || (s.turn_player_locks2 != 0 && SpellsUncounterableLockNow(s, caster));   // P24: Veil of Summer's lock
 }

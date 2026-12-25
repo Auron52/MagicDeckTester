@@ -210,7 +210,7 @@ TEST_CASE("P22 census byte-identity: for every card before P22 the refund predic
         if (p.untap_lands_on_resolve > 0) { ++with_resolve; CHECK(p.etb_untap_lands == 0); continue; }
         CHECK(LandUntapRefund(p) == p.etb_untap_lands);
         // The action-level form with no rider is the card's own refund.
-        CHECK(CastLandUntapRefund(d, InternedName{}, InternedName{}) == p.etb_untap_lands);
+        CHECK(CastLandUntapRefund(d, InternedName{}, InternedName{}, false) == p.etb_untap_lands);
     }
     CHECK(with_resolve >= 4);   // Rewind, Unwind, Snap, Frantic Search (+ any later card)
 }
@@ -221,14 +221,16 @@ TEST_CASE("P22 CastLandUntapRefund: a rider counters its base (no base refund) a
     const InternedName rewind("Rewind");
     const InternedName counterspell("Counterspell");
     const InternedName none;
-    CHECK(CastLandUntapRefund(&fs, none, none) == 3);
-    CHECK(CastLandUntapRefund(&fs, rewind, none) == 4);          // Frantic countered: Rewind's 4 only
-    CHECK(CastLandUntapRefund(&fs, counterspell, none) == 0);    // countered, and Counterspell untaps nothing
-    CHECK(CastLandUntapRefund(&DefOf("Brainstorm"), rewind, none) == 4);
-    CHECK(CastLandUntapRefund(&fs, counterspell, rewind) == 3);  // Remand-on-Remand shape: the base resolves
+    CHECK(CastLandUntapRefund(&fs, none, none, false) == 3);
+    CHECK(CastLandUntapRefund(&fs, rewind, none, false) == 4);          // Frantic countered: Rewind's 4 only
+    CHECK(CastLandUntapRefund(&fs, counterspell, none, false) == 0);    // countered, and Counterspell untaps nothing
+    CHECK(CastLandUntapRefund(&DefOf("Brainstorm"), rewind, none, false) == 4);
+    CHECK(CastLandUntapRefund(&fs, counterspell, rewind, false) == 3);  // Remand-on-Remand shape: the base resolves
     CardDefinition unc = fs;                                     // a base that can't be countered still resolves
     unc.params.cant_be_countered = true;
-    CHECK(CastLandUntapRefund(&unc, rewind, none) == 7);
+    CHECK(CastLandUntapRefund(&unc, rewind, none, false) == 7);
+    // P24 E42: the turn lock's resolving shape (Veil of Summer earlier in the plan) resolves the base like the printed text.
+    CHECK(CastLandUntapRefund(&fs, rewind, none, true) == 7);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

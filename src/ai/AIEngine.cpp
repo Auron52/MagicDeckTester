@@ -12659,7 +12659,7 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         // P22: keyed on the ACTION-level refund (CastLandUntapRefund): the card's own untap (etb_untap_lands, or
         // untap_lands_on_resolve on Frantic Search / Snap) unless a rider counters it, plus a Rewind / Unwind rider's.
         // == def->params.etb_untap_lands for every deck before P22 (byte-identical).
-        if (const int untap_refund = CastLandUntapRefund(def, riders.remand_by, riders.remand_chain_by);
+        if (const int untap_refund = CastLandUntapRefund(def, riders.remand_by, riders.remand_chain_by, riders.remand_lock_resolves);
             untap_refund > 0)
         {
             _tau.Run(state, state.active_player_index, [&] {

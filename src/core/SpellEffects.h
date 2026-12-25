@@ -61339,11 +61339,13 @@ inline int EtbUntapLandsCredit(const GameState& state, int count)
 // never a rider's base (the rider post-pass's eligible_base refuses it), so the countered branch never drops a
 // nonzero refund and the sum is LandUntapRefund(x) == x's etb_untap_lands.
 inline int CastLandUntapRefund(const CardDefinition* x, const InternedName& remand_by,
-                               const InternedName& remand_chain_by)
+                               const InternedName& remand_chain_by, bool x_lock_resolves)
 {
     int n = 0;
     const bool single_rider = !remand_by.empty() && remand_chain_by.empty();
-    const bool x_countered  = single_rider && x != nullptr && !x->params.cant_be_countered;
+    // P24 E42: X resolves under the rider when printed uncounterable or the variant carries the turn lock's resolving
+    // shape (Action/CastRiders::remand_lock_resolves) -- the RemandXResolves rule, so the refund and the applies agree.
+    const bool x_countered  = single_rider && x != nullptr && !(SpellUncounterablePrinted(*x) || x_lock_resolves);
     if (x != nullptr && !x_countered) { n += LandUntapRefund(x->params); }
     if (single_rider)
     {

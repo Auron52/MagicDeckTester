@@ -3869,7 +3869,7 @@ bool RecordCast(GameState& s, const StackEntry& e)
     ev.x_value = e.chosen_x.value_or(0);
     const CardDefinition* d = CardDatabase::Instance().LookupCached(e.source);
     ev.mv = (d != nullptr ? d->card.m_mana_cost.ManaValue() : e.source.m_mana_cost.ManaValue()) + ev.x_value;
-    ev.counterable = d == nullptr || !d->params.cant_be_countered;
+    ev.counterable = d == nullptr || !SpellUncounterableNow(s, *d, e.controller_index);   // P24 E42
     // H5: the replay counters this spell (the strike names its turn and its place among the turn's casts, which the
     // replay reproduces: the same game up to here). The card goes where the counter sends it, the mana stays spent, and
     // what follows until the next mark belongs to no event (the countered spell produced nothing).

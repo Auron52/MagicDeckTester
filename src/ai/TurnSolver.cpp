@@ -11226,7 +11226,7 @@ static bool SacFodderMenuPrefixOk(const SacFodderMenuCtx& ctx, const std::vector
 static int ActionLandUntapRefund(const Action& a)
 {
     if (a.def == nullptr) { return 0; }
-    if (a.kind == Action::Kind::CastFromHand) { return CastLandUntapRefund(a.def, a.remand_by, a.remand_chain_by); }
+    if (a.kind == Action::Kind::CastFromHand) { return CastLandUntapRefund(a.def, a.remand_by, a.remand_chain_by, a.remand_lock_resolves); }
     return LandUntapRefund(a.def->params);
 }
 // P22: the untap_lands_on_resolve count whose WHICH-lands choice this action's untap_pin steers -- a Rewind / Unwind
@@ -11239,7 +11239,7 @@ static int ActionUntapPinCount(const Action& a)
     {
         const CardDefinition* rd = CardDatabase::Instance().LookupInterned(a.remand_by);
         if (rd != nullptr && rd->params.untap_lands_on_resolve > 0) { return rd->params.untap_lands_on_resolve; }
-        if (!a.def->params.cant_be_countered) { return 0; }   // X is countered: its own untap never happens
+        if (!RemandXResolves(a)) { return 0; }   // X is countered: its own untap never happens (P24 E42: + the lock's shape)
     }
     return a.def->params.untap_lands_on_resolve;
 }
@@ -11857,7 +11857,7 @@ static bool SpwfProvablySupplyShort(const GameState& state, const std::vector<Ac
         if (def->params.is_land_aura && def->params.land_aura_extra_mana > 0)
         { aura_extra += def->params.land_aura_extra_mana; }
         if (a.kind == Action::Kind::CastFromHand)   // P22 census: REFUND (action-level: own + rider)
-        { untap_lands += CastLandUntapRefund(def, a.remand_by, a.remand_chain_by); }
+        { untap_lands += CastLandUntapRefund(def, a.remand_by, a.remand_chain_by, a.remand_lock_resolves); }
     }
     // SUPPLY THE BOUND CANNOT SEE ON THIS BOARD (AccomplishedAlchemist; found by the rebase onto this gate,
     // 2026-10-21 -- the USER's reference claude_s9_gi8 T2 lost its recorded Sprawl + Alchemist line, and
@@ -14056,7 +14056,7 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
             // this sequential-payability answer prices the chain the way it will really be paid.
             if (def.params.untap_x_mana_sources) { RitualTapAheadIntoFloat(cp, a.chosen_x); }
             // P22 census: REFUND -- the action-level refund (own + a Rewind / Unwind rider; == etb_untap_lands before P22).
-            const int seq_untap_n = CastLandUntapRefund(&def, a.remand_by, a.remand_chain_by);
+            const int seq_untap_n = CastLandUntapRefund(&def, a.remand_by, a.remand_chain_by, a.remand_lock_resolves);
         if (seq_untap_n > 0)
             {
                 // The line's still-owed coloured pips steer which colour a banked unit commits to
@@ -14160,7 +14160,7 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
         // exact unsoundness that removed the flat-pool credit (see the a.ritual_float note in
         // EnumeratePlans and SeqEtbUntapEnabled in EngineFlags.h). Scratch state -> no viewer ledger.
         // P22: the same action-level refund as the tap-ahead above (recomputed: that one lives in the bill's block).
-        if (const int seq_untap_after = CastLandUntapRefund(&def, a.remand_by, a.remand_chain_by); seq_untap_after > 0)
+        if (const int seq_untap_after = CastLandUntapRefund(&def, a.remand_by, a.remand_chain_by, a.remand_lock_resolves); seq_untap_after > 0)
         { EtbUntapLands(cp, cp.active_player_index, seq_untap_after, /*log_ledger=*/false); }
         // A LAND AURA is a same-turn mana PRODUCER too ("enchanted land taps for an additional {G}"),
         // and this walk was the one payability path that did not know it. SubsetPayableWithFilters
@@ -63714,7 +63714,9 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 {
                     for (std::size_t i = 0; i < base_n; ++i)
                     {
-                        if (!eligible(actions[i]) || actions[i].def->params.cant_be_countered) { continue; }
+                        if (!eligible(actions[i])
+                            || SpellUncounterableNow(state, *actions[i].def, state.active_player_index))
+                        { continue; }   // P24 E42: the one predicate at the emission state
                         if (!CounterRiderCanTarget(state, state.active_player_index, *rd, *actions[i].def)) { continue; }
                         Action dv = actions[i];              // copy BEFORE push_back (reallocation)
                         dv.remand_by      = ap.hand[r].m_name;
@@ -63751,7 +63753,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     // set EARLIER IN THIS SAME PLAN, so both shapes are emitted and apply_one voids the one the rules
                     // contradict at apply (CastRiders::remand_lock_resolves) -- both lines stay findable, neither is
                     // mis-resolved. Only a lock card in hand widens the menu: byte-identical for every other deck.
-                    const bool printed_resolves = v0.def->params.cant_be_countered;
+                    const bool printed_resolves = SpellUncounterablePrinted(*v0.def);
                     const bool now_resolves = SpellUncounterableNow(state, *v0.def, state.active_player_index);
                     const int  n_shapes = (!now_resolves && rm_lock_card_in_hand) ? 2 : 1;
                     for (int shape = 0; shape < n_shapes; ++shape)
@@ -64877,7 +64879,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             if (a.kind != Action::Kind::CastFromHand || a.def == nullptr || !a.exchange_pin.empty()) { continue; }
             if (!a.def->card.IsPermanentCard() || a.def->card.IsLand()) { continue; }
             if (!watcher && !a.def->params.enters_exchange_control_shared_type) { continue; }
-            if (!a.remand_by.empty() && a.remand_chain_by.empty() && !a.def->params.cant_be_countered)
+            if (!a.remand_by.empty() && a.remand_chain_by.empty() && !RemandXResolves(a))
             { continue; }   // a Remanded cast never enters
             a.exchange_pin = kXUnresolved;
         }
@@ -86234,7 +86236,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // nothing cast), rather than resolve X with cleared pins (an unsearched in-window pick) or counter a spell the
         // rules protect. Never reached without a lock: the stamp and the lock part are both false for every other deck
         // (a free walk's rider carries no stamp, and a printed "can't be countered" X is the printed shape).
-        if (remand_def != nullptr && remand_chain_def == nullptr && !riders.free_remand && !def.params.cant_be_countered
+        if (remand_def != nullptr && remand_chain_def == nullptr && !riders.free_remand && !SpellUncounterablePrinted(def)
             && SpellUncounterableNow(state, def, state.active_player_index) != riders.remand_lock_resolves)
         { return; }
         // Cast-time guard for a risky alt payload (Reverent Silence): the search may commit it
@@ -86473,7 +86475,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             }
             // P22: keyed on the ACTION-level refund (CastLandUntapRefund; == etb_untap_lands before P22) -- lockstep with
             // the executor's CastSpellFromHand and both sequential walks.
-            if (const int untap_refund = CastLandUntapRefund(&def, riders.remand_by, riders.remand_chain_by);
+            if (const int untap_refund = CastLandUntapRefund(&def, riders.remand_by, riders.remand_chain_by, riders.remand_lock_resolves);
                 untap_refund > 0)
             {
                 _tau.Run(state, state.active_player_index, [&]
