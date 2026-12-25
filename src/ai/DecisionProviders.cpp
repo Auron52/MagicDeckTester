@@ -9793,7 +9793,7 @@ void DecisionProvider::DestroyTargetOptions(const GameState& s, int controller, 
     }
     // Plan §8 LAND ORDER (ORDER only; a USER review item -- *"Crucible LD target order under small budgets: colour
     // source > utility lands > untapped first"*): among the opponent's lands, one that is its controller's ONLY source
-    // of some colour first, then a nonbasic (the utility land), then an untapped one; stable otherwise (the identity
+    // of some colour first, then a nonbasic (the utility land), then an untapped one, a fetchland last (P1b); stable otherwise (the identity
     // classes' own CastTriggerTargetOrder). A land whose definition is not known (an unresolved projection) reads as a
     // basic with no colour.
     auto colours_of = [&](const Permanent& q) -> std::uint32_t
@@ -9810,7 +9810,16 @@ void DecisionProvider::DestroyTargetOptions(const GameState& s, int controller, 
         if (bi < 0 || bi >= static_cast<int>(s.battlefield.size())) { return -1; }
         const Permanent& q = s.battlefield[static_cast<std::size_t>(bi)];
         if (q.controller_index == controller || !q.card.IsLand()) { return -1; }
-        int k = 0;
+        // P1b: a FETCHLAND (a battlefield land whose activation sacrifices it to search) sorts LAST -- its controller
+        // cracks it in response (the duel), and in the goldfish it leaves on its own; destroying it costs them nothing
+        // they were keeping. ORDER only (a USER question with this default: "fetchlands last").
+        {
+            const CardDefinition* fd = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
+            if (fd != nullptr && fd->params.land_search_activation_cost.has_value()
+                && fd->params.land_search_activation_sacrifice_self)
+            { return 0; }
+        }
+        int k = 1;   // P1b: every non-fetch land ranks above a fetchland (0)
         const std::uint32_t mine = colours_of(q);
         if (mine != 0)
         {
