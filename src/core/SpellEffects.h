@@ -1187,8 +1187,14 @@ inline void RecordNoncombatDamageToPlayer(GameState& state, int source_controlle
 // owned state. Scope exits still restore bindings/counters, but must not resolve
 // another event while any exception is already unwinding. Effectful destructors
 // are noexcept(false): their NORMAL drain may itself reach that first choice.
+// A LINE-PAYER RESTART UNWINDING BY RETURN (2026-12-25, line-payer CPU round 4; TurnSolver.cpp ApplyPlanDirect and
+// linepay::CastPost). On the apply's top-level cast chain the restart returns through each frame instead of throwing
+// linepay::Restart; while it does, t_restart_unwinding is set, and every scope exit that skips its effect while an
+// exception unwinds (this predicate and every other std::uncaught_exceptions() test) skips it then too.
+inline thread_local int t_restart_unwinding = 0;
+inline bool AnyUnwinding() noexcept { return std::uncaught_exceptions() != 0 || t_restart_unwinding != 0; }
 inline bool ResolutionExitMayDrain() noexcept
-{ return std::uncaught_exceptions() == 0; }
+{ return !AnyUnwinding(); }
 
 struct NoncombatTriggerScope
 {

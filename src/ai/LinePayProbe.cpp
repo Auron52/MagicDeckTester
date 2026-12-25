@@ -97,6 +97,7 @@ struct Stats
     // live (MTG_LINE_PAYER): restarts = realised drops re-applied for real; stale = a pinned payment whose board no
     // longer matched on the re-apply (paid by the payer instead); guard = applies that hit the restart guard;
     // inelig = applies the backtracker could not restart (by reason); arrival = RestBound proofs by the arrival bound
+    std::atomic<long long> live_rs_ret{0};   // restarts RETURNED through the status chain (LinePayProbe.h)
     std::atomic<long long> live_applies{0}, live_restarts{0}, live_stale{0}, live_guard{0}, live_pinned{0},
         live_inelig_ctx{0}, live_inelig_rollout{0}, live_inelig_bp{0}, live_inelig_short{0}, a_arrival{0},
         live_redrop{0};
@@ -237,7 +238,7 @@ struct Report
                     " d_walks=%lld d_strands=%lld d_realised=%lld d_restarts=%lld"
                     " h_any=%lld h_draw=%lld h_look=%lld h_opp=%lld h_flip=%lld h_blocked=%lld hs_strands=%lld"
                     " hs_realised=%lld oc_checks=%lld oc_nfail=%lld oc_strands=%lld oc_realised=%lld oc_applied=%lld"
-                    " oc_stale=%lld oc_us=%lld\n",
+                    " oc_stale=%lld oc_us=%lld rs_ret=%lld\n",
                     job.c_str(), s.live_applies.load(), s.live_restarts.load(), s.live_redrop.load(), s.live_pinned.load(),
                     s.live_stale.load(), s.live_guard.load(), s.live_inelig_ctx.load(), s.live_inelig_rollout.load(),
                     s.live_inelig_bp.load(), s.live_inelig_short.load(), s.drops.load(), s.a_single.load(),
@@ -247,7 +248,8 @@ struct Report
                     s.d_walks.load(), s.d_strands.load(), s.d_realised.load(), s.d_restarts.load(),
                     s.h_any.load(), s.h_draw.load(), s.h_look.load(), s.h_opp.load(), s.h_flip.load(), s.h_blocked.load(),
                     s.hs_strands.load(), s.hs_realised.load(), s.oc_checks.load(), s.oc_nfail.load(),
-                    s.oc_strands.load(), s.oc_realised.load(), s.oc_applied.load(), s.oc_stale.load(), s.oc_us.load());
+                    s.oc_strands.load(), s.oc_realised.load(), s.oc_applied.load(), s.oc_stale.load(), s.oc_us.load(),
+                    s.live_rs_ret.load());
                 if (!ProbeOn()) { continue; }
             }
             auto h = [](const std::atomic<long long>* a)
@@ -366,6 +368,7 @@ struct Frame
     RecList recs;   // stable addresses
     bool pending = false;
     int uncaught = 0;
+    int soft_unwind = 0;   // t_restart_unwinding at construction (the status-path twin of `uncaught`)
     int ctx = 0, saved_ctx = 0;
     LiveState* live = nullptr;   // MTG_LINE_PAYER: the attempt context this frame's apply restarts through
     // Live only (no probe), the apply not restartable: the frame keeps its place on the stack (so a nested apply on the
@@ -386,7 +389,7 @@ std::unique_ptr<Frame> TakeFrame()
     if (t_frame_pool.empty()) { return std::make_unique<Frame>(); }
     std::unique_ptr<Frame> f = std::move(t_frame_pool.back());
     t_frame_pool.pop_back();
-    f->s = nullptr; f->pre_combat = false; f->recs.clear(); f->pending = false; f->uncaught = 0; f->ctx = 0;
+    f->s = nullptr; f->pre_combat = false; f->recs.clear(); f->pending = false; f->uncaught = 0; f->soft_unwind = 0; f->ctx = 0;
     f->saved_ctx = 0; f->live = nullptr; f->disabled = false; f->restart = false; f->plan = nullptr;
     f->poisoned = false;
     return f;
@@ -2504,6 +2507,7 @@ FrameScope::FrameScope(GameState& s, bool is_pre_combat, const void* plan)
     f->plan = plan;
     f->pre_combat = is_pre_combat;
     f->uncaught = std::uncaught_exceptions();
+    f->soft_unwind = t_restart_unwinding;
     if (LiveOn() && !t_live.empty() && !t_live.back()->bound && t_live.back()->kind == 0)
     { f->live = t_live.back(); f->live->bound = true; }
     f->disabled = !ProbeOn() && (f->live == nullptr || !f->live->allow);
@@ -2517,7 +2521,7 @@ FrameScope::~FrameScope()
     t_frames.pop_back();
     Frame* const f = back.f.get();
     struct Restore { int v; ~Restore() { t_cur_ctx = v; } } restore{ f->saved_ctx };
-    if (std::uncaught_exceptions() > f->uncaught) { return; }   // an aborted apply: nothing settled
+    if (std::uncaught_exceptions() > f->uncaught || t_restart_unwinding > f->soft_unwind) { return; }   // an aborted apply: nothing settled
     if (f->disabled) { return; }
     if (!f->recs.empty()) { S().frames_rec.fetch_add(1, std::memory_order_relaxed); }
     if (!ProbeOn()) { return; }
@@ -2642,12 +2646,18 @@ void CastPre(const GameState& s, const ManaCost& bill, bool for_creature, const 
     if (unmodeled_why != nullptr) { st.cast_unmodeled.fetch_add(1, std::memory_order_relaxed); }
 }
 
-namespace { void DemandCheck(Frame& f, const GameState& s); }
-void CastPost(const GameState& s, bool ok)
+namespace { bool DemandCheck(Frame& f, const GameState& s, bool may_return); }
+// A restart: returned (the status path, `may_return`) or thrown, exactly at the point the throw always was.
+static bool RestartNow(bool may_return)
 {
-    if (!On() || t_busy != 0 || t_frames.empty()) { return; }
+    if (may_return) { t_restart_unwinding = 1; S().live_rs_ret.fetch_add(1, std::memory_order_relaxed); return true; }
+    throw Restart{};
+}
+bool CastPost(const GameState& s, bool ok, bool may_return)
+{
+    if (!On() || t_busy != 0 || t_frames.empty()) { return false; }
     Frame& f = *t_frames.back();
-    if (f.s != &s || !f.pending || f.disabled) { return; }
+    if (f.s != &s || !f.pending || f.disabled) { return false; }
     f.pending = false;
     Rec& r = f.recs.back();
     r.done = true;
@@ -2691,13 +2701,13 @@ void CastPost(const GameState& s, bool ok)
                 {
                     f.restart = false;
                     S().live_restarts.fetch_add(1, std::memory_order_relaxed);
-                    throw Restart{};
+                    return RestartNow(may_return);
                 }
             }
         }
         if (f.live != nullptr && f.live->kind == 0 && f.live->allow && !f.live->demand_done && DemandMode() > 0)
-        { DemandCheck(f, s); }   // MTG_LINE_PAYER_DEMAND: may throw Restart
-        return;
+        { return DemandCheck(f, s, may_return); }   // MTG_LINE_PAYER_DEMAND: may restart
+        return false;
     }
     try { HookA(f, r); } catch (...) { S().a_error.fetch_add(1, std::memory_order_relaxed); f.restart = false; }
     if (f.live != nullptr && f.live->restarts > 0) { S().live_redrop.fetch_add(1, std::memory_order_relaxed); }
@@ -2706,14 +2716,15 @@ void CastPost(const GameState& s, bool ok)
         // MTG_LINE_PAYER_WALKS=1: count the realisation, keep the walk's native verdict
         f.restart = false;
         S().w_would.fetch_add(1, std::memory_order_relaxed);
-        return;
+        return false;
     }
     if (f.restart)
     {
         f.restart = false;
         S().live_restarts.fetch_add(1, std::memory_order_relaxed);
-        throw Restart{};
+        return RestartNow(may_return);
     }
+    return false;
 }
 
 // ---- live (MTG_LINE_PAYER) ----
@@ -2867,9 +2878,9 @@ thread_local bool t_demand_realised = false;     // the last DemandScope's verdi
 // Right after a cast's payment in a restartable apply: when the cast opens a breakpoint and the line has a known rest,
 // walk the rest (recorded, under a kind-3 LiveScope whose frame composes the apply's line in HookA). A realised
 // strand restarts the apply with its casts pinned (MTG_LINE_PAYER_DEMAND=2) or is counted (=1).
-void DemandCheck(Frame& f, const GameState& s)
+bool DemandCheck(Frame& f, const GameState& s, bool may_return)
 {
-    if (g_demand_walk == nullptr) { return; }
+    if (g_demand_walk == nullptr) { return false; }
     bool ran = false, paid = true;
     Frame* const saved = t_demand_parent;
     t_demand_parent = &f;
@@ -2878,18 +2889,18 @@ void DemandCheck(Frame& f, const GameState& s)
     catch (const Restart&) { ran = true; paid = false; }   // never thrown by a kind-3 frame; defensive
     t_demand_parent = saved;
     const bool realised = t_demand_realised;
-    if (!ran) { return; }
+    if (!ran) { return false; }
     Stats& st = S();
     st.d_walks.fetch_add(1, std::memory_order_relaxed);
-    if (paid) { return; }
+    if (paid) { return false; }
     st.d_strands.fetch_add(1, std::memory_order_relaxed);
-    if (!realised) { return; }
+    if (!realised) { return false; }
     st.d_realised.fetch_add(1, std::memory_order_relaxed);
     f.live->demand_done = true;
-    if (DemandMode() < 2) { return; }
+    if (DemandMode() < 2) { return false; }
     st.d_restarts.fetch_add(1, std::memory_order_relaxed);
     S().live_restarts.fetch_add(1, std::memory_order_relaxed);
-    throw Restart{};
+    return RestartNow(may_return);
 }
 }   // namespace
 bool RungsRetired() { return LiveOn() && !NcGuardOn(); }
