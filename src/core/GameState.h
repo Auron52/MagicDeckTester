@@ -2579,8 +2579,9 @@ struct GameState
     static constexpr std::uint8_t kCtlLayerAnyColor     = 16;   // Mycosynth Lattice's spend-as-any-colour / colourless
     // W1-7 (not a layer; a free bit of this deck constant): Norin the Wary's any-cast / any-attack exile watcher can exist
     // (CardParams::exile_self_on_any_cast_or_attack_return_next_end_step). Gates both walks (FireNorinWatchers). Stamped
-    // in GoldFishRunner beside the P15 bits WITHOUT arming the type-statics refresh.
-    static constexpr std::uint8_t kCtlNorinWatch        = 32;
+    // in GoldFishRunner beside the P15 bits WITHOUT arming the type-statics refresh. 64, not 32: P27 (written in parallel)
+    // takes 32 for kCtlExchangeWatcher (Confusion in the Ranks).
+    static constexpr std::uint8_t kCtlNorinWatch        = 64;
     // P16 ACTIVATION PROHIBITIONS (control decks; SpellEffects.h ActivationBlocked, read at every activation site and
     // the mana chokepoints): which prohibition statics a game can meet, stamped from both lists (main + sideboard: a
     // Karn wish brings a sideboard Pithing Needle; the duel's other list through ArmCrossSide). Bits kActStatic*.
