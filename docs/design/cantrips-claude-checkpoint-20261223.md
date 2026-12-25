@@ -504,3 +504,11 @@ over-weights s3003 gi102, a ~1 h game: 95.7 s). Cantrips d5, every 5th gi of bot
   lane slots for the Curses perf agent. Confirms d8 b0 Cantrips recovery costs 8 h+ per game: recovery must go via
   the b80/b320 classify first, and d8 b0 only on a handful of 16x persists (or a USER call on the bar's scope).
   Prune A/B rate ~300 lines/h -> projected end ~14:00-15:00 UTC 12-25.
+
+## 07:30 UTC (12-25) — side work launched on spare inference budget (USER)
+- Planeswalkers 5f folds F1-F5 (d36b2bda2, cd6283447, 3270c16ca): sound, default on, game-neutral (10 games digest-identical).
+- Per-state free-turn kill-only gate: branch wip/pw-freeturn-perstate-20261225-claude (dfe88b159, cf3e1a5be), design
+  docs/design/freeturn-perstate-gate.md; NOT built/run. Affects ~13 lock-trait decks; CPU steps listed in the doc
+  (rebuild after stage4.done, units, VERIFY kill_only_LATER==0, per-deck held-out A/B, d8 b0 recovery). Planeswalkers
+  worktree switched back to wip/planeswalkers-20261224-claude (Stage 4 profile commits there).
+- Wild Pair (USER 12-25 06:14): inference-only Opus agent, worktree .claude/worktrees/wildpair-20261225-claude.
