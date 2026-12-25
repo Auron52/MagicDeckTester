@@ -409,8 +409,14 @@ TEST_CASE("W1-2 Sharpshooter: vs the goldfish an own creature is a ping target o
     W12Put(s, "Goblin Fireslinger", 13).tapped = true;   // an own 1/1 that already pinged
     std::vector<int> t;
     CollectTapPingTargets(s, 0, *W12Find(s, 11), true, t);
-    CHECK(t == std::vector<int>{ 13 });                 // fails without the admission (the k+1-pings line); #12's
-                                                         // own death untaps no OTHER tapped Sharpshooter
+    std::vector<int> ts = t;
+    std::sort(ts.begin(), ts.end());
+    std::string tl;
+    for (int x : ts) { tl += std::to_string(x) + " "; }
+    INFO("targets: " << tl);
+    // #13 (the k+1-pings line) and #11 itself (its death untaps #12) are both offered; #12's own death untaps no
+    // OTHER tapped Sharpshooter. The self-kill is a legal line the engine does not prune (no proof it is dominated).
+    CHECK(ts == std::vector<int>{ 11, 13 });            // fails without the admission
     s.battlefield[static_cast<std::size_t>(W12Index(s, 12))].tapped = false;
     CollectTapPingTargets(s, 0, *W12Find(s, 11), true, t);
     CHECK(t.empty());                                    // one ready Sharpshooter alone: killing a body only replaces its ping

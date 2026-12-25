@@ -47393,12 +47393,11 @@ inline bool TapPingOppDeathPays(const GameState& state, int controller, const Pe
 // persist, an LTB return, Emeria, ...): otherwise the ping hits nothing useful and costs a body -- strictly dominated.
 inline bool TapPingOwnDeathPays(const GameState& state, int controller, const Permanent& victim, const Permanent& pinger)
 {
-    // W1-2 Sharpshooter: the death-untap pays only when the victim is NOT the pinger -- a pinger that kills itself
-    // spends its own ping to untap another Sharpshooter (one ping for one ping, a body lost: dominated by the face),
-    // while killing another creature untaps the pinger too (CR: "whenever a creature dies, untap") -- the k+1 line.
+    // W1-2 Sharpshooter: the pinger targeting ITSELF stays offered when its death untaps another Sharpshooter. That
+    // line is not proven dominated (a death trigger, a "dies" payoff, or the untapped Sharpshooter's own next ping can
+    // make the self-kill matter), so the engine keeps it; any prune of it belongs in a provider, default off.
     return SelfSacHasDeathPayoff(state, controller, victim.card.m_number)
-        || (victim.card.m_number != pinger.card.m_number
-            && TapPingDeathUntapsAnother(state, controller, pinger.card.m_number, victim.card.m_number));   // W1-2
+        || TapPingDeathUntapsAnother(state, controller, pinger.card.m_number, victim.card.m_number);   // W1-2
 }
 // PG3: does a FACE ping's TIMING matter now? The end-step sweep (PingDorkEndSweep) is a dominance fold only while
 // nothing reads the ping before then. Readers modelled here, per pinger: it carries a damage-to-opponent draw
