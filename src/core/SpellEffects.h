@@ -1027,10 +1027,15 @@ inline MadnessWindow MadnessWindowNow(const GameState& s)
 {
     return s.phase == Phase::PostCombatMain ? MadnessWindow::PostCombatMain : MadnessWindow::PreCombatMain;
 }
+// P18 no-greedy closure: the pins of the madness triggers AFTER the first one of a single discard event (Chandra
+// Ablaze -2's wheel), each keyed by the CARD NAME it was enumerated for and consumed by the first later queue entry
+// of that name (queue order), so a pin is never applied to another card. Empty everywhere else.
+using MadnessExtraPins = std::vector<std::pair<std::string, MadnessPin>>;
 // Resolve every queued madness trigger, FIFO (one controller; ordering our own simultaneous triggers is
-// ours, FIFO is the deterministic choice). Defined with the convoke helpers further down.
+// ours, FIFO is the deterministic choice). Defined with the convoke helpers further down. `pin` names the FIRST
+// entry; `extra` (optional) the later ones by name (see MadnessExtraPins).
 inline int ResolvePendingMadness(GameState& state, std::vector<MadnessPending>& mq, MadnessWindow w,
-                                 MadnessPin pin, const std::string& source);
+                                 MadnessPin pin, const std::string& source, MadnessExtraPins* extra = nullptr);
 // The shape every RESOLVING-effect discard site uses: resolve its queue (if any) with the hosted payer,
 // unpinned (no current deck pairs these effects with a madness card; an in-window event is counted).
 inline void ResolveEffectMadness(GameState& state, std::vector<MadnessPending>& mq, const std::string& source)
@@ -33790,7 +33795,7 @@ inline void ResolveChandraUltimate(GameState& state, int controller, const std::
 }
 
 inline int ResolvePendingMadness(GameState& state, std::vector<MadnessPending>& mq, MadnessWindow w,
-                                 MadnessPin pin, const std::string& source)
+                                 MadnessPin pin, const std::string& source, MadnessExtraPins* extra)
 {
     (void)source;
     if (mq.empty()) { return 0; }
@@ -33808,7 +33813,13 @@ inline int ResolvePendingMadness(GameState& state, std::vector<MadnessPending>& 
             if (e.m_number == pend.card.m_number && e.m_name == pend.card.m_name)
             { state.exile.erase(state.exile.begin() + i); break; }
         }
-        const MadnessPin use = (qi == 0) ? pin : MadnessPin{};   // a pin names ONE discard
+        MadnessPin use = (qi == 0) ? pin : MadnessPin{};   // a pin names ONE discard
+        if (qi > 0 && extra != nullptr && !extra->empty())   // P18: a later trigger's own pin, matched by name
+        {
+            const std::string nm = pend.card.m_name.str();
+            for (auto it = extra->begin(); it != extra->end(); ++it)
+            { if (it->first == nm) { use = it->second; extra->erase(it); break; } }
+        }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(pend.card);
         std::vector<MadnessOption> opts;
         int choice = -1;   // index into opts, -1 = decline
@@ -48349,6 +48360,10 @@ struct ActivationDiscardPinScope
 //   copy_target  the copy's own target (CR 707.10c: "you may choose new targets for the copy")
 //   mon          Monument to Endurance modes, "<monument id>=<seq>[;...]", seq over 'd' (draw) / 't' (Treasure) /
 //                'x' (drain), one char per discard trigger in order; "" = unpinned
+//   mad_extra    P18 no-greedy closure: the madness pins of the 2nd, 3rd ... madness trigger of ONE discard event
+//                (Chandra Ablaze -2), "|"-joined "<choice>,<arm>,<target>,<card name>" (EncodeMadnessExtra); the
+//                first trigger's pin stays on Action::madness_*. Encoded after a '|' that `mon` never contains, and
+//                only when non-empty, so every existing pin string is byte-identical.
 struct TapDiscardPin
 {
     int         ability     = -1;
@@ -48356,11 +48371,55 @@ struct TapDiscardPin
     int         rings       = 0;
     int         copy_target = 0;
     std::string mon;
+    std::string mad_extra;
 };
 inline std::string EncodeTapDiscardPin(const TapDiscardPin& p)
 {
     return "@tda/" + std::to_string(p.ability) + "/" + std::to_string(p.target) + "/" + std::to_string(p.rings)
-         + "/" + std::to_string(p.copy_target) + "/" + p.mon;
+         + "/" + std::to_string(p.copy_target) + "/" + p.mon + (p.mad_extra.empty() ? std::string() : "|" + p.mad_extra);
+}
+// P18: the later madness triggers' pins <-> TapDiscardPin::mad_extra. A card name never contains '|'; it is the LAST
+// field of an entry, so a comma inside a name is safe.
+inline std::string EncodeMadnessExtra(const MadnessExtraPins& v)
+{
+    std::string out;
+    for (const auto& e : v)
+    {
+        if (!out.empty()) { out += '|'; }
+        out += std::to_string(static_cast<int>(e.second.choice)) + "," + std::to_string(static_cast<int>(e.second.arm))
+             + "," + std::to_string(e.second.target) + "," + e.first;
+    }
+    return out;
+}
+inline MadnessExtraPins DecodeMadnessExtra(const std::string& str)
+{
+    MadnessExtraPins out;
+    std::size_t i = 0;
+    while (i < str.size())
+    {
+        std::size_t j = str.find('|', i);
+        if (j == std::string::npos) { j = str.size(); }
+        const char* cur = str.data() + i;
+        const char* end = str.data() + j;
+        int v[3] = { -1, 0, 0 };
+        bool ok = true;
+        for (int k = 0; k < 3 && ok; ++k)
+        {
+            const auto [next, ec] = std::from_chars(cur, end, v[k]);
+            if (ec != std::errc{} || next == cur || next == end || *next != ',') { ok = false; break; }
+            cur = next + 1;
+        }
+        if (ok)
+        {
+            MadnessPin mp;
+            mp.choice = static_cast<std::int8_t>(v[0]);
+            mp.arm    = static_cast<std::int8_t>(v[1]);
+            mp.target = v[2];
+            out.emplace_back(std::string(cur, end), mp);
+        }
+        i = j + 1;
+    }
+    return out;
 }
 inline bool DecodeTapDiscardPin(const std::string& str, TapDiscardPin& p)
 {
@@ -48376,7 +48435,9 @@ inline bool DecodeTapDiscardPin(const std::string& str, TapDiscardPin& p)
         cur = next + 1;
     }
     p.ability = v[0]; p.target = v[1]; p.rings = v[2]; p.copy_target = v[3];
-    p.mon.assign(cur, end);
+    const char* bar = std::find(cur, end, '|');   // P18: mad_extra follows the first '|' (absent on every older pin)
+    p.mon.assign(cur, bar);
+    p.mad_extra = bar != end ? std::string(bar + 1, end) : std::string();
     return true;
 }
 inline char MonumentModeChar(int mode) { return mode == 0 ? 'd' : mode == 1 ? 't' : 'x'; }
@@ -48673,9 +48734,12 @@ inline void ResolveChandraAblazeLoyalty(GameState& state, int controller, const 
         // P18 CHANDRA ABLAZE -2: each player discards their hand (ONE simultaneous discard event per player, back to
         // front, through the shared DiscardCardFromHand hook -- the Sire of Insanity precedent; the opponent only when it
         // was dealt a hand), then each player draws ab.amount, then our madness triggers resolve (the first one with the
-        // searched pin, the rest by the provider default -- counted, a disclosed P18 gap).
+        // searched pin; each later one with its own pin from TapDiscardPin::mad_extra, matched by card name -- the P18
+        // no-greedy closure; a trigger the enumeration did not foresee is unpinned, decided by the default, counted).
+        MadnessExtraPins extra;
+        if (g_tap_discard_pinned) { extra = DecodeMadnessExtra(g_tap_discard_pin.mad_extra); }
         g_tap_discard_pinned = false;
-        // The madness pin names ONE card (Action::discard_name = the first madness card the enumeration expected).
+        // The FIRST madness pin names ONE card (Action::discard_name = the first madness card the enumeration expected).
         const std::string mad_name = g_activation_discard_pin != nullptr ? *g_activation_discard_pin : std::string();
         g_activation_discard_pin = nullptr;
         const std::string src = d->card.m_name.str();
@@ -48726,7 +48790,7 @@ inline void ResolveChandraAblazeLoyalty(GameState& state, int controller, const 
         { if (mq[k].card.m_name.str() == mad_name) { at = k; break; } }
         if (at == mq.size()) { mpin = MadnessPin{}; }
         else if (at > 0) { std::rotate(mq.begin(), mq.begin() + static_cast<std::ptrdiff_t>(at), mq.begin() + static_cast<std::ptrdiff_t>(at) + 1); }
-        ResolvePendingMadness(state, mq, MadnessWindowNow(state), mpin, src);
+        ResolvePendingMadness(state, mq, MadnessWindowNow(state), mpin, src, &extra);
     }
     else if (ab.effect == "cast_gy_red_instants_sorceries_free")
     {

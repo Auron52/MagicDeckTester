@@ -54941,35 +54941,90 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 else if (ab.effect == "wheel_discard_hand_draw")
                 {
                     // P18 CHANDRA ABLAZE -2: "Each player discards their hand, then draws three cards." No card choice. The
-                    // searched axes: the MADNESS answer of the FIRST madness trigger (the discard runs back to front, so
-                    // the last madness card in hand order -- ApplyLoyaltyAbility's order) and the Monument modes of the
-                    // hand-size discards. A SECOND madness card in the same wheel is decided by the provider default and
-                    // COUNTED by g_madness_unpinned_in_window (the multi-pin axis is a disclosed P18 gap,
-                    // docs/design/control-decks-p18.md).
+                    // searched axes: the MADNESS answer of EVERY madness trigger and the Monument modes of the hand-size
+                    // discards. The discard runs back to front (ApplyLoyaltyAbility's order), so the FIRST trigger is the
+                    // last madness card in hand order -- its pin rides Action::madness_* (PushWithMadnessFan) -- and each
+                    // LATER madness card's answer is crossed in as TapDiscardPin::mad_extra (P18 no-greedy closure; it
+                    // used to take the provider default in the window, counted by g_madness_unpinned_in_window). Each
+                    // later card's fan is MadnessFanFor on this board, like the first's (a cover the trigger's board
+                    // cannot pay resolves as a decline: the stranded-premise rule); its mana joins madness_mv, so the
+                    // subset walk reserves every cast the variant plans. PRICE, not a cap: one decision unit per variant
+                    // beyond the old single-pin fan (ChargeDecisionUnits -- inert at an unlimited budget).
                     const int me = state.active_player_index;
                     const std::vector<Card>& hand = state.players[me].hand;
                     int nd = 0;
-                    std::string first_mad;
+                    std::vector<std::string> mad;   // madness cards in discard (trigger) order
                     for (int i = static_cast<int>(hand.size()) - 1; i >= 0; --i)
                     {
                         const Card& hc = hand[static_cast<std::size_t>(i)];
                         if (hc.m_is_staged) { continue; }
                         ++nd;
-                        if (first_mad.empty() && !MadnessCostsFor(state, me, hc).empty()) { first_mad = hc.m_name.str(); }
+                        if (!MadnessCostsFor(state, me, hc).empty()) { mad.push_back(hc.m_name.str()); }
                     }
+                    const std::string first_mad = mad.empty() ? std::string() : mad.front();
+                    const std::string src_nm = p.card.m_name.str();
+                    const std::vector<MadnessVariant> first_fan
+                        = first_mad.empty() ? std::vector<MadnessVariant>{} : MadnessFanFor(state, first_mad, ManaCost{}, src_nm);
+                    // The later triggers: one fan each (an empty fan -- nothing to answer -- adds no pin).
+                    std::vector<std::pair<std::string, std::vector<MadnessVariant>>> later;
+                    for (std::size_t k = 1; k < mad.size(); ++k)
+                    {
+                        std::vector<MadnessVariant> f = MadnessFanFor(state, mad[k], ManaCost{}, src_nm);
+                        if (!f.empty()) { later.emplace_back(mad[k], std::move(f)); }
+                    }
+                    std::size_t combos = 1;
+                    for (const auto& l : later) { combos *= l.second.size(); }
                     const std::vector<std::string> mons = MonumentModeSeqs(state, me, nd);
+                    long long extra_variants = 0;
                     for (const std::string& mon : mons)
                     {
-                        TapDiscardPin tp;
-                        tp.ability = -1; tp.mon = mon;
-                        Action a;
-                        a.kind = Action::Kind::ActivateLoyalty; a.card_name = p.card.m_name;
-                        a.hand_index = -1; a.cost = ManaCost{}; a.sac_source_id = p.card.m_number;
-                        a.loyalty_ability = li; a.discard_name = first_mad; a.tutor_target = EncodeTapDiscardPin(tp);
-                        a.eval = std::max(1, (3 - nd) * DMG / 2); a.is_noncreature = true;
-                        if (first_mad.empty()) { actions.push_back(std::move(a)); }
-                        else { PushWithMadnessFan(actions, std::move(a), MadnessFanFor(state, first_mad, ManaCost{}, p.card.m_name.str())); }
+                        std::vector<std::size_t> digit(later.size(), 0);
+                        for (std::size_t c = 0; c < combos; ++c)
+                        {
+                            TapDiscardPin tp;
+                            tp.ability = -1; tp.mon = mon;
+                            int extra_mv = 0;
+                            if (!later.empty())
+                            {
+                                MadnessExtraPins pins;
+                                for (std::size_t k = 0; k < later.size(); ++k)
+                                {
+                                    const MadnessVariant& v = later[k].second[digit[k]];
+                                    MadnessPin mp;
+                                    mp.choice = v.choice; mp.arm = v.arm; mp.target = v.target;
+                                    pins.emplace_back(later[k].first, mp);
+                                    extra_mv += v.mv;
+                                }
+                                tp.mad_extra = EncodeMadnessExtra(pins);
+                                for (std::size_t k = 0; k < later.size(); ++k)   // odometer, digit 0 fastest
+                                {
+                                    if (++digit[k] < later[k].second.size()) { break; }
+                                    digit[k] = 0;
+                                }
+                            }
+                            Action a;
+                            a.kind = Action::Kind::ActivateLoyalty; a.card_name = p.card.m_name;
+                            a.hand_index = -1; a.cost = ManaCost{}; a.sac_source_id = p.card.m_number;
+                            a.loyalty_ability = li; a.discard_name = first_mad; a.tutor_target = EncodeTapDiscardPin(tp);
+                            a.eval = std::max(1, (3 - nd) * DMG / 2); a.is_noncreature = true;
+                            const std::size_t at = actions.size();
+                            if (first_fan.empty()) { actions.push_back(std::move(a)); }
+                            else { PushWithMadnessFan(actions, std::move(a), first_fan); }
+                            if (extra_mv > 0)
+                            {
+                                // The later casts' mana, reserved like the first's (the pay sites pay cost - madness_mv).
+                                for (std::size_t q = at; q < actions.size(); ++q)
+                                {
+                                    const int mv = std::min(127, static_cast<int>(actions[q].madness_mv) + extra_mv);
+                                    actions[q].cost.generic += mv - static_cast<int>(actions[q].madness_mv);
+                                    actions[q].madness_mv = static_cast<std::int8_t>(mv);
+                                }
+                            }
+                            if (c > 0) { extra_variants += static_cast<long long>(actions.size() - at); }
+                        }
                     }
+                    if (extra_variants > 0)
+                    { TurnSolver::ChargeDecisionUnits(TurnSolver::DecisionBudget(), static_cast<int>(std::min<long long>(extra_variants, INT_MAX))); }
                     continue;
                 }
                 else if (ab.effect == "cast_gy_red_instants_sorceries_free")

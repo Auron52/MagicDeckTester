@@ -23,6 +23,8 @@
 #include "deck/DeckLoader.h"
 
 #include <algorithm>
+#include <set>
+#include <utility>
 #include <string>
 #include <vector>
 
@@ -591,6 +593,87 @@ TEST_CASE("P18 Chandra -2: we discard our hand and draw three")
     CHECK(s.players[0].hand.size() == 3);
     CHECK(P18CountIn(s.players[0].hand, "Swamp") == 3);
     CHECK(P18Find(s, ch)->loyalty == 3);
+}
+
+TEST_CASE("P18 no-greedy: the madness pins of a wheel's LATER triggers round-trip; older pins are byte-identical")
+{
+    TapDiscardPin p;
+    p.mon = "77=dx";
+    const std::string plain = EncodeTapDiscardPin(p);
+    CHECK(plain.find('|') == std::string::npos);            // no extra: the pre-closure string exactly
+    MadnessExtraPins ex;
+    ex.emplace_back("Fiery Temper", MadnessPin{ 1, 0, 0 });
+    ex.emplace_back("Kozilek, Test Name", MadnessPin{ 0, 2, -1 });   // a comma inside a name is safe (name last)
+    p.mad_extra = EncodeMadnessExtra(ex);
+    TapDiscardPin q;
+    REQUIRE(DecodeTapDiscardPin(EncodeTapDiscardPin(p), q));
+    CHECK(q.mon == "77=dx");                                 // the Monument part is unchanged
+    const MadnessExtraPins back = DecodeMadnessExtra(q.mad_extra);
+    REQUIRE(back.size() == 2);
+    CHECK(back[0].first == "Fiery Temper");
+    CHECK(back[0].second.choice == 1);
+    CHECK(back[1].first == "Kozilek, Test Name");
+    CHECK(back[1].second.choice == 0);
+    CHECK(back[1].second.arm == 2);
+    CHECK(back[1].second.target == -1);
+}
+
+TEST_CASE("P18 no-greedy: Chandra -2 with two madness cards -- the SECOND trigger resolves by its own pin")
+{
+    P18Load();
+    struct Want { int first; int second; int dmg; };
+    for (const Want w : { Want{ 1, 1, 6 }, Want{ 1, 0, 3 }, Want{ 0, 1, 3 }, Want{ 0, 0, 0 } })
+    {
+        GameState s = P18Fresh();
+        const int ch = P18Put(s, "Chandra Ablaze", 1);
+        P18Put(s, "Mountain", 50);
+        P18Put(s, "Mountain", 51);
+        P18Hand(s, "Fiery Temper", 10);
+        P18Hand(s, "Fiery Temper", 11);
+        const int life = s.players[1].life;
+        TapDiscardPin tp;
+        MadnessExtraPins ex;
+        ex.emplace_back("Fiery Temper", MadnessPin{ static_cast<std::int8_t>(w.second), 0, 0 });
+        tp.mad_extra = EncodeMadnessExtra(ex);
+        const std::string enc = EncodeTapDiscardPin(tp);
+        const std::string dpin = "Fiery Temper";
+        {
+            const TapDiscardPinScope pin(&enc);
+            const ActivationDiscardPinScope dscope(&dpin);
+            const MadnessHostScope host(&RolloutMadnessPayer(), MadnessPin{ static_cast<std::int8_t>(w.first), 0, 0 });
+            ApplyLoyaltyAbility(s, 0, ch, 1);
+        }
+        CHECK(s.players[1].life == life - w.dmg);
+        CHECK(P18Tapped(s) == w.dmg / 3);
+        CHECK(P18CountIn(s.players[0].graveyard, "Fiery Temper") == 2);
+    }
+}
+
+TEST_CASE("P18 no-greedy: Chandra -2 enumeration crosses the second madness card's answers with the first's")
+{
+    P18Load();
+    GameState s = P18Fresh();
+    P18Put(s, "Chandra Ablaze", 1);
+    P18Put(s, "Mountain", 50);
+    P18Put(s, "Mountain", 51);
+    P18Hand(s, "Fiery Temper", 10);
+    P18Hand(s, "Fiery Temper", 11);
+    std::set<std::pair<int, int>> seen;   // (first trigger's choice, second trigger's choice)
+    for (const Action& a : TurnSolver::CollectActionsForTest(s, true))
+    {
+        if (a.kind != Action::Kind::ActivateLoyalty || a.loyalty_ability != 1) { continue; }
+        TapDiscardPin q;
+        REQUIRE(DecodeTapDiscardPin(a.tutor_target.str(), q));
+        const MadnessExtraPins ex = DecodeMadnessExtra(q.mad_extra);
+        REQUIRE(ex.size() == 1);
+        CHECK(ex[0].first == "Fiery Temper");
+        const int c1 = a.madness_choice > 0 ? 1 : 0;
+        const int c2 = ex[0].second.choice > 0 ? 1 : 0;
+        seen.insert({ c1, c2 });
+        CHECK(static_cast<int>(a.madness_mv) == c1 + c2);   // both casts' {R} reserved
+        CHECK(a.cost.generic == c1 + c2);
+    }
+    CHECK(seen == std::set<std::pair<int, int>>{ { 0, 0 }, { 0, 1 }, { 1, 0 }, { 1, 1 } });
 }
 
 TEST_CASE("P18 Chandra -7: every red burn instant in the graveyard is cast free at the face and returns to it")
