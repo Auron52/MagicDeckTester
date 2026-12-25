@@ -176,6 +176,20 @@ fov_x 167 / 0, boundary 458 / 0. Fail-without: with `ModelSwitchesOf` stubbed to
 forecast (`s.la.forecast = nullptr`, both items at once), the forecast test fails 6 of its assertions (fov_x and boundary
 hold no forecast, 0 deaths, 0 counterfactual reads: fov_x 167 / 0, boundary 458 / 0, as without one); 12 of the 13
 focused cases still pass. With the fix all 13 pass (488 assertions).
+Full `mtg-test`: 4,988 / 4,988 test cases, 3,749,267 assertions.
+
+**Measurements** (a64c8d8c0's play = `build/scratch/srace/mtg.after` vs aa2abac30; Release, `MTG_PGO=0`; both arms run
+AT THE SAME TIME in the lane, 2 slots each for the AI-vs-AI pair and 1 each for h22, so the CPU figures share one load):
+* AI-vs-AI pair (`build/scratch/s1/aivai.json`): both job digests unchanged (39f23f683ada7605 / 80c3af8059a3cba7), both
+  games still Merfolk in round 5. Merfolk-vs-EE: every side digest and the units identical (6,046,267); CPU 2,550 ->
+  2,392 s (identical work: noise). EE-vs-Merfolk: PLAY MOVED although the digests did not. In round 3 Merfolk's
+  after-cast window on EE's turn (Merfolk = the responder, its scorer's copy of EE now holds EE's forecast) chose Vodalian
+  Hexcatcher "sacrificing Kumena's Speaker" instead of "sacrificing itself" (keys 8/0/16/-3/5005/54/129 -> 8/0/16/-2/7008/
+  159/180), plus one more after-cast window (pass); EE's re-solve after it differs (msgs 7 -> 8). Units 6,267,977 ->
+  5,783,139 (-7.7%; EE's `fresh` 5,697,384 -> 5,213,499); job CPU 1,802 -> 1,965 s (+9%). Total batch user CPU 4,293 ->
+  4,306 s (+0.3%).
+* h22 replay: byte-identical output (rc=0, same 48 forecast games, 1,456,362 forecast units, same per-half digests):
+  no window scorer or own-end sweep window runs in it. CPU 738 -> 666 s on the same work (noise).
 
 `MTG_DUEL_FC_TRACE=1` now also prints, per forecast, whether the scratch thread had a hook before the forecast armed one,
 and per forecast turn: both life totals, the lookahead hook's calls / attacks / kills in that turn, and the other side's
