@@ -789,6 +789,7 @@ inline uint64_t FungibilityKey(const GameState& state, const Permanent& p)
     if (p.ring_blocker_sacrifice_pending) { Mix(h, 0x52425341); }
     if (p.chosen_keyword_mask != 0) { Mix(h, 0xC4057ull ^ p.chosen_keyword_mask); }   // Rick
     if (p.chosen_player >= 0) { Mix(h, 0xD01100ull ^ static_cast<uint64_t>(p.chosen_player)); }   // Stuffy Doll
+    if (p.chosen_card_type_p1 != 0) { Mix(h, 0xC7A7E00ull ^ static_cast<uint64_t>(p.chosen_card_type_p1)); }   // Serra's Emissary
     if (p.linked_exile_number != 0) { Mix(h, 0x11E7E00000000ull ^ static_cast<uint64_t>(p.linked_exile_number)); }
     if (!p.lens_imprinted_land.empty())
     { Mix(h, std::hash<std::string>{}(p.lens_imprinted_land.str()) ^ 0x1E451E45ull); }
@@ -8097,7 +8098,8 @@ static std::uint64_t BpAvailablePermAbilityModes(const GameState& state, const P
         for (const Permanent& q : state.battlefield)
         {
             if (q.controller_index == ctrl && q.card.m_number != 0 && TapTargetPumpTargetLegal(state, q, ctrl)
-                && !(sd.params.target_pump_excludes_self && q.card.m_number == src.card.m_number))   // "another"
+                && !(sd.params.target_pump_excludes_self && q.card.m_number == src.card.m_number)   // "another"
+                && !CreatureProtectedFromSourceTypes(state, q, sd.card.m_type_mask))   // Serra's Emissary (B4)
             { target = true; break; }
         }
         if (target) { bits |= 1ull << static_cast<int>(PermAbilityMode::TapTargetPump); }
@@ -8115,6 +8117,7 @@ static std::uint64_t BpAvailablePermAbilityModes(const GameState& state, const P
         {
             // Rhonas: "ANOTHER target creature" -- the enumeration's exclusion, mirrored (target_pump_excludes_self).
             if (sd.params.target_pump_excludes_self && q.card.m_number == src.card.m_number) { continue; }
+            if (CreatureProtectedFromSourceTypes(state, q, sd.card.m_type_mask)) { continue; }   // Serra's Emissary (B4)
             if (TapTargetPumpTargetLegal(state, q, ctrl))
             { bits |= 1ull << static_cast<int>(PermAbilityMode::TargetPump); break; }
         }
@@ -25533,7 +25536,7 @@ static bool PermIsPlainForFoldImpl(const GameState& state, const Permanent& p, i
     if (p.chosen_keyword_mask != 0 || p.linked_exile_number != 0
         || !p.lens_imprinted_land.empty() || p.scepter_imprinted_card_number != 0
         || p.anvil_imprinted_card_number != 0
-        || p.chosen_player >= 0) { return false; }
+        || p.chosen_player >= 0 || p.chosen_card_type_p1 != 0) { return false; }
     why = foldcensus::kAnimatedToken;
     if (p.is_animated || p.is_token || p.echo_resolved) { return false; }
     // A copy effect can make two same-named permanents differ, and a token is never plain above.
@@ -28136,7 +28139,8 @@ static bool SubsetWastesCreatureSacMana(const GameState& state,
         if (!d) { continue; }
         if (d->params.dies_trigger_damage > 0 || d->params.dies_trigger_creates_tokens > 0
             || (d->params.dies_trigger_tokens_per_counter && TotalCountersOn(p) > 0)
-            || d->params.dies_trigger_impulse_exile) { return false; }
+            || d->params.dies_trigger_impulse_exile
+            || d->params.dies_exile_target_permanent > 0) { return false; }   // + Ashen Rider (Wild Pair B4)
     }
     return true;
 }
@@ -31259,7 +31263,8 @@ static SubsetFilterPre BuildSubsetFilterPre(const GameState& state, const std::v
             // SubsetWastesCreatureSacMana's final test, hoisted into this same walk (see the struct).
             if (pd->params.dies_trigger_damage > 0 || pd->params.dies_trigger_creates_tokens > 0
                 || (pd->params.dies_trigger_tokens_per_counter && TotalCountersOn(perm) > 0)
-                || pd->params.dies_trigger_impulse_exile)
+                || pd->params.dies_trigger_impulse_exile
+                || pd->params.dies_exile_target_permanent > 0)   // + Ashen Rider (Wild Pair B4)
             { p.board_death_payoff = true; }
             if (p.board_persist && p.board_death_payoff) { break; }
         }
@@ -49664,7 +49669,8 @@ static bool LegendKeepOldDominates(const GameState& state, int me, const CardDef
         || !static_cast<const std::string&>(q.copy_printed_name).empty() || q.chosen_color != -1 || q.ring_bearer || q.ring_blocker_sacrifice_pending
         || q.chosen_subtype_id != 0 || q.chosen_keyword_mask != 0 || q.linked_exile_number != 0
         || q.scepter_imprinted_card_number != 0 || q.anvil_imprinted_card_number != 0
-        || q.chosen_player >= 0 || q.once_per_turn_used || q.multiverse_free_cast_used || q.skip_next_untap || q.paired_with != 0)
+        || q.chosen_player >= 0 || q.chosen_card_type_p1 != 0
+        || q.once_per_turn_used || q.multiverse_free_cast_used || q.skip_next_untap || q.paired_with != 0)
     { return false; }
     for (const Permanent& o : state.battlefield)
     { if (o.aura_attached_to == q.card.m_number || o.equipped_to == q.card.m_number) { return false; } }
@@ -60255,6 +60261,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                         // own target, human play included. Mirrored at the site-9 key and the shared liveness /
                         // resolver legality (TapTargetPumpTargetLegalFor). Nylea leaves it false: unchanged.
                         if (sd->params.target_pump_excludes_self && q.card.m_number == src.card.m_number) { continue; }
+                        // Serra's Emissary (B4): protection from the source's card type (the shared legality's twin).
+                        if (CreatureProtectedFromSourceTypes(state, q, sd->card.m_type_mask)) { continue; }
                         if (!HumanPlayActive())
                         {
                             if (q.controller_index != me) { continue; }
@@ -84479,7 +84487,7 @@ static bool HumanTwinPermanents(const GameState* state, int x, int y)
         && a.ring_blocker_sacrifice_pending == b.ring_blocker_sacrifice_pending
         && a.chosen_color == b.chosen_color && a.garth_chosen_mask == b.garth_chosen_mask
         && a.chosen_keyword_mask == b.chosen_keyword_mask && a.chosen_subtype_id == b.chosen_subtype_id
-        && a.chosen_player == b.chosen_player
+        && a.chosen_player == b.chosen_player && a.chosen_card_type_p1 == b.chosen_card_type_p1
         && a.paired_with == b.paired_with && a.damage == b.damage
         && a.temp_power_bonus == b.temp_power_bonus && a.temp_tough_bonus == b.temp_tough_bonus
         && a.equipped_to == b.equipped_to && a.aura_attached_to == b.aura_attached_to
@@ -124840,7 +124848,11 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     // ordinal per resolution, ConsumeSacPowerPin): its events are counted below beside the champion entries and the width
     // is the larger of the two menus, so a deck holding both stays sound (over-sizing clamps + dedups). Gated on its deck
     // stamp: a deck without a Dreadnought counts nothing and is byte-identical.
-    if ((state.deck_has_prophets || state.deck_has_sac_power_etb) && !HumanPlayActive())
+    // ASHEN RIDER's enter / dies exile target and SERRA'S EMISSARY's card type (Wild Pair B4) ride the same stream too
+    // (FireExileTargetPermanentTrigger / ChooseCardTypeProtection, one ordinal each): counted below, gated on their deck
+    // stamp (deck_has_enter_dies_choice) -- every other deck counts nothing.
+    if ((state.deck_has_prophets || state.deck_has_sac_power_etb || state.deck_has_enter_dies_choice)
+        && !HumanPlayActive())
     {
         tutor_fan_barrier_all();   // the champion axis has no base-only filter for tutor variants
         // Champion clones land-search variants too; unlike the later base-only axes it needs their
@@ -124854,6 +124866,8 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         for (const Permanent& q : state.battlefield)
         { if (q.controller_index == me && q.card.IsCreature()
               && (q.AnimatedAllTypes() || CardHasSubtype(q.card, "Merfolk"))) { ++board_merfolk; } }
+        // Wild Pair B4: the node-only parts of the Rider / Emissary bound, computed on first use (see below).
+        int ed_opp_classes = -1, ed_own = 0, ed_board_riders = 0, ed_menu = 0;
         for (std::size_t pi = 0, n = all.size(); pi < n; ++pi)
         {
             const TurnSolver::Plan& p = all[pi];
@@ -124946,7 +124960,87 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     { sp_width = std::max(sp_width, static_cast<int>(SacPowerMenu(pool, t).size())); }
                 }
             }
-            if (entries == 0 && sp_events == 0) { continue; }
+            // ---- Ashen Rider / Serra's Emissary events and width (Wild Pair B4). EVENTS, in any order (the fan enumerates
+            // every tuple, so only the COUNT must be an upper bound): one per Rider enter trigger the plan can cause (a
+            // Rider cast or Vial-put, and each Wild Pair trigger whose total class holds a Rider -- the fetched Rider's own
+            // enter trigger); one per Rider that can DIE this plan when the plan holds a Dreadnought event (sp_events > 0:
+            // the only death route in a goldfish list holding both -- every Rider on our battlefield and every Rider the
+            // plan can put there); one per Emissary entry (cast, Vial-put, or a Wild Pair trigger whose class holds one).
+            // WIDTH bounds one event's options. A Rider target: the opponent's identity classes at this node (our payments
+            // never tap an opponent permanent, nothing of theirs enters but gift tokens, and a class that loses a member
+            // stays one class) + EVERY permanent of ours UNFOLDED (a payment can split a class by tapping one copy) + one
+            // per permanent the plan can add (land drop, casts, Vial puts, each Wild Pair put, each gift token). An
+            // Emissary type: its menu (CardTypeProtectionMenu, which only the game's cards decide -- fixed within a plan).
+            // Over-sizing clamps at resolution and the post-apply dedup drops the copy; under-sizing would hide a line.
+            int ed_events = 0, ed_width = 0;
+            if (state.deck_has_enter_dies_choice)
+            {
+                if (ed_opp_classes < 0)
+                {
+                    std::vector<std::vector<int>> classes;
+                    CastTriggerTargetClasses(state, me, /*destroy=*/false, classes);
+                    ed_opp_classes = 0;
+                    ed_own = 0;
+                    for (const auto& c : classes)
+                    { if (state.battlefield[static_cast<std::size_t>(c.front())].controller_index != me) { ++ed_opp_classes; } }
+                    for (const Permanent& q : state.battlefield)
+                    {
+                        if (q.controller_index != me) { continue; }
+                        ++ed_own;
+                        if (q.def_absent) { continue; }
+                        const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+                        if (qd != nullptr) { ed_board_riders += qd->params.dies_exile_target_permanent; }
+                    }
+                    ed_menu = static_cast<int>(CardTypeProtectionMenu(state, me).size());
+                }
+                int wp_live = state.deck_has_wild_pair ? WildPairCount(state, me) : 0;
+                int rider_etb = 0, rider_bodies = ed_board_riders, emissary = 0;
+                int ed_added = p.land_to_play.empty() ? 0 : 1;
+                for (const Action& a : p.actions)
+                {
+                    const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+                    if (d == nullptr) { continue; }
+                    const bool entering = a.kind == Action::Kind::CastFromHand || a.kind == Action::Kind::ActivateVial;
+                    if (entering && d->card.IsPermanentCard())
+                    {
+                        ed_added += 1 + std::max(0, d->params.etb_opp_creates_tokens);
+                        rider_etb    += d->params.etb_exile_target_permanent;
+                        rider_bodies += d->params.dies_exile_target_permanent;
+                        if (d->params.etb_choose_card_type_protection) { ++emissary; }
+                    }
+                    if (a.kind == Action::Kind::CastFromHand && wp_live > 0 && d->card.IsCreature()
+                        && d->card.m_power.has_value() && d->card.m_toughness.has_value())
+                    {
+                        const std::vector<std::string> names = WildPairCandidates(
+                            state, me, d->card.m_power.value() + d->card.m_toughness.value());
+                        int max_etb = 0, max_dies = 0, max_tok = 0;
+                        bool any_em = false;
+                        for (const std::string& nm : names)
+                        {
+                            const CardDefinition* nd = CardDatabase::Instance().Lookup(nm);
+                            if (nd == nullptr) { continue; }
+                            max_etb = std::max(max_etb, nd->params.etb_exile_target_permanent);
+                            max_dies = std::max(max_dies, nd->params.dies_exile_target_permanent);
+                            max_tok = std::max(max_tok, nd->params.etb_opp_creates_tokens);
+                            any_em = any_em || nd->params.etb_choose_card_type_protection;
+                        }
+                        if (!names.empty())
+                        {
+                            rider_etb    += wp_live * max_etb;
+                            rider_bodies += wp_live * max_dies;
+                            emissary     += any_em ? wp_live : 0;
+                            ed_added     += wp_live * (1 + max_tok);
+                        }
+                    }
+                    if (a.kind == Action::Kind::CastFromHand && d->params.cast_creature_enter_tutor_same_total_pt) { ++wp_live; }
+                }
+                const int rider_events = rider_etb + (sp_events > 0 ? rider_bodies : 0);
+                ed_events = rider_events + emissary;
+                if (rider_events > 0) { ed_width = ed_opp_classes + ed_own + ed_added; }
+                if (emissary > 0) { ed_width = std::max(ed_width, ed_menu); }
+                if (ed_width <= 0) { ed_events = 0; }
+            }
+            if (entries == 0 && sp_events == 0 && ed_events == 0) { continue; }
             const bool multiple_entries = entries > 1;
             // A championed Prophets can return during one of these entries and
             // resolve another champion ability before the plan resumes. Count
@@ -124977,6 +125071,11 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             {
                 entries += sp_events;
                 width = std::max(width, sp_width);
+            }
+            if (ed_events > 0)   // Ashen Rider / Serra's Emissary (B4, above): same stream, the width covers every menu
+            {
+                entries += ed_events;
+                width = std::max(width, ed_width);
             }
             if (width <= 0) { continue; }
             int fan = 1;
@@ -130592,6 +130691,7 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
             | (static_cast<std::uint64_t>(pm.chosen_keyword_mask) << 16) | (static_cast<std::uint64_t>(pm.chosen_subtype_id) << 24));
         if (pm.multiverse_free_cast_used) { mix(0x4D554C5449564552ull); }
         if (pm.chosen_player >= 0) { mix(0xD011ull ^ (static_cast<std::uint64_t>(pm.chosen_player) << 20)); }   // Stuffy Doll
+        if (pm.chosen_card_type_p1 != 0) { mix(0xC7A7Eull ^ (static_cast<std::uint64_t>(pm.chosen_card_type_p1) << 20)); }   // Emissary
         if (pm.mana_tap_life_loss != 0) { mix(0x11FEC055ull); mix(static_cast<std::uint64_t>(pm.mana_tap_life_loss)); }
         mix(static_cast<std::uint64_t>(pm.paired_with));
         mix(static_cast<std::uint64_t>(pm.damage));
@@ -135802,6 +135902,8 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         { Fold(tk, 0xC4057); Fold(tk, static_cast<uint64_t>(perm.chosen_keyword_mask)); }
         if (perm.chosen_player >= 0)   // Stuffy Doll's chosen player (>= 0-gated)
         { Fold(tk, 0xD011); Fold(tk, static_cast<uint64_t>(perm.chosen_player)); }
+        if (perm.chosen_card_type_p1 != 0)   // Serra's Emissary's chosen card type (nonzero-gated)
+        { Fold(tk, 0xC7A7E); Fold(tk, static_cast<uint64_t>(perm.chosen_card_type_p1)); }
         if (perm.linked_exile_number != 0)
         { Fold(tk, 0x11E7E); Fold(tk, static_cast<uint64_t>(perm.linked_exile_number)); }
         if (!perm.lens_imprinted_land.empty())
@@ -143012,21 +143114,23 @@ void TurnSolver::ArmChampionCensusForTest() { g_champion_unpinned_hook = &champi
 // =2 prints each searched-frame exhausted hit.
 namespace wildpaircensus
 {
-inline std::atomic<long long> g_exhausted[2] = {}, g_unlisted[2] = {}, g_narrow{0}, g_outside{0}, g_real{0};
+// B4: kinds 4 / 5 = Ashen Rider's exile target, 6 / 7 = Serra's Emissary's card type (same champion stream).
+inline std::atomic<long long> g_exhausted[4] = {}, g_unlisted[4] = {}, g_narrow{0}, g_outside{0}, g_real{0};
+inline const char* const kWhich[4] = { "fetch", "sacrifice-set", "rider-target", "emissary-type" };
 static void Note(const GameState& s, int width, int kind)
 {
     if (g_real_resolution) { g_real.fetch_add(1, std::memory_order_relaxed); return; }
     if (HumanPlayActive() || !greedywindow::InWindow(0)) { g_outside.fetch_add(1, std::memory_order_relaxed); return; }
     if (t_rollout_narrow || (g_rollout_nest > 0 && t_echo_rollout_turn_depth <= 0))
     { g_narrow.fetch_add(1, std::memory_order_relaxed); return; }
-    const int which = kind >= 2 ? 1 : 0;
-    if (kind == 0 || kind == 2)
+    const int which = std::clamp(kind / 2, 0, 3);
+    if ((kind & 1) == 0)
     {
         g_exhausted[which].fetch_add(1, std::memory_order_relaxed);
         if (EnvInt("MTG_WILDPAIR_AXIS_STATS", 0) >= 2)
         {
             std::fprintf(stderr, "[wildpair-axis] SEARCHED-FRAME exhausted %s pin: seed=%llu T%d width=%d\n",
-                         which == 0 ? "fetch" : "sacrifice-set",
+                         kWhich[which],
                          static_cast<unsigned long long>(s.game_seed), s.turn_number, width);
         }
     }
@@ -143039,16 +143143,19 @@ struct Installer
     {
         if (g_wildpair_unpinned_hook == nullptr) { return; }
         std::fprintf(stderr, "[wildpair-axis] fetch: searched-frame exhausted=%lld (must be 0) unlisted=%lld | "
-                             "sacrifice-set: searched-frame exhausted=%lld (must be 0) unlisted=%lld | playout=%lld "
+                             "sacrifice-set: searched-frame exhausted=%lld (must be 0) unlisted=%lld | "
+                             "rider-target: searched-frame exhausted=%lld (must be 0) unlisted=%lld | "
+                             "emissary-type: searched-frame exhausted=%lld (must be 0) unlisted=%lld | playout=%lld "
                              "outside-window=%lld real=%lld\n",
                      g_exhausted[0].load(), g_unlisted[0].load(), g_exhausted[1].load(), g_unlisted[1].load(),
+                     g_exhausted[2].load(), g_unlisted[2].load(), g_exhausted[3].load(), g_unlisted[3].load(),
                      g_narrow.load(), g_outside.load(), g_real.load());
     }
 };
 static Installer s_installer;
 }
 long long TurnSolver::WildPairSearchedFrameExhaustedForTest(int which)
-{ return wildpaircensus::g_exhausted[which != 0 ? 1 : 0].load(); }
+{ return wildpaircensus::g_exhausted[std::clamp(which, 0, 3)].load(); }
 void TurnSolver::ArmWildPairCensusForTest() { g_wildpair_unpinned_hook = &wildpaircensus::Note; }
 
 namespace nativepriorityfold

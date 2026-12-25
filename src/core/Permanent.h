@@ -851,6 +851,17 @@ struct Permanent
     // declaration priority segment. A zone return constructs a fresh false bit;
     // physical card number alone cannot establish continued combat membership.
     bool      declared_attack_member : 1 = false;
+    // SERRA'S EMISSARY (Wild Pair B4, 2026-12-25; CardParams::etb_choose_card_type_protection): "As this creature enters,
+    // choose a card type." LOCKED per OBJECT at the universal enter cascade (FireOwnEtbTriggersBody; a re-entering
+    // Emissary is a new Permanent and chooses afresh). 0 = chose nothing (every other permanent -> byte-identical);
+    // otherwise the CardType ordinal + 1 (Land .. Kindred = 1 .. 9). FOUR BITS in the spare tail of this bit-field run
+    // (19 bits used before it), so sizeof(Permanent) does not move. Read ONLY through ChosenCardType() by the
+    // type-protection helpers (core/TypeProtection.h). EXACT-MATCH per-object state (which sources can no longer hurt
+    // or target its controller): folded into the sim / dominance keys and every exact-match comparison, NONZERO-gated,
+    // beside Stuffy Doll's chosen_player.
+    uint8_t   chosen_card_type_p1  : 4 = 0;
+    int  ChosenCardType() const { return static_cast<int>(chosen_card_type_p1) - 1; }
+    void SetChosenCardType(int t) { chosen_card_type_p1 = static_cast<uint8_t>((t + 1) & 15); }
 
     // "As this permanent enters, choose a color" (Coldsteel Heart), CardParams::etb_choose_color.
     // The colour is LOCKED FOR THE PERMANENT'S LIFETIME -- it is a per-OBJECT property, which is

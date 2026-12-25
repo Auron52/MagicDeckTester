@@ -17,6 +17,7 @@
 // one bool test and is byte-identical.
 #include "GameState.h"
 #include "../cards/CardDatabase.h"
+#include "TypeProtection.h"   // Serra's Emissary: protection from a card type prevents tap self-damage (B4)
 
 // True while a permanent with lands_lose_nonmana_abilities is on the battlefield (either controller: "All lands").
 // The battlefield is SCANNED rather than counted: it runs only under the stamp, the battlefield is small, and a
@@ -64,9 +65,18 @@ inline std::uint64_t EffectiveLandIdentity(const GameState& s, const CardDefinit
 // Sun; a painland's / Ancient Tomb's / a Horizon land's is part of the mana ability and stays. Every life-deducting
 // tap site and the pain pricing that gates on "does this tap hurt" read this; the walk runs only for a land that
 // carries the trigger param, so every other source is the plain field read.
+// SERRA'S EMISSARY (Wild Pair B4): the tap's damage is PREVENTED (0) while the tapping player -- the active player: in
+// a goldfish only the active player taps, and this chokepoint has no controller argument -- has protection from one of
+// the source's card types (Ancient Tomb with Land chosen; core/TypeProtection.h). A life PAYMENT is not damage
+// (tap_is_life_payment keeps its cost), and nothing is prevented while damage can't be prevented. One bool test for
+// every deck without the Emissary (deck_has_type_protection).
 inline int EffectiveTapSelfDamage(const GameState& s, const CardDefinition& def)
 {
     const int dmg = def.params.tap_self_damage;
-    if (dmg <= 0 || !def.params.tap_self_damage_is_trigger) { return dmg; }
-    return LandNonManaAbilitiesSuppressed(s) ? 0 : dmg;
+    if (dmg <= 0) { return dmg; }
+    if (def.params.tap_self_damage_is_trigger && LandNonManaAbilitiesSuppressed(s)) { return 0; }
+    if (s.deck_has_type_protection && !def.params.tap_is_life_payment
+        && PlayerProtectedFromSourceTypes(s, s.active_player_index, def.card.m_type_mask)
+        && !DamageCantBePreventedNow(s)) { return 0; }
+    return dmg;
 }
