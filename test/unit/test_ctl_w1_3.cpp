@@ -253,7 +253,9 @@ TEST_CASE("W1-3 Consuming Corruption: X = Swamps the caster controls; creature-o
     W3Put(s, "Swamp", 23, 0);
     W3Put(s, "Swamp", 24, 1);                            // the opponent's Swamp does not count
     W3Put(s, "Island", 25, 0);
-    W3Put(s, "Keldon Marauders", 31, 1);
+    // A trigger-free 3/3 (CI fix: Keldon Marauders' ltb_damage_any pinged the caster when it died, so the life check
+    // read 22, not the gain).
+    W3Put(s, "Linvala, Shield of Sea Gate", 31, 1);
     W3Put(s, "Gideon, Ally of Zendikar", 32, 1);
     CHECK(DynamicBurnAmount(cc, s, 0) == 3);
     CHECK(CreatureOnlyDynamicBurn(cc));
@@ -542,16 +544,26 @@ TEST_CASE("W1-3 Imperial Recruiter: power filter on printed power; the cast fans
     for (int k = 0; k < 4; ++k) { s.players[0].library.push_back(W3Card(lib[k], 900 + k)); }
     for (int k = 0; k < 3; ++k) { W3Put(s, "Mountain", 21 + k, 0); }
     s.players[0].hand.push_back(W3Card("Imperial Recruiter", 41));
+    // The legal names: exactly the two power <= 2 creatures (the provider's ranked list, deduplicated).
     std::set<std::string> picks;
-    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true))
-    {
-        if (p.actions.size() != 1 || p.actions[0].card_name.str() != "Imperial Recruiter") { continue; }
-        picks.insert(p.actions[0].tutor_target.str());
-    }
+    for (const std::string& c : RankedTutorCandidates(ResolveProvider(s), s, 0, ir.params)) { picks.insert(c); }
     CHECK(picks.count("Tukatongue Thallid") == 1);
     CHECK(picks.count("Recruiter of the Guard") == 1);
     CHECK(picks.count("Keldon Marauders") == 0);   // power 3: not a legal pick
     CHECK(picks.count("Island") == 0);
+    CHECK(picks.size() == 2);
+    // The cast fans the generic index tutor axis (Plan::tutor_choice, a rank into that list resolved at the plan's own
+    // state; -1 = the front): one plan per legal name. (CI fix: the pick rides tutor_choice, not Action::tutor_target.)
+    std::set<int> choices;
+    std::string seen_plans;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true))
+    {
+        if (p.actions.size() != 1 || p.actions[0].card_name.str() != "Imperial Recruiter") { continue; }
+        choices.insert(p.tutor_choice);
+        seen_plans += " [tc=" + std::to_string(p.tutor_choice) + " tt=" + p.actions[0].tutor_target.str() + "]";
+    }
+    INFO("Imperial Recruiter plans:", seen_plans);
+    CHECK(choices == std::set<int>{ -1, 1 });
 }
 
 // ================================================================================================================
@@ -648,9 +660,26 @@ TEST_CASE("W1-3 Increasing Ambition: the flashback cast fans one variant per two
     GameState r = s;
     for (int k = 0; k < 8; ++k) { W3Put(r, "Swamp", 21 + k, 0); }   // {7}{B}
     r.players[0].graveyard.push_back(W3Card("Increasing Ambition", 41));
+    std::set<std::string> emitted;
+    for (const Action& a : TurnSolver::CollectActionsForTest(r, /*is_pre_combat=*/true))
+    {
+        if (a.kind != Action::Kind::CastFromGraveyard || a.card_name.str() != "Increasing Ambition") { continue; }
+        CHECK(revpkg::IsPackage(a.tutor_target.str()));
+        emitted.insert(a.tutor_target.str());
+    }
+    CHECK(emitted.size() == 3);                          // the emitter: every 2-subset of the three classes
     std::set<std::string> pkgs;
+    std::string ia_plans;                                // every plan holding an Ambition graveyard cast (diagnostic)
     for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(r, /*is_pre_combat=*/true))
     {
+        for (const Action& a : p.actions)
+        {
+            if (a.kind == Action::Kind::CastFromGraveyard)
+            {
+                ia_plans += " [n=" + std::to_string(p.actions.size()) + " tt=" + a.tutor_target.str()
+                          + " tc=" + std::to_string(p.tutor_choice) + " bp=" + std::to_string(p.bp_choice) + "]";
+            }
+        }
         if (p.actions.size() != 1 || p.actions[0].kind != Action::Kind::CastFromGraveyard) { continue; }
         const std::string enc = p.actions[0].tutor_target.str();
         REQUIRE(revpkg::IsPackage(enc));
@@ -663,6 +692,7 @@ TEST_CASE("W1-3 Increasing Ambition: the flashback cast fans one variant per two
         CHECK(in_hand(ro, names[1]));
         CHECK(in_exile(ro, 41));
     }
+    INFO("plans with a graveyard cast:", ia_plans);
     CHECK(pkgs.size() == 3);
 }
 
