@@ -86287,6 +86287,10 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                                 kept.push_back(c);
                             }
                             picked.swap(kept);
+                            // CR 608.2b: every target gone (each a sacrificed Image copy) -- the spell does not
+                            // resolve, so none of its riders below does either. Lockstep twin: EffectHandler::
+                            // ResolveDirectDamage's DirectDamageAnyTargetLegal return.
+                            if (picked.empty()) { direct_damage_resolved = false; }
                         }
                     }
                     for (const ChosenTarget& c : picked)
