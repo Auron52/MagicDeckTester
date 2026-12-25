@@ -1382,7 +1382,7 @@ bool SearchDevilKillChoice(const GameState& s, int defender, int amount, int dev
     }
     if (di < 0) { return true; }
     GameState take = s;
-    take.players[static_cast<std::size_t>(defender)].life -= amount;
+    LoseLife(take, defender, amount);
     take.battlefield.erase(take.battlefield.begin() + di);
     const LeafScore take_score = DefenderLeaf(take, defender_provider);
     const BlockPrune bp{ nullptr, nullptr, defender_provider };

@@ -82974,7 +82974,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // (CR 601.2h: both are costs, paid together; the order inside the payment step is
             // unobservable -- nothing in this engine triggers on life PAYMENT).
             if (phyrexian_life > 0)
-            { state.players[state.active_player_index].life -= phyrexian_life; }
+            { PayLife(state, state.active_player_index, phyrexian_life); }
             // ...and Toxic Deluge's X life (an additional cost, paid with the mana; executor twin in CastSpellFromHand).
             PayAllCreaturesMinusXLife(state, state.active_player_index, def, chosen_x);
             // This cast is paid, so the line no longer owes it: a mid-line greedy sink (replicate)
@@ -83799,7 +83799,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             {
                 SoulfireResult sr = SoulfireDig(state, state.active_player_index, own_targets, &def, "apply");
                 dmg = sr.face_damage;
-                state.players[state.active_player_index].life -= sr.self_damage;
+                LoseLife(state, state.active_player_index, sr.self_damage);
                 state.MarkPlayerDealtDamage(state.active_player_index, sr.self_damage);
                 // Soulfire's dig STAGES castable cards into hand, but damage_equals_top_mv never
                 // registered with ANY breakpoint class (not stages_cards, not impulse_exile) --
@@ -83821,7 +83821,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             else if (def.params.damage_each_opponent)
             {
                 const int total = dmg * gamesetup::OpponentHeads();
-                state.players[opp_idx].life -= total;
+                LoseLife(state, opp_idx, total);
                 RecordNoncombatDamageToPlayer(state, state.active_player_index, opp_idx, total);
                 if (total > 0) { state.opponent_lost_life_this_turn = true; }
             }
@@ -83890,7 +83890,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                             // AUTONOMOUS (no chooser): the win line always hits the face, so resolve the
                             // face plus the first `crackle_targets` extras -- byte-identical to the old
                             // "face -= dmg; CrackleHitExtraTargets(count)" path (same order, same SBA).
-                            state.players[opp_idx].life -= dmg;              // face = 5X (the win)
+                            LoseLife(state, opp_idx, dmg);              // face = 5X (the win)
                             state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp_idx, dmg);
                             CrackleHitExtraTargets(state, ci, dmg, crackle_targets);
                         }
@@ -83921,7 +83921,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                         if (c.kind == 0)
                         {
                             chain_hit_controller = c.index;
-                            state.players[c.index].life -= amt;
+                            LoseLife(state, c.index, amt);
                             RecordNoncombatDamageToPlayer(state, state.active_player_index, c.index, amt);
                             if (c.index == opp_idx) { state.opponent_lost_life_this_turn = true; }
                         }
@@ -83960,7 +83960,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     // scaled variant; every other burn (and Magma with the model off, crackle_targets
                     // == -1) deals its full dmg. Lockstep with ResolveDirectDamage + the committed cost.
                     int face = (def.params.damage_divided && crackle_targets >= 0) ? crackle_targets : dmg;
-                    state.players[opp_idx].life -= face;
+                    LoseLife(state, opp_idx, face);
                     RecordNoncombatDamageToPlayer(state, state.active_player_index, opp_idx, face);
                     if (face > 0) { state.opponent_lost_life_this_turn = true; }
                 }
@@ -84026,7 +84026,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     const int tgt_ctrl = state.battlefield[ci].controller_index;
                     if (t == Targeting::Multi)  // Searing Blaze also hits the player
                     {
-                        state.players[tgt_ctrl].life -= dmg;
+                        LoseLife(state, tgt_ctrl, dmg);
                         RecordNoncombatDamageToPlayer(state, state.active_player_index, tgt_ctrl, dmg);
                         if (dmg > 0 && tgt_ctrl == opp_idx) { state.opponent_lost_life_this_turn = true; }
                     }
@@ -84916,7 +84916,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             const int dmg = sN * def.params.modal_damage_per_choice;
             if (dmg > 0)
             {
-                state.players[opp_idx].life -= dmg;
+                LoseLife(state, opp_idx, dmg);
                 state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp_idx, dmg);
             }
             // The opponent's share of the draw picks (Action::draw_target via the cast rider; 0 = all
@@ -86482,7 +86482,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             for (const int bi : le_burn_idx)
             {
                 DiscardCardFromHand(state, state.active_player_index, bi - fired, &le_mq, "Land's Edge");
-                state.players[opp_idx].life -= le_rate;
+                LoseLife(state, opp_idx, le_rate);
                 state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp_idx, le_rate);
                 ++fired;
             }
@@ -87474,7 +87474,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                  || state.players[state.active_player_index].life > a.phyrexian_life)
                 && TapForCostDirect(state, a.cost, /*for_creature=*/false))
             {
-                state.players[state.active_player_index].life -= a.phyrexian_life;
+                PayLife(state, state.active_player_index, a.phyrexian_life);
                 const bool pod_did =
                     PerformPodActivate(state, state.active_player_index,
                                        ResolvePodSourceId(state, state.active_player_index,
@@ -89879,7 +89879,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 if (is_land && fired < fire_count)
                 {
                     ap.graveyard.push_back(c);
-                    state.players[opp_idx].life -= rate;
+                    LoseLife(state, opp_idx, rate);
                     state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp_idx, rate);
                     ++fired;
                 }

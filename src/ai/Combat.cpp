@@ -782,7 +782,7 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
                 if (CreatureHasLifelink(p, state, &bs.lifelink)) { step_lifelink.push_back(dealt_total); }
                 power = 0;
             }
-            state.players[opp_idx].life -= power;
+            LoseLife(state, opp_idx, power);
             out.total_damage += power;
             dealt[k] += power;
             if (power > 0)
@@ -822,7 +822,7 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
             out.trigger_life_loss = CountAttackTriggerLifeLoss(state.battlefield, active, attackers);
             if (out.trigger_life_loss > 0)
             {
-                state.players[opp_idx].life -= out.trigger_life_loss;
+                LoseLife(state, opp_idx, out.trigger_life_loss);
                 out.total_damage += out.trigger_life_loss;
                 state.opponent_lost_life_this_turn = true;
             }
@@ -1110,7 +1110,7 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
             if (CreatureHasLifelink(p, state, &bs.lifelink)) { pending_lifelink.push_back(dealt_total); }
             power = 0;
         }
-        state.players[opp_idx].life -= power;
+        LoseLife(state, opp_idx, power);
         out.total_damage += power;
         if (power > 0)
         {
@@ -1161,7 +1161,7 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
     out.trigger_life_loss = CountAttackTriggerLifeLoss(state.battlefield, active, trig_src);
     if (out.trigger_life_loss > 0)
     {
-        state.players[opp_idx].life -= out.trigger_life_loss;
+        LoseLife(state, opp_idx, out.trigger_life_loss);
         out.total_damage += out.trigger_life_loss;
         state.opponent_lost_life_this_turn = true;
     }

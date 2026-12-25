@@ -804,7 +804,7 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                     const int dmg = sN * def.params.modal_damage_per_choice;
                     if (dmg > 0)
                     {
-                        state.players[1 - entry.controller_index].life -= dmg;
+                        LoseLife(state, 1 - entry.controller_index, dmg);
                         state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(1 - entry.controller_index, dmg);
                     }
                     // The opponent's share of the draw picks (clamped like the rollout's twin).
@@ -1034,7 +1034,7 @@ void EffectHandler::ResolveDirectDamage(GameState& state, const StackEntry& entr
             SoulfireResult sr = SoulfireDig(state, entry.controller_index,
                                             entry.soulfire_own_targets.value_or(0), &def, "exec");
             damage = sr.face_damage;
-            state.players[entry.controller_index].life -= sr.self_damage;
+            LoseLife(state, entry.controller_index, sr.self_damage);
             state.MarkPlayerDealtDamage(entry.controller_index, sr.self_damage);
         }
     }
@@ -1084,7 +1084,7 @@ void EffectHandler::ResolveDirectDamage(GameState& state, const StackEntry& entr
         if (t.type == Target::Type::Player)
         {
             chain_hit_controller = t.player_index;
-            state.players[t.player_index].life -= damage;
+            LoseLife(state, t.player_index, damage);
             RecordNoncombatDamageToPlayer(state, entry.controller_index, t.player_index, damage);
             if (t.player_index != entry.controller_index && damage > 0)
             {
@@ -1120,7 +1120,7 @@ void EffectHandler::ResolveDirectDamage(GameState& state, const StackEntry& entr
     if (def.params.damage_each_opponent && damage > 0)
     {
         const int total = damage * gamesetup::OpponentHeads();
-        state.players[1 - entry.controller_index].life -= total;
+        LoseLife(state, 1 - entry.controller_index, total);
         RecordNoncombatDamageToPlayer(state, entry.controller_index,
                                       1 - entry.controller_index, total);
         state.opponent_lost_life_this_turn = true;

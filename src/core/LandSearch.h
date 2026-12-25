@@ -1397,7 +1397,7 @@ inline void ApplyLandSearchActivationPinned(GameState& state, int controller, in
     }
     if (p.land_search_activation_life_cost > 0)
     {
-        state.players[static_cast<std::size_t>(controller)].life -= p.land_search_activation_life_cost;
+        PayLife(state, controller, p.land_search_activation_life_cost);
     }
     // Unearth's replacement (CR 702.84a): an unearthed source is still sacrificed, but exiled.
     if (p.land_search_activation_sacrifice_self

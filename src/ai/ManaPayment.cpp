@@ -752,7 +752,7 @@ void TapSourceIntoFloat(GameState& state, int active, Permanent& p, const CardDe
         // tested `col == Colorless && has_c_mode` alone, so the payment and the pre-tap took the
         // Tomb for free while the search's plan application charged it (the mana oracle's Fungus
         // DOMINATED-LIFE "+2 life", docs/design/mana-completeness-oracle.md section 7.1).
-        state.players[active].life -= dmgev::PainForTap(def, col, has_c_mode);
+        LoseLife(state, active, dmgev::PainForTap(def, col, has_c_mode));
     }
     // Grove of the Burnwillows: the COLOURED tap ({R}/{G}) makes the opponent gain 1 (-> 1 damage
     // with Tainted Remedy out). A `col == Colorless` tap is the painless "{T}: Add {C}" mode --

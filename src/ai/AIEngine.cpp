@@ -8155,7 +8155,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                  || state.players[state.active_player_index].life > a.phyrexian_life)
                 && TapForCost(state, a.cost, avail, /*for_creature=*/false))
             {
-                state.players[state.active_player_index].life -= a.phyrexian_life;
+                PayLife(state, state.active_player_index, a.phyrexian_life);
                 const bool done = PerformPodActivate(state, state.active_player_index,
                                                      ResolvePodSourceId(
                                                          state, state.active_player_index,
@@ -12394,7 +12394,7 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         // ...and the life half of a phyrexian payment, now that the mana half is committed
         // (CR 601.2h; lockstep twin of the rollout apply's deduction).
         if (phyrexian_life > 0)
-        { state.players[state.active_player_index].life -= phyrexian_life; }
+        { PayLife(state, state.active_player_index, phyrexian_life); }
         // ...and Toxic Deluge's X life (an additional cost; rollout twin in apply_one).
         PayAllCreaturesMinusXLife(state, state.active_player_index, *def, chosen_x);
         // Paid, so the line no longer owes it -- the executor half of ApplyPlanDirect's identical
@@ -13077,7 +13077,7 @@ void AIEngine::DoActivateLandsEdge(GameState& state, int count, int rate, bool l
     for (const int bi : burn_idx)
     {
         DiscardCardFromHand(state, state.active_player_index, bi - fired, &mq, "Land's Edge");
-        opp.life -= rate;
+        LoseLife(state, 1 - state.active_player_index, rate);
         if (rate > 0) { state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(1 - state.active_player_index, rate); }
         // `log` is false for the trial copies in ActivateLandsEdge (those are throwaway
         // win-turn projections, not the realised game) -- logging them leaked phantom
