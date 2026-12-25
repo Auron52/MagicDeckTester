@@ -1110,6 +1110,17 @@
     "toughness": null,
     "type_line": "Sorcery"
   },
+  "Brainspoil": {
+    "cmc": 5.0,
+    "keywords": [
+      "Transmute"
+    ],
+    "mana_cost": "{3}{B}{B}",
+    "oracle_text": "Destroy target creature that isn't enchanted. It can't be regenerated.\nTransmute {1}{B}{B} ({1}{B}{B}, Discard this card: Search your library for a card with the same mana value as this card, reveal it, put it into your hand, then shuffle. Transmute only as a sorcery.)",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
+  },
   "Brainstorm": {
     "cmc": 1.0,
     "keywords": [],
@@ -1913,6 +1924,39 @@
     "power": "1",
     "toughness": "1",
     "type_line": "Creature — Boar Elk Bird Ox"
+  },
+  "Curse of Death's Hold": {
+    "cmc": 5.0,
+    "keywords": [
+      "Enchant"
+    ],
+    "mana_cost": "{3}{B}{B}",
+    "oracle_text": "Enchant player\nCreatures enchanted player controls get -1/-1.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment — Aura Curse"
+  },
+  "Curse of Thirst": {
+    "cmc": 5.0,
+    "keywords": [
+      "Enchant"
+    ],
+    "mana_cost": "{4}{B}",
+    "oracle_text": "Enchant player\nAt the beginning of enchanted player's upkeep, this Aura deals damage to that player equal to the number of Curses attached to them.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment — Aura Curse"
+  },
+  "Curse of the Pierced Heart": {
+    "cmc": 2.0,
+    "keywords": [
+      "Enchant"
+    ],
+    "mana_cost": "{1}{R}",
+    "oracle_text": "Enchant player\nAt the beginning of enchanted player's upkeep, this Aura deals 1 damage to that player or a planeswalker that player controls.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment — Aura Curse"
   },
   "Daring Buccaneer": {
     "cmc": 1.0,
@@ -5139,6 +5183,15 @@
     "toughness": "2",
     "type_line": "Creature — Kithkin Knight"
   },
+  "Kodama's Reach": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{2}{G}",
+    "oracle_text": "Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery — Arcane"
+  },
   "Koma, World-Eater": {
     "cmc": 7.0,
     "keywords": [
@@ -7781,6 +7834,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Sorcery"
+  },
+  "Savage Lands": {
+    "cmc": 0.0,
+    "keywords": [],
+    "mana_cost": "",
+    "oracle_text": "This land enters tapped.\n{T}: Add {B}, {R}, or {G}.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Land"
   },
   "Savai Triome": {
     "cmc": 0.0,
