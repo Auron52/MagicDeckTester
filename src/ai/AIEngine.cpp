@@ -788,6 +788,7 @@ inline bool CarriesPostApplyPin(const TurnSolver::Plan& p)
         || p.militia_pride_pay_choice >= 0
         || p.mihail_pay_choice.IsPinned() || p.mihail_pay_choice.PaySpare() || !p.prophets_sac_choice.empty()
         || dmgrx::HasCombatPins(p.reflect_targets)
+        || HasExchangeTail(p.exchange_entry_pins)   // P27-X gap 1: Confusion's exchange tail
         || p.militia_pride_pay_choice >= 0 || p.attack_put_choice != -1 || p.legend_keep_turn != 0
         || p.sweep_choice >= 0 || p.le_fire_choice >= 0 || p.dig_choice == 0 || p.dig_choice == 1;
 }
@@ -838,6 +839,16 @@ inline void RecordReSolveRealized(const GameState& s, const TurnSolver::Plan& p,
         && s.scripted_prophets_sac != p.prophets_sac_choice)                                       { ok = false; }
     if (dmgrx::HasCombatPins(p.reflect_targets)
         && s.scripted_combat_reflect != dmgrx::CombatPinsOf(p.reflect_targets))                    { ok = false; }
+    if (HasExchangeTail(p.exchange_entry_pins))   // P27-X gap 1: the tail's elements (the header's owner / age are the state's)
+    {
+        const std::size_t at = ExchangeTailAt(p.exchange_entry_pins) + static_cast<std::size_t>(kExchangeEntryStride);
+        const std::vector<std::int32_t> want(p.exchange_entry_pins.begin() + static_cast<std::ptrdiff_t>(at), p.exchange_entry_pins.end());
+        const std::size_t S = static_cast<std::size_t>(kExchangeEntryStride);
+        const std::vector<std::int32_t> have = s.scripted_exchange_tail.size() > S
+            ? std::vector<std::int32_t>(s.scripted_exchange_tail.begin() + static_cast<std::ptrdiff_t>(S), s.scripted_exchange_tail.end())
+            : std::vector<std::int32_t>{};
+        if (want != have) { ok = false; }
+    }
     if (p.attack_put_choice != -1 && s.scripted_attack_put != p.attack_put_choice)                 { ok = false; }
     if (p.legend_keep_turn != 0 && LegendKeepNow(s) != p.legend_keep_turn)                          { ok = false; }
     if (p.upkeep_legend_keep_choice >= 0 && LegendKeepUpkeepPin(s) != p.upkeep_legend_keep_choice)   { ok = false; }

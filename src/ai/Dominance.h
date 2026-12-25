@@ -830,7 +830,10 @@ static_assert(sizeof(Player) == 256,
 // sibling write-ahead branches of batch 5 may add their own fields). FUTURE-DETERMINING: folded value-gated in Build().
 // PREMERGE-INT (integrator #2): 2208 + W1-7 Norin +24 = 2232 COMPUTED -- MEASURE.
 // MEASURED at the integration build (wip/ctl-integrated, GCC, 2026-12-25): the computed value holds.
-static_assert(sizeof(GameState) == 2232,   // control-injection lock bytes (Zombies marker and deck constants before)
+// +24 bytes (2026-12-25, P27-X gap 1 -- COMPUTED, NOT BUILT: confirm at the first compile): GameState::scripted_exchange_tail,
+// a std::vector<int32_t> right after the vector duel_fc_ctr (so exactly +24 on GCC and MSVC): 2232 -> 2256.
+// FUTURE-DETERMINING: folded value-gated in Build(), beside scripted_combat_reflect.
+static_assert(sizeof(GameState) == 2256,   // control-injection lock bytes (Zombies marker and deck constants before)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -1351,6 +1354,13 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
     {
         fold(0x1A6E000000ull);
         for (int v : s.scripted_combat_reflect) { fold(static_cast<std::uint64_t>(static_cast<std::int64_t>(v) + 0x40000000LL)); }
+    }
+    // P27-X gap 1: Confusion's exchange tail (combat / end step / next upkeep entries). Value-gated: empty on every game
+    // without a stamped exchange watcher.
+    if (!s.scripted_exchange_tail.empty())
+    {
+        fold(0xE7C8E7A1ull);
+        for (const std::int32_t v : s.scripted_exchange_tail) { fold(static_cast<std::uint64_t>(static_cast<std::int64_t>(v) + 0x50000000LL)); }
     }
     // W3-HOLD: the crossing's opponent-turn reaction pin (GameState::scripted_opp_reaction). Value-gated: empty on every
     // goldfish / control / mulligan state and every duel state without an instant-speed reaction.

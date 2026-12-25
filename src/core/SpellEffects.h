@@ -73299,7 +73299,8 @@ struct FetchExchangeRedirectScope
 //     sentinel, see ArmExchangePins), at least one trigger has a legal target, the CHOOSER is the active player (the
 //     passive goldfish opponent's pick is its model, Q-B5-16, never our search's choice), a stream is installed, the
 //     entry happens on the stream's HOME GameState (a speculative copy -- an enumeration probe, a payment trial --
-//     never consumes it), and no tap speculation is running. The same rule in both worlds.
+//     never consumes it), and no tap speculation is running. The same rule in both worlds. (An entry on a state NOT
+//     under its own stream -- combat, the end step, the next upkeep -- reads the plan's TAIL instead: "THE ENTRY TAIL".)
 //   * CONSUMPTION: the first element at or after the cursor whose entrant is this entrant (identity-checked, so an
 //     element meant for an entry this world does not make is skipped rather than misapplied; a re-entering permanent
 //     takes its next element).
@@ -73312,6 +73313,44 @@ struct FetchExchangeRedirectScope
 //     no entry past the list remains. Beyond the horizon (a playout plan is never fanned) and in human play (the board
 //     prompt) the default pick stands.
 inline constexpr int kExchangeEntryStride = 1 + kExchangePinSlots;
+// ---- P27-X (gap 1): THE ENTRY TAIL -- the entries AFTER the main-phase apply (combat, end step, the next upkeep) ------
+// An entry outside a main-phase plan's apply -- an attack trigger's token, a combat death's token, an end-step token or
+// return (Norin), our next upkeep's put, an entry of ours during the opponent's turn -- happens with no stream installed,
+// so it took the default pick with depth remaining. Those choices now ride the plan too, the damage-reflection combat
+// suffix's shape (dmgrx::kCombatPinMark): Plan::exchange_entry_pins is [main elements] [TAIL HEADER] [tail elements].
+//   * THE HEADER is one stride-sized element [kExchangeTailMark, window, owner, age, 0], so every element stays aligned
+//     and every Plan identity site (which folds the whole vector) keys the tail with no change. In a PLAN, owner and age
+//     are 0; window = kExchangeTailCombat (a pre-combat plan: this turn's combat) or kExchangeTailEnd (a post-combat
+//     plan: this turn's end step, the turn boundary and our next upkeep / draw).
+//   * THE MAIN STREAM stops at the header (ExchangeEntryStreamTake), and its appends go before it (AppendExchangeEntryPin).
+//   * ON THE STATE: TurnSolver::WritePostApplyStatePins copies the header + tail onto GameState::scripted_exchange_tail
+//     (write-when-set: a plan with no header -- a breakpoint continuation, an unfanned plan -- leaves the outer plan's
+//     tail standing), stamping owner = the active player and age = 0, in BOTH worlds (ApplyPlanDirect's preamble and the
+//     executor's committed / re-solve adoption). A state tail with age >= 1 is dropped first (it is last turn's).
+//   * CONSUMED (ExchangeEntryStreamTake, the same reader): an entry on a state that is NOT under its own main-phase stream
+//     (no stream installed, or one homed on another state), chosen by the tail's owner, takes the first tail element
+//     whose entrant is this entrant, and that element is erased (a re-entering permanent takes its next one). A tail
+//     whose last element is consumed is cleared. Identity-checked exactly as the main stream: an element no entry of this
+//     world matches is never misapplied.
+//   * EXPIRY (ExchangeTailTurnStart, at both worlds' turn-start clear -- SimulateEndAndStartNextTurn and
+//     GameEngine::UntapStep, the lockstep pair that clears scripted_combat_reflect): a combat tail is cleared; an end tail
+//     survives that one clear with age 1 (our upkeep and draw still read it) and is dropped by the next plan write.
+//   * SEARCH (AppendSubdecisionAxes' TAIL FAN, TurnSolver.cpp, last of the axes): each plan is probed on a copy --
+//     ApplyPlanDirect, then SimulateCombat (pre-combat) or SimulateEndAndStartNextTurn (post-combat), exactly what the
+//     scorer runs next -- under the tail probe below; single-outcome entries are recorded as forced, the first entry with
+//     two or more outcomes is fanned (one clone per outcome, priced through ChargeDecisionUnits), until a probe meets no
+//     open choice. Never in human play (the board prompt asks), never beyond the horizon (the decision-space gate).
+inline constexpr std::int32_t kExchangeTailMark   = -0x41000000;   // never an entrant number (> 0) or a slot (>= 0)
+inline constexpr std::int32_t kExchangeTailCombat = 1;
+inline constexpr std::int32_t kExchangeTailEnd    = 2;
+// The index of the tail header in a plan list or the state tail (stride-aligned scan), or v.size() when there is none.
+inline std::size_t ExchangeTailAt(const std::vector<std::int32_t>& v)
+{
+    for (std::size_t i = 0; i + static_cast<std::size_t>(kExchangeEntryStride) <= v.size(); i += static_cast<std::size_t>(kExchangeEntryStride))
+    { if (v[i] == kExchangeTailMark) { return i; } }
+    return v.size();
+}
+inline bool HasExchangeTail(const std::vector<std::int32_t>& v) { return ExchangeTailAt(v) < v.size(); }
 struct ExchangeEntryStream
 {
     const std::vector<std::int32_t>* pins = nullptr;   // the plan's list (stride kExchangeEntryStride)
@@ -73369,21 +73408,37 @@ struct ExchangeEntryPinScope
     ExchangeEntryPinScope(const ExchangeEntryPinScope&)            = delete;
     ExchangeEntryPinScope& operator=(const ExchangeEntryPinScope&) = delete;
 };
-// Append one element (an entrant and its pin string, ExchangePinString's form; "X" or an unparsable pin = every slot 0).
+// Append one MAIN-stream element (an entrant and its pin string, ExchangePinString's form; "X" or an unparsable pin =
+// every slot 0). It goes before the tail header when the list has one (P27-X gap 1).
 inline void AppendExchangeEntryPin(std::vector<std::int32_t>& list, std::int32_t entrant, const std::string& pin)
 {
     std::array<std::int32_t, 4> t{};
     ParseExchangePin(pin, t);   // fills 0 on failure
+    std::array<std::int32_t, kExchangeEntryStride> e{};
+    e[0] = entrant;
+    for (int k = 0; k < kExchangePinSlots; ++k) { e[static_cast<std::size_t>(1 + k)] = t[static_cast<std::size_t>(k)]; }
+    list.insert(list.begin() + static_cast<std::ptrdiff_t>(ExchangeTailAt(list)), e.begin(), e.end());
+}
+// Append one TAIL element (after the header, which the caller has written).
+inline void AppendExchangeTailPin(std::vector<std::int32_t>& list, std::int32_t entrant, const std::string& pin)
+{
+    std::array<std::int32_t, 4> t{};
+    ParseExchangePin(pin, t);
     list.push_back(entrant);
     for (int k = 0; k < kExchangePinSlots; ++k) { list.push_back(t[static_cast<std::size_t>(k)]); }
 }
-// Diagnostic / viewer label: "e<entrant>=X<n>,<n>;..." (empty list -> "").
+// Diagnostic / viewer label: "e<entrant>=X<n>,<n>;..." (empty list -> ""); the tail header prints as "|tail<window>|".
 inline std::string ExchangeEntryPinsLabel(const std::vector<std::int32_t>& list)
 {
     std::string s;
     for (std::size_t i = 0; i + kExchangeEntryStride <= list.size(); i += kExchangeEntryStride)
     {
-        if (!s.empty()) { s += ';'; }
+        if (list[i] == kExchangeTailMark)
+        {
+            s += "|tail" + std::to_string(list[i + 1]) + '|';
+            continue;
+        }
+        if (!s.empty() && s.back() != '|') { s += ';'; }
         s += 'e';
         s += std::to_string(list[i]);
         s += "=X";
@@ -73501,21 +73556,135 @@ inline std::vector<std::string> ExchangeOutcomeOffers(const GameState& state, in
 }
 
 
+// ---- P27-X (gap 1): THE TAIL ON THE STATE (see "THE ENTRY TAIL" above) ----------------------------------------------
+// GameState::scripted_exchange_tail = [kExchangeTailMark, window, owner, age, 0] [elements...] (empty = none).
+inline constexpr std::size_t kExchangeTailWindowAt = 1;
+inline constexpr std::size_t kExchangeTailOwnerAt  = 2;
+inline constexpr std::size_t kExchangeTailAgeAt    = 3;
+// The plan apply's write (TurnSolver::WritePostApplyStatePins, both worlds). Write-when-set; an aged tail (last turn's
+// end tail, already past the upkeep it was for) is dropped first, whatever the plan carries.
+inline void ExchangeTailWrite(GameState& s, const std::vector<std::int32_t>& plan_pins)
+{
+    std::vector<std::int32_t>& t = s.scripted_exchange_tail;
+    if (!t.empty() && t[kExchangeTailAgeAt] >= 1) { t.clear(); }
+    const std::size_t at = ExchangeTailAt(plan_pins);
+    if (at >= plan_pins.size()) { return; }
+    t.assign(plan_pins.begin() + static_cast<std::ptrdiff_t>(at), plan_pins.end());
+    t[kExchangeTailOwnerAt] = static_cast<std::int32_t>(s.active_player_index);
+    t[kExchangeTailAgeAt]   = 0;
+}
+// Both worlds' turn-start clear (the scripted_combat_reflect lockstep pair). A combat tail ends with its turn; an end
+// tail lives on through this one boundary (age 1) for the upkeep and draw it covers.
+inline void ExchangeTailTurnStart(GameState& s)
+{
+    std::vector<std::int32_t>& t = s.scripted_exchange_tail;
+    if (t.empty()) { return; }
+    if (t[kExchangeTailWindowAt] != kExchangeTailEnd || t[kExchangeTailAgeAt] >= 1) { t.clear(); return; }
+    t[kExchangeTailAgeAt] = 1;
+}
+// A tail of the active player's written THIS turn that still holds elements (a mid-turn re-solve's base state carries
+// the committed plan's; a main 2 after a combat that left elements unconsumed): the tail fan then keeps a header on EVERY
+// plan, so each plan's apply replaces that tail rather than inheriting choices that were searched for another line. A
+// fully consumed tail is cleared at its last consumption, so in ordinary play this is false.
+inline bool ExchangeTailFresh(const GameState& s)
+{
+    const std::vector<std::int32_t>& t = s.scripted_exchange_tail;
+    return t.size() > static_cast<std::size_t>(kExchangeEntryStride) && t[kExchangeTailAgeAt] == 0
+        && t[kExchangeTailOwnerAt] == static_cast<std::int32_t>(s.active_player_index);
+}
+// THE TAIL PROBE (the tail fan only): reports only for the probed copy (`state`), so a nested copy's combat projection
+// never adds speculative choices (dmgrx::CombatProbe's rule).
+struct ExchangeTailProbe
+{
+    const GameState* state = nullptr;
+    int owner = -1;                                 // the probing (active) player: only its own choices are probed
+    std::vector<std::int32_t>* forced = nullptr;   // single-outcome entries reached before the open one
+    std::vector<std::string>* offer = nullptr;     // the first open entry's outcome offers
+    std::int32_t entrant = 0;
+    bool closed = false;
+};
+inline thread_local ExchangeTailProbe* g_exchange_tail_probe = nullptr;
+struct ExchangeTailProbeScope
+{
+    ExchangeTailProbe* prev;
+    explicit ExchangeTailProbeScope(ExchangeTailProbe* p) : prev(g_exchange_tail_probe) { g_exchange_tail_probe = p; }
+    ~ExchangeTailProbeScope() { g_exchange_tail_probe = prev; }
+    ExchangeTailProbeScope(const ExchangeTailProbeScope&)            = delete;
+    ExchangeTailProbeScope& operator=(const ExchangeTailProbeScope&) = delete;
+};
+// The provider-restricted union of every trigger's targets (the outcome fold's `allowed`), shared by both probes.
+inline std::vector<int> ExchangeAllowedUnion(const std::vector<std::vector<int>>& legal_of,
+                                             const std::vector<std::vector<int>>& search_of)
+{
+    std::vector<int> allowed;
+    for (std::size_t j = 0; j < legal_of.size(); ++j)
+    {
+        for (const int bi : (search_of[j].empty() ? legal_of[j] : search_of[j]))
+        { if (std::find(allowed.begin(), allowed.end(), bi) == allowed.end()) { allowed.push_back(bi); } }
+    }
+    return allowed;
+}
+// The tail half of the reader: an entry on a state not under its own main-phase stream.
+inline bool ExchangeTailTake(GameState& state, int entrant_number, int chooser, int ei,
+                             const std::vector<std::vector<int>>& legal_of,
+                             const std::vector<std::vector<int>>& search_of,
+                             std::array<std::int32_t, 4>& out)
+{
+    std::vector<std::int32_t>& t = state.scripted_exchange_tail;
+    const std::size_t S = static_cast<std::size_t>(kExchangeEntryStride);
+    // Only the owner's own choices ride its plan (the passive opponent's pick stays its model, Q-B5-16).
+    if (t.size() >= S && t[0] == kExchangeTailMark && chooser == t[kExchangeTailOwnerAt])
+    {
+        for (std::size_t at = S; at + S <= t.size(); at += S)
+        {
+            if (t[at] != entrant_number) { continue; }
+            for (int k = 0; k < kExchangePinSlots; ++k) { out[static_cast<std::size_t>(k)] = t[at + 1 + static_cast<std::size_t>(k)]; }
+            // Only the matched element goes (not the ones before it): each entrant's elements are taken in their own
+            // order, independent of the others' -- so a re-probed clone whose window differs (a HOLD twin) keeps every
+            // element that still matches, whatever order the entries now come in.
+            t.erase(t.begin() + static_cast<std::ptrdiff_t>(at), t.begin() + static_cast<std::ptrdiff_t>(at + S));
+            if (t.size() <= S) { t.clear(); }   // fully consumed: nothing of this tail can matter any more
+            return true;
+        }
+    }
+    ExchangeTailProbe* const pr = g_exchange_tail_probe;
+    if (pr == nullptr || pr->closed || pr->state != &state || chooser != pr->owner || pr->forced == nullptr
+        || pr->offer == nullptr) { return false; }
+    const std::vector<std::string> offers = ExchangeOutcomeOffers(state, ei, legal_of, ExchangeAllowedUnion(legal_of, search_of));
+    if (offers.size() >= 2)
+    {
+        *pr->offer  = offers;
+        pr->entrant = entrant_number;
+        pr->closed  = true;
+        return false;
+    }
+    std::array<std::int32_t, 4> f{};
+    if (!offers.empty()) { ParseExchangePin(offers.front(), f); }
+    pr->forced->push_back(entrant_number);
+    for (int k = 0; k < kExchangePinSlots; ++k) { pr->forced->push_back(f[static_cast<std::size_t>(k)]); }
+    out = f;
+    return true;
+}
+
 // P27-X: THE ENTRY STREAM'S ONE READER (see "THE ENTRY STREAM" above). Called by FireExchangeWatchersFor for an entry
 // that no cast/land pin keys and that has at least one legal target; `legal_of[j]` / `search_of[j]` are trigger j's full
 // and provider-restricted lists (both empty when it has no legal target). Returns true with `out` = the slots to pin
 // (the stream's element, or -- inside the fan's probe -- the single outcome recorded as forced); false = the default
 // pick (no stream, not a counted entry, or the probe captured this entry's open choice: that replay is discarded).
+// P27-X gap 1: an entry on a state that is not under its own main-phase stream reads the state's TAIL (ExchangeTailTake).
 inline bool ExchangeEntryStreamTake(GameState& state, int entrant_number, int chooser, int ei,
                                     const std::vector<std::vector<int>>& legal_of,
                                     const std::vector<std::vector<int>>& search_of,
                                     std::array<std::int32_t, 4>& out)
 {
+    if (g_tap_speculating) { return false; }
     ExchangeEntryStream* const st = g_exchange_entry_stream;
-    if (st == nullptr || st->pins == nullptr || st->home != &state || g_tap_speculating) { return false; }
+    // P27-X gap 1: not under its own main-phase stream -> the plan's TAIL on this state (combat, end step, upkeep).
+    if (st == nullptr || st->pins == nullptr || st->home != &state)
+    { return ExchangeTailTake(state, entrant_number, chooser, ei, legal_of, search_of, out); }
     if (chooser != state.active_player_index) { return false; }   // the passive opponent's model (Q-B5-16)
     const std::vector<std::int32_t>& v = *st->pins;
-    const std::size_t n = v.size() / static_cast<std::size_t>(kExchangeEntryStride);
+    const std::size_t n = ExchangeTailAt(v) / static_cast<std::size_t>(kExchangeEntryStride);   // the main elements
     for (std::size_t i = st->cursor; i < n; ++i)
     {
         const std::size_t at = i * static_cast<std::size_t>(kExchangeEntryStride);
@@ -73527,13 +73696,7 @@ inline bool ExchangeEntryStreamTake(GameState& state, int entrant_number, int ch
     ExchangeEntryProbe* const pr = g_exchange_entry_probe;
     if (pr == nullptr || pr->closed || pr->owner != st->pins || pr->forced == nullptr || pr->offer == nullptr) { return false; }
     if (pr->rival != nullptr && !pr->rival->empty()) { return false; }   // an earlier cast/land choice is open
-    std::vector<int> allowed;
-    for (std::size_t j = 0; j < legal_of.size(); ++j)
-    {
-        for (const int bi : (search_of[j].empty() ? legal_of[j] : search_of[j]))
-        { if (std::find(allowed.begin(), allowed.end(), bi) == allowed.end()) { allowed.push_back(bi); } }
-    }
-    const std::vector<std::string> offers = ExchangeOutcomeOffers(state, ei, legal_of, allowed);
+    const std::vector<std::string> offers = ExchangeOutcomeOffers(state, ei, legal_of, ExchangeAllowedUnion(legal_of, search_of));
     if (offers.size() >= 2)
     {
         *pr->offer  = offers;
@@ -73669,15 +73832,16 @@ inline void FireExchangeWatchersFor(GameState& state, int entrant_number)
                                                             chosen_so_far);
             if (std::find(legal.begin(), legal.end(), pick) == legal.end()) { pick = legal.front(); }
             // P27-X audit trail: a default pick of the active player's own choice is legitimate only beyond the
-            // horizon (a playout plan is never fanned), in human play (prompted below), outside a plan's apply
-            // (combat / end step / upkeep entries -- the disclosed residual, p27x-handoff.md), or on a stale pin.
+            // horizon (a playout plan is never fanned), in human play (prompted below), on a stale pin, or -- outside a
+            // plan's apply -- where no tail element matches (a single-main deck's end window, an entry the probe did not
+            // meet: p27x-handoff.md). `tail` = the state's tail size, for telling those apart.
             if (s_xtrace && chooser == state.active_player_index && !HumanPlayActive())
             {
-                std::fprintf(stderr, "[xstream] T%d default pick: entrant=%d trig=%zu keyed=%d stream=%d installed=%d home=%d legal=%zu\n",
+                std::fprintf(stderr, "[xstream] T%d default pick: entrant=%d trig=%zu keyed=%d stream=%d installed=%d home=%d legal=%zu tail=%zu\n",
                              state.turn_number, entrant_number, j, keyed ? 1 : 0, stream_pinned ? 1 : 0,
                              g_exchange_entry_stream != nullptr ? 1 : 0,
                              (g_exchange_entry_stream != nullptr && g_exchange_entry_stream->home == &state) ? 1 : 0,
-                             legal.size());
+                             legal.size(), state.scripted_exchange_tail.size());
             }
         }
         // HUMAN PLAY (the `target` decision): the human (seat 0) re-asks over the FULL legal list, the pin or default
