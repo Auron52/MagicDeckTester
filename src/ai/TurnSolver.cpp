@@ -77464,7 +77464,7 @@ void TurnSolver::ApplyHumanSequencePin(Plan& plan, const std::vector<std::string
             continue;
         }
         const HumanStepToken st = ParseHumanStepToken(tok);
-        if (st.verb == "land" || st.verb == "landtop" || st.verb == "landafter")
+        if (st.verb == "land" || st.verb == "landtop" || st.verb == "landgy" || st.verb == "landafter")   // P6: landgy
         {
             if (!has_land || land_step >= 0)
             { fail("queued step '" + tok + "' names no land drop of the committed plan"); continue; }
