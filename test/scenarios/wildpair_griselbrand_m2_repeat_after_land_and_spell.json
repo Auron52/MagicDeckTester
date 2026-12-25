@@ -1,0 +1,25 @@
+{
+  "deck": "decks/Wild Pair/Wild Pair.cod",
+  "resume_at": "main1",
+  "lands_played_this_turn": 0,
+  "on_the_play": true,
+  "turn": 5,
+  "active_life": 8,
+  "opponent_life": 26,
+  "battlefield": [
+    { "name": "Swamp" },
+    { "name": "Swamp" },
+    { "name": "Swamp" },
+    { "name": "Griselbrand", "sick": false }
+  ],
+  "hand": [],
+  "library_top": ["Swamp", "Hunted Horror", "Forest", "Forest", "Forest", "Forest", "Forest",
+                  "Hunted Horror", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest"],
+  "library_filler": "Forest",
+  "library_size": 30,
+  "depth": 3,
+  "budget_ms": 0,
+  "max_turns": 7,
+  "expect_win_turn": 6,
+  "_comment": "Wild Pair B6b (2d 'rest' RISK 5; written under the CPU-free phase rule, NOT YET RUN). Lifelinked Griselbrand (7/7) at 8 life, three untapped Swamps, empty hand, drop open, opponent 26. The turn-6 kill needs BOTH Hunted Horrors cast this turn (T6: Griselbrand 7 + Horror 7 + Horror 7 = 21 >= 26 - 7): the first seven cards hold a Swamp and Horror #1, the next seven Horror #2, and the four black sources pay both {B}{B}. Two activations are needed and only lifelink funds a second (8 -> 1 or 15 -> 8 -> 1), so every turn-6 line activates in the RESTRICTED POST-COMBAT MAIN (WildPairSecondMainLive, Griselbrand clause) after the attack, and then casts a drawn spell (and, on the 'attack first' line, plays the drawn Swamp and activates AGAIN) in that same main -- the repeat and the drawn cards are reached only through the site-10 hand-entry continuation that PlanOpensBreakpoint marks for a PayLifeDraw plan, fanned in main 2 by EnumerateM2PlansBody's AppendBreakpointVariants exactly as in main 1. One activation (or a greedy continuation that stops after Horror #1) deals 14 on turn 6 (26 - 7 - 14 = 5 left): turn 7. Hunted Horror's two pro-black Centaurs go to the passive opponent and never block."
+}
