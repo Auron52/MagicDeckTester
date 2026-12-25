@@ -13,6 +13,7 @@
 #include "core/FlashGrant.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
+#include "core/SpellEffects.h"   // [P5] HasFlashbackGrant
 #include "duel/DuelChannel.h"
 
 #include <algorithm>
@@ -509,4 +510,27 @@ TEST_CASE("W3-EOT [P8] Fact or Fiction at the end step: the separation is the op
     o->pay(g);
     o->resolve_own(g);
     for (int n : hand_of[0]) { CHECK(InZone(g.players[0].hand, n)); }
+}
+
+// ---- light-up [P5]: needs wip/ctl-p5's Snapcaster Mage and Torrential Gearhulk. --------------------------------------
+
+TEST_CASE("W3-EOT [P5] Snapcaster Mage is a flash body at the end step (its grant targets our graveyard); Torrential "
+          "Gearhulk is not offered until its recast has an option")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    for (int n = 20; n < 26; ++n) { Ours(own, X, "Island", n); }
+    own.players[0].hand.push_back(Real("Snapcaster Mage", 12));
+    own.players[0].hand.push_back(Real("Torrential Gearhulk", 13));
+    own.players[0].graveyard.push_back(Real("Brainstorm", 40));
+    const std::vector<Option> menu = MenuAt(X, own, Window::EndStep);
+    const Option* snap = Labelled(menu, "Snapcaster Mage (flash)");
+    REQUIRE(snap != nullptr);
+    REQUIRE(snap->resolve_own);
+    CHECK(Labelled(menu, "Torrential Gearhulk (flash)") == nullptr);
+    GameState g = own;
+    snap->pay(g);
+    snap->resolve_own(g);
+    CHECK(Find(g, 12) >= 0);
+    CHECK(HasFlashbackGrant(g, 0, 40));   // the grant lands in OUR state; it ends at our cleanup / untap
 }

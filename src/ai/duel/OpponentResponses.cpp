@@ -106,7 +106,12 @@ bool PutUnsupported(const CardDefinition& d)
     if (p.etb_bounce_nonland) { return true; }
     return p.etb_exile_opp_nonland_nontoken_max_mv > 0 || p.etb_destroy_nonbasic_land_optional
         || p.etb_destroy_artifact_enchantment_optional || p.etb_damage_divided_creatures > 0
-        || p.EntersAsCopy();
+        || p.EntersAsCopy()
+        // W3-EOT light-up [P5]: Torrential Gearhulk's enter RECORDS a free graveyard recast on
+        // g_pending_etb_free_casts, which only EffectHandler / AIEngine drain -- never this side's PutFromHand -- so a
+        // flash or Vial put here would leave the record for an unrelated later resolution. Not offered until R3 / R7
+        // give the recast its own option (drain it in the owner state, the recast pin fanned as an OwnerChoose).
+        || p.etb_cast_instant_from_graveyard_free;
 }
 
 // These printed shapes have a faithful two-state Image put. The two template exceptions need a separate option axis
