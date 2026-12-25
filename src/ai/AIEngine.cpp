@@ -1091,7 +1091,7 @@ struct AuditScope
     {
         if (!active) { return; }
         t_target = saved_t; t_recs = saved_r;
-        if (std::uncaught_exceptions() != 0) { return; }   // a restart / an aborted phase: nothing settled to audit
+        if (AnyUnwinding()) { return; }   // a restart / an aborted phase: nothing settled to audit
         Audit();
     }
     void Audit()
@@ -4292,7 +4292,7 @@ try
     } observed_native_exit{[&]()
     {
         if (!observed_native) { return; }
-        if (std::uncaught_exceptions() != 0
+        if (AnyUnwinding()
             || (!observed_native->breakpoint_events.empty() && !observed_node_consumed))
         { reject_observed_native(); return; }
         if (observed_native_owner && (observed_native_owner != m_pending_observed.terminal
