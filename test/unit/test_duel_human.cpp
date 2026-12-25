@@ -145,6 +145,14 @@ TEST_CASE("Duel human side: the defender's decisions are asked, pass is always o
         CHECK(h1.installs == 1);
         CHECK(h1.bound);
         check_first_labels(h1);
+        // EE N3 (sweep 2): a pitched Force's green card is chosen AT THE CAST, right after its targets -- never later in
+        // the half (it used to be asked when the opponent's half ended).
+        for (std::size_t k = 0; k < h1.asked.size(); ++k)
+        {
+            if (h1.asked[k] != "duel_fov_pitch") { continue; }
+            REQUIRE(k > 0);
+            CHECK((h1.asked[k - 1] == "duel_fov" || h1.asked[k - 1] == "duel_fov_second"));
+        }
         // Deterministic: the same picks give the same questions and the same game.
         ScriptedHuman h2(/*act=*/true);
         const duel::DuelResult r2 = RunHuman(h2, ee, opp, s, s + 100);
