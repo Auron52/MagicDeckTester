@@ -2977,11 +2977,14 @@ def expected_for_card(card, deck_cards=None):
         exp.add("free_cast")  # paid_cast=true; reuses the optional-cast protocol
     if loyalty_effects & {"look_top_take_pay_life_mv", "look_take_dig"}:
         exp.add("dig")   # W1-2: Sorin +1 take/leave (reveal_top role), Narset -2 dig pick
+    # PREMERGE (base defect, fixed on wip/w3-premerge): three picks each re-emitted this header (W1-2, P16 Karn, with
+    # P18's blocks landing between header and body), leaving two body-less `if`s; one rule over all the effects.
     if loyalty_effects & {"damage_target_creature", "emblem_spell_cast_damage", "untap_land_animate",
                           # W1-2: Ajani Vengeant +1 / -2, Sorin the Mirthless -7, Ob Nixilis Reignited -3
-                          "freeze_target_permanent", "damage_any_gain_life", "destroy_target_creature"}:
-    if loyalty_effects & {"damage_target_creature", "emblem_spell_cast_damage", "untap_land_animate",
-                           "animate_target_noncreature_artifact_mv"}:
+                          "freeze_target_permanent", "damage_any_gain_life", "destroy_target_creature",
+                          # P16: Karn, the Great Creator +1 (animate target noncreature artifact)
+                          "animate_target_noncreature_artifact_mv"}:
+        exp.add("target")   # Nissa +1: the land target, asked at resolution over the full legal set
     # P18 Chandra Ablaze +1 / -2: the +1's card is the `discard` decision at resolution (its target is a main_phase plan
     # entry per target); a discarded madness card asks `madness`.
     if "discard_red_damage" in loyalty_effects:
@@ -2989,8 +2992,6 @@ def expected_for_card(card, deck_cards=None):
     # P18 Jaya Ballard / Plargg: the activation itself is a main_phase plan entry (per ability, target, Rings copy).
     if p.get("tap_discard_abilities"):
         exp.add("main_phase")
-    if loyalty_effects & {"damage_target_creature", "emblem_spell_cast_damage", "untap_land_animate"}:
-        exp.add("target")   # Nissa +1: the land target, asked at resolution over the full legal set
     # X spells: {X} in the mana cost -> chosen_x plan variant (rides main_phase)
     if "{X}" in (card.get("mana_cost") or ""):
         exp.add("main_phase")
@@ -3080,9 +3081,8 @@ def modeled_tokens(card):
     t = set()
     if p.get("incinerator_damage_trigger") or p.get("tap_graveyard_exile_damage", 0) > 0 or any(
         a.get("effect") in {"damage_target_creature", "emblem_spell_cast_damage", "untap_land_animate",
-                            "freeze_target_permanent", "damage_any_gain_life", "destroy_target_creature"}   # W1-2
-        a.get("effect") in {"damage_target_creature", "emblem_spell_cast_damage", "untap_land_animate",
-                           "animate_target_noncreature_artifact_mv"}
+                            "freeze_target_permanent", "damage_any_gain_life", "destroy_target_creature",   # W1-2
+                            "animate_target_noncreature_artifact_mv"}   # P16 Karn +1 (PREMERGE base defect fix: one set)
         for a in p.get("loyalty_abilities", [])
     ):
         t.add("target")
