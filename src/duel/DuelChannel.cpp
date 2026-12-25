@@ -2999,21 +2999,27 @@ static bool LookaheadOpponentCombatImpl(GameState& s);
 bool LookaheadOpponentCombat(GameState& s)
 {
     ++t_lookahead.hook_calls;
-    // W3-HOLD H0 CENSUS (instrumentation only; DuelChannel.h LookaheadCfg): what we hold into this notional turn. The
-    // answer-window read scans the hand, so it runs only under MTG_DUEL_HOLD_CENSUS (diagnostic, default off).
+    // W3-HOLD H0 CENSUS (instrumentation only; DuelChannel.h LookaheadCfg): what we hold into this notional turn. Runs
+    // only under MTG_DUEL_HOLD_CENSUS (diagnostic, DEFAULT OFF): the land scan and the answer-window read (a hand scan)
+    // cost a pass per notional turn. W3-HOLD review: the turn's H0/H3 counters are added to the process totals printed
+    // at exit (duel/DuelHold.h CensusAdd), so the price calibration and the unpinned-point count can be read at all.
+    static const bool s_census = hold::CensusOn();
+    hold::CensusSnap snap{};
+    if (s_census)
     {
+        snap = hold::CensusTake(t_lookahead);
         int lands = 0;
         for (const Permanent& p : s.battlefield) { if (p.controller_index == 0 && p.card.IsLand() && !p.tapped) { ++lands; } }
         if (lands > 0)
         {
             ++t_lookahead.hold_turns;
             t_lookahead.hold_lands += lands;
-            static const bool s_census = EnvOn("MTG_DUEL_HOLD_CENSUS");
-            if (s_census && hold::HeldWindows(s) != 0) { ++t_lookahead.hold_answer_turns; }
+            if (hold::HeldWindows(s) != 0) { ++t_lookahead.hold_answer_turns; }
         }
     }
     const bool alive = LookaheadOpponentCombatImpl(s);
     if (!alive) { ++t_lookahead.kills; }
+    if (s_census) { hold::CensusAdd(snap, t_lookahead); }
     return alive;
 }
 
