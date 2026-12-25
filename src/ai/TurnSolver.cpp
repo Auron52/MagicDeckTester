@@ -32257,10 +32257,13 @@ static bool ExchangeEntryStreamLive(const GameState& state, const std::vector<Tu
     }
     return false;
 }
-// P27-X: nested enumerations run INSIDE an exchange probe replay (where this fan is skipped). The twin fold below reads
-// it: a replay that enumerated anything nested may differ from the real apply (whose nested lists ARE fanned), so its
-// end state is not trusted as the plan's.
+// P27-X: nested enumerations run INSIDE an exchange probe replay (the main fan's or the tail fan's). Since gap 2 the
+// nested lists ARE fanned inside a replay too (the replay matches the real apply), but a nested SEARCH under a finite
+// budget may still choose differently at scoring time (its budget and caches differ), so the twin folds read these:
+// a replay that enumerated anything nested is not trusted as the plan's end state.
 static thread_local unsigned long long g_exchange_probe_nested_enums = 0;
+static thread_local unsigned long long g_exchange_tail_nested_enums = 0;
+static thread_local int g_exchange_tail_replaying = 0;   // > 0 inside the tail fan's probe (apply + window)
 struct PbLazyLayout;
 static std::vector<TurnSolver::Plan> EnumeratePlansWithLand(const GameState& state,
                                                             bool is_pre_combat,
@@ -95000,6 +95003,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     state.scripted_prophets_sac.clear();
     state.scripted_prophets_sac_cursor = 0;
     state.scripted_combat_reflect.clear();         // searched combat-time reflection pins (same lockstep)
+    ExchangeTailTurnStart(state);                  // P27-X gap 1: Confusion's exchange tail expiry (same lockstep)
     state.scripted_fling_victim   = -1;            // searched Flinger victim is per-turn (same lockstep)
     state.eot_attack_draw_n       = 0;             // Summon: Leviathan's until-EOT attack draws (lockstep w/ UntapStep)
     state.scripted_tectonic_mode  = -1;            // searched Tectonic mode is per-turn (same lockstep)
@@ -109627,6 +109631,127 @@ static void FoldLandExchangeReprobeTwins(std::vector<TurnSolver::Plan>& all)
     }
     all = std::move(out);
 }
+// ---- P27-X GAP 1: THE TAIL FAN -- Confusion in the Ranks' exchange choices AFTER the main-phase apply ----------------
+// An entrant of ours entering outside a main-phase plan's apply (an attack trigger's token, a combat death's token, an
+// end-step token or return, our next upkeep's put, an entry during the opponent's turn) took the default pick with
+// depth remaining: no stream is installed there. Those choices now ride the plan's TAIL (core/SpellEffects.h, "THE
+// ENTRY TAIL"): each plan is probed on a copy -- its apply, then the window that follows it, exactly what the scorer
+// runs next (SimulateCombat after a pre-combat plan, under the plan's end-of-turn hold as dmgrx's combat probe does;
+// SimulateEndAndStartNextTurn after a post-combat plan) -- under the tail probe (ExchangeTailProbe, reported only for
+// that copy). Each entry of the active player's with one outcome is recorded as forced; the first with two or more
+// (ExchangeOutcomeOffers, the sound identity folds) clones the plan once per outcome (each priced through
+// ChargeDecisionUnits, inert at an unlimited budget), and each clone is probed again, until a probe meets no open
+// choice. Both worlds read the tail through WritePostApplyStatePins -> GameState::scripted_exchange_tail.
+//   * HEADER: every probed plan carries the header during its probe (so the probe's apply replaces any tail on the
+//     state); a plan whose window met no counted entry has it REMOVED again (byte-identical plan), unless the state
+//     holds a FRESH tail of ours (ExchangeTailFresh: a mid-turn re-solve, or elements a combat left unconsumed), in
+//     which case every plan keeps it so its apply replaces that tail.
+//   * TWIN FOLD (sound identity fold, MTG_EXCHANGE_TWIN_FOLD, default ON, as the main fan's): two finished clones of
+//     one input plan whose probes end on the same state (BuildDedupKey, after the window) are one line. Refused for a
+//     probe that ran a nested enumeration (g_exchange_tail_nested_enums).
+//   * SCOPE: top-level lists (a breakpoint continuation's windows are its outer plan's: the outer probe applies the
+//     plan with its breakpoint pins), the searched decision space only (ExchangeEntryStreamLive's gate: a playout plan
+//     beyond the horizon is never fanned), never human play (the board prompt asks). Runs LAST, after every axis has
+//     cloned, so every variant gets its own tail. A plan that wins in its apply has no window.
+//   * OWED (p27x-handoff.md): a SINGLE-MAIN deck's end window (its pre-combat plan is probed through combat only); the
+//     next upkeep under a BoundaryFan crossing whose stamps change what enters there (the probe crosses plainly).
+static void AppendExchangeTailAxis(const GameState& state, bool is_pre_combat, std::vector<TurnSolver::Plan>& all,
+                                   std::size_t from, PbLazyLayout* pb_lazy = nullptr)
+{
+    // `from`: only all[from..] are probed (a host's appended idle pass and its siblings); the rest pass through.
+    if (HumanPlayActive() || g_bp_enum_depth > 0 || g_exchange_tail_replaying != 0 || from >= all.size()) { return; }
+    if (!(ExchangeEntryStreamLive(state, all)
+          || (pb_lazy != nullptr && pb_lazy->active && ExchangeEntryStreamLive(state, pb_lazy->protos)))) { return; }
+    if (pb_lazy != nullptr && pb_lazy->active)
+    {
+        if (from != 0) { return; }   // a lazy list is only ever passed whole (AppendSubdecisionAxes)
+        PbLazyMaterialize(all, *pb_lazy);
+    }
+    {
+        static const bool s_tail_twin_fold = EnvOn("MTG_EXCHANGE_TWIN_FOLD", true);
+        const std::int32_t window = is_pre_combat ? kExchangeTailCombat : kExchangeTailEnd;
+        const bool fresh = ExchangeTailFresh(state);
+        const std::size_t S = static_cast<std::size_t>(kExchangeEntryStride);
+        struct Item { TurnSolver::Plan plan; std::size_t fam; bool stamped; };
+        std::vector<Item> work;
+        work.reserve(all.size());
+        for (std::size_t i = all.size(); i-- > from; ) { work.push_back(Item{ std::move(all[i]), i, false }); }
+        all.resize(from);
+        std::vector<TurnSolver::Plan> expanded;
+        std::unordered_map<std::size_t, std::vector<TranspositionTable::Key>> fam_final_keys;
+        while (!work.empty())
+        {
+            Item it = std::move(work.back()); work.pop_back();
+            TurnSolver::Plan& p = it.plan;
+            std::vector<std::int32_t>& v = p.exchange_entry_pins;
+            const std::size_t hdr = ExchangeTailAt(v);
+            if (hdr >= v.size())
+            {
+                v.push_back(kExchangeTailMark); v.push_back(window); v.push_back(0); v.push_back(0); v.push_back(0);
+                it.stamped = true;
+            }
+            else if (v[hdr + 1] != window) { expanded.push_back(std::move(p)); continue; }   // another window's (not ours)
+            std::vector<std::int32_t> forced;
+            std::vector<std::string> offer;
+            ExchangeTailProbe tp;
+            tp.owner  = state.active_player_index;
+            tp.forced = &forced;
+            tp.offer  = &offer;
+            const unsigned long long nested_before = g_exchange_tail_nested_enums;
+            GameState copy = state;
+            bool won = false;
+            {
+                RevealLogPause quiet;
+                struct Replaying
+                {
+                    Replaying() { ++g_exchange_tail_replaying; }
+                    ~Replaying() { --g_exchange_tail_replaying; }
+                } const _replaying;
+                ApplyPlanDirect(copy, p, is_pre_combat);
+                won = OpponentHasLost(copy);
+                if (!won)
+                {
+                    tp.state = &copy;
+                    const ExchangeTailProbeScope _probe(&tp);
+                    if (is_pre_combat)
+                    {
+                        const EotHoldCombatScope _eh(p);
+                        SimulateCombat(copy);
+                    }
+                    else
+                    {
+                        (void)SimulateEndAndStartNextTurn(copy);
+                    }
+                }
+            }
+            const bool trusted = g_exchange_tail_nested_enums == nested_before;
+            v.insert(v.end(), forced.begin(), forced.end());
+            if (!offer.empty())
+            {
+                TurnSolver::ChargeDecisionUnits(TurnSolver::DecisionBudget(), static_cast<int>(offer.size()));
+                for (auto o = offer.rbegin(); o != offer.rend(); ++o)
+                {
+                    TurnSolver::Plan c = p;
+                    AppendExchangeTailPin(c.exchange_entry_pins, tp.entrant, *o);
+                    c.bp_wave0 = false;
+                    work.push_back(Item{ std::move(c), it.fam, it.stamped });
+                }
+                continue;
+            }
+            // Finished. A header this fan added with nothing behind it comes off again (unless a fresh tail must be replaced).
+            if (it.stamped && !fresh && ExchangeTailAt(v) + S == v.size()) { v.resize(v.size() - S); }
+            if (s_tail_twin_fold && trusted && !won && HasExchangeTail(v) && ExchangeTailAt(v) + S < v.size())
+            {
+                const TranspositionTable::Key k = BuildDedupKey(copy);
+                std::vector<TranspositionTable::Key>& seen = fam_final_keys[it.fam];
+                if (std::find(seen.begin(), seen.end(), k) != seen.end()) { continue; }
+                seen.push_back(k);
+            }
+            expanded.push_back(std::move(p));
+        }
+        all.insert(all.end(), std::make_move_iterator(expanded.begin()), std::make_move_iterator(expanded.end()));
+    }
+}
 static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                                   std::vector<TurnSolver::Plan>& all, bool idle_pass = false,
                                   PbLazyLayout* pb_lazy = nullptr)
@@ -109643,6 +109768,10 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     // drop-available path fanned EVERY axis, and every one of those variants was inert because no
     // continuation pin was ever installed.
     const bool cont_axes_only = g_bp_enum_depth > 0;
+    // P27-X: a nested enumeration inside an exchange probe replay (the main fan's, or the tail fan's apply + window): the
+    // twin folds' trust counters (see g_exchange_probe_nested_enums).
+    if (g_exchange_probe_offer != nullptr) { ++g_exchange_probe_nested_enums; }
+    if (g_exchange_tail_replaying > 0) { ++g_exchange_tail_nested_enums; }
     // MTG_PB_LAZY_CANDS: the lazy clone blocks of THIS list start empty (see PbLazyLayout).
     if (pb_lazy != nullptr) { *pb_lazy = PbLazyLayout{}; }
     // Where `all` ended before the axes ran. Everything appended past here is a CLONE of some plan
@@ -118204,7 +118333,9 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 const bool replay_trusted = g_exchange_probe_nested_enums == nested_before;
                 // The single-outcome stream entries this replay met before any open choice: already decided, so they are
                 // part of the plan in every case below (the final apply consumes them in this order).
-                p.exchange_entry_pins.insert(p.exchange_entry_pins.end(), forced.begin(), forced.end());
+                p.exchange_entry_pins.insert(p.exchange_entry_pins.begin()
+                                                 + static_cast<std::ptrdiff_t>(ExchangeTailAt(p.exchange_entry_pins)),
+                                             forced.begin(), forced.end());   // before a tail header (gap 1)
                 // A STREAM entry's open choice came first in the replay: one clone per outcome, each replayed again.
                 if (!stream_offer.empty())
                 {
@@ -118270,10 +118401,6 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             }
             all = std::move(expanded);
         }
-    }
-    else if (g_exchange_probe_offer != nullptr)
-    {
-        ++g_exchange_probe_nested_enums;   // P27-X: a nested enumeration inside a probe replay (the twin fold's trust)
     }
 
     // ---- P18 NO-GREEDY: MONUMENT TO ENDURANCE'S MODES AT THE CLEANUP DISCARD (2026-12-25) ---------------------------
@@ -118460,6 +118587,9 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             all.insert(all.end(), std::make_move_iterator(lk_extra.begin()), std::make_move_iterator(lk_extra.end()));
         }
     }
+
+    // P27-X GAP 1: the TAIL FAN (AppendExchangeTailAxis, above this function), last of the axes.
+    if (!cont_axes_only) { AppendExchangeTailAxis(state, is_pre_combat, all, 0, pb_lazy); }
 }
 
 // ---- THE IDLE PASS A PRE-COMBAT HOST APPENDS GETS EVERY SUB-DECISION AXIS (2026-10-17) ----------
@@ -118541,6 +118671,7 @@ static void AppendSwlIdlePass(const GameState& state, bool is_pre_combat, std::v
     {
         AppendIdleDigSiblings(state, candidates);
         AppendIdleEchoVariants(state, candidates, idle_at);   // an echo obligation since main 1 (MTG_ECHO_AXIS)
+        AppendExchangeTailAxis(state, false, candidates, idle_at);   // P27-X gap 1: the pass's end-window exchanges
     }
 }
 // ...and on an ORDERED lazy list (FSLineWin's CandOrder): the real entries pushed onto L from `from` on sit at
@@ -119706,12 +119837,18 @@ static std::size_t PbAxesAndTwins(const GameState& state, bool is_pre_combat,
     if (verify) { copy = all; }
     AppendSubdecisionAxes(state, is_pre_combat, all, /*idle_pass=*/false, pb_lazy);
     const std::size_t after_axes = all.size() + ((pb_lazy != nullptr && pb_lazy->active) ? pb_lazy->P : 0);
+    const std::size_t before_soulbond = all.size();
     AppendSoulbondDeclineVariants(state, all, pb_lazy);
+    // P27-X gap 1: the decline twins are appended after the axes, so their windows (an unpaired creature's combat) get
+    // their own tail here. Only on a materialised list: a live tail axis has already materialised it.
+    if (pb_lazy == nullptr || !pb_lazy->active) { AppendExchangeTailAxis(state, is_pre_combat, all, before_soulbond); }
     if (!verify) { return after_axes; }
     const int c1 = t_pb_group_counter;
     t_pb_group_counter = c0;
     AppendSubdecisionAxes(state, is_pre_combat, copy);
+    const std::size_t copy_before_soulbond = copy.size();
     AppendSoulbondDeclineVariants(state, copy);
+    AppendExchangeTailAxis(state, is_pre_combat, copy, copy_before_soulbond);   // P27-X gap 1 (as above)
     const bool same_counter = t_pb_group_counter == c1;
     t_pb_group_counter = c1;
     const CandSeq view(all, pb_lazy);
@@ -122683,6 +122820,11 @@ std::string enummemo::Fingerprint(const GameState& state)
         s += "rfxc=";
         for (int x : state.scripted_combat_reflect) { s += std::to_string(x) + ','; }
     }
+    if (!state.scripted_exchange_tail.empty())   // P27-X gap 1
+    {
+        s += "xtail=";
+        for (const std::int32_t x : state.scripted_exchange_tail) { s += std::to_string(x) + ','; }
+    }
     // Mode-B keep pin, appended VALUE-GATED for the same reason the dominance fold is gated: an
     // unconditional `;tkeep=-1` would lengthen the key of every state in every deck. Appending
     // only when the pin is set leaves all existing keys byte-identical while still separating the
@@ -122939,6 +123081,11 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
         {
             mix(0x4F525241ull);
             for (int v : state.scripted_opp_reaction) { mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(v) + 0x40000000LL)); }
+        }
+        if (!state.scripted_exchange_tail.empty())   // P27-X gap 1: Confusion's exchange tail, value-gated
+        {
+            mix(0xE7C8E7A1ull);
+            for (const std::int32_t v : state.scripted_exchange_tail) { mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(v) + 0x50000000LL)); }
         }
         if (!state.duel_fc_ctr.empty())   // W3-HOLD H5: the line's counter counterfactual, value-gated
         {
@@ -124418,6 +124565,11 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
     {
         Fold(k, 0x4F525241ull);
         for (int v : state.scripted_opp_reaction) { Fold(k, static_cast<uint64_t>(static_cast<std::int64_t>(v) + 0x40000000LL)); }
+    }
+    if (!state.scripted_exchange_tail.empty())   // P27-X gap 1: Confusion's exchange tail, value-gated
+    {
+        Fold(k, 0xE7C8E7A1ull);
+        for (const std::int32_t v : state.scripted_exchange_tail) { Fold(k, static_cast<std::uint64_t>(static_cast<std::int64_t>(v) + 0x50000000LL)); }
     }
     if (!state.duel_fc_ctr.empty())
     {
@@ -127938,6 +128090,11 @@ static TranspositionTable::Key BuildDedupKeyBeforeLandSearchPins(const GameState
     {
         Fold(k, 0x4F525241ull);
         for (int v : state.scripted_opp_reaction) { Fold(k, static_cast<std::uint64_t>(static_cast<std::int64_t>(v) + 0x40000000LL)); }
+    }
+    if (!state.scripted_exchange_tail.empty())   // P27-X gap 1: Confusion's exchange tail, value-gated
+    {
+        Fold(k, 0xE7C8E7A1ull);
+        for (const std::int32_t v : state.scripted_exchange_tail) { Fold(k, static_cast<std::uint64_t>(static_cast<std::int64_t>(v) + 0x50000000LL)); }
     }
     if (!state.duel_fc_ctr.empty())   // W3-HOLD H5: the line's counter counterfactual, value-gated
     {
@@ -134572,6 +134729,8 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
         // ...and it is the last plan of the turn, so an echo obligation that arrived since main 1 (a Goblin
         // Lackey's combat put) is decided here when nothing is castable (MTG_ECHO_AXIS).
         AppendIdleEchoVariants(state, post, idle_at);
+        // ...and its end-window exchange choices (P27-X gap 1: Confusion's entries at the end step / next upkeep).
+        AppendExchangeTailAxis(state, false, post, idle_at);
         if (s_rollout_stats)
         {
             m2stats::g_decisions.fetch_add(1, std::memory_order_relaxed);
@@ -145154,17 +145313,22 @@ static std::vector<TurnSolver::Plan> NcRootPlans(const GameState& state, bool is
             AppendIdlePassAxes(state, plans, 2);
         }
         AppendEotHoldTwins(state, plans);   // kind 4: each plan's Soulstoke-HOLD twin (gated; see its note)
+        // P27-X gap 1: a HOLD twin runs a different combat, so its tail is probed again (idempotent for the bases, whose
+        // tails their own probe already completed). Only when the twin gate made twins.
+        if (EotHoldTwinGate(state)) { AppendExchangeTailAxis(state, true, plans, 0); }
     }
     else
     {
         // Post-combat (second) main: the same candidate set FSLineTail searches -- every castable
         // post-combat play PLUS the idle option (advance without casting). See FSLineTail.
         plans = EnumeratePlans(state, false);
+        const std::size_t idle_at = plans.size();
         plans.push_back(TurnSolver::Plan{});
         AppendIdleDigSiblings(state, plans);
         // The bare post-combat list runs no axes; the echo obligations that arrived since main 1 are
         // decided here (MTG_ECHO_AXIS), over every plan of it.
         AppendIdleEchoVariants(state, plans, 0);
+        AppendExchangeTailAxis(state, false, plans, idle_at);   // P27-X gap 1: the pass's end-window exchanges
     }
     return plans;
 }
@@ -146100,6 +146264,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
     {
         PbLazyMaterialize(candidates, pb_lazy);
         AppendEotHoldTwins(state, candidates);
+        AppendExchangeTailAxis(state, true, candidates, 0);   // P27-X gap 1: the HOLD twins' combats (as in the other host)
     }
 
     // Track the committed pass's win turn / sub_depth for non-convergence reporting.
@@ -150080,6 +150245,11 @@ static TranspositionTable::Key BuildBreakpointKey(const GameState& state, bool i
     {
         Fold(k, 0x4F525241ull);
         for (int v : state.scripted_opp_reaction) { Fold(k, static_cast<std::uint64_t>(static_cast<std::int64_t>(v) + 0x40000000LL)); }
+    }
+    if (!state.scripted_exchange_tail.empty())   // P27-X gap 1: Confusion's exchange tail, value-gated
+    {
+        Fold(k, 0xE7C8E7A1ull);
+        for (const std::int32_t v : state.scripted_exchange_tail) { Fold(k, static_cast<std::uint64_t>(static_cast<std::int64_t>(v) + 0x50000000LL)); }
     }
     if (!state.duel_fc_ctr.empty())   // W3-HOLD H5: the line's counter counterfactual, value-gated (not deck-gated)
     {
@@ -159369,6 +159539,9 @@ void TurnSolver::WritePostApplyStatePins(GameState& s, const Plan& p)
     { s.scripted_prophets_sac = p.prophets_sac_choice; s.scripted_prophets_sac_cursor = 0; }
     // Damage reflection (step 5b): the combat suffix of reflect_targets, read by this turn's combat drain.
     if (dmgrx::HasCombatPins(p.reflect_targets)) { s.scripted_combat_reflect = dmgrx::CombatPinsOf(p.reflect_targets); }
+    // P27-X gap 1: Confusion's exchange TAIL (the entries after this apply: combat, or end step through the next upkeep),
+    // write-when-set; an aged tail is dropped first (core/SpellEffects.h, "THE ENTRY TAIL"). Unstamped games: both empty.
+    if (!p.exchange_entry_pins.empty() || !s.scripted_exchange_tail.empty()) { ExchangeTailWrite(s, p.exchange_entry_pins); }
     // Surtland Flinger's victim, at declare-attackers. -2 (decline) is a real pinned choice: != -1.
     if (p.fling_victim_choice != -1) { s.scripted_fling_victim = p.fling_victim_choice; }
     // Tectonic Giant's mode and mode-B keep, at declare-attackers.

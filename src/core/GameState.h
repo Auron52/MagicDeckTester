@@ -2253,6 +2253,15 @@ struct GameState
     // GAME STATE of the line (it decides what the opponent model does next), so FOLDED (value-gated: only when
     // non-empty) wherever scripted_opp_reaction is. Not cleared at a crossing: it holds for the rest of the line.
     std::vector<int>          duel_fc_ctr;
+    // P27-X gap 1 (core/SpellEffects.h, "THE ENTRY TAIL"): Confusion in the Ranks' exchange choices for the entries AFTER
+    // the main-phase apply (this turn's combat; or this turn's end step through our next upkeep / draw), searched on the
+    // plan (the tail of Plan::exchange_entry_pins) and carried here: [kExchangeTailMark, window, owner, age, 0] then one
+    // [entrant, slot0..slot3] element per entry. Written by WritePostApplyStatePins (write-when-set, both worlds),
+    // consumed (erased through the matched element) by ExchangeEntryStreamTake, expired by ExchangeTailTurnStart at both
+    // worlds' turn-start clear. Empty on every game without a stamped exchange watcher. FUTURE-DETERMINING while present,
+    // so FOLDED (value-gated: only when non-empty) wherever scripted_combat_reflect is. Placed after a vector so it adds
+    // exactly 24 bytes on GCC and MSVC.
+    std::vector<std::int32_t> scripted_exchange_tail;
     bool                      deck_has_prophets = false;
     // Searched SURTLAND FLINGER victim (Plan::fling_victim_choice): the CARD NUMBER of the
     // creature this turn's first fling sacrifices, -2 = DECLINE ("you may sacrifice"), -1 = the

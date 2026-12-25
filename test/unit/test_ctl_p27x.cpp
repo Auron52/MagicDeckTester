@@ -362,3 +362,311 @@ TEST_CASE("P27-X enumeration: a token maker's entries are branched over their re
     CHECK(twin == back_a);     // one of the two same-board twins per family, never both
     CHECK(back_a == back_b);
 }
+
+// ======================================================================================================================
+// P27-X GAP 1: THE ENTRY TAIL -- the entries AFTER the main-phase apply (combat; end step through the next upkeep).
+//   * Plan::exchange_entry_pins = [main elements] [kExchangeTailMark, window, 0, 0, 0] [tail elements]; the main stream
+//     stops at the header; WritePostApplyStatePins carries the header + tail onto GameState::scripted_exchange_tail
+//     (owner, age stamped); an entry on a state not under its own main-phase stream consumes it (identity-checked, the
+//     owner's choices only); ExchangeTailTurnStart expires it; AppendExchangeTailAxis (the last axis) fans it.
+// ======================================================================================================================
+namespace
+{
+std::vector<std::int32_t> XTail(std::int32_t window, std::initializer_list<std::pair<int, const char*>> elems,
+                                std::vector<std::int32_t> main = {})
+{
+    std::vector<std::int32_t> v = std::move(main);
+    v.push_back(kExchangeTailMark); v.push_back(window); v.push_back(0); v.push_back(0); v.push_back(0);
+    for (const auto& e : elems) { AppendExchangeTailPin(v, e.first, e.second); }
+    return v;
+}
+TurnSolver::Plan XPlanWith(std::vector<std::int32_t> pins)
+{
+    TurnSolver::Plan p;
+    p.land_decided = true;
+    p.exchange_entry_pins = std::move(pins);
+    return p;
+}
+const std::size_t kXS = static_cast<std::size_t>(kExchangeEntryStride);
+}   // namespace
+
+TEST_CASE("P27-X tail: encoding -- the main stream's appends go before the header; the label; ExchangeTailAt")
+{
+    std::vector<std::int32_t> v = XTail(kExchangeTailCombat, { { 1001, "X600" } });
+    CHECK(ExchangeTailAt(v) == 0);
+    CHECK(HasExchangeTail(v));
+    AppendExchangeEntryPin(v, 1000, "X601");   // a main-stream element: inserted BEFORE the header
+    REQUIRE(v.size() == 3 * kXS);
+    CHECK(v[0] == 1000);
+    CHECK(v[1] == 601);
+    CHECK(ExchangeTailAt(v) == kXS);
+    CHECK(v[kXS] == kExchangeTailMark);
+    CHECK(v[kXS + 1] == kExchangeTailCombat);
+    CHECK(v[2 * kXS] == 1001);
+    CHECK(ExchangeEntryPinsLabel(v) == "e1000=X601,0,0,0|tail1|e1001=X600,0,0,0");
+    CHECK(!HasExchangeTail(XStream({ { 1000, "X601" } })));
+    CHECK(ExchangeTailAt({}) == 0);   // == size: none
+}
+
+TEST_CASE("P27-X tail: WritePostApplyStatePins carries it onto the state (owner, age), write-when-set; an aged tail drops")
+{
+    GameState g = XTreasureBoard();
+    TurnSolver::WritePostApplyStatePins(g, XPlanWith(XTail(kExchangeTailCombat, { { 1000, "X601" } }, XStream({ { 999, "X600" } }))));
+    REQUIRE(g.scripted_exchange_tail.size() == 2 * kXS);   // the header + the tail element (the main element stays on the plan)
+    CHECK(g.scripted_exchange_tail[0] == kExchangeTailMark);
+    CHECK(g.scripted_exchange_tail[kExchangeTailWindowAt] == kExchangeTailCombat);
+    CHECK(g.scripted_exchange_tail[kExchangeTailOwnerAt] == 0);
+    CHECK(g.scripted_exchange_tail[kExchangeTailAgeAt] == 0);
+    CHECK(g.scripted_exchange_tail[kXS] == 1000);
+    CHECK(g.scripted_exchange_tail[kXS + 1] == 601);
+    // Write-when-set: a plan without a header (a breakpoint continuation, an unfanned plan) leaves it standing.
+    TurnSolver::WritePostApplyStatePins(g, XPlanWith(XStream({ { 999, "X600" } })));
+    CHECK(g.scripted_exchange_tail.size() == 2 * kXS);
+    TurnSolver::WritePostApplyStatePins(g, XPlanWith({}));
+    CHECK(g.scripted_exchange_tail.size() == 2 * kXS);
+    // ...but an AGED tail (last turn's end tail, past the upkeep it covered) is dropped by the next plan write.
+    g.scripted_exchange_tail[kExchangeTailAgeAt] = 1;
+    TurnSolver::WritePostApplyStatePins(g, XPlanWith({}));
+    CHECK(g.scripted_exchange_tail.empty());
+    // Unstamped game: a plan never carries one, and nothing is written.
+    GameState u = XState(false);
+    TurnSolver::WritePostApplyStatePins(u, XPlanWith({}));
+    CHECK(u.scripted_exchange_tail.empty());
+}
+
+TEST_CASE("P27-X tail: expiry at the turn-start clear -- a combat tail ends; an end tail lives one boundary (age 1)")
+{
+    GameState g = XTreasureBoard();
+    TurnSolver::WritePostApplyStatePins(g, XPlanWith(XTail(kExchangeTailCombat, { { 1000, "X601" } })));
+    ExchangeTailTurnStart(g);
+    CHECK(g.scripted_exchange_tail.empty());
+    TurnSolver::WritePostApplyStatePins(g, XPlanWith(XTail(kExchangeTailEnd, { { 1000, "X601" } })));
+    ExchangeTailTurnStart(g);
+    REQUIRE(g.scripted_exchange_tail.size() == 2 * kXS);
+    CHECK(g.scripted_exchange_tail[kExchangeTailAgeAt] == 1);   // our upkeep / draw still read it
+    ExchangeTailTurnStart(g);
+    CHECK(g.scripted_exchange_tail.empty());
+    // ExchangeTailFresh: elements of ours written this turn (age 0) -- the tail fan's "replace it" trigger.
+    TurnSolver::WritePostApplyStatePins(g, XPlanWith(XTail(kExchangeTailCombat, { { 1000, "X601" } })));
+    CHECK(ExchangeTailFresh(g));
+    g.scripted_exchange_tail.resize(kXS);   // a header with nothing behind it
+    CHECK(!ExchangeTailFresh(g));
+}
+
+TEST_CASE("P27-X tail: an entry outside the main-phase apply takes the tail's element; the last consumption clears it")
+{
+    // No stream installed (combat / end step / upkeep): the Treasure's entry reads the state's tail.
+    {
+        GameState g = XTreasureBoard();
+        TurnSolver::WritePostApplyStatePins(g, XPlanWith(XTail(kExchangeTailCombat, { { 1000, "X601" } })));
+        REQUIRE(g_exchange_entry_stream == nullptr);
+        CreateTreasureTokens(g, 0, 1, false);
+        CHECK(XPerm(g, 601).controller_index == 0);   // the searched outcome, not the default (Sol Ring)
+        CHECK(XPerm(g, 600).controller_index == 1);
+        CHECK(g.scripted_exchange_tail.empty());      // fully consumed: cleared
+    }
+    // Identity-checked: an element of another entrant is not consumed (and stays); this entry takes the default.
+    {
+        GameState g = XTreasureBoard();
+        TurnSolver::WritePostApplyStatePins(g, XPlanWith(XTail(kExchangeTailCombat, { { 999, "X601" } })));
+        CreateTreasureTokens(g, 0, 1, false);
+        CHECK(XPerm(g, 600).controller_index == 0);
+        CHECK(g.scripted_exchange_tail.size() == 2 * kXS);
+    }
+    // Only the matched element goes: a later entrant's element BEFORE it in the tail survives for that entrant.
+    {
+        GameState g = XTreasureBoard();
+        TurnSolver::WritePostApplyStatePins(g, XPlanWith(XTail(kExchangeTailCombat, { { 1001, "X600" }, { 1000, "X601" } })));
+        CreateTreasureTokens(g, 0, 1, false);
+        CHECK(XPerm(g, 601).controller_index == 0);
+        REQUIRE(g.scripted_exchange_tail.size() == 2 * kXS);
+        CHECK(g.scripted_exchange_tail[kXS] == 1001);
+    }
+    // Under the state's OWN main-phase stream the tail is not read (the main elements answer there)...
+    {
+        GameState g = XTreasureBoard();
+        TurnSolver::WritePostApplyStatePins(g, XPlanWith(XTail(kExchangeTailCombat, { { 1000, "X601" } })));
+        const std::vector<std::int32_t> none;
+        ExchangeEntryPinScope sc(none, g, true);
+        CreateTreasureTokens(g, 0, 1, false);
+        CHECK(XPerm(g, 600).controller_index == 0);   // the default: no main element, and the tail waits for combat
+        CHECK(g.scripted_exchange_tail.size() == 2 * kXS);
+    }
+    // ...while a copy under another state's stream (a projection inside an apply) reads its own copy's tail.
+    {
+        GameState home = XTreasureBoard();
+        GameState g = XTreasureBoard();
+        TurnSolver::WritePostApplyStatePins(g, XPlanWith(XTail(kExchangeTailCombat, { { 1000, "X601" } })));
+        const std::vector<std::int32_t> none;
+        ExchangeEntryPinScope sc(none, home, true);
+        CreateTreasureTokens(g, 0, 1, false);
+        CHECK(XPerm(g, 601).controller_index == 0);
+    }
+    // The passive opponent's own entrant never reads our tail (its pick is its model, Q-B5-16).
+    {
+        GameState g = XTreasureBoard();
+        TurnSolver::WritePostApplyStatePins(g, XPlanWith(XTail(kExchangeTailCombat, { { 1000, "X601" } })));
+        CreateTreasureTokens(g, 1, 1, false);
+        CHECK(g.scripted_exchange_tail.size() == 2 * kXS);
+    }
+    // The main stream stops at the header: a plan list whose only element for 1000 is in the TAIL does not answer a
+    // main-phase entry with it.
+    {
+        GameState g = XTreasureBoard();
+        const std::vector<std::int32_t> pins = XTail(kExchangeTailCombat, { { 1000, "X601" } });
+        ExchangeEntryPinScope sc(pins, g, true);
+        CreateTreasureTokens(g, 0, 1, false);
+        CHECK(XPerm(g, 600).controller_index == 0);
+        CHECK(sc.stream.cursor == 0);
+    }
+}
+
+TEST_CASE("P27-X tail: the tail probe -- an open entry publishes its outcomes, a single outcome is forced, other states never")
+{
+    // Two outcomes (Sol Ring, Ancient Den): published, closed, the replay takes the default.
+    {
+        GameState g = XTreasureBoard();
+        TurnSolver::WritePostApplyStatePins(g, XPlanWith(XTail(kExchangeTailCombat, {})));   // the probe's header-only tail
+        std::vector<std::int32_t> forced;
+        std::vector<std::string> offer;
+        ExchangeTailProbe tp;
+        tp.state = &g; tp.owner = 0; tp.forced = &forced; tp.offer = &offer;
+        {
+            const ExchangeTailProbeScope sc(&tp);
+            CreateTreasureTokens(g, 0, 1, false);
+        }
+        CHECK(g_exchange_tail_probe == nullptr);
+        CHECK(tp.closed);
+        CHECK(tp.entrant == 1000);
+        CHECK(offer.size() == 2);
+        CHECK(forced.empty());
+    }
+    // One outcome (only the Sol Ring shares a type): recorded as forced and used.
+    {
+        GameState g = XState();
+        XAdd(g, kXConfusion, 20, 0);
+        XAdd(g, kXRing, 600, 1);
+        g.next_token_number = 1000;
+        std::vector<std::int32_t> forced;
+        std::vector<std::string> offer;
+        ExchangeTailProbe tp;
+        tp.state = &g; tp.owner = 0; tp.forced = &forced; tp.offer = &offer;
+        {
+            const ExchangeTailProbeScope sc(&tp);
+            CreateTreasureTokens(g, 0, 1, false);
+        }
+        CHECK(!tp.closed);
+        CHECK(offer.empty());
+        REQUIRE(forced.size() == kXS);
+        CHECK(forced[0] == 1000);
+        CHECK(forced[1] == 600);
+        CHECK(XPerm(g, 600).controller_index == 0);
+    }
+    // A probe installed for another state (the probed copy) is never fed by this one; nor by the opponent's choice.
+    {
+        GameState g = XTreasureBoard();
+        GameState other = XTreasureBoard();
+        std::vector<std::int32_t> forced;
+        std::vector<std::string> offer;
+        ExchangeTailProbe tp;
+        tp.state = &other; tp.owner = 0; tp.forced = &forced; tp.offer = &offer;
+        const ExchangeTailProbeScope sc(&tp);
+        CreateTreasureTokens(g, 0, 1, false);
+        CreateTreasureTokens(other, 1, 1, false);
+        CHECK(!tp.closed);
+        CHECK(offer.empty());
+        CHECK(forced.empty());
+    }
+}
+
+TEST_CASE("P27-X tail fan: an attack trigger's token is branched over its real outcomes (combat window, pre-combat plan)")
+{
+    // Adeline attacks (no summoning sickness) and makes a 1/1 Human tapped and attacking; Confusion exchanges it for an
+    // opposing creature: the untapped Elves (600) or the tapped one (601) -- two distinct outcomes. The do-nothing plan's
+    // combat used to take the default pick with depth remaining; now each outcome is a plan variant carrying its tail.
+    GameState s = XState();
+    XAdd(s, kXConfusion, 20, 0);
+    XAdd(s, "Adeline, Resplendent Cathar", 21, 0);
+    XAdd(s, kXElves, 600, 1);
+    const int tapped = XAdd(s, kXElves, 601, 1);
+    s.battlefield[static_cast<std::size_t>(tapped)].tapped = true;
+    s.next_token_number = 1000;
+    for (int k = 0; k < 10; ++k)
+    {
+        Card c = XDef(kXForest).card;
+        c.m_number = 900 + k;
+        s.players[0].library.push_back(c);
+    }
+    const std::vector<TurnSolver::Plan> out = TurnSolver::SubdecisionAxesForTest(s, /*is_pre_combat=*/true, { XPlanWith({}) });
+    REQUIRE(!out.empty());
+    int to600 = 0, to601 = 0;
+    for (const TurnSolver::Plan& p : out)
+    {
+        const std::vector<std::int32_t>& v = p.exchange_entry_pins;
+        REQUIRE(HasExchangeTail(v));                       // every variant carries its combat tail
+        const std::size_t at = ExchangeTailAt(v);
+        CHECK(v[at + 1] == kExchangeTailCombat);
+        REQUIRE(v.size() >= at + 2 * kXS);
+        CHECK(v[at + kXS] == 1000);                        // the Human token
+        if (v[at + kXS + 1] == 600) { ++to600; }
+        if (v[at + kXS + 1] == 601) { ++to601; }
+    }
+    CHECK(to600 > 0);
+    CHECK(to601 > 0);
+    // Lockstep: the chosen variant's tail, written onto the state by the plan apply, is what the combat entry reads.
+    for (const TurnSolver::Plan& p : out)
+    {
+        GameState g = s;
+        TurnSolver::WritePostApplyStatePins(g, p);
+        REQUIRE(g.scripted_exchange_tail.size() >= 2 * kXS);
+        CHECK(g.scripted_exchange_tail[kXS] == 1000);
+    }
+}
+
+TEST_CASE("P27-X tail fan: an end-step token is branched (end window, post-combat plan); no entry = the plan untouched")
+{
+    // Brightcap Badger: "At the beginning of your end step, create a 1/1 green Saproling" (unconditional). The idle main-2
+    // plan's end step makes it; the exchange outcomes (600 untapped / 601 tapped Elves) are searched on the main-2 plan.
+    GameState s = XState();
+    s.phase = Phase::PostCombatMain;
+    XAdd(s, kXConfusion, 20, 0);
+    XAdd(s, "Brightcap Badger", 21, 0);
+    XAdd(s, kXElves, 600, 1);
+    const int tapped = XAdd(s, kXElves, 601, 1);
+    s.battlefield[static_cast<std::size_t>(tapped)].tapped = true;
+    s.next_token_number = 1000;
+    for (int k = 0; k < 10; ++k)
+    {
+        Card c = XDef(kXForest).card;
+        c.m_number = 900 + k;
+        s.players[0].library.push_back(c);
+    }
+    const std::vector<TurnSolver::Plan> out = TurnSolver::SubdecisionAxesForTest(s, /*is_pre_combat=*/false, { XPlanWith({}) });
+    int to600 = 0, to601 = 0;
+    for (const TurnSolver::Plan& p : out)
+    {
+        const std::vector<std::int32_t>& v = p.exchange_entry_pins;
+        REQUIRE(HasExchangeTail(v));
+        const std::size_t at = ExchangeTailAt(v);
+        CHECK(v[at + 1] == kExchangeTailEnd);
+        REQUIRE(v.size() >= at + 2 * kXS);
+        if (v[at + kXS + 1] == 600) { ++to600; }
+        if (v[at + kXS + 1] == 601) { ++to601; }
+    }
+    CHECK(to600 > 0);
+    CHECK(to601 > 0);
+    // Without the Badger nothing enters after the apply: the probed header comes off again (the plan is byte-identical).
+    GameState q = XState();
+    q.phase = Phase::PostCombatMain;
+    XAdd(q, kXConfusion, 20, 0);
+    XAdd(q, kXElves, 600, 1);
+    q.next_token_number = 1000;
+    for (int k = 0; k < 10; ++k)
+    {
+        Card c = XDef(kXForest).card;
+        c.m_number = 900 + k;
+        q.players[0].library.push_back(c);
+    }
+    for (const TurnSolver::Plan& p : TurnSolver::SubdecisionAxesForTest(q, /*is_pre_combat=*/false, { XPlanWith({}) }))
+    { CHECK(p.exchange_entry_pins.empty()); }
+}
