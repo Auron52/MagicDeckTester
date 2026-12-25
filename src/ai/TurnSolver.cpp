@@ -45822,7 +45822,10 @@ static const CardDefinition* CollectedActionDef(const Player& ap, const Action& 
 //              float-first rule); an opposing tap only on an UNTAPPED CREATURE (nothing the pool reads cares whether
 //              an opposing land or artifact is tapped on our turn -- in goldfish there is none at all). IDENTITY FOLD:
 //              one option per (controller, name, tapped, mana yield) class -- interchangeable permanents.
-struct SpliceTargetOpt { int target = 0; int mode = 0; };
+// `yield`: an own UNTAP option's mana yield -- the mana the untap gives back to the rest of the line (the untapped land,
+// or the float of the float-first tap). Credited as the variant's ritual_float so the subset's affordability sees it
+// (without it a line paying for a later spell with that mana would be rejected at every budget).
+struct SpliceTargetOpt { int target = 0; int mode = 0; int yield = 0; };
 static std::vector<SpliceTargetOpt> SpliceTargetOptions(const GameState& state, int me, const CardDefinition& src,
                                                         SplicePartKind kind)
 {
@@ -45867,7 +45870,7 @@ static std::vector<SpliceTargetOpt> SpliceTargetOptions(const GameState& state, 
                               + (p.tapped ? "T" : "U") + "|" + std::to_string(yield);
         if (std::find(seen.begin(), seen.end(), key) != seen.end()) { continue; }
         seen.push_back(key);
-        out.push_back({p.card.m_number, mode});
+        out.push_back({p.card.m_number, mode, mode == 1 ? yield : 0});
     }
     return out;
 }
@@ -60234,6 +60237,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             {
                 Action v = base;
                 v.tutor_target = EncodePuppetPin(o.target, o.mode);
+                v.ritual_float += o.yield;   // the untap's mana back to the line (0 for a tap)
                 actions.push_back(std::move(v));
             }
         }
@@ -60320,10 +60324,12 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     while (d < odo.size() && ++odo[d] == per[d].size()) { odo[d] = 0; ++d; }
                     if (d == odo.size()) { break; }
                     SplicePack pack;
+                    int pack_float = 0;   // the untap parts' mana back to the line (SpliceTargetOpt::yield)
                     for (std::size_t si = 0; si < srcs.size(); ++si)
                     {
                         for (int o : per[si][odo[si]])
                         {
+                            pack_float += srcs[si].opts[static_cast<std::size_t>(o)].yield;
                             SplicePart part;
                             part.name   = srcs[si].name;
                             part.target = srcs[si].opts[static_cast<std::size_t>(o)].target;
@@ -60346,6 +60352,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     v.cost.colorless += std::max(0, spliced.colorless - plain.colorless);
                     if (v.cost.ManaValue() > ceiling) { continue; }   // cannot be paid this turn (lossless)
                     v.splice_pack = InternedName(key);
+                    v.ritual_float += pack_float;
                     actions.push_back(std::move(v));
                     ++emitted;
                 }
@@ -77031,6 +77038,10 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
             || (d->params.spectacle_cost.has_value() && !state.opponent_lost_life_this_turn)
             || d->params.target_dealt_damage_this_turn)
         { return Pp(PP_DYNAMIC_COST); }
+        // P19: a SPLICED cast pays per cast -- its cast-time gate (SplicePackCastLegal: the revealed cards still in hand,
+        // the parts' targets legal) can refuse it after an earlier cast of this line, as Needle Drop's can; a pre-paid
+        // refused cast would strand its mana. Set-gated: no existing deck reaches it.
+        if (!a.splice_pack.empty()) { return Pp(PP_DYNAMIC_COST); }
         // EMERGE (Decimator, Boars I4): the alternative base is priced HERE, before every same-line credit
         // below, so nothing after it is overwritten (the evoke override further down runs after them).
         ManaCost ec = (a.emerge && d->params.emerge_cost.has_value())
@@ -85431,6 +85442,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             rec.dies_tuck          = riders.dies_tuck;   // Ilharg's death "may" (I5b): the replay pins the same answer
             rec.legend_keep        = riders.legend_keep;   // ...and the CR 704.5j keep (I5b item 4)
             rec.scry_pin           = riders.scry_pin;      // ...and a trick's own searched scry (step 9d)
+            rec.splice_pack        = riders.splice_pack;   // P19: the splice pack (CastRiders::Of reads it back)
+            rec.asc_copies         = riders.asc_copies;    // ...and Pyromancer Ascension's accepted copies
             // ...and the RIPPLE chain pins (Shadowborn INT-3): the replayed cast must stamp the same script.
             rec.ripple_pinned      = riders.ripple_pinned;
             rec.ripple_reveals     = riders.ripple_reveals;
