@@ -558,6 +558,11 @@ struct CardParams
     // falls as creatures enter THIS turn, so every site that treats affinity's per-subset discount as
     // invisible to a scalar bound reads it through CostFallsAsCreaturesEnter below.
     bool cost_less_per_creature_on_battlefield = false;
+    // W1-7: The Great Henge -- "This spell costs {X} less to cast, where X is the greatest power among creatures you
+    // control." Generic only (the {G}{G} is always paid), read off the CASTER's board before payment (locked in,
+    // ruling) through GreatestPowerAmongOwnCreatures (combat power; Karn-animated artifacts count). A
+    // CostFallsAsCreaturesEnter term (the price falls as creatures enter or grow this turn).
+    bool cost_less_greatest_power_own = false;
     // Medallion static cost reducer: a permanent (e.g. Ruby Medallion = "R") that reduces the
     // GENERIC cost of every spell of this colour YOU cast by 1 (floored at 0, stacks per copy).
     // Empty = not a reducer. Applied in EffectiveCost off permanents already in play; a Medallion
@@ -4950,6 +4955,12 @@ struct CardParams
     // entrant's CONTROLLER read on resolution. The token spec: watcher_token_power / _toughness / _subtypes / _color /
     // _types (the S6 ARTIFACT TOKEN CORE: _types ["Artifact"] makes it an artifact creature, CreateTokenWithTypes).
     // A DefHasCreatureEnterWatcher term. Zero / false / empty on every existing card.
+    // W1-7: The Great Henge -- "Whenever a nontoken creature you control enters, put a +1/+1 counter on it and draw a
+    // card." own_nontoken_creature_enters_counter = the counters (a DefHasCreatureEnterWatcher term; Surrak's counter
+    // path without the haste); the draw is own_creature_enters_draw with creature_enters_nontoken_only (a FILTER on the
+    // draw-only block: a token entrant draws nothing). The draw happens even if the counter cannot be placed (ruling).
+    int  own_nontoken_creature_enters_counter = 0;
+    bool creature_enters_nontoken_only        = false;
     bool nontoken_creature_enters_token_for_its_controller = false;
     bool watcher_requires_untapped = false;
     int  watcher_token_power       = 0;
@@ -6774,7 +6785,7 @@ bool IsBlockingOnlyParamKey(const std::string& k);
 // two reducers can never be treated differently by accident. Identical to the bare affinity test for
 // every card without the Act's param.
 inline bool CostFallsAsCreaturesEnter(const CardParams& p)
-{ return p.affinity_for_subtype || p.cost_less_per_creature_on_battlefield; }
+{ return p.affinity_for_subtype || p.cost_less_per_creature_on_battlefield || p.cost_less_greatest_power_own; }
 
 // ---- P13: THE SPELL-COST REDUCER PREDICATES ---------------------------------------------------------------------
 // "Spells you cast [that X] cost {N} less": the permanents EffectiveSpellCostImpl's reducer walk (ManaPayment.cpp)
@@ -7221,6 +7232,7 @@ inline bool DefHasCreatureEnterWatcher(const CardParams& p)
         || p.own_creature_enters_opp_damage > 0
         || p.enters_look_top_land_or_hand             // Risen Reef (2026-10-18)
         || p.nontoken_creature_enters_token_for_its_controller   // W1-7: Genesis Chamber
+        || p.own_nontoken_creature_enters_counter > 0           // W1-7: The Great Henge's counter
         || p.own_creature_enters_draw > 0;            // Enduring Innocence's draw-only watcher (2026-11-10);
                                                       // Vaultborn Tyrant, the only other carrier, is
                                                       // already a term (lifegain) -> byte-identical

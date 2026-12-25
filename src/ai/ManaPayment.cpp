@@ -5111,6 +5111,12 @@ static ManaCost EffectiveSpellCostImpl(const CardDefinition& def, const GameStat
     {
         reduce_generic(cost, CreatureCount(state, 0) + CreatureCount(state, 1));
     }
+    // W1-7: The Great Henge -- "{X} less, where X is the greatest power among creatures you control": the CASTER's
+    // board as priced (locked in before mana abilities, ruling). Generic only, so {G}{G} is the floor.
+    if (def.params.cost_less_greatest_power_own)
+    {
+        reduce_generic(cost, GreatestPowerAmongOwnCreatures(state, caster));
+    }
     // THE THREE REDUCER WALKS BELOW RUN ONLY IF THE DECK CAN CONTAIN A REDUCER AT ALL.
     //
     // Each of them walks the whole battlefield with a LookupCached per permanent, and two are gated
