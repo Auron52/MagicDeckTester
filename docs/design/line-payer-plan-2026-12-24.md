@@ -178,3 +178,12 @@ rescues today, at an acceptable cost. Probe in the applier, flag default off, li
   a bounded change: casts come from 21 sites of an ~11,200-line body (a general resume = a resumable-state-machine
   rewrite), and the replay's priced work to that cast differs from the aborted attempt's in ~40% of niv restarts, so
   a skip re-prices the search. Next CPU targets stay HookA per drop and the untimed per-apply recording / demand walks.
+- 2026-12-25 ~08:30Z: STAND-DOWN (branch `wip/line-payer-standdown-20261225`, report `logs/line-payer/standdown-report.md`).
+  Fourteen line-protection rungs inventoried and measured together outside NC (12,000 held-out games, seeds
+  9100001/9200001: net <= 0 everywhere, CPU -2.1%), but the full unit target found holes the 15 decks cannot see, so five
+  stay: scaled-land route and tap-first (demands outside the line), scarce-colour hold and line-spare generic-first + tight
+  (line-payer gaps: a land Aura's host hold; a continuation whose rest ends in a creature Aura). `98b4e13f1` retires the
+  other nine outside NC (`RungsRetired()`, was `LineKeepRetired()`; `MTG_LINE_PAYER_DROP` keeps bit 16 only): 0 faster /
+  0 slower on 12,000 games, CPU -2.3%, NC identical, unit 5,416/5,416, scenarios 797/797, order independent. GT is the
+  parent's. Next: close the two payer gaps, then re-test the scarce hold and line-spare for retirement.
+
