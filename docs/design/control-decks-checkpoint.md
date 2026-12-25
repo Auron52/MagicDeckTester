@@ -479,3 +479,8 @@ Plan:
   inert at unlimited), D4 per-decider pricing ON, K-sample Combine, SearchResponse deleted (Q9 put moved). Play change
   for every deck with counters -> R5 AB + backstop + d8 b0 at integration. kVersion collision with LDF (both "3" /
   "2") -> renumber at merge. USER question: the existing U2 tax-counter prune is LOSSY in a counter war (kept as is).
+- **wip/w3-r9 done** (0beacbd28 on w3-r45; R9 af1bcb35b: duel_priority at every human exchange node, human cap lifted,
+  old capped path deleted, follow-up/tax prompts, nc-priced X when the human is Y, R45 split hand-order bug fixed;
+  viewer 988bd0d9d: stack panel, auto-pass stops (Q2 defaults), DECISIONS/audit rows, node checks pass; R9b 0beacbd28
+  separable: OwnerChoose choices as exchange choice nodes (moves Cyclone/Snow/Mill duels -> own AB)). USER Qs: Q2
+  stop defaults (beginning-of-combat and draw step now auto-pass for a human); R9b default ON.
