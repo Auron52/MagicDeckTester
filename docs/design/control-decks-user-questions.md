@@ -1171,6 +1171,38 @@ handoff-3).** Each item is disclosed in the card's oracle bracket note. "Owner" 
 - **Recommendation:** (a) for the engine, since only a sweeper punishes a free deploy, plus (c) for human play if it is
   missing. The Ghalta Phantasmal Image copy face is also not offered yet.
 
+**D-6. `MTG_DUEL_ATTACK_HOLD` default (searched hold-back of would-attack creatures that could block next turn).**
+- **What it does:** on a duel side, the plan enumerator also SEARCHES keeping home each would-attack creature that
+  could block one of the defender's creatures next turn. It only adds branches, budget-staged after every base plan,
+  with interchangeable attackers folded by count. It replaces your standing attack exemption inside the window
+  (sweep-1 flag 17).
+- **Default:** OFF (`HeuristicArm.h`).
+- **Evidence:** the final census on `a7036f467`, 2026-12-25. 200 paired deals: 20 ordered pairings x 10 deals, both
+  sides flagged.
+  - 9 of 200 results flip.
+  - Per-deck wins out of 80, base -> AH: EE 19 -> 19, Stompy 60 -> 59, Merfolk 57 -> 57, Cyclone 12 -> 13,
+    MBurn 52 -> 52.
+  - Average game length is unchanged (within 0.3 rounds per pairing).
+  - CPU per game is 1.17x (mean 557 s vs 474 s; both sides, both seats).
+- **Reading:** neutral on outcome, 17% more work.
+- **Options:** (a) keep OFF; (b) adopt, since it closes an in-window attack shortcut (a completeness gain), and pay
+  the 17%.
+- **Recommendation:** (b) on completeness grounds, because the no-greedy rule favours searching over the exemption.
+  But the exemption is yours, so it is your call. Data: `build/scratch/duel/stage3_stack/arms.py`.
+
+**D-7. `MTG_DUEL_DEATH_RANK` default (a valuation: among no-win lines, alive at the horizon > dies later > dies
+earlier).**
+- **What it does:** a duel side's rollout that dies on the projected opponent's turn publishes a death-turn score
+  instead of "invalid". So among no-win root candidates, a line still alive ranks above one that dies, and a later
+  death above an earlier one.
+- **Default:** OFF.
+- **Evidence:** the same census, 200 paired deals.
+  - 2 of 200 results flip.
+  - Per-deck wins, base -> DR: EE 19 -> 19, Stompy 60 -> 60, Merfolk 57 -> 57, Cyclone 12 -> 13, MBurn 52 -> 51.
+  - CPU 1.00x.
+- **Reading:** neutral and free. It mainly changes which losing line is chosen, which wins/losses cannot see.
+- **Recommendation:** adopt (ON). It makes the no-win choice meaningful (survive longest) at no measured cost.
+
 ---
 
 ## Appendix A: already answered (excluded; cited)
@@ -1292,11 +1324,9 @@ check before it is put to you:
   the Counterspells base order in `mystic-sanctuary.json`.
 
 **Still being measured, or unbuilt (status).**
-- The 600-job duel census on a7036f467 (base + `MTG_DUEL_ATTACK_HOLD` + `MTG_DUEL_DEATH_RANK` arms). Those two levers
-  become questions when it reports.
 - The `MTG_NCK_VALUE_TIE` A/B (never ran; needs a requeue).
-- The K 8/12/16 A/B (paused at 418/600).
-- Horizon stage 2 (206/312).
+- The K 8/12/16 A/B (resumed 2026-12-25 17:34 at 424/600).
+- Horizon stage 2 (206/312; resume #3 queued behind the K A/B, 26 GB cap).
 - The Terastodon r6 A/B (requeue).
 - NEED-vs-DANGER weight; H4-H9 proposals; `MTG_DUEL_SAC_VALUE_ORDER`.
 - The W3 hold levers `MTG_DUEL_HOLD_PAY`, `MTG_DUEL_HOLD_PLAYOUT`, `MTG_DUEL_HOLD_WINDOW_EOT` and

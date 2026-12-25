@@ -741,3 +741,16 @@ USER (after the compact): "It would be nice to get them all in one branch at som
   own creature vs a lone opposing creature; loop option at max count capped 250; E38 transmute-only.
 - Timer: cron e6489345 (2-hourly, session-only; replaced obsolete 1b2d44cc). Waiters: wait_chain, claude-watch,
   ci_notify (wip/ctl-w1, fix4, ctl-integrated).
+
+## 2026-12-25 17:40 UTC: final stage-3 census DONE
+- Census (a7036f467, 600 jobs: base + MTG_DUEL_ATTACK_HOLD + MTG_DUEL_DEATH_RANK, both sides flagged): first launch
+  hit the 20 GB RSS cap at 314/600 (24 threads, EE games 8-11 GB each; the chain mis-read it as done, ran verify,
+  resumed K). Resumed by stage3_stack/census_resume.sh at 16 threads / 26 GB cap: rc=0 17:34. Base-only verify
+  (verify_base/, filtered batch.err + rc=0 batch.DONE): PASS (`verify_base.out`). The chain's own verify FAILs only
+  because it read the old rc=137 batch.DONE and counts the AH/DR jobs as unexpected (verify is base-only by design).
+- Arms (arms.py): AH 9/200 flips, per-deck +-1, CPU 1.17x; DR 2/200 flips, CPU 1.00x. Both neutral -> USER Qs D-6/D-7
+  in control-decks-user-questions.md.
+- Base matrix (row wins of 20): EE 1 Stompy / 6 Merfolk / 11 Cyclone / 1 MBurn (EE 19/80 total). Root-cause agent
+  launched (Opus, wip/ee-census-losses, output logs/duel/ee-census-losses.md).
+- K A/B resumed 17:34 (424/600, 12 threads). Horizon stage 2 resume #3 queued behind it (run_hz_resume3.sh, 16 t,
+  26 GB, marker hz/hz3.DONE). Terastodon r6 A/B and MTG_NCK_VALUE_TIE A/B still need a requeue.
