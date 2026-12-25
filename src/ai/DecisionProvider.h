@@ -6194,6 +6194,18 @@ public:
         return out;
     }
 
+    // FoldsDuplicateSearchPlans -- does this deck's enumeration drop land-search plans that are PROVABLY another plan of
+    // the same list (TurnSolver.cpp: LandSearchReaders, CrackFirstPinTwins, CrackFirstIsTrailing, each with its
+    // argument)? Identity folds: every end state stays on the list. OPT-IN only because dropping list entries renumbers
+    // the rest, which moves a finite budget's play. Default false: byte-identical. First user: Panglacial Ramp.
+    virtual bool FoldsDuplicateSearchPlans() const { return false; }
+    // PlanIdentityFoldLive / PlanIdentityFold -- a provider's IDENTITY fold on the base plan list, once per enumeration
+    // (root and continuation, both mains), after the breakpoint variants and before the axes: clear admit[i] only for a
+    // plan whose line another admitted plan of the list also plays. Unlike PlanListAdmitAt it is not re-applied to the
+    // fanned list. Never consulted in human play or under the unpruned gate. Default: not live (byte-identical).
+    virtual bool PlanIdentityFoldLive(const GameState&) const { return false; }
+    virtual void PlanIdentityFold(const GameState&, const std::vector<PlanView>& /*plans*/,
+                                  std::vector<char>& /*admit*/) const {}
 };
 
 // The Hedron Crab target period IN FORCE (the solver's axis and the resolution site read this one function, so they

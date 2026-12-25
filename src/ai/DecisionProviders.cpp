@@ -66838,10 +66838,164 @@ std::vector<int> PanglacialRampProvider::XCandidates(const GameState& s, const C
     return out;
 }
 
+// CAN ONE MORE MANA PAY FOR ANYTHING THIS TURN? A shock land's 2 life buys an untapped land; when every cost we could
+// still pay is above an UPPER bound on the turn's mana (LibrarySearchManaBound: the pool, every drop left, every held
+// fetch, a Wake cast on the way) plus this land's own tap, the untapped and the tapped entry reach the same board at the
+// end of the turn, 2 life apart. Nothing in this list prefers less life (it is only ever paid), and a land untaps before
+// it is next used. The costs: each nonland card in hand, every activated or cycling cost of a card in hand or of ours in
+// play (Krosan Verge's {2}, the Triome's {3}), and a Wurm cast during a search. A card the bound cannot price makes it
+// unbounded, so the land then enters untapped as before.
+static bool LandManaIdleThisTurn(const GameState& s)
+{
+    const Player& me = s.players[static_cast<std::size_t>(s.active_player_index)];
+    int cheapest = 1 << 20;
+    auto ask = [&](const ManaCost& c) { cheapest = std::min(cheapest, c.ManaValue()); };
+    for (const Card& c : me.hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { return false; }
+        if (!d->card.IsLand()) { ask(EffectiveSpellCost(*d, s)); }
+        if (d->params.cycling_cost.has_value()) { ask(*d->params.cycling_cost); }
+        for (const auto& kc : d->param_mana_costs) { if (kc.first != "land_search_activation_cost") { ask(kc.second); } }
+    }
+    int per_tap = 1;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != s.active_player_index) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { return false; }
+        per_tap += d->params.land_tap_bonus;
+        const bool fetch = !d->params.fetch_land_types.empty();   // {T} and 1 life: no mana
+        if (!fetch && d->params.land_search_activation_cost.has_value() && !p.tapped) { ask(*d->params.land_search_activation_cost); }
+        for (const auto& kc : d->param_mana_costs) { if (kc.first != "land_search_activation_cost") { ask(kc.second); } }
+    }
+    if (const CardDefinition* w = LibrarySearchCastDef(s, s.active_player_index)) { ask(EffectiveSpellCost(*w, s)); }
+    if (cheapest <= per_tap) { return false; }   // before the bound, which walks the board
+    const int bound = LibrarySearchManaBound(s);
+    return bound < kLibrarySearchNoBound && bound + per_tap < cheapest;
+}
+
 bool PanglacialRampProvider::LandEntersUntapped(const GameState& s, const CardDefinition& def, bool heuristic) const
 {
     if (def.params.etb_pay_life_to_untap > 0 && t_passive_opponent_turn > 0) { return false; }
+    if (heuristic && def.params.etb_pay_life_to_untap > 0 && !HumanPlayActive() && !DecisionUnpruned()
+        && LandManaIdleThisTurn(s)) { return false; }
     return DeckProvider::LandEntersUntapped(s, def, heuristic);
+}
+
+// THE LAND-ORDER CLASS (DecisionProvider::LandEntryOrderClass, read by the default-on MTG_FOLD_LAND_ORDER_SEEN dedup).
+// The fold skips a line only after an uncut twin whose whole state is equal once our same-class lands that entered this
+// turn are put in card-number order. So every other field -- life (a shock land's 2), tapped flags, the shuffled
+// library, the hand, the drops left -- is compared exactly, and what the class must rule out is a reader of a land's
+// POSITION. Per case in this list:
+//   * basics, dual, shock and Triome lands: nothing reads the position but a payment's tie between equal sources (the
+//     residual MTG_FOLD_LAND_ORDER_SEEN documents). Tapped or untapped rides the permanent, so a tapped land never
+//     stands in for an untapped one. One class.
+//   * the fetchlands and Krosan Verge: -1. The trailing pass and the end-of-turn crack walk them in battlefield order,
+//     and each crack shuffles, so their order reaches different libraries.
+//   * Exploration only adds drops (counted in the state). Burgeoning triggers on the OPPONENT's land, whose turn starts
+//     with "entered this turn" cleared. Mirari's Wake adds per tap, by land, whatever the order.
+int PanglacialRampProvider::LandEntryOrderClass(const GameState&, int, const CardDefinition& def) const
+{
+    if (HumanPlayActive() || DecisionUnpruned() || !def.card.IsLand()) { return -1; }
+    const CardParams& p = def.params;
+    if (p.land_search_activation_cost.has_value() || !p.fetch_land_types.empty() || p.land_search_count > 0
+        || p.etb_choose_color || p.etb_sacrifice_unless_pay.has_value() || p.fastland_max_other_lands >= 0
+        || p.etb_bounce_land || !p.mdfc_back_name.empty())
+    { return -1; }
+    return 0;
+}
+
+// CULTIVATE AND KODAMA'S REACH ARE ONE SPELL HERE. Same cost, type and land search; they differ in name, text and the
+// Arcane subtype. What reads those in this deck: splice onto Arcane (checked below: no such card anywhere of ours); the
+// cast order (ranks 6 and 7, adjacent, so nothing falls between them); a graveyard's contents (only Farewell, which is
+// never cast autonomously). So renaming one to the other maps every line onto a line, and with both in hand a plan that
+// casts the Reach and keeps a Cultivate is the plan that casts the Cultivate and keeps the Reach.
+static bool RampTwinSpell(const CardDefinition& d)
+{
+    const CardParams& p = d.params;
+    return p.land_search_on_resolve && p.land_search_count == 2 && p.land_search_to_hand == 1 && p.land_search_basic_only
+        && p.land_search_tapped && d.card.IsSorcery();
+}
+static bool RampTwinFirst(const CardDefinition& d) { return !CardHasSubtype(d.card, "Arcane"); }
+
+bool PanglacialRampProvider::PlanIdentityFoldLive(const GameState& s) const
+{
+    const Player& me = s.players[static_cast<std::size_t>(s.active_player_index)];
+    const CardDefinition* first = nullptr;
+    const CardDefinition* second = nullptr;
+    for (const Card& c : me.hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr || !RampTwinSpell(*d)) { continue; }
+        (RampTwinFirst(*d) ? first : second) = d;
+    }
+    if (first == nullptr || second == nullptr || !(first->card.m_mana_cost == second->card.m_mana_cost)) { return false; }
+    auto splices = [](const Card& c)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        return d == nullptr || d->params.splice_onto_arcane;
+    };
+    return std::none_of(me.hand.begin(), me.hand.end(), splices)
+        && std::none_of(me.library.begin(), me.library.end(), splices);
+}
+
+// Drops a plan only when its twin is ON THE LIST: equal in every field once the two names are erased, and casting more
+// of the first name (Cultivate). Nothing is dropped on the argument alone, so a twin some cap left out costs nothing.
+void PanglacialRampProvider::PlanIdentityFold(const GameState& s, const std::vector<PlanView>& plans,
+                                              std::vector<char>& admit) const
+{
+    int held = 0;
+    for (const Card& c : s.players[static_cast<std::size_t>(s.active_player_index)].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr && RampTwinSpell(*d) && RampTwinFirst(*d)) { ++held; }
+    }
+    auto twin_cast = [](const Action& a) { return a.kind == Action::Kind::CastFromHand && a.def != nullptr && RampTwinSpell(*a.def); };
+    std::vector<int> firsts(plans.size(), -1);   // -1 = casts neither
+    bool any = false;
+    for (std::size_t i = 0; i < plans.size(); ++i)
+    {
+        int first = 0, second = 0;
+        for (const Action& a : *plans[i].actions) { if (twin_cast(a)) { ++(RampTwinFirst(*a.def) ? first : second); } }
+        if (first + second == 0) { continue; }
+        firsts[i] = first;
+        any = any || (second > 0 && first < held);
+    }
+    if (!any) { return; }
+    auto erased = [&](std::size_t i)
+    {
+        TurnSolver::Plan p = *static_cast<const TurnSolver::Plan*>(plans[i].plan);
+        p.value = 0;
+        for (Action& a : p.actions)
+        { if (twin_cast(a)) { a.card_name = InternedName(); a.def = nullptr; a.hand_index = 0; a.cast_card_number = 0; } }
+        return p;
+    };
+    std::unordered_map<std::uint64_t, std::vector<std::pair<std::size_t, TurnSolver::Plan>>> lines;
+    for (std::size_t i = 0; i < plans.size(); ++i)
+    {
+        if (firsts[i] < 0) { continue; }
+        TurnSolver::Plan p = erased(i);
+        std::uint64_t h = std::hash<std::string>{}(p.land_to_play) ^ (std::hash<std::string>{}(p.fetch_target) << 1);
+        auto mix = [&h](std::uint64_t v) { h ^= v + 0x9E3779B97F4A7C15ull + (h << 6) + (h >> 2); };
+        for (const Action& a : p.actions)
+        {
+            mix(static_cast<std::uint64_t>(a.kind));
+            mix(static_cast<std::uint64_t>(a.sac_source_id));
+            mix(static_cast<std::uint64_t>(a.chosen_x));
+        }
+        mix(static_cast<std::uint64_t>(p.bp_choice + 7));
+        mix(static_cast<std::uint64_t>(p.land_search_act_slot + 300));
+        lines[h].emplace_back(i, std::move(p));
+    }
+    for (const auto& bucket : lines)
+    {
+        for (const auto& a : bucket.second)
+        {
+            for (const auto& b : bucket.second)
+            { if (firsts[a.first] < firsts[b.first] && a.second == b.second) { admit[a.first] = 0; break; } }
+        }
+    }
 }
 
 // WHAT A PAYMENT KEEPS PAYABLE (DecisionProvider::PaymentHoldUp: an order of payments, never a refusal). Cultivate and

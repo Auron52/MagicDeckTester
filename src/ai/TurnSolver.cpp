@@ -115519,6 +115519,145 @@ struct EtbcTwinInertCtx
     }
 };
 
+// ---- DUPLICATE LAND-SEARCH PLANS (DecisionProvider::FoldsDuplicateSearchPlans; Panglacial Ramp 2026-12-25) ----------
+// Three identity folds. Each drops a plan only when the SAME applied line stays on the list, so no end state is lost at
+// any budget (test/unit/test_panglacial_ramp.cpp compares the reachable end states with the folds off and on).
+
+// Can this activation fail to run at its turn in the pass? Only a crack that costs no mana and casts nothing during its
+// search is certain to: a fetchland has no mana ability, so no payment taps it. Life covers every crack and shock of
+// the turn with room to spare. One that fails consumes no pin, and every later search then reads an earlier ordinal.
+static bool LandSearchActCertain(const GameState& state, const Action& a, int n_acts)
+{
+    return TurnSolver::IsLandSearchActivation(a) && a.def != nullptr && a.library_casts == 0
+        && a.ability_mode == Action::AbilityMode::SacLandSearch && a.cost.ManaValue() == 0
+        && !a.def->params.fetch_land_types.empty()
+        && state.players[static_cast<std::size_t>(state.active_player_index)].life > 3 * n_acts + 4;
+}
+
+// The full product of the pin fan is emitted up to this many rows; past it, the additive one-hot fan.
+static constexpr std::size_t kLandSearchProductCap = 64;
+
+// FOLD 1, sizing each ordinal at its own source. `seq` = the plan's searches in resolution order (their pin values, and
+// whether each is certain to run). Search j reads ordinal i <= j exactly when j - i of the searches before it failed, so
+// ordinal i needs the values of the searches j >= i with at least j - i uncertain ones before them, and no others: any
+// other value is past the end of every list that can read it, and a rank past the end IS the last pick, already a
+// sibling. (Lists only shrink during a turn: a search takes cards out of the library.)
+struct LandSearchReader { const std::vector<int>* vals; bool certain; };
+static std::vector<std::vector<int>> LandSearchReaders(const std::vector<LandSearchReader>& seq)
+{
+    std::vector<std::vector<int>> out(seq.size());
+    for (std::size_t i = 0; i < seq.size(); ++i)
+    {
+        std::size_t uncertain = 0;
+        for (std::size_t j = 0; j < seq.size(); ++j)
+        {
+            if (j >= i && uncertain >= j - i)
+            { for (int x : *seq[j].vals) { if (std::find(out[i].begin(), out[i].end(), x) == out[i].end()) { out[i].push_back(x); } } }
+            if (!seq[j].certain) { ++uncertain; }
+        }
+        std::sort(out[i].begin(), out[i].end());
+    }
+    return out;
+}
+
+// A pin row as the apply reads it: -1, an absent entry and 0 are all the provider's front pick. (True of every search
+// that is neither optional nor a credited land put; an opted-in deck has neither.)
+static std::vector<int> TrimmedSearchPins(std::vector<int> pins)
+{
+    for (int& x : pins) { if (x < 0) { x = 0; } }
+    while (!pins.empty() && pins.back() == 0) { pins.pop_back(); }
+    return pins;
+}
+
+// FOLD 2, one plan per crack-first pick. AppendHeldFetchCrackFirstPlans emits "crack for pick k, then these casts" for
+// every k, enumerated on the board pick k makes; the pin fan then clones the k = 0 plan once per pick. A clone whose
+// actions and every other field equal the enumerated pick-k plan is the same plan twice. `Rows` returns the pin rows
+// already present for base plan `p`; the fan skips those. Compared on everything but the projection (value, the
+// projected win), which the apply does not read; the entry that stays is the one priced on the right board.
+struct CrackFirstPinTwins
+{
+    std::unordered_multimap<std::uint64_t, std::size_t> by_line;
+    static std::uint64_t LineHash(const TurnSolver::Plan& p)
+    {
+        std::uint64_t h = 0x5EA7C4ull + p.actions.size();
+        auto mix = [&h](std::uint64_t v) { h ^= v + 0x9E3779B97F4A7C15ull + (h << 6) + (h >> 2); };
+        for (const Action& a : p.actions)
+        {
+            mix(static_cast<std::uint64_t>(a.kind));
+            mix(static_cast<std::uint64_t>(a.hand_index + 7));
+            mix(static_cast<std::uint64_t>(a.sac_source_id));
+            mix(static_cast<std::uint64_t>(a.chosen_x));
+            mix(static_cast<std::uint64_t>(a.library_casts));
+        }
+        mix(static_cast<std::uint64_t>(p.land_search_act_slot + 300));
+        mix(std::hash<std::string>{}(p.land_to_play));
+        mix(std::hash<std::string>{}(p.fetch_target));
+        return h;
+    }
+    static TurnSolver::Plan Line(const TurnSolver::Plan& p)
+    {
+        TurnSolver::Plan q = p;
+        q.value = 0;
+        q.wins_this_turn = false;
+        q.land_search_pins.clear();
+        return q;
+    }
+    explicit CrackFirstPinTwins(const std::vector<TurnSolver::Plan>& all)
+    {
+        for (std::size_t i = 0; i < all.size(); ++i)
+        {
+            if (all[i].land_search_act_slot != -1 && !all[i].land_search_pins.empty())
+            { by_line.emplace(LineHash(all[i]), i); }
+        }
+    }
+    std::vector<std::vector<int>> Rows(const std::vector<TurnSolver::Plan>& all, const TurnSolver::Plan& p) const
+    {
+        std::vector<std::vector<int>> rows;
+        if (by_line.empty() || p.land_search_act_slot == -1) { return rows; }
+        const auto range = by_line.equal_range(LineHash(p));
+        if (range.first == range.second) { return rows; }
+        const TurnSolver::Plan line = Line(p);
+        for (auto it = range.first; it != range.second; ++it)
+        { if (Line(all[it->second]) == line) { rows.push_back(TrimmedSearchPins(all[it->second].land_search_pins)); } }
+        return rows;
+    }
+};
+
+// FOLD 3: "crack these, then only crack more" is the trailing-crack plan. With no cast in the plan nothing runs between
+// the pre-cast pass and the trailing pass, so the two resolve the same certain cracks in the same order. Dropped only
+// when that plan is on the base list with the same sources in the same order, and its pin fan is the full product (the
+// widest list to the power of the cracks, within the cap), so every combination of picks stays.
+static bool CrackFirstIsTrailing(const GameState& board, const std::vector<TurnSolver::Plan>& base,
+                                 const std::vector<Action>& prefix, const std::vector<Action>& rest)
+{
+    std::vector<const Action*> line;
+    for (const Action& a : prefix) { line.push_back(&a); }
+    for (const Action& a : rest)   { line.push_back(&a); }
+    std::size_t width = 1, product = 1;
+    for (const Action* a : line)
+    {
+        if (!LandSearchActCertain(board, *a, static_cast<int>(line.size()))) { return false; }
+        width = std::max(width, LandSearchPicksMemo(board, board.active_player_index,
+                                                    LandSearchSpecOf(a->def->params)).size());
+    }
+    for (std::size_t i = 0; i < line.size(); ++i)
+    { product *= width; if (product > kLandSearchProductCap) { return false; } }
+    for (const TurnSolver::Plan& b : base)
+    {
+        if (b.actions.size() != line.size() || b.land_search_act_slot != -1 || !b.land_search_pins.empty()
+            || b.bp_choice >= 0) { continue; }
+        bool same = true;
+        for (std::size_t i = 0; i < line.size() && same; ++i)
+        {
+            const Action& x = b.actions[i];
+            same = x.kind == line[i]->kind && x.ability_mode == line[i]->ability_mode
+                && x.sac_source_id == line[i]->sac_source_id && x.library_casts == 0;
+        }
+        if (same) { return true; }
+    }
+    return false;
+}
+
 static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                                   std::vector<TurnSolver::Plan>& all, bool idle_pass = false,
                                   PbLazyLayout* pb_lazy = nullptr)
@@ -122881,7 +123020,6 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     }
     if (!HumanPlayActive() && (state.deck_has_land_search || upkeep_tutor_due))
     {
-        constexpr std::size_t kLandSearchProductCap = 64;
         const int me = state.active_player_index;
         auto base_plan = [](const TurnSolver::Plan& p)
         {
@@ -123131,6 +123269,10 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             // at the node: a -7 in this plan trails its casts (the casts precede it), and the casts after it are the
             // kActCreatureCastEmblem continuation's, whose node holds the emblem.
             const bool emblem_live = state.players[static_cast<std::size_t>(me)].emblem_creature_cast_tutor;
+            // The duplicate-search folds (LandSearchReaders / CrackFirstPinTwins above): opted-in decks only.
+            const bool dup_folds = ResolveProvider(state).FoldsDuplicateSearchPlans() && !DecisionUnpruned();
+            std::optional<CrackFirstPinTwins> pin_twins;
+            if (dup_folds) { pin_twins.emplace(all); }
             bool emblem_known = false;
             std::vector<int> emblem_vals;
             auto emblem_values = [&]() -> const std::vector<int>&
@@ -123168,6 +123310,8 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 if (!base_plan(p)) { continue; }
                 int n_cast = 0, n_act = 0;
                 std::vector<int> v_cast{ 0 }, v_act{ 0 };
+                std::vector<const Action*> own_act;            // the land-search activations, in action order...
+                std::vector<std::vector<int>> own_vals;        // ...and each one's own pin values (dup_folds only)
                 const CardDefinition* karametra = CardDatabase::Instance().Lookup("Karametra, God of Harvests");
                 int karametra_sources = 0;
                 for (const Permanent& q : state.battlefield)
@@ -123302,7 +123446,11 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     else if (a.kind == Action::Kind::ActivatePermAbility
                              && (a.ability_mode == Action::AbilityMode::SacLandSearch
                                  || a.ability_mode == Action::AbilityMode::QuestSacLandSearch))
-                    { ++n_act; union_into(v_act, values_of(d, nullptr, hand_land)); }
+                    {
+                        ++n_act;
+                        union_into(v_act, values_of(d, nullptr, hand_land));
+                        if (dup_folds) { own_act.push_back(&a); own_vals.push_back(values_of(d, nullptr, hand_land)); }
+                    }
                 }
                 const int n = n_cast + n_act;
                 if (n == 0) { continue; }
@@ -123323,6 +123471,45 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                         : p.land_search_act_slot == 0 ? (i < n_act ? &v_act : &v_cast)
                         : (i < n_cast ? &v_cast : &v_act);
                 }
+                // FOLD 1 (LandSearchReaders). The resolution order is known for the activations of the pre-cast pass
+                // (all of them at slot 0, the masked ones of a subset) and, when no cast of the plan searches or opens a
+                // breakpoint (a continuation's own searches read this same stream), for the trailing ones too. Every
+                // later search is in an unknown order: it keeps the wide list and counts as one that may fail.
+                std::vector<std::vector<int>> sized;
+                if (dup_folds && n >= 2 && static_cast<int>(own_act.size()) == n_act && n_act > 0
+                    && p.land_search_act_slot <= 0)
+                {
+                    const int mask = p.land_search_act_slot == 0 ? -1
+                                   : TurnSolver::LandSearchActFirstMask(p.land_search_act_slot);
+                    bool tail_known = n_cast == 0 && PlanOpensBreakpoint(state, p) == 0;
+                    const DecisionProvider& prov = ResolveProvider(state);
+                    for (const Action* a : own_act)
+                    {
+                        tail_known = tail_known && a->def != nullptr
+                            && prov.ActivationOrderRankForAction(state, *a->def, *a)
+                               == prov.ActivationOrderRankForAction(state, *own_act.front()->def, *own_act.front());
+                    }
+                    std::vector<LandSearchReader> seq;
+                    std::vector<std::size_t> tail;
+                    for (std::size_t j = 0; j < own_act.size(); ++j)
+                    {
+                        if (mask != 0 && (j >= 31 || ((mask >> j) & 1) != 0))
+                        { seq.push_back({ &own_vals[j], LandSearchActCertain(state, *own_act[j], n_act) }); }
+                        else { tail.push_back(j); }
+                    }
+                    if (tail_known)
+                    { for (std::size_t j : tail) { seq.push_back({ &own_vals[j], LandSearchActCertain(state, *own_act[j], n_act) }); } }
+                    else if (!seq.empty())
+                    {
+                        const std::vector<int>* wide = tail.empty() ? &v_cast : &v_both;
+                        while (static_cast<int>(seq.size()) < n) { seq.push_back({ wide, false }); }
+                    }
+                    if (static_cast<int>(seq.size()) == n)
+                    {
+                        sized = LandSearchReaders(seq);
+                        for (int i = 0; i < n; ++i) { w[static_cast<std::size_t>(i)] = &sized[static_cast<std::size_t>(i)]; }
+                    }
+                }
                 std::size_t product = 1;
                 for (const std::vector<int>* wi : w)
                 { product = std::min<std::size_t>(product * std::max<std::size_t>(wi->size(), 1), 1u << 20); }
@@ -123337,8 +123524,13 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 // candidate access quadratic. Singleton fans retain one prototype and save no shell.
                 const std::size_t pin_off = lazy ? pb_lazy->pin_flat.size() : 0;
                 std::optional<TurnSolver::Plan> proto;
+                std::vector<std::vector<int>> present;   // FOLD 2: the pin rows this plan already has as crack-first plans
+                if (pin_twins) { present = pin_twins->Rows(all, p); }
                 auto emit = [&](std::vector<int>&& pins)
                 {
+                    if (!present.empty()
+                        && std::find(present.begin(), present.end(), TrimmedSearchPins(pins)) != present.end())
+                    { --count; return; }
                     if (!lazy)
                     {
                         TurnSolver::Plan v = p;
@@ -123392,7 +123584,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                         }
                     }
                 }
-                if (lazy)
+                if (lazy && proto)
                 {
                     pb_lazy->AddFan(std::move(*proto), static_cast<int>(count), kFanLandSearch, pi, pin_off, n);
                 }
@@ -125501,6 +125693,7 @@ static void AppendHeldFetchCrackFirstPlans(const GameState& state, const GameSta
         }
     }
     if (tmpl.empty()) { return; }
+    const bool dup_folds = ResolveProvider(copy).FoldsDuplicateSearchPlans() && !DecisionUnpruned();
     // The cracks below are hypothetical (enumeration), like every trial apply: no play event, no chooser
     // (EnumerateM2PlansBody is not itself under a pause).
     RevealLogPause _rlp;
@@ -125546,6 +125739,7 @@ static void AppendHeldFetchCrackFirstPlans(const GameState& state, const GameSta
                 {
                     if (p2.actions.empty()) { continue; }   // == the trailing-crack plan (identity fold)
                     if (p2.land_search_act_slot != -1 || !p2.land_search_pins.empty()) { continue; }   // never set pre-axes
+                    if (dup_folds && CrackFirstIsTrailing(copy, plans, prefix, p2.actions)) { continue; }   // FOLD 3
                     int more = 0;
                     for (const Action& a : p2.actions) { if (TurnSolver::IsLandSearchActivation(a)) { ++more; } }
                     TurnSolver::Plan v = std::move(p2);
@@ -125813,7 +126007,21 @@ static void PreAxesProviderPlanListFilter(const GameState& state, bool is_pre_co
                                           std::vector<TurnSolver::Plan>& all, PbLazyLayout* pb_lazy)
 {
     if (all.empty() || HumanPlayActive() || DecisionUnpruned()) { return; }
-    if (!ResolveProvider(state).PlanListFilterBeforeAxes(state)) { return; }
+    // The provider's IDENTITY fold (DecisionProvider::PlanIdentityFold): the base list only, never the fanned one.
+    const DecisionProvider& prov = ResolveProvider(state);
+    if (!(pb_lazy != nullptr && pb_lazy->active) && prov.PlanIdentityFoldLive(state))
+    {
+        std::vector<DecisionProvider::PlanView> views;
+        views.reserve(all.size());
+        for (const TurnSolver::Plan& p : all) { views.push_back({ &p.actions, &p.land_to_play, &p }); }
+        std::vector<char> admit(all.size(), 1);
+        prov.PlanIdentityFold(state, views, admit);
+        std::size_t w = 0;
+        for (std::size_t i = 0; i < all.size(); ++i)
+        { if (admit[i]) { if (w != i) { all[w] = std::move(all[i]); } ++w; } }
+        all.resize(w);
+    }
+    if (!prov.PlanListFilterBeforeAxes(state)) { return; }
     ApplyProviderPlanListFilter(state, is_pre_combat, all, pb_lazy);
 }
 

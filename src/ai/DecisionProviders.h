@@ -5282,9 +5282,15 @@ public:
     // untaps in our untap step, and this list holds no instant, flash card or ability the simulator uses on that turn.
     // Per deck, not a general rule: another list may want the untapped land then (an instant, an off-turn activation).
     // REVISIT if casting a Wurm off a search on the opponent's turn is ever modelled.
+    // On our own turn it also enters tapped when its mana can pay for nothing this turn (LandManaIdleThisTurn, .cpp).
     bool LandEntersUntapped(const GameState& s, const CardDefinition& def, bool heuristic) const override;
     // The hand's payoffs a payment before a breakpoint cannot see (Cultivate's basic, an Exploration drop): see the .cpp.
     std::vector<ManaCost> PaymentHoldUp(const GameState& s, int controller) const override;
+    // Identity folds, each with its argument at the definition. None removes a line.
+    bool FoldsDuplicateSearchPlans() const override { return true; }
+    int  LandEntryOrderClass(const GameState& s, int controller, const CardDefinition& def) const override;
+    bool PlanIdentityFoldLive(const GameState& s) const override;
+    void PlanIdentityFold(const GameState& s, const std::vector<PlanView>& plans, std::vector<char>& admit) const override;
 };
 
 class CycloneProvider : public DeckProvider

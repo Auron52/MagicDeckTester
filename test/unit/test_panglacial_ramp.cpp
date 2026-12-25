@@ -22,6 +22,7 @@
 #include <algorithm>
 #include <bit>
 #include <filesystem>
+#include <map>
 #include <set>
 #include <string>
 #include <vector>
@@ -572,4 +573,221 @@ TEST_CASE("Kodama's Reach keeps the land a Debt in hand needs, wherever the land
         CHECK(TapForCostDirect(s, PrCost(2, 0, 0, 1), false));
         for (const Permanent& p : s.battlefield) { if (p.card.m_name.str() == "Plains") { CHECK_FALSE(p.tapped); } }
     }
+}
+
+// ---- THE SOUND SPEEDUPS (2026-12-25; logs/panglacial/perf-diagnosis.md) ------------------------------------------------
+// Each test plays every plan of the list with the fold off and on, and compares the SETS OF END STATES.
+namespace
+{
+// This deck without one of its folds.
+struct PrNoDupFold : PanglacialRampProvider { bool FoldsDuplicateSearchPlans() const override { return false; } };
+struct PrNoTwinFold : PanglacialRampProvider { bool PlanIdentityFoldLive(const GameState&) const override { return false; } };
+struct PrAlwaysPays : PanglacialRampProvider
+{
+    bool LandEntersUntapped(const GameState&, const CardDefinition&, bool heuristic) const override { return heuristic; }
+};
+
+// `lib` repeated three times is the library; `drops_used` of this turn's one drop are spent.
+GameState PrSearchBoard(const std::vector<std::string>& perms, const std::vector<std::string>& hand,
+                        const std::vector<std::string>& lib, int drops_used = 1)
+{
+    g_pr_num = 100;
+    GameState s = PrBoard(perms);
+    s.players[0].lands_played_this_turn = drops_used;
+    for (const std::string& n : hand) { PrHand(s, n); }
+    s.players[0].library.clear();
+    for (int r = 0; r < 3; ++r) { for (const std::string& n : lib) { s.players[0].library.push_back(PrCard(n, g_pr_num++)); } }
+    s.deck_has_landfall = false;
+    return s;
+}
+struct PrEnds { std::size_t plans = 0; std::vector<GameState> ends; };
+PrEnds PrReach(GameState s, const DecisionProvider& prov)
+{
+    s.m_provider = &prov;
+    TurnSolver::ClearPerGameCaches();
+    PrEnds out;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        GameState t = s;
+        TurnSolver::ApplyPlan(t, p, true);
+        out.ends.push_back(t);
+        ++out.plans;
+    }
+    TurnSolver::ClearPerGameCaches();
+    return out;
+}
+std::set<std::uint64_t> PrKeys(const PrEnds& e)
+{
+    std::set<std::uint64_t> k;
+    for (const GameState& t : e.ends) { k.insert(TurnSolver::DedupKeyOf(t)); }
+    return k;
+}
+// A state as sorted card names per zone, the library in order. `twins`: Kodama's Reach reads as Cultivate. `taps`: with
+// our lands' tapped flags and our life.
+std::string PrSig(const GameState& t, bool twins, bool taps)
+{
+    auto nm = [&](const Card& c)
+    { return twins && c.m_name.str() == "Kodama's Reach" ? std::string("Cultivate") : c.m_name.str(); };
+    const Player& me = t.players[0];
+    std::vector<std::string> bf, hand, gy;
+    for (const Permanent& p : t.battlefield) { bf.push_back(nm(p.card) + (taps && p.tapped ? "(T)" : "")); }
+    for (const Card& c : me.hand) { hand.push_back(nm(c)); }
+    for (const Card& c : me.graveyard) { gy.push_back(nm(c)); }
+    std::string s;
+    for (auto* v : { &bf, &hand, &gy }) { std::sort(v->begin(), v->end()); for (const std::string& n : *v) { s += n + ","; } s += "|"; }
+    for (std::size_t i = 0; i < me.library.size(); ++i) { s += nm(me.library.RawAt(i)) + ","; }
+    s += "|" + std::to_string(t.players[1].life) + "|" + std::to_string(me.lands_played_this_turn);
+    if (taps) { s += "|" + std::to_string(me.life); }
+    return s;
+}
+const std::vector<std::string> kPrLib = { "Forest", "Plains", "Swamp", "Temple Garden", "Overgrown Tomb", "Godless Shrine",
+                                          "Indatha Triome", "Panglacial Wurm", "Mirari's Wake" };
+}
+
+TEST_CASE("Panglacial Ramp: the duplicate-search folds keep every reachable end state")
+{
+    struct B { const char* what; std::vector<std::string> perms, hand; int used; int life; bool fewer; };
+    const std::vector<B> boards = {
+        { "Heath, Verge, Debt", { "Windswept Heath", kVerge, "Swamp", "Plains", "Plains", "Forest", "Swamp" }, { kDebt }, 1, 20, true },
+        { "Verge before Heath", { kVerge, "Windswept Heath", "Swamp", "Plains", "Forest" }, { "Exploration" }, 1, 20, true },
+        { "two fetches, Verge", { "Windswept Heath", "Verdant Catacombs", kVerge, "Swamp", "Plains", "Forest" }, { kDebt }, 1, 20, true },
+        { "two copies of a fetch", { "Windswept Heath", "Windswept Heath", "Forest" }, { "Exploration", "Burgeoning" }, 1, 20, true },
+        { "fetch, Verge, Cultivate", { "Windswept Heath", kVerge, "Forest", "Forest", "Plains", "Swamp" }, { "Cultivate" }, 1, 20, false },
+        { "a drop open", { "Windswept Heath", kVerge, "Forest", "Swamp" }, { "Plains", "Exploration", "Verdant Catacombs" }, 0, 20, true },
+        { "a Wurm in reach", { "Windswept Heath", kVerge, "Forest", "Forest", "Forest", "Swamp", "Plains", "Plains", "Forest", "Forest" }, { }, 1, 20, true },
+        { "a Wake out", { "Windswept Heath", kVerge, "Forest", "Swamp", "Plains", kWake }, { kDebt }, 1, 20, true },
+        { "low life: a crack may fail", { "Windswept Heath", "Verdant Catacombs", kVerge, "Forest", "Swamp", "Plains" }, { "Exploration" }, 1, 2, false },
+    };
+    static const PrNoDupFold off;
+    for (const B& b : boards)
+    {
+        CAPTURE(b.what);
+        GameState s = PrSearchBoard(b.perms, b.hand, kPrLib, b.used);
+        s.players[0].life = b.life;
+        const PrEnds before = PrReach(s, off), after = PrReach(s, PrProv());
+        const std::set<std::uint64_t> kb = PrKeys(before), ka = PrKeys(after);
+        MESSAGE(b.what << ": plans " << before.plans << " -> " << after.plans << ", end states " << kb.size() << " -> " << ka.size());
+        // Nothing lost. (More can appear: exact sizes keep more plans under the product cap.)
+        CHECK(std::includes(ka.begin(), ka.end(), kb.begin(), kb.end()));
+        CHECK(after.plans <= before.plans);
+        if (b.fewer) { CHECK(after.plans < before.plans); }
+    }
+}
+
+TEST_CASE("Panglacial Ramp: the land-order class merges only boards that differ in the order of commuting lands")
+{
+    // Directly: two entries in either order.
+    auto two = [](const std::string& a, const std::string& b, bool swap)
+    {
+        g_pr_num = 100;
+        GameState s = PrBoard({ "Forest", "Exploration" });
+        s.deck_has_landfall = false;
+        Permanent x, y;
+        x.card = PrCard(a, 500); y.card = PrCard(b, 501);
+        for (Permanent* p : { &x, &y })
+        { p->controller_index = p->owner_index = 0; p->entered_this_turn = true; p->tapped = PrDef(p->card.m_name.str()).params.enters_tapped; }
+        if (swap) { std::swap(x, y); }
+        s.battlefield.push_back(x); s.battlefield.push_back(y);
+        return s;
+    };
+    auto merged = [&](const std::string& a, const std::string& b)
+    { return TurnSolver::LandOrderSeenKeyOf(two(a, b, false)) == TurnSolver::LandOrderSeenKeyOf(two(a, b, true)); };
+    CHECK(merged("Forest", "Plains"));
+    CHECK(merged(kShrine, "Indatha Triome"));                 // one tapped, one not: the flag rides the land
+    CHECK_FALSE(merged("Windswept Heath", "Verdant Catacombs"));   // held fetches: the cracks' order is their order
+    CHECK_FALSE(merged(kVerge, "Forest"));
+    GameState tapped = two(kShrine, "Forest", false), life = tapped;
+    tapped.battlefield.back().tapped = true;
+    life.players[0].life -= 2;
+    const std::uint64_t k = TurnSolver::LandOrderSeenKeyOf(two(kShrine, "Forest", false));
+    CHECK(TurnSolver::LandOrderSeenKeyOf(tapped) != k);
+    CHECK(TurnSolver::LandOrderSeenKeyOf(life) != k);
+
+    // In a real list: skipping every later twin leaves the same set of boards.
+    const std::vector<std::vector<std::string>> hands = {
+        { "Plains", "Swamp", kShrine }, { "Plains", "Windswept Heath", "Exploration" }, { kGarden, kVerge, "Burgeoning" } };
+    for (const auto& hand : hands)
+    {
+        GameState s = PrSearchBoard({ "Forest", "Exploration", "Exploration", "Verdant Catacombs" }, hand, kPrLib, 0);
+        std::set<std::uint64_t> seen, exact;
+        std::set<std::string> all, kept;
+        for (const GameState& t : PrReach(s, PrProv()).ends)
+        {
+            exact.insert(TurnSolver::DedupKeyOf(t));
+            all.insert(PrSig(t, false, true));
+            if (seen.insert(TurnSolver::LandOrderSeenKeyOf(t)).second) { kept.insert(PrSig(t, false, true)); }
+        }
+        MESSAGE("land order: " << exact.size() << " exact states, " << seen.size() << " after the fold");
+        CHECK(kept == all);
+        CHECK(seen.size() <= exact.size());
+    }
+}
+
+TEST_CASE("Panglacial Ramp: Kodama's Reach beside a Cultivate is one spell, and no end state is lost")
+{
+    static const PrNoTwinFold off;
+    const std::vector<std::string> lands = { "Forest", "Forest", "Plains", "Swamp", "Forest", "Plains", "Forest" };
+    for (const std::vector<std::string>& hand : std::vector<std::vector<std::string>>{
+             { "Cultivate", "Kodama's Reach" }, { "Kodama's Reach", "Cultivate", "Exploration" },
+             { "Cultivate", "Kodama's Reach", "Cultivate" }, { "Kodama's Reach", "Kodama's Reach", "Cultivate", "Plains" } })
+    {
+        GameState s = PrSearchBoard(lands, hand, { "Forest", "Plains", "Swamp", kDebt }, hand.size() == 4 ? 0 : 1);
+        const PrEnds before = PrReach(s, off), after = PrReach(s, PrProv());
+        std::set<std::string> b, a;
+        for (const GameState& t : before.ends) { b.insert(PrSig(t, true, true)); }
+        for (const GameState& t : after.ends)  { a.insert(PrSig(t, true, true)); }
+        MESSAGE("ramp twins: plans " << before.plans << " -> " << after.plans << ", end states up to the name " << b.size());
+        CHECK(a == b);
+        CHECK(after.plans < before.plans);
+    }
+    // One of the two alone: nothing to fold. A splice card anywhere of ours: the Arcane subtype matters, so no fold.
+    GameState one = PrSearchBoard(lands, { "Kodama's Reach" }, { "Forest", "Plains" });
+    CHECK_FALSE(PrProv().PlanIdentityFoldLive(one));
+    GameState sp = PrSearchBoard(lands, { "Cultivate", "Kodama's Reach" }, { "Forest", "Plains" });
+    CHECK(PrProv().PlanIdentityFoldLive(sp));
+    sp.players[0].library.push_back(PrCard("Desperate Ritual", 990));
+    CHECK_FALSE(PrProv().PlanIdentityFoldLive(sp));
+}
+
+TEST_CASE("Panglacial Ramp: a shock land keeps the 2 life only when its mana can pay for nothing this turn")
+{
+    auto untapped = [](const std::vector<std::string>& perms, std::vector<std::string> hand, int used = 0)
+    {
+        hand.push_back(kShrine);
+        return PrProv().LandEntersUntapped(PrSearchBoard(perms, hand, { "Forest", "Plains" }, used), PrDef(kShrine), true);
+    };
+    CHECK_FALSE(untapped({}, { kWake, kDebt }));                     // turn 1, nothing castable
+    CHECK_FALSE(untapped({ "Forest" }, { kDebt, "Plains" }));
+    CHECK(untapped({}, { "Exploration" }));
+    CHECK(untapped({ "Forest", "Forest" }, { "Cultivate" }));
+    CHECK(untapped({ "Forest", kVerge }, {}));                       // the Verge's {2}
+    CHECK(untapped({ "Forest", "Forest" }, { "Indatha Triome" }));   // cycling {3}
+    CHECK(untapped({ "Forest", "Forest", "Forest", kWake }, { "Panglacial Wurm" }));
+
+    // Every end state with "always pay" has a twin with the rule: the same cards everywhere, never less life.
+    static const PrAlwaysPays pays;
+    bool saved = false;
+    for (const std::vector<std::string>& hand : std::vector<std::vector<std::string>>{
+             { kShrine, kGarden, kDebt }, { kShrine, "Windswept Heath", kWake }, { kShrine, "Cultivate", "Exploration" } })
+    {
+        for (const std::vector<std::string>& perms : std::vector<std::vector<std::string>>{
+                 { "Forest" }, { "Forest", "Forest", "Exploration" }, { "Forest", "Windswept Heath", kVerge } })
+        {
+            const GameState s = PrSearchBoard(perms, hand, kPrLib, 0);
+            std::map<std::string, int> b, a;   // board without taps -> the best life it is reached with
+            for (const GameState& t : PrReach(s, pays).ends)
+            { int& l = b.emplace(PrSig(t, false, false), -99).first->second; l = std::max(l, t.players[0].life); }
+            for (const GameState& t : PrReach(s, PrProv()).ends)
+            { int& l = a.emplace(PrSig(t, false, false), -99).first->second; l = std::max(l, t.players[0].life); }
+            for (const auto& e : b)
+            {
+                CAPTURE(e.first);
+                REQUIRE(a.count(e.first) == 1);
+                CHECK(a[e.first] >= e.second);
+                saved = saved || a[e.first] > e.second;
+            }
+            CHECK(a.size() == b.size());
+        }
+    }
+    CHECK(saved);
 }
