@@ -163,7 +163,7 @@ PARAM_RULES = [
      "destroy all nonbasic lands"),
     (r"^upkeep_destroy_least_power_creature$", TRUTHY, "removal", "", "primary",
      "upkeep: destroy the creature with the least power"),
-    (r"^damage_all_creatures(_count_creatures|_x_per_subtype)?$|^x_damage_each_creature_and_player$"
+    (r"^damage_all_creatures(_count_creatures|_x_per_subtype)?$|^x_damage_each_creature_and_player$|^x_damage_all_creatures$"
      r"|^damage_opp_creatures_mv_cast$", TRUTHY, "sweeper", "", "primary", "damage to every (opposing) creature"),
     # counters
     (r"^counters_target_spell_to_graveyard$", TRUTHY, "counter_hard", "", "primary", "counter target spell"),
@@ -398,7 +398,7 @@ def apply_deck_context(classes, cards):
                                 "deck:static_all_permanents_enchantments + static_animate_other_nonaura_enchantments_mv",
                                 "every later land and MV-0 token dies as it enters"))
         if "reflect_dealt_damage" in present and any(p.get(k) for k in (
-                "damage_all_creatures", "damage_all_creatures_count_creatures", "x_damage_each_creature_and_player")):
+                "damage_all_creatures", "damage_all_creatures_count_creatures", "x_damage_each_creature_and_player", "x_damage_all_creatures")):
             # damage to every creature in a deck whose creatures REFLECT damage (Stuffy Doll) is that deck's clock
             src = "deck:with reflect_dealt_damage (%s)" % ", ".join(present["reflect_dealt_damage"])
             for f in c["findings"]:

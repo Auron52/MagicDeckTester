@@ -9649,6 +9649,16 @@ std::vector<int> GenericProvider::XCandidates(const GameState& s, const CardDefi
         for (int x = 0; x <= max_affordable; ++x) { all.push_back(x); }
         return all;
     }
+    // W1-6 Starstorm (x_damage_all_creatures, X to each creature only): the sweeper argument above -- X decides which
+    // creatures on either side survive and what mana is left -- so the whole range 1..max. X = 0 deals no damage and
+    // nothing in the pool reads a zero-damage cast: a sound fold, opened in unpruned / human play (the Debt shape).
+    if (def.params.x_damage_all_creatures)
+    {
+        std::vector<int> all;
+        const int lo = (DecisionUnpruned(UnprunedGate::XSpell) || HumanPlayActive()) ? 0 : 1;
+        for (int x = lo; x <= max_affordable; ++x) { all.push_back(x); }
+        return all;
+    }
     // Debt to the Deathless (W1-3, drain_x_each_opponent_multiplier): the max-X rule below is NOT taken for it. Every X
     // spends a different share of the turn's mana (a smaller drain beside Thoughtseize / Grim Tutor is a different line,
     // not a dominated one), so the whole range 1..max is searched. X = 0 drains nothing and is a sound fold (no reader

@@ -49925,7 +49925,7 @@ inline bool MinusXSurvivorShrinkMatters(const GameState& s, int controller)
         if (d == nullptr || d->card.IsLand()) { continue; }
         const CardParams& p = d->params;
         if (p.pay_x_life_all_creatures_minus_x && ++sweeps_in_hand >= 2) { return true; }
-        if (p.etb_opp_creatures_debuff > 0 || p.x_damage_each_creature_and_player || p.damage_all_creatures > 0
+        if (p.etb_opp_creatures_debuff > 0 || p.x_damage_each_creature_and_player || p.x_damage_all_creatures || p.damage_all_creatures > 0
             || p.damage_all_creatures_count_creatures || !p.damage_all_creatures_x_per_subtype.empty()
             || !p.all_creatures_minus_x_per_land_subtype.empty()
             || p.damage_opp_creatures_mv_cast || p.etb_damage_any > 0 || d->tmpl == CardTemplate::DirectDamage
