@@ -116,6 +116,17 @@ TurnSolver::Plan P7PlanWith(const GameState& s, const char* card, const std::str
     FAIL("no plan casts " << card << " with pin '" << pin << "'");
     return TurnSolver::Plan{};
 }
+// The executor's stack resolver (TakeTurn's callback): resolves every entry, top first, through EffectHandler::Resolve.
+void P7ResolveStack(GameState& st)
+{
+    while (!st.stack.empty())
+    {
+        const StackEntry e = st.stack.back();
+        st.stack.pop_back();
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(e.source);
+        if (d != nullptr) { EffectHandler::Resolve(st, e, *d); }
+    }
+}
 // Run `plan` through the rollout (ApplyPlan) and the executor (committed line + TakeTurn) on copies of `s`.
 void P7BothWorlds(const GameState& s, const TurnSolver::Plan& plan, GameState& ro, GameState& ex)
 {
@@ -124,7 +135,7 @@ void P7BothWorlds(const GameState& s, const TurnSolver::Plan& plan, GameState& r
     AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
     MtgTestSeam::CommitPhasePlan(eng, plan, true);
     ex = s;
-    eng.TakeTurn(ex, true, [](GameState&) {});
+    eng.TakeTurn(ex, true, P7ResolveStack);   // a no-op resolver left the cast on the stack (nothing resolved)
 }
 }   // namespace
 
