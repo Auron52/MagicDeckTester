@@ -887,6 +887,12 @@ fully wired (all four sites) regardless of the menu default.
   in `duel_answer` at their old positions. A deeper node (a re-response, an act after a resolution, a
   stacked act, a non-flattened resolution choice) is reachable only uncapped (R5) and has NO prompt
   yet; R5 must not lift the cap for a human side before R9 wires `duel_priority`.
+  **W3-R45 status:** R5 uncapped the exchange for ENGINE sides only; a window with a human side (either
+  role) keeps cap 2 (`GenericWindowY`'s `capped`), so every human decision is still one of the prompts
+  above. R4 added the frame R9 will send (`exch::PriorityAsk`: type `duel_priority`, option 0 = pass /
+  the choice's default, then the node's candidates by label; extras `window`, `level` and the public
+  `stack` top first) — built and unit-tested, asked by no play path yet. The Force of Vigor counter
+  step stays at cap 2 for every side (R5-FOV, `FovCounterStep`).
   <!-- Light-Paws fetch target is now the wired `lightpaws` type (see Registry), no longer a gap. -->
 
 **A hand card's PLAYABLE FACES are a wiring site too** (added 2026-08-24 after a user report). An MDFC
