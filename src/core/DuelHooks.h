@@ -6,6 +6,7 @@
 #include <vector>
 struct GameState;
 struct CardDefinition;
+struct StackEntry;
 class DecisionProvider;
 
 namespace duelhook
@@ -122,4 +123,35 @@ inline thread_local AnnihilatorFn t_annihilator = nullptr;
 // so those games are untouched. Returns PrioritySite::chain_next: the player who may continue the chain (the responder
 // again, after a copy that hit its own side), else -1. Defined in GameEngine.cpp, beside the other priority sites.
 int ChainCopyPriority(GameState& s, const CardDefinition& def);
+
+// ---- W3-HOLD: HOLD VS DEPLOY (docs/design/duel-hold-vs-deploy.md, WP-C6) ------------------------------------------------
+// H1. THE FORECAST'S CAST RECORDER. Called by GameEngine::ResolveStack at the point where the active side's spell (not a
+// copy) is about to resolve -- the AfterCast point, before any t_priority window -- only while set. Set ONLY on a
+// development-forecast scratch thread for the duration of one PlayForecast (DuelRunner.cpp), and the callee records only
+// for the forecast game's own top-level state (pointer match), so Y's own searches and rollouts inside the forecast, which
+// run on the same thread, are never recorded. Read-only: it never changes the state, so a forecast is byte-identical
+// with or without it. Null on every other thread (goldfish, control, mulligan, a duel side's own thread).
+using CastRecordFn = void (*)(const GameState& s, const StackEntry& e);
+inline thread_local CastRecordFn t_fc_cast_record = nullptr;
+// H3. THE NOTIONAL OPPONENT TURN'S REACTION AXIS (duel-hold-vs-deploy.md 4.3). Inside our own-turn lookahead each notional
+// opponent turn (duel::LookaheadOpponentCombat) may now apply OUR instant-speed reactions -- a counter at a forecast cast,
+// an instant draw / cycling / flash creature / burn at its end step -- built by our own duel provider's response menu (the
+// SAME menu the real window searches). Each reaction point is a SEARCHED digit of the BoundaryFan at the crossing
+// (TurnSolver.cpp, `react_`): "pass" is rank 0 at every point, so rank 0 everywhere is the line as before.
+//   g_react_live   -- may the crossing from `s` (our state at our end of turn) meet a non-empty reaction menu? A cheap
+//                     over-approximation (the hook re-checks every point). Registered once at static initialisation by
+//                     duel/DuelChannel.cpp; it answers false unless the calling thread's t_opp_combat is the duel
+//                     lookahead hook with a development forecast installed, so every goldfish / control / mulligan thread
+//                     (and every duel thread without a forecast) reads false. Null in a build without the duel library.
+//   t_react_probe  -- set by BoundaryFan::Cross around one crossing: the hook appends the WIDTH (1 + options, pass
+//                     included) of every reaction point it met, in time order, so the fan learns its odometer's radices
+//                     crossing by crossing (the crossing-land probe's shape). Null elsewhere.
+// The pin itself is GameState::scripted_opp_reaction (stamped by the fan, consumed by the hook).
+using ReactLiveFn = bool (*)(const GameState& s);
+inline ReactLiveFn g_react_live = nullptr;
+struct ReactProbe
+{
+    std::vector<int> sizes;   // per reaction point met, in time order: 1 + its options (pass included)
+};
+inline thread_local ReactProbe* t_react_probe = nullptr;
 }  // namespace duelhook

@@ -613,6 +613,7 @@ ctrl_skipped_round:
     // driver (WP9), which consumes it there (RunDeferredOpponentEndStep). Goldfish never defers.
     if (m_deferred_opp_end_steps == 0) { state.scripted_eot_face_up = -1; }
     state.scripted_crossing_lands = -1;   // Manabond / Burgeoning pin (I3): consumed by this crossing, expires here
+    state.scripted_opp_reaction.clear();  // W3-HOLD: the crossing's reaction pin (consumed by the duel hook), expires here
     state.ephara_creature_entered_last_turn = state.ephara_creature_entered_this_turn;
     state.ephara_creature_entered_this_turn = false;
     // DAY / NIGHT turn-based check (CR 726.3a) for the opponent's notional untap and our next one
@@ -2492,6 +2493,11 @@ void GameEngine::ResolveStack(GameState& state)
         const bool census_spell = duelcensus::On() && entry.type == StackEntry::EntryType::Spell && !entry.is_copy
                                && entry.controller_index == state.active_player_index;
         if (census_spell) { duelcensus::Note(state, duelcensus::Ev::Cast, duelcensus::EvArgs{ &entry.source, 0, 1, nullptr }); }
+        // W3-HOLD H1 (core/DuelHooks.h t_fc_cast_record): a development forecast records the spell (read-only; set only on
+        // a forecast scratch thread, and the recorder keeps only its forecast game's own state).
+        if (duelhook::t_fc_cast_record != nullptr && entry.type == StackEntry::EntryType::Spell && !entry.is_copy
+            && entry.controller_index == state.active_player_index)
+        { duelhook::t_fc_cast_record(state, entry); }
         if (duelhook::t_priority != nullptr && entry.type == StackEntry::EntryType::Spell && !entry.is_copy
             && entry.controller_index == state.active_player_index)
         {
