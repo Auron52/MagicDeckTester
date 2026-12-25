@@ -170,10 +170,15 @@ void EotResolveSearched(GameState& g, const std::string& what, bool digs, const 
 // PER-CARD HOOK: a resolution choice carried on the resolving entry's pin (StackEntry::tutor_target), the same string
 // the own-turn search fans for that card's cast: the candidate pins, candidate 0 first (the provider's default). Empty =
 // the card has no such choice. Rows (the light-up commits append them):
+//   * [P8] Fact or Fiction (opp_separates_piles): pile 0 / pile 1 (oppchoice::EncodePilePin; pile 0 = the pile the
+//     evaluator values higher, the provider's default). The separation itself is the OPPONENT's, made by
+//     oppchoice::OpponentChooses in OUR state (P8's W0 adversarial model, public information only) in both routes; the
+//     real opponent is asked only once R8's oppchoice::t_real_pick is installed (a named deferral, not a split gap: the
+//     prediction is computed in our process both ways). Our pick comes after the reveal, as in the real game;
 //   // W3-EOT light-up rows go here.
 std::vector<std::string> EotEntryPins(const CardDefinition& d)
 {
-    (void)d;
+    if (d.params.opp_separates_piles > 0) { return { oppchoice::EncodePilePin(0), oppchoice::EncodePilePin(1) }; }   // W3-EOT light-up [P8]
     return {};
 }
 
@@ -232,12 +237,17 @@ void EotResolveOwnInstant(GameState& g, const StackEntry& e, const CardDefinitio
 // Rows (the light-up commits append them):
 //   * [W1-3] a cast look-take dig and nothing else that acts (Peer Through Depths, Silundi Vision): the dig is our
 //     library and hand, its pick EotResolveSearched's. A target or another effect would need its own row;
+//   * [P8] Fact or Fiction (opp_separates_piles): reveal five of OUR library, both piles land in our hand / graveyard;
+//     the pile is EotEntryPins' choice. (Intuition / Gifts Ungiven, P8's package casts, are NOT rows: their package
+//     space needs the own-turn search's priced wave fan, which an OwnerChoose at resolution does not have -- a
+//     follow-up; they are not offered at the end step.)
 //   // W3-EOT light-up rows go here.
 bool EotOwnResolveCard(const CardDefinition& d)
 {
     const CardParams& p = d.params;
     if (p.targeting != Targeting::None) { return false; }
     if (p.cast_dig_count > 0) { return true; }   // W3-EOT light-up [W1-3]
+    if (p.opp_separates_piles > 0) { return true; }   // W3-EOT light-up [P8]
     return false;
 }
 

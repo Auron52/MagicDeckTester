@@ -397,3 +397,56 @@ TEST_CASE("W3-EOT [W1-1] islandcycling at the end step searches (never draws); t
     REQUIRE(h.players[0].hand.size() == 1u);
     CHECK(h.players[0].hand[0].m_name.str() != g.players[0].hand[0].m_name.str());
 }
+
+// ---- light-up [P8]: needs wip/ctl-p8's Fact or Fiction (opp_separates_piles, core/OpponentChoice.h). -------------------
+
+TEST_CASE("W3-EOT [P8] Fact or Fiction at the end step: the separation is the opponent model's, the pile is the "
+          "chooser's (both piles, complementary)")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    for (int n = 20; n < 24; ++n) { Ours(own, X, "Island", n); }
+    own.players[0].hand.push_back(Real("Fact or Fiction", 12));
+    const int lib[5] = { 50, 51, 52, 53, 54 };
+    own.players[0].library.push_back(Real("Lightning Bolt", 50));
+    own.players[0].library.push_back(Real("Island", 51));
+    own.players[0].library.push_back(Real("Brainstorm", 52));
+    own.players[0].library.push_back(Real("Island", 53));
+    own.players[0].library.push_back(Real("Counterspell", 54));
+    CHECK((opresp::Windows(own) & WindowBit(Window::EndStep)) != 0u);
+    const std::vector<Option> menu = MenuAt(X, own, Window::EndStep);
+    const Option* o = Labelled(menu, "Fact or Fiction");
+    REQUIRE(o != nullptr);
+    CHECK(o->spell_def != nullptr);   // counterable
+    REQUIRE(o->resolve_own);
+    // Countered (R0): nothing revealed.
+    GameState c = own;
+    o->pay(c);
+    CHECK(c.players[0].library.size() == 5u);
+    // Each pick: every revealed card ends in our hand or graveyard; the two picks are complementary.
+    std::vector<int> hand_of[2];
+    for (int k = 0; k < 2; ++k)
+    {
+        Pick p(k);
+        const duelresp::OwnerChooserScope scope(&p.fn);
+        GameState h = own;
+        o->pay(h);
+        o->resolve_own(h);
+        REQUIRE(p.ns.size() == 1u);
+        CHECK(p.ns[0] == 2);
+        CHECK(h.players[0].library.empty());
+        for (int n : lib)
+        {
+            const bool in_hand = InZone(h.players[0].hand, n);
+            CHECK(in_hand != InZone(h.players[0].graveyard, n));
+            if (in_hand) { hand_of[k].push_back(n); }
+        }
+    }
+    CHECK(hand_of[0].size() + hand_of[1].size() == 5u);
+    for (int n : hand_of[0]) { CHECK(std::find(hand_of[1].begin(), hand_of[1].end(), n) == hand_of[1].end()); }
+    // No chooser: the provider's default, pile 0.
+    GameState g = own;
+    o->pay(g);
+    o->resolve_own(g);
+    for (int n : hand_of[0]) { CHECK(InZone(g.players[0].hand, n)); }
+}
