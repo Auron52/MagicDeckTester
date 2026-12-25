@@ -1195,9 +1195,10 @@ struct XBlindY
 {
     RespCtx& r;
     std::shared_ptr<const GameState> saved;
-    XBlindY(RespCtx& rr, std::uint64_t seed) : r(rr), saved(rr.y_st)
+    // W3-R9: `force` = sample even with X's nc off (an engine X deciding against a HUMAN responder: USER Q5).
+    XBlindY(RespCtx& rr, std::uint64_t seed, bool force = false) : r(rr), saved(rr.y_st)
     {
-        if (r.x_cfg != nullptr && r.x_cfg->nc && r.y_st)
+        if ((force || (r.x_cfg != nullptr && r.x_cfg->nc)) && r.y_st)
         { r.y_st = std::make_shared<const GameState>(NcModelOf(*r.y_st, 0, seed ^ 0x4E43594Dull)); }
     }
     ~XBlindY() { r.y_st = saved; }
@@ -2184,15 +2185,13 @@ struct WindowSpace final : exch::Space
     RespCtx* r = nullptr;
     const duelhook::PrioritySite* site = nullptr;
     const std::vector<duelresp::Option>* menu = nullptr;                   // Y's root menu
-    const std::vector<std::vector<duelresp::Option>>* ans = nullptr;       // X's acts on top of each root option
     const GameState* owner_view = nullptr;                                 // Y's state as the window opened
     bool sweep_choice = false;     // ALWAYS-SWEEP with several variants: pass and the unflagged options score worst
     bool etb_after = false;        // an EtbTrigger window whose menu holds an after_resolve part (the scorer reads it)
     std::uint64_t seed = 0;
     int k_dets = 1;
-    // W3-R45 / R5: UNCAPPED (an engine-sides window): X's level-2 menu is built from the node (its CounterCtx on the
-    // node's states: a sample's hand under nc), never the root's precomputed `ans`; deeper X menus get other_can_pay.
-    bool uncapped = false;
+    // (W3-R45 / R5, W3-R9: every window is uncapped -- X's level-2 menu is built from the node (its CounterCtx on the
+    // node's states: a sample's hand under nc); the root's precomputed answer lists and the `uncapped` switch are gone.)
     // W3-R45 / R5: the leaf scores ONLY determinisation `det_only` (>= 0): one K sample of an nc decision owns one det, and
     // exch::Combine sums the samples (common random numbers). -1 = every det (k_dets), as before.
     int det_only = -1;
@@ -2208,9 +2207,7 @@ struct WindowSpace final : exch::Space
         const duelresp::ExObj* top = n.st.TopLive();
         const bool level2 = n.holder == 0 && n.acts == 1 && top != nullptr && top->ctrl == 1 && top->ordinal == 1
                          && n.root_act >= 0;
-        if (level2 && !uncapped && ans != nullptr && n.root_act < static_cast<int>(ans->size()))
-        { for (const duelresp::Option& o : (*ans)[static_cast<std::size_t>(n.root_act)]) { out.push_back(exch::Ref(o)); } return; }
-        if (level2 && uncapped)
+        if (level2)
         {
             // The level-2 shape from the node: X's answers (DuelCounterMenu) to Y's object, on X's state with it cast
             // (its pay_active applied: this node's x) and Y's mana after it (this node's tracked y) -- what build_answers
@@ -2738,61 +2735,18 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
     duelcensus::OnWindow(static_cast<int>(site.window), !menu.empty());   // WP-S0 census (logging only; null when off)
     if (menu.empty()) { return false; }
     if (!r.wave_all.empty()) { SyncWaveProjections(s, r); }   // WP10b: exact Wave counters for the closures below
-    // X's answers (its DuelCounterMenu acts) to each option, asked on `base` (X's state) with that option cast.
-    auto build_answers = [&](const GameState& base, std::vector<std::vector<Option>>& answers)
+    // X's REAL hand (W3-R9: the one-level window's precomputed answer lists went with the cap-2 path; every X menu is
+    // built at its node by WindowSpace). In-process the state holds it; in the split (RespCtx::x_hand, the responder's
+    // scratch of X) it is fetched into the scratch before the first search or decision that may read it: Y's root search
+    // when nc is off (the joint read), otherwise X's first real decision -- under nc Y's root choice is fixed by then, so
+    // Y never reads X's real hand. A HUMAN active side is always modelled so (y_blind): its hand is never read by Y.
+    bool have_hand = false;
+    auto real_hand = [&]
     {
-        RevealLogPause pause;   // on copies of `base`: not the real game's events (as BuildWindowMenu)
-        answers.assign(menu.size(), {});
-        if (r.x_menu != nullptr)
-        {
-            for (std::size_t y = 0; y < menu.size(); ++y)
-            {
-                if (!menu[y].answerable) { continue; }
-                GameState cast = base;
-                if (menu[y].pay_active) { menu[y].pay_active(cast); }
-                duelresp::CounterCtx cc;
-                cc.window = site.window;
-                cc.active = &cast;
-                cc.answering = &menu[y];
-                cc.site = &site;
-                // WP10d: Y's mana left after this option (a tax counter of X's is offered only when Y cannot pay it).
-                const Option* yo = &menu[y];
-                const GameState* X0 = &base;
-                const GameState* own0 = &own;
-                cc.responder = &own;
-                cc.payer_can_pay = [yo, X0, own0](int n)
-                {
-                    GameState o = *own0;
-                    if (yo->pay) { yo->pay(o); }
-                    return opresp::CanPayGeneric(*X0, o, n);
-                };
-                r.x_menu->DuelCounterMenu(cc, answers[y]);
-            }
-        }
-        // (W3-R3 / R3b: the driver-made "pay {N}" answer to Y's TAX COUNTER and the Chain Lightning COPY BACKS are no
-        // longer answers listed here. In the exchange they are the tax choice node of Y's counter (decided by X when it
-        // resolves) and the follow-up of Y's copy (WindowSpace::FollowUps), both flattened into X's decision at their old
-        // positions after these answers, so the search and its tie order are unchanged.)
-    };
-    // X's REAL answers (X's real hand). In-process they are built here, as always; in the split (RespCtx::x_hand, the
-    // responder's scratch of X) the real hand is fetched first, and under nc only once Y's choice is fixed.
-    std::vector<std::vector<Option>> answers;
-    bool have_answers = false;
-    auto real_answers = [&]
-    {
-        if (have_answers) { return; }
-        have_answers = true;
+        if (have_hand) { return; }
+        have_hand = true;
         if (r.x_hand) { r.x_hand(s); }
-        build_answers(s, answers);
     };
-    if (!r.x_hand) { real_answers(); }
-    // NC, the RESPONDER's side (SideConfig::nc of Y): Y's choice is searched on Y's MODEL of X -- X's hidden zones a
-    // canonical-order sample, X's plan pins cleared -- with the answers X could give from that sampled hand. Y never
-    // reads X's real hand: the real answers are searched afterwards, as X's own decision, for the option Y fixed.
-    // A HUMAN active side is always modelled so (its hand is never read), and its real answer is ASKED (USER Q5).
-    std::vector<std::vector<Option>> model_answers;
-    if (y_blind) { build_answers(xd, model_answers); }
-    const std::vector<std::vector<Option>>* cur = &answers;   // the answer list the exchange's X node reads (WindowSpace::ans)
     // WP10e: the spell's permanent targets by card number (Option::remap_spell_targets re-finds them after an option that
     // moved other permanents); `remap_now` carries the applied path's flag from `finalize` to the continuation.
     std::vector<int> tgt_nums;
@@ -2910,8 +2864,9 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
         return FovResumeAfter(g);
     };
     // W3-R3: THE EXCHANGE (DuelExchange.h, duel-control-response-architecture.md 3.1-3.10). Its space (WindowSpace)
-    // holds the window's menus, its leaf the window's continuation and scorer. W3-R45 / R5: uncapped for engine sides
-    // (decide_uncapped, depth waves); cap 2 (the one-level window's shape) only with a human side, until R9.
+    // holds the window's menus, its leaf the window's continuation and scorer. W3-R45 / R5 uncapped it for engine sides;
+    // W3-R9 for EVERY side: a HUMAN decider is asked at each of its nodes (duel_priority and the choice-node prompts,
+    // exch::AskHumanAt), so the cap-2 path that kept a window with a human side at the one-level shape is deleted.
     WindowSpace wsp;
     wsp.r = &r;
     wsp.site = &site;
@@ -2925,26 +2880,14 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
         r.probe_added_perms.clear();   // WP10c (cand11): the leaf's own projections
         return cont(g, finalize(g, n, &r.probe_added_perms, nullptr));
     };
-    // W3-R45 / R5: UNCAPPED for engine sides (Limits::Uncapped: stacking, re-priority, SBA after each resolution, Y's
-    // state tracked, per-decider pricing) with depth waves (decide_uncapped below). A window with a HUMAN side stays at
-    // cap 2 until R9 wires the duel_priority prompt at deeper nodes (tools/play/DECISIONS.md: a named deferral).
-    const bool capped = HumanResponder(&r) != nullptr || human_x != nullptr;
-    wsp.uncapped = !capped;
-    exch::Exchange ex(wsp, capped ? exch::Limits::Cap2() : exch::Limits::Uncapped());
-    int leaves = 1;
-    {
-        // The window's forecast price (FovForecastMs) counts the leaves Y's search scores: under NC those of Y's model
-        // of X, so X's real answers (its hand) do not reach Y's budget split either. Cap 2: every leaf, the one-level
-        // count 1 + sum(1 + |answers|) (the tax "pay" and the copy-backs, once answers, are now flattened choices).
-        if (!y_blind) { real_answers(); }   // the joint search reads X's real answers (nc off)
-        cur = y_blind ? &model_answers : &answers;
-        wsp.ans = cur;
-        // Uncapped: each decision counts its own leaves (decide_uncapped), on its own states and admitted waves.
-        if (capped) { leaves = ex.CountLeaves(y_blind ? xd : s, nullptr, exch::RootNode()); }
-    }
+    // UNCAPPED (Limits::Uncapped: stacking, re-priority, SBA after each resolution, Y's state tracked, per-decider
+    // pricing) with depth waves (decide_uncapped below). Each decision counts its own leaves (decide_uncapped), on its own
+    // states and admitted waves; a human's decision is asked, never priced.
+    exch::Exchange ex(wsp, exch::Limits::Uncapped());
+    if (!y_blind) { real_hand(); }   // nc off: Y's root search reads X's real zones (the joint read)
     const FovCpuMark m(r);
     r.win_seed = FovSeed(r, s, 8 + static_cast<int>(site.window), static_cast<std::uint64_t>(r.gw_windows));
-    r.fc_n = leaves;
+    r.fc_n = 1;
     r.resolve_stack_first = site.window == duelhook::Window::AfterCast || site.window == duelhook::Window::EtbTrigger
                          || chain_copy;
     const FovScorer scorer = ScorerFor(r);
@@ -2976,83 +2919,20 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
         && std::count_if(menu.begin(), menu.end(), [](const Option& o) { return o.wins_ties; }) > 1;
     wsp.sweep_choice = sweep_choice;
     RespSearchResult res;
-    // X'S DECISION NODE after Y's root option `hy` (1-based), on X's REAL answers: the state and node there (Y's option
-    // on the stack, Y's pass forced at cap 2) and X's candidates -- [pass, X's answers..., the flattened tax "pay" or
-    // copy-backs...], the one-level answer numbering (0 = no answer). Empty at a leaf (X has nothing to decide).
-    GameState xs;
-    exch::Node xn;
-    auto x_node = [&](int hy) -> std::vector<exch::Cand>
-    {
-        cur = &answers;
-        wsp.ans = &answers;
-        xs = s;
-        xn = exch::RootNode();
-        {
-            RevealLogPause pause;   // a copy of the real state: not the real game's events
-            exch::Cand c;
-            c.act = hy - 1;
-            ex.Apply(xs, nullptr, xn, c);
-            ex.Forward(xs, nullptr, xn);
-        }
-        if (xn.leaf) { return {}; }
-        return ex.Cands(xs, nullptr, xn);
-    };
-    auto labels_of = [](const std::vector<exch::Cand>& cs)
-    {
-        std::vector<std::string> out;
-        for (std::size_t k = 1; k < cs.size(); ++k) { out.push_back(cs[k].label); }
-        return out;
-    };
-    // X's ANSWER to the option `hy` Y fixed (x_node computed first): the exchange searched at X's node, pass first. X's
-    // own decision: it reads X's real hand. NC, the ACTIVE side's (SideConfig::nc of X): the scorer's copy of Y is Y's
-    // hidden zones sampled (X does not know Y's hand). D4 (3.6, per-decider pricing) is the exchange's: off at cap 2.
-    auto answer_search = [&](int hy) -> RespSearchResult
-    {
-        (void)hy;
-        cur = &answers;
-        wsp.ans = &answers;
-        const XBlindY blind(r, r.win_seed);
-        const ScopedPriceCfg price(r, r.x_cfg, ex.limits().price_by_decider);
-        // W3-R45 / R5: the cap-2 identity leftovers are deleted (the one-level window's pass row, its continuation run K
-        // times first, and "X's answer only when it beats that row's worst score"): X's decision is the exchange's own.
-        const exch::Result er = ex.Search(xs, nullptr, xn);
-        RespSearchResult ax;
-        ax.y = 1;
-        ax.x = er.best;
-        ax.scored = er.scored;
-        duelcensus::OnExchange(static_cast<int>(site.window), er.max_level, er.scored, er.transposed);
-        return ax;
-    };
-    // The JOINT search (Y's options x the answers in `ans`) on the active state `base` (Y's choice); X's answer is the
-    // principal variation's first decision below Y's choice.
-    auto joint_search = [&](const GameState& base, const std::vector<std::vector<Option>>& ans) -> RespSearchResult
-    {
-        cur = &ans;
-        wsp.ans = &ans;
-        exch::RootRules rr;
-        rr.race_ties = RaceTies(r);
-        rr.wins_ties = [&menu](int act) { return act >= 0 && menu[static_cast<std::size_t>(act)].wins_ties; };
-        const exch::Result er = ex.Search(base, nullptr, exch::RootNode(), rr);
-        RespSearchResult out;
-        out.y = er.best;
-        out.x = (er.best > 0 && !er.pv[static_cast<std::size_t>(er.best)].empty())
-              ? er.pv[static_cast<std::size_t>(er.best)].front() : 0;
-        out.scored = er.scored;
-        out.demoted = er.demoted;
-        out.best_score = er.best_score;
-        out.pass_score = er.pass_score;
-        duelcensus::OnExchange(static_cast<int>(site.window), er.max_level, er.scored, er.transposed);
-        return out;
-    };
+    HumanSide* const human_y = HumanResponder(&r);
     // W3-R45 / R5: ONE REAL DECISION of the uncapped exchange at node `n` (the real path's node; x = s, y = ys there),
     // searched by its DECIDER (3.7): priced by its settings (D4, ScopedPriceCfg), its own depth waves admitted first.
     // nc on for the decider: K samples (its fov_k) of the OTHER side's hidden zones (NcModelOf: X's hand for Y's decision,
     // Y's hand for X's), each sample scoring its own determinisation (WindowSpace::det_only), combined by exch::Combine
     // (per-key sums; one sample = Search). nc off: one search on the real states, every determinisation. Returns the
     // decider's Cands index (0 = pass / the choice's default). Pass is always candidate 0 (Exchange::Cands).
+    // W3-R9: an ENGINE decision against a HUMAN is always made on its model of the human's hidden zones (USER Q5,
+    // duel-control-response-architecture.md section 10): X's decisions sample Y's hand when Y is human whatever X's nc
+    // (and the scorer's copy of Y is sampled too: XBlindY's force), as Y's decisions sample X's when X is human (y_blind).
     GameState ys = own;   // Y's state along the real path (the tracked owner state; Y's real state takes rn.yops later)
     int dec_no = 0;
-    std::vector<std::string> path_labels;   // the real path's acts after Y's root act (the log line)
+    std::vector<std::string> path_labels;              // the real path's acts after Y's root act (the log line)
+    std::vector<std::pair<int, std::string>> path_events;   // ...by decider (0 = X, 1 = Y), for a human's play events
     int waves_max = 0;
     auto admit_waves = [&](const GameState& x0, const GameState& y0, const exch::Node& n, const SideConfig* dcfg,
                            bool unlimited)
@@ -3067,7 +2947,7 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
     {
         const int dec = exch::Decider(n);
         const SideConfig* dcfg = dec == 1 ? r.y_cfg : r.x_cfg;
-        const bool nc = dec == 1 ? y_blind : (r.x_cfg != nullptr && r.x_cfg->nc);
+        const bool nc = dec == 1 ? y_blind : ((r.x_cfg != nullptr && r.x_cfg->nc) || human_y != nullptr);
         const int kd = dcfg != nullptr ? std::max(1, dcfg->fov_k) : 1;
         const std::uint64_t dseed = r.win_seed ^ (0x9E3779B97F4A7C15ull * static_cast<std::uint64_t>(++dec_no));
         const ScopedPriceCfg price(r, dcfg, ex.limits().price_by_decider);
@@ -3090,7 +2970,8 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
             if (k == 0) { admit_waves(xk, yk, n, dcfg, dec == 1 && r.unlimited); }
             // X's nc: the scorer's copy of Y is sampled too (XBlindY), with this sample's seed.
             std::optional<XBlindY> blind;
-            if (dec == 0) { blind.emplace(r, dseed + 0x632BE59BD9B4E019ull * static_cast<std::uint64_t>(k + 1)); }
+            if (dec == 0)
+            { blind.emplace(r, dseed + 0x632BE59BD9B4E019ull * static_cast<std::uint64_t>(k + 1), human_y != nullptr); }
             wsp.det_only = nc ? k : -1;
             r.fc_n = ex.CountLeaves(xk, &yk, n);
             per.push_back(ex.Search(xk, &yk, n, rr));
@@ -3108,111 +2989,50 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
         }
         return er.best;
     };
-    std::vector<std::string> xlab;   // X's candidates' labels at its node (the answers, flattened choices included)
-    if (!capped)
+    // W3-R9: ONE REAL DECISION of a HUMAN decider at node `n` (DuelExchange.h AskHumanAt: duel_priority at a priority
+    // node -- pass first, its acts, and a flattened resolution choice as a second prompt after pass -- or the choice
+    // node's own prompt type). A human RESPONDER is asked in the active side's live state (`active`: the frame shows the
+    // window's board, the human's own permanents relabelled), as duel_window was; a human ACTIVE side without one, so the
+    // ask crosses the split (RemoteHuman), as duel_answer did. Returns the Cands index of `cs`.
+    auto ask_human = [&](HumanSide& h, int asked, const exch::Node& n, const std::vector<exch::Cand>& cs) -> int
     {
-        // Y's ROOT decision (root rules: race ties, the ALWAYS-SWEEP tie winners; the forced sweep is taken unsearched,
-        // as the capped window takes it). X's decisions follow on the real path (below), each its own search.
-        if (forced_sweep && !sweep_choice) { res.y = force_y; }
-        else
-        {
-            exch::RootRules rr;
-            rr.race_ties = RaceTies(r);
-            rr.wins_ties = [&menu](int act) { return act >= 0 && menu[static_cast<std::size_t>(act)].wins_ties; };
-            res.y = decide_uncapped(exch::RootNode(), rr, &res);
-        }
-        res.x = 0;
-    }
-    else if (HumanSide* const human = HumanResponder(&r))
-    {
-        // The human picks its own option; the ACTIVE side's answer to it is still searched (the engine's decision).
-        HumanAsk a;
-        a.type = "duel_window";
-        a.active = &s;
-        a.prompt = std::string("Respond at ") + duelhook::WindowName(site.window) + "?";
-        a.extra_json = std::string("\"window\": \"") + duelhook::WindowName(site.window) + "\"";
-        // Duel sweep 11: name what the window responds to (a spell cast, an enters trigger); before this the human was
-        // asked "Respond at after-cast?" with no word of the spell on the stack. Public: the opponent cast it.
-        if (const StackEntry* const obj = site.spell != nullptr ? site.spell : site.object)
+        exch::AskDecor d;
+        d.active = asked == 1 ? &s : nullptr;
+        const StackEntry* const obj = site.spell != nullptr ? site.spell : site.object;
+        d.obj0_present = obj != nullptr;
+        if (obj != nullptr)
         {
             const std::string what = obj->source.m_name.str();
-            a.prompt = std::string("Respond at ") + duelhook::WindowName(site.window) + " (" + what + ")?";
-            a.extra_json += ", \"spell\": ";
-            a.extra_json += wire::json(what).dump();
-            a.extra_json += ", \"spell_num\": " + std::to_string(FrameNumber(obj->source.m_number));
+            d.obj0_name = what;
+            d.obj0_num = FrameNumber(obj->source.m_number);
+            // Duel sweep 11: name what the window responds to (a spell cast, an enters trigger). Public: it was cast.
+            d.extra_json = std::string("\"spell\": ") + wire::json(what).dump() + ", \"spell_num\": "
+                         + std::to_string(FrameNumber(obj->source.m_number));
+            if (n.acts == 0 && n.pend.kind == exch::Pending::Kind::None)
+            { d.prompt = std::string("Respond at ") + duelhook::WindowName(site.window) + " (" + what + ")?"; }
         }
-        a.options.push_back(HumanOption{ "Pass", {} });
-        for (const Option& o : menu) { a.options.push_back(HumanOption{ o.label, {} }); }
-        res.y = human->Ask(a);
-        if (res.y > 0) { real_answers(); }
-        if (res.y > 0)
-        {
-            const std::vector<exch::Cand> xc = x_node(res.y);
-            if (xc.size() > 1)
-            {
-                const RespSearchResult ax = answer_search(res.y);
-                res.x = ax.x;
-                res.scored = ax.scored;
-            }
-        }
-    }
-    else if (forced_sweep && !sweep_choice)
+        else if (n.acts == 0 && n.pend.kind == exch::Pending::Kind::None)
+        { d.prompt = std::string("Respond at ") + duelhook::WindowName(site.window) + "?"; }
+        return exch::AskHumanAt(ex, h, site.window, s, &ys, n, cs, asked, d);
+    };
+    // Y's ROOT decision: asked of a human responder (its menu unpruned: MenuCtx::human), else searched with the root
+    // rules (race ties, the ALWAYS-SWEEP tie winners; the forced sweep is taken unsearched -- never for a human). X's
+    // decisions, and every later one, follow on the real path (below), each its own search or ask.
+    if (human_y != nullptr)
     {
-        // ALWAYS-SWEEP: Y's option is the provider's prune (taken unsearched); X's answer to it is X's own decision,
-        // searched on X's real answers (or asked of a human X), exactly as stage 2 of the two-stage window below.
-        res.y = force_y;
-        res.x = 0;
-        real_answers();
-        const std::vector<exch::Cand> xc = x_node(res.y);
-        if (xc.size() > 1)
-        {
-            if (human_x != nullptr)
-            {
-                res.x = AskActiveAnswerLabels(*human_x, s, site.window, menu[static_cast<std::size_t>(res.y - 1)].label,
-                                              labels_of(xc));
-            }
-            else
-            {
-                r.fc_n = ex.CountLeaves(xs, nullptr, xn);   // X's decision's leaves (R5: no dummy pass row)
-                const RespSearchResult ax = answer_search(res.y);
-                res.x = ax.x;
-                res.scored += ax.scored;
-            }
-        }
+        // (Cands pauses the reveals of its own look-ahead copies; the ask itself is not paused: the human's frame.)
+        const std::vector<exch::Cand> rc = ex.Cands(s, &ys, exch::RootNode());
+        res.y = rc.size() > 1 ? ask_human(*human_y, 1, exch::RootNode(), rc) : 0;
     }
-    else if (y_blind)
+    else if (forced_sweep && !sweep_choice) { res.y = force_y; }
+    else
     {
-        // Stage 1: Y's choice on its model of X (the model's answer is Y's belief, discarded). Stage 2: X's real answer.
-        res = joint_search(xd, model_answers);
-        res.x = 0;
-        if (res.y > 0) { real_answers(); }   // Y's choice is fixed: X's real hand may be read now
-        if (res.y > 0)
-        {
-            const std::vector<exch::Cand> xc = x_node(res.y);
-            if (xc.size() > 1)
-            {
-                if (human_x != nullptr)
-                {
-                    // USER Q5: the engine fixed its option on its forecast of the human's answer; the human answers it.
-                    res.x = AskActiveAnswerLabels(*human_x, s, site.window, menu[static_cast<std::size_t>(res.y - 1)].label,
-                                                  labels_of(xc));
-                }
-                else
-                {
-                    r.fc_n = ex.CountLeaves(xs, nullptr, xn);   // X's decision's leaves (R5: no dummy pass row)
-                    const RespSearchResult ax = answer_search(res.y);
-                    res.x = ax.x;
-                    res.scored += ax.scored;
-                }
-            }
-        }
+        exch::RootRules rr;
+        rr.race_ties = RaceTies(r);
+        rr.wins_ties = [&menu](int act) { return act >= 0 && menu[static_cast<std::size_t>(act)].wins_ties; };
+        res.y = decide_uncapped(exch::RootNode(), rr, &res);
     }
-    else res = joint_search(s, answers);
-    cur = &answers;
-    wsp.ans = &answers;
-    if (capped && res.y > 0) { xlab = labels_of(x_node(res.y)); }
-    auto x_label = [&xlab](int x) -> std::string
-    { return x > 0 && x <= static_cast<int>(xlab.size()) ? xlab[static_cast<std::size_t>(x - 1)] : std::string(); };
+    res.x = 0;
     r.resolve_stack_first = false;
     r.probe_added_perms.clear();
     ++r.gw_windows;
@@ -3220,8 +3040,7 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
     (void)m;
     if (r.log)
     {
-        std::string what = res.y == 0 ? std::string("pass") : menu[static_cast<std::size_t>(res.y - 1)].label;
-        if (res.x > 0) { what += " answered by " + x_label(res.x); }
+        const std::string what = res.y == 0 ? std::string("pass") : menu[static_cast<std::size_t>(res.y - 1)].label;
         r.lines.push_back(std::string("window ") + duelhook::WindowName(site.window) + ": " + what + " [options="
                           + std::to_string(menu.size()) + " leaves=" + std::to_string(res.scored)
                           + (res.demoted != 0 ? " race-tie kept pass" : "")
@@ -3236,7 +3055,7 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
         if (duelcensus::Enabled())
         {
             r.lines.push_back(std::string("[duel-exch] window ") + duelhook::WindowName(site.window)
-                              + (capped ? " cap=2" : " cap=0") + " leaves=" + std::to_string(res.scored));
+                              + " cap=0 leaves=" + std::to_string(res.scored));
         }
     }
     AgreeNote(r, std::string("window ") + duelhook::WindowName(site.window), res.best_score,
@@ -3261,32 +3080,42 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
         // W3-R45 / R4: the real path ONE STEP AT A TIME (Exchange::Follow's walk), so that in the split each step's
         // change to the active side's library goes to its real state (WindowXLibSync, window_x_op) before the next step
         // -- and the window's own output (Memory Lapse putting the countered spell on top) after `finalize`.
-        // W3-R45 / R5: uncapped, every decision after Y's root act is searched HERE, by its decider, on the real path's
-        // states at that node (decide_uncapped) -- the line is played one decision at a time, never read off a stale
-        // principal variation, so a deeper decision sees what the earlier steps really did (a real draw in the split).
+        // W3-R45 / R5: every decision after Y's root act is searched HERE, by its decider, on the real path's states at
+        // that node (decide_uncapped) -- the line is played one decision at a time, never read off a stale principal
+        // variation, so a deeper decision sees what the earlier steps really did (a real draw in the split).
+        // W3-R9: a HUMAN decider is ASKED at each of its nodes instead (ask_human); the engine side's decisions around
+        // it stay searched. A node with nothing but pass is never asked (the auto-pass: no legal action).
         {
-            const std::vector<int> decisions{ res.y, res.x };
             std::size_t at = 0;
-            GameState* const yp = capped ? nullptr : &ys;
+            GameState* const yp = &ys;
             while (!rn.leaf)
             {
+                // X's real hand reaches the scratch before X's first decision is listed (the split; nc: Y's root choice
+                // is fixed by then), so the candidates below are X's real ones.
+                if (at > 0 && exch::Decider(rn) == 0) { real_hand(); }
                 const std::vector<exch::Cand> cs = ex.Cands(s, yp, rn);
                 int k = 0;
                 if (cs.size() > 1)
                 {
-                    if (capped || at == 0) { k = at < decisions.size() ? decisions[at] : 0; }
+                    const int dec = exch::Decider(rn);
+                    if (at == 0) { k = res.y; }
                     else
                     {
-                        // X's real hand reaches the scratch before X's first decision (the split; nc: Y's choice is fixed).
-                        if (exch::Decider(rn) == 0) { real_answers(); }
-                        RespSearchResult deeper;   // the leaves only: the root's scores stay the window's (log, agreement)
-                        k = decide_uncapped(rn, exch::RootRules{}, &deeper);
-                        res.scored += deeper.scored;
-                        r.gw_scored += deeper.scored;
+                        HumanSide* const hd = dec == 1 ? human_y : human_x;
+                        if (hd != nullptr) { k = ask_human(*hd, dec, rn, cs); }
+                        else
+                        {
+                            RespSearchResult deeper;   // the leaves only: the root's scores stay the window's (log, agreement)
+                            k = decide_uncapped(rn, exch::RootRules{}, &deeper);
+                            res.scored += deeper.scored;
+                            r.gw_scored += deeper.scored;
+                        }
                         if (k > 0 && k < static_cast<int>(cs.size()))
                         {
-                            path_labels.push_back((exch::Decider(rn) == 0 ? "X: " : "Y: ") + cs[static_cast<std::size_t>(k)].label);
-                            if (exch::Decider(rn) == 0 && res.x == 0) { res.x = 1; }
+                            const std::string& lab = cs[static_cast<std::size_t>(k)].label;
+                            path_labels.push_back((dec == 0 ? "X: " : "Y: ") + lab);
+                            path_events.emplace_back(dec, lab);
+                            if (dec == 0 && res.x == 0) { res.x = 1; }
                         }
                     }
                     ++at;
@@ -3304,7 +3133,7 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
         if (r.x_xop) { WindowXLibSync(r, s, lib0, hand0); }
     }
     // W3-R45 / R5: the uncapped exchange's real line (log only): every act after Y's root act, by side, and the waves.
-    if (!capped && r.log)
+    if (r.log)
     {
         std::string line = std::string("window ") + duelhook::WindowName(site.window) + " exchange:";
         if (path_labels.empty()) { line += " unanswered"; }
@@ -3321,16 +3150,24 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
     {
         const std::string spell = site.spell != nullptr ? site.spell->source.m_name.str() : std::string();
         const std::string countered = pair_countered && !spell.empty() ? " -- " + spell + " is countered" : std::string();
-        if (HumanActive(&r) != nullptr)
+        // W3-R9: the exchange's line after the root act, as the human on that end saw it ("; then you: ..." / "; then the
+        // opponent: ..."), so a counter war reads in order.
+        auto line_for = [&path_events](int human_side)
         {
-            std::string t = "Opponent responds: " + menu[static_cast<std::size_t>(res.y - 1)].label;
-            if (res.x > 0) { t += " (you answered: " + x_label(res.x) + ")"; }
+            std::string t;
+            for (const auto& e : path_events)
+            { t += std::string("; then ") + (e.first == human_side ? "you: " : "the opponent: ") + e.second; }
+            return t;
+        };
+        if (human_x != nullptr)
+        {
+            const std::string t = "Opponent responds: " + menu[static_cast<std::size_t>(res.y - 1)].label + line_for(0);
             EmitPlayEvent(s.turn_number, "duel_response", t + countered);
         }
-        else if (event_human != nullptr && res.x > 0)
+        else if (event_human != nullptr && !path_events.empty())
         {
             responder_events.push_back(PlayEvent{ s.turn_number, "duel_response",
-                "Opponent answers your response: " + x_label(res.x) + countered });
+                "Your response: " + menu[static_cast<std::size_t>(res.y - 1)].label + line_for(1) + countered });
         }
     }
     if (event_human != nullptr && !responder_events.empty()) { event_human->RecordEvents(responder_events); }

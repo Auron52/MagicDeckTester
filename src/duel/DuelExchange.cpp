@@ -413,6 +413,7 @@ std::vector<ResChoice> Exchange::ChoicesOf(const GameState& x, const GameState* 
     c.apply_active = [sp, tax](GameState& g, int i) { if (i == 1) { sp->XPay(g, tax); } };
     c.stops_counter = [](int i) { return i == 1; };
     c.describe = [tax](int i) { return i == 1 ? "pay {" + std::to_string(tax) + "}" : std::string("do not pay"); };
+    c.ask_type = "duel_tax_pay";   // W3-R9: a human payer's prompt
     return { c };
 }
 
@@ -808,13 +809,14 @@ int AdmitWaves(Exchange& ex, const GameState& x, const GameState* y, const Node&
     return k;
 }
 
-HumanAsk PriorityAsk(duelhook::Window w, const Node& n, const std::vector<Cand>& cands, int asked)
+HumanAsk PriorityAsk(duelhook::Window w, const Node& n, const std::vector<Cand>& cands, int asked, const AskDecor* decor)
 {
     HumanAsk a;
     a.type = "duel_priority";
     const std::string wn = duelhook::WindowName(w);
     a.prompt = n.pend.kind != Pending::Kind::None ? std::string("Choose (") + wn + ")"
                                                   : std::string("You have priority (") + wn + "). Respond?";
+    if (decor != nullptr && !decor->prompt.empty()) { a.prompt = decor->prompt; }
     for (std::size_t k = 0; k < cands.size(); ++k)
     {
         std::string l = cands[k].label;
@@ -827,17 +829,115 @@ HumanAsk PriorityAsk(duelhook::Window w, const Node& n, const std::vector<Cand>&
     for (auto it = n.st.objs.rbegin(); it != n.st.objs.rend(); ++it)
     {
         if (it->gone) { continue; }
+        // W3-R9: object 0 of a step window is no object (nothing was cast); a countered object 0 has left the stack.
+        if (it->ordinal == 0 && decor != nullptr && (!decor->obj0_present || n.fin.countered)) { continue; }
         nlohmann::json o;
         o["ord"] = it->ordinal;
         o["mine"] = it->ctrl == asked;
-        o["name"] = it->opt != nullptr ? it->opt->label : std::string("(the window's object)");
-        o["num"] = it->opt != nullptr ? (it->opt->card_number != 0 ? it->opt->card_number : it->opt->spell_number) : 0;
+        if (it->opt != nullptr)
+        {
+            o["name"] = it->opt->label;
+            o["num"] = it->opt->card_number != 0 ? it->opt->card_number : it->opt->spell_number;
+        }
+        else
+        {
+            o["name"] = (decor != nullptr && !decor->obj0_name.empty()) ? decor->obj0_name
+                                                                         : std::string("(the window's object)");
+            o["num"] = decor != nullptr ? decor->obj0_num : 0;
+        }
         o["target"] = it->target;
         st.push_back(std::move(o));
     }
     a.extra_json = std::string("\"window\": ") + nlohmann::json(wn).dump() + ", \"level\": " + std::to_string(n.acts)
                  + ", \"stack\": " + st.dump();
+    if (n.pend.kind == Pending::Kind::Res && n.pend.rc != nullptr && n.pend.rc_at < n.pend.rc->size())
+    { a.extra_json += ", \"choice\": " + nlohmann::json((*n.pend.rc)[n.pend.rc_at].what).dump(); }
+    if (decor != nullptr)
+    {
+        if (!decor->extra_json.empty()) { a.extra_json += ", " + decor->extra_json; }
+        a.active = decor->active;
+    }
     return a;
+}
+
+// ---- W3-R9: A HUMAN DECIDER ---------------------------------------------------------------------------------------------
+const char* AskTypeAt(const Node& n)
+{
+    switch (n.pend.kind)
+    {
+        case Pending::Kind::Res:
+            if (n.pend.rc != nullptr && n.pend.rc_at < n.pend.rc->size() && (*n.pend.rc)[n.pend.rc_at].ask_type != nullptr)
+            { return (*n.pend.rc)[n.pend.rc_at].ask_type; }
+            return "duel_res_choice";
+        case Pending::Kind::Follow: return "duel_follow_up";
+        default: return "duel_priority";
+    }
+}
+
+int AskHumanAt(Exchange& ex, HumanSide& h, duelhook::Window w, const GameState& x, const GameState* y, const Node& n,
+               const std::vector<Cand>& cands, int asked, const AskDecor& decor)
+{
+    if (cands.size() <= 1) { return 0; }   // the auto-pass: nothing but pass is legal
+    auto ask = [&h](HumanAsk a, int nopts)
+    {
+        const int k = h.Ask(a);
+        return k < 0 ? 0 : (k >= nopts ? nopts - 1 : k);
+    };
+    if (n.pend.kind != Pending::Kind::None)
+    {
+        HumanAsk a = PriorityAsk(w, n, cands, asked, &decor);
+        a.type = AskTypeAt(n);
+        return ask(std::move(a), static_cast<int>(cands.size()));
+    }
+    // A PRIORITY node: pass + the acts; the flattened choice candidates (act < 0, choice > 0) wait for the pass.
+    std::vector<int> idx;
+    std::vector<Cand> first;
+    bool flat = false;
+    for (std::size_t k = 0; k < cands.size(); ++k)
+    {
+        if (k == 0 || cands[k].act >= 0)
+        {
+            idx.push_back(static_cast<int>(k));
+            first.push_back(cands[k]);
+            if (k == 0) { first.back().label = "Pass"; first.back().choice = -1; }
+        }
+        else { flat = true; }
+    }
+    if (first.size() > 1)
+    {
+        const int pick = ask(PriorityAsk(w, n, first, asked, &decor), static_cast<int>(first.size()));
+        if (pick > 0) { return idx[static_cast<std::size_t>(pick)]; }
+    }
+    if (!flat) { return 0; }
+    // The human passed: the choice node the pass leads to (its own, by the flattening rule), asked as itself.
+    GameState px = x;
+    std::unique_ptr<GameState> py;
+    if (y != nullptr) { py = std::make_unique<GameState>(*y); }
+    Node pn = n;
+    {
+        RevealLogPause pause;   // a look-ahead copy: never the real game's events
+        Cand pass;              // act -1, choice -1: the pass alone (Apply leaves the choice node open)
+        ex.Apply(px, py.get(), pn, pass);
+    }
+    if (pn.pend.kind == Pending::Kind::None || pn.leaf) { return 0; }
+    const std::vector<Cand> cc = ex.Cands(px, py.get(), pn);
+    if (cc.size() <= 1) { return 0; }
+    HumanAsk b = PriorityAsk(w, pn, cc, asked, &decor);
+    b.type = AskTypeAt(pn);
+    {
+        // The choice's own prompt (the root's "Respond at ...?" no longer applies once the human passed).
+        const std::string what = pn.pend.kind == Pending::Kind::Res && pn.pend.rc != nullptr && pn.pend.rc_at < pn.pend.rc->size()
+                               ? (*pn.pend.rc)[pn.pend.rc_at].what : std::string();
+        b.prompt = what.empty() ? std::string("Choose (") + duelhook::WindowName(w) + ")"
+                                : what + " (" + duelhook::WindowName(w) + "): which?";
+    }
+    const int i = ask(std::move(b), static_cast<int>(cc.size()));
+    if (i <= 0) { return 0; }
+    for (std::size_t k = 0; k < cands.size(); ++k)
+    {
+        if (cands[k].act < 0 && cands[k].choice == i) { return static_cast<int>(k); }
+    }
+    return 0;
 }
 
 int Exchange::CountRec(const GameState& x, const GameState* y, const Node& n, std::vector<std::uint64_t>* seen)
@@ -870,7 +970,7 @@ int Exchange::CountRec(const GameState& x, const GameState* y, const Node& n, st
 
 int Exchange::CountLeaves(const GameState& x, const GameState* y, const Node& n)
 {
-    // Cap 2 (a window with a human side until R9, the counter step, the active put): every leaf, the one-level window's
+    // Cap 2 (the Force of Vigor counter step and the active put, R5-FOV): every leaf, the one-level window's
     // price. Uncapped: distinct leaves after transposition (3.6 "two passes per decision").
     if (lim_.IsCap2()) { return CountRec(x, y, n, nullptr); }
     std::vector<std::uint64_t> seen;

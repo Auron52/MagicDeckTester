@@ -268,11 +268,13 @@ TEST_CASE("Duel human side over the split: same questions, same public opponent,
                 CHECK(r2.round == r1.round);
                 CHECK(r2.a_life == r1.a_life);
                 CHECK(r2.b_life == r1.b_life);
-                for (const std::string& t : h2.asked) { answers += t == "duel_answer"; }
+                // W3-R9: the response exchange asks duel_priority (and its choice prompts) at every human node; the
+                // Force of Vigor counter step (cap 2, R5-FOV) still asks duel_answer.
+                for (const std::string& t : h2.asked) { answers += t == "duel_answer" || t == "duel_priority"; }
             }
         }
     }
-    MESSAGE("duel_answer asks over the split: " << answers);
+    MESSAGE("duel_answer / duel_priority asks over the split: " << answers);
 }
 
 TEST_CASE("Duel human split mirror shows the opponent's Telepathy-revealed hand at bind")

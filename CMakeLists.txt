@@ -487,6 +487,7 @@ add_executable(mtg-test
     test/unit/test_duel_census.cpp
     test/unit/test_w3_r3.cpp
     test/unit/test_w3_r45.cpp
+    test/unit/test_w3_r9.cpp
     test/unit/test_duel_sweep_s2.cpp
     test/unit/test_dup_action_fold.cpp
     test/unit/test_kitty_discard.cpp

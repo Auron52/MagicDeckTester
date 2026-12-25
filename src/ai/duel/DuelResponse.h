@@ -86,6 +86,9 @@ struct ResChoice
     std::function<void(GameState& owner, int i)> apply_owner;
     std::function<bool(int i)> stops_counter;
     std::function<std::string(int i)> describe;
+    // W3-R9: the viewer prompt type when a HUMAN decides this choice (a string literal: "duel_tax_pay", "fof_separate",
+    // "fof_pile", ...). Null = the exchange's default (DuelExchange.h AskTypeAt: "duel_res_choice").
+    const char* ask_type = nullptr;
 };
 
 struct Option

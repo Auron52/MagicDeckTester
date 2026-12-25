@@ -72,9 +72,9 @@ inline OptPtr Ref(const Option& o) { return OptPtr(std::shared_ptr<void>(), &o);
 // ---- THE LIMITS ------------------------------------------------------------------------------------------------------
 // `cap` is a constructor argument of the exchange, used by the gate and the units (3.10). It is NOT a manifest key or a
 // lever. W3-R45 / R5: play is uncapped for engine sides, with depth waves (SetMaxActs, a price inert at unlimited budget).
-// Cap2 remains ONLY for a window with a HUMAN side, whose deeper nodes have no prompt until R9 wires duel_priority
-// (tools/play/DECISIONS.md, the R3 deferral) -- a stated deferral, deleted with R9; the cap-2 identity leftovers (the
-// one-level window's dummy pass row, its "answer only when it beats that row's worst score") are deleted.
+// W3-R9: uncapped for a window with a HUMAN side too (every human node is asked: AskHumanAt). Cap2 remains only where
+// the real application plays one answer (the Force of Vigor counter step, R5-FOV; the active side's after-blockers put),
+// both named deferrals in DuelRunner.cpp; the cap-2 identity leftovers are deleted.
 struct Limits
 {
     int max_acts = 2;            // acts per exchange
@@ -323,9 +323,41 @@ int AdmitWaves(Exchange& ex, const GameState& x, const GameState* y, const Node&
 // the human's pick is a Cands index, as the search's is). The frame's extra keys: "window", "level" (acts so far) and
 // "stack" -- the live objects TOP FIRST, each { "ord", "mine" (controlled by the asked player), "name", "num" (its card
 // number in its controller's state, 0 = none), "target" (a counter's target ordinal, -1 = none) } -- PUBLIC information
-// only, and no `active` state, so the Ask crosses the split as the existing duel_answer does (RemoteHuman). Not asked by
-// any play path yet: R5 keeps every human side at cap 2 (DECISIONS.md, the R3 deferral); R9 wires it, with the viewer.
-HumanAsk PriorityAsk(duelhook::Window w, const Node& n, const std::vector<Cand>& cands, int asked);
+// only, and no `active` state, so the Ask crosses the split as the existing duel_answer does (RemoteHuman).
+// W3-R9: asked by GenericWindowY through AskHumanAt below. `decor` (optional) names object 0 (the window's spell or
+// trigger: its name and frame number; absent in a step window, which has no object), sets the prompt, adds frame keys
+// ("choice": what a choice node decides) and the state the frame shows (a human RESPONDER's asks carry the active side's
+// live state, as duel_window did; a human ACTIVE side's never do, so they cross the split).
+struct AskDecor
+{
+    const GameState* active = nullptr;   // HumanAsk::active (null: the asked side's own state)
+    bool obj0_present = true;            // object 0 is a real object (false: a step window -- left out of "stack")
+    std::string obj0_name;               // its name ("" = "(the window's object)", the R4 default)
+    int obj0_num = 0;                    // its number as the frame names it (0 = none)
+    std::string prompt;                  // overrides the default prompt when non-empty
+    std::string extra_json;              // more frame keys ("\"k\": v" pairs), appended
+};
+HumanAsk PriorityAsk(duelhook::Window w, const Node& n, const std::vector<Cand>& cands, int asked,
+                     const AskDecor* decor = nullptr);
+
+// ---- W3-R9: A HUMAN DECIDER IN THE EXCHANGE (duel-control-response-architecture.md section 10) ------------------------
+// The prompt type of the decision at `n` for a human (string literals only: HumanAsk::type is a const char*):
+//   a priority node                      -> "duel_priority"
+//   a resolution choice (Pending::Res)   -> its ResChoice::ask_type, else "duel_tax_pay" for the synthesized legacy tax
+//                                           payment, else "duel_res_choice"
+//   a follow-up choice (Pending::Follow) -> "duel_follow_up" (Gearhulk's trigger target / free recast, Snapcaster's
+//                                           graveyard target, a Chain Lightning copy-back: the candidates + "decline")
+const char* AskTypeAt(const Node& n);
+// ONE REAL DECISION of a HUMAN decider (`asked`: 0 = X, 1 = Y) at `n`, where `cands` = ex.Cands(x, y, n) on the real
+// path's states. Never asked with fewer than two candidates (the auto-pass: pass is the only legal action; returns 0).
+// At a CHOICE node: one prompt of AskTypeAt(n), the node's candidates in order. At a PRIORITY node: duel_priority with
+// pass + the human's acts only; a FLATTENED resolution choice (the pass leads straight to the human's own choice node --
+// the tax payment after its pass, a copy-back) is asked as a SECOND prompt of that node's own type after the human
+// passes, so the human sees "pass" and then "do not pay / pay {N}", in rules order; the answer is mapped back to the
+// flattened candidate's index in `cands` (the search's numbering). Returns an index into `cands`. The human's menu is
+// never pruned (the Space builds it with ExchangeCtx / MenuCtx::human).
+int AskHumanAt(Exchange& ex, HumanSide& h, duelhook::Window w, const GameState& x, const GameState* y, const Node& n,
+               const std::vector<Cand>& cands, int asked, const AskDecor& decor);
 
 // ---- INVARIANTS -----------------------------------------------------------------------------------------------------
 // The `casting` zones of both states are empty (3.1: asserted at every leaf and after every real exchange). Returns
