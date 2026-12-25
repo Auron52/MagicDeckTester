@@ -742,7 +742,8 @@ static_assert(sizeof(Player) == 224,
 // it moved by 8 -- the integrator measures and updates it.
 // +24 bytes and any alignment (2026-12-24, control P5): GameState::flashback_grants, Snapcaster Mage's per-copy
 // flashback grants. Cleared at every cleanup (and SimulateEndAndStartNextTurn), so EMPTY at every clean boundary
-// Build() is called at: nothing to fold. (BuildSimKey folds live grants mid-turn.) P5 INTEGRATOR: set the measured size.
+// Build() is called at: nothing to fold. (BuildSimKey folds live grants mid-turn.) Placed after an int, so exactly +24
+// (1896 -> 1920) on MSVC and GCC alike.
 // PREMERGE: measure at first compile (W1-2 1920, W1-3 alone 1912, P11 alone 1904, P3 alone 1896, P5 alone 1920 -- each off 1896; larger kept)
 static_assert(sizeof(GameState) == 1920,   // control-injection lock bytes (Zombies marker and deck constants before)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
