@@ -17,6 +17,7 @@
 #include "duel/DuelHold.h"
 
 #include <algorithm>
+#include <memory>
 #include <string>
 #include <vector>
 
