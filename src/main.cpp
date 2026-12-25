@@ -732,6 +732,7 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
         // copy. Annotated only when set (every other deck reads byte-identically), and the top Forest
         // and a hand Forest are never menu twins.
         if (plan.land_from_top) { os << " (from library top)"; }
+        if (plan.land_from_gy)  { os << " (from graveyard)"; }   // P6: Crucible of Worlds
         os << "; ";
     }
     else if (plan.land_decided)                           { os << "land=none; "; }
@@ -2036,6 +2037,17 @@ static void WriteBoardContext(std::ostream& os, const GameState& s, int reveal_c
            << ", \"playable_spell\": " << (PlayableTopMerfolkNumber(s) != 0 ? "true" : "false")
            << ", \"private\": " << (LibraryTopVisible(s) ? "false" : "true") << "}";
     }
+    // P6: THE PLAYABLE GRAVEYARD LANDS (Crucible of Worlds / Icetill Explorer: "You may play lands from your
+    // graveyard"), emitted ONLY while a play-from-graveyard permanent is ours -- so every other deck's state JSON is
+    // byte-identical. One entry per distinct name (copies are interchangeable; the engine takes the copy
+    // PlayableGraveyardLandIndex names). The GUI queues a click on one as `landgy=<name>`; whether a drop is left is
+    // land_drops_left, as for a hand land. The graveyard itself is public and already in the state.
+    if (GyLandPlayStaticSource(s) != nullptr)
+    {
+        std::vector<std::string> gyl;
+        for (const InternedName& nm : PlayableGraveyardLandNames(s)) { gyl.push_back(nm.str()); }
+        os << ", \"playable_graveyard_lands\": "; JsonNameArray(os, gyl);
+    }
     // Land drops still available this turn (1 normally; more after a Scale the Heights / Explore
     // grants one). A committed segment carries at most ONE land -- Plan::land_to_play is a single
     // land by construction -- so the viewer needs this to tell "you're changing your mind about
@@ -2573,7 +2585,8 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
             std::string key = plans[i].land_to_play + "|" + plans[i].land_face + "|"
                             + std::to_string(plans[i].rad_mode)
                             + (plans[i].land_slot != 0 ? "@at" + std::to_string(plans[i].land_slot) : "")
-                            + (plans[i].land_from_top ? "@top" : "") + "#";
+                            + (plans[i].land_from_top ? "@top" : "")
+                            + (plans[i].land_from_gy ? "@gy" : "") + "#";   // P6
             for (const Action& a : plans[i].actions)
             {
                 if (a.kind == Action::Kind::ActivatePod)
@@ -2710,6 +2723,7 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
             auto twin_key = [](const TurnSolver::Plan& p) {
                 return p.land_to_play + "|" + p.fetch_target + "|" + p.land_face + "|"
                      + std::to_string(static_cast<int>(p.land_slot)) + (p.land_from_top ? "T|" : "|")
+                     + (p.land_from_gy ? "G|" : "")   // P6
                      + std::to_string(p.actions.size());
             };
             // (1) LAND-SEARCH PIN TWINS (item 3: every sweep agent saw "hold, then crack this main + cast X" once
@@ -2904,7 +2918,8 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
             // different lines too.
             std::string k = p.land_to_play + "|" + p.land_face
                           + (p.land_slot != 0 ? "@at" + std::to_string(p.land_slot) : "")
-                          + (p.land_from_top ? "@top" : "") + "#";
+                          + (p.land_from_top ? "@top" : "")
+                          + (p.land_from_gy ? "@gy" : "") + "#";   // P6
             for (const Action& a : p.actions) { k += payload_key(a); k += ';'; }
             return k;
         };
@@ -2993,7 +3008,8 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
             if (hide_bundle[i] || taken[i]) { continue; }
             std::string key = plans[i].land_to_play + "|" + plans[i].land_face
                             + (plans[i].land_slot != 0 ? "@at" + std::to_string(plans[i].land_slot) : "")
-                            + (plans[i].land_from_top ? "@top" : "") + "#";
+                            + (plans[i].land_from_top ? "@top" : "")
+                            + (plans[i].land_from_gy ? "@gy" : "") + "#";   // P6
             std::vector<std::string> nm;
             nm.reserve(plans[i].actions.size());
             for (const Action& a : plans[i].actions) { nm.push_back(a.card_name); }
@@ -3134,6 +3150,8 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
         // The land's SOURCE (Plan::land_from_top, Courser of Kruphix): emitted only when set, so every
         // other plan serialises byte-identically. The GUI encodes a top land it queued as `landtop=`.
         if (p.land_from_top) { os << ", \"land_from_top\": true"; }
+        // P6: ...and the graveyard source (Crucible of Worlds); the GUI encodes it as `landgy=`.
+        if (p.land_from_gy)  { os << ", \"land_from_gy\": true"; }
         // Casts this plan DECLARES but cannot make in its own cast order. Emitted only when
         // non-empty, so summaries and every other plan serialise byte-identically -- which is
         // deliberate: the alternative (deleting these plans) was measured to move Dragonstorm's GT
@@ -6583,6 +6601,7 @@ static void WriteLandEntryDecisionJson(std::ostream& os, const GameState& s, con
 // Parse a --validate-line spec into a LineSpec. Tokens are ';'-separated; each is
 // "land=<name>", "landafter=<name>" (the land played AFTER the casts -- Plan::land_slot -1),
 // "landtop=<name>" (the land is the library TOP -- Plan::land_from_top, Courser of Kruphix),
+// "landgy=<name>" (P6: the land is a GRAVEYARD land -- Plan::land_from_gy, Crucible of Worlds),
 // "landat=all" | "landat=<k>" (POSITION modifier for the line's land, hand or top: after all the
 // casts, or right after the line's k-th cast -- Plan::land_slot),
 // "cast=<name>", "act=<board source name>" (a cast= that must be an ACTIVATION), "vial=<name>", "retrace=<name>", "landsedge=<n>",
@@ -6620,6 +6639,9 @@ static TurnSolver::LineSpec ParseLineSpec(const std::string& spec)
         // "landtop=<name>": the land is the library TOP (Plan::land_from_top, Courser of Kruphix).
         // `land=` / `landafter=` keep meaning a HAND copy, so every saved reference replays unchanged.
         else if (key == "landtop")   { ls.has_land = true; ls.land = val; ls.land_from_top = true; }
+        // P6: "landgy=<name>": the land is a GRAVEYARD land (Plan::land_from_gy, Crucible of Worlds / Icetill
+        // Explorer); composes with landat= exactly like landtop=.
+        else if (key == "landgy")    { ls.has_land = true; ls.land = val; ls.land_from_gy = true; }
         // "landat=all" / "landat=<k>": POSITION modifier for whichever land token the line carries --
         // after all the casts, or right after the line's k-th cast (click order; CheckLine maps k onto
         // Plan::land_slot's watcher count). `landtop=<name>;landat=all` is a top land after the casts
