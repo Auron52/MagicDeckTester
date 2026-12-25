@@ -38,3 +38,14 @@ the Deathless, with Panglacial Wurms cast from the library during a search. The 
 ## State
 
 See the end of this file for what was built and tested.
+
+## Checkpoint 2026-12-25 05:00 UTC (parent session)
+
+- Branch `panglacial-wurm` holds everything (the sibling branch `panglacial-analysis` is an ancestor's line; do not use it). Last green commit b094204c1: 166/166 unit cases, 35/35 scenarios, 2,910 games of 13 other decks unchanged.
+- First look (no profile): d3 b10 5.775, 158 CPU-s a game; d5 b20 5.875, 177 CPU-s a game (40 games each). Suite limit is 3x Hinata, about 160. 80-90% of the work is mulligan bottoming (`logs/panglacial/perf-diagnosis.md`).
+- WIP 3ae4d8749: four speed fixes, NOT compiled. Build queued on the heavy lock (`logs/panglacial/perf_build.sh`); read `perf-handoff.md`. A soundness review is being written to `review-perf.md`.
+- Next: build green; paired 80-game units comparison, slower games replayed at bigger budgets; apply the review; split into one commit per fix; rebase onto origin; then the opponent's-turn window (`logs/panglacial/bank2.py`, with review-B findings 3 to 5) as its own commit; analyze-deck Stages 3 to 6 (coverage, profile, cost gate, three tiers, harnesses, play sweep, `verify_deck.py`).
+- Handoffs: `logs/panglacial/{impl-A,impl-B,integrator,perf}-handoff.md` (impl-A in the `panglacial` worktree).
+
+USER questions open: cast order (default Exploration, Burgeoning, Wake, Cultivate, Reach, Wurm from hand, Debt; Debt first when lethal); fetch / Verge targets guaranteeing one white and one black source (default: missing colours, then duals); fetch hold across turns (`MTG_PANGLACIAL_CARRY_FETCH`, off; to be measured); a much lighter bottoming search until the keep table exists (only if the sound fixes do not reach the limit; not used).
+USER instruction: started 2026-12-24 ~23:25 UTC to use inference budget over the following 7 hours.
