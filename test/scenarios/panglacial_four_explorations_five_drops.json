@@ -1,0 +1,51 @@
+{
+  "_comment": "Five land drops. Cultivate (the three Forests) puts a Forest onto the battlefield tapped and the only second Swamp into hand; all five hand lands are then played and Debt for X = 1 is exactly 2. Checks that the continuation passes cover four Explorations plus a search.",
+  "deck": "decks/Panglacial Ramp/Panglacial Ramp.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "resume_at": "main1",
+  "library_filler": "Farewell",
+  "library_size": 30,
+  "turn": 6,
+  "opponent_life": 2,
+  "lands_played_this_turn": 0,
+  "battlefield": [
+    {
+      "name": "Exploration"
+    },
+    {
+      "name": "Exploration"
+    },
+    {
+      "name": "Exploration"
+    },
+    {
+      "name": "Exploration"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    }
+  ],
+  "hand": [
+    "Swamp",
+    "Plains",
+    "Plains",
+    "Forest",
+    "Cultivate",
+    "Debt to the Deathless"
+  ],
+  "library": [
+    "Swamp",
+    "Forest"
+  ],
+  "depth": 2,
+  "budget_ms": 0,
+  "max_turns": 6,
+  "expect_win_turn": 6
+}

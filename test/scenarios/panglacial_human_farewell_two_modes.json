@@ -1,0 +1,60 @@
+{
+  "_comment": "Human play offers every set of Farewell's modes, though the AI never casts it. Creatures and enchantments: both sides' creatures and our Wake leave.",
+  "deck": "decks/Panglacial Ramp/Panglacial Ramp.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "resume_at": "main1",
+  "library_filler": "Forest",
+  "library_size": 30,
+  "env": {
+    "MTG_HUMAN_PLAY": "1"
+  },
+  "turn": 6,
+  "opponent_life": 20,
+  "lands_played_this_turn": 1,
+  "battlefield": [
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Llanowar Elves",
+      "controller": 1
+    },
+    {
+      "name": "Burgeoning"
+    }
+  ],
+  "hand": [
+    "Farewell"
+  ],
+  "depth": 1,
+  "budget_ms": 50,
+  "max_turns": 6,
+  "human_lines": [
+    "cast=Farewell"
+  ],
+  "human_variants": [
+    "creatures, enchantments"
+  ],
+  "expect_human_summary_contains": "exile all creatures, enchantments",
+  "expect_history_contains": [
+    "Farewell: exile all creatures, enchantments (2 permanent(s)"
+  ],
+  "expect_dropped": [],
+  "expect_no_win": true
+}
