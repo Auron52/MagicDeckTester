@@ -27,7 +27,9 @@ namespace duel::wire
 // W3-LDF: 2 = the zone view (PublicView "zones" / "emblems", Given "graveyard" / "emblems", ExportSeat "zone_hand", the
 // `view` reply's "real_hand") and the messages Discard, DiscardOwner, RevealHand, GraveExile, Emblem. A version-1 peer
 // cannot name the new kinds (ProtocolGap: the duel fails closed).
-inline constexpr int kVersion = 2;
+// W3-MODAL: 3 = the control change MsgKind::Steal (C8) and Given "stolen". A version-2 peer cannot name Steal
+// (ProtocolGap, the duel fails closed). W3 pre-merge order: LDF 2, MODAL 3, R45 4.
+inline constexpr int kVersion = 3;
 using json = nlohmann::json;
 
 // A name (or shape) this receiver cannot represent: the duel is marked PROTOCOL-GAP, never silently defaulted.

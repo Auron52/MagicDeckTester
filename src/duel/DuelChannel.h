@@ -31,6 +31,11 @@ constexpr int kProjBase = 700000;
 inline bool IsProjection(int number) { return number >= kProjBase; }
 static_assert(kProjBase == GameState::kDuelProjectionBase, "the duel projection base lives in GameState.h too");
 inline int OwnerNumber(int proj_number) { return proj_number - kProjBase; }
+// W3-MODAL (C8): a card number in the OTHER side's numbering. A projection (kProjBase + n) is the other side's own n; an
+// own number n is kProjBase + n there. With a control change a side's battlefield can hold the other side's card (a
+// stolen permanent: projection number, controller 0) and the other side's view then shows it under the owner's own
+// number. For every number of a duel without a steal this equals OwnerNumber / kProjBase + n as before.
+inline int CrossNumber(int n) { return n >= kProjBase ? n - kProjBase : kProjBase + n; }
 
 // One public permanent of a side, already baked into the Card it projects as (see Snapshot).
 struct PubPerm
@@ -84,6 +89,9 @@ struct Given
     // W3-LDF review: the zone-view hand as projected (numbers). DiffZones names a card of it that left for a public
     // zone without a recorded real-hand op (LDF-HAND-UNSCOPED: a hand effect resolved outside RealHandScope).
     std::vector<int> zone_hand;
+    // W3-MODAL (C8): the permanents of the OTHER side's that this side CONTROLS at the projection (a steal: projection
+    // number, controller 0 here). Diff reports each one that left since, so the owner gets its card where it went.
+    std::vector<int> stolen;
 };
 
 // What a side's effects may do to the other across the channel (spec arm A = Damage: life only).
@@ -159,7 +167,17 @@ enum class MsgKind : std::uint8_t { Life, Poison, Destroy, Exile, Bounce, Tap, G
                                     // the owner discards `amount` cards of ITS OWN choice (Syphon Mind); the owner's hand was
                                     // revealed (its cards are seen: m_public_known); the owner's graveyard card `number` was
                                     // exiled (Tormod's Crypt, Farewell); the owner got emblem `name` x `amount`.
-                                    Discard, DiscardOwner, RevealHand, GraveExile, Emblem };
+                                    Discard, DiscardOwner, RevealHand, GraveExile, Emblem,
+                                    // W3-MODAL (C8, wire version 3): a CONTROL CHANGE across the channel. `number` = the
+                                    // OWNER's card number (owner's numbering); `amount` = the direction:
+                                    //   0 = the SENDER (the taker) took control of the receiver's permanent `number` (the
+                                    //       receiver, its owner, lends it: duel_lent, no leave event -- CR 108.4 / 613.1b, a
+                                    //       control change is not a zone change -- and replies Steal 1 with the real card);
+                                    //   1 = the RECEIVER (the taker) controls the sender's permanent `number`: `gift` is the
+                                    //       real permanent as it stands in the owner's state (a responder's steal of the
+                                    //       active side's permanent; or the owner's reply to a Steal 0, which makes the
+                                    //       taker's def-absent projection the real, def-present card).
+                                    Steal };
 struct Msg
 {
     MsgKind kind = MsgKind::Life;

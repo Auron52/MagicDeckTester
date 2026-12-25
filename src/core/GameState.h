@@ -906,6 +906,13 @@ struct GameState
     // library for a basic land card, put it onto the battlefield tapped, then shuffle" the OWNER performs in its state.
     enum class DuelLeave : std::uint8_t { Sacrifice = 1, Sba = 2, Exile = 3, Bounce = 4, DestroyedSearchBasic = 5 };
     std::vector<std::pair<int, DuelLeave>> duel_leaves;
+    // W3-MODAL (C8, duel only): this side's OWN permanents the other side controls (a steal: Archmage's Charm, Kiora,
+    // Captivating Vampire, Bolas). Held here, off the battlefield, with no leave event (a control change is not a zone
+    // change); the other side's state holds the real permanent (projection number, controller 0) and its view shows it
+    // back here as an opposing projection under this side's own number. When it leaves there, the other side's leave
+    // message returns the card to its owner's zone (DuelChannel Apply). EMPTY in every goldfish, control and search
+    // state, and in every duel without a steal. Not folded into dominance: the duel driver's bookkeeping.
+    std::vector<Permanent> duel_lent;
     void NoteDuelLeave(int number, DuelLeave why)
     { if (number >= kDuelProjectionBase) { duel_leaves.emplace_back(number, why); } }
     // The latest recorded cause for `number` (0 = none recorded).
