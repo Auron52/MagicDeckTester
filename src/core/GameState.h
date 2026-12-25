@@ -2324,6 +2324,16 @@ struct GameState
     // Both are FUTURE-DETERMINING and folded value-gated into the dominance key and the sim keys.
     int                      scripted_attack_land_search = -1;
     int                      scripted_upkeep_land_search = -1;
+    // P27: CONFUSION IN THE RANKS' SEARCHED EXCHANGE TARGETS (SpellEffects.h, "THE CONTROL EXCHANGE CORE"). Armed by
+    // BOTH worlds' cast paths from Action::exchange_pin (CastRiders; ArmExchangePins): the per-copy number of the
+    // ENTRANT whose exchange triggers read the pins, and the target each successive trigger of that entry takes (the
+    // opposing permanent's m_number; 0 = an unpinned slot -> DecisionProvider::ExchangeTargetPick). KEYED ON THE
+    // ENTRANT, so a nested entry inside its cascade (a token, a Myr) can never consume them; cleared by the entrant's
+    // exchange batch (FireExchangeWatchers), so they never outlive the entry. Both 0 in every game without an
+    // exchange watcher. FUTURE-DETERMINING while set: folded value-gated (nonzero) into the dominance key and the sim
+    // keys. INTEGRATOR: +20 bytes here -- confirm sizeof(GameState) at the first compile (Dominance.h).
+    std::int32_t                scripted_exchange_entrant = 0;
+    std::array<std::int32_t, 4> scripted_exchange_targets{};
     // ...and the IN-COMBAT KHALNI CRACK (Plan::combat_crack_choice; core/LandSearch.h
     // FireCombatLandSearchCracks): a BITMASK over the Expeditions eligible at the crack point (quest
     // counters at the activation's count, battlefield order) to crack after Primeval Titan's attack
@@ -2568,6 +2578,10 @@ struct GameState
     static constexpr std::uint8_t kCtlLayerArtifact     = 4;    // Mycosynth Lattice, Liquimetal Coating / Torque, Karn +1
     static constexpr std::uint8_t kCtlLayerLandTypes    = 8;    // Urborg / Yavimaya
     static constexpr std::uint8_t kCtlLayerAnyColor     = 16;   // Mycosynth Lattice's spend-as-any-colour / colourless
+    // P27: an ANY-SIDE exchange watcher (CardParams::enters_exchange_control_shared_type, Confusion in the Ranks) can
+    // appear. Not a layer, but the same per-game stamp (CtlLayerBits): a clear bit PROVES FireExchangeWatchers finds
+    // nothing, so every deck without the card pays one bit test at each enter route.
+    static constexpr std::uint8_t kCtlExchangeWatcher   = 32;
     // P16 ACTIVATION PROHIBITIONS (control decks; SpellEffects.h ActivationBlocked, read at every activation site and
     // the mana chokepoints): which prohibition statics a game can meet, stamped from both lists (main + sideboard: a
     // Karn wish brings a sideboard Pithing Needle; the duel's other list through ArmCrossSide). Bits kActStatic*.

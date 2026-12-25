@@ -359,6 +359,54 @@ void DecisionProvider::RestrictSagaStealCandidates(const GameState& s, int contr
     cands.swap(kept);
 }
 
+// P27: Confusion in the Ranks' sound root fold (see the declaration). STRICT vanilla dominance only -- equal bodies stay,
+// because ExchangeOutcomeOffers folds identical outcomes itself and needs every member as a void filler. The list is in
+// ExchangeCandidates' order (creatures first, power desc, toughness desc), so the front is never dropped.
+void DecisionProvider::RestrictExchangeCandidates(const GameState& s, int chooser, int entrant_idx,
+                                                  std::vector<int>& cands) const
+{
+    (void)chooser; (void)entrant_idx;
+    if (cands.size() < 2 || HumanPlayActive() || DecisionUnpruned(UnprunedGate::Exchange)) { return; }
+    auto attached = [&](const Permanent& p)
+    {
+        for (const Permanent& q : s.battlefield)
+        { if (q.aura_attached_to == p.card.m_number || q.equipped_to == p.card.m_number) { return true; } }
+        return false;
+    };
+    std::vector<int> kept;
+    for (const int ci : cands)
+    {
+        const Permanent& b = s.battlefield[static_cast<std::size_t>(ci)];
+        bool drop = false;
+        if (ci != cands.front() && SagaStealVanilla(b) && !attached(b))
+        {
+            for (const int ai : cands)
+            {
+                if (ai == ci) { continue; }
+                const Permanent& a = s.battlefield[static_cast<std::size_t>(ai)];
+                if (!SagaStealVanilla(a) || attached(a)) { continue; }
+                const int ap = a.EffectivePower(), at = a.EffectiveToughness();
+                const int bp = b.EffectivePower(), bt = b.EffectiveToughness();
+                if (ap >= bp && at >= bt && (ap > bp || at > bt)) { drop = true; break; }
+            }
+        }
+        if (!drop) { kept.push_back(ci); }
+    }
+    cands.swap(kept);
+}
+int DecisionProvider::ExchangeTargetPick(const GameState& s, int chooser, int entrant_idx, const std::vector<int>& cands,
+                                         const std::vector<int>& chosen_numbers) const
+{
+    (void)chooser; (void)entrant_idx;
+    if (cands.empty()) { return -1; }
+    for (const int bi : cands)
+    {
+        const int n = s.battlefield[static_cast<std::size_t>(bi)].card.m_number;
+        if (std::find(chosen_numbers.begin(), chosen_numbers.end(), n) == chosen_numbers.end()) { return bi; }
+    }
+    return cands.front();
+}
+
 // Summon: Leviathan's draw turns open a full post-combat main (the class note). Pure state; read only through
 // ProviderSecondMainLive, which never fires on a deck that already plays a full second main.
 bool SeaCreaturesProvider::RestrictedSecondMainLive(const GameState& s) const
@@ -1453,6 +1501,7 @@ static const std::pair<const char*, UnprunedGate> kGateNames[] = {
     {"oborobounce", UnprunedGate::OboroBounce},
     {"hedronzerotrigger", UnprunedGate::HedronZeroTrigger},
     {"hedronunusedbits", UnprunedGate::HedronUnusedBits},
+    {"exchange",   UnprunedGate::Exchange},   // P27 Confusion in the Ranks
 };
 
 const char* GateName(UnprunedGate g)

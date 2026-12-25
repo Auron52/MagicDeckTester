@@ -4930,6 +4930,12 @@ struct CardParams
     // Chapter III (Kiora): "Gain control of target permanent an opponent controls. Untap it." Searched
     // target via the chapter-target rank pin (GameState::scripted_saga_target).
     bool                     saga_ch3_gain_control_opp_permanent = false;
+    // P27 (control batch 5): Confusion in the Ranks -- "Whenever an artifact, creature, or enchantment enters, its
+    // controller chooses target permanent another player controls that shares a card type with it. Exchange control of
+    // those permanents." An ANY-SIDE enter watcher, itself included, on EVERY enter route (FireExchangeWatchers); the
+    // ENTRANT's controller chooses (searched: Action::exchange_pin -> GameState::scripted_exchange_*); resolved by
+    // ExchangeControl (CR 701.12b void checks). Stamped per game as GameState::kCtlExchangeWatcher (CtlLayerBits).
+    bool                     enters_exchange_control_shared_type = false;
     // Summon: Leviathan II, III: "Until end of turn, whenever a Kraken, Leviathan, Merfolk, Octopus, or
     // Serpent attacks, draw a card." Bit n set = chapter n creates one until-end-of-turn INSTANCE
     // (GameState::eot_attack_draw_n). JSON: saga_eot_attack_draw_chapters, a list of chapter numbers.

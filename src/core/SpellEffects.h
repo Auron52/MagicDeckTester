@@ -1389,6 +1389,61 @@ inline void CreateTokens(GameState&, int, int, int, int, const std::vector<std::
 // already registered the same land's entry through EnterLand -- PerformGenesisWave's second pass --
 // so a land never fires landfall twice for one entry. See OnLandEntered's contract.
 inline void FireEtbWatchers(GameState&, int controller, int entered_index, bool fire_landfall = true);
+// ---- P27 (control batch 5): the exchange watcher's early pieces -- the stamp test, the by-number find, and the
+// universal cascade's guard, which FireEtbWatchers constructs. The core (ExchangeControl, FireExchangeWatchersFor) sits
+// beside GainControlOfPermanent below: see "THE CONTROL EXCHANGE CORE".
+inline bool ExchangeWatcherStamped(const GameState& s) { return (s.deck_ctl_layers & GameState::kCtlExchangeWatcher) != 0; }
+inline int ExchangeFindByNumber(const GameState& s, int number)
+{
+    if (number == 0) { return -1; }
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    { if (s.battlefield[static_cast<std::size_t>(i)].card.m_number == number) { return i; } }
+    return -1;
+}
+// The cascade guard's frames (FireEtbWatchers): one per entrant whose enter cascade is running, so the exchange batch
+// runs exactly once per entry -- at the END of its cascade by default, or earlier through FireExchangeWatchersNow
+// (W1-7's Genesis Chamber order pin), after which the guard finds the frame done.
+struct ExchangeCascadeFrame { int entrant = 0; bool done = false; };
+inline thread_local std::vector<ExchangeCascadeFrame> g_exchange_cascade;
+inline void FireExchangeWatchersFor(GameState& state, int entrant_number);   // defined with the core below
+// The universal cascade's guard: constructed at the top of FireEtbWatchers, runs the entrant's exchange batch as the
+// cascade ends (every return path), AFTER every other enter watcher -- so the "creature you control enters" watchers
+// see the entrant under the controller it entered under (their trigger condition is fixed at the event) -- unless it ran
+// already (FireExchangeWatchersNow). A LAND entrant is skipped here: OnLandEntered fires it (exactly once per land, on
+// every route, the landfall chokepoint contract). Unstamped -> one bit test, nothing armed.
+struct ExchangeAfterCascade
+{
+    GameState& s;
+    bool armed = false;
+    int number = 0;
+    ExchangeAfterCascade(GameState& st, int entered_index) : s(st)
+    {
+        if (!ExchangeWatcherStamped(st)) { return; }
+        if (entered_index < 0 || entered_index >= static_cast<int>(st.battlefield.size())) { return; }
+        number = st.battlefield[static_cast<std::size_t>(entered_index)].card.m_number;
+        if (number == 0) { return; }
+        armed = true;
+        g_exchange_cascade.push_back(ExchangeCascadeFrame{ number, false });
+    }
+    ~ExchangeAfterCascade()
+    {
+        if (!armed) { return; }
+        bool done = false;
+        for (std::size_t i = g_exchange_cascade.size(); i-- > 0;)
+        {
+            if (g_exchange_cascade[i].entrant != number) { continue; }
+            done = g_exchange_cascade[i].done;
+            g_exchange_cascade.erase(g_exchange_cascade.begin() + static_cast<std::ptrdiff_t>(i));
+            break;
+        }
+        if (done) { return; }
+        const int i = ExchangeFindByNumber(s, number);
+        if (i < 0 || s.battlefield[static_cast<std::size_t>(i)].card.IsLand()) { return; }
+        FireExchangeWatchersFor(s, number);
+    }
+    ExchangeAfterCascade(const ExchangeAfterCascade&)            = delete;
+    ExchangeAfterCascade& operator=(const ExchangeAfterCascade&) = delete;
+};
 // THE LANDFALL CHOKEPOINT (defined beside FireSnowEnterWatchers). Declared here so EnterLand and
 // LandPlay.cpp -- both far below / outside -- and FireEtbWatchers can all reach the one function.
 inline void OnLandEntered(GameState& state, int controller, int land_number,
@@ -1466,6 +1521,7 @@ inline std::uint8_t CtlLayerBits(const CardParams& q)
     { b |= GameState::kCtlLayerArtifact; }
     if (!q.all_lands_gain_basic_land_type.empty())      { b |= GameState::kCtlLayerLandTypes; }
     if (q.static_spend_mana_any_color || q.static_all_cards_colorless) { b |= GameState::kCtlLayerAnyColor; }
+    if (q.enters_exchange_control_shared_type) { b |= GameState::kCtlExchangeWatcher; }   // P27 (not a layer; same stamp)
     // P16: Karn, the Great Creator's +1 (ApplyMvAnimationUntilNextTurn: layer 4 Creature + 7b P/T = mana value) needs the
     // P15 refresh and its 7b ordering.
     for (const CardParams::LoyaltyAbilityParam& ab : q.loyalty_abilities)
@@ -16214,6 +16270,9 @@ inline int ApplyCounterHarvestAsEnters(GameState& state, int controller, int ent
 inline void FireEtbWatchers(GameState& state, int controller, int entered_index, bool fire_landfall)
 {
     if (entered_index < 0 || entered_index >= static_cast<int>(state.battlefield.size())) { return; }
+    // P27 (Confusion in the Ranks): the entrant's EXCHANGE triggers run as this cascade ends, on every return path, after
+    // every other enter watcher below (ExchangeAfterCascade; a land entrant is OnLandEntered's). Unstamped -> one bit test.
+    const ExchangeAfterCascade _p27_exchange(state, entered_index);
     if (duelcensus::On())   // WP-S0 census (logging only): the entrant's own enters trigger and its watchers
     {
         const Permanent& ce = state.battlefield[static_cast<std::size_t>(entered_index)];
@@ -29326,6 +29385,9 @@ inline void ReturnExiledUntilLeaves(GameState& state, const Card& left)
         p.owner_index      = owner;
         state.battlefield.push_back(p);
         FireCreatureEnterWatchers(state, owner, static_cast<int>(state.battlefield.size()) - 1);
+        // P27: the returning card is an entrant for Confusion in the Ranks too (this route runs no universal cascade).
+        // Stamp-gated inside: one bit test for every other deck.
+        FireExchangeWatchersFor(state, p.card.m_number);
     }
 }
 
@@ -69781,6 +69843,488 @@ inline void PerformSagaSteal(GameState& state, int controller, const CardDefinit
     }
     GainControlOfPermanent(state, ti, controller, /*untap=*/true, def.card.m_name.str());
 }
+
+// ==== P27: CONFUSION IN THE RANKS -- THE CONTROL EXCHANGE CORE (engine + goldfish half; control batch 5) =================
+// "Whenever an artifact, creature, or enchantment enters, its controller chooses target permanent another player controls
+// that shares a card type with it. Exchange control of those permanents." (CardParams::enters_exchange_control_shared_type)
+//
+// THE CONTRACT (README-C §2; rulings 2004-12-01 / 2004-10-04):
+//   * TRIGGER: any artifact, creature or enchantment entering on EITHER side, the watcher itself included (ruling: it
+//     triggers on itself). A land that IS an artifact as it enters (an artifact land; any land under Mycosynth Lattice)
+//     triggers too. One trigger per watcher, controlled by the WATCHER's controller (APNAP: the non-active player's
+//     triggers resolve first). Within one controller the exchange triggers differ only by target, and every target is
+//     a searched slot, so their relative order is an identity fold.
+//   * CHOOSER: the ENTRANT's controller chooses every target as the triggers are put on the stack (CR 603.3d: all of
+//     them UP FRONT, before any resolves). Legal targets: a permanent another player controls that shares a card type
+//     (artifact, creature, enchantment, land, planeswalker, battle, kindred) with the entrant -- ALL of the entrant's
+//     types, so an artifact land can take a land (ruling) -- and that an ability of the WATCHER's controller may target
+//     (SpellCanTargetPermanent: hexproof / shroud / protection, the Kiora III precedent). MANDATORY: with a legal target
+//     one must be chosen (ruling); with none the trigger is removed (CR 603.3d).
+//   * RESOLUTION (CR 608.2b re-check, then CR 701.12b): the target must still be a legal target -- on the battlefield,
+//     controlled by a player other than the entrant's CURRENT controller, sharing a card type, targetable -- and then
+//     ExchangeControl voids the exchange unless both are on the battlefield under different controllers. So after one
+//     exchange a second trigger naming a different opposing permanent is void (both now under one controller), and one
+//     naming the SAME permanent swaps it back (that permanent is again controlled by "another player"). The searched
+//     outcome fold (ExchangeOutcomeOffers) simulates exactly this rule.
+//   * NOT an entering: no ETB, no watcher, no untap, owners unchanged (a bounce goes to the OWNER's hand), attachments
+//     stay attached under their own controllers. Summoning sickness by control (CR 302.6) on both.
+//
+// SEARCHED, NEVER PICKED (CLAUDE.md, no greedy pick in the search window): a cast entrant's targets ride
+// Action::exchange_pin -> CastRiders -> GameState::scripted_exchange_* (ArmExchangePins, both worlds' cast paths), keyed
+// on the entrant's per-copy number. CollectActions marks a candidate cast with the sentinel "X?"; AppendSubdecisionAxes
+// replays each plan to that entry under the probe (g_exchange_probe) and clones it once per distinct OUTCOME the entry
+// can reach (ExchangeOutcomeOffers: which permanent ends up exchanged for the entrant, identity classes folded --
+// sound). An unpinned slot (beyond the horizon; every non-cast route) takes DecisionProvider::ExchangeTargetPick, the
+// playout policy. Human play: the board-click `target` prompt over the FULL legal list (g_play_loyalty_chooser).
+//
+// DUEL: inert until W3-CC. A duel side's state holds the other side's permanents as PROJECTIONS; an exchange with one
+// must cross the channel (W3-CC's ControlChange), so ExchangeCrossSideDeferred keeps every projection out of the legal
+// set and out of the watcher set, and logs the deferral. W3-CC replaces that one predicate and builds on ExchangeControl.
+//
+// OWED / DISCLOSED (see logs/control-decks/p27-handoff.md): the land-drop entrant's targets (Lattice, artifact lands) are
+// not yet a searched axis (no Action carries a land drop's pins; the unpinned slot takes the provider's pick); CR 506.4
+// removal from combat is not modelled (the engine keeps no per-permanent combat membership); the legend rule after an
+// exchange waits for the next entry-driven EnforceLegendRule; the explicit Genesis Chamber vs exchange trigger ORDER is
+// W1-7's (FireExchangeWatchersNow is its hook).
+
+
+// W3-CC SEAM: a permanent whose control cannot change inside THIS state (a duel projection of the other side's real
+// object). W3-CC replaces this predicate with the channel's ControlChange route; everything else stays.
+inline bool ExchangeCrossSideDeferred(const Permanent& p) { return IsDuelProjectionNumber(p.card.m_number); }
+
+inline bool ExchangeHasType(const Permanent& p, CardType t)
+{ return p.card.HasType(t) || (t == CardType::Creature && p.is_animated); }
+
+// "Shares a card type": the permanent types plus kindred (CR 205.2a). Read off the permanents' own Card copies, where
+// the type-changing statics write (Lattice's Artifact, Enchanted Evening's Enchantment; RefreshTypeStatics runs at every
+// battlefield-membership chokepoint), plus an animation flag.
+inline bool ExchangeSharesCardType(const Permanent& a, const Permanent& b)
+{
+    static constexpr CardType kTypes[] = { CardType::Artifact, CardType::Creature, CardType::Enchantment, CardType::Land,
+                                           CardType::Planeswalker, CardType::Battle, CardType::Kindred };
+    for (const CardType t : kTypes) { if (ExchangeHasType(a, t) && ExchangeHasType(b, t)) { return true; } }
+    return false;
+}
+
+// Does this entrant trigger "whenever an artifact, creature, or enchantment enters"? (An artifact land answers yes.)
+inline bool ExchangeEntrantTriggers(const Permanent& e)
+{
+    return e.card.HasType(CardType::Artifact) || e.card.HasType(CardType::Creature)
+        || e.card.HasType(CardType::Enchantment);
+}
+
+
+// THE PRIMITIVE (W3-CC builds the duel half on it). "Exchange control of A and B" by per-copy number, re-found here, never
+// a stale index. CR 701.12b: void (returns false, changes nothing) unless both are on the battlefield and under different
+// controllers. Otherwise the controllers swap indefinitely; both are summoning sick by control (CR 302.6,
+// gained_control_this_turn, cleared at the next untap in both worlds as for every steal); skip_next_untap is cleared (the
+// GainControlOfPermanent reason); nothing untaps; owner_index, attachments and counters are untouched; it is NOT an
+// entering (no ETB, no watcher). Battlefield order is unchanged, so no index held by a caller moves. A card-specific
+// targeting re-check (Confusion's shared type) is the CALLER's, so a later exchange card (Switcheroo, Shifting Loyalties)
+// reuses this unchanged. A cross-side pair (duel) is refused here and logged, until W3-CC.
+inline bool ExchangeControl(GameState& state, int a_number, int b_number, const std::string& src_name)
+{
+    const int ia = ExchangeFindByNumber(state, a_number);
+    const int ib = ExchangeFindByNumber(state, b_number);
+    const bool log = g_play_event_sink != nullptr && !g_tap_speculating;
+    if (ia < 0 || ib < 0 || ia == ib)
+    {
+        if (log) { EmitPlayEvent(state.turn_number, "trigger", src_name + ": the exchange does nothing (a permanent left the battlefield)"); }
+        return false;
+    }
+    Permanent& pa = state.battlefield[static_cast<std::size_t>(ia)];
+    Permanent& pb = state.battlefield[static_cast<std::size_t>(ib)];
+    if (pa.controller_index == pb.controller_index)
+    {
+        if (log) { EmitPlayEvent(state.turn_number, "trigger", src_name + ": the exchange does nothing (" + pa.card.m_name.str() + " and " + pb.card.m_name.str() + " have one controller)"); }
+        return false;
+    }
+    if (ExchangeCrossSideDeferred(pa) || ExchangeCrossSideDeferred(pb))
+    {
+        if (log) { EmitPlayEvent(state.turn_number, "trigger", src_name + ": exchange across the duel channel deferred (W3-CC)"); }
+        return false;
+    }
+    std::swap(pa.controller_index, pb.controller_index);
+    pa.gained_control_this_turn = true;
+    pb.gained_control_this_turn = true;
+    pa.skip_next_untap = false;
+    pb.skip_next_untap = false;
+    if (log)
+    {
+        EmitPlayEvent(state.turn_number, "trigger", src_name + ": exchanges control of " + pa.card.m_name.str() + " and "
+                      + pb.card.m_name.str());
+    }
+    return true;
+}
+
+// The RULES-legal target list of one exchange trigger, engine ORDER only: permanents a player other than `chooser`
+// controls, sharing a card type with the entrant at `entrant_idx`, targetable by an ability `trigger_controller`
+// controls, never the entrant itself. Order (deterministic, so executor and rollout agree): creatures first by
+// EffectivePower desc then EffectiveToughness desc (the SagaStealCandidates order), then planeswalkers, then other
+// nonland permanents, then lands; ties to the LOWEST battlefield index (a stable sort over ascending indices). A duel
+// projection is never listed (ExchangeCrossSideDeferred); `cross_side_seen` reports that one would have been.
+inline std::vector<int> ExchangeCandidates(const GameState& state, int entrant_idx, int chooser, int trigger_controller,
+                                           bool* cross_side_seen = nullptr)
+{
+    std::vector<int> out;
+    if (entrant_idx < 0 || entrant_idx >= static_cast<int>(state.battlefield.size())) { return out; }
+    const Permanent& e = state.battlefield[static_cast<std::size_t>(entrant_idx)];
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        if (i == entrant_idx) { continue; }
+        const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+        if (q.controller_index == chooser) { continue; }
+        if (!ExchangeSharesCardType(e, q)) { continue; }
+        if (!SpellCanTargetPermanent(state, trigger_controller, q)) { continue; }
+        if (ExchangeCrossSideDeferred(q) || ExchangeCrossSideDeferred(e))
+        {
+            if (cross_side_seen != nullptr) { *cross_side_seen = true; }
+            continue;
+        }
+        out.push_back(i);
+    }
+    auto rank = [](const Permanent& p)
+    {
+        if (ExchangeHasType(p, CardType::Creature))     { return 0; }
+        if (p.card.HasType(CardType::Planeswalker))     { return 1; }
+        if (!p.card.IsLand())                           { return 2; }
+        return 3;
+    };
+    std::stable_sort(out.begin(), out.end(), [&](int a, int b)
+    {
+        const Permanent& pa = state.battlefield[static_cast<std::size_t>(a)];
+        const Permanent& pb = state.battlefield[static_cast<std::size_t>(b)];
+        const int ra = rank(pa), rb = rank(pb);
+        if (ra != rb) { return ra < rb; }
+        if (ra != 0) { return false; }
+        if (pa.EffectivePower() != pb.EffectivePower()) { return pa.EffectivePower() > pb.EffectivePower(); }
+        return pa.EffectiveToughness() > pb.EffectiveToughness();
+    });
+    return out;
+}
+
+// The list the SEARCH and the playout pick from: the engine order RESTRICTED by the deck's provider to sound folds only
+// (DecisionProvider::RestrictExchangeCandidates; MTG_UNPRUNE=exchange lifts them). Human play never narrows.
+inline std::vector<int> ExchangeSearchCandidates(const GameState& state, int entrant_idx, int chooser, int trigger_controller)
+{
+    std::vector<int> c = ExchangeCandidates(state, entrant_idx, chooser, trigger_controller);
+    if (c.size() > 1 && !HumanPlayActive())
+    { ResolveProvider(state).RestrictExchangeCandidates(state, chooser, entrant_idx, c); }
+    return c;
+}
+
+// ---- the pins (Action::exchange_pin) --------------------------------------------------------------------------------
+// "X?" = the CollectActions sentinel (unresolved: AppendSubdecisionAxes' probe fan replaces it); "X" = explicitly no
+// pins (the entry was not reached, or it offers nothing); "X<n1>,<n2>,..." = the m_number each successive exchange
+// trigger of the entry targets (0 = that slot unpinned). One encoder / parser for the enumerator, both worlds' arming,
+// the signatures and the viewer label.
+inline constexpr const char* kExchangeUnresolved = "X?";
+inline constexpr int kExchangePinSlots = 4;   // GameState::scripted_exchange_targets
+inline bool IsExchangePin(const std::string& s) { return !s.empty() && s[0] == 'X'; }
+inline std::string ExchangePinString(const std::vector<int>& numbers)
+{
+    std::string s = "X";
+    for (std::size_t i = 0; i < numbers.size(); ++i)
+    {
+        if (i > 0) { s += ','; }
+        s += std::to_string(numbers[i]);
+    }
+    return s;
+}
+inline bool ParseExchangePin(const std::string& s, std::array<std::int32_t, 4>& out)
+{
+    out.fill(0);
+    if (!IsExchangePin(s) || s == kExchangeUnresolved) { return false; }
+    int slot = 0;
+    long long n = 0;
+    bool any = false;
+    for (std::size_t i = 1; i <= s.size(); ++i)
+    {
+        if (i == s.size() || s[i] == ',')
+        {
+            if (!any) { return false; }
+            if (slot < kExchangePinSlots) { out[static_cast<std::size_t>(slot)] = static_cast<std::int32_t>(n); }
+            ++slot; n = 0; any = false;
+            continue;
+        }
+        if (s[i] < '0' || s[i] > '9') { out.fill(0); return false; }
+        n = n * 10 + (s[i] - '0');
+        if (n > 0x7FFFFFFF) { out.fill(0); return false; }
+        any = true;
+    }
+    return slot > 0;
+}
+// BOTH worlds' cast paths (AIEngine::CastSpellFromHand; TurnSolver apply_one) call this with the cast card's per-copy
+// number and the cast's CastRiders::exchange_pin. Only a pinned cast arms anything, so every other cast (every deck
+// without the card) leaves the GameState untouched.
+inline void ArmExchangePins(GameState& state, int entrant_number, const std::string& pin)
+{
+    std::array<std::int32_t, 4> t{};
+    if (entrant_number == 0 || !ParseExchangePin(pin, t)) { return; }
+    state.scripted_exchange_entrant = entrant_number;
+    state.scripted_exchange_targets = t;
+}
+inline void ClearExchangePins(GameState& state)
+{
+    state.scripted_exchange_entrant = 0;
+    state.scripted_exchange_targets.fill(0);
+}
+
+// THE PROBE (AppendSubdecisionAxes' exchange fan, TurnSolver.cpp): armed by apply_one for the first unresolved "X?"
+// entry reached at the probed depth; FireExchangeWatchersFor publishes that entry's outcome offers (pin strings) into
+// it. Null outside the fan.
+struct ExchangeProbe { std::vector<std::string>* offer = nullptr; int entrant = 0; };
+inline thread_local ExchangeProbe g_exchange_probe;
+struct ExchangeProbeScope
+{
+    ExchangeProbe prev;
+    ExchangeProbeScope(std::vector<std::string>* offer, int entrant) : prev(g_exchange_probe)
+    { if (offer != nullptr) { g_exchange_probe = ExchangeProbe{ offer, entrant }; } }
+    ~ExchangeProbeScope() { g_exchange_probe = prev; }
+    ExchangeProbeScope(const ExchangeProbeScope&)            = delete;
+    ExchangeProbeScope& operator=(const ExchangeProbeScope&) = delete;
+};
+
+// THE SOUND OUTCOME FOLD. `slots[j]` = trigger j's FULL legal list (battlefield indices; a provider prune here could
+// remove the "filler" a void later trigger needs, so it is not applied per slot); `allowed` = the provider-restricted
+// set (DecisionProvider::RestrictExchangeCandidates), applied to the OUTCOME only. The entrant is at `ei`.
+// Simulates the resolution rule above over every assignment and keeps ONE pin vector per distinct outcome: which
+// permanent ends up exchanged for the entrant (folded by identity class, CastTriggerTargetFoldKey -- two identical
+// untapped basic Forests of one controller are one outcome), or "no net exchange". Per slot it walks each class's first
+// member plus one more member of that class (so "the same class, a different permanent" -- a void second trigger -- is
+// reachable), at most kExchangePinSlots slots (a fifth trigger takes the playout pick). Offer order: by the first slot's
+// candidate order (the provider's front first), "no net exchange" last. Pure function of the board: both worlds agree.
+inline std::vector<std::string> ExchangeOutcomeOffers(const GameState& state, int ei, const std::vector<std::vector<int>>& slots,
+                                                      const std::vector<int>& allowed)
+{
+    std::vector<std::string> offers;
+    if (slots.empty() || ei < 0) { return offers; }
+    const int k = std::min<int>(static_cast<int>(slots.size()), kExchangePinSlots);
+    std::vector<std::vector<int>> walk(static_cast<std::size_t>(k));
+    for (int j = 0; j < k; ++j)
+    {
+        std::vector<std::uint64_t> keys;
+        std::vector<int> seen_twice;
+        for (const int bi : slots[static_cast<std::size_t>(j)])
+        {
+            std::uint64_t key = 0;
+            const bool foldable = CastTriggerTargetFoldKey(state, state.battlefield[static_cast<std::size_t>(bi)], key, nullptr)
+                               && key != 0;
+            if (!foldable) { walk[static_cast<std::size_t>(j)].push_back(bi); continue; }
+            const auto it = std::find(keys.begin(), keys.end(), key);
+            if (it == keys.end()) { keys.push_back(key); seen_twice.push_back(0); walk[static_cast<std::size_t>(j)].push_back(bi); continue; }
+            int& n = seen_twice[static_cast<std::size_t>(it - keys.begin())];
+            if (n == 0) { n = 1; walk[static_cast<std::size_t>(j)].push_back(bi); }
+        }
+    }
+    const int entrant_ctrl0 = state.battlefield[static_cast<std::size_t>(ei)].controller_index;
+    std::vector<std::uint64_t> outcome_keys;   // 0 = no net exchange; else the exchanged permanent's class key / number
+    std::vector<int> cur(static_cast<std::size_t>(k), -1);
+    auto outcome_key_of = [&](int bi) -> std::uint64_t
+    {
+        std::uint64_t key = 0;
+        if (CastTriggerTargetFoldKey(state, state.battlefield[static_cast<std::size_t>(bi)], key, nullptr) && key != 0)
+        { return key | 1ull; }
+        return (static_cast<std::uint64_t>(state.battlefield[static_cast<std::size_t>(bi)].card.m_number) << 1) | 0x8000000000000000ull;
+    };
+    std::function<void(int)> dfs = [&](int j)
+    {
+        if (j == k)
+        {
+            // Resolve the assignment abstractly: controller of the entrant and of each named permanent.
+            int ectl = entrant_ctrl0;
+            std::vector<std::pair<int, int>> ctl;   // (battlefield index, controller)
+            auto ctl_of = [&](int bi) -> int&
+            {
+                for (auto& pr : ctl) { if (pr.first == bi) { return pr.second; } }
+                ctl.emplace_back(bi, state.battlefield[static_cast<std::size_t>(bi)].controller_index);
+                return ctl.back().second;
+            };
+            for (int t = 0; t < k; ++t)
+            {
+                const int bi = cur[static_cast<std::size_t>(t)];
+                if (bi < 0) { continue; }
+                int& c = ctl_of(bi);
+                if (c == ectl) { continue; }   // CR 608.2b (no longer "another player") / CR 701.12b: void
+                std::swap(c, ectl);
+            }
+            std::uint64_t okey = 0;
+            if (ectl != entrant_ctrl0)
+            {
+                for (const auto& pr : ctl)
+                {
+                    if (pr.second == state.battlefield[static_cast<std::size_t>(pr.first)].controller_index) { continue; }
+                    // A provider-pruned outcome (a strictly dominated target) is not offered; the sound "no net
+                    // exchange" outcome always is.
+                    if (std::find(allowed.begin(), allowed.end(), pr.first) == allowed.end()) { return; }
+                    okey = outcome_key_of(pr.first);
+                    break;
+                }
+            }
+            if (std::find(outcome_keys.begin(), outcome_keys.end(), okey) != outcome_keys.end()) { return; }
+            outcome_keys.push_back(okey);
+            std::vector<int> nums;
+            for (int t = 0; t < k; ++t)
+            {
+                const int bi = cur[static_cast<std::size_t>(t)];
+                nums.push_back(bi < 0 ? 0 : state.battlefield[static_cast<std::size_t>(bi)].card.m_number);
+            }
+            offers.push_back(ExchangePinString(nums));
+            return;
+        }
+        if (walk[static_cast<std::size_t>(j)].empty()) { cur[static_cast<std::size_t>(j)] = -1; dfs(j + 1); return; }
+        for (const int bi : walk[static_cast<std::size_t>(j)]) { cur[static_cast<std::size_t>(j)] = bi; dfs(j + 1); }
+    };
+    dfs(0);
+    // "No net exchange" (key 0) last: the offers are in first-slot order otherwise.
+    for (std::size_t i = 0; i < outcome_keys.size(); ++i)
+    {
+        if (outcome_keys[i] != 0 || i + 1 == outcome_keys.size()) { continue; }
+        std::string none = offers[i];
+        offers.erase(offers.begin() + static_cast<std::ptrdiff_t>(i));
+        offers.push_back(std::move(none));
+        break;
+    }
+    return offers;
+}
+
+
+// THE WATCHER. Fires every exchange trigger the entrant with per-copy number `entrant_number` causes (none unless the
+// game is stamped, the entrant is still on the battlefield and triggers, and a non-projection watcher is out). Every enter
+// route reaches it: the universal cascade (ExchangeAfterCascade, at its end; non-land entrants), OnLandEntered (every
+// land, every route: played, put, blinked), the passive opponent's land drop, the opponent spawn sites and the
+// opponent-owned linked-exile return (both worlds), Treasure creation (E36). The entrant's keyed pins are consumed here
+// and cleared whatever happens.
+inline void FireExchangeWatchersFor(GameState& state, int entrant_number)
+{
+    if (!ExchangeWatcherStamped(state) || entrant_number == 0) { return; }
+    const bool keyed = state.scripted_exchange_entrant != 0 && state.scripted_exchange_entrant == entrant_number;
+    std::array<std::int32_t, 4> pins{};
+    if (keyed) { pins = state.scripted_exchange_targets; ClearExchangePins(state); }
+    for (ExchangeCascadeFrame& f : g_exchange_cascade) { if (f.entrant == entrant_number) { f.done = true; } }
+    const int ei = ExchangeFindByNumber(state, entrant_number);
+    if (ei < 0) { return; }
+    if (!ExchangeEntrantTriggers(state.battlefield[static_cast<std::size_t>(ei)])) { return; }
+
+    // The triggers: one per watcher (any controller, the entrant itself included), APNAP -- the non-active player's
+    // resolve first -- then battlefield order within a controller (an identity fold: see the contract above).
+    struct Trig { int watcher = 0; int ctrl = 0; std::string name; };
+    std::vector<Trig> trigs;
+    bool cross_side = false;
+    for (int pass = 0; pass < 2; ++pass)
+    {
+        const bool want_active = pass == 1;
+        for (const Permanent& w : state.battlefield)
+        {
+            if ((w.controller_index == state.active_player_index) != want_active) { continue; }
+            const CardDefinition* wd = w.def_absent ? nullptr : CardDatabase::Instance().LookupCached(w.card);
+            if (wd == nullptr || !wd->params.enters_exchange_control_shared_type) { continue; }
+            if (ExchangeCrossSideDeferred(w)) { cross_side = true; continue; }   // the other side's Confusion: W3-CC
+            trigs.push_back(Trig{ w.card.m_number, w.controller_index, w.card.m_name.str() });
+        }
+    }
+    const bool log = g_play_event_sink != nullptr && !g_tap_speculating;
+    if (trigs.empty())
+    {
+        if (cross_side && log)
+        { EmitPlayEvent(state.turn_number, "trigger", "Confusion in the Ranks (other side): exchange deferred (W3-CC)"); }
+        return;
+    }
+
+    // Every target UP FRONT, by the entrant's controller.
+    const int chooser = state.battlefield[static_cast<std::size_t>(ei)].controller_index;
+    const std::string entrant_name = state.battlefield[static_cast<std::size_t>(ei)].card.m_name.str();
+    std::vector<int> targets(trigs.size(), 0);
+    std::vector<std::vector<int>> probe_slots;
+    std::vector<int> probe_allowed;
+    const bool probing = g_exchange_probe.offer != nullptr && g_exchange_probe.entrant == entrant_number
+                      && g_exchange_probe.offer->empty();
+    std::vector<int> chosen_so_far;
+    for (std::size_t j = 0; j < trigs.size(); ++j)
+    {
+        bool seen = false;
+        const std::vector<int> legal = ExchangeCandidates(state, ei, chooser, trigs[j].ctrl, &seen);
+        cross_side = cross_side || seen;
+        if (legal.empty())
+        {
+            if (probing) { probe_slots.emplace_back(); }
+            if (log)
+            {
+                EmitPlayEvent(state.turn_number, "trigger", trigs[j].name + " (" + entrant_name + " entered): no permanent"
+                              " shares a card type with it -- the trigger is removed");
+            }
+            continue;
+        }
+        const std::vector<int> search = ExchangeSearchCandidates(state, ei, chooser, trigs[j].ctrl);
+        if (probing)
+        {
+            probe_slots.push_back(legal);
+            for (const int bi : (search.empty() ? legal : search))
+            { if (std::find(probe_allowed.begin(), probe_allowed.end(), bi) == probe_allowed.end()) { probe_allowed.push_back(bi); } }
+        }
+        int pick = -1;
+        const int pinned = j < pins.size() ? pins[j] : 0;
+        if (pinned > 0)
+        {
+            for (const int bi : legal)
+            { if (state.battlefield[static_cast<std::size_t>(bi)].card.m_number == pinned) { pick = bi; break; } }
+        }
+        if (pick < 0)   // unpinned (or a stale pin: duplicate-not-whiff) -> the playout policy
+        {
+            pick = ResolveProvider(state).ExchangeTargetPick(state, chooser, ei, search.empty() ? legal : search,
+                                                            chosen_so_far);
+            if (std::find(legal.begin(), legal.end(), pick) == legal.end()) { pick = legal.front(); }
+        }
+        // HUMAN PLAY (the `target` decision): the human (seat 0) re-asks over the FULL legal list, the pin or default
+        // preselected. Null in every search / rollout scope, so autonomous play is unchanged.
+        if (g_play_loyalty_chooser != nullptr && !g_tap_speculating && chooser == 0 && legal.size() > 1)
+        {
+            int def_opt = 0;
+            for (int q = 0; q < static_cast<int>(legal.size()); ++q) { if (legal[static_cast<std::size_t>(q)] == pick) { def_opt = q; break; } }
+            const int c = (*g_play_loyalty_chooser)(state, chooser, trigs[j].name,
+                                                    "exchange " + entrant_name + " for target permanent another player controls",
+                                                    legal, def_opt);
+            if (c >= 0 && c < static_cast<int>(legal.size())) { pick = legal[static_cast<std::size_t>(c)]; }
+        }
+        targets[j] = state.battlefield[static_cast<std::size_t>(pick)].card.m_number;
+        chosen_so_far.push_back(targets[j]);
+    }
+    if (probing) { *g_exchange_probe.offer = ExchangeOutcomeOffers(state, ei, probe_slots, probe_allowed); }
+    if (cross_side && log)
+    { EmitPlayEvent(state.turn_number, "trigger", "Confusion in the Ranks: an exchange with the other side is deferred (W3-CC)"); }
+
+    // Resolve in order, each re-checked as it resolves (CR 608.2b), then ExchangeControl's CR 701.12b.
+    for (std::size_t j = 0; j < trigs.size(); ++j)
+    {
+        if (targets[j] == 0) { continue; }
+        const int e_now = ExchangeFindByNumber(state, entrant_number);
+        const int t_now = ExchangeFindByNumber(state, targets[j]);
+        if (e_now < 0 || t_now < 0)
+        {
+            if (log) { EmitPlayEvent(state.turn_number, "trigger", trigs[j].name + ": target gone -- the exchange does nothing"); }
+            continue;
+        }
+        const Permanent& en = state.battlefield[static_cast<std::size_t>(e_now)];
+        const Permanent& tn = state.battlefield[static_cast<std::size_t>(t_now)];
+        if (tn.controller_index == en.controller_index || !ExchangeSharesCardType(en, tn)
+            || !SpellCanTargetPermanent(state, trigs[j].ctrl, tn))
+        {
+            if (log) { EmitPlayEvent(state.turn_number, "trigger", trigs[j].name + ": target no longer legal -- the exchange does nothing"); }
+            continue;
+        }
+        ExchangeControl(state, entrant_number, targets[j], trigs[j].name);
+    }
+}
+
+// W1-7's ORDER HOOK: run the entrant's exchange batch NOW, inside its cascade (e.g. Genesis Chamber's searched
+// "exchange first" order), so the cascade guard skips it at the end. A no-op when unstamped.
+inline void FireExchangeWatchersNow(GameState& state, int entered_index)
+{
+    if (!ExchangeWatcherStamped(state)) { return; }
+    if (entered_index < 0 || entered_index >= static_cast<int>(state.battlefield.size())) { return; }
+    FireExchangeWatchersFor(state, state.battlefield[static_cast<std::size_t>(entered_index)].card.m_number);
+}
+
 
 // Resolve chapter `chapter` of `def` for `controller`. Each effect is inert when its param is
 // unset, so a partially-modelled Saga still ticks and sacrifices on schedule.

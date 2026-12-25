@@ -20615,6 +20615,20 @@
    }
   },
   {
+   "name": "Confusion in the Ranks",
+   "mana_cost": "{3}{R}{R}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Whenever an artifact, creature, or enchantment enters, its controller chooses target permanent another player controls that shares a card type with it. Exchange control of those permanents. [P27 CONTROL EXCHANGE CORE (control batch 5): enters_exchange_control_shared_type. An ANY-SIDE watcher on EVERY artifact / creature / enchantment entering on EITHER side, ITSELF INCLUDED (ruling: it triggers on itself), plus a land that is an artifact as it enters (Mycosynth Lattice; an artifact land): the universal enter cascade, every land route (OnLandEntered: played, put, blinked), the passive opponent's land drop, the opponent spawns, the opponent-owned linked-exile return and Treasure creation (FireExchangeWatchersFor; stamp-gated GameState::kCtlExchangeWatcher, so no other deck moves). One trigger per watcher, APNAP. The ENTRANT's controller chooses every target UP FRONT (CR 603.3d): a permanent another player controls that shares a card type (artifact, creature, enchantment, land, planeswalker, battle, kindred) with the entrant -- all of its types, so an artifact land takes a land (ruling) -- targetable by an ability of the watcher's controller (hexproof / shroud / protection). MANDATORY: a legal target must be chosen (ruling); with none the trigger is removed (CR 603.3d). Resolution re-checks the target (CR 608.2b: still on the battlefield, still controlled by a player other than the entrant's current controller, still sharing a type -- ruling --, still targetable), then ExchangeControl (CR 701.12b: void unless both are on the battlefield under different controllers): controllers swap indefinitely, both gain summoning sickness by control (CR 302.6), owners unchanged (a bounce goes to the owner's hand), attachments stay, nothing untaps, NOT an entering (no ETB). So a second trigger on one entrant is void after the first exchange, or swaps it back if it names the same permanent. SEARCHED, never picked: a cast entrant carries Action::exchange_pin (sentinel X? -> AppendSubdecisionAxes replays the plan to the entry and clones it once per distinct OUTCOME: which permanent ends up exchanged, identical permanents folded; a vanilla body strictly beaten on power and toughness by another is not offered -- sound folds, MTG_UNPRUNE=exchange lifts the latter); beyond the horizon DecisionProvider::ExchangeTargetPick (the engine order: biggest creature first). The PASSIVE goldfish opponent, when it is the chooser (its land drop under Lattice; its own artifact land), takes the same front -- adversarial (Q-B5-16 default). Human play: the board-click target prompt over the full legal list. GOLDFISH: live only with Lattice or artifact lands (the opponent holds no creature, enchantment or nonland artifact); otherwise a faithful dead draw. PARTIAL (disclosed): a LAND DROP's exchange target is not yet a searched axis (it takes the playout pick); CR 506.4 removal from combat is not modelled; the legend rule after an exchange waits for the next entry. DUEL DEFERRED (W3-CC): the duel cannot carry a control change yet, so every exchange with the other side's permanents (projections) and the other side's Confusion are logged and skipped until W3-CC's ControlChange channel lands on ExchangeControl.]",
+   "template": "custom",
+   "parameters": {
+    "enters_exchange_control_shared_type": true
+   }
+  },
+  {
    "name": "Summon: Leviathan",
    "mana_cost": "{4}{U}{U}",
    "types": [
