@@ -1,0 +1,384 @@
+#################### strand walk references/Maze_s_End/claude_s6_gi5.json 5 manual_tap
+pins {"(5, 'pre_main', 8)": [53, 60], "(5, 'pre_main', 9)": [7, 29, 32, 50], "(5, 'pre_main', 10)": [46], "(5, 'pre_main', 11)": [43]} taps ['tap=Simic Guildgate#53:G', 'tap=Thran Portal#60:G'] needs None
+  dec24 main_phase pre_main ord=8 src=None -> land=none; cast: Sylvan Scrying → Talon Gates of Madara co=['**', 'tap=Simic Guildgate#53:G', 'tap=Thran Portal#60:G', 'cast=Sylvan Scrying'] ev=[]
+  dec25 tutor_etb None ord=None src=Sylvan Scrying -> 7 co=None ev=[]
+  dec26 main_phase pre_main ord=9 src=None -> land=Gruul Guildgate; cast: Maze's End: return this land to hand: search for a Gate card and put it onto the battlefield, Maze's End: return this land to hand:  co=['**', 'land=Gruul Guildgate', "act=Maze's End#46", "act=Maze's End#43"] ev=['manual tap: Simic Guildgate for {G}', 'manual tap: Thran Portal for {G}']
+  dec27 choose_color None ord=None src=Black Dragon Gate -> 4 co=None ev=[]
+  dec28 main_phase pre_main ord=10 src=None -> land=Maze's End; cast: (nothing) co=None ev=["↩ Maze's End: returns your Maze's End to hand", "Boros Guildgate -- put onto the battlefield (Maze's End)", "↩ Maze's End: returns your Maze's End to hand", "Black Dragon Gate -- put onto the battlefield (Maze's End)", 'Black Dragon Gate -- chose Green']
+  dec29 main_phase pre_main ord=11 src=None -> land=Maze's End; cast: (nothing) co=None ev=[]
+  dec30 main_phase pre_main ord=None src=None -> -1 co=None ev=[]
+  dec31 main_phase post_main ord=None src=None -> -1 co=None ev=[]
+P kind board-diverged recorded plan "land=Gruul Guildgate; cast: Maze's End: return this land to hand: search for a Gate card and put it onto the battlefield, Maze's End: return this land to hand: search for a Gate card and put it onto the battlefield" no longer enumerated at ('main_phase', 5, 'pre_main', None) (nplans 2
+  ri19 T5 pre_main main_phase None B=False
+     H tapped [] life 18/20
+     P tapped [] life 18/20
+  ri20 T5 None tutor_etb Sylvan Scrying B=False
+     H tapped ['Simic Guildgate#53', 'Thran Portal#60'] life 17/20
+     P tapped ["Baldur's Gate#7", 'Sea Gate#50'] life 18/20
+     DIFF life H 17 P 18
+  ri21 T5 pre_main main_phase None B=False
+     H tapped ['Simic Guildgate#53', 'Thran Portal#60'] life 17/20
+     P tapped ["Baldur's Gate#7", 'Sea Gate#50'] life 18/20
+     DIFF life H 17 P 18
+
+#################### resource None references/NivMizzetCombo/claude_s6_gi5.json 3 manual_tap
+pins {"(3, 'pre_main', 2)": [27, 55]} taps ['tap=Spirebluff Canal#55:U', 'tap=Izzet Signet#27:UR'] needs None
+  dec9 main_phase pre_main ord=2 src=None -> land=none; cast: Izzet Signet co=['**', 'tap=Spirebluff Canal#55:U', 'tap=Izzet Signet#27:UR', 'cast=Izzet Signet'] ev=[]
+  dec10 main_phase pre_main ord=3 src=None -> -1 co=None ev=['manual tap: Spirebluff Canal for {U}', 'manual tap: Izzet Signet for {U}{R}']
+  dec11 main_phase post_main ord=4 src=None -> -1 co=None ev=['⚔ attacked: Generator Servant (2) — 2 to opponent (20→18)']
+P kind stopped 
+  ri6 T3 pre_main main_phase None B=False
+     H tapped [] life 20/20
+     P tapped [] life 20/20
+  ri7 T3 pre_main main_phase None B=False
+     H tapped ['Izzet Signet#27', 'Spirebluff Canal#55'] life 20/20
+     P tapped [] life 20/20
+     DIFF battlefield H-only ['Saprazzan Skerry'] P-only []; graveyard H-only [] P-only ['Saprazzan Skerry']
+  ri8 T3 post_main main_phase None B=False
+     H tapped ['Generator Servant#12', 'Izzet Signet#27', 'Spirebluff Canal#55'] life 20/18
+     P tapped ['Generator Servant#12'] life 20/18
+     DIFF battlefield H-only ['Saprazzan Skerry'] P-only []; graveyard H-only [] P-only ['Saprazzan Skerry']
+  ri9 T4 pre_main main_phase None B=True
+     H tapped [] life 20/18
+     P tapped [] life 20/18
+     DIFF battlefield H-only ['Saprazzan Skerry'] P-only []; graveyard H-only [] P-only ['Saprazzan Skerry']
+
+#################### better None references/Stompy_Surprise/v1-arborelf-worldspine4/claude_s11_gi10.json 4 
+pins {"(4, 'pre_main', 6)": [24, 25, 40]} taps None needs None
+  dec12 reorder None ord=None src=Mirri's Guile -> Top: Forest, Elvish Mystic, Priest of Titania co=None ev=[]
+  dec13 main_phase pre_main ord=6 src=None -> land=Forest; cast: Natural Order co=None ev=[]
+  dec14 main_phase pre_main ord=7 src=None -> -1 co=None ev=['🔪 Natural Order -- sacrificed Elvish Mystic', '🐉 Worldspine Wurm -- put onto the battlefield (Natural Order)']
+P kind stopped 
+  ri7 T4 None reorder Mirri's Guile B=False
+     H tapped [] life 20/18
+     P tapped [] life 20/18
+  ri8 T4 pre_main main_phase None B=False
+     H tapped [] life 20/18
+     P tapped [] life 20/18
+  ri9 T4 pre_main main_phase None B=False
+     H tapped ['Forest#24', 'Forest#25', 'Priest of Titania#40'] life 20/18
+     P tapped ['Forest#24', 'Forest#25', 'Wirewood Lodge#52'] life 20/18
+  ri10 T5 None reorder Mirri's Guile B=True
+     H tapped [] life 20/18
+     P tapped [] life 20/17
+     DIFF opp life H 18 P 17
+
+#################### strand walk references/Stompy_Surprise/v1-arborelf-worldspine4/claude_s11_gi10.json 6 
+pins {"(6, 'pre_main', 11)": [10, 19, 24, 25, 40]} taps None needs None
+  dec19 reorder None ord=None src=Mirri's Guile -> Top: Forest, Turntimber Symbiosis, Worldspine Wurm co=None ev=[]
+  dec20 main_phase pre_main ord=11 src=None -> land=Forest; cast: Turntimber Symbiosis co=None ev=[]
+  dec21 dig None ord=None src=Turntimber Symbiosis (put) -> 1 co=None ev=[]
+  dec22 main_phase pre_main ord=12 src=None -> land=none; cast: Wirewood Lodge (other) co=None ev=[]
+  dec23 main_phase pre_main ord=13 src=None -> -1 co=None ev=[]
+P kind board-diverged recorded plan 'land=none; cast: Wirewood Lodge (other)' no longer enumerated at ('main_phase', 6, 'pre_main', None) (nplans 12->11); hand identical, board differs (TAP STATE only): ref-only ['Wirewood Lodge'] vs now ['Wirewood Lodge(T)'] -> an upstream payment or decision diverged the game; first bo
+  ri14 T6 None reorder Mirri's Guile B=False
+     H tapped [] life 20/1
+     P tapped [] life 20/1
+  ri15 T6 pre_main main_phase None B=False
+     H tapped [] life 20/1
+     P tapped [] life 20/1
+  ri16 T6 None dig Turntimber Symbiosis (put) B=False
+     H tapped ['Elvish Archdruid#10', 'Forest#19', 'Forest#24', 'Forest#25', 'Priest of Titania#40'] life 20/1
+     P tapped ['Elvish Archdruid#10', 'Forest#19', 'Forest#24', 'Forest#25', 'Priest of Titania#40', 'Wirewood Lodge#52'] life 20/1
+  ri17 T6 pre_main main_phase None B=False
+     H tapped ['Elvish Archdruid#10', 'Forest#19', 'Forest#24', 'Forest#25', 'Priest of Titania#40'] life 20/1
+     P tapped ['Elvish Archdruid#10', 'Forest#19', 'Forest#24', 'Forest#25', 'Priest of Titania#40', 'Wirewood Lodge#52'] life 20/1
+
+#################### resource None references/Fungus/candidate-b-2026-09/claude_s8_gi7.json 4 
+pins {"(4, 'pre_main', 4)": [15, 36, 42]} taps None needs None
+  dec10 main_phase pre_main ord=4 src=None -> land=none; cast: Doubling Season co=None ev=[]
+  dec11 main_phase pre_main ord=5 src=None -> -1 co=None ev=[]
+  dec12 main_phase post_main ord=None src=None -> -1 co=None ev=['⚔ attacked: Undercellar Myconid (1), 1/1 Saproling Token (1), Shroofus Sproutsire (1), 1/1']
+P kind stopped 
+  ri9 T4 pre_main main_phase None B=False
+     H tapped [] life 20/18
+     P tapped [] life 20/18
+  ri10 T4 pre_main main_phase None B=False
+     H tapped ['Forest#15', 'Secluded Courtyard#36', 'Sol Ring#42'] life 20/18
+     P tapped ['Forest#15', 'Sol Ring#42'] life 20/18
+     DIFF battlefield H-only ['Peat Bog'] P-only []; graveyard H-only [] P-only ['Peat Bog']
+  ri11 T4 post_main main_phase None B=False
+     H tapped ['Forest#15', 'Secluded Courtyard#36', 'Shroofus Sproutsire#40', 'Sol Ring#42', 'Undercellar Myconid#49', '1/1 Saproling Token#1000', '1/1 Saproling Token#1001'] life 20/14
+     P tapped ['Forest#15', 'Shroofus Sproutsire#40', 'Sol Ring#42', 'Undercellar Myconid#49', '1/1 Saproling Token#1000', '1/1 Saproling Token#1001'] life 20/14
+     DIFF battlefield H-only ['Peat Bog'] P-only []; graveyard H-only [] P-only ['Peat Bog']
+  ri12 T5 pre_main main_phase None B=True
+     H tapped [] life 20/14
+     P tapped [] life 20/14
+     DIFF battlefield H-only ['Peat Bog'] P-only []; graveyard H-only [] P-only ['Peat Bog']
+
+#################### resource None references/Fungus/candidate-b-2026-09/claude_s8_gi7.json 5 
+pins {"(5, 'pre_main', 6)": [15, 42], "(5, 'pre_main', 7)": [36]} taps None needs None
+  dec13 main_phase pre_main ord=6 src=None -> land=none; cast: Psychotrope Thallid co=None ev=[]
+  dec14 main_phase pre_main ord=7 src=None -> land=none; cast: Psychotrope Thallid: sac 1 creature co=None ev=[]
+  dec15 sacrifice None ord=None src=Psychotrope Thallid -> 1/1 Saproling Token co=None ev=[]
+  dec16 main_phase pre_main ord=8 src=None -> land=none; cast: Psychotrope Thallid: sac 1 creature co=None ev=['💀 Psychotrope Thallid: sacrificed 1/1 Saproling Token']
+  dec17 sacrifice None ord=None src=Psychotrope Thallid -> 1/1 Saproling Token co=None ev=[]
+  dec18 main_phase pre_main ord=9 src=None -> -1 co=None ev=['💀 Psychotrope Thallid: sacrificed 1/1 Saproling Token']
+  dec19 main_phase post_main ord=10 src=None -> -1 co=None ev=['⚔ attacked: Undercellar Myconid (1), Shroofus Sproutsire (1), 1/1 Saproling Token (1), 1/1']
+P kind stopped 
+  ri12 T5 pre_main main_phase None B=False
+     H tapped [] life 20/14
+     P tapped [] life 20/14
+  ri13 T5 pre_main main_phase None B=False
+     H tapped ['Forest#15', 'Sol Ring#42'] life 20/14
+     P tapped ['Forest#15', 'Sol Ring#42'] life 20/14
+  ri14 T5 None sacrifice Psychotrope Thallid B=False
+     H tapped ['Forest#15', 'Secluded Courtyard#36', 'Sol Ring#42'] life 20/14
+     P tapped ['Forest#15', 'Peat Bog#27', 'Sol Ring#42'] life 20/14
+  ri15 T5 pre_main main_phase None B=False
+     H tapped ['Forest#15', 'Secluded Courtyard#36', 'Sol Ring#42'] life 20/14
+     P tapped ['Forest#15', 'Sol Ring#42'] life 20/14
+     DIFF battlefield H-only ['Peat Bog'] P-only []; graveyard H-only [] P-only ['Peat Bog']
+  ri16 T5 None sacrifice Psychotrope Thallid B=False
+     H tapped ['Forest#15', 'Secluded Courtyard#36', 'Sol Ring#42'] life 20/14
+     P tapped ['Forest#15', 'Sol Ring#42'] life 20/14
+     DIFF battlefield H-only ['Peat Bog'] P-only []; graveyard H-only [] P-only ['Peat Bog']
+  ri17 T5 pre_main main_phase None B=False
+     H tapped ['Forest#15', 'Secluded Courtyard#36', 'Sol Ring#42'] life 20/14
+     P tapped ['Forest#15', 'Sol Ring#42'] life 20/14
+     DIFF battlefield H-only ['Peat Bog'] P-only []; graveyard H-only [] P-only ['Peat Bog']
+  ri18 T5 post_main main_phase None B=False
+     H tapped ['Forest#15', 'Secluded Courtyard#36', 'Shroofus Sproutsire#40', 'Sol Ring#42', 'Undercellar Myconid#49', '1/1 Saproling Token#1002', '1/1 Saproling Token#1003', '1/1 Saproling Token#1004', '1/1 Saproling Token#1005', '1/1 Saproling Token#1006', '1/1 Saproling Token#1007'] life 20/6
+     P tapped ['Forest#15', 'Shroofus Sproutsire#40', 'Sol Ring#42', 'Undercellar Myconid#49', '1/1 Saproling Token#1002', '1/1 Saproling Token#1003', '1/1 Saproling Token#1004', '1/1 Saproling Token#1005', '1/1 Saproling Token#1006', '1/1 Saproling Token#1007'] life 20/6
+     DIFF battlefield H-only ['Peat Bog'] P-only []; graveyard H-only [] P-only ['Peat Bog']
+  ri19 T6 pre_main main_phase None B=True
+     H tapped [] life 20/6
+     P tapped [] life 20/6
+     DIFF battlefield H-only ['Peat Bog'] P-only []; graveyard H-only [] P-only ['Peat Bog']
+
+#################### strand damage references/Wellwisher_Elves/claude_s4_gi3.json 3 manual_tap
+pins {"(3, 'pre_main', 2)": [6, 18, 28]} taps ['tap=Elvish Archdruid#6:G'] needs None
+  dec9 main_phase pre_main ord=2 src=None -> land=none; cast: Priest of Titania, Imperious Perfect co=['**', 'cast=Priest of Titania', 'tap=Elvish Archdruid#6:G', 'cast=Imperious Perfect'] ev=[]
+  dec10 main_phase pre_main ord=None src=None -> -1 co=None ev=['manual tap: Elvish Archdruid for {G}']
+  dec11 main_phase post_main ord=None src=None -> -1 co=None ev=['⚔ attacked: Llanowar Elves (3) — 3 to opponent (20→17)']
+P kind stopped 
+  ri6 T3 pre_main main_phase None B=False
+     H tapped [] life 20/20
+     P tapped [] life 20/20
+  ri7 T3 pre_main main_phase None B=False
+     H tapped ['Elvish Archdruid#6', 'Forest#18', 'Forest#28'] life 20/20
+     P tapped ['Elvish Archdruid#6', 'Forest#18', 'Forest#28', 'Llanowar Elves#46'] life 20/20
+  ri8 T3 post_main main_phase None B=False
+     H tapped ['Elvish Archdruid#6', 'Forest#18', 'Forest#28', 'Llanowar Elves#46'] life 20/17
+     P tapped ['Elvish Archdruid#6', 'Forest#18', 'Forest#28', 'Llanowar Elves#46'] life 20/20
+     DIFF opp life H 17 P 20
+  ri9 T4 pre_main main_phase None B=True
+     H tapped [] life 20/17
+     P tapped [] life 20/20
+     DIFF opp life H 17 P 20
+
+#################### strand walk references/Mirrorwing_Dragon/claude_s6_gi5.json 4 manual_tap
+pins {"(4, 'pre_main', 5)": [54], "(4, 'pre_main', 6)": [37], "(4, 'pre_main', 7)": [47]} taps ['tap=Sandstone Needle#54:R'] needs None
+  dec11 main_phase pre_main ord=5 src=None -> land=Mountain; cast: Fists of Flame → 1/1 Soldier Token co=['**', 'land=Mountain', 'tap=Sandstone Needle#54:R', 'cast=Fists of Flame'] ev=[]
+  dec12 target None ord=None src=Fists of Flame -> 1/1 Soldier Token (yours) co=None ev=[]
+  dec13 main_phase pre_main ord=6 src=None -> land=none; cast: Gold Rush → 1/1 Soldier Token #1 co=None ev=['manual tap: Sandstone Needle for {R}']
+  dec14 target None ord=None src=Gold Rush -> 1/1 Soldier Token (yours) co=None ev=[]
+  dec15 main_phase pre_main ord=7 src=None -> land=none; cast: Ancestral Anger → 1/1 Soldier Token #1 co=None ev=[]
+  dec16 target None ord=None src=Ancestral Anger -> 1/1 Soldier Token (yours) co=None ev=[]
+  dec17 main_phase pre_main ord=8 src=None -> land=none; cast: Gold Rush → 1/1 Soldier Token #1 co=None ev=[]
+  dec18 target None ord=None src=Gold Rush -> 1/1 Soldier Token (yours) co=None ev=[]
+  dec19 main_phase pre_main ord=9 src=None -> land=none; cast: Fists of Flame → 1/1 Soldier Token #1 co=None ev=[]
+  dec20 target None ord=None src=Fists of Flame -> 1/1 Soldier Token (yours) co=None ev=[]
+  dec21 main_phase pre_main ord=None src=None -> -1 co=None ev=[]
+P kind board-diverged recorded plan 'land=none; cast: Gold Rush → 1/1 Soldier Token #1' no longer enumerated at ('main_phase', 4, 'pre_main', None) (nplans 40->29); hand identical, board differs (PERMANENTS differ): ref-only ['Gruul Turf'] vs now ['Gruul Turf(T)', 'Sandstone Needle'] -> an upstream payment or decision di
+  ri10 T4 pre_main main_phase None B=False
+     H tapped [] life 20/19
+     P tapped [] life 20/19
+  ri11 T4 None target Fists of Flame B=False
+     H tapped ['Sandstone Needle#54'] life 20/19
+     P tapped ['Gruul Turf#37'] life 20/19
+  ri12 T4 pre_main main_phase None B=False
+     H tapped [] life 20/19
+     P tapped ['Gruul Turf#37'] life 20/19
+     DIFF battlefield H-only [] P-only ['Sandstone Needle']; graveyard H-only ['Sandstone Needle'] P-only []
+
+#################### cost None references/Soldiers/claude_s18_gi17.json 3 
+pins {"(3, 'pre_main', 2)": [25, 49]} taps None needs None
+  dec7 main_phase pre_main ord=2 src=None -> land=Silent Clearing; cast: Coppercoat Vanguard co=None ev=[]
+  dec8 main_phase pre_main ord=None src=None -> -1 co=None ev=["➕ Thalia's Lieutenant: +1/+1 counter (Human entered)"]
+  dec9 main_phase post_main ord=None src=None -> -1 co=None ev=["⚔ attacked: Esper Sentinel (3), Thalia's Lieutenant (3) — 6 to opponent (18→12)"]
+P kind stopped 
+  ri6 T3 pre_main main_phase None B=False
+     H tapped [] life 20/18
+     P tapped [] life 20/18
+  ri7 T3 pre_main main_phase None B=False
+     H tapped ['Fortified Beachhead#25', 'Silent Clearing#49'] life 19/18
+     P tapped ['Cavern of Souls#7', 'Fortified Beachhead#25'] life 20/18
+     DIFF life H 19 P 20
+  ri8 T3 post_main main_phase None B=False
+     H tapped ['Esper Sentinel#17', 'Fortified Beachhead#25', 'Silent Clearing#49', "Thalia's Lieutenant#51"] life 19/12
+     P tapped ['Cavern of Souls#7', 'Esper Sentinel#17', 'Fortified Beachhead#25', "Thalia's Lieutenant#51"] life 20/12
+     DIFF life H 19 P 20
+  ri9 T4 pre_main main_phase None B=True
+     H tapped [] life 19/12
+     P tapped [] life 20/12
+     DIFF life H 19 P 20
+
+#################### resource None references/Five_Colour/claude_s6_gi5.json 5 
+pins {"(5, 'pre_main', 8)": [6, 9, 12]} taps None needs None
+  dec11 main_phase pre_main ord=8 src=None -> land=Wooded Foothills; cast: Faeburrow Elder co=None ev=[]
+  dec12 main_phase pre_main ord=9 src=None -> -1 co=None ev=[]
+P kind repaired replay won=True win_turn=5 vs ref won=True win_turn=5; 3 stale index/indices repaired (e.g. ('main_phase', 3, 'pre_main', None) 16->20); 6 decision(s) the ref predates answered by engine default (e.g. ('main_phase', 1, 'pre_main', None)<--1(pass))
+  ri11 T5 pre_main main_phase None B=False
+     H tapped [] life 19/6
+     P tapped [] life 19/6
+  ri12 T5 pre_main main_phase None B=False
+     H tapped ['Blood Crypt#6', 'Breeding Pool#9', 'Deathrite Shaman#12', "Jetmir's Garden#25"] life 18/6
+     P tapped ['Faeburrow Elder#16', "Jetmir's Garden#25"] life 18/6
+     DIFF graveyard H-only [] P-only ['Windswept Heath']
+
+#################### strand damage references/Prevent_Damage/claude_s11_gi10.json 5 manual_tap
+pins {"(5, 'pre_main', 5)": [12, 13, 20, 38]} taps ['tap=Reflecting Pool#38:W', 'tap=Grand Coliseum#20:W', 'tap=Brushland#13:W', 'tap=Brushland#12:W'] needs None
+  dec14 main_phase pre_main ord=4 src=None -> land=Reflecting Pool; cast: (nothing) co=None ev=[]
+  dec15 main_phase pre_main ord=5 src=None -> land=none; cast: Rhox Faithmender co=['tap=Reflecting Pool#38:W', 'tap=Grand Coliseum#20:W', 'tap=Brushland#13:W', 'tap=Brushland#12:W'] ev=[]
+  dec16 main_phase pre_main ord=None src=None -> -1 co=None ev=['manual tap: Reflecting Pool for {W}', 'manual tap: Grand Coliseum for {W}', 'manual tap: Brushland for {W}', 'manual tap: Brushland for {W}', '⚡ Tamanoa x1 on 3 pain tap(s)', '❤️ life gained: Vito, Thorn of the Dusk Rose: opponent loses 1', '❤️ life gained: Vito, Thorn of the Dusk Rose: opponent loses 1', '❤️ life gained: Vito, Thorn of the Dusk Rose: opponent loses 1']
+  dec17 main_phase post_main ord=None src=None -> -1 co=None ev=['⚡ Tamanoa x1 on 1 pain tap(s)', '❤️ life gained: Vito, Thorn of the Dusk Rose: opponent loses 6', '⚔ attacked: Tamanoa (2), Vito, Thorn of the Dusk Rose (1) — 3 to opponent (6→3)']
+P kind stopped 
+  ri13 T5 pre_main main_phase None B=False
+     H tapped [] life 16/15
+     P tapped [] life 16/15
+  ri14 T5 pre_main main_phase None B=False
+     H tapped [] life 16/15
+     P tapped [] life 16/15
+  ri15 T5 pre_main main_phase None B=False
+     H tapped ['Brushland#12', 'Brushland#13', 'Grand Coliseum#20', 'Reflecting Pool#38'] life 16/12
+     P tapped ['Brushland#12', 'Brushland#13', 'Grand Coliseum#20', 'Tarnished Citadel#54'] life 16/9
+     DIFF opp life H 12 P 9
+  ri16 T5 post_main main_phase None B=False
+     H tapped ['Brushland#12', 'Brushland#13', 'Grand Coliseum#20', 'Reflecting Pool#38', 'Tarnished Citadel#54', 'Vito, Thorn of the Dusk Rose#58', 'Tamanoa#200002'] life 19/3
+     P tapped ['Brushland#12', 'Brushland#13', 'Grand Coliseum#20', 'Tarnished Citadel#54', 'Vito, Thorn of the Dusk Rose#58', 'Tamanoa#200002'] life 16/6
+     DIFF life H 19 P 16; opp life H 3 P 6
+  ri17 T6 pre_main main_phase None B=True
+     H tapped [] life 19/3
+     P tapped [] life 16/6
+     DIFF life H 19 P 16; opp life H 3 P 6
+
+#################### cost None references/Soldiers/claude_s1_gi0.json 3 
+pins {"(3, 'pre_main', 2)": [36, 50]} taps None needs None
+  dec11 main_phase pre_main ord=2 src=None -> land=Silent Clearing; cast: Thalia's Lieutenant co=None ev=[]
+  dec12 main_phase pre_main ord=None src=None -> -1 co=None ev=["➕ Thalia's Lieutenant: +1/+1 counter (Human entered)", "Thalia's Lieutenant: +1/+1 counter on each other Human (2)"]
+  dec13 main_phase post_main ord=None src=None -> -1 co=None ev=["⚔ attacked: Esper Sentinel (3), Thalia's Lieutenant (3) — 6 to opponent (18→12)"]
+P kind stopped 
+  ri6 T3 pre_main main_phase None B=False
+     H tapped [] life 20/18
+     P tapped [] life 20/18
+  ri7 T3 pre_main main_phase None B=False
+     H tapped ['Plains#36', 'Silent Clearing#50'] life 19/18
+     P tapped ['Plains#36', 'Unclaimed Territory#59'] life 20/18
+     DIFF life H 19 P 20
+  ri8 T3 post_main main_phase None B=False
+     H tapped ['Esper Sentinel#18', 'Plains#36', 'Silent Clearing#50', "Thalia's Lieutenant#54"] life 19/12
+     P tapped ['Esper Sentinel#18', 'Plains#36', "Thalia's Lieutenant#54", 'Unclaimed Territory#59'] life 20/12
+     DIFF life H 19 P 20
+  ri9 T4 pre_main main_phase None B=True
+     H tapped [] life 19/12
+     P tapped [] life 20/12
+     DIFF life H 19 P 20
+
+#################### better None references/Mirrorwing_Dragon/v1-twinflame-anger/claude_s26_gi25.json 3 
+pins {"(3, 'pre_main', 3)": [5, 45]} taps None needs None
+  dec8 main_phase pre_main ord=3 src=None -> land=Forest; cast: Goblin Instigator co=None ev=[]
+  dec9 main_phase pre_main ord=4 src=None -> -1 co=None ev=[]
+  dec10 main_phase post_main ord=5 src=None -> -1 co=None ev=[]
+P kind stopped 
+  ri5 T3 pre_main main_phase None B=False
+     H tapped [] life 22/20
+     P tapped [] life 22/20
+  ri6 T3 pre_main main_phase None B=False
+     H tapped ['Elvish Mystic#5', 'Mountain#45'] life 22/20
+     P tapped ['Forest#19', 'Mountain#45'] life 22/20
+  ri7 T3 post_main main_phase None B=False
+     H tapped ['Elvish Mystic#5', 'Mountain#45'] life 22/20
+     P tapped ['Elvish Mystic#5', 'Forest#19', 'Mountain#45'] life 22/18
+     DIFF opp life H 20 P 18
+  ri8 T4 pre_main main_phase None B=True
+     H tapped [] life 22/20
+     P tapped [] life 22/18
+     DIFF opp life H 20 P 18
+
+#################### strand outcome references/Unpredictable_Cyclone/claude_s8_gi7.json 4 manual_tap
+pins {"(4, 'pre_main', 9)": [21, 26, 27], "(4, 'pre_main', 10)": [20]} taps ['tap=Mountain#26:R', 'tap=Mountain#27:R', 'tap=Island#21:U'] needs None
+  dec14 main_phase pre_main ord=9 src=None -> land=none; cast: Seething Song, Unpredictable Cyclone co=['**', 'tap=Mountain#26:R', 'tap=Mountain#27:R', 'tap=Island#21:U', 'cast=Seething Song', 'cast=Unpredictable Cyclone'] ev=[]
+  dec15 main_phase pre_main ord=10 src=None -> cycle Curator of Mysteries (Unpredictable Cyclone: exile until a creature, may cast it free) co=None ev=['manual tap: Mountain for {R}', 'manual tap: Mountain for {R}', 'manual tap: Island for {U}']
+  dec16 free_cast None ord=None src=Unpredictable Cyclone -> 0 co=None ev=[]
+  dec17 main_phase pre_main ord=11 src=None -> cycle Street Wraith (Unpredictable Cyclone: exile until a creature, may cast it free) co=None ev=[]
+  dec18 free_cast None ord=None src=Unpredictable Cyclone -> 0 co=None ev=[]
+  dec19 main_phase pre_main ord=12 src=None -> -1 co=None ev=['Street Wraith (cycling cost): pay 2 life (20→18)', '⏳ Emrakul, the Aeons Torn: take an extra turn after this one (1 pending)']
+  dec20 main_phase post_main ord=None src=None -> -1 co=None ev=[]
+P kind play replay won=False win_turn=-1 vs ref won=True win_turn=5; 3 stale index/indices repaired (e.g. ('main_phase', 1, 'pre_main', None) 1->2); 9 decision(s) the ref predates answered by engine default (e.g. ('main_phase', 4, 'post_main', None)<--1(pass)); terminated with 11/26 recorded decisions unused
+  ri11 T4 pre_main main_phase None B=False
+     H tapped [] life 20/20
+     P tapped [] life 20/20
+  ri12 T4 pre_main main_phase None B=False
+     H tapped ['Island#21', 'Mountain#26', 'Mountain#27'] life 20/20
+     P tapped ['Island#20', 'Island#21', 'Mountain#27'] life 20/20
+  ri13 T4 None free_cast Unpredictable Cyclone B=False
+     H tapped ['Island#20', 'Island#21', 'Mountain#26', 'Mountain#27'] life 20/20
+     P tapped ['Island#20', 'Island#21', 'Mountain#27'] life 18/20
+     DIFF hand H-only ['Street Wraith'] P-only ['Curator of Mysteries']; graveyard H-only ['Curator of Mysteries'] P-only ['Street Wraith']; life H 20 P 18
+  ri14 T4 pre_main main_phase None B=False
+     H tapped ['Island#20', 'Island#21', 'Mountain#26', 'Mountain#27'] life 20/20
+     P tapped ['Island#20', 'Island#21', 'Mountain#27'] life 18/20
+     DIFF hand H-only ['Street Wraith'] P-only ['Curator of Mysteries']; graveyard H-only ['Curator of Mysteries'] P-only ['Street Wraith']; life H 20 P 18
+
+#################### cost None references/Soldiers/claude_s26_gi25.json 4 
+pins {"(4, 'pre_main', 3)": [50, 57]} taps None needs None
+  dec12 main_phase pre_main ord=3 src=None -> land=none; cast: Coppercoat Vanguard co=None ev=[]
+  dec13 main_phase pre_main ord=None src=None -> -1 co=None ev=[]
+P kind ok replay won=True win_turn=4 vs ref won=True win_turn=4
+  ri9 T4 pre_main main_phase None B=False
+     H tapped [] life 19/12
+     P tapped [] life 19/12
+  ri10 T4 pre_main main_phase None B=False
+     H tapped ['Silent Clearing#50', 'Unclaimed Territory#57'] life 18/12
+     P tapped ['Secluded Courtyard#46', 'Unclaimed Territory#57'] life 19/12
+     DIFF life H 18 P 19
+
+#################### resource None references/Five_Colour/claude_s13_gi12.json 4 
+pins {"(4, 'pre_main', 3)": [3, 9, 14, 21, 40, 46]} taps None needs None
+  dec8 main_phase pre_main ord=3 src=None -> land=Godless Shrine; cast: Two-Headed Hellkite co=None ev=['⚔ attacked: Deathrite Shaman (1), Two-Headed Hellkite (5) — 6 to opponent (20→14)']
+  dec9 land_entry None ord=None src=Godless Shrine -> 1 co=None ev=[]
+  dec10 main_phase pre_main ord=4 src=None -> -1 co=None ev=[]
+  dec11 main_phase post_main ord=5 src=None -> land=none; cast: Mana Cannons, Birds of Paradise co=['Mana Cannons', 'Birds of Paradise'] ev=['⚔ attacked: Two-Headed Hellkite (5), Two-Headed Hellkite (5) — 10 to opponent (14→4)']
+P kind stopped 
+  ri5 T4 pre_main main_phase None B=False
+     H tapped [] life 13/14
+     P tapped [] life 13/14
+  ri6 T4 None land_entry Godless Shrine B=False
+     H tapped [] life 13/14
+     P tapped [] life 13/14
+  ri7 T4 pre_main main_phase None B=False
+     H tapped ['Birds of Paradise#3', 'Breeding Pool#9', 'Deathrite Shaman#14', 'Godless Shrine#21', 'Overgrown Tomb#40', 'Stomping Ground#46'] life 11/14
+     P tapped ['Bloom Tender#7', 'Godless Shrine#21'] life 11/14
+     DIFF graveyard H-only [] P-only ['Scalding Tarn']
+  ri8 T4 post_main main_phase None B=False
+     H tapped ['Birds of Paradise#3', 'Breeding Pool#9', 'Deathrite Shaman#14', 'Godless Shrine#21', 'Overgrown Tomb#40', 'Stomping Ground#46', 'Two-Headed Hellkite#47', 'Two-Headed Hellkite#48'] life 11/4
+     P tapped ['Bloom Tender#7', 'Godless Shrine#21', 'Two-Headed Hellkite#47', 'Two-Headed Hellkite#48'] life 11/4
+     DIFF graveyard H-only [] P-only ['Scalding Tarn']
+  ri9 T5 pre_main main_phase None B=True
+     H tapped [] life 11/4
+     P tapped [] life 11/4
+     DIFF graveyard H-only [] P-only ['Scalding Tarn']
+
+#################### strand damage references/Boars/claude_s8_gi7.json 3 
+pins {"(3, 'pre_main', 2)": [2, 3, 20, 47]} taps None needs None
+  dec12 main_phase pre_main ord=2 src=None -> land=none; cast: Raggadragga, Goreguts Boss co=None ev=[]
+  dec13 main_phase pre_main ord=None src=None -> -1 co=None ev=[]
+  dec14 main_phase post_main ord=None src=None -> -1 co=None ev=['Raggadragga: untaps attacking Zhur-Taa Druid', '⚔ attacked: Zhur-Taa Druid (3) — 3 to opponent (20→17)']
+P kind stopped 
+  ri7 T3 pre_main main_phase None B=False
+     H tapped [] life 17/20
+     P tapped [] life 17/20
+  ri8 T3 pre_main main_phase None B=False
+     H tapped ['Birds of Paradise#2', 'Birds of Paradise#3', 'Forest#20', 'Stomping Ground#47'] life 17/20
+     P tapped ['Birds of Paradise#2', 'Forest#20', 'Stomping Ground#47', 'Zhur-Taa Druid#60'] life 17/19
+     DIFF opp life H 20 P 19
+  ri9 T3 post_main main_phase None B=False
+     H tapped ['Birds of Paradise#2', 'Birds of Paradise#3', 'Forest#20', 'Stomping Ground#47'] life 17/17
+     P tapped ['Birds of Paradise#2', 'Forest#20', 'Stomping Ground#47', 'Zhur-Taa Druid#60'] life 17/19
+     DIFF opp life H 17 P 19
+  ri10 T4 pre_main main_phase None B=True
+     H tapped [] life 17/16
+     P tapped [] life 17/19
+     DIFF opp life H 16 P 19
+

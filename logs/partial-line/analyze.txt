@@ -1,0 +1,101 @@
+references: 1159  replayed (arm H good): 1159  skipped: 0
+1_Drop_Burn {'same': 31}
+ALL {'same': 3895, 'strand': 7, 'resource': 5, 'better': 2, 'cost': 3}
+Accomplished_Alchemist {'same': 39}
+Angels {'same': 85}
+Anti-Lifegain {'same': 50}
+Auras {'same': 23}
+Beasts {'same': 46}
+Black_Drain {'same': 32}
+Blood_Sun {'same': 67}
+Boars {'same': 41, 'strand': 1}
+Breaching_Dragonstorm {'same': 4}
+Bruna {'same': 87}
+Burn {'same': 11}
+Buyback {'same': 44}
+CMC_Burn {'same': 35}
+Clerics {'same': 49}
+Coin_Flip {'same': 39}
+Colossus_Hammer {'same': 47}
+Creature_Burn {'same': 40}
+Creature_Giving {'same': 2}
+Creatureless_Burn {'same': 44}
+Critter_Lifegain {'same': 124}
+Donate {'same': 50}
+Dragons {'same': 6}
+Dragonstorm {'same': 50}
+Eldrazi_Displacer_Flicker {'same': 91}
+Elves {'same': 42}
+Extra_Turns {'same': 106}
+Firebreathing {'same': 47}
+Five_Colour {'same': 11, 'resource': 2}
+Fluctuator {'same': 21}
+Fungus {'same': 131, 'resource': 2}
+Galadriel {'same': 66}
+Giants {'same': 46}
+Goblins {'same': 2}
+Gods {'same': 42}
+Hinata {'same': 35}
+Hydras {'same': 42}
+Jumbo_Cactuar {'same': 36}
+Keep_Mana {'same': 68}
+Kithkin {'same': 41}
+Kitty_Equipment {'same': 129}
+Knights {'same': 3}
+Landfall {'same': 52}
+Landfall_Elementals {'same': 47}
+Lifegain_Heliod_Combo {'same': 96}
+Martyr_Lifegain {'same': 45}
+Maze_s_End {'same': 48, 'strand': 1}
+Melira_Pod {'same': 41}
+Merfolk {'same': 40}
+Merfolk_Turns {'same': 57}
+Midrange_Burn {'same': 38}
+Mill {'same': 37}
+Minotaur {'same': 5}
+Mirrorwing_Dragon {'same': 91, 'strand': 1, 'better': 1}
+Modern_Auras {'same': 39}
+Modern_RW_Burn {'same': 34}
+Morph {'same': 41}
+NivMizzetCombo {'same': 45, 'resource': 1}
+Pirates {'same': 42}
+Prevent_Damage {'same': 49, 'strand': 1}
+Red_Elementals {'same': 41}
+Sea_Creatures {'same': 49}
+Selesnya_Lifegain {'same': 91}
+Shades {'same': 43}
+Shadowborn_Apostle {'same': 31}
+Slivers {'same': 2}
+Snow {'same': 58}
+Soldiers {'same': 118, 'cost': 3}
+Spirits {'same': 43}
+Stompy_Surprise {'same': 49, 'better': 1, 'strand': 1}
+Storage_Lands {'same': 47}
+Stuffy_Doll {'same': 28}
+Treasure_Hunt {'same': 29}
+Treefolk {'same': 47}
+Unpredictable_Cyclone {'same': 55, 'strand': 1}
+Vampires {'same': 40}
+Walls {'same': 36}
+Wellwisher_Elves {'same': 41, 'strand': 1}
+White_Knights {'same': 99}
+Worldfire {'same': 26}
+Zombies {'same': 39}
+suboptimal {'same': 31}
+p strand walk references/Maze_s_End/claude_s6_gi5.json T 5 {'ri': 21, 'turn': 5, 'phase': 'pre_main'} | board-diverged: recorded plan "land=Gruul Guildgate; cast: Maze's End: return this land to hand: search for a Gate card and put it onto the battlefield, Maze's End: return this land to hand: search for a Gate card and put it onto the battlefield" no longer enumerated at ('main_phase', 5, 'pre_main',
+p resource None references/NivMizzetCombo/claude_s6_gi5.json T 3 {'ri': 9, 'turn': 4, 'phase': 'pre_main', 'boundary': True} | battlefield H-only ['Saprazzan Skerry'] P-only []; graveyard H-only [] P-only ['Saprazzan Skerry']
+p better None references/Stompy_Surprise/v1-arborelf-worldspine4/claude_s11_gi10.json T 4 {'ri': 10, 'turn': 5, 'phase': None, 'boundary': True} | opp life H 18 P 17
+p strand walk references/Stompy_Surprise/v1-arborelf-worldspine4/claude_s11_gi10.json T 6 {'ri': 17, 'turn': 6, 'phase': 'pre_main'} | board-diverged: recorded plan 'land=none; cast: Wirewood Lodge (other)' no longer enumerated at ('main_phase', 6, 'pre_main', None) (nplans 12->11); hand identical, board differs (TAP STATE only): ref-only ['Wirewood Lodge'] vs now ['Wirewood Lodge(T)'] -> an upstream payment or decision diverged th
+p resource None references/Fungus/candidate-b-2026-09/claude_s8_gi7.json T 4 {'ri': 12, 'turn': 5, 'phase': 'pre_main', 'boundary': True} | battlefield H-only ['Peat Bog'] P-only []; graveyard H-only [] P-only ['Peat Bog']
+p resource None references/Fungus/candidate-b-2026-09/claude_s8_gi7.json T 5 {'ri': 19, 'turn': 6, 'phase': 'pre_main', 'boundary': True} | battlefield H-only ['Peat Bog'] P-only []; graveyard H-only [] P-only ['Peat Bog']
+p strand damage references/Wellwisher_Elves/claude_s4_gi3.json T 3 {'ri': 9, 'turn': 4, 'phase': 'pre_main', 'boundary': True} | opp life H 17 P 20
+p strand walk references/Mirrorwing_Dragon/claude_s6_gi5.json T 4 {'ri': 12, 'turn': 4, 'phase': 'pre_main'} | board-diverged: recorded plan 'land=none; cast: Gold Rush → 1/1 Soldier Token #1' no longer enumerated at ('main_phase', 4, 'pre_main', None) (nplans 40->29); hand identical, board differs (PERMANENTS differ): ref-only ['Gruul Turf'] vs now ['Gruul Turf(T)', 'Sandstone Needle'] -> an upstream paymen
+p cost None references/Soldiers/claude_s18_gi17.json T 3 {'ri': 9, 'turn': 4, 'phase': 'pre_main', 'boundary': True} | life H 19 P 20
+p resource None references/Five_Colour/claude_s6_gi5.json T 5 {'ri': 12, 'turn': 5, 'phase': 'pre_main', 'boundary': False} | graveyard H-only [] P-only ['Windswept Heath']
+p strand damage references/Prevent_Damage/claude_s11_gi10.json T 5 {'ri': 17, 'turn': 6, 'phase': 'pre_main', 'boundary': True} | life H 19 P 16; opp life H 3 P 6
+p cost None references/Soldiers/claude_s1_gi0.json T 3 {'ri': 9, 'turn': 4, 'phase': 'pre_main', 'boundary': True} | life H 19 P 20
+p better None references/Mirrorwing_Dragon/v1-twinflame-anger/claude_s26_gi25.json T 3 {'ri': 8, 'turn': 4, 'phase': 'pre_main', 'boundary': True} | opp life H 20 P 18
+p strand outcome references/Unpredictable_Cyclone/claude_s8_gi7.json T 4 {'ri': 14, 'turn': 4, 'phase': 'pre_main'} | outcome {'won': False, 'win_turn': -1} vs H {'won': True, 'win_turn': 5}: replay won=False win_turn=-1 vs ref won=True win_turn=5; 3 stale index/indices repaired (e.g. ('main_phase', 1, 'pre_main', None) 1->2); 9 decision(s) the ref predates answered by engine default (e.g. ('main_phase', 4, 'post_m
+p cost None references/Soldiers/claude_s26_gi25.json T 4 {'ri': 10, 'turn': 4, 'phase': 'pre_main', 'boundary': False} | life H 18 P 19
+p resource None references/Five_Colour/claude_s13_gi12.json T 4 {'ri': 9, 'turn': 5, 'phase': 'pre_main', 'boundary': True} | graveyard H-only [] P-only ['Scalding Tarn']
+p strand damage references/Boars/claude_s8_gi7.json T 3 {'ri': 10, 'turn': 4, 'phase': 'pre_main', 'boundary': True} | opp life H 16 P 19
