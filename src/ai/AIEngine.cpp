@@ -4947,6 +4947,11 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // ...and its CAST-TRIGGER target policy (Plan::cast_trigger_target_choice; Ulamog), the same shape,
     // installed before its first cast -- lockstep with ApplyPlanDirect's ScriptedCastTriggerTarget.
     std::optional<ScriptedCastTriggerTarget> cast_trigger_target_exec;
+    // P27-X: the committed plan's exchange ENTRY STREAM (Plan::exchange_entry_pins), installed BEFORE its land drop (a
+    // land whose own pin is empty is a stream entry; ApplyPlanDirect installs its twin in its preamble, before its drop)
+    // and held for the rest of the phase -- one cursor for the drop and every later entry, lockstep with
+    // ApplyPlanDirect's _exchange_entry. Emplaced once `plan` is final (below); stamped games only.
+    std::optional<ExchangeEntryPinScope> exchange_entry_exec;
 
     if (play_this_phase)
     {
@@ -5897,6 +5902,9 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 }
             }
 
+            // The plan's exchange entry stream, before its land drop (see exchange_entry_exec).
+            if (!exchange_entry_exec)
+            { exchange_entry_exec.emplace(plan.exchange_entry_pins, state, ExchangeWatcherStamped(state)); }
             // The plan's landfall-target policy, before its land drop (see landfall_target_exec).
             if (plan.landfall_target_choice >= 0)
             { landfall_target_exec.emplace(plan.landfall_target_choice, state.TurnSeq()); }
@@ -6124,6 +6132,12 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                                     // sac-land picks (one entry per sac ordinal,
                                                     // resolved at the true state); empty inert
     IncineratorPinScope _incinerator_pins_exec(plan.incinerator_targets);
+    // P27-X: the committed plan's exchange ENTRY STREAM (exchange_entry_exec, declared with landfall_target_exec): the
+    // searched branch installed it before its land drop; every other route (the greedy D0 runner's plan, a plan with no
+    // drop) installs it here. Lockstep with ApplyPlanDirect's _exchange_entry; a breakpoint continuation installs its
+    // own (ContPinScope).
+    if (!exchange_entry_exec)
+    { exchange_entry_exec.emplace(plan.exchange_entry_pins, state, ExchangeWatcherStamped(state)); }
     TeraCallPinScope _call_tera_pins_exec(plan.call_tera_choices,
         ResolveProvider(state).SearchesOpposingEtbTargets() && !plan.call_tera_choices.empty()
             ? &TurnSolver::CallTerastodonMenu : nullptr);

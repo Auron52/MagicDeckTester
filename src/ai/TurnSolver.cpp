@@ -1811,6 +1811,7 @@ inline void Record(const GameState& s, const TurnSolver::Plan& first, const Turn
     pl("scry", first.scry_choice != dup.scry_choice);
     pl("bounce", first.bounce_choice != dup.bounce_choice);
     pl("landxc", first.land_exchange_pin != dup.land_exchange_pin);   // P27 x integration
+    pl("xentry", first.exchange_entry_pins != dup.exchange_entry_pins);   // P27-X
     pl("sweep", first.sweep_choice != dup.sweep_choice);
     if (!cls.empty()) { cls += "] "; }
     std::vector<std::string> a, b;
@@ -13271,6 +13272,7 @@ static std::string FsPlanText(const TurnSolver::Plan& p)
     }
     if (p.bounce_choice >= 1) { land += "[bounce" + std::to_string(p.bounce_choice) + "]"; }
     if (!p.land_exchange_pin.empty()) { land += "[" + p.land_exchange_pin.str() + "]"; }   // P27 x integration
+    if (!p.exchange_entry_pins.empty()) { land += "[" + ExchangeEntryPinsLabel(p.exchange_entry_pins) + "]"; }   // P27-X
     if (p.scry_choice >= 0)   { land += "[scry" + std::to_string(p.scry_choice) + "]"; }
     return "land=" + land + ": " + s;
 }
@@ -32223,6 +32225,42 @@ struct LandExchangeProbeClaim
     LandExchangeProbeClaim(const LandExchangeProbeClaim&)            = delete;
     LandExchangeProbeClaim& operator=(const LandExchangeProbeClaim&) = delete;
 };
+// P27-X: is the EXCHANGE ENTRY STREAM axis live for this plan list? (AppendSubdecisionAxes' exchange fan; "THE ENTRY
+// STREAM", core/SpellEffects.h.) The cast route's decision-space gate exactly (stamped, inside the decision space -- so a
+// playout plan beyond the horizon is never fanned -- not human play), plus a watcher that can see an entry of this apply
+// (a non-deferred one on the battlefield, one in the active player's hand, or one a plan action puts / casts), plus a
+// permanent another player controls that is not deferred (a duel side's projections are all deferred: W3-CC, so the duel
+// never fans; the goldfish opponent's lands are real). Over-admitting costs a replay per plan (priced by the fan), never
+// a line.
+static bool ExchangeEntryStreamLive(const GameState& state, const std::vector<TurnSolver::Plan>& all)
+{
+    if (!ExchangeWatcherStamped(state) || !(g_search_candidate_enum || g_condemn_root_turn < 0) || HumanPlayActive())
+    { return false; }
+    bool target = false;
+    for (const Permanent& q : state.battlefield)
+    { if (q.controller_index != state.active_player_index && !ExchangeCrossSideDeferred(q)) { target = true; break; } }
+    if (!target) { return false; }
+    for (const Permanent& w : state.battlefield)
+    {
+        const CardDefinition* wd = w.def_absent ? nullptr : CardDatabase::Instance().LookupCached(w.card);
+        if (wd != nullptr && wd->params.enters_exchange_control_shared_type && !ExchangeCrossSideDeferred(w)) { return true; }
+    }
+    for (const Card& c : state.ActivePlayer().hand)
+    {
+        const CardDefinition* hd = CardDatabase::Instance().LookupCached(c);
+        if (hd != nullptr && hd->params.enters_exchange_control_shared_type) { return true; }
+    }
+    for (const TurnSolver::Plan& p : all)
+    {
+        for (const Action& a : p.actions)
+        { if (a.def != nullptr && a.def->params.enters_exchange_control_shared_type) { return true; } }
+    }
+    return false;
+}
+// P27-X: nested enumerations run INSIDE an exchange probe replay (where this fan is skipped). The twin fold below reads
+// it: a replay that enumerated anything nested may differ from the real apply (whose nested lists ARE fanned), so its
+// end state is not trusted as the plan's.
+static thread_local unsigned long long g_exchange_probe_nested_enums = 0;
 struct PbLazyLayout;
 static std::vector<TurnSolver::Plan> EnumeratePlansWithLand(const GameState& state,
                                                             bool is_pre_combat,
@@ -34046,6 +34084,11 @@ static uint64_t BpCandFingerprint(const TurnSolver::Plan& p, int blind = kBlindN
         fold(0x8EF1EC70ull + p.reflect_targets.size());
         for (int id : p.reflect_targets) { fold(static_cast<uint64_t>(static_cast<std::int64_t>(id) + 0x40000000LL)); }
     }
+    if (!p.exchange_entry_pins.empty())   // P27-X exchange entry stream; value-gated (empty on every other deck)
+    {
+        fold(0xE7C8E000ull + p.exchange_entry_pins.size());
+        for (const std::int32_t v : p.exchange_entry_pins) { fold(static_cast<uint64_t>(static_cast<std::int64_t>(v) + 0x40000000LL)); }
+    }
     if (!p.look_top_pins.empty())
     {
         fold(0x100C7000ull + static_cast<uint64_t>(p.look_top_pins.size()));
@@ -34427,6 +34470,7 @@ static bool IsApplyEmptyPlan(const TurnSolver::Plan& p)
         && p.look_top_pins.empty() && p.dredge_pins.empty() && p.keranos_targets.empty() && p.incinerator_targets.empty()
         && p.call_tera_choices.empty()
         && p.reflect_targets.empty()
+        && p.exchange_entry_pins.empty()   // P27-X
         && p.lackey_choice == -1 && p.ponder_choice == -1 && p.discard_choice == -1
         && p.putback_choice == -1
         && p.etbcounter_choice == -1 && p.sweep_choice == -1 && p.le_fire_choice == -1
@@ -34551,6 +34595,7 @@ static bool PlanIsAxisVariantExceptOrder(const TurnSolver::Plan& p)
         || !p.look_top_pins.empty() || !p.dredge_pins.empty() || !p.keranos_targets.empty() || !p.incinerator_targets.empty()
         || !p.call_tera_choices.empty()
         || !p.reflect_targets.empty()
+        || !p.exchange_entry_pins.empty()   // P27-X: an exchange entry stream clone (an element no entry consumes is inert)
         // The cycle / sac-draw dig variants (0 = the no-dig twin / never, 1 = dig-while-affordable) --
         // NOT the 2 mark, which is a base plan. Missing from the 9d widening: a dig variant whose world
         // its base already reached (the gate refused, the source was unaffordable) paid a full rollout
@@ -35601,6 +35646,7 @@ inline std::uint64_t PlanH(const TurnSolver::Plan& p, int ax)
     for (int x : p.dredge_pins) { h = Mix(h, 0xD0ED6Eull + static_cast<std::uint64_t>(x)); }
     for (int x : p.keranos_targets) { h = Mix(h, 0x4B455241ull + static_cast<std::uint64_t>(x)); }
     for (int x : p.reflect_targets) { h = Mix(h, 0x8EF1EC70ull + static_cast<std::uint64_t>(static_cast<std::int64_t>(x) + 0x40000000LL)); }
+    for (const std::int32_t x : p.exchange_entry_pins) { h = Mix(h, 0xE7C8E000ull + static_cast<std::uint64_t>(static_cast<std::int64_t>(x) + 0x40000000LL)); }   // P27-X
     h = Mix(h, p.atk_forfeit ? 1u : 0u);
     h = Mix(h, p.soulbond_decline ? 1u : 0u);
     return h;
@@ -70869,6 +70915,7 @@ namespace solvememo
             || a.incinerator_targets != b.incinerator_targets
             || a.call_tera_choices != b.call_tera_choices
             || a.reflect_targets != b.reflect_targets
+            || a.exchange_entry_pins != b.exchange_entry_pins   // P27-X
             || a.next_draw_dredge_choice != b.next_draw_dredge_choice
             || a.next_draw_dredge_pins != b.next_draw_dredge_pins
             || a.next_klothys_choice != b.next_klothys_choice
@@ -83977,6 +84024,11 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
     ScriptedProphetsChampion _spc(plan.champion_pins);
                                                       // ordinal (core/LandSearch.h); empty inert
     IncineratorPinScope _incinerator_pins(plan.incinerator_targets);
+    // P27-X: Confusion in the Ranks' exchange ENTRY STREAM (Plan::exchange_entry_pins): every entry no cast/land pin keys
+    // takes this plan's searched element, from element 0, on THIS state only. Stamped games only; always installed there
+    // (an empty list included), so an outer plan's stream never leaks into a nested apply. Executor twin:
+    // AIEngine::TakeTurn's _exchange_entry_exec.
+    ExchangeEntryPinScope _exchange_entry(plan.exchange_entry_pins, state, ExchangeWatcherStamped(state));
     const bool call_tera_search = !plan.call_tera_choices.empty()
         || (g_tera_call_probe != nullptr && g_tera_call_probe_owner == &plan.call_tera_choices);
     TeraCallPinScope _call_tera_pins(plan.call_tera_choices,
@@ -103465,6 +103517,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             if (!p.fetch_target.empty())   { sig += "|fetch=" + p.fetch_target; }
             if (!p.land_face.empty())      { sig += "|face="  + p.land_face; }
             if (!p.land_exchange_pin.empty()) { sig += "|lxc=" + p.land_exchange_pin.str(); }   // P27 x integration
+            if (!p.exchange_entry_pins.empty()) { sig += "|xe=" + ExchangeEntryPinsLabel(p.exchange_entry_pins); }   // P27-X
             // The land's POSITION and SOURCE are identity too (Plan::land_slot / land_from_top):
             // appended only when set, so every other plan's signature is unchanged.
             if (p.land_slot != 0)          { sig += "|at" + std::to_string(static_cast<int>(p.land_slot)); }
@@ -110390,6 +110443,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     key += '\x1f'; key += p.fetch_target;
                     key += '\x1f'; key += p.land_face;
                     if (!p.land_exchange_pin.empty()) { key += "\x1fXC"; key += p.land_exchange_pin.str(); }   // P27
+                    if (!p.exchange_entry_pins.empty()) { key += "\x1fXE"; key += ExchangeEntryPinsLabel(p.exchange_entry_pins); }   // P27-X
                     // A top-played land (Courser) leaves a different library and hand from a hand
                     // copy of the same name, so its post-land state is a different cache entry.
                     if (p.land_from_top) { key += "\x1ftop"; }
@@ -116588,6 +116642,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 && p.look_top_pins.empty() && p.dredge_pins.empty() && p.keranos_targets.empty() && p.incinerator_targets.empty()
                 && p.call_tera_choices.empty()
         && p.reflect_targets.empty()
+        && p.exchange_entry_pins.empty()   // P27-X
                 && p.sac_pins.empty() && p.rad_mode == -1
                 && p.saga_target_choice == -1 && p.grace_choice == -1 && p.upkeep_gy_reanimate_choice == -1 && p.demon_trigger_choice == -1 && p.saga_ch1_choice == -1
                 && p.vial_charge_choice == -1 && p.fling_victim_choice == -1
@@ -118068,33 +118123,64 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     // once per offer. A plan whose entry offers nothing (no trigger, no legal target, the cast never reached) gets the
     // empty pin "X" -- no sentinel escapes enumeration. Searched, never picked: every distinct outcome is a plan (the
     // outcome fold and the provider's strict-dominance fold are sound).
+    //
+    // P27-X: THE ENTRY STREAM rides the same replays (core/SpellEffects.h, "THE ENTRY STREAM"). When the stream axis is
+    // live (ExchangeEntryStreamLive) EVERY plan is replayed, also under the stream probe (ExchangeEntryProbe, owned by
+    // the plan's own Plan::exchange_entry_pins, so a nested apply never feeds it): each entry past the plan's list with
+    // a single outcome is appended as forced; the FIRST entry with two or more outcomes publishes them, and -- when it
+    // came before any cast/land answer of the same replay (the probe's `rival` rule) -- the plan is cloned once per
+    // outcome (each priced: ChargeDecisionUnits, inert at an unlimited budget) and replayed again, until a replay meets
+    // no open choice. Cast, land and stream choices therefore all resolve in REPLAY order, one per pass.
+    // THE TWIN FOLD (sound identity fold, MTG_EXCHANGE_TWIN_FOLD, default ON): every clone of one input plan differs
+    // from its siblings only in exchange pins, which are read only inside the apply. So two finished siblings whose
+    // final replays end on the same post-apply state (BuildDedupKey -- the search loops' own post-apply dedup key) are
+    // one line: the later is dropped. A replay that ran a nested enumeration (skipped fans inside a probe) is not
+    // trusted and never folds.
     if (!HumanPlayActive() && g_exchange_probe_offer == nullptr)
     {
-        bool has_exchange = false;
+        const bool stream_live = ExchangeEntryStreamLive(state, all)
+            || (pb_lazy && pb_lazy->active && ExchangeEntryStreamLive(state, pb_lazy->protos));
+        bool has_exchange = stream_live;
         for (const auto& p : all)
         {
+            if (has_exchange) { break; }
             if (p.land_exchange_pin == LandXUnresolved()) { has_exchange = true; break; }   // a land after casts (defect (b))
             for (const Action& a : p.actions)
             { if (a.kind == Action::Kind::CastFromHand && a.exchange_pin == kExchangeUnresolved) { has_exchange = true; break; } }
-            if (has_exchange) { break; }
         }
         if (has_exchange)
         {
             if (pb_lazy && pb_lazy->active) { PbLazyMaterialize(all, *pb_lazy); }
             FoldLandExchangeReprobeTwins(all);
             static const InternedName kXNone("X");
+            static const bool s_twin_fold = EnvOn("MTG_EXCHANGE_TWIN_FOLD", true);
             std::vector<TurnSolver::Plan> expanded;
             std::reverse(all.begin(), all.end());
             std::vector<TurnSolver::Plan> work = std::move(all);
+            // The input plan each work item descends from (the twin fold's sibling identity), parallel to `work`.
+            std::vector<std::size_t> work_fam(work.size());
+            for (std::size_t i = 0; i < work.size(); ++i) { work_fam[i] = work.size() - 1 - i; }
+            std::unordered_map<std::size_t, std::vector<TranspositionTable::Key>> fam_final_keys;
             while (!work.empty())
             {
                 TurnSolver::Plan p = std::move(work.back()); work.pop_back();
+                const std::size_t fam = work_fam.back(); work_fam.pop_back();
+                auto push_work = [&](TurnSolver::Plan&& q) { work.push_back(std::move(q)); work_fam.push_back(fam); };
                 const auto unresolved = std::find_if(p.actions.begin(), p.actions.end(), [](const Action& a)
                 { return a.kind == Action::Kind::CastFromHand && a.exchange_pin == kExchangeUnresolved; });
                 const bool land_unresolved = p.land_exchange_pin == LandXUnresolved();   // owed defect (b)
-                if (unresolved == p.actions.end() && !land_unresolved) { expanded.push_back(std::move(p)); continue; }
+                if (unresolved == p.actions.end() && !land_unresolved && !stream_live) { expanded.push_back(std::move(p)); continue; }
                 std::vector<std::string> offer;
                 bool land_claimed = false;
+                // P27-X: the stream probe of this replay (see the block comment).
+                std::vector<std::int32_t> forced;
+                std::vector<std::string> stream_offer;
+                ExchangeEntryProbe eprobe;
+                eprobe.owner  = &p.exchange_entry_pins;
+                eprobe.forced = &forced;
+                eprobe.offer  = &stream_offer;
+                eprobe.rival  = &offer;
+                const unsigned long long nested_before = g_exchange_probe_nested_enums;
                 GameState copy = state;
                 {
                     RevealLogPause quiet;
@@ -118110,8 +118196,40 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                         ~ProbeScope()
                         { g_exchange_probe_offer = saved_offer; g_exchange_probe_depth = saved_depth; g_land_xprobe_claimed = saved_land; }
                     } probe(offer, land_claimed);
+                    const ExchangeEntryProbeScope stream_probe(stream_live ? &eprobe : nullptr);
                     ApplyPlanDirect(copy, p, is_pre_combat);
                 }
+                const bool replay_trusted = g_exchange_probe_nested_enums == nested_before;
+                // The single-outcome stream entries this replay met before any open choice: already decided, so they are
+                // part of the plan in every case below (the final apply consumes them in this order).
+                p.exchange_entry_pins.insert(p.exchange_entry_pins.end(), forced.begin(), forced.end());
+                // A STREAM entry's open choice came first in the replay: one clone per outcome, each replayed again.
+                if (!stream_offer.empty())
+                {
+                    TurnSolver::ChargeDecisionUnits(TurnSolver::DecisionBudget(), static_cast<int>(stream_offer.size()));
+                    for (auto it = stream_offer.rbegin(); it != stream_offer.rend(); ++it)
+                    {
+                        TurnSolver::Plan v = p;
+                        AppendExchangeEntryPin(v.exchange_entry_pins, eprobe.entrant, *it);
+                        v.bp_wave0 = false;
+                        push_work(std::move(v));
+                    }
+                    continue;
+                }
+                // Finished: no cast/land sentinel left, and (stream live) the replay met no open stream choice. The twin
+                // fold drops a sibling whose final replay ended on a state an earlier finished sibling's did.
+                auto finish = [&](TurnSolver::Plan&& q)
+                {
+                    if (s_twin_fold && replay_trusted)
+                    {
+                        const TranspositionTable::Key k = BuildDedupKey(copy);
+                        std::vector<TranspositionTable::Key>& seen = fam_final_keys[fam];
+                        if (std::find(seen.begin(), seen.end(), k) != seen.end()) { return; }
+                        seen.push_back(k);
+                    }
+                    expanded.push_back(std::move(q));
+                };
+                if (unresolved == p.actions.end() && !land_unresolved) { finish(std::move(p)); continue; }
                 // THE LAND'S ENTRY took the probe (it came first in the replay; LandExchangeProbeClaim), or no entry did:
                 // the land's outcomes become its pin -- one clone per outcome, a single outcome (or none: the drop was
                 // refused, the fetch found nothing) is no axis (empty pin, as add_for_land). Any "X?" cast still on the
@@ -118119,29 +118237,41 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 if (land_unresolved && (land_claimed || unresolved == p.actions.end() || offer.empty()))
                 {
                     if (!land_claimed || offer.size() <= 1)
-                    { p.land_exchange_pin = InternedName(); work.push_back(std::move(p)); continue; }
+                    { p.land_exchange_pin = InternedName(); push_work(std::move(p)); continue; }
                     for (auto it = offer.rbegin(); it != offer.rend(); ++it)
                     {
                         TurnSolver::Plan v = p;
                         v.land_exchange_pin = InternedName(*it);
                         v.bp_wave0 = false;
-                        work.push_back(std::move(v));
+                        push_work(std::move(v));
                     }
                     continue;
                 }
+                // The cast's entry never answered the probe. Without the stream the plan is finished. With it, replay
+                // once more under the plain "X": the "X?" sentinel kept that entry out of the stream (ArmExchangePins), so
+                // should it happen after all (an apply the cast probe did not reach), the stream probe now sees it rather
+                // than leaving it to the default pick.
                 if (offer.empty())
-                { unresolved->exchange_pin = kXNone; expanded.push_back(std::move(p)); continue; }
+                {
+                    unresolved->exchange_pin = kXNone;
+                    if (stream_live) { push_work(std::move(p)); } else { finish(std::move(p)); }
+                    continue;
+                }
                 const std::size_t index = static_cast<std::size_t>(unresolved - p.actions.begin());
                 for (auto it = offer.rbegin(); it != offer.rend(); ++it)
                 {
                     TurnSolver::Plan v = p;
                     v.actions[index].exchange_pin = InternedName(*it);
                     v.bp_wave0 = false;
-                    work.push_back(std::move(v));
+                    push_work(std::move(v));
                 }
             }
             all = std::move(expanded);
         }
+    }
+    else if (g_exchange_probe_offer != nullptr)
+    {
+        ++g_exchange_probe_nested_enums;   // P27-X: a nested enumeration inside a probe replay (the twin fold's trust)
     }
 
     // ---- P18 NO-GREEDY: MONUMENT TO ENDURANCE'S MODES AT THE CLEANUP DISCARD (2026-12-25) ---------------------------
@@ -118723,6 +118853,7 @@ static void PreferMillFetchHold(const GameState& state, std::vector<TurnSolver::
             return false;
         }), plain.actions.end());
         return p.land_to_play + '\x1f' + p.land_face + '\x1f' + p.land_exchange_pin.str() + '\x1f'
+            + (p.exchange_entry_pins.empty() ? std::string() : ExchangeEntryPinsLabel(p.exchange_entry_pins) + '\x1f')   // P27-X (set-gated)
             + (p.land_from_top ? "top" : p.land_from_gy ? "gy" : "hand") + '\x1f' + std::to_string(p.land_slot)
             + '\x1f' + PlanSignatureFast(plain, false, false, false, false);
     };
@@ -118825,6 +118956,7 @@ static void DuelLandTimingFold(const GameState& state, bool is_pre_combat, std::
             plain.actions.push_back(a);
         }
         std::string k = with_land ? p.land_to_play + '\x1f' + p.land_face + '\x1f' + p.land_exchange_pin.str() + '\x1f'
+                                    + (p.exchange_entry_pins.empty() ? std::string() : ExchangeEntryPinsLabel(p.exchange_entry_pins) + '\x1f')   // P27-X (set-gated)
                                     + (p.land_from_top ? "top" : p.land_from_gy ? "gy" : "hand")
                                     + '\x1f' + std::to_string(p.land_slot) : std::string();
         return k + '\x1f' + PlanSignatureFast(plain, false, false, false, false);
@@ -119019,7 +119151,8 @@ static std::vector<TurnSolver::Plan> EnumerateM2PlansBody(const GameState& state
     return plans;
 }
 
-static constexpr std::size_t kPlanDomAssertedSize = 912;   // MEASURED (GCC, integration build 2026-12-25): +8 P27 Plan::land_exchange_pin, +8 W1-7 attack_destroy_choice (both keyed below).
+static constexpr std::size_t kPlanDomAssertedSize = 936;   // P27-X: +24 Plan::exchange_entry_pins (a std::vector, keyed below). COMPUTED, NOT BUILT (write-ahead p27x): MEASURE at the first compile.
+// was 912: MEASURED (GCC, integration build 2026-12-25): +8 P27 Plan::land_exchange_pin, +8 W1-7 attack_destroy_choice (both keyed below).
 // was 896:   // +24 (P17): Plan::doth_put_ext. 872 MEASURED (GCC 13) at the pre-merge.
 // +0 (P1b / P18 no-greedy, 2026-12-25): Plan::trigger_ext_choice (int) fills the 4-byte hole after the 13 ints that
 // follow doth_put_ext (keyed in the census list below). PREMERGE-SIZE: computed, not compiled -- 872 expected.
@@ -119286,6 +119419,11 @@ static void PlanDomCensus(const std::vector<TurnSolver::Plan>& all)
                 add(0x8EF1EC7); add(static_cast<int>(pl.reflect_targets.size()));
                 for (int id : pl.reflect_targets) { add(id); }
             }
+            if (!pl.exchange_entry_pins.empty())   // P27-X
+            {
+                add(0xE7C8E); add(static_cast<int>(pl.exchange_entry_pins.size()));
+                for (const std::int32_t v : pl.exchange_entry_pins) { add(v); }
+            }
             x += "|bpacts";
             for (const Action& a : pl.breakpoint_actions) { adds(PlanDomKey(a)); }
             for (const std::string& w : pl.would_drop)    { adds(w); }
@@ -119470,6 +119608,7 @@ static std::string PbVerifyFieldDiff(const TurnSolver::Plan& a, const TurnSolver
     if (!(a.dredge_pins == b.dredge_pins)) { d += " dredge_pins"; }
     if (!(a.keranos_targets == b.keranos_targets)) { d += " keranos_targets"; }
     if (!(a.reflect_targets == b.reflect_targets)) { d += " reflect_targets"; }
+    if (!(a.exchange_entry_pins == b.exchange_entry_pins)) { d += " exchange_entry_pins"; }   // P27-X
     if (a.next_draw_dredge_choice != b.next_draw_dredge_choice) { d += " next_draw_dredge_choice"; }
     if (a.next_draw_dredge_pins != b.next_draw_dredge_pins) { d += " next_draw_dredge_pins"; }
     if (a.next_klothys_choice != b.next_klothys_choice) { d += " next_klothys_choice"; }
@@ -122093,6 +122232,7 @@ inline std::size_t ApproxPlanBytes(const TurnSolver::Plan& p)
     b += p.incinerator_targets.capacity() * sizeof(int);
     b += p.call_tera_choices.capacity() * sizeof(int);
     b += p.reflect_targets.capacity() * sizeof(int);
+    b += p.exchange_entry_pins.capacity() * sizeof(std::int32_t);   // P27-X
     b += p.bp_pre.capacity() * sizeof(int);   // MTG_BP_DEV_SEQ (empty but on a walker compound variant)
     b += p.land_to_play.capacity() + p.fetch_target.capacity() + p.land_face.capacity();
     return b;
@@ -145074,6 +145214,7 @@ TurnSolver::Plan TurnSolver::ReshuffleAvgChoosePlan(const GameState& state, int 
                 vv("land_search_pins", q.land_search_pins); vv("sac_pins", q.sac_pins);
                 vv("look_top_pins", q.look_top_pins); vv("dredge_pins", q.dredge_pins);
                 vv("keranos_targets", q.keranos_targets); vv("reflect_targets", q.reflect_targets);
+                vv("exchange_entry_pins", q.exchange_entry_pins);   // P27-X
                 iv("atk_land_search", q.attack_land_search_choice, -1); iv("upk_land_search", q.upkeep_land_search_choice, -1);
                 iv("combat_crack", q.combat_crack_choice, -1); iv("landfall_target", q.landfall_target_choice, -1);
                 iv("vial_charge", q.vial_charge_choice, -1); iv("tapmode", q.tapmode_choice, 0); iv("freshmode", q.freshmode_choice, 0);
@@ -146094,6 +146235,8 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 { mix(0xCA117EAA); for (int rank : p.call_tera_choices) { mix(static_cast<std::uint64_t>(rank + 1)); } }
                 if (!p.reflect_targets.empty())
                 { mix(0x8EF1EC70ull); for (int id : p.reflect_targets) { mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(id) + 0x40000000LL)); } }
+                if (!p.exchange_entry_pins.empty())   // P27-X
+                { mix(0xE7C8E000ull); for (const std::int32_t v : p.exchange_entry_pins) { mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(v) + 0x40000000LL)); } }
                 if (!p.look_top_pins.empty())   // value-gated: every other deck's bucket hash unchanged
                 {
                     mix(p.look_top_pins.size());
@@ -158391,6 +158534,7 @@ int TurnSolver::PositionedLandTwinIndex(const GameState& state, const std::vecto
         if (q.land_to_play != p.land_to_play || q.fetch_target != p.fetch_target
             || q.land_face != p.land_face || q.land_from_top != p.land_from_top
             || q.land_from_gy != p.land_from_gy || q.land_exchange_pin != p.land_exchange_pin
+            || q.exchange_entry_pins != p.exchange_entry_pins   // P27-X
             || q.bp_choice != p.bp_choice || q.actions.size() != p.actions.size()) { continue; }
         if (action_keys(q) != pk) { continue; }
         if (!p_state) { p_state = post_key(p); }
