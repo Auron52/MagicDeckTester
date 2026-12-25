@@ -2273,6 +2273,13 @@ struct WindowSpace final : exch::Space
     }
     void ApplyOwner(GameState& y, const exch::YOp& op) override
     {
+        // W3-R9 review: the TRACKED Y state is always a copy (a search copy, or the real path's `ys` in GenericWindowY;
+        // Y's real state takes rn.yops later through owner_ops), so its owner ops never run as the real game: no reveal
+        // log, play event, human chooser or blind-outcome chooser of the thread that runs the window (X's, in-process).
+        // The search's copies were paused already; the REAL path's `ys` was not -- with a human side (W3-R9 lifted its
+        // cap) a resolve_own on `ys` could ask the human X's choosers about Y's resolution, or put Y's copy's events into
+        // the human Y's history (EventSinkScope) ahead of the real application. Paused, `ys` evolves as the search's did.
+        RevealLogPause pause;
         if (op.kind == exch::YOp::Kind::Pitch && op.opt != nullptr)
         {
             RespCtx& rr = *r;

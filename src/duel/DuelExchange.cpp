@@ -121,7 +121,8 @@ static std::string ChoiceLabel(const Pending& p, int i)
         const ResChoice& c = (*p.rc)[p.rc_at];
         return c.describe ? c.describe(i) : c.what + " #" + std::to_string(i);
     }
-    if (p.kind == Pending::Kind::Own) { return p.own_describe ? p.own_describe(i) : p.own_what + " #" + std::to_string(i); }
+    if (p.kind == Pending::Kind::Own)
+    { return (p.own_describe && *p.own_describe) ? (*p.own_describe)(i) : p.own_what + " #" + std::to_string(i); }
     if (p.kind == Pending::Kind::Follow)
     {
         const int k = i - (p.may ? 1 : 0);
@@ -147,7 +148,10 @@ struct OwnerScript
     bool captured = false;
     duelresp::OwnerChoice cap;   // what / n / describe of the captured call (its apply is not kept)
 };
-void RunOwnScripted(const Option& o, GameState& g, OwnerScript& sc)
+// W3-R9 review: takes the resolve_own CLOSURE, not the Option: the queued owner op runs long after the window's menu
+// (whose options the exchange holds through NON-OWNING exch::Ref handles) is gone, so it must own a copy of the closure
+// (as OwnerOpsOf copies a ResolveOwn op's closure), never dereference the option.
+void RunOwnScripted(const std::function<void(GameState&)>& resolve_own, GameState& g, OwnerScript& sc)
 {
     const duelresp::OwnerChooser* const prev = duelresp::t_owner_chooser;
     const duelresp::OwnerChooser ch = [&sc, prev](const GameState& gs, const duelresp::OwnerChoice& c) -> int
@@ -168,7 +172,7 @@ void RunOwnScripted(const Option& o, GameState& g, OwnerScript& sc)
         return (prev != nullptr && *prev) ? (*prev)(gs, c) : 0;
     };
     const duelresp::OwnerChooserScope scope(&ch);
-    o.resolve_own(g);
+    resolve_own(g);
 }
 }  // namespace
 
@@ -541,7 +545,7 @@ bool Exchange::ProbeOwn(const GameState& y, const ExObj& top, const Pending* res
     OwnerScript sc;
     sc.picks = prefix;
     sc.capture = true;
-    RunOwnScripted(*top.opt, g, sc);
+    RunOwnScripted(top.opt->resolve_own, g, sc);
     if (!sc.captured || sc.cap.n <= 1) { return false; }
     out = res != nullptr ? *res : Pending{};
     out.kind = Pending::Kind::Own;
@@ -550,7 +554,9 @@ bool Exchange::ProbeOwn(const GameState& y, const ExObj& top, const Pending* res
     out.own_picks = prefix;
     out.own_n = sc.cap.n;
     out.own_what = sc.cap.what;
-    out.own_describe = sc.cap.describe;
+    // Shared, not copied per node: a describe closure may hold a whole GameState (Brainstorm's put-back labels).
+    if (sc.cap.describe) { out.own_describe = std::make_shared<const std::function<std::string(int)>>(sc.cap.describe); }
+    else { out.own_describe.reset(); }
     return true;
 }
 
@@ -640,14 +646,16 @@ void Exchange::FinishResolve(GameState& x, GameState* y, Node& n, const ExObj& t
         {
             // W3-R9 / R9b: its resolution choices were the exchange's choice nodes: the op replays them (scripted) on the
             // tracked state here, the scorer's probes, every reconstruction of Y's state and the real application.
-            const OptPtr op = top.opt;
+            // W3-R9 review: the closure is COPIED here (top.opt may be a non-owning Ref into the window's menu, gone by
+            // the time the real application and the turn's reconstructions run this op).
+            const std::function<void(GameState&)> ro = o.resolve_own;
             const std::vector<int> picks = choices->own_picks;
             q.kind = YOp::Kind::Fn;
-            q.fn = [op, picks](GameState& g)
+            q.fn = [ro, picks](GameState& g)
             {
                 OwnerScript sc;
                 sc.picks = picks;
-                RunOwnScripted(*op, g, sc);
+                RunOwnScripted(ro, g, sc);
             };
             q.sig = 0;   // not comparable untracked (an Own node exists only with Y's state tracked: keyed by its board)
         }
@@ -980,6 +988,12 @@ HumanAsk PriorityAsk(duelhook::Window w, const Node& n, const std::vector<Cand>&
     }
     a.extra_json = std::string("\"window\": ") + nlohmann::json(wn).dump() + ", \"level\": " + std::to_string(n.acts)
                  + ", \"stack\": " + st.dump();
+    // W3-R9 review: what the viewer's priority stops key on (index.html duelPriorityAutoPass): "held" = the asked player
+    // holds priority because it just acted (CR 117.3c: the "hold priority" stop), not because an object resolved or the
+    // other player passed; "as_responder" = the asked player is the window's responder (the step stops name the
+    // OPPONENT's steps, so they never auto-pass a human active side).
+    a.extra_json += std::string(", \"held\": ") + (n.pend.kind == Pending::Kind::None && n.just_acted ? "true" : "false")
+                  + ", \"as_responder\": " + (asked == 1 ? "true" : "false");
     if (n.pend.kind == Pending::Kind::Res && n.pend.rc != nullptr && n.pend.rc_at < n.pend.rc->size())
     { a.extra_json += ", \"choice\": " + nlohmann::json((*n.pend.rc)[n.pend.rc_at].what).dump(); }
     else if (n.pend.kind == Pending::Kind::Own)   // W3-R9 / R9b
@@ -1016,10 +1030,21 @@ int AskHumanAt(Exchange& ex, HumanSide& h, duelhook::Window w, const GameState& 
         const int k = h.Ask(a);
         return k < 0 ? 0 : (k >= nopts ? nopts - 1 : k);
     };
+    // W3-R9 review: a choice node's prompt names what it decides ("Brainstorm put-back (end-step): which?", as OwnerPick
+    // and the second prompt below phrase it), unless the caller set one.
+    auto what_of = [](const Node& m) -> std::string
+    {
+        if (m.pend.kind == Pending::Kind::Res && m.pend.rc != nullptr && m.pend.rc_at < m.pend.rc->size())
+        { return (*m.pend.rc)[m.pend.rc_at].what; }
+        if (m.pend.kind == Pending::Kind::Own) { return m.pend.own_what; }
+        return std::string();
+    };
     if (n.pend.kind != Pending::Kind::None)
     {
         HumanAsk a = PriorityAsk(w, n, cands, asked, &decor);
         a.type = AskTypeAt(n);
+        const std::string what = what_of(n);
+        if (decor.prompt.empty() && !what.empty()) { a.prompt = what + " (" + duelhook::WindowName(w) + "): which?"; }
         return ask(std::move(a), static_cast<int>(cands.size()));
     }
     // A PRIORITY node: pass + the acts; the flattened choice candidates (act < 0, choice > 0) wait for the pass.
@@ -1059,8 +1084,7 @@ int AskHumanAt(Exchange& ex, HumanSide& h, duelhook::Window w, const GameState& 
     b.type = AskTypeAt(pn);
     {
         // The choice's own prompt (the root's "Respond at ...?" no longer applies once the human passed).
-        const std::string what = pn.pend.kind == Pending::Kind::Res && pn.pend.rc != nullptr && pn.pend.rc_at < pn.pend.rc->size()
-                               ? (*pn.pend.rc)[pn.pend.rc_at].what : std::string();
+        const std::string what = what_of(pn);
         b.prompt = what.empty() ? std::string("Choose (") + duelhook::WindowName(w) + ")"
                                 : what + " (" + duelhook::WindowName(w) + "): which?";
     }

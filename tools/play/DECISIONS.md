@@ -850,11 +850,12 @@ act stacked on your own (117.3c) are all reachable, and EVERY node where the hum
 
 | type | when | options | extra keys |
 |---|---|---|---|
-| `duel_priority` | the human holds priority in an exchange and has at least one legal action (it replaces `duel_window` -- the responder's first act -- and the exchange's `duel_answer`) | 0 `Pass`, then each act of the human's UNPRUNED menu (`MenuCtx::human` / `ExchangeCtx::human`), labelled with its target object ("Counterspell -> Dismiss") | `window`, `level` (acts so far), `stack` (top first: `ord`, `mine`, `name`, `num`, `target` = the countered object's `ord`), `spell` / `spell_num` (the window's object) |
+| `duel_priority` | the human holds priority in an exchange and has at least one legal action (it replaces `duel_window` -- the responder's first act -- and the exchange's `duel_answer`) | 0 `Pass`, then each act of the human's menu (`MenuCtx::human` / `ExchangeCtx::human`: unpruned, except the named gap below), labelled with its target object ("Counterspell -> Dismiss") | `window`, `level` (acts so far), `stack` (top first: `ord`, `mine`, `name`, `num`, `target` = the countered object's `ord`), `held` (the human holds priority because it just acted), `as_responder` (the human is the window's responder), `spell` / `spell_num` (the window's object) |
 | `duel_tax_pay` | a tax counter ("unless its controller pays {N}") resolves against the human's object and the human can pay | 0 `do not pay`, 1 `pay {N}` | as above + `choice` ("tax {N}") |
 | `duel_follow_up` | an object of the human's resolved and puts a follow-up on the stack (a Chain Lightning copy-back; Gearhulk's trigger target / free recast and Snapcaster's graveyard target when R7 lands) | 0 `decline` (a "may"), then each follow-up | as above |
 | `duel_res_choice` | any other resolution choice the human makes (`ResChoice` without its own `ask_type`) | candidate 0 = the provider's default, then the rest | as above + `choice` |
 | a `ResChoice::ask_type` | a resolution choice whose builder names its prompt (`fof_separate`, `fof_pile`, ...) | the builder's candidates | as above + `choice` |
+| `duel_owner_choice` (R9b) | inside an exchange, a choice the human responder's own resolving object makes in its own state (`OwnerChoose` in `resolve_own`: Brainstorm's put-back, a cycling scry, Cyclone's free cast) -- one prompt per choice, at the node where it resolves; the queued owner op replays the picks, so the human is not asked again when its state is applied | each candidate (option 0 = the provider's default) | as above + `choice` |
 
 **The payment after a pass.** In the search the tax payment and a copy-back are FLATTENED into the pass that leads to
 them (the W3-R3 rule, which keeps the one-level window's tie order). A human sees the rules' order instead: the
@@ -871,7 +872,9 @@ viewer passes a `duel_priority` frame for the human at a point whose STOP is off
 localStorage `mdt_duel_stops`). The defaults are `duel-stack-priority.md` Q2's recommendation, its default while the
 USER has not answered: stop when the opponent's spell or ability is on top of the stack, at the opponent's declare
 attackers / declare blockers / end step; pass at its beginning of combat and draw step; and after the human's OWN act,
-pass rather than hold priority (the "hold priority" stop stacks a second act). An auto-pass is option 0 on the
+pass rather than hold priority (the "hold priority" stop stacks a second act; it applies only to a frame with
+`held` true). The step stops name the opponent's steps, so they apply only to a frame with `as_responder` true; a human
+active side, and the human's own object on top after a resolution (`held` false), always stop. An auto-pass is option 0 on the
 `--choices` stream and is logged ("pass · auto (stop off)"), so a recorded game replays the same whichever way the stops
 were set.
 
@@ -879,6 +882,14 @@ were set.
 human active side `duel_answer` (one answer; its real application plays one); the active side's after-blockers put
 (`ActiveAfterBlockersPut`) is not offered to a human active side (a stated gap: no prompt, the engine does not take it
 for the human either).
+
+**Named gaps of the human's exchange menus (W3-R9 review, 2026-12-25):**
+* A human ACTIVE side is not offered a TAX counter (Miscalculation, Hexcatcher, Wanderer) against a responder's object
+  the responder could pay: the U2 prune (`AnswerOptions` / `opresp::ExchangeMenu` `other_can_pay`) applies to the human's
+  menu too, because the exchange does not model the RESPONDER's payment (`Exchange::ChoicesOf` returns no choice when the
+  payer is Y), so offering it would counter unconditionally. Closing it needs Y's tax choice node (decider Y) first.
+* A human RESPONDER's NON-counter instants (a flash creature, a draw) are offered at the window's root only, not at a
+  deeper exchange node (the R5 stated gap in `opresp::ExchangeMenu`).
 
 ## Surfacing options (viewer "⚙ Options" menu)
 
