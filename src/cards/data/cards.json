@@ -17396,6 +17396,22 @@
    }
   },
   {
+   "name": "Cyclonic Rift",
+   "mana_cost": "{1}{U}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Return target nonland permanent you don't control to its owner's hand.\nOverload {6}{U} (You may cast this spell for its overload cost. If you do, change \"target\" in its text to \"each.\") [All clauses modelled. SINGLE TARGET: Sink into Stupor's permanent route (bounce_opponent_nonland_permanent, the shared bounce-target helper's OpponentNonland scope): the target is a SEARCHED cast axis, one variant per identity class of legal opposing nonland permanent (FoldedTargetNumbers, keyed #BN; shroud / opposing hexproof respected); no legal target -> no such cast (CR 601.2c). OVERLOAD (CR 702.96, overload_cost): an ALTERNATIVE cost (CR 118.9) -- CardDatabase synthesizes 'Cyclonic Rift (Overloaded)' (cost {6}{U}, every reducer applies to it, CR 601.2f: Semblance Anvil makes it {4}{U}), the kicked cast of that face (KickedFaceFor); UNTARGETED: PerformBounceAllOppNonland returns EACH nonland permanent an opponent controls to its owner's hand (a token ceases to exist; hexproof and shroud do not stop it; it cannot fizzle); the printed card goes to the graveyard. Normal vs overloaded is a SEARCHED choice (two cast variants sharing the hand slot); never combined with a free cast or another alternative cost (CR 118.9a: the Isochron copy and Maelstrom Archangel routes refuse it). Mana value stays 2 for the search's own MV reads (CR 118.9c); a reader of the overloaded spell ON THE STACK sees the face's MV 7 -- the kicker faces' shared limitation, no batch-5 card reads it. SOUND FOLD (default ON): no overloaded variant with no opposing nonland permanent unless something observes the cast (a spell-count, cast-trigger or graveyard-count reader; Dig Through Time's delve keeps it in Reduce Cost Instants). GOLDFISH: the passive opponent controls no nonland permanent in these lists, so Rift is a faithful dead card (Braid of Fire) or a delve-fuel line the search prices (Reduce Cost Instants). DUEL: both casts in our own main phases (an own-turn bounce crosses the duel channel as a Bounce, the Boomerang route); the single target at the opponent's end step and after attackers through the Sink option (OwnActionOptions). DEFERRED (W3-eot, the instant mass bounce class shared with Evacuation): the OVERLOADED cast at the opponent's end step / after attackers.]",
+   "template": "removal",
+   "parameters": {
+    "targeting": "nonland_permanent",
+    "bounce_opponent_nonland_permanent": true,
+    "overload_cost": "{6}{U}"
+   }
+  },
+  {
    "name": "Dark Ritual",
    "mana_cost": "{B}",
    "types": [

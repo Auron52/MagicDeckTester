@@ -2095,6 +2095,17 @@
     "toughness": null,
     "type_line": "Enchantment — Aura Curse"
   },
+  "Cyclonic Rift": {
+    "cmc": 2.0,
+    "keywords": [
+      "Overload"
+    ],
+    "mana_cost": "{1}{U}",
+    "oracle_text": "Return target nonland permanent you don't control to its owner's hand.\nOverload {6}{U} (You may cast this spell for its overload cost. If you do, change \"target\" in its text to \"each.\")",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
+  },
   "Dance of the Dead": {
     "cmc": 2.0,
     "keywords": [
