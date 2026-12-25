@@ -389,6 +389,28 @@ struct UpkeepResponseScriptRef
 struct M2DeferredTail;
 std::uint64_t M2TailKeyOf(const M2DeferredTail& t);   // its key (TurnSolver.cpp): the sim / dominance keys fold it
 
+// GameState::deck_untap_cover's packing: 3 bits per colour (W U B R G = Color 0..4), saturating at 7.
+inline int UntapCoverAt(std::uint16_t cover, int color) { return (cover >> (3 * color)) & 7; }
+// Per-colour min of two covers (every untapper binds).
+inline std::uint16_t UntapCoverMin(std::uint16_t a, std::uint16_t b)
+{
+    std::uint16_t out = 0;
+    for (int c = 0; c < 5; ++c)
+    { out = static_cast<std::uint16_t>(out | (std::min(UntapCoverAt(a, c), UntapCoverAt(b, c)) << (3 * c))); }
+    return out;
+}
+// The coloured pips every payment of `m` must spend. Only a FLAT cost counts (a hybrid, Phyrexian, twobrid, snow or
+// X pip can be paid some other way, so it guarantees no colour); generic and {C} pips guarantee no colour either.
+inline std::uint16_t UntapCoverOfCost(const ManaCost& m)
+{
+    if (!m.IsFlat()) { return 0; }
+    const int col[5] = { m.white, m.blue, m.black, m.red, m.green };
+    std::uint16_t out = 0;
+    for (int c = 0; c < 5; ++c)
+    { out = static_cast<std::uint16_t>(out | (std::min(std::max(col[c], 0), 7) << (3 * c))); }
+    return out;
+}
+
 struct DelayedDeathNode
 {
     DelayedDeathHead next = 0;
@@ -1461,7 +1483,8 @@ struct GameState
     // and the float stays -- so the refine may not trade a floated unit for a released source.
     // Stamped from the params, mainboard + sideboard (Garth's six fixed copies untap nothing, so he does
     // not hold it open). DEFAULT TRUE == no trade, so an unstamped GameState (the scenario harness, a
-    // unit test) only ever errs safe.
+    // unit test) only ever errs safe. NARROWED 2026-12-25 by deck_untap_cover: a released source whose
+    // float every untapper's own cost covers is traded as in a deck with no untapper.
     bool                     deck_has_mana_untapper          = true;
     // AND 2026-10-17 -- the NIV-MIZZET DRAW/DAMAGE LOOP (CardParams::draw_trigger_damage,
     // cast_trigger_instant_sorcery_draw, aura_damage_trigger_draw, soulbond_damage_trigger_draw).
@@ -1582,6 +1605,17 @@ struct GameState
     // combat yet this turn), which every consumer treats as "assume productive".
     int                      hand_size_at_combat       = -1;
     int                      battlefield_at_combat     = -1;
+    // THE PAID-UNTAPPER COVER (2026-12-25, the payment refine's untapper rule narrowed; see
+    // deck_has_mana_untapper and ManaOracle.cpp RefinePaymentImpl). Read only while deck_has_mana_untapper
+    // is set. Per colour (3 bits each, W U B R G at bits 0, 3, 6, 9, 12; saturating at 7): the coloured pips
+    // EVERY same-phase untapper in the deck is GUARANTEED to spend on one untap, min over the untappers. An
+    // untapper that is free (Cloud of Faeries' enter, Arbor Elf's tap), does more than untap (Seedcradle
+    // Witch's pump), or has a non-flat cost counts 0 in every colour. Wirewood Lodge alone -> {G} = 1 << 12.
+    // A source whose every way of floating the engine's unit is covered (a flat {G} under Lodge) cannot be
+    // worth more tapped-plus-float than untapped: an untap of it spends at least the unit it gives back.
+    // DECK CONSTANT, stamped in StampDeckTraits (main + sideboard); 0 (the default, an unstamped board) keeps
+    // the full no-trade rule. In the 4-byte hole after battlefield_at_combat (sizeof unchanged).
+    std::uint16_t            deck_untap_cover          = 0;
     // MAIN-1 START HAND (the main-2 land drop offers only lands NOT in it -- TurnSolver's
     // HeldLandBarredFromMain2; distinct from the condemnation m1_hand): which deck cards (m_number 0..127)
     // were in the active player's hand when this turn's pre-combat main began. Stamped at
