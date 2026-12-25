@@ -1447,7 +1447,12 @@ void RegenAnswerOptions(const duelresp::CounterCtx& c, std::vector<Option>& out)
 // Hard counter whose card also draws (params.draw, read for Hard and Remand alike); Spell Snare a Hard counter with a
 // mana-value restriction (counter_target_spell_exact_mv, CounterLegal); Force of Will a Hard counter with a pitch
 // alternative cost (PitchOptions below).
-enum class CtrKind { None, Hard, Drown, Remand, Sink, Charm, LibraryTop, Tax };
+// W1-10: DiscardHand (Perplex: "unless its controller discards their hand", to the graveyard) -- the responder's
+// option carries Option::unless_discard_hand and the driver offers the active side "discard your hand"; never offered
+// against an empty hand (CounterLegal: discarding nothing is free, so the counter would do nothing -- a sound fold).
+// Not offered as the ACTIVE side's answer (AnswerOptions): the responder's reply to it would be an unsearched fold
+// there (deferred, W3).
+enum class CtrKind { None, Hard, Drown, Remand, Sink, Charm, LibraryTop, Tax, DiscardHand };
 
 CtrKind HandCounterKind(const CardDefinition* d)
 {
@@ -1455,6 +1460,7 @@ CtrKind HandCounterKind(const CardDefinition* d)
     const CardParams& pp = d->params;
     if (pp.modal_counter_or_destroy_by_controller_graveyard) { return CtrKind::Drown; }
     if (pp.counters_target_spell_to_hand) { return CtrKind::Remand; }
+    if (pp.counter_unless_discards_hand) { return CtrKind::DiscardHand; }   // W1-10 Perplex (loader: never with a tax)
     if (pp.counter_unless_pays > 0) { return CtrKind::Tax; }
     if (pp.counters_target_spell_to_library_top) { return CtrKind::LibraryTop; }
     if (pp.counters_target_spell_to_graveyard) { return CtrKind::Hard; }
@@ -1485,6 +1491,9 @@ struct SpellFacts
     bool uncounterable = false;
     bool creature = false;
     bool instant_or_sorcery = false;
+    // W1-10: the spell controller's hand size (public information), -1 = unknown. Read only by DiscardHand: a
+    // discard-your-hand counter against an empty hand does nothing, so it is not offered (unknown = not offered).
+    int ctrl_hand = -1;
 };
 SpellFacts FactsOf(const CardDefinition* d, int chosen_x)
 {
@@ -1519,6 +1528,7 @@ bool CounterLegal(CtrKind k, const CardDefinition* counter, const SpellFacts& f,
         case CtrKind::LibraryTop:
         case CtrKind::Tax: return !f.uncounterable;
         case CtrKind::Drown: return !f.uncounterable && ctrl_gy >= 0 && f.mv <= ctrl_gy;
+        case CtrKind::DiscardHand: return !f.uncounterable && f.ctrl_hand > 0;   // W1-10: the empty-hand fold
         case CtrKind::Sink: return true;
         case CtrKind::Charm: return DestroysPermanents(*f.def);
         case CtrKind::None: return false;
@@ -1706,9 +1716,10 @@ void CounterOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable
     const GameState& X = *c.active;
     const GameState& own = *c.owner;
     const StackEntry& e = *c.site->spell;
-    const SpellFacts f = FactsOf(Def(e.source), e.chosen_x.value_or(0));
+    SpellFacts f = FactsOf(Def(e.source), e.chosen_x.value_or(0));
     if (f.def == nullptr) { return; }
     const int x_gy = static_cast<int>(X.players[0].graveyard.size());
+    f.ctrl_hand = static_cast<int>(X.players[0].hand.size());   // W1-10 Perplex: X's hand size is public
     // (a) Spells from hand. Priced at the CASTER's effective cost (WP-C1: our Sapphire Medallion discounts our
     // counters on X's turn; we are player 0 of `own`). A counter with a pitch alternative cost (Force of Will) is also
     // offered paid by the pitch -- a second option, never instead of the mana one.
@@ -1735,6 +1746,7 @@ void CounterOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable
             o.spell_number = hn;
             if (k != CtrKind::Charm) { o.counter = DestOf(k); }
             if (k == CtrKind::Tax) { o.tax = d->params.counter_unless_pays; }
+            if (k == CtrKind::DiscardHand) { o.unless_discard_hand = true; }   // W1-10 Perplex
             if (draw > 0) { o.resolve_own = [draw](GameState& g) { TrickDraw(g, 0, draw); }; }
             if (k == CtrKind::Charm)
             {
@@ -2158,6 +2170,9 @@ void AnswerOptions(const duelresp::CounterCtx& c, std::vector<Option>& out)
     {
         const CardDefinition* d = Def(h);
         const CtrKind k = HandCounterKind(d);
+        // W1-10 Perplex: not the active side's answer (deferred, W3 -- the responder's "discard my hand" reply would be
+        // an unsearched fold one level down). f.ctrl_hand is unset here anyway, so CounterLegal refuses it too.
+        if (k == CtrKind::DiscardHand) { continue; }
         if (k == CtrKind::None || !CounterLegal(k, d, f, y_gy)) { continue; }
         // A hand TAX counter (Miscalculation) only when the responder cannot pay (THE PRUNES, as the battlefield tax
         // counters below: one level, so the responder's pay is not searched here; with the mana it would pay).

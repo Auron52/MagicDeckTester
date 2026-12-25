@@ -644,6 +644,12 @@ struct Action
                                        // a mutually exclusive variant beside the base for a deck with a tap
                                        // pinger (GameState::deck_has_tap_ping). Folded into every plan/action
                                        // signature, set-gated. 0 for every other action and every other deck.
+    // W1-10 Perplex (CardParams::counter_unless_discards_hand) on a REMAND RIDER (remand_by = an unless-discard-hand
+    // counter): the controller's SEARCHED answer to its own counter -- 0 = keep the hand (X is countered to its owner's
+    // graveyard), 1 = discard the hand (X resolves; CastAndResolveRemand discards the controller's whole hand as the
+    // counter resolves). The CollectActions REMAND post-pass emits both. In the 3-byte hole after browbeat_flip
+    // (sizeof(Action) unchanged). Keyed set-gated beside browbeat_flip; rides CastRiders and the breakpoint record.
+    std::int8_t remand_discard = 0;
     int         twobrid_colored = 0;   // TWOBRID pips ({2/B} -- Beseech the Queen): how many of the
                                        // cast's twobrid pips this variant pays with their COLOURED
                                        // side ({B}) instead of {2}. `cost` is emitted already
@@ -1349,11 +1355,15 @@ struct CastRiders
     // of the rollout's apply_one and at the end of the executor's cast_by_name, which run the shared driver
     // (ApplyBuybackTokenLoop) after the ordinary first cast. The driver's own iteration casts carry none.
     std::int16_t loop_count    = 0;
+    // W1-10: Action::remand_discard (Perplex's self-target answer: 1 = discard the hand, X resolves). Read by both
+    // worlds' remand resolution (apply_one, CastSpellFromHand -> CastAndResolveRemand).
+    std::int8_t  remand_discard = 0;
 
     static CastRiders Of(const Action& a)
     {
         CastRiders r;
         r.loop_count        = a.loop_count;   // W1-9 S-LOOP
+        r.remand_discard    = a.remand_discard;   // W1-10 Perplex
         r.modal             = a.modal;
         r.splice_pack       = a.splice_pack;
         r.asc_copies        = a.asc_copies;

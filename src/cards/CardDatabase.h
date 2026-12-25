@@ -2800,6 +2800,16 @@ struct CardParams
     // side gets the driver's searched "pay {N}" answer; as the active side's answer it is offered only when the
     // responder cannot pay (the battlefield tax counters' stated prune). 0 = not a tax counter. Duel-only reader.
     int counter_unless_pays = 0;
+    // W1-10 Perplex: "Counter target spell unless its controller discards their hand." An UNLESS-DISCARD-HAND counter
+    // (the payment chosen on resolution, the tax counter's sibling). DUEL: CtrKind::DiscardHand -- the responder's option
+    // carries Option::unless_discard_hand, so the active side gets the driver's searched "discard your hand" answer;
+    // never offered against a spell whose controller has an EMPTY hand (discarding nothing is free, so the counter would
+    // do nothing: a sound fold); not offered as the active side's answer (the responder's reply would be an unsearched
+    // fold on a one-level window -- deferred to the W3 exchange). GOLDFISH (Q-B5-14 default: offered, not inert): the
+    // self-target counter rider (Action::remand_by, CastAndResolveRemand) with the SEARCHED choice Action::remand_discard
+    // -- 0 = keep the hand (X is countered to the graveyard), 1 = discard the hand (X resolves). Never castable on its own
+    // (CastableOnItsOwn). Exclusive with every other counter kind (the loader throws).
+    bool counter_unless_discards_hand = false;
     // A PITCH alternative cost (Force of Will: "You may pay 1 life and exile a blue card from your hand rather than
     // pay this spell's mana cost."; CR 118.9). pitch_alt_cost_color: the colour of the exiled card ("W" "U" "B" "R"
     // "G"; empty = no pitch cost); _count: how many such cards (this card itself never counts: it is on the stack while

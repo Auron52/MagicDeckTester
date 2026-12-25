@@ -2626,6 +2626,11 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.counters_target_spell_to_library_top = params.value("counters_target_spell_to_library_top", false);   // Memory Lapse
     p.counter_target_spell_exact_mv = params.value("counter_target_spell_exact_mv", -1);                   // Spell Snare
     p.counter_unless_pays       = params.value("counter_unless_pays", 0);                                  // Miscalculation
+    p.counter_unless_discards_hand = params.value("counter_unless_discards_hand", false);                  // W1-10 Perplex
+    if (p.counter_unless_discards_hand
+        && (p.counter_unless_pays > 0 || p.counters_target_spell_to_hand || p.counters_target_spell_to_graveyard
+            || p.counters_target_spell_to_library_top || p.modal_counter_or_destroy_by_controller_graveyard))
+    { throw std::runtime_error("counter_unless_discards_hand is exclusive with every other counter kind (W1-10)"); }
     p.pitch_alt_cost_color      = params.value("pitch_alt_cost_color", std::string());                     // Force of Will
     p.pitch_alt_cost_count      = params.value("pitch_alt_cost_count", 1);
     p.pitch_alt_cost_life       = params.value("pitch_alt_cost_life", 0);

@@ -23466,6 +23466,19 @@
     "wheel_each_player_draw": 7,
     "aftermath_parent_name": "Commit // Memory"
    }
+  },
+  {
+   "name": "Perplex",
+   "mana_cost": "{1}{U}{B}",
+   "types": ["Instant"],
+   "subtypes": [],
+   "keywords": ["Transmute"],
+   "oracle_text": "Counter target spell unless its controller discards their hand.\nTransmute {1}{U}{B} ({1}{U}{B}, Discard this card: Search your library for a card with the same mana value as this card, reveal it, put it into your hand, then shuffle. Transmute only as a sorcery.) [UNLESS-DISCARD-HAND COUNTER (counter_unless_discards_hand; the loader refuses it with any other counter kind). GOLDFISH (USER Q-B5-14 default taken: NOT goldfish_inert): the passive opponent casts nothing, so the only legal target is one of our own spells and WE are its controller -- the Remand self-target rider (Action::remand_by: never cast on its own, CR 601.2c; it rides another spell X's hand cast, paid in X's one bill, its own cast triggers and prowess fire). Our answer on resolution is SEARCHED as two plan twins (Action::remand_discard): discard our whole hand (every non-staged card, through the shared discard path: discard watchers, graveyard replacements; then X resolves) or keep it (X is countered to its owner's graveyard). Both are usually dominated by not casting Perplex, which every root also offers; the payoff is a discard-fed graveyard (Dig Through Time's delve) or a cast count. No discard twin against a can't-be-countered X (it resolves either way). The empty-hand fold is not applied in goldfish (the hand at resolution is plan-dependent; discarding an empty hand changes nothing). DUEL (OpponentResponses CtrKind::DiscardHand): as the RESPONDER on the opponent's turn, a searched after-cast counter against any counterable spell; the spell's controller then gets the driver's searched answer 'discard your hand (N cards)' beside its other answers (not discarding is its pass: the spell is countered to the graveyard). Never offered against a controller with an empty hand (discarding nothing is free, so Perplex would do nothing -- a sound fold; hand size is public). NOT offered as our own turn's ANSWER to the opponent's response (deferred, W3: the responder's discard-or-not would be an unsearched fold one level down). The duel stack is one level deep. TRANSMUTE {1}{U}{B}: the Dimir House Guard route -- a from-hand Channel activation (this card discarded as part of the cost), sorcery speed, EXACT mana value 3 (X = 0 in the library: Whir of Invention and Sphinx's Revelation qualify), the found card a SEARCHED axis (one plan variant per distinct legal library name); never reduced by Semblance Anvil (an activated ability). Semblance Anvil imprinting an instant makes the cast {U}{B}. The transmute reveal is not marked public to the duel's NC model (E27, shared with every revealing tutor).]",
+   "template": "counter_spell",
+   "parameters": {
+    "counter_unless_discards_hand": true,
+    "transmute_cost": "{1}{U}{B}"
+   }
   }
 ]
 }

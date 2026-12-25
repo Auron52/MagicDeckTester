@@ -2644,6 +2644,11 @@ MAINPHASE_PARAMS = {
     # offered unpruned; the line is declared "cast=X;cast=Remand" and CheckLine's `remand` sub picks the
     # target when the line casts more than one spell. The draw itself is no choice.
     "counters_target_spell_to_hand": "Remand's target spell is a main_phase plan variant (Action::remand_by; line cast=X;cast=Remand + the `remand` sub)",
+    # W1-10 Perplex ("Counter target spell unless its controller discards their hand"): the goldfish self-target
+    # rider rides the Remand machinery (Action::remand_by, the `remand` sub picks the target), and WHETHER we discard
+    # (X resolves) or let X be countered is Action::remand_discard -- two twins, the `remand_discard` sub. In a duel it
+    # is a responder's counter (CtrKind::DiscardHand); the active side's discard-or-not is the driver's searched answer.
+    "counter_unless_discards_hand": "Perplex's target spell is a main_phase plan variant (Action::remand_by + the `remand` sub) and discard-or-be-countered is Action::remand_discard (the `remand_discard` sub); in a duel the discarder's choice is the driver's searched answer",
     "suspend_cost": "Search for Tomorrow's Suspend 2--{G}: the suspend is a main_phase plan action (the suspend= verb, the hand's suspend badge); the cost only prices it",
     # Unearth ("Return target creature card with mana value 3 or less from your graveyard to the
     # battlefield"). The CAST is an ordinary main_phase plan. WHICH graveyard creature comes back is

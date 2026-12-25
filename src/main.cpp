@@ -1708,7 +1708,18 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
         {
             const CardDefinition* xd = CardDatabase::Instance().Lookup(a.card_name);
             const CardDefinition* rider = CardDatabase::Instance().Lookup(a.remand_by);
-            if (rider != nullptr && rider->params.counters_target_spell_to_graveyard)
+            if (rider != nullptr && rider->params.counter_unless_discards_hand)
+            {
+                // W1-10 PERPLEX: "counter unless its controller discards their hand" -- the two
+                // twins differ only in Action::remand_discard (we discard and X resolves, or we
+                // let X be countered to the graveyard).
+                tag += " + " + a.remand_by.str() + " on it "
+                    + ((xd != nullptr && xd->params.cant_be_countered)
+                        ? "(can't be countered: it resolves)"
+                        : (a.remand_discard != 0 ? "(discard your hand: it resolves)"
+                                                 : "(countered to graveyard)"));
+            }
+            else if (rider != nullptr && rider->params.counters_target_spell_to_graveyard)
             {
                 tag += " + " + a.remand_by.str() + " on it "
                     + ((xd != nullptr && xd->params.cant_be_countered)
@@ -2673,6 +2684,7 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
                      + (a.loop_count != 0 ? "|lo" + std::to_string(a.loop_count) : std::string())   // W1-9 S-LOOP
                      + (a.emerge ? "|em" + std::to_string(a.soulfire_own_targets) : std::string())
                      + (a.remand_by.empty() ? "" : "|rm:" + a.remand_by.str())
+                     + (a.remand_discard != 0 ? "|rx" : "")   // W1-10 Perplex discard twin
                      + (a.remand_chain_by.empty() ? "" : "|rc:" + a.remand_chain_by.str())
                      + (a.pitch_name.empty() ? "" : "|px:" + a.pitch_name.str()) + ";";
             }
@@ -2917,6 +2929,7 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
                  + (a.attach_equip_id != 0 ? "|mt" + std::to_string(a.attach_equip_id) : std::string())
                  // REMAND rider: "cast X" and "cast X, Remand it" are different payloads.
                  + (a.remand_by.empty() ? std::string() : "|rm" + a.remand_by.str())
+                 + (a.remand_discard != 0 ? std::string("|rx") : std::string())   // W1-10 Perplex
                  + (a.remand_chain_by.empty() ? std::string() : "|rc" + a.remand_chain_by.str())
                  // "Target player gains N life" at the opponent: a different payload (set -> keyed).
                  + (a.player_target != 0 ? "|pt" + std::to_string(a.player_target) : std::string())
@@ -3854,6 +3867,8 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
                 if (!ac.remand_chain_by.empty())
                 { os << ", \"remand_chain_by\": "; JsonStr(os, ac.remand_chain_by.str()); }
                 if (ac.remand_slot >= 0) { os << ", \"remand_slot\": " << ac.remand_slot; }
+                // W1-10 PERPLEX: the discard-your-hand twin (X resolves) vs the countered twin.
+                if (ac.remand_discard != 0) { os << ", \"remand_discard\": 1"; }
             }
             //  * ADVENTURE (Brightcap Badger // Fungus Frolic) is the bestow lesson again, and the
             //    sharpest instance of it: the two modes share a hand slot AND a name, but unlike

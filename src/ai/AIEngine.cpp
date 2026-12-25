@@ -11959,8 +11959,9 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
                                            hand_card_number);
         if (remand_chain_def == nullptr) { remand_def = nullptr; }
     }
+    // W1-10 Perplex: the controller's "discard your hand" answer (riders.remand_discard) leaves X uncountered.
     const bool remand_countered = remand_def != nullptr && remand_chain_def == nullptr
-                               && !def->params.cant_be_countered;
+                               && !def->params.cant_be_countered && riders.remand_discard == 0;
 
     StackEntry entry;
     entry.type             = StackEntry::EntryType::Spell;
@@ -13062,7 +13063,8 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         Card remand_card;
         const std::size_t before_draw =
             CastAndResolveRemand(state, state.active_player_index, *remand_def, m_exec_post_combat,
-                                 remand_countered, remand_x_card, &remand_card);
+                                 remand_countered, remand_x_card, &remand_card,
+                                 /*discard_hand=*/riders.remand_discard != 0);   // W1-10 Perplex
         m_last_cast_remanded = true;
         if (m_logger)
         {
@@ -13071,9 +13073,11 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
             m_logger->LogCastSpell(remand_card.m_number, remand_card.m_name,
                                    remand_cost.ToString() + " (target: " + def->card.m_name.str()
                                    + (remand_countered
-                                        ? (remand_def->params.counters_target_spell_to_graveyard
+                                        ? ((remand_def->params.counters_target_spell_to_graveyard
+                                            || remand_def->params.counter_unless_discards_hand)
                                             ? ", countered to graveyard)" : ", countered to hand)")
-                                        : ", can't be countered)"));
+                                        : (riders.remand_discard != 0 ? ", hand discarded)"   // W1-10 Perplex
+                                                                     : ", can't be countered)")));
             const Player& cp = state.players[state.active_player_index];
             for (std::size_t hi = before_draw; hi < cp.hand.size(); ++hi)
             { m_logger->LogDraw(cp.hand[hi].m_number, cp.hand[hi].m_name); }

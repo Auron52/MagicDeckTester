@@ -2388,6 +2388,23 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
             pay.counters_answered = true;   // the counter does nothing; Y's cost (the sacrifice) stands
             answers[y].push_back(std::move(pay));
         }
+        // W1-10 PERPLEX: Y's "counter unless its controller discards their hand" on X's spell -- X may discard its hand
+        // (X is player 0 of its own state). Searched beside X's other answers (pass = X keeps its hand and the spell is
+        // countered). Y's menu never offers it against an empty hand (CounterLegal's fold); the check here is the same
+        // fold for a state the menu did not see.
+        for (std::size_t y = 0; y < menu.size(); ++y)
+        {
+            if (!menu[y].unless_discard_hand || !menu[y].answerable) { continue; }
+            GameState cast = base;
+            if (menu[y].pay_active) { menu[y].pay_active(cast); }
+            const std::size_t held = cast.players[0].hand.size();
+            if (held == 0) { continue; }
+            Option dh;
+            dh.label = "discard your hand (" + std::to_string(held) + (held == 1 ? " card)" : " cards)");
+            dh.pay_active = [](GameState& g) { (void)DiscardEntireHand(g, 0, "Perplex"); };
+            dh.counters_answered = true;    // the counter does nothing; Y's spell (paid) stands
+            answers[y].push_back(std::move(dh));
+        }
         // THE CHAIN LIGHTNING COPY BACK: Y's copy that hits X's side hands the chain to X ("that player ... may pay
         // {R}{R}"), decided here as X's answer (searched with X's other answers; pass = X does not pay). It resolves
         // after Y's copy (Option::resolves_after). OpponentResponses.h ChainCopyBacks.
