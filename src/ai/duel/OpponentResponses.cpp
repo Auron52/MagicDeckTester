@@ -1644,7 +1644,9 @@ bool CounterLegal(CtrKind k, const CardDefinition* counter, const SpellFacts& f,
 // modal route and Sink / Charm are not counters.
 bool CounterResolvesForExtras(const CardDefinition& d)
 {
-    return d.params.draw > 0;
+    return d.params.draw > 0
+        || d.params.delayed_draw_next_upkeep > 0                          // P25 Arcane Denial: "you draw" next upkeep
+        || d.params.delayed_target_controller_may_draw_next_upkeep > 0;   // ...and "its controller may draw up to two"
 }
 bool C3CounterOffered(CtrKind k, const CardDefinition* counter, const SpellFacts& f)
 {
@@ -1878,6 +1880,30 @@ void CounterOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable
                 {
                     for (Permanent& p : g.battlefield) { if (p.controller_index == 1) { p.temp_indestructible = true; } }
                 };
+            }
+            // P25 Arcane Denial's two delayed triggers, created on RESOLUTION (both closures are skipped when X's answer
+            // counters this response, WP-C3; against an uncounterable spell they still run, C3): "you draw" is owed in
+            // our own state (player 0), "its controller may draw up to two" in X's state (X cast it: X's player 0).
+            // They resolve at each state's next upkeep (ResolvePendingUpkeepDraws). DEFERRED (W3-r45): the duel turn
+            // boundary -- X's may-draw at OUR upkeep, decided by X in its own process -- and the forecast reading them.
+            {
+                const int dmust = d->params.delayed_draw_next_upkeep;
+                const int dmay  = d->params.delayed_target_controller_may_draw_next_upkeep;
+                if (dmust > 0 || dmay > 0)
+                {
+                    o.label += " (next upkeep: you draw " + std::to_string(dmust) + ", they may draw up to "
+                             + std::to_string(dmay) + ")";
+                }
+                if (dmust > 0)
+                {
+                    auto prev = o.resolve_own;
+                    o.resolve_own = [prev, dmust](GameState& g) { if (prev) { prev(g); } AddPendingUpkeepDraws(g.players[0], dmust, 0); };
+                }
+                if (dmay > 0)
+                {
+                    auto prev = o.resolve;
+                    o.resolve = [prev, dmay](GameState& g) { if (prev) { prev(g); } AddPendingUpkeepDraws(g.players[0], 0, dmay); };
+                }
             }
             return o;
         };
@@ -2336,6 +2362,30 @@ void AnswerOptions(const duelresp::CounterCtx& c, std::vector<Option>& out)
             {
                 if (k == CtrKind::Remand || k == CtrKind::Sink) { o.resolve_own = back_to_hand; }
                 if (k == CtrKind::LibraryTop) { o.resolve_own = back_to_top; }
+            }
+            // P25 Arcane Denial as OUR answer on our own turn (an answer always resolves; C3 included): "you draw" is
+            // owed in our (the active) state, "its controller may draw up to two" in the responder's own state
+            // (integration x W3-R45: `resolve_own`, the answer's Y-side RESOLUTION -- an answer is a counterable spell now, so
+            // a countered Denial grants neither draw; P25 wrote `pay`, the pre-R45 legacy home). The next turn is the RESPONDER's, so both belong to its upkeep: until the
+            // duel turn boundary lands (DEFERRED, W3-r45) ours is resolved at our own next upkeep, a turn late.
+            {
+                const int dmust = d->params.delayed_draw_next_upkeep;
+                const int dmay  = d->params.delayed_target_controller_may_draw_next_upkeep;
+                if (dmust > 0 || dmay > 0)
+                {
+                    o.label += " (next upkeep: you draw " + std::to_string(dmust) + ", they may draw up to "
+                             + std::to_string(dmay) + ")";
+                }
+                if (dmust > 0)
+                {
+                    auto prev = o.resolve;
+                    o.resolve = [prev, dmust](GameState& g) { if (prev) { prev(g); } AddPendingUpkeepDraws(g.players[0], dmust, 0); };
+                }
+                if (dmay > 0)
+                {
+                    auto prev = o.resolve_own;
+                    o.resolve_own = [prev, dmay](GameState& g) { if (prev) { prev(g); } AddPendingUpkeepDraws(g.players[0], 0, dmay); };
+                }
             }
             return o;
         };

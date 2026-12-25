@@ -111,6 +111,16 @@ struct CardParams
     int draw_if_opponent_cast_colors_count = 0;
     bool spells_cant_be_countered_this_turn = false;
     std::uint32_t temp_hexproof_from_colors_mask = 0;
+    // P25: ARCANE DENIAL's two DELAYED TRIGGERS ("Its controller may draw up to two cards at the beginning of the next
+    // turn's upkeep. You draw a card at the beginning of the next turn's upkeep."), both set when the counter RESOLVES
+    // (a countered or fizzled counter schedules nothing, CR 608.2b; against a can't-be-countered spell it still resolves
+    // and both are scheduled -- C3). They ACCUMULATE on Player::pending_upkeep_draws / pending_upkeep_may_draw and
+    // resolve at the next upkeep (ResolvePendingUpkeepDraws, SpellEffects.h, both worlds). 0 for every other card.
+    //   * delayed_draw_next_upkeep: the CASTER draws N (mandatory);
+    //   * delayed_target_controller_may_draw_next_upkeep: the countered spell's CONTROLLER may draw up to N (its
+    //     choice 0..N, a searched BoundaryFan digit for the searching side; a human is asked).
+    int delayed_draw_next_upkeep = 0;
+    int delayed_target_controller_may_draw_next_upkeep = 0;
     bool attack_defending_player_reveal_land_to_hand = false;
     int damage_per_nonbasic_land = 0; // each player takes their own live nonbasic-land count
     // SUNSPINE LYNX. The ETB twin of damage_per_nonbasic_land: "When this creature enters, it deals

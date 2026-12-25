@@ -10200,6 +10200,10 @@ std::size_t CastAndResolveRemand(GameState& state, int controller, const CardDef
     const DrawBatchResult draws = DrawIntoHandDetailed(state, controller, want, HandEntryReason::Draw);
     p.cards_drawn_this_turn += draws.drawn;
     if (draws.satisfied < want) { MarkLostOnDraw(state); }
+    // P25 Arcane Denial: its two delayed next-upkeep triggers are created as it RESOLVES -- whether or not X was
+    // countered (a can't-be-countered X: Arcane Denial still resolves, C3). We are both the caster ("you draw") and
+    // X's controller ("its controller may draw up to two"). No-op for every other counter.
+    ScheduleSelfTargetUpkeepDraws(state, controller, remand_def);
     p.graveyard.push_back(remand_card);
     // Remand has finished resolving: its draw's triggers (Niv-Mizzet's ping) go on the stack NOW,
     // above X (CR 603.3), so they resolve before an uncounterable X does. Without this flush the

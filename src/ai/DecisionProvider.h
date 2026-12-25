@@ -6291,6 +6291,25 @@ public:
     // applicable on this state (the drop is made, or no land in hand); 1 = the prune's premise holds (it fires when an
     // arm is on); 2 = exception, the opponent has hand disruption; 3 = exception, enough mana is out. Never read by play.
     virtual int LandDropPruneReason(const GameState&) const { return -1; }
+
+    // ---- P25 ARCANE DENIAL's "may draw up to N at the next upkeep" (ResolvePendingUpkeepDraws, SpellEffects.h) ----
+    // UpkeepMayDrawDefault -- the count `player` draws when NO searched pin covers the upkeep (beyond the horizon: a
+    // playout, the d0 runner; and a NON-searching player's projected choice). `max_k` = min(owed, library) >= 1.
+    // Base: the most (README-F Q2's horizon default, "2").
+    virtual int UpkeepMayDrawDefault(const GameState& /*s*/, int /*player*/, int max_k) const { return max_k; }
+    // UpkeepMayDrawMaxOnly -- THE PROPOSED PRUNE (README-F Q2; USER-owned, DEFAULT OFF): restrict the searched menu to
+    // drawing the most, "unless the library holds 2 cards or fewer" (generalised: unless the library holds no more
+    // than the owed maximum, so drawing it all would leave nothing for the draw step). NOT a sound fold -- decking,
+    // hand size and discard payoffs exist -- so it needs the USER's agreement and data (a held-out A/B on the decks
+    // holding the card, plus a d8 b0 check) before any provider turns it on. MTG_UPKEEP_MAY_DRAW_MAX_ONLY=1 is the
+    // measurement arm only.
+    virtual bool UpkeepMayDrawMaxOnly(const GameState& s, int player, int max_k) const
+    {
+        static const bool s_on = EnvOn("MTG_UPKEEP_MAY_DRAW_MAX_ONLY");   // DEFAULT OFF (a lossy prune; USER decides)
+        if (!s_on) { return false; }
+        const int lib = static_cast<int>(s.players[static_cast<std::size_t>(player)].library.size());
+        return lib > static_cast<int>(s.players[static_cast<std::size_t>(player)].pending_upkeep_may_draw) && max_k > 0;
+    }
 };
 
 // ---------------------------------------------------------------------------------------------------

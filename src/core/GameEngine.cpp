@@ -816,6 +816,12 @@ void GameEngine::UpkeepStep(GameState& state)
     if (state.deck_has_turn_gods) { FlushKeranosTriggers(state); }
     if (state.player_lost_on_draw) { return; }
 
+    // P25 Arcane Denial's DELAYED NEXT-UPKEEP DRAWS (ResolvePendingUpkeepDraws, SpellEffects.h): owed from the previous
+    // turn, resolved at the top of the next upkeep, just before Asylum Visitor (our triggers, our order). The searched
+    // "may draw" rank rides GameState::scripted_upkeep_may_draw. A no-op (and the pin stays -1) for every deck without
+    // the card. Lockstep twin: SimulateEndAndStartNextTurn.
+    if (!ResolvePendingUpkeepDraws(state)) { MarkLostOnDraw(state); }
+    if (state.player_lost_on_draw) { return; }
     // Asylum Visitor (Vampires A1): FIRST among our upkeep triggers -- see PerformUpkeepHellbentDraw.
     // Here at the top of UpkeepStep, so a ResumeAt::UpkeepTail resume never re-runs it. An empty-library
     // draw loses exactly as the draw step's. Lockstep twin: SimulateEndAndStartNextTurn.

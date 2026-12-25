@@ -94505,6 +94505,8 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     PerformEpharaUpkeep(state);
     if (state.deck_has_turn_gods) { FlushKeranosTriggers(state); }
     if (state.player_lost_on_draw) { return false; }
+    // P25 Arcane Denial's delayed next-upkeep draws, just before Visitor (lockstep twin: the top of GameEngine::UpkeepStep).
+    if (!ResolvePendingUpkeepDraws(state)) { return false; }
     if (!PerformUpkeepHellbentDraw(state)) { return false; }
     // W1-4: Squee's return + Phyrexian Arena's draw/loss (lockstep twin: GameEngine::UpkeepStep).
     if (!PerformUpkeepDrawLossAndSelfReturn(state)) { return false; }
@@ -123472,6 +123474,11 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         { Fold(k, 0xC0C470 + pi24); Fold(k, static_cast<uint64_t>(pl.colors_cast_this_turn)); }
         if (pl.hexproof_from_colors_this_turn != 0)
         { Fold(k, 0x4EF270 + pi24); Fold(k, static_cast<uint64_t>(pl.hexproof_from_colors_this_turn)); }
+        // P25 Arcane Denial's pending next-upkeep draws (future cards; the dedup and breakpoint keys build on this one).
+        if (pl.pending_upkeep_draws != 0)
+        { Fold(k, 0xDE1A7D00 + pi24); Fold(k, static_cast<uint64_t>(pl.pending_upkeep_draws)); }
+        if (pl.pending_upkeep_may_draw != 0)
+        { Fold(k, 0xDE1A7D10 + pi24); Fold(k, static_cast<uint64_t>(pl.pending_upkeep_may_draw)); }
     }
     // Screaming Nemesis's rest-of-game lock (GameState::cant_gain_life_rest_of_game_mask): folded only
     // when set, like the turn-scoped lock above -> every other deck keeps its exact prior key.
@@ -126871,7 +126878,9 @@ static TranspositionTable::Key BuildDedupKeyBeforeLandSearchPins(const GameState
                          static_cast<int>(state.scripted_draw_dredge),
                          // Shadowborn's packed demon-trigger pin (end step + next upkeep; appended:
                          // value-gated, own slot).
-                         static_cast<int>(state.scripted_demon_trigger) };
+                         static_cast<int>(state.scripted_demon_trigger),
+                         // P25 Arcane Denial's next-upkeep may-draw rank (appended: value-gated, own slot).
+                         static_cast<int>(state.scripted_upkeep_may_draw) };
     for (int i = 0; i < static_cast<int>(sizeof(pins) / sizeof(pins[0])); ++i)
     {
         if (pins[i] != -1)
@@ -148888,6 +148897,8 @@ static TranspositionTable::Key BuildBreakpointKey(const GameState& state, bool i
     }
     if (fold_upkeep_pins && state.scripted_upkeep_horn >= 0)
     { Fold(k, 0x484F52); Fold(k, static_cast<uint64_t>(state.scripted_upkeep_horn)); }
+    if (fold_upkeep_pins && state.scripted_upkeep_may_draw >= 0)   // P25 Arcane Denial's next-upkeep may-draw rank
+    { Fold(k, 0x4D4159); Fold(k, static_cast<uint64_t>(state.scripted_upkeep_may_draw)); }
     if (fold_upkeep_pins && LegendKeepUpkeepPin(state) != 0)   // the next upkeep's legend keep (Boars LK3)
     { Fold(k, 0x1E6C71); Fold(k, static_cast<uint64_t>(LegendKeepUpkeepPin(state))); }
     // P5 Snapcaster Mage: a live flashback GRANT is castable state -- two states differing only in one are not the
@@ -157975,7 +157986,7 @@ static std::string PlanDumpApplyLosses(const GameState& state, const TurnSolver:
             {"demon_trigger", copy.scripted_demon_trigger}, {"doth_put", copy.scripted_doth_put},
             {"eot_face_up", copy.scripted_eot_face_up},
             {"fb_hold", copy.scripted_fb_hold}, {"echo", copy.scripted_echo},
-            {"upkeep_tutor", copy.scripted_upkeep_tutor}, {"upkeep_horn", copy.scripted_upkeep_horn}, {"suspend_tutor", copy.scripted_suspend_tutor},
+            {"upkeep_tutor", copy.scripted_upkeep_tutor}, {"upkeep_horn", copy.scripted_upkeep_horn}, {"upkeep_may_draw", copy.scripted_upkeep_may_draw}, {"suspend_tutor", copy.scripted_suspend_tutor},
             {"discard", copy.scripted_discard_choice},
             {"vial", copy.scripted_vial_charge}, {"saga", copy.scripted_saga_target},
             {"attack_land_search", copy.scripted_attack_land_search},

@@ -210,6 +210,12 @@ PARAM_RULES = [
      "our spells can't be countered; we and our permanents gain hexproof from colours (this turn)"),
     (r"^draw_if_opponent_cast_colors$|^draw_if_opponent_cast_colors_count$", TRUTHY, "draw", "", "incidental",
      "draws if an opponent cast a spell of the named colours this turn"),
+    # P25 Arcane Denial: delayed next-upkeep draws, set when the counter resolves (the counter itself is classified
+    # by counters_target_spell_to_graveyard).
+    (r"^delayed_draw_next_upkeep$", TRUTHY, "draw", "", "incidental",
+     "you draw at the beginning of the next turn's upkeep"),
+    (r"^delayed_target_controller_may_draw_next_upkeep$", TRUTHY, "draw", "", "incidental",
+     "the countered spell's controller may draw at the beginning of the next turn's upkeep"),
     (r"^ice_counters_dont_untap$", TRUTHY, "fog", "tapdown", "trigger", "tap a creature; it does not untap"),
     (r"^etb_tap_opp_creature$|^saga_ch2_tap_opp_nonland$", TRUTHY, "fog", "tapdown", "trigger",
      "tap opposing permanent(s)"),

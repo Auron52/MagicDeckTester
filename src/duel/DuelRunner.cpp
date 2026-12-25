@@ -3913,6 +3913,7 @@ static void ClearPrivatePins(GameState& s)
     s.scripted_upkeep_horn = kFresh.scripted_upkeep_horn;
     s.scripted_suspend_tutor = kFresh.scripted_suspend_tutor;
     s.scripted_draw_dredge = kFresh.scripted_draw_dredge;
+    s.scripted_upkeep_may_draw = kFresh.scripted_upkeep_may_draw;   // P25 Arcane Denial's may-draw rank
     s.scripted_boundary_dredge_cursor = kFresh.scripted_boundary_dredge_cursor;
     s.scripted_boundary_klothys = kFresh.scripted_boundary_klothys;
     s.scripted_boundary_keranos = kFresh.scripted_boundary_keranos;
