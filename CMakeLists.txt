@@ -513,6 +513,7 @@ add_executable(mtg-test
     test/unit/test_ctl_p19.cpp
     test/unit/test_w3_modal.cpp
     test/unit/test_duel_wpc2.cpp
+    test/unit/test_w3_eot.cpp   # W3-EOT: end-step own-instant window + flash family (Teferi grant)
     test/unit/test_duel_vial_q9.cpp
     test/unit/test_duel_wp10e.cpp
     test/unit/test_ctl_p11.cpp   # P11: control-deck cast lock (Orim's Chant) + E18 + E19

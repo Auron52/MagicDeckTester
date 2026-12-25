@@ -14,6 +14,7 @@
 #include "../../cards/CardDatabase.h"
 #include "../../core/EffectHandler.h"
 #include "../../core/EnvFlags.h"
+#include "../../core/FlashGrant.h"   // W3-EOT: CreatureHasFlashNow (Teferi's grant)
 #include "../../core/SpellEffects.h"
 #include "../../core/ModalSpell.h"   // P4: EnumerateModalPlans / ResolveModalSpell (section 7)
 #include "../../duel/DuelChannel.h"
@@ -2533,8 +2534,7 @@ bool IsInstantTutor(const CardDefinition* d)
 bool IsSacDrawLand(const CardDefinition* d) { return d != nullptr && d->card.IsLand() && d->params.sacrifice_draw_cost.has_value(); }
 // Sink into Stupor and Boomerang (the instant single-target bounces; IsSingleTargetBounceSpell).
 bool IsSink(const CardDefinition* d) { return d != nullptr && IsSingleTargetBounceSpell(d->params) && d->card.IsInstant(); }
-bool IsFlashCreature(const CardDefinition* d)
-{ return d != nullptr && d->card.IsCreature() && d->card.HasKeyword(Keyword::Flash) && !PutUnsupported(*d); }
+// (IsFlashCreature, the keyword-only test, became W3-EOT's EotFlashCastable: printed Flash or Teferi's grant.)
 
 // WP-S2 (duel Claude-play sweep flag 4): a HUMAN responder's instant resolves on whichever thread applies it -- the
 // active side's thread for every reconstruction of the responder's state within the turn (GameOverCheck,
@@ -2567,6 +2567,9 @@ struct HumanResolutionScope
     HumanResolutionScope(const HumanResolutionScope&) = delete;
     HumanResolutionScope& operator=(const HumanResolutionScope&) = delete;
 };
+
+// W3-EOT: the own-state instant window (draw-go) and the flash family, section 6b (its own file).
+#include "OwnInstantWindow.inc"
 
 // CASTING `hn` (an instant in our hand) in our state: its cost, its cast triggers (our own Eidolon / prowess resolve
 // first), and the card parked in our graveyard -- where it ends whether it resolves or is countered (WP-C3: the
@@ -2758,7 +2761,13 @@ void CastOwnInstant(GameState& g, int hn, bool human)
         g_scripted_putback_choice = -1;
         return;
     }
-    (void)EffectHandler::Resolve(g, e, *d);
+    // W3-EOT: the resolution's look-take dig (a hook's card: EotResolutionDigs) is searched through OwnerChoose; every
+    // other resolution is exactly the plain resolve.
+    EotResolveSearched(g, d->card.m_name.str(), EotResolutionDigs(*d), [e, d](GameState& h)
+    {
+        StackEntry x = e;
+        (void)EffectHandler::Resolve(h, x, *d);
+    });
 }
 
 void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, const std::vector<int>& gone,
@@ -2838,8 +2847,9 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
                 out.push_back(std::move(o));   // resolve: none in X's turn (see the section comment)
             }
         }
-        // (b) Instant draws and tutors, at the end step.
-        if (end && (IsInstantDraw(d) || IsInstantTutor(d)) && first_of(h.m_name.str()))
+        // (b) Our own-state instants at the end step (W3-EOT: the classifier EotKindOf -- instant draws, tutors and the
+        // per-card hook rows; OwnInstantWindow.inc).
+        if (end && EotKindOf(d) != EotKind::None && first_of(h.m_name.str()))
         {
             const ManaCost cost = EffectiveSpellCostFor(*d, own, 0);   // WP-C1: the caster's reducers
             if (CanPayLive(own, unusable, cost))
@@ -2926,7 +2936,7 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
             }
         }
         // (d) A flash creature: a blocker after attackers, or a creature that untaps with us at the end step.
-        if ((end || (c.window == Window::AfterAttackers && attacked)) && IsFlashCreature(d)
+        if ((end || (c.window == Window::AfterAttackers && attacked)) && EotFlashCastable(own, d)   // W3-EOT: + grant
             && first_of("flash " + h.m_name.str()))
         {
             const ManaCost cost = EffectiveSpellCostFor(*d, own, 0);   // WP-C1: the caster's reducers
@@ -2948,15 +2958,21 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
                     for (Card& c2 : gy) { g.players[0].graveyard.push_back(std::move(c2)); }
                     FireOnCastTriggers(g, *dd, cost.ManaValue());
                 };
-                o.resolve_own = [hn](GameState& g)
+                // W3-EOT: an enter LOOK-TAKE DIG's pick is searched (EotResolveSearched); without one, the plain entry.
+                const bool digs = EotResolutionDigs(*d);
+                const std::string what = h.m_name.str() + " (flash)";
+                o.resolve_own = [hn, digs, what](GameState& g)
                 {
-                    Player& me = g.players[0];
-                    auto it = std::find_if(me.graveyard.rbegin(), me.graveyard.rend(),
-                                           [hn](const Card& x) { return x.m_number == hn; });
-                    if (it == me.graveyard.rend()) { return; }
-                    me.hand.push_back(*it);
-                    me.graveyard.erase(std::next(it).base());
-                    PutFromHand(g, hn, false);   // resolved: it enters (one level: an answer is never answered)
+                    EotResolveSearched(g, what, digs, [hn](GameState& s)
+                    {
+                        Player& me = s.players[0];
+                        auto it = std::find_if(me.graveyard.rbegin(), me.graveyard.rend(),
+                                               [hn](const Card& x) { return x.m_number == hn; });
+                        if (it == me.graveyard.rend()) { return; }
+                        me.hand.push_back(*it);
+                        me.graveyard.erase(std::next(it).base());
+                        PutFromHand(s, hn, false);   // resolved: it enters (one level: an answer is never answered)
+                    });
                 };
                 GameState after = own;
                 o.pay(after);
@@ -3120,10 +3136,9 @@ unsigned OwnActionWindows(const GameState& own)
         const CardDefinition* d = Def(h);
         if (d == nullptr) { continue; }
         if (d->params.cycling_cost.has_value()) { m |= es | (replacer ? ac : 0u); }
-        if (IsInstantDraw(d) || IsInstantTutor(d)) { m |= es; }
-        if (IsSink(d) || IsFlashCreature(d)) { m |= aa | es; }
+        if (IsSink(d)) { m |= aa | es; }
     }
-    return m;
+    return m | EotWindows(own);   // W3-EOT: the classifier's instants (end step) and the flash family (after attackers, end)
 }
 
 // The windows our counters may need during the other side's coming turn.
