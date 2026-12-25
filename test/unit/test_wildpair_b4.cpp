@@ -19,6 +19,7 @@
 #include "ai/DecisionProviders.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
+#include "core/GameLogger.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
 #include "core/LandAbilityLoss.h"
@@ -435,10 +436,11 @@ TEST_CASE("Wild Pair puts carry both choices: a put Rider exiles and a put Emiss
         PutW4(s, "Forest", 201, 1);
         LibW4(s, kRider, 101);            // 5/5 = 10
         {
-            ChampionPins4 cp({ 0 });
+            // B6a: the fetch takes ordinal 0 (rank 0 = the Rider), the put Rider's exile ordinal 1 (rank 0 = the front).
+            ChampionPins4 cp({ 0, 0 });
             ResolveWildPairTriggers(s, 0, 10, /*cast_from_hand=*/true);
             DrainPendingEtbBounces(s);
-            CHECK(g_prophets_champion_cursor == 1);
+            CHECK(g_prophets_champion_cursor == 2);
         }
         CHECK(OnBoard(s, 101));
         CHECK_FALSE(OnBoard(s, 201));
@@ -450,9 +452,9 @@ TEST_CASE("Wild Pair puts carry both choices: a put Rider exiles and a put Emiss
         PutW4(s, kHorror, 10, 0, true);   // 7/7 = 14: the entrant
         LibW4(s, kEmissary, 101);         // 7/7 = 14
         {
-            ChampionPins4 cp({ 1 });
+            ChampionPins4 cp({ 0, 1 });   // B6a: fetch (ordinal 0, the Emissary), then its card type (ordinal 1)
             ResolveWildPairTriggers(s, 0, 10, true);
-            CHECK(g_prophets_champion_cursor == 1);
+            CHECK(g_prophets_champion_cursor == 2);
         }
         const int e = BfIndex(s, 101);
         REQUIRE(e >= 0);
@@ -465,6 +467,14 @@ TEST_CASE("Wild Pair puts carry both choices: a put Rider exiles and a put Emiss
 TEST_CASE("census: an exhausted champion list in a searched frame counts as kind 4 (Rider) / 6 (Emissary); pinned does not")
 {
     LoadWp4();
+    // 2d review BUG 3 (B6a): wildpaircensus::Note counts a REAL resolution apart (g_real_resolution defaults to true and
+    // only RevealLogPause clears it), so this test must clear it for its scope, as a search frame does -- restored after.
+    struct RealResolutionOff
+    {
+        bool saved = g_real_resolution;
+        RealResolutionOff() { g_real_resolution = false; }
+        ~RealResolutionOff() { g_real_resolution = saved; }
+    } real_off;
     greedywindow::Frame in_window(2);
     TurnSolver::ArmWildPairCensusForTest();
     const long long rider0 = TurnSolver::WildPairSearchedFrameExhaustedForTest(2);
