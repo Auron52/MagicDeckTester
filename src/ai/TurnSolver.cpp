@@ -118265,8 +118265,26 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     // final replays end on the same post-apply state (BuildDedupKey -- the search loops' own post-apply dedup key) are
     // one line: the later is dropped. A replay that ran a nested enumeration (skipped fans inside a probe) is not
     // trusted and never folds.
-    if (!HumanPlayActive() && g_exchange_probe_offer == nullptr)
+    // P27-X GAP 2 (2026-12-25): this fan used to be SKIPPED inside a probe replay (g_exchange_probe_offer set), so a
+    // nested enumeration there -- a breakpoint continuation's derivation inside the replayed apply -- resolved its own
+    // exchange entries by the default pick while the real apply fanned them: the continuation the replay chose, and the
+    // entries after the breakpoint the probe met, could differ from the scored apply's. It now runs there too, exactly as
+    // in the real apply. Every probe global is saved and restored by the scopes below (the cast/land probe, the stream
+    // probe), and the outer cast probe's entrant-keyed arm (g_exchange_probe, SpellEffects.h) is DETACHED for this fan's
+    // replays, so no nested replay can publish into the outer probe. The twin folds still refuse a replay that enumerated
+    // anything nested (g_exchange_probe_nested_enums): under a finite budget a nested search may differ at scoring time.
+    if (!HumanPlayActive())
     {
+        struct OuterCastProbeDetach
+        {
+            ExchangeProbe saved = g_exchange_probe;
+            OuterCastProbeDetach() { g_exchange_probe = ExchangeProbe{}; }
+            ~OuterCastProbeDetach() { g_exchange_probe = saved; }
+            OuterCastProbeDetach(const OuterCastProbeDetach&)            = delete;
+            OuterCastProbeDetach& operator=(const OuterCastProbeDetach&) = delete;
+        };
+        std::optional<OuterCastProbeDetach> _outer_detach;
+        if (g_exchange_probe_offer != nullptr) { _outer_detach.emplace(); }
         const bool stream_live = ExchangeEntryStreamLive(state, all)
             || (pb_lazy && pb_lazy->active && ExchangeEntryStreamLive(state, pb_lazy->protos));
         bool has_exchange = stream_live;
