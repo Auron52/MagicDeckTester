@@ -6303,7 +6303,8 @@ static bool BpCondemnTreasureSitePositiveEnabled()
 static bool CastSpendMayReach(const CardDefinition& d, int n)
 {
     const ManaCost& m = d.card.m_mana_cost;
-    return m.ManaValue() >= n || m.has_x || d.params.kicker_cost.has_value();
+    // P23: an OVERLOADED cast pays its overload cost (Cyclonic Rift {6}{U}), well past its printed mana value.
+    return m.ManaValue() >= n || m.has_x || d.params.kicker_cost.has_value() || d.params.overload_cost.has_value();
 }
 // `instances` (optional, Boars I4c): the untap-pump trigger INSTANCES the plan's own casts fire, in plan order --
 // qualifying casts x Raggadraggas we control (at least one: the plan may cast it). 0 whenever the width is 0.
@@ -18123,6 +18124,49 @@ static bool CastableOnItsOwnHere(const GameState& state, const CardDefinition& d
 {
     return CastableOnItsOwn(d)
         || (d.params.pay_x_life_all_creatures_minus_x && ResolveProvider(state).CastsModelledInertCard(d));
+}
+
+// P23: THE OVERLOADED NO-OP FOLD (a sound identity fold, default ON, no lever -- CLAUDE.md "collapse wasted search";
+// the batch-5 plan's sound-fold list: "no overloaded or single-target Rift without an opposing nonland permanent").
+// The overloaded face's ONLY effect is returning each nonland permanent an opponent controls; with none, the cast
+// changes the board in no way and only spends the card and the mana -- dominated by not casting it ("do nothing" is
+// always offered) -- PROVIDED nothing observes the cast's side effects. Those side effects are: the spell count
+// (storm, Aria of Flame's verse, Call Forth the Tempest's cast MV), cast triggers, and the card reaching the
+// GRAVEYARD (delve fuel -- Reduce Cost Instants' Dig Through Time --, threshold). So the fold applies only when NO
+// card we hold anywhere (hand, library, graveyard, battlefield, sideboard: a wish target) carries one of the readers
+// below; otherwise the no-op cast stays a searched variant the search prices. (The single-target face needs no fold:
+// with no legal target it cannot be cast at all, CR 601.2c -- CollectActions' target gate already drops it.)
+// MAINTENANCE CONTRACT: a new param that reads the spell count, fires on our cast, or counts our graveyard must be
+// added to OverloadCastObserver, or the fold would remove a line that param can see (a lost line, never a crash).
+// Read only for a hand card carrying overload_cost when no opposing nonland permanent exists (Cyclonic Rift), so the
+// zone walk costs nothing for any other deck.
+static bool OverloadCastObserver(const CardParams& p)
+{
+    return p.storm || p.verse_damage || p.damage_opp_creatures_mv_cast || p.delve || p.draw_instead_if_threshold > 0
+        || p.on_cast_trigger_damage > 0 || p.on_cast_trigger_any_mv
+        || !p.draw_on_cast_types.empty() || !p.draw_on_cast_subtypes.empty()
+        || p.cast_trigger_instant_sorcery_draw > 0 || p.cast_trigger_instant_sorcery_tokens > 0
+        || p.cast_trigger_creates_tokens > 0 || p.cast_trigger_team_pump_power > 0 || p.cast_trigger_team_pump_tough > 0
+        || p.cast_trigger_extra_turns > 0 || p.cast_trigger_exile_target_permanents > 0
+        || p.cast_trigger_destroy_target_permanents > 0 || p.cast_trigger_untap_pump_target_min_spent > 0
+        || p.cast_trigger_untap_pump_power > 0 || p.cast_trigger_bounce_nonland || p.cast_trigger_bounce_spell_opponent;
+}
+static bool OverloadNoopUnobserved(const GameState& state, int me)
+{
+    if (AnyOpposingNonlandPermanent(state, me)) { return false; }
+    auto observes = [](const Card& c)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        return d != nullptr && OverloadCastObserver(d->params);
+    };
+    const Player& pl = state.players[static_cast<std::size_t>(me)];
+    for (const Card& c : pl.hand)      { if (observes(c)) { return false; } }
+    for (const Card& c : pl.library)   { if (observes(c)) { return false; } }
+    for (const Card& c : pl.graveyard) { if (observes(c)) { return false; } }
+    for (const Card& c : pl.sideboard) { if (observes(c)) { return false; } }
+    for (const Permanent& q : state.battlefield)
+    { if (q.controller_index == me && observes(q.card)) { return false; } }
+    return true;
 }
 
 // The per-card half of AnyHandCastableNow: is this hand nonland LEGAL to cast (mana aside)?
@@ -47692,6 +47736,33 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         if (state.casts_remaining_this_turn >= 0 && !ResolveProvider(state).CastUnderCastCap(state, def))
         { continue; }
 
+        // P23 OVERLOAD (CR 702.96 -- Cyclonic Rift): the OVERLOADED cast, an extra variant sharing hand_index (the
+        // kicker idiom -- no `continue`, the single-target cast still emits below through the bounce branch). It is
+        // emitted HERE, ahead of the target gate just below, because the overloaded face has NO target: it is
+        // castable when the single-target cast is not (every opposing nonland permanent hexproof, or none at all) and
+        // must not be dropped by "no legal target" (CR 601.2c applies to the targeted cast only). The face is the
+        // kicked face (KickedFaceFor), so the cost comes OFF THE FACE: EffectiveCost(*odef) applies every reducer to
+        // the overload cost (CR 601.2f -- the alternative cost REPLACES the printed one, CR 118.9). The mana value is
+        // the PRINTED card's (CR 118.9c). Search: dropped only by the sound no-op fold (OverloadNoopUnobserved: no
+        // opposing nonland permanent and nothing that observes the cast). Human play: always offered.
+        if (def.params.overload_cost.has_value())
+        {
+            const CardDefinition* odef = OverloadedFaceFor(def);
+            if (odef != nullptr && (HumanPlayActive() || !OverloadNoopUnobserved(state, state.active_player_index)))
+            {
+                Action a;
+                a.kind           = Action::Kind::CastFromHand;
+                a.card_name      = ap.hand[i].m_name;
+                a.hand_index     = i;
+                a.cost           = EffectiveCost(*odef, state);
+                a.eval           = EvalCard(*odef, state);
+                a.is_noncreature = !odef->card.IsCreature();
+                a.card_mv        = def.card.m_mana_cost.ManaValue();   // CR 118.9c: an alternative cost keeps the MV
+                a.kicked         = true;
+                actions.push_back(std::move(a));
+            }
+        }
+
         // Skip spells that need a creature target when none exists. An own-creature pump
         // (Invigorate) needs one of OUR attackers; other creature-targeting spells need an
         // opponent creature.
@@ -61099,6 +61170,13 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             {
                 if (actions[i].kind != Action::Kind::CastFromHand) { continue; }
                 if (actions[i].alt_cost) { continue; }        // alt-cost casts are already free
+                // P23: an OVERLOADED cast is itself an alternative cost (CR 118.9): never combined with "without
+                // paying its mana cost" (CR 118.9a). The kicked flag alone is an ADDITIONAL cost for every other card.
+                if (actions[i].kicked)
+                {
+                    const CardDefinition* od = CollectedActionDef(ap, actions[i]);
+                    if (od != nullptr && IsOverloadedCast(*od, true)) { continue; }
+                }
                 if (mv_floor >= 0 && actions[i].card_mv < mv_floor) { continue; }
                 if (x_zero && actions[i].chosen_x != 0)
                 {
@@ -87476,6 +87554,14 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // twin in EffectHandler's Custom-spell resolution (lockstep).
             ResolveBounceTargetCreatures(state, state.active_player_index, def, enchant_target, tutor_target);
         }
+        else if (def.params.bounce_all_opp_nonland)
+        {
+            // P23: Cyclonic Rift OVERLOADED (the "(Overloaded)" face, swapped in by KickedFaceFor above): each nonland
+            // permanent an opponent controls to its owner's hand, untargeted (shared helper -- executor twin in
+            // EffectHandler's Custom-spell resolution, lockstep). The printed card is filed by the tail
+            // (UnkickedSpellCard via kicked_base_name).
+            PerformBounceAllOppNonland(state, state.active_player_index, def.card.m_name.str());
+        }
         else if (def.params.bounce_all_creatures)
         {
             // Whelming Wave (shared helper -- executor twin in EffectHandler's Custom-spell resolution,
@@ -95821,7 +95907,10 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 { w.Put("#GH"); w.Int(act.chosen_x); w.Put(act.tutor_target); }
                 if (d && d->params.bestow_cost.has_value() && !legacy_bestow_sig) { w.Put(act.bestow ? "#B1" : "#B0"); }
                 if (d && !d->params.adventure_face_name.empty()) { w.Put(act.adventure ? "#A1" : "#A0"); }
-                if (d && d->params.kicker_cost.has_value()) { w.Put(act.kicked ? "#KI1" : "#KI0"); }
+                // P23: an overloaded cast rides the kicked axis too (one name, two casts -- the human-play twins both carry
+                // enchant_target 0, so #BN alone cannot tell them apart). Lockstep with the slow signature.
+                if (d && (d->params.kicker_cost.has_value() || d->params.overload_cost.has_value()))
+                { w.Put(act.kicked ? "#KI1" : "#KI0"); }
                 if (d && HasRepeatKicker(d->params)) { w.Put("#MK"); w.Int(act.kicked ? act.kick_count : 0); }   // multikick count
                 if (d && (d->params.morph_cost || d->params.megamorph_cost)) { w.Put(act.face_down == 2 ? "#FD2" : act.face_down == 1 ? "#FD1" : "#FD0"); }
                 if (act.trick_redirect != 0) { w.Put("#RD"); w.Int(act.trick_redirect); }   // Spellskite
@@ -101644,7 +101733,9 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         // weighed. "#KI" not "#K": #K is already Terastodon's destroy-K count.
                         // Gated on the param -- the #S/#V/#K/#B/#A precedent -- so no deck without
                         // a kicker card moves a signature.
-                        if (cd && cd->params.kicker_cost.has_value()) { k += (act.kicked ? "#KI1" : "#KI0"); }
+                        // P23: the OVERLOADED cast shares the kicked axis and the marker (lockstep with PlanSignatureFast).
+                        if (cd && (cd->params.kicker_cost.has_value() || cd->params.overload_cost.has_value()))
+                        { k += (act.kicked ? "#KI1" : "#KI0"); }
                         if (cd && HasRepeatKicker(cd->params)) { k += "#MK"; k += std::to_string(act.kicked ? act.kick_count : 0); }
                         // Morph: face-down vs hard cast of a morph card (lockstep with PlanSignatureFast).
                         if (cd && (cd->params.morph_cost || cd->params.megamorph_cost)) { k += (act.face_down == 2 ? "#FD2" : act.face_down == 1 ? "#FD1" : "#FD0"); }
@@ -157795,6 +157886,9 @@ static bool CastCopyVariantAdmissible(const Action& a, const CardDefinition& cd)
     if (!a.trick_hand_target.empty() || a.trick_put_target || !a.attach_equip_hand.empty()) { return false; }
     if (a.sacrifice_land || a.discard_lands > 0) { return false; }
     if (cd.card.m_mana_cost.has_x && a.chosen_x != 0) { return false; }
+    // P23: OVERLOAD is an alternative cost riding the kicked axis -- a copy cast without paying its mana cost may not
+    // take it (CR 118.9a), and CastCopyAdditionalManaCost would otherwise price the overloaded copy at nothing.
+    if (IsOverloadedCast(cd, a.kicked)) { return false; }
     return true;
 }
 

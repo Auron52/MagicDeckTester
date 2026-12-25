@@ -964,6 +964,45 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
             m_def_hash[ename] = CardDefHash(entry) ^ std::hash<std::string>{}(ename);
             m_cards[ename] = std::move(ent);
         }
+        // P23 OVERLOAD (CR 702.96 -- Cyclonic Rift "Overload {6}{U}"): the kicker / entwine face trick above, on the
+        // SAME kicked axis (KickedFaceFor returns this face for a kicked cast), with one rules difference: overload is
+        // an ALTERNATIVE cost (CR 118.9), so the face's cost REPLACES the printed cost instead of adding to it -- and
+        // every reducer then applies to that cost (CR 601.2f; Semblance Anvil takes {2} off the {6}). "Change 'target'
+        // in its text to 'each'": the face has NO target (Targeting::None, the single-target route's params cleared)
+        // and the untargeted payload instead, resolved in the Custom-spell resolution of both worlds (template None).
+        // A full copy otherwise, kicked_base_name linking the printed card (the graveyard gets the printed card:
+        // UnkickedSpellCard), behaviour_identity 0 (never folds with the printed entry). The only payload modelled is
+        // the opponent-nonland bounce (bounce_opponent_nonland_permanent -> bounce_all_opp_nonland); any other shape
+        // is THROWN rather than silently synthesized as a face that does nothing.
+        if (def.params.overload_cost.has_value())
+        {
+            if (!def.params.overload_cost->IsFlat() || def.params.kicker_cost.has_value()
+                || def.params.entwine_cost.has_value() || HasRepeatKicker(def.params))
+            {
+                throw std::runtime_error("overload_cost must be a flat generic/coloured cost on a card with no kicker, "
+                                         "entwine, multikicker or squad: " + def.card.m_name.str());
+            }
+            if (!def.params.bounce_opponent_nonland_permanent || def.params.bounce_target_spell)
+            {
+                throw std::runtime_error("overload_cost is modelled only for a bounce_opponent_nonland_permanent spell "
+                                         "with no spell target: " + def.card.m_name.str());
+            }
+            const std::string oname = def.card.m_name.str() + " (Overloaded)";
+            CardDefinition ov = def;
+            ov.card.m_name = oname;
+            ov.card.m_def  = nullptr;
+            ov.card.RehashName();
+            ov.card.m_mana_cost = *def.params.overload_cost;   // REPLACES (CR 118.9), not PlusAdditionalCost
+            ov.params.overload_cost.reset();                   // a face cannot re-overload
+            ov.tmpl                                     = CardTemplate::None;   // the Custom-spell resolution
+            ov.params.targeting                         = Targeting::None;      // "target" -> "each": no target
+            ov.params.bounce_opponent_nonland_permanent = false;
+            ov.params.bounce_all_opp_nonland            = true;
+            ov.params.kicked_base_name                  = def.card.m_name.str();
+            ov.behaviour_identity                       = 0;
+            m_def_hash[oname] = CardDefHash(entry) ^ std::hash<std::string>{}(oname);
+            m_cards[oname] = std::move(ov);
+        }
         // MULTIKICKER / SQUAD (CR 702.33c / 702.157 -- Joraga Warcaller, Galadhrim Brigade): the kicker face
         // trick above, ONCE PER KICK COUNT. "<name> (Kicked xK)" costs printed + K x the repeat cost (an
         // ADDITIONAL cost, CR 601.2b) and carries kick_times = K; everything else is a full copy, exactly as
@@ -2527,6 +2566,9 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
         p.modal_token_keywords = params["modal_token_keywords"].get<std::vector<std::string>>();
     if (params.contains("entwine_cost"))
         p.entwine_cost = ManaCostFromString(params["entwine_cost"].get<std::string>());
+    // P23: overload (Cyclonic Rift) -- the "(Overloaded)" face's cost; see CardParams::overload_cost.
+    if (params.contains("overload_cost"))
+        p.overload_cost = ManaCostFromString(params["overload_cost"].get<std::string>());
     p.garth_copy_ability        = params.value("garth_copy_ability", false);
     p.return_target_from_graveyard = params.value("return_target_from_graveyard", false);
     p.destroy_target_creature   = params.value("destroy_target_creature", false);

@@ -952,6 +952,13 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                     PerformBounceAllCreaturesExcept(state, def.card.m_name.str(),
                                                     def.params.bounce_all_creatures_except_subtypes);
                 }
+                // P23: Cyclonic Rift OVERLOADED (the "(Overloaded)" face): each nonland permanent an opponent controls
+                // to its owner's hand -- untargeted (shared helper; rollout twin in apply_one's chain, lockstep). The
+                // printed card is filed by MoveToGraveyard (UnkickedSpellCard via kicked_base_name).
+                if (def.params.bounce_all_opp_nonland)
+                {
+                    PerformBounceAllOppNonland(state, entry.controller_index, def.card.m_name.str());
+                }
                 // Step Through: the searched PAIR of target creatures (shared helper; rollout twin in apply_one's
                 // sorcery chain, lockstep).
                 if (def.params.bounce_target_creatures > 0)
