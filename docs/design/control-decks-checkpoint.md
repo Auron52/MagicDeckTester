@@ -427,3 +427,9 @@ Plan:
   Permanent flag byte 7/8 bits used (P15 adds the 8th).
 - CI-fix: W1-5 and P4 green; P15 fix 58f90c824 (Humility twins built before card load); group A handed off -> A2
   (reverted the Sharpshooter self-target engine prune; USER Q candidate); group D handing off at 266K.
+- **wip/w3-eot done** (3e310f8df; 7 commits; extends OwnActionOptions, src/ai/duel/OwnInstantWindow.inc; allowlist of
+  own-state instants + flash creatures (Teferi grant); in-resolution choices via duelresp::OwnerChoose). Light-up
+  commits need their branches: 1020b3153 (w1-3), 49d773fb0 (w1-1), 36fc1cfd8 (p8), 3e310f8df (p5). No small-set duel
+  moves. Follow-ups (completeness, not USER questions): generic own-state instants (Spore Swarm, Harrow, Nourish ...)
+  not offered; Intuition/Gifts at the end step; Snapcaster grant target unsearched (R3/R7). Latent defect noted:
+  Hullbreaker Horror's cast trigger in the flash option acts on the other side.
