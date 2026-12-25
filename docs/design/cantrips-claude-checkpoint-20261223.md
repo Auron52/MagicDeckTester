@@ -560,3 +560,29 @@ over-weights s3003 gi102, a ~1 h game: 95.7 s). Cantrips d5, every 5th gi of bot
   far: mode-0 (original) search at main 1 commits an idle plan with committed_win=5 while the on-stack trigger is
   lethal (opp 2); the kill comes from the exit drain, so Applied=0.
 - Wild Pair discard buckets done (d3fa73d80, 1ee7eaf99; syntax only). Readings surfaced to USER.
+
+## 2026-12-25 ~20:30 UTC -- pre-compaction snapshot 3
+- Prune A/B DONE (rc0): std 3000 pairs -0.2187 [-0.244,-0.193] (700/204); 2HG 1000 -0.2790 [-0.326,-0.232] (281/79);
+  excl-bottom ON 38.1 s vs OFF 108.3 s; BAR 0.656x (tail-noise: bootstrap 90% CI 0.29-2.03x, one 9139 s Hinata game).
+  USER Q open: how to estimate the bar (default: treat as met).
+- Classify DONE (566 jobs): b80 persist 136/283, b320 persist 96/283 (gi1295's ON b320 is 7 vs OFF 5; bottoming 10541 s).
+- Equal-budget control (OFF arm at b320 of the 95 persists): prune-rec/run_control.sh (bg), control.{json,out,err},
+  87/95 done; partial: ON@b320 > OFF@b320 in 72, equal 14, ON better 1; OFF@b320 slower than OFF@b20 only 17/87 -> the
+  72 are REAL prune losses (~1.9% of pairs). gi1295's control runs separately in the lane -> prune-rec/control2.out
+  (append to control.out, then `python3 prune-rec/make_control.py --d8` for the d8 list). CONTROL_DONE marker.
+- Per-prune attribution RUNNING: prune-attr/{make.py,attr.json,run.sh,attr.out,attr.err,DONE}: 72 games x 5 single-off
+  runs (BUCKETS, CANTRIP_PRUNE, REORDER_PRUNE, SCRY_PRUNE, PROBE_LIFE; Q1/Q2 response prunes ON in both arms), d5 b20.
+  Read: per game, which single-off run reaches <= OFF@b20. Then narrow the culprit prune / d8 only its games (USER told
+  d8 for ~75 games x 8 h+ is >1 day of the box; default = attribute first).
+- Oracle negative FIXED: 0d139c075 (FSLineWin seed skipped at NativeMainPriorityRequired boards); mtg-cantrips-test
+  98/98; 10 d5 b20 games digest-identical; d3 b0 unmeasured. PRIMARY ff'd + pushed; CI 51803218667 GREEN. Cherry-picked
+  to Curses (b75ece87a) and Wild Pair.
+- Planeswalkers Stage 4: OOM twice (caps 12/15, card-score RSS climbs to 15 GB by ~350/1000 games beside other runs);
+  build/scratch/claude-planeswalkers/stage4_alone.sh (bg) waits prune-ab/DONE + prune-rec/CONTROL_DONE, then runs ALONE
+  on claude-box.lock at cap 20 -> stage4.{json,err,done}. Then commit decks/Planeswalkers/Planeswalkers.profile.json +
+  provider_audit --check.
+- Wild Pair CPU phase STARTED: built (mtg, mtg-analyze, mtg-test) in the lane; Wild Pair cases 48/48 after test fixes
+  d61317a2f (Centaurs from fetched Horror), ff4bb470b (deck_has_dredge=false fixture); cherry-picks of 7293d83a6 +
+  0d139c075; routing-table entry 3411f2311 (pushed). Full mtg-test rerun RUNNING in lane ->
+  build/scratch/claude-wildpair/unit-full2.{log,done} (expect 0 failures). Next per its ledger CPU list.
+- Lesson: start the next big run when a batch hits its tail (box sat ~idle 16:30-18:24 waiting for one classify game).
