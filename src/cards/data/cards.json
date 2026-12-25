@@ -22313,12 +22313,107 @@
    "keywords": [
     "Enchant"
    ],
-   "oracle_text": "Enchant player\nAt the beginning of enchanted player's first upkeep each turn, that player gets an additional upkeep step after this step. [ENCHANT PLAYER (P14; enchant_player, see Curse of Death's Hold): cast targeting a player, a searched cast variant per player, OURSELVES first (DecisionProvider::EnchantPlayerOpponentFirst is false for a non-Curse), the opponent after it with the lowest eval -- not pruned. [PARTIAL, PENDING P17: the additional upkeep STEP (extra_upkeep_steps_for_enchanted_player 1) is parsed and exposed as ExtraUpkeepStepsFor(state, player) for P17's upkeep loop (snapshot at the start of the enchanted player's FIRST upkeep; one extra full upkeep step per Haze, both worlds, per-step pins, mana emptied between steps, never a cascade); until P17 wires it the Haze is an attached blank -- it still counts as an enchantment spell cast (Aetherflux Reservoir, Enchantress's Presence).] Not a Curse: Curse of Misfortunes cannot put it.]",
+   "oracle_text": "Enchant player\nAt the beginning of enchanted player's first upkeep each turn, that player gets an additional upkeep step after this step. [ENCHANT PLAYER (P14; enchant_player, see Curse of Death's Hold): cast targeting a player, a searched cast variant per player, OURSELVES first (DecisionProvider::EnchantPlayerOpponentFirst is false for a non-Curse), the opponent after it with the lowest eval -- not pruned. [ADDITIONAL UPKEEP STEP (P17; extra_upkeep_steps_for_enchanted_player 1): ExtraUpkeepStepsFor(state, active) is SNAPSHOTTED at the start of our FIRST upkeep (a Haze removed in response still grants its step, CR 113.7a; one cast later that turn adds none) in GameEngine::UpkeepTail and the rollout's SimulateUpkeepAfterArrivals; after the first step's triggers each extra step empties the mana pool (CR 500.4) and runs our upkeep trigger set again (PerformP17AdditionalUpkeepSteps: Ivory Tower, Venser's Journal, Land Tax, The One Ring's burden loss, Well of Lost Dreams' X), its searched decisions CONTINUING the first step's ordinal stream on the same Defense of the Heart pin (no unpinned second step); an additional step never re-triggers a Haze. PARTIAL: only that P17 set re-triggers in the additional step -- suspend's time counters, upkeep token makers, Defense of the Heart / Curse puts, Herald's Horn, Emeria, the Vial charge and the upkeep tutor window fire in the first step only (no deck combines them with Haze today); a Haze on the OPPONENT is inert (its compressed upkeep has no triggers).] Not a Curse: Curse of Misfortunes cannot put it.]",
    "template": "custom",
    "parameters": {
     "enchant_player": true,
     "extra_upkeep_steps_for_enchanted_player": 1
    }
+  },
+  {
+   "name": "Ivory Tower",
+   "mana_cost": "{1}",
+   "types": [
+    "Artifact"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "At the beginning of your upkeep, you gain X life, where X is the number of cards in your hand minus 4. [FULLY MODELLED (P17). upkeep_lifegain_per_hand_card 1 + upkeep_lifegain_hand_offset 4: an unconditional trigger at OUR upkeep, one life-gain EVENT per copy (GainLife: replacements, watchers, Well of Lost Dreams), X = real hand size at RESOLUTION minus 4 (staged / impulse cards excluded); X <= 0 is no event (CR 119.10). Resolved by the shared PerformP17UpkeepTriggers at the end of the upkeep sac-tutor pass in BOTH worlds, again in each Paradox Haze additional upkeep step. ORDER among our upkeep triggers (CR 603.3b): canonical (Land Tax first, then gains -- a sound fold) unless Well of Lost Dreams is out, where 'which trigger resolves next' is SEARCHED on the Defense of the Heart upkeep axis.]",
+   "template": "custom",
+   "parameters": {
+    "upkeep_lifegain_per_hand_card": 1,
+    "upkeep_lifegain_hand_offset": 4
+   }
+  },
+  {
+   "name": "Venser's Journal",
+   "mana_cost": "{5}",
+   "types": [
+    "Artifact"
+   ],
+   "subtypes": [
+    "Book"
+   ],
+   "keywords": [],
+   "oracle_text": "You have no maximum hand size.\nAt the beginning of your upkeep, you gain 1 life for each card in your hand. [FULLY MODELLED (P17). no_max_hand_size: the Reliquary Tower static (both worlds' cleanup read any permanent carrying it). upkeep_lifegain_per_hand_card 1 + upkeep_lifegain_hand_offset 0: Ivory Tower's trigger with no offset -- one life-gain EVENT per copy at OUR upkeep, X = real hand size at RESOLUTION, 0 = no event; PerformP17UpkeepTriggers in both worlds, again in each Paradox Haze additional step. Canonically resolves BEFORE Ivory Tower (the bigger gain feeds Well of Lost Dreams first); with a Well out the order is searched.]",
+   "template": "custom",
+   "parameters": {
+    "no_max_hand_size": true,
+    "upkeep_lifegain_per_hand_card": 1,
+    "upkeep_lifegain_hand_offset": 0
+   }
+  },
+  {
+   "name": "Land Tax",
+   "mana_cost": "{W}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "At the beginning of your upkeep, if an opponent controls more lands than you, you may search your library for up to three basic land cards, reveal them, put them into your hand, then shuffle. [MODELLED (P17). upkeep_land_tax_basics 3 (its own key, not land_search_count, which provider heuristics read as a cast/ETB fetch). Intervening if: the opponent side's battlefield land count (controller) > ours, checked as the trigger goes on the stack AND on resolution (CR 603.4); false at either -> nothing, no shuffle. The 'may' and WHICH basics are SEARCHED on the Defense of the Heart upkeep axis: menu = every MAXIMAL pick of up to three basics (LandSearchPicksMemo, provider-ordered) + the DECLINE (no search, no shuffle -- keeps a known top); resolved through the shared PerformLandSearch (to hand, reveal, shuffle). Canonically resolves before the hand-count gains (sound: it only grows the hand); with Well of Lost Dreams out the order is searched. Each copy is its own trigger; Paradox Haze's additional step fires them again. NOT OFFERED (disclosed): 'search and find nothing' (a shuffle alone) and picks of fewer than the maximal basics -- the land-search cluster's maximal-pick dominance. Human play: the land search's own tutor prompts with the decline.]",
+   "template": "custom",
+   "parameters": {
+    "upkeep_land_tax_basics": 3
+   }
+  },
+  {
+   "name": "The One Ring",
+   "mana_cost": "{4}",
+   "types": [
+    "Artifact"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [],
+   "keywords": [
+    "Indestructible"
+   ],
+   "oracle_text": "Indestructible\nWhen The One Ring enters, if you cast it, you gain protection from everything until your next turn.\nAt the beginning of your upkeep, you lose 1 life for each burden counter on The One Ring.\n{T}: Put a burden counter on The One Ring, then draw a card for each burden counter on The One Ring. [PARTIAL (P17). Indestructible: the keyword. {T}: tap_draw_cost {0} + tap_draw_burden -- the TapDraw main-phase activation (searched like any plan action; 'not activating' always offered), resolution ++burden then draws that many (shared TrickDraw; an empty library loses). Burden counters ride Permanent::charge_counters (shown as 'burden'). upkeep_life_loss_per_burden: our upkeep, lose burden life (life loss, not damage), resolved LAST among our upkeep triggers (sound: no upkeep trigger reads it and a loss can only kill earlier) in PerformP17UpkeepTriggers, both worlds, again in each Paradox Haze step; arms own death. NOT MODELLED: (1) the ETB 'protection from everything until your next turn' (etb_cast_player_protection_everything is parsed only -- no player-level protection exists; goldfish-inert since nothing damages or targets us; in the duel it is DEFERRED: needs a player-protection flag on every damage-to-player site, target filters and the duel wire); (2) an activation INSIDE the upkeep with the hand-count gains still on the stack (an upkeep priority window; deferred -- the main-phase activation is offered); (3) instant-speed activation on the opponent's turn (duel; deferred, a timing fold in goldfish).]",
+   "template": "custom",
+   "parameters": {
+    "tap_draw_cost": "{0}",
+    "tap_draw_burden": true,
+    "upkeep_life_loss_per_burden": true,
+    "etb_cast_player_protection_everything": true
+   }
+  },
+  {
+   "name": "Well of Lost Dreams",
+   "mana_cost": "{4}",
+   "types": [
+    "Artifact"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Whenever you gain life, you may pay {X}, where X is less than or equal to the amount of life you gained. If you do, draw X cards. [PARTIAL (P17). lifegain_pay_x_draw: fired for each life-gain EVENT of our upkeep trigger set (Ivory Tower, Venser's Journal) -- once per event per Well, reading the amount AFTER replacement; X SEARCHED on the Defense of the Heart upkeep axis over 0..cap, cap = min(life gained, generic mana payable now, cards left in the library -- drawing past it is dominated: the same cards and a loss), provider-ordered (WellDrawXOptions, default largest first); paid with the shared payer, X draws through TrickDraw; the step's leftover mana is cleared (CR 500.4). While a Well is out the ORDER of our upkeep gains and Land Tax is searched (its draws change what the next trigger reads). NOT YET: life gained OUTSIDE the upkeep set (Aetherflux Reservoir's cast trigger, lifelink, any other gain) does not trigger the Well -- an under-model, not a pick: that X needs the main-phase plan axis (Plan::lifegain_draw_x) and the duel response-menu X, deferred to the Aetherflux integration. Human play: the x_value prompt (you draw X).]",
+   "template": "custom",
+   "parameters": {
+    "lifegain_pay_x_draw": true
+   }
+  },
+  {
+   "name": "Scroll Rack",
+   "mana_cost": "{2}",
+   "types": [
+    "Artifact"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "{1}, {T}: Exile any number of cards from your hand face down. Put that many cards from the top of your library into your hand. Then look at the exiled cards and put them on top of your library in any order. [DEFERRED (P17 wrote no activation): the {1},{T} hand/top exchange (any number of hand cards out, that many top cards in -- not a draw -- then the exiled cards on top in a chosen order) needs a new PermAbilityMode with a searched multiset-and-order sub-decision in both worlds, plus an upkeep window between Land Tax resolutions for the Land Tax loop. Until then this is a {2} artifact with no effect (it still counts as an artifact spell cast).]",
+   "template": "custom",
+   "parameters": {}
   },
   {
    "name": "Sterling Grove",
