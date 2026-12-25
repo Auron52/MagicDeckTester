@@ -588,3 +588,20 @@ Plan:
 - Census chain a7036f467 queued on the box locks behind burst s2fixb2 (chain.log; waiter wait_chain.sh). After the census: the K A/B resumes automatically.
 - Landing set for duel (after the census): stack a7036f467 + fix-b commits + fix-4 commits, then smoke, push queue, viewer restart, review links.
 - CI: notification only (build/scratch/ci_notify.sh). Never wait.
+
+## 2026-12-25 07:45 UTC — PRE-COMPACT #2
+- Batch 5 research DONE: 46 drafts. The Scryfall check is clean (2 wording-only); draft-index.json is now 220 entries; backup branch backup/control-decks-research-20261224 at 9b90edf52.
+  Plan addendum: docs/design/control-decks-integration-plan-batch5.md (6e9f38f3b). New packages P21-P27, W3-X/W3-CC/W3-ZN, E34-E57, Q-B5-1..16.
+  Cast-order and discard drafts for the 4 decks are committed (dca2e2ebb).
+- Write-ahead running (no builds), both off e869c4072:
+  - P26 curse triggers: wip/ctl-p26, .claude/worktrees/ctl-p26, handoff logs/control-decks/p26-handoff.md;
+  - W1-6 Braid resolvers: wip/ctl-w1-6, .claude/worktrees/ctl-w1-6, handoff logs/control-decks/w1-6-handoff.md.
+- W3 pre-merge DONE: wip/w3-premerge a665f3ca2 (57 commits on e869c4072, unbuilt). Notes in logs/control-decks/w3-premerge-notes.md.
+  Its 92e16ff09 (audit_viewer_decisions.py parse fix) was sent to the premerge successor to pick.
+- nogreedy part 2 DONE: aa61295a2, b72ba4e2e, a3daa12e5 on wip/ctl-nogreedy. Goldfish moves: Beasts Harbinger >27, DotH >128, 2+ destroy triggers, Monument.
+  Open: the wider cleanup-discard no-greedy gap (every shed is the ranked default except TH; may be covered by the USER discard-bucket rulings), and Gargaroth's attack_choose_mode cap 27.
+- W1-1 agent #4: the Windows CI red is a TEST dangling-Plan* bug (5 sites, uncommitted in control-w0, being proven in the lane). The fix is also owed to wip/ctl-premerge.
+- Sweep-2 fix-b successor: handing off (logs/duel/sweep2-fixb-handoff.md); burst s2fixb2 build=0 test=0; s2fixb3 queued.
+- fix-4: WIP committed on wip/duel-sweep2-fix4; lane build; handoff logs/duel/sweep2-fix4-handoff.md. A successor is needed to run the tests.
+- Census chain a7036f467: the gate (Release build) is running under the locks since ~07:22. Then PGO, then the census (~7.5 h), then the K resume. Waiter wait_chain.sh re-armed.
+- Running agents: premerge successor (lane builds), W1-1 #4, fix-b successor (finishing), fix-4 (finishing), P26, W1-6.
