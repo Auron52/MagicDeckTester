@@ -754,3 +754,44 @@ USER (after the compact): "It would be nice to get them all in one branch at som
   launched (Opus, wip/ee-census-losses, output logs/duel/ee-census-losses.md).
 - K A/B resumed 17:34 (424/600, 12 threads). Horizon stage 2 resume #3 queued behind it (run_hz_resume3.sh, 16 t,
   26 GB, marker hz/hz3.DONE). Terastodon r6 A/B and MTG_NCK_VALUE_TIE A/B still need a requeue.
+
+## PRE-COMPACT #6 (2026-12-25 20:15 UTC)
+**Combined branch:** wip/ctl-integrated = wip/ctl-int-c = 3c238f13e (pushed): f529b3eb5 + E42 58d3edd38 + all 6 P27-X
+commits (gap 1 1953f6303, gap 2 17a6b82d5) + 15 attribution fixes for the 31 Windows CI failures (code fixes 9285a698d
+land-Aura prepay, eac315cda Hydra ward audit, 333174a7c improvise). Full-core burst build (burst_ctlint3, 18:14-19:06)
+build=0; units 5842/5837, 5 failing: test_ctl_p27:292/294, test_ctl_p27x:175, test_ctl_w1_2:352 (PG5),
+test_ctl_w1_9:934 (Saprolings rollout 23 vs executor 22), test_duel_sweep2_fix4:236/241.
+- **Integrator #6** (Opus, launched 19:10): attribute/fix those 5 on ctl-int-c, confirm Plan 936 / GameState 2256,
+  probe.sh 40 duel games, audit_viewer_decisions.py, then write the smoke command (PARENT runs smoke under the locks).
+  It has a lane job b4_chain.sh ctlint4. Handoff will be logs/control-decks/integration-handoff-6.md.
+- Out-of-scope findings: W1-10 x P24 RemandXResolves vs Perplex discard twin; W1-4 E3b duplicate rank-0 branch.
+- CI notifier armed on wip/ctl-integrated (3c238f13e). wip/ctl-w1 3b5bd25ba GREEN. fix-4 branch: only the known Q9(c).
+
+**Second wave (write-ahead off 3c238f13e, uncompiled, syntax passes queued in the lane):**
+- W3-CC (Opus, ~100K): 323e575f5 on wip/w3-cc; handoff logs/control-decks/w3-cc-handoff.md; waits on
+  build/scratch/w3-cc/pass1/DONE itself. USER Q: chooser scores swaps with DefenderLeaf (default keep).
+- W3-ZN: HANDED OFF at 316K: 280f758c6 on wip/w3-zn; handoff logs/control-decks/w3-zn-handoff.md; syntax pass PID
+  1215749 -> build/scratch/w3-zn/out1/DONE (parent waiter ba1hgado3) -> launch a W3-ZN successor to fix its errors.
+  Finding: the plan's graveyard.clear() diagnosis was wrong; the gap was ZoneReadsOf=0. USER Q-B5-6: Stone Brain names
+  from the opponent's decklist (default) vs only seen cards.
+- W3-X (Opus, ~177K): wip/w3-x; waiting on its syntax pass; handoff will be logs/control-decks/w3-x-handoff.md.
+- P27-X DONE (316K, not resumed); remaining small gaps in logs/control-decks/p27x-handoff.md -> fresh agent later.
+
+**Duel:**
+- Census DONE (see 17:40 entry): D-6 ATTACK_HOLD / D-7 DEATH_RANK neutral -> USER Qs in control-decks-user-questions.md.
+- EE root-cause agent (Opus, ~163K): report cd91172c4 on wip/ee-census-losses (logs/duel/ee-census-losses.md):
+  Stompy 16 structural / 3 defect; MBurn 19/0; Merfolk 8/3/3 grey. Defects D1 Wave response to its own bounce, D2
+  WaveLoopNeed ignores Opalescence in hand, D3 Grove over Opalescence, D4 Wave not cast facing lethal (Hoof public mark
+  dropped on draw, HandEntry NotePublicEntry), D5 Heath->Forest fetch, D7 Hexcatcher tax via fetch. Fixes F1-F8 written.
+  Its replays (lane, build/scratch/eecl/r1) pending; it wakes on them. NEXT: launch an EE fix agent for F1-F4.
+- fix-b successor (~229K): Hexcatcher real-state fix build+focused tests queued in the lane; will hand off after
+  (logs/duel/sweep2-fixb-handoff.md); then a successor for EE N3 / Merfolk G1-F3.
+- W1-1 #5 (~115K): E7 validation (e7fix/val.sh) running; lazy-fan verifier fix rebuild queued; mode-2 fluct scenario
+  cause = one seed per plan section + chain width.
+
+**Big jobs (both locks):** K A/B running 12 t (429/600; waiter bp2tf5oq8; hold in kab_resume12.sh now keys on
+stage3_stack/CENSUS2.DONE, which exists). Horizon stage 2 resume #3 (run_hz_resume3.sh, 16 t, 26 GB, hz/hz3.DONE)
+queued behind it by burst3_chain.sh. Still to requeue: Terastodon r6 A/B, MTG_NCK_VALUE_TIE A/B.
+**Waiters:** claude-watch bgt0scg1l; K bp2tf5oq8; W3-ZN syntax ba1hgado3; CI bysg304l3. Cron e6489345 (2-hourly).
+**Next:** integrator #6 result -> smoke under locks -> push queue to feature/control-mode (batched) -> viewer restart
+from primary + curated review links; W3-ZN successor; EE F1-F4 fix agent; P27-X gap agent; integrate W3 wave + W1-1.
