@@ -544,3 +544,11 @@ Plan:
 - The fix-2 successor is on wip/duel-sweep2-fix-b (base 87b757c6e) doing EE N1, EE N2 and the display items. Cherry-pick its commits onto the stack for landing.
 - CI-fix B done (p2/p1a/w1-4 clean). srace CI green. A2: w1-3 green; w1-2 pending. F: p17-p2 and p1b clean; p7 fix 53670e280 (picked into pre-merge as 2ae88fdb5); p17 pending.
 - Pre-merge first compile: 4d5a56779 picked as cb8ce7cd2. pm1 burst queued. That agent hands off after pm1.
+
+## 2026-12-25 06:10 UTC — USER: NEVER wait on Windows CI (notification only)
+- USER: "we should NEVER wait on it. We should only leave a notification so that we can respond to problems." /
+  "getting a notification is completely fine. I just don't want this EVER to be a bottleneck."
+- CI is no longer the compile oracle for write-ahead branches. Compile locally (lane/burst). The briefs in logs/control-decks/ are marked superseded.
+- Stopped CI-fix agents A2 (only waiting on the w1-2 run) and F (only waiting on the p7 run). Both had written their handoffs.
+  Everything they produced is already in the pre-merge, which compiles locally.
+- One notifier only: build/scratch/ci_notify.sh (premerge, duel-stage3-stack, duel-sweep2-fix-b; polls every 10 min). Nothing waits on it.
