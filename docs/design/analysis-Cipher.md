@@ -117,3 +117,8 @@ Checkpoint 2026-12-24. Worktree `.claude/worktrees/cipher`, branch `cipher-analy
 2. Rebase DONE (onto 461e7e8bc, HEAD 07e415108; pre-rebase tip = branch `cipher-prerebase`). Chain queued: `logs/cipher/final/run.sh` -> `chain.out` (build + 81 unit cases + 13 boards, nonconv / fd-diverge, leaf tie-break, smoke, regression, overnight; CHAIN_DONE or CHAIN_STOPPED_AT_BUILD). It accepts nothing: inspect each tier, then accept.
 3. All three tiers for the 60-card list (accepted Cipher rows are still the 61-card list's), accept Cipher rows only; `verify_deck.py`.
 4. Push queue (at most one join per 4 h; `hold`, MTG_PGO=0 smoke), Windows CI, final report, CronDelete 0fd2398a (timer for both decks) once Panglacial Ramp is also landed.
+
+## Checkpoint 2026-12-25 09:25 UTC
+- Horizon tie-break (`GradesNoWinLeaf`), 720 paired games at play settings, unwon scored 9: off 5.4444 / 5.5167, on 5.4389 / 5.5083 (seeds 1000000 / 1100000), a net 5 turns saved. **Keep the default.** Only aggregates were kept for the "on" arm, so the count of changed games is unknown and the sign is weak; it shows no harm.
+- Harness on the rebased binary: nonconv 0, fd-diverge 0. Running: smoke, regression, overnight for `cipher,cipher2hg` (`logs/cipher/final/chain.out`; nothing is accepted automatically).
+- Next: inspect, accept the Cipher rows, `check_gt_logs.py`, `verify_deck.py`, land.
