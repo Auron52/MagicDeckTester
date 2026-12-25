@@ -1356,6 +1356,23 @@ std::string PermLabel(const GameState& s, const Permanent& p)
 }
 // The card number a frame names: a projection's OWNER number (the human's own card, or the opponent's own number).
 int FrameNumber(int n) { return IsProjection(n) ? OwnerNumber(n) : n; }
+// What the attacker `p` attacks in the attacker's state `s` (duel Claude-play sweep 2, MBurn flag 2): the planeswalker the
+// combat suffix sends it at (dmgrx::AttackPwTarget), else the defending player. `walker` receives the walker's card
+// number as a frame names it (0 = the player).
+std::string AttackedLabel(const GameState& s, const Permanent& p, int* walker = nullptr)
+{
+    const int w = dmgrx::AttackPwTarget(s, p.card.m_number);
+    if (walker != nullptr) { *walker = w != 0 ? FrameNumber(w) : 0; }
+    if (w != 0)
+    {
+        for (const Permanent& q : s.battlefield)
+        {
+            if (q.card.m_number != w) { continue; }
+            return q.card.m_name.str() + " (loyalty " + std::to_string(q.loyalty) + ")";
+        }
+    }
+    return "the player";
+}
 
 // Force of Vigor targets, chosen by the human: up to two, "don't cast" first. Empty = pass.
 std::vector<int> HumanFovTargets(HumanSide& h, const GameState& s, const std::vector<std::vector<int>>& classes,
@@ -1448,8 +1465,13 @@ ctrlblock::Plan HumanBlocks(HumanSide& h, const GameState& s, const std::vector<
     for (std::size_t k = 0; k < atk_idx.size(); ++k)
     {
         const Permanent& a = s.battlefield[static_cast<std::size_t>(atk_idx[k])];
+        int walker = 0;
+        const std::string at = AttackedLabel(s, a, &walker);
+        // "attacking": what this attacker attacks -- "the player" or a planeswalker's label -- and "attacking_walker" its
+        // card number (0 = the player): chumping is right only for some of them (sweep 2, MBurn flag 2).
         atk_json += std::string(k ? ", " : "") + "{ \"num\": " + std::to_string(a.card.m_number) + ", \"label\": \""
-                  + PermLabel(s, a) + "\", \"menace\": " + (ctrlblock::HasMenace(a, s) ? "true" : "false") + " }";
+                  + PermLabel(s, a) + "\", \"menace\": " + (ctrlblock::HasMenace(a, s) ? "true" : "false")
+                  + ", \"attacking\": \"" + at + "\", \"attacking_walker\": " + std::to_string(walker) + " }";
     }
     atk_json += "]";
     for (const Permanent& b : s.battlefield)
@@ -1466,7 +1488,8 @@ ctrlblock::Plan HumanBlocks(HumanSide& h, const GameState& s, const std::vector<
             const Permanent& a = s.battlefield[static_cast<std::size_t>(atk_idx[k])];
             if (!ctrlblock::CanBlock(s, b, a)) { continue; }
             ks.push_back(k);
-            q.options.push_back(HumanOption{ "Block " + PermLabel(s, a), { a.card.m_number } });
+            q.options.push_back(HumanOption{ "Block " + PermLabel(s, a) + " (attacking " + AttackedLabel(s, a) + ")",
+                                             { a.card.m_number } });
         }
         if (ks.empty()) { continue; }
         q.extra_json = "\"blocker\": " + std::to_string(FrameNumber(b.card.m_number)) + ", " + atk_json;
@@ -1693,32 +1716,7 @@ bool AnnihilatorHook(GameState& s, int defender, int n, std::vector<int>& atk_id
     // Wave's counters first (the engine defender's W0 pre-exile) -- the human's Wave window comes at declare attackers.
     if (HumanSide* const human = a->block->human)
     {
-        std::vector<int> pool;
-        for (const Permanent& p : s.battlefield) { if (p.controller_index == 1) { pool.push_back(p.card.m_number); } }
-        std::vector<int> picked;
-        if (static_cast<int>(pool.size()) <= n) { picked = pool; }
-        while (static_cast<int>(picked.size()) < n && !pool.empty())
-        {
-            HumanAsk q;
-            q.type = "duel_annihilator";
-            q.active = &s;
-            q.prompt = "Annihilator " + std::to_string(n) + ": sacrifice which permanent? ("
-                     + std::to_string(n - static_cast<int>(picked.size())) + " left to sacrifice)";
-            for (int num : pool)
-            {
-                for (const Permanent& p : s.battlefield)
-                {
-                    if (p.card.m_number != num) { continue; }
-                    q.options.push_back(HumanOption{ "Sacrifice " + PermLabel(s, p), { num } });
-                    break;
-                }
-            }
-            q.extra_json = "\"annihilator\": " + std::to_string(n) + ", \"left\": "
-                         + std::to_string(n - static_cast<int>(picked.size()));
-            const int k = std::clamp(human->Ask(q), 0, static_cast<int>(pool.size()) - 1);
-            picked.push_back(pool[static_cast<std::size_t>(k)]);
-            pool.erase(pool.begin() + k);
-        }
+        std::vector<int> picked = HumanAnnihilatorPicks(*human, s, 1, n);
         ++a->n;
         if (r != nullptr)
         {
@@ -2851,8 +2849,11 @@ ctrlblock::Plan BlockHookImpl(const GameState& s, const std::vector<int>& atk_id
         // Duel sweep 9: the attack is public; the human's log said nothing of it (only the life it cost, later).
         {
             std::string atk;
-            for (int i : atk_idx)
-            { atk += (atk.empty() ? "" : ", ") + PermLabel(s, s.battlefield[static_cast<std::size_t>(i)]); }
+            for (int i : atk_idx)   // each with what it attacks (sweep 2, MBurn flag 2)
+            {
+                const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+                atk += (atk.empty() ? "" : ", ") + PermLabel(s, p) + " -> " + AttackedLabel(s, p);
+            }
             if (!atk.empty()) { c.human->NotePublic(s, "attacks with " + atk); }
         }
         // A HUMAN defender declares its own blocks (DuelHuman.h); the Wave exiles were its own too (no preset).
@@ -3519,6 +3520,103 @@ static void PrepareForecastThread(const SideConfig& ycfg, int gi)
     GoldFishRunner::PopulateOpponentSpawns(scratch, sgi);
 }
 }  // namespace
+
+std::vector<std::pair<int, int>> HumanAttackDeclaration(HumanSide& human, const GameState& s, const std::vector<int>& natural)
+{
+    const int active = s.active_player_index;
+    std::vector<const Permanent*> walkers;
+    for (const Permanent& q : s.battlefield)
+    { if (q.controller_index != active && q.card.HasType(CardType::Planeswalker)) { walkers.push_back(&q); } }
+    std::string walkers_json = "[";
+    for (std::size_t w = 0; w < walkers.size(); ++w)
+    {
+        walkers_json += std::string(w ? ", " : "") + "{ \"num\": " + std::to_string(FrameNumber(walkers[w]->card.m_number))
+                      + ", \"loyalty\": " + std::to_string(walkers[w]->loyalty) + " }";
+    }
+    walkers_json += "]";
+    std::vector<std::pair<int, int>> decl;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != active || !CanAttackFull(p, s.battlefield, active)) { continue; }
+        const int num = p.card.m_number;
+        HumanAsk a;
+        a.type = "duel_attack";
+        a.prompt = "Attack with " + PermLabel(s, p) + "?";
+        a.options.push_back(HumanOption{ "Don't attack", {} });
+        a.options.push_back(HumanOption{ "Attack the opponent", { num } });
+        for (const Permanent* w : walkers)
+        {
+            std::string wn = w->card.m_name.str();   // a projection's name ends " (opp)": the walker is the opponent's
+            if (wn.size() > 6 && wn.compare(wn.size() - 6, 6, " (opp)") == 0) { wn.resize(wn.size() - 6); }
+            a.options.push_back(HumanOption{ "Attack " + wn + " (loyalty "
+                                             + std::to_string(w->loyalty) + ")", { num, FrameNumber(w->card.m_number) } });
+        }
+        const bool engine_attacks = std::find(natural.begin(), natural.end(), num) != natural.end();
+        a.default_index = engine_attacks ? 1 : 0;
+        if (engine_attacks)
+        {
+            const int nw = dmgrx::AttackPwTarget(s, num);
+            for (std::size_t w = 0; w < walkers.size(); ++w)
+            { if (walkers[w]->card.m_number == nw) { a.default_index = 2 + static_cast<int>(w); } }
+        }
+        a.extra_json = "\"attacker\": " + std::to_string(num) + ", \"engine_attacks\": "
+                     + (engine_attacks ? "true" : "false") + ", \"walkers\": " + walkers_json;
+        const int k = std::clamp(human.Ask(a), 0, static_cast<int>(a.options.size()) - 1);
+        if (k == 1) { decl.emplace_back(num, 0); }
+        else if (k >= 2) { decl.emplace_back(num, walkers[static_cast<std::size_t>(k - 2)]->card.m_number); }
+    }
+    return decl;
+}
+
+namespace
+{
+thread_local HumanSide* t_human_atk_side = nullptr;
+thread_local const GameState* t_human_atk_state = nullptr;
+bool HumanAttackHook(GameState& s, const std::vector<int>& natural, std::vector<std::pair<int, int>>& decl)
+{
+    if (t_human_atk_side == nullptr || &s != t_human_atk_state) { return false; }
+    decl = HumanAttackDeclaration(*t_human_atk_side, s, natural);
+    return true;
+}
+}  // namespace
+
+void InstallHumanAttack(HumanSide* h, const GameState* own)
+{
+    t_human_atk_side = h;
+    t_human_atk_state = h != nullptr ? own : nullptr;
+    duelhook::t_human_attack = h != nullptr ? &HumanAttackHook : nullptr;
+}
+
+std::vector<int> HumanAnnihilatorPicks(HumanSide& human, const GameState& s, int defender, int n)
+{
+    std::vector<int> pool;
+    for (const Permanent& p : s.battlefield) { if (p.controller_index == defender) { pool.push_back(p.card.m_number); } }
+    if (static_cast<int>(pool.size()) <= n) { return pool; }   // all of them: no choice, no frame
+    std::vector<int> picked;
+    while (static_cast<int>(picked.size()) < n && !pool.empty())
+    {
+        HumanAsk q;
+        q.type = "duel_annihilator";
+        q.active = &s;
+        const int left = n - static_cast<int>(picked.size());
+        q.prompt = "Annihilator " + std::to_string(n) + ": sacrifice which permanent? (" + std::to_string(left)
+                 + " left to sacrifice)";
+        for (int num : pool)
+        {
+            for (const Permanent& p : s.battlefield)
+            {
+                if (p.card.m_number != num) { continue; }
+                q.options.push_back(HumanOption{ "Sacrifice " + PermLabel(s, p), { num } });
+                break;
+            }
+        }
+        q.extra_json = "\"annihilator\": " + std::to_string(n) + ", \"left\": " + std::to_string(left);
+        const int k = std::clamp(human.Ask(q), 0, static_cast<int>(pool.size()) - 1);
+        picked.push_back(pool[static_cast<std::size_t>(k)]);
+        pool.erase(pool.begin() + k);
+    }
+    return picked;
+}
 
 // TEST ENTRY (test_duel_sweep_s1.cpp): one forecast game of Y from `st`, on a fresh thread prepared as MakeForecast
 // prepares its scratch thread. `out` = {lookahead hook calls, deaths in them, the game's units, forecast turns played}.
@@ -4977,7 +5075,11 @@ DuelResult RunDuel(const DuelConfig& cfg)
             if (c.provider != nullptr) { x.st.m_provider = c.provider; }   // WP11: the duel provider, before the mulligan
             x.ai.emplace(*c.profile, c.depth, c.budget_ms);
             x.ai->SetSearchPostCombat(c.second_main);
-            if (c.human != nullptr) { c.human->InstallOnThread(*x.ai, x.st); }   // stage 1c: before the mulligan
+            if (c.human != nullptr)   // stage 1c: before the mulligan
+            {
+                c.human->InstallOnThread(*x.ai, x.st);
+                InstallHumanAttack(c.human, &x.st);   // sweep 2: the human declares its own attacks
+            }
             x.engine.emplace(*x.ai);
             x.tricks = TricksOf(c.deck->mainboard);
             x.reads_lib = ReadsOpponentLibrary(c.deck->mainboard);

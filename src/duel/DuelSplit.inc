@@ -48,7 +48,11 @@ void SplitSetup(Side& x, int force_play, const DuelConfig& cfg)
         if (c.provider != nullptr) { x.st.m_provider = c.provider; }
         x.ai.emplace(*c.profile, c.depth, c.budget_ms);
         x.ai->SetSearchPostCombat(c.second_main);
-        if (c.human != nullptr) { c.human->InstallOnThread(*x.ai, x.st); }   // stage 1c: before the mulligan
+        if (c.human != nullptr)   // stage 1c: before the mulligan
+        {
+            c.human->InstallOnThread(*x.ai, x.st);
+            InstallHumanAttack(c.human, &x.st);   // sweep 2: the human declares its own attacks (as in-process)
+        }
         x.engine.emplace(*x.ai);
         x.tricks = TricksOf(c.deck->mainboard);
         x.reads_lib = ReadsOpponentLibrary(c.deck->mainboard);

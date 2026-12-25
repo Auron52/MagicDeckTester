@@ -1689,6 +1689,14 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
 // DUEL FRAMES (--claude-play --duel-opponent, duel-references.md stage 1c): appends the "duel" key -- the opponent's
 // public zones and the public turn log -- to every frame's board context. Null outside a human duel.
 static void (*g_duel_frame_writer)(std::ostream&) = nullptr;
+// Duel sweep 2 (MBurn flag 5): in a DUEL frame a creature and its Phantasmal Image copy had identical labels ("Kumena's
+// Speaker (opp) (opponent)" twice). The copy says so. Duel frames only: goldfish labels are a reference-replay anchor
+// (test/viewer_protocol_check.py), so they stay byte-identical.
+static std::string DuelImageCopyTag(const Permanent& p)
+{
+    if (g_duel_frame_writer == nullptr || p.copy_printed_name.empty()) { return std::string(); }
+    return " (" + p.copy_printed_name.str() + ")";
+}
 static void WriteBoardContext(std::ostream& os, const GameState& s, int reveal_count)
 {
     const Player& me  = s.ActivePlayer();
@@ -3034,7 +3042,12 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
         // here says so, on the summary and as a key (absent otherwise -> byte-identical payloads).
         const int swap_in_combat = is_pre_combat ? TurnSolver::HumanSwapDefersToCombat(s, p) : -1;
         os << "    { \"index\": " << i << ", \"summary\": ";
-        JsonStr(os, SummarizePlan(p, s, swap_in_combat));
+        // Duel sweep 2 (Cyclone N8): seven fetchland plans read "land=Scalding Tarn; cast: (nothing)" alike, differing
+        // only in the hidden fetch_target. A DUEL frame names it; goldfish summaries are a reference-replay anchor and
+        // stay byte-identical.
+        JsonStr(os, SummarizePlan(p, s, swap_in_combat)
+                    + (g_duel_frame_writer != nullptr && !p.fetch_target.empty() ? " [fetch: " + p.fetch_target + "]"
+                                                                                  : std::string()));
         if (swap_in_combat >= 0) { os << ", \"swap_in_combat\": true"; }
         os << ", \"declared_order_payability\": ";
         JsonStr(os, p.would_drop.empty() ? "not_verified" : "known_drops");
@@ -4388,7 +4401,7 @@ static void CollectDamageTargets(const GameState& s, int controller, bool player
                 // Searing Blood" (GameState.h). Found by the Dragons Stage-5d claude-play sweep.
                 if (!BurnPermanentTargetLegal(s, controller, p)) { continue; }
                 out.push_back({ 1, i });
-                labels.push_back(p.card.m_name.str() + (side == controller ? " (yours)" : " (opponent)"));
+                labels.push_back(p.card.m_name.str() + DuelImageCopyTag(p) + (side == controller ? " (yours)" : " (opponent)"));
             }
         };
         add_creatures(opp);
@@ -4465,9 +4478,9 @@ static std::pair<int,int> ProtocolLivePT(const Permanent& p, const GameState& s)
 // token has no P/T and "Island (0/0)" reads as a bug.
 static std::string ProtocolPTLabel(const Permanent& p, const GameState& s)
 {
-    if (!p.card.IsCreature() && !p.is_animated) { return p.card.m_name.str(); }
+    if (!p.card.IsCreature() && !p.is_animated) { return p.card.m_name.str() + DuelImageCopyTag(p); }
     const auto pt = ProtocolLivePT(p, s);
-    return p.card.m_name.str() + " (" + std::to_string(pt.first) + "/"
+    return p.card.m_name.str() + DuelImageCopyTag(p) + " (" + std::to_string(pt.first) + "/"
            + std::to_string(pt.second) + ")";
 }
 

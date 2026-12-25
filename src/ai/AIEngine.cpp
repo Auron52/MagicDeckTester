@@ -12681,7 +12681,8 @@ std::vector<Permanent*> AIEngine::DeclareAttackers(GameState& state)
     // Step 9e: human play's "attack with X?" for the creatures the deck's provider names (MayDeclineAttack). A
     // "keep it home" answer lands as a hold code on the state, read by AttackWith and the --force-attackers pin.
     // Inert unless the dig chooser is set (human play) and the provider names a would-attack creature.
-    if (!m_in_rollout) { AskHumanAttackHolds(state); }
+    // (A human DUEL side declares its whole attack below instead: duelhook::t_human_attack.)
+    if (!m_in_rollout && duelhook::t_human_attack == nullptr) { AskHumanAttackHolds(state); }
     std::vector<Permanent*> attackers;
     for (int idx : DeclareAttackerIndices(state))
     { attackers.push_back(&state.battlefield[idx]); }
@@ -12751,6 +12752,41 @@ std::vector<Permanent*> AIEngine::DeclareAttackers(GameState& state)
         {
             attackers.clear();
             for (int i : out) { attackers.push_back(&state.battlefield[static_cast<std::size_t>(i)]); }
+        }
+    }
+    // A HUMAN DUEL SIDE DECLARES ITS OWN ATTACK (duel Claude-play sweep 2: Cyclone N3, MBurn flag 3; CR 508.1a/b): which
+    // creatures attack and, for each, the player or a planeswalker. The engine's declaration above is only the frames'
+    // default. The walker choices are written as the combat suffix's walker groups (dmgrx::AttackPwWalkerCode), which
+    // ResolveCombatDamage reads to route that attacker's damage. Only eligible creatures (CanAttackFull) are asked.
+    if (!m_in_rollout && duelhook::t_human_attack != nullptr)
+    {
+        std::vector<int> natural;
+        for (const Permanent* p : attackers) { natural.push_back(p->card.m_number); }
+        std::vector<std::pair<int, int>> decl;
+        if ((*duelhook::t_human_attack)(state, natural, decl))
+        {
+            std::vector<int>& sc = state.scripted_combat_reflect;
+            sc.erase(sc.begin(), sc.begin() + static_cast<std::ptrdiff_t>(dmgrx::LeadingAttackHolds(sc)));
+            std::vector<int> groups;
+            for (const auto& [atk, walker] : decl)
+            {
+                if (walker == 0) { continue; }
+                const int wcode = dmgrx::AttackPwWalkerCode(walker);
+                auto it = std::find(groups.begin(), groups.end(), wcode);
+                if (it == groups.end()) { groups.push_back(wcode); it = groups.end() - 1; }
+                // after the walker's code and the attackers already in its group
+                auto end = it + 1;
+                while (end != groups.end() && dmgrx::IsAttackPwAttackerCode(*end)) { ++end; }
+                groups.insert(end, dmgrx::AttackPwAttackerCode(atk));
+            }
+            sc.insert(sc.begin(), groups.begin(), groups.end());
+            attackers.clear();
+            const int active = state.active_player_index;
+            for (Permanent& q : state.battlefield)
+            {
+                if (q.controller_index != active || !CanAttackFull(q, state.battlefield, active)) { continue; }
+                for (const auto& d : decl) { if (d.first == q.card.m_number) { attackers.push_back(&q); break; } }
+            }
         }
     }
     return attackers;
