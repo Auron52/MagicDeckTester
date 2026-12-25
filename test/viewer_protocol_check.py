@@ -1175,11 +1175,18 @@ def fetch_intent(recorded, kept, ri):
 _COPY_LABEL = re.compile(r"(→ [^→;#]*?) #\d+(?=,|;|$)")
 
 
+# The unpinned copy entrant's label (duel sweep 2 N3, 2026-12-25): "Phantasmal Image (copy chosen at resolution)" and
+# "Phantasmal Image (vial) (copy chosen at resolution)" were bare "Phantasmal Image" / "Phantasmal Image (vial)" before.
+# A NEW display field: stripped here so an older recording of that variant still matches it, and only it.
+_COPY_AT_RESOLUTION = " (copy chosen at resolution)"
+
+
 def _strip_copy_labels(summary):
-    """A plan summary with the per-copy target suffix (" #1") removed; None for no summary."""
+    """A plan summary with the per-copy target suffix (" #1") and the unpinned copy entrant's
+    "(copy chosen at resolution)" label removed; None for no summary."""
     if not isinstance(summary, str):
         return None
-    return _COPY_LABEL.sub(r"\1", summary)
+    return _COPY_LABEL.sub(r"\1", summary).replace(_COPY_AT_RESOLUTION, "")
 
 
 def find_plan(recorded, plans, recorded_index=None, prefer=None, mdfc_face=None):

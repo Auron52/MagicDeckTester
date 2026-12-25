@@ -892,6 +892,13 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                          a.enchant_target == -1 && cd
                          && (cd->params.EntersAsCopy()))
                 { tag += " (no copy: enters as itself)"; }
+                // Duel sweep 2 N3: the UNPINNED copy entrant (enchant_target 0) sat unlabelled beside its named targets.
+                // It is the variant that chooses the copy when it resolves -- the human's chooser, the provider's pick
+                // autonomously -- and the only one that reaches a creature cast earlier in the same plan.
+                else if (const CardDefinition* cz = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
+                         a.enchant_target == 0 && cz
+                         && (cz->params.enter_as_copy_of_creature || cz->params.enter_as_copy_of_entrant))
+                { tag += " (copy chosen at resolution)"; }
                 // The no-own-creature "cash the cantrip off their body" variant (kTrickOpponentTarget).
                 else if (a.enchant_target == kTrickOpponentTarget)
                 { tag += " \xE2\x86\x92 opponent's creature"; }
@@ -1101,7 +1108,19 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                 }
                 break;
             }
-            case Action::Kind::ActivateVial:      tag = a.card_name + " (vial)"; break;
+            case Action::Kind::ActivateVial:
+            {
+                tag = a.card_name + " (vial)";
+                // A Vial-put Image / Protege's searched copy target (duel sweep 2 N2), labelled as for its cast.
+                const CardDefinition* vd = CardDatabase::Instance().Lookup(a.card_name.str());
+                if (vd && (vd->params.enter_as_copy_of_creature || vd->params.enter_as_copy_of_entrant))
+                {
+                    if (a.enchant_target > 0)       { tag += " \xE2\x86\x92 " + AuraHostLabel(s, a.enchant_target); }
+                    else if (a.enchant_target < 0)  { tag += " (no copy: enters as itself)"; }
+                    else                            { tag += " (copy chosen at resolution)"; }
+                }
+                break;
+            }
             case Action::Kind::PlayLand:          tag = a.card_name + " (land)"; break;
             case Action::Kind::CompanionToHand:
                 tag = a.chosen_x == 1 ? "Pay {3} for companion, then cast " + a.card_name.str()
