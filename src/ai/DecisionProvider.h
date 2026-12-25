@@ -366,6 +366,15 @@ public:
     virtual void OrderSacPowerMenu(const GameState& s, int controller, int entrant_number,
                                    std::vector<std::vector<int>>& options) const
     { (void)s; (void)controller; (void)entrant_number; (void)options; }
+    // PruneSacPowerMenu -- a provider PRUNE of the same menu, for a USER-directed ruling only (first user: Wild Pair, USER
+    // 2026-12-25: "Dreadnoughts should only sacrifice other Dreadnoughts off Wild Pair"). Called BEFORE OrderSacPowerMenu,
+    // in autonomous play only (never with HumanPlayActive() or the board-click chooser: the viewer keeps the full menu),
+    // at the one resolver both worlds share, so the probe-and-fan sizes the pruned event. It may DROP options (never add
+    // one); returning true says "sacrifice it" (the decline) is not offered either -- honoured only while an option is
+    // left. Base: nothing pruned, false -> byte-identical.
+    virtual bool PruneSacPowerMenu(const GameState& s, int controller, int entrant_number,
+                                   std::vector<std::vector<int>>& options) const
+    { (void)s; (void)controller; (void)entrant_number; (void)options; return false; }
     // Historical burn target policy: Any targets opponent face; Multi chooses the
     // opponent creature or the existing surviving-own-creature prowess fallback.
     // Decks may opt into the complete target axis; human/unpruned always see it.

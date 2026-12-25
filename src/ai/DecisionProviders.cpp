@@ -1234,6 +1234,91 @@ void WildPairProvider::CardTypeProtectionOrder(const GameState& s, int controlle
     if (!out.empty()) { menu.swap(out); }
 }
 
+// ---- THE DREADNOUGHT PRUNES (USER 2026-12-25) --------------------------------------------------------------------
+// USER, VERBATIM: "Dreadnoughts should only sacrifice other Dreadnoughts off Wild Pair. It should be pruned in casting
+// because it is literally strictly worse in Goldfish. (the creatures you sacrifice are at least 12 power)". A USER-directed
+// provider prune, DEFAULT ON; =0 restores the full sacrifice menu and the unrestricted cast.
+//   WHY (the USER's argument, made concrete): Phyrexian Dreadnought is a 12/12 for {1} that is summoning sick this turn;
+// keeping it costs 12+ power of other creatures, so the board's power never rises, and the creatures it would take can
+// attack (or carry Rhonas's gate / Gisela's doubling) where the Dreadnought cannot. The one gain is a Wild Pair cast: the
+// trigger fetches the deck's only other total-24 creature, a second Dreadnought, and the two triggers pay each other --
+// Wild Pair resolves first (the engine's proven order fold, ResolveWildPairTriggers), the fetched Dreadnought B enters and
+// its trigger (on top) sacrifices the cast one A, then A's trigger finds A gone and sacrifices nothing (deferral 9): ONE
+// 12/12 for {1}, no other creature lost. Under the pruned menu that is the only line: B's menu is {A} with no decline
+// (forced), A's trigger is inert. With two Wild Pairs (A fetches B and C) the triggers resolve C, B, A; each menu offers
+// one fresh partner and the turn ends with one Dreadnought either way, so offering the first partner only is an identity
+// fold. An Ashen Rider in a sacrificed set only adds its exile, inert in a goldfish (the pro-black Centaurs are not even
+// legal targets).
+//   THE CAST: without a fetchable partner the Dreadnought must sacrifice itself (the menu above is empty), so casting it
+// changes nothing but the {1} and a card; it is offered only when a Dreadnought is in our library AND a Wild Pair is on our
+// battlefield or in our hand (the same plan can cast it first: Wild Pair ranks 10, the Dreadnought 20). A superset of the
+// lines that fetch (a Wild Pair in hand that the plan does not cast leaves a dominated variant in the menu -- harmless).
+// The idle pass, every other cast and every activation are untouched (CollectedActionAllowed sees one action at a time).
+namespace
+{
+bool WildPairDreadnoughtPruneOn()
+{
+    static const bool on = EnvOn("MTG_WILDPAIR_DREADNOUGHT_PRUNE", true);   // DEFAULT ON (USER-directed); =0 off
+    return on;
+}
+
+bool IsDreadnoughtDef(const CardDefinition* d)
+{
+    return d != nullptr && d->params.etb_sacrifice_unless_sac_total_power > 0;
+}
+}   // namespace
+
+bool WildPairProvider::PruneSacPowerMenu(const GameState& s, int controller, int entrant_number,
+                                         std::vector<std::vector<int>>& options) const
+{
+    if (!WildPairDreadnoughtPruneOn()) { return false; }
+    std::vector<std::vector<int>> kept;
+    for (const std::vector<int>& o : options)
+    {
+        if (o.size() != 1) { continue; }
+        const int bi = o.front();
+        if (bi < 0 || bi >= static_cast<int>(s.battlefield.size())) { continue; }
+        const Permanent& q = s.battlefield[static_cast<std::size_t>(bi)];
+        if (q.controller_index != controller || q.card.m_number == entrant_number || !q.entered_this_turn) { continue; }
+        if (!IsDreadnoughtDef(q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card))) { continue; }
+        kept.push_back(o);
+        break;   // identity fold: one fresh partner is as good as another (see above)
+    }
+    options.swap(kept);
+    return !options.empty();
+}
+
+bool WildPairProvider::RestrictsCollectedActions() const
+{
+    return WildPairDreadnoughtPruneOn();
+}
+
+bool WildPairProvider::CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const
+{
+    (void)is_pre_combat;
+    if (a.kind != Action::Kind::CastFromHand) { return true; }
+    const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().Lookup(a.card_name.str());
+    if (!IsDreadnoughtDef(d) || !WildPairDreadnoughtPruneOn()) { return true; }
+    const int me = s.active_player_index;
+    const Player& pl = s.players[static_cast<std::size_t>(me)];
+    bool partner = false;
+    for (const Card& c : pl.library)
+    { if (IsDreadnoughtDef(CardDatabase::Instance().LookupCached(c))) { partner = true; break; } }
+    if (!partner) { return false; }
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* q = CardDatabase::Instance().LookupCached(p.card);
+        if (q != nullptr && q->params.cast_creature_enter_tutor_same_total_pt) { return true; }
+    }
+    for (const Card& c : pl.hand)
+    {
+        const CardDefinition* q = CardDatabase::Instance().LookupCached(c);
+        if (q != nullptr && q->params.cast_creature_enter_tutor_same_total_pt) { return true; }
+    }
+    return false;
+}
+
 void WildPairProvider::OrderSacPowerMenu(const GameState& s, int controller, int entrant_number,
                                          std::vector<std::vector<int>>& options) const
 {

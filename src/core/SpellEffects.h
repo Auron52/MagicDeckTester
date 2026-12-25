@@ -67860,6 +67860,15 @@ inline void ResolveSacUnlessTotalPowerEtb(GameState& state, int controller, int 
         for (int p : o) { bf.push_back(victims[static_cast<std::size_t>(p)].bf); }
         menu.push_back(std::move(bf));
     }
+    // A USER-directed provider PRUNE (DecisionProvider::PruneSacPowerMenu; Wild Pair: only the other, fresh Dreadnought).
+    // Autonomous play only -- human play keeps the full menu. `no_decline`: "sacrifice it" is not offered either, while an
+    // option is left. Base: nothing pruned -> byte-identical.
+    bool no_decline = false;
+    if (!menu.empty() && !HumanPlayActive() && g_play_sacrifice_chooser == nullptr)
+    {
+        no_decline = ResolveProvider(state).PruneSacPowerMenu(state, controller, entrant_number, menu);
+        no_decline = no_decline && !menu.empty();
+    }
     if (menu.size() > 1)
     {
         // The provider ORDERS the menu (never prunes): anything but a permutation is ignored.
@@ -67872,11 +67881,12 @@ inline void ResolveSacUnlessTotalPowerEtb(GameState& state, int controller, int 
     }
     bool exhausted = false;
     // Options: every menu rank plus "sacrifice it" (-2) -- or none when the menu is empty (the sacrifice is forced).
-    const int pin = ConsumeChampionStreamPin(static_cast<int>(menu.size()), !menu.empty(), exhausted, /*kind=*/2);
+    const int pin = ConsumeChampionStreamPin(static_cast<int>(menu.size()), !menu.empty() && !no_decline, exhausted,
+                                             /*kind=*/2);
     int choice = -1;   // -1 = sacrifice it
     if (!menu.empty())
     {
-        if (pin == -2) { choice = -1; }
+        if (pin == -2) { choice = no_decline ? 0 : -1; }
         else if (pin >= 0) { choice = std::min(pin, static_cast<int>(menu.size()) - 1); }
         else
         {
