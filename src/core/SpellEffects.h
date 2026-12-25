@@ -4898,6 +4898,12 @@ inline void ResolvePassiveOpponentLandTurn(GameState& state)
         }
     }
     bool searched = false;
+    // E45 / P27: the passive opponent's land drop runs no enter cascade, so its exchange entrants (an artifact land of
+    // its list; any land under Mycosynth Lattice) are fired below, after the type-statics checkpoint. The snapshot of
+    // the numbers already out is taken only in a stamped game (every other deck: one bit test).
+    std::vector<int> p27_before;
+    if (ExchangeWatcherStamped(state))
+    { for (const Permanent& q : state.battlefield) { p27_before.push_back(q.card.m_number); } }
     const opponentdeck::LandPlayResult play = opponentdeck::PlayLeftmostLand(state);
     state.opponent_played_land_this_turn = play.played;
     if (play.played)
@@ -4969,6 +4975,19 @@ inline void ResolvePassiveOpponentLandTurn(GameState& state)
     // after both heads' drops, where no battlefield index is held. Shared by both worlds (lockstep); a no-op
     // without deck_has_type_statics.
     TypeStaticsSbaCheckpoint(state);
+    if (ExchangeWatcherStamped(state))
+    {
+        // The passive opponent is the CHOOSER for its own entrant (DecisionProvider::ExchangeTargetPick: adversarial,
+        // Q-B5-16 default). Shared by both worlds (lockstep). Numbers, not indices: an exchange never erases, but the
+        // list is collected first anyway.
+        std::vector<int> entered;
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.card.IsLand() && std::find(p27_before.begin(), p27_before.end(), q.card.m_number) == p27_before.end())
+            { entered.push_back(q.card.m_number); }
+        }
+        for (const int n : entered) { FireExchangeWatchersFor(state, n); }
+    }
     if (!searched) { return; }
     // Archive Trap: "if an opponent searched their library this turn" -- either head; the trap's
     // mill targets players[1], the targeted head.
@@ -16089,8 +16108,13 @@ inline void OnLandEntered(GameState& state, int controller, int land_number,
             { FireOtherSubtypeEnterDraws(state, i); break; }
         }
     }
-    if (controller == 0 && !state.deck_has_landfall) { return; }   // per-game gate (see above)
-    FireLandfallTriggers(state, controller, land_number, target_snapshot);
+    if (!(controller == 0 && !state.deck_has_landfall))   // per-game gate (see above)
+    { FireLandfallTriggers(state, controller, land_number, target_snapshot); }
+    // E45 / P27 (Confusion in the Ranks): a land that is an ARTIFACT as it enters (an artifact land; any land under
+    // Mycosynth Lattice) is an exchange entrant. This chokepoint runs exactly once per land on every route (played,
+    // put, blinked), so it is THE land half of the watcher (the universal cascade's guard skips land entrants). After
+    // the landfall triggers, which fired off the controller the land entered under. Stamp-gated inside: one bit test.
+    FireExchangeWatchersFor(state, land_number);
 }
 
 // ==== SIN, UNENDING CATACLYSM: THE COUNTER HARVEST (CardParams::as_enters_harvest_counters) =========
@@ -70198,6 +70222,9 @@ inline std::vector<std::string> ExchangeOutcomeOffers(const GameState& state, in
 inline void FireExchangeWatchersFor(GameState& state, int entrant_number)
 {
     if (!ExchangeWatcherStamped(state) || entrant_number == 0) { return; }
+    // The types are read off the permanents' copies: make them current first (a land played under Lattice is an artifact
+    // only after the refresh; the land routes run none). Retypes only, never erases (no index moves).
+    RefreshTypeStatics(state);
     const bool keyed = state.scripted_exchange_entrant != 0 && state.scripted_exchange_entrant == entrant_number;
     std::array<std::int32_t, 4> pins{};
     if (keyed) { pins = state.scripted_exchange_targets; ClearExchangePins(state); }

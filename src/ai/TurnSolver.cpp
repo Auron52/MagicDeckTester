@@ -93209,6 +93209,9 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
             // (GameEngine turn-start), lockstep. Param-gated -> byte-identical elsewhere.
             FireCreatureEnterWatchers(state, opp_index,
                                       static_cast<int>(state.battlefield.size()) - 1);
+            // E45 / P27: a spawn is a creature entering under the opponent's control -- an exchange entrant, the passive
+            // opponent the chooser (lockstep with the executor's spawn site). Re-found by number inside; stamp-gated.
+            FireExchangeWatchersFor(state, token.m_number);
         }
     }
 
