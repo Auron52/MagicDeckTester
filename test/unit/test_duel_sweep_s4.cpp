@@ -415,3 +415,136 @@ TEST_CASE("Duel sweep 16: blind play re-solves a draw breakpoint on the real car
     }
     CHECK(cracked > 0);   // the property was exercised
 }
+
+// ---- THE ATTACK-HOLD PRUNES (docs/design/duel-attack-hold-prunes.md; USER D-6 2026-12-26) --------------------------
+namespace
+{
+// HoofCrackBack's board with the defender's creature swapped and our life set: `name` (projected, tapped, so the
+// Swiftspear attacks naturally).
+GameState HoldBoard(const std::string& name, int life)
+{
+    GameState s = HoofCrackBack();
+    s.battlefield.pop_back();
+    Permanent h;
+    h.card = CardS4(name, GameState::kDuelProjectionBase + 20);
+    h.card.m_name = name + " (opp)";
+    h.card.RehashName();
+    h.def_absent = true;
+    h.controller_index = h.owner_index = 1;
+    h.tapped = true;
+    s.battlefield.push_back(h);
+    s.players[0].life = life;
+    return s;
+}
+struct PlanCount
+{
+    int holds = 0, bases = 0;
+    int first_hold = -1, first_base = -1;   // list positions
+};
+PlanCount CountHolds(const GameState& s)
+{
+    PlanCount c;
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true);
+    for (int i = 0; i < static_cast<int>(plans.size()); ++i)
+    {
+        if (HoldsSwiftspear(plans[static_cast<std::size_t>(i)]))
+        { ++c.holds; if (c.first_hold < 0) { c.first_hold = i; } }
+        else { ++c.bases; if (c.first_base < 0) { c.first_base = i; } }
+    }
+    return c;
+}
+}   // namespace
+
+TEST_CASE("Attack-hold prunes: the hold's shape")
+{
+    // A chump that saves us: the 5/5 Hoof kills the 1/2 Swiftspear, which stops all 5.
+    {
+        const GameState s = HoofCrackBack();
+        const dueldef::HoldShape h = dueldef::HoldShapeOf(s, s.battlefield[1]);
+        CHECK_FALSE(h.kill);
+        CHECK_FALSE(h.survive);
+        CHECK(h.stop == 5);
+        CHECK(h.dmg == 1);
+        CHECK(h.threat == 5);
+        CHECK(h.life == 3);
+    }
+    // A wall: the 1/3 Oracle neither kills the Swiftspear nor dies to it.
+    {
+        const GameState s = HoldBoard("Sea Gate Oracle", 20);
+        const dueldef::HoldShape h = dueldef::HoldShapeOf(s, s.battlefield[1]);
+        CHECK_FALSE(h.kill);
+        CHECK(h.survive);
+        CHECK(h.stop == 1);
+        CHECK(h.threat == 1);
+    }
+    // A trade: the Swiftspear kills a 1/1.
+    {
+        const GameState s = HoldBoard("Llanowar Elves", 20);
+        CHECK(dueldef::HoldShapeOf(s, s.battlefield[1]).kill);
+    }
+}
+
+TEST_CASE("Attack-hold prunes: CHUMP and SAFE restrict the hold fan only, and only out of danger")
+{
+    ArmScopeS4 on(heurarm::DUEL_ATTACK_HOLD, 1);
+    // Every fixture has a hold to prune with both prunes off.
+    for (const GameState& s : { HoofCrackBack(), HoldBoard("Craterhoof Behemoth", 20), HoldBoard("Sea Gate Oracle", 20),
+                                HoldBoard("Llanowar Elves", 20) })
+    { CHECK(CountHolds(s).holds >= 1); }
+    const int bases_hoof20 = CountHolds(HoldBoard("Craterhoof Behemoth", 20)).bases;
+    const int bases_oracle = CountHolds(HoldBoard("Sea Gate Oracle", 20)).bases;
+    {
+        heurarm::t_arm[static_cast<std::size_t>(heurarm::DUEL_AH_PRUNE_CHUMP)] = 1;
+        // In danger (3 life against a 5-power crack-back): the chump stays.
+        CHECK(CountHolds(HoofCrackBack()).holds >= 1);
+        // Out of danger (5 + 3 < 20) a chump nobody needs is not held; the base plans are untouched.
+        const PlanCount c = CountHolds(HoldBoard("Craterhoof Behemoth", 20));
+        CHECK(c.holds == 0);
+        CHECK(c.bases == bases_hoof20);
+        // A wall survives its block: CHUMP keeps it.
+        CHECK(CountHolds(HoldBoard("Sea Gate Oracle", 20)).holds >= 1);
+        // A block that kills is never pruned.
+        CHECK(CountHolds(HoldBoard("Llanowar Elves", 20)).holds >= 1);
+        // The margin: 5 + 3 >= 8 is danger.
+        CHECK(CountHolds(HoldBoard("Craterhoof Behemoth", 8)).holds >= 1);
+        CHECK(CountHolds(HoldBoard("Craterhoof Behemoth", 9)).holds == 0);
+        heurarm::t_arm[static_cast<std::size_t>(heurarm::DUEL_AH_PRUNE_CHUMP)] = -1;
+    }
+    {
+        heurarm::t_arm[static_cast<std::size_t>(heurarm::DUEL_AH_PRUNE_SAFE)] = 1;
+        const PlanCount w = CountHolds(HoldBoard("Sea Gate Oracle", 20));
+        CHECK(w.holds == 0);   // the wall that kills nothing is not held either
+        CHECK(w.bases == bases_oracle);
+        CHECK(CountHolds(HoofCrackBack()).holds >= 1);
+        CHECK(CountHolds(HoldBoard("Llanowar Elves", 20)).holds >= 1);
+        heurarm::t_arm[static_cast<std::size_t>(heurarm::DUEL_AH_PRUNE_SAFE)] = -1;
+    }
+}
+
+TEST_CASE("Attack-hold prunes: THREAT_FIRST scores a crack-back-averting hold before its base plan, removing nothing")
+{
+    ArmScopeS4 on(heurarm::DUEL_ATTACK_HOLD, 1);
+    const PlanCount off = CountHolds(HoofCrackBack());
+    REQUIRE(off.holds >= 1);
+    CHECK(off.first_hold > off.first_base);   // budget-staged after every base plan
+    heurarm::t_arm[static_cast<std::size_t>(heurarm::DUEL_AH_THREAT_FIRST)] = 1;
+    const PlanCount first = CountHolds(HoofCrackBack());
+    CHECK(first.holds == off.holds);
+    CHECK(first.bases == off.bases);
+    CHECK(first.first_hold < first.first_base);   // scored before the base plan it varies
+    // Out of danger the order is unchanged.
+    const PlanCount calm = CountHolds(HoldBoard("Craterhoof Behemoth", 20));
+    CHECK(calm.first_hold > calm.first_base);
+}
+
+TEST_CASE("Attack-hold prunes: ROOT_ONLY keeps the fan at a root (no search frame open)")
+{
+    ArmScopeS4 on(heurarm::DUEL_ATTACK_HOLD, 1);
+    heurarm::t_arm[static_cast<std::size_t>(heurarm::DUEL_AH_ROOT_ONLY)] = 1;
+    CHECK(CountHolds(HoofCrackBack()).holds >= 1);
+    // The searched line still keeps the blocker home (the root turn is where the hold is decided).
+    OppCombatScope opp(&KillsUnlessBlocker);
+    GameState s = HoofCrackBack();
+    const TurnSolver::Plan p = TurnSolver::SolveWithLookahead(s, /*is_pre_combat=*/true, /*depth=*/2, /*max_turns=*/15);
+    CHECK(HoldsSwiftspear(p));
+}

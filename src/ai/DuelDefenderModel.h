@@ -80,5 +80,55 @@ bool AttackHoldFanOn(const GameState& s);
 // `q` (the active side's creature) could block a creature the defending side controls now, next turn: the defender has
 // an untapped-next-turn creature with positive combat power that is not a Defender and that `q` may legally block.
 bool MayHoldToBlock(const GameState& s, const Permanent& q);
+
+// THE HOLD'S SHAPE (docs/design/duel-attack-hold-prunes.md): static board facts about keeping `q` (the active side's
+// would-attack creature) home as a blocker for the defender's next turn, on the board the hold is decided on. Read by
+// the print-only census (MTG_DUEL_AH_TRACE) and by the heuristic prunes of the hold fan.
+//   kill     -- q, blocking alone, kills some defender creature it may block (ctrlblock::OneOnOne a_dies)
+//   survive  -- q survives blocking some defender creature it may block
+//   stop     -- the most combat damage q's block keeps off its controller (max OneOnOne stopped)
+//   dmg      -- q's unblocked combat damage this turn (what the attack offers)
+//   threat   -- the defender's whole crack-back if nothing blocks: the summed unblocked damage of every defender
+//               creature that could attack next turn (power > 0, not a Defender)
+//   life     -- the active side's life
+struct HoldShape
+{
+    bool kill = false;
+    bool survive = false;
+    int stop = 0;
+    int dmg = 0;
+    int threat = 0;
+    int life = 0;
+};
+HoldShape HoldShapeOf(const GameState& s, const Permanent& q);
+// What the heuristic prunes allow for the crack-back we cannot see (a burn spell, a haste creature, a pump): one
+// Lightning Bolt. A fixed constant so the A/B arms are booleans.
+inline constexpr int kAhSafeMargin = 3;
+// The hold fan's heuristic prunes (each DEFAULT OFF, a heurarm slot of its own; adoption needs a held-out duel A/B,
+// a large-budget check and the USER's agreement -- docs/design/duel-attack-hold-prunes.md):
+//   MTG_DUEL_AH_PRUNE_CHUMP -- no hold of a creature whose block neither kills nor survives, when the defender's
+//                              visible crack-back + kAhSafeMargin is below our life ("just attack": a chump nobody needs)
+//   MTG_DUEL_AH_PRUNE_SAFE  -- no hold of a creature whose block kills nothing, under the same life test
+//   MTG_DUEL_AH_THREAT_FIRST -- an ORDER: a hold that keeps a lethal visible crack-back below our life is scored just
+//                              before its base plan ("just hold" wins equal-turn ties, and a finite budget reaches it)
+//   MTG_DUEL_AH_ROOT_ONLY   -- the fan runs only on the root turn of the outermost solve, never on a later turn inside
+//                              the search window or in a rollout (the cost lever; lossy at any budget)
+bool AhPruneChumpOn();
+bool AhPruneSafeOn();
+bool AhThreatFirstOn();
+bool AhRootOnlyOn();
+
+// MTG_DUEL_AH_TRACE (PRINT ONLY, DEFAULT OFF): the hold fan's census. Every fan run is counted by context (0 = the
+// root turn of the outermost solve, 1 = a later turn inside the search window, 2 = inside a rollout) and by the shape
+// of each holdable class at the root turn; the outermost lookahead root bills each scored candidate's budget units to
+// "hold" or "base"; and every real declaration on a duel side prints one `[ah]` line (what was held, the board, the
+// counters since the last line of that game) and resets the counters. Reads nothing back into play.
+bool AhTraceOn();
+enum AhCtx : int { kAhRoot = 0, kAhWindow = 1, kAhRollout = 2 };
+void AhTraceFan(const GameState& s, int ctx, int plans, int holdable_plans, int variants, long long ns);
+void AhTraceShape(const GameState& s, const HoldShape& h);
+void AhTracePruned(const GameState& s, int which);
+void AhTraceRootCand(const GameState& s, bool hold, long long units);
+void AhTraceDeclare(const GameState& s, const std::vector<int>& declared_numbers);
 bool TapsOutIntoHexTax(const GameState& s, const std::vector<Action>& cands, const std::vector<int>& sel);
 }   // namespace dueldef

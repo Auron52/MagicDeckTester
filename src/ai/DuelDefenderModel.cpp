@@ -11,6 +11,7 @@
 #include "TurnSolver.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <string>
 
 namespace dueldef
@@ -61,6 +62,146 @@ bool MayHoldToBlock(const GameState& s, const Permanent& q)
         if (ctrlblock::CanBlock(s, q, a)) { return true; }
     }
     return false;
+}
+
+bool AhPruneChumpOn()
+{
+    static const bool env = EnvOn("MTG_DUEL_AH_PRUNE_CHUMP");   // DEFAULT OFF (a lossy heuristic prune: A/B + USER)
+    return heurarm::Flag(heurarm::DUEL_AH_PRUNE_CHUMP, env);
+}
+bool AhPruneSafeOn()
+{
+    static const bool env = EnvOn("MTG_DUEL_AH_PRUNE_SAFE");   // DEFAULT OFF (a lossy heuristic prune: A/B + USER)
+    return heurarm::Flag(heurarm::DUEL_AH_PRUNE_SAFE, env);
+}
+bool AhThreatFirstOn()
+{
+    static const bool env = EnvOn("MTG_DUEL_AH_THREAT_FIRST");   // DEFAULT OFF (a heuristic order: A/B + USER)
+    return heurarm::Flag(heurarm::DUEL_AH_THREAT_FIRST, env);
+}
+bool AhRootOnlyOn()
+{
+    static const bool env = EnvOn("MTG_DUEL_AH_ROOT_ONLY");   // DEFAULT OFF (a lossy restriction: A/B + USER)
+    return heurarm::Flag(heurarm::DUEL_AH_ROOT_ONLY, env);
+}
+
+HoldShape HoldShapeOf(const GameState& s, const Permanent& q)
+{
+    HoldShape h;
+    const int me = q.controller_index;
+    h.life = s.players[static_cast<std::size_t>(me)].life;
+    h.dmg = ctrlblock::UnblockedDamage(s, q);
+    for (const Permanent& a : s.battlefield)
+    {
+        if (a.controller_index == me || !(a.card.IsCreature() || a.is_animated)) { continue; }
+        if (a.card.HasKeyword(Keyword::Defender) || CombatPowerOf(a, s) <= 0) { continue; }
+        h.threat += ctrlblock::UnblockedDamage(s, a);
+        if (!ctrlblock::CanBlock(s, q, a)) { continue; }
+        const ctrlblock::Duel d = ctrlblock::OneOnOne(s, q, a);
+        if (d.a_dies) { h.kill = true; }
+        if (!d.b_dies) { h.survive = true; }
+        h.stop = std::max(h.stop, d.stopped);
+    }
+    return h;
+}
+
+namespace
+{
+struct AhStats
+{
+    unsigned long long seed = 0;
+    long long calls[3] = {}, plans[3] = {}, holdable[3] = {}, variants[3] = {}, ns[3] = {};
+    long long shape[8] = {};   // root-turn holdable classes by kill*4 + lethal-threat*2 + (dmg >= stop)
+    long long pruned[4] = {};  // hold classes the heuristic prunes removed (see TurnSolver's fan)
+    long long units_hold = 0, units_base = 0, cands_hold = 0, cands_base = 0;
+};
+thread_local std::vector<AhStats> t_ah;
+AhStats& AhFor(const GameState& s)
+{
+    for (AhStats& a : t_ah) { if (a.seed == s.game_seed) { return a; } }
+    if (t_ah.size() > 64) { t_ah.erase(t_ah.begin()); }   // a long-lived worker thread: old games' leftovers
+    t_ah.emplace_back();
+    t_ah.back().seed = s.game_seed;
+    return t_ah.back();
+}
+}   // namespace
+
+bool AhTraceOn()
+{
+    static const bool on = EnvOn("MTG_DUEL_AH_TRACE");   // PRINT ONLY, DEFAULT OFF
+    return on;
+}
+
+void AhTraceFan(const GameState& s, int ctx, int plans, int holdable_plans, int variants, long long ns)
+{
+    AhStats& a = AhFor(s);
+    a.calls[ctx] += 1;
+    a.plans[ctx] += plans;
+    a.holdable[ctx] += holdable_plans;
+    a.variants[ctx] += variants;
+    a.ns[ctx] += ns;
+}
+
+void AhTraceShape(const GameState& s, const HoldShape& h)
+{
+    AhFor(s).shape[(h.kill ? 4 : 0) + (h.threat >= h.life ? 2 : 0) + (h.dmg >= h.stop ? 1 : 0)] += 1;
+}
+
+void AhTracePruned(const GameState& s, int which) { AhFor(s).pruned[which & 3] += 1; }
+
+void AhTraceRootCand(const GameState& s, bool hold, long long units)
+{
+    AhStats& a = AhFor(s);
+    if (hold) { a.units_hold += units; ++a.cands_hold; }
+    else { a.units_base += units; ++a.cands_base; }
+}
+
+void AhTraceDeclare(const GameState& s, const std::vector<int>& declared_numbers)
+{
+    const int me = s.active_player_index;
+    AhStats& a = AhFor(s);
+    auto pt = [&](const Permanent& p) {
+        return p.card.m_name.str() + " " + std::to_string(CombatPowerOf(p, s)) + "/"
+             + std::to_string(LethalToughness(p, s) - p.damage) + (p.tapped ? "T" : "");
+    };
+    std::string held, atk, mine, opp;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (!(p.card.IsCreature() || p.is_animated)) { continue; }
+        if (p.controller_index != me) { opp += (opp.empty() ? "" : ", ") + pt(p); continue; }
+        mine += (mine.empty() ? "" : ", ") + pt(p);
+        const bool declared = std::find(declared_numbers.begin(), declared_numbers.end(), p.card.m_number)
+                           != declared_numbers.end();
+        if (declared) { atk += (atk.empty() ? "" : ", ") + p.card.m_name.str(); }
+        else if (dmgrx::AttackHeld(s, p.card.m_number))
+        {
+            const HoldShape h = HoldShapeOf(s, p);
+            held += (held.empty() ? "" : ", ") + p.card.m_name.str() + "{kill=" + std::to_string(h.kill ? 1 : 0)
+                  + " surv=" + std::to_string(h.survive ? 1 : 0) + " stop=" + std::to_string(h.stop) + " dmg="
+                  + std::to_string(h.dmg) + " threat=" + std::to_string(h.threat) + "}";
+        }
+    }
+    std::string fan;
+    for (int c = 0; c < 3; ++c)
+    {
+        fan += " c" + std::to_string(c) + "=" + std::to_string(a.calls[c]) + "/" + std::to_string(a.plans[c]) + "/"
+             + std::to_string(a.holdable[c]) + "/" + std::to_string(a.variants[c]) + "/"
+             + std::to_string(a.ns[c] / 1000) + "us";
+    }
+    std::string shp;
+    for (int k = 0; k < 8; ++k) { shp += (k ? "," : "") + std::to_string(a.shape[k]); }
+    std::string prn;
+    for (int k = 0; k < 4; ++k) { prn += (k ? "," : "") + std::to_string(a.pruned[k]); }
+    std::fprintf(stderr,
+                 "[ah] seed=%llu T%d me=%d life=%d opp_life=%d held=[%s] atk=[%s] mine=[%s] opp=[%s]%s shape=[%s] "
+                 "pruned=[%s] root_units hold=%lld/%lld base=%lld/%lld\n",
+                 static_cast<unsigned long long>(s.game_seed), s.turn_number, me,
+                 s.players[static_cast<std::size_t>(me)].life, s.players[static_cast<std::size_t>(1 - me)].life,
+                 held.c_str(), atk.c_str(), mine.c_str(), opp.c_str(), fan.c_str(), shp.c_str(), prn.c_str(),
+                 a.units_hold, a.cands_hold, a.units_base, a.cands_base);
+    const unsigned long long seed = a.seed;
+    a = AhStats{};
+    a.seed = seed;
 }
 
 ExileAnswer DefenderAttackerExile(const GameState& s)

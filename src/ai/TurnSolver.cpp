@@ -117603,16 +117603,39 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         }
         return false;
     };
+    // WHERE THIS FAN RUNS (the census and MTG_DUEL_AH_ROOT_ONLY read it): the root turn of the outermost solve (the
+    // lookahead root or the full-line root, same turn), a later turn inside the search window, or inside a rollout.
+    auto ah_ctx = [&]() {
+        if (g_rollout_nest > 0) { return static_cast<int>(dueldef::kAhRollout); }
+        const GameState* r = TurnSolver::CurrentSearchRootState();
+        const GameState* f = TurnSolver::CurrentFullSearchRootState();
+        if (r == nullptr && f == nullptr) { return static_cast<int>(dueldef::kAhRoot); }
+        const bool root = (r != nullptr && r->TurnSeq() == state.TurnSeq())
+                       || (f != nullptr && f->TurnSeq() == state.TurnSeq());
+        return static_cast<int>(root ? dueldef::kAhRoot : dueldef::kAhWindow);
+    };
     if (is_pre_combat && g_bp_enum_depth == 0 && !HumanPlayActive() && dmgrx::t_combat_probe.probe == nullptr
-        && dueldef::AttackHoldFanOn(state) && defender_may_attack())
+        && dueldef::AttackHoldFanOn(state) && defender_may_attack()
+        && (!dueldef::AhRootOnlyOn() || ah_ctx() == dueldef::kAhRoot))
     {
+        const bool ah_trace = dueldef::AhTraceOn();
+        const int ah_where = ah_trace ? ah_ctx() : 0;
+        const auto ah_t0 = ah_trace ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
+        int ah_holdable = 0;
+        const bool ah_chump = dueldef::AhPruneChumpOn(), ah_safe = dueldef::AhPruneSafeOn();
+        const bool ah_first = dueldef::AhThreatFirstOn();
         if (pb_lazy && pb_lazy->active) { PbLazyMaterialize(all, *pb_lazy); }
         const int me = state.active_player_index;
         std::vector<std::pair<int, TurnSolver::Plan>> extra;   // (creatures held, variant)
-        for (const TurnSolver::Plan& p : all)
+        // MTG_DUEL_AH_THREAT_FIRST: the variants that avert a lethal crack-back, by the index of their base plan (they
+        // are scored just BEFORE it -- an order, nothing removed).
+        std::vector<std::pair<std::size_t, TurnSolver::Plan>> first;
+        for (std::size_t pi = 0; pi < all.size(); ++pi)
         {
+            const TurnSolver::Plan& p = all[pi];
             if (p.wins_this_turn || dmgrx::HasCombatPins(p.reflect_targets)) { continue; }
             std::vector<std::vector<int>> classes;   // each: holdable attacker card numbers, battlefield order
+            std::vector<dueldef::HoldShape> shapes;   // each class's shape (identical members share it)
             {
                 GameState copy = state;
                 RevealLogPause quiet;
@@ -117624,6 +117647,21 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 {
                     const Permanent& q = copy.battlefield[static_cast<std::size_t>(i)];
                     if (q.controller_index != me || !dueldef::MayHoldToBlock(copy, q)) { continue; }
+                    // THE HEURISTIC "JUST ATTACK" PRUNES (DEFAULT OFF; docs/design/duel-attack-hold-prunes.md). They
+                    // RESTRICT the hold fan only: the base plan (the natural attack, and "do nothing more") is never
+                    // touched, and the search still branches over every hold that remains. Both apply only when the
+                    // defender's whole visible crack-back, plus kAhSafeMargin for what we cannot see (a burn spell,
+                    // a haste creature, a pump), leaves us alive, and q's block cannot kill anything:
+                    //   CHUMP -- ...and q would not survive any block either (a pure chump nobody needs);
+                    //   SAFE  -- ...whatever q's block does to q (a wall that kills nothing is not held either).
+                    const dueldef::HoldShape h = (ah_trace || ah_chump || ah_safe || ah_first)
+                                               ? dueldef::HoldShapeOf(copy, q) : dueldef::HoldShape{};
+                    const bool ah_no_danger = !h.kill && h.threat + dueldef::kAhSafeMargin < h.life;
+                    if ((ah_safe && ah_no_danger) || (ah_chump && ah_no_danger && !h.survive))
+                    {
+                        if (ah_trace) { dueldef::AhTracePruned(state, ah_safe ? 1 : 0); }
+                        continue;
+                    }
                     int attached = 0;
                     for (const Permanent& r : copy.battlefield) { if (r.aura_attached_to == q.card.m_number) { ++attached; } }
                     int ctr = 0;
@@ -117634,10 +117672,17 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                                           + std::to_string(q.is_token ? 1 : 0);
                     const auto it = std::find(keys.begin(), keys.end(), key);
                     if (it != keys.end()) { classes[static_cast<std::size_t>(it - keys.begin())].push_back(q.card.m_number); }
-                    else if (keys.size() < 4) { keys.push_back(key); classes.push_back({ q.card.m_number }); }
+                    else if (keys.size() < 4)
+                    {
+                        keys.push_back(key);
+                        classes.push_back({ q.card.m_number });
+                        shapes.push_back(h);
+                        if (ah_trace && ah_where == dueldef::kAhRoot) { dueldef::AhTraceShape(state, h); }
+                    }
                 }
             }
             if (classes.empty()) { continue; }
+            ++ah_holdable;
             // Every count vector (held[c] in 0..|class c|), the all-zero one being the base plan itself.
             std::vector<int> held(classes.size(), 0);
             for (;;)
@@ -117648,21 +117693,49 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 ++held[c];
                 TurnSolver::Plan v = p;
                 v.reflect_targets.push_back(dmgrx::kCombatPinMark);
-                int n_held = 0;
+                int n_held = 0, stopped = 0;
                 for (std::size_t k = 0; k < classes.size(); ++k)
                 {
                     for (int j = 0; j < held[k]; ++j)
                     {
                         v.reflect_targets.push_back(dmgrx::AttackHoldCode(classes[k][static_cast<std::size_t>(j)]));
                         ++n_held;
+                        stopped += shapes[k].stop;
                     }
                 }
                 v.bp_wave0 = false;
-                extra.emplace_back(n_held, std::move(v));
+                // MTG_DUEL_AH_THREAT_FIRST ("just hold", an ORDER): the defender's visible crack-back kills us and
+                // the held creatures' blocks can keep it below our life (summed best blocks: an upper bound, since two
+                // blockers may want the same attacker). Such a variant is scored right before its base plan, so an
+                // equal-turn tie goes to the hold and a finite budget reaches it first; nothing is removed.
+                const dueldef::HoldShape& h0 = shapes.front();
+                if (ah_first && h0.threat >= h0.life && h0.threat - stopped < h0.life)
+                { first.emplace_back(pi, std::move(v)); }
+                else { extra.emplace_back(n_held, std::move(v)); }
             }
         }
         std::stable_sort(extra.begin(), extra.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+        const int ah_variants = static_cast<int>(extra.size() + first.size());
+        const int ah_plans = static_cast<int>(all.size());
+        if (!first.empty())
+        {
+            std::vector<TurnSolver::Plan> ordered;
+            ordered.reserve(all.size() + first.size() + extra.size());
+            std::size_t fi = 0;
+            for (std::size_t pi = 0; pi < all.size(); ++pi)
+            {
+                while (fi < first.size() && first[fi].first == pi) { ordered.push_back(std::move(first[fi++].second)); }
+                ordered.push_back(std::move(all[pi]));
+            }
+            all = std::move(ordered);
+        }
         for (auto& e : extra) { all.push_back(std::move(e.second)); }
+        if (ah_trace)
+        {
+            const long long ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                                     std::chrono::steady_clock::now() - ah_t0).count();
+            dueldef::AhTraceFan(state, ah_where, ah_plans, ah_holdable, ah_variants, ns);
+        }
     }
 
     // ---- DAMAGE-REFLECTION TARGETS IN COMBAT (step 5b; design section 14) ---------------------------------
@@ -148315,8 +148388,17 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             leafeval::t_tb = leafeval::kInvalid;   // this candidate's leaf publishes into it, or not
             leafeval::t_life = leafeval::kInvalid;
             leafeval::t_inf = -1;                  // ...and its winning rollout's inf-life stamp
+            const bool ah_bill = budget != nullptr && _root_state_scope.old == nullptr && state.duel_hex_search
+                              && dueldef::AhTraceOn();   // MTG_DUEL_AH_TRACE (print only)
+            const long long ah_u0 = ah_bill ? budget->Used() : 0;
             int win_turn = SimulateToEnd(std::move(copy), sub_depth, max_turns, budget,
                                          cand_cutoff, second_main, tt);
+            if (ah_bill)
+            {
+                bool hold = false;
+                for (int v : plan.reflect_targets) { if (dmgrx::IsAttackHoldCode(v)) { hold = true; break; } }
+                dueldef::AhTraceRootCand(state, hold, budget->Used() - ah_u0);
+            }
             bp_twins.Close(true, win_turn);   // P5b-3: this candidate's evaluation ends here
             const long long leaf_tb   = leafeval::t_tb;
             const long long leaf_life = leafeval::t_life;

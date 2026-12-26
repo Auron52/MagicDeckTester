@@ -10,6 +10,7 @@
 #include "EscStats.h"   // escstats::t_job / t_gi: fidelity diagnostics name their batch job + game
 #include "Dominance.h"   // ModelFeatureMask (stamped onto GameState::m_model_feat_mask)
 #include "ManaPayment.h"
+#include "DuelDefenderModel.h"   // MTG_DUEL_AH_TRACE: the attack-hold census line
 #include "ManaOracle.h"   // MTG_MANA_ORACLE: the real-decision audit hook
 #include "PayRollback.h"   // MTG_PAY_ROLLBACK: the dig-gate rescue (lockstep with TurnSolver's twin)
 #include "LandPlay.h"
@@ -13381,6 +13382,13 @@ std::vector<Permanent*> AIEngine::DeclareAttackers(GameState& state)
                 for (const auto& d : decl) { if (d.first == q.card.m_number) { attackers.push_back(&q); break; } }
             }
         }
+    }
+    // MTG_DUEL_AH_TRACE (print only): the attack-hold census line of this real declaration (DuelDefenderModel.h).
+    if (!m_in_rollout && state.duel_hex_search && dueldef::AhTraceOn())
+    {
+        std::vector<int> nums;
+        for (const Permanent* p : attackers) { nums.push_back(p->card.m_number); }
+        dueldef::AhTraceDeclare(state, nums);
     }
     return attackers;
 }
