@@ -729,6 +729,10 @@ whereas the first goes before."
   one defer nothing) and the amended Oath target-order case (the copy in hand prepends the on-board Oath). PW/Bolas-named
   cases: 39/39 pass. Full mtg-test: 5499 cases, 5497 pass, the 2 known pre-existing failures (Leaf game over; Moltensteel
   Firebreathing in upkeep). Scenarios planeswalkers_* (5) and fivecolour_* (3): all PASS.
+* Pooled A/B (one `mtg --batch`, arms innermost by the per-job lever, held-out seeds 26122800+i, d3 b20, 10 paired games):
+  ZERO releases (search or real, `MTG_PW_EXTRA_OATH_TRACE=1`), 0/10 digests differ, units identical (41,443,130 both).
+  The situation is rare (Bolas costs 8); the window A/B will carry the trace for a larger sample. (A first run of this
+  A/B used a binary whose objects had raced the edits -- discarded; the numbers above are the rebuilt binary's.)
 
 ## Running jobs (orchestrator, 2026-12-25 ~01:45 UTC) -- detached, survive the agent
 
