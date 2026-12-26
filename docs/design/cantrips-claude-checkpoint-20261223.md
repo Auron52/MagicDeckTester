@@ -654,3 +654,12 @@ over-weights s3003 gi102, a ~1 h game: 95.7 s). Cantrips d5, every 5th gi of bot
 - 17 LIST CORRECTION: the physical list runs Nicol Bolas, Planeswalker (NOT Dragon-God; Dragon-God = a later screen); rest identical.
   Bolas PW's cards.json entry predates the real opponent hand + free turns: -9 riders, +3 targeting, lock audit re-reviewed by the agent.
 - Stage 4 (GO marker) must run on the batch-E head, NOT the current one. PRIMARY's untracked decks/Planeswalkers/*.cod still says Dragon-God (left alone).
+
+### 2026-12-26 ~05:30 UTC -- landing commit ready; rebase agent launched
+- Squash 8d935e95a on 84b7734ad (wip/cantrips-land-20261225): units 5523/5523, check_gt_logs clean. Extra fixes: LiveMainPriorityBoundary.h
+  (PLAY change: live-game mid-apply priority window -> back to TakeTurn re-plan; replaces deleted executor path; also Triad gy-shuffle window),
+  two test_mana_oracle adjustments. Brings ~909 tracked logs/*-codex files (shared tip already tracks 872 logs files).
+- New agent: rebase onto aa321bbd5 (+52), lane build+units, Triad-throw check on shared tip, suite rows (smoke/regression/overnight entry/backstop);
+  then it messages main for the heavy steps (suite_gate --cost, new-row GT accept) -> pause ladder for those.
+- Ladder: r1 139/154 (25 rec / 43 unrec / 9 pending at 04:24); r2a (d7b8000+d8b4000, 86 jobs, 10 thr, cap 9) -> ladder/{r2a.out,R2A_DONE}.
+- Wild Pair rulings DONE fa49eb05e (3 USER Qs: act order, discard thresholds, M2 bottoming 2.2x). Curses new-list agent running; PW batch E agent running.
