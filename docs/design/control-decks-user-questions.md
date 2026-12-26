@@ -973,6 +973,34 @@ conflict here.
   searching the dig itself is right.
 - New decks such as Atemsis (Lórien Revealed islandcycling) are searched either way under the no-greedy rule.
 
+- **UPDATE 2026-12-26: the data is in, and the options have changed** (W1-1 #6/#7; `wip/ctl-w1` tip `ff1d24f74`; write-up
+  in `docs/design/generic-dig-gate.md` §X-9 on that branch). Mode 2 (keep your gate; search which cycler) costs FLUCTUATOR
+  its kill. Fluctuator's kill IS the in-window dig chain (cast Fluctuator, then cycle ~10-30 cards while affordable,
+  casting Stinger / Hollow One / Unearth mid-chain). Mode 2 turns that chain into one searched seed per plan section, and
+  the rollout cannot express it, so the search stops seeing the T3 kill. Smoke s1001, paired against GT (mode 0):
+
+  | row | GT | mode 2 | mode 3 | mode 2 + item A |
+  |---|---|---|---|---|
+  | fluctuator d3 b10 (50 g) | 3.4600 | 4.2600 | 3.4600 (GT digest) | 4.2600 (+20% units) |
+  | fluctuator d5 b20 (175 g) | 3.5257 | 4.2171 | 3.5257 (GT digest) | 4.2171 (+26% units) |
+  | fluctuator 2HG d5 (75 g) | 3.4800 | 4.1333 | 3.4800 (GT digest) | 4.1067 (+42% units) |
+  | b0 backstop, 40 games, abandon at 2M units | 0 abandoned | 3 abandoned (FAILS the tier) | GT | d5: 7 of the first 11 abandoned |
+
+  - Mode 2 at d3: 28 games slower, 0 faster. 10x the budget (b100) recovers nothing: games 7/4/21 = 6/5/6 vs GT 3/3/4.
+  - **Mode 3** (`MTG_HAND_CYCLE_SEARCH=3`) = mode 2 for every deck, EXCEPT the three whose provider already OFFERS the searched
+    dig-while-affordable world (Fluctuator, Auras, Dragons via `DigDecisionSearched`). Those keep their in-window dig loop as a
+    searched sibling (no-dig / gate / while-affordable), which is exactly mode 0 for them. All 12 smoke rows of those three decks
+    are byte-identical to GT; 5073/5073 unit tests. What it keeps: inside that world, WHICH card to cycle next is the provider's
+    ordering (`SelectDigSource`, FluctuatorProvider's), not searched. Your 10-14 ruling covers that shape: "dig-while-affordable
+    is okay as a search prune in a provider heuristic if the deck desires it".
+  - **Item A** (a structural fix making the cycle chain a searched node, `27237512a` + transposition `ab117b483`) closes a b0
+    fixture gap, but recovers nothing at smoke and blows up the unbudgeted backstop. Not for integration as built. The real fix
+    would be a memoised chain node (bigger than item A).
+  - **New choice:** (a) mode 2: Fluctuator +0.70..+0.80 turns and the backstop fails; (b) **mode 3** (RECOMMENDED); (c) mode 2 +
+    item A: worse than (a). Under (b) the b0 fixture gap (`fluctuator_drawn_land_*` at d3/d8 b0) stays open until a memoised
+    chain node exists. Default on the branch stays 2 until you rule. Integrating `wip/ctl-w1` with mode 2 would fail the
+    Fluctuator backstop rows.
+
 **X-10. How the opponent makes a choice that a card gives them on our behalf (plan Q12, ledger Q4, W3 U4).**
 - **Cards:**
   - Fact or Fiction (Counterspells, Atemsis): "an opponent separates those cards into two piles".
