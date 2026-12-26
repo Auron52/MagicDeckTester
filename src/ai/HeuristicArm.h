@@ -1281,6 +1281,7 @@ enum Slot : int
     CANTRIPS_BUCKET_BOTTOM,   // MTG_CANTRIPS_BUCKET_BOTTOM: SHIP opt-in (USER 2026-12-27, docs/design/bucket-bottoming-test-lever.md): Cantrips with NO keep table bottoms by its own discard buckets (CantripsProvider::ShipsBucketBottoming) instead of the clairvoyant rollouts. DEFAULT ON; =0 restores the rollouts. MTG_BOTTOM_VIA_DISCARD, when set, overrides it in either direction. A slot so a pooled A/B carries both arms
     WILDPAIR_BUCKET_DISCARD,  // MTG_WILDPAIR_BUCKET_DISCARD  Wild Pair: the USER-ruled (2026-12-25, + three addenda) cleanup-discard buckets -- one Wild Pair (hand + battlefield) or one tutor stand-in, two entrants, mana to 6 by missing colour then yield, expensive targets shed (WildPairProvider::CleanupDiscardCandidates). DEFAULT ON (USER-directed); =0 -> the generic max-MV ranking
     WILDPAIR_M2,              // MTG_WILDPAIR_M2  Wild Pair: the restricted post-combat main (opens only when combat created a new Griselbrand pay-7 activation). DEFAULT ON (USER: keep if not expensive, 2026-12-26); per-job so its cost A/B pools in ONE batch
+    WILDPAIR_M2_USABLE,       // MTG_WILDPAIR_M2_USABLE  Wild Pair: the main-2 draw opens only when a drawn card (the library's top 7k) is usable THIS turn (a land with the drop open, a suspend card, a spell the available mana pays; or mana up + an affordable tutor-to-top / Wild Pair shuffle / life setter). SOUND weak-dominance fold (drawing in the next main 1 dominates), DEFAULT ON (2026-12-26); =0 -> the pre-fold clause. TEMPORARY per-job slot for the 3-arm A/B
     COUNT
 };
 
@@ -2506,6 +2507,7 @@ inline const char* Name(int slot)
         "MTG_CANTRIPS_BUCKET_BOTTOM",
         "MTG_WILDPAIR_BUCKET_DISCARD",
         "MTG_WILDPAIR_M2",
+        "MTG_WILDPAIR_M2_USABLE",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

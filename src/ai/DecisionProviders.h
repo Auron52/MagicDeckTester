@@ -5396,6 +5396,10 @@ public:
     // cheaper"; DecisionProviders.cpp WildPairSecondMainLive). Main 1 vs main 2 is the USER's call per deck: PROVISIONAL
     // default ON (MTG_WILDPAIR_M2=0 closes it). Opens ONLY when combat created a NEW Griselbrand pay-7 activation (his
     // lifelink, doubled by Gisela, raised floor((life - 1) / 7) above its value at combat start, GameState::life_at_combat).
+    // 2026-12-26 USABLE-THIS-TURN FOLD (MTG_WILDPAIR_M2_USABLE, DEFAULT ON, sound): it also needs a drawn card to be
+    // usable THIS turn (among the library's top 7k: a land with the drop open, a suspend card, a spell the available mana
+    // pays; or mana up + an affordable tutor-to-top / Wild Pair shuffle / life setter); otherwise drawing in the next
+    // main 1 weakly dominates (proof at WildPairSecondMainLive).
     // The Dreadnought clause is deleted (ruling (c) made it dead). The menu admits EVERYTHING (the base
     // RestrictedSecondMainAdmits): the drawn seven include lands and spells the untapped mana pays. NOT
     // DeckUsesSecondMain (a main 2 every turn, 1.6-4x).

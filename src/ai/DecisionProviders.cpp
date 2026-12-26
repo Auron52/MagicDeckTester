@@ -13,6 +13,7 @@
 #include "../core/LandAbilityLoss.h"   // Blood Sun step 6: RevelationClassOrder reads EffectiveLandDef
 #include <iostream>
 #include <cstdlib>
+#include <cstdio>     // std::fprintf (MTG_WILDPAIR_M2_STATS census)
 #include <cctype>
 #include <utility>
 #include <functional>
@@ -1030,6 +1031,61 @@ void DecisionProvider::RestrictSagaStealCandidates(const GameState& s, int contr
 // the USER's Dreadnought ruling (c) ("Dreadnoughts should only sacrifice other Dreadnoughts off Wild Pair") leaves its
 // sacrifice menu as the fresh partner Dreadnought only, so the clause could never fire usefully.
 // DEFAULT ON (MTG_WILDPAIR_M2; =0 closes the phase). Main 1 vs main 2 stays a USER decision (ledger "Post-combat main").
+//
+// THE USABLE-THIS-TURN FOLD (2026-12-26, MTG_WILDPAIR_M2_USABLE, DEFAULT ON: a SOUND weak-dominance fold). USER
+// 2026-12-26, VERBATIM: "9. I'm not worried about bottoming costs, but I am concerned if it can be more expensive than
+// what you mentioned. We should make sure it is limited to just relevant cases. Also, were there any quality changes?"
+// The clause above opens main 2 for ONE thing, Griselbrand's pay-7 draw. It now also requires that a card DRAWN there
+// could be used THIS turn (WildPairDrawUsableReason). THE DRAWN CARDS are the library's top 7k, k = the activations
+// our life pays for now (GriselbrandPayableCount), read in the state's real order (the clairvoyant search reads it
+// anyway; under the BLIND search, gamesetup::BlindSearchSalt() >= 0, the WHOLE library is scanned instead, order-free,
+// so no clairvoyant fact leaks into a blind arm). Let M = mana available now (SpareUntappedMana: untapped lands / dorks /
+// rocks at their yield, plus an untapped sacrifice-for-mana source's amount -- Lotus Bloom's 3, which SpareUntappedMana
+// does not count -- plus floating mana; colour-blind, never under-counted for this list). Main 2 opens when one holds:
+//   (a) a land drop is still open (lands_played_this_turn < LandDropsAvailable()) and a drawn card is playable as a
+//       land (PlayableAsLand);
+//   (b) a drawn card has a suspend (Lotus Bloom's {0} suspend);
+//   (c) a drawn nonland card's printed mana value is <= M (a {0} spell at M = 0);
+//   (d) M > 0 and something could change WHICH cards the draw takes or HOW MANY activations it gets: Sterling Grove on
+//       our battlefield (tutor to top), or a hand card with mana value <= M that tutors to top (Enlightened Tutor), is
+//       a creature while our Wild Pair is out (its fetch SHUFFLES the library), or sets life (Arbiter of Knollridge,
+//       Elderscale Wurm).
+//   An unknown card (no definition) anywhere in the scan counts as satisfying.
+// First version (2026-12-26 morning) scanned the WHOLE library for (a)-(c) and opened on any M > 0: measured on 200 paired
+// games it closed almost nothing (all 40 chunks byte-identical to the old clause, units within 0.01%), because some
+// Lotus Bloom / land is nearly always left in the library and mana is usually up. The top-7k read is the exact version.
+// PROOF (weak dominance of "wait" over "draw now" when none of (a)-(d) holds). Let L be our life now, k the activations
+// L pays for, and c1, c2, ... the library top. DRAW NOW: up to k activations draw at most c1..c7k (without (d) nothing
+// affordable can reorder the library or raise k first); with no open drop for a drawn land, no suspend, and no drawn
+// spell the mana pays for, none of them can be played, cast, suspended or activated this turn, so the only effect before
+// our next turn is the cleanup discard down to seven (a loss of cards, never a gain: the list has no graveyard payoff).
+// WAIT: the next turn's draw step draws c1, and main 1 makes the same activations (still affordable: life is still L)
+// and draws c2..c(7j+1) for the same j. By the next main 1 the wait line holds every card the draw-now line holds (plus
+// one more, minus nothing discarded) at the SAME life, so every continuation of the draw-now line is available to it
+// (activate first, before any cast, then the hand-entry breakpoint re-solves the rest). Casting a HAND card post-combat
+// is not the phase's purpose (the base premise of this restricted main: main 1 already had it, weakly earlier); the hand
+// cards whose post-combat cast could change the draw are exactly (d). What makes this
+// hold, each checked against the engine for this list (re-check if the list changes):
+//   * LIFE PERSISTS to the next main 1: the passive opponent never attacks (AttackDefenders.h); no upkeep / draw-step
+//     life loss in the list (no upkeep_life_loss card); Ancient Tomb's 2 damage happens only when WE tap it, and the
+//     wait line can activate before tapping it. Elderscale Wurm and Arbiter of Knollridge change life only when CAST
+//     (needs mana -> (c)/(d)). So the own-death payable count floor((L - 1) / 7) is unchanged.
+//   * NOTHING BETWEEN NOW AND THE NEXT MAIN 1 READS OUR HAND OR OUR DRAW COUNT: no upkeep / draw-step trigger in the
+//     list reads either (storage-land counters and Lotus Bloom's time counters are hand-blind); the storage upkeep
+//     hold (StorageLandHold) is the base never-hold (WildPairProvider does not override it); no cards_drawn_this_turn
+//     reader in the list (no draw cap, no drawn-count pump; the count resets at untap anyway); no hand-size watcher
+//     but the cleanup discard itself (the cost above); Iona's choice binds only the OPPONENT's casts; the free-turn
+//     lock (FreeTurns.h) reads only the OPPONENT's hand.
+//   * LIBRARY ORDER IS UNTOUCHED in between: only casts/activations (Wild Pair's fetch shuffle, Enlightened Tutor and
+//     Sterling Grove to top) reorder it, all of which need mana -> (d) or happen in the wait line's own main 1.
+//   * INFORMATION: the default (clairvoyant) search sees the library either way. Under a BLIND search (blind_salt) the
+//     draw-now line knows c1..c7 one turn earlier, but no decision reads it before the next main 1 (above), so the
+//     fold holds there too.
+//   * THE LAST TURN (max_turns): there is no next turn, and an unusable draw cannot win this one -- still dominated.
+//   * DECK-OUT: PayLifeDrawLive already refuses an activation that would empty a too-short library.
+// The fold is a pure function of the state (land drops, battlefield, hand, floating mana, life, library ORDER -- which
+// every transposition key folds, card by card), so executor and rollout stay in lockstep.
+// THE -1 READING (no combat stamped this turn) gets the fold too: the proof never uses life_at_combat.
 namespace
 {
 bool WildPairM2Enabled()
@@ -1044,6 +1100,100 @@ int GriselbrandPayableCount(int life)
     return life >= 1 ? (life - 1) / 7 : 0;
 }
 
+bool WildPairM2UsableFoldOn()
+{
+    static const bool on = EnvOn("MTG_WILDPAIR_M2_USABLE", true);   // DEFAULT ON (sound fold); =0 -> the pre-fold clause
+    return heurarm::Flag(heurarm::WILDPAIR_M2_USABLE, on);          // per-job: the 3-arm A/B pools in one batch
+}
+
+// Could a card drawn now be used THIS turn? (the fold's open condition, (a)-(d) in the comment above; generous).
+// Returns the FIRST condition that holds (a reason code for the diagnostic census), 0 = none: the draw is unusable.
+int WildPairDrawUsableReason(const GameState& s)
+{
+    const int me = s.active_player_index;
+    const Player& pl = s.players[static_cast<std::size_t>(me)];
+    const CardDatabase& db = CardDatabase::Instance();
+    // Mana available now, colour-blind and never under-counted for this list: every untapped land / dork / rock
+    // (SpareUntappedMana, at its yield: a storage land's counters, a depletion land's 2), PLUS an untapped
+    // sacrifice-for-mana source's amount (Lotus Bloom's 3, which SpareUntappedMana does not count), PLUS floating mana.
+    // (SpareUntappedMana already adds floating_mana under FloatLeftoverManaEnabled -- count it once.)
+    int mana = SpareUntappedMana(s, me) + (FloatLeftoverManaEnabled() ? 0 : s.floating_mana.Total())
+             + s.floating_creature_mana.Total();
+    bool reorder = false;   // (d) an affordable way to change what the draw takes, or how many activations it gets
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = db.LookupCached(p.card);
+        if (d == nullptr) { return 9; }   // unknown: assume usable (never under-count)
+        if (!p.tapped && !p.card.IsLand() && d->params.sac_for_mana_amount > 0) { mana += d->params.sac_for_mana_amount; }
+        if (d->params.sac_tutor_top_cost.has_value()) { reorder = true; }   // Sterling Grove: tutor to top
+    }
+    const bool wild_pair_out = [&]
+    {
+        for (const Permanent& p : s.battlefield)
+        {
+            if (p.controller_index != me || p.def_absent) { continue; }
+            const CardDefinition* d = db.LookupCached(p.card);
+            if (d != nullptr && d->params.cast_creature_enter_tutor_same_total_pt) { return true; }
+        }
+        return false;
+    }();
+    if (mana > 0)
+    {
+        if (reorder) { return 4; }   // (d)
+        for (const Card& c : pl.hand)
+        {
+            const CardDefinition* d = db.LookupCached(c);
+            if (d == nullptr) { return 9; }
+            if (PlayableAsLand(d) || PrintedSpellManaValue(*d) > mana) { continue; }
+            // a tutor to top (Enlightened Tutor), a creature whose cast fires Wild Pair's fetch (which SHUFFLES the
+            // library), or a life setter (Arbiter of Knollridge, Elderscale Wurm: more activations)
+            if (d->params.tutor_to_top || (wild_pair_out && d->card.IsCreature())
+                || d->params.etb_each_player_life_becomes_highest || d->params.etb_life_floor > 0)
+            { return 4; }   // (d)
+        }
+    }
+    const bool drop_open = pl.lands_played_this_turn < pl.LandDropsAvailable();
+    // The cards the draw takes: the top 7 x (activations our life pays for now), in the library's real order -- the
+    // state's own future, which the default (clairvoyant) search already reads. Under the BLIND search the order is
+    // the player's unknown, so the whole library is scanned instead (order-free: no clairvoyant leak into a blind
+    // arm's executor).
+    const std::size_t lib = pl.library.size();
+    const std::size_t take = gamesetup::BlindSearchSalt() >= 0
+        ? lib : std::min<std::size_t>(lib, static_cast<std::size_t>(7 * std::max(1, GriselbrandPayableCount(pl.life))));
+    for (std::size_t i = 0; i < take; ++i)
+    {
+        const CardDefinition* d = db.LookupCached(pl.library[i]);
+        if (d == nullptr) { return 9; }   // unknown: assume usable (never under-count)
+        if (PlayableAsLand(d))
+        {
+            if (drop_open) { return 1; }   // (a)
+            continue;
+        }
+        if (d->params.suspend_time_counters > 0) { return 2; }   // (b) Lotus Bloom's {0} suspend
+        if (PrintedSpellManaValue(*d) <= mana) { return 3; }        // (b) a {0} spell, (c) a spell the mana pays
+    }
+    return 0;
+}
+
+// MTG_WILDPAIR_M2_STATS=1 (diagnostic, default OFF, read-only: no play effect): a census of the base clause's OPEN
+// calls -- how many the usable fold closed and which condition kept the rest open -- printed at exit.
+struct WpM2Census
+{
+    std::atomic<long long> n[10] = {};
+    ~WpM2Census()
+    {
+        long long tot = 0;
+        for (const auto& x : n) { tot += x.load(); }
+        if (tot == 0) { return; }
+        std::fprintf(stderr, "[wildpair-m2] base-open=%lld closed=%lld open: a_land=%lld b_suspend=%lld c_castable=%lld "
+                     "d_reorder=%lld unknown=%lld\n", tot, n[0].load(), n[1].load(), n[2].load(), n[3].load(),
+                     n[4].load(), n[9].load());
+    }
+};
+WpM2Census& WpM2Stats() { static WpM2Census c; return c; }
+bool WpM2StatsOn() { static const bool on = EnvOn("MTG_WILDPAIR_M2_STATS"); return on; }
+
 bool WildPairGriselbrandM2Clause(const GameState& s)
 {
     const int me = s.active_player_index;
@@ -1055,7 +1205,14 @@ bool WildPairGriselbrandM2Clause(const GameState& s)
     {
         if (p.controller_index != me || p.def_absent) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-        if (d != nullptr && d->params.pay_life_draw_life > 0 && PayLifeDrawLive(s, me, *d)) { return true; }
+        if (d != nullptr && d->params.pay_life_draw_life > 0 && PayLifeDrawLive(s, me, *d))
+        {
+            // the usable-this-turn fold: drawing in the next main 1 weakly dominates an unusable draw now
+            if (!WildPairM2UsableFoldOn() && !WpM2StatsOn()) { return true; }
+            const int why = WildPairDrawUsableReason(s);
+            if (WpM2StatsOn()) { WpM2Stats().n[why].fetch_add(1, std::memory_order_relaxed); }
+            return !WildPairM2UsableFoldOn() || why != 0;
+        }
     }
     return false;
 }
