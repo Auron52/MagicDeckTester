@@ -1225,6 +1225,7 @@ earlier).**
 - **Choice:** classify both as a **target** decision, like `etb_modal_fight_opp_creature` (the choice includes "none",
   since the fight is "up to one"), or something else.
 - **Default:** propose "target"; the manifest stays unchanged until you OK it (the script requires your OK).
+- **ANSWERED (USER 2026-12-26):** "Yes, it is like a target decision." Classify both as target (next integrator).
 
 ## Appendix A: already answered (excluded; cited)
 
