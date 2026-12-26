@@ -963,3 +963,19 @@ e01ddc579 burst). m2alap done building (searched duel main 2 ON, ALAP OFF; post_
 `mtg --batch --resume` with the binary frozen as `mtg.kab`, so a burst's pause_k preempts it and it resumes; <job>.DONE
 "rc=N"; log bigq.log; relaunches K when empty). Queued: 20-m2alap_ab1 (800 jobs). Add EE A/B and AH A/B as jobs when
 their agents ask. Relaunch: `nohup setsid bash build/scratch/bigq/bigq.sh`.
+
+**2026-12-26 ~08:50 UTC.**
+- **Census tier:** first run KILLED by parent at 08:33 (35/200 games in 1.7 h, non-resumable, blocked bursts). Real cost
+  ~120-160 CPU-h/10 deals (Release); same pairings cost 1.3-9.3x stage-3 (Stompy-Cyclone 9.3x, Merfolk 2.9x, MBurn 2.2x).
+  wip/duel-census-tier 261de1c4b: `run --resume` (preemptible, mtg.kab, exit 143). Tier DEFERRED until ctl-integrated
+  lands (GT would be on the old base). USER Q: tier sizing A-E (rec C two-level + E fix cost growth). Agent handed off:
+  logs/duel/census-tier-handoff.md (lane markers refuse.DONE, rsm/RSM.DONE). Launch a successor after the landing.
+- **Death rank:** k5 root-caused (rollout-depth mismatch across candidates, not a bug). Agent retired at 362K; handoff
+  logs/duel/deathrank-handoff-2.md (parent decision: build MTG_NCK_COMMON_FIDELITY, OFF). Chain
+  build/scratch/duel/deathrank2/chain_burst.sh queues burst deathrank2 after syn.DONE rc=0; then launch a successor.
+  Uncommitted doc edits in the duel-deathrank worktree (successor commits them).
+- **EE:** F4 root-caused + fixed (wip/ee-fix be476ce97, MTG_EE_ANSWER_LOOP ON); burst eefix5 building; successor
+  abc3d27586780cc30 verifies, replays, queues the A/B as bigq jobs 22/23.
+- **bigq queue:** 20-m2alap_ab1, 205-dr_ab1 (both-sides DR0 vs DR1, 400), 21-m2alap_ab2. m2alap agent stopped; handoff
+  .claude/worktrees/duel-m2-alap/logs/duel/m2alap-handoff.md -> launch successor when 20-m2alap_ab1.DONE lands.
+- **Owner value S1 DONE** (logs/duel/ownvalue-s1/summary.txt), reported to the USER.
