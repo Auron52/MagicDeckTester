@@ -8595,8 +8595,9 @@ namespace leafeval
 // tie-break ranks any live no-win line above it. Never published on an unarmed deck.
 inline constexpr long long kOwnDeath = kInvalid - 1;
 static_assert(kInvalid == roottrace::kInvalidTb && kOwnDeath == roottrace::kOwnDeathTb, "RootTrace.h mirrors leafeval");
-// DEATH ON THE OPPONENT'S TURN (duel sides only, MTG_DUEL_DEATH_RANK, heurarm DUEL_DEATH_RANK; DEFAULT OFF -- a
-// valuation, the USER's call; duel Claude-play sweep flags 15 / 17). A duel side's lookahead loses on the projected
+// DEATH ON THE OPPONENT'S TURN (duel sides only, MTG_DUEL_DEATH_RANK, heurarm DUEL_DEATH_RANK; DEFAULT ON -- a
+// valuation, USER ruled ON 2026-12-26: "We should try to survive as long as possible"; =0 disables; duel Claude-play
+// sweep flags 15 / 17). A duel side's lookahead loses on the projected
 // opponent's notional turn (SimulateEndAndStartNextTurn -> duelhook::t_opp_combat false: its forecast burn or combat).
 // Such a line published kInvalid like an aborted one, so among no-win lines "we are dead next turn" tied with "we are
 // still alive at the horizon" and plan.value decided. With the lever on it publishes kOppDeathBase - <the turn it
@@ -127015,9 +127016,9 @@ static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
         { ++g_fs_trunc_events; leafeval::Publish(leafeval::kInvalid); return max_turns + 1; }
         if (!SimulateEndAndStartNextTurn(state))
         {
-            // MTG_DUEL_DEATH_RANK (leafeval::kOppDeathBase; DEFAULT OFF): a duel side that died on the opponent's
+            // MTG_DUEL_DEATH_RANK (leafeval::kOppDeathBase; DEFAULT ON, =0 disables): a duel side that died on the opponent's
             // notional turn publishes the turn it died on (its own state is still that turn's number here).
-            static const bool s_death_rank_env = EnvOn("MTG_DUEL_DEATH_RANK");   // DEFAULT OFF (a valuation, USER-owned)
+            static const bool s_death_rank_env = EnvOn("MTG_DUEL_DEATH_RANK", true);   // DEFAULT ON (USER ruled ON 2026-12-26)
             if (state.duel_hex_search && duelhook::t_opp_combat != nullptr && leafeval::GradeNoWinEnabled()
                 && heurarm::Flag(heurarm::DUEL_DEATH_RANK, s_death_rank_env))
             {

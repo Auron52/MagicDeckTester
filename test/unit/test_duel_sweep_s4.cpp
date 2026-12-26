@@ -273,7 +273,8 @@ TEST_CASE("Duel sweep 17: with the hold fan (and MTG_DUEL_DEATH_RANK) the search
     OppCombatScope opp(&KillsUnlessBlocker);
     ArmScopeS4 hold(heurarm::DUEL_ATTACK_HOLD, 1);
     // The hold alone already keeps the blocker home here (measured 2026-12-23: the attack's line loses on the defender's
-    // turn inside the horizon, the hold's survives it).
+    // turn inside the horizon, the hold's survives it). DUEL_DEATH_RANK is DEFAULT ON since 2026-12-26, so pin it off here.
+    heurarm::t_arm[static_cast<std::size_t>(heurarm::DUEL_DEATH_RANK)] = 0;
     {
         GameState s = HoofCrackBack();
         const TurnSolver::Plan p = TurnSolver::SolveWithLookahead(s, /*is_pre_combat=*/true, /*depth=*/2, /*max_turns=*/15);
