@@ -1182,7 +1182,7 @@ int WildPairProvider::ActivationOrderRank(const GameState&, const CardDefinition
     if (!ActOrderOn()) { return 0; }
     const CardParams& q = def.params;
     if (!q.sac_tutor_top_types.empty())                                   { return 1010; }   // Sterling Grove
-    if (q.target_pump_cost.has_value() || q.tap_target_pump_cost.has_value()) { return 1020; }   // Rhonas
+    if (q.target_pump_cost.has_value())                                   { return 1020; }   // Rhonas ({T}-less pump)
     if (q.pay_life_draw_life > 0)                                         { return 1030; }   // Griselbrand
     return 1025;                                                                             // off-list
 }
