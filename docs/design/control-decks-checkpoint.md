@@ -1083,3 +1083,36 @@ their agents ask. Relaunch: `nohup setsid bash build/scratch/bigq/bigq.sh`.
   be keeping track of revealed cards if we aren't already." -> agent "nckeep" (wip/duel-nckeep from ctl-int9): reveal
   audit + Silvergill gap, keep-conditioned opponent-hand sampler (duel-nc.md 7.9, MTG_DUEL_NC_KEEPCOND, default OFF
   until A/B 4x-nckeep_ab), optional 7.6 missed-land factor. Revealed cards ARE tracked already (nc_known, 7.5).
+
+### 22:00 UTC 12-26 — PRE-COMPACT: set6 agent review loop; win% objective; basics vs Burn
+- USER (verbatim): "for now I'll let you use their review to guide development. I'll do my own review after we start to
+  run out of problems." / "We have a fair amount of budget, so you can feel free to have agents looking through games
+  for a while." -> loop: replay set -> Opus full-game reviewers (brief logs/duel/set6-review/BRIEF.md) -> merged
+  shortlist -> fix agents -> new set on the fixed engine -> review again. USER review only when problems run out.
+- USER (verbatim): "Yes, what we are optimizing for here is not the same as goldfishing. We should be optimizing for win%
+  not win turn." -> recorded duel-horizon-and-win-probability.md 0b; agent "winprob" (wip/duel-winprob from ctl-int9):
+  forecast-gap diagnosis, MTG_DUEL_WINPROB objective (mean win prob over K, win turn tie-break), develop_turns symmetric,
+  A/B bigq 4x-winprob_ab.
+- USER (verbatim): "Yes, against burn we should be using basics whenever possible. (as long as it doesn't mess up our
+  mana)" -> a PROVIDER land-choice rule (fetch target / land drop / Myriad: basic over nonbasic vs a deck with Price of
+  Progress-type punishers, unless the basic loses a needed colour). USER-agreed; OWED: implement in a fix agent (with the
+  Myriad colour-need bug and the EE fetch-colour bug), A/B as a play change.
+- set6 reviews: 8/10 in (EE-Merfolk, EE-Stompy, Merfolk-MBurn, Stompy-Cyclone, Cyclone-MBurn, EE-MBurn,
+  Merfolk-Cyclone + pending Stompy-Merfolk, Stompy-MBurn). Themes for fix agents after merge:
+  (1) win%/no-win plateau + forecast under-states development [winprob agent];
+  (2) duel keep policy = goldfish keep tables (interaction = blank; Burn mulls 4-land Swiftspear/Blaze/Chain hand to 3;
+      Cyclone bins Deluge; EE curve_check two_drop bins Opal+Wave+Tutor 4-landers) -> USER-owned: propose on win% basis;
+  (3) plan continues after a counter (Burn AND Stompy) [burnbugs agent told: make general];
+  (4) land choices: Myriad fetches Islands when red needed (LandSearchPickOrder name-order fallback), Myriad activation
+      missing with Cascade Bluffs payer, EE fetch takes Forest not 2nd white, basics vs Burn (USER rule above);
+  (5) Burn defers T1 land then never offered it again (defect);
+  (6) haste Swiftspear cast main 2 (X-1 rule covers haste attack -> defect);
+  (7) EE attacks with animated non-Wave Opalescence (Wave rule misapplied?);
+  (8) fetch cracks not offered in response (Terastodon target);
+  (9) viewer/log gaps: Sterling Grove activation missing, Rift Bolt suspend invisible (no step, no exile zone; does the
+      opponent model see it?), double draw step for Silvergill/Seas, damage twice in life lines, response draws unlogged.
+  Revealed Craterhoof not used by EE/Cyclone forecasts -> sent to nckeep agent (tracking bug vs forecast design).
+- Agents live: smoke-attrib (landing blocker), burnbugs, holdtie, nckeep, winprob, 2 set6 reviewers. Idle-waiting: EE #4
+  (22/23), death-rank (205/26). Chain land1226b (int9c build + smoke). Viewer pid 1915313 (primary, :8080, set6).
+- Open USER Qs: EE curve_check / duel keep policy (now: win% basis proposal owed); census tier size A/B/C; X-9 mode;
+  valuation borderline; ccache/test-PCH; D-1 LIFE_TIE etc. (control-decks-user-questions.md).
