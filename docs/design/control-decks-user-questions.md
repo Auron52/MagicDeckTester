@@ -1202,6 +1202,10 @@ adoption question comes back to you with numbers then. Nothing to answer now.
   the 17%.
 - **Recommendation:** (b) on completeness grounds, because the no-greedy rule favours searching over the exemption.
   But the exemption is yours, so it is your call. Data: `build/scratch/duel/stage3_stack/arms.py`.
+- **ANSWERED (USER 2026-12-26):** "I think we want a search for this pretty much regardless. Then the question is just how
+  much we prune this. Obviously attacking in all situations with all creatures is a terrible idea in 1v1, but there
+  likely are a number of cases where we can determine \"just attack\" or \"just hold\" is the right move and we should
+  prune those." -> default ON; prune design agent (wip/duel-ahprune).
 
 **D-7. `MTG_DUEL_DEATH_RANK` default (a valuation: among no-win lines, alive at the horizon > dies later > dies
 earlier).**
