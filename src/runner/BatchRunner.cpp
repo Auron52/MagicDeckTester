@@ -2628,6 +2628,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                 const auto g_t0 = std::chrono::steady_clock::now();
                 const long long g_cpu0 = ThreadCpuUs();
                 const long long g_bw0 = bottomcost::ThreadWallUs(), g_bc0 = bottomcost::ThreadCpuUs();
+                const long long g_bu0 = bottomcost::ThreadUnits();
                 t_pwt_game_viol = 0; t_pwt_game_refused = 0; t_pwt_game_single = 0;   // MTG_PREPAY_WILD_AUDIT per-game counts
                 // Arm the per-game work ceiling (see ai/GameWorkMeter.h). Paired with End() below so
                 // a pooled worker thread can never carry one game's meter into the next; Begin also
@@ -3012,10 +3013,11 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                 {
                     std::fprintf(stderr,
                         "[goldfish] SLOW-GAME %lldms  job=%s gi=%d wt=%d units=%lld  repro: --seed %llu "
-                        "--game-index %d --games 1\n",
+                        "--game-index %d --games 1  bottom_ms=%lld bottom_units=%lld\n",
                         g_ms, job.name.c_str(), global_gi, win_turns[wi.job][wi.game], g_units,
                         static_cast<unsigned long long>(job.seed + static_cast<uint64_t>(wi.game)),
-                        global_gi);
+                        global_gi, (bottomcost::ThreadWallUs() - g_bw0) / 1000,
+                        bottomcost::ThreadUnits() - g_bu0);
                     std::fflush(stderr);
                 }
                 // MTG_DUMP_WINS, for the same reason and with the same defect: it lives in
