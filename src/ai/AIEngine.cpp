@@ -4043,6 +4043,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     {
         if (resolve_stack && !state.stack.empty()) { resolve_stack(state); }
     };
+    // A duel response broke this pass's plan (see m_window_resolve above): every later action of it is skipped.
+    auto window_broke = [&]() { return m_window_resolve; };
     bool cast_draw_engine = false;
     // SECTION WINDOW for the rest of the general rule (MTG_BP_HAND_ENTRY, default OFF -- see
     // BpHandEntryEnabled in EngineFlags.h). The EXECUTOR twin of ApplyPlanDirect's `hand_at_section`,
@@ -4093,6 +4095,13 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     static const bool s_drop_replan = EnvOn("MTG_EXEC_DROP_REPLAN");
     m_real_drop_this_pass = false;
     m_seed_resolve = false;
+    // THE WINDOW RE-SOLVE (duel X-3b triage game 14, 2026-12-26; AIEngine::WindowReSolveRequested): armed only for the
+    // REAL state of a duel side's real turn (duelhook::t_real), never for a rollout, a forecast scratch game or a human's
+    // chooser. DropCommittedLineForCtrlInject sets m_window_resolve when an opponent's response in a duel window changed
+    // this state; the plan being applied was then scored on a board that no longer exists, so the rest of it is skipped
+    // (window_broke below) and the phase is searched afresh (GameEngine's re-entry pass).
+    m_window_resolve = false;
+    m_window_resolve_live = duelhook::t_real == &state && !m_in_rollout && m_external_chooser == nullptr;
     auto replan_after_drop = [&]() -> bool
     {
         if (!s_drop_replan || !m_real_drop_this_pass || m_in_rollout
@@ -6025,6 +6034,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     auto deploy_via_vial = [&](const std::string& name, const std::string& etb_pin = std::string(), int look_pin = -1,
                                int vial_kx = 0, int copy_pin = 0)
     {
+        if (window_broke()) { return; }
         const CardDefinition* copt = CardDatabase::Instance().Lookup(name);
         if (!copt || !copt->card.IsCreature()) { return; }
         duelcensus::Note(state, duelcensus::Ev::Activated);   // WP-S0 census (logging only): Aether Vial's put ability
@@ -6394,6 +6404,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         // The cast's riders (TurnSolver.h CastRiders), TAKEN before any return below: a cast that is
         // held, missed or refused can never leave them armed for a later cast that arms none.
         const CastRiders riders = m_cast_riders.Take();
+        if (window_broke()) { last_cast_paid = false; return; }
         // Bruna sweep D: a land Aura naming the DEFERRED karoo waits for it (see karoo_host_auras;
         // lockstep with ApplyPlanDirect's apply_one).
         if (karoo_deferred && enchant_target > 0)
@@ -6570,6 +6581,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     auto cast_alt = [&](const std::string& name, int alt_lifegain)
     {
         const CastRiders riders = m_cast_riders.Take();   // consume-once, before any return (CastRiders)
+        if (window_broke()) { last_cast_paid = false; return; }
         Player& ap = state.ActivePlayer();
         // Same pre-cast snapshot cast_by_name takes -- without it a later put_in_hand_armed()
         // would compare against a STALE hand from an earlier cast and misread the diff.
@@ -6613,6 +6625,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                    const std::string& gy_tutor_target = std::string(),   // W1-3 Ambition package
                                    const std::string& pin = std::string())               // P1a typed-destroy / P7 pin
     {
+        if (window_broke()) { return; }
         Player& ap = state.ActivePlayer();
         // Same pre-cast snapshot cast_by_name takes -- without it a later put_in_hand_armed()
         // would compare against a STALE hand from an earlier cast and misread the diff.
@@ -7401,6 +7414,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     const std::vector<Action>* exec_line_invoker = &plan.actions;
     std::function<void(int)> resolve_draw_breakpoint = [&](int bp_depth)
     {
+        if (window_broke()) { return; }   // the phase is re-searched from scratch instead (m_window_resolve)
         // Consumed on entry: a nested breakpoint inside this continuation re-enters here and is NOT
         // the committed site-8 occurrence (see COMMITTED SITE-8 MIRROR below).
         const std::string site8_committed_found = std::move(rdb_site8_committed_found);
@@ -8101,6 +8115,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     exec_trailing_activations =
         [&](const std::vector<Action>& trailing_acts_in)
     {
+    if (window_broke()) { return; }
     // EXECUTOR TWIN of ApplyPlanDirect's provider-declared activation order. This MUST mirror the
     // search side: the search scores a line with the activations in this order, and if the executor
     // ran them in a different one the played turn would not be the turn that was scored. No deck
@@ -11082,6 +11097,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // The seed re-solve (above): the line this phase may have queued was scored on the board BEFORE the cycle, so it is
     // stale -- drop it (the replan_after_drop shape), so the next pass searches fresh instead of popping a phase.
     if (m_seed_resolve) { m_committed_line.clear(); return true; }
+    if (m_window_resolve) { m_committed_line.clear(); return true; }   // the window re-solve (see its reset above)
     return (s_full_depth && m_lookahead_depth > 0) ? false : cast_draw_engine;
 }
 
