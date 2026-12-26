@@ -901,3 +901,11 @@ EE F2/F4b defaults; full list in control-decks-user-questions.md.
   do this in a way that doesn't mess up the goldfish play that would be ideal, but it may be better to have them both
   play this way at the end. This is basically an extension of my cast as late as possible rule."
   -> agent on wip/duel-m2-alap (duel searched main 2 for every side + the ALAP main-1 prune lever).
+
+## 2026-12-26 ~02:30 UTC: census b_flags defect
+- The stage3_stack census manifest (build/scratch/duel/stage3_stack/manifest.json) put "b_flags" at the job TOP level for
+  all 400 __AH/__DR jobs; BatchRunner reads it only inside "duel" (src/runner/BatchRunner.cpp ~1396), so side B played
+  defaults. The D-6/D-7 census numbers = "seat A flagged vs base opponent". Scan of build/scratch manifests: no other
+  manifest affected. OWED (next integrator): BatchRunner rejects a top-level a_flags/b_flags (throw).
+- New agents: ahprune successor (wip/duel-ahprune; A/B 1,000 jobs ~186 CPU-h when ready), deathrank (wip/duel-deathrank;
+  real candidate = CEN__MBurn__Merfolk__09 only), valuation design (wip/duel-valuation), main-2 + ALAP (wip/duel-m2-alap).
