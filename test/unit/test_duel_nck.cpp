@@ -401,20 +401,20 @@ TEST_CASE("duel NC K: a card entering the hand publicly is marked; a private ent
     EnsureCardsNck();
     GameState s;
     EnterHand(s, 1, CardNck("Forest", 1), HandEntryReason::Bounce);
-    CHECK_FALSE(s.players[1].hand.back().m_public_known);   // not tracking (goldfish / control): never marked
+    CHECK_FALSE(bool(s.players[1].hand.back().m_public_known));   // not tracking (goldfish / control): never marked
     TrackOn track;
     for (HandEntryReason r : { HandEntryReason::Bounce, HandEntryReason::Recur, HandEntryReason::Countered,
                                HandEntryReason::Reveal, HandEntryReason::Tutor, HandEntryReason::Stage })
     {
         EnterHand(s, 1, CardNck("Forest", 2), r);
-        CHECK(s.players[1].hand.back().m_public_known);
+        CHECK(bool(s.players[1].hand.back().m_public_known));
     }
     for (HandEntryReason r : { HandEntryReason::Draw, HandEntryReason::DrawStep, HandEntryReason::Opening, HandEntryReason::Dig })
     {
         Card c = CardNck("Forest", 3);
         c.m_public_known = true;   // e.g. it was public once, went back to the library and is drawn again
         EnterHand(s, 1, std::move(c), r);
-        CHECK_FALSE(s.players[1].hand.back().m_public_known);
+        CHECK_FALSE(bool(s.players[1].hand.back().m_public_known));
     }
 }
 

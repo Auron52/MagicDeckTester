@@ -193,7 +193,7 @@ TEST_CASE("Duel proc: a face-down permanent imports as an unknown public 2/2")
     CHECK(fid.empty());
     REQUIRE(known_model.battlefield.size() == 1);
     CHECK(known_model.battlefield[0].card.m_name.str() == "Den Protector (Face-down)");
-    CHECK(known_model.battlefield[0].card.m_public_known);
+    CHECK(bool(known_model.battlefield[0].card.m_public_known));
     CHECK(known_model.battlefield[0].card.m_power == 2);
     CHECK(known_model.battlefield[0].card.m_toughness == 2);
 }
@@ -327,7 +327,7 @@ TEST_CASE("Duel proc: the split's scratch keeps the public hand cards and top ex
         duel::wire::ExportFromJson(duel::wire::ExportToJson(duel::wire::ExportOf(s, ee.mainboard, "ee")));
     REQUIRE(e.seat[0].known_hand.size() == 2u);
     REQUIRE(e.seat[0].known_top.size() == 1u);
-    CHECK(e.seat[0].known_hand[0].m_public_known);
+    CHECK(bool(e.seat[0].known_hand[0].m_public_known));
     auto nums = [](const GameState& g, bool hand)
     {
         std::vector<int> v;
@@ -391,7 +391,7 @@ TEST_CASE("Duel proc: a revealed hand (Telepathy) crosses the split whole, as th
     q.owner_index = 1;
     s.battlefield.push_back(q);
     REQUIRE(duel::HandRevealed(s, 0));
-    for (const Card& c : s.players[0].hand) { REQUIRE_FALSE(c.m_public_known); }
+    for (const Card& c : s.players[0].hand) { REQUIRE_FALSE(bool(c.m_public_known)); }
     std::vector<int> real_hand;
     for (const Card& c : s.players[0].hand) { real_hand.push_back(c.m_number); }
     const duel::wire::PublicExport e =
