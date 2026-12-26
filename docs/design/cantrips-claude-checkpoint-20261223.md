@@ -745,3 +745,9 @@ CORRECTION: "need to branch" was about CURSES, not PW. USER (verbatim): "I meant
 Open: PW Q3 (a/b); does Cruel Reality CAST from hand follow the sweeper rule?
 USER (verbatim): "1. We'll leave the cast from hand option for now. Curses from hand are not useless for either Curse of Thirst damage or clearing the board to simplify a lock." -> CR cast unpruned (sent to Curses agent).
 USER (verbatim): "2. I would allow it in one step. Essentially extra Oath of Nissa go after Bolas' ability whereas the first goes before." -> PW: fixed within-plan order, extra Oath cast after Bolas activation; first item for the next PW agent (sent to a9b3536 for its handoff). No USER questions open.
+
+## Cantrips landing status (12-26 ~13:00 UTC)
+Agent acfe056 DONE at 244K (retire). wip/cantrips-land-20261225 @ 65ec6a348 (squash 03bc3e4e4 on aa321bbd5; suite rows d3cc6db68; MTG_NULL_BUDGET_WORK_COUNT fix 65ec6a348). Units 5538/5538; CI green on 03bc3e4e4.
+Shared-tip Triad bug: real-game legend-rule gy-shuffle -> "native main continuation has no current search horizon"; landing fixes it (scenario build/scratch/cantrips-land/triad/triad_legend_gy.json).
+Heavy steps: (1) backstop screen RUNNING by parent (ladder SIGSTOPped during it): build/scratch/cantrips-land/bs-screen/{out2M,err2M}.txt, DONE2M, wins/; (2) suite_gate --cost decks/Cantrips; (3) --deck GT accepts smoke/regression/overnight; full smoke+regression accept at landing (43 backstop digests move). Then claude-play sweep, push_queue landing, CI, PRIMARY rebuild + viewer restart, TELL USER.
+Info: Arbor Elf + Forest 4-mana payment for {2} (maybe acc8fb996).
