@@ -127,17 +127,18 @@ Only KNOWN objects are stated: a card in hand or in the graveyard, a card a tuto
 or one a queued step makes. A card drawn later is not stated. `compare_rest.py` judges both arms per turn with step 1's
 `analyze.py`. The run used the worktree's Release binary, with the big-run lock held and 32 workers.
 
-### The 5 strands: 3 fixed
+### The 5 strands: 3 fixed in round 1, all 5 after round 2
 
 | Strand (step 1) | Stated rest | PR |
 |---|---|---|
 | Maze's End `s6_gi5` T5 (Sylvan Scrying, then land + two Maze's End activations) | `land Gruul Guildgate`, `act #46 {3}{T}`, `act #43 {3}{T}`, the later Maze's End drops | **fixed**: the backtracker pays Scrying so both activations stay payable. Gruul Guildgate enters untapped under Gond Gate (the rest's land entries follow `LandWouldEnterTapped`) |
 | Mirrorwing Dragon `s6_gi5` T4 (land, Fists of Flame; Gold Rush later) | `cast Gold Rush`, `cast Fists of Flame` | **fixed** |
 | Wellwisher Elves `s4_gi3` T3 (Priest, Perfect; Llanowar Elves attacks) | `atk #46 Llanowar Elves` | **fixed**: the Elves stay untapped and attack, opponent 17 as in H |
-| Boars `s8_gi7` T3 (Raggadragga; Zhur-Taa Druid attacks) | `atk #60 Zhur-Taa Druid` | not fixed in the replay: see below |
-| Unpredictable Cyclone `s8_gi7` T4 (Seething Song, Cyclone; cycle Curator `{U}`) | `cycle {U} Curator`, `cycle Street Wraith` | not fixed in the replay: see below |
+| Boars `s8_gi7` T3 (Raggadragga; Zhur-Taa Druid attacks) | `atk #60 Zhur-Taa Druid` | not fixed in round 1 (see below); **fixed in round 2** by the duplicate-number gate |
+| Unpredictable Cyclone `s8_gi7` T4 (Seething Song, Cyclone; cycle Curator `{U}`) | `cycle {U} Curator`, `cycle Street Wraith` | not fixed in round 1 (see below); **fixed in round 2** by the duplicate-number gate |
 
-**Why Boars and Cyclone are not fixed: an old-reference artefact, not the demand.** Both references replay with
+**Why Boars and Cyclone were not fixed in round 1: an old-reference artefact, not the demand** (round 2 fixes it; see
+"Round 2" below). Both references replay with
 `--legacy-passive-opponent-lands`. The opponent's lands then sit on the battlefield, all with card number 0. The line
 payer models only boards whose permanent numbers are unique (`LinePayProbe.cpp` `UnmodeledIn`: "duplicate-numbers"), so
 the backtracker refuses the whole line, and nothing the rest states can act (the probe output shows
@@ -181,6 +182,70 @@ pay differently mid-turn with the same result. 2 turns P paid unlike H now pay a
 Raw data: `build/scratch/stated-rest/full3.jsonl` / `compare3.txt` (final), `full2.jsonl` / `compare2.*` (before ba4cf9ca8),
 `five3.jsonl` (the 5 strands), and `worse2.jsonl` (the re-measure of every reference that moved in the first run).
 
+## Round 2 (2026-12-26): the duplicate-number gate, ritual float, Plan-ahead click test
+
+### What changed
+
+* **The line payer's duplicate-number gate** (`LinePayProbe.cpp NumbersUnique`, 238cb784a). The active player's
+  permanent numbers must be pairwise distinct and held by no other player's permanent. Opponent permanents may share
+  numbers among themselves, as legacy references' passive opponent lands all do (#0). This is exact because a payment
+  touches only the payer's permanents: every number recorded or looked up is an active-player number and `Find` reaches
+  it uniquely, `ApplyDelta` moves only active permanents, and `SnapHash` is a bucket hash. `Transfer` now carries only
+  the active player's permanents; the others are taken from the next board unchanged. `BoardNumbersUnique` (the walks'
+  pass-2 gate) uses the same function. An opponent number that clashes with one of ours still refuses.
+* **The stated walk's "already there" check** on an entering permanent matches number AND controller.
+* **Ritual float.** A stated CAST (a bound-sequence later cast or `rest=cast`) of a fixed-burst ritual
+  (`ritual_floating_mana > 0`, not `untap_x_mana_sources`) gets `ApplyRitualFloat(cp, def, 0)` after it is paid, between
+  records, so the backtracker's `Transfer` carries the float as native world. Cycles and activations never get it.
+  Rite of Flame's graveyard bonus is undercounted, because the walk moves no cards: this is the smallest amount it adds,
+  so the demand stays sound. The walk does not empty the float at a phase boundary (an `atk` item); that was already
+  true for any float.
+* **Viewer:** `test/viewer_client_check.js testPlanAhead` (677813300) clicks through the Plan-ahead picker (Goblins s2
+  T3: button, picker, attack/library/token items, ✕ removing a token with its bound act, Done). The commit's "**" pin
+  carries `rest=atk/<num>//<name>`, and the engine accepts it. `server.js` factors the route into an exported
+  `planCards()`. Run it with `--only-plan-ahead`; it is also in the full run.
+
+### Evidence (gate binary `mtg.gate`, md5 dd9dfb4e, vs head `mtg.new`, md5 7a7b80f5; big-run lock, 32 workers)
+
+* **Autonomous byte identity:** 8 decks x 100 games pooled at play settings, `MTG_PGO=0` (Angels, Boars, Fungus,
+  Goblins, Maze's End, Mirrorwing Dragon, Unpredictable Cyclone, Wellwisher Elves). The digests are **identical**
+  (`build/scratch/stated-rest/ident2.{new,gate}.dig`). Goldfish boards hold no opponent duplicates, so the gate cannot
+  act there, and no autonomous rest states a ritual.
+* **Reference replay check** (`viewer_protocol_check.py --strict`, 1,153 replayed): head 480 ok / 672 repaired /
+  1 beaten. The gate gives **481 ok / 671 repaired / 1 beaten, with 0 play-drift / board-diverged / enum-gap /
+  shuffle-dead / contract-fail, rc 0. No reference stops replaying.** 9 references changed:
+  * Fungus `claude_s3_gi2`: repaired -> **ok** (the recorded index now matches without repair).
+  * Fungus `claude_s7_gi6`: still repaired, with 4 stale indices repaired instead of 3.
+  * Accomplished_Alchemist `s6_gi5`, Bruna `s18_gi17`, Eldrazi_Displacer_Flicker `s13_gi12` / `s16_gi15` /
+    `s19_gi18`, Fungus `candidate-b-2026-09/s8_gi7`, NivMizzetCombo `s1_gi0`: still repaired with the same outcome,
+    with a different repaired-to menu index.
+  **Explanation, confirmed per reference:** all 9 lack `opponent_land_model`, so `viewer_protocol_check.py` replays
+  them with `--legacy-passive-opponent-lands`. `SetupGame` (`GoldFishRunner.cpp`, "LEGACY BOARD") then gives the opponent
+  three inert lands, all numbered #0 unless the deck holds a land-targeting card (Tide Shaper, Spreading Seas, Sink
+  into Stupor, Expropriate, Tidal Warrior, Rishadan Dockhand get 600000+i). None of the 9 references or their decks
+  (Accomplished Alchemist, Bruna, Eldrazi Displacer Flicker, Fungus incl. archived lists, NivMizzetCombo) holds one.
+  So every one of the 9 boards has three opponent permanents sharing #0 from the first turn. The old gate refused
+  every line there (`duplicate-numbers`). By construction, the new `NumbersUnique` differs from the old one ONLY on
+  such boards (old true implies new true; new true and old false means the duplicate is among non-active
+  permanents). The line payer, inert there before, now prices their payments, and that reorders the
+  enumerated plan menus. Confirmed by replaying the 9 with `MTG_LINE_PAYER=0` on both binaries: identical verdicts and
+  details (`vpc9.off.{new,gate}.lines`). Every move goes through the line payer. Diff: `vpc.gate.diff`.
+* **Full stated-rest measurement (`full4`)**, compared with `full3` turn by turn:
+  * **Boars `s8_gi7` T3: strand -> same**. The Druid stays untapped and attacks.
+  * **Unpredictable Cyclone `s8_gi7` T4: strand -> same**. Both cycles stay payable, and the replay wins on T5 as H.
+  * **0 turns worse.** P -> PR: same -> same 3,895, **strand -> same 5**, strand -> strand 2 (Prevent_Damage and
+    Stompy, the non-payment verdicts), resource / cost / better unchanged 10.
+  * Turn by turn against full3: **the P arm is unchanged on all 3,912 turns**, and the PR arm changed on 3 turns: the
+    two fixes and Boars `s8_gi7` T4. That turn is same -> same and now pays with Birds #3 instead of #2 (H: [2, 20, 47],
+    PR: [3, 20, 47]) with the same result. Its rest (Birds, Druid, Raggadragga attack) is now live on that legacy
+    board. So 5 of the 3,860 identically paid turns now pay differently mid-turn with the same result (4 in full3),
+    and 4 turns P paid unlike H now pay as H (2 in full3: the two fixes added).
+  * **Ritual attribution:** 10 turns state a fixed ritual in their rest (Dragonstorm x7, Unpredictable Cyclone x2,
+    Zombies' Culling the Weak, Worldfire's Irencrag Feat). All 10 are same -> same, paid as H, and **none moved** from
+    full3. No measured move is ritual-driven. The ritual change is exercised by its unit test (Swamp, Swamp, Mountain;
+    Bonesplitter, then Dark Ritual and {B}{B}{B}{B}: the demand pays with the Mountain).
+  * Raw data: `build/scratch/stated-rest/full4.jsonl`, `compare4.txt`, `compare4.json` (and `compare3.json`).
+
 ## Tests
 
 | Check | Result |
@@ -191,6 +256,10 @@ Raw data: `build/scratch/stated-rest/full3.jsonl` / `compare3.txt` (final), `ful
 | Viewer decision-types / deck-beta / reference-safety / modal-escape | PASS |
 | Reference replay check (`viewer_protocol_check.py --strict`, all 1,155 references) | b810c6ad9 and this branch give **identical per-reference verdicts and details**: 480 ok, 672 repaired, 1 beaten, rc 0. This is the explicit empty-rest test: no reference states a rest, and viewer play is unchanged |
 | Autonomous byte identity (6 decks x 100 games, pooled, `MTG_PGO=0`, vs b810c6ad9) | **identical digests** for Angels, Mirrorwing Dragon, Boars, Wellwisher Elves, Maze's End, Unpredictable Cyclone (`build/scratch/stated-rest/ident.*.dig`) |
+| **Round 2:** scenarios (`test/scenarios.sh`, worktree binary = `mtg.gate`) | **797 passed, 0 failed** (`build/scratch/stated-rest/scen2.log`) |
+| **Round 2:** full `mtg-test`, rebuilt from 677813300's source (probe case removed) | **5,422 of 5,422 test cases, 3,894,294 assertions, 0 failed** (`unit_all2.log`); `Stated rest*` 5/5 |
+| **Round 2:** viewer Plan-ahead click test (`node test/viewer_client_check.js --only-plan-ahead`) | **PASSED** |
+| **Round 2:** reference replay check / autonomous identity on the gate binary | see "Round 2, Evidence" above: no reference stops replaying; 8 x 100 digests identical |
 | Unit tests (`mtg-test`, built from this branch) | `Stated rest*` + line payer: **12/12 cases, 1,349 assertions**. Full suite: 5,419 of 5,420 pass; the one failure was the first draft of my own test, whose assumption I corrected (see below) |
 
 The unit test that was corrected: a rest too big for the board (the Druid AND both Birds attack) is honoured in order
@@ -199,17 +268,18 @@ dropped wholesale, as my first draft assumed.
 
 ## Known gaps (inputs for step 3)
 
-1. **Effects of rest items are not modelled.** Mana that a rest step makes (a ritual, a Treasure, a fetched land other
-   than through a stated `land` item) is not counted, which is pessimistic. Maze's End passed without them (the Gates
+1. **Effects of rest items are only partly modelled.** Round 2 counts a fixed-burst ritual's float (Rite of Flame's
+   graveyard bonus is undercounted). Mana that other rest steps make (a Treasure, a fetched land other than through a
+   stated `land` item) is not counted, which is pessimistic. Maze's End passed without them (the Gates
    its activations fetch are not modelled; the land drop's entry under Gond Gate is). A Seething Song in the rest is priced as a cost with no yield.
 2. **"Untapped by something in the rest" is not modelled.** An attacker is required to be untapped at its record. An
    untap effect between (a Vitalize, a blink) does not count.
 3. **The demand fires on casts only.** An activation paid within the committing segment is not checked against the rest.
-4. **Legacy references with duplicate opponent card numbers**: the line payer is inert there (Boars, Cyclone above).
+4. ~~Legacy references with duplicate opponent card numbers~~: **fixed in round 2** (the gate; Boars and Cyclone now pay).
 5. **By-name items are approximate.** With two copies, the first untapped one is taken. The viewer sends numbers for
    anything on the battlefield, so this affects the measurement more than play.
-6. **The viewer picker has no DOM test of its own.** The client check loads the page and plays games, but does not
-   click "Plan ahead". The token building it relies on is covered by `checkStatedRest`.
+6. ~~The viewer picker has no DOM test of its own~~: **round 2** added `testPlanAhead` (clicks through the picker and
+   commits; the engine accepts the token).
 
 ## What is left for step 3 (case 3: search-informed demands)
 
@@ -226,7 +296,26 @@ the mana system searches, but that the search informs the mana system."*
 * Gaps 1-3 above are the obvious engine work if search-produced rests turn out to contain rituals, untaps or
   activations.
 
+### Step-3 prerequisites (round 2 assessment)
+
+| Prerequisite | State | What it needs |
+|---|---|---|
+| Ritual mana in the rest | **DONE** for fixed bursts at no splice | Rite of Flame's graveyard bonus is undercounted (the walk moves no cards: the least it adds). The walk does not empty a float at a phase boundary (an `atk` item), as before for any float |
+| Treasures in the rest | **NOT small** | A `rest=tok///Treasure Token` enters the walk, but a probe showed `TapForCostDirect` does not pay `{1}{G}` from Mountain + an untapped Treasure Token (token, entered this turn) on a bare test board, although `TreasurePaySourceEnabled` is on by default. Find why the pay-sac route refuses it there (a scope or permission the walk lacks; `IsPaySacSource`) before the viewer offers a Treasure entry. Fetched Gates (Maze's End) need a library choice: not exact |
+| "Untapped by something in the rest" | **NOT done** | Card-effect untaps need targets or choices. Exact route: an explicit stated item (e.g. `rest=untap/<num>//<name>`) that untaps that permanent on the walk board with no payment. The delta model already carries an untap between records as native world. Needs a viewer picker entry; the search would state it in step 3 |
+| Activations paid inside the committing segment | **NOT done** (medium) | Only casts are records (`CastPre` sites: TurnSolver ~13688, ~15520, ~89461, and the stated walk). Instrument the apply's activation payment sites with CastPre/CastPost (with `tap_first` for their `{T}`), and let `LineSeqAtLastCast` treat a later activation as a later step so the demand runs at the segment's last PAYMENT |
+| Legacy duplicate opponent numbers | **DONE** (round 2 gate) | -- |
+
 ## Commits (branch `wip/stated-rest-20261225`, pushed; not landed)
+
+Round 2:
+
+* `d9d73ea64` / `e3b52c0ab` round 2 handoff and gate results
+* `677813300` Viewer client check: click-through test of the Plan ahead picker (/api/plan-cards routed in-process)
+* `238cb784a` Line payer: duplicate card numbers refused only where the payer can touch them; stated rest counts a fixed ritual's float
+* `3fbff9650` Stated-rest report: confirming full re-run (full3), 0 turns worse
+
+Round 1:
 
 * `ba4cf9ca8` measure_rest: a sac-outlet step is not restated as act= (it dropped a Fungus commit in arm PR)
 * `6e3c83077` Stated rest: unit tests; a permanent an earlier item taps is not taken twice by name
