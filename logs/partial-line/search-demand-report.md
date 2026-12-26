@@ -9,7 +9,7 @@ the rungs stand down under the NC guard too), `MTG_SEARCH_DEMAND_TRACE` (census 
 | Check | Games | Result |
 |---|---|---|
 | Non-NC autonomous play, 12 decks x 40 games (Angels, Boars, Elves, Five Colour, Fungus, Goblins, Maze's End, Mirrorwing, Niv, Snow, Cyclone, Wellwisher), seed 7310001, head `5066130b0` vs prototype | 480 | **12/12 job digests identical** |
-| NC play (`MTG_NC_SEARCH=1`) flag off, bruna / elves / selesnya_lifegain / stompy_surprise x 8, seed 7320001, head vs prototype | 32 | **4/4 identical** (p1); re-checked on p2 inside the A/B batch (below) |
+| NC play (`MTG_NC_SEARCH=1`) flag off, bruna / elves / selesnya_lifegain / stompy_surprise x 8, seed 7320001, head vs prototype | 32 | **4/4 identical** (p1); **4/4 identical on p2** too (inside the A/B batch) |
 
 Non-NC autonomous play cannot reach the code: the collection is inside `ReshuffleAvgChoosePlan` (NC only) and the
 viewer path needs a `rest=search` token.
@@ -49,22 +49,22 @@ One pooled batch (`build/scratch/search-demand/ab1.*`, prototype p2 `86aabb5b5`,
 Stompy Surprise, Five Colour, Green Stompy, Galadriel) plus the decks whose pilot continuations held known items or
 NC strands (Merfolk, Storage Lands, Treasure Hunt, Goblins, Dragons, Boars, Critter Lifegain, Fungus, Kithkin,
 Spirits, Treefolk). Arms: `base` (rungs kept, no demand), `d` (demand), `r` (rungs retired under the guard), `rd`
-(both: the proposal). Status at the time of writing: 4,020 of 4,032 games done; the last 12 (Green Stompy gi15 and
-Treefolk gi6/gi31, in all four arms) are a long NC tail. Paired by (deck, game index), loss-penalized win turn:
+(both: the proposal). FINAL (all 4,032 games). Paired by (deck, game index), loss-penalized win turn:
 
 | Arm vs base | Paired games | Faster | Slower | Net turns | Decks whose digest moved |
 |---|---|---|---|---|---|
-| d (demand, rungs kept) | 997 | 0 | 0 | 0 | **none** (all 20 byte-identical) |
-| r (rungs retired, no demand) | 997 | 0 | 0 | 0 | Elves, Galadriel, Mirrorwing, Treasure Hunt |
-| rd (rungs retired + demand) | 997 | 0 | 0 | 0 | Elves, Galadriel, Mirrorwing, Treasure Hunt |
+| d (demand, rungs kept) | 1,000 | 0 | 0 | 0 | **none** (all 20 byte-identical) |
+| r (rungs retired, no demand) | 1,000 | 0 | 0 | 0 | Elves, Galadriel, Mirrorwing, Treasure Hunt |
+| rd (rungs retired + demand) | 1,000 | 0 | 0 | 0 | Elves, Galadriel, Mirrorwing, Treasure Hunt |
 
 * **(a) No deck faster or slower in any arm; net 0.** No slower game, so there is no d8 b0 / NC slower-game check to
-  run. (Finish: the last 12 games; re-run `arms_compare.py build/scratch/search-demand/ab1` when `ab1.DONE` exists.)
+  run.
 * **(b) Retiring the rungs under NC costs nothing measurable here**: 4 decks' play moves (payments differ), but not
-  one game's win turn changes in 997, with or without the demand. The demand itself changes no game in 1,000 (the
+  one game's win turn changes in 1,000, with or without the demand. The demand itself changes no game in 1,000 (the
   census says why: it binds items in under 1% of NC decisions).
 * NC flag-off identity on p2: the `identnc` jobs (bruna / elves / selesnya_lifegain / stompy_surprise x 8, seed 7320001)
-  ride in the same batch; compare their digests with `identnc.head.dig` once the batch finishes (p1 was identical).
+  ride in the same batch: **4/4 identical** to head.
+* CPU vs base (final): d -0.36% (noise; digests identical), r -2.37%, rd -2.83%.
 
 ## (c) Viewer strands with the search-stated rest and no human rest
 
