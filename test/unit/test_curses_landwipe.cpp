@@ -155,7 +155,8 @@ TEST_CASE("Jokulhaups: every artifact, creature and land on both sides is destro
     LwPut(s, "Swamp", 102, 0, /*tapped=*/true);
     const int sprawl = LwPut(s, "Utopia Sprawl", 103);
     s.battlefield[static_cast<std::size_t>(sprawl)].aura_attached_to = forest;
-    LwPut(s, "Birds of Paradise", 104);
+    const int birds = LwPut(s, "Birds of Paradise", 104);
+    s.battlefield[static_cast<std::size_t>(birds)].entered_this_turn = true;   // summoning-sick: cannot tap, no float
     LwPut(s, "Mountain", opponentdeck::kNumberBase + 0, 1);
     LwPut(s, "Mountain", opponentdeck::kNumberBase + 1, 1);
     LwPutBear(s, GameState::kFirstOppSpawnNumber, 1);       // a spawn body
@@ -163,13 +164,44 @@ TEST_CASE("Jokulhaups: every artifact, creature and land on both sides is destro
     ResolveDestroyAllArtifactsCreaturesLands(s, 0, LwDef("Jokulhaups"));
     CHECK(s.battlefield.empty());
     CHECK(s.floating_mana.red == before.red + 1);
-    CHECK(s.floating_mana.Total() == before.Total() + 1);   // only the untapped Mountain floated
+    CHECK(s.floating_mana.Total() == before.Total() + 1);   // only the untapped Mountain floated (Birds is sick)
     CHECK(LwCount(s.players[0].graveyard, "Utopia Sprawl") == 1);   // CR 704.5m
     CHECK(LwCount(s.players[0].graveyard, "Birds of Paradise") == 1);
     CHECK(LwCount(s.players[0].graveyard, "Forest") == 1);
     CHECK(LwCount(s.players[0].graveyard, "Mountain") == 1);
     CHECK(LwCount(s.players[1].graveyard, "Mountain") == 2);
     CHECK(LwCount(s.players[1].graveyard, "Test Bear") == 0);   // a token ceases to exist
+}
+
+// USER 2026-12-26 (Q11): "We should float mana for our line for sure." An untapped mana creature that can tap (Birds of
+// Paradise, not summoning-sick) floats its mana with the wipe on the stack, exactly as the doomed lands do -- the mana
+// solver's colour rule, no branch (a five-colour Birds floats one WILD unit). A tapped or sick Birds does not.
+TEST_CASE("Jokulhaups: an untapped, non-sick Birds floats its mana before it is destroyed; a tapped / sick one does not")
+{
+    GameState s = LwBase();
+    LwPut(s, "Mountain", 100, 0, /*tapped=*/true);
+    LwPut(s, "Birds of Paradise", 101);                          // untapped, been here: floats
+    LwPut(s, "Birds of Paradise", 102, 0, /*tapped=*/true);      // already used
+    const int sick = LwPut(s, "Birds of Paradise", 103);
+    s.battlefield[static_cast<std::size_t>(sick)].entered_this_turn = true;
+    const ManaPool before = s.floating_mana;
+    ResolveDestroyAllArtifactsCreaturesLands(s, 0, LwDef("Jokulhaups"));
+    CHECK(s.battlefield.empty());
+    CHECK(s.floating_mana.Total() == before.Total() + 1);
+    CHECK(s.floating_mana.wild == before.wild + 1);
+    CHECK(LwCount(s.players[0].graveyard, "Birds of Paradise") == 3);
+}
+
+TEST_CASE("Wildfire: an untapped Birds the 4 damage kills floats first; the float survives the resolution")
+{
+    GameState s = LwBase();
+    for (int k = 0; k < 6; ++k) { LwPut(s, "Mountain", 100 + k, 0, /*tapped=*/true); }   // every victim tapped
+    LwPut(s, "Birds of Paradise", 110);
+    const ManaPool before = s.floating_mana;
+    ResolveEachPlayerSacrificesLands(s, 0, LwDef("Wildfire"), -1);
+    CHECK(LwByNum(s, 110) == nullptr);                       // dead to the 4 damage...
+    CHECK(s.floating_mana.Total() == before.Total() + 1);    // ...after tapping for its mana
+    CHECK(s.floating_mana.wild == before.wild + 1);
 }
 
 TEST_CASE("Jokulhaups: an untapped Sprawl host floats both its mana; an indestructible creature survives")
@@ -828,4 +860,54 @@ TEST_CASE("Curses provider (W5): the gate holds at the CollectActions choke poin
     CHECK_FALSE(offers(s));
     LwCurse(s, "Curse of Misfortunes", 300, 1);
     CHECK(offers(s));
+}
+
+// The fixture the USER's ruling asks for: lands + Birds, Jokulhaups then Lightning Bolt in ONE plan, applied through
+// the rollout world's real plan apply. Six Mountains and a Birds are seven mana: Jokulhaups takes six, and the Bolt is
+// paid from what the wipe floated -- whichever source the payer left untapped (a land or the Birds) floats.
+TEST_CASE("Jokulhaups then Bolt in one plan: the Bolt is paid from the pre-wipe float (lands AND Birds)")
+{
+    for (int sick_birds = 0; sick_birds <= 1; ++sick_birds)
+    {
+        GameState s = LwBase();
+        s.m_provider = &LwProv();
+        s.deck_has_player_curses = true;
+        for (int k = 0; k < 6; ++k) { LwPut(s, "Mountain", 100 + k); }
+        const int birds = LwPut(s, "Birds of Paradise", 110);
+        if (sick_birds) { s.battlefield[static_cast<std::size_t>(birds)].entered_this_turn = true; }
+        LwCurse(s, "Curse of Thirst", 300, 1);                   // the W5 gate: a damage Curse is working
+        LwPut(s, "Mountain", opponentdeck::kNumberBase + 0, 1);
+        s.players[0].hand.push_back(LwCard("Jokulhaups", 400));
+        s.players[0].hand.push_back(LwCard("Lightning Bolt", 401));
+        for (int k = 0; k < 10; ++k) { s.players[0].library.push_back(LwCard("Forest", 900 + k)); }
+        const std::vector<Action> acts = TurnSolver::CollectActionsForTest(s, true);
+        TurnSolver::Plan plan;
+        plan.land_decided = true;
+        for (const char* want : { "Jokulhaups", "Lightning Bolt" })
+        {
+            for (const Action& a : acts)
+            {
+                if (a.kind != Action::Kind::CastFromHand || a.card_name.str() != want) { continue; }
+                if (std::string(want) == "Lightning Bolt")
+                {
+                    FixedBurnPin pin;
+                    if (!DecodeFixedBurnPin(a.tutor_target.str(), pin) || pin.first != 0 || pin.second != -2) { continue; }
+                }
+                plan.actions.push_back(a);
+                break;
+            }
+        }
+        REQUIRE(plan.actions.size() == 2);
+        TurnSolver::ApplyPlanWithRecordsForTest(s, plan, true);
+        CHECK(LwCount(s.players[0].graveyard, "Jokulhaups") == 1);
+        if (!sick_birds)
+        {
+            CHECK(s.players[1].life == 17);                       // the Bolt resolved off the float
+            CHECK(LwCount(s.players[0].graveyard, "Lightning Bolt") == 1);
+        }
+        else
+        {
+            CHECK(s.players[1].life == 20);                       // six mana only: nothing left for the Bolt
+        }
+    }
 }

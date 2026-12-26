@@ -6102,6 +6102,12 @@ public:
     virtual bool CurseTutorFoldProven(const GameState&, const std::vector<std::string>&) const { return false; }
     virtual bool CurseTutorPlayoutDeclines(const GameState&, int controller, int player) const
     { return player == controller; }
+    // CurseTutorPrunesDecline -- a USER-ruled provider PRUNE of the searched "you may" decline: when true and the
+    // trigger's menu is non-empty, the search (the Emeria-pin boundary fan: UpkeepReanimatePickProbe::may) is not offered
+    // the decline digit, and -- under the same-upkeep order fold -- a trigger's menu keeps only the names that leave a
+    // name for each later trigger on that player (so "fetch the last name, then nothing" cannot stand in for a decline).
+    // Never consulted in human play (every name and the decline are asked there). Base: false (decline searched).
+    virtual bool CurseTutorPrunesDecline(const GameState&, int /*controller*/, int /*player*/) const { return false; }
     // FoldsBurnHeadsByDamageMultiplier -- 2HG with Curse of Bloodletting (FixedBurnCandidates): keep only the face pin
     // of the opposing head with the higher damage multiplier (head 1 on a tie). A provider FOLD; the override must
     // prove it. Base: false (both heads searched). Never consulted in human play or under MTG_UNPRUNED, and applied only

@@ -27,6 +27,7 @@
 #include "mtg_test_seam.h"
 
 #include <algorithm>
+#include <map>
 #include <set>
 #include <string>
 #include <vector>
@@ -418,25 +419,20 @@ TEST_CASE("CursesProvider: routing, Curse cast-order tier, greedy value")
     CHECK(std::string(DetectDecisionProvider(DeckLoader::LoadFromFile(
               ResolveHeuristicDefaultsPath("decks/Curses/Curses.cod"))).Name()) == "Curses");
     GameState s = Base();
-    CHECK(Prov().CastOrderRank(s, CD("Curse of Thirst")) == 17);
-    CHECK(Prov().CastOrderRank(s, CD("Curse of Thirst")) < Prov().CastOrderRank(s, CD("Lightning Bolt")));
-    // ONE order with the land wipes (PROVISIONAL): Curses < Bolt / Tutor / Brainspoil / Deluge < Jokulhaups < Reach
-    // < Wildfire < Birds; Utopia Sprawl joins the wipe tier (45) only while a land wipe is in hand.
-    const int bolt = Prov().CastOrderRank(s, CD("Lightning Bolt"));
-    for (const char* n : { "Diabolic Tutor", "Brainspoil", "Toxic Deluge" })
-    { CHECK(Prov().CastOrderRank(s, CD(n)) < 40); }
-    CHECK(bolt < Prov().CastOrderRank(s, CD("Jokulhaups")));
-    CHECK(Prov().CastOrderRank(s, CD("Jokulhaups")) == 40);
-    CHECK(Prov().CastOrderRank(s, CD("Kodama's Reach")) == 45);
-    CHECK(Prov().CastOrderRank(s, CD("Wildfire")) == 50);
-    CHECK(Prov().CastOrderRank(s, CD("Birds of Paradise")) == 55);
-    CHECK(Prov().CastOrderRank(s, CD("Utopia Sprawl")) == Gen().CastOrderRank(s, CD("Utopia Sprawl")));
-    CHECK(Prov().CastOrderRank(s, CD("Utopia Sprawl")) < 17);   // no wipe in hand: Generic's ramp tier, fixes first
-    {
+    // THE USER'S FULL ORDER (2026-12-26): Jokulhaups, [land drop: searched], Utopia Sprawl, then the rest, one rank each.
+    const std::vector<std::pair<const char*, int>> want = {
+        { "Jokulhaups", 1 }, { "Utopia Sprawl", 2 }, { "Diabolic Tutor", 3 },
+        { "Curse of Bloodletting", 10 }, { "Curse of Thirst", 11 }, { "Curse of the Pierced Heart", 12 },
+        { "Curse of Death's Hold", 13 }, { "Curse of Misfortunes", 14 }, { "Lightning Bolt", 20 },
+        { "Brainspoil", 21 }, { "Toxic Deluge", 22 }, { "Kodama's Reach", 45 }, { "Wildfire", 50 },
+        { "Birds of Paradise", 55 } };
+    for (const auto& w : want) { CHECK_MESSAGE(Prov().CastOrderRank(s, CD(w.first)) == w.second, w.first); }
+    {   // Sprawl's rank no longer depends on a wipe in hand (it stays right after Jokulhaups always).
         GameState h = s; h.players[0].hand.push_back(CC("Wildfire", 300));
-        CHECK(Prov().CastOrderRank(h, CD("Utopia Sprawl")) == 45);
+        CHECK(Prov().CastOrderRank(h, CD("Utopia Sprawl")) == 2);
     }
-    CHECK(std::string(Prov().CastOrderTierName(40)).find("JOKULHAUPS") == 0);
+    CHECK(Prov().CastOrderTotalByName());
+    CHECK(std::string(Prov().CastOrderTierName(1)).find("JOKULHAUPS") == 0);
     int v = 0;
     REQUIRE(Prov().ArchetypeCardValue(s, CD("Curse of Thirst"), 100, v));
     CHECK(v == 100);                                   // a lone Thirst deals 1 at the next upkeep
@@ -446,6 +442,33 @@ TEST_CASE("CursesProvider: routing, Curse cast-order tier, greedy value")
     s.battlefield.push_back(Spawn(9001, 1, 1));
     REQUIRE(Prov().ArchetypeCardValue(s, CD("Curse of Death's Hold"), 100, v));
     CHECK(v == 100 + 50);                              // Thirst +1, one spawn killed
+}
+
+// USER 2026-12-26: "we should make the order full with one item per line. I don't like unlisted orders because they act
+// different based on hand order." Every NONLAND card of the shipped decklist has its OWN explicit rank: distinct, and
+// one of CursesProvider's listed tiers (never a Generic / fallback rank, whose ties would fall back to hand order).
+TEST_CASE("CursesProvider: every nonland card of the decklist has a distinct explicit cast-order rank")
+{
+    CD("Curse of Thirst");
+    const Decklist deck = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Curses/Curses.cod"));
+    const GameState s = Base();
+    std::map<int, std::string> by_rank;
+    std::set<std::string> seen;
+    for (const Card& c : deck.mainboard)
+    {
+        const CardDefinition& d = CD(c.m_name.str().c_str());
+        if (d.card.IsLand() || !seen.insert(c.m_name.str()).second) { continue; }
+        const int r = Prov().CastOrderRank(s, d);
+        CHECK_MESSAGE((r != 17 && r != 40), c.m_name.str());   // the outside-the-list fallbacks
+        const char* tier = Prov().CastOrderTierName(r);
+        CHECK_MESSAGE(tier != nullptr, c.m_name.str());
+        const auto ins = by_rank.emplace(r, c.m_name.str());
+        const std::string msg = c.m_name.str() + " shares rank " + std::to_string(r) + " with " + ins.first->second;
+        CHECK_MESSAGE(ins.second, msg);
+    }
+    // The MAIN zone only (the .cod loader puts <zone name="side"> into deck.sideboard, never the library).
+    CHECK(deck.mainboard.size() == 60);
+    CHECK(by_rank.size() == seen.size());   // every distinct nonland card its own rank
 }
 
 TEST_CASE("CursesProvider: Toxic Deluge opted in, offered only while an opponent creature exists")
@@ -699,15 +722,56 @@ TEST_CASE("Misfortunes in the rollout: the upkeep pin is consumed at our next up
     CHECK(CursesOn(s, 1) == std::vector<std::string>{ "Curse of Death's Hold", "Curse of Misfortunes" });
 }
 
-TEST_CASE("Misfortunes boundary fan: one crossing per legal name + decline, the provider's front first; covered = none")
+// USER 2026-12-26: "I don't think declining is worth it for Curse of Misfortunes as long as we have a curse to add."
+// CursesProvider::CurseTutorPrunesDecline (MTG_CURSES_PRUNE): with an addable Curse the decline digit is not searched.
+TEST_CASE("Misfortunes boundary fan: one crossing per legal name, the provider's front first, NO decline; covered = none")
 {
     const GameState board = MisBoard(1);
+    CHECK(Prov().CurseTutorPrunesDecline(board, 0, 1));
+    CHECK_FALSE(Prov().CurseTutorPrunesDecline(board, 0, 0));   // onto us: the decline stays
+    CHECK_FALSE(Gen().CurseTutorPrunesDecline(board, 0, 1));    // base: decline searched
     const auto pins = TurnSolver::UpkeepPickBoundaryPinsForTest(board);
-    REQUIRE(pins.size() == 5);   // 4 names + decline
+    REQUIRE(pins.size() == 4);   // 4 names, the decline pruned
     CHECK((pins.front() & kUpkeepReanimatePinMask) == 0);
-    CHECK((pins.back() & kUpkeepReanimatePinMask) == kUpkeepReanimateDecline);
+    for (int p : pins) { CHECK((p & kUpkeepReanimatePinMask) != kUpkeepReanimateDecline); }
     GameState covered = board; covered.scripted_upkeep_gy_reanimate = 1;
     CHECK(TurnSolver::UpkeepPickBoundaryPinsForTest(covered) == std::vector<int>{ -1 });
+}
+
+TEST_CASE("Misfortunes decline prune: nothing addable -> nothing to decide; under the order fold no pick strands a later trigger")
+{
+    // Nothing addable (the library's only Curse is the attached name): no digit, the trigger does nothing.
+    GameState none = Base();
+    none.players[0].library.push_back(CC("Curse of Misfortunes", 40));
+    none.battlefield.push_back(Curse("Curse of Misfortunes", 10, 1));
+    CHECK(TurnSolver::UpkeepPickBoundaryPinsForTest(none).size() == 1);
+    GameState n2 = none;
+    PerformUpkeepCurseTutor(n2, SnapshotUpkeepCurseTutor(n2), -1, 0);
+    CHECK(CursesOn(n2, 1) == std::vector<std::string>{ "Curse of Misfortunes" });
+    // Two triggers on one player, four legal names: every crossing fetches TWO distinct names (C(4,2) = 6), never one --
+    // "fetch the last name, then nothing" (a decline in disguise under the fold) is not offered either.
+    const GameState two = MisBoard(2);
+    const auto pins = TurnSolver::UpkeepPickBoundaryPinsForTest(two);
+    CHECK(pins.size() == 6);
+    std::set<std::vector<std::string>> outcomes;
+    for (int p : pins)
+    {
+        GameState g = two;
+        PerformUpkeepCurseTutor(g, SnapshotUpkeepCurseTutor(g), p, 0);
+        const auto on = CursesOn(g, 1);
+        CHECK(on.size() == 4);   // two Misfortunes + two fetched
+        outcomes.insert(on);
+    }
+    CHECK(outcomes.size() == 6);
+    // One addable name, two triggers: the first fetches it, the second has nothing left (no decline needed).
+    GameState one = Base();
+    one.players[0].library.push_back(CC("Curse of Thirst", 40));
+    one.battlefield.push_back(Curse("Curse of Misfortunes", 10, 1));
+    one.battlefield.push_back(Curse("Curse of Misfortunes", 11, 1));
+    const auto p1 = TurnSolver::UpkeepPickBoundaryPinsForTest(one);
+    REQUIRE(p1.size() == 1);
+    PerformUpkeepCurseTutor(one, SnapshotUpkeepCurseTutor(one), p1.front(), 0);
+    CHECK(CursesOn(one, 1).size() == 3);
 }
 
 // 2d review finding 3 (NO-GREEDY): the 4th simultaneous Misfortunes trigger is searched, not collapsed to the playout's
@@ -741,7 +805,7 @@ TEST_CASE("Misfortunes: a 4th simultaneous trigger is searched (int32 pin, 7 ord
     { if (p >= 0) { ord3.insert((p >> sh3) & kUpkeepReanimatePinMask); } }
     CHECK(ord3.count(0) == 1);
     CHECK(ord3.count(1) == 1);
-    CHECK(ord3.count(kUpkeepReanimateDecline) == 1);
+    CHECK(ord3.count(kUpkeepReanimateDecline) == 0);   // the USER's decline prune (2026-12-26): a name is addable
     static_assert(sizeof(GameState::scripted_upkeep_gy_reanimate) == 4);
     static_assert(sizeof(TurnSolver::Plan::upkeep_gy_reanimate_choice) == 4);
 }
@@ -888,5 +952,55 @@ TEST_CASE("Bloodletting: Curses search Bolt's target; the cast-order tier puts t
     CHECK_FALSE(Prov().PrunesPassiveBurnTargets());
     GameState s = Base();
     CHECK(Prov().CastOrderRank(s, CD("Curse of Bloodletting")) < Prov().CastOrderRank(s, CD("Lightning Bolt")));
-    CHECK(Prov().CastOrderRank(s, CD("Curse of Misfortunes")) == 17);
+    CHECK(Prov().CastOrderRank(s, CD("Curse of Misfortunes")) == 14);
+    // SelectionLethalThreshold's soundness premise: Bloodletting precedes every damage spell of the list.
+    for (const char* dmg : { "Lightning Bolt", "Wildfire" })
+    { CHECK(Prov().CastOrderRank(s, CD("Curse of Bloodletting")) < Prov().CastOrderRank(s, CD(dmg))); }
+}
+
+// USER 2026-12-26: "I agree that we should make sure to count bolt as 6 if we can land a Bloodletting." The this-turn
+// lethal projection credits a Bloodletting the SAME plan casts at an opposing head (TurnSolver SelectionLethalThreshold).
+TEST_CASE("Bloodletting in the plan: the lethal projection counts a same-plan Bolt as 6")
+{
+    GameState s = Base();
+    s.players[1].life = 6;
+    for (int k = 0; k < 6; ++k) { CP(s, "Mountain", 100 + k); }
+    s.players[0].hand.push_back(CC("Curse of Bloodletting", 200));
+    s.players[0].hand.push_back(CC("Lightning Bolt", 201));
+    const std::vector<Action> acts = TurnSolver::CollectActionsForTest(s, true);
+    int bl = -1, bl_self = -1, bolt = -1;
+    for (int i = 0; i < static_cast<int>(acts.size()); ++i)
+    {
+        const Action& a = acts[static_cast<std::size_t>(i)];
+        if (a.kind != Action::Kind::CastFromHand) { continue; }
+        if (a.card_name.str() == "Curse of Bloodletting") { (a.player_target == 1 ? bl : bl_self) = i; }
+        if (a.card_name.str() == "Lightning Bolt" && bolt < 0) { bolt = i; }
+    }
+    REQUIRE(bl >= 0);
+    REQUIRE(bolt >= 0);
+    CHECK(dmgscale::LethalThreshold(s, 1) == 6);                                    // the board alone: no doubling
+    CHECK(TurnSolver::SelectionLethalThresholdForTest(s, acts, { bolt }) == 6);
+    CHECK(TurnSolver::SelectionLethalThresholdForTest(s, acts, { bl, bolt }) == 3);   // Bolt's 3 now kills
+    // A Bloodletting already on the opponent and a second one cast: x4.
+    GameState t = s; t.players[1].life = 12;
+    t.battlefield.push_back(Curse("Curse of Bloodletting", 70, 1));
+    CHECK(dmgscale::LethalThreshold(t, 1) == 6);
+    CHECK(TurnSolver::SelectionLethalThresholdForTest(t, acts, { bl, bolt }) == 3);
+    // Deck gate: no player Curses -> the board threshold unchanged.
+    GameState u = s; u.deck_has_player_curses = false;
+    CHECK(TurnSolver::SelectionLethalThresholdForTest(u, acts, { bl, bolt }) == 6);
+    // The plan-level projection: "Bloodletting, then Bolt" at 6 life is ranked a win this turn.
+    bool found = false;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true))
+    {
+        bool has_bl = false, has_bolt = false;
+        for (const Action& a : p.actions)
+        {
+            if (a.kind != Action::Kind::CastFromHand) { continue; }
+            if (a.card_name.str() == "Curse of Bloodletting" && a.player_target == 1) { has_bl = true; }
+            if (a.card_name.str() == "Lightning Bolt") { has_bolt = true; }
+        }
+        if (has_bl && has_bolt && p.wins_this_turn) { found = true; }
+    }
+    CHECK(found);
 }

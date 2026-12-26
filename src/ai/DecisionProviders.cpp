@@ -85866,8 +85866,10 @@ std::vector<int> CursesWipeSacrificeRanking(const GameState& s, int controller, 
     return base;
 }
 
-// (W4) CAST ORDER AROUND THE LAND WIPES -- PROVISIONAL, USER-OWNED (orchestrator decision 4, 2026-12-24; the USER owns
-// Curses' cast order and has not ruled). For CursesProvider::CastOrderRank: returns true and sets `rank` for a land wipe
+// (W4) CAST ORDER AROUND THE LAND WIPES -- since the USER's order (2026-12-26) the FALLBACK for a card OUTSIDE the list
+// only: every listed card has its own rank in CursesListCastRank (Jokulhaups 1, ahead of everything, by the USER's
+// ruling). The proofs below still justify Reach 45 < Wildfire 50 < Birds 55 there. Historical contract (2026-12-24):
+// for CursesProvider::CastOrderRank: returns true and sets `rank` for a land wipe
 // or a permanent mana producer; false leaves the card to CursesProvider's own rank, which must stay BELOW 40 for every
 // card the wipes are order-neutral against (the Curses -- they enchant a PLAYER and survive -- Lightning Bolt, Diabolic
 // Tutor, Brainspoil, Toxic Deluge: none leaves a permanent the wipes remove, and damage / -X/-X marked this turn stack
@@ -90398,31 +90400,58 @@ bool CursesProvider::ArchetypeCardValue(const GameState& s, const CardDefinition
     return true;
 }
 
-// ONE PROVISIONAL, USER-OWNED cast order (orchestrator decision 4; the USER has not ruled on Curses' order):
-//   17 every Curse            -- before damage spells: a Bloodletting cast this main doubles this main's Bolt.
-//   20 Bolt, Diabolic Tutor, Brainspoil, Toxic Deluge (Generic's noncreature tier) -- order-neutral vs the wipes.
-//   40 Jokulhaups, 45 Kodama's Reach / Utopia Sprawl, 50 Wildfire, 55 Birds -- CursesWipeCastOrderRank's proofs
-//      (wipes before the PERMANENT mana producers they would destroy).
-// Every non-wipe card stays below 40 (Generic gives these cards 5 / 10 / 15-20 at most; the Curses 17). Exception,
-// so the two tables do not cost a non-wipe turn: Utopia Sprawl keeps Generic's ramp tier (5: cast first onto an
-// untapped Forest, its colour then fixes this main's Curses / Bolt) unless a land wipe is IN HAND -- with none in hand
-// no wipe can be in this cast set, so its rank against the wipes is moot. (Birds and Reach add no mana this turn --
-// a sick creature, a tapped land -- so 55 / 45 cost nothing against the Curses.)
-static bool CursesLandWipeInHand(const GameState& s)
+// THE USER'S CAST ORDER (USER 2026-12-26; docs/design/analysis-Curses.md "Cast order"). The USER's words, verbatim:
+//   "I do think that Jokulhaups should be first, though, with lands second (if possible, otherwise before Jokulhaups)
+//    and Utopia Sprawl immediately following those two because it can me mana-neutral if used early."
+//   "Yes, that makes sense, though we should make the order full with one item per line. I don't like unlisted orders
+//    because they act different based on hand order."
+// So EVERY nonland card of the list has its own rank (no tie, no fall-through to Generic -- test_curses.cpp asserts it
+// for the decklist), and CastOrderTotalByName breaks any tie a card outside the list could still meet by name.
+//    1 Jokulhaups            USER: first (the Curses survive it; everything after is paid from its float, which the
+//                            wipe makes from every doomed untapped land AND mana creature -- SpellEffects.h).
+//      [land drop]           USER: second if possible -- NOT a rank: the searched land-position axis (Plan::land_slot,
+//                            LandOrderMatters via deck_has_land_wipe; Jokulhaups is a PutsLandfallWatcher) offers both
+//                            "land first" (before Jokulhaups) and "land right after Jokulhaups"; ordering only.
+//    2 Utopia Sprawl         USER: right after those two (mana-neutral early); a Forest played after the wipe hosts it.
+//    3 Diabolic Tutor        information first: its hand-entry breakpoint re-solves the rest of the main with the card.
+//   10 Curse of Bloodletting before every damage spell: a Bloodletting cast this main doubles this main's Bolt.
+//   11 Curse of Thirst       the Curses enchant a player and have no enter trigger: order among them is free; fixed
+//   12 Curse of the Pierced Heart   in the Misfortunes front order (Thirst > Pierced Heart > Death's Hold), then
+//   13 Curse of Death's Hold        Misfortunes.
+//   14 Curse of Misfortunes
+//   20 Lightning Bolt        after Bloodletting (doubled); first of the targeted spells (cheapest).
+//   21 Brainspoil            targeted removal before the mass removal, so its target is still there.
+//   22 Toxic Deluge          mass -X/-X after the targeted spells.
+//   45 Kodama's Reach        after Jokulhaups (its land survives), BEFORE Wildfire (one more land to choose the four
+//                            victims from: weak dominance, CursesWipeCastOrderRank's proof).
+//   50 Wildfire              after the land drop / Sprawl / Reach: unlike Jokulhaups it sacrifices four CHOSEN lands,
+//                            so a land or a Sprawl host put before it is kept by the pick (same board) and its mana can
+//                            help pay -- weak dominance; Curses / Bolt are order-neutral against it.
+//   55 Birds of Paradise     after both wipes: cast this turn it is summoning-sick (no mana before a wipe) and dies.
+// The relative order of 10..55 is the one the USER saw on 2026-12-26 (ties now broken as listed).
+static int CursesListCastRank(const CardDefinition& def)
 {
-    for (const Card& c : s.ActivePlayer().hand)
-    {
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
-        if (d != nullptr && CursesWipeSignature(d->params)) { return true; }
-    }
-    return false;
+    static const std::pair<const char*, int> kOrder[] = {
+        { "Jokulhaups", 1 },             { "Utopia Sprawl", 2 },            { "Diabolic Tutor", 3 },
+        { "Curse of Bloodletting", 10 }, { "Curse of Thirst", 11 },         { "Curse of the Pierced Heart", 12 },
+        { "Curse of Death's Hold", 13 }, { "Curse of Misfortunes", 14 },    { "Lightning Bolt", 20 },
+        { "Brainspoil", 21 },            { "Toxic Deluge", 22 },            { "Kodama's Reach", 45 },
+        { "Wildfire", 50 },              { "Birds of Paradise", 55 },
+    };
+    const std::string n = def.card.m_name.str();
+    for (const auto& e : kOrder) { if (n == e.first) { return e.second; } }
+    return -1;
 }
 
 int CursesProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
 {
-    if (def.params.enchant_player) { return 17; }   // PROVISIONAL, USER-owned (see above)
+    const int listed = CursesListCastRank(def);
+    if (listed >= 0) { return listed; }
+    // A card outside the list (a future edit): a Curse with the Curses, a land wipe / mana producer by its params
+    // (CursesWipeCastOrderRank), else Generic. CastOrderTotalByName orders any tie by name.
+    if (def.params.enchant_player) { return 17; }
     int rank = 0;
-    if (CursesWipeCastOrderRank(def, rank) && !(def.params.is_land_aura && !CursesLandWipeInHand(s))) { return rank; }
+    if (CursesWipeCastOrderRank(def, rank)) { return rank; }
     return DeckProvider::CastOrderRank(s, def);
 }
 
@@ -90430,15 +90459,28 @@ const char* CursesProvider::CastOrderTierName(int rank) const
 {
     switch (rank)
     {
-    case 17: return "CURSE (Enchant player): before damage spells, so a Bloodletting doubles this main's Bolt (PROVISIONAL, USER-owned)";
-    case 40: return "JOKULHAUPS: after the Curses / Bolt (order-neutral), before the permanent mana producers it would destroy (PROVISIONAL)";
-    case 45: return "LAND-PUTTING SPELL / LAND AURA (wipe in hand): after Jokulhaups, before Wildfire (PROVISIONAL)";
-    case 50: return "WILDFIRE: after the land-putting spells (more victims to choose from), before Birds (PROVISIONAL)";
-    case 55: return "MANA CREATURE: after both wipes (a sick Birds dies to either) (PROVISIONAL)";
+    case 1:  return "JOKULHAUPS: first (USER 2026-12-26); the land drop's position after it is searched";
+    case 2:  return "UTOPIA SPRAWL: right after Jokulhaups and the land drop (USER: mana-neutral early)";
+    case 3:  return "DIABOLIC TUTOR: information first (its breakpoint re-solves the rest of the main)";
+    case 10: return "CURSE OF BLOODLETTING: before every damage spell (doubles this main's Bolt)";
+    case 11: return "CURSE OF THIRST";
+    case 12: return "CURSE OF THE PIERCED HEART";
+    case 13: return "CURSE OF DEATH'S HOLD";
+    case 14: return "CURSE OF MISFORTUNES";
+    case 17: return "CURSE outside the list (enchant player)";
+    case 20: return "LIGHTNING BOLT: after Bloodletting; first targeted spell";
+    case 21: return "BRAINSPOIL: targeted removal before the mass removal";
+    case 22: return "TOXIC DELUGE: mass removal after the targeted spells";
+    case 40: return "LAND WIPE outside the list (destroy all lands)";
+    case 45: return "KODAMA'S REACH / LAND-PUTTING SPELL: after Jokulhaups, before Wildfire";
+    case 50: return "WILDFIRE: after the land drop / Sprawl / Reach (its four victims are chosen), before Birds";
+    case 55: return "BIRDS OF PARADISE / MANA CREATURE: after both wipes (a sick Birds dies to either)";
     default: break;
     }
     return DeckProvider::CastOrderTierName(rank);
 }
+
+bool CursesProvider::CastOrderTotalByName() const { return true; }
 
 // BOLT AT OUR OWN FACE OR OUR OWN CREATURE: never (MTG_CURSES_PRUNE). PROOF (list-specific): our only creature is
 // Birds of Paradise (no dies / leaves trigger; nothing reads our creature deaths -- the Brainspoil proof above), and
@@ -90519,6 +90561,18 @@ bool CursesProvider::CurseTutorFoldProven(const GameState& s, const std::vector<
             && n != "Curse of the Pierced Heart" && n != "Curse of Misfortunes") { return false; }
     }
     return true;
+}
+
+// CURSE OF MISFORTUNES: NO DECLINE WHILE A CURSE CAN BE ADDED -- a USER-RULED PRUNE (DEFAULT ON under
+// MTG_CURSES_PRUNE; off in human play and under MTG_UNPRUNED). The USER's words, verbatim (2026-12-26): "I don't think
+// declining is worth it for Curse of Misfortunes as long as we have a curse to add. (you cannot add duplicates so it is
+// possible to run out, though most of the time they die first)". The resolver asks this only when the trigger's menu is
+// non-empty (a legal, differently-named Curse is in the library), so the decline stays exactly when nothing is addable.
+// Onto the opponent's heads only: a Misfortunes on US (never cast here -- the self-curse prune) keeps its decline.
+bool CursesProvider::CurseTutorPrunesDecline(const GameState& s, int controller, int player) const
+{
+    (void)s;
+    return player != controller && CursesPruneLive();
 }
 
 void CursesProvider::SpellLandSacrificeRestrict(const GameState& s, int controller, int need,

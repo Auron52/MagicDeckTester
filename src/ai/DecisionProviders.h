@@ -5288,16 +5288,13 @@ public:
     // A Curse's greedy value (EvalCard -> the d0 / beyond-horizon runner's ORDERING only): the next-upkeep damage it
     // adds in DMG units, plus half a unit per opponent spawn Death's Hold kills. Every other card: Generic's.
     bool ArchetypeCardValue(const GameState& s, const CardDefinition& def, int dmg_unit, int& out) const override;
-    // PROVISIONAL, USER-OWNED cast order (orchestrator decision 4): every Curse at rank 17 -- before the generic
-    // noncreature tier (20) that holds Lightning Bolt, so a Curse of Bloodletting cast this main doubles this main's
-    // Bolt (strict dominance: the same casts, more damage), after rituals (15) and reducers (16). Every other card
-    // takes Generic's rank.
-    // ...and AROUND THE LAND WIPES (CursesWipeCastOrderRank, also PROVISIONAL): Jokulhaups 40, a land Aura / land-
-    // putting spell 45 (a land Aura only while a land wipe is in hand -- else Generic's ramp tier), Wildfire 50, a mana
-    // creature 55. One order: Curses 17 < Bolt / Tutor / Brainspoil / Deluge 20 < Jokulhaups 40 < Reach 45 < Wildfire
-    // 50 < Birds 55 (definition).
+    // THE USER'S CAST ORDER (USER 2026-12-26), FULL: every nonland card of the list has its own rank (definition):
+    // Jokulhaups 1, [the land drop: searched position], Utopia Sprawl 2, Diabolic Tutor 3, Bloodletting 10, Thirst 11,
+    // Pierced Heart 12, Death's Hold 13, Misfortunes 14, Bolt 20, Brainspoil 21, Toxic Deluge 22, Kodama's Reach 45,
+    // Wildfire 50, Birds 55. A card outside the list falls back to CursesWipeCastOrderRank / Generic, ties by name.
     int         CastOrderRank(const GameState& s, const CardDefinition& def) const override;
     const char* CastOrderTierName(int rank) const override;
+    bool        CastOrderTotalByName() const override;
     // LAND WIPES (int-b's rules, bodies in DecisionProviders.cpp "CURSES LAND WIPES"): Wildfire's keep-dominance fold
     // (W2, a RESTRICTION) and its victim ORDER (W3); W1 (a wipe removing nothing of the opponent's is not offered) is in
     // OffersCastNow.
@@ -5317,6 +5314,8 @@ public:
     std::vector<std::string> CurseTutorOrder(const GameState& s, int controller, int player,
                                              const std::vector<std::string>& legal) const override;
     bool CurseTutorFoldProven(const GameState& s, const std::vector<std::string>& names) const override;
+    // ...and the USER-ruled decline prune (2026-12-26; definition): never decline while a Curse can be added.
+    bool CurseTutorPrunesDecline(const GameState& s, int controller, int player) const override;
 };
 
 class CycloneProvider : public DeckProvider

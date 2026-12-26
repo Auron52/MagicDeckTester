@@ -3208,6 +3208,10 @@ public:
     // Test seam: a digest of the per-game cache state the scope above protects (sizes, byte counts,
     // epochs) -- equal before and after anything that must leave play untouched.
     static std::uint64_t PerGameCacheDigestForTest();
+    // The this-turn lethal projection's threshold for a cast selection (`sel` indexes `cands`): the board's
+    // dmgscale::LethalThreshold, lowered by every Curse of Bloodletting the selection casts at an opposing head.
+    static int SelectionLethalThresholdForTest(const GameState& state, const std::vector<Action>& cands,
+                                               const std::vector<int>& sel);
     // Test seam for MTG_LEAFLESS_READS_LEAFED: a rollout pass at `depth` fills the game line cache, then a leafless
     // pass runs from that cache with the read pinned OFF (cold) and ON. Per-game caches are cleared before and after.
     struct LeaflessReadProbe

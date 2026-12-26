@@ -25768,25 +25768,36 @@ inline void ResolveDestroyOppCreaturesPlaneswalkers(GameState& state, int contro
 // "Can't be regenerated": the engine has no regeneration -- inert. Shared by both worlds (EffectHandler::ResolveImpl,
 // TurnSolver apply_one); lockstep.
 inline bool FloatLandBeforeSacrifice(GameState& state, int controller, int idx, const char* why);   // defined below
+inline bool FloatManaCreatureBeforeDeath(GameState& state, int controller, int idx, const char* why);   // defined below
 inline void ResolveDestroyAllArtifactsCreaturesLands(GameState& state, int controller, const CardDefinition& def)
 {
     const std::string src = def.card.m_name.str();
-    std::vector<int> own_float;
+    std::vector<int> own_float, own_dorks;
     for (const Permanent& p : state.battlefield)
     {
-        if (p.controller_index == controller && p.card.IsLand() && !p.tapped
-            && !p.HasKeyword(Keyword::Indestructible))
-        { own_float.push_back(p.card.m_number); }
+        if (p.controller_index != controller || p.tapped || p.HasKeyword(Keyword::Indestructible)) { continue; }
+        if (p.card.IsLand()) { own_float.push_back(p.card.m_number); }
+        else if (p.card.IsCreature()) { own_dorks.push_back(p.card.m_number); }
     }
-    for (int num : own_float)   // re-found by number: an Orchard tap trigger may reallocate the battlefield
+    // ...and every doomed untapped MANA CREATURE that can tap now (Birds of Paradise; USER 2026-12-26: "We should float
+    // mana for our line for sure."): the same tap-first fold, a creature's {T} mana ability being as available with the
+    // spell on the stack as a land's. Its colour likewise: the line's owed colour, else the payer's commit (a five-colour
+    // Birds floats one WILD unit) -- the mana solver's job, never a branch.
+    auto float_each = [&](const std::vector<int>& nums, bool land)
     {
-        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        for (int num : nums)   // re-found by number: an Orchard tap trigger may reallocate the battlefield
         {
-            if (state.battlefield[static_cast<std::size_t>(i)].card.m_number != num) { continue; }
-            FloatLandBeforeSacrifice(state, controller, i, "in response to the wipe");
-            break;
+            for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+            {
+                if (state.battlefield[static_cast<std::size_t>(i)].card.m_number != num) { continue; }
+                if (land) { FloatLandBeforeSacrifice(state, controller, i, "in response to the wipe"); }
+                else      { FloatManaCreatureBeforeDeath(state, controller, i, "in response to the wipe"); }
+                break;
+            }
         }
-    }
+    };
+    float_each(own_float, true);
+    float_each(own_dorks, false);
     // The victims are listed AFTER the floats: a tap trigger (an Orchard Spirit) can add a creature, which dies too.
     std::vector<int> doomed;
     for (const Permanent& p : state.battlefield)
@@ -47467,16 +47478,31 @@ inline void PerformUpkeepCurseTutor(GameState& state, const UpkeepCurseTutorSnap
             fold[static_cast<std::size_t>(P)]  = fold_on && prov.CurseTutorFoldProven(state, order[static_cast<std::size_t>(P)]);
             have[static_cast<std::size_t>(P)]  = true;
         }
-        const std::vector<std::string> menu = CurseTutorMenu(state, me, P, order[static_cast<std::size_t>(P)],
-                                                             last_pos[static_cast<std::size_t>(P)],
-                                                             declined[static_cast<std::size_t>(P)],
-                                                             fold[static_cast<std::size_t>(P)]);
+        std::vector<std::string> menu = CurseTutorMenu(state, me, P, order[static_cast<std::size_t>(P)],
+                                                       last_pos[static_cast<std::size_t>(P)],
+                                                       declined[static_cast<std::size_t>(P)],
+                                                       fold[static_cast<std::size_t>(P)]);
+        // THE DECLINE PRUNE (DecisionProvider::CurseTutorPrunesDecline; CursesProvider, USER 2026-12-26: "I don't think
+        // declining is worth it for Curse of Misfortunes as long as we have a curse to add"). With an addable Curse the
+        // decline digit is not searched; under the order fold a pick that would leave a later trigger on P nothing (the
+        // fold offers only names AFTER it) is a decline in disguise, so the menu drops its last `need_after` names --
+        // `later` triggers follow on P, and min(later, |menu| - 1) of them can still fetch. Exact: our own puts are the
+        // only thing that changes a later trigger's legal names within the upkeep, and they remove only names at or
+        // before the pick. The probe and the pin decode both read this menu, so the fan and the resolution agree.
+        const bool no_decline = !human && !menu.empty() && prov.CurseTutorPrunesDecline(state, me, P);
+        if (no_decline && fold[static_cast<std::size_t>(P)])
+        {
+            int later = 0;
+            for (std::size_t k = j + 1; k < snap.triggers.size(); ++k) { if (snap.triggers[k].second == P) { ++later; } }
+            const int need_after = std::min(later, static_cast<int>(menu.size()) - 1);
+            if (need_after > 0) { menu.resize(menu.size() - static_cast<std::size_t>(need_after)); }
+        }
         const int ord = ordinal_base + static_cast<int>(j);
         if (UpkeepReanimatePickProbe* pr = t_upkeep_reanimate_pick_probe; pr != nullptr && ord < kUpkeepReanimateMaxOrdinals)
         {
             pr->n = std::max(pr->n, ord + 1);
             pr->size[ord] = std::min<int>(static_cast<int>(menu.size()), kUpkeepReanimateMaxRanks);
-            pr->may[ord]  = !menu.empty();
+            pr->may[ord]  = !menu.empty() && !no_decline;
         }
         std::string pick;   // empty = decline / nothing to do
         if (!menu.empty())
@@ -64191,6 +64217,49 @@ inline bool FloatLandBeforeSacrifice(GameState& state, int controller, int idx, 
     return true;
 }
 
+// THE TAP-FIRST FLOAT FOR A DOOMED MANA CREATURE (Curses 2026-12-26; USER: "We should float mana for our line for
+// sure."): tap the creature at battlefield index `idx` for its mana into the float right before a land wipe destroys or
+// kills it (Jokulhaups, Wildfire's 4 damage). Holding priority with the spell on the stack we may activate its mana
+// ability (CR 605.3a); the mana floats to the end of the phase (CR 106.4) and no mana burn exists, so floating a source
+// that is about to die only ADDS mana -- a SOUND fold, no branch. The colour: the one the rest of the applying line owes
+// (FloatLineOwedColour), else the payer's commit (FloatSourceTapCommitted: a five-colour Birds floats one WILD unit).
+// Only a plain one-mana dork (template mana_dork, ManaProducedPerTap 1, no side effect on the tap) that CAN tap now
+// (not summoning-sick unless hasted) qualifies; anything else keeps the old behaviour (dies untapped). Returns true iff
+// it tapped. Shared by both worlds (the resolvers are).
+inline bool FloatManaCreatureBeforeDeath(GameState& state, int controller, int idx, const char* why)
+{
+    if (idx < 0 || idx >= static_cast<int>(state.battlefield.size())) { return false; }
+    Permanent& p = state.battlefield[static_cast<std::size_t>(idx)];
+    if (p.controller_index != controller || p.tapped || p.card.IsLand() || !p.card.IsCreature()) { return false; }
+    if (state.dmg_events_armed) { return false; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+    if (d == nullptr || d->tmpl != CardTemplate::ManaDork || ManaProducedPerTap(*d) != 1) { return false; }
+    const CardParams& q = d->params;
+    if (IsManaConversionSource(q) || IsPaySacSource(*d) || q.tap_self_damage > 0 || q.tap_self_damage_any_mode
+        || q.tap_opponent_lifegain > 0 || q.energy_per_colored_tap > 0 || q.creature_mana_only
+        || q.colored_creature_only || q.mana_only_spell_min_mv > 0 || q.mana_only_spell_or_x
+        || q.taps_spawn_opp_token)
+    { return false; }
+    if (!CanTapNow(p, state.battlefield)) { return false; }
+    if (EffectiveProducesFor(state, controller, *d, &p).empty()) { return false; }
+    p.tapped = true;
+    const ManaPool before = state.floating_mana;
+    if (!FloatLineOwedColour(state, controller, *d, p)) { FloatSourceTapCommitted(state, controller, *d, &p, false); }
+    if (g_play_event_sink)   // nulled by RevealLogPause for search/rollout -> real play only
+    {
+        const ManaPool& a = state.floating_mana;
+        std::string got;
+        auto put = [&](int n, const char* sym) { for (int i = 0; i < n; ++i) { got += sym; } };
+        put(a.white - before.white, "{W}"); put(a.blue - before.blue, "{U}");
+        put(a.black - before.black, "{B}"); put(a.red - before.red, "{R}");
+        put(a.green - before.green, "{G}"); put(a.colorless - before.colorless, "{C}");
+        put(a.wild - before.wild, "{any}");
+        EmitPlayEvent(state.turn_number, "ability",
+                      p.card.m_name.str() + " -- tapped for " + got + " " + why + " (floating until the phase ends)");
+    }
+    return true;
+}
+
 // BounceKarooLand -- body in SpellEffects.cpp (see the header note above).
 void BounceKarooLand(GameState& state, int controller, int self_index);
 
@@ -67476,6 +67545,26 @@ inline void ResolveEachPlayerSacrificesLands(GameState& state, int controller, c
         {
             const int i = find(num);
             if (i >= 0) { FloatLandBeforeSacrifice(state, controller, i, "in response to the sacrifice"); }
+        }
+        // ...and each untapped mana creature of ours the spell's damage will kill (Birds of Paradise: 4 damage), tapped
+        // with the spell on the stack (USER 2026-12-26, "We should float mana for our line for sure"). The lethality test
+        // is PerformDamageAllCreatures' own (protection from the spell, marked damage + N vs LethalToughness,
+        // indestructible), read on the board before resolution -- where the player taps. A survivor keeps its mana.
+        if (def.params.damage_all_creatures > 0)
+        {
+            std::vector<int> dorks;
+            for (const Permanent& p : state.battlefield)
+            {
+                if (p.controller_index != controller || p.tapped || p.card.IsLand() || !p.card.IsCreature()) { continue; }
+                if (SpellDamageBlockedByProtection(state, p, def.card) || p.HasKeyword(Keyword::Indestructible)
+                    || p.damage + def.params.damage_all_creatures < LethalToughness(p, state)) { continue; }
+                dorks.push_back(p.card.m_number);
+            }
+            for (int num : dorks)
+            {
+                const int i = find(num);
+                if (i >= 0) { FloatManaCreatureBeforeDeath(state, controller, i, "in response to the damage"); }
+            }
         }
         if (g_play_event_sink && !g_tap_speculating)
         {

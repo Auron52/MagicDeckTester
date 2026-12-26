@@ -38,6 +38,38 @@ the Curses (enchanting a PLAYER) survive.
 - "Yes, it isn't always worth it to do this in goldfishing, so it is fine to skip playing it. This will still underestimate the power of Jokulhaups which usually ends the game when Curse of Misfortunes is out, but will at least give it some upside."
 - "And yes, Wildfire is a poor man's version of Jokulhaups. Worth considering in the same places if it would fully wipe the opponent's board."
 
+2026-12-26, on Q10 (cast order) and Q11 (deferrals) -- status after each:
+- Q10: "10. Please separate this into one item per line. I do think that Jokulhaups should be first, though, with lands second (if possible, otherwise before Jokulhaups) and Utopia Sprawl immediately following those two because it can me mana-neutral if used early." -- **IMPLEMENTED** (see "Cast order" below).
+- Q10 follow-up: "Yes, that makes sense, though we should make the order full with one item per line. I don't like unlisted orders because they act different based on hand order. Can you make that a rule for any orders that are drafted?" -- **IMPLEMENTED for Curses** (every nonland card has its own rank; a unit test asserts it for the decklist; CastOrderTotalByName breaks any tie by name). The cross-deck rule ("any orders that are drafted") is for the orchestrator to record in the repo docs.
+- Q11 float: "11. We should float mana for our line for sure." -- **IMPLEMENTED**: doomed untapped mana creatures (Birds) now float before Jokulhaups / Wildfire, like the lands already did (below).
+- Q11 Misfortunes: "I don't think declining is worth it for Curse of Misfortunes as long as we have a curse to add. (you cannot add duplicates so it is possible to run out, though most of the time they die first)" -- **IMPLEMENTED** as a CursesProvider prune, default ON (below).
+- Q11 Bloodletting: "I don't understand the Bloodletting comment" -- explained below; then: "I agree that we should make sure to count bolt as 6 if we can land a Bloodletting." -- **IMPLEMENTED** (below).
+- Q11 other deferrals (Pierced Heart planeswalker clause inert; "can't be regenerated" inert; Kodama's Reach always takes two; 2HG teammate sacrifices not modelled) -- **SIGNED OFF (USER 2026-12-26, by not objecting when listed).**
+- List: "Unfortunately I think I just realized that the deck is out of date. I'll update you." -- **OPEN**: the per-card ranks below are for the CURRENT list and will be redone when the USER sends the new list (the mechanism and the test stay). No long measurement on the current list.
+
+## Cast order (USER 2026-12-26; one card per line, lowest rank first)
+
+`CursesProvider::CastOrderRank` / `CursesListCastRank` (DecisionProviders.cpp). Every nonland card has its own rank; a
+card outside the list falls back to the old param rules, ties broken by name. **These per-card ranks are for the
+CURRENT list and will be redone when the USER sends the updated list.**
+
+1. Jokulhaups (1) -- USER: first; the Curses survive it and every later cast is paid from its float.
+2. *[land drop]* -- USER: second if possible. Not a rank: the searched land-position axis (`Plan::land_slot`; Jokulhaups is a `PutsLandfallWatcher`, `deck_has_land_wipe` opens `LandOrderMatters`) offers both "land first" (before Jokulhaups) and "land right after Jokulhaups"; ordering only, both stay searchable.
+3. Utopia Sprawl (2) -- USER: right after those two (mana-neutral early). Always here now (the old "tier 5 unless a wipe is in hand" rule is gone, per the USER's reasoning).
+4. Diabolic Tutor (3) -- information first: its hand-entry breakpoint re-solves the rest of the main with the found card.
+5. Curse of Bloodletting (10) -- before every damage spell, so it doubles this main's Bolt.
+6. Curse of Thirst (11) -- Curses have no enter trigger, so order among them is free; fixed in the Misfortunes front order.
+7. Curse of the Pierced Heart (12) -- same (Misfortunes front order).
+8. Curse of Death's Hold (13) -- same (Misfortunes front order).
+9. Curse of Misfortunes (14) -- last Curse (it adds nothing this turn).
+10. Lightning Bolt (20) -- after Bloodletting (doubled); first targeted spell (cheapest).
+11. Brainspoil (21) -- targeted removal before mass removal, so its target is still there.
+12. Toxic Deluge (22) -- mass removal after the targeted spells.
+13. Kodama's Reach (45) -- after Jokulhaups (its land survives), before Wildfire (one more land to choose the victims from).
+14. Wildfire (50) -- AGENT CHOICE, surfaced: unlike Jokulhaups it sacrifices four CHOSEN lands, so a land / Sprawl host / Reach land put before it is kept by the pick (same board) and its mana can help pay -- weak dominance, so it stays after them rather than first.
+15. Birds of Paradise (55) -- after both wipes: cast this turn it is summoning-sick and would die.
+
+
 ## The Curses-working gate on the land wipes (W5; int-a4, 2026-12-25)
 
 A LOSSY narrowing, USER-ruled DEFAULT ON (rulings above). CursesProvider::OffersCastNow -> `CursesWipeGateRefuses`
@@ -136,23 +168,37 @@ Free turns: both wipes in `DeckMayLockOpponent`. Land drop after a wipe: `deck_h
 ## Provisional deferrals / defaults (USER sign-off owed)
 
 * Curse of the Pierced Heart: "or a planeswalker that player controls" -- inert (the goldfish opponent never has a
-  planeswalker).
-* Brainspoil / Jokulhaups "can't be regenerated" -- inert (the engine has no regeneration).
-* Kodama's Reach "up to two" -- the search always takes the maximum, as Cultivate (human may stop early).
-* Jokulhaups/Wildfire: untapped Birds not floated before the wipe; 2HG teammate's own sacrifices not modelled;
-  sequential per-land sacrifice triggers inert.
-* CAST ORDER (USER-owned, PROVISIONAL default in CursesProvider::CastOrderRank, one table since ec3b1255a): Curses 17
-  < Bolt / Diabolic Tutor / Brainspoil / Toxic Deluge 20 < Jokulhaups 40 < Kodama's Reach 45 < Wildfire 50 < Birds 55.
-  Utopia Sprawl is 45 ONLY while a land wipe is in hand; otherwise it keeps Generic's ramp tier 5 (cast first onto an
-  untapped Forest, so its colour fixes this main's Curses / Bolt). Open alternative for the USER: Jokulhaups FIRST
-  (order-neutral vs the Curses / Bolt, which survive / are paid from its float) would let Sprawl keep tier 5 always.
-* Curse of Misfortunes: "search, find nothing, shuffle" (CR 701.19b) is not offered, decline is (engine
-  tutor_optional convention). (The 4th-simultaneous-trigger item is FIXED, int-a3: the shared Emeria pin is an int32
-  with 7 ordinals, so every trigger is searched -- 2d review finding 3.)
-* Curse of Bloodletting: a Bloodletting cast earlier in the SAME plan as a Bolt is not credited by the plan-level
-  lethal projection (the board multiplier cannot see it); rollouts apply the real doubling, so only the greedy ordering
-  under-ranks it. Damage sites this pool never reaches (other decks' burn) do not scale. 2HG combat damage takes the
-  attacker's best head (the engine does not model which head is attacked; Birds has 0 power).
+  planeswalker). SIGNED OFF (USER 2026-12-26, by not objecting when listed).
+* Brainspoil / Jokulhaups "can't be regenerated" -- inert (the engine has no regeneration). SIGNED OFF (USER 2026-12-26).
+* Kodama's Reach "up to two" -- the search always takes the maximum, as Cultivate (human may stop early). SIGNED OFF
+  (USER 2026-12-26).
+* Jokulhaups/Wildfire: 2HG teammate's own sacrifices not modelled (SIGNED OFF 2026-12-26); sequential per-land
+  sacrifice triggers inert. FLOAT (USER 2026-12-26, "We should float mana for our line for sure"): DONE -- every doomed
+  untapped land floated already; now every doomed untapped, non-sick plain mana creature (Birds) floats too
+  (`FloatManaCreatureBeforeDeath`, SpellEffects.h; Jokulhaups: all of them, Wildfire: those its 4 damage kills by
+  PerformDamageAllCreatures' own lethality test). Colour = the mana solver's rule (the line's owed colour, else the
+  payer's commit; a five-colour Birds floats one WILD unit) -- no search branch. Multi-mana or side-effect dorks keep
+  the old behaviour (none in the list).
+* CAST ORDER: RULED by the USER 2026-12-26 -- see "Cast order" above (full, one card per line).
+* Curse of Misfortunes: DECLINE PRUNED while a Curse is addable (USER 2026-12-26). `CursesProvider::CurseTutorPrunesDecline`
+  (MTG_CURSES_PRUNE, default on; off in human play / MTG_UNPRUNED; onto the opponent's heads only): the resolver asks it
+  when the trigger's menu is non-empty, and the boundary fan then gets no decline digit. Under the same-upkeep order
+  fold a trigger's menu also drops the names that would leave a later trigger on that player nothing (the fold offers
+  only names after the pick, so "fetch the last name, then nothing" was a decline in disguise): two triggers and four
+  names now give exactly the C(4,2) = 6 two-Curse outcomes. With nothing addable the trigger does nothing (no decline
+  to keep). "Search, find nothing, shuffle" (CR 701.19b) is still not offered (equivalent to decline here except for the
+  shuffle). (The 4th-simultaneous-trigger item is FIXED, int-a3.)
+* Curse of Bloodletting -- the explanation the USER asked for: When one plan casts Curse of Bloodletting and then
+  Lightning Bolt in the same turn, the real game deals 6 (doubled). The quick lethal check used to rank plans before
+  searching them read the doubling from the board as it was at the start of the plan, so it counted that Bolt as 3; the
+  searched playout gets 6, so the line was still found, just ranked lower. FIXED (USER 2026-12-26: "count bolt as 6 if
+  we can land a Bloodletting"): `SelectionLethalThreshold` (TurnSolver.cpp) multiplies in every Bloodletting the plan
+  casts at an opposing head, at both twin projection sites (Solve and EnumeratePlans); sound because the cast order puts
+  Bloodletting before every damage spell (asserted in test_curses.cpp), so it only corrects an under-estimate. The
+  x-waste no-win certificate now refuses to certify when a Bloodletting is castable at an opposing head (it compared
+  against the board threshold; conservative). Damage sites this pool never reaches (other decks' burn) do not scale.
+  2HG combat damage takes the attacker's best head (the engine does not model which head is attacked; Birds has 0
+  power).
 * 2HG Bolt head fold in CursesProvider (FoldsBurnHeadsByDamageMultiplier, under MTG_CURSES_PRUNE): only the head with
   more Bloodlettings (head 1 on a tie) -- an identity on a tie, a dominance otherwise (proof at the definition).
   Since int-a3 (2d review finding 1) it folds the ENUMERATION list only (the cast-time legality list keeps both
@@ -187,4 +233,13 @@ Registered in `tools/play/DECISIONS.md`; `scripts/audit_viewer_decisions.py` man
 
 ## Approved deferrals
 
-(none)
+USER 2026-12-26 (by not objecting when listed): Pierced Heart planeswalker clause inert; "can't be regenerated" inert;
+Kodama's Reach always takes two; 2HG teammate's own sacrifices not modelled.
+
+## Open questions for the USER (2026-12-26)
+
+* The updated decklist (USER: "I'll update you") -- the cast-order ranks are redone when it arrives.
+* Wildfire's place in the order: the agent kept it AFTER the land drop / Sprawl / Reach (weak dominance, above) instead
+  of first like Jokulhaups. Say if you want it first.
+* Diabolic Tutor's place (rank 3, information first) and the fixed order inside the Curse block are the agent's picks
+  for previously tied cards; say if you want them elsewhere.

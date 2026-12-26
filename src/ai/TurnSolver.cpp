@@ -73351,6 +73351,44 @@ TurnSolver::Plan TurnSolver::SolveCrackFirst(const GameState& state, bool is_pre
     return best;
 }
 
+// THE PLAN'S OWN CURSE OF BLOODLETTING IN THE THIS-TURN LETHAL PROJECTION (Curses, USER 2026-12-26: "I agree that we
+// should make sure to count bolt as 6 if we can land a Bloodletting."). dmgscale::LethalThreshold reads the doubling
+// from the BOARD, so a Bloodletting cast earlier in the same plan was invisible to the quick lethal check that ranks
+// plans before they are searched: "Bloodletting, then Bolt" projected 3 where the game deals 6. This threshold also
+// counts every Bloodletting (enchanted_player_damage_multiplier > 1) the selection CASTS at an opposing head
+// (Action::player_target 1 = head 1, 2 = 2HG head 2) -- multiplied into that head's factor, then the best head, exactly
+// LethalThreshold's own contract. SOUND as a correction of an under-estimate because the deck's cast order puts
+// Bloodletting before every damage spell and combat follows the main's casts (CursesProvider::CastOrderRank, asserted
+// in test_curses.cpp), so every damage term this projection sums lands after it; in any other order it would be the
+// projections' permitted over-claim (it mis-ranks, never a phantom win: the rollout applies the real damage). Free for
+// every deck without a player Curse (deck_has_player_curses false -> LethalThreshold itself).
+template <class Sel>
+static int SelectionLethalThreshold(const GameState& state, const std::vector<Action>& cands, const Sel& sel)
+{
+    const int opp = 1 - state.active_player_index;
+    if (!state.deck_has_player_curses || opp != 1) { return dmgscale::LethalThreshold(state, opp); }
+    const int life = state.players[1].life;
+    if (life <= 0) { return life; }
+    const bool two = gamesetup::OpponentHeads() >= 2;
+    long long m1 = dmgscale::Multiplier(state, 1), m2 = two ? dmgscale::Multiplier(state, 2) : 0;
+    bool any = false;
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (a.kind != Action::Kind::CastFromHand || a.def == nullptr || !a.def->params.enchant_player) { continue; }
+        const int f = a.def->params.enchanted_player_damage_multiplier;
+        if (f <= 1) { continue; }
+        if (a.player_target == 1)             { m1 = std::min<long long>(m1 * f, dmgscale::kMaxDamage); any = true; }
+        else if (a.player_target == 2 && two) { m2 = std::min<long long>(m2 * f, dmgscale::kMaxDamage); any = true; }
+    }
+    if (!any) { return dmgscale::LethalThreshold(state, opp); }
+    const long long m = std::max(m1, m2);
+    return m <= 1 ? life : static_cast<int>((life + m - 1) / m);
+}
+int TurnSolver::SelectionLethalThresholdForTest(const GameState& state, const std::vector<Action>& cands,
+                                                const std::vector<int>& sel)
+{ return SelectionLethalThreshold(state, cands, sel); }
+
 TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_pre_combat,
                                             const GreedyPermit& permit, bool include_orchard_banks,
                                             const GameState* prefix_value_entry)
@@ -75125,7 +75163,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
                               : 0;
         bool wins = (projected_atk + boros_extra + direct_dmg + extra_lethal + cannons_dmg + herald_dmg + freecast_dmg + kill_combo_dmg + ping_reach
                      + trick_stack)
-                    >= dmgscale::LethalThreshold(state, 1 - state.active_player_index);   // raw damage vs the Bloodletting-aware threshold
+                    >= SelectionLethalThreshold(state, cands, sel);   // raw damage vs the Bloodletting-aware threshold (the plan's own Bloodletting too)
         // A NON-DAMAGE win this turn (Dimensional Infiltrator decking them out). Rides the same
         // has_extra_lethal gate, so a deck with no such model never calls it and stays
         // byte-identical. This is a separate channel on purpose: a deck-out is a different loss
@@ -101141,6 +101179,10 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
             if (xa.card_name == "Boros Charm") { inert = false; break; }
             const CardDefinition* xd = xa.def ? xa.def : CardDatabase::Instance().LookupInterned(xa.card_name);
             if (xd != nullptr && xd->tmpl == CardTemplate::DirectDamage) { inert = false; break; }
+            // A Curse of Bloodletting castable at an opposing head lowers the true threshold below the board's (the
+            // plan's own doubling, SelectionLethalThreshold): no certificate then (conservative; Curses only).
+            if (xd != nullptr && xd->params.enchanted_player_damage_multiplier > 1 && xa.player_target >= 1)
+            { inert = false; break; }
             ub += std::max(0, xa.direct_damage) + std::max(0, xa.vial_attack_power)
                 + std::max(0, xa.haste_attack_power) + std::max(0, xa.cond_artifact_haste_power);
             if (xa.is_noncreature) { ++n_nc; }
@@ -103395,7 +103437,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
         const int boros_extra = BorosMode3ExtraStrike(state, is_pre_combat, cands, sel,
                                                       atk_mana_srcs, noncreature_count);
         bool wins = (projected_atk + boros_extra + direct_dmg + cannons_dmg + herald_dmg + freecast_dmg + kill_combo_dmg + ping_reach)
-                    >= dmgscale::LethalThreshold(state, 1 - state.active_player_index);
+                    >= SelectionLethalThreshold(state, cands, sel);   // the plan's own Bloodletting too (twin of Solve's)
         // A NON-DAMAGE win this turn (a deck-out). Board-level, so it needs no `casting` list and
         // costs one virtual call behind the has_extra_lethal gate; false for every deck without an
         // alternate-win model -> byte-identical. NOTE this site deliberately does NOT add
