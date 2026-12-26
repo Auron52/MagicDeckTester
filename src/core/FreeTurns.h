@@ -386,8 +386,12 @@ inline bool CountSureLandsAndNonlands(const std::vector<Card>& hand, int& sure, 
     }
     return true;
 }
-inline bool LockReachableThisTurnUncached(const GameState& s)
+// `turns` = how many of OUR turns the bound covers before the opponent's turn whose end it asks about: 1 = the rest of
+// this turn (LockReachableThisTurn), 2 = the rest of this turn PLUS our next turn (LockReachableByNextTurn's second
+// half). turns == 1 is the batch E bound, unchanged; every turns == 2 term is written so it is >= its turns == 1 value.
+inline bool LockReachableUncached(const GameState& s, int turns)
 {
+    const bool two = turns >= 2;
     if (!RuleArmed(s)) { return false; }                                                        // (0)
     if (!s.opponent_plays_lands || s.opponent_decked || OpponentHasLost(s)) { return false; }  // (0)
     if (s.pending_extra_turns > 0 || !s.extra_turn_order.empty()) { return true; }
@@ -395,13 +399,21 @@ inline bool LockReachableThisTurnUncached(const GameState& s)
     const CardDatabase& db = CardDatabase::Instance();
     // Battlefield: our unactivated walkers' capacities, Seasons, Ral +1 untaps; every card must be classified.
     LockStripCaps bf;
-    int seasons = 0, untaps = 0;
+    int seasons = 0, untaps = 0, dorks_off = 0, untaps_next_only = 0;
     auto add = [](LockStripCaps& acc, const LockStripCaps& c) {
         acc.land = std::min(kLockStripAll, acc.land + c.land);
         acc.land_all_but_one = acc.land_all_but_one || c.land_all_but_one;
         acc.hand = std::min(kLockStripAll, acc.hand + c.hand);
         acc.creature = std::min(kLockStripAll, acc.creature + c.creature);
         acc.wild = acc.wild || c.wild;
+    };
+    // The largest + delta a walker can add before its next-turn activation (two-turn bound). Doubling Season never
+    // doubles a + loyalty COST (SpellEffects.h ApplyLoyaltyAbility's borrowed-cost note; CR 606.4 -- a cost, not an
+    // effect putting counters), so no shift here.
+    auto max_plus = [](const CardDefinition& d) {
+        int m = 0;
+        for (const CardParams::LoyaltyAbilityParam& ab : d.params.loyalty_abilities) { m = std::max(m, static_cast<int>(ab.delta)); }
+        return m;
     };
     // A nonland non-walker card the bound understands: -1 = no (fail closed), else its creature capacity (Oath of Liliana 1).
     auto nonwalker_ok = [](const CardDefinition& d) -> int {
@@ -421,6 +433,20 @@ inline bool LockReachableThisTurnUncached(const GameState& s)
         if (d->card.IsLand()) { if (LockStripParamCard(d->params)) { return true; } continue; }
         if (!d->params.loyalty_abilities.empty())
         {
+            // Two-turn bound: next turn's activation at the loyalty after this turn's best + (an activated walker's
+            // loyalty already holds this turn's change).
+            if (two)
+            {
+                const int next_loyalty = p.loyalty + (p.loyalty_activated_this_turn ? 0 : max_plus(*d));
+                const LockStripCaps n = LockStripCapsOfWalker(*d, next_loyalty);
+                if (n.wild) { return true; }
+                add(bf, n);
+                if (p.loyalty_activated_this_turn)   // its Ral +1 is spent this turn, available next turn
+                {
+                    for (const CardParams::LoyaltyAbilityParam& ab : d->params.loyalty_abilities)
+                    { if (ab.effect == "untap_own_mana_permanent") { ++untaps_next_only; } }
+                }
+            }
             if (p.loyalty_activated_this_turn) { continue; }
             const LockStripCaps c = LockStripCapsOfWalker(*d, p.loyalty);
             if (c.wild) { return true; }
@@ -439,6 +465,7 @@ inline bool LockReachableThisTurnUncached(const GameState& s)
     std::vector<const CardDefinition*> walkers;
     int seasons_off = 0, season_mv = 1 << 20;
     const int heads = opponentdeck::HasSecondHead(s) ? 2 : 1;   // Oath of Liliana edicts EACH opponent head
+    const int per_turn = two ? 2 : 1;                           // a re-buy (Teferi -3) + recast per turn
     // Returns true to fail closed (an unknown or unclassified card).
     auto scan_zone = [&](const auto& zone) -> bool {
         for (const Card& c : zone)
@@ -456,7 +483,8 @@ inline bool LockReachableThisTurnUncached(const GameState& s)
             const int k = nonwalker_ok(*d);
             if (k < 0) { return true; }
             if (d->params.doubles_counters) { ++seasons_off; season_mv = std::min(season_mv, std::max(1, d->card.m_mana_cost.ManaValue())); }
-            if (k > 0) { LockStripCaps oc; oc.creature = k * heads; items.push_back({ d->card.m_mana_cost.ManaValue(), oc }); }
+            if (d->tmpl == CardTemplate::ManaDork) { ++dorks_off; }
+            if (k > 0) { LockStripCaps oc; oc.creature = k * heads * per_turn; items.push_back({ d->card.m_mana_cost.ManaValue(), oc }); }
         }
         return false;
     };
@@ -467,32 +495,60 @@ inline bool LockReachableThisTurnUncached(const GameState& s)
         if (p.controller_index != me || p.def_absent) { continue; }
         const CardDefinition* d = db.LookupCached(p.card);
         if (d != nullptr && !p.is_token && d->params.etb_each_opponent_sacrifices_creature)
-        { LockStripCaps oc; oc.creature = heads; items.push_back({ d->card.m_mana_cost.ManaValue(), oc }); }
+        { LockStripCaps oc; oc.creature = heads * per_turn; items.push_back({ d->card.m_mana_cost.ManaValue(), oc }); }
     }
     const int mana = LooseManaCeiling(s, me) + 2 + 2 * untaps;
+    // Two-turn bound: next turn's mana = every mana permanent of ours, TAPPED ones included (they untap), + 2 for this
+    // turn's land drop + 2 for next turn's + 2 per Ral +1 + 2 per haste-free mana creature in hand / library (cast this
+    // turn, it taps next turn). A walker must be cast within ONE turn's mana (elig = the larger turn); the number cast
+    // over both turns is bounded by the two turns' mana together (pool).
+    int mana_next = 0;
+    if (two)
+    {
+        const ManaGrant grant = LiveManaGrant(s, me);
+        for (const Permanent& p : s.battlefield)
+        {
+            if (p.controller_index != me) { continue; }
+            const CardDefinition* d = ManaDefOf(s, p, grant);
+            if (d == nullptr) { continue; }
+            if (!p.card.IsLand() && d->tmpl != CardTemplate::ManaDork && !d->params.mana_rock) { continue; }
+            if (d->params.produces.empty()) { continue; }
+            mana_next += PermanentManaYield(s, p, *d);
+        }
+        mana_next += 4 + 2 * (untaps + untaps_next_only) + 2 * dorks_off;
+    }
+    const int elig = two ? std::max(mana, mana_next) : mana;
+    const int pool = two ? mana + mana_next : mana;
     for (const CardDefinition* d : walkers)
     {
         const int mv = d->card.m_mana_cost.ManaValue();
-        if (mv > mana) { continue; }
+        if (mv > elig) { continue; }
         // The largest entry loyalty: every Season on the battlefield, plus the off-battlefield Seasons the rest of the
         // mana bound could also cast before it.
-        const int extra = seasons_off > 0 ? std::min(seasons_off, (mana - mv) / season_mv) : 0;
+        const int extra = seasons_off > 0 ? std::min(seasons_off, (pool - mv) / season_mv) : 0;
         const int shift = std::min(4, seasons + extra);
         const int entry = d->params.loyalty_start > 0 ? (d->params.loyalty_start << shift) : 0;
-        const LockStripCaps c = LockStripCapsOfWalker(*d, entry);
+        LockStripCaps c = LockStripCapsOfWalker(*d, entry);
         if (c.wild) { return true; }
+        // Two-turn bound: cast this turn, it activates again next turn at entry + its best + (counted beside the first).
+        if (two)
+        {
+            const LockStripCaps n = LockStripCapsOfWalker(*d, entry + max_plus(*d));
+            if (n.wild) { return true; }
+            add(c, n);
+        }
         items.push_back({ mv, c });
     }
     // n_cast: the most items castable within the mana bound (cheapest first).
     std::vector<int> mvs;
-    for (const Item& it : items) { if (it.mv <= mana) { mvs.push_back(it.mv); } }
+    for (const Item& it : items) { if (it.mv <= elig) { mvs.push_back(it.mv); } }
     std::sort(mvs.begin(), mvs.end());
     int n_cast = 0, spent = 0;
-    for (int mv : mvs) { if (spent + mv > mana) { break; } spent += mv; ++n_cast; }
+    for (int mv : mvs) { if (spent + mv > pool) { break; } spent += mv; ++n_cast; }
     // Each capacity: the battlefield's plus the n_cast largest castable ones.
     auto top_sum = [&](auto field) {
         std::vector<int> v;
-        for (const Item& it : items) { if (it.mv <= mana) { v.push_back(field(it.caps)); } }
+        for (const Item& it : items) { if (it.mv <= elig) { v.push_back(field(it.caps)); } }
         std::sort(v.begin(), v.end(), std::greater<int>());
         int sum = 0;
         for (int i = 0; i < n_cast && i < static_cast<int>(v.size()); ++i) { sum = std::min(kLockStripAll, sum + v[i]); }
@@ -504,7 +560,7 @@ inline bool LockReachableThisTurnUncached(const GameState& s)
     cap.creature = std::min(kLockStripAll, cap.creature + top_sum([](const LockStripCaps& c) { return c.creature; }));
     if (n_cast > 0)
     {
-        for (const Item& it : items) { if (it.mv <= mana && it.caps.land_all_but_one) { cap.land_all_but_one = true; } }
+        for (const Item& it : items) { if (it.mv <= elig && it.caps.land_all_but_one) { cap.land_all_but_one = true; } }
     }
     // (2) the creature condition.
     int creatures = 0;
@@ -517,20 +573,61 @@ inline bool LockReachableThisTurnUncached(const GameState& s)
         if (head == 2 && !opponentdeck::HasSecondHead(s)) { break; }
         const std::vector<Card>& hand = head == 2 ? s.opponent2_hand : s.players[1].hand;
         int sure = 0, plain = 0;
-        if (CountSureLandsAndNonlands(hand, sure, plain) && cap.hand < sure && cap.hand < plain) { return false; }
+        if (!two)
+        {
+            if (CountSureLandsAndNonlands(hand, sure, plain) && cap.hand < sure && cap.hand < plain) { return false; }
+        }
+        else
+        {
+            // Two-turn certificate. The lock is read at the end of the opponent's SECOND turn, after its cleanup
+            // (GameEngine: EndOfTurnCleanup, then NoteOpponentTurnEnd). Cards leave its hand only by our strips (at most
+            // cap.hand over both turns), its cleanup discards (at most max(0, hand + 2 draws - 7) over both turns) and
+            // its first turn's land drop (one card); it never casts a nonland. So with k = strips + discards, more than
+            // k plain nonlands leaves one in hand, and more than k + 1 sure lands leaves a sure land in hand at the start
+            // of its second turn, which it plays there -- after our next turn, so nothing of ours removes it.
+            const int k = std::min(kLockStripAll, cap.hand + std::max(0, static_cast<int>(hand.size()) + 2 - 7));
+            if (CountSureLandsAndNonlands(hand, sure, plain) && k < plain && k + 1 < sure) { return false; }
+        }
         int lands = 0;
         for (const Permanent& p : s.battlefield) { if (opponentdeck::HeadControls(p, head) && p.card.IsLand()) { ++lands; } }
         const int land_cap = std::min(kLockStripAll, cap.land + (cap.land_all_but_one ? std::max(0, lands - 1) : 0));
         const bool land_route = lands == 0 || land_cap >= lands;
         const int nonlands = opponentdeck::CountHandSides(hand).nonlands;
-        const bool hand_route = nonlands == 0 || cap.hand >= nonlands;
+        // Two-turn: the cleanup discards may also take nonlands (generous: every discard counted as a nonland).
+        const int hand_cap = two ? std::min(kLockStripAll, cap.hand + std::max(0, static_cast<int>(hand.size()) + 2 - 7))
+                                 : cap.hand;
+        const bool hand_route = nonlands == 0 || hand_cap >= nonlands;
         if (!land_route && !hand_route) { return false; }
     }
     return true;
 }
+inline bool LockReachableThisTurnUncached(const GameState& s) { return LockReachableUncached(s, 1); }
 // Not memoised: card numbers are deck-local, so no cheap fingerprint is safe across games; the bound is a few hundred
 // cached lookups and the provider asks it only for the gated options.
 inline bool LockReachableThisTurn(const GameState& s) { return LockReachableThisTurnUncached(s); }
+
+// ---- "IS THE LOCK REACHABLE BY OUR NEXT TURN?" (Planeswalkers batch F, USER ruling 5, 2026-12-26) ---------------------
+// The USER: "We might want to make it slightly less aggressive than locking this turn, locking next turn is possibly okay,
+// but we could test both options." and, on Karn Liberated -3: "Karn can hit any permanent so we should only bound it if
+// we are far off from locking them." TRUE when the lock could hold at the end of the opponent's coming turn
+// (LockReachableThisTurn) OR at the end of the opponent's turn after our NEXT turn. Same contract: FALSE only when no line
+// of this turn and our next turn can lock; TRUE whenever that cannot be proven (fail closed on the same cards).
+// The second half (LockReachableUncached(s, 2)) bounds our NEXT turn by:
+//   * every walker on the battlefield activating again next turn at its loyalty after this turn's best + (an activated
+//     one at its current loyalty; Doubling Season does not double a + cost);
+//   * every walker cast this turn or next (hand or library) counted with BOTH activations (entry, then entry + its best
+//     +), each castable within one turn's mana (the larger of this turn's bound and next turn's), the number cast bounded
+//     by both turns' mana together; next turn's mana = every mana permanent of ours tapped or not + 2 land drops (this
+//     turn's and next) + 2 per Ral +1 + 2 per haste-free mana creature in hand / library;
+//   * Oath of Liliana: one edict per copy per turn (re-buy + recast);
+//   * the opponent's two draws, its land drops and spawns ignored (an over-count of the lock), except that the counted
+//     certificate needs one sure land MORE (its first turn's land drop takes one) and both the certificate and the hand
+//     route credit its two cleanups with max(0, hand + 2 - 7) discards (the lock is read after cleanup).
+// Every term is >= its this-turn value, and the OR with LockReachableThisTurn makes "window 2 covers window 1" exact.
+inline bool LockReachableByNextTurn(const GameState& s)
+{
+    return LockReachableThisTurnUncached(s) || LockReachableUncached(s, 2);
+}
 
 // MTG_FREE_TURN_REACH_AUDIT=1 (MEASUREMENT ONLY; no behaviour): both worlds evaluate the certificate on the state
 // that ENDS our turn (right before the opponent's regular turn) and, after its lock check, count every turn the

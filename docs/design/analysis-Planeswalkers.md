@@ -14,7 +14,7 @@ the game (`analyze_deck.py --coverage-only`: `sideboard.reachable = false`). Not
 | stage | status |
 |---|---|
 | 1 coverage | done: 21 missing (below); sideboard unreachable |
-| 2/3 implement + review | done (batches A, B1, B2, C1, C2, D); batch E (2026-12-26): USER rulings 12-17, list correction Dragon-God -> Nicol Bolas, Planeswalker (re-reviewed) |
+| 2/3 implement + review | done (batches A, B1, B2, C1, C2, D); batch E (2026-12-26): USER rulings 12-17, list correction Dragon-God -> Nicol Bolas, Planeswalker (re-reviewed); batch F (2026-12-26): USER rulings 5 / 6 (gate extended, window lever, Bolas +3 at our land) |
 | 4 baseline profile | parent schedules it on the batch E head (the LIST changed in batch E -- any profile from before it is for the Dragon-God list and stale); see Running jobs |
 | 4a provider | `PlaneswalkersProvider` (batch A, below); routed FIRST |
 | 4-bis / 5j suite | parent session plans the cost gate |
@@ -546,10 +546,11 @@ never lock: the opponent holds two lands and two nonlands after the opening hurd
 
 ### PROVISIONAL deferrals (batch E)
 
-* Bolas, Planeswalker +3 at OUR OWN permanents: human play only (Karn -3 precedent).
+* Bolas, Planeswalker +3 at OUR OWN permanents: human play only (Karn -3 precedent). **Batch F (USER ruling 6): except
+  our own land / land Aura when no opponent target exists and the +3 makes the ultimate payable next turn.**
 * Bolas, Planeswalker -9 at our own player / walkers: not offered, human play included (the ruling-14 option, applied by
-  analogy -- discarding / sacrificing our own seven is a pure loss).
-* Bolas -9 and Liliana -6 in 2HG act on the first head only (no head axis).
+  analogy -- discarding / sacrificing our own seven is a pure loss). **SIGNED OFF by the USER 2026-12-26 (ruling 6).**
+* Bolas -9 and Liliana -6 in 2HG act on the first head only (no head axis). **SIGNED OFF by the USER 2026-12-26 (ruling 6).**
 
 ### Validation (batch E)
 
@@ -576,6 +577,116 @@ to 8 GB) request waited indefinitely. A lower per-slot cap is the more conservat
   `--batch` writes no per-game logs, so Bolas plays in natural games are evidenced by the scenario + units, not this batch
   (one 8-drop copy in 60 cards rarely resolves in 8 games).
 * NOT run here (parent's): Stage 4, smoke/regression. **Five Colour's GT is expected to move** (lock trait + Bolas menus).
+
+## Batch F -- USER rulings 5 / 6 (2026-12-26): the lock-close gate extended, the window lever, Bolas +3 at our land
+
+### The questions and the USER rulings (verbatim, 2026-12-26)
+
+* Q5 (asked): "Extend the 'only when the lock could close this turn' prune (today: Chandra -X, Sorin -X, Vraska -3 at
+  opponent permanents, Jace +2 at the opponent) to Karn -3, Kaya -1, Jace -1, Liliana -2, Teferi -3, Elspeth -3 and Bolas -2?"
+  USER: "5. I think it makes sense except that Bolas steals the creature which gives us an attacker, Karn can hit any
+  permanent so we should only bound it if we are far off from locking them. Teferi draws a card and shouldn't be bounded
+  for that reason. The rest seem to fit the criteria. We might want to make it slightly less aggressive than locking this
+  turn, locking next turn is possibly okay, but we could test both options."
+* Q6 (asked): "Sign off: Bolas +3 never destroys our own permanents unless a human chooses; Bolas -9 never at us; in 2HG
+  Bolas -9 and Liliana -6 hit the first opponent."
+  USER: "6. Hmm +3 is a bit tricky because if we don't have the targets we cannot activate it. It might be worth considering
+  the +3 to destroy a land or sprawl if that is the last one required to ultimate next turn. The rest are fine."
+* Ruling 6 refinements (USER, same day, relayed verbatim): "For 6. Bolas' +3 I would try to prune that heuristically just
+  a little. For example picking a land or other permanent we don't need first. Choosing an option that produces fewer
+  colours if we have to choose." and "An extra Oath of Nissa is probablly the first target." and "I guess extra in this
+  context could mean that we are casting one or have an extra one in hand. That actually might suggest a case where we
+  want to cast it late." and "Having it in hand might not be enough, though. Casting it in the plan would be an option
+  that would make it more of an obvious choice."
+
+### What changed
+
+| ruling | change |
+|---|---|
+| 5, the gate | `PlaneswalkersProvider` (MTG_PW_LOCK_CLOSE_GATE, still DEFAULT ON) now also gates **Kaya, Orzhov Usurper -1** and **Jace, the Mind Sculptor -1** at an OPPONENT permanent (`CollectedActionAllowed`, own or borrowed, on board or cast-carried), **Liliana of the Veil -2** at the opponent (`OffersLoyaltyTargetPlayer`) and **Elspeth, Sun's Champion -3** (no target; the engine enumerates it only when an opponent creature has power >= 4, and its only gain is that removal). Provider prune only; the engine still enumerates every one (unit-tested). **NOT gated** (the USER's exceptions): Nicol Bolas, Planeswalker -2 (the steal is an attacker), Teferi, Time Raveler -3 (it draws a card). |
+| 5, the window | **`MTG_PW_LOCK_CLOSE_WINDOW`** (an integer; unset / <= 1 -> 1, >= 2 -> 2; DEFAULT **1**): 1 = the gated abilities need the lock reachable THIS turn (`freeturn::LockReachableThisTurn`, batch E); 2 = by the end of the opponent's turn after our NEXT turn (`freeturn::LockReachableByNextTurn`, new). Applies to all nine gated abilities (the batch E four + the four above) except Karn. Default stays 1 until the A/B below (the USER: "we could test both options"). |
+| 5, Karn | **Karn Liberated -3** at an opponent permanent (land or nonland) is offered whenever `LockReachableByNextTurn` is TRUE, **regardless of the window lever**, i.e. bounded only when the lock is not reachable this turn or next. This reading of "far off" was **APPROVED by the USER 2026-12-26** (below). |
+| 6, Bolas +3 | With **NO opponent noncreature permanent** (so +3 is otherwise not activatable), +3 may target one of our OWN noncreature permanents, **only when this +3 makes the ultimate payable next turn**: loyalty < 9 and loyalty + 3 >= 9 (9 = the ultimate's cost, read off the card's largest minus). The engine models Doubling Season as never doubling a + loyalty COST (SpellEffects.h borrowed-cost note), so +3 adds exactly 3 (loyalty 6, 7 or 8). Mechanism: a new provider hook `DecisionProvider::OwnPermanentLoyaltyTargets` (DEFAULT empty = none), consulted by `C1LoyaltyOptions` only when no opponent target was emitted, with one representative per own identity class (Bolas's own name excluded); it returns the admitted classes in search order and the engine emits exactly those (searched). **The Planeswalkers provider's order + light prune (the refinements):** "needed colours" = the coloured pips of the walkers in our HAND (none while another Oath of Nissa stays); a candidate is UNSAFE when without it no other mana source of ours makes a needed colour. **The "extra" Oath of Nissa** (the USER's final reading): the on-board Oath is the FIRST class only when the SAME PLAN also casts an Oath of Nissa from hand AFTER the +3 (the legend rule takes a copy anyway). **That case cannot arise in today's plan structure** (below: casts precede every loyalty activation inside a plan, and these options are emitted per activation before plans are composed), so no "first" tier is implemented; a copy merely held in hand changes nothing ("Having it in hand might not be enough"), and the on-board Oath is ranked by the general rule. Tiers: **0** a permanent we don't need: an Oath of Nissa whose any-colour mana no held walker needs (or with no walker card left in hand or library), or a land / land Aura whose colours other sources still cover; **1** any other land / land Aura; **2** any other nonland permanent (Doubling Season, a needed Oath, Oath of Liliana, another walker). Order: safe, tier, FEWER colours produced, battlefield order. **The cut: the best TWO safe classes**; a tier-2 class only when no tier-0/1 class is safe; when none is safe, the single best (cheapest to lose) -- so one option always stays when the activation is allowed. **Legend rule:** Oath of Nissa is legendary and `EffectHandler::Resolve` runs `EnforceLegendRule` at resolution, so two copies never coexist on our battlefield -- hence "extra" = a copy in hand. **CAST-ORDER RULE "Oath of Nissa cast after Bolas +3 when the +3 targets our other Oath" -- APPROVED by the USER 2026-12-26.** NOT implementable as plan ordering today: a plan runs all its hand casts first and its board activations (every loyalty activation) in the TRAILING pass after them (`TurnSolver::OrderTrailingActivations`; no hook puts a cast after an activation inside one plan), so a single plan holding both would cast the Oath first, the legend rule would remove a copy, and the +3's pin would go stale (CR 608.2b: it destroys nothing). The right sequence is still FINDABLE with no new branch: the +3 at one root and the Oath cast at a later root (a breakpoint continuation, main 2, or next turn). No solver change made (as instructed). MTG_UNPRUNED lifts the loyalty test and the cut (every class). **The list has no land Aura** (no Utopia Sprawl), so the Aura branch is there for "sprawl" only. **Five Colour** (also runs Bolas, Planeswalker) is NOT affected: it is not routed to `PlaneswalkersProvider` (unit-tested) and the generic hook returns none. |
+| 6, the rest | **SIGNED OFF** by the USER ("The rest are fine."): Bolas -9 is never offered at us (human play included); in 2HG Bolas -9 and Liliana -6 act on the first opponent head. These leave the batch E PROVISIONAL list. |
+
+### `freeturn::LockReachableByNextTurn` (src/core/FreeTurns.h) -- how the next turn is bounded
+
+`LockReachableThisTurn(s) || LockReachableUncached(s, 2)`. The batch E bound was refactored into `LockReachableUncached(s,
+turns)`; `turns == 1` is the batch E bound unchanged, and every `turns == 2` term is >= its one-turn value, so window 2 is
+a superset of window 1 (the OR makes that exact). Same contract: FALSE only when no line of the rest of this turn plus our
+next turn can end the opponent's following turn locked; TRUE whenever that cannot be proven; fails closed on exactly the
+same cards. The second turn is bounded by:
+
+* every walker of ours on the battlefield activates AGAIN next turn, at its loyalty after this turn's best + (one that has
+  activated this turn: at its current loyalty); both activations are counted in every capacity;
+* every walker castable this turn or next (hand or library) is counted with BOTH activations (entry loyalty, the
+  Doubling Season shift as before, then entry + its best +); each must fit one turn's mana (the larger of this turn's
+  bound and next turn's), the number cast is bounded by both turns' mana together;
+* next turn's mana = every mana permanent of ours, TAPPED included (it untaps), + 2 for this turn's land drop + 2 for next
+  turn's + 2 per Ral Zarek +1 (a Ral that already activated this turn counts next turn) + 2 per haste-free mana creature
+  in hand / library;
+* Oath of Liliana: one edict per copy per turn (a Teferi -3 re-buy + recast each turn);
+* the opponent's draws, land drops and spawns are ignored (an over-count of the lock), except that the counted certificate
+  ("it keeps a sure land and a plain nonland") needs one sure land MORE (its first turn's land drop takes one; the sure
+  land left at the start of its second turn is played AFTER our next turn, so nothing of ours can remove it), and both the
+  certificate and the hand route credit its two cleanups with max(0, hand + 2 - 7) discards (the lock is read after
+  cleanup: GameEngine runs EndOfTurnCleanup, then NoteOpponentTurnEnd).
+
+Not memoised (as batch E). Not wired into `FreeTurnMayFollow` (still the separate 5f item).
+
+### The window A/B (PLANNED, NOT RUN -- the box is busy and this deck has OOM history)
+
+One pooled `mtg --batch` manifest, **arms innermost** (each game appears as `window=1` then `window=2` back to back, same
+seed, same `game_index`), on **held-out seeds** (not the smoke/regression/overnight seeds; e.g. a fresh base 26122700+),
+the deck's shipped settings (play depth / budget from the profile once Stage 4 lands; the profile attached), the only
+difference `MTG_PW_LOCK_CLOSE_WINDOW=1` vs `=2` (per-job env in the manifest). Size: start at 200 games per arm and extend
+in the SAME manifest shape if the paired delta's se is above ~0.03 turns. Read: paired avg win turn (rounds metric),
+win rate, units/game (window 2 enumerates more, so its cost per game rises), and the per-game digest diff count. Bar (the
+NO-GREEDY / lossy-lever rule): window 2 is adopted only if it is net <= 0 on the paired aggregate; the USER decides. Run
+under `MTG_RSS_CAP_GB` and the heavy lock, one big process, after Stage 4.
+
+### Validation (batch F)
+
+All in the small-job lane (`--slots 2 --cap-gb 4`, builds at 2 jobs). No batch, no A/B (the box is busy; deck has OOM history).
+
+* Release `mtg` + `mtg-analyze` + `mtg-test` built, rc 0; no new warnings in the touched files.
+* New `test/unit/test_planeswalkers_batch_f.cpp` (9 cases): lever parse/default/override; `LockReachableByNextTurn`
+  (not armed, far, close, a walker's next activation after its + -- Ajani 6 -> 7 -- and FALSE once it activated, a GENUINE
+  next-turn lock (7 tapped lands + Season + Bolas in hand), fail-closed); Kaya -1 / Jace -1 / Liliana -2 / Elspeth -3
+  offered only when close (and still enumerated by the engine); the window lever opening Jace -1 / Liliana -2 on a
+  next-turn lock and staying closed when far; Karn -3 by the two-turn predicate at window 2 (far: closed) and window 1
+  (next turn: open); Bolas -2 / Teferi -3 ungated; Bolas +3 own targets (loyalty 6-8 only, none at 5 / 9, opponent target
+  wins, raw engine none, Five Colour not routed / hook empty), the order + cut (fewer colours, needed colour protected,
+  all-unsafe keeps one, Doubling Season only when alone), Oath of Nissa by the general rule (a copy in hand changes nothing).
+* Planeswalker-named unit cases: 31/31 pass (1497 assertions). One of my own fixture defects fixed on the way (the bare
+  "close" state had a 1/1 and no remover, so condition (2) correctly made it FALSE).
+* **Full `mtg-test`: 5498 cases, 5496 pass, 2 fail = the two known pre-existing ones** ("Leaf game over: ...", "Moltensteel
+  can pay life for a Firebreathing activation in upkeep").
+* Scenarios: all five `planeswalkers_*` and all three `fivecolour_*` PASS.
+* Play change (USER-ruled lossy prune extended; DEFAULT window 1): Planeswalkers' play moves; Five Colour's does not (not
+  routed to this provider; the FreeTurns.h refactor keeps the one-turn bound byte-for-byte). Smoke/regression not run here.
+
+### USER rulings on the batch F questions (verbatim, 2026-12-26)
+
+USER: "Yes, that makes sense for Karn. Yes, the extra Oath of NIssa should be cast after using +3."
+
+1. **Karn -3 "far off"** = `LockReachableByNextTurn` FALSE, fixed regardless of the window lever: **APPROVED**.
+2. **Cast-order rule "Oath of Nissa cast after Bolas +3 when the +3 targets our other Oath"**: **APPROVED**. Realised
+   ACROSS ROOTS today (the +3 at one root, the Oath cast at a later root; inside one plan casts precede every loyalty
+   activation), no solver change in batch F.
+
+### Still open (batch F)
+
+* **APPROVED, OWED (next agent; a solver hook) -- the Oath-after-+3 order is a FIXED within-plan order.** USER (2026-12-26):
+  "2. I would allow it in one step. Essentially extra Oath of Nissa go after Bolas' ability whereas the first goes
+  before." So: when our battlefield already holds an Oath of Nissa (the cast one is "extra"), a plan's Oath of Nissa cast
+  from hand runs AFTER Nicol Bolas, Planeswalker's loyalty activation in that plan; with no Oath on our battlefield (the
+  first), the cast stays where it is now, before the activations. NOT two branched orders. With it, the on-board Oath is
+  the FIRST Bolas +3 own-target class in a plan that casts the extra Oath. Needs a solver hook (a provider-declared cast
+  that runs after a named trailing activation). Unit-test both cases; report how often it fires in a pooled batch and its
+  cost in units.
+* (Not a question yet.) **The window (1 = this turn, 2 = by next turn)** for the other gated abilities: default stays 1 until the A/B above runs
+  (after Stage 4); it becomes a USER decision when the A/B is in.
 
 ## Running jobs (orchestrator, 2026-12-25 ~01:45 UTC) -- detached, survive the agent
 

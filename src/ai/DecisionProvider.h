@@ -2776,6 +2776,19 @@ public:
                                            int player_target) const
     { (void)s; (void)walker; (void)ability_index; (void)player_target; return true; }
 
+    // OwnPermanentLoyaltyTargets -- which of OUR OWN noncreature permanents a "destroy target noncreature permanent"
+    // loyalty ability (Nicol Bolas, Planeswalker +3) may be aimed at in autonomous play. The engine (C1LoyaltyOptions)
+    // consults it ONLY when no opponent target exists (so the ability is otherwise not activatable), passing one
+    // representative m_number per own identity class (`reps`; the walker's own name excluded); the hook returns the
+    // admitted ones IN SEARCH ORDER (a subset of reps; empty = none). Every returned class is SEARCHED -- never collapse a
+    // decision to one option it did not branch on except where the hook's own documented rule keeps one. `loyalty` is
+    // the walker's loyalty when it activates. DEFAULT empty (own targets are human play only, the Karn -3 precedent).
+    // Never consulted in human play (the person gets the full rules-legal set at resolution). Planeswalkers batch F
+    // (USER ruling 6 + its refinement, 2026-12-26).
+    virtual std::vector<int> OwnPermanentLoyaltyTargets(const GameState& s, const CardDefinition& walker, int ability_index,
+                                                        int loyalty, const std::vector<int>& reps) const
+    { (void)s; (void)walker; (void)ability_index; (void)loyalty; (void)reps; return {}; }
+
     // LandAuraHostCandidates -- which LANDS an "Enchant land" Aura may be cast onto, as m_numbers.
     // Empty means "no narrowing" (every land the controller has). Generic returns empty; only a
     // deck that actually plays land auras has a reason to narrow, and it must justify it, because

@@ -89594,6 +89594,43 @@ static bool PwLockCloseGateOn()
     static const bool on = EnvOn("MTG_PW_LOCK_CLOSE_GATE", true);   // DEFAULT ON (USER rulings 15 / 16); =0 disables
     return on;
 }
+// BATCH F (USER ruling 5, 2026-12-26): "I think it makes sense except that Bolas steals the creature which gives us an
+// attacker, Karn can hit any permanent so we should only bound it if we are far off from locking them. Teferi draws a card
+// and shouldn't be bounded for that reason. The rest seem to fit the criteria. We might want to make it slightly less
+// aggressive than locking this turn, locking next turn is possibly okay, but we could test both options."
+//   * The gate now also covers Kaya, Orzhov Usurper -1 and Jace, the Mind Sculptor -1 at an opponent permanent, Liliana of
+//     the Veil -2 at the opponent (OffersLoyaltyTargetPlayer) and Elspeth, Sun's Champion -3 (no target; enumerated only
+//     when an opponent creature has power >= 4 -- its only gain is that removal: our own big creatures dying is a loss).
+//     NOT gated: Nicol Bolas, Planeswalker -2 (the steal is an attacker), Teferi, Time Raveler -3 (it draws a card).
+//   * THE WINDOW (MTG_PW_LOCK_CLOSE_WINDOW, an integer, DEFAULT 1): 1 = the lock must be reachable THIS turn
+//     (freeturn::LockReachableThisTurn, the batch E gate); 2 = by the end of the opponent's turn after our NEXT turn
+//     (freeturn::LockReachableByNextTurn) -- the USER's "slightly less aggressive" option. Values <= 1 read as 1, >= 2 as
+//     2. Default stays 1 until the window A/B (docs/design/analysis-Planeswalkers.md, batch F) -- the USER: "we could test
+//     both options".
+//   * Karn Liberated -3 at an opponent permanent (land or nonland) is bounded only when "far off": offered whenever
+//     freeturn::LockReachableByNextTurn is TRUE, WHATEVER the window lever says (the agent's reading of "far off",
+//     surfaced to the USER).
+static int g_pw_lock_window_test_override = 0;   // unit tests only (PlaneswalkersProvider::SetLockCloseWindowForTest)
+static int PwLockCloseWindowOf(const char* value)
+{
+    if (value == nullptr || *value == '\0') { return 1; }
+    return std::atoi(value) >= 2 ? 2 : 1;
+}
+static int PwLockCloseWindow()
+{
+    if (g_pw_lock_window_test_override != 0) { return g_pw_lock_window_test_override; }
+    // Value-carrying flag (coding-conventions rule 3): DEFAULT 1 (this turn); 2 = by our next turn.
+    static const int w = PwLockCloseWindowOf(std::getenv("MTG_PW_LOCK_CLOSE_WINDOW"));
+    return w;
+}
+void PlaneswalkersProvider::SetLockCloseWindowForTest(int window) { g_pw_lock_window_test_override = window; }
+int PlaneswalkersProvider::LockCloseWindow() { return PwLockCloseWindow(); }
+int PlaneswalkersProvider::LockCloseWindowOf(const char* value) { return PwLockCloseWindowOf(value); }
+// Is a window-gated ability offered at this state? (The gate's on/off switch is checked by the caller.)
+static bool PwLockWindowOpen(const GameState& s)
+{
+    return PwLockCloseWindow() >= 2 ? freeturn::LockReachableByNextTurn(s) : freeturn::LockReachableThisTurn(s);
+}
 bool PlaneswalkersProvider::OffersLoyaltyTargetPlayer(const GameState& s, const CardDefinition& walker,
                                                       int ability_index, int player_target) const
 {
@@ -89612,7 +89649,10 @@ bool PlaneswalkersProvider::OffersLoyaltyTargetPlayer(const GameState& s, const 
     if (player_target != 0)
     {
         if (eff == "look_top_target_player_may_bottom")
-        { return freeturn::RuleArmed(s) && (!PwLockCloseGateOn() || freeturn::LockReachableThisTurn(s)); }
+        { return freeturn::RuleArmed(s) && (!PwLockCloseGateOn() || PwLockWindowOpen(s)); }
+        // BATCH F (USER ruling 5): Liliana of the Veil -2 at the opponent (it sacrifices a creature) -- creature removal
+        // the USER put under the same gate.
+        if (eff == "target_player_sacrifices_creature") { return !PwLockCloseGateOn() || PwLockWindowOpen(s); }
         return true;   // every other opponent line is searched
     }
     // BATCH B1 PRUNE: the SELF target of a damage / land-destruction ability is dropped -- Ajani Vengeant -2 and Ral
@@ -89639,6 +89679,139 @@ bool PlaneswalkersProvider::OffersLoyaltyTargetPlayer(const GameState& s, const 
         || eff == "separate_piles_target_player_sacrifices")
     { return false; }
     return true;
+}
+
+// BATCH F (USER ruling 6, 2026-12-26): "Hmm +3 is a bit tricky because if we don't have the targets we cannot activate it.
+// It might be worth considering the +3 to destroy a land or sprawl if that is the last one required to ultimate next turn.
+// The rest are fine." Refined (USER, same day): "For 6. Bolas' +3 I would try to prune that heuristically just a little.
+// For example picking a land or other permanent we don't need first. Choosing an option that produces fewer colours if we
+// have to choose."
+// WHEN: Nicol Bolas, Planeswalker +3 ("destroy target noncreature permanent") may be aimed at one of OUR noncreature
+// permanents ONLY when (a) no opponent noncreature permanent exists (the engine asks this hook only then: otherwise the
+// +3 is activatable at an opponent target and an own target is a pure loss) and (b) the +3 makes the ultimate payable next
+// turn: loyalty < U <= loyalty + 3, U = the ultimate's cost (the largest minus: 9). Doubling Season never doubles a + COST
+// (SpellEffects.h, the borrowed-cost note), so +3 adds exactly 3.
+// WHICH (a provider ORDER + light PRUNE of the engine's own-class list -- a heuristic, USER-requested):
+//   "needed colours" = every coloured pip of the walker cards in our HAND (held walkers we may cast next turn); none while
+//   an Oath of Nissa of ours stays (walker spells then spend mana as any colour). A candidate is UNSAFE when, without it
+//   (and any Aura on it), no other mana source of ours (land, mana creature, mana rock, Aura on a land) produces some
+//   needed colour. THE "EXTRA" OATH OF NISSA (USER, same day: "An extra Oath of Nissa is probablly the first target." /
+//   "I guess extra in this context could mean that we are casting one or have an extra one in hand. That actually might
+//   suggest a case where we want to cast it late." / "Having it in hand might not be enough, though. Casting it in the plan
+//   would be an option that would make it more of an obvious choice."): the on-board Oath is FIRST only when the same plan
+//   also casts an Oath of Nissa from hand AFTER the +3 (Oath of Nissa is legendary -- EffectHandler::Resolve runs
+//   EnforceLegendRule -- so that cast costs a copy anyway). That case CANNOT ARISE today: a plan runs its hand casts first
+//   and every loyalty activation in the trailing pass after them (TurnSolver::OrderTrailingActivations), and these
+//   options are emitted per activation before any plan is composed. So no "first" tier exists here; a copy merely held in
+//   hand changes nothing, and the on-board Oath is ranked by the general rule below. Tiers:
+//   0 = a permanent we don't need: an Oath of Nissa whose any-colour mana no held walker needs (or with no
+//   walker card left in hand or library), or a land / land Aura whose colours other sources still cover; 1 = any other
+//   land / land Aura; 2 = any other nonland permanent (Doubling Season, a needed Oath, Oath of Liliana's end-step Zombie,
+//   another walker: their
+//   statics / loyalty still matter). Order: safe first, then tier, then FEWER colours produced, then battlefield order.
+//   THE CUT ("just a little"): the best TWO safe classes; a tier-2 class rides along only when no tier-0/1 class is safe;
+//   when no candidate is safe, the single best (the cheapest to lose: lowest tier, fewest colours). So at least one option
+//   always stays when the activation is allowed. Every kept class is SEARCHED.
+// MTG_UNPRUNED lifts (b) and the cut (every class, unordered); human play never asks (the person picks at resolution).
+static bool PwOwnPlusTargetAllowed(const CardDefinition& walker, int ability_index, int loyalty)
+{
+    if (ability_index < 0 || ability_index >= static_cast<int>(walker.params.loyalty_abilities.size())) { return false; }
+    const CardParams::LoyaltyAbilityParam& ab = walker.params.loyalty_abilities[static_cast<std::size_t>(ability_index)];
+    if (ab.effect != "destroy_target_noncreature_permanent" || ab.delta <= 0) { return false; }
+    if (DecisionUnpruned()) { return true; }
+    int ult = 0;
+    for (const CardParams::LoyaltyAbilityParam& o : walker.params.loyalty_abilities) { ult = std::max(ult, -o.delta); }
+    return ult > 0 && loyalty < ult && loyalty + ab.delta >= ult;
+}
+std::vector<int> PlaneswalkersProvider::OwnPermanentLoyaltyTargets(const GameState& s, const CardDefinition& walker,
+                                                                   int ability_index, int loyalty,
+                                                                   const std::vector<int>& reps) const
+{
+    if (reps.empty() || !PwOwnPlusTargetAllowed(walker, ability_index, loyalty)) { return {}; }
+    if (DecisionUnpruned()) { return reps; }
+    const int me = s.active_player_index;
+    const CardDatabase& db = CardDatabase::Instance();
+    auto colour_mask = [](const CardDefinition* d) {
+        unsigned m = 0;
+        if (d == nullptr) { return m; }
+        for (Color c : d->params.produces) { if (c != Color::Colorless) { m |= 1u << static_cast<int>(c); } }
+        return m;
+    };
+    auto find = [&](int number) -> const Permanent* {
+        for (const Permanent& q : s.battlefield) { if (q.card.m_number == number) { return &q; } }
+        return nullptr;
+    };
+    auto on_land = [&](const Permanent& q) {
+        const Permanent* h = q.aura_attached_to != 0 ? find(q.aura_attached_to) : nullptr;
+        return h != nullptr && h->card.IsLand();
+    };
+    auto is_source = [&](const Permanent& q, const CardDefinition* d) {
+        if (d == nullptr) { return false; }
+        return q.card.IsLand() || d->tmpl == CardTemplate::ManaDork || d->params.mana_rock || on_land(q);
+    };
+    bool walker_in_hand_or_library = false;
+    unsigned hand_need = 0;
+    for (const Card& c : s.players[static_cast<std::size_t>(me)].hand)
+    {
+        if (!c.HasType(CardType::Planeswalker)) { continue; }
+        walker_in_hand_or_library = true;
+        const ManaCost& mc = c.m_mana_cost;
+        if (mc.white > 0) { hand_need |= 1u << static_cast<int>(Color::White); }
+        if (mc.blue  > 0) { hand_need |= 1u << static_cast<int>(Color::Blue); }
+        if (mc.black > 0) { hand_need |= 1u << static_cast<int>(Color::Black); }
+        if (mc.red   > 0) { hand_need |= 1u << static_cast<int>(Color::Red); }
+        if (mc.green > 0) { hand_need |= 1u << static_cast<int>(Color::Green); }
+    }
+    for (const Card& c : s.players[static_cast<std::size_t>(me)].library)
+    { if (c.HasType(CardType::Planeswalker)) { walker_in_hand_or_library = true; break; } }
+    struct Cand { int number; bool safe; int tier; int colours; int order; };
+    std::vector<Cand> cands;
+    for (int r : reps)
+    {
+        const Permanent* t = find(r);
+        if (t == nullptr || t->controller_index != me) { continue; }
+        const CardDefinition* td = t->def_absent ? nullptr : db.LookupCached(t->card);
+        // What is left without it (and without an Aura on it).
+        unsigned rest = 0;
+        bool oath_stays = false;
+        for (const Permanent& q : s.battlefield)
+        {
+            if (q.controller_index != me || q.card.m_number == r || q.aura_attached_to == r) { continue; }
+            const CardDefinition* qd = q.def_absent ? nullptr : db.LookupCached(q.card);
+            if (qd != nullptr && qd->params.walker_spells_any_color_mana) { oath_stays = true; }
+            if (is_source(q, qd)) { rest |= colour_mask(qd); }
+        }
+        const unsigned need = oath_stays ? 0u : hand_need;
+        const unsigned own = is_source(*t, td) ? colour_mask(td) : 0u;
+        Cand c;
+        c.number = r;
+        c.safe = (need & ~rest) == 0;
+        const bool landish = t->card.IsLand() || on_land(*t);
+        const bool oath = td != nullptr && !landish && td->params.walker_spells_any_color_mana;
+        if (oath && (c.safe || !walker_in_hand_or_library)) { c.tier = 0; }   // its static has nothing to do
+        else if (landish) { c.tier = (own & ~rest) == 0 ? 0 : 1; }
+        else { c.tier = 2; }
+        c.colours = std::popcount(own);
+        c.order = static_cast<int>(cands.size());
+        cands.push_back(c);
+    }
+    if (cands.empty()) { return {}; }
+    std::stable_sort(cands.begin(), cands.end(), [](const Cand& a, const Cand& b) {
+        if (a.safe != b.safe) { return a.safe; }
+        if (a.tier != b.tier) { return a.tier < b.tier; }
+        if (a.colours != b.colours) { return a.colours < b.colours; }
+        return a.order < b.order;
+    });
+    std::vector<int> out;
+    if (!cands.front().safe) { out.push_back(cands.front().number); return out; }
+    const bool better_than_tier2 = cands.front().tier < 2;
+    for (const Cand& c : cands)
+    {
+        if (!c.safe || static_cast<int>(out.size()) >= 2) { break; }
+        if (better_than_tier2 && c.tier >= 2) { continue; }
+        out.push_back(c.number);
+    }
+    return out;
 }
 
 // ---- PLANESWALKERS COST FOLDS (2026-12-25, analyze-deck 5f) -----------------------------------------------------------
@@ -89739,16 +89912,25 @@ bool PlaneswalkersProvider::CollectedActionAllowed(const GameState& s, const Act
     }
     const CardParams::LoyaltyAbilityParam* ab = LoyaltyAbilityOf(wdef, a.loyalty_ability);
     if (ab == nullptr) { return true; }
-    // THE LOCK-CLOSE GATE (batch E; the comment at PwLockCloseGateOn): an opponent-side Chandra -X / Sorin -X / Vraska -3
-    // (own or borrowed, on board or cast-carried) only on a turn where the lock is reachable.
-    if (PwLockCloseGateOn() && target != 0
-        && (ab->effect == "damage_x_target_creature" || ab->effect == "damage_x_creature_or_walker_gain_life"
-            || ab->effect == "destroy_target_nonland_permanent"))
+    // THE LOCK-CLOSE GATE (batches E / F; the comments at PwLockCloseGateOn): an opponent-side Chandra -X / Sorin -X /
+    // Vraska -3 / Kaya -1 / Jace -1 (own or borrowed, on board or cast-carried) only where the lock is reachable within the
+    // window (MTG_PW_LOCK_CLOSE_WINDOW); Elspeth -3 (no target) the same; Karn -3 at an opponent permanent only where the
+    // lock is reachable by our next turn (the "far off" reading, independent of the window).
+    if (PwLockCloseGateOn())
     {
-        bool opp_target = false;
-        for (const Permanent& q : s.battlefield)
-        { if (q.card.m_number == target) { opp_target = q.controller_index != me; break; } }
-        if (opp_target && !freeturn::LockReachableThisTurn(s)) { return false; }
+        const std::string& e = ab->effect;
+        const bool windowed = e == "damage_x_target_creature" || e == "damage_x_creature_or_walker_gain_life"
+            || e == "destroy_target_nonland_permanent" || e == "exile_target_nonland_permanent_mv_le"
+            || e == "bounce_target_creature";
+        const bool karn = e == "exile_target_permanent";
+        if ((windowed || karn) && target != 0)
+        {
+            bool opp_target = false;
+            for (const Permanent& q : s.battlefield)
+            { if (q.card.m_number == target) { opp_target = q.controller_index != me; break; } }
+            if (opp_target && !(karn ? freeturn::LockReachableByNextTurn(s) : PwLockWindowOpen(s))) { return false; }
+        }
+        if (e == "destroy_creatures_power_ge" && !PwLockWindowOpen(s)) { return false; }
     }
     if (!PwLoyaltyFoldsOn()) { return true; }
     const bool borrowed = IsBorrowedLoyalty(a.loyalty_ability);

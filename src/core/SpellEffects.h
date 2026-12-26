@@ -21455,7 +21455,10 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         // 2026-12-26.) The target is SEARCHED: C1LoyaltyOptions offers one action per OPPONENT noncreature permanent
         // identity class (the pin `elk_target`) -- under the free-turn lens WHICH land the opponent loses matters (a
         // single-target land removal; GoldFishRunner::DeckMayLockOpponent lists it). OWN targets are HUMAN PLAY ONLY
-        // (PROVISIONAL, the Karn Liberated -3 precedent), so autonomous play never reaches an own target. A STALE pin (the
+        // (PROVISIONAL, the Karn Liberated -3 precedent), EXCEPT (batch F, USER ruling 6) an own noncreature permanent when no
+        // opponent target exists and a provider admits it (DecisionProvider::OwnPermanentLoyaltyTargets: the Planeswalkers
+        // provider, only when the +3 makes the ultimate payable next turn) -- the pin names it and it resolves here like
+        // any pinned target. A STALE pin (the
         // target left before the activation applied) destroys nothing -- the ability's only target is illegal, so it does
         // nothing (CR 608.2b); it is never re-aimed. Unpinned (a typed / legacy line): the first legal OPPONENT permanent,
         // else the last legal one (LoyaltyPinnedTargetIndex). The pre-2026-11-17 "most replaceable own permanent"

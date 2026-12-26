@@ -50097,8 +50097,8 @@ static void C1LoyaltyOptions(const GameState& state, const CardDefinition& wdef,
         // +3 "Destroy target noncreature permanent": one action per OPPONENT noncreature permanent identity class (its
         // lands, in practice -- which land it loses matters to the free-turn lock; HeadOfNumber#RemovalSelfTargetFoldKey).
         // OWN targets: HUMAN PLAY ONLY (PROVISIONAL, the Karn -3 precedent -- destroying our own permanent is a pure loss in
-        // both lists that run him). HUMAN PLAY: one action whenever any noncreature permanent but Bolas exists (asked at
-        // resolution over all of them).
+        // both lists that run him), except the provider-admitted own permanents below (batch F, USER ruling 6).
+        // HUMAN PLAY: one action whenever any noncreature permanent but Bolas exists (asked at resolution over all of them).
         auto legal = [&](const Permanent& q) { return !q.card.IsCreature() && !q.is_animated; };
         if (human)
         {
@@ -50119,6 +50119,30 @@ static void C1LoyaltyOptions(const GameState& state, const CardDefinition& wdef,
             if (std::find(seen.begin(), seen.end(), k) != seen.end()) { continue; }
             seen.push_back(std::move(k));
             push(0, q.card.m_number, 0, std::string(), q.card.IsLand() ? DMG : DMG / 2);
+        }
+        // Planeswalkers batch F (USER ruling 6): with NO opponent target the +3 is otherwise not activatable; a provider may
+        // admit some of our OWN noncreature permanents (DecisionProvider::OwnPermanentLoyaltyTargets -- the Planeswalkers
+        // provider: only when this +3 makes the ultimate payable next turn, ordered and lightly pruned). The engine hands
+        // it one representative per own identity class (the walker's own name excluded) and emits what it returns, in
+        // that order (searched).
+        if (seen.empty())
+        {
+            std::vector<int> reps;
+            for (const Permanent& q : state.battlefield)
+            {
+                if (q.controller_index != me || !legal(q) || q.card.m_number == cast_number) { continue; }
+                if (q.card.m_name == wdef.card.m_name) { continue; }
+                std::string k = "own#" + RemovalSelfTargetFoldKey(state, q);
+                if (std::find(seen.begin(), seen.end(), k) != seen.end()) { continue; }
+                seen.push_back(std::move(k));
+                reps.push_back(q.card.m_number);
+            }
+            if (!reps.empty())
+            {
+                const std::vector<int> kept = prov.OwnPermanentLoyaltyTargets(state, wdef, li, loyalty, reps);
+                int ev = static_cast<int>(kept.size());
+                for (int n : kept) { push(0, n, 0, std::string(), ev--); }
+            }
         }
         return;
     }

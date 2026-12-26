@@ -5281,6 +5281,18 @@ public:
     // Each fold's soundness argument and the condition under which it stops being sound: DecisionProviders.cpp.
     bool RestrictsCollectedActions() const override;
     bool CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const override;
+    // THE LOCK-CLOSE WINDOW (batch F, USER ruling 5; MTG_PW_LOCK_CLOSE_WINDOW, DEFAULT 1): 1 = the gated abilities need the
+    // lock reachable THIS turn, 2 = by our NEXT turn. LockCloseWindowOf parses a flag value (unset / <= 1 -> 1, >= 2 -> 2);
+    // SetLockCloseWindowForTest overrides the flag for unit tests (0 = back to the flag).
+    static int LockCloseWindow();
+    static int LockCloseWindowOf(const char* value);
+    static void SetLockCloseWindowForTest(int window);
+    // BOLAS, PLANESWALKER +3 AT OUR OWN PERMANENT (batch F, USER ruling 6 + refinement): only when no opponent target
+    // exists AND this +3 makes the ultimate payable next turn (loyalty below the ultimate's cost, loyalty + 3 at or above
+    // it); the own classes are ORDERED (a permanent we don't need first, then fewer colours) and lightly PRUNED (the best
+    // two; never a source whose loss strands a colour a held walker needs, unless every candidate does). DecisionProviders.cpp.
+    std::vector<int> OwnPermanentLoyaltyTargets(const GameState& s, const CardDefinition& walker, int ability_index,
+                                                int loyalty, const std::vector<int>& reps) const override;
 };
 
 class CycloneProvider : public DeckProvider
