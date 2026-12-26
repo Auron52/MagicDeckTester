@@ -976,3 +976,23 @@ Prophets (FIXED); deferrals (SIGNED OFF 2026-12-25, rulings section (f); 3 and 1
    order changes Wild Pair play (trailing pass order) and the discard amendments change Wild Pair discards -> Wild Pair-only
    play change, accept its GT with the rest of the Wild Pair work. Other decks: untouched (provider-local).
 
+
+## Discard evidence + bucket A/B (2026-12-26, parent session)
+* Stage 4 (`analyze_deck.py --no-rebuild`, binary fa49eb05e, 6 cores) rc 0; profile committed fda863876. Discard stage:
+  DISCARD_UNLABELLED -- 1 real shed in 400 d3 games; the ROLLOUT sheds 8.1M times (2.2M with < 4 lands out). The
+  MTG_SHED_WORST bound is structurally inert here (the Wild Pair provider returns ONE index), so the bucket-vs-generic
+  A/B (work-list item 8) is the instrument.
+* A/B: ONE pooled batch, 200 paired games per arm (seeds 712000-712199, game_index = offset, 5-game chunks, arms
+  innermost), d5 b20, max_turns 8, profile attached, no keep table; arm generic = per-job flag
+  `MTG_WILDPAIR_BUCKET_DISCARD: false`. Scratch build/scratch/claude-wildpair/discard-ab/.
+  - 34/40 chunks byte-identical; 5 of the other 6 differ in play but not in win turns.
+  - Aggregate mean turn (unwon = 9): bucket 5.625 vs generic 5.620 (+1 turn in 200 games). Units +3.0%, wall +3.5%.
+  - The one changed game, gi 180 seed 712180: bucket UNWON by T8, generic won T8. Cause: under bucket the search held
+    BOTH lands in hand (Remote Farm, Hickory Woodlot) on T1 and T2 (generic played Remote Farm T1, Woodlot T2), so it
+    ended T2 on 8 cards and the bucket rule shed Arbiter of Knollridge -- the card the generic game cast on T8 to win.
+    Both arms reach 4 lands by T6 and cast Wild Pair + Dreadnought on T7. The land hold is a near-tie in the search
+    (nothing castable inside the d5 horizon from T1) that the different rollout sheds tipped; it is not a choice the
+    bucket rule makes directly.
+  - LEAD (not acted on): holding a land drop when that pushes the hand past seven at cleanup looks dominated in goldfish
+    for this list (the held land is played later anyway; the shed costs a spell). A possible sound fold, needs a proof
+    against storage / depletion timing and Wild Pair before it is one.
