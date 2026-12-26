@@ -196,6 +196,13 @@ static const char* const kFullOrderMarker = "*";
 // a bare cast list or nothing, and replays through exactly the branch it was recorded under.
 static const char* const kSequenceMarker = "**";
 
+// THE SEARCH-STATED REST for a viewer commit that asks for it (TurnSolver.cpp; docs/design/search-informed-demand-
+// 2026-12-26.md): the search's known continuation after `seg` over canonical sampled worlds.
+namespace searchrest
+{
+void ComputeForSegment(const GameState& state, const TurnSolver::Plan& seg, bool is_pre_combat,
+                       std::vector<HumanStatedRestItem>& out);
+}
 static void ReorderPlanCasts(TurnSolver::Plan& plan, const std::vector<std::string>& order_in,
                              const GameState* state = nullptr, std::vector<std::string>* errors = nullptr)
 {
@@ -5123,12 +5130,62 @@ try
             TurnSolver::Plan chosen = plans[idx];
             // The commit's stated rest (src/ai/HumanStatedRest.h), bound until this iteration's apply is done.
             std::optional<HumanStatedRestScope> stated_rest;
+            std::vector<HumanStatedRestItem> search_rest_items;   // declared before the bind that points at it
+            std::optional<searchrest::BindScope> search_rest_bind;
             if (this_main_ordinal >= 0 && (g_play_cast_order_chooser
                 || (state.triad_rules_observable && HumanPlayActive())))
             {
                 std::vector<std::string> ord = g_play_cast_order_chooser
                     ? (*g_play_cast_order_chooser)(this_main_ordinal) : std::vector<std::string>{};
                 if (HumanPlayActive()) { stated_rest.emplace(ord); }
+                // THE SEARCH-STATED REST ON REQUEST (docs/design/search-informed-demand-2026-12-26.md): a "**" list
+                // carrying `rest=search/...` and no `rest=` item of the human's own asks the engine to state the rest:
+                // the search's continuation after this segment over canonical sampled worlds (known objects only), bound
+                // for the validation preview and the commit alike. The human's own stated rest always wins.
+                if (HumanPlayActive())
+                {
+                    bool want = false, human_items = false;
+                    for (const std::string& t : ord)
+                    {
+                        if (searchrest::IsSearchRestRequest(t)) { want = true; }
+                        else if (IsHumanStatedRestToken(t)) { human_items = true; }
+                    }
+                    if (want && !human_items && searchrest::On())
+                    {
+                        TurnSolver::Plan seg = chosen;
+                        ReorderPlanCasts(seg, ord, &state, nullptr);
+                        search_rest_items.clear();
+                        {
+                            // Worlds on copies, as quiet as the commit's trial applies: no chooser, no viewer sink,
+                            // no reveal line, no drop or capture sink sees them.
+                            struct SinkPause
+                            {
+                                DredgeChooser* dredge = g_dredge_chooser;
+                                std::vector<std::pair<int, std::string>>* draws = g_play_draw_sink;
+                                std::vector<PlayEvent>* events = g_play_event_sink;
+                                std::vector<PlayReveal>* reveals = g_play_reveal_sink;
+                                std::vector<std::string>* order = g_line_order_capture;
+                                std::vector<std::string>* failed = g_human_step_fail_sink;
+                                SinkPause()
+                                {
+                                    g_dredge_chooser = nullptr; g_play_draw_sink = nullptr; g_play_event_sink = nullptr;
+                                    g_play_reveal_sink = nullptr; g_line_order_capture = nullptr; g_human_step_fail_sink = nullptr;
+                                }
+                                ~SinkPause()
+                                {
+                                    g_dredge_chooser = dredge; g_play_draw_sink = draws; g_play_event_sink = events;
+                                    g_play_reveal_sink = reveals; g_line_order_capture = order; g_human_step_fail_sink = failed;
+                                }
+                            } sink_pause;
+                            std::vector<std::string> drops, reasons;
+                            PlayDropSinkScope drop_scope(&drops, &reasons);
+                            ComboOffApplyPause co_quiet;
+                            RevealLogPause quiet;
+                            searchrest::ComputeForSegment(state, seg, is_pre_combat_main, search_rest_items);
+                        }
+                        search_rest_bind.emplace(state, is_pre_combat_main, &search_rest_items);
+                    }
+                }
                 // The pin, the "your order cannot pay" fallback and what to tell the human: ONE body
                 // (PrepareHumanCommit), shared with the line validation so the order the validation
                 // previews is the order this commit applies.
@@ -5578,9 +5635,28 @@ try
             // and the executor's reactive dig (UseSurplusLandAbilities) runs it at d0.
             // d0 screen (report 7): cyclone d0 +41 -> +0 (w->l 101 -> 11), treefolk +5 -> +2.
             if (src != nullptr && std::strcmp(src, "d0") == 0) { plan.horizon_leaf = true; }
+            // THE SEARCH-STATED REST (MTG_SEARCH_DEMAND; docs/design/search-informed-demand-2026-12-26.md): the known
+            // continuation NC search's worlds proposed for this plan (left pending by ReshuffleAvgChoosePlan for this
+            // real decision) is the line payer's stated rest for this apply, until a hidden event. Inert (no pending
+            // rest) unless the flag is on and the decision was NC search's.
+            std::optional<searchrest::BindScope> search_rest;
+            searchrest::WalkCounts sr0;
+            if (src != nullptr && std::strcmp(src, "nc") == 0)
+            {
+                search_rest.emplace(state, is_pre_combat_main);
+                if (searchrest::TraceOn()) { sr0 = searchrest::Counts(); }
+            }
             TurnSolver::ApplyPlanLive(state, plan, is_pre_combat_main, nullptr, playback,
                                       src != nullptr && std::strcmp(src, "tail") == 0 ? exec_tail_seen0 : 0,
                                       fd_plan_committed, nullptr, next_committed_actions());
+            if (search_rest && search_rest->Size() > 0 && searchrest::TraceOn())
+            {
+                const searchrest::WalkCounts sr1 = searchrest::Counts();
+                std::fprintf(stderr, "[sdemand-apply] job=%s T%d pre=%d items=%zu walks=%lld strands=%lld\n",
+                             heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-", state.turn_number,
+                             is_pre_combat_main ? 1 : 0, search_rest->Size(), sr1.walks - sr0.walks,
+                             sr1.strands - sr0.strands);
+            }
             if (d0_inline) { d0_inline_fired = TurnSolver::LiveD0InlineFired(); }
             if (d0_dig) { d0_dug = TurnSolver::LiveD0Dug(); }
             if (!m_script_atk_pin.empty() && (!real_pay || real_pay->h.abandoned)) { m_script_atk_pin.clear(); }

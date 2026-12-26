@@ -83392,16 +83392,32 @@ static bool LineSeqAtLastCast()
     }
     return true;
 }
+// Does the bound sequence's current cast open a breakpoint (the last payment before the reveal)?
+static bool LineSeqCurrentOpensUnseen(const GameState& s)
+{
+    const LineSeq* q = g_line_seq;
+    if (q == nullptr || !q->valid || q->acts == nullptr || q->next <= 0) { return false; }
+    const LineSeqView v = LineSeqActs(*q);
+    if (static_cast<std::size_t>(q->next) > v.size()) { return false; }
+    return CastOpensUnseen(s, v[static_cast<std::size_t>(q->next - 1)]);
+}
+namespace searchrest { void NoteWalk(bool paid); }
 static bool LinePayDemandWalk(const GameState& s, bool& paid)
 {
     // THE STATED REST at the segment's last cast (HumanStatedRest.h): walk the human's rest from this board. (At an
     // earlier opener the sequence's own known rest below applies, as without a stated rest.)
-    if (HumanStatedRestOn(s) && LineSeqAtLastCast())
+    // A SEARCH-STATED rest (searchrest::Bound, MTG_SEARCH_DEMAND) is walked at the opener's payment too -- the last
+    // payment before the reveal, the one the worlds' continuation is about -- and only while nothing hidden has appeared
+    // since it was bound (searchrest::StillBlind): after the reveal the real continuation is re-solved on the real draw.
+    const bool search = HumanStatedRestOn(s) && searchrest::Bound();
+    if (HumanStatedRestOn(s) && (!search || searchrest::StillBlind(s))
+        && (LineSeqAtLastCast() || (search && LineSeqCurrentOpensUnseen(s))))
     {
         std::vector<StatedStep> steps;
         LinePayStatedSteps(s, nullptr, steps);
         if (steps.empty()) { return false; }
         paid = LinePayWalkStated(s, steps, true);
+        if (search) { searchrest::NoteWalk(paid); }
         return true;
     }
     LinePayRestLease lease;
@@ -83416,7 +83432,7 @@ static bool LinePayDemandWalk(const GameState& s, bool& paid)
 // demand scope when `record` -- and set `paid`.
 static bool LinePayOneCastRest(const GameState& s, const Card& cur, const GameState* walk_from, bool record, bool& paid)
 {
-    if (HumanStatedRestOn(s))
+    if (HumanStatedRestOn(s) && (!searchrest::Bound() || searchrest::StillBlind(s)))
     {
         // THE STATED REST (HumanStatedRest.h): the sequence's later casts and the human's items, when `cur` is the
         // sequence's current cast.
@@ -83428,7 +83444,11 @@ static bool LinePayOneCastRest(const GameState& s, const Card& cur, const GameSt
         std::vector<StatedStep> steps;
         LinePayStatedSteps(s, &cur, steps);
         if (steps.empty()) { return false; }
-        if (walk_from != nullptr) { paid = LinePayWalkStated(*walk_from, steps, record); }
+        if (walk_from != nullptr)
+        {
+            paid = LinePayWalkStated(*walk_from, steps, record);
+            if (searchrest::Bound()) { searchrest::NoteWalk(paid); }
+        }
         return true;
     }
     LinePayRestLease lease;
@@ -155422,6 +155442,535 @@ TurnSolver::EarliestWinReport TurnSolver::EnumerateEarliestWins(const GameState&
     return report;
 }
 
+// ---- THE SEARCH-STATED REST (MTG_SEARCH_DEMAND; docs/design/search-informed-demand-2026-12-26.md) ----
+// Step 3 of the mana redesign: the SEARCH fills the stated-rest channel (HumanStatedRest.h) the viewer's human fills in
+// step 2. "The search informs the mana system" (USER 2026-12-25): the search reports the continuation it expects after
+// the segment being paid -- KNOWN objects only -- and the line payer keeps it payable where it can. The payer searches
+// nothing and no search branch is added.
+//   * NC search (ReshuffleAvgChoosePlan): its K worlds already applied the chosen plan and recorded every breakpoint
+//     re-solve's casts and land plays (out_breakpoint). For the REAL decision those records become the pending rest,
+//     bound by AIEngine around the real apply (searchrest::BindScope). Free: the applies ran anyway.
+//   * The viewer, on request (`rest=search/...`): a K-world evaluation of the committed segment plus a solve of the rest of
+//     the main, combat and main 2, over CANONICAL worlds (a function of the information set alone).
+// KNOWN: a card in hand at the decision (matched by name to an unused hand card, the segment's own casts removed), a
+// card in the graveyard, a creature on the battlefield (an attack). A copy only a world's draw supplied is never named.
+namespace searchrest
+{
+bool On()
+{
+    static const bool v = EnvOn("MTG_SEARCH_DEMAND");   // DEFAULT OFF (TEMPORARY, measurement); a heurarm slot so arms pool
+    return heurarm::Flag(heurarm::SEARCH_DEMAND, v);
+}
+bool TraceOn()
+{
+    static const bool v = EnvOn("MTG_SEARCH_DEMAND_TRACE");   // diagnostic: census lines on stderr
+    return v;
+}
+namespace
+{
+struct PendingRest
+{
+    const GameState* board = nullptr;
+    int turn = -1;
+    bool pre = false;
+    std::vector<HumanStatedRestItem> items;
+};
+thread_local PendingRest t_pending;
+struct BoundRest
+{
+    std::vector<HumanStatedRestItem> items;
+    const std::vector<HumanStatedRestItem>* prev_items = nullptr;
+    const GameState* prev_board = nullptr;
+    BoundRest* prev_bound = nullptr;
+    Library lib;
+    int search_count = 0;
+    unsigned long long epoch = 0;
+};
+thread_local BoundRest* t_bound = nullptr;
+thread_local WalkCounts t_counts;
+
+// The breakpoint records (out_breakpoint) in the order they happened: a record, then what its own breakpoint cast.
+void Flatten(const std::vector<Action>& v, std::vector<Action>& out)
+{
+    for (const Action& a : v)
+    {
+        out.push_back(a);
+        out.back().breakpoint_casts.clear();
+        Flatten(a.breakpoint_casts, out);
+    }
+}
+
+// The objects known at the decision, before the segment is paid.
+struct KnownRoot
+{
+    std::vector<const Card*> hand;
+    std::vector<char> hand_used;
+    std::vector<const Card*> gy;
+    std::vector<char> gy_used;
+    std::vector<int> creatures;   // our creatures on the battlefield
+    std::vector<int> perms;       // every permanent of ours on the battlefield (an activation's source)
+};
+KnownRoot MakeRoot(const GameState& s, const TurnSolver::Plan& seg)
+{
+    KnownRoot r;
+    const int act = s.active_player_index;
+    const Player& me = s.players[act];
+    for (const Card& c : me.hand) { r.hand.push_back(&c); }
+    r.hand_used.assign(r.hand.size(), 0);
+    for (const Card& c : me.graveyard) { r.gy.push_back(&c); }
+    r.gy_used.assign(r.gy.size(), 0);
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index == act && (p.card.IsCreature() || p.is_animated)) { r.creatures.push_back(p.card.m_number); }
+        if (p.controller_index == act) { r.perms.push_back(p.card.m_number); }
+    }
+    auto take = [&](const std::string& name) {
+        for (std::size_t h = 0; h < r.hand.size(); ++h)
+        { if (!r.hand_used[h] && r.hand[h]->m_name.str() == name) { r.hand_used[h] = 1; return; } }
+    };
+    // The segment's own steps are not its rest.
+    if (seg.land_decided && !seg.land_to_play.empty()) { take(seg.land_to_play); }
+    for (const Action& a : seg.actions)
+    {
+        if ((a.kind == Action::Kind::CastFromHand && !a.cast_from_top && a.exile_cast_source_number == 0)
+            || (a.kind == Action::Kind::PlayLand && !a.land_from_top && a.land_exile_number == 0))
+        { take(a.card_name.str()); }
+    }
+    return r;
+}
+
+struct Census
+{
+    int worlds = 0, wrec = 0;            // worlds; worlds with any continuation record
+    int kc = 0, kl = 0, kg = 0, kk = 0;  // known casts (hand), land plays, graveyard casts, attacks
+    int ky = 0, ka = 0;                  // known cycles (a hand card), known activations (a permanent of ours)
+    int uc = 0, ul = 0;                  // casts / land plays of objects the decision did not know (a world's draw)
+    int other = 0, other_paid = 0;       // other records (activations, digs, ...), those with a mana cost
+    int treas = 0, untap = 0, ritual = 0;// known casts that make Treasures / untap mana / float ritual mana
+    std::map<int, int> kinds;            // other records by Action::Kind
+    int m2kc = 0, m2uc = 0, m2other = 0, m2paid = 0;   // the worlds' main-2 plans (NC, census only)
+};
+
+// One world's continuation as known items, in order.
+void WorldItems(const KnownRoot& root, const std::vector<Action>& recs, std::vector<HumanStatedRestItem>& out, Census& c)
+{
+    std::vector<char> uh = root.hand_used, ug = root.gy_used;
+    auto find = [](const std::vector<const Card*>& zone, std::vector<char>& used, const std::string& name, int want_land)
+    {
+        for (std::size_t h = 0; h < zone.size(); ++h)
+        {
+            if (used[h] || zone[h]->m_name.str() != name) { continue; }
+            if (want_land >= 0)
+            {
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(*zone[h]);
+                const bool land = d != nullptr ? d->card.IsLand() : zone[h]->IsLand();
+                if (land != (want_land != 0)) { continue; }
+            }
+            used[h] = 1;
+            return static_cast<int>(h);
+        }
+        return -1;
+    };
+    for (const Action& a : recs)
+    {
+        HumanStatedRestItem it;
+        it.name = a.card_name.str();
+        if (a.kind == Action::Kind::CastFromHand && !a.cast_from_top && a.exile_cast_source_number == 0)
+        {
+            const int h = find(root.hand, uh, it.name, 0);
+            if (h < 0) { ++c.uc; continue; }
+            it.kind = 'c';
+            it.ref_num = root.hand[static_cast<std::size_t>(h)]->m_number;
+            ++c.kc;
+            if (const CardDefinition* d = CardDatabase::Instance().Lookup(it.name))
+            {
+                if (d->params.creates_treasures > 0) { ++c.treas; }
+                if (d->params.untap_x_mana_sources || d->params.etb_untap_lands > 0) { ++c.untap; }
+                if (d->params.ritual_floating_mana > 0) { ++c.ritual; }
+            }
+            out.push_back(std::move(it));
+        }
+        else if (a.kind == Action::Kind::PlayLand)
+        {
+            const int h = (a.land_from_top || a.land_exile_number != 0) ? -1 : find(root.hand, uh, it.name, 1);
+            if (h < 0) { ++c.ul; continue; }
+            it.kind = 'l';
+            it.ref_num = root.hand[static_cast<std::size_t>(h)]->m_number;
+            ++c.kl;
+            out.push_back(std::move(it));
+        }
+        else if (a.kind == Action::Kind::CastFromGraveyard)
+        {
+            const int g = find(root.gy, ug, it.name, -1);
+            if (g < 0) { ++c.uc; continue; }
+            it.kind = 'c';
+            it.ref_num = root.gy[static_cast<std::size_t>(g)]->m_number;
+            ++c.kg;
+            out.push_back(std::move(it));
+        }
+        else if (a.kind == Action::Kind::DigDraw && !a.dig_sacrifice)
+        {
+            // A cycle of a hand card: its cycling cost (an empty cost reads the card's cycling_cost).
+            const int h = find(root.hand, uh, it.name, -1);
+            ++c.other;
+            ++c.kinds[static_cast<int>(a.kind)];
+            if (h < 0) { continue; }
+            it.kind = 'y';
+            it.ref_num = root.hand[static_cast<std::size_t>(h)]->m_number;
+            ++c.ky;
+            out.push_back(std::move(it));
+        }
+        else if (a.sac_source_id > 0 && a.cost.ManaValue() > 0
+                 && std::find(root.perms.begin(), root.perms.end(), a.sac_source_id) != root.perms.end()
+                 && a.kind != Action::Kind::SacForMana && a.kind != Action::Kind::BankManaTap)
+        {
+            // A paid activation of a permanent of ours at the decision (sac_source_id = the source): its mana cost,
+            // plus {T} for the abilities that tap the source. Other costs (a sacrifice, returning the land) are not
+            // priced: a looser demand, never a stricter one.
+            ++c.other;
+            ++c.kinds[static_cast<int>(a.kind)];
+            if (a.cost.ManaValue() > 0) { ++c.other_paid; }
+            const ManaCost& m = a.cost;
+            std::string t;
+            if (m.generic > 0) { t += "{" + std::to_string(m.generic) + "}"; }
+            for (int i = 0; i < m.white; ++i) { t += "{W}"; }
+            for (int i = 0; i < m.blue; ++i) { t += "{U}"; }
+            for (int i = 0; i < m.black; ++i) { t += "{B}"; }
+            for (int i = 0; i < m.red; ++i) { t += "{R}"; }
+            for (int i = 0; i < m.green; ++i) { t += "{G}"; }
+            for (int i = 0; i < m.colorless; ++i) { t += "{C}"; }
+            const bool taps = a.kind == Action::Kind::ActivatePermAbility || a.kind == Action::Kind::ActivatePod
+                           || a.kind == Action::Kind::UntapCreature || a.kind == Action::Kind::TapForTokenPay
+                           || a.kind == Action::Kind::GraveyardReturnAbility || a.kind == Action::Kind::GraveyardPlayAbility;
+            if (taps) { t += "{T}"; }
+            it.kind = 'a';
+            it.ref_num = a.sac_source_id;
+            it.cost = t;
+            ++c.ka;
+            out.push_back(std::move(it));
+        }
+        else
+        {
+            ++c.other;
+            ++c.kinds[static_cast<int>(a.kind)];
+            if (a.cost.ManaValue() > 0) { ++c.other_paid; }
+        }
+    }
+}
+
+// The worlds' items as one stated rest: every item that appears in a world, the most frequent first (ties: the mean
+// position, then first appearance). The line payer realises a stated line in order as far as it goes, so a frequent
+// item is protected before a rare one (the search's order decides a conflict, never the payer).
+void Aggregate(const std::vector<std::vector<HumanStatedRestItem>>& worlds, std::vector<HumanStatedRestItem>& out)
+{
+    struct Agg { HumanStatedRestItem it; int n = 0; double pos = 0; int first = 0; };
+    std::vector<Agg> v;
+    int order = 0;
+    for (const auto& w : worlds)
+    {
+        for (std::size_t j = 0; j < w.size(); ++j)
+        {
+            const HumanStatedRestItem& it = w[j];
+            Agg* g = nullptr;
+            for (Agg& x : v) { if (x.it.kind == it.kind && x.it.ref_num == it.ref_num) { g = &x; break; } }
+            if (g == nullptr) { v.push_back(Agg{ it, 0, 0.0, order++ }); g = &v.back(); }
+            ++g->n;
+            g->pos += static_cast<double>(j);
+        }
+    }
+    std::stable_sort(v.begin(), v.end(), [](const Agg& a, const Agg& b) {
+        if (a.n != b.n) { return a.n > b.n; }
+        const double pa = a.pos / a.n, pb = b.pos / b.n;
+        if (pa != pb) { return pa < pb; }
+        return a.first < b.first;
+    });
+    out.clear();
+    for (Agg& x : v) { out.push_back(std::move(x.it)); }
+}
+
+std::string ItemsText(const std::vector<HumanStatedRestItem>& items)
+{
+    std::string t;
+    for (const HumanStatedRestItem& it : items)
+    {
+        if (!t.empty()) { t += ","; }
+        t += it.kind;
+        t += ":" + it.name + "#" + std::to_string(it.ref_num);
+    }
+    return t;
+}
+
+void PrintCensus(const char* tag, const GameState& s, bool pre, const Census& c, int seg_act, bool opener,
+                 const std::vector<HumanStatedRestItem>& items)
+{
+    std::string kinds;
+    for (const auto& [k, n] : c.kinds) { kinds += (kinds.empty() ? "" : ",") + std::to_string(k) + ":" + std::to_string(n); }
+    std::fprintf(stderr,
+                 "[%s] job=%s T%d pre=%d opener=%d worlds=%d wrec=%d kc=%d kl=%d kg=%d kk=%d ky=%d ka=%d uc=%d ul=%d other=%d "
+                 "other_paid=%d kinds=%s treas=%d untap=%d ritual=%d m2kc=%d m2uc=%d m2other=%d m2paid=%d seg_act=%d "
+                 "items=%zu [%s]\n",
+                 tag, heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-", s.turn_number, pre ? 1 : 0,
+                 opener ? 1 : 0, c.worlds, c.wrec, c.kc, c.kl, c.kg, c.kk, c.ky, c.ka, c.uc, c.ul, c.other, c.other_paid,
+                 kinds.c_str(), c.treas, c.untap, c.ritual, c.m2kc, c.m2uc, c.m2other, c.m2paid, seg_act, items.size(),
+                 ItemsText(items).c_str());
+}
+
+// The segment's paid activations before its first breakpoint opener (census: a demand fires on casts only, so these
+// are payments the stated rest does not check) and whether it opens a breakpoint at all.
+int SegmentActsBeforeOpener(const GameState& s, const TurnSolver::Plan& seg, bool& opener)
+{
+    opener = false;
+    int n = 0;
+    for (const Action& a : seg.actions)
+    {
+        if (CastOpensUnseen(s, a)) { opener = true; break; }
+        if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::CastFromGraveyard
+            && a.kind != Action::Kind::PlayLand && a.cost.ManaValue() > 0)
+        { ++n; }
+    }
+    if (!opener) { for (const Action& a : seg.actions) { if (CastOpensUnseen(s, a)) { opener = true; break; } } }
+    return n;
+}
+
+// A CANONICAL sampled future: the cards at the positions the player does not know are first put in card-number order,
+// then shuffled with the seed -- so the world is a function of the information set (the library's contents and what
+// the player placed) and the seed, never of the real order. (ShuffleUnseenFuture alone permutes the copy's existing
+// order: a seeded scramble of the real order.) The position classes are Library::ShuffleUnseen's own.
+void CanonicalUnseenFuture(GameState& s, uint64_t seed)
+{
+    NoteVisibleLibraryTop(s);
+    Library& lib = s.ActivePlayer().library;
+    const std::size_t n = lib.size();
+    const std::size_t fixed_bottom = lib.KnownBottom();
+    const std::size_t block = std::max(fixed_bottom, lib.BottomPlaced());
+    auto canon = [&](std::size_t lo, std::size_t hi) {
+        std::vector<std::size_t> pos;
+        for (std::size_t i = lo; i < hi; ++i) { if (!lib.KnownAt(i)) { pos.push_back(i); } }
+        std::vector<Card> cards;
+        for (std::size_t i : pos) { cards.push_back(lib.RawAt(i)); }
+        std::stable_sort(cards.begin(), cards.end(), [](const Card& a, const Card& b) { return a.m_number < b.m_number; });
+        for (std::size_t k = 0; k < pos.size(); ++k) { lib.RawAt(pos[k]) = cards[k]; }
+    };
+    if (block <= n)
+    {
+        canon(0, n - block);
+        canon(n - block, n - fixed_bottom);
+    }
+    lib.ShuffleUnseen(seed);
+}
+}   // namespace
+
+bool Bound() { return t_bound != nullptr && g_human_stated_rest == &t_bound->items; }
+bool StillBlind(const GameState& s)
+{
+    return t_bound != nullptr && linepay::t_hidden_epoch == t_bound->epoch && s.search_count == t_bound->search_count
+        && s.ActivePlayer().library == t_bound->lib;
+}
+void NoteWalk(bool paid)
+{
+    ++t_counts.walks;
+    if (!paid) { ++t_counts.strands; }
+}
+WalkCounts Counts() { return t_counts; }
+
+BindScope::BindScope(const GameState& s, bool is_pre_combat, std::vector<HumanStatedRestItem>* items) : m(nullptr)
+{
+    std::vector<HumanStatedRestItem> got;
+    if (items != nullptr) { got = *items; }
+    else
+    {
+        if (t_pending.board == &s && t_pending.turn == s.turn_number && t_pending.pre == is_pre_combat)
+        { got = std::move(t_pending.items); }
+        t_pending = PendingRest{};
+    }
+    if (got.empty()) { return; }
+    BoundRest* b = new BoundRest;
+    b->items = std::move(got);
+    b->prev_items = g_human_stated_rest;
+    b->prev_board = g_human_stated_rest_board;
+    b->prev_bound = t_bound;
+    b->lib = s.ActivePlayer().library;
+    b->search_count = s.search_count;
+    b->epoch = linepay::t_hidden_epoch;
+    g_human_stated_rest = &b->items;
+    g_human_stated_rest_board = &s;
+    t_bound = b;
+    m = b;
+}
+BindScope::~BindScope()
+{
+    if (m == nullptr) { return; }
+    BoundRest* b = static_cast<BoundRest*>(m);
+    g_human_stated_rest = b->prev_items;
+    g_human_stated_rest_board = b->prev_board;
+    t_bound = b->prev_bound;
+    delete b;
+}
+std::size_t BindScope::Size() const { return m == nullptr ? 0 : static_cast<BoundRest*>(m)->items.size(); }
+
+void ClearPending() { t_pending = PendingRest{}; }
+void FlattenRecords(const std::vector<Action>& v, std::vector<Action>& out) { Flatten(v, out); }
+
+// NC search: the chosen plan's K worlds' continuation records -> the pending rest of this real decision.
+void SetPending(const GameState& s, bool pre, const TurnSolver::Plan& plan,
+                const std::vector<std::vector<Action>>& worlds, const std::vector<std::vector<Action>>* m2)
+{
+    t_pending = PendingRest{};
+    const KnownRoot root = MakeRoot(s, plan);
+    Census c;
+    std::vector<std::vector<HumanStatedRestItem>> per;
+    for (const std::vector<Action>& w : worlds)
+    {
+        ++c.worlds;
+        if (!w.empty()) { ++c.wrec; }
+        per.emplace_back();
+        WorldItems(root, w, per.back(), c);
+    }
+    Aggregate(per, t_pending.items);
+    t_pending.board = &s;
+    t_pending.turn = s.turn_number;
+    t_pending.pre = pre;
+    if (TraceOn())
+    {
+        if (m2 != nullptr)
+        {
+            for (const std::vector<Action>& w : *m2)
+            {
+                Census c2;
+                std::vector<HumanStatedRestItem> tmp;
+                WorldItems(root, w, tmp, c2);
+                c.m2kc += c2.kc + c2.kg;
+                c.m2uc += c2.uc;
+                c.m2other += c2.other;
+                c.m2paid += c2.other_paid;
+            }
+        }
+        bool opener = false;
+        const int seg_act = SegmentActsBeforeOpener(s, plan, opener);
+        PrintCensus("sdemand", s, pre, c, seg_act, opener, t_pending.items);
+    }
+}
+
+// The viewer's request: the search's continuation after `seg` over K canonical worlds (MTG_SEARCH_DEMAND_K, default 4):
+// apply the segment, solve the rest of the main (depth MTG_SEARCH_DEMAND_DEPTH, default 1, under a budget of
+// MTG_SEARCH_DEMAND_MS virtual ms, default 40), apply it, combat (the creatures that attacked), then main 2's plan.
+void ComputeForSegment(const GameState& state, const TurnSolver::Plan& seg, bool is_pre_combat,
+                       std::vector<HumanStatedRestItem>& out)
+{
+    out.clear();
+    static const int K = std::max(1, EnvInt("MTG_SEARCH_DEMAND_K", 4));
+    static const int kDepth = std::max(1, EnvInt("MTG_SEARCH_DEMAND_DEPTH", 1));
+    static const int kMs = std::max(1, EnvInt("MTG_SEARCH_DEMAND_MS", 40));
+    const KnownRoot root = MakeRoot(state, seg);
+    const int act = state.active_player_index;
+    Census c;
+    std::vector<std::vector<HumanStatedRestItem>> per;
+    for (int k = 0; k < K; ++k)
+    {
+        ++c.worlds;
+        const uint64_t rs = state.game_seed + 0x9E3779B97F4A7C15ULL * (static_cast<uint64_t>(k) + 1)
+                          + 1000003ULL * static_cast<uint64_t>(state.turn_number) + (is_pre_combat ? 0ULL : 7919ULL)
+                          + 0x5EA2C4D3ULL;
+        GameState w = state;
+        CanonicalUnseenFuture(w, rs);
+        w.shuffle_salt_search = rs;
+        ShuffleEvalGuard _seg(true);
+        HonestTeacherGuard _htg(true);
+        std::vector<Action> recs;
+        std::vector<HumanStatedRestItem> attacks;
+        auto add_plan = [&](const TurnSolver::Plan& p) {
+            if (p.land_decided && !p.land_to_play.empty())
+            {
+                Action la;
+                la.kind = Action::Kind::PlayLand;
+                la.card_name = p.land_to_play;
+                recs.push_back(std::move(la));
+            }
+            for (const Action& a : p.actions) { recs.push_back(a); recs.back().breakpoint_casts.clear(); }
+        };
+        try
+        {
+            std::vector<Action> bp;
+            ApplyPlanDirect(w, seg, is_pre_combat, &bp);
+            Flatten(bp, recs);
+            if (!OpponentHasLost(w) && !SelfHasLost(w))
+            {
+                if (is_pre_combat)
+                {
+                    SearchBudget b1 = SearchBudget::FromVirtualMs(kMs);
+                    const TurnSolver::Plan p1 = TurnSolver::SolveWithLookahead(w, true, kDepth, 20, &b1);
+                    add_plan(p1);
+                    std::vector<Action> bp1;
+                    ApplyPlanDirect(w, p1, true, &bp1);
+                    Flatten(bp1, recs);
+                    std::vector<int> free_before;
+                    for (const Permanent& p : w.battlefield)
+                    {
+                        if (p.controller_index == act && !p.tapped && (p.card.IsCreature() || p.is_animated))
+                        { free_before.push_back(p.card.m_number); }
+                    }
+                    if (!OpponentHasLost(w)) { SimulateCombat(w); }
+                    for (int num : free_before)
+                    {
+                        if (std::find(root.creatures.begin(), root.creatures.end(), num) == root.creatures.end()) { continue; }
+                        for (const Permanent& p : w.battlefield)
+                        {
+                            if (p.card.m_number != num || p.controller_index != act || !p.tapped) { continue; }
+                            HumanStatedRestItem it;
+                            it.kind = 'k';
+                            it.ref_num = num;
+                            it.name = p.card.m_name.str();
+                            attacks.push_back(std::move(it));
+                            ++c.kk;
+                            break;
+                        }
+                    }
+                }
+                if (!OpponentHasLost(w) && !SelfHasLost(w))
+                {
+                    if (is_pre_combat) { RunPostMain2ExtraCombats(w); }
+                    SearchBudget b2 = SearchBudget::FromVirtualMs(kMs);
+                    const TurnSolver::Plan p2 = TurnSolver::SolveWithLookahead(w, false, kDepth, 20, &b2);
+                    // main 2 comes after the attacks: its records are appended after them below
+                    std::vector<Action> m2recs;
+                    std::swap(recs, m2recs);
+                    add_plan(p2);
+                    std::swap(recs, m2recs);
+                    per.emplace_back();
+                    if (!recs.empty() || !m2recs.empty() || !attacks.empty()) { ++c.wrec; }
+                    WorldItems(root, recs, per.back(), c);
+                    for (HumanStatedRestItem& it : attacks) { per.back().push_back(std::move(it)); }
+                    std::vector<HumanStatedRestItem> m2items;
+                    // main 2 continues the same hand: the cards main 1 already named are used
+                    KnownRoot r2 = root;
+                    for (const HumanStatedRestItem& it : per.back())
+                    {
+                        for (std::size_t h = 0; h < r2.hand.size(); ++h) { if (r2.hand[h]->m_number == it.ref_num) { r2.hand_used[h] = 1; } }
+                        for (std::size_t g = 0; g < r2.gy.size(); ++g) { if (r2.gy[g]->m_number == it.ref_num) { r2.gy_used[g] = 1; } }
+                    }
+                    WorldItems(r2, m2recs, m2items, c);
+                    for (HumanStatedRestItem& it : m2items) { per.back().push_back(std::move(it)); }
+                    continue;
+                }
+            }
+        }
+        catch (const linepay::Restart&) { throw; }
+        catch (...) {}
+        per.emplace_back();
+        if (!recs.empty() || !attacks.empty()) { ++c.wrec; }
+        WorldItems(root, recs, per.back(), c);
+        for (HumanStatedRestItem& it : attacks) { per.back().push_back(std::move(it)); }
+    }
+    Aggregate(per, out);
+    if (TraceOn())
+    {
+        bool opener = false;
+        const int seg_act = SegmentActsBeforeOpener(state, seg, opener);
+        PrintCensus("sdemand-viewer", state, is_pre_combat, c, seg_act, opener, out);
+    }
+}
+}   // namespace searchrest
+
 // The non-clairvoyant search's CANDIDATE SET, built on the real state under EnumUnseenBlindScope: nothing in it
 // may be sized off an undrawn card (see the scope). Shared by ReshuffleAvgChoosePlan and its test hook.
 static std::vector<TurnSolver::Plan> NcRootPlans(const GameState& state, bool is_pre_combat)
@@ -155475,9 +156024,20 @@ TurnSolver::Plan TurnSolver::ReshuffleAvgChoosePlan(const GameState& state, int 
 {
     RevealLogPause _rlp;  // planning: suppress scry/dig reveal logging (real play only)
     std::vector<TurnSolver::Plan> plans = NcRootPlans(state, is_pre_combat);
+    // THE SEARCH-STATED REST (MTG_SEARCH_DEMAND): for the REAL decision only, keep each (plan, world) evaluation's
+    // breakpoint records, so the chosen plan's worlds can state its known continuation (searchrest::SetPending). Reads
+    // nothing the ranking reads; off -> nothing kept.
+    const bool sr_collect = searchrest::On() && linepay::IsRealBoard(state);
+    if (sr_collect) { searchrest::ClearPending(); }
     if (plans.empty())     { return TurnSolver::Plan{}; }
     if (plans.size() == 1) { return plans[0]; }
     if (K < 1) { K = 1; }
+    std::vector<std::vector<std::vector<Action>>> sr_recs, sr_m2;
+    if (sr_collect)
+    {
+        sr_recs.assign(plans.size(), std::vector<std::vector<Action>>(static_cast<std::size_t>(K)));
+        if (searchrest::TraceOn()) { sr_m2 = sr_recs; }
+    }
 
     const int turn = state.turn_number;
     std::vector<long long> sum(plans.size(), 0);
@@ -155539,6 +156099,7 @@ TurnSolver::Plan TurnSolver::ReshuffleAvgChoosePlan(const GameState& state, int 
             HonestTeacherGuard _htg(depth > 0);     // decouple the depth>0 continuation lookahead
             std::vector<Action> bp;
             ApplyPlanDirect(s, plans[i], is_pre_combat, &bp);
+            if (sr_collect) { searchrest::FlattenRecords(bp, sr_recs[i][static_cast<std::size_t>(k)]); }
             int wt = max_turns + 1;
             if (s.ActivePlayer().life <= 0)         // self-lethal line -> never a win
             {
@@ -155570,6 +156131,7 @@ TurnSolver::Plan TurnSolver::ReshuffleAvgChoosePlan(const GameState& state, int 
                         TurnSolver::Plan post = TurnSolver::SolveWithLookahead(
                             s, false, depth > 0 ? depth : 1, max_turns, nullptr, false,
                             second_main, nullptr);
+                        if (!sr_m2.empty()) { sr_m2[i][static_cast<std::size_t>(k)] = post.actions; }
                         ApplyPlanDirect(s, post, false);
                     }
                     RunPostMain2ExtraCombats(s);   // Moraug: main 2's queued combats (a no-op otherwise)
@@ -155707,6 +156269,8 @@ TurnSolver::Plan TurnSolver::ReshuffleAvgChoosePlan(const GameState& state, int 
                     plans[i].land_to_play.c_str(), plans[i].actions.size());
         }
     }
+    if (sr_collect)
+    { searchrest::SetPending(state, is_pre_combat, plans[best], sr_recs[best], sr_m2.empty() ? nullptr : &sr_m2[best]); }
     return plans[best];
 }
 

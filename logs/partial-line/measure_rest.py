@@ -26,6 +26,7 @@ import measure as M  # noqa: E402
 ROOT = M.ROOT
 CARDS = None
 ADD_REST = False
+SEARCH = os.environ.get("PS_SEARCH") == "1"   # arm PS: the search-stated rest instead of the human's
 REST_LOG = None   # per walk: {main_ordinal: [rest tokens]} actually sent
 
 
@@ -187,10 +188,17 @@ def add_rest(decisions):
                 toks.append("rest=%s/%s/%s/%s" % (kind, ref, cost, name))
         if not atk_done:
             toks += [atk_tok(a) for a in attackers]
-        if not toks:
-            continue
         d = dict(decisions[i])
         co = list(d.get("cast_order") or [])
+        if SEARCH:
+            # Arm PS (search-demand-report.md): no human rest; the commit asks the engine to state the rest from search
+            # (rest=search, docs/design/search-informed-demand-2026-12-26.md). Only commits PR restates or that already
+            # carry a "**" list, so no new pin form is synthesised where PR would not.
+            if not toks and not (co and co[0] == "**"):
+                continue
+            toks = ["rest=search///engine"]
+        if not toks:
+            continue
         if not co or co[0] != "**":
             st = step_tokens(p)
             if st is None or (co and co[0] not in ("**",)):

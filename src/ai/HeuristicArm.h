@@ -1282,6 +1282,8 @@ enum Slot : int
     PAY_REFINE_UNTAP_COVER,   // MTG_PAY_REFINE_UNTAP_COVER  the payment refine's untapper rule narrowed by the paid-untapper cover (GameState::deck_untap_cover, ManaOracle.cpp RefinePaymentImpl): a released source whose float every untapper's own cost covers is traded as in a deck with no untapper (Wellwisher Elves claude_s4_gi3 T3, Llanowar given back under Wirewood Lodge). A SOUND dominance fold, DEFAULT ON; =0 the full no-trade rule. A slot so the play-change A/B pools both arms
     LINE_PAYER_ATTACK,        // MTG_LINE_PAYER_ATTACK  the attack release (TurnSolver.cpp): a pre-combat plan is re-paid holding its intended attackers, kept only when it realises the plan identically and deals more damage. Default ON; =0 the payer's own payment. A slot so the play-change A/B pools both arms
     LINE_PAYER_ATTACK_ROLLOUT,   // MTG_LINE_PAYER_ATTACK_ROLLOUT  the attack release in beyond-horizon rollouts. DEFAULT ON
+    SEARCH_DEMAND,            // MTG_SEARCH_DEMAND  (TEMPORARY, measurement; docs/design/search-informed-demand-2026-12-26.md) the NC search's own worlds state the known continuation of the chosen plan as the line payer's stated rest for the real apply. DEFAULT OFF
+    SEARCH_DEMAND_RETIRE,     // MTG_SEARCH_DEMAND_RETIRE  (TEMPORARY, measurement arm only) the native line-protection rungs stand down under the NC guard too (LinePayProbe.h RungsRetired). DEFAULT OFF
     COUNT
 };
 
@@ -2508,6 +2510,8 @@ inline const char* Name(int slot)
         "MTG_PAY_REFINE_UNTAP_COVER",
         "MTG_LINE_PAYER_ATTACK",
         "MTG_LINE_PAYER_ATTACK_ROLLOUT",
+        "MTG_SEARCH_DEMAND",
+        "MTG_SEARCH_DEMAND_RETIRE",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

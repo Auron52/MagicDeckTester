@@ -126,3 +126,42 @@ inline bool HumanStatedRestOn(const GameState& s)
 {
     return g_human_stated_rest != nullptr && g_human_stated_rest_board == &s;
 }
+
+// ---- THE SEARCH-STATED REST (docs/design/search-informed-demand-2026-12-26.md; step 3 of the mana redesign) ----
+// The same channel, filled by the SEARCH instead of the human: the known continuation the search expects after the
+// segment being paid (cards in hand, the graveyard, creatures on the battlefield at the decision -- never the library).
+// "The search informs the mana system" (USER 2026-12-25): the payer only keeps the items payable where it can; nothing
+// is searched by the payer and no search branch is added. Defined in TurnSolver.cpp.
+namespace searchrest
+{
+// MTG_SEARCH_DEMAND (heurarm slot, DEFAULT OFF; TEMPORARY, measurement): NC search states its worlds' continuation.
+bool On();
+// MTG_SEARCH_DEMAND_TRACE (diagnostic): census lines ([sdemand] / [sdemand-apply]) on stderr.
+bool TraceOn();
+// The viewer's request: a "**" list token `rest=search/...` asks the engine to state the rest (only when the human
+// stated no `rest=` item of their own). Old binaries ignore the token (an unknown kind parses to nothing).
+inline bool IsSearchRestRequest(const std::string& tok) { return tok.compare(0, 12, "rest=search/") == 0; }
+// A search-stated rest is bound (the items g_human_stated_rest points at came from the search, not the human).
+bool Bound();
+// No hidden information has appeared on `s` since the bind (no draw, look, shuffle, reported hidden event): only then is
+// the search-stated rest still the continuation the worlds proposed. After it the real continuation is re-solved on
+// the real draw, with its own known line.
+bool StillBlind(const GameState& s);
+// Binds a search-stated rest for payments on `s` (RAII, nesting restores): `items` (the viewer's request), or, with
+// `items` null, the rest NC search left PENDING for this decision (TurnSolver::ReshuffleAvgChoosePlan, the real board
+// only); the pending rest is consumed either way. Inert when there is nothing to state.
+class BindScope
+{
+public:
+    BindScope(const GameState& s, bool is_pre_combat, std::vector<HumanStatedRestItem>* items = nullptr);
+    ~BindScope();
+    BindScope(const BindScope&) = delete;
+    BindScope& operator=(const BindScope&) = delete;
+    std::size_t Size() const;
+private:
+    void* m;
+};
+// The demand walks the search-stated rest ran / that stranded on this thread (census; read around one apply).
+struct WalkCounts { long long walks = 0, strands = 0; };
+WalkCounts Counts();
+}   // namespace searchrest

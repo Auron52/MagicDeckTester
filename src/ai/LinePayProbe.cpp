@@ -2945,7 +2945,15 @@ bool DemandCheck(Frame& f, const GameState& s, bool may_return)
     return RestartNow(may_return);
 }
 }   // namespace
-bool RungsRetired() { return LiveOn() && !NcGuardOn(); }
+// MTG_SEARCH_DEMAND_RETIRE (heurarm slot, DEFAULT OFF; TEMPORARY measurement arm, docs/design/search-informed-demand-
+// 2026-12-26.md): the rungs stand down under the NC guard as well (the guard keeps its fixed prefix), to measure one payer
+// under NC with the search-stated rest (MTG_SEARCH_DEMAND) against the rungs kept.
+static bool RetireUnderGuard()
+{
+    static const bool v = EnvOn("MTG_SEARCH_DEMAND_RETIRE");
+    return heurarm::Flag(heurarm::SEARCH_DEMAND_RETIRE, v);
+}
+bool RungsRetired() { return LiveOn() && (!NcGuardOn() || RetireUnderGuard()); }
 bool NcRechoiceAllowed(const GameState& entry, const GameState& now, unsigned long long epoch0)
 { return !NcGuardOn() || (t_hidden_epoch == epoch0 && HiddenKinds(entry, now) == 0); }
 int LiveFrameWhy(const GameState& s)
