@@ -671,6 +671,11 @@ public:
     // (MTG_GREEDY_LETHAL_STOP, TurnSolver Solve host), which does not read this hook. This supersedes the per-deck
     // copy in wip/duel-wp18b's StompyDuel.h (same override), which integration may drop.
     bool UseLethalShortCircuit() const override { return false; }
+    // ...and for the same reason SolveWithLookahead's unscored "first projected-lethal candidate" return does not run in a
+    // duel (set6 review C1, Cyclone__EE__00 seq 77: a breakpoint re-solve returned the first candidate the projection
+    // called lethal, unscored). The scored loop that replaces it applies each plan and simulates this turn's combat with
+    // the defender's modelled blocks, and returns the first VERIFIED kill. Sound by construction (a pure skip).
+    bool TrustProjectedLethal() const override { return false; }
 
     // DUEL REVIEW SET 1 WP-A (merfolk audit F2b / G6; MTG_DUEL_HEX_TAX_ORDER, DEFAULT OFF until its A/B): a plan that taps
     // out into the other side's public Vodalian Hexcatcher -- a counterable noncreature spell with no {1} left for the
