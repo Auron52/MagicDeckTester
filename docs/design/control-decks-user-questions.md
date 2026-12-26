@@ -833,6 +833,14 @@ blocker play.
 - **Evidence:** none yet.
 - **Recommendation:** (b), measured by a duel A/B per deck. Main-1/main-2 placement is yours, and the drafts' main-2
   rules mean nothing without it.
+- **ANSWERED (USER 2026-12-26):** "For searched main 2 actually in 1v1 you kind of want to cast only stuff in the first
+  main when it actually impacts combat. That is what makes this a little tricky and unfortunately needs significant
+  tweaks. The reason is that you want to force the opponent to decide how to handle your combat before giving them any
+  other information. If we can do this in a way that doesn't mess up the goldfish play that would be ideal, but it may
+  be better to have them both play this way at the end. This is basically an extension of my cast as late as possible
+  rule." -> every duel side gets a searched main 2; the owed "as late as possible" provider prune (duel-open-questions
+  2026-12-22) removes main-1 timings whose premise check finds no combat impact or other early benefit; goldfish
+  unchanged for now (wip/duel-m2-alap).
 
 **X-2. Which new decks are duel-only (plan Q2)?** Duel-only means a goldfish-disabled
 `decks/<Name>/<Name>.modes.json` marker, the Enchanted Evening precedent.
