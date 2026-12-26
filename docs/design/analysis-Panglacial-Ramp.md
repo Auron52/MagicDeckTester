@@ -167,3 +167,11 @@ Then: build `mtg` + `mtg-test` under the heavy lock; units (wake order test, rou
 
 USER questions open: cast order (default Exploration, Burgeoning, Wake, Cultivate, Reach, Wurm from hand, Debt; Debt first when lethal); fetch / Verge targets guaranteeing one white and one black source (default: missing colours, then duals); fetch hold across turns (`MTG_PANGLACIAL_CARRY_FETCH`, off; to be measured); a much lighter bottoming search until the keep table exists (only if the sound fixes do not reach the limit; not used).
 USER instruction: started 2026-12-24 ~23:25 UTC to use inference budget over the following 7 hours.
+
+### Checkpoint 2026-12-26 12:45 UTC
+- Units on ab38fceff: 5,486/5,489. Two stale tests (land rule) fixed; one real gap: Wake + Exploration + Cultivate on 4 Forest 3 Plains
+  needed the Wake-first order AND the line payer. Fix (uncommitted until built and green): `WakeFirstOrder`, both payability sites.
+- Land rule on vs off, 280 paired games (no win by turn 8 counted as 9): see `logs/panglacial/land/pair.py ab on ab off`; units 13.1M vs 57.0M.
+- Running: `chain.out` (cut identity) -> `next.out` (build, scenarios, wf replay, units) -> `recchain.out` (slower games at d8 b0). Markers
+  LAND_DONE / NEXT_DONE / REC_DONE; pids `pid`, `next.pid`, `rec.pid`.
+- Then: re-check cost bar with the fix, commit, references, rebase, tiers, verify_deck, land.
