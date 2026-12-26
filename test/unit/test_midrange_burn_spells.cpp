@@ -72,7 +72,31 @@ TEST_CASE("midrange burn: autonomous burn keeps enemy targets and viewer keeps a
         enemy_blaze |= pin.first == 0 && pin.second == 102;
     }
     CHECK(enemy_blaze);
-    CHECK(own_blaze);
+    // set6 row D item 4: with an opposing creature on the battlefield the caster-side Blaze pairs are dominated and
+    // folded on the pruned (autonomous) menu; the human / unpruned menu keeps them.
+    CHECK(own_blaze == complete);
+}
+
+// set6 row D item 4 (CEN__Stompy__MBurn__01 r3): Blaze at our own face + creature is offered ONLY when the opponent has no
+// creature (the prowess-pump line, CEN__EE__MBurn__00 r4); an opposing creature removes every caster-side pair, walker
+// pairs included.
+TEST_CASE("searing blaze: caster-side pairs only when the opponent controls no creature")
+{
+    GameState s; s.active_player_index = 0;
+    static const MidrangeBurnProvider provider; s.m_provider = &provider;
+    const bool complete = HumanPlayActive() || DecisionUnpruned(UnprunedGate::FixedBurnTarget)
+        || !provider.PrunesOwnFixedBurnTargets();
+    MBPut(s, "Chandra's Incinerator", 5, 0);
+    MBPut(s, "Chandra, Torch of Defiance", 6, 0);
+    const auto alone = FixedBurnCandidates(s, 0, MBDef("Searing Blaze"));
+    CHECK(std::any_of(alone.begin(), alone.end(), [](const FixedBurnPin& p) { return p.first == -1 && p.second == 5; }));
+    MBPut(s, "Priest of Titania", 43, 1);
+    const auto vs = FixedBurnCandidates(s, 0, MBDef("Searing Blaze"));
+    CHECK(std::any_of(vs.begin(), vs.end(), [](const FixedBurnPin& p) { return p.first == 0 && p.second == 43; }));
+    CHECK(std::any_of(vs.begin(), vs.end(), [](const FixedBurnPin& p) { return p.paired_controller == 0; }) == complete);
+    // The cast-time (all_legal) list keeps every legal pair.
+    const auto all = FixedBurnCandidates(s, 0, MBDef("Searing Blaze"), false, true);
+    CHECK(std::any_of(all.begin(), all.end(), [](const FixedBurnPin& p) { return p.first == -1 && p.second == 5; }));
 }
 
 TEST_CASE("midrange burn: autonomous burn folds inert spawn targets but keeps the human menu")
