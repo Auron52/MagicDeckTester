@@ -1584,3 +1584,87 @@ bool EnchantedEveningDuel::LandDropBeforeIdlePass(const GameState& s) const
     if (!LandDropArmP2()) { return false; }
     return LandDropPruneReason(s) == 1;
 }
+
+// ==== SELF-HARM LAST (set6 review C, 2026-12-26) =========================================================================
+// What the review found (logs/duel/set6-review/EE-Cyclone.md, SHORTLIST row C):
+//  * Parallax Wave exiled EE's OWN untapped Enchantress's Presence before combat in all three EE wins against Cyclone
+//    (EE__Cyclone__00 seq 111, EE__Cyclone__01 seq 86, Cyclone__EE__00 seq 77). Seq 77 threw away a guaranteed kill; that
+//    one was the attack projection crediting the exiled attacker (TurnSolver BuildAttackTapCtx, fixed there) and the
+//    duel's unscored projected-lethal return (DuelBase::TrustProjectedLethal). The other two were exact ties: "win T7"
+//    with or without the activation, and the idle pass, appended after every enumerated plan, lost the tie to the
+//    activation that came first.
+//  * Oblivion Ring was cast with no opposing nonland permanent, so its mandatory enters trigger exiled our own Utopia
+//    Sprawl (Cyclone__EE__00 seq 30): "O-Ring + Sprawl" (v=200) tied "Sprawl" (v=100) at win T6 and won on value.
+// The rule: such a plan is tried LAST (Plan::move_tier -1) and, through IdlePassBeforeBackTier, behind the idle pass,
+// so an exact tie goes to the line that does not damage our own board. ORDER only: every plan stays on the menu and a
+// strictly better one (a Calming Verse protection, a Wave reset, a lethal the activation enables) still wins its pass.
+// "Blink-inert": exiling the permanent and getting it back when the Wave leaves changes nothing but this turn's attack.
+// NOT inert (never ordered last): the Wave itself (the Opalescence loop), another Wave (releases its exiles), Oblivion
+// Ring (its leave trigger returns the opponent's card and its re-entry takes a new one), Sterling Grove (its exile
+// unlocks the Wave's self-target), Opalescence and Enchanted Evening (their exile changes what is a creature).
+// A plan that also casts Calming Verse is never ordered last: the exile may be protection from its own-side sweep.
+namespace
+{
+bool SelfHarmBackOn()
+{
+    static const bool env = EnvOn("MTG_EE_SELF_HARM_BACK", true);   // DEFAULT ON (set6 review C); =0 -> pre-fix order
+    return heurarm::Flag(heurarm::EE_SELF_HARM_BACK, env);
+}
+bool BlinkInert(const CardDefinition& d)
+{
+    const CardParams& p = d.params;
+    return !p.etb_exile_nonland_until_leaves && !p.grants_other_enchantments_shroud && !p.fade_exile_target_creature
+        && !p.static_animate_other_nonaura_enchantments_mv && !p.static_all_permanents_enchantments;
+}
+}  // namespace
+
+bool EnchantedEveningDuel::SelfHarmPlan(const GameState& s, const std::vector<Action>& cands, const std::vector<int>& sel)
+{
+    const int me = s.active_player_index;
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (a.kind == Action::Kind::CastFromHand && a.def != nullptr
+            && a.def->params.destroy_opp_enchantments_then_own_if_untapped_land)
+        { return false; }   // Calming Verse: an own exile may be protection from its second half
+    }
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::FadeExileCreature)
+        {
+            if (a.sac_victim_id == kWaveLoopSweepPin || a.sac_victim_id == a.sac_source_id) { continue; }
+            for (const Permanent& v : s.battlefield)
+            {
+                if (v.card.m_number != a.sac_victim_id) { continue; }
+                if (v.controller_index != me) { break; }
+                const CardDefinition* vd = CardDatabase::Instance().LookupCached(v.card);
+                if (vd != nullptr && BlinkInert(*vd)) { return true; }
+                break;
+            }
+        }
+        else if (a.kind == Action::Kind::CastFromHand && a.def != nullptr && a.def->params.etb_exile_nonland_until_leaves)
+        {
+            bool opposing = false;
+            for (int ti : EtbExileNonlandLegal(s, me, /*source_number=*/0))
+            {
+                if (s.battlefield[static_cast<std::size_t>(ti)].controller_index != me) { opposing = true; break; }
+            }
+            if (!opposing) { return true; }
+        }
+    }
+    return false;
+}
+
+bool EnchantedEveningDuel::PlanMoveOrderBack(const GameState& s, const std::vector<Action>& cands,
+                                             const std::vector<int>& sel, bool projected_lethal) const
+{
+    if (DuelBase<EnchantedEveningProvider>::PlanMoveOrderBack(s, cands, sel, projected_lethal)) { return true; }
+    return SelfHarmBackOn() && SelfHarmPlan(s, cands, sel);
+}
+
+bool EnchantedEveningDuel::IdlePassBeforeBackTier(const GameState& s) const
+{
+    (void)s;
+    return SelfHarmBackOn();
+}

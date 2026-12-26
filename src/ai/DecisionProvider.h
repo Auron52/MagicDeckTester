@@ -3596,6 +3596,19 @@ public:
     virtual bool PlanMoveOrderBack(const GameState& s, const std::vector<Action>& cands,
                                    const std::vector<int>& sel, bool projected_lethal) const
     { (void)s; (void)cands; (void)sel; (void)projected_lethal; return false; }
+    // IdlePassBeforeBackTier -- the BACK tier's plans are tried after "do nothing more" too (set6 review C, 2026-12-26).
+    // The idle pass is appended after every enumerated plan (IdlePassMissing), so at a mid-turn root a back-tier plan
+    // the provider calls self-harm (Enchanted Evening: Parallax Wave exiling our own inert creature) was scanned BEFORE
+    // the pass and won every exact tie with it. True moves the move_tier < 0 plans behind the pass in SolveWithLookahead
+    // and FSLineWin (BackTierBehindIdlePass). ORDER only: nothing is removed, a strictly better plan still wins its
+    // pass. Default false -> byte-identical for every other provider.
+    virtual bool IdlePassBeforeBackTier(const GameState& s) const { (void)s; return false; }
+    // TrustProjectedLethal -- may SolveWithLookahead return a candidate whose wins_this_turn PROJECTION says it kills,
+    // unscored (the "first winning plan" return)? The projection counts the attack against an empty board (no blocks,
+    // no responses). True (default) for the goldfish, where that is the game. A duel side answers false (DuelBase): the
+    // same reasoning as the duel's UseLethalShortCircuit (X11) -- the cut is a pure skip, the scored loop contains its
+    // plan and verifies the kill by simulating the combat with the defender's modelled blocks.
+    virtual bool TrustProjectedLethal() const { return true; }
     // FaceUpRegrowOrder -- the ORDER of a "when turned face up, return a card from your graveyard" flip's
     // named regrowth variants (EmitFaceUpActions; emission order = trial order among value-tied plans).
     // Reorder `names` in place; never add or drop one. Default: emission order (graveyard, then hand).

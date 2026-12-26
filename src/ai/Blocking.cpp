@@ -6,7 +6,7 @@
 #include "../core/SpellEffects.h"   // LethalToughness, CombatPowerOf, keyword helpers, SbaKillDeadCreatures, dmgrx
 #include "ManaPayment.h"            // AvailableManaPool, TapForCostShared (a regeneration shield's cost)
 #include "DuelDefenderModel.h"      // dueldef::ProjectionBaseDef (a projected fade-exile source's printed card)
-#include "HeuristicArm.h"           // EE fix F4: heurarm::EE_ANSWER_LOOP
+#include "HeuristicArm.h"           // EE fix F4: heurarm::EE_ANSWER_LOOP; CTRL_TRADE_CASCADE (the A/B arm)
 #include <algorithm>
 #include <climits>
 #include <cstdio>
@@ -2098,6 +2098,42 @@ BlockAnswer AttackerBlockAnswer(const GameState& s, const std::vector<int>& atk_
     return out;
 }
 
+// THE CREATURES AN ATTACKER TAKES WITH IT (set6 review C3, CEN__Merfolk__EE__00 seq 44): how many of its controller's
+// OTHER creatures stop being creatures when it leaves the battlefield -- a type-static source (Opalescence animating our
+// other enchantments, Enchanted Evening under an Opalescence) re-typed away on a board copy (RefreshTypeStatics). 0 for
+// every attacker without such a static (no copy is made). The EE 4/4 Opalescence that "traded" with Silvergill Adept
+// also turned the second Opalescence back into a plain enchantment, leaving EE with no creature at all: a two-for-one.
+static int CreaturesLostWithIt(const GameState& s, int ai)
+{
+    const Permanent& a = s.battlefield[static_cast<std::size_t>(ai)];
+    if (a.def_absent) { return 0; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(a.card);
+    if (d == nullptr
+        || (!d->params.static_animate_other_nonaura_enchantments_mv && !d->params.static_all_permanents_enchantments))
+    { return 0; }
+    const int me = a.controller_index;
+    auto own_creatures = [&](const GameState& g, int skip) {
+        int n = 0;
+        for (int i = 0; i < static_cast<int>(g.battlefield.size()); ++i)
+        {
+            const Permanent& p = g.battlefield[static_cast<std::size_t>(i)];
+            if (i != skip && p.controller_index == me && p.card.IsCreature() && LethalToughness(p, g) > 0) { ++n; }
+        }
+        return n;
+    };
+    const int before = own_creatures(s, ai);
+    GameState g = s;
+    g.battlefield.erase(g.battlefield.begin() + ai);
+    RefreshTypeStatics(g);
+    return std::max(0, before - own_creatures(g, -1));
+}
+
+static bool TradeCascadeOn()
+{
+    static const bool env = EnvOn("MTG_CTRL_TRADE_CASCADE", true);   // DEFAULT ON (set6 review C3); =0 -> Q3 as was
+    return heurarm::Flag(heurarm::CTRL_TRADE_CASCADE, env);
+}
+
 std::vector<int> RuleKills(const GameState& s, const std::vector<int>& atk_idx)
 {
     std::vector<int> out;
@@ -2118,6 +2154,8 @@ std::vector<int> RuleKills(const GameState& s, const std::vector<int>& atk_idx)
             {
                 const Duel d = OneOnOne(s, s.battlefield[static_cast<std::size_t>(bi)], a);
                 killed = d.a_dies && !d.b_dies;
+                // ...unless the attacker's death costs us more creatures than the one blocker it takes (C3).
+                if (d.a_dies && d.b_dies && TradeCascadeOn() && CreaturesLostWithIt(s, atk_idx[k]) > 0) { killed = true; }
             }
         }
         else { killed = ResolveBlock(s, a, bl).a_dies; }   // a gang the rule declares (its value gate decided), a lure

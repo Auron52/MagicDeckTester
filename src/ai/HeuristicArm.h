@@ -1193,6 +1193,8 @@ enum Slot : int
     EE_WAVE_RESERVE_AHEAD,    // MTG_DUEL_WAVE_RESERVE_AHEAD  ee-census-losses F2 (D2, a SCORING change, USER-owned): the WP9b end-step refund's premise widens to an Opalescence in HAND castable next turn -- a Wave response that ends the opponent's turn with the loop's need + 1 (fading) counters scores as free (DuelChannel WaveReserveAhead / WaveLoopNeed). Nothing removed: every Wave subset is still scored. Default OFF until its A/B; flags apply to duel side A, "duel.b_flags" to side B
     EE_LETHAL_WAVE_FIRST,     // MTG_EE_LETHAL_WAVE_FIRST  ee-census-losses F4b (D4, a plan-trial ORDER): while the opponent's board can attack for our life, an Enchanted Evening plan casting Parallax Wave (or, with no Wave held, a Sterling Grove tutor naming it) is tried first among its peers (EnchantedEveningDuel::PlanMoveOrderFront). Nothing removed. Default ON (a pure ORDER); =0 -> off
     EE_ANSWER_LOOP,           // MTG_EE_ANSWER_LOOP  EE fix F4 (D3): the Wave + Opalescence loop as the attacker's after-blockers answer (a real-game menu option, and the lookahead's answer model when its single exiles would break a legal loop; Blocking.h). Default ON (a menu addition + a model correction); =0 -> off
+    EE_SELF_HARM_BACK,        // MTG_EE_SELF_HARM_BACK  set6 review C (2026-12-26; EnchantedEveningDuel::PlanMoveOrderBack / IdlePassBeforeBackTier): a plan that exiles one of our own BLINK-INERT permanents with Parallax Wave (not the Wave itself, not an Oblivion Ring / Sterling Grove / Wave / Opalescence / Enchanted Evening, no Calming Verse in the plan), or casts Oblivion Ring with no opposing nonland permanent to take (the mandatory enters trigger exiles one of ours), is tried LAST and behind "do nothing more". ORDER only. DEFAULT ON; =0 -> the pre-fix order (the A/B control arm)
+    CTRL_TRADE_CASCADE,       // MTG_CTRL_TRADE_CASCADE  set6 review C3 (2026-12-26; ctrlblock::RuleKills): a single block that TRADES with the attacker counts as a threat (the hold-back may keep it home) when the attacker's death also costs us OTHER creatures -- an Opalescence whose death de-animates our other enchantments (a second Opalescence, a Presence). The Q3 premise "a single trade is not dying for nothing" holds only for a one-for-one. DEFAULT ON; =0 -> every single trade is safe (the A/B control arm)
     COUNT
 };
 
@@ -2330,6 +2332,8 @@ inline const char* Name(int slot)
         "MTG_DUEL_WAVE_RESERVE_AHEAD",
         "MTG_EE_LETHAL_WAVE_FIRST",
         "MTG_EE_ANSWER_LOOP",
+        "MTG_EE_SELF_HARM_BACK",
+        "MTG_CTRL_TRADE_CASCADE",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
