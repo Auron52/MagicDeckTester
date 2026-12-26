@@ -871,7 +871,14 @@ TEST_CASE("ctrl_block attack clock: attack-trigger self-pumps are applied (Gobli
     CHECK(pr.through[0] == 5);                        // Piledriver 5/2 unblocked (the 2/2s take the 1/1s), pumped
     CHECK(CbHold(s, g1));
     CHECK(CbHold(s, pd));
-    s.players[1].life = 5;                            // lethal now with the pump: everything attacks
+    // At 5 the pumped attack is NOT lethal any more: RulePlan step 5 (SurviveReassign, duel X-3b game 17) moves a 2/2
+    // off a free kill onto the 5/2 Piledriver, and only one 1/1 connects. Before step 5 the rule spent both 2/2s on the
+    // 1/1s and let 5 through, a block no defender at 5 makes.
+    s.players[1].life = 5;
+    const ctrlblock::ClockProjection p5 = ctrlblock::ProjectAttack(s, 0, { 101, 102, 103 });
+    REQUIRE_FALSE(p5.through.empty());
+    CHECK(p5.through[0] == 1);
+    s.players[1].life = 1;                            // lethal whatever the blocks (one attacker is always unblocked)
     CHECK_FALSE(CbHold(s, pd));
     CHECK_FALSE(CbHold(s, g1));
 }
