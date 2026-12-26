@@ -424,6 +424,9 @@ TEST_CASE("Pirates routing: every deck in decks/ resolves exactly as before, Pir
         // Cipher (2026-12-24): CipherProvider, routed on `cipher` / Sentinel Tower ahead of EldraziFlicker (Hidden
         // Strings carries etb_untap_lands).
         {"Cipher", "Cipher"},
+        // Panglacial Ramp (2026-12-26): PanglacialRampProvider, routed first of all (Mirari's Wake's land-tap bonus with
+        // Debt to the Deathless's X drain, a signature no other deck carries).
+        {"Panglacial Ramp", "PanglacialRamp"},
     };
 
     namespace fs = std::filesystem;
