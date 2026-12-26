@@ -238,6 +238,22 @@ analyze.py).
   upkeeps) and the game went to T8.
 * **The Cruel Reality restriction (k4) vs crsw0: net +7 game-turns (worse), 7 slower, 0 faster** (gi19 7/6, gi39 6/5,
   gi66 6/5, gi83 6/5, gi98 6/5, gi119 5/4, gi152 6/5); 190 of 200 digests equal.
+* **POST-FIX re-run (the land-drop fix, a2a92b47e source; same seeds, arms and settings; `build/scratch/curses-order2/meas2/`)
+  -- THESE are the current numbers:**
+
+  | arm | wins | avg win turn | units | CPU s | CPU s excl. bottoming |
+  |---|---|---|---|---|---|
+  | k4 (default) | 197 | 5.9850 | 61.5M | 3,308 | 530 |
+  | k5 | 197 | 5.9850 | 61.5M | 3,403 | 531 |
+  | old (on-board gate) | 197 | 5.9850 | 64.8M | 3,302 | 540 |
+  | crsw0 (CR restriction off) | 197 | 5.9800 | 61.6M | 3,364 | 533 |
+
+  - N = 4 vs N = 5: identical again.
+  - Clock (k4) vs old gate: **net 0 game-turns**, 6 slower (gi83 6/5, gi95 8/6, gi110 6/5, gi138 6/5, gi156 8/7,
+    gi179 7/6), 6 faster (gi3 6/7, gi37 6/7, gi39 5/6, gi59 6/7, gi123 5/6, gi169 5/7); units 0.95x.
+  - Cruel Reality restriction (k4) vs off (crsw0): **net +1 game-turn**, 1 slower (gi83 6/5), 0 faster.
+  - (CPU seconds are higher than the pre-fix run for every arm alike: the box was more loaded; compare arms within a run.)
+  - The pre-fix table above is kept as history.
 * **Root causes read from replays (`build/scratch/curses-order2/spot/`).**
   - gi95 (clock vs old gate, 8 vs 6): the old gate admitted Jokulhaups with only Curse of Fool's Wisdom attached; the
     wipe LOCKED the opponent and the free-turn model gave seven free turns, so 2 a draw still won on T6. The clock
