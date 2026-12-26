@@ -13,6 +13,7 @@
 
 #include "ai/Blocking.h"
 #include "ai/Combat.h"
+#include "ai/HeuristicArm.h"
 #include "ai/duel/OpponentResponses.h"
 #include "cards/CardDatabase.h"
 #include "core/DuelResponseHooks.h"
@@ -205,4 +206,119 @@ TEST_CASE("Duel Wave attack (c): the lookahead combat applies the attacker's ans
         }
         CHECK(x.players[1].life == gamesetup::StartingLife());
     }
+}
+
+// ---- EE fix F4 (ee-census-losses D3; Blocking.h "THE LOOP AS THE ATTACKER'S ANSWER", MTG_EE_ANSWER_LOOP) -------------
+// The lookahead's fixed answer spent a looping Wave's last counter on a blocker, so the Wave faded and the lock was lost
+// in every Opalescence line. Now: when the single exiles would leave a legal loop illegal, the loop is the answer (and
+// the real after-blockers window offers the loop as one more option).
+namespace
+{
+GameState LoopBoard(int fade)
+{
+    GameState x = WaveBoard(fade, /*hexproof=*/false);
+    x.deck_has_wave_opal_sweep = true;   // Enchanted Evening's stamp (PrepareDuelState reads the provider; none here)
+    const int wi = WFind(x, kWave);
+    x.battlefield[static_cast<std::size_t>(wi)].tapped = true;   // attacking
+    return x;
+}
+}   // namespace
+
+TEST_CASE("EE fix F4: OwnWaveLoopLegal -- an Opalescence, an animated Wave, a counter for its own self-target")
+{
+    GameState x = LoopBoard(1);
+    CHECK(ctrlblock::OwnWaveLoopLegal(x, 0));
+    x.battlefield[static_cast<std::size_t>(WFind(x, kWave))].fade_counters = 0;
+    CHECK_FALSE(ctrlblock::OwnWaveLoopLegal(x, 0));
+    GameState y = LoopBoard(3);
+    y.deck_has_wave_opal_sweep = false;
+    CHECK_FALSE(ctrlblock::OwnWaveLoopLegal(y, 0));
+}
+
+TEST_CASE("EE fix F4: the lookahead answer loops instead of spending a looping Wave's last counter")
+{
+    for (const int arm : { 1, 0 })
+    {
+        CAPTURE(arm);
+        heurarm::t_arm[static_cast<int>(heurarm::EE_ANSWER_LOOP)] = static_cast<std::int8_t>(arm);
+        GameState x = LoopBoard(1);
+        std::vector<int> atk{ WFind(x, kWave) };
+        ctrlblock::Plan plan;
+        plan.by_atk = { { duel::kProjBase + kHoof } };
+        ctrlblock::ForcePlanForTest(&plan);
+        {
+            const ctrlblock::AttackerAnswerModelScope scope;
+            ResolveCombatDamage(x, atk, 0, /*collect_descs=*/false, 1);
+        }
+        ctrlblock::ForcePlanForTest(nullptr);
+        REQUIRE(WFind(x, kWave) >= 0);                       // the Wave survives either way
+        CHECK(WFind(x, duel::kProjBase + kHoof) < 0);        // its blocker is gone either way
+        const int fc = x.battlefield[static_cast<std::size_t>(WFind(x, kWave))].fade_counters;
+        if (arm == 1)
+        {
+            CHECK(fc == 5);                                   // the loop: the Wave back with fresh counters
+            CHECK(ctrlblock::OwnWaveLoopLegal(x, 0));         // the lock survives
+        }
+        else
+        {
+            CHECK(fc == 0);                                   // the old answer: the last counter spent
+            CHECK_FALSE(ctrlblock::OwnWaveLoopLegal(x, 0));
+        }
+        CHECK(x.players[1].life == gamesetup::StartingLife());   // blocked: no damage through
+    }
+    heurarm::Clear();
+    // With counters to spare (5), the single exile keeps the loop legal: it stands (the Wave stays in combat).
+    GameState z = LoopBoard(5);
+    std::vector<int> atk{ WFind(z, kWave) };
+    ctrlblock::Plan plan;
+    plan.by_atk = { { duel::kProjBase + kHoof } };
+    ctrlblock::ForcePlanForTest(&plan);
+    {
+        const ctrlblock::AttackerAnswerModelScope scope;
+        ResolveCombatDamage(z, atk, 0, /*collect_descs=*/false, 1);
+    }
+    ctrlblock::ForcePlanForTest(nullptr);
+    REQUIRE(WFind(z, kWave) >= 0);
+    CHECK(z.battlefield[static_cast<std::size_t>(WFind(z, kWave))].fade_counters == 4);
+}
+
+TEST_CASE("EE fix F4: the real after-blockers window offers the loop first while it is legal; not for an unblocked Wave")
+{
+    for (const int arm : { 1, 0 })
+    {
+        CAPTURE(arm);
+        heurarm::t_arm[static_cast<int>(heurarm::EE_ANSWER_LOOP)] = static_cast<std::int8_t>(arm);
+        GameState x = LoopBoard(1);
+        const std::vector<int> atk{ WFind(x, kWave) };
+        const std::vector<std::vector<int>> rows{ { duel::kProjBase + kHoof } };
+        duelhook::PrioritySite site;
+        site.window = duelhook::Window::AfterBlockers;
+        site.atk_idx = &atk;
+        site.declared_n = 1;
+        site.blocks = &rows;
+        std::vector<duelresp::Option> menu;
+        opresp::ActiveBlockExiles(x, site, menu);
+        REQUIRE(menu.size() == (arm == 1 ? 2u : 1u));
+        if (arm == 1)
+        {
+            CHECK(menu[0].label.find("loop") != std::string::npos);
+            GameState g = x;
+            menu[0].pay_active(g);
+            CHECK(WFind(g, duel::kProjBase + kHoof) < 0);
+            CHECK(g.battlefield[static_cast<std::size_t>(WFind(g, kWave))].fade_counters == 5);
+        }
+    }
+    heurarm::Clear();
+    GameState u = LoopBoard(3);
+    const std::vector<int> atk{ WFind(u, kWave) };
+    const std::vector<std::vector<int>> unblocked{ {} };
+    CHECK(ctrlblock::LoopWouldBlinkUnblockedAttacker(u, atk, unblocked));
+    duelhook::PrioritySite site;
+    site.window = duelhook::Window::AfterBlockers;
+    site.atk_idx = &atk;
+    site.declared_n = 1;
+    site.blocks = &unblocked;
+    std::vector<duelresp::Option> menu;
+    opresp::ActiveBlockExiles(u, site, menu);
+    CHECK(menu.empty());
 }
