@@ -738,3 +738,4 @@ Still open: Curses wipe-gate clock rule; Misfortunes tutor order; PW within-plan
 Still open: PW within-plan cast-after-activation (default: keep across roots).
 USER refinement (verbatim): "2. That works, but I would probably prioritize Cruel Reality higher if they have no creatures and we have no Curse of Thirst followup, because they lose 5 a turn. We can check if what is represented by adding the other curse is more than 5."
 -> sent: after lethal-Bloodletting and Thirst-followup, pick max marginal next-upkeep loss (Cruel Reality = 5 only with no creatures); ties CR > Thirst > Bloodletting > FW.
+USER (verbatim): "No it doesn't need to beat 5 if the opponent has creatures to soak up the damage and we aren't going to wipe." -> CR counts 5 if no opp creatures OR a castable Jokulhaups / full-kill Wildfire in hand this turn; else 0. Sent.
