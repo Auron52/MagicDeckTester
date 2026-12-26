@@ -371,11 +371,11 @@ beyond the horizon. So all of them start default OFF behind `EnvOn`.
   plumbing smoke (section 11).
 * Next: S1 (the parent runs the manifests above), then S1b's engine piece.
 
-## 11. Plumbing smoke (2026-12-26)
+## 11. Plumbing smoke (2026-12-26): PASSED
 
-PENDING at handoff. A lane-sized plumbing check (2 slots, cap 4 GB per slot): Merfolk, 6 games, rounds 2-3,
-`--identity merfolk`, run with the primary checkout's `build/Release/mtg`. Script:
-`build/scratch/duel/ownvalue-smoke/run.sh` (stage 1 batch, `arms`, stage 2 batch, `report --min-n 2`). Lane job
-PID 1410933. Markers: `build/scratch/duel/ownvalue-smoke/run/DONE` (success) and an `exit N` line appended to
-`build/scratch/duel/ownvalue-smoke/lane.log`. What it checks: the census identity twin (6/6 byte-identical), and that
-the arms' injected names match the census (`dropped` mismatch / noop near 0). Six games carry no statistical meaning.
+A lane-sized plumbing check (2 slots): Merfolk, 6 games, rounds 2-3, `--identity merfolk`, the primary checkout's
+`build/Release/mtg`, script `build/scratch/duel/ownvalue-smoke/run.sh`, results in
+`build/scratch/duel/ownvalue-smoke/run/ownvalue/`. Stage 1: 12 games; census identity 6/6 games byte-identical.
+Stage 2: 7 arm jobs, 39 removals; dropped 0 mismatch / 0 noop / 0 missing (every arm hit the census's card). The
+rows (e.g. Lord of Atlantis 1.33 rounds, Tide Shaper 1.00, Aether Vial 0.83) carry no statistical meaning at n <= 6;
+they show the pipeline end to end. Split-half Spearman is n/a at this size (needs n >= 8 per half).
