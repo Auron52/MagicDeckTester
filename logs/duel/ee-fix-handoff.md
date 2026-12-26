@@ -89,3 +89,23 @@ None. Nothing has been built or run on the fixes yet.
 ## Update 23:35 UTC: burst eefix1 finished
 - `build=1 test=none`. The only compile errors were in test_ee_fix.cpp: `WaveReserveAhead` lives in `namespace duel`. They are fixed in the next commit (`duel::WaveReserveAhead`). Every engine TU compiled, so the next build is incremental and only touches the test TU and the link.
 - Next step: rebuild (lane 2 slots, or a new burst tag), then run `build/Release/mtg-test`.
+
+## Update 2026-12-26 ~07:30 UTC (second agent)
+- eefix2 (5ef3d84aa) built; mtg-test 5848 cases, 1 failure = the known base test_ctl_w1_9.cpp:942. test_ee_fix all pass.
+- 1c3adae89: `MTG_DUEL_LA_TRACE` diagnostic (print-only; `_K=<sample>`, `_CAND=<root-key substring>`).
+- 392e236d7: F3 lever `MTG_KNOWN_TOP_DRAW_PUBLIC` (default ON; =0 = pre-F3 model). Needed to reach the base D3 position
+  on the tip binary (F3 changes Stompy's r4 play in Stompy__EE__09 via EE's public Grove tutor).
+- **F4 verdict.** Both hypotheses REFUTED. Trace `build/scratch/ee-fix/rep/s09lb_err_T6.txt` (base position, sample k=1,
+  Opalescence candidates): in every Opal line our T6 attack (animated Wave + Enchantress's Presence) is blocked, and the
+  lookahead's FIXED attacker answer (Combat.cpp AttackerAnswerModel -> ctrlblock::AttackerBlockAnswer, USER 12-24 Wave
+  attack) spends the Wave's last 2 counters exiling Worldspine Wurm + an Archdruid. The Wave enters the opponent's turn at
+  fc=0 (no loop, sweep cycles=0), fades at our T7 upkeep, everything linked returns, and we die on T7 (us=-20..-30).
+  Not a horizon effect (rollouts run to T15), not Apex Altisaur.
+- **F4 fix (uncommitted at this writing, building as burst eefix5 with tests):** heurarm `EE_ANSWER_LOOP` /
+  `MTG_EE_ANSWER_LOOP`, DEFAULT ON. Blocking.h "THE LOOP AS THE ATTACKER'S ANSWER": (1) the real after-blockers menu
+  (opresp::ActiveBlockExiles) offers the Wave+Opal loop as an option, first, while legal; (2) the lookahead model uses the
+  loop when the single exiles would make a legal loop illegal. Both skip it when the loop would blink an unblocked
+  attacker. Tests appended to test/unit/test_duel_wave_attack.cpp ("EE fix F4: ...").
+- Replays (frozen tip_bin = 5ef3d84aa, lane): see the report table; base = rep/base, tip = rep/tip.
+- A/B: arm D (F4b off) and arm E (F4 off) added; manifest_T.json = B+C+D+E (480 jobs), manifest_A.json (120 jobs);
+  run_ab.sh runs both binaries CONCURRENTLY (no barrier). Not run.
