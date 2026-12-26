@@ -244,7 +244,7 @@ analyze.py).
     counts opposing upkeeps, but under the lock those upkeeps cost no turns. **Proposed amendment (USER's call, not
     implemented):** do not count an opposing upkeep against N while the wipe leaves that head locked (HeadLocked: no
     land or no nonland card in hand), or open the gate whenever the attached Curses kill at all and the wipe locks.
-  - gi119 (8 vs... 5 vs 4 in BOTH comparisons) was an AGENT defect, now FIXED: at our T4 upkeep Jokulhaups was castable
+  - gi119 (5 vs 4 in BOTH comparisons) was an AGENT defect, now FIXED: at our T4 upkeep Jokulhaups was castable
     only with the turn's land drop, so "castable this turn" (read before the drop) said no sweeper, the restriction
     pulled Cruel Reality, Misfortunes fetched another Curse, and the clock then refused the T4 Jokulhaups lock that the
     other two arms cast. `CursesTutorSituationOf` now credits an untapped-entering land in hand while the drop is open
