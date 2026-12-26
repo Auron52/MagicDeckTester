@@ -622,3 +622,57 @@ unchanged, including the `=0` legacy pre-gate).
 heurarm slot, default ON, `=0` gives it the searched twin). The deck wants its dig: 4 faster / 64 slower over
 ~17,000 paired games with the twin, at 1.10-1.24x the CPU at its shipped depth (the CPU table above). Every
 other deck keeps the searched offer. `MTG_DIG_CENSUS` counts the prune's digs as `pruned`, not `auto`.
+
+### X-9: E7 against Fluctuator -- root cause and an amended mode (W1-1, 2026-12-26)
+
+**The data.** E7 at the default `MTG_HAND_CYCLE_SEARCH=2` (searched hand-cycle seeds, the USER's gate restricting
+plain seeds) against ground truth (mode 0, the pre-E7 in-window loop), smoke seed 1001, paired by game:
+
+| row | GT (mode 0) | mode 2, r4 `3174e7653` | mode 2 + seed re-solve `8a980f128` | mode 3 (below) |
+|---|---|---|---|---|
+| fluctuator d0 | 4.9760 | 5.0060 | 5.0060 | **4.9760** (GT digest) |
+| fluctuator d3 b10 (50 g) | 3.4600 | 4.2600 | 4.2600 | **3.4600** (GT digest) |
+| fluctuator d5 b20 (175 g) | 3.5257 | 4.2286 | 4.2171 | **3.5257** (GT digest) |
+| fluctuator 2HG d5 (75 g) | 3.4800 | 4.1333 | 4.1333 | **3.4800** (GT digest) |
+
+d3 paired: 28 games slower, 0 faster, 22 equal. Mode 1 (E7, no gate) gives the same 4.2600 at d3: **the gate is not
+the cause.** FluctuatorProvider sets `DigDecisionSearched()`, so `HandCycleSeedGateOpen` is always open for it.
+
+**The mechanism (paired replays, d3 b10, `build/scratch/ctl-w1/fluct/g{7,4,21}_m{0,2}`).** Fluctuator's kill IS the
+in-window dig loop's chain: cast Fluctuator (cycling becomes free), then cycle while affordable, re-solving on each
+castable draw (Drannith Stinger, Hollow One, Unearth) and cycling on (`MaxDigsPerTurn`, `DigContinueAfterResolve`,
+`DigResolveOnlyWhenCastable`; the USER 2026-09-05 "Just cycle everything"). Mode 0 offers it as the searched
+dig-while-affordable sibling (`Plan::dig_choice = 1`), which the rollout plays out in full, so the search SEES the
+T3 kill. E7 takes hand cycling out of that loop and narrows the dig offer to sac-draw drops (`DigOfferFor`), so a
+turn's cycling is one seed per plan section plus breakpoint continuations that take the canon front (one non-canon
+continuation per apply). The rollout cannot express a 10-30 cycle chain with mid-chain casts, so the line's value
+collapses to "cycle once", and the search picks a different turn:
+* game 7 (3 -> 6): T2 mode 0 = land, Fluctuator, cycle ~20 cards (Hollow One, Stinger found), T3 kill. Mode 2 = land,
+  then spends the 2 mana CYCLING Canyon Slough; Fluctuator is not cast until T3.
+* game 4 (3 -> 5): T2 mode 0 = land, Fluctuator, chain. Mode 2 = a land only.
+* game 21 (4 -> 6): mode 2 casts Fluctuator T2 but cycles nothing after it; mode 0 chains both turns.
+The executor-side defect (the realised seed's re-solve was swallowed at depth > 0) is fixed in `8a980f128` and
+recovers chains once they start (game 7 T4), but the PLAN choice is the search's, and that is where the loss is.
+The same canon-front limit is why `fluctuator_drawn_land_*` still fail at d3/d8 **b0** (root 1 returns no-win; the
+PROVEN NO-WIN finish then ends the turn before the re-solve), while they pass at b10, b100 and b100000.
+
+**Amended mode (measured): `MTG_HAND_CYCLE_SEARCH=3`.** Mode 2 for every deck, EXCEPT a deck whose provider OFFERS
+the searched dig-while-affordable world (`DigDecisionSearched`: Fluctuator, Auras, Dragons) keeps its in-window dig
+loop, hand cycling included -- exactly mode 0 for those decks (`HandCycleSearchModeAt`, one per-deck resolve read by
+every state-aware site, rollout and executor alike). Rationale in the USER's own rulings: 2026-10-14 "dig-while-
+affordable is okay as a search prune in a provider heuristic if the deck desires it. It is not okay as greedy logic
+built into the search"; these three providers opted into exactly that world, and it is a SEARCHED sibling (no-dig /
+gate / while-affordable), not an automatic action. E7's intent survives for every deck that did not opt in (Q20:
+searched by default; the 2026-09-29 ruling: no generic dig). Result: all 12 smoke rows of the three decks
+(fluctuator, auras, dragons; d0 / d3 / d5 / 2HG d5) are **byte-identical to GT**; every other deck is mode 2 by
+construction. Units 5073/5073.
+
+**What mode 3 keeps that the no-greedy rule may object to:** inside the while-affordable world the loop takes
+`SelectDigSource`'s pick of WHICH card to cycle next -- a provider-owned ordering (FluctuatorProvider's), not a
+searched choice. The structural alternative, making E7's seed chain a searched node (W^L continuations at unlimited
+budget, waves below it), would fix the b0 fixture failure too, but it is a larger change to the breakpoint machinery
+and is not built.
+
+**For the USER (X-9), the options with numbers:** (a) mode 2 as recommended: Fluctuator +0.70..+0.80 turns at smoke;
+(b) mode 3: GT recovered on the three opted-in decks, E7 everywhere else; (c) mode 2 plus the structural seed-chain
+search (unbuilt; cost unknown). The default stays 2 until the USER rules.
