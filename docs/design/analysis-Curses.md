@@ -254,6 +254,9 @@ analyze.py).
   - Cruel Reality restriction (k4) vs off (crsw0): **net +1 game-turn**, 1 slower (gi83 6/5), 0 faster.
   - (CPU seconds are higher than the pre-fix run for every arm alike: the box was more loaded; compare arms within a run.)
   - The pre-fix table above is kept as history.
+  - Post-fix recovery ladder (`build/scratch/curses-order2/ladder/post/`, k4 arm, binary meas2/mtg): rung 1 (d6 b1000)
+    gi95 6, gi110 5, gi179 6 RECOVER; gi83 6, gi138 6, gi156 8 do not. Rungs 2-3 for gi83 / gi138 / gi156 are the
+    next step (pre-fix they gave gi83 5 and gi156 7 at rung 2 and gi138 6 even at rung 3).
 * **Root causes read from replays (`build/scratch/curses-order2/spot/`).**
   - gi95 (clock vs old gate, 8 vs 6): the old gate admitted Jokulhaups with only Curse of Fool's Wisdom attached; the
     wipe LOCKED the opponent and the free-turn model gave seven free turns, so 2 a draw still won on T6. The clock
