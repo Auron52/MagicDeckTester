@@ -111,9 +111,9 @@ bound it). Diagnosing that is open (handoff).
    want to adopt arm r.
 2. **Keep the search-informed demand at all?** In autonomous NC play it almost never has anything to state (3 of 425
    decisions), and in the viewer it fixed 0 of 5 strands because the search's line is not the human's. Default
-   taken: keep it as a default-off prototype; the viewer's channel stays the human-stated rest.
-3. **NC worlds are a seeded scramble of the REAL library order** (`Library::ShuffleUnseen` permutes the existing
-   order), so they are not order-independent by construction. The viewer worlds sort the unknown cards first. Making
-   `ShuffleUnseenFuture` canonical would change NC play (a play change with its own A/B). Default: unchanged.
+   taken: keep it as a default-off prototype; the viewer's channel stays the human-stated rest. **Coordinator: NOT
+   landed; stays on this wip branch as a measured result (for 1v1 later).**
+3. NC worlds: `Library::ShuffleUnseen` permutes the existing order with a uniform seeded shuffle, which is independent
+   of the real order and so leaks no information (coordinator); order-dependence alone is not a defect. Not pursued.
 4. Single-plan NC decisions return before the world loop, so they get no demand. Default: unchanged (a demand there
    would need world applies that the decision does not run).

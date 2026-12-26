@@ -1,5 +1,12 @@
 # Search-informed demands for the line payer (step 3 of the mana redesign, 2026-12-26)
 
+**STATUS (2026-12-26): NOT LANDED, kept on `wip/search-informed-demand-20261226` as a measured result** (coordinator
+call). In autonomous NC play it binds items in under 1% of decisions and changed no game in 1,000; in the viewer it
+fixed 0 of 5 strands (the search's line is not the human's). Revisit for 1v1, where an interrupted line is common.
+Retiring the rungs under the NC guard does not need it (arm r alone was as clean); that is pursued separately on
+`wip/nc-retire-rungs-20261226`. Report: `logs/partial-line/search-demand-report.md`.
+
+
 Status: **prototype, measuring** (branch `wip/search-informed-demand-20261226`). Nothing landed. Report with the
 measurements: `logs/partial-line/search-demand-report.md`.
 
@@ -94,8 +101,8 @@ The library is never named. The world itself never reads the real draw:
   `sigma_k(real order)`: a seeded scramble of the real order, not a function of the library's contents alone. The NC
   plan choice already depends on the real order through this scramble (no systematic advantage, but not
   order-independent by construction). The demand derived from those worlds inherits exactly that dependence and adds
-  none. A canonical sample (sort the unknown positions by card number, then shuffle) would make NC search exactly
-  order-independent; it changes NC play, so it is a question for the USER, not part of this prototype.
+  none. A seeded uniform permutation of the unknown positions is independent of what the real order is, so it leaks no
+  information (coordinator, 2026-12-26): order-dependence alone is not a defect, and a canonical sample is not pursued.
 - **Viewer:** the search-stated rest builds its worlds CANONICALLY (unknown positions sorted by card number, then the
   seeded shuffle), so the demand is a function of the information set alone. (Owed: a unit test that two boards
   differing only in library order get the same stated rest; the prototype has none yet.)
