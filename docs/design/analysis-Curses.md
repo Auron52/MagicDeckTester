@@ -257,6 +257,15 @@ analyze.py).
   - Post-fix recovery ladder (`build/scratch/curses-order2/ladder/post/`, k4 arm, binary meas2/mtg): rung 1 (d6 b1000)
     gi95 6, gi110 5, gi179 6 RECOVER; gi83 6, gi138 6, gi156 8 do not. Rungs 2-3 for gi83 / gi138 / gi156 are the
     next step (pre-fix they gave gi83 5 and gi156 7 at rung 2 and gi138 6 even at rung 3).
+  - Rungs 2-3 (parent, 2026-12-26): rung 2 (d7 b8000) gi83 5 and gi156 7 RECOVER; gi138 6. Rung 3 (d8 b4000) gi138 6,
+    same digest 8dd7496cb092fbe6 at every rung: does NOT recover. Root cause (single-game logs,
+    `build/scratch/curses-order2/g138/`): the old gate cast Jokulhaups on T5 with ONE Curse of Thirst attached (1 damage
+    a turn) and won on T5 through 9 FREE turns (the opponent stayed locked while Thirst ticked 19 -> 7 and two more
+    Thirsts landed). The clock (N=4) refused that cast, so the plan cast a second Thirst on T5 and Jokulhaups on T6, then
+    won through 3 free turns. Same mechanism as gi95: under a lock the opponent's upkeeps cost no turns, so the clock
+    undercounts a locked wipe. This is the evidence for the proposed amendment (do not count upkeeps while the wipe
+    leaves the opponent locked); USER decision pending. Net after the ladder: clock vs old = 1 unrecovered slower game
+    (gi138), explained; CR restriction (gi83) recovers.
 * **Root causes read from replays (`build/scratch/curses-order2/spot/`).**
   - gi95 (clock vs old gate, 8 vs 6): the old gate admitted Jokulhaups with only Curse of Fool's Wisdom attached; the
     wipe LOCKED the opponent and the free-turn model gave seven free turns, so 2 a draw still won on T6. The clock
