@@ -1345,6 +1345,126 @@ std::string LeftSourceLine(const Msg& m)
                        : who + " left the battlefield: the cards it exiled return";
 }
 
+// Apply's Tuck / Destroy / Exile / Bounce / Tap / Sacrifice / Dies cases (the owner's permanent `m.number`, as the other
+// side's effect), shared with the lookahead's forecast hits (ApplyForecastHit, HOLD-TIE FIX). `name` receives the
+// permanent's name when it is there. Returns how many it applied (0 or 1).
+static int ApplyOwnerLeave(GameState& s, const Msg& m, std::string& name)
+{
+    int applied = 0;
+    if (m.kind == MsgKind::Tuck)
+    {
+        // WP19e: the owner's real permanent into its real library, `amount` cards down (clamped to its size).
+        const int bi = FindBf(s, m.number);
+        if (bi < 0 || s.battlefield[static_cast<std::size_t>(bi)].controller_index != s.active_player_index) { return 0; }
+        name = s.battlefield[static_cast<std::size_t>(bi)].card.m_name.str();
+        // Unearth's replacement (CR 702.84a): exiled instead.
+        if (!UnearthExileInstead(s, static_cast<std::size_t>(bi), "put into its owner's library"))
+        { TuckPermanentIntoLibrary(s, bi, m.amount); }
+        SweepOrphanedAuras(s);
+        return 1;
+    }
+    const int bi = FindBf(s, m.number);
+    if (bi >= 0) { name = s.battlefield[static_cast<std::size_t>(bi)].card.m_name.str(); }
+    const ctrlinject::OwnerOp op = m.kind == MsgKind::Destroy   ? ctrlinject::OwnerOp::Destroy
+                                 : m.kind == MsgKind::Exile     ? ctrlinject::OwnerOp::Exile
+                                 : m.kind == MsgKind::Bounce    ? ctrlinject::OwnerOp::Bounce
+                                 : m.kind == MsgKind::Sacrifice ? ctrlinject::OwnerOp::Sacrifice
+                                 : m.kind == MsgKind::Dies      ? ctrlinject::OwnerOp::Dies
+                                                                : ctrlinject::OwnerOp::Tap;
+    // WP6: this death happened in the other side's state, where its real Massacre Wurm drained for it.
+    g_duel_quiet_dead = m.number;
+    applied = ctrlinject::ApplyOwnerOp(s, op, { m.number });
+    g_duel_quiet_dead = 0;
+    if (applied > 0 && m.kind == MsgKind::Exile && m.link != 0) { LinkOwnerExile(s, m.number, m.link); }
+    return applied;
+}
+
+ForecastBase ForecastBaseOf(const GameState& s)
+{
+    ForecastBase b;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index == 1 && IsProjection(p.card.m_number)) { b.perms.emplace_back(p.card.m_number, p.tapped); }
+    }
+    for (const Card& c : s.exile) { if (OwnLinked(c)) { b.linked.emplace_back(c.m_number, ExileUntilLeavesSource(c)); } }
+    return b;
+}
+
+std::vector<ForecastHit> ForecastHitsSince(const GameState& s, const ForecastBase& base, bool after_combat)
+{
+    std::vector<ForecastHit> out;
+    // Fast path (every mark of most forecasts): every baseline permanent still ours on the battlefield, every linked card
+    // still held by the same source.
+    bool any = false;
+    for (const auto& pr : base.perms)
+    {
+        const int bi = FindBf(s, pr.first);
+        if (bi < 0 || s.battlefield[static_cast<std::size_t>(bi)].controller_index != 1) { any = true; break; }
+    }
+    for (std::size_t i = 0; !any && i < base.linked.size(); ++i)
+    {
+        const auto& [num, src] = base.linked[i];
+        bool still = false;
+        for (const Card& c : s.exile)
+        { if (c.m_number == num && OwnLinked(c) && ExileUntilLeavesSource(c) == src) { still = true; break; } }
+        if (!still) { any = true; }
+    }
+    if (!any) { return out; }
+    Given g;
+    g.life = s.players[1].life;
+    g.poison = s.players[1].poison_counters;
+    g.perms = base.perms;
+    g.linked = base.linked;
+    for (const Msg& m : Diff(s, g, Channel::Full))
+    {
+        if (m.kind != MsgKind::Destroy && m.kind != MsgKind::Exile && m.kind != MsgKind::Bounce && m.kind != MsgKind::Tuck
+            && m.kind != MsgKind::Sacrifice && m.kind != MsgKind::Dies && m.kind != MsgKind::Return) { continue; }
+        bool mine = false;
+        for (const auto& pr : base.perms) { if (OwnerNumber(pr.first) == m.number) { mine = true; break; } }
+        for (const auto& pr : base.linked) { if (OwnerNumber(pr.first) == m.number) { mine = true; break; } }
+        if (!mine) { continue; }
+        ForecastHit h;
+        h.kind = m.kind;
+        h.number = m.number;
+        h.amount = m.kind == MsgKind::Tuck ? m.amount : 0;
+        h.link = m.kind == MsgKind::Exile ? m.link : 0;
+        h.after_combat = after_combat;
+        out.push_back(h);
+    }
+    return out;
+}
+
+int ApplyForecastHit(GameState& s, const ForecastHit& h)
+{
+    if (h.kind == MsgKind::Return)
+    {
+        // Apply's Return case: our card linked to a projection source comes back as a new object.
+        for (std::size_t i = 0; i < s.exile.size(); ++i)
+        {
+            const Card& c = s.exile[i];
+            if (c.m_number != h.number || !ForeignLinked(c)) { continue; }
+            g_duel_quiet_entrant = c.m_number;
+            ReturnOwnerCard(s, i, "returned (the exiling source left)");
+            g_duel_quiet_entrant = 0;
+            return 1;
+        }
+        return 0;
+    }
+    const int bi = FindBf(s, h.number);
+    if (bi < 0 || s.battlefield[static_cast<std::size_t>(bi)].controller_index != s.active_player_index) { return 0; }
+    Msg m{ h.kind, h.number, h.amount, "" };
+    m.link = h.link;
+    std::string name;
+    return ApplyOwnerLeave(s, m, name);
+}
+
+std::string ForecastHitsLog(const ForecastTurn& ft)
+{
+    std::size_t n = ft.hits_other.size();
+    for (const ForecastEvent& ev : ft.events) { n += ev.hits.size(); }
+    return n == 0 ? std::string() : " hit=" + std::to_string(n);
+}
+
 bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>* log, std::vector<Msg>* reply,
            int sender_life)
 {
@@ -1580,36 +1700,10 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
             break;
         }
         case MsgKind::Tuck:
-        {
-            // WP19e: the owner's real permanent into its real library, `amount` cards down (clamped to its size).
-            const int bi = FindBf(s, m.number);
-            if (bi < 0 || s.battlefield[static_cast<std::size_t>(bi)].controller_index != s.active_player_index) { break; }
-            name = s.battlefield[static_cast<std::size_t>(bi)].card.m_name.str();
-            // Unearth's replacement (CR 702.84a): exiled instead.
-            if (!UnearthExileInstead(s, static_cast<std::size_t>(bi), "put into its owner's library"))
-            { TuckPermanentIntoLibrary(s, bi, m.amount); }
-            SweepOrphanedAuras(s);
-            applied = 1;
-            break;
-        }
         case MsgKind::Destroy: case MsgKind::Exile: case MsgKind::Bounce: case MsgKind::Tap:
         case MsgKind::Sacrifice: case MsgKind::Dies:
-        {
-            const int bi = FindBf(s, m.number);
-            if (bi >= 0) { name = s.battlefield[static_cast<std::size_t>(bi)].card.m_name.str(); }
-            const ctrlinject::OwnerOp op = m.kind == MsgKind::Destroy   ? ctrlinject::OwnerOp::Destroy
-                                         : m.kind == MsgKind::Exile     ? ctrlinject::OwnerOp::Exile
-                                         : m.kind == MsgKind::Bounce    ? ctrlinject::OwnerOp::Bounce
-                                         : m.kind == MsgKind::Sacrifice ? ctrlinject::OwnerOp::Sacrifice
-                                         : m.kind == MsgKind::Dies      ? ctrlinject::OwnerOp::Dies
-                                                                        : ctrlinject::OwnerOp::Tap;
-            // WP6: this death happened in the other side's state, where its real Massacre Wurm drained for it.
-            g_duel_quiet_dead = m.number;
-            applied = ctrlinject::ApplyOwnerOp(s, op, { m.number });
-            g_duel_quiet_dead = 0;
-            if (applied > 0 && m.kind == MsgKind::Exile && m.link != 0) { LinkOwnerExile(s, m.number, m.link); }
+            applied = ApplyOwnerLeave(s, m, name);   // HOLD-TIE FIX: shared with the lookahead's ApplyForecastHit
             break;
-        }
         case MsgKind::SearchBasic:
         {
             // WP8 (R2-21): White Orchid Phantom's "its controller may search their library for a basic land card, put
@@ -3578,6 +3672,23 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
         if (s.players[0].HasLost()) { return false; }   // a reaction's own cost (a life payment) killed us
     }
     const auto struck = [&rx](int num) { return std::find(rx.struck.begin(), rx.struck.end(), num) != rx.struck.end(); };
+    // HOLD-TIE FIX (DuelChannel.h ForecastHit): what the forecast side did to OUR permanents on this turn, in its order --
+    // the hits before its combat now, the ones after it before its end step (so an action we hold to its end step finds
+    // the board its turn left us). A spell our reaction countered did nothing (its hits are skipped).
+    const auto apply_hits = [&](bool after_combat)
+    {
+        if (ft == nullptr) { return; }
+        for (const ForecastEvent& ev : ft->events)
+        {
+            if (ev.hits.empty() || ev.after_combat != after_combat) { continue; }
+            if (std::find(rx.struck_seq.begin(), rx.struck_seq.end(), ev.seq) != rx.struck_seq.end()) { continue; }
+            for (const ForecastHit& h : ev.hits) { cfg.dev_hits += ApplyForecastHit(s, h); }
+        }
+        for (const ForecastHit& h : ft->hits_other)
+        {
+            if (h.after_combat == after_combat) { cfg.dev_hits += ApplyForecastHit(s, h); }
+        }
+    };
     if (ft != nullptr)
     {
         // Its non-combat damage (burn), then its board as it attacked: pumps on what is there, and what it cast and
@@ -3588,6 +3699,7 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
             s.players[0].life -= burn;
             if (s.players[0].HasLost()) { return false; }
         }
+        apply_hits(/*after_combat=*/false);
         if (ft->had_combat)
         {
             const std::vector<int>& atk_n = ft->attackers;
@@ -3768,6 +3880,7 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
     }
     if (ft != nullptr)
     {
+        apply_hits(/*after_combat=*/true);   // HOLD-TIE FIX (above)
         // Its board at the end of its turn: pumps worn off, counters kept, and what it cast after combat (or did not
         // attack with) added as it stood.
         cfg.dev_added += DevelopTo(s, ft->end, *prev, [&struck](int num) { return !struck(num); });

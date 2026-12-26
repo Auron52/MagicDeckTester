@@ -315,7 +315,7 @@ const ForecastTurn* Walk::Events(const ForecastTurn& ft, const CtrSource& src, T
         const ForecastEvent& ev = cur->events[i];
         y_spent_ += ev.mv;
         if (s_.players[0].HasLost()) { break; }
-        const bool inert = ev.produced.empty() && ev.burn <= 0;
+        const bool inert = ev.produced.empty() && ev.burn <= 0 && ev.hits.empty();   // HOLD-TIE FIX: a removal is live
         // H3b: priority after the cast until we pass; a counter ends the point (its spell is gone).
         const int bound = 2 * static_cast<int>(s_.players[0].hand.size() + s_.battlefield.size()) + 8;
         bool countered = false;
@@ -396,6 +396,7 @@ const ForecastTurn* Walk::Events(const ForecastTurn& ft, const CtrSource& src, T
                 }
             }
             r.struck.insert(r.struck.end(), ev.produced.begin(), ev.produced.end());
+            r.struck_seq.push_back(ev.seq);   // HOLD-TIE FIX: its hits on our permanents never happen
             if (ev.burn > 0) { r.saved_burn += ev.burn; }
         }
     }

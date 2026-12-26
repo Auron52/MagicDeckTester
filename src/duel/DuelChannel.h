@@ -799,6 +799,30 @@ struct RespSearchResult
 // its own card draw), so a counter of it changes nothing the model sees (H3 folds such a counter into pass unless the
 // counter has a rider of its own, e.g. Remand's and Dismiss's draw). Approximation, stated: a permanent or a life change
 // from another source inside the interval (a trigger of something already there) is credited to the spell.
+// HOLD-TIE FIX (2026-12-26, X-3b game 1 Cyclone__EE__00; USER-endorsed direction "the opponent's notional turn applies its
+// known answers to our permanents"): ONE OF OUR PERMANENTS THE FORECAST SIDE REMOVED on a forecast turn. The forecast is
+// the forecast side's own engine playing its turns against our board (our permanents are projections there), so when it
+// destroyed, exiled, bounced, tucked or sacrificed one of them, that is the answer the opponent model says it uses.
+// Before this nothing the forecast did to OUR side reached the lookahead (duel-hold-vs-deploy.md 1.1: "removal, discard,
+// counters and steal are absent"), so holding an engine action to the opponent's end step (W3-HOLD) scored as risk free:
+// Cyclone passed with Unpredictable Cyclone live and Curator in hand "to cycle at the end step", and Enchanted Evening's
+// Opalescence + Parallax Wave exiled the Cyclone on its turn. Recorded by the cast recorder with the real channel's own
+// classification (Diff: the leave cause, the destination, a link to an exile-until-leaves source), and applied by the
+// lookahead hook with the real channel's own appliers (ApplyForecastHit), in the forecast's order (before its combat /
+// after it), skipping the hits of a spell our reaction countered. Combat deaths are NOT hits: the lookahead resolves the
+// forecast side's attack itself. A card of ours its exile-until-leaves source gave back later in the forecast (a Parallax
+// Wave that faded) is a Return hit, so a temporary exile stays temporary. Not carried (stated): a control change
+// (Steal), a token gift (Terastodon's Elephants for us), tapping, counters, a land made an Island, discard.
+struct ForecastHit
+{
+    MsgKind kind = MsgKind::Destroy;   // Destroy, Exile, Bounce, Tuck, Sacrifice, Dies (the leave cause, as Diff names
+                                       // it) or Return (our linked card came back)
+    int number = 0;                    // OUR card number (the owner's numbering)
+    int amount = 0;                    // Tuck: its position from the top of our library
+    int link = 0;                      // Exile: the exiler's source (the forecast side's own number) it is exiled until
+                                       // it leaves (LinkOwnerExile); 0 = for good
+    bool after_combat = false;         // happened after the turn's combat damage (false: before it, or no combat)
+};
 struct ForecastEvent
 {
     int seq = 0;                    // its order among the turn's events (0, 1, ...)
@@ -812,6 +836,9 @@ struct ForecastEvent
     // W3-HOLD H5: in a COUNTER COUNTERFACTUAL (ForecastCounterAlts below) the spell the replay countered: 1 + its
     // destination (MoveCounteredSpell's: 0 graveyard, 1 hand, 2 library top). 0 = it resolved (every main forecast).
     int countered = 0;
+    // HOLD-TIE FIX (ForecastHit above): our permanents that left the battlefield in this spell's interval. A spell with
+    // hits is not model-inert (a counter of it keeps them).
+    std::vector<ForecastHit> hits;
 };
 struct ForecastTurn
 {
@@ -826,7 +853,28 @@ struct ForecastTurn
     // with every reaction a pass (H2/H3) the lookahead still reads `burn` alone, so the forecast's lump is unchanged.
     std::vector<ForecastEvent> events;
     int burn_other = 0;
+    // HOLD-TIE FIX: our permanents that left in no spell's interval (an activated ability before its first cast: a
+    // Parallax Wave activation, an upkeep trigger; after its combat until its next cast), in order.
+    std::vector<ForecastHit> hits_other;
 };
+// HOLD-TIE FIX: the cast recorder's baseline on the FORECAST side's state `s` (player 0 = the forecast side): our
+// permanents there (player 1's projections: number, tapped) and our cards its sources hold in linked exile (number,
+// source) -- exactly the Given fields Diff reads for them.
+struct ForecastBase
+{
+    std::vector<std::pair<int, bool>> perms;
+    std::vector<std::pair<int, int>> linked;
+};
+ForecastBase ForecastBaseOf(const GameState& s);
+// ...and what happened to them since `base`: the real channel's Diff, keeping only the hits (ForecastHit).
+std::vector<ForecastHit> ForecastHitsSince(const GameState& s, const ForecastBase& base, bool after_combat);
+// HOLD-TIE FIX: apply one forecast hit to OUR state `s` (player 0 = us, the active player of the lookahead state) with
+// the real channel's appliers (Apply's Destroy / Exile / Bounce / Sacrifice / Dies / Tuck / Return cases: our leave and
+// enter triggers fire, an exile-until-leaves is linked to the source's projection). Returns 1 if it changed our state
+// (0: the permanent or card is not there).
+int ApplyForecastHit(GameState& s, const ForecastHit& h);
+// " hit=<n>" for a forecast turn with hits (empty without): the [duel-dev] log.
+std::string ForecastHitsLog(const ForecastTurn& ft);
 // COUNTERFACTUAL FORECASTS (tenth duel agent, 2026-12-05; the forecast-harm root cause, results section 10). The
 // forecast is made before our turn, so without these its burn and its development are FIXED whatever our turn
 // removes: a line that exiles Tainted Remedy still takes the Remedy-flipped life loss, a line that exiles Defense of
@@ -1128,6 +1176,7 @@ struct LookaheadCfg
     const Forecast* forecast = nullptr;   // the opponent develops (null = its board does not grow)
     long long wave_used = 0;           // instrumentation: Wave exiles chosen in the lookahead
     long long dev_added = 0;           // instrumentation: forecast permanents added in the lookahead
+    long long dev_hits = 0;            // HOLD-TIE FIX instrumentation: our permanents a forecast hit removed (ForecastHit)
     long long dev_alt_used = 0;        // instrumentation: lookahead turns that read a counterfactual forecast
     long long dev_land_alt_used = 0;   // W3-LDF instrumentation: ... of which the land counterfactual (RemovalCounterfactual)
     long long calls = 0;               // instrumentation: combats resolved / block declarations scored

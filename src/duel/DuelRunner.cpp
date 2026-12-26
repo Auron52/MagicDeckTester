@@ -3917,6 +3917,9 @@ struct CastRecorder
     // null in every forecast as made) and the forecast turn being played (1-based, as the codes count it).
     const std::vector<int>* strikes = nullptr;
     int turn = 0;
+    // HOLD-TIE FIX (DuelChannel.h ForecastHit): our permanents (the other side's: player 1's projections) and our cards
+    // in its linked exile at the last mark; what changed by the next mark is the interval's hits.
+    ForecastBase mark_x;
 };
 thread_local CastRecorder* t_cast_rec = nullptr;
 std::vector<int> NonlandPermsOf(const GameState& s)
@@ -3927,13 +3930,19 @@ std::vector<int> NonlandPermsOf(const GameState& s)
 }
 // Close the open interval at `s` and start the next one at life `next_life` (the life the interval after this mark
 // starts from: the combat mark passes its life minus the combat damage about to be dealt).
-void RecMark(CastRecorder& r, const GameState& s, int next_life)
+// HOLD-TIE FIX: `x_base` (null = `s`) is the state the next interval's baseline of OUR permanents is read from: the
+// combat mark passes the combat's damage probe, so our creatures that die in that combat are not read as hits (the
+// lookahead resolves the attack itself).
+void RecMark(CastRecorder& r, const GameState& s, int next_life, const GameState* x_base = nullptr)
 {
     if (r.ft == nullptr) { return; }
     const int lost = r.mark_life - s.players[1].life;
+    std::vector<ForecastHit> hits = ForecastHitsSince(s, r.mark_x, r.after_combat);
+    r.mark_x = ForecastBaseOf(x_base != nullptr ? *x_base : s);
     if (r.open >= 0 && r.open < static_cast<int>(r.ft->events.size()))
     {
         ForecastEvent& ev = r.ft->events[static_cast<std::size_t>(r.open)];
+        ev.hits.insert(ev.hits.end(), hits.begin(), hits.end());
         ev.burn += lost;
         for (const Permanent& p : s.battlefield)
         {
@@ -3942,7 +3951,11 @@ void RecMark(CastRecorder& r, const GameState& s, int next_life)
             ev.produced.push_back(kProjBase + p.card.m_number);
         }
     }
-    else { r.ft->burn_other += lost; }
+    else
+    {
+        r.ft->burn_other += lost;
+        r.ft->hits_other.insert(r.ft->hits_other.end(), hits.begin(), hits.end());
+    }
     r.mark_life = next_life;
     r.mark_perms = NonlandPermsOf(s);
 }
@@ -3999,7 +4012,7 @@ ctrlblock::Plan CaptureHook(const GameState& s, const std::vector<int>& atk_idx,
         // W3-HOLD H1: the combat is a mark; the interval after it starts from the life its damage leaves.
         if (t_cast_rec != nullptr && &s == t_cast_rec->real)
         {
-            RecMark(*t_cast_rec, s, probe.players[1].life);
+            RecMark(*t_cast_rec, s, probe.players[1].life, &probe);
             t_cast_rec->open = -1;
             t_cast_rec->after_combat = true;
         }
@@ -4169,6 +4182,7 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
         rec.ft = &ft;
         rec.mark_life = life0;
         rec.mark_perms = NonlandPermsOf(st);
+        rec.mark_x = ForecastBaseOf(st);   // HOLD-TIE FIX
         rec.open = -1;
         rec.after_combat = false;
         rec.turn = k + 1;
@@ -6461,7 +6475,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                     for (const ForecastTurn& ft : fc->turns)
                     {
                         fl += " [burn=" + std::to_string(ft.burn) + " atk=" + std::to_string(ft.attackers.size())
-                            + " perms=" + std::to_string(ft.end.perms.size()) + "]";
+                            + " perms=" + std::to_string(ft.end.perms.size()) + ForecastHitsLog(ft) + "]";
                     }
                     for (const ForecastAlt& fa : fc->alt)
                     {
