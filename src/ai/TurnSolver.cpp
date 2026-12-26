@@ -8652,6 +8652,29 @@ static_assert(kInvalid == roottrace::kInvalidTb && kOwnDeath == roottrace::kOwnD
 // died on>: worse than every live graded leaf (Quantity is bounded far below), better than kOwnDeath, and a LATER death
 // ranks above an earlier one. Only at the SimulateToEnd exit; every other site is unchanged.
 inline constexpr long long kOppDeathBase = kInvalid - (1LL << 20);
+// WIN PROBABILITY (MTG_DUEL_WINPROB, heurarm DUEL_WINPROB; DEFAULT OFF until its A/B -- USER 2026-12-26: "We should be
+// optimizing for win% not win turn."; ai/NcK.h "WIN PROBABILITY", docs/design/duel-winprob.md). On a duel side's own
+// search (GameState::duel_hex_search with the lookahead's opponent hook armed) every rollout publishes a leaf key that
+// ranks its no-win line by survival: a death on the opponent's notional turn = kOppDeathBase - the turn it died on (later
+// ranks higher), and a line that survives to the game's turn cap without a win = kWpSurviveTop - 1024 * our life + their
+// life (above every death). A win inside the horizon still beats every no-win line (the win turn is the primary key), so
+// per sample the order is: win (earlier first) > survive > die later > die sooner. Duel only: goldfish and control
+// states never carry duel_hex_search, so their keys are unchanged.
+inline constexpr long long kWpSurviveTop = kOppDeathBase - (1LL << 16);
+static_assert(kOppDeathBase == nck::kWpDeathBase && kWpSurviveTop == nck::kWpSurviveTop && kInvalid == nck::kWpInvalid
+              && kOwnDeath == nck::kWpOwnDeath, "NcK.h mirrors the win-probability leaf keys");
+inline bool WinProbOn(const GameState& s)
+{
+    static const bool env = EnvOn("MTG_DUEL_WINPROB");   // DEFAULT OFF (a valuation; the USER adopts it)
+    return s.duel_hex_search && duelhook::t_opp_combat != nullptr && heurarm::Flag(heurarm::DUEL_WINPROB, env);
+}
+inline long long WinProbSurviveKey(const GameState& s)
+{
+    const int me = s.active_player_index;
+    const long long own = std::clamp(s.players[static_cast<std::size_t>(me)].life, 0, 999);
+    const long long opp = std::clamp(s.players[static_cast<std::size_t>(1 - me)].life, 0, 1000);
+    return kWpSurviveTop - 1024 * own + opp;
+}
 }   // namespace leafeval
 thread_local std::vector<roottrace::Solve>* roottrace::t_sink = nullptr;   // RootTrace.h (log only)
 thread_local std::vector<roottrace::FdSolve>* roottrace::t_fd_sink = nullptr;   // RootTrace.h (log only)
@@ -127244,8 +127267,9 @@ static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
             // MTG_DUEL_DEATH_RANK (leafeval::kOppDeathBase; DEFAULT OFF): a duel side that died on the opponent's
             // notional turn publishes the turn it died on (its own state is still that turn's number here).
             static const bool s_death_rank_env = EnvOn("MTG_DUEL_DEATH_RANK");   // DEFAULT OFF (a valuation, USER-owned)
-            if (state.duel_hex_search && duelhook::t_opp_combat != nullptr && leafeval::GradeNoWinEnabled()
-                && heurarm::Flag(heurarm::DUEL_DEATH_RANK, s_death_rank_env))
+            if (leafeval::WinProbOn(state)
+                || (state.duel_hex_search && duelhook::t_opp_combat != nullptr && leafeval::GradeNoWinEnabled()
+                    && heurarm::Flag(heurarm::DUEL_DEATH_RANK, s_death_rank_env)))
             {
                 leafeval::Publish(leafeval::kOppDeathBase - std::clamp(state.turn_number, 0, 1000));
                 leafeval::PublishLife(leafeval::kInvalid);
@@ -127257,7 +127281,13 @@ static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
     // NATURAL horizon exit: the rollout played every turn and found no win, so `state` is a real
     // measured position and its quantity is honest. The cutoff / budget-overrun exits above are NOT
     // (an aborted line never reached the horizon), which is why they do not publish.
-    if (leafeval::GradeNoWinEnabled()
+    // MTG_DUEL_WINPROB: a duel side that survived to the cap publishes the survival key instead (leafeval::WinProbOn).
+    if (leafeval::WinProbOn(state))
+    {
+        leafeval::Publish(leafeval::WinProbSurviveKey(state));
+        leafeval::PublishLife(state.players[1 - state.active_player_index].life);
+    }
+    else if (leafeval::GradeNoWinEnabled()
         && (leafeval::ForceNoWin() || ResolveProvider(state).GradesNoWinLeaf()))
     {
         leafeval::Publish(leafeval::Quantity(state));
@@ -146256,6 +146286,12 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
     const bool rt_on = roottrace::t_sink != nullptr && _root_state_scope.old == nullptr;
     std::size_t rt_idx = 0;
     std::vector<roottrace::Cand> rt_pass;
+    // THE WIN-PROBABILITY PLATEAU SINK (NcK.h t_wp_sink; MTG_DUEL_WINPROB's K fallback): same contract as the recorder --
+    // the outermost solve copies its committed pass's candidates (plan, win turn, leaf key); nothing reads them back here.
+    const bool wp_on = nck::t_wp_sink != nullptr && _root_state_scope.old == nullptr;
+    std::vector<nck::WpCand> wp_pass;
+    // MTG_DUEL_WINPROB at this root: the survival leaf key ranks equal-win-turn lines whatever GradeNoWinEnabled says.
+    const bool wp_root = leafeval::WinProbOn(state);
     if (rt_on)
     {
         rt_idx = roottrace::t_sink->size();
@@ -146780,6 +146816,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         double    pass_best_lcost  = 0.0;                  // ...and that life's danger cost (MTG_DUEL_LIFE_LEAF)
         bool      pass_has_best    = false;
         if (rt_on) { rt_pass.clear(); }   // the root candidate recorder: this pass's scores
+        if (wp_on) { wp_pass.clear(); }
         bool      pass_aborted     = false;
         bool      void_cut         = false;   // the candidate loop stopped for a VOID game (see there)
         long long candidates_done  = 0;
@@ -148494,7 +148531,14 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             const BoundaryChoice sla_bc = BoundaryChooseByRollout(copy, sub_depth, max_turns, budget,
                                                                   pass_has_best ? pass_best_win : max_turns + 1,
                                                                   second_main, tt);
-            if (!SimulateEndAndStartNextTurn(copy)) { ++candidates_done; continue; }
+            if (!SimulateEndAndStartNextTurn(copy))
+            {
+                // MTG_DUEL_WINPROB's plateau sink: a candidate that dies on the very next notional opponent turn is a
+                // sample on which it LOSES (value 0), not an unmeasured one; record it as a death now.
+                if (wp_on) { wp_pass.push_back(nck::WpCand{ plan, max_turns + 1, leafeval::kOppDeathBase - std::clamp(copy.turn_number, 0, 1000) }); }
+                ++candidates_done;
+                continue;
+            }
             // EOT dominance. Placed AFTER this turn's win checks above, so a candidate that WINS
             // has already returned and can never be pruned here -- only its (losing-this-turn)
             // future is what dominance claims is safe to drop. candidates_done still counts a
@@ -148570,6 +148614,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 rc.tb = leaf_tb;
                 rt_pass.push_back(std::move(rc));
             }
+            if (wp_on) { wp_pass.push_back(nck::WpCand{ plan, win_turn, leaf_tb }); }
             if (trace_this)
             {
                 std::cerr << "  " << PlanDesc(plan)
@@ -148594,7 +148639,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             // are hopeless within the horizon and the leaf measured them, prefer the better measured
             // position instead of the busier-looking plan. `plan.value` remains the fallback for
             // every tie the leaf did not measure, so an unmeasured state behaves exactly as before.
-            const bool tb_live = leafeval::Active()
+            const bool tb_live = (leafeval::Active() || wp_root)
                               && leaf_tb      != leafeval::kInvalid
                               && pass_best_tb != leafeval::kInvalid
                               && win_turn == pass_best_win;
@@ -148702,6 +148747,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                     rs.chosen_win = pass_best_win;
                     rs.cands = rt_pass;
                 }
+                if (wp_on) { *nck::t_wp_sink = wp_pass; }
                 m2yield::RecordCommit(sub_depth);
                 committed_esc_pool  = std::move(esc_pool);
             }
@@ -149128,6 +149174,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 rs.chosen_win = pass_best_win;
                 rs.cands = rt_pass;
             }
+            if (wp_on) { *nck::t_wp_sink = wp_pass; }
             m2yield::RecordCommit(sub_depth);
             committed_esc_pool  = std::move(esc_pool);   // escalation reads the COMMITTED pass
             if (trace_this)
@@ -149137,6 +149184,9 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                           << "  win=" << pass_best_win << "\n";
             }
         }
+        // MTG_DUEL_WINPROB's plateau sink: every candidate died on the first notional opponent turn (no pass best), so
+        // this sample's record is those deaths (value 0 each), not "unmeasured".
+        else if (wp_on && !wp_pass.empty()) { *nck::t_wp_sink = wp_pass; }
 
         // Record this completed pass's cost for the next pass's estimate.
         if (budget)

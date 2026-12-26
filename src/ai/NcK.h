@@ -10,6 +10,8 @@
 // side's real turn), the ROOT KEY that names a root decision independent of the sample it was found in, the ROOT
 // FILTER the search reads at its root, and the pure aggregation (unit-tested: test/unit/test_duel_nck.cpp).
 #include "TurnSolver.h"
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -178,6 +180,84 @@ inline int Pick(const std::vector<std::vector<int>>& values, int max_turns, cons
         const bool exact_tie = best >= 0 && !Better(a, ba) && !Better(ba, a);
         if (best < 0 || Better(a, ba) || (exact_tie && key(c) < key(static_cast<std::size_t>(best))))
         { best = static_cast<int>(c); ba = a; }
+    }
+    return best;
+}
+
+// ===================================================================================================================
+// WIN PROBABILITY (MTG_DUEL_WINPROB, heurarm DUEL_WINPROB; DEFAULT OFF until its A/B; docs/design/duel-winprob.md).
+// USER 2026-12-26: "Yes, what we are optimizing for here is not the same as goldfishing. We should be optimizing for win%
+// not win turn." Per sample a root plan's value is its estimated win probability: a win inside the search (the line or
+// its horizon rollout) = 1; otherwise the graded survival leaf the rollout published (TurnSolver.cpp leafeval: a death on
+// the opponent's notional turn ranks by the turn it happens, later better; surviving to the game's turn cap ranks above
+// every death). The aggregate is the MEAN over the samples; win turn is only a tie-break among equal win probability.
+//
+// THE PLATEAU SINK. When no sample's full-line search finds a win, AIEngine's fallback ranks the turn with
+// SolveWithLookahead. Under the lever it runs that fallback on EVERY joint sample with this sink installed: the
+// OUTERMOST SolveWithLookahead on the thread copies its committed pass's scored root candidates here (the plan, the win
+// turn its rollout reached, the leaf key it published; a candidate that dies on the very next notional opponent turn is
+// recorded as a death now). Nothing in the search reads the sink; it copies values the search computed anyway.
+struct WpCand
+{
+    TurnSolver::Plan plan;
+    int win = 0;                 // the rollout's win turn (> max_turns = no win)
+    long long tb = 0;            // the leaf key (lower = better; roottrace::kInvalidTb = unmeasured)
+};
+inline thread_local std::vector<WpCand>* t_wp_sink = nullptr;
+
+// The leaf key's encoding (mirrors TurnSolver.cpp leafeval; static_asserts there). Lower = better.
+inline constexpr long long kWpInvalid    = 9223372036854775807LL;              // leafeval::kInvalid
+inline constexpr long long kWpOwnDeath   = kWpInvalid - 1;                     // leafeval::kOwnDeath
+inline constexpr long long kWpDeathBase  = kWpInvalid - (1LL << 20);           // leafeval::kOppDeathBase (- death turn)
+inline constexpr long long kWpSurviveTop = kWpDeathBase - (1LL << 16);         // survived to the cap (- 1024 * own life + opp life)
+// THE NO-WIN SCALE: the win probability a sample with no win in the horizon is worth at most (a line that survives to
+// the game's turn cap in that sample). A death at turn t of the remaining (max_turns - now + 1) scales linearly from 0.
+// Calibrated on set6 / census decisions (docs/design/duel-winprob.md): P(win | no win seen in any sample).
+inline constexpr double kWpNoWinScale = 0.1;
+// One sample's estimated win probability from a scored line: `win` its win turn, `tb` its leaf key; -1 = unmeasured.
+inline double WpValue(int win, long long tb, int now, int max_turns)
+{
+    if (win <= max_turns) { return 1.0; }
+    if (tb == kWpInvalid) { return -1.0; }
+    if (tb == kWpOwnDeath) { return 0.0; }
+    const double span = static_cast<double>(std::max(1, max_turns - now + 2));
+    if (tb > kWpSurviveTop + 2000)   // a death: tb = kWpDeathBase - turn
+    {
+        const long long t = kWpDeathBase - tb;
+        if (t < 0 || t > 1000) { return 0.0; }
+        return kWpNoWinScale * std::clamp(static_cast<double>(t - now + 1) / span, 0.0, 1.0) * 0.999;
+    }
+    return kWpNoWinScale;   // survived to the cap without a win
+}
+// Per-candidate aggregate: mean win probability over the measured samples, then (equal mean) the mean win turn of its
+// winning samples (lower better), then the mean leaf key order is left to the candidate order (sample 0's own ranking
+// first). `vals[c][k]` = {value, win}; value < 0 = unmeasured on sample k. A candidate measured on fewer than half the
+// samples, or not on sample 0, is not a root decision (returns -1 for it). Pure; unit-tested (test_duel_winprob.cpp).
+struct WpVal { double v = -1.0; int win = 0; };
+inline int WpPick(const std::vector<std::vector<WpVal>>& vals, int max_turns, std::vector<double>* means = nullptr)
+{
+    int best = -1;
+    double bm = 0.0, bw = 0.0;
+    if (means != nullptr) { means->assign(vals.size(), -1.0); }
+    for (std::size_t c = 0; c < vals.size(); ++c)
+    {
+        const std::vector<WpVal>& row = vals[c];
+        if (row.empty() || row[0].v < 0.0) { continue; }
+        double sum = 0.0, wsum = 0.0;
+        int n = 0, nw = 0;
+        for (const WpVal& x : row)
+        {
+            if (x.v < 0.0) { continue; }
+            sum += x.v; ++n;
+            if (x.win <= max_turns) { wsum += x.win; ++nw; }
+        }
+        if (2 * n < static_cast<int>(row.size())) { continue; }
+        const double m = sum / n;
+        const double mw = nw > 0 ? wsum / nw : static_cast<double>(max_turns + 1);
+        if (means != nullptr) { (*means)[c] = m; }
+        constexpr double eps = 1e-9;
+        if (best < 0 || m > bm + eps || (std::fabs(m - bm) <= eps && mw < bw - eps))
+        { best = static_cast<int>(c); bm = m; bw = mw; }
     }
     return best;
 }

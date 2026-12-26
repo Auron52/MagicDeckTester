@@ -5748,12 +5748,118 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     { std::fprintf(stderr, "[fd] T%d pre=%d FALLBACK lookahead\n", state.turn_number, is_pre_combat_main ? 1 : 0); }
                     SearchBudget fallback_budget = DecisionBudget();
                     std::optional<GameState> _bsv;   // the blind search's view (blindsearch; off => `state`)
-                    plan = TurnSolver::SolveWithLookahead(blindsearch::View(state, _bsv, is_pre_combat_main ? 0x4C41ull : 0x4C42ull),
+                    const std::uint64_t fb_tag = is_pre_combat_main ? 0x4C41ull : 0x4C42ull;
+                    // WIN PROBABILITY ON THE NO-WIN PLATEAU (MTG_DUEL_WINPROB, heurarm DUEL_WINPROB; DEFAULT OFF; NcK.h
+                    // "WIN PROBABILITY", docs/design/duel-winprob.md; USER 2026-12-26: "We should be optimizing for win%
+                    // not win turn."). No joint sample's full-line search found a win, so this fallback used to rank the
+                    // turn on sample 0 ALONE, where every line ties on "no win" and plan.value (spells cast, board) decides.
+                    // Under the lever the fallback runs on EVERY joint sample k (its forecast installed, its own blind
+                    // view), each recording its committed pass's scored root plans (nck::t_wp_sink), and the root key with
+                    // the best MEAN estimated win probability over the samples is played (nck::WpPick: a win = 1, a no-win
+                    // line its survival value; win turn only breaks an equal mean). Sample 0's own search is the K = 1
+                    // fallback exactly, so its plan for the picked key is played. Every candidate stays scored on every
+                    // sample (an ORDER over the samples' own rankings; nothing is removed, the idle pass included).
+                    const int wp_k = std::max(1, std::min(nck::t_k, 16));
+                    static const bool s_wp_env = EnvOn("MTG_DUEL_WINPROB");
+                    const bool wp_plateau = wp_k > 1 && state.duel_hex_search && blindsearch::On() && !blindsearch::NoopOn()
+                                         && !m_in_rollout && heurarm::Flag(heurarm::DUEL_WINPROB, s_wp_env);
+                    if (!wp_plateau)
+                    {
+                    plan = TurnSolver::SolveWithLookahead(blindsearch::View(state, _bsv, fb_tag),
                                                           is_pre_combat_main,
                                                           m_lookahead_depth, m_max_turns,
                                                           &fallback_budget, true,
                                                           m_search_post_combat, m_shared_tt,
                                                           &committed_win, &committed_sub_depth);
+                    }
+                    else
+                    {
+                        std::vector<std::vector<nck::WpCand>> recs(static_cast<std::size_t>(wp_k));
+                        std::vector<std::string> keys;            // candidate root keys, sample 0's order
+                        std::vector<TurnSolver::Plan> kplan;      // sample 0's plan per key
+                        std::vector<std::vector<nck::WpVal>> vals;
+                        TurnSolver::Plan plan0;
+                        long long wp_units = 0;
+                        for (int k = 0; k < wp_k; ++k)
+                        {
+                            nck::InstallSample(k);
+                            std::optional<GameState> kv;
+                            const GameState* vp = nullptr;
+                            if (k == 0) { vp = &blindsearch::View(state, _bsv, fb_tag); }
+                            else
+                            {
+                                kv.emplace(state);
+                                blindsearch::BlindInPlace(*kv, blindsearch::Mix(blindsearch::Key(state, fb_tag, true),
+                                                                                0x4B53414D50ull + static_cast<std::uint64_t>(k)));
+                                if (nck::t_view_sample != nullptr) { nck::t_view_sample(*kv, k); }   // W3-LDF (NcK.h)
+                                vp = &*kv;
+                            }
+                            std::vector<nck::WpCand>& rec = recs[static_cast<std::size_t>(k)];
+                            std::vector<nck::WpCand>* const saved_sink = nck::t_wp_sink;
+                            nck::t_wp_sink = &rec;
+                            SearchBudget kb = DecisionBudget();
+                            int cw = m_max_turns + 1, cd = 0;
+                            TurnSolver::Plan pk = TurnSolver::SolveWithLookahead(*vp, is_pre_combat_main, m_lookahead_depth,
+                                                                                 m_max_turns, k == 0 ? &fallback_budget : &kb,
+                                                                                 true, m_search_post_combat, m_shared_tt,
+                                                                                 &cw, &cd);
+                            nck::t_wp_sink = saved_sink;
+                            if (k == 0) { plan0 = pk; committed_win = cw; committed_sub_depth = cd; }
+                            else { wp_units += kb.Used(); }
+                            for (const nck::WpCand& wc : rec)
+                            {
+                                const std::string key = nck::RootKey(wc.plan, vp);
+                                std::size_t c = 0;
+                                while (c < keys.size() && keys[c] != key) { ++c; }
+                                if (c == keys.size())
+                                {
+                                    if (k != 0) { continue; }   // a root decision must be playable on sample 0
+                                    keys.push_back(key);
+                                    kplan.push_back(wc.plan);
+                                    vals.emplace_back(static_cast<std::size_t>(wp_k));
+                                }
+                                nck::WpVal& cell = vals[c][static_cast<std::size_t>(k)];
+                                const double v = nck::WpValue(wc.win, wc.tb, state.turn_number, m_max_turns);
+                                if (v > cell.v) { cell.v = v; cell.win = wc.win; }   // a key's best plan on the sample
+                            }
+                        }
+                        nck::InstallSample(0);
+                        std::vector<double> means;
+                        const int best = nck::WpPick(vals, m_max_turns, &means);
+                        const std::string own0 = nck::RootKey(plan0, &blindsearch::View(state, _bsv, fb_tag));
+                        // Sample 0's own answer keeps an equal mean (it is the K = 1 decision).
+                        int pick = best;
+                        for (std::size_t c = 0; c < keys.size() && best >= 0; ++c)
+                        {
+                            if (keys[c] == own0 && means[c] >= 0.0 && std::fabs(means[c] - means[static_cast<std::size_t>(best)]) <= 1e-9)
+                            { pick = static_cast<int>(c); }
+                        }
+                        const bool changed = pick >= 0 && keys[static_cast<std::size_t>(pick)] != own0;
+                        plan = changed ? kplan[static_cast<std::size_t>(pick)] : plan0;
+                        static const bool s_wp_trace = EnvOn("MTG_NCK_TRACE") || EnvOn("MTG_DUEL_WINPROB_TRACE");
+                        if (s_wp_trace)
+                        {
+                            for (std::size_t c = 0; c < keys.size(); ++c)
+                            {
+                                std::string vs;
+                                for (const nck::WpVal& x : vals[c])
+                                {
+                                    char b[24];
+                                    if (x.v < 0.0) { std::snprintf(b, sizeof b, " -"); }
+                                    else if (x.win <= m_max_turns) { std::snprintf(b, sizeof b, " w%d", x.win); }
+                                    else { std::snprintf(b, sizeof b, " %.3f", x.v); }
+                                    vs += b;
+                                }
+                                std::fprintf(stderr, "[wp-k]   cand %zu mean=%.4f {%s}:%s\n", c, means[c], keys[c].c_str(), vs.c_str());
+                            }
+                        }
+                        std::fprintf(stderr, "[wp-k] seed=%llu T%d pre=%d K=%d cands=%zu pick=%d changed=%d mean=%.4f own0_mean=%.4f "
+                                     "extra_units=%lld job=%s\n", static_cast<unsigned long long>(state.game_seed), state.turn_number,
+                                     is_pre_combat_main ? 1 : 0, wp_k, keys.size(), pick, changed ? 1 : 0,
+                                     pick >= 0 ? means[static_cast<std::size_t>(pick)] : -1.0,
+                                     [&] { for (std::size_t c = 0; c < keys.size(); ++c) { if (keys[c] == own0) { return means[c]; } } return -1.0; }(),
+                                     wp_units, heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-");
+                    }
                     }
                 }
             }
