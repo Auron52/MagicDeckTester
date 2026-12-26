@@ -505,7 +505,6 @@ static_assert(sizeof(Player) == 232,
 // padding) is a DECK CONSTANT stamped once in StampDeckTraits that only skips provably-empty walks --
 // identical across every pair of states Build() compares, nothing to fold. Measured sizeof, not summed.
 // +bool (2026-10-15, Landfall perf; NO size change -- existing bool padding after deck_has_land_search):
-// (`deck_has_library_search_cast`, 2026-12-25, same padding, same class: a DECK CONSTANT, never folded.)
 // `deck_has_other_subtype_enter_draw`. Classification: DECK CONSTANT, stamped once in StampDeckTraits
 // and never written again; it only skips FireEtbWatchers' subtype-enter draw walk that provably finds
 // no watcher -- identical across every pair of states Build() compares, nothing to fold.
@@ -764,7 +763,10 @@ static_assert(sizeof(Player) == 232,
 // hole after battlefield_at_combat, measured with gdb ptype /o, total 1984 unchanged at the time; still +0 over Cipher). Classification: a DECK
 // CONSTANT stamped once in StampDeckTraits -- identical across every pair of states Build() compares, nothing to
 // fold. The refine memo keys it beside deck_has_mana_untapper (ManaOracle.cpp RefinePayment).
-static_assert(sizeof(GameState) == 2008,
+// +8 bytes (2026-12-26, Panglacial Wurm): `deck_has_library_search_cast`, a bool the filled padding no longer holds.
+// A DECK CONSTANT stamped once in StampDeckTraits that only skips provably-empty library-cast work -- identical across
+// every pair of states Build() compares, nothing to fold.
+static_assert(sizeof(GameState) == 2016,
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
