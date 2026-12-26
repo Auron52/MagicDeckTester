@@ -1015,6 +1015,11 @@ conflict here.
     item A: worse than (a). Under (b) the b0 fixture gap (`fluctuator_drawn_land_*` at d3/d8 b0) stays open until a memoised
     chain node exists. Default on the branch stays 2 until you rule. Integrating `wip/ctl-w1` with mode 2 would fail the
     Fluctuator backstop rows.
+  - **Landing default (parent 2026-12-26):** `wip/ctl-integrated` already carried E7 at mode 2, and smoke ABORTED on its
+    scenario sanity check: `fluctuator_drawn_land_after_stinger` and `fluctuator_drawn_land_casts_stinger` failed. So the
+    landing ships `MTG_HAND_CYCLE_SEARCH` default **0** (pre-E7, byte-identical to feature/control-mode before this landing;
+    eb012f939). This is not a ruling: it keeps current play until you pick (a), (b) or (c). Mode 0 keeps the legacy
+    in-window `SelectDigSource` pick (the no-greedy gap E7 removes), which was already present before this landing.
 
 **X-10. How the opponent makes a choice that a card gives them on our behalf (plan Q12, ledger Q4, W3 U4).**
 - **Cards:**
