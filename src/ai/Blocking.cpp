@@ -1174,7 +1174,95 @@ Plan RulePlan(const GameState& s, const std::vector<int>& atk_idx)
         if (best_k < 0) { break; }
         for (std::size_t j : best_js) { assign(static_cast<std::size_t>(best_k), j); }
     }
+    SurviveReassign(s, atk_idx, plan);   // 5. (Blocking.h)
     return plan;
+}
+
+void SurviveReassign(const GameState& s, const std::vector<int>& atk_idx, Plan& plan)
+{
+    const std::size_t na = atk_idx.size();
+    if (na < 2 || plan.by_atk.size() != na) { return; }
+    const int defender = 1 - s.battlefield[static_cast<std::size_t>(atk_idx[0])].controller_index;
+    const int life = s.players[static_cast<std::size_t>(defender)].life;
+    auto aperm = [&](std::size_t k) -> const Permanent& { return s.battlefield[static_cast<std::size_t>(atk_idx[k])]; };
+    // The damage attacker k sends to the player under `pl` -- RulePlan step 4's `incoming` term, read off card numbers.
+    auto to_player = [&](const Plan& pl, std::size_t k) -> int {
+        const std::vector<int>& bl = pl.by_atk[k];
+        const Permanent& a = aperm(k);
+        if (bl.empty()) { return UnblockedDamage(s, a); }
+        if (bl.size() == 1)
+        {
+            const int bi = FindByNumber(s, bl[0]);
+            return bi < 0 ? 0 : OneOnOne(s, s.battlefield[static_cast<std::size_t>(bi)], a).to_player;
+        }
+        if (!HasTrample(a, s)) { return 0; }
+        int nd = 0;
+        for (int num : bl)
+        {
+            const int bi = FindByNumber(s, num);
+            if (bi >= 0) { nd += NeedToKill(s, s.battlefield[static_cast<std::size_t>(bi)], KillsByDamage(s, a)); }
+        }
+        const int grow = RampageOf(a) * static_cast<int>(bl.size() - 1);   // CR 702.23
+        return std::max(0, UnblockedDamage(s, a) + grow - nd);
+    };
+    auto incoming = [&](const Plan& pl) {
+        int t = 0;
+        for (std::size_t k = 0; k < na; ++k) { t += to_player(pl, k); }
+        return t;
+    };
+    int cur = incoming(plan);
+    if (cur < life) { return; }
+    std::vector<int> blockers;   // the defender's potential blockers, battlefield order
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    { if (IsPotentialBlocker(s.battlefield[static_cast<std::size_t>(i)], defender)) { blockers.push_back(i); } }
+    if (blockers.empty()) { return; }
+    std::vector<char> lure(na, 0), menace(na, 0), blockable(na, 0);
+    for (std::size_t k = 0; k < na; ++k)
+    {
+        const Permanent& a = aperm(k);
+        lure[k] = HasLure(s, a) ? 1 : 0;
+        menace[k] = HasMenace(a, s) ? 1 : 0;
+        blockable[k] = Unblockable(s, a) ? 0 : 1;
+    }
+    Plan work = plan;
+    // Each applied move lowers `cur` by at least 1, so this terminates within `cur` passes.
+    while (cur >= life)
+    {
+        int best = cur;
+        int best_num = -1;
+        std::size_t best_from = na, best_to = na;
+        for (int bi : blockers)
+        {
+            const Permanent& b = s.battlefield[static_cast<std::size_t>(bi)];
+            const int num = b.card.m_number;
+            std::size_t from = na;   // the attacker it blocks now (na = unused)
+            for (std::size_t k = 0; k < na && from == na; ++k)
+            { if (std::find(work.by_atk[k].begin(), work.by_atk[k].end(), num) != work.by_atk[k].end()) { from = k; } }
+            if (from != na && (lure[from] || (menace[from] && work.by_atk[from].size() <= 2))) { continue; }
+            for (std::size_t k = 0; k < na; ++k)
+            {
+                if (k == from || !work.by_atk[k].empty() || !blockable[k] || menace[k] || !CanBlock(s, b, aperm(k))) { continue; }
+                Plan trial = work;
+                if (from != na)
+                {
+                    std::vector<int>& v = trial.by_atk[from];
+                    v.erase(std::find(v.begin(), v.end(), num));
+                }
+                trial.by_atk[k].push_back(num);
+                const int t = incoming(trial);
+                if (t < best) { best = t; best_num = num; best_from = from; best_to = k; }
+            }
+        }
+        if (best_num < 0) { return; }   // no move lowers the damage: the defender is dead whatever it does; keep `plan`
+        if (best_from != na)
+        {
+            std::vector<int>& v = work.by_atk[best_from];
+            v.erase(std::find(v.begin(), v.end(), best_num));
+        }
+        work.by_atk[best_to].push_back(best_num);
+        cur = best;
+    }
+    plan = std::move(work);
 }
 
 namespace
