@@ -1205,6 +1205,7 @@ enum Slot : int
     DUEL_EE_HANDEVAL,         // MTG_DUEL_EE_HANDEVAL  Enchanted Evening's DUEL hand evaluator (ai/duel/EeHandEval.h; USER 2026-12-26: "To start I would fix the discard heuristic for EE and have it take over from the default keep and bottoming"): one opponent-aware hand value drives EE's cleanup shed order, its London bottom and its keep (this hand against the Monte Carlo value of a mulligan). Duel only; goldfish/control byte-identical. DEFAULT ON (the USER's decision; the ladder content is pending USER review); =0 -> the goldfish provider's discard and the profile keep / clairvoyant bottom (the A/B control arm)
     DUEL_BASICS_VS_PUNISHER,  // MTG_DUEL_BASICS_VS_PUNISHER  THE BASICS RULE (USER 2026-12-26, verbatim: "Yes, against burn we should be using basics whenever possible. (as long as it doesn't mess up our mana)"): against an opponent whose decklist holds a nonbasic punisher (Price of Progress), a duel side's fetch target and land-search pick ORDER first a basic that pays as many of the hand's pips (duelprov::LandNeedScore). ORDER ONLY since USER 2026-12-28 ("When I say basics against burn I mean for fetch lands and even then it is not a hard prune as we need to fill in our colours."): no land-drop rule, every target stays searched. USER-agreed PROVIDER rule, DEFAULT ON; =0 off (DuelProviders.h)
     DUEL_LAND_NEED,           // MTG_DUEL_LAND_NEED  set6 fix A: a duel side's fetch / land-search picks are ORDERED by pip-level need (duelprov::LandNeedScore) and the ruled prune's lone basic is the one paying the most pips (a second Plains for WW, not a third Forest; Mountains for RR, not Islands). Agent heuristic, DEFAULT ON; =0 -> the colour-level ruled prune and the provider's order (DuelProviders.h)
+    NCK_RESCORE_OWN,          // MTG_NCK_RESCORE_OWN  duel K-sample aggregate (AIEngine.cpp score(); PROPOSAL, docs/design/duel-death-rank.md "Robustness proposal"): every candidate's value on every sample comes from the SAME procedure -- the search with its root restricted to that candidate, one decision budget -- including the sample's own proposal, whose value otherwise comes from the UNRESTRICTED search (the decision budget split over every root plan), so a restricted rival got a whole budget against a split one. Measurement only: DEFAULT OFF (the USER's call); per-job so one pooled batch runs both arms (flags apply to duel side A)
     COUNT
 };
 
@@ -2354,6 +2355,7 @@ inline const char* Name(int slot)
         "MTG_DUEL_EE_HANDEVAL",
         "MTG_DUEL_BASICS_VS_PUNISHER",
         "MTG_DUEL_LAND_NEED",
+        "MTG_NCK_RESCORE_OWN",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
