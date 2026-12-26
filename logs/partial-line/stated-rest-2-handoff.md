@@ -82,3 +82,18 @@ Worktree `/workspaces/MagicDeckTester/.claude/worktrees/stated-rest`, branch `wi
 - "We need to make the tricky payment decision before we reveal the new cards." / "Importantly we cannot look at our actual future first."
 - "True, that's a good point. We could try just doing it without the hold idea first and see if it is sufficient."
 - "I'm not too worried about the order at this point ... I just want to be making progress toward the full solution I outlined."
+
+## UPDATE: the gate chain finished (01:13 UTC). Results in build/scratch/stated-rest/
+
+* **Autonomous digests** (`ident2.{new,gate}.dig`, 8 decks x 100): **identical** (`ident2.diff` empty).
+* **Reference replay check** (`vpc.gate.out` against `vpc.new.out`): 1,153 references on both. No reference stops replaying. **One verdict
+  changed:** Fungus/claude_s3_gi2 `repaired` (one stale index, 8->7) -> `ok`. **Eight more change only in the detail of
+  a `repaired` line** (which stale plan index was remapped; the verdict and outcome are unchanged): Accomplished_Alchemist s6_gi5, Bruna s18_gi17,
+  Eldrazi_Displacer_Flicker s13_gi12 / s16_gi15 / s19_gi18, two more Fungus, one NivMizzetCombo. The plan menu at those
+  frames changed, consistent with the line payer now modelling boards it used to refuse. STILL OWED: confirm that each
+  is a duplicate-opponent-number board (for example a legacy `--legacy-passive-opponent-lands` replay), and say so per
+  reference in the report.
+* **Stated-rest measurement** (`full4.jsonl`, `compare4.txt`): **0 turns worse; 5 strands fixed** (round 1's three plus
+  **Boars s8_gi7 T3 and Unpredictable Cyclone s8_gi7 T4**). The only strand -> strand left with a stated rest is the
+  non-payment verdict (Prevent_Damage). Boars s8_gi7 T4 now pays differently mid-turn (H [2,20,47], PR [3,20,47], two
+  Birds of Paradise: an identical-source swap) with the same result.
