@@ -88,3 +88,89 @@ not waste), and the upkeep fans are already cheap.
 
 The adoption bar for 2-4: every slower game recovers at d8 b0, every deck is net <= 0 on a large held-out sample, and
 the change must apply to budgeted play (no unbudgeted-only gates).
+
+## Lever (a) built: MTG_REPEAT_ABORT_SKIP (2026-12-26, 92d4d2625, DEFAULT OFF, USER-owned)
+
+**The rule.** A decision root's pass k aborts at the proportional overrun ceiling or the priced ceiling, with no
+anytime rescue. Later decisions of the same root kind, in the same turn and phase, then do not start pass k or any
+deeper pass, and commit what they hold. The root kinds are the FullSearchLine ladder (including the p18 b1/b2/b3
+bootstrap sites) and the SolveWithLookahead root (where pass 0 always runs).
+
+**Scope and inertness.**
+- It applies only to real decision roots: never a rollout, a nested solve, or a mulligan trial game (`t_probe`).
+  The memory is per thread and cleared per game. The logic and its unit tests are in `src/ai/RepeatAbortMemory.h`
+  and `test/unit/test_repeat_abort.cpp`.
+- It is inert at an unlimited budget: no ceiling can trip there, so nothing is noted, and Skip() refuses a null or
+  unlimited budget.
+- It has a heurarm slot, so one manifest can run both arms. `MTG_REPEAT_ABORT_TRACE=1` prints notes and skips.
+
+**What it hits.** In every traced tail game the repeated abort is FS **pass 1** (`H1` status 1). The pass runs to
+the 450k ceiling, and its units are almost all rollout leaves. The turn re-solves after each cantrip draw, and every
+re-solve aborts the same pass again.
+
+**Screen** (the 11 kept-7 tail games, one pooled batch, `build/scratch/cantrips-land/ras/screen.*`).
+- ON vs OFF: the turn sum stays 65 -> 65, with **identical digests in all 11 games**.
+- Units 50.09M -> 40.78M (**-18.6%**). Wall 1,997 s -> 1,656 s (-17.1%).
+- The OFF digests equal the old base binary's, so the lever is inert when off.
+- Four games never abort and are unchanged.
+
+**Held-out paired A/B** (`ras/ab.*`).
+- Setup: Cantrips d5 b20 with the profile, seeds 7262001+off, game_index = off, 100 games per arm, arms innermost,
+  one batch.
+- Results:
+
+  | arm | games won | avg turn | units/game excl. bottoming | CPU/game excl. bottoming |
+  |---|---|---|---|---|
+  | OFF | 100 | 5.1800 | 597,723 | 24.56 s |
+  | ON | 100 | 5.1800 | 539,794 (**-9.7%**) | 22.17 s (**-9.7%**) |
+
+- **All 100 digests are identical.** There is no slower game, so nothing needs a ladder replay.
+- Bottoming units are identical on both arms (269.7M), so bottoming is untouched.
+- The skip fired 21 times: 14 at FS roots, 7 at SWL roots.
+
+**Effect on the gate.** Applying the screen's per-game savings to the regression rows' tail games gives an estimate:
+- cantrips d5 s2002: -9.6% units excluding bottoming.
+- cantrips d5 s3003: -8.4%.
+- That would move 0.71-0.73x Hinata to about 0.65-0.66x, right at the 0.65x bar.
+- This is an ESTIMATE, not a gate measurement.
+
+**Status.** Play-identical on 111 games, but not proven play-identical in general. A skipped pass might have
+completed on the new board, and the cache state differs. So it stays default OFF until the USER decides.
+
+## The idwaste in the no-win SWL fallback (task 2, 2026-12-26)
+
+Question: is any of the "idwaste 17.3M units" in s2002 gi45 T3's SolveWithLookahead fallback soundly removable
+(byte-identical play)? **No.** Measured with `MTG_NESTED_LA_STATS=1` (b996a1330, print-only) on gi45 and gi56, plus
+the census rows:
+
+- **The number is a counting artifact, not 17.3M units of work.** `idwaste_units` adds `Used() - used_before` for
+  every aborted pass, and nested solves under a finite budget all share the decision budget. When the priced
+  backstop (`MTG_DECISION_PRICED_X`) trips, every open nested solve bails (`nested_bail`, LaNestedBailOn), and each
+  open level books its own inclusive span. The 1,122 "aborted passes" overlap: the decision itself spent 2.31M units.
+- **The SWL root never left pass 0.** Its census row has `idpass_starts = 0` (the pass ceiling is armed only for
+  pass >= 1). So no deeper pass was aborted and rolled back. Pass 0 ranks the candidates with greedy rollouts, and
+  the backstop cut it partway through.
+- **All 2.31M units are inside ONE first-level nested solve.** That solve is a PrepPlyMerge stub-endpoint search at
+  the host pass's fidelity (depth 1, a single pass): `[nla] ... k1:2/2312600/0/...` (2 calls; the second is a memo
+  hit or trivial). The other two decisions of the turn (2.36M, 2.20M) look the same. First-level nested solves run
+  ONE pass each (`passes == calls` on every row), so no superseded iterative-deepening pass exists at that level to
+  reuse. About 77% of the units are main-preparation DFS children (`u_dead_cross`). The earlier census already
+  showed these to be forced applies (1.02 children per node).
+- **No repeated identical nested solve is expensive.** After fixing the repeat key (now BuildDedupKey; CensusStateKey is 0 with the census off),
+  every first-level repeat (the same board, phase, depth, horizon and gate earlier in the decision) costs 0-170
+  units. On every expensive decision of gi45 and gi56, the costly nested solves are unique. So a per-decision result
+  memo, even one charging the recompute's units, would buy nothing here.
+- **Why none of it is byte-identical to remove:**
+  1. The work before the trip decides where the trip lands, and so which candidates are scored on complete
+     rollouts. Removing any of it moves the trip point and changes the committed plan.
+  2. The work after the trip is already near free: every later nested solve bails at its first check.
+  3. A cut endpoint search cannot be memoised. Its pick is a placeholder that depends on where the budget ran out,
+     which is why `prepplymemo` refuses to store it. Completed endpoint searches are already memoised per decision.
+  4. Skipping warm-up passes of deeper non-gated nested ladders would change the unit meter that the root's start
+     gate and the nested exhausted-budget admissions read. It would also remove the rollback target that a nested
+     bail falls back to. So it changes budgeted play and is not an identity fold.
+- **What does remove it is a re-price, and re-prices are lossy and USER-owned.** The handoff's lever (c) is one: a
+  no-win FS fallback gets the leftover FS budget or a smaller priced X. MTG_REPEAT_ABORT_SKIP does not reach these
+  fallbacks: it records the SWL root's pass-0 trip, but pass 0 always runs (it is the ranking every deeper pass falls
+  back to), so each same-turn re-solve repeats the ~2.3M fallback. gi45 saves only its three repeated FS pass-1
+  aborts (1.34M).
