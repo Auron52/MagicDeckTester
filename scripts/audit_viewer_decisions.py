@@ -226,6 +226,13 @@ MANIFEST = {
     # Plan::combat_dig_choice), collapsed by the root provider when every kind is proven beneficial.
     "combat_damage_self_proliferate": ("dragon",            truthy),
     "etb_modal_fight_opp_creature":   ("target",      truthy),
+    # ---- Apex Altisaur (duel stage 3; USER ruling D-8, 2026-12-26: "classify both fight params as target") ----
+    # "When this creature enters, it fights up to one target creature you don't control" and its Enrage re-fight:
+    # human play asks at every link of the chain (ResolveAltisaurFights, SpellEffects.h): fight or not through
+    # g_play_attack_mode_chooser, then the target through the shared `target` board click (g_play_loyalty_chooser,
+    # the Voracious Hydra precedent). Autonomous play searches the whole chain as a cast variant (tutor_target "AF...").
+    "etb_fight_up_to_one_opp_creature":    ("target", truthy),
+    "enrage_fight_up_to_one_opp_creature": ("target", truthy),
     # ---- SelesnyaLifegain (2026-09-30) ----
     # Nykthos Paragon's "you MAY put that many +1/+1 counters on each creature you control. Do this
     # only once each turn" -> the NEW `lifegain_counters` decision type (chooser
@@ -3194,7 +3201,8 @@ def modeled_tokens(card):
         t.add("dig")
     if real_target(p.get("targeting", "none")) or p.get("keranos_first_draw") or p.get("spectacle_cost") \
             or p.get("target_pump_cost") or "tap_target_pump_cost" in p or "tap_fight_cost" in p or p.get("untap_target_land") \
-            or p.get("etb_modal_fight_opp_creature") or p.get("remove_counter_destroy_art_ench_cost"):
+            or p.get("etb_modal_fight_opp_creature") or p.get("remove_counter_destroy_art_ench_cost") \
+            or p.get("etb_fight_up_to_one_opp_creature") or p.get("enrage_fight_up_to_one_opp_creature"):   # D-8
         t.add("target")
     # P1b typed destroy-target route: every activation's and combat trigger's target choice.
     if (p.get("tap_sac_destroy_land") or p.get("sac_self_destroy_art_ench_cost")
