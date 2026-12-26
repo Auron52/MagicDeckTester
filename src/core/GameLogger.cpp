@@ -365,6 +365,8 @@ void GameLogger::StartGame(const std::string& run_id, int game_number,
     m_mulligan_sequence.clear();
     m_phases.clear();
     m_in_phase     = false;
+    m_offphase     = false;
+    m_nofold       = false;
     m_win_turn     = -1;
     m_digest       = FNV_OFFSET;   // reset the running play digest for this game
 }
@@ -380,6 +382,7 @@ void GameLogger::StartPhase(int turn, const std::string& phase, int extra)
 
 void GameLogger::StartPhase(int turn, const std::string& phase)
 {
+    if (m_offphase) { EndOffPhase(); }   // an off-phase never spans a real phase (and never suppresses its fold)
     FoldStr("P"); FoldInt(turn); FoldStr(phase);
     m_in_phase        = true;
     if (m_digest_only) { return; }
@@ -434,7 +437,7 @@ void GameLogger::LogPlayLand(int card_num, const std::string& card_name, bool fr
     // the digest -- but only when it is the new one, so every hand land keeps its exact fold.
     if (from_library_top) { FoldStr("T"); }
     if (from_graveyard)   { FoldStr("G"); }   // P6: the graveyard source, same rule
-    if (CardSummaryOn() && card_num) { m_cast_nums.push_back(card_num); }
+    if (CardSummaryOn() && card_num && !m_nofold) { m_cast_nums.push_back(card_num); }
     if (m_digest_only) { return; }
     Action a;
     a.type      = "PLAY_LAND";
@@ -456,7 +459,7 @@ void GameLogger::LogCastSpell(int card_num, const std::string& card_name,
     // GT number and reference digest stays byte-identical.
     FoldStr("C"); FoldInt(card_num); FoldStr(mana_paid); FoldInt(chosen_x > 0 ? chosen_x : -1);
     for (const TargetDesc& t : targets) { FoldStr(t.kind); FoldStr(t.who); FoldStr(t.card_name); }
-    if (CardSummaryOn() && card_num) { m_cast_nums.push_back(card_num); }
+    if (CardSummaryOn() && card_num && !m_nofold) { m_cast_nums.push_back(card_num); }
     if (m_digest_only) { return; }
     Action a;
     a.type      = "CAST_SPELL";
@@ -644,16 +647,74 @@ void GameLogger::FlushPutBack(const std::vector<int>& hand_before_nums)
     m_pb_names.clear();
 }
 
-void GameLogger::LogDiscard(int card_num, const std::string& card_name)
+void GameLogger::LogDiscard(int card_num, const std::string& card_name, const std::string* sac_ability)
 {
     if (!m_in_phase) { return; }
-    FoldStr("X"); FoldInt(card_num);
+    FoldStr("X"); FoldInt(card_num);   // the same fold whichever way it is recorded (the digest never moves)
     if (m_digest_only) { return; }
     Action a;
     a.type      = "DISCARD";
     a.card_num  = card_num;
     a.card_name = card_name;
+    if (sac_ability != nullptr && m_detail)   // DUEL REPLAY DETAIL: a sacrifice from the battlefield, not a discard
+    {
+        a.type    = "ABILITY";
+        a.ability = *sac_ability;
+    }
     PushAction(std::move(a));
+}
+
+void GameLogger::LogDrawUnlessLogged(std::size_t mark, int card_num, const std::string& card_name)
+{
+    if (m_in_phase && !m_digest_only && mark <= m_current.actions.size())
+    {
+        for (std::size_t i = mark; i < m_current.actions.size(); ++i)
+        {
+            const Action& a = m_current.actions[i];
+            if (a.type != "DRAW" || a.card_num != card_num) { continue; }
+            // Already recorded by this resolution: LogDraw's effects without its second record.
+            if (CardSummaryOn() && card_num) { m_seen_nums.push_back(card_num); }
+            FoldStr("D"); FoldInt(card_num);
+            return;
+        }
+    }
+    LogDraw(card_num, card_name);
+}
+
+bool GameLogger::BeginOffPhase(int turn, const std::string& phase)
+{
+    if (!m_detail || m_digest_only || m_in_phase) { return false; }
+    m_in_phase = true;
+    m_offphase = true;
+    m_nofold   = true;
+    m_current       = PhaseEntry{};
+    m_current.turn  = turn;
+    m_current.phase = phase;
+    if (m_obs != nullptr) { m_obs(m_obs_ctx, *this, kObsStartPhase); }
+    return true;
+}
+
+void GameLogger::EndOffPhase(int player_life, int opp_life, const std::vector<PermSnapshot>& battlefield,
+                             const std::vector<int>& hand, const std::vector<PermSnapshot>& opp_battlefield,
+                             const std::vector<int>& graveyard, const std::vector<int>& staged)
+{
+    if (!m_in_phase || !m_offphase) { return; }
+    FlushPutBack({});   // a put-back no resolution flushed (log only, as CommitPhase does)
+    if (!m_current.actions.empty())
+    {
+        m_current.player_life     = player_life;
+        m_current.opp_life        = opp_life;
+        m_current.battlefield     = battlefield;
+        m_current.opp_battlefield = opp_battlefield;
+        m_current.hand            = hand;
+        m_current.graveyard       = graveyard;
+        m_current.staged          = staged;
+        m_phases.push_back(std::move(m_current));
+    }
+    m_current  = PhaseEntry{};
+    m_in_phase = false;
+    m_offphase = false;
+    m_nofold   = false;
 }
 
 void GameLogger::LogAttack(int damage, int opp_life_after)
@@ -677,6 +738,11 @@ void GameLogger::CommitPhase(int player_life, int opp_life,
                               int library_top)
 {
     if (!m_in_phase) { return; }
+    if (m_offphase)   // a real commit inside an off-phase closes the off-phase (nothing folds, as for EndOffPhase)
+    {
+        EndOffPhase(player_life, opp_life, battlefield, hand, opp_battlefield, graveyard, staged);
+        return;
+    }
     FlushPutBack({});   // a put-back no ResolveStack flushed (log only)
     // MTG_DUMP_CARDS availability, taken from the HAND SNAPSHOT rather than from draw events.
     // Draw events are not enough: a card put into hand by a spell is logged only when the engine's

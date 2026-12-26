@@ -1,6 +1,7 @@
 #pragma once
 #include "EnvFlags.h"
 #include "../ai/HeuristicArm.h"   // per-job lever overrides (EdfExactExecutorOn's arm slot)
+#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <filesystem>
@@ -114,8 +115,50 @@ public:
     // win-turn assertion cannot make).
     std::vector<std::string> ActionLines() const;
     void FlushPutBack(const std::vector<int>& hand_before_nums);
-    void LogDiscard(int card_num, const std::string& card_name);
+    // `sac_ability` (DUEL REPLAY DETAIL only, see SetReplayDetail): the card left the BATTLEFIELD as an activation's
+    // cost (Waterlogged Grove's "{1}, {T}, Sacrifice: Draw a card"), not the hand -- recorded as an ABILITY with that
+    // text instead of a DISCARD. The digest fold is the DISCARD's either way ("X" + number), so every fingerprint stays.
+    void LogDiscard(int card_num, const std::string& card_name, const std::string* sac_ability = nullptr);
     void LogAttack(int damage, int opp_life_after);
+    // A resolution's hand-diff DRAW line (GameEngine::ResolveStack): `mark` = ActionMark() taken before the resolution.
+    // A card the resolution ALREADY recorded as a DRAW (a triggered "draw a card" -- Silvergill Adept / Spreading Seas's
+    // enter draw, TriggeredDraw's own LogDraw) is folded exactly as LogDraw folds it but not recorded a second time: the
+    // log showed one draw twice while the digest folded both, so the fold is kept and only the duplicate line goes.
+    void LogDrawUnlessLogged(std::size_t mark, int card_num, const std::string& card_name);
+    // The open phase's action count (the mark for LogDrawUnlessLogged); 0 when no phase is open or digest-only.
+    std::size_t ActionMark() const { return (m_in_phase && !m_digest_only) ? m_current.actions.size() : 0; }
+
+    // ---- DUEL REPLAY DETAIL (tools/replay/duel.html; LOG ONLY) -----------------------------------------------------
+    // Set by the duel runner on a side's FULL logger when the merged replay is recorded (--game-trace-dir). It adds
+    // records the replay needs and nothing else reads: the upkeep (GameEngine::UpkeepStep) and the responder's end-of-
+    // turn application of its own responses (DuelRunner, ApplyResponses at the sync) open an OFF-PHASE ("UPKEEP" /
+    // "RESPONSE") that records whatever is logged there -- an upkeep Worldly Tutor's cast, a Sterling Grove activation, a
+    // suspended spell cast as its last counter is removed, a response Brainstorm's draws -- and the suspend itself and a
+    // sacrifice-to-draw land get their own records. NOTHING recorded under it is folded into the play digest (an
+    // off-phase and every LogOnly scope suppress FoldByte), so the digest of a traced duel equals the untraced one's and
+    // every goldfish / untraced game logs exactly as before (the flag is never set there).
+    void SetReplayDetail(bool on) { m_detail = on; }
+    bool ReplayDetail() const { return m_detail && !m_digest_only; }
+    // Opens an off-phase when detail is on and no phase is open; returns whether it did (pass it to EndOffPhase).
+    bool BeginOffPhase(int turn, const std::string& phase);
+    // Closes the off-phase BeginOffPhase opened: kept in the log only when it recorded something.
+    void EndOffPhase(int player_life = 0, int opp_life = 0,
+                     const std::vector<PermSnapshot>& battlefield = {},
+                     const std::vector<int>& hand = {},
+                     const std::vector<PermSnapshot>& opp_battlefield = {},
+                     const std::vector<int>& graveyard = {},
+                     const std::vector<int>& staged = {});
+    bool InOffPhase() const { return m_in_phase && m_offphase; }
+    // RAII: while it lives nothing is folded into `g`'s digest (a record made only for the replay). Null-safe.
+    struct LogOnly
+    {
+        GameLogger* g;
+        bool prev;
+        explicit LogOnly(GameLogger* l) : g(l), prev(l != nullptr && l->m_nofold) { if (g != nullptr) { g->m_nofold = true; } }
+        ~LogOnly() { if (g != nullptr) { g->m_nofold = prev; } }
+        LogOnly(const LogOnly&) = delete;
+        LogOnly& operator=(const LogOnly&) = delete;
+    };
 
     // A scry/dig/look-at-top reveal (Ponder, Preordain, Scry, etc.): the cards seen
     // at the top of the library and what happened to each. kept/bottomed are subsets
@@ -231,7 +274,7 @@ public:
 private:
     static constexpr uint64_t FNV_OFFSET = 1469598103934665603ULL;
     static constexpr uint64_t FNV_PRIME  = 1099511628211ULL;
-    void FoldByte(uint8_t b)            { m_digest ^= b; m_digest *= FNV_PRIME; }
+    void FoldByte(uint8_t b)            { if (m_nofold) { return; } m_digest ^= b; m_digest *= FNV_PRIME; }
     void FoldStr(const std::string& s)  { for (char c : s) { FoldByte(static_cast<uint8_t>(c)); } FoldByte(0); }
     void FoldInt(int64_t v)             { for (int i = 0; i < 8; ++i) { FoldByte(static_cast<uint8_t>(v & 0xff)); v >>= 8; } }
 
@@ -305,6 +348,9 @@ private:
     uint64_t                                m_digest      = FNV_OFFSET;
     std::vector<int>                        m_seen_nums;   // MTG_DUMP_CARDS only; see CardSummaryOn
     std::vector<int>                        m_cast_nums;   // MTG_DUMP_CARDS only
+    bool                                    m_detail   = false;    // DUEL REPLAY DETAIL (SetReplayDetail; log only)
+    bool                                    m_nofold   = false;    // fold nothing (an off-phase / a LogOnly scope)
+    bool                                    m_offphase = false;    // the open phase is an off-phase (BeginOffPhase)
     Observer                                m_obs     = nullptr;   // DUEL REPLAY observer (log only)
     void*                                   m_obs_ctx = nullptr;
     void PushAction(Action&& a);   // append to the open phase, then tell the observer
