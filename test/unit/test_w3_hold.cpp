@@ -373,6 +373,17 @@ TEST_CASE("W3-HOLD H3 budget: the reaction PRICE charges a finite decision budge
         CHECK(TurnSolver::OppReactionBoundaryPinsForTest(s, &b, s.turn_number).size() == 7);
     }
     {
+        // A HARD ceiling at the hold-now crossing (the pass's overrun guard has tripped): wave 0 only. Turn-complete
+        // admission outranks the soft budget, never the ceilings every frame of the turn obeys (integrator #7: an
+        // unbounded hold-now fan kept a 20 ms Cyclone decision busy for 1.7 h).
+        SearchBudget b(100000000);
+        b.SetOverrunLimit(1);
+        b.Consume(5);
+        const std::vector<std::vector<int>> pins = TurnSolver::OppReactionBoundaryPinsForTest(s, &b, s.turn_number);
+        REQUIRE(pins.size() == 1);
+        CHECK(pins[0].empty());   // the all-pass plan: "do nothing more" is always crossed
+    }
+    {
         // An exhausted budget at a DEEPER crossing: wave 0 (the line as before) only; the fan is stopped and counted.
         SearchBudget b(1);
         b.Consume(5);

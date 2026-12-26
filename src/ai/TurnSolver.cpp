@@ -132085,10 +132085,11 @@ void TurnSolver::ArmChampionCensusForTest() { g_champion_unpinned_hook = &champi
 // state's pin does not cover, its radices learned crossing by crossing. With no Defense of the Heart live the
 // iteration, the copies and the recording are exactly the echo boundary fan's (byte-identical).
 // W3-HOLD H3 census (BoundaryFan "THE REACTION WAVES"; MTG_DUEL_HOLD_CENSUS prints them at exit, tests read them): later
-// waves opened, fans a binding budget stopped (deeper turns only), non-pass reaction crossings priced. Counters only.
+// waves opened, fans a binding budget stopped (deeper turns), hold-now fans a HARD ceiling stopped, non-pass reaction
+// crossings priced. Counters only.
 namespace reactwave
 {
-inline std::atomic<long long> g_waves{0}, g_refused{0}, g_priced{0};
+inline std::atomic<long long> g_waves{0}, g_refused{0}, g_priced{0}, g_refused_now{0};
 }
 class BoundaryFan
 {
@@ -132674,9 +132675,20 @@ private:
     //   the budget is unlimited, so at --budget-ms 0 nothing is charged and nothing is read -- inert by construction).
     //   TURN-COMPLETE ADMISSION (USER 2026-10-06, "finish the turn before reaching the next"; the AA route's shape):
     //   the price is charged at every crossing, but a binding budget STOPS a fan only at a crossing AFTER the decision's
-    //   own turn (pre.TurnSeq() > DecisionRootTurn()), and only past wave 0: the hold-now crossing always runs all its
-    //   waves, a deeper one runs wave 0 (today's line) and then its later waves while the budget lasts. A stopped fan
-    //   books a truncation (g_fs_trunc_events), so its pass is kept out of the caches as every budget cut is.
+    //   own turn (pre.TurnSeq() > DecisionRootTurn()), and only past wave 0: the hold-now crossing runs all its waves
+    //   past the SOFT budget (Exhausted), a deeper one runs wave 0 (today's line) and then its later waves while the
+    //   budget lasts. A stopped fan books a truncation (g_fs_trunc_events), so its pass is kept out of the caches as
+    //   every budget cut is.
+    //   THE HOLD-NOW CROSSING STILL OBEYS THE HARD CEILINGS (integrator #7, 2026-12-26). Turn-complete admission ranks
+    //   the hold-now waves ahead of deeper depth; it never exempted them from the ceilings every frame of the current
+    //   turn obeys: Overrun() -- the ladder's per-pass overrun guard (rolled back to the deepest completed pass), the
+    //   per-decision unit / priced ceilings (MTG_DECISION_WORK_X / MTG_DECISION_PRICED_X) and the per-game meter.
+    //   Before this a hold-now fan past wave 0 consulted NOTHING, so at a finite budget it crossed every plan of every
+    //   wave at every own-turn leaf of every pass: Unpredictable Cyclone (Brainstorm's put-back orders, Street Wraith
+    //   cycling and Remand as reaction digits) spent 1.7 h in one 20 ms T3 decision -- probe of af0d607cb,
+    //   Stompy__Cyclone__00 side B 153.7 M units and 7.85 M opponent-combat lookaheads against the stage-3 census's
+    //   4.6 M and 0.44 M; every Cyclone game 2-14x the census wall, no other deck moved. Overrun() is disarmed at an
+    //   unlimited budget (no overrun limit, no decision ceiling, rx_budget_ == nullptr), so b0 completeness is untouched.
     //   A budget may re-price work, never make a line unfindable: at an unlimited budget every wave runs to its end.
     static constexpr int kReactLastWave = 2;
     static int ReactUnits()
@@ -132720,13 +132732,22 @@ private:
         rx_ranks_.resize(rx_nobs_, 0);
         return true;
     }
-    // A deeper turn's fan, past wave 0, under a binding budget: stop (TURN-COMPLETE ADMISSION above).
+    // A fan past wave 0 under a binding budget: stop (TURN-COMPLETE ADMISSION above). A deeper turn's fan stops on the
+    // soft budget or a hard ceiling; the hold-now crossing's only on a hard ceiling (Overrun).
     bool ReactBudgetStops()
     {
-        if (!rx_cut_ok_ || rx_wave_ == 0) { return false; }
-        if (!rx_budget_->Exhausted() && !rx_budget_->Overrun()) { return false; }
+        if (rx_budget_ == nullptr || rx_wave_ == 0) { return false; }
+        if (rx_cut_ok_)
+        {
+            if (!rx_budget_->Exhausted() && !rx_budget_->Overrun()) { return false; }
+            reactwave::g_refused.fetch_add(1, std::memory_order_relaxed);
+        }
+        else
+        {
+            if (!rx_budget_->Overrun()) { return false; }
+            reactwave::g_refused_now.fetch_add(1, std::memory_order_relaxed);
+        }
         ++g_fs_trunc_events;
-        reactwave::g_refused.fetch_add(1, std::memory_order_relaxed);
         return true;
     }
     // The next plan to cross, in wave order (false: every plan of every wave is done, or the budget stopped the fan).
@@ -133249,8 +133270,8 @@ struct Installer
     {
         if (!EnvOn("MTG_DUEL_HOLD_CENSUS")) { return; }
         std::fprintf(stderr, "[duel-hold] reaction waves: later waves opened=%lld fans stopped by budget (deeper turns)=%lld "
-                             "non-pass crossings priced=%lld (x%d units)\n",
-                     reactwave::g_waves.load(), reactwave::g_refused.load(),
+                             "hold-now fans stopped by a hard ceiling=%lld non-pass crossings priced=%lld (x%d units)\n",
+                     reactwave::g_waves.load(), reactwave::g_refused.load(), reactwave::g_refused_now.load(),
                      reactwave::g_priced.load(), EnvInt("MTG_DUEL_HOLD_REACT_UNITS", 2));
     }
 };
