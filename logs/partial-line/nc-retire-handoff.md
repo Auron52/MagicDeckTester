@@ -14,10 +14,7 @@ Worktree `/workspaces/MagicDeckTester/.claude/worktrees/nc-retire`, branch `wip/
   outputs `ab.{out,err,dig}`, `chain.DONE` when finished, log `chain.log`. Several hours (estimate 6-8 h). Runs into the
   12:30-20:00 UTC window: the parent should arm a run_in_background waiter on `chain.DONE` and a 2-hourly session-only
   status timer. Find the PID with `ps -eo pid,args | grep "[m]tg.ret --batch"`.
-* Search-demand A/B tail (`build/scratch/search-demand/ab1`, PID 1438071 under flock 1426652): 4,024/4,032; last games are
-  Green Stompy gi15 / Treefolk gi6,gi31. When `ab1.DONE` exists, update the (a)/(b) table in
-  `.claude/worktrees/search-demand/logs/partial-line/search-demand-report.md` (currently 998 paired: d/r/rd 0/0) and push that branch.
-  Its NC flag-off identity on p2 is DONE: 4/4 identical (add that line to the report's identity table).
+* Search-demand A/B: FINISHED; final numbers recorded (search-demand report commit after 26178d815).
 
 ## Remaining, in order
 1. When chain.DONE: arms_compare (above); per-deck faster/slower/net into the report; CPU from the cpu% column; identnc

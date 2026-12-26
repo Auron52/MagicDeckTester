@@ -6,7 +6,7 @@ fixed prefix (no restart past a hidden event, `NcRechoiceAllowed`, `LiveFrameWhy
 gates (13 in ManaPayment.cpp, 2 in TurnSolver.cpp; e.g. line-spare tight, ramp-feed route, haste keep, unseen-keep
 scarce, on-demand lump keep-owed, leftover line swap) stand down, as they already do in clairvoyant play. No
 search-demand code. Prior evidence (search-demand A/B, seed 9800001, 20 decks x 50): arm r 998 paired NC games,
-0 faster / 0 slower, 4 decks' payments moved, -3.15% CPU.
+0 faster / 0 slower over 1,000 (final), 4 decks' payments moved, -2.37% CPU.
 
 ## (d) Default autonomous play byte-identical
 * Non-NC, 12 decks x 40 games (seed 7310001): head `5066130b0` vs this branch, **12/12 job digests identical**
