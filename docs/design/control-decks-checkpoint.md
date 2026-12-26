@@ -1053,3 +1053,18 @@ their agents ask. Relaunch: `nohup setsid bash build/scratch/bigq/bigq.sh`.
 - Death-rank: done, wip/duel-deathrank a11da8abc (deathrank4 5845/5845). COMMON_FIDELITY flips CEN__MBurn__Merfolk__09 back
   (K-stage 2.9x units); its A/B = bigq job 26-dr_fid (agent dry-checking; .tmp until it passes). 205 report pending.
 - X-9 numbers in control-decks-user-questions.md (mode 3 recommended); W1-1 #7 finished (handoff logs/control-decks/w1-1-handoff-8.md).
+
+### 19:55 UTC 12-26 — landing smoke RED on goldfish; attribution agent running
+- Landing probe (40 duel games) X-3b triage DONE: logs/duel/x3b-triage-ctlint5.md on wip/x3b-triage 01bc15472. No blocker.
+  Branch-caused regression: Cyclone__EE__00 win->loss (W3-HOLD hold search ties pass vs cycle-now; forecast never removes our
+  permanents) -> agent "holdtie" (wip/duel-holdtie, sound fix = opponent's notional turn applies its known answers). Burn bugs
+  (game 17 kill claim >=3 short, game 14 plan kept after countered Bolt, game 16 double-block split) -> agent "burnbugs"
+  (wip/duel-burnbugs). Both based on wip/ctl-int9.
+- Smoke on ctl-integrated 60b6551bb (E7 default 0, mode-2 tests pinned): units 5843/5843; regression.sh --smoke 226 pass /
+  29 FAIL, 126 searched games play-changed at same score, a few worse (hinata2hg +0.04, extraturns2hg +0.04, onedropburn2hg
+  +0.04, creatureburn d3 +0.02 ...), several better (hinata d3 -0.10, niv d3/d5/2hg -0.08..-0.16). The integration (422 src
+  commits since GT 60bb703b9) is NOT goldfish-identical as integrators claimed. Landing HELD. Agent "smoke-attrib"
+  (wip/smoke-attrib, worktree .claude/worktrees/smoke-attrib; baseline worktree .claude/worktrees/fcm-base, burst fcmbase)
+  attributes each move to commits with verdicts -> doc logs/control-decks/smoke-attribution-ctlint.md.
+- Integrator #9 DONE: wip/ctl-int9 5ee326efe (rebased on 60b6551bb). land1226b/chain.sh: burst int9c (+test) then its smoke
+  via prio_run (job land1226b/12-smoke_int9.job). DONE land1226b/chain.DONE.
