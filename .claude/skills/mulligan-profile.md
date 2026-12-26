@@ -56,7 +56,7 @@ error is early and destroys nothing.
 
 ```
 python3 scripts/suite_gate.py --require decks/<Deck>    # what the driver calls
-python3 scripts/suite_gate.py --cost    decks/<Deck>    # the 3x rule (see analyze-deck Stage 5j)
+python3 scripts/suite_gate.py --cost    decks/<Deck>    # retired 3x metric until updated; the bar is 0.65x (CLAUDE.md)
 ```
 
 **Why this driver specifically needed it:** `run_regression` silently logs `not in
@@ -65,7 +65,7 @@ adoption reports **VALIDATION PASSED** having run one fewer check than every oth
 A/Bs are still hard gates, but the suite report — the thing that would catch collateral damage to other
 decks — just vanishes. WhiteKnights shipped that way on 2026-09-26 before this gate existed.
 
-A deck may only be ADDED to the suite if its cost is ≤ **3x** Hinata's — **PINNED to Hinata** (USER 2026-10-22: *"We shouldn't be arbitrarily increasing the limit"*; the old wording ratcheted the limit up with every expensive admission), and `--cost` times Hinata in the same run. If it is over: report it to the user and make getting it into
+A deck may only be ADDED to the suite if its per-game cost **ignoring its own mulligan-bottom trials** is ≤ **0.65x** Hinata's, each deck at its **shipped play setting** (USER 2026-12-24: *"I am changing the bar to 0.65 ... Just under 2/3 of Hinata seems okay to me."*; 2026-12-26: *"comparing play settings of the deck to play settings on Hinata is the primary thing"*) — **PINNED to Hinata** (USER 2026-10-22: *"We shouldn't be arbitrarily increasing the limit"*), Hinata measured in the same pooled run. Exceptions are rare and the USER's alone (*"I'm the only one who decides when an exception is required."*). Full rule and the measurement: `CLAUDE.md`, "THE COST RULE". (`suite_gate.py --cost` still computes the retired 3x metric until its update lands.) If it is over: report it to the user and make getting it into
 range the first goal — **do not** generate anyway and do not exempt the deck.
 `MTG_ALLOW_UNTESTED_DECK=1` overrides and is a USER decision, never an agent's.
 

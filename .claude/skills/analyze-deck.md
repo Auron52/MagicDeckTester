@@ -970,7 +970,7 @@ done.** Both drivers now refuse early:
 
 ```
 python3 scripts/suite_gate.py --require decks/<Deck>   # exit 3 if absent (what the drivers call)
-python3 scripts/suite_gate.py --cost    decks/<Deck>   # the 3x rule
+python3 scripts/suite_gate.py --cost    decks/<Deck>   # RETIRED 3x metric until updated; the bar is 0.65x (below)
 python3 scripts/suite_gate.py --report                 # the whole cost table
 ```
 
@@ -993,31 +993,28 @@ got skipped. The cost of skipping is quiet and compounding:
   reports **PASSED** having run one fewer check than every other deck gets. That is what happened on
   WhiteKnights (2026-09-26) and is what prompted this gate.
 
-### The 3x cost rule (user, 2026-09-26)
+### The cost rule: ≤ 0.65x Hinata per real game (USER 2026-12-23 / 12-24 / 12-26; replaces the 3x rule)
 
-> A deck is added **only if its tested cost is ≤ 3x the most expensive deck that already has BOTH a
-> value leaf and a mulligan profile** (in practice that reference is often Hinata).
+A deck is added only if its per-game cost **ignoring its own mulligan-bottom trials** is ≤ **0.65x** Hinata's, each deck at its **shipped play setting** (USER 2026-12-24: *"I am changing the bar to 0.65 ... Just under 2/3 of Hinata seems okay to me."*; 2026-12-26: *"comparing play settings of the deck to play settings on Hinata is the primary thing"*) — **PINNED to Hinata** (USER 2026-10-22: *"We shouldn't be arbitrarily increasing the limit"*), Hinata measured in the same pooled run. Exceptions are rare and the USER's alone (*"I'm the only one who decides when an exception is required."*). Full rule and the measurement: `CLAUDE.md`, "THE COST RULE". (`suite_gate.py --cost` still computes the retired 3x metric until its update lands.)
 
-**PINNED TO HINATA (USER 2026-10-22: *"We shouldn't be arbitrarily increasing the limit."*).** Read
-literally, the rule above ratchets: an admitted deck near 3x gets its artifacts and lifts the limit to 3x
-itself (AccomplishedAlchemist moved it 5,366 -> 14,042 ms/game). The yardstick is Hinata, timed in the same
-run as the candidate (`suite_gate.py --cost` does both), and only the USER changes it.
+* **Shape (USER 2026-12-26, verbatim):** *"I guess comparing play settings of the deck to play settings on
+  Hinata is the primary thing. They don't need to be the same settings, but what we ship for the deck."*
+  Primary ratio = the deck at its shipped play setting (its `value_play` depth/budget; d5 b20 without a
+  `value_play` block) vs Hinata's shipped play row (profile attached, `value_play` depth, b30). Same-shape
+  d3 b10 is secondary information only.
+* **Bottoming (USER 2026-12-23):** *"The ignoring bottoming here is mainly relevant to the new deck which
+  runs heavy search and rollouts to determine what to bottom. It isn't relevant to Hinata because it has a
+  keep table."* `MTG_BOTTOM_TRIAL_TRACE` prints each bottom trial's work units (`[btrial]` on stderr).
+* **Measure** in ONE pooled, interleaved batch of both decks' play-setting games, in work units
+  (deterministic) with ms beside them. Not total tier time: total is intrinsic cost × the game counts we
+  chose, and can be gamed by sizing.
+* **Exceptions:** *"they will be rare and difficult decks. Probably one like Blood Sun would fit the bill."*
+  and *"I'm the only one who decides when an exception is required."* Agents never propose one.
 
-Those decks are the right yardstick: they are the ones that have been all the way through this
-pipeline, so they define what the suite has already been shown to absorb.
-
-**If the deck is over 3x: do NOT add it anyway, and do NOT skip the suite.** Report it to the user at
-the end, and **getting the deck into that range becomes the FIRST GOAL** — optimisation work comes
-*before* the value leaf and the mulligan profile. That ordering is the point: an intractable deck is a
-performance problem to fix, not a deck to quietly exempt.
-
-**What is measured** is `cost_per_game_ms` — the max per-game core-ms over the deck's *searched*
-(depth>0) cases. Not total tier time, because total is intrinsic cost × the game counts we chose, so a
-pathologically slow deck given 5 games per case would pass a total-cost gate while still being the
-slowest deck in the repo. Per-game cost is the deck's own expense and cannot be gamed by sizing. Total
-core-ms is reported alongside, since that is what actually consumes the budget. Measurements cache in
-`test/suite_cost.json`; `--measure-all` fills it from **one pooled full-tier run** (never a loop of
-per-deck runs — that would be the "waves are a loop" defect for no benefit).
+**If the deck is over 0.65x: do NOT add it anyway, and do NOT skip the suite.** Report it to the user at
+the end, and **getting the deck into that range becomes the FIRST GOAL** — optimisation work (search and
+per-node performance, never mulligan/keep policy or play settings) comes *before* the value leaf and the
+mulligan profile. An intractable deck is a performance problem to fix, not a deck to quietly exempt.
 
 Then follow `.claude/skills/regression-testing.md` → *Adding a deck to the suite*: add `DECK_FILE` /
 `DECK_PROF` entries, size cases from a timing probe against a deck of similar speed, add a `<deck>2hg`

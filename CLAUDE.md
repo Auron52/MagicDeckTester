@@ -627,24 +627,51 @@ the CPU if possible."*), checking memory (`free -g`) first.
   * **Why it must come FIRST:** a value leaf and a keep table are *fitted to the deck's play*. With no
     suite cases there is no ground truth, so no engine change can ever be shown to have broken that
     play — the hours go into artifacts whose foundation nothing is checking.
-  * **THE 3x COST RULE.** A deck may be added only if its tested cost is **≤ 3x Hinata's**, the PINNED
-    yardstick, timed in the same run. (It was "3x the most expensive deck with BOTH a value leaf and a
-    mulligan profile", which RATCHETS: a deck admitted near 3x gets its artifacts and lifts the limit to 3x
-    itself. AccomplishedAlchemist did exactly that, 5,366 -> 14,042 ms/game. USER 2026-10-22: *"We
-    shouldn't be arbitrarily increasing the limit."* Only the USER changes the yardstick.) Check with
-    `suite_gate.py --cost decks/<Deck>`; the table is `test/suite_cost.json`, refilled by
-    `--measure-all` from **one pooled tier run** (never a per-deck loop — that is the "waves are a
-    loop" defect). Pool the seeds of each searched depth and budget, compute ms per game for each
-    depth and budget, then gate on the largest of those averages (USER 2026-10-31). Exclude budget-0
-    backstops. Total tier time is confounded by the game counts we choose and is gameable by sizing.
+  * **THE COST RULE: ≤ 0.65x HINATA PER REAL GAME, AT EACH DECK'S SHIPPED PLAY SETTING, IGNORING THE NEW
+    DECK'S BOTTOMING (USER 2026-12-23 / 12-24 / 12-26; replaces the old 3x rule).** A deck may be added only
+    if its per-game cost, NOT counting the work spent inside its mulligan bottom trials (before a keep table,
+    `AIEngine::BottomCards` plays each candidate bottom out as a full game), is **≤ 0.65x Hinata's**, Hinata
+    measured in the same pooled run.
+    - **The number (USER 2026-12-24):** *"I am changing the bar to 0.65. There was another deck where 0.55
+      was significantly more strict than the original (in fact even 0.65 is more strict than the original)
+      so I will go with that number instead. Just under 2/3 of Hinata seems okay to me."*
+    - **Why bottoming is excluded (USER 2026-12-23):** *"The ignoring bottoming here is mainly relevant to
+      the new deck which runs heavy search and rollouts to determine what to bottom. It isn't relevant to
+      Hinata because it has a keep table."* and *"what I really care about is the overall performance of the
+      deck"*. Hinata is measured as it plays (its keep table runs ~0 bottom trials).
+    - **The comparison shape (USER 2026-12-26):** *"I guess comparing play settings of the deck to play
+      settings on Hinata is the primary thing. They don't need to be the same settings, but what we ship for
+      the deck."* So the PRIMARY ratio is the new deck at ITS shipped play setting (its `value_play`
+      depth/budget; d5 b20 when it has no `value_play` block) against Hinata at Hinata's shipped play row
+      (profile attached, its `value_play` depth, b30). The same-shape d3 b10 ratio is secondary information,
+      never the verdict.
+    - **Exceptions are rare and the USER's alone:** *"there will be exceptions to that gate in rare cases
+      just like the current one, but they will be rare and difficult decks. Probably one like Blood Sun would
+      fit the bill."* and *"I'm the only one who decides when an exception is required."* An agent never
+      grants one, never proposes one as a way round the bar, and never moves the multiple, the metric or the
+      shape. The bar was adopted partly *"to avoid recurring headaches with agents trying to find a way
+      around it"*.
+    - **How to get under it:** search and per-node performance only. NEVER by changing mulligan or keep
+      policy (USER 2026-12-05) and never by cutting the deck's play settings.
+    - **Measure it** in ONE pooled, interleaved batch holding both decks' play-setting games (never a
+      per-deck loop -- "waves are a loop"), real games only, in work units (deterministic) with ms beside
+      them. `MTG_BOTTOM_TRIAL_TRACE` prints each bottom trial's work units on stderr (`[btrial]` lines) so
+      the trials can be taken out of the deck's total. **Tooling lag:** `scripts/suite_gate.py --cost` and
+      `test/suite_cost.json` on this branch still compute the RETIRED 3x metric (total cost incl. bottoming,
+      largest average over shapes); their update to this rule is pending. Until it lands, do not report a
+      `suite_gate.py --cost` verdict as the bar -- report the measured play-setting ratio above.
+    - The yardstick stays PINNED to Hinata (it was once "the most expensive deck with BOTH artifacts", which
+      RATCHETS: AccomplishedAlchemist moved the limit 5,366 -> 14,042 ms/game. USER 2026-10-22: *"We
+      shouldn't be arbitrarily increasing the limit."* Only the USER changes it.)
   * **A deck ENTERS with the small overnight ENTRY set and expands at its keep-table adoption** (USER
     2026-10-10): before the keep table every mulligan game plays out each candidate bottom as a full game,
     so the deck is at its most expensive (Bruna at the standard shape was 28.6% of the overnight tier). Expand
     just before adopting, accept the resized rows with the profile ABSENT, then measure the adoption.
     `.claude/skills/regression-testing.md`, "Sizing a deck's overnight rows".
-  * **If it is over 3x: do NOT add it and do NOT skip the suite.** Report it to the user at the end;
-    **getting the deck into that range becomes the first goal**, ahead of both generators. An
-    intractable deck is a performance problem to fix, not a deck to quietly exempt.
+  * **If it is over 0.65x: do NOT add it and do NOT skip the suite.** Report it to the user at the end;
+    **getting the deck into that range becomes the first goal**, ahead of both generators (by search and
+    per-node performance, never by changing mulligan or keep policy). An intractable deck is a performance
+    problem to fix, not a deck to quietly exempt; an exception is the USER's call alone.
   * `MTG_ALLOW_UNTESTED_DECK=1` overrides. That is a **USER** decision, never an agent's — an agent
     that hits either gate reports it and stops.
 

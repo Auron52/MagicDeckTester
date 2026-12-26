@@ -760,19 +760,21 @@ cost that flipped to "-9%" when the arm order was swapped.
 
 **This is MANDATORY and it GATES the two expensive stages (user directive, 2026-09-26).**
 `scripts/valueleaf.sh run` and `scripts/mullgen.sh run` both refuse (exit 3) for a deck that is not a
-regression case — see `analyze-deck.md` Stage 5j. And a deck qualifies only if its cost is **≤ 3x
-Hinata's**, the PINNED yardstick, timed in the same run (USER 2026-10-22: *"We shouldn't be arbitrarily
-increasing the limit"*; the old "most expensive deck with both artifacts" wording ratcheted the limit up
-with every expensive admission). Pool seeds within each searched depth and budget, then take the
-largest ms/game average across those shapes (USER 2026-10-31):
+regression case — see `analyze-deck.md` Stage 5j. And a deck qualifies only if its per-game cost **ignoring its own mulligan-bottom trials** is ≤ **0.65x** Hinata's, each deck at its **shipped play setting** (USER 2026-12-24: *"I am changing the bar to 0.65 ... Just under 2/3 of Hinata seems okay to me."*; 2026-12-26: *"comparing play settings of the deck to play settings on Hinata is the primary thing"*) — **PINNED to Hinata** (USER 2026-10-22: *"We shouldn't be arbitrarily increasing the limit"*), Hinata measured in the same pooled run. Exceptions are rare and the USER's alone (*"I'm the only one who decides when an exception is required."*). Full rule and the measurement: `CLAUDE.md`, "THE COST RULE". (`suite_gate.py --cost` still computes the retired 3x metric until its update lands.)
+
+The primary ratio is the new deck at ITS shipped play setting (its `value_play` depth/budget; d5 b20 without
+a `value_play` block) against Hinata's shipped play row (profile attached, `value_play` depth, b30), real
+games only, measured in ONE pooled interleaved batch in work units with ms beside them;
+`MTG_BOTTOM_TRIAL_TRACE` prints each bottom trial's units (`[btrial]`) so they can be taken out. The
+same-shape d3 b10 ratio is secondary information. Get under the bar by search and per-node performance,
+never by changing mulligan/keep policy or play settings.
 
 ```
-python3 scripts/suite_gate.py --cost decks/<Deck>     # the 3x verdict
-python3 scripts/suite_gate.py --report               # the whole cost table + the current reference
+python3 scripts/suite_gate.py --report               # the cost table (RETIRED 3x metric until updated)
 python3 scripts/suite_gate.py --measure-all          # refill the table from ONE pooled tier run
 ```
 
-Over 3x → report it to the user and make getting it into range the first goal; do **not** add it anyway
+Over 0.65x → report it to the user and make getting it into range the first goal; do **not** add it anyway
 and do **not** exempt the deck from the suite.
 
 1. Add the deck + profile and get it implemented/analyzed (see `analyze-deck.md`).
