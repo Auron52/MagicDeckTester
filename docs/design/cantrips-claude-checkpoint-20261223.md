@@ -627,3 +627,16 @@ over-weights s3003 gi102, a ~1 h game: 95.7 s). Cantrips d5, every 5th gi of bot
 - Planeswalkers Stage 4 waiter (bg b9tcfvcte) waits for build/scratch/claude-planeswalkers/GO -- touch it when idle
   cores/memory allow (USER: idle cores -> other decks).
 - Cron 04c8b71e (2-hourly :23) live. Viewer bg b8uoizcmv (PRIMARY, old binary; rebuild at landing).
+
+## 2026-12-26 ~01:00 UTC -- pre-compaction snapshot 5
+- CLAUDE.md rule "A DRAFTED ORDER IS A FULL ORDER" pushed to the shared branch (dfd8e7ede, ungated); memory
+  drafted-orders-are-full-orders.
+- Rulings agents (bg, lane-only): WILD PAIR (rulings 4-8 of 12-26: discard Dreadnought first / Horror over Rhonas unless
+  its mana is a problem / storage value by distance / source delays; M2 cost measure; cast order + activations FULL;
+  7, 8 yes) and CURSES (cast order Jokulhaups -> land -> Sprawl, FULL one per line; float before wipes via mana solver;
+  Misfortunes decline pruned while an addable curse exists; Bloodletting projection counts Bolt as 6 (USER approved);
+  NEW LIST: USER put decks/Curses/Curses.cod in PRIMARY (old = Curses-old.cod, USER files, do not touch): Death's Hold ->
+  Curse of Fool's Wisdom, Pierced Heart -> Cruel Reality (both NOT in cards.json -> agent implements), Brainspoil 2->3,
+  Mire 3->2, Foothills 3->4. Curses Stage 4 owed after (heavy, schedule it).
+- Cantrips: ladder rung 1 bg bysly3lgi (ladder/r1.out, R1_DONE); landing agent bg (first full unit run rc=1, being fixed).
+- Wild Pair CI watch bg bqilr0uq2.
