@@ -979,3 +979,28 @@ their agents ask. Relaunch: `nohup setsid bash build/scratch/bigq/bigq.sh`.
 - **bigq queue:** 20-m2alap_ab1, 205-dr_ab1 (both-sides DR0 vs DR1, 400), 21-m2alap_ab2. m2alap agent stopped; handoff
   .claude/worktrees/duel-m2-alap/logs/duel/m2alap-handoff.md -> launch successor when 20-m2alap_ab1.DONE lands.
 - **Owner value S1 DONE** (logs/duel/ownvalue-s1/summary.txt), reported to the USER.
+
+**PRE-COMPACT #9 (2026-12-26 ~09:30 UTC).**
+- **bigq order** (build/scratch/bigq/jobs): 20-m2alap_ab1, 205-dr_ab1, 22-ee_ab_base, 23-ee_ab_tip, 25-m2alap_ab2. bigq.sh
+  pid 1514679 waits for the burst queue. Each <job>.DONE "rc=N".
+- **Burst queue:** eefix5 DONE (build=0 test=1 known w1_9:942 only), then i7cen (integrator #7: stage-3 census commit
+  a7036f46 built in worktree i7-census for the cost-growth comparison), then deathrank2 (pid 1625230).
+- **Agents:**
+  - integrator #7 acc399423c36e5b3d (~216K): Cyclone + cost growth; candidate list W3-OFF/W3-TRIG/W3-R45/W3-MODAL/srace;
+    waits i7cen.
+  - EE #4 abc3d27586780cc30 (~107K): replays tipF4/s09F4 in the lane; the A/B report via bigq/ee_ab_tip/report.py.
+  - death-rank aceef35bda49b0d57 (~106K after context drop; CONTINUING, no successor): waits deathrank2, then builds
+    MTG_NCK_COMMON_FIDELITY (OFF), reports the dr_ab1 A/B with X-3b verdicts.
+  - ahprune a117e8dd145b71088 (~188K): probe done rc=0; relink2 in the lane; its A/B (~1,000 jobs) goes into bigq when it
+    asks.
+  - W1-1 #7 ae9c7a9f5de84d02f (~111K): item A measurement in the lane (post_meas, 2 slots).
+  - m2alap: STOPPED; launch a successor from .claude/worktrees/duel-m2-alap/logs/duel/m2alap-handoff.md when
+    20-m2alap_ab1.DONE lands.
+  - census tier: STOPPED (resume test passed); launch a successor from logs/duel/census-tier-handoff.md after the
+    combined branch lands.
+- **Waiters:** K bx7gdbx8q, watch b3f00zicr, m2alap bxjg65b34, deathrank2 brqppvvq7. Cron 853277d7.
+- **Open USER questions:**
+  - tier sizing A-E (rec C + E);
+  - X-9 (pending the item A number; mode 2 abandons 3 Fluctuator backstop games);
+  - valuation Qs;
+  - the rest of the questions doc.
