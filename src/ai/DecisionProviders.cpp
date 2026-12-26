@@ -90816,7 +90816,19 @@ CursesTutorSituation CursesTutorSituationOf(const GameState& s, int controller, 
 {
     CursesTutorSituation t;
     if (controller < 0 || controller > 1) { return t; }
-    const ManaPool pool = AvailableManaPool(s);
+    // "This turn" includes the turn's land drop: the trigger resolves in our upkeep, before it. An untapped-entering land
+    // in hand with the drop open adds one mana of any colour (2026-12-26: gi119 of the clock measurement -- Jokulhaups
+    // castable only with the drop, so the restriction pulled Cruel Reality and the clock then refused the lock).
+    ManaPool pool = AvailableManaPool(s);
+    const Player& me = s.players[static_cast<std::size_t>(controller)];
+    if (me.lands_played_this_turn < me.LandDropsAvailable())
+    {
+        for (const Card& c : me.hand)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d != nullptr && d->card.IsLand() && !d->params.enters_tapped) { ++pool.wild; break; }
+        }
+    }
     for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
     {
         const CardDefinition* d = CardDatabase::Instance().LookupCached(c);

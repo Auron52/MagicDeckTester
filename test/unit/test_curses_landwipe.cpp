@@ -992,6 +992,16 @@ TEST_CASE("Curse clock: the USER's situational Misfortunes order (refined 2026-1
     int tapped = 0;
     for (Permanent& p : un.battlefield) { if (p.controller_index == 0 && p.card.IsLand() && tapped < 2) { p.tapped = true; ++tapped; } }
     CHECK_FALSE(has(menu(un), "Cruel Reality"));
+    // "Castable this turn" counts the turn's land drop (the trigger resolves in our upkeep, before it): five untapped
+    // Mountains and Jokulhaups ({4}{R}{R}) is no sweeper; a Mountain in hand with the drop open makes it one; with the
+    // drop already used it is not.
+    GameState five = un;
+    for (Permanent& p : five.battlefield) { if (p.controller_index == 0 && p.card.IsLand() && p.tapped) { p.tapped = false; break; } }
+    CHECK_FALSE(has(menu(five), "Cruel Reality"));
+    five.players[0].hand.push_back(LwCard("Mountain", 402));
+    CHECK(has(menu(five), "Cruel Reality"));
+    five.players[0].lands_played_this_turn = 1;
+    CHECK_FALSE(has(menu(five), "Cruel Reality"));
     // No creatures: unchanged (Cruel Reality offered and, at 5, first).
     GameState nc = g;
     nc.battlefield.erase(std::remove_if(nc.battlefield.begin(), nc.battlefield.end(), [](const Permanent& p)

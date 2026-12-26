@@ -238,10 +238,26 @@ analyze.py).
   upkeeps) and the game went to T8.
 * **The Cruel Reality restriction (k4) vs crsw0: net +7 game-turns (worse), 7 slower, 0 faster** (gi19 7/6, gi39 6/5,
   gi66 6/5, gi83 6/5, gi98 6/5, gi119 5/4, gi152 6/5); 190 of 200 digests equal.
+* **Root causes read from replays (`build/scratch/curses-order2/spot/`).**
+  - gi95 (clock vs old gate, 8 vs 6): the old gate admitted Jokulhaups with only Curse of Fool's Wisdom attached; the
+    wipe LOCKED the opponent and the free-turn model gave seven free turns, so 2 a draw still won on T6. The clock
+    counts opposing upkeeps, but under the lock those upkeeps cost no turns. **Proposed amendment (USER's call, not
+    implemented):** do not count an opposing upkeep against N while the wipe leaves that head locked (HeadLocked: no
+    land or no nonland card in hand), or open the gate whenever the attached Curses kill at all and the wipe locks.
+  - gi119 (8 vs... 5 vs 4 in BOTH comparisons) was an AGENT defect, now FIXED: at our T4 upkeep Jokulhaups was castable
+    only with the turn's land drop, so "castable this turn" (read before the drop) said no sweeper, the restriction
+    pulled Cruel Reality, Misfortunes fetched another Curse, and the clock then refused the T4 Jokulhaups lock that the
+    other two arms cast. `CursesTutorSituationOf` now credits an untapped-entering land in hand while the drop is open
+    (+1 mana of any colour); unit-tested. The table above predates the fix; the four-arm batch is being re-run on it.
+  - gi39 (restriction vs off, 6 vs 5): the arms diverge at the MULLIGAN BOTTOM (k4 bottomed Wooded Foothills +
+    Jokulhaups, crsw0 Jokulhaups + Lightning Bolt): the restriction changes the unpinned Misfortunes pick inside the
+    bottoming trials' playouts, which moved the bottom choice; no point of play differs before that.
 * **Recovery ladder of the default arm's slower games** (the union of both comparisons, 12 games; rung 1 = d6 b1000,
   rung 2 = d7 b8000, rung 3 = d8 b4000; `build/scratch/curses-order2/ladder/`). Rung 1: gi19 6, gi95 6, gi98 5,
-  gi110 5, gi152 5, gi179 6 RECOVER; gi39 6, gi66 6, gi83 6, gi119 5, gi138 6, gi156 8 do not (rung 2 pending at the
-  time of writing).
+  gi110 5, gi152 5, gi179 6 RECOVER; gi39 6, gi66 6, gi83 6, gi119 5, gi138 6, gi156 8 do not. Rung 2: gi83 5 and
+  gi156 7 RECOVER; gi39 6, gi66 6, gi119 5, gi138 6 do not. Rung 3 (d8 b4000): gi66 6, gi119 5, gi138 6 do NOT recover
+  (same digests as rung 1: the line is fixed by the gate / the bottom, not by search depth); gi39 not run at rung 3.
+  So 4 of the 12 games are unrecovered at the top rung on the pre-fix binary (gi119 explained above and fixed).
 
 ## The Curses-working gate on the land wipes (W5; int-a4, 2026-12-25)
 
