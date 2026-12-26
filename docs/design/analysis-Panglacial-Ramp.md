@@ -52,6 +52,11 @@ See the end of this file for what was built and tested.
 - Wording fixed: the library-cast prompt, and the name of a fetchland cracked at the land drop. Cosmetic, open: that route logs no search event.
 - Not exercised: Merciless Eviction (sideboard).
 
+## Checkpoint 2026-12-26 02:15 UTC
+- Cipher landed at ac23256b3 (02:10 UTC). This branch is still on 461e7e8bc: rebase onto origin before the next build.
+- **Running:** the bottoming comparison (`logs/panglacial/bottom/run.sh`, results `out`, wins in `build/scratch/pangl/bottom/wins`), about 3 h.
+- **Then:** put its numbers to the USER (a lighter setting is their decision); discard analysis (stage 9); more speed work; `suite_gate.py --cost`.
+
 ## Checkpoint 2026-12-26 01:35 UTC
 - **Cost gate FAIL, 5.46x Hinata** (353.8 vs 64.8 s a game; worst case 2HG d5 on 24 games; one-on-one d5 is 193 s, 2.99x). NOT added to the suite; Cipher lands alone. Getting under 3x is the first goal.
 - Stages 1-6 passed: 1,153 references replay; 712 human plans, 0 mismatches; opponent's-turn window 0 turn changes in 80 games (census 0); carry fetch net 0 (one game faster, one slower); profile committed; nonconv 0, fd-diverge 0.
