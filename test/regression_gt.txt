@@ -1,4 +1,4 @@
-# Regression ground truth -- commit ad4cbdd90  date 2026-12-26
+# Regression ground truth -- commit ece4ead8f  date 2026-12-26
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
@@ -7,8 +7,8 @@
 # accepted-with-regressions (overnight, 2026-12-09): Keep Mana keep-table adoption (K=17 fast): every changed game attributed by keep_adoption_attribution.py to a mulligan-count/bottom/bottom-order change; the 7 same-hand games reproduce the table-OFF digest under MTG_EXHAUSTIVE_BOTTOM=0 (bottoming-method residue). Net faster on every tier.
 # accepted-with-regressions (overnight, 2026-12-15): CMC Burn K17 user bucket merges: all 25 cases improve; all 14325 physical games replayed, 6968 mull-count + 4212 bottom + 212 order-only changes, 0 unexplained; 581 searched slowdowns all changed starting hands (483 mull-count, 98 bottom). KEEP -0.207750t and confound3 BOTTOM -0.181750t pass. Regression/overnight measured source c9aec00fb0c0af967049a904d9ab6256edc08f6b; current 25e8bfb96a4b328d3ea800ba13ae843796f99181 smoke reproduces all 1175 CMC turns/digests exactly; later Buyback/Anvil/Scepter/Ascension/suspend changes not remeasured in preserved deeper tiers. See docs/design/cmc-burn-mulligan-adoption-20261215-codex.md and physical-parity-reviewed.json.
 # accepted-with-regressions (overnight, 2026-12-15): CMC Burn canonical leafless d6/b20/single/relaxed-alpha play policy: all 25 current-source cases/14325 physical games reviewed; 21 searched slower games all recover at4x/16x, net +15 turns (d0 0/10000, d3 +10/1725, solo play +4/2100, 2HG +1/500). All214 changed games exact proper old/no-sidecar and new paired traces, same openings/mulligans. Smoke units .690x (solo play .561x, 2HG .582x, d3 1.150x); documented cost/quality trade retained. Learned model DISABLED; no trust depth. All25cases now measured on source25e8bfb96a4b328d3ea800ba13ae843796f99181, superseding the previous CMC deeper-tier source limit. See docs/design/cmc-burn-valueleaf-adoption-20261215-codex.md.
-# accepted-with-regressions (smoke, 2026-12-25): line payer batch 4 (gaps: ETB-untap tap-ahead modeled, continuation line sequence in realised order, arrival bound creature pips; scarce-colour hold + line-spare generic-first/tight retired outside NC): searched smoke 0 slower/0 faster, regression 0 slower/0 faster (play-changed only). Held-out A/B 17,100 games (seeds 9900001/9910001): 1 faster / 0 slower, every deck net <= 0; NC 500 games digest-identical. d0 (lighter bar): smoke 5 slower/5 faster (dragonstorm gi282, edf gi826, snow gi548 5->6), regression 2 slower/6 faster (snow gi518, th gi461 5->6).
-# accepted-with-regressions (regression, 2026-12-25): line payer batch 4 (gaps: ETB-untap tap-ahead modeled, continuation line sequence in realised order, arrival bound creature pips; scarce-colour hold + line-spare generic-first/tight retired outside NC): searched smoke 0 slower/0 faster, regression 0 slower/0 faster (play-changed only). Held-out A/B 17,100 games (seeds 9900001/9910001): 1 faster / 0 slower, every deck net <= 0; NC 500 games digest-identical. d0 (lighter bar): smoke 5 slower/5 faster (dragonstorm gi282, edf gi826, snow gi548 5->6), regression 2 slower/6 faster (snow gi518, th gi461 5->6).
+# accepted-with-regressions (smoke, 2026-12-26): B2 untapper-cover fold: Lodge decks only (elves/wwelves/selesnyav2); searched 20 faster 0 slower; d0 6 slower (lighter bar); 33k-game A/B 97 faster/1 slower (clairvoyant), NC verified
+# accepted-with-regressions (regression, 2026-12-26): B2 untapper-cover fold: Lodge decks only (elves/wwelves/selesnyav2); searched 20 faster 0 slower; d0 6 slower (lighter bar); 33k-game A/B 97 faster/1 slower (clairvoyant), NC verified
 # Key: <deck>_<mode>_d<depth>_s<seed> = <avg>[/<play_digest>]   (avg = mean turn-to-win, unwon = max_turns+1)
 # Modes: smoke (<15m), regression (<45m), overnight (full sweep; host-dependent); seeds disjoint.
 
@@ -45,13 +45,13 @@ coinflip_smoke_d0_s1001=5.8430/a518d5c765f11232
 coinflip_smoke_d3_s1001=4.0000/8d7cca698a71a893
 coinflip_smoke_d5_s1001=4.1000/de0100fc8d5984bf
 coinflip2hg_smoke_d5_s1001=4.1000/032d60b2b8f1a9d6
-elves_smoke_d0_s1001=4.7780/104d206c9ed29e0c
-elves_smoke_d3_s1001=4.7000/e6e886d857e00899
-elves_smoke_d5_s1001=4.4500/b3b718ec5ad11b74
-elves2hg_smoke_d5_s1001=4.8000/46cd24ae57e7d5d9
-wwelves_smoke_d0_s1001=5.1070/4c119f479a8e10c4
-wwelves_smoke_d3_s1001=4.7000/af448e0c51dad8bb
-wwelves_smoke_d5_s1001=4.6250/dec04f17fdb8aef8
+elves_smoke_d0_s1001=4.7630/6df4a15ca6d4cc6a
+elves_smoke_d3_s1001=4.7000/e3785116cca7e44b
+elves_smoke_d5_s1001=4.4500/857510e828f3ba38
+elves2hg_smoke_d5_s1001=4.8000/4c667c76bde482c8
+wwelves_smoke_d0_s1001=5.0850/9c2b9180521e59e6
+wwelves_smoke_d3_s1001=4.6000/b24fe41b9c37fa86
+wwelves_smoke_d5_s1001=4.6000/f02af21a98ab8f41
 wwelves2hg_smoke_d5_s1001=4.9500/d44c34e82f299855
 storagelands_smoke_d0_s1001=8.3490/d9696804df1a0f9e
 storagelands_smoke_d3_s1001=6.0000/7fd3799fb2a75a31
@@ -255,10 +255,10 @@ giants_smoke_d5_s1001=5.7533/4800e96dd4c9e1c5
 pirates_smoke_d0_s1001=4.7170/2869b20bad2ddebc
 pirates_smoke_d3_s1001=4.3200/a75e6ba857c313f9
 pirates_smoke_d5_s1001=4.3486/74778faf52eef53a
-selesnyav2_smoke_d0_s1001=5.0610/a29e9f3158894a4c
-selesnyav2_smoke_d3_s1001=4.4600/684fe97e5ab43415
-selesnyav2_smoke_d5_s1001=4.5943/20108cb6322340e9
-selesnyav22hg_smoke_d5_s1001=4.7400/a122204979f7afd3
+selesnyav2_smoke_d0_s1001=5.0430/eda96a46103db828
+selesnyav2_smoke_d3_s1001=4.4400/8cc19eaf5a674acd
+selesnyav2_smoke_d5_s1001=4.5771/5e2541f50b1d0fdd
+selesnyav22hg_smoke_d5_s1001=4.7200/8ca7d265edb71205
 soldiers_smoke_d0_s1001=4.4160/a91a7b5f4f644002
 soldiers_smoke_d3_s1001=4.2800/3f39b106c60341e2
 soldiers_smoke_d5_s1001=4.2343/11a95400a8a0908d
@@ -385,25 +385,25 @@ coinflip_regression_d3_s2002=4.0667/a79ca8e04b406a42
 coinflip_regression_d5_s2002=4.0667/c8b032cb4836dbd6
 coinflip_regression_d5_s3003=4.2667/46c6fa7c7f1ee223
 coinflip2hg_regression_d5_s2002=4.1333/648e4277ed5216f8
-elves_regression_d0_s2002=4.7280/4d72e32795c70db1
-elves_regression_d3_s2002=4.2000/2b58f94c17ca309e
-elves_regression_d5_s2002=4.2833/011a8a16c5fd1401
-elves_regression_d5_s3003=4.1333/91d69c966d7c6e00
-elves2hg_regression_d5_s2002=4.7000/4d2014339492377d
-wwelves_regression_d0_s2002=5.1000/d74199391f8bd81f
+elves_regression_d0_s2002=4.7140/626062e456ff1cd9
+elves_regression_d3_s2002=4.2000/9920e95e5ef05345
+elves_regression_d5_s2002=4.2667/17333e90c68644b9
+elves_regression_d5_s3003=4.1333/940fc94d0767c27c
+elves2hg_regression_d5_s2002=4.7000/ca24929433380789
+wwelves_regression_d0_s2002=5.0700/b94ca355c5b9bd40
 wwelves_regression_d3_s2002=4.4000/64a05fd9c47b77be
-wwelves_regression_d5_s2002=4.5000/afb53514ec0986ec
-wwelves_regression_d5_s3003=4.4000/47565c22dc7a3e44
-wwelves2hg_regression_d5_s2002=5.0333/f6197d8f8e425828
+wwelves_regression_d5_s2002=4.4833/79e34b011e39d1f5
+wwelves_regression_d5_s3003=4.4000/bea278f50e694c2d
+wwelves2hg_regression_d5_s2002=5.0000/08bad8b34801ecb3
 storagelands_regression_d0_s2002=8.3440/a28103c903d53304
 storagelands_regression_d3_s2002=6.0000/cda0c6b0ca7c47b9
 storagelands_regression_d5_s2002=6.0500/51f6ec94e284ebc8
 storagelands_regression_d5_s3003=6.4667/af8b9b456750e404
 storagelands2hg_regression_d5_s2002=5.3333/114020fe96bf766f
-elves_regression_d3_s30081=4.3500/905c960f6a5b2cd1
-elves_regression_d5_s30081=4.3000/40228087a55f821a
-wwelves_regression_d3_s30061=4.2500/7936b60ae5cfe6f8
-wwelves_regression_d5_s30061=4.2500/cce1d2a46d6360bb
+elves_regression_d3_s30081=4.3500/81063146a234e790
+elves_regression_d5_s30081=4.3000/4f9dce336df636bf
+wwelves_regression_d3_s30061=4.2500/703242f02bf47d88
+wwelves_regression_d5_s30061=4.2500/03a5d70fb9afe7fb
 worldfire_regression_d3_s30401=4.0000/27c39e334a7764f3
 worldfire_regression_d5_s30401=4.0000/27c39e334a7764f3
 storagelands_regression_d3_s30061=6.0000/c0f11073ae2bf81d
@@ -545,8 +545,8 @@ pd_regression_d3_s30001=5.4000/1374b7643ef35b9e
 pd_regression_d5_s30001=5.4000/1374b7643ef35b9e
 pirates_regression_d3_s30001=4.5500/1cba161ab70fbdf3
 pirates_regression_d5_s30001=4.5500/1cba161ab70fbdf3
-selesnyav2_regression_d3_s30061=4.3500/a40ce0d4c9fa5580
-selesnyav2_regression_d5_s30061=4.3500/374f7357f0859b7e
+selesnyav2_regression_d3_s30061=4.3500/24ed2a2cd15a62d3
+selesnyav2_regression_d5_s30061=4.3500/7f11b6541c7b047f
 slivers_regression_d3_s30001=4.3500/1eefa7aac1aa278e
 slivers_regression_d5_s30001=4.3500/1eefa7aac1aa278e
 snow_regression_d3_s30001=5.0000/268066225136b1ee
@@ -729,11 +729,11 @@ pirates_regression_d0_s2002=4.7130/e324eb4603c61880
 pirates_regression_d3_s2002=4.3800/0e4f4a2b23a92690
 pirates_regression_d5_s2002=4.3150/03d4100c786861f9
 pirates_regression_d5_s3003=4.3950/665d6b4da166bd30
-selesnyav2_regression_d0_s2002=5.0230/056b2fd7b3a0db74
-selesnyav2_regression_d3_s2002=4.5800/4c876b3bd10d0980
-selesnyav2_regression_d5_s2002=4.5650/3418436e1d0c6f3f
-selesnyav2_regression_d5_s3003=4.5800/331e75e548f62adb
-selesnyav22hg_regression_d5_s2002=4.8333/d4ad5a9ad767d2ed
+selesnyav2_regression_d0_s2002=5.0030/e59862cd0ec7f842
+selesnyav2_regression_d3_s2002=4.5600/6b924b56a7fde496
+selesnyav2_regression_d5_s2002=4.5500/9bf65d20f89e846e
+selesnyav2_regression_d5_s3003=4.5600/a7399dee4067b848
+selesnyav22hg_regression_d5_s2002=4.8200/9facae764d3fe848
 soldiers_regression_d0_s2002=4.3950/5eddcee3f47bb8d9
 soldiers_regression_d3_s2002=4.2800/dd419d892d07e962
 soldiers_regression_d5_s2002=4.2150/b1a64213719f73af
