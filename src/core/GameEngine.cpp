@@ -416,8 +416,13 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
         // core/OpponentDeck.h for why here, and why that makes a deck-out's win turn OUR turn).
         // No-op for every deck that was not dealt an opponent library. Lockstep with the rollout's
         // TurnSolver::SimulateEndAndStartNextTurn.
+        const std::size_t opp_lib_before  = state.players[static_cast<std::size_t>(1 - state.active_player_index)].library.size();
+        const std::size_t opp2_lib_before = state.opponent2_library.size();
         opponentdeck::EndOfTurnDraw(state);
         if (!state.opponent_decked) { DrawHowlingMineCards(state, 1 - state.active_player_index); }
+        // Curse of Fool's Wisdom on the opponent: one trigger per card it drew (Curses 2026-12-26). Deck-gated; true only
+        // when its life loss killed (the kill is OUR turn N's, as for Thirst). Lockstep twin: the rollout's opponent_turn.
+        if (PerformCurseOpponentDrawTriggers(state, opp_lib_before, opp2_lib_before)) { return; }
         if (!state.opponent_decked) { ResolvePassiveOpponentLandTurn(state); }
         // ...and Maze's End's off-main WIN after a Burgeoning put on their turn (F1 defect 4; rollout twin).
         TryOffMainAltWinActivation(state);

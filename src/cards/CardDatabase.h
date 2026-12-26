@@ -6187,6 +6187,14 @@ struct CardParams
     // ...or "deals damage to that player equal to the number of Curses attached to them" (Curse of Thirst). Counted
     // at resolution (CR 608.2h) by CursesAttachedTo, this Aura included.
     bool                     enchanted_upkeep_damage_per_curse = false;
+    // Cruel Reality: "At the beginning of enchanted player's upkeep, that player sacrifices a creature or planeswalker of
+    // their choice. If the player can't, they lose N life." (5). Fired by PerformCurseUpkeepTriggers at that player's
+    // upkeep (both worlds), resolved by CurseUpkeepSacOrLoseLife (SpellEffects.h). LIFE LOSS, not damage. 0 = off.
+    int                      enchanted_upkeep_sac_creature_or_lose_life = 0;
+    // Curse of Fool's Wisdom: "Whenever enchanted player draws a card, they lose N life and you gain N life." (2). The
+    // OPPONENT's draws only (PerformCurseOpponentDrawTriggers after its draw step, both worlds); a copy on us is inert
+    // (net 0; not modelled -- see the card's note). LIFE LOSS, not damage. 0 = off.
+    int                      enchanted_draw_life_drain = 0;
     // Curse of Bloodletting: "If a source would deal damage to enchanted player, it deals double that damage to that
     // player instead." The factor applied to damage dealt to the player this Curse enchants (1 = none; copies
     // multiply, CR 616.1). Read ONLY by dmgscale (SpellEffects.h), deck-gated on GameState::deck_has_player_curses.

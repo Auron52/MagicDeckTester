@@ -3575,8 +3575,12 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.enchanted_upkeep_damage_per_curse = params.value("enchanted_upkeep_damage_per_curse", false);
     p.enchanted_player_damage_multiplier = params.value("enchanted_player_damage_multiplier", 1);
     p.upkeep_curse_tutor                = params.value("upkeep_curse_tutor", false);
-    if ((p.enchanted_player_damage_multiplier != 1 || p.upkeep_curse_tutor) && !p.enchant_player)
-    { throw std::runtime_error("cards.json: enchanted_player_damage_multiplier / upkeep_curse_tutor need enchant_player"); }
+    p.enchanted_upkeep_sac_creature_or_lose_life = params.value("enchanted_upkeep_sac_creature_or_lose_life", 0);
+    p.enchanted_draw_life_drain         = params.value("enchanted_draw_life_drain", 0);
+    if ((p.enchanted_player_damage_multiplier != 1 || p.upkeep_curse_tutor
+         || p.enchanted_upkeep_sac_creature_or_lose_life > 0 || p.enchanted_draw_life_drain > 0) && !p.enchant_player)
+    { throw std::runtime_error("cards.json: enchanted_player_damage_multiplier / upkeep_curse_tutor / "
+                               "enchanted_upkeep_sac_creature_or_lose_life / enchanted_draw_life_drain need enchant_player"); }
     p.enchanted_creatures_power         = params.value("enchanted_creatures_power", 0);
     p.enchanted_creatures_toughness     = params.value("enchanted_creatures_toughness", 0);
     if (p.enchant_player && p.is_aura)

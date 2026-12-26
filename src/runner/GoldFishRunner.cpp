@@ -767,6 +767,11 @@ bool GoldFishRunner::DeckTouchesOpponentZones(const Decklist& deck, bool library
 //        battlefield) is still not free; only a turn it ends with no land and no creature is.
 //   IN   each_player_sacrifices_lands (Wildfire, 4; Curses 2026-12-24): each head sacrifices its four oldest lands
 //        (all of them at <= 4) and the card's 4 damage kills its spawns of toughness <= 4.
+//   OUT  enchanted_upkeep_sac_creature_or_lose_life (Cruel Reality; Curses 2026-12-26): the opponent sacrifices a
+//        CREATURE (or loses 5 life) at its upkeep -- never a land or a hand card. It helps a lock another card made (the
+//        creature half of LockHolds) but cannot make one, and it touches neither the hand nor the library, so the
+//        reachable-lock certificate (DeckLockNeedsLandStrip) needs no edit either.
+//   OUT  enchanted_draw_life_drain (Curse of Fool's Wisdom; Curses 2026-12-26): life only, at the opponent's draw.
 // MAIN, plus the SIDEBOARD only when a main-deck wish can fetch from it (DeckWishesFromSideboard): an unreachable
 // sideboard card never resolves (Vampires holds Worldfire in a wishless sideboard). A deck this misses still
 // receives the credit in play (the lock check is general, USER 2026-11-21); only the search's turn-edge prunes stay

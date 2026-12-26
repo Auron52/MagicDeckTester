@@ -96645,8 +96645,12 @@ static bool SimulateEndAndStartNextTurn(GameState& state,
         if (state.player_lost_on_draw) { return false; }
         PerformUpkeepUntapAll(state, /*opponent_upkeep=*/true);   // KEEP MANA: per Awakening, bank then untap (executor twin)
         if (!PerformOpponentUpkeepHellbentDraw(state)) { return false; }
+        const std::size_t opp_lib_before  = state.players[static_cast<std::size_t>(1 - state.active_player_index)].library.size();
+        const std::size_t opp2_lib_before = state.opponent2_library.size();
         opponentdeck::EndOfTurnDraw(state);
         if (!state.opponent_decked) { DrawHowlingMineCards(state, 1 - state.active_player_index); }
+        // Curse of Fool's Wisdom (executor twin: RunTurnFrom's opponent_turn); true only on a kill (credited to turn N).
+        if (PerformCurseOpponentDrawTriggers(state, opp_lib_before, opp2_lib_before)) { return true; }
         if (!state.opponent_decked) { ResolvePassiveOpponentLandTurn(state); }
         TryOffMainAltWinActivation(state);   // ...after a Burgeoning put (F1 defect 4; executor twin)
         PerformWaveOpalSweep(state);   // Parallax Wave + Opalescence, USER ruling 7 (executor twin: RunTurnFrom)

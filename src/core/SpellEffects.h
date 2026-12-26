@@ -31175,6 +31175,14 @@ inline void CastFromMadness(GameState& state, int controller, const Card& card, 
         EmitPlayEvent(state.turn_number, "cast",
                       card.m_name.str() + " -- cast for its madness cost (" + source + ")");
     }
+    // A madness-cast "Enchant player" Curse (Curse of Fool's Wisdom; Curses 2026-12-26) attaches as it resolves, before
+    // the enter cascade (AttachCurseOnEnter, the cast resolutions' own hook). Planned = the opponent's head 1. Human
+    // play is asked there (the players-only target click). Autonomous: SOUND, list-specific -- on US the card is
+    // weakly dominated (net 0 per draw, no life watcher in the list; CursesProvider's self-cast proof), and head 1 vs
+    // 2HG head 2 is an identity for it (each head draws one card a turn off one shared team life; draw caps and Howling
+    // Mine are not in the list). A future madness Curse whose effect differs by player must search this instead.
+    // No-op for every card without enchant_player.
+    AttachCurseOnEnter(state, idx, *d, controller, /*planned=*/1);
     FireEtbWatchers(state, controller, idx);
     FireOwnEtbTriggers(state, controller, idx, std::string(), kEtbKxHeuristic);
 }
@@ -35968,12 +35976,131 @@ inline void PerformMogisOpponentUpkeep(GameState& state)
 }
 
 // ==== "ENCHANT PLAYER" AURAS, part 3: the enchanted-player upkeep triggers and the put route ======================
-// "At the beginning of enchanted player's upkeep, this Aura deals ..." (Curse of Thirst / the Pierced Heart).
+// CRUEL REALITY (enchanted_upkeep_sac_creature_or_lose_life N): "At the beginning of enchanted player's upkeep, that
+// player sacrifices a creature or planeswalker of their choice. If the player can't, they lose N life." `who` in the
+// ChosenTarget index space (0/1 = players[0]/players[1], 2 = the opposing 2HG team's second head). The VICTIM is that
+// player's choice, never ours:
+//   * an opposing head sacrifices its OLDEST creature or planeswalker (battlefield order) -- the passive defender's
+//     fixed rule (the Mogis / annihilator precedent: PerformMogisOpponentUpkeep, ApplyAnnihilatorToDeclaredHeads), so
+//     there is no decision to search. Per HEAD (opponentdeck::HeadControls): a 2HG head-2 Curse looks at head 2's
+//     permanents only (it controls none but lands -> it always loses N off the shared team life);
+//   * on US (a self-curse: human play / MTG_UNPRUNED only -- CursesProvider prunes the self cast) we sacrifice our first
+//     creature or planeswalker. IDENTITY FOLD (no prompt), list-specific: our only creature is Birds of Paradise (no
+//     token makers, no planeswalker), and at OUR upkeep every Birds is untapped (untap step), not summoning-sick (under
+//     our control since the turn began) and carries no counter or damage, so every pick reaches the same state up to
+//     the card number. A future list with distinct creatures must make this a searched / asked choice.
+// Can't sacrifice -> LIFE LOSS (not damage: Curse of Bloodletting's replacement does not apply), through the life
+// chokepoint; an opposing loss marks opponent_lost_life_this_turn and fires the Exquisite Blood watchers, as every
+// other life-loss site. Returns nothing; the caller tests OpponentHasLost / SelfHasLostUnderModel.
+inline int CurseSacVictimIndex(const GameState& state, int who)
+{
+    const int ctl = (who == 2) ? 1 : who;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        const Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
+        if (p.controller_index != ctl) { continue; }
+        if (!(p.card.IsCreature() || p.is_animated || p.card.HasType(CardType::Planeswalker))) { continue; }
+        if (ctl != state.active_player_index && !opponentdeck::HeadControls(p, who == 2 ? 2 : 1)) { continue; }
+        return i;
+    }
+    return -1;
+}
+inline void CurseUpkeepSacOrLoseLife(GameState& state, const CardDefinition& src, int who, int life)
+{
+    const int ctl = (who == 2) ? 1 : who;
+    const bool opp = ctl != state.active_player_index;
+    const int victim = CurseSacVictimIndex(state, who);
+    if (victim >= 0)
+    {
+        if (g_play_event_sink != nullptr && !TapSpeculatingNow())
+        {
+            EmitPlayEvent(state.turn_number, "trigger", src.card.m_name.str() + ": "
+                          + (opp ? std::string("the opponent sacrifices ") : std::string("you sacrifice "))
+                          + state.battlefield[static_cast<std::size_t>(victim)].card.m_name.str());
+        }
+        SacrificePermanentAt(state, ctl, victim);
+        return;
+    }
+    const int before = state.players[static_cast<std::size_t>(ctl)].life;
+    const int lost = -lifechange::ChangeNoEvents(state, ctl, -life);
+    if (opp && lost > 0) { state.opponent_lost_life_this_turn = true; }
+    if (lost > 0) { FireOppLifeLossWatchers(state, ctl, lost); }   // Exquisite Blood (none in the Curses list)
+    if (g_play_event_sink != nullptr && !TapSpeculatingNow())
+    {
+        EmitPlayEvent(state.turn_number, "trigger", src.card.m_name.str() + ": "
+                      + (opp ? std::string("the opponent") : std::string("you")) + " cannot sacrifice -- loses "
+                      + std::to_string(life) + " life (" + std::to_string(before) + "\xE2\x86\x92"
+                      + std::to_string(state.players[static_cast<std::size_t>(ctl)].life) + ")");
+    }
+}
+
+// CURSE OF FOOL'S WISDOM (enchanted_draw_life_drain N): "Whenever enchanted player draws a card, they lose N life and
+// you gain N life." The OPPONENT's draws: called right after its draw step in BOTH worlds' opponent_turn
+// (GameEngine::RunTurnFrom / TurnSolver::SimulateEndAndStartNextTurn; lockstep), with each head's library size taken
+// before opponentdeck::EndOfTurnDraw, so every card a head drew there or off a Howling Mine counts once (CR 603.2c: one
+// trigger per card drawn). Per head: a Curse on head 1 counts head 1's draws (players[1]'s library), one on 2HG head 2
+// head 2's (opponent2_library); both lose off the shared team life. Each trigger: that player LOSES N (life loss, not
+// damage -- Bloodletting does not double it), then the Curse's controller GAINS N (GainLife: the lifegain chokepoint).
+// Triggers resolve in battlefield order; nothing between them reads the order (no life-total threshold in the list).
+// Stops at a kill. Returns true iff a trigger fired AND the opponent has now lost (the caller returns from its
+// opponent_turn, crediting the kill to OUR turn N as for Thirst); false for every deck without the param (one bool).
+// NOT HOOKED (disclosed on the card): our own draws (net 0 on us, no life watcher in the list) and forced draws aimed at
+// the opponent (no deck pairs one with this card).
+inline bool PerformCurseOpponentDrawTriggers(GameState& state, std::size_t head1_library_before,
+                                            std::size_t head2_library_before)
+{
+    if (!state.deck_has_player_curses) { return false; }
+    const int me = state.active_player_index, opp = 1 - me;
+    const std::size_t lib1 = state.players[static_cast<std::size_t>(opp)].library.size();
+    const std::size_t lib2 = state.opponent2_library.size();
+    const int drawn1 = head1_library_before > lib1 ? static_cast<int>(head1_library_before - lib1) : 0;
+    const int drawn2 = head2_library_before > lib2 ? static_cast<int>(head2_library_before - lib2) : 0;
+    if (drawn1 == 0 && drawn2 == 0) { return false; }
+    std::vector<std::pair<int, int>> fire;   // (m_number, enchanted player), battlefield order
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.enchanted_player < 0 || p.def_absent || p.enchanted_player == me) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || d->params.enchanted_draw_life_drain <= 0) { continue; }
+        fire.emplace_back(p.card.m_number, p.enchanted_player);
+    }
+    bool fired = false;
+    for (const auto& f : fire)
+    {
+        const int draws = (f.second == 2) ? drawn2 : drawn1;
+        for (int k = 0; k < draws; ++k)
+        {
+            const Permanent* p = nullptr;
+            for (const Permanent& q : state.battlefield) { if (q.card.m_number == f.first) { p = &q; break; } }
+            if (p == nullptr) { break; }   // left before resolving: nothing here removes a Curse; kept defensive
+            const CardDefinition& d = *CardDatabase::Instance().LookupCached(p->card);
+            const int n = d.params.enchanted_draw_life_drain, ctrl = p->controller_index;
+            const int before = state.players[static_cast<std::size_t>(opp)].life;
+            const int lost = -lifechange::ChangeNoEvents(state, opp, -n);
+            if (lost > 0) { state.opponent_lost_life_this_turn = true; FireOppLifeLossWatchers(state, opp, lost); }
+            GainLife(state, ctrl, n, nullptr);
+            fired = true;
+            if (g_play_event_sink != nullptr && !TapSpeculatingNow())
+            {
+                EmitPlayEvent(state.turn_number, "trigger", d.card.m_name.str() + ": the opponent"
+                              + std::string(f.second == 2 ? "'s second head" : "") + " drew -- loses "
+                              + std::to_string(n) + " life (" + std::to_string(before) + "\xE2\x86\x92"
+                              + std::to_string(state.players[static_cast<std::size_t>(opp)].life) + "), you gain "
+                              + std::to_string(n));
+            }
+            if (OpponentHasLost(state)) { return true; }
+        }
+    }
+    return fired && OpponentHasLost(state);
+}
+
+// "At the beginning of enchanted player's upkeep, this Aura deals ..." (Curse of Thirst / the Pierced Heart), and
+// Cruel Reality's sacrifice-or-lose-life (above).
 // `opponent_upkeep` false = OUR upkeep (a Curse on us: human play / MTG_UNPRUNED only); true = the opposing team's
 // compressed upkeep, which is BOTH 2HG heads' upkeep at once (CR 810: the team shares its turn). Every such Curse on
 // that player triggers once (CR 603.2); we control them all, so we order them (CR 603.3b) -- and the order is inert:
-// no Curse leaves between them, Thirst's count does not change between them, and the total is the same at any kill
-// point. They resolve in battlefield order (snapshotted by m_number first, so a trigger is fixed as the upkeep
+// no Curse leaves between them, Thirst's count does not change between them, the total is the same at any kill
+// point, and Cruel Reality's sacrifice-or-5 reads only that player's creatures, which no other trigger here changes. They resolve in battlefield order (snapshotted by m_number first, so a trigger is fixed as the upkeep
 // begins). Amount read AT RESOLUTION (CR 608.2h). Damage through DealCurseDamage. Deck-gated. Lockstep call sites:
 // both opponent_turn lambdas (GameEngine::RunTurnFrom / TurnSolver::SimulateEndAndStartNextTurn, after Mogis) and
 // both our-upkeep sites (GameEngine::UpkeepStep / the rollout's upkeep, after PerformUpkeepDrawLoseLife).
@@ -35989,7 +36116,8 @@ inline void PerformCurseUpkeepTriggers(GameState& state, bool opponent_upkeep)
                                                       : (p.enchanted_player == me);
         if (!on_upkeep_player) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-        if (d == nullptr || (d->params.enchanted_upkeep_damage <= 0 && !d->params.enchanted_upkeep_damage_per_curse))
+        if (d == nullptr || (d->params.enchanted_upkeep_damage <= 0 && !d->params.enchanted_upkeep_damage_per_curse
+                             && d->params.enchanted_upkeep_sac_creature_or_lose_life <= 0))
         { continue; }
         fire.push_back(p.card.m_number);
     }
@@ -36000,6 +36128,12 @@ inline void PerformCurseUpkeepTriggers(GameState& state, bool opponent_upkeep)
         if (p == nullptr) { continue; }   // left before resolving: no Curse can leave here; kept defensive
         const CardDefinition& d = *CardDatabase::Instance().LookupCached(p->card);
         const int who = p->enchanted_player, ctrl = p->controller_index;
+        if (d.params.enchanted_upkeep_sac_creature_or_lose_life > 0)   // Cruel Reality (a Curse with no damage clause)
+        {
+            CurseUpkeepSacOrLoseLife(state, d, who, d.params.enchanted_upkeep_sac_creature_or_lose_life);
+            if (OpponentHasLost(state) || SelfHasLostUnderModel(state)) { return; }
+            continue;
+        }
         const int amount = d.params.enchanted_upkeep_damage_per_curse ? CursesAttachedTo(state, who)
                                                                       : d.params.enchanted_upkeep_damage;
         DealCurseDamage(state, ctrl, d, who, amount);
