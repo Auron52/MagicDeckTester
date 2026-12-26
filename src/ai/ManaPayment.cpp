@@ -17763,7 +17763,9 @@ bool atkpay::HoldPay(GameState& state, const std::function<bool(GameState&)>& pa
         if (p != nullptr && !p->tapped && p->controller_index == state.active_player_index) { held.push_back(num); }
     }
     if (held.empty()) { return pay(state); }
-    const GameState pre = state;
+    static thread_local GameState t_pre;   // warm across payments (the hold never nests: h.depth above)
+    GameState& pre = t_pre;
+    pre = state;
     for (std::size_t k = held.size(); k > 0; --k)
     {
         for (std::size_t i = 0; i < k; ++i) { if (Permanent* p = PermByNumber(state, held[i])) { p->tapped = true; } }

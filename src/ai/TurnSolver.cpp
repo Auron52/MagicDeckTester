@@ -86154,6 +86154,12 @@ struct ApplyRewind
                  bool* passive_complete, TurnSolver::PassiveBreakpointRecords* passive_events) const
     {
         state = entry;
+        RestoreOutputs(out_breakpoint, bp_capture, passive_complete, passive_events);
+    }
+    // Everything but the board (a caller that puts the board back by a swap).
+    void RestoreOutputs(std::vector<Action>* out_breakpoint, BpPrefixSnap* bp_capture, bool* passive_complete,
+                        TurnSolver::PassiveBreakpointRecords* passive_events) const
+    {
         if (out_breakpoint != nullptr) { *out_breakpoint = out_bp0; }
         if (bp_capture != nullptr) { *bp_capture = BpPrefixSnap{}; }
         if (passive_complete != nullptr) { *passive_complete = pc0; }
@@ -86315,15 +86321,18 @@ static thread_local int t_busy = 0;   // the release's own evaluation (combat, m
 struct Stats
 {
     std::atomic<long long> scans{0}, copies{0}, armed{0}, same{0}, accepted{0}, rej_identity{0}, rej_damage{0},
-                           rej_m2{0}, rej_bp{0}, nc_refused{0}, no_idle{0}, armed_roll{0}, accepted_roll{0};
+                           rej_m2{0}, rej_bp{0}, nc_refused{0}, no_idle{0}, armed_roll{0}, accepted_roll{0},
+                           memo_hit{0}, memo_put{0}, memo_nostore{0}, v_hit{0}, v_bad{0}, v_wdiff{0};
     ~Stats()
     {
         static const bool s_print = EnvOn("MTG_LINE_PAYER_ATTACK_STATS");   // DIAGNOSTIC, default off
         if (!s_print) { return; }
         std::fprintf(stderr, "[atk-release] scans=%lld copies=%lld armed=%lld same=%lld accepted=%lld rej_identity=%lld"
-                             " rej_damage=%lld rej_m2=%lld rej_bp=%lld nc_refused=%lld no_idle=%lld armed_roll=%lld accepted_roll=%lld\n",
+                             " rej_damage=%lld rej_m2=%lld rej_bp=%lld nc_refused=%lld no_idle=%lld armed_roll=%lld accepted_roll=%lld"
+                             " memo_hit=%lld memo_put=%lld memo_nostore=%lld v_hit=%lld v_bad=%lld v_wdiff=%lld\n",
                      scans.load(), copies.load(), armed.load(), same.load(), accepted.load(), rej_identity.load(),
-                     rej_damage.load(), rej_m2.load(), rej_bp.load(), nc_refused.load(), no_idle.load(), armed_roll.load(), accepted_roll.load());
+                     rej_damage.load(), rej_m2.load(), rej_bp.load(), nc_refused.load(), no_idle.load(), armed_roll.load(), accepted_roll.load(),
+                     memo_hit.load(), memo_put.load(), memo_nostore.load(), v_hit.load(), v_bad.load(), v_wdiff.load());
     }
 };
 static Stats g_stats;
@@ -86357,6 +86366,103 @@ static bool Precheck(const GameState& s)
     }
     return false;
 }
+// THE RELEASE MEMO (exact). The search applies the same plan to the same board again and again (a re-solve of a node, a
+// sibling share), and the held re-apply is a deterministic function of what the payer's line already fixed: the entry
+// board, the plan, and the payer's end board (from which the intended attack is read). So an armed release whose entry
+// board, plan (Plan::operator==, every member), payer's end board (BoardsEqual, every member) and output channels equal
+// those of an earlier one that re-made the payer's line ("same") re-makes it again: the payer's end board, already in
+// `state`, stands, with no re-apply. Only the "same" outcome is kept (the payer's line and the payer's outputs, which
+// the held re-apply re-made); an accepted or rejected line runs in full. The held re-apply's counted work (the priced
+// work kinds, the budget read / bind witnesses, the combat-pin read witness) is replayed on a hit, as a cache hit
+// replays the recompute it stands in for (workctr::IncReplayed). Not kept when that re-apply read the budget or charged
+// a decision / game work meter (its outcome could depend on where those stood), nor outside the search (`snap_ok`: no
+// log, no sink). Per thread, a ring of the most recent kMemoN "same" outcomes (most hits are within 64 armed applies).
+struct Work
+{
+    long long n[workctr::kKinds] = {};
+    long long priced = 0;
+    unsigned long long reads = 0, binds = 0, preads = 0, cp_reads = 0;
+    long long gw_used = 0, dw_used = 0;
+    static Work Now()
+    {
+        Work w;
+        for (int k = 0; k < workctr::kKinds; ++k) { w.n[k] = workctr::t_n[k]; }
+        w.priced = workctr::t_priced;
+        w.reads = budgetbind::t_reads; w.binds = budgetbind::t_binds; w.preads = budgetbind::t_preads;
+        w.cp_reads = combatpin::t_reads;
+        w.gw_used = gamework::t_used; w.dw_used = decisionwork::t_used;
+        return w;
+    }
+    static Work Delta(const Work& a, const Work& b)   // b - a
+    {
+        Work d;
+        for (int k = 0; k < workctr::kKinds; ++k) { d.n[k] = b.n[k] - a.n[k]; }
+        d.priced = b.priced - a.priced;
+        d.reads = b.reads - a.reads; d.binds = b.binds - a.binds; d.preads = b.preads - a.preads;
+        d.cp_reads = b.cp_reads - a.cp_reads;
+        d.gw_used = b.gw_used - a.gw_used; d.dw_used = b.dw_used - a.dw_used;
+        return d;
+    }
+    // The counted work of a re-apply the memo stands in for: counted as done, recorded as replayed (workctr).
+    void Replay() const
+    {
+        for (int k = 0; k < workctr::kKinds; ++k) { workctr::t_n[k] += n[k]; workctr::t_replayed[k] += n[k]; }
+        workctr::t_priced += priced;
+        combatpin::t_reads += cp_reads;
+    }
+    bool operator==(const Work&) const = default;
+};
+struct MemoEnt
+{
+    std::uint64_t h = 0;
+    unsigned flags = 0;
+    GameState entry, end;
+    TurnSolver::Plan plan;
+    Work w;
+};
+static constexpr std::size_t kMemoN = 1024;
+struct Memo
+{
+    std::vector<std::uint64_t> keys;   // [kMemoN], 0 = empty
+    std::vector<MemoEnt> ents;         // [kMemoN]
+    std::size_t pos = 0;
+    static Memo& Raw() { static thread_local Memo m; return m; }
+    static Memo& Get() { Memo& m = Raw(); if (m.keys.empty()) { m.keys.assign(kMemoN, 0); m.ents.resize(kMemoN); } return m; }
+    // Per game (TurnSolver::ClearPerGameCaches): a batch worker runs games of different jobs, whose flags may differ.
+    static void ClearPerGame() { Memo& m = Raw(); std::fill(m.keys.begin(), m.keys.end(), 0); m.pos = 0; }
+    static std::uint64_t Key(const GameState& entry, const GameState& end, const TurnSolver::Plan& plan, unsigned flags)
+    {
+        std::uint64_t h = boardid::Mix(boardid::BoardHash(entry), boardid::BoardHash(end));
+        h = boardid::Mix(h, flags);
+        h = boardid::Mix(h, plan.actions.size());
+        for (const Action& x : plan.actions)
+        {
+            h = boardid::Mix(h, (static_cast<std::uint64_t>(x.kind) << 40)
+                                    ^ static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(x.card_name.c_str())));
+        }
+        return h | 1;
+    }
+    const MemoEnt* Find(std::uint64_t h, unsigned flags, const GameState& entry, const GameState& end,
+                        const TurnSolver::Plan& plan) const
+    {
+        for (std::size_t i = 0; i < kMemoN; ++i)
+        {
+            if (keys[i] != h) { continue; }
+            const MemoEnt& e = ents[i];
+            if (e.flags == flags && e.plan == plan && boardid::BoardsEqual(e.end, end) && boardid::BoardsEqual(e.entry, entry))
+            { return &e; }
+        }
+        return nullptr;
+    }
+    void Put(std::uint64_t h, unsigned flags, const GameState& entry, const GameState& end, const TurnSolver::Plan& plan,
+             const Work& w)
+    {
+        const std::size_t i = pos;
+        pos = (pos + 1) % kMemoN;
+        MemoEnt& e = ents[i];
+        keys[i] = h; e.h = h; e.flags = flags; e.entry = entry; e.end = end; e.plan = plan; e.w = w;
+    }
+};
 }   // namespace atkrel
 
 // THE CHOOSER (see above): the intended attackers on the plan's end board `end`, with every creature in `released`
@@ -86600,15 +86706,37 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
     { atkrel::g_stats.nc_refused.fetch_add(1, std::memory_order_relaxed); return; }
     atkrel::g_stats.armed.fetch_add(1, std::memory_order_relaxed);
     if (in_rollout) { atkrel::g_stats.armed_roll.fetch_add(1, std::memory_order_relaxed); }
-    atkrel::Lease orig_lease;
-    *orig_lease.g = state;
-    const GameState& orig_end = *orig_lease.g;
-    const std::vector<Action> orig_bp = out_breakpoint != nullptr ? *out_breakpoint : std::vector<Action>{};
     // A rejected re-apply returns to the payer's line by restoring its end (the search's case: no log, no sink holds
     // lines a truncation cannot put back); otherwise the payer's line is re-applied from entry.
     const bool snap_ok = g_apply_logger == nullptr && g_reveal_logger == nullptr && g_enum_drop_names == nullptr
                          && g_line_order_capture == nullptr && g_human_step_fail_sink == nullptr
                          && g_play_dropped_cast_sink == nullptr && g_play_dropped_reason_sink == nullptr;
+    // THE RELEASE MEMO (atkrel::Memo): this entry, plan and payer's line re-made before, so the payer's line stands.
+    static const bool memo_verify = EnvOn("MTG_LINE_PAYER_ATTACK_MEMO_VERIFY");   // VERIFICATION ONLY, default off
+    const unsigned memo_flags = (in_rollout ? 1u : 0u) | (out_breakpoint != nullptr ? 2u : 0u)
+                              | (passive_complete != nullptr ? 4u : 0u) | (passive_events != nullptr ? 8u : 0u)
+                              | (workctr::t_mute != 0 ? 16u : 0u) | (rewind.pbreq0 ? 32u : 0u);
+    std::uint64_t memo_key = 0;
+    const atkrel::MemoEnt* memo_hit = nullptr;
+    if (snap_ok)
+    {
+        memo_key = atkrel::Memo::Key(entry, state, plan_in, memo_flags);
+        memo_hit = atkrel::Memo::Get().Find(memo_key, memo_flags, entry, state, plan_in);
+        if (memo_hit != nullptr && !memo_verify)
+        {
+            atkrel::g_stats.memo_hit.fetch_add(1, std::memory_order_relaxed);
+            atkrel::g_stats.same.fetch_add(1, std::memory_order_relaxed);
+            memo_hit->w.Replay();
+            return;
+        }
+    }
+    const atkrel::Work memo_w_hit = memo_hit != nullptr ? memo_hit->w : atkrel::Work{};   // verify: the ring may move
+    // The payer's end board, kept by a swap (no copy): `state` takes the warm buffer, which the re-apply's entry copy
+    // overwrites below.
+    atkrel::Lease orig_lease;
+    std::swap(*orig_lease.g, state);
+    const GameState& orig_end = *orig_lease.g;
+    const std::vector<Action> orig_bp = out_breakpoint != nullptr ? *out_breakpoint : std::vector<Action>{};
     std::optional<ApplyRewind> orig_out;
     if (snap_ok) { orig_out.emplace(out_breakpoint, passive_complete, passive_events); }
     // THE OFFER: re-apply with the intended attackers held.
@@ -86616,6 +86744,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
     atkpay::Hold hold;
     hold.board = &state;
     for (const AtkRelIntended& x : intended) { hold.order.push_back(x.num); }
+    const atkrel::Work w0 = atkrel::Work::Now();
     {
         ++atkrel::t_busy;
         atkpay::t_hold = &hold;
@@ -86625,7 +86754,30 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
     if (t_restart_unwinding != 0) { return; }
     int why = 0;
     if (hold.held_pays == 0 || boardid::BoardsEqual(state, orig_end))
-    { atkrel::g_stats.same.fetch_add(1, std::memory_order_relaxed); return; }   // the payer's own line, re-made
+    {
+        atkrel::g_stats.same.fetch_add(1, std::memory_order_relaxed);   // the payer's own line, re-made
+        if (snap_ok)
+        {
+            const atkrel::Work w = atkrel::Work::Delta(w0, atkrel::Work::Now());
+            if (memo_hit != nullptr)   // MTG_LINE_PAYER_ATTACK_MEMO_VERIFY: the hit's prediction held
+            {
+                atkrel::g_stats.v_hit.fetch_add(1, std::memory_order_relaxed);
+                if (!(w == memo_w_hit)) { atkrel::g_stats.v_wdiff.fetch_add(1, std::memory_order_relaxed); }
+            }
+            else if (w.reads == 0 && w.binds == 0 && w.preads == 0 && w.gw_used == 0 && w.dw_used == 0)
+            {
+                atkrel::Memo::Get().Put(memo_key, memo_flags, entry, orig_end, plan_in, w);
+                atkrel::g_stats.memo_put.fetch_add(1, std::memory_order_relaxed);
+            }
+            else { atkrel::g_stats.memo_nostore.fetch_add(1, std::memory_order_relaxed); }
+        }
+        return;
+    }
+    if (memo_hit != nullptr)   // MTG_LINE_PAYER_ATTACK_MEMO_VERIFY: a hit whose re-apply did not re-make the payer's line
+    {
+        atkrel::g_stats.v_bad.fetch_add(1, std::memory_order_relaxed);
+        std::fprintf(stderr, "[atk-release] MEMO VIOLATION T%d\n", state.turn_number);
+    }
     if (out_breakpoint != nullptr && !(*out_breakpoint == orig_bp)) { why = 4; }
     else
     {
@@ -86641,7 +86793,12 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
     }
     (why == 1 ? atkrel::g_stats.rej_identity : why == 2 ? atkrel::g_stats.rej_damage
      : why == 3 ? atkrel::g_stats.rej_m2 : atkrel::g_stats.rej_bp).fetch_add(1, std::memory_order_relaxed);
-    if (orig_out) { orig_out->Restore(state, orig_end, out_breakpoint, bp_capture, passive_complete, passive_events); return; }
+    if (orig_out)
+    {
+        std::swap(state, *orig_lease.g);
+        orig_out->RestoreOutputs(out_breakpoint, bp_capture, passive_complete, passive_events);
+        return;
+    }
     rewind.Restore(state, entry, out_breakpoint, bp_capture, passive_complete, passive_events);
     apply();   // the payer's own line stands
 }
@@ -133253,6 +133410,7 @@ void TurnSolver::ClearPerGameCaches(bool reset_work_stats)
     g_incinerator_pin_cursor = 0;              // advances unpinned on every Incinerator trigger (see BuildBreakpointKey)
     manaoracle::ClearRefineMemoPerGame();      // the mana oracle's payment-refine memo
     linepay::MemoClearPerGame();               // the line backtracker's verdict memo (MTG_LINE_PAYER_MEMO)
+    atkrel::Memo::ClearPerGame();              // the attack release's "same" memo (MTG_LINE_PAYER_ATTACK)
     // The hybrid's per-game learned cost model (emulated ladder R/G, single-pass R, research R).
     HybridLearnedStateClear();
     // The payable-mana cache (SpellEffects.cpp): pure in design, but every key hole it has had was a
