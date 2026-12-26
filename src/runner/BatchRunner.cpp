@@ -3020,10 +3020,11 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                 {
                     std::fprintf(stderr,
                         "[goldfish] SLOW-GAME %lldms  job=%s gi=%d wt=%d units=%lld  repro: --seed %llu "
-                        "--game-index %d --games 1\n",
+                        "--game-index %d --games 1  bottom_msec=%lld bottom_work=%lld\n",
                         g_ms, job.name.c_str(), global_gi, win_turns[wi.job][wi.game], g_units,
                         static_cast<unsigned long long>(job.seed + static_cast<uint64_t>(wi.game)),
-                        global_gi);
+                        global_gi, g_bottom_ms,
+                        g_bottom_units);
                     std::fflush(stderr);
                 }
                 // MTG_DUMP_WINS, for the same reason and with the same defect: it lives in

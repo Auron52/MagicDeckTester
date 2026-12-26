@@ -143481,6 +143481,34 @@ struct DeadCrossMeter
     }
 };
 
+// MTG_UPKEEP_OFFER_STATS (DIAGNOSTIC, default off; counters only, nothing reads them): the menus an upkeep boundary fan
+// meets at its uncovered crossings, by width and by the kinds they hold, and the prefix length they were met at.
+// Printed at exit. Used to tell singleton (forced) menus from real branching in the Cantrips cost hunt (2026-12-26).
+namespace upkeepoffer
+{
+inline bool On() { static const bool v = EnvOn("MTG_UPKEEP_OFFER_STATS"); return v; }
+inline std::atomic<long long> g_width[9], g_kind[static_cast<int>(UpkeepResponseChoice::Kind::Count)], g_len[9];
+inline void Print()
+{
+    std::fprintf(stderr, "[upkeep-offer] width(1..8+):");
+    for (int i = 1; i < 9; ++i) { std::fprintf(stderr, " %lld", g_width[i].load()); }
+    std::fprintf(stderr, "  prefix_len(0..8+):");
+    for (int i = 0; i < 9; ++i) { std::fprintf(stderr, " %lld", g_len[i].load()); }
+    std::fprintf(stderr, "  kinds(P,S,Act,Mana,MA,MD,LS,TR,AT,FB,RR,SR):");
+    for (int i = 0; i < static_cast<int>(UpkeepResponseChoice::Kind::Count); ++i) { std::fprintf(stderr, " %lld", g_kind[i].load()); }
+    std::fprintf(stderr, "\n");
+}
+inline void Note(const std::vector<UpkeepResponseChoice>& offer, std::size_t prefix_len)
+{
+    if (!On()) { return; }
+    static const bool reg = [] { std::atexit(Print); return true; }();
+    (void)reg;
+    g_width[std::min<std::size_t>(offer.size(), 8)].fetch_add(1, std::memory_order_relaxed);
+    g_len[std::min<std::size_t>(prefix_len, 8)].fetch_add(1, std::memory_order_relaxed);
+    for (const auto& c : offer) { g_kind[static_cast<int>(c.kind)].fetch_add(1, std::memory_order_relaxed); }
+}
+}
+
 bool BoundaryFan::Cross(GameState& sx)
 {
     if (!doth_ && !tutor_ && !stut_ && !miracle_ && !land_ && !grace_ && !emeria_ && !dredge_ && !klothys_ && !keranos_ && !fu_
@@ -143558,6 +143586,7 @@ bool BoundaryFan::Cross(GameState& sx)
     g_upkeep_response_probe = prior_upkeep_probe;
     if (!upkeep_offer.empty())
     {
+        upkeepoffer::Note(upkeep_offer, upkeep_current_.choices.size());
         upkeep_incomplete_ = true;
         const bool duplicate = CanFoldUpkeepOffer(sx) && !upkeep_seen_.First(sx,upkeep_offer);
         if (duplicate) { ++upkeep_folded_; }
