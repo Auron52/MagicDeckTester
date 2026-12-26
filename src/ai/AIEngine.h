@@ -201,6 +201,7 @@ public:
     std::size_t CommittedLineSize() const { return m_committed_line.size(); }
     void DropCommittedLineForCtrlInject()
     {
+        if (m_window_resolve_live) { m_window_resolve = true; }   // a duel window changed the real state (TakeTurn)
         m_committed_line.clear();
         m_discard_choice_pin = -1;
         m_vial_choice_pin    = -1;
@@ -255,6 +256,11 @@ public:
     // at depth > 0 and stopped after it, so the main phase must be re-solved on the post-cycle board (GameEngine's
     // draw re-entry loop reads this to grant one more pass per such cycle). See the end of TakeTurn.
     bool SeedReSolveRequested() const { return m_seed_resolve; }
+    // THE WINDOW RE-SOLVE (duel X-3b triage game 14, 2026-12-26): during this main-phase pass an opponent's response in
+    // a duel window (core/DuelResponseHooks.h: a counter, a removal, a Wave exile) changed the active side's REAL state.
+    // TakeTurn skipped the rest of the plan it was applying (scored on the board before the response) and GameEngine
+    // re-enters the phase for a fresh search on the board as it is. Always false off a duel side's real turn.
+    bool WindowReSolveRequested() const { return m_window_resolve; }
     // HAND-BACK sentinel (--choices-then-auto): the external chooser returns this instead of a plan
     // index to say "the scripted picks are exhausted -- the SEARCH plays from here". TakeTurn then
     // uninstalls the chooser and falls through to its ordinary autonomous path for THIS main phase
@@ -421,6 +427,9 @@ private:
     bool                     m_real_drop_this_pass = false;
     // SeedReSolveRequested(): reset at TakeTurn entry, set by the uncommitted seed's realisation at depth > 0.
     bool                     m_seed_resolve        = false;
+    // WindowReSolveRequested(): reset at TakeTurn entry; `live` = this pass plays a duel side's REAL state (t_real).
+    bool                     m_window_resolve      = false;
+    bool                     m_window_resolve_live = false;
     const std::map<std::string, int>* m_touch_index = nullptr;  // execution-trace card index (non-owning)
     std::vector<std::string> m_kept_opening_hand;
     // Mulligan reproducibility (see the public accessors above).
