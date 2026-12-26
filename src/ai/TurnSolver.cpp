@@ -42,6 +42,7 @@
 #include "../core/Companion.h"
 #include "../core/RevelationPackages.h"   // Blood Sun step 6: the Diabolic Revelation package axis
 #include "../core/Trace.h"
+#include "RepeatAbortMemory.h"       // MTG_REPEAT_ABORT_SKIP's per-turn abort memory (unit-tested on its own)
 #include "RolloutGameCacheStore.h"   // rgc::E and its widen-on-store rule (unit-tested on its own)
 #include "CastOrderPin.h"            // a provider order trial pins its forced order (the haste apply domain yields)
 #include <algorithm>
@@ -134254,6 +134255,7 @@ static void GameLineCacheClear();        // MTG_GAME_LINE_CACHE's per-game map (
 static void IdHintGameClear();           // MTG_ID_HINT_GAME's previous-decision hint map (defined with it, below)
 static void InWinCacheClear();           // MTG_INWIN_CACHE's per-game map (defined with it, below)
 static void RolloutSuffixProbeClear();   // MTG_ROLLOUT_SUFFIX_PROBE (diagnostic)
+static void RepeatAbortClear();          // MTG_REPEAT_ABORT_SKIP's per-turn abort memory (defined with it, below)
 static void EtChainClearPerGame();       // Extra Turns' verified chain trial state (defined with it, below)
 // DIAGNOSTIC ONLY (MTG_AA_ROUTE_APPLY_CLEARBP; AlchemistComboRouteApply): drop the breakpoint-continuation
 // caches -- the plan cache BpEnumEntryFor serves from and the canon-front memo -- exactly as their own
@@ -134334,6 +134336,7 @@ void TurnSolver::ClearPerGameCaches(bool reset_work_stats)
     ManaCacheClearPerGame();
     treereuse::ClearGame();   // MTG_TREE_REUSE_PROBE (diagnostic; empty when off)
     GameLineCacheClear();     // MTG_GAME_LINE_CACHE (empty when off)
+    RepeatAbortClear();       // MTG_REPEAT_ABORT_SKIP: a game never sees another game's aborts (pooled arms share seeds)
     if (reset_work_stats)
     {
         tier1::BeginGame();   // the tier-1 ledger's per-game peak restarts here (core/Tier1Ledger.h)
@@ -151111,6 +151114,52 @@ namespace
     static const bool s_id_anytime = EnvOn("MTG_ID_ANYTIME", true);
 }
 
+// REPEAT-ABORT SKIP (MTG_REPEAT_ABORT_SKIP, DEFAULT OFF; see ai/RepeatAbortMemory.h for the rule and why it only
+// re-prices work). The memory is WRITTEN whether or not the lever is on (a side store nothing else reads), so
+// MTG_REPEAT_ABORT_TRACE=1 shows on a control run which passes the lever would skip; only Skip() reads the flag.
+// Inert at an unlimited budget by construction: no ceiling can trip there (EffectiveLimit() saturates the
+// proportional ceiling, the priced ceiling is armed only at a finite root), so nothing is ever noted, and Skip()
+// refuses a null or unlimited budget besides.
+namespace repeatabort
+{
+static thread_local Memory t_mem;
+inline bool LeverOn()
+{
+    static const bool s_env = EnvOn("MTG_REPEAT_ABORT_SKIP");   // DEFAULT OFF (USER-owned lossy re-price)
+    return heurarm::Flag(heurarm::REPEAT_ABORT_SKIP, s_env);
+}
+inline bool TraceOn() { static const bool v = EnvOn("MTG_REPEAT_ABORT_TRACE"); return v; }   // print-only
+inline Key KeyOf(const GameState& s, bool pre)
+{ return Key{ static_cast<std::uint64_t>(s.game_seed), s.TurnSeq(), pre }; }
+// FullSearchLine's own ladder at the executor's hybrid root: the real decision budget, no enclosing search, not a
+// mulligan trial game. `mode` = the deviation-sequence pass the ladder runs under.
+inline bool FsRoot(const SearchBudget* budget)
+{
+    return budget != nullptr && budget == g_decision_budget && g_fsline_nest == 0 && g_rollout_nest == 0
+        && g_cs_solver_nest == 0 && p16::t_hyb_nest == 1 && turncensus::t_probe == 0;
+}
+inline int FsMode() { return g_devseq_suppress > 0 ? 1 : (g_devseq_two_pass > 0 ? 2 : 0); }
+inline void Note(const GameState& s, bool pre, int root, int mode, int pass)
+{
+    t_mem.Note(KeyOf(s, pre), root, mode, pass);
+    if (TraceOn())
+    { std::fprintf(stderr, "[repeat-abort] note j=%s s=%llu T%d seq=%d pre=%d root=%d mode=%d pass=%d\n",
+                   heurarm::t_job_name ? heurarm::t_job_name : "-",
+                   static_cast<unsigned long long>(s.game_seed), s.turn_number, s.TurnSeq(), pre ? 1 : 0, root, mode, pass); }
+}
+inline bool Skip(const GameState& s, bool pre, int root, int mode, int pass, bool root_ok, const SearchBudget* budget)
+{
+    const Key k = KeyOf(s, pre);
+    const bool would = Skip(t_mem, k, root, mode, pass, /*lever_on=*/true, root_ok, budget);
+    if (would && TraceOn())
+    { std::fprintf(stderr, "[repeat-abort] %s j=%s s=%llu T%d seq=%d pre=%d root=%d mode=%d pass=%d\n", LeverOn() ? "skip" : "would-skip",
+                   heurarm::t_job_name ? heurarm::t_job_name : "-",
+                   static_cast<unsigned long long>(s.game_seed), s.turn_number, s.TurnSeq(), pre ? 1 : 0, root, mode, pass); }
+    return would && LeverOn();
+}
+}
+static void RepeatAbortClear() { repeatabort::t_mem.Clear(); }
+
 // ORDER ORACLE (MTG_ORDER_ORACLE; diagnostic, see g_oo_vals): wraps one ladder pass. Begin snapshots the TT and the
 // budget and makes the pass RECORD its per-node plan values; End replays the completed pass from the snapshots on
 // fresh memos -- as recorded (mode 0: must reproduce it exactly), best-first by the recording (mode 2, the oracle),
@@ -152756,6 +152805,10 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
         {
             if (k == 1 && kn.b1 && !unl && !kn.verify)
             {
+                if (repeatabort::Skip(state, true, repeatabort::kFullSearch, repeatabort::FsMode(), 1,
+                                      repeatabort::FsRoot(budget), budget))   // MTG_REPEAT_ABORT_SKIP (see the ladder below)
+                { p16::Rec('S', 1, 0, 0, 1, prev_line.win_turn, repeatabort::FsMode());
+                  line = prev_line; committed_depth = prev_committed; p18_done = true; break; }
                 const long long r0 = budget->Used();
                 const long long leaf0 = p16::t_leaf_units;
                 // The heuristic ladder's OVERRUN guard for its pass 1, armed exactly as the ladder below arms it.
@@ -152774,6 +152827,8 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
                     p16::Rec('H', 1, c1, p16::t_leaf_units - leaf0, rescued ? 2 : 1, p1.win_turn, g_devseq_suppress > 0 ? 1 : (g_devseq_two_pass > 0 ? 2 : 0));
                     if (rescued) { line = p1; committed_depth = 1; escstats::t_esc_rescued_main = true; }
                     else         { line = prev_line; committed_depth = prev_committed; }
+                    if (!rescued && repeatabort::FsRoot(budget))   // MTG_REPEAT_ABORT_SKIP's memory (a side store)
+                    { repeatabort::Note(state, true, repeatabort::kFullSearch, repeatabort::FsMode(), 1); }
                     p18_done = true; break;
                 }
                 p16::Rec('H', 1, c1, p16::t_leaf_units - leaf0, 0, p1.win_turn, g_devseq_suppress > 0 ? 1 : (g_devseq_two_pass > 0 ? 2 : 0));
@@ -152802,6 +152857,10 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
             }
             if (k == 2 && kn.b2 && p18_force2 && !unl && !kn.verify)
             {
+                if (repeatabort::Skip(state, true, repeatabort::kFullSearch, repeatabort::FsMode(), 2,
+                                      repeatabort::FsRoot(budget), budget))   // MTG_REPEAT_ABORT_SKIP
+                { p16::Rec('S', 2, 0, 0, 1, prev_line.win_turn, repeatabort::FsMode());
+                  line = prev_line; committed_depth = prev_committed; p18_done = true; break; }
                 const long long r0 = budget->Used();
                 const long long leaf0 = p16::t_leaf_units;
                 if (s_overrun_prop)
@@ -152818,6 +152877,8 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
                     p16::Rec('H', 2, c2, p16::t_leaf_units - leaf0, rescued ? 2 : 1, p2.win_turn, g_devseq_suppress > 0 ? 1 : (g_devseq_two_pass > 0 ? 2 : 0));
                     if (rescued) { line = p2; committed_depth = 2; escstats::t_esc_rescued_main = true; }
                     else { line = prev_line; committed_depth = prev_committed; }
+                    if (!rescued && repeatabort::FsRoot(budget))   // MTG_REPEAT_ABORT_SKIP's memory (a side store)
+                    { repeatabort::Note(state, true, repeatabort::kFullSearch, repeatabort::FsMode(), 2); }
                     p18_done = true; break;
                 }
                 p16::Rec('H', 2, c2, p16::t_leaf_units - leaf0, 0, p2.win_turn, g_devseq_suppress > 0 ? 1 : (g_devseq_two_pass > 0 ? 2 : 0));
@@ -152851,6 +152912,10 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
             if (k == 3 && kn.b3 && p18_k2_complete && !unl && !kn.verify
                 && (kn.b3r <= 0.0 || p18_est[1] <= 0.0 || p18_est[2] <= kn.b3r * p18_est[1]))
             {
+                if (repeatabort::Skip(state, true, repeatabort::kFullSearch, repeatabort::FsMode(), 3,
+                                      repeatabort::FsRoot(budget), budget))   // MTG_REPEAT_ABORT_SKIP
+                { p16::Rec('S', 3, 0, 0, 1, prev_line.win_turn, repeatabort::FsMode());
+                  line = prev_line; committed_depth = prev_committed; p18_done = true; break; }
                 const long long r0 = budget->Used();
                 const long long leaf0 = p16::t_leaf_units;
                 if (s_overrun_prop)
@@ -152867,6 +152932,8 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
                     p16::Rec('H', 3, c3, p16::t_leaf_units - leaf0, rescued ? 2 : 1, p3.win_turn, g_devseq_suppress > 0 ? 1 : (g_devseq_two_pass > 0 ? 2 : 0));
                     if (rescued) { line = p3; committed_depth = 3; escstats::t_esc_rescued_main = true; }
                     else { line = prev_line; committed_depth = prev_committed; }
+                    if (!rescued && repeatabort::FsRoot(budget))   // MTG_REPEAT_ABORT_SKIP's memory (a side store)
+                    { repeatabort::Note(state, true, repeatabort::kFullSearch, repeatabort::FsMode(), 3); }
                     p18_done = true; break;
                 }
                 p16::Rec('H', 3, c3, p16::t_leaf_units - leaf0, 0, p3.win_turn, g_devseq_suppress > 0 ? 1 : (g_devseq_two_pass > 0 ? 2 : 0));
@@ -153353,6 +153420,15 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
             if (fits && !PricedStartGateFits(pr_prev, pr_prev2, have_prev2)) { fits = false; }
             if (!fits) { break; }
         }
+        // MTG_REPEAT_ABORT_SKIP (DEFAULT OFF; ai/RepeatAbortMemory.h): an earlier decision of this turn aborted this
+        // pass (or a shallower one) at a ceiling with no rescue, so it is not started: commit what is held, exactly
+        // what that abort committed. Inert at an unlimited budget (nothing is ever noted; Skip refuses it).
+        if (repeatabort::Skip(state, true, repeatabort::kFullSearch, repeatabort::FsMode(), pass_depth,
+                              repeatabort::FsRoot(budget), budget))
+        {
+            p16::Rec('S', pass_depth, 0, 0, 1, line.win_turn, repeatabort::FsMode());
+            break;
+        }
 
         // _pgk (A/B, sparse ladder; research): GUARDED PRICED SKIP. After a REAL rollout pass 1 that spent >= pts of its
         // cost on rollouts (its per-leaf rollout price q is then measured, cache hits included), pass k (2 <= k < depth)
@@ -153552,6 +153628,8 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
                        rescued ? 2 : 1, attempt.win_turn, g_devseq_suppress > 0 ? 1 : (g_devseq_two_pass > 0 ? 2 : 0)); }
             if (rescued) { line = attempt;    committed_depth = pass_depth; escstats::t_esc_rescued_main = true; }
             else         { line = prev_line;  committed_depth = prev_committed; }
+            if (!rescued && repeatabort::FsRoot(budget))   // MTG_REPEAT_ABORT_SKIP's memory (a side store)
+            { repeatabort::Note(state, true, repeatabort::kFullSearch, repeatabort::FsMode(), pass_depth); }
             if (p18_K > 0) { p16::Rec('X', pass_depth, 0, 0, rescued ? 2 : 1, line.win_turn, 0); }   // sampled gate: nothing below to roll back to
             break;
         }
@@ -157842,6 +157920,14 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 break;
             }
         }
+        // MTG_REPEAT_ABORT_SKIP (DEFAULT OFF; ai/RepeatAbortMemory.h): an earlier decision root of this turn and
+        // phase aborted this pass (or a shallower one) at a ceiling with no rescue, so it is not started: the last
+        // completed pass commits, exactly as that abort committed. Pass 0 is never armed, so never skipped. Inert at
+        // an unlimited budget (no ceiling trips there, so nothing is noted; Skip refuses it besides).
+        if (gate && sub_depth > 0
+            && repeatabort::Skip(state, is_pre_combat, repeatabort::kLookahead, 0, sub_depth,
+                                 decision_root && turncensus::t_probe == 0, budget))
+        { break; }
 
         long long used_before     = budget ? budget->Used() : 0;
         Plan      pass_best        = cands[0];
@@ -159842,6 +159928,8 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 m2yield::RecordCommit(sub_depth);
                 committed_esc_pool  = std::move(esc_pool);
             }
+            if (!rescued && decision_root && turncensus::t_probe == 0)   // MTG_REPEAT_ABORT_SKIP's memory (a side store)
+            { repeatabort::Note(state, is_pre_combat, repeatabort::kLookahead, 0, sub_depth); }
             pass_aborted = true;   // skips the waves; the abort below ends the ladder
         }
         if (void_cut && !pass_aborted) { ++g_fs_trunc_events; pass_aborted = true; }   // a VOID game (see above)
