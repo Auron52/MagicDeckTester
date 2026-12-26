@@ -5,6 +5,7 @@
 #include "../ai/BoardIdentity.h"
 #include "../ai/Combat.h"
 #include "../ai/ManaPayment.h"
+#include "../ai/NcK.h"   // EE fix F4 diagnostic (MTG_DUEL_LA_TRACE reads nck::t_filter)
 #include "../ai/DecisionProvider.h"
 #include "../core/ControlInject.h"
 #include "../core/DuelResponseHooks.h"
@@ -17,6 +18,7 @@
 #include "../cards/RevealedHands.h"
 #include <algorithm>
 #include <climits>
+#include <cstdlib>
 #include <functional>
 #include <cstdio>
 #include <optional>
@@ -3005,6 +3007,46 @@ SacChoice SearchAnnihilator(const GameState& s, const std::vector<int>& atk_idx,
     return out;
 }
 
+// MTG_DUEL_LA_TRACE (DIAGNOSTIC, default off, print-only; EE fix F4): narrates every notional opponent turn of the
+// lookahead ("[la-trace]": the forecast turn it reads, burn, attackers, the always-sweep, the combat, life totals and
+// both boards). Narrowed by MTG_DUEL_LA_TRACE_K=<k> (only joint sample k's searches; DuelRunner's InstallNcKSample sets
+// t_la_trace_k) and MTG_DUEL_LA_TRACE_CAND=<substring> (only an NC-K candidate scoring whose root key contains it).
+// Nothing here changes a decision.
+thread_local int t_la_trace_k = -1;
+namespace
+{
+bool LaTraceOn()
+{
+    static const bool on = EnvOn("MTG_DUEL_LA_TRACE");
+    if (!on) { return false; }
+    static const int want_k = [] { const char* e = std::getenv("MTG_DUEL_LA_TRACE_K"); return e ? std::atoi(e) : -1; }();
+    static const std::string cand = [] { const char* e = std::getenv("MTG_DUEL_LA_TRACE_CAND"); return std::string(e ? e : ""); }();
+    if (want_k >= 0 && t_la_trace_k != want_k) { return false; }
+    if (!cand.empty())
+    {
+        if (!nck::t_filter.active || nck::t_filter.keys.empty()) { return false; }
+        if (nck::t_filter.keys[0].find(cand) == std::string::npos) { return false; }
+    }
+    return true;
+}
+std::string LaBoard(const GameState& s, int ctrl)
+{
+    std::string out;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != ctrl || p.card.IsLand()) { continue; }
+        const bool wave = p.card.m_name.str().rfind("Parallax Wave", 0) == 0;
+        const bool cr = CreatureNow(p);
+        if (!cr && !wave && ctrl == 1) { continue; }
+        out += " " + p.card.m_name.str();
+        if (cr) { out += "(" + std::to_string(CombatPowerOf(p, s)) + ")"; }
+        if (wave) { out += "[fc=" + std::to_string(p.fade_counters) + "]"; }
+        if (p.tapped) { out += "{T}"; }
+    }
+    return out;
+}
+}   // namespace
+
 namespace
 {
 // The forecast's permanent of projection number `num` in view `v`, or null.
@@ -3089,7 +3131,19 @@ bool LookaheadOpponentCombat(GameState& s)
             if (hold::HeldWindows(s) != 0) { ++t_lookahead.hold_answer_turns; }
         }
     }
+    const bool la_tr = LaTraceOn();
+    if (la_tr)
+    {
+        std::fprintf(stderr, "[la-trace] k=%d T%d enter us=%d them=%d | ours:%s | theirs:%s\n", t_la_trace_k,
+                     s.turn_number, s.players[0].life, s.players[1].life, LaBoard(s, 0).c_str(), LaBoard(s, 1).c_str());
+    }
     const bool alive = LookaheadOpponentCombatImpl(s);
+    if (la_tr)
+    {
+        std::fprintf(stderr, "[la-trace] k=%d T%d exit alive=%d us=%d them=%d | ours:%s | theirs:%s\n", t_la_trace_k,
+                     s.turn_number, alive ? 1 : 0, s.players[0].life, s.players[1].life, LaBoard(s, 0).c_str(),
+                     LaBoard(s, 1).c_str());
+    }
     if (!alive) { ++t_lookahead.kills; }
     if (s_census) { hold::CensusAdd(snap, t_lookahead); }
     return alive;
@@ -3182,6 +3236,24 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
     }
     // Its untap step.
     for (Permanent& p : s.battlefield) { if (p.controller_index == 1) { p.tapped = false; } }
+    const bool la_tr = LaTraceOn();   // MTG_DUEL_LA_TRACE (diagnostic, print-only)
+    if (la_tr)
+    {
+        std::string an;
+        if (ft != nullptr && ft->had_combat)
+        {
+            for (const int n : ft->attackers)
+            {
+                const Permanent* q = InView(ft->combat, n);
+                an += " " + (q ? q->card.m_name.str() : std::to_string(n));
+            }
+        }
+        std::string en;
+        if (ft != nullptr) { for (const PubPerm& pp : ft->end.perms) { if (!pp.perm.card.IsLand()) { en += " " + pp.perm.card.m_name.str(); } } }
+        std::fprintf(stderr, "[la-trace]   fc_k=%d ft=%d burn=%d combat=%d atk=[%s ] end=[%s ]\n",
+                     cfg.forecast ? s.turn_number - cfg.forecast->base_turn + 1 : -99, ft ? 1 : 0, ft ? ft->burn : 0, (ft && ft->had_combat) ? 1 : 0,
+                     an.c_str(), en.c_str());
+    }
     // W3-HOLD H2/H3 (DuelHold.h): OUR REACTIONS to this turn. The walk consumes the crossing's pin; with no pin and no fan
     // probe it is inactive (the playout policy: every point passes), and with every point a pass nothing below differs.
     // Every forecast event's counter digit is decided first, in cast order (the plan for the turn is one pin; the mana a
@@ -3223,7 +3295,17 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
     // they stay in lockstep.
     if (s.m_provider != nullptr && s.m_provider->DuelAlwaysSweepsCreatures()
         && OpponentHasWaveTargetCreature(s, s.active_player_index))
-    { (void)PerformWaveOpalSweep(s, "the opponent's turn, before its attack"); }
+    {
+        const int cyc = PerformWaveOpalSweep(s, "the opponent's turn, before its attack");
+        if (la_tr)
+        { std::fprintf(stderr, "[la-trace]   sweep cycles=%d theirs:%s ours:%s\n", cyc, LaBoard(s, 1).c_str(), LaBoard(s, 0).c_str()); }
+    }
+    else if (la_tr)
+    {
+        std::fprintf(stderr, "[la-trace]   no sweep (always=%d target=%d) theirs:%s\n",
+                     (s.m_provider != nullptr && s.m_provider->DuelAlwaysSweepsCreatures()) ? 1 : 0,
+                     OpponentHasWaveTargetCreature(s, s.active_player_index) ? 1 : 0, LaBoard(s, 1).c_str());
+    }
     bool any_attacker = false;
     for (const Permanent& p : s.battlefield)
     {
@@ -3381,6 +3463,13 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
         }
         std::vector<int> died;
         for (int n : my_creatures) { if (FindBf(t, kProjBase + kMirror + n) < 0) { died.push_back(n); } }
+        if (la_tr)
+        {
+            std::string dn;
+            for (const int n : died) { const int bi = FindBf(s, n); dn += " " + (bi >= 0 ? s.battlefield[static_cast<std::size_t>(bi)].card.m_name.str() : std::to_string(n)); }
+            std::fprintf(stderr, "[la-trace]   combat atk=%zu wave_left=%d us=%d them=%d died=[%s ]\n", atk.size(), wave_left,
+                         s.players[0].life, s.players[1].life, dn.c_str());
+        }
         if (!died.empty()) { ctrlinject::ApplyOwnerOp(s, ctrlinject::OwnerOp::Destroy, died); }
         if (s.players[0].HasLost()) { return false; }
     }

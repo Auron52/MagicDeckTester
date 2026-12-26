@@ -60,6 +60,8 @@
 
 namespace duel
 {
+// MTG_DUEL_LA_TRACE (DuelChannel.cpp, diagnostic only): the joint sample whose searches run on this thread.
+extern thread_local int t_la_trace_k;
 namespace
 {
 // Is card `number` in the shared exile of `s`? (WP6: a Wave response's target that was sacrificed -- a Phantasmal Image
@@ -4148,6 +4150,7 @@ static void InstallNcKSample(void* ctx, int k)
     // made under another sample's forecast (or another sample's library) may be read under this one.
     TurnSolver::ClearPerGameCaches();
     t_lookahead.forecast = f;
+    t_la_trace_k = k;   // MTG_DUEL_LA_TRACE's sample filter (DuelChannel.cpp; diagnostic only)
 }
 
 // A forecast scratch thread's preparation: Y's thread settings, and the goldfish setup's thread-local side effects
