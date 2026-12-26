@@ -383,7 +383,22 @@ struct BlockPrune
     // scores an exile set as free when, after paying it, some Wave still holds at least this many counters (its
     // enablers + itself: the loop stays possible); otherwise as before (the counter is gone, the attacker returns).
     int wave_loop_need = 0;
+    // set6 row D item 2 (MTG_DUEL_LEAF_BURN, DEFAULT OFF): each side's public burn reach per card (BurnPerCard of its
+    // decklist, hundredths of a damage point). atk = the ATTACKING side (player 0 of the declaration's state), def =
+    // the defender. SearchBlocks hands them to DefenderLeaf through t_leaf_burn while the lever is on.
+    int atk_burn = 0;
+    int def_burn = 0;
 };
+// set6 row D item 2: a deck's expected FACE burn per card drawn, in hundredths of a damage point: the summed damage of
+// its instants and sorceries that can deal damage to a player (direct damage aimed at any target / a player / the
+// paired Searing Blaze form, Fireblast's 4) over the decklist's size. Open decklist = public information.
+int BurnPerCard(const std::vector<Card>& mainboard);
+// While set (SearchBlocks, MTG_DUEL_LEAF_BURN on), DefenderLeaf's race adds each side's burn: its hand count times its
+// per-card reach now, and the per-card reach again for every turn's draw. {attacker, defender} of the leaf's state, in
+// hundredths. nullptr everywhere else: DefenderLeaf unchanged.
+struct LeafBurn { int atk = 0; int def = 0; };
+inline thread_local const LeafBurn* t_leaf_burn = nullptr;
+bool LeafBurnOn();
 // WP9b: the counters a Wave of player 0 in `s` needs for the Opalescence loop (WaveSelfTargetEnablers + 1; the least
 // over its Waves), or 0 when no loop is possible (no sweep rule, no Opalescence, no Wave that can target itself).
 // MTG_DUEL_WAVE_LOOP_REFUND=0 turns the refund off (returns 0).

@@ -1827,21 +1827,44 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
 
 namespace
 {
-struct RaceAtk { int pow; bool fly; int from = 1; bool tgt = false; };   // from: the first attacker turn it is there
+// from: the first attacker turn it is there. unblk: no creature of the other side can block it (landwalk, "can't be
+// blocked", protection from creatures; set6 row D item 3) -- never blocked in the race.
+struct RaceAtk { int pow; bool fly; int from = 1; bool tgt = false; bool unblk = false; };
 struct RaceBlk { int tough; bool reach; };
+
+bool LeafMultiBlockOn()
+{
+    static const bool env = EnvOn("MTG_DUEL_LEAF_MULTIBLOCK", true);
+    return heurarm::Flag(heurarm::DUEL_LEAF_MULTIBLOCK, env);
+}
 
 // Turns for `atks` to take `life` to 0 when the defender, every turn, puts one of `blks` in front of the biggest
 // attacker it can legally block (a flier only by a flier / reach). A blocker that survives that attacker (toughness >
 // power) stays for the next turn; one that does not is used up (a chump). Untapping is assumed on both sides. This is
 // a LEAF estimate only: it prices a creature kept on the board as a future chump, which a plain power race does not.
 // An attacker takes part from turn `from` on (1 = now; a later turn = a Wave's exile that returns, WP14a).
-int ChumpAwareTurns(long long life, std::vector<RaceAtk> atks, std::vector<RaceBlk> blks)
+// set6 row D (duel-combat): MULTI-BLOCK (MTG_DUEL_LEAF_MULTIBLOCK, DEFAULT ON) -- every turn EACH blocker may block one
+// attacker (the biggest attackers first; a survivor stays, a chump is used up), not one blocker per turn: one chump a
+// turn priced a board of chump blockers as a single one. BURN (t_leaf_burn, hundredths): `burn_now` is dealt before the
+// first attack (the attacker's cards in hand, cast after this combat or on its next turn), `burn_turn` once more on
+// every turn (its draw). Life and damage are then counted in hundredths; with both zero the result is the old one.
+int ChumpAwareTurns(long long life, std::vector<RaceAtk> atks, std::vector<RaceBlk> blks, long long burn_now = 0,
+                    long long burn_turn = 0)
 {
     constexpr int kInf = 1000;
     if (life <= 0) { return 0; }
     long long total = 0;
     for (const RaceAtk& a : atks) { total += a.pow; }
-    if (total <= 0) { return kInf; }
+    if (burn_now > 0 || burn_turn > 0)
+    {
+        life = life * 100 - burn_now;
+        if (life <= 0) { return 0; }
+        for (RaceAtk& a : atks) { a.pow *= 100; }
+        total *= 100;
+        if (total + burn_turn <= 0) { return kInf; }
+    }
+    else if (total <= 0) { return kInf; }
+    const bool multi = LeafMultiBlockOn();
     std::sort(atks.begin(), atks.end(), [](const RaceAtk& x, const RaceAtk& y) { return x.pow > y.pow; });
     bool late = false;
     for (const RaceAtk& a : atks) { late = late || a.from > 1; }
@@ -1853,26 +1876,40 @@ int ChumpAwareTurns(long long life, std::vector<RaceAtk> atks, std::vector<RaceB
             dmg = 0;
             for (const RaceAtk& a : atks) { if (a.from <= t) { dmg += a.pow; } }
         }
+        dmg += burn_turn;
+        std::vector<char> used(blks.size(), 0);   // blocked this turn already (multi-block)
+        std::vector<int> spent;                    // chumps of this turn, removed after it
         for (const RaceAtk& a : atks)
         {
             if (a.from > t) { continue; }
-            // The smallest blocker that survives it, else the smallest one that can block it at all (used up).
+            if (multi && a.unblk) { continue; }
+            // The smallest blocker that survives it, else the smallest one that can block it at all (used up). A
+            // creature's power and toughness are compared in the same units (both scaled when burn is on).
             int pick = -1;
             bool survives = false;
             for (int b = 0; b < static_cast<int>(blks.size()); ++b)
             {
+                if (used[static_cast<std::size_t>(b)]) { continue; }
                 const RaceBlk& k = blks[static_cast<std::size_t>(b)];
                 if (a.fly && !k.reach) { continue; }
-                const bool sv = k.tough > a.pow;
+                const long long kt = (burn_now > 0 || burn_turn > 0) ? 100LL * k.tough : k.tough;
+                const bool sv = kt > a.pow;
                 if (pick < 0 || (sv && !survives)
                     || (sv == survives && k.tough < blks[static_cast<std::size_t>(pick)].tough))
                 { pick = b; survives = sv; }
             }
             if (pick < 0) { continue; }
             dmg -= a.pow;
-            if (!survives) { blks.erase(blks.begin() + pick); }
-            break;   // one block per turn
+            if (!multi)
+            {
+                if (!survives) { blks.erase(blks.begin() + pick); }
+                break;   // one block per turn (MTG_DUEL_LEAF_MULTIBLOCK=0)
+            }
+            used[static_cast<std::size_t>(pick)] = 1;
+            if (!survives) { spent.push_back(pick); }
         }
+        std::sort(spent.begin(), spent.end(), std::greater<int>());
+        for (int b : spent) { blks.erase(blks.begin() + b); }
         life -= dmg;
         if (life <= 0) { return t; }
     }
@@ -1896,6 +1933,7 @@ LeafScore DefenderLeaf(const GameState& s, const DecisionProvider* defender_prov
     const Player& me  = s.players[static_cast<std::size_t>(def)];
     const Player& opp = s.players[static_cast<std::size_t>(att)];
     if (me.HasLost()) { return r; }
+    const bool multi_leaf = LeafMultiBlockOn();
     long long my_mat = 0, opp_mat = 0;
     std::vector<RaceAtk> my_atk, opp_atk;
     std::vector<RaceBlk> my_blk, opp_blk;
@@ -1920,7 +1958,19 @@ LeafScore DefenderLeaf(const GameState& s, const DecisionProvider* defender_prov
         // board and as a blocker in the race (t_leaf_heal off: the remaining toughness, the exp4 model).
         const int tg = std::max(0, t_leaf_heal ? lt : lt - p.damage);
         const bool fly = ctrlblock::HasFlying(p, s);
-        const RaceAtk a{ pw, fly, 1, WaveTargetable(p, s) };
+        RaceAtk a{ pw, fly, 1, WaveTargetable(p, s) };
+        if (pw > 0 && multi_leaf)
+        {
+            // set6 row D item 3: no creature of the other side can block it (islandwalk against an Island, "can't
+            // be blocked", ...): the race never blocks it.
+            bool blockable = false;
+            for (const Permanent& q : s.battlefield)
+            {
+                if (q.controller_index == p.controller_index || !CreatureNow(q)) { continue; }
+                if (ctrlblock::CanBlock(s, q, p)) { blockable = true; break; }
+            }
+            a.unblk = !blockable;
+        }
         const RaceBlk b{ tg, fly || ctrlblock::HasReach(p, s) };
         if (p.controller_index == def) { my_mat += pw + tg; if (pw > 0) { my_atk.push_back(a); } my_blk.push_back(b); }
         else                           { opp_mat += pw + tg; if (pw > 0) { opp_atk.push_back(a); } opp_blk.push_back(b); }
@@ -1929,8 +1979,18 @@ LeafScore DefenderLeaf(const GameState& s, const DecisionProvider* defender_prov
     auto score = [&](const std::vector<RaceAtk>& oatk, const std::vector<RaceBlk>& oblk, long long omat)
     {
         LeafScore q;
-        const int t_me  = ChumpAwareTurns(opp.life, my_atk, oblk);   // I attack next
-        const int t_opp = ChumpAwareTurns(me.life, oatk, my_blk);
+        // BURN (t_leaf_burn, MTG_DUEL_LEAF_BURN): the attacker can still cast its hand this turn (after combat) and
+        // draws before its next attack; I cast mine on my next turn, before I attack. Hand COUNTS only (public).
+        long long b_me_now = 0, b_me_turn = 0, b_opp_now = 0, b_opp_turn = 0;
+        if (t_leaf_burn != nullptr)
+        {
+            b_opp_now  = static_cast<long long>(t_leaf_burn->atk) * static_cast<long long>(opp.hand.size());
+            b_opp_turn = t_leaf_burn->atk;
+            b_me_now   = static_cast<long long>(t_leaf_burn->def) * static_cast<long long>(me.hand.size());
+            b_me_turn  = t_leaf_burn->def;   // turn 1's draw included (ChumpAwareTurns adds it every turn)
+        }
+        const int t_me  = ChumpAwareTurns(opp.life, my_atk, oblk, b_me_now, b_me_turn);   // I attack next
+        const int t_opp = ChumpAwareTurns(me.life, oatk, my_blk, b_opp_now, b_opp_turn);
         const bool win = t_me < kInf && t_me <= t_opp;
         q.tier     = win ? 2 : 1;
         q.clock    = win ? -t_me : t_opp;
@@ -2028,6 +2088,30 @@ TrickList TricksOf(const std::vector<Card>& mainboard)
     return out;
 }
 
+int BurnPerCard(const std::vector<Card>& mainboard)
+{
+    if (mainboard.empty()) { return 0; }
+    long long sum = 0;
+    for (const Card& c : mainboard)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr || d->tmpl != CardTemplate::DirectDamage) { continue; }
+        if (!d->card.IsInstant() && !d->card.IsSorcery()) { continue; }
+        const CardParams& p = d->params;
+        if (p.targeting != Targeting::Any && p.targeting != Targeting::Player && p.targeting != Targeting::Multi)
+        { continue; }
+        if (p.damage_divided || d->card.m_mana_cost.has_x) { continue; }   // not a fixed face amount
+        sum += std::max(p.damage, p.landfall_damage);
+    }
+    return static_cast<int>(sum * 100 / static_cast<long long>(mainboard.size()));
+}
+
+bool LeafBurnOn()
+{
+    static const bool env = EnvOn("MTG_DUEL_LEAF_BURN");   // DEFAULT OFF (a valuation: the USER's call)
+    return heurarm::Flag(heurarm::DUEL_LEAF_BURN, env);
+}
+
 bool TrickPossible(const TrickList& tricks, int untapped_lands)
 {
     for (const TrickCard& t : tricks) { if (t.alt || t.mv <= untapped_lands) { return true; } }
@@ -2113,6 +2197,11 @@ ctrlblock::Plan SearchBlocks(const GameState& s, const std::vector<int>& atk_idx
     }
     int best = -1;
     LeafScore best_score;
+    // set6 row D item 2 (MTG_DUEL_LEAF_BURN): both sides' public burn reach in the race leaf, for this search only.
+    const LeafBurn burn{ prune ? prune->atk_burn : 0, prune ? prune->def_burn : 0 };
+    const LeafBurn* const saved_burn = t_leaf_burn;
+    if (prune != nullptr && (burn.atk > 0 || burn.def > 0) && LeafBurnOn()) { t_leaf_burn = &burn; }
+    struct RestoreBurn { const LeafBurn* v; ~RestoreBurn() { t_leaf_burn = v; } } restore_burn{ saved_burn };
     {
         RevealLogPause pause;   // the probes' reveals and choosers are not the real game's
         for (int i = 0; i < static_cast<int>(cands.size()); ++i)

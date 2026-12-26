@@ -25278,6 +25278,24 @@ inline std::vector<FixedBurnPin> FixedBurnCandidates(const GameState& s, int cas
             for (const auto& w : walkers)
             { if (w.second == c.second) { out.push_back({w.first, c.first, c.second}); } }
         }
+        // set6 row D item 4 (duel-combat; SOUND DOMINANCE, under the deck's own-target prune): the caster-side pairs
+        // ({you or your walker, your creature}) exist for ONE line -- Searing Blaze's prowess cast when the opponent
+        // controls no creature (CEN__EE__MBurn__00 r4). With an opposing creature on the battlefield, the opposing pair
+        // casts the same spell (the same cast triggers: prowess, spectacle-free, Incinerator's noncombat-damage-to-an-
+        // opponent trigger fires only on it) and moves the damage from our face and our creature to theirs, so every
+        // caster-side pair is dominated (CEN__Stompy__MBurn__01 r3: a "win T4" tie executed Blaze at Burn itself and its
+        // own Incinerator with Stompy's Priest and Archdruid on the board). Human / unpruned menus keep every pair.
+        if (!all_legal && !HumanPlayActive() && !DecisionUnpruned(UnprunedGate::FixedBurnTarget)
+            && ResolveProvider(s).PrunesOwnFixedBurnTargets())
+        {
+            bool opposing = false;
+            for (const FixedBurnPin& pin : out) { if (pin.paired_controller != caster) { opposing = true; break; } }
+            if (opposing)
+            {
+                out.erase(std::remove_if(out.begin(), out.end(), [&](const FixedBurnPin& pin)
+                { return pin.paired_controller == caster; }), out.end());
+            }
+        }
     }
     else if (FixedBurnCreatureOnly(d))
     {
