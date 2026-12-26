@@ -1337,7 +1337,14 @@ void GameEngine::MainPhase(GameState& state, bool is_pre_combat)
     // exhaustive for the phase; it cannot spin on a draw-free pass.
     const int draw_reentries = nc_redraw
         ? static_cast<int>(state.ActivePlayer().library.size()) + 1 : 1;
-    for (int pass = 0; may_draw_spells && pass < draw_reentries; ++pass)
+    // THE SEED RE-SOLVE (E7, W1-1 2026-12-25; AIEngine::SeedReSolveRequested): a pass that realised an uncommitted
+    // searched cycle seed at depth > 0 stopped after it and asks for a re-solve on the post-cycle board. Each such pass
+    // cycled a card (a draw, a typecycle's library search or a Cyclone walk -- the library shrinks), so this bound is
+    // exhaustive for the phase. Every other pass keeps the one extra pass above.
+    const int seed_reentries = static_cast<int>(state.ActivePlayer().library.size()) + 1;
+    for (int pass = 0;
+         may_draw_spells && (pass < draw_reentries || (m_ai.SeedReSolveRequested() && pass < seed_reentries));
+         ++pass)
     {
         if (nc_redraw && OpponentHasLost(state)) { break; }
         nc_unknown_draws = 0;

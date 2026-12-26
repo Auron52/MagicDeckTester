@@ -240,6 +240,10 @@ public:
     void SetExternalChooser(ExternalChooser chooser) { m_external_chooser = std::move(chooser); }
     // A human (the claude-play / viewer chooser) is choosing this side's main-phase plans right now (not a rollout).
     bool HumanChoosesMains() const { return m_external_chooser != nullptr && !m_in_rollout; }
+    // THE SEED RE-SOLVE (E7, W1-1 2026-12-25): the last TakeTurn realised a searched cycle seed on the UNCOMMITTED path
+    // at depth > 0 and stopped after it, so the main phase must be re-solved on the post-cycle board (GameEngine's
+    // draw re-entry loop reads this to grant one more pass per such cycle). See the end of TakeTurn.
+    bool SeedReSolveRequested() const { return m_seed_resolve; }
     // HAND-BACK sentinel (--choices-then-auto): the external chooser returns this instead of a plan
     // index to say "the scripted picks are exhausted -- the SEARCH plays from here". TakeTurn then
     // uninstalls the chooser and falls through to its ordinary autonomous path for THIS main phase
@@ -399,6 +403,8 @@ private:
     // MTG_EXEC_DROP_REPLAN: a REAL-play cast of this TakeTurn pass could not be paid and was
     // dropped (CastSpellFromHand's !paid_ok branch). Read once at the end of TakeTurn.
     bool                     m_real_drop_this_pass = false;
+    // SeedReSolveRequested(): reset at TakeTurn entry, set by the uncommitted seed's realisation at depth > 0.
+    bool                     m_seed_resolve        = false;
     const std::map<std::string, int>* m_touch_index = nullptr;  // execution-trace card index (non-owning)
     std::vector<std::string> m_kept_opening_hand;
     // Mulligan reproducibility (see the public accessors above).
