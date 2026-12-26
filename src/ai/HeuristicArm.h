@@ -1281,6 +1281,7 @@ enum Slot : int
     GREEDY_ORCHARD_FLAT_FOLD, // DEFAULT ON; collect greedy Orchard banks once, on their real post-trigger board.
     SHADES_RITUAL_WASTE_FOLD, // MTG_SHADES_RITUAL_WASTE_FOLD  Shades (sound fold, USER 2026-12-18: "Either way this fold should be on at the end."): a plan casting a Dark Ritual its own line never spends is dominated by the same plan without it (ShadesProvider::PlanListAdmit). Default ON; =0 keeps those plans. A slot so the play-change A/B pools both arms
     SHADES_DISCARD_KEEP,      // MTG_SHADES_DISCARD_KEEP  Shades (the USER's cleanup discard order, ledger Checkpoint ruling 8 + amendments): ShadesProvider::CleanupDiscardCandidates. Default ON; =0 the generic highest-MV shed. A slot so the play-change A/B pools both arms
+    PW_EXTRA_OATH_LATE,       // MTG_PW_EXTRA_OATH_LATE  Planeswalkers (USER 2026-12-26): with an Oath of Nissa on our battlefield, the plan's Oath of Nissa cast runs right AFTER its Nicol Bolas, Planeswalker activation, and that Oath is the first Bolas +3 own-target class while a copy is in hand. Default ON; =0 -> the cast-section order and the general target rule
     COUNT
 };
 
@@ -2506,6 +2507,7 @@ inline const char* Name(int slot)
         "MTG_GREEDY_ORCHARD_FLAT_FOLD",
         "MTG_SHADES_RITUAL_WASTE_FOLD",
         "MTG_SHADES_DISCARD_KEEP",
+        "MTG_PW_EXTRA_OATH_LATE",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

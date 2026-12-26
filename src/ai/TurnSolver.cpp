@@ -86891,8 +86891,21 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     // ordinary inline route still consumes only its small rider payload.
     std::optional<Action> native_cast_action;
     bool human_requested_suffix = true;
+    // A CAST THAT FOLLOWS AN ACTIVATION (DecisionProvider::CastFollowsActivation; Planeswalkers' extra Oath of Nissa after
+    // Nicol Bolas, Planeswalker's ability, USER 2026-12-26). `post_act_casts` = the top-level plan's own cast actions
+    // (pointers into plan.actions) the provider placed after the trailing activation of `post_act_anchor` (a source
+    // m_number); apply_one HOLDS such a cast when its cast section reaches it (`armed_cast_src`, set by arm_cast_action,
+    // is the action being cast) and the trailing pass releases it right after that activation (release_post_act), or at
+    // the end of the main trailing pass when the activation never ran. A section a partition truncation ended never
+    // reaches the hold (apply_one's bp_truncate return comes first), so a truncated cast stays uncast, as before. Empty
+    // for every deck whose provider defers nothing -> byte-identical.
+    const Action* armed_cast_src = nullptr;
+    std::vector<const Action*> post_act_casts;
+    std::vector<const Action*> post_act_held;
+    int post_act_anchor = 0;
     const auto arm_cast_action = [&](const Action& action)
     {
+        armed_cast_src = &action;
         cast_riders = CastRiders::Of(action);
         if (state.triad_rules_observable)
         {
@@ -87084,6 +87097,18 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         if (g_line_order_record != nullptr) { g_line_order_record->push_back(std::string(what) + " " + card); }
     };
     auto line_order_trace = [&](const char* what, const Action& a) { line_order_note(what, a.card_name.str()); };
+    // ...and the undo of the LAST note, for a cast held past its cast-section position (post_act_casts): the note is
+    // made again where the cast really happens. Touches only the data sinks (the stderr trace is diagnostic).
+    auto line_order_unnote = [&](const char* what, const std::string& card)
+    {
+        const std::string entry = std::string(what) + " " + card;
+        if (g_line_order_capture != nullptr && g_apd_depth == 1 && !g_line_order_capture->empty()
+            && g_line_order_capture->back() == entry)
+        { g_line_order_capture->pop_back(); }
+        if (g_line_order_record != nullptr && g_play_event_sink != nullptr && g_real_resolution
+            && !g_line_order_record->empty() && g_line_order_record->back() == entry)
+        { g_line_order_record->pop_back(); }
+    };
     // A STEP OF THE HUMAN'S SEQUENCE THAT DID NOT HAPPEN (USER 2026-10-22, the review of the "**" pin:
     // a failed step is reported, never silent). Into g_human_step_fail_sink (AIEngine's commit preview
     // and the validation read it: a line whose step cannot be applied where the human put it is
@@ -88639,6 +88664,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         // never hand one to a later apply_one call that arms none (the karoo-held Aura release, the
         // Aura recast, the alt-payload loop, a cascade hit).
         const CastRiders riders = cast_riders.Take();
+        const Action* const cast_src = std::exchange(armed_cast_src, nullptr);   // ...and its source action (post_act_casts)
         // Ilharg's death "may" (Action::dies_tuck, Boars I5b item 3): pinned over the WHOLE inline cast + resolution
         // (an emerge victim at the cast, a legend-rule loser at the resolution). Executor twins: CastSpellFromHand's
         // scope and the StackEntry copy EffectHandler::Resolve installs.
@@ -88681,6 +88707,15 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         // plan is not ours to make. One guard here rather than in each of the seven cast loops.
         // Never set unless MTG_EQUIP_DRAW_BP_INLINE is on -> byte-identical otherwise.
         if (bp_truncate) { return; }
+        // A CAST THAT FOLLOWS AN ACTIVATION (post_act_casts): held here, released by the trailing pass. Its line-order
+        // note (made by the cast loop just before this call) moves with it.
+        if (cast_src != nullptr && !post_act_casts.empty()
+            && std::find(post_act_casts.begin(), post_act_casts.end(), cast_src) != post_act_casts.end())
+        {
+            post_act_held.push_back(cast_src);
+            line_order_unnote("cast", name);
+            return;
+        }
         // Diagnostic only (default OFF -> byte-identical), and deliberately BEFORE the karoo hold
         // below so the trace records every cast that ENTERS apply_one, including one the hold defers.
         if (EquipRouteTraceOn() && EquipRouteInProgress() && !s_human_play)   // search frames only
@@ -94530,6 +94565,33 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     // order interleave dispatches an activation from INSIDE the ordered cast loop, so this has to
     // be assigned by then. A lambda definition executes nothing, so the realised sequence -- casts,
     // Krenko taps, trailing activations -- is exactly what it was.
+    // The release of the held casts (post_act_casts): each is cast now, through the same arm + apply_one pair the cast
+    // loops use (the Chandra nested-cast precedent below), and noted where it happens. The hold list is cleared first,
+    // so the release itself is never held again.
+    auto release_post_act = [&]()
+    {
+        if (post_act_held.empty()) { return; }
+        std::vector<const Action*> held;
+        held.swap(post_act_held);
+        post_act_casts.clear();
+        static const bool s_trace = EnvOn("MTG_PW_EXTRA_OATH_TRACE");   // diagnostic, default off: count the releases
+        for (const Action* hp : held)
+        {
+            const Action& a = *hp;
+            if (s_trace)
+            {
+                std::fprintf(stderr, "[cast-after-act] job=%s T%d real=%d %s\n",
+                             heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-", state.turn_number,
+                             g_real_resolution ? 1 : 0, a.card_name.c_str());
+            }
+            line_order_trace("cast", a);
+            arm_cast_action(a);
+            apply_one(a.card_name, false, false, a.discard_lands, a.alt_cost, a.alt_lifegain, a.tutor_target, a.chosen_x,
+                      a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color,
+                      a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life,
+                      a.evoke, a.adventure, a.kicked);
+        }
+    };
     apply_trailing_activations =
         [&](const std::vector<Action>& trailing_acts_in)
     {
@@ -95862,6 +95924,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             ApplyLoyaltyAbility(state, state.active_player_index, a.sac_source_id, a.loyalty_ability,
                                 a.enchant_target, a.tutor_target, a.ponder_keep == 1, a.chosen_x - 1, a.player_target);
             ApplyLogLoyaltyIfFired(state, log_walker, a.loyalty_ability, a.chosen_x, a.tutor_target.str());
+            // A cast the provider placed right after this activation (post_act_casts).
+            if (!post_act_held.empty() && a.sac_source_id == post_act_anchor) { release_post_act(); }
         }
         else if (a.kind == Action::Kind::GarthActivate)
         {
@@ -96194,6 +96258,33 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     PlanSoulbondDeclineScope _sbd_top(plan.soulbond_decline);   // Plan::soulbond_decline (executor twin: TakeTurn)
     land_slot_top_armed = true;   // the plan's land position counts THIS section's casts (consumed at entry)
     human_v2_armed      = human_v2;   // the whole-sequence walk, TOP-LEVEL section only (consumed at entry)
+    // CASTS THAT FOLLOW AN ACTIVATION (post_act_casts; DecisionProvider::CastFollowsActivation), decided once on the board
+    // the plan starts its cast section from. Never in human play (the person's order stands). One virtual call for every
+    // deck whose provider defers nothing.
+    post_act_casts.clear();
+    post_act_held.clear();
+    post_act_anchor = 0;
+    if (!s_human_play)
+    {
+        const DecisionProvider& pa_prov = ResolveProvider(state);
+        if (pa_prov.DefersCastsPastActivations())
+        {
+            for (const Action& act : plan.actions)
+            {
+                if (act.kind != Action::Kind::ActivateLoyalty) { continue; }
+                for (const Action& c : plan.actions)
+                {
+                    if (c.kind != Action::Kind::CastFromHand || c.sacrifice_land) { continue; }
+                    const CardDefinition* cd = c.def ? c.def : CardDatabase::Instance().LookupInterned(c.card_name);
+                    if (cd == nullptr || !pa_prov.CastFollowsActivation(state, *cd, act)) { continue; }
+                    if (post_act_anchor != 0 && post_act_anchor != act.sac_source_id) { continue; }   // one anchor
+                    post_act_anchor = act.sac_source_id;
+                    if (std::find(post_act_casts.begin(), post_act_casts.end(), &c) == post_act_casts.end())
+                    { post_act_casts.push_back(&c); }
+                }
+            }
+        }
+    }
     apply_plan_actions(plan.actions, plan.searched_order);
     if (t_main_setup_trial != nullptr && t_main_setup_trial->head == &plan_in)
     {
@@ -96294,6 +96385,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     else if (!pending_cont_acts.empty()) { apply_trailing_activations(pending_cont_acts); }
     pending_cont_acts.clear();
     main_trailing_done = true;
+    // A held cast whose activation never ran (post_act_casts) is cast here, at the end of the main trailing pass.
+    release_post_act();
+    post_act_casts.clear();
     // F3's witness: the shuffle ordinal at the end of the main phase's trailing pass (see pbfan::Table).
     if (pbtbl_want && pbtbl.valid && !pbtbl.have_trail)
     {

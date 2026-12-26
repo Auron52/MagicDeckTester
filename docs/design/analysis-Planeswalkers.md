@@ -677,7 +677,7 @@ USER: "Yes, that makes sense for Karn. Yes, the extra Oath of NIssa should be ca
 
 ### Still open (batch F)
 
-* **APPROVED, OWED (next agent; a solver hook) -- the Oath-after-+3 order is a FIXED within-plan order.** USER (2026-12-26):
+* **DONE (batch G, see below) -- was: APPROVED, OWED -- the Oath-after-+3 order is a FIXED within-plan order.** USER (2026-12-26):
   "2. I would allow it in one step. Essentially extra Oath of Nissa go after Bolas' ability whereas the first goes
   before." So: when our battlefield already holds an Oath of Nissa (the cast one is "extra"), a plan's Oath of Nissa cast
   from hand runs AFTER Nicol Bolas, Planeswalker's loyalty activation in that plan; with no Oath on our battlefield (the
@@ -687,6 +687,48 @@ USER: "Yes, that makes sense for Karn. Yes, the extra Oath of NIssa should be ca
   cost in units.
 * (Not a question yet.) **The window (1 = this turn, 2 = by next turn)** for the other gated abilities: default stays 1 until the A/B above runs
   (after Stage 4); it becomes a USER decision when the A/B is in.
+
+## Batch G -- the extra Oath of Nissa after Bolas' ability, in one plan (2026-12-26)
+
+USER (verbatim, 2026-12-26): "2. I would allow it in one step. Essentially extra Oath of Nissa go after Bolas' ability
+whereas the first goes before."
+
+### What changed
+
+* **New provider hook pair** `DecisionProvider::DefersCastsPastActivations()` / `CastFollowsActivation(s, cast, act)`
+  (default false / false). Asked by `ApplyPlanDirect` -- the ONE applier since one-applier step 4, so search, rollout,
+  d0 runner and executor apply the same order by construction (there is no AIEngine twin left to keep in lockstep) --
+  once per top-level plan, on the board the plan's cast section starts from, for every (hand cast, trailing
+  `ActivateLoyalty`) pair. Never in human play. Every other deck pays one virtual call per apply.
+* **The hold.** `arm_cast_action` now records which plan action is being cast; `apply_one` HOLDS a cast the provider
+  placed after an activation (right after its partition-truncation return, so a truncated section's cast stays uncast
+  as before), moves its line-order note, and the trailing pass releases it right after the anchor's `ActivateLoyalty`
+  (the Chandra nested-cast route: `arm_cast_action` + `apply_one`). A hold whose activation never ran is cast at the end
+  of the main trailing pass. The prepaid mana (BatchPrepayMainCasts still sees the cast) waits in the float; the loyalty
+  activations in between cost no mana.
+* **PlaneswalkersProvider**: `CastFollowsActivation` is true when the cast is an Oath of Nissa
+  (`walker_spells_any_color_mana`), an Oath of Nissa of ours is on the battlefield (this copy is the extra one) and `act`
+  is a Nicol Bolas, Planeswalker activation of ours (any of his abilities, the ruling's "Bolas' ability"). With no Oath on
+  board the cast is the first Oath and stays in the cast section, before the activations, so its any-colour mana still
+  serves the walkers the plan casts.
+* **Bolas +3 target order**: with a copy of the on-board Oath IN HAND, the on-board Oath class is PREPENDED (searched
+  first) ahead of the general rule's classes, which all stay. The options are emitted per activation before plans are
+  composed, so "a plan that casts the extra Oath" is approximated by "a copy is in hand". This only ADDS an option: plans
+  with and without the cast are both composed and scored. (Batch F's test "a copy merely held changes nothing" is
+  replaced by this rule.)
+* **Lever** `MTG_PW_EXTRA_OATH_LATE` (default ON; =0 restores the cast-section order and the general target rule), a
+  per-job `heurarm` slot (`PW_EXTRA_OATH_LATE`) so both arms share one pooled batch. Diagnostic
+  `MTG_PW_EXTRA_OATH_TRACE=1` prints `[cast-after-act] job=.. T.. real=0|1 <card>` at each release (real = the executor's
+  committed apply).
+
+### Validation (batch G)
+
+* Unit: `Planeswalkers batch F: the extra Oath of Nissa is cast after Bolas' +3; the first Oath before the activations`
+  (extra: executed line order is activate Bolas then cast Oath, the cast noted once; Bolas 9; the old Oath gone, the new
+  one on the battlefield, one Oath total. First: the cast precedes the activation. Five Colour's provider and the generic
+  one defer nothing) and the amended Oath target-order case (the copy in hand prepends the on-board Oath). PW/Bolas-named
+  cases: 39/39 pass. Full mtg-test: 5499 cases, 5497 pass, the 2 known pre-existing failures (Leaf game over; Moltensteel
+  Firebreathing in upkeep). Scenarios planeswalkers_* (5) and fivecolour_* (3): all PASS.
 
 ## Running jobs (orchestrator, 2026-12-25 ~01:45 UTC) -- detached, survive the agent
 

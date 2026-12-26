@@ -5293,6 +5293,12 @@ public:
     // two; never a source whose loss strands a colour a held walker needs, unless every candidate does). DecisionProviders.cpp.
     std::vector<int> OwnPermanentLoyaltyTargets(const GameState& s, const CardDefinition& walker, int ability_index,
                                                 int loyalty, const std::vector<int>& reps) const override;
+    // THE EXTRA OATH OF NISSA GOES AFTER BOLAS' ABILITY (USER 2026-12-26, a fixed within-plan order, not a branch): with
+    // an Oath of Nissa already on our battlefield, the plan's Oath of Nissa cast from hand runs right after its Nicol
+    // Bolas, Planeswalker loyalty activation; with none on board the cast stays in the cast section. DEFAULT ON;
+    // MTG_PW_EXTRA_OATH_LATE=0 restores the old order (the measurement arm). DecisionProviders.cpp.
+    bool DefersCastsPastActivations() const override;
+    bool CastFollowsActivation(const GameState& s, const CardDefinition& cast, const Action& act) const override;
 };
 
 class CycloneProvider : public DeckProvider

@@ -2789,6 +2789,19 @@ public:
                                                         int loyalty, const std::vector<int>& reps) const
     { (void)s; (void)walker; (void)ability_index; (void)loyalty; (void)reps; return {}; }
 
+    // CastFollowsActivation -- a FIXED within-plan order: should the plan's hand cast of `cast` run right AFTER the
+    // plan's trailing board activation `act` (instead of in the cast section, before every trailing activation)?
+    // Asked by ApplyPlanDirect (the one applier: search, rollout, d0 runner and executor alike) once per top-level
+    // plan, on the board the plan starts from, for each (hand cast, trailing ActivateLoyalty) pair -- and only when
+    // DefersCastsPastActivations() is true, so every deck that overrides neither pays one virtual call per apply and
+    // is byte-identical. NOT a branch: the plan is applied in exactly one order, decided here. Never in human play
+    // (the person's own order stands). A cast held for an activation that never runs is cast at the end of the
+    // main trailing pass. Planeswalkers (USER 2026-12-26): "2. I would allow it in one step. Essentially extra Oath
+    // of Nissa go after Bolas' ability whereas the first goes before."
+    virtual bool DefersCastsPastActivations() const { return false; }
+    virtual bool CastFollowsActivation(const GameState& s, const CardDefinition& cast, const Action& act) const
+    { (void)s; (void)cast; (void)act; return false; }
+
     // LandAuraHostCandidates -- which LANDS an "Enchant land" Aura may be cast onto, as m_numbers.
     // Empty means "no narrowing" (every land the controller has). Generic returns empty; only a
     // deck that actually plays land auras has a reason to narrow, and it must justify it, because

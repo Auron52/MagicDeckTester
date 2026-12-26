@@ -18,6 +18,7 @@
 #include "deck/DeckLoader.h"
 
 #include <cstdlib>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -452,10 +453,15 @@ TEST_CASE("Planeswalkers batch F: Oath of Nissa as an own +3 target -- the gener
     const std::vector<int> tc = FPlusTargets(c, plus3);
     REQUIRE(tc.size() == 1);
     CHECK((tc[0] == 31 || tc[0] == 32));
-    // A second Oath of Nissa merely HELD changes nothing (USER: "Having it in hand might not be enough"): same answer.
+    // A second Oath of Nissa in HAND (USER 2026-12-26: "extra Oath of Nissa go after Bolas' ability"): a plan that casts
+    // it runs the cast after the +3, so the on-board Oath class is PREPENDED (searched first); the general rule's class
+    // stays behind it (a plan that does not recast the Oath is still composed and scored).
     GameState e = c;
     e.players[0].hand.push_back(FCard("Oath of Nissa", 61));
-    CHECK(FPlusTargets(e, plus3) == tc);
+    const std::vector<int> te = FPlusTargets(e, plus3);
+    REQUIRE(te.size() == 2);
+    CHECK(te[0] == 36);
+    CHECK(te[1] == tc[0]);
     // Not needed (Jace's blue paid by our Island): a permanent we don't need (tier 0) producing no colour, so it leads
     // the covered Forest by the fewer-colours rule.
     GameState b = c;
@@ -464,4 +470,121 @@ TEST_CASE("Planeswalkers batch F: Oath of Nissa as an own +3 target -- the gener
     REQUIRE(tb.size() == 2);
     CHECK(tb[0] == 36);
     CHECK((tb[1] == 31 || tb[1] == 32));
+}
+
+extern thread_local std::vector<std::string>* g_line_order_capture;
+
+namespace
+{
+// The candidate actions of `s` matching a predicate (the first match).
+Action FFindAct(const GameState& s, const std::function<bool(const Action&)>& pred)
+{
+    for (const Action& a : TurnSolver::CollectActionsForTest(s, true)) { if (pred(a)) { return a; } }
+    FAIL("no such candidate action");
+    return Action{};
+}
+// The executed line order of `plan` applied to `s` (TurnSolver::ApplyPlan, the one applier).
+std::vector<std::string> FApplyOrder(GameState& s, const TurnSolver::Plan& plan)
+{
+    std::vector<std::string> order;
+    g_line_order_capture = &order;
+    TurnSolver::ApplyPlan(s, plan, true);
+    g_line_order_capture = nullptr;
+    return order;
+}
+int FIndexOf(const std::vector<std::string>& v, const std::string& prefix)
+{
+    for (std::size_t i = 0; i < v.size(); ++i) { if (v[i].rfind(prefix, 0) == 0) { return static_cast<int>(i); } }
+    return -1;
+}
+int FCountOnBoard(const GameState& s, const char* name)
+{
+    int n = 0;
+    for (const Permanent& p : s.battlefield) { if (p.card.m_name == name) { ++n; } }
+    return n;
+}
+}  // namespace
+
+TEST_CASE("Planeswalkers batch F: the extra Oath of Nissa is cast after Bolas' +3; the first Oath before the activations")
+{
+    const CardDefinition& bolas = FDef(kBolasPw);
+    const int plus3 = FAbility(bolas, "destroy_target_noncreature_permanent");
+    REQUIRE(plus3 >= 0);
+    REQUIRE(FProv().DefersCastsPastActivations());
+    auto lib = [](GameState& s) {
+        for (int i = 0; i < 6; ++i) { s.players[0].library.push_back(FCard("Forest", 80 + i)); }
+    };
+    // EXTRA: an Oath of Nissa (36) on board, a copy (61) in hand, Bolas at 6 with no opponent noncreature permanent.
+    {
+        GameState s = FBolasBoard(6);
+        FPut(s, "Forest", 31);
+        FPut(s, "Island", 33);
+        FPut(s, "Oath of Nissa", 36);
+        s.players[0].hand.push_back(FCard("Oath of Nissa", 61));
+        lib(s);
+        const Action cast = FFindAct(s, [](const Action& a) {
+            return a.kind == Action::Kind::CastFromHand && a.card_name == "Oath of Nissa"; });
+        const Action act = FFindAct(s, [&](const Action& a) {
+            return a.kind == Action::Kind::ActivateLoyalty && a.sac_source_id == 20 && a.loyalty_ability == plus3
+                && a.enchant_target == 36; });
+        CHECK(FProv().CastFollowsActivation(s, FDef("Oath of Nissa"), act));
+        TurnSolver::Plan plan;
+        plan.actions = { cast, act };   // the cast section's order: the cast first
+        const std::vector<std::string> order = FApplyOrder(s, plan);
+        std::string tr;
+        for (const std::string& o : order) { tr += o + "; "; }
+        INFO("order=" << tr);
+        const int ia = FIndexOf(order, "activate Nicol Bolas"), ic = FIndexOf(order, "cast Oath of Nissa");
+        REQUIRE(ia >= 0);
+        REQUIRE(ic >= 0);
+        CHECK(ia < ic);                                   // the +3 first, then the cast
+        CHECK(FIndexOf(order, "cast Oath of Nissa") == static_cast<int>(order.size()) - 1);   // noted once, where it ran
+        int bolas_loyalty = -1;
+        bool old_gone = true, new_in = false;
+        for (const Permanent& p : s.battlefield)
+        {
+            if (p.card.m_number == 20) { bolas_loyalty = p.loyalty; }
+            if (p.card.m_number == 36) { old_gone = false; }
+            if (p.card.m_number == 61) { new_in = true; }
+        }
+        CHECK(bolas_loyalty == 9);
+        CHECK(old_gone);                                  // the +3 took the on-board Oath ...
+        CHECK(new_in);                                    // ... and the cast copy replaced it (no legend-rule loss)
+        CHECK(FCountOnBoard(s, "Oath of Nissa") == 1);
+    }
+    // FIRST: no Oath on board; the same plan shape with the +3 at a Forest -> the cast stays before the activation.
+    {
+        GameState s = FBolasBoard(6);
+        FPut(s, "Forest", 31);
+        FPut(s, "Forest", 32);
+        FPut(s, "Island", 33);
+        s.players[0].hand.push_back(FCard("Oath of Nissa", 61));
+        lib(s);
+        const Action cast = FFindAct(s, [](const Action& a) {
+            return a.kind == Action::Kind::CastFromHand && a.card_name == "Oath of Nissa"; });
+        const Action act = FFindAct(s, [&](const Action& a) {
+            return a.kind == Action::Kind::ActivateLoyalty && a.sac_source_id == 20 && a.loyalty_ability == plus3; });
+        CHECK_FALSE(FProv().CastFollowsActivation(s, FDef("Oath of Nissa"), act));
+        TurnSolver::Plan plan;
+        plan.actions = { cast, act };
+        const std::vector<std::string> order = FApplyOrder(s, plan);
+        std::string tr;
+        for (const std::string& o : order) { tr += o + "; "; }
+        INFO("order=" << tr);
+        const int ia = FIndexOf(order, "activate Nicol Bolas"), ic = FIndexOf(order, "cast Oath of Nissa");
+        REQUIRE(ia >= 0);
+        REQUIRE(ic >= 0);
+        CHECK(ic < ia);
+        CHECK(FCountOnBoard(s, "Oath of Nissa") == 1);
+    }
+    // Inert elsewhere: the generic provider and Five Colour (which runs Bolas, Planeswalker) defer nothing.
+    const Decklist five = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Five Colour/Five Colour.cod"));
+    const DecisionProvider& fp = DetectDecisionProvider(five);
+    CHECK_FALSE(fp.DefersCastsPastActivations());
+    GameState g = FBolasBoard(6);
+    FPut(g, "Oath of Nissa", 36);
+    Action loy;
+    loy.kind = Action::Kind::ActivateLoyalty;
+    loy.sac_source_id = 20;
+    CHECK_FALSE(fp.CastFollowsActivation(g, FDef("Oath of Nissa"), loy));
 }

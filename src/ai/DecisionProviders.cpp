@@ -89698,12 +89698,16 @@ bool PlaneswalkersProvider::OffersLoyaltyTargetPlayer(const GameState& s, const 
 //   needed colour. THE "EXTRA" OATH OF NISSA (USER, same day: "An extra Oath of Nissa is probablly the first target." /
 //   "I guess extra in this context could mean that we are casting one or have an extra one in hand. That actually might
 //   suggest a case where we want to cast it late." / "Having it in hand might not be enough, though. Casting it in the plan
-//   would be an option that would make it more of an obvious choice."): the on-board Oath is FIRST only when the same plan
-//   also casts an Oath of Nissa from hand AFTER the +3 (Oath of Nissa is legendary -- EffectHandler::Resolve runs
-//   EnforceLegendRule -- so that cast costs a copy anyway). That case CANNOT ARISE today: a plan runs its hand casts first
-//   and every loyalty activation in the trailing pass after them (TurnSolver::OrderTrailingActivations), and these
-//   options are emitted per activation before any plan is composed. So no "first" tier exists here; a copy merely held in
-//   hand changes nothing, and the on-board Oath is ranked by the general rule below. Tiers:
+//   would be an option that would make it more of an obvious choice." / "Yes, the extra Oath of NIssa should be cast after
+//   using +3." / "2. I would allow it in one step. Essentially extra Oath of Nissa go after Bolas' ability whereas the
+//   first goes before."): with an Oath of Nissa on our battlefield, a plan's Oath of Nissa cast from hand runs right AFTER
+//   Bolas' activation (CastFollowsActivation below), so the +3 can take the on-board Oath and the cast replaces it -- the
+//   legend rule (EffectHandler::Resolve runs EnforceLegendRule) would otherwise cost a copy anyway. These options are
+//   emitted per activation before any plan is composed, so "a plan that casts the extra Oath" is approximated by "a copy is
+//   in our hand": the on-board Oath class is then PREPENDED (searched FIRST) ahead of the general rule's classes, which
+//   all stay. That only ADDS an option -- every plan with or without the cast is still composed and scored, so a plan
+//   that destroys the Oath and does not recast it is the search's to reject. Without a copy in hand the on-board Oath is
+//   ranked by the general rule below. Tiers:
 //   0 = a permanent we don't need: an Oath of Nissa whose any-colour mana no held walker needs (or with no
 //   walker card left in hand or library), or a land / land Aura whose colours other sources still cover; 1 = any other
 //   land / land Aura; 2 = any other nonland permanent (Doubling Season, a needed Oath, Oath of Liliana's end-step Zombie,
@@ -89803,15 +89807,61 @@ std::vector<int> PlaneswalkersProvider::OwnPermanentLoyaltyTargets(const GameSta
         return a.order < b.order;
     });
     std::vector<int> out;
-    if (!cands.front().safe) { out.push_back(cands.front().number); return out; }
-    const bool better_than_tier2 = cands.front().tier < 2;
-    for (const Cand& c : cands)
+    if (!cands.front().safe) { out.push_back(cands.front().number); }
+    else
     {
-        if (!c.safe || static_cast<int>(out.size()) >= 2) { break; }
-        if (better_than_tier2 && c.tier >= 2) { continue; }
-        out.push_back(c.number);
+        const bool better_than_tier2 = cands.front().tier < 2;
+        for (const Cand& c : cands)
+        {
+            if (!c.safe || static_cast<int>(out.size()) >= 2) { break; }
+            if (better_than_tier2 && c.tier >= 2) { continue; }
+            out.push_back(c.number);
+        }
+    }
+    // THE EXTRA OATH (see the header note): a copy of an on-board Oath of Nissa in our hand -> that Oath's class FIRST.
+    if (DefersCastsPastActivations())
+    {
+        for (const Cand& c : cands)
+        {
+            const Permanent* t = find(c.number);
+            const CardDefinition* td = (t == nullptr || t->def_absent) ? nullptr : db.LookupCached(t->card);
+            if (td == nullptr || !td->params.walker_spells_any_color_mana || t->card.IsLand()) { continue; }
+            bool copy_in_hand = false;
+            for (const Card& h : s.players[static_cast<std::size_t>(me)].hand)
+            { if (h.m_name == t->card.m_name) { copy_in_hand = true; break; } }
+            if (!copy_in_hand) { continue; }
+            out.erase(std::remove(out.begin(), out.end(), c.number), out.end());
+            out.insert(out.begin(), c.number);
+            break;
+        }
     }
     return out;
+}
+
+// See the header and the OwnPermanentLoyaltyTargets note above. WHEN: the cast is an Oath of Nissa (the
+// walker_spells_any_color_mana card) AND an Oath of Nissa of ours is already on the battlefield (this copy is the
+// "extra" one) AND `act` is a Nicol Bolas, Planeswalker loyalty activation of ours. Then the cast runs right after that
+// activation. With no Oath on board the cast is the "first" Oath and stays in the cast section (before every activation:
+// its any-colour mana then serves the walkers the same plan casts).
+bool PlaneswalkersProvider::DefersCastsPastActivations() const
+{
+    static const bool on = EnvOn("MTG_PW_EXTRA_OATH_LATE", true);   // DEFAULT ON; =0 casts the extra Oath in the cast section
+    return heurarm::Flag(heurarm::PW_EXTRA_OATH_LATE, on);           // per-job override (pooled A/B arms)
+}
+bool PlaneswalkersProvider::CastFollowsActivation(const GameState& s, const CardDefinition& cast, const Action& act) const
+{
+    if (!DefersCastsPastActivations() || act.kind != Action::Kind::ActivateLoyalty
+        || !cast.params.walker_spells_any_color_mana || cast.card.IsLand())
+    { return false; }
+    const int me = s.active_player_index;
+    bool bolas = false, oath_on_board = false;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me) { continue; }
+        if (p.card.m_number == act.sac_source_id && p.card.m_name == "Nicol Bolas, Planeswalker") { bolas = true; }
+        if (p.card.m_name == cast.card.m_name) { oath_on_board = true; }
+    }
+    return bolas && oath_on_board;
 }
 
 // ---- PLANESWALKERS COST FOLDS (2026-12-25, analyze-deck 5f) -----------------------------------------------------------
