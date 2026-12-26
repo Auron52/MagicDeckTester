@@ -254,3 +254,17 @@ TEST_CASE("ee handeval: the duel class keeps / bottoms / sheds through the evalu
     CHECK(prov.KeepFloorState(s, h, 0, true) == KeepGuard::Undecided);
     heurarm::t_arm = saved;
 }
+
+TEST_CASE("ee handeval: set6 EE-Stompy seq 3 -- with two fetches the Evening + Verse pair gets no bonus; Verse goes")
+{
+    // logs/duel/set6-review/EE-Stompy.md: the same 7 bottomed Enchanted Evening in one seat and Calming Verse in the
+    // other. Calming Verse hits only Call of the Wild / World War Hulk here; 5 mana is far off with two lands.
+    const auto h = EhHand({ "Windswept Heath", "Calming Verse", "Wooded Foothills", "Sterling Grove", "Enchanted Evening",
+                            "Force of Vigor", "Parallax Wave" });
+    for (bool play : { true, false })
+    {
+        const std::vector<int> keep = eehand::BestKeep(h, 6, play, TermsVs(kStompy));
+        const std::vector<std::string> kept = Names(h, keep);
+        CHECK(std::find(kept.begin(), kept.end(), std::string("Calming Verse")) == kept.end());
+    }
+}

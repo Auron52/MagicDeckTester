@@ -107,6 +107,7 @@ class Eval:
             u[i] = base
         A = len(acc)
         if host and any(hand[i] == 'Utopia Sprawl' for i in acc): wsrc += 1
+        reach5 = L + A >= 4   # the Evening + Verse bonus needs a realistic route to 5 mana
         cnt = Counter()
         opal = sum(1 for n in hand if n == 'Opalescence'); wave = sum(1 for n in hand if n == 'Parallax Wave')
         ee = any(n == 'Enchanted Evening' for n in hand)
@@ -123,9 +124,9 @@ class Eval:
             elif n == 'Oblivion Ring': x = (0.3 + 0.6 * self.opp['Oblivion Ring']) * (1.0 if k == 0 else 0.5)
             elif n == 'Force of Vigor': x = (0.25 + 0.6 * self.opp['Force of Vigor']) * (1.0 if k == 0 else 0.5)
             elif n == 'Calming Verse':
-                x = (0.15 + 0.6 * self.opp['Calming Verse'] + (0.25 if ee else 0.0)) * (1.0 if k == 0 else 0.3)
+                x = (0.15 + 0.6 * self.opp['Calming Verse'] + (0.25 if ee and reach5 else 0.0)) * (1.0 if k == 0 else 0.3)
             else: x = 0.3
-            if n == 'Enchanted Evening' and k == 0 and 'Calming Verse' in hand: x += 0.2
+            if n == 'Enchanted Evening' and k == 0 and 'Calming Verse' in hand and reach5: x += 0.2
             # colour: white cards
             cost = self.c[n]['mana_cost']; w = pips(cost, 'W')
             if w > 0 and wsrc == 0: x *= 0.5
