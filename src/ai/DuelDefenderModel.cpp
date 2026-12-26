@@ -17,6 +17,8 @@
 
 namespace dueldef
 {
+thread_local const GameState* t_ah_real = nullptr;   // set by DuelRunner around a side's real turn (trace only)
+
 const CardDefinition* ProjectionBaseDef(const Permanent& p)
 {
     if (p.card.m_number < GameState::kDuelProjectionBase) { return nullptr; }
@@ -198,9 +200,9 @@ void AhTraceDeclare(const GameState& s, const std::vector<int>& declared_numbers
     const char* job = heurarm::t_job_name != nullptr ? heurarm::t_job_name
                     : (escstats::t_job != nullptr ? escstats::t_job : "-");
     std::fprintf(stderr,
-                 "[ah] job=%s seed=%llu T%d me=%d life=%d opp_life=%d held=[%s] atk=[%s] mine=[%s] opp=[%s]%s "
+                 "[ah] job=%s real=%d seed=%llu T%d me=%d life=%d opp_life=%d held=[%s] atk=[%s] mine=[%s] opp=[%s]%s "
                  "shape=[%s] pruned=[%s] root_units hold=%lld/%lld base=%lld/%lld\n",
-                 job, static_cast<unsigned long long>(s.game_seed), s.turn_number, me,
+                 job, &s == t_ah_real ? 1 : 0, static_cast<unsigned long long>(s.game_seed), s.turn_number, me,
                  s.players[static_cast<std::size_t>(me)].life, s.players[static_cast<std::size_t>(1 - me)].life,
                  held.c_str(), atk.c_str(), mine.c_str(), opp.c_str(), fan.c_str(), shp.c_str(), prn.c_str(),
                  a.units_hold, a.cands_hold, a.units_base, a.cands_base);

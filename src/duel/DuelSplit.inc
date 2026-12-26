@@ -2856,7 +2856,9 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
         nck::t_sample_ctx = &nck_ctx;
         nck::t_view_sample = &ResampleOpponentHidden;   // W3-LDF: no-op without a zone-view hand
         t_opp_real_hand = yb.real_hand_on ? &yb.real_hand : nullptr;   // W3-LDF (RealHandScope)
+        dueldef::t_ah_real = &X.st;   // print-only trace attribution (MTG_DUEL_AH_TRACE)
         X.engine->RunDuelTurn(X.st);
+        dueldef::t_ah_real = nullptr;
         t_opp_real_hand = nullptr;
         nck::t_view_sample = nullptr;
         nck::t_k = 1;

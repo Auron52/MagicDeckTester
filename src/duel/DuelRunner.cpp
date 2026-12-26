@@ -58,6 +58,11 @@
 #include <time.h>
 #endif
 
+// MTG_DUEL_AH_TRACE (print only): the state of the real turn running on this thread, so the [ah] line marks the REAL
+// declaration (real=1) apart from the scratch engines (forecasts, window scorers) that declare on copies. Defined in
+// ai/DuelDefenderModel.cpp; declared here rather than in its header, which HeuristicArm.h pulls into every TU.
+namespace dueldef { extern thread_local const GameState* t_ah_real; }
+
 namespace duel
 {
 namespace
@@ -6487,7 +6492,9 @@ DuelResult RunDuel(const DuelConfig& cfg)
                     duelcensus::t_ctx = &census_ctx;
                     duelcensus::t_census = &duelcensus::OnEvent;
                 }
+                dueldef::t_ah_real = &X.st;   // print-only trace attribution (MTG_DUEL_AH_TRACE)
                 X.engine->RunDuelTurn(X.st);
+                dueldef::t_ah_real = nullptr;
                 if (s_census)
                 {
                     duelcensus::t_census = nullptr;
