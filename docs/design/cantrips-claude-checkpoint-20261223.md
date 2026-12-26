@@ -784,3 +784,14 @@ Suite-cohort excl-bottoming read was 0.71-0.73x (worst over worst); the MTG_REPE
 Remaining Cantrips USER Q: MTG_REPEAT_ABORT_SKIP default (Q2).
 PW agent a37a6b8 ended at ~253K after batch G 3d0ac8af4 (extra-Oath order); its forced rebuild g-build3 is running
 (waiter b4ew2ag30); parent runs PW tests then touches GO for Stage 4.
+
+## 2026-12-26 ~21:00 UTC: 0.65x rule IS on shared (236f0575e/0219c12ff/f6dc498ef); landing rebased
+- Landing rebased onto shared f6dc498ef in NEW worktree .claude/worktrees/cantrips-land2-20261226 (branch
+  wip/cantrips-land2-20261226). Conflicts: kept shared's bottom instrument (gamework::t_bottom_ns/units,
+  bottom_msec=/bottom_work=), dropped our bottomcost namespace (ab33a38d4), SLOW-GAME prints bottom_msec/bottom_work,
+  HeuristicArm slots unioned (shared's LINE_PAYER_ATTACK* first), suite_cost.json = shared's. Build: scratch/cantrips-land2/BUILD_DONE.
+- cost-ras (old gate, RAS=1, old worktree) batch DONE; audit killed (own experiment, held the lock replaying Hinata
+  changed games vs unaccepted GT). Excl-bottoming WALL per game, d5 1v1: Cantrips 32,759 ms vs Hinata 51,411 = 0.637x;
+  d3 16,297 vs 18,869; 2HG 27,263 vs hinata2hg 28,790. UNITS (new gate's currency): Cantrips real ~540K/game (RAS on,
+  7262001 A/B) vs Hinata 144,447 = ~3.7x -- units bill Cantrips ~7x more per ms (Hinata's leaf/hybrid tree work is
+  uncharged). USER Q raised: admit on wall despite units? Next: new suite_gate --cost on land2 (RAS default OFF).
