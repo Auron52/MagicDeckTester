@@ -1281,6 +1281,7 @@ enum Slot : int
     SHADES_DISCARD_KEEP,      // MTG_SHADES_DISCARD_KEEP  Shades (the USER's cleanup discard order, ledger Checkpoint ruling 8 + amendments): ShadesProvider::CleanupDiscardCandidates. Default ON; =0 the generic highest-MV shed. A slot so the play-change A/B pools both arms
     PAY_REFINE_UNTAP_COVER,   // MTG_PAY_REFINE_UNTAP_COVER  the payment refine's untapper rule narrowed by the paid-untapper cover (GameState::deck_untap_cover, ManaOracle.cpp RefinePaymentImpl): a released source whose float every untapper's own cost covers is traded as in a deck with no untapper (Wellwisher Elves claude_s4_gi3 T3, Llanowar given back under Wirewood Lodge). A SOUND dominance fold, DEFAULT ON; =0 the full no-trade rule. A slot so the play-change A/B pools both arms
     LINE_PAYER_ATTACK,        // MTG_LINE_PAYER_ATTACK  the attack release (TurnSolver.cpp): a pre-combat plan is re-paid holding its intended attackers, kept only when it realises the plan identically and deals more damage. Default ON; =0 the payer's own payment. A slot so the play-change A/B pools both arms
+    LINE_PAYER_ATTACK_ROLLOUT,   // MTG_LINE_PAYER_ATTACK_ROLLOUT  the attack release in beyond-horizon rollouts. DEFAULT ON
     COUNT
 };
 
@@ -2506,6 +2507,7 @@ inline const char* Name(int slot)
         "MTG_SHADES_DISCARD_KEEP",
         "MTG_PAY_REFINE_UNTAP_COVER",
         "MTG_LINE_PAYER_ATTACK",
+        "MTG_LINE_PAYER_ATTACK_ROLLOUT",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

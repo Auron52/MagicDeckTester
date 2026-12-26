@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Attack-release A/B comparison: per deck, games, base mean win turn (unwon = 9), rel - base delta with its paired se,
-faster / slower counts, units% and cpu%; the slower games to MOVED. usage: attack_pay_compare.py PREFIX [--moved FILE]"""
+faster / slower counts, units% and cpu%; the slower games to MOVED. usage: attack_pay_compare.py PREFIX [--moved FILE] [--arms BASE REL]"""
 import re, sys, collections, math
 pre = sys.argv[1]
 moved_file = sys.argv[sys.argv.index("--moved") + 1] if "--moved" in sys.argv else None
@@ -14,7 +14,8 @@ for l in open(pre + ".out", errors="replace"):
     m = re.match(r"(\S+)__(\S+)_s\d+: played=(\d+) avg=\S+ digest=(\S+) ms=(\d+) units=(\d+) cpu=(\d+)", l)
     if m:
         J[m.group(2)][m.group(1)] = (int(m.group(6)), int(m.group(7)), m.group(4))
-base, rel = W["base"], W["rel"]
+A0, A1 = (sys.argv[sys.argv.index("--arms") + 1], sys.argv[sys.argv.index("--arms") + 2]) if "--arms" in sys.argv else ("base", "rel")
+base, rel = W[A0], W[A1]
 agg = collections.defaultdict(list)
 moved = []
 for k, a in base.items():
@@ -27,7 +28,7 @@ T = []; U0 = U1 = C0 = C1 = 0
 for dk in sorted(agg):
     v = agg[dk]; n = len(v); d = [b - a for a, b in v]; T += v
     mean = sum(d) / n; se = math.sqrt(sum((x - mean) ** 2 for x in d) / (n - 1) / n) if n > 1 else 0.0
-    u0, c0, g0 = J["base"].get(dk, (0, 0, "")); u1, c1, g1 = J["rel"].get(dk, (0, 0, ""))
+    u0, c0, g0 = J[A0].get(dk, (0, 0, "")); u1, c1, g1 = J[A1].get(dk, (0, 0, ""))
     U0 += u0; U1 += u1; C0 += c0; C1 += c1
     print("| %s | %d | %.4f | %+.4f | %.4f | %d | %d | %+d | %+.2f%% | %+.2f%% | %s |" % (dk, n, sum(a for a, _ in v) / n, mean, se,
           sum(1 for x in d if x < 0), sum(1 for x in d if x > 0), int(round(sum(d))), 100.0 * (u1 - u0) / max(1, u0),
