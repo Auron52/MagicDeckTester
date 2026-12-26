@@ -8655,6 +8655,7 @@ inline constexpr long long kOppDeathBase = kInvalid - (1LL << 20);
 }   // namespace leafeval
 thread_local std::vector<roottrace::Solve>* roottrace::t_sink = nullptr;   // RootTrace.h (log only)
 thread_local std::vector<roottrace::FdSolve>* roottrace::t_fd_sink = nullptr;   // RootTrace.h (log only)
+thread_local std::string roottrace::t_fd_label;                                 // RootTrace.h (log only)
 namespace leafeval
 {
 
@@ -140892,6 +140893,7 @@ static TurnSolver::SearchLine FdTraceRecord(const GameState& state, int depth, i
     rec.max_turns = max_turns;
     rec.budgeted = budget != nullptr && !budget->Unlimited();
     rec.hybrid = hybrid;
+    rec.label = roottrace::t_fd_label;
     roottrace::t_fd_sink->push_back(std::move(rec));
     roottrace::FdSolve* const cur = &roottrace::t_fd_sink->back();
     struct Scope { explicit Scope(roottrace::FdSolve* c) { fdtrace::t_cur = c; } ~Scope() { fdtrace::t_cur = nullptr; fdtrace::t_pass = -1; } }

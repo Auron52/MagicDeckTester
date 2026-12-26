@@ -16,6 +16,7 @@
 #include "Combat.h"
 #include "EngineFlags.h"
 #include "NcK.h"
+#include "RootTrace.h"   // the duel replay's decision labels (log only)
 #include "TurnSolver.h"
 #include "UpkeepWindow.h"   // P21: the own-upkeep window (its Cursor / Option for the live node)
 #include "TranspositionTable.h"
@@ -5182,6 +5183,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     // this decision so a pooled batch's next deck on this thread starts clean.
                     DeckShapeScope _shape(m_profile);   // the deck's search shape for this decision (file scope, above TakeTurn)
                     const unsigned long long proof_trunc0 = TurnSolver::TruncEvents();
+                    const std::size_t fd_n0 = roottrace::t_fd_sink != nullptr ? roottrace::t_fd_sink->size() : 0;   // replay label (log only)
                     std::optional<GameState> _bsv;   // the blind search's view (blindsearch; off => `state`)
                     TurnSolver::SearchLine line = TurnSolver::FullSearchLineHybrid(
                         blindsearch::View(state, _bsv, is_pre_combat_main ? 0x46531ull : 0x46532ull),
@@ -5217,6 +5219,10 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     {
                         const std::uint64_t tag0 = is_pre_combat_main ? 0x46531ull : 0x46532ull;
                         const int K = s_nck;
+                        // THE REPLAY LABELS (RootTrace.h FdSolve::label / note; LOG ONLY): only while the duel replay arms t_fd_sink.
+                        const bool fd_rec = roottrace::t_fd_sink != nullptr;
+                        if (fd_rec && roottrace::t_fd_sink->size() > fd_n0)
+                        { (*roottrace::t_fd_sink)[fd_n0].label = "NC-K world 0 (the side's own view): its own search's proposal"; }
                         std::vector<GameState> views;
                         views.reserve(static_cast<std::size_t>(K));
                         views.push_back(*_bsv);
@@ -5246,6 +5252,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             if (nck::t_view_sample != nullptr) { nck::t_view_sample(kv, k); }   // W3-LDF (NcK.h)
                             views.push_back(std::move(kv));
                             int kd = m_lookahead_depth;
+                            if (fd_rec) { roottrace::t_fd_label = "NC-K world " + std::to_string(k) + ": its own search's proposal"; }
                             lines.push_back(run(views.back(), m_lookahead_depth, &kd));
                             depths.push_back(kd);
                         }
@@ -5289,6 +5296,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         // reads our real library). Conflicts with the "do nothing more" hard rule as worded: USER question.
                         const bool pass_yields = !HumanPlayActive() && !DecisionUnpruned()
                             && ResolveProvider(views[0]).LandDropBeforeIdlePass(views[0]);
+                        std::string fd_vote;   // the vote's table (replay note; built only while t_fd_sink is armed)
                         if (n_prop > 1 || lone)
                         {
                             if (!pass_yields) { add_cand("<pass>"); }
@@ -5323,6 +5331,11 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                         nck::FilterScope _f(true, { cand[c] }, &views[kk]);
                                         int pd = depths[kk];
                                         SearchBudget pb = DecisionBudget();
+                                        if (fd_rec)
+                                        {
+                                            roottrace::t_fd_label = "NC-K score: candidate " + std::to_string(c) + " {" + cand[c]
+                                                                  + "} on world " + std::to_string(k) + " (root restricted to it)";
+                                        }
                                         TurnSolver::SearchLine pl = TurnSolver::FullSearchLineHybrid(
                                             views[kk], depths[kk], m_max_turns, m_search_post_combat,
                                             nullptr, &pb, &pd, escalate_below, m_budget_ms,
@@ -5371,6 +5384,11 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     nck::FilterScope _f(false, cand, &views[static_cast<std::size_t>(k)]);
                                     int xd = depths[static_cast<std::size_t>(k)];
                                     SearchBudget xb = DecisionBudget();
+                                    if (fd_rec)
+                                    {
+                                        roottrace::t_fd_label = "NC-K completeness round " + std::to_string(rounds + 1) + ", world "
+                                                              + std::to_string(k) + ": search with every scored plan excluded";
+                                    }
                                     TurnSolver::SearchLine xl = TurnSolver::FullSearchLineHybrid(
                                         views[static_cast<std::size_t>(k)], depths[static_cast<std::size_t>(k)], m_max_turns,
                                         m_search_post_combat, nullptr, &xb, &xd, escalate_below, m_budget_ms,
@@ -5461,6 +5479,22 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     std::fprintf(stderr, "[nc-k]   cand %zu {%s} wt:%s\n", c, cand[c].c_str(), vs.c_str());
                                 }
                             }
+                            if (fd_rec)   // the vote's table for the replay note below (log only)
+                            {
+                                for (std::size_t c = 0; c < cand.size(); ++c)
+                                {
+                                    std::string vs;
+                                    bool absent = false;
+                                    for (int v : values[c])
+                                    {
+                                        absent = absent || v < 0;
+                                        vs += " " + (v < 0 ? std::string("-") : v > m_max_turns ? std::string("nw") : "T" + std::to_string(v));
+                                    }
+                                    fd_vote += "  cand " + std::to_string(c) + " {" + cand[c] + "} per-world win:" + vs
+                                             + (absent || cline[c].phases.empty() ? "  (dropped: not playable on every world)" : "")
+                                             + (static_cast<int>(c) == picked ? "  <= PLAYED" : "") + "\n";
+                                }
+                            }
                         }
                         nck::InstallSample(0);
                         int agree0 = 0;
@@ -5471,6 +5505,35 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                      is_pre_combat_main ? 1 : 0, K, agree0, n_prop, cand.size(), rounds, dropped, picked,
                                      ((n_prop > 1 || lone) && cand[static_cast<std::size_t>(picked)] != own[0]) ? 1 : 0, extra, nowin, landtie,
                                      lone ? 1 : 0, heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-");
+                        // The replay's record of the vote (RootTrace.h FdSolve::note; LOG ONLY, armed only by the duel replay): which plan
+                        // was played and why, so the per-world searches above read as inputs to this decision, not as the decision.
+                        if (fd_rec)
+                        {
+                            roottrace::t_fd_label.clear();
+                            roottrace::FdSolve fn;
+                            fn.turn = state.turn_number;
+                            fn.max_turns = m_max_turns;
+                            fn.budgeted = true;
+                            fn.label = "NC-K vote";
+                            fn.win = chosen.win_turn;
+                            const bool voted = n_prop > 1 || lone;
+                            fn.chosen = voted ? cand[static_cast<std::size_t>(picked)] : own[0];
+                            if (voted)
+                            {
+                                fn.note = "NC-K vote over " + std::to_string(K) + " worlds, " + std::to_string(cand.size())
+                                        + " candidates (" + std::to_string(rounds) + " completeness round" + (rounds == 1 ? "" : "s")
+                                        + "): PLAYED candidate " + std::to_string(picked) + " {" + fn.chosen + "}\n" + fd_vote;
+                            }
+                            else if (own[0] == "<none>")
+                            {
+                                fn.note = "NC-K: no world's own search found a winning line; the play falls to the no-win choice";
+                            }
+                            else
+                            {
+                                fn.note = "NC-K: all " + std::to_string(K) + " worlds proposed the same plan; PLAYED {" + own[0] + "}";
+                            }
+                            roottrace::t_fd_sink->push_back(std::move(fn));
+                        }
                         line = std::move(chosen);
                         searched_depth = chosen_depth;
                     }
@@ -11459,7 +11522,13 @@ AIEngine::DigOutcome AIEngine::PerformDigFull(GameState& state, const std::strin
         // Buccaneer and left the tapped Fiery Islet in play (Treasure #34 sat ahead of the Islet).
         for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
         { if (state.battlefield[i].card.m_number == src_num) { idx = i; break; } }
-        if (m_logger) { m_logger->LogDiscard(state.battlefield[idx].card.m_number, source); }
+        if (m_logger)
+        {
+            // A sacrifice from the battlefield (the activation's cost), recorded as such on a duel replay logger
+            // (GameLogger::LogDiscard's sac_ability; the fold is the DISCARD's, so no digest moves).
+            static const std::string kSacDraw = "sacrifice it: draw a card";
+            m_logger->LogDiscard(state.battlefield[idx].card.m_number, source, &kSacDraw);
+        }
         state.players[state.battlefield[idx].owner_index].graveyard.push_back(RevealedCard(state.battlefield[idx].card));
         state.battlefield.erase(state.battlefield.begin() + idx);
     }
@@ -11810,7 +11879,19 @@ bool AIEngine::CastUpkeepTutor(GameState& state, int hand_number, const std::str
             for (int j = 0; j < static_cast<int>(state.battlefield.size()); ++j)
             {
                 if (state.battlefield[static_cast<std::size_t>(j)].card.m_number == hand_number)
-                { return ResolveSacTutorTop(state, me, j, target); }
+                {
+                    // DUEL REPLAY DETAIL (log only, never folded): the activation itself, as the main-phase
+                    // SacTutorTop mode records it, so the replay does not show the Grove vanishing and the tutored
+                    // card arriving as a natural draw. Every other logger records nothing (ReplayDetail is off).
+                    if (m_logger != nullptr && m_logger->ReplayDetail())
+                    {
+                        const GameLogger::LogOnly log_only(m_logger);
+                        m_logger->LogAbility(hand_number, gd->card.m_name.str(),
+                                             "sacrifice it: search for an enchantment, put it on top of your library "
+                                             "(upkeep)", /*fold_digest=*/false);
+                    }
+                    return ResolveSacTutorTop(state, me, j, target);
+                }
             }
             return false;
         }
