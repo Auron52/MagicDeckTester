@@ -104,10 +104,13 @@ digest, the winner and the round do not. Before the fix both digests were identi
 
 As for the goldfish tiers: `run -> report -> triage every moved game (section 5) -> accept`. `accept` refuses a run
 that failed its gate, a binary built from a dirty `src/`, or a cost measurement run. It writes
-`test/duel_census_gt.json` (meta, pairings, per-game fingerprints). It also promotes the run's snapshot to
-`build/duel_census/baseline/` (the previous one is kept as `baseline.prev`): binary, cards, decks, traces and batch
-output. **That snapshot is the triage's OLD arm.** It is regenerable from git at the GT's recorded commit, so it lives
-on the build volume. Commit the GT file together with the change that justified it. The tier is not run between fixes;
+`test/duel_census_gt.json` (meta, pairings, per-game fingerprints). It also promotes the run's snapshot (binary,
+cards, decks, traces and batch output) to `<primary checkout>/build/duel_census/baselines/<binary sha>-<spec sha>/`,
+and records that path in the GT's `meta.baseline_dir` (plus `meta.wire_protocol`). **That snapshot is the triage's OLD
+arm.** It is on the PRIMARY checkout's build volume, so the triage finds it from any worktree or branch whose GT names
+it; a worktree's own `build/` would hide it from every other tree. It is regenerable from git at the GT's recorded
+commit, so it lives on the build volume. When the recorded path is absent (another machine), the tools fall back to
+the legacy `build/duel_census/baseline/`. Commit the GT file together with the change that justified it. The tier is not run between fixes;
 like the overnight tier it is run periodically, and before landing a duel-moving change.
 
 ## 4. Cost cap
@@ -147,8 +150,32 @@ A second batch whose main is the OLD binary plays:
 
 The seat swap needs both batches, because the server always holds side B. The OLD-main batch therefore needs an
 accepted binary that already has `opponent_bin`, which holds for every GT accepted after this lands. The tool checks
-for it and says when ON / OO cannot run. Each batch is ONE pooled run. Old and new must speak the same wire version: a
-change to the duel protocol makes NO / ON fail, and those games are reported as ROUTE-GAP.
+for it and says when ON / OO cannot run. Each batch is ONE pooled run.
+
+**The wire check.** Old and new must speak the same duel wire protocol (`wire::kVersion`, printed by `mtg --version` as
+`protocol`). It is checked twice:
+- `judge-manifest` reads both binaries' `--version`. On a mismatch it does not emit NO / ON at all (only the
+  same-build controls NN / OO), says so, and `classify` reports every lost win as ROUTE-GAP.
+- The engine asks a FOREIGN server (`opponent_bin`) `hello` when it spawns it (`BatchRunner` `OpponentServer`). A
+  version mismatch, or a binary that does not serve at all (one older than the split exits, so the channel reads end
+  of input), prints `[duel-split] REFUSED ...` once, and every job naming that server fails as a split gap
+  (`FAILED` / `gaps=1`, abandoned). No duel is ever played across two protocols.
+The check covers the protocol NUMBER only. A wire change that forgot to bump `kVersion` is caught by the per-member size
+checks (`ProtocolGap`) where the layout moved, and otherwise only by the route identities: NN must reproduce the new
+tier's games and OO the GT's.
+
+**The route check** (`route-check`, then `route-report`): deal(s) N of every tier pairing replayed over the split with
+side B's server named EXPLICITLY as the same binary (arm NN, so the foreign-server path and its hello check run). Every
+NN game must match the tier's in-process game exactly: winner, round, both digests, both response digests. With
+`--foreign-bin/--foreign-cards/--foreign-root`, arm FX also puts side B in another build's server for the first
+`--foreign-n` games; those must complete with no gap when the protocols match, and be REFUSED when they do not. Re-run it
+after any change to the split (`DuelSplit.inc`, `DuelProc`, `DuelWire`) and whenever a triage shows a ROUTE-GAP.
+
+```
+python3 scripts/duel_census_triage.py route-check [--deals 0] [--threads N] [--foreign-bin B --foreign-cards C --foreign-root R]
+bash logs/duel_census/route/<stamp>/run_route.sh        # DONE marker build/duel_census/route/<stamp>/ROUTE.DONE
+python3 scripts/duel_census_triage.py route-report --out logs/duel_census/route/<stamp>   # exit 1 = the route is not faithful
+```
 
 **Lever mode.** When the change is a lever (`--lever '{"MTG_X": true}'`), one in-process batch on one binary is
 enough. The lever goes on side A (job `flags`) and/or side B (`duel.b_flags`) per arm. OLD is the lever's negation,
@@ -241,4 +268,7 @@ Nothing is built for this until references exist. The packet format already take
 ## 9. Open items
 
 - The split route has known gaps (`proc_gaps`): NO / ON games with gaps are ROUTE-GAP, and the census itself stays
-  in-process.
+  in-process. How often the judge route is usable per deck is measured by `route-check` (section 5).
+- **Deals per pairing** is the single knob `deals` in `test/duel_census_tier.json` (default 10, 200 games). Changing it
+  adds or removes whole deals: the existing deals keep their seeds, so the GT's games for deals still in the tier stay
+  comparable, and new deals show as NEW games (accept them like any other change).

@@ -207,7 +207,7 @@ def cmd_packets(args):
     old, new, moved = moved_games()
     out = Path(args.out) if args.out else default_out()
     (out / "packets").mkdir(parents=True, exist_ok=True)
-    old_trace = Path(args.old_trace or dc.BASELINE_DIR / "trace")
+    old_trace = Path(args.old_trace or dc.baseline_dir() / "trace")
     new_trace = Path(args.new_trace or dc.RUN_DIR / "trace")
     groups = collections.defaultdict(list)
     rows = []
@@ -268,9 +268,11 @@ def split_side(job_side_deck, root):
     return str(Path(root) / job_side_deck)
 
 
-def judge_jobs(spec, moved, second_set, mode, lever, new_root, old_root, new_bin, old_bin, new_cards, old_cards):
-    """(new_main_jobs, old_main_jobs, isolated_jobs). Arms: NO, NN (main NEW), ON, OO (main OLD) in binary mode; all
-    four in one in-process batch in lever mode (returned as new_main_jobs)."""
+def judge_jobs(spec, moved, second_set, mode, lever, new_root, old_root, new_bin, old_bin, new_cards, old_cards,
+               cross=True):
+    """(new_main_jobs, old_main_jobs). Arms: NO, NN (main NEW), ON, OO (main OLD) in binary mode; all four in one
+    in-process batch in lever mode (returned as new_main_jobs). cross=False (the two builds speak different duel wire
+    protocols) drops the cross-build arms NO / ON: only the same-build controls NN / OO are played."""
     pairs_deals = collections.OrderedDict()
     for job in moved:
         a, b, d = dc.sides(job)
@@ -302,6 +304,8 @@ def judge_jobs(spec, moved, second_set, mode, lever, new_root, old_root, new_bin
                 ("NN", new_root, new_root, new_bin, new_cards, new_main),
                 ("ON", old_root, new_root, new_bin, new_cards, old_main),
                 ("OO", old_root, old_root, old_bin, old_cards, old_main)):
+            if not cross and arm in ("NO", "ON"):
+                continue
             j = dc.make_job(spec, a, b, d, deck_root=main_root)
             j["name"] += f"__{arm}"
             sb = spec["decks"][b]
@@ -320,14 +324,20 @@ def cmd_judge_manifest(args):
     scratch = dc.ROOT / "build" / "duel_census" / "judge" / out.name   # batch output on the build volume
     lever = json.loads(args.lever) if args.lever else None
     new_in = dc.RUN_DIR / "inputs"
-    old_in = dc.BASELINE_DIR / "inputs"
+    old_in = dc.baseline_dir() / "inputs"
     for p in (new_in / "mtg", old_in / "mtg"):
         if not p.exists():
             raise SystemExit(f"missing {p}: the tier run / the accepted baseline snapshot")
     mode = "lever" if lever else "binary"
+    # THE WIRE CHECK: the cross-build arms put one build's side B behind the other build's driver. They are only
+    # meaningful when both speak the same duel wire protocol (`mtg --version` "protocol"); the opponent server's hello
+    # is checked again by the engine at spawn (BatchRunner OpponentServer), which fails those games loudly.
+    wire_new = dc.wire_protocol(new_in / "mtg")
+    wire_old = dc.wire_protocol(old_in / "mtg")
+    cross = mode == "lever" or (wire_new is not None and wire_new == wire_old)
     new_jobs, old_jobs = judge_jobs(spec, moved, args.second_set, mode, lever, new_in, old_in, new_in / "mtg",
                                     old_in / "mtg", new_in / "src/cards/data/cards.json",
-                                    old_in / "src/cards/data/cards.json")
+                                    old_in / "src/cards/data/cards.json", cross=cross)
     result_changed = [j for j in moved if priority(old, new, j) < 2]
     iso = []
     for job in result_changed:
@@ -358,12 +368,16 @@ def cmd_judge_manifest(args):
     sh += ["echo done > \"$S/JUDGE.DONE\""]
     (out / "run_judge.sh").write_text("\n".join(sh) + "\n")
     meta = {"mode": mode, "lever": lever, "scratch": str(scratch), "moved": moved, "second_set": args.second_set,
-            "old_main_supported": old_ok}
+            "old_main_supported": old_ok, "wire_new": wire_new, "wire_old": wire_old, "cross_arms": cross,
+            "baseline": str(old_in.parent)}
     (out / "judge_meta.json").write_text(json.dumps(meta, indent=1) + "\n")
     print(f"{mode} mode: {len(new_jobs)} main-NEW jobs, {len(old_jobs)} main-OLD jobs, {len(iso)} isolated -> {out}")
     if old_jobs and not old_ok:
         print("WARNING: the accepted binary predates duel opponent_bin: the ON / OO arms cannot run (seat B of the "
               "new deck is missing); judge from NO / NN and the GT only, and say so in the report")
+    if not cross:
+        print(f"WARNING: duel wire protocol differs (new {wire_new}, old {wire_old}): the cross-build arms NO / ON are "
+              "NOT played; every lost win classifies as ROUTE-GAP and is judged from its packet alone")
     print(f"parent runs: bash {out}/run_judge.sh   (DONE marker {scratch}/JUDGE.DONE)")
     return 0
 
@@ -383,7 +397,7 @@ def result_for(row, deck_seat):
     return dc.outcome_for({"winner": row.get("winner")}, deck_seat)
 
 
-def classify_game(job, old, new, arms, iso, split_gaps):
+def classify_game(job, old, new, arms, iso, split_gaps, cross=True):
     """Machine evidence for one moved game, per deck whose result changed (or each deck for a play-only move)."""
     a, b, d = dc.sides(job)
     out = []
@@ -393,6 +407,10 @@ def classify_game(job, old, new, arms, iso, split_gaps):
     nn = arms.get(f"{job}__NN")
     route_gap = nn is not None and (nn.get("a_digest"), nn.get("b_digest")) != (new[job].get("a_digest"),
                                                                                  new[job].get("b_digest"))
+    # The old build's twin: OO over the split must reproduce the ground truth's in-process game.
+    oo_row = arms.get(f"{job}__OO")
+    route_gap = route_gap or (oo_row is not None and (oo_row.get("a_digest"), oo_row.get("b_digest"))
+                              != (old[job].get("a_digest"), old[job].get("b_digest")))
     for deck, seat in ((a, "A"), (b, "B")):
         t = dc.transitions(old, new, [job])
         mine = [x for x in t if x["deck"] == deck][0]
@@ -420,7 +438,7 @@ def classify_game(job, old, new, arms, iso, split_gaps):
             # verdict on the behaviour change (RESULT-SAME = a play-only move).
             cls = ("RESULT-BETTER" if mine["new"] == "W" and mine["old"] != "W"
                    else "RESULT-SAME" if mine["old"] == mine["new"] else "NEEDS-JUDGE")
-        elif route_gap or job in split_gaps:
+        elif route_gap or job in split_gaps or not cross:
             cls = "ROUTE-GAP"
         elif r_vs_old is None or r_oo is None:
             cls = "NO-JUDGE-GAMES"
@@ -456,7 +474,7 @@ def cmd_classify(args):
     rows = []
     for job in sorted(moved, key=lambda j: (priority(old, new, j), j)):
         if job in old and job in new:
-            rows += classify_game(job, old, new, arms, iso, gaps)
+            rows += classify_game(job, old, new, arms, iso, gaps, cross=meta.get("cross_arms", True))
     L = ["# Machine classification of the moved games (provisional; the inference verdict is final)", "",
          "| game | deck | seat | census | new vs OLD opp | old vs old | second set | phantom | route gap | class |",
          "|---|---|---|---|---|---|---|---|---|---|"]
@@ -468,6 +486,122 @@ def cmd_classify(args):
     (out / "classify.json").write_text(json.dumps(rows, indent=1) + "\n")
     print("\n".join(L))
     return 0
+
+
+# ---------------------------------------------------------------- the route identity (is the split faithful?)
+def route_jobs(spec, deals, root, binary, cards, foreign=None, foreign_n=0):
+    """THE ROUTE CHECK: deal(s) `deals` of every tier pairing over the split, side B's server named EXPLICITLY as this
+    same binary (`opponent_bin`, so the foreign-server path and its hello check run): arm NN, which must reproduce the
+    tier's in-process game exactly (winner, round, both digests, both response digests). `foreign` = (bin, cards,
+    deck_root): arm FX for the first `foreign_n` NN games, side B in another build's server, which must complete with
+    no gap when the two builds speak the same wire version (and be REFUSED, every game a gap, when they do not)."""
+    jobs = []
+    for a, b in dc.ordered_pairs(spec):
+        for d in deals:
+            j = dc.make_job(spec, a, b, d, deck_root=root)
+            j["name"] += "__NN"
+            j["duel"].update({"proc": "split", "opponent_bin": str(binary), "opponent_cards_json": str(cards)})
+            jobs.append(j)
+    if foreign:
+        fbin, fcards, froot = foreign
+        for j in [x for x in jobs][:foreign_n]:
+            a, b, d = dc.sides(j["name"].rsplit("__", 1)[0])
+            f = dc.make_job(spec, a, b, d, deck_root=root)
+            f["name"] += "__FX"
+            sb = spec["decks"][b]
+            f["duel"].update({"proc": "split", "opponent_bin": str(fbin), "opponent_cards_json": str(fcards),
+                              "deck": str(Path(froot) / sb["deck"]), "profile": str(Path(froot) / sb["profile"])})
+            jobs.append(f)
+    return jobs
+
+
+def cmd_route_check(args):
+    spec = dc.load_spec()
+    run_in = dc.RUN_DIR / "inputs"
+    if not (run_in / "mtg").exists():
+        raise SystemExit(f"missing {run_in}/mtg: run the tier first (the route check compares with its games)")
+    out = Path(args.out) if args.out else dc.REPORT_DIR / "route" / datetime.datetime.utcnow().strftime("%Y%m%dT%H%M%SZ")
+    out.mkdir(parents=True, exist_ok=True)
+    scratch = dc.ROOT / "build" / "duel_census" / "route" / out.name
+    deals = [int(x) for x in args.deals.split(",")]
+    cards = run_in / "src/cards/data/cards.json"
+    foreign = None
+    if args.foreign_bin:
+        foreign = (Path(args.foreign_bin).resolve(), Path(args.foreign_cards).resolve(), Path(args.foreign_root).resolve())
+    jobs = route_jobs(spec, deals, run_in, run_in / "mtg", cards, foreign, args.foreign_n)
+    (out / "route.json").write_text(json.dumps({"jobs": jobs}, indent=1) + "\n")
+    meta = {"deals": deals, "scratch": str(scratch), "run_dir": str(dc.RUN_DIR),
+            "wire_new": dc.wire_protocol(run_in / "mtg"),
+            "foreign": [str(x) for x in foreign] if foreign else None,
+            "wire_foreign": dc.wire_protocol(foreign[0]) if foreign else None}
+    (out / "route_meta.json").write_text(json.dumps(meta, indent=1) + "\n")
+    threads = f'"{args.threads}"' if args.threads else '"$(nproc)"'
+    sh = ["#!/bin/bash", "# The split route's identity check (scripts/duel_census_triage.py route-check).", "set -u",
+          f"S={scratch}", "mkdir -p \"$S\"", f"cd {ROOT}",
+          f"\"{run_in}/mtg\" --batch \"{out}/route.json\" --threads {threads} --cards-json \"{cards}\" "
+          f"--game-log-dir \"$S/logs\" --game-trace-dir \"$S/trace\" > \"$S/route.out\" 2> \"$S/route.err\"",
+          "echo \"rc=$?\" > \"$S/ROUTE.DONE\""]
+    (out / "run_route.sh").write_text("\n".join(sh) + "\n")
+    print(f"{len(jobs)} route-check games -> {out}; wire new={meta['wire_new']} foreign={meta['wire_foreign']}")
+    print(f"run: bash {out}/run_route.sh   (DONE marker {scratch}/ROUTE.DONE); then: route-report --out {out}")
+    return 0
+
+
+def route_compare(tier, rows, split_lines):
+    """Per route game: NN against the tier's in-process game; FX: completed without a gap or refused."""
+    keys = ("winner", "round", "a_digest", "b_digest", "a_rdigest", "b_rdigest")
+    res = {"nn_same": [], "nn_diff": [], "nn_missing": [], "fx_ok": [], "fx_gap": [], "fx_missing": []}
+    for name, row in sorted(rows.items()):
+        base, arm = name.rsplit("__", 1)
+        gap = split_lines.get(name, 0)
+        if arm == "NN":
+            t = tier.get(base)
+            if t is None:
+                res["nn_missing"].append(name)
+            elif gap or any(str(t.get(k)) != str(row.get(k)) for k in keys):
+                res["nn_diff"].append((name, gap, {k: (t.get(k), row.get(k)) for k in keys
+                                                   if str(t.get(k)) != str(row.get(k))}))
+            else:
+                res["nn_same"].append(name)
+        elif arm == "FX":
+            (res["fx_gap"] if gap else res["fx_ok"]).append(name)
+    return res
+
+
+def cmd_route_report(args):
+    out = Path(args.out)
+    meta = json.loads((out / "route_meta.json").read_text())
+    jobs = [j["name"] for j in json.loads((out / "route.json").read_text())["jobs"]]
+    err = Path(meta["scratch"]) / "route.err"
+    tier = json.loads(dc.RESULTS.read_text())["games"]
+    raw = dc.parse_duel_lines(err)
+    rows = {}
+    for j in jobs:
+        r = raw.get(j, [])
+        if len(r) == 1:
+            rows[j] = dict(r[0])
+            rows[j]["round"] = int(rows[j].get("round", 0))
+    gaps, refused = {}, []
+    if err.exists():
+        for line in open(err, errors="replace"):
+            m = re.match(r"\[duel-split\] job=(\S+) gi=\d+ gaps=(\d+)", line)
+            if m:
+                gaps[m[1]] = max(gaps.get(m[1], 0), int(m[2]))
+            if line.startswith("[duel-split] REFUSED"):
+                refused.append(line.strip())
+    res = route_compare(tier, rows, gaps)
+    missing = [j for j in jobs if j not in rows]
+    L = [f"route check {out.name}: wire new={meta['wire_new']} foreign={meta.get('wire_foreign')}",
+         f"NN (split, explicit opponent_bin = the same binary) vs the tier's in-process games: "
+         f"{len(res['nn_same'])} identical, {len(res['nn_diff'])} differ, {len(res['nn_missing'])} not in the tier",
+         f"FX (side B in the foreign build's server): {len(res['fx_ok'])} completed with no gap, {len(res['fx_gap'])} gaps",
+         f"no [duel] line: {len(missing)} {missing[:6]}"]
+    L += [f"  REFUSED: {r}" for r in refused[:3]]
+    for name, gap, diff in res["nn_diff"]:
+        L.append(f"  DIFF {name} gaps={gap} " + " ".join(f"{k}:{o}->{n}" for k, (o, n) in diff.items()))
+    (out / "route_report.txt").write_text("\n".join(L) + "\n")
+    print("\n".join(L))
+    return 0 if not res["nn_diff"] and not res["nn_missing"] and not missing else 1
 
 
 def main(argv=None):
@@ -485,8 +619,19 @@ def main(argv=None):
     j.add_argument("--lever", help='lever mode: JSON flags of the change, e.g. {"MTG_X": true}')
     c = sub.add_parser("classify")
     c.add_argument("--out", required=True)
+    rc = sub.add_parser("route-check", help="the split route's identity check against the last tier run")
+    rc.add_argument("--out")
+    rc.add_argument("--deals", default="0", help="comma-separated tier deals to replay over the split (default 0)")
+    rc.add_argument("--threads", type=int, default=0, help="0 = $(nproc); a lane run passes its slot count")
+    rc.add_argument("--foreign-bin", help="another build's mtg: arm FX puts side B in its opponent server")
+    rc.add_argument("--foreign-cards", help="that build's cards.json")
+    rc.add_argument("--foreign-root", help="where that build's deck/profile paths resolve")
+    rc.add_argument("--foreign-n", type=int, default=4, help="how many route games also get the FX arm")
+    rr = sub.add_parser("route-report")
+    rr.add_argument("--out", required=True)
     args = p.parse_args(argv)
-    return {"packets": cmd_packets, "judge-manifest": cmd_judge_manifest, "classify": cmd_classify}[args.cmd](args)
+    return {"packets": cmd_packets, "judge-manifest": cmd_judge_manifest, "classify": cmd_classify,
+            "route-check": cmd_route_check, "route-report": cmd_route_report}[args.cmd](args)
 
 
 if __name__ == "__main__":

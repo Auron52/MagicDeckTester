@@ -38,7 +38,25 @@ GT = ROOT / "test" / "duel_census_gt.json"
 RESULTS = ROOT / "test" / "results" / "duel_census.json"
 COST = ROOT / "test" / "duel_census_cost.json"
 RUN_DIR = ROOT / "build" / "duel_census" / "run"        # the build volume: recreatable scratch
-BASELINE_DIR = ROOT / "build" / "duel_census" / "baseline"   # the accepted run's binary, cards, decks, traces
+
+
+def _primary_root():
+    """The primary checkout (the common .git's parent). Its build/ is the shared build volume, so an accepted baseline
+    written from one worktree is found from every other one (a worktree's own build/ is a per-worktree directory)."""
+    try:
+        common = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                                capture_output=True, text=True).stdout.strip()
+        if common:
+            return Path(common).parent
+    except OSError:
+        pass
+    return ROOT
+
+
+# The accepted runs' snapshots (binary, cards, decks, traces): the triage's OLD arm. One directory per accepted
+# (binary, spec), named in the GT's meta.baseline_dir; shared by every worktree of this clone (the build volume).
+BASELINES_ROOT = _primary_root() / "build" / "duel_census" / "baselines"
+BASELINE_DIR = ROOT / "build" / "duel_census" / "baseline"   # legacy (pre-keyed) location; read as a fallback only
 REPORT_DIR = ROOT / "logs" / "duel_census"                    # summaries back on the host drive
 PREFIX = "DCT"
 JOB = re.compile(r"^(DCT)__([^_]+)__([^_]+)__(\d+)$")
@@ -237,6 +255,25 @@ def compare_text(old_doc, new_doc):
     return "\n".join(lines), moved
 
 
+def baseline_dir():
+    """The accepted GT's snapshot directory (the triage's OLD arm): meta.baseline_dir when it exists, else legacy."""
+    if GT.exists():
+        b = json.loads(GT.read_text()).get("meta", {}).get("baseline_dir")
+        if b and Path(b).exists():
+            return Path(b)
+    return BASELINE_DIR
+
+
+def wire_protocol(binary):
+    """The duel wire protocol version a binary speaks (`mtg --version` -> "protocol"); None if it cannot say.
+    Two builds meet over the split (opponent_bin) only when these are equal (docs/design/duel-protocol-v1.md)."""
+    try:
+        out = subprocess.run([str(binary), "--version"], capture_output=True, text=True).stdout
+        return json.loads(out.strip().splitlines()[-1]).get("protocol")
+    except (OSError, ValueError, IndexError):
+        return None
+
+
 # ---------------------------------------------------------------- provenance
 def git(*args):
     return subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True).stdout.strip()
@@ -252,7 +289,7 @@ def sha256(path):
 
 def snapshot_inputs(spec, run_dir, binary):
     """Copy what the run plays with into the run dir (the build volume): the binary, cards.json and every tier deck's
-    folder. accept promotes it to BASELINE_DIR, the triage's OLD arm, so an old engine can be run long after HEAD moved."""
+    folder. accept promotes it to BASELINES_ROOT/<key> (GT meta.baseline_dir), the triage's OLD arm, so an old engine can be run long after HEAD moved."""
     snap = Path(run_dir) / "inputs"
     if snap.exists():
         shutil.rmtree(snap)
@@ -408,21 +445,26 @@ def cmd_accept(args):
            "_doc": "Duel census tier ground truth: written ONLY by `scripts/duel_census.py accept` (never hand-edit).",
            "meta": dict(meta, accepted_utc=datetime.datetime.utcnow().isoformat(timespec="seconds")),
            "pairings": res["pairings"], "games": res["games"]}
-    GT.write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n")
-    # The OLD arm for the next triage: binary, cards, decks and traces of exactly this run (build volume).
-    prev = BASELINE_DIR.with_name("baseline.prev")
-    if prev.exists():
-        shutil.rmtree(prev)
-    if BASELINE_DIR.exists():
-        BASELINE_DIR.rename(prev)
-    BASELINE_DIR.mkdir(parents=True)
-    shutil.copytree(run_dir / "inputs", BASELINE_DIR / "inputs", symlinks=True)
+    # The OLD arm for the next triage: binary, cards, decks and traces of exactly this run, on the SHARED build volume
+    # (the primary checkout's build/), keyed by (binary, spec) so every worktree and branch finds its own GT's arm.
+    base = BASELINES_ROOT / f"{meta.get('binary_sha256', 'nobin')[:16]}-{meta.get('spec_sha256', 'nospec')[:8]}"
+    stage = base.with_name(base.name + ".tmp")
+    if stage.exists():
+        shutil.rmtree(stage)
+    stage.mkdir(parents=True)
+    shutil.copytree(run_dir / "inputs", stage / "inputs", symlinks=True)
     if (run_dir / "trace").exists():
-        shutil.copytree(run_dir / "trace", BASELINE_DIR / "trace")
+        shutil.copytree(run_dir / "trace", stage / "trace")
     for name in ("manifest.json", "meta.json", "batch.err", "batch.out"):
         if (run_dir / name).exists():
-            shutil.copy2(run_dir / name, BASELINE_DIR / name)
-    print(f"accepted {len(res['games'])} games -> {GT.relative_to(ROOT)}; OLD arm -> {BASELINE_DIR}")
+            shutil.copy2(run_dir / name, stage / name)
+    if base.exists():
+        shutil.rmtree(base)
+    stage.rename(base)
+    doc["meta"]["baseline_dir"] = str(base)
+    doc["meta"]["wire_protocol"] = wire_protocol(base / "inputs" / "mtg")
+    GT.write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n")
+    print(f"accepted {len(res['games'])} games -> {GT.relative_to(ROOT)}; OLD arm -> {base}")
     print("Commit test/duel_census_gt.json with the change that justified it.")
     return 0
 

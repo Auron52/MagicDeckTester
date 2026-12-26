@@ -1921,18 +1921,53 @@ std::filesystem::path g_split_cards_json = "src/cards/data/cards.json";
 }
 // One child per (binary, cards) pair: the default is this binary with the batch's cards; a job's "opponent_bin" /
 // "opponent_cards_json" (the old-vs-new triage) gets its own child, shared by every job naming the same pair.
+//
+// THE WIRE CHECK (docs/design/duel-census-tier.md section 5): a FOREIGN server (another build) is asked `hello` at spawn
+// and must list this binary's wire::kVersion among its versions. A mismatch, or a binary that does not serve at all (it
+// predates the split: it exits, the channel reads end of input), is a wire::ProtocolGap: every job naming that server
+// fails as a split gap ([duel-split] ... FAILED / gaps=1, abandoned), which the triage classifies as ROUTE-GAP, rather than
+// playing a duel across two protocols. The refusal is remembered, so the server is asked once per batch.
 duel::proc::FrameChannel& OpponentServer(const std::string& bin = std::string(), const std::string& cards = std::string())
 {
     static std::mutex mx;
     static std::map<std::pair<std::string, std::string>, std::unique_ptr<duel::proc::ServerChild>> children;
+    static std::map<std::pair<std::string, std::string>, std::string> refused;
     std::lock_guard<std::mutex> lk(mx);
     const std::string exe = bin.empty() ? std::string("/proc/self/exe") : std::filesystem::absolute(bin).string();
     const std::string cj = std::filesystem::absolute(cards.empty() ? g_split_cards_json
                                                                    : std::filesystem::path(cards)).string();
-    std::unique_ptr<duel::proc::ServerChild>& child = children[{ exe, cj }];
+    const std::pair<std::string, std::string> key{ exe, cj };
+    if (const auto it = refused.find(key); it != refused.end()) { throw duel::wire::ProtocolGap(it->second); }
+    std::unique_ptr<duel::proc::ServerChild>& child = children[key];
     if (!child)
     {
         child = std::make_unique<duel::proc::ServerChild>(duel::proc::SpawnOpponentServer(exe, { "--cards-json", cj }));
+        if (!bin.empty())
+        {
+            std::string why;
+            try
+            {
+                duel::proc::WireSession hello(*child->ch, std::string());   // the process session ""
+                const duel::wire::json r = hello.Call("hello", duel::wire::json::object());
+                bool ok = false;
+                for (const duel::wire::json& v : r.value("versions", duel::wire::json::array()))
+                { if (v.is_number_integer() && v.get<int>() == duel::wire::kVersion) { ok = true; } }
+                if (!ok)
+                {
+                    why = "speaks duel wire versions " + r.value("versions", duel::wire::json::array()).dump()
+                          + ", this binary speaks " + std::to_string(duel::wire::kVersion);
+                }
+            }
+            catch (const std::exception& e) { why = std::string("did not answer hello (") + e.what() + ")"; }
+            if (!why.empty())
+            {
+                const std::string msg = "opponent_bin " + exe + " " + why;
+                std::fprintf(stderr, "[duel-split] REFUSED %s\n", msg.c_str());
+                refused[key] = msg;
+                child.release();   // left to exit on its own: its channel's destructor would join a reader it may never end
+                throw duel::wire::ProtocolGap(msg);
+            }
+        }
     }
     return *child->ch;
 }

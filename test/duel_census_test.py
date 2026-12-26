@@ -267,6 +267,13 @@ class Judge(unittest.TestCase):
             for k in j:
                 self.assertFalse(k.endswith("_flags"), k)
 
+    def test_wire_mismatch_drops_cross_arms(self):
+        s = spec()
+        new_jobs, old_jobs = tri.judge_jobs(s, ["DCT__EE__Stompy__03"], 0, "binary", None, "/n", "/o", "/n/mtg",
+                                            "/o/mtg", "/n/c.json", "/o/c.json", cross=False)
+        arms = {j["name"].rsplit("__", 1)[1] for j in new_jobs + old_jobs}
+        self.assertEqual(arms, {"NN", "OO"})
+
     def test_lever_arms_flags_inside_duel(self):
         s = spec()
         lever = {"MTG_X": True}
@@ -282,19 +289,72 @@ class Judge(unittest.TestCase):
         self.assertNotIn("proc", by["NO"]["duel"])
 
 
+class RouteCheck(unittest.TestCase):
+    def test_route_jobs(self):
+        s = spec()
+        jobs = tri.route_jobs(s, [0], "/n", "/n/mtg", "/n/c.json", foreign=("/f/mtg", "/f/c.json", "/f"), foreign_n=2)
+        nn = [j for j in jobs if j["name"].endswith("__NN")]
+        fx = [j for j in jobs if j["name"].endswith("__FX")]
+        self.assertEqual(len(nn), 20)                         # every ordered tier pairing, deal 0
+        self.assertEqual(len(fx), 2)
+        self.assertTrue(all(j["duel"]["proc"] == "split" and j["duel"]["opponent_bin"] == "/n/mtg" for j in nn))
+        self.assertEqual(fx[0]["duel"]["opponent_bin"], "/f/mtg")
+        self.assertTrue(fx[0]["duel"]["deck"].startswith("/f/") and fx[0]["deck"].startswith("/n/"))
+        # same seeds as the tier's game
+        base = dc.make_job(s, *dc.sides(nn[0]["name"].rsplit("__", 1)[0]))
+        self.assertEqual((nn[0]["seed"], nn[0]["duel"]["seed"]), (base["seed"], base["duel"]["seed"]))
+
+    def test_route_compare(self):
+        g = {"winner": "A", "round": 5, "a_digest": "1", "b_digest": "2", "a_rdigest": "3", "b_rdigest": "4"}
+        tier = {"DCT__EE__Stompy__00": dict(g), "DCT__Stompy__EE__00": dict(g)}
+        rows = {"DCT__EE__Stompy__00__NN": dict(g), "DCT__Stompy__EE__00__NN": dict(g, b_rdigest="x"),
+                "DCT__EE__Stompy__00__FX": dict(g)}
+        r = tri.route_compare(tier, rows, {"DCT__EE__Stompy__00__FX": 0})
+        self.assertEqual(r["nn_same"], ["DCT__EE__Stompy__00__NN"])
+        self.assertEqual([x[0] for x in r["nn_diff"]], ["DCT__Stompy__EE__00__NN"])
+        self.assertEqual(r["fx_ok"], ["DCT__EE__Stompy__00__FX"])
+        r = tri.route_compare(tier, rows, {"DCT__EE__Stompy__00__NN": 1, "DCT__EE__Stompy__00__FX": 1})
+        self.assertIn("DCT__EE__Stompy__00__NN", [x[0] for x in r["nn_diff"]])   # a gap is never identical
+        self.assertEqual(r["fx_gap"], ["DCT__EE__Stompy__00__FX"])
+
+
+class Baseline(unittest.TestCase):
+    def test_baseline_dir_from_gt_meta(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            gt = Path(tmp) / "gt.json"
+            base = Path(tmp) / "base"
+            base.mkdir()
+            saved = dc.GT
+            try:
+                dc.GT = gt
+                self.assertEqual(dc.baseline_dir(), dc.BASELINE_DIR)          # no GT: the legacy location
+                gt.write_text(json.dumps({"meta": {"baseline_dir": str(base)}}))
+                self.assertEqual(dc.baseline_dir(), base)
+                gt.write_text(json.dumps({"meta": {"baseline_dir": str(base / "gone")}}))
+                self.assertEqual(dc.baseline_dir(), dc.BASELINE_DIR)          # recorded but absent: fall back
+            finally:
+                dc.GT = saved
+
+    def test_shared_root_is_the_primary_checkout(self):
+        # BASELINES_ROOT is on the primary checkout's build volume, whichever worktree the tools run from.
+        self.assertEqual(dc.BASELINES_ROOT.parts[-3:], ("build", "duel_census", "baselines"))
+        self.assertTrue((dc.BASELINES_ROOT.parents[2] / ".git").is_dir())
+
+
 class Classify(unittest.TestCase):
     def setUp(self):
         self.job = "DCT__EE__Stompy__03"
         self.old = {self.job: {"winner": "A", "round": 5, "a_digest": "1", "b_digest": "2"}}
         self.new = {self.job: {"winner": "B", "round": 6, "a_digest": "1", "b_digest": "9"}}
 
-    def arms(self, no, oo, nn_same=True):
+    def arms(self, no, oo, nn_same=True, oo_same=True):
         row = lambda w, ad="1", bd="9": {"winner": w, "a_digest": ad, "b_digest": bd}
-        return {f"{self.job}__NO": row(no), f"{self.job}__OO": row(oo),
+        # NN reproduces the new census game (digests 1/9), OO the ground truth's (1/2): the route identities.
+        return {f"{self.job}__NO": row(no), f"{self.job}__OO": row(oo, bd="2" if oo_same else "yy"),
                 f"{self.job}__NN": row("B") if nn_same else row("B", bd="zz")}
 
-    def cls(self, arms, iso=None, gaps=()):
-        rows = tri.classify_game(self.job, self.old, self.new, arms, iso or {}, set(gaps))
+    def cls(self, arms, iso=None, gaps=(), cross=True):
+        rows = tri.classify_game(self.job, self.old, self.new, arms, iso or {}, set(gaps), cross=cross)
         return {r["deck"]: r["class"] for r in rows}
 
     def test_own_play(self):
@@ -307,6 +367,11 @@ class Classify(unittest.TestCase):
         iso = {self.job + "__ISO": {"a_digest": "1", "b_digest": "different"}}
         self.assertEqual(self.cls(self.arms(no="B", oo="A"), iso=iso)["EE"], "PHANTOM")
         self.assertEqual(self.cls(self.arms(no="B", oo="A", nn_same=False))["EE"], "ROUTE-GAP")
+        # the old build's twin: OO over the split must reproduce the ground truth's in-process game
+        self.assertEqual(self.cls(self.arms(no="B", oo="A", oo_same=False))["EE"], "ROUTE-GAP")
+
+    def test_wire_mismatch_is_route_gap(self):
+        self.assertEqual(self.cls(self.arms(no="B", oo="A"), cross=False)["EE"], "ROUTE-GAP")
 
     def test_winner_side_no_regression(self):
         self.assertEqual(self.cls(self.arms(no="B", oo="A"))["Stompy"], "RESULT-BETTER")
