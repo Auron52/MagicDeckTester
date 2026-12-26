@@ -871,3 +871,11 @@ markers). Cron 853277d7 (session-only).
 
 **Open USER questions:** D-6, D-7, D-8 (Apex Altisaur viewer class), Q-B5-6, W3-CC Q1, X-9 (on hold), X-1, X-2, X-3;
 EE F2/F4b defaults; full list in control-decks-user-questions.md.
+
+## USER rulings 2026-12-26 ~01:40 UTC
+- D-8 Apex Altisaur: "Yes, it is like a target decision." -> classify both fight params as target (next integrator).
+- EE F4b (Wave-first plan order when lethal threatened): "That seems okay to me, since plans that defend against attack
+  are highly likely to be the best in that situation. This does seem like a plan ordering problem so it is fine to
+  reorder heuristically." -> stays ON.
+- EE F2 (Wave reserve counts Opalescence in hand; OFF): "I think it should be fine to just measure." -> arm C of the EE A/B.
+- USER asked for more detail on D-6, D-7, Q-B5-6, W3-CC Q1, X-1/X-2/X-3 (given in chat).
