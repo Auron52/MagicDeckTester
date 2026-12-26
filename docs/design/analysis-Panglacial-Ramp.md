@@ -56,6 +56,13 @@ See the end of this file for what was built and tested.
 - Wording fixed: the library-cast prompt, and the name of a fetchland cracked at the land drop. Cosmetic, open: that route logs no search event.
 - Not exercised: Merciless Eviction (sideboard).
 
+## Checkpoint 2026-12-26 10:35 UTC
+
+- **COST BAR PASSES (0.65x Hinata, mulligan trials out, one batch, work units):** all d5 b20 games 0.34x (74 games); one-on-one 0.29x (50), 2HG 0.44x (24). Time: 0.30x / 0.24x / 0.42x. d3 b10 0.24x. Hinata d5 b30: 300 games, 79,351 units and 43.4 s a game. Mulligan trials are 86% of this deck's units. `logs/panglacial/land/bar.py`.
+- Scenarios 46 of 46.
+- Still running in the same chain (`logs/panglacial/land/chain.out`, ends LAND_DONE): `mtg-test` build, full units, prune on vs off (280 paired games), bottoming cut identity.
+- Then: slower games at depth 8 budget 0, reference replay, budget-0 rows, tiers, `verify_deck.py`, landing.
+
 ## Checkpoint 2026-12-26 09:37 UTC
 
 - Rebased onto origin 5066130b0. Land rule written (`panglacialland` in DecisionProviders.cpp, `MTG_PANGLACIAL_LAND_PRUNE`, default ON) with tests; per-job `bottom_ms` cherry-picked from the Cantrips session (7895c35de).
