@@ -8604,6 +8604,8 @@ static_assert(kInvalid == roottrace::kInvalidTb && kOwnDeath == roottrace::kOwnD
 // died on>: worse than every live graded leaf (Quantity is bounded far below), better than kOwnDeath, and a LATER death
 // ranks above an earlier one. Only at the SimulateToEnd exit; every other site is unchanged.
 inline constexpr long long kOppDeathBase = kInvalid - (1LL << 20);
+static_assert(kInvalid == nck::kTbInvalid && kOwnDeath == nck::kTbOwnDeath && kOppDeathBase == nck::kTbOppDeathBase,
+              "NcK.h (the K-sample death-turn tie-break) mirrors leafeval");
 }   // namespace leafeval
 thread_local std::vector<roottrace::Solve>* roottrace::t_sink = nullptr;   // RootTrace.h (log only)
 thread_local std::vector<roottrace::FdSolve>* roottrace::t_fd_sink = nullptr;   // RootTrace.h (log only)
@@ -146044,6 +146046,21 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
     }
     const heavyfangate::Frame _hfg(state);
     if (enforce_budget) { g_solve_committed_tb = leafeval::kInvalid; }   // see LastCommittedTieBreak
+    // K JOINT SAMPLES, THE DEATH-TURN TIE-BREAK's measurement (nck::t_swl_filter, NcK.h): the outermost solve outside a
+    // rollout TAKES the lookahead root filter (every solve nested in it sees it inactive) and restricts its root
+    // candidates to the admitted keys below. Inactive (every caller but AIEngine's K-sample aggregate) = byte-identical.
+    nck::RootFilter swl_f;
+    const bool swl_filter_here = nck::t_swl_filter.active && g_rollout_nest == 0;
+    struct SwlFilterTake
+    {
+        nck::RootFilter& f;
+        bool on;
+        SwlFilterTake(nck::RootFilter& out, bool here) : f(out), on(here)
+        { if (on) { f = nck::t_swl_filter; f.admitted = 0; nck::t_swl_filter.active = false; } }
+        ~SwlFilterTake() { if (on) { nck::t_swl_filter.active = true; nck::t_swl_filter.admitted = f.admitted; } }
+        SwlFilterTake(const SwlFilterTake&) = delete;
+        SwlFilterTake& operator=(const SwlFilterTake&) = delete;
+    } _swl_take(swl_f, swl_filter_here);
     RevealLogPause _rlp;  // planning: suppress scry/dig reveal logging (real play only)
     routetape::Suspend _rts;   // see TurnSolver::Solve
     // ORDER-CONDEMNATION root-turn authority: the OUTERMOST solve entry owns the marker (inner
@@ -146228,6 +146245,13 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         revwave::g_state.pending = false;   // Blood Sun step 6: did a Revelation hold packages past wave 0?
         candidates = EnumeratePlansWithLand(state, is_pre_combat, pb_lazy_req ? &pb_lazy : nullptr);
     }
+    if (swl_filter_here)   // the lookahead root filter (above): only the admitted root decisions are scored
+    {
+        PbLazyMaterialize(candidates, pb_lazy);
+        candidates.erase(std::remove_if(candidates.begin(), candidates.end(),
+                                        [&swl_f](const Plan& p) { return !swl_f.Admit(p); }),
+                         candidates.end());
+    }
     const bool rv_pending = revwave::g_state.pending;
     revwave::ContPendScope rv_cont(g_rollout_nest);   // ...and in a breakpoint continuation (RevContWaves)
     g_bp_root_enum = false;
@@ -146292,15 +146316,20 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
     // ...and THE PASS WHEREVER IT IS MISSING (IdlePassMissing, USER hard rule 2026-11-22): candidates exist but
     // none is "do nothing more" -- a mid-turn root with the drop spent, or any post-combat main with something
     // castable -- so the pass is appended and SCORED like any candidate. Unconditional: no lever.
-    if (IdlePassOwed(state, candidates))
+    // Under the lookahead root filter the pass is appended only when the filter asks for it ("<pass>"), and then it is
+    // SCORED even alone: the death-turn tie-break needs its graded leaf (LastCommittedTieBreak), not an unscored pass.
+    if (IdlePassOwed(state, candidates) && (!swl_filter_here || swl_f.HasKey("<pass>")))
     {
         // The pass and its clones go after every plan: appended to the REAL list, which puts them after every lazy
         // block, so the list stays lazy (AppendSwlIdlePass; docs/design/pb-lazy-materialize-memory.md).
         AppendSwlIdlePass(state, is_pre_combat, candidates);
+        if (swl_filter_here) { ++swl_f.admitted; }
         // (A lone pass is returned unscored -- unless Soulstoke's end-step HOLD makes passing two lines, below.)
-        if (cands.size() == 1 && !(is_pre_combat && EotHoldTwinGate(state)))
+        if (cands.size() == 1 && !(is_pre_combat && EotHoldTwinGate(state)) && !swl_filter_here)
         { report(max_turns + 1, 0); return Plan{}; }
     }
+    // The lookahead root filter admitted nothing: the candidate is not playable here; nothing is scored or committed.
+    if (swl_filter_here && cands.size() == 0) { report(max_turns + 1, 0); return Plan{}; }
     // KIND 4 IN THIS HOST (AppendEotHoldTwins): every pre-combat candidate gets its Soulstoke-HOLD twin right after
     // it, so the opponent's end-step put is findable behind this host's combat too. Gated on a usable source.
     if (is_pre_combat && EotHoldTwinGate(state))
@@ -146348,6 +146377,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
     //      a GameState copy, so a pass only touches pass-local state.
     Plan best_plan = candidates.front();
     bool any_pass_committed = false;   // OWN DEATH RANKS LAST, site 2 (after the pass loop)
+    bool swl_root_died = false;        // under the lookahead root filter: a candidate died on the first notional turn
 
     // CONDEMNATION ESCALATION finalist pool: the committed pass's fully-evaluated candidates,
     // as indexes into `candidates` (value-sorted, so pool order IS the value-tiebreak order),
@@ -148263,7 +148293,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             const BoundaryChoice sla_bc = BoundaryChooseByRollout(copy, sub_depth, max_turns, budget,
                                                                   pass_has_best ? pass_best_win : max_turns + 1,
                                                                   second_main, tt);
-            if (!SimulateEndAndStartNextTurn(copy)) { ++candidates_done; continue; }
+            if (!SimulateEndAndStartNextTurn(copy)) { swl_root_died = swl_root_died || swl_filter_here; ++candidates_done; continue; }
             // EOT dominance. Placed AFTER this turn's win checks above, so a candidate that WINS
             // has already returned and can never be pruned here -- only its (losing-this-turn)
             // future is what dominance claims is safe to drop. candidates_done still counts a
@@ -149057,6 +149087,18 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         }
     }
 
+    // THE DEATH-TURN TIE-BREAK's measurement (nck::t_swl_filter): a root candidate that dies on the opponent's FIRST
+    // notional turn leaves the ranking above (the root's SimulateEndAndStartNextTurn), so when every admitted candidate
+    // did, nothing committed and no leaf was graded -- which would read as "no death". Under the filter only, that is
+    // published as what it is: DR's death on the opponent's turn after this one (the SimulateToEnd exit's own value).
+    // The returned plan and every unfiltered solve are unchanged.
+    if (swl_filter_here && swl_root_died && enforce_budget && !any_pass_committed
+        && state.duel_hex_search && duelhook::t_opp_combat != nullptr && leafeval::GradeNoWinEnabled())
+    {
+        static const bool s_death_rank_root_env = EnvOn("MTG_DUEL_DEATH_RANK", true);   // DEFAULT ON (USER 2026-12-26)
+        if (heurarm::Flag(heurarm::DUEL_DEATH_RANK, s_death_rank_root_env))
+        { g_solve_committed_tb = leafeval::kOppDeathBase - std::clamp(state.turn_number, 0, 1000); }
+    }
     report(committed_win, committed_sub_depth);
     return best_plan;
 }

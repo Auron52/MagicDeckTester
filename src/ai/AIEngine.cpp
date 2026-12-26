@@ -5205,7 +5205,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     // proposes that sample's best root plan. Stage 2: every proposed root plan, and the idle pass, is scored
                     // on EVERY sample by the same search with its root restricted to that plan (common random numbers;
                     // depth = the depth that sample's search reached), and the best aggregate (nck::Pick: samples won, then
-                    // mean win turn) is played. Stage 3 (budget-staged completeness): while the cross-evaluation has spent
+                    // mean win turn, then -- MTG_DUEL_DEATH_RANK -- the later death in the samples not won) is played. Stage 3 (budget-staged completeness): while the cross-evaluation has spent
                     // less than K decision budgets, each sample searches again with every scored root plan EXCLUDED, and the
                     // plans it finds are scored on every sample too; an unlimited budget runs these rounds until no plan is
                     // left, so every root plan is findable. A plan whose key one sample cannot play (it names a card only
@@ -5270,7 +5270,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             return true;
                         };
                         for (const std::string& o : own) { add_cand(o); }
-                        int picked = 0, rounds = 0, dropped = 0, nowin = 0, landtie = 0;
+                        int picked = 0, rounds = 0, dropped = 0, nowin = 0, landtie = 0, drtie = 0, drm = 0;
                         long long extra = 0;
                         const int n_prop = static_cast<int>(cand.size());
                         TurnSolver::SearchLine chosen = line;
@@ -5299,6 +5299,14 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                                  : static_cast<long long>(K) * DecisionBudget().Limit();
                             // Score candidates [from, cand.size()) on every sample, sample-major (one forecast install
                             // per sample). A candidate some sample cannot play is marked absent (-1).
+                            // LEVER MTG_NCK_RESCORE_OWN (heurarm NCK_RESCORE_OWN; DEFAULT OFF, a PROPOSAL -- the USER's call;
+                            // docs/design/duel-death-rank.md "Robustness proposal"). A sample's OWN proposal is otherwise valued by
+                            // that sample's UNRESTRICTED search, which split the decision budget over every root plan, while each
+                            // rival is valued by a search restricted to it with a whole budget -- so the rivals' win turns are
+                            // systematically the better-searched ones (CEN__MBurn__Merfolk__09 T1, sample 5: the land-only own line
+                            // T8 against the restricted idle pass T5). On, every candidate on every sample is valued the same way.
+                            static const bool s_nck_rescore_env = EnvOn("MTG_NCK_RESCORE_OWN");
+                            const bool rescore_own = heurarm::Flag(heurarm::NCK_RESCORE_OWN, s_nck_rescore_env);
                             auto score = [&](std::size_t from)
                             {
                                 const std::size_t n = cand.size();
@@ -5312,7 +5320,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     for (std::size_t c = from; c < n; ++c)
                                     {
                                         const std::size_t kk = static_cast<std::size_t>(k);
-                                        if (own[kk] == cand[c])
+                                        if (own[kk] == cand[c] && !rescore_own)
                                         {
                                             values[c][kk] = lines[kk].win_turn;
                                             if (!have[c]) { cline[c] = lines[kk]; cdepth[c] = depths[kk]; have[c] = true; }
@@ -5443,8 +5451,68 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     tie = std::move(rk);
                                 }
                             }
-                            const int best = nck::Pick(agg_vals, m_max_turns, {}, tie);
-                            landtie = (!tie.empty() && best != nck::Pick(agg_vals, m_max_turns)) ? 1 : 0;
+                            // THE DEATH-TURN TIE-BREAK (NcK.h Agg::surv; part of MTG_DUEL_DEATH_RANK / heurarm DUEL_DEATH_RANK,
+                            // DEFAULT ON, =0 disables -- USER ruled DR ON 2026-12-26: "We should try to survive as long as
+                            // possible."). Among the candidates EXACTLY tied with the best on samples won and summed win turn,
+                            // the one that dies later in the samples it does not win ranks first. A sample's survival turn is
+                            // what the K = 1 engine reads when no line wins (its no-win fallback): the side's own lookahead
+                            // (SolveWithLookahead) on that sample with its root restricted to the candidate (nck::t_swl_filter),
+                            // its committed graded leaf (LastCommittedTieBreak: DR's death turn) mapped by nck::SurvivalTurn.
+                            // Measured lazily, only for the tied candidates' no-win samples, one decision budget each. ORDER
+                            // only: it never outranks a difference in samples won or mean win turn, and removes no candidate.
+                            std::vector<std::vector<int>> surv;
+                            static const bool s_nck_dr_env = EnvOn("MTG_DUEL_DEATH_RANK", true);   // DEFAULT ON (USER 2026-12-26)
+                            if (agg_idx.size() > 1 && heurarm::Flag(heurarm::DUEL_DEATH_RANK, s_nck_dr_env))
+                            {
+                                std::vector<nck::Agg> aggs;
+                                for (const std::vector<int>& v : agg_vals) { aggs.push_back(nck::Aggregate(v, m_max_turns)); }
+                                std::size_t top = 0;
+                                for (std::size_t i = 1; i < aggs.size(); ++i) { if (nck::Better(aggs[i], aggs[top])) { top = i; } }
+                                std::vector<std::size_t> tied;
+                                bool any_nowin = false;
+                                for (std::size_t i = 0; i < aggs.size(); ++i)
+                                {
+                                    if (!nck::TiedOnWinTurns(aggs[i], aggs[top])) { continue; }
+                                    tied.push_back(i);
+                                    for (int v : agg_vals[i]) { any_nowin = any_nowin || v > m_max_turns; }
+                                }
+                                if (tied.size() > 1 && any_nowin)
+                                {
+                                    surv.assign(agg_vals.size(), {});
+                                    for (std::size_t i : tied) { surv[i].assign(static_cast<std::size_t>(K), m_max_turns + 1); }
+                                    for (int k = 0; k < K; ++k)
+                                    {
+                                        const std::size_t kk = static_cast<std::size_t>(k);
+                                        bool need = false;
+                                        for (std::size_t i : tied) { need = need || agg_vals[i][kk] > m_max_turns; }
+                                        if (!need) { continue; }
+                                        nck::InstallSample(k);
+                                        for (std::size_t i : tied)
+                                        {
+                                            if (agg_vals[i][kk] <= m_max_turns) { continue; }
+                                            const std::string& ck = cand[agg_idx[i]];
+                                            nck::SwlFilterScope _sf({ ck }, &views[kk]);
+                                            SearchBudget db = DecisionBudget();
+                                            int dw = m_max_turns + 1, dsub = 0;
+                                            (void)TurnSolver::SolveWithLookahead(views[kk], is_pre_combat_main, m_lookahead_depth,
+                                                                                 m_max_turns, &db, true, m_search_post_combat,
+                                                                                 nullptr, &dw, &dsub);
+                                            extra += db.Used();
+                                            const long long dtb = TurnSolver::LastCommittedTieBreak();
+                                            surv[i][kk] = dw <= m_max_turns ? m_max_turns + 1 : nck::SurvivalTurn(dtb, m_max_turns);
+                                            ++drm;
+                                            if (s_fd_trace || s_nck_trace)
+                                            {
+                                                std::fprintf(stderr, "[nc-k]   death c=%zu k=%d admitted=%d win=%d tb=%lld surv=%d {%s}\n",
+                                                             agg_idx[i], k, nck::t_swl_filter.admitted, dw, dtb, surv[i][kk], ck.c_str());
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            const int best = nck::Pick(agg_vals, m_max_turns, {}, tie, surv);
+                            landtie = (!tie.empty() && best != nck::Pick(agg_vals, m_max_turns, {}, {}, surv)) ? 1 : 0;
+                            drtie = (!surv.empty() && best != nck::Pick(agg_vals, m_max_turns, {}, tie)) ? 1 : 0;
                             if (best >= 0)
                             {
                                 picked = static_cast<int>(agg_idx[static_cast<std::size_t>(best)]);
@@ -5465,10 +5533,11 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         int agree0 = 0;
                         for (const std::string& o : own) { agree0 += (o == own[0]) ? 1 : 0; }
                         std::fprintf(stderr, "[nc-k] seed=%llu T%d pre=%d K=%d agree0=%d proposed=%d cands=%zu rounds=%d dropped=%d "
-                                     "pick=%d changed=%d extra_units=%lld nowin=%d landtie=%d lone=%d job=%s\n",
+                                     "pick=%d changed=%d extra_units=%lld nowin=%d landtie=%d drtie=%d drm=%d lone=%d job=%s\n",
                                      static_cast<unsigned long long>(state.game_seed), state.turn_number,
                                      is_pre_combat_main ? 1 : 0, K, agree0, n_prop, cand.size(), rounds, dropped, picked,
                                      ((n_prop > 1 || lone) && cand[static_cast<std::size_t>(picked)] != own[0]) ? 1 : 0, extra, nowin, landtie,
+                                     drtie, drm,
                                      lone ? 1 : 0, heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-");
                         line = std::move(chosen);
                         searched_depth = chosen_depth;

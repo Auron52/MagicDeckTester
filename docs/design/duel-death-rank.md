@@ -78,3 +78,91 @@ is identical too (`t1.err`).
    is a valuation question for the USER.
 3. **Both-sides measurement.** The census never ran DR on side B. A re-run with `"duel": {"b_flags": ...}` (or simply
    the new default) on a fresh seed set would measure the default as it will actually ship.
+
+## DR in the K aggregate: the death-turn tie-break (2026-12-26, follow-up 2 implemented)
+
+The USER's D-7 ruling ("We should try to survive as long as possible") settles follow-up 2, so it is implemented as
+part of DR (no new lever; `MTG_DUEL_DEATH_RANK=0` / heurarm `DUEL_DEATH_RANK` off disables it with the rest of DR).
+
+- **The order** (`nck::Pick`, NcK.h): (1) more samples won; (2) lower summed win turn, no-win = `max_turns + 1`;
+  **(2b) NEW: the larger summed survival turn over each candidate's no-win samples** (`Agg::surv`); (3) the root's
+  land-drop order (`LandTieKey`); (4) the candidate order. (2b) only separates candidates EXACTLY tied on (1) and (2):
+  it never outranks a sample won or a turn of mean win turn, and it removes no candidate (the idle pass stays scored on
+  every sample). A candidate with no survival data counts as alive everywhere, so it is never ranked down for missing
+  data.
+- **The measurement** (AIEngine K block): only when two or more candidates tie with the best on (1) and (2) and one of
+  them has a no-win sample. For each such (candidate, no-win sample): the side's own lookahead
+  (`SolveWithLookahead`, the K = 1 engine's no-win fallback, at the decision depth with one decision budget) on that
+  sample's view with its root restricted to the candidate (`nck::t_swl_filter`), and the committed line's graded leaf
+  (`TurnSolver::LastCommittedTieBreak`) mapped by `nck::SurvivalTurn`: `kOwnDeath` -> 0, DR's
+  `kOppDeathBase - d` -> d, anything else (alive at the horizon, a win, unmeasured) -> `max_turns + 1`.
+- **The lookahead root filter** (`nck::t_swl_filter`, read by `SolveWithLookahead`'s outermost solve outside a rollout,
+  which takes it so nothing nested sees it): drops every root candidate whose key is not admitted; the idle pass is
+  appended only when `"<pass>"` is a key and is then SCORED even alone; nothing admitted returns an empty plan with no
+  grade. A root candidate that dies on the opponent's FIRST notional turn leaves SWL's ranking at the root, so when
+  every admitted candidate did, nothing committed and no grade existed; under the filter only, SWL then publishes DR's
+  own value for that death (`kOppDeathBase - turn`). Inactive filter = byte-identical.
+- **Trace**: `[nc-k]   death c= k= admitted= win= tb= surv=` per measurement; the decision line gains `drtie=` (the
+  tie-break changed the pick) and `drm=` (measurements made).
+- **Tests**: `test/unit/test_duel_nck.cpp` -- "the death-turn tie-break orders exact ties by how late each candidate
+  dies, never more" (pure order) and "the lookahead root filter scores only the admitted root decision and measures its
+  death turn" (Nourish at 3 life: pass dies after T4, Nourish after T9; absent key; DR off).
+- It does not touch flip 1: there cand 1 won 8/8 samples against cand 0's 7/8, so (1) decides before (2b) is read.
+
+## Flip 1, world k5 root-caused: a FIT rollout-depth (budget) artefact, not a bug (2026-12-26)
+
+Replay: round 1 only (`MTG_DUEL_STOP_AFTER_ROUND=1`) of `CEN__MBurn__Merfolk__09__DR` on the e7bc7fbaa Release binary,
+with `MTG_NCK_TRACE MTG_P12_FIT_TRACE MTG_FS_ROOT_DUMP=1 MTG_FS_ROOT_DUMP_SIM=1 MTG_DUEL_FC_TRACE`
+(`build/scratch/duel/deathrank2/a1.err`). The K = 8 table reproduces exactly.
+
+**How a sample's win turn is made.** Midrange Burn's sidecar is `{ladder: single, leaf: none}`, i.e. the FIT shape: a
+LEAFLESS probe ladders as deep as the decision budget (90,000 units here) allows, then ONE rollout pass runs at the
+deepest probe depth whose estimated cost fits what the probe LEFT (`dpass`; at least d1). The `want_depth` /
+`reached` in the `[nc-k]` lines is the probe depth, not the rollout depth that produced the win turn.
+
+**k5, per candidate (`[p12fit]`):**
+
+| candidate | search | probe used / left | rollout pass | win |
+|---|---|---|---|---|
+| Mountain + Swiftspear (cand 0) | restricted | 90,474 / 0 (d4) | **d1**, 362 units | none |
+| Mountain only (cand 1) | own, UNRESTRICTED (budget split over every root plan) | 96,750 / 0 (d4) | **d1**, 3,872 units | T8 |
+| idle pass (cand 2) | restricted | 49,467 / 40,533 (d4) | **d3**, 40,308 units | T5 |
+
+- k5 is a race the side loses unless it kills by T5: sample 5's Merfolk forecast hits for 7 over its three forecast
+  turns and its board keeps attacking after that. Every d1 rollout of cand 0 (a greedy playout from T2) dies on Merfolk's
+  turn 4 or 5 with Merfolk at 9-12 life (362 units for 11 root variants: short, dying rollouts).
+- The pass's T5 win is a d3 line: searched T2-T3 that DEVELOP Swiftspear, then the rollout's T4 Light Up the Stage +
+  Skewer, T5 Rift Bolt + Skewer and the Swiftspear attack. Cand 0 is the same plan one turn earlier, and it would find at
+  least that line. It never looked: its leafless probe (the land drop opens a wider tree, d4 cost 87,080 against the
+  pass's 48,950) spent the whole budget, so only the d1 pass could run.
+- So the three k5 values come from three DIFFERENT fidelities (d1 restricted, d1 unrestricted, d3 restricted). That is
+  the inconsistency ("the pass three turns faster than the land drop"), and samples-won-first lets that one sample
+  decide. The other seven samples show the same pattern (the land-drop searches get d1-d2, the pass gets d2-d3) but win
+  turns are close there.
+- **The opponent side was checked**: Merfolk's forecast for sample 5 is a strong but legal draw (Vial, Kumena's Speaker
+  development), the hook applies it unchanged to every candidate (nothing on our T1 board alters a forecast at T1), and
+  the dying rollouts die to that board. No defect in the opponent model or in the per-sample continuation (each
+  restricted search runs on its own sample's view with that sample's forecast installed; caches are cleared per sample).
+- **Verdict: (b), a budget/horizon artefact of FIT inside the K aggregate**, not a bug: every candidate on every sample
+  gets one decision budget, but how deep its ROLLOUT pass goes depends on how much the leafless probe of that candidate
+  spent, so per-sample win turns are compared across fidelities.
+- Confirmation status: a 4x in-duel budget replay (`duel.a_turn_budget_ms` 400; the job-level `budget_ms` and
+  `duel.budget_ms` do NOT set side A's in-duel budget, so two earlier "b80" replays repeated the b20 numbers exactly) is
+  the direct test of whether cand 0 on k5 wins once its rollout pass can go deeper.
+
+## Robustness proposal (task 3; DEFAULT OFF, the USER's call)
+
+1. **Shipped as a lever: `MTG_NCK_RESCORE_OWN`** (heurarm `NCK_RESCORE_OWN`, per job). Each sample's own proposal is
+   re-valued by the same restricted search the rivals get, instead of reusing the unrestricted search whose budget was
+   split over every root plan. This removes one of the two asymmetries (in k5: the land drop's T8). It does NOT fix the
+   larger one (cand 0's d1 against the pass's d3, both restricted). Cost: about K more restricted searches per
+   K decision that has two or more candidates.
+2. **Proposed next (not built): common fidelity per sample (`MTG_NCK_COMMON_FIDELITY`).** Record each search's FIT
+   rollout depth. On each sample, re-score every candidate whose rollout pass ran shallower than the deepest one on that
+   sample, with the FIT depth floored at that depth (a thread-local floor read where FIT picks `dpass`, under the usual
+   overrun ceiling), so all candidates on one sample are compared at one rollout depth. This is a re-pricing of where
+   the budget goes (it never removes a candidate), and it is what would have made k5 consistent.
+3. **Measurement plan for either lever:** a both-sides paired A/B on fresh seeds over the five-deck small set (DR on in
+   both arms, `"duel": {"b_flags": ...}` for side B), 200+ deals, reporting per-deck win rate and win turn with
+   standard error, `[nc-k] changed=` rate, and CPU ratio. Then root-cause every deal that flips to a loss (two-stage,
+   with a second seed set for variance) before any adoption question goes to the USER.

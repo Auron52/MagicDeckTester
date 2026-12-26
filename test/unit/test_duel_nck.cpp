@@ -24,7 +24,10 @@
 #include "core/GameState.h"
 #include "core/HandEntry.h"
 #include "core/HeuristicDefaults.h"
+#include "ai/Blocking.h"
+#include "ai/HeuristicArm.h"
 #include "duel/DuelChannel.h"
+#include "runner/GoldFishRunner.h"
 
 #include <algorithm>
 #include <map>
@@ -473,5 +476,138 @@ TEST_CASE("duel NC K: publicly known hand cards and a revealed top stay put in e
         for (std::size_t i = 0; i < a.players[1].library.size(); ++i) { la.push_back(a.players[1].library.RawAt(i).m_number); }
         for (std::size_t i = 0; i < b.players[1].library.size(); ++i) { lb.push_back(b.players[1].library.RawAt(i).m_number); }
         CHECK(la == lb);
+    }
+}
+
+// THE DEATH-TURN TIE-BREAK (NcK.h Agg::surv; part of MTG_DUEL_DEATH_RANK -- USER ruled DR ON 2026-12-26: "We should try
+// to survive as long as possible."). The aggregate counted every no-win sample as max_turns + 1 whatever the death
+// turn, so the K = 1 root's DR ordering never reached the K-sample choice (CEN__MBurn__Merfolk__09, duel-death-rank.md).
+TEST_CASE("duel NC K: the death-turn tie-break orders exact ties by how late each candidate dies, never more")
+{
+    constexpr int kMax = 15;
+    constexpr int kNoWin = kMax + 1;
+    // The survival turn of one no-win sample, from the committed lookahead's graded leaf.
+    CHECK(nck::SurvivalTurn(nck::kTbOwnDeath, kMax) == 0);                 // dies in our own turn: the worst
+    CHECK(nck::SurvivalTurn(nck::kTbOppDeathBase - 4, kMax) == 4);          // DR: dies on the opponent's turn after T4
+    CHECK(nck::SurvivalTurn(nck::kTbOppDeathBase - 9, kMax) == 9);
+    CHECK(nck::SurvivalTurn(nck::kTbOppDeathBase - 40, kMax) == kNoWin);    // past the horizon: alive at it
+    CHECK(nck::SurvivalTurn(nck::kTbInvalid, kMax) == kNoWin);              // no measurement: no evidence of a death
+    CHECK(nck::SurvivalTurn(12345, kMax) == kNoWin);                        // a graded live leaf: alive at the horizon
+    // Two candidates tied on samples won (2) and summed win turn (5 + 6 + 2 x no-win): candidate 1 dies later.
+    const std::vector<int> a = { 5, kNoWin, 6, kNoWin };
+    const std::vector<int> b = { 6, kNoWin, 5, kNoWin };
+    CHECK(nck::TiedOnWinTurns(nck::Aggregate(a, kMax), nck::Aggregate(b, kMax)));
+    const std::vector<std::vector<int>> surv = { { 0, 3, 0, 3 }, { 0, 7, 0, kNoWin } };   // won samples are not read
+    CHECK(nck::Pick({ a, b }, kMax) == 0);                    // without survival: the candidate order
+    CHECK(nck::Pick({ a, b }, kMax, {}, {}, surv) == 1);      // with it: the one that dies later
+    // It sits ABOVE the land-drop order (a valuation difference, not an order among equals)...
+    CHECK(nck::Pick({ a, b }, kMax, {}, { 0, 1 }, surv) == 1);
+    // ...and the land-drop order still breaks a tie on survival too.
+    CHECK(nck::Pick({ a, b }, kMax, {}, { 1, 0 }, { { 0, 5, 0, 5 }, { 0, 5, 0, 5 } }) == 1);
+    // It never outranks a mean win turn: one turn faster in one sample wins over surviving to the horizon.
+    CHECK(nck::Pick({ { 5, kNoWin, 5, kNoWin }, b }, kMax, {}, {}, { { 0, 1, 0, 1 }, { 0, kNoWin, 0, kNoWin } }) == 0);
+    // ...nor a sample won.
+    CHECK(nck::Pick({ { 6, 6, 6, kNoWin }, { 4, 4, kNoWin, kNoWin } }, kMax, {}, {},
+                    { { 0, 0, 0, 1 }, { 0, 0, kNoWin, kNoWin } }) == 0);
+    // A candidate without survival data (empty / short) is alive everywhere: never ranked down for missing data.
+    CHECK(nck::Pick({ a, b }, kMax, {}, {}, { {}, { 0, 7, 0, 7 } }) == 0);
+    CHECK(nck::Pick({ a, b }, kMax, {}, {}, { { 0, 7, 0, 7 } }) == 1);
+    // Likelihood weights scale the survival sum like the other two.
+    CHECK(nck::Pick({ a, b }, kMax, { 1.0, 0.0, 1.0, 1.0 }, {}, { { 0, 9, 0, 3 }, { 0, 3, 0, 4 } }) == 1);
+}
+
+namespace
+{
+// The opponent's notional turn kills us once its turn number reaches our life (so gaining life now delays the death).
+bool KillsAtTurnUnderLife(GameState& s)
+{
+    if (s.turn_number >= s.players[0].life) { s.players[0].life = 0; return false; }
+    return true;
+}
+struct OppCombatNck
+{
+    duelhook::OppCombatFn saved;
+    explicit OppCombatNck(duelhook::OppCombatFn f) : saved(duelhook::t_opp_combat) { duelhook::t_opp_combat = f; }
+    ~OppCombatNck() { duelhook::t_opp_combat = saved; }
+};
+// A duel side at 3 life on T4 with two Forests and Nourish (gain 6) in hand; nothing can win (no damage source). The
+// idle pass dies on the opponent's turn after T4 (4 >= 3); Nourish now dies after T9 (9 >= 9).
+GameState NourishAtThree()
+{
+    EnsureCardsNck();
+    Decklist deck;
+    for (int i = 0; i < 40; ++i) { deck.mainboard.push_back(CardNck("Forest", 0)); }
+    GameState s = GoldFishRunner::SetupGame(deck, 8, 0);
+    s.players[0].hand.clear();
+    s.players[1].hand.clear();
+    s.battlefield.clear();
+    s.opponent_spawns = nullptr;
+    s.turn_number = 4;
+    s.active_player_index = 0;
+    s.phase = Phase::PreCombatMain;
+    s.players[0].life = 3;
+    s.players[1].life = 20;
+    s.own_death_live = true;
+    s.ctrl_block = static_cast<std::uint8_t>(1 + static_cast<int>(ctrlblock::Policy::Rule));
+    s.duel_hex_search = true;   // duel::PrepareDuelState's stamp
+    for (int n : { 10, 11 })
+    {
+        Permanent p;
+        p.card = CardNck("Forest", n);
+        p.controller_index = p.owner_index = 0;
+        s.battlefield.push_back(p);
+    }
+    s.players[0].hand.push_back(CardNck("Nourish", 20));
+    return s;
+}
+struct DeathRankArm
+{
+    explicit DeathRankArm(int v) { heurarm::t_arm[static_cast<std::size_t>(heurarm::DUEL_DEATH_RANK)] = static_cast<std::int8_t>(v); }
+    ~DeathRankArm() { heurarm::Clear(); }
+};
+}   // namespace
+
+TEST_CASE("duel NC K: the lookahead root filter scores only the admitted root decision and measures its death turn")
+{
+    constexpr int kMax = 15;
+    OppCombatNck opp(&KillsAtTurnUnderLife);
+    // Unfiltered: the pass dies on the first notional turn (it leaves the ranking), Nourish commits with DR's death turn.
+    const GameState s = NourishAtThree();
+    const TurnSolver::Plan best = TurnSolver::SolveWithLookahead(s, /*is_pre_combat=*/true, /*depth=*/2, kMax);
+    const std::string nourish = nck::RootKey(best, &s);
+    REQUIRE(nourish.find("Nourish") != std::string::npos);
+    CHECK(nck::SurvivalTurn(TurnSolver::LastCommittedTieBreak(), kMax) == 9);
+    CHECK_FALSE(nck::t_swl_filter.active);
+    {
+        nck::SwlFilterScope f({ nourish }, &s);
+        const TurnSolver::Plan p = TurnSolver::SolveWithLookahead(s, true, 2, kMax);
+        CHECK(nck::RootKey(p, &s) == nourish);
+        CHECK(nck::t_swl_filter.admitted >= 1);
+        CHECK(nck::t_swl_filter.active);   // the solve took it and gave it back
+        CHECK(nck::SurvivalTurn(TurnSolver::LastCommittedTieBreak(), kMax) == 9);
+    }
+    {
+        // "Do nothing more", restricted: it is scored (not returned unscored), and its death on the opponent's turn
+        // right after this one -- which leaves the ranking at the root -- is still measured.
+        nck::SwlFilterScope f({ "<pass>" }, &s);
+        const TurnSolver::Plan p = TurnSolver::SolveWithLookahead(s, true, 2, kMax);
+        CHECK(nck::RootKey(p, &s) == "<pass>");
+        CHECK(nck::t_swl_filter.admitted >= 1);
+        CHECK(nck::SurvivalTurn(TurnSolver::LastCommittedTieBreak(), kMax) == 4);
+    }
+    {
+        // A key no root plan has: nothing admitted, nothing scored, no death measured.
+        nck::SwlFilterScope f({ "land=Island" }, &s);
+        const TurnSolver::Plan p = TurnSolver::SolveWithLookahead(s, true, 2, kMax);
+        CHECK(nck::t_swl_filter.admitted == 0);
+        CHECK(p.actions.empty());
+        CHECK(TurnSolver::LastCommittedTieBreak() == nck::kTbInvalid);
+    }
+    CHECK_FALSE(nck::t_swl_filter.active);
+    {
+        // MTG_DUEL_DEATH_RANK=0: no death turn is published anywhere, so survival reads "alive" for both.
+        DeathRankArm off(0);
+        { nck::SwlFilterScope f({ "<pass>" }, &s); (void)TurnSolver::SolveWithLookahead(s, true, 2, kMax);
+          CHECK(nck::SurvivalTurn(TurnSolver::LastCommittedTieBreak(), kMax) == kMax + 1); }
     }
 }

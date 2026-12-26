@@ -10,6 +10,8 @@
 // side's real turn), the ROOT KEY that names a root decision independent of the sample it was found in, the ROOT
 // FILTER the search reads at its root, and the pure aggregation (unit-tested: test/unit/test_duel_nck.cpp).
 #include "TurnSolver.h"
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -90,6 +92,8 @@ struct RootFilter
     // Root plans this filter admitted since it was installed (FilterScope resets it). An include filter that admitted
     // a plan proves the candidate is PLAYABLE on the sample, whatever the search then returned (see SampleValue).
     mutable int admitted = 0;
+    bool HasKey(const std::string& k) const
+    { return std::find(keys.begin(), keys.end(), k) != keys.end(); }
     bool Admit(const TurnSolver::Plan& p) const
     {
         if (!active) { return true; }
@@ -114,6 +118,25 @@ struct FilterScope
     FilterScope(const FilterScope&) = delete;
     FilterScope& operator=(const FilterScope&) = delete;
 };
+// THE LOOKAHEAD ROOT FILTER (the death-turn tie-break's measurement, Agg::surv): an include filter read by
+// TurnSolver::SolveWithLookahead at its OUTERMOST root only (outside any rollout). That solve TAKES it -- every solve it
+// nests sees it inactive -- drops every root candidate whose key is not in it (counting the admitted ones back into
+// `admitted`), and scores the admitted ones as usual, the idle pass included when "<pass>" is a key (it is scored, not
+// returned unscored, so its death turn is measured too). Inactive = every candidate, byte-identical. Never read by
+// FSLineWin (that is t_filter).
+inline thread_local RootFilter t_swl_filter;
+struct SwlFilterScope
+{
+    RootFilter saved;
+    SwlFilterScope(std::vector<std::string> keys, const GameState* root = nullptr) : saved(t_swl_filter)
+    {
+        t_swl_filter.active = true; t_swl_filter.include = true; t_swl_filter.keys = std::move(keys);
+        t_swl_filter.root = root; t_swl_filter.admitted = 0;
+    }
+    ~SwlFilterScope() { t_swl_filter = saved; }
+    SwlFilterScope(const SwlFilterScope&) = delete;
+    SwlFilterScope& operator=(const SwlFilterScope&) = delete;
+};
 
 // ONE CANDIDATE'S VALUE ON ONE SAMPLE, from the search with its root restricted to that candidate (`want`): `got` is
 // the root key of the line the search returned, `admitted` the plans the root filter admitted.
@@ -136,15 +159,25 @@ inline int SampleValue(const std::string& want, const std::string& got, int win_
 // THE AGGREGATE (one candidate's values on the K samples; win turn, max_turns + 1 = no win in that sample).
 // Order: (1) more samples with a win -- the duel's outcome is win / loss, and a sample with no win is the sweeper-shaped
 // failure (the plan dies or stalls in that world); (2) then the lower mean win turn, no-win counted as max_turns + 1 (the
-// search's own scale: sooner is better, and it is the K = 1 objective when K = 1); (3) then the candidate order (sample
-// 0's answer first, i.e. the K = 1 choice wins exact ties). Weights (likelihood of each sample, default 1) multiply
-// each sample's contribution to both sums.
+// search's own scale: sooner is better, and it is the K = 1 objective when K = 1); (2b) then the later death in the
+// samples not won (below; the caller measures it only for candidates tied on (1) and (2)); (3) then the candidate order
+// (sample 0's answer first, i.e. the K = 1 choice wins exact ties). Weights (likelihood of each sample, default 1)
+// multiply each sample's contribution to every sum.
+// (2b) THE DEATH-TURN TIE-BREAK (MTG_DUEL_DEATH_RANK, part of the D-7 valuation; USER ruled ON 2026-12-26: "We should
+// try to survive as long as possible"): among candidates EXACTLY tied on (1) and (2), the one that SURVIVES LONGER in
+// the samples it does not win ranks first -- the weighted sum, over each candidate's no-win samples, of the turn it
+// dies on there (SurvivalTurn). Without it every no-win sample counted the same whatever the death turn, so the
+// K = 1 root's DR ordering never reached the K-sample choice. A RANKING only: it never outranks a difference in samples
+// won or mean win turn, and it removes no candidate (the idle pass stays scored on every sample). `surv` empty (or a
+// sample missing) = alive at the horizon (max_turns + 1), so a candidate without survival data is never ranked down.
 struct Agg
 {
     double wins = 0.0;   // weighted count of samples with a win
     double sum = 0.0;    // weighted sum of win turns (no win = max_turns + 1)
+    double surv = 0.0;   // weighted sum, over the no-win samples, of the survival turn (higher = survives longer)
 };
-inline Agg Aggregate(const std::vector<int>& wt, int max_turns, const std::vector<double>& w = {})
+inline Agg Aggregate(const std::vector<int>& wt, int max_turns, const std::vector<double>& w = {},
+                     const std::vector<int>& surv = {})
 {
     Agg a;
     for (std::size_t k = 0; k < wt.size(); ++k)
@@ -152,6 +185,7 @@ inline Agg Aggregate(const std::vector<int>& wt, int max_turns, const std::vecto
         const double wk = k < w.size() ? w[k] : 1.0;
         const int v = wt[k] > max_turns ? max_turns + 1 : wt[k];
         if (v <= max_turns) { a.wins += wk; }
+        else { a.surv += wk * (k < surv.size() ? std::min(surv[k], max_turns + 1) : max_turns + 1); }
         a.sum += wk * v;
     }
     return a;
@@ -161,20 +195,46 @@ inline bool Better(const Agg& a, const Agg& b)
     constexpr double eps = 1e-9;
     if (a.wins > b.wins + eps) { return true; }
     if (a.wins < b.wins - eps) { return false; }
-    return a.sum < b.sum - eps;
+    if (a.sum < b.sum - eps) { return true; }
+    if (a.sum > b.sum + eps) { return false; }
+    return a.surv > b.surv + eps;
 }
-// Index of the best candidate (values[c][k]). An EXACT tie on (1) and (2) goes to the lower `tie[c]` (the root's own
-// land-drop ORDER among equal plans, see LandTieKey), then to the lower index. -1 when there is none. `tie` empty (or
-// shorter than `values`) = every key 0, i.e. the lower index alone.
+// (1) and (2) alone: the candidates the death-turn tie-break can separate (the caller computes survival only for these).
+inline bool TiedOnWinTurns(const Agg& a, const Agg& b)
+{
+    constexpr double eps = 1e-9;
+    return std::abs(a.wins - b.wins) <= eps && std::abs(a.sum - b.sum) <= eps;
+}
+// THE SURVIVAL TURN of one no-win sample, from the graded no-win leaf key (TurnSolver::LastCommittedTieBreak, lower =
+// better) of the line the side's own lookahead commits on that sample with its root restricted to the candidate:
+//   * kTbOwnDeath (the line kills us in our own turn): 0, the worst -- the root's OWN DEATH RANKS LAST;
+//   * kTbOppDeathBase - d (DR: the line dies on the opponent's notional turn after our turn d): d;
+//   * anything else -- a graded live leaf (alive at the horizon), a win the lookahead found, or no measurement
+//     (kTbInvalid: an aborted / ungraded line, or no plan admitted): max_turns + 1, i.e. no evidence of a death.
+// The constants mirror leafeval's (static_assert in TurnSolver.cpp).
+inline constexpr long long kTbInvalid = 9223372036854775807LL;          // == leafeval::kInvalid
+inline constexpr long long kTbOwnDeath = kTbInvalid - 1;                 // == leafeval::kOwnDeath
+inline constexpr long long kTbOppDeathBase = kTbInvalid - (1LL << 20);   // == leafeval::kOppDeathBase
+inline int SurvivalTurn(long long tb, int max_turns)
+{
+    if (tb == kTbOwnDeath) { return 0; }
+    if (tb <= kTbOppDeathBase && tb >= kTbOppDeathBase - 1000) { return std::min(static_cast<int>(kTbOppDeathBase - tb), max_turns + 1); }
+    return max_turns + 1;
+}
+// Index of the best candidate (values[c][k]). An EXACT tie on (1), (2) and (2b) goes to the lower `tie[c]` (the root's
+// own land-drop ORDER among equal plans, see LandTieKey), then to the lower index. -1 when there is none. `tie` empty
+// (or shorter than `values`) = every key 0, i.e. the lower index alone. `surv[c][k]` = candidate c's survival turn on
+// sample k (read on its no-win samples only); empty / short = alive everywhere (no effect).
 inline int Pick(const std::vector<std::vector<int>>& values, int max_turns, const std::vector<double>& w = {},
-                const std::vector<int>& tie = {})
+                const std::vector<int>& tie = {}, const std::vector<std::vector<int>>& surv = {})
 {
     int best = -1;
     Agg ba;
     auto key = [&](std::size_t c) { return c < tie.size() ? tie[c] : 0; };
+    static const std::vector<int> kNone;
     for (std::size_t c = 0; c < values.size(); ++c)
     {
-        const Agg a = Aggregate(values[c], max_turns, w);
+        const Agg a = Aggregate(values[c], max_turns, w, c < surv.size() ? surv[c] : kNone);
         const bool exact_tie = best >= 0 && !Better(a, ba) && !Better(ba, a);
         if (best < 0 || Better(a, ba) || (exact_tie && key(c) < key(static_cast<std::size_t>(best))))
         { best = static_cast<int>(c); ba = a; }
