@@ -1219,6 +1219,9 @@ earlier).**
   - CPU 1.00x.
 - **Reading:** neutral and free. It mainly changes which losing line is chosen, which wins/losses cannot see.
 - **Recommendation:** adopt (ON). It makes the no-win choice meaningful (survive longest) at no measured cost.
+- **ANSWERED (USER 2026-12-26):** "Yes, staying on seems to make sense here. We should try to survive as long as possible.
+  Though I would look at why this made things worse in a game." -> ON; root-cause MBurnvMerfolk#09 and CyclonevMerfolk#05
+  (wip/duel-deathrank).
 
 ---
 

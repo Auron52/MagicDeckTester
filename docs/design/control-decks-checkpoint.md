@@ -883,3 +883,15 @@ EE F2/F4b defaults; full list in control-decks-user-questions.md.
   this. Obviously attacking in all situations with all creatures is a terrible idea in 1v1, but there likely are a number
   of cases where we can determine "just attack" or "just hold" is the right move and we should prune those."
   -> default ON + prune-design agent on wip/duel-ahprune (worktree .claude/worktrees/duel-ahprune).
+- D-7 DEATH_RANK: "Yes, staying on seems to make sense here. We should try to survive as long as possible. Though I would
+  look at why this made things worse in a game." -> ON + root-cause the two DR flips (MBurnvMerfolk#09 MBurn lost;
+  CyclonevMerfolk#05 Merfolk lost) on wip/duel-deathrank.
+- Q-B5-6 Stone Brain: "Yes, it is allowed to use both the decklist and cards it has seen due to reveals, cards returned to
+  hand or library etc." -> decklist menu, known-location cards may order it (next integrator, with W3-ZN).
+- W3-CC Q1 / valuation: "We should at some point get an idea of how much each thing is valued by your deck. This is also
+  important for ordering targets so it is worth the effort from that perspective. The harder part is evaluating its worth
+  to our current deck. We may need to allow for searching cases that are truly borderline in this way. i.e. Say creature
+  A is bigger, but creature B has an ability that could help us we need to be a bit cautious to just pick A."
+  -> design agent: per-deck permanent valuation (owner's value + value to us), borderline candidates searched.
+- USER: "Because swap value = Benefit from the opponent losing it + Benefit from us having it."
+- USER: "The first is easier to quantify for each deck and we should do so at some point. The latter is trickier and where we might want to rely on search more heavily."

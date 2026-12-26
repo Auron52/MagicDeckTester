@@ -348,6 +348,9 @@ AI must not read the opponent's hidden hand or library.
 * **Alternative:** only names already seen in public zones this game. That is more conservative and much weaker.
 * Your 12-11 ruling ("no hand reads; duels are non-clairvoyant about each side's own library") permits decklist knowledge.
   This asks whether naming from the decklist is fine.
+* **ANSWERED (USER 2026-12-26):** "Yes, it is allowed to use both the decklist and cards it has seen due to reveals, cards
+  returned to hand or library etc." -> menu = decklist names; known-location cards (revealed hand, bounced, put into
+  library) may order the menu (still never reading unknown hidden cards).
 
 **Q-B5-7. Braid of Fire cast order (USER-owned; full list, one card per position; README-A Q2).** It applies to
 main-phase plans AND to the canonical order of the P21 upkeep plan. Expansion is a rider on the spell it copies, so it has
