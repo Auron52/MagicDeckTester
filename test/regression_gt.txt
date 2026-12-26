@@ -1,4 +1,4 @@
-# Regression ground truth -- commit 13b092677  date 2026-12-25
+# Regression ground truth -- commit ad4cbdd90  date 2026-12-26
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
@@ -269,10 +269,10 @@ bruna2hg_smoke_d5_s1001=5.2800/a1a4c9f2d62fe814
 bruna_smoke_d0_s1001=5.9140/28f28332b2d6cf7e
 bruna_smoke_d3_s1001=4.7200/26e4f65546ba0271
 bruna_smoke_d5_s1001=4.7067/886ea0ebdd2b8d78
-edf2hg_smoke_d5_s1001=3.9600/05cf5c3025cb268d
+edf2hg_smoke_d5_s1001=3.9600/dd1bf4df24c564f6
 edf_smoke_d0_s1001=5.2940/e4801e2405147e6c
 edf_smoke_d3_s1001=4.0000/214e284c0ee4e28c
-edf_smoke_d5_s1001=4.0900/939351df06ab21b3
+edf_smoke_d5_s1001=4.0900/d7a5979743a3e90d
 snow_smoke_d0_s1001=6.1800/4be9fdcaa4615a25
 snow_smoke_d3_s1001=5.7600/37f361dcfe573c65
 snow_smoke_d5_s1001=5.7520/dfe9739598207025
@@ -748,7 +748,7 @@ bruna_regression_d5_s2002=4.8600/4a955e24e62ca6e8
 bruna_regression_d5_s3003=4.7000/284bccff691641c0
 edf_regression_d0_s2002=5.3120/ba5dce68c2e401f4
 edf_regression_d3_s2002=3.9200/6c7b62ebe2628b17
-edf_regression_d5_s2002=4.0400/cbb8abcefdfec4a9
+edf_regression_d5_s2002=4.0400/db158340a46adea6
 edf_regression_d5_s3003=4.1200/003cec35810ebcba
 snow_regression_d0_s2002=6.2000/1d82cbcf822ee116
 snow_regression_d3_s2002=5.6800/4255226048f1831a
