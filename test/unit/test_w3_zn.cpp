@@ -19,6 +19,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace
@@ -503,4 +504,56 @@ TEST_CASE("W3-ZN a reanimated opposing card crosses as a lend, and comes home wh
     CHECK(duel::Apply(o, { dies }, &log));
     CHECK(o.duel_lent.empty());
     CHECK(InZoneZn(o.players[0].graveyard, 11));
+}
+
+// Q-B5-6 (USER ruling: "Stone Brain may use the decklist plus cards seen via reveals, returns, etc."): in the duel the
+// name menu reads the zone view only -- the projected graveyard, the known + sampled hand and the unseen pool -- which is,
+// as a set of names, the owner's open list minus its public-only zones. It is the same before and after the K-sample
+// chance node re-deals the hidden part (ResampleOpponentHidden), and the same whichever real cards the hidden hand holds:
+// the menu never reads the real hand (no clairvoyance), and the hand reveal adds nothing the decklist did not hold.
+TEST_CASE("W3-ZN Q-B5-6: The Stone Brain's duel name menu is the decklist names, invariant under the hidden re-deal")
+{
+    EnsureCardsLoadedZn();
+    auto menu_of = [](const GameState& owner, int k)
+    {
+        duel::PublicView v;
+        v.life = 20;
+        duel::FillZoneView(owner, v);
+        const duel::PublicView w = duel::wire::ViewFromJson(duel::wire::json::parse(duel::wire::ViewToJson(v).dump()));
+        REQUIRE(w.has_zones);
+        GameState r = FreshZn();
+        (void)duel::Project(r, w);
+        REQUIRE((r.duel_send_zones & duel::kZoneRecvHand) != 0);
+        duel::ResampleOpponentHidden(r, k);
+        std::vector<std::string> m = StoneBrainNameMenu(r, 0);
+        std::sort(m.begin(), m.end());
+        return m;
+    };
+    GameState o = FreshZn();
+    o.players[0].hand = { CardZn("Lightning Bolt", 11, /*known=*/true), CardZn("Counterspell", 12), CardZn("Forest", 13) };
+    for (const auto& [nm, n] : std::vector<std::pair<std::string, int>>{
+             { "Island", 21 }, { "Mountain", 22 }, { "Brainstorm", 23 }, { "Forest", 24 } })
+    { o.players[0].library.push_back(CardZn(nm, n)); }
+    o.players[0].graveyard = { CardZn("Ponder", 31) };
+    PutZn(o, "Swamp", 41, CardType::Land);            // public only (battlefield): not a Stone Brain zone
+    o.exile.push_back(CardZn("Llanowar Elves", 42));  // public only (exile)
+    duel::ArmCrossSide(o, { CardZn("The Stone Brain", 1) });
+    REQUIRE((o.duel_send_zones & duel::kZoneHand) != 0);
+
+    std::vector<std::string> want = { "", "Brainstorm", "Counterspell", "Forest", "Island", "Lightning Bolt", "Mountain",
+                                      "Ponder" };
+    std::sort(want.begin(), want.end());
+    const std::vector<std::string> m0 = menu_of(o, 0);
+    CHECK(m0 == want);
+    for (int k = 1; k <= 4; ++k) { CHECK(menu_of(o, k) == m0); }   // the chance node re-deals; the names stand
+
+    // A different REAL hidden hand with the same open list (Counterspell in the library, Island in hand): same menu.
+    GameState o2 = o;
+    o2.players[0].hand[1] = CardZn("Island", 12);
+    o2.players[0].library = Library{};
+    for (const auto& [nm, n] : std::vector<std::pair<std::string, int>>{
+             { "Counterspell", 21 }, { "Mountain", 22 }, { "Brainstorm", 23 }, { "Forest", 24 } })
+    { o2.players[0].library.push_back(CardZn(nm, n)); }
+    CHECK(menu_of(o2, 0) == m0);
+    CHECK(menu_of(o2, 3) == m0);
 }
