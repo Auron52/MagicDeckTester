@@ -1548,6 +1548,11 @@ REGRESSION_CASES=(
   "panglacial 3 2002   25 10"
   "panglacial 5 2002   25 20"
   "panglacial 5 3003   25 20"
+  # Panglacial Ramp unlimited backstop (2026-12-26): two-game blocks at d3 and d5, budget 0. The budget-0 tail is very heavy
+  # (30037 d5 reaches the 2e6-unit cap; most blocks hold a game of 60k units or more). Clean at both depths: 30001 (d3 7 s,
+  # d5 2 s) here, 30121 (23 s, 22 s) in overnight.
+  "panglacial 3 30001   2 0"
+  "panglacial 5 30001   2 0"
   # breaching: kitty-shaped two-seed sweep at reduced counts (~0.38/0.56 s/game at the gate
   # budgets => ~7 min ST added, pools inside the existing makespan).
   "breaching 0 2002 1000 0"
@@ -2611,6 +2616,9 @@ OVERNIGHT_CASES=(
   "panglacial 5 5005 100 20"
   "panglacial 5 6006 100 20"
   "panglacial 5 7007 100 20"
+  # Panglacial Ramp unlimited backstop: see the regression block for the screen.
+  "panglacial 3 30121   2 0"
+  "panglacial 5 30121   2 0"
   # breaching: kitty-shaped 4-seed sweep at 2x gate budgets. Probed at the ACTUAL overnight
   # budgets 2026-09-03: d3 b20 ~0.43 s/game, d5 b40 ~0.60 s/game (the deck's search plateaus at
   # d3, so 2x budget costs almost nothing over the gates) => ~2.1 core-hours added. Counts obey
