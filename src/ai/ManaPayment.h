@@ -274,6 +274,16 @@ bool OrderingOpaque(const std::string& name);
 // MTG_GY_CAST_IN_SEQUENCE=0 restores the trailing pass for every graveyard cast (A/B lever, default ON).
 bool GyCastInSequenceEnabled();
 bool GyCastRidesCastSequence(const GameState& state, const Action& a);
+// Does the plan's TRANSMUTE `a` ride the MAIN plan's ordered cast sequence (DecisionProvider::TransmuteInCastSequence)?
+// Channel kind with transmute_cost, never in human play. Both apply worlds' canonical main-plan sections (ApplyPlanDirect,
+// AIEngine::TakeTurn) sequence it at its CastOrderActionRank through their trailing dispatcher (a one-action slice) and
+// drop each one so applied from the main trailing pass. False for every deck whose provider does not opt in.
+bool TransmuteRidesCastSequence(const GameState& state, const Action& a);
+// Insert every transmute of `acts` that rides the sequence into the REALISED cast order `order`, before the first entry
+// whose CastOrderKeyOf is higher than its own (the provider's CastOrderActionRank). Called after every cast decider
+// (arrangement, range ladder, payable order, line sequence), so the casts keep exactly their order. Both worlds' main
+// canonical sections call it (lockstep).
+void InsertSequencedTransmutes(const GameState& state, const std::vector<Action>& acts, std::vector<int>& order);
 // Append every graveyard cast of `acts` that rides the sequence to `order` (the caller decides whether
 // the section is rank-ordered). Shared by every ordered section in both worlds.
 void AppendSequencedGyCasts(const GameState& state, const std::vector<Action>& acts, std::vector<int>& order);

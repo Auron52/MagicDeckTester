@@ -85868,8 +85868,9 @@ std::vector<int> CursesWipeSacrificeRanking(const GameState& s, int controller, 
 }
 
 // (W4) CAST ORDER AROUND THE LAND WIPES -- since the USER's order (2026-12-26) the FALLBACK for a card OUTSIDE the list
-// only: every listed card has its own rank in CursesListCastRank (Jokulhaups 1, ahead of everything, by the USER's
-// ruling). The proofs below still justify Reach 45 < Wildfire 50 < Birds 55 there. Historical contract (2026-12-24):
+// only: every listed card has its own rank in CursesListCastRank (Jokulhaups 1, Wildfire 2 -- "treat it the same as
+// Jokulhaups", USER 2026-12-26 -- ahead of everything). The ranks below apply only to a wipe / mana card the list does not
+// hold; the proofs still justify Reach 45 < sacrifice-wipe 50 < Birds 55 for such a card. Historical contract (2026-12-24):
 // for CursesProvider::CastOrderRank: returns true and sets `rank` for a land wipe
 // or a permanent mana producer; false leaves the card to CursesProvider's own rank, which must stay BELOW 40 for every
 // card the wipes are order-neutral against (the Curses -- they enchant a PLAYER and survive -- Lightning Bolt, Diabolic
@@ -90363,8 +90364,28 @@ bool CursesWipeGateRefuses(const GameState& s, int controller, const CardDefinit
 // (orchestrator decision 6, USER sign-off owed): an opposing creature at the end of the opponent's turn breaks the
 // free-turn lock, and the Deluge is the list's sweeper for spawns Wildfire's 4 damage leaves alive; with no opposing
 // creature it only pays life and kills our own Birds. Every other card: offered (Generic).
+// BRAINSPOIL'S CAST: never offered (MTG_CURSES_BRAINSPOIL_CAST_PRUNE) -- a LOSSY narrowing, USER-RULED DEFAULT ON
+// (2026-12-26). NOT a dominance proof. The USER's words, verbatim: "We should brainspoil transmute earlier. Honestly
+// casting brainspoil should probably be pruned in goldfishing." Its TRANSMUTE is a separate Channel-kind activation
+// (TurnSolver's transmute emission), never asked here, so it stays offered. THE DISCLOSED TRADE: an opposing creature
+// still breaks the free-turn lock and turns Cruel Reality's 5 life into a sacrificed spawn; Lightning Bolt (3 damage),
+// Wildfire's 4 and Toxic Deluge still kill spawns, but a spawn only Brainspoil could kill (toughness 4+ after Wildfire,
+// Deluge not affordable) now survives. Off in human play, under MTG_UNPRUNED and under MTG_CURSES_PRUNE=0
+// (CursesPruneLive); =0 offers the cast everywhere. A heurarm slot (per-job "flags" in a pooled A/B batch).
+bool CursesBrainspoilCastPruneOn()
+{
+    static const bool on = EnvOn("MTG_CURSES_BRAINSPOIL_CAST_PRUNE", true);   // DEFAULT ON (USER ruling); =0 offers the cast
+    return heurarm::Flag(heurarm::CURSES_BRAINSPOIL_CAST_PRUNE, on);
+}
+static bool CursesIsBrainspoilCast(const CardDefinition& def)
+{
+    return def.params.transmute_cost.has_value() && def.params.destroy_target;
+}
+
 bool CursesProvider::OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const
 {
+    // The USER's Brainspoil cast prune (lossy, default ON; above). The transmute is not a cast and never reaches here.
+    if (CursesIsBrainspoilCast(def) && CursesBrainspoilCastPruneOn() && CursesPruneLive()) { return false; }
     // (W1) a land wipe that removes nothing of the opponent's: not offered (sound fold; its own switch
     // MTG_CURSES_WIPE_FOLD, skipped in human play / MTG_UNPRUNED inside the function).
     if (CursesWipeRemovesNothing(s, controller, def)) { return false; }
@@ -90420,46 +90441,57 @@ bool CursesProvider::ArchetypeCardValue(const GameState& s, const CardDefinition
 //    and Utopia Sprawl immediately following those two because it can me mana-neutral if used early."
 //   "Yes, that makes sense, though we should make the order full with one item per line. I don't like unlisted orders
 //    because they act different based on hand order."
+//   "And yes, Wildfire is a poor man's version of Jokulhaups. Worth considering in the same places if it would fully
+//    wipe the opponent's board."
+//   (asked whether Wildfire stays after the land drop / Sprawl / Reach or goes first like Jokulhaups:)
+//   "1. Let's treat it the same as Jokulhaups I suppose."
+//   (asked about Bolt < Brainspoil < Deluge:) "2. We should brainspoil transmute earlier. Honestly casting brainspoil
+//    should probably be pruned in goldfishing."
 // So EVERY nonland card of the list has its own rank (no tie, no fall-through to Generic -- test_curses.cpp asserts it
 // for the decklist), and CastOrderTotalByName breaks any tie a card outside the list could still meet by name.
-// THE LIST is the USER's physical list of 2026-12-26 (decks/Curses/Curses.cod: Cruel Reality and Curse of Fool's Wisdom
-// replaced the Pierced Heart and Death's Hold; Diabolic Tutor moved to the sideboard and stays out). One card per line:
+// THE LIST is the USER's physical list of 2026-12-26 (decks/Curses/Curses.cod). One item per line:
 //    1 Jokulhaups            USER: first (the Curses survive it; everything after is paid from its float, which the
-//                            wipe makes from every doomed untapped land AND mana creature -- SpellEffects.h).
+//                            wipe makes from every doomed untapped land -- SpellEffects.h).
+//    2 Wildfire              USER 2026-12-26: "treat it the same as Jokulhaups" -- right after it, ahead of the land
+//                            drop and Sprawl. A land or Sprawl host put before it may be among the four sacrificed
+//                            (the pick chooses; the old weak-dominance order put Wildfire after them -- superseded by
+//                            the ruling); one put after it survives.
 //      [land drop]           USER: second if possible -- NOT a rank: the searched land-position axis (Plan::land_slot,
-//                            LandOrderMatters via deck_has_land_wipe; Jokulhaups is a PutsLandfallWatcher) offers both
-//                            "land first" (before Jokulhaups) and "land right after Jokulhaups"; ordering only.
-//    2 Utopia Sprawl         USER: right after those two (mana-neutral early); a Forest played after the wipe hosts it.
+//                            LandOrderMatters via deck_has_land_wipe; Jokulhaups AND Wildfire are PutsLandfallWatchers,
+//                            and LandSlotWatchersFirst puts them first) offers "land first", "land right after
+//                            Jokulhaups" and "land right after Wildfire" (after both when both are cast); ordering only.
+//    3 Utopia Sprawl         USER: right after those (mana-neutral early); a Forest played after the wipe hosts it.
+//    4 Brainspoil TRANSMUTE  USER: "transmute earlier" -- an ACTIVATION, ranked through CastOrderActionRank and
+//                            sequenced among the casts by TransmuteInCastSequence (MTG_CURSES_TRANSMUTE_IN_ORDER), so
+//                            the found Curse is in hand before the plan casts its Curses.
 //   10 Curse of Bloodletting before every damage spell: a Bloodletting cast this main doubles this main's Bolt.
 //   11 Curse of Thirst       the Curses enchant a player and have no enter trigger, so order among them is free; fixed
 //   12 Cruel Reality         in the Misfortunes front order (Thirst > Cruel Reality > Fool's Wisdom), then Misfortunes.
 //   13 Curse of Fool's Wisdom
 //   14 Curse of Misfortunes  last Curse (it adds nothing this turn).
 //   20 Lightning Bolt        after Bloodletting (doubled); first of the targeted spells (cheapest).
-//   21 Brainspoil            targeted removal before the mass removal, so its target is still there.
+//   21 Brainspoil (CAST)     targeted removal before the mass removal; the cast is PRUNED by default
+//                            (MTG_CURSES_BRAINSPOIL_CAST_PRUNE, USER 2026-12-26) -- ranked for human play and the =0 arm.
 //   22 Toxic Deluge          mass -X/-X after the targeted spells.
-//   45 Kodama's Reach        after Jokulhaups (its land survives), BEFORE Wildfire (one more land to choose the four
-//                            victims from: weak dominance, CursesWipeCastOrderRank's proof).
-//   50 Wildfire              after the land drop / Sprawl / Reach: unlike Jokulhaups it sacrifices four CHOSEN lands,
-//                            so a land or a Sprawl host put before it is kept by the pick (same board) and its mana can
-//                            help pay -- weak dominance; Curses / Bolt are order-neutral against it.
+//   45 Kodama's Reach        after both wipes (its land survives them).
 //   55 Birds of Paradise     after both wipes: cast this turn it is summoning-sick (no mana before a wipe) and dies.
-// The relative order of 10..55 is the one the USER saw on 2026-12-26 (ties now broken as listed); the two new Curses
-// take the old list's Pierced Heart / Death's Hold slots. A card outside this list (the old list's Pierced Heart, Death's
-// Hold, Diabolic Tutor) falls back below (a Curse: 17; else Generic), ties broken by name.
+// A card outside this list (the old list's Pierced Heart, Death's Hold, Diabolic Tutor) falls back below (a Curse: 17;
+// else CursesWipeCastOrderRank / Generic), ties broken by name.
 static int CursesListCastRank(const CardDefinition& def)
 {
     static const std::pair<const char*, int> kOrder[] = {
-        { "Jokulhaups", 1 },             { "Utopia Sprawl", 2 },
+        { "Jokulhaups", 1 },             { "Wildfire", 2 },                 { "Utopia Sprawl", 3 },
         { "Curse of Bloodletting", 10 }, { "Curse of Thirst", 11 },         { "Cruel Reality", 12 },
         { "Curse of Fool's Wisdom", 13 },{ "Curse of Misfortunes", 14 },    { "Lightning Bolt", 20 },
         { "Brainspoil", 21 },            { "Toxic Deluge", 22 },            { "Kodama's Reach", 45 },
-        { "Wildfire", 50 },              { "Birds of Paradise", 55 },
+        { "Birds of Paradise", 55 },
     };
     const std::string n = def.card.m_name.str();
     for (const auto& e : kOrder) { if (n == e.first) { return e.second; } }
     return -1;
 }
+// The transmute's own line of the order (item 4 above): any transmute action of this deck.
+static constexpr int kCursesTransmuteRank = 4;
 
 int CursesProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
 {
@@ -90473,12 +90505,35 @@ int CursesProvider::CastOrderRank(const GameState& s, const CardDefinition& def)
     return DeckProvider::CastOrderRank(s, def);
 }
 
+// The TRANSMUTE's rank (CastOrderKeyOf asks this with its card's rank): item 4, right after Utopia Sprawl. Read only for
+// an action that rides the cast sequence (InsertSequencedTransmutes) -- a cast keeps its card's rank.
+int CursesProvider::CastOrderActionRank(const GameState& s, const Action& a, int rank) const
+{
+    (void)s;
+    if (a.kind != Action::Kind::Channel) { return rank; }
+    const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+    return (d != nullptr && d->params.transmute_cost.has_value()) ? kCursesTransmuteRank : rank;
+}
+
+// "We should brainspoil transmute earlier" (USER 2026-12-26): the transmute rides the main plan's ordered cast sequence
+// at item 4 instead of the trailing activation pass (DecisionProvider::TransmuteInCastSequence). ORDER only -- the same
+// plans with the same actions. MTG_CURSES_TRANSMUTE_IN_ORDER (heurarm slot), DEFAULT ON; =0 the trailing pass. Not
+// tied to MTG_CURSES_PRUNE (it removes nothing). Human play orders its own steps (TransmuteRidesCastSequence is false).
+bool CursesProvider::TransmuteInCastSequence(const GameState& s) const
+{
+    (void)s;
+    static const bool on = EnvOn("MTG_CURSES_TRANSMUTE_IN_ORDER", true);   // DEFAULT ON (USER ruling); =0 trailing pass
+    return heurarm::Flag(heurarm::CURSES_TRANSMUTE_IN_ORDER, on);
+}
+
 const char* CursesProvider::CastOrderTierName(int rank) const
 {
     switch (rank)
     {
     case 1:  return "JOKULHAUPS: first (USER 2026-12-26); the land drop's position after it is searched";
-    case 2:  return "UTOPIA SPRAWL: right after Jokulhaups and the land drop (USER: mana-neutral early)";
+    case 2:  return "WILDFIRE: with Jokulhaups (USER 2026-12-26: treat it the same); the land drop's position after it is searched";
+    case 3:  return "UTOPIA SPRAWL: right after the wipes and the land drop (USER: mana-neutral early)";
+    case 4:  return "BRAINSPOIL TRANSMUTE: before the Curses (USER 2026-12-26: transmute earlier)";
     case 10: return "CURSE OF BLOODLETTING: before every damage spell (doubles this main's Bolt)";
     case 11: return "CURSE OF THIRST";
     case 12: return "CRUEL REALITY";
@@ -90486,11 +90541,11 @@ const char* CursesProvider::CastOrderTierName(int rank) const
     case 14: return "CURSE OF MISFORTUNES: last Curse (adds nothing this turn)";
     case 17: return "CURSE outside the list (enchant player)";
     case 20: return "LIGHTNING BOLT: after Bloodletting; first targeted spell";
-    case 21: return "BRAINSPOIL: targeted removal before the mass removal";
+    case 21: return "BRAINSPOIL (cast; pruned by default, USER 2026-12-26): targeted removal before the mass removal";
     case 22: return "TOXIC DELUGE: mass removal after the targeted spells";
     case 40: return "LAND WIPE outside the list (destroy all lands)";
-    case 45: return "KODAMA'S REACH / LAND-PUTTING SPELL: after Jokulhaups, before Wildfire";
-    case 50: return "WILDFIRE: after the land drop / Sprawl / Reach (its four victims are chosen), before Birds";
+    case 45: return "KODAMA'S REACH / LAND-PUTTING SPELL: after the wipes";
+    case 50: return "SACRIFICE-LANDS WIPE outside the list";
     case 55: return "BIRDS OF PARADISE / MANA CREATURE: after both wipes (a sick Birds dies to either)";
     default: break;
     }

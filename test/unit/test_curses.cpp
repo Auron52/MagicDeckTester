@@ -19,6 +19,8 @@
 
 #include "ai/AIEngine.h"
 #include "ai/DecisionProviders.h"
+#include "ai/HeuristicArm.h"
+#include "ai/ManaPayment.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/EffectHandler.h"
@@ -108,6 +110,12 @@ std::set<int> CurseTargets(const GameState& s, const char* spell)
     return t;
 }
 // Brainspoil's offered destroy targets (enchant_target = the victim's m_number).
+// A per-thread heurarm override for one slot (cleared on scope exit) -- the landwipe tests' LwArm.
+struct CuArm
+{
+    explicit CuArm(heurarm::Slot slot, int v) { heurarm::t_arm[static_cast<std::size_t>(slot)] = static_cast<std::int8_t>(v); }
+    ~CuArm() { heurarm::Clear(); }
+};
 std::vector<int> DestroyTargets(const GameState& s, const char* spell)
 {
     std::vector<int> t;
@@ -426,13 +434,14 @@ TEST_CASE("CursesProvider: routing, Curse cast-order tier, greedy value")
     CHECK(std::string(DetectDecisionProvider(DeckLoader::LoadFromFile(
               ResolveHeuristicDefaultsPath("decks/Curses/Curses.cod"))).Name()) == "Curses");
     GameState s = Base();
-    // THE USER'S FULL ORDER (2026-12-26), re-ranked for the USER's 2026-12-26 list: Jokulhaups, [land drop: searched],
-    // Utopia Sprawl, then the rest, one rank each (every nonland card of the main zone, 13 names).
+    // THE USER'S FULL ORDER (2026-12-26), re-ranked for the USER's 2026-12-26 list and the USER's 2026-12-26 rulings:
+    // Jokulhaups, Wildfire ("treat it the same as Jokulhaups"), [land drop: searched], Utopia Sprawl, [Brainspoil's
+    // transmute: 4, an activation rank], then the rest, one rank each (every nonland card of the main zone, 13 names).
     const std::vector<std::pair<const char*, int>> want = {
-        { "Jokulhaups", 1 }, { "Utopia Sprawl", 2 },
+        { "Jokulhaups", 1 }, { "Wildfire", 2 }, { "Utopia Sprawl", 3 },
         { "Curse of Bloodletting", 10 }, { "Curse of Thirst", 11 }, { "Cruel Reality", 12 },
         { "Curse of Fool's Wisdom", 13 }, { "Curse of Misfortunes", 14 }, { "Lightning Bolt", 20 },
-        { "Brainspoil", 21 }, { "Toxic Deluge", 22 }, { "Kodama's Reach", 45 }, { "Wildfire", 50 },
+        { "Brainspoil", 21 }, { "Toxic Deluge", 22 }, { "Kodama's Reach", 45 },
         { "Birds of Paradise", 55 } };
     for (const auto& w : want) { CHECK_MESSAGE(Prov().CastOrderRank(s, CD(w.first)) == w.second, w.first); }
     // Cards that left the list fall back (a Curse to 17, Diabolic Tutor to a Generic tier), ties broken by name.
@@ -440,7 +449,7 @@ TEST_CASE("CursesProvider: routing, Curse cast-order tier, greedy value")
     CHECK(Prov().CastOrderRank(s, CD("Curse of Death's Hold")) == 17);
     {   // Sprawl's rank no longer depends on a wipe in hand (it stays right after Jokulhaups always).
         GameState h = s; h.players[0].hand.push_back(CC("Wildfire", 300));
-        CHECK(Prov().CastOrderRank(h, CD("Utopia Sprawl")) == 2);
+        CHECK(Prov().CastOrderRank(h, CD("Utopia Sprawl")) == 3);
     }
     CHECK(Prov().CastOrderTotalByName());
     CHECK(std::string(Prov().CastOrderTierName(1)).find("JOKULHAUPS") == 0);
@@ -515,6 +524,7 @@ TEST_CASE("Brainspoil: params -- targeted destroy, unenchanted filter, transmute
 
 TEST_CASE("Brainspoil: an enchanted creature is not a legal target; an unenchanted one is (cast + resolution)")
 {
+    const CuArm cast_on(heurarm::CURSES_BRAINSPOIL_CAST_PRUNE, 0);   // the cast is pruned by default (USER 2026-12-26)
     GameState s = Base();
     for (int k = 0; k < 5; ++k) { CP(s, "Swamp", 1 + k); }
     CP(s, "Flinthoof Boar", 30, 1);
@@ -535,6 +545,7 @@ TEST_CASE("Brainspoil: an enchanted creature is not a legal target; an unenchant
 
 TEST_CASE("Brainspoil on an opponent spawn: offered and kills it in both worlds; a cursed player's creature is not enchanted")
 {
+    const CuArm cast_on(heurarm::CURSES_BRAINSPOIL_CAST_PRUNE, 0);   // the cast is pruned by default (USER 2026-12-26)
     GameState s = Base();
     for (int k = 0; k < 5; ++k) { CP(s, "Swamp", 1 + k); }
     s.battlefield.push_back(Spawn(9001, 6, 6));
@@ -574,6 +585,7 @@ TEST_CASE("Brainspoil: our own Birds is a legal target; the base provider offers
     s.m_provider = &Gen();
     CHECK(DestroyTargets(s, "Brainspoil") == std::vector<int>{20});
     s.m_provider = &Prov();
+    const CuArm cast_on(heurarm::CURSES_BRAINSPOIL_CAST_PRUNE, 0);   // isolate the own-target prune from the cast prune
     CHECK_FALSE(Prov().OffersDestroyOwnTarget(s, CD("Brainspoil"), s.battlefield[static_cast<std::size_t>(Idx(s, 20))]));
     CHECK(DestroyTargets(s, "Brainspoil").empty());
 }
@@ -1242,5 +1254,160 @@ TEST_CASE("CursesProvider and the new Curses: self prune, greedy value, Misfortu
         GameState u = g;
         u.battlefield.push_back(Curse(n, 120, 0));
         CHECK_FALSE(CursesWorkingOnOpponent(u, 0));
+    }
+}
+
+
+// ====================================== USER rulings 2026-12-26 (order 2) ======================================
+// "1. Let's treat it the same as Jokulhaups I suppose." (Wildfire) / "2. We should brainspoil transmute earlier.
+// Honestly casting brainspoil should probably be pruned in goldfishing."
+
+TEST_CASE("Curses order 2: Wildfire ranks right after Jokulhaups, ahead of Utopia Sprawl; Kodama's Reach after both wipes")
+{
+    const GameState s = Base();
+    const int jok = Prov().CastOrderRank(s, CD("Jokulhaups"));
+    const int wf  = Prov().CastOrderRank(s, CD("Wildfire"));
+    CHECK(wf == jok + 1);
+    CHECK(wf < Prov().CastOrderRank(s, CD("Utopia Sprawl")));
+    CHECK(Prov().CastOrderRank(s, CD("Kodama's Reach")) > wf);
+    CHECK(Prov().CastOrderRank(s, CD("Birds of Paradise")) > wf);
+    CHECK(std::string(Prov().CastOrderTierName(wf)).find("WILDFIRE") == 0);
+    // Wildfire is a land-position watcher exactly like Jokulhaups.
+    Action w; w.kind = Action::Kind::CastFromHand; w.card_name = CD("Wildfire").card.m_name; w.def = &CD("Wildfire");
+    Action j = w; j.card_name = CD("Jokulhaups").card.m_name; j.def = &CD("Jokulhaups");
+    CHECK(TurnSolver::PutsLandfallWatcher(w));
+    CHECK(TurnSolver::PutsLandfallWatcher(j));
+}
+
+TEST_CASE("Curses order 2: the land drop's position right after Wildfire is offered, as after Jokulhaups")
+{
+    GameState s = Base();
+    s.players[0].lands_played_this_turn = 0;   // the drop is open
+    s.deck_has_land_wipe = true;               // the deck stamp that opens the land-position axis
+    for (int k = 0; k < 3; ++k) { CP(s, "Mountain", 1 + k); }
+    for (int k = 0; k < 3; ++k) { CP(s, "Swamp", 4 + k); }
+    CP(s, "Mountain", 7001, 1); CP(s, "Mountain", 7002, 1);      // the opponent: 2 lands (a full wipe)
+    s.battlefield.push_back(Curse("Curse of Thirst", 101, 1));  // a Curse working (the W5 gate)
+    s.players[0].hand.push_back(CC("Wildfire", 50));
+    s.players[0].hand.push_back(CC("Mountain", 51));
+    REQUIRE(Prov().OffersCastNow(s, 0, CD("Wildfire")));
+    bool land_first = false, land_after = false;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        bool wf = false;
+        for (const Action& a : p.actions)
+        { if (a.kind == Action::Kind::CastFromHand && a.card_name.str() == "Wildfire") { wf = true; } }
+        if (!wf || p.land_to_play != "Mountain") { continue; }
+        if (p.land_slot == 0) { land_first = true; }
+        if (p.land_slot == 1) { land_after = true; }   // right after the first (only) watcher: Wildfire
+    }
+    CHECK(land_first);
+    CHECK(land_after);
+}
+
+namespace
+{
+// 8 Swamps; hand Brainspoil + Curse of Thirst; library holds MV-5 Curses for the transmute.
+GameState TransmuteBoard()
+{
+    GameState s = Base();
+    CL(s.players[0].library, {});
+    int n = 200;
+    for (const char* c : {"Curse of Bloodletting", "Curse of Misfortunes", "Lightning Bolt"})
+    { s.players[0].library.push_back(CC(c, n++)); }
+    for (int k = 0; k < 6; ++k) { s.players[0].library.push_back(CC("Swamp", 60000 + k)); }
+    for (int k = 0; k < 8; ++k) { CP(s, "Swamp", 1 + k); }
+    s.players[0].hand.push_back(CC("Brainspoil", 50));
+    s.players[0].hand.push_back(CC("Curse of Thirst", 51));
+    return s;
+}
+bool PlanHas(const TurnSolver::Plan& p, Action::Kind k, const char* name)
+{
+    for (const Action& a : p.actions) { if (a.kind == k && a.card_name.str() == name) { return true; } }
+    return false;
+}
+// The realised order of ApplyPlan on the first plan holding BOTH the transmute (finding `target`) and a Thirst cast.
+std::vector<std::string> RealisedTransmuteOrder(const GameState& s, const char* target)
+{
+    std::vector<std::string> rec;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        bool tm = false;
+        for (const Action& a : p.actions)
+        { if (a.kind == Action::Kind::Channel && a.card_name.str() == "Brainspoil" && a.tutor_target.str() == target) { tm = true; } }
+        if (!tm || !PlanHas(p, Action::Kind::CastFromHand, "Curse of Thirst")) { continue; }
+        GameState a = s;
+        std::vector<std::string>* saved = g_line_order_capture;
+        g_line_order_capture = &rec;
+        TurnSolver::ApplyPlan(a, p, true);
+        g_line_order_capture = saved;
+        CHECK(CountIn(a.players[0].graveyard, "Brainspoil") == 1);   // transmuted exactly once
+        CHECK(CountIn(a.players[0].hand, target) >= 1);               // the found card is in hand
+        bool thirst_on_opp = false;
+        for (const Permanent& q : a.battlefield)
+        { if (q.card.m_name.str() == "Curse of Thirst" && q.enchanted_player == 1) { thirst_on_opp = true; } }
+        CHECK(thirst_on_opp);
+        break;
+    }
+    return rec;
+}
+int PosOf(const std::vector<std::string>& v, const std::string& x)
+{
+    for (std::size_t i = 0; i < v.size(); ++i) { if (v[i] == x) { return static_cast<int>(i); } }
+    return -1;
+}
+} // namespace
+
+TEST_CASE("Curses order 2: Brainspoil's transmute is applied BEFORE the plan's Curse casts (and after them with =0)")
+{
+    const GameState s = TransmuteBoard();
+    // The rank: the transmute action keys ahead of every Curse cast, behind Utopia Sprawl.
+    Action tm; tm.kind = Action::Kind::Channel; tm.card_name = CD("Brainspoil").card.m_name; tm.def = &CD("Brainspoil");
+    Action th; th.kind = Action::Kind::CastFromHand; th.card_name = CD("Curse of Thirst").card.m_name; th.def = &CD("Curse of Thirst");
+    Action sp = th; sp.card_name = CD("Utopia Sprawl").card.m_name; sp.def = &CD("Utopia Sprawl");
+    CHECK(CastOrderKeyOf(s, tm) < CastOrderKeyOf(s, th));
+    CHECK(CastOrderKeyOf(s, sp) < CastOrderKeyOf(s, tm));
+    CHECK(Prov().TransmuteInCastSequence(s));
+    CHECK(TransmuteRidesCastSequence(s, tm));
+    CHECK_FALSE(TransmuteRidesCastSequence(s, th));
+    {
+        const std::vector<std::string> rec = RealisedTransmuteOrder(s, "Curse of Bloodletting");
+        const int t = PosOf(rec, "activate Brainspoil"), c = PosOf(rec, "cast Curse of Thirst");
+        REQUIRE(t >= 0); REQUIRE(c >= 0);
+        CHECK(t < c);
+        CHECK(std::count(rec.begin(), rec.end(), std::string("activate Brainspoil")) == 1);
+    }
+    {   // MTG_CURSES_TRANSMUTE_IN_ORDER=0: the trailing pass, after every cast (the old order).
+        const CuArm off(heurarm::CURSES_TRANSMUTE_IN_ORDER, 0);
+        CHECK_FALSE(TransmuteRidesCastSequence(s, tm));
+        const std::vector<std::string> rec = RealisedTransmuteOrder(s, "Curse of Bloodletting");
+        const int t = PosOf(rec, "activate Brainspoil"), c = PosOf(rec, "cast Curse of Thirst");
+        REQUIRE(t >= 0); REQUIRE(c >= 0);
+        CHECK(c < t);
+    }
+    // Other decks: the base provider never sequences a transmute.
+    CHECK_FALSE(Gen().TransmuteInCastSequence(s));
+}
+
+TEST_CASE("Curses order 2: casting Brainspoil is pruned (USER); =0 offers it; the transmute stays offered either way")
+{
+    GameState s = TransmuteBoard();
+    s.battlefield.push_back(Spawn(9001, 6, 6));   // a legal opposing target
+    auto offers = [&](Action::Kind k)
+    {
+        for (const Action& a : TurnSolver::CollectActionsForTest(s, true))
+        { if (a.kind == k && a.card_name.str() == "Brainspoil") { return true; } }
+        return false;
+    };
+    CHECK(CursesBrainspoilCastPruneOn());
+    CHECK_FALSE(Prov().OffersCastNow(s, 0, CD("Brainspoil")));
+    CHECK_FALSE(offers(Action::Kind::CastFromHand));
+    CHECK(offers(Action::Kind::Channel));                       // the transmute
+    CHECK(Prov().OffersCastNow(s, 0, CD("Lightning Bolt")));   // nothing else is touched
+    {
+        const CuArm off(heurarm::CURSES_BRAINSPOIL_CAST_PRUNE, 0);
+        CHECK(Prov().OffersCastNow(s, 0, CD("Brainspoil")));
+        CHECK(offers(Action::Kind::CastFromHand));
+        CHECK(offers(Action::Kind::Channel));
     }
 }

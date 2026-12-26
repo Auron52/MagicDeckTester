@@ -5266,6 +5266,8 @@ public:
 //     MTG_CURSES_JOKULHAUPS_GATE / MTG_CURSES_WILDFIRE_GATE, also off under MTG_CURSES_PRUNE=0): Jokulhaups only while a
 //     Curse of Thirst / the Pierced Heart / Misfortunes enchants an opposing head; Wildfire only then AND when it fully
 //     wipes the opponent (CursesWipeGateRefuses).
+//   * OffersCastNow, BRAINSPOIL'S CAST (a LOSSY narrowing, USER-ruled DEFAULT ON 2026-12-26; own switch
+//     MTG_CURSES_BRAINSPOIL_CAST_PRUNE, also off under MTG_CURSES_PRUNE=0): never cast; its transmute stays offered.
 class CursesProvider : public DeckProvider
 {
 public:
@@ -5289,12 +5291,16 @@ public:
     // adds in DMG units, plus half a unit per opponent spawn Death's Hold kills. Every other card: Generic's.
     bool ArchetypeCardValue(const GameState& s, const CardDefinition& def, int dmg_unit, int& out) const override;
     // THE USER'S CAST ORDER (USER 2026-12-26), FULL: every nonland card of the list has its own rank (definition):
-    // Jokulhaups 1, [the land drop: searched position], Utopia Sprawl 2, Diabolic Tutor 3, Bloodletting 10, Thirst 11,
-    // Pierced Heart 12, Death's Hold 13, Misfortunes 14, Bolt 20, Brainspoil 21, Toxic Deluge 22, Kodama's Reach 45,
-    // Wildfire 50, Birds 55. A card outside the list falls back to CursesWipeCastOrderRank / Generic, ties by name.
+    // Jokulhaups 1, Wildfire 2, [the land drop: searched position], Utopia Sprawl 3, Brainspoil's TRANSMUTE 4
+    // (CastOrderActionRank; it rides the cast sequence -- TransmuteInCastSequence, MTG_CURSES_TRANSMUTE_IN_ORDER),
+    // Bloodletting 10, Thirst 11, Cruel Reality 12, Fool's Wisdom 13, Misfortunes 14, Bolt 20, Brainspoil (cast, pruned
+    // by default) 21, Toxic Deluge 22, Kodama's Reach 45, Birds 55. A card outside the list falls back to
+    // CursesWipeCastOrderRank / Generic, ties by name.
     int         CastOrderRank(const GameState& s, const CardDefinition& def) const override;
     const char* CastOrderTierName(int rank) const override;
     bool        CastOrderTotalByName() const override;
+    int         CastOrderActionRank(const GameState& s, const Action& a, int rank) const override;
+    bool        TransmuteInCastSequence(const GameState& s) const override;
     // LAND WIPES (int-b's rules, bodies in DecisionProviders.cpp "CURSES LAND WIPES"): Wildfire's keep-dominance fold
     // (W2, a RESTRICTION) and its victim ORDER (W3); W1 (a wipe removing nothing of the opponent's is not offered) is in
     // OffersCastNow.
@@ -7742,6 +7748,7 @@ bool CursesWipeSignature(const CardParams& p);
 // DecisionProviders.cpp beside CursesProvider::OffersCastNow). MTG_CURSES_JOKULHAUPS_GATE / MTG_CURSES_WILDFIRE_GATE.
 bool CursesJokulhaupsGateOn();
 bool CursesWildfireGateOn();
+bool CursesBrainspoilCastPruneOn();   // MTG_CURSES_BRAINSPOIL_CAST_PRUNE (USER 2026-12-26; beside OffersCastNow)
 bool CursesWorkingOnOpponent(const GameState& s, int controller);
 bool CursesWildfireFullyWipesOpponent(const GameState& s, int controller, const CardDefinition& def);
 bool CursesWipeGateRefuses(const GameState& s, int controller, const CardDefinition& def);   // OffersCastNow: true = drop

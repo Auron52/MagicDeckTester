@@ -10190,6 +10190,21 @@ try
     // replay the non-sacrifice hand casts in plan.actions VECTOR ORDER so the executor
     // realises the same line ApplyPlanDirect's explicit-order path produced. Without this
     // the executor would re-bucket enabler-first and diverge from the committed ordering.
+    // TRANSMUTE IN THE CAST SEQUENCE (TransmuteRidesCastSequence; rollout twin: ApplyPlanDirect's seq_tm_done / apply_seq_tm).
+    // The canonical main sections below insert each riding transmute into the realised order after every cast decider
+    // (InsertSequencedTransmutes) and dispatch it through exec_trailing_activations as a one-action slice; the main
+    // trailing pass then drops exactly the ones applied here. A loop that breaks first (a truncating breakpoint)
+    // leaves it to the trailing pass, as the rollout does.
+    std::vector<char> exec_seq_tm_done;
+    auto exec_seq_tm = [&](int oi) -> bool
+    {
+        const Action& a = plan.actions[static_cast<std::size_t>(oi)];
+        if (!TransmuteRidesCastSequence(state, a)) { return false; }
+        if (exec_seq_tm_done.size() != plan.actions.size()) { exec_seq_tm_done.assign(plan.actions.size(), 0); }
+        exec_seq_tm_done[static_cast<std::size_t>(oi)] = 1;
+        exec_trailing_activations(std::vector<Action>{ a });
+        return true;
+    };
     std::vector<int> mihail_precast_sources;
     std::vector<Action> setup_tail_execution;
     std::unique_ptr<MainSetupPaymentScope> setup_tail_payment;
@@ -10411,8 +10426,10 @@ try
     if (UserOrderTraceOn() && !m_in_rollout)   // MTG_USER_ORDER_TRACE (diagnostic)
     { TraceUserCastOrder(state, plan.actions, ord, "opaque", is_pre_combat_main); }
     LineSeqRealisedOrder(plan.actions, ord);   // MTG_LINE_SEQ_ORDER (ApplyPlanDirect twin)
+    InsertSequencedTransmutes(state, plan.actions, ord);   // at its rank, after every cast decider (rollout twin)
     for (int oi : ord)
     {
+        if (exec_seq_tm(oi)) { continue; }
         const Action& a = plan.actions[oi];
         if (is_put(a)) { exec_karoo_pre_hook(a); deploy_via_vial(a.card_name, a.tutor_target.str()); resolve_now(); fire_unlock(); exec_slot_hook(a); continue; }
         if (a.kind == Action::Kind::CastFromGraveyard) { exec_gy_in_seq_cast(oi); continue; }
@@ -10528,8 +10545,10 @@ try
     if (UserOrderTraceOn() && !m_in_rollout)   // MTG_USER_ORDER_TRACE (diagnostic)
     { TraceUserCastOrder(state, plan.actions, order, "clean", is_pre_combat_main); }
     LineSeqRealisedOrder(plan.actions, order);   // MTG_LINE_SEQ_ORDER (ApplyPlanDirect twin)
+    InsertSequencedTransmutes(state, plan.actions, order);   // at its rank, after every cast decider (rollout twin)
     for (int oi : order)
     {
+        if (exec_seq_tm(oi)) { continue; }
         const Action& a = plan.actions[oi];
         if (is_put(a)) { exec_karoo_pre_hook(a); deploy_via_vial(a.card_name, a.tutor_target.str()); resolve_now(); fire_unlock(); exec_slot_hook(a); continue; }
         if (a.kind == Action::Kind::CastFromGraveyard) { exec_gy_in_seq_cast(oi); continue; }
@@ -10750,13 +10769,23 @@ try
 
     // Plan::land_search_act_slot: its land-search activations already ran at their position (twin of
     // ApplyPlanDirect's trailing pass: a position never reached runs them here, as -1 does).
+    // ...and a transmute the canonical section already applied at its rank (exec_seq_tm_done; rollout twin).
+    std::vector<Action> exec_seq_tm_base;
+    const bool exec_seq_tm_any =
+        std::find(exec_seq_tm_done.begin(), exec_seq_tm_done.end(), 1) != exec_seq_tm_done.end();
+    if (exec_seq_tm_any)
+    {
+        for (std::size_t i = 0; i < plan.actions.size(); ++i)
+        { if (i >= exec_seq_tm_done.size() || !exec_seq_tm_done[i]) { exec_seq_tm_base.push_back(plan.actions[i]); } }
+    }
+    const std::vector<Action>& exec_plan_base = exec_seq_tm_any ? exec_seq_tm_base : plan.actions;
     const std::vector<Action> exec_trail = exec_ls_act_done
-        ? TurnSolver::WithoutLandSearchActs(plan.actions)
+        ? TurnSolver::WithoutLandSearchActs(exec_plan_base)
         : exec_ls_act_first_mask != 0
-            ? TurnSolver::LandSearchActsMasked(plan.actions, exec_ls_act_first_mask, false)
+            ? TurnSolver::LandSearchActsMasked(exec_plan_base, exec_ls_act_first_mask, false)
             : std::vector<Action>{};
     const std::vector<Action>& exec_own_acts = (exec_ls_act_done || exec_ls_act_first_mask != 0)
-                                             ? exec_trail : plan.actions;
+                                             ? exec_trail : exec_plan_base;
     std::vector<Action> spectacle_filtered;
     if (spectacle_hoisted_source >= 0)
     {

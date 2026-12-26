@@ -2016,6 +2016,14 @@ public:
     virtual int CastOrderActionRank(const GameState& s, const Action& a, int rank) const
     { (void)s; (void)a; return rank; }
 
+    // TransmuteInCastSequence -- the MAIN plan's TRANSMUTE (a from-hand Channel-kind activation carrying
+    // CardParams::transmute_cost) joins the canonical ordered cast sequence at its CastOrderActionRank, in both apply
+    // worlds (TransmuteRidesCastSequence, ManaPayment.h), instead of the trailing activation pass. ORDER only: the
+    // same plans with the same actions, applied in a different sequence -- no option is added or removed. A
+    // continuation's transmute, a searched / human (explicit) order and human play keep the trailing pass. First user:
+    // Curses (USER 2026-12-26, "We should brainspoil transmute earlier"). Default false -> byte-identical.
+    virtual bool TransmuteInCastSequence(const GameState&) const { return false; }
+
     // CastOrderTotalByName -- the deck's cast order is TOTAL: two casts of DIFFERENT cards whose sort
     // keys tie are ordered by card NAME, never left to plan (= hand) order, which nothing searches.
     // USER cross-deck ruling 2026-10-14: "Let's fully order the cards in each list inasmuch as

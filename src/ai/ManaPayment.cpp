@@ -5813,6 +5813,25 @@ bool GyCastRidesCastSequence(const GameState& state, const Action& a)
         && !TurnSolver::ParamKeyedDrawClass(state, *d);
 }
 
+bool TransmuteRidesCastSequence(const GameState& state, const Action& a)
+{
+    if (a.kind != Action::Kind::Channel || HumanPlayActive()) { return false; }
+    const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+    return d != nullptr && d->params.transmute_cost.has_value() && ResolveProvider(state).TransmuteInCastSequence(state);
+}
+
+void InsertSequencedTransmutes(const GameState& state, const std::vector<Action>& acts, std::vector<int>& order)
+{
+    for (int i = 0; i < static_cast<int>(acts.size()); ++i)
+    {
+        if (!TransmuteRidesCastSequence(state, acts[static_cast<std::size_t>(i)])) { continue; }
+        const int key = CastOrderKeyOf(state, acts[static_cast<std::size_t>(i)]);
+        auto pos = order.begin();
+        while (pos != order.end() && CastOrderKeyOf(state, acts[static_cast<std::size_t>(*pos)]) <= key) { ++pos; }
+        order.insert(pos, i);
+    }
+}
+
 void AppendSequencedGyCasts(const GameState& state, const std::vector<Action>& acts, std::vector<int>& order)
 {
     for (int i = 0; i < static_cast<int>(acts.size()); ++i)

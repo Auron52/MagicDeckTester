@@ -86166,6 +86166,11 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     // Forward-declared so apply_one's draw breakpoints can re-apply a freshly solved
     // sub-plan (newly drawn castables) through the same canonical-order dispatch.
     std::function<void(const std::vector<Action>&, bool)> apply_plan_actions;
+    // TRANSMUTE IN THE CAST SEQUENCE (DecisionProvider::TransmuteInCastSequence; Curses, USER 2026-12-26): flags, by
+    // plan.actions index, each transmute the MAIN plan's canonical ordered section applied at its rank through the
+    // trailing dispatcher, so the main trailing pass drops exactly those. Empty for every other plan. Executor twin:
+    // AIEngine::TakeTurn's exec_seq_tm_done.
+    std::vector<char> seq_tm_done;
     std::vector<int> mihail_precast_sources;
     // Forward-declared for the same reason: apply_continuation_plan (below) finishes a positioned
     // continuation land through it, and its body needs bp_play_and_record_land (defined further down).
@@ -92589,6 +92594,22 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             // collection includes it and the trailing dispatch applies it as before.
             auto is_ordered_garth = [&](const Action& a)
             { return GarthOrderedEnabled() && a.kind == Action::Kind::GarthActivate; };
+            // TRANSMUTE IN THE CAST SEQUENCE (TransmuteRidesCastSequence): the MAIN plan only (a continuation's
+            // transmute keeps its trailing pass, as the executor's continuation sections do), applied at its rank
+            // through the SAME trailing dispatcher as a one-action slice (the human-order interleave's route), and
+            // flagged so the main trailing pass drops it. Under a truncating breakpoint it is left to the trailing
+            // pass, as before. Executor twin: AIEngine::TakeTurn's canonical sections (lockstep).
+            // It is INSERTED into the realised cast order after every cast decider has run (InsertSequencedTransmutes),
+            // so the casts' own order, payability walks and line sequence are exactly as before.
+            const bool seq_tm_main = &acts == &plan.actions;
+            auto is_seq_tm = [&](const Action& a) { return seq_tm_main && TransmuteRidesCastSequence(state, a); };
+            auto apply_seq_tm = [&](int i)
+            {
+                if (bp_truncate) { return; }
+                if (seq_tm_done.size() != plan.actions.size()) { seq_tm_done.assign(plan.actions.size(), 0); }
+                seq_tm_done[static_cast<std::size_t>(i)] = 1;
+                apply_trailing_activations(std::vector<Action>{ acts[static_cast<std::size_t>(i)] });
+            };
             auto apply_garth = [&](const Action& a)
             {
                 const std::vector<int> hand_before = TurnSolver::HandCardNumbers(state);
@@ -92749,9 +92770,11 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 // the nearest payable, reveal-aware order). Mirrored in TakeTurn.
                 ApplyPayableCastOrder(state, acts, ord);
                 if (&acts == &plan.actions) { LineSeqRealisedOrder(acts, ord); }   // MTG_LINE_SEQ_ORDER (TakeTurn twin)
+                if (seq_tm_main) { InsertSequencedTransmutes(state, acts, ord); }   // at its rank, after every cast decider
                 for (int i : ord)
                 {
                     const Action& a = acts[i];
+                    if (is_seq_tm(a)) { apply_seq_tm(i); continue; }
                     if (is_ordered_garth(a)) { line_order_trace("garth", a); apply_garth(a); continue; }
                     if (a.kind == Action::Kind::CastFromGraveyard) { apply_gy_in_seq(i); continue; }
                     line_order_trace(is_put(a) ? "vial" : a.sacrifice_land ? "sacland" : "cast", a);
@@ -92813,9 +92836,11 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 // AIEngine::TakeTurn (lockstep).
                 ApplyPayableCastOrder(state, acts, order);
                 if (&acts == &plan.actions) { LineSeqRealisedOrder(acts, order); }   // MTG_LINE_SEQ_ORDER (TakeTurn twin)
+                if (seq_tm_main) { InsertSequencedTransmutes(state, acts, order); }   // at its rank, after every cast decider
                 for (int i : order)
                 {
                     const Action& a = acts[i];
+                    if (is_seq_tm(a)) { apply_seq_tm(i); continue; }
                     if (is_ordered_garth(a)) { line_order_trace("garth", a); apply_garth(a); continue; }
                     if (a.kind == Action::Kind::CastFromGraveyard) { apply_gy_in_seq(i); continue; }
                     line_order_trace(is_put(a) ? "vial" : a.sacrifice_land ? "sacland" : "cast", a);
@@ -94582,12 +94607,21 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     {
         // Plan::land_search_act_slot: its land-search activations already ran at their position
         // (pre-cast, or after their watcher); a position never reached runs them here, as -1 does.
+        // ...and a transmute the ordered section already applied at its rank (seq_tm_done; executor twin).
+        std::vector<Action> seq_tm_base;
+        const bool seq_tm_any = std::find(seq_tm_done.begin(), seq_tm_done.end(), 1) != seq_tm_done.end();
+        if (seq_tm_any)
+        {
+            for (std::size_t i = 0; i < plan.actions.size(); ++i)
+            { if (i >= seq_tm_done.size() || !seq_tm_done[i]) { seq_tm_base.push_back(plan.actions[i]); } }
+        }
+        const std::vector<Action>& plan_base = seq_tm_any ? seq_tm_base : plan.actions;
         const std::vector<Action> trail = ls_act_done
-            ? TurnSolver::WithoutLandSearchActs(plan.actions)
+            ? TurnSolver::WithoutLandSearchActs(plan_base)
             : ls_act_first_mask != 0
-                ? TurnSolver::LandSearchActsMasked(plan.actions, ls_act_first_mask, false)
+                ? TurnSolver::LandSearchActsMasked(plan_base, ls_act_first_mask, false)
                 : std::vector<Action>{};
-        const std::vector<Action>& own_acts = (ls_act_done || ls_act_first_mask != 0) ? trail : plan.actions;
+        const std::vector<Action>& own_acts = (ls_act_done || ls_act_first_mask != 0) ? trail : plan_base;
         std::vector<Action> spectacle_filtered;
         if (spectacle_hoisted_source >= 0)
         {

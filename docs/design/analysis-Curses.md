@@ -62,6 +62,28 @@ the Curses (enchanting a PLAYER) survive.
 - "What I mean is that the physical list has 3 Brainspoil, so our first version of the list will have exactly that. In the future if we screen it this may change in a newer version." -- **DONE**: 3 Brainspoil; a future screen's list is a new version.
 - "Realistically Grim Tutor would probably be better in that place anyway." -- **RECORDED** as a future screening candidate (below), NOT in the first version.
 
+2026-12-26, the second round (order, Brainspoil, gate, deferrals) -- status after each:
+- Asked "Wildfire is at rank 50 (after land drop / Sprawl / Reach) by weak dominance -- OK or first like Jokulhaups?":
+  "1. Let's treat it the same as Jokulhaups I suppose." -- **IMPLEMENTED**: Wildfire rank 2, right after Jokulhaups,
+  ahead of the land drop / Sprawl; the land-drop position "right after Wildfire" is offered exactly like "right after
+  Jokulhaups" (both are `PutsLandfallWatcher`s; test_curses.cpp asserts the plan exists). Kodama's Reach stays after both
+  wipes.
+- Asked about the tied placements (curse block order, Bolt < Brainspoil < Deluge): "2. We should brainspoil transmute
+  earlier. Honestly casting brainspoil should probably be pruned in goldfishing." -- **IMPLEMENTED**: the transmute is
+  item 4 of the order (after Sprawl, before the Curses) and is applied there inside a plan (below); casting Brainspoil is
+  pruned (`MTG_CURSES_BRAINSPOIL_CAST_PRUNE`, below). The rest of that question stays open (below).
+- Q3 (do Cruel Reality and Fool's Wisdom count as "curses working" for the Jokulhaups / Wildfire gate?): "3. Yes, Cruel
+  Reality and Fool's wisdom both hurt the opponent, though, to be fair, Fool's Wisdom and Curse of Thirst are a bit
+  lacking on their own and might not really suffice unless the opponent is low." -- **ANSWERED**: the gate stays as it
+  is (both count). The possible refinement (Thirst or Fool's Wisdom on its own opens the gate only when the opponent is
+  low) is a question to the USER below; NOT implemented.
+- Q4 (the four new-card deferrals: Fool's Wisdom on us, forced draws, madness discard preference, Cruel Reality taking
+  the oldest creature): "4. Yes, those work." -- **SIGNED OFF**.
+- On the remaining tied placements (the Curse block order, Bolt before Toxic Deluge): "Curse order doesn't really
+  matter that much because most run in the opponent's upkeep. Yours is fine. Bolt before Toxic Deluge is probably okay
+  as the Deluge is only used to work toward a lock and the bolt usually goes face." -- **APPROVED**: the full 15-item
+  order in "Cast order" below stands as is.
+
 ## Future screening candidates (not in the first version)
 
 * **Grim Tutor in Diabolic Tutor's slot** (USER 2026-12-26: "Realistically Grim Tutor would probably be better in that
@@ -70,28 +92,48 @@ the Curses (enchanting a PLAYER) survive.
   Wildfire bracket notes below), so a goldfish screen would under-value it. Any list that comes out of a screen is a
   new version (`decks/Curses/v<N>-<slug>/` archiving, references moved with it).
 
-## Cast order (USER 2026-12-26; one card per line, lowest rank first) -- re-ranked for the 2026-12-26 list
+## Cast order (USER 2026-12-26; one item per line, lowest rank first) -- APPROVED as is (USER 2026-12-26)
 
-`CursesProvider::CastOrderRank` / `CursesListCastRank` (DecisionProviders.cpp). Every nonland card of the main zone (13
-names) has its own rank, asserted by test_curses.cpp ("every nonland card of the decklist has a distinct explicit
-cast-order rank", which loads the decklist, checks the 60-card main and that Diabolic Tutor is not in it). A card
-outside the list (the old list's Pierced Heart / Death's Hold: rank 17; Diabolic Tutor: Generic) falls back, ties broken
-by name.
+`CursesProvider::CastOrderRank` / `CursesListCastRank` / `CastOrderActionRank` (DecisionProviders.cpp). Every nonland
+card of the main zone (13 names) has its own rank, asserted by test_curses.cpp ("every nonland card of the decklist has a
+distinct explicit cast-order rank", which loads the decklist, checks the 60-card main and that Diabolic Tutor is not in
+it). A card outside the list (the old list's Pierced Heart / Death's Hold: rank 17; Diabolic Tutor: Generic; another
+wipe or mana card: `CursesWipeCastOrderRank`'s params-keyed fallback, unchanged) falls back, ties broken by name.
 
-1. Jokulhaups (1) -- USER: first; the Curses survive it and every later cast is paid from its float.
-2. *[land drop]* -- USER: second if possible. Not a rank: the searched land-position axis (`Plan::land_slot`; Jokulhaups is a `PutsLandfallWatcher`, `deck_has_land_wipe` opens `LandOrderMatters`) offers both "land first" (before Jokulhaups) and "land right after Jokulhaups"; ordering only, both stay searchable.
-3. Utopia Sprawl (2) -- USER: right after those two (mana-neutral early).
-4. Curse of Bloodletting (10) -- before every damage spell, so it doubles this main's Bolt.
-5. Curse of Thirst (11) -- the Curses enchant a player and have no enter trigger, so order among them is free; fixed in the Misfortunes front order.
-6. Cruel Reality (12) -- NEW (Pierced Heart's old slot); same reason, Misfortunes front order.
-7. Curse of Fool's Wisdom (13) -- NEW (Death's Hold's old slot); same reason, Misfortunes front order.
-8. Curse of Misfortunes (14) -- last Curse (it adds nothing this turn).
-9. Lightning Bolt (20) -- after Bloodletting (doubled); first targeted spell (cheapest).
-10. Brainspoil (21) -- targeted removal before mass removal, so its target is still there.
-11. Toxic Deluge (22) -- mass removal after the targeted spells.
-12. Kodama's Reach (45) -- after Jokulhaups (its land survives), before Wildfire (one more land to choose the victims from).
-13. Wildfire (50) -- AGENT CHOICE, surfaced: unlike Jokulhaups it sacrifices four CHOSEN lands, so a land / Sprawl host / Reach land put before it is kept by the pick (same board) and its mana can help pay -- weak dominance, so it stays after them rather than first.
-14. Birds of Paradise (55) -- after both wipes: cast this turn it is summoning-sick and would die.
+1. Jokulhaups (rank 1) -- USER: first; the Curses survive it and every later cast is paid from its float.
+2. Wildfire (rank 2) -- USER 2026-12-26: "treat it the same as Jokulhaups". A land / Sprawl host put before it may be among its four sacrificed lands (the pick chooses); one put after it survives. (The old agent order put it after the land drop / Sprawl / Reach by weak dominance; superseded by the ruling.)
+3. *[land drop]* -- USER: second if possible. Not a rank: the searched land-position axis (`Plan::land_slot`; Jokulhaups and Wildfire are both `PutsLandfallWatcher`s, `deck_has_land_wipe` opens `LandOrderMatters`, `LandSlotWatchersFirst` puts the watchers first) offers "land first", "land right after Jokulhaups" and "land right after Wildfire"; ordering only, all stay searchable.
+4. Utopia Sprawl (rank 3) -- USER: right after those (mana-neutral early).
+5. Brainspoil TRANSMUTE (action rank 4) -- USER: "transmute earlier". An activation, ranked through `CastOrderActionRank` and applied at this position inside a plan (`TransmuteInCastSequence`, below), so the found card is in hand before the plan casts its Curses.
+6. Curse of Bloodletting (10) -- before every damage spell, so it doubles this main's Bolt.
+7. Curse of Thirst (11) -- the Curses enchant a player and have no enter trigger, so order among them is free; fixed in the Misfortunes front order (USER-APPROVED 2026-12-26: "Yours is fine").
+8. Cruel Reality (12) -- same reason, Misfortunes front order.
+9. Curse of Fool's Wisdom (13) -- same reason, Misfortunes front order.
+10. Curse of Misfortunes (14) -- last Curse (it adds nothing this turn).
+11. Lightning Bolt (20) -- after Bloodletting (doubled); first targeted spell (cheapest).
+12. Brainspoil CAST (21) -- targeted removal before mass removal. The cast is PRUNED by default (USER, below); the rank serves human play and the `=0` arm.
+13. Toxic Deluge (22) -- mass removal after the targeted spells.
+14. Kodama's Reach (45) -- after both wipes (its land survives them).
+15. Birds of Paradise (55) -- after both wipes: cast this turn it is summoning-sick and would die.
+
+**How the transmute is placed (ORDER only, no new branch).** Transmute is a from-hand Channel-kind activation, which the
+engine used to apply in the TRAILING pass after every cast of a plan. New provider hook
+`DecisionProvider::TransmuteInCastSequence` (default false: every other deck byte-identical; CursesProvider: true under
+`MTG_CURSES_TRANSMUTE_IN_ORDER`, default ON, heurarm slot): the MAIN plan's transmute is inserted into the realised cast
+order at its `CastOrderActionRank` (item 4) AFTER every cast decider has run (`InsertSequencedTransmutes`, ManaPayment.cpp
+-- the casts keep exactly their order, payability walks and line sequence), dispatched through the existing trailing
+dispatcher as a one-action slice (the human-order interleave's route), and dropped from the main trailing pass. Both
+apply worlds do this at the same point (ApplyPlanDirect's two canonical sections; AIEngine::TakeTurn's twins), so the
+rollout and the executor stay in lockstep. Not changed: a breakpoint continuation's transmute, a searched / human
+(explicit) order and human play keep the trailing pass; a truncating breakpoint before it leaves it to the trailing pass.
+WHAT IT DOES AND DOES NOT CHANGE: plans and their action sets are unchanged. The found card still opens the hand-entry
+breakpoint (the section window), whose re-solve runs after the plan's casts with the mana they left, exactly as before --
+so the outcome difference is the payment order (the transmute is paid before the Curses rather than after; the mana
+solver's job) and the library shuffle's position. The line "transmute first, then decide the rest of the main with the
+found card" was already reachable as the transmute-only plan plus that re-solve. A truncating breakpoint right after the
+transmute (so a plan's other casts are always re-decided with the found card) would be a structural solver change and
+lossy where a continuation cannot re-arm (a continuation's own hand entries are sink-gated, e.g. a Reach land fetched
+inside it); not done.
 
 Curse of Misfortunes' tutor ORDER (the beyond-horizon pick and the fan's first branch; the search decides in the window),
 also full: Bloodletting > Thirst > Cruel Reality > Curse of Fool's Wisdom > Misfortunes (never legal while its own name
@@ -105,7 +147,7 @@ A LOSSY narrowing, USER-ruled DEFAULT ON (rulings above). CursesProvider::Offers
 (DecisionProviders.cpp, beside OffersCastNow), after the sound W1 fold:
 * **Jokulhaups** (`MTG_CURSES_JOKULHAUPS_GATE`, default on; heurarm slot): offered only while a Curse of Thirst, a Curse
   of the Pierced Heart (the damage Curses), a Cruel Reality or a Curse of Fool's Wisdom (2026-12-26 list: they take the
-  opponent's life every turn -- AGENT DEFAULT, surfaced as a USER question) or a Curse of Misfortunes that we control
+  opponent's life every turn -- USER 2026-12-26: "Yes, Cruel Reality and Fool's wisdom both hurt the opponent") or a Curse of Misfortunes that we control
   enchants an opposing player (any 2HG head). Curse of Bloodletting does NOT count alone (it deals no damage; beside a damage Curse that Curse already opens
   the gate, and alone it doubles only a later Bolt, which after the wipe has lost our mana too); Death's Hold does not
   count. "Already on board": the Curse must be on the battlefield in the state the cast is collected from, so casting a
@@ -201,12 +243,12 @@ Free turns: both wipes in `DeckMayLockOpponent`. Land drop after a wipe: `deck_h
 
 * Curse of the Pierced Heart: "or a planeswalker that player controls" -- inert. SIGNED OFF (USER 2026-12-26); MOOT since the
   card left the list (2026-12-26).
-* Curse of Fool's Wisdom (NEW, PROVISIONAL, USER sign-off owed): (1) on US it is not modelled -- our draws do not trigger
+* Curse of Fool's Wisdom (NEW; SIGNED OFF, USER 2026-12-26: "4. Yes, those work."): (1) on US it is not modelled -- our draws do not trigger
   it. Inert in effect: we would lose 2 and gain 2 in one resolution (net 0) and the list has no life-gain / life-loss
   watcher; CursesProvider prunes the self cast anyway. (2) Only the opponent's draw step (and Howling Mine) is hooked;
   forced draws aimed at the opponent are not (no deck pairs one with this card). (3) The cleanup shed ORDER does not
   prefer discarding it to cast it for madness (the shed is the provider's; madness only fires if the shed picks it).
-* Cruel Reality (NEW, PROVISIONAL): the passive opponent's sacrifice is its OLDEST creature (a fixed rule, the Mogis /
+* Cruel Reality (NEW; SIGNED OFF, USER 2026-12-26: "4. Yes, those work."): the passive opponent's sacrifice is its OLDEST creature (a fixed rule, the Mogis /
   annihilator precedent); a real opponent would give up its worst one. On a self-curse our pick is an identity fold
   (every creature we can control is an identical Birds at our upkeep). "Or planeswalker": the opponent never has one.
 * Brainspoil / Jokulhaups "can't be regenerated" -- inert (the engine has no regeneration). SIGNED OFF (USER 2026-12-26).
@@ -244,6 +286,14 @@ Free turns: both wipes in `DeckMayLockOpponent`. Land drop after a wipe: `deck_h
   Since int-a3 (2d review finding 1) it folds the ENUMERATION list only (the cast-time legality list keeps both
   heads) and is off while a Bloodletting in hand, or a tutor / transmute with one in the library, could change a
   head's multiplier within the turn.
+* BRAINSPOIL'S CAST IS PRUNED (USER 2026-12-26: "Honestly casting brainspoil should probably be pruned in goldfishing").
+  `CursesProvider::OffersCastNow` refuses the cast (`MTG_CURSES_BRAINSPOIL_CAST_PRUNE`, default ON, heurarm slot; also off
+  under `MTG_CURSES_PRUNE=0`, in human play and under MTG_UNPRUNED, like the other Curses prunes). The transmute is a
+  separate Channel-kind action and stays offered (asserted in test_curses.cpp). A LOSSY narrowing, not a proof. THE
+  DISCLOSED TRADE: an opposing creature still matters here -- one alive at the end of the opponent's turn breaks the
+  free-turn lock, and with a creature to sacrifice Cruel Reality takes a spawn instead of 5 life. Lightning Bolt (3),
+  Wildfire's 4 and Toxic Deluge still kill spawns; a spawn only Brainspoil could have killed (toughness 4+ after Wildfire,
+  Deluge unaffordable) now survives.
 * Toxic Deluge: CursesProvider opts in only while an opponent creature is on the battlefield.
 * Self-curse prune and Brainspoil own-creature prune: ON in CursesProvider (MTG_CURSES_PRUNE, default on), off in
   human / unpruned play.
@@ -278,12 +328,14 @@ and `enchanted_draw_life_drain` (2026-12-26); `madness_cost` already maps to `ma
 
 USER 2026-12-26 (by not objecting when listed): Pierced Heart planeswalker clause inert; "can't be regenerated" inert;
 Kodama's Reach always takes two; 2HG teammate's own sacrifices not modelled.
+USER 2026-12-26 ("4. Yes, those work."): Curse of Fool's Wisdom on us not modelled; forced draws aimed at the opponent not
+hooked; the cleanup shed does not prefer Fool's Wisdom for madness; Cruel Reality's passive opponent sacrifices its oldest
+creature.
 
 ## Open questions for the USER (2026-12-26)
 
-* Wildfire's place in the order: the agent kept it AFTER the land drop / Sprawl / Reach (weak dominance, above) instead
-  of first like Jokulhaups. Say if you want it first.
-* The fixed order inside the Curse block (Bloodletting, Thirst, Cruel Reality, Fool's Wisdom, Misfortunes) and Bolt <
-  Brainspoil < Deluge are the agent's picks for previously tied cards; say if you want them elsewhere.
-* Do Cruel Reality and Curse of Fool's Wisdom count as "Curses working" for the Jokulhaups / Wildfire gate? Agent default:
-  YES (both take the opponent's life every turn, like the damage Curses).
+* Curse of Misfortunes' fetch order (Bloodletting > Thirst > Cruel Reality > Fool's Wisdom) is the agent's pick; say if
+  you want it elsewhere.
+* Gate refinement (from your Q3 answer): should Curse of Thirst or Curse of Fool's Wisdom ON ITS OWN open the Jokulhaups
+  / Wildfire gate only when the opponent is low (and if so, what life counts as low)? Today either one opens it at any
+  life. Not implemented.
