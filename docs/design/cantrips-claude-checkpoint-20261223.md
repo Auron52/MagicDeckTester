@@ -646,3 +646,11 @@ over-weights s3003 gi102, a ~1 h game: 95.7 s). Cantrips d5, every 5th gi of bot
   the same thing, but Grim Tutor has the upside of being able to get Jokulhaups. Sadly we probably cannot screen this
   properly without a better control or complete 1v1 mode." (Grim Tutor already sent as a candidate; the Jokulhaups
   reason + screen-needs-control/1v1 part is NOT yet sent.)
+
+### 2026-12-26 ~01:05 UTC -- Planeswalkers USER rulings 12-17 (batch E agent launched, lane-only)
+- 12 cleanup-rule discard: approved. 13 Liliana -6: opponent keeps a MIXED pile if possible, else more lands (avoid a lock).
+- 14 Liliana -6 at us (human play): let the human choose, or leave the option out (USER fine either way); never "sacrifice nothing".
+- 15 Chandra -X / Sorin -X / Vraska -3 and 16 Jace +2 at the opponent: PRUNED unless the opponent is locked or the lock is reachable THIS turn.
+- 17 LIST CORRECTION: the physical list runs Nicol Bolas, Planeswalker (NOT Dragon-God; Dragon-God = a later screen); rest identical.
+  Bolas PW's cards.json entry predates the real opponent hand + free turns: -9 riders, +3 targeting, lock audit re-reviewed by the agent.
+- Stage 4 (GO marker) must run on the batch-E head, NOT the current one. PRIMARY's untracked decks/Planeswalkers/*.cod still says Dragon-God (left alone).
