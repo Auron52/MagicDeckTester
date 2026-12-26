@@ -663,3 +663,20 @@ over-weights s3003 gi102, a ~1 h game: 95.7 s). Cantrips d5, every 5th gi of bot
   then it messages main for the heavy steps (suite_gate --cost, new-row GT accept) -> pause ladder for those.
 - Ladder: r1 139/154 (25 rec / 43 unrec / 9 pending at 04:24); r2a (d7b8000+d8b4000, 86 jobs, 10 thr, cap 9) -> ladder/{r2a.out,R2A_DONE}.
 - Wild Pair rulings DONE fa49eb05e (3 USER Qs: act order, discard thresholds, M2 bottoming 2.2x). Curses new-list agent running; PW batch E agent running.
+
+### 2026-12-26 ~08:40 UTC -- pre-compaction snapshot 6
+- LANDING: rebased squash 03bc3e4e4 on wip/cantrips-land-20261225 (onto aa321bbd5; 7 new conflicts keep-both; ManaOracle no-trade readers carry
+  shared untapper-cover guard; sizeof GameState 2048). CI green on 03bc3e4e4. Landing agent (rebase+suite rows) still running: suite rows drafted
+  (uncommitted at last report); backstop screen found Cantrips d5 b0 work that reaches no meter (abandon_units can't bound it; Shades
+  MTG_PLAN_WORK_COUNT class) -> d3 probe running. Triad finding: on the shared tip the live-window throw is reachable only by Triple Triad
+  (not in suite; a shared unit test passes only because it wraps live TakeTurn in a search scope). It will SendMessage main for heavy steps
+  (suite_gate --cost + new-row GT accept) -> then PAUSE ladder (r1/r2a/r2b) + Curses Stage 4 (SIGSTOP) for a quiet box.
+- LADDER (08:24): r1 150/154, r2a 29/86, r2b 1/12. 28 of 77 recovered; 40 in r2a, 6 in r2b, 3 r1-pending (need r2 when r1 ends).
+  Outputs build/scratch/claude-cantrips-20261223/ladder/{r1,r2a,r2b}.{out,err} + R*_DONE. Recovered = ON <= OFF@b20 (prune-ab/batch.stdout).
+- CURSES: new list DONE b994b2209 (Cruel Reality, Fool's Wisdom; full order 13 cards; units 5577/5577). Stage 4 (new list) running on cores
+  24-29 cap 7 -> build/scratch/claude-curses/s4new/{stage4.json,err,done}; on done commit decks/Curses/Curses.profile.json to the Curses branch.
+  USER Qs: Wildfire placement (rank 50); tied-card placements + Misfortunes fetch order; new curses count for wipe gate (yes); 4 new-card deferrals.
+- PLANESWALKERS: batch E DONE 4605a09fd (Bolas PW in list; +3 searched, -2 greedy pick removed, -9 faithful; rulings 12-16; MTG_PW_LOCK_CLOSE_GATE).
+  Five Colour now a lock deck -> its GT moves + turn-edge prunes stand down (measure at PW landing). USER Q: extend lock-close prune to other
+  creature removals? Stage 4 waits for a FREE box (OOM history) -- GO marker waiter b9tcfvcte (cwd PW worktree, cap 20).
+- WILD PAIR: rulings DONE fa49eb05e (USER Qs: act order draw-last; discard thresholds; M2 +3.4% played / 2.2x bottoming). CI-full items wait.
