@@ -212,8 +212,10 @@ inline constexpr long long kWpDeathBase  = kWpInvalid - (1LL << 20);           /
 inline constexpr long long kWpSurviveTop = kWpDeathBase - (1LL << 16);         // survived to the cap (- 1024 * own life + opp life)
 // THE NO-WIN SCALE: the win probability a sample with no win in the horizon is worth at most (a line that survives to
 // the game's turn cap in that sample). A death at turn t of the remaining (max_turns - now + 1) scales linearly from 0.
-// Calibrated on set6 / census decisions (docs/design/duel-winprob.md): P(win | no win seen in any sample).
-inline constexpr double kWpNoWinScale = 0.1;
+// Calibrated (docs/design/duel-winprob.md): P(win | no sample's search saw a win) = 3 of 102 such main-phase decisions
+// (set6 probe_ctlint5 + the m2alap / dr duel A/Bs, 2026-12-26; 2 of 64 games). Kept below 1/K at K = 8, so one more
+// sample won always outranks any survival difference.
+inline constexpr double kWpNoWinScale = 0.05;
 // One sample's estimated win probability from a scored line: `win` its win turn, `tb` its leaf key; -1 = unmeasured.
 inline double WpValue(int win, long long tb, int now, int max_turns)
 {
