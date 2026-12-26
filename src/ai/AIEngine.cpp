@@ -109,6 +109,7 @@ namespace
 thread_local long long t_wall_us = 0;
 thread_local long long t_cpu_us  = 0;
 thread_local int       t_depth   = 0;
+thread_local long long t_units   = 0;
 long long CpuNowUs()
 {
 #if defined(_WIN32)
@@ -123,8 +124,9 @@ struct Scope
     bool outer;
     std::chrono::steady_clock::time_point w0;
     long long c0 = 0;
+    long long u0 = 0;
     Scope() : outer(t_depth++ == 0)
-    { if (outer) { w0 = std::chrono::steady_clock::now(); c0 = CpuNowUs(); } }
+    { if (outer) { w0 = std::chrono::steady_clock::now(); c0 = CpuNowUs(); u0 = gamework::t_used; } }
     ~Scope()
     {
         --t_depth;
@@ -132,11 +134,13 @@ struct Scope
         t_wall_us += std::chrono::duration_cast<std::chrono::microseconds>(
             std::chrono::steady_clock::now() - w0).count();
         t_cpu_us += CpuNowUs() - c0;
+        t_units  += gamework::t_used - u0;
     }
 };
 }
 long long ThreadWallUs() { return t_wall_us; }
 long long ThreadCpuUs()  { return t_cpu_us; }
+long long ThreadUnits()  { return t_units; }
 }
 
 // RAII because BottomCards has nine returns; a scope guard cannot miss one the way a hand-placed
