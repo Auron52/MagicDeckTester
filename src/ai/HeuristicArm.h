@@ -1280,6 +1280,7 @@ enum Slot : int
     CONFOUND_BOTTOM3,         // MTG_CONFOUND_BOTTOM3: TEST LEVER (USER 2026-12-27, docs/design/bucket-bottoming-test-lever.md): per-job MTG_CONFOUND_BOTTOM=3 -- after the London bottoming decision (every route: rollouts, blind, bucket, stopgap, table) reshuffle the remaining library from the game seed AND re-salt the mid-game shuffles, so a clairvoyant bottom's peek is worthless. true = mode 3, false = no confound, unset = the process env (MTG_CONFOUND_BOTTOM3=1 is mode 3, else MTG_CONFOUND_BOTTOM's mode). A slot so the confounded and unconfounded arms of a bottoming A/B pool in ONE batch; the manifest refuses it beside an env MTG_CONFOUND_BOTTOM.
     CANTRIPS_BUCKET_BOTTOM,   // MTG_CANTRIPS_BUCKET_BOTTOM: SHIP opt-in (USER 2026-12-27, docs/design/bucket-bottoming-test-lever.md): Cantrips with NO keep table bottoms by its own discard buckets (CantripsProvider::ShipsBucketBottoming) instead of the clairvoyant rollouts. DEFAULT ON; =0 restores the rollouts. MTG_BOTTOM_VIA_DISCARD, when set, overrides it in either direction. A slot so a pooled A/B carries both arms
     WILDPAIR_BUCKET_DISCARD,  // MTG_WILDPAIR_BUCKET_DISCARD  Wild Pair: the USER-ruled (2026-12-25, + three addenda) cleanup-discard buckets -- one Wild Pair (hand + battlefield) or one tutor stand-in, two entrants, mana to 6 by missing colour then yield, expensive targets shed (WildPairProvider::CleanupDiscardCandidates). DEFAULT ON (USER-directed); =0 -> the generic max-MV ranking
+    WILDPAIR_M2,              // MTG_WILDPAIR_M2  Wild Pair: the restricted post-combat main (opens only when combat created a new Griselbrand pay-7 activation). DEFAULT ON (USER: keep if not expensive, 2026-12-26); per-job so its cost A/B pools in ONE batch
     COUNT
 };
 
@@ -2504,6 +2505,7 @@ inline const char* Name(int slot)
         "MTG_CONFOUND_BOTTOM3",
         "MTG_CANTRIPS_BUCKET_BOTTOM",
         "MTG_WILDPAIR_BUCKET_DISCARD",
+        "MTG_WILDPAIR_M2",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

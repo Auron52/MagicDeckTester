@@ -111,7 +111,8 @@ now." "(until the others are done in which case we should continue with it)"
   * Wild Pair fetch ORDER: by total-specific value (ordering only). Optional lossy prune of a duplicate-legend
     fetch (2nd Rhonas/Gisela/Griselbrand/Iona dies to the legend rule) -- NOT done (lossy, USER).
   * Dreadnought sac-set ORDER only.
-  * TutorCandidates: default (all legal). Cast order: the FULL DRAFT order (section "Cast order -- DRAFT"; USER to review). Discard buckets: Stage 5i (CPU
+  * TutorCandidates: default (all legal). Cast order: the FULL order, APPROVED (section "Cast order"), plus the activation order
+    (PROPOSAL, same section). Discard buckets: Stage 5i (CPU
     phase evidence). Mulligan: USER, last.
 
 ## Batches (serial integration; each commits + pushes the wip branch)
@@ -133,8 +134,9 @@ now." "(until the others are done in which case we should continue with it)"
 2. Dreadnought/Wild Pair trigger order not offered to the human (other order never better).
 3. ~~Iona colour choice not surfaced in the viewer (inert).~~ SUPERSEDED by USER (a): modelled as a deterministic pick.
 4. Gisela: noncombat damage sites to the opponent not routed (no such source in this list).
-5. Storage activation amount = PlanExact (default taken).
-6. Griselbrand/Dreadnought restricted second main ON (default taken).
+5. Storage activation amount = PlanExact -- **CONFIRMED (USER 2026-12-26: "7. Yes")**.
+6. Restricted second main (Griselbrand clause only since 2026-12-25) ON -- USER 2026-12-26: keep it if it is not expensive;
+   the cost measurement is CPU-phase work-list item 9.
 7. (B3, wording corrected 2026-12-25 per (b)) Wild Pair: the search offers "decline to search" (find nothing, no shuffle) on
    every trigger with a candidate; only the shuffling "search and fail to find" is human-only. With two Wild Pairs the
    trigger order is not asked.
@@ -161,7 +163,7 @@ now." "(until the others are done in which case we should continue with it)"
     damages us here; no blockers).
 
 20. ~~(B6a, 2d RISK 4) Cast order: Wild Pair (rank 9) before the creatures (10)~~ -- SUPERSEDED 2026-12-25 by the FULL
-    draft order (section "Cast order -- DRAFT"; USER: "Wild Pair should go first, but you should create a full order"). Was:
+    draft order (section "Cast order"; USER: "Wild Pair should go first, but you should create a full order"). Was:
     in `WildPairProvider::CastOrderRank`
     -- a weak dominance (same spells and mana; casting it first only adds "you may search" triggers whose decline does
     nothing and is searched). Default taken: ON. USER decision (cast order is per deck); Enlightened Tutor / Sterling
@@ -521,9 +523,46 @@ test_wildpair_b2.cpp, test_wildpair_b6b.cpp.
   (g) B6c: new unit site / census column `champ_probe` (census output shape changes for every deck; counts 0 off Wild
   Pair); RISK 2 / 3 / 4 play changes are Wild Pair-only (deck bits / stamps).
 
+## USER rulings of 2026-12-26 (VERBATIM) and their status
+Question numbers are those of the open-question list the parent gave the USER: Q4 = the four discard readings (entrant
+priority Dreadnought > Hunted Horror > Rhonas; a storage land in hand counted as 2 mana; the multi-mana preference always on;
+an expensive card castable next turn kept over spare mana). Q5 = the narrowed restricted post-combat main `MTG_WILDPAIR_M2`.
+Q6 = the full draft cast order. Q7 = storage-land activation amount PlanExact. Q8 = FULL line-keep binding on lines whose joint
+prepay is declined (Ancient Tomb damage timing) although `MTG_LINE_KEEP_ALL` is off.
+
+USER, VERBATIM: "4. Yes, I would keep Dreadnought first as it is easiest to cast and still has 12 power. Probably keep Hunted
+Horror over Rhonas unless the mana for Hunted Horror is a problem in the hand. Storage land in hand should count as a different
+amount of mana depending on how far we are away from playing things. Late the storage land provides very little. I agree that
+the preference applies always, but delays should be taken into account for cards like Lotus Bloom, Storage lands and even
+depletion lands. Slower lands that produce more are not always better. 5. Let's see how much this costs. If it isn't expensive
+then we'll leave it as-is. 6. That sounds fine, though we should also add activated abilities like Griselbrand's to the list as
+well. 7. Yes, 8. Yes."
+
+USER, VERBATIM (drafted-order rule, 2026-12-26, applies to EVERY order an agent drafts): "we should make the order full with one
+item per line. I don't like unlisted orders because they act different based on hand order. Can you make that a rule for any
+orders that are drafted?"
+
+* **Q4 discard -> IMPLEMENTED** (amends `WildPairProvider::BucketShedOrder`, same flag `MTG_WILDPAIR_BUCKET_DISCARD`, default ON;
+  tests `test/unit/test_wildpair_rulings1226.cpp` + updated `test_wildpair_discard.cpp`). Definitions in "Discard bucket policy"
+  below ([12-26] items): Dreadnought first (unchanged); Hunted Horror over Rhonas unless Horror's BB is a problem (< 2 black by
+  turn next + 2); every source valued at the hand's distance from its 6-mana turn (the delay model), so a storage land is worth
+  0-3 by distance and a slow 2-mana land is not automatically better than an immediate 1-mana one.
+* **Q5 M2 -> UNCHANGED, cost to be measured.** `MTG_WILDPAIR_M2` stays ON; the USER keeps it if it is not expensive. Measurement
+  = CPU-phase work-list item 9 (ON vs `MTG_WILDPAIR_M2=0`, one pooled batch, per-game wall excl. bottoming, units, win-turn
+  deltas).
+* **Q6 cast order -> APPROVED; activations ADDED** (`WildPairProvider::ActivationOrderRank`, `MTG_WILDPAIR_ACT_ORDER` default ON):
+  Sterling Grove's sacrifice, then Rhonas's pump, then Griselbrand's pay-7 draw LAST. The activation placement is a PROPOSAL
+  for the USER (reasons in "Cast order"). Every item has its own rank (drafted-order rule); unit test asserts distinct explicit
+  ranks for every nonland card of the decklist.
+* **Q7 storage amount PlanExact -> USER 2026-12-26: Yes** (kept as implemented).
+* **Q8 FULL line-keep on declined prepay -> USER 2026-12-26: Yes** (kept as implemented; its cost stays a CPU-phase
+  measurement per the 2026-12-25 Q4 ruling).
+* **Drafted-order rule -> APPLIED**: the cast order and activation order are one item per line with distinct ranks; the discard
+  keep order's last tie-breaks are now a fixed per-card mana-source order and the card name, never hand order.
+
 ## USER rulings of 2026-12-25 (VERBATIM) and their status
 * **Cast order (Q1):** "Yes, Wild Pair should go first, but you should create a full order for review." -> DONE `9fc98cc7e`
-  (section "Cast order -- DRAFT"), corrected `935fa50d5`. Follow-up, VERBATIM: "I think the cast order is primarily okay."
+  (section "Cast order"), corrected `935fa50d5`. Follow-up, VERBATIM: "I think the cast order is primarily okay."
   -> the USER broadly APPROVED the draft order (2026-12-25); it ships as is.
 * **Restricted post-combat main (Q2):** "Honestly those lines are not super common. The Dreadnought one does not increase the
   power of our creatures and the Griselbrand one is a bit suspect when we can already draw as much as we can now. You may end
@@ -707,32 +746,56 @@ params, not on a deck or a provider), and Wild Pair already takes it. Traced in 
 * **Nothing changed in code.** CPU phase: confirm in one Wild Pair batch that upkeep tutor picks occur (the `upktutor` plan
   diff label / a trace), and add the upkeep prompt to the Stage 5h viewer surface check.
 
-## Cast order -- DRAFT -- USER to review (2026-12-25)
-USER, verbatim: "Yes, Wild Pair should go first, but you should create a full order for review."
+## Cast order -- APPROVED (USER 2026-12-25 / 2026-12-26) + activation order (PROPOSAL, 2026-12-26)
+USER, verbatim: "Yes, Wild Pair should go first, but you should create a full order for review." -> "I think the cast order is
+primarily okay." -> (2026-12-26) "That sounds fine, though we should also add activated abilities like Griselbrand's to the list
+as well." Drafted-order rule (2026-12-26): "we should make the order full with one item per line. I don't like unlisted orders
+because they act different based on hand order. Can you make that a rule for any orders that are drafted?"
 Implemented as `WildPairProvider::CastOrderRank` (`DecisionProviders.cpp`, one comment per rank), total and tie-free
-(`CastOrderTotalByName` on for off-list ties), with `CastOrderTierName` labels for `mtg <deck> --cast-order-report`.
-Lower = cast earlier. Engine facts the reasons rest on (checked in code): a plan's ACTIVATIONS run after its casts
-(Griselbrand's draw, Rhonas's pump, Sterling Grove's sacrifice), Wild Pair's fetch SHUFFLES the library
-(`ResolveWildPairTriggers` -> `ShuffleAfterSearch`), Lotus Bloom's suspend is a special action outside the cast sort, and
-Ancient Tomb is our only damage source.
+(`CastOrderTotalByName` on for off-list ties), with `CastOrderTierName` labels for `mtg <deck> --cast-order-report`, and
+`WildPairProvider::ActivationOrderRank` for the activations (`MTG_WILDPAIR_ACT_ORDER`, default ON; =0 -> no opinion).
+Lower = earlier. Engine facts the reasons rest on (checked in code): a plan's ACTIVATIONS run in a trailing pass after all its
+casts (`TurnSolver::OrderTrailingActivations`, search and executor alike), so the cast ranks cannot place them -- the activation
+ranks order them against each other; Wild Pair's fetch SHUFFLES the library (`ResolveWildPairTriggers` -> `ShuffleAfterSearch`);
+Lotus Bloom's suspend is a special action outside the cast sort; Ancient Tomb is our only damage source; storage lands, Lotus
+Bloom's crack, Gemstone Mine and Tendo Ice Bridge are MANA abilities (the mana solver's; a storage land banks by the idle-turn
+rule, never an activation), so they are not in either order.
 
-| Rank | Card | Reason |
+**THE FULL ORDER, one item per line (every nonland card of the list and every non-mana activation; no shared rank):**
+
+| Rank | Item | Reason |
 |---:|---|---|
-| 0 | Lotus Bloom | Declared so the order is complete. Suspend costs nothing and touches no other card, so its position changes no line. |
-| 10 | Wild Pair | Before every creature (USER confirmed). Each "you may search" trigger it adds can be declined, and the decline is searched. |
-| 20 | Phyrexian Dreadnought | First creature, so its "sacrifice 12+ power" menu holds only bodies from earlier turns. Sacrificing a fresh (summoning-sick) creature to keep a 12/12 never raises power, and the menu's unpinned default would pick exactly those (e.g. a fresh Horror + Rhonas). Its {1} is the cheapest cost here, so it loses nothing to the reducers. |
-| 30 | Gisela, Blade of Goldnight | Damage reducers come before the later Ancient Tomb taps. Gisela goes first because her halving is unconditional. |
-| 40 | Serra's Emissary | Prevents all Tomb damage if Land is chosen (the choice is searched). |
-| 50 | Elderscale Wurm | Its floor of 7 only matters at low life. |
-| 60 | Hunted Horror | Order-neutral; kept in the draft's place. The draft's reason was "its Centaurs give Ashen Rider an opponent target", which is **false**: the Centaurs have protection from black and the Rider is white and black, so they are illegal Rider targets. |
-| 70 | Rhonas the Indomitable | Order-neutral; its pump is an activation and runs after the casts anyway. |
-| 80 | Ashen Rider | Order-neutral; its target set is the board when it enters. |
-| 90 | Griselbrand | His draw is an activation (after every cast), so his rank does not affect it. |
-| 100 | Iona, Shield of Emeria | Inert in a goldfish. Placed before Arbiter so Arbiter's reset absorbs any Tomb damage from her cast. |
-| 110 | Arbiter of Knollridge | Last creature. Its reset to the highest life total comes after every earlier cast's Tomb damage. When our life is the higher one, casting later raises the opponent's life by less. |
-| 120 | Enlightened Tutor | AFTER every creature. Any Wild Pair fetch later in the turn shuffles the library and buries the card the Tutor put on top. Griselbrand's draw (an activation) still comes after it. |
-| 130 | Sterling Grove | What matters is its sacrifice (an activation, also shuffle-then-top). Its shroud is inert and the cast has no order dependency. |
-| 5 / 105 / 200+g | off-list cards | For screening arms: a mana accelerant goes before what it funds, a creature goes between the reducers and Arbiter, and anything else goes after the list in generic order. |
+| 0 | Lotus Bloom (suspend) | Costs nothing and touches no other card; declared so the order is complete. |
+| 10 | Wild Pair | Before every creature (USER); each "you may search" trigger it adds can be declined, and the decline is searched. |
+| 20 | Phyrexian Dreadnought | First creature, so its sacrifice menu never holds a fresh (sick) body; its {1} loses nothing to the reducers. |
+| 30 | Gisela, Blade of Goldnight | First damage reducer: her halving of later Ancient Tomb damage is unconditional. |
+| 40 | Serra's Emissary | Second reducer: prevents all Tomb damage only if Land is chosen (the choice is searched). |
+| 50 | Elderscale Wurm | Last reducer: its floor of 7 binds only at low life. |
+| 60 | Hunted Horror | Order-neutral (the draft's old reason was false: pro-black Centaurs are no Ashen Rider target); fixed before Rhonas to keep the order total. |
+| 70 | Rhonas the Indomitable | Order-neutral (its pump is an activation, after every cast); fixed after Horror, before Rider. |
+| 80 | Ashen Rider | Order-neutral (its target set is the board at entry); fixed after Rhonas. |
+| 90 | Griselbrand | Order-neutral for his draw (an activation); placed with the late bodies. |
+| 100 | Iona, Shield of Emeria | Inert in a goldfish; before Arbiter so Arbiter's reset absorbs any Tomb damage of her cast. |
+| 110 | Arbiter of Knollridge | Last creature: its reset to the highest life comes after this turn's Tomb damage. |
+| 120 | Enlightened Tutor | After every creature: any Wild Pair fetch after it would shuffle its card away. |
+| 130 | Sterling Grove (cast) | Its shroud is inert; the cast has no order dependency. |
+| 1010 | Sterling Grove's sacrifice (activation) | First activation: Griselbrand's draw later in the pass then draws the card it put on top (this turn, not next). |
+| 1020 | Rhonas's {2}{G} pump (activation) | Touches no library or hand; before the draw so the draw stays last (vs the Grove order-neutral, fixed after it). |
+| 1030 | Griselbrand's pay 7 life: draw seven (activation) | LAST: the seven cards arm the hand-entry breakpoint, so every other commitment of the plan is settled first, and it draws what the Grove put on top. |
+
+Not list items (screening arms only, never reached by this list): an off-list cast lands at 5 (mana accelerant), 105 (creature)
+or 200 + generic rank, ties by name; an off-list activation at 1025 (after the pump, before Griselbrand's draw).
+Unit tests: `test_wildpair_b6a.cpp` (strictly increasing cast ranks) and `test_wildpair_rulings1226.cpp` (every nonland card of
+the decklist parsed from `Wild Pair.cod` has its own explicit, non-off-list rank; the activation order and its distinct ranks).
+
+**Activation placement -- PROPOSAL for the USER (2026-12-26).** Grove before Griselbrand is a dominance (the tutored card is
+drawn now rather than next turn). Draw LAST is the Snow tap-draw shape (the breakpoint the draw arms then follows every other
+decision of the plan). Pump-vs-draw is order-neutral except for Ancient Tomb life timing: a Tomb tap paying the pump before the
+draw lowers the life the 7 is paid from (the suicide fold can then refuse the draw); after the draw the mana solver's own-death
+guard refuses a lethal tap. Which sources pay is the mana solver's call, and whether to pump or draw at all stays searched. The
+alternative the USER may prefer: Griselbrand's draw before the pump (seven cards seen before {2}{G} is committed) -- not chosen
+because the plan's pump is already fixed by the time the trailing pass runs, so seeing the cards first buys nothing in the same
+plan; the continuation after the breakpoint can pump again either way (no {T}).
 
 **Where the code changed the parent's starting draft (and why):**
 * **Enlightened Tutor 2 -> 120, Sterling Grove 3 -> 130.** The draft said "sets the top before anything draws". But the only
@@ -752,7 +815,43 @@ Ancient Tomb is our only damage source.
   so a range would be inert. A good candidate if that ever changes is Enlightened Tutor on a turn with no Wild Pair live,
   where any slot is legitimate.
 
-## Discard bucket policy -- IMPLEMENTED (USER ruling 2026-12-25 + three addenda; syntax-checked only)
+## Discard bucket policy -- IMPLEMENTED (USER ruling 2026-12-25 + three addenda; AMENDED per the USER's Q4 ruling 2026-12-26)
+**[12-26] AMENDMENTS (USER Q4, VERBATIM in "USER rulings of 2026-12-26"; code `BucketShedOrder` + helpers `WpSourceYieldAt`,
+`WpHandManaAt`, `WpHorizon`, `WpHorrorProblem`, `WpManaSourceKeepRankOf`; tests `test_wildpair_rulings1226.cpp`):**
+* **(a) Dreadnought first** -- unchanged (entrant order Dreadnought > Hunted Horror > Rhonas, distinct names first).
+* **(b) Hunted Horror over Rhonas unless Horror's mana is "a problem in the hand".** DEFINITION: the black mana the board +
+  hand can make by turn next + 2 is below 2 (Horror's {B}{B}). Board: every source that can make black at its burst then (a
+  storage land its counters + 1 if untapped now + 2 idle turns; a depletion land 2; Gemstone / Tendo 1; a suspended Lotus Bloom
+  that has arrived 3). Hand: every source that can make black at its OWN delay as if dropped next turn (Peat Bog 2,
+  Subterranean Hangar 1, Gemstone / Tendo 1, Lotus Bloom 0). Any-colour sources count. When it is a problem AND Rhonas's {G}
+  is there (green by next + 2 >= 1), Rhonas ranks over Horror; with both colours missing the default order stands.
+  Examples: Peat Bog in hand -> no problem; only a Gemstone Mine -> problem; Gemstone + Tendo -> no problem; only a Hangar ->
+  problem (1 by next + 2); a Peat Bog on the battlefield -> no problem.
+* **(c)+(d) THE DELAY MODEL -- mana available by turn N, not raw output.** Each hand source gives, t turns after it is dropped:
+  untapped land (Ancient Tomb 2, Gemstone Mine 1, Tendo 1) its amount at once; enters-tapped depletion land 0 at t = 0, then 2;
+  storage land max(0, t - 1) (enters tapped; the engine banks one counter per idle turn); Lotus Bloom from hand 3 only from
+  t = 3 (suspend 3). The hand's DISTANCE `kstar` = the first k (turns after next turn, 0..4) at which board + hand reach the
+  6-mana turn, one land drop per turn from next turn, scheduled optimally (storage first, then tapped, then untapped -- an
+  exchange argument; best over the class counts); 4 ("several turns out") when never within it. Every source is then ranked
+  by its yield at `kstar` (as if dropped next turn), then at `kstar + 1`, then eventually (t = 4); the QUOTA counts the
+  scheduled hand mana at `kstar` plus the board at `kstar`. So a storage land is worth up to 3 when the plays are far and 0
+  when they are next turn ("late the storage land provides very little"), and an untapped 1-mana land beats an enters-tapped
+  2-mana land when the 6-mana turn is next turn ("slower lands that produce more are not always better"). Colour coverage
+  still counts each source's EVENTUAL yield (whether this hand can ever make the pip). The multi-mana preference is this
+  yield key, always. "Castable next turn" for an expensive card now uses next turn's mana (board at k = 0 + the best hand
+  land's yield at t = 0, so a tapped land adds nothing).
+* **Drafted-order rule:** no tie falls to hand order -- the mana pick ends on a fixed per-card keep order (Lotus Bloom, Hickory
+  Woodlot, Peat Bog, Remote Farm, Ancient Tomb, Rushwood Grove, Subterranean Hangar, Hollow Trees, Gemstone Mine, Tendo Ice
+  Bridge; off-list after, by name), then the name; off-list cards and no-mana lands shed by name. Entrants (Dreadnought >
+  Horror > Rhonas, swapped per (b)), tutors (Enlightened Tutor before Sterling Grove) and the expensive order (Arbiter, Iona,
+  Serra's Emissary, Elderscale Wurm, Ashen Rider, Gisela, Griselbrand) were already distinct per card.
+* Test moves in `test_wildpair_discard.cpp` (each re-derived by hand in its comments): the three-entrant case (kstar 2:
+  Rushwood worth 1 -> sheds right after the 1-mana lands, before the extra Rhonas) and the expensive case (kstar 0: the tapped
+  Woodlot sheds before Gemstone / Tendo).
+
+The 2026-12-25 text below stands where the amendments do not replace it (the "hand storage land 2" AGENT READING and the
+raw-yield key are REPLACED by the delay model).
+
 USER ruling, VERBATIM: "we should keep 1 wild pair between hand and battlefield (duplicates are not worth it and tutors can take the place of a missing one) and often discard the expensive cards. We should keep mana sources with the idea to spend either 6 or more mana in one turn, but we also need to keep at least two critters to play after dropping Wild Pair, usually Dreadnought. Hunted Horror or Rhonas which get significant bonuses from Wild Pair being active. So if we have to trim mana slightly to fit those in hand we probably should."
 Addenda, VERBATIM: (1) "In addition if mana is tight we should keep more multi mana sources to mitigate." (2) "Naturally also trying our best to get the required colours, especially green and black." (3) "Though we might be able to drop black if our sources do not include Hunted Horror."
 Code: `WildPairProvider::BucketShedOrder` / `CleanupDiscardCandidates` (src/ai/DecisionProviders.cpp, after the Storage Lands
@@ -810,19 +909,19 @@ so payoffs are the first overflow to shed. Buckets (quota-first, board netted fi
 Flag behind a default-on `MTG_WILDPAIR_BUCKET_DISCARD` once approved (=0 restores the generic ranking).
 
 ## Open USER questions (genuine; defaults taken, work not blocked)
-1. Cast order: the FULL DRAFT order (section "Cast order -- DRAFT") is live for review -- in particular the three moves
-   away from the parent's draft (Enlightened Tutor / Sterling Grove last, Arbiter last creature, Dreadnought first creature).
-2. Restricted post-combat main, NARROWED 2026-12-25: opens only when combat created a new Griselbrand pay-7 activation
-   (Dreadnought clause deleted) -- `MTG_WILDPAIR_M2`, default ON. Keep it on? The main-split alternative is designed, not
-   built (section "Post-combat main").
-3. Storage-land activation amount = PlanExact (your Storage Lands ruling carried over). Keep for Wild Pair?
-4. B6c: FULL line-keep binds on lines whose joint prepay is declined (Ancient Tomb damage-timing), although
-   `MTG_LINE_KEEP_ALL` is off (precedent `MTG_LINE_KEEP_ROCK`). Keep, or gate it on the line-keep flags?
-5. ~~Prophets~~ -- FIXED 2026-12-25 per your ruling (explanation in the rulings section). Merfolk Turns is the expected
-   mover (CPU phase: A/B + GT accept).
-6. Deferrals (PROVISIONAL list above): 1-4, 7, 9-12, 14, 15, 17-19 -- sign-off or implement.
-7. ~~Discard bucket proposal~~ -- RULED 2026-12-25 (ruling + three addenda verbatim in "Discard bucket policy --
-   IMPLEMENTED"); implemented default ON, syntax-checked only. Owed: the CPU-phase evidence run + A/B (item 8 below).
+1. **Activation order (NEW 2026-12-26, a PROPOSAL per your Q6 ruling):** Sterling Grove's sacrifice -> Rhonas's pump ->
+   Griselbrand's pay-7 draw LAST (section "Cast order"; `MTG_WILDPAIR_ACT_ORDER`, default ON). OK, or do you want Griselbrand's
+   draw before the pump?
+2. **Discard definitions (NEW 2026-12-26, implemented per your Q4 ruling; confirm the concrete readings):** Horror's mana is "a
+   problem" = fewer than two black by turn next + 2 (then Rhonas over Horror if Rhonas's G is there); a source's worth = its
+   mana at the hand's distance from the 6-mana turn (storage max(0, t - 1), depletion 0 the turn dropped, Lotus Bloom 3 from
+   t = 3); window caps: distance at most 4 turns, colour window 2 turns (section "Discard bucket policy", [12-26]).
+
+Closed 2026-12-25 / 2026-12-26 (kept for the record): the cast order (APPROVED; activations added -> item 1 above); the
+restricted post-combat main (USER 2026-12-26: keep if not expensive -> a measurement, CPU-phase item 9, not a question until
+it is in); storage amount PlanExact (USER 2026-12-26: Yes); FULL line-keep on declined prepay (USER 2026-12-26: Yes);
+Prophets (FIXED); deferrals (SIGNED OFF 2026-12-25, rulings section (f); 3 and 12 superseded by (a)/(d), 19 left alone per
+(e)); discard buckets (RULED 2026-12-25, amended 2026-12-26).
 
 ## CPU-phase work list (in order, when the box frees)
 0. RISK on rebase: the `Keyword` enum is at 63/64 bits (B1 added 6) -- rebasing onto a branch that adds keywords trips the
@@ -852,3 +951,12 @@ Flag behind a default-on `MTG_WILDPAIR_BUCKET_DISCARD` once approved (=0 restore
    ONE pooled batch via the heurarm lever (non-inferiority bar, held-out seeds). Report to the USER; the buckets stay the
    USER's call. Other decks: new heurarm slot appended at the END of both lists (rebase conflicts there are list-tail only;
    the `static_assert` catches a mismatch); every other provider untouched -> byte-identical.
+9. **M2 cost (USER Q5 2026-12-26: "Let's see how much this costs. If it isn't expensive then we'll leave it as-is.")** --
+   `MTG_WILDPAIR_M2` ON vs `MTG_WILDPAIR_M2=0` in ONE pooled batch (arms innermost, same seeds), Wild Pair at its play
+   depth/budget: per-game wall EXCLUDING bottoming, search units, and win-turn deltas (per game + aggregate). Report to the
+   USER; M2 stays ON unless it is expensive (the USER's call). A small first look (24 games/arm, d5 b20, lane) -- see the
+   result line below once run.
+10. **The 2026-12-26 rulings** (syntax-checked + unit-tested when built): `test_wildpair_rulings1226.cpp`; the activation
+   order changes Wild Pair play (trailing pass order) and the discard amendments change Wild Pair discards -> Wild Pair-only
+   play change, accept its GT with the rest of the Wild Pair work. Other decks: untouched (provider-local).
+
