@@ -573,3 +573,204 @@ TEST_CASE("W3-HOLD H4: the window scorer's end-step playout takes an own-state a
         CHECK(act.players[0].life == 20);
     }
 }
+
+// ---- HOLD-TIE FIX (2026-12-26, X-3b game 1 Cyclone__EE__00; DuelChannel.h ForecastHit) ---------------------------------
+namespace
+{
+// The forecast side's turn 1 after our turn 3: Oblivion Ring (its number 7), which exiled OUR permanent 5 until it leaves.
+duel::Forecast RingForecast()
+{
+    duel::Forecast fc;
+    fc.base_turn = 3;
+    duel::ForecastTurn ft;
+    GameState y;
+    y.players[0].life = 20;
+    PermH(y, "Oblivion Ring", 7);
+    ft.end = duel::Snapshot(y);
+    duel::ForecastEvent ring;
+    ring.seq = 0;
+    ring.card = CardH("Oblivion Ring", duel::kProjBase + 7);
+    ring.mv = 3;
+    ring.produced = { duel::kProjBase + 7 };
+    duel::ForecastHit h;
+    h.kind = duel::MsgKind::Exile;
+    h.number = 5;
+    h.link = 7;
+    ring.hits = { h };
+    ft.events = { ring };
+    fc.turns.push_back(ft);
+    return fc;
+}
+bool InExile(const GameState& s, int number)
+{
+    return std::any_of(s.exile.begin(), s.exile.end(), [&](const Card& c) { return c.m_number == number; });
+}
+}  // namespace
+
+TEST_CASE("HOLD-TIE FIX: the recorder reads which of our permanents the forecast side removed, and how (the channel's Diff)")
+{
+    LoadCardsHold();
+    // The forecast side's own state (player 0); our permanents are projections controlled by player 1.
+    GameState y;
+    y.players[0].life = 20;
+    y.players[1].life = 20;
+    PermH(y, "Oblivion Ring", 7);
+    PermH(y, "Unpredictable Cyclone", duel::kProjBase + 5, 1);
+    PermH(y, "Island", duel::kProjBase + 1, 1);
+    PermH(y, "Goblin Guide", duel::kProjBase + 3, 1);
+    PermH(y, "Island", duel::kProjBase + 2, 1);
+    const duel::ForecastBase base = duel::ForecastBaseOf(y);
+    CHECK(base.perms.size() == 4);
+    CHECK(duel::ForecastHitsSince(y, base, false).empty());   // nothing left: no hit
+    // Its Ring exiled our Cyclone until the Ring leaves; it destroyed an Island; it bounced the Guide. Island 2 stays.
+    Card cyc = y.battlefield[static_cast<std::size_t>(FindH(y, duel::kProjBase + 5))].card;
+    y.battlefield.erase(y.battlefield.begin() + FindH(y, duel::kProjBase + 5));
+    duel::ParkLinked(y, 7, cyc);
+    y.players[1].graveyard.push_back(y.battlefield[static_cast<std::size_t>(FindH(y, duel::kProjBase + 1))].card);
+    y.battlefield.erase(y.battlefield.begin() + FindH(y, duel::kProjBase + 1));
+    y.players[1].hand.push_back(y.battlefield[static_cast<std::size_t>(FindH(y, duel::kProjBase + 3))].card);
+    y.battlefield.erase(y.battlefield.begin() + FindH(y, duel::kProjBase + 3));
+    y.battlefield.erase(y.battlefield.begin() + FindH(y, 7));   // its own permanent leaving is no hit of ours
+    const std::vector<duel::ForecastHit> hits = duel::ForecastHitsSince(y, base, true);
+    REQUIRE(hits.size() == 3);
+    auto find = [&](int n) -> const duel::ForecastHit*
+    {
+        for (const duel::ForecastHit& h : hits) { if (h.number == n) { return &h; } }
+        return nullptr;
+    };
+    REQUIRE(find(5) != nullptr);
+    CHECK(find(5)->kind == duel::MsgKind::Exile);
+    CHECK(find(5)->link == 7);
+    REQUIRE(find(1) != nullptr);
+    CHECK(find(1)->kind == duel::MsgKind::Destroy);
+    REQUIRE(find(3) != nullptr);
+    CHECK(find(3)->kind == duel::MsgKind::Bounce);
+    CHECK(find(2) == nullptr);
+    for (const duel::ForecastHit& h : hits) { CHECK(h.after_combat); }
+    // The next interval: the Ring's exile is in the baseline; the card coming back (its source left) is a Return hit.
+    const duel::ForecastBase base2 = duel::ForecastBaseOf(y);
+    REQUIRE(base2.linked.size() == 1);
+    CHECK(base2.linked[0].first == duel::kProjBase + 5);
+    CHECK(duel::ForecastHitsSince(y, base2, false).empty());
+    for (std::size_t i = 0; i < y.exile.size(); ++i)
+    {
+        if (y.exile[i].m_number != duel::kProjBase + 5) { continue; }
+        y.exile.erase(y.exile.begin() + static_cast<std::ptrdiff_t>(i));
+        break;
+    }
+    PermH(y, "Unpredictable Cyclone", duel::kProjBase + 5, 1);
+    const std::vector<duel::ForecastHit> back = duel::ForecastHitsSince(y, base2, false);
+    REQUIRE(back.size() == 1);
+    CHECK(back[0].kind == duel::MsgKind::Return);
+    CHECK(back[0].number == 5);
+}
+
+TEST_CASE("HOLD-TIE FIX: a forecast hit removes our permanent on the notional turn; a spell we counter does not hit")
+{
+    LoadCardsHold();
+    HoldScope scope;
+    duel::t_lookahead.unlimited = true;
+    duel::t_lookahead.blocks = duel::Blocks::Searched;
+    HoldTestResponder resp;
+    duel::t_lookahead.responder = &resp;
+    const duel::Forecast fc = RingForecast();
+    duel::t_lookahead.forecast = &fc;
+    {
+        // Unpinned (every point a pass): the Ring resolves, our Cyclone is exiled, linked to the Ring's projection.
+        GameState a = OursH({ "Counterspell" });
+        PermH(a, "Unpredictable Cyclone", 5);
+        CHECK(duel::LookaheadOpponentCombat(a));
+        CHECK(FindH(a, 5) < 0);
+        CHECK(InExile(a, 5));
+        CHECK(FindH(a, duel::kProjBase + 7) >= 0);
+        CHECK(duel::t_lookahead.dev_hits == 1);
+        // A Return hit (the forecast's Ring left later) gives it back: a temporary exile stays temporary.
+        duel::ForecastHit back;
+        back.kind = duel::MsgKind::Return;
+        back.number = 5;
+        CHECK(duel::ApplyForecastHit(a, back) == 1);
+        CHECK(FindH(a, 5) >= 0);
+        CHECK(!InExile(a, 5));
+    }
+    {
+        // Counter the Ring: it never resolved, so the Cyclone stays and no Ring develops.
+        GameState a = OursH({ "Counterspell" });
+        PermH(a, "Unpredictable Cyclone", 5);
+        a.scripted_opp_reaction = { GameState::kOppReactionPinTag, 1 };
+        CHECK(duel::LookaheadOpponentCombat(a));
+        CHECK(FindH(a, 5) >= 0);
+        CHECK(!InExile(a, 5));
+        CHECK(FindH(a, duel::kProjBase + 7) < 0);
+    }
+    {
+        // A spell whose only effect is a hit is NOT model-inert: the counter is a digit (pass or Counterspell).
+        duel::Forecast f2 = RingForecast();
+        f2.turns[0].events[0].produced.clear();
+        duel::t_lookahead.forecast = &f2;
+        duelhook::ReactProbe probe;
+        duelhook::t_react_probe = &probe;
+        GameState a = OursH({ "Counterspell" });
+        PermH(a, "Unpredictable Cyclone", 5);
+        a.scripted_opp_reaction = { GameState::kOppReactionPinTag };
+        CHECK(duel::LookaheadOpponentCombat(a));
+        duelhook::t_react_probe = nullptr;
+        CHECK(probe.sizes == std::vector<int>{ 2 });
+        duel::t_lookahead.forecast = &fc;
+    }
+    {
+        // A hit on a permanent the line no longer has does nothing.
+        GameState a = OursH({ "Counterspell" });
+        CHECK(duel::LookaheadOpponentCombat(a));
+        CHECK(!InExile(a, 5));
+    }
+}
+
+TEST_CASE("HOLD-TIE FIX: our end-step action finds the board the forecast turn left us (hits before the end step)")
+{
+    LoadCardsHold();
+    HoldScope scope;
+    duel::t_lookahead.unlimited = true;
+    duel::t_lookahead.blocks = duel::Blocks::Searched;
+    HoldTestResponder resp;
+    duel::t_lookahead.responder = &resp;
+    duel::Forecast fc;
+    fc.base_turn = 3;
+    duel::ForecastTurn ft;
+    GameState y;
+    y.players[0].life = 20;
+    ft.end = duel::Snapshot(y);
+    fc.turns.push_back(ft);
+    duel::Forecast hit = fc;
+    for (int n : { 1, 2 })   // after its combat it destroyed both our Islands (no spell: an ability, say)
+    {
+        duel::ForecastHit h;
+        h.kind = duel::MsgKind::Destroy;
+        h.number = n;
+        h.after_combat = true;
+        hit.turns[0].hits_other.push_back(h);
+    }
+    {
+        duel::t_lookahead.forecast = &fc;
+        duelhook::ReactProbe probe;
+        duelhook::t_react_probe = &probe;
+        GameState a = OursH({ "Brainstorm" });
+        a.scripted_opp_reaction = { GameState::kOppReactionPinTag };
+        CHECK(duel::LookaheadOpponentCombat(a));
+        duelhook::t_react_probe = nullptr;
+        REQUIRE(!probe.sizes.empty());
+        CHECK(probe.sizes[0] == 2);   // pass, or Brainstorm at its end step
+    }
+    {
+        duel::t_lookahead.forecast = &hit;
+        duelhook::ReactProbe probe;
+        duelhook::t_react_probe = &probe;
+        GameState a = OursH({ "Brainstorm" });
+        a.scripted_opp_reaction = { GameState::kOppReactionPinTag };
+        CHECK(duel::LookaheadOpponentCombat(a));
+        duelhook::t_react_probe = nullptr;
+        CHECK(probe.sizes.empty());   // no Island left: Brainstorm is not payable at its end step
+        CHECK(FindH(a, 1) < 0);
+        CHECK(FindH(a, 2) < 0);
+        CHECK(a.players[0].hand.size() == 1);
+    }
+}

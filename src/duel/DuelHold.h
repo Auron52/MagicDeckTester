@@ -26,7 +26,8 @@
 //     its untap step minus the mana values of the spells it cast so far this turn (an over-estimate of what it spent
 //     is impossible: it is exactly what its spells cost before reducers); otherwise it is folded into pass (it would do
 //     nothing and cost us the card: a dominance under the model);
-//   * a counter of a MODEL-INERT event (no produced permanent, no burn) without an own-state rider folds into pass (the
+//   * a counter of a MODEL-INERT event (no produced permanent, no burn, no hit on our permanents) without an own-state
+//     rider folds into pass (the
 //     state would differ only by our lost card and mana); one with a rider (Remand's / Dismiss's draw) stays;
 //   * a spell countered to the GRAVEYARD stays struck for the rest of the line (its permanents never develop: they are
 //     in the next turn's `prev`). A spell countered to its owner's HAND or LIBRARY TOP (Remand, Sink into Stupor, Memory
@@ -92,6 +93,7 @@ int EndStepPlayout(const duelresp::Responder& r, GameState& active, GameState& o
 struct TurnReactions
 {
     std::vector<int> struck;   // projection numbers the struck events produced: never developed this turn
+    std::vector<int> struck_seq;   // HOLD-TIE FIX: the struck events' seq: their hits on our permanents are not applied
     int saved_burn = 0;        // the struck events' positive burn: not taken
 };
 
