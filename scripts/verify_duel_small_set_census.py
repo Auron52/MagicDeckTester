@@ -18,8 +18,33 @@ def main() -> int:
     parser.add_argument("manifest", type=Path)
     parser.add_argument("run_dir", type=Path)
     args = parser.parse_args()
-    errors: list[str] = []
     jobs = json.loads(args.manifest.read_text())["jobs"]
+    errors, summary = check(jobs, args.run_dir)
+    print(summary)
+    for error in errors:
+        print(f"FAIL: {error}")
+    if errors:
+        return 1
+    print("PASS: census result gate; inference audit, agent-play, performance review and user levers remain")
+    return 0
+
+
+def check(jobs: list[dict], run_dir: Path, decks: set[str] | None = None,
+          pairs: set[tuple[str, str]] | None = None, job_re: re.Pattern = JOB,
+          base_arm: str = "CEN") -> tuple[list[str], str]:
+    """The census gate as a function (scripts/duel_census.py reuses it for the standing duel census tier).
+
+    decks: the deck short names a job may name (default the five small-set decks). pairs: the ORDERED pairings that
+    must each have at least one base-arm job (default every ordered pair of distinct `decks`). job_re: the job-name
+    pattern, groups (arm, A, B, deal). base_arm: the arm whose deals the seat / play-draw checks count (the "CNR"
+    arm, when present, is checked against it as before). Returns (errors, one-line summary)."""
+    decks = DECKS if decks is None else set(decks)
+    if pairs is None:
+        pairs = {(a, b) for a in decks for b in decks if a != b}
+    errors: list[str] = []
+    JOB = job_re
+    DECKS_ = decks
+    args = argparse.Namespace(run_dir=run_dir)
     expected = [job["name"] for job in jobs]
     jobs_by_name = {job["name"]: job for job in jobs}
     if any(job.get("games") != 1 for job in jobs):
@@ -34,18 +59,17 @@ def main() -> int:
             errors.append(f"unexpected job name: {name}")
             continue
         arm, a, b, _ = match.groups()
-        if a not in DECKS or b not in DECKS or a == b:
+        if a not in DECKS_ or b not in DECKS_ or a == b:
             errors.append(f"invalid small-set pairing: {name}")
-        if arm == "CEN":
+        if arm == base_arm:
             seats[a, b] += 1
         else:
             cnr[a, b] += 1
             if "Cyclone" not in (a, b):
                 errors.append(f"CNR arm without Cyclone: {name}")
-    for a in DECKS:
-        for b in DECKS - {a}:
-            if seats[a, b] == 0:
-                errors.append(f"missing ordered pairing: {a} vs {b}")
+    for a, b in sorted(pairs):
+        if seats[a, b] == 0:
+            errors.append(f"missing ordered pairing: {a} vs {b}")
     if seats and len(set(seats.values())) != 1:
         errors.append(f"unequal CEN deals per seat: {sorted(set(seats.values()))}")
     if cnr and len(set(cnr.values())) != 1:
@@ -66,7 +90,7 @@ def main() -> int:
                                opposite.get("game_index")):
                 errors.append(f"seat swap changes deal seeds or game index: {name} / {reverse}")
         if arm == "CNR":
-            base_name = f"CEN__{a}__{b}__{deal}"
+            base_name = f"{base_arm}__{a}__{b}__{deal}"
             base = jobs_by_name.get(base_name)
             if base is None:
                 errors.append(f"CNR has no base deal: {name}")
@@ -121,7 +145,7 @@ def main() -> int:
             errors.append(f"a_play missing or invalid: {name}")
         elif isinstance(a_seed, int) and row["a_play"] != str(int(a_seed % 2 == 0)):
             errors.append(f"a_play disagrees with A's shuffle seed: {name}")
-        if row.get("a_play") in ("0", "1") and name.startswith("CEN__"):
+        if row.get("a_play") in ("0", "1") and name.startswith(base_arm + "__"):
             match = JOB.fullmatch(name)
             if match:
                 pair = (match[2], match[3])
@@ -167,14 +191,9 @@ def main() -> int:
     if stderr.exists():
         with stderr.open(errors="replace") as stream:
             slow = sum("SLOW-GAME" in line for line in stream)
-    print(f"manifest={len(expected)} results={sum(map(len, results.values()))} "
-          f"ordered_pairs={len(seats)} status={status} slow_games={slow}")
-    for error in errors:
-        print(f"FAIL: {error}")
-    if errors:
-        return 1
-    print("PASS: census result gate; inference audit, agent-play, performance review and user levers remain")
-    return 0
+    summary = (f"manifest={len(expected)} results={sum(map(len, results.values()))} "
+               f"ordered_pairs={len(seats)} status={status} slow_games={slow}")
+    return errors, summary
 
 
 if __name__ == "__main__":

@@ -1643,6 +1643,7 @@ public:
                 Y.pitch_cpu_us += pc;
                 return pick;
             };
+            FoldResponses(Y.log, Y.rdigest, Y.resp, Y.block, msgs);   // the response digest (RunDuel's twin)
             if (ApplyResponses(Y.st, Y.resp, choose_pitch)) { Y.msgs_since_turn = true; }
             Y.resp.y_ai.reset();
             Y.resp.y_st.reset();
@@ -3182,6 +3183,8 @@ DuelResult RunDuelPeer(const DuelConfig& cfg, bool emu_forecast, bool emu_blocks
     res.b_life = ViewLife(B);
     res.a_digest = A.log.Digest();
     res.b_digest = B.log.Digest();
+    res.a_rdigest = A.rdigest;
+    res.b_rdigest = B.rdigest;
     SplitTrace(A, res.winner == 1, res.round, cfg);
     SplitTrace(B, res.winner == 2, res.round, cfg);
     res.units = A.units + B.units;
@@ -3303,6 +3306,8 @@ DuelResult RunDuelSplit(const DuelConfig& cfg, const SplitPaths& paths, proc::Fr
     res.b_life = fb.at("view_life").get<int>();
     res.a_digest = A.log.Digest();
     res.b_digest = wire::FromHex64(fb.at("digest").get<std::string>());
+    res.a_rdigest = A.rdigest;
+    if (fb.contains("rdigest")) { res.b_rdigest = wire::FromHex64(fb.at("rdigest").get<std::string>()); }
     SplitTrace(A, res.winner == 1, res.round, cfg);
     res.units = A.units + fb.at("units").get<long long>();
     res.a_cpu_us = A.cpu_us;
@@ -3397,7 +3402,8 @@ void ServeOpponent(proc::FrameChannel& ch, const SideBuilder& build)
                     DuelResult::SideCost c;
                     SplitCost(B, c);
                     return json{ { "units", B.units }, { "abandoned", B.abandoned }, { "cpu_us", B.cpu_us },
-                                 { "digest", wire::Hex64(B.log.Digest()) }, { "view_life", ViewLife(B) },
+                                 { "digest", wire::Hex64(B.log.Digest()) }, { "rdigest", wire::Hex64(B.rdigest) },
+                                 { "view_life", ViewLife(B) },
                                  { "blocks_searched", B.block.searched }, { "cost", CostToJson(c) },
                                  { "gaps", d.remote->gaps } };
                 }

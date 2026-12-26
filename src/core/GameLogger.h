@@ -187,6 +187,11 @@ public:
     // Two lines that reach the same win-turn via different plays get DIFFERENT digests -- the
     // sensitivity the coarse won/avg fingerprint lacks. Valid after EndGame.
     uint64_t Digest() const { return m_digest; }
+    // Fold `s` into the play digest ONLY (nothing is recorded, digest-only or not). The duel's RESPONSE DIGEST uses it:
+    // a side's real decisions on the OTHER side's turn (response windows, blocks, Wave exiles, Force casts) and the
+    // channel messages it received, folded after each of the other side's turns (duel::FoldResponseRecord,
+    // docs/design/duel-census-tier.md section 2). Never called in a goldfish game, whose digests are unchanged.
+    void FoldExternal(const std::string& s) { FoldStr(s); }
 
     // MTG_DUMP_CARDS -- a COMPACT per-game card summary, as an alternative to writing a full trace.
     //

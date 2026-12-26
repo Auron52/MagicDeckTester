@@ -246,6 +246,10 @@ struct Job
         bool             a_race = true, b_race = true;   // "race" / "a_race" / "b_race": "on" | "off" (default on)
         bool             share_mulligan = true;   // "share_mulligan": false = the mulligan on each duel's own side thread
         bool             split = false;           // "proc": "split" = side B in the opponent server (DuelSplit.inc)
+        // "opponent_bin" / "opponent_cards_json" (split only; docs/design/duel-census-tier.md section 5, THE OLD-VS-NEW
+        // TRIAGE): side B's server is THIS binary, with these cards, instead of /proc/self/exe and the batch's
+        // --cards-json -- so side B plays with another build (an older commit) against side A's. Empty = the default.
+        std::string      opponent_bin, opponent_cards;
         int              peer = 0;                // "proc": "peer" / "peer_f" / "peer_b" / "peer_fb" (diagnostic): 1 + f + 2b
         int              fc_diag = 0;             // "fc_diag" (diagnostic, peer arms): DuelSplit.inc ScratchForecast
         bool             scorer_lib_off = false;  // "scorer_lib": "off" (diagnostic A/B old arm, in-process): duel::t_scorer_lib_off
@@ -1275,6 +1279,13 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
                                          + "\": duel proc must be inproc / split / peer / peer_f / peer_b / peer_fb, not \"" + pr + "\"");
             }
             ds.split = pr == "split";
+            ds.opponent_bin = dj.value("opponent_bin", std::string());
+            ds.opponent_cards = dj.value("opponent_cards_json", std::string());
+            if ((!ds.opponent_bin.empty() || !ds.opponent_cards.empty()) && !ds.split)
+            {
+                throw std::runtime_error("manifest job \"" + j.name
+                                         + "\": duel opponent_bin / opponent_cards_json need \"proc\": \"split\"");
+            }
             ds.fc_diag = dj.value("fc_diag", 0);
             ds.scorer_lib_off = dj.value("scorer_lib", std::string("on")) == "off";
             if (pr.rfind("peer", 0) == 0)
@@ -1908,15 +1919,20 @@ namespace
 {
 std::filesystem::path g_split_cards_json = "src/cards/data/cards.json";
 }
-duel::proc::FrameChannel& OpponentServer()
+// One child per (binary, cards) pair: the default is this binary with the batch's cards; a job's "opponent_bin" /
+// "opponent_cards_json" (the old-vs-new triage) gets its own child, shared by every job naming the same pair.
+duel::proc::FrameChannel& OpponentServer(const std::string& bin = std::string(), const std::string& cards = std::string())
 {
     static std::mutex mx;
-    static std::unique_ptr<duel::proc::ServerChild> child;
+    static std::map<std::pair<std::string, std::string>, std::unique_ptr<duel::proc::ServerChild>> children;
     std::lock_guard<std::mutex> lk(mx);
+    const std::string exe = bin.empty() ? std::string("/proc/self/exe") : std::filesystem::absolute(bin).string();
+    const std::string cj = std::filesystem::absolute(cards.empty() ? g_split_cards_json
+                                                                   : std::filesystem::path(cards)).string();
+    std::unique_ptr<duel::proc::ServerChild>& child = children[{ exe, cj }];
     if (!child)
     {
-        child = std::make_unique<duel::proc::ServerChild>(duel::proc::SpawnOpponentServer(
-            "/proc/self/exe", { "--cards-json", std::filesystem::absolute(g_split_cards_json).string() }));
+        child = std::make_unique<duel::proc::ServerChild>(duel::proc::SpawnOpponentServer(exe, { "--cards-json", cj }));
     }
     return *child->ch;
 }
@@ -3338,7 +3354,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                                                 job.arm.value_profile, ds.a_prov != nullptr };
                         sp.b = duel::SplitSide{ ds.deck_path, ds.profile_path, ds.exh_profile, -1, std::string(),
                                                 ds.b_prov != nullptr };
-                        dr = duel::RunDuelSplit(dc, sp, OpponentServer());
+                        dr = duel::RunDuelSplit(dc, sp, OpponentServer(ds.opponent_bin, ds.opponent_cards));
                         std::fprintf(stderr, "[duel-split] job=%s gi=%d gaps=%d\n", job.name.c_str(), global_gi, dr.proc_gaps);
                     }
                     else if (ds.peer > 0)
@@ -3362,14 +3378,15 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     std::fprintf(stderr,
                                  "[duel] job=%s gi=%d a_seed=%llu b_seed=%llu a_play=%d parity=%s winner=%s round=%d "
                                  "a_life=%d b_life=%d a_digest=%016llx b_digest=%016llx msgs=%d blocks=%d units=%lld "
-                                 "a_cpu_ms=%lld b_cpu_ms=%lld\n",
+                                 "a_cpu_ms=%lld b_cpu_ms=%lld a_rdigest=%016llx b_rdigest=%016llx\n",
                                  job.name.c_str(), global_gi, static_cast<unsigned long long>(dc.a.seed),
                                  static_cast<unsigned long long>(dc.b.seed), dr.a_on_play ? 1 : 0,
                                  dr.parity_forced ? "forced" : "ok",
                                  dr.abandoned ? "abandoned" : dr.draw ? "draw" : dr.winner == 1 ? "A" : dr.winner == 2 ? "B" : "none",
                                  dr.round, dr.a_life, dr.b_life, static_cast<unsigned long long>(dr.a_digest),
                                  static_cast<unsigned long long>(dr.b_digest), dr.msgs, dr.blocks_searched, dr.units,
-                                 dr.a_cpu_us / 1000, dr.b_cpu_us / 1000);
+                                 dr.a_cpu_us / 1000, dr.b_cpu_us / 1000, static_cast<unsigned long long>(dr.a_rdigest),
+                                 static_cast<unsigned long long>(dr.b_rdigest));
                     for (int sd = 0; sd < 2; ++sd)
                     {
                         const duel::DuelResult::SideCost& c = sd == 0 ? dr.a_cost : dr.b_cost;

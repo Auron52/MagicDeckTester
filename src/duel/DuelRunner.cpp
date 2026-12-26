@@ -196,6 +196,10 @@ struct BlockCtx
     bool has_preset = false;
     ctrlblock::Plan preset;
     HumanSide* human = nullptr;   // the DEFENDER is a human side (DuelHuman.h): it declares its own blocks
+    // THE RESPONSE DIGEST (docs/design/duel-census-tier.md section 2): each real declaration this hook returned, as
+    // "blk:<attacker>=<blockers>;..." by card number. Folded into the defender's play digest and cleared after the
+    // attacker's turn (FoldResponseRecord), in the process that holds the defender (in-process and split alike).
+    std::vector<std::string> picks;
 };
 
 // RESPONSE WINDOW context of the RESPONDING side (Y), read on the ACTIVE side's (X's) thread during X's real turn.
@@ -296,6 +300,13 @@ struct RespCtx
     struct Fov { int card = 0; bool pitched = false; int window = 0; };
     std::vector<Fov> fov_cast;
     std::vector<std::string> lines;
+    // THE RESPONSE DIGEST (docs/design/duel-census-tier.md section 2): every REAL decision made in this side's response
+    // machinery on the other side's turn, recorded ALWAYS (not only with `log`), as decision content only (labels and
+    // card numbers, never leaf counts or scores, so a sound search collapse does not move it). Together with wave_ex,
+    // fov_cast and the channel messages it is folded into the responder's play digest after the turn (FoldResponseRecord):
+    // a changed counter / Wave / Hexcatcher choice moved play with the digest unchanged before (2026-12-25,
+    // docs/design/duel-sweep-s1-followups.md).
+    std::vector<std::string> picks;
     // GENERALISED WINDOWS (core/DuelResponseHooks.h t_priority; GenericWindow, WP10a). Y's menu interface and the windows
     // it named before X's turn (0 = none: the hook is not installed), Y's REAL state (read, never written, on X's thread
     // while Y's thread is idle -- AnnihCtx's rule), X's menu interface (its counter-responses), and what was done: the
@@ -1185,6 +1196,8 @@ void CastFov(GameState& s, RespCtx& r, const FovSearchResult& fr, bool pitched, 
     }
     r.fov.pop_back();
     r.fov_cast.push_back(RespCtx::Fov{ card, pitched, window });
+    r.picks.push_back("fov:" + std::to_string(window) + (pitched ? "p:" : "m:") + names
+                      + (answer != nullptr ? "|answered:" + answer->label : std::string()));
     if (r.log)
     {
         r.lines.push_back("force of vigor on " + names + " at " + kFovWindowName[window]
@@ -1475,6 +1488,9 @@ FovCounterResult FovCounterStep(GameState& s, RespCtx& r, const FovSearchResult&
     const int n_x = static_cast<int>(out.answers.size());
     out.cast = res.y == 1;
     out.x = res.x;
+    r.picks.push_back(std::string("fovstep:") + (res.y == 0 ? std::string("hold")
+                                                 : res.x == 0 ? std::string("cast")
+                                                 : "cast|" + out.answers[static_cast<std::size_t>(res.x - 1)].label));
     if (r.log)
     {
         r.lines.push_back(std::string("force of vigor counter step: ")
@@ -1491,6 +1507,7 @@ void NoteFovWindow(RespCtx& r, const FovSearchResult& fr, int window, const FovC
 {
     ++r.fov_windows;
     r.fov_scored += fr.scored;
+    if (fr.best == 0) { r.picks.push_back(std::string("fovpass:") + kFovWindowName[window]); }
     AgreeNote(r, std::string("fov ") + kFovWindowName[window], fr.best_score, fr.best == 0 ? "pass" : "cast");
     if (r.log)
     {
@@ -1929,6 +1946,9 @@ bool AnnihilatorHook(GameState& s, int defender, int n, std::vector<int>& atk_id
                 if (!IsProjection(v)) { continue; }
                 for (auto& [wnum, cnt] : r->waves) { if (kProjBase + wnum == v) { cnt = 0; } }
             }
+            std::string pk = "annih:" + std::to_string(n) + ":";
+            for (int v : picked) { pk += std::to_string(v) + ","; }
+            r->picks.push_back(std::move(pk));
             if (r->log) { r->lines.push_back("annihilator " + std::to_string(n) + ": the human sacrifices "
                                              + std::to_string(picked.size())); }
         }
@@ -1973,6 +1993,11 @@ bool AnnihilatorHook(GameState& s, int defender, int n, std::vector<int>& atk_id
             if (!IsProjection(v)) { continue; }
             for (auto& [wnum, cnt] : r->waves)
             { if (kProjBase + wnum == v) { cnt = 0; } }
+        }
+        {
+            std::string pk = "annih:" + std::to_string(n) + ":";
+            for (int v : ch.sacrifice) { pk += std::to_string(v) + ","; }
+            r->picks.push_back(std::move(pk));
         }
         if (r->log)
         {
@@ -2708,6 +2733,7 @@ static bool ActiveAfterBlockersPut(RespCtx& r, GameState& s, const duelhook::Pri
         a.options.push_back(HumanOption{ "Pass", {} });
         for (const duelresp::Option& o : opts) { a.options.push_back(HumanOption{ o.label, {} }); }
         const int pick = std::clamp(human->Ask(a), 0, static_cast<int>(opts.size()));
+        r.picks.push_back("aab:" + (pick == 0 ? std::string("pass") : opts[static_cast<std::size_t>(pick - 1)].label));
         if (r.log)
         {
             r.lines.push_back(std::string("active after-blockers (human): ")
@@ -2751,6 +2777,7 @@ static bool ActiveAfterBlockersPut(RespCtx& r, GameState& s, const duelhook::Pri
         duelcensus::OnExchange(static_cast<int>(site.window), er.max_level, er.scored, er.transposed);
     }
     r.gw_scored += ax.scored;
+    r.picks.push_back("aab:" + (ax.x == 0 ? std::string("pass") : opts[static_cast<std::size_t>(ax.x - 1)].label));
     if (r.log)
     {
         r.lines.push_back(std::string("active after-blockers: ")
@@ -3188,6 +3215,8 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
     ++r.gw_windows;
     r.gw_scored += res.scored;
     (void)m;
+    r.picks.push_back(std::string("win:") + duelhook::WindowName(site.window) + ":"
+                      + (res.y == 0 ? std::string("pass") : menu[static_cast<std::size_t>(res.y - 1)].label));
     if (r.log)
     {
         const std::string what = res.y == 0 ? std::string("pass") : menu[static_cast<std::size_t>(res.y - 1)].label;
@@ -3282,6 +3311,9 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
         pair_countered = finalize(s, rn, &r.added_perms, &r.x_window_dmg);
         if (r.x_xop) { WindowXLibSync(r, s, lib0, hand0); }
     }
+    // The response digest: the real line after Y's root act, and whether the window's object was countered.
+    for (const std::string& l : path_labels) { r.picks.push_back("win>" + l); }
+    if (pair_countered) { r.picks.push_back("win>countered"); }
     // W3-R45 / R5: the uncapped exchange's real line (log only): every act after Y's root act, by side, and the waves.
     if (r.log)
     {
@@ -3412,13 +3444,53 @@ ctrlblock::Plan BlockHookImpl(const GameState& s, const std::vector<int>& atk_id
     }
     return p;
 }
+// The response digest's record of one declaration: "blk:" then, per attacker in atk_idx order, its card number and its
+// blockers' card numbers.
+std::string BlockPick(const GameState& s, const std::vector<int>& atk_idx, const ctrlblock::Plan& p)
+{
+    std::string t = "blk:";
+    for (std::size_t k = 0; k < atk_idx.size(); ++k)
+    {
+        const int i = atk_idx[k];
+        t += std::to_string(i >= 0 && i < static_cast<int>(s.battlefield.size())
+                                ? s.battlefield[static_cast<std::size_t>(i)].card.m_number : -1) + "=";
+        if (k < p.by_atk.size()) { for (int b : p.by_atk[k]) { t += std::to_string(b) + ","; } }
+        t += ";";
+    }
+    return t;
+}
+// THE RESPONSE DIGEST's half-turn record (docs/design/duel-census-tier.md section 2), built in the process that holds the
+// responder Y, after the active side's turn and before Y applies it: Y's block declarations (cleared here: BlockCtx is
+// not reset per turn), Y's other real response decisions (RespCtx::picks), its Wave exiles and Force casts, then the
+// channel messages Y receives. Content only: no score, leaf count or CPU, so a sound collapse leaves it unchanged.
+void FoldResponses(GameLogger& log, std::uint64_t& rdigest, const RespCtx& r, BlockCtx& b, const std::vector<Msg>& msgs)
+{
+    std::vector<std::string> rec;
+    rec.reserve(b.picks.size() + r.picks.size() + r.wave_ex.size() + r.fov_cast.size() + msgs.size());
+    for (std::string& p : b.picks) { rec.push_back(std::move(p)); }
+    b.picks.clear();
+    rec.insert(rec.end(), r.picks.begin(), r.picks.end());
+    for (const RespCtx::WaveEx& w : r.wave_ex)
+    { rec.push_back("wave:" + std::to_string(w.wave) + ":" + std::to_string(w.proj.m_number) + (w.token ? ":t" : "")); }
+    for (const RespCtx::Fov& f : r.fov_cast)
+    { rec.push_back("fovcast:" + std::to_string(f.card) + ":" + std::to_string(f.window) + (f.pitched ? ":p" : ":m")); }
+    for (const Msg& m : msgs)
+    {
+        rec.push_back(std::string("msg:") + MsgKindName(m.kind) + ":" + std::to_string(m.number) + ":"
+                      + std::to_string(m.amount) + ":" + std::to_string(m.link) + ":" + m.name
+                      + (m.kind == MsgKind::Gift ? ":" + std::to_string(m.gift.card.m_number) : std::string()));
+    }
+    FoldResponseRecord(log, rdigest, rec);
+}
 // The defender's block declaration, plus the replay's attack declaration and BLOCK step (log only).
 ctrlblock::Plan BlockHook(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus, int declared_n,
                           void* ctx)
 {
     if (t_rec != nullptr) { t_rec->Attackers(s, atk_idx); }
     ctrlblock::Plan p = BlockHookImpl(s, atk_idx, exalted_bonus, declared_n, ctx);
-    if (t_rec != nullptr && static_cast<const BlockCtx*>(ctx)->mode != Blocks::None) { t_rec->BlockStep(s, atk_idx, p); }
+    BlockCtx& c = *static_cast<BlockCtx*>(ctx);
+    if (t_rec != nullptr && c.mode != Blocks::None) { t_rec->BlockStep(s, atk_idx, p); }
+    if (c.mode != Blocks::None) { c.picks.push_back(BlockPick(s, atk_idx, p)); }   // the response digest
     return p;
 }
 
@@ -3430,6 +3502,7 @@ struct Side
     std::optional<AIEngine> ai;
     std::optional<GameEngine> engine;
     GameLogger log{ /*digest_only=*/true };
+    std::uint64_t rdigest = kResponseDigestSeed;   // the response digest alone (FoldResponses; also folded into `log`)
     GameState st;
     // The split's export (DuelSplit.inc): every card number of this side's list as the setup numbered it (the hand,
     // library and sideboard right after SetupGame), so an export can name the cards in NO zone (ExportOf's `limbo`).
@@ -5545,6 +5618,9 @@ bool SweepWindow(Side& X, bool own_end, int round, const DuelConfig& cfg, int gi
     const bool sweep = cands[static_cast<std::size_t>(pick)];
     if (own_end) { ++X.sw_own_n; if (sweep) { ++X.sw_own_sweep; } }
     else         { ++X.sw_opp_n; if (!sweep) { ++X.sw_opp_hold; } }
+    // The response digest (docs/design/duel-census-tier.md section 2): the searched sweep / hold is a real decision.
+    FoldResponseRecord(X.log, X.rdigest, { std::string("sweep:") + (own_end ? "own:" : "opp:") + std::to_string(round)
+                                           + (sweep ? ":sweep" : ":hold") });
     if (cfg.log)
     {
         Trace("[duel-resp] job=%s gi=%d by=%s round=%d %s end step sweep window: %s [keys %s: %s]\n",
@@ -6682,6 +6758,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                     Y.pitch_cpu_us += pc;
                     return pick;
                 };
+                FoldResponses(Y.log, Y.rdigest, Y.resp, Y.block, msgs);   // the response digest (before Y applies them)
                 if (ApplyResponses(Y.st, Y.resp, choose_pitch)) { Y.msgs_since_turn = true; }
                 Y.resp.y_ai.reset();   // the scorer's copies, released on Y's thread where they were made
                 Y.resp.y_st.reset();
@@ -6808,6 +6885,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
     res.b_life = ViewLife(B);
     res.a_digest = A.log.Digest();
     res.b_digest = B.log.Digest();
+    res.a_rdigest = A.rdigest;
+    res.b_rdigest = B.rdigest;
     if (!cfg.trace_dir.empty())
     {
         for (Side* xp : { &A, &B })
@@ -6927,4 +7006,14 @@ DuelResult RunDuel(const DuelConfig& cfg)
 // The two-process duel (stage 1b): RunDuelSplit, the opponent server.
 #include "DuelModal.inc"   // W3-MODAL (R8): before DuelSplit.inc, whose peers install it
 #include "DuelSplit.inc"
+void FoldResponseRecord(GameLogger& log, std::uint64_t& rdigest, const std::vector<std::string>& record)
+{
+    for (const std::string& t : record)
+    {
+        log.FoldExternal(t);
+        for (char c : t) { rdigest ^= static_cast<std::uint8_t>(c); rdigest *= 1099511628211ull; }
+        rdigest ^= 0; rdigest *= 1099511628211ull;   // the terminator, as GameLogger::FoldStr
+    }
+}
+
 }  // namespace duel

@@ -1,0 +1,42 @@
+{
+  "_doc": "THE DUEL CENSUS TIER (docs/design/duel-census-tier.md). Each SUBJECT deck plays every SMALL-SET deck in both seats on fixed seeds, in ONE pooled mtg --batch (scripts/duel_census.py). A deck's seed for deal d is seed_base + 1000 * slot + d: every deck has its own shuffle per deal (the same against every opponent), both decks of a game share parity (forced: seat A's parity decides who plays first), so the seat swap is the play/draw swap on the same two shuffles, and the parity alternates by deal. A slot is never reused or renumbered: adding a deck never moves another deck's games. Per-side levers go INSIDE the job's duel object (a_flags / b_flags); a top-level a_flags / b_flags is refused by the generator.",
+  "format": "duel-census-tier-1",
+  "small_set": ["EE", "Stompy", "Merfolk", "Cyclone", "MBurn"],
+  "subjects": ["EE", "Stompy", "Merfolk", "Cyclone", "MBurn"],
+  "decks": {
+    "EE":      { "slot": 0, "deck": "decks/Enchanted Evening/Enchanted Evening.cod",
+                 "profile": "decks/Enchanted Evening/Enchanted Evening.profile.json" },
+    "Stompy":  { "slot": 1, "deck": "decks/Stompy Surprise/Stompy Surprise.cod",
+                 "profile": "decks/Stompy Surprise/Stompy Surprise.profile.json" },
+    "Merfolk": { "slot": 2, "deck": "decks/Merfolk/Merfolk.cod",
+                 "profile": "decks/Merfolk/Merfolk.profile.json" },
+    "Cyclone": { "slot": 3, "deck": "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod",
+                 "profile": "decks/Unpredictable Cyclone/Unpredictable Cyclone.profile.json" },
+    "MBurn":   { "slot": 4, "deck": "decks/Midrange Burn/Midrange Burn.cod",
+                 "profile": "decks/Midrange Burn/Midrange Burn.profile.json" }
+  },
+  "deals": 10,
+  "seed_base": 9700001,
+  "game_index_base": 9000,
+  "max_turns": 15,
+  "budget_ms": 20,
+  "duel": {
+    "race": "on",
+    "respond": "on",
+    "develop": "on",
+    "develop_alt": "on",
+    "a_turn_budget_ms": 100,
+    "b_turn_budget_ms": 100,
+    "log": true,
+    "nc": "on",
+    "nc_known": "on",
+    "a_nc_k": 8,
+    "b_nc_k": 8,
+    "budget_ms": 20
+  },
+  "cost": {
+    "yardstick": ["EE", "Stompy"],
+    "factor": 3.0,
+    "_doc": "A deck enters the tier only if its mean CPU per census game (both seats, every small-set opponent) is at most factor x the yardstick pairing's (EE vs Stompy, both seats), timed in the SAME pooled run (scripts/duel_census.py cost). The yardstick is pinned: only the USER changes it (the goldfish 3x rule's no-ratchet ruling, 2026-10-22)."
+  }
+}

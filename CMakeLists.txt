@@ -499,6 +499,7 @@ add_executable(mtg-test
     test/unit/test_duel_wp9.cpp
     test/unit/test_duel_wpa.cpp
     test/unit/test_duel_wp10a.cpp
+    test/unit/test_duel_response_digest.cpp
     test/unit/test_duel_human.cpp
     test/unit/test_duel_sweep_s3.cpp
     test/unit/test_duel_sweep2_fix.cpp

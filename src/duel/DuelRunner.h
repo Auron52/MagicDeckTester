@@ -15,6 +15,7 @@
 #include <vector>
 
 class DecisionProvider;
+class GameLogger;
 
 namespace duel
 {
@@ -219,6 +220,7 @@ struct DuelConfig
                        const std::string& b_digest)> on_half_turn;
 };
 
+constexpr std::uint64_t kResponseDigestSeed = 1469598103934665603ull;   // FNV-1a 64 offset: no record folded yet
 struct DuelResult
 {
     int winner = 0;            // 0 none (unresolved or a draw), 1 A, 2 B
@@ -228,6 +230,10 @@ struct DuelResult
     bool a_on_play = false;
     bool parity_forced = false;   // the seeds had the same parity, so B's play/draw was forced
     std::uint64_t a_digest = 0, b_digest = 0;
+    // THE RESPONSE DIGEST alone (FoldResponseRecord): each side's record of what it did on the other side's turns and
+    // the messages it received. Already folded into a_digest / b_digest; reported apart so a census move can be told to
+    // be response-only. kResponseDigestSeed = nothing recorded.
+    std::uint64_t a_rdigest = kResponseDigestSeed, b_rdigest = kResponseDigestSeed;
     int msgs = 0;              // channel messages applied
     int blocks_searched = 0;   // searched declarations made
     long long units = 0;       // both sides' search work units
@@ -286,6 +292,11 @@ struct DuelResult
 };
 
 DuelResult RunDuel(const DuelConfig& cfg);
+// THE RESPONSE DIGEST (docs/design/duel-census-tier.md section 2). Folds one half-turn's response record -- the strings
+// the driver builds from the responder's real decisions on the other side's turn and the channel messages it received
+// -- into the responder's play digest `log` (GameLogger::FoldExternal) and into `rdigest`, the same record alone
+// (FNV-1a 64, DuelResult::a_rdigest / b_rdigest). Order-sensitive; an empty record folds nothing.
+void FoldResponseRecord(GameLogger& log, std::uint64_t& rdigest, const std::vector<std::string>& record);
 // A per-half-turn fingerprint of a side's REAL state, hidden zones included (DuelConfig::on_half_turn; the viewer's save
 // audit compares it, it is never shown in a frame). Over the split the process that holds the state computes it.
 std::string HalfTurnDigest(const GameState& s);
