@@ -831,3 +831,43 @@ from primary + curated review links; W3-ZN successor; EE F1-F4 fix agent; P27-X 
 - EE fix agent handed off at 349K (`.claude/worktrees/ee-fix/logs/duel/ee-fix-handoff.md`, wip/ee-fix 5fd26a882);
   successor launches when burst_eefix1.DONE lands (its build PID in the handoff is stale: burst5b replaced it).
 - New USER question D-8 (Apex Altisaur viewer classification).
+
+## PRE-COMPACT #7 (2026-12-26 01:27 UTC)
+
+**Landing blockers (combined branch wip/ctl-integrated af0d607cb; units 5841/5842):**
+- **Cyclone duel slowdown:** every Cyclone game 2-14x the census time (probe_ctlint4, 25/40 then stopped); worst
+  Stompy__Cyclone__00 gi 7050 444 s -> 6098 s, one turn-3 Brainstorm+Ponder decision at 20 ms budget.
+- **test_ctl_w1_9.cpp:942:** Sprout loop rollout 24 vs executor 23 with Whir.
+- **Integrator #7** (agent, Opus) owns both in `.claude/worktrees/ctl-integrated`; builds as burst tags i7*
+  (i7diag, i7w19 built). Handoff will be `logs/control-decks/integration-handoff-7.md`.
+- After it: parent re-runs the 40-game probe (`build/scratch/ctl-integrated/probe_burst.sh <tag>`) + smoke
+  (command in integration-handoff-6.md) under both locks, then the push-queue landing, CI notification, viewer E2E,
+  check_references_safe.py, viewer restart from the primary checkout, curated review links, play-vs-deck x5.
+
+**Agents in flight:**
+- **EE fix successor** (wip/ee-fix 5ef3d84aa+): eefix2 built, test rc=1 (being compared); added print-only
+  `MTG_DUEL_LA_TRACE`; burst eefix3 queued; base/tip replays in the lane (`build/scratch/ee-fix/rep/`); F4 verdict pending;
+  A/B manifest in `build/scratch/ee-fix/ab/` for the parent to run. F2 OFF (`MTG_DUEL_WAVE_RESERVE_AHEAD`), F4b ON
+  (`MTG_EE_LETHAL_WAVE_FIRST`, USER may rule it cast-order).
+- **Fix-b #3** (wip/duel-sweep2-fix-b 9b0496a4e+): full test 9b0496a4e done; G1-F3 built (s2fixb4 build=0 test=0); digest
+  before/after runs, then push. The Hexcatcher real-window fix a480cab10 changes duel play -> needs a duel A/B.
+- **W1-1** (wip/ctl-w1): lazy instance fan 09b62314a (verifier 0 MISMATCH / 86M) + E7 seed re-solve 8a980f128 pushed.
+  Now root-causing E7 mode-2's Fluctuator cost (d3 3.46 -> 4.26; 28 worse / 0 better / 22 same): hypothesis = E7
+  collapses dig-world siblings + nested breakpoint continuations take canon fronts (one non-canon per apply), so
+  multi-cycle turns are invisible; paired replays queued. Also found: that nested-canon-front limit makes a b0 line
+  unfindable (completeness defect). X-9 recommendation ON HOLD until this lands.
+- Done/handed off: integrator #6 (handoff-6), W3-ZN (321K), W3-CC (syntax clean), W3-X (syntax clean, 30088b93c),
+  EE root-cause (95b6c1718), EE fix #1 (349K), fix-b #2 (265K).
+
+**Next integrator after #7:** merge W3-CC 323e575f5, W3-ZN 280f758c6 (+ Stone Brain decklist-names test), W3-X
+30088b93c (its two restrictions must ship OFF via EnvOn: combat convoke bodies, Frantic-after-cast), W1-1 (09b62314a,
+8a980f128), fix-b, ee-fix onto the combined branch; each play change gets its duel A/B (E43, E44, Hexcatcher, EE).
+
+**Box:** bursts serialize on both box locks via `build/scratch/duel/stage3_stack/burst_build_v2.sh`; K launcher
+`build/scratch/duel/int/kab/kab_resume12.sh` now holds while any burst is queued and is a singleton (backup
+.bak-2340). K A/B 447/600, held behind bursts. Horizon resume #3 PARKED (requeue later with Terastodon r6 + NCK A/Bs).
+Lane 4 slots, busy. Waiters: K b45dbeev8, CI br44i4jtp, watch blz4mfntk (`logs/duel/claude-watch2.sh`, parent-only
+markers). Cron 853277d7 (session-only).
+
+**Open USER questions:** D-6, D-7, D-8 (Apex Altisaur viewer class), Q-B5-6, W3-CC Q1, X-9 (on hold), X-1, X-2, X-3;
+EE F2/F4b defaults; full list in control-decks-user-questions.md.
