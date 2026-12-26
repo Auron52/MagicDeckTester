@@ -1,0 +1,14 @@
+{
+  "current-b454-windows-ci-51265403890.metadata.json": {
+    "sha256": "754ecad17f341df4f8ae3f9d8b5b022b5fda2f6b5c47e90c443525071a24ac69",
+    "origin": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/current-b454-windows-ci-51265403890.metadata.json"
+  },
+  "current-b454-windows-ci-51265403890.log": {
+    "sha256": "038b4458a1c74c27b40d819ebfefd4009a14aa9f2d36c09337a6edcc65c5bfdf",
+    "origin": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/current-b454-windows-ci-51265403890.log"
+  },
+  "current-b454-windows-ci-51265403890.actual-query-exits.json": {
+    "sha256": "8be136d327e4f73540e974a4772630d7fffef4897bef78da6add9a7f26459404",
+    "origin": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/current-b454-windows-ci-51265403890.actual-query-exits.json"
+  }
+}

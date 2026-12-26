@@ -167,6 +167,8 @@ struct Player
     // is unreachable (disclosed in the card note). A third 1-bit field in the byte the two above share, so
     // sizeof(Player) stays 232 (Dominance.h's tripwire). Folded into the state keys only when true.
     bool emblem_creature_cast_tutor : 1 = false;
+    // Player designation, capped at four; shares the existing designation byte.
+    std::uint8_t ring_level : 3 = 0;
     // EMBLEMS granting "Creatures you control get +1/+1" (CR 114; Gideon, Ally of Zendikar -4).
     // Held as a COUNT of stacked emblems rather than a bool: two Gideons each ultimating give
     // +2/+2, and CR 114.3 makes an emblem a permanent-for-the-rest-of-the-game object with no
@@ -198,6 +200,8 @@ struct Player
     // energy_per_colored_tap source; NEVER reset at untap (unlike cards_drawn_this_turn) and gained
     // only when an etb_energy permanent enters. 0 for every other deck.
     int energy_counters            = 0;
+    // One-shot Portent draws at the next actual turn's upkeep, whoever takes it.
+    int pending_next_turn_draws    = 0;
 
     // Cards exiled by "Light Up the Stage" and similar; playable until their expiry turn.
     std::vector<StagedCard> staged_cards;

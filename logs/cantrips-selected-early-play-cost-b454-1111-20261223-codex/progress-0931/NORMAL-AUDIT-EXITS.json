@@ -1,0 +1,17 @@
+{
+  "status": "ACTUAL_TOOL_EXIT_RECEIPTS",
+  "utc": "2026-12-23T09:33:01.877202+00:00",
+  "entries": [
+    {
+      "session_id": 63581,
+      "exit_code": 0,
+      "output": "baseline-2h-status-0924-audit.json"
+    },
+    {
+      "session_id": 38735,
+      "exit_code": 0,
+      "output": "root-status-0929-audit.json"
+    }
+  ],
+  "scope": "Read-only actual status audits, not full cohort qualification."
+}

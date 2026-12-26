@@ -1,0 +1,6 @@
+{
+  "tool_session_id": 48621,
+  "exit_code": 0,
+  "audit_utc": "2026-12-23T10:58:28.548942+00:00",
+  "observed_via": "ROOT actual tools.write_stdin completion collected before context compaction"
+}

@@ -1,0 +1,8 @@
+{
+  "utc": "2026-12-23T11:44:42.722786+00:00",
+  "actual_tool_chunk_id": "459074",
+  "exit_code": 1,
+  "error": "KeyError: runner_sha256 in root admission adapter; native recipe stores its runner hash under pins[run-native-work-replay.py]",
+  "phase": "BEFORE_GO_NO_ENGINE_BUILD_TEST_STARTED",
+  "correction": "Read the actual pinned runner entry without changing the staged runner or either STAGED.json."
+}

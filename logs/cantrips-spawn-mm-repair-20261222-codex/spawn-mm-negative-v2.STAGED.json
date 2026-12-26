@@ -1,0 +1,15 @@
+{
+  "status": "STAGED_NOT_STARTED",
+  "created_utc": "2026-12-22T23:39:06.322897+00:00",
+  "head": "1ac9c9021cf39f5b1fe1ae7d46e1396734772677",
+  "source_tree": "a162c1aa0a2f2d8edf6648788d455ce7c68fee43",
+  "test_tree": "e7b70effe5e71d21a5e631d2f7bded71c1d54d34",
+  "patch_sha256": "1924d5f627824aabd6caea6d26cb9448e60a11995465fa1af04f5011667e2a04",
+  "pins": {
+    "src/ai/DecisionProviders.cpp": "276a2468017f6e3853cc3f8c67413e03c0857197e8b80bbaf0ae91aba4b0da7e",
+    "test/unit/test_cantrips.cpp": "91a394ab191d9e800d89fe84f196ababcdab7c7b93b33ff74f8d5c9a3bfd3e56",
+    "src/cards/data/cards.json": "a342eb63f2484c6632b332214908acaf3f035d808bbd3a00d9ba42642a959fca",
+    "src/ai/data/heuristic_defaults.env": "b1672df6dff7547c2a3b19d33fbe00ae7d49e1649e1737303daf7cedd01a9c8b"
+  },
+  "scope": "Same unchanged runtimea162; author test fixtures corrected for actual first-main CastMainSpell flag and full six-choice raw PutBackCandidates. Preserve original259-failure/2fatalnegative and scope. Fresh3case negative v2 must have no fatal or unclassified assertion. Source repair remains unapplied."
+}

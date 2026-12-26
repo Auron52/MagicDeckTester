@@ -1,0 +1,33 @@
+{
+  "admitted": true,
+  "owner": "/root",
+  "utc": "2026-12-23T01:54:20.931750+00:00",
+  "stage_sha256": "59f6f46d2a4255dc27e96e7cd5c88a5e6401189f85a5cbe6ecae93417634452b",
+  "workers": 32,
+  "held_lock_paths": [
+    "/workspaces/MagicDeckTester/build/cantrips-next-big.lock",
+    "/workspaces/MagicDeckTester/build/cantrips-tail-next-big.lock"
+  ],
+  "additional_global_heavy_lock": "/workspaces/MagicDeckTester/build/heavy.lock",
+  "root_parent_pid": 312952,
+  "completion_waiter_evidence": "Actual verified active functions.exec2199 watches parent session9309/PID312952 and separatetimer session19624/PID312953; actualstage-bound external receipts written only from real tool exit.",
+  "separate_two_hour_timer_evidence": {
+    "pid": 312953,
+    "next_utc": "2026-12-23T03:52:41.307215+00:00",
+    "interval_seconds": 7200
+  },
+  "ownership_timer_evidence": {
+    "pid": 188084,
+    "next_utc": "2026-12-23T01:59:13.751376+00:00",
+    "interval_seconds": 1500
+  },
+  "box_load_evidence": {
+    "path": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/selected-early-cost-4dd8-1111.RESOURCE-AUDIT.json",
+    "sha256": "d5b8d404e23d3113e4b4f9a95be93172a9f8e4a489246ec981f17f5593516069",
+    "available_gib": 20.17971420288086,
+    "only_existing_small_lane_engine_pid": 273802
+  },
+  "same_type_backup": "/root/cantrips_continuity_backup_2 ACK01:49 actualstatus running, timer17 next02:06:27, ROOT soleowner",
+  "stack_kib": 65536,
+  "scope": "Ordinary actual same-pool searched PLAY cost only; eightjobs1700/full1111, no policyquality/adoption/suitecertificate; preserve source/test/scripts/decks/profile/library freeze throughcompare."
+}

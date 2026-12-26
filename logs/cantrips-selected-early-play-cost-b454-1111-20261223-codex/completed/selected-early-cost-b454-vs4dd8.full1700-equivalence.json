@@ -1,0 +1,286 @@
+{
+  "status": "FULL1700_MISMATCH_RETAINED",
+  "utc": "2026-12-23T11:38:34.511411+00:00",
+  "inputs": [
+    {
+      "stage": "/workspaces/MagicDeckTester/build/runs/cantrips-selected-early-play-cost-4dd8-1111-20261223-codex",
+      "comparison_sha256": "d38e910c74e6666c580ea77d372b03b6e91c917ad13e8988147f3bf7854b1c97",
+      "actual_qualifier_exit": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/selected-early-cost-4dd8-1111.compare.normal-process-exit.json",
+      "actual_qualifier_exit_sha256": "34b8da92c3f9b6185cfbc0bdd0b5cc56321c1547c40071b0a33b87d579b33cf0",
+      "source_tree": "4dd8bf680fc7fc145c44fbc91a11b02444cf7944",
+      "test_tree": "e7b70effe5e71d21a5e631d2f7bded71c1d54d34"
+    },
+    {
+      "stage": "/workspaces/MagicDeckTester/build/runs/cantrips-selected-early-play-cost-b454-1111-20261223-codex",
+      "comparison_sha256": "969af01b692bacc7221f6fb0a72bc9de60ebab5eb298877ea3174c165919b82a",
+      "actual_qualifier_exit": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/selected-early-cost-b454-1111.compare.normal-process-exit.json",
+      "actual_qualifier_exit_sha256": "48d1511a1e6c115afaca05a073111fe9aceb11d363b55daa36e84ecbe73c37a4",
+      "source_tree": "b4549e20006f32cae7b3761d8cab79f10a596aa9",
+      "test_tree": "26fbc49ab9331b418c210d96baacf512ccf4b318"
+    }
+  ],
+  "comparator_sha256": "323edc12f38f5182e26e6faf93fafc09776c4e789750e160560bd48c1c6f575a",
+  "outcomes": 1700,
+  "matched_by_field": {
+    "deck": 1700,
+    "turn": 1700,
+    "digest": 1700,
+    "units": 1691
+  },
+  "mismatches": [
+    {
+      "identity": [
+        "cantrips_regression_d5_s2002",
+        62,
+        2064
+      ],
+      "changed_fields": [
+        "units"
+      ],
+      "before": {
+        "deck": "cantrips",
+        "digest": "a0fb42010d7cb396",
+        "game_index": 62,
+        "job": "cantrips_regression_d5_s2002",
+        "physical_seed": 2064,
+        "turn": 5,
+        "units": 3428219
+      },
+      "after": {
+        "deck": "cantrips",
+        "digest": "a0fb42010d7cb396",
+        "game_index": 62,
+        "job": "cantrips_regression_d5_s2002",
+        "physical_seed": 2064,
+        "turn": 5,
+        "units": 3428221
+      }
+    },
+    {
+      "identity": [
+        "cantrips_regression_d5_s2002",
+        202,
+        2204
+      ],
+      "changed_fields": [
+        "units"
+      ],
+      "before": {
+        "deck": "cantrips",
+        "digest": "21b0ff21c389db4f",
+        "game_index": 202,
+        "job": "cantrips_regression_d5_s2002",
+        "physical_seed": 2204,
+        "turn": 5,
+        "units": 4202337
+      },
+      "after": {
+        "deck": "cantrips",
+        "digest": "21b0ff21c389db4f",
+        "game_index": 202,
+        "job": "cantrips_regression_d5_s2002",
+        "physical_seed": 2204,
+        "turn": 5,
+        "units": 4202343
+      }
+    },
+    {
+      "identity": [
+        "cantrips_regression_d5_s2002",
+        305,
+        2307
+      ],
+      "changed_fields": [
+        "units"
+      ],
+      "before": {
+        "deck": "cantrips",
+        "digest": "7afe8600804dd472",
+        "game_index": 305,
+        "job": "cantrips_regression_d5_s2002",
+        "physical_seed": 2307,
+        "turn": 6,
+        "units": 3762698
+      },
+      "after": {
+        "deck": "cantrips",
+        "digest": "7afe8600804dd472",
+        "game_index": 305,
+        "job": "cantrips_regression_d5_s2002",
+        "physical_seed": 2307,
+        "turn": 6,
+        "units": 3762722
+      }
+    },
+    {
+      "identity": [
+        "cantrips_regression_d5_s2002",
+        334,
+        2336
+      ],
+      "changed_fields": [
+        "units"
+      ],
+      "before": {
+        "deck": "cantrips",
+        "digest": "bcf0f909410734ca",
+        "game_index": 334,
+        "job": "cantrips_regression_d5_s2002",
+        "physical_seed": 2336,
+        "turn": 5,
+        "units": 12539926
+      },
+      "after": {
+        "deck": "cantrips",
+        "digest": "bcf0f909410734ca",
+        "game_index": 334,
+        "job": "cantrips_regression_d5_s2002",
+        "physical_seed": 2336,
+        "turn": 5,
+        "units": 12539764
+      }
+    },
+    {
+      "identity": [
+        "cantrips_regression_d5_s2002",
+        496,
+        2498
+      ],
+      "changed_fields": [
+        "units"
+      ],
+      "before": {
+        "deck": "cantrips",
+        "digest": "d607408191202aca",
+        "game_index": 496,
+        "job": "cantrips_regression_d5_s2002",
+        "physical_seed": 2498,
+        "turn": 7,
+        "units": 32423845
+      },
+      "after": {
+        "deck": "cantrips",
+        "digest": "d607408191202aca",
+        "game_index": 496,
+        "job": "cantrips_regression_d5_s2002",
+        "physical_seed": 2498,
+        "turn": 7,
+        "units": 32423475
+      }
+    },
+    {
+      "identity": [
+        "cantrips_regression_d5_s3003",
+        52,
+        3055
+      ],
+      "changed_fields": [
+        "units"
+      ],
+      "before": {
+        "deck": "cantrips",
+        "digest": "bc7fe5f0af88b23d",
+        "game_index": 52,
+        "job": "cantrips_regression_d5_s3003",
+        "physical_seed": 3055,
+        "turn": 5,
+        "units": 32178447
+      },
+      "after": {
+        "deck": "cantrips",
+        "digest": "bc7fe5f0af88b23d",
+        "game_index": 52,
+        "job": "cantrips_regression_d5_s3003",
+        "physical_seed": 3055,
+        "turn": 5,
+        "units": 32178425
+      }
+    },
+    {
+      "identity": [
+        "cantrips_regression_d5_s3003",
+        131,
+        3134
+      ],
+      "changed_fields": [
+        "units"
+      ],
+      "before": {
+        "deck": "cantrips",
+        "digest": "52fded8f497aafd7",
+        "game_index": 131,
+        "job": "cantrips_regression_d5_s3003",
+        "physical_seed": 3134,
+        "turn": 7,
+        "units": 29845088
+      },
+      "after": {
+        "deck": "cantrips",
+        "digest": "52fded8f497aafd7",
+        "game_index": 131,
+        "job": "cantrips_regression_d5_s3003",
+        "physical_seed": 3134,
+        "turn": 7,
+        "units": 29845306
+      }
+    },
+    {
+      "identity": [
+        "cantrips_regression_d5_s3003",
+        262,
+        3265
+      ],
+      "changed_fields": [
+        "units"
+      ],
+      "before": {
+        "deck": "cantrips",
+        "digest": "3732f19ef647cd61",
+        "game_index": 262,
+        "job": "cantrips_regression_d5_s3003",
+        "physical_seed": 3265,
+        "turn": 6,
+        "units": 69309717
+      },
+      "after": {
+        "deck": "cantrips",
+        "digest": "3732f19ef647cd61",
+        "game_index": 262,
+        "job": "cantrips_regression_d5_s3003",
+        "physical_seed": 3265,
+        "turn": 6,
+        "units": 69351986
+      }
+    },
+    {
+      "identity": [
+        "cantrips_regression_d5_s3003",
+        321,
+        3324
+      ],
+      "changed_fields": [
+        "units"
+      ],
+      "before": {
+        "deck": "cantrips",
+        "digest": "a6f6f54230fdd98f",
+        "game_index": 321,
+        "job": "cantrips_regression_d5_s3003",
+        "physical_seed": 3324,
+        "turn": 7,
+        "units": 14716614
+      },
+      "after": {
+        "deck": "cantrips",
+        "digest": "a6f6f54230fdd98f",
+        "game_index": 321,
+        "job": "cantrips_regression_d5_s3003",
+        "physical_seed": 3324,
+        "turn": 7,
+        "units": 14716930
+      }
+    }
+  ],
+  "scope": "Read-only reuse of two normally qualified actual cost cohorts; no new engine run. Matches establish these observed outcomes/digests/work, not universal equivalence or quality/adoption/full-convergence certification.",
+  "overall_certificate": false
+}

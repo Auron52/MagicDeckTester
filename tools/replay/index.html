@@ -178,7 +178,7 @@ function thumb(x,sm,idb){ const name=cardOf(x); const o = x && typeof x==='objec
   const att = (o && x.attachedTo) ? `<span class="idbadge" title="attached to #${x.attachedTo}">→#${x.attachedTo}</span>` : '';
   return `<span class="thumb ${sm?'sm':''} ${tapped?'tapped':''} card" data-name="${esc(name)}">`+
     `<img loading="lazy" src="${scryImg(name,'small')}" alt="${esc(name)}" onerror="this.style.opacity=.15"/>`+
-    id+att+counterBadges(x)+
+    id+att+counterBadges(x)+(o&&x.ringBearer?'<span class="idbadge" style="left:auto;right:2px" title="Ring-bearer; legendary">Ring</span>':'')+
     `<em>${name}</em></span>`; }
 function thumbs(arr,sm){ if(!arr||!arr.length) return '<span class="hint">—</span>';
   return '<div class="thumbs">'+arr.map(x=>thumb(x,sm)).join('')+'</div>'; }
@@ -250,6 +250,8 @@ function renderStep(){
   let main=`<div id="mainboard">`+
     `<div class="lifebar"><span class="life">Opponent <b class="opp">${b.opponentLife??'?'}</b></span>`+
     `<span class="life">You <b class="you">${b.playerLife??'?'}</b></span>`+
+    (b.ringLevel?`<span class="life">Your Ring <b>${b.ringLevel}/4</b></span>`:'')+
+    (b.opponentRingLevel?`<span class="life">Opponent Ring <b>${b.opponentRingLevel}/4</b></span>`:'')+
     `<span class="nowacts">${oacts}</span></div>`+
     oppZone+
     zone('Permanents', perms)+

@@ -1,0 +1,64 @@
+{
+  "status": "STATICPASS_RUNTIME_PENDING",
+  "required_fixes": [],
+  "reviewed_utc": "2026-12-23T06:26:29.368562+00:00",
+  "owner": "/root/cantrips_profile_review",
+  "backup_source_runtime_owner": "/root",
+  "commit": "f5183f74983a81e2ff32055c3d01a58f51d043fe",
+  "base_commit": "fc09e6684196e265cf9c51fe4236f9f002fcc8ea",
+  "source_tree": "b4549e20006f32cae7b3761d8cab79f10a596aa9",
+  "test_tree": "26fbc49ab9331b418c210d96baacf512ccf4b318",
+  "diff_sha256": "9cb7ac13a36d6b2b9b08470eb575844efaf6c33737fe1365ed1185c53871437f",
+  "commit_blob_sha256": {
+    "src/ai/TurnSolver.cpp": "233e82b777e1e9c39e8095ee404db10ba0281137b2d433f6d21e1ac7be2635e4",
+    "test/unit/test_cantrips.cpp": "e8c8d2066c0f9581f17e554042038508c41c6120e870f7ccbaa9e5f4ad3bf999"
+  },
+  "actual_aa_evidence_sha256": {
+    "qualify.stdout": "4b47d50572d5cc351d022c6d461d6512582bb6f1c5301b8253efb5a693e6e48c",
+    "diagnosis.json": "17fe4aba8098a9a016d7bc2a4fd7bf943c0c120e85ad5f2c1086483cc41157c7",
+    "diagnostic-test.patch": "f9d6d905a5d7cd4272c8b4002a489f67d59765787070502655bd8763550fcf00",
+    "STAGED.json": "28335f2ceed72e0c85f0542555f5142fca664c40c064f1a323555f129b2001c8",
+    "BUILD_EXIT.json": "1a0fe7f3f8aa39f931fc620cf4fdc9a8db06cb8d522ce4ae0392a2ffba2d8065",
+    "QUALIFIER_EXIT.json": "cf31c617d93d6aac31a0709ed4cf5cd9f0818a5ec92e3d4aebb55df2a659d27f",
+    "launcher-exit.json": "929d1a597a74ccd3b5ae0a0b57a7af4ea1eb462df241514c51132f3d7e20e503",
+    "ROOT_2H_EXIT.json": "1b731bc0b374a7d6aea84543bb1180d14aad3c52ba90682c5aa82bfff52e694b"
+  },
+  "actual_aa": {
+    "build_rc": 0,
+    "case_rc": 1,
+    "launcher_rc": 1,
+    "timer_rc": 0,
+    "assertions": 1142,
+    "passed": 1116,
+    "failed": 26,
+    "original_ab_failures": 14,
+    "new_same_mode_failures": 12,
+    "repeat_copy_to_borrow_comparisons": 72,
+    "repeat_copy_to_borrow_fields": [
+      "work",
+      "priced",
+      "budget_reads"
+    ],
+    "log_and_stage_hashes_verified": true,
+    "scope": "Negative same-mode diagnostic; not functional qualification."
+  },
+  "source_fix": "Only free test-only monotonic epoch increment; production storage path unchanged.",
+  "fixture_fix": "Fresh normal epoch for every A0/A1/B0/B1/A2 run and respective-mode endpoint replay; all original accounting/state/plan/script checks retained.",
+  "unresolved": "Actual isolated v4 all-field runtime results pending; A/A did not independently compare combat/tutor reads.",
+  "observer_concern": "Pre-existing prep Map/Order not stashed/restored; separate follow-up, not implemented here.",
+  "savings_claim": null,
+  "timer": {
+    "cell_id": "57",
+    "armed_utc": "2026-12-23T06:24:49.825Z",
+    "due_utc": "2026-12-23T06:49:49.825Z",
+    "scope": "active-turn only; retired on delivery"
+  },
+  "latest_reference_scan": {
+    "pid": 349139,
+    "session_id": 1509,
+    "actual_exit_code": 0,
+    "checkouts": 224,
+    "provenance": "Actual preceding-review tool receipt; no reference changes."
+  },
+  "report_sha256": "d3e8e658b54970f2984f4aa632e2a14cbc4c4c6b5738d8b974ee7e860251afa1"
+}

@@ -1,0 +1,357 @@
+diff --git a/src/ai/DecisionProvider.h b/src/ai/DecisionProvider.h
+index caaa18699..3d6171134 100644
+--- a/src/ai/DecisionProvider.h
++++ b/src/ai/DecisionProvider.h
+@@ -253,6 +253,9 @@ public:
+     // override this to return false.
+     virtual bool DefaultUpkeepResponseTakesFirst() const { return true; }
+ 
++    // Provider admission only; mandatory resolution/pass choices remain in the menu.
++    virtual bool SearchOptionalPriorityResponses(const GameState&) const { return true; }
++
+     virtual ~DecisionProvider() = default;
+ 
+     // A provider may omit an early on-demand land-payment policy only when its
+diff --git a/src/ai/DecisionProviders.cpp b/src/ai/DecisionProviders.cpp
+index 36b54d345..72b99c243 100644
+--- a/src/ai/DecisionProviders.cpp
++++ b/src/ai/DecisionProviders.cpp
+@@ -89826,6 +89826,68 @@ std::vector<int> Shed(const GameState& s, int retained)
+ bool OwnLook() { return !g_look_target_opponent; }
+ }
+ 
++// Goldfish-only experiment: the next resolution itself wins, so optional
++// responses cannot improve the win turn. No lower-stack damage, draw, future
++// payment or combat projection participates in this certificate. Revalidate or
++// disable when an active-opponent mode is integrated; that is a different game.
++bool CantripsProvider::SearchOptionalPriorityResponses(const GameState& s) const
++{
++    static const bool on = EnvOn("MTG_CANTRIPS_LETHAL_RESPONSE_PRUNE"); // DEFAULT OFF; bounded experiment
++    if (!heurarm::Flag(heurarm::CANTRIPS_LETHAL_RESPONSE_PRUNE,on)
++        || HumanPlayActive() || DecisionUnpruned() || !s.stack_rules_observable
++        || s.triad_rules_observable || s.compressed_opponent_upkeep
++        || (s.phase != Phase::PreCombatMain && s.phase != Phase::PostCombatMain)
++        || s.stack.empty() || s.ActivePlayer().life <= 0 || s.Opponent().life <= 0
++        || s.player_lost_on_draw || s.deck_has_cant_lose_lock || s.dmg_events_armed
++        || !s.waiting_declared_attack_triggers.empty() || s.ActivePlayer().pending_miracle_card_number != 0)
++    { return true; }
++    const StackEntry& top = s.stack.back();
++    if (top.controller_index != s.active_player_index || top.casting_announcement || top.is_copy)
++    { return true; }
++    const auto* d = CardDatabase::Instance().LookupCached(top.source);
++    if (!d) { return true; }
++    bool lethal = false;
++    if (top.type == StackEntry::EntryType::Spell && top.source.m_name == "Lightning Bolt"
++        && d->tmpl == CardTemplate::DirectDamage && d->params.damage == 3)
++    {
++        FixedBurnPin pin;
++        // ResolveDirectDamage consumes a decoded pin first, otherwise the
++        // concrete targets vector stamped by the ordinary paid cast. Never
++        // guess from player_target, whose meanings vary by spell family.
++        const bool pinned = FixedBurnCostPrefix(top.tutor_target).empty()
++            && DecodeFixedBurnPin(top.tutor_target,pin)
++            && pin.first == 0 && pin.second == -2 && pin.paired_controller == -1;
++        const bool native_face = top.tutor_target.empty() && top.targets.size()==1
++            && top.targets.front().type==Target::Type::Player
++            && top.targets.front().player_index==1-s.active_player_index;
++        lethal = (pinned || native_face) && s.Opponent().life<=3;
++    }
++    else if (top.type == StackEntry::EntryType::Triggered
++        && top.trigger_kind == StackEntry::TriggerKind::InstantSorceryDamageEachOpponent
++        && (top.source.m_name == "Guttersnipe" || top.source.m_name == "Fiery Inscription")
++        && d->params.cast_trigger_instant_sorcery_damage_each_opponent == 2)
++    { lethal = s.Opponent().life <= 2 * gamesetup::OpponentHeads(); }
++    if (!lethal) { return true; }
++    // Printed native permanents only for this first probe. Decline even token
++    // boards until the separate Talrand-token boundary is qualified. Checking
++    // the battlefield does not inspect either library or an opponent's hand.
++    for (const Permanent& p : s.battlefield)
++    {
++        if (p.def_absent || p.is_token || p.is_animated || p.pay_sac_eaten) { return true; }
++        const auto& n = p.card.m_name;
++        if (p.controller_index != s.active_player_index)
++        {
++            if (n != "Plains" && n != "Island" && n != "Swamp" && n != "Mountain" && n != "Forest")
++            { return true; }
++        }
++        else if (n != "Island" && n != "Cascade Bluffs" && n != "Izzet Boilerworks"
++            && n != "Steam Vents" && n != "Sulfur Falls" && n != "Guttersnipe"
++            && n != "Fiery Inscription" && n != "Talrand, Sky Summoner")
++        { return true; }
++    }
++    return false;
++}
++
+ std::vector<int> CantripsProvider::CleanupDiscardShedOrder(
+     const GameState& s, const std::vector<std::string>* required) const
+ {
+diff --git a/src/ai/DecisionProviders.h b/src/ai/DecisionProviders.h
+index 7fa5f3e4d..cb7af5c7d 100644
+--- a/src/ai/DecisionProviders.h
++++ b/src/ai/DecisionProviders.h
+@@ -471,6 +471,7 @@ class CantripsProvider : public DeckProvider
+ {
+ public:
+     const char* Name() const override { return "Cantrips"; }
++    bool SearchOptionalPriorityResponses(const GameState&) const override;
+     std::vector<int> CleanupDiscardCandidates(const GameState&, const std::vector<std::string>*) const override;
+     std::vector<int> CleanupDiscardShedOrder(const GameState&, const std::vector<std::string>*) const override;
+     bool CleanupDiscardShedStable() const override;
+diff --git a/src/ai/HeuristicArm.h b/src/ai/HeuristicArm.h
+index 26b20a935..c6af15191 100644
+--- a/src/ai/HeuristicArm.h
++++ b/src/ai/HeuristicArm.h
+@@ -1289,6 +1289,7 @@ enum Slot : int
+     CANTRIPS_CANTRIP_PRUNE,   // MTG_CANTRIPS_CANTRIP_PRUNE: independent provider menu narrowing
+     CANTRIPS_SCRY_PRUNE,      // MTG_CANTRIPS_SCRY_PRUNE: UNADOPTED whole-look bucket prune, DEFAULT OFF
+     CANTRIPS_REORDER_PRUNE,   // MTG_CANTRIPS_REORDER_PRUNE: UNADOPTED own Ponder/Portent whole-choice prune, DEFAULT OFF
++    CANTRIPS_LETHAL_RESPONSE_PRUNE, // MTG_CANTRIPS_LETHAL_RESPONSE_PRUNE: UNADOPTED native top-object lethal fold, DEFAULT OFF
+     COUNT
+ };
+ 
+@@ -2522,6 +2523,7 @@ inline const char* Name(int slot)
+         "MTG_CANTRIPS_CANTRIP_PRUNE",
+         "MTG_CANTRIPS_SCRY_PRUNE",
+         "MTG_CANTRIPS_REORDER_PRUNE",
++        "MTG_CANTRIPS_LETHAL_RESPONSE_PRUNE",
+     };
+     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
+     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
+diff --git a/src/core/UpkeepPriority.h b/src/core/UpkeepPriority.h
+index c3437b789..af962b850 100644
+--- a/src/core/UpkeepPriority.h
++++ b/src/core/UpkeepPriority.h
+@@ -243,12 +243,15 @@ inline std::vector<UpkeepResponseChoice> CollectUpkeepResponses(const GameState&
+         }
+     }
+     if (first_only && !out.empty()) { out.resize(1); return RankedUpkeepResponses(std::move(out)); }
+-    for (const Action& action : GameEngine::UpkeepSpellOptions(state))
++    const bool search_optional = control != UpkeepResponseScript::Control::PaymentOwned
++        || HumanPlayActive() || DecisionUnpruned()
++        || ResolveProvider(state).SearchOptionalPriorityResponses(state);
++    if (search_optional) for (const Action& action : GameEngine::UpkeepSpellOptions(state))
+     {
+         Choice choice; choice.kind = Choice::Kind::Spell; choice.action = action;
+         out.push_back(std::move(choice));
+     }
+-    for (const Action& action : GameEngine::UpkeepActivationOptions(state))
++    if (search_optional) for (const Action& action : GameEngine::UpkeepActivationOptions(state))
+     {
+         Choice choice; choice.kind = Choice::Kind::Activation; choice.action = action;
+         out.push_back(std::move(choice));
+diff --git a/test/unit/test_cantrips.cpp b/test/unit/test_cantrips.cpp
+index 9ebb3eb36..80cf47b77 100644
+--- a/test/unit/test_cantrips.cpp
++++ b/test/unit/test_cantrips.cpp
+@@ -3229,3 +3229,211 @@ TEST_CASE("Cantrips buckets: future Manamorphose respects native hybrid funding
+         if (variant==9) { CHECK(s.battlefield.back().tapped); }
+     }
+ }
++
++namespace {
++struct LRArm
++{
++    heurarm::Arm old=heurarm::t_arm;
++    explicit LRArm(bool on) { heurarm::t_arm[heurarm::CANTRIPS_LETHAL_RESPONSE_PRUNE]=on; }
++    ~LRArm() { heurarm::t_arm=old; }
++};
++struct LRHeads
++{
++    gamesetup::Setup old=gamesetup::t_setup;
++    explicit LRHeads(int heads) { gamesetup::t_setup.opponent_heads=heads; }
++    ~LRHeads() { gamesetup::t_setup=old; }
++};
++Action LRSpell(const char* name,int index,int number)
++{
++    Action a; a.kind=Action::Kind::CastFromHand; a.card_name=name; a.def=&CD(name);
++    a.cost=a.def->card.m_mana_cost; a.hand_index=index; a.cast_card_number=number; return a;
++}
++int LRSpells(const std::vector<UpkeepResponseChoice>& menu)
++{
++    return static_cast<int>(std::count_if(menu.begin(),menu.end(),[](const auto& c)
++    { return c.kind==UpkeepResponseChoice::Kind::Spell; }));
++}
++GameState LRInitial(int controller,int life)
++{
++    auto s=CS(); s.active_player_index=controller; s.phase=Phase::PostCombatMain;
++    s.stack_rules_observable=true; s.players[controller].lands_played_this_turn=1;
++    s.players[1-controller].life=life;
++    CP(s,"Island",1,controller); CP(s,"Steam Vents",2,controller); CP(s,"Sulfur Falls",3,controller);
++    s.players[controller].hand={CC("Lightning Bolt",50),CC("Opt",51),CC("Brainstorm",52),CC("Manamorphose",53)};
++    return s;
++}
++}
++
++TEST_CASE("Cantrips lethal response: actual paid top wins before any lower draw in both hosts")
++{
++    if (HumanPlayActive() || DecisionUnpruned()) { return; }
++    using Kind=UpkeepResponseChoice::Kind;
++    const auto owned=UpkeepResponseScript::Control::PaymentOwned;
++    for (int controller : {0,1})
++    for (int heads : {1,2})
++    for (const char* payoff : {"", "Guttersnipe", "Fiery Inscription"})
++    for (bool enabled : {false,true})
++    for (bool pinned : {false,true})
++    {
++        CAPTURE(controller); CAPTURE(heads); CAPTURE(payoff); CAPTURE(enabled); CAPTURE(pinned);
++        CBArm buckets(true,true,true,true); LRArm arm(enabled); LRHeads setup(heads);
++        const bool trigger=*payoff;
++        auto s=LRInitial(controller,trigger ? 2*heads : 3);
++        if (trigger) { CP(s,payoff,10,controller); s.battlefield.back().tapped=true; }
++        // Deliberately empty: the pending Opt would lose if it resolved before
++        // the actual already-captured lethal trigger. No manual trigger is staged.
++        s.players[controller].library=Library{};
++        AIEngine caster; auto spell=trigger ? LRSpell("Opt",1,51) : LRSpell("Lightning Bolt",0,50);
++        if (!trigger && pinned) { spell.tutor_target="@burn/0/-2/-1"; }
++        REQUIRE(caster.CastMainSpell(s,spell,false));
++        CHECK(std::count_if(s.battlefield.begin(),s.battlefield.end(),[](const auto& p)
++        { return p.card.IsLand() && p.tapped; })==1);
++        REQUIRE(s.stack.size()==static_cast<std::size_t>(trigger ? 2 : 1));
++        if (trigger)
++        { CHECK(s.stack.back().trigger_kind==StackEntry::TriggerKind::InstantSorceryDamageEachOpponent); }
++        else
++        {
++            const auto& top=s.stack.back(); INFO(top.tutor_target);
++            if (pinned)
++            {
++                FixedBurnPin pin; REQUIRE(DecodeFixedBurnPin(top.tutor_target,pin));
++                CHECK(pin.first==0); CHECK(pin.second==-2); CHECK(pin.paired_controller==-1);
++            }
++            else
++            {
++                CHECK(top.tutor_target.empty()); REQUIRE(top.targets.size()==1);
++                CHECK(top.targets.front().type==Target::Type::Player);
++                CHECK(top.targets.front().player_index==1-controller);
++            }
++        }
++        const auto explicit_menu=CollectUpkeepResponses(s,UpkeepResponseScript::Control::Explicit);
++        REQUIRE(LRSpells(explicit_menu)>0);
++        const auto menu=CollectUpkeepResponses(s,owned);
++        CHECK(LRSpells(menu)==(enabled ? 0 : LRSpells(explicit_menu)));
++        CHECK(CantripsProvider{}.SearchOptionalPriorityResponses(s)==!enabled);
++        REQUIRE(!menu.empty()); CHECK(menu.front().kind==Kind::Pass);
++        const auto first=CollectUpkeepResponses(s,owned,true);
++        REQUIRE(first.size()==1); CHECK(first.front()==menu.front());
++        auto generic=s; static const GenericProvider generic_provider; generic.m_provider=&generic_provider;
++        CHECK(LRSpells(CollectUpkeepResponses(generic,owned))==LRSpells(explicit_menu));
++        auto replay=s; UpkeepResponseScript script; script.control=owned; script.choices={menu.front()};
++        AIEngine ai; GameEngine game(ai);
++        REQUIRE(ApplyUpkeepResponseStep(s,game,menu.front(),true,owned)==UpkeepResponseResult::Complete);
++        CHECK(OpponentHasLost(s)); CHECK_FALSE(SelfHasLostUnderModel(s)); CHECK_FALSE(s.player_lost_on_draw);
++        CHECK(s.stack.size()==static_cast<std::size_t>(trigger ? 1 : 0));
++        AIEngine replay_ai; GameEngine replay_game(replay_ai);
++        REQUIRE(ApplyUpkeepResponsePrefix(replay,replay_game,script)==UpkeepResponseResult::Complete);
++        CHECK(TurnSolver::SimKeyDigestForTest(replay)==TurnSolver::SimKeyDigestForTest(s));
++    }
++}
++
++TEST_CASE("Cantrips lethal response: mandatory receipts and unsupported contexts retain responses")
++{
++    CBArm buckets; LRArm enabled(true);
++    const auto owned=UpkeepResponseScript::Control::PaymentOwned;
++    auto base=LRInitial(0,3); StackEntry bolt; bolt.source=CC("Lightning Bolt",900);
++    bolt.type=StackEntry::EntryType::Spell; bolt.controller_index=0; bolt.tutor_target="@burn/0/-2/-1";
++    base.stack.push_back(bolt);
++    const bool bypass=HumanPlayActive() || DecisionUnpruned();
++    CHECK(CantripsProvider{}.SearchOptionalPriorityResponses(base)==bypass);
++    CHECK((LRSpells(CollectUpkeepResponses(base,owned))>0)==bypass);
++    CHECK(LRSpells(CollectUpkeepResponses(base,UpkeepResponseScript::Control::Explicit))>0);
++    for (int variant=0;variant<19;++variant)
++    {
++        CAPTURE(variant); auto s=base;
++        switch (variant)
++        {
++            case 0:s.Opponent().life=4;break;
++            case 1:s.stack.back().tutor_target="@burn/-1/-2/-1";break;
++            case 2:s.stack.back().tutor_target="";break;
++            case 3:s.stack.back().tutor_target="@burn/0/123/-1";break;
++            case 4:s.stack.back().is_copy=true;break;
++            case 5:s.stack.back().casting_announcement=true;break;
++            case 6:s.stack.back().controller_index=1;break;
++            case 7:s.phase=Phase::Beginning;s.step=Step::Upkeep;break;
++            case 8:s.triad_rules_observable=true;break;
++            case 9:s.compressed_opponent_upkeep=true;break;
++            case 10:s.player_lost_on_draw=true;break;
++            case 11:s.deck_has_cant_lose_lock=true;break;
++            case 12:s.dmg_events_armed=true;break;
++            case 13:CP(s,"Manabarbs",100);break;
++            case 14:{Permanent token;token.card.m_name="Drake";token.def_absent=true;token.is_token=true;s.battlefield.push_back(token);break;}
++            case 15:s.stack.back().tutor_target="";s.stack.back().targets={{Target::Type::Player,0,-1,-1}};break;
++            case 16:s.stack.back().tutor_target="";s.stack.back().targets={{Target::Type::Player,1,-1,-1},{Target::Type::Player,0,-1,-1}};break;
++            case 17:s.stack.back().tutor_target="";s.stack.back().targets={{Target::Type::Permanent,-1,0,-1}};break;
++            case 18:s.stack.back().tutor_target="unsupported";s.stack.back().targets={{Target::Type::Player,1,-1,-1}};break;
++        }
++        CHECK(CantripsProvider{}.SearchOptionalPriorityResponses(s));
++    }
++}
++
++TEST_CASE("Cantrips lethal response: lower Bolt and self target cannot suppress a winning response")
++{
++    if (HumanPlayActive() || DecisionUnpruned()) { return; }
++    CBArm buckets(true,true,false,false); LRArm enabled(true);
++    using Kind=UpkeepResponseChoice::Kind;
++    const auto owned=UpkeepResponseScript::Control::PaymentOwned;
++    for (int controller : {0,1})
++    for (bool self_target : {false,true})
++    {
++        CAPTURE(controller); CAPTURE(self_target);
++        auto s=LRInitial(controller,3); CP(s,"Steam Vents",4,controller); CP(s,"Island",5,controller);
++        s.players[controller].hand={CC("Lightning Bolt",50),CC("Brainstorm",51),CC("Lightning Bolt",52)};
++        CL(s.players[controller].library,{CC("Island",601),CC("Island",602)});
++        AIEngine caster; auto first=LRSpell("Lightning Bolt",0,50);
++        if (self_target) { first.tutor_target="@burn/-1/-2/-1"; }
++        REQUIRE(caster.CastMainSpell(s,first,false));
++        if (!self_target)
++        {
++            const auto menu=CollectUpkeepResponses(s,owned);
++            // The initial top face Bolt already kills. Use Explicit to exercise
++            // the legal but inferior response, which the owned fold omits.
++            const auto explicit_menu=CollectUpkeepResponses(s,UpkeepResponseScript::Control::Explicit);
++            const auto bs=std::find_if(explicit_menu.begin(),explicit_menu.end(),[](const auto& c)
++            {return c.kind==Kind::Spell && c.action.card_name=="Brainstorm";});
++            REQUIRE(bs!=explicit_menu.end()); AIEngine ai;GameEngine game(ai);
++            REQUIRE(ApplyUpkeepResponseStep(s,game,*bs,true,UpkeepResponseScript::Control::Explicit)!=UpkeepResponseResult::Invalid);
++            REQUIRE(s.stack.size()==2); CHECK(s.stack.back().source.m_name=="Brainstorm");
++            CHECK(CantripsProvider{}.SearchOptionalPriorityResponses(s));
++        }
++        else
++        {CHECK(s.stack.back().tutor_target=="@burn/-1/-2/-1");CHECK(CantripsProvider{}.SearchOptionalPriorityResponses(s));}
++        const auto pending=s;
++        if (self_target)
++        {
++            auto self_hit=pending;const auto self_menu=CollectUpkeepResponses(self_hit,owned);
++            const auto pass=std::find_if(self_menu.begin(),self_menu.end(),[](const auto& c){return c.kind==Kind::Pass;});
++            REQUIRE(pass!=self_menu.end());AIEngine self_ai;GameEngine self_game(self_ai);
++            REQUIRE(ApplyUpkeepResponseStep(self_hit,self_game,*pass,true,owned)==UpkeepResponseResult::NeedChoice);
++            REQUIRE(self_hit.stack.empty());
++            const auto closed=CollectUpkeepResponses(self_hit,owned);
++            const auto close=std::find_if(closed.begin(),closed.end(),[](const auto& c){return c.kind==Kind::Pass;});
++            REQUIRE(close!=closed.end());
++            REQUIRE(ApplyUpkeepResponseStep(self_hit,self_game,*close,true,owned)==UpkeepResponseResult::Complete);
++            CHECK(self_hit.players[controller].life==17);CHECK(self_hit.players[1-controller].life==3);
++            CHECK_FALSE(OpponentHasLost(self_hit));
++        }
++        const auto menu=CollectUpkeepResponses(pending,owned);
++        const auto cast=std::find_if(menu.begin(),menu.end(),[](const auto& c)
++        {return c.kind==Kind::Spell && c.action.card_name=="Lightning Bolt";});
++        REQUIRE(cast!=menu.end()); UpkeepResponseScript script;script.control=owned;script.choices.push_back(*cast);
++        AIEngine ai;GameEngine game(ai);
++        REQUIRE(ApplyUpkeepResponseStep(s,game,*cast,true,owned)!=UpkeepResponseResult::Invalid);
++        REQUIRE(s.stack.back().source.m_name=="Lightning Bolt");
++        const auto resolve=CollectUpkeepResponses(s,owned);REQUIRE(!resolve.empty());REQUIRE(resolve.front().kind==Kind::Pass);
++        script.choices.push_back(resolve.front());
++        REQUIRE(ApplyUpkeepResponseStep(s,game,resolve.front(),true,owned)==UpkeepResponseResult::Complete);
++        CHECK(OpponentHasLost(s));CHECK_FALSE(SelfHasLostUnderModel(s));
++        auto replay=pending;AIEngine replay_ai;GameEngine replay_game(replay_ai);
++        REQUIRE(ApplyUpkeepResponsePrefix(replay,replay_game,script)==UpkeepResponseResult::Complete);
++        CHECK(TurnSolver::SimKeyDigestForTest(replay)==TurnSolver::SimKeyDigestForTest(s));
++        if (!self_target)
++        {
++            auto bad=pending;const auto bad_menu=CollectUpkeepResponses(bad,owned);
++            auto draw=std::find_if(bad_menu.begin(),bad_menu.end(),[](const auto& c){return c.kind==Kind::SpellResolve;});
++            REQUIRE(draw!=bad_menu.end());AIEngine bad_ai;GameEngine bad_game(bad_ai);
++            REQUIRE(ApplyUpkeepResponseStep(bad,bad_game,*draw,true,owned)!=UpkeepResponseResult::Invalid);
++            CHECK(bad.player_lost_on_draw);CHECK_FALSE(OpponentHasLost(bad));
++        }
++    }
++}

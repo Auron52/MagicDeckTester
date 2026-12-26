@@ -1,0 +1,3275 @@
+{
+  "audited_utc": "2026-12-23T00:52:40.953895+00:00",
+  "status": "ACTUAL_COMPLETION_INSPECTED",
+  "scope": "Historical exact-source result only; not current4dd8qualification.",
+  "baseline-cost.qualified.json": {
+    "status": "COMPLETE_BASELINE_COST_REPORT_ONLY",
+    "source_tree": "5bc27e0e274e851e462b6bb41055abadc60d021b",
+    "test_tree": "93adb83c3652737c3d6d39f3375f314c550fd9ed",
+    "normal_process_exit": {
+      "normal_exit_code": 0
+    },
+    "physical_outcomes": 400,
+    "pairs": 200,
+    "summary": {
+      "costdiag_base": {
+        "played": 200,
+        "average": 5.48,
+        "digest": "5b2cddd6d8b07d19",
+        "thread_wall_ms": 87622022,
+        "units": 4081062978
+      },
+      "costdiag_reframe": {
+        "played": 200,
+        "average": 5.475,
+        "digest": "59cbfb81c857248d",
+        "thread_wall_ms": 64968210,
+        "units": 3448854533
+      }
+    },
+    "mean_turn_delta": -0.005,
+    "reframe_slower": 4,
+    "reframe_faster": 5,
+    "digest_changes": 27,
+    "work_changes": 200,
+    "changed_games": [
+      {
+        "game_index": 0,
+        "physical_seed": 97000001,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "6c1f38ca073f786a",
+          "units": 1440922
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "6c1f38ca073f786a",
+          "units": 1268487
+        }
+      },
+      {
+        "game_index": 1,
+        "physical_seed": 97000002,
+        "base": {
+          "turn": 7,
+          "score": 7,
+          "digest": "a993b5341b8bce3c",
+          "units": 9672400
+        },
+        "reframe": {
+          "turn": 7,
+          "score": 7,
+          "digest": "a993b5341b8bce3c",
+          "units": 9665399
+        }
+      },
+      {
+        "game_index": 2,
+        "physical_seed": 97000003,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "93e7182059ae6b8f",
+          "units": 21722343
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "662a277a7750ff25",
+          "units": 14087676
+        }
+      },
+      {
+        "game_index": 3,
+        "physical_seed": 97000004,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "69975f2c7957a4df",
+          "units": 24285829
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "4da24661dc14e486",
+          "units": 25433793
+        }
+      },
+      {
+        "game_index": 4,
+        "physical_seed": 97000005,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "8452b50fff9695a7",
+          "units": 274818
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "8452b50fff9695a7",
+          "units": 272882
+        }
+      },
+      {
+        "game_index": 5,
+        "physical_seed": 97000006,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "9ac0a2118a4ada33",
+          "units": 10641927
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "9ac0a2118a4ada33",
+          "units": 9871423
+        }
+      },
+      {
+        "game_index": 6,
+        "physical_seed": 97000007,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "11b30003c8daf685",
+          "units": 14312927
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "056c6f7d9ef64d2c",
+          "units": 19447408
+        }
+      },
+      {
+        "game_index": 7,
+        "physical_seed": 97000008,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "2a6332d98d3c3d44",
+          "units": 1512058
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "2a6332d98d3c3d44",
+          "units": 1325379
+        }
+      },
+      {
+        "game_index": 8,
+        "physical_seed": 97000009,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "92b0d03cf92d8591",
+          "units": 982745
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "92b0d03cf92d8591",
+          "units": 908192
+        }
+      },
+      {
+        "game_index": 9,
+        "physical_seed": 97000010,
+        "base": {
+          "turn": 4,
+          "score": 4,
+          "digest": "832f4621571ccc10",
+          "units": 19357586
+        },
+        "reframe": {
+          "turn": 4,
+          "score": 4,
+          "digest": "832f4621571ccc10",
+          "units": 17080208
+        }
+      },
+      {
+        "game_index": 10,
+        "physical_seed": 97000011,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "198d7e3359574fe0",
+          "units": 6147373
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "198d7e3359574fe0",
+          "units": 5734258
+        }
+      },
+      {
+        "game_index": 11,
+        "physical_seed": 97000012,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "9784656a70ce6586",
+          "units": 20198216
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "53aa7daeb2137ed6",
+          "units": 28691646
+        }
+      },
+      {
+        "game_index": 12,
+        "physical_seed": 97000013,
+        "base": {
+          "turn": 4,
+          "score": 4,
+          "digest": "b6fcd2aad99a728e",
+          "units": 12017238
+        },
+        "reframe": {
+          "turn": 4,
+          "score": 4,
+          "digest": "b6fcd2aad99a728e",
+          "units": 11263665
+        }
+      },
+      {
+        "game_index": 13,
+        "physical_seed": 97000014,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "6f1fb4283db638c5",
+          "units": 2538422
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "b4e4fbfde42dc85f",
+          "units": 2408790
+        }
+      },
+      {
+        "game_index": 14,
+        "physical_seed": 97000015,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "650e127c251cb258",
+          "units": 352910
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "650e127c251cb258",
+          "units": 338985
+        }
+      },
+      {
+        "game_index": 15,
+        "physical_seed": 97000016,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "0a96625d530c5ea2",
+          "units": 14749255
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "0a96625d530c5ea2",
+          "units": 14360086
+        }
+      },
+      {
+        "game_index": 16,
+        "physical_seed": 97000017,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "780f748d9fb037b6",
+          "units": 3049453
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "780f748d9fb037b6",
+          "units": 2783240
+        }
+      },
+      {
+        "game_index": 17,
+        "physical_seed": 97000018,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "8e835c45df4dd380",
+          "units": 2734382
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "8e835c45df4dd380",
+          "units": 2443368
+        }
+      },
+      {
+        "game_index": 18,
+        "physical_seed": 97000019,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "378fb05c840a4123",
+          "units": 7031643
+        },
+        "reframe": {
+          "turn": 7,
+          "score": 7,
+          "digest": "3ec1816954345fa2",
+          "units": 7144425
+        }
+      },
+      {
+        "game_index": 19,
+        "physical_seed": 97000020,
+        "base": {
+          "turn": 4,
+          "score": 4,
+          "digest": "0654400e8faad718",
+          "units": 817325
+        },
+        "reframe": {
+          "turn": 4,
+          "score": 4,
+          "digest": "0654400e8faad718",
+          "units": 749282
+        }
+      },
+      {
+        "game_index": 20,
+        "physical_seed": 97000021,
+        "base": {
+          "turn": 4,
+          "score": 4,
+          "digest": "54cac0675311c89f",
+          "units": 794100
+        },
+        "reframe": {
+          "turn": 4,
+          "score": 4,
+          "digest": "54cac0675311c89f",
+          "units": 754344
+        }
+      },
+      {
+        "game_index": 21,
+        "physical_seed": 97000022,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "fb99995da6025218",
+          "units": 26546709
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "fb99995da6025218",
+          "units": 23020378
+        }
+      },
+      {
+        "game_index": 22,
+        "physical_seed": 97000023,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "0d72cc0b1d0bf2ef",
+          "units": 3411009
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "e6aafa1e2a9c186f",
+          "units": 6001210
+        }
+      },
+      {
+        "game_index": 23,
+        "physical_seed": 97000024,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "22faedaf9685d6bc",
+          "units": 24549353
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "22faedaf9685d6bc",
+          "units": 24320548
+        }
+      },
+      {
+        "game_index": 24,
+        "physical_seed": 97000025,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "e133995fd24fe3fa",
+          "units": 3041491
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "e133995fd24fe3fa",
+          "units": 2702491
+        }
+      },
+      {
+        "game_index": 25,
+        "physical_seed": 97000026,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "beaf319591fc1310",
+          "units": 1510188
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "beaf319591fc1310",
+          "units": 1394564
+        }
+      },
+      {
+        "game_index": 26,
+        "physical_seed": 97000027,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "effc98522dfd2824",
+          "units": 5652019
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "effc98522dfd2824",
+          "units": 5277646
+        }
+      },
+      {
+        "game_index": 27,
+        "physical_seed": 97000028,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "5915f4bdb685d51b",
+          "units": 1331553
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "5915f4bdb685d51b",
+          "units": 1077218
+        }
+      },
+      {
+        "game_index": 28,
+        "physical_seed": 97000029,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "192848d72b01538a",
+          "units": 26669618
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "192848d72b01538a",
+          "units": 24424297
+        }
+      },
+      {
+        "game_index": 29,
+        "physical_seed": 97000030,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "c08720a246bb2c21",
+          "units": 21144902
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "c08720a246bb2c21",
+          "units": 19578011
+        }
+      },
+      {
+        "game_index": 30,
+        "physical_seed": 97000031,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "17ff194309310a4f",
+          "units": 2266669
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "17ff194309310a4f",
+          "units": 1845519
+        }
+      },
+      {
+        "game_index": 31,
+        "physical_seed": 97000032,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "fa35179316cc26b8",
+          "units": 597125
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "fa35179316cc26b8",
+          "units": 552554
+        }
+      },
+      {
+        "game_index": 32,
+        "physical_seed": 97000033,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "743fbd9079eef7c3",
+          "units": 3926478
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "743fbd9079eef7c3",
+          "units": 3851463
+        }
+      },
+      {
+        "game_index": 33,
+        "physical_seed": 97000034,
+        "base": {
+          "turn": 7,
+          "score": 7,
+          "digest": "8f43184948628f7c",
+          "units": 9637980
+        },
+        "reframe": {
+          "turn": 7,
+          "score": 7,
+          "digest": "8d8c70765c92a4de",
+          "units": 9276920
+        }
+      },
+      {
+        "game_index": 34,
+        "physical_seed": 97000035,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "e0e74ae167d4e888",
+          "units": 11204666
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "e0e74ae167d4e888",
+          "units": 11058025
+        }
+      },
+      {
+        "game_index": 35,
+        "physical_seed": 97000036,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "d76b852870be58e9",
+          "units": 1528782
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "d76b852870be58e9",
+          "units": 1434385
+        }
+      },
+      {
+        "game_index": 36,
+        "physical_seed": 97000037,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "2fec4456e5aeab9b",
+          "units": 4145453
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "2fec4456e5aeab9b",
+          "units": 3932208
+        }
+      },
+      {
+        "game_index": 37,
+        "physical_seed": 97000038,
+        "base": {
+          "turn": 7,
+          "score": 7,
+          "digest": "7225f6d21dd59c44",
+          "units": 10093815
+        },
+        "reframe": {
+          "turn": 7,
+          "score": 7,
+          "digest": "7225f6d21dd59c44",
+          "units": 4748978
+        }
+      },
+      {
+        "game_index": 38,
+        "physical_seed": 97000039,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "e88602f092ab9341",
+          "units": 23825210
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "e88602f092ab9341",
+          "units": 15671346
+        }
+      },
+      {
+        "game_index": 39,
+        "physical_seed": 97000040,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "e65148e0e3c7c7b0",
+          "units": 26512074
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "e977ab059e700fdf",
+          "units": 14137049
+        }
+      },
+      {
+        "game_index": 40,
+        "physical_seed": 97000041,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "d6e6b09a57d56704",
+          "units": 118031837
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "9e6b486a618115f4",
+          "units": 97340608
+        }
+      },
+      {
+        "game_index": 41,
+        "physical_seed": 97000042,
+        "base": {
+          "turn": -1,
+          "score": 9,
+          "digest": "07ec4f3645a3e5f3",
+          "units": 3354005
+        },
+        "reframe": {
+          "turn": -1,
+          "score": 9,
+          "digest": "07ec4f3645a3e5f3",
+          "units": 2804141
+        }
+      },
+      {
+        "game_index": 42,
+        "physical_seed": 97000043,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "5c7b2bcb18f5ae01",
+          "units": 14377850
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "5c7b2bcb18f5ae01",
+          "units": 7594441
+        }
+      },
+      {
+        "game_index": 43,
+        "physical_seed": 97000044,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "6d885785b6650dde",
+          "units": 1835271
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "6d885785b6650dde",
+          "units": 1542407
+        }
+      },
+      {
+        "game_index": 44,
+        "physical_seed": 97000045,
+        "base": {
+          "turn": 7,
+          "score": 7,
+          "digest": "9b5c31022d8bbaa5",
+          "units": 56608658
+        },
+        "reframe": {
+          "turn": 7,
+          "score": 7,
+          "digest": "9b5c31022d8bbaa5",
+          "units": 59648527
+        }
+      },
+      {
+        "game_index": 45,
+        "physical_seed": 97000046,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "3bc0a7d13cd64baa",
+          "units": 18132440
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "3bc0a7d13cd64baa",
+          "units": 15449882
+        }
+      },
+      {
+        "game_index": 46,
+        "physical_seed": 97000047,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "e50e06d6956b5b85",
+          "units": 896071
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "e50e06d6956b5b85",
+          "units": 828542
+        }
+      },
+      {
+        "game_index": 47,
+        "physical_seed": 97000048,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "d6bd51d40d4bcd08",
+          "units": 2857824
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "d6bd51d40d4bcd08",
+          "units": 2522156
+        }
+      },
+      {
+        "game_index": 48,
+        "physical_seed": 97000049,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "787971c4b6fcf2a5",
+          "units": 53966511
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "787971c4b6fcf2a5",
+          "units": 43827862
+        }
+      },
+      {
+        "game_index": 49,
+        "physical_seed": 97000050,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "ba2ce82d0d656bbb",
+          "units": 284409
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "ba2ce82d0d656bbb",
+          "units": 283249
+        }
+      },
+      {
+        "game_index": 50,
+        "physical_seed": 97000051,
+        "base": {
+          "turn": 7,
+          "score": 7,
+          "digest": "f7774afd1682e652",
+          "units": 9331817
+        },
+        "reframe": {
+          "turn": 7,
+          "score": 7,
+          "digest": "f7774afd1682e652",
+          "units": 8908075
+        }
+      },
+      {
+        "game_index": 51,
+        "physical_seed": 97000052,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "92afa2ddd79d7bf8",
+          "units": 1825551
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "92afa2ddd79d7bf8",
+          "units": 1647642
+        }
+      },
+      {
+        "game_index": 52,
+        "physical_seed": 97000053,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "bdc85103942efee4",
+          "units": 17802680
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "bdc85103942efee4",
+          "units": 17620364
+        }
+      },
+      {
+        "game_index": 53,
+        "physical_seed": 97000054,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "257525739f26e0b1",
+          "units": 37684309
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "257525739f26e0b1",
+          "units": 35669354
+        }
+      },
+      {
+        "game_index": 54,
+        "physical_seed": 97000055,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "c4bac0b0edcd33a9",
+          "units": 3476732
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "c4bac0b0edcd33a9",
+          "units": 3368776
+        }
+      },
+      {
+        "game_index": 55,
+        "physical_seed": 97000056,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "c9e2381d6a591aaf",
+          "units": 1318806
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "c9e2381d6a591aaf",
+          "units": 1248069
+        }
+      },
+      {
+        "game_index": 56,
+        "physical_seed": 97000057,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "cd4ca942cf5208b4",
+          "units": 2344720
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "cd4ca942cf5208b4",
+          "units": 2068579
+        }
+      },
+      {
+        "game_index": 57,
+        "physical_seed": 97000058,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "2666a69983fda20a",
+          "units": 22884571
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "2666a69983fda20a",
+          "units": 6960964
+        }
+      },
+      {
+        "game_index": 58,
+        "physical_seed": 97000059,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "374fef7c8cf88af5",
+          "units": 22392387
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "374fef7c8cf88af5",
+          "units": 21716978
+        }
+      },
+      {
+        "game_index": 59,
+        "physical_seed": 97000060,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "138a006500066457",
+          "units": 3767975
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "138a006500066457",
+          "units": 3731421
+        }
+      },
+      {
+        "game_index": 60,
+        "physical_seed": 97000061,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "6f9c1b72474c0bcb",
+          "units": 2251632
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "6f9c1b72474c0bcb",
+          "units": 2073766
+        }
+      },
+      {
+        "game_index": 61,
+        "physical_seed": 97000062,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "b58ba86693adf63c",
+          "units": 369766
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "b58ba86693adf63c",
+          "units": 363791
+        }
+      },
+      {
+        "game_index": 62,
+        "physical_seed": 97000063,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "bb26ed1e8cb12a39",
+          "units": 14099759
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "bb26ed1e8cb12a39",
+          "units": 14103336
+        }
+      },
+      {
+        "game_index": 63,
+        "physical_seed": 97000064,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "5ec06606a837efe5",
+          "units": 5074699
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "eabf3e12d936082b",
+          "units": 3372411
+        }
+      },
+      {
+        "game_index": 64,
+        "physical_seed": 97000065,
+        "base": {
+          "turn": 8,
+          "score": 8,
+          "digest": "0a380e200354960a",
+          "units": 144339224
+        },
+        "reframe": {
+          "turn": 8,
+          "score": 8,
+          "digest": "0a380e200354960a",
+          "units": 111679165
+        }
+      },
+      {
+        "game_index": 65,
+        "physical_seed": 97000066,
+        "base": {
+          "turn": 7,
+          "score": 7,
+          "digest": "3cfc520925a9280a",
+          "units": 817735
+        },
+        "reframe": {
+          "turn": 7,
+          "score": 7,
+          "digest": "3cfc520925a9280a",
+          "units": 801394
+        }
+      },
+      {
+        "game_index": 66,
+        "physical_seed": 97000067,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "bdc5ff83dc10f330",
+          "units": 3952247
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "bdc5ff83dc10f330",
+          "units": 3396527
+        }
+      },
+      {
+        "game_index": 67,
+        "physical_seed": 97000068,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "de64cc6cb3b12dde",
+          "units": 1727148
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "de64cc6cb3b12dde",
+          "units": 1575352
+        }
+      },
+      {
+        "game_index": 68,
+        "physical_seed": 97000069,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "2562dc4b6402b3a0",
+          "units": 6174224
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "1fc06784cac8505e",
+          "units": 5541412
+        }
+      },
+      {
+        "game_index": 69,
+        "physical_seed": 97000070,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "e22176cebc14aa88",
+          "units": 3341174
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "047fc150c0c667f9",
+          "units": 4110706
+        }
+      },
+      {
+        "game_index": 70,
+        "physical_seed": 97000071,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "03f728e93f6a63ac",
+          "units": 3424903
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "03f728e93f6a63ac",
+          "units": 3219653
+        }
+      },
+      {
+        "game_index": 71,
+        "physical_seed": 97000072,
+        "base": {
+          "turn": 7,
+          "score": 7,
+          "digest": "fc739437b52ea0be",
+          "units": 2052450
+        },
+        "reframe": {
+          "turn": 7,
+          "score": 7,
+          "digest": "fc739437b52ea0be",
+          "units": 1947134
+        }
+      },
+      {
+        "game_index": 72,
+        "physical_seed": 97000073,
+        "base": {
+          "turn": 7,
+          "score": 7,
+          "digest": "7db2b89ee50d069c",
+          "units": 4652575
+        },
+        "reframe": {
+          "turn": 7,
+          "score": 7,
+          "digest": "7db2b89ee50d069c",
+          "units": 4416899
+        }
+      },
+      {
+        "game_index": 73,
+        "physical_seed": 97000074,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "fa7db39ad49c4c86",
+          "units": 19316871
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "fa7db39ad49c4c86",
+          "units": 18421418
+        }
+      },
+      {
+        "game_index": 74,
+        "physical_seed": 97000075,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "ba4d2b1b9e4d6e1a",
+          "units": 8203298
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "ba4d2b1b9e4d6e1a",
+          "units": 8189153
+        }
+      },
+      {
+        "game_index": 75,
+        "physical_seed": 97000076,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "75a6f44306b23b2b",
+          "units": 10883506
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "75a6f44306b23b2b",
+          "units": 10584076
+        }
+      },
+      {
+        "game_index": 76,
+        "physical_seed": 97000077,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "54646890d3d96765",
+          "units": 64025214
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "54646890d3d96765",
+          "units": 51748688
+        }
+      },
+      {
+        "game_index": 77,
+        "physical_seed": 97000078,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "adac05bea808824d",
+          "units": 7567257
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "adac05bea808824d",
+          "units": 7284867
+        }
+      },
+      {
+        "game_index": 78,
+        "physical_seed": 97000079,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "f2900d07ebc9ea8c",
+          "units": 3007085
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "f2900d07ebc9ea8c",
+          "units": 2282109
+        }
+      },
+      {
+        "game_index": 79,
+        "physical_seed": 97000080,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "3547f9061d04af26",
+          "units": 72538027
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "79d641df5d0d781c",
+          "units": 62460407
+        }
+      },
+      {
+        "game_index": 80,
+        "physical_seed": 97000081,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "aa3ec871db2720e5",
+          "units": 99210
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "aa3ec871db2720e5",
+          "units": 95526
+        }
+      },
+      {
+        "game_index": 81,
+        "physical_seed": 97000082,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "7c5888163236e4bb",
+          "units": 789017
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "7c5888163236e4bb",
+          "units": 664545
+        }
+      },
+      {
+        "game_index": 82,
+        "physical_seed": 97000083,
+        "base": {
+          "turn": 7,
+          "score": 7,
+          "digest": "6e1b73904e37819f",
+          "units": 4870143
+        },
+        "reframe": {
+          "turn": 7,
+          "score": 7,
+          "digest": "6e1b73904e37819f",
+          "units": 4582081
+        }
+      },
+      {
+        "game_index": 83,
+        "physical_seed": 97000084,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "12a2d78a936fe417",
+          "units": 29162330
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "12a2d78a936fe417",
+          "units": 23840772
+        }
+      },
+      {
+        "game_index": 84,
+        "physical_seed": 97000085,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "ec17c15c97efb05a",
+          "units": 107200
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "ec17c15c97efb05a",
+          "units": 107076
+        }
+      },
+      {
+        "game_index": 85,
+        "physical_seed": 97000086,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "acdce12b1710994b",
+          "units": 5143749
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "2146e0c658702925",
+          "units": 3688104
+        }
+      },
+      {
+        "game_index": 86,
+        "physical_seed": 97000087,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "f08fc56b1dbdd029",
+          "units": 6032225
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "f08fc56b1dbdd029",
+          "units": 6032642
+        }
+      },
+      {
+        "game_index": 87,
+        "physical_seed": 97000088,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "4d777d07439ada45",
+          "units": 5914710
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "4d777d07439ada45",
+          "units": 5308672
+        }
+      },
+      {
+        "game_index": 88,
+        "physical_seed": 97000089,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "bb681ff89cc9bae9",
+          "units": 6698354
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "17538184bf5b2a9d",
+          "units": 7702885
+        }
+      },
+      {
+        "game_index": 89,
+        "physical_seed": 97000090,
+        "base": {
+          "turn": 7,
+          "score": 7,
+          "digest": "1aaf771ae2c8b87f",
+          "units": 11645832
+        },
+        "reframe": {
+          "turn": 7,
+          "score": 7,
+          "digest": "1aaf771ae2c8b87f",
+          "units": 8455151
+        }
+      },
+      {
+        "game_index": 90,
+        "physical_seed": 97000091,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "2523a9c6bc7beb8a",
+          "units": 6574063
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "2523a9c6bc7beb8a",
+          "units": 6246043
+        }
+      },
+      {
+        "game_index": 91,
+        "physical_seed": 97000092,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "112515f2bb55905d",
+          "units": 32406269
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "112515f2bb55905d",
+          "units": 26230611
+        }
+      },
+      {
+        "game_index": 92,
+        "physical_seed": 97000093,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "279c7593d4e26f17",
+          "units": 3065513
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "279c7593d4e26f17",
+          "units": 2746819
+        }
+      },
+      {
+        "game_index": 93,
+        "physical_seed": 97000094,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "d1998655c729edfb",
+          "units": 1354612
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "d1998655c729edfb",
+          "units": 1248040
+        }
+      },
+      {
+        "game_index": 94,
+        "physical_seed": 97000095,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "83b106cd6e95750d",
+          "units": 486707
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "83b106cd6e95750d",
+          "units": 473405
+        }
+      },
+      {
+        "game_index": 95,
+        "physical_seed": 97000096,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "712d7bc15e6ae1ab",
+          "units": 32773871
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "712d7bc15e6ae1ab",
+          "units": 27136571
+        }
+      },
+      {
+        "game_index": 96,
+        "physical_seed": 97000097,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "e8cca374aba4fac9",
+          "units": 12685761
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "e8cca374aba4fac9",
+          "units": 11560500
+        }
+      },
+      {
+        "game_index": 97,
+        "physical_seed": 97000098,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "560fd5f74716de11",
+          "units": 722615
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "560fd5f74716de11",
+          "units": 701090
+        }
+      },
+      {
+        "game_index": 98,
+        "physical_seed": 97000099,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "1274dfff68ad104a",
+          "units": 16003048
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "1274dfff68ad104a",
+          "units": 5637622
+        }
+      },
+      {
+        "game_index": 99,
+        "physical_seed": 97000100,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "4caf2c8ef221f86e",
+          "units": 573728
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "4caf2c8ef221f86e",
+          "units": 561884
+        }
+      },
+      {
+        "game_index": 100,
+        "physical_seed": 97000101,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "82a08530c9f64fab",
+          "units": 5962979
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "f8d0ca16ab0f3166",
+          "units": 6020496
+        }
+      },
+      {
+        "game_index": 101,
+        "physical_seed": 97000102,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "ecee3e1bd921d1f1",
+          "units": 115404296
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "ecee3e1bd921d1f1",
+          "units": 82906033
+        }
+      },
+      {
+        "game_index": 102,
+        "physical_seed": 97000103,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "5207e7b2e07dc27e",
+          "units": 24420141
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "5207e7b2e07dc27e",
+          "units": 21905485
+        }
+      },
+      {
+        "game_index": 103,
+        "physical_seed": 97000104,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "54ec8107de02c7e3",
+          "units": 910116
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "54ec8107de02c7e3",
+          "units": 841102
+        }
+      },
+      {
+        "game_index": 104,
+        "physical_seed": 97000105,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "1e764e2dff47bae5",
+          "units": 492388
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "1e764e2dff47bae5",
+          "units": 484423
+        }
+      },
+      {
+        "game_index": 105,
+        "physical_seed": 97000106,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "cc4d67cdeb2728e2",
+          "units": 27399102
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "cc4d67cdeb2728e2",
+          "units": 26387475
+        }
+      },
+      {
+        "game_index": 106,
+        "physical_seed": 97000107,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "b75c805bbf9c3085",
+          "units": 3464777
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "039fa801b70ecd57",
+          "units": 3068951
+        }
+      },
+      {
+        "game_index": 107,
+        "physical_seed": 97000108,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "49533f331867efbc",
+          "units": 801228
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "49533f331867efbc",
+          "units": 621008
+        }
+      },
+      {
+        "game_index": 108,
+        "physical_seed": 97000109,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "e5472ce77ea06db8",
+          "units": 37630032
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "e5472ce77ea06db8",
+          "units": 35739046
+        }
+      },
+      {
+        "game_index": 109,
+        "physical_seed": 97000110,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "14778615e21f80cc",
+          "units": 12247672
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "14778615e21f80cc",
+          "units": 11256390
+        }
+      },
+      {
+        "game_index": 110,
+        "physical_seed": 97000111,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "d7b4c9fac49fcff8",
+          "units": 3102008
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "d7b4c9fac49fcff8",
+          "units": 2690584
+        }
+      },
+      {
+        "game_index": 111,
+        "physical_seed": 97000112,
+        "base": {
+          "turn": 7,
+          "score": 7,
+          "digest": "ebfd00064e7dece8",
+          "units": 9062490
+        },
+        "reframe": {
+          "turn": 7,
+          "score": 7,
+          "digest": "ebfd00064e7dece8",
+          "units": 8506634
+        }
+      },
+      {
+        "game_index": 112,
+        "physical_seed": 97000113,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "162d966432d2d41f",
+          "units": 2473870
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "162d966432d2d41f",
+          "units": 2810161
+        }
+      },
+      {
+        "game_index": 113,
+        "physical_seed": 97000114,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "ee11b457399670d6",
+          "units": 2893583
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "7171c647f9bf6c68",
+          "units": 2636481
+        }
+      },
+      {
+        "game_index": 114,
+        "physical_seed": 97000115,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "91c4621e93de884d",
+          "units": 2277358
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "91c4621e93de884d",
+          "units": 2023159
+        }
+      },
+      {
+        "game_index": 115,
+        "physical_seed": 97000116,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "b398992a83a057fb",
+          "units": 7241858
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "b398992a83a057fb",
+          "units": 7152193
+        }
+      },
+      {
+        "game_index": 116,
+        "physical_seed": 97000117,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "a7e894bcf8f121f7",
+          "units": 1369216
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "a7e894bcf8f121f7",
+          "units": 1281609
+        }
+      },
+      {
+        "game_index": 117,
+        "physical_seed": 97000118,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "77e4643330f66a05",
+          "units": 14474973
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "77e4643330f66a05",
+          "units": 12948117
+        }
+      },
+      {
+        "game_index": 118,
+        "physical_seed": 97000119,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "af9762dfd2fa6c34",
+          "units": 3830154
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "3da8abba425dab14",
+          "units": 2967678
+        }
+      },
+      {
+        "game_index": 119,
+        "physical_seed": 97000120,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "a0d7974da5de1766",
+          "units": 61351313
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "a0d7974da5de1766",
+          "units": 58822799
+        }
+      },
+      {
+        "game_index": 120,
+        "physical_seed": 97000121,
+        "base": {
+          "turn": 7,
+          "score": 7,
+          "digest": "29a89076b3dfd1cf",
+          "units": 12482215
+        },
+        "reframe": {
+          "turn": 7,
+          "score": 7,
+          "digest": "29a89076b3dfd1cf",
+          "units": 12410407
+        }
+      },
+      {
+        "game_index": 121,
+        "physical_seed": 97000122,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "89ba05df8a0ba08d",
+          "units": 30898891
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "89ba05df8a0ba08d",
+          "units": 32179147
+        }
+      },
+      {
+        "game_index": 122,
+        "physical_seed": 97000123,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "b49251a63ae9c8bd",
+          "units": 2139176
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "b49251a63ae9c8bd",
+          "units": 2146186
+        }
+      },
+      {
+        "game_index": 123,
+        "physical_seed": 97000124,
+        "base": {
+          "turn": 4,
+          "score": 4,
+          "digest": "384f1dd8c2516fff",
+          "units": 13545012
+        },
+        "reframe": {
+          "turn": 4,
+          "score": 4,
+          "digest": "384f1dd8c2516fff",
+          "units": 11712631
+        }
+      },
+      {
+        "game_index": 124,
+        "physical_seed": 97000125,
+        "base": {
+          "turn": 4,
+          "score": 4,
+          "digest": "b5f6ba260cbd87a9",
+          "units": 16935031
+        },
+        "reframe": {
+          "turn": 4,
+          "score": 4,
+          "digest": "b5f6ba260cbd87a9",
+          "units": 15904164
+        }
+      },
+      {
+        "game_index": 125,
+        "physical_seed": 97000126,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "4760509dd23e155c",
+          "units": 4874680
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "4760509dd23e155c",
+          "units": 3867529
+        }
+      },
+      {
+        "game_index": 126,
+        "physical_seed": 97000127,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "cb0593c532780117",
+          "units": 217665
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "cb0593c532780117",
+          "units": 205752
+        }
+      },
+      {
+        "game_index": 127,
+        "physical_seed": 97000128,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "a1c58b1513ebaf82",
+          "units": 7110494
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "a1c58b1513ebaf82",
+          "units": 6664400
+        }
+      },
+      {
+        "game_index": 128,
+        "physical_seed": 97000129,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "92196eb9ffeda1e9",
+          "units": 5138460
+        },
+        "reframe": {
+          "turn": 4,
+          "score": 4,
+          "digest": "bceff6758012133f",
+          "units": 5151047
+        }
+      },
+      {
+        "game_index": 129,
+        "physical_seed": 97000130,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "22838480ba9b0cd1",
+          "units": 196542
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "22838480ba9b0cd1",
+          "units": 195583
+        }
+      },
+      {
+        "game_index": 130,
+        "physical_seed": 97000131,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "56fadb3ba1a50723",
+          "units": 6077617
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "56fadb3ba1a50723",
+          "units": 5186728
+        }
+      },
+      {
+        "game_index": 131,
+        "physical_seed": 97000132,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "677305e3fe28b0f1",
+          "units": 2916806
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "ebf366dcd27ec799",
+          "units": 2346040
+        }
+      },
+      {
+        "game_index": 132,
+        "physical_seed": 97000133,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "742c4f7742f6952b",
+          "units": 3942397
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "742c4f7742f6952b",
+          "units": 3768506
+        }
+      },
+      {
+        "game_index": 133,
+        "physical_seed": 97000134,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "6852cd0879d6a78e",
+          "units": 128598
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "6852cd0879d6a78e",
+          "units": 118161
+        }
+      },
+      {
+        "game_index": 134,
+        "physical_seed": 97000135,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "9ab8aa1e20fa3948",
+          "units": 29014138
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "9ab8aa1e20fa3948",
+          "units": 26273488
+        }
+      },
+      {
+        "game_index": 135,
+        "physical_seed": 97000136,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "d62ee9c26fb534a2",
+          "units": 6945378
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "d62ee9c26fb534a2",
+          "units": 5794016
+        }
+      },
+      {
+        "game_index": 136,
+        "physical_seed": 97000137,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "7faf1ef6f5308df9",
+          "units": 4969443
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "7faf1ef6f5308df9",
+          "units": 4962824
+        }
+      },
+      {
+        "game_index": 137,
+        "physical_seed": 97000138,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "fe2c3660fd37faad",
+          "units": 2430968
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "fe2c3660fd37faad",
+          "units": 2142164
+        }
+      },
+      {
+        "game_index": 138,
+        "physical_seed": 97000139,
+        "base": {
+          "turn": 4,
+          "score": 4,
+          "digest": "0b7095908fbd829b",
+          "units": 2792167
+        },
+        "reframe": {
+          "turn": 4,
+          "score": 4,
+          "digest": "0b7095908fbd829b",
+          "units": 2731091
+        }
+      },
+      {
+        "game_index": 139,
+        "physical_seed": 97000140,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "f09e70b22848871c",
+          "units": 2029216
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "f09e70b22848871c",
+          "units": 1950324
+        }
+      },
+      {
+        "game_index": 140,
+        "physical_seed": 97000141,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "03af1fe06ba84df7",
+          "units": 21706030
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "03af1fe06ba84df7",
+          "units": 17353057
+        }
+      },
+      {
+        "game_index": 141,
+        "physical_seed": 97000142,
+        "base": {
+          "turn": 8,
+          "score": 8,
+          "digest": "f9830ece7c049096",
+          "units": 1604494
+        },
+        "reframe": {
+          "turn": 8,
+          "score": 8,
+          "digest": "f9830ece7c049096",
+          "units": 1458272
+        }
+      },
+      {
+        "game_index": 142,
+        "physical_seed": 97000143,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "910d52d91d1adc1b",
+          "units": 8124269
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "910d52d91d1adc1b",
+          "units": 7161901
+        }
+      },
+      {
+        "game_index": 143,
+        "physical_seed": 97000144,
+        "base": {
+          "turn": 7,
+          "score": 7,
+          "digest": "e3c2fb32a5f8e166",
+          "units": 5958122
+        },
+        "reframe": {
+          "turn": 7,
+          "score": 7,
+          "digest": "efb608758d21797b",
+          "units": 5516507
+        }
+      },
+      {
+        "game_index": 144,
+        "physical_seed": 97000145,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "72d480272c1ccee8",
+          "units": 11377678
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "72d480272c1ccee8",
+          "units": 10892632
+        }
+      },
+      {
+        "game_index": 145,
+        "physical_seed": 97000146,
+        "base": {
+          "turn": 4,
+          "score": 4,
+          "digest": "575a469d1c462ac1",
+          "units": 10023314
+        },
+        "reframe": {
+          "turn": 4,
+          "score": 4,
+          "digest": "575a469d1c462ac1",
+          "units": 9411552
+        }
+      },
+      {
+        "game_index": 146,
+        "physical_seed": 97000147,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "3461f6a75d9d14d8",
+          "units": 633858957
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "25779d1cd163cc16",
+          "units": 546253618
+        }
+      },
+      {
+        "game_index": 147,
+        "physical_seed": 97000148,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "f835542b755b4c23",
+          "units": 363869
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "f835542b755b4c23",
+          "units": 332289
+        }
+      },
+      {
+        "game_index": 148,
+        "physical_seed": 97000149,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "32dd6df8de345c5f",
+          "units": 17374991
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "32dd6df8de345c5f",
+          "units": 15355412
+        }
+      },
+      {
+        "game_index": 149,
+        "physical_seed": 97000150,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "ae5b97fa41412707",
+          "units": 1336967
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "ae5b97fa41412707",
+          "units": 1285268
+        }
+      },
+      {
+        "game_index": 150,
+        "physical_seed": 97000151,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "a9cd879a867a0653",
+          "units": 12255484
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "a9cd879a867a0653",
+          "units": 10028170
+        }
+      },
+      {
+        "game_index": 151,
+        "physical_seed": 97000152,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "61f1835e984e7243",
+          "units": 174514
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "61f1835e984e7243",
+          "units": 174174
+        }
+      },
+      {
+        "game_index": 152,
+        "physical_seed": 97000153,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "78cbb02c5461aaa2",
+          "units": 16760014
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "78cbb02c5461aaa2",
+          "units": 16299859
+        }
+      },
+      {
+        "game_index": 153,
+        "physical_seed": 97000154,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "17fd952e929ff9ac",
+          "units": 27056865
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "17fd952e929ff9ac",
+          "units": 16387844
+        }
+      },
+      {
+        "game_index": 154,
+        "physical_seed": 97000155,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "c69fb24a1765f695",
+          "units": 491547
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "c69fb24a1765f695",
+          "units": 452021
+        }
+      },
+      {
+        "game_index": 155,
+        "physical_seed": 97000156,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "1cf99510b46899be",
+          "units": 13457527
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "1cf99510b46899be",
+          "units": 11508227
+        }
+      },
+      {
+        "game_index": 156,
+        "physical_seed": 97000157,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "fb886c23ac5a0de7",
+          "units": 4524226
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "fb886c23ac5a0de7",
+          "units": 3588845
+        }
+      },
+      {
+        "game_index": 157,
+        "physical_seed": 97000158,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "002b85eb6871ba88",
+          "units": 82254277
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "002b85eb6871ba88",
+          "units": 73171804
+        }
+      },
+      {
+        "game_index": 158,
+        "physical_seed": 97000159,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "9e6c11bf143d8448",
+          "units": 35536810
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "9e6c11bf143d8448",
+          "units": 33058722
+        }
+      },
+      {
+        "game_index": 159,
+        "physical_seed": 97000160,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "177e73bc45da5851",
+          "units": 64071337
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "177e73bc45da5851",
+          "units": 61431664
+        }
+      },
+      {
+        "game_index": 160,
+        "physical_seed": 97000161,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "f15ea78a0f4b28f1",
+          "units": 500113
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "f15ea78a0f4b28f1",
+          "units": 455613
+        }
+      },
+      {
+        "game_index": 161,
+        "physical_seed": 97000162,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "78ed4b8ca7a83fb1",
+          "units": 413351
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "78ed4b8ca7a83fb1",
+          "units": 401652
+        }
+      },
+      {
+        "game_index": 162,
+        "physical_seed": 97000163,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "820b58a94a252f87",
+          "units": 949640
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "820b58a94a252f87",
+          "units": 909783
+        }
+      },
+      {
+        "game_index": 163,
+        "physical_seed": 97000164,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "5aea8cd474dac936",
+          "units": 21556365
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "5aea8cd474dac936",
+          "units": 19165359
+        }
+      },
+      {
+        "game_index": 164,
+        "physical_seed": 97000165,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "02553049d97a28fe",
+          "units": 3240590
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "02553049d97a28fe",
+          "units": 3106224
+        }
+      },
+      {
+        "game_index": 165,
+        "physical_seed": 97000166,
+        "base": {
+          "turn": 8,
+          "score": 8,
+          "digest": "d20b8be69b209359",
+          "units": 5575035
+        },
+        "reframe": {
+          "turn": 8,
+          "score": 8,
+          "digest": "d20b8be69b209359",
+          "units": 5324991
+        }
+      },
+      {
+        "game_index": 166,
+        "physical_seed": 97000167,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "5316650411b269a4",
+          "units": 1225761
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "5316650411b269a4",
+          "units": 1086089
+        }
+      },
+      {
+        "game_index": 167,
+        "physical_seed": 97000168,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "82ab9bacadd8c0ab",
+          "units": 9199488
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "82ab9bacadd8c0ab",
+          "units": 5344393
+        }
+      },
+      {
+        "game_index": 168,
+        "physical_seed": 97000169,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "c0875ff11ef3de87",
+          "units": 55018585
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "c0875ff11ef3de87",
+          "units": 43406075
+        }
+      },
+      {
+        "game_index": 169,
+        "physical_seed": 97000170,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "bb2d7947d52254dc",
+          "units": 37460615
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "bb2d7947d52254dc",
+          "units": 35725282
+        }
+      },
+      {
+        "game_index": 170,
+        "physical_seed": 97000171,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "f935edb51f9e5161",
+          "units": 128302044
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "f935edb51f9e5161",
+          "units": 103532129
+        }
+      },
+      {
+        "game_index": 171,
+        "physical_seed": 97000172,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "2611ce89e9f8b8be",
+          "units": 2613481
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "2611ce89e9f8b8be",
+          "units": 1718020
+        }
+      },
+      {
+        "game_index": 172,
+        "physical_seed": 97000173,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "b93246d0138c68bb",
+          "units": 12967858
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "b93246d0138c68bb",
+          "units": 11769400
+        }
+      },
+      {
+        "game_index": 173,
+        "physical_seed": 97000174,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "dd4e52e8ab14775e",
+          "units": 173173708
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "c59124017af9c1ca",
+          "units": 42251655
+        }
+      },
+      {
+        "game_index": 174,
+        "physical_seed": 97000175,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "ccf3b34687146154",
+          "units": 4008597
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "ccf3b34687146154",
+          "units": 3462939
+        }
+      },
+      {
+        "game_index": 175,
+        "physical_seed": 97000176,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "1923803e4ae61567",
+          "units": 77749186
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "1923803e4ae61567",
+          "units": 71300929
+        }
+      },
+      {
+        "game_index": 176,
+        "physical_seed": 97000177,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "56b0761f9c0d739b",
+          "units": 11857269
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "56b0761f9c0d739b",
+          "units": 10693972
+        }
+      },
+      {
+        "game_index": 177,
+        "physical_seed": 97000178,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "260a6ceaa6b55811",
+          "units": 6120216
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "260a6ceaa6b55811",
+          "units": 5232726
+        }
+      },
+      {
+        "game_index": 178,
+        "physical_seed": 97000179,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "821f62b19655194e",
+          "units": 1813214
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "821f62b19655194e",
+          "units": 1679626
+        }
+      },
+      {
+        "game_index": 179,
+        "physical_seed": 97000180,
+        "base": {
+          "turn": 7,
+          "score": 7,
+          "digest": "bfab11afbed1a6f3",
+          "units": 24242835
+        },
+        "reframe": {
+          "turn": 7,
+          "score": 7,
+          "digest": "f06a112bbebfa378",
+          "units": 19236283
+        }
+      },
+      {
+        "game_index": 180,
+        "physical_seed": 97000181,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "45c229525f5a0ae4",
+          "units": 446962
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "45c229525f5a0ae4",
+          "units": 428797
+        }
+      },
+      {
+        "game_index": 181,
+        "physical_seed": 97000182,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "a2a9043da610626a",
+          "units": 150196713
+        },
+        "reframe": {
+          "turn": 7,
+          "score": 7,
+          "digest": "e80a4334d37aa409",
+          "units": 116858701
+        }
+      },
+      {
+        "game_index": 182,
+        "physical_seed": 97000183,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "9af33bba1ee857d4",
+          "units": 5979984
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "9af33bba1ee857d4",
+          "units": 5756467
+        }
+      },
+      {
+        "game_index": 183,
+        "physical_seed": 97000184,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "acfa6663d6983c1a",
+          "units": 581915
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "acfa6663d6983c1a",
+          "units": 530493
+        }
+      },
+      {
+        "game_index": 184,
+        "physical_seed": 97000185,
+        "base": {
+          "turn": -1,
+          "score": 9,
+          "digest": "1e6c5e788d73b65f",
+          "units": 2441882
+        },
+        "reframe": {
+          "turn": -1,
+          "score": 9,
+          "digest": "1e6c5e788d73b65f",
+          "units": 2333998
+        }
+      },
+      {
+        "game_index": 185,
+        "physical_seed": 97000186,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "ae1f55d3cf4e1a89",
+          "units": 408762
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "ae1f55d3cf4e1a89",
+          "units": 397880
+        }
+      },
+      {
+        "game_index": 186,
+        "physical_seed": 97000187,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "9d96b8e23d8cff0b",
+          "units": 4008191
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "9d96b8e23d8cff0b",
+          "units": 3158003
+        }
+      },
+      {
+        "game_index": 187,
+        "physical_seed": 97000188,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "b277d7c67abeffc4",
+          "units": 845955
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "b277d7c67abeffc4",
+          "units": 740732
+        }
+      },
+      {
+        "game_index": 188,
+        "physical_seed": 97000189,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "0b3b0c397a3103b9",
+          "units": 4504052
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "0b3b0c397a3103b9",
+          "units": 4107941
+        }
+      },
+      {
+        "game_index": 189,
+        "physical_seed": 97000190,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "7ca70422cf030e31",
+          "units": 124923327
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "7ca70422cf030e31",
+          "units": 114247819
+        }
+      },
+      {
+        "game_index": 190,
+        "physical_seed": 97000191,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "cb3a34c417ab7376",
+          "units": 18667693
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "cb3a34c417ab7376",
+          "units": 18612350
+        }
+      },
+      {
+        "game_index": 191,
+        "physical_seed": 97000192,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "9e08eae1aa9e603e",
+          "units": 44929091
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "9e08eae1aa9e603e",
+          "units": 36949929
+        }
+      },
+      {
+        "game_index": 192,
+        "physical_seed": 97000193,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "3183183dcf16d218",
+          "units": 68972829
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "3183183dcf16d218",
+          "units": 59214350
+        }
+      },
+      {
+        "game_index": 193,
+        "physical_seed": 97000194,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "15b47f7b91464686",
+          "units": 1027530
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "15b47f7b91464686",
+          "units": 878344
+        }
+      },
+      {
+        "game_index": 194,
+        "physical_seed": 97000195,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "cbbef5c9e2b17628",
+          "units": 48840810
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "cbbef5c9e2b17628",
+          "units": 43330386
+        }
+      },
+      {
+        "game_index": 195,
+        "physical_seed": 97000196,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "13dec9126f85b047",
+          "units": 221060967
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "13dec9126f85b047",
+          "units": 217829523
+        }
+      },
+      {
+        "game_index": 196,
+        "physical_seed": 97000197,
+        "base": {
+          "turn": 7,
+          "score": 7,
+          "digest": "d96d5d3b25d63bf0",
+          "units": 7441223
+        },
+        "reframe": {
+          "turn": 7,
+          "score": 7,
+          "digest": "d96d5d3b25d63bf0",
+          "units": 7434850
+        }
+      },
+      {
+        "game_index": 197,
+        "physical_seed": 97000198,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "23581462607afcf5",
+          "units": 4083518
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "23581462607afcf5",
+          "units": 3706786
+        }
+      },
+      {
+        "game_index": 198,
+        "physical_seed": 97000199,
+        "base": {
+          "turn": 5,
+          "score": 5,
+          "digest": "7cd070276c664e93",
+          "units": 1293249
+        },
+        "reframe": {
+          "turn": 5,
+          "score": 5,
+          "digest": "7cd070276c664e93",
+          "units": 1191919
+        }
+      },
+      {
+        "game_index": 199,
+        "physical_seed": 97000200,
+        "base": {
+          "turn": 6,
+          "score": 6,
+          "digest": "3264da8d0f0e65f1",
+          "units": 2183493
+        },
+        "reframe": {
+          "turn": 6,
+          "score": 6,
+          "digest": "3264da8d0f0e65f1",
+          "units": 1728189
+        }
+      }
+    ],
+    "diagnostic": {
+      "cost_mechanics": [
+        {
+          "card": "Manamorphose",
+          "param": "ritual_floating_mana",
+          "mechanic": "ritual float"
+        }
+      ],
+      "avg_base": 5.48,
+      "avg_reframe": 5.475,
+      "delta": -0.005,
+      "games": 200,
+      "seed": 97000001,
+      "play_settings": "[play] costdiag_base depth=5 budget=20ms source=default provider=Cantrips",
+      "verdict": "COST_NEUTRAL",
+      "detail": "reframe neither helps nor hurts within noise -- cost interactions are already handled by the base aggregate's generic credits.",
+      "measurement_scope": "BASELINE_REPORT_ONLY; all Cantrips pruning OFF; historical Ring fixture failures preserved; two-mana fixture is not a native-goldfish quality counterexample",
+      "current_source": "5bc27e0e274e851e462b6bb41055abadc60d021b"
+    },
+    "pins": {
+      "logs/analyze/Cantrips/cost_diag/wins/costdiag_base.wins": "662c43cdb1cc4d78ccaee3347bb5fbdcdc238accd687900fb6b3d82919fd58c8",
+      "logs/analyze/Cantrips/cost_diag/wins/costdiag_base.units": "c0335229a9bd16b05bc440b3b971ebb9dc4073a1ab5f4dbed0dc6f95930dd65d",
+      "logs/analyze/Cantrips/cost_diag/wins/costdiag_reframe.wins": "cd6700cddd90deadb62e436f23aaeed1ff2daec6955e5655701313c6f37185aa",
+      "logs/analyze/Cantrips/cost_diag/wins/costdiag_reframe.units": "1f5932b188d7376f45e69d4de95e7698a9550df399c7151fd499a822e5f0a578",
+      "STAGED.json": "6c4488b57fd56ba5bfe5f2550e77f1a31daeb2d66dd5f7d090e3c1653176864a",
+      "cost.rc": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "cost.result.json": "27ad19582024db8a1174a90266c19bb9ea5923d34585f6058f57e58671ae82f5",
+      "cost.stdout": "27ad19582024db8a1174a90266c19bb9ea5923d34585f6058f57e58671ae82f5",
+      "cost.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "logs/analyze/Cantrips/cost_diag/manifest.json": "e17258ee5e99c7ba9b95093acf6141d1642d5228fe1d052831d94d2a7a83669c",
+      "logs/analyze/Cantrips/cost_diag/batch.out": "ba214e0eebfff67291b28d861d002023320fc93cd4ce137f28ba737c4691f53a",
+      "logs/analyze/Cantrips/cost_diag/batch.err": "1ef1a90300958d292c49f9819ea672f98a031851ff975b1f3ef48a31fb9369d8"
+    },
+    "scope": "Immutable old baseline, all four Cantrips prunes OFF. Same-batch PLAY cost reframe comparison only; not final candidate/profile/adoption or Hinata cost gate."
+  },
+  "baseline-cost.normal-process-exit.json": {
+    "normal_exit_code": 0
+  }
+}

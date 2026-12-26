@@ -1,0 +1,80 @@
+[doctest] doctest version is "2.4.11"
+[doctest] run with "--help" for options
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_accomplished_alchemist.cpp:3621:
+TEST CASE:  Cast order, PROPOSED: {Wild Growth, Living Wish} on two Forests -- realised only with the Aura before the Wish
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_accomplished_alchemist.cpp:3674: MESSAGE: realised in worlds: off=2 on=2 on(domain off)=0 af=2
+
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_accomplished_alchemist.cpp:3744:
+TEST CASE:  Cast order, PROPOSED: an Alchemist turn's two-card bootstrap (Nourish, then the Wish off the Alchemist) survives every arm
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_accomplished_alchemist.cpp:3785: MESSAGE: both cast, worlds: generic wish-first-in-hand=2 generic nourish-first=2 proposed(af+wl)=2 wish_after_life=2 life_first=2
+
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_accomplished_alchemist.cpp:4046:
+TEST CASE:  Cast order, WISH_LATE: {Living Wish, Galvanic Alchemist} off an Alchemist turn -- the mechanism probe
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_accomplished_alchemist.cpp:4090: MESSAGE: forests=2 both cast, worlds: generic=2 walwl=2 wlate=2
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_accomplished_alchemist.cpp:4090: MESSAGE: forests=1 both cast, worlds: generic=2 walwl=2 wlate=2
+
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_accomplished_alchemist.cpp:4350:
+TEST CASE:  Weather flex: the USER's line realised as ONE cast list -- spell, Weather, the Alchemist's six blue for Crab Umbra, then the loop kills (both worlds)
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_accomplished_alchemist.cpp:4384: MESSAGE: plans 7/7 worlds won: gw=0 gwf=2
+
+[keeptable] building deck.keepmodel.exhaustive.profile.json-89445bf788be2df1.keeptable from /tmp/mtg_keep_table_test/loader/deck.keepmodel.exhaustive.profile.json ...
+[keeptable] built 3000 compositions (0.73843 MB) in 0.0129976 s
+[keeptable] WARNING: keep_table_alias "Jorn, God of Winter" -> "Not A Card" is INERT: the table has no bucket for "Not A Card" either.
+[profile] WARNING: mulligan.keep_table_alias entry "Jorn, God of Winter" -> "Kaldring, the Rimestaff" has no "why" -- IGNORED.
+[pay-refine-notrade] COUNTEREXAMPLE turn=4 bill={1}{G} life=20->19 energy=0->0 taps=Brushland#1:C life_only=1 life_guard=0
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_mana_oracle.cpp:1909:
+TEST CASE:  pay refine: the release bound never releases fewer Gates than the eager enumeration, in any battlefield order (Maze's End F5R)
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_mana_oracle.cpp:1934: MESSAGE: rotation 0: paid true bound release 0, eager release 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_mana_oracle.cpp:1934: MESSAGE: rotation 1: paid true bound release 0, eager release 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_mana_oracle.cpp:1934: MESSAGE: rotation 2: paid true bound release 0, eager release 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_mana_oracle.cpp:1934: MESSAGE: rotation 3: paid true bound release 0, eager release 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_mana_oracle.cpp:1934: MESSAGE: rotation 4: paid true bound release 0, eager release 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_mana_oracle.cpp:1934: MESSAGE: rotation 5: paid true bound release 0, eager release 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_mana_oracle.cpp:1934: MESSAGE: rotation 6: paid true bound release 0, eager release 0
+
+[provider-required] RED-FLAG decks/Test/Test.cod provider=Generic: Trench Gorger [etb_exile_library_lands_set_base_pt] -- no deck policy, the engine default runs
+[provider-required] RED FLAG: deck decks/Test/Test.cod holds a card whose decision EXPECTS a deck-specific provider policy, and its provider 'Generic' has none, so the ENGINE DEFAULT runs:
+  * Trench Gorger [etb_exile_library_lands_set_base_pt]: "search your library for any number of land cards, exile them" -- WHICH lands to exile. Running: the engine's searched menu: every count, but for 3+ kept lands WHICH lands is one round-robin prefix per count, capped at 62 entries (the full keep-subset product is combinatorially huge). Implement: DecisionProvider::RestrictExileLibraryLandsMenu, then ImplementsRequiredHeuristic(ExileLibraryLands).
+  USER 2026-11-20: "The default should be searched ... The expectation is that we will override it and so this should be a red flag." Draft a provider policy for the USER -- see docs/design/provider-heuristic-required.md.
+[provider-required] RED-FLAG contender provider=Generic: Acclaimed Contender [etb_dig_count] -- no deck policy, the engine default runs
+[provider-required] RED FLAG: deck contender holds a card whose decision EXPECTS a deck-specific provider policy, and its provider 'Generic' has none, so the ENGINE DEFAULT runs:
+  * Acclaimed Contender [etb_dig_count]: "look at the top N, you may put a <subtype> card into your hand" -- WHICH match to take. Running: the searched ETB-dig axis over EVERY legal match (it was the 3 front matches in LIBRARY order); beyond the horizon the playout still takes the first match in library order. Implement: DecisionProvider::EtbDigCandidates (rank / restrict the matches; EtbDigSearchWidth to cap the axis), then ImplementsRequiredHeuristic(EtbDigPick).
+  USER 2026-11-20: "The default should be searched ... The expectation is that we will override it and so this should be a red flag." Draft a provider policy for the USER -- see docs/design/provider-heuristic-required.md.
+[provider-required] RED-FLAG (unnamed) provider=Generic: Trench Gorger [etb_exile_library_lands_set_base_pt] -- no deck policy, the engine default runs
+[provider-required] RED FLAG: deck (unnamed) holds a card whose decision EXPECTS a deck-specific provider policy, and its provider 'Generic' has none, so the ENGINE DEFAULT runs:
+  * Trench Gorger [etb_exile_library_lands_set_base_pt]: "search your library for any number of land cards, exile them" -- WHICH lands to exile. Running: the engine's searched menu: every count, but for 3+ kept lands WHICH lands is one round-robin prefix per count, capped at 62 entries (the full keep-subset product is combinatorially huge). Implement: DecisionProvider::RestrictExileLibraryLandsMenu, then ImplementsRequiredHeuristic(ExileLibraryLands).
+  USER 2026-11-20: "The default should be searched ... The expectation is that we will override it and so this should be a red flag." Draft a provider policy for the USER -- see docs/design/provider-heuristic-required.md.
+[subtype-registry] 'Creature' was first seen AFTER freeze and resolves to kNone. Add it to SubtypeRegistry::RuntimeLiterals().
+===============================================================================
+[doctest] test cases:     987 |     987 passed | 0 failed | 0 skipped
+[doctest] assertions: 3404963 | 3404963 passed | 0 failed |
+[doctest] Status: SUCCESS!
+[inwin-cache] win_hits=0 nowin_hits=0 win_stores=0 nowin_stores=16 widened=0 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=4 stores=17 full_refusals=0 leafless_reads=0
+[rollout-game-cache] lookups=409 hits=316 win_hits=20 stores=335 full_refusals=0
+[enum-memo] hits=22 misses=187 clears=0
+[solve-memo] hits=3930 misses=6535 clears=0 bind_refusals=3
+[m2-search-memo] hits=502 misses=1525 clears=0
+[leaf-eval] published=1191 ties=4 flips=0 life-equal-ties=4
+[pb-lazy-cands] lazy_lists=58 clones_not_materialised=285 materialised_on_demand=53 | verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] bp-cache lazy_lists=45 entries_not_materialised=193 m2-memo lazy_lists=0 | bp verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] tutor fans at source=131 clones_not_materialised=243 materialised_mid_axes=2
+
+=== PAY-ROLLBACK: tried=7 fired=0   REAL play: tried=0 fired=0 ===

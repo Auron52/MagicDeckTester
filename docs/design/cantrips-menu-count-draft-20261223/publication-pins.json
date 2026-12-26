@@ -1,0 +1,11 @@
+{
+  "status": "UNAPPLIED_DRAFTS_ONLY_RUNTIME_UNRUN",
+  "utc": "2026-12-23T02:59:09.359433+00:00",
+  "files": {
+    "menu-count.UNAPPLIED.patch": "0e9512b24f1559377134295a27ebf0caffcb817ae847348c0935af04e9b9b6ed",
+    "author.py": "2c5d6657c1b37980a51690860df3b00bbd79f72b5c614f4fbffcd57d13acdac4",
+    "README.md": "ba8c0845501a9390565b904bf3d362d373001a43778f179fe0ca8638dd4de910",
+    "menu-count.draft-receipt.json": "b5a8f3d680bf12b5e13470656143456efaaec23e5419f486406a22a916d82f42",
+    "ROOT-REVIEW.json": "0c4db7543a12ea951d087a49141c845af8d51acebc684fd832995a6b808244a9"
+  }
+}

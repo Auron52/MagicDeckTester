@@ -1,0 +1,114 @@
+{
+  "checked_utc": "2026-12-23T08:16:35.311337+00:00",
+  "status": "STATIC_APPLY_CHECK_PASS",
+  "checks": [
+    {
+      "argv": [
+        "git",
+        "apply",
+        "--check",
+        "--verbose",
+        "/workspaces/MagicDeckTester/docs/design/cantrips-main-singleton-draft-20261223/main-singleton.AUTHORED.patch"
+      ],
+      "returncode": 0,
+      "stdout": "",
+      "stderr": "Checking patch src/ai/AIEngine.h...\nChecking patch src/ai/AIEngine.cpp...\n"
+    },
+    {
+      "argv": [
+        "git",
+        "apply",
+        "--check",
+        "--verbose",
+        "/workspaces/MagicDeckTester/docs/design/cantrips-main-singleton-draft-20261223/main-singleton-tests.AUTHORED.patch"
+      ],
+      "returncode": 0,
+      "stdout": "",
+      "stderr": "Checking patch test/unit/mtg_test_seam.h...\nChecking patch test/unit/test_cantrips.cpp...\n"
+    },
+    {
+      "argv": [
+        "git",
+        "apply",
+        "--check",
+        "--verbose",
+        "/workspaces/MagicDeckTester/docs/design/cantrips-main-singleton-draft-20261223/main-singleton.AUTHORED.patch",
+        "/workspaces/MagicDeckTester/docs/design/cantrips-main-singleton-draft-20261223/main-singleton-tests.AUTHORED.patch"
+      ],
+      "returncode": 0,
+      "stdout": "",
+      "stderr": "Checking patch src/ai/AIEngine.h...\nChecking patch src/ai/AIEngine.cpp...\nChecking patch test/unit/mtg_test_seam.h...\nChecking patch test/unit/test_cantrips.cpp...\n"
+    },
+    {
+      "argv": [
+        "git",
+        "apply",
+        "--numstat",
+        "/workspaces/MagicDeckTester/docs/design/cantrips-main-singleton-draft-20261223/main-singleton.AUTHORED.patch",
+        "/workspaces/MagicDeckTester/docs/design/cantrips-main-singleton-draft-20261223/main-singleton-tests.AUTHORED.patch"
+      ],
+      "returncode": 0,
+      "stdout": "3\t0\tsrc/ai/AIEngine.h\n39\t0\tsrc/ai/AIEngine.cpp\n2\t0\ttest/unit/mtg_test_seam.h\n160\t0\ttest/unit/test_cantrips.cpp\n",
+      "stderr": ""
+    }
+  ],
+  "identity": {
+    "argv": [
+      "git",
+      "rev-parse",
+      "HEAD",
+      "HEAD:src",
+      "HEAD:test"
+    ],
+    "returncode": 0,
+    "stdout": "f5183f74983a81e2ff32055c3d01a58f51d043fe\nb4549e20006f32cae7b3761d8cab79f10a596aa9\n26fbc49ab9331b418c210d96baacf512ccf4b318\n",
+    "stderr": ""
+  },
+  "text_checks": {
+    "source_hash_bound": true,
+    "test_hash_bound": true,
+    "full_actual_menu_explicit": true,
+    "only_exact_singleton": true,
+    "empty_stack_excluded": true,
+    "existing_restart_reused": true,
+    "preforecast_insertion": true,
+    "no_diagnostic_world_gate": true,
+    "no_new_env_flag": true,
+    "no_core_or_solver_patch": true,
+    "catch_unchanged": true,
+    "six_proposed_cases": true,
+    "base_bytes_unchanged": true,
+    "base_identity_unchanged": true
+  },
+  "before_sha256": {
+    "src/ai/AIEngine.h": "1bbf773fd9227c41726cd47fd5c9d46273157c7bf60f8fd8259c3ebe24459e4b",
+    "src/ai/AIEngine.cpp": "96a9a09c7df5b8e87b4333df222cc156a313a82d769c011214d43c97ee21659b",
+    "test/unit/mtg_test_seam.h": "0697bc2888cc8b2ff04be42b21c96231020d3a9d7ace25beceba04c55886770f",
+    "test/unit/test_cantrips.cpp": "e8c8d2066c0f9581f17e554042038508c41c6120e870f7ccbaa9e5f4ad3bf999"
+  },
+  "after_sha256": {
+    "src/ai/AIEngine.h": "1bbf773fd9227c41726cd47fd5c9d46273157c7bf60f8fd8259c3ebe24459e4b",
+    "src/ai/AIEngine.cpp": "96a9a09c7df5b8e87b4333df222cc156a313a82d769c011214d43c97ee21659b",
+    "test/unit/mtg_test_seam.h": "0697bc2888cc8b2ff04be42b21c96231020d3a9d7ace25beceba04c55886770f",
+    "test/unit/test_cantrips.cpp": "e8c8d2066c0f9581f17e554042038508c41c6120e870f7ccbaa9e5f4ad3bf999"
+  },
+  "source_patch_sha256": "0c0705b5b88af85dbd7ddbc581098a92ec2c522ce03ceffbef81c6b3b811113a",
+  "test_patch_sha256": "fa11fe990ef2b63fb42a6251640ce306b713954416563c36a2c492c5a7ceb84e",
+  "build": "UNRUN",
+  "unit_tests": "UNRUN",
+  "runtime": "UNRUN",
+  "AST_or_compile_check": "UNRUN",
+  "quality_saving_adoption_claim": false,
+  "timer": {
+    "cell": "32",
+    "verified_running": true,
+    "armed_utc": "2026-12-23T08:07:22Z",
+    "next_utc": "2026-12-23T08:32:22Z",
+    "interval_minutes": 25,
+    "durability": "active-turn only; no ended-conversation/host-failure guarantee",
+    "retired_utc": "2026-12-23T08:16:59.706335+00:00",
+    "retirement_actual_result": "functions.wait cell32 terminate returned Script terminated"
+  },
+  "goal": "01a2a0cb-c924-77a1-9500-9f458420ccc2",
+  "narrow_delivery": "COMPLETE contingent unapplied draft; ROOT convergence/adoption work remains active"
+}

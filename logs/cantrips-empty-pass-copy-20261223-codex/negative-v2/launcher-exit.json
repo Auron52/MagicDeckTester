@@ -1,0 +1,8 @@
+{
+  "utc": "2026-12-23T06:06:05.096010+00:00",
+  "exit_code": 1,
+  "pid": 358273,
+  "session_id": 53743,
+  "stage_sha256": "28976f4961031d1a6b1211a8643ac504e3ff699122b1ed95b6a3b5e3216ddf3d",
+  "provenance": "Actual tools.write_stdin process return; not inferred from markers."
+}

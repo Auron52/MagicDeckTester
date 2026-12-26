@@ -17,7 +17,7 @@
 // decision, and an empty prefix never silently supplies a default pass.
 struct UpkeepResponseChoice
 {
-    enum class Kind { Pass, Spell, Activation, Mana, MiracleAccept, MiracleDecline, LandSearch, TutorResolve, AttackTrigger, Firebreath };
+    enum class Kind { Pass, Spell, Activation, Mana, MiracleAccept, MiracleDecline, LandSearch, TutorResolve, AttackTrigger, Firebreath, RingResolve, SpellResolve, Count };
     Kind kind = Kind::Pass;
     int menu_rank = -1; // exact ordinal in the deterministic current menu
     Action action;
@@ -42,6 +42,32 @@ inline std::vector<UpkeepResponseChoice> RankedUpkeepResponses(std::vector<Upkee
 {
     for (std::size_t i = 0; i != choices.size(); ++i) { choices[i].menu_rank = static_cast<int>(i); }
     return choices;
+}
+
+// Preview just the draw instruction, including caps/replacements, before an
+// atomic spell/loot resolution chooses its put-back/discard. Preserve all live
+// chooser cursors and observers: this copy must not consume a real draw offer.
+inline GameState PreviewOwnedDraw(const GameState& state, int controller, int count)
+{
+    GameState preview=state;
+    RevealLogPause quiet;
+    std::vector<int> remaining;
+    if (g_scripted_dredge)
+    {
+        const auto& script=*g_scripted_dredge;
+        remaining.assign(script.pins.begin()+std::min(script.cursor,script.pins.size()),script.pins.end());
+    }
+    struct Observers
+    {
+        ActualDrawObserver* draw=g_actual_draw_observer;
+        std::vector<int>* dredge=g_dredge_boundary_first_offer;
+        Observers() { g_actual_draw_observer=nullptr; g_dredge_boundary_first_offer=nullptr; }
+        ~Observers() { g_actual_draw_observer=draw; g_dredge_boundary_first_offer=dredge; }
+    } observers;
+    ScriptedDredge script(remaining);
+    const auto draws=DrawIntoHandDetailed(preview,controller,count,HandEntryReason::Draw);
+    preview.players[controller].cards_drawn_this_turn+=draws.drawn;
+    return preview;
 }
 
 // first_only: only menu[0] is wanted (a rank-0 choice being validated, or the playout's provider default when it
@@ -109,7 +135,123 @@ inline std::vector<UpkeepResponseChoice> CollectUpkeepResponses(const GameState&
             out.push_back(std::move(choice));
         }
     }
-    else if (searches.empty()) { out.push_back(Choice{}); }
+    else if (searches.empty())
+    {
+        const StackEntry* top = state.stack.empty() ? nullptr : &state.stack.back();
+        const bool ring = top && top->type == StackEntry::EntryType::Triggered
+            && (top->trigger_kind == StackEntry::TriggerKind::RingTemptation
+                || top->trigger_kind == StackEntry::TriggerKind::RingScry
+                || top->trigger_kind == StackEntry::TriggerKind::RingAttackLoot);
+        const auto* draw_def = top && top->type == StackEntry::EntryType::Spell
+            ? CardDatabase::Instance().LookupCached(top->source) : nullptr;
+        const bool draw_choice = state.stack_rules_observable && draw_def
+            && (draw_def->params.cast_scry > 0 || draw_def->params.cast_reorder > 0
+                || draw_def->params.put_back_from_hand > 0 || draw_def->params.dig_take > 0);
+        // Each receipt gets a new full-width decision after responses. A spell
+        // resolves atomically: preview only the cards its own draw reveals for
+        // Brainstorm's put-back, without applying triggers or consuming a draw.
+        if (draw_choice && !g_play_top_chooser && !g_play_dig_chooser)
+        {
+            const auto& pp = draw_def->params;
+            int width = 1;
+            if (pp.put_back_from_hand > 0)
+            {
+                const auto preview=PreviewOwnedDraw(state,top->controller_index,SpellDrawCount(state,pp));
+                // The owned host consumes the SAME provider prune as the legacy
+                // axis. A receipt still gets its own whole-plan searched trial;
+                // only a provider-declared singleton has one resolution pin.
+                width = top->controller_index == state.active_player_index
+                    && !HumanPlayActive() && !DecisionUnpruned()
+                    && ResolveProvider(preview).PutBackSingleCandidate(preview) ? 1
+                    : PutBackCandidateCount(preview,preview.players[top->controller_index].hand,pp.put_back_from_hand);
+            }
+            else if (pp.dig_take > 0)
+            { width = LookTakeCandidateCount(state,top->controller_index,pp); }
+            else
+            {
+                int who = top->controller_index;
+                if (pp.cast_reorder_target_player)
+                {
+                    who = top->player_target ? 1-who : who;
+                    for (const auto& target : top->targets)
+                    { if (target.type == Target::Type::Player) { who=target.player_index; break; } }
+                }
+                const auto& lib = state.players[who].library;
+                const bool scry = pp.cast_scry > 0;
+                const int look = std::min(scry ? pp.cast_scry : pp.cast_reorder,static_cast<int>(lib.size()));
+                const int saved_draw = g_reorder_draw_after;
+                const bool saved_owner = g_look_target_opponent;
+                g_reorder_draw_after = pp.draw;
+                g_look_target_opponent = who != state.active_player_index;
+                if (look > 0) { width = static_cast<int>(TopDispositionCandidates(state,
+                    std::vector<Card>(lib.begin(),lib.begin()+look),scry ? LookKind::Scry : LookKind::Reorder,-1).size()); }
+                g_reorder_draw_after = saved_draw; g_look_target_opponent = saved_owner;
+            }
+            for (int pin=0;pin<std::max(1,width);++pin)
+            { Choice c; c.kind=Choice::Kind::SpellResolve; c.search_pin=pin;
+              c.card_number=top->source.m_number; out.push_back(std::move(c)); }
+        }
+        else
+        // A resolution choice is offered on the LIVE post-response board. The
+        // human's pass opens the existing bearer/scry chooser at resolution.
+        if (ring && !g_play_sacrifice_chooser && !g_play_top_chooser && !g_play_discard_chooser)
+        {
+            if (top->trigger_kind == StackEntry::TriggerKind::RingAttackLoot)
+            {
+                const auto preview=PreviewOwnedDraw(state,top->controller_index,1);
+                for (const auto& card : preview.players[top->controller_index].hand)
+                { if (!card.m_is_staged) { Choice c; c.kind=Choice::Kind::RingResolve;
+                  c.card_number=card.m_number; out.push_back(std::move(c)); } }
+                if (out.empty()) { Choice c; c.kind=Choice::Kind::RingResolve; out.push_back(std::move(c)); }
+            }
+            else if (top->trigger_kind == StackEntry::TriggerKind::RingScry)
+            {
+                const ScopedLookOwner owner_scope(top->controller_index != state.active_player_index);
+                const auto& lib = state.players[top->controller_index].library;
+                const int look = std::min(top->chosen_x.value_or(3),static_cast<int>(lib.size()));
+                const int width = look == 0 ? 1 : static_cast<int>(TopDispositionCandidates(state,
+                    std::vector<Card>(lib.begin(),lib.begin()+look),LookKind::Scry,-1).size());
+                for (int pin=0;pin<width;++pin)
+                { Choice c; c.kind=Choice::Kind::RingResolve; c.search_pin=pin; out.push_back(std::move(c)); }
+            }
+            else
+            {
+                const auto legal = RingBearerCandidates(state,top->controller_index);
+                if (legal.empty()) { Choice c; c.kind=Choice::Kind::RingResolve; out.push_back(std::move(c)); }
+                // IDENTITY FOLD (MTG_RING_BEARER_TWIN_FOLD, DEFAULT ON; =0 offers every candidate). Two candidates that
+                // are the same card apart from its number and are field-identical on the battlefield
+                // (LegendCopiesInterchangeable: tapped, age, counters, damage, attachments, pumps, riders...) reach
+                // the same board up to which copy carries the Ring, so every line from one is a line from the other.
+                // Only the first of each such class is offered. Talrand's Drake tokens made this menu ~6% of a
+                // Cantrips main-preparation walk's children. Fails closed on any difference (the current bearer
+                // included).
+                static const bool s_bearer_twin_fold = EnvOn("MTG_RING_BEARER_TWIN_FOLD", true);
+                std::vector<int> offered;
+                for (int index : legal)
+                {
+                    const auto& chosen = state.battlefield[index];
+                    if (s_bearer_twin_fold)
+                    {
+                        const bool twin = std::any_of(offered.begin(), offered.end(), [&](int rep)
+                        {
+                            Card same = state.battlefield[rep].card; same.m_number = chosen.card.m_number;
+                            return same == chosen.card && LegendCopiesInterchangeable(state, {rep, index});
+                        });
+                        if (twin) { continue; }
+                        offered.push_back(index);
+                    }
+                    bool legend = false;
+                    for (const Permanent& other : state.battlefield)
+                    { if (other.controller_index == top->controller_index && other.card.m_number != chosen.card.m_number
+                          && other.card.m_name == chosen.card.m_name && PermanentIsLegendary(other)) { legend=true; break; } }
+                    for (int keep=1;keep<=(legend ? 2 : 1);++keep)
+                    { Choice c; c.kind=Choice::Kind::RingResolve; c.card_number=chosen.card.m_number;
+                      c.entry_pin=keep; out.push_back(std::move(c)); }
+                }
+            }
+        }
+        else { out.push_back(Choice{}); }
+    }
     else
     {
         for (const auto& search : searches)
@@ -120,8 +262,18 @@ inline std::vector<UpkeepResponseChoice> CollectUpkeepResponses(const GameState&
         }
     }
     if (first_only && !out.empty()) { out.resize(1); return RankedUpkeepResponses(std::move(out)); }
+    const bool spell_restrict = !HumanPlayActive() && !DecisionUnpruned();
+    // MTG_PRIORITY_CAST_ANY_GATE (DEFAULT ON; =0 always collects): a provider that rejects every instant cast on this
+    // board (OffersAnyPriorityInstantCast false) would discard each collected one below, so the collection is skipped.
+    // Identity: the same menu. Cantrips (MTG_CANTRIPS_PREP_CAST_PRUNE) collected and discarded them at every node of
+    // every main-preparation walk and at every script replay's validation.
+    static const bool s_any_gate = EnvOn("MTG_PRIORITY_CAST_ANY_GATE", true);
+    const bool collect_spells = !spell_restrict || !s_any_gate || ResolveProvider(state).OffersAnyPriorityInstantCast(state);
+    if (collect_spells)
     for (const Action& action : GameEngine::UpkeepSpellOptions(state))
     {
+        // The provider's RESTRICTION (DecisionProvider::OffersPriorityInstantCast). Default true.
+        if (spell_restrict && !ResolveProvider(state).OffersPriorityInstantCast(state, action)) { continue; }
         Choice choice; choice.kind = Choice::Kind::Spell; choice.action = action;
         out.push_back(std::move(choice));
     }
@@ -155,6 +307,11 @@ inline std::vector<UpkeepResponseChoice> CollectUpkeepResponses(const GameState&
         // Numerical supply belongs to the payer. Native free land taps bank
         // automatically at the selected untap/destruction window, never as
         // source/colour permutations. Unsupported effects keep their old menu.
+        // Numerical allocation in the general cast/Ring host is payer-owned.
+        // Explicit human manual taps keep the established menu. Triad's existing
+        // separate bank/untap timing model retains its own ownership checks.
+        if (state.stack_rules_observable && !state.triad_rules_observable
+            && control == UpkeepResponseScript::Control::PaymentOwned) { continue; }
         HumanPreTapOffer offer;
         bool offer_set = false;
         if (control == UpkeepResponseScript::Control::PaymentOwned
@@ -213,6 +370,7 @@ inline UpkeepResponseResult ApplyUpkeepResponseStep(GameState& state, GameEngine
     bool ok = false;
     switch (choice.kind)
     {
+        case Kind::Count: return UpkeepResponseResult::Invalid; // cardinality sentinel is never a response
         case Kind::AttackTrigger:
             if (choice.waiting_trigger_index < 0
                 || static_cast<std::size_t>(choice.waiting_trigger_index) >= state.waiting_declared_attack_triggers.size()
@@ -222,6 +380,37 @@ inline UpkeepResponseResult ApplyUpkeepResponseStep(GameState& state, GameEngine
             state.waiting_declared_attack_triggers.erase(state.waiting_declared_attack_triggers.begin()
                 + choice.waiting_trigger_index);
             ok = true; break;
+        case Kind::SpellResolve:
+        {
+            if (state.stack.empty() || state.stack.back().type != StackEntry::EntryType::Spell)
+            { return UpkeepResponseResult::Invalid; }
+            auto& top = state.stack.back();
+            const auto* def = CardDatabase::Instance().LookupCached(top.source);
+            if (!def) { return UpkeepResponseResult::Invalid; }
+            if (def->params.cast_scry > 0) { top.scry_pin=static_cast<std::int8_t>(choice.search_pin); }
+            if (def->params.cast_reorder > 0) { top.ponder_keep.reset(); }
+            const ScriptedPutBack pb(def->params.put_back_from_hand > 0 ? choice.search_pin : -1);
+            const ScriptedReorder reorder(def->params.cast_reorder > 0 ? choice.search_pin : -1);
+            const ScriptedLookTake take(def->params.dig_take > 0 ? choice.search_pin : -1);
+            ok = game.PassUpkeepPriority(state);
+            break;
+        }
+        case Kind::RingResolve:
+        {
+            if (state.stack.empty()) { return UpkeepResponseResult::Invalid; }
+            auto& top = state.stack.back();
+            if (top.trigger_kind != StackEntry::TriggerKind::RingTemptation
+                && top.trigger_kind != StackEntry::TriggerKind::RingScry
+                && top.trigger_kind != StackEntry::TriggerKind::RingAttackLoot) { return UpkeepResponseResult::Invalid; }
+            top.tutor_target = top.trigger_kind == StackEntry::TriggerKind::RingAttackLoot
+                ? std::to_string(choice.card_number) : "@R"+std::to_string(choice.card_number);
+            top.scry_pin = static_cast<std::int8_t>(choice.search_pin);
+            const int saved = state.scripted_legend_keep;
+            if (choice.entry_pin > 0) { state.scripted_legend_keep = choice.entry_pin; }
+            ok = game.PassUpkeepPriority(state);
+            state.scripted_legend_keep = saved;
+            break;
+        }
         case Kind::Pass:
             if (state.stack.empty())
             { return last ? UpkeepResponseResult::Complete : UpkeepResponseResult::Invalid; }
@@ -353,9 +542,21 @@ inline bool HasTriadUpkeepSource(const GameState& state)
     }
     return false;
 }
+// The owned host can win with burn or a cast payoff before drawing. General
+// non-owned pre-draw timing needs its own banking model; do not open it here.
+inline bool HasPreDrawLibraryInstant(const GameState& state)
+{
+    if (!state.HasOwnedStackRules()) { return false; }
+    for (const Card& card : state.ActivePlayer().hand)
+    {
+        const auto* def = CardDatabase::Instance().LookupCached(card);
+        if (def && def->card.IsInstant()) { return true; }
+    }
+    return false;
+}
 inline bool HasTriadPriorityWindow(const GameState& state)
 {
-    if (state.scripted_upkeep_responses) { return true; }
+    if (state.scripted_upkeep_responses || HasPreDrawLibraryInstant(state)) { return true; }
     // Braid of Fire makes mana that can only be spent before this upkeep ends.
     // The existing owned priority menu searches instant casts and exposes them
     // to the viewer; open it even when no Triad trigger is on the stack.
@@ -367,7 +568,8 @@ inline bool HasTriadPriorityWindow(const GameState& state)
     }
     return std::any_of(state.stack.begin(),state.stack.end(),[](const auto& entry)
     { return entry.type == StackEntry::EntryType::Triggered
-          && entry.trigger_kind == StackEntry::TriggerKind::UpkeepTriad; });
+          && (entry.trigger_kind == StackEntry::TriggerKind::UpkeepTriad
+              || entry.trigger_kind == StackEntry::TriggerKind::NextTurnUpkeepDraw); });
 }
 
 // Cleanup is one segment of the owned crossing stream. Its empty-stack pass

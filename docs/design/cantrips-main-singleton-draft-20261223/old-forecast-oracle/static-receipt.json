@@ -1,0 +1,179 @@
+{
+  "checked_utc": "2026-12-23T09:31:47.749657+00:00",
+  "status": "STATIC_COMPOSITION_APPLY_PASS",
+  "assertions": {
+    "exact_frozen_base": true,
+    "PRIVATE_source_test_clean": true,
+    "all_bound_source_files_match_HEAD": true,
+    "five_original_target_file_hashes_unchanged": true,
+    "both_protected_parent_patch_hashes_unchanged": true,
+    "supplement_sha_bound": true,
+    "combined_sha_bound": true,
+    "supplement_preimage_and_composition_exact": true,
+    "supplement_exact_diff": true,
+    "combined_exact_diff": true,
+    "candidate_helper_guards_and_payload_unchanged": true,
+    "original_mode_skips_entire_helper_call": true,
+    "preflight_control_declines_fast_transport": true,
+    "no_new_env_or_diagnostic_world_gameplay_gate": true,
+    "original_native_driver_and_unlimited_budget": true,
+    "no_manual_prefix_reference_in_supplement": true,
+    "strict_complete_board_and_owner_comparisons": true,
+    "four_proposed_cases": true,
+    "all_actual_readonly_apply_checks_zero": true,
+    "Python_AST_parse_only": true
+  },
+  "checks": [
+    {
+      "argv": [
+        "git",
+        "apply",
+        "--check",
+        "--verbose",
+        "/workspaces/MagicDeckTester/docs/design/cantrips-main-singleton-draft-20261223/old-forecast-oracle/oracle-combined.CHECK-ONLY.patch"
+      ],
+      "returncode": 0,
+      "stdout": "",
+      "stderr": "Checking patch src/ai/AIEngine.h...\nChecking patch src/ai/AIEngine.cpp...\nChecking patch src/ai/TurnSolver.h...\nChecking patch test/unit/mtg_test_seam.h...\nChecking patch test/unit/test_cantrips.cpp...\n"
+    },
+    {
+      "argv": [
+        "git",
+        "apply",
+        "--numstat",
+        "/workspaces/MagicDeckTester/docs/design/cantrips-main-singleton-draft-20261223/old-forecast-oracle/oracle-combined.CHECK-ONLY.patch"
+      ],
+      "returncode": 0,
+      "stdout": "19\t0\tsrc/ai/AIEngine.h\n51\t0\tsrc/ai/AIEngine.cpp\n6\t0\tsrc/ai/TurnSolver.h\n21\t0\ttest/unit/mtg_test_seam.h\n539\t0\ttest/unit/test_cantrips.cpp\n",
+      "stderr": ""
+    }
+  ],
+  "identity": {
+    "argv": [
+      "git",
+      "rev-parse",
+      "HEAD",
+      "HEAD:src",
+      "HEAD:test"
+    ],
+    "returncode": 0,
+    "stdout": "f5183f74983a81e2ff32055c3d01a58f51d043fe\nb4549e20006f32cae7b3761d8cab79f10a596aa9\n26fbc49ab9331b418c210d96baacf512ccf4b318\n",
+    "stderr": ""
+  },
+  "PRIVATE_diff_numstat": {
+    "argv": [
+      "git",
+      "diff",
+      "--numstat",
+      "--",
+      "src",
+      "test"
+    ],
+    "returncode": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "source_hashes": {
+    "src/ai/AIEngine.cpp": {
+      "actual_sha256": "96a9a09c7df5b8e87b4333df222cc156a313a82d769c011214d43c97ee21659b",
+      "head_blob_sha256": "96a9a09c7df5b8e87b4333df222cc156a313a82d769c011214d43c97ee21659b"
+    },
+    "src/ai/AIEngine.h": {
+      "actual_sha256": "1bbf773fd9227c41726cd47fd5c9d46273157c7bf60f8fd8259c3ebe24459e4b",
+      "head_blob_sha256": "1bbf773fd9227c41726cd47fd5c9d46273157c7bf60f8fd8259c3ebe24459e4b"
+    },
+    "src/ai/BoardIdentity.h": {
+      "actual_sha256": "3105caf0efcd88348017b4a83dcd8d9542241b8a481475e77b39d06cbbb10d9f",
+      "head_blob_sha256": "3105caf0efcd88348017b4a83dcd8d9542241b8a481475e77b39d06cbbb10d9f"
+    },
+    "src/ai/DecisionWorkMeter.h": {
+      "actual_sha256": "54a7b7fa11fd050c991752ffe5844d47dc03975cbe3376204389d0a6a49e1fdc",
+      "head_blob_sha256": "54a7b7fa11fd050c991752ffe5844d47dc03975cbe3376204389d0a6a49e1fdc"
+    },
+    "src/ai/GameWorkMeter.h": {
+      "actual_sha256": "ddbfbeb174635cb8aba5b4c531461762cc3d9d69a42d86721e5ef25cf55bb805",
+      "head_blob_sha256": "ddbfbeb174635cb8aba5b4c531461762cc3d9d69a42d86721e5ef25cf55bb805"
+    },
+    "src/ai/TurnSolver.cpp": {
+      "actual_sha256": "233e82b777e1e9c39e8095ee404db10ba0281137b2d433f6d21e1ac7be2635e4",
+      "head_blob_sha256": "233e82b777e1e9c39e8095ee404db10ba0281137b2d433f6d21e1ac7be2635e4"
+    },
+    "src/ai/TurnSolver.h": {
+      "actual_sha256": "8e4419f97003e4286d61b771ac3a35a28ea35411951c05e2bfa6a6d78b7c7e71",
+      "head_blob_sha256": "8e4419f97003e4286d61b771ac3a35a28ea35411951c05e2bfa6a6d78b7c7e71"
+    },
+    "src/core/GameEngine.cpp": {
+      "actual_sha256": "9ccc6699f5b8a842c8ddc13b502ea8ec85227e12e147f0ed66745ffd476eaa0d",
+      "head_blob_sha256": "9ccc6699f5b8a842c8ddc13b502ea8ec85227e12e147f0ed66745ffd476eaa0d"
+    },
+    "src/core/GameEngine.h": {
+      "actual_sha256": "03d4f6e63ef33946d4da73716c7837b7562766ab64acf3e8afcd3e332729c61e",
+      "head_blob_sha256": "03d4f6e63ef33946d4da73716c7837b7562766ab64acf3e8afcd3e332729c61e"
+    },
+    "src/core/GameLogger.h": {
+      "actual_sha256": "97300ccaede93be62fb2aa9a5862ccbfe851764bcfa75c47ea32e75588f7faa8",
+      "head_blob_sha256": "97300ccaede93be62fb2aa9a5862ccbfe851764bcfa75c47ea32e75588f7faa8"
+    },
+    "src/core/GameState.h": {
+      "actual_sha256": "4af0219418d56b71a03d0a821340925b958d7692dc8d385a2c6cc79cebd42452",
+      "head_blob_sha256": "4af0219418d56b71a03d0a821340925b958d7692dc8d385a2c6cc79cebd42452"
+    },
+    "src/core/SpellEffects.h": {
+      "actual_sha256": "11659c3f11d36398609a087e52ac66c19e2c8c4dd7bd931aa8a2bcb7863d32fb",
+      "head_blob_sha256": "11659c3f11d36398609a087e52ac66c19e2c8c4dd7bd931aa8a2bcb7863d32fb"
+    },
+    "src/core/UpkeepPriority.h": {
+      "actual_sha256": "a4884c02f8c219b90cbcb6e713050375deeb3f654083db399756d3a38b06bb94",
+      "head_blob_sha256": "a4884c02f8c219b90cbcb6e713050375deeb3f654083db399756d3a38b06bb94"
+    },
+    "test/unit/mtg_test_seam.h": {
+      "actual_sha256": "0697bc2888cc8b2ff04be42b21c96231020d3a9d7ace25beceba04c55886770f",
+      "head_blob_sha256": "0697bc2888cc8b2ff04be42b21c96231020d3a9d7ace25beceba04c55886770f"
+    },
+    "test/unit/test_cantrips.cpp": {
+      "actual_sha256": "e8c8d2066c0f9581f17e554042038508c41c6120e870f7ccbaa9e5f4ad3bf999",
+      "head_blob_sha256": "e8c8d2066c0f9581f17e554042038508c41c6120e870f7ccbaa9e5f4ad3bf999"
+    }
+  },
+  "source_supplement_sha256": "ec8b1ec21af7ed6b0db41fc4a8edb90efe4397c20def4fa6d2f96443393cbaa5",
+  "combined_sha256": "2bd05be78bb1531cfb9acd2e074ea8fd3b000f08f2cc68a520a7688a251531da",
+  "protected_parent_patch_hashes": {
+    "main-singleton.AUTHORED.patch": "0c0705b5b88af85dbd7ddbc581098a92ec2c522ce03ceffbef81c6b3b811113a",
+    "main-singleton-tests.AUTHORED.patch": "fa11fe990ef2b63fb42a6251640ce306b713954416563c36a2c492c5a7ceb84e"
+  },
+  "timer": {
+    "cell": "80",
+    "verified_running": true,
+    "armed_utc": "2026-12-23T09:16:52Z",
+    "next_utc": "2026-12-23T09:41:52Z",
+    "interval_minutes": 25,
+    "durability": "active-turn only"
+  },
+  "goal_objective": "Old complete TakeTurn forecast oracle supplemental draft",
+  "runtime": "UNRUN",
+  "build": "UNRUN",
+  "unit_tests": "UNRUN",
+  "CXX_AST_compile_and_API_check": "UNRUN",
+  "Python_AST": "PARSE_PASS",
+  "whole_game_exactness": "UNPROVEN",
+  "savings_and_opportunity": "UNMEASURED",
+  "supplement_standalone_git_apply": "NOT_APPLICABLE: preimage is virtual parent candidate; in-memory preimage validated",
+  "obstruction": "No static whole-game certificate; strict root/future-pin/observer/old-original-binary runtime controls remain owed",
+  "timer_retirement": {
+    "cell": "80",
+    "actual_retired_utc": "2026-12-23T09:32:42.696401+00:00",
+    "method": "functions.wait(cell_id=80, terminate=true)",
+    "actual_result": "Script terminated",
+    "active": false,
+    "original_armed_utc": "2026-12-23T09:16:52Z",
+    "original_next_utc": "2026-12-23T09:41:52Z",
+    "durability": "active-turn only; no ended-conversation/host-failure guarantee"
+  },
+  "goal_completion": {
+    "actual_status": "complete",
+    "timeUsedSeconds": 953,
+    "tokensUsed": 156406,
+    "token_budget": null,
+    "usage_note": "Goal usage, not actual context usage; no token budget requested."
+  }
+}

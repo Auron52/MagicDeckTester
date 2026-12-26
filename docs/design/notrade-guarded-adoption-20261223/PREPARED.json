@@ -1,0 +1,13 @@
+{
+  "status": "PREPARED_UNAPPLIED_RUNTIME_UNRUN",
+  "utc": "2026-12-23T08:09:39.671904+00:00",
+  "owner": "/root",
+  "source_tree": "b4549e20006f32cae7b3761d8cab79f10a596aa9",
+  "source_file_pins": {
+    "src/ai/ManaOracle.cpp": "2b83794fb0e4b07b6ec9cad928b54f0761ac2c170c8145b99e7a1d8ddec761f8",
+    "src/ai/HeuristicArm.h": "922aac238e30a62f0a9aced64e2b69f12924c9abcaa50b338d4eda6b6189b7b2"
+  },
+  "patch_sha256": "abd091a1f38f7b5a372c46e23ddac2d0aeeb1dad89b486c52535f08abf328cf3",
+  "reason": "User approved guardedON/lifeGuardON goldfish without interrupting current jobs; do not apply until live exact-source cost comparison has completed.",
+  "scope": "Default plus comments only. Life guard reader, spent-energy and strictly-positive-net guards unchanged. Primary currently goldfish; no automatic1v1 mode gate. Never modify control-mode; any interacting runner must explicitly disable until validated."
+}

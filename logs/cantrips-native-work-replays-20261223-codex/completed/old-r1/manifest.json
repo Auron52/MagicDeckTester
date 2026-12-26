@@ -1,0 +1,44 @@
+{
+  "jobs": [
+    {
+      "budget_ms": 20,
+      "deck": "decks/Cantrips/Cantrips.cod",
+      "flags": {
+        "MTG_CANTRIPS_BUCKETS": true,
+        "MTG_CANTRIPS_CANTRIP_PRUNE": true,
+        "MTG_CANTRIPS_REORDER_PRUNE": true,
+        "MTG_CANTRIPS_SCRY_PRUNE": true
+      },
+      "game_index": 62,
+      "games": 1,
+      "max_turns": 8,
+      "name": "native_work_gi62",
+      "opponent_heads": 1,
+      "profile": "decks/Cantrips/Cantrips.profile.json",
+      "same_seed_inflight": 0,
+      "seed": 2064,
+      "starting_life": 20,
+      "weight": 0
+    },
+    {
+      "budget_ms": 20,
+      "deck": "decks/Cantrips/Cantrips.cod",
+      "flags": {
+        "MTG_CANTRIPS_BUCKETS": true,
+        "MTG_CANTRIPS_CANTRIP_PRUNE": true,
+        "MTG_CANTRIPS_REORDER_PRUNE": true,
+        "MTG_CANTRIPS_SCRY_PRUNE": true
+      },
+      "game_index": 202,
+      "games": 1,
+      "max_turns": 8,
+      "name": "native_work_gi202",
+      "opponent_heads": 1,
+      "profile": "decks/Cantrips/Cantrips.profile.json",
+      "same_seed_inflight": 0,
+      "seed": 2204,
+      "starting_life": 20,
+      "weight": 0
+    }
+  ]
+}

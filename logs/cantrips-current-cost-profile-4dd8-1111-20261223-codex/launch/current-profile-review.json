@@ -1,0 +1,85 @@
+{
+  "status": "STATIC_APPROVAL_TO_IMPLEMENT_AND_TEST_RUNTIME_UNRUN",
+  "reviewed_utc": "2026-12-23T05:48:52.012559+00:00",
+  "owner": "/root/cantrips_profile_review",
+  "backup_and_source_runtime_owner": "/root",
+  "source_tree": "4dd8bf680fc7fc145c44fbc91a11b02444cf7944",
+  "test_tree": "e7b70effe5e71d21a5e631d2f7bded71c1d54d34",
+  "recommendation": "Avoid the child GameState copy for every drawn empty-stack Pass in MainPreparationPlans; borrow current node and retain all constructors, real no-op application, keys, work, census, endpoint semantics and ordering.",
+  "root_only_candidate": "REJECTED_FOR_CANTRIPS_NO_DEMONSTRATED_ADMISSION",
+  "candidate_savings": "UNMEASURED",
+  "runtime": "UNRUN",
+  "production_env_lever": "None proposed for pure storage reuse; test-only scoped original-copy override for exact parity.",
+  "required_guards": [
+    "choice.kind==Pass",
+    "node.state.stack.empty()",
+    "borrowed result must remain Complete; NeedChoice child must be owned"
+  ],
+  "must_preserve": [
+    "AIEngine/GameEngine constructors",
+    "ApplyUpkeepResponseStep(last=true)",
+    "ConsumeAt and ordering",
+    "MainPreparationContextScope",
+    "priority_key and read/counter effects",
+    "all census/progress accounting",
+    "root-pass-before-completed.insert ordering",
+    "full menu/ranks/branch set",
+    "pending-child ownership",
+    "all existing endpoint emission/dominance handling"
+  ],
+  "samples": [
+    {
+      "window": 1,
+      "samples": 633,
+      "main_preparation_inclusive": 50.93,
+      "copy_self": 8.3,
+      "key_self": 9.15,
+      "collect_actions_self": 9.36
+    },
+    {
+      "window": 2,
+      "samples": 315,
+      "main_preparation_inclusive": 49.69,
+      "copy_self": 8.18,
+      "key_self": 8.18,
+      "collect_actions_self": 9.43
+    },
+    {
+      "window": 3,
+      "samples": 322,
+      "main_preparation_inclusive": 46.41,
+      "copy_self": 18.32,
+      "key_self": 10.98,
+      "collect_actions_self": 7.71
+    }
+  ],
+  "inclusive_overlap_disclosed": true,
+  "other_drafts": "Count-only and actual-upkeep singleton remain separate/unapplied; do not bundle.",
+  "timer": {
+    "cell_id": "3",
+    "armed_utc": "2026-12-23T05:42:08.484Z",
+    "due_utc": "2026-12-23T06:07:08.484Z",
+    "scope": "active-turn only; retired on delivery"
+  },
+  "input_sha256": {
+    ".claude/worktrees/cantrips-convergence-20261222-codex/src/ai/TurnSolver.cpp": "487d019f760e34a031793053cf59930ca52bfcb705c891e6cf575067e0e56a33",
+    ".claude/worktrees/cantrips-convergence-20261222-codex/src/ai/AIEngine.cpp": "96a9a09c7df5b8e87b4333df222cc156a313a82d769c011214d43c97ee21659b",
+    ".claude/worktrees/cantrips-convergence-20261222-codex/src/core/UpkeepPriority.h": "a4884c02f8c219b90cbcb6e713050375deeb3f654083db399756d3a38b06bb94",
+    ".claude/worktrees/cantrips-convergence-20261222-codex/src/core/Library.h": "913c29fe73c358f002face36fe51d3bdaf672abd0ce0c2c8c0a9643f99baf8a0",
+    ".claude/worktrees/cantrips-convergence-20261222-codex/src/core/Card.h": "45b47f9b2ac7f3755b37e3a27e1b08ef18de230c53b8b9d56d201701272b3a9a",
+    ".claude/worktrees/cantrips-convergence-20261222-codex/src/core/Permanent.h": "7ad72749df09594af5618712b658c4aa329ccc92c4c72533903a2f099904b9ce",
+    ".claude/worktrees/cantrips-convergence-20261222-codex/src/cards/CardDatabase.h": "beade2c6b1cea68c70ed7913ae438809c523dec3b1e11b5e3aefb8aeaea5bd1a",
+    ".claude/worktrees/cantrips-convergence-20261222-codex/src/ai/MulliganProfile.h": "954163177486346e80b08c71cf3cb4de26cedf663e87aeee45f5c86a3bb118de",
+    ".claude/worktrees/cantrips-convergence-20261222-codex/src/core/GameEngine.cpp": "9ccc6699f5b8a842c8ddc13b502ea8ec85227e12e147f0ed66745ffd476eaa0d",
+    "build/runs/cantrips-current-cost-profile-4dd8-1111-v2-20261223-codex/samples/window1.self.txt": "d073398f8d1764f4ade5ad76261e52408f1470d6089831776dda98b034535266",
+    "build/runs/cantrips-current-cost-profile-4dd8-1111-v2-20261223-codex/samples/window1.inclusive.txt": "f5baa1ffd412bc77392ed110950abd8007cbffe5c40fcdb97d34c3283a988524",
+    "build/runs/cantrips-current-cost-profile-4dd8-1111-v2-20261223-codex/samples/window1.receipt.json": "cd440c8699c520555e23a5cebb2a269f6c5b64c300f28bb8241c0eefe1e8bb0f",
+    "build/runs/cantrips-current-cost-profile-4dd8-1111-v2-20261223-codex/samples/window2.self.txt": "76e6c8dbe4c1d63765d4dced8386a1ad26afa37382191e8d8825137dff27566c",
+    "build/runs/cantrips-current-cost-profile-4dd8-1111-v2-20261223-codex/samples/window2.inclusive.txt": "2759a6bf3156d41cb7e26ed7f301aa1a5674ccda772d8d0bfbb58fb18ab45c4b",
+    "build/runs/cantrips-current-cost-profile-4dd8-1111-v2-20261223-codex/samples/window2.receipt.json": "e281351fe363dcfed84ace030e4851899619707c5269e778fae20ec98dc1d363",
+    "build/runs/cantrips-current-cost-profile-4dd8-1111-v2-20261223-codex/samples/window3.self.txt": "518666055f7e7ae06da2573d097c2f9115479865d0831f9c4192088f6f979319",
+    "build/runs/cantrips-current-cost-profile-4dd8-1111-v2-20261223-codex/samples/window3.inclusive.txt": "d3d31107d2faaefc1569b5876dd173d3d985803b609e7cf7b1dc9130af5b2d3d",
+    "build/runs/cantrips-current-cost-profile-4dd8-1111-v2-20261223-codex/samples/window3.receipt.json": "821dc98b8ffee23d6c9fc05569066a4b9893894d9cf31aa6d14a04acd241fea0"
+  },
+  "report_sha256": "590f3a5c34fc21c38968c4dd2bdd3be493f34ba1293eb55d6a362b2639b9acb4"
+}

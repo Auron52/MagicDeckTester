@@ -1,0 +1,16 @@
+{
+  "observed_utc": "2026-12-23T06:39:10.306048+00:00",
+  "exit_code": 0,
+  "source_tree": "b4549e20006f32cae7b3761d8cab79f10a596aa9",
+  "test_tree": "26fbc49ab9331b418c210d96baacf512ccf4b318",
+  "stage_sha256": "474a1b6f8a182380492e5015eb4d79e94be9fd31015be6a5c0c884c49d10dddb",
+  "functional_sha256": "6fd66e936178dec70543adc0d7495e09b044fbb81dc0e70d068a36bb85d160fc",
+  "actual_completion_cell": "2566 settled; actual launcher0/timer0 via tools.write_stdin",
+  "pins": {
+    "BUILD_EXIT.json": "6f2e3d33603d36d8666d25584a1627b29e5adb9acec62ea87a133ded12cfc08b",
+    "QUALIFIER_EXIT.json": "cb3353a94677ec8e96727fa856adeb843b37a9a8c914f8b9ab8f94ca8278bd87",
+    "ROOT_PARENT_COMPLETE.json": "957731720cde112b4ed9ed99c416639db6b4a9f225272af435577cbfd01def57",
+    "launcher-exit.json": "8d754ea7315996f32ddec36d117b2f618490f8e631ba73ef3e1a0114a68350ff",
+    "ROOT_2H_EXIT.json": "eabe7377ce6d311af0e2944c3875a45e72f16a6e983da4b54620f5789ff32e7e"
+  }
+}

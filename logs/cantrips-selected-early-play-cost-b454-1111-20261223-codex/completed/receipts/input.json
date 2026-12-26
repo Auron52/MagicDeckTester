@@ -1,0 +1,60 @@
+{
+  "source_root": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex",
+  "source_tree": "b4549e20006f32cae7b3761d8cab79f10a596aa9",
+  "test_tree": "26fbc49ab9331b418c210d96baacf512ccf4b318",
+  "binary_sha256": "c60aa7dc21e0e1f845bb4bcf419608297a756bc075b133938bfcc5f409aa3853",
+  "pgo_qualification": {
+    "path": "/workspaces/MagicDeckTester/build/runs/cantrips-selected-source-pgo-b454-20261223-codex/qualified.json",
+    "sha256": "18aaeb2ec308eb3c8d1ecc3cc05f2640ba31ce8ba070116605b88859ca6e3793",
+    "expect": {
+      "normal_rc": 0,
+      "status": "SELECTED_SOURCE_OFFICIAL_PGO_COMPLETE_NOT_POLICY_ADOPTED"
+    },
+    "pin_sets": [
+      {
+        "field": "pins",
+        "root": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex"
+      }
+    ]
+  },
+  "functional_qualification": {
+    "path": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/verification-empty-pass-copy-v4.json",
+    "sha256": "6fd66e936178dec70543adc0d7495e09b044fbb81dc0e70d068a36bb85d160fc",
+    "expect": {
+      "all_checks_passed": true,
+      "status": "FRESH_FUNCTIONAL_QUALIFICATION_PASS"
+    },
+    "pin_sets": []
+  },
+  "apparatus_dirs": {
+    "Cantrips": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/baseline-profile/decks/Cantrips",
+    "Hinata": "/workspaces/MagicDeckTester/decks/Hinata"
+  },
+  "profile_is_final": false,
+  "candidate_flags": {
+    "MTG_CANTRIPS_BUCKETS": true,
+    "MTG_CANTRIPS_CANTRIP_PRUNE": true,
+    "MTG_CANTRIPS_SCRY_PRUNE": true,
+    "MTG_CANTRIPS_REORDER_PRUNE": true
+  },
+  "jemalloc_required": true,
+  "rss_cap_gb": 6,
+  "mem_budget_mb": 8192,
+  "min_available_gib": 14,
+  "input_pins": {
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/baseline-profile/receipt.json": "d42cfc936039528f2b4283d00cc61b1728b8ded41c5432f42fd21ae4e4b8df85",
+    "/workspaces/MagicDeckTester/build/runs/cantrips-selected-source-pgo-b454-20261223-codex/pre-training-inputs.json": "0a070ea728fd272cba28448d1891ef7d8ed660ba795702da5292107a517bdf5a",
+    "/workspaces/MagicDeckTester/build/runs/cantrips-selected-source-pgo-b454-20261223-codex/launcher-exit.json": "73a58c553b46f57a7a359c742888337fa8da90684ea5b6fdb644320e29fe377d",
+    "/workspaces/MagicDeckTester/build/runs/cantrips-selected-source-pgo-b454-20261223-codex/ROOT_2H_EXIT.json": "3ebada66657e37bae9d040b8911203f83095c87ef43915f3a5a9702bea9c0cbb",
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/selected-source-pgo-b454.qualify.normal-process-exit.json": "ae7cb4bf71118eca84fce7065949c0bbef9659989e5765d2bb8948264fa82854",
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/empty-pass-copy-v4.normal-process-exit.json": "2c2fe8198f042fdb314eb6c2f763d2a7312a2ac2597d998f343377cc14dd8da2",
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/empty-pass-copy-v4-build.STAGED.json": "474a1b6f8a182380492e5015eb4d79e94be9fd31015be6a5c0c884c49d10dddb",
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/qualify-empty-pass-copy-v4.py": "abc9e4961d56966a7f0dfc629a661cf29573b540b1009a83727358b1acd74880",
+    "/workspaces/MagicDeckTester/docs/design/cantrips-early-play-cost-20261222/run-selected-early-cost.py": "1938ee6cf481a0c029ecfe7b346436f2a0f835b4e71038d940bebcc3e2f97646",
+    "/workspaces/MagicDeckTester/docs/design/cantrips-early-play-cost-20261222/watch-selected-early-cost.py": "9d12db3f4ccc8033635ef593c04cd645d4cc1ac812be02ff443728eaa55205ed",
+    "/workspaces/MagicDeckTester/docs/design/cantrips-early-play-cost-20261222/early-play-cost-b454.PLAN.json": "40c6222450700f28da8fdba6fd906be323bff6127f9e0ddd05f36f7cf5d48c47",
+    "/workspaces/MagicDeckTester/docs/design/cantrips-early-play-cost-20261222/selected-early-cost-launch.independent-review.json": "4016b75879b8fc620187b1f4b3e57af197014d369ad74624188a0b12a955d76e",
+    "/workspaces/MagicDeckTester/docs/design/cantrips-early-play-cost-20261222/selected-early-cost-launch.independent-review.md": "65f72e2f272c7d2f244f3a7b677b21623c4fecc4d9defcf87a19a931e3f8dd5e"
+  },
+  "root_launch_stack_kib": 65536
+}

@@ -1,0 +1,24 @@
+[doctest] doctest version is "2.4.11"
+[doctest] run with "--help" for options
+===============================================================================
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4777:
+TEST CASE:  Cantrips pure-prefix: native paid Brainstorm and Opt commute only old damage and replay
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4251: FATAL ERROR: REQUIRE( TurnSolver::ApplyMainPreparation(replay,plan,true) ) is NOT correct!
+  values: REQUIRE( false )
+  logged: controller := 0
+          heads := 1
+          payoff := 0x6324a4096734
+          response := 0x6324a4096759
+          copies := 1
+          last_pin := false
+          held_talrand := false
+          filter_board := false
+
+===============================================================================
+[doctest] test cases:    12 |    11 passed | 1 failed | 98 skipped
+[doctest] assertions: 34869 | 34868 passed | 1 failed |
+[doctest] Status: FAILURE!
+[game-line-cache] win_hits=0 nowin_hits=0 stores=0 full_refusals=0 leafless_reads=0
+[enum-memo] hits=0 misses=0 clears=0
+[solve-memo] hits=0 misses=0 clears=0

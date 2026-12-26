@@ -1,0 +1,8 @@
+{
+  "pid": 363005,
+  "lane_wrapper_pid": 362992,
+  "utc": "2026-12-23T06:24:50.417028+00:00",
+  "stage_sha256": "474a1b6f8a182380492e5015eb4d79e94be9fd31015be6a5c0c884c49d10dddb",
+  "runner_sha256": "2b5bb52dc1c2d7d8f3c263d1b3fdfc313f2a9a6da8d0489068a0c7e55e808516",
+  "status": "AWAITING_ROOT_MONITORED_GO"
+}

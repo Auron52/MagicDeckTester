@@ -1,0 +1,47 @@
+{
+  "utc": "2026-12-23T12:16:06.336267+00:00",
+  "before_sha256": "a8b5435ce0d3649817f1baf6cc3300fc35cf52e3f2337ee7543d4ec5d926126b",
+  "after_sha256": "4aef4df398646b113f084a337993e99fe0ad02214e90da41eee3749e3d9a25d2",
+  "changes": [
+    [
+      "s.scripted_upkeep_responses=script;s.upkeep_response_cursor=cursor;",
+      "s.scripted_upkeep_responses=UpkeepResponseScriptRef{script};s.upkeep_response_cursor=cursor;"
+    ],
+    [
+      "CHECK(s.scripted_upkeep_responses==script);",
+      "CHECK(s.scripted_upkeep_responses==UpkeepResponseScriptRef{script});"
+    ],
+    [
+      "initial.players[0].library.clear();",
+      "CL(initial.players[0].library,{});"
+    ],
+    [
+      "s.players[0].library.clear();",
+      "CL(s.players[0].library,{});"
+    ],
+    [
+      "initial.scripted_upkeep_responses=owned;initial.upkeep_response_cursor=cursor;",
+      "initial.scripted_upkeep_responses=UpkeepResponseScriptRef{owned};initial.upkeep_response_cursor=cursor;"
+    ]
+  ],
+  "production_source": "unchanged1d8ee1e881a77f7ef2732247d8905b76f6ea472d",
+  "predicate_and_nonvacuity_assertions": "unchanged; only supported immutable script-wrapper and CL(empty) fixture APIs",
+  "v1_host_exit": {
+    "utc": "2026-12-23T12:14:42.194Z",
+    "exit_code": 1,
+    "pid": 432149,
+    "tool_session_id": 1045,
+    "stage_sha256": "9678f96854ea026439f4d5208bd1292eb881a34853bb6cc2c76dd783a642799b",
+    "observed_via": "Actual tools.write_stdin process return in active Codex completion waiter; not inferred from files or markers."
+  },
+  "v1_timer_exit": {
+    "utc": "2026-12-23T12:14:49.697Z",
+    "exit_code": 0,
+    "pid": 432150,
+    "tool_session_id": 69568,
+    "stage_sha256": "9678f96854ea026439f4d5208bd1292eb881a34853bb6cc2c76dd783a642799b",
+    "observed_via": "Actual tools.write_stdin process return in active Codex completion waiter; not inferred from files or markers."
+  },
+  "v1_tests": "UNRUN due compile errors",
+  "next": "Official incremental four-target rebuild, identical seven commands, all negative logs retained"
+}

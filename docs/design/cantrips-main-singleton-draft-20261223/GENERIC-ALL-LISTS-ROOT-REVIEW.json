@@ -1,0 +1,15 @@
+{
+  "utc": "2026-12-23T11:04:36.224698+00:00",
+  "status": "ROOT_INDEPENDENT_ALL102_PINS_AND_SOURCE_PASS_RUNTIME_UNRUN",
+  "lists": 96,
+  "pins": 102,
+  "scope_sha256": "6174c6fac46eb9fc41359b6728a639fef309a9815222f0ff80c526ce5820d1a5",
+  "known_positive_lists": [
+    "decks/Cantrips/Cantrips.cod",
+    "decks/Triple Triad/Triple Triad.cod"
+  ],
+  "unknown_only_lists": 21,
+  "source": "b4549e20006f32cae7b3761d8cab79f10a596aa9",
+  "source_check_returncode": 0,
+  "engine_build_launched": false
+}
