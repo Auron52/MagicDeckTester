@@ -47095,19 +47095,32 @@ static std::vector<std::string> HumanPlayCycleSources(const GameState& state)
 //       deck's searched dig-while-affordable world already ignored the gate (DigDecisionSearched). The gate still
 //       decides WHETHER (a provider RESTRICTION, which the no-greedy rule allows); the search decides WHICH.
 //       Typecycling (a library search the legacy loop never performed) is never gated.
-// One reader for the rollout and the executor (AIEngine.cpp declares it): they cannot disagree on the world.
+//   3 = MEASUREMENT (W1-1 2026-12-26, the X-9 amendment): mode 2, EXCEPT a deck whose provider offers the searched
+//       dig-while-affordable world (DigDecisionSearched: Fluctuator, Auras, Dragons) keeps its in-window dig loop --
+//       hand cycling included -- exactly as mode 0 (the USER 2026-10-14 ruling: dig-while-affordable "is okay as a
+//       search prune in a provider heuristic if the deck desires it"). Measured: E7 cost Fluctuator ~0.7-0.8 turns at
+//       smoke because its kill IS that loop's chain (cycle, re-solve on a castable Stinger / Hollow One / Unearth,
+//       keep cycling), which one seed per plan section with canon-front continuations cannot express.
+// One reader for the rollout and the executor (AIEngine.cpp declares it): they cannot disagree on the world. The
+// state-aware sites read HandCycleSearchModeAt, which resolves 3 per deck to 0 or 2.
 int g_hand_cycle_mode_test = -1;   // unit-test override (>= 0 wins); never set in play
 int HandCycleSearchMode()
 {
-    static const int env = std::max(0, std::min(2, EnvInt("MTG_HAND_CYCLE_SEARCH", 2)));
+    static const int env = std::max(0, std::min(3, EnvInt("MTG_HAND_CYCLE_SEARCH", 2)));
     return g_hand_cycle_mode_test >= 0 ? g_hand_cycle_mode_test : env;
+}
+int HandCycleSearchModeAt(const GameState& state)
+{
+    const int m = HandCycleSearchMode();
+    if (m != 3) { return m; }
+    return ResolveProvider(state).DigDecisionSearched() ? 0 : 2;
 }
 // Mode 2's gate, read at the seed's apply position (TurnSolver's cycle_chain_step, the executor's uncommitted seed).
 // True = the seed may cycle. Always true outside mode 2, for a provider that names its own searched cyclers
 // (CyclesAreSearched: Cyclone), and for a typecycler.
 bool HandCycleSeedGateOpen(const GameState& state, const CardDefinition& cycler)
 {
-    if (HandCycleSearchMode() != 2) { return true; }
+    if (HandCycleSearchModeAt(state) != 2) { return true; }
     if (!cycler.params.cycling_search_subtype.empty()) { return true; }
     const DecisionProvider& prov = ResolveProvider(state);
     if (prov.CyclesAreSearched() || prov.DigDecisionSearched()) { return true; }
@@ -47115,7 +47128,7 @@ bool HandCycleSeedGateOpen(const GameState& state, const CardDefinition& cycler)
 }
 static bool InWindowHandCycleSearched(const GameState& state)
 {
-    if (HandCycleSearchMode() == 0) { return false; }   // pre-E7: the legacy in-window hand cycle
+    if (HandCycleSearchModeAt(state) == 0) { return false; }   // pre-E7: the legacy in-window hand cycle
     return ResolveProvider(state).DigOfferAt(state).no_dig;
 }
 
@@ -47133,7 +47146,7 @@ static std::vector<std::string> AutonomousCycleSeedSources(const GameState& stat
 {
     const DecisionProvider& prov = ResolveProvider(state);
     std::vector<std::string> out;
-    if (HandCycleSearchMode() == 0) { out = prov.SearchedCycleSources(state); }   // pre-E7 (the measurement selector)
+    if (HandCycleSearchModeAt(state) == 0) { out = prov.SearchedCycleSources(state); }   // pre-E7 (the measurement selector)
     else if (prov.CyclesAreSearched() || InWindowHandCycleSearched(state)) { out = HumanPlayCycleSources(state); }
     const int me = state.active_player_index;
     for (const Card& c : state.players[static_cast<std::size_t>(me)].hand)
@@ -108883,7 +108896,7 @@ static DigOffer DigOfferFor(const GameState& state)
     if (HumanPlayActive()) { return DigOffer{}; }
     DigOffer o = ResolveProvider(state).DigOfferAt(state);
     // (InWindowHandCycleSearched == o.no_dig outside the pre-E7 selector mode: only where the loop no longer hand-cycles.)
-    if (o.no_dig && HandCycleSearchMode() != 0 && o.plans == DigOffer::Plans::All && !HasSacDrawDigSource(state))
+    if (o.no_dig && HandCycleSearchModeAt(state) != 0 && o.plans == DigOffer::Plans::All && !HasSacDrawDigSource(state))
     { o.plans = DigOffer::Plans::SacDrawDrop; }
     return o;
 }

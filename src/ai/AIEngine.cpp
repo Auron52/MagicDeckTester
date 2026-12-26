@@ -11282,7 +11282,7 @@ bool AIEngine::TryPlayLand(GameState& state)
 
 // ---- Surplus land card-draw abilities (cycling, sacrifice-to-draw) ----
 
-int  HandCycleSearchMode();                                                        // TurnSolver.cpp (MTG_HAND_CYCLE_SEARCH)
+int  HandCycleSearchModeAt(const GameState& state);                               // TurnSolver.cpp (MTG_HAND_CYCLE_SEARCH)
 bool HandCycleSeedGateOpen(const GameState& state, const CardDefinition& cycler);  // TurnSolver.cpp
 bool AIEngine::UseSurplusLandAbilities(GameState& state,
                                        const std::function<void(GameState&)>& resolve_stack,
@@ -11310,7 +11310,7 @@ bool AIEngine::UseSurplusLandAbilities(GameState& state,
                                             cycle_seed->tutor_target.str());
         // A failed searched pin means this plan performed NO cycle. It must not fall through
         // to SelectDigSource and cycle a different card (the rollout disables that loop too).
-        if (HandCycleSearchMode() != 0 || ResolveProvider(state).CyclesAreSearched()) { return o != DigOutcome::Failed; }
+        if (HandCycleSearchModeAt(state) != 0 || ResolveProvider(state).CyclesAreSearched()) { return o != DigOutcome::Failed; }
         if (o == DigOutcome::DrewLand) { dug_a_land = true; }
     }
     // THE SEARCHED CHOICE, REALISED (MTG_DIG_SEARCHED_CHOICE, default ON). This path runs only when the
