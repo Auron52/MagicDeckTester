@@ -895,3 +895,9 @@ EE F2/F4b defaults; full list in control-decks-user-questions.md.
   -> design agent: per-deck permanent valuation (owner's value + value to us), borderline candidates searched.
 - USER: "Because swap value = Benefit from the opponent losing it + Benefit from us having it."
 - USER: "The first is easier to quantify for each deck and we should do so at some point. The latter is trickier and where we might want to rely on search more heavily."
+- X-1 main 2: "For searched main 2 actually in 1v1 you kind of want to cast only stuff in the first main when it actually
+  impacts combat. That is what makes this a little tricky and unfortunately needs significant tweaks. The reason is that
+  you want to force the opponent to decide how to handle your combat before giving them any other information. If we can
+  do this in a way that doesn't mess up the goldfish play that would be ideal, but it may be better to have them both
+  play this way at the end. This is basically an extension of my cast as late as possible rule."
+  -> agent on wip/duel-m2-alap (duel searched main 2 for every side + the ALAP main-1 prune lever).
