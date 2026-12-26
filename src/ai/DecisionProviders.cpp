@@ -89621,7 +89621,9 @@ static int PwLockCloseWindow()
     if (g_pw_lock_window_test_override != 0) { return g_pw_lock_window_test_override; }
     // Value-carrying flag (coding-conventions rule 3): DEFAULT 1 (this turn); 2 = by our next turn.
     static const int w = PwLockCloseWindowOf(std::getenv("MTG_PW_LOCK_CLOSE_WINDOW"));
-    return w;
+    // Per-job override for a pooled A/B (heurarm slot PW_LOCK_CLOSE_WINDOW: true = 2, false = 1; unset = the env value).
+    const std::int8_t o = heurarm::t_arm[static_cast<int>(heurarm::PW_LOCK_CLOSE_WINDOW)];
+    return o < 0 ? w : (o != 0 ? 2 : 1);
 }
 void PlaneswalkersProvider::SetLockCloseWindowForTest(int window) { g_pw_lock_window_test_override = window; }
 int PlaneswalkersProvider::LockCloseWindow() { return PwLockCloseWindow(); }

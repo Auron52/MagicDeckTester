@@ -9,6 +9,7 @@
 
 #include "ai/DecisionProviders.h"
 #include "ai/EngineFlags.h"
+#include "ai/HeuristicArm.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/FreeTurns.h"
@@ -587,4 +588,20 @@ TEST_CASE("Planeswalkers batch F: the extra Oath of Nissa is cast after Bolas' +
     loy.kind = Action::Kind::ActivateLoyalty;
     loy.sac_source_id = 20;
     CHECK_FALSE(fp.CastFollowsActivation(g, FDef("Oath of Nissa"), loy));
+}
+
+TEST_CASE("Planeswalkers batch G: the window lever's per-job override (pooled A/B arms)")
+{
+    PlaneswalkersProvider::SetLockCloseWindowForTest(0);   // the flag path, not the test override
+    const std::int8_t saved = heurarm::t_arm[heurarm::PW_LOCK_CLOSE_WINDOW];
+    const int env_window = PlaneswalkersProvider::LockCloseWindow();
+    heurarm::t_arm[heurarm::PW_LOCK_CLOSE_WINDOW] = 1;
+    CHECK(PlaneswalkersProvider::LockCloseWindow() == 2);
+    heurarm::t_arm[heurarm::PW_LOCK_CLOSE_WINDOW] = 0;
+    CHECK(PlaneswalkersProvider::LockCloseWindow() == 1);
+    heurarm::t_arm[heurarm::PW_LOCK_CLOSE_WINDOW] = -1;
+    CHECK(PlaneswalkersProvider::LockCloseWindow() == env_window);
+    heurarm::t_arm[heurarm::PW_LOCK_CLOSE_WINDOW] = saved;
+    CHECK(heurarm::SlotOf("MTG_PW_LOCK_CLOSE_WINDOW") == heurarm::PW_LOCK_CLOSE_WINDOW);
+    CHECK(heurarm::SlotOf("MTG_PW_EXTRA_OATH_LATE") == heurarm::PW_EXTRA_OATH_LATE);
 }
