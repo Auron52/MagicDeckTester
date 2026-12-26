@@ -75,6 +75,6 @@ struct AlapCensus
 };
 int AlapReasonIndex(const char* reason);        // 0 = prune, 1.. = the reasons in AlapReasonName order
 const char* AlapReasonName(int idx);
-void AlapCensusCast(void* ctx, const GameLogger& log, int card_num, const char* card_name);   // GameLogger's hook
+void AlapCensusCast(void* ctx, const GameLogger& log, int card_num, const char* card_name, const char* mana_paid);   // GameLogger's hook
 void AlapCensusReport(const AlapCensus& c);     // one [alap-census] stderr line
 }  // namespace duelprov

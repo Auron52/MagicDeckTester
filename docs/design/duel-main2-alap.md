@@ -172,7 +172,23 @@ Pending: the parent runs the A/B.
   `test/unit/test_duel_main2_alap.cpp` (card bits, each premise item, flag readers, PrepareDuelState, provider hook,
   engine filter, whole duels). The one failure was the census-traits source guard, which matched the new
   `Side::census` member. It was renamed `alap_census` (b4223e577) and that case now passes.
-* Goldfish identity: see the branch's final report.
+* Goldfish identity (2026-12-26): **IDENTICAL**. The check used 20 smoke-derived jobs: Merfolk, Stompy, Midrange
+  Burn, Cyclone, Auras and Fungus at d0/d3/d5, plus Hinata at d0/d3, with 1504 games in all. It compared the branch
+  binary against the base binary, both run from this tree, by per-job digest
+  (`build/scratch/duel/m2alap/post_build.sh`, `gfid_*.cmp`).
+* A job-level `b_flags` is refused (exit code 1, with the error message naming the right place).
+* Census sanity (8 duels, arms M2 and ALAP, `MTG_DUEL_ALAP_CENSUS=2`): under ALAP almost every main-1 cast carried a
+  keep reason (dig, attack, haste, removal, mana-now). Main-2 casts in the ALAP arm include Fyndhorn/Llanowar Elves,
+  Priest of Titania, Tide Shaper, Cosi's Trickster, Phantasmal Image, Price of Progress and Skewer the Critics. Two
+  main-1 "prune" verdicts appeared under the lever:
+  * Kumena's Speaker was put in by Aether Vial, which `LogCastSpell` reports as a cast paid "Vial".
+  * Terastodon is unexplained so far; Call of the Wild's put is the suspect.
+  * Fix (census only): Vial, free and flashback reports now count as `other`, and `[alap-cast]` prints `paid=` so
+    any remaining case can be read.
+  * The set-1 A/B binary (frozen at 03:16) predates the fix, so its census counts a Vial or free put in the main-1 or
+    main-2 tallies.
+  * The census verdict is computed when the cast is logged (after payment, card off the hand), so it can differ from
+    the filter's verdict at enumeration for `mana-now` and `mana`.
 
 ## 5. Goldfish option (not adopted; the USER's call)
 

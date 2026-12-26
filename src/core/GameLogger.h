@@ -328,7 +328,7 @@ extern thread_local bool g_real_resolution;
 // DIAGNOSTIC ONLY, never read by play: null everywhere except a duel side's own thread under the census flag, where
 // GameLogger::LogCastSpell reports each REAL cast (g_real_resolution) of that side's real logger. Nothing is folded into
 // the digest.
-using CastCensusFn = void (*)(void* ctx, const GameLogger& log, int card_num, const char* card_name);
+using CastCensusFn = void (*)(void* ctx, const GameLogger& log, int card_num, const char* card_name, const char* mana_paid);
 extern thread_local CastCensusFn g_cast_census;
 extern thread_local void*        g_cast_census_ctx;
 

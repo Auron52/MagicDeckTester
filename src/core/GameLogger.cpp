@@ -459,7 +459,7 @@ void GameLogger::LogCastSpell(int card_num, const std::string& card_name,
     FoldStr("C"); FoldInt(card_num); FoldStr(mana_paid); FoldInt(chosen_x > 0 ? chosen_x : -1);
     for (const TargetDesc& t : targets) { FoldStr(t.kind); FoldStr(t.who); FoldStr(t.card_name); }
     if (CardSummaryOn() && card_num) { m_cast_nums.push_back(card_num); }
-    if (g_cast_census != nullptr && g_real_resolution) { g_cast_census(g_cast_census_ctx, *this, card_num, card_name.c_str()); }
+    if (g_cast_census != nullptr && g_real_resolution) { g_cast_census(g_cast_census_ctx, *this, card_num, card_name.c_str(), mana_paid.c_str()); }
     if (m_digest_only) { return; }
     Action a;
     a.type      = "CAST_SPELL";

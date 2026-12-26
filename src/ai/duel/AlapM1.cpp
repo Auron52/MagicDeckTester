@@ -202,7 +202,7 @@ const char* AlapReasonName(int idx)
     return (idx >= 0 && idx < n) ? kReasons[idx] : "?";
 }
 
-void AlapCensusCast(void* ctx, const GameLogger& log, int card_num, const char* card_name)
+void AlapCensusCast(void* ctx, const GameLogger& log, int card_num, const char* card_name, const char* mana_paid)
 {
     AlapCensus& c = *static_cast<AlapCensus*>(ctx);
     if (c.st == nullptr || card_name == nullptr || &log != c.log) { return; }
@@ -211,7 +211,24 @@ void AlapCensusCast(void* ctx, const GameLogger& log, int card_num, const char* 
     if (d == nullptr) { return; }
     const bool m1 = s.phase == Phase::PreCombatMain;
     const bool m2 = s.phase == Phase::PostCombatMain;
-    if (!m1 && !m2) { ++c.other; return; }
+    // Only a HAND cast paid as a cast is what the pre-combat filter governs. LogCastSpell also reports an Aether Vial
+    // put ("Vial"), a free cast ("free (...)": cascade / Cyclone walk / Remand chain) and a flashback: those never pass
+    // through the main-phase filter, so they count as `other` (sanity run 2026-12-26: Kumena's Speaker off Vial read
+    // as a main-1 "prune" under the lever). NOTE the verdict is computed HERE, after payment with the card off the hand,
+    // so it can differ from the filter's verdict at enumeration (mana-now, mana's "another card in hand").
+    const std::string paid = mana_paid != nullptr ? mana_paid : "";
+    const bool not_hand_cast = paid == "Vial" || paid.rfind("free", 0) == 0 || paid.find("(flashback)") != std::string::npos;
+    if ((!m1 && !m2) || not_hand_cast)
+    {
+        ++c.other;
+        static const int s_lv = EnvInt("MTG_DUEL_ALAP_CENSUS", 0);
+        if (s_lv >= 2)
+        {
+            std::fprintf(stderr, "[alap-cast] job=%s side=%s T%d %s card=%s#%d verdict=other paid=%s\n", c.job, c.side,
+                         s.turn_number, m1 ? "M1" : m2 ? "M2" : "--", card_name, card_num, paid.c_str());
+        }
+        return;
+    }
     const char* why = AlapM1KeepReason(s, *d);
     const int idx = AlapReasonIndex(why);
     if (m1) { (why != nullptr ? c.m1_keep : c.m1_prune)++; if (idx < 16) { ++c.m1_by[idx]; } }
@@ -219,8 +236,8 @@ void AlapCensusCast(void* ctx, const GameLogger& log, int card_num, const char* 
     static const int s_level = EnvInt("MTG_DUEL_ALAP_CENSUS", 0);
     if (s_level >= 2)
     {
-        std::fprintf(stderr, "[alap-cast] job=%s side=%s T%d %s card=%s#%d verdict=%s\n", c.job, c.side, s.turn_number,
-                     m1 ? "M1" : "M2", card_name, card_num, why != nullptr ? why : "prune");
+        std::fprintf(stderr, "[alap-cast] job=%s side=%s T%d %s card=%s#%d verdict=%s paid=%s\n", c.job, c.side,
+                     s.turn_number, m1 ? "M1" : "M2", card_name, card_num, why != nullptr ? why : "prune", paid.c_str());
     }
 }
 
