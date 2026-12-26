@@ -600,3 +600,30 @@ over-weights s3003 gi102, a ~1 h game: 95.7 s). Cantrips d5, every 5th gi of bot
 - Wild Pair: full units 5605/5605 (lane). PROBE_VERIFY reads vacuous (match=0 with 103K probes) and the census does not
   print under --batch: agent fixing on wip/wildpair-20261225-claude (lane only).
 - Still running: prune-attr (b758vg8p3), control tail (b4ku5oefl), control2 (bifhk7o8i).
+
+## 2026-12-26 ~00:10 UTC -- pre-compaction snapshot 4
+- USER rulings 12-25 (memory d8-recovery-ladder-and-idle-cores + cost-bar memory):
+  1. Cantrips bar MARKED MET at 0.656x ("being that close to the bar is okay with me"; when unsure, remeasure on another
+     seed rather than wait).
+  2. Squash landing OK ("The changes should all be one unit"); separate commits are the usual preference.
+  3. d8: "If this is taking extra long we could try the increasing depth and budget approach. I'm not going to say this
+     100% blocks landing ... but we aren't finished with the deck until it is done. If there are idle cores you can work
+     on something else ... The 'one deck at a time' ... only applies as long as that deck can use our resources properly."
+- prune-attr DONE (72 games x 5 single-off, d5 b20): NO single culprit. Recover counts BUCKETS 38, CANTRIP 40, REORDER 29,
+  SCRY 21, PROBE_LIFE 5; 41 games recover under several flags, 10 under none. Placebo b19/b21 inert (69/72 digests same).
+  Script prune-attr/analyze.py. Control DONE: 95 controls, 17 equal, 1 ON better -> 77 REAL losses.
+- d8 b0 batches (72 + 5 games) KILLED after 2 h with 0/77 done. LADDER instead: rung 1 = ladder/r1.json (77 x {d6 b1000,
+  d7 b1000}, 154 jobs, 28 threads, bg bysly3lgi) -> ladder/{r1.out,r1.err,R1_DONE}. Recovered = ON result <= OFF@b20
+  (prune-ab/batch.stdout). Next: rung 2 (d7 b8000 + d8 b4000) for the unrecovered, then d8 b0 for the rest. Losses that
+  never recover -> USER prune-default question.
+- Landing agent (bg) building `wip/cantrips-land-20261225` (worktree .claude/worktrees/cantrips-land-20261225), one
+  squashed commit on origin/phase-1-2-deck-analyzer, lane build + full units; scratch build/scratch/claude-cantrips-land/.
+  Then: claude-play sweep (16 games, Opus agents, lane engine calls, fresh seed base e.g. 97250001), suite admission
+  (rows in all 3 tiers + backstop screen + suite_gate --cost), discard analysis, smoke, push_queue land, PRIMARY rebuild
+  + viewer restart, TELL USER.
+- Wild Pair: probe-verify + census threading fix 2e52599f6 (all must-0 counters 0; real-resolution verify never
+  exercised). CI watch bg bqilr0uq2 on run 51860210862 (earlier red run 51840964983 = the pre-cherry-pick Cantrips oracle
+  test only).
+- Planeswalkers Stage 4 waiter (bg b9tcfvcte) waits for build/scratch/claude-planeswalkers/GO -- touch it when idle
+  cores/memory allow (USER: idle cores -> other decks).
+- Cron 04c8b71e (2-hourly :23) live. Viewer bg b8uoizcmv (PRIMARY, old binary; rebuild at landing).
