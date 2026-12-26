@@ -168,8 +168,10 @@ python3 $W/scripts/duel_dpe.py recovery <dir>/dpe --pairs <worst rests> --m 8 --
 ## 4. Measurements
 
 Pending: the parent runs the A/B.
-* Unit tests: `test/unit/test_duel_main2_alap.cpp` covers the card bits, each premise item, the flag readers,
-  PrepareDuelState, the provider hook, the engine filter, and whole duels.
+* Unit tests (burst m2alap1, 2026-12-26): 5848 / 5849 pass, including all seven cases of
+  `test/unit/test_duel_main2_alap.cpp` (card bits, each premise item, flag readers, PrepareDuelState, provider hook,
+  engine filter, whole duels). The one failure was the census-traits source guard, which matched the new
+  `Side::census` member. It was renamed `alap_census` (b4223e577) and that case now passes.
 * Goldfish identity: see the branch's final report.
 
 ## 5. Goldfish option (not adopted; the USER's call)
