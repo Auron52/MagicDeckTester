@@ -2912,7 +2912,7 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
             for (const ForecastTurn& ft : fc->turns)
             {
                 fl += " [burn=" + std::to_string(ft.burn) + " atk=" + std::to_string(ft.attackers.size())
-                    + " perms=" + std::to_string(ft.end.perms.size()) + "]";
+                    + " perms=" + std::to_string(ft.end.perms.size()) + ForecastHitsLog(ft) + "]";
             }
             for (const ForecastAlt& fa : fc->alt)
             {
