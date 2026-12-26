@@ -45,6 +45,18 @@ What it means for this work:
 * The recommendation must therefore say, per matchup: the depth (and opponent-model depth) needed, the prunes that make
   it affordable and their cost, and only then which leaf covers the rest.
 
+## 0b. USER restatement (2026-12-26, verbatim) -- after the set6 full-game agent review
+
+*"Yes, what we are optimizing for here is not the same as goldfishing. We should be optimizing for win% not win turn."*
+
+Context: the ten set6 reviews (`logs/duel/set6-review/*.md`) found the same root in most losses: per-sample scoring by
+win turn inside the horizon, a flat "no win" plateau broken by spells-cast / board value, and an opponent forecast that
+under-states its development (Cyclone forecast 1-5 damage/turn from Stompy vs 7-34 actual, even with Craterhoof and
+Ghalta publicly known in Stompy's hand). This makes option 4 (section 2) the objective, not a candidate: a line's value
+is its estimated win probability; win turn is at most a tie-break. It applies to the duel keep policy too (the goldfish
+keep tables optimise win turn and score interaction such as Toxic Deluge / Remand as blanks); the keep policy stays a
+USER decision, now to be proposed on a win% basis.
+
 ## 1. What the duel search does today (duel-int, 2026-12-22)
 
 * **Per sample, a line scores its win turn** inside the horizon (no win = max_turns + 1). The NC-K aggregate over K = 8
