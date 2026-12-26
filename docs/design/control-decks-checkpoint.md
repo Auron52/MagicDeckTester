@@ -922,3 +922,31 @@ EE F2/F4b defaults; full list in control-decks-user-questions.md.
 - X-2: USER: control decks stay duel-only (not goldfished); no goldfish reference probe for now; PRIORITY = get 1v1 review
   ready (land the combined branch, viewer, play-vs-deck) so the USER can play 1v1 references. Corrections: AD can lock by
   turning the opponent's permanents into artifacts; Humility can win attacking with lands.
+- X-3: USER: build the duel census tier: detect a change in how the deck played (digest on fixed seeds), then judge it by
+  playing new vs old on consistent seeds, triaging win->loss regressions by root cause; asking the USER must be "very
+  very rare". -> agent on wip/duel-census-tier.
+
+## PRE-COMPACT #8 (2026-12-26 ~04:15 UTC)
+**USER rulings this window (verbatim in sections above / questions doc):** D-8 target; EE F4b ON; EE F2 measure (arm C);
+D-6 attack-hold search ON + prune design; D-7 death-rank ON + root-cause the regression; Q-B5-6 decklist + seen cards;
+valuation (owner loss quantified per deck, our gain via search, borderline searched; swap value = opp loss + our gain);
+X-1 duel main 2 = main 1 only for combat-impacting casts (ALAP extension), goldfish unchanged for now; X-2 control decks
+duel-only, PRIORITY = 1v1 review readiness; X-3 build the duel census tier (detect change, old-vs-new paired triage of
+win->loss, USER input very rare). Still open: X-9 (options a/b/c, awaiting W1-1 item A number), valuation Qs 1-3
+(defaults: hand tiers stay; EE pilot only; borderline = 1 race turn / different in kind), the rest of the questions doc.
+**Census defect:** stage3_stack manifest b_flags top-level -> side B unflagged in AH/DR arms (only that manifest).
+BatchRunner refusal is on wip/duel-m2-alap de2a601a6.
+**Burst queue (build/scratch/duel/stage3_stack/burst_<tag>.DONE):** done ahprune1 (0/0), m2alap1 (build 0, test 1 ->
+m2alap agent fixing); queued eefix4, i7cyc2 (integrator #7 Cyclone candidate 2), deathrank1, w1itemA; then
+build/scratch/duel/ownvalue-s1/burst7.sh (owner-value goldfish tables, waits for the burst queue; marker burst7.DONE;
+results -> logs/duel/ownvalue-s1). K A/B 451/600 (launcher holds while bursts queued).
+**Agents:** integrator #7 (ctl-integrated, e01ddc579 W3-HOLD fix; i7cyc2); EE successor (wip/ee-fix; 2/5 tip replays,
+eefix4 for the D3 trace); ahprune successor (probe in lane; A/B build/scratch/ahprune/ab ~1,000 jobs ~186 CPU-h when
+ready); deathrank (wip/duel-deathrank; MBurnvMerfolk#09; deathrank1); m2alap (wip/duel-m2-alap; test fail fixing);
+W1-1 #7 (wip/ctl-w1 27237512a item A; w1itemA); census-tier agent TO LAUNCH once worktree
+.claude/worktrees/duel-census-tier (wip/duel-census-tier off e01ddc579) exists. Done: fix-b #3 (f3bff3ba6), valuation
+design (wip/duel-valuation c0ddc9e38, handoff logs/duel/valuation-handoff.md).
+**Next integrator list:** W3-CC, W3-ZN (+Stone Brain test, Q-B5-6 ordering), W3-X, W1-1 (09b62314a, 8a980f128, item A),
+fix-b f3bff3ba6 (+Hexcatcher A/B owed), ee-fix, D-8 viewer classification, BatchRunner refusal, ahprune/deathrank/m2alap
+when validated.
+**Waiters:** K bjv4pz1eq, CI bfl5c5e8u, watch bmcis2ki7, ownvalue bbesp7mj0. Cron 853277d7.

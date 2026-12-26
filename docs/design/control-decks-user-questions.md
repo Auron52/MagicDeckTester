@@ -878,6 +878,12 @@ blocker play.
   It should be closed before a tier relies on the digest.
 - **Recommendation:** build it. Without it, nothing standing catches a later break in a duel-only deck, which is the
   same reason a deck must be in the suite before its artifacts.
+- **ANSWERED (USER 2026-12-26):** "It makes sense to be to have pre-existing games to verify and yes, the first step is
+  detecting a change in how the deck played. Then we want to determine if it is a good one or bad one, which we would
+  primarily do by playing against an old version, mostly looking for regressions where the new version went win -> loss
+  and analyzing why that happened. As usual we would keep consistent seeds and such so that difference are more minimal
+  and traceable. In the absolutely worst case the user could provide their take, but we should have a good approach for
+  handling this situation such that asking the user to weigh in is very very rare." -> build the tier (wip/duel-census-tier).
 
 **X-4. Order of discard spells: random discard before chosen discard, as a general principle?**
 - **The drafts disagree:**
