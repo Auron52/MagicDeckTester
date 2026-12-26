@@ -1121,3 +1121,9 @@ their agents ask. Relaunch: `nohup setsid bash build/scratch/bigq/bigq.sh`.
   executed with opposing creatures available (drop that variant when an opposing creature target exists); block search
   ignores burn reach (chump-less at 6 life vs open red); Chandra ToD never activated in 40 traces (loyalty abilities
   missing?). Pending: Stompy-Merfolk.
+- Correction: EE-Cyclone was still pending above; now IN (9/10 truly; pending Stompy-Merfolk only). EE won 3/4. NEW:
+  Parallax Wave exiles EE's OWN untapped Enchantress's Presence pre-combat in all 3 EE wins (Cyclone__EE__00 seq 77 threw
+  a guaranteed r6 kill; record says "a forced or single line") -> DEFECT, replay the re-solve after seq 76; Cyclone skips
+  free Street Wraith cycle after LTP put Emrakul 3rd (EE__Cyclone__01 r4, same forecast gap as holdtie); O-Ring with no
+  opposing target exiles own Utopia Sprawl; EE passes with Wild Growths castable (r2). USER Q (default: acceptable): the
+  main-1 Wave-Opalescence loop (permanent exile vs the Wave's 4-damage attack).
