@@ -47040,7 +47040,10 @@ static std::vector<std::string> HumanPlayCycleSources(const GameState& state)
 //   0 = pre-E7, byte-identical: the in-window legacy loop hand-cycles under the provider's gate (ShouldConsiderDig) and
 //       ::SelectDigSource makes ONE pick among several distinct cyclers -- the in-window greedy pick E7 removes.
 //   1 = E7 as written (d618bc1fd): every distinct hand cycler is a searched seed, with NO gate.
-//   2 = DEFAULT -- E7 RESTRICTED BY THE GATE (the parent's option (b), W1-1 2026-12-24): the same seeds, but a PLAIN
+//   (LANDING DEFAULT = 0, parent 2026-12-26: mode 2 fails fluctuator_drawn_land_* and costs Fluctuator +0.70..+0.80
+//   turns at smoke; X-9 is the USER's open call (control-decks-user-questions.md: (a) 2, (b) 3 recommended, (c) item A).
+//   0 keeps feature/control-mode's play byte-identical until the USER rules; it is NOT a ruling on E7.)
+//   2 = E7 RESTRICTED BY THE GATE (the parent's option (b), W1-1 2026-12-24): the same seeds, but a PLAIN
 //       hand-cycle seed cycles only where the provider's gate admits a dig at the seed's own apply position (after
 //       the plan's casts, exactly where the legacy loop asked it, so "cast, then cycle" stays findable) -- or where the
 //       deck's searched dig-while-affordable world already ignored the gate (DigDecisionSearched). The gate still
@@ -47050,7 +47053,7 @@ static std::vector<std::string> HumanPlayCycleSources(const GameState& state)
 int g_hand_cycle_mode_test = -1;   // unit-test override (>= 0 wins); never set in play
 int HandCycleSearchMode()
 {
-    static const int env = std::max(0, std::min(2, EnvInt("MTG_HAND_CYCLE_SEARCH", 2)));
+    static const int env = std::max(0, std::min(2, EnvInt("MTG_HAND_CYCLE_SEARCH", 0)));
     return g_hand_cycle_mode_test >= 0 ? g_hand_cycle_mode_test : env;
 }
 // Mode 2's gate, read at the seed's apply position (TurnSolver's cycle_chain_step, the executor's uncommitted seed).
