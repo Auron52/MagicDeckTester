@@ -49911,7 +49911,10 @@ static bool C1LoyaltyOwnOptions(const std::string& e)
         || e == "damage_x_creature_or_walker_gain_life" || e == "destroy_target_nonland_permanent"
         || e == "destroy_creatures_power_ge"
         // Planeswalkers batch D (2026-12-24): Nicol Bolas, Dragon-God -3.
-        || e == "destroy_target_creature_or_planeswalker";
+        || e == "destroy_target_creature_or_planeswalker"
+        // Planeswalkers batch E (2026-12-26): Nicol Bolas, Planeswalker +3 / -2 (their searched targets moved here from the
+        // generic emission: the +3 was auto-resolved, the -2 a single best-power pick behind value gates).
+        || e == "destroy_target_noncreature_permanent" || e == "gain_control_target_creature";
 }
 // cast_number: the walker's own hand card when the options are read for a CAST variant (it leaves the hand before the
 // activation, so it is never a hand pick); 0 on the battlefield. loyalty: the walker's loyalty when it activates (on the
@@ -50055,16 +50058,20 @@ static void C1LoyaltyOptions(const GameState& state, const CardDefinition& wdef,
     if (e == "separate_piles_target_player_sacrifices")
     {
         // Liliana -6. At the opponent: one option per distinct OUTCOME of a split (pile A = lA lands + nA nonland
-        // permanents; the opponent keeps per ResolveSeparatePilesSacrifice's documented rule) -- two splits that leave
-        // the same kept (lands, nonlands) are the same board up to the identity of interchangeable opponent permanents.
-        // Human play gets the same split variants (no pile prompt). At us: one option (we sacrifice the empty pile).
+        // permanents, the nonland permanents ordered creatures first -- ResolveSeparatePilesSacrifice; the opponent keeps
+        // by SeparatePilesOpponentKeepsA, USER ruling 13: the mixed land + creature pile, else more lands, else more
+        // nonland permanents, else pile A) -- two splits that leave the same kept (lands, nonlands, creatures) are the same
+        // board up to the identity of interchangeable opponent permanents. Human play gets the same split variants (no
+        // pile prompt). At us: NOT OFFERED, human play included (USER ruling 14, 2026-12-26).
         if (admitted(1))
         {
-            int L = 0, N = 0;
+            int L = 0, N = 0, C = 0;
             for (const Permanent& q : state.battlefield)
             {
                 if (q.controller_index == me || !opponentdeck::HeadControls(q, 1)) { continue; }
-                ++(q.card.IsLand() ? L : N);
+                if (q.card.IsLand()) { ++L; continue; }
+                ++N;
+                if (q.card.IsCreature() || q.is_animated) { ++C; }
             }
             std::vector<int> outcomes;
             for (int la = 0; la <= L; ++la)
@@ -50072,8 +50079,9 @@ static void C1LoyaltyOptions(const GameState& state, const CardDefinition& wdef,
                 for (int na = 0; na <= N; ++na)
                 {
                     const int lb = L - la, nb = N - na;
-                    const bool keep_a = la != lb ? la > lb : (na != nb ? na > nb : true);
-                    const int kept = keep_a ? la * 64 + na : lb * 64 + nb;
+                    const int ca = std::min(na, C), cb = C - ca;
+                    const bool keep_a = SeparatePilesOpponentKeepsA(la, na, ca, lb, nb, cb);
+                    const int kept = keep_a ? (la * 64 + na) * 64 + ca : (lb * 64 + nb) * 64 + cb;
                     if (std::find(outcomes.begin(), outcomes.end(), kept) != outcomes.end()) { continue; }
                     outcomes.push_back(kept);
                     const int lost_l = keep_a ? lb : la, lost_n = keep_a ? nb : na;
@@ -50081,7 +50089,56 @@ static void C1LoyaltyOptions(const GameState& state, const CardDefinition& wdef,
                 }
             }
         }
-        if (admitted(0)) { push(0, 0, 0, std::string(), 1); }
+        return;
+    }
+    // ---- Planeswalkers batch E (2026-12-26): Nicol Bolas, Planeswalker +3 / -2 ---------------------------------------
+    if (e == "destroy_target_noncreature_permanent")
+    {
+        // +3 "Destroy target noncreature permanent": one action per OPPONENT noncreature permanent identity class (its
+        // lands, in practice -- which land it loses matters to the free-turn lock; HeadOfNumber#RemovalSelfTargetFoldKey).
+        // OWN targets: HUMAN PLAY ONLY (PROVISIONAL, the Karn -3 precedent -- destroying our own permanent is a pure loss in
+        // both lists that run him). HUMAN PLAY: one action whenever any noncreature permanent but Bolas exists (asked at
+        // resolution over all of them).
+        auto legal = [&](const Permanent& q) { return !q.card.IsCreature() && !q.is_animated; };
+        if (human)
+        {
+            for (const Permanent& q : state.battlefield)
+            {
+                if (legal(q) && q.card.m_number != cast_number && !q.card.HasType(CardType::Planeswalker))
+                { push(0, 0, 0, std::string(), 1); return; }
+            }
+            for (const Permanent& q : state.battlefield)
+            { if (legal(q) && q.controller_index != me) { push(0, 0, 0, std::string(), 1); return; } }
+            return;
+        }
+        std::vector<std::string> seen;
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.controller_index == me || !legal(q)) { continue; }
+            std::string k = std::to_string(opponentdeck::HeadOfNumber(q.card.m_number)) + "#" + RemovalSelfTargetFoldKey(state, q);
+            if (std::find(seen.begin(), seen.end(), k) != seen.end()) { continue; }
+            seen.push_back(std::move(k));
+            push(0, q.card.m_number, 0, std::string(), q.card.IsLand() ? DMG : DMG / 2);
+        }
+        return;
+    }
+    if (e == "gain_control_target_creature")
+    {
+        // -2 "Gain control of target creature": one action per OPPONENT creature identity class, NO value gate (the free-turn
+        // lens: a stolen 0/1 spawn is a creature the lock no longer sees on the opponent's side). The ordering score is the
+        // creature's power (it attacks from our next turn: gained_control_this_turn). Our own creatures are not targets in
+        // any mode (gaining control of our own creature is a no-op). HUMAN PLAY: one action whenever an opponent creature
+        // exists (asked at resolution).
+        std::vector<std::string> seen;
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.controller_index == me || !(q.card.IsCreature() || q.is_animated)) { continue; }
+            if (human) { push(0, 0, 0, std::string(), 1); return; }
+            std::string k = std::to_string(opponentdeck::HeadOfNumber(q.card.m_number)) + "#" + RemovalSelfTargetFoldKey(state, q);
+            if (std::find(seen.begin(), seen.end(), k) != seen.end()) { continue; }
+            seen.push_back(std::move(k));
+            push(0, q.card.m_number, 0, std::string(), std::max(1, q.EffectivePower()) * DMG);
+        }
         return;
     }
     // ---- Planeswalkers batch C2 (2026-12-24) -------------------------------------------------------------------------
@@ -55614,7 +55671,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // gated; see DecisionProvider::SearchesWalkerCastActivation). They share hand_index
             // with the plain cast (mutually exclusive), carry loyalty_ability (already folded
             // into the plan signature), and are applied right after the walker enters. Only
-            // TARGET-FREE abilities: the targeted ones (Oko's elk, Bolas's steal/destroy) carry
+            // TARGET-FREE abilities: the targeted ones (Oko's elk; Nicol Bolas, Planeswalker's +3 / -2 since batch E ride C1LoyaltyOptions) carry
             // their own searched target axes that do not fit a cast variant. Autonomous only --
             // human play reaches the activation through the main-phase re-prompt.
             if (def.params.loyalty_start > 0 && !def.params.loyalty_abilities.empty()
@@ -55663,7 +55720,9 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     int extra = 0;
                     if      (ab.effect == "kavu_token")                     { extra = 3 * DMG; }
                     else if (ab.effect == "food_token")                     { extra = DMG / 3; }
-                    else if (ab.effect == "face_damage")                    { extra = ab.amount * DMG; }
+                    // Nicol Bolas, Planeswalker -9 (batch E): under Doubling Season he enters at 10, so the -9 the turn he
+                    // lands (the Dragon-God -8 shape). His +3 / -2 read the shared option list above.
+                    else if (ab.effect == "damage_target_player_discard_sacrifice") { extra = ab.amount * DMG * 2; }
                     else if (ab.effect == "lifegain_creatures_plus_walkers") { extra = DMG; }
                     else if (ab.effect == "pridemate_token")                { extra = 2 * DMG; }
                     else if (ab.effect == "knight_ally_token_22")           { extra = 2 * DMG; }
@@ -57629,7 +57688,6 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 else if (ab.effect == "draw_then_opponents_exile_hand_or_permanent") { ev = DMG; }
                 else if (ab.effect == "opponents_without_legend_creature_or_walker_lose")
                 { ev = std::max(1, state.Opponent().life) * DMG * 2; }
-                int steal_target = 0;   // steal_creature: the searched victim (0 = n/a)
                 if (ab.effect == "kavu_token") { ev = 3 * DMG; }
                 else if (ab.effect == "counters_up_to_two")
                 {
@@ -57648,58 +57706,6 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     for (const Card& c : gy) { if (ZoneCard(c).IsMulticolored()) { fuel = true; break; } }
                     if (!fuel) { continue; }
                     ev = 2 * DMG;
-                }
-                else if (ab.effect == "destroy_own_noncreature")
-                {
-                    // Fuel = ANY legal target. The opponent's noncreature permanents come first
-                    // (shared passive-opponent setup): destroying one is free --
-                    // without a target the +3 -> +3 -> -9 ramp cannot be walked at all.
-                    bool opp_fuel = false, own_fuel = false;
-                    for (const Permanent& q : state.battlefield)
-                    {
-                        if (q.card.IsCreature()) { continue; }
-                        if (q.controller_index != state.active_player_index) { opp_fuel = true; break; }
-                        if (q.card.m_number != p.card.m_number
-                            && !q.card.HasType(CardType::Planeswalker)) { own_fuel = true; }
-                    }
-                    if (!opp_fuel && !own_fuel) { continue; }
-                    // Free when it eats THEIR permanent; a real cost when it eats ours (the search
-                    // prices the destroyed permanent itself through the rollout either way).
-                    ev = 1;
-                }
-                else if (ab.effect == "steal_creature")
-                {
-                    // Bolas -2 ("gain control of target creature"). The card note used to call this
-                    // a pure loyalty sink because the only targets are opponent spawn tokens "that
-                    // never attack/block for anyone" -- true of a spawn the OPPONENT controls, false
-                    // of one we have taken (USER, 2026-08-16). Pattern 8 spawns a 6/6.
-                    // Target is SEARCHED (enchant_target), like Oko's elk_target.
-                    int best = 0, best_pow = 0;
-                    bool any_theirs = false;
-                    for (const Permanent& q : state.battlefield)
-                    {
-                        if (q.controller_index == state.active_player_index) { continue; }
-                        if (!q.card.IsCreature()) { continue; }
-                        any_theirs = true;
-                        const int pw = q.EffectivePower();
-                        if (pw > best_pow) { best_pow = pw; best = q.card.m_number; }
-                    }
-                    // LEGALITY vs VALUE. "Gain control of target creature" is legal the moment a
-                    // creature we do not control exists (CR 602.2b); the two tests below are VALUE
-                    // gates -- "nothing worth taking", "the swing lands outside the horizon". They
-                    // stay for the search and stand down for a HUMAN, who is entitled to a play the
-                    // AI would rank badly (viewer report 2026-09-02 item 4).
-                    if (!HumanPlayActive())
-                    {
-                        if (best_pow <= 0) { continue; }   // nothing worth taking
-                    }
-                    else if (!any_theirs) { continue; }    // no legal target -> not activatable
-                    steal_target = best;
-                    // It CANNOT attack this turn -- gaining control resets summoning sickness
-                    // (CR 302.6) -- so the swing starts next turn. Price it as the attacks it will
-                    // actually make inside the horizon, not as immediate damage.
-                    ev = best_pow * DMG * std::max(0, ExpectedAttacks(state) - 1);
-                    if (ev <= 0) { if (!HumanPlayActive()) { continue; } ev = 1; }
                 }
                 else if (ab.effect == "lifegain_creatures_plus_walkers")
                 {
@@ -58279,7 +58285,12 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     // combat_damage_player_loses_game). Priced as the opponent's whole life total -- a win.
                     ev = std::max(1, state.Opponent().life) * DMG;
                 }
-                else if (ab.effect == "face_damage") { ev = ab.amount * DMG; }
+                else if (ab.effect == "damage_target_player_discard_sacrifice")
+                {
+                    // Nicol Bolas, Planeswalker -9 (batch E): the damage plus the opponent's emptied hand and board (the
+                    // lock pieces). Ordering score only; the rollout prices the line.
+                    ev = ab.amount * DMG * 2;
+                }
                 else if (ab.effect == "food_token") { ev = DMG / 3; }
                 else if (ab.effect == "elk_transform")
                 {
@@ -58370,7 +58381,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 a.cost            = ManaCost{};   // the cost is the loyalty delta
                 a.sac_source_id   = p.card.m_number;
                 a.loyalty_ability = li_act;
-                a.enchant_target  = steal_target;   // 0 for every ability that takes no target
+                a.enchant_target  = 0;   // the targeted abilities emit their own actions (C1LoyaltyOptions / above)
                 a.eval            = ev;
                 a.is_noncreature  = true;
                 // THE TARGET-PLAYER AXIS (LoyaltyAbilityParam::target_player; batch A 2026-12-24): one action per

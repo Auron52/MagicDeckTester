@@ -36,7 +36,7 @@
         <card number="1" name="Liliana of the Veil"/>
         <card number="1" name="Garruk, Primal Hunter"/>
         <card number="1" name="Gideon, Ally of Zendikar"/>
-        <card number="1" name="Nicol Bolas, Dragon-God"/>
+        <card number="1" name="Nicol Bolas, Planeswalker"/>
     </zone>
     <zone name="side">
         <card number="1" name="Elspeth, Sun's Champion"/>

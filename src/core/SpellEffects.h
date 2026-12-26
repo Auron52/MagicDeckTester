@@ -20351,15 +20351,18 @@ inline std::string LoyaltyAbilityText(const CardParams::LoyaltyAbilityParam& ab)
         ab.effect == "kavu_token"              ? "create a 3/3 Kavu" :
         ab.effect == "counters_up_to_two"      ? "put +1/+1 counters" :
         ab.effect == "regrow_multicolored"     ? "return a multicolored card" :
-        ab.effect == "destroy_own_noncreature" ? "destroy a noncreature permanent" :
+        ab.effect == "destroy_target_noncreature_permanent" ? "destroy target noncreature permanent" :
         ab.effect == "exile_top_cast_or_damage" ? "exile top; cast paying its cost or deal 2 to each opponent" :
         ab.effect == "add_red_mana"             ? "add {R}{R}" :
         ab.effect == "damage_target_creature"   ? "deal 4 damage to target creature" :
         ab.effect == "emblem_spell_cast_damage" ? "emblem: each spell cast deals 5 damage to any target" :
-        ab.effect == "face_damage"             ? (std::to_string(ab.amount) + " damage") :
+        ab.effect == "damage_target_player_discard_sacrifice"
+                                               ? ("deal " + std::to_string(ab.amount) + " damage to target player; that "
+                                                  "player discards " + std::to_string(ab.amount) + " cards, then "
+                                                  "sacrifices " + std::to_string(ab.amount) + " permanents") :
         ab.effect == "food_token"              ? "create a Food token" :
         ab.effect == "elk_transform"           ? "turn a permanent into a 3/3 Elk" :
-        ab.effect == "steal_creature"          ? "gain control of a creature" :
+        ab.effect == "gain_control_target_creature" ? "gain control of target creature" :
         ab.effect == "lifegain_creatures_plus_walkers"
                                                ? "gain life per creature and planeswalker" :
         ab.effect == "pridemate_token"         ? "create an Ajani's Pridemate" :
@@ -20582,6 +20585,27 @@ inline void ResolveEachPlayerDiscardsOne(GameState& s, int controller, const std
 inline void ResolveSeparatePilesSacrifice(GameState& s, int controller, int target_player, int count,
                                           const std::string& src_name);
 inline int  OpponentChoiceHandIndex(const GameState& s, const std::vector<Card>& hand, int head);
+// THE PASSIVE OPPONENT KEEPS A MIX (USER ruling 13, 2026-12-26: "They should aim to keep a mix if possible. If not, they
+// should keep more lands as you said. (to avoid a lock)"). "Mix" is defined by what the free-turn lock reads
+// (FreeTurns.h LockHolds): a head is locked when (no land OR no nonland card in HAND) AND no creature on its side. A kept
+// land with a kept CREATURE keeps the lock off however its hand ends (the creature alone does); a land with a noncreature
+// nonland permanent does not (that permanent is read by nothing in the lock). So a pile is MIXED when it holds at least one
+// land AND at least one creature. (The passive opponent never casts, so in practice its nonland permanents ARE its
+// creature spawns, and the two readings agree.)
+// Liliana of the Veil -6's pile choice, from the two piles' counts (lands l, nonland permanents n, creatures among them
+// c): the mixed pile when exactly one is mixed; else more lands, then more nonland permanents, then pile A. ONE rule read
+// by the resolver (ResolveSeparatePilesSacrifice) and the enumerator (C1LoyaltyOptions' outcome dedup).
+inline bool SeparatePilesOpponentKeepsA(int la, int na, int ca, int lb, int nb, int cb)
+{
+    const bool mix_a = la > 0 && ca > 0, mix_b = lb > 0 && cb > 0;
+    if (mix_a != mix_b) { return mix_a; }
+    if (la != lb) { return la > lb; }
+    if (na != nb) { return na > nb; }
+    return true;
+}
+// Nicol Bolas, Planeswalker -9 (Planeswalkers batch E): 7 damage to the opponent, then it discards seven cards, then it
+// sacrifices seven permanents -- defined beside ResolveSeparatePilesSacrifice.
+inline void ResolveDamageDiscardSacrifice(GameState& s, int controller, int amount, const std::string& src_name);
 // Planeswalkers batch D (defined beside OpponentChoiceHandIndex): Nicol Bolas, Dragon-God +1's "each opponent exiles a card
 // from their hand or a permanent they control" (the opponent's choice).
 inline void ResolveEachOpponentExilesHandOrPermanent(GameState& s, int controller, const std::string& src_name);
@@ -21425,57 +21449,31 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
             }
         }
     }
-    else if (ab.effect == "destroy_own_noncreature")
+    else if (ab.effect == "destroy_target_noncreature_permanent")
     {
-        // Bolas +3 ("destroy target noncreature permanent"). The ability REQUIRES a target, so
-        // with a permanent-less opponent the only legal ones were OURS -- and destroying our own
-        // land is a real cost the search rightly declined. Since -9 is unreachable from loyalty 5
-        // without two +3s, that made an EIGHT-mana walker inert BY CONSTRUCTION (USER, 2026-08-16:
-        // "you need a target to use the ability and destroying your own stuff is bad").
-        // Shared game setup gives the passive opponent lands, so the faithful play is available
-        // and this resolves to THEIR permanent first: free loyalty ramp.
+        // Nicol Bolas, Planeswalker +3: "Destroy target noncreature permanent." (Planeswalkers batch E re-review,
+        // 2026-12-26.) The target is SEARCHED: C1LoyaltyOptions offers one action per OPPONENT noncreature permanent
+        // identity class (the pin `elk_target`) -- under the free-turn lens WHICH land the opponent loses matters (a
+        // single-target land removal; GoldFishRunner::DeckMayLockOpponent lists it). OWN targets are HUMAN PLAY ONLY
+        // (PROVISIONAL, the Karn Liberated -3 precedent), so autonomous play never reaches an own target. A STALE pin (the
+        // target left before the activation applied) destroys nothing -- the ability's only target is illegal, so it does
+        // nothing (CR 608.2b); it is never re-aimed. Unpinned (a typed / legacy line): the first legal OPPONENT permanent,
+        // else the last legal one (LoyaltyPinnedTargetIndex). The pre-2026-11-17 "most replaceable own permanent"
+        // fallback is gone with the land-less opponent it served.
+        auto legal = [&](const Permanent& q) {
+            return !q.card.IsCreature() && !q.is_animated && q.card.m_number != walker_id;
+        };
         int pick = -1;
-        // Pass 1 -- an OPPONENT noncreature permanent (the real MTG play, and free).
-        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        if (elk_target != 0)
         {
-            const Permanent& q = state.battlefield[i];
-            if (q.controller_index == controller || q.card.IsCreature()) { continue; }
-            pick = i;
-            break;
-        }
-        // Pass 2 -- fall back to our own only if they have none. AUTO-RESOLVED (disclosed): the
-        // most REPLACEABLE own permanent. A token (Food / Treasure) goes before a land: the old
-        // rule took the first LAND in battlefield order and called it "most replaceable", but a
-        // land is the LEAST replaceable noncreature permanent in a five-colour manabase, and
-        // battlefield order makes that the earliest-played land -- usually the key fixer.
-        if (pick < 0)
-        {
-            int land_pick = -1, other_pick = -1;
             for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
             {
-                const Permanent& q = state.battlefield[i];
-                if (q.controller_index != controller || q.card.IsCreature()) { continue; }
-                if (q.card.m_number == walker_id) { continue; }
-                if (q.card.HasType(CardType::Planeswalker)) { continue; }
-                if (q.is_token) { pick = i; break; }              // most replaceable
-                if (q.card.IsLand()) { if (land_pick < 0) { land_pick = i; } continue; }
-                if (other_pick < 0) { other_pick = i; }
+                const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+                if (q.card.m_number == elk_target && legal(q)) { pick = i; break; }
             }
-            // Token first is the only ordering change; land-before-other keeps the historical rule
-            // (which of a Cornucopia / Mana Cannons / a dual is "most replaceable" is a judgement
-            // this fallback -- reachable only once the opponent's lands are gone -- cannot earn).
-            if (pick < 0) { pick = land_pick >= 0 ? land_pick : other_pick; }
         }
-        // HUMAN PLAY: the auto-resolved pick above is only the DEFAULT. "Destroy target noncreature
-        // permanent" is a targeted ability, so the human clicks the permanent (viewer report
-        // 2026-09-02 item 4: "Bolas has the same problem where I can't choose anything. We should
-        // have it target as well"). Legal = every noncreature permanent, either side, EXCLUDING the
-        // walker itself: it is rules-legal to target your own source, but the source has just paid
-        // its loyalty cost and blowing it up is a pure footgun with no upside vs a passive opponent.
-        pick = human_target(ab_sign, "destroyed",
-                            [&](const Permanent& q) {
-                                return !q.card.IsCreature() && q.card.m_number != walker_id;
-                            }, pick);
+        else { pick = LoyaltyPinnedTargetIndex(state, controller, 0, legal); }
+        pick = human_target(ab_sign, "destroyed", legal, pick);
         if (pick >= 0)
         {
             Permanent dead = state.battlefield[pick];
@@ -21491,15 +21489,18 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
             }
         }
     }
-    else if (ab.effect == "steal_creature")
+    else if (ab.effect == "gain_control_target_creature")
     {
-        // Bolas -2 ("gain control of target creature"). Target is SEARCHED (elk_target parameter,
-        // shared with Oko's +1); 0 falls back to the opponent's highest-power creature.
+        // Nicol Bolas, Planeswalker -2: "Gain control of target creature." (Planeswalkers batch E re-review, 2026-12-26.)
+        // The target is SEARCHED: C1LoyaltyOptions offers one action per OPPONENT creature identity class (the pin
+        // `elk_target`), with no value gate -- under the free-turn lens taking even a 0/1 spawn removes the creature the
+        // lock forbids (FreeTurns.h NoOpposingCreature reads controller != 0). A STALE pin takes nothing (CR 608.2b);
+        // unpinned (a typed / legacy line): the opponent's highest-power creature.
         int pick = -1, best_pow = -1;
         for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
         {
             const Permanent& q = state.battlefield[i];
-            if (q.controller_index == controller || !q.card.IsCreature()) { continue; }
+            if (q.controller_index == controller || !(q.card.IsCreature() || q.is_animated)) { continue; }
             if (elk_target != 0) { if (q.card.m_number == elk_target) { pick = i; break; } continue; }
             const int pw = q.EffectivePower();
             if (pw > best_pow) { best_pow = pw; pick = i; }
@@ -21510,7 +21511,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         // no-op in real Magic too -- nothing legal is lost by leaving it out.
         pick = human_target(ab_sign, "taken under your control",
                             [&](const Permanent& q) {
-                                return q.card.IsCreature() && q.controller_index != controller;
+                                return (q.card.IsCreature() || q.is_animated) && q.controller_index != controller;
                             }, pick);
         if (pick >= 0)
         {
@@ -21992,14 +21993,13 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         }
         TrickDraw(state, controller, 1);
     }
-    else if (ab.effect == "face_damage")
+    else if (ab.effect == "damage_target_player_discard_sacrifice")
     {
-        // Bolas -9: 7 damage to the opponent's face (the discard-7 / sacrifice-7 riders are
-        // inert vs a hand-less opponent whose only permanents are spawn tokens; user-approved).
-        const int damage_lost = -lifechange::ChangeNoEvents(state, 1 - controller, -(ab.amount));
-        if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
-        state.MarkPlayerDealtDamage(1 - controller, ab.amount);
-        FireOppLifeLossWatchers(state, 1 - controller, damage_lost);   // Exquisite Blood
+        // Nicol Bolas, Planeswalker -9 (Planeswalkers batch E re-review, 2026-12-26): "deals 7 damage to target player or
+        // planeswalker. That player or that planeswalker's controller discards seven cards, then sacrifices seven
+        // permanents." The OPPONENT is the only target offered (our own player / walkers: not offered, PROVISIONAL --
+        // the card note). The riders are LIVE: the passive opponent holds a real hand since 2026-11-17.
+        ResolveDamageDiscardSacrifice(state, controller, std::max(1, ab.amount), src_label + " " + ab_sign);
     }
     else if (ab.effect == "food_token")
     {
@@ -71551,38 +71551,42 @@ inline void ResolveEachPlayerDiscardsOne(GameState& s, int controller, const std
 
 // Liliana of the Veil -6: "Separate all permanents target player controls into two piles. That player sacrifices all
 // permanents in the pile of their choice."
-//   * AT THE OPPONENT (players[1]; 2HG: the targeted head's permanents, HeadControls): WE separate -- the SEARCHED split
-//     `count` = lA * 64 + nA (pile A = its first lA lands and first nA nonland permanents in battlefield order; the
-//     enumerator offers one split per distinct outcome). Which lands / which nonlands is an identity fold: nothing in
-//     this list reads an opponent permanent's identity beyond land / nonland (and the creature-ness the free-turn lock
-//     tests -- the passive opponent's nonland permanents are its creature spawns). THE OPPONENT CHOOSES, adversarially,
-//     by the documented AGENT DEFAULT (batch C1, surfaced to the USER -- the cleanup rule's spirit, "keep the thing we
-//     might be missing"): it KEEPS the pile with more lands (its development, and the half of the lock it can rebuild
-//     slowest), a tie -> the pile with more nonland permanents, a tie -> pile A; it sacrifices the other pile.
-//   * AT US: we separate AND we choose, so any subset of our permanents can be the sacrificed pile, the empty one
-//     included. The resolution sacrifices NOTHING -- a sound dominance fold while nothing in the list rewards our own
-//     sacrifices (the B1 self-target prune's condition). Human play is resolved the same way (DISCLOSED LIMIT: no
-//     multi-select pile prompt exists; the human's only other choices are dominated).
+//   * AT THE OPPONENT (players[1]; 2HG: head 1's permanents, HeadControls -- DISCLOSED, the axis names no head): WE separate
+//     -- the SEARCHED split `count` = lA * 64 + nA (pile A = its first lA lands and its first nA nonland permanents, the
+//     nonland permanents ordered CREATURES FIRST, each kind in battlefield order; the enumerator offers one split per
+//     distinct outcome). Which lands / which creatures is an identity fold: nothing in this list reads an opponent
+//     permanent's identity beyond land / creature / other (the free-turn lock reads exactly those). THE OPPONENT CHOOSES by
+//     SeparatePilesOpponentKeepsA (USER ruling 13, 2026-12-26): the MIXED pile (a land AND a creature) when exactly one
+//     pile is mixed, else the pile with more lands, then more nonland permanents, then pile A; it sacrifices the other.
+//   * AT US: NOT OFFERED, human play included (USER ruling 14, 2026-12-26: "if you did that in human play you should let
+//     the human choose. I won't be bothered much if you leave this out, though." -- left out: we would separate AND choose,
+//     and every choice is a pure loss in this list). C1LoyaltyOptions emits no self option; a typed self line resolves as
+//     no effect (the guard below), never as a modelled choice.
 inline void ResolveSeparatePilesSacrifice(GameState& s, int controller, int target_player, int count,
                                           const std::string& src_name)
 {
     if (target_player == controller)
     {
         if (g_play_event_sink && !g_tap_speculating)
-        { EmitPlayEvent(s.turn_number, "ability", src_name + ": you separate your permanents and sacrifice the empty pile"); }
+        { EmitPlayEvent(s.turn_number, "ability", src_name + ": aimed at you -- not offered (USER ruling 14); no effect"); }
         return;
     }
-    std::vector<int> lands, others;   // m_numbers in battlefield order
+    std::vector<int> lands, creatures, others;   // m_numbers in battlefield order
     for (const Permanent& q : s.battlefield)
     {
         if (q.controller_index != target_player || !opponentdeck::HeadControls(q, 1)) { continue; }
-        (q.card.IsLand() ? lands : others).push_back(q.card.m_number);
+        if (q.card.IsLand()) { lands.push_back(q.card.m_number); }
+        else if (q.card.IsCreature() || q.is_animated) { creatures.push_back(q.card.m_number); }
+        else { others.push_back(q.card.m_number); }
     }
+    const int C = static_cast<int>(creatures.size());
+    others.insert(others.begin(), creatures.begin(), creatures.end());   // creatures first
     const int L = static_cast<int>(lands.size()), N = static_cast<int>(others.size());
     int la = L, na = 0;   // unpinned: every land in pile A
     if (count >= 0) { la = std::min(L, count / 64); na = std::min(N, count % 64); }
     const int lb = L - la, nb = N - na;
-    const bool keep_a = la != lb ? la > lb : (na != nb ? na > nb : true);
+    const int ca = std::min(na, C), cb = C - ca;
+    const bool keep_a = SeparatePilesOpponentKeepsA(la, na, ca, lb, nb, cb);
     std::vector<int> sac;
     for (int i = 0; i < L; ++i) { if ((i < la) != keep_a) { sac.push_back(lands[static_cast<std::size_t>(i)]); } }
     for (int i = 0; i < N; ++i) { if ((i < na) != keep_a) { sac.push_back(others[static_cast<std::size_t>(i)]); } }
@@ -71599,6 +71603,78 @@ inline void ResolveSeparatePilesSacrifice(GameState& s, int controller, int targ
         {
             if (s.battlefield[static_cast<std::size_t>(i)].card.m_number != num) { continue; }
             SacrificePermanentAt(s, target_player, i);
+            break;
+        }
+    }
+}
+
+// Nicol Bolas, Planeswalker -9 (Planeswalkers batch E re-review, 2026-12-26): "deals 7 damage to target player or
+// planeswalker. That player or that planeswalker's controller discards seven cards, then sacrifices seven permanents."
+// Always the OPPONENT (the card note: our own player / walkers are not offered). In order:
+//   1. `amount` damage to the opponent player (the shared life-loss path the old face_damage used: lifechange, the
+//      dealt-damage mark, the opponent life-loss watchers). In 2HG the team's life.
+//   2. DISCARD `amount` cards from head 1's hand (2HG: head 1, the Liliana -6 convention -- DISCLOSED), each the
+//      opponent's choice by its cleanup rule (OpponentChoiceHandIndex; USER-approved 2026-12-26), through
+//      DiscardCardFromHand (graveyard + opponent-discard watchers). A hand of `amount` or fewer is emptied.
+//   3. SACRIFICE `amount` permanents head 1 controls, the opponent's choice. With `amount` or fewer it sacrifices them all.
+//      Otherwise it KEEPS K = N - amount: a MIX when K >= 2 and it controls both a land and a creature (the oldest land and
+//      the oldest creature -- SeparatePilesOpponentKeepsA's definition of "mix", USER ruling 13), then lands, then
+//      creatures, then any other permanent (keep more lands, "to avoid a lock"), each kind oldest first; the rest go.
+// The opponent can lose to step 1 alone; steps 2-3 still resolve (one ability) and change nothing a lost game reads.
+inline void ResolveDamageDiscardSacrifice(GameState& s, int controller, int amount, const std::string& src_name)
+{
+    if (controller != 0) { return; }   // the goldfish opponent never activates a loyalty ability
+    const int opp = 1;
+    const int damage_lost = -lifechange::ChangeNoEvents(s, opp, -amount);
+    if (damage_lost > 0) { s.opponent_lost_life_this_turn = true; }
+    s.MarkPlayerDealtDamage(opp, amount);
+    FireOppLifeLossWatchers(s, opp, damage_lost);   // Exquisite Blood
+    int discarded = 0;
+    for (int k = 0; k < amount; ++k)
+    {
+        const int at = OpponentChoiceHandIndex(s, s.players[1].hand, 1);
+        if (at < 0) { break; }
+        DiscardCardFromHand(s, 1, at, nullptr, src_name);
+        ++discarded;
+    }
+    std::vector<int> lands, creatures, others;   // head 1's permanents, battlefield order
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index == controller || !opponentdeck::HeadControls(q, 1)) { continue; }
+        if (q.card.IsLand()) { lands.push_back(q.card.m_number); }
+        else if (q.card.IsCreature() || q.is_animated) { creatures.push_back(q.card.m_number); }
+        else { others.push_back(q.card.m_number); }
+    }
+    const int n = static_cast<int>(lands.size() + creatures.size() + others.size());
+    const int keep_n = std::max(0, n - amount);
+    std::vector<int> keep;
+    if (keep_n >= 2 && !lands.empty() && !creatures.empty())
+    { keep.push_back(lands.front()); keep.push_back(creatures.front()); }
+    auto kept = [&](int num) { return std::find(keep.begin(), keep.end(), num) != keep.end(); };
+    for (const std::vector<int>* kind : { &lands, &creatures, &others })
+    {
+        for (int num : *kind)
+        {
+            if (static_cast<int>(keep.size()) >= keep_n) { break; }
+            if (!kept(num)) { keep.push_back(num); }
+        }
+    }
+    std::vector<int> sac;
+    for (const std::vector<int>* kind : { &lands, &creatures, &others })
+    { for (int num : *kind) { if (!kept(num)) { sac.push_back(num); } } }
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(s.turn_number, "ability", src_name + ": " + std::to_string(amount) + " damage to the opponent; it "
+                      "discards " + std::to_string(discarded) + " card" + (discarded == 1 ? "" : "s") + " and sacrifices "
+                      + std::to_string(sac.size()) + " permanent" + (sac.size() == 1 ? "" : "s") + " (keeps "
+                      + std::to_string(keep.size()) + ")");
+    }
+    for (int num : sac)
+    {
+        for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+        {
+            if (s.battlefield[static_cast<std::size_t>(i)].card.m_number != num) { continue; }
+            SacrificePermanentAt(s, s.battlefield[static_cast<std::size_t>(i)].controller_index, i);
             break;
         }
     }

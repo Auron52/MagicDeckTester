@@ -2991,7 +2991,11 @@ B1_TARGET_LOYALTY_EFFECTS = {"damage_any_target_gain_life", "damage_any_target",
                              "bounce_up_to_one_art_cre_ench_draw",
                              # Planeswalkers batch D (2026-12-24): Nicol Bolas, Dragon-God -3 -- the board click at
                              # resolution over every creature / planeswalker (the searched opponent target preselected).
-                             "destroy_target_creature_or_planeswalker"}
+                             "destroy_target_creature_or_planeswalker",
+                             # Planeswalkers batch E (2026-12-26): Nicol Bolas, Planeswalker +3 (target noncreature
+                             # permanent) and -2 (target creature we do not control) -- the board click at resolution, the
+                             # searched opponent target preselected. His -9 hits the opponent only (no decision).
+                             "destroy_target_noncreature_permanent", "gain_control_target_creature"}
 
 
 def _state_gate_key(params, key):
