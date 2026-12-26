@@ -1330,6 +1330,8 @@ INERT_PARAMS = {
     # Curses (2026-12-24): automatic Curse effects -- the only Curse choice is enchant_player's `target`.
     "enchanted_upkeep_damage": "Curse of the Pierced Heart: fixed damage to the enchanted player at its upkeep, no choice ('or a planeswalker' inert in goldfish)",
     "enchanted_upkeep_damage_per_curse": "Curse of Thirst: damage = Curses attached to the enchanted player at its upkeep, no choice",
+    "enchanted_upkeep_sac_creature_or_lose_life": "Cruel Reality: at the enchanted player's upkeep THAT player sacrifices a creature (the passive opponent: its oldest, a fixed rule) or loses 5 -- no choice of ours; on a self-curse our creatures are identical Birds at our upkeep (identity fold, no prompt)",
+    "enchanted_draw_life_drain": "Curse of Fool's Wisdom: fixed life drain per card the enchanted opponent draws, no choice (its madness is madness_cost's `madness` decision)",
     "enchanted_creatures_power": "Curse of Death's Hold: static -1/-1 to the enchanted player's creatures, no choice",
     "enchanted_creatures_toughness": "Curse of Death's Hold: static -1/-1 to the enchanted player's creatures, no choice",
     "destroy_target_unenchanted": "Brainspoil: a LEGALITY filter (the target must not be enchanted) on the existing targeted-destroy `target` decision, no choice of its own",
