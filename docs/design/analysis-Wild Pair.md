@@ -954,8 +954,20 @@ Prophets (FIXED); deferrals (SIGNED OFF 2026-12-25, rulings section (f); 3 and 1
 9. **M2 cost (USER Q5 2026-12-26: "Let's see how much this costs. If it isn't expensive then we'll leave it as-is.")** --
    `MTG_WILDPAIR_M2` ON vs `MTG_WILDPAIR_M2=0` in ONE pooled batch (arms innermost, same seeds), Wild Pair at its play
    depth/budget: per-game wall EXCLUDING bottoming, search units, and win-turn deltas (per game + aggregate). Report to the
-   USER; M2 stays ON unless it is expensive (the USER's call). A small first look (24 games/arm, d5 b20, lane) -- see the
-   result line below once run.
+   USER; M2 stays ON unless it is expensive (the USER's call).
+   **FIRST LOOK, 2026-12-26** (binary `f9546a032`, ONE pooled batch, 24 games x 2 arms interleaved via the new per-job heurarm
+   slot `WILDPAIR_M2`, seeds 710000-710023, d5 b20, 2 threads in the lane; no profile / keep table yet, so mulligans bottom by
+   playout; scratch `build/scratch/claude-wildpair/m2cost/`):
+   * PLAY: **24/24 games byte-identical** across arms (same digest), so win turns identical (avg 5.375 both). In this sample
+     the gate never changed a played line.
+   * WALL EXCLUDING BOTTOMING: ON 49.8 s vs OFF 48.1 s total = **2074 vs 2005 ms/game, +3.4%** (CPU +3.8%); within noise of a
+     2-thread lane run beside other jobs. Units of the played games equal (every game without heavy bottoming: identical
+     unit counts).
+   * BOTTOMING (mulligan bottom chosen by playing out each candidate, pre-keep-table): ON 308 s vs OFF 142 s (**2.2x**), all of
+     it in two games -- gi13 169 s vs 40 s (units 2.22M vs 0.67M), gi2 57 s vs 19 s (0.71M vs 0.29M); the other bottoming games
+     equal. Total wall incl. bottoming 358 s vs 190 s (1.88x); total units 4.62M vs 2.64M (1.75x).
+   * Reading: cheap in the played game, EXPENSIVE inside bottoming playouts (whose cost disappears once a keep table exists).
+     24 games is small; a held-out sample at the shipped settings is still owed before the USER decides.
 10. **The 2026-12-26 rulings** (syntax-checked + unit-tested when built): `test_wildpair_rulings1226.cpp`; the activation
    order changes Wild Pair play (trailing pass order) and the discard amendments change Wild Pair discards -> Wild Pair-only
    play change, accept its GT with the rest of the Wild Pair work. Other decks: untouched (provider-local).
