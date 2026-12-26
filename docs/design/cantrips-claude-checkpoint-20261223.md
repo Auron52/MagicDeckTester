@@ -693,3 +693,36 @@ Still open for Curses: the rest of Q2 (curse block / Bolt<Deluge / Misfortunes f
 - Curses: "3. Yes, Cruel Reality and Fool's wisdom both hurt the opponent, though, to be fair, Fool's Wisdom and Curse of Thirst are a bit lacking on their own and might not really suffice unless the opponent is low. 4. Yes, those work." (Clock-rule refinement proposed to the USER; gate unchanged meanwhile.)
 - PW: "5. I think it makes sense except that Bolas steals the creature which gives us an attacker, Karn can hit any permanent so we should only bound it if we are far off from locking them. Teferi draws a card and shouldn't be bounded for that reason. The rest seem to fit the criteria. We might want to make it slightly less aggressive than locking this turn, locking next turn is possibly okay, but we could test both options. 6. Hmm +3 is a bit tricky because if we don't have the targets we cannot activate it. It might be worth considering the +3 to destroy a land or sprawl if that is the last one required to ultimate next turn. The rest are fine."
 Action: batch-F agent in the PW worktree (gate Kaya -1 / Jace -1 / Liliana -2 / Elspeth -3; MTG_PW_LOCK_CLOSE_WINDOW 1|2 with a 2-turn predicate; Karn -3 on the 2-turn predicate; Bolas +3 at own land/land aura only with no opponent target and loyalty+3 >= 9). Window A/B owed later. PW Stage 4 waits for batch F, then GO.
+
+## Pre-compaction snapshot 7 (2026-12-26 ~11:50 UTC)
+RUNNING (bg ids are this session's):
+- Cantrips landing agent (worktree .claude/worktrees/cantrips-land-20261225, ~227K tokens): rebased landing 03bc3e4e4 (CI green),
+  suite rows committed d3cc6db68. Found d3 AND d5 budget-0 Cantrips games unbounded (work no meter sees); fix =
+  MTG_NULL_BUDGET_WORK_COUNT (null-budget work charged so the backstop unit ceiling fires); now running the 292-job backstop
+  screen OFF vs ON in the lane. Next: suite_gate --cost + new-row GT accept (heavy; it will ask main) -> claude-play sweep ->
+  push_queue landing -> PRIMARY rebuild + viewer restart -> TELL USER Cantrips done + in viewer. Agent near 250K: expect handoff.
+- Ladder r1 (bysly3lgi, 151/154, 3 slow games), r2a (bz61e2346, 38/86), r2b (b6imrqfzm, 1/12). Recovery rule as above.
+- Curses order agent (worktree .claude/worktrees/curses-order2-20261226, branch wip/curses-order2-20261226 off b994b2209): Wildfire
+  right after Jokulhaups, transmute before curses, Brainspoil CAST prune MTG_CURSES_BRAINSPOIL_CAST_PRUNE; also records Q3/Q4.
+  Afterwards: rebase onto wip/curses-20261224-claude (now df58918ee = + Stage 4 profile) and consider re-running Stage 4.
+- Planeswalkers batch-F agent (PW worktree, ~234K): gate ext (Kaya -1, Jace -1, Liliana -2, Elspeth -3), MTG_PW_LOCK_CLOSE_WINDOW
+  1|2 + 2-turn predicate, Karn -3 on the 2-turn predicate, Bolas +3 own-target (no opp target AND loyalty+3>=9; order: extra Oath
+  of Nissa FIRST only when the same plan casts another Oath, with +3 before the cast; else unneeded permanent, then fewer colours;
+  keep best 1-2 classes; never strand a needed colour). Then PW Stage 4 (touch build/scratch/claude-planeswalkers/GO).
+- Wild Pair M2 agent (Wild Pair worktree): narrows M2 to "a drawn card is usable this turn" (untapped mana / unused land drop +
+  land in library / Lotus Bloom in library) -- sound weak-dominance fold; 3-arm A/B (old / new / off) 200 paired games.
+- Lane congestion: Curses mtg-test build -> Cantrips build (cap 6) -> Curses sanity -> PW build.
+DONE this stretch: Curses Stage 4 new list rc0, profile df58918ee (discard STATUS_QUO_OK). Wild Pair Stage 4 rc0, profile fda863876
+(DISCARD_UNLABELLED). Wild Pair bucket-vs-generic discard A/B: +1 turn/200 (one game: a T1/T2 land hold near-tie -> early Arbiter
+shed), ledger 71639578c. Wild Pair M2 A/B 200 games: ON 3 games +1 turn (none better), 2x CPU excl bottoming; all 3 recover at b80
+(budget dilution). Wild Pair Q7 approved (ledger 6844050c2).
+USER rulings this stretch (verbatim in sections above + ledgers): Curses 1 ("treat it the same as Jokulhaups"), 2 (transmute earlier;
+Brainspoil cast pruned), 3 (yes, new curses count; Thirst/Fool's Wisdom weak alone unless opponent low), 4 (deferrals OK);
+PW 5, 6 (+ Bolas +3 heuristic prune, extra Oath, "Casting it in the plan would be an option that would make it more of an obvious
+choice"); Wild Pair 7 (order OK), 8 ("Yes, that sounds right."), 9 ("I'm not worried about bottoming costs, but I am concerned if it
+can be more expensive than what you mentioned. We should make sure it is limited to just relevant cases. Also, were there any
+quality changes?").
+OPEN USER Qs: Curses clock rule for the wipe gate (proposal: Cruel Reality/Misfortunes open alone; else curses must kill within 3
+opponent upkeeps); rest of Curses Q2 (curse block order, Bolt<Deluge, Misfortunes fetch order); PW "far off" reading for Karn; PW
+window A/B (owed); proposed cast rule "Oath of Nissa after Bolas +3 targeting our other Oath"; Wild Pair M2 keep/off after the
+narrowed measurement; Wild Pair land-hold fold lead (info).
