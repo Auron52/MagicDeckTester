@@ -5430,7 +5430,25 @@ static bool PbLazyPonderOn()
 // "exile two target permanents"); entry k carries cast_trigger_target_choice = the k-th rank of
 // StatePinVariantRanks(inherited, width), with `inherited + 1` stored in fan_pin_w (see Edit).
 enum : char { kFanPutBack = 0, kFanLookTop = 1, kFanPonder = 2,
-              kFanProphetsChampion = 3, kFanProphetsSac = 4, kFanCastTrigger = 5 };
+              kFanProphetsChampion = 3, kFanProphetsSac = 4, kFanCastTrigger = 5, kFanInstance = 6 };
+
+// kFanInstance (W1-1, 2026-12-25): the PER-INSTANCE cast/ETB-trigger target fan (Raggadragga's untap-pump digits and the
+// Hullbreaker / Brinelin / Aether Channeler bounce digits, AppendRaggaInstanceVariants). Entry e (1-based) carries
+// cast_trigger_target_choice = the packed digit tuple of the e-th tuple in the eager loop's odometer order (digit 0
+// fastest), with the inherited tuple skipped. fan_pin_w = the digit width w; fan_pin_off = (inherited tuple's odometer
+// index << 8) | m (the digit count). One decoder for the layout, the in-place expansion and the eager loop's order.
+static int InstanceFanRank(long long w, std::size_t packed, int e)
+{
+    const int m = static_cast<int>(packed & 0xFF);
+    const long long q_inh = static_cast<long long>(packed >> 8);
+    int b = 1;
+    while ((1LL << b) < w) { ++b; }
+    long long q = static_cast<long long>(e) - 1;
+    if (q >= q_inh) { ++q; }
+    std::vector<int> d(static_cast<std::size_t>(m), 0);
+    for (int j = 0; j < m; ++j) { d[static_cast<std::size_t>(j)] = static_cast<int>(q % w); q /= w; }
+    return UntapPumpRankPack(d, b);
+}
 
 struct PbLazyLayout
 {
@@ -5493,6 +5511,9 @@ struct PbLazyLayout
             out.cast_trigger_target_choice = static_cast<std::int32_t>(inh < 0 ? k : (k - 1 < inh ? k - 1 : k));
             return;
         }
+        case kFanInstance:
+            out.cast_trigger_target_choice = static_cast<std::int32_t>(InstanceFanRank(fan_pin_w[f], fan_pin_off[f], k));
+            return;
         case kFanProphetsChampion:
         case kFanProphetsSac:
         {
@@ -5580,6 +5601,7 @@ inline std::atomic<long long> g_lazy{0}, g_avoided{0}, g_materialised{0}, g_veri
 inline std::atomic<long long> g_bp_lists{0}, g_bp_avoided{0}, g_bp_verified{0}, g_bp_verified_n{0},
                               g_bp_bad{0}, g_m2_lists{0};
 inline std::atomic<long long> g_ctt_fans{0};   // kFanCastTrigger fans held lazily (MTG_BLOODSUN_LAZY_CTT)
+inline std::atomic<long long> g_inst_fans{0};  // kFanInstance fans held lazily (W1-1)
 struct Dump
 {
     ~Dump()
@@ -5596,6 +5618,8 @@ struct Dump
                      g_bp_verified.load(), g_bp_verified_n.load(), g_bp_bad.load());
         if (g_ctt_fans.load() != 0)
         { std::fprintf(stderr, "[pb-lazy-cands] cast-trigger fans held lazily=%lld\n", g_ctt_fans.load()); }
+        if (g_inst_fans.load() != 0)
+        { std::fprintf(stderr, "[pb-lazy-cands] instance fans held lazily=%lld\n", g_inst_fans.load()); }
     }
 };
 inline Dump g_dump;
@@ -6430,13 +6454,19 @@ static long long BounceTriggerAxisWidth(const GameState& state, const TurnSolver
 // completeness rule (CLAUDE.md "A BUDGET MAY RE-PRICE WORK, IT MAY NOT MAKE A LINE UNFINDABLE"; the
 // MTG_EQUIP_ROUTE_NODE_UNITS shape: inert at unlimited, monotone in budget below it). A list under the allowance is
 // untouched, so Raggadragga / Hullbreaker boards that never reach it play byte-identically.
-// DISCLOSED / OWED: at an unlimited budget such a board still materialises the whole fan (a b0 Wizards duel can run out of
-// memory there); the fix for that is holding these clones in the lazy clone layout (PbLazyLayout), as the Ulamog fan is.
+// UNLIMITED BUDGET: a host that asks for a lazy list (PbLazyLayout -- the search hosts and the breakpoint continuation
+// cache) holds each fan as ONE kFanInstance prototype plus its count (the cast-trigger axis in AppendSubdecisionAxes), so
+// a b0 board no longer materialises prod(w) - 1 Plans per base plan; a host without a lazy list still gets them eager.
 constexpr std::size_t kInstanceFanFreeClones = 4096;
-static void AppendRaggaInstanceVariantsWith(const GameState& state, const TurnSolver::Plan& p, long long w, int instances,
-                                            std::vector<TurnSolver::Plan>& extra, SearchBudget* price)
+// The fan's SHAPE for one base plan: its digit count m, the inherited tuple's odometer index (kFanInstance's
+// fan_pin_off) and how many clones the price admits. `clones_so_far` is the list's clone count before this fan (the eager
+// list's extra.size(); a lazily held fan counts as if materialised) and is advanced by the admitted count. 0 = no fan.
+struct InstanceFanShape { int n = 0; std::size_t packed = 0; };
+static InstanceFanShape InstanceFanShapeFor(const GameState& state, long long w, int instances, std::size_t& clones_so_far,
+                                            SearchBudget* price)
 {
-    if (w <= 1 || instances <= 0) { return; }
+    InstanceFanShape out;
+    if (w <= 1 || instances <= 0) { return out; }
     const bool priced = price != nullptr && !price->Unlimited();
     int b = 1;
     while ((1LL << b) < w) { ++b; }
@@ -6450,35 +6480,54 @@ static void AppendRaggaInstanceVariantsWith(const GameState& state, const TurnSo
         std::size_t fan = 1;
         for (int j = 0; j < m; ++j)
         {
-            if (extra.size() >= kObservedAxisMax || fan > (kObservedAxisMax - extra.size() + 1) / static_cast<std::size_t>(w))
+            if (clones_so_far >= kObservedAxisMax || fan > (kObservedAxisMax - clones_so_far + 1) / static_cast<std::size_t>(w))
             { throw manaoracle::ObservedAxisCap{}; }
             fan *= static_cast<std::size_t>(w);
         }
-        if (fan - 1 > kObservedAxisMax - extra.size())
+        if (fan - 1 > kObservedAxisMax - clones_so_far)
         { throw manaoracle::ObservedAxisCap{}; }
     }
-    std::vector<int> inh(static_cast<std::size_t>(m), 0);
+    long long q_inh = 0, pw = 1, total = 1;
     for (int j = 0; j < m; ++j)
-    { inh[static_cast<std::size_t>(j)] = std::min<int>(std::max(0, CastTargetTriggerRankFor(state, j)), static_cast<int>(w - 1)); }
-    const int inh_k = UntapPumpRankPack(inh, b);
-    std::vector<int> d(static_cast<std::size_t>(m), 0);
-    for (;;)
     {
-        const int k = UntapPumpRankPack(d, b);
-        if (k != inh_k)
+        const int inh = std::min<int>(std::max(0, CastTargetTriggerRankFor(state, j)), static_cast<int>(w - 1));
+        q_inh += static_cast<long long>(inh) * pw;
+        pw *= w;
+        total *= w;
+    }
+    // Every tuple but the inherited one, in odometer order, while the price admits it (the base plan always stays). The
+    // clones under the list's free allowance (and all of them with no decision budget) are counted at once; past it each
+    // clone is priced one unit while the budget lasts -- clone for clone the eager loop's admission.
+    const long long avail = total - 1;
+    long long n = 0;
+    if (!priced) { n = avail; }
+    else
+    {
+        const long long free_left = clones_so_far >= kInstanceFanFreeClones
+            ? 0 : static_cast<long long>(kInstanceFanFreeClones - clones_so_far);
+        n = std::min(avail, free_left);
+        while (n < avail)
         {
-            if (priced && extra.size() >= kInstanceFanFreeClones)
-            {
-                if (price->Exhausted() || price->Overrun()) { return; }
-                ConsumeAt(price, unitsite::kPlanPrice);
-            }
-            TurnSolver::Plan v = p;
-            v.cast_trigger_target_choice = k;
-            extra.push_back(std::move(v));
+            if (price->Exhausted() || price->Overrun()) { break; }
+            ConsumeAt(price, unitsite::kPlanPrice);
+            ++n;
         }
-        std::size_t j = 0;
-        while (j < d.size() && ++d[j] >= w) { d[j] = 0; ++j; }
-        if (j == d.size()) { break; }
+    }
+    clones_so_far += static_cast<std::size_t>(n);
+    out.n = static_cast<int>(n);
+    out.packed = (static_cast<std::size_t>(q_inh) << 8) | static_cast<std::size_t>(m);
+    return out;
+}
+static void AppendRaggaInstanceVariantsWith(const GameState& state, const TurnSolver::Plan& p, long long w, int instances,
+                                            std::vector<TurnSolver::Plan>& extra, SearchBudget* price)
+{
+    std::size_t clones = extra.size();
+    const InstanceFanShape sh = InstanceFanShapeFor(state, w, instances, clones, price);
+    for (int e = 1; e <= sh.n; ++e)
+    {
+        TurnSolver::Plan v = p;
+        v.cast_trigger_target_choice = static_cast<std::int32_t>(InstanceFanRank(w, sh.packed, e));
+        extra.push_back(std::move(v));
     }
 }
 static void AppendRaggaInstanceVariants(const GameState& state, const TurnSolver::Plan& p, long long w, int instances,
@@ -106649,8 +106698,25 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         // list. Eager clones from the same axis (Raggadragga's instance digits) keep the eager order: a lazy fan
         // recorded beside one is expanded in place (below), so the layout only ever holds a fan-only axis.
         const bool ctt_lazy = pb_lazy != nullptr && !cont_axes_only && ResolveProvider(state).LazyCastTriggerTargetFan();
-        struct CttFan { std::size_t at; std::size_t pi; int n; int inh; };   // `at`: extra.size() when recorded
+        // kind: kFanCastTrigger (inh = the inherited flat rank) or kFanInstance (w + packed: InstanceFanRank's shape).
+        struct CttFan { std::size_t at; std::size_t pi; int n; int inh; char kind; long long w; std::size_t packed; };
         std::vector<CttFan> ctt_fans;
+        // THE LAZY INSTANCE FAN (W1-1, 2026-12-25): every host that asked for a lazy list holds the per-instance fan as
+        // kFanInstance fans -- EXACT, the same list position for position, priced by the same count (lazy_clones: with
+        // extra.size(), the clones the eager `extra` would hold here, the Ulamog fans held lazily included). Measured
+        // motive: the seat-B Wizards vs Stompy duel built ~4,700 fans (~1.3 GB of Plans) in one breakpoint continuation
+        // list before its first candidate was scored.
+        const bool inst_lazy = pb_lazy != nullptr;
+        std::size_t lazy_clones = 0;   // entries held lazily so far, either kind (the eager list holds them in `extra`)
+        auto ragga_fan = [&](std::size_t pi, long long w, int inst)
+        {
+            if (!inst_lazy) { AppendRaggaInstanceVariants(state, all[pi], w, inst, extra); return; }
+            std::size_t clones = extra.size() + lazy_clones;
+            const InstanceFanShape sh = InstanceFanShapeFor(state, w, inst, clones, g_decision_budget);
+            if (sh.n <= 0) { return; }
+            ctt_fans.push_back(CttFan{ extra.size(), pi, sh.n, -1, kFanInstance, w, sh.packed });
+            lazy_clones += static_cast<std::size_t>(sh.n);
+        };
         for (std::size_t ctt_pi = 0, ctt_n = all.size(); ctt_pi < ctt_n; ++ctt_pi)
         {
             const TurnSolver::Plan& p = all[ctt_pi];
@@ -106676,7 +106742,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             }
             if (cont_axes_only)
             {
-                AppendRaggaInstanceVariants(state, p, ragga_w, ragga_inst, extra);
+                ragga_fan(ctt_pi, ragga_w, ragga_inst);
                 continue;
             }
             int n_max = 0, added = p.land_to_play.empty() ? 0 : 1;
@@ -106695,7 +106761,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             if (n_max <= 0)
             {
                 // Raggadragga only: one searched digit per trigger instance (Boars I4c).
-                AppendRaggaInstanceVariants(state, p, ragga_w, ragga_inst, extra);
+                ragga_fan(ctt_pi, ragga_w, ragga_inst);
                 continue;
             }
             // An Ulamog in the same plan: the shared whole-turn rank (unchanged). OWED (no deck runs both): a Ragga
@@ -106713,8 +106779,11 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             if (ctt_lazy)
             {
                 if (!ranks.empty())
-                { ctt_fans.push_back(CttFan{ extra.size(), ctt_pi, static_cast<int>(ranks.size()),
-                                             CastTriggerTargetPinFor(state) }); }
+                {
+                    ctt_fans.push_back(CttFan{ extra.size(), ctt_pi, static_cast<int>(ranks.size()),
+                                               CastTriggerTargetPinFor(state), kFanCastTrigger, 0, 0 });
+                    lazy_clones += ranks.size();
+                }
                 continue;
             }
             for (const int k : ranks)
@@ -106726,6 +106795,10 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         }
         // The lazy fans' rank of entry k (1-based), as PbLazyLayout::Edit decodes it.
         auto ctt_rank = [](int inh, int k) { return inh < 0 ? k : (k - 1 < inh ? k - 1 : k); };
+        auto fan_entry = [&](const CttFan& f, int k) -> std::int32_t
+        {
+            return static_cast<std::int32_t>(f.kind == kFanInstance ? InstanceFanRank(f.w, f.packed, k) : ctt_rank(f.inh, k));
+        };
         if (!ctt_fans.empty() && extra.empty())
         {
             const std::size_t ctt_p0 = pb_lazy->P;
@@ -106733,13 +106806,21 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             for (const CttFan& f : ctt_fans)
             {
                 TurnSolver::Plan v = all[f.pi];   // the prototype: the rank-1 entry, built as the eager loop builds it
-                v.cast_trigger_target_choice = static_cast<std::int32_t>(ctt_rank(f.inh, 1));
-                pb_lazy->AddFan(std::move(v), f.n, kFanCastTrigger, f.pi, 0, f.inh + 1);
+                v.cast_trigger_target_choice = fan_entry(f, 1);
+                if (f.kind == kFanInstance)
+                {
+                    pb_lazy->AddFan(std::move(v), f.n, kFanInstance, f.pi, f.packed, static_cast<int>(f.w));
+                    pblazycands::g_inst_fans.fetch_add(1, std::memory_order_relaxed);
+                }
+                else
+                {
+                    pb_lazy->AddFan(std::move(v), f.n, kFanCastTrigger, f.pi, 0, f.inh + 1);
+                    pblazycands::g_ctt_fans.fetch_add(1, std::memory_order_relaxed);
+                }
             }
             pb_lazy->CloseBlock();
             pblazycands::g_lazy.fetch_add(1, std::memory_order_relaxed);
             pblazycands::g_avoided.fetch_add(static_cast<long long>(pb_lazy->P - ctt_p0), std::memory_order_relaxed);
-            pblazycands::g_ctt_fans.fetch_add(static_cast<long long>(ctt_fans.size()), std::memory_order_relaxed);
         }
         else if (!ctt_fans.empty())
         {
@@ -106752,7 +106833,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 for (int k = 1; k <= f.n; ++k)
                 {
                     TurnSolver::Plan v = all[f.pi];
-                    v.cast_trigger_target_choice = static_cast<std::int32_t>(ctt_rank(f.inh, k));
+                    v.cast_trigger_target_choice = fan_entry(f, k);
                     merged.push_back(std::move(v));
                 }
             }
@@ -112616,15 +112697,22 @@ static std::size_t PbAxesAndTwins(const GameState& state, bool is_pre_combat,
     const bool verify = pb_lazy != nullptr && PbLazyCandsVerifyOn();
     std::vector<TurnSolver::Plan> copy;
     const int c0 = t_pb_group_counter;
-    if (verify) { copy = all; }
+    // The decision budget as the lazy run found it: the instance fan's PRICE (InstanceFanShapeFor) charges it, so the full
+    // re-run below gets a copy of this state instead of the one the lazy run left behind -- otherwise the re-run admits
+    // fewer priced clones and every budgeted list past the fan's free allowance reads as a (spurious) MISMATCH.
+    SearchBudget* const b0 = g_decision_budget;
+    SearchBudget b_rerun;
+    if (verify) { copy = all; if (b0 != nullptr) { b_rerun = *b0; } }
     AppendSubdecisionAxes(state, is_pre_combat, all, /*idle_pass=*/false, pb_lazy);
     const std::size_t after_axes = all.size() + ((pb_lazy != nullptr && pb_lazy->active) ? pb_lazy->P : 0);
     AppendSoulbondDeclineVariants(state, all, pb_lazy);
     if (!verify) { return after_axes; }
     const int c1 = t_pb_group_counter;
     t_pb_group_counter = c0;
+    if (b0 != nullptr) { g_decision_budget = &b_rerun; }
     AppendSubdecisionAxes(state, is_pre_combat, copy);
     AppendSoulbondDeclineVariants(state, copy);
+    g_decision_budget = b0;
     const bool same_counter = t_pb_group_counter == c1;
     t_pb_group_counter = c1;
     const CandSeq view(all, pb_lazy);
@@ -144163,7 +144251,7 @@ static std::vector<TurnSolver::Plan> BpDeriveContinuationList(const GameState& s
                 if (any)
                 {
                     if (!opened) { nl.OpenBlock(real_out.size()); opened = true; }
-                    std::size_t pin_off = lz.ProphetsFan(fi) ? lz.fan_pin_off[fi] : 0;
+                    std::size_t pin_off = (lz.ProphetsFan(fi) || lz.fan_kind[fi] == kFanInstance) ? lz.fan_pin_off[fi] : 0;
                     if (lz.LookTopFan(fi))
                     {
                         pin_off = nl.pin_flat.size();
