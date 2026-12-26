@@ -468,7 +468,7 @@ struct ReplayRec
     nlohmann::json steps = nlohmann::json::array();
     std::mutex mx;
 
-    static nlohmann::json Perm(const Permanent& p, bool proj)
+    static nlohmann::json Perm(const Permanent& p, bool proj, const GameState& in)
     {
         nlohmann::json j;
         int n = p.card.m_number;
@@ -482,7 +482,16 @@ struct ReplayRec
         if (p.card.IsCreature() || p.is_animated) { j["isCreature"] = true; }
         if (p.is_token) { j["token"] = true; }
         if (p.entered_this_turn) { j["new"] = true; }
-        if (p.card.m_power && p.card.m_toughness) { j["pt"] = std::to_string(*p.card.m_power) + "/" + std::to_string(*p.card.m_toughness); }
+        if (p.card.m_power && p.card.m_toughness)
+        {
+            // The CURRENT P/T in the state the board is read from (lords, counters, Auras, Equipment, animation, CDAs:
+            // CombatPowerOf / LethalToughness, the values combat and the SBA use), for both sides; the printed one
+            // as "ptPrinted" when it differs. Read only. (It showed the printed P/T: a lord's +1/+1 was invisible.)
+            const std::string printed = std::to_string(*p.card.m_power) + "/" + std::to_string(*p.card.m_toughness);
+            const std::string cur = std::to_string(CombatPowerOf(p, in)) + "/" + std::to_string(LethalToughness(p, in));
+            j["pt"] = cur;
+            if (cur != printed) { j["ptPrinted"] = printed; }
+        }
         int at = (p.equipped_to != 0) ? p.equipped_to : p.aura_attached_to;
         if (proj && at >= kProjBase) { at -= kProjBase; }
         if (at != 0) { j["attachedTo"] = at; }
@@ -535,7 +544,7 @@ struct ReplayRec
         for (const Permanent& q : live.battlefield)
         {
             if (viewed ? q.controller_index != 1 : q.controller_index != 0) { continue; }
-            bf.push_back(Perm(q, viewed));
+            bf.push_back(Perm(q, viewed, live));
         }
         b["battlefield"] = bf;
         nlohmann::json hand = Cards(p.hand, false);
