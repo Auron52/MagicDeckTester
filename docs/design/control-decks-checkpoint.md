@@ -909,3 +909,9 @@ EE F2/F4b defaults; full list in control-decks-user-questions.md.
   manifest affected. OWED (next integrator): BatchRunner rejects a top-level a_flags/b_flags (throw).
 - New agents: ahprune successor (wip/duel-ahprune; A/B 1,000 jobs ~186 CPU-h when ready), deathrank (wip/duel-deathrank;
   real candidate = CEN__MBurn__Merfolk__09 only), valuation design (wip/duel-valuation), main-2 + ALAP (wip/duel-m2-alap).
+- Fix-b #3 DONE: wip/duel-sweep2-fix-b tip f3bff3ba6 (G1-F3 Wave-left display line; 9b0496a4e full test 5032/5032;
+  s2fixb4 5034/5034; EE v Merfolk d00 digests identical both routes). For the next integrator. OWED: duel A/B for
+  a480cab10 (Hexcatcher real-window fix, moves duel play). Optional follow-ups: ENTER/cast response windows when a plan
+  is applied straight to the real state; stale opponent P/T in the human's real state after a lord leaves.
+- W1-1: Fluctuator mode-2 loss = E7 models one cycle per chain (no multi-cycle kill visible): games 7/4/21 T3->T6,
+  T3->T5, T4->T6. Mode 3 (keep the in-turn dig loop for Fluctuator/Auras/Dragons) building. CI green 8a980f128.
