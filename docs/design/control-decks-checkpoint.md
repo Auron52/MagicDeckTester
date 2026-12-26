@@ -1179,3 +1179,9 @@ their agents ask. Relaunch: `nohup setsid bash build/scratch/bigq/bigq.sh`.
 - Waiters: claude-watch3 (bzw0cujcd). int9 chain DONE. Status cron 853277d7.
 - NEXT: relay agent results; release combat A/B jobs after D verdicts; queue EE keep A/B (44/45) when ready;
   land after smoke-attrib verdicts (int9 as tip); ccache decision after proof; then fresh ~60-game set + review round.
+- 00:05 burnbugs DONE (wip/duel-burnbugs tip 0310834d7 on int9): 6f6a22689 SurviveReassign block rule (false T3 kill),
+  1fe27dad7 duel response re-solve (plan stops after a state-changing response; Remand/counter cases), 8479aea7f live lord
+  copies in duel projection (CR 611.3c lord bonus ends; Silvergill/Kumena bug), 0310834d7 two test updates UNBUILT.
+  Replays: MBurn__Merfolk__00 now Burn wins r4; Cyclone__Stompy__01 now Cyclone wins r5. Not fixed: Fireblast sac on a
+  non-lethal turn (no-win plateau -> winprob). Side finding (life-sync damage listed twice, possible double triggers)
+  forwarded to agent B. NEXT: verify in an integration build (stack fix branches on int9, one build).
