@@ -2740,3 +2740,63 @@ TEST_CASE("Duel window re-solve: a response that counters a planned cast ends th
         }
     }
 }
+
+// A PROJECTED LORD'S BONUS ENDS WHEN THE LORD LEAVES (duel X-3b triage game 16, 2026-12-26; CR 611.3c / 613.1). Merfolk
+// double-blocked Enchanted Evening's 4/4 Opalescence with Silvergill Adept (2/1, +1/+1 from Merfolk Mistbinder and from
+// Vodalian Hexcatcher) and Hexcatcher; the 4 damage went 2 + 2, Hexcatcher died, and Silvergill -- now a 3/2 with 2 damage
+// -- had to die too. In EE's state the lords' +1/+1 was BAKED into the projected Silvergill, so it lived on as a 4/3. A
+// plain lord now travels as its live twin and Snapshot leaves its bonus out of the base.
+TEST_CASE("Duel projection: a plain lord's +1/+1 is live in the other state and ends when the projected lord leaves")
+{
+    Load();
+    auto put = [](GameState& s, const std::string& name, int number)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+        REQUIRE_MESSAGE(d != nullptr, "not in cards.json: ", name);
+        Permanent p;
+        p.card = d->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        p.entered_this_turn = false;
+        s.battlefield.push_back(p);
+    };
+    GameState own = Fresh();   // Merfolk (player 0 in its own state)
+    GameState act = Fresh();   // Enchanted Evening (player 0 in ITS state)
+    put(own, "Silvergill Adept", 39);
+    put(own, "Merfolk Mistbinder", 27);
+    put(own, "Vodalian Hexcatcher", 53);
+    const Permanent* real_sg = nullptr;
+    for (const Permanent& p : own.battlefield) { if (p.card.m_number == 39) { real_sg = &p; } }
+    REQUIRE(real_sg != nullptr);
+    CHECK(CombatPowerOf(*real_sg, own) == 4);
+    CHECK(LethalToughness(*real_sg, own) == 3);
+    duel::Project(act, duel::Snapshot(own));
+    auto proj = [&act](const std::string& name) -> Permanent*
+    {
+        for (Permanent& p : act.battlefield)
+        { if (p.controller_index == 1 && p.card.m_name.str() == name + " (opp)") { return &p; } }
+        return nullptr;
+    };
+    Permanent* sg = proj("Silvergill Adept");
+    REQUIRE(sg != nullptr);
+    REQUIRE(proj("Vodalian Hexcatcher") != nullptr);
+    REQUIRE(proj("Merfolk Mistbinder") != nullptr);
+    // The same creature in both states while both lords are there.
+    CHECK(CombatPowerOf(*sg, act) == 4);
+    CHECK(LethalToughness(*sg, act) == 3);
+    CHECK(CombatPowerOf(*proj("Merfolk Mistbinder"), act) == 3);    // Hexcatcher's +1/+1 on the other lord
+    CHECK(CombatPowerOf(*proj("Vodalian Hexcatcher"), act) == 2);   // ...and Mistbinder's on Hexcatcher
+    // Combat: 2 damage on each; Hexcatcher dies. Silvergill is a 3/2 with 2 damage now -> it dies at the next check.
+    sg->damage = 2;
+    {
+        const int hi = Find(act, proj("Vodalian Hexcatcher")->card.m_number);
+        REQUIRE(hi >= 0);
+        act.battlefield.erase(act.battlefield.begin() + hi);
+    }
+    sg = proj("Silvergill Adept");
+    REQUIRE(sg != nullptr);
+    CHECK(CombatPowerOf(*sg, act) == 3);
+    CHECK(LethalToughness(*sg, act) == 2);
+    CHECK(LethalToughness(*sg, act) - sg->damage <= 0);   // lethal damage marked (CR 704.5g)
+}
