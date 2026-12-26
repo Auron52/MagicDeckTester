@@ -10,6 +10,14 @@ d5 30541 gi0 (T5, 1.15M units, 50 s). Backstop rows: REGRESSION `cantrips 3|5 30
 admitted d5 game uses 57% of the ceiling, so it is fragile. This is a performance issue raised with the USER;
 it is not fixed here. Screen files: `build/scratch/cantrips-land/bs-screen/` in the primary checkout.
 
+**Suite cost gate FAILED (2026-12-26, de3f734d6, regression rows):** `suite_gate.py --cost decks/Cantrips` gave
+**4.23x Hinata** (limit 3x): worst shape cantrips2hg d5 b20 205,446 ms/game against Hinata d5 b20 48,549. It ran in one
+pooled run with 20 threads on a shared box (a d8 batch and builds were also running). The ratio from thread CPU is
+the same (4.21x). Per shape: cantrips d5 b20 194,633 ms/game (4.01x), d3 b10 105,451 (2.17x). Bottoming (no keep
+table yet) is 80-85% of it: the d5 bottom_ms is 19.08M of 23.36M. Excluding bottoming: d5 35,669 ms/game (0.73x),
+2HG 29,891 (1.13x of hinata2hg). It is a heavy tail: the top four d5 games take 1.7-2.1M ms each, 35-53M units. The
+12-24 reading of 2.61x came from a different cohort. Landing is halted on this gate, so GT has NOT been accepted.
+
 ## Current checkpoint — 08:29 UTC
 
 The copy-only main-preparation optimization passed its fresh official build and
