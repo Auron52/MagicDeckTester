@@ -85892,19 +85892,26 @@ static bool On()
     static const bool v = EnvOn("MTG_LINE_PAYER_ATTACK", true);   // DEFAULT ON; =0 disables
     return heurarm::Flag(heurarm::LINE_PAYER_ATTACK, v) && linepay::LiveOn();
 }
+// The beyond-horizon rollouts (the line payer's MTG_LINE_PAYER_ROLLOUT scope). DEFAULT ON; =0 the payer's own payment
+// there, the search window and the real game unchanged.
+static bool RolloutOn()
+{
+    static const bool v = EnvOn("MTG_LINE_PAYER_ATTACK_ROLLOUT", true);
+    return heurarm::Flag(heurarm::LINE_PAYER_ATTACK_ROLLOUT, v);
+}
 static thread_local int t_busy = 0;   // the release's own evaluation (combat, menus) and its re-apply
 struct Stats
 {
     std::atomic<long long> scans{0}, copies{0}, armed{0}, same{0}, accepted{0}, rej_identity{0}, rej_damage{0},
-                           rej_m2{0}, rej_bp{0}, nc_refused{0}, no_idle{0};
+                           rej_m2{0}, rej_bp{0}, nc_refused{0}, no_idle{0}, armed_roll{0}, accepted_roll{0};
     ~Stats()
     {
         static const bool s_print = EnvOn("MTG_LINE_PAYER_ATTACK_STATS");   // DIAGNOSTIC, default off
         if (!s_print) { return; }
         std::fprintf(stderr, "[atk-release] scans=%lld copies=%lld armed=%lld same=%lld accepted=%lld rej_identity=%lld"
-                             " rej_damage=%lld rej_m2=%lld rej_bp=%lld nc_refused=%lld no_idle=%lld\n",
+                             " rej_damage=%lld rej_m2=%lld rej_bp=%lld nc_refused=%lld no_idle=%lld armed_roll=%lld accepted_roll=%lld\n",
                      scans.load(), copies.load(), armed.load(), same.load(), accepted.load(), rej_identity.load(),
-                     rej_damage.load(), rej_m2.load(), rej_bp.load(), nc_refused.load(), no_idle.load());
+                     rej_damage.load(), rej_m2.load(), rej_bp.load(), nc_refused.load(), no_idle.load(), armed_roll.load(), accepted_roll.load());
     }
 };
 static Stats g_stats;
@@ -86050,6 +86057,16 @@ static int AtkRelBetter(const GameState& orig_end, const GameState& alt_end)
     }
     const bool o_won = OpponentHasLost(oc), a_won = OpponentHasLost(ac);
     if (o_won || a_won) { return (a_won && !o_won && !SelfHasLost(ac)) ? 0 : 2; }
+    // The damage, decided before the main-2 menus (the dear half, and most candidates fail here): the end-step ping
+    // sweep on copies of the post-combat boards, which main 2 below still reads.
+    {
+        atkrel::Lease po, pa;
+        *po.g = oc; *pa.g = ac;
+        PingDorkEndSweep(*po.g, a);
+        PingDorkEndSweep(*pa.g, a);
+        const bool more = pa.g->players[1 - a].life < po.g->players[1 - a].life;
+        if (!more || pa.g->players[a].life < po.g->players[a].life) { return 2; }
+    }
     // Main 2 unchanged.
     bool superset = true;
     for (const Permanent& p : oc.battlefield)
@@ -86080,10 +86097,7 @@ static int AtkRelBetter(const GameState& orig_end, const GameState& alt_end)
             if (!found) { return 3; }
         }
     }
-    PingDorkEndSweep(oc, a);
-    PingDorkEndSweep(ac, a);
-    const bool more = ac.players[1 - a].life < oc.players[1 - a].life;
-    return (more && ac.players[a].life >= oc.players[a].life) ? 0 : 2;
+    return 0;
 }
 
 // The apply entry every caller uses: the attack release around the line payer's restart loop.
@@ -86103,7 +86117,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
         return;
     }
     atkrel::g_stats.scans.fetch_add(1, std::memory_order_relaxed);
-    if (std::all_of(plan_in.actions.begin(), plan_in.actions.end(),
+    const bool in_rollout = !linepay::IsRealBoard(state) && (plan_in.horizon_leaf || InBeyondHorizonRollout());
+    if ((in_rollout && !atkrel::RolloutOn()) || std::all_of(plan_in.actions.begin(), plan_in.actions.end(),
                     [](const Action& x) { return x.kind == Action::Kind::PlayLand; }) || !atkrel::Precheck(state))
     {
         ApplyPlanDirectLinePay(state, plan_in, is_pre_combat, out_breakpoint, bp_capture, bp_resume, caller_line,
@@ -86172,6 +86187,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
     if (!linepay::NcRechoiceAllowed(entry, state, epoch0))
     { atkrel::g_stats.nc_refused.fetch_add(1, std::memory_order_relaxed); return; }
     atkrel::g_stats.armed.fetch_add(1, std::memory_order_relaxed);
+    if (in_rollout) { atkrel::g_stats.armed_roll.fetch_add(1, std::memory_order_relaxed); }
     atkrel::Lease orig_lease;
     *orig_lease.g = state;
     const GameState& orig_end = *orig_lease.g;
@@ -86205,7 +86221,12 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
         struct Back { ~Back() { --atkrel::t_busy; } } back;
         why = AtkRelBetter(orig_end, state);
     }
-    if (why == 0) { atkrel::g_stats.accepted.fetch_add(1, std::memory_order_relaxed); return; }
+    if (why == 0)
+    {
+        atkrel::g_stats.accepted.fetch_add(1, std::memory_order_relaxed);
+        if (in_rollout) { atkrel::g_stats.accepted_roll.fetch_add(1, std::memory_order_relaxed); }
+        return;
+    }
     (why == 1 ? atkrel::g_stats.rej_identity : why == 2 ? atkrel::g_stats.rej_damage
      : why == 3 ? atkrel::g_stats.rej_m2 : atkrel::g_stats.rej_bp).fetch_add(1, std::memory_order_relaxed);
     if (orig_out) { orig_out->Restore(state, orig_end, out_breakpoint, bp_capture, passive_complete, passive_events); return; }
