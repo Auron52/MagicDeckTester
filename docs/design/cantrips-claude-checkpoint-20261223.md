@@ -775,3 +775,12 @@ OPEN USER QUESTIONS (repeat each summary):
  Wild Pair: (3) M2 off [lean] / on / budget-staged after main-1.
  Curses: (4) N=4/5/old; (5) locked-upkeeps amendment (gi95, gi138) [rec yes]; (6) keep CR tutor restriction (gi83 recovers); (7) confirm "castable this turn" counts this turn's land drop.
 LATER: Wild Pair smoke byte-identity + Stage 5; Curses Stage 4 re-run + Stage 5; check_references_safe.py at session end. Triple Triad WAIT (pid 49921 SIGSTOPped; never SIGSTOP harness batches -- it kills them).
+
+## USER 2026-12-26 (post-compaction): Q1 ANSWERED
+VERBATIM: "1. It should be 0.65 excluding bottoming now, but I thought I also overrode it because we were really close to the bar?"
+=> Bar = 0.65x Hinata EXCLUDING bottoming. Cantrips stays MARKED MET (USER override 12-25 at 0.656x). The failing
+suite_gate.py --cost verdict (old 3x INCLUDING bottoming, 4.23x) no longer blocks the landing. Landing HOLD on Q1 released.
+Suite-cohort excl-bottoming read was 0.71-0.73x (worst over worst); the MTG_REPEAT_ABORT_SKIP=1 cost run is the next read.
+Remaining Cantrips USER Q: MTG_REPEAT_ABORT_SKIP default (Q2).
+PW agent a37a6b8 ended at ~253K after batch G 3d0ac8af4 (extra-Oath order); its forced rebuild g-build3 is running
+(waiter b4ew2ag30); parent runs PW tests then touches GO for Stage 4.
