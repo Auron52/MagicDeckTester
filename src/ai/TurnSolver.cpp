@@ -143008,6 +143008,9 @@ TurnSolver::SearchLine TurnSolver::FullSearchLineHybrid(const GameState& state, 
                                         beam_width, beam_leafdepth, escalation_cap, escalation_r, allow_chain_tape);
         });
     }
+    // nck::t_fsh_nest: only the OUTERMOST hybrid search on this thread records its FIT rollout depth and obeys the
+    // common-fidelity floor (NcK.h, MTG_NCK_COMMON_FIDELITY); a search nested inside it never does.
+    nck::FshNestScope _fsh_nest;
     const treereuse::Decision _treereuse_decision(state.turn_number);   // MTG_TREE_REUSE_PROBE (read-only)
     // MTG_P16_TRACE (print-only): one line per top-level decision, its passes and their rollout units.
     struct P16Decision
@@ -143725,6 +143728,13 @@ TurnSolver::SearchLine TurnSolver::FullSearchLineHybrid(const GameState& state, 
                     const double est_h = ecost[d] + R * eleaf[d];
                     if (ecost[d] > 0.0 && est_h <= gate) { dpass = d; break; }
                 }
+                // COMMON FIDELITY FLOOR (NcK.h; MTG_NCK_COMMON_FIDELITY's re-score sets it, 0 otherwise = unchanged):
+                // run the pass at least as deep as the sample's deepest rival pass, never deeper than the probe. The
+                // overrun ceiling and the step-shallower retry below still bound it. Outermost hybrid search only.
+                if (nck::t_fsh_nest == 1 && g_rollout_nest == 0)
+                {
+                    dpass = nck::FloorFitDepth(dpass, dtop, nck::t_fit_floor);
+                }
                 static const bool s_p12_fit_trace = EnvOn("MTG_P12_FIT_TRACE");   // P12 diagnostic, print-only
                 if (s_p12_fit_trace)
                 {
@@ -143843,6 +143853,12 @@ TurnSolver::SearchLine TurnSolver::FullSearchLineHybrid(const GameState& state, 
                     c_prev2 = c_prev; have_prev2 = true; c_prev = static_cast<double>(cost);
                     pr_prev2 = pr_prev; pr_prev = workctr::t_priced - pr_before_climb;
                 }
+            }
+            // Record the FIT rollout depth behind this search's line (NcK.h t_fit_depth; read only by the K aggregate's
+            // MTG_NCK_COMMON_FIDELITY). A plain thread-local store: play is unchanged whether or not anyone reads it.
+            if (single_mode == 2 && nck::t_fsh_nest == 1 && g_rollout_nest == 0)
+            {
+                nck::t_fit_depth = single_failed ? 0 : fit_pass_depth;
             }
         }
         else

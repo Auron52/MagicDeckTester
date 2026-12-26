@@ -157,11 +157,19 @@ deepest probe depth whose estimated cost fits what the probe LEFT (`dpass`; at l
    split over every root plan. This removes one of the two asymmetries (in k5: the land drop's T8). It does NOT fix the
    larger one (cand 0's d1 against the pass's d3, both restricted). Cost: about K more restricted searches per
    K decision that has two or more candidates.
-2. **Proposed next (not built): common fidelity per sample (`MTG_NCK_COMMON_FIDELITY`).** Record each search's FIT
-   rollout depth. On each sample, re-score every candidate whose rollout pass ran shallower than the deepest one on that
-   sample, with the FIT depth floored at that depth (a thread-local floor read where FIT picks `dpass`, under the usual
-   overrun ceiling), so all candidates on one sample are compared at one rollout depth. This is a re-pricing of where
-   the budget goes (it never removes a candidate), and it is what would have made k5 consistent.
+2. **Built as a lever (default OFF): common fidelity per sample (`MTG_NCK_COMMON_FIDELITY`, heurarm
+   `NCK_COMMON_FIDELITY`, per job).** Each outermost FullSearchLineHybrid records the depth of the FIT rollout pass behind
+   its line (`nck::t_fit_depth`; 0 = no pass ran, e.g. a verified probe win; sample 0's own depth comes from the K = 1
+   search that precedes the K block). After the score pass and the completeness rounds, `nck::FidelityTargets` lists, per
+   sample, every present candidate with a known depth below the deepest known depth on that sample; each is re-scored by
+   the same restricted search with the FIT pass floored at that depth (`nck::FitFloorScope` / `FloorFitDepth`: never
+   below the affordable depth, never above the probe's depth; the 25x overrun ceiling and the step-shallower retry are
+   unchanged, so the pass always ends). The new value replaces the old one only if the re-score really ran deeper. Only
+   the outermost hybrid search obeys the floor or records (`nck::t_fsh_nest == 1`, outside rollouts), so a nested
+   opponent model never does. A re-pricing of where budget goes: no candidate is removed, `<pass>` included. Inert on
+   decks whose hybrid shape is not FIT (no rollout depth is recorded, so no target exists). Trace: `[nc-k]   fid c= k=
+   depth a->b (floor f) win x->y used= taken|kept`, and `fid=` on the summary line. Cost: one extra decision budget per
+   target plus the floored pass's overrun allowance. In k5 it would re-score cand 0 at d3 (and the land drop at d3).
 3. **Measurement plan for either lever:** a both-sides paired A/B on fresh seeds over the five-deck small set (DR on in
    both arms, `"duel": {"b_flags": ...}` for side B), 200+ deals, reporting per-deck win rate and win turn with
    standard error, `[nc-k] changed=` rate, and CPU ratio. Then root-cause every deal that flips to a loss (two-stage,

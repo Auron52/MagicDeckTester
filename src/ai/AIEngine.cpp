@@ -5182,6 +5182,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     DeckShapeScope _shape(m_profile);   // the deck's search shape for this decision (file scope, above TakeTurn)
                     const unsigned long long proof_trunc0 = TurnSolver::TruncEvents();
                     std::optional<GameState> _bsv;   // the blind search's view (blindsearch; off => `state`)
+                    nck::t_fit_depth = 0;   // MTG_NCK_COMMON_FIDELITY's record of this search's FIT rollout depth (NcK.h)
                     TurnSolver::SearchLine line = TurnSolver::FullSearchLineHybrid(
                         blindsearch::View(state, _bsv, is_pre_combat_main ? 0x46531ull : 0x46532ull),
                         m_lookahead_depth, m_max_turns, m_search_post_combat,
@@ -5197,6 +5198,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         // Per-deck FROZEN cost-per-leaf R for the predicted walk (determinism). <=0 => 120 prior.
                         vp_here ? m_profile.value_play.escalation_r : -1.0,
                         /*allow_chain_tape=*/!m_in_rollout);
+                    const int line_fdepth = nck::t_fit_depth;   // sample 0's own FIT rollout depth (0 = none / unknown)
                     // K JOINT SAMPLES PER DECISION (NcK.h, docs/design/duel-nc.md section 7; nck::t_k, set by the duel
                     // runner for a non-clairvoyant side's real turn; 1 = the line above, byte-identical). Each sample k
                     // draws everything the side cannot see at once: its own unseen library order (BlindCopy, key k) and the
@@ -5225,6 +5227,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         auto run = [&](const GameState& v, int depth, int* out_depth) -> TurnSolver::SearchLine
                         {
                             SearchBudget kb = DecisionBudget();
+                            nck::t_fit_depth = 0;   // MTG_NCK_COMMON_FIDELITY's record (NcK.h; written by the FIT pass)
                             TurnSolver::SearchLine r = TurnSolver::FullSearchLineHybrid(
                                 v, depth, m_max_turns, m_search_post_combat,
                                 nullptr, &kb, out_depth, escalate_below, m_budget_ms,
@@ -5236,6 +5239,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 /*allow_chain_tape=*/!m_in_rollout);
                             return r;
                         };
+                        // FIT rollout depth behind each sample's own line (NcK.h t_fit_depth; sample 0 = the K = 1 search above).
+                        std::vector<int> own_fdepth(1, line_fdepth);
                         for (int k = 1; k < K; ++k)
                         {
                             nck::InstallSample(k);
@@ -5247,6 +5252,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             int kd = m_lookahead_depth;
                             lines.push_back(run(views.back(), m_lookahead_depth, &kd));
                             depths.push_back(kd);
+                            own_fdepth.push_back(nck::t_fit_depth);
                         }
                         std::vector<std::string> own(static_cast<std::size_t>(K));
                         for (int k = 0; k < K; ++k)
@@ -5270,7 +5276,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             return true;
                         };
                         for (const std::string& o : own) { add_cand(o); }
-                        int picked = 0, rounds = 0, dropped = 0, nowin = 0, landtie = 0, drtie = 0, drm = 0;
+                        int picked = 0, rounds = 0, dropped = 0, nowin = 0, landtie = 0, drtie = 0, drm = 0, fid = 0;
                         long long extra = 0;
                         const int n_prop = static_cast<int>(cand.size());
                         TurnSolver::SearchLine chosen = line;
@@ -5293,6 +5299,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             if (!pass_yields) { add_cand("<pass>"); }
                             // values[c][k]: candidate c's win turn on sample k; lines_ck holds a playable line for c.
                             std::vector<std::vector<int>> values;
+                            std::vector<std::vector<int>> fdepth;   // FIT rollout depth behind values[c][k] (0 = unknown)
                             std::vector<TurnSolver::SearchLine> cline;
                             std::vector<int> cdepth;
                             const long long pool = DecisionBudget().Unlimited() ? -1
@@ -5311,6 +5318,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             {
                                 const std::size_t n = cand.size();
                                 values.resize(n, std::vector<int>(static_cast<std::size_t>(K), m_max_turns + 1));
+                                fdepth.resize(n, std::vector<int>(static_cast<std::size_t>(K), 0));
                                 cline.resize(n);
                                 cdepth.resize(n, searched_depth);
                                 std::vector<bool> have(n, false);
@@ -5323,6 +5331,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                         if (own[kk] == cand[c] && !rescore_own)
                                         {
                                             values[c][kk] = lines[kk].win_turn;
+                                            fdepth[c][kk] = own_fdepth[kk];
                                             if (!have[c]) { cline[c] = lines[kk]; cdepth[c] = depths[kk]; have[c] = true; }
                                             continue;
                                         }
@@ -5330,6 +5339,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                         nck::FilterScope _f(true, { cand[c] }, &views[kk]);
                                         int pd = depths[kk];
                                         SearchBudget pb = DecisionBudget();
+                                        nck::t_fit_depth = 0;
                                         TurnSolver::SearchLine pl = TurnSolver::FullSearchLineHybrid(
                                             views[kk], depths[kk], m_max_turns, m_search_post_combat,
                                             nullptr, &pb, &pd, escalate_below, m_budget_ms,
@@ -5340,6 +5350,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                             vp_here ? m_profile.value_play.escalation_r : -1.0,
                                             /*allow_chain_tape=*/!m_in_rollout);
                                         extra += pb.Used();
+                                        fdepth[c][kk] = nck::t_fit_depth;
                                         const std::string got = nck::RootKey(pl, &views[kk]);
                                         if (s_fd_trace || s_nck_trace)
                                         {
@@ -5393,6 +5404,54 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 if (cand.size() == before) { break; }   // no root plan left unscored on any sample
                                 ++rounds;
                                 score(before);
+                            }
+                            // LEVER MTG_NCK_COMMON_FIDELITY (heurarm NCK_COMMON_FIDELITY; DEFAULT OFF, a PROPOSAL -- the USER's
+                            // call; docs/design/duel-death-rank.md "Robustness proposal"). Under FIT each value above comes from
+                            // ONE rollout pass at whatever depth its own leafless probe left budget for, so one sample's
+                            // candidates can be compared across rollout depths (CEN__MBurn__Merfolk__09 T1, sample 5: Swiftspear
+                            // d1 no win against the idle pass d3 T5). On: every candidate valued shallower than the deepest one
+                            // on its sample is re-scored by the restricted search with the FIT pass floored at that depth
+                            // (nck::FidelityTargets / FitFloorScope). The new value replaces the old only if the re-score
+                            // really ran deeper. Re-pricing only: no candidate is removed, "<pass>" included. Inert off FIT.
+                            static const bool s_nck_fid_env = EnvOn("MTG_NCK_COMMON_FIDELITY");
+                            if (heurarm::Flag(heurarm::NCK_COMMON_FIDELITY, s_nck_fid_env))
+                            {
+                                const std::vector<nck::FidelityTarget> ft = nck::FidelityTargets(fdepth, values);
+                                int installed = -1;
+                                for (const nck::FidelityTarget& t : ft)
+                                {
+                                    if (static_cast<int>(t.k) != installed) { installed = static_cast<int>(t.k); nck::InstallSample(installed); }
+                                    nck::FilterScope _f(true, { cand[t.c] }, &views[t.k]);
+                                    nck::FitFloorScope _ff(t.floor);
+                                    int pd = depths[t.k];
+                                    SearchBudget pb = DecisionBudget();
+                                    TurnSolver::SearchLine pl = TurnSolver::FullSearchLineHybrid(
+                                        views[t.k], depths[t.k], m_max_turns, m_search_post_combat,
+                                        nullptr, &pb, &pd, escalate_below, m_budget_ms,
+                                        m_profile.value_no_fallback, m_profile.value_fallback_take_at,
+                                        vp_beam ? m_profile.value_play.beam_width : -1,
+                                        vp_beam ? m_profile.value_play.beam_leafdepth : 2,
+                                        vp_here ? m_profile.value_play.escalation_cap : 0,
+                                        vp_here ? m_profile.value_play.escalation_r : -1.0,
+                                        /*allow_chain_tape=*/!m_in_rollout);
+                                    extra += pb.Used();
+                                    const int nd = nck::t_fit_depth;
+                                    const std::string got = nck::RootKey(pl, &views[t.k]);
+                                    const int nv = (got == cand[t.c]) ? pl.win_turn
+                                                 : nck::SampleValue(cand[t.c], got, pl.win_turn, nck::t_filter.admitted, m_max_turns);
+                                    const bool take = nd > fdepth[t.c][t.k] && nv >= 0;
+                                    if (s_fd_trace || s_nck_trace)
+                                    {
+                                        std::fprintf(stderr, "[nc-k]   fid c=%zu k=%zu depth %d->%d (floor %d) win %d->%d used=%lld %s\n",
+                                                     t.c, t.k, fdepth[t.c][t.k], nd, t.floor, values[t.c][t.k], nv,
+                                                     static_cast<long long>(pb.Used()), take ? "taken" : "kept");
+                                    }
+                                    if (!take) { continue; }
+                                    values[t.c][t.k] = nv;
+                                    fdepth[t.c][t.k] = nd;
+                                    if (cline[t.c].phases.empty() && got == cand[t.c]) { cline[t.c] = std::move(pl); cdepth[t.c] = pd; }
+                                    ++fid;
+                                }
                             }
                             std::vector<std::vector<int>> agg_vals;
                             std::vector<std::size_t> agg_idx;
@@ -5533,11 +5592,11 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         int agree0 = 0;
                         for (const std::string& o : own) { agree0 += (o == own[0]) ? 1 : 0; }
                         std::fprintf(stderr, "[nc-k] seed=%llu T%d pre=%d K=%d agree0=%d proposed=%d cands=%zu rounds=%d dropped=%d "
-                                     "pick=%d changed=%d extra_units=%lld nowin=%d landtie=%d drtie=%d drm=%d lone=%d job=%s\n",
+                                     "pick=%d changed=%d extra_units=%lld nowin=%d landtie=%d drtie=%d drm=%d fid=%d lone=%d job=%s\n",
                                      static_cast<unsigned long long>(state.game_seed), state.turn_number,
                                      is_pre_combat_main ? 1 : 0, K, agree0, n_prop, cand.size(), rounds, dropped, picked,
                                      ((n_prop > 1 || lone) && cand[static_cast<std::size_t>(picked)] != own[0]) ? 1 : 0, extra, nowin, landtie,
-                                     drtie, drm,
+                                     drtie, drm, fid,
                                      lone ? 1 : 0, heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-");
                         line = std::move(chosen);
                         searched_depth = chosen_depth;

@@ -1191,6 +1191,7 @@ enum Slot : int
     DUEL_ATTACK_HOLD,         // MTG_DUEL_ATTACK_HOLD  duel Claude-play sweep flag 17 (docs/design/duel-provider.md B.2 item 1): on a duel side the plan enumerator SEARCHES keeping home each would-attack creature that could block one of the defender's creatures next turn (dueldef::AttackHoldFanOn / MayHoldToBlock; hold codes on the plan's combat suffix, read by AttackWith in both worlds). Admits branches only, budget-staged after every base plan, interchangeable attackers folded by count. Replaces the USER's standing attack exemption inside the window: DEFAULT OFF (the USER's call)
     DUEL_DEATH_RANK,          // MTG_DUEL_DEATH_RANK  duel Claude-play sweep flags 15 / 17 (a VALUATION, USER-owned): a duel side's rollout that dies on the projected opponent's notional turn publishes leafeval::kOppDeathBase - <death turn> instead of kInvalid, so among no-win root candidates a line alive at the horizon ranks above one that dies, and a later death above an earlier one (TurnSolver SimulateToEnd). DEFAULT ON (USER ruled ON 2026-12-26); =0 disables
     NCK_RESCORE_OWN,          // MTG_NCK_RESCORE_OWN  duel K-sample aggregate (AIEngine.cpp score(); PROPOSAL, docs/design/duel-death-rank.md "Robustness proposal"): every candidate's value on every sample comes from the SAME procedure -- the search with its root restricted to that candidate, one decision budget -- including the sample's own proposal, whose value otherwise comes from the UNRESTRICTED search (the decision budget split over every root plan), so a restricted rival got a whole budget against a split one. Measurement only: DEFAULT OFF (the USER's call); per-job so one pooled batch runs both arms (flags apply to duel side A)
+    NCK_COMMON_FIDELITY,      // MTG_NCK_COMMON_FIDELITY  duel K-sample aggregate (AIEngine.cpp, after score() and the completeness rounds; PROPOSAL, docs/design/duel-death-rank.md "Robustness proposal"): on each sample, every candidate whose FIT rollout pass ran shallower than the deepest one on that sample is re-scored with the FIT pass depth floored at that depth (nck::t_fit_floor, clamped to the probe depth; overrun ceiling and step-shallower retry unchanged), so one sample's candidates are compared at one rollout depth. A re-pricing of where budget goes: no candidate is removed. Inert on decks whose hybrid shape is not FIT. Measurement only: DEFAULT OFF (the USER's call); per-job (flags apply to duel side A)
     COUNT
 };
 
@@ -2326,6 +2327,7 @@ inline const char* Name(int slot)
         "MTG_DUEL_ATTACK_HOLD",
         "MTG_DUEL_DEATH_RANK",
         "MTG_NCK_RESCORE_OWN",
+        "MTG_NCK_COMMON_FIDELITY",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

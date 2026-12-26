@@ -611,3 +611,69 @@ TEST_CASE("duel NC K: the lookahead root filter scores only the admitted root de
           CHECK(nck::SurvivalTurn(TurnSolver::LastCommittedTieBreak(), kMax) == kMax + 1); }
     }
 }
+
+TEST_CASE("duel NC K: common fidelity re-scores only the candidates valued shallower than their sample's deepest")
+{
+    // The floor: at least the floor, never deeper than the probe, never shallower than what the walk could afford.
+    CHECK(nck::FloorFitDepth(1, 4, 0) == 1);    // off
+    CHECK(nck::FloorFitDepth(1, 4, -2) == 1);
+    CHECK(nck::FloorFitDepth(1, 4, 3) == 3);    // CEN__MBurn__Merfolk__09 sample 5: Swiftspear d1 -> the pass's d3
+    CHECK(nck::FloorFitDepth(1, 2, 3) == 2);    // clamped to the probe's depth
+    CHECK(nck::FloorFitDepth(3, 4, 2) == 3);    // never lowers an affordable depth
+    CHECK(nck::FloorFitDepth(2, 4, 2) == 2);
+
+    constexpr int kNw = 16;   // no win (max_turns 15)
+    // values[c][k], fdepth[c][k]: three candidates on three samples.
+    //  k0: depths 1, 1, 3 -> c0 and c1 floored at 3.
+    //  k1: depths 2, 2, 2 -> nothing (one fidelity already).
+    //  k2: c1 absent (-1) at depth 5 -> it neither sets the bar nor is re-scored; c0 unknown (0) -> not re-scored;
+    //      c2 is the only known present depth -> nothing.
+    const std::vector<std::vector<int>> values = { { kNw, 4, 5 }, { 8, 4, -1 }, { 5, 5, 6 } };
+    const std::vector<std::vector<int>> fdepth = { { 1, 2, 0 }, { 1, 2, 5 }, { 3, 2, 2 } };
+    // Transpose to [c][k].
+    std::vector<std::vector<int>> v(3, std::vector<int>(3)), d(3, std::vector<int>(3));
+    for (int c = 0; c < 3; ++c) { for (int k = 0; k < 3; ++k) { v[c][k] = values[k][c]; d[c][k] = fdepth[k][c]; } }
+    const std::vector<nck::FidelityTarget> t = nck::FidelityTargets(d, v);
+    REQUIRE(t.size() == 2);
+    CHECK(t[0].c == 0); CHECK(t[0].k == 0); CHECK(t[0].floor == 3);
+    CHECK(t[1].c == 1); CHECK(t[1].k == 0); CHECK(t[1].floor == 3);
+    // "Do nothing more" is a candidate like any other: when it is the shallow one it is re-scored, never removed.
+    const std::vector<nck::FidelityTarget> t2 = nck::FidelityTargets({ { 3 }, { 1 } }, { { 5 }, { kNw } });
+    REQUIRE(t2.size() == 1);
+    CHECK(t2[0].c == 1); CHECK(t2[0].floor == 3);
+    // Sample-major order across several samples, and ragged / empty inputs are safe.
+    const std::vector<nck::FidelityTarget> t3 = nck::FidelityTargets({ { 1, 1 }, { 2, 3 } }, { { 4, 4 }, { 4, 4 } });
+    REQUIRE(t3.size() == 2);
+    CHECK(t3[0].k == 0); CHECK(t3[0].c == 0); CHECK(t3[0].floor == 2);
+    CHECK(t3[1].k == 1); CHECK(t3[1].c == 0); CHECK(t3[1].floor == 3);
+    CHECK(nck::FidelityTargets({}, {}).empty());
+    CHECK(nck::FidelityTargets({ { 1 } }, { { 4, 4 }, { 4, 4 } }).empty());   // missing depths read unknown
+
+    // The scopes: the floor is restored and the record cleared; the nest counter balances.
+    CHECK(nck::t_fit_floor == 0);
+    nck::t_fit_depth = 7;
+    {
+        nck::FitFloorScope f(3);
+        CHECK(nck::t_fit_floor == 3);
+        CHECK(nck::t_fit_depth == 0);
+        { nck::FitFloorScope g(5); CHECK(nck::t_fit_floor == 5); }
+        CHECK(nck::t_fit_floor == 3);
+    }
+    CHECK(nck::t_fit_floor == 0);
+    CHECK(nck::t_fsh_nest == 0);
+    { nck::FshNestScope a; CHECK(nck::t_fsh_nest == 1); { nck::FshNestScope b; CHECK(nck::t_fsh_nest == 2); } CHECK(nck::t_fsh_nest == 1); }
+    CHECK(nck::t_fsh_nest == 0);
+
+    // Inert off FIT: a hybrid search with no FIT shape attached records no rollout depth, even under a floor, and the
+    // nest counter is balanced when it returns.
+    const GameState s = NourishAtThree();
+    {
+        nck::FitFloorScope f(3);
+        SearchBudget b(90000);
+        int cd = 2;
+        const TurnSolver::SearchLine l = TurnSolver::FullSearchLineHybrid(s, 2, 15, false, nullptr, &b, &cd, 0, 100);
+        (void)l;
+        CHECK(nck::t_fit_depth == 0);
+        CHECK(nck::t_fsh_nest == 0);
+    }
+}

@@ -138,6 +138,73 @@ struct SwlFilterScope
     SwlFilterScope& operator=(const SwlFilterScope&) = delete;
 };
 
+// COMMON FIDELITY PER SAMPLE (MTG_NCK_COMMON_FIDELITY, heurarm NCK_COMMON_FIDELITY; DEFAULT OFF, a PROPOSAL --
+// docs/design/duel-death-rank.md "Robustness proposal"). Under the FIT hybrid shape a search's win turn comes from ONE
+// rollout pass whose depth is whatever the leafless probe LEFT budget for, so one sample's candidates can be valued at
+// different rollout depths (CEN__MBurn__Merfolk__09 T1, sample 5: Swiftspear d1 no win, idle pass d3 T5).
+//  * t_fsh_nest: FullSearchLineHybrid nesting on this thread (FshNestScope, TurnSolver.cpp). Only the OUTERMOST call
+//    records or obeys the two values below, so a search nested inside one (an opponent model, a rollout) never does.
+//  * t_fit_depth: the depth of the last outermost FIT rollout pass that completed (climb included); 0 = none ran (a
+//    verified probe win, a skipped pass, a non-FIT shape). Written always (a plain thread-local store, play unchanged).
+//  * t_fit_floor: > 0 raises the outermost FIT pass depth to at least this, clamped to the probe's depth
+//    (FloorFitDepth). The pass keeps its overrun ceiling and its step-shallower retry, so it always terminates.
+inline thread_local int t_fsh_nest = 0;
+inline thread_local int t_fit_depth = 0;
+inline thread_local int t_fit_floor = 0;
+struct FshNestScope
+{
+    FshNestScope() { ++t_fsh_nest; }
+    ~FshNestScope() { --t_fsh_nest; }
+    FshNestScope(const FshNestScope&) = delete;
+    FshNestScope& operator=(const FshNestScope&) = delete;
+};
+// Sets the floor for one search and clears the recorded depth, restoring the floor on exit.
+struct FitFloorScope
+{
+    int saved;
+    explicit FitFloorScope(int floor) : saved(t_fit_floor) { t_fit_floor = floor; t_fit_depth = 0; }
+    ~FitFloorScope() { t_fit_floor = saved; }
+    FitFloorScope(const FitFloorScope&) = delete;
+    FitFloorScope& operator=(const FitFloorScope&) = delete;
+};
+// The FIT pass depth under a floor: never shallower than `floor`, never deeper than the probe's depth `dtop`, never
+// shallower than the affordable depth `dpass` the walk chose. floor <= 0 = dpass unchanged.
+inline int FloorFitDepth(int dpass, int dtop, int floor)
+{
+    if (floor <= 0) { return dpass; }
+    return std::max(dpass, std::min(floor, dtop));
+}
+// Which (candidate, sample) values to re-score: `fdepth[c][k]` is the FIT rollout depth behind `values[c][k]` (0 =
+// unknown or no pass). On each sample, every present candidate (values >= 0) with a known depth below the deepest known
+// depth among that sample's present candidates gets one target, floored at that deepest depth. Unknown depths neither
+// set the bar nor get a target. Sample-major order (k, then c), so a caller installs each sample once.
+struct FidelityTarget { std::size_t c; std::size_t k; int floor; };
+inline std::vector<FidelityTarget> FidelityTargets(const std::vector<std::vector<int>>& fdepth,
+                                                   const std::vector<std::vector<int>>& values)
+{
+    std::vector<FidelityTarget> out;
+    std::size_t K = 0;
+    for (const std::vector<int>& v : values) { K = std::max(K, v.size()); }
+    for (std::size_t k = 0; k < K; ++k)
+    {
+        auto depth_of = [&](std::size_t c) -> int
+        {
+            if (c >= values.size() || k >= values[c].size() || values[c][k] < 0) { return 0; }
+            if (c >= fdepth.size() || k >= fdepth[c].size()) { return 0; }
+            return std::max(0, fdepth[c][k]);
+        };
+        int top = 0;
+        for (std::size_t c = 0; c < values.size(); ++c) { top = std::max(top, depth_of(c)); }
+        if (top <= 0) { continue; }
+        for (std::size_t c = 0; c < values.size(); ++c)
+        {
+            const int d = depth_of(c);
+            if (d > 0 && d < top) { out.push_back({ c, k, top }); }
+        }
+    }
+    return out;
+}
+
 // ONE CANDIDATE'S VALUE ON ONE SAMPLE, from the search with its root restricted to that candidate (`want`): `got` is
 // the root key of the line the search returned, `admitted` the plans the root filter admitted.
 //  * got == want: the line's win turn.
