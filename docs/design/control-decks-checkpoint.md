@@ -915,3 +915,7 @@ EE F2/F4b defaults; full list in control-decks-user-questions.md.
   is applied straight to the real state; stale opponent P/T in the human's real state after a lord leaves.
 - W1-1: Fluctuator mode-2 loss = E7 models one cycle per chain (no multi-cycle kill visible): games 7/4/21 T3->T6,
   T3->T5, T4->T6. Mode 3 (keep the in-turn dig loop for Fluctuator/Auras/Dragons) building. CI green 8a980f128.
+- W1-1 #5 handed off (logs/control-decks/w1-1-handoff-6.md; wip/ctl-w1 09b62314a lazy fan, 8a980f128 E7 seed re-solve,
+  8f74b1deb mode 3 + X-9 write-up in generic-dig-gate.md). X-9 options to the USER: (a) mode 2 (Fluct ~0.7-0.8 t slower),
+  (b) mode 3 (GT recovered on Fluct/Auras/Dragons via the provider dig loop per the USER's 10-14 ruling), (c) mode 2 +
+  searched seed-chain node (also fixes the b0 completeness defect, item A). W1-1 #6 launched on item A / option (c).
