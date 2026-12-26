@@ -396,6 +396,33 @@ TEST_CASE("W3-HOLD H3 budget: the reaction PRICE charges a finite decision budge
     }
 }
 
+TEST_CASE("W3-HOLD: RevealLogPause nulls the blind draw-spell chooser -- a trial resolution (the reaction walk's "
+          "Brainstorm) never consults the real resolution's chooser")
+{
+    struct CountingChooser final : BlindDrawSpellChooser
+    {
+        int calls = 0;
+        int Choose(const GameState&, const StackEntry&, const CardDefinition&) override { ++calls; return 0; }
+    } chooser;
+    BlindDrawSpellChooser* const prior = g_blind_draw_chooser;
+    const bool prior_real = g_real_resolution;
+    g_real_resolution = true;   // top-level play: the pause takes its full save / null / restore path
+    g_blind_draw_chooser = &chooser;
+    {
+        RevealLogPause pause;
+        CHECK(g_blind_draw_chooser == nullptr);
+        {
+            RevealLogPause nested;   // the nested fast path keeps it null
+            CHECK(g_blind_draw_chooser == nullptr);
+        }
+        CHECK(g_blind_draw_chooser == nullptr);
+    }
+    CHECK(g_blind_draw_chooser == &chooser);   // the real resolution's chooser is back
+    CHECK(chooser.calls == 0);
+    g_blind_draw_chooser = prior;
+    g_real_resolution = prior_real;
+}
+
 TEST_CASE("W3-HOLD H3b: the after-attackers point offers a flash blocker on the attacking board")
 {
     LoadCardsHold();

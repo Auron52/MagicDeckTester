@@ -132683,11 +132683,9 @@ private:
     //   the hold-now waves ahead of deeper depth; it never exempted them from the ceilings every frame of the current
     //   turn obeys: Overrun() -- the ladder's per-pass overrun guard (rolled back to the deepest completed pass), the
     //   per-decision unit / priced ceilings (MTG_DECISION_WORK_X / MTG_DECISION_PRICED_X) and the per-game meter.
-    //   Before this a hold-now fan past wave 0 consulted NOTHING, so at a finite budget it crossed every plan of every
-    //   wave at every own-turn leaf of every pass: Unpredictable Cyclone (Brainstorm's put-back orders, Street Wraith
-    //   cycling and Remand as reaction digits) spent 1.7 h in one 20 ms T3 decision -- probe of af0d607cb,
-    //   Stompy__Cyclone__00 side B 153.7 M units and 7.85 M opponent-combat lookaheads against the stage-3 census's
-    //   4.6 M and 0.44 M; every Cyclone game 2-14x the census wall, no other deck moved. Overrun() is disarmed at an
+    //   Before this a hold-now fan past wave 0 consulted NOTHING. (A latent gap, NOT the Unpredictable Cyclone duel
+    //   slowdown it was first blamed for: that was the blind draw-spell chooser running inside the reaction walk, see
+    //   GameLogger.h g_blind_draw_chooser; this stop is byte-identical on those games.) Overrun() is disarmed at an
     //   unlimited budget (no overrun limit, no decision ceiling, rx_budget_ == nullptr), so b0 completeness is untouched.
     //   A budget may re-price work, never make a line unfindable: at an unlimited budget every wave runs to its end.
     static constexpr int kReactLastWave = 2;

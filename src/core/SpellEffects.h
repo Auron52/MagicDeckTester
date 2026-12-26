@@ -71192,7 +71192,7 @@ struct BlindDrawSpellChooser
     virtual ~BlindDrawSpellChooser() = default;
     virtual int Choose(const GameState& state, const StackEntry& entry, const CardDefinition& def) = 0;
 };
-inline thread_local BlindDrawSpellChooser* g_blind_draw_chooser = nullptr;
+// g_blind_draw_chooser lives in GameLogger.h, so RevealLogPause nulls it in every search / rollout scope.
 
 struct ScriptedPutBack
 {

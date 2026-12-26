@@ -329,6 +329,17 @@ extern thread_local bool g_real_resolution;
 // resolution consults it.
 struct BlindOutcomeChooser;
 inline thread_local BlindOutcomeChooser* g_blind_outcome_chooser = nullptr;
+// THE BLIND DRAW-SPELL CHOOSER (SpellEffects.h BlindDrawSpellChooser: the real resolution's put-back / Ponder rank in
+// non-clairvoyant play, null otherwise). Declared here, like the outcome chooser, so RevealLogPause nulls it in every
+// search / rollout scope: only a REAL resolution consults it (EffectHandler::ResolveDrawSpell). It used to live in
+// SpellEffects.h, outside the pause, which held only while no trial game resolved a draw spell through
+// EffectHandler::Resolve. W3-HOLD's reaction walk does (hold::Walk -> opresp::CastOwnInstant, a reaction Brainstorm on
+// the notional opponent turn): with the real turn's chooser still installed, every trial Brainstorm ran one blind
+// search per put-back candidate and then overwrote the walk's searched put-back digit with its own pick (integrator #7,
+// 2026-12-26: Unpredictable Cyclone duels 2-14x the pre-W3 wall; Cyclone__Stompy__00's T1 decision 6.06 M units
+// against the stage-3 tree's 1.16 M, the extra all in nested SolveWithLookahead calls under the walk).
+struct BlindDrawSpellChooser;
+inline thread_local BlindDrawSpellChooser* g_blind_draw_chooser = nullptr;
 
 // True only while Land's Edge is asking the provider WHICH lands to burn. The pitch reuses the
 // cleanup-discard ranking hook, so without this the MTG_TRACE=discard instrument counts every
@@ -1324,6 +1335,7 @@ struct RevealLogPause
     MadnessChooser*     saved_madchooser = nullptr;   // Vampires A1 madness (fires from ResolvePendingMadness)
     std::vector<PlayReveal>* saved_revealsink;
     BlindOutcomeChooser* saved_blind_outcome = nullptr;
+    BlindDrawSpellChooser* saved_blind_draw = nullptr;
     bool saved_real;
     bool noop;   // fast path: nothing installed -> nothing to save/null/restore (see ctor)
     RevealLogPause()
@@ -1388,6 +1400,8 @@ struct RevealLogPause
         saved_madchooser = g_play_madness_chooser;
         saved_blind_outcome = g_blind_outcome_chooser;
         g_blind_outcome_chooser = nullptr;
+        saved_blind_draw = g_blind_draw_chooser;
+        g_blind_draw_chooser = nullptr;
         g_real_resolution = false; g_reveal_logger = nullptr; g_play_top_chooser = nullptr; g_play_target_chooser = nullptr;
         g_play_bounce_chooser = nullptr; g_play_dig_chooser = nullptr; g_play_discard_chooser = nullptr;
         g_dredge_chooser = nullptr;
@@ -1421,6 +1435,7 @@ struct RevealLogPause
     }
     ~RevealLogPause() { if (noop) { return; }
                         g_blind_outcome_chooser = saved_blind_outcome;
+                        g_blind_draw_chooser = saved_blind_draw;
                         g_real_resolution = saved_real; g_reveal_logger = saved; g_play_top_chooser = saved_chooser;
                         g_play_target_chooser = saved_tchooser; g_play_bounce_chooser = saved_bchooser;
                         g_play_dig_chooser = saved_dchooser; g_play_discard_chooser = saved_dischooser;
