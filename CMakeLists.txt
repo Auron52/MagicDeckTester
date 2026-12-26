@@ -335,6 +335,7 @@ add_executable(mtg-test
     test/unit/test_odo_flat_gate_cut.cpp
     test/unit/test_rollout_cut_store.cpp
     test/unit/test_rgc_widen.cpp
+    test/unit/test_repeat_abort.cpp
     test/unit/test_shadowborn_lakeprof.cpp
     test/unit/test_mana_oracle.cpp
     test/unit/test_dragons_eng.cpp
@@ -759,7 +760,7 @@ add_executable(mtg-test
 target_link_libraries(mtg-test PRIVATE mtg-core doctest::doctest)
 # Focused rules and searched-choice gate for the Cantrips integration.
 add_executable(mtg-cantrips-test EXCLUDE_FROM_ALL
-    test/unit/cantrips_main.cpp test/unit/test_cantrips.cpp)
+    test/unit/cantrips_main.cpp test/unit/test_cantrips.cpp test/unit/test_repeat_abort.cpp)
 target_link_libraries(mtg-cantrips-test PRIVATE mtg-core doctest::doctest)
 
 # The test target has a large PCH and each concurrent GCC frontend consumed
