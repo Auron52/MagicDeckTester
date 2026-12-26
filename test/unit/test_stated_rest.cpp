@@ -46,7 +46,9 @@ void PutSR(GameState& s, const std::string& name, int number)
 }
 // Boars claude_s8_gi7 T3 (logs/partial-line/measure-report.md, strand 5): Birds of Paradise x2, Forest, Stomping Ground,
 // Zhur-Taa Druid; Raggadragga, Goreguts Boss {2}{R}{G} in hand. The human attacked with the Druid after casting it.
-GameState BoarsBoard(const BoarsProvider& prov, bool other_library_order)
+// `opp_land_num` >= 0: the opponent also holds three Forests, every one numbered `opp_land_num` (a legacy reference's
+// passive opponent lands all carry number 0).
+GameState BoarsBoard(const BoarsProvider& prov, bool other_library_order, int opp_land_num = -1)
 {
     EnsureCardsSR();
     GameState s;
@@ -60,6 +62,12 @@ GameState BoarsBoard(const BoarsProvider& prov, bool other_library_order)
     PutSR(s, "Forest", 20);
     PutSR(s, "Stomping Ground", 47);
     PutSR(s, "Zhur-Taa Druid", 60);
+    for (int k = 0; opp_land_num >= 0 && k < 3; ++k)
+    {
+        PutSR(s, "Forest", opp_land_num);
+        s.battlefield.back().controller_index = 1;
+        s.battlefield.back().owner_index = 1;
+    }
     Card r = DefSR("Raggadragga, Goreguts Boss").card;
     r.m_number = 41;
     s.players[0].hand.push_back(r);
@@ -76,7 +84,7 @@ struct Paid
     bool applied = false, paid = false;
     std::vector<int> tapped;   // card numbers tapped after the payment
 };
-Paid PayRaggadragga(const std::vector<std::string>& ord, int nc, bool other_library_order = false)
+Paid PayRaggadragga(const std::vector<std::string>& ord, int nc, bool other_library_order = false, int opp_land_num = -1)
 {
     static const BoarsProvider prov;
     struct Force
@@ -84,7 +92,7 @@ Paid PayRaggadragga(const std::vector<std::string>& ord, int nc, bool other_libr
         explicit Force(int n) { linepay::t_live_force = 1; linepay::t_onecast_force = 1; linepay::t_nc_force = n; }
         ~Force() { linepay::t_live_force = -1; linepay::t_onecast_force = -1; linepay::t_nc_force = -1; }
     } force(nc);
-    GameState s = BoarsBoard(prov, other_library_order);
+    GameState s = BoarsBoard(prov, other_library_order, opp_land_num);
     std::vector<Action> line;
     Action a;
     a.kind = Action::Kind::CastFromHand;
@@ -211,3 +219,134 @@ TEST_CASE("Stated rest: an activation's {T} keeps its source out of the payment"
     HumanStatedRestBoardScope board(other, /*human_plan=*/false);
     CHECK_FALSE(HumanStatedRestOn(other));
 }
+
+TEST_CASE("Stated rest: the opponent's duplicate card numbers do not switch the line payer off")
+{
+    // A legacy reference's passive opponent lands all carry number 0. The payer never looks an opponent's permanent up by
+    // number (LinePayProbe.cpp NumbersUnique), so the board is modelled: the stated attack keeps the Druid untapped, as on
+    // the board without the opponent's lands, and the opponent's lands are untouched.
+    const std::vector<std::string> atk{ "**", "cast=Raggadragga, Goreguts Boss", "rest=atk/60//Zhur-Taa Druid" };
+    const Paid with = PayRaggadragga(atk, 0);
+    const Paid dup = PayRaggadragga(atk, 0, false, /*opp_land_num=*/0);
+    REQUIRE(dup.paid);
+    CHECK(dup.applied);
+    CHECK(dup.tapped == with.tapped);
+    CHECK_FALSE(Tapped(dup, 0));
+    // Nothing stated: still the engine's own payment.
+    const Paid none = PayRaggadragga({ "**", "cast=Raggadragga, Goreguts Boss" }, 0);
+    const Paid none_dup = PayRaggadragga({ "**", "cast=Raggadragga, Goreguts Boss" }, 0, false, 0);
+    CHECK(none_dup.tapped == none.tapped);
+    CHECK_FALSE(none_dup.applied);
+    // An opponent permanent that shares a number with one of ours IS ambiguous (Find could reach either): still unmodelled,
+    // so the engine's own payment stands.
+    const Paid clash = PayRaggadragga(atk, 0, false, /*opp_land_num=*/60);
+    REQUIRE(clash.paid);
+    CHECK_FALSE(clash.applied);
+    // The board-level check the walks use agrees.
+    static const BoarsProvider prov;
+    CHECK(linepay::BoardNumbersUnique(BoarsBoard(prov, false, 0)));
+    CHECK_FALSE(linepay::BoardNumbersUnique(BoarsBoard(prov, false, 60)));
+    GameState own_dup = BoarsBoard(prov, false);
+    PutSR(own_dup, "Forest", 20);
+    CHECK_FALSE(linepay::BoardNumbersUnique(own_dup));
+}
+
+namespace
+{
+// One cast of `spell` (in hand as #41) on `s`, paid by the one-cast demand under the stated rest `ord`, as
+// PayRaggadragga does it.
+Paid PayOneSR(GameState s, const std::string& spell, const std::vector<std::string>& ord)
+{
+    struct Force
+    {
+        Force() { linepay::t_live_force = 1; linepay::t_onecast_force = 1; linepay::t_nc_force = 0; }
+        ~Force() { linepay::t_live_force = -1; linepay::t_onecast_force = -1; linepay::t_nc_force = -1; }
+    } force;
+    const CardDefinition& d = DefSR(spell);
+    Card c = d.card;
+    c.m_number = 41;
+    s.players[0].hand.push_back(c);
+    std::vector<Action> line;
+    Action a;
+    a.kind = Action::Kind::CastFromHand;
+    a.card_name = spell;
+    a.def = &d;
+    a.cost = EffectiveSpellCost(d, s);
+    line.push_back(a);
+    const bool fc = d.card.IsCreature();
+    Paid out;
+    {
+        HumanStatedRestScope stated(ord);
+        HumanStatedRestBoardScope board(s, /*human_plan=*/true);
+        linepay::LiveScope live(false);
+        linepay::FrameScope frame(s, /*is_pre_combat=*/true, nullptr);
+        LineSeqScope lsq(line);
+        NoteLineSeqCast(d);
+        SpellSubtypePayScope sub(&c);
+        const ManaCost bill = EffectiveSpellCost(d, s);
+        out.applied = linepay::OneCastPay(s, bill, fc, c, 0, out.paid);
+        if (!out.applied) { out.paid = TapForCostDirect(s, bill, fc); }
+    }
+    for (const Permanent& p : s.battlefield) { if (p.tapped) { out.tapped.push_back(p.card.m_number); } }
+    std::sort(out.tapped.begin(), out.tapped.end());
+    return out;
+}
+GameState LandsBoard(const BoarsProvider& prov, const std::vector<std::pair<std::string, int>>& lands)
+{
+    EnsureCardsSR();
+    GameState s;
+    s.active_player_index = 0;
+    s.turn_number = 3;
+    s.players[0].life = 20;
+    s.players[1].life = 20;
+    s.m_provider = &prov;
+    for (const auto& [n, k] : lands) { PutSR(s, n, k); }
+    for (int k = 0; k < 20; ++k)
+    {
+        Card c = DefSR("Swamp").card;
+        c.m_number = 100 + k;
+        s.players[0].library.push_back(c);
+    }
+    return s;
+}
+}   // namespace
+
+TEST_CASE("Stated rest: a fixed-burst ritual in the rest floats its mana for the steps after it")
+{
+    // Swamp, Swamp, Mountain; Bonesplitter {1} now. The rest: Dark Ritual {B} (adds {B}{B}{B}), then a spell stated at
+    // {B}{B}{B}{B}. Only "Bonesplitter from the Mountain" leaves it payable: one Swamp casts the Ritual, its BBB and the
+    // other Swamp pay the four B. The engine's own payment (a Swamp) strands it; the demand re-chooses.
+    static const BoarsProvider prov;
+    const GameState b = LandsBoard(prov, { { "Swamp", 10 }, { "Swamp", 11 }, { "Mountain", 12 } });
+    const Paid none = PayOneSR(b, "Bonesplitter", { "**", "cast=Bonesplitter" });
+    REQUIRE(none.paid);
+    CHECK_FALSE(Tapped(none, 12));   // the engine's own payment spends a Swamp
+    const Paid rit = PayOneSR(b, "Bonesplitter", { "**", "cast=Bonesplitter", "rest=cast//{B}/Dark Ritual",
+                                                    "rest=cast//{B}{B}{B}{B}/Colossus Hammer" });
+    REQUIRE(rit.paid);
+    CHECK(rit.applied);
+    CHECK(Tapped(rit, 12));
+    CHECK_FALSE(Tapped(rit, 10));
+    CHECK_FALSE(Tapped(rit, 11));
+    // The Ritual from hand (by number, its own cost): the same.
+    GameState b2 = b;
+    Card dr = DefSR("Dark Ritual").card;
+    dr.m_number = 42;
+    b2.players[0].hand.push_back(dr);
+    const Paid rit2 = PayOneSR(b2, "Bonesplitter", { "**", "cast=Bonesplitter", "rest=cast/42//Dark Ritual",
+                                                      "rest=cast//{B}{B}{B}{B}/Colossus Hammer" });
+    CHECK(rit2.applied);
+    CHECK(rit2.tapped == rit.tapped);
+    // A spell that floats nothing in the Ritual's place: no payment keeps the rest payable, so no demand applies and the
+    // engine's own payment stands. Likewise CYCLING the Ritual: only a cast resolves as the ritual.
+    const Paid plain = PayOneSR(b, "Bonesplitter", { "**", "cast=Bonesplitter", "rest=cast//{B}/Bonesplitter",
+                                                      "rest=cast//{B}{B}{B}{B}/Colossus Hammer" });
+    REQUIRE(plain.paid);
+    CHECK_FALSE(plain.applied);
+    CHECK(plain.tapped == none.tapped);
+    const Paid cyc = PayOneSR(b2, "Bonesplitter", { "**", "cast=Bonesplitter", "rest=cycle/42/{B}/Dark Ritual",
+                                                     "rest=cast//{B}{B}{B}{B}/Colossus Hammer" });
+    CHECK_FALSE(cyc.applied);
+    CHECK(cyc.tapped == none.tapped);
+}
+

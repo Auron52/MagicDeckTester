@@ -83015,7 +83015,16 @@ struct StatedStep
     bool pay = true;            // false: a land drop (its permanent enters, nothing is paid)
     bool enters = false;
     Permanent perm;
+    // A CAST of a fixed-burst ritual (ritual_floating_mana, not an untap ritual: Dark Ritual, Seething Song): its float
+    // is added once it is paid, by the engine's own resolution (ApplyRitualFloat at no splice: the least it adds), so the
+    // steps after it meet that mana. nullptr for anything else (a cycle or an activation of the same card included).
+    const CardDefinition* ritual = nullptr;
 };
+// The ritual a cast of `d` resolves as, for StatedStep::ritual (nullptr: not a fixed-burst ritual).
+static const CardDefinition* StatedRitual(const CardDefinition* d)
+{
+    return (d != nullptr && d->params.ritual_floating_mana > 0 && !d->params.untap_x_mana_sources) ? d : nullptr;
+}
 // The rest the payment of the current cast must keep payable, as priced steps: the bound sequence's hand casts after
 // the current one (matched by name to cards in hand now, the current card excluded; actions the walk does not price
 // are skipped: they add no demand), then the human's stated items. An item whose object cannot be found adds no demand
@@ -83071,6 +83080,7 @@ static void LinePayStatedSteps(const GameState& s, const Card* cur, std::vector<
             st.spell = d->card;
             st.spell.m_number = hc->m_number;
             st.name = d->card.m_name.str();
+            st.ritual = StatedRitual(d);
             if (!d->card.IsInstant() && !d->card.IsSorcery()) { st.enters = true; st.perm = enter_perm(*d, hc->m_number, false); }
             out.push_back(std::move(st));
         }
@@ -83183,6 +83193,7 @@ static void LinePayStatedSteps(const GameState& s, const Card* cur, std::vector<
                 st.for_creature = d->card.IsCreature();
                 st.spell = d->card;
                 st.spell.m_number = num;
+                st.ritual = StatedRitual(d);
                 if (!d->card.IsInstant() && !d->card.IsSorcery()) { st.enters = true; st.perm = enter_perm(*d, num, false); }
             }
             made[k] = st.enters ? num : 0;
@@ -83269,11 +83280,14 @@ static bool LinePayWalkStated(const GameState& walk_from, const std::vector<Stat
             }
             linepay::CastPost(cp, ok);
             if (!ok) { return false; }
+            // Between this record and the next (the native world the line backtracker carries: Transfer's pool shift).
+            if (st.ritual != nullptr) { ApplyRitualFloat(cp, *st.ritual, /*chosen_x=*/0); }
         }
         if (st.enters)
         {
             bool there = false;
-            for (const Permanent& p : cp.battlefield) { if (p.card.m_number == st.perm.card.m_number) { there = true; break; } }
+            for (const Permanent& p : cp.battlefield)
+            { if (p.card.m_number == st.perm.card.m_number && p.controller_index == st.perm.controller_index) { there = true; break; } }
             if (!there) { cp.battlefield.push_back(st.perm); }
         }
     }
