@@ -150,6 +150,9 @@ double ValueOf(const std::vector<const Feat*>& hand, const std::vector<const Fea
     }
     const int A = board_accel + static_cast<int>(acc.size());
     if (hand_sprawl_hosted || board_sprawl) { ++wsrc; }   // Sprawl names W
+    // The Evening + Calming Verse wipe needs 5 mana: its bonus counts only with a realistic route there (set6
+    // EE-Stompy seq 3: a two-fetch hand is far from 5 mana, so the pair is two slow cards).
+    const bool reach5 = L + A >= 4;
 
     int tut_k = 0;
     for (int i = 0; i < n; ++i)
@@ -169,10 +172,10 @@ double ValueOf(const std::vector<const Feat*>& hand, const std::vector<const Fea
                 break;
             case Kind::ORing: x = (0.3 + 0.6 * t.oring) * (k == 0 ? 1.0 : 0.5); break;
             case Kind::FoV: x = (0.25 + 0.6 * t.fov) * (k == 0 ? 1.0 : 0.5); break;
-            case Kind::Verse: x = (0.15 + 0.6 * t.verse + (evening ? 0.25 : 0.0)) * (k == 0 ? 1.0 : 0.3); break;
+            case Kind::Verse: x = (0.15 + 0.6 * t.verse + (evening && reach5 ? 0.25 : 0.0)) * (k == 0 ? 1.0 : 0.3); break;
             default: x = 0.3; break;
         }
-        if (f->kind == Kind::Evening && k == 0 && verse_in_hand) { x += 0.2; }
+        if (f->kind == Kind::Evening && k == 0 && verse_in_hand && reach5) { x += 0.2; }
         if (f->wpips > 0 && wsrc == 0) { x *= 0.5; }
         else if (f->wpips >= 2 && wsrc == 1) { x *= 0.85; }
         u[static_cast<std::size_t>(i)] = x;
