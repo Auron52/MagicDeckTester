@@ -3527,6 +3527,7 @@ struct Side
     Given given;
     BlockCtx block;   // used when the OTHER side attacks into this one -- registered on the attacker's thread
     TrickList tricks;   // this deck's possible combat tricks (its decklist; the block prune's public information)
+    int burn = 0;       // set6 row D item 2: BurnPerCard of its decklist (the race leaf's burn reach, MTG_DUEL_LEAF_BURN)
     long long units = 0;
     long long cpu_us = 0;
     int start_life = 20;
@@ -5963,6 +5964,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
             }
             x.engine.emplace(*x.ai);
             x.tricks = TricksOf(c.deck->mainboard);
+            x.burn = BurnPerCard(c.deck->mainboard);
             x.reads_lib = ReadsOpponentLibrary(c.deck->mainboard);
             for (const Card& mc : c.deck->mainboard)   // WP20: the deck's gift cards (EndOfTurnGifts, t_orchard_tap)
             {
@@ -6501,6 +6503,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
             Y.block.attacker = name(X);
             Y.block.prune = Y.cfg->block_prune ? BlockPrune{ &X.tricks, &Y.tricks, Y.cfg->provider }
                                                  : BlockPrune{ nullptr, nullptr, Y.cfg->provider };
+            Y.block.prune.atk_burn = X.burn;   // set6 row D item 2 (read only under MTG_DUEL_LEAF_BURN)
+            Y.block.prune.def_burn = Y.burn;
             // WP9b: Y's Opalescence loop at the end of X's turn (Y's state is idle while X's turn has not started).
             Y.thread.Run([&] { Y.block.prune.wave_loop_need = WaveLoopNeed(Y.st); });
             if (rec)
