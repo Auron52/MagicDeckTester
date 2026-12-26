@@ -16,14 +16,18 @@ the Deathless, with Panglacial Wurms cast from the library during a search. The 
 | Burgeoning + shock land | Provider decision, not a general rule: during the opponent's turn the land enters tapped and no life is paid. It untaps before this deck can use it, except for a search that casts a Panglacial Wurm on that turn: while a search land is untapped the untapped entry is a searched option of the put. A deck with instants or off-turn abilities would want it untapped, so every other deck keeps paying. |
 | Debt at X = 0 | Not offered to the search (it does nothing); every X from 1 up to the smallest lethal X is searched. |
 
-## Waiting for the user (current default in brackets)
+## Decided by the USER (2026-12-26)
 
-1. Cast order [Exploration, Burgeoning, Mirari's Wake, Cultivate, Kodama's Reach, Panglacial Wurm from hand, Debt to the
-   Deathless]. `MTG_PANGLACIAL_ORDER=0` restores the generic order. A lethal Debt needs no slot of its own: the plan
-   that casts only a lethal Debt is always on the menu.
-2. Cleanup discard order [generic]. Proposal in `logs/panglacial/research-ramp.md` section 4.
-3. Fetch and Krosan Verge targets [generic: missing colours first, then duals]. Proposal in the same section.
-4. Fetch hold [off, the standing rule]. The Wurm branch proposes a narrow exception.
+1. Cast order: approved with two changes (checkpoint 09:30).
+2. Land searches: two green, then two white and two black, pruned heavily (checkpoint 09:35).
+3. Hold a fetchland for the opponent's turn: NO. "Yeah, we don't need to hold fetch lands in this deck."
+4. Mulligan settings: unchanged. "For mulligan settings I would probably prefer to leave it as-is. The reason being that
+   our goal is to have a mulligan table and I even recently removed this from the performance bar so agents would not use
+   skimping on mulligans to avoid optimizing properly."
+5. Cost bar: "essentially the new rule is 0.65 x Hinata with mulligans excluded." NOT on origin's shared branch
+   (`suite_gate.py` and CLAUDE.md still say 3x with mulligans); the USER may have someone write it. Measured here as
+   (ms - bottom_ms) / games per searched shape, beside Hinata in one batch. The 3.40x / 5.46x figures below included
+   mulligans and do not apply.
 
 ## Simplifications to disclose
 
@@ -51,6 +55,12 @@ See the end of this file for what was built and tested.
   - Farewell then Debt X=2 is labelled DROPS though 12 floated mana pays both (970015); Debt first is offered and better. Traced 2026-12-25: the line payer exhausts its own space (exhausted=1, capped=0, 19,064 nodes) because it never taps lands beyond a spell's cost before Farewell exiles Mirari's Wake. Human play only (the AI never casts Farewell); known limit
 - Wording fixed: the library-cast prompt, and the name of a fetchland cracked at the land drop. Cosmetic, open: that route logs no search event.
 - Not exercised: Merciless Eviction (sideboard).
+
+## Checkpoint 2026-12-26 09:37 UTC
+
+- Rebased onto origin 5066130b0. Land rule written (`panglacialland` in DecisionProviders.cpp, `MTG_PANGLACIAL_LAND_PRUNE`, default ON) with tests; per-job `bottom_ms` cherry-picked from the Cantrips session (7895c35de).
+- **Running** under the heavy lock: `logs/panglacial/land/run.sh` (`chain.out`, ends LAND_DONE): build, scenarios, `bar.json` (cost beside Hinata, mulligans excluded), `mtg-test` build and full units in 6 shards, `ab.json` (prune on vs off, 280 paired games), bottoming cut identity. Do not edit `src/` or `test/` until it ends.
+- Next: slower games at depth 8 budget 0; reference replay; if over 0.65x, profile the non-mulligan games.
 
 ## Checkpoint 2026-12-26 09:35 UTC (before a compaction)
 
