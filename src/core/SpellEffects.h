@@ -53624,11 +53624,14 @@ inline GyReanimateFilter ReanimateFilterOf(const CardParams& p)
 }
 
 // A real CARD (not a token) in `owner`'s graveyard. Our cards are numbered below kFirstTokenNumber; the passive
-// opponent's dealt library from opponentdeck::kNumberBase (both 2HG head bands); every other number is a token.
+// opponent's dealt library from opponentdeck::kNumberBase (both 2HG head bands); in a DUEL the other side's graveyard
+// is the zone view's projection of its REAL cards (GameState::kDuelProjectionBase + the owner's number: W3-LDF / W3-ZN;
+// a token never reaches a graveyard view, it ceases to exist there, CR 704.5d); every other number is a token.
 inline bool ReanimateRealCardNumber(int owner, int controller, int number)
 {
     if (number < GameState::kFirstTokenNumber) { return true; }
     if (owner == controller) { return false; }
+    if (number >= GameState::kDuelProjectionBase) { return true; }   // W3-ZN: a projected opposing graveyard card
     return number >= opponentdeck::kNumberBase && number < opponentdeck::kNumberBase2 + opponentdeck::kHeadBandWidth;
 }
 inline bool ReanimateEligibleIn(const Card& gc, const GyReanimateFilter& f, int owner, int controller)

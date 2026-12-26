@@ -132,11 +132,15 @@ TEST_CASE("W3-R45 R4 classifier: a step's library change as ops; anything else i
         REQUIRE(ops.size() == 1);
         CHECK(ops[0].kind == xo::Op::Kind::LibBottom);
     }
-    {   // a mill (top card to the graveyard) is not a draw; a draw-and-put-back on one step is not an op shape
+    {   // a mill (top card to the graveyard) is not a draw: since W3-X it is its own op (Op::Mill, Drown in Dreams'
+        // opponent mill; test_w3_x.cpp covers its codec). A draw-and-put-back on one step is still not an op shape.
         GameState a = g;
         const std::vector<int> l0 = xo::LibNums(a), h0 = xo::HandNums(a);
         a.players[0].graveyard.push_back(a.players[0].library.DrawTop());
-        CHECK_FALSE(xo::Classify(l0, h0, a, ops, sampled));
+        REQUIRE(xo::Classify(l0, h0, a, ops, sampled));
+        REQUIRE(ops.size() == 1);
+        CHECK(ops[0].kind == xo::Op::Kind::Mill);
+        CHECK(ops[0].kind != xo::Op::Kind::Draw);
         GameState b = g;
         RawDraw(b);
         b.players[0].library.insert(b.players[0].library.begin(), MakeCard(1, "H"));
