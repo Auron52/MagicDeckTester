@@ -51,7 +51,7 @@
 #include <stdexcept>
 #include <atomic>   // MTG_POST_APPLY_ORACLE counters
 #include <chrono>   // MTG_DECISION_PROGRESS wall timing (diagnostic only)
-#include <ctime>    // bottomcost thread CPU clock
+#include <ctime>
 #include <optional>
 #include <iterator>
 
@@ -98,49 +98,6 @@ static bool BottomCostStatsOn()
 {
     static const bool on = EnvOn("MTG_ROLLOUT_STATS");
     return on;
-}
-
-// BOTTOMING COST SPLIT (see AIEngine.h, namespace bottomcost). Outermost BottomCards only, so a bottoming
-// trial that itself bottoms is not counted twice.
-namespace bottomcost
-{
-namespace
-{
-thread_local long long t_wall_us = 0;
-thread_local long long t_cpu_us  = 0;
-thread_local int       t_depth   = 0;
-thread_local long long t_units   = 0;
-long long CpuNowUs()
-{
-#if defined(_WIN32)
-    return 0;
-#else
-    timespec ts{}; clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts);
-    return static_cast<long long>(ts.tv_sec) * 1000000LL + ts.tv_nsec / 1000;
-#endif
-}
-struct Scope
-{
-    bool outer;
-    std::chrono::steady_clock::time_point w0;
-    long long c0 = 0;
-    long long u0 = 0;
-    Scope() : outer(t_depth++ == 0)
-    { if (outer) { w0 = std::chrono::steady_clock::now(); c0 = CpuNowUs(); u0 = gamework::t_used; } }
-    ~Scope()
-    {
-        --t_depth;
-        if (!outer) { return; }
-        t_wall_us += std::chrono::duration_cast<std::chrono::microseconds>(
-            std::chrono::steady_clock::now() - w0).count();
-        t_cpu_us += CpuNowUs() - c0;
-        t_units  += gamework::t_used - u0;
-    }
-};
-}
-long long ThreadWallUs() { return t_wall_us; }
-long long ThreadCpuUs()  { return t_cpu_us; }
-long long ThreadUnits()  { return t_units; }
 }
 
 // RAII because BottomCards has nine returns; a scope guard cannot miss one the way a hand-placed
@@ -2812,7 +2769,6 @@ int AIEngine::RolloutKeepWinTurn(GameState trial, int mulligan_count, int max_tu
 void AIEngine::BottomCards(GameState& state, int count, int max_turns)
 {
     BottomCostScope _bcs(count);   // MTG_ROLLOUT_STATS cost attribution; see BottomCostScope
-    bottomcost::Scope _bottom_split;   // per-job bottom_ms/bottom_cpu (measurement only)
     Player& ap = state.ActivePlayer();
 
     // Blind exhaustive-policy bottoming: when the deck carries an exhaustive keep/bottom table and it
