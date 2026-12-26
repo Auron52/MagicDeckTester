@@ -1,0 +1,54 @@
+{
+  "status": "RAW_COLLECTION_ONLY_NEGATIVES_RETAINED",
+  "utc": "2026-12-23T12:15:07.332100+00:00",
+  "source": "1d8ee1e881a77f7ef2732247d8905b76f6ea472d",
+  "tests": "fd38a63f6a8967c56220128685011dccadfba1ea",
+  "stage_sha256": "9678f96854ea026439f4d5208bd1292eb881a34853bb6cc2c76dd783a642799b",
+  "qualifier_sha256": "5882d65bfff94510e738978ebd49b78d12be2c7778497e2aba6ec1eed8970713",
+  "build_succeeded": false,
+  "actual_host_exit": {
+    "utc": "2026-12-23T12:14:42.194Z",
+    "exit_code": 1,
+    "pid": 432149,
+    "tool_session_id": 1045,
+    "stage_sha256": "9678f96854ea026439f4d5208bd1292eb881a34853bb6cc2c76dd783a642799b",
+    "observed_via": "Actual tools.write_stdin process return in active Codex completion waiter; not inferred from files or markers."
+  },
+  "actual_timer_exit": {
+    "utc": "2026-12-23T12:14:49.697Z",
+    "exit_code": 0,
+    "pid": 432150,
+    "tool_session_id": 69568,
+    "stage_sha256": "9678f96854ea026439f4d5208bd1292eb881a34853bb6cc2c76dd783a642799b",
+    "observed_via": "Actual tools.write_stdin process return in active Codex completion waiter; not inferred from files or markers."
+  },
+  "rows": [
+    {
+      "name": "build",
+      "pid": 432385,
+      "started_utc": "2026-12-23T12:03:02.743584+00:00",
+      "completed_utc": "2026-12-23T12:14:40.785707+00:00",
+      "exit_code": 1,
+      "normal_exit": true,
+      "stdout_sha256": "5544ff0ad005a8a58e877be537ae6e2eac353c5452b6997ec3445e702dbdd19c",
+      "stderr_sha256": "1d11e13b39a0bd99aef5e1b41aab9629cecd27f16a4bce940b80db7f61e32c18",
+      "argv": [
+        "./build.sh",
+        "release",
+        "--",
+        "--target",
+        "mtg",
+        "mtg-analyze",
+        "mtg-cantrips-test",
+        "mtg-regression-test"
+      ],
+      "env": {},
+      "counts": {}
+    }
+  ],
+  "negative_commands": [
+    "build"
+  ],
+  "completed_binary_sha256": {},
+  "scope": "Receipt and positive-count collection only. Every nonzero is retained. No equivalence, functional adoption, quality, timing or deck certificate. ROOT must diagnose negatives and inspect strict oracle/assertion details."
+}

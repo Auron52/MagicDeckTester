@@ -1,0 +1,14 @@
+{
+  "status": "UNAPPLIED_DRAFTS_ONLY_RUNTIME_UNRUN",
+  "utc": "2026-12-23T02:59:13.119867+00:00",
+  "files": {
+    "singleton-upkeep.AUTHORED.patch": "b1c5021eb113f39a019338ef9fc4d4497806ab29a039e28817a337005281a4d1",
+    "singleton-upkeep-tests.AUTHORED.patch": "5423a441061727714612d4d6a0318a2b78b58971ec82ab625f79d717637de0cb",
+    "README.md": "8cd7ea98ad6ae3e4ff4c0f02fb30e84817f5659dfb2af4d2dfc8cefc746c9a71",
+    "HANDOFF.md": "dff6693d03dabb2fbe808417d5131133f630dd002ade9e3f42e28e9333099cf3",
+    "provenance.json": "3b4d6c8b057b209696e915c2befb118950d09947e12fb2eb1f4bbf1b63bfccf4",
+    "static-receipt.json": "f1de1ef71229ed8870a6513655cbc1d49e2aa5e0bcb893ebcd682881611bd8b3",
+    "check-static.py": "a19eec2e63666624e7413dccf4f4cb4381f1bba822231c9960f6048a07070d39",
+    "ROOT-REVIEW.json": "cf402fe3061ec7b0f5e0eba64b67e27aa9dff1e1983db65405f9bce89e0976ea"
+  }
+}

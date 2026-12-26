@@ -1,0 +1,25 @@
+{
+  "utc": "2026-12-23T09:11:57.647384+00:00",
+  "source_commit": "9ebc48cb8859e89eb2e9266482a77759c351eff6",
+  "source_tree": "0d8ddb39c351f1313d400fed686365dc672ac63c",
+  "test_tree": "7f77154ada9d43a3476f05efa745efab6e66bccc",
+  "actual_tool_process_exits": [
+    {
+      "session_id": 47284,
+      "exit_code": 0,
+      "scope": "Read-only initial PRIMARY/PRIVATE source cleanliness and frozen input separation proof"
+    },
+    {
+      "session_id": 61315,
+      "exit_code": 0,
+      "scope": "Post-apply frozen source target pins and current staged binary verification"
+    },
+    {
+      "session_id": 10029,
+      "exit_code": 0,
+      "scope": "PRIMARY source-only behavior commit"
+    }
+  ],
+  "local_build_or_engine_started": false,
+  "local_validation": "PENDING after current timed cohort"
+}

@@ -1,0 +1,26 @@
+{
+  "utc": "2026-12-23T08:28:51.822723+00:00",
+  "run_id": 51265403890,
+  "head_sha": "f5183f74983a81e2ff32055c3d01a58f51d043fe",
+  "status": "completed",
+  "conclusion": "success",
+  "actual_tool_exits": [
+    {
+      "command": "gh run view 51265403890 --json databaseId,headSha,status,conclusion,url,jobs,createdAt,updatedAt,event,headBranch",
+      "tool_session_id": 86508,
+      "exit_code": 0
+    },
+    {
+      "command": "gh run view 51265403890 --log",
+      "tool_session_id": 35489,
+      "exit_code": 0
+    }
+  ],
+  "observed_via": "Actual tools.write_stdin normal0 returns for both queries in active ROOT turn; CI outcome is completed metadata and all successful jobs/steps, not an invented gh-watch process receipt.",
+  "source_tree": "b4549e20006f32cae7b3761d8cab79f10a596aa9",
+  "test_tree": "26fbc49ab9331b418c210d96baacf512ccf4b318",
+  "pins": {
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/current-b454-windows-ci-51265403890.metadata.json": "754ecad17f341df4f8ae3f9d8b5b022b5fda2f6b5c47e90c443525071a24ac69",
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/current-b454-windows-ci-51265403890.log": "038b4458a1c74c27b40d819ebfefd4009a14aa9f2d36c09337a6edcc65c5bfdf"
+  }
+}

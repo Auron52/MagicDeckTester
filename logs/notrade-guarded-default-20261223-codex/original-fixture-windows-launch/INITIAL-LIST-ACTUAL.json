@@ -1,0 +1,15 @@
+{
+  "tool_session_id": 43599,
+  "exit_code": 0,
+  "utc": "2026-12-23T10:43:20.387645+00:00",
+  "rows": [
+    {
+      "conclusion": "",
+      "createdAt": "2026-12-23T10:42:15Z",
+      "databaseId": 51312201382,
+      "headSha": "9dba96591bb1460283b0de2731ed77096641c67e",
+      "status": "in_progress",
+      "url": "https://github.com/Auron52/MagicDeckTester/actions/runs/51312201382"
+    }
+  ]
+}

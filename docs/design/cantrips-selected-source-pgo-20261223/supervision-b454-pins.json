@@ -1,0 +1,9 @@
+{
+  "utc": "2026-12-23T06:44:38.060773+00:00",
+  "scope": "Thin GO-bound official-driver supervisor and separate2h timer; compiled syntax reviewed by ROOT. Actualstaging0, realbuilddriver preflight running; noPGOcomplete/cost/adoption claim.",
+  "pins": {
+    "supervise-selected-source-pgo.py": "45e41ccfed07450e9558bf1e6dcbe1f2ebacc75126ceb5222789bdd2a8165d00",
+    "watch-selected-source-pgo.py": "20dd665f88a13c6bcb266dc98860fe6bfa45ad45d0bafdccaeb1f96f648ba57e",
+    "selected-source-pgo.AUTHORED.py": "ffdb2aa13b8c1cbba5e815d1f82aea47153d33bbfccb24de5300eabf30477aff"
+  }
+}

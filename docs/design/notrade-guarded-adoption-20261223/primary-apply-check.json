@@ -1,0 +1,9 @@
+{
+  "utc": "2026-12-23T08:15:59.180503+00:00",
+  "status": "STATIC_CONTEXT_MISMATCH_NO_RUNTIME_OR_MUTATION",
+  "command": "git apply --check docs/design/notrade-guarded-adoption-20261223/guarded-notrade.UNAPPLIED.patch",
+  "actual_exit_code": 1,
+  "observed_via": "Actual exec_command returned1",
+  "output": "error: patch failed: src/ai/HeuristicArm.h:1281; error: src/ai/HeuristicArm.h: patch does not apply",
+  "reason": "PRIVATE context includes Cantrips enum entries absent in PRIMARY; the bound/life readers and intended comment replacement are present. A primary-specific context patch follows; frozen source remains unchanged."
+}

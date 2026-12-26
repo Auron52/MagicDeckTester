@@ -1,0 +1,112 @@
+{
+  "audit_utc": "2026-12-23T05:46:05.758433+00:00",
+  "actual_fire_utc": "2026-12-23T05:44:13.871887+00:00",
+  "root25_next": {
+    "pid": 188084,
+    "next_utc": "2026-12-23T06:09:13.872230+00:00",
+    "interval_seconds": 1500
+  },
+  "verified_live_pids": [
+    188084,
+    194307,
+    273799,
+    273800,
+    273802,
+    273821,
+    346735,
+    346748,
+    346709,
+    346947
+  ],
+  "cpu_cores_1s": {
+    "273802": 1.0094350444435902,
+    "346947": 1.00931654835914
+  },
+  "diagnostic_completed_physical_logs": [
+    "[gdg] job=diagnostic_representative gi=376 wt=7 dg=99aaa956beb37d62 u=4766693"
+  ],
+  "diagnostic_health_failure": false,
+  "samples_completed": [
+    {
+      "started_utc": "2026-12-23T05:40:59.551134+00:00",
+      "ended_utc": "2026-12-23T05:41:02.717032+00:00",
+      "sampler_pid": 347358,
+      "actual_exit_code": 0,
+      "engine_pid": 346947,
+      "engine_receipt_sha256": "a50a49e1dcab36af9791b3714eb00168157140d919388ccd38d02da0cae2d565",
+      "argv": [
+        "perf",
+        "record",
+        "-e",
+        "cycles:u",
+        "-F",
+        "99",
+        "--call-graph",
+        "dwarf,32768",
+        "-p",
+        "346947",
+        "-o",
+        "/workspaces/MagicDeckTester/build/runs/cantrips-current-cost-profile-4dd8-1111-v2-20261223-codex/samples/window2.data",
+        "--",
+        "sleep",
+        "3"
+      ],
+      "scope": "Bounded sampler only. Engine continues normally; no timeout."
+    },
+    {
+      "started_utc": "2026-12-23T05:43:35.404885+00:00",
+      "ended_utc": "2026-12-23T05:43:38.564043+00:00",
+      "sampler_pid": 347940,
+      "actual_exit_code": 0,
+      "engine_pid": 346947,
+      "engine_receipt_sha256": "a50a49e1dcab36af9791b3714eb00168157140d919388ccd38d02da0cae2d565",
+      "argv": [
+        "perf",
+        "record",
+        "-e",
+        "cycles:u",
+        "-F",
+        "99",
+        "--call-graph",
+        "dwarf,32768",
+        "-p",
+        "346947",
+        "-o",
+        "/workspaces/MagicDeckTester/build/runs/cantrips-current-cost-profile-4dd8-1111-v2-20261223-codex/samples/window3.data",
+        "--",
+        "sleep",
+        "3"
+      ],
+      "scope": "Bounded sampler only. Engine continues normally; no timeout."
+    },
+    {
+      "started_utc": "2026-12-23T05:39:47.508999+00:00",
+      "ended_utc": "2026-12-23T05:39:50.869664+00:00",
+      "sampler_pid": 347020,
+      "actual_exit_code": 0,
+      "engine_pid": 346947,
+      "engine_receipt_sha256": "a50a49e1dcab36af9791b3714eb00168157140d919388ccd38d02da0cae2d565",
+      "argv": [
+        "perf",
+        "record",
+        "-e",
+        "cycles:u",
+        "-F",
+        "99",
+        "--call-graph",
+        "dwarf,32768",
+        "-p",
+        "346947",
+        "-o",
+        "/workspaces/MagicDeckTester/build/runs/cantrips-current-cost-profile-4dd8-1111-v2-20261223-codex/samples/window1.data",
+        "--",
+        "sleep",
+        "3"
+      ],
+      "scope": "Bounded sampler only; engine continues to normal completion under separate actual waiter and timer."
+    }
+  ],
+  "cost_stage": "COMPLETE strict0 ratio5.162205423576666; source/test freeze prerequisite released",
+  "next": "Choose one independently reviewed conservative preparation optimization, preserve read-witness/work counters; diagnostic expensive continues normally.",
+  "disk": "Filesystem         1B-blocks         Used    Available Use% Mounted on\nC:\\            1021819482112 983970238464  37849243648  97% /workspaces/MagicDeckTester\n/dev/sde       1081101176832 366077521920 660031299584  36% /workspaces/MagicDeckTester/build\n"
+}

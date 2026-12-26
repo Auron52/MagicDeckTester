@@ -1,0 +1,41 @@
+{
+  "status": "STAGED_NOT_STARTED",
+  "utc": "2026-12-23T00:20:13.589939+00:00",
+  "source_tree": "894b69bb43bc20984d842ad238700033a6ffc279",
+  "test_tree": "a79bcc667749cf451c380013216a39932f9a54ab",
+  "verification_sha256": "73acdc6555f9c4a86874f315a38e7cd32d7c8544353b5193d7a205516e20dc26",
+  "pins": {
+    "manifest.json": "5c7bee58f6e4db93c0c10441b5f6f6bc59e483792e885e93d00a571e12f812b7",
+    "bin/mtg": "0f0e458426914f76a58baa50f2cff5706ed58285538c5fdb55f36046dc67bfb8",
+    "decks/Cantrips/Cantrips.cod": "fc33778a78dc02854ce56cff3ef360753f49734594dc1912a80c8416b8cebb5e",
+    "src/cards/data/cards.json": "a342eb63f2484c6632b332214908acaf3f035d808bbd3a00d9ba42642a959fca",
+    "src/ai/data/heuristic_defaults.env": "b1672df6dff7547c2a3b19d33fbe00ae7d49e1649e1737303daf7cedd01a9c8b"
+  },
+  "env": {
+    "MTG_HEURISTIC_DEFAULTS_FILE": "/workspaces/MagicDeckTester/build/runs/cantrips-pure-prefix-dev-20261223-codex/src/ai/data/heuristic_defaults.env",
+    "MTG_PREP_CENSUS": "1",
+    "MTG_SHED_STATS": "1",
+    "MTG_TRACE": "discard",
+    "MTG_ESC_SKIP_LOG": "1",
+    "MTG_DUMP_WINS": "1",
+    "MTG_DUMP_UNITS": "1",
+    "MTG_RSS_CAP_GB": "3",
+    "MTG_FLAG_NONCONV": "1",
+    "MTG_FD_ORACLE": "1",
+    "MTG_TURN_CENSUS": "/workspaces/MagicDeckTester/build/runs/cantrips-pure-prefix-dev-20261223-codex/turn-census.tsv",
+    "MTG_TURN_CENSUS_JOB": "1"
+  },
+  "argv": [
+    "bin/mtg",
+    "--batch",
+    "manifest.json",
+    "--threads",
+    "1",
+    "--gate-probe",
+    "--game-log-dir",
+    "wins",
+    "--game-trace-dir",
+    "trace"
+  ],
+  "scope": "Eight outcomes, base/copy/trigger/both repeated twice, of one seed7006/gi5/d5b20 game with actual aggregate provider opportunity counts. Release bounded development, no wall-time or aggregate/adoption claim. Compare both OFF controls against exact a162 reorder control units324355/T5/DG9fcae128b500cfb5; inspect ON per-game work and any win-turn difference. This is a provider first-copy heuristic, not lossless symmetry; future hand order and keyed shuffle can change."
+}

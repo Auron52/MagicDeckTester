@@ -39,7 +39,8 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 from deck_registry import goldfish_enabled  # noqa: E402  (the ONE modes-marker reader)
-BIN = os.path.join(ROOT, "build", "Release", "mtg")
+from engine_bin import engine_bin  # noqa: E402
+BIN = engine_bin("mtg")
 
 
 def discover(args):
@@ -54,13 +55,12 @@ def discover(args):
     for d in dirs:
         profs = [f for f in sorted(os.listdir(d)) if f.endswith(".profile.json")]
         if not profs:
-            # A decklist with NO profile is invisible to this audit -- and that is a hole in the
-            # always-own-a-provider rule, because a deck can dodge it simply by never being
-            # analyzed. Report it rather than silently skipping (the whole point of this script is
-            # that nothing routes without somebody deciding).
+            # Routing must be checked BEFORE the first profile is generated.
+            # Use the engine's ordinary default keep for an unprofiled deck.
             for f in sorted(os.listdir(d)):
                 if f.endswith((".cod", ".txt")):
                     unprofiled.append(os.path.basename(d))
+                    out.append((os.path.splitext(f)[0], os.path.join(d, f), None))
                     break
             continue
         for f in profs:
@@ -90,7 +90,8 @@ def main():
     # job runs unbudgeted, and an unbudgeted search can explode (NivMizzetCombo seed 1 at depth 1:
     # still running after 7 h on 2026-10-18), stalling the whole audit on a game whose result it
     # never reads. The provider is chosen at engine construction, so the budget cannot change it.
-    jobs = [{"name": stem.replace(" ", "_"), "deck": deck, "profile": prof,
+    jobs = [{"name": stem.replace(" ", "_"), "deck": deck,
+             **({"profile": prof} if prof else {}),
              "games": 1, "seed": 1, "depth": 1, "budget_ms": 10, "ignore_play_profile": True}
             for stem, deck, prof in decks]
     man = os.path.join(ROOT, "logs", "provider_audit.manifest.json")
@@ -167,7 +168,7 @@ def main():
           f"{sum(1 for v in stance.values() if v == 'Inapplicable')} inapplicable")
 
     if unprofiled:
-        print("\n  NOT AUDITED (decklist present, no .profile.json -- routing undecided): "
+        print("\n  Audited with default keep (no .profile.json): "
               + ", ".join(unprofiled))
 
     hard = []

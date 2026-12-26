@@ -1,0 +1,27 @@
+{
+  "status": "ROOT_READ_ONLY_REVIEW_PASS_RUNTIME_UNRUN",
+  "utc": "2026-12-23T08:51:02.778346+00:00",
+  "verified_pins": [
+    "build/scratch/cantrips-analysis-20261222/convergence-reorder/root-status-0839-audit.json",
+    "build/runs/cantrips-selected-early-play-cost-4dd8-1111-20261223-codex/comparison.json",
+    "build/runs/cantrips-selected-early-play-cost-4dd8-1111-20261223-codex/manifest.json",
+    "build/runs/cantrips-selected-early-play-cost-4dd8-1111-20261223-codex/STARTED.json",
+    "build/runs/cantrips-selected-early-play-cost-4dd8-1111-20261223-codex/STAGED.json",
+    "build/runs/cantrips-selected-early-play-cost-b454-1111-20261223-codex/manifest.json",
+    "build/runs/cantrips-selected-early-play-cost-b454-1111-20261223-codex/STARTED.json",
+    "build/runs/cantrips-selected-early-play-cost-b454-1111-20261223-codex/STAGED.json",
+    "build/runs/cantrips-current-cost-profile-4dd8-1111-v2-20261223-codex/qualified.json",
+    "build/runs/cantrips-current-cost-profile-4dd8-1111-v2-20261223-codex/STAGED.json",
+    "build/runs/cantrips-current-cost-profile-4dd8-1111-v2-20261223-codex/STARTED.json",
+    "build/runs/cantrips-current-cost-profile-4dd8-1111-v2-20261223-codex/LOADER_CHECK.json",
+    "build/scratch/cantrips-analysis-20261222/convergence-reorder/verification-empty-pass-copy-v4.json",
+    "build/scratch/cantrips-analysis-20261222/convergence-reorder/empty-pass-copy-aa-diagnostic/diagnosis.json",
+    "build/scratch/cantrips-analysis-20261222/convergence-reorder/empty-pass-copy-aa-diagnostic/qualify.stdout",
+    "build/scratch/cantrips-analysis-20261222/convergence-reorder/empty-pass-copy-aa-diagnostic/diagnostic-test.patch",
+    "docs/design/cantrips-current-cost-diagnostic-20261223/prepare-current-cost-diagnostic.py",
+    "docs/design/cantrips-current-cost-diagnostic-20261223/run-current-cost-diagnostic.py",
+    "docs/design/cantrips-current-cost-diagnostic-20261223/qualify-current-cost-diagnostic-v2.py"
+  ],
+  "source_identity_checks": 2,
+  "scope": "Review plan only. Native unit differences remain unexplained; no source, runtime or admission change."
+}

@@ -1,0 +1,198 @@
+{
+  "status": "COMPLETE_BOUNDED_PRIORITY_DEVELOPMENT",
+  "all_checks_passed": false,
+  "source_tree": "894b69bb43bc20984d842ad238700033a6ffc279",
+  "test_tree": "a79bcc667749cf451c380013216a39932f9a54ab",
+  "physical_outcomes": 8,
+  "independent_physical_games": 1,
+  "rows": {
+    "cantrips_pure_prefix_dev_base_0": {
+      "win_turn": 5,
+      "digest": "9fcae128b500cfb5",
+      "units": 324355
+    },
+    "cantrips_pure_prefix_dev_copy_1": {
+      "win_turn": 5,
+      "digest": "9fcae128b500cfb5",
+      "units": 324355
+    },
+    "cantrips_pure_prefix_dev_trigger_2": {
+      "win_turn": 5,
+      "digest": "9fcae128b500cfb5",
+      "units": 324355
+    },
+    "cantrips_pure_prefix_dev_both_3": {
+      "win_turn": 5,
+      "digest": "9fcae128b500cfb5",
+      "units": 324355
+    },
+    "cantrips_pure_prefix_dev_base_4": {
+      "win_turn": 5,
+      "digest": "9fcae128b500cfb5",
+      "units": 324355
+    },
+    "cantrips_pure_prefix_dev_copy_5": {
+      "win_turn": 5,
+      "digest": "9fcae128b500cfb5",
+      "units": 324355
+    },
+    "cantrips_pure_prefix_dev_trigger_6": {
+      "win_turn": 5,
+      "digest": "9fcae128b500cfb5",
+      "units": 324355
+    },
+    "cantrips_pure_prefix_dev_both_7": {
+      "win_turn": 5,
+      "digest": "9fcae128b500cfb5",
+      "units": 324355
+    }
+  },
+  "comparisons": {
+    "copy": {
+      "work_change": 0,
+      "work_change_pct": 0.0,
+      "same_turn": true,
+      "same_digest": true,
+      "same_trace": true
+    },
+    "trigger": {
+      "work_change": 0,
+      "work_change_pct": 0.0,
+      "same_turn": true,
+      "same_digest": true,
+      "same_trace": true
+    },
+    "both": {
+      "work_change": 0,
+      "work_change_pct": 0.0,
+      "same_turn": true,
+      "same_digest": true,
+      "same_trace": true
+    }
+  },
+  "provider_prune_counts": {
+    "base": {
+      "calls": 794978,
+      "raw": 46906,
+      "context": 0,
+      "trigger_ready": 0,
+      "trigger_removed": 0,
+      "copy_removed": 0
+    },
+    "copy": {
+      "calls": 794978,
+      "raw": 46906,
+      "context": 0,
+      "trigger_ready": 0,
+      "trigger_removed": 0,
+      "copy_removed": 0
+    },
+    "trigger": {
+      "calls": 794978,
+      "raw": 46906,
+      "context": 82,
+      "trigger_ready": 0,
+      "trigger_removed": 0,
+      "copy_removed": 0
+    },
+    "both": {
+      "calls": 794978,
+      "raw": 46906,
+      "context": 82,
+      "trigger_ready": 0,
+      "trigger_removed": 0,
+      "copy_removed": 0
+    }
+  },
+  "counts_scope": "Per process, each policy arm aggregates TWO repeat outcomes of the same physical game; context includes native stamp, so inactive base is not an opportunity estimate.",
+  "census": {
+    "cantrips_pure_prefix_dev_base_0": {
+      "decision_rows": 38,
+      "contended_rows": 0,
+      "units_sum": 306338,
+      "main2_units": 196,
+      "dead_cross_units": 252517
+    },
+    "cantrips_pure_prefix_dev_copy_1": {
+      "decision_rows": 38,
+      "contended_rows": 0,
+      "units_sum": 306338,
+      "main2_units": 196,
+      "dead_cross_units": 252517
+    },
+    "cantrips_pure_prefix_dev_trigger_2": {
+      "decision_rows": 38,
+      "contended_rows": 0,
+      "units_sum": 306338,
+      "main2_units": 196,
+      "dead_cross_units": 252517
+    },
+    "cantrips_pure_prefix_dev_both_3": {
+      "decision_rows": 38,
+      "contended_rows": 0,
+      "units_sum": 306338,
+      "main2_units": 196,
+      "dead_cross_units": 252517
+    },
+    "cantrips_pure_prefix_dev_base_4": {
+      "decision_rows": 38,
+      "contended_rows": 0,
+      "units_sum": 306338,
+      "main2_units": 196,
+      "dead_cross_units": 252517
+    },
+    "cantrips_pure_prefix_dev_copy_5": {
+      "decision_rows": 38,
+      "contended_rows": 0,
+      "units_sum": 306338,
+      "main2_units": 196,
+      "dead_cross_units": 252517
+    },
+    "cantrips_pure_prefix_dev_trigger_6": {
+      "decision_rows": 38,
+      "contended_rows": 0,
+      "units_sum": 306338,
+      "main2_units": 196,
+      "dead_cross_units": 252517
+    },
+    "cantrips_pure_prefix_dev_both_7": {
+      "decision_rows": 38,
+      "contended_rows": 0,
+      "units_sum": 306338,
+      "main2_units": 196,
+      "dead_cross_units": 252517
+    }
+  },
+  "pins": {
+    "wins/cantrips_pure_prefix_dev_base_0.wins": "3946549b9ededb4598649dc07898e567170b10bdedaa26b32c3ff125e045a542",
+    "wins/cantrips_pure_prefix_dev_base_0.units": "6e5c57d875cfa998fca30349f6a9ef359ebcc804f184ec80b926e311c897ca5c",
+    "trace/cantrips_pure_prefix_dev_base_0_gi5.json": "40ddf18be9afaa422645c66bef4cf60ad1624126dc70f84d3f4d893a70e824de",
+    "wins/cantrips_pure_prefix_dev_copy_1.wins": "3946549b9ededb4598649dc07898e567170b10bdedaa26b32c3ff125e045a542",
+    "wins/cantrips_pure_prefix_dev_copy_1.units": "6e5c57d875cfa998fca30349f6a9ef359ebcc804f184ec80b926e311c897ca5c",
+    "trace/cantrips_pure_prefix_dev_copy_1_gi5.json": "9fc2946037417f24141ca2d5180dbc1e7700e5ee437feff0f41137c2098dd34f",
+    "wins/cantrips_pure_prefix_dev_trigger_2.wins": "3946549b9ededb4598649dc07898e567170b10bdedaa26b32c3ff125e045a542",
+    "wins/cantrips_pure_prefix_dev_trigger_2.units": "6e5c57d875cfa998fca30349f6a9ef359ebcc804f184ec80b926e311c897ca5c",
+    "trace/cantrips_pure_prefix_dev_trigger_2_gi5.json": "dded4abdb3d7e5fe31b29da598c365c410805e65bff1f2e13d43e2983874c2ec",
+    "wins/cantrips_pure_prefix_dev_both_3.wins": "3946549b9ededb4598649dc07898e567170b10bdedaa26b32c3ff125e045a542",
+    "wins/cantrips_pure_prefix_dev_both_3.units": "6e5c57d875cfa998fca30349f6a9ef359ebcc804f184ec80b926e311c897ca5c",
+    "trace/cantrips_pure_prefix_dev_both_3_gi5.json": "c5b17997639143a606951f8fed6719e4d6adf67c2ac0e43c747fc19f75d68524",
+    "wins/cantrips_pure_prefix_dev_base_4.wins": "3946549b9ededb4598649dc07898e567170b10bdedaa26b32c3ff125e045a542",
+    "wins/cantrips_pure_prefix_dev_base_4.units": "6e5c57d875cfa998fca30349f6a9ef359ebcc804f184ec80b926e311c897ca5c",
+    "trace/cantrips_pure_prefix_dev_base_4_gi5.json": "02c7e1d59d5bc1ade04f28cfaa38edb92563b0fc7ea2b177ee749d52cec2ba81",
+    "wins/cantrips_pure_prefix_dev_copy_5.wins": "3946549b9ededb4598649dc07898e567170b10bdedaa26b32c3ff125e045a542",
+    "wins/cantrips_pure_prefix_dev_copy_5.units": "6e5c57d875cfa998fca30349f6a9ef359ebcc804f184ec80b926e311c897ca5c",
+    "trace/cantrips_pure_prefix_dev_copy_5_gi5.json": "1e00a0c916c229aa6fff581717cb03be21d905df4a16f6d168baa3f236b623e5",
+    "wins/cantrips_pure_prefix_dev_trigger_6.wins": "3946549b9ededb4598649dc07898e567170b10bdedaa26b32c3ff125e045a542",
+    "wins/cantrips_pure_prefix_dev_trigger_6.units": "6e5c57d875cfa998fca30349f6a9ef359ebcc804f184ec80b926e311c897ca5c",
+    "trace/cantrips_pure_prefix_dev_trigger_6_gi5.json": "8aa74b5639942924cf6fa68c11581f155bc6473601eb5f5adcd8862363c60c67",
+    "wins/cantrips_pure_prefix_dev_both_7.wins": "3946549b9ededb4598649dc07898e567170b10bdedaa26b32c3ff125e045a542",
+    "wins/cantrips_pure_prefix_dev_both_7.units": "6e5c57d875cfa998fca30349f6a9ef359ebcc804f184ec80b926e311c897ca5c",
+    "trace/cantrips_pure_prefix_dev_both_7_gi5.json": "8f172499c9215e6c068116d07271bfcfb0ddc05f8cb9feba14ea53d8ea44e9c3",
+    "batch.rc": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "batch.stdout": "b70fbdbc106368bcc94df8264fa39bf1b3b270b441119ea0043bd27d7ef6382c",
+    "batch.stderr": "a9695e18d47579bb7b8876f8def750bbb198c1f2cf926fefcd3ce7d4f8471dba",
+    "turn-census.tsv": "13f83a8ac1d88bdaf512793d8ed70d322ec0789b9fb28eba75e13fb5e09b005d",
+    "STAGED.json": "0c3cdc69efb3c3ee44b677e14c25f90f219346d8866159d493dc503e5d132e6f"
+  },
+  "scope": "Release bounded development only. All four repeated controls deterministic; baseline matches a162 exact WT/DG/work. No aggregate quality, isolated wall-time, final profile or adoption evidence. Actual removed counts apply only to encoded narrow guards."
+}

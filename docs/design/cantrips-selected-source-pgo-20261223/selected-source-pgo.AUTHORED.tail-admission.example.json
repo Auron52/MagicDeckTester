@@ -1,0 +1,29 @@
+{
+  "admitted": false,
+  "approved_by": "/root",
+  "route": "measured_tail",
+  "workers": "REPLACE_WITH_FRESH_NPROC_INTEGER",
+  "pre_training_sha256": "REPLACE_WITH_STAGE_PRE_TRAINING_INPUTS_SHA256",
+  "completion_waiter_evidence": "ROOT actual verified launcher completion waiter",
+  "separate_two_hour_timer_evidence": "ROOT actual verified separate recurring two-hour timer",
+  "ownership_timer_evidence": "ROOT actual verified at-most-30-minute progress timer",
+  "same_type_backup": "ROOT actual acknowledged Codex standby and handoff",
+  "box_load_audit": "ROOT independently verifies listed live PIDs cover ALL existing heavy/tail CPU, safe memory, and selected target has no other writer",
+  "historical_output_review_reconfirmed": "ROOT verified historical source/manifests/profiles/logs/binaries preserved before this fresh build",
+  "tail_approval": {
+    "approved_by": "/root",
+    "next_stage": "official_selected_source_pgo_compile1_train_nproc",
+    "existing_processes": [
+      {
+        "pid": "REPLACE_WITH_ACTUAL_LIVE_INTEGER_PID",
+        "start_time_ticks": "REPLACE_WITH_PROC_STAT_FIELD22_INTEGER",
+        "cmdline_sha256": "REPLACE_WITH_PROC_PID_CMDLINE_SHA256"
+      }
+    ],
+    "root_measured_combined_cpu_cores": "REPLACE_WITH_ACTUAL_COMBINED_CPU_SAMPLE",
+    "root_sample_seconds": "REPLACE_WITH_ACTUAL_SAMPLE_DURATION",
+    "root_available_gib": "REPLACE_WITH_ACTUAL_SAFE_AVAILABLE_RAM",
+    "root_observed_utc": "REPLACE_WITH_ACTUAL_FRESH_AUDIT_UTC",
+    "reason": "ROOT explicitly approves next selected-source serial compile plus later full-nproc training beside the exact measured existing tails. Driver rechecks identity, two-second combined CPU <=half affinity, RAM, and holds distinct ownership lock. Existing runs/counts/budgets are unchanged."
+  }
+}

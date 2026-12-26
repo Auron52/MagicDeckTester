@@ -1,0 +1,9 @@
+{
+  "utc": "2026-12-23T05:56:05.762060+00:00",
+  "scope": "Official development build/qualifier supervision only. Runtime qualification pending.",
+  "pins": {
+    "qualify-functional.py": "a8a6dee8e13160a3e0fbeae5ec29a946cf2176ee4827f335324004cd0c5dad21",
+    "run-development-build.py": "aea8cbf99c7da5fdbf0d8df7f87fad0b09831033689f11a1e15e98792b973a5c",
+    "watch-development-build.py": "5b1250b588de35886b42ad4e4873f45244a45c0b75027a0c8bbfecac54952841"
+  }
+}

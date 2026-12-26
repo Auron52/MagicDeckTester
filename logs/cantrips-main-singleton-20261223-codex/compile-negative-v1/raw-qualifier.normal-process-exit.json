@@ -1,0 +1,7 @@
+{
+  "utc": "2026-12-23T12:16:06.260048+00:00",
+  "actual_tool_chunk_id": "e985a5",
+  "exit_code": 0,
+  "raw_collection_sha256": "6863b93f592e90acc4961876346031f26878776afad02f3d6d494f6718e6a8b6",
+  "scope": "Raw collection receipt qualification only: BUILD_FAILED, all tests UNRUN, not a successful validation."
+}

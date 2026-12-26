@@ -1,0 +1,41 @@
+{
+  "status": "ROOT_REVIEW_STATIC_ONLY_WITH_REQUIRED_NONVACUITY_AMENDMENT",
+  "utc": "2026-12-23T09:34:32.484332+00:00",
+  "base": "f5183f74983a81e2ff32055c3d01a58f51d043fe",
+  "src": "b4549e20006f32cae7b3761d8cab79f10a596aa9",
+  "test": "26fbc49ab9331b418c210d96baacf512ccf4b318",
+  "verified_source_files": 15,
+  "protected_parent_patch_hashes": {
+    "main-singleton.AUTHORED.patch": "0c0705b5b88af85dbd7ddbc581098a92ec2c522ce03ceffbef81c6b3b811113a",
+    "main-singleton-tests.AUTHORED.patch": "fa11fe990ef2b63fb42a6251640ce306b713954416563c36a2c492c5a7ceb84e"
+  },
+  "artifact_pins": {
+    "README.md": "a52324fad7c8350307e47725d8677194058067b60ea3b708814ff2a12d372c8f",
+    "author.py": "b8c32d487fce7d7029ddce95ee495ce266ea3f1e6bcd7dfe5a738d87869ea523",
+    "check-static.py": "285ec94b419c85b1bf698519584bfc0b2ce17fb85891fe701fabc7600c1ac2b2",
+    "tests.append.cpp": "44c5a102214ecf505f89768cb681f032e61b9fcf2b1e189a94a1f4cdc467b82a",
+    "provenance.json": "595f081411236bc23e4942675d4cb322067776ebba24c445685065ea4420bff3",
+    "static-receipt.json": "13860d34d708ca402fcea278863b7723b538c6e083d7b4f2477988be226e5691",
+    "oracle-supplement.AUTHORED.patch": "ec8b1ec21af7ed6b0db41fc4a8edb90efe4397c20def4fa6d2f96443393cbaa5",
+    "oracle-combined.CHECK-ONLY.patch": "2bd05be78bb1531cfb9acd2e074ea8fd3b000f08f2cc68a520a7688a251531da"
+  },
+  "actual_apply_check": {
+    "argv": [
+      "git",
+      "-C",
+      "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex",
+      "apply",
+      "--check",
+      "/workspaces/MagicDeckTester/docs/design/cantrips-main-singleton-draft-20261223/old-forecast-oracle/oracle-combined.CHECK-ONLY.patch"
+    ],
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "required_before_runtime_interpretation": [
+    "Positive native-continuation fixtures must explicitly REQUIRE empty exception and at least one actual Applied receipt in both A and B; equality of two exceptions or zero receipts cannot certify completed continuation. Owner/cursor negative acceptance controls may separately permit precise expected exceptions.",
+    "Prove native continuation reaches intended next boundary or expected terminal condition; equal maxturn/outcome alone is not enough.",
+    "All C++ compile/API/observer OFF-ON/original-binary parity/strict full-pin and root comparisons remain UNRUN."
+  ],
+  "verdict": "Same-binary Original bypasses candidate helper and full old forecast is retained. Exact source/apply checks pass. Unapplied draft only; no losslessness, runtime acceptance or savings. Required assertions amend the test oracle before any later production integration."
+}

@@ -1,0 +1,11 @@
+[doctest] doctest version is "2.4.11"
+[doctest] run with "--help" for options
+===============================================================================
+[doctest] test cases:   21 |   21 passed | 0 failed | 63 skipped
+[doctest] assertions: 6169 | 6169 passed | 0 failed |
+[doctest] Status: SUCCESS!
+[game-line-cache] win_hits=0 nowin_hits=0 stores=0 full_refusals=0 leafless_reads=0
+[enum-memo] hits=0 misses=0 clears=0
+[solve-memo] hits=0 misses=0 clears=0
+[pb-lazy-cands] lazy_lists=4 clones_not_materialised=48 materialised_on_demand=0 | verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] bp-cache lazy_lists=0 entries_not_materialised=0 m2-memo lazy_lists=0 | bp verify lists=0 entries=0 MISMATCH=0

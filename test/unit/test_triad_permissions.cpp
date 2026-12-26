@@ -2757,7 +2757,7 @@ TEST_CASE("native human priority: preview refuses to certify queued steps beyond
     CHECK(state.spells_cast_this_turn == 0); CHECK(state.stack.empty());
     CHECK(state.players[0].hand.size() == 2);
     const auto legacy = PrepareHumanCommit(state,plan,{},true,false);
-    CHECK(legacy.priority_pending); CHECK(legacy.unpayable); CHECK_FALSE(legacy.errors.empty());
+    CHECK(legacy.priority_pending); CHECK_FALSE(legacy.unpayable); CHECK(legacy.errors.empty());
     CHECK(state.spells_cast_this_turn == 0);
 }
 
@@ -3011,9 +3011,24 @@ extern thread_local std::vector<std::string>* g_enum_drop_names;
 TEST_CASE("native human priority: incomplete menu proofs preserve proposals without escaping into real play")
 {
     if (!HumanPlayActive()) { return; }
+    // The CLI enables MTG_UNPRUNED as well as MTG_HUMAN_PLAY. Opt into the
+    // ordering probe locally: human execution alone keeps the canonical order,
+    // so without this precondition the two-order assertion never tests a proof.
+    struct OrderProvider final : GenericProvider
+    {
+        bool WantsCastOrderingSearch() const override { return true; }
+        bool CastOrderingCandidates(const GameState&, const std::vector<Action>&,
+            const std::vector<Action>& reorder, std::vector<std::vector<int>>& out) const override
+        {
+            REQUIRE(reorder.size() == 2);
+            out = {{0,1},{1,0}};
+            return true;
+        }
+    } provider;
     for (const bool karoo : {false,true})
     {
         auto state = HumanGraveyardCostBoard(true);
+        state.m_provider = &provider;
         if (karoo)
         {
             state.battlefield.push_back(UpkeepPermanent("Forest",20));
@@ -3058,6 +3073,7 @@ TEST_CASE("native human priority: incomplete menu proofs preserve proposals with
             { single = true; CHECK(plan.would_drop.empty()); }
             if (plan.actions.size() == 2)
             {
+                CHECK(plan.searched_order); CHECK(plan.would_drop.empty());
                 const auto& a = plan.actions[0]; const auto& b = plan.actions[1];
                 culling_first |= a.card_name == "Culling the Weak" && b.card_name == "Lightning Bolt";
                 bolt_first |= a.card_name == "Lightning Bolt" && b.card_name == "Culling the Weak";

@@ -1,0 +1,119 @@
+{
+  "utc": "2026-12-23T12:00:45.613192+00:00",
+  "status": "PRIVATE_SINGLETON_RAW_CORRECTNESS_PREPARED_NOT_RUN",
+  "root": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex",
+  "head": "c318d2c0aa2358643e400e3f7809f6014a13289c",
+  "source": "1d8ee1e881a77f7ef2732247d8905b76f6ea472d",
+  "tests": "fd38a63f6a8967c56220128685011dccadfba1ea",
+  "runner_sha256": "0bcc175b12e982941c3e5ce3dfec869f2dac324f39e5fe192e8c8e055a085380",
+  "pins": {
+    "src/ai/AIEngine.cpp": "01ad26517c3fe37ecc51c77869ba888b68e539522dc56d0d8e6fc077b7265a64",
+    "src/ai/AIEngine.h": "3e908b18096097ced323e21c7c13b429ca005fa5606452f8e45710298e769e16",
+    "src/ai/TurnSolver.cpp": "b55d216b3d721a4ea4b95961bd26cfca0c92d75bf0c6ad8143226147344ea32b",
+    "src/ai/TurnSolver.h": "cceb03fa0713d7651e3adc8c9dd8822ddf5c3c680ad14a6244168c5067588f76",
+    "test/unit/mtg_test_seam.h": "9ab96376c8515f184774997fe3418c961d1ade70ff8b02f2af54c29e0734edb5",
+    "test/unit/test_cantrips.cpp": "a8b5435ce0d3649817f1baf6cc3300fc35cf52e3f2337ee7543d4ec5d926126b",
+    "src/ai/data/heuristic_defaults.env": "b1672df6dff7547c2a3b19d33fbe00ae7d49e1649e1737303daf7cedd01a9c8b",
+    "build.sh": "6d5b2247bb32c21e1653615021743a96a790418af0156aedb1611dda1afd7c2f",
+    "CMakeLists.txt": "e71030729bbe552c1d4b26989d522f3cf826da5107ff5efa2e0362cff9a6621d",
+    "CMakePresets.json": "40c2d85af5c23a707ae942c029600a77bdef6434fb7bfe31a09d5f801dcef538"
+  },
+  "prerequisite_pins": {
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/selected-early-cost-b454-1111.compare.normal-process-exit.json": "48d1511a1e6c115afaca05a073111fe9aceb11d363b55daa36e84ecbe73c37a4",
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/selected-early-cost-b454-vs4dd8.full1700-equivalence.normal-process-exit.json": "e8cb95dc03c966abfd404c494209fc04cf9531f13104d831121f90628ed8766b",
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/native-work-four-replay-comparator.normal-process-exit.json": "1053898b1fd14d425d894afb756552095410fc1637c72500edc931c1ecba3109",
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/native-work-four-replay-comparison.json": "1da538945f8fd9b57116791328ce7288c736760ea5cdca0db8a3ca5b91f5d3bb",
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/empty-pass-copy-production-rejection.json": "f8c068b34f84d19cb72b38b902b0021327b1efb5478a89428413f56aad36052f",
+    "/workspaces/MagicDeckTester/docs/design/cantrips-main-singleton-draft-20261223/old-forecast-oracle/nonvacuity-v2/nonvacuity-combined.CHECK-ONLY.patch": "5c0a8f5abb28de8638b49a17c774985674df0ee031f8e2b5921b25cf555c5b3e"
+  },
+  "cost_strict_actual_exit": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/selected-early-cost-b454-1111.compare.normal-process-exit.json",
+  "native_compare_actual_exit": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/selected-early-cost-b454-vs4dd8.full1700-equivalence.normal-process-exit.json",
+  "commands": [
+    {
+      "name": "build",
+      "argv": [
+        "./build.sh",
+        "release",
+        "--",
+        "--target",
+        "mtg",
+        "mtg-analyze",
+        "mtg-cantrips-test",
+        "mtg-regression-test"
+      ],
+      "env": {}
+    },
+    {
+      "name": "old-oracle-default",
+      "argv": [
+        "./build/Release/mtg-cantrips-test",
+        "--no-colors=true",
+        "--test-case=Cantrips OLD forecast oracle:*"
+      ],
+      "env": {},
+      "expected_case_count": 4
+    },
+    {
+      "name": "old-oracle-four",
+      "argv": [
+        "./build/Release/mtg-cantrips-test",
+        "--no-colors=true",
+        "--test-case=Cantrips OLD forecast oracle:*"
+      ],
+      "env": {
+        "MTG_CANTRIPS_BUCKETS": "1",
+        "MTG_CANTRIPS_CANTRIP_PRUNE": "1",
+        "MTG_CANTRIPS_SCRY_PRUNE": "1",
+        "MTG_CANTRIPS_REORDER_PRUNE": "1"
+      },
+      "expected_case_count": 4
+    },
+    {
+      "name": "singleton-default",
+      "argv": [
+        "./build/Release/mtg-cantrips-test",
+        "--no-colors=true",
+        "--test-case=Cantrips main singleton draft:*"
+      ],
+      "env": {},
+      "expected_case_count": 6
+    },
+    {
+      "name": "singleton-four",
+      "argv": [
+        "./build/Release/mtg-cantrips-test",
+        "--no-colors=true",
+        "--test-case=Cantrips main singleton draft:*"
+      ],
+      "env": {
+        "MTG_CANTRIPS_BUCKETS": "1",
+        "MTG_CANTRIPS_CANTRIP_PRUNE": "1",
+        "MTG_CANTRIPS_SCRY_PRUNE": "1",
+        "MTG_CANTRIPS_REORDER_PRUNE": "1"
+      },
+      "expected_case_count": 6
+    },
+    {
+      "name": "copy-controls",
+      "argv": [
+        "./build/Release/mtg-cantrips-test",
+        "--no-colors=true",
+        "--test-case=Cantrips preparation copies:*"
+      ],
+      "env": {},
+      "expected_case_count": 1
+    },
+    {
+      "name": "reg-default",
+      "argv": [
+        "./build/Release/mtg-regression-test",
+        "--no-colors=true"
+      ],
+      "env": {},
+      "expected_case_count": 987
+    }
+  ],
+  "scope": "First official four-target compile and targeted raw same-binary full-forecast/original-prefix/storage/regression checks. Production old-copy restored; generic singleton affects known Cantrips and TripleTriad. Compile/runtime currentlyUNRUN. All negatives retained; strict full state/AI owners, original-binary parity, observer neutrality, further scope/functional/quality/opportunity/cost checks still owed. No defaultON noTrade PRIVATE integration; PRIMARY active build/source untouched.",
+  "build_workers": 2,
+  "resource_reason": "Two compiler workers capped for RAM alongside PRIMARY one compiler and baseline one worker: four small-lane slots. No simulation wall metric."
+}

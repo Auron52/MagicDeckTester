@@ -1,0 +1,291 @@
+[heuristic-defaults] /workspaces/MagicDeckTester/build/runs/cantrips-pure-prefix-opportunity-20261223-codex/src/ai/data/heuristic_defaults.env: MTG_STUFFY_ESCAPE_SCRY_LAST=1 MTG_CG_ORCHARD_HOLD_EVAL=1 MTG_HINATA_SOULFIRE_ORCHARD_PREP=1
+[play] opportunity_h1_d3_off depth=3 budget=10ms source=cli(--ignore-play-profile) provider=Cantrips
+[play] opportunity_h1_d3_on depth=3 budget=10ms source=cli(--ignore-play-profile) provider=Cantrips
+[play] opportunity_h1_d5_off depth=5 budget=20ms source=cli(--ignore-play-profile) provider=Cantrips
+[play] opportunity_h1_d5_on depth=5 budget=20ms source=cli(--ignore-play-profile) provider=Cantrips
+[play] opportunity_h2_d3_off depth=3 budget=10ms source=cli(--ignore-play-profile) provider=Cantrips
+[play] opportunity_h2_d3_on depth=3 budget=10ms source=cli(--ignore-play-profile) provider=Cantrips
+[play] opportunity_h2_d5_off depth=5 budget=20ms source=cli(--ignore-play-profile) provider=Cantrips
+[play] opportunity_h2_d5_on depth=5 budget=20ms source=cli(--ignore-play-profile) provider=Cantrips
+[batch] workers=2 (hw_concurrency=32, affinity=32, requested=2)
+[batch] mem: total=24027MB budget=12013MB workers=32 -> tt_cap=684885/table fsl_pool=1605MB fsl_cap=2000000 plan_cache=1003MB rss_cap=3.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[prep-census] SOFAR TUTOR endpoints_total=262144 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=524288 endpoints_with_tutor=0
+[goldfish] SLOW-GAME 33095ms  job=opportunity_h1_d5_off gi=0 wt=5 units=3734197  repro: --seed 98100351 --game-index 0 --games 1
+[win] job=opportunity_h1_d5_off gi=0 wt=5
+[prep-census] SOFAR TUTOR endpoints_total=786432 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=1048576 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=1310720 endpoints_with_tutor=0
+[goldfish] SLOW-GAME 66712ms  job=opportunity_h1_d5_off gi=1 wt=6 units=4327844  repro: --seed 98100352 --game-index 1 --games 1
+[win] job=opportunity_h1_d5_off gi=1 wt=6
+[prep-census] SOFAR TUTOR endpoints_total=1572864 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=1835008 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=2097152 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=2359296 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=2621440 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=2883584 endpoints_with_tutor=0
+[goldfish] SLOW-GAME 99988ms  job=opportunity_h1_d5_off gi=2 wt=8 units=7036446  repro: --seed 98100353 --game-index 2 --games 1
+[win] job=opportunity_h1_d5_off gi=2 wt=8
+[prep-census] SOFAR TUTOR endpoints_total=3145728 endpoints_with_tutor=0
+[goldfish] SLOW-GAME 87033ms  job=opportunity_h1_d5_off gi=3 wt=5 units=6013225  repro: --seed 98100354 --game-index 3 --games 1
+[win] job=opportunity_h1_d5_off gi=3 wt=5
+[prep-census] SOFAR TUTOR endpoints_total=3407872 endpoints_with_tutor=0
+[goldfish] SLOW-GAME 32626ms  job=opportunity_h1_d5_on gi=0 wt=5 units=3734197  repro: --seed 98100351 --game-index 0 --games 1
+[win] job=opportunity_h1_d5_on gi=0 wt=5
+[prep-census] SOFAR TUTOR endpoints_total=3670016 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=3932160 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=4194304 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=4456448 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=4718592 endpoints_with_tutor=0
+[goldfish] SLOW-GAME 69785ms  job=opportunity_h1_d5_on gi=1 wt=6 units=4327844  repro: --seed 98100352 --game-index 1 --games 1
+[win] job=opportunity_h1_d5_on gi=1 wt=6
+[prep-census] SOFAR TUTOR endpoints_total=4980736 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=5242880 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=5505024 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=5767168 endpoints_with_tutor=0
+[goldfish] SLOW-GAME 108388ms  job=opportunity_h1_d5_on gi=2 wt=8 units=7036446  repro: --seed 98100353 --game-index 2 --games 1
+[win] job=opportunity_h1_d5_on gi=2 wt=8
+[prep-census] SOFAR TUTOR endpoints_total=6029312 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=6291456 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=6553600 endpoints_with_tutor=0
+[goldfish] SLOW-GAME 91498ms  job=opportunity_h1_d5_on gi=3 wt=5 units=6013225  repro: --seed 98100354 --game-index 3 --games 1
+[win] job=opportunity_h1_d5_on gi=3 wt=5
+[prep-census] SOFAR TUTOR endpoints_total=6815744 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=7077888 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=7340032 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=7602176 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=7864320 endpoints_with_tutor=0
+[goldfish] SLOW-GAME 56413ms  job=opportunity_h2_d5_off gi=1 wt=5 units=3941151  repro: --seed 98100452 --game-index 1 --games 1
+[win] job=opportunity_h2_d5_off gi=1 wt=5
+[prep-census] SOFAR TUTOR endpoints_total=8126464 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=8388608 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=8650752 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=8912896 endpoints_with_tutor=0
+[goldfish] SLOW-GAME 163713ms  job=opportunity_h2_d5_off gi=0 wt=5 units=10335365  repro: --seed 98100451 --game-index 0 --games 1
+[win] job=opportunity_h2_d5_off gi=0 wt=5
+[prep-census] SOFAR TUTOR endpoints_total=9175040 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=9437184 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=9699328 endpoints_with_tutor=0
+[goldfish] SLOW-GAME 109364ms  job=opportunity_h2_d5_off gi=2 wt=6 units=6995593  repro: --seed 98100453 --game-index 2 --games 1
+[win] job=opportunity_h2_d5_off gi=2 wt=6
+[prep-census] SOFAR TUTOR endpoints_total=9961472 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=10223616 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=10485760 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=10747904 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=11010048 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=11272192 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=11534336 endpoints_with_tutor=0
+[batch] heartbeat: 2/2 workers busy (100%)  slowest 0.05h opportunity_h2_d5_off gi=0  rss=0.2G fsl=0M/0M(of 1605M) plan=0M/36M(of 1003M)  -> logs/batch/heartbeat.txt
+[prep-census] SOFAR TUTOR endpoints_total=11796480 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=12058624 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=12320768 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=12582912 endpoints_with_tutor=0
+[goldfish] SLOW-GAME 204652ms  job=opportunity_h2_d5_off gi=3 wt=6 units=12329919  repro: --seed 98100454 --game-index 3 --games 1
+[win] job=opportunity_h2_d5_off gi=3 wt=6
+[goldfish] SLOW-GAME 172001ms  job=opportunity_h2_d5_on gi=0 wt=5 units=10335365  repro: --seed 98100451 --game-index 0 --games 1
+[win] job=opportunity_h2_d5_on gi=0 wt=5
+[prep-census] SOFAR TUTOR endpoints_total=12845056 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=13107200 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=13369344 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=13631488 endpoints_with_tutor=0
+[goldfish] SLOW-GAME 55649ms  job=opportunity_h2_d5_on gi=1 wt=5 units=3875949  repro: --seed 98100452 --game-index 1 --games 1
+[win] job=opportunity_h2_d5_on gi=1 wt=5
+[prep-census] SOFAR TUTOR endpoints_total=13893632 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=14155776 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=14417920 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=14680064 endpoints_with_tutor=0
+[goldfish] SLOW-GAME 104297ms  job=opportunity_h2_d5_on gi=2 wt=6 units=6995593  repro: --seed 98100453 --game-index 2 --games 1
+[win] job=opportunity_h2_d5_on gi=2 wt=6
+[prep-census] SOFAR TUTOR endpoints_total=14942208 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=15204352 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=15466496 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=15728640 endpoints_with_tutor=0
+[goldfish] SLOW-GAME 48647ms  job=opportunity_h1_d3_off gi=0 wt=5 units=3162874  repro: --seed 98100331 --game-index 0 --games 1
+[win] job=opportunity_h1_d3_off gi=0 wt=5
+[prep-census] SOFAR TUTOR endpoints_total=15990784 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=16252928 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=16515072 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=16777216 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=17039360 endpoints_with_tutor=0
+[goldfish] SLOW-GAME 197334ms  job=opportunity_h2_d5_on gi=3 wt=6 units=12329919  repro: --seed 98100454 --game-index 3 --games 1
+[win] job=opportunity_h2_d5_on gi=3 wt=6
+[prep-census] SOFAR TUTOR endpoints_total=17301504 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=17563648 endpoints_with_tutor=0
+[win] job=opportunity_h1_d3_off gi=2 wt=5
+[win] job=opportunity_h1_d3_off gi=3 wt=5
+[prep-census] SOFAR TUTOR endpoints_total=17825792 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=18087936 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=18350080 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=18612224 endpoints_with_tutor=0
+[goldfish] SLOW-GAME 52504ms  job=opportunity_h1_d3_on gi=0 wt=5 units=3162874  repro: --seed 98100331 --game-index 0 --games 1
+[win] job=opportunity_h1_d3_on gi=0 wt=5
+[prep-census] SOFAR TUTOR endpoints_total=18874368 endpoints_with_tutor=0
+[goldfish] SLOW-GAME 181801ms  job=opportunity_h1_d3_off gi=1 wt=5 units=13997885  repro: --seed 98100332 --game-index 1 --games 1
+[win] job=opportunity_h1_d3_off gi=1 wt=5
+[prep-census] SOFAR TUTOR endpoints_total=19136512 endpoints_with_tutor=0
+[win] job=opportunity_h1_d3_on gi=2 wt=5
+[win] job=opportunity_h1_d3_on gi=3 wt=5
+[prep-census] SOFAR TUTOR endpoints_total=19398656 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=19660800 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=19922944 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=20185088 endpoints_with_tutor=0
+[goldfish] SLOW-GAME 48145ms  job=opportunity_h2_d3_off gi=0 wt=5 units=3515990  repro: --seed 98100431 --game-index 0 --games 1
+[win] job=opportunity_h2_d3_off gi=0 wt=5
+[prep-census] SOFAR TUTOR endpoints_total=20447232 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=20709376 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=20971520 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=21233664 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=21495808 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=21757952 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=22020096 endpoints_with_tutor=0
+[goldfish] SLOW-GAME 180226ms  job=opportunity_h1_d3_on gi=1 wt=5 units=13113400  repro: --seed 98100332 --game-index 1 --games 1
+[win] job=opportunity_h1_d3_on gi=1 wt=5
+[prep-census] SOFAR TUTOR endpoints_total=22282240 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=22544384 endpoints_with_tutor=0
+[batch] heartbeat: 2/2 workers busy (100%)  slowest 0.06h opportunity_h2_d5_off gi=3  rss=0.2G fsl=0M/0M(of 1605M) plan=1M/36M(of 1003M)  -> logs/batch/heartbeat.txt
+[prep-census] SOFAR TUTOR endpoints_total=22806528 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=23068672 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=23330816 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=23592960 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=23855104 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=24117248 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=24379392 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=24641536 endpoints_with_tutor=0
+[goldfish] SLOW-GAME 182611ms  job=opportunity_h2_d3_off gi=2 wt=5 units=9578461  repro: --seed 98100433 --game-index 2 --games 1
+[win] job=opportunity_h2_d3_off gi=2 wt=5
+[prep-census] SOFAR TUTOR endpoints_total=24903680 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=25165824 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=25427968 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=25690112 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=25952256 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=26214400 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=26476544 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=26738688 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=27000832 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=27262976 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=27525120 endpoints_with_tutor=0
+[goldfish] SLOW-GAME 145081ms  job=opportunity_h2_d3_off gi=3 wt=6 units=7849978  repro: --seed 98100434 --game-index 3 --games 1
+[win] job=opportunity_h2_d3_off gi=3 wt=6
+[prep-census] SOFAR TUTOR endpoints_total=27787264 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=28049408 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=28311552 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=28573696 endpoints_with_tutor=0
+[goldfish] SLOW-GAME 49639ms  job=opportunity_h2_d3_on gi=0 wt=5 units=3515990  repro: --seed 98100431 --game-index 0 --games 1
+[win] job=opportunity_h2_d3_on gi=0 wt=5
+[prep-census] SOFAR TUTOR endpoints_total=28835840 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=29097984 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=29360128 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=29622272 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=29884416 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=30146560 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=30408704 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=30670848 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=30932992 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=31195136 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=31457280 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=31719424 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=31981568 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=32243712 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=32505856 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=32768000 endpoints_with_tutor=0
+[batch] heartbeat: 2/2 workers busy (100%)  slowest 0.20h opportunity_h2_d3_off  [RUNNING] gi=1  rss=0.2G fsl=0M/0M(of 1605M) plan=6M/36M(of 1003M)  -> logs/batch/heartbeat.txt
+[prep-census] SOFAR TUTOR endpoints_total=33030144 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=33292288 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=33554432 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=33816576 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=34078720 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=34340864 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=34603008 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=34865152 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=35127296 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=35389440 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=35651584 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=35913728 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=36175872 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=36438016 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=36700160 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=36962304 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=37224448 endpoints_with_tutor=0
+[batch] heartbeat: 2/2 workers busy (100%)  slowest 0.37h opportunity_h2_d3_off  [RUNNING] gi=1  rss=0.2G fsl=0M/0M(of 1605M) plan=2M/36M(of 1003M)  -> logs/batch/heartbeat.txt
+[prep-census] SOFAR TUTOR endpoints_total=37486592 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=37748736 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=38010880 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=38273024 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=38535168 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=38797312 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=39059456 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=39321600 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=39583744 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=39845888 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=40108032 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=40370176 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=40632320 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=40894464 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=41156608 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=41418752 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=41680896 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=41943040 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=42205184 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=42467328 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=42729472 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=42991616 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=43253760 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=43515904 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=43778048 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=44040192 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=44302336 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=44564480 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=44826624 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=45088768 endpoints_with_tutor=0
+[goldfish] SLOW-GAME 1930211ms  job=opportunity_h2_d3_off gi=1 wt=5 units=80481962  repro: --seed 98100432 --game-index 1 --games 1
+[win] job=opportunity_h2_d3_off gi=1 wt=5
+[batch] heartbeat: 2/2 workers busy (100%)  slowest 0.54h opportunity_h2_d3_off gi=1  rss=0.2G fsl=0M/0M(of 1605M) plan=0M/36M(of 1003M)  -> logs/batch/heartbeat.txt
+[prep-census] SOFAR TUTOR endpoints_total=45350912 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=45613056 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=45875200 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=46137344 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=46399488 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=46661632 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=46923776 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=47185920 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=47448064 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=47710208 endpoints_with_tutor=0
+[goldfish] SLOW-GAME 202656ms  job=opportunity_h2_d3_on gi=2 wt=5 units=9578461  repro: --seed 98100433 --game-index 2 --games 1
+[win] job=opportunity_h2_d3_on gi=2 wt=5
+[prep-census] SOFAR TUTOR endpoints_total=47972352 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=48234496 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=48496640 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=48758784 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=49020928 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=49283072 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=49545216 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=49807360 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=50069504 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=50331648 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=50593792 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=50855936 endpoints_with_tutor=0
+[goldfish] SLOW-GAME 149203ms  job=opportunity_h2_d3_on gi=3 wt=6 units=7849978  repro: --seed 98100434 --game-index 3 --games 1
+[win] job=opportunity_h2_d3_on gi=3 wt=6
+[prep-census] SOFAR TUTOR endpoints_total=51118080 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=51380224 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=51642368 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=51904512 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=52166656 endpoints_with_tutor=0
+[prep-census] SOFAR TUTOR endpoints_total=52428800 endpoints_with_tutor=0
+[goldfish] SLOW-GAME 1972177ms  job=opportunity_h2_d3_on gi=1 wt=5 units=80481962  repro: --seed 98100432 --game-index 1 --games 1
+[win] job=opportunity_h2_d3_on gi=1 wt=5
+[batch] heartbeat: 0/2 workers busy (0%)  slowest 0.55h opportunity_h2_d3_on gi=1  rss=0.1G fsl=0M/0M(of 1605M) plan=0M/37M(of 1003M)  -> logs/batch/heartbeat.txt
+[prep-census] TOTAL PLY fs=2902 la=3882314 la_memo_hit=32058307 la_stored=3873230 la_native=34385120 units=1337718636 lone_windows=33865995
+[prep-census] TOTAL calls=49985068 budgeted=49985068 trunc=45815139 nodes=150420525 children=286963708 invalid=60015160 pushed=169139348 visited_dup=5164860 complete=52628888 complete_dup=15452 unspent_drop=0 pool_drop=0 root_pass=0 base_calls=18391211 tails=52623290 run_skip=0 postpone_skip=0 emit_cut=5598 ply_stubs=35523823 ply_order_hits=32775428 ply_evals=35943523 max_len=24 max_children=11400 max_endpoints=845
+[prep-census] TOTAL   kind: children/pushed/endpoints-ending-with Pass=109748605/56285523/12611095 Spell=125531136/65345883/296686 RingResolve=7781537/4682217/3653802 SpellResolve=43902430/42825725/35873794
+[prep-census] TOTAL TUTOR endpoints_total=52628888 endpoints_with_tutor=0
+[cantrips-priority-census] copy=0 trigger=0 calls=135707118 raw=130207738 context=0 trigger_ready=0 trigger_removed=0 copy_removed=0
+[cantrips-priority-census] copy=0 trigger=1 calls=135909804 raw=130764192 context=7531543 trigger_ready=1386805 trigger_removed=2634408 copy_removed=0
+[inwin-cache] win_hits=0 nowin_hits=32 win_stores=190 nowin_stores=628 widened=58 full_refusals=0
+[game-line-cache] win_hits=646 nowin_hits=851 stores=928 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=306 cur_hits=222 prev_hits=44
+[rollout-game-cache] lookups=245428 hits=216982 win_hits=55724 stores=23336 full_refusals=0
+[enum-memo] hits=1102204 misses=5298206 clears=448
+[solve-memo] hits=10105660 misses=1180470 clears=20
+[m2-search-memo] hits=9373612 misses=1382566 clears=32
+[leaf-eval] published=1304361 ties=763528 flips=31100 life-equal-ties=614371

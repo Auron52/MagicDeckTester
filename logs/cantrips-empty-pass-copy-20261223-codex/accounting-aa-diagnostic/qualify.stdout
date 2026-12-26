@@ -1,0 +1,166 @@
+[doctest] doctest version is "2.4.11"
+[doctest] run with "--help" for options
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3429:
+TEST CASE:  Cantrips preparation copies: empty-pass storage preserves ordered plans, endpoints and accounting
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3488: ERROR: CHECK( copied.work==repeated_copy.work ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: pre := false
+          variant := 0
+          limit := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3489: ERROR: CHECK( copied.priced==repeated_copy.priced ) is NOT correct!
+  values: CHECK( 44698 == 26243 )
+  logged: pre := false
+          variant := 0
+          limit := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3490: ERROR: CHECK( copied.budget_reads==repeated_copy.budget_reads ) is NOT correct!
+  values: CHECK( 1 == 0 )
+  logged: pre := false
+          variant := 0
+          limit := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3495: ERROR: CHECK( copied.work==borrowed.work ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: pre := false
+          variant := 0
+          limit := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3495: ERROR: CHECK( copied.priced==borrowed.priced ) is NOT correct!
+  values: CHECK( 44698 == 26243 )
+  logged: pre := false
+          variant := 0
+          limit := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3498: ERROR: CHECK( copied.budget_reads==borrowed.budget_reads ) is NOT correct!
+  values: CHECK( 1 == 0 )
+  logged: pre := false
+          variant := 0
+          limit := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3488: ERROR: CHECK( copied.work==repeated_copy.work ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: pre := false
+          variant := 1
+          limit := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3489: ERROR: CHECK( copied.priced==repeated_copy.priced ) is NOT correct!
+  values: CHECK( 232699 == 92722 )
+  logged: pre := false
+          variant := 1
+          limit := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3490: ERROR: CHECK( copied.budget_reads==repeated_copy.budget_reads ) is NOT correct!
+  values: CHECK( 8 == 0 )
+  logged: pre := false
+          variant := 1
+          limit := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3495: ERROR: CHECK( copied.work==borrowed.work ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: pre := false
+          variant := 1
+          limit := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3495: ERROR: CHECK( copied.priced==borrowed.priced ) is NOT correct!
+  values: CHECK( 232699 == 92722 )
+  logged: pre := false
+          variant := 1
+          limit := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3497: ERROR: CHECK( copied.combat_reads==borrowed.combat_reads ) is NOT correct!
+  values: CHECK( 34 == 22 )
+  logged: pre := false
+          variant := 1
+          limit := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3498: ERROR: CHECK( copied.budget_reads==borrowed.budget_reads ) is NOT correct!
+  values: CHECK( 8 == 0 )
+  logged: pre := false
+          variant := 1
+          limit := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3488: ERROR: CHECK( copied.work==repeated_copy.work ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: pre := true
+          variant := 0
+          limit := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3489: ERROR: CHECK( copied.priced==repeated_copy.priced ) is NOT correct!
+  values: CHECK( 44698 == 26243 )
+  logged: pre := true
+          variant := 0
+          limit := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3490: ERROR: CHECK( copied.budget_reads==repeated_copy.budget_reads ) is NOT correct!
+  values: CHECK( 1 == 0 )
+  logged: pre := true
+          variant := 0
+          limit := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3495: ERROR: CHECK( copied.work==borrowed.work ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: pre := true
+          variant := 0
+          limit := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3495: ERROR: CHECK( copied.priced==borrowed.priced ) is NOT correct!
+  values: CHECK( 44698 == 26243 )
+  logged: pre := true
+          variant := 0
+          limit := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3498: ERROR: CHECK( copied.budget_reads==borrowed.budget_reads ) is NOT correct!
+  values: CHECK( 1 == 0 )
+  logged: pre := true
+          variant := 0
+          limit := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3488: ERROR: CHECK( copied.work==repeated_copy.work ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: pre := true
+          variant := 1
+          limit := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3489: ERROR: CHECK( copied.priced==repeated_copy.priced ) is NOT correct!
+  values: CHECK( 214244 == 92722 )
+  logged: pre := true
+          variant := 1
+          limit := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3490: ERROR: CHECK( copied.budget_reads==repeated_copy.budget_reads ) is NOT correct!
+  values: CHECK( 7 == 0 )
+  logged: pre := true
+          variant := 1
+          limit := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3495: ERROR: CHECK( copied.work==borrowed.work ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: pre := true
+          variant := 1
+          limit := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3495: ERROR: CHECK( copied.priced==borrowed.priced ) is NOT correct!
+  values: CHECK( 214244 == 92722 )
+  logged: pre := true
+          variant := 1
+          limit := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3497: ERROR: CHECK( copied.combat_reads==borrowed.combat_reads ) is NOT correct!
+  values: CHECK( 34 == 22 )
+  logged: pre := true
+          variant := 1
+          limit := 0
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3498: ERROR: CHECK( copied.budget_reads==borrowed.budget_reads ) is NOT correct!
+  values: CHECK( 7 == 0 )
+  logged: pre := true
+          variant := 1
+          limit := 0
+
+===============================================================================
+[doctest] test cases:    1 |    0 passed |  1 failed | 84 skipped
+[doctest] assertions: 1142 | 1116 passed | 26 failed |
+[doctest] Status: FAILURE!

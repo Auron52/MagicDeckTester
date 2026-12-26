@@ -1,0 +1,33 @@
+{
+  "base_head": "89de4dd9a57057a2246765f1d815bf64c96933d5",
+  "base_src_tree": "393712bf25ef77ae29a7c48373ea24c21e2f0efd",
+  "base_test_tree": "018a290478a6b56cee143aa7dbb717b3e1567a29",
+  "status": "UNAPPLIED; UNCOMPILED; UNRUN; no eligibility/quality/savings/adoption claim",
+  "new_test_names": [
+    "Cantrips pure-prefix: native paid Brainstorm and Opt commute only old damage and replay",
+    "Cantrips pure-prefix: every normal spawn pattern is eligible but altered bodies retain menus",
+    "Cantrips pure-prefix: full native cantrip payload equality preserves every changed action",
+    "Cantrips pure-prefix: held MM is allowed but real pending MM and all special receipts veto",
+    "Cantrips pure-prefix: terminal damage skips unsafe draws and nonterminal exhaustion really loses"
+  ],
+  "all_trigger_first_test_names": [
+    "Cantrips trigger-first: independent pool stamp and active-only keys",
+    "Cantrips trigger-first: native paid before-vs-after preserves Bolt quantities and replay",
+    "Cantrips trigger-first: exact payload filtering preserves targets and main actions",
+    "Cantrips trigger-first: held natives permit pruning and mandatory special contexts keep all offers",
+    "Cantrips trigger-first: paid native Sleight still requires a Bolt before selection",
+    "Cantrips trigger-first: paid Brainstorm keeps the necessary Opt response",
+    "Cantrips trigger-first: human and full-unpruned vectors stay complete",
+    "Cantrips pure-prefix: native paid Brainstorm and Opt commute only old damage and replay",
+    "Cantrips pure-prefix: every normal spawn pattern is eligible but altered bodies retain menus",
+    "Cantrips pure-prefix: full native cantrip payload equality preserves every changed action",
+    "Cantrips pure-prefix: held MM is allowed but real pending MM and all special receipts veto",
+    "Cantrips pure-prefix: terminal damage skips unsafe draws and nonterminal exhaustion really loses"
+  ],
+  "sha256": {
+    "cantrips-pure-prefix.AUTHORED.patch": "fcd81d4c4359826600ee5b4d3e5cc40bfa52b6156ee19a4f521e6c8dfb8ddab0",
+    "cantrips-pure-prefix.AUTHORED.tests.cpp": "78669a42b4eb85355156d7cdb088e6b9a19ce74a01f845cb03c8c28f3f0e1748",
+    "cantrips-pure-prefix.AUTHORED.DecisionProviders.cpp": "f37129a53c1f9c81e9a35f3fdbbbcacea86c42eff0dc75189c98bc5aea4a81ee",
+    "cantrips-pure-prefix.AUTHORED.test_cantrips.cpp": "654178d79b1dbec153d194028653792a024bfa61f4d3e28ebb3cbdcff1da5e19"
+  }
+}

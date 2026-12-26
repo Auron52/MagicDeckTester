@@ -1,0 +1,22 @@
+{
+  "status": "ROOT_REVIEW_DELTA_R1_R2_AND_SYNTAX_PURE_CHECKS_PASS_RUNTIME_UNRUN",
+  "utc": "2026-12-23T08:58:56.400296+00:00",
+  "pins": {
+    "compare-native-work-replays.py": "2a0f8e0da31903a2b2d18db8ebe5bdf84ca3598f9ac5e5fc1e9d8f730ee4905a",
+    "prepare-native-work-replay.py": "3507ab10e222fe5a666b8b9942666f69d973e539a101263f9e05a05164fbc6b1",
+    "qualify-native-work-replay.py": "9e99061cf210862d3704e213a2155b5d74f05a21e719bcb39da84cc530967963",
+    "run-native-work-replay.py": "a97b52dad95cfe49b49209bd371b3c41164018c87daa221f2379e54691d41054"
+  },
+  "independent_original_review_sha256": "ddcb8481bb75190bf94cd38fc0dbf2e74d6fdb4313373c21df58354dd4741019",
+  "changed_scripts_since_independent_review": [
+    "compare-native-work-replays.py",
+    "qualify-native-work-replay.py"
+  ],
+  "changes": {
+    "R1": "Explicit repeat source/test/binary/affinity/runtime input equality; expected original arm and cost source/binary linkage; cross-arm nonbinary input equality.",
+    "R2": "Exact source=default(depth)+cli(budget) required."
+  },
+  "original_static_receipt_preserved": true,
+  "engine_build_sampler_or_stage_started": false,
+  "scope": "ROOT reviewed the two assertion-only deltas after original independent STATIC_PASS. Syntax and three pure comparison checks pass. All native runtime UNRUN."
+}

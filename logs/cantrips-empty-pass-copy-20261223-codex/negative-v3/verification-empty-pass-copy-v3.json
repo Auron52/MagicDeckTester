@@ -1,0 +1,41 @@
+{
+  "status": "UNEXPECTED_RESULT",
+  "mode": "private",
+  "utc": "2026-12-23T06:16:40.242351+00:00",
+  "source_tree": "0d6f1ca852c74e97bffcdbdfc79a9a2795a8b913",
+  "test_tree": "e3a90830c10ad935b207834ab607698d787fe552",
+  "head": "fc09e6684196e265cf9c51fe4236f9f002fcc8ea",
+  "all_checks_passed": false,
+  "full_convergence": false,
+  "binary_pins": {
+    "mtg": "30069d819466a38642294e5fd4e8adb96eed517e0441fa4cdde1d99ac1e15120",
+    "mtg-regression-test": "28e756c1a935da06283a4d3e0e21f48596e27c2d0ff7bd453f1ee30b86c53986",
+    "mtg-cantrips-test": "727b1baf0369f1f188c3dba6d06fa73ba8d599f0bdfd5d2a2635a9df87622ea2",
+    "mtg-analyze": "14bc8ed38fbade3949f838aea8ec1a404f234fc0967a823008b693f73cbfbe13",
+    "mtg-test": "fb16c4182d1484d01650a9f8f1c6aafdb77232b93537c8ae8cbab63262d08d69"
+  },
+  "checks": [
+    {
+      "name": "copy-equivalence",
+      "target": "mtg-cantrips-test",
+      "case": "Cantrips preparation copies:*",
+      "env": {},
+      "normal_rc": 1,
+      "counts": {
+        "test cases": {
+          "total": 1,
+          "passed": 0,
+          "failed": 1
+        },
+        "assertions": {
+          "total": 998,
+          "passed": 984,
+          "failed": 14
+        }
+      },
+      "expected_result_observed": false,
+      "log_sha256": "82303d7e04fd9dbdfb84b948aa7ca4fefdb8b0abd7ae0611c18206e56996e816"
+    }
+  ],
+  "qualification_driver_sha256": "473c47b3725ca48edfbd319b7a4c7fc3b961c9c99eeafa88e06acfcff03e39e9"
+}

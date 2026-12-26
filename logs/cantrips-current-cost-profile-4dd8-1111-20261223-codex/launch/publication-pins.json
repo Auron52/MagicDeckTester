@@ -1,0 +1,40 @@
+{
+  "utc": "2026-12-23T05:56:05.688579+00:00",
+  "scope": "Prepared inputs, actual launch, bounded completed perf windows and static review only. Engine expensive stillrunning. Raw samples retained in persistent buildvolume, not git.",
+  "raw_samples": {
+    "build/runs/cantrips-current-cost-profile-4dd8-1111-v2-20261223-codex/samples/window3.data": "58158031802913c96e8d164fef609be7fceef8ddabf6debe585236d77dc86fa6",
+    "build/runs/cantrips-current-cost-profile-4dd8-1111-v2-20261223-codex/samples/window1.data": "c0003272bd266b27009a0bdb27e78e616d47963f2eac5580e90f8387b7280641",
+    "build/runs/cantrips-current-cost-profile-4dd8-1111-v2-20261223-codex/samples/window2.data": "597f0cadf3b0d8a301b611205f59b44d182891aac798bb365b50baa20a81a135"
+  },
+  "pins": {
+    "ADMISSION.json": "b166c96f432d962948cf528a2e7000fc1ddf1ff3009f557de7da5bd5a90c1632",
+    "current-cost-profile-4dd8-v2.stage.normal-process-exit.json": "e91901b77ee2bdb212c3956368b8b79cfc753c802befdddd02df00e9c90d671d",
+    "current-profile-review.json": "b5cce2aaa6c488e609e9ffc7cf52d5fecb70fbc80e86cbe06b0928af543297c0",
+    "current-profile-review.md": "590f3a5c34fc21c38968c4dd2bdd3be493f34ba1293eb55d6a362b2639b9acb4",
+    "ENGINE_STARTED.json": "a50a49e1dcab36af9791b3714eb00168157140d919388ccd38d02da0cae2d565",
+    "LOADER_CHECK.json": "78a5976b6c06992117f8a8b58362207ca098ef488ddd5c3fb68172dfb1c92735",
+    "manifest.json": "49935e6a022410c3570fb0e09f7e1b8725f6e307d0c7c80bf2b13b82f87bf740",
+    "root-status-0544-audit.json": "8fdaec665d65dc7dc8250bf8b0dc25d2cd55f6d88990eefa8f3e6ffb25c1c2af",
+    "ROOT_2H_NEXT.json": "ee6308c624e2b03493b78383de71ddbe2a59616c67a1772eed9bd84903f9e80a",
+    "ROOT_GO.json": "c23120a1aff5573f377e73e0328a2c1ae5525c122b14ece6ee6bb92993395a55",
+    "ROOT_PARENT.json": "2d30577406223fc2af1aebd8532b2f0f0483552f23798b23cdf3a69cdbb594e7",
+    "STAGED.json": "2210235b00da05b6281a4198842bd08de357fd4f0adaef786d5c7a40c802f37c",
+    "STARTED.json": "1b22af74b7879ac5ba97db687cfe5011e10787afbb5916de192817c246daf1da",
+    "v1-PRELAUNCH_REVIEW_NEGATIVE.json": "0346fe31e3c266565a5a8c367a31f2bb413bf747884880b476b9572001aea2fa",
+    "samples/window1.inclusive.txt": "f5baa1ffd412bc77392ed110950abd8007cbffe5c40fcdb97d34c3283a988524",
+    "samples/window1.receipt.json": "cd440c8699c520555e23a5cebb2a269f6c5b64c300f28bb8241c0eefe1e8bb0f",
+    "samples/window1.self.txt": "d073398f8d1764f4ade5ad76261e52408f1470d6089831776dda98b034535266",
+    "samples/window1.stderr": "4009a85406c48f0efc10aee233bb77b55bfe3b5e9635fc8c7ffea85203a7b126",
+    "samples/window1.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "samples/window2.inclusive.txt": "2759a6bf3156d41cb7e26ed7f301aa1a5674ccda772d8d0bfbb58fb18ab45c4b",
+    "samples/window2.receipt.json": "e281351fe363dcfed84ace030e4851899619707c5269e778fae20ec98dc1d363",
+    "samples/window2.self.txt": "76e6c8dbe4c1d63765d4dced8386a1ad26afa37382191e8d8825137dff27566c",
+    "samples/window2.stderr": "70731380335f897affe65a2d5330672304a79d9ae9143221b2259b27c6906187",
+    "samples/window2.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "samples/window3.inclusive.txt": "d3d31107d2faaefc1569b5876dd173d3d985803b609e7cf7b1dc9130af5b2d3d",
+    "samples/window3.receipt.json": "821dc98b8ffee23d6c9fc05569066a4b9893894d9cf31aa6d14a04acd241fea0",
+    "samples/window3.self.txt": "518666055f7e7ae06da2573d097c2f9115479865d0831f9c4192088f6f979319",
+    "samples/window3.stderr": "5a61643099c7212b2745db4615532684da52ff4b9c92c74d221ef6994023b213",
+    "samples/window3.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

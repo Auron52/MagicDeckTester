@@ -1,0 +1,32 @@
+{
+  "utc": "2026-12-23T06:13:30.825172+00:00",
+  "status": "PRESERVED_ACTUAL_NEGATIVE",
+  "build_rc": 0,
+  "qualifier_rc": 1,
+  "launcher_rc": 1,
+  "timer_rc": 0,
+  "completion_cell": "2515 settled",
+  "reason": "Test fixture held-Bolt native continuation lacked current search horizon; 145 assertions passed before exception; later nine checks UNRUN. Test-only existing scope repair follows, production source unchanged.",
+  "pins": {
+    "ADMISSION.json": "296852067ffbcee6c83dcbd1948db03eafa0305f8b97c36cd235e65fa83630fb",
+    "BUILD_EXIT.json": "5870dbb5f7587c78915f415eb83623a167631e566bf4f1387a2fe83794a803cb",
+    "BUILD_STARTED.json": "81de768eafabc03a1f42ce0d80a3f2f90f41229277ab7f17348016622c416843",
+    "QUALIFIER_EXIT.json": "ae8b3189571dfdfdc4612127cf6ebdfa9b93d3005b07633646cbd8d9cf8af969",
+    "QUALIFIER_STARTED.json": "350136f3622dc4759a2a1781756ae42d2b3ef64ce4f8ceba45523cf1f4e1c5f2",
+    "ROOT_2H_EXIT.json": "6622c3a80483dacfcb77016f68f18f81e4578cd530750872ca076ee59370c9a1",
+    "ROOT_2H_NEXT.json": "303d3719b7c82e4892143a11e8fed423cc6dca558cb64b7a04373898c19cafab",
+    "ROOT_GO.json": "a116b3382e7181ba09d445af4d762c4d41d99ff120150c589e35672d03ae5a9c",
+    "ROOT_PARENT.json": "fbd666d07ddea247e44a15f4ebd836dc44341719f9044a7e7ee9faa65edea0e8",
+    "ROOT_PARENT_COMPLETE.json": "df88b95fb97a3b1715b96904a741b49435e997708f4ace20b2db46e2dd30329e",
+    "STAGED.json": "28976f4961031d1a6b1211a8643ac504e3ff699122b1ed95b6a3b5e3216ddf3d",
+    "STARTED.json": "a9cfb3b44560e420b4dc06b4e4a57bb28c68da08e7749f35e4a280aff90d5bc1",
+    "build.stderr": "1d11e13b39a0bd99aef5e1b41aab9629cecd27f16a4bce940b80db7f61e32c18",
+    "build.stdout": "8e916f9d40dbd92b1982480e96dba4f8a60295325b722caf050e3c126b66bc9e",
+    "empty-pass-copy-v2-copy-equivalence.log": "26918541fb8a52ede5830eeb0d7273536c2e4db761daccf1091775c7acc7e214",
+    "launcher-exit.json": "fb6466de00d483b79abbf0485cb1348df4f9d2b771a057f1b81f8de399a51d8e",
+    "qualify.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "qualify.stdout": "2201f060cd258447ea6982adbe2787398007ce823a89ac9e6edd0c97478c299e",
+    "root-status-0609-audit.json": "ddcb4181465d5b8c2dfe109b48ff491bd85e5a85144e38a714da09bc80bce6de",
+    "verification-empty-pass-copy-v2.json": "f1ca34bb4bd50e5fa6df3c22b51d446b703f6924a5cc9e885719ce8d6aebea7e"
+  }
+}

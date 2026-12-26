@@ -1,0 +1,20 @@
+box_lane: 00:08 running on 2 slot(s), MTG_RSS_CAP_GB=12: bash /workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/pure-prefix-v3-build-qualify.wrapper.sh
+CMake Deprecation Warning at build/_deps/doctest-src/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.5 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value or use a ...<max> suffix to tell
+  CMake that the project does not need compatibility with older versions.
+
+
+>>> build: staging heavy Release objects on 1 job
+ninja: Entering directory `build'
+[1/2] Computing engine fingerprint (MTG_ENGINE_FP)
+[2/2] Generating MTG_* flag registry
+>>> build: Release on 2 jobs -> build/Release/
+[1/8] Computing engine fingerprint (MTG_ENGINE_FP)
+[2/8] Generating MTG_* flag registry
+[3/4] Building CXX object CMakeFiles/mtg-cantrips-test.dir/Release/test/unit/test_cantrips.cpp.o
+[4/4] Linking CXX executable Release/mtg-cantrips-test
+>>> done: build/Release/  (config=Release, optimized)
+{"name": "new-prefix-fixtures", "target": "mtg-cantrips-test", "case": "Cantrips trigger-first:*,Cantrips pure-prefix:*", "env": {}, "normal_rc": 1, "counts": {"test cases": {"total": 12, "passed": 11, "failed": 1}, "assertions": {"total": 170545, "passed": 170465, "failed": 80}}, "expected_result_observed": false, "log_sha256": "c24beb77af736a65c50993525e370a5728aca658dbb20198a3a586f04ebea999"}

@@ -1,0 +1,26 @@
+{
+ "jobs": [
+  {
+   "name": "costdiag_base",
+   "deck": "/workspaces/MagicDeckTester/build/runs/cantrips-baseline-followup-20261222-codex/decks/Cantrips/Cantrips.cod",
+   "games": 200,
+   "seed": 97000001,
+   "weight": 0,
+   "flags": {
+    "MTG_COST_REFRAME": false
+   },
+   "profile": "/workspaces/MagicDeckTester/build/runs/cantrips-baseline-followup-20261222-codex/decks/Cantrips/Cantrips.profile.json"
+  },
+  {
+   "name": "costdiag_reframe",
+   "deck": "/workspaces/MagicDeckTester/build/runs/cantrips-baseline-followup-20261222-codex/decks/Cantrips/Cantrips.cod",
+   "games": 200,
+   "seed": 97000001,
+   "weight": 0,
+   "flags": {
+    "MTG_COST_REFRAME": true
+   },
+   "profile": "/workspaces/MagicDeckTester/build/runs/cantrips-baseline-followup-20261222-codex/decks/Cantrips/Cantrips.profile.json"
+  }
+ ]
+}

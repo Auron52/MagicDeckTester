@@ -1,0 +1,146 @@
+{
+  "audit_utc": "2026-12-23T09:25:48.574733+00:00",
+  "actual_fire_utc": "2026-12-23T09:24:46.190893+00:00",
+  "verified_live_pids": [
+    188084,
+    194307,
+    273799,
+    273800,
+    273802,
+    273821,
+    381104,
+    381105,
+    381129,
+    381300,
+    381368
+  ],
+  "cpu_cores_over_one_second": {
+    "273802": 1.007689702070377,
+    "381368": 30.939066991289497
+  },
+  "mem_available_gib": 16.202880859375,
+  "cost": {
+    "status": "LIVE_FULL_FIXED1700_NOT_QUALIFIED",
+    "completed_stream_records": 964,
+    "by_job": {
+      "hinata_regression_d5_s2002": 150,
+      "hinata_regression_d5_s3003": 149,
+      "hinata2hg_regression_d5_s2002": 75,
+      "hinata_regression_d3_s2002": 75,
+      "cantrips_regression_d5_s2002": 487,
+      "cantrips_regression_d5_s3003": 28
+    },
+    "prefix_old_turn_digest_units_mismatches": [
+      {
+        "job": "cantrips_regression_d5_s2002",
+        "game_index": 62,
+        "changed_fields": [
+          "units"
+        ],
+        "previous": {
+          "deck": "cantrips",
+          "digest": "a0fb42010d7cb396",
+          "game_index": 62,
+          "job": "cantrips_regression_d5_s2002",
+          "physical_seed": 2064,
+          "turn": 5,
+          "units": 3428219
+        },
+        "current": {
+          "turn": 5,
+          "digest": "a0fb42010d7cb396",
+          "units": 3428221
+        }
+      },
+      {
+        "job": "cantrips_regression_d5_s2002",
+        "game_index": 202,
+        "changed_fields": [
+          "units"
+        ],
+        "previous": {
+          "deck": "cantrips",
+          "digest": "21b0ff21c389db4f",
+          "game_index": 202,
+          "job": "cantrips_regression_d5_s2002",
+          "physical_seed": 2204,
+          "turn": 5,
+          "units": 4202337
+        },
+        "current": {
+          "turn": 5,
+          "digest": "21b0ff21c389db4f",
+          "units": 4202343
+        }
+      },
+      {
+        "job": "cantrips_regression_d5_s2002",
+        "game_index": 305,
+        "changed_fields": [
+          "units"
+        ],
+        "previous": {
+          "deck": "cantrips",
+          "digest": "7afe8600804dd472",
+          "game_index": 305,
+          "job": "cantrips_regression_d5_s2002",
+          "physical_seed": 2307,
+          "turn": 6,
+          "units": 3762698
+        },
+        "current": {
+          "turn": 6,
+          "digest": "7afe8600804dd472",
+          "units": 3762722
+        }
+      },
+      {
+        "job": "cantrips_regression_d5_s2002",
+        "game_index": 334,
+        "changed_fields": [
+          "units"
+        ],
+        "previous": {
+          "deck": "cantrips",
+          "digest": "bcf0f909410734ca",
+          "game_index": 334,
+          "job": "cantrips_regression_d5_s2002",
+          "physical_seed": 2336,
+          "turn": 5,
+          "units": 12539926
+        },
+        "current": {
+          "turn": 5,
+          "digest": "bcf0f909410734ca",
+          "units": 12539764
+        }
+      }
+    ],
+    "engine_exit_exists": false,
+    "completion_waiter": "2706 LIVE verified by ROOT functions.wait"
+  },
+  "baseline": {
+    "status": "LIVE_FIXED400_ONEWORKER_NOT_QUALIFIED",
+    "running_heartbeat_lines": [
+      "# batch heartbeat -- slowest games (running games included, marked [RUNNING])",
+      "0.14 h  gi=285  Cantrips_evidence  [RUNNING]"
+    ],
+    "buffered_win_notices": 274,
+    "positive_discard_headers": 16
+  },
+  "timers": {
+    "root-status-watch.NEXT.json": {
+      "pid": 188084,
+      "next_utc": "2026-12-23T09:29:13.946238+00:00",
+      "interval_seconds": 1500
+    },
+    "root-2h-watch.NEXT.json": {
+      "pid": 194307,
+      "next_utc": "2026-12-23T10:57:24.074357+00:00",
+      "interval_seconds": 7200
+    }
+  },
+  "disk": "Filesystem         1B-blocks         Used    Available Use% Mounted on\nC:\\            1021819482112 984692080640  37127401472  97% /workspaces/MagicDeckTester\n/dev/sde       1081101176832 366822866944 659285954560  36% /workspaces/MagicDeckTester/build\n",
+  "noTrade": "PRIMARYsource0d8d guardedDEFAULTON/lifeGuardON commit9ebc48cb; local checks pending after currentcost, hostedCI51295020888 running independently. PRIVATEb454 DEFAULT_OFF remains frozen; 1v1/control-mode untouched",
+  "next": "Finish unchanged1700 normal completion -> strictcompare -> fullphysicalcheck -> exacttarget A/A diagnosis. PRIVATE source unchanged; no competing local engine/build while timed cohort active. PRIMARY default source independently applied."
+}

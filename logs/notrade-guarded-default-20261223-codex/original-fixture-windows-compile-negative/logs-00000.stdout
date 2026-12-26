@@ -1,0 +1,837 @@
+Windows build and checks	Set up job	﻿2026-12-23T10:42:19.3671700Z Current runner version: '2.338.2'
+Windows build and checks	Set up job	2026-12-23T10:42:19.3753930Z ##[group]Runner Image Provisioner
+Windows build and checks	Set up job	2026-12-23T10:42:19.3754748Z Hosted Compute Agent
+Windows build and checks	Set up job	2026-12-23T10:42:19.3755246Z Version: 20261207.648
+Windows build and checks	Set up job	2026-12-23T10:42:19.3755679Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+Windows build and checks	Set up job	2026-12-23T10:42:19.3756187Z Build Date: 2026-12-07T12:11:09Z
+Windows build and checks	Set up job	2026-12-23T10:42:19.3756842Z Worker ID: {2a8f359d-6c15-409b-ba83-6f03bc7034c5}
+Windows build and checks	Set up job	2026-12-23T10:42:19.3757351Z Region: westcentralus
+Windows build and checks	Set up job	2026-12-23T10:42:19.3757754Z Cloud: Azure
+Windows build and checks	Set up job	2026-12-23T10:42:19.3758119Z ##[endgroup]
+Windows build and checks	Set up job	2026-12-23T10:42:19.3759118Z ##[group]Operating System
+Windows build and checks	Set up job	2026-12-23T10:42:19.3759591Z Microsoft Windows Server 2025
+Windows build and checks	Set up job	2026-12-23T10:42:19.3760019Z 10.0.26100
+Windows build and checks	Set up job	2026-12-23T10:42:19.3760438Z Datacenter
+Windows build and checks	Set up job	2026-12-23T10:42:19.3760816Z ##[endgroup]
+Windows build and checks	Set up job	2026-12-23T10:42:19.3761176Z ##[group]Runner Image
+Windows build and checks	Set up job	2026-12-23T10:42:19.3761605Z Image: windows-2025-vs2026
+Windows build and checks	Set up job	2026-12-23T10:42:19.3762029Z Version: 20261213.340.1
+Windows build and checks	Set up job	2026-12-23T10:42:19.3762871Z Included Software: https://github.com/actions/runner-images/blob/win25-vs2026/20261213.340/images/windows/Windows2025-VS2026-Readme.md
+Windows build and checks	Set up job	2026-12-23T10:42:19.3764324Z Image Release: https://github.com/actions/runner-images/releases/tag/win25-vs2026%2F20261213.340
+Windows build and checks	Set up job	2026-12-23T10:42:19.3765052Z ##[endgroup]
+Windows build and checks	Set up job	2026-12-23T10:42:19.3765919Z ##[group]GITHUB_TOKEN Permissions
+Windows build and checks	Set up job	2026-12-23T10:42:19.3767340Z Contents: read
+Windows build and checks	Set up job	2026-12-23T10:42:19.3767768Z Metadata: read
+Windows build and checks	Set up job	2026-12-23T10:42:19.3768169Z Packages: read
+Windows build and checks	Set up job	2026-12-23T10:42:19.3768569Z ##[endgroup]
+Windows build and checks	Set up job	2026-12-23T10:42:19.3770130Z Secret source: Actions
+Windows build and checks	Set up job	2026-12-23T10:42:19.3770799Z Cache mode: write
+Windows build and checks	Set up job	2026-12-23T10:42:19.3771283Z Prepare workflow directory
+Windows build and checks	Set up job	2026-12-23T10:42:19.4066334Z Prepare all required actions
+Windows build and checks	Set up job	2026-12-23T10:42:19.4122751Z Getting action download info
+Windows build and checks	Set up job	2026-12-23T10:42:19.7698183Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+Windows build and checks	Set up job	2026-12-23T10:42:19.9649179Z Complete job name: Windows build and checks
+Windows build and checks	Run actions/checkout@v4	﻿2026-12-23T10:42:20.1404356Z ##[group]Run actions/checkout@v4
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:20.1405877Z with:
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:20.1406750Z   repository: Auron52/MagicDeckTester
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:20.1410361Z   token: ***
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:20.1410713Z   ssh-strict: true
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:20.1411052Z   ssh-user: git
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:20.1411408Z   persist-credentials: true
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:20.1411783Z   clean: true
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:20.1412122Z   sparse-checkout-cone-mode: true
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:20.1412518Z   fetch-depth: 1
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:20.1412836Z   fetch-tags: false
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:20.1413165Z   show-progress: true
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:20.1413507Z   lfs: false
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:20.1413832Z   submodules: false
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:20.1414171Z   set-safe-directory: true
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:20.1414570Z   allow-unsafe-pr-checkout: false
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:20.1415229Z ##[endgroup]
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:20.2590887Z Syncing repository: Auron52/MagicDeckTester
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:20.2592369Z ##[group]Getting Git version info
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:20.2592949Z Working directory is 'D:\a\MagicDeckTester\MagicDeckTester'
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:20.3245768Z [command]"C:\Program Files\Git\bin\git.exe" version
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:20.7012276Z git version 2.56.1.windows.2
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:20.7053694Z ##[endgroup]
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:20.7069691Z Temporarily overriding HOME='D:\a\_temp\4d702ab8-8770-45ac-89c2-9c2b3f39f9c2' before making global git config changes
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:20.7070853Z Adding repository directory to the temporary git global config as a safe directory
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:20.7078044Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\MagicDeckTester\MagicDeckTester
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:20.7590912Z Deleting the contents of 'D:\a\MagicDeckTester\MagicDeckTester'
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:20.7596033Z ##[group]Initializing the repository
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:20.7603060Z [command]"C:\Program Files\Git\bin\git.exe" init D:\a\MagicDeckTester\MagicDeckTester
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:20.8366566Z Initialized empty Git repository in D:/a/MagicDeckTester/MagicDeckTester/.git/
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:20.8405236Z [command]"C:\Program Files\Git\bin\git.exe" remote add origin https://github.com/Auron52/MagicDeckTester
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:20.8893635Z ##[endgroup]
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:20.8894900Z ##[group]Disabling automatic garbage collection
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:20.8895538Z [command]"C:\Program Files\Git\bin\git.exe" config --local gc.auto 0
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:20.9152139Z ##[endgroup]
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:20.9152706Z ##[group]Setting up auth
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:20.9161997Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:20.9433047Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:22.2989010Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:22.3268671Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:22.7766785Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp ^includeIf\.gitdir:
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:22.8056157Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "git config --local --show-origin --name-only --get-regexp remote.origin.url"
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:23.2361508Z [command]"C:\Program Files\Git\bin\git.exe" config --local http.https://github.com/.extraheader "AUTHORIZATION: basic ***"
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:23.2646136Z ##[endgroup]
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:23.2646744Z ##[group]Fetching the repository
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:23.2656050Z [command]"C:\Program Files\Git\bin\git.exe" -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +9dba96591bb1460283b0de2731ed77096641c67e:refs/remotes/origin/wip/notrade-original-fixture-windows-20261223
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:40.2202932Z From https://github.com/Auron52/MagicDeckTester
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:40.2204274Z  * [new ref]         9dba96591bb1460283b0de2731ed77096641c67e -> origin/wip/notrade-original-fixture-windows-20261223
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:40.2236668Z ##[endgroup]
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:40.2237198Z ##[group]Determining the checkout info
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:40.2239317Z ##[endgroup]
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:40.2249347Z [command]"C:\Program Files\Git\bin\git.exe" sparse-checkout disable
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:40.2623491Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all extensions.worktreeConfig
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:40.2905505Z ##[group]Checking out the ref
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:40.2913456Z [command]"C:\Program Files\Git\bin\git.exe" checkout --progress --force -B wip/notrade-original-fixture-windows-20261223 refs/remotes/origin/wip/notrade-original-fixture-windows-20261223
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:41.7728642Z Updating files:   2% (201/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:42.2134317Z Updating files:   3% (251/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:42.3824418Z Updating files:   4% (334/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:42.7712639Z Updating files:   4% (340/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:43.3025358Z Updating files:   5% (417/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:43.3534475Z Updating files:   6% (501/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:43.4759636Z Updating files:   6% (512/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:43.5255639Z Updating files:   7% (584/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:43.5479125Z Updating files:   8% (667/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:43.5653528Z Updating files:   9% (751/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:43.5838665Z Updating files:  10% (834/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:43.6052477Z Updating files:  11% (917/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:43.6268179Z Updating files:  12% (1001/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:43.6476474Z Updating files:  13% (1084/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:43.6758796Z Updating files:  14% (1168/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:43.6992346Z Updating files:  15% (1251/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:43.7249598Z Updating files:  16% (1334/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:43.7471231Z Updating files:  17% (1418/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:43.7683701Z Updating files:  18% (1501/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:43.7922145Z Updating files:  19% (1584/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:43.8156799Z Updating files:  20% (1668/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:43.8354039Z Updating files:  21% (1751/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:43.8516276Z Updating files:  22% (1834/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:43.8678579Z Updating files:  23% (1918/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:43.8871772Z Updating files:  24% (2001/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:43.9058270Z Updating files:  25% (2084/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:43.9209753Z Updating files:  26% (2168/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:43.9400547Z Updating files:  27% (2251/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:43.9572722Z Updating files:  28% (2335/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:43.9767033Z Updating files:  29% (2418/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:44.0182013Z Updating files:  30% (2501/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:44.0326596Z Updating files:  31% (2585/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:44.0507602Z Updating files:  32% (2668/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:44.0745244Z Updating files:  33% (2751/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:44.0913886Z Updating files:  34% (2835/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:44.1123590Z Updating files:  35% (2918/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:44.1288468Z Updating files:  36% (3001/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:44.1555119Z Updating files:  37% (3085/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:44.1906437Z Updating files:  38% (3168/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:44.4024211Z Updating files:  39% (3252/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:44.4097986Z Updating files:  39% (3316/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:44.4457107Z Updating files:  40% (3335/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:44.5130913Z Updating files:  41% (3418/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:44.5707686Z Updating files:  42% (3502/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:44.6018201Z Updating files:  43% (3585/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:44.6713250Z Updating files:  44% (3668/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:44.7030165Z Updating files:  45% (3752/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:44.7359846Z Updating files:  46% (3835/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:44.7620291Z Updating files:  47% (3918/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:44.7887650Z Updating files:  48% (4002/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:44.8157674Z Updating files:  49% (4085/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:44.8433801Z Updating files:  50% (4168/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:44.8630301Z Updating files:  51% (4252/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:44.8803169Z Updating files:  52% (4335/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:44.8980649Z Updating files:  53% (4419/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:44.9165354Z Updating files:  54% (4502/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:45.0151617Z Updating files:  55% (4585/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:45.0684683Z Updating files:  56% (4669/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:45.0831903Z Updating files:  57% (4752/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:45.1016378Z Updating files:  58% (4835/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:45.1219605Z Updating files:  59% (4919/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:45.1432429Z Updating files:  60% (5002/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:45.1654042Z Updating files:  61% (5085/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:45.1849241Z Updating files:  62% (5169/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:45.2052337Z Updating files:  63% (5252/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:45.2260043Z Updating files:  64% (5336/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:45.2472032Z Updating files:  65% (5419/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:45.2667665Z Updating files:  66% (5502/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:45.2884190Z Updating files:  67% (5586/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:45.3087127Z Updating files:  68% (5669/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:45.3293564Z Updating files:  69% (5752/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:45.3546650Z Updating files:  70% (5836/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:45.3551474Z Updating files:  71% (5919/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:45.3751173Z Updating files:  71% (5920/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:45.3954195Z Updating files:  72% (6002/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:45.4159755Z Updating files:  73% (6086/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:45.4364577Z Updating files:  74% (6169/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:45.4561503Z Updating files:  75% (6252/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:45.4772621Z Updating files:  76% (6336/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:45.4989775Z Updating files:  77% (6419/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:45.5193984Z Updating files:  78% (6503/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:45.5405787Z Updating files:  79% (6586/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:45.5614943Z Updating files:  80% (6669/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:45.7862752Z Updating files:  81% (6753/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:45.8070106Z Updating files:  82% (6836/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:45.8225835Z Updating files:  83% (6919/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:45.8369891Z Updating files:  84% (7003/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:45.8578463Z Updating files:  85% (7086/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:45.8739097Z Updating files:  86% (7169/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:45.8888793Z Updating files:  87% (7253/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:45.9043374Z Updating files:  88% (7336/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:45.9185334Z Updating files:  89% (7420/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:45.9334963Z Updating files:  90% (7503/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:45.9485736Z Updating files:  91% (7586/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:45.9647635Z Updating files:  92% (7670/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:45.9801970Z Updating files:  93% (7753/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:46.0004914Z Updating files:  94% (7836/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:46.0209475Z Updating files:  95% (7920/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:46.0416593Z Updating files:  96% (8003/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:46.0642648Z Updating files:  97% (8086/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:46.0858628Z Updating files:  98% (8170/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:46.1132430Z Updating files:  99% (8253/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:46.1133052Z Updating files: 100% (8336/8336)
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:46.1133431Z Updating files: 100% (8336/8336), done.
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:46.1444963Z Switched to a new branch 'wip/notrade-original-fixture-windows-20261223'
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:46.1466289Z branch 'wip/notrade-original-fixture-windows-20261223' set up to track 'origin/wip/notrade-original-fixture-windows-20261223'.
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:46.2201009Z ##[endgroup]
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:46.2631408Z [command]"C:\Program Files\Git\bin\git.exe" log -1 --format=%H
+Windows build and checks	Run actions/checkout@v4	2026-12-23T10:42:46.2878041Z 9dba96591bb1460283b0de2731ed77096641c67e
+Windows build and checks	Configure	﻿2026-12-23T10:42:46.3219870Z ##[group]Run cmake --preset windows
+Windows build and checks	Configure	2026-12-23T10:42:46.3220210Z ^[[36;1mcmake --preset windows^[[0m
+Windows build and checks	Configure	2026-12-23T10:42:46.3935950Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+Windows build and checks	Configure	2026-12-23T10:42:46.3936296Z ##[endgroup]
+Windows build and checks	Configure	2026-12-23T10:43:03.0482718Z -- Building for: Visual Studio 18 2026
+Windows build and checks	Configure	2026-12-23T10:43:03.0483132Z -- The CXX compiler identification is MSVC 19.52.37032.0
+Windows build and checks	Configure	2026-12-23T10:43:03.1701999Z -- Detecting CXX compiler ABI info
+Windows build and checks	Configure	2026-12-23T10:43:04.1570706Z -- Detecting CXX compiler ABI info - done
+Windows build and checks	Configure	2026-12-23T10:43:04.1892393Z -- Check for working CXX compiler: C:/Program Files/Microsoft Visual Studio/18/Enterprise/VC/Tools/MSVC/14.52.37025/bin/Hostx64/x64/cl.exe - skipped
+Windows build and checks	Configure	2026-12-23T10:43:04.1962393Z -- Detecting CXX compile features
+Windows build and checks	Configure	2026-12-23T10:43:04.1973488Z -- Detecting CXX compile features - done
+Windows build and checks	Configure	2026-12-23T10:43:07.8502702Z CMake Warning (deprecated) at build/_deps/pugixml-src/CMakeLists.txt:1 (cmake_minimum_required):
+Windows build and checks	Configure	2026-12-23T10:43:07.8503273Z   Compatibility with CMake < 3.10 will be removed from a future version of
+Windows build and checks	Configure	2026-12-23T10:43:07.8503736Z   CMake.
+Windows build and checks	Configure	2026-12-23T10:43:07.8503869Z 
+Windows build and checks	Configure	2026-12-23T10:43:07.8504052Z   Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+Windows build and checks	Configure	2026-12-23T10:43:07.8504454Z   to tell CMake that the project requires at least <min> but has been updated
+Windows build and checks	Configure	2026-12-23T10:43:07.8504775Z   to work with policies introduced by <max> or earlier.
+Windows build and checks	Configure	2026-12-23T10:43:07.8505109Z This warning is for project developers.  Use -Wno-author or -Wno-deprecated
+Windows build and checks	Configure	2026-12-23T10:43:07.8505406Z to suppress it.
+Windows build and checks	Configure	2026-12-23T10:43:07.8505514Z 
+Windows build and checks	Configure	2026-12-23T10:43:30.4247029Z -- Using the multi-header code from D:/a/MagicDeckTester/MagicDeckTester/build/_deps/nlohmann_json-src/include/
+Windows build and checks	Configure	2026-12-23T10:43:30.9323662Z -- mtg: no system zlib -- building it via FetchContent (gzipped profiles enabled)
+Windows build and checks	Configure	2026-12-23T10:43:34.8951529Z -- The C compiler identification is MSVC 19.52.37032.0
+Windows build and checks	Configure	2026-12-23T10:43:34.9140299Z -- Detecting C compiler ABI info
+Windows build and checks	Configure	2026-12-23T10:43:35.5455580Z -- Detecting C compiler ABI info - done
+Windows build and checks	Configure	2026-12-23T10:43:35.5581059Z -- Check for working C compiler: C:/Program Files/Microsoft Visual Studio/18/Enterprise/VC/Tools/MSVC/14.52.37025/bin/Hostx64/x64/cl.exe - skipped
+Windows build and checks	Configure	2026-12-23T10:43:35.5585122Z -- Detecting C compile features
+Windows build and checks	Configure	2026-12-23T10:43:35.5590493Z -- Detecting C compile features - done
+Windows build and checks	Configure	2026-12-23T10:43:35.5846408Z -- Looking for sys/types.h
+Windows build and checks	Configure	2026-12-23T10:43:36.4801923Z -- Looking for sys/types.h - found
+Windows build and checks	Configure	2026-12-23T10:43:36.4803059Z -- Looking for stdint.h
+Windows build and checks	Configure	2026-12-23T10:43:37.1262018Z -- Looking for stdint.h - found
+Windows build and checks	Configure	2026-12-23T10:43:37.1263178Z -- Looking for stddef.h
+Windows build and checks	Configure	2026-12-23T10:43:37.7572313Z -- Looking for stddef.h - found
+Windows build and checks	Configure	2026-12-23T10:43:37.7573915Z -- Check size of off64_t
+Windows build and checks	Configure	2026-12-23T10:43:38.2848285Z -- Check size of off64_t - failed
+Windows build and checks	Configure	2026-12-23T10:43:38.2849372Z -- Looking for fseeko
+Windows build and checks	Configure	2026-12-23T10:43:38.8975252Z -- Looking for fseeko - not found
+Windows build and checks	Configure	2026-12-23T10:43:38.8976246Z -- Looking for unistd.h
+Windows build and checks	Configure	2026-12-23T10:43:39.6460388Z -- Looking for unistd.h - not found
+Windows build and checks	Configure	2026-12-23T10:43:39.6460793Z -- Renaming
+Windows build and checks	Configure	2026-12-23T10:43:39.6461158Z --     D:/a/MagicDeckTester/MagicDeckTester/build/_deps/zlib-src/zconf.h
+Windows build and checks	Configure	2026-12-23T10:43:39.6461682Z -- to 'zconf.h.included' because this file is included with zlib
+Windows build and checks	Configure	2026-12-23T10:43:39.6462019Z -- but CMake generates it automatically in the build directory.
+Windows build and checks	Configure	2026-12-23T10:43:40.1232990Z -- mtg: no fast allocator found -- using the system allocator
+Windows build and checks	Configure	2026-12-23T10:43:43.3193873Z CMake Warning (deprecated) at build/_deps/doctest-src/CMakeLists.txt:1 (cmake_minimum_required):
+Windows build and checks	Configure	2026-12-23T10:43:43.3265487Z   Compatibility with CMake < 3.10 will be removed from a future version of
+Windows build and checks	Configure	2026-12-23T10:43:43.3266193Z   CMake.
+Windows build and checks	Configure	2026-12-23T10:43:43.3266326Z 
+Windows build and checks	Configure	2026-12-23T10:43:43.3266603Z   Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+Windows build and checks	Configure	2026-12-23T10:43:43.3267219Z   to tell CMake that the project requires at least <min> but has been updated
+Windows build and checks	Configure	2026-12-23T10:43:43.3267763Z   to work with policies introduced by <max> or earlier.
+Windows build and checks	Configure	2026-12-23T10:43:43.3270259Z This warning is for project developers.  Use -Wno-author or -Wno-deprecated
+Windows build and checks	Configure	2026-12-23T10:43:43.3270733Z to suppress it.
+Windows build and checks	Configure	2026-12-23T10:43:43.3270884Z 
+Windows build and checks	Configure	2026-12-23T10:43:43.3270983Z -- Configuring done (55.9s)
+Windows build and checks	Configure	2026-12-23T10:43:43.5413596Z -- Generating done (0.2s)
+Windows build and checks	Configure	2026-12-23T10:43:43.5422830Z -- Build files have been written to: D:/a/MagicDeckTester/MagicDeckTester/build
+Windows build and checks	Build (Release)	﻿2026-12-23T10:43:43.6454124Z ##[group]Run cmake --build build --config Release -j 4
+Windows build and checks	Build (Release)	2026-12-23T10:43:43.6454516Z ^[[36;1mcmake --build build --config Release -j 4^[[0m
+Windows build and checks	Build (Release)	2026-12-23T10:43:43.6507398Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+Windows build and checks	Build (Release)	2026-12-23T10:43:43.6507698Z ##[endgroup]
+Windows build and checks	Build (Release)	2026-12-23T10:43:44.0053628Z MSBuild version 18.13.1-1.26561.2+ed0dd0e9b for .NET Framework
+Windows build and checks	Build (Release)	2026-12-23T10:43:44.0353291Z 
+Windows build and checks	Build (Release)	2026-12-23T10:43:44.2473074Z   1>Checking Build System
+Windows build and checks	Build (Release)	2026-12-23T10:43:44.5425655Z   Building Custom Rule D:/a/MagicDeckTester/MagicDeckTester/build/_deps/pugixml-src/CMakeLists.txt
+Windows build and checks	Build (Release)	2026-12-23T10:43:44.8236715Z   pugixml.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:43:44.8596848Z   Computing engine fingerprint (MTG_ENGINE_FP)
+Windows build and checks	Build (Release)	2026-12-23T10:43:44.8820826Z   Building Custom Rule D:/a/MagicDeckTester/MagicDeckTester/build/_deps/zlib-src/CMakeLists.txt
+Windows build and checks	Build (Release)	2026-12-23T10:43:44.8984643Z   Generating MTG_* flag registry
+Windows build and checks	Build (Release)	2026-12-23T10:43:45.0858172Z   Building Custom Rule D:/a/MagicDeckTester/MagicDeckTester/CMakeLists.txt
+Windows build and checks	Build (Release)	2026-12-23T10:43:45.4757759Z   Building Custom Rule D:/a/MagicDeckTester/MagicDeckTester/CMakeLists.txt
+Windows build and checks	Build (Release)	2026-12-23T10:43:45.5896127Z   Building Custom Rule D:/a/MagicDeckTester/MagicDeckTester/build/_deps/zlib-src/CMakeLists.txt
+Windows build and checks	Build (Release)	2026-12-23T10:43:45.5980007Z   adler32.c
+Windows build and checks	Build (Release)	2026-12-23T10:43:45.6170680Z   compress.c
+Windows build and checks	Build (Release)	2026-12-23T10:43:45.6279894Z   crc32.c
+Windows build and checks	Build (Release)	2026-12-23T10:43:45.6451857Z   deflate.c
+Windows build and checks	Build (Release)	2026-12-23T10:43:45.6660936Z   gzclose.c
+Windows build and checks	Build (Release)	2026-12-23T10:43:45.7100821Z   gzlib.c
+Windows build and checks	Build (Release)	2026-12-23T10:43:45.7298999Z   adler32.c
+Windows build and checks	Build (Release)	2026-12-23T10:43:45.7362295Z   gzread.c
+Windows build and checks	Build (Release)	2026-12-23T10:43:45.7454886Z   compress.c
+Windows build and checks	Build (Release)	2026-12-23T10:43:45.7540103Z   crc32.c
+Windows build and checks	Build (Release)	2026-12-23T10:43:45.7585392Z   gzwrite.c
+Windows build and checks	Build (Release)	2026-12-23T10:43:45.7751566Z   deflate.c
+Windows build and checks	Build (Release)	2026-12-23T10:43:45.7795539Z   inflate.c
+Windows build and checks	Build (Release)	2026-12-23T10:43:45.7993043Z   gzclose.c
+Windows build and checks	Build (Release)	2026-12-23T10:43:45.8010553Z   infback.c
+Windows build and checks	Build (Release)	2026-12-23T10:43:45.8169459Z   inftrees.c
+Windows build and checks	Build (Release)	2026-12-23T10:43:45.8270228Z   gzlib.c
+Windows build and checks	Build (Release)	2026-12-23T10:43:45.8311996Z   inffast.c
+Windows build and checks	Build (Release)	2026-12-23T10:43:45.8446297Z   trees.c
+Windows build and checks	Build (Release)	2026-12-23T10:43:45.8526425Z   gzread.c
+Windows build and checks	Build (Release)	2026-12-23T10:43:45.8640048Z   uncompr.c
+Windows build and checks	Build (Release)	2026-12-23T10:43:45.8751899Z   zutil.c
+Windows build and checks	Build (Release)	2026-12-23T10:43:45.8764048Z   gzwrite.c
+Windows build and checks	Build (Release)	2026-12-23T10:43:45.8998926Z   Generating Code...
+Windows build and checks	Build (Release)	2026-12-23T10:43:45.9065910Z   inflate.c
+Windows build and checks	Build (Release)	2026-12-23T10:43:45.9251351Z   infback.c
+Windows build and checks	Build (Release)	2026-12-23T10:43:45.9424585Z   inftrees.c
+Windows build and checks	Build (Release)	2026-12-23T10:43:45.9564891Z   inffast.c
+Windows build and checks	Build (Release)	2026-12-23T10:43:45.9702762Z   trees.c
+Windows build and checks	Build (Release)	2026-12-23T10:43:45.9876606Z   uncompr.c
+Windows build and checks	Build (Release)	2026-12-23T10:43:45.9963810Z   zutil.c
+Windows build and checks	Build (Release)	2026-12-23T10:43:46.0251836Z   Generating Code...
+Windows build and checks	Build (Release)	2026-12-23T10:43:47.5835245Z   zlibstatic.vcxproj -> D:\a\MagicDeckTester\MagicDeckTester\build\_deps\zlib-build\Release\zlibstatic.lib
+Windows build and checks	Build (Release)	2026-12-23T10:43:48.2555394Z      Creating library D:/a/MagicDeckTester/MagicDeckTester/build/_deps/zlib-build/Release/zlib.lib and object D:/a/MagicDeckTester/MagicDeckTester/build/_deps/zlib-build/Release/zlib.exp
+Windows build and checks	Build (Release)	2026-12-23T10:43:48.4264877Z   zlib.vcxproj -> D:\a\MagicDeckTester\MagicDeckTester\build\_deps\zlib-build\Release\zlib.dll
+Windows build and checks	Build (Release)	2026-12-23T10:43:48.8461546Z   pugixml-static.vcxproj -> D:\a\MagicDeckTester\MagicDeckTester\build\_deps\pugixml-build\Release\pugixml.lib
+Windows build and checks	Build (Release)	2026-12-23T10:43:48.8855976Z   Building Custom Rule D:/a/MagicDeckTester/MagicDeckTester/CMakeLists.txt
+Windows build and checks	Build (Release)	2026-12-23T10:43:49.0887394Z   TurnSolver.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:43:49.0889099Z   DecisionProviders.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:43:49.0890287Z   GameEngine.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:43:49.1331150Z   SpellEffects.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:43:58.6114480Z D:\a\MagicDeckTester\MagicDeckTester\src\core\DamageEvents.h(1426,68): warning C4804: '>': unsafe use of type 'bool' in operation [D:\a\MagicDeckTester\MagicDeckTester\build\mtg-core.vcxproj]
+Windows build and checks	Build (Release)	2026-12-23T10:43:58.6214311Z   (compiling source file '../src/core/SpellEffects.cpp')
+Windows build and checks	Build (Release)	2026-12-23T10:43:58.6428406Z       D:\a\MagicDeckTester\MagicDeckTester\src\core\DamageEvents.h(1426,68):
+Windows build and checks	Build (Release)	2026-12-23T10:43:58.6449508Z       the template instantiation context (the oldest one first) is
+Windows build and checks	Build (Release)	2026-12-23T10:43:58.6531342Z           D:\a\MagicDeckTester\MagicDeckTester\src\core\SpellEffects.cpp(7617,28):
+Windows build and checks	Build (Release)	2026-12-23T10:43:58.6543729Z           see reference to function template instantiation or specialization 'bool dmgev::PainAwarePay<TapForCostBacktrackPass::<lambda_1>,TapForCostBacktrackPass::<lambda_2>,TapForCostBacktrackPass::<lambda_3>,TapForCostBacktrackPass::<lambda_4>>(GameState &,ManaPool *,bool,Attempt &&,LowerBound &&,LineOk &&,Defer &&)' being compiled
+Windows build and checks	Build (Release)	2026-12-23T10:43:58.6747707Z           with
+Windows build and checks	Build (Release)	2026-12-23T10:43:58.6768305Z           [
+Windows build and checks	Build (Release)	2026-12-23T10:43:58.6865731Z               Attempt=TapForCostBacktrackPass::<lambda_1>,
+Windows build and checks	Build (Release)	2026-12-23T10:43:58.6866894Z               LowerBound=TapForCostBacktrackPass::<lambda_2>,
+Windows build and checks	Build (Release)	2026-12-23T10:43:58.7065724Z               LineOk=TapForCostBacktrackPass::<lambda_3>,
+Windows build and checks	Build (Release)	2026-12-23T10:43:58.7086706Z               Defer=TapForCostBacktrackPass::<lambda_4>
+Windows build and checks	Build (Release)	2026-12-23T10:43:58.7184718Z           ]
+Windows build and checks	Build (Release)	2026-12-23T10:43:58.7383856Z   
+Windows build and checks	Build (Release)	2026-12-23T10:43:59.3942181Z D:\a\MagicDeckTester\MagicDeckTester\src\ai\TurnSolver.cpp(16388,41): warning C4804: '>': unsafe use of type 'bool' in operation [D:\a\MagicDeckTester\MagicDeckTester\build\mtg-core.vcxproj]
+Windows build and checks	Build (Release)	2026-12-23T10:43:59.8482611Z D:\a\MagicDeckTester\MagicDeckTester\src\ai\DecisionProviders.cpp(40696,17): warning C4804: '>': unsafe use of type 'bool' in operation [D:\a\MagicDeckTester\MagicDeckTester\build\mtg-core.vcxproj]
+Windows build and checks	Build (Release)	2026-12-23T10:44:02.5556969Z D:\a\MagicDeckTester\MagicDeckTester\src\ai\TurnSolver.cpp(79481,22): warning C4804: '>': unsafe use of type 'bool' in operation [D:\a\MagicDeckTester\MagicDeckTester\build\mtg-core.vcxproj]
+Windows build and checks	Build (Release)	2026-12-23T10:45:16.7132355Z   GameLogger.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:45:36.6341783Z   EffectHandler.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:45:36.9886328Z   DeckLoader.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:45:47.8256004Z   AIEngine.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:46:12.3924681Z D:\a\MagicDeckTester\MagicDeckTester\src\ai\AIEngine.cpp(13282,20): warning C4804: '>': unsafe use of type 'bool' in operation [D:\a\MagicDeckTester\MagicDeckTester\build\mtg-core.vcxproj]
+Windows build and checks	Build (Release)	2026-12-23T10:47:50.2054482Z   ProviderHeuristicRequired.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:48:07.6950695Z   ManaPayment.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:48:28.4587647Z D:\a\MagicDeckTester\MagicDeckTester\src\core\DamageEvents.h(1426,68): warning C4804: '>': unsafe use of type 'bool' in operation [D:\a\MagicDeckTester\MagicDeckTester\build\mtg-core.vcxproj]
+Windows build and checks	Build (Release)	2026-12-23T10:48:28.4905105Z   (compiling source file '../src/ai/ManaPayment.cpp')
+Windows build and checks	Build (Release)	2026-12-23T10:48:28.5238477Z       D:\a\MagicDeckTester\MagicDeckTester\src\core\DamageEvents.h(1426,68):
+Windows build and checks	Build (Release)	2026-12-23T10:48:28.5554393Z       the template instantiation context (the oldest one first) is
+Windows build and checks	Build (Release)	2026-12-23T10:48:28.5890272Z           D:\a\MagicDeckTester\MagicDeckTester\src\ai\ManaPayment.cpp(1567,19):
+Windows build and checks	Build (Release)	2026-12-23T10:48:28.6227034Z           see reference to function template instantiation or specialization 'bool dmgev::PainAwarePay<TapForCostSharedOnce::<lambda_1>,TapForCostSharedOnce::<lambda_2>,TapForCostSharedOnce::<lambda_3>,TapForCostSharedOnce::<lambda_4>>(GameState &,ManaPool *,bool,Attempt &&,LowerBound &&,LineOk &&,Defer &&)' being compiled
+Windows build and checks	Build (Release)	2026-12-23T10:48:28.6564483Z           with
+Windows build and checks	Build (Release)	2026-12-23T10:48:28.7181136Z           [
+Windows build and checks	Build (Release)	2026-12-23T10:48:28.7817539Z               Attempt=TapForCostSharedOnce::<lambda_1>,
+Windows build and checks	Build (Release)	2026-12-23T10:48:28.8481452Z               LowerBound=TapForCostSharedOnce::<lambda_2>,
+Windows build and checks	Build (Release)	2026-12-23T10:48:28.9129171Z               LineOk=TapForCostSharedOnce::<lambda_3>,
+Windows build and checks	Build (Release)	2026-12-23T10:48:28.9763962Z               Defer=TapForCostSharedOnce::<lambda_4>
+Windows build and checks	Build (Release)	2026-12-23T10:48:29.0162310Z           ]
+Windows build and checks	Build (Release)	2026-12-23T10:48:29.0775672Z   
+Windows build and checks	Build (Release)	2026-12-23T10:48:30.6475460Z   ManaOracle.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:48:50.0224631Z   PlanContext.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:49:00.7893249Z   LandPlay.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:49:50.1298306Z   Combat.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:50:10.3255590Z   KeepModel.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:50:15.8728549Z   GoldFishRunner.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:50:36.0074974Z   BatchRunner.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:50:48.4405538Z   BatchPartial.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:50:49.7398170Z   CardDatabase.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:50:50.1871364Z   NameRegistry.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:50:51.8553002Z   PoolAllocator.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:50:52.0117245Z   FlagRegistry.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:50:53.1595486Z D:\a\MagicDeckTester\MagicDeckTester\src\core\FlagRegistry.cpp(11,15): warning C4273: '__p__environ': inconsistent dll linkage [D:\a\MagicDeckTester\MagicDeckTester\build\mtg-core.vcxproj]
+Windows build and checks	Build (Release)	2026-12-23T10:50:53.1657296Z       C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\ucrt\stdlib.h(1158,29):
+Windows build and checks	Build (Release)	2026-12-23T10:50:53.1934034Z       see previous definition of '__p__environ'
+Windows build and checks	Build (Release)	2026-12-23T10:50:53.2138779Z   
+Windows build and checks	Build (Release)	2026-12-23T10:50:53.4686359Z   MemBudget.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:50:57.6470647Z   Tier2Overflow.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:51:57.2589385Z   mtg-core.vcxproj -> D:\a\MagicDeckTester\MagicDeckTester\build\Release\mtg-core.lib
+Windows build and checks	Build (Release)	2026-12-23T10:51:57.3309557Z   Building Custom Rule D:/a/MagicDeckTester/MagicDeckTester/CMakeLists.txt
+Windows build and checks	Build (Release)	2026-12-23T10:51:57.3317013Z   Building Custom Rule D:/a/MagicDeckTester/MagicDeckTester/CMakeLists.txt
+Windows build and checks	Build (Release)	2026-12-23T10:51:57.3840136Z   Building Custom Rule D:/a/MagicDeckTester/MagicDeckTester/CMakeLists.txt
+Windows build and checks	Build (Release)	2026-12-23T10:51:57.4108961Z   main.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:51:57.6389383Z   cmake_pch.cxx
+Windows build and checks	Build (Release)	2026-12-23T10:51:57.9747650Z   main.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:51:58.0111146Z   AnalyzerEngine.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:51:58.0561773Z   KeepModelTrainer.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:51:58.1041370Z   EquivalenceDiscovery.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:52:22.3738702Z   ExhaustiveKeep.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:54:21.5043339Z   test_cantrips.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:54:21.8376207Z   test_deeproot_pilgrimage.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:54:22.1792008Z   test_hand_demand_pay.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:54:22.5271157Z   test_odo_flat_gate_cut.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:54:22.9799401Z   test_rollout_cut_store.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:54:23.2765701Z   test_rgc_widen.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:54:23.5642292Z   test_shadowborn_lakeprof.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:54:23.8638218Z   test_mana_oracle.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:54:24.0900960Z D:\a\MagicDeckTester\MagicDeckTester\build\_deps\doctest-src\doctest\doctest.h(1539,9): error C2338: static assertion failed: 'Expression Too Complex Please Rewrite As Binary Comparison!' [D:\a\MagicDeckTester\MagicDeckTester\build\mtg-test.vcxproj]
+Windows build and checks	Build (Release)	2026-12-23T10:54:24.3959388Z   (compiling source file '../test/unit/test_mana_oracle.cpp')
+Windows build and checks	Build (Release)	2026-12-23T10:54:24.4744197Z       D:\a\MagicDeckTester\MagicDeckTester\build\_deps\doctest-src\doctest\doctest.h(1539,9):
+Windows build and checks	Build (Release)	2026-12-23T10:54:24.5444561Z       the template instantiation context (the oldest one first) is
+Windows build and checks	Build (Release)	2026-12-23T10:54:24.6120016Z           D:\a\MagicDeckTester\MagicDeckTester\test\unit\test_mana_oracle.cpp(2305,9):
+Windows build and checks	Build (Release)	2026-12-23T10:54:24.6854107Z           see reference to function template instantiation or specialization 'doctest::detail::Expression_lhs<bool> &doctest::detail::Expression_lhs<bool>::operator &&<bool>(const R &)' being compiled
+Windows build and checks	Build (Release)	2026-12-23T10:54:24.7621384Z           with
+Windows build and checks	Build (Release)	2026-12-23T10:54:24.8455398Z           [
+Windows build and checks	Build (Release)	2026-12-23T10:54:24.9147533Z               R=bool
+Windows build and checks	Build (Release)	2026-12-23T10:54:24.9981422Z           ]
+Windows build and checks	Build (Release)	2026-12-23T10:54:25.0734448Z               D:\a\MagicDeckTester\MagicDeckTester\test\unit\test_mana_oracle.cpp(2305,9):
+Windows build and checks	Build (Release)	2026-12-23T10:54:25.0735687Z               see the first reference to 'doctest::detail::Expression_lhs<bool>::operator &&' in 'DOCTEST_ANON_FUNC_202'
+Windows build and checks	Build (Release)	2026-12-23T10:54:25.3736139Z   
+Windows build and checks	Build (Release)	2026-12-23T10:54:25.4601759Z   test_dragons_eng.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:54:25.5274785Z   test_board_identity.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:54:25.6026268Z   test_sac_land_class_pin.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:54:25.6568577Z   test_bloodsun_fastbond.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:54:27.6781445Z   test_bloodsun_step5.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:54:28.0752614Z   test_bloodsun_revelation.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:54:38.8376520Z   mtg-analyze.vcxproj -> D:\a\MagicDeckTester\MagicDeckTester\build\Release\mtg-analyze.exe
+Windows build and checks	Build (Release)	2026-12-23T10:54:42.6297654Z   test_ordered_tutor.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:54:43.6380039Z   test_triad_permissions.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:54:58.2667138Z   test_free_cast_sources.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:55:46.7434791Z   mtg.vcxproj -> D:\a\MagicDeckTester\MagicDeckTester\build\Release\mtg.exe
+Windows build and checks	Build (Release)	2026-12-23T10:55:51.8421182Z   test_triad_land.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:55:53.8399992Z   test_life_changes.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:55:54.5906155Z   test_searing_legacy_deaths.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:56:12.3824571Z   test_bloodsun_lotus.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:56:23.2524528Z   test_bloodsun_suppression.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:57:10.2611574Z   test_bloodsun_userprune.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:57:17.9733631Z   test_bloodsun_nestedbp.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:57:18.3309706Z   test_bloodsun_step7.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:57:19.0192144Z   test_bloodsun_perf.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:57:33.1521159Z   test_counter_list.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:57:33.1945936Z   test_batch_partial.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:57:35.2574151Z   test_dup_action_fold.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:57:43.2338150Z   test_kitty_discard.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:57:53.8094367Z   test_bucket_policy.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:58:15.3329491Z   test_equiv_legal_probes.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:58:19.6272417Z   test_morph_doubler_exalted.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:58:25.3951706Z   test_cost_reducers.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:58:46.0583950Z   test_escalation_budget.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:58:46.5564042Z   test_fit_gate.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:58:53.6922085Z   test_rollout_from.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:58:59.7644139Z   test_sampled_gate.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:59:04.2969608Z   test_subtype_registry.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:59:05.7039026Z   test_greedy_window.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:59:05.8413882Z   test_cumulative_upkeep.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:59:10.1560141Z   test_terastodon_k.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:59:10.8287472Z   test_upkeep_tutor_search.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:59:12.4796461Z   test_swords_redirect.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:59:16.4278647Z   test_sac_rank_hook.cpp
+Windows build and checks	Build (Release)	2026-12-23T10:59:22.8916391Z   test_provider_relocations.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:00:10.6233382Z   test_provider_prunes.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:00:14.1081002Z   test_m2_land_drop.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:00:15.1379740Z   test_staged_lockstep.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:00:15.9046537Z   test_sac_mana_act_demand.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:00:16.5587521Z   test_sac_outlet_pay.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:00:19.8007631Z   test_bp_resume_line_hold.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:00:21.6979074Z   test_rollout_land_act_color.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:00:21.9751921Z   test_opponent_deck.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:00:22.9072841Z   test_mill_rules.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:00:23.9014906Z   test_breaching_clauses.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:00:25.0342431Z   test_midrange_burn_permanents.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:00:25.0758405Z   test_figure_of_destiny.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:01:30.6823097Z   test_kithkin_cards.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:01:34.1603404Z   test_martyr_lifegain_cards.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:01:45.0553489Z   test_spirits_cards.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:01:55.7776716Z   test_spirit_labyrinth.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:02:05.9741901Z   test_held_fetch_crack_first.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:02:13.9588930Z   test_spirits_souls.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:02:31.4480317Z   test_spirits_geist_wanderer.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:02:48.0596853Z   test_spirits_millicent.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:02:51.1743149Z   test_spirits_skyclave_orchid.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:03:17.0240648Z   test_enchanted_evening_simple.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:03:38.3173342Z   test_enchanted_evening_lock1.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:03:52.4120017Z   test_enchanted_evening_lock2.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:03:55.2111451Z   test_enchanted_evening_lock35.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:04:00.2385551Z   test_enchanted_evening_lock4.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:04:18.7047695Z   test_enchanted_evening_grove_prune.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:04:26.6143535Z   test_keep_mana_search_prunes.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:04:37.7296043Z   test_spirits_usher.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:04:59.9177796Z   test_spirits_fetch_rule.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:05:00.7035529Z   test_spirits_discard.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:05:02.2395931Z   test_lurrus.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:05:07.1705439Z   test_jumbo_cactuar.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:05:07.7160063Z   test_edf_blink_target.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:05:17.2547967Z   test_edf_d0_play.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:05:25.7384564Z   test_critter_lifegain.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:06:00.0685405Z   test_mass_death_sba.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:06:15.1491964Z   test_selesnya_lifegain.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:06:23.6366463Z   test_lifegain_instants.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:06:32.3558161Z   test_accomplished_alchemist.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:06:41.1276132Z   test_bottom_pref_order.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:06:50.7906756Z   test_karoo_tap_in_response.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:06:56.6007485Z   test_cont_unseen_pending.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:07:00.7557683Z   test_karoo_bounce_search.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:07:06.2403557Z   test_karoo_position.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:07:08.7467328Z   test_human_sequence_pin.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:07:14.7097636Z   test_hinata_crackle_count.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:07:16.0742858Z   test_restrictor_order.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:07:22.6325777Z   test_hinata_cast_order.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:07:24.6006961Z   test_fungus_revision.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:07:24.9074297Z   test_paradise_mantle.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:07:37.7359854Z   test_badger_grant_sites.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:07:41.2649581Z   test_land_tap_bonus.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:07:41.4777114Z   test_x_hydras.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:08:26.7442167Z   test_hydras_walkers.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:08:43.7189813Z   test_hydras_cast_order.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:08:47.9254590Z   test_hydras_discard.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:08:48.2199162Z   test_cache_read_guard.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:08:48.5282826Z   test_domain_widen_partial.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:08:52.4587411Z   test_ramp_filter_c_feed.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:08:53.7107583Z   test_land_aura_order_hold.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:08:54.1346866Z   test_land_aura_domain.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:08:54.4887329Z   test_domain_open_exact.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:08:56.4674903Z   test_dork_atk_provider_hold.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:08:57.0830746Z   test_kicker_additional_cost.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:08:59.8523892Z   test_walls_cards.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:09:01.4583264Z   test_morph_pumps.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:09:02.0812991Z   test_morph.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:09:24.2555597Z   test_boars_cards.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:10:15.0022370Z   test_beasts_cards.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:10:24.9959354Z   test_fetch_crack_first.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:10:26.3421483Z   test_boars_zhurtaa.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:10:29.9678937Z   test_boars_herald.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:10:31.9330048Z   test_needle_drop_vexing_devil.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:11:32.1841072Z   test_creature_burn_batch1.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:11:37.0868186Z   test_creature_burn_batch2.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:11:39.5910244Z   test_creature_burn_batch3.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:11:39.6985687Z   test_creatureless_burn.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:12:41.2498192Z   test_creature_burn_browbeat_m2.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:12:45.9792122Z   test_boars_endraze.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:12:47.1470916Z   test_boars_raggadragga.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:12:57.2079676Z   test_boars_decimator.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:13:02.0028127Z   test_boars_ilharg.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:13:08.3354363Z   test_boars_i5b.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:13:48.4322599Z   test_boars_fetch_rank.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:13:52.7529836Z   test_sea_creatures_mana.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:13:58.9385097Z   test_sea_combat.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:14:09.8586885Z   test_sea_sagas.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:14:19.8533044Z   test_sea_bounce.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:15:00.2809813Z   test_sea_sin.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:15:01.1455841Z   test_sea_gorger.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:15:12.9009279Z   test_sea_sin_dies.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:15:23.5657805Z   test_provider_heuristic_required.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:15:31.4290214Z   test_keep_table.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:15:58.8287795Z   test_probe_carry_gate.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:15:59.5714020Z   test_angels_tribal.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:16:01.2827018Z   test_game_work_meter.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:16:02.1761246Z   test_keyword_mask.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:16:02.9995422Z   test_pirates.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:16:04.5472823Z   test_vial_target_from_decklist.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:16:08.0278628Z   test_passive_opponent_lands.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:16:14.2146953Z   test_opponent_land_entry.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:17:03.0404520Z   test_pirates_provider.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:17:11.6157516Z   test_shadowborn_int1.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:17:12.6299457Z   test_shadowborn_int2.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:17:32.5828686Z   test_shadowborn_int3.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:17:39.2699617Z   test_shadowborn_int4.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:18:20.4643414Z   test_shadowborn_int5.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:18:31.4373123Z   test_shadowborn_int6.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:18:38.3592287Z   test_shadowborn_int8.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:18:38.4687429Z   test_shadowborn_int9.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:18:43.9679390Z   test_shadowborn_mainphase.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:18:47.1918354Z   test_sea_main_phase.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:18:57.8040299Z   test_sea_discard.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:18:57.9637749Z   test_etb_dig_breakpoint.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:19:00.2888503Z   test_etb_treasure_spend.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:19:05.6054460Z   test_payable_order.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:19:16.9304454Z   test_etb_target_carriage.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:19:24.7208006Z   test_in_place_rename.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:19:25.9277010Z   test_battle_cry.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:19:48.9221718Z   test_vampires_combat.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:20:02.0126176Z   test_stompy_order.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:20:26.3775849Z   test_jorn_untap.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:20:26.4920491Z   test_snow_prepay.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:20:30.2016964Z   test_double_strike_grants.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:20:33.0328565Z   test_equip_all_free.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:20:38.1504490Z   test_begin_combat_attach.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:20:43.0550684Z   test_reconfigure.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:20:50.9527861Z   test_magnetic_theft.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:21:09.1248546Z   test_vampires_outlets.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:21:32.4521128Z   test_vampires_madness.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:21:57.7758422Z   test_vampires_lords.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:22:00.8591867Z   test_vampires_convoke.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:22:12.0708731Z   test_vampires_sweep.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:22:19.1760563Z   test_vampires_payer.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:22:27.1182739Z   test_vampires_order_discard.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:22:29.7391139Z   test_vampires_perf.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:22:35.0896762Z   test_leaf_kill_only.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:22:37.1596714Z   test_leafless_reads_leafed.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:22:38.9751694Z   test_leaf_game_over.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:22:39.9195146Z   test_vampires_perf_p.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:22:41.1535979Z   test_po_w0_fold.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:22:43.8845351Z   test_vampires_madness_arms.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:22:45.2213104Z   test_sigardas_aid.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:22:55.9804323Z   test_cast_riders.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:23:04.8413879Z   test_remand_self_target.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:23:19.6597366Z   test_forge_anew.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:23:23.6457410Z   test_attach_folds.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:23:31.9871125Z   test_site9_cycle_stop.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:23:34.3846621Z   test_equip_host_fold.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:23:47.3998648Z   test_attach_order.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:23:58.1398932Z   test_attack_attach_equipment.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:24:24.8497206Z   test_d0_epoch.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:24:25.0284214Z   test_equip_route_key.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:24:27.5192119Z   test_prevent_damage.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:24:28.8500732Z   test_prevent_damage_spells.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:24:42.3559338Z   test_prevent_damage_creatures.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:24:59.0591853Z   test_red_elementals.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:25:39.9278016Z   test_unearth_leave_paths.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:25:52.4860287Z   test_prevent_damage_discard.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:25:59.5622102Z   test_prevent_damage_wish.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:26:05.5656288Z   test_black_drain_blood_bond.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:26:08.2304795Z   test_black_drain_removal.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:26:11.7406938Z   test_black_drain_cast_order.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:26:21.0351624Z   test_soldiers_cathar.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:26:52.2837693Z   test_soldiers_vial_order.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:26:56.6111039Z   test_soldiers_breach_cast_order.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:27:03.1832748Z   test_kitty_cast_order.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:27:07.5837817Z   test_dork_growth_x.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:27:08.3303332Z   test_snow_scry.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:27:09.6307005Z   test_bruna.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:27:15.0053150Z   test_bruna_sweep.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:27:16.3666915Z   test_bruna_sideboard.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:27:16.4319321Z   test_mycotyrant.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:28:19.5780387Z   test_landfall.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:28:22.4886297Z   test_mossborn_hydra.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:28:26.2123134Z   test_scute_cub.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:28:47.2543465Z   test_moraug.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:29:30.0838068Z   test_combat_staged_out.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:29:33.9807586Z   test_combat_entry_markers.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:29:34.9795907Z   test_sac_fodder_menu.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:29:36.4706103Z   test_kessig_wolf_run.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:29:37.4840665Z   test_landfall_self_payoffs.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:29:40.8987853Z   test_galadriel.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:29:41.6332069Z   test_lfe_etb.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:29:49.3466373Z   test_lfe_enum_fixes.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:30:48.6096609Z   test_courser.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:30:49.4999899Z   test_land_search.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:30:50.4178647Z   test_fetched_land_entry.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:30:59.0104903Z   test_land_search_gaps.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:31:16.9253970Z   test_tutor_fail_to_find.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:31:20.6682766Z   test_colossus_cast_order.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:31:31.5619118Z   test_giants_discard.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:31:40.9091855Z   test_tectonic_axis.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:31:57.4872746Z   test_lackey_axis.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:32:14.0874430Z   test_combat_stable_sources.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:32:24.8168340Z   test_antilife_tutor.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:32:30.8607813Z   test_martyr_tutor_prune.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:32:37.7219693Z   test_fluctuator_discard.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:32:42.5913555Z   test_fluctuator_order.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:32:45.0848071Z   test_melira_pod_discard.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:32:51.6238071Z   test_tutor_merit_rules.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:32:52.3124192Z   test_auras_discard.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:32:56.7108992Z   test_auras_cast_order.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:32:57.8327964Z   test_auras_restricted_new_creature.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:33:00.5861645Z   test_equip_one_host_ds_gate.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:33:05.4395109Z   test_eldrazi_flicker_discard.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:33:05.6119047Z   test_midrange_burn_spells.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:33:05.7231874Z   test_elves.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:33:10.5189066Z   test_wellwisher_elves.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:33:11.4290012Z   test_elves_provider.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:33:25.5503367Z   test_worldfire.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:34:25.7821959Z   test_storage_lands.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:34:27.1380187Z   test_storage_lands_policy.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:34:33.1673152Z   test_worldfire_ltb.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:34:38.0197581Z   test_burn_discard.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:34:41.2181531Z   test_burn_cast_order.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:34:51.6115983Z   test_creature_giving_discard.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:35:42.3721426Z   test_goblins_discard.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:35:48.2571955Z   test_dragonstorm_discard.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:35:52.9155674Z   test_dragonstorm_ritual_order.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:35:56.9178539Z   test_dragonstorm_user_order.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:35:59.1029570Z   test_dragonstorm_followups.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:36:01.9177982Z   test_line_reducer_keep.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:36:07.5472106Z   test_line_keep_all.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:36:11.5660820Z   test_line_keep_rock.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:36:13.8741275Z   test_line_keep_crit.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:36:16.4860010Z   test_worldfire_line_keep.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:36:19.1456351Z   test_worldfire_cont_line.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:36:19.5008553Z   test_dragonstorm_line_keep.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:36:21.3584190Z   test_breaching_dragonstorm_discard.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:36:25.5195111Z   test_angels_discard.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:36:28.6740472Z   test_angels_cast_order.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:36:33.2802416Z   test_critterlifegain_discard.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:36:38.1312226Z   test_lhc_rules.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:36:40.9424123Z   test_critterlifegain_cast_order.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:36:47.5178946Z   test_fungus_discard.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:36:51.9715228Z   test_selesnyalifegain_discard.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:36:52.3255661Z   test_knights_discard.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:36:56.2145299Z   test_whiteknights_discard.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:37:00.6075966Z   test_slivers_discard.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:37:01.9278241Z   test_zombies_discard.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:37:03.6491645Z   test_slivers_replicate_searched.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:37:08.0377004Z   test_discard_distance.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:37:08.3968414Z   test_selesnya_d0_defects.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:37:09.8071267Z   test_attack_projection.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:37:10.2290783Z   test_edf_prospective_null.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:37:14.3730221Z   test_edf_untap_credit.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:37:14.7147240Z   test_edf_prepay_energy.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:37:19.1251705Z   test_prepay_colours.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:37:19.6996935Z   test_prepay_c_not_wild.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:37:19.8479594Z   test_prepay_wild_true.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:37:25.9462935Z   test_line_generic.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:37:26.7243916Z   test_pay_refine.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:37:27.4734768Z   test_edf_aura_payer.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:37:28.0393630Z   test_edf_route_board_deploy.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:37:31.0693431Z   test_edf_goff_verify.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:37:33.0777919Z   test_edf_tapahead_pending_pip.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:37:33.9055088Z   test_edf_pay_rescue.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:37:33.9688883Z   test_edf_aura_payer_as_executed.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:37:38.0094209Z   test_dig_searched_choice.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:37:41.5260330Z   test_th_held_drop.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:37:42.3651432Z   test_freecast_x_zero.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:37:44.9683059Z   test_bp_wave_empty.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:37:45.1603660Z   test_bp_dev_seq.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:37:47.8733627Z   test_dev_seq_tail_skip.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:37:48.3229093Z   test_edf_cast_order.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:37:48.3367548Z   test_speaker_of_the_heavens.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:37:48.7237059Z   test_ancestors_prophet.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:37:49.6989515Z   test_westvale_abbey.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:37:53.5772504Z   test_path_to_exile.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:39:02.0804100Z   test_human_prepay_demand.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:39:04.0089235Z   test_human_shock_default.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:39:05.7218104Z   test_human_line_joint_pay.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:39:07.3975741Z   test_niv_draw_trigger.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:39:07.5359856Z   test_sulfur_falls_probe.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:39:12.0761838Z   test_generator_servant.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:39:12.1654317Z   test_garth_lotus_crack.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:39:13.5289137Z   test_opponent_draw_targets.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:40:29.6613367Z   test_coin_route.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:40:32.6805847Z   test_passive_bp_records.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:40:35.2087237Z   test_observed_continuation.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:40:35.9544447Z   test_rock_seq_credit.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:40:36.8772500Z   test_rock_feed_order.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:40:38.6634523Z   test_servant_haste_keep.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:40:38.8475203Z   test_niv_cast_order.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:40:40.2306697Z   test_seq_free_attach.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:40:44.4031347Z   test_echo_staged_gas.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:40:45.8065818Z   test_echo_axis.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:40:46.7358321Z   test_doth_axis.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:40:48.0785996Z   test_placeholder_reads.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:40:48.7127740Z   test_manual_tap_sources.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:40:50.4241002Z   test_niv_payment_holes.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:41:19.9953828Z   test_brainstorm.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:41:26.8734150Z   test_gods_careful_study.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:42:28.2113332Z   test_gods_replenish.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:42:39.4589352Z   test_gods_coliseum.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:42:44.4683469Z   test_gods_dredge.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:42:49.1031523Z   test_gods_timing.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:43:34.4255238Z   test_gods_targeted.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:43:54.6777111Z   test_keep_mana.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:43:59.9294483Z   test_keep_mana_b.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:44:00.3653855Z   test_keep_mana_provider.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:44:07.0518023Z   test_niv_brainstorm_rule.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:44:08.3108283Z   test_depletion_sba.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:44:28.7854763Z   test_rfx_pipeline.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:45:12.3123998Z   test_rollout_burn_kill.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:45:15.9980245Z   test_owner_graveyard.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:45:17.9185030Z   test_nc_scry_unseen.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:45:18.7251756Z   test_cast_scry_search.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:45:23.6614288Z   test_burn_scry.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:45:28.2237315Z   test_izzet_mana_fidelity.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:45:35.5999385Z   test_depletion_hold.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:45:37.8950367Z   test_lfe_fury.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:45:44.7446891Z   test_lfe_fixpay.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:45:54.7614271Z   test_clerics_cavern_type.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:46:19.1139725Z   test_clerics_linked_exile.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:46:21.0001724Z   test_clerics_well.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:46:36.6345740Z   test_clerics_cast_order.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:46:40.7954040Z   test_lfe_integration.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:46:44.3708125Z   test_cyclone_phase1.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:46:54.5201393Z   test_extra_turns_big_spells.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:47:05.2903420Z   test_extra_turns_permanents.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:47:18.0235858Z   test_cyclone_phase2.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:47:39.6470189Z   test_cyclone_phase3.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:48:02.1598363Z   test_sacdraw_refind.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:48:08.2519128Z   test_cyclone_phase4.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:48:26.6442583Z   test_cyclone_phase5.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:48:34.5901716Z   test_cyclone_stage5.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:48:40.8160842Z   test_cyclone_cantrip_order.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:48:41.6300127Z   test_cyclone_remand_chain.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:48:47.8641618Z   test_cyclone_refs.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:48:52.3314513Z   test_cyclone_sound_folds.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:48:54.6076208Z   test_known_library.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:48:55.8066324Z   test_cyclone_cantrip_plans.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:49:08.4755420Z   test_spell_copy_id.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:49:10.9863474Z   test_cyclone_discard_buckets.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:49:16.5549221Z   test_cyclone_cast_order.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:49:30.9999418Z   test_tier2_overflow.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:49:33.6807319Z   test_merfolk_turns.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:50:02.4266729Z   test_mazes_end.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:50:03.5529933Z   test_mazes_end_i2.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:50:18.2689109Z   test_mazes_end_i3.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:50:39.5794722Z   test_mazes_end_i4.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:51:27.7870457Z   test_mazes_end_p1d.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:51:29.0449382Z   test_mazes_end_summit_pay.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:51:45.0100392Z   test_mazes_end_p5.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:51:59.7812364Z   test_mazes_end_p7.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:52:10.8642263Z   test_mazes_end_p7d.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:52:19.3604194Z   test_mazes_end_p5b.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:52:25.5044159Z   test_mazes_end_f1.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:52:27.5238479Z   test_mazes_end_p6.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:52:28.0381005Z   test_mazes_end_p5d6.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:52:36.0591248Z   test_mazes_end_f5.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:52:49.1829235Z   test_summit_twin_fold.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:53:13.8505847Z   test_mazes_end_f6.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:53:23.9321993Z   test_mazes_end_rank_object.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:53:30.3896930Z   test_greedy_tie_scoring.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:53:34.7957424Z   test_free_turns.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:53:44.9381645Z   test_heuristic_defaults_path.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:53:46.2265629Z   test_black_drain_bodies.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:53:47.3863304Z   test_black_drain_discard.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:53:47.4800072Z   test_black_drain_liliana.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:53:54.6365945Z   test_black_drain_deluge.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:54:52.2331990Z   test_donate_control.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:54:53.5849325Z   test_donate_buckets.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:54:54.1940614Z   test_delve_dig.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:54:54.4582124Z   test_shades_cards.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:55:11.1788000Z   test_greenstompy_cards.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:56:02.2347459Z   test_greenstompy_primalcrux.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:56:04.6744544Z   test_greenstompy_stampede.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:56:04.7668036Z   test_greenstompy_indrik.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:56:07.0026796Z   test_greenstompy_forgotten_ancient.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:56:07.6966766Z   test_greenstompy_garruk.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:56:11.4964545Z   test_greenstompy_mosswort.cpp
+Windows build and checks	Build (Release)	2026-12-23T11:57:23.4539788Z ##[error]Process completed with exit code 1.
+Windows build and checks	Post Run actions/checkout@v4	﻿2026-12-23T11:57:23.4784069Z Post job cleanup.
+Windows build and checks	Post Run actions/checkout@v4	2026-12-23T11:57:23.6083648Z [command]"C:\Program Files\Git\bin\git.exe" version
+Windows build and checks	Post Run actions/checkout@v4	2026-12-23T11:57:23.6455653Z git version 2.56.1.windows.2
+Windows build and checks	Post Run actions/checkout@v4	2026-12-23T11:57:23.6505040Z Temporarily overriding HOME='D:\a\_temp\c78b794d-96fd-451f-8ae0-84b23749674d' before making global git config changes
+Windows build and checks	Post Run actions/checkout@v4	2026-12-23T11:57:23.6506270Z Adding repository directory to the temporary git global config as a safe directory
+Windows build and checks	Post Run actions/checkout@v4	2026-12-23T11:57:23.6513151Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\MagicDeckTester\MagicDeckTester
+Windows build and checks	Post Run actions/checkout@v4	2026-12-23T11:57:23.6890065Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+Windows build and checks	Post Run actions/checkout@v4	2026-12-23T11:57:23.7200888Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+Windows build and checks	Post Run actions/checkout@v4	2026-12-23T11:57:24.1419544Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+Windows build and checks	Post Run actions/checkout@v4	2026-12-23T11:57:24.1669492Z http.https://github.com/.extraheader
+Windows build and checks	Post Run actions/checkout@v4	2026-12-23T11:57:24.1701555Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all http.https://github.com/.extraheader
+Windows build and checks	Post Run actions/checkout@v4	2026-12-23T11:57:24.1974626Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+Windows build and checks	Post Run actions/checkout@v4	2026-12-23T11:57:24.6329736Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp ^includeIf\.gitdir:
+Windows build and checks	Post Run actions/checkout@v4	2026-12-23T11:57:24.6630260Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "git config --local --show-origin --name-only --get-regexp remote.origin.url"
+Windows build and checks	Complete job	﻿2026-12-23T11:57:25.1237332Z Cleaning up orphan processes
+Windows build and checks	Complete job	2026-12-23T11:57:25.1763102Z Terminate orphan process: pid (9996) (vctip)
+Windows build and checks	Complete job	2026-12-23T11:57:25.1836470Z Terminate orphan process: pid (7312) (MSBuild)
+Windows build and checks	Complete job	2026-12-23T11:57:25.1932812Z Terminate orphan process: pid (6828) (MSBuild)
+Windows build and checks	Complete job	2026-12-23T11:57:25.1983828Z Terminate orphan process: pid (5016) (MSBuild)
+Windows build and checks	Complete job	2026-12-23T11:57:25.2033633Z Terminate orphan process: pid (6444) (conhost)
+Windows build and checks	Complete job	2026-12-23T11:57:25.2374022Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

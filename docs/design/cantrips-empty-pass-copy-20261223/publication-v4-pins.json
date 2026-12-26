@@ -1,0 +1,9 @@
+{
+  "utc": "2026-12-23T06:24:29.680382+00:00",
+  "scope": "Fresh official development build plus normal-context preparation storage A/A, A/B, B/B and reverse B/A; ten functional checks only. Test-only fresh-decision epoch seam, production copy optimization unchanged. Prior unisolated A/A reproduces original counters. No PGO/cost/quality/adoption.",
+  "pins": {
+    "run-development-build-v4.py": "2b5bb52dc1c2d7d8f3c263d1b3fdfc313f2a9a6da8d0489068a0c7e55e808516",
+    "qualify-functional-v4.py": "abc9e4961d56966a7f0dfc629a661cf29573b540b1009a83727358b1acd74880",
+    "watch-development-build.py": "5b1250b588de35886b42ad4e4873f45244a45c0b75027a0c8bbfecac54952841"
+  }
+}

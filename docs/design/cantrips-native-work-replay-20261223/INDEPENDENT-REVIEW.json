@@ -1,0 +1,133 @@
+{
+  "checks": [
+    {
+      "evidence": "Requires full1700 mismatch status and actual comparator exit1, pins comparator and both strict qualifier receipts/comparisons, re-runs cohort verification and exactly reconstructs every mismatch before target selection. Does not select from live prefix.",
+      "name": "full completed cohorts, complete mismatch retention",
+      "result": "PASS_STATIC",
+      "sites": [
+        "prepare-native-work-replay.py:46-72",
+        "cantrips-early-play-cost-20261222/compare-copy-only-cohorts.py:22-49"
+      ]
+    },
+    {
+      "evidence": "Explicit targets2064/gi62 and2204/gi202; original job copied, then name/seed/index/games/weight changed. Depth omission,budget20,maxturn8 required; original profile,4flags,life,opponent and inflight settings copied. Saved/stream/summary identities and FNV checked. Renamed job engine-reuse limitation disclosed.",
+      "name": "physical seed/global index and original job settings",
+      "result": "PASS_STATIC",
+      "sites": [
+        "prepare-native-work-replay.py:76-90",
+        "qualify-native-work-replay.py:119-149"
+      ]
+    },
+    {
+      "evidence": "Copies from completed cost stage, verifies copied bytes, complete qualified dependency origins and original full-cohort pins again. No git/current-source stamp/build selection. Runtime inventory/hash checks reject changed or extra input files and symlinks.",
+      "name": "original immutable binary/input/library provenance",
+      "result": "PASS_STATIC",
+      "sites": [
+        "prepare-native-work-replay.py:91-144",
+        "run-native-work-replay.py:41-59"
+      ]
+    },
+    {
+      "evidence": "Smalllane2/RSS6,64MiB stack,affinity32,freshnproc and14GiB free; argv2workers. Qualifier demands actual2 worker log, affinity-derived memory workers32 and original TT/FSL/plan/RSS values. Strips inherited MTG/DOCTEST/PGO/LD/MALLOC/GLIBC tunables and reintroduces fixed environment.",
+      "name": "actual worker count, affinity and cache geometry",
+      "result": "PASS_STATIC",
+      "sites": [
+        "run-native-work-replay.py:73-110",
+        "run-native-work-replay.py:139-146",
+        "qualify-native-work-replay.py:94-104"
+      ]
+    },
+    {
+      "evidence": "Stage/parent/admission/runner pins and ROOT ownership; required waiter/timer/backup evidence fields; pinned complete unique loader closure, normal loader0 and blank stderr. Engine waits without timeout. Qualifier binds engine/host/outer/timer stage identities and actual zero exits, GO/admission original bytes, argv/env, complete batch/win/unit files and failure checks. Actual liveness/admission evidence remains ROOT responsibility before GO.",
+      "name": "ROOT GO, staged loader and normal completion",
+      "result": "PASS_STATIC",
+      "sites": [
+        "run-native-work-replay.py:76-105",
+        "run-native-work-replay.py:111-161",
+        "qualify-native-work-replay.py:48-95"
+      ]
+    },
+    {
+      "evidence": "Qualifier certifies complete records even when WT/digest/units differ and records each native32 delta. Comparator requires four arm/replicate labels, same complete mismatch report, checked qualification/output pins and same physical identity sets; records both within-arm and between-arm differences. Only A/A stability yields exit0 and scoped AA_STABLE_NATIVE_DELTAS_RETAINED, never equivalence or adoption.",
+      "name": "A/A before A/B, no erasure of native32 differences",
+      "result": "PASS_STATIC",
+      "sites": [
+        "qualify-native-work-replay.py:136-149",
+        "compare-native-work-replays.py:40-84"
+      ]
+    }
+  ],
+  "continuity": {
+    "backup": "ROOT acknowledged",
+    "completion_receipt": "See INDEPENDENT-HANDOFF.md; retire timer and complete goal on delivery.",
+    "goal_created_utc": "2026-12-23T08:54:16+00:00",
+    "timer_due_utc": "2026-12-23T09:19:16+00:00",
+    "verified_active_timer_cell": "80"
+  },
+  "existing_static_check": {
+    "independently_rerun": false,
+    "path": "docs/design/cantrips-native-work-replay-20261223/STATIC-CHECK.json",
+    "sha256": "dc3aedac495c09d6908935cdfa2c5b5da46b72ce11cdb7516a1edb079a7c6c32",
+    "status": "SYNTAX_AND_THREE_PURE_SYNTHETIC_COMPARISON_CHECKS_PASS"
+  },
+  "limits": [
+    "Normal exits,actual worker/cap logs,GO/loader closure,and saved/stream identities remain runtime assertions, not measured facts for new stages.",
+    "Existing STATIC-CHECK reports syntax plus three pure comparison checks; reviewer read but did not rerun it. It is not native qualification.",
+    "Renamed two-game jobs and two workers cannot reconstruct original same-job worker assignment/history; a low-worker match or mismatch needs the diagnosis decision gates.",
+    "No direct-fixture stale-epoch explanation is applied to native differences; no observer-mode accounting proof, source seam or cache change was introduced.",
+    "Full current cohort remains ROOT-owned/frozen; no claim that the historical two mismatches are its complete final list."
+  ],
+  "nonblocking_recommendations": [
+    {
+      "classification": "Additional direct assertion; reviewed preparation chain already derives both repeats from the same immutable arm input. No actual mismatch observed; all runtime unrun.",
+      "id": "R1",
+      "recommendation": "Explicitly enforce identical source_tree/test_tree/binary_sha256 and corresponding runtime input hashes/settings across repeats of each arm; bind each arm to its full mismatch report input index. Also assert matched deck/profile/cards/default/library/settings bytes across arms while allowing the intended binary/source difference.",
+      "sites": [
+        "compare-native-work-replays.py:41-71"
+      ]
+    },
+    {
+      "classification": "Additional exact settings assertion; no actual wrong-path execution observed.",
+      "id": "R2",
+      "recommendation": "Require source=default(depth)+cli(budget) exactly in the effective [play] record. Current regex captures arbitrary source, although pinned copied manifest/profile/default inputs preserve the expected path in the reviewed preparation workflow.",
+      "sites": [
+        "qualify-native-work-replay.py:127-129"
+      ]
+    },
+    {
+      "classification": "Provenance follow-up for the owner-requested changes, not a simulator/runtime requirement.",
+      "id": "R3",
+      "recommendation": "After ROOT edits R1/R2, refresh static-receipt hashes and record the review delta before preparing immutable stages. Current verdict does not automatically cover later script bytes.",
+      "sites": [
+        "prepare-native-work-replay.py:124-131",
+        "STATIC-CHECK.json"
+      ]
+    }
+  ],
+  "owner_and_acknowledged_same_type_backup": "ROOT",
+  "prior_artifacts": [
+    {
+      "path": "docs/design/cantrips-copy-native-work-review-20261223/README.md",
+      "sha256": "63184fbb1cae36604c438455bde9538ceb42ddfb5992426347a77f328cf4ca21"
+    },
+    {
+      "path": "docs/design/cantrips-copy-native-work-review-20261223/evidence-plan.json",
+      "sha256": "eed05b026e2a71938dd223432b72e32c953b1c266d9436b0fd14e4c393d84332"
+    },
+    {
+      "path": "build/runs/cantrips-current-cost-profile-4dd8-1111-v2-20261223-codex/qualified.json",
+      "sha256": "efcfb56a50d85bbb622c675339d6d0303506a02d281c77c0f22e69eff1102d5c"
+    }
+  ],
+  "required_fixes": [],
+  "reviewed_script_sha256": {
+    "compare-native-work-replays.py": "45420d82f33249329d98084987396a2854aece1070322aaf396fb3f198309516",
+    "prepare-native-work-replay.py": "3507ab10e222fe5a666b8b9942666f69d973e539a101263f9e05a05164fbc6b1",
+    "qualify-native-work-replay.py": "720bee32d01ab4f90c418b93353aa63365262b08055a47846ab8967d0bea3885",
+    "run-native-work-replay.py": "a97b52dad95cfe49b49209bd371b3c41164018c87daa221f2379e54691d41054"
+  },
+  "reviewer": "/root/cantrips_profile_review",
+  "scope": "Read-only source review of four authored scripts, full-cohort helper and prior qualified diagnostic apparatus. No script was executed, no stage prepared, and no engine/build/test/sampler was started by reviewer. Verdict applies only to these exact script hashes.",
+  "status": "STATIC_PASS_RUNTIME_UNRUN",
+  "utc": "2026-12-23T08:56:27.112296+00:00"
+}

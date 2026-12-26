@@ -1,0 +1,31 @@
+{
+  "audit_utc": "2026-12-23T06:12:35.565264+00:00",
+  "actual_fire_utc": "2026-12-23T06:09:13.875178+00:00",
+  "root25_next": {
+    "pid": 188084,
+    "next_utc": "2026-12-23T06:34:13.875489+00:00",
+    "interval_seconds": 1500
+  },
+  "verified_live_pids": [
+    188084,
+    194307,
+    273799,
+    273800,
+    273802,
+    273821,
+    346735,
+    346748,
+    346709,
+    346947
+  ],
+  "cpu_cores_1s": {
+    "273802": 0.9997081412052051,
+    "346947": 0.9997081412052051
+  },
+  "diagnostic_completed_physical_logs": [
+    "[gdg] job=diagnostic_representative gi=376 wt=7 dg=99aaa956beb37d62 u=4766693"
+  ],
+  "diagnostic_health_failure": false,
+  "v2_stage": "official five-target build actual0; first equivalence fixture actual1 exception missing native continuation horizon; later nine checks UNRUN. Test-only real Frame/continuation repair authored, runtime UNRUN.",
+  "disk": "Filesystem         1B-blocks         Used    Available Use% Mounted on\nC:\\            1021819482112 983974178816  37845303296  97% /workspaces/MagicDeckTester\n/dev/sde       1081101176832 366349049856 659759771648  36% /workspaces/MagicDeckTester/build\n"
+}

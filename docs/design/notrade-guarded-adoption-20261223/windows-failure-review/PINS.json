@@ -1,0 +1,30 @@
+{
+  "status": "STATIC_REVIEW_RUNTIME_UNRUN",
+  "created_at": "2026-12-23T10:27:38.794476+00:00",
+  "head": "bd872c68fd415acf240284357cf3884de8d96a8b",
+  "source_tree": "0d8ddb39c351f1313d400fed686365dc672ac63c",
+  "test_tree": "7f77154ada9d43a3476f05efa745efab6e66bccc",
+  "pins": {
+    "src/ai/ManaOracle.cpp": "b27d282680f317755c84d965b52cf84f841b396f9b439e8adf3d3d50d2af13fc",
+    "src/ai/ManaOracle.h": "c4ea64aa7944a947301062a4e484967279b377675498456c82aea1208be10b53",
+    "src/ai/ManaPayment.cpp": "99a90c9da55a6605a5ed643ce577580a6befc1ca21bbc4e4d27109e95edbc8c1",
+    "src/ai/TurnSolver.cpp": "a00f49a2bfd34d6c996aaff0ee33aeabaf567dcd2eec97c376bbdf75c48659ca",
+    "src/ai/HeuristicArm.h": "4c7f43f6e402b16842b4bb26e27a7dbc39d5ce70cccae33abe9c855a49f2b340",
+    "src/core/GameState.h": "4af0219418d56b71a03d0a821340925b958d7692dc8d385a2c6cc79cebd42452",
+    "test/unit/test_mana_oracle.cpp": "19dba582b623bb036d920c208d270789cfc21ff3b17c2a5e0c5b4df85ea13a49",
+    "src/cards/data/cards.json": "c69f2336f5b88adfeed63314e6258cd4489331781bfc478258394a5463f80336",
+    "build/scratch/cantrips-analysis-20261222/convergence-reorder/notrade-primary-default-windows-ci/terminal-capture-v2/logs.stdout": "2ac466436955eae0fc2d55980a1f541ab5215a6d66b5be7a7c7600d28b006604",
+    "src/core/GameLogger.h": "97300ccaede93be62fb2aa9a5862ccbfe851764bcfa75c47ea32e75588f7faa8",
+    "src/core/DamageEvents.h": "553eb7aea37a9fd7542b4ab8f59232d7284259ab8a9e14a1fdca9b76ec3456ac"
+  },
+  "unapplied_patch": "docs/design/notrade-guarded-adoption-20261223/windows-failure-review/controlled-won-drop.UNAPPLIED.patch",
+  "unapplied_patch_sha256": "5f644bd12011a9b654962f238f7133499a4b4173951b6693e76d2dcf6ffbc41e",
+  "runtime": {
+    "build": false,
+    "test": false,
+    "engine": false
+  },
+  "private_immutable": true,
+  "characterization_recipe": "ORIGINAL-FIXTURE-CHARACTERIZATION.md",
+  "characterization_recipe_sha256": "a79d7d6a8e5bda371f567e0aaa549d6d9ea295440f15e10be61be64b1c2853a2"
+}

@@ -1,0 +1,3 @@
+# Current B454/f518 Windows CI — success
+
+Run51265403890 at exact f5183f749 (sourceb454/test26fb) completed successfully08:10:04UTC. Build, unit CTest target, viewer line-build and viewer reference-safety steps all succeeded. ROOT observed metadata/log queries actually exit0 in sessions86508/35489. Logs preserve expected negative refsafe fixtures (nonexistent local remote/push failure); those are passing failure-path tests, not unsafe user references. No gh-watch receipt is claimed. This verifies current Windows checks, not the pending full1700cost, final policy/profile, interactive viewer sweep or whole-deck convergence.

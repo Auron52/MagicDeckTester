@@ -427,6 +427,9 @@ TEST_CASE("Pirates routing: every deck in decks/ resolves exactly as before, Pir
         // Panglacial Ramp (2026-12-26): PanglacialRampProvider, routed first of all (Mirari's Wake's land-tap bonus with
         // Debt to the Deathless's X drain, a signature no other deck carries).
         {"Panglacial Ramp", "PanglacialRamp"},
+        // Cantrips (2026-12-22): CantripsProvider, routed by its instant/sorcery cast-trigger payoffs (damage to
+        // each opponent, or keyworded tokens); generic cantrips are not signatures. Pinned once its profile landed.
+        {"Cantrips", "Cantrips"},
     };
 
     namespace fs = std::filesystem;

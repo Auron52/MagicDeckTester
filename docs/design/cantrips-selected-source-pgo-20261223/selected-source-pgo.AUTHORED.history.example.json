@@ -1,0 +1,14 @@
+{
+  "reviewed_by": "/root",
+  "source_root": "/ABSOLUTE/ROOT_OWNED_FROZEN_SELECTED_CHECKOUT",
+  "status": "HISTORICAL_OUTPUTS_REVIEWED_AND_PRESERVED",
+  "no_live_writer_to_target_build_tree": false,
+  "reviewed_paths": [
+    "/RESOLVED/ACTUAL/BUILD/VOLUME/pgo-work",
+    "/RESOLVED/ACTUAL/BUILD/VOLUME/PGO"
+  ],
+  "preserved_pins": {
+    "/ABSOLUTE/PRESERVED/HISTORICAL/PROVENANCE_AND_MANIFEST.json": "REPLACE_WITH_VERIFIED_PRESERVED_SHA256"
+  },
+  "review_notes": "ROOT must inspect BOTH existing trees and preserve every historical artifact needed before replacing them. Record exact copy/archive paths, hashes, prior source identity and no live writer. Driver never archives, deletes, cleans, restores or creates a checkout. Empty preserved_pins permitted only if both output trees are absent."
+}

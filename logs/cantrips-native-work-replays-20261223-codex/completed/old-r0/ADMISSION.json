@@ -1,0 +1,57 @@
+{
+  "actual_nproc": 32,
+  "admitted": true,
+  "box_load_evidence": {
+    "active_engine_compilers": [
+      {
+        "argv": [
+          "/workspaces/MagicDeckTester/build/runs/cantrips-baseline-followup-20261222-codex/bin/mtg",
+          "--batch",
+          "/workspaces/MagicDeckTester/build/runs/cantrips-baseline-followup-20261222-codex/logs/discard_analysis/Cantrips/evidence/manifest.json",
+          "--threads",
+          "1",
+          "--game-log-dir",
+          "/workspaces/MagicDeckTester/build/runs/cantrips-baseline-followup-20261222-codex/logs/discard_analysis/Cantrips/evidence/wins"
+        ],
+        "comm": "mtg",
+        "pid": 273802
+      }
+    ],
+    "actual_nproc": 32,
+    "loadavg": "1.33 2.05 9.97 2/1041 428428",
+    "mem_available_gib": 20.071880340576172,
+    "no_big_run": true,
+    "reason": "Only immutable one-worker baseline active; completed fixed1700/strict/native comparisons. PRIMARY1+native2+baseline1 fit four small slots.",
+    "utc": "2026-12-23T11:44:42.722786+00:00",
+    "verified_live_pids": [
+      188084,
+      194307,
+      273799,
+      273800,
+      273802,
+      273821,
+      416430,
+      416451,
+      427581,
+      427582,
+      427601,
+      427608,
+      427525,
+      427526
+    ]
+  },
+  "completion_waiter_evidence": "functions cell3127 actually armed and functions.wait verified LIVE before GO",
+  "owner": "/root",
+  "ownership_timer_evidence": "ROOT25 PID188084/cell1084 and overall2h PID194307/cell1136 verifiedlive beforeGO; goalACTIVE",
+  "runner_sha256": "a97b52dad95cfe49b49209bd371b3c41164018c87daa221f2379e54691d41054",
+  "same_type_backup": "Codex /root/cantrips_continuity_backup_2 verifiedrunning via list_agents beforeGO; timer66next11:48:36",
+  "scope": "Functional/raw controls or two-worker determinism only; no performance/adoption certificate",
+  "separate_two_hour_timer_evidence": {
+    "next_utc": "2026-12-23T13:40:34.124049+00:00",
+    "pid": 427526,
+    "tool_session_id": 27020
+  },
+  "stage_sha256": "88fbf2f7d17667e023e295f1f7215191aa6298b5b95329f80585f4ae436c8d72",
+  "utc": "2026-12-23T11:44:42.722786+00:00",
+  "workers": 2
+}

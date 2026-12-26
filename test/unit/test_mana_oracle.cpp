@@ -1676,6 +1676,247 @@ TEST_CASE("mana oracle: the goal fold skips frontiers that ate a body the engine
     for (const std::string& c : got) { CHECK_MESSAGE(c.rfind("DOMINATED", 0) == 0, "unexpected flag ", c); }
 }
 
+TEST_CASE("pay refine: no-trade must retain a painless face even when every tap is needed")
+{
+    EnsureOracleCards();
+    GameState pre = Board({ "Brushland", "Wild Growth" });
+    pre.deck_has_mana_untapper = true;
+    pre.deck_has_land_aura = true;
+    pre.players[0].life = 20;
+    pre.battlefield[1].aura_attached_to = pre.battlefield[0].card.m_number;
+    // A legal but painful payment: Brushland's {G} plus Wild Growth's {G}
+    // pays {1}{G}. Its painless {C} face pays the same bill and saves one life.
+    // Both faces net two units, so ceiling == made does NOT imply no improvement.
+    const ManaCost bill = Cost(1, 0, 0, 0, 0, 1);
+    GameState post = pre;
+    TurnSolver::PreTap tap;
+    tap.name = "Brushland"; tap.num = 1; tap.color = static_cast<int>(Color::Green);
+    REQUIRE(ApplyEnginePreTap(post, tap).empty());
+    REQUIRE(PayCostFromFloat(post, bill));
+    REQUIRE(post.players[0].life == 19);
+    REQUIRE(post.floating_mana.Total() == 0);
+    manaoracle::ClearRefineMemoPerGame();
+    manaoracle::PayOption option;
+    REQUIRE(manaoracle::RefinePayment(pre, post, bill, false, false, option));
+    CHECK(Taps(option) == std::vector<std::string>{ "Brushland:C" });
+    GameState improved = pre;
+    REQUIRE(manaoracle::PerformPayTaps(improved, option));
+    REQUIRE(PayCostFromFloat(improved, bill));
+    CHECK(improved.players[0].life == 20);
+    CHECK(improved.floating_mana.Total() == 0);
+}
+
+TEST_CASE("pay refine: life-guard measurement is isolated in the pooled payment memo")
+{
+    EnsureOracleCards();
+    struct RestoreArm
+    {
+        heurarm::Arm saved = heurarm::t_arm;
+        ~RestoreArm() { heurarm::t_arm = saved; manaoracle::ClearRefineMemoPerGame(); }
+    } restore;
+    heurarm::t_arm[heurarm::PAY_REFINE_MEMO] = 1;
+    GameState pre = Board({ "Brushland", "Wild Growth" });
+    pre.deck_has_mana_untapper = true;
+    pre.deck_has_land_aura = true;
+    pre.players[0].life = 20;
+    pre.battlefield[1].aura_attached_to = 1;
+    const ManaCost bill = Cost(1, 0, 0, 0, 0, 1);
+    GameState post = pre;
+    TurnSolver::PreTap tap;
+    tap.name = "Brushland"; tap.num = 1; tap.color = static_cast<int>(Color::Green);
+    REQUIRE(ApplyEnginePreTap(post, tap).empty());
+    REQUIRE(PayCostFromFloat(post, bill));
+    REQUIRE(post.players[0].life == 19);
+    struct Mode { int bound, life_guard, diagnostic; bool refines; };
+    const std::array<Mode,6> modes{{ {1,1,0,true}, {1,0,0,false}, {1,1,0,true},
+                                   {0,0,0,true}, {0,0,1,true}, {1,1,0,true} }};
+    manaoracle::ClearRefineMemoPerGame();
+    for (const Mode& mode : modes)
+    {
+        CAPTURE(mode.bound); CAPTURE(mode.life_guard); CAPTURE(mode.diagnostic);
+        heurarm::t_arm[heurarm::PAY_REFINE_NOTRADE_BOUND] = static_cast<std::int8_t>(mode.bound);
+        heurarm::t_arm[heurarm::PAY_REFINE_NOTRADE_LIFE_GUARD] = static_cast<std::int8_t>(mode.life_guard);
+        heurarm::t_arm[heurarm::PAY_REFINE_NOTRADE_BOUND_DIAG] = static_cast<std::int8_t>(mode.diagnostic);
+        manaoracle::PayOption option;
+        const bool found = manaoracle::RefinePayment(pre, post, bill, false, false, option);
+        REQUIRE(found == mode.refines); // No memo clear between policy changes.
+        if (found)
+        {
+            CHECK(Taps(option) == std::vector<std::string>{ "Brushland:C" });
+            GameState improved = pre;
+            REQUIRE(manaoracle::PerformPayTaps(improved, option));
+            REQUIRE(PayCostFromFloat(improved, bill));
+            CHECK(improved.players[0].life == 20);
+        }
+    }
+}
+
+TEST_CASE("pay refine: no-trade must retain an energy-free face even when every tap is needed")
+{
+    EnsureOracleCards();
+    GameState pre = Board({ "Aether Hub", "Wild Growth" });
+    pre.deck_has_mana_untapper = true;
+    pre.deck_has_land_aura = true;
+    pre.players[0].energy_counters = 1;
+    pre.battlefield[1].aura_attached_to = 1;
+    const ManaCost bill = Cost(1, 0, 0, 0, 0, 1);
+    GameState post = pre;
+    TurnSolver::PreTap tap;
+    tap.name = "Aether Hub"; tap.num = 1; tap.color = static_cast<int>(Color::Green);
+    REQUIRE(ApplyEnginePreTap(post, tap).empty());
+    REQUIRE(PayCostFromFloat(post, bill));
+    REQUIRE(post.players[0].energy_counters == 0);
+    manaoracle::ClearRefineMemoPerGame();
+    manaoracle::PayOption option;
+    REQUIRE(manaoracle::RefinePayment(pre, post, bill, false, false, option));
+    CHECK(Taps(option) == std::vector<std::string>{ "Aether Hub:C" });
+}
+
+TEST_CASE("pay refine: resource guard preserves energy for the next blue payment")
+{
+    EnsureOracleCards();
+    struct RestoreArm
+    {
+        heurarm::Arm saved = heurarm::t_arm;
+        ~RestoreArm() { heurarm::t_arm = saved; manaoracle::ClearRefineMemoPerGame(); }
+    } restore;
+    heurarm::t_arm[heurarm::PAY_REFINE_NOTRADE_BOUND_DIAG] = 0;
+    for (int life_guard : { 0, 1 })
+    for (int bound : { 0, 1 })
+    {
+        heurarm::t_arm[heurarm::PAY_REFINE_NOTRADE_LIFE_GUARD] = static_cast<std::int8_t>(life_guard);
+        INFO("resource-guarded no-trade bound = ", bound);
+        heurarm::t_arm[heurarm::PAY_REFINE_NOTRADE_BOUND] = static_cast<std::int8_t>(bound);
+        GameState pre = Board({ "Aether Hub", "Wild Growth" });
+        pre.deck_has_mana_untapper = true;
+        pre.deck_has_land_aura = true;
+        pre.players[0].energy_counters = 1;
+        pre.battlefield[1].aura_attached_to = 1;
+        const ManaCost first_bill = Cost(1, 0, 0, 0, 0, 1);
+        GameState paid = pre;
+        TurnSolver::PreTap tap;
+        tap.name = "Aether Hub"; tap.num = 1; tap.color = static_cast<int>(Color::Green);
+        REQUIRE(ApplyEnginePreTap(paid, tap).empty());
+        REQUIRE(PayCostFromFloat(paid, first_bill));
+        REQUIRE(paid.players[0].energy_counters == 0);
+        REQUIRE(paid.floating_mana.Total() == 0);
+        manaoracle::ClearRefineMemoPerGame();
+        manaoracle::PayOption option;
+        const bool refined = manaoracle::RefinePayment(pre, paid, first_bill, false, false, option);
+        REQUIRE(refined);
+        if (refined)
+        {
+            CHECK(Taps(option) == std::vector<std::string>{ "Aether Hub:C" });
+            paid = pre;
+            REQUIRE(manaoracle::PerformPayTaps(paid, option));
+            REQUIRE(PayCostFromFloat(paid, first_bill));
+        }
+        CHECK(paid.players[0].energy_counters == 1);
+        CHECK(paid.floating_mana.Total() == 0);
+        // The next turn untaps the Hub. No new source or energy arrives.
+        // Use the actual shared payer: only the preserved energy can supply {U};
+        // the free face and Wild Growth supply {C}{G}, which cannot pay it.
+        ++paid.turn_number;
+        paid.battlefield[0].tapped = false;
+        CHECK(TapForCostDirect(paid, Cost(0, 0, 1), false));
+    }
+}
+
+TEST_CASE("pay refine: zero-net conversion must stay untapped for the next colored payment")
+{
+    EnsureOracleCards();
+    struct RestoreArm
+    {
+        heurarm::Arm saved = heurarm::t_arm;
+        ~RestoreArm() { heurarm::t_arm = saved; manaoracle::ClearRefineMemoPerGame(); }
+    } restore;
+    for (int life_guard : { 0, 1 })
+    for (int bound : { 0, 1, 2 })
+    {
+        heurarm::t_arm[heurarm::PAY_REFINE_NOTRADE_LIFE_GUARD] = static_cast<std::int8_t>(life_guard);
+        INFO("resource/positive-source-guarded no-trade mode (OFF/ON/DIAG) = ", bound);
+        heurarm::t_arm[heurarm::PAY_REFINE_NOTRADE_BOUND] = static_cast<std::int8_t>(bound == 1);
+        heurarm::t_arm[heurarm::PAY_REFINE_NOTRADE_BOUND_DIAG] = static_cast<std::int8_t>(bound == 2);
+        GameState pre = Board({ "Forest", "Arcum's Astrolabe", "Forest", "Wild Growth" });
+        pre.deck_has_mana_untapper = true;
+        pre.deck_has_land_aura = true;
+        pre.battlefield[3].aura_attached_to = 1;
+        const ManaCost first_bill = Cost(1);
+        GameState paid = pre;
+        TurnSolver::PreTap tap;
+        tap.name = "Forest"; tap.num = 1; tap.color = static_cast<int>(Color::Green);
+        REQUIRE(ApplyEnginePreTap(paid, tap).empty());
+        tap.name = "Arcum's Astrolabe"; tap.num = 2; tap.color = static_cast<int>(Color::Blue);
+        REQUIRE(ApplyEnginePreTap(paid, tap).empty());
+        REQUIRE(PayCostFromFloat(paid, first_bill));
+        REQUIRE(paid.floating_mana.Total() == 1);
+        REQUIRE(paid.floating_mana.green == 1);
+        // Two newly tapped sources and new surplus meet PayRefineAfter's
+        // automatic trigger; this is not outside its current calling domain.
+        REQUIRE(paid.battlefield[0].tapped);
+        REQUIRE(paid.battlefield[1].tapped);
+        REQUIRE(paid.floating_mana.Total() > pre.floating_mana.Total());
+        REQUIRE(paid.players[0].life == pre.players[0].life);
+        REQUIRE(paid.players[0].energy_counters == pre.players[0].energy_counters);
+        manaoracle::ClearRefineMemoPerGame();
+        manaoracle::PayOption option;
+        const bool refined = manaoracle::RefinePayment(pre, paid, first_bill, false, false, option);
+        REQUIRE(refined);
+        if (refined)
+        {
+            CHECK(Taps(option) == std::vector<std::string>{ "Forest:G" });
+            paid = pre;
+            REQUIRE(manaoracle::PerformPayTaps(paid, option));
+            REQUIRE(PayCostFromFloat(paid, first_bill));
+        }
+        CHECK_FALSE(paid.battlefield[1].tapped);
+        // No turn boundary: green float or the other Forest feeds Astrolabe to pay
+        // {U}. The conversion adds zero net mana, but preserving it matters.
+        CHECK(TapForCostDirect(paid, Cost(0, 0, 1), false));
+    }
+}
+
+TEST_CASE("pay refine: a legacy untapper payment can exceed the manual-face table's ceiling")
+{
+    EnsureOracleCards();
+    GameState pre = Board({ "Forest", "Arbor Elf", "Wild Growth" });
+    pre.deck_has_land_aura = true;
+    pre.deck_has_mana_untapper = true;
+    pre.battlefield[2].aura_attached_to = 1;
+    // BuildSources asks the human offer: the literal untap is not a mana face.
+    // ApplyEnginePreTap retains the legacy payer projection for existing decks.
+    const HumanPreTapOffer offer = HumanPreTapOfferFor(pre, pre.battlefield[1]);
+    CHECK(offer.free_faces.empty());
+    CHECK(offer.fed_faces.empty());
+    GameState post = pre;
+    TurnSolver::PreTap tap;
+    tap.name = "Forest"; tap.num = 1; tap.color = static_cast<int>(Color::Green);
+    REQUIRE(ApplyEnginePreTap(post, tap).empty());
+    CHECK(post.floating_mana.Total() == 2);
+    tap.name = "Arbor Elf"; tap.num = 2;
+    REQUIRE(ApplyEnginePreTap(post, tap).empty());
+    REQUIRE(post.floating_mana.Total() == 4);
+    const ManaCost bill = Cost(2);
+    REQUIRE(PayCostFromFloat(post, bill));
+    REQUIRE(post.floating_mana.Total() == 2);
+    const auto options = manaoracle::MinimalPayments(pre, bill, false, nullptr);
+    REQUIRE(!options.empty());
+    // acc8fb996 (shared branch) models a ready land untapper as an oracle source, so Arbor Elf now has a projected
+    // face of its own; the Forest-alone payment must still be offered and realise exactly the bill.
+    bool forest_alone = false;
+    for (const auto& option : options)
+    {
+        GameState trial = pre;
+        REQUIRE(manaoracle::PerformPayTaps(trial, option));
+        if (Taps(option) == std::vector<std::string>{ "Forest:G" })
+        { forest_alone = true; CHECK(trial.floating_mana.Total() == 2); }
+    }
+    CHECK(forest_alone);
+    manaoracle::ClearRefineMemoPerGame();
+    manaoracle::PayOption option;
+    CHECK_FALSE(manaoracle::RefinePayment(pre, post, bill, false, false, option));
+}
+
 // THE REFINE'S RELEASE BOUND (ManaOracle.cpp RefinePaymentImpl; Maze's End F5R). A whole-line {7}{G} over seven Gates --
 // Baldur's Gate's {2},{T}: X of one colour, Talon Gates' {1},{T}: any colour -- that the payer pays with every Gate
 // tapped. The eager enumeration spends most of its 4,096 probes on Talon / Baldur's fed extensions of sets whose release
@@ -2011,27 +2252,91 @@ TEST_CASE("ENUM-GAP: a second Treasure Hunt paid by a land played after the firs
     }
 }
 
-// A drop on a line that has already WON (the opponent has lost) costs nothing (MTG_ORACLE_DROP_WON). Treasure Hunt
-// s30109829 T5 (41 APPLY-DROP-ORDERs): {land + Treasure Hunt + Throes of Chaos}, the breakpoint continuation cast
-// Land's Edge and threw ~30 lands (opponent -48), so Throes' {3}{R} went unpaid. Here the Slivers replicate drop above
-// (APPLY-DROP alone on the menu) on a board whose opponent has already lost: the verdict reads only the engine's end
-// board, which still shows the loss.
+// MTG_ORACLE_DROP_WON classifies an existing payment drop; do not depend on the
+// current payer accidentally dropping a cast. Reuse the historical EDF over-tap
+// from the viewer line-check fixture, with its payment repairs explicitly off.
+// The opponent is already lost, so this is checker coverage, not a legal live-game
+// continuation or a quality measurement of any payment heuristic.
 TEST_CASE("mana oracle: a drop on a line that has already won is DROP-COVERED")
 {
     EnsureOracleCards();
-    GameState s = Board({ "Secluded Courtyard", "Sliver Hive", "Mutavault", "Cavern of Souls", "Hatchery Sliver" });
+    struct RestoreArm
+    {
+        heurarm::Arm saved = heurarm::t_arm;
+        ~RestoreArm() { heurarm::t_arm = saved; manaoracle::ClearRefineMemoPerGame(); }
+    } restore;
+    heurarm::t_arm[heurarm::PAY_SHRINK] = 0;
+    heurarm::t_arm[heurarm::PREPAY_COLOURS] = 0;
+    heurarm::t_arm[heurarm::PAY_REFINE] = 0;
+    heurarm::t_arm[heurarm::LINE_KEEP_CRIT] = 0;
+    // The line payer (MTG_LINE_PAYER, default ON) is a payment repair too: it re-pays the over-tap this fixture
+    // needs, so it is pinned off with the others (the native-payer hole, as LiveForce documents).
+    linepay::LiveForce line_payer_off(0);
+    for (int bound : { -1, 0, 1 })
+    {
+        CAPTURE(bound);
+        heurarm::t_arm[heurarm::PAY_REFINE_NOTRADE_BOUND] = static_cast<std::int8_t>(bound);
+        manaoracle::ClearRefineMemoPerGame();
+        GameState s = Edf3000T4();
+        s.players[1].life = 0;
+        TurnSolver::Plan plan;
+        plan.actions = { CastAction(s, "Training Grounds"), CastAction(s, "Eldrazi Displacer") };
+        plan.land_decided = true;
+        // Require the native drop and the alternative complete payment before
+        // testing the diagnostic's winning-line exemption.
+        const manaoracle::LineAudit a = manaoracle::AuditLine(s, /*pre=*/true, plan);
+        INFO("drop premise: ", a.dropped, "; partial: ", a.partial);
+        REQUIRE(a.audited);
+        REQUIRE_FALSE(a.engine_full);
+        REQUIRE(a.dropped == "cast Eldrazi Displacer");
+        REQUIRE(a.payable);
+        REQUIRE(a.other_order.empty());
+        REQUIRE(a.partial.empty());
+        GameState applied = s;
+        TurnSolver::ApplyPlan(applied, plan, /*is_pre_combat=*/true);
+        REQUIRE(applied.players[1].life <= 0);
+        REQUIRE(applied.spells_cast_this_turn == 1);
+        for (int won_cover : { 0, 1 })
+        {
+            OracleEnvPin pin("MTG_ORACLE_DROP_WON", won_cover ? "1" : "0");
+            const std::vector<std::string> v = manaoracle::PlanVerdict(s, /*pre=*/true, plan, { plan });
+            INFO("winning-line cover: ", won_cover, "; verdict: ", Joined(v));
+            const std::vector<std::string> expected{ won_cover ? "DROP-COVERED" : "APPLY-DROP" };
+            CHECK(v == expected);
+        }
+    }
+}
+
+// MTG_ORACLE_DROP_WON also covers a drop when another menu entry wins immediately. Use a live opponent:
+// an already-lost root stops after the first cast and never creates the replicate payment drop this tests.
+// The Sliver line still drops Plated; the alternative life-paid Probe triggers Fiery Inscription for lethal.
+TEST_CASE("mana oracle: a replicate drop beside an immediately winning menu entry is DROP-COVERED")
+{
+    EnsureOracleCards();
+    GameState s = Board({ "Secluded Courtyard", "Sliver Hive", "Mutavault", "Cavern of Souls", "Hatchery Sliver",
+                          "Fiery Inscription" });
     s.players[0].life = 20;
-    s.players[1].life = 0;
-    Hand(s, { "Predatory Sliver", "Plated Sliver" });
+    s.players[1].life = 2;
+    Hand(s, { "Predatory Sliver", "Plated Sliver", "Gitaxian Probe" });
     SetLibrary(s, std::vector<std::string>(20, "Plated Sliver"));
     const TurnSolver::Plan unpinned = PlanOf({ CastAction(s, "Predatory Sliver"), CastAction(s, "Plated Sliver") });
+    Action probe = CastAction(s, "Gitaxian Probe");
+    probe.phyrexian_life = 2;
+    probe.cost = Cost(0);
+    const TurnSolver::Plan win = PlanOf({ probe });
+    GameState won = s;
+    TurnSolver::ApplyPlan(won, win, /*is_pre_combat=*/true);
+    REQUIRE(won.players[1].life == 0);
+    REQUIRE(won.players[0].life == 18);
+    // Without a winning alternative the dropped Sliver remains a real lost line.
+    CHECK(Has(manaoracle::PlanVerdict(s, /*pre=*/true, unpinned, { unpinned }), "APPLY-DROP"));
     {
         OracleEnvPin off("MTG_ORACLE_DROP_WON", "0");
-        const std::vector<std::string> v = manaoracle::PlanVerdict(s, /*pre=*/true, unpinned, { unpinned });
+        const std::vector<std::string> v = manaoracle::PlanVerdict(s, /*pre=*/true, unpinned, { unpinned, win });
         INFO("off: ", Joined(v));
         CHECK(Has(v, "APPLY-DROP"));
     }
-    const std::vector<std::string> v = manaoracle::PlanVerdict(s, /*pre=*/true, unpinned, { unpinned });
+    const std::vector<std::string> v = manaoracle::PlanVerdict(s, /*pre=*/true, unpinned, { unpinned, win });
     INFO("on: ", Joined(v));
     CHECK_FALSE(Has(v, "APPLY-DROP"));
     CHECK(Has(v, "DROP-COVERED"));
