@@ -919,8 +919,10 @@ Gaps found and fixed (all behind `MTG_DUEL_NC_REVEALFIX`, DEFAULT ON, per job: `
   `m_public_known`. Now (`NcTopSeenByOther`, HandEntry.h) a card drawn from a top the other side saw (marked and known, or
   shown by a `library_top_revealed` permanent) stays known in hand. **This is the set6 Stompy__EE__00 case** (seq 23
   Worldly Tutor puts Craterhoof Behemoth on top, drawn at seq 35; at seq 44 EE's forecast of Stompy ignored it): EE's
-  sampled worlds did NOT hold the Craterhoof, because its mark was lost at the draw (cause (a), a tracking bug; unit test
-  "reveal fix: a top card the other side saw stays known when drawn").
+  sampled worlds held the Craterhoof only when a uniform draw of Stompy's hidden pool happened to put it in hand
+  (about hu / |pool| per sample), because its mark was lost at the draw: cause (a), a tracking bug (unit test "reveal fix:
+  a top card the other side saw stays known when drawn"). Not settled here: whether EE's development forecast of Stompy
+  would then have cast it within its horizon (Craterhoof costs {5}{G}{G}{G}; seq 44 is Stompy's turn 4).
 * **G2, the same loss on the dig route** (a Harbinger's top then Risen Reef's look-top to hand, `ResolveOneLookTop`).
 * **G3, Silvergill Adept's reveal-from-hand cost marked nothing** (`CanRevealAdditionalCost` only checked that a Merfolk
   existed). `MarkRevealedForCost` marks one Merfolk in hand public (an already-public one if any, else the first in hand
