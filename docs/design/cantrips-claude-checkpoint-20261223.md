@@ -795,3 +795,12 @@ PW agent a37a6b8 ended at ~253K after batch G 3d0ac8af4 (extra-Oath order); its 
   d3 16,297 vs 18,869; 2HG 27,263 vs hinata2hg 28,790. UNITS (new gate's currency): Cantrips real ~540K/game (RAS on,
   7262001 A/B) vs Hinata 144,447 = ~3.7x -- units bill Cantrips ~7x more per ms (Hinata's leaf/hybrid tree work is
   uncharged). USER Q raised: admit on wall despite units? Next: new suite_gate --cost on land2 (RAS default OFF).
+
+## 2026-12-26 22:40 UTC: NEW gate verdict (land2, RAS default OFF)
+- suite_gate --cost (v4, play settings, real = minus bottom_work/bottom_msec): units 721,012 / 144,447 = 4.992x FAIL;
+  ms 32,757.8 / 48,329.7 = 0.678x; d3 b10 units 3.63x, ms 1.03x; wall/unit cantrips 45.4 us vs hinata 334.6 us (7.36x).
+  Proceeding on the USER's exception (12-25 "being that close to the bar is okay"; 12-26 "I thought I also overrode it").
+  USER Q open: does the exception stand on the units reading? suite_cost.json committed 96ec8d541 on land2.
+- Hinata moves under the landing (d5 s2002 20+ games, mostly faster; 2HG 7). Gate-tier audit killed (own).
+- Chain (bg byhwal1o1, scratch/cantrips-land2/reg/chain.sh): FULL regression tier on land2 (REG_DONE, reg.out) under
+  claude-box.lock, then Planeswalkers Stage 4 (stage4.done). PW agent a37a6b8 retired; handoff logs/planeswalkers/handoff-2.md.
