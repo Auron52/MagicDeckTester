@@ -97,3 +97,10 @@ Pre-fix binary, mode 2, Fluctuator backstop s30001, 20 games/row, abandon 2M uni
 **Reading for item A:** the backstop row must be compared fix vs `off` (post_meas.sh does this). "off" already
 abandons 3 games, so the bar is "the fix adds no abandoned game and no large unit rise". The explosion repros for
 studying the transposition fallback are seeds 30018 / 30005 (base) and 30004 / 30008 / 30009 (_ALL).
+
+## Addendum 16:30 UTC (itemA/tt/meas, partial)
+* off2 (CHAIN=0) FINISHED: every digest equal to itemA/meas/off (bs_d5 336261e8, bs_d3 7878ce7b, d0 5.0060 f0222f5e,
+  smoke d3/d5/2HG). The transposition is inert with the chain rule off.
+* tt (CHAIN+TT), bs_d5 in progress (about gi 17): 4 abandoned so far (gi 3, 4, 7, 16). CHAIN without TT abandoned
+  7 of its first 11 (gi 0, 3, 4, 7, 8, 9, 10); off abandons 1 of 20 (gi 17). So TT roughly halves the d5 abandons but
+  does not clear them. bs_d3 has not started. Marker `itemA/tt/meas/ALL.DONE`.
