@@ -1192,6 +1192,7 @@ enum Slot : int
     DUEL_DEATH_RANK,          // MTG_DUEL_DEATH_RANK  duel Claude-play sweep flags 15 / 17 (a VALUATION, USER-owned): a duel side's rollout that dies on the projected opponent's notional turn publishes leafeval::kOppDeathBase - <death turn> instead of kInvalid, so among no-win root candidates a line alive at the horizon ranks above one that dies, and a later death above an earlier one (TurnSolver SimulateToEnd). DEFAULT OFF (the USER's call)
     DUEL_BASICS_VS_PUNISHER,  // MTG_DUEL_BASICS_VS_PUNISHER  THE BASICS RULE (USER 2026-12-26, verbatim: "Yes, against burn we should be using basics whenever possible. (as long as it doesn't mess up our mana)"): against an opponent whose decklist holds a nonbasic punisher (Price of Progress), a duel side's land drop, fetch target and land-search pick prefer a basic that pays as many of the hand's pips (duelprov::LandNeedScore). USER-agreed PROVIDER rule, DEFAULT ON; =0 off (DuelProviders.h)
     DUEL_LAND_NEED,           // MTG_DUEL_LAND_NEED  set6 fix A: a duel side's fetch / land-search picks are ORDERED by pip-level need (duelprov::LandNeedScore) and the ruled prune's lone basic is the one paying the most pips (a second Plains for WW, not a third Forest; Mountains for RR, not Islands). Agent heuristic, DEFAULT ON; =0 -> the colour-level ruled prune and the provider's order (DuelProviders.h)
+    DUEL_WINPROB,             // MTG_DUEL_WINPROB  USER 2026-12-26 ("We should be optimizing for win% not win turn"; ai/NcK.h WIN PROBABILITY, docs/design/duel-winprob.md): a duel side's rollouts publish a survival leaf key (die later > die sooner; survive to the cap above every death) that breaks equal-win-turn ties ahead of plan.value, and the no-win plateau fallback is scored on every NC-K joint sample (mean estimated win probability, win turn only as a tie-break). Default OFF (a valuation, USER adopts); per-job so one pooled batch runs both arms
     COUNT
 };
 
@@ -2328,6 +2329,7 @@ inline const char* Name(int slot)
         "MTG_DUEL_DEATH_RANK",
         "MTG_DUEL_BASICS_VS_PUNISHER",
         "MTG_DUEL_LAND_NEED",
+        "MTG_DUEL_WINPROB",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

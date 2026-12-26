@@ -4149,6 +4149,11 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
         std::fprintf(stderr, "[fc-trace] seed=%llu sample=%d start race=%d hook_before=%d hook_now=%d y_life=%d x_life=%d\n",
                      static_cast<unsigned long long>(seed), sample, ycfg.race ? 1 : 0, saved_opp_combat != nullptr ? 1 : 0,
                      duelhook::t_opp_combat != nullptr ? 1 : 0, st.players[0].life, st.players[1].life);
+        // The determinised hand (sample k's model of Y's hidden hand; '*' = a card the other side knows, m_public_known).
+        std::string yh;
+        for (const Card& c : st.players[0].hand) { yh += c.m_name.str() + (c.m_public_known ? "*" : "") + "; "; }
+        std::fprintf(stderr, "[fc-trace] seed=%llu sample=%d y_hand=[%s] y_lib=%zu\n", static_cast<unsigned long long>(seed),
+                     sample, yh.c_str(), st.players[0].library.size());
     }
     Capture cap;
     ctrlblock::SetDuelBlockHook(&st, &CaptureHook, &cap);
@@ -4192,6 +4197,16 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
                          std::chrono::duration<double>(std::chrono::steady_clock::now() - fc_t0).count(),
                          gamework::Used(), st.players[0].life, st.players[1].life, t_lookahead.hook_calls - hook0,
                          t_lookahead.calls - atk0, t_lookahead.kills - kill0, xa.c_str());
+            std::string ya, yh;
+            for (const Permanent& p : st.battlefield)
+            {
+                if (p.controller_index != 0 || p.card.IsLand()) { continue; }
+                ya += p.card.m_name.str() + ((p.card.IsCreature() || p.is_animated)
+                      ? " " + std::to_string(CombatPowerOf(p, st)) : std::string()) + "; ";
+            }
+            for (const Card& c : st.players[0].hand) { yh += c.m_name.str() + "; "; }
+            std::fprintf(stderr, "[fc-trace] seed=%llu sample=%d turn %d y_dmg=%d y_board=[%s] y_hand=[%s]\n",
+                         static_cast<unsigned long long>(seed), sample, k, life0 - st.players[1].life, ya.c_str(), yh.c_str());
         }
         cap.ft = nullptr;
         RecMark(rec, st, st.players[1].life);   // W3-HOLD H1: the end of the turn closes its last interval

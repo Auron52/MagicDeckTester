@@ -258,6 +258,11 @@ struct Job
         bool             a_nc = true, b_nc = true;               // "nc" / "a_" / "b_": "on" | "off" (default MTG_DUEL_NC, on)
         bool             a_develop = true, b_develop = true;   // "develop" / "a_" / "b_": "on" | "off" (default on)
         int              develop_turns = 3;                      // "develop_turns"
+        // "a_develop_turns" / "b_develop_turns" (-1 = develop_turns): one side's OWN forecast length (the turns of the
+        // OTHER side it models), so a symmetric-depth arm can give each side a forecast as long as its own search depth
+        // (USER 2026-12-22: "5-6 turns ahead for ourselves is pretty reasonable, but forecasting the opponent 3 turns is
+        // almost certainly an issue"; docs/design/duel-horizon-and-win-probability.md section 0).
+        int              a_develop_turns = -1, b_develop_turns = -1;
         int              fov_window_turns = duel::kFovTurnsDefault;   // "fov_window_turns" (the FoV window forecast)
         bool             fov_close_opp = false;                  // "fov_window_close": "ee" (default) | "opp"
         int              fov_window_k = duel::kDefaultNcK;       // "fov_window_k" (determinisations per candidate)
@@ -1433,6 +1438,13 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         ds.develop_turns = dj.value("develop_turns", 3);
         if (ds.develop_turns < 1 || ds.develop_turns > 10)
         { throw std::runtime_error("manifest job \"" + j.name + "\": duel develop_turns must be 1..10"); }
+        ds.a_develop_turns = dj.value("a_develop_turns", -1);
+        ds.b_develop_turns = dj.value("b_develop_turns", -1);
+        for (const int dt : { ds.a_develop_turns, ds.b_develop_turns })
+        {
+            if (dt != -1 && (dt < 1 || dt > 10))
+            { throw std::runtime_error("manifest job \"" + j.name + "\": duel a_/b_develop_turns must be 1..10"); }
+        }
         ds.fov_window_turns = dj.value("fov_window_turns", duel::kFovTurnsDefault);
         if (ds.fov_window_turns < 1 || ds.fov_window_turns > 10)
         { throw std::runtime_error("manifest job \"" + j.name + "\": duel fov_window_turns must be 1..10"); }
@@ -3189,7 +3201,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                         dc.a.nc = ds.a_nc;
                         dc.a.nc_known = ds.a_nc_known;
                         dc.a.develop = ds.a_develop;
-                        dc.a.develop_turns = ds.develop_turns;
+                        dc.a.develop_turns = ds.a_develop_turns > 0 ? ds.a_develop_turns : ds.develop_turns;
                         dc.a.fov_turns = ds.fov_window_turns;
                         dc.a.fov_close_opp = ds.fov_close_opp;
                         dc.a.fov_k = ds.a_fov_k;
@@ -3238,7 +3250,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                         dc.b.nc = ds.b_nc;
                         dc.b.nc_known = ds.b_nc_known;
                         dc.b.develop = ds.b_develop;
-                        dc.b.develop_turns = ds.develop_turns;
+                        dc.b.develop_turns = ds.b_develop_turns > 0 ? ds.b_develop_turns : ds.develop_turns;
                         dc.b.fov_turns = ds.fov_window_turns;
                         dc.b.fov_close_opp = ds.fov_close_opp;
                         dc.b.fov_k = ds.b_fov_k;
