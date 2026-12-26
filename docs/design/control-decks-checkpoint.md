@@ -1068,3 +1068,18 @@ their agents ask. Relaunch: `nohup setsid bash build/scratch/bigq/bigq.sh`.
   attributes each move to commits with verdicts -> doc logs/control-decks/smoke-attribution-ctlint.md.
 - Integrator #9 DONE: wip/ctl-int9 5ee326efe (rebased on 60b6551bb). land1226b/chain.sh: burst int9c (+test) then its smoke
   via prio_run (job land1226b/12-smoke_int9.job). DONE land1226b/chain.DONE.
+
+### 20:40 UTC 12-26 — USER: review program games first (no play-vs yet); set6 served
+- USER: "I would like to start by looking at games played by the program before I spend any on playing against the
+  program" (rough at the start, immediate feedback; cannot see the opponent's hand when playing). The duel REPLAY
+  viewer (/duel-replay) needs the play server (it saves per-step feedback under references/duel/review/replay_feedback).
+- set6 = the 40 landing-probe duels (every ordered pair of EE/Stompy/Merfolk/Cyclone/MBurn x2; binary i7cyc3 =
+  ctl-integrated f2e19ae78, E7 mode 2): build/scratch/duel/replays/set6_small_ctlint/ (copied traces, index --order -1,
+  duel_replay_check 40/40). Viewer started from the PRIMARY checkout 20:3x UTC (node pid 1915313, port 8080,
+  MDT_REFERENCE_BACKUP_DIR set, log build/scratch/viewer_20261226.log). Restart after the landing (check refs first).
+- USER (verbatim): "we should be taking mulligans into account. i.e. Your opponent wouldn't keep a terrible hand and
+  hence you shouldn't expect to see one if they don't mulligan way down in cards. That actually limits what hand they
+  could have started with, though the library and cards drawn are generally variance. In addition we should definitely
+  be keeping track of revealed cards if we aren't already." -> agent "nckeep" (wip/duel-nckeep from ctl-int9): reveal
+  audit + Silvergill gap, keep-conditioned opponent-hand sampler (duel-nc.md 7.9, MTG_DUEL_NC_KEEPCOND, default OFF
+  until A/B 4x-nckeep_ab), optional 7.6 missed-land factor. Revealed cards ARE tracked already (nc_known, 7.5).
