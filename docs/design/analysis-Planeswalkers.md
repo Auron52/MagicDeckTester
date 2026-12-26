@@ -14,8 +14,8 @@ the game (`analyze_deck.py --coverage-only`: `sideboard.reachable = false`). Not
 | stage | status |
 |---|---|
 | 1 coverage | done: 21 missing (below); sideboard unreachable |
-| 2/3 implement + review | done (batches A, B1, B2, C1, C2, D); coverage 34/34 full, nothing missing |
-| 4 baseline profile | QUEUED (2026-12-25 ~01:45 UTC) on build/claude-box.lock behind the Cantrips prune A/B; see Running jobs |
+| 2/3 implement + review | done (batches A, B1, B2, C1, C2, D); batch E (2026-12-26): USER rulings 12-17, list correction Dragon-God -> Nicol Bolas, Planeswalker (re-reviewed) |
+| 4 baseline profile | parent schedules it on the batch E head (the LIST changed in batch E -- any profile from before it is for the Dragon-God list and stale); see Running jobs |
 | 4a provider | `PlaneswalkersProvider` (batch A, below); routed FIRST |
 | 4-bis / 5j suite | parent session plans the cost gate |
 | 5 verify | pending |
@@ -92,10 +92,13 @@ not enumerated autonomously (Oko -5 precedent); needs USER sign-off.
 | | 0 draw three, put two back in any order | impl (Brainstorm `put_back_from_hand` machinery) |
 | | -1 return target creature to owner's hand | impl (batch C1): ENUMERATED at every opponent creature under the free-turn lens; own human-only (PROVISIONAL) |
 | | -12 exile target player's library; they shuffle hand into library | impl (target-player axis) |
-| Liliana of the Veil L3 | +1 each player discards a card | impl (our discard = existing discard decision; opponent discards its choice) |
+| Liliana of the Veil L3 | +1 each player discards a card | impl (our discard = existing discard decision; opponent discards its choice -- the cleanup rule, USER-approved 2026-12-26, ruling 12) |
 | | -2 target player sacrifices a creature | impl (batch C1, target-player axis; the opponent picks its lowest toughness; provider prunes self) |
-| | -6 piles | impl (batch C1): split variants deduplicated by outcome; the opponent keeps the pile with more lands, then more nonlands (AGENT DEFAULT, USER question); self = sacrifice nothing |
-| Nicol Bolas, Dragon-God L4 | static: has all loyalty abilities of all other planeswalkers on the battlefield | impl (THE deck's engine: borrowed abilities enumerated on Bolas; still one activation per turn per walker; self-references resolve on Bolas) |
+| | -6 piles | impl (batch C1; batch E): split variants deduplicated by outcome; the opponent keeps a MIXED pile (a land AND a creature), else more lands, then more nonlands (USER ruling 13); self target NOT OFFERED, human play included (USER ruling 14) |
+| Nicol Bolas, Planeswalker L5 (batch E: replaces Dragon-God in the list, USER ruling 17) | +3 destroy target noncreature permanent | impl: ENUMERATED at opponent noncreature permanent classes (lock trait IN); own targets human-only (PROVISIONAL); stale pin fizzles |
+| | -2 gain control of target creature | impl: ENUMERATED at every opponent creature class, no value gate (lock trait OUT: creatures only) |
+| | -9 7 damage; that player discards seven, then sacrifices seven permanents | impl: opponent only (own player / walkers not offered, PROVISIONAL); discards by the cleanup rule; keeps a mix (land + creature) then lands (ruling 13's rule); DS cast + -9 variant; lock trait IN + hand list |
+| Nicol Bolas, Dragon-God L4 (NOT in the list since batch E; kept as a card for a later screen) | static: has all loyalty abilities of all other planeswalkers on the battlefield | impl (THE deck's engine: borrowed abilities enumerated on Bolas; still one activation per turn per walker; self-references resolve on Bolas) |
 | | +1 draw a card; each opponent exiles a card from hand or a permanent | impl |
 | | -3 destroy target creature or planeswalker | not-enum (PROVISIONAL) |
 | | -8 each opponent without a legendary creature or planeswalker loses the game | impl -> won_by_effect (the DS line: Bolas enters at 8 and -8s the turn he lands) |
@@ -262,7 +265,7 @@ Register the new key in CardDatabase.cpp (~841, ~1982), LandAbilityClasses.h (Ma
 * Karn -3, Kaya -1, Jace -1 at OUR OWN permanents: human play only.
 * Liliana -6 targeting us in human play resolves as "sacrifice nothing" (the human cannot make a worse split); -6 reads opponent head 1 only in 2HG.
 
-### USER questions (batch C1; the default taken in brackets)
+### USER questions (batch C1; the default taken in brackets) -- ALL ANSWERED 2026-12-26 (renumbered 12-16; see Batch E)
 
 * Q1. Effect-forced opponent discard / hand exile (Karn +4, Liliana +1): which card does the opponent give up? [the USER 2a cleanup rule: the more common kind over hand+field, a tie sheds a land; oldest-first when free turns are off]
 * Q2. Liliana -6: which pile does the opponent keep? [more lands, then more nonland permanents, then pile A -- the lock-relevant pile]
@@ -361,7 +364,7 @@ Register the new key in CardDatabase.cpp (~841, ~1982), LandAbilityClasses.h (Ma
 
 * -3 against OUR OWN creatures / planeswalkers: human play only (the own-side rule of batches C1 / C2).
 
-### USER questions (batch D; the default taken in brackets)
+### USER questions (batch D; the default taken in brackets) -- MOOT 2026-12-26 (ruling 17: Dragon-God is not in the list; see Batch E)
 
 * +1's opponent choice: what does the passive opponent exile? [Free-turn rule armed: the kind the cleanup would shed, hand card first, then a permanent of that kind, creature tokens last. Otherwise: its oldest hand card, else its oldest permanent.]
 
@@ -457,6 +460,123 @@ this turn" (e.g. no Ral at >= 7 reachable loyalty, no lock piece castable) in sr
 the other NextTurnMayShareRound-gated turn-edge prunes arm. Engine change, full rebuild, needs its own A/B as a play
 change.
 
+## Batch E -- USER rulings 12-17 + the list correction (2026-12-26)
+
+### USER rulings 2026-12-26 (verbatim; the ledger's Q1-Q5 + the Bolas +1 question, renumbered 12-17)
+
+* 12 (Karn +4 / Liliana +1 opponent discard choice = the cleanup rule, by kind, tie sheds a land): USER: "12. That makes sense."
+* 13 (Liliana -6: which pile does the opponent keep? default: more lands, then more nonland permanents): USER: "13. They should aim to keep a mix if possible. If not, they should keep more lands as you said. (to avoid a lock)"
+* 14 (Liliana -6 aimed at us in human play resolves as "sacrifice nothing"): USER: "14. That seems a bit silly, but if you did that in human play you should let the human choose. I won't be bothered much if you leave this out, though."
+* 15 (Chandra Nalaar -X, Sorin -X, Vraska -3 vs opponent permanents: enumerate opponent-side now the deck can lock?): USER: "15. How does the deck lock? Bolas and other effects to destroy lands? Removing their hand? I would normally prune those because they are insignificant compared to using the ultimate, but I guess we can detect if we are getting close and use them on that turn."
+* 16 (Jace +2 at the opponent pruned unless the free-turn rule is armed): USER: "16. Yeah, it seems better to prune, though I agree that keeping them locked out is worth trying if they are locked or getting locked this turn."
+* 17 (Nicol Bolas, Dragon-God +1: what does the passive opponent exile?): USER: "17. I just looked at the physical list and apparently it should be Nicol Bolas, Planeswalker in the list right now. I think I was considering Dragon-God, but we can look at that later in a screen." and "(the rest of the planeswalker deck is the same)"
+
+### What changed, per ruling
+
+| ruling | change |
+|---|---|
+| 17 list | `decks/Planeswalkers/Planeswalkers.cod`: `Nicol Bolas, Dragon-God` -> `Nicol Bolas, Planeswalker` (1). Nothing else. Dragon-God stays implemented in cards.json (a later screen); its free-turn audit rows stay (they audit EFFECTS). **The Dragon-God +1 question is MOOT for this list.** |
+| 17 re-review | **Nicol Bolas, Planeswalker re-reviewed for today's engine** (his entry dated from 2026-08-16, before the real opponent hand and free turns). +3 `destroy_target_noncreature_permanent`: was AUTO-RESOLVED (first opponent noncreature, else an own token / land); now SEARCHED at every opponent noncreature permanent identity class (C1LoyaltyOptions; on board and as a cast variant), own targets human play only (PROVISIONAL, Karn -3 precedent), a stale pin fizzles (CR 608.2b). -2 `gain_control_target_creature`: was ONE action at the best-power opponent creature behind value gates (power > 0, a swing inside the horizon) -- an in-window greedy pick; now every opponent creature identity class, 0-power spawns included (taking a creature is lock-relevant). -9 `damage_target_player_discard_sacrifice` (7): the riders were "inert vs a hand-less opponent (user-approved)" -- a premise false since 2026-11-17; now 7 damage, then the opponent discards seven (each by the cleanup rule), then sacrifices seven, keeping a MIX (one land + one creature) when it keeps two or more and has both, then lands, creatures, others. Opponent only; our own player / walkers NOT OFFERED (PROVISIONAL, the ruling-14 option). DS: enters at 10, the cast + -9 variant is in the cast-variant table. 2HG: head 1 (the -6 convention, disclosed). |
+| 12 | Already the implemented default (`OpponentChoiceHandIndex` = `opponentdeck::CleanupShedIndex`); now **USER-approved**. Bolas -9's discards use it too. |
+| 13 | `SeparatePilesOpponentKeepsA` (SpellEffects.h, ONE rule for resolver + enumerator dedup). **"Mix" = a pile holding at least one LAND and at least one CREATURE.** Why creature, not "nonland permanent": the lock (FreeTurns.h `LockHolds`) is (no land on the battlefield OR no nonland card in HAND) AND no creature; a kept creature alone keeps the lock off however the hand ends, while a noncreature nonland permanent is read by nothing in the lock. (The passive opponent never casts, so its nonland permanents are its creature spawns and both readings agree in practice.) Rule: the mixed pile when exactly one is mixed; else more lands, then more nonland permanents, then pile A. Split encoding unchanged (lA*64+nA); the nonland permanents are ordered creatures first so pile A's creature count is min(nA, C); the outcome dedup keys on kept (lands, nonlands, creatures). Our split stays searched. Bolas -9's sacrifice choice reads the same definition. |
+| 14 | **Left out** (the cheaper correct option): C1LoyaltyOptions emits no self option for -6 in any mode, human play included; the resolver's self branch is a guarded no-op that only a hand-typed line could reach. No "sacrifice nothing" choice is offered. |
+| 15 / 16 | **The lock-close gate** (`PlaneswalkersProvider`, MTG_PW_LOCK_CLOSE_GATE, DEFAULT ON): Chandra -X, Sorin -X and Vraska -3 at an OPPONENT permanent (own or borrowed, on board or cast-carried; `CollectedActionAllowed`) and Jace +2 at the opponent (`OffersLoyaltyTargetPlayer`) are offered only when `freeturn::LockReachableThisTurn` (src/core/FreeTurns.h) is TRUE. Provider prune only; the engine still enumerates them (unit-tested). |
+
+### The predicate `freeturn::LockReachableThisTurn` (src/core/FreeTurns.h)
+
+FALSE only when no line of the rest of this turn can end the opponent's coming regular turn with the lock holding; TRUE
+whenever that cannot be proven (an UPPER BOUND on what our turn can strip -- the sound direction for the USER's prune).
+FALSE when: (0) the rule cannot credit a lock (not armed, no real opponent, decked, lost); (1) some head stays unlocked --
+it still holds a sure land and a plain nonland after any k of our hand-stripping activations (the reachable-lock
+certificate's argument, counted), or it can be stripped neither of every battlefield land nor of every nonland hand card;
+(2) the creature-removal capacity is below the opposing creatures. Capacities are summed over every activation still
+available this turn: our unactivated walkers on the battlefield, plus walkers cast this turn from HAND OR LIBRARY (library
+counted as fully reachable), at most n_cast of them within the mana bound M = untapped mana + floating + 2 (land drop) + 2
+per Ral +1, each at the largest Doubling Season entry loyalty that mana allows; Oath of Liliana's edict per copy in any zone
+(re-buy). Over-counts on purpose: one activation is counted in all three capacities; the opponent's draw, land drop and a
+spawn due are ignored. FAIL-CLOSED (TRUE) on: an unclassified loyalty effect, an ability-borrowing walker, a nonland
+non-walker card other than Doubling Season / Oath of Nissa / Oath of Liliana / a haste-free mana creature, a lock-trait strip
+param, a queued extra turn, or an extra-turn ability that could act this turn (Ral -7). Not memoised (card numbers are
+deck-local; a cross-game fingerprint would not be safe). **Not wired into `FreeTurnMayFollow`** (the 5f kill-only lead): that
+is a play change for the engine's turn-edge prunes and needs its own A/B -- left as the next cost item.
+
+DISCLOSED (USER-ruled lossy prune): on a not-close turn the gate also drops these abilities' value for a lock on a LATER
+turn, and Sorin -X's life (the N of his own -9 -- batch C2 / 5f kept every Sorin X for exactly that trade).
+
+### How does the deck lock? (the USER's question in ruling 15, answered from the code)
+
+The lock (FreeTurns.h `LockHolds`, checked at the END of each opponent turn): every opponent head has (NO LAND on the
+battlefield OR NO NONLAND CARD in hand) AND the opposing side has NO CREATURE (a spawn due next turn counts only while the
+opponent controls a land). The pieces in this list (with Nicol Bolas, Planeswalker):
+
+* Strip the opponent's LANDS: Ajani Vengeant -7 (every land of the target player); Karn Liberated -3 (exile one permanent);
+  Nicol Bolas +3 (destroy one noncreature permanent) and -9 (it sacrifices seven permanents); Liliana of the Veil -6 removes
+  lands too but under ruling 13 the opponent always keeps a pile with a land, so -6 never takes the last land.
+* Strip its NONLAND HAND: Bolas -9 (discards seven = its whole hand on our turn); Jace -12 (its hand is shuffled into its
+  library after the library is exiled); Karn +4 and Liliana +1 (one card each -- but the opponent picks by the cleanup rule,
+  shedding the MORE COMMON kind over hand + battlefield, so with lands in play it sheds hand LANDS first: these feed the land
+  route more than the hand route).
+* Remove its CREATURES (the spawns): Chandra -X / -8, Sorin -X, Vraska -3, Jace -1, Kaya -1, Karn -3, Liliana -2 / -6, Teferi
+  -3, Elspeth -3 (power >= 4 only), Bolas -2 (steal) / -9, Oath of Liliana's ETB edict. With the land route the spawn land
+  requirement also stops NEW spawns.
+
+Realistic lines: (1) **Bolas -9** -- Bolas cast under Doubling Season (enters at 10: Season 5 mana then Bolas 8) or two
+turns of +3 (5 -> 8 -> 11). The opponent is left with no hand and at most a few permanents; at its next end step it either
+drew a land and played it (no nonland in hand) or drew a nonland (no land): locked unless a creature survives or a spawn
+lands. Sustained by Bolas +3 / Karn -3 on its new land and Liliana +1 / Karn +4 on its new card each turn. (2) **Ajani -7**
+once the opponent's hand holds no land (it has played them; Karn +4 / Liliana +1 shed hand lands by the kind rule) --
+Ajani at 7: two Seasons (enters at 12), or one Season and a +1. (3) **Jace -12** (two Seasons: enters at 12) -- its library
+becomes its former hand, mostly a deck-out clock (opponent_decked when it empties). The single-card strippers alone almost
+never lock: the opponent holds two lands and two nonlands after the opening hurdles and plays a land every turn.
+
+### Free-turn trait audit (GoldFishRunner.cpp)
+
+* `DeckMayLockOpponent`: IN `destroy_target_noncreature_permanent` (Bolas +3: a single-target land removal, USER 2b),
+  IN `damage_target_player_discard_sacrifice` (Bolas -9); OUT `gain_control_target_creature` (creature only). Comment rows
+  added with reasons; the Dragon-God rows stay (effects, not the list).
+* `DeckLockNeedsLandStrip` (hand-touching list): + Bolas -9 (discards the hand). +3 stays out (battlefield only).
+* `DeckTouchesOpponentZones`: unchanged (Bolas reads no opponent library).
+* **FIVE COLOUR (a suite deck) RUNS BOLAS, PLANESWALKER and is now a LOCK-TRAIT deck.** The old +3 had been destroying the
+  opponent's lands since 2026-11-17 (an audit hole). Consequences for Five Colour: hurdles, the by-kind cleanup and the
+  spawn land requirement arm; `DeckLockNeedsLandStrip` is false (-9), so the turn-edge prunes stand down at every node (the
+  certificate cannot apply) -- expect its smoke/regression GT to move and its search cost to rise. Its +3 / -2 menus also
+  change (searched targets; the -2 now offers 0-power spawns). The per-state certificate extension (no hand-stripping
+  ability reachable THIS turn -- for Five Colour: only a Bolas already at >= 9) is the natural fix; it is the same work as
+  wiring the predicate into `FreeTurnMayFollow`, a play change with its own A/B (NOT done here).
+
+### PROVISIONAL deferrals (batch E)
+
+* Bolas, Planeswalker +3 at OUR OWN permanents: human play only (Karn -3 precedent).
+* Bolas, Planeswalker -9 at our own player / walkers: not offered, human play included (the ruling-14 option, applied by
+  analogy -- discarding / sacrificing our own seven is a pure loss).
+* Bolas -9 and Liliana -6 in 2HG act on the first head only (no head axis).
+
+### Validation (batch E)
+
+All in the small-job lane. **Deviation from the brief:** `--slots 2 --cap-gb 4`, not `--cap-gb 10` -- the lane admits a
+2-slot job only with 2 x cap + 2 GB free, and beside the Cantrips run only ~11-12 GB was available, so a 10 GB (box-lowered
+to 8 GB) request waited indefinitely. A lower per-slot cap is the more conservative setting; every build/run fit under it.
+
+* Release `mtg` + `mtg-test` built (2 jobs), rc 0. No new warnings in the touched files.
+* **Full `mtg-test`: 5489 cases, 5487 pass, 2 fail = the two known pre-existing ones** ("Moltensteel can pay life for a
+  Firebreathing activation in upkeep", "Leaf game over: ..."). Two of my own test defects were found and fixed on the way:
+  the -9 case dereferenced Bolas after state-based actions had removed him at loyalty 0 (a segfault that aborted the run),
+  and the cost-fold fixture's fail-closed trick (a Dragon-God in our library) stopped working because the bound correctly
+  SKIPS a walker it cannot cast with no lands -- the fixture now uses an unclassified nonland (Lightning Bolt), which fails
+  closed at any mana.
+* Scenarios (`mtg --scenario`): `planeswalkers_bolaspw_ds_minus9` (NEW: win T6 needs the cast + -9 at the doubled entry
+  loyalty) PASS; `planeswalkers_bolas_borrows_chandra`, `_bolas_ds_minus8` (Dragon-God, card-level), `_sorin_vampire_knights`,
+  `_vraska_assassins_win` PASS; Five Colour's `fivecolour_domain_widen`, `_haste_dork_mana`, `_script_attack_pin` PASS.
+* `audit_viewer_decisions.py --no-sweep`: identical to batch D (34 defs; the one Oko advisory).
+* Sanity batch, 8 games d3 b20 (seeds 2612260-7, `mtg --batch`, 1 thread): games 0-6 all WON (T6, T6, T7, T6, T6, T6, T5);
+  game 7 was aborted by MY OWN lane RSS cap (`MTG_RSS_CAP_GB=4`, 4.06 GB) -- a lane-safety setting, not an engine failure,
+  but note it beside the Stage 4 OOMs at caps 12/15 (memory is a known Planeswalkers item). Units/game 17K-18.4M (the large
+  ones mulligan/bottoming-heavy). Per-unit speed 8.6K-9.2K units/s on the long games vs batch D's 6.6K-10.1K at the same
+  d3 b20 on the old list: the predicate adds no visible per-unit cost (wall is contended and not otherwise quoted).
+  `--batch` writes no per-game logs, so Bolas plays in natural games are evidenced by the scenario + units, not this batch
+  (one 8-drop copy in 60 cards rarely resolves in 8 games).
+* NOT run here (parent's): Stage 4, smoke/regression. **Five Colour's GT is expected to move** (lock trait + Bolas menus).
+
 ## Running jobs (orchestrator, 2026-12-25 ~01:45 UTC) -- detached, survive the agent
 
 All under /workspaces/MagicDeckTester/build/scratch/claude-planeswalkers/ (D):
@@ -500,3 +620,7 @@ on the shared branch at our base and fixed upstream. Log: build/scratch/claude-p
 Stage 4 profile still queued on build/claude-box.lock (stage4_chain.sh).
 * 2026-12-25 5f cost folds F1-F5 (d36b2bda2, cd6283447 + ledger): menus -9..-34% on multi-walker boards; 10-game A/B
   digest-identical; cost excl. bottoming 2.29M units/game at d5 b20; bottoming 71%; kill-only lead (34% of units).
+* 2026-12-26 Batch E (USER rulings 12-17): list Dragon-God -> Nicol Bolas, Planeswalker; Bolas PW re-review (+3 / -2
+  searched, -9 faithful); Liliana -6 mixed keep, no self target; lock-close predicate + provider gate (MTG_PW_LOCK_CLOSE_GATE,
+  default on); Five Colour now lock-trait (GT expected to move). Commits 1fb6bfe15, a49a691dc, b7046b156 + this ledger.
+  Full mtg-test 5487/5489 (the two known failures).
