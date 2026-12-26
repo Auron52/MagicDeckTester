@@ -72913,6 +72913,39 @@ static void MarkPlayoutPayDraw(const GameState& state, bool is_pre_combat, TurnS
     p.mihail_pay_choice.SetPaySpare(is_pre_combat, reserve);
 }
 
+// THE GREEDY NEVER SPENDS A SELF-ONLY OUTLET ON AN UNSCORED OPPOSING DESTROY OUTSIDE THE DUEL (smoke attribution
+// 2026-12-26, P1b follow-up). P1b (0bc745b7f) made both self-only gates also offer Fulminator Mage's / Curious Farm
+// Animals' activation while it can hit an OPPOSING permanent (SacOutletHitsOpposing) -- right for the SEARCH: against
+// the goldfish opponent's real lands the destroy can still pay through the free-turn lock (Fulminator is in the lock
+// trait, USER 2026-11-22), and only a searched line can see that. This chooser cannot: the activation's eval is 0 (no
+// payload term; nothing charges the body it sacrifices, and the projected attack still counts it), so it ties every
+// plan it rides in and BEATS the do-nothing default (value -1) whenever it is the only candidate left -- a mid-phase
+// re-solve after the casts. Landfall Elementals d0 smoke gi201 T4: Hydra + Reef cast, the re-solve sacrificed the
+// Fulminator to destroy the goldfish's Overgrown Tomb and lost its 3-power attack (opp 9 -> 12; gi183/723/853 a turn
+// slower). The horizon playout is the same chooser, so every searched rollout lost the Fulminator's attacks too
+// (elementals2hg_smoke_d5 gi20: 7x the units). So this policy -- the d0 runner and the playout beyond the horizon, the
+// two permitted greedy sites -- drops such an activation unless its death pays (SelfSacOutletUseful, the pre-P1b
+// admission, untouched); the search keeps the offer. The duel (SearchesOpposingEtbTargets) is unchanged: its opposing
+// board is live and P1b's greedy behaviour there was not part of this attribution. Policy only, never the search window.
+static void DropGreedyUnscoredOpposingSacOutlets(const GameState& state, std::vector<Action>& cands)
+{
+    if (ResolveProvider(state).SearchesOpposingEtbTargets()) { return; }
+    const int me = state.active_player_index;
+    cands.erase(std::remove_if(cands.begin(), cands.end(), [&](const Action& a) {
+        if (a.kind != Action::Kind::SacCreatureOutlet) { return false; }
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.controller_index != me || q.card.m_number != a.sac_source_id) { continue; }
+            const CardDefinition* d = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
+            if (d == nullptr || !d->params.sac_outlet_self_only
+                || (!d->params.sac_outlet_destroy_nonbasic_land
+                    && !d->params.sac_outlet_destroy_artifact_enchantment_optional)) { return false; }
+            return !SelfSacOutletUseful(state, me, a.sac_source_id);
+        }
+        return false;
+    }), cands.end());
+}
+
 TurnSolver::Plan TurnSolver::SolveUncached(const GameState& state, bool is_pre_combat, const GreedyPermit& permit)
 {
     Plan p = SolveCrackFirst(state, is_pre_combat, permit, 0);
@@ -73073,6 +73106,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
     std::vector<Action> cands = CollectActions(state, is_pre_combat);
     g_search_candidate_enum = saved_sce;
     DropUnreachableSurgicalCandidates(state, cands);
+    DropGreedyUnscoredOpposingSacOutlets(state, cands);   // P1b follow-up: see the helper
     // MTG_GREEDY_SELF_HASTE: "cast Flinthoof, keep {R}, haste it" as a candidate (AppendGreedySelfHasteRiders).
     const bool any_haste_rider = AppendGreedySelfHasteRiders(state, is_pre_combat, cands);
     // MTG_PAY_PROBE_MEMO: this enumeration's payability questions about (state, cands) -- see paymemo.

@@ -521,6 +521,23 @@ TEST_CASE("P1b E4: Fulminator Mage's target is searched against the goldfish's n
     CHECK(PbPins(TurnSolver::EnumerateMainPlans(o, true), "Fulminator Mage", Action::Kind::SacCreatureOutlet).empty());
 }
 
+TEST_CASE("P1b follow-up: the greedy (d0 runner / horizon playout) never sacrifices Fulminator for an unscored goldfish land")
+{
+    // Landfall Elementals d0 smoke gi201: with nothing else left to do, the activation's eval 0 beat the do-nothing
+    // default (-1) and the re-solve sacrificed a 3-power attacker for the goldfish's Overgrown Tomb. The SEARCH keeps the
+    // offer (the lockstep test above: a free-turn lock line can pay); the greedy chooser cannot score it.
+    GameState s = PbBoard();
+    PbPut(s, "Fulminator Mage", 7);
+    for (int k = 0; k < 3; ++k) { PbPut(s, "Mountain", 10 + k); }
+    PbPut(s, "Stomping Ground", 100030, 1);
+    PbPut(s, "Blood Crypt", 100031, 1);
+    REQUIRE_FALSE(PbPins(TurnSolver::EnumerateMainPlans(s, true), "Fulminator Mage",
+                         Action::Kind::SacCreatureOutlet).empty());
+    const TurnSolver::Plan g = TurnSolver::Solve(s, /*is_pre_combat=*/true,
+                                                 TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, 0));
+    for (const Action& a : g.actions) { CHECK(a.kind != Action::Kind::SacCreatureOutlet); }
+}
+
 TEST_CASE("P1b E4: Curious Farm Animals and Foundation Breaker search the opposing artifact target outside the duel")
 {
     GameState s = PbBoard();
