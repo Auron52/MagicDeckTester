@@ -855,6 +855,15 @@ blocker play.
   duel-only.
 - **Recommendation:** duel-only for AD, Counterspells and Humility now. Decide RLD and Isochron after a goldfish
   probe shows whether their goldfish games mean anything.
+- **ANSWERED (USER 2026-12-26):** "In Artifact Destruction we target the opponent's other permanents by turning them into
+  artifacts, so we could technically lock them out. Humility can win by attacking with lands. But yes, there is a reason I
+  made these control decks and did not add them to goldfishing. All that said, I have been thinking about whether we want
+  to have goldfishing with some of these decks just to create references so that at least we have an idea of whether the
+  cards are functional. It's unclear whether this is at all worth it prior to just playing 1v1 games, particularly when
+  counterspells are involved, however. I guess I'm leaning toward waiting and you focusing on getting things ready for
+  reviewing actual 1v1 games and then playing 1v1 to create references. I'm not sure if the other buys much except some
+  earlier feedback." -> the control decks stay out of goldfish (duel-only, EE precedent); no goldfish probe; priority =
+  get 1v1 review ready so the USER can play 1v1 references.
 
 **X-3. A standing duel census tier (plan Q1; integration plan §7).**
 - **The problem:** duel-only decks cannot get goldfish ground truth, and the suite gate never sees them.

@@ -919,3 +919,6 @@ EE F2/F4b defaults; full list in control-decks-user-questions.md.
   8f74b1deb mode 3 + X-9 write-up in generic-dig-gate.md). X-9 options to the USER: (a) mode 2 (Fluct ~0.7-0.8 t slower),
   (b) mode 3 (GT recovered on Fluct/Auras/Dragons via the provider dig loop per the USER's 10-14 ruling), (c) mode 2 +
   searched seed-chain node (also fixes the b0 completeness defect, item A). W1-1 #6 launched on item A / option (c).
+- X-2: USER: control decks stay duel-only (not goldfished); no goldfish reference probe for now; PRIORITY = get 1v1 review
+  ready (land the combined branch, viewer, play-vs-deck) so the USER can play 1v1 references. Corrections: AD can lock by
+  turning the opponent's permanents into artifacts; Humility can win attacking with lands.
