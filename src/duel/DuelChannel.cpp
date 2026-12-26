@@ -1057,7 +1057,21 @@ std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vecto
         for (const Card& c : s.exile)
         { if (c.m_number == num && OwnLinked(c) && ExileUntilLeavesSource(c) == src) { still = true; break; } }
         if (still) { continue; }
-        out.push_back(Msg{ MsgKind::Return, OwnerNumber(num), 0, "" });
+        // Sweep 2 Merfolk G1-F3 (display only): name the source that left, and whether it is back on our battlefield
+        // (blinked), so the owner's side can show the step it cannot see (our own permanent's blink crosses no message).
+        Msg ret{ MsgKind::Return, OwnerNumber(num), 0, "" };
+        ret.left_src = src;
+        if (const int si = FindBf(s, src); si >= 0 && s.battlefield[static_cast<std::size_t>(si)].controller_index == 0)
+        {
+            ret.left_name = s.battlefield[static_cast<std::size_t>(si)].card.m_name.str();
+            ret.left_back = true;
+        }
+        else
+        {
+            for (const Card& c : s.players[0].graveyard) { if (c.m_number == src) { ret.left_name = c.m_name.str(); } }
+            for (const Card& c : s.exile) { if (c.m_number == src) { ret.left_name = c.m_name.str(); } }
+        }
+        out.push_back(std::move(ret));
         const int bi = FindBf(s, num);
         if (bi >= 0)
         {
@@ -1103,6 +1117,13 @@ std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vecto
     return out;
 }
 
+std::string LeftSourceLine(const Msg& m)
+{
+    const std::string who = "\xF0\x9F\x8C\x8C " + m.left_name + " (opp)";
+    return m.left_back ? who + " left the battlefield and came back (blinked): the cards it exiled return"
+                       : who + " left the battlefield: the cards it exiled return";
+}
+
 bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>* log, std::vector<Msg>* reply,
            int sender_life)
 {
@@ -1129,6 +1150,7 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
     }
     std::vector<int> stolen_before;
     for (const Permanent& p : s.battlefield) { if (StolenHere(p)) { stolen_before.push_back(p.card.m_number); } }
+    std::vector<int> announced;   // G1-F3: Return sources already shown in this batch
     for (const Msg& m : msgs)
     {
         int applied = 0;
@@ -1298,6 +1320,13 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
                 const Card& c = s.exile[i];
                 if (c.m_number != m.number || !ForeignLinked(c)) { continue; }
                 name = c.m_name.str();
+                // Sweep 2 Merfolk G1-F3 (display only): the source's leave, once per source, before its cards return.
+                if (!m.left_name.empty()
+                    && std::find(announced.begin(), announced.end(), m.left_src) == announced.end())
+                {
+                    announced.push_back(m.left_src);
+                    if (g_play_event_sink) { EmitPlayEvent(s.turn_number, "trigger", LeftSourceLine(m)); }
+                }
                 g_duel_quiet_entrant = c.m_number;   // WP6: it returned in the exiler's state too, seen there
                 ReturnOwnerCard(s, i, "returned (the exiling source left)");
                 g_duel_quiet_entrant = 0;
