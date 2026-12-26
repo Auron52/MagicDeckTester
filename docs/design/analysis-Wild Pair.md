@@ -916,10 +916,18 @@ Flag behind a default-on `MTG_WILDPAIR_BUCKET_DISCARD` once approved (=0 restore
 1. ~~Activation order~~ **APPROVED (USER 2026-12-26, verbatim):** "7. That order seems okay. I was almost thinking about
    switching 3 and 2, but it shouldn't matter since Griselbrand is the obvious pump target in that situation." -- Sterling
    Grove's sacrifice -> Rhonas's pump -> Griselbrand's pay-7 draw LAST stays (`MTG_WILDPAIR_ACT_ORDER`, default ON).
-2. **Discard definitions (NEW 2026-12-26, implemented per your Q4 ruling; confirm the concrete readings):** Horror's mana is "a
+2. ~~Discard definitions~~ **APPROVED (USER 2026-12-26, verbatim):** "8. Yes, that sounds right." -- the readings below
+   stand as implemented. (Was: **Discard definitions (NEW 2026-12-26, implemented per your Q4 ruling; confirm the concrete
+   readings):** Horror's mana is "a
    problem" = fewer than two black by turn next + 2 (then Rhonas over Horror if Rhonas's G is there); a source's worth = its
    mana at the hand's distance from the 6-mana turn (storage max(0, t - 1), depletion 0 the turn dropped, Lotus Bloom 3 from
-   t = 3); window caps: distance at most 4 turns, colour window 2 turns (section "Discard bucket policy", [12-26]).
+   t = 3); window caps: distance at most 4 turns, colour window 2 turns (section "Discard bucket policy", [12-26]).)
+
+3. **Restricted main 2 (`MTG_WILDPAIR_M2`) -- data in (2026-12-26), your call:** 200 paired games, d5 b20: ON 5.415 vs OFF 5.400
+   mean turn (3 games one turn slower with ON, gi 22 / 49 / 179, none faster; all three recover at b80 / b320), ON costs 1.77x
+   OFF's search units (CPU excl. bottoming ~2.1x, noisy). Narrowing it to "relevant cases" soundly (the usable-this-turn fold,
+   default ON) removes only 4.5% of its openings: in 95.5% a drawn card really is usable that turn. Recommendation: turn it OFF
+   (`MTG_WILDPAIR_M2` default false). Default kept ON until you answer (main 1 vs main 2 is yours).
 
 Closed 2026-12-25 / 2026-12-26 (kept for the record): the cast order (APPROVED; activations added -> item 1 above); the
 restricted post-combat main (USER 2026-12-26: keep if not expensive -> a measurement, CPU-phase item 9, not a question until
@@ -959,6 +967,9 @@ Prophets (FIXED); deferrals (SIGNED OFF 2026-12-25, rulings section (f); 3 and 1
    `MTG_WILDPAIR_M2` ON vs `MTG_WILDPAIR_M2=0` in ONE pooled batch (arms innermost, same seeds), Wild Pair at its play
    depth/budget: per-game wall EXCLUDING bottoming, search units, and win-turn deltas (per game + aggregate). Report to the
    USER; M2 stays ON unless it is expensive (the USER's call).
+   **DONE 2026-12-26 (200 paired games x 3 arms + census):** section "M2 usable-this-turn fold + 3-arm cost A/B". M2 ON =
+   1.77x OFF's units, 3 games one turn slower and none faster; the sound usable-this-turn fold (ON) closes 4.5% of opens and
+   changes no game. Open USER question 3.
    **FIRST LOOK, 2026-12-26** (binary `f9546a032`, ONE pooled batch, 24 games x 2 arms interleaved via the new per-job heurarm
    slot `WILDPAIR_M2`, seeds 710000-710023, d5 b20, 2 threads in the lane; no profile / keep table yet, so mulligans bottom by
    playout; scratch `build/scratch/claude-wildpair/m2cost/`):
@@ -976,6 +987,63 @@ Prophets (FIXED); deferrals (SIGNED OFF 2026-12-25, rulings section (f); 3 and 1
    order changes Wild Pair play (trailing pass order) and the discard amendments change Wild Pair discards -> Wild Pair-only
    play change, accept its GT with the rest of the Wild Pair work. Other decks: untouched (provider-local).
 
+
+## M2 usable-this-turn fold + 3-arm cost A/B (2026-12-26, subagent)
+USER 2026-12-26, VERBATIM (Q9): "9. I'm not worried about bottoming costs, but I am concerned if it can be more expensive than
+what you mentioned. We should make sure it is limited to just relevant cases. Also, were there any quality changes?"
+USER 2026-12-25, VERBATIM (on M2): "Honestly those lines are not super common. ... You may end up pitching a lot of stuff for
+little to no value. That said, we'll have to play with it a bit. I don't want to dismiss this idea entirely, but figure out a
+way to make it cheaper."
+
+**The fold** (`WildPairDrawUsableReason`, `DecisionProviders.cpp`; `MTG_WILDPAIR_M2_USABLE`, per-job heurarm slot
+`WILDPAIR_M2_USABLE`, DEFAULT ON as a SOUND weak-dominance fold; commit `7dabefc41`). On top of the existing clause (pay-7 live
+and combat raised floor((life - 1) / 7)), main 2 opens only when a DRAWN card could be used THIS turn. The drawn cards = the
+library's top 7k, k = activations our life pays for now, in the state's real order (the clairvoyant search reads it anyway; under
+the BLIND search the whole library is scanned, order-free, so no clairvoyant fact leaks into a blind arm). With M = mana available
+now (untapped lands / dorks / rocks at their yield via `SpareUntappedMana`, + an untapped sacrifice-for-mana source's amount --
+Lotus Bloom's 3 -- + floating mana; colour-blind, never under-counted for this list), it opens when:
+(a) the land drop is open and a drawn card is playable as a land; (b) a drawn card has a suspend (Lotus Bloom); (c) a drawn
+nonland card's mana value is <= M; (d) M > 0 and something affordable could change which cards the draw takes or how many
+activations it gets (Sterling Grove on the battlefield; a hand Enlightened Tutor; a hand creature while our Wild Pair is out --
+its fetch shuffles; a hand life setter, Arbiter / Elderscale). Unknown cards count as satisfying. The -1 reading (no combat
+stamp) is folded too: the proof never uses `life_at_combat`.
+
+**Proof** (also in the code comment). Draw now: at most c1..c7k drawn, none playable / castable / suspendable this turn, so
+the only effect before our next turn is the cleanup discard (no graveyard payoff in the list). Wait: the next draw step takes
+c1 and main 1 makes the same activations at the same life, drawing c2..c(7j+1). By the next main 1 the wait line holds a
+superset at the same life, so it can replay every draw-now continuation (activate first, then the hand-entry breakpoint
+re-solves). Checked against the engine for this list: life persists (passive opponent never attacks, no upkeep life loss,
+Ancient Tomb only when we tap it, Arbiter / Elderscale only when cast -> (c)/(d)); nothing between now and the next main 1 reads
+our hand or draw count (storage / Bloom counters are hand-blind; `StorageLandHold` is the base never-hold, not overridden; no
+draw cap or drawn-count pump; Iona binds only the opponent; the free-turn lock reads only the opponent's hand); library order
+changes only by casts / activations needing mana -> (d); the last turn and deck-out are covered. No case found that breaks it.
+
+**3-arm A/B** -- ONE pooled batch, 200 paired games per arm (seeds 714000-714199, game_index = offset, 5-game chunks, arms
+innermost: NEW = fold ON, OLD = `MTG_WILDPAIR_M2_USABLE: false`, OFF = `MTG_WILDPAIR_M2: false`), d5 b20, max_turns 8, profile
+attached, 2 threads in the lane, binary = `7dabefc41` source. Scratch `build/scratch/claude-wildpair/m2-usable3/` (runs 1-2,
+`m2-usable/`, `m2-usable2/`, are the library-wide and pre-float-fix versions: same play, same units within 0.1%).
+
+| arm | mean turn (unwon = 9) | CPU excl. bottoming / game | units / game | chunks identical to OFF |
+|---|---|---|---|---|
+| NEW (fold) | 5.415 | 2761 ms | 92,900 | 31/40 |
+| OLD clause | 5.415 | 2841 ms | 92,986 | 31/40 |
+| OFF | 5.400 | 1325 ms | 52,399 | 40/40 |
+
+* NEW vs OLD: **all 40 chunks byte-identical** (same digests); units -0.09%. The fold is sound but almost never applies.
+* Win-turn differences vs OFF (same in NEW and OLD): gi 22 (6 vs 5), gi 49 (7 vs 6), gi 179 (7 vs 6) -- all three slower with
+  M2, none faster; the parent session showed all three recover at b80 / b320 (budget dilution, not a found line).
+* CPU per game is noisy on this shared box (the same play measured 1782 / 2761 ms in two runs); units are the stable figure:
+  **M2 ON = 1.77x OFF's search units**, with or without the fold.
+* WHY the fold does not bite -- census (`MTG_WILDPAIR_M2_STATS=1`, the NEW arm's 200 games re-played single-threaded, play
+  and units identical to the A/B's NEW arm; scratch `build/scratch/claude-wildpair/m2-census/`): the old clause opened
+  **148,564** times (executor + search); the fold closed **6,703 (4.5%)**. The rest stayed open because a drawn card really is
+  usable, by the first condition found (check order: (d) first, then the drawn cards top-down): (d) mana up + an affordable
+  reorder / shuffle / life setter 63,699 (43%); (c) a drawn spell the mana pays 42,098 (28%); (b) a drawn Lotus Bloom 26,824
+  (18%); (a) a drawn land with the drop open 9,240 (6%); unknown 0. The 4.5% it closes are cheap nodes (units -0.09%).
+* Reading for the USER (Q9): M2's cost is NOT from opening in irrelevant cases -- in nearly every state where it opens, a drawn
+  card IS usable this turn (95.5% of opens, census above), so no sound narrowing of this kind removes it. Quality: 3 games one turn slower
+  in 200, none faster (mean +0.015 turn), cost 1.77x units. On this sample M2 buys nothing and costs ~1.8x; turning it OFF is
+  the measured recommendation, which stays the USER's call (main 1 vs main 2 is the USER's).
 
 ## Discard evidence + bucket A/B (2026-12-26, parent session)
 * Stage 4 (`analyze_deck.py --no-rebuild`, binary fa49eb05e, 6 cores) rc 0; profile committed fda863876. Discard stage:
