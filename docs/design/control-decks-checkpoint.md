@@ -1116,3 +1116,8 @@ their agents ask. Relaunch: `nohup setsid bash build/scratch/bigq/bigq.sh`.
   (22/23), death-rank (205/26). Chain land1226b (int9c build + smoke). Viewer pid 1915313 (primary, :8080, set6).
 - Open USER Qs: EE curve_check / duel keep policy (now: win% basis proposal owed); census tier size A/B/C; X-9 mode;
   valuation borderline; ccache/test-PCH; D-1 LIFE_TIE etc. (control-decks-user-questions.md).
+- set6 review 9/10: Stompy-MBurn in: Stompy keep table mulls 1-land/5-dork/Call 7, 3-land/2xWorldly/Hoof 6 to 4-5
+  (decided 2 games); Burn's keep table (d1, 1 ms, 30 games/hand) mulls stock 3-landers; Searing Blaze self-target variant
+  executed with opposing creatures available (drop that variant when an opposing creature target exists); block search
+  ignores burn reach (chump-less at 6 life vs open red); Chandra ToD never activated in 40 traces (loyalty abilities
+  missing?). Pending: Stompy-Merfolk.
