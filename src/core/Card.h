@@ -605,7 +605,14 @@ struct Card
     // A model of the owner's hidden zones keeps it in place (DeterminiseSample) instead of resampling it. A private entry
     // into the hand (a draw, a dig, the opening hand) clears it. Sits in padding after the bytes above. Travels with
     // the card (copied).
-    bool        m_public_known = false;
+    // A ONE-BIT FIELD so the byte also holds m_priv_hand below: Card is fully packed (136 bytes, this was its last byte).
+    bool        m_public_known : 1 = false;
+    // MULLIGAN-KEEP CONDITIONING (duel NC, docs/design/duel-nc.md 7.9; set only while duelhook::t_track_keep, so false in
+    // goldfish, control and every duel arm without MTG_DUEL_NC_KEEPCOND / MTG_DUEL_NC_LANDMISS): this card entered its
+    // owner's hand PRIVATELY after the kept opening hand (a draw or a dig) or was in that kept hand (stamped after the
+    // mulligan, never for a rejected or bottomed card). Travels with the card into every public zone, so a model of the
+    // owner's hidden hand can count which public cards came out of that hand (NcKeepCond). A public entry clears it.
+    bool        m_priv_hand : 1 = false;
 
     // The enum value's ordinal is its bit index. CardType/Supertype/Color have < 32 values; Keyword
     // has > 32, so its mask and Bit() are 64-bit (a 32-bit `1u << 32` is UB -- see enum Keyword).

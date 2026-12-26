@@ -124,6 +124,7 @@ void SplitBegin(Side& x, int force_play, const DuelConfig& cfg, const TrickList&
             x.engine->BeginDuelGame(x.st, cfg.max_turns);
         }
         for (const Card& h : x.st.players[0].hand) { x.hand += (x.hand.empty() ? "" : ",") + std::to_string(h.m_number); }
+        StampKeptHand(x.st.players[0], x.ai->LastMulliganCount(), x.st.on_the_play);   // nckeep (as RunDuel)
         x.engine->SetDuelRealSide(true);
         if (c.turn_budget_ms >= 0) { x.ai->SetSearchSettings(c.depth, c.turn_budget_ms); }
         PrepareDuelState(x.st);

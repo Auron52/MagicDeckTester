@@ -893,3 +893,130 @@ seq 19/20 (95%) with the hand fully known, oracle 20/20.
 DRAW action, so the game log and the duel replay miss the card (the same class as the Oracle's Restoration rider fixed
 in EffectHandler.cpp, whose comment notes that logging it moves the play digest: a GT-moving fix for the decks with
 such creatures).
+
+### 7.9 Mulligan-keep conditioning and the reveal audit (wip/duel-nckeep, 2026-12-26)
+> USER (verbatim, 2026-12-26): "Another thing I was thinking about is that we should be taking mulligans into account.
+> i.e. Your opponent wouldn't keep a terrible hand and hence you shouldn't expect to see one if they don't mulligan way
+> down in cards. That actually limits what hand they could have started with, though the library and cards drawn are
+> generally variance. In addition we should definitely be keeping track of revealed cards if we aren't already."
+
+#### 7.9.1 Reveal audit (every reveal route that leaves a card in a hidden zone, the 22 decks)
+Scope: the small set (Enchanted Evening, Stompy, Merfolk, Unpredictable Cyclone, Midrange Burn) and the 20 screen decks of
+6.9, main decks, traced in code. No list holds a card that looks at or discards from the opponent's hand, and none holds
+Telepathy (OpponentDiscard.h's hand-seen mark and 7.8 are not exercised by these decks).
+
+Already tracked (unchanged): the to-hand tutors with a reveal (Idyllic Tutor, Beseech the Queen, Sylvan Scrying, Living
+Wish, Ranger-Captain of Eos, Cultivate: `Tutor`), Herald's Horn / Frost Augur / Scrying Sheets hits (`Reveal`; a miss stays
+private), Karoo bounces, Sink into Stupor, Remand, Ilharg's return (`Bounce` / `Countered`), Haven / Fengraf (`Recur`),
+staged cards (Light Up the Stage, Tectonic Giant), Goblin Guide's land (`Reveal`), tutor-to-top WHILE on top. Correctly
+private: scry / surveil, Brainstorm / Ponder / Long-Term Plans looks and put-backs, the London mulligan bottoms (the
+opening entries use `Opening`, which never marks; a bottomed card is never public), Risen Reef's look of an unseen top.
+
+Gaps found and fixed (all behind `MTG_DUEL_NC_REVEALFIX`, DEFAULT ON, per job: `duelhook::t_reveal_fix` =
+`t_track_public` && the flag; =0 is the A/B arm that restores the nc_known tracking as it was):
+* **G1, a seen top that is drawn lost its mark** (the commonest case: EE's Sterling Grove, Stompy's Worldly Tutor, the
+  Harbingers tutor to the top and draw it next turn). `AttemptOneDrawIntoHand` entered it with `Draw`, which clears
+  `m_public_known`. Now (`NcTopSeenByOther`, HandEntry.h) a card drawn from a top the other side saw (marked and known, or
+  shown by a `library_top_revealed` permanent) stays known in hand. **This is the set6 Stompy__EE__00 case** (seq 23
+  Worldly Tutor puts Craterhoof Behemoth on top, drawn at seq 35; at seq 44 EE's forecast of Stompy ignored it): EE's
+  sampled worlds did NOT hold the Craterhoof, because its mark was lost at the draw (cause (a), a tracking bug; unit test
+  "reveal fix: a top card the other side saw stays known when drawn").
+* **G2, the same loss on the dig route** (a Harbinger's top then Risen Reef's look-top to hand, `ResolveOneLookTop`).
+* **G3, Silvergill Adept's reveal-from-hand cost marked nothing** (`CanRevealAdditionalCost` only checked that a Merfolk
+  existed). `MarkRevealedForCost` marks one Merfolk in hand public (an already-public one if any, else the first in hand
+  order), in the real executor (AIEngine::CastSpell).
+* **G4, Goblin Guide's revealed NONLAND stayed on top unmarked** (DuelChannel.cpp's owner-side apply) and **Galadriel's
+  revealed nonland** likewise: both are now marked public and known on top.
+* **Courser of Kruphix's revealed top** was invisible to the other side's model: the top-known test of DeterminiseSample,
+  SampleFaceDownHiddenCards and the split export (`known_top`) now also holds while the owner controls a
+  `library_top_revealed` permanent.
+* **G5, stale marks in the library**: `Library::Shuffle` / `ShuffleByKey` forgot the known positions but not the cards'
+  `m_public_known` (a Beseech-revealed Green Sun's Zenith cast and shuffled back stayed "public"; with G1 a later scry onto
+  the top would have made it a known draw). A shuffle now clears the marks of every library card (`ForgetPublicMarks`).
+  DeterminiseSample's own pool shuffle therefore also clears them on the sampled hand.
+* Left as is (low): Ilharg's dies-trigger "third from the top" (public position, not modelled below the top), Unpredictable
+  Cyclone's walked cards to the bottom (a public set at the bottom, nothing models a known bottom), Brainstorm putting a
+  PUBLIC hand card back (its mark survives, so the model knows it is on top, where a real opponent only knows "hand or the
+  top two").
+
+#### 7.9.2 The evidence and its bookkeeping (all public facts)
+For the modelled player p (always player 0 of its own state at every determinisation site):
+* **The keep** (`Player::nc_keep_info`): recorded, mulligans taken, on the play. Stamped once by the duel after the
+  mulligan (RunDuel's `begin` and the split's, `StampKeptHand`), which also stamps every kept hand card `Card::m_priv_hand`
+  (a one-bit field beside `m_public_known`: Card is fully packed, so the two share its last byte; sizeof(Card) = 136 and
+  sizeof(Player) = 256 unchanged, measured). A rejected 7 or a bottomed card is never stamped: an `Opening` entry clears it.
+* **The private entries since** (`Player::nc_priv_draws`): `EnterHand` counts every draw / dig after the keep and stamps
+  the card; a public entry clears the stamp (the card is known, not sampled).
+* **The cards that left the hand publicly** = every card of p in a public zone (battlefield, graveyard, exile, the stack,
+  the known hand) carrying `m_priv_hand`: the stamp travels with the card, so no hand-exit hook is needed (there is no
+  choke point for leaving the hand). A face-down cast counts as an exit of unknown identity.
+* **The missed land drop** (`Player::nc_landmiss`, MTG_DUEL_NC_LANDMISS): at the end of each of p's own turns
+  (`GameEngine::RunDuelTurn`) with no land played and cards in hand, 1 + the private-entry count then. Only the latest miss
+  matters: a land still hidden in hand now that was in hand at an earlier miss was also in hand at the latest one.
+All of it is written only while `duelhook::t_track_keep` (nc && (KEEPCOND || LANDMISS)), so goldfish, control and every
+duel arm without the flags write nothing. The three Player bytes sit in padding; the split carries them on the wire
+(`ExportSeat::nc_keep_info / nc_priv_draws / nc_landmiss`, omitted when 0; the card's `priv_hand` key) and ImportScratch
+restores them, stamps the rebuilt hidden hand (every hidden card of the exporter entered privately, else it would be in
+`known_hand`) and sets the public zones before its determinisation; PlayForecast re-samples on the complete import, so the
+split's forecast models condition exactly as the in-process ones (USER: *"We do need the duel-viewer to act the same as
+normal play"*). The human-duel viewer's AI side runs the same DeterminiseSample on the same evidence (the human side's keep
+is stamped as any side's; the model asks the human deck's AI keep policy, which the soft factor covers when the human keeps
+differently).
+
+#### 7.9.3 The model: a coherent opening hand, then the draws
+The current hidden hand is (kept opening hand) - (cards since played from it) + (private draws still held) - (put-backs).
+Accounting: n_open + d = m + f + hu + x, with n_open = 7 - mulligans, d the private entries, m the identified public exits
+(plus private-entry cards now known in hand), f the face-down exits, hu the hidden hand, x the put-backs (Brainstorm). A
+negative x means the bookkeeping missed something: the model falls back to the uniform sample (as it does with no
+recorded keep, a hidden hand card the bookkeeping never saw enter, or player != 0).
+
+Generative model, one complete hidden hand per TRIAL:
+1. **The opening 7 S** from the admissible cards: the hidden pool (P cards) plus the m identified exits. A public card
+   without the stamp (a fetched land, a milled card) cannot have been in the opening hand and is excluded by construction.
+   S is stratified by j = |S intersect M| with the exact keep-free posterior of j:
+   q(j) proportional to C(m, j) C(P, 7 - j) C(P - n_open + j, d - m + j),
+   the last factor being the probability that the d private draws hold exactly the m - j exits not in the kept hand, the
+   rest of them still hidden. (By exchangeability, with no keep information the resulting hidden hand is exactly uniform
+   over the pool: the sampler only ever adds information.)
+2. **The keep**: p's own keep decision on S at its mulligan count, exactly as HandleMulligan takes it (the provider's keep
+   floor, stop_at, then KeepHand: the exhaustive keep table, the keep model or the static path; `AIEngine::KeepHandWith`,
+   the profile found through `GameState::m_required_pieces`). The sampling side uses the other side's decklist and policy,
+   per the Q-B5-6 ruling. A 7 the policy MULLIGANS gets weight `kKeepEps` = 0.05, never 0 (the model of p may be wrong: a
+   human, a different keep table, a provider floor). After a mulligan the earlier rejected 7s were shuffled away and say
+   nothing about the current hand; only "this 7 was kept at n mulligans" is evidence.
+3. **The bottom** (mulligans only): p's bottoming table's kept sub-composition (`DecideBottom`, members as BottomCards
+   takes them), else a uniform kept subset; the weight carries the correction C(P - n_open + j_O, d - m + j_O) /
+   C(P - n_open + j_S, d - m + j_S) from S's count to the kept part's. A bottomed card that p has since played (possible
+   only after a shuffle) costs `kBottomEps`.
+4. **The hidden draws**: d - (m - j_O) cards of the pool outside the kept part, uniformly; the hidden hand is hu of
+   (kept part in the pool) + (those draws), the surplus being the put-backs / face-down exits.
+5. **LANDMISS** (separate flag): the d draws are put in a random order; a hidden land is OLD when it was in the kept hand
+   or drawn before the latest miss; a hand holding an old land gets `kLandMissEps` = 0.1 (7.6's factor).
+T = 256 trials (MTG_DUEL_NC_KEEPCOND_TRIALS); sample k of the K joint samples takes the trial at the k-th point of a
+golden-ratio sequence over the weight CDF (seeded start), so the K samples are distinct posterior draws for any K. The
+trial set does not depend on k: it is cached per thread on (seed, evidence, pool, exits, profile), so every joint sample
+of a decision and every window candidate scored on one determinisation seed reuses it. The library is the rest of the
+pool, shuffled with the sample's own seed; the known hand and a known top stay where they are, as before.
+
+**Why condition in the sampler and not weight the K samples** (the brief's preference, with numbers). With weights on K = 4
+uniform samples, a sampled mulligan hand gets 0.05 and is effectively dropped: against a policy that mulligans a uniform
+7 with probability r, each decision rests on 4(1 - r) usable samples on average and on NONE with probability r^4 (the
+unit-test deck, r = 0.41: 2.4 samples, 2.8% of decisions with no usable sample; a typical keep table, r ~ 0.15-0.25:
+3.0-3.4 samples). The forecasts (one full engine game of the other side per sample, the dominant cost) are spent on worlds
+that are then discarded. The sampler spends T cheap keep-table lookups instead and always delivers K posterior worlds;
+its effective sample size per trial set is T (r' + (1 - r') e)^2 / (r' + (1 - r') e^2) with r' the keep rate and e = 0.05
+(r' = 0.59: 161 of 256; r' = 0.85: 222 of 256). Cost: measured below (7.9.5).
+
+#### 7.9.4 Flags (heurarm slots, per job; coding-conventions.md)
+* `MTG_DUEL_NC_KEEPCOND` (DEFAULT OFF until its A/B), `MTG_DUEL_NC_LANDMISS` (DEFAULT OFF, separate arm),
+  `MTG_DUEL_NC_REVEALFIX` (DEFAULT ON, a modelling fix; =0 restores the old tracking). All need nc; KEEPCOND / LANDMISS need
+  nc_known. Installed per thread by InstallThreadSettings (`nckeep::Install`): the forecast's scratch thread carries the
+  MODELLED side's job flags (PrepareForecastThread), so an asymmetric A/B must set the flag on both sides (the bookkeeping
+  is written on the owner's thread, the model reads it on the modeller's).
+* With KEEPCOND and LANDMISS off, DeterminiseSample is byte-identical (unit test); with REVEALFIX off the tracking is as it
+  was.
+* Diagnostic: `MTG_DUEL_NC_KEEPCOND_TRACE=1` prints a `[nckeep]` line per conditioned sample (turn, evidence, kept, the
+  sampled hidden hand) and a census at exit (fallback reasons, mean ESS, mean keep rate).
+
+#### 7.9.5 Status / measurements
+(filled below as they land)

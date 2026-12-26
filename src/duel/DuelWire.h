@@ -92,6 +92,8 @@ struct ExportSeat
     // W1-3: Player::named_recast_casts (Approach of the Second Sun's public per-game cast count). Omitted on the wire
     // when 0, so every duel without the card sends the exact prior message.
     int named_recast_casts = 0;
+    // seat[0] only: the keep evidence (Player::nc_keep_info / nc_priv_draws / nc_landmiss; duel-nc.md 7.9), omitted when 0.
+    int nc_keep_info = 0, nc_priv_draws = 0, nc_landmiss = 0;
     // The out-of-play zones a card can sit in face up (Player::staged_cards, Player::suspended_cards): public, and NOT
     // in the hidden pool (without them the scratch's hidden zones gained the staged cards).
     std::vector<StagedCard> staged;

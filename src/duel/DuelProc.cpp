@@ -1,4 +1,5 @@
 // The two-process duel's building blocks (DuelProc.h).
+#include "NcKeepCond.h"
 #include "DuelProc.h"
 
 #include "../core/GameState.h"
@@ -122,6 +123,20 @@ GameState ImportScratch(const wire::PublicExport& e, const Decklist& deck, std::
     // number map is used only to restore that multiset before a fresh face identity is sampled; its true assignment
     // must not decide which Morph names remain in the scratch hand/library.
     SampleFaceDownHiddenCards(s, 0, det_seed, face_reals);
+    if (nckeep::t_keepcond || nckeep::t_landmiss)
+    {
+        // nckeep (duel-nc.md 7.9): what the in-process model reads off the real state, before the determinisation -- the
+        // keep evidence, the public zones' hand marks (graveyard, exile; the stack follows below, and PlayForecast
+        // re-samples on the complete import), and the hidden hand's private-entry stamp (the rebuilt hidden cards are
+        // fresh deck cards; every hidden hand card of the exporter entered privately, or it would be in known_hand).
+        me.nc_keep_info = static_cast<std::uint8_t>(e.seat[0].nc_keep_info);
+        me.nc_priv_draws = static_cast<std::uint8_t>(e.seat[0].nc_priv_draws);
+        me.nc_landmiss = static_cast<std::uint8_t>(e.seat[0].nc_landmiss);
+        if ((me.nc_keep_info & 0x80u) != 0)
+        { for (Card& c : me.hand) { if (!(c.m_public_known || c.m_is_staged)) { c.m_priv_hand = true; } } }
+        me.graveyard = e.seat[0].graveyard;
+        s.exile = e.exile;
+    }
     if (t_nc_known && e.seat[0].hand_revealed && !HandRevealed(s, 0) && static_cast<int>(me.hand.size()) == e.seat[0].hand_n)
     {
         // The hand is revealed to the importer by a revealer the exported battlefield does not show yet (ExportOf's
@@ -148,6 +163,12 @@ GameState ImportScratch(const wire::PublicExport& e, const Decklist& deck, std::
         pl.life_gained_this_turn = st.life_gained;
         pl.energy_counters = st.energy;
         pl.named_recast_casts = st.named_recast_casts;   // W1-3
+        if (i == 0)   // nckeep (duel-nc.md 7.9): 0 unless the exporter's side tracks the keep evidence
+        {
+            pl.nc_keep_info = static_cast<std::uint8_t>(st.nc_keep_info);
+            pl.nc_priv_draws = static_cast<std::uint8_t>(st.nc_priv_draws);
+            pl.nc_landmiss = static_cast<std::uint8_t>(st.nc_landmiss);
+        }
         pl.staged_cards = st.staged;
         pl.suspended_cards = st.suspended;
         if (i == 1) { pl.library.assign(st.library.begin(), st.library.end()); }   // the projected library (ExportSeat)
