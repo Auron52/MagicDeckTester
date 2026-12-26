@@ -86310,11 +86310,13 @@ static bool On()
     static const bool v = EnvOn("MTG_LINE_PAYER_ATTACK", true);   // DEFAULT ON; =0 disables
     return heurarm::Flag(heurarm::LINE_PAYER_ATTACK, v) && linepay::LiveOn();
 }
-// The beyond-horizon rollouts (the line payer's MTG_LINE_PAYER_ROLLOUT scope). DEFAULT ON; =0 the payer's own payment
-// there, the search window and the real game unchanged.
+// The beyond-horizon rollouts (the line payer's MTG_LINE_PAYER_ROLLOUT scope). DEFAULT OFF (USER 2026-12-26: "I think
+// the attack fix could be skipped in the playouts"): the rollouts keep the payer's own payment, the search window and the
+// real game still release. Measured (logs/line-payer/attack-pay-report.md, rollout scope): play equal within noise (net
+// -11 off vs -12 on against base), release cost +4.0% vs +8.5% on the dork decks. =1 releases in rollouts too.
 static bool RolloutOn()
 {
-    static const bool v = EnvOn("MTG_LINE_PAYER_ATTACK_ROLLOUT", true);
+    static const bool v = EnvOn("MTG_LINE_PAYER_ATTACK_ROLLOUT", false);
     return heurarm::Flag(heurarm::LINE_PAYER_ATTACK_ROLLOUT, v);
 }
 static thread_local int t_busy = 0;   // the release's own evaluation (combat, menus) and its re-apply
@@ -86730,7 +86732,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
                          && g_line_order_capture == nullptr && g_human_step_fail_sink == nullptr
                          && g_play_dropped_cast_sink == nullptr && g_play_dropped_reason_sink == nullptr;
     // THE RELEASE MEMO (atkrel::Memo): this entry, plan and payer's line re-made before, so the payer's line stands.
-    static const bool memo_verify = EnvOn("MTG_LINE_PAYER_ATTACK_MEMO_VERIFY");   // VERIFICATION ONLY, default off
+    static const bool memo_verify = EnvOn("MTG_LINE_PAYER_ATTACK_MEMO_VERIFY");   // DIAGNOSTIC, default off: recompute every hit
     const unsigned memo_flags = (in_rollout ? 1u : 0u) | (out_breakpoint != nullptr ? 2u : 0u)
                               | (passive_complete != nullptr ? 4u : 0u) | (passive_events != nullptr ? 8u : 0u)
                               | (workctr::t_mute != 0 ? 16u : 0u) | (rewind.pbreq0 ? 32u : 0u);
