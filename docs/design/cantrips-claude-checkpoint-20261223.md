@@ -680,3 +680,11 @@ over-weights s3003 gi102, a ~1 h game: 95.7 s). Cantrips d5, every 5th gi of bot
   Five Colour now a lock deck -> its GT moves + turn-edge prunes stand down (measure at PW landing). USER Q: extend lock-close prune to other
   creature removals? Stage 4 waits for a FREE box (OOM history) -- GO marker waiter b9tcfvcte (cwd PW worktree, cap 20).
 - WILD PAIR: rulings DONE fa49eb05e (USER Qs: act order draw-last; discard thresholds; M2 +3.4% played / 2.2x bottoming). CI-full items wait.
+
+## Curses USER rulings 2026-12-26 (verbatim, after the detailed-questions message)
+- "1. Let's treat it the same as Jokulhaups I suppose." (Wildfire's place: with Jokulhaups at the top, not rank 50.)
+- "2. We should brainspoil transmute earlier. Honestly casting brainspoil should probably be pruned in goldfishing."
+Action: agent in .claude/worktrees/curses-order2-20261226 (branch wip/curses-order2-20261226 off wip/curses-20261224-claude b994b2209):
+Wildfire right after Jokulhaups, transmute ahead of the curse block, Brainspoil CAST prune (default ON). Curses Stage 4 (old order)
+keeps running in curses-20261224-claude; re-check whether its profile needs a rerun after the order change lands.
+Still open for Curses: the rest of Q2 (curse block / Bolt<Deluge / Misfortunes fetch order), Q3 wipe gate, Q4 four deferrals.
