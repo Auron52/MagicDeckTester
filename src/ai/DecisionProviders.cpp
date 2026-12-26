@@ -89579,6 +89579,21 @@ std::vector<int> PlaneswalkersProvider::EtbDigCandidates(const GameState& s, int
     return out;
 }
 
+// THE LOCK-CLOSE GATE (Planeswalkers batch E, USER rulings 15 / 16, 2026-12-26). The USER: "I would normally prune those
+// because they are insignificant compared to using the ultimate, but I guess we can detect if we are getting close and use
+// them on that turn." / "it seems better to prune, though I agree that keeping them locked out is worth trying if they are
+// locked or getting locked this turn." So Chandra Nalaar -X, Sorin, Grim Nemesis -X and Vraska the Unseen -3 at an
+// OPPONENT permanent (CollectedActionAllowed) and Jace, the Mind Sculptor +2 at the opponent (OffersLoyaltyTargetPlayer)
+// are offered ONLY on a turn where freeturn::LockReachableThisTurn is true -- the opponent is locked already or the lock
+// can complete this turn (src/core/FreeTurns.h: an upper bound, so FALSE proves no line this turn completes the lock).
+// A USER-RULED LOSSY PRUNE, not a soundness fold: on a not-close turn it also drops these abilities' value for a lock on a
+// LATER turn, and Sorin -X's life (the N of his own -9). Never in human play (the hooks are not consulted there) or under
+// MTG_UNPRUNED. MTG_PW_LOCK_CLOSE_GATE (EnvOn, DEFAULT ON; =0 enumerates them every turn, the batch C2 menu).
+static bool PwLockCloseGateOn()
+{
+    static const bool on = EnvOn("MTG_PW_LOCK_CLOSE_GATE", true);   // DEFAULT ON (USER rulings 15 / 16); =0 disables
+    return on;
+}
 bool PlaneswalkersProvider::OffersLoyaltyTargetPlayer(const GameState& s, const CardDefinition& walker,
                                                       int ability_index, int player_target) const
 {
@@ -89589,9 +89604,15 @@ bool PlaneswalkersProvider::OffersLoyaltyTargetPlayer(const GameState& s, const 
     // its library, so looking at / bottoming its top card resolves exactly like keeping our own top card on top (+2
     // loyalty, nothing else) -- the self line's "keep" variant covers it. Under the rule the opponent's draws decide the
     // lock (a land or a creature off its top breaks it), so the opponent line is searched.
+    // BATCH E (USER ruling 16, 2026-12-26: "it seems better to prune, though I agree that keeping them locked out is worth
+    // trying if they are locked or getting locked this turn"): under the rule, the opponent line is ALSO dropped on a turn
+    // where the lock cannot complete (freeturn::LockReachableThisTurn false -- the provider's lock-close gate,
+    // MTG_PW_LOCK_CLOSE_GATE, DEFAULT ON). The bottom only changes which card the opponent draws, which matters to no
+    // reader but the lock (its draws are never cast); on a turn the lock cannot complete it is the USER's "insignificant".
     if (player_target != 0)
     {
-        if (eff == "look_top_target_player_may_bottom") { return freeturn::RuleArmed(s); }
+        if (eff == "look_top_target_player_may_bottom")
+        { return freeturn::RuleArmed(s) && (!PwLockCloseGateOn() || freeturn::LockReachableThisTurn(s)); }
         return true;   // every other opponent line is searched
     }
     // BATCH B1 PRUNE: the SELF target of a damage / land-destruction ability is dropped -- Ajani Vengeant -2 and Ral
@@ -89668,7 +89689,7 @@ static bool PwLoyaltyFoldsOn()
     static const bool on = EnvOn("MTG_PW_LOYALTY_FOLDS", true);   // DEFAULT ON; =0 disables (A/B arm)
     return on;
 }
-bool PlaneswalkersProvider::RestrictsCollectedActions() const { return PwLoyaltyFoldsOn(); }
+bool PlaneswalkersProvider::RestrictsCollectedActions() const { return PwLoyaltyFoldsOn() || PwLockCloseGateOn(); }
 // Can `ab` add damage to an opponent creature whose remaining lethal damage is `r`, after a sub-lethal hit, so that the
 // two together kill it (F4's finisher test)?
 static bool PwFinishesCreature(const CardParams::LoyaltyAbilityParam& ab, int r)
@@ -89718,6 +89739,18 @@ bool PlaneswalkersProvider::CollectedActionAllowed(const GameState& s, const Act
     }
     const CardParams::LoyaltyAbilityParam* ab = LoyaltyAbilityOf(wdef, a.loyalty_ability);
     if (ab == nullptr) { return true; }
+    // THE LOCK-CLOSE GATE (batch E; the comment at PwLockCloseGateOn): an opponent-side Chandra -X / Sorin -X / Vraska -3
+    // (own or borrowed, on board or cast-carried) only on a turn where the lock is reachable.
+    if (PwLockCloseGateOn() && target != 0
+        && (ab->effect == "damage_x_target_creature" || ab->effect == "damage_x_creature_or_walker_gain_life"
+            || ab->effect == "destroy_target_nonland_permanent"))
+    {
+        bool opp_target = false;
+        for (const Permanent& q : s.battlefield)
+        { if (q.card.m_number == target) { opp_target = q.controller_index != me; break; } }
+        if (opp_target && !freeturn::LockReachableThisTurn(s)) { return false; }
+    }
+    if (!PwLoyaltyFoldsOn()) { return true; }
     const bool borrowed = IsBorrowedLoyalty(a.loyalty_ability);
     // F5: a token-leaving option on a borrower beside a no-dearer one at the same opponent token.
     if (BorrowsLoyaltyAbilities(wdef) && target != 0)
