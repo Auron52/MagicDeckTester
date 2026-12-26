@@ -1162,3 +1162,20 @@ their agents ask. Relaunch: `nohup setsid bash build/scratch/bigq/bigq.sh`.
   (agent on wip/duel-keeppolicy, doc docs/design/duel-keep-policy-proposal.md; build burst keeppolicy queued).
 - Fix agents A-D running; D successor holds A/B jobs 40-43 (rc=HOLD); ccache TU-level proof agent running.
 - Burst queue ~9 builds (~7 h); bigq frozen meanwhile.
+
+## 23:55 UTC — PRE-COMPACT
+- USER interaction-value model (all in memory duel-no-handwritten-keep-rules + sent to the EE keep agent for
+  docs/design/duel-keep-policy-proposal.md, doc-only beyond EE): removal = strong opponent scaling (targets in list/board);
+  counters/discard = near-generic, better vs DEPENDENT decks (small/one-item buckets, from the opponent's own discard
+  buckets); counters also scale with lateness of key cards (Hinata/Cyclone great, Fluctuator OK); discard down with
+  cantrip density, up for cheap key pieces; few nonlands (Treasure Hunt) => both strong; resilience lowers both
+  (burn/creature redundancy, Cavern/Vial vs counters, low curve vs discard); early targeted discard has a high floor,
+  scaled by legal-choice share for restricted discard (Inquisition whiffs vs CMC Burn); life-cost term vs burn
+  (Thoughtseize vs burn is the poor case). Eventual-profile layer = deviation from field average.
+- Agents live: smoke-attrib (landing blocker; told int9 = +3 Cyclone same-score digests), fulm root-cause, burnbugs,
+  holdtie, nckeep, winprob (sent Burn T1-land plateau case), fix A landchoice, B replaylog (~228K, handoff soon),
+  C eeplay, D successor combat (A/B jobs 40-43 HELD; release after verdicts), EE keep successor (bucket-fill stopgap,
+  must commit before burst keeppolicy starts), ccache TU-level proof.
+- Waiters: claude-watch3 (bzw0cujcd). int9 chain DONE. Status cron 853277d7.
+- NEXT: relay agent results; release combat A/B jobs after D verdicts; queue EE keep A/B (44/45) when ready;
+  land after smoke-attrib verdicts (int9 as tip); ccache decision after proof; then fresh ~60-game set + review round.
