@@ -16,7 +16,10 @@ DEFAULT_BUDGET = 20   # MulliganProfile::BuiltinDefaultPlay(): d5/20 when no val
 MIN_PLAY_DEPTH = 5    # USER 2026-10-29: "It should be depth 5 minimum for play settings."
 
 
-def shipped_setting(profile):
+def shipped_play(profile):
+    """-> (depth, budget_ms, enabled): the deck's SHIPPED play setting and whether an ENABLED value_play block
+    (sidecar first, then the profile) owns it. No enabled block -> the built-in d5/20 default, enabled False.
+    Also read by scripts/suite_gate.py (the cost rule compares decks at their shipped play settings)."""
     stem = profile[:-len(".profile.json")] if profile.endswith(".profile.json") else os.path.splitext(profile)[0]
     for path in (stem + ".value.json", profile):
         try:
@@ -24,8 +27,12 @@ def shipped_setting(profile):
         except (OSError, ValueError):
             continue
         if vp.get("enabled") and vp.get("target_depth"):
-            return int(vp["target_depth"]), int(vp.get("budget_ms") or 0)
-    return MIN_PLAY_DEPTH, DEFAULT_BUDGET
+            return int(vp["target_depth"]), int(vp.get("budget_ms") or 0), True
+    return MIN_PLAY_DEPTH, DEFAULT_BUDGET, False
+
+
+def shipped_setting(profile):
+    return shipped_play(profile)[:2]
 
 
 def has_keep_table(profile):

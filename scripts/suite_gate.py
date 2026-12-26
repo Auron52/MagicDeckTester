@@ -21,60 +21,108 @@ enforced it, so it was simply skipped. The failure is quiet and compounding:
 
 So suite membership is now a PRECONDITION, enforced early and loudly, not a to-do item.
 
-THE COST RULE (user, 2026-09-26)
---------------------------------
-A deck is only added if its tested cost is **no more than 3x the most expensive deck that already has
-BOTH a value leaf and a mulligan profile** (in practice that reference deck is often Hinata). Those
-decks are the right yardstick because they are the ones that have been through this whole pipeline --
-they define what the suite has already been shown to absorb.
+THE COST RULE: <= 0.65x HINATA PER REAL GAME, AT EACH DECK'S SHIPPED PLAY SETTING (USER 2026-12-23 / 12-24 /
+12-26; the full rule is CLAUDE.md "THE COST RULE")
+------------------------------------------------------------------------------------------------------------
+A deck is only added if its per-game cost, NOT COUNTING the work spent inside its mulligan bottom trials, is
+**no more than 0.65x Hinata's**, Hinata measured in the same pooled run. The USER's words:
 
-THE YARDSTICK IS PINNED TO HINATA (USER 2026-10-22: "We shouldn't be arbitrarily increasing the
-limit."). Read literally, "the most expensive deck with both artifacts" RATCHETS: a deck admitted near
-3x gets its keep table and value leaf, becomes the new most-expensive deck, and lifts the limit to 3x
-ITSELF -- up to 9x the old yardstick in two steps, with nobody deciding it. It happened: AccomplishedAlchemist,
-admitted at 4,681 ms/game, became the reference and moved the limit from 5,366 to 14,042 ms/game (on a
-number measured BEFORE its own keep table, so not even its real cost). So the reference is the deck the
-rule was written around, Hinata, and it changes only by the USER's decision (REFERENCE_KEY below).
-And the candidate is judged against Hinata measured IN THE SAME RUN (`--cost` runs both keys in one
-pooled tier), never against a cached number from another day, box or binary.
+  * 2026-12-23: "The ignoring bottoming here is mainly relevant to the new deck which runs heavy search and
+    rollouts to determine what to bottom. It isn't relevant to Hinata because it has a keep table."; "what I
+    really care about is the overall performance of the deck"; adopted partly "to avoid recurring headaches
+    with agents trying to find a way around it".
+  * 2026-12-24: "I am changing the bar to 0.65. There was another deck where 0.55 was significantly more
+    strict than the original (in fact even 0.65 is more strict than the original) so I will go with that
+    number instead. Just under 2/3 of Hinata seems okay to me."
+  * 2026-12-26 (the shape): "I guess comparing play settings of the deck to play settings on Hinata is the
+    primary thing. They don't need to be the same settings, but what we ship for the deck."
+  * Exceptions: "there will be exceptions to that gate in rare cases just like the current one, but they will
+    be rare and difficult decks. Probably one like Blood Sun would fit the bill." and "I'm the only one who
+    decides when an exception is required." An agent never grants one, never argues for one as a way round
+    the bar, and never changes MULTIPLE, the metric or the shape; `MTG_ALLOW_UNTESTED_DECK=1` on the
+    generators is the USER's override, never an agent's.
 
-If the candidate is over 3x, the answer is NOT to add it anyway and NOT to skip the suite: it is
-reported to the user, and **making the deck fit becomes the first goal** -- i.e. optimisation work
-comes before the value leaf and the mulligan profile.
+WHAT IS GATED (cost_metric PLAY_SETTING_METRIC below)
+-----------------------------------------------------
+  ratio = (candidate real cost per game at ITS shipped play setting)
+        / (Hinata real cost per game at HINATA's shipped play setting)        <= MULTIPLE
+  in the currency named by GATED_CURRENCY ("units" today; "ms" is a one-line switch), BOTH ratios printed.
 
-WHAT IS MEASURED, and why it is this and not total tier time
-------------------------------------------------------------
-`cost_per_game_ms` = the **maximum per-game core-ms after pooling seeds at each (deck, depth,
-budget) searched shape** in the tier (user, 2026-10-31). The numerator and denominator are summed
-across that shape's seeds before division. Reasons:
+  * SHIPPED PLAY SETTING = the deck's enabled `value_play` block (sidecar first, then profile): its
+    target_depth and budget_ms; no enabled block -> the built-in d5 b20. One reader for it,
+    test/lib/play_rows_check.py shipped_play(), the same one regression.sh uses to check its play rows.
+    Hinata's is d5 b30 (value_play in Hinata.value.json).
+  * A PLAY ROW is a job at that setting with the profile owning the depth: in a tier, a searched depth-5 row
+    (regression.sh drops its depth, so value_play picks it) whose budget equals the shipped budget; in a
+    probe manifest, a job that OMITS `depth` and whose `budget_ms` equals the shipped budget (or, for a deck
+    with no enabled block, pins the shipped depth without ignore_play_profile). Standard (one-head) rows
+    only: 2HG rows are reported in the shape table, never gated. When the tier's stderr (batch.err) carries
+    the engine's `[play] <job> depth= budget=` lines, every gated row is checked against them.
+  * REAL = minus the work inside AIEngine::BottomCards. The engine prints it per job on the batch line:
+    `bottom_work=` (same currency and same counted games as `units=`) and `bottom_msec=` (same clock and
+    same games as `ms=`), accumulated by the OUTERMOST BottomCards scope so a trial inside a trial is never
+    counted twice. Subtracted on BOTH sides (Hinata's keep table makes its share ~0, so no special case). A
+    batch line WITHOUT those fields came from an older binary and is refused, never read as 0.
+  * WHICH CURRENCY: GATED_CURRENCY (one constant; "units" today, BOTH ratios always printed). Units are
+    deterministic for (deck, seed, settings) and do not move with the shared box's load (USER 2026-10-15:
+    "please do not make decisions based on wall-clock"); CLAUDE.md's rule says to measure "in work units
+    (deterministic) with ms beside them". But units are NOT a uniform cross-deck currency, in both directions:
+      - UNDER-charge: the base unit is one simulated rollout turn-step (plus search-loop sites); tree-node
+        work is largely uncharged, so a model-leaf / hybrid deck does more CPU per unit than a live-rollout
+        deck (1.1-1.3x on Snow, docs/design/units-are-not-shape-neutral.md; Hinata vs no-sidecar Modern
+        Auras ~2.1x wall per unit in one pooled run, 2026-12-26).
+      - OVER-charge, PER DECK: several re-prices bill extra units for non-rollout work only where a deck's
+        provider or cards trigger them -- the plan-list price (DecisionProvider::PlanListPricePer, unit site
+        plan_price: Shades ON by default at 1 unit per 4 materialised plans, Blood Sun opt-in, 0 for every
+        other provider incl. Hinata's), the dead boundary-fan price (MTG_DEAD_CROSS_UNITS, default on), the
+        damage-reflection fan charge (MTG_RFX_FAN_CHARGE, default on), equip-route link units, and cache-hit
+        replays (MTG_CACHE_HIT_CHARGE). Each makes a budget buy roughly the deck's real wall, but it also means
+        a deck's units carry an exchange rate Hinata's do not (Recursion I11 2026-12-26: 1.17x units vs ~0.56x
+        wall per game against Hinata).
+    So a units ratio between two decks mixes two exchange rates; the ms ratio is the wall view, from the same
+    pooled run (both decks see the same load), and each deck's wall per unit is printed so the gap is visible.
+    Which one the rule means is the USER's decision.
+  * SECONDARY, reported only: the same-shape d3 b10 ratio (real units and real ms), and the per-shape table.
 
-  * It cannot be gamed by sizing. Total tier core-ms is the thing the budget actually cares about, but
-    it is the product of intrinsic cost AND the game counts we chose -- so a pathologically slow deck
-    given 5 games per case would "pass" a total-cost gate while still being the slowest deck in the
-    repo. Per-game cost is the deck's own expense and is invariant to that choice.
-  * It is comparable across decks that ship different budgets, because the budget a deck ships IS part
-    of what it costs to test.
-  * d0 cases are excluded: they are ~0 ms everywhere and would wash out the comparison.
-  * Budget-0 searched cases (the UNBUDGETED BACKSTOP rows, USER 2026-10-22) are excluded too. They
-    smoke the unbudgeted paths on a few screened games, sized per deck by hand; they are not what the
-    deck ships, so a 15 s backstop game would otherwise set the deck's "searched" cost -- and the
-    yardstick's. Their core-ms still counts in the total.
+THE YARDSTICK IS PINNED TO HINATA (USER 2026-10-22: "We shouldn't be arbitrarily increasing the limit.").
+The rule once read "3x the most expensive deck with BOTH a value leaf and a mulligan profile", which
+RATCHETS: AccomplishedAlchemist, admitted at 4,681 ms/game, became the reference and moved the limit from
+5,366 to 14,042 ms/game. So the reference is Hinata (REFERENCE_KEY), changed only by the USER. The candidate
+is judged against Hinata measured IN THE SAME RUN (`--cost` runs both keys in one pooled tier, or reads one
+pooled probe batch holding both), never a cached number from another day, box or binary.
 
-Total tier core-ms is measured and reported alongside, because it is what consumes the budget -- it is
-just not the gated number.
+If the candidate is over 0.65x, it is NOT added anyway and the suite is NOT skipped: it is reported to the
+user, and **making the deck fit becomes the first goal** -- ahead of the value leaf and the mulligan profile.
+Routes are search and per-node performance only: never mulligan or keep policy (USER 2026-12-05), never
+cutting the deck's play settings.
 
-Measurements are cached in `test/suite_cost.json` so this is cheap to re-run. Each deck is measured by
-a tier run FILTERED to that deck (`regression.sh --deck=<key>`), which is seconds-to-minutes, not the
-45-minute full tier.
+WHY PER GAME AND NOT TOTAL TIER TIME. Total tier core-ms is the product of intrinsic cost AND the game counts
+we chose, so a slow deck given few games would "pass" a total gate. Per-game cost at the shipped setting is
+the deck's own expense, invariant to sizing. Budget-0 backstop rows and d0 rows are never gated. Total tier
+core-ms is still recorded (`total_core_ms`, bottoming included).
+
+Measurements are cached in `test/suite_cost.json`. Every entry carries its `cost_metric`; an entry of
+another metric (the retired 3x one, or the 12-24 draft's max-over-shapes one) is STALE: dropped on load,
+never compared. Each deck is measured by a tier run FILTERED to it (`regression.sh --deck=<key>,hinata`).
+
+A deck NOT yet in the suite has no cases to time. Time it with ONE pooled batch holding the deck's planned
+rows (at least one PLAY row, see above, plus optionally a d3 b10 row) AND Hinata's play rows (profile
+attached, depth omitted, budget_ms 30) and d3 b10 rows, then read that batch with `--probe`:
+    python3 scripts/suite_gate.py --cost decks/<Deck> --probe <batch stdout> <manifest.json>
+Candidate jobs are the manifest jobs whose `deck` is the candidate decklist, reference jobs the ones whose
+`deck` is Hinata's.
 
 USAGE
 -----
     python3 scripts/suite_gate.py --require decks/<Deck>     # exit 3 if not in the suite (the BLOCK)
-    python3 scripts/suite_gate.py --cost    decks/<Deck>     # measure + apply the 3x rule
+    python3 scripts/suite_gate.py --cost    decks/<Deck>     # measure + apply the 0.65x rule
+    python3 scripts/suite_gate.py --cost    decks/<Deck> --probe OUT MANIFEST [--probe-err ERR]   # ...from a probe batch
     python3 scripts/suite_gate.py --measure decks/<Deck>     # (re)measure one deck into the cache
     python3 scripts/suite_gate.py --report                   # the whole cost table
 
-Exit codes: 0 ok · 2 usage/internal · 3 NOT IN SUITE (blocking) · 4 over the cost multiple.
+Exit codes: 0 ok · 2 usage/internal, or NOT MEASURED (no play row at the shipped setting) · 3 NOT IN SUITE
+(blocking) · 4 over the cost multiple.
+(An over-the-bar deck stays out unless the USER grants an exception; only the USER does.)
 """
 import argparse
 import json
@@ -90,10 +138,19 @@ from deck_registry import goldfish_disabled_reason  # noqa: E402  (the ONE modes
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CASES = os.path.join(ROOT, "test/regression_cases.sh")
 COST_CACHE = os.path.join(ROOT, "test/suite_cost.json")
-MULTIPLE = 3.0
+MULTIPLE = 0.65   # USER 2026-12-24 ("I am changing the bar to 0.65"); only the USER changes it
 TIER = "regression"
 REFERENCE_KEY = "hinata"   # the PINNED yardstick (USER 2026-10-22); see THE YARDSTICK IS PINNED above
-COST_METRIC = "searched_depth_budget_pooled_seeds_v2"
+# v4 (2026-12-26): real units AND real ms per game (minus bottom_work= / bottom_msec=) on the deck's standard play rows
+# at its SHIPPED play setting (USER 2026-12-26); GATED_CURRENCY picks which one is gated. Every other metric -- v2 (the retired 3x, bottoming included) and the unlanded v3 draft
+# (max over searched shapes) -- is stale: load_cache drops it, so it is never compared against a v4 number.
+COST_METRIC = "play_setting_real_v4"
+# THE GATED CURRENCY -- the ONE switch. "units" (deterministic, load-proof; the stricter reading for a no-sidecar
+# candidate against Hinata) or "ms" (wall per game, same pooled run). Both ratios are ALWAYS printed; this only picks
+# which one decides PASS/FAIL and orders --report. Units are NOT a uniform cross-deck currency (see "WHAT IS GATED",
+# UNITS bullet), so which one the USER meant is the USER's call (asked 2026-12-26); "units" stands until they answer.
+GATED_CURRENCY = "units"
+_GATED_FIELD = {"units": "cost_per_game_units", "ms": "cost_per_game_ms"}[GATED_CURRENCY]
 
 
 # --------------------------------------------------------------------------- cases file
@@ -195,18 +252,32 @@ def has_both_artifacts(deck_path):
 
 
 # --------------------------------------------------------------------------- cost
+CACHE_NOTE = ("Per-deck suite cost, written by scripts/suite_gate.py (cost rule: CLAUDE.md 'THE COST RULE'). "
+              "cost_per_game_units / cost_per_game_ms = REAL work per game (minus bottom_work= / bottom_msec=, the "
+              "mulligan-bottom trials) on the deck's standard PLAY rows at its SHIPPED play setting (play.depth / "
+              "play.budget_ms: the enabled value_play block, else d5 b20); GATED_CURRENCY in suite_gate.py picks which is gated. "
+              "d3b10_* = the same-shape secondary figure. shapes = per-shape pooled sums; total_core_ms = the whole "
+              "tier for that deck, bottoming included. Rule: the gated figure <= _multiple x hinata's, both "
+              "measured in the same run (USER 2026-12-24 / 12-26). An entry whose cost_metric is not _metric is "
+              "STALE and ignored.")
+
+
 def load_cache():
+    """The cost cache, with every entry measured under ANOTHER metric dropped: a stale number (the retired 3x
+    metric, or the 12-24 draft's max-over-shapes one) must be re-measured, never compared against a current one."""
+    cache = None
     if os.path.exists(COST_CACHE):
         try:
-            cache = json.load(open(COST_CACHE))
-            if cache.get("_metric") == COST_METRIC:
-                return cache
+            with open(COST_CACHE) as f:
+                cache = json.load(f)
         except (ValueError, OSError):
-            pass
-    return {"_note": "Per-deck suite cost, written by scripts/suite_gate.py. "
-                     "cost_per_game_ms = max pooled-seed ms/game by searched (deck, depth, budget) "
-                     f"{TIER} shape; total_core_ms = the whole tier for that deck.",
-            "_metric": COST_METRIC, "_multiple": MULTIPLE, "decks": {}}
+            cache = None
+    if not isinstance(cache, dict) or not isinstance(cache.get("decks"), dict):
+        cache = {"decks": {}}
+    cache["decks"] = {k: e for k, e in cache["decks"].items()
+                      if isinstance(e, dict) and e.get("cost_metric") == COST_METRIC}
+    cache.update({"_note": CACHE_NOTE, "_metric": COST_METRIC, "_multiple": MULTIPLE})
+    return cache
 
 
 def save_cache(c):
@@ -215,20 +286,127 @@ def save_cache(c):
         f.write("\n")
 
 
-def parse_batch_log(path, key, tier):
-    """-> {jobname: (games, ms)} for this deck's jobs in a batch log."""
+JOB_LINE = re.compile(r"^(\S+): played=(\d+) avg=[\d.]+ digest=\S+ ms=(\d+) units=(\d+)")
+BOTTOM_FIELDS = re.compile(r"\bbottom_msec=(\d+) bottom_work=(\d+)\b")
+PLAY_LINE = re.compile(r"^\[play\] (\S+) depth=(\d+) budget=(\d+)ms")
+
+
+def parse_job_lines(path, want=lambda name: True):
+    """-> {jobname: {games, ms, units, bottom_ms, bottom_units}} for the batch result lines in `path`.
+
+    bottom_ms / bottom_units are None on a line without `bottom_msec=` / `bottom_work=` (a binary older
+    than the bottoming accounting); pool_shapes() refuses such a job rather than reading it as 0."""
     out = {}
     if not os.path.exists(path):
         return out
-    pat = re.compile(r"^(\S+): played=(\d+) avg=[\d.]+ digest=\S+ ms=(\d+)")
     for line in open(path, errors="replace"):
-        m = pat.match(line.strip())
-        if not m:
+        line = line.strip()
+        m = JOB_LINE.match(line)
+        if not m or not want(m.group(1)):
             continue
-        name = m.group(1)
-        if name.startswith(f"{key}_{tier}_") or name.startswith(f"{key}2hg_{tier}_"):
-            out[name] = (int(m.group(2)), int(m.group(3)))
+        b = BOTTOM_FIELDS.search(line)
+        out[m.group(1)] = {"games": int(m.group(2)), "ms": int(m.group(3)), "units": int(m.group(4)),
+                           "bottom_ms": int(b.group(1)) if b else None,
+                           "bottom_units": int(b.group(2)) if b else None}
     return out
+
+
+def parse_play_lines(path):
+    """-> {jobname: (depth, budget_ms)} from the engine's `[play] <job> depth=D budget=Bms ...` stderr lines
+    (BatchRunner prints the RESOLVED play settings of every job). {} when the file is absent."""
+    out = {}
+    if path and os.path.exists(path):
+        for line in open(path, errors="replace"):
+            m = PLAY_LINE.match(line)
+            if m:
+                out[m.group(1)] = (int(m.group(2)), int(m.group(3)))
+    return out
+
+
+def parse_batch_log(path, key, tier):
+    """-> parse_job_lines() for this deck's jobs (and its 2HG key's) in a tier batch log."""
+    return parse_job_lines(path, lambda name: name.startswith(f"{key}_{tier}_")
+                           or name.startswith(f"{key}2hg_{tier}_"))
+
+
+def _load_play_rows_check():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("play_rows_check", os.path.join(ROOT, "test/lib/play_rows_check.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def profile_for(deck_path, key=None):
+    """-> the profile path the deck plays with: DECK_PROF for a suite key, else <stem>.profile.json beside the
+    decklist (BatchRunner's own default when a job names no profile)."""
+    if key:
+        rel = _read_map("DECK_PROF").get(key)
+        if rel:
+            return os.path.join(ROOT, rel)
+    d = os.path.dirname(os.path.abspath(deck_path))
+    stem = os.path.splitext(os.path.basename(deck_path))[0]
+    return os.path.join(d, f"{stem}.profile.json")
+
+
+def shipped_play(profile):
+    """-> (depth, budget_ms, enabled) -- test/lib/play_rows_check.py shipped_play(), the ONE reader of a deck's
+    shipped play setting (regression.sh checks its play rows with it): the enabled value_play block, sidecar
+    first, else the built-in d5 b20."""
+    return _load_play_rows_check().shipped_play(profile)
+
+
+def pool_shapes(named_jobs):
+    """[(shape, jobname, job)] -> {shape: pooled sums + per-game figures}. Seeds pool per shape (sum games, ms,
+    units and the bottom cost, then divide; USER 2026-10-31). A job without the bottom fields is refused."""
+    shapes = {}
+    for shape, name, job in named_jobs:
+        if not job["games"]:
+            continue
+        if job["bottom_ms"] is None or job["bottom_units"] is None:
+            raise SystemExit(f"{name}: the batch line has no bottom_msec=/bottom_work= -- it came from a binary "
+                             "older than the bottoming accounting, so the cost ignoring bottoming cannot be "
+                             "computed. Rebuild (./build.sh) and re-measure.")
+        acc = shapes.setdefault(shape, {"games": 0, "ms": 0, "bottom_ms": 0, "units": 0, "bottom_units": 0})
+        for f in acc:
+            acc[f] += job[f]
+    for acc in shapes.values():
+        g = acc["games"]
+        acc["ms_per_game"] = round(acc["ms"] / g, 4)
+        acc["bottom_ms_per_game"] = round(acc["bottom_ms"] / g, 4)
+        acc["real_ms_per_game"] = round((acc["ms"] - acc["bottom_ms"]) / g, 4)
+        acc["units_per_game"] = round(acc["units"] / g, 4)
+        acc["bottom_units_per_game"] = round(acc["bottom_units"] / g, 4)
+        acc["real_units_per_game"] = round((acc["units"] - acc["bottom_units"]) / g, 4)
+    return shapes
+
+
+def cost_entry(classified, key, tier, play):
+    """classified = [(kind, shape, jobname, job)] with kind 'play' (a standard play row at the shipped setting),
+    'd3b10' (standard d3 b10) or 'other'. -> the cache entry: the gated play figure, the d3 b10 secondary
+    figure and the per-shape table."""
+    shapes = pool_shapes([(sh, n, j) for _k, sh, n, j in classified])
+    kinds = {}
+    for kind, sh, _n, _j in classified:
+        if kind != "other" and sh in shapes:
+            kinds.setdefault(kind, set()).add(sh)
+
+    def pooled(kind):
+        shs = sorted(kinds.get(kind, ()))
+        if not shs:
+            return None, None, None
+        g = sum(shapes[s]["games"] for s in shs)
+        u = sum(shapes[s]["units"] - shapes[s]["bottom_units"] for s in shs)
+        ms = sum(shapes[s]["ms"] - shapes[s]["bottom_ms"] for s in shs)
+        return round(u / g, 4), round(ms / g, 4), ",".join(shs)
+
+    pu, pms, psh = pooled("play")
+    du, dms, dsh = pooled("d3b10")
+    return {"key": key, "tier": tier, "cost_metric": COST_METRIC,
+            "play": {"depth": play[0], "budget_ms": play[1], "value_play": bool(play[2])},
+            "cost_per_game_units": pu, "cost_per_game_ms": pms, "play_shape": psh,
+            "d3b10_units_per_game": du, "d3b10_ms_per_game": dms, "d3b10_shape": dsh,
+            "shapes": shapes}
 
 
 def _deck_keys(key, tier=TIER):
@@ -263,53 +441,95 @@ def _run_tier(keys, tier=TIER):
                          f"(see the output above); nothing was measured for {','.join(keys)}")
 
 
+def _check_resolved(classified, resolved, play, who):
+    """Every gated play row must have RUN at the shipped setting, per the engine's own [play] line (when the
+    stderr is available). A mismatch means the rows or the reader are wrong: refuse, never gate on it."""
+    for kind, _sh, name, _job in classified:
+        if kind == "play" and name in resolved and resolved[name] != (play[0], play[1]):
+            raise SystemExit(f"{who}: job {name} ran at d{resolved[name][0]} b{resolved[name][1]} per its [play] "
+                             f"line, but the shipped play setting is d{play[0]} b{play[1]} -- refusing to gate")
+
+
 def measure(deck_path, key, tier=TIER, run=True):
     """Run the tier FILTERED to this deck and record its cost. -> the cache entry."""
-    keys = [key]
-    if any(c[0] == f"{key}2hg" for c in _cases(tier)):
-        keys.append(f"{key}2hg")
     log = os.path.join(ROOT, f"test/logs/{tier}/batch.log")
     if run:
-        _run_tier(keys, tier)
+        _run_tier(_deck_keys(key, tier), tier)
     jobs = parse_batch_log(log, key, tier)
     if not jobs:
         raise SystemExit(f"no {tier} timings for {key} in {log} -- run "
                          f"`bash test/regression.sh --deck={key}` first")
-    case_by_name = {f"{k}_{tier}_d{d}_s{s}": (k, d, b)
-                    for k, d, s, _g, b in _cases(tier)}
-    searched = {}
-    for name, (games, ms) in jobs.items():
+    play = shipped_play(profile_for(deck_path, key))
+    case_by_name = {f"{k}_{tier}_d{d}_s{s}": (k, d, b) for k, d, s, _g, b in _cases(tier)}
+    classified = []
+    for name, job in jobs.items():
         case = case_by_name.get(name)
-        if case is None or not games:
+        if case is None:
             continue
         deck, depth, budget = case
-        if depth > 0 and budget > 0:
+        if depth <= 0 or budget <= 0:
+            continue                                   # d0 and the budget-0 backstop rows are never gated
+        is2hg = deck.endswith("2hg")
+        if depth == 5:                                 # regression.sh drops the depth: value_play owns it
+            shape = f"{deck}_{tier}_play_d{play[0]}_b{budget}"
+            kind = "play" if (budget == play[1] and not is2hg) else "other"
+        else:
             shape = f"{deck}_{tier}_d{depth}_b{budget}"
-            old_games, old_ms = searched.get(shape, (0, 0))
-            searched[shape] = (old_games + games, old_ms + ms)
-    per_shape = {shape: ms / games for shape, (games, ms) in searched.items()}
-    return {"key": key, "tier": tier,
-            "cost_per_game_ms": round(max(per_shape.values()), 4) if per_shape else 0.0,
-            "worst_case": max(per_shape, key=per_shape.get) if per_shape else None,
-            "cost_metric": COST_METRIC,
-            "total_core_ms": sum(ms for _g, ms in jobs.values()),
-            "jobs": len(jobs)}
+            kind = "d3b10" if (depth == 3 and budget == 10 and not is2hg) else "other"
+        classified.append((kind, shape, name, job))
+    _check_resolved(classified, parse_play_lines(os.path.join(os.path.dirname(log), "batch.err")), play, key)
+    ent = cost_entry(classified, key, tier, play)
+    ent["total_core_ms"] = sum(j["ms"] for j in jobs.values())
+    ent["jobs"] = len(jobs)
+    ent["value_sidecar"] = has_both_artifacts(deck_path)[0]
+    return ent
 
 
-def qualifying_costs(cache, exclude=None):
-    """-> {key: entry} for suite decks that have BOTH artifacts (the yardstick set)."""
-    files = _read_map("DECK_FILE")
-    out = {}
-    for k, rel in files.items():
-        if k == exclude:
+def measure_probe(out_path, manifest_path, deck_path, label, err_path=None):
+    """Cost entry for the jobs of ONE probe batch (`out_path` = its stdout, `manifest_path` = its manifest) whose
+    `deck` is `deck_path`. For a deck not yet in the suite: no tier has its cases, so its planned rows are timed in
+    a pooled batch beside Hinata's play and d3 b10 rows and read here. Same metric as measure()."""
+    want = os.path.realpath(deck_path)
+    lines = parse_job_lines(out_path)
+    classified, total, n, play = [], 0, 0, None
+    for j in json.load(open(manifest_path))["jobs"]:
+        if os.path.realpath(os.path.join(ROOT, j["deck"])) != want or j["name"] not in lines:
             continue
-        p = os.path.join(ROOT, rel)
-        if not os.path.exists(p):
-            continue
-        leaf, prof = has_both_artifacts(p)
-        if leaf and prof and k in cache["decks"]:
-            out[k] = cache["decks"][k]
-    return out
+        job = lines[j["name"]]
+        total += job["ms"]
+        n += 1
+        prof = os.path.join(ROOT, j["profile"]) if j.get("profile") else profile_for(deck_path)
+        jplay = shipped_play(prof)
+        if play is None:
+            play = jplay
+        elif jplay != play:
+            raise SystemExit(f"{j['name']}: attaches a profile with play setting {jplay}, other jobs of the same "
+                             f"deck {play} -- one deck, one shipped setting per probe")
+        depth, budget = j.get("depth"), j.get("budget_ms")
+        eff_depth = play[0] if depth is None else depth
+        eff_budget = play[1] if budget is None else budget
+        if eff_depth == 0 or not eff_budget:
+            continue                                   # d0 and budget-0 backstop rows, as in measure()
+        is2hg = j.get("opponent_heads", 1) == 2
+        heads = "2hg" if is2hg else ""
+        # The profile owns the depth (depth omitted), or -- no enabled block -- the shipped default depth pinned
+        # without ignore_play_profile (ResolvePlaySettings gives the same d5 either way).
+        owns = depth is None or (not play[2] and depth == play[0] and not j.get("ignore_play_profile"))
+        if owns and eff_depth == play[0] and eff_budget == play[1]:
+            kind, shape = ("other" if is2hg else "play"), f"{label}{heads}_probe_play_d{play[0]}_b{eff_budget}"
+        else:
+            std = eff_depth == 3 and eff_budget == 10 and not is2hg
+            kind, shape = ("d3b10" if std else "other"), f"{label}{heads}_probe_d{eff_depth}_b{eff_budget}"
+        classified.append((kind, shape, j["name"], job))
+    if not n:
+        raise SystemExit(f"no finished job in {out_path} plays {os.path.relpath(deck_path, ROOT)} "
+                         f"(manifest {manifest_path})")
+    _check_resolved(classified, parse_play_lines(err_path), play, label)
+    ent = cost_entry(classified, label, "probe", play)
+    ent["total_core_ms"] = total
+    ent["jobs"] = n
+    ent["value_sidecar"] = has_both_artifacts(deck_path)[0]
+    return ent
 
 
 # --------------------------------------------------------------------------- modes
@@ -327,18 +547,23 @@ artifact whose foundation nothing is checking. `mullgen.sh` also silently drops 
 own regression step for such a deck and still reports PASSED.
 
 TO UNBLOCK:
-  1. Measure the deck's cost and apply the 3x rule:
-         python3 scripts/suite_gate.py --cost {deck}
-     A deck may be added only if its cost is <= {mult:g}x Hinata's (the PINNED yardstick,
-     USER 2026-10-22), timed in the same run.
+  1. Measure the deck's cost and apply the cost rule:
+         python3 scripts/suite_gate.py --cost {deck} --probe <batch stdout> <manifest>
+     (one pooled batch holding the deck's planned rows -- at least one PLAY row: depth
+     omitted, budget_ms = its shipped budget -- AND Hinata's play rows, b30). A deck
+     may be added only if its real cost per game at ITS shipped play setting, mulligan-
+     bottom trials excluded, are <= {mult:g}x Hinata's at Hinata's (the PINNED
+     yardstick; USER 2026-12-24 / 12-26), timed in the same run.
   2. If it PASSES: add [{guess}] to DECK_FILE and DECK_PROF in
      test/regression_cases.sh, add cases to SMOKE_CASES / REGRESSION_CASES /
      OVERNIGHT_CASES (size from a timing probe; mirror a deck of similar speed),
      then run each tier and `--accept` to create its ground truth.
      See .claude/skills/regression-testing.md "Adding a deck to the suite".
-  3. If it FAILS the 3x rule: do NOT add it and do NOT skip the suite. REPORT IT TO
+  3. If it FAILS the rule: do NOT add it and do NOT skip the suite. REPORT IT TO
      THE USER -- getting the deck into that range becomes the FIRST GOAL, ahead of
-     the value leaf and the mulligan profile.
+     the value leaf and the mulligan profile. Exceptions are rare and are the
+     USER's alone to grant ("I'm the only one who decides when an exception is
+     required."); never ask for one as a way round the bar.
 ================================================================================"""
 
 
@@ -357,10 +582,11 @@ truth does not cover this one -- nothing would detect an engine change breaking 
 list the artifact was fitted to.
 
 TO UNBLOCK:
-  1. Measure this VERSION's cost and apply the 3x rule:
-         python3 scripts/suite_gate.py --cost {deck}
-     It may be added only if its cost is <= {mult:g}x Hinata's (the PINNED yardstick,
-     USER 2026-10-22), timed in the same run.
+  1. Measure this VERSION's cost and apply the cost rule:
+         python3 scripts/suite_gate.py --cost {deck} --probe <batch stdout> <manifest>
+     It may be added only if its real cost per game at ITS shipped play setting,
+     mulligan-bottom trials excluded, are <= {mult:g}x Hinata's at Hinata's (the PINNED
+     yardstick; USER 2026-12-24 / 12-26), timed in the same run.
   2. If it PASSES: add a *** NEW *** key [{guess}] to DECK_FILE and DECK_PROF in
      test/regression_cases.sh pointing at this version, add its cases to
      SMOKE_CASES / REGRESSION_CASES / OVERNIGHT_CASES (size from a timing probe;
@@ -444,57 +670,152 @@ def _reference_entry(cache):
     return REFERENCE_KEY, cache["decks"].get(REFERENCE_KEY)
 
 
+def _fmt(x, spec):
+    return "-" if x is None else format(x, spec)
+
+
+def _print_shapes(label, ent):
+    print(f"   {label}: {'shape':<40} {'games':>5} {'ms/g':>9} {'bottom':>9} {'real ms/g':>9}"
+          f" {'units/g':>9} {'bottom':>9} {'real u/g':>9}")
+    for sh, a in sorted(ent.get("shapes", {}).items()):
+        print(f"   {'':<{len(label)}}  {sh:<40} {a['games']:>5} {a['ms_per_game']:>9.1f} "
+              f"{a['bottom_ms_per_game']:>9.1f} {a['real_ms_per_game']:>9.1f} {a['units_per_game']:>9.0f} "
+              f"{a['bottom_units_per_game']:>9.0f} {a['real_units_per_game']:>9.0f}")
+
+
+def _ratio(a, b):
+    return (a / b) if (a is not None and b) else None
+
+
+def verdict(key, cand, ref, rent, cached=False):
+    """Print the 0.65x verdict for candidate entry `cand` against reference entry `rent`. -> exit code."""
+    cp, rp = cand["play"], rent["play"]
+    for who, e in ((key, cand), (ref, rent)):
+        if e.get(_GATED_FIELD) is None:
+            print(f"   {who} has NO standard play row at its shipped play setting d{e['play']['depth']} "
+                  f"b{e['play']['budget_ms']} in this run (shapes measured: {', '.join(sorted(e['shapes'])) or 'none'}).")
+            print("   The rule compares each deck AT ITS SHIPPED PLAY SETTING, so nothing can be gated. Time a play row")
+            print("   (depth omitted, budget_ms = the shipped budget) for both decks in ONE pooled batch, or re-size")
+            print("   the deck's tier play rows to the shipped budget. VERDICT: NOT MEASURED.")
+            return 2
+    cu, ru = cand["cost_per_game_units"], rent["cost_per_game_units"]
+    cm, rm = cand["cost_per_game_ms"], rent["cost_per_game_ms"]
+    ru_ratio, rms_ratio = _ratio(cu, ru), _ratio(cm, rm)
+    ratio = {"units": ru_ratio, "ms": rms_ratio}[GATED_CURRENCY]
+    if ratio is None:
+        ratio = float("inf")
+    tag = {"units": ("GATED ", "report"), "ms": ("report", "GATED ")}[GATED_CURRENCY]
+    print(f"   PRIMARY (each deck at its shipped play setting, real = minus mulligan-bottom trials):")
+    print(f"     {tag[0]} units/game: {key} d{cp['depth']} b{cp['budget_ms']} {cu:,.0f} / {ref} d{rp['depth']} "
+          f"b{rp['budget_ms']} {ru:,.0f} = {_fmt(ru_ratio, '.3f')}x")
+    print(f"     {tag[1]} ms/game:    {cm:,.1f} / {rm:,.1f} = {_fmt(rms_ratio, '.3f')}x")
+    print(f"     limit {MULTIPLE:g}x on {GATED_CURRENCY} (scripts/suite_gate.py GATED_CURRENCY)")
+    du, dr = cand.get("d3b10_units_per_game"), rent.get("d3b10_units_per_game")
+    dm, drm = cand.get("d3b10_ms_per_game"), rent.get("d3b10_ms_per_game")
+    if du is not None and dr is not None:
+        print(f"   SECONDARY (same shape d3 b10, reported only): units {du:,.0f} / {dr:,.0f} = {_ratio(du, dr):.3f}x; "
+              f"ms {dm:,.1f} / {drm:,.1f} = {_fmt(_ratio(dm, drm), '.3f')}x")
+    else:
+        print("   SECONDARY (same shape d3 b10): not in this run")
+    # Wall per unit, same run: how far apart the two decks' CPU-per-unit is (units are not shape-neutral).
+    cpu_u, rpu_u = _ratio(cm * 1000.0, cu), _ratio(rm * 1000.0, ru)
+    if cpu_u and rpu_u:
+        print(f"   wall per unit (same run): {key} {cpu_u:,.1f} us, {ref} {rpu_u:,.1f} us ({ref}/{key} = "
+              f"{rpu_u / cpu_u:.2f}x)")
+    cl, rl = cand.get("value_sidecar"), rent.get("value_sidecar")
+    if cl is not None and rl is not None and cl != rl:
+        print("   NOTE: one deck ships a value sidecar and the other does not. Units under-charge model-leaf/hybrid")
+        print("   tree work relative to live rollouts (docs/design/units-are-not-shape-neutral.md), so the units")
+        print(f"   ratio reads the {'candidate' if rl else 'reference'} dearer than CPU would; the wall-per-unit line "
+              "above sizes it for this run.")
+    if cached:
+        print("   (reference from the CACHE, not this run -- the verdict that counts times both decks in ONE run)")
+    if ratio <= MULTIPLE:
+        print(f"\n   VERDICT: PASS -- {key} is {ratio:.3f}x {ref} ({GATED_CURRENCY}, play settings), within the {MULTIPLE:g}x bar; "
+              "it may be added.")
+        return 0
+    print(f"\n   VERDICT: FAIL -- {key} is {ratio:.3f}x {ref} ({GATED_CURRENCY}, play settings), over the {MULTIPLE:g}x bar.")
+    print("   Do NOT add it and do NOT skip the suite. REPORT THIS TO THE USER: getting this deck into range")
+    print("   is the FIRST GOAL, ahead of the value leaf and the mulligan profile (search and per-node")
+    print("   performance; never mulligan or keep policy, never the play settings). An exception is the USER's")
+    print("   alone to grant.")
+    return 4
+
+
+def mode_probe(deck_path, out_path, manifest_path, err_path=None):
+    """--cost from ONE pooled probe batch (a deck not yet in the suite, or any deck timed off the tier)."""
+    stem = os.path.splitext(os.path.basename(deck_path))[0]
+    ref_rel = _read_map("DECK_FILE").get(REFERENCE_KEY)
+    print(f"== suite cost gate (probe): {stem} (rule: <= {MULTIPLE:g}x {REFERENCE_KEY} real {GATED_CURRENCY} per game, each deck "
+          f"at its shipped play setting, mulligan-bottom trials excluded, measured in the same batch)\n")
+    if not ref_rel or not all(has_both_artifacts(os.path.join(ROOT, ref_rel))):
+        print(f"   The pinned reference {REFERENCE_KEY} is missing or no longer has BOTH artifacts: the rule cannot")
+        print("   be applied. REPORT THIS TO THE USER. VERDICT: UNGATED -- not claiming a pass.")
+        return 0
+    cand = measure_probe(out_path, manifest_path, deck_path, re.sub(r"[^a-z0-9_]", "", stem.lower()) or "cand",
+                         err_path)
+    rent = measure_probe(out_path, manifest_path, os.path.join(ROOT, ref_rel), REFERENCE_KEY, err_path)
+    _print_shapes("candidate", cand)
+    _print_shapes("reference", rent)
+    print()
+    return verdict(cand["key"], cand, REFERENCE_KEY, rent)
+
+
 def mode_cost(deck_path, remeasure=True):
     key = deck_key(deck_path)
     stem = os.path.splitext(os.path.basename(deck_path))[0]
     cache = load_cache()
-    print(f"== suite cost gate: {stem} (rule: <= {MULTIPLE:g}x {REFERENCE_KEY}, the PINNED yardstick, "
-          f"measured in the same run)\n")
+    print(f"== suite cost gate: {stem} (rule: <= {MULTIPLE:g}x {REFERENCE_KEY} real {GATED_CURRENCY} per game, each deck at its "
+          f"shipped play setting, mulligan-bottom trials excluded; the PINNED yardstick, measured in the same run)\n")
 
     if key is None:
         # A deck not yet in the suite has no cases to time, which is the chicken-and-egg this rule
         # has to survive: the cost must be knowable BEFORE the deck is added. Say so plainly and
         # point at the probe route rather than pretending to measure.
-        print(f"   {stem} has no suite cases yet, so its cost cannot be read from a tier run.")
-        print("   Add provisional cases first (they can be tuned after), or time the deck directly")
-        print("   with a pooled batch at the configurations you intend to ship, then re-run --cost.")
+        print(f"   {stem} has no suite cases yet, so its cost cannot be read from a tier run. Time it with ONE")
+        print(f"   pooled batch holding its planned play rows AND {REFERENCE_KEY}'s play rows, then:")
+        print(f"       python3 scripts/suite_gate.py --cost {os.path.relpath(deck_path, ROOT)} "
+              "--probe <batch stdout> <manifest>")
     else:
-        # Candidate AND reference in ONE pooled run: same binary, same box, same load.
+        # Candidate AND reference in ONE pooled run: same binary, same box, same load. Standard keys only: the
+        # gated play rows and the d3 b10 secondary are one-head rows (2HG is reported by --measure-all).
         if remeasure:
-            _run_tier(_deck_keys(key) + ([] if key == REFERENCE_KEY else _deck_keys(REFERENCE_KEY)))
+            _run_tier([key] + ([] if key == REFERENCE_KEY else [REFERENCE_KEY]))
         ent = measure(deck_path, key, run=False)
         cache["decks"][key] = ent
         rel = _read_map("DECK_FILE").get(REFERENCE_KEY)
-        if remeasure and rel and key != REFERENCE_KEY:
-            cache["decks"][REFERENCE_KEY] = measure(os.path.join(ROOT, rel), REFERENCE_KEY, run=False)
+        same_run = False
+        if rel and key != REFERENCE_KEY:
+            # The reference from the SAME tier log (with --no-run too: one pooled run holding several candidates
+            # and Hinata serves every candidate's verdict). Only a log without Hinata falls back to the cache.
+            try:
+                cache["decks"][REFERENCE_KEY] = measure(os.path.join(ROOT, rel), REFERENCE_KEY, run=False)
+                same_run = True
+            except SystemExit:
+                if remeasure:
+                    raise
         save_cache(cache)
-        print(f"   candidate {key}: {ent['cost_per_game_ms']:.3f} ms/game "
-              f"(worst searched case {ent['worst_case']}), total {ent['total_core_ms']/1000:.1f} core-s "
-              f"over {ent['jobs']} jobs\n")
+        print(f"   candidate {key}: {_fmt(ent['cost_per_game_units'], ',.0f')} real units/game, "
+              f"{_fmt(ent['cost_per_game_ms'], ',.1f')} real ms/game at its play setting d{ent['play']['depth']} "
+              f"b{ent['play']['budget_ms']}; total {ent['total_core_ms']/1000:.1f} core-s over {ent['jobs']} jobs\n")
+        _print_shapes("candidate", ent)
+        if key != REFERENCE_KEY and REFERENCE_KEY in cache["decks"]:
+            _print_shapes("reference", cache["decks"][REFERENCE_KEY])
+        print()
 
     ref, rent = _reference_entry(cache)
     if rent is None:
-        print(f"   The pinned reference {ref} has no recorded cost, or no longer has BOTH a value leaf and")
+        print(f"   The pinned reference {ref} has no current-metric cost, or no longer has BOTH a value leaf and")
         print("   a mulligan profile. The rule cannot be applied: REPORT THIS TO THE USER (the yardstick")
         print("   is theirs to change). VERDICT: UNGATED -- not claiming a pass.")
         return 0
-    refc = rent["cost_per_game_ms"]
     if key is None:
-        print(f"   reference: {ref} at {refc:.3f} ms/game -> budget for a new deck is "
-              f"{MULTIPLE * refc:.3f} ms/game")
+        if rent.get("cost_per_game_units") is not None:
+            print(f"   reference: {ref} at {rent['cost_per_game_units']:,.0f} real units/game at d{rent['play']['depth']} "
+                  f"b{rent['play']['budget_ms']} (cached) -> a new deck's play-setting budget is about "
+                  f"{MULTIPLE * rent['cost_per_game_units']:,.0f} units/game (the verdict re-times both)")
         return 0
-    cand = cache["decks"][key]["cost_per_game_ms"]
-    ratio = (cand / refc) if refc else float("inf")
-    print(f"   {key} / {ref} = {cand:.3f} / {refc:.3f} = {ratio:.2f}x   (limit {MULTIPLE:g}x)")
-    if not remeasure:
-        print("   (cached numbers -- the verdict that counts is a --cost run, which times both in one batch)")
-    if ratio <= MULTIPLE:
-        print(f"\n   VERDICT: PASS -- {key} may be added to the suite.")
-        return 0
-    print(f"\n   VERDICT: FAIL -- {key} is {ratio:.2f}x {ref}, over the {MULTIPLE:g}x limit.")
-    print("   Do NOT add it and do NOT skip the suite. REPORT THIS TO THE USER: getting this deck")
-    print("   into range is the FIRST GOAL, ahead of the value leaf and the mulligan profile.")
-    return 4
+    return verdict(key, cache["decks"][key], ref, rent, cached=not (same_run or key == REFERENCE_KEY))
 
 
 def mode_measure_all(tier=TIER, run=True):
@@ -521,7 +842,7 @@ def mode_measure_all(tier=TIER, run=True):
         if after is None or (before is not None and after <= before):   # aborted before the batch (see _run_tier)
             sys.stderr.write(p.stdout[-3000:] + p.stderr[-2000:])
             raise SystemExit(f"regression.sh rc={p.returncode} wrote no new {log} -- nothing was measured")
-        tail =[l for l in p.stdout.splitlines() if l.startswith(("Result:", "ALL PASS", "REGRESSION"))]
+        tail = [l for l in p.stdout.splitlines() if l.startswith(("Result:", "ALL PASS", "REGRESSION"))]
         for l in tail:
             print("  " + l)
     cache = load_cache()
@@ -550,35 +871,51 @@ def mode_measure(deck_path):
     cache["decks"][key] = measure(deck_path, key)
     save_cache(cache)
     e = cache["decks"][key]
-    print(f"{key}: {e['cost_per_game_ms']:.3f} ms/game (worst {e['worst_case']}), "
-          f"{e['total_core_ms']/1000:.1f} core-s -> {os.path.relpath(COST_CACHE, ROOT)}")
+    print(f"{key}: {_fmt(e['cost_per_game_units'], ',.0f')} real units/game, {_fmt(e['cost_per_game_ms'], ',.1f')} "
+          f"real ms/game at d{e['play']['depth']} b{e['play']['budget_ms']}; {e['total_core_ms']/1000:.1f} core-s "
+          f"-> {os.path.relpath(COST_CACHE, ROOT)}")
     return 0
 
 
 def mode_report():
     cache = load_cache()
     files = _read_map("DECK_FILE")
-    print(f"{'deck':<16} {'ms/game':>10} {'core-s':>9}  leaf  mull   worst case")
+    ref, rent = _reference_entry(cache)
+    refu = rent.get("cost_per_game_units") if rent else None
+    refg = rent.get(_GATED_FIELD) if rent else None
+    print("real = minus mulligan-bottom trials (USER 2026-12-23); play = the deck's shipped play setting; "
+          "core-s is the whole tier.")
+    print("x hinata is from CACHED numbers -- a verdict re-times both decks in one run (--cost).")
+    print(f"x hinata is in the GATED currency ({GATED_CURRENCY}).")
+    print(f"{'deck':<16} {'play':>8} {'real u/g':>10} {'x hinata':>8} {'real ms/g':>10} {'d3b10 u/g':>10}"
+          f" {'core-s':>9}  leaf  mull")
     rows = []
     for k, rel in sorted(files.items()):
         p = os.path.join(ROOT, rel)
         leaf, prof = has_both_artifacts(p) if os.path.exists(p) else (False, False)
-        e = cache["decks"].get(k)
-        rows.append((k, e, leaf, prof))
-    for k, e, leaf, prof in sorted(rows, key=lambda r: -(r[1]["cost_per_game_ms"] if r[1] else -1)):
+        rows.append((k, cache["decks"].get(k), leaf, prof))
+    for k, e, leaf, prof in sorted(rows, key=lambda r: -((r[1] or {}).get(_GATED_FIELD) or -1)):
+        flags = f"  {'Y' if leaf else '-':^4}  {'Y' if prof else '-':^4}"
         if e:
-            print(f"{k:<16} {e['cost_per_game_ms']:>10.3f} {e['total_core_ms']/1000:>9.1f}"
-                  f"  {'Y' if leaf else '-':^4}  {'Y' if prof else '-':^4}   {e['worst_case'] or ''}")
+            u = e.get("cost_per_game_units")
+            print(f"{k:<16} {'d%d b%d' % (e['play']['depth'], e['play']['budget_ms']):>8} {_fmt(u, ',.0f'):>10}"
+                  f" {_fmt(_ratio(e.get(_GATED_FIELD), refg), '.3f'):>8} {_fmt(e.get('cost_per_game_ms'), ',.1f'):>10}"
+                  f" {_fmt(e.get('d3b10_units_per_game'), ',.0f'):>10} {e['total_core_ms']/1000:>9.1f}{flags}")
         else:
-            print(f"{k:<16} {'-':>10} {'-':>9}  {'Y' if leaf else '-':^4}  {'Y' if prof else '-':^4}"
-                  f"   (not measured)")
-    ref, rent = _reference_entry(cache)
-    if rent is not None:
-        print(f"\nreference (PINNED, USER 2026-10-22): {ref} at {rent['cost_per_game_ms']:.3f} ms/game -> "
-              f"new-deck budget {MULTIPLE * rent['cost_per_game_ms']:.3f} ms/game. A candidate is judged "
-              f"by --cost, which re-times {ref} in the same run.")
+            print(f"{k:<16} {'-':>8} {'-':>10} {'-':>8} {'-':>10} {'-':>10} {'-':>9}{flags}   (not measured)")
+    if refu is not None:
+        print(f"\nreference (PINNED, USER 2026-10-22): {ref} at {refu:,.0f} real units/game at d{rent['play']['depth']} "
+              f"b{rent['play']['budget_ms']} -> new-deck budget {MULTIPLE * refu:,.0f} units/game ({MULTIPLE:g}x, USER "
+              f"2026-12-24). A candidate is judged by --cost, which re-times {ref} in the same run.")
+    elif rent is not None or REFERENCE_KEY in cache["decks"]:
+        print(f"\nreference {ref}: no play row at its shipped setting in the cached run -- re-measure it.")
     else:
-        print(f"\nreference {ref}: unusable (no cost, or not both artifacts) -- the USER's call.")
+        rel = files.get(REFERENCE_KEY)
+        if rel and os.path.exists(os.path.join(ROOT, rel)) and all(has_both_artifacts(os.path.join(ROOT, rel))):
+            print(f"\nreference {ref}: not measured under {COST_METRIC} yet (--cost or --measure-all measures it).")
+        else:
+            print(f"\nreference {ref}: missing, or no longer has BOTH artifacts -- the rule's premise is gone; "
+                  "REPORT THIS TO THE USER (the yardstick is theirs).")
     return 0
 
 
@@ -587,13 +924,21 @@ def main():
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--require", metavar="DECK", help="exit 3 if the deck is not a regression case")
-    g.add_argument("--cost", metavar="DECK", help="measure and apply the 3x rule")
+    g.add_argument("--cost", metavar="DECK",
+                   help=f"measure and apply the cost rule (<= {MULTIPLE:g}x Hinata real {GATED_CURRENCY}/game, each deck at "
+                        "its shipped play setting)")
     g.add_argument("--measure", metavar="DECK", help="(re)measure one deck into the cost cache")
     g.add_argument("--measure-all", action="store_true",
                    help="record every suite deck from ONE pooled full-tier run (never accepts)")
     g.add_argument("--report", action="store_true", help="print the whole cost table")
     ap.add_argument("--no-run", action="store_true",
-                    help="with --cost: reuse the last tier log instead of re-running")
+                    help="with --cost: read the last tier log instead of re-running (candidate AND Hinata from it, so "
+                         "one pooled `regression.sh --deck=a,b,hinata` run serves several candidates)")
+    ap.add_argument("--probe", nargs=2, metavar=("OUT", "MANIFEST"),
+                    help="with --cost: read ONE pooled probe batch (its stdout and manifest) holding the deck's "
+                         "planned play rows and Hinata's play rows, instead of a tier run")
+    ap.add_argument("--probe-err", metavar="ERR",
+                    help="with --probe: the batch's stderr; every gated row is checked against its [play] line")
     a = ap.parse_args()
     # A GOLDFISH-DISABLED deck (decks/<Name>/<Name>.modes.json says "goldfish": false) is never a regression
     # case: the suite scores goldfish play, and such a deck (a parked lock / control deck) is not scored that
@@ -614,6 +959,10 @@ def main():
         return mode_measure_all(run=not a.no_run)
     if a.require:
         return mode_require(resolve_decklist(a.require))
+    if a.probe and not a.cost:
+        ap.error("--probe goes with --cost")
+    if a.cost and a.probe:
+        return mode_probe(resolve_decklist(a.cost), *a.probe, err_path=a.probe_err)
     if a.cost:
         return mode_cost(resolve_decklist(a.cost), remeasure=not a.no_run)
     return mode_measure(resolve_decklist(a.measure))

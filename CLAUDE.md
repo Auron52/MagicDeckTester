@@ -656,10 +656,16 @@ the CPU if possible."*), checking memory (`free -g`) first.
     - **Measure it** in ONE pooled, interleaved batch holding both decks' play-setting games (never a
       per-deck loop -- "waves are a loop"), real games only, in work units (deterministic) with ms beside
       them. `MTG_BOTTOM_TRIAL_TRACE` prints each bottom trial's work units on stderr (`[btrial]` lines) so
-      the trials can be taken out of the deck's total. **Tooling lag:** `scripts/suite_gate.py --cost` and
-      `test/suite_cost.json` on this branch still compute the RETIRED 3x metric (total cost incl. bottoming,
-      largest average over shapes); their update to this rule is pending. Until it lands, do not report a
-      `suite_gate.py --cost` verdict as the bar -- report the measured play-setting ratio above.
+      the trials can be taken out of the deck's total. **The tool:** `scripts/suite_gate.py --cost
+      decks/<Deck>` computes this ratio on each deck's standard play rows at its shipped setting, real =
+      minus the batch line's `bottom_work=` / `bottom_msec=`, and prints it in BOTH units and ms with the d3
+      b10 ratio beside them. The gated one is the `GATED_CURRENCY` constant (units today). Units are not a
+      uniform cross-deck currency (tree work in leaf/hybrid shapes is uncharged; per-deck re-prices such as a
+      provider's plan-list price bill work other decks are not billed for), so which one the rule means is
+      an open USER question. A suite deck is timed from one pooled tier run filtered to it and Hinata; a deck
+      not yet in the suite from one pooled probe batch (`--probe <stdout> <manifest>`; its play rows omit
+      `depth` and carry the shipped `budget_ms`). Cache: `test/suite_cost.json` (metric `play_setting_real_v4`;
+      entries of any older metric are dropped, never compared).
     - The yardstick stays PINNED to Hinata (it was once "the most expensive deck with BOTH artifacts", which
       RATCHETS: AccomplishedAlchemist moved the limit 5,366 -> 14,042 ms/game. USER 2026-10-22: *"We
       shouldn't be arbitrarily increasing the limit."* Only the USER changes it.)

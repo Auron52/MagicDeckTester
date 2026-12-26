@@ -39,7 +39,8 @@ Gates (blocking unless noted):
                    watches its play, and both expensive stages are FITTED to that play, so the
                    value-leaf and mulligan generators REFUSE outright (user directive, 2026-09-26).
                    This gate is the earlier, cheaper warning; sign off `suite:not_a_case` for a deck
-                   deliberately kept out. 3x cost rule: scripts/suite_gate.py --cost
+                   deliberately kept out. Cost rule (<= 0.65x Hinata real cost per game, each
+                   deck at its shipped play setting): scripts/suite_gate.py --cost
 
 Sign-off: the ledger's "## Approved deferrals" section (user-owned) lists keys like
 `coverage:Ignoble Hierarch` or `viewer_wiring:land_entry`. A blocking failure whose every
@@ -562,7 +563,8 @@ def gate_suite(deck_path):
     return Gate("suite", FAIL, True, f"{stem} is NOT in test/regression_cases.sh",
                 [("suite:not_a_case",
                   f"{stem} has no regression cases, so no ground truth tracks its play. The value "
-                  f"leaf and mulligan profile are BLOCKED until it is added (3x cost rule: "
+                  f"leaf and mulligan profile are BLOCKED until it is added (cost rule <= 0.65x Hinata "
+                  f"at shipped play settings: "
                   f"scripts/suite_gate.py --cost). See analyze-deck.md Stage 5j.")])
 
 

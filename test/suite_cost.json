@@ -1,737 +1,148 @@
 {
- "_metric": "searched_depth_budget_pooled_seeds_v2",
- "_multiple": 3.0,
- "_note": "Per-deck suite cost, written by scripts/suite_gate.py. cost_per_game_ms = max pooled-seed ms/game by searched (deck, depth, budget) regression shape; total_core_ms = the whole tier for that deck.",
+ "_metric": "play_setting_real_v4",
+ "_multiple": 0.65,
+ "_note": "Per-deck suite cost, written by scripts/suite_gate.py (cost rule: CLAUDE.md 'THE COST RULE'). cost_per_game_units / cost_per_game_ms = REAL work per game (minus bottom_work= / bottom_msec=, the mulligan-bottom trials) on the deck's standard PLAY rows at its SHIPPED play setting (play.depth / play.budget_ms: the enabled value_play block, else d5 b20); GATED_CURRENCY in suite_gate.py picks which is gated. d3b10_* = the same-shape secondary figure. shapes = per-shape pooled sums; total_core_ms = the whole tier for that deck, bottoming included. Rule: the gated figure <= _multiple x hinata's, both measured in the same run (USER 2026-12-24 / 12-26). An entry whose cost_metric is not _metric is STALE and ignored.",
  "decks": {
-  "alchemist": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 2306.9543,
-   "jobs": 6,
-   "key": "alchemist",
-   "tier": "regression",
-   "total_core_ms": 934046,
-   "worst_case": "alchemist_regression_d5_b20"
-  },
-  "angels": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 191.8867,
-   "jobs": 7,
-   "key": "angels",
-   "tier": "regression",
-   "total_core_ms": 110099,
-   "worst_case": "angels2hg_regression_d5_b20"
-  },
-  "antilife": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 223.27,
-   "jobs": 7,
-   "key": "antilife",
-   "tier": "regression",
-   "total_core_ms": 272898,
-   "worst_case": "antilife_regression_d3_b10"
-  },
-  "auras": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 153.4743,
-   "jobs": 6,
-   "key": "auras",
-   "tier": "regression",
-   "total_core_ms": 236841,
-   "worst_case": "auras_regression_d3_b10"
-  },
-  "beasts": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 33682.88,
-   "jobs": 6,
-   "key": "beasts",
-   "tier": "regression",
-   "total_core_ms": 3855720,
-   "worst_case": "beasts2hg_regression_d5_b20"
-  },
-  "blackdrain": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 1958.4133,
-   "jobs": 7,
-   "key": "blackdrain",
-   "tier": "regression",
-   "total_core_ms": 502113,
-   "worst_case": "blackdrain2hg_regression_d5_b20"
-  },
-  "boars": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 769.08,
-   "jobs": 7,
-   "key": "boars",
-   "tier": "regression",
-   "total_core_ms": 196135,
-   "worst_case": "boars2hg_regression_d5_b40"
-  },
-  "breaching": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 22.95,
-   "jobs": 6,
-   "key": "breaching",
-   "tier": "regression",
-   "total_core_ms": 15615,
-   "worst_case": "breaching_regression_d3_b10"
-  },
-  "bruna": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 776.6867,
-   "jobs": 6,
-   "key": "bruna",
-   "tier": "regression",
-   "total_core_ms": 298704,
-   "worst_case": "bruna_regression_d5_b20"
-  },
-  "burn": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 117.1829,
-   "jobs": 6,
-   "key": "burn",
-   "tier": "regression",
-   "total_core_ms": 155379,
-   "worst_case": "burn_regression_d3_b10"
-  },
-  "buyback": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 10439.375,
-   "jobs": 6,
-   "key": "buyback",
-   "tier": "regression",
-   "total_core_ms": 1322147,
-   "worst_case": "buyback_regression_d5_b20"
-  },
-  "cipher": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 57019.63,
-   "jobs": 8,
-   "key": "cipher",
-   "tier": "regression",
-   "total_core_ms": 9540518,
-   "worst_case": "cipher_regression_d5_b20"
-  },
-  "clerics": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 6559.156,
-   "jobs": 6,
-   "key": "clerics",
-   "tier": "regression",
-   "total_core_ms": 7415794,
-   "worst_case": "clerics_regression_d5_b20"
-  },
-  "cmcburn": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 8921.4967,
-   "jobs": 5,
-   "key": "cmcburn",
-   "tier": "regression",
-   "total_core_ms": 3428416,
-   "worst_case": "cmcburn_regression_d5_b20"
-  },
-  "colossus": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 255.8725,
-   "jobs": 6,
-   "key": "colossus",
-   "tier": "regression",
-   "total_core_ms": 129804,
-   "worst_case": "colossus_regression_d5_b20"
-  },
-  "creature_giving": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 482.1553,
-   "jobs": 6,
-   "key": "creature_giving",
-   "tier": "regression",
-   "total_core_ms": 549116,
-   "worst_case": "creature_giving_regression_d5_b30"
-  },
-  "creatureburn": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 3173.2663,
-   "jobs": 7,
-   "key": "creatureburn",
-   "note": "SCALED to hinata's committed entry: measured 0.493x hinata in ONE pooled --cost run (creatureburn 13739.7867 vs hinata 27860.1133 ms/game) on a 12-thread laptop (2026-11-20, pre-keep-table), whose absolute ms are not this table's box. Refill with --measure-all on the reference box.",
-   "tier": "regression",
-   "total_core_ms": 579089,
-   "worst_case": "creatureburn2hg_regression_d5_b20"
-  },
-  "creaturelessburn": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 23741.16,
-   "jobs": 7,
-   "key": "creaturelessburn",
-   "tier": "regression",
-   "total_core_ms": 5591805,
-   "worst_case": "creaturelessburn2hg_regression_d5_b20"
-  },
-  "critter": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 142.26,
-   "jobs": 6,
-   "key": "critter",
-   "tier": "regression",
-   "total_core_ms": 75584,
-   "worst_case": "critter_regression_d3_b10"
-  },
-  "cyclone": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 3208.9367,
-   "jobs": 7,
-   "key": "cyclone",
-   "tier": "regression",
-   "total_core_ms": 1573519,
-   "worst_case": "cyclone_regression_d5_b20"
-  },
-  "donate": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 13388.6917,
-   "jobs": 6,
-   "key": "donate",
-   "tier": "regression",
-   "total_core_ms": 1872032,
-   "worst_case": "donate_regression_d5_b20"
-  },
-  "dragons": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 134.86,
-   "jobs": 6,
-   "key": "dragons",
-   "tier": "regression",
-   "total_core_ms": 127509,
-   "worst_case": "dragons_regression_d3_b10"
-  },
-  "dragonstorm": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 157.08,
-   "jobs": 6,
-   "key": "dragonstorm",
-   "tier": "regression",
-   "total_core_ms": 142575,
-   "worst_case": "dragonstorm_regression_d3_b10"
-  },
-  "edf": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 1434.03,
-   "jobs": 6,
-   "key": "edf",
-   "tier": "regression",
-   "total_core_ms": 637518,
-   "worst_case": "edf_regression_d5_b20"
-  },
-  "elementals": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 1253.97,
-   "jobs": 6,
-   "key": "elementals",
-   "tier": "regression",
-   "total_core_ms": 462666,
-   "worst_case": "elementals_regression_d5_b20"
-  },
-  "elves": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 2762.9,
-   "jobs": 7,
-   "key": "elves",
-   "tier": "regression",
-   "total_core_ms": 224417,
-   "worst_case": "elves2hg_regression_d5_b20"
-  },
-  "extraturns": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 3514.7467,
-   "jobs": 5,
-   "key": "extraturns",
-   "tier": "regression",
-   "total_core_ms": 976894,
-   "worst_case": "extraturns2hg_regression_d5_b20"
-  },
-  "firebreathing": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 51498.6,
-   "jobs": 5,
-   "key": "firebreathing",
-   "tier": "regression",
-   "total_core_ms": 8387257,
-   "worst_case": "firebreathing2hg_regression_d5_b20"
-  },
-  "fivecolour": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 9825.0533,
-   "jobs": 7,
-   "key": "fivecolour",
-   "tier": "regression",
-   "total_core_ms": 1761619,
-   "worst_case": "fivecolour2hg_regression_d5_b40"
-  },
-  "fluctuator": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 146.28,
-   "jobs": 7,
-   "key": "fluctuator",
-   "tier": "regression",
-   "total_core_ms": 73208,
-   "worst_case": "fluctuator_regression_d3_b10"
-  },
-  "fungusv3": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 255.038,
-   "jobs": 6,
-   "key": "fungusv3",
-   "tier": "regression",
-   "total_core_ms": 154882,
-   "worst_case": "fungusv3_regression_d5_b20"
-  },
-  "galadriel": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 176.62,
-   "jobs": 7,
-   "key": "galadriel",
-   "tier": "regression",
-   "total_core_ms": 111338,
-   "worst_case": "galadriel2hg_regression_d5_b20"
-  },
-  "giants": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 146.76,
-   "jobs": 6,
-   "key": "giants",
-   "tier": "regression",
-   "total_core_ms": 68605,
-   "worst_case": "giants_regression_d3_b10"
-  },
-  "goblins": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 1667.3467,
-   "jobs": 7,
-   "key": "goblins",
-   "tier": "regression",
-   "total_core_ms": 290596,
-   "worst_case": "goblins2hg_regression_d5_b60"
-  },
-  "gods": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 16564.7,
-   "jobs": 4,
-   "key": "gods",
-   "tier": "regression",
-   "total_core_ms": 1830101,
-   "worst_case": "gods2hg_regression_d5_b20"
-  },
-  "greenstompy": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 13164.635,
-   "jobs": 6,
-   "key": "greenstompy",
-   "tier": "regression",
-   "total_core_ms": 2837178,
-   "worst_case": "greenstompy_regression_d5_b20"
-  },
   "hinata": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 53592.7133,
-   "jobs": 7,
+   "cost_metric": "play_setting_real_v4",
+   "cost_per_game_ms": 20375.25,
+   "cost_per_game_units": 79351.18,
+   "d3b10_ms_per_game": 10201.8133,
+   "d3b10_shape": "hinata_regression_d3_b10",
+   "d3b10_units_per_game": 48581.84,
+   "jobs": 6,
    "key": "hinata",
+   "play": {
+    "budget_ms": 30,
+    "depth": 5,
+    "value_play": true
+   },
+   "play_shape": "hinata_regression_play_d5_b30",
+   "shapes": {
+    "hinata_regression_d3_b10": {
+     "bottom_ms": 0,
+     "bottom_ms_per_game": 0.0,
+     "bottom_units": 0,
+     "bottom_units_per_game": 0.0,
+     "games": 75,
+     "ms": 765136,
+     "ms_per_game": 10201.8133,
+     "real_ms_per_game": 10201.8133,
+     "real_units_per_game": 48581.84,
+     "units": 3643638,
+     "units_per_game": 48581.84
+    },
+    "hinata_regression_play_d5_b30": {
+     "bottom_ms": 0,
+     "bottom_ms_per_game": 0.0,
+     "bottom_units": 0,
+     "bottom_units_per_game": 0.0,
+     "games": 300,
+     "ms": 6112575,
+     "ms_per_game": 20375.25,
+     "real_ms_per_game": 20375.25,
+     "real_units_per_game": 79351.18,
+     "units": 23805354,
+     "units_per_game": 79351.18
+    }
+   },
    "tier": "regression",
-   "total_core_ms": 22214201,
-   "worst_case": "hinata_regression_d5_b30"
-  },
-  "hydras": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 1528.4,
-   "jobs": 7,
-   "key": "hydras",
-   "tier": "regression",
-   "total_core_ms": 385319,
-   "worst_case": "hydras2hg_regression_d5_b20"
-  },
-  "jumbo": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 296.785,
-   "jobs": 6,
-   "key": "jumbo",
-   "tier": "regression",
-   "total_core_ms": 373640,
-   "worst_case": "jumbo_regression_d5_b20"
-  },
-  "keepmana": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 1209.3333,
-   "jobs": 7,
-   "key": "keepmana",
-   "tier": "regression",
-   "total_core_ms": 128715,
-   "worst_case": "keepmana2hg_regression_d5_b20"
-  },
-  "kithkin": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 125.79,
-   "jobs": 4,
-   "key": "kithkin",
-   "tier": "regression",
-   "total_core_ms": 93894,
-   "worst_case": "kithkin_regression_d3_b10"
-  },
-  "kittyv3": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 749.8,
-   "jobs": 6,
-   "key": "kittyv3",
-   "tier": "regression",
-   "total_core_ms": 181264,
-   "worst_case": "kittyv3_regression_d3_b10"
-  },
-  "knights": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 159.86,
-   "jobs": 7,
-   "key": "knights",
-   "tier": "regression",
-   "total_core_ms": 87481,
-   "worst_case": "knights2hg_regression_d5_b20"
-  },
-  "landfall": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 1352.2933,
-   "jobs": 6,
-   "key": "landfall",
-   "tier": "regression",
-   "total_core_ms": 442820,
-   "worst_case": "landfall_regression_d5_b20"
-  },
-  "lhc": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 110.778,
-   "jobs": 6,
-   "key": "lhc",
-   "tier": "regression",
-   "total_core_ms": 131630,
-   "worst_case": "lhc_regression_d5_b20"
-  },
-  "martyr": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 1414.96,
-   "jobs": 7,
-   "key": "martyr",
-   "tier": "regression",
-   "total_core_ms": 433778,
-   "worst_case": "martyr2hg_regression_d5_b20"
-  },
-  "mazesend": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 4976.8533,
-   "jobs": 8,
-   "key": "mazesend",
-   "tier": "regression",
-   "total_core_ms": 1693705,
-   "worst_case": "mazesend_regression_d5_b20"
-  },
-  "melira": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 2632.6733,
-   "jobs": 6,
-   "key": "melira",
-   "tier": "regression",
-   "total_core_ms": 1068140,
-   "worst_case": "melira_regression_d5_b120"
-  },
-  "merfolk": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 193.9867,
-   "jobs": 4,
-   "key": "merfolk",
-   "tier": "regression",
-   "total_core_ms": 66490,
-   "worst_case": "merfolk_regression_d3_b10"
-  },
-  "merfolkturns": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 1138.24,
-   "jobs": 6,
-   "key": "merfolkturns",
-   "tier": "regression",
-   "total_core_ms": 397956,
-   "worst_case": "merfolkturns_regression_d5_b20"
-  },
-  "midrangeburn": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 1415.6933,
-   "jobs": 7,
-   "key": "midrangeburn",
-   "tier": "regression",
-   "total_core_ms": 240152,
-   "worst_case": "midrangeburn2hg_regression_d5_b20"
-  },
-  "mill": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 683.3,
-   "jobs": 5,
-   "key": "mill",
-   "tier": "regression",
-   "total_core_ms": 16523,
-   "worst_case": "mill_regression_d5_b20"
-  },
-  "minotaur": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 327.8,
-   "jobs": 7,
-   "key": "minotaur",
-   "tier": "regression",
-   "total_core_ms": 205547,
-   "worst_case": "minotaur2hg_regression_d5_b20"
-  },
-  "mirrorwing": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 312.7333,
-   "jobs": 6,
-   "key": "mirrorwing",
-   "tier": "regression",
-   "total_core_ms": 158504,
-   "worst_case": "mirrorwing_regression_d3_b10"
+   "total_core_ms": 7647854,
+   "value_sidecar": true
   },
   "modernauras": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 45822.3333,
-   "jobs": 5,
+   "cost_metric": "play_setting_real_v4",
+   "cost_per_game_ms": 3274.35,
+   "cost_per_game_units": 27076.6167,
+   "d3b10_ms_per_game": 3636.0667,
+   "d3b10_shape": "modernauras_regression_d3_b10",
+   "d3b10_units_per_game": 30075.6667,
+   "jobs": 4,
    "key": "modernauras",
+   "play": {
+    "budget_ms": 20,
+    "depth": 5,
+    "value_play": false
+   },
+   "play_shape": "modernauras_regression_play_d5_b20",
+   "shapes": {
+    "modernauras_regression_d3_b10": {
+     "bottom_ms": 52990,
+     "bottom_ms_per_game": 3532.6667,
+     "bottom_units": 423319,
+     "bottom_units_per_game": 28221.2667,
+     "games": 15,
+     "ms": 107531,
+     "ms_per_game": 7168.7333,
+     "real_ms_per_game": 3636.0667,
+     "real_units_per_game": 30075.6667,
+     "units": 874454,
+     "units_per_game": 58296.9333
+    },
+    "modernauras_regression_play_d5_b20": {
+     "bottom_ms": 686181,
+     "bottom_ms_per_game": 5718.175,
+     "bottom_units": 6133404,
+     "bottom_units_per_game": 51111.7,
+     "games": 120,
+     "ms": 1079103,
+     "ms_per_game": 8992.525,
+     "real_ms_per_game": 3274.35,
+     "real_units_per_game": 27076.6167,
+     "units": 9382598,
+     "units_per_game": 78188.3167
+    }
+   },
    "tier": "regression",
-   "total_core_ms": 3698142,
-   "worst_case": "modernauras2hg_regression_d5_b20"
-  },
-  "modernrwburn": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 1129.88,
-   "jobs": 5,
-   "key": "modernrwburn",
-   "tier": "regression",
-   "total_core_ms": 185913,
-   "worst_case": "modernrwburn2hg_regression_d5_b20"
-  },
-  "morph": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 718.16,
-   "jobs": 7,
-   "key": "morph",
-   "tier": "regression",
-   "total_core_ms": 157504,
-   "worst_case": "morph2hg_regression_d5_b20"
-  },
-  "niv": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 1753.28,
-   "jobs": 5,
-   "key": "niv",
-   "tier": "regression",
-   "total_core_ms": 629890,
-   "worst_case": "niv2hg_regression_d5_b20"
-  },
-  "onedropburn": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 506.9733,
-   "jobs": 7,
-   "key": "onedropburn",
-   "tier": "regression",
-   "total_core_ms": 87097,
-   "worst_case": "onedropburn2hg_regression_d5_b20"
-  },
-  "pd": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 2481.7067,
-   "jobs": 7,
-   "key": "pd",
-   "tier": "regression",
-   "total_core_ms": 690272,
-   "worst_case": "pd2hg_regression_d5_b20"
-  },
-  "pirates": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 244.42,
-   "jobs": 6,
-   "key": "pirates",
-   "tier": "regression",
-   "total_core_ms": 129386,
-   "worst_case": "pirates_regression_d3_b10"
-  },
-  "redelem": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 163.42,
-   "jobs": 6,
-   "key": "redelem",
-   "tier": "regression",
-   "total_core_ms": 49734,
-   "worst_case": "redelem_regression_d3_b10"
-  },
-  "sea": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 1230.4533,
-   "jobs": 7,
-   "key": "sea",
-   "tier": "regression",
-   "total_core_ms": 376560,
-   "worst_case": "sea2hg_regression_d5_b20"
-  },
-  "selesnyav2": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 343.1067,
-   "jobs": 7,
-   "key": "selesnyav2",
-   "tier": "regression",
-   "total_core_ms": 173967,
-   "worst_case": "selesnyav22hg_regression_d5_b20"
-  },
-  "shades": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 4409.7422,
-   "jobs": 7,
-   "key": "shades",
-   "tier": "regression",
-   "total_core_ms": 1669271,
-   "worst_case": "shades2hg_regression_d5_b20"
-  },
-  "shadowborn": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 1074.6467,
-   "jobs": 7,
-   "key": "shadowborn",
-   "tier": "regression",
-   "total_core_ms": 441120,
-   "worst_case": "shadowborn_regression_d5_b20"
-  },
-  "slivers": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 111.424,
-   "jobs": 6,
-   "key": "slivers",
-   "tier": "regression",
-   "total_core_ms": 87836,
-   "worst_case": "slivers_regression_d3_b10"
-  },
-  "snow": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 3905.1933,
-   "jobs": 6,
-   "key": "snow",
-   "tier": "regression",
-   "total_core_ms": 1268846,
-   "worst_case": "snow_regression_d5_b20"
-  },
-  "soldiers": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 153.64,
-   "jobs": 6,
-   "key": "soldiers",
-   "tier": "regression",
-   "total_core_ms": 80376,
-   "worst_case": "soldiers_regression_d3_b10"
-  },
-  "spirits": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 383.6133,
-   "jobs": 6,
-   "key": "spirits",
-   "tier": "regression",
-   "total_core_ms": 136391,
-   "worst_case": "spirits_regression_d3_b10"
-  },
-  "stompy": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 199.57,
-   "jobs": 6,
-   "key": "stompy",
-   "tier": "regression",
-   "total_core_ms": 220229,
-   "worst_case": "stompy_regression_d3_b10"
-  },
-  "storagelands": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 3643.4833,
-   "jobs": 7,
-   "key": "storagelands",
-   "tier": "regression",
-   "total_core_ms": 552369,
-   "worst_case": "storagelands_regression_d5_b20"
-  },
-  "stuffy": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 4091.7333,
-   "jobs": 7,
-   "key": "stuffy",
-   "tier": "regression",
-   "total_core_ms": 914527,
-   "worst_case": "stuffy2hg_regression_d5_b20"
-  },
-  "th": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 252.2683,
-   "jobs": 6,
-   "key": "th",
-   "tier": "regression",
-   "total_core_ms": 362182,
-   "worst_case": "th_regression_d5_b40"
-  },
-  "treefolk": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 13917.8,
-   "jobs": 5,
-   "key": "treefolk",
-   "tier": "regression",
-   "total_core_ms": 3845178,
-   "worst_case": "treefolk2hg_regression_d5_b20"
-  },
-  "vampires": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 2309.91,
-   "jobs": 7,
-   "key": "vampires",
-   "tier": "regression",
-   "total_core_ms": 427336,
-   "worst_case": "vampires2hg_regression_d5_b20"
-  },
-  "walls": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 8265.1467,
-   "jobs": 7,
-   "key": "walls",
-   "tier": "regression",
-   "total_core_ms": 2214095,
-   "worst_case": "walls2hg_regression_d5_b20"
-  },
-  "whiteknights": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 55.9,
-   "jobs": 7,
-   "key": "whiteknights",
-   "tier": "regression",
-   "total_core_ms": 36219,
-   "worst_case": "whiteknights_regression_d3_b10"
-  },
-  "worldfire": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 10302.1833,
-   "jobs": 7,
-   "key": "worldfire",
-   "tier": "regression",
-   "total_core_ms": 1530104,
-   "worst_case": "worldfire_regression_d5_b20"
-  },
-  "wwelves": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 2878.3667,
-   "jobs": 7,
-   "key": "wwelves",
-   "tier": "regression",
-   "total_core_ms": 267295,
-   "worst_case": "wwelves2hg_regression_d5_b20"
+   "total_core_ms": 1189220,
+   "value_sidecar": false
   },
   "zombies": {
-   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 4538.72,
-   "jobs": 7,
+   "cost_metric": "play_setting_real_v4",
+   "cost_per_game_ms": 217.57,
+   "cost_per_game_units": 1451.5833,
+   "d3b10_ms_per_game": 233.1,
+   "d3b10_shape": "zombies_regression_d3_b10",
+   "d3b10_units_per_game": 1968.44,
+   "jobs": 6,
    "key": "zombies",
+   "play": {
+    "budget_ms": 20,
+    "depth": 6,
+    "value_play": true
+   },
+   "play_shape": "zombies_regression_play_d6_b20",
+   "shapes": {
+    "zombies_regression_d3_b10": {
+     "bottom_ms": 0,
+     "bottom_ms_per_game": 0.0,
+     "bottom_units": 0,
+     "bottom_units_per_game": 0.0,
+     "games": 50,
+     "ms": 11655,
+     "ms_per_game": 233.1,
+     "real_ms_per_game": 233.1,
+     "real_units_per_game": 1968.44,
+     "units": 98422,
+     "units_per_game": 1968.44
+    },
+    "zombies_regression_play_d6_b20": {
+     "bottom_ms": 0,
+     "bottom_ms_per_game": 0.0,
+     "bottom_units": 0,
+     "bottom_units_per_game": 0.0,
+     "games": 300,
+     "ms": 65271,
+     "ms_per_game": 217.57,
+     "real_ms_per_game": 217.57,
+     "real_units_per_game": 1451.5833,
+     "units": 435475,
+     "units_per_game": 1451.5833
+    }
+   },
    "tier": "regression",
-   "total_core_ms": 913497,
-   "worst_case": "zombies2hg_regression_d5_b20"
+   "total_core_ms": 79745,
+   "value_sidecar": true
   }
  }
 }

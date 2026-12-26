@@ -970,7 +970,7 @@ done.** Both drivers now refuse early:
 
 ```
 python3 scripts/suite_gate.py --require decks/<Deck>   # exit 3 if absent (what the drivers call)
-python3 scripts/suite_gate.py --cost    decks/<Deck>   # RETIRED 3x metric until updated; the bar is 0.65x (below)
+python3 scripts/suite_gate.py --cost    decks/<Deck>   # the 0.65x rule at each deck's shipped play setting (units + ms)
 python3 scripts/suite_gate.py --report                 # the whole cost table
 ```
 
@@ -995,7 +995,7 @@ got skipped. The cost of skipping is quiet and compounding:
 
 ### The cost rule: ≤ 0.65x Hinata per real game (USER 2026-12-23 / 12-24 / 12-26; replaces the 3x rule)
 
-A deck is added only if its per-game cost **ignoring its own mulligan-bottom trials** is ≤ **0.65x** Hinata's, each deck at its **shipped play setting** (USER 2026-12-24: *"I am changing the bar to 0.65 ... Just under 2/3 of Hinata seems okay to me."*; 2026-12-26: *"comparing play settings of the deck to play settings on Hinata is the primary thing"*) — **PINNED to Hinata** (USER 2026-10-22: *"We shouldn't be arbitrarily increasing the limit"*), Hinata measured in the same pooled run. Exceptions are rare and the USER's alone (*"I'm the only one who decides when an exception is required."*). Full rule and the measurement: `CLAUDE.md`, "THE COST RULE". (`suite_gate.py --cost` still computes the retired 3x metric until its update lands.)
+A deck is added only if its per-game cost **ignoring its own mulligan-bottom trials** is ≤ **0.65x** Hinata's, each deck at its **shipped play setting** (USER 2026-12-24: *"I am changing the bar to 0.65 ... Just under 2/3 of Hinata seems okay to me."*; 2026-12-26: *"comparing play settings of the deck to play settings on Hinata is the primary thing"*) — **PINNED to Hinata** (USER 2026-10-22: *"We shouldn't be arbitrarily increasing the limit"*), Hinata measured in the same pooled run. Exceptions are rare and the USER's alone (*"I'm the only one who decides when an exception is required."*). Full rule and the measurement: `CLAUDE.md`, "THE COST RULE". `scripts/suite_gate.py --cost decks/<Deck>` applies it (`--probe <stdout> <manifest>` for a deck not yet in the suite).
 
 * **Shape (USER 2026-12-26, verbatim):** *"I guess comparing play settings of the deck to play settings on
   Hinata is the primary thing. They don't need to be the same settings, but what we ship for the deck."*
