@@ -1155,6 +1155,14 @@ REGRESSION_CASES=(
   "coinflip     5 30341    3 0"
   "coinflip     3 30001    3 0"
   "coinflip     5 30001    3 0"
+  # Cantrips unlimited backstop (2026-12-26): budget-0 play is NEAR-DEGENERATE on this deck -- screened 28 blocks
+  # (30001..30541 step 20, 3 games each, d3+d5, abandon_units 2000000; binary 65ec6a348): 165 of 168 games hit the
+  # 2M-unit cap. Only three single games finish: d3 30501 gi1 (turn 4, 328k units, 17.5 s), d3 30541 gi0 (turn 5,
+  # 349k units, 15.6 s) and d5 30541 gi0 (turn 5, 1.15M units, 50 s). So 30541 gi0 at both depths here, and 30501 gi1
+  # (row seed 30502 + game_index column 1, matching the screen's seed and game index) at d3 in OVERNIGHT. No clean
+  # d5 game exists for the overnight half. Screen: build/scratch/cantrips-land/bs-screen/ (primary checkout).
+  "cantrips     3 30541    1 0"
+  "cantrips     5 30541    1 0"
   # Maze's End unlimited backstop (2026-11-18): budget-0 play is DEGENERATE on this deck -- screened 28 blocks
   # (30001..30541 step 20; 10 games each for 30001..30181, 3 for the rest; d3+d5, abandon_units 2000000,
   # MTG_SLOW_GAME_MS=5000, 8 workers): 171 of 246 games hit the 2M-unit cap (12-110 s each). No block's first
@@ -2001,6 +2009,10 @@ OVERNIGHT_CASES=(
   "coinflip     5 30381    3 0"
   "coinflip     3 30101    3 0"
   "coinflip     5 30101    3 0"
+  # Cantrips unlimited backstop: see the REGRESSION block (screen 2026-12-26). The only other clean game is d3
+  # 30501 gi1: the row's seed is 30502 (= 30501 + 1) and the 6th column pins game_index 1, as in the screen. There is
+  # NO overnight d5 row: no other d5 game in the 168-game screen finished under the 2M-unit cap.
+  "cantrips     3 30502    1 0 1"
   # Maze's End unlimited backstop: same 2026-11-18 screen (see the REGRESSION half). 30341 gi0 and 30441 gi0
   # finished under 5 s at both depths.
   "mazesend     3 30341    1 0"

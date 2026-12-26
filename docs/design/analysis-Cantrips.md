@@ -1,5 +1,15 @@
 # Cantrips analysis — 2026-12-22
 
+## Suite admission — unbudgeted backstop (2026-12-26, landing branch wip/cantrips-land-20261225)
+
+**Cantrips budget-0 play is near-degenerate: 165/168 screened games hit the 2M-unit ceiling.** Screen on
+65ec6a348: 28 three-game blocks (seeds 30001..30541 step 20) at d3 and d5, budget 0, `abandon_units` 2000000.
+Only three single games finish: d3 30501 gi1 (T4, 328k units, 17.5 s), d3 30541 gi0 (T5, 349k units, 15.6 s),
+d5 30541 gi0 (T5, 1.15M units, 50 s). Backstop rows: REGRESSION `cantrips 3|5 30541 1 0`; OVERNIGHT
+`cantrips 3 30502 1 0 1` (seed 30501+1, game_index column 1). There is NO clean overnight d5 row. Even the
+admitted d5 game uses 57% of the ceiling, so it is fragile. This is a performance issue raised with the USER;
+it is not fixed here. Screen files: `build/scratch/cantrips-land/bs-screen/` in the primary checkout.
+
 ## Current checkpoint — 08:29 UTC
 
 The copy-only main-preparation optimization passed its fresh official build and
