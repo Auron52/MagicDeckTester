@@ -175,6 +175,11 @@ deepest probe depth whose estimated cost fits what the probe LEFT (`dpass`; at l
    decks whose hybrid shape is not FIT (no rollout depth is recorded, so no target exists). Trace: `[nc-k]   fid c= k=
    depth a->b (floor f) win x->y used= taken|kept`, and `fid=` on the summary line. Cost: one extra decision budget per
    target plus the floored pass's overrun allowance. In k5 it would re-score cand 0 at d3 (and the land drop at d3).
+   **Checked on the flip decision** (CEN__MBurn__Merfolk__09 T1, `MTG_DUEL_STOP_AFTER_ROUND=1`, binary fbc48a79c):
+   OFF reproduces the census table exactly (`fid=0`). ON re-scores 13 (candidate, sample) values, all deeper
+   (`depth 1|2 -> 2|3`). Cand 0 (Swiftspear main 1) goes `4 6 4 4 4 nw 4 10` -> `4 6 4 4 4 5 4 5` (k5 no win -> T5,
+   k7 T10 -> T5), cand 1 (land only) `... 8 4 10` -> `... 5 4 7`, the pass is unchanged. Pick: cand 0, the DR0 choice
+   (`changed=0`), so the flip disappears. K-stage cost: extra units 870,171 -> 2,494,742 (about 2.9x on this decision).
 3. **Measurement plan for either lever:** a both-sides paired A/B on fresh seeds over the five-deck small set (DR on in
    both arms, `"duel": {"b_flags": ...}` for side B), 200+ deals, reporting per-deck win rate and win turn with
    standard error, `[nc-k] changed=` rate, and CPU ratio. Then root-cause every deal that flips to a loss (two-stage,
