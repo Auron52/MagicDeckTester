@@ -623,14 +623,14 @@ TEST_CASE("duel NC K: common fidelity re-scores only the candidates valued shall
     CHECK(nck::FloorFitDepth(2, 4, 2) == 2);
 
     constexpr int kNw = 16;   // no win (max_turns 15)
-    // values[c][k], fdepth[c][k]: three candidates on three samples.
+    // Three candidates on three samples, written one ROW PER SAMPLE (values[k][c], fdepth[k][c]) and transposed below.
     //  k0: depths 1, 1, 3 -> c0 and c1 floored at 3.
     //  k1: depths 2, 2, 2 -> nothing (one fidelity already).
     //  k2: c1 absent (-1) at depth 5 -> it neither sets the bar nor is re-scored; c0 unknown (0) -> not re-scored;
     //      c2 is the only known present depth -> nothing.
-    const std::vector<std::vector<int>> values = { { kNw, 4, 5 }, { 8, 4, -1 }, { 5, 5, 6 } };
-    const std::vector<std::vector<int>> fdepth = { { 1, 2, 0 }, { 1, 2, 5 }, { 3, 2, 2 } };
-    // Transpose to [c][k].
+    const std::vector<std::vector<int>> values = { { kNw, 8, 5 }, { 4, 4, 5 }, { 5, -1, 6 } };
+    const std::vector<std::vector<int>> fdepth = { { 1, 1, 3 }, { 2, 2, 2 }, { 0, 5, 2 } };
+    // Transpose to the aggregate's [c][k].
     std::vector<std::vector<int>> v(3, std::vector<int>(3)), d(3, std::vector<int>(3));
     for (int c = 0; c < 3; ++c) { for (int k = 0; k < 3; ++k) { v[c][k] = values[k][c]; d[c][k] = fdepth[k][c]; } }
     const std::vector<nck::FidelityTarget> t = nck::FidelityTargets(d, v);

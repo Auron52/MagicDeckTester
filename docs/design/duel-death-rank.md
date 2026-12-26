@@ -146,9 +146,14 @@ deepest probe depth whose estimated cost fits what the probe LEFT (`dpass`; at l
 - **Verdict: (b), a budget/horizon artefact of FIT inside the K aggregate**, not a bug: every candidate on every sample
   gets one decision budget, but how deep its ROLLOUT pass goes depends on how much the leafless probe of that candidate
   spent, so per-sample win turns are compared across fidelities.
-- Confirmation status: a 4x in-duel budget replay (`duel.a_turn_budget_ms` 400; the job-level `budget_ms` and
-  `duel.budget_ms` do NOT set side A's in-duel budget, so two earlier "b80" replays repeated the b20 numbers exactly) is
-  the direct test of whether cand 0 on k5 wins once its rollout pass can go deeper.
+- **Confirmed at 4x budget, and more budget does NOT cure it.** Replay with `duel.a_turn_budget_ms` 400 (360,000 units;
+  the job-level `budget_ms` and `duel.budget_ms` do not set side A's in-duel budget, so two earlier "b80" replays
+  repeated the b20 numbers exactly): cand 0 on k5 still runs its probe to d4 (345,796 units; 366,262 used, 0 left), so
+  its rollout pass is again **d1** (400 units, no win), while the idle pass's probe costs 49,467 and its pass runs at
+  **d3** (T5). The land-drop tree's leafless d4 grows to whatever the budget is, so the land-drop candidates' rollout pass
+  stays at d1 at any shipped budget: a FIT allocation artefact, not a shortage. Same K table otherwise (cand 0 7/8 vs
+  cand 1 8/8; a completeness round added `Mountain + Rift Bolt`). This is the case `MTG_NCK_COMMON_FIDELITY` targets:
+  the probe's own d3 estimate for cand 0 (117,352 at b100) is far inside the 25x overrun allowance.
 
 ## Robustness proposal (task 3; DEFAULT OFF, the USER's call)
 
