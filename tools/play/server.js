@@ -121,6 +121,20 @@ function planCardFacts(name) {
            cycling: (c.parameters && typeof c.parameters === 'object' && c.parameters.cycling_cost != null)
              ? String(c.parameters.cycling_cost) : null };
 }
+// The /api/plan-cards reply (also driven in-process by test/viewer_client_check.js).
+function planCards(deckParam, versionParam, namesParam) {
+  try {
+    const { deckPath } = resolveDeck(deckParam, versionParam);
+    const deck = deckListOf(deckPath);
+    const names = new Set(deck.map(c => c.name));
+    for (const n of String(namesParam || '').split('|')) if (n) names.add(n);
+    const facts = {};
+    for (const n of names) facts[n] = planCardFacts(n);
+    return { deck, facts };
+  } catch (e) {
+    return { deck: [], facts: {}, error: String(e && e.message || e) };
+  }
+}
 function sendJson(res, code, obj) {
   const body = JSON.stringify(obj);
   res.writeHead(code, { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) });
@@ -1663,17 +1677,8 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/plan-cards') {
       // The "Plan ahead" picker's card facts: the deck list (library CONTENTS, never order) and, for each name it
       // or the caller's `names` (comma-free: '|'-separated) asks about, the cards.json facts (planCardFacts).
-      try {
-        const { deckPath } = resolveDeck(url.searchParams.get('deck'), url.searchParams.get('version'));
-        const deck = deckListOf(deckPath);
-        const names = new Set(deck.map(c => c.name));
-        for (const n of String(url.searchParams.get('names') || '').split('|')) if (n) names.add(n);
-        const facts = {};
-        for (const n of names) facts[n] = planCardFacts(n);
-        return sendJson(res, 200, { deck, facts });
-      } catch (e) {
-        return sendJson(res, 200, { deck: [], facts: {}, error: String(e && e.message || e) });
-      }
+      return sendJson(res, 200, planCards(url.searchParams.get('deck'), url.searchParams.get('version'),
+                                          url.searchParams.get('names')));
     }
     if (req.method === 'GET' && url.pathname === '/api/reference-exists') {
       // Does a saved reference game already exist for this (deck, seed, game#)? The top bar shows a
@@ -1910,7 +1915,7 @@ if (require.main === module) {
 }
 
 // Exported for the headless jsdom client check so it drives the REAL protocol (not a reimplementation).
-module.exports = { runStep, runValidate, listDecks, resolveDeck, buildArgs, BIN,
+module.exports = { runStep, runValidate, listDecks, resolveDeck, buildArgs, BIN, planCards,
                    // save-path integrity, for test/viewer_save_parity_check.js. `httpServer` is the
                    // unbound http.Server, so that check can listen(0) and drive the REAL routes --
                    // the route wiring (does /api/step ledger? does /api/save audit?) is not
