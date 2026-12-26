@@ -3661,6 +3661,28 @@ inline bool CanRevealAdditionalCost(const GameState& state, int controller,
     return false;
 }
 
+// REVEAL FIX G3 (duel-nc.md 7.9.1; duelhook::t_reveal_fix only): paying a reveal-from-hand cost (Silvergill Adept's
+// "reveal a Merfolk card from your hand") shows the other side that card, which stays in hand: mark one hand card of the
+// subtype public. A card already public is the one revealed (no new information); else the first in hand order (which
+// copy is shown is the caster's choice; the first is a fixed convention).
+inline void MarkRevealedForCost(GameState& state, int controller, int source_number, const std::string& subtype)
+{
+    if (!duelhook::t_reveal_fix || subtype.empty()) { return; }
+    Card* first = nullptr;
+    for (Card& c : state.players[static_cast<std::size_t>(controller)].hand)
+    {
+        if (c.m_number == source_number || c.m_is_staged) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { continue; }
+        bool has = false;
+        for (const std::string& s : d->card.m_subtypes) { if (s == subtype) { has = true; break; } }
+        if (!has) { continue; }
+        if (c.m_public_known) { return; }
+        if (first == nullptr) { first = &c; }
+    }
+    if (first != nullptr) { first->m_public_known = true; }
+}
+
 inline bool ControlsSubtype(const GameState& state, int controller_index,
                             const std::string& subtype)
 {
@@ -75870,6 +75892,7 @@ inline void ResolveOneLookTop(GameState& state, int controller, const std::strin
                    { top.m_number }, { top.m_name.str() }, {}, {},
                    { to_bf ? "battlefield (tapped)" : "hand" });
     }
+    const bool seen_top = NcTopSeenByOther(state, controller);   // REVEAL FIX G2 (duel-nc.md 7.9.1)
     Card c = ap.library.DrawTop();
     if (to_bf)
     {
@@ -75878,6 +75901,7 @@ inline void ResolveOneLookTop(GameState& state, int controller, const std::strin
         return;
     }
     EnterHand(state, controller, std::move(c), HandEntryReason::Dig);
+    if (seen_top) { ap.hand.back().m_public_known = true; }
 }
 
 // One pending GROUP (one entry's look-top triggers + its deferred top-tutor, if any) in its CR 603.3b
@@ -75990,6 +76014,8 @@ inline void FireScryWatchers(GameState& state)
         {
             // A revealed nonland stays on top, known (marked under the blind search only; see Herald's Horn).
             if (gamesetup::BlindSearchSalt() >= 0) { ap.library.NoteKnownAt(0); }
+            // REVEAL FIX (duel-nc.md 7.9.1): the reveal is public, so the other side knows that top card too.
+            if (duelhook::t_reveal_fix) { ap.library.RawAt(0).m_public_known = true; }
             continue;
         }
         const Card c = ap.library.DrawTop();

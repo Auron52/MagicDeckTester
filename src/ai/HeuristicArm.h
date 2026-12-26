@@ -1190,6 +1190,9 @@ enum Slot : int
     DUEL_LANDHATE_NEED,       // MTG_DUEL_LANDHATE_NEED  USER Q5 extension (2026-12-22: "you should aim to mess up their colours. Taking away a single source for example or removing an extra colour they need for a key spell"): a land-hate target (Spreading Seas' host, kicked Tide Shaper, an opposing land under any threat-ordered removal) is ORDERED by how much its loss cuts the victim's PUBLIC colour NEED (duelprov::ColourNeedView, ai/duel/ColourNeed.h on wip/duel-lifedanger, design 2c: viewer = the attacker, so the victim's board, public zones, hand size and decklist prior only); MER4's Sprawl-host / white-source rule is the tie-break. ORDER only. DEFAULT OFF until measured (then part of MER4's adoption, the USER's call)
     DUEL_ATTACK_HOLD,         // MTG_DUEL_ATTACK_HOLD  duel Claude-play sweep flag 17 (docs/design/duel-provider.md B.2 item 1): on a duel side the plan enumerator SEARCHES keeping home each would-attack creature that could block one of the defender's creatures next turn (dueldef::AttackHoldFanOn / MayHoldToBlock; hold codes on the plan's combat suffix, read by AttackWith in both worlds). Admits branches only, budget-staged after every base plan, interchangeable attackers folded by count. Replaces the USER's standing attack exemption inside the window: DEFAULT OFF (the USER's call)
     DUEL_DEATH_RANK,          // MTG_DUEL_DEATH_RANK  duel Claude-play sweep flags 15 / 17 (a VALUATION, USER-owned): a duel side's rollout that dies on the projected opponent's notional turn publishes leafeval::kOppDeathBase - <death turn> instead of kInvalid, so among no-win root candidates a line alive at the horizon ranks above one that dies, and a later death above an earlier one (TurnSolver SimulateToEnd). DEFAULT OFF (the USER's call)
+    DUEL_NC_KEEPCOND,         // MTG_DUEL_NC_KEEPCOND  duel NC (docs/design/duel-nc.md 7.9): a model of the other side's hidden hand is sampled from the posterior given its KEEP (its keep policy on the opening 7, London bottoming) and the cards it has since played from that hand. DEFAULT OFF until its A/B.
+    DUEL_NC_LANDMISS,         // MTG_DUEL_NC_LANDMISS  duel NC (duel-nc.md 7.6 / 7.9.6): the same sampler down-weights a sampled hand holding a land that was already in hand at the other side's latest turn with no land played. DEFAULT OFF until its A/B.
+    DUEL_NC_REVEALFIX,        // MTG_DUEL_NC_REVEALFIX duel NC (duel-nc.md 7.9.1): the reveal-tracking fixes (a seen top drawn stays known; Goblin Guide / Galadriel nonland tops; Silvergill's revealed Merfolk; a shuffle forgets public marks). DEFAULT ON (a modelling fix); =0 for the A/B arm.
     COUNT
 };
 
@@ -2324,6 +2327,9 @@ inline const char* Name(int slot)
         "MTG_DUEL_LANDHATE_NEED",
         "MTG_DUEL_ATTACK_HOLD",
         "MTG_DUEL_DEATH_RANK",
+        "MTG_DUEL_NC_KEEPCOND",
+        "MTG_DUEL_NC_LANDMISS",
+        "MTG_DUEL_NC_REVEALFIX",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

@@ -1,4 +1,5 @@
 // The duel driver. See DuelRunner.h and docs/design/duel-s1-plan.md.
+#include "NcKeepCond.h"
 #include "DuelRunner.h"
 #include "DuelWire.h"
 #include "DuelProc.h"
@@ -3619,6 +3620,8 @@ void InstallThreadSettings(const SideConfig& c, bool own_side = false)
     t_nc_canon = c.nc;
     t_nc_known = c.nc && c.nc_known;             // keep what the other side knows (docs/design/duel-nc.md 7.5)
     duelhook::t_track_public = c.nc;             // ...and mark it as it happens (Card::m_public_known)
+    // The keep evidence and its conditioned model, and the reveal-tracking fixes (duel-nc.md 7.9; per job flags).
+    nckeep::Install(c.nc, c.nc_known);
     decknumbering::Clear();
 }
 
@@ -6042,6 +6045,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 x.engine->BeginDuelGame(x.st, cfg.max_turns);   // the mulligan, on the goldfish state
             }
             for (const Card& h : x.st.players[0].hand) { x.hand += (x.hand.empty() ? "" : ",") + std::to_string(h.m_number); }
+            // nckeep (duel-nc.md 7.9; duelhook::t_track_keep only): the kept hand and the public facts of the keep.
+            StampKeptHand(x.st.players[0], x.ai->LastMulliganCount(), x.st.on_the_play);
             x.engine->SetDuelRealSide(true);   // WP9 (G5): the notional opponent's end step is the driver's from here on
             // TURN BUDGET (SideConfig::turn_budget_ms): the in-duel search budget, set after the mulligan.
             if (c.turn_budget_ms >= 0) { x.ai->SetSearchSettings(c.depth, c.turn_budget_ms); }

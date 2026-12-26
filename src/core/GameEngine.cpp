@@ -180,6 +180,8 @@ void GameEngine::RunDuelTurn(GameState& state)
     // look-take dig, a looked-at land, a put-back / Ponder) is decided at the reveal by a search, wherever it happens.
     AIEngine::BlindRealTurnScope blind_choosers(m_ai);
     RunTurn(state);
+    // nckeep (duel-nc.md 7.9.6; duelhook::t_track_keep only): a turn of this side that ended with no land played.
+    NoteTurnEndLandMiss(state.players[static_cast<std::size_t>(state.active_player_index)]);
 }
 
 int GameEngine::PlayOut(GameState& state, int max_turns)

@@ -364,6 +364,10 @@ public:
     // function of the hand, which is what the unbiased policy simulation requires.
     bool ReferenceKeep(const std::vector<Card>& hand, int mulligan_count, bool on_the_play) const
     { return KeepHand(hand, mulligan_count, on_the_play); }
+    // KeepHand's decision for ANY profile (KeepHand = KeepHandWith(m_profile, ...)): the duel NC model of the other side's
+    // kept opening hand (duel-nc.md 7.9, NcKeepCond) asks the other side's keep policy with no engine of that side.
+    static bool KeepHandWith(const MulliganProfile& prof, const std::vector<Card>& hand, int mulligan_count,
+                             bool on_the_play);
 
     // MTG_LANDDRAW_CENSUS (DIAGNOSTIC ONLY, default off; never read by play). Called by GameEngine
     // at the start of every END STEP: if this REAL turn's dig chain drew a land while the land drop

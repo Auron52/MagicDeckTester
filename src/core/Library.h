@@ -1,6 +1,7 @@
 #pragma once
 #include "Card.h"
 #include "IndexCarry.h"
+#include "DuelHooks.h"
 #include <vector>
 #include <random>
 #include <cstdint>
@@ -245,6 +246,14 @@ public:
 
     // --- mutation (forwarded; the passed iterators already point into the live window) ---
     // A push_back is a BOTTOM placement by a game action (see KNOWN LIBRARY INFORMATION above).
+    // REVEAL FIX G5 (duel NC, duel-nc.md 7.9.1; duelhook::t_reveal_fix only): a shuffle hides where every card went, so
+    // a card's public mark (Card::m_public_known: revealed onto the top, revealed then cast and shuffled back) is gone.
+    void ForgetPublicMarks()
+    {
+        if (!duelhook::t_reveal_fix) { return; }
+        for (std::size_t k = m_top; k < m_cards.size(); ++k) { m_cards[k].m_public_known = false; }
+    }
+
     void push_back(const Card& c) { m_cards.push_back(c); NotePlacedBottom(); }
     void push_back(Card&& c)      { m_cards.push_back(std::move(c)); NotePlacedBottom(); }
 
@@ -342,6 +351,7 @@ public:
         m_bottom_known = 0;   // a shuffle forgets the known bottom pile
         m_bottom_placed = 0;  // ...and every known position (KNOWN LIBRARY INFORMATION)
         m_known_top = 0;
+        ForgetPublicMarks();
         std::mt19937_64   rng(seed);
         const std::size_t n = size();
         if (n < 2) { return; }
@@ -486,6 +496,7 @@ public:
         m_bottom_known = 0;   // a shuffle forgets the known bottom pile
         m_bottom_placed = 0;  // ...and every known position (KNOWN LIBRARY INFORMATION)
         m_known_top = 0;
+        ForgetPublicMarks();
         const std::size_t n = size();
         if (n < 2) { return; }
         auto key = [seed](std::int32_t number) -> std::uint64_t { return ShuffleKey(seed, number); };

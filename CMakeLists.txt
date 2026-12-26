@@ -170,6 +170,7 @@ add_library(mtg-core STATIC
     src/duel/DuelWire.cpp
     src/duel/DuelProc.cpp
     src/duel/DuelLandForecast.cpp   # W3-LDF
+    src/duel/NcKeepCond.cpp         # duel-nc.md 7.9 (mulligan-keep conditioning)
     src/duel/DuelZoneWire.cpp       # W3-LDF
     # Duel providers (docs/design/duel-provider.md B.1): the shared DuelBase + one class per deck
     src/ai/duel/AccomplishedAlchemistDuel.cpp
@@ -465,6 +466,7 @@ add_executable(mtg-test
     test/unit/test_duel_wire.cpp
     test/unit/test_duel_proc.cpp
     test/unit/test_duel_nck.cpp
+    test/unit/test_duel_nckeep.cpp
     test/unit/test_duel_terastodon.cpp
     test/unit/test_duel_telepathy.cpp
     test/unit/test_duel_targets.cpp

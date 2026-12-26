@@ -268,11 +268,53 @@ inline void NotePublicEntry(Card& c, HandEntryReason why)
             c.m_public_known = false; break;
     }
 }
+// MULLIGAN-KEEP EVIDENCE (duel NC, docs/design/duel-nc.md 7.9; duelhook::t_track_keep only): a private entry after the
+// kept hand (a draw, a dig) is stamped Card::m_priv_hand and counted in Player::nc_priv_draws (the count is public: the
+// other side sees each draw). An opening-hand entry is stamped later, only for the KEPT hand (StampKeptHand), so a
+// rejected or bottomed card never carries the mark; a public entry clears it (the card is known, not sampled).
+inline void NoteKeepEvidence(Player& p, Card& c, HandEntryReason why)
+{
+    if (!duelhook::t_track_keep) { return; }
+    switch (why)
+    {
+        case HandEntryReason::Opening: c.m_priv_hand = false; return;
+        case HandEntryReason::Reveal: case HandEntryReason::Tutor: case HandEntryReason::Stage:
+        case HandEntryReason::Bounce: case HandEntryReason::Recur: case HandEntryReason::Countered:
+        case HandEntryReason::StagedMerge:
+            c.m_priv_hand = false; return;
+        default:
+            c.m_priv_hand = true;
+            if ((p.nc_keep_info & 0x80u) != 0 && p.nc_priv_draws < 255) { ++p.nc_priv_draws; }
+            return;
+    }
+}
+// The kept opening hand (the duel calls this once per side, after the mulligan): every hand card is stamped private and
+// the public facts of the keep are recorded (mulligans taken, on the play).
+inline void StampKeptHand(Player& p, int mulligans, bool on_the_play)
+{
+    if (!duelhook::t_track_keep) { return; }
+    for (Card& c : p.hand) { c.m_priv_hand = !(c.m_public_known || c.m_is_staged); }
+    p.nc_keep_info = static_cast<std::uint8_t>(0x80u | (on_the_play ? 0x40u : 0u)
+                                             | static_cast<unsigned>(std::min(std::max(mulligans, 0), 15)));
+    p.nc_priv_draws = 0;
+    p.nc_landmiss = 0;
+}
+// The end of one of `p`'s own turns (GameEngine::RunDuelTurn): no land was played while cards were in hand -- the
+// evidence for the missed-land-drop factor (duel-nc.md 7.6 / 7.9.6). Only the LATEST miss is kept: a land still in hand
+// now that was already in hand at an earlier miss was also in hand at the latest one.
+inline void NoteTurnEndLandMiss(Player& p)
+{
+    if (!duelhook::t_track_keep || (p.nc_keep_info & 0x80u) == 0) { return; }
+    if (p.lands_played_this_turn != 0 || p.hand.empty()) { return; }
+    p.nc_landmiss = static_cast<std::uint8_t>(std::min<int>(255, p.nc_priv_draws + 1));
+}
+
 inline void EnterHand(GameState& state, int player_index, Card&& card, HandEntryReason why)
 {
     handentry::Note(state, player_index, why);
     state.players[player_index].hand.push_back(std::move(card));
     NotePublicEntry(state.players[player_index].hand.back(), why);
+    NoteKeepEvidence(state.players[player_index], state.players[player_index].hand.back(), why);
     handentry::NoteFirstDraw(state, player_index, state.players[player_index].hand.back(), why);
 }
 
@@ -281,6 +323,7 @@ inline void EnterHand(GameState& state, int player_index, const Card& card, Hand
     handentry::Note(state, player_index, why);
     state.players[player_index].hand.push_back(card);
     NotePublicEntry(state.players[player_index].hand.back(), why);
+    NoteKeepEvidence(state.players[player_index], state.players[player_index].hand.back(), why);
     handentry::NoteFirstDraw(state, player_index, state.players[player_index].hand.back(), why);
 }
 
@@ -427,6 +470,19 @@ inline bool NcLibraryTopRevealed(const GameState& state, int player_index)
     return false;
 }
 
+// REVEAL FIX G1 (duel-nc.md 7.9.1; duelhook::t_reveal_fix only): the other side SAW player's library top -- revealed
+// there (a tutor-to-top, Goblin Guide's nonland, Galadriel's nonland: the card is m_public_known and the position known)
+// or shown continuously (Courser of Kruphix). A card taken from that top into the hand stays known: the other side saw
+// which card it was and saw it go to the hand.
+inline bool NcTopSeenByOther(const GameState& state, int player_index)
+{
+    if (!duelhook::t_reveal_fix) { return false; }
+    const Player& p = state.players[static_cast<std::size_t>(player_index)];
+    if (p.library.empty()) { return false; }
+    if (p.library.KnownTopRun() >= 1 && p.library.RawAt(0).m_public_known) { return true; }
+    return NcLibraryTopRevealed(state, player_index);
+}
+
 inline DrawAttemptResult AttemptOneDrawIntoHand(GameState& state, int player_index,
                                                 HandEntryReason why, int prior_batch_draws)
 {
@@ -511,12 +567,14 @@ inline DrawAttemptResult AttemptOneDrawIntoHand(GameState& state, int player_ind
         // mask tracks only placed cards; ShuffleUnseenFuture marks it on its search copy.
         p.library.NoteActualDraw(NcLibraryTopRevealed(state, player_index));
     }
+    const bool seen_top = NcTopSeenByOther(state, player_index);   // MTG_DUEL_NC_REVEALFIX (duel-nc.md 7.9.1)
     Card drawn = p.library.DrawTop();
     const int number = drawn.m_number;
     const InternedName name = drawn.m_name;
     const CardDefinition* drawn_def = CardDatabase::Instance().LookupCached(drawn);
     const bool is_land = drawn_def ? drawn_def->card.IsLand() : drawn.IsLand();
     EnterHand(state, player_index, std::move(drawn), why);
+    if (seen_top) { p.hand.back().m_public_known = true; }
     if (why == HandEntryReason::Draw || why == HandEntryReason::DrawStep)
     {
         QueueKeranosActualDraw(state, player_index, is_land);

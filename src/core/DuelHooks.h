@@ -15,6 +15,15 @@ namespace duelhook
 // PUBLIC CARD KNOWLEDGE (duel NC, docs/design/duel-nc.md 7.5): on a non-clairvoyant duel side's threads, EnterHand and a
 // revealed tutor-to-top mark the card Card::m_public_known. False everywhere else (goldfish, control, unit tests): no mark.
 inline thread_local bool t_track_public = false;
+// REVEAL-TRACKING FIXES (duel-nc.md 7.9.1; MTG_DUEL_NC_REVEALFIX, DEFAULT ON, per job): t_track_public && the flag. A
+// drawn or dug top card the other side saw stays known; Goblin Guide's nonland and Galadriel's nonland stay known on
+// top; Silvergill Adept's revealed Merfolk is marked; a shuffle forgets the cards' public marks. =0 = the nc_known
+// tracking as it was (an A/B arm).
+inline thread_local bool t_reveal_fix = false;
+// MULLIGAN-KEEP EVIDENCE BOOKKEEPING (duel-nc.md 7.9): t_track_public && (MTG_DUEL_NC_KEEPCOND || MTG_DUEL_NC_LANDMISS).
+// While set, EnterHand stamps Card::m_priv_hand and counts Player::nc_priv_draws, the duel stamps the kept hand and
+// GameEngine::RunDuelTurn notes a missed land drop. False everywhere else: nothing written.
+inline thread_local bool t_track_keep = false;
 // The opponent's notional combat inside a LOOKAHEAD (never the real game: the real opponent attacks in its own state
 // and its combat crosses the channel). Returns false iff player 0 (the searching side) lost in it.
 using OppCombatFn = bool (*)(GameState& s);

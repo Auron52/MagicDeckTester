@@ -1,5 +1,6 @@
 // The duel channel: projections, the diff, the owner-side appliers and the defender's searched blocks.
 // See DuelChannel.h and docs/design/duel-s1-plan.md.
+#include "NcKeepCond.h"
 #include "DuelChannel.h"
 #include "DuelHold.h"   // W3-HOLD
 #include "../ai/BoardIdentity.h"
@@ -1476,7 +1477,12 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
                 const CardDefinition* def = CardDatabase::Instance().LookupCached(top);
                 const bool land = def != nullptr ? def->card.IsLand() : top.IsLand();
                 name += std::string(k == 0 ? " " : ", ") + top.m_name.str() + (land ? " to hand" : " stays on top");
-                if (!land) { continue; }
+                if (!land)
+                {
+                    // REVEAL FIX (duel-nc.md 7.9.1): the revealed nonland stays on top, known to both players.
+                    if (duelhook::t_reveal_fix) { p.library.RawAt(0).m_public_known = true; p.library.NoteKnownAt(0); }
+                    continue;
+                }
                 p.library.erase(p.library.begin());
                 EnterHand(s, s.active_player_index, top, HandEntryReason::Reveal);
                 ++applied;
@@ -2402,8 +2408,9 @@ void SampleFaceDownHiddenCards(GameState& s, int player, std::uint64_t seed, con
     };
     for (Card& c : p.hand)
     { if (!t_nc_known || !(revealed || c.m_public_known || c.m_is_staged)) { add_hidden(c); } }
-    const bool top_known = t_nc_known && !p.library.empty() && p.library.KnownTopRun() >= 1
-                        && p.library.RawAt(0).m_public_known;
+    const bool top_known = t_nc_known && !p.library.empty()
+                        && ((p.library.KnownTopRun() >= 1 && p.library.RawAt(0).m_public_known)
+                            || (duelhook::t_reveal_fix && NcLibraryTopRevealed(s, player)));   // + Courser (7.9.1)
     for (std::size_t i = top_known ? 1 : 0; i < p.library.size(); ++i)
     { add_hidden(p.library.RawAt(i)); }
     std::sort(identities.begin(), identities.end(), [](const Card& a, const Card& b)
@@ -2475,13 +2482,15 @@ void DeterminiseSample(GameState& s, int player, std::uint64_t seed, int sample)
     std::vector<Card> keep;
     std::vector<Card> hidden_hand;
     const bool revealed = t_nc_known && HandRevealed(s, player);
+    int unstamped = 0;   // hidden hand cards the keep bookkeeping never saw enter (nckeep falls back)
     for (Card& c : p.hand)
     {
         if (t_nc_known && (revealed || c.m_public_known || c.m_is_staged)) { keep.push_back(std::move(c)); }
-        else { hidden_hand.push_back(std::move(c)); }
+        else { if (!c.m_priv_hand) { ++unstamped; } hidden_hand.push_back(std::move(c)); }
     }
-    const bool top_known = t_nc_known && !p.library.empty() && p.library.KnownTopRun() >= 1
-                        && p.library.RawAt(0).m_public_known;
+    const bool top_known = t_nc_known && !p.library.empty()
+                        && ((p.library.KnownTopRun() >= 1 && p.library.RawAt(0).m_public_known)
+                            || (duelhook::t_reveal_fix && NcLibraryTopRevealed(s, player)));   // + Courser (7.9.1)
     std::optional<Card> top;
     if (top_known) { top = p.library.RawAt(0); }
     // The hidden MULTISET in a canonical order, then the seeded shuffle (see the header).
@@ -2500,6 +2509,40 @@ void DeterminiseSample(GameState& s, int player, std::uint64_t seed, int sample)
     s.top_stacked_card_number = -1;
     hidden_nums.reserve(pool.size());
     for (const Card& c : pool) { hidden_nums.push_back(c.m_number); }   // (sorted: the canonical order)
+    // MULLIGAN-KEEP CONDITIONING (nckeep, duel-nc.md 7.9; off unless MTG_DUEL_NC_KEEPCOND / MTG_DUEL_NC_LANDMISS): the
+    // unknown hand is a draw from the posterior given the other side's keep and its public plays since, instead of a
+    // uniform draw. The library is the rest of the pool, shuffled with the sample's own seed. False = the uniform path.
+    if ((nckeep::t_keepcond || nckeep::t_landmiss) && t_nc_known && !revealed)
+    {
+        const std::size_t hu_k = h - std::min(h, keep.size());
+        std::vector<std::size_t> kc_idx;
+        if (nckeep::ConditionedHand(s, player, pool, keep, unstamped, hu_k, seed, sample, kc_idx))
+        {
+            std::vector<char> taken(pool.size(), 0);
+            for (std::size_t i : kc_idx) { taken[i] = 1; }
+            std::vector<Card> rest;
+            rest.reserve(pool.size());
+            for (std::size_t i = 0; i < pool.size(); ++i)
+            { if (!taken[i]) { rest.push_back(pool[i]); rest.back().m_priv_hand = false; } }
+            p.library.assign(rest.begin(), rest.end());
+            std::uint64_t z = seed + static_cast<std::uint64_t>(std::max(sample, 0)) * 0x9E3779B97F4A7C15ull;
+            z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull;
+            z = (z ^ (z >> 27)) * 0x94D049BB133111EBull;
+            p.library.Shuffle(sample <= 0 ? seed : (z ^ (z >> 31)));
+            const std::size_t first_k = keep.size();
+            for (Card& c : keep) { p.hand.push_back(std::move(c)); }
+            for (std::size_t i : kc_idx)
+            {
+                Card c = pool[i];
+                c.m_priv_hand = true;   // a sampled hidden hand card entered privately (the sampler's own premise)
+                if (duelhook::t_reveal_fix) { c.m_public_known = false; }
+                p.hand.push_back(std::move(c));
+            }
+            if (top) { p.library.insert(p.library.begin(), std::move(*top)); }
+            NcPublicHandStamps(s, player, hidden_nums, first_k);
+            return;
+        }
+    }
     p.library.Shuffle(seed);
     const std::size_t hu = h - std::min(h, keep.size());   // the hand cards to sample
     const std::size_t first_sampled = keep.size();

@@ -3,6 +3,7 @@
 
 #include "../cards/CardDatabase.h"
 #include "../core/GameState.h"
+#include "../core/HandEntry.h"   // NcLibraryTopRevealed, duelhook (duel-nc.md 7.9.1)
 #include "../core/SubtypeRegistry.h"
 
 #include <algorithm>
@@ -154,6 +155,7 @@ json CardToJson(const Card& c)
     }
     if (c.m_is_staged) { j["staged"] = true; }
     if (c.m_public_known) { j["public_known"] = true; }   // duel NC (duel-nc.md 7.5): the other side knows it
+    if (c.m_priv_hand) { j["priv_hand"] = true; }         // duel NC keep evidence (duel-nc.md 7.9): came out of the hand
     if (c.m_impulse_no_land) { j["impulse_no_land"] = true; }
     if (c.m_staged_expiry != 0) { j["staged_expiry"] = c.m_staged_expiry; }
     if (c.m_ts_mask != 0 || c.m_ts_saved_power != 0 || c.m_ts_saved_tough != 0)
@@ -190,6 +192,7 @@ Card CardFromJson(const json& j)
     }
     c.m_is_staged = j.value("staged", false);
     c.m_public_known = j.value("public_known", false);
+    c.m_priv_hand = j.value("priv_hand", false);
     c.m_impulse_no_land = j.value("impulse_no_land", false);
     c.m_staged_expiry = j.value("staged_expiry", 0);
     if (j.contains("ts"))
@@ -576,6 +579,7 @@ PublicExport ExportOf(const GameState& s, const std::vector<Card>& mainboard, co
         st.life_gained = pl.life_gained_this_turn;
         st.energy = pl.energy_counters;
         st.named_recast_casts = pl.named_recast_casts;   // W1-3
+        if (i == 0) { st.nc_keep_info = pl.nc_keep_info; st.nc_priv_draws = pl.nc_priv_draws; st.nc_landmiss = pl.nc_landmiss; }
         st.staged = pl.staged_cards;
         st.suspended = pl.suspended_cards;
         if (i == 1) { for (std::size_t k = 0; k < pl.library.size(); ++k) { st.library.push_back(pl.library.RawAt(k)); } }
@@ -590,7 +594,9 @@ PublicExport ExportOf(const GameState& s, const std::vector<Card>& mainboard, co
             st.hand_revealed = revealed;
             for (const Card& c : pl.hand)
             { if (revealed || c.m_public_known || c.m_is_staged) { st.known_hand.push_back(c); } }
-            if (!pl.library.empty() && pl.library.KnownTopRun() >= 1 && pl.library.RawAt(0).m_public_known)
+            if (!pl.library.empty()
+                && ((pl.library.KnownTopRun() >= 1 && pl.library.RawAt(0).m_public_known)
+                    || (duelhook::t_reveal_fix && NcLibraryTopRevealed(s, 0))))   // + Courser (duel-nc.md 7.9.1)
             { st.known_top.push_back(pl.library.RawAt(0)); }
         }
     }
@@ -705,6 +711,10 @@ json ExportToJson(const PublicExport& e)
         p["life_gained"] = st.life_gained;
         p["energy"] = st.energy;
         if (st.named_recast_casts != 0) { p["named_recast_casts"] = st.named_recast_casts; }   // W1-3
+        // nckeep (duel-nc.md 7.9): the keep evidence, omitted when 0 (every arm without the flags sends the prior message).
+        if (st.nc_keep_info != 0) { p["nc_keep_info"] = st.nc_keep_info; }
+        if (st.nc_priv_draws != 0) { p["nc_priv_draws"] = st.nc_priv_draws; }
+        if (st.nc_landmiss != 0) { p["nc_landmiss"] = st.nc_landmiss; }
         if (!st.staged.empty())
         {
             json a = json::array();
@@ -784,6 +794,9 @@ PublicExport ExportFromJson(const json& j)
         st.life_gained = p.value("life_gained", 0);
         st.energy = p.value("energy", 0);
         st.named_recast_casts = p.value("named_recast_casts", 0);   // W1-3
+        st.nc_keep_info = p.value("nc_keep_info", 0);
+        st.nc_priv_draws = p.value("nc_priv_draws", 0);
+        st.nc_landmiss = p.value("nc_landmiss", 0);
         if (p.contains("staged"))
         {
             for (const json& c : p["staged"])

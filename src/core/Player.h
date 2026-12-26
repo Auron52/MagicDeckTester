@@ -219,6 +219,15 @@ struct Player
     // TurnSolver BuildSimKey), so every deck without the card keeps its exact prior key. Carried on the duel
     // wire (ExportSeat::named_recast_casts, omitted when 0).
     int named_recast_casts         = 0;
+    // MULLIGAN-KEEP CONDITIONING EVIDENCE (duel NC, docs/design/duel-nc.md 7.9; written only while duelhook::t_track_keep,
+    // so 0 in goldfish, control and every duel arm without MTG_DUEL_NC_KEEPCOND / MTG_DUEL_NC_LANDMISS). All PUBLIC facts:
+    //   * nc_keep_info: bit 7 = recorded (the duel stamped the kept hand), bit 6 = on the play, bits 0-3 = mulligans taken;
+    //   * nc_priv_draws: private hand entries (draws, digs) since the keep, saturating at 255;
+    //   * nc_landmiss: 0 = never; else 1 + nc_priv_draws at the end of this player's LATEST own turn with no land played.
+    // Never folded into any key. LAYOUT: the 4 pad bytes after named_recast_casts (sizeof(Player) unchanged, measured).
+    std::uint8_t nc_keep_info  = 0;
+    std::uint8_t nc_priv_draws = 0;
+    std::uint8_t nc_landmiss   = 0;
 
     // Cards exiled by "Light Up the Stage" and similar; playable until their expiry turn.
     std::vector<StagedCard> staged_cards;
