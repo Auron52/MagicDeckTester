@@ -527,6 +527,30 @@ TEST_CASE("ctrl_block rule: free kill, even trade, no bad trade, wall soaks the 
         CHECK_FALSE(d.b_dies);
         CHECK(ctrlblock::RulePlan(s, { a }).by_atk[0] == std::vector<int>{ 201 });
     }
+    SUBCASE("survive first: a free kill that leaves the defender dead becomes the chump that saves it (game 17)")
+    {
+        // Duel X-3b triage game 17: defender at 5 with a 2/2 (Lord of Atlantis); attackers a 5/6 (Swiftspear after four
+        // prowess triggers) and a 1/1 (Grim Lavamancer). Steps 1-4 gave the 2/2 its free kill of the 1/1 and let the 5/6
+        // through for exactly lethal; step 5 moves the 2/2 onto the 5/6 (1 damage through, the defender lives).
+        GameState s = CbFresh(kCbRule);
+        const int big = CbCreature(s, "5/6", 5, 6, 101, 0);
+        const int small = CbCreature(s, "1/1", 1, 1, 102, 0);
+        CbCreature(s, "2/2 blk", 2, 2, 201, 1);
+        s.players[1].life = 5;
+        const ctrlblock::Plan p = ctrlblock::RulePlan(s, { big, small });
+        CHECK(p.by_atk[0] == std::vector<int>{ 201 });
+        CHECK(p.by_atk[1].empty());
+        // Not lethal (life 7): the free kill stays.
+        s.players[1].life = 7;
+        const ctrlblock::Plan q = ctrlblock::RulePlan(s, { big, small });
+        CHECK(q.by_atk[0].empty());
+        CHECK(q.by_atk[1] == std::vector<int>{ 201 });
+        // Dead whatever it does (life 1: the 1/1 alone kills): the declaration is left as steps 1-4 made it.
+        s.players[1].life = 1;
+        const ctrlblock::Plan r = ctrlblock::RulePlan(s, { big, small });
+        CHECK(r.by_atk[0].empty());
+        CHECK(r.by_atk[1] == std::vector<int>{ 201 });
+    }
     SUBCASE("flying: a ground blocker is never assigned to a flier")
     {
         GameState s = CbFresh(kCbRule);
@@ -1273,6 +1297,8 @@ ctrlblock::Plan RulePlan(const GameState& s, const std::vector<int>& atk_idx)
         if (best_k < 0) { break; }
         for (std::size_t j : best_js) { plan.by_atk[static_cast<std::size_t>(best_k)].push_back(blk[j].num); used[j] = 1; }
     }
+    // Step 5 (2026-12-26) is one shared post-pass on the declaration, not part of the memoisation under test.
+    ctrlblock::SurviveReassign(s, atk_idx, plan);
     return plan;
 }
 }  // namespace refold
