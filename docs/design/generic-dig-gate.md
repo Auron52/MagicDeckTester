@@ -675,4 +675,36 @@ and is not built.
 
 **For the USER (X-9), the options with numbers:** (a) mode 2 as recommended: Fluctuator +0.70..+0.80 turns at smoke;
 (b) mode 3: GT recovered on the three opted-in decks, E7 everywhere else; (c) mode 2 plus the structural seed-chain
-search (unbuilt; cost unknown). The default stays 2 until the USER rules.
+search (measured below: recovers nothing at smoke, breaks the unbudgeted backstop). The default stays 2 until the USER
+rules.
+
+**Option (c), built and measured (W1-1 item A, 2026-12-26; `27237512a` MTG_BP_DEV_SEQ_CHAIN + `ab117b483`
+MTG_BP_DEV_SEQ_CHAIN_TT; scratch `build/scratch/ctl-w1/itemA/`).** The chain rule makes every cycle step a targeted
+continuation created a scoped compound occurrence, so any sequence of continuation choices along a chain is findable at
+an unlimited budget (induction on the chain). The transposition stops re-walking a chain occurrence whose state and
+residue another slot of the same template already opened at.
+* Fixtures: the four `fluctuator_drawn_land_*_d{3,8}_unbudgeted` (b0) PASS with the chain rule and FAIL without it; the
+  d3 b0 repro costs 46 units. The whole scenario suite passes, 682/682. Unit tests pass, 5073/5073.
+* Smoke s1001, mode 2, 1 thread, same binary:
+
+  | row | GT (mode 0) | mode 2 | mode 2 + chain | + chain + TT | units, mode 2 -> + chain |
+  |---|---|---|---|---|---|
+  | d0 | 4.9760 | 5.0060 | (depth 0: no walker) | -- | -- |
+  | d3 b10 (50 g) | 3.4600 | 4.2600 | 4.2600 | 4.2600 (same digest) | 1.00M -> 1.21M (+20%) |
+  | d5 b40 (175 g) | 3.5257 | 4.2171 | 4.2171 (1 faster, 1 slower) | 4.2171 (same digest) | 8.68M -> 10.94M (+26%) |
+  | 2HG d5 (75 g) | 3.4800 | 4.1333 | 4.1067 (2 faster) | 4.1067 (same digest) | 2.88M -> 4.09M (+42%) |
+
+  Paired vs GT, d3: 28 slower, 0 recovered. More budget does not help either: the X-9 games 7/4/21 at d3 **b100** are
+  6/5/6 with and without the chain rule (GT 3/3/4).
+* **Unbudgeted backstop (the regression tier's b0 rows, abandon 2,000,000 units).** Mode 2 WITHOUT the chain rule
+  already abandons **3 of 40** Fluctuator backstop games (d3 s30005, d3 s30018, d5 s30018; avg d3 4.2222 / d5 4.2632
+  on the survivors vs GT 3.7000 / 3.6500, which finished all 40). So mode 2 alone FAILS Fluctuator's regression
+  backstop rows. With the chain rule, 7 of the first 11 d5 games abandoned (`_ALL`: 12 of 20). With the transposition
+  as well, the X-9 games 7/4/21 at d3 b0 still all abandon: 2,223,019 chain occurrences transposed away, but 1,258,166
+  distinct (order-exact) occurrence states remain, each walking its whole list into end states that are mostly
+  duplicates (MTG_DEV_SEQ_STATS cls 4 = 4.27M). Without the chain rule those games are 5/4/6 at b0, still behind GT's
+  3/3/4.
+* Reading: Fluctuator's loss under mode 2 is not a reach problem at a finite budget (b10 -> b100 changes nothing), and
+  the deviation-sequence walker cannot carry a 10-30-step chain at an unlimited budget even with a sound
+  transposition. Expressing the chain as a memoised SEARCH NODE (a DFS over chain states, the value of a state reused
+  across every prefix that reaches it) is the remaining structural route. It is larger than item A and is not built.
