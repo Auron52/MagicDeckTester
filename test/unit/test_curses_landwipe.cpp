@@ -997,6 +997,7 @@ TEST_CASE("Curse clock: the USER's situational Misfortunes order (refined 2026-1
     // drop already used it is not.
     GameState five = un;
     for (Permanent& p : five.battlefield) { if (p.controller_index == 0 && p.card.IsLand() && p.tapped) { p.tapped = false; break; } }
+    five.players[0].lands_played_this_turn = 0;   // the drop open (LwBase has it used)
     CHECK_FALSE(has(menu(five), "Cruel Reality"));
     five.players[0].hand.push_back(LwCard("Mountain", 402));
     CHECK(has(menu(five), "Cruel Reality"));
