@@ -2277,9 +2277,12 @@ static inline void PricedTraceEv(const char* what, long long v)   // same range 
     if (r.first < 0 || gamework::t_used < r.first || gamework::t_used > r.second) { return; }
     std::fprintf(stderr, "[pe] u=%lld p=%lld mute=%d %s %lld\n", gamework::t_used, workctr::t_priced, workctr::t_mute, what, v);
 }
+// Defined beside CountPlanWorkAtUnlimitedRoot (the decision-root globals live there). See its comment.
+static inline void CountNullBudgetWorkAtUnlimitedRoot(long long units);
 static inline void ConsumeAt(SearchBudget* budget, unitsite::Site site)
 {
-    if (budget == nullptr) { if (pricedbudget::On()) { pricedbudget::Drop(); } return; }
+    if (budget == nullptr)
+    { if (pricedbudget::On()) { pricedbudget::Drop(); } CountNullBudgetWorkAtUnlimitedRoot(1); return; }
     if (s_rollout_stats && !budget->Unlimited() && budget->Used() >= budget->Limit())
     { g_units_after_spent.fetch_add(1, std::memory_order_relaxed); }
     const long long u = PricedUnits(budget, 1);
@@ -2397,7 +2400,12 @@ inline Dumper g_dumper;
 }
 static inline void ConsumeAtN(SearchBudget* budget, unitsite::Site site, long long n, bool bill = true)
 {
-    if (budget == nullptr || n <= 0) { if (budget == nullptr && pricedbudget::On()) { pricedbudget::Drop(); } return; }
+    if (budget == nullptr || n <= 0)
+    {
+        if (budget == nullptr && pricedbudget::On()) { pricedbudget::Drop(); }
+        if (budget == nullptr) { CountNullBudgetWorkAtUnlimitedRoot(n); }
+        return;
+    }
     const long long u = bill ? PricedUnits(budget, n) : n;
     budget->Consume(u);
     PricedTraceAt(static_cast<int>(site), u);
@@ -4554,6 +4562,26 @@ SearchBudget* TurnSolver::DecisionBudget()   { return g_decision_budget; }
 static inline void CountPlanWorkAtUnlimitedRoot(long long units)
 {
     static const bool s_on = EnvOn("MTG_PLAN_WORK_COUNT", true);   // DEFAULT ON; =0 counts nothing at an unlimited root
+    if (!s_on || units <= 0 || g_decision_budget != nullptr || !g_decision_root_open) { return; }
+    gamework::Add(units);
+}
+// THE UNLIMITED-ROOT NULL-BUDGET COUNT (MTG_NULL_BUDGET_WORK_COUNT, DEFAULT ON; =0 counts nothing; Cantrips 2026-12-26).
+// The same hole as MTG_PLAN_WORK_COUNT above, at the two charge funnels (ConsumeAt / ConsumeAtN): a search unit whose
+// budget is nullptr reached no meter. At a FINITE root that is fine -- the decision budget is billed by whoever owns the
+// work. At an UNLIMITED root DecisionBudgetScope stores nullptr in g_decision_budget, and every nested solve that is
+// handed TurnSolver::DecisionBudget() runs with no budget at all: the native main-phase priority window's continuation
+// (RunNativeMainContinuation -> SolveWithLookahead(..., DecisionBudget(), ...)), its PrepPly endpoint solves and their
+// boundary rollouts. Cantrips opens such a window after nearly every cantrip, so its budget-0 games charged ~1 unit per
+// 30 ms (d3 b0 s30021: 735 s for 23,582 units, vs ~3,000 units/s budgeted) and abandon_units could not bound them
+// (s30061 / s30081 d3 b0 ran 2.8 h+; d5 b0 s30001 1 h+). This counts each such unit, at the unpriced n an Unlimited
+// SearchBudget::Consume would add, in the per-game work meter only. Counting is not cutting: no budget's Used() moves
+// (the search's own gates are untouched), decisionwork is not fed, and nothing in play reads gamework -- only the opt-in
+// per-game ceiling (abandon_units), the wall backstop's stride and telemetry. So an unlimited search refuses nothing it
+// did before; a game past its abandon_units is voided sooner, which is the point. Inert at a finite budget
+// (g_decision_budget is set there) and outside a decision frame.
+static inline void CountNullBudgetWorkAtUnlimitedRoot(long long units)
+{
+    static const bool s_on = EnvOn("MTG_NULL_BUDGET_WORK_COUNT", true);   // DEFAULT ON; =0 counts nothing
     if (!s_on || units <= 0 || g_decision_budget != nullptr || !g_decision_root_open) { return; }
     gamework::Add(units);
 }
