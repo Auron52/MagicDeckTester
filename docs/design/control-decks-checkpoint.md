@@ -1141,3 +1141,11 @@ their agents ask. Relaunch: `nohup setsid bash build/scratch/bigq/bigq.sh`.
   Sprawl, non-Wave enchantment attacks, curve_check note); (D) attack/block (dorks into blockers, burn-reach blocks,
   double-block search, haste main-1, Searing Blaze self-target, Chandra loyalty never used, T1 land deferral); keep policy
   = USER proposal (win% basis) -- maybe a measurement agent: duel keep table vs goldfish table A/B.
+
+## 21:10 UTC — set6 shortlist merged; fix agents A-D launched
+- `logs/duel/set6-review/SHORTLIST.md` (themes 1-6 owned by winprob / USER keep policy / burnbugs / nckeep / holdtie;
+  A-D new). Common fix brief `logs/duel/set6-review/FIX-COMMON.md` (base origin/wip/ctl-int9 5ee326efe, burst4 builds).
+- New agents: A land choice (wip/duel-landchoice; basics vs Burn USER rule, Myriad colour + Cascade Bluffs gap, EE fetch
+  colour, fetch in response); B replay log gaps (wip/duel-replaylog; incl. whether suspend is visible to the NC model);
+  C EE misplays (wip/duel-eeplay; Wave exiles own Presence first); D attack/block/casting (wip/duel-combat).
+- Landing still HELD on smoke-attrib; int9 chain waits on burst int9c.
