@@ -86158,8 +86158,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
     if (!lost) { return; }
     // THE IDLE-SOURCE TEST (a necessary condition, so the re-apply runs only where it can change something). The plan's
     // mana is the same in both lines; a payment that leaves a released attacker free must take its mana from a source
-    // the payer's line left unused: an own untapped land or mana permanent at the end of the main, an attack-capable
-    // mana creature worth less in the attack than a released one, or leftover floating mana. None, and the held
+    // the payer's line left unused: an own untapped land or mana permanent at the end of the main, a mana creature that
+    // can tap now and is worth less in the attack than a released one, or leftover floating mana. None, and the held
     // re-apply can only re-make the payer's line.
     {
         int vmax = -1;
@@ -86173,7 +86173,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
             const bool creature = p.card.IsCreature() || p.is_animated;
             if (creature)
             {
-                if (!CreatureHasManaAbility(state, &p, p.card)) { continue; }
+                // A summoning-sick creature cannot tap for mana (the elf cast this main): no source.
+                if (!CreatureHasManaAbility(state, &p, p.card) || !CanTapNow(p, state.battlefield)) { continue; }
                 int v = -1;
                 for (const AtkRelIntended& x : intended) { if (x.num == p.card.m_number) { v = x.value; break; } }
                 idle = v < vmax;   // not an intended attacker (-1), or a less valuable one
