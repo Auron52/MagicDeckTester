@@ -517,7 +517,10 @@ inline DrawAttemptResult AttemptOneDrawIntoHand(GameState& state, int player_ind
     // mark for every private entry, so it is carried across here. The known-top bit guards against a stale mark: any
     // shuffle forgets the known positions (Library KNOWN LIBRARY INFORMATION), so a card whose mark survived a shuffle
     // is not taken for the top. Inert outside a duel NC side (t_track_public).
-    const bool public_top = duelhook::t_track_public && p.library.KnownTopRun() >= 1
+    // MTG_KNOWN_TOP_DRAW_PUBLIC (default ON; =0 restores the pre-F3 information model, for an A/B control arm and the
+    // F4 base-position diagnostic only -- the old behaviour forgets a card both players saw).
+    static const bool s_known_top_public = EnvOn("MTG_KNOWN_TOP_DRAW_PUBLIC", true);
+    const bool public_top = s_known_top_public && duelhook::t_track_public && p.library.KnownTopRun() >= 1
                          && p.library.RawAt(0).m_public_known;
     Card drawn = p.library.DrawTop();
     const int number = drawn.m_number;
