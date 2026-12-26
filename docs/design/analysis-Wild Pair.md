@@ -913,9 +913,9 @@ so payoffs are the first overflow to shed. Buckets (quota-first, board netted fi
 Flag behind a default-on `MTG_WILDPAIR_BUCKET_DISCARD` once approved (=0 restores the generic ranking).
 
 ## Open USER questions (genuine; defaults taken, work not blocked)
-1. **Activation order (NEW 2026-12-26, a PROPOSAL per your Q6 ruling):** Sterling Grove's sacrifice -> Rhonas's pump ->
-   Griselbrand's pay-7 draw LAST (section "Cast order"; `MTG_WILDPAIR_ACT_ORDER`, default ON). OK, or do you want Griselbrand's
-   draw before the pump?
+1. ~~Activation order~~ **APPROVED (USER 2026-12-26, verbatim):** "7. That order seems okay. I was almost thinking about
+   switching 3 and 2, but it shouldn't matter since Griselbrand is the obvious pump target in that situation." -- Sterling
+   Grove's sacrifice -> Rhonas's pump -> Griselbrand's pay-7 draw LAST stays (`MTG_WILDPAIR_ACT_ORDER`, default ON).
 2. **Discard definitions (NEW 2026-12-26, implemented per your Q4 ruling; confirm the concrete readings):** Horror's mana is "a
    problem" = fewer than two black by turn next + 2 (then Rhonas over Horror if Rhonas's G is there); a source's worth = its
    mana at the hand's distance from the 6-mana turn (storage max(0, t - 1), depletion 0 the turn dropped, Lotus Bloom 3 from
