@@ -2900,6 +2900,26 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
     static const bool s_turn_cut_env = EnvOn("MTG_BOTTOM_TURN_CUT", true);
     const bool turn_cut = heurarm::Flag(heurarm::BOTTOM_TURN_CUT, s_turn_cut_env)
                        && eff_beval_topk <= 0 && !m_external_bottom_chooser;
+    // THE TWO-STAGE CUTS (MTG_BOTTOM_REFINE_CUT, DEFAULT ON; =0 plays every trial out). The pick reads only which
+    // candidates tie the final minimum G, so with a refine stage three trials are waste, and cutting them changes nothing:
+    //  * STAGE 1. Once K scored entries have won by turn T, a trial that has not won by T is behind all of them: it
+    //    cannot be among the K re-rolled. Its own score could still matter if the re-rolls come back LATER than T; it is
+    //    then played out after all (the last step below), so the cut is exact and not a guess.
+    //  * REFINE. A re-roll that passes the least score already certain to stand (an entry that is not re-rolled, or an
+    //    earlier re-roll) cannot tie G.
+    //  * TWINS. Two entries that bottom the same names are one game (MTG_BOTTOM_NAME_DEDUPE): re-rolled once.
+    static const bool s_refine_cut_env = EnvOn("MTG_BOTTOM_REFINE_CUT", true);
+    const bool refine_cut = s_refine_cut_env && s_turn_cut_env && eff_beval_topk > 0
+                         && (eff_beval_depth >= 0 || eff_beval_budget >= 0) && !m_external_bottom_chooser;
+    // The K-th least of the scores so far when it is a real win turn, else 0 (no cut yet).
+    auto kth_best = [&](const std::vector<int>& seen)
+    {
+        if (static_cast<int>(seen.size()) < eff_beval_topk) { return 0; }
+        std::vector<int> v(seen);
+        std::nth_element(v.begin(), v.begin() + (eff_beval_topk - 1), v.end());
+        const int t = v[static_cast<std::size_t>(eff_beval_topk - 1)];
+        return t <= max_turns ? t : 0;
+    };
     struct BottomEvalScope
     {
         AIEngine& eng; int save_d; int save_b; long long save_u;
@@ -2954,6 +2974,9 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
         {
             auto popcnt = [](std::uint32_t v) { int n = 0; while (v) { v &= v - 1; ++n; } return n; };
             subset_win.assign(std::size_t{1} << h0, 0);
+            std::vector<int>           sub_cap(subset_win.size(), 0);     // stage-1 trial stopped unwon after this turn (0 = played out)
+            std::vector<std::uint32_t> sub_canon(subset_win.size(), 0);   // the mask whose trial scored this one
+            std::vector<int>           sub_seen;                          // refine_cut: every score so far, twins included
             nums0.reserve(h0);
             for (const Card& c : ap.hand) { nums0.push_back(c.m_number); }
             auto roll_mask = [&](std::uint32_t m)
@@ -3059,15 +3082,20 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
                     if (s_name_dedupe)
                     {
                         const std::uint32_t c = canon(m);
+                        sub_canon[m] = c;
                         if (subset_win[c] != 0)   // c == m: rolled early as a twin's canonical (key order)
                         {
                             subset_win[m] = subset_win[c];
+                            sub_cap[m]    = sub_cap[c];
+                            if (refine_cut) { sub_seen.push_back(subset_win[m]); }
                             if (BottomCostStatsOn()) { g_bottom_dedup.fetch_add(1, std::memory_order_relaxed); }
                             continue;
                         }
                         roll = c;   // == m in mask order (the canonical is lower, so already scored)
                     }
+                    else { sub_canon[m] = m; }
                     int stop = (sub_stop_ok && pass_best <= max_turns) ? pass_best : 0;
+                    if (refine_cut) { stop = kth_best(sub_seen); }
                     int win  = 0;
                     if (sub_strict && stop > 0)
                     {
@@ -3086,6 +3114,11 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
                     }
                     subset_win[roll] = win;
                     subset_win[m]    = win;
+                    if (refine_cut)
+                    {
+                        sub_seen.push_back(win);
+                        if (stop > 0 && win > max_turns) { sub_cap[roll] = stop; sub_cap[m] = stop; }
+                    }
                     pass_best = std::min(pass_best, win);
                 }
             }
@@ -3107,7 +3140,44 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
                                  { return subset_win[x] < subset_win[y]; });
                 if (static_cast<int>(order.size()) > eff_beval_topk)
                 { order.resize(static_cast<std::size_t>(eff_beval_topk)); }
-                for (std::uint32_t m : order) { subset_win[m] = roll_mask(m); }
+                // `floor`: the least score already certain to stand. See MTG_BOTTOM_REFINE_CUT above.
+                int floor = max_turns + 1;
+                if (refine_cut)
+                {
+                    std::vector<char> rerolled(subset_win.size(), 0);
+                    for (std::uint32_t m : order) { rerolled[m] = 1; }
+                    for (std::uint32_t m = 0; m < static_cast<std::uint32_t>(subset_win.size()); ++m)
+                    { if (subset_win[m] != 0 && !rerolled[m] && sub_cap[m] == 0) { floor = std::min(floor, subset_win[m]); } }
+                }
+                std::map<std::uint32_t, int> refined;   // canonical mask -> its re-rolled score
+                for (std::uint32_t m : order)
+                {
+                    const auto it = refine_cut ? refined.find(sub_canon[m]) : refined.end();
+                    if (it != refined.end()) { subset_win[m] = it->second; continue; }
+                    m_bottom_turn_cap = (refine_cut && floor <= max_turns) ? floor : 0;
+                    subset_win[m] = roll_mask(m);
+                    m_bottom_turn_cap = 0;
+                    refined[sub_canon[m]] = subset_win[m];
+                    floor = std::min(floor, subset_win[m]);
+                }
+                // The re-rolls came back later than a stage-1 stop: a stopped trial may tie them after all.
+                if (refine_cut)
+                {
+                    BottomEvalScope _beval(*this, eff_beval_depth, eff_beval_budget, eff_beval_units);
+                    std::map<std::uint32_t, int> replayed;
+                    for (std::uint32_t m = 0; m < static_cast<std::uint32_t>(subset_win.size()); ++m)
+                    {
+                        if (sub_cap[m] == 0 || sub_cap[m] >= floor || std::find(order.begin(), order.end(), m) != order.end())
+                        { continue; }
+                        const auto it = replayed.find(sub_canon[m]);
+                        if (it != replayed.end()) { subset_win[m] = it->second; continue; }
+                        m_bottom_turn_cap = floor <= max_turns ? floor : 0;
+                        subset_win[m] = roll_mask(sub_canon[m]);
+                        m_bottom_turn_cap = 0;
+                        replayed[sub_canon[m]] = subset_win[m];
+                        floor = std::min(floor, subset_win[m]);
+                    }
+                }
             }
             subset_table = true;
         }
@@ -3164,6 +3234,10 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
                 []{ const char* e = std::getenv("MTG_NC_BLIND_BOTTOM_SALT");
                     return (e && *e) ? std::strtoull(e, nullptr, 10) : 0ULL; }();
             std::vector<int> win_turn(hand_size, 0);
+            std::vector<int> pc_cap(static_cast<std::size_t>(hand_size), 0);    // refine_cut: stopped unwon after this turn
+            std::vector<int> pc_twin(static_cast<std::size_t>(hand_size), 0);   // the copy whose trial scored this one
+            std::vector<int> pc_seen;
+            for (int j = 0; j < hand_size; ++j) { pc_twin[static_cast<std::size_t>(j)] = j; }
             int best_win = std::numeric_limits<int>::max();
             {
             BottomEvalScope _beval_pc(*this, eff_beval_depth, eff_beval_budget, eff_beval_units);   // covers the per-candidate and blind-K rollouts
@@ -3245,9 +3319,11 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
                         for (int b = 0; b < j; ++b)
                         { if (ap.hand[b].m_name.str() == ap.hand[j].m_name.str()) { twin = b; break; } }
                     }
+                    pc_twin[static_cast<std::size_t>(j)] = twin;
                     if (pc_rolled[static_cast<std::size_t>(twin)])   // twin == j: rolled early as another copy's twin
                     {
                         win_turn[j] = win_turn[twin];
+                        pc_cap[static_cast<std::size_t>(j)] = pc_cap[static_cast<std::size_t>(twin)];
                         if (BottomCostStatsOn()) { g_bottom_dedup.fetch_add(1, std::memory_order_relaxed); }
                     }
                     else
@@ -3255,6 +3331,7 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
                         // Early stop at the best win so far (MTG_BOTTOM_TURN_CUT above), strict under
                         // the preference order (see pc_strict).
                         int stop = (turn_cut && best_win <= max_turns) ? best_win : 0;   // MTG_BOTTOM_TURN_CUT
+                        if (refine_cut) { stop = kth_best(pc_seen); }
                         int win  = 0;
                         if (pc_strict && stop > 0)
                         {
@@ -3276,10 +3353,13 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
                         }
                         win_turn[twin] = win;
                         win_turn[j]    = win;
+                        if (refine_cut && stop > 0 && win > max_turns)
+                        { pc_cap[static_cast<std::size_t>(twin)] = stop; pc_cap[static_cast<std::size_t>(j)] = stop; }
                         pc_rolled[static_cast<std::size_t>(twin)] = 1;
                     }
                 }
                 if (win_turn[j] < best_win) { best_win = win_turn[j]; }
+                if (refine_cut && !subset_table) { pc_seen.push_back(win_turn[j]); }
             }
             }   // closes _beval_pc -- the refine below runs at REAL play settings
             // TWO-STAGE REFINE, per-candidate twin of the subset-table refine above
@@ -3296,12 +3376,26 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
                                  [&](int x, int y) { return win_turn[x] < win_turn[y]; });
                 if (static_cast<int>(order.size()) > eff_beval_topk)
                 { order.resize(static_cast<std::size_t>(eff_beval_topk)); }
+                // The subset table's three cuts, one candidate at a time (MTG_BOTTOM_REFINE_CUT above).
+                int floor = max_turns + 1;
+                std::vector<char> rerolled(static_cast<std::size_t>(hand_size), 0);
+                for (int j : order) { rerolled[static_cast<std::size_t>(j)] = 1; }
+                if (refine_cut)
+                {
+                    for (int j = 0; j < hand_size; ++j)
+                    { if (!rerolled[static_cast<std::size_t>(j)] && pc_cap[static_cast<std::size_t>(j)] == 0) { floor = std::min(floor, win_turn[j]); } }
+                }
+                std::map<int, int> refined;   // twin -> its re-rolled score
                 for (int j : order)
                 {
+                    const int twin = pc_twin[static_cast<std::size_t>(j)];
+                    const auto it = refine_cut ? refined.find(twin) : refined.end();
+                    if (it != refined.end()) { win_turn[j] = it->second; continue; }
                     GameState trial = state;
                     Player& trial_ap = trial.ActivePlayer();
                     trial_ap.library.push_back(trial_ap.hand[j]);
                     trial_ap.hand.erase(trial_ap.hand.begin() + j);
+                    m_bottom_turn_cap = (refine_cut && floor <= max_turns) ? floor : 0;
                     if (s_trial_trace)
                     {
                         t_bottom_trial_trace = (2LL << 24) | (i << 8) | j;
@@ -3310,11 +3404,36 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
                                      ap.hand[j].m_name.c_str(), membudget::CurrentRssBytes() / (1024 * 1024));
                     }
                     win_turn[j] = RolloutWinTurn(std::move(trial), max_turns);
+                    m_bottom_turn_cap = 0;
+                    refined[twin] = win_turn[j];
+                    floor = std::min(floor, win_turn[j]);
                     if (s_trial_trace)
                     {
                         std::fprintf(stderr, "[btrial-done] seed=%llu refine=%d win=%d rss_mb=%lld\n",
                                      static_cast<unsigned long long>(state.game_seed), j, win_turn[j],
                                      membudget::CurrentRssBytes() / (1024 * 1024));
+                    }
+                }
+                if (refine_cut)
+                {
+                    BottomEvalScope _beval(*this, eff_beval_depth, eff_beval_budget, eff_beval_units);
+                    std::map<int, int> replayed;
+                    for (int j = 0; j < hand_size; ++j)
+                    {
+                        const int cap = pc_cap[static_cast<std::size_t>(j)];
+                        if (rerolled[static_cast<std::size_t>(j)] || cap == 0 || cap >= floor) { continue; }
+                        const int twin = pc_twin[static_cast<std::size_t>(j)];
+                        const auto it = replayed.find(twin);
+                        if (it != replayed.end()) { win_turn[j] = it->second; continue; }
+                        GameState trial = state;
+                        Player& trial_ap = trial.ActivePlayer();
+                        trial_ap.library.push_back(trial_ap.hand[twin]);
+                        trial_ap.hand.erase(trial_ap.hand.begin() + twin);
+                        m_bottom_turn_cap = floor <= max_turns ? floor : 0;
+                        win_turn[j] = RolloutWinTurn(std::move(trial), max_turns);
+                        m_bottom_turn_cap = 0;
+                        replayed[twin] = win_turn[j];
+                        floor = std::min(floor, win_turn[j]);
                     }
                 }
                 best_win = std::numeric_limits<int>::max();

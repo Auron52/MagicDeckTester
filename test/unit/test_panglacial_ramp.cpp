@@ -398,7 +398,7 @@ TEST_CASE("Panglacial Ramp cast order: one slot per card, never a tie")
 {
     const GameState s = PrBoard({});
     int last = -1;
-    for (const char* n : { "Exploration", "Burgeoning", kWake, "Cultivate", "Kodama's Reach", "Llanowar Elves", kDebt,
+    for (const char* n : { "Exploration", kWake, "Cultivate", "Kodama's Reach", "Burgeoning", "Llanowar Elves", kDebt,
                            "Farewell", "Merciless Eviction" })
     {
         CAPTURE(n);
@@ -407,6 +407,33 @@ TEST_CASE("Panglacial Ramp cast order: one slot per card, never a tie")
         last = r;
     }
     CHECK(PrProv().CastOrderTotalByName());
+}
+
+TEST_CASE("Panglacial Ramp cast order: the Wake goes ahead of Exploration when only that pays for the whole set")
+{
+    // Exploration {G}, Wake {3}{G}{W}, Cultivate {2}{G}. Seven lands: Exploration first leaves one land (two mana) for
+    // Cultivate; the Wake first leaves two lands (four mana) for both. Six lands cannot pay for the three either way.
+    for (const bool seven : { true, false })
+    {
+        std::vector<std::string> lands = { "Forest", "Forest", "Forest", "Forest", "Plains", "Plains" };
+        if (seven) { lands.push_back("Plains"); }
+        GameState s = PrBoard(lands);
+        for (const char* n : { "Exploration", "Cultivate" }) { PrHand(s, n); }
+        PrHand(s, kWake);
+        int named = 0, cast = 0;
+        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+        {
+            if (!PrCast(p, "Exploration") || !PrCast(p, "Cultivate") || !PrCast(p, kWake)) { continue; }
+            ++named;
+            GameState t = s;
+            TurnSolver::ApplyPlan(t, p, true);
+            cast += PrCount(t, "Exploration") == 1 && PrCount(t, kWake) == 1 && PrCount(t, "Cultivate") == 0
+                 && std::none_of(t.players[0].hand.begin(), t.players[0].hand.end(),
+                                 [](const Card& c) { return c.m_name.str() == "Cultivate"; });
+        }
+        CHECK((named > 0) == seven);
+        CHECK(cast == named);
+    }
 }
 
 TEST_CASE("Burgeoning with this deck's lands: a shock land enters tapped for free, a fetchland stays uncracked")

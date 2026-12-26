@@ -66783,11 +66783,12 @@ const char* HydrasProvider::CastOrderTierName(int rank) const
 }
 
 // ---- GreenStompyProvider (DecisionProviders.h) ------------------------------------------------------------------------
-// THE PANGLACIAL RAMP CAST ORDER (MTG_PANGLACIAL_ORDER, DEFAULT ON; =0 restores the generic tiers). PROVISIONAL: the
-// USER owns this order and has not approved it yet. One line, never hand order:
-//   Exploration -> Burgeoning -> Mirari's Wake -> Cultivate -> Kodama's Reach -> Panglacial Wurm (from hand)
+// THE PANGLACIAL RAMP CAST ORDER (MTG_PANGLACIAL_ORDER, DEFAULT ON; =0 restores the generic tiers). APPROVED by the
+// USER 2026-12-26. One line, never hand order:
+//   Exploration -> Mirari's Wake -> Cultivate -> Kodama's Reach -> Burgeoning -> Panglacial Wurm (from hand)
 //   -> Debt to the Deathless -> Farewell -> Merciless Eviction (the last two in human play only)
-// Exploration first: its extra land is mana this turn. Wake before the other spells: every land still untapped after it
+// Exploration first: its extra land is mana this turn; when only a Wake cast first pays for the whole set, the
+// payable-order search moves the Wake ahead (WakeAfterCastDomain). Burgeoning helps cast nothing this turn (USER). Wake before the other spells: every land still untapped after it
 // is doubled. Debt last, with all that is left; a lethal Debt needs no special slot, because the plan that casts Debt
 // alone at the lethal X is always on the menu and wins.
 static bool PanglacialOrderOn() { static const bool on = EnvOn("MTG_PANGLACIAL_ORDER", true); return on; }
@@ -66797,7 +66798,7 @@ int PanglacialRampProvider::CastOrderRank(const GameState& s, const CardDefiniti
     if (!PanglacialOrderOn()) { return DeckProvider::CastOrderRank(s, def); }
     const CardParams& p = def.params;
     if (p.static_extra_land_drops > 0)              { return 1; }
-    if (p.opponent_land_play_put_land_from_hand)    { return 2; }
+    if (p.opponent_land_play_put_land_from_hand)    { return 8; }
     if (p.land_tap_bonus_same_as_land)              { return 3; }
     if (p.land_search_on_resolve && p.land_search_to_hand > 0)
     { return CardHasSubtype(def.card, "Arcane") ? 7 : 6; }
@@ -66814,10 +66815,10 @@ const char* PanglacialRampProvider::CastOrderTierName(int rank) const
         switch (rank)
         {
             case 1:  return "EXPLORATION: its extra land is mana this turn";
-            case 2:  return "BURGEONING";
             case 3:  return "MIRARI'S WAKE: every land tapped after it is doubled";
             case 6:  return "CULTIVATE";
             case 7:  return "KODAMA'S REACH";
+            case 8:  return "BURGEONING: helps cast nothing this turn";
             case 40: return "DEBT TO THE DEATHLESS: last, with all remaining mana";
             case 41: case 42: return "MASS EXILE (human play only)";
             default: break;

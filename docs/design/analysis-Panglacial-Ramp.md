@@ -52,6 +52,21 @@ See the end of this file for what was built and tested.
 - Wording fixed: the library-cast prompt, and the name of a fetchland cracked at the land drop. Cosmetic, open: that route logs no search event.
 - Not exercised: Merciless Eviction (sideboard).
 
+## Checkpoint 2026-12-26 09:35 UTC (before a compaction)
+
+**USER 2026-12-26, land searches (verbatim):** "I would generally aim for 2 of each black and white so you can guaranteed cast Debt, at the same time getting a good amount of green for Wums and other spells. At least 2 green is the priority early but you should usually get shocklands in goldfishing. We should prune all of this heavily because the colours are relatively easy in this deck."
+
+NOTHING below is compiled. In the tree: the approved cast order plus `WakeAfterCastDomain`, and `MTG_BOTTOM_REFINE_CUT` (AIEngine.cpp). My earlier build and the cut chain were stopped on purpose; the land rule changes `DecisionProviders.h`, so all three go into ONE build.
+
+Land rule to write (`PanglacialRampProvider`; model: `KeepManaProvider` LandSearch* hooks; lever `MTG_PANGLACIAL_LAND_PRUNE`, default ON as the USER asked for it, heurarm entry like `KEEPMANA_LAND_PRUNE`):
+- Count sources of G, W, B among our lands in play and non-fetch lands in hand. Rank picks by, in order: more lands; least green shortfall against 2; a colour the hand needs and we lack (`LandSearchLackMask`); least W + B shortfall against 2 each; more green; more colours; name.
+- Keep ONE pick: Krosan Verge, a held fetchland, the land-drop crack (already width 1 through `OnPlayFetchWidth`). Cultivate / Kodama's Reach: the best pair in both arrangements (which one enters, which goes to hand). A fetchland whose best pick is the tapped Triome also keeps the best shockland (width 2, `OnPlayFetchWidth` too).
+- Override `LandSearchPickOrder`, `LandSearchFetchPickOrder`, both widths, `LandSearchPickOrderKey` (fold the three clamped counts into bits 5..21 plus a lever bit), `FetchSearchCandidates`. Human play and `MTG_UNPRUNE=landpick` stay unrestricted.
+- Tests: pick tables per colour state; scenarios that name an exact fetch may move, check each against the rule before touching it.
+- Measure: prune ON vs OFF, 280 paired games (`logs/panglacial/bottom/m.json` seeds); slower games must recover at depth 8, budget 0, or be brought to the USER.
+
+Then: build `mtg` + `mtg-test` under the heavy lock; units (wake order test, routing row, Panglacial cases) and 46 scenarios; `logs/panglacial/cut/run.sh` (on / off digests must match; it builds first, harmless); cost gate with the middle and quick settings.
+
 ## Checkpoint 2026-12-26 09:30 UTC
 
 - **USER 2026-12-26, cast order APPROVED:** "Technically Mirari's Wake before Exploration might make sense in some rare cases because it doubles the mana of the land tapped for Exploration. Usually you want the other order for cost reasons. Burgeonning Can go before Panglacial since it doesn't help cast anything this turn." and "Otherwise the order is fine."

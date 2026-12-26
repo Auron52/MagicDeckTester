@@ -9933,6 +9933,24 @@ static bool RampAuraAfterPayoffDomain(const std::vector<Action>& acts, const std
     return false;
 }
 
+// A cast ordered ahead of Mirari's Wake (Panglacial Ramp's Exploration): the land that pays for it is worth two mana when
+// the Wake resolves first, and that can be what pays for the rest of the set. USER 2026-12-26: Wake before Exploration
+// "might make sense in some rare cases because it doubles the mana of the land tapped for Exploration". The given order
+// is kept whenever it pays. Two casts alone gain nothing: the same lands pay both, whichever goes first.
+static bool WakeAfterCastDomain(const std::vector<Action>& acts, const std::vector<int>& order)
+{
+    if (order.size() < 3) { return false; }
+    bool before = false;
+    for (int j : order)
+    {
+        const Action& a = acts[static_cast<std::size_t>(j)];
+        if (a.kind != Action::Kind::CastFromHand || a.def == nullptr) { continue; }
+        if (a.def->params.land_tap_bonus_same_as_land) { return before; }
+        before = true;
+    }
+    return false;
+}
+
 // A Fleshbag cast that sacrifices a live spell reducer can make a later cast dearer.
 // Price the other order when that reducer is one of the plan's available victims.
 static bool FleshbagReducerOrderDomain(const GameState& state, const std::vector<Action>& acts,
@@ -17316,6 +17334,7 @@ static bool SubsetPayableSequentialTail(const GameState& state, const std::vecto
             || RitualReducerOrderDomain(cands, order)
             || UntapSorceryOrderDomain(cands, order)
             || RampAuraAfterPayoffDomain(cands, order)
+            || WakeAfterCastDomain(cands, order)
             || FleshbagReducerOrderDomain(state, cands, order)
             || SpellReducerOrderDomain(state, cands, order));
     // MTG_UO_FOLD (DEFAULT ON; =0 -> the given walk, the ETB retry and the unlock-order search run one after the
@@ -17580,6 +17599,7 @@ bool TurnSolver::UnlockPayableOrder(const GameState& state, const std::vector<Ac
         && !RitualReducerOrderDomain(*use, order)
         && !UntapSorceryOrderDomain(*use, order)
         && !RampAuraAfterPayoffDomain(*use, order)
+        && !WakeAfterCastDomain(*use, order)
         && !FleshbagReducerOrderDomain(state, *use, order)
         && !SpellReducerOrderDomain(state, *use, order)) { return false; }
     const std::vector<int> none;
