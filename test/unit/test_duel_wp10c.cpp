@@ -209,12 +209,14 @@ TEST_CASE("Duel WP10c: a Vial put after blockers is offered only for a lord, and
     REQUIRE(m.size() == 1u);
     CHECK(m[0].label == "Aether Vial -> Merfolk Mistbinder");
     const int bi = Find(X, kProjBase + 7);
-    const int p0 = X.battlefield[static_cast<std::size_t>(bi)].card.m_power.value_or(0);
+    // Combat power, not the baked base: a plain lord's +1/+1 now reaches the projections LIVE, from the put lord's
+    // live twin (duel X-3b triage game 16), instead of being baked into the blocker's base power.
+    const int p0 = CombatPowerOf(X.battlefield[static_cast<std::size_t>(bi)], X);
     GameState x2 = X, own2 = own;
     Take(m[0], x2, own2);
     const int bj = Find(x2, kProjBase + 7);
     REQUIRE(bj >= 0);
-    CHECK(x2.battlefield[static_cast<std::size_t>(bj)].card.m_power.value_or(0) == p0 + 1);
+    CHECK(CombatPowerOf(x2.battlefield[static_cast<std::size_t>(bj)], x2) == p0 + 1);
     // No block: no after-blockers put at all.
     const std::vector<std::vector<int>> unblocked{ {} };
     site.blocks = &unblocked;
