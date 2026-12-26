@@ -174,13 +174,18 @@ TEST_CASE("Wild Pair discard buckets: three entrants + seven lands -- two entran
     // Mana pick: Woodlot (covers GG), Peat Bog (covers BB), Rushwood (yield 2, green is used) -> 6 = the quota. Overflow in
     // pick order: Ancient Tomb, Remote Farm (yield 2), Gemstone Mine, Tendo Ice Bridge (yield 1) -> shed reversed.
     const GameState s = MakeWpd({kDread, kHorror, kRhonas, kWood, kBog, kGem, kTendo, kTomb, kRush, kFarm}, {});
+    // 2026-12-26 delay model: board 0, so the 6-mana turn is next + 2 (two depletion lands dropped first + Ancient Tomb):
+    // kstar = 2, where Rushwood Grove (storage) is worth max(0, 2 - 1) = 1. Pick: Woodlot (GG), Peat Bog (BB), Remote Farm
+    // (2 now, keep order before Ancient Tomb), Ancient Tomb (2) -> the scheduled hand reaches 6 at kstar; Rushwood (1 at
+    // kstar, 2 the turn after) beats Gemstone / Tendo (1, 1) on the next-turn key; Gemstone before Tendo (keep order).
     const std::vector<std::string> names = ShedWpd(s);
     REQUIRE(names.size() == 10);
     CHECK(names[0] == kTendo);
     CHECK(names[1] == kGem);
-    CHECK(names[2] == kFarm);
-    CHECK(names[3] == kTomb);
-    CHECK(names[4] == kRhonas);   // the third entrant outlives the mana overflow
+    CHECK(names[2] == kRush);     // a storage land two turns from the 6-mana turn gives 1
+    CHECK(names[3] == kRhonas);   // the third entrant outlives the mana overflow
+    CHECK(names[4] == kTomb);
+    CHECK(names[5] == kFarm);
     CHECK(names[8] == kHorror);
     CHECK(names[9] == kDread);    // "usually Dreadnought": the most protected entrant
     CheckPermutationWpd(s);
@@ -198,14 +203,17 @@ TEST_CASE("Wild Pair discard buckets: expensive overflow -- shed first in the ol
     CheckPermutationWpd(s);
 
     // Board: 2 Peat Bog + 2 Hickory Woodlot = 8 mana, black capacity 4: Griselbrand ({4}{B}{B}{B}{B}) is castable next turn
-    // and waits behind the mana overflow (Woodlot, Gemstone, Tendo -- the quota is already met by the board); Arbiter (W,
-    // no white source) is not, and sheds first.
+    // (8 <= 8 + Gemstone's 1) and waits behind the mana overflow (the board alone meets the quota); Arbiter (W, no white
+    // source) is not, and sheds first. 2026-12-26 delay model: kstar = 0 (the board makes 6 next turn), where the
+    // enters-tapped Woodlot gives 0 -- it sheds before the untapped Gemstone Mine / Tendo Ice Bridge (Tendo first: keep
+    // order).
     const GameState t = MakeWpd({kWP, kDread, kHorror, kGris, kArb, kWood, kGem, kTendo}, {kBog, kBog, kWood, kWood});
+    CHECK(WildPairProvider::ManaHorizon(t) == 0);
     const std::vector<std::string> tn = ShedWpd(t);
     CHECK(tn[0] == kArb);
-    CHECK(tn[1] == kTendo);
-    CHECK(tn[2] == kGem);
-    CHECK(tn[3] == kWood);
+    CHECK(tn[1] == kWood);
+    CHECK(tn[2] == kTendo);
+    CHECK(tn[3] == kGem);
     CHECK(tn[4] == kGris);
 }
 

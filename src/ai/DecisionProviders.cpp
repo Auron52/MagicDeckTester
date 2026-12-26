@@ -990,7 +990,7 @@ namespace
 bool WildPairM2Enabled()
 {
     static const bool on = EnvOn("MTG_WILDPAIR_M2", true);   // DEFAULT ON (PROVISIONAL, USER call); =0 closes it
-    return on;
+    return heurarm::Flag(heurarm::WILDPAIR_M2, on);           // per-job lever: the cost A/B pools in one batch
 }
 
 // Pay-7 activations a life total pays for when paying to 0 or below loses (own death armed): floor((life - 1) / 7).
@@ -1146,6 +1146,45 @@ const char* WildPairProvider::CastOrderTierName(int rank) const
         default: break;
     }
     return rank >= kWpRankOffOther ? "OFF-LIST card: after the list, in its generic order" : nullptr;
+}
+
+// THE ACTIVATION ORDER (USER 2026-12-26, VERBATIM: "That sounds fine, though we should also add activated abilities like
+// Griselbrand's to the list as well."; and the drafted-order rule, VERBATIM: "we should make the order full with one item
+// per line. I don't like unlisted orders because they act different based on hand order. Can you make that a rule for any
+// orders that are drafted?"). PROPOSAL, USER to review (docs/design/analysis-Wild Pair.md, "Cast order"). A plan's
+// activations run in the TRAILING PASS after every cast (TurnSolver::OrderTrailingActivations, the search's
+// ApplyPlanDirect and AIEngine's executor alike), so CastOrderRank cannot place them; this hook orders them against each
+// other (LOWER = earlier). The list's non-mana activations are exactly three: Sterling Grove's "{1}, sacrifice: put an
+// enchantment on top", Rhonas's "{2}{G}: another target creature gets +2/+0 and trample", Griselbrand's "pay 7 life: draw
+// seven". (Storage lands, Lotus Bloom, Gemstone Mine and Tendo Ice Bridge are MANA abilities -- the mana solver's, never
+// in this pass; a storage land banks its counter by the idle-turn rule, not by an activation. Lotus Bloom's suspend is in
+// the cast order at 0.)
+//   1010 STERLING GROVE (sacrifice, tutor to top) -- FIRST: Griselbrand's draw later in the pass then draws the card it
+//        put on top (Wild Pair / Dreadnought this turn instead of next turn's draw); the reverse order leaves it on top for
+//        next turn, strictly later. Nothing else in the pass reads or shuffles the library.
+//   1020 RHONAS (pump) -- before the draw: it touches no library or hand, so against the Grove it is order-neutral and
+//        fixed after it only to keep the order total; against the draw see below.
+//   1030 GRISELBRAND (pay 7 life: draw seven) -- LAST: the seven cards arm the hand-entry breakpoint (site 10) at the
+//        section level, so with the draw last every other commitment of the plan is settled before the hand changes (the
+//        Snow tap-draw shape), and it draws whatever the Grove put on top. The one interaction with the pump is
+//        Ancient Tomb life timing (a Tomb tap paying the pump lowers the life the 7 is paid from); which sources pay is the
+//        mana solver's (own-death guard: a lethal tap is never paid), and whether to pump or draw at all stays searched.
+//   1025 any OFF-LIST activation (a screening arm) -- after the list's pump, before the draw (so the draw stays last).
+// ORDERING ONLY: no activation is removed. MTG_WILDPAIR_ACT_ORDER, DEFAULT ON (USER-directed list); =0 -> no opinion.
+bool WildPairProvider::ActOrderOn()
+{
+    static const bool on = EnvOn("MTG_WILDPAIR_ACT_ORDER", true);   // DEFAULT ON (USER-directed); =0 -> no opinion
+    return on;
+}
+
+int WildPairProvider::ActivationOrderRank(const GameState&, const CardDefinition& def) const
+{
+    if (!ActOrderOn()) { return 0; }
+    const CardParams& q = def.params;
+    if (!q.sac_tutor_top_types.empty())                                   { return 1010; }   // Sterling Grove
+    if (q.target_pump_cost.has_value() || q.tap_target_pump_cost.has_value()) { return 1020; }   // Rhonas
+    if (q.pay_life_draw_life > 0)                                         { return 1030; }   // Griselbrand
+    return 1025;                                                                             // off-list
 }
 
 std::vector<std::string> WildPairProvider::TutorCandidates(const GameState& s, int controller,
@@ -24074,6 +24113,31 @@ std::vector<int> StorageLandsProvider::CleanupDiscardCandidates(
 // Addenda (USER 2026-12-25), VERBATIM: "In addition if mana is tight we should keep more multi mana sources to mitigate."
 // -- "Naturally also trying our best to get the required colours, especially green and black." -- "Though we might be
 // able to drop black if our sources do not include Hunted Horror."
+// AMENDED by the USER's Q4 ruling (2026-12-26), VERBATIM: "Yes, I would keep Dreadnought first as it is easiest to cast and
+// still has 12 power. Probably keep Hunted Horror over Rhonas unless the mana for Hunted Horror is a problem in the hand.
+// Storage land in hand should count as a different amount of mana depending on how far we are away from playing things.
+// Late the storage land provides very little. I agree that the preference applies always, but delays should be taken into
+// account for cards like Lotus Bloom, Storage lands and even depletion lands. Slower lands that produce more are not always
+// better." -- and the drafted-order rule (USER 2026-12-26), VERBATIM: "we should make the order full with one item per
+// line. I don't like unlisted orders because they act different based on hand order. Can you make that a rule for any
+// orders that are drafted?" What changed (marked [12-26] below):
+//   [12-26 a] Dreadnought stays the first kept entrant (unchanged).
+//   [12-26 b] Hunted Horror over Rhonas UNLESS Horror's mana is "a problem in the hand": the black the board + hand can
+//             make by turn next + 2 is below 2 (WpHorrorProblem: each board source that makes black at its burst then, a
+//             suspended Lotus Bloom that has arrived, each hand source that makes black at its own delay as if dropped
+//             next turn; any-colour sources count). Then Rhonas ranks over Horror -- provided Rhonas's one {G} is there
+//             (green by next + 2 >= 1); with both colours missing the default order stands.
+//   [12-26 c/d] THE DELAY MODEL: every mana source is valued by the mana it gives at the hand's DISTANCE kstar from its
+//             6-mana turn (WpHorizon: the first k = 0..4 turns after next turn at which board + hand reach 6, one land drop
+//             a turn from next turn, slow lands dropped first; 4 when never) -- not by raw output. WpSourceYieldAt: an
+//             untapped land its amount at once; an enters-tapped (depletion) land 0 the turn it is dropped; a storage
+//             land max(0, t - 1) (enters tapped, banks one counter per idle turn); a Lotus Bloom from hand 3 only from
+//             t = 3. So a storage land is worth up to 3 when the plays are far and 0 when they are next turn ("late the
+//             storage land provides very little"), and an untapped 1-mana land beats a tapped 2-mana land when the
+//             6-mana turn is next turn ("slower lands that produce more are not always better"). The multi-mana preference
+//             is this yield key, in every state.
+//   [12-26 rule] No tie falls to hand order: the mana pick ends on a fixed per-card keep order (WpManaSourceKeepRankOf),
+//             then the name; off-list cards and no-mana lands shed by name.
 // (Supersedes the 5i PROPOSAL in docs/design/analysis-Wild Pair.md.) Every role is read off the card's PARAMS through its
 // definition (a hand card is a name-only placeholder), keyed exactly as WildPairProvider::CastOrderRank keys them.
 //
@@ -24248,7 +24312,175 @@ int WpAssign(unsigned mask, int amount, std::array<int, kWpColours>& deficit)
     deficit[static_cast<std::size_t>(c)] -= got;
     return got;
 }
+
+// ---- THE DELAY MODEL (USER Q4 ruling 2026-12-26) -- mana available BY TURN N, not raw output ------------------------------
+// Turn index t / k counts from NEXT turn (the discard happens in this turn's cleanup): k = 0 is next turn.
+constexpr int kWpHorizonMax   = 4;   // the far cap: "several turns out"
+constexpr int kWpColourWindow = 2;   // Hunted Horror's colour check looks this far (turn next + 2)
+
+bool WpEntersTapped(const CardDefinition* d)
+{ return d != nullptr && (d->params.enters_tapped || d->params.enters_tapped_with_depletion > 0); }
+
+// The mana a HAND source contributes to ONE turn's spending t turns after it is played / suspended (t = 0: that turn).
+//   untapped land (Ancient Tomb 2, Gemstone Mine 1, Tendo Ice Bridge 1)  its amount at once
+//   enters-tapped land (depletion lands 2)                               0 at t = 0, its amount from t = 1
+//   storage land (enters tapped; the engine banks +1 per IDLE turn)       max(0, t - 1): 0, 0, 1, 2, 3 ...
+//   Lotus Bloom (suspend 3 from hand)                                    3 only from t = 3 (its arrival upkeep)
+//   any other sacrifice-for-mana noncreature                             its amount at once
+int WpSourceYieldAt(const CardDefinition* d, int t)
+{
+    if (d == nullptr || t < 0) { return 0; }
+    const CardParams& p = d->params;
+    if (d->card.IsLand())
+    {
+        if (p.produces.empty() && p.sac_for_mana_amount <= 0) { return 0; }
+        if (p.storage_land) { return std::max(0, t - 1); }
+        const int amt = std::max({ 1, p.produces_amount, p.sac_for_mana_amount });
+        return WpEntersTapped(d) && t == 0 ? 0 : amt;
+    }
+    if (d->card.IsCreature() || p.sac_for_mana_amount <= 0) { return 0; }
+    if (p.suspend_time_counters > 0) { return t >= p.suspend_time_counters ? p.sac_for_mana_amount : 0; }
+    return p.sac_for_mana_amount;
+}
+
+// The most mana a set of HAND sources makes in ONE turn, k turns after next turn, with one land drop per turn from next
+// turn (slots 0..k). For a chosen set the best schedule drops storage lands first (each earlier slot banks one more
+// counter), then enters-tapped lands (they need a slot <= k - 1), then untapped lands (any slot); so the optimum is the
+// best over the COUNTS of each class, each class taking its largest members. Non-land sources use no slot.
+int WpHandManaAt(const std::vector<const CardDefinition*>& srcs, int k)
+{
+    if (k < 0) { return 0; }
+    int nonland = 0, storage = 0;
+    std::vector<int> tapped, untapped;
+    for (const CardDefinition* d : srcs)
+    {
+        if (d == nullptr) { continue; }
+        if (!d->card.IsLand()) { nonland += WpSourceYieldAt(d, k); continue; }
+        if (d->params.produces.empty() && d->params.sac_for_mana_amount <= 0) { continue; }
+        if (d->params.storage_land) { ++storage; continue; }
+        (WpEntersTapped(d) ? tapped : untapped).push_back(WpSourceYieldAt(d, 1));
+    }
+    std::sort(tapped.begin(), tapped.end(), std::greater<int>());
+    std::sort(untapped.begin(), untapped.end(), std::greater<int>());
+    const int slots = k + 1;
+    int best = 0;
+    for (int sc = 0; sc <= std::min(storage, slots); ++sc)
+    {
+        int sv = 0;
+        for (int j = 0; j < sc; ++j) { sv += std::max(0, k - j - 1); }
+        const int ptop = std::min(static_cast<int>(tapped.size()), slots - sc);
+        for (int pc = 0; pc <= ptop; ++pc)
+        {
+            int tv = 0;
+            for (int i = 0; i < pc; ++i) { if (sc + i <= k - 1) { tv += tapped[static_cast<std::size_t>(i)]; } }
+            const int uc = std::min(static_cast<int>(untapped.size()), slots - sc - pc);
+            int uv = 0;
+            for (int i = 0; i < uc; ++i) { uv += untapped[static_cast<std::size_t>(i)]; }
+            best = std::max(best, sv + tv + uv);
+        }
+    }
+    return nonland + best;
+}
+
+// One BOARD source's burst k turns after next turn. A storage land: its counters, +1 if it is untapped now (it banks this
+// turn's idle counter), +k idle turns; every other land SlLandYield (a tapped land untaps); a sacrifice-for-mana
+// noncreature (Lotus Bloom on the battlefield) its amount.
+int WpBoardSourceAt(const Permanent& p, const CardDefinition* d, int k)
+{
+    if (d == nullptr) { return p.card.IsLand() ? 1 : 0; }
+    if (p.card.IsLand())
+    {
+        if (d->params.storage_land) { return p.storage_counters + (p.tapped ? 0 : 1) + k; }
+        return SlLandYield(p, d);
+    }
+    if (!d->card.IsCreature() && d->params.sac_for_mana_amount > 0) { return d->params.sac_for_mana_amount; }
+    return 0;
+}
+
+// Board mana for ONE turn k turns after next turn (colour mask filter: 0 = every source; else only sources making one of
+// the mask's colours). A suspended Lotus Bloom counts once it has arrived by then (SlManaAt's test).
+int WpBoardManaAt(const GameState& s, int me, int k, unsigned colour_mask)
+{
+    int mana = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (colour_mask != 0u && (WpColourMask(d) & colour_mask) == 0u) { continue; }
+        mana += WpBoardSourceAt(p, d, k);
+    }
+    for (const SuspendedCard& sc : s.players[static_cast<std::size_t>(me)].suspended_cards)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(sc.card);
+        if (d != nullptr && d->params.sac_for_mana_amount > 0 && sc.arrive_turn >= 0
+            && sc.arrive_turn <= s.turn_number + 1 + k)
+        { mana += d->params.sac_for_mana_amount; }
+    }
+    return mana;
+}
+
+// THE DISTANCE: the first k in 0..kWpHorizonMax at which board + hand reach the 6-mana turn; kWpHorizonMax when never.
+int WpHorizon(const GameState& s, int me, const std::vector<const CardDefinition*>& hand_srcs)
+{
+    for (int k = 0; k < kWpHorizonMax; ++k)
+    { if (WpBoardManaAt(s, me, k, 0u) + WpHandManaAt(hand_srcs, k) >= kWpManaTarget) { return k; } }
+    return kWpHorizonMax;
+}
+
+// The mana of colour index `c` the board + hand can make by turn next + k (each source counted for every colour it makes;
+// hand sources at their own delay, each as if dropped next turn).
+int WpColourSupplyBy(const GameState& s, int me, int c, int k, const std::vector<const CardDefinition*>& hand_srcs)
+{
+    const unsigned bit = 1u << c;
+    int supply = WpBoardManaAt(s, me, k, bit);
+    for (const CardDefinition* d : hand_srcs) { if (WpColourMask(d) & bit) { supply += WpSourceYieldAt(d, k); } }
+    return supply;
+}
+
+// The non-staged hand's mana sources (definitions).
+std::vector<const CardDefinition*> WpHandSources(const GameState& s, int me)
+{
+    std::vector<const CardDefinition*> out;
+    for (const Card& c : s.players[static_cast<std::size_t>(me)].hand)
+    {
+        if (c.m_is_staged) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (WpHandYield(d) > 0) { out.push_back(d); }
+    }
+    return out;
+}
+
+// HUNTED HORROR's mana is "a problem in the hand" (USER 2026-12-26): fewer than two BLACK by turn next + 2.
+bool WpHorrorProblem(const GameState& s, int me, const std::vector<const CardDefinition*>& hand_srcs)
+{
+    return WpColourSupplyBy(s, me, kWpBlack, kWpColourWindow, hand_srcs) < 2;
+}
+
+// THE FIXED KEEP ORDER of the list's mana sources (lower = kept first), the LAST tie-break of the mana pick so a tie never
+// falls to hand order (USER 2026-12-26 drafted-order rule). Only reached between sources equal on every earlier key
+// (colour coverage, yield at the horizon, the turn after, eventually, colour use). Reasons: Lotus Bloom (3, no land drop),
+// then the 2-mana depletion lands in the colour order the deck needs (green Wild Pair / Rhonas, black Hunted Horror,
+// white the tutors), Ancient Tomb (2 colourless, but its damage), the storage lands (green before black, then Hollow Trees,
+// whose banking is committed at untap, before the draw), then the 1-mana any-colour lands (Gemstone Mine's three uses
+// before Tendo Ice Bridge's one coloured use). Off-list sources 100, then by name.
+int WpManaSourceKeepRankOf(const CardDefinition* d)
+{
+    if (d == nullptr) { return 100; }
+    static const char* const kOrder[] = { "Lotus Bloom", "Hickory Woodlot", "Peat Bog", "Remote Farm", "Ancient Tomb",
+                                          "Rushwood Grove", "Subterranean Hangar", "Hollow Trees", "Gemstone Mine",
+                                          "Tendo Ice Bridge" };
+    for (int i = 0; i < static_cast<int>(sizeof(kOrder) / sizeof(kOrder[0])); ++i)
+    { if (d->card.m_name == kOrder[i]) { return i; } }
+    return 100;
+}
 }   // namespace
+
+int  WildPairProvider::SourceYieldAt(const CardDefinition* d, int t) { return WpSourceYieldAt(d, t); }
+int  WildPairProvider::ManaSourceKeepRank(const CardDefinition* d) { return WpManaSourceKeepRankOf(d); }
+int  WildPairProvider::ManaHorizon(const GameState& s)
+{ return WpHorizon(s, s.active_player_index, WpHandSources(s, s.active_player_index)); }
+bool WildPairProvider::HorrorManaProblem(const GameState& s)
+{ return WpHorrorProblem(s, s.active_player_index, WpHandSources(s, s.active_player_index)); }
 
 std::vector<int> WildPairProvider::BucketShedOrder(const GameState& s)
 {
@@ -24260,7 +24492,6 @@ std::vector<int> WildPairProvider::BucketShedOrder(const GameState& s)
 
     // ---- board census (net of board) ------------------------------------------------------------------------------
     bool board_wp = false, board_standin = false;
-    int board_cap = 0;
     std::array<int, kWpColours> board_colour_cap{};   // per colour: every board source that can make it, at its yield
     struct BoardSrc { unsigned mask; int amount; };
     std::vector<BoardSrc> board_src;
@@ -24268,7 +24499,6 @@ std::vector<int> WildPairProvider::BucketShedOrder(const GameState& s)
     auto add_board_src = [&](unsigned mask, int amount)
     {
         if (amount <= 0) { return; }
-        board_cap += amount;
         board_src.push_back({ mask, amount });
         for (int c = 0; c < kWpColours; ++c) { if (mask & (1u << c)) { board_colour_cap[at(c)] += amount; } }
     };
@@ -24329,6 +24559,17 @@ std::vector<int> WildPairProvider::BucketShedOrder(const GameState& s)
     for (int i : tutors) { if (i != standin) { extra_tutors.push_back(i); } }
 
     // ---- ENTRANTS: two kept, distinct names first, Dreadnought > Hunted Horror > Rhonas -----------------------------
+    // (USER 2026-12-26: Dreadnought first; Hunted Horror over Rhonas "unless the mana for Hunted Horror is a problem in the
+    // hand" -- fewer than two black by turn next + 2 while Rhonas's one green is there -- then Rhonas over Horror.)
+    const std::vector<const CardDefinition*> hand_srcs = WpHandSources(s, me);
+    const bool horror_swap = WpHorrorProblem(s, me, hand_srcs)
+                          && WpColourSupplyBy(s, me, kWpGreen, kWpColourWindow, hand_srcs) >= 1;
+    auto ent_rank = [&](const CardDefinition* d)
+    {
+        const int r = WpEntrantRank(d);
+        if (!horror_swap || r <= 0) { return r; }
+        return r == 1 ? 2 : 1;
+    };
     std::vector<int> ent_order;
     {
         std::vector<int> pool = entrants;
@@ -24340,7 +24581,7 @@ std::vector<int> WildPairProvider::BucketShedOrder(const GameState& s)
             {
                 const std::string nm = ap.hand[at(i)].m_name.str();
                 const bool fresh = std::find(seen.begin(), seen.end(), nm) == seen.end();
-                return std::make_tuple(fresh ? 0 : 1, WpEntrantRank(defs[at(i)]), i);
+                return std::make_tuple(fresh ? 0 : 1, ent_rank(defs[at(i)]), i);   // i: same name only
             };
             for (std::size_t k = 1; k < pool.size(); ++k) { if (key(pool[k]) < key(pool[best])) { best = k; } }
             seen.push_back(ap.hand[at(pool[best])].m_name.str());
@@ -24381,37 +24622,63 @@ std::vector<int> WildPairProvider::BucketShedOrder(const GameState& s)
         }
     }
 
+    // THE DELAY MODEL (USER 2026-12-26): every source is valued by the mana it gives at the hand's DISTANCE from its
+    // 6-mana turn (kstar, WpHorizon), not by raw output -- a storage land is worth max(0, kstar - 1), an enters-tapped
+    // depletion land 0 when kstar = 0, a Lotus Bloom from hand 3 only when kstar >= 3. Ties: the yield the turn after,
+    // then the eventual yield (kWpHorizonMax), colour use, the fixed keep order, the name. Colour coverage counts the
+    // EVENTUAL yield (whether this hand can ever make the pip); the quota's mana is the scheduled hand mana at kstar.
+    const int kstar = WpHorizon(s, me, hand_srcs);
     std::vector<int> mana_order;   // the greedy pick order (best first)
     std::size_t mana_quota = 0;
     {
         std::vector<int> pool = sources;
-        int cap = board_cap;
+        std::vector<const CardDefinition*> picked;
         bool quota_open = true;
+        struct MKey { int covered, green, now, next, late, useful, keep; std::string name; int idx; };
+        auto key_of = [&](int i)
+        {
+            const CardDefinition* d = defs[at(i)];
+            const unsigned mask = WpColourMask(d);
+            const int late = WpSourceYieldAt(d, kWpHorizonMax);
+            std::array<int, kWpColours> trial = deficit;
+            const int covered = WpAssign(mask, late, trial);
+            const bool green = covered > 0 && trial[at(kWpGreen)] < deficit[at(kWpGreen)];
+            bool useful = false;
+            for (int c = 0; c < kWpColours; ++c) { if ((mask & (1u << c)) && need[at(c)] > 0) { useful = true; } }
+            return MKey{ covered, green ? 1 : 0, WpSourceYieldAt(d, kstar), WpSourceYieldAt(d, kstar + 1), late,
+                         useful ? 1 : 0, WpManaSourceKeepRankOf(d), ap.hand[at(i)].m_name.str(), i };
+        };
+        auto better = [](const MKey& a, const MKey& b)
+        {
+            if (a.covered != b.covered) { return a.covered > b.covered; }
+            if (a.green != b.green)     { return a.green > b.green; }
+            if (a.now != b.now)         { return a.now > b.now; }
+            if (a.next != b.next)       { return a.next > b.next; }
+            if (a.late != b.late)       { return a.late > b.late; }
+            if (a.useful != b.useful)   { return a.useful > b.useful; }
+            if (a.keep != b.keep)       { return a.keep < b.keep; }
+            if (a.name != b.name)       { return a.name < b.name; }
+            return a.idx < b.idx;       // identical cards (same name): which copy is immaterial
+        };
+        const int board_k = WpBoardManaAt(s, me, kstar, 0u);
         while (!pool.empty())
         {
             std::size_t best = 0;
-            auto key = [&](int i)
+            MKey bk = key_of(pool[0]);
+            for (std::size_t k = 1; k < pool.size(); ++k)
             {
-                const CardDefinition* d = defs[at(i)];
-                const unsigned mask = WpColourMask(d);
-                const int yield = WpHandYield(d);
-                std::array<int, kWpColours> trial = deficit;
-                const int covered = WpAssign(mask, yield, trial);
-                const bool green = covered > 0 && trial[at(kWpGreen)] < deficit[at(kWpGreen)];
-                bool useful = false;
-                for (int c = 0; c < kWpColours; ++c) { if ((mask & (1u << c)) && need[at(c)] > 0) { useful = true; } }
-                // Larger is better on every term but the index.
-                return std::make_tuple(covered, green ? 1 : 0, yield, useful ? 1 : 0, -i);
-            };
-            for (std::size_t k = 1; k < pool.size(); ++k) { if (key(pool[k]) > key(pool[best])) { best = k; } }
+                MKey kk = key_of(pool[k]);
+                if (better(kk, bk)) { best = k; bk = std::move(kk); }
+            }
             const int pick = pool[best];
             const CardDefinition* d = defs[at(pick)];
-            const int covered = WpAssign(WpColourMask(d), WpHandYield(d), deficit);
+            const int covered = WpAssign(WpColourMask(d), WpSourceYieldAt(d, kWpHorizonMax), deficit);
             if (quota_open)
             {
-                // The quota stops once 6 mana is reached and no remaining pip can be covered (this pick covered none).
+                // The quota stops once the 6-mana turn is reached at kstar and no remaining pip can be covered.
+                const int cap = board_k + WpHandManaAt(picked, kstar);
                 if (cap >= kWpManaTarget && covered == 0) { quota_open = false; }
-                else { cap += WpHandYield(d); ++mana_quota; }
+                else { picked.push_back(d); ++mana_quota; }
             }
             mana_order.push_back(pick);
             pool.erase(pool.begin() + static_cast<std::ptrdiff_t>(best));
@@ -24419,19 +24686,31 @@ std::vector<int> WildPairProvider::BucketShedOrder(const GameState& s)
     }
 
     // ---- EXPENSIVE: castable next turn or not ---------------------------------------------------------------------------
+    // Next turn's mana (delays count: an enters-tapped land dropped next turn adds nothing to it).
     int best_drop = 0;
-    for (int i : sources) { if (defs[at(i)]->card.IsLand()) { best_drop = std::max(best_drop, WpHandYield(defs[at(i)])); } }
+    for (int i : sources)
+    { if (defs[at(i)]->card.IsLand()) { best_drop = std::max(best_drop, WpSourceYieldAt(defs[at(i)], 0)); } }
+    const int next_cap = WpBoardManaAt(s, me, 0, 0u);
     std::stable_sort(expensive.begin(), expensive.end(), [&](int a, int b)
     { return WpExpensiveRank(defs[at(a)]) < WpExpensiveRank(defs[at(b)]); });
     std::vector<int> exp_far, exp_near;
     for (int i : expensive)
     {
         const CardDefinition* d = defs[at(i)];
-        bool castable = d->card.m_mana_cost.ManaValue() <= board_cap + best_drop;
+        bool castable = d->card.m_mana_cost.ManaValue() <= next_cap + best_drop;
         const std::array<int, kWpColours> pips = WpPips(d);
         for (int c = 0; c < kWpColours && castable; ++c) { if (pips[at(c)] > board_colour_cap[at(c)]) { castable = false; } }
         (castable ? exp_near : exp_far).push_back(i);
     }
+
+    // Off-list cards and no-mana lands in a FIXED order (name, then copy), never hand order (USER 2026-12-26).
+    auto by_name = [&](std::vector<int>& v)
+    {
+        std::stable_sort(v.begin(), v.end(), [&](int a, int b)
+        { return ap.hand[at(a)].m_name.str() < ap.hand[at(b)].m_name.str(); });
+    };
+    by_name(others);
+    by_name(nomana);
 
     // ---- the shed order, first shed first -------------------------------------------------------------------------------
     std::vector<int> shed;

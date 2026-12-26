@@ -1295,6 +1295,7 @@ enum Slot : int
     SCRY_TWIN_SINGLE_FOLD,    // MTG_SCRY_TWIN_SINGLE_FOLD: no cast-scry twins when the provider's ScrySingleCandidate leaves one disposition (each twin clamps to the base). SOUND identity fold, DEFAULT ON
     CANTRIPS_PROBE_LIFE,      // MTG_CANTRIPS_PROBE_LIFE: Cantrips casts Gitaxian Probe paying life only (no {U}/life payment branch; USER rule: no branching on mana). DEFAULT ON
     WILDPAIR_BUCKET_DISCARD,  // MTG_WILDPAIR_BUCKET_DISCARD  Wild Pair: the USER-ruled (2026-12-25, + three addenda) cleanup-discard buckets -- one Wild Pair (hand + battlefield) or one tutor stand-in, two entrants, mana to 6 by missing colour then yield, expensive targets shed (WildPairProvider::CleanupDiscardCandidates). DEFAULT ON (USER-directed); =0 -> the generic max-MV ranking
+    WILDPAIR_M2,              // MTG_WILDPAIR_M2  Wild Pair: the restricted post-combat main (opens only when combat created a new Griselbrand pay-7 activation). DEFAULT ON (USER: keep if not expensive, 2026-12-26); per-job so its cost A/B pools in ONE batch
     COUNT
 };
 
@@ -2534,6 +2535,7 @@ inline const char* Name(int slot)
         "MTG_SCRY_TWIN_SINGLE_FOLD",
         "MTG_CANTRIPS_PROBE_LIFE",
         "MTG_WILDPAIR_BUCKET_DISCARD",
+        "MTG_WILDPAIR_M2",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

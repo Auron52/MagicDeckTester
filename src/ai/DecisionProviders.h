@@ -5311,6 +5311,14 @@ public:
     int CastOrderRank(const GameState& s, const CardDefinition& def) const override;
     bool CastOrderTotalByName() const override { return true; }
     const char* CastOrderTierName(int rank) const override;
+    // ACTIVATION ORDER (USER 2026-12-26, VERBATIM: "That sounds fine, though we should also add activated abilities like
+    // Griselbrand's to the list as well."): the trailing activation pass (after every cast; TurnSolver::
+    // OrderTrailingActivations, executor and rollout alike) runs Sterling Grove's sacrifice 1010, then Rhonas's pump 1020,
+    // then Griselbrand's pay-7 draw 1030 LAST; an off-list activation 1025 (before the draw). Every rank distinct (USER
+    // 2026-12-26: "we should make the order full with one item per line"). ORDERING ONLY. MTG_WILDPAIR_ACT_ORDER,
+    // DEFAULT ON; =0 -> no opinion (battlefield-index order). Reasons in DecisionProviders.cpp.
+    int ActivationOrderRank(const GameState& s, const CardDefinition& def) const override;
+    static bool ActOrderOn();
     // Wild Pair's fetch (a WildPairTutorSpec, marked by tutor_exact_total_pt >= 0): ORDER ONLY -- every distinct library
     // name with the entrant's total stays (the champion-stream probe-and-fan branches every rank plus the decline, B6a). The front is the unpinned
     // default (beyond the horizon, the d0 runner, the human prompt's preselection): a legend we already control last (it
@@ -5372,6 +5380,21 @@ public:
     // The full shed order (most expendable first; staged cards omitted), before the engine's protections. Exposed for
     // the unit tests.
     static std::vector<int> BucketShedOrder(const GameState& s);
+    // THE 2026-12-26 AMENDMENTS (USER Q4 ruling, VERBATIM in DecisionProviders.cpp), exposed for the unit tests:
+    //   SourceYieldAt  -- the mana a HAND source contributes to ONE turn's spending `t` turns after it is played (t = 0:
+    //                     the turn it is played). Delays: an enters-tapped land 0 at t = 0; a storage land (enters
+    //                     tapped, banks one counter per idle turn) max(0, t - 1); a Lotus Bloom suspended from hand
+    //                     its 3 only at t >= 3; an untapped land its amount at once. 0 for a non-source.
+    //   ManaHorizon    -- the DISTANCE (turns after next turn, 0..kWpHorizonMax) at which board + hand first reach the
+    //                     6-mana turn, one land drop per turn from next turn, slow lands dropped first; kWpHorizonMax
+    //                     when never within it.
+    //   HorrorManaProblem -- Hunted Horror's {B}{B} is a problem for this hand: the black the board + hand can make by
+    //                     turn next+2 is < 2 (any-colour sources count).
+    //   ManaSourceKeepRank -- the FIXED per-card keep order of the mana sources (the last tie-break, never hand order).
+    static int  SourceYieldAt(const CardDefinition* d, int t);
+    static int  ManaHorizon(const GameState& s);
+    static bool HorrorManaProblem(const GameState& s);
+    static int  ManaSourceKeepRank(const CardDefinition* d);
 };
 
 class CycloneProvider : public DeckProvider
