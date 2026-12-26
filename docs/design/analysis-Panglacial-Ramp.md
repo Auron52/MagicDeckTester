@@ -52,6 +52,23 @@ See the end of this file for what was built and tested.
 - Wording fixed: the library-cast prompt, and the name of a fetchland cracked at the land drop. Cosmetic, open: that route logs no search event.
 - Not exercised: Merciless Eviction (sideboard).
 
+## Checkpoint 2026-12-26 09:30 UTC
+
+- **USER 2026-12-26, cast order APPROVED:** "Technically Mirari's Wake before Exploration might make sense in some rare cases because it doubles the mana of the land tapped for Exploration. Usually you want the other order for cost reasons. Burgeonning Can go before Panglacial since it doesn't help cast anything this turn." and "Otherwise the order is fine."
+  1. Exploration
+  2. Mirari's Wake (ahead of Exploration when only that pays for the whole set: `WakeAfterCastDomain`)
+  3. Cultivate
+  4. Kodama's Reach
+  5. Burgeoning
+  6. Panglacial Wurm (from hand)
+  7. Debt to the Deathless
+  8. Farewell (human play only)
+  9. Merciless Eviction (human play only)
+- Walk supply bound: 13-deck self-check 493,863 calls, 726 proved short, 0 violations; full units 5,477 of 5,478 (the routing table lacked this deck: row added); scenarios 46 of 46. It changes no play and gives NO measurable speed gain on the gate's games (same units).
+- Gate games again (before the next item): middle setting's worst case 155 CPU-s a game (2HG d5), about 3.4x.
+- The remaining cost is flat (largest function 3.8%). Two-stage bottoming had none of the trial cuts the one-stage path has: `MTG_BOTTOM_REFINE_CUT` (default ON, exact) adds them. Running: `logs/panglacial/cut/run.sh` (`chain.out`, ends CUT_DONE): on and off must give identical digests on Gods, Beasts, Melira Pod (tables off) and this deck.
+- Next if still over 3x: compare a depth-0 first pass with top 3 / top 5 (Melira Pod and Beasts ship such settings) on the 280 paired games.
+
 ## Checkpoint 2026-12-26 08:25 UTC
 
 - Discard thread check: 16 decisions identical at 4 and 12 threads.
