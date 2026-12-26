@@ -1107,6 +1107,14 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
     // "flags": {"MTG_KE_ORDER": true, ...} -- per-job boolean lever overrides (see ai/HeuristicArm.h).
     // An UNKNOWN name throws rather than being ignored: a silently-dropped flag reads as "this arm was
     // measured" while the job actually ran the baseline, which is exactly how an A/B gets corrupted.
+    // A side-B lever block belongs INSIDE the duel block ("duel": {"b_flags": ...}); at the job's top level it was silently
+    // ignored, so a manifest's treatment arm ran as the control (found 2026-12-26). "a_flags" is no key at all: side A's
+    // levers are the job's "flags". Refuse both rather than run the wrong arm.
+    if (jspec.contains("b_flags") || jspec.contains("a_flags"))
+    {
+        throw std::runtime_error("manifest job \"" + j.name + "\": \"b_flags\" / \"a_flags\" are not job keys -- side A's "
+                                 "levers are the job's \"flags\", side B's are \"duel\": {\"b_flags\": ...}");
+    }
     if (jspec.contains("flags"))
     {
         if (!jspec["flags"].is_object())
@@ -1237,7 +1245,6 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         }
         ds.seed      = dj["seed"].get<uint64_t>();
         ds.game_index = dj.value("game_index", -1);
-        ds.second_main = GoldFishRunner::DeckUsesSecondMain(ds.deck);
         auto blocks = [&](const std::string& v)
         {
             if (v == "searched") { return duel::Blocks::Searched; }
@@ -1412,6 +1419,16 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
                 if (ds.b_flags[static_cast<std::size_t>(k)] >= 0)
                 { ds.b_flags_key += std::to_string(k) + "=" + std::to_string(ds.b_flags[static_cast<std::size_t>(k)]) + ","; }
             }
+        }
+        // Side B's goldfish main-2 answer, evaluated UNDER B's ARM (its "b_flags"), as side A's is under the job's (above):
+        // DeckUsesSecondMain reads heurarm levers (MTG_FORCE_USES_M2, ...). It used to be computed before "b_flags" was
+        // parsed and under no arm, so a B-side m2 lever was silently ignored while SetupGame (on B's thread, B's arm)
+        // stamped the other answer on B's state (found 2026-12-26 with the duel main-2 work). Unset b_flags: unchanged.
+        {
+            const heurarm::Arm saved = heurarm::t_arm;
+            heurarm::t_arm = ds.b_flags;
+            ds.second_main = GoldFishRunner::DeckUsesSecondMain(ds.deck);
+            heurarm::t_arm = saved;
         }
         ds.develop_turns = dj.value("develop_turns", 3);
         if (ds.develop_turns < 1 || ds.develop_turns > 10)
