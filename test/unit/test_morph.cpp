@@ -233,7 +233,7 @@ TEST_CASE("morph: a revealed hand card stays known when cast face down")
     TurnSolver::ApplyPlan(rollout, PlanF({ FaceDownCast("Den Protector") }), /*is_pre_combat=*/true);
     const Permanent* rollout_perm = ByNum(rollout, 7);
     REQUIRE(rollout_perm != nullptr);
-    CHECK(rollout_perm->card.m_public_known);
+    CHECK(bool(rollout_perm->card.m_public_known));
     CHECK(rollout_perm->card.m_name.str() == "Den Protector (Face-down)");
 
     AIEngine eng;
@@ -246,13 +246,13 @@ TEST_CASE("morph: a revealed hand card stays known when cast face down")
     MtgTestSeam::CastFaceDownFromHand(eng, s, s.players[0].hand.back(), avail, 1);
     REQUIRE(s.stack.size() == 1u);
     CHECK(s.stack.back().source.m_name.str() == "Den Protector (Face-down)");
-    CHECK(s.stack.back().source.m_public_known);
+    CHECK(bool(s.stack.back().source.m_public_known));
     const StackEntry e = s.stack.back();
     s.stack.pop_back();
     EffectHandler::Resolve(s, e, *CardDatabase::Instance().LookupCached(e.source));
     const Permanent* p = ByNum(s, 7);
     REQUIRE(p != nullptr);
-    CHECK(p->card.m_public_known);
+    CHECK(bool(p->card.m_public_known));
     CHECK(p->card.m_name.str() == "Den Protector (Face-down)");
     CHECK(CombatPowerOf(*p, s) == 2);
 }

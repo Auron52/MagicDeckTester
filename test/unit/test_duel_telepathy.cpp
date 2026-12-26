@@ -186,7 +186,7 @@ TEST_CASE("Telepathy: cards seen while revealed stay known after the reveal ends
     GameState s = RevealState(true);
     const std::vector<int> seen = HandNums(s, 1);
     duel::MarkRevealedHand(s, 1);
-    for (const Card& c : s.players[1].hand) { CHECK(c.m_public_known); }
+    for (const Card& c : s.players[1].hand) { CHECK(bool(c.m_public_known)); }
     duel::MarkRevealedHand(s, 0);   // player 0's hand is not revealed: nothing marked
     // Telepathy leaves; the owner then draws a card nobody saw.
     s.battlefield.clear();

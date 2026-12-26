@@ -242,7 +242,7 @@ TEST_CASE("W3-LDF ApplyForecastRemovals puts each removed permanent where the li
     CHECK(st.players[0].graveyard[0].m_number == 20);
     REQUIRE(st.players[0].hand.size() == 1);
     CHECK(st.players[0].hand[0].m_number == 21);
-    CHECK(st.players[0].hand[0].m_public_known);
+    CHECK(bool(st.players[0].hand[0].m_public_known));
     REQUIRE(st.players[0].library.size() == 4);
     CHECK(st.players[0].library.RawAt(1).m_number == 23);
     REQUIRE(st.exile.size() == 1);
@@ -273,7 +273,7 @@ TEST_CASE("W3-LDF the zone view: nothing without the stamp, graveyard + known ha
     CHECK(v.hand_n == 3);
     REQUIRE(v.hand.size() == 3);
     CHECK(v.hand[0].m_number == kPL + 5);      // known: kept, first
-    CHECK(v.hand[0].m_public_known);
+    CHECK(bool(v.hand[0].m_public_known));
     CHECK(!v.hand[1].m_public_known);
     CHECK(!v.hand[2].m_public_known);
     CHECK(v.unseen.size() == 3);
@@ -310,7 +310,7 @@ TEST_CASE("W3-LDF the zone view, its messages and the zone-view hand round-trip 
     CHECK(w.hand_n == v.hand_n);
     CHECK(NumsLdf(w.hand) == NumsLdf(v.hand));
     REQUIRE(!w.hand.empty());
-    CHECK(w.hand[0].m_public_known);
+    CHECK(bool(w.hand[0].m_public_known));
     CHECK(NumsLdf(w.unseen) == NumsLdf(v.unseen));
     CHECK(w.emblems == v.emblems);
     CHECK(duel::wire::ViewToJson(w) == j);
@@ -450,12 +450,12 @@ TEST_CASE("W3-LDF RealHandScope resolves on the real hand, records the discard, 
     {
         duel::RealHandScope sc(r, /*revealed=*/true);
         REQUIRE(sc.Active());
-        for (const Card& c : r.players[1].hand) { CHECK(c.m_public_known); }
+        for (const Card& c : r.players[1].hand) { CHECK(bool(c.m_public_known)); }
     }
     REQUIRE(r.duel_zone_ops.size() == 2);
     CHECK(r.duel_zone_ops[1] == (3 << 16));
     CHECK(NumsLdf(r.players[1].hand) == std::vector<int>{ kPL + 5, kPL + 7 });   // revealed: the real cards stay, known
-    for (const Card& c : real) { CHECK(c.m_public_known); }
+    for (const Card& c : real) { CHECK(bool(c.m_public_known)); }
     duel::RecordOwnerDiscard(r, 2);
     REQUIRE(r.duel_zone_ops.size() == 3);
     CHECK(r.duel_zone_ops[2] == ((2 << 16) | 2));
@@ -524,7 +524,7 @@ TEST_CASE("W3-LDF the zone messages: Diff emits them, Apply plays them in the ow
     CHECK(!HasLdf(w.players[0].graveyard, 11));
     CHECK(HasLdf(w.exile, 11));
     CHECK(duel::Apply(w, { out[3] }, &log));
-    for (const Card& c : w.players[0].hand) { CHECK(c.m_public_known); }
+    for (const Card& c : w.players[0].hand) { CHECK(bool(c.m_public_known)); }
     const std::size_t before = w.players[0].hand.size();
     CHECK(duel::Apply(w, { out[2] }, &log));
     CHECK(w.players[0].hand.size() == before - 1);   // the owner chose one (its provider's order: LDF-OWNER-DISCARD)
