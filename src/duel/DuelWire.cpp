@@ -422,6 +422,14 @@ json MsgToJson(const Msg& m)
         ? "Face-down creature" : m.name;
     if (m.link != 0) { j["link"] = m.link; }
     if (m.src_life != 0) { j["src_life"] = m.src_life; }
+    // Sweep 2 Merfolk G1-F3 (display only): a Return's source that left in the sender's state.
+    if (!m.left_name.empty())
+    {
+        const CardDefinition* src = CardDatabase::Instance().Lookup(m.left_name);
+        const std::string shown = src != nullptr && !src->params.face_down_real_name.empty() ? "Face-down creature"
+                                                                                               : m.left_name;
+        j["left"] = { { "src", m.left_src }, { "name", shown }, { "back", m.left_back } };
+    }
     // W3-MODAL: a Steal carries the permanent too (the real card: the taker controls it, so its identity is public).
     if (m.kind == MsgKind::Gift || m.kind == MsgKind::Steal) { j["gift"] = PublicPermToJson(m.gift); }
     if (!m.life_ev.empty())
@@ -447,6 +455,13 @@ Msg MsgFromJson(const json& j)
     m.name = j.at("name").get<std::string>();
     m.link = j.value("link", 0);
     m.src_life = j.value("src_life", 0);
+    if (j.contains("left"))
+    {
+        const json& l = j["left"];
+        m.left_src = l.at("src").get<int>();
+        m.left_name = l.at("name").get<std::string>();
+        m.left_back = l.at("back").get<bool>();
+    }
     if (j.contains("gift")) { m.gift = PermFromJson(j["gift"]); }
     if (j.contains("life_ev"))
     {

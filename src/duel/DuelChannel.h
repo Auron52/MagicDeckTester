@@ -189,6 +189,13 @@ struct Msg
     int link = 0;     // Exile: the exiler's source number in the exiler's state (exiled until it leaves); 0 = for good
     std::vector<DuelLifeEv> life_ev;   // Life (WP7): the recorded events behind `amount`; empty = a raw delta
     int src_life = 0;                  // Life with events: the SENDER's own life, synced into the owner's player 1
+    // Return (sweep 2 Merfolk G1-F3, DISPLAY ONLY): the exiler's source that left in the sender's state -- its number
+    // there, its name, and whether it is back on the sender's battlefield (it was blinked: Parallax Wave exiling itself
+    // under Opalescence). The owner's Apply shows one line per source before the cards it held come back; nothing in
+    // the owner's state reads these fields. Empty name = unknown source (no line).
+    int left_src = 0;
+    std::string left_name;
+    bool left_back = false;
 };
 // WP7: record the duel life events of `s` (GameState::duel_life) while this scope lives: `s` must be a side's REAL state,
 // on the thread that owns it. Nested scopes restore the previous target.
@@ -268,6 +275,8 @@ std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vecto
 // true total and the reply is measured from it. Nothing is counted twice: the sender's own state saw none of these
 // triggers (its copies of the owner's permanents are vanilla projections), and a Life message's events are replayed
 // once, as before.
+// Sweep 2 Merfolk G1-F3: the owner-side display line for a Return's source leaving (Msg::left_*), as Apply emits it.
+std::string LeftSourceLine(const Msg& m);
 inline constexpr int kNoSenderLife = -(1 << 30);
 bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>* log = nullptr,
            std::vector<Msg>* reply = nullptr, int sender_life = kNoSenderLife);

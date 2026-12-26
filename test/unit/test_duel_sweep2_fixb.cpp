@@ -1,6 +1,8 @@
 // Fixes from the duel Claude-play sweep 2, second batch (logs/duel/claude-play-sweep-2/*.md).
 //   EE N1: a Force of Vigor plan never targets a permanent that enters earlier in the same plan (a fetched land) unless
 //          it would be a legal target there.
+//   Merfolk G1-F3: a Return message names the exiler's source that left (and whether it came back: the Wave's blink),
+//          so the owner's side shows the step its own state never sees (display only; both routes, via the wire).
 //   Hexcatcher 4e: the search's Hexcatcher counter prediction (GameState::duel_hex_search) is never applied to the active
 //          side's REAL state (duelhook::t_real); a plan applied there opens the real after-cast window instead.
 #include <doctest/doctest.h>
@@ -13,6 +15,9 @@
 #include "core/GameState.h"
 #include "core/SpellEffects.h"
 #include "core/HeuristicDefaults.h"
+#include "core/GameLogger.h"
+#include "duel/DuelChannel.h"
+#include "duel/DuelWire.h"
 
 #include <algorithm>
 #include <string>
@@ -199,4 +204,116 @@ TEST_CASE("Duel sweep 2 fixb Hexcatcher 4e: the counter prediction runs on a sea
         CHECK(OnBattlefield(s, 50));
         CHECK(OnBattlefield(s, 51));
     }
+}
+
+namespace
+{
+// The E10 pair (test_duel.cpp WaveSetup): a's Parallax Wave #30 exiled b's Bear #1 until it leaves; b holds the link.
+struct G1F3Pair { GameState a, b; duel::Given ga; };
+G1F3Pair G1F3Setup()
+{
+    Load();
+    G1F3Pair w;
+    for (GameState* s : { &w.a, &w.b })
+    {
+        *s = Board();
+        duel::PrepareDuelState(*s);
+    }
+    Permanent q;
+    q.card = Real("Parallax Wave", 30);
+    q.controller_index = 0;
+    q.owner_index = 0;
+    q.fade_counters = 5;
+    w.a.battlefield.push_back(q);
+    Permanent bear;
+    bear.card.m_name = "Bear";
+    bear.card.RehashName();
+    bear.card.AddType(CardType::Creature);
+    bear.card.m_power = 2;
+    bear.card.m_toughness = 2;
+    bear.card.m_number = 1;
+    bear.def_absent = true;
+    bear.controller_index = 0;
+    bear.owner_index = 0;
+    w.b.battlefield.push_back(bear);
+    duel::Project(w.b, duel::Snapshot(w.a));
+    w.ga = duel::Project(w.a, duel::Snapshot(w.b));
+    REQUIRE(FadeExilePermanent(w.a, 0, 30, "Parallax Wave", duel::kProjBase + 1, /*linked=*/true));
+    REQUIRE(duel::Apply(w.b, duel::Diff(w.a, w.ga, duel::Channel::Full)));
+    // b's turn passes; a's next projection keeps its linked copy of the Bear.
+    w.ga = duel::Project(w.a, duel::Snapshot(w.b));
+    REQUIRE(w.ga.linked.size() == 1);
+    return w;
+}
+const duel::Msg* FindReturn(const std::vector<duel::Msg>& m)
+{
+    for (const duel::Msg& x : m) { if (x.kind == duel::MsgKind::Return) { return &x; } }
+    return nullptr;
+}
+}  // namespace
+
+TEST_CASE("Duel sweep 2 fixb Merfolk G1-F3: the Wave's own blink on the exiler's turn is shown to the owner")
+{
+    G1F3Pair w = G1F3Setup();
+    // a's own turn: the Wave exiles itself (Opalescence loop); its leave returns the Bear and the Wave itself.
+    REQUIRE(FadeExilePermanent(w.a, 0, 30, "Parallax Wave", 30, /*linked=*/true));
+    bool wave_back = false;
+    for (const Permanent& p : w.a.battlefield) { if (p.card.m_number == 30 && p.controller_index == 0) { wave_back = true; } }
+    REQUIRE(wave_back);
+    const std::vector<duel::Msg> m = duel::Diff(w.a, w.ga, duel::Channel::Full);
+    const duel::Msg* r = FindReturn(m);
+    REQUIRE(r != nullptr);
+    CHECK(r->left_src == 30);
+    CHECK(r->left_name == "Parallax Wave");
+    CHECK(r->left_back);
+    CHECK(r->link == 0);   // the Exile link field is untouched (Apply's per-side log stays as it was)
+    CHECK(r->name.empty());
+
+    // The split route: the fields cross the wire.
+    const duel::Msg rr = duel::wire::MsgFromJson(nlohmann::json::parse(duel::wire::MsgToJson(*r).dump()));
+    CHECK(rr.left_src == 30);
+    CHECK(rr.left_name == "Parallax Wave");
+    CHECK(rr.left_back);
+
+    // The owner's Apply: one line for the source, BEFORE the Bear's return line; the per-side log is unchanged.
+    std::vector<PlayEvent> ev;
+    std::vector<std::string> log;
+    g_play_event_sink = &ev;
+    CHECK(duel::Apply(w.b, duel::wire::MsgsFromJson(duel::wire::MsgsToJson(m)), &log));
+    g_play_event_sink = nullptr;
+    std::size_t line = ev.size(), ret = ev.size();
+    for (std::size_t i = 0; i < ev.size(); ++i)
+    {
+        if (ev[i].text.find("Parallax Wave (opp) left the battlefield and came back (blinked)") != std::string::npos
+            && line == ev.size()) { line = i; }
+        if (ev[i].text.find("Bear") != std::string::npos && ev[i].text.find("returned") != std::string::npos) { ret = i; }
+    }
+    CHECK(line < ev.size());
+    CHECK(ret < ev.size());
+    CHECK(line < ret);
+    CHECK(ev[line].text == duel::LeftSourceLine(*r));
+    REQUIRE(!log.empty());
+    CHECK(log.front() == "return #1 Bear");
+    bool bear_back = false;
+    for (const Permanent& p : w.b.battlefield) { if (p.card.m_number == 1) { bear_back = true; } }
+    CHECK(bear_back);
+}
+
+TEST_CASE("Duel sweep 2 fixb Merfolk G1-F3: a Wave that died names itself as gone, not back; no sink, no line")
+{
+    G1F3Pair w = G1F3Setup();
+    REQUIRE(ctrlinject::ApplyOwnerOp(w.a, ctrlinject::OwnerOp::Destroy, { 30 }) == 1);
+    const std::vector<duel::Msg> m = duel::Diff(w.a, w.ga, duel::Channel::Full);
+    const duel::Msg* r = FindReturn(m);
+    REQUIRE(r != nullptr);
+    CHECK(r->left_src == 30);
+    CHECK(r->left_name == "Parallax Wave");
+    CHECK_FALSE(r->left_back);
+    CHECK(duel::LeftSourceLine(*r).find("left the battlefield: the cards it exiled return") != std::string::npos);
+    // No sink (engine-vs-engine, search): Apply behaves exactly as before.
+    REQUIRE(g_play_event_sink == nullptr);
+    CHECK(duel::Apply(w.b, m));
+    bool bear_back = false;
+    for (const Permanent& p : w.b.battlefield) { if (p.card.m_number == 1) { bear_back = true; } }
+    CHECK(bear_back);
 }
