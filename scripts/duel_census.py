@@ -6,9 +6,12 @@ Each subject deck of test/duel_census_tier.json plays every small-set deck in bo
 of both sides, response windows included (the response digest, section 2). The flow mirrors test/regression.sh:
 
   duel_census.py manifest [--subjects X,Y] [--with-yardstick] [--out PATH]   write the pooled manifest (no run)
-  duel_census.py run      [--threads N] [--run-dir D]   play the tier (a BIG job: the parent runs it, one at a time),
-                                                        verify it, write test/results/duel_census.json and compare it
-                                                        with the ground truth test/duel_census_gt.json
+  duel_census.py run      [--resume] [--threads N] [--run-dir D]   play the tier (a BIG job: the parent runs it, one
+                                                        at a time), verify it, write test/results/duel_census.json and
+                                                        compare it with the ground truth test/duel_census_gt.json.
+                                                        --resume (pass it on EVERY launch): resumable and preemptible --
+                                                        the snapshot runs as mtg.kab (SIGTERMed by a burst's pause_k),
+                                                        a preempted run exits 143, the next --resume continues it
   duel_census.py report   [--run-dir D]                 re-print the comparison of the last run with the ground truth
   duel_census.py accept   [--run-dir D]                 promote the last INSPECTED run to ground truth (never
                                                         hand-edit the GT, never re-run to regenerate it) and snapshot
@@ -16,7 +19,8 @@ of both sides, response windows included (the response digest, section 2). The f
   duel_census.py cost     [--run-dir D] [--refill] [--deck X]   the cost table / the 3x-vs-yardstick admission check
 
 Exit codes: 0 = run verified and identical to GT (or the command succeeded); 3 = verified but play MOVED (triage it:
-scripts/duel_census_triage.py); 1 = the run failed its gate (missing results, a crash, an abort); 2 = usage.
+scripts/duel_census_triage.py); 1 = the run failed its gate (missing results, a crash, an abort); 2 = usage;
+143 = preempted (mtg.kab got SIGTERM): nothing is finished, run again with --resume.
 """
 import argparse
 import collections
@@ -59,6 +63,9 @@ BASELINES_ROOT = _primary_root() / "build" / "duel_census" / "baselines"
 BASELINE_DIR = ROOT / "build" / "duel_census" / "baseline"   # legacy (pre-keyed) location; read as a fallback only
 REPORT_DIR = ROOT / "logs" / "duel_census"                    # summaries back on the host drive
 PREFIX = "DCT"
+KAB = "mtg.kab"           # the snapshot binary's name: preemptible by comm (pause_k / bigq SIGTERM "mtg.kab")
+RESUMABLE = "resumable.json"   # written at a resumable launch: what a --resume must match to continue the run dir
+PREEMPTED = 143                # exit code when mtg was SIGTERMed: no batch.DONE, no finish (the queue resumes the run)
 JOB = re.compile(r"^(DCT)__([^_]+)__([^_]+)__(\d+)$")
 DUEL_LINE = re.compile(r"^\[duel\] ")
 
@@ -294,7 +301,10 @@ def snapshot_inputs(spec, run_dir, binary):
     if snap.exists():
         shutil.rmtree(snap)
     (snap / "src" / "cards" / "data").mkdir(parents=True)
-    shutil.copy2(binary, snap / "mtg")
+    # The run executes `mtg.kab`: the comm name burst_build_v2.sh's pause_k (and the bigq runner) SIGTERM to preempt
+    # the one big job. `mtg` is a hard link to the same bytes, for the triage and the route check.
+    shutil.copy2(binary, snap / KAB)
+    os.link(snap / KAB, snap / "mtg")
     shutil.copy2(ROOT / "src" / "cards" / "data" / "cards.json", snap / "src" / "cards" / "data" / "cards.json")
     for d in spec["decks"].values():
         folder = Path(d["deck"]).parent
@@ -344,49 +354,126 @@ def collect(spec, manifest, run_dir, binary_meta):
 
 
 def cmd_run(args):
+    """Play the tier. With --resume (the queue passes it on EVERY launch, the first included): mtg writes per-game
+    partials and a continuation reuses every finished game; a run dir from a resumable launch is continued when its
+    manifest matches (no rmtree, no re-snapshot: the snapshot binary IS the run's engine), otherwise replaced. A
+    SIGTERM to mtg.kab (a preemption) exits PREEMPTED (143) without batch.DONE or finish."""
     from engine_bin import engine_bin, kind, pgo_ensure
     spec = load_spec(args.spec)
     run_dir = Path(args.run_dir)
-    if (run_dir / "batch.DONE").exists() and not args.fresh:
+    subjects = args.subjects.split(",") if args.subjects else None
+    manifest = build_manifest(spec, subjects, args.with_yardstick)
+    mtext = json.dumps(manifest, indent=1) + "\n"
+    rfile = run_dir / RESUMABLE
+    cont = False
+    if args.resume and rfile.exists() and (run_dir / "manifest.json").exists() and (run_dir / "inputs" / KAB).exists():
+        r = json.loads(rfile.read_text())
+        same = (run_dir / "manifest.json").read_text() == mtext and r.get("spec_sha256") == sha256(args.spec)
+        snap_ok = sha256(run_dir / "inputs" / KAB) == r.get("binary_sha256")
+        if same and snap_ok:
+            cont = True
+        else:
+            print(f"--resume: {run_dir} holds a different run (manifest/spec/snapshot changed): starting it afresh",
+                  file=sys.stderr)
+    if cont and (run_dir / "batch.DONE").exists():
+        print(f"{run_dir}: the run already finished; re-checking it", flush=True)
+        meta = json.loads((run_dir / "meta.json").read_text())
+        return finish_or_measure(spec, manifest, run_dir, meta)
+    if not cont and (run_dir / "batch.DONE").exists() and not args.fresh and not args.resume:
         print(f"{run_dir}/batch.DONE exists: inspect it (report / accept) or pass --fresh to replace the run",
               file=sys.stderr)
         return 2
-    if run_dir.exists():
-        shutil.rmtree(run_dir)
-    (run_dir / "logs").mkdir(parents=True)
-    (run_dir / "trace").mkdir()
-    pgo_ensure()
-    binary = os.path.abspath(os.path.join(str(ROOT), engine_bin("mtg")))
-    subjects = args.subjects.split(",") if args.subjects else None
-    manifest = build_manifest(spec, subjects, args.with_yardstick)
-    (run_dir / "manifest.json").write_text(json.dumps(manifest, indent=1) + "\n")
-    snap = snapshot_inputs(spec, run_dir, binary)
-    meta = {"commit": git("rev-parse", "HEAD"), "src_tree": git("rev-parse", "HEAD:src"),
-            "src_dirty": bool(git("status", "--porcelain", "--untracked-files=no", "--", "src")),
-            "binary": binary, "binary_kind": kind(binary), "binary_sha256": sha256(binary),
-            "spec_sha256": sha256(args.spec), "started_utc": datetime.datetime.utcnow().isoformat(timespec="seconds"),
-            "run_dir": str(run_dir)}
+    if cont:
+        meta = json.loads((run_dir / "meta.json").read_text())
+        snap = run_dir / "inputs"
+        cur = os.path.abspath(os.path.join(str(ROOT), engine_bin("mtg")))
+        if os.path.exists(cur) and sha256(cur) != meta.get("binary_sha256"):
+            print(f"--resume: NOTE the tree's binary changed since this run started; the run continues on its own "
+                  f"snapshot ({meta.get('commit', '?')[:12]}). Start afresh (no --resume) to measure the new one.",
+                  file=sys.stderr)
+        meta["resumes"] = meta.get("resumes", 0) + 1
+    else:
+        if run_dir.exists():
+            shutil.rmtree(run_dir)
+        (run_dir / "logs").mkdir(parents=True)
+        (run_dir / "trace").mkdir()
+        pgo_ensure()
+        binary = os.path.abspath(os.path.join(str(ROOT), engine_bin("mtg")))
+        (run_dir / "manifest.json").write_text(mtext)
+        snap = snapshot_inputs(spec, run_dir, binary)
+        meta = {"commit": git("rev-parse", "HEAD"), "src_tree": git("rev-parse", "HEAD:src"),
+                "src_dirty": bool(git("status", "--porcelain", "--untracked-files=no", "--", "src")),
+                "binary": binary, "binary_kind": kind(binary), "binary_sha256": sha256(binary),
+                "spec_sha256": sha256(args.spec),
+                "started_utc": datetime.datetime.utcnow().isoformat(timespec="seconds"),
+                "run_dir": str(run_dir), "subjects": subjects, "with_yardstick": args.with_yardstick,
+                "resumable": bool(args.resume)}
+        if args.resume:
+            rfile.write_text(json.dumps({"binary_sha256": meta["binary_sha256"],
+                                         "spec_sha256": meta["spec_sha256"]}, indent=1) + "\n")
+    (run_dir / "meta.json").write_text(json.dumps(meta, indent=1) + "\n")
     threads = args.threads or len(os.sched_getaffinity(0))
-    cmd = [str(snap / "mtg"), "--batch", str(run_dir / "manifest.json"), "--threads", str(threads),
-           "--cards-json", str(ROOT / "src" / "cards" / "data" / "cards.json"),
+    cmd = [str(snap / KAB), "--batch", str(run_dir / "manifest.json"), "--threads", str(threads),
+           "--cards-json", str(snap / "src" / "cards" / "data" / "cards.json"),
            "--game-log-dir", str(run_dir / "logs"), "--game-trace-dir", str(run_dir / "trace")]
-    print(f"duel census: {len(manifest['jobs'])} games, {threads} threads, {meta['binary_kind']} {binary}", flush=True)
-    with open(run_dir / "batch.out", "w") as out, open(run_dir / "batch.err", "w") as err:
+    if args.resume:
+        cmd.append("--resume")
+    print(f"duel census: {len(manifest['jobs'])} games, {threads} threads, {meta['binary_kind']} "
+          f"{'(continuing) ' if cont else ''}{snap / KAB}", flush=True)
+    mode = "a" if cont else "w"   # a reused game prints no [duel] line again: the streams accumulate across resumes
+    with open(run_dir / "batch.out", mode) as out, open(run_dir / "batch.err", mode) as err:
         rc = subprocess.run(cmd, cwd=str(ROOT), stdout=out, stderr=err).returncode
+    if rc in (-15, PREEMPTED):
+        print(f"duel census: mtg was preempted (SIGTERM); resume with `duel_census.py run --resume` "
+              f"(no batch.DONE written)", flush=True)
+        return PREEMPTED
     (run_dir / "batch.DONE").write_text(f"rc={rc} head={meta['commit']}\n")
     meta["finished_utc"] = datetime.datetime.utcnow().isoformat(timespec="seconds")
-    meta["subjects"] = subjects
-    meta["with_yardstick"] = args.with_yardstick
     (run_dir / "meta.json").write_text(json.dumps(meta, indent=1) + "\n")
-    if subjects is not None or args.with_yardstick:
+    return finish_or_measure(spec, manifest, run_dir, meta)
+
+
+def finish_or_measure(spec, manifest, run_dir, meta):
+    subjects, with_y = meta.get("subjects"), meta.get("with_yardstick")
+    dedupe_duel_lines(run_dir)
+    if subjects is not None or with_y:
         # A cost / admission measurement, not the tier: verified, never compared with or promoted to ground truth.
-        errors, summary = verify_run(spec, manifest, run_dir, subjects, args.with_yardstick)
+        errors, summary = verify_run(spec, manifest, run_dir, subjects, with_y)
         print(summary)
         for e in errors:
             print(f"FAIL: {e}")
         print(f"measurement run: next `duel_census.py cost --run-dir {run_dir} --deck <deck>`")
         return 1 if errors else 0
     return finish(spec, manifest, run_dir, meta)
+
+
+FP_KEYS = ("winner", "round", "a_digest", "b_digest", "a_rdigest", "b_rdigest")
+
+
+def dedupe_duel_lines(run_dir):
+    """A game killed by a preemption after its [duel] line was printed but before its partial was banked is replayed
+    on resume and prints a second line. Keep ONE line per job when every copy has the same fingerprint (a faithful
+    replay); copies that DIFFER are left for the gate to report (a replay that played differently is a defect).
+    The original stream is kept as batch.err.raw."""
+    err = Path(run_dir) / "batch.err"
+    if not err.exists():
+        return 0
+    lines = err.read_text(errors="replace").splitlines(keepends=True)
+    rows = collections.defaultdict(list)
+    for k, line in enumerate(lines):
+        if DUEL_LINE.match(line):
+            f = dict(re.findall(r"(\w+)=(\S+)", line))
+            if "job" in f:
+                rows[f["job"]].append((k, tuple(f.get(x) for x in FP_KEYS)))
+    drop = set()
+    for job, rs in rows.items():
+        if len(rs) > 1 and len({fp for _, fp in rs}) == 1:
+            drop.update(k for k, _ in rs[:-1])
+    if drop:
+        shutil.copy2(err, err.with_name("batch.err.raw"))
+        err.write_text("".join(l for k, l in enumerate(lines) if k not in drop))
+        print(f"duel census: {len(drop)} duplicate [duel] line(s) from replayed games dropped (identical fingerprints)")
+    return len(drop)
 
 
 def finish(spec, manifest, run_dir, meta):
@@ -529,6 +616,10 @@ def main(argv=None):
     r.add_argument("--threads", type=int, default=0)
     r.add_argument("--run-dir", default=str(RUN_DIR))
     r.add_argument("--fresh", action="store_true", help="replace an existing finished run dir")
+    r.add_argument("--resume", action="store_true",
+                   help="resumable + preemptible: continue this run dir if it holds the same run (mtg --resume reuses "
+                        "finished games); exit 143 without batch.DONE when mtg.kab is SIGTERMed. Pass it on EVERY "
+                        "launch, the first included (only a --resume launch writes the per-game partials)")
     r.add_argument("--subjects", help="a cost measurement: only these subjects (not the tier; never compared or accepted)")
     r.add_argument("--with-yardstick", action="store_true", help="add the yardstick pairing (cost measurement)")
     rp = sub.add_parser("report")

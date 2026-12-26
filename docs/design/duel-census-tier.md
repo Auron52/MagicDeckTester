@@ -55,9 +55,20 @@ python3 scripts/duel_census.py report     # re-print the last run against the gr
 python3 scripts/duel_census.py accept     # promote the last inspected run (never hand-edit, never re-run to regenerate)
 ```
 
-`run` uses the harness binary (`engine_bin`: PGO+LTO when it is fresh, `pgo_ensure` first). It snapshots that binary,
-`cards.json` and every tier deck's folder into `build/duel_census/run/inputs/` (the build volume), then runs with
-`--threads $(nproc)`, traces on. It verifies the run, writes `test/results/duel_census.json` and
+`run` uses the harness binary (`engine_bin`: PGO+LTO when it is fresh, `pgo_ensure` first). It snapshots that binary
+(as `mtg.kab`, hard-linked as `mtg`), `cards.json` and every tier deck's folder into `build/duel_census/run/inputs/`
+(the build volume), then runs the snapshot with `--threads $(nproc)`, traces on.
+
+**Resumable and preemptible (`--resume`, pass it on EVERY launch, the first included).** Only a `--resume` launch makes
+mtg bank each finished game (`<logs>/<job>.partial`), and a later `--resume` reuses them. A run dir from a resumable
+launch is continued when its manifest, spec and snapshot match: no rmtree, no re-snapshot (the snapshot IS the run's
+engine, whatever the tree has built since), and `batch.out` / `batch.err` are appended to (a reused game prints no
+`[duel]` line again). Anything else is replaced. The snapshot runs as `mtg.kab`, the comm name `burst_build_v2.sh`'s
+`pause_k` and the bigq queue SIGTERM, so a burst preempts the tier; then `run` exits **143** without `batch.DONE` and
+without finishing, and the queue relaunches it. A game killed after printing its `[duel]` line but before it was
+banked is replayed and prints twice; `finish` keeps one line when the copies' fingerprints agree (the raw stream is
+kept as `batch.err.raw`) and leaves differing copies for the gate to fail. Keep the environment identical across
+launches (the partials' identity includes the `MTG_*` environment). It verifies the run, writes `test/results/duel_census.json` and
 `logs/duel_census/last_report.txt`, and prints the comparison. Exit 0 = identical to GT, 3 = verified but moved, 1 = the
 gate failed.
 
@@ -126,11 +137,31 @@ python3 scripts/duel_census.py cost --refill        # refill test/duel_census_co
 ```
 
 The table is refilled only from one pooled run, never from a per-deck loop. CPU is the `[duel]` line's `a_cpu_ms +
-b_cpu_ms`, which is per duel since the side-thread pool fix. A deck over the cap is not added, and the suite is not
-skipped for it: getting the deck under the cap becomes the first goal, as with the goldfish gate. Current cost
-reference: in the stage-3 census (PGO, 2026-12-25) a game cost ~45 CPU-s, and every one of its 600 games printed
-SLOW-GAME (over 30 s). The 200-game tier is therefore ~2.5 CPU-h, plus a long tail (Cyclone games ran 2-14x the
-census before the W3-HOLD fix).
+b_cpu_ms`, which is per duel since the side-thread pool fix. It is about 0.65-0.7 of the game's wall time on its
+worker (the same ratio in the stage-3 census and the first tier run), so it is fine for RATIOS but understates what
+the box pays; the box cost below is wall per game (the `SLOW-GAME` line). A deck over the cap is not added, and the
+suite is not skipped for it: getting the deck under the cap becomes the first goal, as with the goldfish gate.
+
+**Measured cost (2026-12-26). The earlier "~45 CPU-s per game, 2.5 CPU-h per tier" was wrong by more than 10x.** No
+data supports the 45 s: the stage-3 census's own `batch.err` (600 games, PGO, a7036f46) gives a mean of **501 CPU-s
+and 778 wall-s per game**, i.e. ~44 box-hours for a 200-game tier at that engine. The first tier run (Release,
+e01ddc579 + the census commits, 20 threads) was stopped by the coordinator after 1.7 h with 35 of 200 games done. The
+finished games (the cheap survivors: they are the ones that finished) cost, per game, in box-hours:
+
+| pairing (A vs B) | stage-3 (PGO) | first tier run (Release, finished games only) | ratio |
+|---|---|---|---|
+| Stompy vs Cyclone | 0.09 | 0.84 (6 games) | 9.3x |
+| Stompy vs EE | 0.40 | 0.51 (9) | 1.3x |
+| Stompy vs MBurn | 0.09 | 0.20 (10) | 2.2x |
+| Stompy vs Merfolk | 0.11 | 0.32 (10) | 2.9x |
+
+PGO accounts for ~1.3x of it. The rest, 1-7x on the same pairings and settings, is the engine: the duel work landed
+between a7036f46 and e01ddc579 made the same games more expensive (open: root-cause it). Projection for 10 deals: the
+stage-3 per-deal cost (4.42 box-h over the 20 pairings) times the observed growth (2.7x from the finished games, a
+lower bound; 3.6x counting the 20 games still running at the stop as finished then, also a lower bound) gives
+**~120-160 box-hours (Release; ~95-125 with PGO), ~6-8 h wall on 20 threads**, plus a tail of single games that run
+1.5 h or more. The run is therefore resumable and preemptible (`run --resume`, section 1) and goes through the
+coordinator's preemptible big-job queue.
 
 ## 5. Judge: new against old on the same seeds
 

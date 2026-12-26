@@ -289,6 +289,93 @@ class Judge(unittest.TestCase):
         self.assertNotIn("proc", by["NO"]["duel"])
 
 
+class ResumePreempt(unittest.TestCase):
+    """duel_census.py run --resume end to end, on a FAKE engine (test/duel_census_fake_mtg.py) that preempts itself."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        t = Path(self.tmp.name)
+        self.run_dir = t / "run"
+        fake = t / "fake_mtg.py"
+        fake.write_text((HERE / "duel_census_fake_mtg.py").read_text())
+        fake.chmod(0o755)
+        sp = json.loads(dc.SPEC.read_text())
+        sp["deals"] = 2                                   # 40 games
+        self.spec = t / "spec.json"
+        self.spec.write_text(json.dumps(sp))
+        self.saved = (dc.RESULTS, dc.REPORT_DIR, dc.GT, dc.snapshot_inputs, dict(os.environ))
+        dc.RESULTS, dc.REPORT_DIR, dc.GT = t / "results.json", t / "report", t / "gt.json"
+
+        def light_snapshot(spec, run_dir, binary):        # the binary and cards only (the decks are 60 MB)
+            snap = Path(run_dir) / "inputs"
+            (snap / "src" / "cards" / "data").mkdir(parents=True)
+            import shutil
+            shutil.copy2(binary, snap / dc.KAB)
+            os.link(snap / dc.KAB, snap / "mtg")
+            (snap / "src" / "cards" / "data" / "cards.json").write_text("{}")
+            return snap
+        dc.snapshot_inputs = light_snapshot
+        os.environ.update({"MTG_BIN": str(fake), "MTG_PGO": "0"})
+        for k in ("FAKE_KILL_AFTER", "FAKE_DOUBLE"):
+            os.environ.pop(k, None)
+
+    def tearDown(self):
+        dc.RESULTS, dc.REPORT_DIR, dc.GT, dc.snapshot_inputs, env = self.saved
+        os.environ.clear()
+        os.environ.update(env)
+        self.tmp.cleanup()
+
+    def run_tier(self, *extra, kill=0, double=False):
+        os.environ.pop("FAKE_KILL_AFTER", None)
+        os.environ.pop("FAKE_DOUBLE", None)
+        if kill:
+            os.environ["FAKE_KILL_AFTER"] = str(kill)
+        if double:
+            os.environ["FAKE_DOUBLE"] = "1"
+        return dc.main(["--spec", str(self.spec), "run", "--run-dir", str(self.run_dir), "--threads", "1", *extra])
+
+    def duel_lines(self, name="batch.err"):
+        return [l for l in (self.run_dir / name).read_text().splitlines() if l.startswith("[duel] ")]
+
+    def test_preempt_resume_finish(self):
+        self.assertEqual(self.run_tier("--resume", kill=7), dc.PREEMPTED)
+        self.assertFalse((self.run_dir / "batch.DONE").exists())          # a preemption finishes nothing
+        self.assertTrue((self.run_dir / dc.RESUMABLE).exists())
+        self.assertFalse(dc.RESULTS.exists())
+        self.assertEqual(len(self.duel_lines()), 7)
+        sha = dc.sha256(self.run_dir / "inputs" / dc.KAB)
+        # Preempted again after a game printed its line but before it was banked: the resume replays it.
+        self.assertEqual(self.run_tier("--resume", kill=5, double=True), dc.PREEMPTED)
+        self.assertEqual(len(self.duel_lines()), 12)                      # appended, not truncated
+        rc = self.run_tier("--resume")
+        self.assertEqual(rc, 3)                                           # verified; no GT yet, so every game "moved"
+        self.assertEqual(len(self.duel_lines("batch.err.raw")), 41)       # the replayed game printed twice ...
+        self.assertEqual(len(self.duel_lines()), 40)                      # ... and was collapsed to one line
+        res = json.loads(dc.RESULTS.read_text())
+        self.assertEqual(res["verify"]["errors"], [])
+        self.assertEqual(len(res["games"]), 40)
+        self.assertEqual(dc.sha256(self.run_dir / "inputs" / dc.KAB), sha)   # never re-snapshot on resume
+        self.assertEqual(json.loads((self.run_dir / "meta.json").read_text())["resumes"], 2)
+        # A finished run: --resume re-checks it, without --resume (and no --fresh) it refuses.
+        self.assertEqual(self.run_tier("--resume"), 3)
+        self.assertEqual(self.run_tier(), 2)
+
+    def test_resume_of_a_different_run_starts_afresh(self):
+        self.assertEqual(self.run_tier("--resume", kill=3), dc.PREEMPTED)
+        sp = json.loads(self.spec.read_text())
+        sp["deals"] = 1
+        self.spec.write_text(json.dumps(sp))
+        self.assertEqual(self.run_tier("--resume"), 3)
+        self.assertEqual(len(self.duel_lines()), 20)                      # the old run's lines are gone
+
+    def test_differing_duplicates_are_left_for_the_gate(self):
+        self.run_dir.mkdir(parents=True)
+        a = "[duel] job=J gi=1 winner=A round=5 a_digest=1 b_digest=2\n"
+        (self.run_dir / "batch.err").write_text(a + a.replace("round=5", "round=6") + a.replace("job=J", "job=K"))
+        self.assertEqual(dc.dedupe_duel_lines(self.run_dir), 0)
+        self.assertEqual(len(self.duel_lines()), 3)
+
+
 class RouteCheck(unittest.TestCase):
     def test_route_jobs(self):
         s = spec()
