@@ -97,10 +97,17 @@ The library is never named. The world itself never reads the real draw:
   none. A canonical sample (sort the unknown positions by card number, then shuffle) would make NC search exactly
   order-independent; it changes NC play, so it is a question for the USER, not part of this prototype.
 - **Viewer:** the search-stated rest builds its worlds CANONICALLY (unknown positions sorted by card number, then the
-  seeded shuffle), so the demand is a function of the information set alone. A unit test checks that two boards that
-  differ only in library order get the same stated rest.
+  seeded shuffle), so the demand is a function of the information set alone. (Owed: a unit test that two boards
+  differing only in library order get the same stated rest; the prototype has none yet.)
 
 ### 3. Translated into stated-rest items
+
+Item kinds the prototype extracts from a world's records: `cast` (a hand card by number, or a graveyard card),
+`land` (a hand land by number), `cycle` (a `DigDraw` of a hand card, `!dig_sacrifice`; the cost is the card's
+`cycling_cost`), `act` (a paid activation whose source, `sac_source_id`, is one of our permanents at the decision:
+its mana cost plus `{T}` for the kinds that tap the source; other costs are not priced, a looser demand never a
+stricter one), and in the viewer's segment search `atk` (known creatures the combat tapped). A card the world drew,
+or a tutor found, is never stated (a tutor's find is known in principle: see section 8).
 
 The items are `HumanStatedRestItem`s (`src/ai/HumanStatedRest.h`), the same list the viewer's `rest=` tokens parse into:
 `cast` (by card number), `land` (by card number), `atk` (viewer). They are bound through the same two thread-locals
@@ -158,6 +165,15 @@ in the rest", activations paid inside the committing segment. The census (report
 real NC decisions of the measured decks, what the worlds' continuations actually contain: known casts, unknown
 (drawn) casts, land plays, activations by kind, Treasure makers/uses, untap effects, and the segment's own paid
 activations before the opener.
+
+Pilot census (30 decks x 3 NC games, seed 9700001, 425 real NC decisions; report "Census"): the chosen plan
+contains a hidden event in only 19 decisions (4.5%), and the worlds' re-solved continuation names a known object in
+only 3. Over all world records: 8 known casts, 8 known land plays, 31 drawn (unknown) casts, 20 drawn lands, 32 `DigDraw`
+(cycles or sacrifice-draws), 8 Vial activations, 5 sacrifices for mana; Treasure makers 0, untap effects 0, rituals 0; the segment
+itself pays an activation before its opener in 12 decisions. So in autonomous NC play the three step-2 gaps
+(Treasures, untaps, in-segment activations) did not occur in the continuation at all; cycles and activations did,
+and the prototype now states them. A tutor's find (Sylvan Scrying in the Maze's End strand) is a known card the
+prototype does not yet state.
 
 ## Flags (temporary, measurement)
 

@@ -155876,6 +155876,11 @@ void ComputeForSegment(const GameState& state, const TurnSolver::Plan& seg, bool
         w.shuffle_salt_search = rs;
         ShuffleEvalGuard _seg(true);
         HonestTeacherGuard _htg(true);
+        // Every solve of this world is budgeted, the applies' breakpoint re-solves included (they read the decision
+        // budget): the viewer plays unbudgeted, and an unbounded re-solve made one commit cost minutes (Blood Sun).
+        UnbudgetedPlayScope _ub(false);
+        SearchBudget bw = SearchBudget::FromVirtualMs(kMs);
+        DecisionBudgetScope _dbs(true, &bw, w);
         std::vector<Action> recs;
         std::vector<HumanStatedRestItem> attacks;
         auto add_plan = [&](const TurnSolver::Plan& p) {
