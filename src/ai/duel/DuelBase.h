@@ -15,6 +15,8 @@
 #include "../DecisionProviders.h"
 #include "../DuelDefenderModel.h"
 #include "../ManaPayment.h"            // W3-HOLD: EffectiveSpellCostFor (PaymentHoldUp)
+#include "../EngineFlags.h"            // DuelAlapM1On (the ALAP main-1 prune)
+#include "AlapM1.h"
 #include "../../cards/CardDatabase.h"  // W3-HOLD
 #include "../../core/DuelHooks.h"
 #include "DuelProviders.h"
@@ -125,6 +127,31 @@ public:
     {
         static const bool env = EnvOn("MTG_DUEL_LIFE_TIE", false);
         return m_opp.pressures_life && heurarm::Flag(heurarm::DUEL_LIFE_TIE, env);
+    }
+    // THE AS-LATE-AS-POSSIBLE MAIN-1 PRUNE (MTG_DUEL_ALAP_M1, DEFAULT OFF; ai/duel/AlapM1.h holds the USER rulings and
+    // the premise list, docs/design/duel-main2-alap.md the verification). A PRUNE through the engine's main-phase filter
+    // (TurnSolver::CollectActions, MainPhaseFilterActive): a hand cast answered Main2 loses its MAIN-1 timing in the
+    // search, the rollout and the executor alike; main 2 still offers it, every survivor stays searched, and the filter
+    // removes casts only, so "do nothing more" is never pruned. Inert without a searched main 2 (uses_second_main, the
+    // filter's own structural gate), at depth 0 (SearchedPlayActive), in human play, and while a prowess attacker is
+    // ready (the filter stands down: every cast feeds that combat).
+    //   * The deck's own Main1 / Main2 doctrine stands (a goldfish rule such as Merfolk Turns' is deck knowledge).
+    //   * A keep answers what the side answered before: the deck's classification (nullopt -> the engine's template
+    //     classifier) on a classifying deck, Both (no filtering) on any other, so a kept cast is offered exactly as it
+    //     was without the lever. Main1 is never newly answered, so the order-condemnation stamp (Main1 only) and the
+    //     post-combat half filter (drops Main1 only) never delete a cast this lever moved.
+    //   * The deck-rule item: a cast the deck's provider refuses in main 2 keeps main 1 (AlapM1DeckRuleKeeps).
+    bool ClassifiesMainPhases() const override { return Base::ClassifiesMainPhases() || DuelAlapM1On(); }
+    std::optional<DecisionProvider::MainPhase> MainPhaseOverride(const GameState& s, const CardDefinition& def) const override
+    {
+        using MP = DecisionProvider::MainPhase;
+        const std::optional<MP> deck = Base::MainPhaseOverride(s, def);
+        if (!s.uses_second_main || !DuelAlapM1On()) { return deck; }
+        if (deck.has_value() && *deck != MP::Both) { return deck; }
+        const bool keep = duelprov::AlapM1KeepReason(s, def) != nullptr || duelprov::AlapM1DeckRuleKeeps(*this, s, def);
+        if (!keep) { return MP::Main2; }
+        if (Base::ClassifiesMainPhases()) { return deck; }
+        return MP::Both;
     }
     // WP21: the USER's fetch ruling (DuelProviders.h RuledFetchPrune), both sides, every deck.
     // DUEL-FETCH (MTG_DUEL_FETCH_DEFER, default off) rides inside it (DuelProviders.h DuelFetchDeferBasic).

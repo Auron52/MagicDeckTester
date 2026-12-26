@@ -11276,7 +11276,9 @@ static int RunClaudeDuel(const Decklist& deck, const MulliganProfile& profile, c
     h.validate_line = validate_line;
     ParseFullEnumPins(full_enum_spec, h.full_enum_pins);
     h.interactive = interactive;
-    h.auto_second_main = GoldFishRunner::DeckUsesSecondMain(deck);
+    // The hand-back engine plays the duel's searched main 2 (MTG_DUEL_SECOND_MAIN, DEFAULT ON; DuelRunner
+    // ApplyDuelSecondMain), as the batch duel's side does.
+    h.auto_second_main = GoldFishRunner::DeckUsesSecondMain(deck) || DuelSecondMainOn();
     const std::string opp_name = opp_path.parent_path().filename().string();
     ClaudeDuelHuman human(h, opp_name);
     g_duel_human = &human;

@@ -324,6 +324,14 @@ extern thread_local GameLogger* g_reveal_logger;
 // game logic may branch on it, or the search and the real game would stop being the same function.
 extern thread_local bool g_real_resolution;
 
+// THE DUEL CAST CENSUS HOOK (MTG_DUEL_ALAP_CENSUS; ai/duel/AlapM1.h AlapCensusCast; docs/design/duel-main2-alap.md).
+// DIAGNOSTIC ONLY, never read by play: null everywhere except a duel side's own thread under the census flag, where
+// GameLogger::LogCastSpell reports each REAL cast (g_real_resolution) of that side's real logger. Nothing is folded into
+// the digest.
+using CastCensusFn = void (*)(void* ctx, const GameLogger& log, int card_num, const char* card_name);
+extern thread_local CastCensusFn g_cast_census;
+extern thread_local void*        g_cast_census_ctx;
+
 // THE BLIND OUTCOME CHOOSER (SpellEffects.h BlindOutcomeChooser; non-clairvoyant play only, null otherwise). Declared
 // here so RevealLogPause nulls it in every search / rollout scope, like the human-play choosers: only a REAL
 // resolution consults it.

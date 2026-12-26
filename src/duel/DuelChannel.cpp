@@ -6,6 +6,7 @@
 #include "../ai/Combat.h"
 #include "../ai/ManaPayment.h"
 #include "../ai/DecisionProvider.h"
+#include "../ai/EngineFlags.h"   // DuelSecondMainOn (PrepareDuelState)
 #include "../core/ControlInject.h"
 #include "../core/DuelResponseHooks.h"
 #include "../core/GameEngine.h"
@@ -3397,6 +3398,11 @@ void PrepareDuelState(GameState& s)
     s.ctrl_block = static_cast<std::uint8_t>(1 + static_cast<int>(ctrlblock::Policy::Rule));
     // The own-turn search's Hexcatcher counter model: GameState::duel_hex_search's comment.
     s.duel_hex_search = true;
+    // DUEL SEARCHED MAIN 2 (MTG_DUEL_SECOND_MAIN, DEFAULT ON; EngineFlags.h DuelSecondMainOn, USER X-1 2026-12-26): every
+    // duel state, real or a scratch import, plays a post-combat main from here on (after the mulligan), so the provider
+    // phase filters and the rollout read one answer. The side's engine is switched with it (DuelRunner
+    // ApplyDuelSecondMain). Read under the thread's arm, which InstallThreadSettings set to the state's owner.
+    if (DuelSecondMainOn()) { s.uses_second_main = true; }
 }
 // Option::drop_spell_targets on the spell `e` (CR 608.2b, a spell with several targets some of which became illegal):
 // the dropped card numbers leave its fixed-burn pin, so it resolves for the rest only (ResolveFixedBurnPin checks each

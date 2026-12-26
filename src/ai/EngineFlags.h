@@ -3732,3 +3732,25 @@ inline bool ModalOppDrawDeckingOnly()
     static const bool on = EnvOn("MTG_MODAL_OPP_DRAW_DECKING_ONLY");   // DEFAULT OFF; =1 = the decking-only narrowing
     return modaloppdraw::t_force >= 0 ? modaloppdraw::t_force != 0 : on;
 }
+
+// DUEL SEARCHED MAIN 2 (MTG_DUEL_SECOND_MAIN, heurarm DUEL_SECOND_MAIN; USER X-1 2026-12-26, docs/design/duel-main2-alap.md).
+// DEFAULT ON; =0 is the measurement arm (the single main a deck GoldFishRunner::DeckUsesSecondMain leaves single-main
+// played before 2026-12-26). From the end of its mulligan on, a duel side searches a post-combat main on every turn: its
+// engine's SetSearchPostCombat (executor and rollout read the one AIEngine member, so they cannot disagree) and its
+// state's uses_second_main (PrepareDuelState: the provider phase filters and the rollout's per-turn main 2 read it).
+// Read on the side's own thread (its per-job arm installed by InstallThreadSettings). The mulligan keeps the goldfish
+// answer (its bottoming playouts are goldfish games), so every arm of an A/B keeps the same hand. Goldfish untouched.
+inline bool DuelSecondMainOn()
+{
+    static const bool s_env = EnvOn("MTG_DUEL_SECOND_MAIN", true);   // DEFAULT ON; =0 disables
+    return heurarm::Flag(heurarm::DUEL_SECOND_MAIN, s_env);
+}
+// The USER's AS-LATE-AS-POSSIBLE main-1 prune (MTG_DUEL_ALAP_M1, heurarm DUEL_ALAP_M1; USER 2026-12-22 / X-1 2026-12-26).
+// DEFAULT OFF (a lossy provider prune: adopted only on the verification data plus the USER's agreement). Read by the duel
+// provider (DuelBase::ClassifiesMainPhases / MainPhaseOverride, so the search, the rollout and the executor all collect
+// through the one phase filter) and by the duel cast census (DuelRunner). Inert unless the side plays a main 2.
+inline bool DuelAlapM1On()
+{
+    static const bool s_env = EnvOn("MTG_DUEL_ALAP_M1");   // DEFAULT OFF; =1 enables
+    return heurarm::Flag(heurarm::DUEL_ALAP_M1, s_env);
+}

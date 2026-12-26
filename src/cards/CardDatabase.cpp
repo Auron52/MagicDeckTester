@@ -626,6 +626,152 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
             }
             def.walk_bound_audited = ok;
         }
+        // THE DUEL ALAP MAIN-1 PRUNE's card-data premise (CardDefinition::alap_m1; the check is
+        // duelprov::AlapM1KeepReason, ai/duel/AlapM1.cpp; docs/design/duel-main2-alap.md). Audited 2026-12-26 card by card
+        // for the duel small set (Enchanted Evening, Stompy Surprise, Merfolk, Unpredictable Cyclone, Midrange Burn) and
+        // Counterspells. Each raw key maps to the EARLY BENEFIT it can carry; INERT keys carry none (a summoning-sick
+        // body's own attack / self-pump / death riders, alternative and hand costs, a face-only damage amount). A key in
+        // no list -> kAlapUnlisted (KEEP), so the prune only ever removes the main-1 timing of an audited card.
+        {
+            using CD = CardDefinition;
+            static const char* const kAlapInert[] = {
+                "enters_tapped", "self_pump_if_land_subtype", "self_pump_if_other_subtype_or_land",
+                "self_pump_if_opponent_island", "cant_be_countered", "protection_from_colored_spells",
+                "put_into_graveyard_shuffles_graveyard", "annihilator", "cast_trigger_extra_turns",
+                "attack_exile_defender_top", "etb_life_floor", "etb_put_creature_cards_from_hand",
+                "created_token_color", "etb_created_token_power", "etb_created_token_toughness",
+                "etb_created_token_subtypes", "etb_self_creates_tokens", "creature_enters_includes_self",
+                "creature_enters_min_power", "own_creature_enters_lifegain", "dies_watch_includes_self",
+                "dies_trigger_copy_self_token", "dies_token_keywords", "dies_token_power", "dies_token_subtypes",
+                "dies_token_toughness", "dies_trigger_creates_tokens", "graveyard_replace_shuffle_library",
+                "cycling_cost", "cycling_life_cost", "kicker_cost", "reveal_subtype_or_pay", "mdfc_back_name",
+                "mdfc_back_pay_life", "mdfc_back_produces", "suspend_cost", "suspend_time_counters", "spectacle_cost",
+                "chain_lightning_copy", "damage", "landfall_damage", "damage_per_nonbasic_land",
+                "sacrifice_mountains_alternative", "cost_less_per_opponent_noncombat_damage", "goldfish_inert",
+                "upkeep_adds_charge", "is_aura", "land_aura_can_target_opponent", "targeting",
+                "counters_target_spell_to_graveyard", "counters_target_spell_to_hand",
+                "counters_target_spell_to_library_top", "counter_target_spell_exact_mv", "counter_unless_pays",
+                "discount_max_targets", "pitch_alt_cost_color", "pitch_alt_cost_count", "pitch_alt_cost_life",
+                "modal_choose_max", "modal_choose_min", "sac_additional_creature_color", "tap_graveyard_exile_damage",
+                "loyalty_start", "fading_counters", "lord_excludes_self", "subtypes_affected",
+                "lord_evasion_excludes_self", "lord_evasion_types", "etb_choose_color", "enrage_fight_up_to_one_opp_creature",
+            };
+            static const char* const kAlapDigKeys[] = {
+                "draw", "cast_draw", "etb_self_draw", "put_back_from_hand", "cast_reorder", "cast_scry", "stages_cards",
+                "own_creature_enters_draw", "modal_you_draw", "modal_target_player_draws", "opp_separates_piles",
+                "etb_grant_flashback_instant_sorcery", "etb_cast_instant_from_graveyard_free",
+                "cycle_draw_exile_shared_type_freecast", "activated_reveal_top_cost", "sac_tutor_top_cost",
+                "sac_tutor_top_types", "draw_on_cast_types",
+            };
+            static const char* const kAlapAttackKeys[] = {
+                "power_bonus", "tough_bonus", "lord_grants_evasion", "kicked_etb_target_land_island",
+                "land_aura_sets_island", "enter_as_copy_of_creature", "grants_haste", "grants_temp_haste",
+                "equip_grants_haste", "equip_grants_shroud", "is_equipment", "equip_cost_generic", "aura_power_bonus", "aura_tough_bonus",
+                "team_pump_cost", "firebreathing_cost", "grants_double_strike", "affects_all_creatures",
+                "mainphase_power_bonus", "saga_ch3_double_pt_target", "saga_ch3_grants_evasion",
+                "saga_ch2_counters_on_target",
+            };
+            static const char* const kAlapInteractKeys[] = {
+                "fade_exile_target_creature", "destroy_opp_enchantments_then_own_if_untapped_land",
+                "destroy_up_to_artifacts_enchantments", "pay_x_life_all_creatures_minus_x", "damage_all_creatures",
+                "cast_trigger_exile_target_permanents", "cast_trigger_destroy_target_permanents",
+                "cast_trigger_destroy_nonland_up_to_one", "modal_steal_max_mv", "modal_modes",
+                "incinerator_damage_trigger", "aura_grants_cant_block", "cant_block", "discard_target_player",
+                "opp_discard_random", "opp_discard_random_x", "reveal_hand_choose_discard", "each_other_player_discards",
+                "etb_tap_target_permanent", "tap_or_untap_target_permanent", "etb_destroy_own_noncreature_max",
+                "etb_modal_fight_opp_creature", "etb_fight_up_to_one_opp_creature", "etb_exile_nonland_until_leaves",
+            };
+            static const char* const kAlapManaKeys[] = {
+                "mana_rock", "produces_amount", "ritual_float_color", "ritual_floating_mana", "land_aura_extra_mana",
+                "land_aura_produces", "land_aura_host_subtype", "is_land_aura", "static_extra_land_drops",
+            };
+            static const char* const kAlapAnimateKeys[] = {
+                "static_animate_other_nonaura_enchantments_mv", "static_all_permanents_enchantments",
+            };
+            static const char* const kAlapWatchKeys[] = { "verse_damage", "spell_target_watch_pump_power" };
+            static const char* const kAlapProtectKeys[] = { "grants_other_enchantments_shroud" };
+            static const char* const kAlapActivateKeys[] = { "loyalty_abilities" };
+            // A creature's mana ability is a summoning-sick {T} (no early mana) unless it has haste.
+            static const char* const kAlapDorkKeys[] = { "produces", "mana_per_creature_subtype", "mana_per_creature_count_all" };
+            // Costs that are NOT a battlefield activation usable this turn (hand, graveyard and alternative casts).
+            static const char* const kAlapNonActivationCosts[] = {
+                "cycling_cost", "kicker_cost", "flashback_cost", "suspend_cost", "spectacle_cost", "evoke_cost",
+                "morph_cost", "unearth_cost", "channel_cost", "dash_cost", "madness_cost", "ninjutsu_cost",
+                "buyback_cost", "overload_cost", "echo_cost", "mdfc_back_cost", "foretell_cost", "escape_cost",
+            };
+            static const char* const kAlapInertKeywords[] = {
+                "Flying", "Trample", "Vigilance", "Double strike", "First strike", "Menace", "Reach", "Lifelink",
+                "Deathtouch", "Ward", "Shroud", "Hexproof", "Indestructible", "Defender", "Flash", "Prowess", "Landwalk",
+                "Swampwalk", "Islandwalk", "Forestwalk", "Mountainwalk", "Plainswalk", "Enchant", "Suspend", "Equip",
+                "Kicker", "Cycling", "Landfall", "Protection", "Fading", "Annihilator", "Changeling",
+            };
+            auto in = [](const auto& arr, const std::string& k)
+            { for (const char* a : arr) { if (k == a) { return true; } } return false; };
+            auto starts = [](const std::string& k, const char* pre)
+            { return k.compare(0, std::char_traits<char>::length(pre), pre) == 0; };
+            const bool creature = def.card.IsCreature();
+            const bool permanent = !def.card.IsInstant() && !def.card.IsSorcery();
+            bool self_haste = false;
+            std::uint16_t bits = 0;
+            const std::string tmpl = entry.value("template", std::string("custom"));
+            if (tmpl == "removal") { bits |= CD::kAlapInteract; }
+            else if (tmpl == "draw_spell" || tmpl == "draw_x" || tmpl == "draw_until_nonland") { bits |= CD::kAlapDig; }
+            else if (tmpl == "pump_spell" || tmpl == "lord_effect") { bits |= CD::kAlapAttack; }
+            else if (tmpl == "haste") { self_haste = true; }
+            else if (tmpl != "custom" && tmpl != "vanilla_creature" && tmpl != "mana_dork" && tmpl != "direct_damage"
+                     && tmpl != "basic_land" && tmpl != "counter_spell")
+            { bits |= CD::kAlapUnlisted; }
+            if (entry.contains("keywords") && entry["keywords"].is_array())
+            {
+                for (const json& kw : entry["keywords"])
+                {
+                    const std::string k = kw.is_string() ? kw.get<std::string>() : std::string{};
+                    if (k == "Haste") { self_haste = true; }
+                    else if (!in(kAlapInertKeywords, k)) { bits |= CD::kAlapUnlisted; }
+                }
+            }
+            if (entry.contains("parameters") && entry["parameters"].is_object())
+            {
+                for (auto it = entry["parameters"].begin(); it != entry["parameters"].end(); ++it)
+                {
+                    const std::string& k = it.key();
+                    if (IsBlockingOnlyParamKey(k)) { continue; }   // control-mode blocking only
+                    if (k == "etb_created_token_keywords")   // Hornet Queen's tokens: only a HASTE token attacks now
+                    {
+                        bool haste_token = false;
+                        if (it.value().is_array())
+                        { for (const json& v : it.value()) { haste_token = haste_token || (v.is_string() && v.get<std::string>() == "Haste"); } }
+                        if (haste_token) { bits |= CD::kAlapHaste; }
+                        continue;
+                    }
+                    if (in(kAlapDorkKeys, k)) { bits |= (creature ? 0 : CD::kAlapMana); continue; }
+                    if (in(kAlapInert, k)) { continue; }
+                    if (in(kAlapDigKeys, k) || starts(k, "draw_") || starts(k, "tutor_") || starts(k, "look_")
+                        || starts(k, "scry"))
+                    { bits |= CD::kAlapDig; if (k == "draw_on_cast_types" || k == "own_creature_enters_draw") { bits |= CD::kAlapWatch; } continue; }
+                    if (in(kAlapAttackKeys, k) || starts(k, "lord_") || starts(k, "etb_team_pump") || starts(k, "pump_per_"))
+                    { bits |= CD::kAlapAttack; continue; }
+                    if (in(kAlapInteractKeys, k) || starts(k, "bounce_") || starts(k, "destroy_") || starts(k, "etb_destroy_")
+                        || starts(k, "etb_exile_") || starts(k, "etb_bounce_"))
+                    { bits |= CD::kAlapInteract; continue; }
+                    if (in(kAlapManaKeys, k) || starts(k, "reduces_")) { bits |= CD::kAlapMana; continue; }
+                    if (in(kAlapAnimateKeys, k) || starts(k, "static_animate")) { bits |= CD::kAlapAnimate; continue; }
+                    if (in(kAlapWatchKeys, k)) { bits |= CD::kAlapWatch; continue; }
+                    if (in(kAlapProtectKeys, k)) { bits |= CD::kAlapProtect; continue; }
+                    if (in(kAlapActivateKeys, k)) { bits |= CD::kAlapActivate; continue; }
+                    bits |= CD::kAlapUnlisted;
+                }
+            }
+            if (self_haste && creature) { bits |= CD::kAlapHaste; }
+            // A NONCREATURE permanent with a costed battlefield activation can use it the turn it arrives (Call of the
+            // Wild, Sterling Grove); a creature's activations are either combat pumps (listed above) or a sick {T}.
+            if (permanent && !creature)
+            {
+                for (const auto& kc : def.param_mana_costs)
+                { if (!in(kAlapNonActivationCosts, kc.first)) { bits |= CD::kAlapActivate; break; } }
+            }
+            def.alap_m1 = bits;
+        }
         // THE INERT-FODDER DOMINANCE PRUNE's premises (CardDefinition::fodder_inert / _inert_outlet / _board_audited /
         // _deck_audited; the prune and its proof are at TurnSolver.cpp BuildSacFodderMenuCtx). WHITELISTS of raw keys,
         // audited 2026-11-19 card by card for the Goblins list (the only single-colour sac-for-mana outlet deck):

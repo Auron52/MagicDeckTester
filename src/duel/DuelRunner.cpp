@@ -20,6 +20,8 @@
 #include "DuelXOp.h"       // W3-R45 / R4: window_x_op (the active side's library ops in a split exchange)
 #include "DuelHold.h"       // W3-HOLD H4: the end-step playout of the window scorer (EndStepPlayout)
 #include "../ai/duel/DuelResponse.h"   // the generalised windows' menus (WP10a)
+#include "../ai/duel/AlapM1.h"   // the duel cast census (MTG_DUEL_ALAP_CENSUS)
+#include "../ai/EngineFlags.h"   // DuelSecondMainOn
 #include "../ai/duel/OpponentResponses.h"   // WP10d: the mana helpers of the tax counters
 #include "../core/SpellEffects.h"
 #include "../core/EnvFlags.h"
@@ -3431,6 +3433,7 @@ struct Side
     std::optional<GameEngine> engine;
     GameLogger log{ /*digest_only=*/true };
     GameState st;
+    duelprov::AlapCensus census;   // MTG_DUEL_ALAP_CENSUS (diagnostic only): this side's real casts by ALAP verdict
     // The split's export (DuelSplit.inc): every card number of this side's list as the setup numbered it (the hand,
     // library and sideboard right after SetupGame), so an export can name the cards in NO zone (ExportOf's `limbo`).
     std::vector<int> universe;
@@ -3530,6 +3533,43 @@ void InstallThreadSettings(const SideConfig& c, bool own_side = false)
     t_nc_known = c.nc && c.nc_known;             // keep what the other side knows (docs/design/duel-nc.md 7.5)
     duelhook::t_track_public = c.nc;             // ...and mark it as it happens (Card::m_public_known)
     decknumbering::Clear();
+}
+
+// DUEL SEARCHED MAIN 2 (MTG_DUEL_SECOND_MAIN, DEFAULT ON; EngineFlags.h DuelSecondMainOn; USER X-1 2026-12-26,
+// docs/design/duel-main2-alap.md). On the side's own thread (its arm installed), after the mulligan: the side's engine
+// searches and plays a post-combat main every turn, and its state says so (PrepareDuelState stamps scratch imports the
+// same way). The executor (AIEngine's play_this_phase) and the rollout (the second_main every TurnSolver entry is passed)
+// read the one engine member, so they stay in lockstep; every in-process forecast / probe engine is a copy of this one.
+// =0: the deck's goldfish answer (c.second_main), byte-identical to before. The mulligan keeps c.second_main (its
+// bottoming playouts are goldfish games), so the arms of an A/B keep the same hand.
+bool SidePlaysSecondMain(const SideConfig& c) { return c.second_main || DuelSecondMainOn(); }
+void ApplyDuelSecondMain(const SideConfig& c, AIEngine& ai, GameState& st)
+{
+    const bool on = SidePlaysSecondMain(c);
+    ai.SetSearchPostCombat(on);
+    st.uses_second_main = on;
+}
+// The duel cast census (MTG_DUEL_ALAP_CENSUS=1: one [alap-census] line per side per duel; =2: also one [alap-cast] line
+// per real cast). Diagnostic only: it reads the side's real casts through GameLogger's hook and never changes play.
+void InstallAlapCensus(duelprov::AlapCensus& cen, const GameState& st, const GameLogger& log, const char* side,
+                       const char* job)
+{
+    static const bool s_on = EnvInt("MTG_DUEL_ALAP_CENSUS", 0) > 0;
+    if (!s_on) { return; }
+    cen = duelprov::AlapCensus{};
+    cen.st = &st;
+    cen.log = &log;
+    cen.side = side;
+    cen.job = job != nullptr ? job : "-";
+    g_cast_census = &duelprov::AlapCensusCast;
+    g_cast_census_ctx = &cen;
+}
+void FinishAlapCensus(const duelprov::AlapCensus& cen)
+{
+    if (g_cast_census == nullptr || g_cast_census_ctx != &cen) { return; }
+    duelprov::AlapCensusReport(cen);
+    g_cast_census = nullptr;
+    g_cast_census_ctx = nullptr;
 }
 
 // A DUEL SIDE'S SEARCH SWITCHES: the thread-locals a side's own thread installs after its mulligan (RunDuel `begin` /
@@ -5755,6 +5795,7 @@ static void DpeLevers(Side& x, SideConfig& live, const SideConfig& from, const T
         heurarm::t_arm  = c.flags;
         t_nc_known = c.nc && c.nc_known;
         if (budget_changed) { x.ai->SetSearchSettings(c.depth, c.PlayBudgetMs()); }
+        ApplyDuelSecondMain(c, *x.ai, x.st);   // MTG_DUEL_SECOND_MAIN is a lever: the continuation's answer from here on
         if (c.race)
         {
             t_lookahead.unlimited = c.PlayBudgetMs() == 0;
@@ -5911,6 +5952,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
             // TURN BUDGET (SideConfig::turn_budget_ms): the in-duel search budget, set after the mulligan.
             if (c.turn_budget_ms >= 0) { x.ai->SetSearchSettings(c.depth, c.turn_budget_ms); }
             PrepareDuelState(x.st);
+            ApplyDuelSecondMain(c, *x.ai, x.st);   // the duel's searched main 2, from here on
+            InstallAlapCensus(x.census, x.st, x.log, c.name.c_str(), cfg.job);
             if (!c.start_perms.empty()) { AddStartPermanents(x.st, c.start_perms); }   // the Telepathy test fixture
             ArmCrossSide(x.st, ((&x == &A) ? *B.cfg : *A.cfg).deck->mainboard);   // E3: the other side's punishers
             x.start_life = x.st.players[0].life;
@@ -5976,6 +6019,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
     {
         x.thread.Run([&]
         {
+            FinishAlapCensus(x.census);
             x.units = gamework::Used();
             x.abandoned = x.abandoned || gamework::Abandoned();
             gamework::End();

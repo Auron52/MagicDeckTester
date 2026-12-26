@@ -127,6 +127,7 @@ void SplitBegin(Side& x, int force_play, const DuelConfig& cfg, const TrickList&
         x.engine->SetDuelRealSide(true);
         if (c.turn_budget_ms >= 0) { x.ai->SetSearchSettings(c.depth, c.turn_budget_ms); }
         PrepareDuelState(x.st);
+        ApplyDuelSecondMain(c, *x.ai, x.st);   // the duel's searched main 2 (as RunDuel)
         if (!c.start_perms.empty()) { AddStartPermanents(x.st, c.start_perms); }   // the Telepathy test fixture (as RunDuel)
         ArmCrossSide(x.st, other_mainboard);
         x.start_life = x.st.players[0].life;
@@ -1040,7 +1041,7 @@ void ScratchForecast(std::optional<Forecast>& fc, const json& exp, const SideCon
         else
         {
             tmp.ai.emplace(*model.profile, model.ModelDepth(), model.ModelBudgetMs());
-            tmp.ai->SetSearchPostCombat(model.second_main);
+            tmp.ai->SetSearchPostCombat(SidePlaysSecondMain(model));   // a model of Y's play: after the mulligan
             if (model.turn_budget_ms >= 0 && model.model_depth < 0 && model.model_budget_ms < 0)
             { tmp.ai->SetSearchSettings(model.depth, model.turn_budget_ms); }
         }
@@ -2190,7 +2191,7 @@ private:
             const SideConfig& m = *xmodel_;
             InstallThreadSettings(m);
             auto e = std::make_shared<AIEngine>(*m.profile, m.ModelDepth(), m.ModelBudgetMs());
-            e->SetSearchPostCombat(m.second_main);
+            e->SetSearchPostCombat(SidePlaysSecondMain(m));   // a model of X's play: after the mulligan
             if (m.turn_budget_ms >= 0 && m.model_depth < 0 && m.model_budget_ms < 0)
             { e->SetSearchSettings(m.depth, m.turn_budget_ms); }
             out = std::move(e);

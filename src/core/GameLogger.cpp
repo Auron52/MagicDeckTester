@@ -17,6 +17,8 @@ thread_local TopChooser*    g_play_top_chooser = nullptr;
 // resolution (the default, byte-identical). See SpellEffects.h ChooseTopDisposition.
 thread_local int            g_scripted_top_choice = -1;
 thread_local bool           g_real_resolution = true;   // cleared by RevealLogPause (diagnostic only)
+thread_local CastCensusFn   g_cast_census = nullptr;    // the duel cast census (diagnostic only)
+thread_local void*          g_cast_census_ctx = nullptr;
 thread_local bool           g_le_pitch_ranking = false; // set by LandsEdgePitchOrder (diagnostic only)
 thread_local int            g_scripted_etbdig_choice = -1;
 // Searched Saga chapter I free cast (Plan::saga_ch1_choice); -1 = the heuristic, -2 = decline.
@@ -457,6 +459,7 @@ void GameLogger::LogCastSpell(int card_num, const std::string& card_name,
     FoldStr("C"); FoldInt(card_num); FoldStr(mana_paid); FoldInt(chosen_x > 0 ? chosen_x : -1);
     for (const TargetDesc& t : targets) { FoldStr(t.kind); FoldStr(t.who); FoldStr(t.card_name); }
     if (CardSummaryOn() && card_num) { m_cast_nums.push_back(card_num); }
+    if (g_cast_census != nullptr && g_real_resolution) { g_cast_census(g_cast_census_ctx, *this, card_num, card_name.c_str()); }
     if (m_digest_only) { return; }
     Action a;
     a.type      = "CAST_SPELL";

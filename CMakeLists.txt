@@ -192,6 +192,7 @@ add_library(mtg-core STATIC
     src/ai/duel/DuelProviders.cpp
     src/ai/duel/LifeDanger.cpp
     src/ai/duel/ColourNeed.cpp
+    src/ai/duel/AlapM1.cpp
     src/ai/duel/EldraziFlickerDuel.cpp
     src/ai/duel/ElvesDuel.cpp
     src/ai/duel/EnchantedEveningDuel.cpp
@@ -483,6 +484,7 @@ add_executable(mtg-test
     test/unit/test_duel_wp20.cpp
     test/unit/test_duel_fetch.cpp
     test/unit/test_duel_life.cpp
+    test/unit/test_duel_main2_alap.cpp
     test/unit/test_duel_fetch_defer.cpp
     test/unit/test_duel_life_danger.cpp
     test/unit/test_duel_sweep_s4.cpp

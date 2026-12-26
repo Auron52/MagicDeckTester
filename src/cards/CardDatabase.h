@@ -7313,6 +7313,23 @@ struct CardDefinition
     // fold's list), so the bound prices everything this card can do to a payment walk. false for a
     // Register-built definition (no JSON to audit) -- such a card sends the subset to the real walk.
     bool walk_bound_audited = false;
+    // THE DUEL AS-LATE-AS-POSSIBLE MAIN-1 PRUNE's card-data premise (MTG_DUEL_ALAP_M1; the premise check is
+    // duelprov::AlapM1KeepReason, ai/duel/AlapM1.cpp; docs/design/duel-main2-alap.md). A bit set of what casting this
+    // card EARLY could gain, read MECHANICALLY at load off the template, every raw `parameters` key and every keyword
+    // against audited WHITELISTS (CardDatabase.cpp, beside the walk bound's). A key, template or keyword in no list
+    // sets kAlapUnlisted, which KEEPS the main-1 timing: a param invented tomorrow is never pruned by accident. A
+    // Register-built definition (no JSON) is unlisted for the same reason.
+    static constexpr std::uint16_t kAlapUnlisted = 1u << 0;   // unknown -> keep (fail-safe)
+    static constexpr std::uint16_t kAlapDig      = 1u << 1;   // draws / looks / tutors / scries: drawing early IS the benefit
+    static constexpr std::uint16_t kAlapAttack   = 1u << 2;   // pumps / lords / evasion / walk enablers: while one of ours can attack
+    static constexpr std::uint16_t kAlapInteract = 1u << 3;   // removal / bounce / tap / fight / steal / discard: while it can change this combat
+    static constexpr std::uint16_t kAlapMana     = 1u << 4;   // mana now (rock, ritual, land aura, extra drop, reducer): while another spell waits
+    static constexpr std::uint16_t kAlapHaste    = 1u << 5;   // the creature itself (or its tokens) can attack this turn
+    static constexpr std::uint16_t kAlapActivate = 1u << 6;   // a permanent whose own ability is usable this turn (loyalty, a costed activation)
+    static constexpr std::uint16_t kAlapAnimate  = 1u << 7;   // turns non-creature permanents into creatures (Opalescence, Enchanted Evening)
+    static constexpr std::uint16_t kAlapWatch    = 1u << 8;   // on OUR battlefield, makes every later cast this turn matter (cast-draw, cast-pump)
+    static constexpr std::uint16_t kAlapProtect  = 1u << 9;   // protects our permanents from a response during combat
+    std::uint16_t alap_m1 = kAlapUnlisted;
     // THE INERT-FODDER DOMINANCE PRUNE's card-data premises (MTG_SAC_FODDER_INERT_PRUNE; the prune and its proof
     // are at TurnSolver.cpp BuildSacFodderMenuCtx). Three audited WHITELISTS of raw keys (CardDatabase.cpp), so a
     // param invented tomorrow is NOT audited and an unaudited card where the prune looks disables it:
