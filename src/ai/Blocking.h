@@ -241,11 +241,22 @@ Gang BestGang(const GameState& s, const Permanent& attacker, const std::vector<i
 //      loses all of it, a trampler only the blocker's toughness; vs a reflector only when it stops more than the
 //      blocker reflects (USER 2026-11-27: "you would rather take 1 than 3");
 //   4. only when the damage still coming is lethal: chump blocks, each where it stops the most, until it is not
-//      (a menace attacker takes two of the remaining blockers).
+//      (a menace attacker takes two of the remaining blockers);
+//   5. SURVIVE FIRST (SurviveReassign): if the damage coming is STILL lethal, a blocker already given a free kill, a
+//      trade or a wall job (or one no open attacker could use before) moves to an unblocked attacker where it stops
+//      more, one move at a time, until the damage coming is not lethal. Kept only when it saves the defender.
 // Not priced yet (each is disclosed in design 5.6.1): the per-gauntlet-deck body value (a liability vs Hinata /
 // Stuffy / Creature Giving), the Q8 trouble value of an attacker, Screaming Nemesis's life-gain lockout, gangs of more
 // than kGangMaxBlockers, and instant-speed tricks. The clairvoyant scored choice sees all of them.
 Plan RulePlan(const GameState& s, const std::vector<int>& atk_idx);
+// RulePlan's step 5 (duel X-3b triage game 17, 2026-12-26): a defender facing lethal never keeps a free kill that leaves
+// it dead when the same blocker could stop the killing attacker instead. Without it the rule took a 2/2 lord's free kill
+// of a 1/1 and let a 5/6 prowess attacker through for exactly lethal, so Midrange Burn's search scored an all-in burn
+// line as a this-turn kill the real defender (chump the 5/6, survive at 4) never allows. Greedy: each pass takes the
+// single move (a defender blocker onto an UNBLOCKED attacker it may legally block; from a lure attacker or out of a
+// menace pair never) that lowers the damage coming the most, until it is below the defender's life; if no sequence of
+// moves gets there, `plan` is left exactly as it was. Public for the memoisation reference (test_ctrl_block.cpp).
+void SurviveReassign(const GameState& s, const std::vector<int>& atk_idx, Plan& plan);
 
 // Every DISTINCT legal declaration for this combat, for the driver's clairvoyant sweep (a `block:R:i` pin); the rule
 // (RulePlan) never enumerates. Two symmetries are folded, each a sound identity: INTERCHANGEABLE BLOCKERS (same name,
