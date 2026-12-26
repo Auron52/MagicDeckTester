@@ -5,6 +5,7 @@
 #include "../core/EnvFlags.h"
 #include "../core/SpellEffects.h"
 #include "Blocking.h"
+#include "EscStats.h"
 #include "Combat.h"
 #include "HeuristicArm.h"
 #include "ManaPayment.h"
@@ -192,10 +193,14 @@ void AhTraceDeclare(const GameState& s, const std::vector<int>& declared_numbers
     for (int k = 0; k < 8; ++k) { shp += (k ? "," : "") + std::to_string(a.shape[k]); }
     std::string prn;
     for (int k = 0; k < 4; ++k) { prn += (k ? "," : "") + std::to_string(a.pruned[k]); }
+    // The batch job (arms share seeds): a duel side's thread carries heurarm::t_job_name (DuelRunner
+    // InstallThreadSettings); a goldfish batch game carries escstats::t_job.
+    const char* job = heurarm::t_job_name != nullptr ? heurarm::t_job_name
+                    : (escstats::t_job != nullptr ? escstats::t_job : "-");
     std::fprintf(stderr,
-                 "[ah] seed=%llu T%d me=%d life=%d opp_life=%d held=[%s] atk=[%s] mine=[%s] opp=[%s]%s shape=[%s] "
-                 "pruned=[%s] root_units hold=%lld/%lld base=%lld/%lld\n",
-                 static_cast<unsigned long long>(s.game_seed), s.turn_number, me,
+                 "[ah] job=%s seed=%llu T%d me=%d life=%d opp_life=%d held=[%s] atk=[%s] mine=[%s] opp=[%s]%s "
+                 "shape=[%s] pruned=[%s] root_units hold=%lld/%lld base=%lld/%lld\n",
+                 job, static_cast<unsigned long long>(s.game_seed), s.turn_number, me,
                  s.players[static_cast<std::size_t>(me)].life, s.players[static_cast<std::size_t>(1 - me)].life,
                  held.c_str(), atk.c_str(), mine.c_str(), opp.c_str(), fan.c_str(), shp.c_str(), prn.c_str(),
                  a.units_hold, a.cands_hold, a.units_base, a.cands_base);
