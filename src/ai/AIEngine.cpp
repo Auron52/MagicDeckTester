@@ -1365,6 +1365,11 @@ void AIEngine::HandleMulligan(GameState& state, int max_turns)
 
 bool AIEngine::KeepHand(const std::vector<Card>& hand, int mulligan_count, bool on_the_play) const
 {
+    return KeepHandWith(m_profile, hand, mulligan_count, on_the_play);
+}
+
+bool AIEngine::KeepHandWith(const MulliganProfile& prof, const std::vector<Card>& hand, int mulligan_count, bool on_the_play)
+{
     int effective_size = static_cast<int>(hand.size()) - mulligan_count;
     if (effective_size <= 1) { return true; }   // hard floor: a 1-card hand is always kept
 
@@ -1372,15 +1377,15 @@ bool AIEngine::KeepHand(const std::vector<Card>& hand, int mulligan_count, bool 
     // composition, it is the EXACT optimal keep decision for the objective and overrides everything
     // below. A composition not in the table (or an unbucketed card) leaves present=false and falls
     // through to the keep_model / static path, so decks without an exhaustive table are unaffected.
-    if (m_profile.HasExhaustiveKeep())
+    if (prof.HasExhaustiveKeep())
     {
         std::vector<std::string> names;
         names.reserve(hand.size());
         for (const Card& c : hand) { names.push_back(c.m_name.str()); }
         bool present = false;
-        bool keep = m_profile.exhaustive_keep->Decide(names, mulligan_count, on_the_play, present);
+        bool keep = prof.exhaustive_keep->Decide(names, mulligan_count, on_the_play, present);
         if (present) { return keep; }
-        WarnUnbucketedOnce(m_profile.exhaustive_keep->FirstUnbucketed(names));
+        WarnUnbucketedOnce(prof.exhaustive_keep->FirstUnbucketed(names));
     }
 
     // Analyzer-generated keep model: when present it OWNS the keep/mulligan decision at EVERY level
@@ -1391,21 +1396,21 @@ bool AIEngine::KeepHand(const std::vector<Card>& hand, int mulligan_count, bool 
     // vector (which includes on-the-play and mulligan depth -- the axes the legacy path ignores). An
     // empty model falls through to the legacy path (with its stop_at floor), so every deck without a
     // generated model is byte-identical.
-    if (!m_profile.keep_model.empty())
+    if (!prof.keep_model.empty())
     {
-        switch (ApplyKeepConstraints(hand, m_profile.keep_constraints))
+        switch (ApplyKeepConstraints(hand, prof.keep_constraints))
         {
             case KeepGuard::ForceMulligan: return false;
             case KeepGuard::ForceKeep:     return true;
             case KeepGuard::Undecided:     break;
         }
         const std::vector<int> feats =
-            ComputeKeepFeatures(hand, mulligan_count, on_the_play, m_profile.keep_model);
-        return m_profile.keep_model.Keep(feats);
+            ComputeKeepFeatures(hand, mulligan_count, on_the_play, prof.keep_model);
+        return prof.keep_model.Keep(feats);
     }
 
     // Legacy static path retains the grid-tuned stop_at floor (keep-model decks bypass it above).
-    if (effective_size <= m_profile.stop_at) { return true; }
+    if (effective_size <= prof.stop_at) { return true; }
 
     int land_count = 0;
     for (const Card& c : hand)
@@ -1416,14 +1421,14 @@ bool AIEngine::KeepHand(const std::vector<Card>& hand, int mulligan_count, bool 
     }
     int non_land_count = static_cast<int>(hand.size()) - land_count;
 
-    if (land_count < m_profile.min_lands) { return false; }
-    if (land_count > m_profile.max_lands) { return false; }
+    if (land_count < prof.min_lands) { return false; }
+    if (land_count > prof.max_lands) { return false; }
     if (non_land_count == 0)              { return false; }
 
-    if (!m_profile.required_pieces.empty())
+    if (!prof.required_pieces.empty())
     {
         bool found = false;
-        for (const std::string& piece : m_profile.required_pieces)
+        for (const std::string& piece : prof.required_pieces)
         {
             for (const Card& c : hand)
             {
@@ -1433,9 +1438,9 @@ bool AIEngine::KeepHand(const std::vector<Card>& hand, int mulligan_count, bool 
         if (!found) { return false; }
     }
 
-    if (!m_profile.min_color_sources.empty())
+    if (!prof.min_color_sources.empty())
     {
-        for (const std::pair<const Color, int>& req : m_profile.min_color_sources)
+        for (const std::pair<const Color, int>& req : prof.min_color_sources)
         {
             int sources = 0;
             for (const Card& c : hand)
@@ -1455,7 +1460,7 @@ bool AIEngine::KeepHand(const std::vector<Card>& hand, int mulligan_count, bool 
         }
     }
 
-    if (m_profile.min_playable > 0)
+    if (prof.min_playable > 0)
     {
         // Build a pool from lands in hand (one mana of each color they produce).
         // Each non-land card is evaluated independently against the full pool —
@@ -1498,10 +1503,10 @@ bool AIEngine::KeepHand(const std::vector<Card>& hand, int mulligan_count, bool 
             if (deficit > wild_mana) { continue; }
             ++playable;
         }
-        if (playable < m_profile.min_playable) { return false; }
+        if (playable < prof.min_playable) { return false; }
     }
 
-    if (m_profile.curve_check != CurveCheck::None && mulligan_count < 2)
+    if (prof.curve_check != CurveCheck::None && mulligan_count < 2)
     {
         int count_mv1 = 0;  // spells with MV <= 1
         int count_mv2 = 0;  // spells with MV <= 2 (includes MV <= 1)
@@ -1515,7 +1520,7 @@ bool AIEngine::KeepHand(const std::vector<Card>& hand, int mulligan_count, bool 
             if (mv <= 2) { ++count_mv2; }
         }
 
-        switch (m_profile.curve_check)
+        switch (prof.curve_check)
         {
             case CurveCheck::TwoDrop:
                 if (land_count < 2 || count_mv2 == 0) { return false; }
@@ -1531,10 +1536,10 @@ bool AIEngine::KeepHand(const std::vector<Card>& hand, int mulligan_count, bool 
         }
     }
 
-    if (!m_profile.card_scores.empty())
+    if (!prof.card_scores.empty())
     {
-        double score = ComputeHandScore(hand, m_profile.card_scores);
-        if (score < m_profile.hand_score_threshold) { return false; }
+        double score = ComputeHandScore(hand, prof.card_scores);
+        if (score < prof.hand_score_threshold) { return false; }
     }
 
     return true;
@@ -12239,6 +12244,7 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     }
     if (!CanRevealAdditionalCost(state, state.active_player_index,
                                  hand_card_number, def->params.reveal_subtype_or_pay)) { return; }
+    MarkRevealedForCost(state, state.active_player_index, hand_card_number, def->params.reveal_subtype_or_pay);
 
     // Irencrag Feat "you can cast only one more spell this turn": mirror TurnSolver::apply_one's
     // execution-time budget in the REAL executor so a replayed line OR the post-Apex staged re-solve
