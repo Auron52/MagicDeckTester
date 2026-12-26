@@ -5322,6 +5322,7 @@ public:
     bool CurseTutorFoldProven(const GameState& s, const std::vector<std::string>& names) const override;
     // ...and the USER-ruled decline prune (2026-12-26; definition): never decline while a Curse can be added.
     bool CurseTutorPrunesDecline(const GameState& s, int controller, int player) const override;
+    bool CurseTutorExcludes(const GameState& s, int controller, int player, const std::string& name) const override;
 };
 
 class CycloneProvider : public DeckProvider
@@ -7748,9 +7749,21 @@ bool CursesWipeSignature(const CardParams& p);
 // DecisionProviders.cpp beside CursesProvider::OffersCastNow). MTG_CURSES_JOKULHAUPS_GATE / MTG_CURSES_WILDFIRE_GATE.
 bool CursesJokulhaupsGateOn();
 bool CursesWildfireGateOn();
+// THE CURSE CLOCK (USER 2026-12-26; DecisionProviders.cpp beside CursesWipeGateRefuses): the first opposing upkeep at
+// which the attached Curses (plus Misfortunes' future fetches) kill, 0 if not within max_k; the gate's N
+// (MTG_CURSES_WIPE_KILL_TURNS, default 4, 0 = the old on-board gate); and the USER's situational Misfortunes order.
+int CursesProjectedKillUpkeep(const GameState& s, int controller, int max_k);
+int CursesWipeKillTurns();
+std::vector<std::string> CursesSituationalTutorOrder(const std::vector<std::string>& legal,
+                                                     const std::vector<std::string>& on, int life, int head_creatures,
+                                                     bool thirst_castable, bool bolt_castable, bool wipe_coming);
 bool CursesBrainspoilCastPruneOn();   // MTG_CURSES_BRAINSPOIL_CAST_PRUNE (USER 2026-12-26; beside OffersCastNow)
 bool CursesWorkingOnOpponent(const GameState& s, int controller);
 bool CursesWildfireFullyWipesOpponent(const GameState& s, int controller, const CardDefinition& def);
+bool CursesWildfireKillsEveryOpposingCreature(const GameState& s, int controller, const CardDefinition& def);
+struct CursesTutorSituation { bool thirst_castable = false, bolt_castable = false, sweeper = false; int creatures = 0; };
+CursesTutorSituation CursesTutorSituationOf(const GameState& s, int controller, int player);
+bool CursesTutorCrNeedsSweeperOn();   // MTG_CURSES_TUTOR_CR_NEEDS_SWEEPER (USER 2026-12-26; beside CurseTutorExcludes)
 bool CursesWipeGateRefuses(const GameState& s, int controller, const CardDefinition& def);   // OffersCastNow: true = drop
 
 #endif // MTG_DECISION_PROVIDERS_H

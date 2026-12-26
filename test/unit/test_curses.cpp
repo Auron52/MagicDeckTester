@@ -670,11 +670,13 @@ TEST_CASE("Misfortunes: params; legal names exclude Curses already on THAT playe
     t.battlefield.push_back(Curse("Curse of Thirst", 21, 0));   // on US: does not count against the opponent
     names = CurseTutorLegalNames(t, 0, 1);
     CHECK(std::find(names.begin(), names.end(), "Curse of Thirst") != names.end());
-    // The provider's front order.
+    // The provider's front order (the USER's situational order, 2026-12-26): nothing sets up lethal, no Thirst in hand,
+    // so the largest marginal next-upkeep loss leads -- Thirst (2: it counts the attached Misfortunes) over Pierced
+    // Heart (1) -- then the tie order Thirst > Bloodletting > ... > Pierced Heart > the rest.
     const auto ord = CurseTutorOrdered(MisBoard(1), 0, 1);
     REQUIRE(ord.size() == 4);
-    CHECK(ord[0] == "Curse of Bloodletting");
-    CHECK(ord[1] == "Curse of Thirst");
+    CHECK(ord[0] == "Curse of Thirst");
+    CHECK(ord[1] == "Curse of Bloodletting");
     CHECK(ord[2] == "Curse of the Pierced Heart");
     CHECK(ord[3] == "Curse of Death's Hold");
     CHECK(Prov().CurseTutorFoldProven(s, ord));
@@ -698,7 +700,7 @@ TEST_CASE("Misfortunes: a pinned code puts that Curse on the opponent, the lowes
         CHECK(s.players[0].library.size() == board.players[0].library.size() - 1);
     }
     GameState t = board;   // Thirst: number 40 (the lowest of 40 / 41) is the one put
-    PerformUpkeepCurseTutor(t, SnapshotUpkeepCurseTutor(t), Pin1(1), 0);
+    PerformUpkeepCurseTutor(t, SnapshotUpkeepCurseTutor(t), Pin1(0), 0);
     CHECK(Has(t, 40)); CHECK_FALSE(Has(t, 41));
     GameState d = board;   // decline: no search, no shuffle
     PerformUpkeepCurseTutor(d, SnapshotUpkeepCurseTutor(d), Pin1(kUpkeepReanimateDecline), 0);
@@ -706,7 +708,7 @@ TEST_CASE("Misfortunes: a pinned code puts that Curse on the opponent, the lowes
     CHECK(d.search_count == board.search_count);
     GameState u = board;   // unpinned: the provider's front (the beyond-horizon playout)
     PerformUpkeepCurseTutor(u, SnapshotUpkeepCurseTutor(u), -1, 0);
-    CHECK(Has(u, 42));     // Bloodletting
+    CHECK(Has(u, 40));     // Thirst (the situational order's front)
     GameState off = board; off.deck_has_player_curses = false;   // deck-gated
     CHECK(SnapshotUpkeepCurseTutor(off).triggers.empty());
 }

@@ -973,7 +973,7 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
     if (jspec.contains("flags"))
     {
         if (!jspec["flags"].is_object())
-        { throw std::runtime_error("manifest job \"flags\": must be an object of ENV_NAME -> bool"); }
+        { throw std::runtime_error("manifest job \"flags\": must be an object of ENV_NAME -> bool (or integer)"); }
         for (auto it = jspec["flags"].begin(); it != jspec["flags"].end(); ++it)
         {
             const int slot = heurarm::SlotOf(it.key().c_str());
@@ -982,8 +982,19 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
                 throw std::runtime_error("manifest job \"flags\": \"" + it.key() +
                                          "\" is not a per-job overridable lever (see ai/HeuristicArm.h)");
             }
-            j.flags[static_cast<std::size_t>(slot)] =
-                static_cast<std::int8_t>(it.value().get<bool>() ? 1 : 0);
+            // A bool stores 1 / 0; an INTEGER (an integer lever read through heurarm::Int) stores its value, 0..127.
+            if (it.value().is_number_integer())
+            {
+                const long long v = it.value().get<long long>();
+                if (v < 0 || v > 127)
+                { throw std::runtime_error("manifest job \"flags\": \"" + it.key() + "\" integer out of range 0..127"); }
+                j.flags[static_cast<std::size_t>(slot)] = static_cast<std::int8_t>(v);
+            }
+            else
+            {
+                j.flags[static_cast<std::size_t>(slot)] =
+                    static_cast<std::int8_t>(it.value().get<bool>() ? 1 : 0);
+            }
         }
     }
     // "deck_numbering": path to {"Card Name": [n1, n2, ...]}. Throws on a bad path/parse -- a

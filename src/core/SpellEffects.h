@@ -47563,11 +47563,22 @@ inline std::vector<std::string> CurseTutorMenu(const GameState& s, int controlle
     std::vector<std::string> menu;
     if (fold && declined) { return menu; }
     const std::vector<std::string> legal = CurseTutorLegalNames(s, controller, player);
-    for (int k = fold ? last_pos + 1 : 0; k < static_cast<int>(order.size()); ++k)
+    // The provider's RESTRICTION (DecisionProvider::CurseTutorExcludes; never in human play) -- applied unless it would
+    // empty the menu: the last legal option is never pruned.
+    const DecisionProvider& prov = ResolveProvider(s);
+    const bool may_exclude = !HumanPlayActive();
+    for (int pass = 0; pass < 2 && menu.empty(); ++pass)
     {
-        if (std::find(legal.begin(), legal.end(), order[static_cast<std::size_t>(k)]) != legal.end())
-        { menu.push_back(order[static_cast<std::size_t>(k)]); }
-        if (static_cast<int>(menu.size()) == kUpkeepReanimateMaxRanks) { break; }
+        const bool exclude = may_exclude && pass == 0;
+        for (int k = fold ? last_pos + 1 : 0; k < static_cast<int>(order.size()); ++k)
+        {
+            const std::string& nm = order[static_cast<std::size_t>(k)];
+            if (std::find(legal.begin(), legal.end(), nm) == legal.end()) { continue; }
+            if (exclude && prov.CurseTutorExcludes(s, controller, player, nm)) { continue; }
+            menu.push_back(nm);
+            if (static_cast<int>(menu.size()) == kUpkeepReanimateMaxRanks) { break; }
+        }
+        if (!may_exclude) { break; }
     }
     return menu;
 }

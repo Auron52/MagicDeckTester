@@ -84,6 +84,30 @@ the Curses (enchanting a PLAYER) survive.
   as the Deluge is only used to work toward a lock and the bolt usually goes face." -- **APPROVED**: the full 15-item
   order in "Cast order" below stands as is.
 
+2026-12-26, the third round (the wipe gate's clock, Misfortunes' fetch order) -- status after each:
+- On the gate threshold and the gate itself: "1. Any of those three are okay if testing them looks good, but I would
+  lean more toward 5 or 4. That said, the bigger question is actually turns remaining to the kill. It should be
+  something like 4 or 5 at most, possibly 4." -- **IMPLEMENTED** as the Curse clock (below), N =
+  `MTG_CURSES_WIPE_KILL_TURNS`, default 4; the N = 4 / N = 5 / old-gate measurement is NOT yet run.
+- On Misfortunes' fetch order: "2. I actually prefer Thirst if we are playing a thirst this turn from hand. They add up
+  super quickly and can be followed up by bloodletting next turn for lethal. Cruel Reality is a good option if not and
+  they don't have a bunch of critters to sacrifice. Bloodletting is usually only a better play when it sets up lethal
+  with lightning bolt or if there is already damage represented. Your order is reasonable, but you need to take the
+  situations I mentioned into account." and the refinement the same day: "2. That works, but I would probably
+  prioritize Cruel Reality higher if they have no creatures and we have no Curse of Thirst followup, because they lose 5
+  a turn. We can check if what is represented by adding the other curse is more than 5." and then: "No it doesn't need
+  to beat 5 if the opponent has creatures to soak up the damage and we aren't going to wipe." -- **IMPLEMENTED** as the
+  situational order (below). Then, clarifying that: "I meant that we might need to branch when the opponent has
+  creatures and it isn't clear whether we will be clearing things for cruel reality. I suppose we could branch only when
+  we have a sweeper. Maybe we could even discard the Cruel Reality line when we don't play a sweeper." --
+  **IMPLEMENTED** for the Misfortunes TUTOR only (below): with a creature on the head, Cruel Reality is a searched
+  branch only while we hold a castable sweeper (Jokulhaups, Toxic Deluge, or a Wildfire whose 4 damage kills every
+  opposing creature), otherwise pruned (`MTG_CURSES_TUTOR_CR_NEEDS_SWEEPER`, default ON per the USER's suggestion; its
+  =0 arm is owed in the measurement).
+- On whether casting Cruel Reality from hand should follow the same rule: "We'll leave the cast from hand option for now.
+  Curses from hand are not useless for either Curse of Thirst damage or clearing the board to simplify a lock." --
+  **ANSWERED**: casting Cruel Reality from hand is NOT pruned; the sweeper rule is the Misfortunes tutor's only.
+
 ## Future screening candidates (not in the first version)
 
 * **Grim Tutor in Diabolic Tutor's slot** (USER 2026-12-26: "Realistically Grim Tutor would probably be better in that
@@ -140,6 +164,55 @@ also full: Bloodletting > Thirst > Cruel Reality > Curse of Fool's Wisdom > Misf
 is attached). AGENT ORDER: Bloodletting doubles every later hit; beside it Thirst already deals 6+ a turn; Cruel Reality
 is 5 life (or a spawn) a turn; Fool's Wisdom 2 a turn.
 
+
+## The Curse clock and the situational Misfortunes order (USER 2026-12-26, third round)
+
+**The clock (replaces "a qualifying Curse is on board" for BOTH Jokulhaups and Wildfire; LOSSY, USER-owned).**
+`CursesWipeGateRefuses` opens the gate iff `CursesProjectedKillUpkeep(s, controller, N) > 0`: the Curses we control
+already attached to the opposing heads kill within N opposing upkeeps after the wipe. N =
+`MTG_CURSES_WIPE_KILL_TURNS` (an INTEGER heurarm slot; a manifest `flags` entry may now carry an integer 0..127),
+default 4 (the USER's lean); **N = 0 restores the old on-board gate** (a temporary A/B selector until the USER
+decides). Projection, per opposing upkeep k = 1, 2, ... from the shared current life, each head summed:
+* Curse of Thirst deals the number of Curses attached to that head; Pierced Heart 1; both DAMAGE, times the
+  Bloodletting multipliers;
+* Cruel Reality 5 LIFE LOSS (no creatures after the wipe: Jokulhaups destroys them, Wildfire's gate still requires a
+  full wipe); Fool's Wisdom 2 LIFE LOSS for the head's one draw; life loss is never doubled;
+* Curse of Misfortunes adds one Curse at each of OUR upkeeps (so from k = 2): a legal name still in our library, by the
+  situational order below with nothing castable (no mana after the wipe) and no creatures;
+* Bolt after the wipe is ignored; scheduled spawns are not projected.
+The Wildfire full-wipe condition, both per-card switches, and the human / `MTG_UNPRUNED` / `MTG_CURSES_PRUNE=0`
+exemptions are unchanged. Unit tests (test_curses_landwipe.cpp, "Curse clock"): Thirst + Bloodletting + Fool's Wisdom
+from 20 = upkeep 3; Thirst + Fool's Wisdom = 5; Cruel Reality alone = 4; Thirst alone = no kill within 8; a
+Misfortunes fetch case; 2HG; the gate at N = 4 and N = 5. The W5 tests below now pin N = 0 (the old gate).
+
+**The situational Misfortunes order** (`CursesSituationalTutorOrder`; `CursesProvider::CurseTutorOrder`;
+`MTG_CURSES_TUTOR_SITUATIONAL`, default on, =0 the old fixed order). ORDER only: the search still branches over every
+legal name; this is the first branch and the beyond-horizon pick. The same order drives the clock's projection. It is
+computed once per head at the upkeep's first trigger (the same-upkeep order fold stays sound for any order), at
+resolution, so the boundary fan's probe and the pinned resolution read the same state.
+1. Curse of Bloodletting when it sets up lethal by the next opposing upkeep: a Lightning Bolt castable this turn
+   (doubled: 6) plus that upkeep's loss with Bloodletting attached reaches the opponent's life, or (a Thirst attached)
+   that upkeep's doubled damage plus other loss does on its own;
+2. Curse of Thirst when we hold a Curse of Thirst castable this turn and none is attached (the "Thirst followup");
+3. otherwise the Curse with the largest MARGINAL next-upkeep loss, Loss(attached + X) - Loss(attached): any added Curse
+   raises each attached Thirst's count; Bloodletting doubles damage, not life loss; Cruel Reality counts 5 when the
+   head has NO creatures OR we hold a castable sweeper (Jokulhaups, Toxic Deluge, a creature-clearing Wildfire), and 0
+   otherwise (a creature is there to sacrifice);
+4. ties and every remaining name in the order Cruel Reality > Thirst > Bloodletting > Fool's Wisdom (then Misfortunes,
+   Pierced Heart, the rest).
+"Castable this turn" = in our hand and its cost payable from the mana available when the trigger resolves (our upkeep).
+
+**The Cruel Reality restriction on the tutor** (`MTG_CURSES_TUTOR_CR_NEEDS_SWEEPER`, heurarm slot, LOSSY provider
+restriction, DEFAULT ON; `DecisionProvider::CurseTutorExcludes`, read by `CurseTutorMenu`, so the boundary fan and the
+unpinned pick agree). Onto a head with at least one creature and no castable sweeper, Cruel Reality is taken off the
+Misfortunes menu; never the menu's last name; the decline stays pruned (Q11) while a Curse is addable. With a sweeper
+it stays a branch (valued 5 for order); a head with no creatures is unchanged. Off in human play, under `MTG_UNPRUNED`
+and `MTG_CURSES_PRUNE=0`. Casting Cruel Reality from hand is NOT restricted.
+Checked: nothing attached, no creatures, no Thirst in hand -> Cruel Reality (5 vs Thirst 1, Fool's Wisdom 2); Thirst + 2
+others attached, no creatures -> Cruel Reality (marginal 6) over Bloodletting (marginal 5); with one creature ->
+Bloodletting; one creature and a castable Jokulhaups in hand -> Cruel Reality offered and first; one creature and no
+sweeper -> Cruel Reality not offered. The second-round reading of "a bunch of critters" as two or more is superseded by the refinement: Cruel
+Reality now scores only when the head has NO creatures.
 
 ## The Curses-working gate on the land wipes (W5; int-a4, 2026-12-25)
 
@@ -334,8 +407,6 @@ creature.
 
 ## Open questions for the USER (2026-12-26)
 
-* Curse of Misfortunes' fetch order (Bloodletting > Thirst > Cruel Reality > Fool's Wisdom) is the agent's pick; say if
-  you want it elsewhere.
-* Gate refinement (from your Q3 answer): should Curse of Thirst or Curse of Fool's Wisdom ON ITS OWN open the Jokulhaups
-  / Wildfire gate only when the opponent is low (and if so, what life counts as low)? Today either one opens it at any
-  life. Not implemented.
+* None open. The second round's two (Misfortunes order; Thirst / Fool's Wisdom alone only when the opponent is low) are
+  answered by the third round (the clock subsumes the second). The clock's N (4, 5, or the old gate) becomes a USER
+  decision once the paired measurement is in; it is not run yet.

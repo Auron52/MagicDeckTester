@@ -743,6 +743,8 @@ bool LwOffered(const GameState& s, const char* card) { return LwProv().OffersCas
 
 TEST_CASE("Curses provider (W5): Jokulhaups only while a damage Curse or a Misfortunes enchants an opposing head")
 {
+    // The OLD on-board gate (MTG_CURSES_WIPE_KILL_TURNS=0, the temporary A/B selector); the clock is tested below.
+    heurarm::t_arm[static_cast<std::size_t>(heurarm::CURSES_WIPE_KILL_TURNS)] = 0;
     const GameState base = LwGateBase();
     CHECK(CursesJokulhaupsGateOn());   // DEFAULT ON
     CHECK(CursesWildfireGateOn());
@@ -785,6 +787,7 @@ TEST_CASE("Curses provider (W5): Jokulhaups only while a damage Curse or a Misfo
 
 TEST_CASE("Curses provider (W5): Wildfire only under the Curse condition AND a full wipe (live toughness, per head)")
 {
+    heurarm::t_arm[static_cast<std::size_t>(heurarm::CURSES_WIPE_KILL_TURNS)] = 0;   // the OLD on-board gate
     GameState s = LwGateBase();   // two opposing Mountains + a 2/2
     CHECK_FALSE(LwOffered(s, "Wildfire"));   // no Curse
     LwCurse(s, "Curse of Thirst", 300, 1);
@@ -830,6 +833,7 @@ TEST_CASE("Curses provider (W5): Wildfire only under the Curse condition AND a f
     // MTG_CURSES_WILDFIRE_GATE=0: offered everywhere W1 allows (no Curse, a fifth land); Jokulhaups keeps its gate.
     {
         LwArm off(heurarm::CURSES_WILDFIRE_GATE, 0);
+        heurarm::t_arm[static_cast<std::size_t>(heurarm::CURSES_WIPE_KILL_TURNS)] = 0;
         GameState n = LwGateBase();
         LwPut(n, "Mountain", opponentdeck::kNumberBase + 2, 1);
         LwPut(n, "Mountain", opponentdeck::kNumberBase + 3, 1);
@@ -849,6 +853,7 @@ TEST_CASE("Curses provider (W5): Wildfire only under the Curse condition AND a f
 
 TEST_CASE("Curses provider (W5): the gate holds at the CollectActions choke point (search, rollouts, d0 re-solves)")
 {
+    LwArm old_gate(heurarm::CURSES_WIPE_KILL_TURNS, 0);   // the OLD on-board gate; the clock at the choke point below
     GameState s = LwGateBase();
     s.m_provider = &LwProv();
     s.players[0].hand.push_back(LwCard("Jokulhaups", 400));
@@ -861,6 +866,145 @@ TEST_CASE("Curses provider (W5): the gate holds at the CollectActions choke poin
     CHECK_FALSE(offers(s));
     LwCurse(s, "Curse of Misfortunes", 300, 1);
     CHECK(offers(s));
+    // The clock (default N = 4): a lone Misfortunes with no Curse left to fetch kills nothing -> refused; a Thirst
+    // beside it with the opponent on 2 kills at the next upkeep -> offered.
+    heurarm::Clear();
+    CHECK(CursesWipeKillTurns() == 4);
+    CHECK_FALSE(offers(s));
+    LwCurse(s, "Curse of Thirst", 301, 1);
+    s.players[1].life = 2;
+    CHECK(offers(s));
+}
+
+// ================================ THE CURSE CLOCK (USER 2026-12-26) ================================
+// "the bigger question is actually turns remaining to the kill. It should be something like 4 or 5 at most, possibly 4."
+TEST_CASE("Curse clock: the USER's worked projections (Thirst+Bloodletting+FW = 3, Thirst+FW = 5, Cruel Reality = 4)")
+{
+    struct Case { std::vector<const char*> curses; int kill; };
+    for (const Case& c : { Case{ { "Curse of Thirst", "Curse of Bloodletting", "Curse of Fool's Wisdom" }, 3 },
+                           Case{ { "Curse of Thirst", "Curse of Fool's Wisdom" }, 5 },
+                           Case{ { "Cruel Reality" }, 4 },
+                           Case{ { "Curse of Thirst" }, 0 } })
+    {
+        GameState s = LwGateBase();
+        int n = 300;
+        for (const char* nm : c.curses) { LwCurse(s, nm, n++, 1); }
+        INFO("curses = " << c.curses.size() << " first " << c.curses.front());
+        CHECK(CursesProjectedKillUpkeep(s, 0, 8) == c.kill);
+        // The gate at N = 4 (default) and N = 5 (the per-job integer arm).
+        CHECK(CursesWipeGateRefuses(s, 0, LwDef("Jokulhaups")) == !(c.kill > 0 && c.kill <= 4));
+        {
+            LwArm five(heurarm::CURSES_WIPE_KILL_TURNS, 5);
+            CHECK(CursesWipeKillTurns() == 5);
+            CHECK(CursesWipeGateRefuses(s, 0, LwDef("Jokulhaups")) == !(c.kill > 0 && c.kill <= 5));
+        }
+    }
+}
+
+TEST_CASE("Curse clock: Misfortunes fetches at OUR upkeeps (from upkeep 2), by the situational order; 2HG heads sum")
+{
+    // Misfortunes + Thirst on the opponent (Thirst deals 2), Cruel Reality and Fool's Wisdom in our library. Upkeep 1:
+    // 2 (life 20 -> 18). Our upkeep fetches Cruel Reality (marginal 3 + 5 = 6 beats FW 1 + 2 = 3): upkeep 2 deals
+    // 3 + 5 = 8 (-> 10). Next fetch FW: 4 + 5 + 2 = 11 (-> -1). Kill at upkeep 3.
+    GameState s = LwGateBase();
+    LwCurse(s, "Curse of Misfortunes", 300, 1);
+    LwCurse(s, "Curse of Thirst", 301, 1);
+    s.players[0].library.push_back(LwCard("Curse of Fool's Wisdom", 500));
+    s.players[0].library.push_back(LwCard("Cruel Reality", 501));
+    CHECK(CursesProjectedKillUpkeep(s, 0, 8) == 3);
+    // A Curse attached to US is not projected; nothing attached -> 0.
+    GameState me = LwGateBase();
+    LwCurse(me, "Curse of Thirst", 300, 0);
+    CHECK(CursesProjectedKillUpkeep(me, 0, 8) == 0);
+    // 2HG: Cruel Reality on each head is 10 a round against the shared 30: kill at upkeep 3.
+    GameState h = LwGateBase();
+    h.opponent2_slot = 0;
+    REQUIRE(opponentdeck::HasSecondHead(h));
+    h.players[1].life = 30;
+    LwCurse(h, "Cruel Reality", 300, 1);
+    LwCurse(h, "Cruel Reality", 301, 2);
+    CHECK(CursesProjectedKillUpkeep(h, 0, 8) == 3);
+}
+
+TEST_CASE("Curse clock: the USER's situational Misfortunes order (refined 2026-12-26)")
+{
+    const std::vector<std::string> all = { "Curse of Bloodletting", "Curse of Thirst", "Cruel Reality",
+                                           "Curse of Fool's Wisdom" };
+    auto first = [&](const std::vector<std::string>& legal, const std::vector<std::string>& on, int life, int cr,
+                     bool thirst, bool bolt, bool wipe = false)
+    { return CursesSituationalTutorOrder(legal, on, life, cr, thirst, bolt, wipe).front(); };
+    // Nothing attached, no creatures, no Thirst in hand -> Cruel Reality (5 beats Thirst 1, Fool's Wisdom 2).
+    CHECK(first(all, {}, 20, 0, false, false) == "Cruel Reality");
+    // ...the Thirst followup (a castable Thirst in hand, none attached) -> Thirst.
+    CHECK(first(all, {}, 20, 0, true, false) == "Curse of Thirst");
+    // With a creature Cruel Reality counts 0 -> Fool's Wisdom (2) beats Thirst (1).
+    CHECK(first(all, {}, 20, 1, false, false) == "Curse of Fool's Wisdom");
+    // Thirst + 2 others attached, no creatures (Thirst deals 3): Cruel Reality 4 + 5 = marginal 6 beats Bloodletting
+    // 4 doubled = 8, marginal 5.
+    const std::vector<std::string> on3 = { "Curse of Thirst", "Curse of Misfortunes", "Curse of Death's Hold" };
+    const std::vector<std::string> rest = { "Curse of Bloodletting", "Cruel Reality", "Curse of Fool's Wisdom" };
+    CHECK(first(rest, on3, 20, 0, false, false) == "Cruel Reality");
+    // ...but with a creature to sacrifice, Bloodletting (5) beats Fool's Wisdom (1 + 2 = 3).
+    CHECK(first(rest, on3, 20, 1, false, false) == "Curse of Bloodletting");
+    // Bloodletting sets up lethal: Thirst attached on 3 curses, opponent on 8 -> doubled 4 x 2 = 8 >= 8.
+    CHECK(first(rest, on3, 8, 0, false, false) == "Curse of Bloodletting");
+    // ...or with a castable Bolt: nothing attached, Bolt doubled 6 + Bloodletting's upkeep 0 >= 6.
+    CHECK(first(all, {}, 6, 0, true, true) == "Curse of Bloodletting");
+    CHECK(first(all, {}, 7, 0, true, true) == "Curse of Thirst");
+    // A castable sweeper (USER 2026-12-26): one creature but the sweeper clears it -> Cruel Reality counts 5 again.
+    CHECK(first(all, {}, 20, 1, false, false, true) == "Cruel Reality");
+    CHECK(first(rest, on3, 20, 1, false, false, true) == "Cruel Reality");
+    // The order is a permutation of `legal`, the tail in the tie order.
+    const std::vector<std::string> o = CursesSituationalTutorOrder(all, {}, 20, 0, false, false, false);
+    CHECK(o == std::vector<std::string>{ "Cruel Reality", "Curse of Thirst", "Curse of Bloodletting",
+                                         "Curse of Fool's Wisdom" });
+    // Through the provider (CurseTutorOrdered): Misfortunes on an opponent with ONE creature (the 2/2), our six untapped
+    // Mountains. Without a wipe in hand Cruel Reality adds 0 and Thirst (2) ties Fool's Wisdom (2) -> Thirst; holding a
+    // castable Jokulhaups we are going to wipe, so Cruel Reality counts 5.
+    GameState g = LwGateBase();
+    g.m_provider = &LwProv();
+    LwCurse(g, "Curse of Misfortunes", 300, 1);
+    for (const char* nm : { "Curse of Fool's Wisdom", "Cruel Reality", "Curse of Thirst" })
+    { g.players[0].library.push_back(LwCard(nm, 500 + static_cast<int>(g.players[0].library.size()))); }
+    CHECK(CurseTutorOrdered(g, 0, 1).front() == "Curse of Thirst");
+    auto menu = [](const GameState& st) {
+        return CurseTutorMenu(st, 0, 1, CurseTutorOrdered(st, 0, 1), -1, false, true);
+    };
+    auto has = [](const std::vector<std::string>& v, const char* n) { return std::find(v.begin(), v.end(), n) != v.end(); };
+    // MTG_CURSES_TUTOR_CR_NEEDS_SWEEPER (USER 2026-12-26, default ON): one creature and no sweeper -> Cruel Reality is
+    // NOT offered; the other names are.
+    CHECK(CursesTutorCrNeedsSweeperOn());
+    CHECK_FALSE(has(menu(g), "Cruel Reality"));
+    CHECK(menu(g).size() == 2);
+    // Holding a castable Jokulhaups (a sweeper): Cruel Reality is offered AND first (valued 5).
+    GameState w = g;
+    w.players[0].hand.push_back(LwCard("Jokulhaups", 400));
+    CHECK(CurseTutorOrdered(w, 0, 1).front() == "Cruel Reality");
+    CHECK(menu(w).front() == "Cruel Reality");
+    // Toxic Deluge is a sweeper too.
+    GameState td = g;
+    td.players[0].hand.push_back(LwCard("Toxic Deluge", 401));
+    CHECK(has(menu(td), "Cruel Reality"));
+    // An uncastable Jokulhaups (two Mountains tapped -> four untapped) is no sweeper.
+    GameState un = w;
+    int tapped = 0;
+    for (Permanent& p : un.battlefield) { if (p.controller_index == 0 && p.card.IsLand() && tapped < 2) { p.tapped = true; ++tapped; } }
+    CHECK_FALSE(has(menu(un), "Cruel Reality"));
+    // No creatures: unchanged (Cruel Reality offered and, at 5, first).
+    GameState nc = g;
+    nc.battlefield.erase(std::remove_if(nc.battlefield.begin(), nc.battlefield.end(), [](const Permanent& p)
+                         { return p.controller_index == 1 && p.card.IsCreature(); }), nc.battlefield.end());
+    CHECK(menu(nc).front() == "Cruel Reality");
+    // Never the last name: Cruel Reality the only legal name stays offered.
+    GameState last = g;
+    last.players[0].library.clear();
+    last.players[0].library.push_back(LwCard("Cruel Reality", 600));
+    CHECK(menu(last) == std::vector<std::string>{ "Cruel Reality" });
+    // MTG_CURSES_TUTOR_CR_NEEDS_SWEEPER=0 (the per-job arm): offered again.
+    {
+        LwArm off(heurarm::CURSES_TUTOR_CR_NEEDS_SWEEPER, 0);
+        CHECK(has(menu(g), "Cruel Reality"));
+    }
 }
 
 // The fixture the USER's ruling asks for: lands + Birds, Jokulhaups then Lightning Bolt in ONE plan, applied through

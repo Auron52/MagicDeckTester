@@ -90338,6 +90338,12 @@ bool CursesWildfireFullyWipesOpponent(const GameState& s, int controller, const 
     for (const Permanent& q : s.battlefield)
     { if (q.controller_index != controller && q.card.IsLand()) { ++opp_lands; } }
     if (static_cast<int>(OpponentHeadsLandSacrificeVictims(s, need).size()) != opp_lands) { return false; }
+    return CursesWildfireKillsEveryOpposingCreature(s, controller, def);
+}
+// The creature half of the full-wipe test: every opposing nonland creature dies to the spell's damage by the engine's live
+// values (marked damage + damage >= LethalToughness; not indestructible; not protected).
+bool CursesWildfireKillsEveryOpposingCreature(const GameState& s, int controller, const CardDefinition& def)
+{
     const int dmg = def.params.damage_all_creatures;
     for (const Permanent& q : s.battlefield)
     {
@@ -90348,6 +90354,204 @@ bool CursesWildfireFullyWipesOpponent(const GameState& s, int controller, const 
     }
     return true;
 }
+// ---- THE CURSE CLOCK (USER 2026-12-26) -------------------------------------------------------------------------------
+// The USER's words, verbatim: "1. Any of those three are okay if testing them looks good, but I would lean more toward 5
+// or 4. That said, the bigger question is actually turns remaining to the kill. It should be something like 4 or 5 at
+// most, possibly 4." and "2. I actually prefer Thirst if we are playing a thirst this turn from hand. They add up super
+// quickly and can be followed up by bloodletting next turn for lethal. Cruel Reality is a good option if not and they
+// don't have a bunch of critters to sacrifice. Bloodletting is usually only a better play when it sets up lethal with
+// lightning bolt or if there is already damage represented. Your order is reasonable, but you need to take the
+// situations I mentioned into account."
+//
+// A Curse's role, read from its PARAMS (so a renamed / reprinted Curse classifies itself).
+enum class CurseRole { Thirst, Pierced, Cruel, Wisdom, Misfortunes, Bloodletting, Other };
+static CurseRole CurseRoleOf(const CardDefinition* d)
+{
+    if (d == nullptr) { return CurseRole::Other; }
+    const CardParams& q = d->params;
+    if (q.enchanted_upkeep_damage_per_curse)              { return CurseRole::Thirst; }
+    if (q.enchanted_upkeep_damage > 0)                    { return CurseRole::Pierced; }
+    if (q.enchanted_upkeep_sac_creature_or_lose_life > 0) { return CurseRole::Cruel; }
+    if (q.enchanted_draw_life_drain > 0)                  { return CurseRole::Wisdom; }
+    if (q.upkeep_curse_tutor)                             { return CurseRole::Misfortunes; }
+    if (q.enchanted_player_damage_multiplier > 1)         { return CurseRole::Bloodletting; }
+    return CurseRole::Other;
+}
+static CurseRole CurseRoleOfName(const std::string& n) { return CurseRoleOf(CardDatabase::Instance().Lookup(n)); }
+
+// One head's NEXT opposing-upkeep (+ draw step) life change from the Curses named in `on`: Thirst deals the count of
+// Curses attached, each Pierced Heart 1 -- both DAMAGE, times the product of the Bloodletting multipliers; Cruel Reality
+// takes a creature while `creatures` > 0 (decremented, one per Cruel Reality) and otherwise 5 LIFE LOSS; Fool's Wisdom 2
+// LIFE LOSS for the one card the head draws. Life loss is never doubled.
+static int CursesHeadUpkeepLoss(const std::vector<std::string>& on, int& creatures)
+{
+    int mult = 1, thirst = 0, pierced = 0, loss = 0;
+    for (const std::string& n : on)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(n);
+        switch (CurseRoleOf(d))
+        {
+        case CurseRole::Thirst:       ++thirst; break;
+        case CurseRole::Pierced:      pierced += d->params.enchanted_upkeep_damage; break;
+        case CurseRole::Bloodletting: mult *= d->params.enchanted_player_damage_multiplier; break;
+        case CurseRole::Wisdom:       loss += d->params.enchanted_draw_life_drain; break;
+        case CurseRole::Cruel:
+            if (creatures > 0) { --creatures; } else { loss += d->params.enchanted_upkeep_sac_creature_or_lose_life; }
+            break;
+        default: break;
+        }
+    }
+    const int n_curses = static_cast<int>(on.size());
+    return (thirst * n_curses + pierced) * mult + loss;
+}
+
+// THE SITUATIONAL MISFORTUNES ORDER (USER 2026-12-26 ruling 2, above, REFINED the same day: "2. That works, but I would
+// probably prioritize Cruel Reality higher if they have no creatures and we have no Curse of Thirst followup, because
+// they lose 5 a turn. We can check if what is represented by adding the other curse is more than 5." and "No it doesn't need to beat
+// 5 if the opponent has creatures to soak up the damage and we aren't going to wipe."), over `legal`
+// for one head with the Curses `on` attached. ORDER only: the search still branches over every legal name in the
+// window; this is the first branch and the beyond-horizon pick. Priority:
+//   1. Bloodletting when it SETS UP LETHAL by the next opposing upkeep: a Bolt castable this turn (doubled: 6) plus that
+//      upkeep's loss with Bloodletting attached reaches `life`, or that upkeep's doubled Thirst damage plus other loss
+//      does on its own (a Thirst attached);
+//   2. Thirst when we hold a Curse of Thirst castable this turn and none is attached (the "Thirst followup");
+//   3. otherwise the Curse whose MARGINAL next-upkeep loss is largest: Loss(on + X) - Loss(on) by CursesHeadUpkeepLoss
+//      (adding any Curse raises each attached Thirst's count; Bloodletting doubles damage, not life loss; Cruel Reality
+//      counts 5 only when the head has NO creatures or `wipe_coming` (we hold a castable sweeper, USER 2026-12-26: then
+//      Cruel Reality is a branch valued 5; without one CurseTutorExcludes takes it off the menu) -- otherwise it takes a
+//      creature and adds 0 here). Ties, and
+//   4. every remaining name, in the tie order Cruel Reality > Thirst > Bloodletting > Fool's Wisdom, then Misfortunes,
+//      Pierced Heart, and anything else in legal order.
+static int CurseTutorTieRank(CurseRole r)
+{
+    switch (r)
+    {
+    case CurseRole::Cruel:        return 0;
+    case CurseRole::Thirst:       return 1;
+    case CurseRole::Bloodletting: return 2;
+    case CurseRole::Wisdom:       return 3;
+    case CurseRole::Misfortunes:  return 4;
+    case CurseRole::Pierced:      return 5;
+    default:                      return 6;
+    }
+}
+std::vector<std::string> CursesSituationalTutorOrder(const std::vector<std::string>& legal,
+                                                     const std::vector<std::string>& on, int life, int head_creatures,
+                                                     bool thirst_castable, bool bolt_castable, bool wipe_coming)
+{
+    if (wipe_coming) { head_creatures = 0; }
+    auto has_role = [&](CurseRole r) -> const std::string*
+    {
+        for (const std::string& n : legal) { if (CurseRoleOfName(n) == r) { return &n; } }
+        return nullptr;
+    };
+    bool thirst_on = false;
+    for (const std::string& n : on) { if (CurseRoleOfName(n) == CurseRole::Thirst) { thirst_on = true; } }
+    std::vector<std::string> out;
+    auto push = [&](const std::string* n)
+    { if (n != nullptr && std::find(out.begin(), out.end(), *n) == out.end()) { out.push_back(*n); } };
+    auto loss_with = [&](const std::string* x)
+    {
+        std::vector<std::string> with = on;
+        if (x != nullptr) { with.push_back(*x); }
+        int cr = head_creatures;
+        return CursesHeadUpkeepLoss(with, cr);
+    };
+    // 1. Bloodletting sets up lethal.
+    const std::string* blood = has_role(CurseRole::Bloodletting);
+    if (blood != nullptr)
+    {
+        const int due = loss_with(blood);
+        int mult = 1;
+        for (const std::string& n : on)
+        {
+            const CardDefinition* d = CardDatabase::Instance().Lookup(n);
+            if (CurseRoleOf(d) == CurseRole::Bloodletting) { mult *= d->params.enchanted_player_damage_multiplier; }
+        }
+        mult *= CardDatabase::Instance().Lookup(*blood)->params.enchanted_player_damage_multiplier;
+        const bool bolt_lethal = bolt_castable && 3 * mult + due >= life;
+        const bool thirst_lethal = thirst_on && due >= life;
+        if (bolt_lethal || thirst_lethal) { push(blood); }
+    }
+    // 2. The Thirst followup.
+    if (thirst_castable && !thirst_on) { push(has_role(CurseRole::Thirst)); }
+    // 3. Largest marginal next-upkeep loss (ties by the tie order), 4. the rest in the tie order.
+    std::vector<const std::string*> rest;
+    for (const std::string& n : legal) { rest.push_back(&n); }
+    std::stable_sort(rest.begin(), rest.end(), [](const std::string* x, const std::string* y)
+                     { return CurseTutorTieRank(CurseRoleOfName(*x)) < CurseTutorTieRank(CurseRoleOfName(*y)); });
+    const int base = loss_with(nullptr);
+    const std::string* best = nullptr;
+    int best_m = 0;
+    for (const std::string* n : rest)
+    {
+        const int m = loss_with(n) - base;
+        if (best == nullptr || m > best_m) { best = n; best_m = m; }
+    }
+    push(best);
+    for (const std::string* n : rest) { push(n); }
+    return out;
+}
+
+// THE TURNS-TO-KILL PROJECTION: the first opposing upkeep k (1 = the next one) at which the Curses ALREADY attached to
+// the opposing heads -- plus what each attached Curse of Misfortunes fetches at each of OUR upkeeps before upkeep k
+// (a legal name still in our library, by CursesSituationalTutorOrder with nothing castable: after the wipe we have no
+// mana) -- bring the shared opposing life to 0, or 0 when that does not happen within `max_k`. Per head, summed
+// against the shared life (2HG). `creatures` after the wipe: 0 (Jokulhaups destroys them; the Wildfire gate requires a
+// full wipe). Bolt after the wipe is ignored (no mana). The scheduled spawns are not projected.
+int CursesProjectedKillUpkeep(const GameState& s, int controller, int max_k)
+{
+    std::map<int, std::vector<std::string>> heads;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != controller || p.enchanted_player < 0 || p.enchanted_player == controller
+            || p.def_absent || !CardHasSubtype(p.card, "Curse")) { continue; }
+        heads[p.enchanted_player].push_back(p.card.m_name.str());
+    }
+    if (heads.empty()) { return 0; }
+    std::map<std::string, int> lib;
+    for (const Card& c : s.players[static_cast<std::size_t>(controller)].library)
+    { if (CardHasSubtype(c, "Curse")) { ++lib[c.m_name.str()]; } }
+    int life = s.players[static_cast<std::size_t>(1 - controller)].life;
+    for (int k = 1; k <= max_k; ++k)
+    {
+        if (k >= 2)
+        {
+            for (auto& h : heads)
+            {
+                int n_mis = 0;
+                for (const std::string& n : h.second) { if (CurseRoleOfName(n) == CurseRole::Misfortunes) { ++n_mis; } }
+                for (int m = 0; m < n_mis; ++m)
+                {
+                    std::vector<std::string> legal;
+                    for (const auto& e : lib)
+                    {
+                        if (e.second > 0 && std::find(h.second.begin(), h.second.end(), e.first) == h.second.end())
+                        { legal.push_back(e.first); }
+                    }
+                    if (legal.empty()) { break; }
+                    const std::vector<std::string> ord = CursesSituationalTutorOrder(legal, h.second, life, 0, false, false, false);
+                    h.second.push_back(ord.front());
+                    --lib[ord.front()];
+                }
+            }
+        }
+        int total = 0;
+        for (const auto& h : heads) { int cr = 0; total += CursesHeadUpkeepLoss(h.second, cr); }
+        life -= total;
+        if (life <= 0) { return k; }
+    }
+    return 0;
+}
+
+// N for the gate (MTG_CURSES_WIPE_KILL_TURNS, heurarm integer slot). DEFAULT 4 (the USER's lean); 0 = the old on-board
+// test (CursesWorkingOnOpponent), kept as a TEMPORARY selector for the A/B until the USER decides.
+int CursesWipeKillTurns()
+{
+    static const int env = std::max(0, EnvInt("MTG_CURSES_WIPE_KILL_TURNS", 4));   // DEFAULT 4 (USER lean); 0 = old gate
+    return heurarm::Int(heurarm::CURSES_WIPE_KILL_TURNS, env);
+}
+
 bool CursesWipeGateRefuses(const GameState& s, int controller, const CardDefinition& def)
 {
     const bool jok = def.params.destroy_all_artifacts_creatures_lands;
@@ -90356,7 +90560,10 @@ bool CursesWipeGateRefuses(const GameState& s, int controller, const CardDefinit
     if (jok && !CursesJokulhaupsGateOn()) { return false; }
     if (wf && !jok && !CursesWildfireGateOn()) { return false; }
     if (!CursesPruneLive()) { return false; }
-    if (!CursesWorkingOnOpponent(s, controller)) { return true; }
+    // THE CURSE CLOCK (USER 2026-12-26, above): the attached Curses must kill within N opposing upkeeps after the wipe.
+    // N == 0: the old "a working Curse is on board" test (the temporary A/B selector).
+    const int n = CursesWipeKillTurns();
+    if (n > 0 ? CursesProjectedKillUpkeep(s, controller, n) == 0 : !CursesWorkingOnOpponent(s, controller)) { return true; }
     return wf && !jok && !CursesWildfireFullyWipesOpponent(s, controller, def);
 }
 
@@ -90601,10 +90808,65 @@ bool CursesProvider::FoldsBurnHeadsByDamageMultiplier(const GameState& s) const
 // Fool's Wisdom 2 a turn. Names outside the list (the old list's Pierced Heart, Death's Hold) follow, then anything
 // else. AGENT ORDER (surfaced): it is the beyond-horizon playout's pick and the fan's first branch; the search decides
 // inside the window.
+// What a Misfortunes trigger onto `player` reads of the board (USER 2026-12-26). "Castable this turn" = in our hand and
+// its cost payable from the mana available now (the trigger resolves in our upkeep, before the main phase). `sweeper`:
+// a Jokulhaups, a Toxic Deluge, or a Wildfire whose damage kills every opposing creature, castable this turn.
+// `creatures`: the head's creatures (what Cruel Reality would take).
+CursesTutorSituation CursesTutorSituationOf(const GameState& s, int controller, int player)
+{
+    CursesTutorSituation t;
+    if (controller < 0 || controller > 1) { return t; }
+    const ManaPool pool = AvailableManaPool(s);
+    for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr || !pool.CanPay(d->card.m_mana_cost)) { continue; }
+        if (CurseRoleOf(d) == CurseRole::Thirst) { t.thirst_castable = true; }
+        if (d->card.m_name.str() == "Lightning Bolt") { t.bolt_castable = true; }
+        if (d->params.destroy_all_artifacts_creatures_lands || d->params.pay_x_life_all_creatures_minus_x) { t.sweeper = true; }
+        if (d->params.each_player_sacrifices_lands > 0 && CursesWildfireKillsEveryOpposingCreature(s, controller, *d))
+        { t.sweeper = true; }
+    }
+    for (const Permanent& p : s.battlefield)
+    { if (p.controller_index == player && (p.card.IsCreature() || p.is_animated)) { ++t.creatures; } }
+    return t;
+}
+
+// MTG_CURSES_TUTOR_CR_NEEDS_SWEEPER (heurarm slot; LOSSY provider restriction, USER-suggested 2026-12-26, DEFAULT ON).
+// The USER's words, verbatim: "I meant that we might need to branch when the opponent has creatures and it isn't clear
+// whether we will be clearing things for cruel reality. I suppose we could branch only when we have a sweeper. Maybe we
+// could even discard the Cruel Reality line when we don't play a sweeper." So, onto a head WITH a creature: holding a
+// castable sweeper, Cruel Reality stays a searched branch (valued 5 for order); without one, it is taken off the
+// Misfortunes menu (never the last name -- the resolver keeps a menu non-empty). A head with no creatures: unchanged.
+// The TUTOR only -- casting Cruel Reality from hand is not restricted. Off in human play, under MTG_UNPRUNED and under
+// MTG_CURSES_PRUNE=0 (CursesPruneLive).
+bool CursesTutorCrNeedsSweeperOn()
+{
+    static const bool env = EnvOn("MTG_CURSES_TUTOR_CR_NEEDS_SWEEPER", true);   // DEFAULT ON (USER suggestion); =0 offers it
+    return heurarm::Flag(heurarm::CURSES_TUTOR_CR_NEEDS_SWEEPER, env);
+}
+bool CursesProvider::CurseTutorExcludes(const GameState& s, int controller, int player, const std::string& name) const
+{
+    if (player == controller || !CursesPruneLive() || !CursesTutorCrNeedsSweeperOn()) { return false; }
+    if (CurseRoleOfName(name) != CurseRole::Cruel) { return false; }
+    const CursesTutorSituation t = CursesTutorSituationOf(s, controller, player);
+    return t.creatures > 0 && !t.sweeper;
+}
+
 std::vector<std::string> CursesProvider::CurseTutorOrder(const GameState& s, int controller, int player,
                                                          const std::vector<std::string>& legal) const
 {
-    (void)s; (void)controller; (void)player;
+    // THE USER'S SITUATIONAL ORDER (2026-12-26 ruling 2; CursesSituationalTutorOrder). MTG_CURSES_TUTOR_SITUATIONAL=0
+    // restores the fixed order below (the A/B hatch). "Castable this turn": the card in our hand and its cost payable
+    // from the mana available now (the trigger resolves in our upkeep, before the main phase).
+    static const bool situational = EnvOn("MTG_CURSES_TUTOR_SITUATIONAL", true);   // DEFAULT ON (USER ruling); =0 fixed order
+    if (situational && controller >= 0 && controller < 2)
+    {
+        const CursesTutorSituation t = CursesTutorSituationOf(s, controller, player);
+        return CursesSituationalTutorOrder(legal, CurseNamesAttachedTo(s, player),
+                                           s.players[static_cast<std::size_t>(1 - controller)].life, t.creatures,
+                                           t.thirst_castable, t.bolt_castable, t.sweeper);
+    }
     auto rank = [](const std::string& n) -> int
     {
         if (n == "Curse of Bloodletting")      { return 0; }

@@ -6116,6 +6116,12 @@ public:
     // name for each later trigger on that player (so "fetch the last name, then nothing" cannot stand in for a decline).
     // Never consulted in human play (every name and the decline are asked there). Base: false (decline searched).
     virtual bool CurseTutorPrunesDecline(const GameState&, int /*controller*/, int /*player*/) const { return false; }
+    // CurseTutorExcludes -- a provider RESTRICTION of a Misfortunes trigger's searched menu: when true, `name` is taken off
+    // the menu (the boundary fan and the unpinned pick both read that menu), unless it is the menu's ONLY name (the
+    // resolver never empties a menu by exclusion). Never consulted in human play (every name is asked there). Base:
+    // false (every legal name searched).
+    virtual bool CurseTutorExcludes(const GameState&, int /*controller*/, int /*player*/, const std::string& /*name*/) const
+    { return false; }
     // FoldsBurnHeadsByDamageMultiplier -- 2HG with Curse of Bloodletting (FixedBurnCandidates): keep only the face pin
     // of the opposing head with the higher damage multiplier (head 1 on a tie). A provider FOLD; the override must
     // prove it. Base: false (both heads searched). Never consulted in human play or under MTG_UNPRUNED, and applied only

@@ -1297,6 +1297,8 @@ enum Slot : int
     CURSES_JOKULHAUPS_GATE,   // MTG_CURSES_JOKULHAUPS_GATE: Curses offers Jokulhaups only while a damage Curse (Thirst / Pierced Heart) or a Curse of Misfortunes enchants an opposing head. LOSSY narrowing, USER-ruled 2026-12-25. DEFAULT ON; =0 offers it everywhere
     CURSES_WILDFIRE_GATE,     // MTG_CURSES_WILDFIRE_GATE: Curses offers Wildfire only under that same Curse condition AND when it fully wipes the opponent (every head <= 4 lands, every opposing creature dies to the 4). LOSSY narrowing, USER-ruled 2026-12-25. DEFAULT ON; =0 offers it everywhere
     CURSES_BRAINSPOIL_CAST_PRUNE, // MTG_CURSES_BRAINSPOIL_CAST_PRUNE: Curses never offers CASTING Brainspoil (its transmute stays offered). LOSSY narrowing, USER-ruled 2026-12-26 ("casting brainspoil should probably be pruned in goldfishing"). DEFAULT ON; =0 offers the cast
+    CURSES_WIPE_KILL_TURNS,       // MTG_CURSES_WIPE_KILL_TURNS (INTEGER lever, manifest value 0..127): the Curses wipe gate opens only when the attached Curses' projection kills within N opponent upkeeps (USER 2026-12-26, lean 4). DEFAULT 4; 0 = the old on-board gate (temporary selector until the USER decides)
+    CURSES_TUTOR_CR_NEEDS_SWEEPER, // MTG_CURSES_TUTOR_CR_NEEDS_SWEEPER: a Curse of Misfortunes trigger onto a head WITH a creature does not offer Cruel Reality unless we hold a castable sweeper (Jokulhaups, Toxic Deluge, a creature-clearing Wildfire); never the last name; the tutor only. LOSSY restriction, USER-suggested 2026-12-26. DEFAULT ON; =0 offers it
     CURSES_TRANSMUTE_IN_ORDER,    // MTG_CURSES_TRANSMUTE_IN_ORDER: Curses' Brainspoil transmute rides the main plan's ordered cast sequence at its rank (after Utopia Sprawl, before the Curses) instead of the trailing pass. ORDER only, USER-ruled 2026-12-26 ("We should brainspoil transmute earlier"). DEFAULT ON; =0 the trailing pass
     COUNT
 };
@@ -2539,6 +2541,8 @@ inline const char* Name(int slot)
         "MTG_CURSES_JOKULHAUPS_GATE",
         "MTG_CURSES_WILDFIRE_GATE",
         "MTG_CURSES_BRAINSPOIL_CAST_PRUNE",
+        "MTG_CURSES_WIPE_KILL_TURNS",
+        "MTG_CURSES_TUTOR_CR_NEEDS_SWEEPER",
         "MTG_CURSES_TRANSMUTE_IN_ORDER",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
@@ -2581,6 +2585,14 @@ inline bool Flag(Slot s, bool env_default)
 {
     const std::int8_t o = t_arm[static_cast<int>(s)];
     return o < 0 ? env_default : (o != 0);
+}
+
+// ...and the INTEGER form (a lever whose manifest value is a number 0..127, e.g. MTG_CURSES_WIPE_KILL_TURNS). A bool in
+// the manifest stores 1 / 0, exactly as Flag reads it.
+inline int Int(Slot s, int env_default)
+{
+    const std::int8_t o = t_arm[static_cast<int>(s)];
+    return o < 0 ? env_default : static_cast<int>(o);
 }
 
 // Name -> slot for manifest parsing. Returns COUNT if the name is not an overridable lever, which
