@@ -37422,6 +37422,35 @@ static bool BpDevSeqDeferredOn()
     static const bool v = EnvOn("MTG_BP_DEV_SEQ_DEFERRED");
     return heurarm::Flag(heurarm::BP_DEV_SEQ_DEFERRED, v);
 }
+// THE SEARCHED CYCLE CHAIN's compound slots (MTG_BP_DEV_SEQ_CHAIN; W1-1 item A, 2026-12-26). DEFAULT ON: a completeness
+// fix, not a lever (CLAUDE.md "everything should be findable at unlimited or large budgets"); =0 restores the
+// one-deviation chain for the A/B only.
+//
+// THE DEFECT. Since E7 a turn's hand cycling is a chain of site-4 occurrences inside ONE apply (cycle_chain_step): each
+// cycle's draw opens a re-solve whose continuation may carry the NEXT cycle seed. A plan carries one deviation per apply
+// (bp_choice @ bp_at); every untargeted occurrence plays the nested canon -- cands.front(), which for a mid-chain
+// re-solve is often "play the drawn land, cycle nothing more", ending the chain. So a chain needing TWO non-front
+// continuations -- Fluctuator's "cycle, play the drawn Capital City AND cycle again; cast the drawn Drannith Stinger AND
+// cycle again" (fluctuator_drawn_land_*) -- was unfindable from the root at ANY budget, and at --budget-ms 0 the
+// PROVEN NO-WIN finish (AIEngine; USER 2026-10-03: "No win found by search in d8 b0 means we should be done") then ended
+// the turn on that incomplete tree.
+//
+// THE FIX: the cycle step a TARGETED continuation's own seed creates is a SCOPED occurrence of MTG_BP_DEV_SEQ, exactly
+// like BpDevSeqDropOn's new land drop: the walker opens a compound slot there that keeps the variant's deviations and
+// walks this occurrence's whole list (EMPTY included), one deviation more, so it waits until every slot of fewer
+// deviations retired -- a PRICE (CanonWaveBillScope; a later wave), never a gate -- and under FullSearchLine's two
+// passes it is a latent record, so the second pass searches it under the first pass's win as its cut.
+// COMPLETE AT AN UNLIMITED BUDGET, by induction on the chain: a compound variant that targets occurrence k with any
+// rank r -- rank 0, the canon front, included -- and whose continuation cycles again creates occurrence k+1 by a
+// targeted seed, so k+1 is scoped in turn. Every sequence of continuation choices along a chain is therefore some
+// compound variant's line (a canon link is expressed as its targeted rank 0). Only the chain's OWN occurrences are
+// scoped -- the step's creator must be a targeted continuation -- so a deck whose chains never leave the canon pays
+// nothing, and an occurrence an untargeted canon created stays the canon, as the shipped scope has it.
+static bool BpDevSeqChainOn()
+{
+    static const bool v = EnvOn("MTG_BP_DEV_SEQ_CHAIN", true);
+    return v;
+}
 // ...and the occurrence an apply could reach only by TARGETING it (MTG_BP_DEV_SEQ): site 9's re-open
 // counts its next occurrence only when the plan's choice targets it (an untargeted re-open would apply
 // nothing, and counting it would renumber -- see the re-open loop), so a variant that does not target
@@ -80050,6 +80079,14 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
     // cyclone_replaced_draw, below). Declared here so apply_continuation_plan can run a continuation's own
     // cycle seed.
     std::function<void(const Action&)> cycle_chain_step;
+    // THE CHAIN COMPOUND (MTG_BP_DEV_SEQ_CHAIN; see BpDevSeqChainOn). `bp_targeted_out` = the continuation object the
+    // last TARGETED occurrence resolved into (bp_searched_plan: the plan's own choice, not a canon / EMPTY default);
+    // `chain_seed_targeted` = the cycle step now starting was seeded by that continuation (set by the hook below,
+    // consumed at the step's entry); `chain_step_scoped` = the step's site-4 occurrence is the one that seed CREATED
+    // (consumed by that occurrence's bp_searched_plan). All three are pure bookkeeping, read only under the lever.
+    const TurnSolver::Plan* bp_targeted_out = nullptr;
+    bool chain_seed_targeted = false;
+    bool chain_step_scoped   = false;
     auto apply_continuation_plan = [&](const TurnSolver::Plan& cp)
     {
         const ContApplyDepth _cad(cont_apply_depth);   // Blood Sun step 6d: deferred_cont_top
@@ -80094,7 +80131,13 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // it is an unchallengeable default, and the executor's committed-line canon mirror applies casts
         // only (lockstep). Inert without a seed.
         if (!s_human_play && !cp.cont_canon && cycle_chain_step)
-        { if (const Action* sd = CycleSeedOf(cp.actions)) { cycle_chain_step(*sd); } }
+        {
+            if (const Action* sd = CycleSeedOf(cp.actions))
+            {
+                chain_seed_targeted = bp_targeted_out == &cp;   // MTG_BP_DEV_SEQ_CHAIN: consumed at the step's entry
+                cycle_chain_step(*sd);
+            }
+        }
     };
 
     // ---- HUMAN PRE-TAPS, at their declared positions (docs/design/viewer-manual-tap-pay.md) -----
@@ -80186,6 +80229,10 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         const bool created_drop = site == 10 && BpDevSeqDropOn()
             && TurnSolver::LandDropNewlyOpen(drops_at_section, state, false);
         const bool scoped_deferred = site == 3 && BpDevSeqDeferredOn();
+        // MTG_BP_DEV_SEQ_CHAIN: this site-4 occurrence is the cycle step a TARGETED continuation's seed created (set by
+        // cycle_chain_step right before this call; consumed here whatever the site, so it can never leak to a later one).
+        const bool scoped_chain = site == 4 && chain_step_scoped && BpDevSeqChainOn();
+        chain_step_scoped = false;
         // bp_seen counts only breakpoints of an ENABLED class, and only for a plan that carries a
         // choice -- exactly the original short-circuit. Counting disabled-class breakpoints too
         // would shift every later index and silently change play, which is why BpSiteMask is one
@@ -80232,7 +80279,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // change the cards offered at a tutor/cantrip resolution. The ordinary
         // single-deviation walk takes the canon here, so expose a priced
         // compound slot at this occurrence, like a latent re-open.
-        if ((created_drop || scoped_deferred) && seen_before > plan.bp_at && plan.bp_at >= 0 && !plan.bp_all
+        // ...and (MTG_BP_DEV_SEQ_CHAIN) a cycle step a targeted continuation's own seed created: see BpDevSeqChainOn.
+        if ((created_drop || scoped_deferred || scoped_chain) && seen_before > plan.bp_at && plan.bp_at >= 0 && !plan.bp_all
             && g_rollout_nest == 0 && g_bp_enum_depth == 0 && BpDevSeqOn())
         {
             if (seen_before < 64) { g_bp_scoped_mask |= std::uint64_t{1} << seen_before; }
@@ -80580,6 +80628,10 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // Whether the PLAN itself carried this continuation (rank / chain / EMPTY arm / node child).
         // Only the probe reads it: everything below resolves to a Plan regardless.
         const bool resolved_by_plan = tape_by_plan >= 0 ? (tape_by_plan != 0) : resolved;
+        // MTG_BP_DEV_SEQ_CHAIN's record: `out` is a TARGETED continuation (the plan's own choice at this occurrence).
+        // Cleared when this same object resolves untargeted, so a later local reusing the address never inherits it.
+        if (eligible && tape_by_plan < 0 && resolved) { bp_targeted_out = &out; }
+        else if (bp_targeted_out == &out)            { bp_targeted_out = nullptr; }
         // NO GREEDY CONTINUATION EXISTS. A continuation the plan did not carry is EMPTY: "I am
         // done acting in this phase" -- cast nothing more, play no land (land-carrying
         // continuations are their own entries in the enumerated list), let the trailing passes
@@ -84631,6 +84683,10 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
     int cycle_chain_depth = 0;
     cycle_chain_step = [&](const Action& seed_in)
     {
+        // MTG_BP_DEV_SEQ_CHAIN: was this step seeded by a TARGETED continuation? Consumed first, before any early
+        // return, so it never outlives this call.
+        const bool seeded_by_target = chain_seed_targeted;
+        chain_seed_targeted = false;
         if (cycle_chain_depth >= 32) { return; }
         const Action seed = seed_in;   // the continuation that owns seed_in is re-entered below
         const int me = state.active_player_index;
@@ -84714,6 +84770,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         std::vector<Action>* const sink = rec_idx != std::numeric_limits<std::size_t>::max() ? step_sink() : nullptr;
         if (out_breakpoint != nullptr && sink != nullptr) { bp_sink_push(sink); }
         TurnSolver::Plan extra;
+        chain_step_scoped = seeded_by_target;   // MTG_BP_DEV_SEQ_CHAIN: read (and cleared) by this very call
         bp_searched_plan(4, extra);
         {
             ContPinFrame _cpf(extra, sink, state);

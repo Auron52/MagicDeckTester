@@ -1,0 +1,44 @@
+{
+  "deck": "decks/Fluctuator/Fluctuator.cod",
+  "turn": 3,
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 20,
+  "resume_at": "main1",
+  "battlefield": [
+    {
+      "name": "Fluctuator",
+      "controller": 0,
+      "tapped": false
+    },
+    {
+      "name": "Polluted Mire",
+      "controller": 0,
+      "tapped": false
+    },
+    {
+      "name": "Blasted Landscape",
+      "controller": 0,
+      "tapped": false
+    }
+  ],
+  "hand": [
+    "Forsake the Worldly",
+    "Forsake the Worldly",
+    "Forsake the Worldly"
+  ],
+  "library_top": [
+    "Capital City",
+    "Drannith Stinger"
+  ],
+  "library_filler": "Polluted Mire",
+  "library_size": 30,
+  "depth": 8,
+  "budget_ms": 0,
+  "max_turns": 3,
+  "expect_win_turn": 3,
+  "comment": "UNBUDGETED twin of fluctuator_drawn_land_casts_stinger.json at d8 b0 (W1-1 item A, 2026-12-26). Under E7 (MTG_HAND_CYCLE_SEARCH=2) the kill is ONE searched cycle chain from the root: cycle Forsake, then at the next two cycle re-solves (site 4) a NON-FRONT continuation each time -- play the drawn Capital City AND cycle again, cast the drawn Drannith Stinger AND cycle again -- then the canon cycles the Mires for the pings. One deviation per apply could not express it, so root 1 returned no win at ANY budget and the PROVEN NO-WIN finish ended the turn at b0 (the b10+ fixture won only through the executor's re-solve after a realised cycle). MTG_BP_DEV_SEQ_CHAIN makes each cycle step a targeted continuation's seed created a scoped compound occurrence (complete at unlimited budget by induction on the chain). Fails with MTG_BP_DEV_SEQ_CHAIN=0.",
+  "env": {
+    "MTG_HAND_CYCLE_SEARCH": "2"
+  }
+}
