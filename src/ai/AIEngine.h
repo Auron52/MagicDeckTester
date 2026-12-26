@@ -37,6 +37,7 @@ namespace bottomcost
 {
 long long ThreadWallUs();
 long long ThreadCpuUs();
+long long ThreadUnits();   // game-meter units spent inside the outermost BottomCards (per-game SLOW-GAME split)
 }
 
 class AIEngine
