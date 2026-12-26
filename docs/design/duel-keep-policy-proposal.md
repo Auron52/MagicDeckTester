@@ -143,7 +143,8 @@ Opalescence, Sunpetal Grove, Plains, Forest, Wooded Foothills, Windswept Heath, 
 17. Enchanted Evening #1 (0.45) -- 5 mana, a combo piece (with Calming Verse / Wave), slow.
 18. Enchantress's Presence #2 (0.45)
 19. Parallax Wave #2 (0.45)
-20. Calming Verse #1 with Enchanted Evening held (0.49) -- the Evening + Verse one-sided wipe.
+20. Calming Verse #1 with Enchanted Evening held and a route to 5 mana (lands + accel >= 4) (0.49) -- the Evening +
+    Verse one-sided wipe. Enchanted Evening #1 gets +0.2 under the same condition.
 21. Opalescence #2 (0.50) -- two Opalescences make each other 4/4s.
 22. Idyllic Tutor #1 with both lock halves held (0.50)
 23. accel #2 (0.55)
@@ -171,7 +172,7 @@ Opalescence, Sunpetal Grove, Plains, Forest, Wooded Foothills, Windswept Heath, 
 **Castability scaling** (applied to every spell, accel included): 0 lands x0.05; 1 land x0.35 (+0.15 with accel, +0.1
 on the draw); 2 lands x0.85 (+0.15 with accel, +0.05 on the draw); a white card with no white source x0.5; a WW card
 with one white source x0.85. Utopia Sprawl with a Forest host counts as a white source. Pair bonus +0.4 (+0.2 with < 2
-lands).
+lands). The Evening + Verse bonus needs lands + accel >= 4 (set6 EE-Stompy seq 3).
 
 ## 5. Engine change (duel-only, opt-in)
 
@@ -202,18 +203,18 @@ column compares the keep decision on a fresh 7 after the bottom).
 
 | opponent | seat | keep 7 new | keep 7 old | disagree 7 | new keep / old mull | new mull / old keep | keep 6 new | keep 6 old | disagree 6 |
 |---|---|---|---|---|---|---|---|---|---|
-| Stompy | play | 75.4% | 63.6% | 16.1% | 13.9% | 2.2% | 77.6% | 63.3% | 15.1% |
-| Stompy | draw | 75.7% | 63.6% | 16.1% | 14.1% | 2.0% | 78.5% | 63.3% | 15.9% |
-| Merfolk | play | 75.3% | 63.6% | 16.1% | 13.9% | 2.3% | 77.6% | 63.3% | 15.1% |
-| Merfolk | draw | 75.7% | 63.6% | 16.1% | 14.1% | 2.0% | 78.5% | 63.3% | 15.9% |
-| Cyclone | play | 76.8% | 63.6% | 15.5% | 14.3% | 1.1% | 78.1% | 63.3% | 15.0% |
-| Cyclone | draw | 77.2% | 63.6% | 15.3% | 14.4% | 0.9% | 79.0% | 63.3% | 15.9% |
-| Midrange Burn | play | 74.7% | 63.6% | 16.2% | 13.7% | 2.6% | 77.5% | 63.3% | 15.0% |
-| Midrange Burn | draw | 75.2% | 63.6% | 16.1% | 13.8% | 2.3% | 78.2% | 63.3% | 15.7% |
+| Stompy | play | 74.7% | 63.6% | 16.3% | 13.7% | 2.6% | 77.3% | 63.3% | 15.0% |
+| Stompy | draw | 75.3% | 63.6% | 16.2% | 13.9% | 2.3% | 78.3% | 63.3% | 15.9% |
+| Merfolk | play | 74.6% | 63.6% | 16.4% | 13.7% | 2.7% | 77.3% | 63.3% | 15.0% |
+| Merfolk | draw | 75.1% | 63.6% | 16.3% | 13.9% | 2.4% | 78.2% | 63.3% | 15.9% |
+| Cyclone | play | 76.5% | 63.6% | 15.6% | 14.2% | 1.3% | 78.0% | 63.3% | 15.0% |
+| Cyclone | draw | 77.0% | 63.6% | 15.4% | 14.4% | 1.0% | 79.0% | 63.3% | 15.9% |
+| Midrange Burn | play | 74.0% | 63.6% | 16.4% | 13.4% | 3.0% | 77.1% | 63.3% | 15.0% |
+| Midrange Burn | draw | 74.6% | 63.6% | 16.3% | 13.6% | 2.7% | 77.9% | 63.3% | 15.7% |
 
-Mulligan values W (play): Stompy 4.27 / 3.06 / 1.63; Cyclone 4.37 / 3.08 / 1.62; Burn 4.17 / 2.99 / 1.58.
+Mulligan values W[1] / W[2] / W[3] (play): Stompy 4.26 / 3.06 / 1.63; Cyclone 4.36 / 3.08 / 1.62; Burn 4.16 / 2.99 / 1.58.
 
-Examples vs Stompy, on the play (value; W1 = 4.27):
+Examples vs Stompy, on the play (value; W1 = 4.26; from the run before the 5-mana reachability amendment, which moved only Evening + Verse hands):
 - **new keeps, old mulligans** (no spell of MV <= 2): Forest x2, Heath x2, Foothills, Idyllic Tutor, Opalescence (5.95);
   Presence, Force of Vigor, Forest x2, Temple Garden, Foothills, Parallax Wave (6.06); Calming Verse, O-Ring,
   Opalescence x2, Parallax Wave, Heath, Foothills (5.58); Calming Verse x2, Forest, Plains, Foothills x2, Parallax Wave
@@ -232,7 +233,9 @@ Examples vs Stompy, on the play (value; W1 = 4.27):
 | EE-Merfolk g1/g3 seq 1 | Idyllic Tutor, Opalescence, Heath, Plains, Temple Garden, Plains, Parallax Wave | mulligan (two_drop) | KEEP (6.75 vs 4.27; every opponent, both seats) |
 | EE-Merfolk g1/g3 seq 2 | Opalescence x3, Wild Growth, Temple Garden, Sunpetal Grove, Forest (bottom 1) | bottom Forest | bottom the 3rd Opalescence |
 | EE-Stompy g2 seq 0 | Temple Garden, Heath x2, Plains, Foothills, Wild Growth, O-Ring | keep | keep (5.90; "arguable" per the review) |
-| EE-Stompy seq 3 | bottom Evening, keep Calming Verse (2 fetches) | bottomed Evening | Verse 0.24 vs Evening 0.45 vs Stompy: Verse goes first unless Evening is held with it |
+| EE-Stompy g1 seq 3 (CEN__EE__Stompy__00, EE on the draw) | Heath, Calming Verse, Foothills, Sterling Grove, Enchanted Evening, Force of Vigor, Parallax Wave (bottom 1) | bottomed Enchanted Evening (the other seat: Calming Verse) | bottom Calming Verse (both seats): 2 lands, so the Evening + Verse wipe gets no bonus (5-mana reachability amendment) and Verse hits 4 Stompy cards |
+| EE-Cyclone (both seats) | m0 / m1 / m2 | mull, mull, keep 5 (bottom FoV + Wild Growth) | the same decisions and the same bottom |
+| the other 9 EE openings | | keep 7 | keep 7 (no change) |
 
 ## 8. Validation
 
