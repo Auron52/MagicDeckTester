@@ -4092,6 +4092,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // chooser). Same reline shape as MTG_DISCARD_RELINE (and the deleted MTG_LE_RELINE: Land's Edge is now a plan axis).
     static const bool s_drop_replan = EnvOn("MTG_EXEC_DROP_REPLAN");
     m_real_drop_this_pass = false;
+    m_seed_resolve = false;
     auto replan_after_drop = [&]() -> bool
     {
         if (!s_drop_replan || !m_real_drop_this_pass || m_in_rollout
@@ -11044,7 +11045,23 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         // The dig pin: the last searched re-solve's when there was one (its candidates ran their own dig
         // loop under their own dig_choice), else the plan's.
         if (UseSurplusLandAbilities(state, resolve_stack, is_pre_combat_main ? eom.dig_choice : 0, eom_seed))
-        { cast_draw_engine = true; }
+        {
+            cast_draw_engine = true;
+            // THE SEED RE-SOLVE (E7, W1-1 2026-12-25). At depth > 0 a true return with a seed is the seed itself
+            // (the reactive loop's land-drop return is depth 0 only): the plan's searched cycle happened and
+            // UseSurplusLandAbilities STOPPED after it, because what to do with the drawn card is a new decision
+            // this uncommitted plan has no searched answer for. That decision is the re-solve -- a fresh search
+            // rooted on the post-cycle board, whose "do nothing more" pass is always offered. Before this, the
+            // depth > 0 return below swallowed the request, so the "stop, then re-solve" E7 relies on never
+            // happened in a game: Fluctuator's drawn-land line (test/scenarios/fluctuator_drawn_land_*) cycled
+            // one Forsake, drew Capital City and ended the turn -- although the search rooted one cycle later
+            // finds the T3 kill at b10 and at b0, and the line was unreachable from the first root at every
+            // budget tried (d3 and d8, b10 to b0; a plan carries one seed per section, the breakpoint chain's later
+            // cycles ride on canon fronts, and MTG_BP_NEW_ONLY=0 does not reach it either). Not for a
+            // human's chooser (it re-prompts inside TakeTurn); the trial / rollout engines take it too, so a
+            // keep or bottoming trial plays the turn as the real game does.
+            if (eom_seed != nullptr && m_lookahead_depth > 0 && m_external_chooser == nullptr) { m_seed_resolve = true; }
+        }
     }
     // (AnimateLandsShared / ActivateTapTokensShared deleted 2026-09-30: Mutavault and the token
     // taps are searched plan actions, realised in exec_trailing_activations below.)
@@ -11062,6 +11079,9 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // the draw engine never gets cast (TH d0 collapses). Gate the suppression on a
     // live search.
     if (replan_after_drop()) { return true; }   // MTG_EXEC_DROP_REPLAN: see the lambda
+    // The seed re-solve (above): the line this phase may have queued was scored on the board BEFORE the cycle, so it is
+    // stale -- drop it (the replan_after_drop shape), so the next pass searches fresh instead of popping a phase.
+    if (m_seed_resolve) { m_committed_line.clear(); return true; }
     return (s_full_depth && m_lookahead_depth > 0) ? false : cast_draw_engine;
 }
 
