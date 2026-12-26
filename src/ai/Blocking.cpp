@@ -6,6 +6,7 @@
 #include "../core/SpellEffects.h"   // LethalToughness, CombatPowerOf, keyword helpers, SbaKillDeadCreatures, dmgrx
 #include "ManaPayment.h"            // AvailableManaPool, TapForCostShared (a regeneration shield's cost)
 #include "DuelDefenderModel.h"      // dueldef::ProjectionBaseDef (a projected fade-exile source's printed card)
+#include "HeuristicArm.h"           // EE fix F4: heurarm::EE_ANSWER_LOOP
 #include <algorithm>
 #include <climits>
 #include <cstdio>
@@ -1857,6 +1858,51 @@ bool OwnSourceCanExile(const GameState& s, const Permanent& src, const Permanent
     return FadeExileTargetLegal(s, b, me) && !ProtectedFromSource(b, src.card.m_color_mask, /*is_spell=*/false);
 }
 }   // namespace
+
+// EE fix F4 (D3; see Blocking.h "THE LOOP AS THE ATTACKER'S ANSWER").
+bool AnswerLoopOn()
+{
+    static const bool env = EnvOn("MTG_EE_ANSWER_LOOP", true);   // DEFAULT ON (a model correction + a menu option)
+    return heurarm::Flag(heurarm::EE_ANSWER_LOOP, env);
+}
+
+bool OwnWaveLoopLegal(const GameState& s, int me)
+{
+    if (!s.deck_has_wave_opal_sweep) { return false; }
+    bool opal = false;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.static_animate_other_nonaura_enchantments_mv) { opal = true; break; }
+    }
+    if (!opal) { return false; }
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    {
+        const Permanent& w = s.battlefield[static_cast<std::size_t>(i)];
+        if (w.controller_index != me || w.def_absent || w.fade_counters < 1) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(w.card);
+        if (d == nullptr || !d->params.fade_exile_target_creature || ActivationBlockedPerm(s, w)) { continue; }
+        std::vector<int> en;
+        if (WaveSelfTargetEnablers(s, me, i, en) && w.fade_counters >= static_cast<int>(en.size()) + 1) { return true; }
+    }
+    return false;
+}
+
+bool LoopWouldBlinkUnblockedAttacker(const GameState& s, const std::vector<int>& atk_idx,
+                                     const std::vector<std::vector<int>>& rows)
+{
+    for (std::size_t k = 0; k < atk_idx.size(); ++k)
+    {
+        if (k < rows.size() && !rows[k].empty()) { continue; }
+        const Permanent& a = s.battlefield[static_cast<std::size_t>(atk_idx[k])];
+        if (a.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(a.card);
+        if (d != nullptr && (d->params.fade_exile_target_creature || d->params.grants_other_enchantments_shroud))
+        { return true; }
+    }
+    return false;
+}
 
 AttackerAnswerModelScope::AttackerAnswerModelScope() { ++t_answer_model; }
 AttackerAnswerModelScope::~AttackerAnswerModelScope() { --t_answer_model; }

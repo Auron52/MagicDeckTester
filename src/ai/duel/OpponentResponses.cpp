@@ -4153,6 +4153,25 @@ void ActiveBlockExiles(const GameState& active, const duelhook::PrioritySite& si
     if (cap <= 0) { return; }
     const std::vector<int>& atk = *site.atk_idx;
     const std::vector<std::vector<int>>& rows = *site.blocks;
+    // EE fix F4 (Blocking.h "THE LOOP AS THE ATTACKER'S ANSWER"): while the Wave + Opalescence loop is legal, the loop
+    // itself is an option, FIRST (a menu addition; nothing removed). Not when it would blink an unblocked attacker.
+    if (ctrlblock::AnswerLoopOn() && ctrlblock::OwnWaveLoopLegal(active, me)
+        && !ctrlblock::LoopWouldBlinkUnblockedAttacker(active, atk, rows))
+    {
+        GameState probe = active;
+        const bool spec = g_tap_speculating;
+        g_tap_speculating = true;
+        const int cyc = PerformWaveOpalSweep(probe, "after blockers (probe)");
+        g_tap_speculating = spec;
+        if (cyc > 0)
+        {
+            Option o;
+            o.wins_ties = true;
+            o.label = "Parallax Wave + Opalescence: loop (exile every opposing creature for good)";
+            o.pay_active = [](GameState& g) { (void)PerformWaveOpalSweep(g, "after blockers"); };
+            out.push_back(std::move(o));
+        }
+    }
     // The candidates: every blocker still on the battlefield that one of our sources can target.
     std::vector<int> cand;
     for (const std::vector<int>& row : rows)

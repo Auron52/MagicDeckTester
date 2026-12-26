@@ -380,6 +380,31 @@ struct AttackerAnswerModelScope
     AttackerAnswerModelScope& operator=(const AttackerAnswerModelScope&) = delete;
 };
 bool AttackerAnswerModelled();
+// ---- THE LOOP AS THE ATTACKER'S ANSWER (EE fix F4, ee-census-losses D3; MTG_EE_ANSWER_LOOP, heurarm EE_ANSWER_LOOP,
+// DEFAULT ON) --------------------------------------------------------------------------------------------------------
+// Root cause of D3 (Stompy__EE__09 r6, MTG_DUEL_LA_TRACE): in every Opalescence line the lookahead attacked with the
+// animated Wave (the standing attack exemption), the defender blocked, and AttackerBlockAnswer -- which knows nothing
+// of the Wave + Opalescence loop -- spent the Wave's LAST counters (2 -> 0) exiling the blockers. The Wave then faded at
+// our next upkeep, everything linked to it came back, and the line died on the opponent's next turn, so Opalescence
+// scored no-win on the samples where the Grove (a non-creature Wave, no attack) survived. Two parts, in lockstep:
+//   * the REAL game (opresp::ActiveBlockExiles): while the loop is legal, the loop itself (PerformWaveOpalSweep: every
+//     targetable opposing creature exiled for good, the Wave and its enablers back as new objects with fresh counters)
+//     is one more searched option of the after-blockers window, first in the menu. A MENU ADDITION (completeness):
+//     nothing is removed, pass stays the driver's.
+//   * the LOOKAHEAD model (Combat.cpp AttackerAnswerModel): when the fixed answer would leave a legal loop illegal, the
+//     loop is the answer instead (it saves every blocked attacker the single exiles would, keeps the lock and refreshes
+//     the counters). Otherwise the single exiles stand (they keep the Wave in combat).
+// Both skip the loop when it would blink an UNBLOCKED attacker (the looping Wave or a Grove enabler): the returned
+// object keeps its card number, and the driver's damage step re-finds attackers by number, so it would deal damage it
+// cannot (CR 506.4). A blocked one deals none either way (its row keeps the departed blockers).
+bool AnswerLoopOn();
+// Is `me`'s Parallax Wave + Opalescence loop legal now (PerformWaveOpalSweep's own test: an Opalescence, a Wave that is
+// a creature and can target itself once its shroud-grant enablers are exiled, counters >= enablers + 1)?
+bool OwnWaveLoopLegal(const GameState& s, int me);
+// Would the loop blink an attacker that is unblocked (rows aligned with atk_idx)? A fade-exile source or a shroud-grant
+// enabler among the unblocked attackers (an over-approximation when two Waves are out: only one loops).
+bool LoopWouldBlinkUnblockedAttacker(const GameState& s, const std::vector<int>& atk_idx,
+                                     const std::vector<std::vector<int>>& rows);
 
 // The REAL game's attack declaration under ctrl_block (AIEngine::DeclareAttackers): the candidate list is the natural
 // declaration (`natural_idx`, the hold-back suppressed) plus anything the provider declared beyond it, in battlefield

@@ -428,16 +428,37 @@ static bool AttackerAnswerModel(GameState& s, const std::vector<int>& atk_in, in
     for (int i : atk_in) { nums.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); }
     const bool spec = g_tap_speculating;
     g_tap_speculating = true;   // the lookahead's model of our answer: no play events, ever
-    bool any = false;
-    for (const ctrlblock::OwnExile& e : ans.exiles)
+    auto apply = [&](GameState& g)
     {
-        const int si = FindPermNumber(s, e.source);
-        if (si < 0 || s.battlefield[static_cast<std::size_t>(si)].fade_counters < 1) { continue; }
-        Permanent& w = s.battlefield[static_cast<std::size_t>(si)];
-        --w.fade_counters;   // the cost (CR 602.2b)
-        const std::string name = w.card.m_name.str();
-        if (FadeExilePermanent(s, me, e.source, name, e.target, /*linked=*/true)) { any = true; }
+        bool did = false;
+        for (const ctrlblock::OwnExile& e : ans.exiles)
+        {
+            const int si = FindPermNumber(g, e.source);
+            if (si < 0 || g.battlefield[static_cast<std::size_t>(si)].fade_counters < 1) { continue; }
+            Permanent& w = g.battlefield[static_cast<std::size_t>(si)];
+            --w.fade_counters;   // the cost (CR 602.2b)
+            const std::string name = w.card.m_name.str();
+            if (FadeExilePermanent(g, me, e.source, name, e.target, /*linked=*/true)) { did = true; }
+        }
+        return did;
+    };
+    // EE fix F4 (Blocking.h "THE LOOP AS THE ATTACKER'S ANSWER"): the single exiles would leave a legal Wave +
+    // Opalescence loop illegal -> the loop is the answer (every targetable opposing creature exiled for good, the Wave
+    // back with fresh counters), unless it would blink an unblocked attacker. Same choice in the rollout and the
+    // executor's searched lines (both run SimulateCombat under AttackerAnswerModelScope).
+    if (me == s.active_player_index && ctrlblock::AnswerLoopOn() && ctrlblock::OwnWaveLoopLegal(s, me)
+        && !ctrlblock::LoopWouldBlinkUnblockedAttacker(s, atk_in, rows))
+    {
+        GameState probe = s;
+        (void)apply(probe);
+        if (!ctrlblock::OwnWaveLoopLegal(probe, me) && PerformWaveOpalSweep(s, "after blockers (the attacker's loop)") > 0)
+        {
+            g_tap_speculating = spec;
+            RebuildAfterBlockers(s, nums, rows, declared_n, bc, atk_out);
+            return true;
+        }
     }
+    const bool any = apply(s);
     g_tap_speculating = spec;
     if (!any) { return false; }
     RebuildAfterBlockers(s, nums, rows, declared_n, bc, atk_out);

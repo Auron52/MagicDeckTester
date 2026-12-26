@@ -1192,6 +1192,7 @@ enum Slot : int
     DUEL_DEATH_RANK,          // MTG_DUEL_DEATH_RANK  duel Claude-play sweep flags 15 / 17 (a VALUATION, USER-owned): a duel side's rollout that dies on the projected opponent's notional turn publishes leafeval::kOppDeathBase - <death turn> instead of kInvalid, so among no-win root candidates a line alive at the horizon ranks above one that dies, and a later death above an earlier one (TurnSolver SimulateToEnd). DEFAULT OFF (the USER's call)
     EE_WAVE_RESERVE_AHEAD,    // MTG_DUEL_WAVE_RESERVE_AHEAD  ee-census-losses F2 (D2, a SCORING change, USER-owned): the WP9b end-step refund's premise widens to an Opalescence in HAND castable next turn -- a Wave response that ends the opponent's turn with the loop's need + 1 (fading) counters scores as free (DuelChannel WaveReserveAhead / WaveLoopNeed). Nothing removed: every Wave subset is still scored. Default OFF until its A/B; flags apply to duel side A, "duel.b_flags" to side B
     EE_LETHAL_WAVE_FIRST,     // MTG_EE_LETHAL_WAVE_FIRST  ee-census-losses F4b (D4, a plan-trial ORDER): while the opponent's board can attack for our life, an Enchanted Evening plan casting Parallax Wave (or, with no Wave held, a Sterling Grove tutor naming it) is tried first among its peers (EnchantedEveningDuel::PlanMoveOrderFront). Nothing removed. Default ON (a pure ORDER); =0 -> off
+    EE_ANSWER_LOOP,           // MTG_EE_ANSWER_LOOP  EE fix F4 (D3): the Wave + Opalescence loop as the attacker's after-blockers answer (a real-game menu option, and the lookahead's answer model when its single exiles would break a legal loop; Blocking.h). Default ON (a menu addition + a model correction); =0 -> off
     COUNT
 };
 
@@ -2328,6 +2329,7 @@ inline const char* Name(int slot)
         "MTG_DUEL_DEATH_RANK",
         "MTG_DUEL_WAVE_RESERVE_AHEAD",
         "MTG_EE_LETHAL_WAVE_FIRST",
+        "MTG_EE_ANSWER_LOOP",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
