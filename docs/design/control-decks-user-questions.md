@@ -893,6 +893,21 @@ blocker play.
   and traceable. In the absolutely worst case the user could provide their take, but we should have a good approach for
   handling this situation such that asking the user to weigh in is very very rare." -> build the tier (wip/duel-census-tier).
 
+- **OPEN: tier SIZE (numbers corrected 2026-12-26 after the Cyclone fix).** The tier = 20 ordered pairings of the small
+  set x N deals. The first sizing (asked in chat at ~1 CPU-h/game) was inflated by the Cyclone duel slowdown (a nested
+  search per put-back option, fixed in f2e19ae78) and by measuring wall time on different seeds, PGO against Release.
+  Measured on the same seeds, the current cost is ~1.1x units / ~1.3x CPU of stage 3 (stage 3 averaged ~500 CPU-s/game),
+  so ~600-650 CPU-s/game:
+  - A: 10 deals = 200 games, ~35 CPU-h (~1.5-2 h on the whole box, ~3 h at today's half share).
+  - B: 4 deals = 80 games, ~14 CPU-h.
+  - C: 2 deals per change (~7 CPU-h) plus the full 10 occasionally.
+  - (The earlier "D: halve the budget" and "E: fix the cost growth first" are dropped: E is done.)
+  - Old-vs-new triage replays only the changed games on the old binary, which adds a little on top.
+  - **Recommendation now: A (10 deals) per landing batch.** At this cost it fits beside the other big jobs, and 10 deals
+    gives the triage far more behaviour changes to judge than 2-4. Default 10 (already the tool's default).
+  - The residual 1.1x/1.3x is new searched capability (W3-HOLD's instant-speed reaction axis, scaling with a deck's
+    instants: MBurn 14, Merfolk Hexcatcher/Sink/Vial), not a defect (integrator #8, build/scratch/ctl-integrated/i8/).
+
 **X-4. Order of discard spells: random discard before chosen discard, as a general principle?**
 - **The drafts disagree:**
   - Swamps: Hymn to Tourach, Mind Twist, Inquisition, Thoughtseize (random first).
