@@ -4669,6 +4669,26 @@ bool          TurnSolver::InD0Runner()       { return g_d0_permit_nest > 0; }
 // entirely) -- and restored on exit, so a nested or later solve never inherits another frame's
 // budget. `set` false => a pure no-op scope. While a set scope is open DecisionRootOpen() is true,
 // which is how an UNLIMITED root (budget nullptr) is told apart from no root at all.
+// MTG_NESTED_LA_STATS=1 (DIAGNOSTIC, print-only, default off): per real decision root, where the units of the
+// FIRST-LEVEL nested SolveWithLookahead calls go (the solves opened directly under the root's own search -- a deeper
+// nested solve is inside its first-level parent's units, so first-level totals never double count). By caller kind:
+// 1 PrepPlyMerge (a preparation stub's endpoint), 2 RunNativeMainContinuation (the rest of a main after a native
+// priority window), 3 a rollout's per-turn solve, 4 other. For each kind: calls, inclusive units, WARM units (spent
+// before the call's last pass started: iterative-deepening passes it superseded), and REPEAT calls / units (an
+// identical (board, phase, depth, horizon, budget-gate) call already made in this decision -- the ceiling on what a
+// per-decision result memo could save). One line per decision root at its close: [nla] ...
+namespace nla
+{
+inline bool On() { static const bool v = EnvOn("MTG_NESTED_LA_STATS"); return v; }
+constexpr int kKinds = 5;
+struct Acc { long long calls = 0, units = 0, warm = 0, rep_calls = 0, rep_units = 0, passes = 0; };
+inline thread_local Acc t_acc[kKinds];
+inline thread_local int t_depth = 0;          // open nested (non-root) SolveWithLookahead frames under the root
+inline thread_local int t_kind_hint = 0;      // set by the caller immediately around its solve (1 prep, 2 native)
+inline thread_local std::unordered_set<unsigned long long> t_seen;
+inline thread_local long long t_root_u0 = 0;
+inline void Begin() { for (Acc& a : t_acc) { a = Acc{}; } t_depth = 0; t_seen.clear(); t_root_u0 = gamework::t_used; }
+}
 struct DecisionBudgetScope
 {
     SearchBudget* const prev;
@@ -4677,11 +4697,15 @@ struct DecisionBudgetScope
     const int           prev_nominal_turn;
     const bool          prev_blood_sun;
     const bool          prev_blood_sun_tutor;
+    bool nla_set = false; int nla_turn = 0; unsigned long long nla_seed = 0; bool nla_finite = false;
     DecisionBudgetScope(bool set, SearchBudget* b, const GameState& state)
         : prev(g_decision_budget), prev_open(g_decision_root_open), prev_turn(g_decision_root_turn),
           prev_nominal_turn(g_decision_root_nominal_turn),
           prev_blood_sun(g_decision_root_blood_sun), prev_blood_sun_tutor(g_decision_root_blood_sun_tutor)
     {
+        if (set && nla::On() && !g_decision_root_open)
+        { nla_set = true; nla_turn = state.turn_number; nla_seed = static_cast<unsigned long long>(state.game_seed);
+          nla_finite = b != nullptr && !b->Unlimited(); nla::Begin(); }
         if (set)
         {
             g_decision_budget    = (b != nullptr && !b->Unlimited()) ? b : nullptr;
@@ -4703,7 +4727,25 @@ struct DecisionBudgetScope
         }
     }
     ~DecisionBudgetScope()
-    { g_decision_budget = prev; g_decision_root_open = prev_open; g_decision_root_turn = prev_turn;
+    {
+      if (nla_set)
+      {
+          std::string ln(256, '\0');
+          const int w = std::snprintf(ln.data(), ln.size(), "[nla] j=%s s=%llu T%d finite=%d units=%lld |",
+                                      heurarm::t_job_name ? heurarm::t_job_name : "-", nla_seed, nla_turn, nla_finite ? 1 : 0,
+                                      gamework::t_used - nla::t_root_u0);
+          ln.resize(w > 0 ? static_cast<std::size_t>(std::min(w, 255)) : 0);
+          for (int k = 1; k < nla::kKinds; ++k)
+          {
+              const nla::Acc& a = nla::t_acc[k];
+              char b2[160];
+              std::snprintf(b2, sizeof b2, " k%d:%lld/%lld/%lld/%lld/%lld/%lld", k, a.calls, a.units, a.warm, a.rep_calls, a.rep_units, a.passes);
+              ln += b2;
+          }
+          ln += '\n';
+          std::fwrite(ln.data(), 1, ln.size(), stderr);
+      }
+      g_decision_budget = prev; g_decision_root_open = prev_open; g_decision_root_turn = prev_turn;
       g_decision_root_nominal_turn = prev_nominal_turn;
       g_decision_root_blood_sun = prev_blood_sun;
       g_decision_root_blood_sun_tutor = prev_blood_sun_tutor; }
@@ -131766,6 +131808,7 @@ static void RunNativeMainContinuation(const GameState& state, bool pre,
     };
     int committed_sub = -1;
     t_prep_lone_window = true;   // consumed at the solve's entry (a lone stub there is returned unscored)
+    nla::t_kind_hint = 2;        // MTG_NESTED_LA_STATS (print-only)
     const auto plan = TurnSolver::SolveWithLookahead(state,pre,greedywindow::t_depth,
         t_main_continuation.max_turns,TurnSolver::DecisionBudget(),false,
         t_main_continuation.second_main,t_main_continuation.tt,nullptr,&committed_sub);
@@ -131919,6 +131962,7 @@ static void PrepPlyMerge(const GameState& state, const TurnSolver::Plan& stub, b
                 PrepClosedScope closed(board, pre);
                 t_prep_first_pass = depth - 1;
                 t_prep_inherit_gate = host != nullptr && host->gate;
+                nla::t_kind_hint = 1;   // MTG_NESTED_LA_STATS (print-only)
                 chosen = TurnSolver::SolveWithLookahead(board, pre, depth, t_main_continuation.max_turns,
                     budget, false, t_main_continuation.second_main, t_main_continuation.tt);
                 t_prep_first_pass = 0; t_prep_inherit_gate = false;
@@ -157474,6 +157518,36 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
     const int  prep_first_pass   = std::exchange(t_prep_first_pass, 0);
     const bool prep_inherit_gate = std::exchange(t_prep_inherit_gate, false);
     const bool prep_lone_window  = std::exchange(t_prep_lone_window, false);
+    // MTG_NESTED_LA_STATS (diagnostic, print-only): a first-level nested solve under an open decision root.
+    struct NlaFrame
+    {
+        bool on = false; bool counted = false; int kind = 0; long long u0 = 0; long long last_pass_u = -1; bool rep = false; int passes = 0;
+        NlaFrame(const GameState& s, bool enforce, int depth, int max_turns, bool pre, bool second_main, bool gate_inh)
+        {
+            const int hint = std::exchange(nla::t_kind_hint, 0);
+            if (!nla::On() || enforce || !g_decision_root_open) { return; }
+            counted = true;
+            if (nla::t_depth++ > 0) { return; }
+            on = true; u0 = gamework::t_used;
+            kind = hint == 1 ? 1 : hint == 2 ? 2 : (g_rollout_nest > 0 ? 3 : 4);
+            unsigned long long k = CensusStateKey(s);
+            k ^= 0x9E3779B97F4A7C15ULL * static_cast<unsigned long long>(depth * 4 + (pre ? 1 : 0) + (second_main ? 2 : 0) + 1);
+            k ^= 0xBF58476D1CE4E5B9ULL * static_cast<unsigned long long>(max_turns * 2 + (gate_inh ? 1 : 0) + 7);
+            rep = !nla::t_seen.insert(k).second;
+        }
+        void Pass() { if (on) { last_pass_u = gamework::t_used; ++passes; } }
+        ~NlaFrame()
+        {
+            if (!counted) { return; }
+            --nla::t_depth;
+            if (!on) { return; }
+            nla::Acc& a = nla::t_acc[kind];
+            const long long u = gamework::t_used - u0;
+            ++a.calls; a.units += u; a.passes += passes;
+            if (last_pass_u >= 0) { a.warm += last_pass_u - u0; }
+            if (rep) { ++a.rep_calls; a.rep_units += u; }
+        }
+    } _nla(state, enforce_budget, depth, max_turns, is_pre_combat, second_main, prep_inherit_gate);
     PrepPlyHostScope _prep_host(PrepPlyHost{PrepPlyHost::kLa, depth, false, 0, nullptr, max_turns, second_main,
                                             tt, nullptr, budget});
     std::optional<TurnSolver::MainContinuationScope> native_context;
@@ -158012,6 +158086,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
     const int first_pass = ko ? 0 : std::clamp(prep_first_pass, 0, std::max(0, depth - 1));
     for (int sub_depth = first_pass; sub_depth <= depth - 1; ++sub_depth)
     {
+        _nla.Pass();   // MTG_NESTED_LA_STATS (print-only)
         // MTG_PREP_PLY: a preparation stub scored in this pass is searched at this pass's fidelity and under
         // its budget gate (PrepPlyMerge).
         PrepPlyHostScope _prep_pass(PrepPlyHost{PrepPlyHost::kLa, sub_depth + 1, gate, 0, nullptr, max_turns,
