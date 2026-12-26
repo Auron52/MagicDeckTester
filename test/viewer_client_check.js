@@ -88,6 +88,8 @@ function makeFetch() {
               serverApi: server.SERVER_API };
     } else if (u.pathname === '/api/reference-exists') {
       out = { exists: false, path: null, suboptimal: false, suboptimalPath: null };
+    } else if (u.pathname === '/api/plan-cards') {
+      out = server.planCards(u.searchParams.get('deck'), u.searchParams.get('version'), u.searchParams.get('names'));
     } else if (u.pathname === '/api/step') {
       out = server.runStep(body, null);
     } else if (u.pathname === '/api/validate') {
@@ -951,6 +953,92 @@ async function testBoardActivation() {
   const tokens = (((after || {}).me || {}).battlefield || []).filter(p => /Goblin Token/i.test(p.name)).length;
   // Krenko: X = Goblins controlled at resolution (itself + the other Goblins, tokens not yet there).
   chk(tokens === goblinsBefore, `the ability RESOLVED: ${tokens} tokens for ${goblinsBefore} Goblins controlled`);
+  return fails;
+}
+
+// THE "＋ Plan ahead" PICKER (the stated rest, docs/design/viewer-partial-line-payment-2026-12-25.md), CLICKED. The
+// line-build check covers the token building (checkStatedRest); this is the only layer that sees the DOM path: the ghost
+// button opens the picker, its buttons add planned items (chips with ✕ after the queue), ✕ removes one, Done closes it,
+// and the next commit carries the items as `rest=` tokens on its "**" pin -- which the engine accepts (an optional
+// demand only: nothing planned is performed). Goblins s2 T3, the board testBoardActivation reaches (Krenko in play).
+async function testPlanAhead() {
+  const fails = [];
+  const chk = (c, m) => { if (!c) fails.push(m); };
+  const win = buildDom(); await settle(win);
+  await startGame(win, { deck: 'Goblins', seed: 2, turns: 8 });
+  const st = () => S(win);
+  const doc = win.document;
+  const click = el => el.dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
+  let guard = 0;
+  while (guard++ < 40 && !(st().decision.type === 'main_phase' && st().decision.turn === 3)) {
+    await stepForward(win, 'ai');
+  }
+  chk(st().decision && st().decision.turn === 3, 'reached Goblins s2 turn 3');
+  if (fails.length) return fails;
+  chk(!(st().rest || []).length, 'a new turn starts with nothing planned');
+  const btn = doc.getElementById('planahead');
+  chk(!!btn, 'the plan bar shows the "＋ Plan ahead" ghost button');
+  if (!btn) return fails;
+  click(btn); await settle(win);
+  const panel = doc.getElementById('decpanel');
+  chk(st().planPick && st().planPick.step === 'menu', 'the button opens the picker (S.planPick = menu)');
+  chk(/Plan ahead \(optional\)/.test(panel.innerHTML), 'the picker renders in the decision panel');
+  chk(st().planCards && (st().planCards.deck || []).length > 0, 'the picker loaded the deck list (/api/plan-cards)');
+  // Attack with: one button per untapped creature of ours, carrying its number.
+  const me = st().decision.me || {};
+  const creature = (me.battlefield || []).find(p => p.power != null && !p.tapped);
+  chk(!!creature, 'the board holds an untapped creature to plan an attack with');
+  if (!creature) return fails;
+  const atkBtn = () => [...panel.querySelectorAll('[data-pl]')].find(b => {
+    const it = JSON.parse(b.dataset.pl); return it.kind === 'atk' && it.num === creature.num; });
+  chk(!!atkBtn(), `an "Attack with" button for ${creature.name} #${creature.num}`);
+  if (!atkBtn()) return fails;
+  click(atkBtn()); await settle(win);
+  chk((st().rest || []).length === 1 && st().rest[0].kind === 'atk' && st().rest[0].num === creature.num,
+      'clicking it adds one planned attack, bound to the creature\'s number');
+  // A library card a tutor will find (contents, not order).
+  const libBtn = [...panel.querySelectorAll('[data-pl]')].find(b => JSON.parse(b.dataset.pl).from === 'library');
+  chk(!!libBtn, 'the "card a tutor will find" section offers the library contents');
+  if (libBtn) { click(libBtn); await settle(win); }
+  chk((st().rest || []).length === 2, 'a second item is added after the first');
+  // A token entry adds the token AND its activation, bound to it (@k).
+  const tokBtn = panel.querySelector('[data-pltok]');
+  chk(!!tokBtn, 'the token section is offered');
+  if (tokBtn) {
+    click(tokBtn); await settle(win);
+    const r = st().rest || [];
+    chk(r.length === 4 && r[2].kind === 'tok' && r[3].kind === 'act' && r[3].bindPlanned === 2,
+        'a token entry adds the token and an activation bound to it');
+  }
+  // Done closes the picker; the chips stay on the plan bar.
+  const done = panel.querySelector('[data-plcancel]');
+  chk(!!done, 'the picker has a Done button');
+  if (done) { click(done); await settle(win); }
+  chk(!st().planPick, 'Done closes the picker');
+  const chips = () => [...doc.querySelectorAll('.chip.planned')];
+  chk(chips().length === (st().rest || []).length, `one "planned" chip per item (${chips().length} vs ${(st().rest || []).length})`);
+  // ✕ on the token removes it together with the activation bound to it.
+  if (tokBtn && chips().length === 4) {
+    const x = chips()[2].querySelector('.x[data-rmrest]');
+    chk(!!x, 'a chip has a ✕');
+    if (x) { click(x); await settle(win); }
+    chk((st().rest || []).length === 2 && chips().length === 2, '✕ on the token removes it and its bound activation');
+  }
+  // ✕ on the library card leaves the attack.
+  const x1 = chips()[1] && chips()[1].querySelector('.x[data-rmrest]');
+  if (x1) { click(x1); await settle(win); }
+  chk((st().rest || []).length === 1 && st().rest[0].kind === 'atk', '✕ on one item leaves the others');
+  // Commit an ordinary line: the pin carries the planned attack as a rest= token, and the engine accepts it.
+  const krenko = [...doc.getElementById('board').querySelectorAll('.thumb[data-name]')].find(t => t.dataset.name === 'Krenko, Mob Boss');
+  chk(krenko && krenko.hasAttribute('data-activate'), 'Krenko is clickable');
+  if (!krenko) return fails;
+  click(krenko);
+  const ordinal = String(st().decision.main_ordinal);
+  await win.commitLine(); await settle(win);
+  chk(!st().hadReject, 'the line with a planned attack is ACCEPTED by the engine');
+  const pin = (st().castOrder || {})[ordinal] || [];
+  const want = `rest=atk/${creature.num}//${creature.name}`;
+  chk(pin[0] === '**' && pin.includes(want), `the commit's pin carries ${want} (got ${JSON.stringify(pin)})`);
   return fails;
 }
 
@@ -2819,6 +2907,14 @@ async function testMorph() {
     if(!fails.length) console.log('✓ Braid upkeep staged plan and board controls');
     process.exit(fails.length?1:0);
   }
+  if (process.argv.includes('--only-plan-ahead')) {
+    let fails;
+    try { fails = await testPlanAhead(); }
+    catch (e) { console.error(`plan ahead: harness error: ${e.stack || e}`); process.exit(2); }
+    fails.forEach(m => console.error(m));
+    if (!fails.length) console.log('✓ plan ahead');
+    process.exit(fails.length ? 1 : 0);
+  }
   if (process.argv.includes('--only-morph')) {
     let fails;
     { const w = buildDom(); await settle(w); fails = testMorphHandBadges(w); await settle(w); w.close();
@@ -2991,6 +3087,14 @@ async function testMorph() {
     catch (e) { console.error(`✗ board activation: harness error: ${e.stack || e}`); process.exit(2); }
     if (baFails.length) { anyFail = true; console.log(`✗ board activation: ${baFails.length} fail`); baFails.forEach(m => console.log('  - ' + m)); }
     else { console.log('✓ board-activated ability (Krenko: clickable → queued → accepted → tokens)'); }
+  }
+  // The "＋ Plan ahead" picker, clicked through (needs a real game walk).
+  {
+    let paFails;
+    try { paFails = await testPlanAhead(); }
+    catch (e) { console.error(`✗ plan ahead: harness error: ${e.stack || e}`); process.exit(2); }
+    if (paFails.length) { anyFail = true; console.log(`✗ plan ahead: ${paFails.length} fail`); paFails.forEach(m => console.log('  - ' + m)); }
+    else { console.log('✓ plan ahead (＋ Plan ahead → picker → attack / library / token items → ✕ → Done → rest= on the commit\'s pin, accepted)'); }
   }
   // Morph: face-down cast badge, face-down board row, click-to-flip (needs a real game walk).
   {
