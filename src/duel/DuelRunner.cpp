@@ -3433,7 +3433,7 @@ struct Side
     std::optional<GameEngine> engine;
     GameLogger log{ /*digest_only=*/true };
     GameState st;
-    duelprov::AlapCensus census;   // MTG_DUEL_ALAP_CENSUS (diagnostic only): this side's real casts by ALAP verdict
+    duelprov::AlapCensus alap_census;   // MTG_DUEL_ALAP_CENSUS (diagnostic only): this side's real casts by ALAP verdict
     // The split's export (DuelSplit.inc): every card number of this side's list as the setup numbered it (the hand,
     // library and sideboard right after SetupGame), so an export can name the cards in NO zone (ExportOf's `limbo`).
     std::vector<int> universe;
@@ -5953,7 +5953,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
             if (c.turn_budget_ms >= 0) { x.ai->SetSearchSettings(c.depth, c.turn_budget_ms); }
             PrepareDuelState(x.st);
             ApplyDuelSecondMain(c, *x.ai, x.st);   // the duel's searched main 2, from here on
-            InstallAlapCensus(x.census, x.st, x.log, c.name.c_str(), cfg.job);
+            InstallAlapCensus(x.alap_census, x.st, x.log, c.name.c_str(), cfg.job);
             if (!c.start_perms.empty()) { AddStartPermanents(x.st, c.start_perms); }   // the Telepathy test fixture
             ArmCrossSide(x.st, ((&x == &A) ? *B.cfg : *A.cfg).deck->mainboard);   // E3: the other side's punishers
             x.start_life = x.st.players[0].life;
@@ -6019,7 +6019,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
     {
         x.thread.Run([&]
         {
-            FinishAlapCensus(x.census);
+            FinishAlapCensus(x.alap_census);
             x.units = gamework::Used();
             x.abandoned = x.abandoned || gamework::Abandoned();
             gamework::End();
