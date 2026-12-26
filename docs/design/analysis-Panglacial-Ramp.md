@@ -52,6 +52,20 @@ See the end of this file for what was built and tested.
 - Wording fixed: the library-cast prompt, and the name of a fetchland cracked at the land drop. Cosmetic, open: that route logs no search event.
 - Not exercised: Merciless Eviction (sideboard).
 
+## Checkpoint 2026-12-26 05:20 UTC
+- **Bottoming comparison done** (280 paired games an arm: 200 one-on-one, 80 2HG, d5 b20; `logs/panglacial/bottom/an.py`). CPU-s a game and net turns lost against the current setting:
+
+  | setting | one-on-one | 2HG | net turns lost |
+  |---|---|---|---|
+  | current | 221 | 166 | 0 |
+  | depth 1, budget 1, top 2 | 95 | 99 | 1 |
+  | depth 1, budget 1 | 68 | 65 | 5 |
+  | 600 units | 66 | 62 | 5 |
+
+  No arm was faster in any game. Recommendation: top 2. The USER decides; nothing is adopted.
+- Rebased onto origin ac23256b3 or later (old tip: branch `panglacial-prerebase-1226`). Conflicts were both-sides additions only.
+- **Running:** `logs/panglacial/gate2/run.sh` (`chain.out`, ends with GATE2_DONE): build, the two lighter settings on the cost gate's own regression games beside Hinata, thread check (Cipher), discard analysis, unit test build.
+
 ## Checkpoint 2026-12-26 02:15 UTC
 - Cipher landed at ac23256b3 (02:10 UTC). This branch is still on 461e7e8bc: rebase onto origin before the next build.
 - **Running:** the bottoming comparison (`logs/panglacial/bottom/run.sh`, results `out`, wins in `build/scratch/pangl/bottom/wins`), about 3 h.
