@@ -1207,6 +1207,10 @@ enum Slot : int
     DUEL_LAND_NEED,           // MTG_DUEL_LAND_NEED  set6 fix A: a duel side's fetch / land-search picks are ORDERED by pip-level need (duelprov::LandNeedScore) and the ruled prune's lone basic is the one paying the most pips (a second Plains for WW, not a third Forest; Mountains for RR, not Islands). Agent heuristic, DEFAULT ON; =0 -> the colour-level ruled prune and the provider's order (DuelProviders.h)
     NCK_RESCORE_OWN,          // MTG_NCK_RESCORE_OWN  duel K-sample aggregate (AIEngine.cpp score(); PROPOSAL, docs/design/duel-death-rank.md "Robustness proposal"): every candidate's value on every sample comes from the SAME procedure -- the search with its root restricted to that candidate, one decision budget -- including the sample's own proposal, whose value otherwise comes from the UNRESTRICTED search (the decision budget split over every root plan), so a restricted rival got a whole budget against a split one. Measurement only: DEFAULT OFF (the USER's call); per-job so one pooled batch runs both arms (flags apply to duel side A)
     NCK_COMMON_FIDELITY,      // MTG_NCK_COMMON_FIDELITY  duel K-sample aggregate (AIEngine.cpp, after score() and the completeness rounds; PROPOSAL, docs/design/duel-death-rank.md "Robustness proposal"): on each sample, every candidate whose FIT rollout pass ran shallower than the deepest one on that sample is re-scored with the FIT pass depth floored at that depth (nck::t_fit_floor, clamped to the probe depth; overrun ceiling and step-shallower retry unchanged), so one sample's candidates are compared at one rollout depth. A re-pricing of where budget goes: no candidate is removed. Inert on decks whose hybrid shape is not FIT. Measurement only: DEFAULT OFF (the USER's call); per-job (flags apply to duel side A)
+    DUEL_AH_PRUNE_CHUMP,      // MTG_DUEL_AH_PRUNE_CHUMP  attack-hold prune (docs/design/duel-attack-hold-prunes.md, USER D-6 2026-12-26: "the question is just how much we prune this"): the hold fan skips a creature whose block neither kills nor survives when the defender's visible crack-back + 3 is below our life ("just attack"). RESTRICTS the hold fan only. DEFAULT OFF (lossy: held-out duel A/B + large-budget check + the USER's agreement)
+    DUEL_AH_PRUNE_SAFE,       // MTG_DUEL_AH_PRUNE_SAFE  attack-hold prune: as CHUMP, for any creature whose block kills nothing (walls too). RESTRICTS the hold fan only. DEFAULT OFF (lossy: A/B + USER)
+    DUEL_AH_THREAT_FIRST,     // MTG_DUEL_AH_THREAT_FIRST  attack-hold ORDER ("just hold"): a hold variant that keeps a lethal visible crack-back below our life is scored right before its base plan (equal-turn ties go to the hold). Nothing removed. DEFAULT OFF (a heuristic order: A/B + USER)
+    DUEL_AH_ROOT_ONLY,        // MTG_DUEL_AH_ROOT_ONLY  attack-hold cost lever: the hold fan runs only on the outermost solve's root turn (not on later window turns, not in rollouts). Lossy at every budget. DEFAULT OFF (A/B + USER)
     COUNT
 };
 
@@ -2358,6 +2362,10 @@ inline const char* Name(int slot)
         "MTG_DUEL_LAND_NEED",
         "MTG_NCK_RESCORE_OWN",
         "MTG_NCK_COMMON_FIDELITY",
+        "MTG_DUEL_AH_PRUNE_CHUMP",
+        "MTG_DUEL_AH_PRUNE_SAFE",
+        "MTG_DUEL_AH_THREAT_FIRST",
+        "MTG_DUEL_AH_ROOT_ONLY",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
