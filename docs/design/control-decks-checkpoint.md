@@ -1149,3 +1149,16 @@ their agents ask. Relaunch: `nohup setsid bash build/scratch/bigq/bigq.sh`.
   colour, fetch in response); B replay log gaps (wip/duel-replaylog; incl. whether suspend is visible to the NC model);
   C EE misplays (wip/duel-eeplay; Wave exiles own Presence first); D attack/block/casting (wip/duel-combat).
 - Landing still HELD on smoke-attrib; int9 chain waits on burst int9c.
+
+## 23:40 UTC — int9 built + smoked; mulligan direction (USER)
+- int9 (wip/ctl-int9 5ee326efe): burst int9c build=0 test=0; smoke 223 passed / 32 failed = the landing smoke's 29
+  + exactly 3 same-score Cyclone digest moves (cyclone2hg d3, cyclone d3, cyclone d5) = expected 249ebfb81 effect.
+  Landing (land/fcm or int9 as tip) still waits on smoke-attrib's per-difference verdicts.
+- USER mulligan direction (memory duel-no-handwritten-keep-rules): no mulligan-only rules; the BUCKET discard heuristic
+  is the hand evaluator: bottom = shed; keep = bucket fill (per-bucket diminishing-returns curves; lands gradual, combo
+  pieces steep with small 1v1 redundancy; off-bucket cards lower) vs expected fill after a mulligan. STOPGAP until a
+  general duel profile; then an opponent-adjustment layer for marginal hands = effectiveness vs opponent minus field
+  average. Removal = strong opponent scaling; counters/discard = near-generic value. EE first
+  (agent on wip/duel-keeppolicy, doc docs/design/duel-keep-policy-proposal.md; build burst keeppolicy queued).
+- Fix agents A-D running; D successor holds A/B jobs 40-43 (rc=HOLD); ccache TU-level proof agent running.
+- Burst queue ~9 builds (~7 h); bigq frozen meanwhile.
