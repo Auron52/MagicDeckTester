@@ -52,6 +52,7 @@
   .thumb.tapped { margin:12px 20px; } .thumb.tapped img { transform:rotate(90deg); }
   .thumb.sm { width:46px; } .thumb.sm em { display:none; }
   .thumb.new img { box-shadow:0 0 0 2px var(--good); }
+  .thumb.suspended img { filter:saturate(.55); box-shadow:0 0 0 2px #c58b2a; }   /* in exile with time counters */
   .thumb.hl img { box-shadow:0 0 0 3px var(--warn); }
   .thumb em { font-style:normal; font-size:10px; color:var(--muted); display:block; line-height:1.12; margin-top:2px; }
   .thumb .pt { position:absolute; right:2px; bottom:16px; font-size:10px; font-weight:700; background:rgba(11,12,14,.85); border-radius:4px; padding:0 3px; }
@@ -216,7 +217,10 @@ async function postFeedback(entry){
 function counterBadges(x){ const cs=x.counters; if(!cs||!cs.length) return '';
   return '<span class="cbadges">'+cs.map(c=>`<span class="cbadge" title="${esc(c.kind)}">${c.count}</span>`).join('')+'</span>'; }
 function thumb(x,opts){ opts=opts||{}; const name=x.cardName||('#'+x.card);
-  return `<span class="thumb ${opts.sm?'sm':''} ${x.tapped?'tapped':''} ${opts.cls||''}" data-name="${esc(name)}" title="${esc(name)}${x.token?' (token)':''}">`
+  // A SUSPENDED card (Rift Bolt) sits in exile with its time counters (the counter badge); it is public.
+  const tc=x.suspended?(x.counters||[]).find(c=>c.kind==='time'):null;
+  const sus=x.suspended?(' (suspended'+(tc?', '+tc.count+' time counter'+(tc.count===1?'':'s'):', no counters')+')'):'';
+  return `<span class="thumb ${opts.sm?'sm':''} ${x.tapped?'tapped':''} ${x.suspended?'suspended':''} ${opts.cls||''}" data-name="${esc(name)}" title="${esc(name)}${x.token?' (token)':''}${esc(sus)}">`
     +`<img loading="lazy" src="${scryImg(name)}" alt="${esc(name)}" onerror="this.style.opacity=.15"/>`
     +(x.pt&&x.isCreature?`<span class="pt">${esc(x.pt)}</span>`:'')+counterBadges(x)+`<em>${esc(name)}</em></span>`; }
 function keyOf(x){ return x.card+'|'+x.cardName; }
@@ -301,6 +305,9 @@ function renderRight(){
   const why=[];
   for(let l of (s.why||[])){
     if(/^\[search\]/.test(l)) l=l.replace(/chose  \(/,'chose no cast (');   // an empty PlanDesc = cast nothing
+    // A full-line record with no line is "no winning line found", not a decision to cast nothing (older traces; new
+    // ones write it so). Under the K-world vote the played plan is the "NC-K vote" line's PLAYED candidate.
+    else if(/^\[fd\]/.test(l)) l=l.replace(/; chose no cast \(no win\)/,'; found no winning line (no win)');
     else if(/^\s/.test(l) && /  $/.test(l)) l+='(no cast)';
     if(/^\s/.test(l) && why.length) why[why.length-1]+='\n'+l; else why.push(l);
   }

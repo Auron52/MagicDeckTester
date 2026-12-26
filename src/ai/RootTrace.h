@@ -75,6 +75,17 @@ struct FdSolve
     std::string chosen;        // its first plan (FsPlanText; empty = no plan)
     int committed_pass = -1;   // index into passes of the last pass that returned the decision's line (-1 none)
     std::vector<FdPass> passes;
+    // WHICH search this was (copied from t_fd_label when the record opens; empty = the side's own decision search). The
+    // K-world vote (AIEngine, NcK.h) runs one full-line search per world and per (candidate, world) score, and every one
+    // of them records here: without a label a world whose own search found no winning line reads "chose no cast" right
+    // beside the step that cast the vote's pick (set6 review item B7).
+    std::string label;
+    // A NOTE record (no search ran; passes empty): a decision summary the replay prints as text -- the K-world vote's
+    // candidates, their per-world win turns and the pick. Pushed by AIEngine only while t_fd_sink is armed.
+    std::string note;
 };
 extern thread_local std::vector<FdSolve>* t_fd_sink;
+// The label the next outermost FullSearchLine* record takes (above). Set and cleared by AIEngine's K-world vote only
+// while t_fd_sink is armed; LOG ONLY (nothing reads it but FdTraceRecord).
+extern thread_local std::string t_fd_label;
 }   // namespace roottrace

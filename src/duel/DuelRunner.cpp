@@ -566,6 +566,18 @@ struct ReplayRec
                 if (!dup) { ex.push_back(e); }
             }
         }
+        // SUSPENDED cards (Rift Bolt): public, in exile with time counters (Player::suspended_cards; arrive_turn is the
+        // owner's TurnSeq at whose upkeep the last counter comes off, -1 = declined, stranded with none).
+        for (const SuspendedCard& sc : p.suspended_cards)
+        {
+            nlohmann::json e = { { "card", sc.card.m_number }, { "cardName", sc.card.m_name.str() }, { "suspended", true } };
+            if (sc.arrive_turn >= 0)
+            {
+                e["counters"] = nlohmann::json::array(
+                    { { { "kind", "time" }, { "count", std::max(1, sc.arrive_turn - own.TurnSeq()) } } });
+            }
+            ex.push_back(std::move(e));
+        }
         b["exile"] = ex;
         b["library"] = static_cast<int>(p.library.size());
         if (own.on_the_play) { b["onPlay"] = true; }
@@ -619,12 +631,36 @@ struct ReplayRec
         {
             if (!r.budgeted) { continue; }
             auto win = [&](int w) { return w > r.max_turns ? std::string("no win") : "win T" + std::to_string(w); };
-            char buf[512];
-            std::snprintf(buf, sizeof buf, "[fd] %s T%d full-line%s d%d: %zu pass%s, committed %s; chose %s (%s)",
-                          x == 0 ? "A" : "B", r.turn, r.hybrid ? " (hybrid)" : "", r.depth, r.passes.size(),
+            char buf[1024];
+            if (!r.note.empty())   // a decision summary (the K-world vote): text, no search of its own
+            {
+                std::size_t a = 0;
+                bool first = true;
+                while (a <= r.note.size())
+                {
+                    std::size_t b = r.note.find('\n', a);
+                    if (b == std::string::npos) { b = r.note.size(); }
+                    if (b > a)
+                    {
+                        why.push_back(first ? std::string("[fd] ") + (x == 0 ? "A" : "B") + " T" + std::to_string(r.turn) + " "
+                                              + r.note.substr(a, b - a)
+                                            : "    " + r.note.substr(a, b - a));
+                        first = false;
+                    }
+                    a = b + 1;
+                }
+                continue;
+            }
+            // An empty first plan with no win is "no winning line found", NOT a decision to cast nothing: under the
+            // K-world vote one world's search finding nothing sits beside the vote's played pick (set6 review B7).
+            const std::string chose = !r.chosen.empty() ? r.chosen
+                                    : r.win > r.max_turns ? std::string("no winning line") : std::string("the idle pass");
+            std::snprintf(buf, sizeof buf, "[fd] %s T%d %s%sfull-line%s d%d: %zu pass%s, committed %s; %s %s (%s)",
+                          x == 0 ? "A" : "B", r.turn, r.label.c_str(), r.label.empty() ? "" : " -- ",
+                          r.hybrid ? " (hybrid)" : "", r.depth, r.passes.size(),
                           r.passes.size() == 1 ? "" : "es",
                           r.committed_pass < 0 ? "pass ?" : ("pass " + std::to_string(r.committed_pass + 1)).c_str(),
-                          r.chosen.empty() ? "no cast" : r.chosen.c_str(), win(r.win).c_str());
+                          r.label.empty() ? "chose" : "found", chose.c_str(), win(r.win).c_str());
             why.push_back(buf);
             if (!r.passes.empty())
             {
@@ -844,7 +880,8 @@ static void AgreeObserve(void* ctx, const GameLogger& g, int ev)
 {
     const AgreeObsCtx& o = *static_cast<const AgreeObsCtx*>(ctx);
     if (o.rec != nullptr) { ReplayRec::OnLog(o.rec, g, ev); }
-    if (ev != GameLogger::kObsAction || !g_real_resolution || o.acts == nullptr) { return; }
+    // An off-phase record (the replay's UPKEEP / RESPONSE detail) is not a decision the metric has ever counted.
+    if (ev != GameLogger::kObsAction || !g_real_resolution || o.acts == nullptr || g.InOffPhase()) { return; }
     const std::string aj = g.LastActionJson();
     if (aj.empty()) { return; }
     const nlohmann::json a = nlohmann::json::parse(aj);
@@ -6113,6 +6150,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                     xp->log.SetObserver(&AgreeObserve, &xp->agree_obs);
                 }
                 else { xp->log.SetObserver(&ReplayRec::OnLog, rec.get()); }
+                xp->log.SetReplayDetail(true);   // the replay's extra records (GameLogger; log only, never folded)
                 t_rec = rec.get();
                 roottrace::t_sink = &rec->search[xp->idx];   // own-turn search candidates (log only)
                 roottrace::t_fd_sink = &rec->fdsearch[xp->idx];   // ...and full-line ([fd]) decisions (log only)
@@ -6849,7 +6887,21 @@ DuelResult RunDuel(const DuelConfig& cfg)
                     Y.pitch_cpu_us += pc;
                     return pick;
                 };
+                // DUEL REPLAY DETAIL (log only): Y's own responses resolve HERE, in Y's real state -- a response
+                // Brainstorm's draws and put-back, a cycled card's draw. Recorded as Y's "RESPONSE" off-phase (nothing
+                // folds into Y's digest; GameLogger::BeginOffPhase) with Y's logger as the reveal logger for its
+                // duration, so they are not dropped by the phase guard. Untraced duels: neither happens.
+                const std::string resp_prev_phase = rec != nullptr ? rec->phase[Y.idx] : std::string();
+                const bool resp_log = rec != nullptr && Y.log.BeginOffPhase(Y.st.turn_number, "RESPONSE");
+                GameLogger* const resp_prev_reveal = g_reveal_logger;
+                if (resp_log) { g_reveal_logger = &Y.log; }
                 if (ApplyResponses(Y.st, Y.resp, choose_pitch)) { Y.msgs_since_turn = true; }
+                if (resp_log)
+                {
+                    g_reveal_logger = resp_prev_reveal;
+                    Y.log.EndOffPhase(Y.st.players[0].life, Y.st.players[1].life);
+                    rec->phase[Y.idx] = resp_prev_phase;   // the SYNC that follows reads Y's phase as before
+                }
                 Y.resp.y_ai.reset();   // the scorer's copies, released on Y's thread where they were made
                 Y.resp.y_st.reset();
                 const bool y_changed = Apply(Y.st, msgs, cfg.log ? &applied : nullptr, &reply, x_life);

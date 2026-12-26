@@ -111,6 +111,30 @@ static void CollectBoardState(const GameState& state,
     }
 }
 
+// DUEL REPLAY DETAIL (GameLogger::BeginOffPhase; LOG ONLY): the upkeep as an "UPKEEP" off-phase on a logger the duel
+// replay recorder marked, so what happens there -- an upkeep Worldly Tutor's cast, a Sterling Grove activation, a
+// suspended Rift Bolt cast as its last time counter comes off -- is recorded instead of dropped by the phase guard.
+// Nothing under it is folded into the digest, and on every other logger (goldfish, untraced duels, digest-only)
+// BeginOffPhase declines, so this is a no-op there.
+struct UpkeepOffPhase
+{
+    GameLogger* lg;
+    const GameState& st;
+    bool open;
+    UpkeepOffPhase(GameLogger* l, const GameState& s)
+        : lg(l), st(s), open(l != nullptr && l->BeginOffPhase(s.turn_number, "UPKEEP")) {}
+    ~UpkeepOffPhase()
+    {
+        if (!open || !lg->InOffPhase()) { return; }
+        std::vector<GameLogger::PermSnapshot> bf, obf;
+        std::vector<int> hand, gy, staged;
+        CollectBoardState(st, bf, hand, obf, gy, staged);
+        lg->EndOffPhase(st.ActivePlayer().life, st.Opponent().life, bf, hand, obf, gy, staged);
+    }
+    UpkeepOffPhase(const UpkeepOffPhase&) = delete;
+    UpkeepOffPhase& operator=(const UpkeepOffPhase&) = delete;
+};
+
 // ============================================================
 // Public API
 // ============================================================
@@ -507,12 +531,16 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
         if (ctrlinject::Armed() && !m_ai.InRolloutForCtrlInject() && !state.InSameRoundTurn()
             && ctrlinject::OnAfterUntap(state))
         { m_ai.DropCommittedLineForCtrlInject(); }
-        UpkeepStep(state);   // includes UpkeepTail
+        {
+            const UpkeepOffPhase upkeep_log(m_logger, state);   // DUEL REPLAY DETAIL (log only)
+            UpkeepStep(state);   // includes UpkeepTail
+        }
         sched_sync();
     }
     else if (at <= static_cast<int>(ResumeAt::UpkeepTail))
     {
         // Resumed from inside the Vial charge loop: finish the upkeep the caller interrupted.
+        const UpkeepOffPhase upkeep_log(m_logger, state);   // DUEL REPLAY DETAIL (log only)
         UpkeepTail(state);
     }
     if (duelhook::TurnOver()) { return; }
@@ -2817,10 +2845,14 @@ void GameEngine::ResolveStack(GameState& state)
                               || def->params.etb_self_draw > 0   // Ice-Fang / Astrolabe ETB draw
                               || TurnSolver::EquipmentEtbDrawFires(state, *def));
         std::vector<int> hand_before_nums;
+        // The log's position before the resolution: a card its own triggered draw already recorded is not recorded
+        // again by the hand diff below (GameLogger::LogDrawUnlessLogged; the digest fold is unchanged).
+        std::size_t draw_mark = 0;
         if (m_logger && is_draw_spell)
         {
             for (const Card& c : state.ActivePlayer().hand)
             { hand_before_nums.push_back(c.m_number); }
+            draw_mark = m_logger->ActionMark();
         }
 
         // S1: native cast triggers already occupy real stack entries above their spell. Open their
@@ -2936,7 +2968,7 @@ void GameEngine::ResolveStack(GameState& state)
             {
                 bool was_there = std::find(hand_before_nums.begin(), hand_before_nums.end(),
                                            c.m_number) != hand_before_nums.end();
-                if (!was_there) { m_logger->LogDraw(c.m_number, c.m_name); }
+                if (!was_there) { m_logger->LogDrawUnlessLogged(draw_mark, c.m_number, c.m_name); }
             }
             m_logger->FlushPutBack(hand_before_nums);   // Brainstorm's drawn-and-put-back cards + the put-back (log only)
         }

@@ -10244,12 +10244,22 @@ void PerformLightPawsAttach(GameState& state, int controller, int cast_aura_mv,
 //     include cast_trigger_subtype (Worthy Knight: cast a Knight -> 1/1 Human token).
 //   - draw_on_aura_cast: Kor Spiritdancer draws a card when you cast an Aura spell.
 // Aether Vial deployment is NOT a cast, so it never reaches here -- correct (CR 601.2).
+inline void RecordNoncombatDamageAlreadyMarked(GameState& state, int source_controller, int damaged_player, int amount);
 inline void RecordNoncombatDamageToPlayer(GameState& state, int source_controller,
                                           int damaged_player, int amount)
 {
     // Needle Drop's damaged-this-turn bit rides here unconditionally (a bool store): every damage-to-a-
     // player site that records noncombat damage is thereby covered, whatever the deck tracks.
     state.MarkPlayerDealtDamage(damaged_player, amount);
+    RecordNoncombatDamageAlreadyMarked(state, source_controller, damaged_player, amount);
+}
+// The rest of RecordNoncombatDamageToPlayer, for a site whose damage was ALREADY marked (MarkPlayerDealtDamage, directly
+// or through dmgev::DealDamageEvent) with the same amount: marking it again is a no-op for the damaged-this-turn bits but
+// RECORDED THE DUEL LIFE EVENT TWICE (GameState::NoteDuelLife), so the other side replayed "dmg3 dmg3 ... rest+3": the net
+// was right, but Purity, Tamanoa and Elderscale Wurm's floor saw each noncombat hit twice, and the replay's SYNC lines
+// listed every burn twice (set6 review 2026-12-26). Goldfish play is unchanged (only the duel recording read the repeat).
+inline void RecordNoncombatDamageAlreadyMarked(GameState& state, int source_controller, int damaged_player, int amount)
+{
     if (!state.deck_tracks_noncombat_damage || amount <= 0 || damaged_player < 0 || damaged_player >= 2)
     { return; }
     // The cost reduction counts damage from ANY source; the trigger requires our source.
@@ -10808,7 +10818,8 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
                                        to_me ? def->params.on_cast_trigger_damage : 0,
                                        to_me ? 0 : def->params.on_cast_trigger_damage,
                                        /*to_creatures_total=*/0, def->card.m_name.str().c_str());
-                RecordNoncombatDamageToPlayer(state, p.controller_index, active, actual_dealt);
+                // DealDamageEvent marked the damage (and recorded its duel life event) already.
+                RecordNoncombatDamageAlreadyMarked(state, p.controller_index, active, actual_dealt);
             }
             else
             {
@@ -24938,7 +24949,9 @@ inline bool DealPermanentAbilityDamage(GameState& s, int controller, const CardD
             if (!self) { s.opponent_lost_life_this_turn = true; }
             s.MarkPlayerDealtDamage(self ? controller : 1 - controller, amount);   // Needle Drop's damaged-this-turn: ANY damaged player
         }
-        RecordNoncombatDamageToPlayer(s, controller, self ? controller : 1 - controller, actual_dealt);
+        // Both branches above marked the damage (DealDamageEvent's own MarkPlayerDealtDamage / the explicit one): mark it
+        // once, or a duel records the life event twice (RecordNoncombatDamageAlreadyMarked).
+        RecordNoncombatDamageAlreadyMarked(s, controller, self ? controller : 1 - controller, actual_dealt);
         // E2: lifelink (any target, CR 702.15b) gains what was actually dealt, as part of the same event; a hit on the
         // opponent fires the source creature's "deals damage to an opponent" draws (Curiosity / Tandem Lookout) while
         // it is still on the battlefield to carry them -- the ResolveCounterPing hook, NONCOMBAT (no Hystrodon).
@@ -39104,6 +39117,14 @@ inline void ResolveSuspendRipple(GameState& state, int controller, const CardDef
 // The crossing learns the legal target count at EACH off-suspend burn cast, after earlier
 // arrivals and upkeep effects have changed the battlefield. Null outside a searched crossing.
 inline thread_local std::vector<int>* t_suspend_burn_width_probe = nullptr;
+// DUEL REPLAY DETAIL (GameLogger::SetReplayDetail; LOG ONLY): the logger that records a suspend and a cast off suspend
+// on `state` -- only a duel side's REAL state (the duel driver's g_duel_life_real) on a replay logger. Null in every
+// goldfish, control, untraced-duel, search and rollout state, so nothing else records (and nothing ever folds).
+inline GameLogger* SuspendReplayLogger(const GameState& state)
+{
+    return (g_reveal_logger != nullptr && g_reveal_logger->ReplayDetail() && &state == g_duel_life_real)
+         ? g_reveal_logger : nullptr;
+}
 inline void CastOffSuspend(GameState& state, int controller, const Card& card)
 {
     const CardDefinition* def = CardDatabase::Instance().LookupCached(card);
@@ -39162,6 +39183,37 @@ inline void CastOffSuspend(GameState& state, int controller, const Card& card)
     // do not come through here. Byte-identical for every deck that never suspends (this path never runs).
     ++state.spells_cast_this_turn;
     state.mv_cast_this_turn += PrintedSpellManaValue(*def);   // CFT damage accumulator (lockstep pair)
+    if (GameLogger* lg = SuspendReplayLogger(state))   // DUEL REPLAY DETAIL: the free cast (log only, never folded)
+    {
+        std::vector<GameLogger::TargetDesc> tgts;
+        if (def->tmpl == CardTemplate::DirectDamage)
+        {
+            const int t = suspended_burn_pin.first;
+            if (t == 0 || t == kAbilitySelfTarget)
+            {
+                GameLogger::TargetDesc td;
+                td.kind = "player";
+                td.who = (t == 0) ? "opponent" : "you";
+                tgts.push_back(std::move(td));
+            }
+            else if (t > 0)
+            {
+                for (const Permanent& q : state.battlefield)
+                {
+                    if (q.card.m_number != t) { continue; }
+                    GameLogger::TargetDesc td;
+                    td.kind = "permanent";
+                    td.who = q.controller_index == controller ? "you" : "opponent";
+                    td.card_num = t;
+                    td.card_name = q.card.m_name.str();
+                    tgts.push_back(std::move(td));
+                    break;
+                }
+            }
+        }
+        const GameLogger::LogOnly log_only(lg);
+        lg->LogCastSpell(card.m_number, card.m_name.str(), "free (suspend)", -1, tgts);
+    }
     // RIPPLE (Thrumming Stone; Shadowborn INT-3): a cast off suspend IS a cast (CR 702.62e), so it ripples.
     // There is no stack here, so its trigger resolves INLINE, above the spell -- before the spell resolves
     // (a Profane Tutor's search, a Lotus Bloom's entry) and before this turn's draw (the upkeep). Shared by
@@ -39316,6 +39368,16 @@ inline void ApplySuspend(GameState& state, int controller, const std::string& na
         SuspendedCard sc;
         sc.card        = *it;
         sc.arrive_turn = state.TurnSeq() + d->params.suspend_time_counters;
+        if (GameLogger* lg = SuspendReplayLogger(state))   // DUEL REPLAY DETAIL: the suspend (log only, never folded)
+        {
+            const int n = d->params.suspend_time_counters;
+            std::string what = "suspend";
+            if (d->params.suspend_cost.has_value() && d->params.suspend_cost->ManaValue() > 0)
+            { what += " (" + d->params.suspend_cost->ToString() + ")"; }
+            what += ": exiled with " + std::to_string(n) + " time counter" + (n == 1 ? "" : "s");
+            const GameLogger::LogOnly log_only(lg);
+            lg->LogAbility(it->m_number, name, what, /*fold_digest=*/false);
+        }
         pl.suspended_cards.push_back(std::move(sc));
         if (g_play_event_sink)   // nulled during search/rollout -> byte-identical
         {

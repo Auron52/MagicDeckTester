@@ -18,6 +18,12 @@ Per replay, against the two per-side logs RunDuel writes beside it (<job>_gi<n>_
      change between consecutive steps happens on a step kind that can change life.
   6. ORDER: steps are numbered 0..n-1, rounds never decrease, every round's turns alternate as the duel does, and
      the replay ends with GAME_OVER whose winner matches the header.
+  7. NO REPEATS (set6 review row B, 2026-12-26): a side's DRAW of one card is not logged twice in a row (a triggered
+     draw used to be logged again by the resolution's hand diff), and a SYNC's life events do not take more life than
+     the message lost when the message has no gain (a damage event recorded twice replayed as "dmg3 dmg3 ... rest3").
+  8. LABELS: a sacrifice-to-draw land is not a DISCARD of a battlefield card (the card was on the side's battlefield,
+     not in its hand), and the Why panel never reads "chose no cast" for an empty no-win full-line record.
+  Suspended cards (exile entries with "suspended": true) count as exile for conservation.
 """
 import json
 import re
@@ -31,6 +37,7 @@ LIFE_KINDS = {'ATTACK', 'CAST_SPELL', 'ABILITY', 'PLAY_LAND', 'SYNC', 'END_TURN'
 RESOLVING = {'CAST_SPELL', 'ABILITY', 'REVEAL', 'RESPONSE', 'SYNC', 'UNTAP_SOURCES', 'END_STEP_ACTION', 'HOLD',
              'PLAY_LAND', 'DRAW', 'ATTACK', 'BLOCK', 'DECLARE_ATTACK', 'END_TURN', 'TURN', 'DISCARD'}
 TOKEN_BASE = 1000
+LIFE_EVENTS = re.compile(r'events:((?: [a-z]+-?\d+(?:c|\(Purity\))?(?:->-?\d+)?)+)')
 
 
 def own_cards(b):
@@ -89,6 +96,33 @@ def check_replay(path):
         seq = lg.get('mulliganSequence', [])
         if len(ms) != len(seq) or (seq and ms[-1]['kind'] != 'KEEP'):
             errs.append(f'{s}: {len(ms)} mulligan steps vs {len(seq)} hands in its log')
+    # 7. repeats: the same card drawn twice in a row by one side
+    last = {}
+    for i, st in enumerate(steps):
+        if st['kind'] not in LOGGER_KINDS:
+            continue
+        key = (st['kind'], st['action'].get('card'))
+        if st['kind'] == 'DRAW' and last.get(st['actor']) == key:
+            errs.append(f'step {i}: {st["actor"]} DRAW of card {key[1]} logged twice in a row')
+        last[st['actor']] = key
+    for i, st in enumerate(steps):
+        for m in LIFE_EVENTS.finditer(st.get('text') or ''):
+            toks = m.group(1).split()
+            rest = next((int(t[4:]) for t in toks if t.startswith('rest')), 0)
+            if rest > 0 and any(t.startswith('dmg') for t in toks) \
+                    and not any(t.startswith(('gain', 'src')) or '(Purity)' in t for t in toks):
+                errs.append(f'step {i} ({st["kind"]}): life events take {rest} more than the message lost '
+                            f'(a damage event recorded twice?): {m.group(0)}')
+    # 8. labels
+    for i, st in enumerate(steps):
+        if i and st['kind'] == 'DISCARD':
+            c = st['action'].get('card')
+            if any(p['card'] == c for p in steps[i - 1]['boards'][st['actor']].get('battlefield', [])) \
+                    and not any(h['card'] == c for h in steps[i - 1]['boards'][st['actor']].get('hand', [])):
+                errs.append(f'step {i}: DISCARD of card {c}, which was on the battlefield (a sacrifice, not a discard)')
+        for w in st.get('why') or []:
+            if w.startswith('[fd]') and 'chose no cast' in w:
+                errs.append(f'step {i}: Why reads "chose no cast" for a full-line record: {w[:120]}')
     # 3. conservation, 4. moves, 5. life
     size = {}
     unexplained = 0
