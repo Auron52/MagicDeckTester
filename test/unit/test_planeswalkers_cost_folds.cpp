@@ -73,6 +73,15 @@ GameState FBase()
     s.players[0].life     = 20;
     s.players[1].life     = 20;
     s.game_seed           = 1225;
+    // Batch E (2026-12-26): the provider's LOCK-CLOSE GATE (USER rulings 15 / 16) drops opponent-side Chandra / Sorin -X
+    // and Vraska -3 on a turn the free-turn lock cannot complete. These tests exercise the FOLDS, so their base is a turn
+    // where freeturn::LockReachableThisTurn is TRUE: the rule armed, a real opponent, and a Lightning Bolt in our library
+    // (a nonland card outside the bound's closed classification list -- it fails closed at ANY mana; a walker would not,
+    // because the bound skips a walker it cannot cast). The library is read by no fold.
+    s.deck_has_free_turn   = true;
+    s.opponent_plays_lands = true;
+    FDef("Lightning Bolt");
+    s.players[0].library.push_back(FCard("Lightning Bolt", 900));
     return s;
 }
 int FAbility(const CardDefinition& d, const char* effect)

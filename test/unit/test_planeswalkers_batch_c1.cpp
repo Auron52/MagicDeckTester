@@ -345,11 +345,15 @@ TEST_CASE("Planeswalkers provider: batch C1 target-player prunes")
     CHECK_FALSE(prov.OffersLoyaltyTargetPlayer(s, jace, 3, 0));
     CHECK_FALSE(prov.OffersLoyaltyTargetPlayer(s, lili, 1, 0));
     CHECK_FALSE(prov.OffersLoyaltyTargetPlayer(s, lili, 2, 0));
-    // Jace +2: self always; the opponent only while the free-turn rule is armed.
+    // Jace +2: self always; the opponent only while the free-turn rule is armed -- and (batch E, USER ruling 16) only on a
+    // turn where the lock is reachable (freeturn::LockReachableThisTurn; test_planeswalkers_batch_e.cpp covers the bound).
     CHECK(prov.OffersLoyaltyTargetPlayer(s, jace, 0, 0));
     s.deck_has_free_turn = false;
     CHECK_FALSE(prov.OffersLoyaltyTargetPlayer(s, jace, 0, 1));
     s.deck_has_free_turn = true;
+    s.opponent_plays_lands = false;   // no real opponent: the lock can never hold
+    CHECK_FALSE(prov.OffersLoyaltyTargetPlayer(s, jace, 0, 1));
+    s.opponent_plays_lands = true;    // a real opponent with no land, no hand, no creature: locked already
     CHECK(prov.OffersLoyaltyTargetPlayer(s, jace, 0, 1) == FreeTurnsOn());
 }
 

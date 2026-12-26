@@ -1,0 +1,28 @@
+{
+  "deck": "decks/Planeswalkers/Planeswalkers.cod",
+  "turn": 6,
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 7,
+  "library_filler": "Plains",
+  "library_size": 30,
+  "depth": 3,
+  "budget_ms": 50,
+  "max_turns": 10,
+  "_comment": "Planeswalkers batch E (2026-12-26). NICOL BOLAS, PLANESWALKER under DOUBLING SEASON: he enters with 10 loyalty (5 doubled), so his -9 -- 7 damage to the opponent, then it discards seven and sacrifices seven permanents -- is payable the turn he lands. Board: Doubling Season + Island, two Swamps, Mountain, four Forests (exactly {4}{U}{B}{B}{R}); hand: Bolas alone; no creature, no other walker; the opponent at 7 life. expect_win_turn 6. WHY IT DISCRIMINATES: nothing else on the board or in hand deals damage, so a T6 win needs the cast + activate variant (SearchesWalkerCastActivation) carrying the -9 at the DOUBLED entry loyalty; without it the earliest -9 is two +3 turns later.",
+  "battlefield": [
+    { "name": "Doubling Season" },
+    { "name": "Island" },
+    { "name": "Swamp" },
+    { "name": "Swamp" },
+    { "name": "Mountain" },
+    { "name": "Forest" },
+    { "name": "Forest" },
+    { "name": "Forest" },
+    { "name": "Forest" }
+  ],
+  "hand": [
+    "Nicol Bolas, Planeswalker"
+  ],
+  "expect_win_turn": 6
+}
