@@ -879,3 +879,7 @@ EE F2/F4b defaults; full list in control-decks-user-questions.md.
   reorder heuristically." -> stays ON.
 - EE F2 (Wave reserve counts Opalescence in hand; OFF): "I think it should be fine to just measure." -> arm C of the EE A/B.
 - USER asked for more detail on D-6, D-7, Q-B5-6, W3-CC Q1, X-1/X-2/X-3 (given in chat).
+- D-6 ATTACK_HOLD: "I think we want a search for this pretty much regardless. Then the question is just how much we prune
+  this. Obviously attacking in all situations with all creatures is a terrible idea in 1v1, but there likely are a number
+  of cases where we can determine "just attack" or "just hold" is the right move and we should prune those."
+  -> default ON + prune-design agent on wip/duel-ahprune (worktree .claude/worktrees/duel-ahprune).
