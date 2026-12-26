@@ -2650,3 +2650,93 @@ TEST_CASE("Duel S1: Ilharg's attack put survives its source leaving")
     CHECK(attackers.size() == 1);
     CHECK(declared_n == 0); // the put creature attacks but was not declared
 }
+
+// THE WINDOW RE-SOLVE (duel X-3b triage game 14, 2026-12-26; AIEngine::WindowReSolveRequested). Midrange Burn's committed
+// plan was Bolt + Fireblast (sacrifice both Mountains) + Chain Lightning; Merfolk countered the Bolt in its after-cast
+// window, and the executor went on to cast the Fireblast of a plan scored on a board where the Bolt resolved. A response
+// that changes the REAL state now ends the plan there: the rest is skipped and the phase is searched afresh (GameEngine's
+// re-entry). Off a duel side's real turn (duelhook::t_real not this state) the executor is unchanged.
+TEST_CASE("Duel window re-solve: a response that counters a planned cast ends the plan there; the phase is re-searched")
+{
+    Load();
+    const CardDefinition* elf = CardDatabase::Instance().Lookup("Llanowar Elves");
+    const CardDefinition* forest = CardDatabase::Instance().Lookup("Forest");
+    REQUIRE(elf != nullptr);
+    REQUIRE(forest != nullptr);
+    for (int live = 0; live <= 1; ++live)
+    {
+        INFO("live " << live);
+        static int s_countered = 0;
+        s_countered = 0;
+        // Counter the FIRST spell only (to the graveyard), as Hexcatcher's tax did to the Bolt.
+        duelhook::t_priority = [](GameState& s, duelhook::PrioritySite& site) -> bool
+        {
+            if (site.window != duelhook::Window::AfterCast || site.spell == nullptr || s_countered > 0) { return false; }
+            ++s_countered;
+            (void)ctrlinject::MoveCounteredSpell(s, *site.spell, 0);
+            site.countered = true;
+            return true;
+        };
+        AIEngine ai(MulliganProfile::DefaultProfile(), 3, 20);
+        GameEngine eng(ai);
+        GameState s = Fresh();
+        s.active_player_index = 0;
+        s.players[0].lands_played_this_turn = 1;
+        for (int k = 0; k < 20; ++k)
+        {
+            Card c = forest->card;
+            c.m_number = 900 + k;
+            s.players[0].library.push_back(c);
+        }
+        for (int k = 0; k < 2; ++k)
+        {
+            Permanent p;
+            p.card = forest->card;
+            p.card.m_number = 60 + k;
+            p.controller_index = 0;
+            p.owner_index = 0;
+            s.battlefield.push_back(p);
+        }
+        TurnSolver::Plan plan;
+        for (int k = 0; k < 2; ++k)
+        {
+            Card c = elf->card;
+            c.m_number = 70 + k;
+            s.players[0].hand.push_back(c);
+        }
+        for (int k = 0; k < 2; ++k)
+        {
+            Action a;
+            a.kind = Action::Kind::CastFromHand;
+            a.card_name = elf->card.m_name;
+            a.def = elf;
+            a.hand_index = k;
+            a.cost = elf->card.m_mana_cost;
+            a.card_mv = elf->card.m_mana_cost.ManaValue();
+            plan.actions.push_back(a);
+        }
+        MtgTestSeam::CommitPhasePlan(ai, plan, true);
+        duelhook::t_real = live != 0 ? &s : nullptr;
+        const bool again = ai.TakeTurn(s, true, [&eng](GameState& st) { MtgTestSeam::GeResolveStack(eng, st); });
+        duelhook::t_real = nullptr;
+        duelhook::t_priority = nullptr;
+        CHECK(s_countered == 1);
+        int elves_on_bf = 0, elves_in_hand = 0;
+        for (const Permanent& p : s.battlefield) { if (p.card.m_name == elf->card.m_name) { ++elves_on_bf; } }
+        for (const Card& c : s.players[0].hand) { if (c.m_name == elf->card.m_name) { ++elves_in_hand; } }
+        if (live != 0)
+        {
+            CHECK(ai.WindowReSolveRequested());
+            CHECK(again);                    // GameEngine re-enters the phase for a fresh search
+            CHECK(elves_on_bf == 0);         // the second cast of the stale plan was skipped...
+            CHECK(elves_in_hand == 1);       // ...and the card is still in hand for the re-solve
+            CHECK(ai.CommittedLineSize() == 0);
+        }
+        else
+        {
+            CHECK_FALSE(ai.WindowReSolveRequested());
+            CHECK(elves_on_bf == 1);         // the old executor: the plan runs on past the counter
+            CHECK(elves_in_hand == 0);
+        }
+    }
+}

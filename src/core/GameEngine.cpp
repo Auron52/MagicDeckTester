@@ -1677,6 +1677,12 @@ void GameEngine::MainPhase(GameState& state, bool is_pre_combat)
     const int draws_seen = nc_unknown_draws;
     ResolveStack(state);  // resolve any trailing entries; usually empty after sequential casts
     if (nc_redraw) { may_draw_spells = (human_mains ? nc_unknown_draws - draws_seen : nc_unknown_draws) > 0; }
+    // THE WINDOW RE-SOLVE (AIEngine::WindowReSolveRequested; duel X-3b triage game 14): an opponent's response in a duel
+    // window changed the real state mid-plan, so the rest of that plan was skipped and the phase is searched afresh.
+    // Always false off a duel side's real turn. Bounded below: every window that sets it answered an action of ours
+    // (a cast, an activation), and a re-solve that does nothing more opens no window.
+    if (m_ai.WindowReSolveRequested() && !duelhook::TurnOver()) { may_draw_spells = true; }
+    const int window_reentries = static_cast<int>(state.ActivePlayer().hand.size()) + 8;
 
     // Give the AI a second opportunity to cast those newly drawn spells.
     // Each NC re-entry requires an unknown draw from this finite library, so this bound is
@@ -1689,10 +1695,12 @@ void GameEngine::MainPhase(GameState& state, bool is_pre_combat)
     // exhaustive for the phase. Every other pass keeps the one extra pass above.
     const int seed_reentries = static_cast<int>(state.ActivePlayer().library.size()) + 1;
     for (int pass = 0;
-         may_draw_spells && (pass < draw_reentries || (m_ai.SeedReSolveRequested() && pass < seed_reentries));
+         may_draw_spells && (pass < draw_reentries || (m_ai.SeedReSolveRequested() && pass < seed_reentries)
+                             || (m_ai.WindowReSolveRequested() && pass < window_reentries));
          ++pass)
     {
         if (nc_redraw && OpponentHasLost(state)) { break; }
+        if (duelhook::TurnOver()) { break; }   // a window ended the game (CR 704.5a): nothing more is played
         nc_unknown_draws = 0;
         nc_mark_decision();
         may_draw_spells = m_ai.TakeTurn(state, is_pre_combat, resolver);
@@ -1700,6 +1708,7 @@ void GameEngine::MainPhase(GameState& state, bool is_pre_combat)
         const int pass_draws_seen = nc_unknown_draws;
         ResolveStack(state);
         if (nc_redraw) { may_draw_spells = (human_pass ? nc_unknown_draws - pass_draws_seen : nc_unknown_draws) > 0; }
+        if (m_ai.WindowReSolveRequested() && !duelhook::TurnOver()) { may_draw_spells = true; }   // as above
     }
 
     // M2 FIXPOINT (MTG_M2_FIXPOINT; see AIEngine::HasCommittedPhasePlan and
