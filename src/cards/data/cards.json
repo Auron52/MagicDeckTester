@@ -17649,6 +17649,48 @@
    }
   },
   {
+   "name": "Cruel Reality",
+   "mana_cost": "{5}{B}{B}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura",
+    "Curse"
+   ],
+   "keywords": [
+    "Enchant"
+   ],
+   "oracle_text": "Enchant player\nAt the beginning of enchanted player's upkeep, that player sacrifices a creature or planeswalker of their choice. If the player can't, they lose 5 life. [Every clause modelled. ENCHANT PLAYER: the shared Curse model (see Curse of Thirst's note; enchant_player). THE TRIGGER (enchanted_upkeep_sac_creature_or_lose_life 5): PerformCurseUpkeepTriggers at the enchanted player's upkeep, both worlds (the opponent's is the compressed upkeep at the end of our turn, both 2HG heads at once; ours GameEngine::UpkeepStep / the rollout's upkeep). Resolved by CurseUpkeepSacOrLoseLife (SpellEffects.h): if that player controls a creature or planeswalker it sacrifices one (SacrificePermanentAt: the shared death cascade), else it LOSES 5 life (life loss, NOT damage: Curse of Bloodletting does not double it; opponent_lost_life_this_turn is marked). THE OPPONENT'S CHOICE: the passive opponent sacrifices its OLDEST creature (battlefield order; the Mogis / annihilator precedent, a fixed rule -- no decision of ours). 2HG: the head it enchants; head 2 controls no creatures, so a Cruel Reality on head 2 always takes 5 off the shared team life. ON US (human / MTG_UNPRUNED only; CursesProvider prunes the self cast): we sacrifice our first creature -- in this list only Birds of Paradise, and at our upkeep every Birds is untapped, not summoning-sick and counter-free, so the copies are identical and the pick is an identity fold (no prompt) -- else we lose 5. The order among the enchanted player's upkeep triggers is inert (Thirst counts Curses, not creatures; no trigger here changes a creature count but this one). A kill at the opponent's upkeep is credited to OUR turn N, as for Thirst. It counts as a Curse for Curse of Thirst and opens the land-wipe gate (CursesWorkingOnOpponent). 'Or planeswalker': the passive opponent never controls one; a planeswalker of ours would be a legal sacrifice on a self-curse (none in the list).]",
+   "template": "custom",
+   "parameters": {
+    "enchant_player": true,
+    "enchanted_upkeep_sac_creature_or_lose_life": 5
+   }
+  },
+  {
+   "name": "Curse of Fool's Wisdom",
+   "mana_cost": "{4}{B}{B}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura",
+    "Curse"
+   ],
+   "keywords": [
+    "Enchant",
+    "Madness"
+   ],
+   "oracle_text": "Enchant player\nWhenever enchanted player draws a card, they lose 2 life and you gain 2 life.\nMadness {3}{B} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.) [ENCHANT PLAYER: the shared Curse model (see Curse of Thirst's note; enchant_player). THE DRAW TRIGGER (enchanted_draw_life_drain 2): PerformCurseOpponentDrawTriggers (SpellEffects.h) after the opponent's draw step in both worlds' opponent_turn (GameEngine::RunTurnFrom / TurnSolver::SimulateEndAndStartNextTurn), once per card each head drew (the library-size difference across its draw and any Howling Mine draw): that player LOSES 2 (life loss, NOT damage: Bloodletting does not double it) and we GAIN 2 (GainLife). 2HG: only the enchanted head's draws count, off the shared team life. A kill there is credited to OUR turn N (the rollout's opponent_lost_in_own_turn, as for Thirst). MADNESS {3}{B} (madness_cost): the engine's madness model (CR 702.35; DiscardCardFromHand + ResolvePendingMadness in both worlds). In this list the only discard is the hand-size CLEANUP, where the cast is the stated dominance fold (DecisionProvider::MadnessCastDefault); CastFromMadness attaches a player Curse through AttachCurseOnEnter with the opponent's head 1 planned (autonomous: self is weakly dominated -- see below -- and head 1 vs head 2 is an identity for this card, both heads drawing one card a turn off one team life; human play: the players-only target click). It counts as a Curse for Curse of Thirst and opens the land-wipe gate (CursesWorkingOnOpponent). [PARTIAL, PROVISIONAL: (1) ON US it is NOT modelled -- our draws do not trigger it. Faithful in effect: we would lose 2 and gain 2 in one resolution (net 0, no state-based check in between), and the list holds no life-gain or life-loss watcher, so it is inert; CursesProvider prunes the self cast anyway. (2) Only the opponent's draw step (and Howling Mine) is hooked; forced draws aimed at the opponent (Stroke of Genius, Wheel) are not -- no deck pairs one with this card. (3) The cleanup shed ORDER does not prefer discarding this card to cast it for madness; the shed is the provider's.]]",
+   "template": "custom",
+   "parameters": {
+    "enchant_player": true,
+    "enchanted_draw_life_drain": 2,
+    "madness_cost": "{3}{B}"
+   }
+  },
+  {
    "name": "Klothys, God of Destiny",
    "mana_cost": "{1}{R}{G}",
    "types": ["Enchantment", "Creature"],
