@@ -5292,6 +5292,28 @@ public:
     int  LandEntryOrderClass(const GameState& s, int controller, const CardDefinition& def) const override;
     bool PlanIdentityFoldLive(const GameState& s) const override;
     void PlanIdentityFold(const GameState& s, const std::vector<PlanView>& plans, std::vector<char>& admit) const override;
+    // THE LAND SEARCHES (MTG_PANGLACIAL_LAND_PRUNE, DEFAULT ON; the USER's rule, verbatim at the definition): two green
+    // sources, then a colour the hand needs and we lack, then two white and two black, then more green. Every search
+    // keeps the best pick; Cultivate / Kodama's Reach keep the best pair both ways round (which one enters); a fetchland
+    // whose best pick enters tapped (the Triome) also keeps the best untapped one. Human play and MTG_UNPRUNE=landpick
+    // see everything. The per-line fetch ranking is off with it: that route enumerates every target and picks one.
+    bool FetchLineRankEnabled(const GameState& s) const override;
+    void LandSearchPickOrder(const GameState& s, int controller, int count, int to_hand,
+                             bool basic_only, bool share_land_type, std::uint16_t subtype,
+                             std::vector<std::vector<std::string>>& picks) const override;
+    int  LandSearchPickWidth(const GameState& s, int controller, int count, int to_hand,
+                             bool basic_only, bool share_land_type, std::uint16_t subtype,
+                             const std::vector<std::vector<std::string>>& picks) const override;
+    void LandSearchFetchPickOrder(const GameState& s, int controller, int count, int to_hand, bool basic_only,
+                                  bool share_land_type, std::uint16_t subtype, std::uint16_t subtype_alt,
+                                  std::vector<std::vector<std::string>>& picks) const override;
+    int  LandSearchFetchPickWidth(const GameState& s, int controller, int count, int to_hand, bool basic_only,
+                                  bool share_land_type, std::uint16_t subtype, std::uint16_t subtype_alt,
+                                  const std::vector<std::vector<std::string>>& picks) const override;
+    bool LandSearchPickOrderKey(const GameState& s, int controller, std::uint64_t& key) const override;
+    std::vector<std::string> FetchSearchCandidates(const GameState& s, int controller, const CardParams& fetch_pp,
+                                                   const std::vector<std::string>& ranked) const override;
+    int  OnPlayFetchWidth(const GameState& s, const CardDefinition& fetch) const override;
 };
 
 class CycloneProvider : public DeckProvider

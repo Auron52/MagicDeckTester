@@ -66918,6 +66918,205 @@ int PanglacialRampProvider::LandEntryOrderClass(const GameState&, int, const Car
     return 0;
 }
 
+// ---- THE LAND SEARCHES (MTG_PANGLACIAL_LAND_PRUNE, DEFAULT ON) ------------------------------------------------------
+// The USER, 2026-12-26, verbatim: "I would generally aim for 2 of each black and white so you can guaranteed cast Debt,
+// at the same time getting a good amount of green for Wums and other spells. At least 2 green is the priority early but
+// you should usually get shocklands in goldfishing. We should prune all of this heavily because the colours are
+// relatively easy in this deck."
+// A provider prune (ORDER + RESTRICT); casting or cracking stays optional. A SOURCE is a land we have in play or in hand
+// that makes the colour. A fetchland and a Krosan Verge are not sources: what they find is counted when it arrives.
+namespace panglacialland
+{
+bool On()
+{
+    static const bool env = EnvOn("MTG_PANGLACIAL_LAND_PRUNE", true);
+    return heurarm::Flag(heurarm::PANGLACIAL_LAND_PRUNE, env);
+}
+enum { G = 0, W = 1, B = 2 };
+struct Makes { int c[3] = { 0, 0, 0 }; bool tapped = false; };
+Makes MakesOf(const CardDefinition* d)
+{
+    Makes m;
+    if (d == nullptr || !d->params.fetch_land_types.empty()) { return m; }
+    m.tapped = d->params.enters_tapped;
+    for (Color c : d->params.produces)
+    {
+        if (c == Color::Green) { m.c[G] = 1; }
+        if (c == Color::White) { m.c[W] = 1; }
+        if (c == Color::Black) { m.c[B] = 1; }
+    }
+    return m;
+}
+// What the order reads of the board: how far each colour is short of two sources, and which colours the hand's spells
+// need while we have no source at all. Nine bits, all of them in the memo key.
+struct Want
+{
+    int  short_of[3] = { 2, 2, 2 };
+    bool lack[3]     = { false, false, false };
+};
+Want Read(const GameState& s, int controller)
+{
+    int  have[3] = { 0, 0, 0 };
+    bool need[3] = { false, false, false };
+    auto land = [&](const CardDefinition& d) { const Makes m = MakesOf(&d); for (int i = 0; i < 3; ++i) { have[i] += m.c[i]; } };
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != controller || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->card.IsLand()) { land(*d); }
+    }
+    for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { continue; }
+        if (d->card.IsLand()) { land(*d); continue; }
+        const ManaCost& mc = d->card.m_mana_cost;
+        need[G] |= mc.green > 0; need[W] |= mc.white > 0; need[B] |= mc.black > 0;
+    }
+    Want w;
+    for (int i = 0; i < 3; ++i) { w.short_of[i] = std::max(0, 2 - have[i]); w.lack[i] = need[i] && have[i] == 0; }
+    return w;
+}
+// Smaller is better, compared left to right:
+//   more lands; least short of two green; most needed-and-lacked colours covered; least short of two white + two black;
+//   the worse of those two shorter; white before black (Mirari's Wake and four Plains against three Swamps: white is
+//   cast earlier); more green; fewer lands that enter tapped; more colours.
+// The pick's sorted names close it, so the input order never decides.
+using Key = std::array<int, 9>;
+Key KeyOf(const Want& w, const std::vector<std::string>& pick)
+{
+    int got[3] = { 0, 0, 0 }, tapped = 0;
+    for (const std::string& n : pick)
+    {
+        const Makes m = MakesOf(CardDatabase::Instance().Lookup(n));
+        for (int i = 0; i < 3; ++i) { got[i] += m.c[i]; }
+        tapped += m.tapped ? 1 : 0;
+    }
+    int left[3], covered = 0;
+    for (int i = 0; i < 3; ++i)
+    {
+        left[i] = std::max(0, w.short_of[i] - got[i]);
+        if (w.lack[i] && got[i] > 0) { ++covered; }
+    }
+    return { -static_cast<int>(pick.size()), left[G], -covered, left[W] + left[B], std::max(left[W], left[B]), left[W],
+             -got[G], tapped, -(got[G] + got[W] + got[B]) };
+}
+void OrderPicks(const Want& w, std::vector<std::vector<std::string>>& picks)
+{
+    if (picks.size() < 2) { return; }
+    struct Entry { Key pair; std::vector<std::string> names; Key first; std::vector<std::string> pick; };
+    std::vector<Entry> es;
+    es.reserve(picks.size());
+    for (std::vector<std::string>& p : picks)
+    {
+        Entry e;
+        e.pair  = KeyOf(w, p);
+        e.names = p;
+        std::sort(e.names.begin(), e.names.end());
+        // One pair, two ways round: the better single land enters first in the list.
+        e.first = KeyOf(w, p.empty() ? p : std::vector<std::string>{ p.front() });
+        e.pick  = std::move(p);
+        es.push_back(std::move(e));
+    }
+    std::sort(es.begin(), es.end(), [](const Entry& a, const Entry& b)
+    { return std::tie(a.pair, a.names, a.first, a.pick) < std::tie(b.pair, b.names, b.first, b.pick); });
+    for (std::size_t i = 0; i < es.size(); ++i) { picks[i] = std::move(es[i].pick); }
+}
+// How many leading picks are the best set of lands: two when a hand / battlefield split has two ways round, else one.
+int SameSetWidth(const std::vector<std::vector<std::string>>& picks)
+{
+    std::vector<std::string> front = picks.front();
+    std::sort(front.begin(), front.end());
+    int n = 1;
+    for (; n < static_cast<int>(picks.size()); ++n)
+    {
+        std::vector<std::string> next = picks[static_cast<std::size_t>(n)];
+        std::sort(next.begin(), next.end());
+        if (next != front) { break; }
+    }
+    return n;
+}
+bool EntersTapped(const std::string& name) { return MakesOf(CardDatabase::Instance().Lookup(name)).tapped; }
+// A fetchland's one-land picks: when the best one enters tapped, the best untapped one moves up beside it.
+void UntappedSecond(std::vector<std::vector<std::string>>& picks)
+{
+    if (picks.size() < 2 || picks.front().size() != 1 || !EntersTapped(picks.front().front())) { return; }
+    const auto it = std::find_if(picks.begin() + 1, picks.end(), [](const std::vector<std::string>& p)
+    { return p.size() == 1 && !EntersTapped(p.front()); });
+    if (it != picks.end()) { std::rotate(picks.begin() + 1, it, it + 1); }
+}
+int FetchWidth(const std::string& first, const std::string& second)
+{ return EntersTapped(first) && !EntersTapped(second) ? 2 : 1; }
+}   // namespace panglacialland
+
+bool PanglacialRampProvider::FetchLineRankEnabled(const GameState& s) const
+{ return !panglacialland::On() && DeckProvider::FetchLineRankEnabled(s); }
+
+void PanglacialRampProvider::LandSearchPickOrder(const GameState& s, int controller, int count, int to_hand,
+                                                 bool basic_only, bool share_land_type, std::uint16_t subtype,
+                                                 std::vector<std::vector<std::string>>& picks) const
+{
+    if (!panglacialland::On())
+    { DeckProvider::LandSearchPickOrder(s, controller, count, to_hand, basic_only, share_land_type, subtype, picks); return; }
+    panglacialland::OrderPicks(panglacialland::Read(s, controller), picks);
+}
+void PanglacialRampProvider::LandSearchFetchPickOrder(const GameState& s, int controller, int count, int to_hand,
+                                                      bool basic_only, bool share_land_type, std::uint16_t subtype,
+                                                      std::uint16_t subtype_alt,
+                                                      std::vector<std::vector<std::string>>& picks) const
+{
+    if (!panglacialland::On())
+    {
+        DeckProvider::LandSearchFetchPickOrder(s, controller, count, to_hand, basic_only, share_land_type, subtype,
+                                               subtype_alt, picks);
+        return;
+    }
+    panglacialland::OrderPicks(panglacialland::Read(s, controller), picks);
+    panglacialland::UntappedSecond(picks);
+}
+// Both widths are consulted only while LandSearchPickPruned (autonomous play, MTG_UNPRUNE=landpick closed).
+int PanglacialRampProvider::LandSearchPickWidth(const GameState&, int, int, int, bool, bool, std::uint16_t,
+                                                const std::vector<std::vector<std::string>>& picks) const
+{
+    if (!panglacialland::On() || picks.empty()) { return static_cast<int>(picks.size()); }
+    return panglacialland::SameSetWidth(picks);
+}
+int PanglacialRampProvider::LandSearchFetchPickWidth(const GameState&, int, int, int, bool, bool, std::uint16_t,
+                                                     std::uint16_t,
+                                                     const std::vector<std::vector<std::string>>& picks) const
+{
+    if (!panglacialland::On() || picks.empty() || DecisionUnpruned(UnprunedGate::Fetch))
+    { return static_cast<int>(picks.size()); }
+    if (picks.size() < 2 || picks[0].size() != 1 || picks[1].size() != 1) { return 1; }
+    return panglacialland::FetchWidth(picks[0].front(), picks[1].front());
+}
+// Everything Read() returns, in the overriding provider's own bits (5..21): the lever (a per-job arm shares this
+// thread's memo), three shortfalls of two bits, three lacked colours.
+bool PanglacialRampProvider::LandSearchPickOrderKey(const GameState& s, int controller, std::uint64_t& key) const
+{
+    if (!DeckProvider::LandSearchPickOrderKey(s, controller, key)) { return false; }
+    if (!panglacialland::On()) { return true; }
+    const panglacialland::Want w = panglacialland::Read(s, controller);
+    key |= std::uint64_t{ 1 } << 5;
+    for (int i = 0; i < 3; ++i)
+    {
+        key |= static_cast<std::uint64_t>(w.short_of[i]) << (6 + 2 * i);
+        key |= static_cast<std::uint64_t>(w.lack[i] ? 1 : 0) << (12 + i);
+    }
+    return true;
+}
+std::vector<std::string> PanglacialRampProvider::FetchSearchCandidates(const GameState& s, int controller,
+                                                                       const CardParams& fetch_pp,
+                                                                       const std::vector<std::string>& ranked) const
+{
+    if (!panglacialland::On()) { return DeckProvider::FetchSearchCandidates(s, controller, fetch_pp, ranked); }
+    if (ranked.size() >= 2 && panglacialland::FetchWidth(ranked[0], ranked[1]) == 2) { return { ranked[0], ranked[1] }; }
+    return FetchTopPickOnly(ranked);
+}
+// The land drop's crack: the prune above is the reviewed width (one, or two beside a tapped Triome), so no second cap.
+int PanglacialRampProvider::OnPlayFetchWidth(const GameState& s, const CardDefinition& fetch) const
+{ return panglacialland::On() ? 0 : DeckProvider::OnPlayFetchWidth(s, fetch); }
+
 // CULTIVATE AND KODAMA'S REACH ARE ONE SPELL HERE. Same cost, type and land search; they differ in name, text and the
 // Arcane subtype. What reads those in this deck: splice onto Arcane (checked below: no such card anywhere of ours); the
 // cast order (ranks 6 and 7, adjacent, so nothing falls between them); a graveyard's contents (only Farewell, which is

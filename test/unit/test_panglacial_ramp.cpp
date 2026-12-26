@@ -9,6 +9,7 @@
 #include <doctest/doctest.h>
 
 #include "ai/DecisionProviders.h"
+#include "ai/HeuristicArm.h"
 #include "ai/ManaPayment.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
@@ -468,7 +469,7 @@ TEST_CASE("Burgeoning with this deck's lands: a shock land enters tapped for fre
 
 TEST_CASE("Krosan Verge and Kodama's Reach: what the searches may find")
 {
-    GameState s = PrBoard({});
+    GameState s = PrBoard({}, PrGen());   // the RULES' menu; this deck's own prune is the next test
     const std::vector<Card> none;
     s.players[0].library.assign(none.begin(), none.end());
     int n = 600;
@@ -485,6 +486,68 @@ TEST_CASE("Krosan Verge and Kodama's Reach: what the searches may find")
     {
         for (const std::string& l : pick) { CHECK_MESSAGE((l == "Forest" || l == "Plains" || l == "Swamp"), l); }
     }
+}
+
+// The USER's land rule (2026-12-26): two green, a colour the hand needs, two white and two black, then more green.
+TEST_CASE("Panglacial Ramp land searches: the picks kept, by what we already have")
+{
+    using Picks = std::vector<std::vector<std::string>>;
+    const std::vector<std::string> all = { "Forest", "Plains", "Swamp", "Temple Garden", "Overgrown Tomb", kShrine,
+                                           "Indatha Triome" };
+    auto picks = [&](const std::vector<std::string>& perms, const std::vector<std::string>& hand, const char* source,
+                     std::vector<std::string> gone = {})
+    {
+        GameState s = PrBoard(perms);
+        for (const std::string& h : hand) { PrHand(s, h); }
+        s.players[0].library = Library();
+        int n = 600;
+        for (const std::string& l : all)
+        {
+            if (std::find(gone.begin(), gone.end(), l) != gone.end()) { continue; }
+            for (int k = 0; k < 2; ++k) { s.players[0].library.push_back(PrCard(l, n++)); }
+        }
+        return LandSearchPicks(s, 0, LandSearchSpecOf(PrDef(source).params));
+    };
+    const char* const kHeath = "Windswept Heath";
+    const std::string tri = "Indatha Triome", gar = kGarden, tomb = "Overgrown Tomb";
+    // A fetchland: the Triome helps most but enters tapped, so the best shock land stays beside it.
+    CHECK(picks({}, {}, kHeath) == Picks{ { tri }, { gar } });
+    CHECK(picks({}, {}, kHeath, { tri }) == Picks{ { gar } });
+    // Two green, two white: black is what is short, and only a green-black land gives both.
+    CHECK(picks({ gar, gar }, {}, kHeath, { tri }) == Picks{ { tomb } });
+    // The hand needs black, we have none, and white is one short: the Shrine gives both.
+    CHECK(picks({ "Forest", "Forest" }, { kDebt, "Plains" }, kHeath, { tri }) == Picks{ { kShrine } });
+    // Green first: one Forest and a Debt in hand still takes a green land over the Shrine.
+    CHECK(picks({ "Forest" }, { kDebt }, kHeath, { tri }) == Picks{ { gar } });
+    // Every colour at two: nothing is short, so an untapped green land, never the tapped Triome.
+    CHECK(picks({ gar, gar, tomb, tomb }, {}, kHeath) == Picks{ { tomb } });
+    // A land in hand counts; an uncracked fetchland does not.
+    CHECK(picks({ gar }, { gar }, kHeath, { tri }) == Picks{ { tomb } });
+    CHECK(picks({ gar, "Verdant Catacombs" }, {}, kHeath, { tri }) == Picks{ { tomb } });
+    // Krosan Verge: one pick, a Forest card and a Plains card.
+    CHECK(picks({ "Forest", "Forest" }, {}, kVerge).size() == 1);
+    CHECK(picks({ "Forest", "Forest" }, {}, kVerge, { tri }) == Picks{ { kShrine, gar } });
+    // Cultivate / Kodama's Reach: the best pair, both ways round.
+    for (const char* spell : { "Cultivate", "Kodama's Reach" })
+    {
+        CHECK(picks({ "Forest", "Forest", "Forest" }, {}, spell) == Picks{ { "Plains", "Swamp" }, { "Swamp", "Plains" } });
+        CHECK(picks({ "Forest", gar, gar }, {}, spell) == Picks{ { "Swamp", "Swamp" } });
+        CHECK(picks({ gar, gar, tomb, tomb }, {}, spell) == Picks{ { "Forest", "Forest" } });
+    }
+}
+TEST_CASE("Panglacial Ramp land searches: the lever off restores every pick, and the memo keeps the arms apart")
+{
+    GameState s = PrBoard({ "Forest" });
+    s.players[0].library = Library();
+    int n = 600;
+    for (const char* l : { "Forest", "Plains", "Swamp" }) { s.players[0].library.push_back(PrCard(l, n++)); }
+    const LandSearchSpec spec = LandSearchSpecOf(PrDef("Cultivate").params);
+    CHECK(LandSearchPicks(s, 0, spec).size() == 2);
+    const std::int8_t prev = heurarm::t_arm[heurarm::PANGLACIAL_LAND_PRUNE];
+    heurarm::t_arm[heurarm::PANGLACIAL_LAND_PRUNE] = 0;
+    CHECK(LandSearchPicks(s, 0, spec).size() == 6);      // the memo keeps the two answers apart
+    heurarm::t_arm[heurarm::PANGLACIAL_LAND_PRUNE] = prev;
+    CHECK(LandSearchPicks(s, 0, spec).size() == 2);
 }
 
 namespace
