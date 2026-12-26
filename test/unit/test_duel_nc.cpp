@@ -476,7 +476,7 @@ TEST_CASE("duel NC: a face-down Morph known from a reveal keeps its identity")
         REQUIRE(m.battlefield.size() == 1);
         REQUIRE(m.players[0].hand.size() == 1);
         CHECK(m.battlefield[0].card.m_name.str() == "Blistering Firecat (Face-down)");
-        CHECK(m.battlefield[0].card.m_public_known);
+        CHECK(bool(m.battlefield[0].card.m_public_known));
         CHECK(m.players[0].hand[0].m_name.str() == "Den Protector");
     }
 }

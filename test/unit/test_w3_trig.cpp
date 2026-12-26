@@ -248,8 +248,8 @@ TEST_CASE("W3-TRIG E27 (done on the base): a tutored card entering the hand is p
     EnterHand(s, 0, Real("Forest", 941), HandEntryReason::Draw);
     duelhook::t_track_public = saved;
     REQUIRE(s.players[0].hand.size() >= 2);
-    CHECK(s.players[0].hand[s.players[0].hand.size() - 2].m_public_known);
-    CHECK_FALSE(s.players[0].hand.back().m_public_known);
+    CHECK(bool(s.players[0].hand[s.players[0].hand.size() - 2].m_public_known));
+    CHECK_FALSE(bool(s.players[0].hand.back().m_public_known));
 }
 
 TEST_CASE("W3-TRIG trigger windows: closed on the base (no card answers a trigger); kind bits; counterable default")

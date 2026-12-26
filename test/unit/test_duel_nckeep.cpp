@@ -233,22 +233,22 @@ TEST_CASE("nckeep: the bookkeeping stamps the kept hand, counts private draws an
     GameState s;
     Player& p = s.players[0];
     EnterHand(s, 0, CardKc("Forest", 1), HandEntryReason::Draw);
-    CHECK_FALSE(p.hand.back().m_priv_hand);   // not tracking: nothing written
+    CHECK_FALSE(bool(p.hand.back().m_priv_hand));   // not tracking: nothing written
     CHECK(p.nc_priv_draws == 0);
     const bool saved = duelhook::t_track_keep;
     duelhook::t_track_keep = true;
     p.hand.clear();
     for (int i = 0; i < 7; ++i) { EnterHand(s, 0, CardKc("Forest", 10 + i), HandEntryReason::Opening); }
-    CHECK_FALSE(p.hand.back().m_priv_hand);   // an opening entry is not stamped until the keep
+    CHECK_FALSE(bool(p.hand.back().m_priv_hand));   // an opening entry is not stamped until the keep
     StampKeptHand(p, 1, true);
     CHECK(p.nc_keep_info == (0x80 | 0x40 | 1));
-    for (const Card& c : p.hand) { CHECK(c.m_priv_hand); }
+    for (const Card& c : p.hand) { CHECK(bool(c.m_priv_hand)); }
     EnterHand(s, 0, CardKc("Forest", 30), HandEntryReason::DrawStep);
     EnterHand(s, 0, CardKc("Forest", 31), HandEntryReason::Dig);
     CHECK(p.nc_priv_draws == 2);
-    CHECK(p.hand.back().m_priv_hand);
+    CHECK(bool(p.hand.back().m_priv_hand));
     EnterHand(s, 0, CardKc("Forest", 32), HandEntryReason::Bounce);
-    CHECK_FALSE(p.hand.back().m_priv_hand);
+    CHECK_FALSE(bool(p.hand.back().m_priv_hand));
     CHECK(p.nc_priv_draws == 2);
     p.lands_played_this_turn = 0;
     NoteTurnEndLandMiss(p);
@@ -261,7 +261,7 @@ TEST_CASE("nckeep: the bookkeeping stamps the kept hand, counts private draws an
     // The wire carries the mark.
     Card c = CardKc("Forest", 40);
     c.m_priv_hand = true;
-    CHECK(duel::wire::CardFromJson(duel::wire::CardToJson(c)).m_priv_hand);
+    CHECK(bool(duel::wire::CardFromJson(duel::wire::CardToJson(c)).m_priv_hand));
     CHECK(nckeep::ProfileOf(KcState()) == &KcProfile());
 }
 
@@ -285,13 +285,13 @@ TEST_CASE("reveal fix: a top card the other side saw stays known when drawn; a s
         duelhook::t_reveal_fix = fix == 1;
         AttemptDrawIntoHand(s, 0, HandEntryReason::DrawStep);
         REQUIRE(p.hand.back().m_number == 300);
-        CHECK(p.hand.back().m_public_known == (fix == 1));   // the Stompy__EE__00 Craterhoof (fix 0 = the old loss)
+        CHECK(bool(p.hand.back().m_public_known) == (fix == 1));   // the Stompy__EE__00 Craterhoof (fix 0 = the old loss)
         // Silvergill Adept's cost: a Merfolk in hand becomes public (fix only).
         p.hand.push_back(CardKc("Silvergill Adept", 400));
         p.hand.push_back(CardKc("Silvergill Adept", 401));
         MarkRevealedForCost(s, 0, 400, "Merfolk");
-        CHECK(p.hand.back().m_public_known == (fix == 1));
-        CHECK_FALSE(p.hand[p.hand.size() - 2].m_public_known);   // the cast card itself is not the revealed one
+        CHECK(bool(p.hand.back().m_public_known) == (fix == 1));
+        CHECK_FALSE(bool(p.hand[p.hand.size() - 2].m_public_known));   // the cast card itself is not the revealed one
         // A shuffle forgets a stale mark.
         p.library.RawAt(3).m_public_known = true;
         p.library.Shuffle(5);
