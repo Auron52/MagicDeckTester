@@ -299,3 +299,6 @@ arms are round 2's.
   Naturally, if the only reason it is worse on those other decks are the specific seeds we can just move on. d0 is
   not very important at all as I said previously. The primary thing that matters is play settings, though we should
   also check whether any worse case is a result of clairvoyant play. We can ignore those."
+
+**CI** (run 51881809145, `34d1cd4cf`): windows-latest green. Release build, unit tests, viewer line-build check and
+viewer reference-safety check all passed. It is the only OS the workflow builds.
