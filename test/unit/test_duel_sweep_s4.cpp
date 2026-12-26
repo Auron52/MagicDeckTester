@@ -12,6 +12,7 @@
 #include "cards/CardDatabase.h"
 #include "core/DamageReflection.h"
 #include "core/DuelHooks.h"
+#include "core/EnvFlags.h"
 #include "core/EffectHandler.h"
 #include "core/GameSetup.h"
 #include "core/GameState.h"
@@ -175,8 +176,11 @@ TEST_CASE("Duel sweep 17: MTG_DUEL_ATTACK_HOLD searches keeping home a creature 
         const std::vector<int> atk = DeclareAttackerIndices(s);
         CHECK(std::find(atk.begin(), atk.end(), 1) != atk.end());
     }
-    // DEFAULT OFF: no hold variant is enumerated (the standing attack exemption).
+    // DEFAULT ON (USER ruling 2026-12-26, D-6) unless the environment pins it off.
+    CHECK(dueldef::AttackHoldFanOn(s) == EnvOn("MTG_DUEL_ATTACK_HOLD", true));
+    // Lever off (=0): no hold variant is enumerated (the standing attack exemption).
     {
+        ArmScopeS4 off(heurarm::DUEL_ATTACK_HOLD, 0);
         CHECK_FALSE(dueldef::AttackHoldFanOn(s));
         bool any = false;
         for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true)) { any = any || HoldsSwiftspear(p); }
