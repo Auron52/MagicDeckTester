@@ -214,6 +214,35 @@ Bloodletting; one creature and a castable Jokulhaups in hand -> Cruel Reality of
 sweeper -> Cruel Reality not offered. The second-round reading of "a bunch of critters" as two or more is superseded by the refinement: Cruel
 Reality now scores only when the head has NO creatures.
 
+**Measurement (2026-12-26; information for the USER's N decision and the Cruel Reality restriction).** One pooled
+`mtg --batch`, box lane 2 slots / `--threads 2` on a contended box, Curses d5 b20 WITH the Stage 4 profile
+(df58918ee), held-out seeds 7820001..7820200 (`seed = 7820001+k`, `game_index = k`), 200 PAIRED games, four arms
+innermost per game via per-job heurarm `flags`: `k4` (the default: clock N = 4), `k5` (N = 5), `old` (N = 0, the
+on-board gate), `crsw0` (N = 4 with `MTG_CURSES_TUTOR_CR_NEEDS_SWEEPER=0`). Every arm runs the situational Misfortunes
+order. Binary = c0bda4f66 source. Scratch: `build/scratch/curses-order2/meas/` (manifest.json, ab.out, ab.err,
+analyze.py).
+
+| arm | wins | avg win turn | units | CPU s | CPU s excl. bottoming |
+|---|---|---|---|---|---|
+| k4 (default) | 197 | 6.0100 | 61.7M | 2,634 | 441 |
+| k5 | 197 | 6.0100 | 61.7M | 2,758 | 459 |
+| old (on-board gate) | 197 | 5.9800 | 64.5M | 2,649 | 460 |
+| crsw0 (CR restriction off) | 197 | 5.9750 | 61.7M | 2,851 | 455 |
+
+* **N = 4 vs N = 5: identical** (199 of 200 digests equal, the 200th the same turn). On this sample the 5th upkeep
+  never decides a gate.
+* **The clock (k4) vs the old gate: net +6 game-turns (worse)**: 11 slower (gi19 7/6, gi66 6/5, gi83 6/5, gi95 8/6,
+  gi98 6/5, gi110 6/5, gi119 5/4, gi138 6/5, gi152 6/5, gi156 8/7, gi179 7/6), 5 faster (gi3 6/7, gi37 6/7, gi59
+  6/7, gi123 5/6, gi169 5/7); units 0.96x. gi95 is the clean case: the old gate cast Jokulhaups and the lock gave the
+  opponent no turns (free_avg 7), winning T6; the clock refused it (the attached Curses did not kill within four
+  upkeeps) and the game went to T8.
+* **The Cruel Reality restriction (k4) vs crsw0: net +7 game-turns (worse), 7 slower, 0 faster** (gi19 7/6, gi39 6/5,
+  gi66 6/5, gi83 6/5, gi98 6/5, gi119 5/4, gi152 6/5); 190 of 200 digests equal.
+* **Recovery ladder of the default arm's slower games** (the union of both comparisons, 12 games; rung 1 = d6 b1000,
+  rung 2 = d7 b8000, rung 3 = d8 b4000; `build/scratch/curses-order2/ladder/`). Rung 1: gi19 6, gi95 6, gi98 5,
+  gi110 5, gi152 5, gi179 6 RECOVER; gi39 6, gi66 6, gi83 6, gi119 5, gi138 6, gi156 8 do not (rung 2 pending at the
+  time of writing).
+
 ## The Curses-working gate on the land wipes (W5; int-a4, 2026-12-25)
 
 A LOSSY narrowing, USER-ruled DEFAULT ON (rulings above). CursesProvider::OffersCastNow -> `CursesWipeGateRefuses`
