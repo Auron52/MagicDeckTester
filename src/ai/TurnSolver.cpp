@@ -117583,7 +117583,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     // On a duel side the standing attack exemption declared every would-attack creature, so a creature needed HOME as a
     // blocker on the defender's next turn could never stay there at any budget (Midrange Burn at 3 life sent its only
     // Swiftspear into a visible Craterhoof crack-back, PLAY__Stompy__MBurn). With MTG_DUEL_ATTACK_HOLD on
-    // (dueldef::AttackHoldFanOn, DEFAULT OFF -- the exemption is the USER's) each would-attack creature of the plan's
+    // (dueldef::AttackHoldFanOn, DEFAULT ON: the USER ruled the search ON 2026-12-26) each would-attack creature of the plan's
     // real declaration (DeclareAttackerIndices on the post-apply board) that could block one of the defender's creatures
     // (dueldef::MayHoldToBlock) may stay home: every hold COUNT per class of interchangeable attackers (same name, power,
     // remaining toughness, counters, attachments, token-ness: a sound identity fold, the walker fan's key) is a plan

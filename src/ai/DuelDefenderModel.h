@@ -68,9 +68,11 @@ bool HexTaxOrderOn();
 // when the defender's Wave + Opalescence loop is live and can target `attacker`, so attacking only feeds the loop.
 // DecisionProvider::AttackWith reads it beside the control-mode hold-back (both worlds alike).
 bool LoopHoldsAttacker(const GameState& s, const Permanent& attacker);
-// MTG_DUEL_ATTACK_HOLD (heurarm DUEL_ATTACK_HOLD; DEFAULT OFF -- it replaces the USER's standing attack exemption inside
-// the search window on a duel side, so its default is the USER's call; duel Claude-play sweep flag 17, and
-// docs/design/duel-provider.md B.2 item 1). On a duel side (GameState::duel_hex_search) with the lever on, the plan
+// MTG_DUEL_ATTACK_HOLD (heurarm DUEL_ATTACK_HOLD; DEFAULT ON since the USER ruled the search ON 2026-12-26 (D-6: "I think
+// we want a search for this pretty much regardless. Then the question is just how much we prune this."); =0 restores the
+// standing attack exemption inside the search window on a duel side. Duel Claude-play sweep flag 17,
+// docs/design/duel-provider.md B.2 item 1, prunes in docs/design/duel-attack-hold-prunes.md). On a duel side
+// (GameState::duel_hex_search) with the lever on, the plan
 // enumerator SEARCHES keeping home each would-attack creature that could block one of the defender's creatures on the
 // defender's next turn (AttackHoldFanOn / MayHoldToBlock). It only ADMITS branches: the natural attack stays a plan, the
 // hold variants are appended after every base plan (budget-staged), and interchangeable attackers are folded by count.

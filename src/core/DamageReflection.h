@@ -900,8 +900,8 @@ inline int AttackPwTarget(const GameState& s, int number)
 }
 // Is this creature held out of this turn's combat by the committed / scored plan? Cheap: false on every
 // unarmed state and on every state whose plan carries no combat suffix. A duel side (duel_hex_search) reads the holds
-// too: its searched attack-hold fan (MTG_DUEL_ATTACK_HOLD, dueldef::AttackHoldFanOn) writes them; with the lever off
-// no hold code is ever written there, so the wider gate reads nothing new.
+// too: its searched attack-hold fan (MTG_DUEL_ATTACK_HOLD, dueldef::AttackHoldFanOn, DEFAULT ON) writes them; with the
+// lever off (=0) no hold code is ever written there, so the wider gate reads nothing new.
 inline bool AttackHeld(const GameState& s, int number)
 {
     // W1-2: a deck with an attacks-alone creature (Master of Cruelties) uses the hold codes for its attack-set fan.

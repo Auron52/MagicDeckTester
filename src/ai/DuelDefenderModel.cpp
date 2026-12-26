@@ -43,7 +43,10 @@ bool LoopHoldsAttacker(const GameState& s, const Permanent& attacker)
 bool AttackHoldFanOn(const GameState& s)
 {
     if (!s.duel_hex_search) { return false; }   // a duel side's state only (duel::PrepareDuelState stamps it)
-    static const bool env = EnvOn("MTG_DUEL_ATTACK_HOLD");   // DEFAULT OFF (the standing attack exemption is the USER's)
+    // DEFAULT ON; =0 disables. USER ruling 2026-12-26 (D-6): "I think we want a search for this pretty much regardless.
+    // Then the question is just how much we prune this." A completeness change; its prunes are designed in
+    // docs/design/duel-attack-hold-prunes.md.
+    static const bool env = EnvOn("MTG_DUEL_ATTACK_HOLD", true);
     return heurarm::Flag(heurarm::DUEL_ATTACK_HOLD, env);
 }
 
