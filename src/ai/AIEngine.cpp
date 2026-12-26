@@ -1239,7 +1239,7 @@ void AIEngine::HandleMulligan(GameState& state, int max_turns)
         else
         {
             const KeepGuard floor =
-                ResolveProvider(state).KeepFloor(ap.hand, mulligan_count, state.on_the_play);
+                ResolveProvider(state).KeepFloorState(state, ap.hand, mulligan_count, state.on_the_play);
             keep = (floor == KeepGuard::ForceKeep)     ? true
                  : (floor == KeepGuard::ForceMulligan) ? false
                  : (static_cast<int>(ap.hand.size()) <= m_profile.stop_at
@@ -2548,6 +2548,32 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
     // bottom chooser (claude-play / human-play drives the pick) -- the exhaustive table is an
     // AUTONOMOUS bottomer, so it stands down whenever a replay or a human is in control, exactly as the
     // lookahead/heuristic path below guards itself with !m_forced_mull_active.
+    // A provider's own hand evaluator (DecisionProvider::BottomByProvider; Enchanted Evening's duel class, USER
+    // 2026-12-26) chooses the bottom outright. Stands down for a forced replay and an external chooser, like the
+    // exhaustive table below. Default false: every other provider takes the paths below unchanged.
+    if (!m_forced_mull_active && !m_external_bottom_chooser)
+    {
+        std::vector<int> pb;
+        if (ResolveProvider(state).BottomByProvider(state, count, pb) && static_cast<int>(pb.size()) == count)
+        {
+            std::vector<int> cards;   // card numbers, so the indices stay valid as cards leave the hand
+            for (int i : pb) { cards.push_back(ap.hand[static_cast<std::size_t>(i)].m_number); }
+            for (int num : cards)
+            {
+                for (std::size_t j = 0; j < ap.hand.size(); ++j)
+                {
+                    if (ap.hand[j].m_number != num) { continue; }
+                    m_last_bottomed_numbers.push_back(ap.hand[j].m_number);
+                    if (m_logger) { m_logger->LogBottomed(ap.hand[j].m_number, ap.hand[j].m_name); }
+                    ap.library.push_back(ap.hand[j]);
+                    ap.library.NoteBottomed();
+                    ap.hand.erase(ap.hand.begin() + static_cast<std::ptrdiff_t>(j));
+                    break;
+                }
+            }
+            return;
+        }
+    }
     if (exhaustive_bottom && m_profile.HasExhaustiveKeep()
         && !m_forced_mull_active && !m_external_bottom_chooser)
     {

@@ -1202,6 +1202,7 @@ enum Slot : int
     DUEL_NC_KEEPCOND,         // MTG_DUEL_NC_KEEPCOND  duel NC (docs/design/duel-nc.md 7.9): a model of the other side's hidden hand is sampled from the posterior given its KEEP (its keep policy on the opening 7, London bottoming) and the cards it has since played from that hand. DEFAULT OFF until its A/B.
     DUEL_NC_LANDMISS,         // MTG_DUEL_NC_LANDMISS  duel NC (duel-nc.md 7.6 / 7.9.6): the same sampler down-weights a sampled hand holding a land that was already in hand at the other side's latest turn with no land played. DEFAULT OFF until its A/B.
     DUEL_NC_REVEALFIX,        // MTG_DUEL_NC_REVEALFIX duel NC (duel-nc.md 7.9.1): the reveal-tracking fixes (a seen top drawn stays known; Goblin Guide / Galadriel nonland tops; Silvergill's revealed Merfolk; a shuffle forgets public marks). DEFAULT ON (a modelling fix); =0 for the A/B arm.
+    DUEL_EE_HANDEVAL,         // MTG_DUEL_EE_HANDEVAL  Enchanted Evening's DUEL hand evaluator (ai/duel/EeHandEval.h; USER 2026-12-26: "To start I would fix the discard heuristic for EE and have it take over from the default keep and bottoming"): one opponent-aware hand value drives EE's cleanup shed order, its London bottom and its keep (this hand against the Monte Carlo value of a mulligan). Duel only; goldfish/control byte-identical. DEFAULT ON (the USER's decision; the ladder content is pending USER review); =0 -> the goldfish provider's discard and the profile keep / clairvoyant bottom (the A/B control arm)
     COUNT
 };
 
@@ -2348,6 +2349,7 @@ inline const char* Name(int slot)
         "MTG_DUEL_NC_KEEPCOND",
         "MTG_DUEL_NC_LANDMISS",
         "MTG_DUEL_NC_REVEALFIX",
+        "MTG_DUEL_EE_HANDEVAL",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

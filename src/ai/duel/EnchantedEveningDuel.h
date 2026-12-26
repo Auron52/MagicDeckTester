@@ -46,6 +46,19 @@ public:
     // LETHAL_WAVE_FIRST (DEFAULT ON: a pure ORDER); not in human play or under the unpruned gate. Definition in the .cpp.
     bool PlanMoveOrderFront(const GameState& s, const std::vector<Action>& cands, const std::vector<int>& sel,
                             bool projected_lethal) const override;
+    // THE HAND EVALUATOR (ai/duel/EeHandEval.h; USER 2026-12-26: "To start I would fix the discard heuristic for EE and
+    // have it take over from the default keep and bottoming"; ladder content PENDING USER REVIEW). One opponent-aware
+    // value of a hand drives the cleanup shed order, the London bottom and the keep. MTG_DUEL_EE_HANDEVAL (heurarm
+    // DUEL_EE_HANDEVAL), DEFAULT ON (the USER's decision); =0 -> the goldfish provider's answers (the A/B control arm).
+    std::vector<int> CleanupDiscardCandidates(const GameState& s,
+                                              const std::vector<std::string>* required_pieces) const override;
+    std::vector<int> CleanupDiscardShedOrder(const GameState& s,
+                                             const std::vector<std::string>* required_pieces) const override;
+    KeepGuard KeepFloorState(const GameState& s, const std::vector<Card>& hand, int mulligan_count,
+                             bool on_the_play) const override;
+    bool BottomByProvider(const GameState& s, int count, std::vector<int>& bottom) const override;
+    // The keep depends on the opponent (its answers' targets): the opponent terms join the shared-mulligan key.
+    std::string DuelMulliganKey() const override;
 
     // THE LAND-DROP PRUNE (USER suggestion 2026-12-19; measurement arms P1 / P2, both DEFAULT OFF; EnchantedEveningDuel.cpp).
     bool NoLandPlanDominated(const GameState& s) const override;
