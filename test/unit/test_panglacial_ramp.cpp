@@ -750,8 +750,15 @@ TEST_CASE("Panglacial Ramp: the duplicate-search folds keep every reachable end 
         { "low life: a crack may fail", { "Windswept Heath", "Verdant Catacombs", kVerge, "Forest", "Swamp", "Plains" }, { "Exploration" }, 1, 2, false },
     };
     static const PrNoDupFold off;
+    // With every land pick open (the fold's own work: `fewer`), and under the USER's one-pick rule, which can leave the
+    // fold nothing to remove.
+    struct Arm { std::int8_t prev = heurarm::t_arm[heurarm::PANGLACIAL_LAND_PRUNE];
+                 ~Arm() { heurarm::t_arm[heurarm::PANGLACIAL_LAND_PRUNE] = prev; } } arm;
+    for (const bool prune : { false, true })
     for (const B& b : boards)
     {
+        heurarm::t_arm[heurarm::PANGLACIAL_LAND_PRUNE] = prune ? 1 : 0;
+        CAPTURE(prune);
         CAPTURE(b.what);
         GameState s = PrSearchBoard(b.perms, b.hand, kPrLib, b.used);
         s.players[0].life = b.life;
@@ -761,7 +768,7 @@ TEST_CASE("Panglacial Ramp: the duplicate-search folds keep every reachable end 
         // Nothing lost. (More can appear: exact sizes keep more plans under the product cap.)
         CHECK(std::includes(ka.begin(), ka.end(), kb.begin(), kb.end()));
         CHECK(after.plans <= before.plans);
-        if (b.fewer) { CHECK(after.plans < before.plans); }
+        if (b.fewer && !prune) { CHECK(after.plans < before.plans); }
     }
 }
 

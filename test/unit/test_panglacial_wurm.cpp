@@ -199,7 +199,8 @@ TEST_CASE("Panglacial Wurm: Cultivate and Krosan Verge cast it the same way")
 
 TEST_CASE("Panglacial Wurm: crack for it first, then spend the fetched land")
 {
-    const GameState s = PwBoard(7, {kHeath}, {"Exploration"});
+    // The USER's land rule wants white here (no Plains yet), so the library holds the dual that also makes {G}.
+    const GameState s = PwBoard(7, {kHeath}, {"Exploration"}, 1, {"Temple Garden", "Plains", "Swamp", "Forest", "Plains"});
     bool found = false;
     for (const TurnSolver::Plan& p : PwPlans(s))
     {

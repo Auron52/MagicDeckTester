@@ -9950,6 +9950,20 @@ static bool WakeAfterCastDomain(const std::vector<Action>& acts, const std::vect
     }
     return false;
 }
+// That order: the Wake ahead of every cast, the rest as given. The unlock-order tree prices orders with the per-cast
+// payer alone (a tree node cannot restart), so an order that ALSO needs the line payer -- the Wake paid with Plains, to
+// keep Forests for the {G} casts after it -- is missed there; both sites walk this one order whole when the tree fails.
+static std::vector<int> WakeFirstOrder(const std::vector<Action>& acts, const std::vector<int>& order)
+{
+    std::vector<int> out(order);
+    const auto it = std::find_if(out.begin(), out.end(), [&](int j)
+    {
+        const Action& a = acts[static_cast<std::size_t>(j)];
+        return a.kind == Action::Kind::CastFromHand && a.def != nullptr && a.def->params.land_tap_bonus_same_as_land;
+    });
+    if (it != out.end()) { std::rotate(out.begin(), it, it + 1); }
+    return out;
+}
 
 // A Fleshbag cast that sacrifices a live spell reducer can make a later cast dearer.
 // Price the other order when that reducer is one of the plan's available victims.
@@ -17407,6 +17421,7 @@ static bool SubsetPayableSequentialTail(const GameState& state, const std::vecto
             if (UnlockOrderSearch(state, cands, sel, uo, seq_rv_charged, /*nearest=*/false)) { return true; }
         }
     }
+    if (uo_dom && WakeAfterCastDomain(cands, order) && run_walk(WakeFirstOrder(cands, order))) { return true; }
     // UNTAPPER-HOISTED RETRY (USER, EDF seed 12 gi=11 T4, 2026-09-10): the line
     // [Brushland; Peregrine Drake; Eldrazi Displacer; Training Grounds] is rules-legal ONLY with
     // the Drake paid first -- pre-untap supply is 5 mana against 6 of cost, and the Drake's ETB
@@ -17607,15 +17622,22 @@ bool TurnSolver::UnlockPayableOrder(const GameState& state, const std::vector<Ac
     const bool given_pays = SeqWalkFixedOrder(state, *use, sel, order, none);
     if (uostats::On()) { uostats::Note(3, state, static_cast<int>(order.size()), given_pays, 1, uos_t0); }
     if (given_pays) { return false; }   // the given order pays: kept
-    return UnlockOrderSearch(state, *use, sel, order, none, /*nearest=*/true);
+    if (UnlockOrderSearch(state, *use, sel, order, none, /*nearest=*/true)) { return true; }
+    if (!WakeAfterCastDomain(*use, order)) { return false; }
+    std::vector<int> wake_first = WakeFirstOrder(*use, order);
+    if (!SeqWalkFixedOrder(state, *use, sel, wake_first, none)) { return false; }
+    order = std::move(wake_first);
+    return true;
 }
 
 // The aggregate payer can project an Aura order payable although the live
 // sequential walk drops a later cast. Recheck only shared-host Aura lines after
 // that projection succeeds; the ordinary unlock fallback handles failures.
+// Likewise a cast ordered ahead of Mirari's Wake: the aggregate credits the Wake's doubling on lands whose colours the
+// rest of the line cannot use, so it called Exploration, Wake, Cultivate payable and the apply dropped the Cultivate.
 bool TurnSolver::AuraPayableOrder(const GameState& state, const std::vector<Action>& acts, std::vector<int>& order)
 {
-    if (!LandAuraOrderDomain(state, acts, order)) { return false; }
+    if (!LandAuraOrderDomain(state, acts, order) && !WakeAfterCastDomain(acts, order)) { return false; }
     return UnlockPayableOrder(state, acts, order);
 }
 

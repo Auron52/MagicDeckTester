@@ -175,3 +175,14 @@ USER instruction: started 2026-12-24 ~23:25 UTC to use inference budget over the
 - Running: `chain.out` (cut identity) -> `next.out` (build, scenarios, wf replay, units) -> `recchain.out` (slower games at d8 b0). Markers
   LAND_DONE / NEXT_DONE / REC_DONE; pids `pid`, `next.pid`, `rec.pid`.
 - Then: re-check cost bar with the fix, commit, references, rebase, tiers, verify_deck, land.
+
+### Checkpoint 2026-12-26 14:05 UTC
+- Bottoming cuts on vs off: 434 games (Gods, Beasts, Melira Pod with tables off; this deck), same win turn in all, same digest in 9 of 10
+  blocks. The tenth (Gods 42001 game 52) bottomed another copy of the same card after a skipped trial. Kept; the code comment now says so.
+- Wake-first, second half: the apply never asked for the exact walk because the aggregate decider called Exploration, Wake, Cultivate
+  payable. `AuraPayableOrder` now takes `WakeAfterCastDomain` too.
+- Land rule (USER's), 280 paired games: one-on-one 14 faster, 7 slower (net -7 turns); 2HG 9 faster, 8 slower (net 0). Slower games at
+  depth 8, unlimited budget: 2 of 15 recover. Read game by game: the lines part at a different fetch or search, which reshuffles and
+  deals other draws; no slow game was short of a colour. The rule stays.
+- Running: `logs/panglacial/land/fix2.sh` (`fix2.out`, ends FIX2_DONE): builds, scenarios + units, cost bar, budget-0 screen, 280-game replay.
+- Next: commit, budget-0 rows, rebase, tiers (smoke, regression incl. references, overnight once), `verify_deck.py`, land.

@@ -2901,13 +2901,17 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
     const bool turn_cut = heurarm::Flag(heurarm::BOTTOM_TURN_CUT, s_turn_cut_env)
                        && eff_beval_topk <= 0 && !m_external_bottom_chooser;
     // THE TWO-STAGE CUTS (MTG_BOTTOM_REFINE_CUT, DEFAULT ON; =0 plays every trial out). The pick reads only which
-    // candidates tie the final minimum G, so with a refine stage three trials are waste, and cutting them changes nothing:
+    // candidates tie the final minimum G, so with a refine stage three kinds of trial are waste (what a cut can still move is
+    // the last paragraph):
     //  * STAGE 1. Once K scored entries have won by turn T, a trial that has not won by T is behind all of them: it
     //    cannot be among the K re-rolled. Its own score could still matter if the re-rolls come back LATER than T; it is
     //    then played out after all (the last step below), so the cut is exact and not a guess.
     //  * REFINE. A re-roll that passes the least score already certain to stand (an entry that is not re-rolled, or an
     //    earlier re-roll) cannot tie G.
     //  * TWINS. Two entries that bottom the same names are one game (MTG_BOTTOM_NAME_DEDUPE): re-rolled once.
+    // Under a finite budget the trials share one transposition table, so skipping one can move what a later one finds
+    // (as MTG_BOTTOM_TURN_CUT's stops can), and two copies of a card can score apart. Measured: 434 games, same win turn
+    // in all; one Gods game bottomed another copy of the same card and its later play moved.
     static const bool s_refine_cut_env = EnvOn("MTG_BOTTOM_REFINE_CUT", true);
     const bool refine_cut = s_refine_cut_env && s_turn_cut_env && eff_beval_topk > 0
                          && (eff_beval_depth >= 0 || eff_beval_budget >= 0) && !m_external_bottom_chooser;
