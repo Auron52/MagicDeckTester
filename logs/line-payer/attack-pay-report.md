@@ -302,3 +302,140 @@ arms are round 2's.
 
 **CI** (run 51881809145, `34d1cd4cf`): windows-latest green. Release build, unit tests, viewer line-build check and
 viewer reference-safety check all passed. It is the only OS the workflow builds.
+
+## 11. CPU round 4: where the release's cost is, and the exact memo (2026-12-26)
+
+Branch `wip/attack-pay-cpu2-20261226`, rebased on batch 6 (`5066130b0`). Commits `1194c1d5e` and `06ecbf2c6`.
+The previous round's WIP cut (`e4bb18aba`, `wip/attack-pay-cut-20261226`) is **not carried**. Section 11.2 gives the
+reason.
+
+### 11.1 Profile: the cost is the held re-apply
+
+Selesnya and Wellwisher, 200 games each, seed 9450001, 2 threads, `48ac93c0e` code. Base is `MTG_LINE_PAYER_ATTACK=0`
+on the same binary.
+
+- **Totals.** Instructions rose from 295.6G to 389.5G (+31.7%), and cycles rose 24%.
+- **Where the time goes.** I put `rdtsc` timers around every phase of `ApplyPlanDirect` (a temporary patch, not
+  committed). The release's whole CPU delta is inside the outermost apply wrapper: 10.9 s of the 10.2 s CPU delta,
+  equal within noise. So nothing outside the release (search shape, cache pollution) costs measurable CPU.
+- **Shares of the release's cost:**
+
+  | phase | share |
+  |---|---|
+  | **held re-apply** (`apply()` with `atkpay::t_hold`) | **83%** |
+  | `AtkRelBetter` (identity 1.4%, `SimulateCombat` 2.4%, ping sweep 0.5%, main-2 menus 2.3%) | 6.7% |
+  | released / intended / idle-source tests (`DeclareAttackerIndices` included) | 3.3% |
+  | `BoardsEqual` (the "same" test) | 2.5% |
+  | entry copy | 2.1% |
+  | payer's-end copy and `ApplyRewind` | 1.5% |
+  | restore to entry before the re-apply | 1.0% |
+  | restore on reject | 0.2% |
+
+- **Inside the held re-apply** (uncontended counters):
+  - `atkpay::HoldPay` is 52% of the re-apply. Held trials that pay are 26%, held trials that fail 16%, the final unheld
+    payment 7% and the `pre` copy 3%. The plan's non-payment work is the other ~48%.
+  - A successful held trial costs about 4x the final unheld payment. The unheld payment repeats the payer's own board,
+    which the payer's caches already hold. In the perf samples, ~29% of the trial cost is the post-payment refinement
+    (`manaoracle::RefinePayment`).
+  - The funnel: 289K re-applies, 870K `HoldPay` calls and 1.48M trial payments. 216.6K final unheld payments FAIL, after
+    563K trials that all failed. That is the joint prepay (`BatchPrepayMainCasts`) failing with or without the hold.
+- **Outcome mix.** 74% of the re-applies re-make the payer's line ("same"), 7.5% are accepted and 18% are rejected.
+
+### 11.2 Why the WIP cut saved nothing (it is dropped)
+
+The WIP cut ended a "same" re-apply by throwing `atkpay::Cut` at the last payment that tapped an intended attacker.
+
+- In verify mode, the remainder after that point was only **14%** of the re-apply time (`tail_v` 10.4G of 74.5G).
+- Each throw and unwind cost about **20%** of a re-apply: 106K ticks per throw against 315K per cut re-apply, on the
+  same contended box.
+- So the cut lost more than it saved, which explains the "no saving" of the 40-game check.
+- Its other piece, `cut0`, skips the re-apply when no recorded outermost payment tapped an intended attacker. That was
+  only 4% of armed applies. It also rests on the assumption that an unused source's absence does not change a payment.
+- **Not carried, by choice:** the record/compare machinery, the throw, and the `MTG_LINE_PAYER_ATTACK_CUT_VERIFY` and
+  `_DUMP` flags.
+
+### 11.3 What landed: an exact memo of re-made lines (plus two exact copies removed)
+
+- **The release memo** (`atkrel::Memo`, TurnSolver.cpp).
+  - The search re-applies the same plan to the same board over and over.
+  - An armed release can skip its re-apply when an earlier release, already in the memo, re-made the payer's line, and
+    all of these are equal: the entry board (`BoardsEqual`), the plan (`Plan::operator==`, except the breakpoint and
+    scheduling tags; see below), the payer's end board (`BoardsEqual`), and the output-channel flags (breakpoint, passive
+    and mute, the put-back table request, rollout scope). The payer's end board, already in `state`, then stands.
+  - On a hit, the skipped re-apply's counted work is replayed (`workctr` kinds as replayed, `combatpin` reads).
+  - An entry is not stored when its re-apply read the budget or charged a decision or game meter.
+  - It applies to the search only (`snap_ok`). The ring holds 1024 entries per thread and is cleared per game.
+  - Only "same" outcomes are kept.
+- **Exact copies removed:**
+  - The payer's end board is kept by `std::swap` into the warm lease. `ApplyRewind::RestoreOutputs` is split out of
+    `Restore`.
+  - `HoldPay`'s `pre` board is a warm thread-local buffer, not a fresh copy for every held payment.
+- **The breakpoint tags are measured, not proved.** Plans equal in everything else differ in
+  `bp_choice / bp_at / bp_all / bp_pre / rv_cont_*` (a base plan and its continuation variants). Those tags are read only
+  at a breakpoint occurrence. The scheduling tags (`bp_wave0 / bp_sched / bp_base / bp_self / dig_group`) are never read
+  by an apply.
+  - Compared strictly, the memo hit 13.8K times on Selesnya + Wellwisher. Without these tags it hit 70.2K times.
+- **Verification flag, VERIFICATION ONLY, default off:** `MTG_LINE_PAYER_ATTACK_MEMO_VERIFY=1`. It re-applies every
+  hit and counts `v_bad` (a hit whose re-apply did not re-make the payer's line) and `v_wdiff` (replayed work that
+  differs from the re-apply's own: a warmer cache, i.e. re-pricing). It stays in the code, marked verification-only.
+  Delete it when the memo is accepted.
+
+### 11.4 Verification
+
+- **Selesnya + Wellwisher, 400 games, verify mode.** Digests and units are identical to the pre-memo binary. 70,235
+  hits, `v_bad` = 0, `v_wdiff` = 28,918.
+- **Normal mode.** Digests are identical. Units moved by -0.18% and -0.13%, the re-pricing.
+- **22 decks x 500, rel arm, verify mode** (`after_ver.*`): 2,793,460 hits re-applied, `v_bad` = 0 (no MEMO VIOLATION line), `v_wdiff` = 1,197,359. All 22
+  verify-mode digests AND units equal the batch-6 binary's rel arm, so the swap and the warm buffer are exact.
+- **Scenarios:** 810 passed, 0 failed (`mtg.after`, 2 lanes).
+- **Thread invariance** (`th.json`: Boars, Stompy, Selesnya, 24 games each, at 1 and 4 threads): 1 and 4 threads give identical digests on all three (`7e44a37ff7614d81`, `5d2e25deeea8af1a`,
+  `1529bc22c9e669ef`).
+- **Unit tests:** full `mtg-test` 5,440 test cases, 3,895,234 assertions, 0 failed (the 3 `attack release:*` cases included), the same counts as batch 6.
+
+### 11.5 CPU and play: the A/B (22 decks x 500, seed 9450001, 32 threads, interleaved arms, `MTG_PGO=0`)
+
+Two pooled batches on the same manifest (`c1_ab.json`: base, rel and relnr per deck):
+
+- **before:** the batch-6 binary (`mtg.b6` = `5066130b0`);
+- **after:** this branch.
+
+Each arm is compared with its own batch's base arm.
+
+| | before: rel | after: rel | before: relnr | after: relnr |
+|---|---|---|---|---|
+| ALL 22 decks | +5.71% | +5.32% | +2.56% | +3.21% |
+| the 18 dork decks (report's set) | **+9.18%** | **+8.56%** | **+4.08%** | **+4.05%** |
+| Selesnya | +35.0% | +36.9% | +30.9% | +32.1% |
+| Wellwisher | +27.8% | +24.7% | +21.4% | +21.4% |
+| Elves | +19.2% | +19.2% | +17.8% | +18.8% |
+| Stompy | +16.9% | +19.1% | +12.7% | +12.3% |
+| Alchemist | +21.6% | +18.4% | +5.5% | +5.2% |
+| release cost, CPU s (rel - base, 22 decks) | 1,225 s | 1,129 s (-8%) | | |
+
+- **What the memo buys.**
+  - Instruction counts are the steadier measure on the 400-game Selesnya + Wellwisher pair: rel over base fell from
+    +31.8% to +28.7%, i.e. the memo removes about 10% of the release's cost there.
+  - In the A/B, 4.37M of 17.1M "same" outcomes were memo hits.
+- **Noise.** Per-deck CPU shares carry about ±2-3 points of box noise: the base arm alone moved 1.07% between the two
+  batches. So the per-deck rows above do not resolve a 10% cut of the release cost.
+- **Play.**
+  - 64 of 66 jobs have identical digests, before against after.
+  - The two that differ, Elves rel and relnr, have identical win turns in all 500 games each. Only units moved: -0.19%
+    and -0.13%.
+  - So every deck nets 0 against batch 6, with no slower game, and no d8 b0 recovery is owed.
+
+### 11.6 What is left, measured (not built)
+
+- **The held re-apply is the cost, and it is mostly irreducible exactly.** It replays the plan (48% of it is the plan's
+  non-payment work) and the held payments.
+- **Leads, each a verified (not by-construction) shortcut that needs a per-payment record of the payer's line:**
+  1. **Skip the held trials of a payment the payer's own line failed.** The joint prepay accounts for 563K failing trials
+     on Selesnya + Wellwisher, about 10% of the re-apply. This assumes payment is monotone in the available sources.
+     The record is needed: asking "unheld first" without it costs more in the cases that pay than it saves.
+  2. **End a cut-able re-apply early through the returned restart chain** (the `t_restart_unwinding` status path)
+     instead of a throw. This saves at most the 14% tail.
+  3. **`cut0`**: about 4% of armed applies.
+  4. **Memo the rejected outcomes too.** This needs the published-on-exit globals (`g_apd_last_*`, `pbfan::t_last*`)
+     stored and put back, because a rejected line currently publishes the held line's values.
+- **Rollout scope.** `MTG_LINE_PAYER_ATTACK_ROLLOUT=0` still halves the release's cost (+4.05% against +8.56% on the
+  dork decks). The default is unchanged; it is the coordinator's decision.
