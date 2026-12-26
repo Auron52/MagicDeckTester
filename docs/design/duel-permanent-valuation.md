@@ -373,4 +373,9 @@ beyond the horizon. So all of them start default OFF behind `EnvOn`.
 
 ## 11. Plumbing smoke (2026-12-26)
 
-SMOKE_PLACEHOLDER
+PENDING at handoff. A lane-sized plumbing check (2 slots, cap 4 GB per slot): Merfolk, 6 games, rounds 2-3,
+`--identity merfolk`, run with the primary checkout's `build/Release/mtg`. Script:
+`build/scratch/duel/ownvalue-smoke/run.sh` (stage 1 batch, `arms`, stage 2 batch, `report --min-n 2`). Lane job
+PID 1410933. Markers: `build/scratch/duel/ownvalue-smoke/run/DONE` (success) and an `exit N` line appended to
+`build/scratch/duel/ownvalue-smoke/lane.log`. What it checks: the census identity twin (6/6 byte-identical), and that
+the arms' injected names match the census (`dropped` mismatch / noop near 0). Six games carry no statistical meaning.
