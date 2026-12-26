@@ -1,4 +1,5 @@
 #include "EnchantedEveningDuel.h"
+#include "EeHandEval.h"
 #include "../HeuristicArm.h"
 #include "../ManaPayment.h"
 #include "../../core/EnvFlags.h"
@@ -1494,4 +1495,70 @@ bool EnchantedEveningDuel::LandDropBeforeIdlePass(const GameState& s) const
 {
     if (!LandDropArmP2()) { return false; }
     return LandDropPruneReason(s) == 1;
+}
+
+// ---- THE HAND EVALUATOR (EeHandEval.h) ------------------------------------------------------------------------------
+namespace
+{
+bool EeHandEvalOn()
+{
+    static const bool env = EnvOn("MTG_DUEL_EE_HANDEVAL", true);
+    return heurarm::Flag(heurarm::DUEL_EE_HANDEVAL, env);
+}
+}  // namespace
+
+std::string EnchantedEveningDuel::DuelMulliganKey() const
+{
+    return DuelBase<EnchantedEveningProvider>::DuelMulliganKey() + "|eeh=" + eehand::TermsFor(Opp()).Key();
+}
+
+// Cleanup discard: the evaluator's shed order over the whole hand, with the own board as context (lands and copies in
+// play take the first positions) and the opponent term raised to 1 for an answer that has an opposing target now.
+std::vector<int> EnchantedEveningDuel::CleanupDiscardShedOrder(const GameState& s,
+                                                               const std::vector<std::string>* required_pieces) const
+{
+    if (!EeHandEvalOn()) { return DuelBase<EnchantedEveningProvider>::CleanupDiscardShedOrder(s, required_pieces); }
+    const int me = s.active_player_index;
+    const Player& ap = s.players[static_cast<std::size_t>(me)];
+    if (ap.hand.empty()) { return {}; }
+    std::vector<Card> board;
+    for (const Permanent& p : s.battlefield) { if (p.controller_index == me) { board.push_back(p.card); } }
+    const std::vector<int> order = eehand::ShedOrder(ap.hand, board, s.on_the_play, eehand::TermsNow(Opp(), s, me));
+    return CleanupDiscardRankingWithOrder(s, required_pieces, order);
+}
+
+std::vector<int> EnchantedEveningDuel::CleanupDiscardCandidates(const GameState& s,
+                                                                const std::vector<std::string>* required_pieces) const
+{
+    if (!EeHandEvalOn()) { return DuelBase<EnchantedEveningProvider>::CleanupDiscardCandidates(s, required_pieces); }
+    return CleanupDiscardShedOrder(s, required_pieces);
+}
+
+// Keep: this hand against the expected value of a mulligan (EeHandEval.h Decide). The deck is hand + library.
+KeepGuard EnchantedEveningDuel::KeepFloorState(const GameState& s, const std::vector<Card>& hand, int mulligan_count,
+                                               bool on_the_play) const
+{
+    if (!EeHandEvalOn())
+    { return DuelBase<EnchantedEveningProvider>::KeepFloorState(s, hand, mulligan_count, on_the_play); }
+    const Player& ap = s.players[static_cast<std::size_t>(s.active_player_index)];
+    std::vector<Card> deck(hand.begin(), hand.end());
+    for (const Card& c : ap.library) { deck.push_back(c); }
+    return eehand::Decide(deck, hand, mulligan_count, on_the_play, eehand::TermsFor(Opp()));
+}
+
+// Bottom: the best (hand - count) subset by the evaluator; the cards left out go to the bottom, most expendable first.
+bool EnchantedEveningDuel::BottomByProvider(const GameState& s, int count, std::vector<int>& bottom) const
+{
+    if (!EeHandEvalOn()) { return false; }
+    const Player& ap = s.players[static_cast<std::size_t>(s.active_player_index)];
+    const int n = static_cast<int>(ap.hand.size());
+    if (count <= 0 || count >= n) { return false; }
+    const eehand::OppTerms t = eehand::TermsFor(Opp());
+    const std::vector<int> keep = eehand::BestKeep(ap.hand, n - count, s.on_the_play, t);
+    std::vector<char> kept(static_cast<std::size_t>(n), 0);
+    for (int i : keep) { kept[static_cast<std::size_t>(i)] = 1; }
+    bottom.clear();
+    for (int i : eehand::ShedOrder(ap.hand, {}, s.on_the_play, t))
+    { if (!kept[static_cast<std::size_t>(i)]) { bottom.push_back(i); } }
+    return static_cast<int>(bottom.size()) == count;
 }

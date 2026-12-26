@@ -1190,6 +1190,7 @@ enum Slot : int
     DUEL_LANDHATE_NEED,       // MTG_DUEL_LANDHATE_NEED  USER Q5 extension (2026-12-22: "you should aim to mess up their colours. Taking away a single source for example or removing an extra colour they need for a key spell"): a land-hate target (Spreading Seas' host, kicked Tide Shaper, an opposing land under any threat-ordered removal) is ORDERED by how much its loss cuts the victim's PUBLIC colour NEED (duelprov::ColourNeedView, ai/duel/ColourNeed.h on wip/duel-lifedanger, design 2c: viewer = the attacker, so the victim's board, public zones, hand size and decklist prior only); MER4's Sprawl-host / white-source rule is the tie-break. ORDER only. DEFAULT OFF until measured (then part of MER4's adoption, the USER's call)
     DUEL_ATTACK_HOLD,         // MTG_DUEL_ATTACK_HOLD  duel Claude-play sweep flag 17 (docs/design/duel-provider.md B.2 item 1): on a duel side the plan enumerator SEARCHES keeping home each would-attack creature that could block one of the defender's creatures next turn (dueldef::AttackHoldFanOn / MayHoldToBlock; hold codes on the plan's combat suffix, read by AttackWith in both worlds). Admits branches only, budget-staged after every base plan, interchangeable attackers folded by count. Replaces the USER's standing attack exemption inside the window: DEFAULT OFF (the USER's call)
     DUEL_DEATH_RANK,          // MTG_DUEL_DEATH_RANK  duel Claude-play sweep flags 15 / 17 (a VALUATION, USER-owned): a duel side's rollout that dies on the projected opponent's notional turn publishes leafeval::kOppDeathBase - <death turn> instead of kInvalid, so among no-win root candidates a line alive at the horizon ranks above one that dies, and a later death above an earlier one (TurnSolver SimulateToEnd). DEFAULT OFF (the USER's call)
+    DUEL_EE_HANDEVAL,         // MTG_DUEL_EE_HANDEVAL  Enchanted Evening's DUEL hand evaluator (ai/duel/EeHandEval.h; USER 2026-12-26: "To start I would fix the discard heuristic for EE and have it take over from the default keep and bottoming"): one opponent-aware hand value drives EE's cleanup shed order, its London bottom and its keep (this hand against the Monte Carlo value of a mulligan). Duel only; goldfish/control byte-identical. DEFAULT ON (the USER's decision; the ladder content is pending USER review); =0 -> the goldfish provider's discard and the profile keep / clairvoyant bottom (the A/B control arm)
     COUNT
 };
 
@@ -2324,6 +2325,7 @@ inline const char* Name(int slot)
         "MTG_DUEL_LANDHATE_NEED",
         "MTG_DUEL_ATTACK_HOLD",
         "MTG_DUEL_DEATH_RANK",
+        "MTG_DUEL_EE_HANDEVAL",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

@@ -195,6 +195,7 @@ add_library(mtg-core STATIC
     src/ai/duel/EldraziFlickerDuel.cpp
     src/ai/duel/ElvesDuel.cpp
     src/ai/duel/EnchantedEveningDuel.cpp
+    src/ai/duel/EeHandEval.cpp
     src/ai/duel/EquipmentDuel.cpp
     src/ai/duel/ExtraTurnsDuel.cpp
     src/ai/duel/FiveColourDuel.cpp
@@ -473,6 +474,7 @@ add_executable(mtg-test
     test/unit/test_duel_provider.cpp
     test/unit/test_duel_wp18a.cpp
     test/unit/test_duel_deluge.cpp
+    test/unit/test_duel_ee_handeval.cpp
     test/unit/test_apex_altisaur.cpp
     test/unit/test_duel_threat_tiers.cpp
     test/unit/test_duel_threat_q4.cpp

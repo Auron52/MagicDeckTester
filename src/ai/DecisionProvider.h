@@ -4358,6 +4358,20 @@ public:
     // byte-identical; only an overriding archetype changes any decision.
     virtual KeepGuard KeepFloor(const std::vector<Card>& /*hand*/, int /*mulligan_count*/,
                                 bool /*on_the_play*/) const { return KeepGuard::Undecided; }
+    // KeepFloorState -- KeepFloor with the game state (the whole deck is hand + library at the mulligan), so a
+    // provider can decide the keep from its own HAND EVALUATOR against what a mulligan would give (the expected value
+    // of a fresh 7 needs the deck). What AIEngine::HandleMulligan asks; the default forwards to KeepFloor, so every
+    // provider that does not override it is byte-identical. Enchanted Evening's duel class answers from its discard
+    // heuristic (ai/duel/EeHandEval.h, USER 2026-12-26).
+    virtual KeepGuard KeepFloorState(const GameState& /*s*/, const std::vector<Card>& hand, int mulligan_count,
+                                     bool on_the_play) const
+    { return KeepFloor(hand, mulligan_count, on_the_play); }
+    // BottomByProvider -- the London bottom chosen by the provider's own hand evaluator: true and `bottom` = the hand
+    // indices to put on the bottom (`count` of them, in the order they go), consulted first in AIEngine::BottomCards
+    // (after a forced replay and an external chooser, which keep control). Outside the search window (the mulligan
+    // happens before turn 1). Default false: the exhaustive table / clairvoyant bottoming path, byte-identical.
+    virtual bool BottomByProvider(const GameState& /*s*/, int /*count*/, std::vector<int>& /*bottom*/) const
+    { return false; }
 
     // UseAccelPrefixCollapse -- Dragonstorm acceleration-prefix collapse gate. When true, TurnSolver's Solve
     // / EnumeratePlans odometer enumerates only the K+1 CHEAPEST-FIRST PREFIXES of the ritual accelerants
