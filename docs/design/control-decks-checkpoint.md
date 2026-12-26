@@ -1037,3 +1037,19 @@ their agents ask. Relaunch: `nohup setsid bash build/scratch/bigq/bigq.sh`.
 - m2alap set-2 swap CANCELLED (both sets keep the 03:16 binary; census comparable). burst m2alapcen build=0 test=0.
 - deathrank3 (COMMON_FIDELITY fbc48a79c) build=0, unlocked test running. bigq 20-m2alap_ab1 preempted (rc=143) at 13:02, 15/800.
 - W1-1 #7 (229K): g7/g4/g21 mode 2 = 6/5/6 at b100 (fix == off), GT 3/3/4; b0 off 5/4/6, fix-without-TT abandons all; TT build next.
+
+### 15:50 UTC 12-26 — Cyclone fix validated; landing probe + smoke running
+- Integrator #8 (af5d50652adb3ebdf): wip/ctl-integrated tip 3a65981e3 = f2e19ae78 (Cyclone fix: RevealLogPause nulls
+  g_blind_draw_chooser; GameLogger.h) + 3a65981e3 (D-8 scripts-only). Units 5843/5843. Replays: Stompy-Cyclone full 4.58M units
+  (census 4.71M, old probe 153.7M); Cyclone-Stompy 3.55M (census 1.76M; rest = an NC-K agreement-round path). Merfolk/MBurn
+  "2.9x/2.2x" was mostly measurement (wall box-hours, PGO vs Release, different seeds): same seeds 1.10x units / 1.30x CPU;
+  #8 root-causing that now. It must not rebuild the ctl-integrated worktree until 11-smoke_ctlint.DONE.
+- NEW build/scratch/duel/stage3_stack/burst4.sh = DEFAULT burst: SIGSTOPs (not kills) bigq's mtg.kab and builds beside it
+  (jobs capped by MemAvailable), SIGCONT after; under the locks if they are free. Trial b4trial OK (pause 11 s, resumed).
+- NEW build/scratch/bigq/prio_run.sh <job>...: runs jobs AHEAD of the running bigq job by freezing it (no lost games).
+  Running now: 10-probe_ctlint5 (40 games, probe_ctlint5/) then 11-smoke_ctlint (worktree test/regression.sh smoke, no
+  --accept). m2alap_ab1 frozen meanwhile (pid 1777966). Log bigq/prio_run.log. Then: read probe vs census, smoke digests ->
+  push-queue landing of wip/ctl-integrated onto feature/control-mode -> viewer restart from primary -> review links.
+- Death-rank: done, wip/duel-deathrank a11da8abc (deathrank4 5845/5845). COMMON_FIDELITY flips CEN__MBurn__Merfolk__09 back
+  (K-stage 2.9x units); its A/B = bigq job 26-dr_fid (agent dry-checking; .tmp until it passes). 205 report pending.
+- X-9 numbers in control-decks-user-questions.md (mode 3 recommended); W1-1 #7 finished (handoff logs/control-decks/w1-1-handoff-8.md).
