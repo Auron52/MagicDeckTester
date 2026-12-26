@@ -327,6 +327,13 @@ thin (trigger: the model's calibration error on held-out games exceeds the A/B's
    enabled until you agree.
 6. **Next deck:** after EE's A/B, which of the four first? Default Stompy (its goldfish table decided games in set6).
 
-## Status
+## Status (2026-12-26 22:15Z)
 
-(filled in at the end of the session)
+- Code + tests + offline numbers committed on `wip/duel-keeppolicy` (6501c854f, 7eb229c23, docs after).
+- **Build: NOT YET COMPILED.** The burst4 build (`burst_keeppolicy`, marker
+  `build/scratch/duel/stage3_stack/burst_keeppolicy.DONE`) was queued ~10th behind other agents' builds. Unit tests run
+  with it.
+- **Set6 re-run: pending the build** (3 games, both arms: `build/scratch/keeppolicy/run.sh`, manifest `rerun.json`).
+- **A/B jobs written, held:** `build/scratch/bigq/jobs/44-ee_keep_screen.job.pending` and `45-ee_keep_ab.job.pending`
+  (rename to `.job` after the build passes and its binary is copied to `build/scratch/bigq/ee_keep_ab/mtg.kab`).
+- Handoff with the exact remaining steps: `logs/duel/duel-keeppolicy-handoff.md` (in this worktree).
