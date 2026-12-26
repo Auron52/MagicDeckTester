@@ -559,6 +559,10 @@ orders that are drafted?"
   measurement per the 2026-12-25 Q4 ruling).
 * **Drafted-order rule -> APPLIED**: the cast order and activation order are one item per line with distinct ranks; the discard
   keep order's last tie-breaks are now a fixed per-card mana-source order and the card name, never hand order.
+* **Commits / verification (2026-12-26):** `f9546a032` (implementation + tests + ledger), `991c55bf5` (Rhonas activation rank
+  keyed on the {T}-less pump only -- a tap pump such as Kessig Wolf Run is off-list), `31a479baa` + this commit (ledger, M2
+  first look). BUILT (lane, Release): Wild Pair unit tests 57/57 pass on `991c55bf5`; full unit suite on `f9546a032`
+  5613/5614 (the one failure was the off-list probe fixed by `991c55bf5`). Nothing else run (no smoke / Stage 4 yet).
 
 ## USER rulings of 2026-12-25 (VERBATIM) and their status
 * **Cast order (Q1):** "Yes, Wild Pair should go first, but you should create a full order for review." -> DONE `9fc98cc7e`
