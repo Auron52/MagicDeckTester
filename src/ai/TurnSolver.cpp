@@ -157411,7 +157411,8 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             if (nla::t_depth++ > 0) { return; }
             on = true; u0 = gamework::t_used;
             kind = hint == 1 ? 1 : hint == 2 ? 2 : (g_rollout_nest > 0 ? 3 : 4);
-            unsigned long long k = CensusStateKey(s);
+            const TranspositionTable::Key dk = BuildDedupKey(s);   // (CensusStateKey is 0 with the census off)
+            unsigned long long k = dk.h1 ^ (dk.h2 * 0x9E3779B97F4A7C15ULL);
             k ^= 0x9E3779B97F4A7C15ULL * static_cast<unsigned long long>(depth * 4 + (pre ? 1 : 0) + (second_main ? 2 : 0) + 1);
             k ^= 0xBF58476D1CE4E5B9ULL * static_cast<unsigned long long>(max_turns * 2 + (gate_inh ? 1 : 0) + 7);
             rep = !nla::t_seen.insert(k).second;
