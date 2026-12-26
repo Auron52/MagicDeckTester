@@ -73,8 +73,10 @@ are thread-local per game seed and print (then reset) on that thread's next decl
 printed 14,958 lines for 36 games, about 30x the real declarations, because scratch engines (forecasts, window
 scorers) also call `DeclareAttackers` on copies outside rollouts. `DuelRunner` now sets `dueldef::t_ah_real` around a
 side's real turn (`RunDuel` and the split `Half`); `ab_report.py` counts and lists only `real=1` declarations, and
-sums the fan counters over every line (a scratch line carries fan work too). So the probe's "held" list below is
-qualitative only; the A/B's control arm gives the real count.
+sums the fan counters over every line (a scratch line carries fan work too). Checked on two probe games rerun at `c1d768da9`
+(`build/scratch/ahprune/realchk/`): exactly one `real=1` line per side-turn (25 of 542 lines), and both games' digests
+equal the probe's (the marker is print only). 3 of those 25 real declarations held a creature. So the probe's "held"
+list below is qualitative only; the A/B's control arm gives the real count.
 
 **The probe** (`build/scratch/ahprune/probe/`, binary `6057a8d23` Release, 2 lane threads, report in `report.txt`): AH
 and SAFE arms, 18 deals (MBurn/Stompy/Merfolk pairings, deals 00-02, both seats; census seeds +100000).
