@@ -1127,3 +1127,17 @@ their agents ask. Relaunch: `nohup setsid bash build/scratch/bigq/bigq.sh`.
   free Street Wraith cycle after LTP put Emrakul 3rd (EE__Cyclone__01 r4, same forecast gap as holdtie); O-Ring with no
   opposing target exiles own Utopia Sprawl; EE passes with Wild Growths castable (r2). USER Q (default: acceptable): the
   main-1 Wave-Opalescence loop (permanent exile vs the Wave's 4-damage attack).
+- set6 review 10/10 DONE (Stompy-Merfolk: Merfolk 4/4). NEW: RULES BUG -- a defending creature pumped by a lord that dies
+  in the same combat survives with lethal damage (Kumena's Speaker / Hexcatcher, Stompy__Merfolk__01 seq 48-51; also the
+  "lord bug" Silvergill in Merfolk__EE g3) -> sent to burnbugs agent with game 16. Stompy attacks mana dorks into
+  blockers / flash Hexcatcher; Worldly Tutor fetched Archdruid over a lethal Craterhoof (g2 seq 30); missed double block
+  on Lord of Atlantis (g1 seq 52); no-win => casts nothing (no T1 elf; no Priest blocker facing lethal); Merfolk never
+  prices Waterlogged Grove life; no main-2 casts at all in 4 games (X-1); log: effect draws doubled, upkeep Worldly
+  Tutor unlogged, Grove sac labelled DISCARD, why panel "chose no cast" when a spell was cast.
+- NEXT after compaction: merge the 10 reviews into logs/duel/set6-review/SHORTLIST.md (by mechanism, severity, owner
+  agent) and launch fix agents for the unowned themes: (A) land choice (basics vs Burn USER rule + Myriad colour need +
+  Myriad/Cascade Bluffs activation gap + EE fetch colour + fetch in response); (B) replay/viewer log gaps (suspend,
+  Grove, doubled draws, response draws, upkeep tutor, labels); (C) EE-specific (Wave exiles own Presence, O-Ring own
+  Sprawl, non-Wave enchantment attacks, curve_check note); (D) attack/block (dorks into blockers, burn-reach blocks,
+  double-block search, haste main-1, Searing Blaze self-target, Chandra loyalty never used, T1 land deferral); keep policy
+  = USER proposal (win% basis) -- maybe a measurement agent: duel keep table vs goldfish table A/B.
