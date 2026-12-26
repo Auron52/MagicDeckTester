@@ -16121,7 +16121,15 @@ static bool SubsetPayableSequentialTail(const GameState& state, const std::vecto
 // proves the "no" without the copy when every input is a mechanism it prices exactly:
 //
 //   TOTAL MANA SPENT by any walk order  >=  LB = sum over casts of  pips_i + max(0, generic_i - R_i)
-//   TOTAL MANA AVAILABLE to any order  <=  UB = S0 + B * (L + P) + P * (1 + Bb + B)
+//   TOTAL MANA AVAILABLE to any order  <=  UB = S0 + B * (L + P - K) + P * (1 + Bb + B)
+//
+//   K  -- (2026-12-26, Panglacial Ramp) lands that cannot carry a joining bonus because they paid for it. Whatever
+//     the order, the FIRST bonus member to resolve was paid with no member bonus in play: its bill, at least Cb (the
+//     cheapest such member's own share of LB; 0 if any is free), came out of the float F and of lands tapped at their
+//     board yield, at most Y each (Y = the largest untapped land's yield now, or 1 + Bb for a put land). So at least
+//     K = ceil((Cb - F) / Y) lands were tapped before any member bonus existed, and none of B reaches them. Without
+//     it Mirari's Wake (5) then Debt X=1 (5) on 7 lands read 14 mana for a bill of 10, where 5 + 2*2 = 9 exist, and
+//     the walk's line payer searched every such miss to exhaustion (77% of one game's time, 1,855 of 1,879 failed).
 //
 //   generic_i / pips_i -- the cast's live cost on THIS board, computed exactly as the walk computes it
 //     (EffectiveCost + the {X} term + XCastGenericDiscount). The walk recomputes it on its scratch board,
@@ -16201,7 +16209,7 @@ static bool SeqWalkProvablyShort(const GameState& state, const std::vector<Actio
     // Every permanent (either side: Vernal Bloom's bonus is symmetric) audited; def-less bodies are tokens with
     // no mana ability (no audited permanent grants one).
     const int me = state.active_player_index;
-    int board_bonus = 0, untapped_lands = 0;
+    int board_bonus = 0, untapped_lands = 0, land_yield = 1;   // land_yield: Y, the most one tap makes now
     for (const Permanent& p : state.battlefield)
     {
         const CardDefinition* d = p.def_absent ? nullptr : db.LookupCached(p.card);
@@ -16230,7 +16238,11 @@ static bool SeqWalkProvablyShort(const GameState& state, const std::vector<Actio
             return false;
         }
         board_bonus += std::max(0, d->params.land_tap_bonus);
-        if (p.controller_index == me && !p.tapped && p.card.IsLand()) { ++untapped_lands; }
+        if (p.controller_index == me && !p.tapped && p.card.IsLand())
+        {
+            ++untapped_lands;
+            if (bonus_members > 0) { land_yield = std::max(land_yield, PermanentManaYield(state, p, *d)); }
+        }
     }
     // Liliana of the Dark Realms' emblem: a player-held land-tap bonus no permanent carries ({B}{B}{B} more per
     // own Swamp). A put land may be a Swamp, so it is priced at the full bonus (an upper bound, never under).
@@ -16248,11 +16260,13 @@ static bool SeqWalkProvablyShort(const GameState& state, const std::vector<Actio
     }
     // Lower bound on what any order spends.
     long long lb = 0;
+    long long first_bonus_bill = -1;   // Cb: the cheapest member that brings a land-tap bonus (-1: none seen)
     for (int j : sel)
     {
         const Action& a = cands[static_cast<std::size_t>(j)];
         if (a.kind != Action::Kind::CastFromHand) { continue; }   // a skipped free attach
-        if (a.free_cast || a.alt_cost) { continue; }
+        const bool brings_bonus = a.def->params.land_tap_bonus > 0;
+        if (a.free_cast || a.alt_cost) { if (brings_bonus) { first_bonus_bill = 0; } continue; }
         const CardDefinition& def = *a.def;
         // SURGE: a LOWER bound, so a surge card is priced at its surge cost (never dearer than the printed one)
         // whatever the order -- the walk decides whether an earlier cast really enables it. Inert without it.
@@ -16277,13 +16291,23 @@ static bool SeqWalkProvablyShort(const GameState& state, const std::vector<Actio
                 || (!op.reduces_spell_subtype_also.empty() && CardHasSubtype(def.card, op.reduces_spell_subtype_also)))
             { red += std::max(1, op.reduces_spell_subtype_amount); }
         }
-        lb += (ec.ManaValue() - ec.generic) + std::max(0, ec.generic - red);
+        const long long bill = (ec.ManaValue() - ec.generic) + std::max(0, ec.generic - red);
+        lb += bill;
+        if (brings_bonus && (first_bonus_bill < 0 || bill < first_bonus_bill)) { first_bonus_bill = bill; }
     }
     // Upper bound on what any order can draw.
+    const long long floating = state.floating_mana.Total() + state.floating_creature_mana.Total()
+                             + state.floating_bigspell_mana.Total();
     long long ub = AvailableManaPool(state).Total();
-    if (!FloatLeftoverManaEnabled())
-    { ub += state.floating_mana.Total() + state.floating_creature_mana.Total() + state.floating_bigspell_mana.Total(); }
-    ub += static_cast<long long>(bonus_members) * (untapped_lands + puts)
+    if (!FloatLeftoverManaEnabled()) { ub += floating; }
+    // K: the lands that paid for the first joining bonus never carry one (the proof is above).
+    long long unbonused = 0;
+    if (bonus_members > 0 && first_bonus_bill > floating)
+    {
+        const long long y = std::max(land_yield, puts > 0 ? 1 + board_bonus : 1);
+        unbonused = std::min<long long>((first_bonus_bill - floating + y - 1) / y, untapped_lands + puts);
+    }
+    ub += static_cast<long long>(bonus_members) * (untapped_lands + puts - unbonused)
         + static_cast<long long>(puts) * (1 + board_bonus + bonus_members);
     if (out_lb != nullptr) { *out_lb = static_cast<int>(lb); }
     if (out_ub != nullptr) { *out_ub = static_cast<int>(ub); }

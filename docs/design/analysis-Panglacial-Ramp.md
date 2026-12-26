@@ -52,6 +52,12 @@ See the end of this file for what was built and tested.
 - Wording fixed: the library-cast prompt, and the name of a fetchland cracked at the land drop. Cosmetic, open: that route logs no search event.
 - Not exercised: Merciless Eviction (sideboard).
 
+## Checkpoint 2026-12-26 06:45 UTC
+- **Cost gate's own games** (`logs/panglacial/gate2/cost.out`, beside Hinata at 45.8 s a game): depth 1, budget 1, top 2 = 161 s = 3.52x FAIL; depth 1, budget 1 = 113 s = 2.47x PASS. Contention moves these (one Hinata game took 1,178 s here and 4,204 s last time).
+- **Speed fix under test:** `SeqWalkProvablyShort` now covers this deck's cards and no longer credits a joining land bonus to the lands that paid for it. Mirari's Wake then Debt lines that are short on mana count went to the line payer, which searched each to exhaustion (77% of one 40 s game; 1,855 of 1,879 attempts failed).
+- Discard thread check: 16 decisions on Cipher, 4 and 12 threads identical.
+- **Running:** `gate2/rest.sh` (discard analysis, then the unit test build), then `logs/panglacial/bound/run.sh` (build, unit cases, bound self-check on 13 decks, timing; ends with BOUND_DONE).
+
 ## Checkpoint 2026-12-26 05:20 UTC
 - **Bottoming comparison done** (280 paired games an arm: 200 one-on-one, 80 2HG, d5 b20; `logs/panglacial/bottom/an.py`). CPU-s a game and net turns lost against the current setting:
 

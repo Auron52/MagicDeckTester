@@ -766,11 +766,22 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
                 "loyalty_start", "loyalty_abilities",
                 "suspend_time_counters", "suspend_cost",
                 "is_equipment", "equip_cost_generic", "equip_grants_haste", "equip_grants_shroud",
+                // Audited 2026-12-26 for Panglacial Ramp. An anthem's P/T; land drops (the walk plays no land) and a
+                // put on the opponent's turn; an X drain; a library cast (its count only ADDS to a search's bill, and
+                // LB leaves it out); how a land ENTERS (tapped, or life for untapped: a put land is already priced as
+                // an untapped one, and so is a card a search puts into the hand); a land's cycling and its own search
+                // activation (other action kinds, never a cast).
+                "affects_all_creatures", "power_bonus", "tough_bonus",
+                "static_extra_land_drops", "opponent_land_play_put_land_from_hand",
+                "x_drain_each_opponent", "x_drain_multiplier", "cast_from_library_while_searching",
+                "enters_tapped", "etb_pay_life_to_untap", "land_search_tapped", "land_search_to_hand", "cycling_cost",
+                "land_search_activation_cost", "land_search_activation_taps", "land_search_activation_sacrifice_self",
+                "land_search_pair_distinct_subtypes", "land_search_subtype_alt",
             };
-            static const char* const kWalkTemplates[] = { "custom", "vanilla_creature", "basic_land" };
+            static const char* const kWalkTemplates[] = { "custom", "vanilla_creature", "basic_land", "lord_effect" };
             static const char* const kWalkKeywords[] = {
                 "Flying", "Trample", "Vigilance", "Double strike", "First strike", "Haste", "Menace", "Reach",
-                "Lifelink", "Deathtouch", "Ward", "Shroud", "Hexproof", "Indestructible", "Suspend", "Equip",
+                "Lifelink", "Deathtouch", "Ward", "Shroud", "Hexproof", "Indestructible", "Suspend", "Equip", "Cycling",
             };
             auto in = [](const auto& arr, const std::string& k)
             { for (const char* a : arr) { if (k == a) { return true; } } return false; };
