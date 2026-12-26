@@ -1,13 +1,3 @@
 {
- "entries": [
-  {
-   "branch": "costbar-tool",
-   "head_since": "2026-12-26T11:59:22Z",
-   "heartbeat": "2026-12-26T14:30:00Z",
-   "host": "8854e545ddab",
-   "id": "8854e545ddab:costbar-tool",
-   "joined": "2026-12-26T11:59:22Z",
-   "note": ""
-  }
- ]
+ "entries": []
 }
