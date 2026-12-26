@@ -1,0 +1,96 @@
+{
+  "card_scores": {
+    "Ancient Tomb": [
+      0.04220757542517628
+    ],
+    "Arbiter of Knollridge": [
+      -0.2662271805273839
+    ],
+    "Ashen Rider": [
+      -0.2714941672871678
+    ],
+    "Elderscale Wurm": [
+      -0.10930737122655465
+    ],
+    "Enlightened Tutor": [
+      -0.2483523208737406,
+      -0.24906015037593932
+    ],
+    "Gemstone Mine": [
+      0.11004063831896183,
+      0.1820062977957715
+    ],
+    "Gisela, Blade of Goldnight": [
+      -0.254923795798943
+    ],
+    "Griselbrand": [
+      -0.32595656901983183
+    ],
+    "Hickory Woodlot": [
+      0.028433932775436155,
+      -0.13300570703868075
+    ],
+    "Hollow Trees": [
+      -0.1537337662337661
+    ],
+    "Hunted Horror": [
+      0.7388743201243209,
+      0.07708975346687197
+    ],
+    "Iona, Shield of Emeria": [
+      0.0886885722593771
+    ],
+    "Lotus Bloom": [
+      0.38478914952415977,
+      0.1791943011545074
+    ],
+    "Peat Bog": [
+      0.6431994929179163,
+      -0.10577328276443332
+    ],
+    "Phyrexian Dreadnought": [
+      -0.1678670865854217,
+      -0.3532338308457712
+    ],
+    "Remote Farm": [
+      -0.05385112030416739,
+      -0.023995826812728716
+    ],
+    "Rhonas the Indomitable": [
+      0.28290162218733617,
+      -0.5137631975867274
+    ],
+    "Rushwood Grove": [
+      -0.15674700770618166,
+      -0.4584079008417845
+    ],
+    "Serra's Emissary": [
+      -0.2524807541933276
+    ],
+    "Sterling Grove": [
+      -0.3836558648617787
+    ],
+    "Subterranean Hangar": [
+      -0.1768749999999999
+    ],
+    "Tendo Ice Bridge": [
+      0.03965838912113018
+    ],
+    "Wild Pair": [
+      -0.00947406053865052,
+      -0.1377384830153563
+    ]
+  },
+  "hand_score_threshold": -1e+18,
+  "mulligan": {
+    "bottom_order": "count_first",
+    "curve_check": "two_drop",
+    "max_lands": 5,
+    "min_color_sources": {},
+    "min_lands": 1,
+    "min_playable": 0,
+    "required_pieces": [],
+    "stop_at": 4
+  },
+  "version": 1
+}
