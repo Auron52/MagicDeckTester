@@ -95,3 +95,19 @@ run_in_background waiters on markers.
   USER question, keep E7 droppable, selector default 2, measure, no GT accept.
 - Parent brief for item A: fix the completeness defect regardless of how the USER rules X-9; prefer the structural fix
   (X-9 option (c)); weakening the proof alone is not enough, the proof must be sound.
+
+## ADDENDUM: baseline probe finished (05:50 UTC), `build/scratch/ctl-w1/itemA/bs1/`
+Pre-fix binary, mode 2, Fluctuator backstop s30001, 20 games/row, abandon 2M units:
+- `base` (DEV_SEQ_ALL=0, i.e. E7 mode 2 as shipped on wip/ctl-w1): **already abandons 3 games**:
+  - d5: 19 played, avg 4.2632, 3,640,375 units, 573 s; gi17 (seed 30018) abandoned.
+  - d3: 18 played, avg 4.2222, 2,912,779 units, 286 s; gi4 (30005) and gi17 (30018) abandoned.
+
+  So **E7 mode 2 by itself fails the Fluctuator unbudgeted backstop**. This is a new finding, independent of item A,
+  and the parent/USER must hear it (it bears on X-9). GT for these rows is mode 0: d3 3.7000, d5 3.6500.
+- `all` (DEV_SEQ_ALL=1): explodes. d5: 9 played, avg 3.6667, 3,765 s wall; abandoned gi3, gi4, gi7, gi8 (seeds 30004,
+  30005, 30008, 30009) and more. d3: SLOW-GAME 207-415 s per game, gi10 abandoned. The arm was then terminated
+  (rc=143) before d3 finished. 17 ABANDONED/SLOW lines in `all/batch.err`.
+
+**Reading for item A:** the backstop row must be compared fix vs `off` (post_meas.sh does this). "off" already
+abandons 3 games, so the bar is "the fix adds no abandoned game and no large unit rise". The explosion repros for
+studying the transposition fallback are seeds 30018 / 30005 (base) and 30004 / 30008 / 30009 (_ALL).
