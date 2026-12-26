@@ -172,8 +172,20 @@ GameState Stuck(int salt, bool spare_land)
 
 }   // namespace
 
+// E7 tests pin MTG_HAND_CYCLE_SEARCH=2 (the E7 world they describe): the landing default is 0 (pre-E7) until the USER
+// rules X-9 (parent 2026-12-26), so a test of E7 seeds must not depend on the default.
+extern int g_hand_cycle_mode_test;
+namespace {
+struct E7ModeScope {
+    int saved;
+    explicit E7ModeScope(int m) : saved(g_hand_cycle_mode_test) { g_hand_cycle_mode_test = m; }
+    ~E7ModeScope() { g_hand_cycle_mode_test = saved; }
+};
+}   // namespace
+
 TEST_CASE("Dig searched choice: the PASS (nothing castable) -- the cycle is a searched SEED, the pass keeps the mana")
 {
+    E7ModeScope e7(2);
     // E7 (control decks W1-1, 2026-12-24): hand cycling is searched inside the window for every deck whose
     // provider does not prune its dig to its gate. The Triome's cycle is a plan of its own (the cycle seed), and the
     // pass is the no-cycle world; no in-window apply cycles by the gate any more, so the dig siblings (which would
@@ -225,6 +237,7 @@ TEST_CASE("Dig searched choice: the gate refuses -> nothing digs (the twin is an
 
 TEST_CASE("Dig searched choice: an enumerated base plan -- cast, or cast then cycle (the seed)")
 {
+    E7ModeScope e7(2);
     // Four lands, a castable Birds of Paradise: the gate refuses before the cast and passes after it. Since E7 the
     // gate decides nothing inside the window: "cast Birds" and "cast Birds, then cycle the Triome" are two plans
     // (the cycle seed runs after the plan's casts), both searched.
@@ -271,6 +284,7 @@ TEST_CASE("Dig searched choice: MTG_DIG_SEARCHED_CHOICE=0 restores the automatic
 
 TEST_CASE("Dig searched choice: gi1106 T2 -- main 1 offers the cycle AND the mana-keeping pass")
 {
+    E7ModeScope e7(2);
     // FiveColour gi1106 (seed 6211107): Stomping Ground + Blood Crypt + Birds untapped, the drop
     // made, Faeburrow withheld to main 2 by the USER phase rule, a Zagoth Triome in hand -- main 1
     // enumerates nothing, so the search's pass is the whole decision. With its no-dig twin in the list

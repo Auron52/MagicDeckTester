@@ -152,6 +152,17 @@ bool InHandFo(const GameState& s, const std::string& name)
 
 // ---- PART 1: the order ------------------------------------------------------------------------------
 
+// E7 tests pin MTG_HAND_CYCLE_SEARCH=2 (the E7 world they describe): the landing default is 0 (pre-E7) until the USER
+// rules X-9 (parent 2026-12-26), so a test of E7 seeds must not depend on the default.
+extern int g_hand_cycle_mode_test;
+namespace {
+struct E7ModeScope {
+    int saved;
+    explicit E7ModeScope(int m) : saved(g_hand_cycle_mode_test) { g_hand_cycle_mode_test = m; }
+    ~E7ModeScope() { g_hand_cycle_mode_test = saved; }
+};
+}   // namespace
+
 TEST_CASE("Fluct order: the USER's total order, invariant under every permutation of the cast set")
 {
     FoArms arms(1);
@@ -235,6 +246,7 @@ TEST_CASE("Fluct order: single main -- every card is Main1 under the order")
 
 TEST_CASE("Fluct dig: every cycle comes after every cast of its window (the Stinger pings for EVERY cycle)")
 {
+    E7ModeScope e7(2);
     FoArms arms(1, 1, 1);
     // Fluctuator out, R + 1 untapped; the hand is the Stinger plus pure fodder.
     GameState pre = FoState({ kS, "Forsake the Worldly", "Forsake the Worldly", "Forsake the Worldly" },
