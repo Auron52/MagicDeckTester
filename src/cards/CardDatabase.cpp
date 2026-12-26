@@ -265,17 +265,41 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
             for (const char* grant : { "lord_grants_hexproof", "lord_grants_indestructible" })
             {
                 if (!pj.value(grant, false)) { continue; }
-                // P/T is already baked into the projection. Only the keyword grant must remain live (Drogskol
-                // Captain's hexproof, Knight Exemplar's indestructible: CreatureKeywordFromLord), so the projected
-                // creatures lose it the moment the projected lord leaves.
+                // The keyword grant must remain live (Drogskol Captain's hexproof, Knight Exemplar's indestructible:
+                // CreatureKeywordFromLord), so the projected creatures lose it the moment the projected lord leaves.
                 live[grant] = true;
+                live["subtypes_affected"] = pj.value("subtypes_affected", json::array());
+                live["lord_excludes_self"] = pj.value("lord_excludes_self", false);
+                if (pj.contains("affects_all_creatures")) { live["affects_all_creatures"] = pj["affects_all_creatures"]; }
+            }
+            // A PLAIN LORD's P/T static travels live as well (duel X-3b triage game 16, 2026-12-26): "other Merfolk you
+            // control get +1/+1" with no condition. duel::Snapshot used to bake it into every projected creature it
+            // pumps, so when the projected lord died in the other side's state the bonus stayed (CR 611.3c / 613.1: a
+            // static ability's effect ends when its source leaves): Enchanted Evening's 4/4 Opalescence killed a
+            // double-blocking Vodalian Hexcatcher with 2 and dealt 2 to Silvergill Adept, which then had to die as a
+            // 3/2 and lived on as a baked 4/3. Snapshot now leaves out exactly the bonus of a lord whose twin carries it
+            // (duel::LiveLordPT), and ComputeLordBonus in the receiving state adds it back while the lord is there. The
+            // conditional / counted lord shapes (chosen type, mana-ability creatures, a minimum count, per matching,
+            // per counter) stay baked: their conditions read the owner's board.
+            const bool plain_lord = def.card.IsCreature()
+                && (pj.value("power_bonus", 0) != 0 || pj.value("tough_bonus", 0) != 0)
+                && ((pj.contains("subtypes_affected") && pj["subtypes_affected"].is_array()
+                     && !pj["subtypes_affected"].empty())
+                    || pj.value("affects_all_creatures", false))
+                && !pj.value("lord_affects_mana_ability_creatures", false) && !pj.value("lord_affects_chosen_subtype", false)
+                && pj.value("lord_min_controlled_matching", 0) == 0 && !pj.value("scales_per_matching", false)
+                && !pj.value("lord_per_own_plus_counter", false);
+            if (plain_lord)
+            {
+                live["power_bonus"] = pj.value("power_bonus", 0);
+                live["tough_bonus"] = pj.value("tough_bonus", 0);
                 live["subtypes_affected"] = pj.value("subtypes_affected", json::array());
                 live["lord_excludes_self"] = pj.value("lord_excludes_self", false);
                 if (pj.contains("affects_all_creatures")) { live["affects_all_creatures"] = pj["affects_all_creatures"]; }
             }
             if (live.contains("life_threshold_pump_life") || live.contains("creature_requires_devotion")
                 || live.contains("toughness_equals_devotion_color") || live.contains("lord_grants_hexproof")
-                || live.contains("lord_grants_indestructible"))
+                || live.contains("lord_grants_indestructible") || live.contains("power_bonus"))
             { duel_twin_params.emplace_back(def.card.m_name.str(), std::move(live)); }
         }
         // WP10e: CardDefinition::self_etb_trigger, from the raw parameter keys. "etb_*" keys are the card's own enters

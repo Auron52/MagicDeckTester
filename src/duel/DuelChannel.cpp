@@ -560,6 +560,40 @@ void CarryProjectedLibrary(const GameState& s, PublicView& v)
     for (std::size_t i = 0; i < lib.size(); ++i) { v.library.push_back(lib.RawAt(i)); }
 }
 
+// The P/T `p`'s own side's lords give it that the receiving state re-applies LIVE (duel X-3b triage game 16): each such
+// lord travels as its live twin carrying its plain lord static (CardDatabase's WP9 twins, "a PLAIN LORD's P/T"), so
+// ComputeLordBonus there adds the bonus while the projected lord is on the battlefield and drops it the moment it leaves.
+// Snapshot takes exactly this out of the baked modifiers. A lord that does not travel as a twin projection (a land, a
+// face-down card, a cross-side card with its whole definition, a lord without a plain P/T twin) stays baked, as before;
+// so does every bonus to an all-creature-types animation (the receiving board's match could differ).
+static std::pair<int, int> LiveLordPT(const GameState& s, const Permanent& p, const Card& projected)
+{
+    std::pair<int, int> out{ 0, 0 };
+    if (p.AnimatedAllTypes()) { return out; }
+    for (const Permanent& lord : s.battlefield)
+    {
+        if (lord.controller_index != p.controller_index || lord.def_absent || lord.card.IsLand()) { continue; }
+        const CardDefinition* ld = CardDatabase::Instance().LookupCached(lord.card);
+        if (ld == nullptr || ld->duel_live_twin == nullptr || CrossSideCard(*ld)
+            || !ld->params.face_down_real_name.empty()) { continue; }
+        const CardDefinition& tw = *ld->duel_live_twin;
+        if (!IsLordPermanent(tw) || (tw.params.power_bonus == 0 && tw.params.tough_bonus == 0)) { continue; }
+        if (tw.params.lord_excludes_self && &lord == &p) { continue; }
+        auto matches = [&tw](const Card& c)
+        {
+            if (tw.params.affects_all_creatures) { return true; }
+            for (const std::string& sub : tw.params.subtypes_affected)
+            { for (const std::string& cs : c.m_subtypes) { if (cs == sub) { return true; } } }
+            return false;
+        };
+        // Both boards must agree: the owner counted it (p's live subtypes), the receiving board will (the projection's).
+        if (!matches(p.card) || !matches(projected)) { continue; }
+        out.first  += tw.params.power_bonus;
+        out.second += tw.params.tough_bonus;
+    }
+    return out;
+}
+
 PublicView Snapshot(const GameState& s)
 {
     PublicView v;
@@ -653,9 +687,12 @@ PublicView Snapshot(const GameState& s)
                     // Those pumps (prowess, firebreathing, Giant Growth: the owner's temp_*_bonus) DO end at a
                     // cleanup, so they -- and only they -- travel in the projection's temp fields. A live twin's
                     // live part (WP9) is left out of the modifiers too.
+                    // A lord that travels live (LiveLordPT) is re-applied by the receiving board: out of the base too.
+                    const std::pair<int, int> lord_live = LiveLordPT(s, p, *base);
                     const int mod_p = std::max(0, CombatPowerOf(p, s) - curse.first) - p.card.m_power.value_or(0)
-                                    - p.temp_power_bonus - live_power;
-                    const int mod_t = lethal_t - p.card.m_toughness.value_or(0) - p.temp_tough_bonus - live_tough;
+                                    - p.temp_power_bonus - live_power - lord_live.first;
+                    const int mod_t = lethal_t - p.card.m_toughness.value_or(0) - p.temp_tough_bonus - live_tough
+                                    - lord_live.second;
                     if (base->m_power.has_value() || mod_p != 0)     { c.m_power = base->m_power.value_or(0) + mod_p; }
                     if (base->m_toughness.has_value() || mod_t != 0) { c.m_toughness = base->m_toughness.value_or(0) + mod_t; }
                     q.temp_power_bonus = p.temp_power_bonus;
@@ -664,8 +701,10 @@ PublicView Snapshot(const GameState& s)
                 else
                 {
                     c.AddType(CardType::Creature);
-                    c.m_power     = std::max(0, CombatPowerOf(p, s) - curse.first - live_power);
-                    c.m_toughness = twin != nullptr ? std::max(0, lethal_t - live_tough) : lethal_t;
+                    const std::pair<int, int> lord_live = LiveLordPT(s, p, *base);   // re-applied there (see above)
+                    c.m_power     = std::max(0, CombatPowerOf(p, s) - curse.first - live_power - lord_live.first);
+                    c.m_toughness = twin != nullptr ? std::max(0, lethal_t - live_tough - lord_live.second)
+                                  : lord_live.second != 0 ? std::max(0, lethal_t - lord_live.second) : lethal_t;
                 }
                 bool flying = ctrlblock::HasFlying(p, s);
                 if (flying && pump_on && (twin->params.life_threshold_pump_evasion & CardParams::kEvFlying) != 0)
