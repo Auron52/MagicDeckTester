@@ -52,6 +52,13 @@ See the end of this file for what was built and tested.
 - Wording fixed: the library-cast prompt, and the name of a fetchland cracked at the land drop. Cosmetic, open: that route logs no search event.
 - Not exercised: Merciless Eviction (sideboard).
 
+## Checkpoint 2026-12-26 01:35 UTC
+- **Cost gate FAIL, 5.46x Hinata** (353.8 vs 64.8 s a game; worst case 2HG d5 on 24 games; one-on-one d5 is 193 s, 2.99x). NOT added to the suite; Cipher lands alone. Getting under 3x is the first goal.
+- Stages 1-6 passed: 1,153 references replay; 712 human plans, 0 mismatches; opponent's-turn window 0 turn changes in 80 games (census 0); carry fetch net 0 (one game faster, one slower); profile committed; nonconv 0, fd-diverge 0.
+- Budget-0 screen: most blocks hit the 60k-unit cap (`logs/panglacial/verify/b0.out`; use blocks that played fully).
+- **Next, once Cipher has landed:** `flock build/.heavy.lock bash logs/panglacial/bottom/run.sh` (4 arms x 280 paired games: base, d1 b1 top-2, d1 b1, units 600). Adopting a lighter bottoming search until the keep table exists is the USER's decision.
+- **Owed:** discard analysis (stage 9, now multi-threaded). Its 1-vs-12-thread check was vacuous (Creature Giving: 0 decisions); repeat it on a deck that really discards.
+
 ## Checkpoint 2026-12-25 13:15 UTC (parent session)
 - Build at the withdrawn two-copy fold: units 194/194, scenarios 46/46. The nine stages are running (`logs/panglacial/stages/chain.out`).
 - Cipher (worktree `cipher`) has all three tiers accepted; both decks land in one batch.
