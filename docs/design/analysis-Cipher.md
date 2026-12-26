@@ -118,6 +118,15 @@ Checkpoint 2026-12-24. Worktree `.claude/worktrees/cipher`, branch `cipher-analy
 3. All three tiers for the 60-card list (accepted Cipher rows are still the 61-card list's), accept Cipher rows only; `verify_deck.py`.
 4. Push queue (at most one join per 4 h; `hold`, MTG_PGO=0 smoke), Windows CI, final report, CronDelete 0fd2398a (timer for both decks) once Panglacial Ramp is also landed.
 
+## Checkpoint 2026-12-26 01:35 UTC: LANDING IN PROGRESS, LEASE HELD (since 2026-12-25 22:22 UTC)
+- Rebased onto origin 84b7734ad (tip 3418d6bf1; old tip kept as `cipher-prerebase-1225`). Origin has since gained dfd8e7ede (CLAUDE.md only). `wip/line-payer-batch5-20261225` waits behind us. NOT PUSHED.
+- Full smoke: 320 pass (all four Cipher rows match), 2 FAIL: `edf_smoke_d5_s1001` and `edf2hg_smoke_d5_s1001`, one game each (gi 2, win turn 4 unchanged, play differs).
+- Likely cause (inferred, not traced): this branch's general Karoo-before-untapper plans (`add_karoo_first_untap_plans`, `KarooSlotCounts`). A scan of the suite's lists found only Cipher and Eldrazi Displacer Flicker (Azorius Chancery + Cloud of Faeries / Peregrine Drake) holding both pieces.
+- Running: Cipher regression rows (`logs/cipher/land/chain.out`, LAND_CHECKS_DONE), then edf regression rows (`edf_chain.out`, EDF_DONE).
+- Next: read both; trace gi 2 to confirm the cause (`test/explain_game.py` hit its own 90 s limit beside the batch; rerun on a free box). If confirmed and no searched game is slower: `bash test/regression.sh --smoke --accept --deck=edf,edf2hg`, the same for regression, `check_gt_logs.py`, commit, `git fetch` + rebase, `push_queue.py land` as its OWN command, only after reading the results. If it needs a code fix: `push_queue.py requeue`.
+- Overnight rows of edf are not re-run; the periodic overnight picks them up.
+- Do not run Panglacial's comparison (`panglacial-next/logs/panglacial/bottom/run.sh`) before the landing is done.
+
 ## Checkpoint 2026-12-25 13:45 UTC
 - Done: all three tiers accepted for the 60-card list, `check_gt_logs.py` clean, `verify_deck.py` GATE PASS.
 - Next: land through the push queue in one batch with Panglacial Ramp (rebase, Release build, scoped smoke), watch Windows CI, final report. No mulligan profile or value leaf (USER 2026-12-25).
