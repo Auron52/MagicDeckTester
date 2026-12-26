@@ -1025,3 +1025,15 @@ their agents ask. Relaunch: `nohup setsid bash build/scratch/bigq/bigq.sh`.
   DecisionProviders.h and most duel changes touch those. No ccache on the box. PROPOSAL for later (build-system change, shared
   branch): ccache via CMAKE_CXX_COMPILER_LAUNCHER in build.sh, and/or trimming the test PCH. Not done overnight.
 - deathrank2 burst build=0 test=0 (5844/5844). m2alapcen build=0 (v3; its unlocked test was still running at 12:37).
+
+### 14:45 UTC 12-26
+- K launcher race FIXED: a kab_resume12.sh started by a burst's resume_k at 11:36 queued on the locks behind bigq and won them when
+  burst deathrank3 preempted bigq at 13:02 (K ran 13:02-13:43, 451->455; deathrank3's build delayed 41 min). kab_resume12.sh now
+  exits ("held: bigq has pending jobs" in kab/lock.log) while any bigq job lacks .DONE; bigq relaunches K when empty.
+- Integrator #7 handed off at 301K (logs/control-decks/integration-handoff-7.md): Sprout W1-9 fixed b762b959b (harness), Cyclone
+  root cause = g_blind_draw_chooser live inside search (W3-HOLD reaction walk resolves trial Brainstorm via real resolver; one nested
+  search per put-back option) -> WIP fix 6cc108a42, burst i7cyc3 (v2, PID 1732057). Integrator #8 launched from the handoff:
+  verify Cyclone (round-1 units ~1.16M expected), apply D-8 (both Apex fight params = target), then root-cause Merfolk/MBurn growth.
+- m2alap set-2 swap CANCELLED (both sets keep the 03:16 binary; census comparable). burst m2alapcen build=0 test=0.
+- deathrank3 (COMMON_FIDELITY fbc48a79c) build=0, unlocked test running. bigq 20-m2alap_ab1 preempted (rc=143) at 13:02, 15/800.
+- W1-1 #7 (229K): g7/g4/g21 mode 2 = 6/5/6 at b100 (fix == off), GT 3/3/4; b0 off 5/4/6, fix-without-TT abandons all; TT build next.
