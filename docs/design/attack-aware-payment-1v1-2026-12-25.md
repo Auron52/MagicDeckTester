@@ -56,3 +56,14 @@ attackers come from the engine's own attack policy. Work: `wip/attack-pay-202612
 * **Ordering of payment and attacks.** Main-1 payments are made before attacks are declared, so the plan must carry its
   intended attack set (or priority) into main 1, or main 1's payment must keep the offer open until the attack step.
   Decide this with the 1v1 design.
+
+## Status (2026-12-26)
+
+* **Goldfish form landed** (batch 6, `5066130b0`): the attack release (`MTG_LINE_PAYER_ATTACK`, TurnSolver.cpp "THE
+  ATTACK RELEASE"). The engine's attack policy (`DeclareAttackerIndices` on the end board, payer-tapped creatures
+  untapped) is the chooser; the plan is re-paid holding those attackers and kept only when the end board is identical
+  but for tapped state and the opponent ends strictly lower. It stands down for human play, 1v1 rules and NC hidden
+  information, so the 1v1 offer above is still owed.
+* **Not in the beyond-horizon rollouts** (USER 2026-12-26: *"I think the attack fix could be skipped in the
+  playouts"*): `MTG_LINE_PAYER_ATTACK_ROLLOUT` defaults OFF. Measured: play equal within noise, release CPU +4.0% vs
+  +8.5% on the mana-creature decks.
