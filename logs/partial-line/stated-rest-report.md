@@ -174,12 +174,11 @@ as they were.
   `v1/s2_gi1` T4, with four attackers. Each is a payment chosen to keep the stated rest payable; none loses a step.
 * **2 turns that P paid differently from H now pay as H.**
 
-The table is the full run with the script before ba4cf9ca8. The sac-outlet fix changes only commits that hold a sac
-outlet and had no recorded "**" list. The affected reference was re-measured on its own and has 0 turns worse. A
-confirming full re-run with the final script (`full3`) is queued behind the big-run lock:
-`build/scratch/stated-rest/full3.jsonl`, compared with `python3 logs/partial-line/compare_rest.py <file>`.
+**Confirmed by a full re-run with the final script** (`full3`, 2026-12-26): same -> same 3,895, strand -> same 3, strand
+-> strand 4, resource / cost / better unchanged 10, **same -> strand 0**. 4 of the 3,860 turns P paid exactly as H now
+pay differently mid-turn with the same result. 2 turns P paid unlike H now pay as H.
 
-Raw data: `build/scratch/stated-rest/full2.jsonl` and `compare2.txt` / `compare2.json` (the full run),
+Raw data: `build/scratch/stated-rest/full3.jsonl` / `compare3.txt` (final), `full2.jsonl` / `compare2.*` (before ba4cf9ca8),
 `five3.jsonl` (the 5 strands), and `worse2.jsonl` (the re-measure of every reference that moved in the first run).
 
 ## Tests
