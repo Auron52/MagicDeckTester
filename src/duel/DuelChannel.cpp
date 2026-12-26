@@ -1844,8 +1844,9 @@ bool LeafMultiBlockOn()
 // a LEAF estimate only: it prices a creature kept on the board as a future chump, which a plain power race does not.
 // An attacker takes part from turn `from` on (1 = now; a later turn = a Wave's exile that returns, WP14a).
 // set6 row D (duel-combat): MULTI-BLOCK (MTG_DUEL_LEAF_MULTIBLOCK, DEFAULT ON) -- every turn EACH blocker may block one
-// attacker (the biggest attackers first; a survivor stays, a chump is used up), not one blocker per turn: one chump a
-// turn priced a board of chump blockers as a single one. BURN (t_leaf_burn, hundredths): `burn_now` is dealt before the
+// attacker, not one blocker per turn (one chump a turn priced a board of chump blockers as a single one): every
+// blocker that survives an attacker blocks the biggest one it survives; one chump a turn goes in front of the biggest
+// attacker still unblocked, and further chumps only while that turn's damage would otherwise be lethal. BURN (t_leaf_burn, hundredths): `burn_now` is dealt before the
 // first attack (the attacker's cards in hand, cast after this combat or on its next turn), `burn_turn` once more on
 // every turn (its draw). Life and damage are then counted in hundredths; with both zero the result is the old one.
 int ChumpAwareTurns(long long life, std::vector<RaceAtk> atks, std::vector<RaceBlk> blks, long long burn_now = 0,
@@ -1877,39 +1878,78 @@ int ChumpAwareTurns(long long life, std::vector<RaceAtk> atks, std::vector<RaceB
             for (const RaceAtk& a : atks) { if (a.from <= t) { dmg += a.pow; } }
         }
         dmg += burn_turn;
-        std::vector<char> used(blks.size(), 0);   // blocked this turn already (multi-block)
-        std::vector<int> spent;                    // chumps of this turn, removed after it
-        for (const RaceAtk& a : atks)
+        const bool scaled = burn_now > 0 || burn_turn > 0;
+        auto tough_of = [&](const RaceBlk& k) { return scaled ? 100LL * k.tough : static_cast<long long>(k.tough); };
+        if (multi)
         {
-            if (a.from > t) { continue; }
-            if (multi && a.unblk) { continue; }
-            // The smallest blocker that survives it, else the smallest one that can block it at all (used up). A
-            // creature's power and toughness are compared in the same units (both scaled when burn is on).
-            int pick = -1;
-            bool survives = false;
-            for (int b = 0; b < static_cast<int>(blks.size()); ++b)
+            // Successor fix (set6 D3): survivors block for free, each once a turn (the biggest attacker it survives).
+            // A chump is spent on the biggest attacker still unblocked once a turn, and on the next biggest only
+            // while this turn's damage would still be lethal: an eager chump of a small attacker wastes a blocker
+            // that would stop the biggest attacker next turn (5/5 + 1/1 into two chumps at 11: eager dies on turn
+            // 3, the one-block race on turn 4).
+            std::vector<char> used(blks.size(), 0);
+            std::vector<char> blocked(atks.size(), 0);
+            for (std::size_t i = 0; i < atks.size(); ++i)
             {
-                if (used[static_cast<std::size_t>(b)]) { continue; }
-                const RaceBlk& k = blks[static_cast<std::size_t>(b)];
-                if (a.fly && !k.reach) { continue; }
-                const long long kt = (burn_now > 0 || burn_turn > 0) ? 100LL * k.tough : k.tough;
-                const bool sv = kt > a.pow;
-                if (pick < 0 || (sv && !survives)
-                    || (sv == survives && k.tough < blks[static_cast<std::size_t>(pick)].tough))
-                { pick = b; survives = sv; }
+                const RaceAtk& a = atks[i];
+                if (a.from > t || a.unblk) { continue; }
+                int pick = -1;
+                for (int b = 0; b < static_cast<int>(blks.size()); ++b)
+                {
+                    const RaceBlk& k = blks[static_cast<std::size_t>(b)];
+                    if (used[static_cast<std::size_t>(b)] || (a.fly && !k.reach) || tough_of(k) <= a.pow) { continue; }
+                    if (pick < 0 || k.tough < blks[static_cast<std::size_t>(pick)].tough) { pick = b; }
+                }
+                if (pick < 0) { continue; }
+                used[static_cast<std::size_t>(pick)] = 1;
+                blocked[i] = 1;
+                dmg -= a.pow;
             }
-            if (pick < 0) { continue; }
-            dmg -= a.pow;
-            if (!multi)
+            std::vector<int> spent;   // this turn's chumps, removed after it
+            for (std::size_t i = 0; i < atks.size(); ++i)
             {
+                const RaceAtk& a = atks[i];
+                if (a.from > t || a.unblk || blocked[i]) { continue; }
+                if (!spent.empty() && life - dmg > 0) { break; }
+                int pick = -1;
+                for (int b = 0; b < static_cast<int>(blks.size()); ++b)
+                {
+                    const RaceBlk& k = blks[static_cast<std::size_t>(b)];
+                    if (used[static_cast<std::size_t>(b)] || (a.fly && !k.reach)) { continue; }
+                    if (pick < 0 || k.tough < blks[static_cast<std::size_t>(pick)].tough) { pick = b; }
+                }
+                if (pick < 0) { continue; }
+                used[static_cast<std::size_t>(pick)] = 1;
+                spent.push_back(pick);
+                dmg -= a.pow;
+            }
+            std::sort(spent.begin(), spent.end(), std::greater<int>());
+            for (int b : spent) { blks.erase(blks.begin() + b); }
+        }
+        else
+        {
+            for (const RaceAtk& a : atks)
+            {
+                if (a.from > t) { continue; }
+                // The smallest blocker that survives it, else the smallest one that can block it at all (used up).
+                // A creature's power and toughness are compared in the same units (both scaled when burn is on).
+                int pick = -1;
+                bool survives = false;
+                for (int b = 0; b < static_cast<int>(blks.size()); ++b)
+                {
+                    const RaceBlk& k = blks[static_cast<std::size_t>(b)];
+                    if (a.fly && !k.reach) { continue; }
+                    const bool sv = tough_of(k) > a.pow;
+                    if (pick < 0 || (sv && !survives)
+                        || (sv == survives && k.tough < blks[static_cast<std::size_t>(pick)].tough))
+                    { pick = b; survives = sv; }
+                }
+                if (pick < 0) { continue; }
+                dmg -= a.pow;
                 if (!survives) { blks.erase(blks.begin() + pick); }
                 break;   // one block per turn (MTG_DUEL_LEAF_MULTIBLOCK=0)
             }
-            used[static_cast<std::size_t>(pick)] = 1;
-            if (!survives) { spent.push_back(pick); }
         }
-        std::sort(spent.begin(), spent.end(), std::greater<int>());
-        for (int b : spent) { blks.erase(blks.begin() + b); }
         life -= dmg;
         if (life <= 0) { return t; }
     }
@@ -1967,7 +2007,12 @@ LeafScore DefenderLeaf(const GameState& s, const DecisionProvider* defender_prov
             for (const Permanent& q : s.battlefield)
             {
                 if (q.controller_index == p.controller_index || !CreatureNow(q)) { continue; }
-                if (ctrlblock::CanBlock(s, q, p)) { blockable = true; break; }
+                // The race untaps both sides: a creature tapped now (it attacked this turn) blocks on later turns, so
+                // ask CanBlock about it untapped (successor fix: tapped attackers made every creature "unblockable").
+                if (!q.tapped) { if (ctrlblock::CanBlock(s, q, p)) { blockable = true; break; } continue; }
+                Permanent u = q;
+                u.tapped = false;
+                if (ctrlblock::CanBlock(s, u, p)) { blockable = true; break; }
             }
             a.unblk = !blockable;
         }

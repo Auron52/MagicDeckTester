@@ -141,6 +141,49 @@ TEST_CASE("duel leaf (set6 D3): an attacker nothing can block is never blocked i
     }
 }
 
+// Successor fix: a 5/5 and a 1/1 into a defender at 11 with two 0/1s. Chumping BOTH attackers on turn 1 (eager)
+// throws a blocker away on the 1/1: 0, 6, 6 -> dead on turn 3. One chump a turn on the 5/5: 1, 1, 6, 6 -> turn 4. The
+// multi-block race chumps a second attacker only when the turn would otherwise be lethal, so it never dies sooner
+// than the one-block race.
+TEST_CASE("duel leaf (set6 D3): extra chumps only when the turn is lethal")
+{
+    LoadCards();
+    GameState s = Base();
+    Bod(s, 0, "Big", 1, 5, 5);
+    Bod(s, 0, "Small", 2, 1, 1);
+    Bod(s, 1, "Wall", 11, 0, 1);
+    Bod(s, 1, "Wall", 12, 0, 1);
+    s.players[1].life = 11;
+    {
+        ArmScope arm(heurarm::DUEL_LEAF_MULTIBLOCK, 0, heurarm::DUEL_LEAF_BURN, 0);
+        CHECK(duel::DefenderLeaf(s).clock == 4);
+    }
+    {
+        ArmScope arm(heurarm::DUEL_LEAF_MULTIBLOCK, 1, heurarm::DUEL_LEAF_BURN, 0);
+        CHECK(duel::DefenderLeaf(s).clock == 4);
+    }
+}
+
+// Successor fix: a creature TAPPED now (it attacked this turn) still blocks in the race's later turns, so the
+// defender's own attackers are not "unblockable" against it. Defender: one 2/2; the attacker side at 4 life with a
+// tapped 3/3 and a tapped 0/4. Untapped in the race, either stops the 2/2 forever (no defender win); read as
+// unblockable the 2/2 would kill in two turns and the leaf would call it a race win.
+TEST_CASE("duel leaf (set6 D3): a tapped creature still blocks in the race")
+{
+    LoadCards();
+    GameState s = Base();
+    Bod(s, 0, "Atk", 1, 3, 3).tapped = true;   // both attacked this turn
+    Bod(s, 0, "Wall", 2, 0, 4).tapped = true;
+    Bod(s, 1, "Bear", 11, 2, 2);
+    s.players[0].life = 4;
+    s.players[1].life = 20;
+    {
+        ArmScope arm(heurarm::DUEL_LEAF_MULTIBLOCK, 1, heurarm::DUEL_LEAF_BURN, 0);
+        const duel::LeafScore r = duel::DefenderLeaf(s);
+        CHECK(r.tier == 1);   // no race win for the defender: the wall blocks the bear every turn
+    }
+}
+
 // CEN__Stompy__MBurn__00 r3 (shape): a 3/4 attacker (a prowess-pumped Swiftspear), the defender at 6 with three 1/1
 // elves, the attacker holding one card from a deck with 1.2 face burn per card. Without burn the race ties (dead on
 // turn 4 either way) and the board keeps the elf; with the burn reach, not blocking leaves 3 life and dies a turn sooner.
