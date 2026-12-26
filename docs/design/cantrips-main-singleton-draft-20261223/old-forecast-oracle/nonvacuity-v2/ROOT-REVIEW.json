@@ -1,0 +1,33 @@
+{
+  "status": "ROOT_STATIC_REVIEW_PASS_RUNTIME_UNRUN",
+  "utc": "2026-12-23T09:48:29.057553+00:00",
+  "source": "b4549e20006f32cae7b3761d8cab79f10a596aa9",
+  "tests": "26fbc49ab9331b418c210d96baacf512ccf4b318",
+  "protected_artifacts_verified": 21,
+  "source_files_verified": 15,
+  "artifact_pins": {
+    "README.md": "a549c085cb8190b481be82bbdfa254083de59eb2ee3051c8b7c08f7bdee99162",
+    "author.py": "dcc39dfc633ebdbf574caf924b6145e1154126ace9fc596b727793c17404ecaf",
+    "check-static.py": "8fb7ff525517afb86991145f2d63936db8c769a062eb0b5464d9f10d51e8b080",
+    "static-receipt.json": "40ee2cb9e68e2e704ebefa28dbdfb6767e9bfa50cf9082f50588670a957da034",
+    "provenance.json": "ee6f7d4d67ce8332694098ba5797ce2927190d9d9917199bc66bd1d688683ab8",
+    "COMPLETION.json": "b4cba8178c50a3eb60ce6aa108adf5998843248bc0173c4df7b29b27a61d5bff",
+    "nonvacuity-supplement.AUTHORED.patch": "9ece8ab3de9fbe8758f1c963622e099f613d93b820e5ee00ad51e41456b64d37",
+    "nonvacuity-combined.CHECK-ONLY.patch": "5c0a8f5abb28de8638b49a17c774985674df0ee031f8e2b5921b25cf555c5b3e"
+  },
+  "apply_check": {
+    "argv": [
+      "git",
+      "-C",
+      "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex",
+      "apply",
+      "--check",
+      "/workspaces/MagicDeckTester/docs/design/cantrips-main-singleton-draft-20261223/old-forecast-oracle/nonvacuity-v2/nonvacuity-combined.CHECK-ONLY.patch"
+    ],
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "review": "Assertion-only addon closes identified equal-exception/empty-Applied positive oracle gap in source. Positive observations now demand correct actual native continuation; boundary-terminal and empty-stack refusals are explicitly separate controls. All prior equality and driver text remain pinned. No production change.",
+  "limits": "All C++ compile/API/runtime/observer/original-binary/strict owner and full state exactness, native frequency, finite quality and cost remain UNRUN. Runtime failures must be preserved and diagnosed. Static success cannot admit implementation."
+}

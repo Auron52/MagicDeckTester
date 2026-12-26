@@ -1,0 +1,15 @@
+[pay-refine-notrade] COUNTEREXAMPLE turn=3 bill={1}{G} life=3->2 energy=0->0 taps=Brushland#1:C life_only=1 life_guard=0
+[pay-refine-notrade] COUNTEREXAMPLE turn=3 bill={1}{G} life=3->2 energy=0->0 taps=Brushland#1:C life_only=1 life_guard=0
+[doctest] doctest version is "2.4.11"
+[doctest] run with "--help" for options
+===============================================================================
+[doctest] test cases:     85 |     85 passed | 0 failed | 0 skipped
+[doctest] assertions: 131927 | 131927 passed | 0 failed |
+[doctest] Status: SUCCESS!
+[game-line-cache] win_hits=0 nowin_hits=0 stores=0 full_refusals=0 leafless_reads=0
+[rollout-game-cache] lookups=31 hits=26 win_hits=8 stores=5 full_refusals=0
+[enum-memo] hits=4 misses=267 clears=0
+[solve-memo] hits=0 misses=2 clears=0
+[leaf-eval] published=22 ties=1 flips=0 life-equal-ties=1
+[pb-lazy-cands] lazy_lists=1 clones_not_materialised=12 materialised_on_demand=0 | verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] bp-cache lazy_lists=0 entries_not_materialised=0 m2-memo lazy_lists=0 | bp verify lists=0 entries=0 MISMATCH=0

@@ -1,0 +1,27 @@
+{
+  "utc": "2026-12-23T06:23:06.463515+00:00",
+  "scope": "Same-mode unisolated A/A diagnostic, not a functional qualification.",
+  "pins": {
+    "ADMISSION.json": "95cf363549b619a5a69c5752084cf2a151992ea5c88c9d899b6b6c27e69adea3",
+    "BUILD_EXIT.json": "1a0fe7f3f8aa39f931fc620cf4fdc9a8db06cb8d522ce4ae0392a2ffba2d8065",
+    "BUILD_STARTED.json": "5b0386da4731a7c20e5e1c945c4f29e172491a2a334766fd58773f5bc4b767aa",
+    "QUALIFIER_EXIT.json": "cf31c617d93d6aac31a0709ed4cf5cd9f0818a5ec92e3d4aebb55df2a659d27f",
+    "QUALIFIER_STARTED.json": "1907db69cf87b685a6ac34dad85523a4a74f885ab6047002fd9feee8fa3f3ff7",
+    "ROOT_2H_EXIT.json": "1b731bc0b374a7d6aea84543bb1180d14aad3c52ba90682c5aa82bfff52e694b",
+    "ROOT_2H_NEXT.json": "e5f023c73aa297f0f6c6bdc1b9c5e0a4fd9267d79873d157de5d81734280bc7e",
+    "ROOT_GO.json": "14f4b486212002dd708bd2bac1e89931d2b1ee352129298d266d30bf833046b1",
+    "ROOT_PARENT.json": "d510d108050f5e69b08085a8981b20074a05c8e7ff5b7fb883a4455c59dc4e7b",
+    "ROOT_PARENT_COMPLETE.json": "5312ed8bd5b2971dc42edc748734e456be10599df99a11f6125027e49048abcc",
+    "STAGED.json": "28335f2ceed72e0c85f0542555f5142fca664c40c064f1a323555f129b2001c8",
+    "STARTED.json": "408d904751835b6e53e2cdd562cac3a8e5b188ba3b8ae9007ffe83cbc0e96e72",
+    "build.rc": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "build.stderr": "1d11e13b39a0bd99aef5e1b41aab9629cecd27f16a4bce940b80db7f61e32c18",
+    "build.stdout": "1a1e7d462ea23fb01b8b531927c8eeabb6e340189af7471e2609992b34c8de17",
+    "diagnosis.json": "17fe4aba8098a9a016d7bc2a4fd7bf943c0c120e85ad5f2c1086483cc41157c7",
+    "diagnostic-test.patch": "f9d6d905a5d7cd4272c8b4002a489f67d59765787070502655bd8763550fcf00",
+    "driver.py": "0c5f646f441fd24d65623273131b49418e940d745ed066b7d511eb02bda36699",
+    "launcher-exit.json": "929d1a597a74ccd3b5ae0a0b57a7af4ea1eb462df241514c51132f3d7e20e503",
+    "qualify.stderr": "2893e8f3b88d4150e59f81feda23ac4f82c7e2b7d2261baa4695e9117b52ab65",
+    "qualify.stdout": "4b47d50572d5cc351d022c6d461d6512582bb6f1c5301b8253efb5a693e6e48c"
+  }
+}

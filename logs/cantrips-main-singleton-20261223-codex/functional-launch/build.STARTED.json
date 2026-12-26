@@ -1,0 +1,22 @@
+{
+  "pid": 432385,
+  "parent_pid": 432164,
+  "utc": "2026-12-23T12:03:02.743584+00:00",
+  "argv": [
+    "./build.sh",
+    "release",
+    "--",
+    "--target",
+    "mtg",
+    "mtg-analyze",
+    "mtg-cantrips-test",
+    "mtg-regression-test"
+  ],
+  "cwd": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex",
+  "env": {
+    "MTG_BUILD_JOBS": "2",
+    "MTG_BUILD_STAGED": "1",
+    "MTG_HEURISTIC_DEFAULTS_FILE": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/src/ai/data/heuristic_defaults.env",
+    "MTG_RSS_CAP_GB": "6"
+  }
+}

@@ -1,0 +1,94 @@
+{
+ "jobs": [
+  {
+   "name": "gen_Hinata",
+   "deck": "decks/Hinata/Hinata.cod",
+   "games": 48,
+   "seed": 7001,
+   "depth": 1,
+   "budget_ms": 3,
+   "ignore_play_profile": true,
+   "profile": "decks/Hinata/Hinata.profile.json"
+  },
+  {
+   "name": "gen_Jumbo Cactuar",
+   "deck": "decks/Jumbo Cactuar/Jumbo Cactuar.cod",
+   "games": 48,
+   "seed": 7001,
+   "depth": 1,
+   "budget_ms": 1,
+   "ignore_play_profile": true,
+   "profile": "decks/Jumbo Cactuar/Jumbo Cactuar.profile.json"
+  },
+  {
+   "name": "gen_Selesnya Lifegain",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 48,
+   "seed": 7001,
+   "depth": 1,
+   "budget_ms": 3,
+   "ignore_play_profile": true,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json"
+  },
+  {
+   "name": "gen_Eldrazi Displacer Flicker",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 48,
+   "seed": 7001,
+   "depth": 1,
+   "budget_ms": 1,
+   "ignore_play_profile": true,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json"
+  },
+  {
+   "name": "gen_Accomplished Alchemist",
+   "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+   "games": 48,
+   "seed": 7001,
+   "depth": 1,
+   "budget_ms": 1,
+   "ignore_play_profile": true,
+   "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json"
+  },
+  {
+   "name": "gen_Elves",
+   "deck": "decks/Elves/Elves.cod",
+   "games": 48,
+   "seed": 7001,
+   "depth": 1,
+   "budget_ms": 1,
+   "ignore_play_profile": true,
+   "profile": "decks/Elves/Elves.profile.json"
+  },
+  {
+   "name": "gen_Wellwisher Elves",
+   "deck": "decks/Wellwisher Elves/Wellwisher Elves.cod",
+   "games": 48,
+   "seed": 7001,
+   "depth": 1,
+   "budget_ms": 1,
+   "ignore_play_profile": true,
+   "profile": "decks/Wellwisher Elves/Wellwisher Elves.profile.json"
+  },
+  {
+   "name": "gen_Green Stompy",
+   "deck": "decks/Green Stompy/Green Stompy.cod",
+   "games": 48,
+   "seed": 7001,
+   "depth": 5,
+   "budget_ms": 20,
+   "ignore_play_profile": true,
+   "profile": "decks/Green Stompy/Green Stompy.profile.json"
+  },
+  {
+   "name": "gen_Cantrips",
+   "deck": "../../../build/runs/cantrips-selected-source-pgo-b454-20261223-codex/training/Cantrips/Cantrips.cod",
+   "games": 48,
+   "seed": 7001,
+   "depth": 1,
+   "budget_ms": 3,
+   "ignore_play_profile": true,
+   "profile": "../../../build/runs/cantrips-selected-source-pgo-b454-20261223-codex/training/Cantrips/Cantrips.profile.json"
+  }
+ ]
+}

@@ -1,0 +1,30 @@
+{
+  "status": "PLANNED_NOT_STAGED_OR_RUN",
+  "owner": "/root",
+  "utc": "2026-12-23T01:00:15.644243+00:00",
+  "source_tree": "4dd8bf680fc7fc145c44fbc91a11b02444cf7944",
+  "test_tree": "e7b70effe5e71d21a5e631d2f7bded71c1d54d34",
+  "candidate_flags": {
+    "MTG_CANTRIPS_BUCKETS": true,
+    "MTG_CANTRIPS_CANTRIP_PRUNE": true,
+    "MTG_CANTRIPS_SCRY_PRUNE": true,
+    "MTG_CANTRIPS_REORDER_PRUNE": true
+  },
+  "choice": "First actual1700searched samepoolHinataPLAYcost tests allfour qualified prunesON, independentresponse/phase/copy/lethal prototypes remainunintegrated. This changes no source/default/profile.",
+  "reason": "Measure combined performance of allfour existing prunes before large progressivequality cohort. Functional allfour qualificationGREEN is necessary but does not establish searchquality.",
+  "apparatus": "Originalcommonprovisionalbaselineprofile; shippedHinatafullfolder, samefreshcurrentPGObinary",
+  "cohort": {
+    "jobs": 8,
+    "outcomes": 1700,
+    "Cantrips": 1250,
+    "Hinata": 450
+  },
+  "requirements": [
+    "ActualcurrentPGOlauncher0 and strictqualification first",
+    "FreshROOTownership/load/RAM/locks/timers/backup admission",
+    "No qualitycohort unless actualsamepoolcost<=3x",
+    "All5progressivequalityarms2250each remainunchanged",
+    "Onlyquality-qualified policy may lateradopt; ifanotherfinalistselected itsownactualcostevidence is required"
+  ],
+  "no_adoption": true
+}

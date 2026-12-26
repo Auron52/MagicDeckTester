@@ -1,0 +1,14 @@
+{
+  "admitted": false,
+  "approved_by": "/root",
+  "route": "idle",
+  "workers": "REPLACE_WITH_FRESH_NPROC_INTEGER",
+  "pre_training_sha256": "REPLACE_WITH_STAGE_PRE_TRAINING_INPUTS_SHA256",
+  "completion_waiter_evidence": "ROOT verified actual launcher completion waiter cell/process and PID",
+  "separate_two_hour_timer_evidence": "ROOT verified separate recurring two-hour status timer and next due UTC",
+  "ownership_timer_evidence": "ROOT verified at-most-30-minute owner progress timer",
+  "same_type_backup": "ROOT named acknowledged Codex backup and current tracked handoff path",
+  "box_load_audit": "ROOT fresh exhaustive process/CPU/RAM audit; idle route requires exclusive big capacity",
+  "historical_output_review_reconfirmed": "ROOT confirms reviewed prior output history preserved and target build tree has no other live writer",
+  "tail_approval": null
+}

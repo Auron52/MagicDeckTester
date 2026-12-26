@@ -1,0 +1,19 @@
+{
+  "cost_mechanics": [
+    {
+      "card": "Manamorphose",
+      "param": "ritual_floating_mana",
+      "mechanic": "ritual float"
+    }
+  ],
+  "avg_base": 5.48,
+  "avg_reframe": 5.475,
+  "delta": -0.005,
+  "games": 200,
+  "seed": 97000001,
+  "play_settings": "[play] costdiag_base depth=5 budget=20ms source=default provider=Cantrips",
+  "verdict": "COST_NEUTRAL",
+  "detail": "reframe neither helps nor hurts within noise -- cost interactions are already handled by the base aggregate's generic credits.",
+  "measurement_scope": "BASELINE_REPORT_ONLY; all Cantrips pruning OFF; historical Ring fixture failures preserved; two-mana fixture is not a native-goldfish quality counterexample",
+  "current_source": "5bc27e0e274e851e462b6bb41055abadc60d021b"
+}

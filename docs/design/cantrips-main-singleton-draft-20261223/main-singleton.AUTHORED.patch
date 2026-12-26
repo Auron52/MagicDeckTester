@@ -1,0 +1,67 @@
+--- a/src/ai/AIEngine.h
++++ b/src/ai/AIEngine.h
+@@ -632,6 +632,9 @@
+ 
+     // --- Turn helpers ---
+ 
++    // One actual known-view main response; never a forecast endpoint or suffix.
++    UpkeepResponseScriptRef CurrentMainSingleton(const GameState& state, bool pre) const;
++
+     // Play a land from hand -- or from the library top under a play-from-top permanent (Courser of
+     // Kruphix; GreedyLandChoice) -- if a land drop is available.
+     bool TryPlayLand(GameState& state);
+--- a/src/ai/AIEngine.cpp
++++ b/src/ai/AIEngine.cpp
+@@ -4027,6 +4027,31 @@
+     }
+ };
+ 
++// This is an actual-node fast path, not an interior search fold. No competing
++// main plan is legal while this owned stack is pending. The current full menu
++// alone may prove its next response forced; all later decisions are re-entered.
++UpkeepResponseScriptRef AIEngine::CurrentMainSingleton(const GameState& state, bool pre) const
++{
++    if (m_in_rollout || m_shared_tt != nullptr || m_lookahead_depth <= 0
++        || m_external_chooser || HumanPlayActive() || DecisionUnpruned()
++        || blindsearch::On() || NcSearchOn() || g_honest_teacher
++        || !m_committed_line.empty() || m_observed_native_phase || m_pending_observed.Complete()
++        || m_observed_awaiting_completion || !state.HasOwnedStackRules()
++        || state.phase != (pre ? Phase::PreCombatMain : Phase::PostCombatMain)
++        || state.stack.empty() || SelfHasLost(state) || OpponentHasLost(state)
++        || state.scripted_upkeep_responses || state.upkeep_response_cursor != 0
++        || g_upkeep_response_probe.target || g_play_upkeep_response_chooser
++        || g_play_top_chooser || g_play_dig_chooser || g_play_discard_chooser || g_play_sacrifice_chooser)
++    { return {}; }
++    constexpr auto control = UpkeepResponseScript::Control::PaymentOwned;
++    const auto menu = CollectUpkeepResponses(state, control, false); // FULL actual menu, never first_only
++    if (menu.size() != 1) { return {}; }
++    const auto root = TurnSolver::MainPreparationStateKey(state, pre);
++    UpkeepResponseScript current{{menu.front()}};
++    current.control = control; current.root_h1 = root.first; current.root_h2 = root.second;
++    return std::make_shared<const UpkeepResponseScript>(std::move(current));
++}
++
+ namespace
+ {
+ struct MainPreparationRestart
+@@ -5344,6 +5369,20 @@
+ 
+         if (m_lookahead_depth > 0)
+         {
++            // All ordinary entry/phase/tail admission above has run. Transport
++            // only the current actual singleton through the SAME drain/unwind/
++            // rebind/apply/re-entry boundary as a searched preparation. A local
++            // observed phase belongs to its existing replay owner. Empty-stack
++            // Pass is excluded by CurrentMainSingleton, so main search still runs.
++            if (!observed_native)
++            {
++                if (auto current = CurrentMainSingleton(state, is_pre_combat_main))
++                {
++                    TurnSolver::Plan forced;
++                    forced.main_preparation = std::move(current);
++                    restart_main_preparation(forced);
++                }
++            }
+             // Lookahead. When fold_land is set the land drop is FOLDED INTO the search:
+             // SolveWithLookahead enumerates each (land choice x spell subset) plus a
+             // defer option and searches them together, and the same fold runs in its

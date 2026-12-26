@@ -1,0 +1,13 @@
+{
+  "run_id": 51295020888,
+  "head": "e043a95d67f227be2b60878f647c4e1fc2580be8",
+  "source_commit": "9ebc48cb8859e89eb2e9266482a77759c351eff6",
+  "source_tree": "0d8ddb39c351f1313d400fed686365dc672ac63c",
+  "test_tree": "7f77154ada9d43a3476f05efa745efab6e66bccc",
+  "utc": "2026-12-23T09:13:47.499913+00:00",
+  "scripts": {
+    "watch-2h.py": "52e3c0c69a3524c9661e5284417592fab67710322333bf96bc89fb61bb66ba1d",
+    "watch-ci.py": "7262ac2161dda2bb3b7c4804b8c9c9299db3d27b1a87aa3395f1b94d7992afec"
+  },
+  "scope": "Hosted WindowsCI only; no local build/engine. Current PRIVATE cost/baseline unchanged."
+}

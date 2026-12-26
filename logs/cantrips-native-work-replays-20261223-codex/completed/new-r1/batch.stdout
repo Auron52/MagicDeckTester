@@ -1,0 +1,7 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+native_work_gi202: played=1 avg=5.0000 digest=827bd29fe0854836 ms=37414 units=4202337 cpu=37412
+native_work_gi62: played=1 avg=5.0000 digest=0c30ae5c03c4dc7b ms=37745 units=3428221 cpu=37742
+=== BATCH done (2 jobs, 2 games) ===
+=== GATE PROBE ===
+  live (sweep these): altpayload fetch xspell ponder groupcap comboline searchorder blinktarget equiphost jittemode tapreserve mainphase replicate karoobounce landpick fixedburntarget 
+  dead (skip these):  tutor dig redirect drawengine saccolor accelprefix payoffprune splicecollapse saclandhold tricktarget treasuretrickcast landaurahost uacast terak digresolve digchain devourcount counterping fireblastpair fireblastpaid lavamancerfuel etbcolor etbfight counterdestroy surgicalsubset surgicaltarget surgicalcost millcontrol oborobounce hedronzerotrigger hedronunusedbits champion championmain2 peakstarget seawave seabounce sagasteal seasin seagorger gorgerzero reflecttarget redirectwindow gchost escapetarget stuffyscry extraturntarget heuristicrequired oppdraw attackchooselife oilgrant proliferate 

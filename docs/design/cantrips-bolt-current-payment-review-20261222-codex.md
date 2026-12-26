@@ -1,0 +1,31 @@
+# Stage5e capacity and current-payment candidate review
+
+Read-only review, 2026-12-22. Frozen clone HEAD `9790b39b6749c45db87997bd62bafc76538fd773`, source `3efae329e762d8464a710fb4303e21a85798efb8`, test `73d4f33231a94f24dd8af84db2faaa20ff8d07af`. Reviewed provider commit `61468e548f912c2250e720b7bf21de656b88d4cd` and fixture commit `9790b39b6`. ROOT remains sole implementation/build/run owner and acknowledged same-type backup. No build or test was run by this reviewer; running wrapper184347 was left untouched.
+
+**Verdict: no blocking defect found in the bounded capacity/current-payment logic or the new positive replay fixture.** The code implements the stated current jointly payable Bolt-package heuristic, including fixed companions. This is source review, not a pass claim for the running candidate or proof of globally optimal retention.
+
+## Capacity and fixed companions
+
+`DecisionProviders.cpp:89578` counts only PutBackEligible fixed Bolts. Offered Bolts enter the fuel list only when eligible. Threat and mana quotas are selected before the fuel loop. At lines89729–89747, remaining slots are recomputed after every selection; an odd retained count already has a companion, while an even count needs two remaining eligible offers and two remaining slots. Higher-ranked fuel can therefore remove room for a pair before promotion is considered. Overflow appended later completes the ranking but does not receive retained-pair credit.
+
+The completed-package bill at lines89713–89727 includes **all** fixed and already-selected Bolts, not just the next two offers. For retained counts 0,1,2,3 the checked cast counts are respectively 2,2,4,4. Thus one fixed Bolt plus one available slot can complete a two-cast package; two fixed Bolts plus two offers must fund four casts. A third unmatched Bolt with no fourth slot receives singleton value. Cache-by-count is valid here because every promoted card is Lightning Bolt and the state/cost definition is constant during this Retain call.
+
+Each repeated effective cost is added separately, correctly avoiding the unrelated `EffectiveSpellCost(..., copies)` splice semantics. LineBillPayableFor uses scratch state plus the payment backtracker (`ManaPayment.cpp:12542–12585`), rather than independently reusing one red source for two affordability checks. Plain current `{R}` Bolt costs on the fixture's basic lands are exactly the intended case.
+
+The existing ROOT execution boundary is preserved: original runtime had 8 expected failures in the corrected package case; capacity-only repair had 4, confined to the two-slot/one-red witness; original one-slot fixture was 538 assertions PASS. These are the documented prior executions, not reviewer executions or results for this new candidate.
+
+## Positive paid fixture
+
+`test_cantrips.cpp:2785` is valid by inspection. Both controller indices use PostCombatMain and a tapped older Gutter, so no combat rescue or fresh-Gutter funding history is assumed. Starting hand Brainstorm plus spare Gutter becomes four cards after the paid draw, hence exactly two retained slots. Two Islands and two Mountains leave U+RR after Brainstorm. Pruned retention can keep both Bolts, with the combined-bill assertion confirming RR remains available.
+
+Live CollectUpkeepResponses choices feed actual ApplyUpkeepResponseStep announcements and resolutions. Brainstorm's trigger takes opponent8→6; first Bolt's trigger and spell take6→1. The second paid Bolt's **cast trigger** is already lethal. The fixture appropriately stops on OpponentHasLost, potentially with the final Bolt spell still pending. ApplyMainPreparation from the original state with `pre=false` validates the recorded full menu payloads and reaches the same terminal digest; it need not resolve that now-irrelevant spell or append a pass. There is enough library for Brainstorm and no artificial free-stack insertion. CBArm isolates bucket/put-back pruning while leaving scry/reorder experiments off.
+
+Changing the older direct pair fixture to two red sources plus an explicit shared-payer precondition is justified because the separately preserved full-menu one-red witness now tests the previously hidden failure. It does not substitute for that negative witness.
+
+## Material limitations and focused follow-up
+
+- The newly added positive fixture has no **fixed Bolt** at a look-effect boundary: its spare Gutter is an offered Brainstorm hand card. Fixed-companion bill inclusion is clear in source but deserves focused coverage, especially fixed1+slot1+RR (promotion), fixed2+slot2+RR (no four-cast promotion), and fixed3+slot1 with insufficient versus sufficient red. Eligible/staged separation and quota-consuming capacity are useful narrow boundary assertions. This is a coverage gap, not an observed failure.
+- The bill values casts payable from the **current** state. It does not credit a future untap, an unplayed retained land, or funding from Manamorphose/other spells. Conversely, it does not reserve the mana that higher-ranked retained cantrips might spend first. A payable Bolt package need not remain payable after every possible intervening action. These are disclosed heuristic limitations; neither resulting quality loss nor dominance is established by this review.
+- Repeated current EffectiveSpellCost values and one aggregate noncreature payment are not a general sequential-cast simulator: cost-changing triggers, per-cast restrictions and resource changes would need separate treatment if this policy is reused beyond the present Cantrips context. No such failure was executed here.
+- Caching limits the extra payment backtracker to one call per distinct completed even package size **within each Retain invocation**. Repeated Retain calls still copy scratch state and probe payment, and the fuel loop rescans candidates. No performance result is available; measure on the planned exact-source workload before any speed/adoption claim.
+- Singleton lethal200 and the 75/45/60 relative scores remain heuristics. This patch repairs the two established package assumptions without proving the retained set best among all legal put-backs. Full-menu oracle checks and the broader convergence loop remain ROOT's responsibility. The original Ring strict-floor regression and unanswered USER exception are untouched; overall all_checks_passed must remain false.

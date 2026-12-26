@@ -1,0 +1,25 @@
+{
+  "utc": "2026-12-23T06:44:38.297303+00:00",
+  "scope": "Exact freshPGO staging0 and actual supervised launch/admission evidence; officialdriver preflight only at snapshot if BUILD_PID absent. Allactualtraining/build/qualification/cost outcomes pending.",
+  "pre_training_sha256": "0a070ea728fd272cba28448d1891ef7d8ed660ba795702da5292107a517bdf5a",
+  "pins": {
+    "BUILD_PID.json": "6a0827b008663757b8be319920b5cdef4dc805e40135329badfe24338dd668ad",
+    "DRIVER_STARTED.json": "eede435f2e3acec5e2fb33a7078c11172ec47e264197201005f5c57cf32d1644",
+    "ROOT_2H_NEXT.json": "f6396d982335ffcd631886544fcbf6f9eb390a7e79a21f271290263df629c733",
+    "ROOT_GO.json": "8c90b06157cedfdac640146870d1ad1bfb712951bb1eb731a2e5258ef1224225",
+    "ROOT_PARENT.json": "ef49c48131fc1a17592ab30ae584c80900046249c0eb06cd85d556847b11e554",
+    "STAGING_ACTUAL_EXIT.json": "27ce5414715bde2bf8b59d71f161cf778636c1c056ffc1c82b9ff1e3b1901d0e",
+    "STARTED.json": "d2a0d68d74b7753bda708cd55105bfff868ac6b8493e42acf3c37f392fcaf0cf",
+    "driver.py": "ffdb2aa13b8c1cbba5e815d1f82aea47153d33bbfccb24de5300eabf30477aff",
+    "empty-pass-copy-v4-pgo.HISTORY-REVIEW.json": "3565d3679684aa9a444f46ff121da63278809563fe602648acbdeab807de388d",
+    "empty-pass-copy-v4.normal-process-exit.json": "2c2fe8198f042fdb314eb6c2f763d2a7312a2ac2597d998f343377cc14dd8da2",
+    "pre-training-inputs.json": "0a070ea728fd272cba28448d1891ef7d8ed660ba795702da5292107a517bdf5a",
+    "preview.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "preview.stdout": "f88e421ee22dbaf177afdb2e53b92074c4acbea8d123bc639e0c6809e2b34b88",
+    "root-status-0634-audit.json": "0930b9b8a1d7e8dcd17ed504bbfede76a6b019d848fb766a70265ce58ad2ba07",
+    "selected-source-pgo-b454.ADMISSION.json": "466393c5e2fdd7f984ad52409636692aa2da486936378f8df95b240b42b72ada",
+    "selected-source-pgo-b454.RESOURCE-AUDIT.json": "14d99d4b043e824f01c11c171af622b752c3da50641360c3e1039c57e44bc761",
+    "selected-source-pgo.B454.input.json": "09c8f34ecb1f7c1b937272dd5542180ded85812cba3d9341f12e01d4e831249e",
+    "training-preview.json": "d288a35116eee2057212e00ed85587f6411b9d38429ae7e778eab15fd518ab79"
+  }
+}

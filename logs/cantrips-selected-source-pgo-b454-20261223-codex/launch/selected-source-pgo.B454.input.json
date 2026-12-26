@@ -1,0 +1,35 @@
+{
+  "source_root": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex",
+  "source_tree": "b4549e20006f32cae7b3761d8cab79f10a596aa9",
+  "test_tree": "26fbc49ab9331b418c210d96baacf512ccf4b318",
+  "functional_qualification": {
+    "path": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/verification-empty-pass-copy-v4.json",
+    "sha256": "6fd66e936178dec70543adc0d7495e09b044fbb81dc0e70d068a36bb85d160fc",
+    "status": "FRESH_FUNCTIONAL_QUALIFICATION_PASS"
+  },
+  "input_pins": {
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/empty-pass-copy-v4.normal-process-exit.json": "2c2fe8198f042fdb314eb6c2f763d2a7312a2ac2597d998f343377cc14dd8da2",
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/empty-pass-copy-v4-supervision/STAGED.json": "474a1b6f8a182380492e5015eb4d79e94be9fd31015be6a5c0c884c49d10dddb"
+  },
+  "official_script_pins": {
+    "build.sh": "6d5b2247bb32c21e1653615021743a96a790418af0156aedb1611dda1afd7c2f",
+    "scripts/build_pgo.sh": "69594030f26d970526f02425a82f6a62084f26127b01ae6586e3e039e4c16b4d",
+    "scripts/pgo_train_manifest.py": "b2fe57dc266d312df5b6f8c0570ca3d88127be964f5b377abfd2c9fdf6b92940",
+    "scripts/suite_gate.py": "c80dd5120bdd87a8ff23b49f20a7c245d8fe0ef0e462e3db3ebded0e4a175096",
+    "scripts/deck_registry.py": "7249ffb842ba10555173c983bc056f84053565f67ca062c705c5a3e93f6ebefa"
+  },
+  "history_review": {
+    "path": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/empty-pass-copy-v4-pgo.HISTORY-REVIEW.json",
+    "sha256": "3565d3679684aa9a444f46ff121da63278809563fe602648acbdeab807de388d"
+  },
+  "candidate_flags": {
+    "MTG_CANTRIPS_BUCKETS": true,
+    "MTG_CANTRIPS_CANTRIP_PRUNE": true,
+    "MTG_CANTRIPS_SCRY_PRUNE": true,
+    "MTG_CANTRIPS_REORDER_PRUNE": true
+  },
+  "rss_cap_gb": 6,
+  "mem_budget_mb": 8192,
+  "min_available_gib": 14,
+  "jemalloc_required": true
+}

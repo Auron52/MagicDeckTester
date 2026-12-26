@@ -1,0 +1,30 @@
+{
+  "utc": "2026-12-23T06:22:18.941402+00:00",
+  "scope": "Actual two-game normal completion and strict identities/work/digests match original cost games. Bounded samples affect timing; no new cost/quality/adoption certificate. Raw samples and binary closure retained persistent; previously pinned launch archive unchanged.",
+  "pins": {
+    "ADMISSION.json": "b166c96f432d962948cf528a2e7000fc1ddf1ff3009f557de7da5bd5a90c1632",
+    "ENGINE_EXIT.json": "07cf8d6dc40c25daff54f74d7c85a5f17c0d78a6168e853220674e2c0fe31831",
+    "ENGINE_STARTED.json": "a50a49e1dcab36af9791b3714eb00168157140d919388ccd38d02da0cae2d565",
+    "LOADER_CHECK.json": "78a5976b6c06992117f8a8b58362207ca098ef488ddd5c3fb68172dfb1c92735",
+    "ROOT_2H_EXIT.json": "332033bba83ca56c90af6053881eeb2a6c662bd68181378f7989bc266d984ebe",
+    "ROOT_2H_NEXT.json": "ee6308c624e2b03493b78383de71ddbe2a59616c67a1772eed9bd84903f9e80a",
+    "ROOT_GO.json": "c23120a1aff5573f377e73e0328a2c1ae5525c122b14ece6ee6bb92993395a55",
+    "ROOT_PARENT.json": "2d30577406223fc2af1aebd8532b2f0f0483552f23798b23cdf3a69cdbb594e7",
+    "ROOT_PARENT_COMPLETE.json": "31d2c1bf84a551fe44fb4a0fb3f84d9d2b387d53f32180ef93272182d0bad144",
+    "STAGED.json": "2210235b00da05b6281a4198842bd08de357fd4f0adaef786d5c7a40c802f37c",
+    "STARTED.json": "1b22af74b7879ac5ba97db687cfe5011e10787afbb5916de192817c246daf1da",
+    "batch.stderr": "3ffd8857f69f0d58ded39a38b8ae7a95b34c83a4b4a82c4255d312500c78716e",
+    "batch.stdout": "da3b3402f4d20bca837c84b08a7bb09668fd1bcabd72ff50c9ae5cbf6ad98b94",
+    "current-cost-diagnostic-v1-qualification-negative.json": "8f56517b1bb2e82e30aaa1af390db2b0212914910d7db6e4c1aa6a14e6142838",
+    "current-cost-diagnostic-v2.qualify.normal-process-exit.json": "335230cd6fb7483bdc170860a2a7f31bb279cf44abb4da40d9bcf9098ef8c469",
+    "current-cost-profile-4dd8-v2.ADMISSION.json": "320e9f7bd4fdbddacb4bda62066eea7787fe56177eb630d64763ebd8cafcbc47",
+    "launcher-exit.json": "9b0ee7fd44dff1abf6059756a1993c9d1299f705bb59fd3961c6bee1361001d5",
+    "manifest.json": "49935e6a022410c3570fb0e09f7e1b8725f6e307d0c7c80bf2b13b82f87bf740",
+    "prepare-current-cost-diagnostic.py": "7b41da88c174dff96abcfc3709cc7cdef44f750f87bc30b1b951a81e38fc2218",
+    "qualified.json": "efcfb56a50d85bbb622c675339d6d0303506a02d281c77c0f22e69eff1102d5c",
+    "wins/diagnostic_expensive.units": "41913a7782804137544da98335d1ae01a4bc9b171bf38e439575bfe402c7b878",
+    "wins/diagnostic_expensive.wins": "7f296f96d5bcd07f0abbc5f5c73fcde6a7c27594cc6f735e7bf032469d3cb67f",
+    "wins/diagnostic_representative.units": "f3e0c5337805caea18036cbfe2fee98f36ca8eb3c9342d261de01c32107d4684",
+    "wins/diagnostic_representative.wins": "7ce4032a2cc68e1d91aa5790385890b67e5e40668bc2c31cf560d9a599bb4736"
+  }
+}

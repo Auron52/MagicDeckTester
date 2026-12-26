@@ -1,0 +1,50 @@
+{
+  "status": "AUTHORING_COMPLETE_RUNTIME_UNRUN",
+  "utc": "2026-12-22T23:57:26.447220+00:00",
+  "objective": "Reusable early same-batch exact-source-PGO Hinata versus Cantrips searched PLAY cost recipe, no runtime/admission",
+  "validation": {
+    "python_ast_parse_and_compile": "PASS; compiled in memory only, module not executed",
+    "example_json_parse": "PASS",
+    "candidate_full_searched_rows_match_provisional_matrix": "PASS",
+    "hinata_searched_rows_match_actual_regression_cases": "PASS",
+    "candidate_games": 1250,
+    "hinata_games": 450,
+    "total_games": 1700,
+    "jobs": 8
+  },
+  "not_executed": [
+    "stager",
+    "engine",
+    "build",
+    "runner",
+    "comparator runtime",
+    "suite",
+    "cache write",
+    "source/test/scripts edit",
+    "remote action"
+  ],
+  "pins": {
+    "early-play-cost.AUTHORED.py": "1aaf81dfaffff15d6059525c2c29db3d3f1ff5a820e0d008a564e9073f63065b",
+    "early-play-cost.AUTHORED.md": "f8dc1aae5834f66e0ab8d50947b03d7f2225c359bc577a027526a138101b6628",
+    "early-play-cost.AUTHORED.input.example.json": "e6263c2bc01cf19cc8af8714bc93c3f543ff19161fba1efa6424316647705a1d",
+    "early-play-cost.AUTHORED.admission.example.json": "9952e98fad33018ea105f082649522be84eb5d35c09d377e49875fc2652c28ed"
+  },
+  "limitations": [
+    "Syntax and read-only actual-row contract checks only; runtime functions remain UNRUN.",
+    "Caller must supply exact-source freshly-qualified PGO and reviewed current functional qualification receipts.",
+    "Caller source/test/library inputs remain frozen through comparison.",
+    "ROOT owns big locks, active backup, actual waiter and separate two-hour/ownership timer verification.",
+    "Admission timer strings record ROOT evidence; driver cannot verify host conversation continuation cells.",
+    "Existing MTG_ESC_SKIP_LOG emits gdg plus escalation diagnostic lines; no new engine flag added.",
+    "No overall convergence/admission/cache/adoption certificate."
+  ],
+  "ownership": {
+    "owner": "cantrips_early_cost_recipe",
+    "backup": "ROOT acknowledged same-type backup",
+    "timer": "25-minute active-turn functions cell2 verified running before authoring; explicitly terminated after authoring goal complete",
+    "runtime_pids": [],
+    "next_action_owner": "ROOT: choose qualified source/policy, review/fill input and stage only after exact-source qualification; launch only after big-run admission",
+    "goal_status": "complete",
+    "authoring_elapsed_seconds": 523
+  }
+}

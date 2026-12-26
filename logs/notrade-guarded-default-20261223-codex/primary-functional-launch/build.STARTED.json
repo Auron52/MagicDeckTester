@@ -1,0 +1,22 @@
+{
+  "pid": 428465,
+  "parent_pid": 427601,
+  "utc": "2026-12-23T11:44:44.545571+00:00",
+  "argv": [
+    "./build.sh",
+    "release",
+    "--",
+    "--target",
+    "mtg",
+    "mtg-analyze",
+    "mtg-test",
+    "mtg-regression-test"
+  ],
+  "cwd": "/workspaces/MagicDeckTester",
+  "env": {
+    "MTG_BUILD_JOBS": "1",
+    "MTG_BUILD_STAGED": "1",
+    "MTG_HEURISTIC_DEFAULTS_FILE": "/workspaces/MagicDeckTester/src/ai/data/heuristic_defaults.env",
+    "MTG_RSS_CAP_GB": "3"
+  }
+}

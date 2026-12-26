@@ -1,0 +1,36 @@
+{
+  "admitted": true,
+  "owner": "/root",
+  "utc": "2026-12-23T08:04:19.243670+00:00",
+  "stage_sha256": "700dc3636aab14febaa2db0fed64dbaa07b87da2fcb0dda6974a73bd96b4aa0c",
+  "workers": 32,
+  "held_lock_paths": [
+    "/workspaces/MagicDeckTester/build/cantrips-next-big.lock",
+    "/workspaces/MagicDeckTester/build/cantrips-tail-next-big.lock"
+  ],
+  "additional_global_heavy_lock": "/workspaces/MagicDeckTester/build/heavy.lock",
+  "global_box_lock": "/workspaces/MagicDeckTester/build/scratch/claude_box.lock",
+  "root_parent_pid": 381105,
+  "root_outer_pid": 381104,
+  "root_outer_tool_session_id": 20492,
+  "root_launch_stack_kib": 65536,
+  "completion_waiter_evidence": "cell2706 VERIFIED running via functions.wait before GO; observes actual outer20492/381104 and separate timer79945/381129 process returns",
+  "separate_two_hour_timer_evidence": {
+    "pid": 381129,
+    "next_utc": "2026-12-23T10:03:10.977312+00:00",
+    "interval_seconds": 7200
+  },
+  "ownership_timer_evidence": {
+    "pid": 188084,
+    "next_utc": "2026-12-23T08:14:13.890861+00:00",
+    "interval_seconds": 1500
+  },
+  "box_load_evidence": {
+    "resource_audit": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/selected-early-cost-b454-1111.RESOURCE-AUDIT.json",
+    "sha256": "afcdd3f872b094947ee2fc0f6aaa53ebf26f902e0bf6b3f17e7d7868b35ae596",
+    "mem_available_gib": 20.20437240600586,
+    "loadavg": "1.53 1.91 3.14 2/1038 381260\n"
+  },
+  "same_type_backup": "cantrips_continuity_backup_2 last actual08:01:11 ROOT running/freshlease; timer50 verified next08:26:30; read-only no transfer",
+  "scope": "Full unchanged8jobs1700 cost only; no quality/adoption. Current frozen noTradeOFF/lifeGuardON. User-approved guardedON queued after exact frozen comparison."
+}

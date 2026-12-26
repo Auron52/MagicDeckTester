@@ -1,0 +1,70 @@
+--- a/src/ai/AIEngine.cpp
++++ b/src/ai/AIEngine.cpp
+@@ -3605,8 +3605,14 @@
+     SearchBudget budget = DecisionBudget();
+     std::optional<GameState> blind;
+     const GameState& view = blindsearch::View(state, blind, 0x55504B5052494Full);
+-    const auto selected = TurnSolver::ChooseRealUpkeepResponses(view, m_lookahead_depth, m_max_turns,
+-                                                               &budget, m_search_post_combat);
++    // Only the actual known-view menu may prove this CURRENT response forced.
++    // Keep blind forecasts on their existing path; a one-entry sampled view is
++    // not proof about the real menu. The host applies/recollects after this one.
++    auto selected = !blindsearch::On()
++        ? TurnSolver::SingletonRealUpkeepResponse(state, &budget) : UpkeepResponseScriptRef{};
++    if (!selected)
++    { selected = TurnSolver::ChooseRealUpkeepResponses(view, m_lookahead_depth, m_max_turns,
++                                                       &budget, m_search_post_combat); }
+     if (!selected) { return false; }
+     if (selected->choices.empty()) { return false; }
+     // A real node commits only its CURRENT choice. A reveal may expose a
+--- a/src/ai/TurnSolver.h
++++ b/src/ai/TurnSolver.h
+@@ -3595,6 +3595,10 @@
+     // Current native cleanup-priority node; the remainder repeats cleanup before crossing.
+     static UpkeepResponseScriptRef ChooseRealCleanupResponses(const GameState& state, int depth, int max_turns,
+         SearchBudget* budget, bool second_main, int* selected_subdepth = nullptr, bool* truncated = nullptr);
++    // Actual known-view upkeep only: an optional CURRENT singleton receipt, not
++    // a completed crossing. Caller owns autonomous/depth/blind-mode admission;
++    // RunUpkeepResponses must apply it and recollect before any later choice.
++    static UpkeepResponseScriptRef SingletonRealUpkeepResponse(const GameState& state, SearchBudget* budget);
+     static UpkeepResponseScriptRef ChooseRealUpkeepResponses(const GameState& state, int depth, int max_turns,
+                                                               SearchBudget* budget, bool second_main,
+                                                               int* selected_subdepth = nullptr, bool* truncated = nullptr);
+--- a/src/ai/TurnSolver.cpp
++++ b/src/ai/TurnSolver.cpp
+@@ -141068,6 +141068,35 @@
+     return chosen;
+ }
+ 
++UpkeepResponseScriptRef TurnSolver::SingletonRealUpkeepResponse(const GameState& state, SearchBudget* budget)
++{
++    if (state.phase != Phase::Beginning || state.step != Step::Upkeep
++        || HumanPlayActive() || DecisionUnpruned() || g_play_upkeep_response_chooser)
++    { return {}; }
++    constexpr auto control = UpkeepResponseScript::Control::PaymentOwned;
++    // A pending crossing suffix or Explicit receipt belongs to its existing
++    // host. Only an absent or fully consumed PaymentOwned script can restart.
++    if (!state.scripted_upkeep_responses && state.upkeep_response_cursor != 0) { return {}; }
++    if (state.scripted_upkeep_responses
++        && (state.scripted_upkeep_responses->control != control
++            || state.upkeep_response_cursor != state.scripted_upkeep_responses->choices.size()))
++    { return {}; }
++    // Collect on the actual board under its live scopes, exactly like the
++    // executor's rebind below. first_only must NEVER establish cardinality.
++    const auto menu = CollectUpkeepResponses(state, control, false);
++    if (menu.size() != 1) { return {}; }
++    // Match ChooseRealUpkeepResponses' normalized root stamp and key scopes.
++    // No endpoint is forecast and no future response is committed or scored.
++    DecisionBudgetScope upkeep_budget(!TurnSolver::DecisionRootOpen(), budget, state);
++    RevealLogPause pause;
++    GameState root = state;
++    root.scripted_upkeep_responses = {}; root.upkeep_response_cursor = 0;
++    const auto key = BuildBreakpointKey(root, true);
++    UpkeepResponseScript current{{menu.front()}};
++    current.control = control; current.root_h1 = key.h1; current.root_h2 = key.h2;
++    return std::make_shared<const UpkeepResponseScript>(std::move(current));
++}
++
+ UpkeepResponseScriptRef TurnSolver::ChooseRealUpkeepResponses(const GameState& state, int depth, int max_turns,
+                                                               SearchBudget* budget, bool second_main,
+                                                               int* selected_subdepth, bool* truncated)

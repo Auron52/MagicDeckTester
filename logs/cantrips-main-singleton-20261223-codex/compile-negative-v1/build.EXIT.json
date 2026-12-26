@@ -1,0 +1,10 @@
+{
+  "name": "build",
+  "pid": 432385,
+  "started_utc": "2026-12-23T12:03:02.743584+00:00",
+  "completed_utc": "2026-12-23T12:14:40.785707+00:00",
+  "exit_code": 1,
+  "normal_exit": true,
+  "stdout_sha256": "5544ff0ad005a8a58e877be537ae6e2eac353c5452b6997ec3445e702dbdd19c",
+  "stderr_sha256": "1d11e13b39a0bd99aef5e1b41aab9629cecd27f16a4bce940b80db7f61e32c18"
+}

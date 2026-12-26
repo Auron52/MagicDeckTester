@@ -1,0 +1,101 @@
+{
+  "audit_utc": "2026-12-23T07:25:37.199618+00:00",
+  "actual_root25_fire_utc": "2026-12-23T07:24:13.886736+00:00",
+  "actual_baseline2h_fire": {
+    "utc": "2026-12-23T07:24:31.385639+00:00",
+    "notice": "ROOT inspect actual400game offline evidence progress and normal completion; keep later full-core follow-up separately admitted."
+  },
+  "root25_next": {
+    "pid": 188084,
+    "next_utc": "2026-12-23T07:49:13.887001+00:00",
+    "interval_seconds": 1500
+  },
+  "baseline2h_next": {
+    "pid": 273821,
+    "next_utc": "2026-12-23T09:24:31.386104+00:00",
+    "interval_seconds": 7200
+  },
+  "verified_live_pids": [
+    188084,
+    194307,
+    273799,
+    273800,
+    273802,
+    273821,
+    365959,
+    365960,
+    365961,
+    366190,
+    366393,
+    365925,
+    370281
+  ],
+  "sampled_cpu_cores_1s": {
+    "273802": 0.9996482577719669,
+    "370281": 4.018425247441315
+  },
+  "pgo": {
+    "status": "LIVE_TRAINING_NOT_QUALIFIED",
+    "engine_pid": 370281,
+    "finished_job_summaries": 8,
+    "games_in_finished_job_summaries": 384,
+    "prior_training_digest_and_work_checks": {
+      "gen_Green Stompy": {
+        "digest_equal": true,
+        "units_equal": true
+      },
+      "gen_Selesnya Lifegain": {
+        "digest_equal": true,
+        "units_equal": true
+      },
+      "gen_Accomplished Alchemist": {
+        "digest_equal": true,
+        "units_equal": true
+      },
+      "gen_Elves": {
+        "digest_equal": true,
+        "units_equal": true
+      },
+      "gen_Eldrazi Displacer Flicker": {
+        "digest_equal": true,
+        "units_equal": true
+      },
+      "gen_Wellwisher Elves": {
+        "digest_equal": true,
+        "units_equal": true
+      },
+      "gen_Jumbo Cactuar": {
+        "digest_equal": true,
+        "units_equal": true
+      },
+      "gen_Hinata": {
+        "digest_equal": true,
+        "units_equal": true
+      }
+    },
+    "build_tail": [
+      "[37/37] Linking CXX executable mtg-analyze",
+      ">>> pgo 2/3: training, one pooled batch (decks/Hinata decks/Jumbo Cactuar decks/Selesnya Lifegain decks/Eldrazi Displacer Flicker decks/Accomplished Alchemist decks/Elves decks/Wellwisher Elves decks/Green Stompy /workspaces/MagicDeckTester/build/runs/cantrips-selected-source-pgo-b454-20261223-codex/training/Cantrips)",
+      "    9 jobs, 432 games"
+    ],
+    "actual_launcher_exit_exists": false
+  },
+  "baseline": {
+    "status": "LIVE_FIXED400_ONE_WORKER_NO_FINAL_COUNT",
+    "trace_bytes": 89631,
+    "trace_mtime_utc": "2026-12-23T06:59:57.031192+00:00",
+    "buffered_win_notice_lines": 229,
+    "buffered_positive_trace_headers": 15,
+    "native_heartbeat_running": [
+      "# batch heartbeat -- slowest games (running games included, marked [RUNNING])",
+      "0.03 h  gi=243  Cantrips_evidence  [RUNNING]"
+    ],
+    "normal_exit_receipt_exists": false,
+    "completion_waiter": "1873 verified live07:11; timer1874 verified live"
+  },
+  "mem_available_gib": 19.836406707763672,
+  "disk": "Filesystem         1B-blocks         Used    Available Use% Mounted on\nC:\\            1021819482112 984479399936  37340082176  97% /workspaces/MagicDeckTester\n/dev/sde       1081101176832 366889467904 659219353600  36% /workspaces/MagicDeckTester/build\n",
+  "source_freeze": "PRIVATEb454/test26fb/scripts remain unchanged; NoTrade default adoption approved but queued after frozen stage",
+  "goal_status": "ACTIVE",
+  "next": "Finish actual PGO; observe launcher and timer actual exits; strict qualify; stage unchanged full1700cost; baseline advances only after actual400normal0 and qualified evidence."
+}

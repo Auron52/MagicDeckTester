@@ -1,0 +1,33 @@
+{
+  "admitted": false,
+  "owner": "/root",
+  "route": "measured_tail",
+  "stage_sha256": "REPLACE_WITH_NEW_COST_STAGED_JSON_SHA256",
+  "workers": "REPLACE_WITH_FRESH_NPROC_INTEGER",
+  "held_lock_paths": [],
+  "completion_waiter_evidence": "ROOT actual verified launcher PID/session and completion-waiter evidence",
+  "separate_two_hour_timer_evidence": "ROOT actual verified separate recurring two-hour timer and next due UTC",
+  "ownership_timer_evidence": "ROOT actual verified at-most-30-minute progress timer",
+  "box_load_evidence": "ROOT fresh exhaustive process/CPU/RAM audit covering every actual heavy/tail process and ongoing bounded/evidence jobs",
+  "same_type_backup": "ROOT named acknowledged Codex backup and canonical tracked handoff path",
+  "tail_approval": {
+    "approved_by": "/root",
+    "next_stage": "early_play_cost_1700_one_pool_nproc",
+    "stage_sha256": "REPLACE_WITH_SAME_NEW_COST_STAGED_JSON_SHA256",
+    "workers": "REPLACE_WITH_SAME_FRESH_NPROC_INTEGER",
+    "all_actual_heavy_and_tail_processes_covered": false,
+    "existing_processes": [
+      {
+        "pid": "REPLACE_WITH_ACTUAL_LIVE_INTEGER_PID",
+        "start_time_ticks": "REPLACE_WITH_PROC_STAT_FIELD22_INTEGER",
+        "cmdline_sha256": "REPLACE_WITH_ACTUAL_PROC_PID_CMDLINE_SHA256"
+      }
+    ],
+    "root_sample_seconds": "REPLACE_WITH_ACTUAL_POSITIVE_SAMPLE_SECONDS_NUMBER",
+    "root_combined_cpu_cores": "REPLACE_WITH_ACTUAL_TOTAL_CPU_NUMBER_AT_MOST_HALF_FRESH_AFFINITY",
+    "root_available_gib": "REPLACE_WITH_ACTUAL_AVAILABLE_GIB_AT_LEAST_STAGED_MINIMUM_NUMBER",
+    "root_observed_utc": "REPLACE_WITH_FRESH_ACTUAL_AUDIT_UTC",
+    "root_process_coverage_evidence": "ROOT identifies ALL current heavy/tail PIDs including live evidence/bounded-opportunity jobs and relevant children. Earlier reported PIDs/counts are not current approval. Record actual identities, CPU and memory; reapprove if any PID finishes/changes.",
+    "reason": "ROOT explicitly approves this exact one-pool full-nproc 1700-outcome cost run beside the measured live tails. Preserve their owners, standard locks, workers, counts and budgets. Recorded cost is the actual concurrent pooled-run metric, not isolated wall time."
+  }
+}

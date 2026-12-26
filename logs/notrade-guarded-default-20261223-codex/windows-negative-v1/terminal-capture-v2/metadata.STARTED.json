@@ -1,0 +1,12 @@
+{
+  "pid": 406158,
+  "argv": [
+    "gh",
+    "run",
+    "view",
+    "51295020888",
+    "--json",
+    "databaseId,headSha,status,conclusion,createdAt,updatedAt,jobs,url"
+  ],
+  "utc": "2026-12-23T10:23:34.507015+00:00"
+}

@@ -1,0 +1,7 @@
+{
+  "pid": 427601,
+  "launcher_pid": 427581,
+  "utc": "2026-12-23T11:40:58.277214+00:00",
+  "stage_sha256": "2abe63b32cd37065de89aeb551b72270dec0becb0631e2019f0ac236ceb1e9b3",
+  "status": "AWAITING_MONITORED_ROOT_GO_NO_BUILD_OR_TEST_STARTED"
+}

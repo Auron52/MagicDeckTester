@@ -1,0 +1,18 @@
+{
+  "utc": "2026-12-23T10:43:20.387772+00:00",
+  "run_id": 51312201382,
+  "branch": "wip/notrade-original-fixture-windows-20261223",
+  "head": "9dba96591bb1460283b0de2731ed77096641c67e",
+  "source": "0d8ddb39c351f1313d400fed686365dc672ac63c",
+  "tests": "351a72269b9fa2ce7484c725b0d11a18caab5310",
+  "expected": "DIAGNOSTIC_NEGATIVE_NOT_QUALITY_OR_PRODUCTION_VALIDATION",
+  "local_runtime": "No build/engine; PRIMARY/PRIVATE working-tree source/test unchanged; cost frozen",
+  "pins": {
+    "INITIAL-LIST-ACTUAL.json": "88a3d5b6049e4d1f27d51c171ac97d2c85f071ec74086362fe6377d0d6314084",
+    "watch-2h.py": "b431359fae4a14dd9daf140c981f74e4cfb7dbc9a7206748615295724380cffc",
+    "BRANCH-STAGING-ACTUAL-EXIT.json": "a2f3c02738ce846e20cb8624b0d698455e83b35f5ea098d34be21beb1a06c315",
+    "PUSH-ACTUAL-EXIT.json": "cc3af95f3365c310891efe972160be2de4efa739e25d6a3ba7e60446e6403902",
+    "BRANCH-STAGED.json": "907bd55010d9ba308c129fe00e333ff85dbe9fbb4268b96e46752c40c70fc497",
+    "watch-ci.py": "60f1c56bb6ef7210a0db3c1bc6e13b085dd39d62a5462b1edce37997f11efbfd"
+  }
+}

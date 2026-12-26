@@ -1,0 +1,16 @@
+{
+  "utc": "2026-12-23T11:59:08.048385+00:00",
+  "base_head": "f5183f74983a81e2ff32055c3d01a58f51d043fe",
+  "reason": "Reject production-default copy borrowing after full1700 cost above3 with no useful absolute gain and9 unresolved native32 work differences. Preserve original diagnostics and explicit test mode; no equivalence waiver.",
+  "path": "src/ai/TurnSolver.cpp",
+  "before_sha256": "233e82b777e1e9c39e8095ee404db10ba0281137b2d433f6d21e1ac7be2635e4",
+  "after_sha256": "b55d216b3d721a4ea4b95961bd26cfca0c92d75bf0c6ad8143226147344ea32b",
+  "production_mode": "original copy",
+  "test_mode1": "borrowing retained for existing controls",
+  "source_tests_scripts_changes": "src/ai/TurnSolver.cpp | 6 ++++--\n 1 file changed, 4 insertions(+), 2 deletions(-)",
+  "functional_status": "NOT_REBUILT_YET",
+  "primary_source_test": "unchanged; active PRIMARY rawcontrols frozen",
+  "private_scripts": "unchanged; baseline400 frozen",
+  "restored_commit": "d86319fa1",
+  "subsequent_singleton_commit": "c318d2c0aa2358643e400e3f7809f6014a13289c"
+}

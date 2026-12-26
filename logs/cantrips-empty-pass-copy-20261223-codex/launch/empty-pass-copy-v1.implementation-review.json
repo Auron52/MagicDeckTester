@@ -1,0 +1,52 @@
+{
+  "status": "STATICPASS_RUNTIME_PENDING",
+  "required_fixes": [],
+  "reviewed_utc": "2026-12-23T05:58:10.394735+00:00",
+  "owner": "/root/cantrips_profile_review",
+  "backup": "/root",
+  "commit": "4cda2341fbc74d1858db32dd77ae469cfef3c86c",
+  "base_commit": "f90f999973138d7532144ec44679cd2a12b04dc0",
+  "source_tree": "0d6f1ca852c74e97bffcdbdfc79a9a2795a8b913",
+  "test_tree": "d992a72bb558c0d16eaedaf54440738c031d9afc",
+  "diff_sha256": "88142f4fc6273b1a259afd643ea7aad42e821c539c86b851eadac24c19386d59",
+  "commit_blob_sha256": {
+    "src/ai/TurnSolver.cpp": "8e70bd8e259cd951535e2f31f2efa623f44cdf71758baaa3264ccd5680a04d18",
+    "test/unit/test_cantrips.cpp": "ab4afb8f2f9e57be82dcd1caf242a0058c8203582eee25ad64dc9e54bebf35aa",
+    "src/core/UpkeepPriority.h": "a4884c02f8c219b90cbcb6e713050375deeb3f654083db399756d3a38b06bb94",
+    "src/core/Library.h": "913c29fe73c358f002face36fe51d3bdaf672abd0ce0c2c8c0a9643f99baf8a0",
+    "src/core/WorkCounters.h": "1dee274287c31a0996b81f1226880c761df38cff2321e97f31ebd98e01ef05ca",
+    "src/ai/AIEngine.cpp": "96a9a09c7df5b8e87b4333df222cc156a313a82d769c011214d43c97ee21659b",
+    "src/core/GameEngine.cpp": "9ccc6699f5b8a842c8ddc13b502ea8ec85227e12e147f0ed66745ffd476eaa0d",
+    "src/cards/CardDatabase.h": "beade2c6b1cea68c70ed7913ae438809c523dec3b1e11b5e3aefb8aeaea5bd1a",
+    "src/ai/BoardIdentity.h": "3105caf0efcd88348017b4a83dcd8d9542241b8a481475e77b39d06cbbb10d9f"
+  },
+  "files_changed": [
+    "src/ai/TurnSolver.cpp",
+    "test/unit/test_cantrips.cpp"
+  ],
+  "source_verdict": "Pass: storage-only borrowed identity transition; all original mutation, ordering, budget, key, witness and endpoint paths retained.",
+  "test_verdict": "Substantive 24-configuration ordered plan/script/state and accounting A/B fixture; compilation/execution not reviewed.",
+  "nonblocking_nit": "Old exact-copy comment can say identical board on a later source edit.",
+  "coverage_limits": [
+    "lazy/ply-specific A/B",
+    "Triad outstanding/pool-dominance-specific A/B",
+    "live index-carry/key-census parity",
+    "cold/unknown m_def and nonzero library cursor"
+  ],
+  "runtime": "Not run by reviewer; ROOT official build/functionals pending.",
+  "saving_estimate": null,
+  "closing_reference_scan": {
+    "pid": 349139,
+    "session_id": 1509,
+    "actual_exit_code": 0,
+    "checkouts": 224,
+    "message": "Every untracked/modified reference is on origin or on autosave branch."
+  },
+  "timer": {
+    "cell_id": "40",
+    "armed_utc": "2026-12-23T05:56:08.052Z",
+    "due_utc": "2026-12-23T06:21:08.052Z",
+    "scope": "active-turn only; retired on delivery"
+  },
+  "report_sha256": "882273812e7790b0e20137bc35d82956a815988bfbdbd647a6f36de13d24c9b3"
+}

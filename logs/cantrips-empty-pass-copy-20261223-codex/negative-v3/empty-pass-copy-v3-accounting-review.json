@@ -1,0 +1,55 @@
+{
+  "status": "SOURCE_SUPPORTED_ISOLATION_DEFECT_CAUSAL_CONTROLS_PENDING",
+  "owner": "/root/cantrips_profile_review",
+  "backup_runtime_owner": "/root",
+  "reviewed_utc": "2026-12-23T06:21:31.749320+00:00",
+  "commit": "fc09e6684196e265cf9c51fe4236f9f002fcc8ea",
+  "source_tree": "0d6f1ca852c74e97bffcdbdfc79a9a2795a8b913",
+  "test_tree": "e3a90830c10ad935b207834ab607698d787fe552",
+  "commit_blob_sha256": {
+    "src/ai/TurnSolver.cpp": "8e70bd8e259cd951535e2f31f2efa623f44cdf71758baaa3264ccd5680a04d18",
+    "src/ai/TurnSolver.h": "8e4419f97003e4286d61b771ac3a35a28ea35411951c05e2bfa6a6d78b7c7e71",
+    "src/core/WorkCounters.h": "1dee274287c31a0996b81f1226880c761df38cff2321e97f31ebd98e01ef05ca",
+    "test/unit/test_cantrips.cpp": "241198749fa8bde4dd1593fb215324887e5ed2bfd85c4c121323933a3d3135f6"
+  },
+  "negative_log_sha256": "82303d7e04fd9dbdfb84b948aa7ca4fefdb8b0abd7ae0611c18206e56996e816",
+  "negative_assertions": 998,
+  "negative_passed": 984,
+  "negative_failed": 14,
+  "causal_claim": "Not established; retain every accounting/read mismatch until actual A/A and fresh-normal-epoch A/B controls.",
+  "supported_mechanism": [
+    "Direct fixture DecisionBudgetScope does not increment epoch",
+    "ClearPerGameCaches omits prep Map/Order",
+    "Prep maps lazily clear only at epoch change",
+    "Live prep-ply Order hit skips base enumeration"
+  ],
+  "priced_deltas": {
+    "normal_M1": 18455,
+    "normal_M2": 18455,
+    "held_Bolt_M1": 121522,
+    "held_Bolt_M2": 139977
+  },
+  "recommended_test_seam": "Free test-only epoch increment before each independent run at normal observer depth; preserve legacy enumerator behavior and all equality checks.",
+  "observer_caveats": [
+    "One OUTERMOST scope per independent run; nested scopes no-op",
+    "Capture counters before destructor restores saved values",
+    "Observer context changes real and priced-shadow BP caps",
+    "Prep Map/Order not stashed/restored; separate pre-existing completeness concern"
+  ],
+  "runtime_started_by_reviewer": false,
+  "savings_claim": null,
+  "latest_reference_scan": {
+    "pid": 349139,
+    "session_id": 1509,
+    "actual_exit_code": 0,
+    "checkouts": 224,
+    "provenance": "Actual tool receipt from preceding implementation review in this agent; no new reference mutations."
+  },
+  "timer": {
+    "cell_id": "48",
+    "armed_utc": "2026-12-23T06:18:18.614Z",
+    "due_utc": "2026-12-23T06:43:18.614Z",
+    "scope": "active-turn only; retired on delivery"
+  },
+  "report_sha256": "d898c68c9dc4642939fe940e966c0766567ced250e1e37df41b1fc2a06a43f21"
+}

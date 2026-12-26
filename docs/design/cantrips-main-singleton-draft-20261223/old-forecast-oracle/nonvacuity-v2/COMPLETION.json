@@ -1,0 +1,28 @@
+{
+  "status": "BOUNDED_DRAFT_DELIVERED_UNAPPLIED",
+  "goal": {
+    "threadId": "01a2a0cb-c924-77a1-9500-9f458420ccc2",
+    "objective": "Deliver a minimal unapplied nonvacuity assertion supplement for the old complete-forecast oracle, only in old-forecast-oracle/nonvacuity-v2, preserving all existing patches/provenance/receipts and frozen source; prove composition/apply format only without compilation/runtime.",
+    "status": "complete",
+    "tokensUsed": 96054,
+    "timeUsedSeconds": 436,
+    "createdAt": 1798018799,
+    "updatedAt": 1798019235
+  },
+  "timer": {
+    "cell": "105",
+    "armed_utc": "2026-12-23T09:42:05Z",
+    "next_scheduled_utc": "2026-12-23T10:07:05Z",
+    "interval_minutes": 25,
+    "verified_running": true,
+    "retirement_tool_result": "Script terminated",
+    "retired_utc": "2026-12-23 09:47:15 UTC",
+    "durability": "active-turn only"
+  },
+  "static": "STATIC_COMPOSITION_APPLY_PASS; 25 assertions; 15 source files; 21 protected artifacts; combined --check/--numstat exit0",
+  "supplement_sha256": "9ece8ab3de9fbe8758f1c963622e099f613d93b820e5ee00ad51e41456b64d37",
+  "combined_sha256": "5c0a8f5abb28de8638b49a17c774985674df0ee031f8e2b5921b25cf555c5b3e",
+  "runtime_and_compilation": "UNRUN",
+  "backup_and_sole_source_runtime_index_remote_owner": "/root",
+  "child_remaining_work": "none"
+}

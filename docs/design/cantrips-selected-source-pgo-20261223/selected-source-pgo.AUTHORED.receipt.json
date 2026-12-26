@@ -1,0 +1,61 @@
+{
+  "status": "AUTHORING_COMPLETE_ALL_STAGE_BUILD_RUNTIME_UNRUN",
+  "utc": "2026-12-23T00:16:52.580783+00:00",
+  "objective": "Fresh selected-source official nine-named-deck PGO recipe with training-only copied Cantrips GENd1b3 apparatus",
+  "validation": {
+    "python_ast_and_in_memory_compile": "PASS; module not executed",
+    "json_examples": "PASS",
+    "eight_deck_names_and_order_match_existing_actual_named_preview": "PASS",
+    "declared_geometry": "9 named jobs x48 =432; seed7001; unchanged actual first8, explicit copiedCantrips ninth",
+    "official_contract_review": "Read unchanged build.sh ->scripts/build_pgo.sh ->pgo_train_manifest.py; GENprofile/valuesidecar precedence, pooledtraining, compile1/trainnproc, source/argsstamps and normalinstall path",
+    "runtime_validation": "UNRUN"
+  },
+  "authoring_provenance": {
+    "primary_head": "3c459be4c9ef184eae0a821e550719c3615fd33e",
+    "primary_source_tree": "a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1",
+    "note": "These are authoring-reference identities only; selected final source/test identity remains caller explicit and is not assumed from this checkout.",
+    "official_script_hashes": {
+      "build.sh": "6d5b2247bb32c21e1653615021743a96a790418af0156aedb1611dda1afd7c2f",
+      "scripts/build_pgo.sh": "69594030f26d970526f02425a82f6a62084f26127b01ae6586e3e039e4c16b4d",
+      "scripts/pgo_train_manifest.py": "b2fe57dc266d312df5b6f8c0570ca3d88127be964f5b377abfd2c9fdf6b92940",
+      "scripts/suite_gate.py": "c80dd5120bdd87a8ff23b49f20a7c245d8fe0ef0e462e3db3ebded0e4a175096",
+      "scripts/deck_registry.py": "7249ffb842ba10555173c983bc056f84053565f67ca062c705c5a3e93f6ebefa"
+    },
+    "baseline_profile_sha256": "edbc2eb0e5695a3a0636bc20fe87769773ac99566daed67aea33227d57470f20"
+  },
+  "artifact_pins": {
+    "selected-source-pgo.AUTHORED.admission.example.json": "92c84851f90beb14969193cf572bad7017e3c67936a148c55d119126705891f5",
+    "selected-source-pgo.AUTHORED.history.example.json": "db7008a67f6bfb89b03540bf70780306ded26424f30db10c2c47a7e93dcb558c",
+    "selected-source-pgo.AUTHORED.input.example.json": "84dcd7dd6faa3de70ec03983794188f9c43d2d8fa04cd7909cbe4fac7a9105dd",
+    "selected-source-pgo.AUTHORED.md": "869bc1e08a2d3c240ca3619cfd8f6e31428e646c66766b419a30ef6f9a9fe1e2",
+    "selected-source-pgo.AUTHORED.py": "ffdb2aa13b8c1cbba5e815d1f82aea47153d33bbfccb24de5300eabf30477aff",
+    "selected-source-pgo.AUTHORED.tail-admission.example.json": "ae97885cf25cda1411feb2fe67381bee59d1a75720d9571b338ec08b85d915b6"
+  },
+  "not_executed": [
+    "stager",
+    "official manifest generator preview",
+    "build",
+    "engine",
+    "runner",
+    "qualifier",
+    "clone/checkout",
+    "source/test/index/scripts mutation",
+    "remote action"
+  ],
+  "limitations": [
+    "ROOT independently reviews qualification scope, completeness of history preservation and host waiter/timer/backup evidence; Python cannot prove conversation continuation.",
+    "Existing olda162432game process and artifacts remain unchanged; no freshsource resume-use/stamp reuse.",
+    "Caller must provide final exact-source green functional qualifications and reviewed officialscript/currentruntime input pins.",
+    "All src/test/scripts/runtime/deck/profile inputs stay frozen through qualification.",
+    "Compiler training is not quality, PLAY-cost, policy/profile adoption, suite membership/cache or overall convergence."
+  ],
+  "ownership": {
+    "owner": "cantrips_early_cost_recipe",
+    "same_type_backup": "ROOT per explicit task assignment",
+    "goal": "complete",
+    "timer": "Verified25-minute active-turn cell2 explicitly terminated after authoring completion",
+    "runtime_pids": [],
+    "next_action_owner": "ROOT: review source/qualifications/history, fill input, independently stage/admit/launch only after finalsource green",
+    "elapsed_authoring_seconds": 425
+  }
+}

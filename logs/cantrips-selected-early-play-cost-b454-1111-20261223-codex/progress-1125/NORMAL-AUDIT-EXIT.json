@@ -1,0 +1,6 @@
+{
+  "actual_tool_chunk_id": "c24c66",
+  "exit_code": 0,
+  "utc": "2026-12-23T11:26:09.998700+00:00",
+  "observed_via": "ROOT actual tools.exec_command completion returned exit0 directly"
+}

@@ -1,0 +1,208 @@
+{
+  "status": "PREPARED ONLY; not applied or admitted",
+  "matrix_base_sha256": "247a022173cd12450a1a4cba261be1407fd7dd381db47111434516072e11db90",
+  "patch_sha256": "d7b676b02a13555fa8b827c8d39c06779387b602f2cc2f4fda531432321e165c",
+  "tiers": {
+    "smoke": {
+      "jobs": 4,
+      "games": 1500,
+      "rows": [
+        [
+          "cantrips",
+          0,
+          1001,
+          1000,
+          0
+        ],
+        [
+          "cantrips",
+          3,
+          1001,
+          75,
+          10
+        ],
+        [
+          "cantrips",
+          5,
+          1001,
+          325,
+          20
+        ],
+        [
+          "cantrips2hg",
+          5,
+          1001,
+          100,
+          20
+        ]
+      ]
+    },
+    "regression": {
+      "jobs": 5,
+      "games": 2250,
+      "rows": [
+        [
+          "cantrips",
+          0,
+          2002,
+          1000,
+          0
+        ],
+        [
+          "cantrips",
+          3,
+          2002,
+          100,
+          10
+        ],
+        [
+          "cantrips",
+          5,
+          2002,
+          500,
+          20
+        ],
+        [
+          "cantrips",
+          5,
+          3003,
+          500,
+          20
+        ],
+        [
+          "cantrips2hg",
+          5,
+          2002,
+          150,
+          20
+        ]
+      ]
+    },
+    "overnight": {
+      "jobs": 16,
+      "games": 11200,
+      "rows": [
+        [
+          "cantrips",
+          0,
+          4004,
+          2000,
+          0
+        ],
+        [
+          "cantrips",
+          0,
+          6006,
+          2000,
+          0
+        ],
+        [
+          "cantrips",
+          0,
+          8008,
+          2000,
+          0
+        ],
+        [
+          "cantrips",
+          0,
+          10010,
+          2000,
+          0
+        ],
+        [
+          "cantrips",
+          3,
+          4004,
+          400,
+          10
+        ],
+        [
+          "cantrips",
+          3,
+          5005,
+          400,
+          10
+        ],
+        [
+          "cantrips",
+          3,
+          6006,
+          400,
+          10
+        ],
+        [
+          "cantrips",
+          3,
+          7007,
+          400,
+          10
+        ],
+        [
+          "cantrips",
+          5,
+          4004,
+          300,
+          20
+        ],
+        [
+          "cantrips",
+          5,
+          5005,
+          300,
+          20
+        ],
+        [
+          "cantrips",
+          5,
+          6006,
+          300,
+          20
+        ],
+        [
+          "cantrips",
+          5,
+          7007,
+          300,
+          20
+        ],
+        [
+          "cantrips2hg",
+          5,
+          4004,
+          100,
+          20
+        ],
+        [
+          "cantrips2hg",
+          5,
+          5005,
+          100,
+          20
+        ],
+        [
+          "cantrips2hg",
+          5,
+          6006,
+          100,
+          20
+        ],
+        [
+          "cantrips2hg",
+          5,
+          7007,
+          100,
+          20
+        ]
+      ]
+    }
+  },
+  "prerequisites": [
+    "finish no-trade report before changing its pinned matrix",
+    "final repaired source and fresh PGO",
+    "fixed analyzer recipe and profile",
+    "apply provisional map/all-tier rows without committing admission",
+    "same-batch cost <=3x pinned Hinata at proposed searched shapes",
+    "actual all-tier standard+2HG runs, inspect and accept same deck filter"
+  ]
+}

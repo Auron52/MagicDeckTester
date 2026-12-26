@@ -1,0 +1,562 @@
+# Claude checkpoint: Cantrips / no-trade / Donate (2026-12-23)
+
+Continues `docs/design/notrade-cantrips-handoff-20261223-claude.md` (authoritative for history and rules).
+Claude claimed the `/root` owner role at 12:44 UTC 2026-12-23. Session cron `3cffeb78` (2-hourly :17,
+session-only) covers every chain below.
+
+## Running (12:45 UTC)
+
+| Chain | Where | Claude monitor |
+|---|---|---|
+| PRIMARY guarded-default build + raw controls (Codex-launched) | `build/runs/notrade-primary-functional-v1-20261223-codex`, parent 427601 | bg waiter on 427601. The box_lane wrapper 427581 is not a Claude child, so its exit is NOT observable: record that gap, do not invent `launcher-exit.json` |
+| Baseline400 (Codex-launched) | `build/runs/cantrips-baseline-followup-20261222-codex`, helper 273800 | bg waiter on 273800 |
+| Singleton v2 functional (Claude-launched) | `build/runs/cantrips-main-singleton-functional-v2-20261223-codex`, parent 447764, lane wrapper 447750 | bg task records the wrapper's actual exit -> write `launcher-exit.json`; 2h watcher 447857 -> `ROOT_2H_EXIT.json`; then `qualify-raw-functional.py` |
+| PRIVATE Windows CI 51332658321 | f294ec226 | `gh run watch` in bg |
+| Donate K17 mullgen RESUME (big process, heavy.lock) | worktree `.claude/worktrees/donate-k17-20261219-claude`, `build/scratch/claude-donate-k17/{run.log,DONE}` | bg task; journal copied aside to `build/scratch/claude-donate-k17/journal-aside-resume-20261223/` first. Resumed from journal at 12:43 (426,362 cell-sides reloaded). Cap MTG_RSS_CAP_GB=14 (lane jobs beside it) |
+| Donate chain: wait mullgen DONE -> VALIDATION PASSED -> ENUM_CHARGE sweep (heavy.lock) -> value leaf (heavy.lock) | `build/scratch/claude-donate-vl/chain.{sh,log}` | bg task |
+
+## Next
+
+1. PRIMARY collection done -> start the viewer from PRIMARY (Cantrips + Triple Triad references), then the
+   no-trade original-fixture probe v2 (handoff "No-trade" section, steps 1-4).
+2. Singleton v2 done -> qualify, inspect every failure.
+3. Baseline400 done -> qualification + conditional discard follow-up (handoff "Two existing runs" 2).
+4. Generation queue after Donate (serial): Coin Flip mulligan profile (in suite, 10 references).
+
+## Update 13:40 UTC
+
+- Singleton v2 DONE (stage `build/runs/cantrips-main-singleton-functional-v2-20261223-codex`; launcher-exit /
+  ROOT_2H_EXIT written from actual Claude bg-task returns; raw qualifier exit 0, RAW_COLLECTION_ONLY_NEGATIVES_RETAINED).
+  Build OK; singleton default/four 6/6, copy controls 1/1, regression 987/987 PASS. OLD oracle default/four FAIL at
+  variant 6 pre=false (BoundaryWin: no Invalidated board with opponent dead). Archive
+  `logs/cantrips-main-singleton-20261223-codex/runtime-negative-v2/`.
+- ROOT CAUSE = engine bug: `FlushKeranosTriggers` dealt player damage only via `dmgev::DealDamageEvent`, a no-op when
+  `dmg_events_armed` is false (the Gods deck is unarmed). Fix `26b0a535d` on `wip/keranos-player-damage-20261223`
+  (worktree `.claude/worktrees/keranos-player-damage-20261223`, off origin/phase-1-2-deck-analyzer, unbuilt there)
+  + unit test in test_gods_timing.cpp. Cherry-picked to PRIVATE as `e7d2cf7bc`. Gods GT will move: needs scoped
+  smoke/regression + per-game audit before landing via the push queue.
+- PRIVATE uncommitted: TEMPORARY `DIAG OF variant6 ...` test cases appended to test/unit/test_cantrips.cpp; remove
+  after re-running the OLD oracle on the rebuilt binary.
+- USER 2026-12-23 new cost bar: **0.55x Hinata, ignoring bottoming costs** ("it should be almost twice as fast as
+  Hinata once the mulligan profile is done"; may move to ~0.6 if too strict). Instrument `7895c35de` (PRIVATE):
+  batch line appends ` bottom_ms= bottom_cpu=` (outermost BottomCards wall/thread-CPU per job).
+- RUNNING: PRIVATE build (mtg mtg-analyze mtg-cantrips-test mtg-regression-test mtg-test) on lane, log
+  `build/scratch/claude-cantrips-20261223/build-keranos-bottom.log`.
+- NEXT: rerun OLD oracle + gods unit tests; then reduced pooled cost cohort (same manifest as
+  `build/runs/cantrips-selected-early-play-cost-b454-1111-20261223-codex`, games cut per job) with Donate SIGSTOPped
+  for its duration, compute per-shape (ms - bottom_ms)/game ratio vs Hinata, report vs 0.55 and old 3x.
+- Viewer still to start from PRIMARY once its functional collection (parent 427601) finishes.
+
+## 13:35 UTC — cantrip prune audit (USER question) + Portent opponent-target ruling
+
+Prune state in PRIVATE (readers in `src/ai/DecisionProviders.cpp`, `cantripsbuckets` / `CantripsProvider`):
+- Brainstorm put-back: `PutBackSingleCandidate` = `Prune()` (CANTRIP_PRUNE, default ON) -> one candidate.
+- Sleight of Hand: `LookTakeSearchCap` = 1 under `Prune()` -> the bucket allocator's pick (`Retain`, the same allocator
+  cleanup discard sheds by).
+- Ponder / Portent (own library): `ReorderKeepShuffleOnly` ON (order fixed, keep vs shuffle searched);
+  whole-choice `ReorderSingleCandidate` needs `MTG_CANTRIPS_REORDER_PRUNE=1` (default OFF).
+- Opt / Preordain: `ScryKeptOrder` ON (order fixed, kept SET searched); whole-look `ScrySingleCandidate` needs
+  `MTG_CANTRIPS_SCRY_PRUNE=1` (default OFF).
+- The b454 cost cohort (305 s/game, 4.98x) ran with ALL FOUR bits = 1 (manifest `flags`), so those prunes were
+  already in the measured cost.
+- GAP found: Portent aimed at the OPPONENT's library skipped every prune (`OwnLook()` false) and searched the full
+  3!-order fan, though no card reads that library in goldfish. USER 2026-12-23: "Yes, we don't need the opponent
+  target when goldfishing." Patch staged (NOT yet applied, PRIVATE build b5s8gn9vv was compiling and the header is
+  shared): `build/scratch/claude-cantrips-20261223/oppfix/opp-target.patch` -- `CantripsProvider::OffersOpponentLookTarget`
+  returns false for `cast_reorder_target_player` unless MTG_UNPRUNED, plus a unit test. `git apply --check` OK.
+- NEXT: build done -> OLD oracle + gods tests -> apply patch, drop DIAG tests, commit, rebuild -> cantrips unit tests ->
+  cost cohort (with the patch).
+
+## 13:55 UTC — USER: "continue on this work autonomously overnight ... adding [cantrip prunes] would help a lot"
+
+PRIVATE commit 018b3663f (on top of 7895c35de/e7d2cf7bc; DIAG tests dropped):
+- Portent opponent target pruned (USER ruling above).
+- SCRY_PRUNE + REORDER_PRUNE now DEFAULT ON (USER: every cantrip gets a prune).
+- NEW lossy arm `MTG_CANTRIPS_RESPONSE_PRUNE` (DEFAULT OFF, USER's call): instant casts from the owned-stack priority
+  host only in an empty-stack main phase, via new hook `DecisionProvider::OffersPriorityInstantCast` (UpkeepPriority.h
+  Spell section; human/unpruned bypass). Rationale: the Codex perf audit put the largest inclusive cost in
+  main preparation / upkeep response walking, not in the cantrip menus; the 1111 b454 cohort already had the four
+  card prunes ON.
+- Build: bg bbn95ys5h, log build/scratch/claude-cantrips-20261223/build-prunes.log (mtg mtg-analyze mtg-cantrips-test).
+- Cost cohort STAGED: build/scratch/claude-cantrips-20261223/prune-cost/{manifest.json,run.sh} -- arms A (defaults) and
+  B (+RESPONSE_PRUNE), seed-paired with b454 game indices, + Hinata d5 full 300 games yardstick. `run.sh <donate-pid>`
+  SIGSTOPs the Donate engine and SIGCONTs it on exit (trap). Per-game .wins/.units in prune-cost/wins.
+- NEXT: build -> mtg-cantrips-test -> run.sh 447314 -> per-shape (ms - bottom_ms)/game vs in-run Hinata; units A vs b454
+  per game (Portent prune effect) and A vs B (response prune) + win-turn deltas.
+
+## 14:15 UTC — tests + cohort launched
+
+- PRIVATE 48b1a466a: Portent binding tests run on a test provider that re-allows the opponent target; shipped
+  provider asserted to emit none. mtg-cantrips-test 96/97.
+- NEGATIVE (singleton v2 oracle, NOT normalized): with the Keranos fix the OLD forecast oracle passes pre=false
+  0..9 and then FAILS at pre=true variant 2 (TriggerWin; Opt paid, opponent at 2): original arm Applied=0, shortcut
+  Applied=1 (`OFSameActual` REQUIRE a.size()==b.size(), test_cantrips.cpp ~3948). Both arms win. pre=true was never
+  reached before (the fatal pre=false v6 Keranos failure aborted the case), so this is pre-existing, not from the
+  prunes (fixture hand = the cast Opt only; all four bits forced by CBArm; response arm default off). Matches the
+  earlier DIAG note that pre=true mode 0 wins via the old exit drain without an Applied step. Owner: convergence
+  step for the singleton shortcut; do not relax the oracle to pass it.
+- Cost cohort RUNNING: bg b83pj4z89, `prune-cost/run.sh 447314`, Donate engine SIGSTOPped 14:06:09Z (trap resumes).
+- Keranos branch build: bg b68zaftd3 (log build/scratch/claude-cantrips-20261223/build-keranos-branch.log); then a
+  Gods-scoped regression on that branch (GT will move: Keranos face damage now lands in Gods games).
+
+## 15:50 UTC — v1 cost cohort results; v2 sized cohort running
+
+- v1 (first 24/12 games per shape; Release; per-shape, s/game TOTAL / EXCL bottoming):
+  A d5 s2002 565.8/105.4, s3003 504.8/137.4, d3 285.0/72.7, 2hg 458.8/100.4;
+  B d5 s2002 507.8/55.3, s3003 367.2/65.1, d3 250.6/63.8, 2hg 367.0/54.3.
+  BOTTOMING = 73-86% of Cantrips cost. Hinata bottom_ms=47 total (keep table). Hinata d5 s2002 digest/units identical
+  to b454 (engine unchanged for Hinata), wall 1.081x b454's PGO. Subset is 1.34x heavier than b454's 500-game mean
+  by units, so v1 ratios are biased high -> v2.
+- Paired: A vs b454 units 0.81-0.85 (Portent opp-target prune + other diffs), win turns equal 68/72.
+  B vs A units 0.71-0.90; win turns B better 5, worse 2 (d5 s2002 gi19 T5->T7, s3003 gi16 T6->T7).
+- REPRO TRAP (memory batch-game-repro-seed): a 1-game job needs seed=base+gi AND game_index=gi. My first gi19 replay
+  (seed=base) replayed gi0. Fixed: gi19b/ (bg bg304pmcz), v2 manifest.
+- v2 RUNNING bg boqjnv2tv: prune-cost-v2/, every 5th gi of d5 s2002/s3003 x arms A/B (400 games) + Hinata d5 every 3rd
+  gi (100). Donate SIGSTOPped 15:43:10Z; v2's trap resumes it. v1 wrapper SIGKILLed (no trap) at ~15:45.
+- Donate: refine phase 83.3% frozen, ~0.9 buckets/s -> ~14 h left when running.
+- No-trade: probe v2 showed the original fixture's drop premise is gone (no drops either arm; refine never triggered);
+  controlled classifier applied (PRIMARY 3603cc1ce), passes unset/0/1; PRIMARY full units 5435/5435; Windows CI
+  51365007995 watch bv93d1t94.
+- baseline400 DONE (cost.rc 0, COST_NEUTRAL; discard evidence qualified: 400 games, 28 decisions at hand size 8).
+  NEXT (BIG): OUTR/run-baseline-discard-followup.py after v2.
+- Keranos branch: 21/21 focused, full units 5395/5396 (the 1 = Pirates routing counts PRIMARY's decks/ incl. Cantrips
+  because the worktree binary lives under PRIMARY build/wt -- environment artifact). NEXT: Gods smoke/regression.
+- Viewer UP from PRIMARY (bg bbpe579c4, :8080) with Cantrips + Triple Triad.
+
+## 17:45 UTC — v2 sized cost cohort DONE (prune-cost-v2/, 500 one-game jobs, seed=base+gi)
+
+Hinata d5 denominator = b454 full 300 games x Release factor 1.081 = 66.2 s/game (v2's every-3rd Hinata sample
+over-weights s3003 gi102, a ~1 h game: 95.7 s). Cantrips d5, every 5th gi of both seeds, 200 games/arm:
+- A (6 card prunes): total 334.9 s = 5.06x (old bar 3x FAIL); excl bottoming 124.7 s = 1.88x (new bar 0.55 FAIL).
+- B (+RESPONSE_PRUNE): total 285.3 s = 4.31x; excl 72.4 s = 1.09x. Bottoming 60-77% of cost.
+- ANSWER to USER: 0.55x-excl-bottoming is TOUGHER for Cantrips than 3x-incl (needs -71% vs -41% for A).
+- B vs A paired 200: B better 10, worse 5, turn-sum -3 (s2002 +1, s3003 -4). Slower-game checks: v1 gi19 =
+  mulligan-bottom divergence (rollout policy), v2/v1 s3003 gi16 = B recovers T6 at b200 (A: 76M units, B: 4.6M).
+- QUESTION for USER: adopt MTG_CANTRIPS_RESPONSE_PRUNE default ON (recommended). Code default stays OFF meanwhile.
+- Non-bottoming cost is a heavy tail: B top 2 games (s2002 gi115 no-win, gi45 T7) = 24%, top 12 = 48%.
+  perf of gi45 (seed 2047 gi45, B flags) RUNNING: build/scratch/claude-cantrips-20261223/perf45/.
+- Windows CI 51365007995 (PRIMARY 3603cc1ce no-trade + controlled classifier): SUCCESS.
+
+## 18:10 UTC — Gods tiers on the Keranos branch; ritual-colour refactor
+- Gods-scoped smoke + regression on `wip/keranos-player-damage-20261223` (`26b0a535d`), logs
+  `build/scratch/claude-cantrips-20261223/keranos-gods/{smoke,regression}.log`: searched rows only FASTER
+  (gods d3 5.68->5.66, d5 5.72->5.70; smoke d3/d5/2hg unchanged), 2HG d5 gi14 play-changed at the same T6,
+  d0 faster (slower=0). References 1132: 0 play-drift / 0 board-diverged. GT accept owed at landing time
+  (scope Gods only, via push_queue -- batch with the next landing).
+- PRIVATE: `AddAnyCombinationRitualMana` (Manamorphose colours; 14% of gi45) now caches the payment per
+  released-colour multiset (1 / 5 / 15) instead of one GameState copy + backtrack per pair (25 per level).
+  Each pair is priced on the identical state, so play must be byte-identical. Check = prune-cost-v3 (v2's 200
+  arm-B jobs, new binary; compare digest+units per job, then wall).
+
+## 19:05 UTC — ritual refactor verified; the tail is the exhausted-budget priority windows
+- PRIVATE `ce3323b48` (ritual colours cached): prune-cost-v3 = v2's 200 arm-B jobs: **200/200 digest+units
+  identical**. CPU s/game 275.7 -> 230.0 (bottoming 206 -> 169, excl 69.7 -> 61.1). Wall excl bottoming
+  72.4 -> 61.3 s = **0.93x Hinata** (66.2 s denominator). Bar 0.55x needs ~36 s.
+- Census (single-thread, `census-tail/c45.tsv`, `c115.tsv`): 16 root=1 decisions ran 135-190x their 18,000-unit
+  budget to the 45 s priced backstop = 70% of both games' units; site `dead_cross` 83-87%.
+  `MTG_PREP_CENSUS=1` on gi45: MainPreparationPlans called **6.93M times, 6.81M truncated by an already-exhausted
+  budget**, ~2.6 nodes each; children Pass 13.6M / Spell 5.9M / SpellResolve 3.6M / RingResolve 2.3M (Fiery
+  Inscription). The windows are the native cast-trigger windows (Talrand / Guttersnipe / Fiery Inscription
+  triggers above each cantrip). Something one level up keeps opening windows after exhaustion.
+- Arm C `MTG_CANTRIPS_PREP_CAST_PRUNE` (uncommitted, built): no instant casts in the owned priority window at all
+  (main-phase instants come from the plan enumerator). Running on gi45/gi115 (`census-tail/c_c*.{out,err}`).
+- gdb stack sampler on gi45 (B) running: `census-tail/gdb/bt*.txt` -- to name the caller that keeps going.
+
+## 20:30 UTC — arm C cohort DONE: 0.72x Hinata excl bottoming
+- PRIVATE `84415ff49` (arm C `MTG_CANTRIPS_PREP_CAST_PRUNE`, default OFF) + `d95f7e8df` (unit test, passes).
+  gi45/gi115 single games: gi115 B no-win 35.2M units -> C T6 5.1M; gi45 B T7 30.9M -> C T6 15.3M. Prep calls under C
+  still 4.76M (gi45) / 1.24M (gi115), ~95% truncated = the FORCED trigger windows (next target).
+- `prune-cost-c/` = v3's 200 arm-B jobs + PREP_CAST_PRUNE: wall excl bottoming **47.7 s = 0.72x** (B 61.3 s 0.93x);
+  CPU excl 47.3 s (B 61.1); total CPU 202 s (B 230); units 5.92M (B 7.48M).
+- Paired C vs B: better 20, worse 4 (s2002 gi65, s3003 gi15/85/115: T5 -> T6 each), same 176, turn-sum -18.
+- Recovery checks RUNNING (small lane): `recover-c/b200.*` (B and C at b200 on the 4), `recover-c/d8b0.*` (C d8 b0).
+- QUESTIONS for USER (data in): adopt RESPONSE_PRUNE default ON; adopt PREP_CAST_PRUNE default ON once recovery lands.
+
+## 22:30 UTC — C recovery at b200; the 190x decisions are PASS 0
+- b200 (`recover-c/b200.stdout`): all four C-slower games recover T5 under C (gi65 T5, s3003 gi115 T5, gi15 T5,
+  gi85 T5). B at b200 finds **T4 on s3003 gi15** where C finds T5 -- d8 b0 on C (running) says whether C can find T4.
+- PRIVATE CI 51431104847 (Windows): 5496/5497, the only failure the known OLD oracle negative (test_cantrips.cpp:3967).
+  Keranos red is fixed.
+- Lost-ceiling hypothesis REFUTED (Profile + `MTG_PASS_CEILING_TRACE`, B gi45: 0 lost ceilings, byte-identical 30.86M).
+  Census: the 135-190x root=1 SolveWithLookahead decisions have idpass_starts=0 -- all units spent in PASS 0, which
+  never arms the 25x ceiling (by design: an aborted pass 0 commits cands[0]). Root=2 decisions stop at 25.0x.
+  Per-candidate trace (`ceil-trace/r45.err`) running to see whether one candidate or many hold the units.
+
+## 23:20 UTC — pass-0 cost mechanism found; NATIVE_WINDOW_PASS_FIDELITY lever built (uncommitted, PRIVATE)
+- Per-candidate root trace (B gi45): T2's whole decision sits inside root pass 0, candidate 0, under a nested
+  enforce-budget solve. Cause: SolveWithLookahead opens greedywindow::Frame(depth) at its FULL depth, so a candidate
+  applied in pass k meets every native cast-trigger window (RunNativeMainContinuation -> SolveWithLookahead at
+  greedywindow::t_depth) with a depth-5 nested search, while that pass's stubs are scored at fidelity k+1.
+- PRIVATE worktree, UNCOMMITTED: `MTG_NATIVE_WINDOW_PASS_FIDELITY` (heurarm slot after CANTRIPS_PREP_CAST_PRUNE,
+  DEFAULT OFF): `NativeWindowDepth()` = min(t_depth, t_prep_host->depth) for a kLa host. Last pass unchanged -> a
+  re-price, inert at unlimited budget. Also uncommitted: print-only `MTG_PASS_CEILING_TRACE` diagnostics
+  ([pass-ceiling-lost], [root-cand]) -- strip or keep env-gated before committing.
+- Affects only owned-stack decks (stack_rules_observable: ring tempters, cast-trigger damage, cast_token_keywords;
+  triad_rules_observable: Triple Triad).
+- RUNNING (small lane, Profile binary): `nwf-tail/` = C vs C+NWF on s2002 gi45 and s3003 gi420 (bg bb7j3qwd2).
+  Also RUNNING: `recover-c/d8b0.*` (C d8 b0 on the 4 C-slower games, bg bu5i3mal8).
+- NEXT: if NWF cuts the tail, run the 200-job cohort (C+NWF vs C, Donate paused via run.sh trap), paired quality,
+  slower-game recovery; then Triple Triad check; then surface adoption to USER.
+
+## 00:15 UTC (12-24) — NWF tail result; C vs C+NWF cohort running
+- `nwf-tail/` (Profile binary, 2 threads): s2002 gi45 C 15.3M units / 1114 s -> N 6.65M / 427 s, SAME digest, T6;
+  s3003 gi420 C 35.6M / 2076 s -> N 12.0M / 677 s, T7 both (digest differs: earlier-pass candidate order).
+- Re-price check by code: prepplymemo key folds depth; TranspositionTable memoizes SimulateToEnd(state, depth).
+  Last pass keeps full depth, so unlimited budget finds the same lines (only tie-break order can move).
+- PRIVATE `594c8a68c`: NWF lever committed (default OFF), trace prints stripped. Pushed.
+- d8b0 so far: s2002 C gi65 T5 (recovers). gi15 (the T4 question) still running.
+- RUNNING: `prune-cost-n/` = prune-cost-c's 200 jobs x {C, N}, arms innermost, 400 jobs, Release @594c8a68c,
+  Donate SIGSTOPped by trap. C arm must reproduce prune-cost-c digests+units (binary identity check).
+- NEXT: wall/CPU excl bottoming C vs N (66.2 s Hinata denominator), paired turns, slower-game b200/d8b0; then check
+  Triple Triad (the only other owned-stack deck in the suite) under N.
+
+## 00:45 UTC (12-24) — USER sequencing ruling; profile caveat
+- USER: "If we are working on Cantrips still we shouldn't be launching the mulligan profile work. Once it is done we
+  should, though. Please also let me know when cantrips is done and running in the viewer because I will likely want
+  to make some references." -> no NEW mullgen (Coin Flip, Cantrips) until Cantrips is done; Donate K17's in-flight
+  resume is only paused during Cantrips timing runs. Nothing queued launches a mullgen (the Donate chain runs Donate's
+  value leaf only, after its mullgen validates).
+- CAVEAT: no `decks/Cantrips/Cantrips.profile.json` exists on PRIMARY or PRIVATE, so every Claude cost cohort
+  (prune-cost*, recover-c, nwf-tail) ran on the default profile (BatchRunner falls back silently). Arm-vs-arm
+  comparisons are valid (same apparatus); absolute cost vs Hinata may move once the final card-score profile exists
+  (handoff step 5).
+- To reach "done + in the viewer": prune defaults (USER), NWF measured, final profile, suite admission
+  (`suite_gate --require` fails today), Stage5/Claude-play/viewer checks, then PRIVATE -> PRIMARY, rebuild, restart viewer.
+
+## 02:40 UTC (12-24) — USER rulings; C+NWF cohort; hold-blue; census running
+- USER (Q1/Q2): "We don't need to respond in this deck unless we were playing 1v1 against an opponent. So this mean we
+  don't need to search any such cases." -> RESPONSE_PRUNE + PREP_CAST_PRUNE DEFAULT ON (PRIVATE, UNCOMMITTED; unit
+  tests updated to default-on; goldfish-only note: feature/control-mode must turn them off).
+- USER: bar is now **0.65x Hinata excl bottoming** (43.0 s at the 66.2 s denominator): "make sure we have heavily
+  pruned all of our cantrips first"; moving on is possible since the old 3x bar passes.
+- USER: "holding blue if you don't immediately need the red" -> `MTG_MANAMORPHOSE_HOLD_BLUE` DEFAULT ON (PRIVATE,
+  UNCOMMITTED; ManaPayment.cpp AddAnyCombinationRitualMana: hand reserve keeps only blue pips; heurarm slot after
+  NATIVE_WINDOW_PASS_FIDELITY). Only Manamorphose / only Cantrips uses this path. Needs a paired check.
+- USER: no NEW mullgen while Cantrips is open; Donate's in-flight run continues (pause only during timing runs; USER:
+  pause completely if it causes CPU/memory issues -- it does not: 2 GB, 12+ GB free).
+- `prune-cost-n/` DONE (C vs C+NWF, 200 paired, Release @594c8a68c): C arm 200/200 digest+units identical to
+  prune-cost-c. N vs C: better 1, worse 3 (s2002 gi205 T6->7, s3003 gi335 T5->6, gi35 T5->6), same 196, turn-sum +2.
+  Total wall 231.3 -> 162.2 s (3.49x -> 2.45x: OLD 3x BAR PASSES); excl bottoming 50.0 -> 47.7 s (0.75x -> 0.72x);
+  units 5.92M -> 3.78M. Top-20 games = 48% of excl cost, all kept-7 (no bottoming).
+- Windows CI 51470977841 (594c8a68c): 5496/5497, only the known old-oracle negative (test_cantrips.cpp:3967).
+- RUNNING / STAGED (small lane, own experiments):
+  - `recover-c/d8b0` (C d8 b0 on gi65 [T5 done] / s3003 gi15 [T4?] / gi85 / gi115), since 20:42.
+  - `census-n/` census of 6 heavy kept-7 N games (s2002 gi460/295/230, s3003 gi280/325/480), Profile binary,
+    MTG_TURN_CENSUS + PREP_CENSUS -> census-n/{census.tsv,batch.err}, DONE marker. Purpose: find unpruned branching.
+  - `recover-n/rec.json` STAGED (b200 C/N + d8b0 N on NWF's 3 slower games, HOLD_BLUE pinned false):
+    `bash scripts/box_lane.sh --slots 2 --cap-gb 8 -- bash build/scratch/claude-cantrips-20261223/recover-n/run.sh rec`.
+  - Build of mtg + mtg-cantrips-test with defaults + hold-blue: build-holdblue.log.
+- NEXT: run mtg-cantrips-test (lane, 1 slot) -> commit defaults+hold-blue on PRIVATE, push; launch recover-n; read the
+  census and prune what is unreasonable; next cohort = all-ON vs HOLD_BLUE=0 (pause Donate via the run.sh trap).
+
+## 03:00 UTC (12-24) — census read; two new folds; test fix
+- census-n (6 heavy N games, Profile binary) + a single-threaded re-run of s3003 gi280 (census-agent/, digest
+  8a0d9fd1a0024cee = the 2-thread run). Findings (agent report, verified against code by line):
+  - 51 decisions ran to the 25x overrun ceiling (~450K units at d5 b20) = 66-69% of wall; in 8/10 of gi280's,
+    lad_commit_units=0 (pass rolled back). 91-93% of units are spent after the budget is exhausted. Only the 25x
+    ceiling (kOverrunBudgetMult) stops a pass: the native-window endpoint solve (PrepPlyMerge -> SolveWithLookahead
+    enforce_budget=false, ~128440) scores every candidate regardless.
+  - u_dead_cross (78-84% of a heavy decision's units) = one unit per child step of the main-preparation window walk
+    (TurnSolver ~130178), not DeadCrossMeter. stack_rules_observable is set from game start (Opt is an instant with
+    scry, GoldFishRunner ~1700), so EVERY cast opens a native window; with the response prunes ON nearly all are lone.
+  - Preordain drives 25.5M of 61M odometer: the CastScrySearchOn post-pass (~65307) twins Preordain x5 / Opt x2 even
+    when ScrySingleCandidate leaves one disposition (each twin clamps to the base) -> 46% of gi280's final plans.
+  - Gitaxian Probe {U}/life twins (~63398); MTG_PHY_DOMPRUNE keeps the {U} cast whenever payable.
+  - Ring-bearer menu offers identical Drake tokens (RingResolve 5.8% of child steps); smaller.
+- NEW (PRIVATE, UNCOMMITTED, building -> build-folds.log):
+  - `MTG_SCRY_TWIN_SINGLE_FOLD` (heurarm SCRY_TWIN_SINGLE_FOLD, DEFAULT ON, SOUND identity fold): no cast-scry twins when
+    the provider's ScrySingleCandidate holds.
+  - `MTG_CANTRIPS_PROBE_LIFE` (heurarm CANTRIPS_PROBE_LIFE, DEFAULT ON): CantripsProvider::LifeOnlyPhyrexianCast -> Probe
+    paid with life only (USER no-mana-branching rule; keeps the Island for the drawn card). A play change -> A/B arm.
+  - Unit tests: 15 host-capability tests (upkeep lethal, in-response Opt/Bolt, singleton draft...) failed once the
+    response prunes went default ON; they now pin both prunes off via `NoResponsePrune` (test_cantrips.cpp). With the
+    prunes off by env the suite was 95/98: the two default-on prune tests (expected under env=0) + the known OLD oracle.
+- recover-n re-pinned (HOLD_BLUE, SCRY_TWIN_SINGLE_FOLD, PROBE_LIFE all false); relaunch after the build.
+- NOT YET DONE, largest lever (~50% of wall, gi280 256 of 481 s): stop starting/continuing passes that will be rolled
+  back (start gate kDefaultGrowth=6 ~147430, or the overrun multiplier at these hosts). A budget re-price (inert at
+  b0) but it loses anytime rescues -> needs an A/B. Also: lone-window overhead (order keys only once a 2nd endpoint
+  exists; hand the walk's endpoint board/key to PrepPlyMerge), first-window endpoint dedupe, Ring identical tokens.
+- NEXT: build -> unit tests -> commit + push PRIVATE; identity check of SCRY_TWIN fold (paired digests); cohort
+  all-ON vs {HOLD_BLUE=0, PROBE_LIFE=0, SCRY_TWIN=0} (pause Donate via the run.sh trap).
+
+## 03:45 UTC (12-24) — POWER FAILURE recovery
+- PRIVATE committed + pushed `bc398a741` (prunes ON, hold-blue, SCRY_TWIN_SINGLE_FOLD, CANTRIPS_PROBE_LIFE, test fix;
+  mtg-cantrips-test 97/98, only the known OLD oracle). Windows CI 51498726975 running.
+- Power failure ~03:33: every process died. Donate K17 gen had COMPLETED 02:32 (K=17, 142851 entries, artifact OK,
+  profile JSON re-verified loadable); its first keep/bottoming A/B was paused by the cohort and died.
+- Relaunched (one driver, `build/scratch/claude-cantrips-20261223/after-powerfail.sh`, log `after-powerfail.log`):
+  1. fold cohort `--resume` (236/800 had finished; part1 results in batch.stdout.part1, new in part2), under heavy.lock;
+  2. `mullgen.sh validate decks/Donate` in the Donate worktree (log build/scratch/claude-donate-k17/validate.log),
+     then writes claude-donate-k17/DONE;
+  3. Donate VL chain `claude-donate-vl/chain.sh` (fixed: keep-table check accepts .profile.json OR .gz; validate
+     does not gzip) -> ENUM_CHARGE sweep -> valueleaf.
+- recover-n relaunched resumable (lane, 2 slots). recover-c d8b0 NOT relaunched: arm C is settled by the USER ruling
+  and its manifest no longer pins the new default-on slots (the Release binary was rebuilt); gi65 had recovered (T5).
+- Viewer restarted from PRIMARY (no uncommitted references).
+- Partial cohort (58/arm): A vs S(scry twins back) A better 3, worse 0; S units -> A units about -6%..-21%;
+  A vs P(Probe {U}) mixed (3 better / 2 worse); H(hold-blue off) identical play. Full result pending.
+
+## 05:20 UTC (12-24) — fold cohort result, cost above bar, hold-blue root cause
+- Fold cohort (199/200 per arm; S gi455 killed in the tail, own experiment), d5 b20, excl bottoming vs Hinata 66.2 s:
+  A all ON 51.9 s (0.784x), S scry twins back 52.6 s, P Probe {U} twins 55.7 s, H hold-blue off 52.3 s. ABOVE the
+  0.65x bar. The partial 0.41x read was the cheap first 58 games. Part 2 ran beside the lane (profile build, recover-n),
+  so wall is slightly inflated; the cleaner prune-cost-n run had N 47.4 s on the same games. Units fell 34% (N 3.29M ->
+  A 2.18M) but excl-bottom wall did not: the saving is mostly in bottoming. Per unit: batch ~48 us vs a lone thread
+  ~21 us (perf run s3003 gi280).
+- Play: A vs S better 9 / worse 5 (turn-sum -5); A vs P better 12 / worse 7 (-6); A vs H better 3 / worse 5 (+2).
+- Hold-blue root cause (traced replays, hb-root/): 3 of 5 worse games (s2002 gi475, s3003 gi465, s2002 gi470) diverge
+  at a Manamorphose decision -- HOLD_BLUE counts red as needed only for the current line's bill, and spells cast after
+  Manamorphose's draw are never on it; gi400/gi490 diverge before Manamorphose is drawn (search drift).
+- Amendment built, `MTG_MANAMORPHOSE_HOLD_CASTABLE` (heurarm MANAMORPHOSE_HOLD_CASTABLE, DEFAULT OFF; uncommitted in
+  PRIVATE): also reserve non-blue pips of hand spells this turn's mana can reach. Inert off (8/8 digests equal). On
+  the 8 movers: fixes gi475, gi470; not gi465 (a 3-Manamorphose chain needs red for undrawn cards); keeps gi230/gi340,
+  loses gi350. Full 200-game C arm running on the lane: build/scratch/claude-cantrips-20261223/hc-cohort/.
+- CI 51498726975 (bc398a741): red ONLY on the known OLD forecast oracle (5496/5497); earlier runs failed more.
+- Rolled-back-pass lever: USER expects quality loss (Flicker attempt mixed) -> deferred,
+  docs/design/rolled-back-pass-waste-deferred.md.
+- perf profile of s3003 gi280 (perf1/): flat; CollectActions 7.7%, GameState copy 5.7%, BuildSimKeyBase 5.4%,
+  exception unwinding ~1.4%. Children view pending.
+- Donate: validate started 04:40 under heavy.lock (after-powerfail.sh), then the VL chain.
+
+## 05:45 UTC (12-24) — USER: Cantrips only; Triple later by another agent
+- USER: "Let's continue on cantrips for now. I'll have to have an agent tackle triple again after you are finished."
+  So NO Triple card-score profile from this session. Triple status as reported: shared branch has the list + cards
+  (711237fcd) but NO `Triple Triad.profile.json` on any branch (viewer shows "(no profile)", disabled); not in the
+  suite (12-19 gate 51.8 s std / 217.7 s 2HG vs ~18.7 s old 3x limit); bottoming loop is a USER call.
+- Running: hc-cohort (C arm = HOLD_CASTABLE, 200 games, lane 2 slots, bg brsm2cdnj; compare vs fold-cohort A/H
+  game-by-game, digests of A match this binary); perf1 children view (perf1/children.txt); recover-n (lane);
+  Donate validate -> VL chain (after-powerfail.sh, heavy.lock).
+- NEXT on Cantrips: read hc-cohort vs A/H and report the hold-blue amendment to the USER; read perf children view
+  for per-node waste (exceptions in hot path, CollectActions, GameState copies, BuildSimKeyBase); then the sound
+  prunes: lone-window overhead, first-window endpoint dedupe, Ring identical tokens. Cost bar 0.65x is NOT met
+  (0.784x); the rolled-back-pass lever is deferred (USER skeptical).
+
+## 06:40 UTC (12-24) — Donate keep table VALIDATED; per-node profile; box re-plan
+- Donate K17 `mullgen.sh validate` PASSED 06:18 (keep -0.166t, confounded bottoming -0.065t). Live (uncompressed) in the
+  Donate worktree; gz copies committed `482025c63`, pushed as `wip/donate-k17-validated-20261224` (the worktree's own
+  branch name had diverged on origin by rebase; no force push).
+- Donate chain: the queued Triple ENUM_CHARGE sweep started 06:18; its off-b20 arm hit the 17 GB RSS cap (rc 137, 122 s),
+  journald logged memory pressure. Sweep left running (USER-requested 12-21); waiter on `claude-enumcharge/DONE`.
+  `chain.sh` STOPPED by Claude before the value leaf, so heavy.lock stays free for Cantrips; relaunch the VL step later
+  (`claude-donate-vl/chain.sh`, from the valueleaf line).
+- hc-cohort moved off the 2-slot lane (70/200 done, all play-identical to A and H so far) to the full box:
+  `hc-cohort/run-full.sh` under heavy.lock (resumes from wins/), queued behind the sweep.
+- perf children (s3003 gi280, profile build): MainPreparationPlans 22.9% incl; CollectActions 13.5%; BuildBreakpointKey
+  8.7% (root key in MainPreparationPlans ~2.6-5%, PrepPriorityKey 1.5%); GameState copies ~7.6%; exception unwinding
+  ~5.7% (libgcc_s 4.2% + personality): NativeMainCompleted thrown after every native continuation, rethrown at each
+  nested continuation level (catch(...) at TurnSolver.cpp ~91725) -- a flag-return refactor of ApplyPlanDirectBody
+  (24 apply_one sites) would remove it; deferred as invasive. AddAnyCombinationRitualMana 4.2% (2.3% = GameState
+  copies); AIEngine ctor+dtor ~2% (half from MainPreparationPlans' per-child response_ai).
+- PRIVATE (uncommitted, building): (1) AddAnyCombinationRitualMana reads `state` for the first colour level instead of
+  copying it; (2) MainPreparationPlans returns before its setup when something is listed and the budget is already
+  spent (the DFS would cut before its first node). Both byte-identical by construction. Check = `pn-verify/` (V new vs
+  O old binary, the 200 A-arm games, back to back under heavy.lock): digests+units must match; wall excl bottoming.
+
+## 07:00 UTC (12-24) — three per-node/fold commits on PRIVATE; checks queued
+- PRIVATE `08c6482cb` (pushed): Manamorphose first colour level reads `state` (no copy); MainPreparationPlans returns
+  before setup when something is listed and the budget is spent. Byte-identical by construction.
+- PRIVATE `64c49936f` (pushed): `MTG_RING_BEARER_TWIN_FOLD` (DEFAULT ON, sound identity fold): Ring-bearer menu offers
+  one candidate per class of identical copies (same Card apart from m_number + LegendCopiesInterchangeable).
+- mtg-cantrips-test on 64c49936f: 97/98, only the known OLD-oracle negative (4112/3997).
+- Queued on heavy.lock, in order (each its own waiter): (a) Triple ENUM_CHARGE sweep arms on-b50, on-b80 (on-b20 rc 0,
+  1323 s, 13.1 GB; off-b20 died at the RSS cap) -> `claude-enumcharge/DONE`; (b) `hc-cohort/run-full.sh` (C arm, resumes
+  70/200) -> `hc-cohort/DONE`; (c) `pn-verify/run.sh` (V = 08c6482cb binary `mtg.new`, O = fold-cohort binary `mtg.old`,
+  200 A-arm games each, back to back) -> `pn-verify/{trace,DONE}`; (d) `ring-check/run.sh` (R = 64c49936f binary) after
+  pn-verify DONE -> `ring-check/DONE`.
+- NEXT: hc-cohort `python3 hc-cohort/cmp.py` (C vs A/H) -> report HOLD_CASTABLE to USER; pn-verify: V vs O digests+units
+  must be identical, wall excl bottoming (clean bar read vs 43.0 s); ring-check R vs V (play changes = equivalent-twin
+  reorderings expected; per-game diff, units). Then: relaunch Donate VL (`claude-donate-vl/chain.sh` valueleaf step).
+  recover-n (NWF d8b0, lane) still running.
+
+## 09:25 UTC (12-24) — USER: Cantrips first; checks done; same-run bar read running
+- USER 12-24: "We should be finishing [Cantrips] first ... not starting on Triple Triad." The Triple ENUM_CHARGE on-b50
+  arm (pid 49921, started by the Donate chain) was SIGSTOPped (not killed) while Cantrips checks ran; it resumes
+  automatically at the end of `bar-read/run.sh` (SIGCONT 49921 + lane job 8230).
+- hc-cohort DONE: HOLD_CASTABLE vs HOLD_BLUE better 2 / worse 4 (turn-sum +2); vs A 2/2 (+0). Own lever -> REVERTED
+  on PRIVATE `0bc3673ec` (pushed; not yet built). HOLD_BLUE stays.
+- pn-verify DONE: `08c6482cb` vs fold-cohort binary 200/200 digests+units IDENTICAL. Wall excl bottoming 26.5 s (V)
+  / 26.2 s (O) on today's box: the fold cohort's 51.9 s for the SAME binary+games was contention (Donate gen).
+  So the 66.2 s Hinata denominator (b454 x 1.081, conditions unknown) cannot be paired with it.
+- ring-check DONE: R vs V 1/200 digest differs (s2002 gi375, same turn), units -0.2%.
+- census-v2 (6 heavy games, 64c49936f): units 33.0M -> 16.7M vs census-n; turns 34 -> 33. 22/158 decisions still at
+  the 25x ceiling = 60% units / 56% wall. Remaining branching = main-phase cast-subset odometer (2^k optional casts,
+  83M positions -> 2.2M scored plans), spread over all cards; plans are scored as whole commitments, so a
+  first-draw-prefix fold would be LOSSY (A/B, USER call), not an identity fold.
+- RUNNING: `bar-read/` = Hinata d5 b30 300 games (s2002/s3003 gi0-149) + the 200 Cantrips games, interleaved, ONE
+  batch, ring-check binary, Triple + lane paused (bg bnfer5sq2). THIS is the bar verdict.
+- NOTE: every Cantrips measurement so far ran with NO Cantrips.profile.json (manifest names it; file absent ->
+  default profile). The card-score profile will move play; re-read cost after it.
+- NEXT: bar verdict -> build PRIVATE (revert) -> `analyze_deck.py decks/Cantrips/Cantrips.cod --no-rebuild` under
+  heavy.lock (card-score profile) -> suite admission (suite_gate --cost) -> Stage 5 -> integrate -> viewer -> tell USER.
+
+## 10:30 UTC (12-24) — SAME-RUN BAR: 0.696x (with NWF); NWF not adoptable; profile gen running
+- `bar-read/` (ONE batch, Hinata d5 b30 300 games s2002/s3003 gi0-149 + the 200 Cantrips games, interleaved, Triple +
+  lane paused): Hinata 37.4 s/game, Cantrips 26.0 s excl bottoming -> **0.696x** (CPU 0.698x). Old 3x-incl bar: 2.61x
+  PASS. The 66.2 s Hinata denominator is stale (Hinata top games: s3003 gi102 3621 s, gi63 1032 s, gi110 770 s).
+- These Cantrips jobs had NWF=true. NWF (MTG_NATIVE_WINDOW_PASS_FIDELITY, own lever, default OFF) measured C->N turn-sum
+  +2 (better 1 / worse 3) -> fails the net<=0 adoption bar regardless of recovery; recover-n killed (own experiment).
+  Without NWF the excl-bottoming cost is ~5% higher -> **~0.73x**. Shortfall to 0.65x ~11%.
+- USER 12-24: "Let's wait on Triple Triad if there is significant work there. I would like to start a new deck
+  tonight, since there is a reset coming up tomorrow." -> Triple on-b50 (pid 49921) STAYS SIGSTOPped (bar-read's CONT
+  patched out); its flock 43639 still holds heavy.lock. QUESTION to USER: which new deck (none queued: only Triple and
+  Enchanted Evening [parked, goldfish-disabled] lack profiles on the shared branch).
+- RUNNING: `profile/` = `analyze_deck.py decks/Cantrips/Cantrips.cod --no-rebuild --offline --analyzer-seed 20261224`
+  in PRIVATE (Release = 64c49936f, play-identical to HEAD 0bc3673ec), bg bikp2xach, DONE marker profile/DONE.
+- RUNNING: per-node agent (Opus) in PRIVATE: charge-preserving, byte-identical lone-window / repeated-work cuts; builds
+  Profile only until profile/DONE; scratch build/scratch/claude-cantrips-pernode/; handoff logs/cantrips-pernode/.
+
+## 11:10 UTC (12-24) — Planeswalkers started (USER overnight deck); session state before compaction
+- USER: "I added the Planeswalkers deck to be the overnight deck. We can start analyzing it while we work on Cantrips."
+  Worktree `.claude/worktrees/planeswalkers-20261224-claude`, branch `wip/planeswalkers-20261224-claude` (off
+  origin/phase-1-2-deck-analyzer fe9575704; decklist COPIED from PRIMARY's untracked decks/Planeswalkers/ -- leave
+  PRIMARY's copy). 20 cards missing (mostly walkers + Oaths, Interplanar Beacon, 4 Vivid lands). Opus analysis agent
+  running: Stages 1-4 (no mullgen/VL); scratch build/scratch/claude-planeswalkers/; handoff logs/planeswalkers/handoff.md.
+- Cantrips per-node Opus agent running in PRIVATE (Profile builds only until profile/DONE; byte-identical +
+  charge-preserving; scratch build/scratch/claude-cantrips-pernode/; handoff logs/cantrips-pernode/handoff.md).
+- BOX LOCK for this session: `build/claude-box.lock` (owner note `.owner`); currently held by the Cantrips profile
+  waiter (bg b4l2kvagx) until profile/DONE. heavy.lock is held by the SIGSTOPped Triple flock 43639 -- do not resume.
+- Cron 95cc37fa (2-hourly :23, session-only) replaces 3cffeb78.
+- QUESTION to USER (open): shrink the Cantrips quality gate (TRAIN 11250 + HELDOUT 22400 games, ~28 h) to a normal
+  scoped held-out A/B? Default: everything else first, quality runs last.
+- Completion estimate given to USER: viewer tonight (~4-6 h: profile -> merge PRIVATE into PRIMARY [162/60 divergent,
+  conflicts likely] -> rebuild/units/smoke -> viewer -> TELL USER); bar 0.73x vs 0.65x pending per-node agent; full
+  landing 1-2 days.
+- Also owed: delete own NWF lever (fails net<=0) once the per-node agent is out of TurnSolver.cpp; Donate VL relaunch
+  (claude-donate-vl/chain.sh valueleaf step) when the box frees up.
+
+## 11:35 UTC (12-24) — USER ruling: quality gate cut down, applied to the full prune set
+- USER: "Yeah, let's cut it down and apply it to the larger set of prunes." The 33,650-game TRAIN/HELDOUT recipe
+  (four flags only; refuses newer levers) is RETIRED. Replacement, run AFTER Cantrips is in the viewer:
+  ONE held-out paired A/B on Cantrips, ~1,000 pairs, std + 2HG at the play shape (d5 b30), real profile, NWF off.
+  Arm ON = shipped defaults. Arm OFF = MTG_CANTRIPS_BUCKETS=0 CANTRIP_PRUNE=0 REORDER_PRUNE=0 SCRY_PRUNE=0
+  PROBE_LIFE=0 (Brainstorm put-back, Sleight cap, Ponder/Portent reorder, Opt/Preordain scry, Probe life,
+  Portent opp target). RESPONSE_PRUNE / PREP_CAST_PRUNE stay ON in both arms (USER-ruled sound in goldfish).
+  Bar: every slower game recovers at d8 b0; aggregate net <= 0. If it fails, bisect by flag and root-cause.
+- CORRECTION to the 11:35 entry: Portent's opponent target is NOT in the OFF arm (no flag; only MTG_UNPRUNED/viewer
+  re-offers it) -- it is the same in both arms.
+- 11:45 USER: "we might want more than 1000 games ... it needs to significantly test the feature." Sizing now:
+  ONE pooled batch of 4,000 pairs (2,000 std + 2,000 2HG, arms innermost, prefix-balanced), read at ~1,000 pairs for
+  variance; target 95% CI on mean per-pair win-turn delta within +/-0.02 turn, extend toward 11,200 pairs if not
+  met; per-prune fire counts reported; every slower game -> d8 b0 recovery.
+- 11:55 USER: "I don't think we need as many 2HG games as duels. Feel free to rebalance that more toward the duels."
+  -> split 3:1: 3,000 std + 1,000 2HG pairs (extension keeps 3:1); precision target read on std, 2HG reported
+  alongside and must be net <= 0 too.
+
+## 13:10 UTC (12-24) — profile DONE, per-node cuts in, NWF deleted, integration started; USER overnight directive
+- Card-score profile committed on PRIVATE 58c1ee655 (analyze_deck still running its report-only cost/discard
+  diagnostics). Per-node agent DONE: abf111483 + d61eff609 (PRIVATE), byte-identical on 32 games, CPU 0.851x in a
+  concurrent pair -> bar estimate ~0.62x (to confirm in a same-batch Hinata read with the real profile). NWF lever
+  deleted 5ae9205a8.
+- Integration: worktree .claude/worktrees/cantrips-integrate-20261224, branch wip/cantrips-integrate-20261224 off
+  PRIMARY HEAD, cherry-picking PRIVATE 74a3d224a1..wip/cantrips-convergence-20261222-codex. test_mana_oracle.cpp:
+  both replacement tests kept; docs conflicts union-resolved; empty (already-exported) commits skipped.
+- USER 13:05: "Please continue autonomously overnight. If you run out of Cantrips work then feel free to work on
+  Planeswalkers and if you finish there on Triple Triad. There is a lot still to do."
+
+## 14:10 UTC (12-24) — Cantrips IN THE VIEWER (PRIMARY 8e0bb5325); USER told
+- Integration branch wip/cantrips-integrate-20261224 (56 commits over PRIMARY; code = PRIVATE + PRIMARY's no-trade
+  bound default + test fixture; docs three-way merged) fast-forwarded into PRIMARY wip/notrade-cantrips-20261222,
+  pushed. Integration build rc0; mtg-cantrips-test 97/98 (known OLD forecast oracle only). PRIMARY Release rebuilt
+  (lane, jobs 2); viewer restarted from PRIMARY (bg b8uoizcmv, pid 143428, refs scan OK first); /api/decks lists
+  Cantrips with profile; 2-game CLI sanity d5 b20 avg 5.0.
+- RUNNING: full smoke on PRIMARY (MTG_PGO=0) -> build/scratch/claude-cantrips-20261223/integ/smoke.{log,DONE}; run
+  beside analyze_deck's single-thread discard evidence (400 d3 games), then its 4000-game discard A/B.
+- NEXT: smoke audit -> prune A/B + same-batch Hinata bar (prune-ab/manifest.json, 8300 jobs; run with the
+  integration binary once analyze_deck is DONE and the box lock frees).
+
+## 14:50 UTC (12-24) — smoke on PRIMARY 8e0bb5325: 47/314 FAIL = the whole no-trade+Cantrips program vs shared GT
+- PRIMARY's branch was never smoked since it left the shared branch (da5dd90a0, 12-22): 36 src commits incl. generic
+  mana fixes (6e80b767d zero-net refinement, 8853bc722 life/energy refinement), plus the PRIVATE commits. Same 47
+  digests with MTG_PAY_REFINE_NOTRADE_BOUND=0 (bound not the cause). burn d0 gi569: identical draws, T5 both (skips a
+  land before Shard Volley). Averages mostly FASTER (donate d5 5.40->5.25, hinata d5 5.41->5.36, niv d5 4.66->4.58,
+  niv2hg 4.52->4.36, worldfire 4.30->4.275); 8 searched slower; classify: 5 churn, 3 PERSIST at 16x
+  (hinata d5 gi11 7->8, worldfire d5 gi17 4->5, worldfire2hg d5 gi17 4->5) -> explain + d8 b0 recovery owed before
+  any GT accept (landing). Logs: build/scratch/claude-cantrips-20261223/integ/{smoke,smoke-nobound,classify-smoke}.log
+- analyze_deck stopped by me after the profile + cost diag (COST_NEUTRAL); discard analysis to run standalone
+  (--discard-analysis) on the final source.
+- RUNNING 14:42: prune A/B + Hinata bar, prune-ab/run.sh (flock build/claude-box.lock), batch.{stdout,stderr}, DONE.
+
+## 17:00 UTC (12-24) — smoke PERSIST games all RECOVER at d8 b0; prune A/B early read
+- d8 b0 (integ/d8b0/out, integration binary): hinata smoke gi11 T7 (baseline 7; 3.97 h, 148M units),
+  worldfire gi17 T4, worldfire2hg gi17 T4 (baseline 4). The 3 searched-slower PERSIST smoke games recover.
+- Prune A/B at 1243/8300 lines (16:53): std 346 pairs ON-OFF -0.168 (CI -0.236..-0.099; better 73/worse 30);
+  2HG 120 pairs -0.258 (CI -0.384..-0.133; 33/10). ON ~2.6x cheaper excl bottoming, ~4x fewer units.
+  BAR (same batch) 1.43x Hinata excl bottoming (Hinata n=299 27.8 s, heavy tail max 1673 s; Cantrips max 2655 s)
+  -- read again on the full batch. Projected end ~09:00 UTC 12-25. Every ON-worse pair owes d8 b0 recovery.
+
+## 20:55 UTC (12-24) — prune A/B at 2804/8300; recovery plan
+- std 936 pairs -0.181 (CI -0.223..-0.139; 204 better / 67 worse); 2HG 310 pairs -0.242 (84/24). BAR 0.659x
+  (Hinata's single multi-hour game set its mean 27.8 -> 58.2 s; tail-sensitive, re-read at the end).
+- d8 b0 Cantrips games cost 2 h+ each (probe prune-rec/probe.*, gi8/gi52 still running), so ~300 worse pairs cannot
+  all go to d8 b0. Plan, same as smoke: after the A/B, `prune-rec/make_classify.py` -> ON arm at b80/b320 (one
+  pooled batch); then `make_classify.py --d8 <classify.out>` -> d8 b0 on 16x persists only.
+
+## 01:45 UTC (12-25) — Planeswalkers: all 21 cards implemented (orchestrator done at 320K); Curses started
+- Planeswalkers head a4ee36ad7 (wip/planeswalkers-20261224-claude), ledger docs/design/analysis-Planeswalkers.md in
+  that worktree (6 USER questions + provisional deferrals there). Detached chains (setsid, not harness-tracked;
+  watched by this session's waiters): unittest_chain.sh pid 326110 -> build/scratch/claude-planeswalkers/
+  d-full-tests.{done,log} (expect 5472 cases, only the 2 known fails); stage4_chain.sh pid 326109 queued on
+  build/claude-box.lock (runs after the prune A/B, BEFORE the prune classify batch) -> stage4.{done,json,err}; then
+  commit decks/Planeswalkers/Planeswalkers.profile.json + provider_audit.py --check.
+- Curses analysis (USER 12-24 23:2x): Opus agent in .claude/worktrees/curses-20261224-claude, branch
+  wip/curses-20261224-claude, ledger docs/design/analysis-Curses.md.
+- 02:50 UTC: killed my d8 b0 probe (prune-rec/probe.*) after 8.3 h with NEITHER game (ON gi8, gi52) finished, to free
+  lane slots for the Curses perf agent. Confirms d8 b0 Cantrips recovery costs 8 h+ per game: recovery must go via
+  the b80/b320 classify first, and d8 b0 only on a handful of 16x persists (or a USER call on the bar's scope).
+  Prune A/B rate ~300 lines/h -> projected end ~14:00-15:00 UTC 12-25.
+
+## 07:30 UTC (12-25) — side work launched on spare inference budget (USER)
+- Planeswalkers 5f folds F1-F5 (d36b2bda2, cd6283447, 3270c16ca): sound, default on, game-neutral (10 games digest-identical).
+- Per-state free-turn kill-only gate: branch wip/pw-freeturn-perstate-20261225-claude (dfe88b159, cf3e1a5be), design
+  docs/design/freeturn-perstate-gate.md; NOT built/run. Affects ~13 lock-trait decks; CPU steps listed in the doc
+  (rebuild after stage4.done, units, VERIFY kill_only_LATER==0, per-deck held-out A/B, d8 b0 recovery). Planeswalkers
+  worktree switched back to wip/planeswalkers-20261224-claude (Stage 4 profile commits there).
+- Wild Pair (USER 12-25 06:14): inference-only Opus agent, worktree .claude/worktrees/wildpair-20261225-claude.
+
+## 08:30 UTC (12-25) — pre-compaction snapshot
+- Prune A/B 6788/8300 (std 2427 pairs -0.221, 2HG 809 -0.292; BAR 0.641x); ETA ~12-13 UTC. When DONE: final read +
+  BAR; `python3 prune-rec/make_classify.py` (ON-worse pairs at b80/b320, one pooled batch on claude-box.lock -- the
+  Planeswalkers stage4_chain.sh grabs the lock first); then `--d8 <classify.out>` on 16x persists only.
+- Curses: Stages 1-3 done (401972705); Stage 4 running in lane (stage4.done -> commit decks/Curses/Curses.profile.json
+  in the Curses worktree); CI run 51752443940 watched. 4 USER Qs + deferrals in docs/design/analysis-Curses.md.
+- Planeswalkers: stage4_chain.sh pid 326109 queued on claude-box.lock -> stage4.done -> commit profile on
+  wip/planeswalkers-20261224-claude + provider_audit.py --check. 6 USER Qs in the ledger. Free-turn per-state branch
+  wip/pw-freeturn-perstate-20261225-claude (CI 51747967937 watched) awaits its CPU phase.
+- Wild Pair: inference-only Opus agent running (B3 committed f8e91ab6d); CPU phase after the others finish.
+- Owed at landing: smoke PERSIST games recovered (d8 b0); Cantrips discard analysis, suite admission, Stage 5,
+  claude-play sweep; then Cantrips mulligan profile.
+
+## 2026-12-25 ~12:40 UTC -- pre-compaction snapshot 2
+
+- Prune A/B: 8293/8300 at 12:24 (tail of 7 slow games); latest read std -0.214 [-0.241,-0.187], 2HG -0.280
+  [-0.330,-0.231]; BAR 0.657x (creeping up as slow games land). Next on DONE: final read + BAR,
+  `prune-rec/make_classify.py` -> one pooled classify batch (b80/b320), `--d8` on 16x persists only.
+- CI fixes: `7293d83a6` (Cantrips routing-table entry + oracle test NoResponsePrune); cherry-picked to Curses as
+  `9a940d183`. Remaining red: known OLD forecast oracle pre=true variant 2 (singleton-shortcut convergence; do not relax)
+  -- a LANDING BLOCKER for Cantrips. CI watcher on runs 51783853896 / 51783925446.
+- Curses: Stage 4 profile committed `7f966d294` (discard STATUS_QUO_OK); provider_audit FAILs are only the pre-existing
+  Landfall/Selesnya Genesis Wave red flags. Next: cost bar, suite rows, smoke, Stage 5; 4 USER Qs in its ledger.
+- Planeswalkers: Stage 4 analyze running DIRECTLY (box-lock chain killed to fill the idle A/B tail), cap 12 GB,
+  -> build/scratch/claude-planeswalkers/stage4.{done,json,err}; then commit decks/Planeswalkers/Planeswalkers.profile.json
+  + provider_audit --check.
+- Wild Pair: inference phase + USER rulings done through `e6ae43ecd` (cast order, Dreadnought/Rider prunes, Iona
+  deck-based colour + lock, upkeep tutor = existing route, storage fewest-banked, narrowed M2, Prophets fix). "Find
+  nothing" IS searched (kept). Discard-bucket agent running (USER ruling + 3 addenda: 1 Wild Pair hand+bf / tutor
+  stand-in; >=2 of Dreadnought/Horror/Rhonas; 6+ mana; multi-mana sources when tight; colours from KEPT spells, green
+  always, black only with Hunted Horror). CPU phase when box frees (list in its ledger).
+
+## 2026-12-25 13:40 UTC -- prune A/B ON arms complete; bar is tail-noise; oracle fix agent
+- Prune A/B: all ON arms done (7 OFF jobs in tail). std 2998 pairs -0.2185 [-0.244,-0.193] (699/204); 2HG 998
+  -0.2796 [-0.327,-0.232] (281/79); excl-bottom ON 38.0 s vs OFF 107.8 s. BAR 0.654x but bootstrap 90% CI
+  0.29-2.03x: one 9139 s Hinata game is half Hinata's mean (medians Cantrips 13.9 s vs Hinata 5.6 s). USER asked
+  how the bar should be estimated; default = treat as met (heavily pruned, within noise).
+- Classify queued: prune-rec/run_classify.sh (bg) waits prune-ab/DONE + planeswalkers stage4.done, regenerates
+  classify.json (283 worse pairs, 566 jobs b80/b320), runs on claude-box.lock -> prune-rec/classify.{out,err,trace},
+  then writes prune-rec/d8.json (16x persists) and CLASSIFY_DONE.
+- Planeswalkers Stage 4 first try OOM at cap 12 (exit 137, card-score phase, ~350 MB/game x 32): rerun cap 15
+  (bg) -> build/scratch/claude-planeswalkers/stage4.{json,err,done}; old log stage4-cap12-oom.err.
+- CI 51783853896 (Cantrips) / 51783925446 (Curses): only the known oracle pre=true v2 failure.
+- Oracle fix: Opus agent in .claude/worktrees/cantrips-integrate-20261224 (mtg-cantrips-test in lane). Finding so
+  far: mode-0 (original) search at main 1 commits an idle plan with committed_win=5 while the on-stack trigger is
+  lethal (opp 2); the kill comes from the exit drain, so Applied=0.
+- Wild Pair discard buckets done (d3fa73d80, 1ee7eaf99; syntax only). Readings surfaced to USER.
