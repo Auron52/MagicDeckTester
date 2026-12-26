@@ -3,6 +3,66 @@
  "_multiple": 0.65,
  "_note": "Per-deck suite cost, written by scripts/suite_gate.py (cost rule: CLAUDE.md 'THE COST RULE'). cost_per_game_units / cost_per_game_ms = REAL work per game (minus bottom_work= / bottom_msec=, the mulligan-bottom trials) on the deck's standard PLAY rows at its SHIPPED play setting (play.depth / play.budget_ms: the enabled value_play block, else d5 b20); GATED_CURRENCY in suite_gate.py picks which is gated. d3b10_* = the same-shape secondary figure. shapes = per-shape pooled sums; total_core_ms = the whole tier for that deck, bottoming included. Rule: the gated figure <= _multiple x hinata's, both measured in the same run (USER 2026-12-24 / 12-26). An entry whose cost_metric is not _metric is STALE and ignored.",
  "decks": {
+  "cantrips": {
+   "cost_metric": "play_setting_real_v4",
+   "cost_per_game_ms": 32757.7583,
+   "cost_per_game_units": 721012.1333,
+   "d3b10_ms_per_game": 18018.4,
+   "d3b10_shape": "cantrips_regression_d3_b10",
+   "d3b10_units_per_game": 422309.5333,
+   "jobs": 7,
+   "key": "cantrips",
+   "play": {
+    "budget_ms": 20,
+    "depth": 5,
+    "value_play": false
+   },
+   "play_shape": "cantrips_regression_play_d5_b20",
+   "shapes": {
+    "cantrips2hg_regression_play_d5_b20": {
+     "bottom_ms": 4802224,
+     "bottom_ms_per_game": 160074.1333,
+     "bottom_units": 114600088,
+     "bottom_units_per_game": 3820002.9333,
+     "games": 30,
+     "ms": 5613036,
+     "ms_per_game": 187101.2,
+     "real_ms_per_game": 27027.0667,
+     "real_units_per_game": 600093.4,
+     "units": 132602890,
+     "units_per_game": 4420096.3333
+    },
+    "cantrips_regression_d3_b10": {
+     "bottom_ms": 1187498,
+     "bottom_ms_per_game": 79166.5333,
+     "bottom_units": 27141557,
+     "bottom_units_per_game": 1809437.1333,
+     "games": 15,
+     "ms": 1457774,
+     "ms_per_game": 97184.9333,
+     "real_ms_per_game": 18018.4,
+     "real_units_per_game": 422309.5333,
+     "units": 33476200,
+     "units_per_game": 2231746.6667
+    },
+    "cantrips_regression_play_d5_b20": {
+     "bottom_ms": 17785164,
+     "bottom_ms_per_game": 148209.7,
+     "bottom_units": 409618946,
+     "bottom_units_per_game": 3413491.2167,
+     "games": 120,
+     "ms": 21716095,
+     "ms_per_game": 180967.4583,
+     "real_ms_per_game": 32757.7583,
+     "real_units_per_game": 721012.1333,
+     "units": 496140402,
+     "units_per_game": 4134503.35
+    }
+   },
+   "tier": "regression",
+   "total_core_ms": 28862744,
+   "value_sidecar": false
+  },
   "hinata": {
    "cost_metric": "play_setting_real_v4",
    "cost_per_game_ms": 61438.4233,
@@ -46,8 +106,8 @@
      "units_per_game": 48581.84
     },
     "hinata_regression_play_d5_b30": {
-     "bottom_ms": 0,
-     "bottom_ms_per_game": 0.0,
+     "bottom_ms": 150,
+     "bottom_ms_per_game": 0.5,
      "bottom_units": 0,
      "bottom_units_per_game": 0.0,
      "games": 300,
