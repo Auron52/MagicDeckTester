@@ -15,6 +15,7 @@
 #include "ObservedBreakpointFrame.h"
 #include "ManaPayment.h"
 #include "LinePayProbe.h"           // MTG_LINEPAY_PROBE: the line-payer step-0 probe (count-only)
+#include "AttackPayCut.h"           // MTG_LINE_PAYER_ATTACK: the release's exact cut (record / compare)
 #include "ManaOracle.h"             // MTG_MANA_ORACLE: the batch prepay stands down on the oracle's copy
 #include "PlanContext.h"
 #include "MainSetupPayment.h"
@@ -79384,6 +79385,11 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
         return atkpay::HoldPay(state, [&](GameState& b)
                                { return BatchPrepayMainCasts(b, acts, mint_prefix, hand_demand, allow_partial); });
     }
+    if (atkpay::RecHere(state))   // the payer's own line, recorded for the release's exact cut (AttackPayCut.h)
+    {
+        return atkpay::RecPay(state, [&](GameState& b)
+                              { return BatchPrepayMainCasts(b, acts, mint_prefix, hand_demand, allow_partial); });
+    }
     // The prepay taps real sources for the phase's mana BEFORE its casts (legal: mana abilities, the float lasts the
     // phase), through the backtracker, which has no trigger hook: resolve every Orchard it taps (ManaPayment.h).
     OrchardPaymentTriggerScope orchard_trigger(state);
@@ -85742,6 +85748,12 @@ struct ApplyRewind
                  bool* passive_complete, TurnSolver::PassiveBreakpointRecords* passive_events) const
     {
         state = entry;
+        RestoreOutputs(out_breakpoint, bp_capture, passive_complete, passive_events);
+    }
+    // Everything but the board (a caller that puts the board back by a swap).
+    void RestoreOutputs(std::vector<Action>* out_breakpoint, BpPrefixSnap* bp_capture, bool* passive_complete,
+                        TurnSolver::PassiveBreakpointRecords* passive_events) const
+    {
         if (out_breakpoint != nullptr) { *out_breakpoint = out_bp0; }
         if (bp_capture != nullptr) { *bp_capture = BpPrefixSnap{}; }
         if (passive_complete != nullptr) { *passive_complete = pc0; }
@@ -85845,6 +85857,7 @@ static void ApplyPlanDirectLinePay(GameState& state, const TurnSolver::Plan& pla
         }
         catch (const linepay::Restart&) {}
         {
+            atkpay::NoteRestart(&state);   // the attack release's exact cut: the payment sequence starts again
             rewind.Restore(state, entry, out_breakpoint, bp_capture, passive_complete, passive_events);
             (void)live.Next();
         }
@@ -85903,15 +85916,20 @@ static thread_local int t_busy = 0;   // the release's own evaluation (combat, m
 struct Stats
 {
     std::atomic<long long> scans{0}, copies{0}, armed{0}, same{0}, accepted{0}, rej_identity{0}, rej_damage{0},
-                           rej_m2{0}, rej_bp{0}, nc_refused{0}, no_idle{0}, armed_roll{0}, accepted_roll{0};
+                           rej_m2{0}, rej_bp{0}, nc_refused{0}, no_idle{0}, armed_roll{0}, accepted_roll{0}, cut{0},
+                           cut0{0}, v_same{0}, v_rej{0}, v_acc{0}, v_outdiff{0}, v_boarddiff{0}, v_after{0}, v_ctr_nz{0}, v_ctr_dif{0}, v_ctr_gw{0};
     ~Stats()
     {
         static const bool s_print = EnvOn("MTG_LINE_PAYER_ATTACK_STATS");   // DIAGNOSTIC, default off
         if (!s_print) { return; }
         std::fprintf(stderr, "[atk-release] scans=%lld copies=%lld armed=%lld same=%lld accepted=%lld rej_identity=%lld"
-                             " rej_damage=%lld rej_m2=%lld rej_bp=%lld nc_refused=%lld no_idle=%lld armed_roll=%lld accepted_roll=%lld\n",
+                             " rej_damage=%lld rej_m2=%lld rej_bp=%lld nc_refused=%lld no_idle=%lld armed_roll=%lld accepted_roll=%lld"
+                             " cut=%lld cut0=%lld v_same=%lld v_rej=%lld v_acc=%lld v_outdiff=%lld v_boarddiff=%lld v_after=%lld"
+                             " v_ctr_nz=%lld v_ctr_dif=%lld v_ctr_gw=%lld\n",
                      scans.load(), copies.load(), armed.load(), same.load(), accepted.load(), rej_identity.load(),
-                     rej_damage.load(), rej_m2.load(), rej_bp.load(), nc_refused.load(), no_idle.load(), armed_roll.load(), accepted_roll.load());
+                     rej_damage.load(), rej_m2.load(), rej_bp.load(), nc_refused.load(), no_idle.load(), armed_roll.load(), accepted_roll.load(),
+                     cut.load(), cut0.load(), v_same.load(), v_rej.load(), v_acc.load(), v_outdiff.load(), v_boarddiff.load(), v_after.load(),
+                     v_ctr_nz.load(), v_ctr_dif.load(), v_ctr_gw.load());
     }
 };
 static Stats g_stats;
@@ -86100,6 +86118,41 @@ static int AtkRelBetter(const GameState& orig_end, const GameState& alt_end)
     return 0;
 }
 
+// The apply's published outputs that ApplyRewind does not carry: every apply writes them at its exit, an aborted one
+// included. The exact cut (AttackPayCut.h) puts the payer's back after it ends a held re-apply early.
+struct AtkRelOuts
+{
+    bool dug = false;
+    int pb_w = -1, pb_i = -1, top = -1, second = -1;
+    std::optional<pbfan::Table> last;   // only when the apply was asked for the put-back fan's table
+    static AtkRelOuts Take(bool table)
+    {
+        AtkRelOuts o;
+        o.dug = g_apd_last_dug; o.pb_w = g_apd_last_putback_w; o.pb_i = g_apd_last_putback_i;
+        o.top = pbfan::t_last_top; o.second = pbfan::t_last_second;
+        if (table) { o.last = pbfan::t_last; }
+        return o;
+    }
+    void Put() const
+    {
+        g_apd_last_dug = dug; g_apd_last_putback_w = pb_w; g_apd_last_putback_i = pb_i;
+        pbfan::t_last_top = top; pbfan::t_last_second = second;
+        if (last) { pbfan::t_last = *last; }
+    }
+    bool Equal() const   // MTG_LINE_PAYER_ATTACK_CUT_VERIFY only
+    {
+        if (dug != g_apd_last_dug || pb_w != g_apd_last_putback_w || pb_i != g_apd_last_putback_i
+            || top != pbfan::t_last_top || second != pbfan::t_last_second) { return false; }
+        if (!last) { return true; }
+        const pbfan::Table& x = *last;
+        const pbfan::Table& y = pbfan::t_last;
+        return x.valid == y.valid && x.take == y.take && x.pair == y.pair && x.cls_name == y.cls_name
+               && x.cls_def == y.cls_def && x.cls_cnt == y.cls_cnt && x.inelig_names == y.inelig_names
+               && x.sc_pb == y.sc_pb && x.sc_trail == y.sc_trail && x.have_trail == y.have_trail
+               && x.cont_acts == y.cont_acts && x.numbers_unique == y.numbers_unique;
+    }
+};
+
 // The apply entry every caller uses: the attack release around the line payer's restart loop.
 static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, bool is_pre_combat,
                             std::vector<Action>* out_breakpoint,   // default args on the fwd decl
@@ -86137,7 +86190,20 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
         ApplyPlanDirectLinePay(state, plan_in, is_pre_combat, out_breakpoint, bp_capture, bp_resume, caller_line,
                                passive_complete, passive_events);
     };
-    apply();   // the payer's own line
+    // The payer's own line, its outermost payments recorded (AttackPayCut.h). The release never nests, so one record per
+    // thread; should one already be armed, this apply records nothing and its re-apply runs uncut.
+    static thread_local atkpay::Rec t_rec_buf;
+    atkpay::Rec* const recp = atkpay::t_rec == nullptr && atkpay::t_cmp == nullptr ? &t_rec_buf : nullptr;
+    if (recp != nullptr)
+    {
+        recp->Reset(&state);
+        atkpay::t_rec = recp;
+        struct RecBack { ~RecBack() { atkpay::t_rec = nullptr; } } rec_back;
+        recp->start = atkpay::Ctr::Now();
+        apply();
+        recp->end = atkpay::Ctr::Now();
+    }
+    else { apply(); }
     if (t_restart_unwinding != 0 || OpponentHasLost(state) || SelfHasLost(state)) { return; }
     const std::size_t bp_n = out_breakpoint != nullptr ? out_breakpoint->size() : 0;
     if (bp_n > rewind.out_bp0.size()) { return; }   // stopped at a breakpoint: the main is not over
@@ -86156,6 +86222,29 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
     for (const AtkRelIntended& x : intended)
     { if (std::find(released.begin(), released.end(), x.num) != released.end()) { lost = true; break; } }
     if (!lost) { return; }
+    // THE EXACT CUT's record (AttackPayCut.h): `last` is the payer's last payment that tapped an intended attacker. None at
+    // all, and the held re-apply can only re-make the payer's line.
+    static const bool verify = EnvOn("MTG_LINE_PAYER_ATTACK_CUT_VERIFY");   // TEMPORARY verification, default off
+    const bool rec_ok = recp != nullptr && !recp->invalid;
+    std::ptrdiff_t last = -1;
+    if (rec_ok)
+    {
+        for (std::size_t j = 0; j < recp->n; ++j)
+        {
+            for (int t : recp->sigs[j].tapped)
+            {
+                const int num = t < 0 ? -t : t;
+                if (std::any_of(intended.begin(), intended.end(), [num](const AtkRelIntended& x) { return x.num == num; }))
+                { last = static_cast<std::ptrdiff_t>(j); break; }
+            }
+        }
+    }
+    if (rec_ok && last < 0 && !verify)
+    {
+        atkrel::g_stats.cut0.fetch_add(1, std::memory_order_relaxed);
+        atkpay::Ctr::Replay(recp->start, recp->end);   // the re-apply's work, replayed
+        return;
+    }
     // THE IDLE-SOURCE TEST (a necessary condition, so the re-apply runs only where it can change something). The plan's
     // mana is the same in both lines; a payment that leaves a released attacker free must take its mana from a source
     // the payer's line left unused: an own untapped land or mana permanent at the end of the main, an attack-capable
@@ -86188,8 +86277,10 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
     { atkrel::g_stats.nc_refused.fetch_add(1, std::memory_order_relaxed); return; }
     atkrel::g_stats.armed.fetch_add(1, std::memory_order_relaxed);
     if (in_rollout) { atkrel::g_stats.armed_roll.fetch_add(1, std::memory_order_relaxed); }
+    // The payer's end board, kept by a swap (no copy): `state` takes the warm buffer, which the re-apply's entry copy
+    // overwrites below.
     atkrel::Lease orig_lease;
-    *orig_lease.g = state;
+    std::swap(*orig_lease.g, state);
     const GameState& orig_end = *orig_lease.g;
     const std::vector<Action> orig_bp = out_breakpoint != nullptr ? *out_breakpoint : std::vector<Action>{};
     // A rejected re-apply returns to the payer's line by restoring its end (the search's case: no log, no sink holds
@@ -86199,27 +86290,103 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
                          && g_play_dropped_cast_sink == nullptr && g_play_dropped_reason_sink == nullptr;
     std::optional<ApplyRewind> orig_out;
     if (snap_ok) { orig_out.emplace(out_breakpoint, passive_complete, passive_events); }
-    // THE OFFER: re-apply with the intended attackers held.
+    const AtkRelOuts outs0 = AtkRelOuts::Take(rewind.pbreq0);
+    // THE OFFER: re-apply with the intended attackers held, compared payment by payment against the record (the exact
+    // cut, AttackPayCut.h) when the payer's line can be restored without an apply.
     rewind.Restore(state, entry, out_breakpoint, bp_capture, passive_complete, passive_events);
     atkpay::Hold hold;
     hold.board = &state;
     for (const AtkRelIntended& x : intended) { hold.order.push_back(x.num); }
+    static thread_local atkpay::Cmp t_cmp_buf;
+    atkpay::Cmp& cmp = t_cmp_buf;
+    cmp.board = &state; cmp.rec = recp; cmp.last = last; cmp.next = 0; cmp.diverged = false;
+    cmp.verify = verify; cmp.would_cut = false; cmp.after_cut_differs = false;
+    const bool cmp_on = rec_ok && (snap_ok || verify);
+    if (verify && cmp_on && last < 0) { cmp.would_cut = true; cmp.at_cut = atkpay::Ctr::Now(); }
+    bool cut = false;
     {
         ++atkrel::t_busy;
         atkpay::t_hold = &hold;
-        struct Back { ~Back() { atkpay::t_hold = nullptr; --atkrel::t_busy; } } back;
-        apply();
+        atkpay::t_cmp = cmp_on ? &cmp : nullptr;
+        struct Back { ~Back() { atkpay::t_hold = nullptr; atkpay::t_cmp = nullptr; --atkrel::t_busy; } } back;
+        try { apply(); }
+        catch (const atkpay::Cut&) { cut = true; }
+    }
+    if (cut)
+    {
+        // The re-apply re-made the payer's line through its last attacker payment: restore the payer's end.
+        atkrel::g_stats.cut.fetch_add(1, std::memory_order_relaxed);
+        atkpay::Ctr::Replay(recp->Before(last), recp->end);   // the remainder's work, replayed
+        std::swap(state, *orig_lease.g);
+        orig_out->RestoreOutputs(out_breakpoint, bp_capture, passive_complete, passive_events);
+        outs0.Put();
+        return;
     }
     if (t_restart_unwinding != 0) { return; }
+    // MTG_LINE_PAYER_ATTACK_CUT_VERIFY (temporary): the cut's prediction against the re-apply's outcome.
+    const bool vcut = verify && rec_ok && (cmp.would_cut || last < 0);
+    if (vcut && cmp.after_cut_differs) { atkrel::g_stats.v_after.fetch_add(1, std::memory_order_relaxed); }
+    if (vcut && cmp.would_cut)
+    {
+        const atkpay::Ctr now = atkpay::Ctr::Now();
+        const atkpay::Ctr& o0 = recp->Before(last);
+        const atkpay::Ctr& o1 = recp->end;
+        const atkpay::Ctr& h0 = cmp.at_cut;
+        bool nz = false, dif = false;
+        for (int k = 0; k < workctr::kKinds; ++k)
+        { nz |= now.n[k] != h0.n[k]; dif |= (now.n[k] - h0.n[k]) != (o1.n[k] - o0.n[k]); }
+        auto chk = [&](long long hd, long long od) { nz |= hd != 0; dif |= hd != od; };
+        chk(now.priced - h0.priced, o1.priced - o0.priced);
+        chk(static_cast<long long>(now.reads - h0.reads), static_cast<long long>(o1.reads - o0.reads));
+        chk(static_cast<long long>(now.binds - h0.binds), static_cast<long long>(o1.binds - o0.binds));
+        chk(static_cast<long long>(now.preads - h0.preads), static_cast<long long>(o1.preads - o0.preads));
+        chk(static_cast<long long>(now.cp_reads - h0.cp_reads), static_cast<long long>(o1.cp_reads - o0.cp_reads));
+        const bool gw = (now.gw_used - h0.gw_used) != 0 || (now.dw_used - h0.dw_used) != 0;
+        chk(now.gw_used - h0.gw_used, o1.gw_used - o0.gw_used);
+        chk(now.dw_used - h0.dw_used, o1.dw_used - o0.dw_used);
+        if (nz) { atkrel::g_stats.v_ctr_nz.fetch_add(1, std::memory_order_relaxed); }
+        if (dif)
+        {
+            atkrel::g_stats.v_ctr_dif.fetch_add(1, std::memory_order_relaxed);
+            static const bool s_dump = EnvOn("MTG_LINE_PAYER_ATTACK_CUT_DUMP");
+            if (s_dump)
+            {
+                std::string w;
+                for (int k = 0; k < workctr::kKinds; ++k)
+                { if ((now.n[k] - h0.n[k]) != (o1.n[k] - o0.n[k])) { w += " " + std::string(workctr::KindName(k)) + ":" + std::to_string(now.n[k] - h0.n[k]) + "/" + std::to_string(o1.n[k] - o0.n[k]); } }
+                w += " reads:" + std::to_string(now.reads - h0.reads) + "/" + std::to_string(o1.reads - o0.reads);
+                w += " binds:" + std::to_string(now.binds - h0.binds) + "/" + std::to_string(o1.binds - o0.binds);
+                w += " cp:" + std::to_string(now.cp_reads - h0.cp_reads) + "/" + std::to_string(o1.cp_reads - o0.cp_reads);
+                std::fprintf(stderr, "[atk-cut-dif] T%d last=%td%s\n", state.turn_number, last, w.c_str());
+            }
+        }
+        if (gw) { atkrel::g_stats.v_ctr_gw.fetch_add(1, std::memory_order_relaxed); }
+    }
     int why = 0;
     if (hold.held_pays == 0 || boardid::BoardsEqual(state, orig_end))
-    { atkrel::g_stats.same.fetch_add(1, std::memory_order_relaxed); return; }   // the payer's own line, re-made
+    {
+        atkrel::g_stats.same.fetch_add(1, std::memory_order_relaxed);   // the payer's own line, re-made
+        if (vcut)
+        {
+            atkrel::g_stats.v_same.fetch_add(1, std::memory_order_relaxed);
+            const bool bp_same = out_breakpoint == nullptr || *out_breakpoint == orig_bp;
+            if (!bp_same || !outs0.Equal()) { atkrel::g_stats.v_outdiff.fetch_add(1, std::memory_order_relaxed); }
+            if (!boardid::BoardsEqual(state, orig_end)) { atkrel::g_stats.v_boarddiff.fetch_add(1, std::memory_order_relaxed); }
+        }
+        return;
+    }
     if (out_breakpoint != nullptr && !(*out_breakpoint == orig_bp)) { why = 4; }
     else
     {
         ++atkrel::t_busy;
         struct Back { ~Back() { --atkrel::t_busy; } } back;
         why = AtkRelBetter(orig_end, state);
+    }
+    if (vcut)
+    {
+        (why == 0 ? atkrel::g_stats.v_acc : atkrel::g_stats.v_rej).fetch_add(1, std::memory_order_relaxed);
+        if (why == 0)
+        { std::fprintf(stderr, "[atk-release] CUT VIOLATION T%d last=%td would_cut=%d\n", state.turn_number, last, cmp.would_cut ? 1 : 0); }
     }
     if (why == 0)
     {
@@ -86229,7 +86396,12 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
     }
     (why == 1 ? atkrel::g_stats.rej_identity : why == 2 ? atkrel::g_stats.rej_damage
      : why == 3 ? atkrel::g_stats.rej_m2 : atkrel::g_stats.rej_bp).fetch_add(1, std::memory_order_relaxed);
-    if (orig_out) { orig_out->Restore(state, orig_end, out_breakpoint, bp_capture, passive_complete, passive_events); return; }
+    if (orig_out)
+    {
+        std::swap(state, *orig_lease.g);
+        orig_out->RestoreOutputs(out_breakpoint, bp_capture, passive_complete, passive_events);
+        return;
+    }
     rewind.Restore(state, entry, out_breakpoint, bp_capture, passive_complete, passive_events);
     apply();   // the payer's own line stands
 }

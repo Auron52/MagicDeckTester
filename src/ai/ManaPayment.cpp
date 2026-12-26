@@ -11,6 +11,7 @@
 #include "ManaOracle.h"           // MTG_MANA_ORACLE: the scripted-payment hook (null unless the oracle runs)
 #include "PostApplyOracle.h"      // MTG_POST_APPLY_ORACLE: the real board's payment recorder (null unless armed)
 #include "LinePayProbe.h"         // MTG_LINEPAY_PROBE: the line-payer step-0 probe (count-only)
+#include "AttackPayCut.h"         // MTG_LINE_PAYER_ATTACK: the release's exact cut (record / compare)
 #include "EngineFlags.h"          // shared executor/rollout reader for the triple-suspend trial
 #include "../cards/CardDatabase.h"
 #include "../core/SpellEffects.h"
@@ -17749,11 +17750,48 @@ bool PostApplyRefineCheck(const GameState& pre, const GameState& post, const Man
     return found;
 }
 
-bool atkpay::HoldPay(GameState& state, const std::function<bool(GameState&)>& pay)
+void atkpay::SigPre(const GameState& s, std::vector<int>& untapped)
 {
-    Hold& h = *t_hold;
+    untapped.clear();
+    const int a = s.active_player_index;
+    for (const Permanent& p : s.battlefield)
+    { if (p.controller_index == a && !p.tapped) { untapped.push_back(p.card.m_number); } }
+    std::sort(untapped.begin(), untapped.end());
+}
+
+void atkpay::SigPost(const GameState& s, const std::vector<int>& untapped, bool ok, Sig& out)
+{
+    out.tapped.clear();
+    const int a = s.active_player_index;
+    std::size_t present = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != a || !std::binary_search(untapped.begin(), untapped.end(), p.card.m_number)) { continue; }
+        ++present;
+        if (p.tapped) { out.tapped.push_back(p.card.m_number); }
+    }
+    if (present < untapped.size())   // used up by the payment (a sacrificed Treasure, a fetched land)
+    {
+        for (int num : untapped)
+        {
+            bool found = false;
+            for (const Permanent& p : s.battlefield) { if (p.controller_index == a && p.card.m_number == num) { found = true; break; } }
+            if (!found) { out.tapped.push_back(-num); }
+        }
+    }
+    std::sort(out.tapped.begin(), out.tapped.end());
+    out.fm = s.floating_mana;
+    out.fcm = s.floating_creature_mana;
+    out.life0 = s.players[0].life;
+    out.life1 = s.players[1].life;
+    out.bf = s.battlefield.size();
+    out.ok = ok;
+}
+
+static bool HoldPayBody(GameState& state, atkpay::Hold& h, const std::function<bool(GameState&)>& pay)
+{
     ++h.depth;
-    struct Depth { Hold& h; ~Depth() { --h.depth; } } depth_guard{ h };
+    struct Depth { atkpay::Hold& h; ~Depth() { --h.depth; } } depth_guard{ h };
     std::vector<int> held;
     for (int num : h.order)
     {
@@ -17761,7 +17799,9 @@ bool atkpay::HoldPay(GameState& state, const std::function<bool(GameState&)>& pa
         if (p != nullptr && !p->tapped && p->controller_index == state.active_player_index) { held.push_back(num); }
     }
     if (held.empty()) { return pay(state); }
-    const GameState pre = state;
+    static thread_local GameState t_pre;   // warm across payments (the hold never nests)
+    GameState& pre = t_pre;
+    pre = state;
     for (std::size_t k = held.size(); k > 0; --k)
     {
         for (std::size_t i = 0; i < k; ++i) { if (Permanent* p = PermByNumber(state, held[i])) { p->tapped = true; } }
@@ -17771,6 +17811,30 @@ bool atkpay::HoldPay(GameState& state, const std::function<bool(GameState&)>& pa
         state = pre;
     }
     return pay(state);
+}
+
+bool atkpay::HoldPay(GameState& state, const std::function<bool(GameState&)>& pay)
+{
+    // THE EXACT CUT (AttackPayCut.h): this payment's footprint against the payer's own line's record.
+    Cmp* const c = t_cmp != nullptr && t_cmp->board == &state && (!t_cmp->diverged || (t_cmp->verify && t_cmp->would_cut))
+                       ? t_cmp : nullptr;
+    if (c != nullptr) { SigPre(state, c->pre); }
+    const bool ok = HoldPayBody(state, *t_hold, pay);
+    if (c != nullptr)
+    {
+        const std::size_t j = c->next++;
+        SigPost(state, c->pre, ok, c->cur);
+        const bool match = j < c->rec->n && c->cur == c->rec->sigs[j];
+        if (c->would_cut) { if (!match) { c->after_cut_differs = true; c->diverged = true; } }
+        else if (!match) { c->diverged = true; }
+        else if (static_cast<std::ptrdiff_t>(j) == c->last)
+        {
+            if (!c->verify) { throw Cut{}; }
+            c->would_cut = true;
+            c->at_cut = Ctr::Now();
+        }
+    }
+    return ok;
 }
 
 bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creature,
@@ -17785,6 +17849,11 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
             if (available != nullptr) { *available = av0; }
             return TapForCostShared(b, cost_in, for_creature, available, honor_legacy_cco);
         });
+    }
+    if (atkpay::RecHere(state))   // the payer's own line, recorded for the release's exact cut (AttackPayCut.h)
+    {
+        return atkpay::RecPay(state, [&](GameState& b)
+                              { return TapForCostShared(b, cost_in, for_creature, available, honor_legacy_cco); });
     }
     // A mana payment may try and roll back several source assignments. Resolve Orchard's
     // trigger only for the committed taps, after the payer releases battlefield references.
