@@ -24,9 +24,9 @@ the Deathless, with Panglacial Wurms cast from the library during a search. The 
 4. Mulligan settings: unchanged. "For mulligan settings I would probably prefer to leave it as-is. The reason being that
    our goal is to have a mulligan table and I even recently removed this from the performance bar so agents would not use
    skimping on mulligans to avoid optimizing properly."
-5. Cost bar: "essentially the new rule is 0.65 x Hinata with mulligans excluded." NOT on origin's shared branch
-   (`suite_gate.py` and CLAUDE.md still say 3x with mulligans); the USER may have someone write it. Measured here as
-   (ms - bottom_ms) / games per searched shape, beside Hinata in one batch. The 3.40x / 5.46x figures below included
+5. Cost bar: 0.65x Hinata with mulligans excluded: on origin since 236f0575e (CLAUDE.md, "THE COST RULE"; `suite_gate.py --cost` still computes the retired 3x metric). Verdict in work units at each deck's shipped play setting, ms beside: `python3 logs/panglacial/land/bar.py`.
+   The USER, first: "essentially the new rule is 0.65 x Hinata with mulligans excluded."
+   The 3.40x and 5.46x figures below included
    mulligans and do not apply.
 
 ## Simplifications to disclose
@@ -59,7 +59,7 @@ See the end of this file for what was built and tested.
 ## Checkpoint 2026-12-26 09:37 UTC
 
 - Rebased onto origin 5066130b0. Land rule written (`panglacialland` in DecisionProviders.cpp, `MTG_PANGLACIAL_LAND_PRUNE`, default ON) with tests; per-job `bottom_ms` cherry-picked from the Cantrips session (7895c35de).
-- **Running** under the heavy lock: `logs/panglacial/land/run.sh` (`chain.out`, ends LAND_DONE): build, scenarios, `bar.json` (cost beside Hinata, mulligans excluded), `mtg-test` build and full units in 6 shards, `ab.json` (prune on vs off, 280 paired games), bottoming cut identity. Do not edit `src/` or `test/` until it ends.
+- **Running** under the heavy lock: `logs/panglacial/land/run2.sh` (`chain.out`, ends LAND_DONE): build, scenarios, `bar.json` (cost beside Hinata, mulligans excluded), `mtg-test` build and full units in 6 shards, `ab.json` (prune on vs off, 280 paired games), bottoming cut identity. Do not edit `src/` or `test/` until it ends.
 - Next: slower games at depth 8 budget 0; reference replay; if over 0.65x, profile the non-mulligan games.
 
 ## Checkpoint 2026-12-26 09:35 UTC (before a compaction)
