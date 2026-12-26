@@ -1013,3 +1013,15 @@ their agents ask. Relaunch: `nohup setsid bash build/scratch/bigq/bigq.sh`.
   (burst m2alapcen, v3) and swaps set 2's mtg.kab (new file + mv; it is hard-linked to set 1's) only if set 2 has not started.
   Successor: fresh agent from `.claude/worktrees/duel-m2-alap/logs/duel/m2alap-handoff.md` when 20-m2alap_ab1.DONE lands.
 - Watcher now `logs/duel/claude-watch3.sh` (adds bigq job DONE markers + swap_chain.DONE). K waiter not re-armed (K held by bigq).
+
+### 12:45 UTC 12-26 — USER: "Please continue autonomously overnight."
+- bigq running 20-m2alap_ab1 since 11:36 (9/800 at 12:37). Queue: 20 m2alap1 -> 205 DR A/B -> 22/23 EE A/B -> 25 m2alap2 -> 30 ahprune A/B
+  (1000 jobs, NEW; agent a117e8dd finished, 195K, branch wip/duel-ahprune 13ccc5741; report = ahprune/ab_report.py on bigq/ahprune_ab).
+- Every bigq job now writes "=== bigq attempt <ts>" into batch.err/out first: trace lines ([ah], [alap-cast]) print LIVE, so a
+  preempted game's partial lines survive in the appended stderr; reports must keep only jobs completed within the same segment.
+- The box is shared: at 12:37 top showed 98.8% busy but this container's processes summed ~12 of 24 cores (load 41) -> another
+  container on the host takes ~half. Throughput projections must use the observed rate, not 20 workers.
+- Burst cost: bursts are ~full rebuilds (557-639 TUs, 40-57 min) because the test PCH holds GameState.h/TurnSolver.h/
+  DecisionProviders.h and most duel changes touch those. No ccache on the box. PROPOSAL for later (build-system change, shared
+  branch): ccache via CMAKE_CXX_COMPILER_LAUNCHER in build.sh, and/or trimming the test PCH. Not done overnight.
+- deathrank2 burst build=0 test=0 (5844/5844). m2alapcen build=0 (v3; its unlocked test was still running at 12:37).
