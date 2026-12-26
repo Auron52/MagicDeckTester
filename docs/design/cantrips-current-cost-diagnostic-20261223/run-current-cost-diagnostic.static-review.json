@@ -1,0 +1,13 @@
+{
+  "status": "STATIC_DIAGNOSTIC_HOST_CHECKS_PASS_RUNTIME_UNRUN",
+  "sha256": "b6ee5b35febb860f75d0ca59942c367f647eba39331be94c78aef6a7912d3f3a",
+  "checks": [
+    "AST and compilation",
+    "complete synthetic input inventory accepted",
+    "unexpected sibling model rejected",
+    "changed profile rejected",
+    "input symlink rejected",
+    "missing small-lane admission rejected before parent or engine creation"
+  ],
+  "actual_stage_loader_engine_sampler_launched": false
+}

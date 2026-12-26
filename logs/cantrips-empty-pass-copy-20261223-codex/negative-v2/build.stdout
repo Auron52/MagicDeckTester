@@ -1,0 +1,9 @@
+>>> build: Release on 1 jobs -> build/Release/
+[1/12] Computing engine fingerprint (MTG_ENGINE_FP)
+[2/11] Generating MTG_* flag registry
+[3/7] Building CXX object CMakeFiles/mtg-test.dir/Release/test/unit/test_cantrips.cpp.o
+[4/7] Linking CXX executable Release/mtg-test
+[5/7] Building CXX object CMakeFiles/mtg-cantrips-test.dir/Release/test/unit/test_cantrips.cpp.o
+[6/7] Linking CXX executable Release/mtg-cantrips-test
+[7/7] Linking CXX executable Release/mtg-regression-test
+>>> done: build/Release/  (config=Release, optimized)

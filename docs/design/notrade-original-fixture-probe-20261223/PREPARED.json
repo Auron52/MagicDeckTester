@@ -1,0 +1,19 @@
+{
+  "utc": "2026-12-23T10:38:46.798614+00:00",
+  "status": "UNAPPLIED_STATIC_ONLY_RUNTIME_UNRUN",
+  "source_tree": "0d8ddb39c351f1313d400fed686365dc672ac63c",
+  "original_test_tree": "7f77154ada9d43a3476f05efa745efab6e66bccc",
+  "original_test_sha256": "19dba582b623bb036d920c208d270789cfc21ff3b17c2a5e0c5b4df85ea13a49",
+  "recipe": "docs/design/notrade-guarded-adoption-20261223/windows-failure-review/ORIGINAL-FIXTURE-CHARACTERIZATION.md",
+  "recipe_sha256": "a79d7d6a8e5bda371f567e0aaa549d6d9ea295440f15e10be61be64b1c2853a2",
+  "patch_sha256": "b0a886942c94cbcd9b990c56035c468aef61dac3e1c9260ca8c6cc45b12b7210",
+  "actual_apply_check": {
+    "pid": 413937,
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "original_fixture_preserved_in_patch": true,
+  "new_test": "DIAG no-trade: characterize original already-won Slivers drop",
+  "no_runtime_or_source_mutation": true
+}

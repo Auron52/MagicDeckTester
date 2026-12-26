@@ -1,0 +1,200 @@
+{
+  "utc": "2026-12-23T10:41:56.872460+00:00",
+  "status": "ISOLATED_TEST_DIAGNOSTIC_BRANCH_CREATED_NOT_PUSHED",
+  "branch": "wip/notrade-original-fixture-windows-20261223",
+  "head": "9dba96591bb1460283b0de2731ed77096641c67e",
+  "parent": "ecf9b12710b365e1f3dee62fbf5c4909560d18e4",
+  "source": "0d8ddb39c351f1313d400fed686365dc672ac63c",
+  "tests": "351a72269b9fa2ce7484c725b0d11a18caab5310",
+  "changed_paths": [
+    "test/unit/test_mana_oracle.cpp"
+  ],
+  "primary_head_and_working_test_unchanged": true,
+  "private_frozen_identity": [
+    "f5183f74983a81e2ff32055c3d01a58f51d043fe",
+    "b4549e20006f32cae7b3761d8cab79f10a596aa9",
+    "26fbc49ab9331b418c210d96baacf512ccf4b318"
+  ],
+  "cost_binary_sha256": "c60aa7dc21e0e1f845bb4bcf419608297a756bc075b133938bfcc5f409aa3853",
+  "probe_patch_sha256": "b0a886942c94cbcd9b990c56035c468aef61dac3e1c9260ca8c6cc45b12b7210",
+  "runtime": "UNRUN; expected original/characterization negatives retained, no passing validation/adoption claim",
+  "actual_process_receipts": [
+    {
+      "pid": 415948,
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "exit_code": 0,
+      "stdout": "ecf9b12710b365e1f3dee62fbf5c4909560d18e4\n",
+      "stderr": "",
+      "utc": "2026-12-23T10:41:51.690238+00:00"
+    },
+    {
+      "pid": 415949,
+      "argv": [
+        "git",
+        "-C",
+        ".claude/worktrees/cantrips-convergence-20261222-codex",
+        "rev-parse",
+        "HEAD",
+        "HEAD:src",
+        "HEAD:test"
+      ],
+      "exit_code": 0,
+      "stdout": "f5183f74983a81e2ff32055c3d01a58f51d043fe\nb4549e20006f32cae7b3761d8cab79f10a596aa9\n26fbc49ab9331b418c210d96baacf512ccf4b318\n",
+      "stderr": "",
+      "utc": "2026-12-23T10:41:52.065121+00:00"
+    },
+    {
+      "pid": 415950,
+      "argv": [
+        "git",
+        "-C",
+        ".claude/worktrees/cantrips-convergence-20261222-codex",
+        "diff",
+        "--exit-code",
+        "--",
+        "src",
+        "test",
+        "scripts"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "",
+      "utc": "2026-12-23T10:41:54.145004+00:00"
+    },
+    {
+      "pid": 415980,
+      "argv": [
+        "git",
+        "read-tree",
+        "ecf9b12710b365e1f3dee62fbf5c4909560d18e4"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "",
+      "utc": "2026-12-23T10:41:55.422681+00:00"
+    },
+    {
+      "pid": 415993,
+      "argv": [
+        "git",
+        "apply",
+        "--cached",
+        "--check",
+        "docs/design/notrade-original-fixture-probe-20261223/original-fixture-probe.UNAPPLIED.patch"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "",
+      "utc": "2026-12-23T10:41:55.620411+00:00"
+    },
+    {
+      "pid": 415999,
+      "argv": [
+        "git",
+        "apply",
+        "--cached",
+        "docs/design/notrade-original-fixture-probe-20261223/original-fixture-probe.UNAPPLIED.patch"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "",
+      "utc": "2026-12-23T10:41:55.834341+00:00"
+    },
+    {
+      "pid": 416006,
+      "argv": [
+        "git",
+        "write-tree"
+      ],
+      "exit_code": 0,
+      "stdout": "0920b64de77f3c7e5098d146940c890c74d22d02\n",
+      "stderr": "",
+      "utc": "2026-12-23T10:41:56.176773+00:00"
+    },
+    {
+      "pid": 416013,
+      "argv": [
+        "git",
+        "commit-tree",
+        "0920b64de77f3c7e5098d146940c890c74d22d02",
+        "-p",
+        "ecf9b12710b365e1f3dee62fbf5c4909560d18e4",
+        "-m",
+        "test: characterize original no-trade won-drop fixture (expected negative)"
+      ],
+      "exit_code": 0,
+      "stdout": "9dba96591bb1460283b0de2731ed77096641c67e\n",
+      "stderr": "",
+      "utc": "2026-12-23T10:41:56.357460+00:00"
+    },
+    {
+      "pid": 416016,
+      "argv": [
+        "git",
+        "diff-tree",
+        "--no-commit-id",
+        "--name-only",
+        "-r",
+        "9dba96591bb1460283b0de2731ed77096641c67e"
+      ],
+      "exit_code": 0,
+      "stdout": "test/unit/test_mana_oracle.cpp\n",
+      "stderr": "",
+      "utc": "2026-12-23T10:41:56.600518+00:00"
+    },
+    {
+      "pid": 416019,
+      "argv": [
+        "git",
+        "update-ref",
+        "refs/heads/wip/notrade-original-fixture-windows-20261223",
+        "9dba96591bb1460283b0de2731ed77096641c67e",
+        "0000000000000000000000000000000000000000"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "",
+      "utc": "2026-12-23T10:41:56.804691+00:00"
+    },
+    {
+      "pid": 416024,
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "exit_code": 0,
+      "stdout": "ecf9b12710b365e1f3dee62fbf5c4909560d18e4\n",
+      "stderr": "",
+      "utc": "2026-12-23T10:41:56.866162+00:00"
+    },
+    {
+      "pid": 416025,
+      "argv": [
+        "git",
+        "rev-parse",
+        "9dba96591bb1460283b0de2731ed77096641c67e:src"
+      ],
+      "exit_code": 0,
+      "stdout": "0d8ddb39c351f1313d400fed686365dc672ac63c\n",
+      "stderr": "",
+      "utc": "2026-12-23T10:41:57.080642+00:00"
+    },
+    {
+      "pid": 416039,
+      "argv": [
+        "git",
+        "rev-parse",
+        "9dba96591bb1460283b0de2731ed77096641c67e:test"
+      ],
+      "exit_code": 0,
+      "stdout": "351a72269b9fa2ce7484c725b0d11a18caab5310\n",
+      "stderr": "",
+      "utc": "2026-12-23T10:41:57.274730+00:00"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "utc": "2026-12-23T06:14:50.325324+00:00",
+  "stage_sha256": "d54bf19f6e98120920bdc202152507cd155f55e61efcb7549614559de23d3831",
+  "argv": [
+    "./build.sh",
+    "release",
+    "--",
+    "--target",
+    "mtg",
+    "mtg-analyze",
+    "mtg-cantrips-test",
+    "mtg-regression-test",
+    "mtg-test"
+  ],
+  "cwd": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex",
+  "env": {
+    "MTG_BUILD_STAGED": "1",
+    "MTG_BUILD_JOBS": "1"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "source_tree": "894b69bb43bc20984d842ad238700033a6ffc279",
+  "test_tree": "a79bcc667749cf451c380013216a39932f9a54ab",
+  "qualification_sha256": "73acdc6555f9c4a86874f315a38e7cd32d7c8544353b5193d7a205516e20dc26",
+  "env": {
+    "MTG_PREP_CENSUS": "1",
+    "MTG_DUMP_WINS": "1",
+    "MTG_DUMP_UNITS": "1",
+    "MTG_RSS_CAP_GB": "3",
+    "MTG_HEURISTIC_DEFAULTS_FILE": "/workspaces/MagicDeckTester/build/runs/cantrips-pure-prefix-opportunity-20261223-codex/src/ai/data/heuristic_defaults.env"
+  },
+  "pins": {
+    "manifest.json": "1668102c9e755af15c63d0e7bbbab717bdc59ad3bbdf62d0d41bb736c85ef532",
+    "bin/mtg": "0f0e458426914f76a58baa50f2cff5706ed58285538c5fdb55f36046dc67bfb8",
+    "decks/Cantrips/Cantrips.cod": "fc33778a78dc02854ce56cff3ef360753f49734594dc1912a80c8416b8cebb5e",
+    "src/cards/data/cards.json": "a342eb63f2484c6632b332214908acaf3f035d808bbd3a00d9ba42642a959fca",
+    "src/ai/data/heuristic_defaults.env": "b1672df6dff7547c2a3b19d33fbe00ae7d49e1649e1737303daf7cedd01a9c8b"
+  },
+  "scope": "32 bounded Release development outcomes/16 paired physical games,4perstandardHG/depth3,5 cell. Two workers for quick developer opportunity diagnosis. No wall, quality, PGO or adoption certificate."
+}

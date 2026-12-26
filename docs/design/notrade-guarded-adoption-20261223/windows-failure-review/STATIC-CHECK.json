@@ -1,0 +1,10 @@
+{
+  "status": "STATIC_CHECK_PASS_RUNTIME_UNRUN",
+  "checked_at": "2026-12-23T10:28:46.192159+00:00",
+  "git_apply_check_actual_exit": 0,
+  "source_test_scripts_diff_empty": true,
+  "build_run": false,
+  "engine_run": false,
+  "test_run": false,
+  "patch_applied": false
+}

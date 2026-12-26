@@ -1,0 +1,10 @@
+{
+  "owner": "/root",
+  "parent_pid": 312952,
+  "stage_sha256": "59f6f46d2a4255dc27e96e7cd5c88a5e6401189f85a5cbe6ecae93417634452b",
+  "admission_sha256": "1ae68c91d4888348b13899dcca539ebed4d59485913e40a9e7449cf0c6e6f98d",
+  "utc": "2026-12-23T01:54:33.025667+00:00",
+  "verified_completion_cell": 2199,
+  "verified_separate_2h_pid": 312953,
+  "next_status_utc": "2026-12-23T03:52:41.307215+00:00"
+}

@@ -1,0 +1,18 @@
+{
+  "utc": "2026-12-23T11:40:56.961548+00:00",
+  "status": "PRE_HOST_PERMISSION_NEGATIVE_NO_BUILD_ENGINE_TEST_STARTED",
+  "attempts": [
+    {
+      "stage": "notrade-primary-functional-v1-20261223-codex",
+      "actual_tool_chunk_id": "0b0279",
+      "exit_code": 126
+    },
+    {
+      "stage": "cantrips-native-work-old-r0-20261223-codex",
+      "actual_tool_chunk_id": "e6b174",
+      "exit_code": 126
+    }
+  ],
+  "error": "exec scripts/box_lane.sh: Permission denied",
+  "correction": "Invoke the existing unchanged lane script through bash. Preserve already armed independent timers; no ROOT_PARENT or engine/build was created by either attempt."
+}

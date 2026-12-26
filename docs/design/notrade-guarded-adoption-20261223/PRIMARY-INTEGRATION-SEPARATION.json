@@ -1,0 +1,10 @@
+{
+  "utc": "2026-12-23T09:10:51.972898+00:00",
+  "status": "PRIMARY_ONLY_PATCH_SEPARATE_FROM_FROZEN_COST_INPUTS",
+  "current_cost_stage_sha256": "700dc3636aab14febaa2db0fed64dbaa07b87da2fcb0dda6974a73bd96b4aa0c",
+  "current_binary_sha256": "c60aa7dc21e0e1f845bb4bcf419608297a756bc075b133938bfcc5f409aa3853",
+  "private_target_source_pins_verified": true,
+  "primary_target_overlap_with_frozen_origin_pins": false,
+  "runtime_or_build_launched": false,
+  "scope": "PRIMARY default patch applied independently; current PRIVATE source and copied cost binary remain exact. Local validation remains pending after timed cohort."
+}

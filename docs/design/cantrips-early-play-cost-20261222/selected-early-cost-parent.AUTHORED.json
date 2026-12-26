@@ -1,0 +1,10 @@
+{
+  "status": "AUTHORED_SYNTAX_PASS_RUNTIME_UNRUN",
+  "utc": "2026-12-23T01:19:16.368558+00:00",
+  "pins": {
+    "run-selected-early-cost.py": "1938ee6cf481a0c029ecfe7b346436f2a0f835b4e71038d940bebcc3e2f97646",
+    "watch-selected-early-cost.py": "9d12db3f4ccc8033635ef593c04cd645d4cc1ac812be02ff443728eaa55205ed"
+  },
+  "requirements": "After current exact-source PGOactual0+qualification and earlycoststage only. Parent obtains actual globalheavy+two tasklocks, writes PID, awaits ROOT_GO. ROOT verifies actual tool completion loop/separate2h/25min/backup/load, writes exactstage/pid/admission-bound GO; only then childengine starts. Externalactual tool exit receipt required; parent marker alone insufficient. Full1700 and comparison unchanged.",
+  "all_launch_runtime_paths": "UNRUN"
+}

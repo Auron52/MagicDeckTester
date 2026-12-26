@@ -1,0 +1,23 @@
+{
+  "baseline-cost-2h-status-completed-audit.json": "8eaa20aa3ab97ff81be976528cbf554d44c2dc760957b6c70fee5e2ba03c88a4",
+  "baseline-cost.normal-process-exit.json": "4dce003245bff006ac3d10e2e96bc467a8a86e08e9f0c6b5685bd6d9004df93b",
+  "baseline-cost.qualified.json": "2cc7e98da50b7659f6d5c3f690f3f693b001a4b54322a5d70c5561d95de00210",
+  "baseline-cost.STARTED.json": "02604e67a65fc8f4c0441ed146d04ab0c2a29375f9a7cf3a2945dc16076ca5ff",
+  "baseline-cost.wrapper.rc": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+  "batch.err": "1ef1a90300958d292c49f9819ea672f98a031851ff975b1f3ef48a31fb9369d8",
+  "batch.out": "ba214e0eebfff67291b28d861d002023320fc93cd4ce137f28ba737c4691f53a",
+  "cost.rc": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+  "cost.result.json": "27ad19582024db8a1174a90266c19bb9ea5923d34585f6058f57e58671ae82f5",
+  "cost.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "cost.stdout": "27ad19582024db8a1174a90266c19bb9ea5923d34585f6058f57e58671ae82f5",
+  "manifest.json": "e17258ee5e99c7ba9b95093acf6141d1642d5228fe1d052831d94d2a7a83669c",
+  "qualify-baseline-cost.py": "31a37d45336ee606d620be7cb968fb1b8dc3dd06211841fdf99affa1368896bb",
+  "README.md": "3ed747cb5481d612a45cc1a6b8e2b53b325b035db63f4b5327f4e35431f8908c",
+  "run-baseline-cost.py": "1cd75200c1e5450da006b6cb546b2d60d175453f3ca431ee78bfe5fef36d6203",
+  "run-cost.sh": "20deff66fc3b3dbf5991e4e449e72cb9ab271dc57fec9291db84ea58481c6f7c",
+  "STAGED.json": "6c4488b57fd56ba5bfe5f2550e77f1a31daeb2d66dd5f7d090e3c1653176864a",
+  "wins/costdiag_base.units": "c0335229a9bd16b05bc440b3b971ebb9dc4073a1ab5f4dbed0dc6f95930dd65d",
+  "wins/costdiag_base.wins": "662c43cdb1cc4d78ccaee3347bb5fbdcdc238accd687900fb6b3d82919fd58c8",
+  "wins/costdiag_reframe.units": "1f5932b188d7376f45e69d4de95e7698a9550df399c7151fd499a822e5f0a578",
+  "wins/costdiag_reframe.wins": "cd6700cddd90deadb62e436f23aaeed1ff2daec6955e5655701313c6f37185aa"
+}

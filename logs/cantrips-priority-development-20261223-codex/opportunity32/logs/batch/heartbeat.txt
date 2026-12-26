@@ -1,0 +1,22 @@
+# batch heartbeat -- slowest games (running games included, marked [RUNNING])
+# 0 in flight, 20 finished games retained (top 100 by duration)
+0.55 h  gi=1  opportunity_h2_d3_on
+0.54 h  gi=1  opportunity_h2_d3_off
+0.06 h  gi=3  opportunity_h2_d5_off
+0.06 h  gi=2  opportunity_h2_d3_on
+0.05 h  gi=3  opportunity_h2_d5_on
+0.05 h  gi=2  opportunity_h2_d3_off
+0.05 h  gi=1  opportunity_h1_d3_off
+0.05 h  gi=1  opportunity_h1_d3_on
+0.05 h  gi=0  opportunity_h2_d5_on
+0.05 h  gi=0  opportunity_h2_d5_off
+0.04 h  gi=3  opportunity_h2_d3_on
+0.04 h  gi=3  opportunity_h2_d3_off
+0.03 h  gi=2  opportunity_h2_d5_off
+0.03 h  gi=2  opportunity_h1_d5_on
+0.03 h  gi=2  opportunity_h2_d5_on
+0.03 h  gi=2  opportunity_h1_d5_off
+0.03 h  gi=3  opportunity_h1_d5_on
+0.02 h  gi=3  opportunity_h1_d5_off
+0.02 h  gi=1  opportunity_h1_d5_on
+0.02 h  gi=1  opportunity_h1_d5_off

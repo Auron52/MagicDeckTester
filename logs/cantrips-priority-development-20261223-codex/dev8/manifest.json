@@ -1,0 +1,172 @@
+{
+  "jobs": [
+    {
+      "name": "cantrips_pure_prefix_dev_base_0",
+      "deck": "decks/Cantrips/Cantrips.cod",
+      "games": 1,
+      "seed": 7006,
+      "game_index": 5,
+      "depth": 5,
+      "budget_ms": 20,
+      "max_turns": 8,
+      "ignore_play_profile": true,
+      "flags": {
+        "MTG_CANTRIPS_BUCKETS": true,
+        "MTG_CANTRIPS_CANTRIP_PRUNE": true,
+        "MTG_CANTRIPS_SCRY_PRUNE": true,
+        "MTG_CANTRIPS_REORDER_PRUNE": true,
+        "MTG_CANTRIPS_LETHAL_RESPONSE_PRUNE": false,
+        "MTG_CANTRIPS_MAIN1_PRUNE": false,
+        "MTG_CANTRIPS_PRIORITY_COPY_PRUNE": false,
+        "MTG_CANTRIPS_TRIGGER_FIRST_PRUNE": false
+      }
+    },
+    {
+      "name": "cantrips_pure_prefix_dev_copy_1",
+      "deck": "decks/Cantrips/Cantrips.cod",
+      "games": 1,
+      "seed": 7006,
+      "game_index": 5,
+      "depth": 5,
+      "budget_ms": 20,
+      "max_turns": 8,
+      "ignore_play_profile": true,
+      "flags": {
+        "MTG_CANTRIPS_BUCKETS": true,
+        "MTG_CANTRIPS_CANTRIP_PRUNE": true,
+        "MTG_CANTRIPS_SCRY_PRUNE": true,
+        "MTG_CANTRIPS_REORDER_PRUNE": true,
+        "MTG_CANTRIPS_LETHAL_RESPONSE_PRUNE": false,
+        "MTG_CANTRIPS_MAIN1_PRUNE": false,
+        "MTG_CANTRIPS_PRIORITY_COPY_PRUNE": true,
+        "MTG_CANTRIPS_TRIGGER_FIRST_PRUNE": false
+      }
+    },
+    {
+      "name": "cantrips_pure_prefix_dev_trigger_2",
+      "deck": "decks/Cantrips/Cantrips.cod",
+      "games": 1,
+      "seed": 7006,
+      "game_index": 5,
+      "depth": 5,
+      "budget_ms": 20,
+      "max_turns": 8,
+      "ignore_play_profile": true,
+      "flags": {
+        "MTG_CANTRIPS_BUCKETS": true,
+        "MTG_CANTRIPS_CANTRIP_PRUNE": true,
+        "MTG_CANTRIPS_SCRY_PRUNE": true,
+        "MTG_CANTRIPS_REORDER_PRUNE": true,
+        "MTG_CANTRIPS_LETHAL_RESPONSE_PRUNE": false,
+        "MTG_CANTRIPS_MAIN1_PRUNE": false,
+        "MTG_CANTRIPS_PRIORITY_COPY_PRUNE": false,
+        "MTG_CANTRIPS_TRIGGER_FIRST_PRUNE": true
+      }
+    },
+    {
+      "name": "cantrips_pure_prefix_dev_both_3",
+      "deck": "decks/Cantrips/Cantrips.cod",
+      "games": 1,
+      "seed": 7006,
+      "game_index": 5,
+      "depth": 5,
+      "budget_ms": 20,
+      "max_turns": 8,
+      "ignore_play_profile": true,
+      "flags": {
+        "MTG_CANTRIPS_BUCKETS": true,
+        "MTG_CANTRIPS_CANTRIP_PRUNE": true,
+        "MTG_CANTRIPS_SCRY_PRUNE": true,
+        "MTG_CANTRIPS_REORDER_PRUNE": true,
+        "MTG_CANTRIPS_LETHAL_RESPONSE_PRUNE": false,
+        "MTG_CANTRIPS_MAIN1_PRUNE": false,
+        "MTG_CANTRIPS_PRIORITY_COPY_PRUNE": true,
+        "MTG_CANTRIPS_TRIGGER_FIRST_PRUNE": true
+      }
+    },
+    {
+      "name": "cantrips_pure_prefix_dev_base_4",
+      "deck": "decks/Cantrips/Cantrips.cod",
+      "games": 1,
+      "seed": 7006,
+      "game_index": 5,
+      "depth": 5,
+      "budget_ms": 20,
+      "max_turns": 8,
+      "ignore_play_profile": true,
+      "flags": {
+        "MTG_CANTRIPS_BUCKETS": true,
+        "MTG_CANTRIPS_CANTRIP_PRUNE": true,
+        "MTG_CANTRIPS_SCRY_PRUNE": true,
+        "MTG_CANTRIPS_REORDER_PRUNE": true,
+        "MTG_CANTRIPS_LETHAL_RESPONSE_PRUNE": false,
+        "MTG_CANTRIPS_MAIN1_PRUNE": false,
+        "MTG_CANTRIPS_PRIORITY_COPY_PRUNE": false,
+        "MTG_CANTRIPS_TRIGGER_FIRST_PRUNE": false
+      }
+    },
+    {
+      "name": "cantrips_pure_prefix_dev_copy_5",
+      "deck": "decks/Cantrips/Cantrips.cod",
+      "games": 1,
+      "seed": 7006,
+      "game_index": 5,
+      "depth": 5,
+      "budget_ms": 20,
+      "max_turns": 8,
+      "ignore_play_profile": true,
+      "flags": {
+        "MTG_CANTRIPS_BUCKETS": true,
+        "MTG_CANTRIPS_CANTRIP_PRUNE": true,
+        "MTG_CANTRIPS_SCRY_PRUNE": true,
+        "MTG_CANTRIPS_REORDER_PRUNE": true,
+        "MTG_CANTRIPS_LETHAL_RESPONSE_PRUNE": false,
+        "MTG_CANTRIPS_MAIN1_PRUNE": false,
+        "MTG_CANTRIPS_PRIORITY_COPY_PRUNE": true,
+        "MTG_CANTRIPS_TRIGGER_FIRST_PRUNE": false
+      }
+    },
+    {
+      "name": "cantrips_pure_prefix_dev_trigger_6",
+      "deck": "decks/Cantrips/Cantrips.cod",
+      "games": 1,
+      "seed": 7006,
+      "game_index": 5,
+      "depth": 5,
+      "budget_ms": 20,
+      "max_turns": 8,
+      "ignore_play_profile": true,
+      "flags": {
+        "MTG_CANTRIPS_BUCKETS": true,
+        "MTG_CANTRIPS_CANTRIP_PRUNE": true,
+        "MTG_CANTRIPS_SCRY_PRUNE": true,
+        "MTG_CANTRIPS_REORDER_PRUNE": true,
+        "MTG_CANTRIPS_LETHAL_RESPONSE_PRUNE": false,
+        "MTG_CANTRIPS_MAIN1_PRUNE": false,
+        "MTG_CANTRIPS_PRIORITY_COPY_PRUNE": false,
+        "MTG_CANTRIPS_TRIGGER_FIRST_PRUNE": true
+      }
+    },
+    {
+      "name": "cantrips_pure_prefix_dev_both_7",
+      "deck": "decks/Cantrips/Cantrips.cod",
+      "games": 1,
+      "seed": 7006,
+      "game_index": 5,
+      "depth": 5,
+      "budget_ms": 20,
+      "max_turns": 8,
+      "ignore_play_profile": true,
+      "flags": {
+        "MTG_CANTRIPS_BUCKETS": true,
+        "MTG_CANTRIPS_CANTRIP_PRUNE": true,
+        "MTG_CANTRIPS_SCRY_PRUNE": true,
+        "MTG_CANTRIPS_REORDER_PRUNE": true,
+        "MTG_CANTRIPS_LETHAL_RESPONSE_PRUNE": false,
+        "MTG_CANTRIPS_MAIN1_PRUNE": false,
+        "MTG_CANTRIPS_PRIORITY_COPY_PRUNE": true,
+        "MTG_CANTRIPS_TRIGGER_FIRST_PRUNE": true
+      }
+    }
+  ]
+}

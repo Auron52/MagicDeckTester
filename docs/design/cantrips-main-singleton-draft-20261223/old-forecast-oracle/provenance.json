@@ -1,0 +1,32 @@
+{
+  "created_utc": "2026-12-23T09:31:39.656429+00:00",
+  "base": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex",
+  "head": "f5183f74983a81e2ff32055c3d01a58f51d043fe",
+  "source_tree": "b4549e20006f32cae7b3761d8cab79f10a596aa9",
+  "test_tree": "26fbc49ab9331b418c210d96baacf512ccf4b318",
+  "original_parent_patch_hashes": {
+    "main-singleton.AUTHORED.patch": "0c0705b5b88af85dbd7ddbc581098a92ec2c522ce03ceffbef81c6b3b811113a",
+    "main-singleton-tests.AUTHORED.patch": "fa11fe990ef2b63fb42a6251640ce306b713954416563c36a2c492c5a7ceb84e"
+  },
+  "original_file_hashes": {
+    "src/ai/AIEngine.h": "1bbf773fd9227c41726cd47fd5c9d46273157c7bf60f8fd8259c3ebe24459e4b",
+    "src/ai/AIEngine.cpp": "96a9a09c7df5b8e87b4333df222cc156a313a82d769c011214d43c97ee21659b",
+    "src/ai/TurnSolver.h": "8e4419f97003e4286d61b771ac3a35a28ea35411951c05e2bfa6a6d78b7c7e71",
+    "test/unit/mtg_test_seam.h": "0697bc2888cc8b2ff04be42b21c96231020d3a9d7ace25beceba04c55886770f",
+    "test/unit/test_cantrips.cpp": "e8c8d2066c0f9581f17e554042038508c41c6120e870f7ccbaa9e5f4ad3bf999"
+  },
+  "supplement_sha256": "ec8b1ec21af7ed6b0db41fc4a8edb90efe4397c20def4fa6d2f96443393cbaa5",
+  "combined_sha256": "2bd05be78bb1531cfb9acd2e074ea8fd3b000f08f2cc68a520a7688a251531da",
+  "new_test_cases": 4,
+  "status": "UNAPPLIED_UNCOMPILED_RUNTIME_UNRUN",
+  "timer": {
+    "cell": "80",
+    "verified_running": true,
+    "armed_utc": "2026-12-23T09:16:52Z",
+    "next_utc": "2026-12-23T09:41:52Z",
+    "interval_minutes": 25,
+    "durability": "active-turn only"
+  },
+  "owner": "/root/cantrips_forced_singleton_draft",
+  "backup_and_sole_repository_runtime_owner": "/root"
+}

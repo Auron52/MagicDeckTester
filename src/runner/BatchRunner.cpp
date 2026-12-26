@@ -1631,6 +1631,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
     // remaining-counter decrement below.
     std::vector<std::atomic<long long>> job_ms(jobs.size());
     std::vector<std::atomic<long long>> job_cpu_us(jobs.size());   // thread CPU (see BatchJobResult::cpu_ms)
+    std::vector<std::atomic<long long>> job_bottom_wall_us(jobs.size()), job_bottom_cpu_us(jobs.size());   // BatchJobResult::bottom_ms
     for (std::atomic<long long>& a : job_ms) { a.store(0, std::memory_order_relaxed); }
     for (std::size_t j = 0; j < jobs.size(); ++j)
     {
@@ -2200,6 +2201,8 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
         r.case_digest = batchpartial::FoldCaseDigest(dg_played);
         r.elapsed_ms  = job_ms[j].load(std::memory_order_relaxed);
         r.cpu_ms      = job_cpu_us[j].load(std::memory_order_relaxed) / 1000;
+        r.bottom_ms     = job_bottom_wall_us[j].load(std::memory_order_relaxed) / 1000;
+        r.bottom_cpu_ms = job_bottom_cpu_us[j].load(std::memory_order_relaxed) / 1000;
         return r;
     };
 
@@ -2624,6 +2627,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                 engine->SetLogger(&dlog);
                 const auto g_t0 = std::chrono::steady_clock::now();
                 const long long g_cpu0 = ThreadCpuUs();
+                const long long g_bw0 = bottomcost::ThreadWallUs(), g_bc0 = bottomcost::ThreadCpuUs();
                 t_pwt_game_viol = 0; t_pwt_game_refused = 0; t_pwt_game_single = 0;   // MTG_PREPAY_WILD_AUDIT per-game counts
                 // Arm the per-game work ceiling (see ai/GameWorkMeter.h). Paired with End() below so
                 // a pooled worker thread can never carry one game's meter into the next; Begin also
@@ -2905,6 +2909,8 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     std::chrono::steady_clock::now() - g_t0).count();
                 job_ms[wi.job].fetch_add(g_ms, std::memory_order_relaxed);
                 job_cpu_us[wi.job].fetch_add(ThreadCpuUs() - g_cpu0, std::memory_order_relaxed);
+                job_bottom_wall_us[wi.job].fetch_add(bottomcost::ThreadWallUs() - g_bw0, std::memory_order_relaxed);
+                job_bottom_cpu_us[wi.job].fetch_add(bottomcost::ThreadCpuUs() - g_bc0, std::memory_order_relaxed);
                 hb.Finished(job.name, global_gi, g_ms);
                 hb.ClearRunning(slot);
 

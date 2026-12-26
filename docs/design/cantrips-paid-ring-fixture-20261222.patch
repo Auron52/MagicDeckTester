@@ -1,0 +1,122 @@
+--- a/test/unit/test_cantrips.cpp
++++ b/test/unit/test_cantrips.cpp
+@@ -3,6 +3,7 @@
+ #include "ai/Combat.h"
+ #include "ai/DecisionProviders.h"
+ #include "ai/ManaPayment.h"
++#include "ai/LandPlay.h"
+ #include "ai/ManaOracle.h"
+ #include "ai/HeuristicArm.h"
+ #include "ai/TurnSolver.h"
+@@ -18,6 +19,7 @@
+ #include "mtg_test_seam.h"
+ #include <array>
+ #include <set>
++#include <map>
+ 
+ extern thread_local int g_tapdbg_oracle_apply;
+ 
+@@ -259,6 +261,8 @@
+ 
+ TEST_CASE("Opt: searched scry pin changes the draw and is scoped to this resolution")
+ {
++    // This case verifies the complete baseline menu; prune-specific cases opt in separately.
++    CBArm baseline(false,false,false,false);
+     auto base=CS();base.stack_rules_observable=true; CL(base.players[0].library,{CC("Island",11),CC("Lightning Bolt",12),CC("Mountain",13)});
+     auto top=base, bottom=base;
+     ResolveC(top,"Opt",50,0); ResolveC(bottom,"Opt",50,1);
+@@ -778,12 +782,79 @@
+ TEST_CASE("Ring combat: the fresh loot hand replans an admitted second-main tail in both hosts")
+ {
+     TurnSolver::ClearPerGameCaches();TurnSolver::SetSearchedPlay(true);
+-    auto base=CS();base.stack_rules_observable=true;base.players[1].life=9;
+-    base.players[0].lands_played_this_turn=1;base.uses_second_main=true;
+-    CP(base,"Guttersnipe",1);CP(base,"Island",2);CP(base,"Mountain",3);
+-    base.battlefield[0].ring_bearer=true;base.battlefield[0].ring_bearer_controller=0;base.players[0].ring_level=2;
+-    base.players[0].hand={CC("Mountain",11)};
+-    CL(base.players[0].library,{CC("Sleight of Hand",21),CC("Lightning Bolt",22),CC("Island",23),CC("Island",24)});
++    auto base=CS();base.turn_number=1;base.stack_rules_observable=true;base.uses_second_main=true;
++    base.players[0].hand={CC("Steam Vents",3),CC("Island",2),CC("Sulfur Falls",4),
++        CC("Fiery Inscription",10),CC("Fiery Inscription",11),CC("Guttersnipe",1),CC("Lightning Bolt",13)};
++    CL(base.players[0].library,{CC("Island",12),CC("Island",15),CC("Island",31),CC("Island",32),
++        CC("Island",33),CC("Island",34),CC("Sleight of Hand",21),CC("Lightning Bolt",22),CC("Island",23),CC("Island",24)});
++    // Fill the rest of the actual native sixty-card list. The opening seven,
++    // natural draws, every payment and both temptations have a legal history.
++    std::map<std::string,int> remaining={{"Brainstorm",4},{"Gitaxian Probe",4},{"Portent",2},
++        {"Ponder",4},{"Opt",4},{"Manamorphose",4},{"Sleight of Hand",3},{"Preordain",4},
++        {"Lightning Bolt",4},{"Fiery Inscription",4},{"Talrand, Sky Summoner",1},{"Guttersnipe",4},
++        {"Cascade Bluffs",1},{"Island",9},{"Izzet Boilerworks",2},{"Steam Vents",2},{"Sulfur Falls",4}};
++    for(const auto& c:base.players[0].hand){REQUIRE(--remaining[c.m_name.str()]>=0);}
++    for(const auto& c:base.players[0].library){REQUIRE(--remaining[c.m_name.str()]>=0);}
++    int number=100;
++    for(const auto& [name,count]:remaining)
++    {for(int i=0;i<count;++i){base.players[0].library.push_back(CC(name.c_str(),number++));}}
++    CHECK(base.players[0].hand.size()==7);CHECK(base.players[0].library.size()==53);
++    AIEngine setup_ai;GameEngine setup_game(setup_ai);
++    auto play_land=[&](int id)
++    {
++        const auto& hand=base.players[0].hand;
++        auto it=std::find_if(hand.begin(),hand.end(),[&](const auto& c){return c.m_number==id;});
++        REQUIRE(it!=hand.end());const auto* d=CardDatabase::Instance().LookupCached(*it);
++        REQUIRE(d);REQUIRE(d->card.IsLand());
++        LandPlayOptions opts;opts.allow_shock_pay=false;
++        REQUIRE(PlayLandFromHand(base,static_cast<std::size_t>(it-hand.begin()),*d,opts));
++    };
++    auto cast_paid=[&](int id)
++    {
++        const auto& hand=base.players[0].hand;
++        auto it=std::find_if(hand.begin(),hand.end(),[&](const auto& c){return c.m_number==id;});
++        REQUIRE(it!=hand.end());const auto* d=CardDatabase::Instance().LookupCached(*it);REQUIRE(d);
++        Action a;a.kind=Action::Kind::CastFromHand;a.def=d;a.card_name=it->m_name;
++        a.hand_index=static_cast<int>(it-hand.begin());a.cast_card_number=id;a.cost=d->card.m_mana_cost;
++        CAPTURE(id);CAPTURE(base.turn_number);
++        REQUIRE(base.phase==Phase::PreCombatMain);
++        REQUIRE(LineBillPayableFor(base,EffectiveSpellCost(*d,base),d->card.IsCreature()));
++        REQUIRE(setup_ai.CastMainSpell(base,a,true));
++        for(int receipt=0;!base.stack.empty() && receipt<12;++receipt)
++        {
++            const auto menu=CollectUpkeepResponses(base,UpkeepResponseScript::Control::Explicit);
++            auto pick=std::find_if(menu.begin(),menu.end(),[](const auto& c)
++            {return c.kind==UpkeepResponseChoice::Kind::RingResolve;});
++            if(pick==menu.end())
++            {pick=std::find_if(menu.begin(),menu.end(),[](const auto& c){return c.kind==UpkeepResponseChoice::Kind::Pass;});}
++            REQUIRE(pick!=menu.end());
++            REQUIRE(ApplyUpkeepResponseStep(base,setup_game,*pick,true,UpkeepResponseScript::Control::Explicit)
++                !=UpkeepResponseResult::Invalid);
++        }
++        REQUIRE(base.stack.empty());CHECK_FALSE(OpponentHasLost(base));CHECK_FALSE(SelfHasLostUnderModel(base));
++    };
++    auto next_turn=[&](int turn)
++    {
++        // Earlier attacks are deliberately declined; this helper crosses the
++        // real end/untap/upkeep/draw boundary without inventing untapped mana.
++        REQUIRE(setup_game.AdvanceToFirstMainForTest(base));CHECK(base.turn_number==turn);
++        CHECK(base.players[0].lands_played_this_turn==0);
++    };
++    play_land(3);next_turn(2);play_land(2);next_turn(3);play_land(4);
++    cast_paid(10);CHECK(static_cast<int>(base.players[0].ring_level)==1);
++    CHECK(std::count_if(base.battlefield.begin(),base.battlefield.end(),[](const auto& p)
++    {return p.card.IsLand() && p.tapped;})==3);
++    next_turn(4);cast_paid(13);CHECK(base.players[1].life==15);
++    next_turn(5);cast_paid(1);CHECK(BattlefieldIndexOfNumber(base,1)>=0);
++    next_turn(6);cast_paid(11);CHECK(static_cast<int>(base.players[0].ring_level)==2);
++    next_turn(7);play_land(34);
++    const int bearer=BattlefieldIndexOfNumber(base,1);REQUIRE(bearer>=0);
++    CHECK(IsRingBearer(base.battlefield[bearer]));CHECK(base.players[0].life==20);
++    CHECK(base.players[1].life==15);CHECK(base.players[0].lands_played_this_turn==1);
++    CHECK(std::count_if(base.battlefield.begin(),base.battlefield.end(),[](const auto& p)
++    {return p.card.IsLand() && !p.tapped;})==4);
++    CHECK(base.spells_cast_this_turn==0);
++    REQUIRE(!base.players[0].library.empty());CHECK(base.players[0].library[0].m_number==21);
+     TurnSolver::AttachPostCombatTail(base,TurnSolver::Plan{});
+     auto native=base,rollout=base;
+     AIEngine ai(MulliganProfile::DefaultProfile(),1,0);ai.SetMaxTurns(base.turn_number);ai.SetSearchPostCombat(true);
+@@ -1159,6 +1230,8 @@
+ 
+ TEST_CASE("Top dispositions: callback preserves provider verdicts, ranking and identity folds")
+ {
++    // This case verifies the complete baseline menu; prune-specific cases opt in separately.
++    CBArm baseline(false,false,false,false);
+     static const GenericProvider generic;
+     static const CantripsProvider cantrips;
+     static const PartialScryVerdictProvider partial;

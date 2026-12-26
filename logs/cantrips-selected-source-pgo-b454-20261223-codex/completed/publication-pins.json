@@ -1,0 +1,150 @@
+{
+  "stage/BUILD_EXIT.json": {
+    "sha256": "ddc53f5dce7cefeb6254a04cbbac21db449558afe16bdd0c7f7c154533f2ba53",
+    "origin": "/workspaces/MagicDeckTester/build/runs/cantrips-selected-source-pgo-b454-20261223-codex/BUILD_EXIT.json"
+  },
+  "stage/BUILD_PID.json": {
+    "sha256": "6a0827b008663757b8be319920b5cdef4dc805e40135329badfe24338dd668ad",
+    "origin": "/workspaces/MagicDeckTester/build/runs/cantrips-selected-source-pgo-b454-20261223-codex/BUILD_PID.json"
+  },
+  "stage/DRIVER_STARTED.json": {
+    "sha256": "eede435f2e3acec5e2fb33a7078c11172ec47e264197201005f5c57cf32d1644",
+    "origin": "/workspaces/MagicDeckTester/build/runs/cantrips-selected-source-pgo-b454-20261223-codex/DRIVER_STARTED.json"
+  },
+  "stage/ROOT_2H_EXIT.json": {
+    "sha256": "3ebada66657e37bae9d040b8911203f83095c87ef43915f3a5a9702bea9c0cbb",
+    "origin": "/workspaces/MagicDeckTester/build/runs/cantrips-selected-source-pgo-b454-20261223-codex/ROOT_2H_EXIT.json"
+  },
+  "stage/ROOT_2H_NEXT.json": {
+    "sha256": "f6396d982335ffcd631886544fcbf6f9eb390a7e79a21f271290263df629c733",
+    "origin": "/workspaces/MagicDeckTester/build/runs/cantrips-selected-source-pgo-b454-20261223-codex/ROOT_2H_NEXT.json"
+  },
+  "stage/ROOT_GO.json": {
+    "sha256": "8c90b06157cedfdac640146870d1ad1bfb712951bb1eb731a2e5258ef1224225",
+    "origin": "/workspaces/MagicDeckTester/build/runs/cantrips-selected-source-pgo-b454-20261223-codex/ROOT_GO.json"
+  },
+  "stage/ROOT_PARENT.json": {
+    "sha256": "ef49c48131fc1a17592ab30ae584c80900046249c0eb06cd85d556847b11e554",
+    "origin": "/workspaces/MagicDeckTester/build/runs/cantrips-selected-source-pgo-b454-20261223-codex/ROOT_PARENT.json"
+  },
+  "stage/ROOT_PARENT_COMPLETE.json": {
+    "sha256": "5fd7008324352bb992040912a1267e626941937b81ec9ff62f4c3f7db2ea79e2",
+    "origin": "/workspaces/MagicDeckTester/build/runs/cantrips-selected-source-pgo-b454-20261223-codex/ROOT_PARENT_COMPLETE.json"
+  },
+  "stage/RUNNER_COMPLETE.json": {
+    "sha256": "dda726b5822e2694a5dc9afdde0220b4d7f09d01dc2db767ac89889527c9dd3a",
+    "origin": "/workspaces/MagicDeckTester/build/runs/cantrips-selected-source-pgo-b454-20261223-codex/RUNNER_COMPLETE.json"
+  },
+  "stage/STAGING_ACTUAL_EXIT.json": {
+    "sha256": "27ce5414715bde2bf8b59d71f161cf778636c1c056ffc1c82b9ff1e3b1901d0e",
+    "origin": "/workspaces/MagicDeckTester/build/runs/cantrips-selected-source-pgo-b454-20261223-codex/STAGING_ACTUAL_EXIT.json"
+  },
+  "stage/STARTED.json": {
+    "sha256": "d2a0d68d74b7753bda708cd55105bfff868ac6b8493e42acf3c37f392fcaf0cf",
+    "origin": "/workspaces/MagicDeckTester/build/runs/cantrips-selected-source-pgo-b454-20261223-codex/STARTED.json"
+  },
+  "stage/build.stderr": {
+    "sha256": "7a95455d2303ab5835fc14572e5ed8b633eea57f6708a2e3238fb69988125e84",
+    "origin": "/workspaces/MagicDeckTester/build/runs/cantrips-selected-source-pgo-b454-20261223-codex/build.stderr"
+  },
+  "stage/build.stdout": {
+    "sha256": "edc8ecac2d85aa11c47ee728246251600f41ca7a7214c85644c44d5d1e825cf7",
+    "origin": "/workspaces/MagicDeckTester/build/runs/cantrips-selected-source-pgo-b454-20261223-codex/build.stdout"
+  },
+  "stage/driver.py": {
+    "sha256": "ffdb2aa13b8c1cbba5e815d1f82aea47153d33bbfccb24de5300eabf30477aff",
+    "origin": "/workspaces/MagicDeckTester/build/runs/cantrips-selected-source-pgo-b454-20261223-codex/driver.py"
+  },
+  "stage/launcher-exit.json": {
+    "sha256": "73a58c553b46f57a7a359c742888337fa8da90684ea5b6fdb644320e29fe377d",
+    "origin": "/workspaces/MagicDeckTester/build/runs/cantrips-selected-source-pgo-b454-20261223-codex/launcher-exit.json"
+  },
+  "stage/launcher.stderr": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "origin": "/workspaces/MagicDeckTester/build/runs/cantrips-selected-source-pgo-b454-20261223-codex/launcher.stderr"
+  },
+  "stage/launcher.stdout": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "origin": "/workspaces/MagicDeckTester/build/runs/cantrips-selected-source-pgo-b454-20261223-codex/launcher.stdout"
+  },
+  "stage/pre-training-inputs.json": {
+    "sha256": "0a070ea728fd272cba28448d1891ef7d8ed660ba795702da5292107a517bdf5a",
+    "origin": "/workspaces/MagicDeckTester/build/runs/cantrips-selected-source-pgo-b454-20261223-codex/pre-training-inputs.json"
+  },
+  "stage/preview.stderr": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "origin": "/workspaces/MagicDeckTester/build/runs/cantrips-selected-source-pgo-b454-20261223-codex/preview.stderr"
+  },
+  "stage/preview.stdout": {
+    "sha256": "f88e421ee22dbaf177afdb2e53b92074c4acbea8d123bc639e0c6809e2b34b88",
+    "origin": "/workspaces/MagicDeckTester/build/runs/cantrips-selected-source-pgo-b454-20261223-codex/preview.stdout"
+  },
+  "stage/qualified.json": {
+    "sha256": "18aaeb2ec308eb3c8d1ecc3cc05f2640ba31ce8ba070116605b88859ca6e3793",
+    "origin": "/workspaces/MagicDeckTester/build/runs/cantrips-selected-source-pgo-b454-20261223-codex/qualified.json"
+  },
+  "stage/training-preview.json": {
+    "sha256": "d288a35116eee2057212e00ed85587f6411b9d38429ae7e778eab15fd518ab79",
+    "origin": "/workspaces/MagicDeckTester/build/runs/cantrips-selected-source-pgo-b454-20261223-codex/training-preview.json"
+  },
+  "root/selected-source-pgo-b454.qualify.stdout": {
+    "sha256": "27c0e0d96d72df3f2635469cb930c04f3682dabd161f12d5247faa72370f0e52",
+    "origin": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/selected-source-pgo-b454.qualify.stdout"
+  },
+  "root/selected-source-pgo-b454.qualify.stderr": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "origin": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/selected-source-pgo-b454.qualify.stderr"
+  },
+  "root/selected-source-pgo-b454.qualify.normal-process-exit.json": {
+    "sha256": "ae7cb4bf71118eca84fce7065949c0bbef9659989e5765d2bb8948264fa82854",
+    "origin": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/selected-source-pgo-b454.qualify.normal-process-exit.json"
+  },
+  "root/selected-source-pgo-b454.TRAINING-OBSERVED.json": {
+    "sha256": "b04fefad8374938177a4463bdcbee073aa29e09f3ed3b7cf439dc0c0d68038ba",
+    "origin": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/selected-source-pgo-b454.TRAINING-OBSERVED.json"
+  },
+  "root/selected-source-pgo-b454.ADMISSION.json": {
+    "sha256": "466393c5e2fdd7f984ad52409636692aa2da486936378f8df95b240b42b72ada",
+    "origin": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/selected-source-pgo-b454.ADMISSION.json"
+  },
+  "root/selected-source-pgo-b454.RESOURCE-AUDIT.json": {
+    "sha256": "14d99d4b043e824f01c11c171af622b752c3da50641360c3e1039c57e44bc761",
+    "origin": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/selected-source-pgo-b454.RESOURCE-AUDIT.json"
+  },
+  "root/selected-early-cost-b454-1111.input.json": {
+    "sha256": "3cd4162f74d5651ba8c7fee55e0578724f1ca7d01c71efe89f25cbaeeb9b277f",
+    "origin": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/selected-early-cost-b454-1111.input.json"
+  },
+  "official-training/TRAIN_SRC_TREE": {
+    "sha256": "66c1587806ac6d0ef04e4586660bc640daa655ef30d89aaed2562c75ad5cc4e8",
+    "origin": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/build/pgo-work/TRAIN_SRC_TREE"
+  },
+  "official-training/TRAIN_ARGS": {
+    "sha256": "825dca3cacb6f75e846b6c1b1e59e6d0b5799920e375ad7f8dcd737331f87eac",
+    "origin": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/build/pgo-work/TRAIN_ARGS"
+  },
+  "official-training/train.manifest.json": {
+    "sha256": "d288a35116eee2057212e00ed85587f6411b9d38429ae7e778eab15fd518ab79",
+    "origin": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/build/pgo-work/train.manifest.json"
+  },
+  "official-training/train.log": {
+    "sha256": "2c2ebccb9ecdab56c24a46580a0a4e48dfbd6c1c3a000cf8407bcbddb7ed2e19",
+    "origin": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/build/pgo-work/train.log"
+  },
+  "official-training/train.err": {
+    "sha256": "f31a7660f89c53b0625710d737b22b621718cf0e8b08772376bdb69dfb27637e",
+    "origin": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/build/pgo-work/train.err"
+  },
+  "official-training/CMakeCache.txt": {
+    "sha256": "1cc96da442fa45428be1e5b347e1b928919c34c95b9187380dcde64444dfb934",
+    "origin": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/build/pgo-work/CMakeCache.txt"
+  },
+  "official-output/SRC_TREE": {
+    "sha256": "66c1587806ac6d0ef04e4586660bc640daa655ef30d89aaed2562c75ad5cc4e8",
+    "origin": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/build/PGO/SRC_TREE"
+  },
+  "official-output/TRAINED_ON": {
+    "sha256": "db93ff7a2f1303ad4ac474acd252e07ebb6d30518051513772705264c02169a4",
+    "origin": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/build/PGO/TRAINED_ON"
+  }
+}

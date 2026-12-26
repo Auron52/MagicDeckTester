@@ -1,0 +1,13 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+opportunity_h1_d5_off: played=4 avg=6.0000 digest=1b97685244995de4 ms=286828 units=21111712 cpu=286803
+opportunity_h1_d5_on: played=4 avg=6.0000 digest=1b97685244995de4 ms=302297 units=21111712 cpu=302277
+opportunity_h2_d5_off: played=4 avg=5.5000 digest=f950f9356fe2ccd4 ms=534142 units=33602028 cpu=534110
+opportunity_h2_d5_on: played=4 avg=5.5000 digest=f950f9356fe2ccd4 ms=529281 units=33536826 cpu=529245
+opportunity_h1_d3_off: played=4 avg=5.0000 digest=144b9a7583c3280c ms=258700 units=19129490 cpu=258681
+opportunity_h1_d3_on: played=4 avg=5.0000 digest=144b9a7583c3280c ms=261004 units=18245005 cpu=260986
+opportunity_h2_d3_off: played=4 avg=5.2500 digest=f70702296aff8519 ms=2306048 units=101426391 cpu=2216873
+opportunity_h2_d3_on: played=4 avg=5.2500 digest=f70702296aff8519 ms=2373675 units=101426391 cpu=2275090
+=== BATCH done (8 jobs, 32 games) ===
+=== GATE PROBE ===
+  live (sweep these): altpayload fetch xspell ponder groupcap comboline searchorder blinktarget equiphost jittemode tapreserve mainphase replicate karoobounce landpick fixedburntarget 
+  dead (skip these):  tutor dig redirect drawengine saccolor accelprefix payoffprune splicecollapse saclandhold tricktarget treasuretrickcast landaurahost uacast terak digresolve digchain devourcount counterping fireblastpair fireblastpaid lavamancerfuel etbcolor etbfight counterdestroy surgicalsubset surgicaltarget surgicalcost millcontrol oborobounce hedronzerotrigger hedronunusedbits champion championmain2 peakstarget seawave seabounce sagasteal seasin seagorger gorgerzero reflecttarget redirectwindow gchost escapetarget stuffyscry extraturntarget heuristicrequired oppdraw attackchooselife oilgrant proliferate 

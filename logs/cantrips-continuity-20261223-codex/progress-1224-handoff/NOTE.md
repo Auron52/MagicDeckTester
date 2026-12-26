@@ -1,0 +1,1 @@
+Combined progress-audit plus reference-safety tool process finished normally0: actual5973a5/session91881. Scanner436943 checked224 worktrees, all references safe. Exact receipt adjacent; no separate audit-child return is inferred.

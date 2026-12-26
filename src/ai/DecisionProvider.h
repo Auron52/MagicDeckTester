@@ -878,6 +878,12 @@ public:
     // heuristic to prune the search". Default -1 everywhere -> no pruning, byte-identical.
     virtual int ScryVerdict(const GameState& s, const Card& card) const { (void)s; (void)card; return -1; }
 
+    // A joint keep quota cannot be expressed by independent per-card verdicts.
+    // TRUE offers only TopDispositionPick for the whole scry/surveil look.
+    // Provider-owned, potentially lossy; human and unpruned hosts keep the full
+    // menu. Default false leaves every existing provider unchanged.
+    virtual bool ScrySingleCandidate(const GameState& s) const { (void)s; return false; }
+
     // ScryKeptOrder -- the ORDER prune of a scry / surveil look (USER 2026-11-22: "we should certainly consider
     // pruning orderings of the top. Those should be something the heuristic can handle."). `kept` holds the look
     // indices of ONE set of cards kept on top, ascending (look order). A provider that owns the order of that set
@@ -5160,7 +5166,7 @@ public:
         {
             if (q.controller_index == controller)
             {
-                if (q.card.HasSupertype(Supertype::Legendary)) { legends.push_back(q.card.m_name.str()); }
+                if (PermanentIsLegendary(q)) { legends.push_back(q.card.m_name.str()); }
             }
             else if (q.card.IsCreature() && !q.card.HasType(CardType::Artifact)
                      && !q.card.HasColor(Color::Black)) { opp_victim = true; }
@@ -6059,6 +6065,16 @@ public:
     // inert); false RESTRICTS it to the self target (Blood Sun step 6e, USER B5). Default true -> byte-identical. Never
     // consulted in human play (the target is the person's board click).
     virtual bool OffersOpponentLookTarget(const GameState&, const CardDefinition&) const { return true; }
+    // OffersPriorityInstantCast -- may the owned-stack priority host (CollectUpkeepResponses' Spell section: upkeep,
+    // in-response and other non-plan windows) offer this instant-timing cast? A provider RESTRICTION of an optional
+    // menu section: the pass / resolution receipts are always present, so the menu never empties. Consulted only in
+    // autonomous play (never human play, never under MTG_UNPRUNED). Default true -> byte-identical.
+    virtual bool OffersPriorityInstantCast(const GameState&, const Action&) const { return true; }
+    // OffersAnyPriorityInstantCast -- may OffersPriorityInstantCast(state, a) be true for SOME action a? false is a
+    // PROMISE that it is false for every action on this board, so CollectUpkeepResponses skips collecting the instant
+    // casts (UpkeepSpellOptions: a priority-only CollectActions) only to discard each one. Never a restriction of its
+    // own. Default true -> the collection runs as before.
+    virtual bool OffersAnyPriorityInstantCast(const GameState&) const { return true; }
     // OffersDiscardSpellTarget -- may autonomous play cast a "target player" discard spell (Hymn to Tourach,
     // Thoughtseize: CardParams::discard_target_player_*) at the given player (`at_opponent` = the opponent, else
     // ourselves)? The ENGINE offers both targets (the Dimir Machinations shape); false RESTRICTS that target away.

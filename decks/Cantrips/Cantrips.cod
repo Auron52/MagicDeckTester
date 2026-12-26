@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cockatrice_deck version="1">
+    <lastLoadedTimestamp></lastLoadedTimestamp>
+    <deckname></deckname>
+    <format></format>
+    <bannerCard providerId=""></bannerCard>
+    <comments></comments>
+    <tags/>
+    <zone name="main">
+        <card number="4" name="Brainstorm" setShortName="DSC" collectorNumber="113" uuid="8beb987c-1b67-4a4e-ae71-58547afad2a0"/>
+        <card number="4" name="Gitaxian Probe" setShortName="MB2" collectorNumber="28" uuid="b1234467-0f96-4021-ab3c-b4111815168f"/>
+        <card number="2" name="Portent" setShortName="DSC" collectorNumber="74" uuid="5b360632-9c81-4b9c-8b9f-ac0b51c974a0"/>
+        <card number="4" name="Ponder" setShortName="DSC" collectorNumber="73" uuid="8cbab1d1-25cb-456f-8d1c-3d64eb7265ea"/>
+        <card number="4" name="Opt" setShortName="FDN" collectorNumber="512" uuid="58d26b54-0093-4e90-a2b1-b57c64340f9c"/>
+        <card number="4" name="Manamorphose" setShortName="PLST" collectorNumber="SHM-211" uuid="12ed4051-31c4-4f63-b576-e3761b9d35ae"/>
+        <card number="3" name="Sleight of Hand" setShortName="PLG24" collectorNumber="2J" uuid="3b111e02-98ee-473a-ac70-6e1c3707dffc"/>
+        <card number="4" name="Preordain" setShortName="J22" collectorNumber="63" uuid="c95460ec-153d-4fe0-a261-f9840a174308"/>
+        <card number="4" name="Lightning Bolt" setShortName="CLU" collectorNumber="141" uuid="77c6fa74-5543-42ac-9ead-0e890b188e99"/>
+        <card number="4" name="Fiery Inscription" setShortName="LTR" collectorNumber="126" uuid="8c321159-43e5-40fc-9f0c-4ecc4f6cfd20"/>
+        <card number="1" name="Talrand, Sky Summoner" setShortName="CMM" collectorNumber="124" uuid="dc649f1b-b713-4c1f-9e05-4984b8cbfc63"/>
+        <card number="4" name="Guttersnipe" setShortName="CMM" collectorNumber="229" uuid="a4276d10-d163-4068-a6db-5bb0a1ac88e3"/>
+        <card number="1" name="Cascade Bluffs" setShortName="BLC" collectorNumber="297" uuid="7acefadf-c856-455d-8647-7fa24c24b79b"/>
+        <card number="9" name="Island" setShortName="ACR" collectorNumber="103" uuid="a22426c4-914a-4e0b-a28a-b8573b63e320"/>
+        <card number="2" name="Izzet Boilerworks" setShortName="CLU" collectorNumber="239" uuid="fb103b8c-7f1f-4044-be4e-a82c2f08952d"/>
+        <card number="2" name="Steam Vents" setShortName="CLU" collectorNumber="280" uuid="a8619bc1-04e8-4395-aff5-6ac5917fd4f1"/>
+        <card number="4" name="Sulfur Falls" setShortName="BLC" collectorNumber="333" uuid="1db63651-5241-4eee-982e-5fa19db87179"/>
+    </zone>
+</cockatrice_deck>

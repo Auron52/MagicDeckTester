@@ -1,0 +1,122 @@
+{
+  "status": "complete_read_only_audit",
+  "owner": "/root/cantrips_next_prune_audit",
+  "backup_and_runtime_owner": "/root",
+  "source_root": ".claude/worktrees/cantrips-convergence-20261222-codex",
+  "head": "f90f999973138d7532144ec44679cd2a12b04dc0",
+  "source": "4dd8bf680fc7fc145c44fbc91a11b02444cf7944",
+  "test": "e7b70effe5e71d21a5e631d2f7bded71c1d54d34",
+  "cost_gate": {
+    "status": "active_parent_owned",
+    "required_outcomes": 1700,
+    "current_arms": "1111",
+    "ratio_verdict": null,
+    "source_freeze_preserved": true
+  },
+  "historical_profile": {
+    "sample_seconds": 3,
+    "samples": 9036,
+    "workers": 32,
+    "inclusive_percent": {
+      "MainPreparationPlans": 41.2,
+      "TopDispositionCandidates": 16.97,
+      "CollectUpkeepResponses": 15.12
+    },
+    "additive": false,
+    "current_cantrips_attribution": false,
+    "saving_estimate": null,
+    "limitations": [
+      "pooled instrumented training, no per-deck/TID attribution",
+      "truncated ancestry and gcov overhead",
+      "pre-repair census not admission evidence",
+      "current1111 already includes four prunes and label-free enumeration"
+    ]
+  },
+  "candidates": [
+    {
+      "rank": 1,
+      "name": "Actual full-singleton forced-step execution",
+      "class": "lossless relative to exact provider/control menu",
+      "sites": [
+        "src/ai/AIEngine.cpp:3597",
+        "src/ai/AIEngine.cpp:11221",
+        "src/ai/TurnSolver.cpp:129515",
+        "src/core/UpkeepPriority.h:403"
+      ],
+      "mechanism": "Avoid forecasting before committing an actual sole current payload; recollect after every normal transition and stop at a genuine choice/reveal.",
+      "scope": "actual forced upkeep/main resolution/pass forecasts; current frequency/cost unknown",
+      "minimum_validation": [
+        "singleton followed by newly wider/paid menu",
+        "first_only subset must never qualify",
+        "script cursor/crossing suffix/probe/reveal/SBA/logger invariance",
+        "human/Explicit/unpruned choices retained",
+        "finite-budget per-game outcomes and actual singleton/forecast census"
+      ],
+      "savings": null
+    },
+    {
+      "rank": 2,
+      "name": "Known singleton count and already-drawn main payload",
+      "class": "lossless duplicate computation removal",
+      "sites": [
+        "src/core/UpkeepPriority.h:186",
+        "src/core/SpellEffects.h:61328",
+        "src/ai/DecisionProviders.cpp:89532",
+        "src/ai/AIEngine.cpp:11221",
+        "src/core/UpkeepPriority.h:443"
+      ],
+      "mechanism": "Shared exact count dispatch avoids building a guaranteed one-element disposition just for size; already-rebound unchanged-board main choice uses established drawn-step path instead of recollection.",
+      "scope": "CPU/allocation per menu; no branch reduction and little/no direct deterministic-work reduction expected",
+      "minimum_validation": [
+        "count equals full vector across ownership/draw/empty-look/flag/provider contexts",
+        "whole paid transition and script/rank/observer equivalence against validation path",
+        "existing drawn verification",
+        "retain actual small-capacity/mana/threat/MM/Bolt/Probe/filter rules"
+      ],
+      "overlap": "candidate1 can avoid these same collections; measure incremental contribution",
+      "savings": null
+    },
+    {
+      "rank": 3,
+      "name": "Advanced-state upkeep prefix frontier",
+      "class": "lossless refactor conditional on full host/scope equivalence proof",
+      "sites": [
+        "src/ai/TurnSolver.cpp:141071"
+      ],
+      "mechanism": "Stop replaying every growing upkeep prefix from original root; advance frontier states and link receipts. Main preparation already implements this shape.",
+      "scope": "upkeep only, current fan/prefix length and cost unmeasured; lower priority",
+      "minimum_validation": [
+        "ordered exhaustive endpoint state/script/current-payload equality",
+        "root stamps/DFS/ties/pass0/budget/deepening/cursor/probe invariance",
+        "mutable response-host and thread-local scope equivalence, not GameState alone",
+        "unbounded equivalence then finite-budget quality and slower-game recovery"
+      ],
+      "savings": null
+    }
+  ],
+  "new_provider_prune_recommendation": null,
+  "excluded": [
+    "already implemented four prunes",
+    "already implemented label-free enumeration and advanced main preparation",
+    "main1 +7.4% work prototype",
+    "unintegrated older source894b pure-priority -0.54% development work as substantial solution",
+    "generic branch caps or engine heuristics",
+    "floor/lethal-override changes",
+    "human choice suppression"
+  ],
+  "validation_run_by_audit": [],
+  "writes": [
+    "next-prune-audit.md",
+    "next-prune-audit.json"
+  ],
+  "continuity": {
+    "goal_active_before_work": true,
+    "timer_cell": "2",
+    "timer_interval_minutes": 20,
+    "timer_verified_running": true,
+    "timer_retired_at_delivery": true,
+    "durable_post_turn_guarantee": false,
+    "long_processes_launched": []
+  },
+  "next_action": "ROOT qualifies active1700 unchanged; only after failure and freeze release profile current1111, implement and verify one bounded candidate at a time."
+}

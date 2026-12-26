@@ -1,0 +1,18 @@
+[doctest] doctest version is "2.4.11"
+[doctest] run with "--help" for options
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3429:
+TEST CASE:  Cantrips preparation copies: empty-pass storage preserves ordered plans, endpoints and accounting
+
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/test/unit/test_cantrips.cpp:3429: ERROR: test case THREW exception: native main continuation has no current search horizon
+  logged: pre := false
+          variant := 1
+          limit := 0
+
+===============================================================================
+[doctest] test cases:   1 |   0 passed | 1 failed | 84 skipped
+[doctest] assertions: 145 | 145 passed | 0 failed |
+[doctest] Status: FAILURE!
+[game-line-cache] win_hits=0 nowin_hits=0 stores=0 full_refusals=0 leafless_reads=0
+[enum-memo] hits=0 misses=0 clears=0
+[solve-memo] hits=0 misses=0 clears=0

@@ -1,0 +1,9 @@
+{
+  "utc": "2026-12-23T06:13:45.174952+00:00",
+  "scope": "Test-only real searched same-turn context for held-instant enumeration/replay. Source0d6f unchanged; original v2 runtime exception preserved. No runtime outcome yet.",
+  "pins": {
+    "run-development-build-v3.py": "2b7c531b593054e245a1e72b354778ec1c900ad047f0252139a0d09d1c151d3b",
+    "qualify-functional-v3.py": "473c47b3725ca48edfbd319b7a4c7fc3b961c9c99eeafa88e06acfcff03e39e9",
+    "watch-development-build.py": "5b1250b588de35886b42ad4e4873f45244a45c0b75027a0c8bbfecac54952841"
+  }
+}

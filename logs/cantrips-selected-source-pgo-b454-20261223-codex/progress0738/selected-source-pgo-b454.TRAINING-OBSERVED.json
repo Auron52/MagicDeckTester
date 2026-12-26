@@ -1,0 +1,66 @@
+{
+  "utc": "2026-12-23T07:36:26.858315+00:00",
+  "status": "TRAINING_FOOTER_AND_AGGREGATES_OBSERVED_FINAL_PGO_BUILD_STILL_RUNNING",
+  "engine_pid": 370281,
+  "source_tree": "b4549e20006f32cae7b3761d8cab79f10a596aa9",
+  "test_tree": "26fbc49ab9331b418c210d96baacf512ccf4b318",
+  "training_log": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/build/pgo-work/train.log",
+  "training_log_mtime_utc": "2026-12-23T07:35:06.630898+00:00",
+  "checks": {
+    "gen_Green Stompy": {
+      "played": 48,
+      "digest": "a769c8739ac9ca48",
+      "units": 1682435,
+      "matches_prior": true
+    },
+    "gen_Selesnya Lifegain": {
+      "played": 48,
+      "digest": "b79637c042ebe8bc",
+      "units": 75772,
+      "matches_prior": true
+    },
+    "gen_Accomplished Alchemist": {
+      "played": 48,
+      "digest": "a1569c479aa1639e",
+      "units": 278515,
+      "matches_prior": true
+    },
+    "gen_Elves": {
+      "played": 48,
+      "digest": "3ff82b0c76ea5e3c",
+      "units": 55819,
+      "matches_prior": true
+    },
+    "gen_Eldrazi Displacer Flicker": {
+      "played": 48,
+      "digest": "1af7229d10101a9a",
+      "units": 145775,
+      "matches_prior": true
+    },
+    "gen_Wellwisher Elves": {
+      "played": 48,
+      "digest": "83f0df7283850943",
+      "units": 61318,
+      "matches_prior": true
+    },
+    "gen_Jumbo Cactuar": {
+      "played": 48,
+      "digest": "3375d460387e6c20",
+      "units": 71225,
+      "matches_prior": true
+    },
+    "gen_Hinata": {
+      "played": 48,
+      "digest": "4e259dba8642ff5a",
+      "units": 2005096,
+      "matches_prior": true
+    },
+    "gen_Cantrips": {
+      "played": 48,
+      "digest": "aebc11f91fe65e98",
+      "units": 109179907,
+      "matches_prior": true
+    }
+  },
+  "not_a_cost_or_pgo_qualification": true
+}

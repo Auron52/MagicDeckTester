@@ -1,0 +1,16 @@
+{
+  "pid": 360586,
+  "parent_pid": 360455,
+  "utc": "2026-12-23T06:14:50.327675+00:00",
+  "argv": [
+    "./build.sh",
+    "release",
+    "--",
+    "--target",
+    "mtg",
+    "mtg-analyze",
+    "mtg-cantrips-test",
+    "mtg-regression-test",
+    "mtg-test"
+  ]
+}

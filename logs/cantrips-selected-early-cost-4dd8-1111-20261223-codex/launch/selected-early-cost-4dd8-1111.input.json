@@ -1,0 +1,59 @@
+{
+  "source_root": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex",
+  "source_tree": "4dd8bf680fc7fc145c44fbc91a11b02444cf7944",
+  "test_tree": "e7b70effe5e71d21a5e631d2f7bded71c1d54d34",
+  "binary_sha256": "75f684a55b3af901b29086405510bbb9e6cc7b8f60a0004505109770b317c1ba",
+  "pgo_qualification": {
+    "path": "/workspaces/MagicDeckTester/build/runs/cantrips-selected-source-pgo-4dd8-20261223-codex/qualified.json",
+    "sha256": "5485c35cff4bfd48dde3f070d751b5ca4da93b3d72fd1de7df9424f6f8fee311",
+    "expect": {
+      "normal_rc": 0,
+      "status": "SELECTED_SOURCE_OFFICIAL_PGO_COMPLETE_NOT_POLICY_ADOPTED"
+    },
+    "pin_sets": [
+      {
+        "field": "pins",
+        "root": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex"
+      }
+    ]
+  },
+  "functional_qualification": {
+    "path": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/verification-spawn-mm-positive-v1.json",
+    "sha256": "d830287003755cc3c651607d078096ebd8cea940c2404b292c6c6d722c265158",
+    "expect": {
+      "all_checks_passed": true,
+      "status": "FRESH_FUNCTIONAL_QUALIFICATION_PASS"
+    },
+    "pin_sets": []
+  },
+  "apparatus_dirs": {
+    "Cantrips": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/baseline-profile/decks/Cantrips",
+    "Hinata": "/workspaces/MagicDeckTester/decks/Hinata"
+  },
+  "profile_is_final": false,
+  "candidate_flags": {
+    "MTG_CANTRIPS_BUCKETS": true,
+    "MTG_CANTRIPS_CANTRIP_PRUNE": true,
+    "MTG_CANTRIPS_SCRY_PRUNE": true,
+    "MTG_CANTRIPS_REORDER_PRUNE": true
+  },
+  "jemalloc_required": true,
+  "rss_cap_gb": 6,
+  "mem_budget_mb": 8192,
+  "min_available_gib": 14,
+  "input_pins": {
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/baseline-profile/receipt.json": "d42cfc936039528f2b4283d00cc61b1728b8ded41c5432f42fd21ae4e4b8df85",
+    "/workspaces/MagicDeckTester/build/runs/cantrips-selected-source-pgo-4dd8-20261223-codex/pre-training-inputs.json": "c5cfef7694ddfee6d101701d8c010c9b82050d1cca12f174b185ade390701f93",
+    "/workspaces/MagicDeckTester/build/runs/cantrips-selected-source-pgo-4dd8-20261223-codex/launcher-exit.json": "4501fe0606f5b046d3e2ff2b54e23446894768c00f38fa728c353c20fd990ffd",
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/selected-source-pgo-4dd8.qualify.normal-process-exit.json": "ae6da7de403c4f1171dfa603e6c58bb7a9482f1c9973766e4050817bebdd48cb",
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/spawn-mm-positive-v1.normal-process-exit.json": "1777f3bd62f7b9b3e92d3168dc4d3b893cbd2546ebd3cc5d19ccb0726636cd6d",
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/spawn-mm-positive-v1-build.STAGED.json": "968b51c560b46ad76a50ef0eef4238cea8eb1f7e307dfe270665a2ac0b9034a2",
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/qualify-spawn-mm-positive-v1.py": "037ff816d98b1ebbb9b02b810a131990b08abbf5cf8a4080f0b254c5e1156498",
+    "/workspaces/MagicDeckTester/docs/design/cantrips-early-play-cost-20261222/run-selected-early-cost.py": "1938ee6cf481a0c029ecfe7b346436f2a0f835b4e71038d940bebcc3e2f97646",
+    "/workspaces/MagicDeckTester/docs/design/cantrips-early-play-cost-20261222/watch-selected-early-cost.py": "9d12db3f4ccc8033635ef593c04cd645d4cc1ac812be02ff443728eaa55205ed",
+    "/workspaces/MagicDeckTester/docs/design/cantrips-early-play-cost-20261222/early-play-cost-4dd8.PLAN.json": "14eee8542049a2686892aa11d504fb5f5b17adfb90c47704541fd00cb43cfa55",
+    "/workspaces/MagicDeckTester/docs/design/cantrips-early-play-cost-20261222/selected-early-cost-launch.independent-review.json": "4016b75879b8fc620187b1f4b3e57af197014d369ad74624188a0b12a955d76e",
+    "/workspaces/MagicDeckTester/docs/design/cantrips-early-play-cost-20261222/selected-early-cost-launch.independent-review.md": "65f72e2f272c7d2f244f3a7b677b21623c4fecc4d9defcf87a19a931e3f8dd5e"
+  },
+  "root_launch_stack_kib": 65536
+}

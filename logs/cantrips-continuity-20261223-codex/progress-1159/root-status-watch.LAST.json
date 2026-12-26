@@ -1,0 +1,33 @@
+{
+  "utc": "2026-12-23T11:59:14.022335+00:00",
+  "owner_lease": {
+    "owner": "Codex /root",
+    "objective_thread": "01a29b50-a2ee-7de3-a124-459cf5650049",
+    "status": "ACTIVE",
+    "heartbeat_epoch": 1798026916.5991762,
+    "heartbeat_utc": "2026-12-23T11:55:16.588604+00:00",
+    "handoff": "docs/design/notrade-cantrips-codex-continuation-20261222.md",
+    "other_owner_rule": "Do not take over with heartbeat younger than 35 minutes; if live agent status unavailable and ownership uncertain, inspect only; no duplicate writes or runs."
+  },
+  "outputs": {
+    "pgo": {
+      "pgo-single-tail-dwarf64.rc": "0",
+      "pgo.rc": "0",
+      "pgo-single-tail-dwarf64.report.rc": "0",
+      "pgo.wrapper.rc": "0",
+      "pgo-qualification.rc": "0"
+    },
+    "full-unit": {
+      "full-unit.requalification.rc": "0",
+      "full-unit.wrapper.rc": "1"
+    },
+    "small-hand-fixed-companions": {
+      "small-hand-fixed-companions.wrapper.rc": "0",
+      "small-hand-fixed-companions.build.rc": "0"
+    },
+    "combined-windows-ci": {
+      "combined-windows-ci.rc": "1"
+    }
+  },
+  "notice": "Inspect owner and actual progress; renew lease only if active; advance completed stages."
+}

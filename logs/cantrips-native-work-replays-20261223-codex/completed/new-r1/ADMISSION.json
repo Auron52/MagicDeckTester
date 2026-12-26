@@ -1,0 +1,31 @@
+{
+  "actual_nproc": 32,
+  "admitted": true,
+  "box_load_evidence": {
+    "active_engine_pids": [
+      273802
+    ],
+    "actual_nproc": 32,
+    "loadavg": "3.23 2.58 6.31 3/1031 430546",
+    "mem_available_gib": 18.46959686279297,
+    "previous_qualified_sha256": "c7037092a848f1f6df6197e28cf5fd90c4966382f9ae1ba2678c19056d11dea1",
+    "previous_qualified_stage": "/workspaces/MagicDeckTester/build/runs/cantrips-native-work-old-r1-20261223-codex",
+    "primary_stage": "notrade-primary-functional-v1-20261223-codex one compiler worker active; no new test/source mutation",
+    "reason": "native2+PRIMARY1+baseline1=four smallslots; affinity32/defaultcaps retained; fresh-process diagnostic, no wall metric",
+    "utc": "2026-12-23T11:55:16.588604+00:00"
+  },
+  "completion_waiter_evidence": "functions cell3152 actually armed and functions.wait verifiedlive before GO; actualhostsession69387",
+  "owner": "/root",
+  "ownership_timer_evidence": "ROOT25cell1084/PID188084 plus overall2hcell1136/PID194307 live; goalACTIVE",
+  "runner_sha256": "a97b52dad95cfe49b49209bd371b3c41164018c87daa221f2379e54691d41054",
+  "same_type_backup": "Codex /root/cantrips_continuity_backup_2 running; timer66next11:48:36 (or successor current verified timer)",
+  "separate_two_hour_timer_evidence": {
+    "interval_seconds": 7200,
+    "next_utc": "2026-12-23T13:55:00.770855+00:00",
+    "pid": 430473,
+    "tool_session_id": 77368
+  },
+  "stage_sha256": "3daf1ce445d0beaf29978ee6865ec8aa5054061e075895c4902201895e08ab2a",
+  "utc": "2026-12-23T11:55:16.588604+00:00",
+  "workers": 2
+}

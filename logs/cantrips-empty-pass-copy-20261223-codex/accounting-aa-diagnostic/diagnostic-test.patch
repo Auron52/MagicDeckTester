@@ -1,0 +1,19 @@
+diff --git a/test/unit/test_cantrips.cpp b/test/unit/test_cantrips.cpp
+index d4f51c777..b0bddbd5f 100644
+--- a/test/unit/test_cantrips.cpp
++++ b/test/unit/test_cantrips.cpp
+@@ -3484,7 +3484,13 @@ TEST_CASE("Cantrips preparation copies: empty-pass storage preserves ordered pla
+             result.searched=g_searched_play; result.borrows=MainPreparationPassBorrowsForTest();
+             return result;
+         };
+-        const auto copied=run(0), borrowed=run(1);
++        const auto copied=run(0), repeated_copy=run(0), borrowed=run(1);
++        CHECK(copied.work==repeated_copy.work);
++        CHECK(copied.priced==repeated_copy.priced);
++        CHECK(copied.budget_reads==repeated_copy.budget_reads);
++        CHECK(repeated_copy.work==borrowed.work);
++        CHECK(repeated_copy.priced==borrowed.priced);
++        CHECK(repeated_copy.budget_reads==borrowed.budget_reads);
+         CHECK(copied.borrows==0); saw_borrow |= borrowed.borrows>0;
+         CHECK(copied.work==borrowed.work); CHECK(copied.priced==borrowed.priced);
+         CHECK(copied.units==borrowed.units); CHECK(copied.tutor_reads==borrowed.tutor_reads);

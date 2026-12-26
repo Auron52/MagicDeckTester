@@ -1,0 +1,135 @@
+diff --git a/src/ai/ManaOracle.cpp b/src/ai/ManaOracle.cpp
+index 7f60f0d4d..5f9970fea 100644
+--- a/src/ai/ManaOracle.cpp
++++ b/src/ai/ManaOracle.cpp
+@@ -3566,6 +3566,92 @@ static thread_local bool t_refine_capped    = false;   // the last RefinePayment
+ static thread_local bool t_ntb_eligible = false;
+ static thread_local bool t_ntb_life_only = false;
+ static thread_local bool t_ntb_life_guard = true;
++// DEFAULT OFF; observation only. Keep rare OTHER witnesses independent of the
++// ordinary first20 quota, which life-only choices can exhaust.
++static bool NotradeOtherTraceOn()
++{
++    static const bool on = EnvOn("MTG_PAY_REFINE_NOTRADE_OTHER_TRACE");
++    return on;
++}
++static thread_local std::string t_ntb_other_detail;
++static std::atomic<long long> g_ntb_other_trace_prints{0};
++static std::string NotradeOtherDetail(const GameState& pre, const GameState& post,
++                                     const GameState& normalized, int life, int released)
++{
++    // Complete equality after restoring life and ONLY battlefield definition
++    // pointers. These writes touch a private diagnostic copy, never real state.
++    GameState cache = normalized;
++    std::string sources;
++    for (std::size_t i = 0; i < cache.battlefield.size(); ++i)
++    {
++        const Permanent& c = normalized.battlefield[i];
++        const Permanent& e = post.battlefield[i];
++        cache.battlefield[i].card.m_def = e.card.m_def;
++        if (c == e) { continue; }
++        sources += " [id=" + std::to_string(c.card.m_number) + " name=" + c.card.m_name.str()
++            + " tapped(post/candidate)=" + std::to_string(e.tapped) + "/" + std::to_string(c.tapped)
++            + " defdiff=" + std::to_string(c.card.m_def != e.card.m_def)
++            + " counterdiff=" + std::to_string(c.counters != e.counters)
++            + " flex=" + std::to_string(e.mana_flex) + "/" + std::to_string(c.mana_flex)
++            + " taplife=" + std::to_string(e.mana_tap_life_loss) + "/" + std::to_string(c.mana_tap_life_loss) + "]";
++    }
++    const int a = pre.active_player_index;
++    const bool cache_only = life > post.players[a].life && boardid::BoardsEqual(cache,post);
++    GameState player_cache = normalized, post_cache = post;
++    auto clear_defs = [](GameState& state)
++    {
++        for (Permanent& p : state.battlefield) { p.card.m_def = nullptr; }
++        for (Player& player : state.players)
++        {
++            for (Card& c : player.hand) { c.m_def = nullptr; }
++            for (Card& c : player.graveyard) { c.m_def = nullptr; }
++            for (Card& c : player.sideboard) { c.m_def = nullptr; }
++            for (std::size_t i = 0; i < player.library.size(); ++i) { player.library.RawAt(i).m_def = nullptr; }
++            for (auto& c : player.staged_cards) { c.card.m_def = nullptr; }
++            for (auto& c : player.suspended_cards) { c.card.m_def = nullptr; }
++        }
++    };
++    clear_defs(player_cache); clear_defs(post_cache);
++    const bool player_cache_only = life > post.players[a].life && boardid::BoardsEqual(player_cache,post_cache);
++    std::string player_diffs;
++    for (std::size_t i = 0; i < normalized.players.size(); ++i)
++    {
++        const Player& c = normalized.players[i]; const Player& e = post.players[i];
++        if (c == e) { continue; }
++        Player scalar = c;
++        scalar.hand=e.hand; scalar.library=e.library; scalar.graveyard=e.graveyard;
++        scalar.sideboard=e.sideboard; scalar.staged_cards=e.staged_cards; scalar.suspended_cards=e.suspended_cards;
++        player_diffs += " [player=" + std::to_string(i)
++            + " hand_diff=" + std::to_string(c.hand != e.hand)
++            + " library_diff=" + std::to_string(!(c.library == e.library))
++            + " graveyard_diff=" + std::to_string(c.graveyard != e.graveyard)
++            + " scalar_diff=" + std::to_string(!(scalar == e))
++            + " life=" + std::to_string(e.life) + "/" + std::to_string(c.life)
++            + " gained=" + std::to_string(e.life_gained_this_turn) + "/" + std::to_string(c.life_gained_this_turn) + "]";
++    }
++
++    auto pool = [](const GameState& s)
++    { return "{normal=" + PoolText(s.floating_mana,s.floating_haste_c)
++        + " creature=" + PoolText(s.floating_creature_mana,0)
++        + " big=" + PoolText(s.floating_bigspell_mana,0) + "}"; };
++    return "seed=" + std::to_string(pre.game_seed) + " controller=" + std::to_string(a)
++        + " turn=" + std::to_string(pre.turn_number) + " phase=" + std::to_string(static_cast<int>(pre.phase))
++        + " step=" + std::to_string(static_cast<int>(pre.step))
++        + " life(pre/post/candidate)=" + std::to_string(pre.players[a].life) + "/"
++        + std::to_string(post.players[a].life) + "/" + std::to_string(life)
++        + " energy(pre/post/candidate)=" + std::to_string(pre.players[a].energy_counters) + "/"
++        + std::to_string(post.players[a].energy_counters) + "/" + std::to_string(normalized.players[a].energy_counters)
++        + " released=" + std::to_string(released) + " exact_life_plus_bf_def_cache_only=" + std::to_string(cache_only)
++        + " exact_life_plus_bf_player_def_cache_only=" + std::to_string(player_cache_only)
++        + " player_details=" + player_diffs
++        + " bf_diff=" + std::to_string(normalized.battlefield != post.battlefield)
++        + " players_diff=" + std::to_string(normalized.players != post.players)
++        + " ledger_diff=" + std::to_string(!(normalized.pay_ledger == post.pay_ledger))
++        + " stack_diff=" + std::to_string(normalized.stack != post.stack)
++        + " exile_diff=" + std::to_string(normalized.exile != post.exile)
++        + " pool_pre=" + pool(pre) + " pool_post=" + pool(post) + " pool_candidate=" + pool(normalized)
++        + " bf=" + sources;
++}
+ static std::atomic<long long> g_ntb_eligible{0}, g_ntb_found{0};
+ static std::atomic<long long> g_ntb_resource_veto{0}, g_ntb_zero_net_veto{0};
+ static std::atomic<long long> g_ntb_diag_eligible[2]{}, g_ntb_diag_life_only[2]{}, g_ntb_diag_other[2]{};
+@@ -3622,6 +3708,7 @@ static bool RefinePaymentImpl(const GameState& pre, const GameState& post, const
+     t_refine_capped = false;
+     t_ntb_eligible = false; // Also clear on every early return: never attribute the previous refine's result.
+     t_ntb_life_only = false;
++    if (NotradeOtherTraceOn()) { t_ntb_other_detail.clear(); }
+     const int a = pre.active_player_index;
+     const std::size_t n = pre.battlefield.size();
+     if (post.battlefield.size() != n) { return false; }
+@@ -3816,6 +3903,12 @@ static bool RefinePaymentImpl(const GameState& pre, const GameState& post, const
+             // the payment resource comparator (and includes counters, pools and zones).
+             c.players[a].life = post.players[a].life;
+             t_ntb_life_only = life > post.players[a].life && boardid::BoardsEqual(c, post);
++            if (NotradeOtherTraceOn())
++            {
++                // Snapshot the final best candidate without another payment.
++                t_ntb_other_detail = t_ntb_life_only ? std::string{}
++                    : NotradeOtherDetail(pre,post,c,life,rel);
++            }
+             c.players[a].life = life;
+         }
+     };
+@@ -4055,6 +4148,16 @@ static bool RefineImplChecked(const GameState& pre, const GameState& post, const
+     {
+         const int mode = t_ntb_life_guard ? 1 : 0;
+         (t_ntb_life_only ? g_ntb_diag_life_only[mode] : g_ntb_diag_other[mode]).fetch_add(1, std::memory_order_relaxed);
++        if (NotradeOtherTraceOn() && !t_ntb_life_only)
++        {
++            const long long other_index = g_ntb_other_trace_prints.fetch_add(1, std::memory_order_relaxed);
++            if (other_index < 64)
++            {
++                std::lock_guard<std::mutex> lk(g_print_mu);
++                std::fprintf(stderr, "[pay-refine-notrade-other] index=%lld life_guard=%d bill=%s %s taps=%s\n",
++                    other_index,mode,cost.ToString().c_str(),t_ntb_other_detail.c_str(),TapsText(out).c_str());
++            }
++        }
+         const long long index = g_ntb_found.fetch_add(1, std::memory_order_relaxed);
+         if (index < 20)
+         {

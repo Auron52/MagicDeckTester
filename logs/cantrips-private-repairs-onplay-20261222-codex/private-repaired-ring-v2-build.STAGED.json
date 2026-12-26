@@ -1,0 +1,27 @@
+{
+  "status": "PRIVATE_REPAIRED_RING_ON_PLAY_TEST_FIX_READY",
+  "utc": "2026-12-22T22:57:54.773041+00:00",
+  "head": "a15a2a47195ebfee3fa34145f829f37effd6c02f",
+  "source_tree": "a162c1aa0a2f2d8edf6648788d455ce7c68fee43",
+  "test_tree": "18ce84988f058b69ccd223b61e361485b97d1d11",
+  "commits": [
+    "6041e718a4e9ba6f94c403a0498192986d64afd9",
+    "d2e9f48de8835e5e22e7d1c7d43d042c7b9042e5",
+    "6c957c56dc04ec2066134e87e3cdbe7e879b0796",
+    "cde85000d24779bfe31e8bc8cbc728cbb3dc7db2",
+    "e57b46e50e875eb9ea6b1b3ff5c2a6ef69885c71"
+  ],
+  "provider_matches_qualified_a162": true,
+  "CMake_unchanged": true,
+  "qualified_test_sha256": "281db7ea7f9275c0e64cd66684cabd9c0b79c3f475e6a9ebb11db725cb79ae53",
+  "historical_old_fixture_failure_preserved": true,
+  "scope": "No phase/lethal/copy changes. Existing defaultOFF bucketsprunes unchanged. Fresh fullunit/default+ON functional qualification and final quality gates still required. a162 training clone untouched.",
+  "runtime_pins": {
+    "CMakeLists.txt": "e71030729bbe552c1d4b26989d522f3cf826da5107ff5efa2e0362cff9a6621d",
+    "build.sh": "6d5b2247bb32c21e1653615021743a96a790418af0156aedb1611dda1afd7c2f",
+    "src/cards/data/cards.json": "a342eb63f2484c6632b332214908acaf3f035d808bbd3a00d9ba42642a959fca",
+    "src/ai/data/heuristic_defaults.env": "b1672df6dff7547c2a3b19d33fbe00ae7d49e1649e1737303daf7cedd01a9c8b",
+    "decks/Cantrips/Cantrips.cod": "fc33778a78dc02854ce56cff3ef360753f49734594dc1912a80c8416b8cebb5e",
+    "test/unit/test_cantrips.cpp": "c34b0b47c0f56dd6962904289a9d8bccf9cfee44332cb9fb45fb22c07488b5e1"
+  }
+}

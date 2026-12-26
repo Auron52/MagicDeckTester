@@ -1,0 +1,22 @@
+{
+  "utc": "2026-12-23T11:19:50.583167+00:00",
+  "status": "OBSOLETE_TIMERS_STOPPED_WITH_SIGTERM_REQUEST_PRESERVED",
+  "pids_absent": [
+    274424,
+    274957
+  ],
+  "old_active_turn_waiters": [
+    {
+      "cell": 1880,
+      "actual_functions_wait_result": "Script completed; no payload printed"
+    },
+    {
+      "cell": 1886,
+      "actual_functions_wait_result": "Script completed; no payload printed"
+    }
+  ],
+  "normal_process_exit_code": null,
+  "limitation": "Prior timer waiters did not expose or save actual underlying tool-return metadata; no normal exit code is inferred. A follow-up write_stdin on oldsession87476 returned Unknown process id after waiter closure. These cancelled/no-run historical stages certify no passing validation.",
+  "original_wrapper_rc_files_created": false,
+  "current_cost_baseline_ci_root_timers_changed": false
+}

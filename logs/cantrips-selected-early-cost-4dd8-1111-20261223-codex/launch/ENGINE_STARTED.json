@@ -1,0 +1,15 @@
+{
+  "argv": [
+    "/workspaces/MagicDeckTester/build/runs/cantrips-selected-early-play-cost-4dd8-1111-20261223-codex/bin/mtg",
+    "--batch",
+    "manifest.json",
+    "--threads",
+    "32",
+    "--gate-probe",
+    "--game-log-dir",
+    "wins"
+  ],
+  "parent_pid": 313231,
+  "pid": 313291,
+  "utc": "2026-12-23T01:54:59.415339+00:00"
+}

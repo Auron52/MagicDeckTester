@@ -1,0 +1,13 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+hinata_regression_d3_s2002: played=75 avg=5.4533 digest=350c49825cdfd493 ms=1091966 units=9115731 cpu=1050997
+hinata_regression_d5_s2002: played=150 avg=5.3000 digest=05e7324ccd27a85f ms=2940607 units=23654332 cpu=2825331
+hinata2hg_regression_d5_s2002: played=75 avg=5.2667 digest=c049417943ac4e3d ms=1686873 units=13147445 cpu=1618523
+hinata_regression_d5_s3003: played=150 avg=5.5867 digest=80b272d67fab1ff7 ms=14778516 units=22274423 cpu=14244640
+cantrips_regression_d5_s2002: played=500 avg=5.3540 digest=f409472d6d285a87 ms=151236048 units=6090027203 cpu=145736678
+cantrips_regression_d3_s2002: played=100 avg=5.3100 digest=dbea430bf86b6f11 ms=14135829 units=672659381 cpu=13764741
+cantrips_regression_d5_s3003: played=500 avg=5.3320 digest=ccfed6c2f5500bf6 ms=153663128 units=6144004361 cpu=148316838
+cantrips2hg_regression_d5_s2002: played=150 avg=5.2333 digest=f5ffebc3446a8534 ms=41291190 units=1583471199 cpu=39975714
+=== BATCH done (8 jobs, 1700 games) ===
+=== GATE PROBE ===
+  live (sweep these): altpayload tutor fetch xspell ponder groupcap comboline searchorder saccolor blinktarget equiphost jittemode tapreserve mainphase replicate karoobounce landpick fixedburntarget 
+  dead (skip these):  dig redirect drawengine accelprefix payoffprune splicecollapse saclandhold tricktarget treasuretrickcast landaurahost uacast terak digresolve digchain devourcount counterping fireblastpair fireblastpaid lavamancerfuel etbcolor etbfight counterdestroy surgicalsubset surgicaltarget surgicalcost millcontrol oborobounce hedronzerotrigger hedronunusedbits champion championmain2 peakstarget seawave seabounce sagasteal seasin seagorger gorgerzero reflecttarget redirectwindow gchost escapetarget stuffyscry extraturntarget heuristicrequired oppdraw attackchooselife oilgrant proliferate 

@@ -1,0 +1,82 @@
+diff --git a/test/unit/test_cantrips.cpp b/test/unit/test_cantrips.cpp
+index d268f1fcc..3c3fb4270 100644
+--- a/test/unit/test_cantrips.cpp
++++ b/test/unit/test_cantrips.cpp
+@@ -4234,6 +4234,8 @@ void TFReplay(const GameState& initial,const TFLine& line)
+     // empty-stack pass so the full preparation host has a complete script.
+     auto prefix=initial;AIEngine ai;GameEngine game(ai);
+     const auto result=ApplyUpkeepResponsePrefix(prefix,game,line.script);
++    CAPTURE(static_cast<int>(result));CAPTURE(static_cast<int>(initial.phase));
++    CAPTURE(line.script.choices.size());
+     REQUIRE(result!=UpkeepResponseResult::Invalid);
+     CHECK(TurnSolver::SimKeyDigestForTest(prefix)==TurnSolver::SimKeyDigestForTest(line.state));
+     auto finished=line;
+@@ -4245,7 +4247,7 @@ void TFReplay(const GameState& initial,const TFLine& line)
+         {return c.kind==TFKind::Pass || c.kind==TFKind::SpellResolve || c.kind==TFKind::RingResolve;});
+         REQUIRE(it!=menu.end());TFStep(finished,*it);
+     }
+-    if(!OpponentHasLost(finished.state) && !SelfHasLostUnderModel(finished.state)){TFPass(finished);}
++    if(result!=UpkeepResponseResult::Complete && !OpponentHasLost(finished.state) && !SelfHasLostUnderModel(finished.state)){TFPass(finished);}
+     auto replay=initial;TurnSolver::Plan plan;
+     plan.main_preparation=std::make_shared<const UpkeepResponseScript>(finished.script);
+     REQUIRE(TurnSolver::ApplyMainPreparation(replay,plan,true));
+@@ -4752,12 +4754,24 @@ void PFEqualGameplay(const GameState& a,const GameState& b)
+     {
+         const auto& x=a.players[player];const auto& y=b.players[player];
+         CHECK(x.hand==y.hand);CHECK(x.graveyard==y.graveyard);
+-        CHECK(std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()));
++        auto left_library=std::vector<Card>(x.library.begin(),x.library.end());
++        auto right_library=std::vector<Card>(y.library.begin(),y.library.end());
++        // Opt's response-menu inspection may warm the next card's lazy definition
++        // memo on only one route. Resolve both COPIES through the real DB, then
++        // compare every Card field and its exact position/physical identity.
++        // No gameplay field or original checkpoint is changed.
++        for(auto* library:{&left_library,&right_library})for(auto& card:*library)
++        {
++            const auto* expected=CardDatabase::Instance().Lookup(card.m_name.str());
++            CHECK(CardDatabase::Instance().LookupCached(card)==expected);
++        }
++        CHECK(left_library==right_library);
+         CHECK(x.life==y.life);CHECK(x.cards_drawn_this_turn==y.cards_drawn_this_turn);
+         CHECK(x.lands_played_this_turn==y.lands_played_this_turn);
+     }
+     // Includes the other gameplay receipts, main/combat snapshots and float;
+-    // only the policy tag is made inactive, with no state field normalized.
++    // only the policy tag is made inactive. The library comparison above warms
++    // definition memos on local copies; no gameplay field is normalized.
+     TFArm off(false);CHECK(TurnSolver::SimKeyDigestForTest(a)==TurnSolver::SimKeyDigestForTest(b));
+ }
+ TFLine PFFinish(TFLine line)
+@@ -4785,7 +4799,7 @@ TEST_CASE("Cantrips pure-prefix: native paid Brainstorm and Opt commute only old
+     for(bool held_talrand:{false,true})for(bool filter_board:{false,true})
+     {
+         if(std::string(payoff)=="both" && filter_board){continue;}
+-        CAPTURE(controller);CAPTURE(heads);CAPTURE(payoff);CAPTURE(response);CAPTURE(copies);
++        CAPTURE(controller);CAPTURE(heads);CAPTURE(std::string(payoff));CAPTURE(std::string(response));CAPTURE(copies);
+         CAPTURE(last_pin);CAPTURE(held_talrand);CAPTURE(filter_board);
+         LRHeads setup(heads);TFArm stamp(true);
+         // Exact physical sixty; seven-card deal, on_the_play=true, real T1
+@@ -4808,7 +4822,7 @@ TEST_CASE("Cantrips pure-prefix: native paid Brainstorm and Opt commute only old
+         std::array<TFLine,2> checkpoints,finished;GameState selected_disposition;
+         for(bool enabled:{false,true})
+         {
+-            TFArm arm(enabled);TFLine line;line.state=initial;
++            CAPTURE(enabled);TFArm arm(enabled);TFLine line;line.state=initial;
+             const auto ordinary=TFSpells(line.state);
+             CHECK(std::none_of(ordinary.begin(),ordinary.end(),[&](const auto& c)
+             {return c.action.cast_card_number==physical[0];})==enabled);
+@@ -4998,12 +5012,12 @@ TEST_CASE("Cantrips pure-prefix: terminal damage skips unsafe draws and nontermi
+         // Constructed terminal/exhaustion negatives derived from the paid
+         // checkpoint. These changed life/library fields are NOT a new paid
+         // native-sixty opening-history certificate, nor normalized comparisons.
+-        auto lethal=native;lethal.Opponent().life=2*heads;lethal.ActivePlayer().library.clear();
++        auto lethal=native;lethal.Opponent().life=2*heads;lethal.ActivePlayer().library=Library{};
+         TFLine won;won.state=lethal;TFPassDamage(won);
+         CHECK(OpponentHasLost(won.state));CHECK_FALSE(SelfHasLostUnderModel(won.state));
+         CHECK(won.state.ActivePlayer().hand==lethal.ActivePlayer().hand);
+         CHECK(won.state.ActivePlayer().cards_drawn_this_turn==1);TFReplay(lethal,won);
+-        auto empty=native;empty.ActivePlayer().library.clear();
++        auto empty=native;empty.ActivePlayer().library=Library{};
+         TFLine lost;lost.state=empty;TFPassDamage(lost);
+         REQUIRE(lost.state.stack.size()==1);CHECK_FALSE(OpponentHasLost(lost.state));
+         const auto it=std::find_if(lost.state.ActivePlayer().hand.begin(),lost.state.ActivePlayer().hand.end(),

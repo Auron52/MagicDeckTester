@@ -1,0 +1,60 @@
+{
+  "status": "FRESH_ROOT_ORDINARY_COST_RESOURCE_AUDIT",
+  "utc": "2026-12-23T01:53:40.597068+00:00",
+  "workers": 32,
+  "available_gib": 20.17971420288086,
+  "loadavg": "1.71 2.28 3.95 2/1049 313106",
+  "heavy_processes": [
+    {
+      "pid": 273802,
+      "exe": "mtg",
+      "cmdline": "/workspaces/MagicDeckTester/build/runs/cantrips-baseline-followup-20261222-codex/bin/mtg --batch /workspaces/MagicDeckTester/build/runs/cantrips-baseline-followup-20261222-codex/logs/discard_analysis/Cantrips/evidence/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/runs/cantrips-baseline-followup-20261222-codex/logs/discard_analysis/Cantrips/evidence/wins",
+      "ticks": 877201,
+      "start_ticks": 4706287,
+      "rss_pages": 39392,
+      "sampled_cpu_cores": 0.9997505582341512
+    }
+  ],
+  "scope": "Only existing one-worker offlinebaselineevidence beside new full-affinitycost pool; noPGO/compiler/otherbig process. No prior tail approval reused.",
+  "held_locks": [
+    {
+      "path": "/workspaces/MagicDeckTester/build/heavy.lock",
+      "held": true
+    },
+    {
+      "path": "/workspaces/MagicDeckTester/build/cantrips-next-big.lock",
+      "held": true
+    },
+    {
+      "path": "/workspaces/MagicDeckTester/build/cantrips-tail-next-big.lock",
+      "held": true
+    }
+  ],
+  "root_parent": {
+    "status": "PARENT_LOCKS_HELD_AWAITING_MONITORED_GO",
+    "utc": "2026-12-23T01:52:41.325640+00:00",
+    "pid": 312952,
+    "stage_sha256": "59f6f46d2a4255dc27e96e7cd5c88a5e6401189f85a5cbe6ecae93417634452b",
+    "held_lock_paths": [
+      "/workspaces/MagicDeckTester/build/heavy.lock",
+      "/workspaces/MagicDeckTester/build/cantrips-next-big.lock",
+      "/workspaces/MagicDeckTester/build/cantrips-tail-next-big.lock"
+    ],
+    "admission": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/selected-early-cost-4dd8-1111.ADMISSION.json",
+    "go_path": "/workspaces/MagicDeckTester/build/runs/cantrips-selected-early-play-cost-4dd8-1111-20261223-codex/ROOT_GO.json",
+    "scope": "No engine yet. ROOT must verify actual completion waiter, separate2h/owner timers, backup and fresh resource admission before GO. Locks held through actual child completion."
+  },
+  "stack_kib": 65536,
+  "ownership_timer": {
+    "pid": 188084,
+    "next_utc": "2026-12-23T01:59:13.751376+00:00",
+    "interval_seconds": 1500
+  },
+  "cost_timer": {
+    "pid": 312953,
+    "next_utc": "2026-12-23T03:52:41.307215+00:00",
+    "interval_seconds": 7200
+  },
+  "same_type_backup": "/root/cantrips_continuity_backup_2 ACK01:49 actualstatus running, timer17 next02:06:27, ROOT soleowner",
+  "completion_waiter": "Actual verified active functions.exec2199 watches parent session9309/PID312952 and separatetimer session19624/PID312953; actualstage-bound external receipts written only from real tool exit."
+}

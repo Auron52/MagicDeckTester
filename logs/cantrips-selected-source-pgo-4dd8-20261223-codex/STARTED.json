@@ -1,0 +1,149 @@
+{
+  "admission": {
+    "admitted": true,
+    "approved_by": "/root",
+    "box_load_audit": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/selected-source-pgo-4dd8.RESOURCE-AUDIT.json",
+    "completion_waiter_evidence": "Current active Codex functions.exec launch contains actual tool write_stdin wait loop; root verifies yielded cell and PID immediately",
+    "historical_output_review_reconfirmed": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/selected-source-pgo.HISTORY-REVIEW.json",
+    "ownership_timer_evidence": {
+      "interval_seconds": 1500,
+      "next_utc": "2026-12-23T00:44:13.737169+00:00",
+      "pid": 188084
+    },
+    "pre_training_sha256": "c5cfef7694ddfee6d101701d8c010c9b82050d1cca12f174b185ade390701f93",
+    "route": "measured_tail",
+    "same_type_backup": "cantrips_continuity_backup_2 goal01a2a049-c5a1-7f83-9418-c0903c00f3c3 verifiedactivecell5 next00:50:48 and ROOTactualrunning lease",
+    "separate_two_hour_timer_evidence": {
+      "interval_seconds": 7200,
+      "next_utc": "2026-12-23T02:30:03.692507+00:00",
+      "pid": 292092
+    },
+    "tail_approval": {
+      "approved_by": "/root",
+      "existing_processes": [
+        {
+          "cmdline_sha256": "09c747b8b77cbfeba846adaedd0de4da12022d8e56995556720b348b89957598",
+          "pid": 212787,
+          "start_time_ticks": 3598697
+        },
+        {
+          "cmdline_sha256": "a5ba2580deb1eb6f8076ffda5ea4413802bd75709556164f0ffc57db64acf52c",
+          "pid": 249238,
+          "start_time_ticks": 4369491
+        },
+        {
+          "cmdline_sha256": "81974827931f8d4a02c29fd003bc17cc40589a06f7bb268f0df262253918c655",
+          "pid": 273802,
+          "start_time_ticks": 4706287
+        },
+        {
+          "cmdline_sha256": "51eb945a8873993c9e00f1bf72bd381ac12418cac2d892aaafafe2163ad6b3bf",
+          "pid": 288751,
+          "start_time_ticks": 5069575
+        }
+      ],
+      "next_stage": "official_selected_source_pgo_compile1_train_nproc",
+      "reason": "ROOT explicitly approves next selected-source serial compile plus later full-nproc training beside the exact measured existing tails. Driver rechecks identity, two-second combined CPU <=half affinity, RAM, and holds distinct ownership lock. Existing runs/counts/budgets are unchanged.",
+      "root_available_gib": 18.539138793945312,
+      "root_measured_combined_cpu_cores": 5.99318432903885,
+      "root_observed_utc": "2026-12-23T00:29:27.446996+00:00",
+      "root_sample_seconds": 2.0022744739981135
+    },
+    "workers": 32
+  },
+  "admission_sha256": "b02e23ef1806fc1c930e34b99a5310d8ee767cc75baa618489393ce3e4dd10f2",
+  "argv": [
+    "./build.sh",
+    "pgo",
+    "decks/Hinata",
+    "decks/Jumbo Cactuar",
+    "decks/Selesnya Lifegain",
+    "decks/Eldrazi Displacer Flicker",
+    "decks/Accomplished Alchemist",
+    "decks/Elves",
+    "decks/Wellwisher Elves",
+    "decks/Green Stompy",
+    "/workspaces/MagicDeckTester/build/runs/cantrips-selected-source-pgo-4dd8-20261223-codex/training/Cantrips"
+  ],
+  "compile_jobs": 1,
+  "env": {
+    "MTG_BUILD_JOBS": "1",
+    "MTG_CANTRIPS_BUCKETS": "1",
+    "MTG_CANTRIPS_CANTRIP_PRUNE": "1",
+    "MTG_CANTRIPS_REORDER_PRUNE": "1",
+    "MTG_CANTRIPS_SCRY_PRUNE": "1",
+    "MTG_HEURISTIC_DEFAULTS_FILE": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/src/ai/data/heuristic_defaults.env",
+    "MTG_MEM_BUDGET_MB": "8192",
+    "MTG_RSS_CAP_GB": "6",
+    "PGO_COMPILE_JOBS": "1",
+    "PGO_GAMES": "48",
+    "PGO_THREADS": "32"
+  },
+  "measured_existing_cpu_cores": {
+    "212787": 0.9999421603447874,
+    "249238": 1.999884320689575,
+    "273802": 0.9999421603447874,
+    "288751": 1.999884320689575
+  },
+  "memory_kib": {
+    "Active": 8641116,
+    "Active(anon)": 227024,
+    "Active(file)": 8414092,
+    "AnonHugePages": 0,
+    "AnonPages": 3863616,
+    "Balloon": 0,
+    "Bounce": 0,
+    "Buffers": 194328,
+    "Cached": 11236324,
+    "CommitLimit": 37468004,
+    "Committed_AS": 10163636,
+    "DirectMap1G": 22020096,
+    "DirectMap2M": 12480512,
+    "DirectMap4k": 101376,
+    "Dirty": 1480,
+    "FileHugePages": 454656,
+    "FilePmdMapped": 0,
+    "HardwareCorrupted": 0,
+    "HugePages_Free": 0,
+    "HugePages_Rsvd": 0,
+    "HugePages_Surp": 0,
+    "HugePages_Total": 0,
+    "Hugepagesize": 2048,
+    "Hugetlb": 0,
+    "Inactive": 6660968,
+    "Inactive(anon)": 3692824,
+    "Inactive(file)": 2968144,
+    "KReclaimable": 421352,
+    "KernelStack": 18272,
+    "Mapped": 380548,
+    "MemAvailable": 19377296,
+    "MemFree": 7888140,
+    "MemTotal": 24604364,
+    "Mlocked": 64,
+    "NFS_Unstable": 0,
+    "PageTables": 60908,
+    "Percpu": 16000,
+    "SReclaimable": 421352,
+    "SUnreclaim": 211388,
+    "SecPageTables": 0,
+    "Shmem": 48448,
+    "ShmemHugePages": 0,
+    "ShmemPmdMapped": 0,
+    "Slab": 632740,
+    "SwapCached": 19220,
+    "SwapFree": 24976408,
+    "SwapTotal": 25165824,
+    "Unaccepted": 0,
+    "Unevictable": 64,
+    "VmallocChunk": 0,
+    "VmallocTotal": 34359738367,
+    "VmallocUsed": 66328,
+    "Writeback": 0,
+    "WritebackTmp": 0
+  },
+  "pid": 292113,
+  "pre_training_sha256": "c5cfef7694ddfee6d101701d8c010c9b82050d1cca12f174b185ade390701f93",
+  "scope": "Fresh selected-source official nine-named-deck PGO/LTO compiler training only: 48 games each/432 total, eight actual deck apparatus unchanged, ninth copied Cantrips baseline profile with ONLY GENd1b3 overrides. Not quality, PLAY-cost, suite membership, profile generation, policy adoption or overall convergence.",
+  "utc": "2026-12-23T00:31:00.035224+00:00",
+  "workers": 32
+}

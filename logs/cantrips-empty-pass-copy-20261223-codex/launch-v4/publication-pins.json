@@ -1,0 +1,15 @@
+{
+  "utc": "2026-12-23T06:27:55.842320+00:00",
+  "scope": "Fresh v4 launch and static review only; runtime UNRUN, no PGO/cost/quality/adoption certificate.",
+  "pins": {
+    "ADMISSION.json": "e9f6f7a8d637cc8ddc3edc81ff7b8930e928e4ee01de351bb685d71e1a69b5d6",
+    "BUILD_STARTED.json": "474c9dd2254238a83dea3372be0cfca59b975724484919a07ec6d9dbc5c2a0c4",
+    "ROOT_2H_NEXT.json": "d8f095ddf36ed43b8ebfd7e2d175ead5d744ef24bad2b44312dab778d5a06e8f",
+    "ROOT_GO.json": "7a5a5ae5410bd4cd27ba7972240a5409e88a9d940fbfd31cc21a5fd2cd1ae17c",
+    "ROOT_PARENT.json": "c0ff3e08427390c9841c9c9a3c5fc6da5435c0955e380f020fe9f2cc9065b221",
+    "STAGED.json": "474a1b6f8a182380492e5015eb4d79e94be9fd31015be6a5c0c884c49d10dddb",
+    "STARTED.json": "e129dd8beb4d8522c0801b8bdf80a1ffd99743bea2f0057927c63e861da15b39",
+    "empty-pass-copy-v4-accounting-fix-review.json": "a3dfe379dd5a9226c5012cc5d812a0989c95cb177a9b82f76e4ab1c5793a211e",
+    "empty-pass-copy-v4-accounting-fix-review.md": "d3e8e658b54970f2984f4aa632e2a14cbc4c4c6b5738d8b974ee7e860251afa1"
+  }
+}

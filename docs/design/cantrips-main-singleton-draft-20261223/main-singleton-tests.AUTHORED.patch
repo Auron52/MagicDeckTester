@@ -1,0 +1,177 @@
+--- a/test/unit/mtg_test_seam.h
++++ b/test/unit/mtg_test_seam.h
+@@ -138,6 +138,8 @@
+     static long long ObservedNativePhases(const AIEngine& e) { return e.m_observed_native_phases; }
+     static bool ObservedTerminalEqual(const AIEngine& e) { return e.m_observed_terminal_equal; }
+     static std::size_t CommittedPhases(const AIEngine& e) { return e.m_committed_line.size(); }
++    static UpkeepResponseScriptRef CurrentMainSingleton(const AIEngine& e, const GameState& s, bool pre)
++    { return e.CurrentMainSingleton(s, pre); }
+     static int RolloutFrom(AIEngine& e, GameState trial, int max_turns, GameEngine::ResumeAt from)
+     { return e.RolloutWinTurnFrom(std::move(trial), max_turns, from); }
+ 
+--- a/test/unit/test_cantrips.cpp
++++ b/test/unit/test_cantrips.cpp
+@@ -3538,3 +3538,163 @@
+     }
+     CHECK(saw_borrow); CHECK(saw_terminal);
+ }
++
++
++namespace {
++GameState CMSPaidSpell(bool pre, int gutters = 1, const char* spell = "Opt")
++{
++    auto s=CBOnline();s.stack_rules_observable=true;
++    s.phase=pre?Phase::PreCombatMain:Phase::PostCombatMain;s.step=Step::MainPhase;
++    if(gutters==0)
++    { s.battlefield.erase(s.battlefield.begin()); }
++    if(gutters==2){CP(s,"Guttersnipe",5);}
++    s.players[0].hand={CC(spell,501)};
++    CL(s.players[0].library,{CC("Island",601),CC("Island",602),CC("Mountain",603)});
++    AIEngine setup;
++    Action cast;cast.kind=Action::Kind::CastFromHand;cast.def=&CD(spell);
++    cast.card_name=spell;cast.cast_card_number=501;cast.hand_index=0;cast.cost=cast.def->card.m_mana_cost;
++    REQUIRE(setup.CastMainSpell(s,cast,pre));REQUIRE_FALSE(s.stack.empty());
++    return s;
++}
++}
++
++TEST_CASE("Cantrips main singleton draft: exact current receipt and drawn transition match normal validation")
++{
++    HumanPlaySuppress autonomous;CBArm arm(true,true,true,true);
++    for(bool pre:{false,true})
++    {
++        auto s=CMSPaidSpell(pre);AIEngine ai(MulliganProfile::DefaultProfile(),1,0);ai.SetSearchPostCombat(true);
++        const auto full=CollectUpkeepResponses(s,UpkeepResponseScript::Control::PaymentOwned,false);
++        REQUIRE(full.size()==1);const auto before=s;
++        const auto current=MtgTestSeam::CurrentMainSingleton(ai,s,pre);
++        if(DecisionUnpruned()){CHECK_FALSE(current);continue;}
++        REQUIRE(current);CHECK(current->choices==full);
++        CHECK(current->control==UpkeepResponseScript::Control::PaymentOwned);
++        const auto root=TurnSolver::MainPreparationStateKey(s,pre);
++        CHECK(current->root_h1==root.first);CHECK(current->root_h2==root.second);
++        CHECK(boardid::BoardsEqual(s,before));
++        auto validated=s,drawn=s;AIEngine va,da;GameEngine vg(va),dg(da);
++        const auto a=ApplyUpkeepResponsePrefix(validated,vg,*current);
++        const auto b=ApplyDrawnUpkeepResponse(drawn,dg,current->choices[0],current->control);
++        CHECK(a==b);CHECK(boardid::BoardsEqual(validated,drawn));
++        CHECK(validated.upkeep_response_cursor==s.upkeep_response_cursor);
++    }
++}
++
++TEST_CASE("Cantrips main singleton draft: a forced revealing resolution opens the actual wider menu")
++{
++    HumanPlaySuppress autonomous;CBArm arm(true,true,true,true);
++    auto s=CMSPaidSpell(false,0,"Gitaxian Probe");
++    CL(s.players[0].library,{CC("Lightning Bolt",601)});
++    AIEngine ai(MulliganProfile::DefaultProfile(),1,0);ai.SetSearchPostCombat(true);GameEngine game(ai);
++    const auto current=MtgTestSeam::CurrentMainSingleton(ai,s,false);
++    if(DecisionUnpruned()){CHECK_FALSE(current);return;}
++    REQUIRE(current);REQUIRE(current->choices.size()==1);
++    CHECK(current->choices[0].kind==UpkeepResponseChoice::Kind::Pass);
++    REQUIRE(ApplyUpkeepResponsePrefix(s,game,*current)==UpkeepResponseResult::NeedChoice);
++    REQUIRE(s.players[0].hand.size()==1);CHECK(s.players[0].hand[0].m_number==601);
++    const auto next=CollectUpkeepResponses(s,UpkeepResponseScript::Control::PaymentOwned,false);
++    REQUIRE(next.size()>1);CHECK(std::any_of(next.begin(),next.end(),[](const auto& c){
++        return c.kind==UpkeepResponseChoice::Kind::Spell&&c.action.card_name=="Lightning Bolt";}));
++    CHECK_FALSE(MtgTestSeam::CurrentMainSingleton(ai,s,false));
++}
++
++TEST_CASE("Cantrips main singleton draft: empty-stack pass does not suppress ordinary main search")
++{
++    HumanPlaySuppress autonomous;CBArm arm(true,true,true,true);
++    auto s=CBOnline();s.stack_rules_observable=true;s.phase=Phase::PostCombatMain;s.step=Step::MainPhase;
++    AIEngine ai(MulliganProfile::DefaultProfile(),1,0);ai.SetSearchPostCombat(true);ai.SetMaxTurns(s.turn_number);
++    const auto full=CollectUpkeepResponses(s,UpkeepResponseScript::Control::PaymentOwned,false);
++    REQUIRE(full.size()==1);CHECK(full[0].kind==UpkeepResponseChoice::Kind::Pass);
++    CHECK_FALSE(MtgTestSeam::CurrentMainSingleton(ai,s,false));
++    CHECK_NOTHROW(ai.TakeTurn(s,false));
++    s.players[0].hand={CC("Lightning Bolt",501)};
++    CHECK_FALSE(MtgTestSeam::CurrentMainSingleton(ai,s,false));
++    CHECK_NOTHROW(ai.TakeTurn(s,false));
++    CHECK(std::any_of(s.players[0].graveyard.begin(),s.players[0].graveyard.end(),[](const Card& c){
++        return c.m_number==501&&c.m_name=="Lightning Bolt";}));
++    CHECK(s.players[1].life==15);
++}
++
++TEST_CASE("Cantrips main singleton draft: full cardinality, script owners and live surfaces retain their host")
++{
++    HumanPlaySuppress autonomous;CBArm arm(true,true,true,true);
++    auto s=CMSPaidSpell(false);s.players[0].hand={CC("Lightning Bolt",502)};
++    AIEngine ai(MulliganProfile::DefaultProfile(),1,0);ai.SetSearchPostCombat(true);
++    const auto first=CollectUpkeepResponses(s,UpkeepResponseScript::Control::PaymentOwned,true);
++    const auto full=CollectUpkeepResponses(s,UpkeepResponseScript::Control::PaymentOwned,false);
++    REQUIRE(first.size()==1);REQUIRE(full.size()>1);CHECK(first[0]==full[0]);
++    CHECK_FALSE(MtgTestSeam::CurrentMainSingleton(ai,s,false));s.players[0].hand.clear();
++    const auto one=CollectUpkeepResponses(s,UpkeepResponseScript::Control::PaymentOwned,false);REQUIRE(one.size()==1);
++    for(auto control:{UpkeepResponseScript::Control::Explicit,UpkeepResponseScript::Control::PaymentOwned})
++    for(std::size_t cursor:{std::size_t{0},std::size_t{1},std::size_t{2}})
++    {
++        auto script=std::make_shared<UpkeepResponseScript>();script->choices=one;script->control=control;
++        s.scripted_upkeep_responses=script;s.upkeep_response_cursor=cursor;
++        CHECK_FALSE(MtgTestSeam::CurrentMainSingleton(ai,s,false));
++        CHECK(s.scripted_upkeep_responses==script);CHECK(s.upkeep_response_cursor==cursor);
++    }
++    s.scripted_upkeep_responses={};s.upkeep_response_cursor=0;
++    UpkeepResponseChooser chooser=[](const GameState&,const auto&){return 0;};
++    {Hook hook(g_play_upkeep_response_chooser,chooser);CHECK_FALSE(MtgTestSeam::CurrentMainSingleton(ai,s,false));}
++    const auto saved=g_upkeep_response_probe;
++    struct Restore{UpkeepResponseProbe old;~Restore(){g_upkeep_response_probe=old;}}restore{saved};
++    g_upkeep_response_probe.target=&s;CHECK_FALSE(MtgTestSeam::CurrentMainSingleton(ai,s,false));
++    g_upkeep_response_probe=saved;
++    TurnSolver::Plan idle;idle.land_decided=true;MtgTestSeam::CommitPhasePlan(ai,idle,false);
++    CHECK_FALSE(MtgTestSeam::CurrentMainSingleton(ai,s,false));
++}
++
++TEST_CASE("Cantrips main singleton draft: one-step real re-entry matches an independent forced prefix")
++{
++    HumanPlaySuppress autonomous;CBArm arm(true,true,true,true);
++    for(bool pre:{false,true})for(int variant:{0,1,2})for(int budget:{0,10})
++    {
++        CAPTURE(pre);CAPTURE(variant);CAPTURE(budget);
++        auto initial=CMSPaidSpell(pre);
++        if(variant==1){initial.players[1].life=2;}
++        if(variant==2){initial.players[0].library.clear();}
++        const auto run=[&](bool manual)
++        {
++            TurnSolver::ClearPerGameCaches();BeginMainPreparationDecisionForTest();
++            AIEngine ai(MulliganProfile::DefaultProfile(),1,budget);
++            ai.SetMaxTurns(initial.turn_number);ai.SetSearchPostCombat(true);GameEngine game(ai);auto s=initial;
++            if(manual)
++            {
++                // Independent normal validating host; never follows a forecast suffix.
++                while(!s.stack.empty()&&!SelfHasLost(s)&&!OpponentHasLost(s))
++                {
++                    const auto menu=CollectUpkeepResponses(s,UpkeepResponseScript::Control::PaymentOwned,false);
++                    if(menu.size()!=1){break;}
++                    UpkeepResponseScript one{{menu[0]}};one.control=UpkeepResponseScript::Control::PaymentOwned;
++                    REQUIRE(ApplyUpkeepResponsePrefix(s,game,one)!=UpkeepResponseResult::Invalid);
++                }
++            }
++            if(!SelfHasLost(s)&&!OpponentHasLost(s))
++            {ai.TakeTurn(s,pre,[&](GameState& x){MtgTestSeam::GeResolveStack(game,x);});}
++            return s;
++        };
++        const auto expected=run(true),actual=run(false);
++        CHECK(boardid::BoardsEqual(expected,actual));
++        if(variant==1){CHECK(OpponentHasLost(actual));CHECK(actual.players[0].hand.empty());}
++        if(variant==2){CHECK(SelfHasLost(actual));CHECK(actual.player_lost_on_draw);}
++    }
++}
++
++TEST_CASE("Cantrips main singleton draft: simultaneous placement cardinality keeps each exact receipt")
++{
++    HumanPlaySuppress autonomous;CBArm arm(true,true,true,true);
++    auto s=CMSPaidSpell(false,2);REQUIRE(s.stack.size()==3);
++    // Construct a placement-host checkpoint from TWO actual generated trigger
++    // receipts. This tests host cardinality/identity, not an attack history.
++    s.waiting_declared_attack_triggers={s.stack[1],s.stack[2]};s.stack.resize(1);
++    AIEngine ai(MulliganProfile::DefaultProfile(),1,0);ai.SetSearchPostCombat(true);GameEngine game(ai);
++    const auto full=CollectUpkeepResponses(s,UpkeepResponseScript::Control::PaymentOwned,false);
++    REQUIRE(full.size()==2);CHECK_FALSE(MtgTestSeam::CurrentMainSingleton(ai,s,false));
++    REQUIRE(ApplyDrawnUpkeepResponse(s,game,full[1],UpkeepResponseScript::Control::PaymentOwned)==UpkeepResponseResult::NeedChoice);
++    const auto next=CollectUpkeepResponses(s,UpkeepResponseScript::Control::PaymentOwned,false);REQUIRE(next.size()==1);
++    const auto current=MtgTestSeam::CurrentMainSingleton(ai,s,false);
++    if(DecisionUnpruned()){CHECK_FALSE(current);return;}
++    REQUIRE(current);CHECK(current->choices==next);CHECK(current->choices[0].waiting_trigger_index==0);
++    CHECK(current->choices[0].attack_trigger==s.waiting_declared_attack_triggers[0]);
++}

@@ -503,6 +503,7 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
         FireCombatDamageTeamCounters(state, active, atk, step_idx);
         FireCombatDamageCheatIntoPlay(state, active, step_idx);
         if (stable) { RefindCombatSources(state, active, step_idx, step_id); }   // the put's cascade can remove
+        FireRingCombatDamage(state, active, step_idx, step_pw);
         FireCombatDamageTokens(state, active, step_idx, step_pw);
         // Garruk's Harbinger's dig (deck-gated inert): this step's own connectors and the damage each dealt.
         FireCombatDamageDig(state, active, step_idx, step_pw);
@@ -801,6 +802,7 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
     // attacker pointers above are already consumed, and this helper re-reads the battlefield by
     // INDEX (bounds-checked) rather than holding references across CreateToken. The Lackey put
     // can remove a permanent (re-found just above); token creation only appends.
+    FireRingCombatDamage(state, active, damaging_idx, damaging_pw);
     FireCombatDamageTokens(state, active, damaging_idx, damaging_pw);
 
     // Garruk's Harbinger: "Whenever this creature deals combat damage to a player ..., look at that many cards" --

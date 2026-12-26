@@ -1,0 +1,1133 @@
+[doctest] doctest version is "2.4.11"
+[doctest] run with "--help" for options
+===============================================================================
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4792:
+TEST CASE:  Cantrips pure-prefix: native paid Brainstorm and Opt commute only old damage and replay
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 0
+          heads := 1
+          std::string(payoff) := Guttersnipe
+          std::string(response) := Opt
+          copies := 2
+          last_pin := false
+          held_talrand := false
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#2 right=Brainstorm#2 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 0
+          heads := 1
+          std::string(payoff) := Guttersnipe
+          std::string(response) := Opt
+          copies := 2
+          last_pin := false
+          held_talrand := false
+          filter_board := true
+          library_diff := pos=0 left=Brainstorm#2 right=Brainstorm#2 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 0
+          heads := 1
+          std::string(payoff) := Guttersnipe
+          std::string(response) := Opt
+          copies := 2
+          last_pin := false
+          held_talrand := true
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#2 right=Brainstorm#2 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 0
+          heads := 1
+          std::string(payoff) := Guttersnipe
+          std::string(response) := Opt
+          copies := 2
+          last_pin := false
+          held_talrand := true
+          filter_board := true
+          library_diff := pos=0 left=Brainstorm#2 right=Brainstorm#2 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 0
+          heads := 1
+          std::string(payoff) := Guttersnipe
+          std::string(response) := Opt
+          copies := 2
+          last_pin := true
+          held_talrand := false
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#3 right=Brainstorm#3 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 0
+          heads := 1
+          std::string(payoff) := Guttersnipe
+          std::string(response) := Opt
+          copies := 2
+          last_pin := true
+          held_talrand := false
+          filter_board := true
+          library_diff := pos=0 left=Brainstorm#3 right=Brainstorm#3 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 0
+          heads := 1
+          std::string(payoff) := Guttersnipe
+          std::string(response) := Opt
+          copies := 2
+          last_pin := true
+          held_talrand := true
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#3 right=Brainstorm#3 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 0
+          heads := 1
+          std::string(payoff) := Guttersnipe
+          std::string(response) := Opt
+          copies := 2
+          last_pin := true
+          held_talrand := true
+          filter_board := true
+          library_diff := pos=0 left=Brainstorm#3 right=Brainstorm#3 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 0
+          heads := 1
+          std::string(payoff) := Fiery Inscription
+          std::string(response) := Opt
+          copies := 2
+          last_pin := false
+          held_talrand := false
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#2 right=Brainstorm#2 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 0
+          heads := 1
+          std::string(payoff) := Fiery Inscription
+          std::string(response) := Opt
+          copies := 2
+          last_pin := false
+          held_talrand := false
+          filter_board := true
+          library_diff := pos=0 left=Brainstorm#2 right=Brainstorm#2 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 0
+          heads := 1
+          std::string(payoff) := Fiery Inscription
+          std::string(response) := Opt
+          copies := 2
+          last_pin := false
+          held_talrand := true
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#2 right=Brainstorm#2 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 0
+          heads := 1
+          std::string(payoff) := Fiery Inscription
+          std::string(response) := Opt
+          copies := 2
+          last_pin := false
+          held_talrand := true
+          filter_board := true
+          library_diff := pos=0 left=Brainstorm#2 right=Brainstorm#2 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 0
+          heads := 1
+          std::string(payoff) := Fiery Inscription
+          std::string(response) := Opt
+          copies := 2
+          last_pin := true
+          held_talrand := false
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#3 right=Brainstorm#3 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 0
+          heads := 1
+          std::string(payoff) := Fiery Inscription
+          std::string(response) := Opt
+          copies := 2
+          last_pin := true
+          held_talrand := false
+          filter_board := true
+          library_diff := pos=0 left=Brainstorm#3 right=Brainstorm#3 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 0
+          heads := 1
+          std::string(payoff) := Fiery Inscription
+          std::string(response) := Opt
+          copies := 2
+          last_pin := true
+          held_talrand := true
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#3 right=Brainstorm#3 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 0
+          heads := 1
+          std::string(payoff) := Fiery Inscription
+          std::string(response) := Opt
+          copies := 2
+          last_pin := true
+          held_talrand := true
+          filter_board := true
+          library_diff := pos=0 left=Brainstorm#3 right=Brainstorm#3 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 0
+          heads := 1
+          std::string(payoff) := both
+          std::string(response) := Opt
+          copies := 2
+          last_pin := false
+          held_talrand := false
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#2 right=Brainstorm#2 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 0
+          heads := 1
+          std::string(payoff) := both
+          std::string(response) := Opt
+          copies := 2
+          last_pin := false
+          held_talrand := true
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#2 right=Brainstorm#2 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 0
+          heads := 1
+          std::string(payoff) := both
+          std::string(response) := Opt
+          copies := 2
+          last_pin := true
+          held_talrand := false
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#3 right=Brainstorm#3 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 0
+          heads := 1
+          std::string(payoff) := both
+          std::string(response) := Opt
+          copies := 2
+          last_pin := true
+          held_talrand := true
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#3 right=Brainstorm#3 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 0
+          heads := 2
+          std::string(payoff) := Guttersnipe
+          std::string(response) := Opt
+          copies := 2
+          last_pin := false
+          held_talrand := false
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#2 right=Brainstorm#2 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 0
+          heads := 2
+          std::string(payoff) := Guttersnipe
+          std::string(response) := Opt
+          copies := 2
+          last_pin := false
+          held_talrand := false
+          filter_board := true
+          library_diff := pos=0 left=Brainstorm#2 right=Brainstorm#2 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 0
+          heads := 2
+          std::string(payoff) := Guttersnipe
+          std::string(response) := Opt
+          copies := 2
+          last_pin := false
+          held_talrand := true
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#2 right=Brainstorm#2 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 0
+          heads := 2
+          std::string(payoff) := Guttersnipe
+          std::string(response) := Opt
+          copies := 2
+          last_pin := false
+          held_talrand := true
+          filter_board := true
+          library_diff := pos=0 left=Brainstorm#2 right=Brainstorm#2 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 0
+          heads := 2
+          std::string(payoff) := Guttersnipe
+          std::string(response) := Opt
+          copies := 2
+          last_pin := true
+          held_talrand := false
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#3 right=Brainstorm#3 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 0
+          heads := 2
+          std::string(payoff) := Guttersnipe
+          std::string(response) := Opt
+          copies := 2
+          last_pin := true
+          held_talrand := false
+          filter_board := true
+          library_diff := pos=0 left=Brainstorm#3 right=Brainstorm#3 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 0
+          heads := 2
+          std::string(payoff) := Guttersnipe
+          std::string(response) := Opt
+          copies := 2
+          last_pin := true
+          held_talrand := true
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#3 right=Brainstorm#3 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 0
+          heads := 2
+          std::string(payoff) := Guttersnipe
+          std::string(response) := Opt
+          copies := 2
+          last_pin := true
+          held_talrand := true
+          filter_board := true
+          library_diff := pos=0 left=Brainstorm#3 right=Brainstorm#3 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 0
+          heads := 2
+          std::string(payoff) := Fiery Inscription
+          std::string(response) := Opt
+          copies := 2
+          last_pin := false
+          held_talrand := false
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#2 right=Brainstorm#2 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 0
+          heads := 2
+          std::string(payoff) := Fiery Inscription
+          std::string(response) := Opt
+          copies := 2
+          last_pin := false
+          held_talrand := false
+          filter_board := true
+          library_diff := pos=0 left=Brainstorm#2 right=Brainstorm#2 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 0
+          heads := 2
+          std::string(payoff) := Fiery Inscription
+          std::string(response) := Opt
+          copies := 2
+          last_pin := false
+          held_talrand := true
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#2 right=Brainstorm#2 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 0
+          heads := 2
+          std::string(payoff) := Fiery Inscription
+          std::string(response) := Opt
+          copies := 2
+          last_pin := false
+          held_talrand := true
+          filter_board := true
+          library_diff := pos=0 left=Brainstorm#2 right=Brainstorm#2 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 0
+          heads := 2
+          std::string(payoff) := Fiery Inscription
+          std::string(response) := Opt
+          copies := 2
+          last_pin := true
+          held_talrand := false
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#3 right=Brainstorm#3 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 0
+          heads := 2
+          std::string(payoff) := Fiery Inscription
+          std::string(response) := Opt
+          copies := 2
+          last_pin := true
+          held_talrand := false
+          filter_board := true
+          library_diff := pos=0 left=Brainstorm#3 right=Brainstorm#3 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 0
+          heads := 2
+          std::string(payoff) := Fiery Inscription
+          std::string(response) := Opt
+          copies := 2
+          last_pin := true
+          held_talrand := true
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#3 right=Brainstorm#3 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 0
+          heads := 2
+          std::string(payoff) := Fiery Inscription
+          std::string(response) := Opt
+          copies := 2
+          last_pin := true
+          held_talrand := true
+          filter_board := true
+          library_diff := pos=0 left=Brainstorm#3 right=Brainstorm#3 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 0
+          heads := 2
+          std::string(payoff) := both
+          std::string(response) := Opt
+          copies := 2
+          last_pin := false
+          held_talrand := false
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#2 right=Brainstorm#2 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 0
+          heads := 2
+          std::string(payoff) := both
+          std::string(response) := Opt
+          copies := 2
+          last_pin := false
+          held_talrand := true
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#2 right=Brainstorm#2 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 0
+          heads := 2
+          std::string(payoff) := both
+          std::string(response) := Opt
+          copies := 2
+          last_pin := true
+          held_talrand := false
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#3 right=Brainstorm#3 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 0
+          heads := 2
+          std::string(payoff) := both
+          std::string(response) := Opt
+          copies := 2
+          last_pin := true
+          held_talrand := true
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#3 right=Brainstorm#3 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 1
+          heads := 1
+          std::string(payoff) := Guttersnipe
+          std::string(response) := Opt
+          copies := 2
+          last_pin := false
+          held_talrand := false
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#2 right=Brainstorm#2 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 1
+          heads := 1
+          std::string(payoff) := Guttersnipe
+          std::string(response) := Opt
+          copies := 2
+          last_pin := false
+          held_talrand := false
+          filter_board := true
+          library_diff := pos=0 left=Brainstorm#2 right=Brainstorm#2 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 1
+          heads := 1
+          std::string(payoff) := Guttersnipe
+          std::string(response) := Opt
+          copies := 2
+          last_pin := false
+          held_talrand := true
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#2 right=Brainstorm#2 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 1
+          heads := 1
+          std::string(payoff) := Guttersnipe
+          std::string(response) := Opt
+          copies := 2
+          last_pin := false
+          held_talrand := true
+          filter_board := true
+          library_diff := pos=0 left=Brainstorm#2 right=Brainstorm#2 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 1
+          heads := 1
+          std::string(payoff) := Guttersnipe
+          std::string(response) := Opt
+          copies := 2
+          last_pin := true
+          held_talrand := false
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#3 right=Brainstorm#3 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 1
+          heads := 1
+          std::string(payoff) := Guttersnipe
+          std::string(response) := Opt
+          copies := 2
+          last_pin := true
+          held_talrand := false
+          filter_board := true
+          library_diff := pos=0 left=Brainstorm#3 right=Brainstorm#3 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 1
+          heads := 1
+          std::string(payoff) := Guttersnipe
+          std::string(response) := Opt
+          copies := 2
+          last_pin := true
+          held_talrand := true
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#3 right=Brainstorm#3 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 1
+          heads := 1
+          std::string(payoff) := Guttersnipe
+          std::string(response) := Opt
+          copies := 2
+          last_pin := true
+          held_talrand := true
+          filter_board := true
+          library_diff := pos=0 left=Brainstorm#3 right=Brainstorm#3 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 1
+          heads := 1
+          std::string(payoff) := Fiery Inscription
+          std::string(response) := Opt
+          copies := 2
+          last_pin := false
+          held_talrand := false
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#2 right=Brainstorm#2 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 1
+          heads := 1
+          std::string(payoff) := Fiery Inscription
+          std::string(response) := Opt
+          copies := 2
+          last_pin := false
+          held_talrand := false
+          filter_board := true
+          library_diff := pos=0 left=Brainstorm#2 right=Brainstorm#2 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 1
+          heads := 1
+          std::string(payoff) := Fiery Inscription
+          std::string(response) := Opt
+          copies := 2
+          last_pin := false
+          held_talrand := true
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#2 right=Brainstorm#2 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 1
+          heads := 1
+          std::string(payoff) := Fiery Inscription
+          std::string(response) := Opt
+          copies := 2
+          last_pin := false
+          held_talrand := true
+          filter_board := true
+          library_diff := pos=0 left=Brainstorm#2 right=Brainstorm#2 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 1
+          heads := 1
+          std::string(payoff) := Fiery Inscription
+          std::string(response) := Opt
+          copies := 2
+          last_pin := true
+          held_talrand := false
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#3 right=Brainstorm#3 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 1
+          heads := 1
+          std::string(payoff) := Fiery Inscription
+          std::string(response) := Opt
+          copies := 2
+          last_pin := true
+          held_talrand := false
+          filter_board := true
+          library_diff := pos=0 left=Brainstorm#3 right=Brainstorm#3 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 1
+          heads := 1
+          std::string(payoff) := Fiery Inscription
+          std::string(response) := Opt
+          copies := 2
+          last_pin := true
+          held_talrand := true
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#3 right=Brainstorm#3 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 1
+          heads := 1
+          std::string(payoff) := Fiery Inscription
+          std::string(response) := Opt
+          copies := 2
+          last_pin := true
+          held_talrand := true
+          filter_board := true
+          library_diff := pos=0 left=Brainstorm#3 right=Brainstorm#3 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 1
+          heads := 1
+          std::string(payoff) := both
+          std::string(response) := Opt
+          copies := 2
+          last_pin := false
+          held_talrand := false
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#2 right=Brainstorm#2 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 1
+          heads := 1
+          std::string(payoff) := both
+          std::string(response) := Opt
+          copies := 2
+          last_pin := false
+          held_talrand := true
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#2 right=Brainstorm#2 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 1
+          heads := 1
+          std::string(payoff) := both
+          std::string(response) := Opt
+          copies := 2
+          last_pin := true
+          held_talrand := false
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#3 right=Brainstorm#3 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 1
+          heads := 1
+          std::string(payoff) := both
+          std::string(response) := Opt
+          copies := 2
+          last_pin := true
+          held_talrand := true
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#3 right=Brainstorm#3 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 1
+          heads := 2
+          std::string(payoff) := Guttersnipe
+          std::string(response) := Opt
+          copies := 2
+          last_pin := false
+          held_talrand := false
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#2 right=Brainstorm#2 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 1
+          heads := 2
+          std::string(payoff) := Guttersnipe
+          std::string(response) := Opt
+          copies := 2
+          last_pin := false
+          held_talrand := false
+          filter_board := true
+          library_diff := pos=0 left=Brainstorm#2 right=Brainstorm#2 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 1
+          heads := 2
+          std::string(payoff) := Guttersnipe
+          std::string(response) := Opt
+          copies := 2
+          last_pin := false
+          held_talrand := true
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#2 right=Brainstorm#2 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 1
+          heads := 2
+          std::string(payoff) := Guttersnipe
+          std::string(response) := Opt
+          copies := 2
+          last_pin := false
+          held_talrand := true
+          filter_board := true
+          library_diff := pos=0 left=Brainstorm#2 right=Brainstorm#2 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 1
+          heads := 2
+          std::string(payoff) := Guttersnipe
+          std::string(response) := Opt
+          copies := 2
+          last_pin := true
+          held_talrand := false
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#3 right=Brainstorm#3 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 1
+          heads := 2
+          std::string(payoff) := Guttersnipe
+          std::string(response) := Opt
+          copies := 2
+          last_pin := true
+          held_talrand := false
+          filter_board := true
+          library_diff := pos=0 left=Brainstorm#3 right=Brainstorm#3 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 1
+          heads := 2
+          std::string(payoff) := Guttersnipe
+          std::string(response) := Opt
+          copies := 2
+          last_pin := true
+          held_talrand := true
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#3 right=Brainstorm#3 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 1
+          heads := 2
+          std::string(payoff) := Guttersnipe
+          std::string(response) := Opt
+          copies := 2
+          last_pin := true
+          held_talrand := true
+          filter_board := true
+          library_diff := pos=0 left=Brainstorm#3 right=Brainstorm#3 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 1
+          heads := 2
+          std::string(payoff) := Fiery Inscription
+          std::string(response) := Opt
+          copies := 2
+          last_pin := false
+          held_talrand := false
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#2 right=Brainstorm#2 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 1
+          heads := 2
+          std::string(payoff) := Fiery Inscription
+          std::string(response) := Opt
+          copies := 2
+          last_pin := false
+          held_talrand := false
+          filter_board := true
+          library_diff := pos=0 left=Brainstorm#2 right=Brainstorm#2 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 1
+          heads := 2
+          std::string(payoff) := Fiery Inscription
+          std::string(response) := Opt
+          copies := 2
+          last_pin := false
+          held_talrand := true
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#2 right=Brainstorm#2 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 1
+          heads := 2
+          std::string(payoff) := Fiery Inscription
+          std::string(response) := Opt
+          copies := 2
+          last_pin := false
+          held_talrand := true
+          filter_board := true
+          library_diff := pos=0 left=Brainstorm#2 right=Brainstorm#2 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 1
+          heads := 2
+          std::string(payoff) := Fiery Inscription
+          std::string(response) := Opt
+          copies := 2
+          last_pin := true
+          held_talrand := false
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#3 right=Brainstorm#3 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 1
+          heads := 2
+          std::string(payoff) := Fiery Inscription
+          std::string(response) := Opt
+          copies := 2
+          last_pin := true
+          held_talrand := false
+          filter_board := true
+          library_diff := pos=0 left=Brainstorm#3 right=Brainstorm#3 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 1
+          heads := 2
+          std::string(payoff) := Fiery Inscription
+          std::string(response) := Opt
+          copies := 2
+          last_pin := true
+          held_talrand := true
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#3 right=Brainstorm#3 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 1
+          heads := 2
+          std::string(payoff) := Fiery Inscription
+          std::string(response) := Opt
+          copies := 2
+          last_pin := true
+          held_talrand := true
+          filter_board := true
+          library_diff := pos=0 left=Brainstorm#3 right=Brainstorm#3 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 1
+          heads := 2
+          std::string(payoff) := both
+          std::string(response) := Opt
+          copies := 2
+          last_pin := false
+          held_talrand := false
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#2 right=Brainstorm#2 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 1
+          heads := 2
+          std::string(payoff) := both
+          std::string(response) := Opt
+          copies := 2
+          last_pin := false
+          held_talrand := true
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#2 right=Brainstorm#2 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 1
+          heads := 2
+          std::string(payoff) := both
+          std::string(response) := Opt
+          copies := 2
+          last_pin := true
+          held_talrand := false
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#3 right=Brainstorm#3 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/lethal-response-fixture-tree/test/unit/test_cantrips.cpp:4770: ERROR: CHECK( std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()) ) is NOT correct!
+  values: CHECK( {?} == {?} )
+  logged: controller := 1
+          heads := 2
+          std::string(payoff) := both
+          std::string(response) := Opt
+          copies := 2
+          last_pin := true
+          held_talrand := true
+          filter_board := false
+          library_diff := pos=0 left=Brainstorm#3 right=Brainstorm#3 defLeft=134891108830392 defRight=0 equalAfterDefCacheOnly=1;
+          a.stack.size() := 1
+          b.stack.size() := 1
+
+===============================================================================
+[doctest] test cases:     12 |     11 passed |  1 failed | 98 skipped
+[doctest] assertions: 170545 | 170465 passed | 80 failed |
+[doctest] Status: FAILURE!
+[game-line-cache] win_hits=0 nowin_hits=0 stores=0 full_refusals=0 leafless_reads=0
+[enum-memo] hits=0 misses=0 clears=0
+[solve-memo] hits=0 misses=0 clears=0

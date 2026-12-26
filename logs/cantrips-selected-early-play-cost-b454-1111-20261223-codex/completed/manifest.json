@@ -1,0 +1,144 @@
+{
+  "jobs": [
+    {
+      "budget_ms": 10,
+      "deck": "decks/Cantrips/Cantrips.cod",
+      "depth": 3,
+      "flags": {
+        "MTG_CANTRIPS_BUCKETS": true,
+        "MTG_CANTRIPS_CANTRIP_PRUNE": true,
+        "MTG_CANTRIPS_REORDER_PRUNE": true,
+        "MTG_CANTRIPS_SCRY_PRUNE": true
+      },
+      "game_index": 0,
+      "games": 100,
+      "ignore_play_profile": true,
+      "max_turns": 8,
+      "name": "cantrips_regression_d3_s2002",
+      "opponent_heads": 1,
+      "profile": "decks/Cantrips/Cantrips.profile.json",
+      "same_seed_inflight": 0,
+      "seed": 2002,
+      "starting_life": 20,
+      "weight": 0
+    },
+    {
+      "budget_ms": 10,
+      "deck": "decks/Hinata/Hinata.cod",
+      "depth": 3,
+      "game_index": 0,
+      "games": 75,
+      "ignore_play_profile": true,
+      "max_turns": 8,
+      "name": "hinata_regression_d3_s2002",
+      "opponent_heads": 1,
+      "profile": "decks/Hinata/Hinata.profile.json",
+      "same_seed_inflight": 0,
+      "seed": 2002,
+      "starting_life": 20,
+      "weight": 3010
+    },
+    {
+      "budget_ms": 20,
+      "deck": "decks/Cantrips/Cantrips.cod",
+      "flags": {
+        "MTG_CANTRIPS_BUCKETS": true,
+        "MTG_CANTRIPS_CANTRIP_PRUNE": true,
+        "MTG_CANTRIPS_REORDER_PRUNE": true,
+        "MTG_CANTRIPS_SCRY_PRUNE": true
+      },
+      "game_index": 0,
+      "games": 500,
+      "max_turns": 8,
+      "name": "cantrips_regression_d5_s2002",
+      "opponent_heads": 1,
+      "profile": "decks/Cantrips/Cantrips.profile.json",
+      "same_seed_inflight": 0,
+      "seed": 2002,
+      "starting_life": 20,
+      "weight": 0
+    },
+    {
+      "budget_ms": 30,
+      "deck": "decks/Hinata/Hinata.cod",
+      "game_index": 0,
+      "games": 150,
+      "max_turns": 8,
+      "name": "hinata_regression_d5_s2002",
+      "opponent_heads": 1,
+      "profile": "decks/Hinata/Hinata.profile.json",
+      "same_seed_inflight": 0,
+      "seed": 2002,
+      "starting_life": 20,
+      "weight": 5030
+    },
+    {
+      "budget_ms": 20,
+      "deck": "decks/Cantrips/Cantrips.cod",
+      "flags": {
+        "MTG_CANTRIPS_BUCKETS": true,
+        "MTG_CANTRIPS_CANTRIP_PRUNE": true,
+        "MTG_CANTRIPS_REORDER_PRUNE": true,
+        "MTG_CANTRIPS_SCRY_PRUNE": true
+      },
+      "game_index": 0,
+      "games": 500,
+      "max_turns": 8,
+      "name": "cantrips_regression_d5_s3003",
+      "opponent_heads": 1,
+      "profile": "decks/Cantrips/Cantrips.profile.json",
+      "same_seed_inflight": 0,
+      "seed": 3003,
+      "starting_life": 20,
+      "weight": 0
+    },
+    {
+      "budget_ms": 30,
+      "deck": "decks/Hinata/Hinata.cod",
+      "game_index": 0,
+      "games": 150,
+      "max_turns": 8,
+      "name": "hinata_regression_d5_s3003",
+      "opponent_heads": 1,
+      "profile": "decks/Hinata/Hinata.profile.json",
+      "same_seed_inflight": 0,
+      "seed": 3003,
+      "starting_life": 20,
+      "weight": 5030
+    },
+    {
+      "budget_ms": 20,
+      "deck": "decks/Cantrips/Cantrips.cod",
+      "flags": {
+        "MTG_CANTRIPS_BUCKETS": true,
+        "MTG_CANTRIPS_CANTRIP_PRUNE": true,
+        "MTG_CANTRIPS_REORDER_PRUNE": true,
+        "MTG_CANTRIPS_SCRY_PRUNE": true
+      },
+      "game_index": 0,
+      "games": 150,
+      "max_turns": 8,
+      "name": "cantrips2hg_regression_d5_s2002",
+      "opponent_heads": 2,
+      "profile": "decks/Cantrips/Cantrips.profile.json",
+      "same_seed_inflight": 0,
+      "seed": 2002,
+      "starting_life": 30,
+      "weight": 0
+    },
+    {
+      "budget_ms": 30,
+      "deck": "decks/Hinata/Hinata.cod",
+      "game_index": 0,
+      "games": 75,
+      "max_turns": 8,
+      "name": "hinata2hg_regression_d5_s2002",
+      "opponent_heads": 2,
+      "profile": "decks/Hinata/Hinata.profile.json",
+      "same_seed_inflight": 0,
+      "seed": 2002,
+      "starting_life": 30,
+      "weight": 5030
+    }
+  ]
+}

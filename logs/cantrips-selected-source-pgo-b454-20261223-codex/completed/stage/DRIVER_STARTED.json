@@ -1,0 +1,14 @@
+{
+  "pid": 366190,
+  "parent_pid": 365961,
+  "utc": "2026-12-23T06:42:47.647097+00:00",
+  "argv": [
+    "/usr/bin/python3",
+    "/workspaces/MagicDeckTester/build/runs/cantrips-selected-source-pgo-b454-20261223-codex/driver.py",
+    "run",
+    "/workspaces/MagicDeckTester/build/runs/cantrips-selected-source-pgo-b454-20261223-codex",
+    "--admission",
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/selected-source-pgo-b454.ADMISSION.json"
+  ],
+  "pre_training_sha256": "0a070ea728fd272cba28448d1891ef7d8ed660ba795702da5292107a517bdf5a"
+}

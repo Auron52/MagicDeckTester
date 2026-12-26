@@ -358,3 +358,20 @@ TEST_CASE("Athreos Shroud coin survives Bronze sacrifice and returns a marked ex
     REQUIRE(s.battlefield.size() == 2);
     CHECK(s.battlefield[1].card.m_number == 232);
 }
+
+TEST_CASE("Keranos face damage lands in an UNARMED deck (Gods carries no damage-event card)")
+{
+    // The real Gods deck stamps dmg_events_armed=false. DealDamageEvent is a no-op there, and the flush
+    // used to rely on it alone, so every nonland-reveal hit to a player vanished (fixed 2026-12-23).
+    GameState s;
+    s.deck_has_turn_gods = true;
+    s.dmg_events_armed = false;
+    s.players[0].life = 20;
+    s.players[1].life = 20;
+    s.keranos_pending_nonland_hits = 2;
+    FlushKeranosTriggers(s);
+    CHECK(s.keranos_pending_nonland_hits == 0);
+    CHECK(s.players[1].life == 14);
+    CHECK(s.players[0].life == 20);
+    CHECK(s.opponent_lost_life_this_turn);
+}

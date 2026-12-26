@@ -1,0 +1,36 @@
+box_lane: 23:45 running on 1 slot(s), MTG_RSS_CAP_GB=6: bash /workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/spawn-mm-positive-v1-build-qualify.wrapper.sh
+CMake Deprecation Warning at build/_deps/doctest-src/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.5 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value or use a ...<max> suffix to tell
+  CMake that the project does not need compatibility with older versions.
+
+
+>>> build: Release on 1 jobs -> build/Release/
+[1/12] Computing engine fingerprint (MTG_ENGINE_FP)
+[2/12] Generating MTG_* flag registry
+[3/11] Building CXX object CMakeFiles/mtg-core.dir/Release/src/ai/DecisionProviders.cpp.o
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/src/ai/DecisionProviders.cpp: In function ‘constexpr bool {anonymous}::AaV2EveryStepOnce()’:
+/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/src/ai/DecisionProviders.cpp:68349:35: warning: arithmetic between different enumeration types ‘{anonymous}::AaOrderSlot’ and ‘{anonymous}::AaV2Act’ is deprecated [-Wdeprecated-enum-enum-conversion]
+68349 |     return kAaV2Steps == kAaSlots + kAaActs;
+      |                          ~~~~~~~~~^~~~~~~~~
+[4/11] Linking CXX static library Release/libmtg-core.a
+[5/11] Linking CXX executable Release/mtg
+[6/11] Building CXX object CMakeFiles/mtg-analyze.dir/Release/src/analyzer/ExhaustiveKeep.cpp.o
+[7/11] Linking CXX executable Release/mtg-analyze
+[8/11] Building CXX object CMakeFiles/mtg-test.dir/Release/test/unit/test_cantrips.cpp.o
+[9/11] Linking CXX executable Release/mtg-test
+[10/11] Linking CXX executable Release/mtg-cantrips-test
+[11/11] Linking CXX executable Release/mtg-regression-test
+>>> done: build/Release/  (config=Release, optimized)
+{"name": "spawn-repair", "target": "mtg-cantrips-test", "case": "Cantrips buckets: paid Sleight retains next-turn Manamorphose only after current mana is exhausted,Cantrips buckets: future Manamorphose respects native hybrid funding and current fuel,Cantrips buckets: passive spawn allowance rejects changed objects and survives definition cache warming", "env": {}, "normal_rc": 0, "counts": {"test cases": {"total": 3, "passed": 3, "failed": 0}, "assertions": {"total": 22208, "passed": 22208, "failed": 0}}, "expected_result_observed": true, "log_sha256": "57fb1ec35d73d8427d2e010cf942a9ac5faef41356f83e43f0562311db6af54f"}
+{"name": "reg-default", "target": "mtg-regression-test", "case": null, "env": {}, "normal_rc": 0, "counts": {"test cases": {"total": 987, "passed": 987, "failed": 0}, "assertions": {"total": 3404963, "passed": 3404963, "failed": 0}}, "expected_result_observed": true, "log_sha256": "d5f762f741b88fdf6b8b0a4e117fe4cae2527cb911b4cfa71379f5bce1ec0952"}
+{"name": "ring", "target": "mtg-cantrips-test", "case": "Ring combat: the fresh loot hand replans an admitted second-main tail in both hosts", "env": {}, "normal_rc": 0, "counts": {"test cases": {"total": 1, "passed": 1, "failed": 0}, "assertions": {"total": 240, "passed": 240, "failed": 0}}, "expected_result_observed": true, "log_sha256": "0a22c628bc396a2d494e15251d00f4bc0399562091b21d1efb243902557c9faa"}
+{"name": "cantrips-default", "target": "mtg-cantrips-test", "case": null, "env": {}, "normal_rc": 0, "counts": {"test cases": {"total": 84, "passed": 84, "failed": 0}, "assertions": {"total": 129093, "passed": 129093, "failed": 0}}, "expected_result_observed": true, "log_sha256": "48d6b9b1d7580cebda07d85a60bd685f905165e2368da775d2db8134e555933c"}
+{"name": "cantrips-all-four", "target": "mtg-cantrips-test", "case": null, "env": {"MTG_CANTRIPS_BUCKETS": "1", "MTG_CANTRIPS_CANTRIP_PRUNE": "1", "MTG_CANTRIPS_SCRY_PRUNE": "1", "MTG_CANTRIPS_REORDER_PRUNE": "1"}, "normal_rc": 0, "counts": {"test cases": {"total": 84, "passed": 84, "failed": 0}, "assertions": {"total": 129092, "passed": 129092, "failed": 0}}, "expected_result_observed": true, "log_sha256": "78ffb08c967341aa333bd5e07021ef66083d525ae164a84e22424a424448dee7"}
+{"name": "full-baseline", "target": "mtg-test", "case": null, "env": {"MTG_CANTRIPS_BUCKETS": "0", "MTG_CANTRIPS_CANTRIP_PRUNE": "0", "MTG_CANTRIPS_SCRY_PRUNE": "0", "MTG_CANTRIPS_REORDER_PRUNE": "0"}, "normal_rc": 0, "counts": {"test cases": {"total": 5484, "passed": 5484, "failed": 0}, "assertions": {"total": 4021297, "passed": 4021297, "failed": 0}}, "expected_result_observed": true, "log_sha256": "8d643788d8d5a80741dbd6ab33550ab142ffaa84b59fa796a6a567a6caf1eb3e"}
+{"name": "full-default", "target": "mtg-test", "case": null, "env": {}, "normal_rc": 0, "counts": {"test cases": {"total": 5484, "passed": 5484, "failed": 0}, "assertions": {"total": 4021297, "passed": 4021297, "failed": 0}}, "expected_result_observed": true, "log_sha256": "d9d8ea72394e1e9d4150588e7e05788e8d214e3939d9496e33a58bcd20152e9a"}
+{"name": "full-all-four", "target": "mtg-test", "case": null, "env": {"MTG_CANTRIPS_BUCKETS": "1", "MTG_CANTRIPS_CANTRIP_PRUNE": "1", "MTG_CANTRIPS_SCRY_PRUNE": "1", "MTG_CANTRIPS_REORDER_PRUNE": "1"}, "normal_rc": 0, "counts": {"test cases": {"total": 5484, "passed": 5484, "failed": 0}, "assertions": {"total": 4021296, "passed": 4021296, "failed": 0}}, "expected_result_observed": true, "log_sha256": "c631f6f5670c2fcd4ba633626b2c25274a2593efb19fbd345172475b58513520"}
+{"name": "human-restoration", "target": "mtg-cantrips-test", "case": "Cantrips buckets menus:*,Cantrips repair:*,Cantrips scry experiment:*,Cantrips reorder experiment:*,Cantrips reorder followup:*,Cantrips response safety:*", "env": {"MTG_HUMAN_PLAY": "1"}, "normal_rc": 0, "counts": {"test cases": {"total": 21, "passed": 21, "failed": 0}, "assertions": {"total": 4625, "passed": 4625, "failed": 0}}, "expected_result_observed": true, "log_sha256": "a8e02aa0f4a7260db020bdfd635dad3356388bb7e5084727ce24365c3793828e"}
+{"name": "unpruned-restoration", "target": "mtg-cantrips-test", "case": "Cantrips buckets menus:*,Cantrips repair:*,Cantrips scry experiment:*,Cantrips reorder experiment:*,Cantrips reorder followup:*,Cantrips response safety:*", "env": {"MTG_UNPRUNED": "1"}, "normal_rc": 0, "counts": {"test cases": {"total": 21, "passed": 21, "failed": 0}, "assertions": {"total": 6169, "passed": 6169, "failed": 0}}, "expected_result_observed": true, "log_sha256": "ccec030ae37d5a69acc22c20c4d16656220002d2f01ccb8d457375b781cab0f3"}

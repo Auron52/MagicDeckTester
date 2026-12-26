@@ -1,0 +1,256 @@
+{
+  "between_arm_differences": {
+    "0": [],
+    "1": []
+  },
+  "comparator_sha256": "2a0f8e0da31903a2b2d18db8ebe5bdf84ca3598f9ac5e5fc1e9d8f730ee4905a",
+  "inputs": [
+    {
+      "actual_qualifier_exit": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/native-work-old-r0.qualifier.normal-process-exit.json",
+      "actual_qualifier_exit_sha256": "67ba5c49fc4aa21a544b9363b892c29d3269bf9a842a9c81b5254f346e3e7fec",
+      "arm": "old",
+      "binary_sha256": "75f684a55b3af901b29086405510bbb9e6cc7b8f60a0004505109770b317c1ba",
+      "qualified_sha256": "057e532aa2378913369d9e3072e4d8feaa5fe1ef7cb96b4c1ecc7e78bc4da571",
+      "replicate": 0,
+      "source_tree": "4dd8bf680fc7fc145c44fbc91a11b02444cf7944",
+      "stage": "/workspaces/MagicDeckTester/build/runs/cantrips-native-work-old-r0-20261223-codex",
+      "test_tree": "e7b70effe5e71d21a5e631d2f7bded71c1d54d34"
+    },
+    {
+      "actual_qualifier_exit": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/native-work-new-r0.qualifier.normal-process-exit.json",
+      "actual_qualifier_exit_sha256": "b1dfbc237a8efcb309093fbf2d3346c5da265786f41c4ed92e3a07acd1ba50f9",
+      "arm": "new",
+      "binary_sha256": "c60aa7dc21e0e1f845bb4bcf419608297a756bc075b133938bfcc5f409aa3853",
+      "qualified_sha256": "a449172f031d3e3bba6aeb08bbe13bbeab15b73c622302602cabaf3de8c083c5",
+      "replicate": 0,
+      "source_tree": "b4549e20006f32cae7b3761d8cab79f10a596aa9",
+      "stage": "/workspaces/MagicDeckTester/build/runs/cantrips-native-work-new-r0-20261223-codex",
+      "test_tree": "26fbc49ab9331b418c210d96baacf512ccf4b318"
+    },
+    {
+      "actual_qualifier_exit": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/native-work-old-r1.qualifier.normal-process-exit.json",
+      "actual_qualifier_exit_sha256": "2dc1b0e4a12a6166f2a5f1e49ec8baab529d1372d2e995d550e377973f0b85ef",
+      "arm": "old",
+      "binary_sha256": "75f684a55b3af901b29086405510bbb9e6cc7b8f60a0004505109770b317c1ba",
+      "qualified_sha256": "c7037092a848f1f6df6197e28cf5fd90c4966382f9ae1ba2678c19056d11dea1",
+      "replicate": 1,
+      "source_tree": "4dd8bf680fc7fc145c44fbc91a11b02444cf7944",
+      "stage": "/workspaces/MagicDeckTester/build/runs/cantrips-native-work-old-r1-20261223-codex",
+      "test_tree": "e7b70effe5e71d21a5e631d2f7bded71c1d54d34"
+    },
+    {
+      "actual_qualifier_exit": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/native-work-new-r1.qualifier.normal-process-exit.json",
+      "actual_qualifier_exit_sha256": "c18ef05d95737ea0daad593ed02d0aea6083a28b4c9141705e02a9decdc044f3",
+      "arm": "new",
+      "binary_sha256": "c60aa7dc21e0e1f845bb4bcf419608297a756bc075b133938bfcc5f409aa3853",
+      "qualified_sha256": "7bd0e7eeb196888bcb6c5f25e2358ac9f0c0cb2f24f7a706bf774fb0dfe75790",
+      "replicate": 1,
+      "source_tree": "b4549e20006f32cae7b3761d8cab79f10a596aa9",
+      "stage": "/workspaces/MagicDeckTester/build/runs/cantrips-native-work-new-r1-20261223-codex",
+      "test_tree": "26fbc49ab9331b418c210d96baacf512ccf4b318"
+    }
+  ],
+  "original_native32_deviations": {
+    "new0": [
+      {
+        "digest": "a0fb42010d7cb396",
+        "game_index": 62,
+        "name": "native_work_gi62",
+        "native32_differences": {},
+        "original_job": "cantrips_regression_d5_s2002",
+        "seed": 2064,
+        "turn": 5,
+        "units": 3428221
+      },
+      {
+        "digest": "21b0ff21c389db4f",
+        "game_index": 202,
+        "name": "native_work_gi202",
+        "native32_differences": {
+          "units": {
+            "native32": 4202343,
+            "replay": 4202337
+          }
+        },
+        "original_job": "cantrips_regression_d5_s2002",
+        "seed": 2204,
+        "turn": 5,
+        "units": 4202337
+      }
+    ],
+    "new1": [
+      {
+        "digest": "a0fb42010d7cb396",
+        "game_index": 62,
+        "name": "native_work_gi62",
+        "native32_differences": {},
+        "original_job": "cantrips_regression_d5_s2002",
+        "seed": 2064,
+        "turn": 5,
+        "units": 3428221
+      },
+      {
+        "digest": "21b0ff21c389db4f",
+        "game_index": 202,
+        "name": "native_work_gi202",
+        "native32_differences": {
+          "units": {
+            "native32": 4202343,
+            "replay": 4202337
+          }
+        },
+        "original_job": "cantrips_regression_d5_s2002",
+        "seed": 2204,
+        "turn": 5,
+        "units": 4202337
+      }
+    ],
+    "old0": [
+      {
+        "digest": "a0fb42010d7cb396",
+        "game_index": 62,
+        "name": "native_work_gi62",
+        "native32_differences": {
+          "units": {
+            "native32": 3428219,
+            "replay": 3428221
+          }
+        },
+        "original_job": "cantrips_regression_d5_s2002",
+        "seed": 2064,
+        "turn": 5,
+        "units": 3428221
+      },
+      {
+        "digest": "21b0ff21c389db4f",
+        "game_index": 202,
+        "name": "native_work_gi202",
+        "native32_differences": {},
+        "original_job": "cantrips_regression_d5_s2002",
+        "seed": 2204,
+        "turn": 5,
+        "units": 4202337
+      }
+    ],
+    "old1": [
+      {
+        "digest": "a0fb42010d7cb396",
+        "game_index": 62,
+        "name": "native_work_gi62",
+        "native32_differences": {
+          "units": {
+            "native32": 3428219,
+            "replay": 3428221
+          }
+        },
+        "original_job": "cantrips_regression_d5_s2002",
+        "seed": 2064,
+        "turn": 5,
+        "units": 3428221
+      },
+      {
+        "digest": "21b0ff21c389db4f",
+        "game_index": 202,
+        "name": "native_work_gi202",
+        "native32_differences": {},
+        "original_job": "cantrips_regression_d5_s2002",
+        "seed": 2204,
+        "turn": 5,
+        "units": 4202337
+      }
+    ]
+  },
+  "scope": "Two fresh-process targets only. Original native worker history is not reconstructed. A/A stability and every A/B/native32 difference are retained; no causal explanation, universal equivalence, cost, quality or adoption certificate.",
+  "status": "AA_STABLE_NATIVE_DELTAS_RETAINED",
+  "utc": "2026-12-23T11:56:23.408384+00:00",
+  "verified_contexts": {
+    "new0": {
+      "affinity_cpus": 32,
+      "binary_sha256": "c60aa7dc21e0e1f845bb4bcf419608297a756bc075b133938bfcc5f409aa3853",
+      "runtime_input_pins": {
+        "bin/mtg": "c60aa7dc21e0e1f845bb4bcf419608297a756bc075b133938bfcc5f409aa3853",
+        "decks/Cantrips/Cantrips.cod": "fc33778a78dc02854ce56cff3ef360753f49734594dc1912a80c8416b8cebb5e",
+        "decks/Cantrips/Cantrips.profile.json": "edbc2eb0e5695a3a0636bc20fe87769773ac99566daed67aea33227d57470f20",
+        "lib/ld-linux-x86-64.so.2": "4f961aefd1ecbc91b6de5980623aa389ca56e8bfb5f2a1d2a0b94b54b0fde894",
+        "lib/libc.so.6": "de259f5276c4a991f78bf87225d6b40e56edbffe0dcbc0ffca36ec7fe30f3f77",
+        "lib/libgcc_s.so.1": "02f3f192bf5f79b811f1e34a650fea443d407408703448906585232383957f60",
+        "lib/libjemalloc.so.2": "567efa52ecf445d5966025e1dcfd6b927a986472d272be3742f74a4a373baf12",
+        "lib/libm.so.6": "3c24a53ee35c2ce0c67240e62bff699c4bddcd7cf8993d5d7ad29157ba072c99",
+        "lib/libstdc++.so.6": "a68762c86d371e6041f03f03a33a78fa235809ae7d81c90185940c93c3535aed",
+        "lib/libz.so.1": "9b64150b28505a33d6bc3ecf709c279f6de97a1c184dbda65d06ee4537f6d286",
+        "manifest.json": "be076db55a1d7a1931a3a68e98fd263a97047204164a24d3a628e86fc7510ddd",
+        "src/ai/data/heuristic_defaults.env": "b1672df6dff7547c2a3b19d33fbe00ae7d49e1649e1737303daf7cedd01a9c8b",
+        "src/cards/data/cards.json": "a342eb63f2484c6632b332214908acaf3f035d808bbd3a00d9ba42642a959fca"
+      },
+      "source_tree": "b4549e20006f32cae7b3761d8cab79f10a596aa9",
+      "test_tree": "26fbc49ab9331b418c210d96baacf512ccf4b318"
+    },
+    "new1": {
+      "affinity_cpus": 32,
+      "binary_sha256": "c60aa7dc21e0e1f845bb4bcf419608297a756bc075b133938bfcc5f409aa3853",
+      "runtime_input_pins": {
+        "bin/mtg": "c60aa7dc21e0e1f845bb4bcf419608297a756bc075b133938bfcc5f409aa3853",
+        "decks/Cantrips/Cantrips.cod": "fc33778a78dc02854ce56cff3ef360753f49734594dc1912a80c8416b8cebb5e",
+        "decks/Cantrips/Cantrips.profile.json": "edbc2eb0e5695a3a0636bc20fe87769773ac99566daed67aea33227d57470f20",
+        "lib/ld-linux-x86-64.so.2": "4f961aefd1ecbc91b6de5980623aa389ca56e8bfb5f2a1d2a0b94b54b0fde894",
+        "lib/libc.so.6": "de259f5276c4a991f78bf87225d6b40e56edbffe0dcbc0ffca36ec7fe30f3f77",
+        "lib/libgcc_s.so.1": "02f3f192bf5f79b811f1e34a650fea443d407408703448906585232383957f60",
+        "lib/libjemalloc.so.2": "567efa52ecf445d5966025e1dcfd6b927a986472d272be3742f74a4a373baf12",
+        "lib/libm.so.6": "3c24a53ee35c2ce0c67240e62bff699c4bddcd7cf8993d5d7ad29157ba072c99",
+        "lib/libstdc++.so.6": "a68762c86d371e6041f03f03a33a78fa235809ae7d81c90185940c93c3535aed",
+        "lib/libz.so.1": "9b64150b28505a33d6bc3ecf709c279f6de97a1c184dbda65d06ee4537f6d286",
+        "manifest.json": "be076db55a1d7a1931a3a68e98fd263a97047204164a24d3a628e86fc7510ddd",
+        "src/ai/data/heuristic_defaults.env": "b1672df6dff7547c2a3b19d33fbe00ae7d49e1649e1737303daf7cedd01a9c8b",
+        "src/cards/data/cards.json": "a342eb63f2484c6632b332214908acaf3f035d808bbd3a00d9ba42642a959fca"
+      },
+      "source_tree": "b4549e20006f32cae7b3761d8cab79f10a596aa9",
+      "test_tree": "26fbc49ab9331b418c210d96baacf512ccf4b318"
+    },
+    "old0": {
+      "affinity_cpus": 32,
+      "binary_sha256": "75f684a55b3af901b29086405510bbb9e6cc7b8f60a0004505109770b317c1ba",
+      "runtime_input_pins": {
+        "bin/mtg": "75f684a55b3af901b29086405510bbb9e6cc7b8f60a0004505109770b317c1ba",
+        "decks/Cantrips/Cantrips.cod": "fc33778a78dc02854ce56cff3ef360753f49734594dc1912a80c8416b8cebb5e",
+        "decks/Cantrips/Cantrips.profile.json": "edbc2eb0e5695a3a0636bc20fe87769773ac99566daed67aea33227d57470f20",
+        "lib/ld-linux-x86-64.so.2": "4f961aefd1ecbc91b6de5980623aa389ca56e8bfb5f2a1d2a0b94b54b0fde894",
+        "lib/libc.so.6": "de259f5276c4a991f78bf87225d6b40e56edbffe0dcbc0ffca36ec7fe30f3f77",
+        "lib/libgcc_s.so.1": "02f3f192bf5f79b811f1e34a650fea443d407408703448906585232383957f60",
+        "lib/libjemalloc.so.2": "567efa52ecf445d5966025e1dcfd6b927a986472d272be3742f74a4a373baf12",
+        "lib/libm.so.6": "3c24a53ee35c2ce0c67240e62bff699c4bddcd7cf8993d5d7ad29157ba072c99",
+        "lib/libstdc++.so.6": "a68762c86d371e6041f03f03a33a78fa235809ae7d81c90185940c93c3535aed",
+        "lib/libz.so.1": "9b64150b28505a33d6bc3ecf709c279f6de97a1c184dbda65d06ee4537f6d286",
+        "manifest.json": "be076db55a1d7a1931a3a68e98fd263a97047204164a24d3a628e86fc7510ddd",
+        "src/ai/data/heuristic_defaults.env": "b1672df6dff7547c2a3b19d33fbe00ae7d49e1649e1737303daf7cedd01a9c8b",
+        "src/cards/data/cards.json": "a342eb63f2484c6632b332214908acaf3f035d808bbd3a00d9ba42642a959fca"
+      },
+      "source_tree": "4dd8bf680fc7fc145c44fbc91a11b02444cf7944",
+      "test_tree": "e7b70effe5e71d21a5e631d2f7bded71c1d54d34"
+    },
+    "old1": {
+      "affinity_cpus": 32,
+      "binary_sha256": "75f684a55b3af901b29086405510bbb9e6cc7b8f60a0004505109770b317c1ba",
+      "runtime_input_pins": {
+        "bin/mtg": "75f684a55b3af901b29086405510bbb9e6cc7b8f60a0004505109770b317c1ba",
+        "decks/Cantrips/Cantrips.cod": "fc33778a78dc02854ce56cff3ef360753f49734594dc1912a80c8416b8cebb5e",
+        "decks/Cantrips/Cantrips.profile.json": "edbc2eb0e5695a3a0636bc20fe87769773ac99566daed67aea33227d57470f20",
+        "lib/ld-linux-x86-64.so.2": "4f961aefd1ecbc91b6de5980623aa389ca56e8bfb5f2a1d2a0b94b54b0fde894",
+        "lib/libc.so.6": "de259f5276c4a991f78bf87225d6b40e56edbffe0dcbc0ffca36ec7fe30f3f77",
+        "lib/libgcc_s.so.1": "02f3f192bf5f79b811f1e34a650fea443d407408703448906585232383957f60",
+        "lib/libjemalloc.so.2": "567efa52ecf445d5966025e1dcfd6b927a986472d272be3742f74a4a373baf12",
+        "lib/libm.so.6": "3c24a53ee35c2ce0c67240e62bff699c4bddcd7cf8993d5d7ad29157ba072c99",
+        "lib/libstdc++.so.6": "a68762c86d371e6041f03f03a33a78fa235809ae7d81c90185940c93c3535aed",
+        "lib/libz.so.1": "9b64150b28505a33d6bc3ecf709c279f6de97a1c184dbda65d06ee4537f6d286",
+        "manifest.json": "be076db55a1d7a1931a3a68e98fd263a97047204164a24d3a628e86fc7510ddd",
+        "src/ai/data/heuristic_defaults.env": "b1672df6dff7547c2a3b19d33fbe00ae7d49e1649e1737303daf7cedd01a9c8b",
+        "src/cards/data/cards.json": "a342eb63f2484c6632b332214908acaf3f035d808bbd3a00d9ba42642a959fca"
+      },
+      "source_tree": "4dd8bf680fc7fc145c44fbc91a11b02444cf7944",
+      "test_tree": "e7b70effe5e71d21a5e631d2f7bded71c1d54d34"
+    }
+  },
+  "within_arm_differences": {
+    "new": [],
+    "old": []
+  }
+}

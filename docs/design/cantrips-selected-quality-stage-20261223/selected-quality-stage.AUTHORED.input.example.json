@@ -1,0 +1,75 @@
+{
+  "approved_by": "/root",
+  "approval_scope": "SELECTED_QUALITY_INPUT_STAGING_ONLY",
+  "source_root": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex",
+  "source_tree": "4dd8bf680fc7fc145c44fbc91a11b02444cf7944",
+  "test_tree": "e7b70effe5e71d21a5e631d2f7bded71c1d54d34",
+  "profile_is_final": false,
+  "candidate_flags": {
+    "MTG_CANTRIPS_BUCKETS": true,
+    "MTG_CANTRIPS_CANTRIP_PRUNE": true,
+    "MTG_CANTRIPS_SCRY_PRUNE": false,
+    "MTG_CANTRIPS_REORDER_PRUNE": false
+  },
+  "pgo_qualification": {
+    "path": "/ABSOLUTE/ACTUAL_SELECTED_SOURCE_PGO_STAGE/qualified.json",
+    "sha256": "REPLACE_WITH_REVIEWED_ACTUAL_RECEIPT_SHA256"
+  },
+  "pgo_launcher_exit": {
+    "path": "/ABSOLUTE/ACTUAL_SELECTED_SOURCE_PGO_LAUNCHER_EXIT.json",
+    "sha256": "REPLACE_WITH_REVIEWED_ACTUAL_RECEIPT_SHA256"
+  },
+  "functional_qualification": {
+    "path": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/verification-spawn-mm-positive-v1.json",
+    "sha256": "REPLACE_WITH_REVIEWED_ACTUAL_RECEIPT_SHA256"
+  },
+  "functional_launcher_exit": {
+    "path": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/spawn-mm-positive-v1.normal-process-exit.json",
+    "sha256": "REPLACE_WITH_REVIEWED_ACTUAL_RECEIPT_SHA256"
+  },
+  "functional_driver": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/qualify-spawn-mm-positive-v1.py",
+  "functional_binary_dir": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/spawn-mm-positive-v1-functional-binaries",
+  "functional_logs": {
+    "spawn-repair": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/spawn-mm-positive-v1-spawn-repair.log",
+    "reg-default": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/spawn-mm-positive-v1-reg-default.log",
+    "ring": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/spawn-mm-positive-v1-ring.log",
+    "cantrips-default": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/spawn-mm-positive-v1-cantrips-default.log",
+    "cantrips-all-four": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/spawn-mm-positive-v1-cantrips-all-four.log",
+    "full-baseline": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/spawn-mm-positive-v1-full-baseline.log",
+    "full-default": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/spawn-mm-positive-v1-full-default.log",
+    "full-all-four": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/spawn-mm-positive-v1-full-all-four.log",
+    "human-restoration": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/spawn-mm-positive-v1-human-restoration.log",
+    "unpruned-restoration": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/spawn-mm-positive-v1-unpruned-restoration.log"
+  },
+  "baseline_profile_receipt": {
+    "path": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/baseline-profile/receipt.json",
+    "sha256": "REPLACE_WITH_REVIEWED_ACTUAL_RECEIPT_SHA256"
+  },
+  "early_play_stage": "/ABSOLUTE/ACTUAL_COMPLETED_EARLY_PLAY_STAGE",
+  "early_play_cost_qualification": {
+    "path": "/ABSOLUTE/ACTUAL_COMPLETED_EARLY_PLAY_STAGE/comparison.json",
+    "sha256": "REPLACE_WITH_REVIEWED_ACTUAL_RECEIPT_SHA256"
+  },
+  "early_play_launcher_exit": {
+    "path": "/ABSOLUTE/ACTUAL_EARLY_PLAY_LAUNCHER_EXIT.json",
+    "sha256": "REPLACE_WITH_REVIEWED_ACTUAL_RECEIPT_SHA256"
+  },
+  "jemalloc_required": true,
+  "input_pins": {
+    "/ABSOLUTE/ACTUAL_PGO_STAGE/pre-training-inputs.json": "REPLACE_WITH_SHA256"
+  },
+  "recipe_pins": {
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/prepare-prune-quality.py": "REPLACE_WITH_REVIEWED_UNCHANGED_SHA256",
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/provisional-suite-entry.json": "REPLACE_WITH_REVIEWED_UNCHANGED_SHA256"
+  },
+  "pgo_training_flags": {
+    "MTG_CANTRIPS_BUCKETS": true,
+    "MTG_CANTRIPS_CANTRIP_PRUNE": true,
+    "MTG_CANTRIPS_SCRY_PRUNE": true,
+    "MTG_CANTRIPS_REORDER_PRUNE": true
+  },
+  "functional_build_inputs": {
+    "path": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/spawn-mm-positive-v1-build.STAGED.json",
+    "sha256": "REPLACE_WITH_REVIEWED_ACTUAL_RECEIPT_SHA256"
+  }
+}

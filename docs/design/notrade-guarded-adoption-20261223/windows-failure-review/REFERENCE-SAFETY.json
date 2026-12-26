@@ -1,0 +1,9 @@
+{
+  "command": "python3 scripts/check_references_safe.py",
+  "pid": 407571,
+  "session": 13082,
+  "actual_exit_code": 0,
+  "observed_at": "2026-12-23T10:42:19.689142+00:00",
+  "checkouts_scanned": 224,
+  "stdout": "scanned 224 checkout(s)/worktree(s) for unprotected reference games\nOK: every untracked/modified reference is on origin or on the autosave branch.\n"
+}

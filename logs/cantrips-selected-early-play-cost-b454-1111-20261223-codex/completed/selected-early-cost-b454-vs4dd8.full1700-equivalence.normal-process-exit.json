@@ -1,0 +1,7 @@
+{
+  "utc": "2026-12-23T11:39:09.559019+00:00",
+  "actual_tool_chunk_id": "08d31d",
+  "exit_code": 1,
+  "observed_via": "ROOT actual tools.exec_command completion, expected retained mismatch",
+  "report_sha256": "d59fb56f55333668180000f1008a05c46099ed01d70939c9a88faf21fd45ff0b"
+}

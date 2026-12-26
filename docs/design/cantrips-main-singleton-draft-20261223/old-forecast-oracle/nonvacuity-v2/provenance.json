@@ -1,0 +1,54 @@
+{
+  "created_utc": "2026-12-23T09:44:31.057492+00:00",
+  "base": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex",
+  "head": "f5183f74983a81e2ff32055c3d01a58f51d043fe",
+  "source_tree": "b4549e20006f32cae7b3761d8cab79f10a596aa9",
+  "test_tree": "26fbc49ab9331b418c210d96baacf512ccf4b318",
+  "protected_existing_artifacts": {
+    "HANDOFF.md": "176c35380fec143c17d80316e01b4a827ef31becdcbf891972c8a3239cd03572",
+    "README.md": "6c198ebc1cde6b9febed2ed598989385a82b7538f2ca2bc054d8e0912ed50386",
+    "ROOT-REVIEW.json": "8c694cc34e33c80c7606f22fb4ce1437152300290b14343f3818f919a8d21274",
+    "check-followup-static.py": "88be54370e51b1d5fb7f33f5478be2213008270ac10f47b327695a03747483ac",
+    "check-static.py": "62a461e1b893b6beb81d19cf3d53afc8735df09cecd6a9d00991a49e95aa2050",
+    "followup-static-receipt.json": "78b44a5e0c48227c94802b17c059475526aab13c7470b8a8d51e6d3042786b34",
+    "main-singleton-tests.AUTHORED.patch": "fa11fe990ef2b63fb42a6251640ce306b713954416563c36a2c492c5a7ceb84e",
+    "main-singleton.AUTHORED.patch": "0c0705b5b88af85dbd7ddbc581098a92ec2c522ce03ceffbef81c6b3b811113a",
+    "provenance.json": "a97aae4511d8e7701763eb43ef19974025ea5214ae27e16aa516048db12e2d7b",
+    "reachability-and-fallback-audit.md": "15959667c7162e6237fbbff10a168d2ae02608f9556190271dbc4ae19a22a2a8",
+    "static-receipt.json": "57642183c4dbafd992f1fc66e44400061e6896ca503e464dfcec6ec884181b7d",
+    "old-forecast-oracle/HANDOFF.md": "ebef1353ed00565e758bfac5054957eace56c0335fd47bf8698e70e051fb348c",
+    "old-forecast-oracle/README.md": "a52324fad7c8350307e47725d8677194058067b60ea3b708814ff2a12d372c8f",
+    "old-forecast-oracle/ROOT-REVIEW.json": "31a24c0c177e79872a2c45c95f74aaefe53be8db113fe31bcb69695bd2b680cd",
+    "old-forecast-oracle/author.py": "b8c32d487fce7d7029ddce95ee495ce266ea3f1e6bcd7dfe5a738d87869ea523",
+    "old-forecast-oracle/check-static.py": "285ec94b419c85b1bf698519584bfc0b2ce17fb85891fe701fabc7600c1ac2b2",
+    "old-forecast-oracle/oracle-combined.CHECK-ONLY.patch": "2bd05be78bb1531cfb9acd2e074ea8fd3b000f08f2cc68a520a7688a251531da",
+    "old-forecast-oracle/oracle-supplement.AUTHORED.patch": "ec8b1ec21af7ed6b0db41fc4a8edb90efe4397c20def4fa6d2f96443393cbaa5",
+    "old-forecast-oracle/provenance.json": "595f081411236bc23e4942675d4cb322067776ebba24c445685065ea4420bff3",
+    "old-forecast-oracle/static-receipt.json": "13860d34d708ca402fcea278863b7723b538c6e083d7b4f2477988be226e5691",
+    "old-forecast-oracle/tests.append.cpp": "44c5a102214ecf505f89768cb681f032e61b9fcf2b1e189a94a1f4cdc467b82a"
+  },
+  "original_file_hashes": {
+    "src/ai/AIEngine.h": "1bbf773fd9227c41726cd47fd5c9d46273157c7bf60f8fd8259c3ebe24459e4b",
+    "src/ai/AIEngine.cpp": "96a9a09c7df5b8e87b4333df222cc156a313a82d769c011214d43c97ee21659b",
+    "src/ai/TurnSolver.h": "8e4419f97003e4286d61b771ac3a35a28ea35411951c05e2bfa6a6d78b7c7e71",
+    "test/unit/mtg_test_seam.h": "0697bc2888cc8b2ff04be42b21c96231020d3a9d7ace25beceba04c55886770f",
+    "test/unit/test_cantrips.cpp": "e8c8d2066c0f9581f17e554042038508c41c6120e870f7ccbaa9e5f4ad3bf999"
+  },
+  "supplement_sha256": "9ece8ab3de9fbe8758f1c963622e099f613d93b820e5ee00ad51e41456b64d37",
+  "combined_sha256": "5c0a8f5abb28de8638b49a17c774985674df0ee031f8e2b5921b25cf555c5b3e",
+  "virtual_preimage": "PRIVATE + parent source/tests + original oracle supplement, in memory only",
+  "changed_files": [
+    "test/unit/test_cantrips.cpp"
+  ],
+  "status": "UNAPPLIED_UNCOMPILED_RUNTIME_UNRUN",
+  "timer": {
+    "cell": "105",
+    "verified_running": true,
+    "armed_utc": "2026-12-23T09:42:05Z",
+    "next_utc": "2026-12-23T10:07:05Z",
+    "interval_minutes": 25,
+    "durability": "active-turn only"
+  },
+  "owner": "/root/cantrips_forced_singleton_draft",
+  "backup_and_sole_runtime_owner": "/root"
+}

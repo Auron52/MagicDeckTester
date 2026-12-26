@@ -19,6 +19,7 @@
 #include "EngineFlags.h"
 #include "BloodSunFailedGrim.h"
 #include "TurnSolver.h"
+#include "LiveMainPriorityBoundary.h"
 #include "TranspositionTable.h"
 #include "SearchBudget.h"
 #include "TurnCensus.h"   // per-decision census: the `site` tag for the executor's RE-SOLVE roots
@@ -48,6 +49,7 @@
 #include <stdexcept>
 #include <atomic>   // MTG_POST_APPLY_ORACLE counters
 #include <chrono>   // MTG_DECISION_PROGRESS wall timing (diagnostic only)
+#include <ctime>    // bottomcost thread CPU clock
 #include <optional>
 #include <iterator>
 
@@ -94,6 +96,45 @@ static bool BottomCostStatsOn()
 {
     static const bool on = EnvOn("MTG_ROLLOUT_STATS");
     return on;
+}
+
+// BOTTOMING COST SPLIT (see AIEngine.h, namespace bottomcost). Outermost BottomCards only, so a bottoming
+// trial that itself bottoms is not counted twice.
+namespace bottomcost
+{
+namespace
+{
+thread_local long long t_wall_us = 0;
+thread_local long long t_cpu_us  = 0;
+thread_local int       t_depth   = 0;
+long long CpuNowUs()
+{
+#if defined(_WIN32)
+    return 0;
+#else
+    timespec ts{}; clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts);
+    return static_cast<long long>(ts.tv_sec) * 1000000LL + ts.tv_nsec / 1000;
+#endif
+}
+struct Scope
+{
+    bool outer;
+    std::chrono::steady_clock::time_point w0;
+    long long c0 = 0;
+    Scope() : outer(t_depth++ == 0)
+    { if (outer) { w0 = std::chrono::steady_clock::now(); c0 = CpuNowUs(); } }
+    ~Scope()
+    {
+        --t_depth;
+        if (!outer) { return; }
+        t_wall_us += std::chrono::duration_cast<std::chrono::microseconds>(
+            std::chrono::steady_clock::now() - w0).count();
+        t_cpu_us += CpuNowUs() - c0;
+    }
+};
+}
+long long ThreadWallUs() { return t_wall_us; }
+long long ThreadCpuUs()  { return t_cpu_us; }
 }
 
 // RAII because BottomCards has nine returns; a scope guard cannot miss one the way a hand-placed
@@ -418,7 +459,10 @@ HumanCommitPreview PrepareHumanCommit(const GameState& state, const TurnSolver::
                 else
                 {
                     pv.priority_pending = true;
-                    if (pending.requested_suffix)
+                    // Only an authored whole sequence promises its complete suffix.
+                    // An unpinned proposal commits its first payable cast, then the
+                    // real priority boundary discards the forecast and re-prompts.
+                    if (pending.requested_suffix && pv.sequence)
                     {
                         const std::string reason = "priority is required before the remaining queued steps; commit the prefix first";
                         if (fails) { fails->push_back(reason); }
@@ -498,7 +542,7 @@ HumanCommitPreview PrepareHumanCommit(const GameState& state, const TurnSolver::
         if (pinned_drops > 0 && trial(chosen, nullptr, nullptr, nullptr) == 0)
         { fallback = true; }
     }
-    else if (state.triad_rules_observable && HumanPlayActive())
+    else if (state.HasOwnedStackRules() && HumanPlayActive())
     {
         // Empty/legacy orders and manual-tap-only orders still need a quiet
         // prefix check before an actual native priority transfer can end a line.
@@ -2440,24 +2484,38 @@ int AIEngine::BlindChooseDrawSpell(const GameState& state, const StackEntry& ent
     // Keep the provider's single-choice restriction when the blind chooser sees the real reveal.
     // Otherwise resolution can execute an option the searched plan deliberately removed.
     const DecisionProvider& provider = ResolveProvider(state);
-    if (pb ? provider.PutBackSingleCandidate(state) : provider.ReorderSingleCandidate(state)) { return -1; }
+    if (pb && provider.PutBackSingleCandidate(state)) { return -1; }
     // ONE blind sample for every candidate (common random numbers: the keyed refill keeps the unknown cards'
     // relative order, so candidates differ by what they place, not by sample noise).
     const std::uint64_t key = blindsearch::Key(state, pb ? 0xB7ull : 0xB9ull, true);
     int count = -1;
     if (!pb)
     {
-        // Ponder: the candidate list over the real look (what the player sees when he chooses).
-        const Player& ap = state.ActivePlayer();
-        const int look = std::min(def.params.cast_reorder, static_cast<int>(ap.library.size()));
+        // Match ResolveDrawSpell's controller, relative target and explicit target
+        // before asking the provider for the menu the real resolution will index.
+        int who = entry.controller_index;
+        if (def.params.cast_reorder_target_player)
+        {
+            who = entry.player_target != 0 ? 1 - who : who;
+            for (const Target& target : entry.targets)
+            { if (target.type == Target::Type::Player) { who = target.player_index; break; } }
+        }
+        struct ReorderScope
+        {
+            bool owner = g_look_target_opponent;
+            int draw = g_reorder_draw_after;
+            ReorderScope(bool opponent, int draw_after)
+            { g_look_target_opponent = opponent; g_reorder_draw_after = draw_after; }
+            ~ReorderScope() { g_look_target_opponent = owner; g_reorder_draw_after = draw; }
+        } scope(who != state.active_player_index,def.params.draw);
+        if (provider.ReorderSingleCandidate(state)) { return -1; }
+        const Library& library = state.players[who].library;
+        const int look = std::min(def.params.cast_reorder, static_cast<int>(library.size()));
         if (look <= 0) { return -1; }
         std::vector<Card> looked;
-        for (int i = 0; i < look; ++i) { looked.push_back(ap.library.RawAt(static_cast<std::size_t>(i))); }
-        const int saved_da = g_reorder_draw_after;
-        g_reorder_draw_after = def.params.draw;
+        for (int i = 0; i < look; ++i) { looked.push_back(library.RawAt(static_cast<std::size_t>(i))); }
         count = static_cast<int>(TopDispositionCandidates(state, looked, LookKind::Reorder,
                                                           entry.ponder_keep.value_or(-1)).size());
-        g_reorder_draw_after = saved_da;
         if (count <= 1) { return -1; }
     }
     // The value of candidate r: resolve the spell on a copy with r pinned (the real draw / look -- the player
@@ -2720,6 +2778,7 @@ int AIEngine::RolloutKeepWinTurn(GameState trial, int mulligan_count, int max_tu
 void AIEngine::BottomCards(GameState& state, int count, int max_turns)
 {
     BottomCostScope _bcs(count);   // MTG_ROLLOUT_STATS cost attribution; see BottomCostScope
+    bottomcost::Scope _bottom_split;   // per-job bottom_ms/bottom_cpu (measurement only)
     Player& ap = state.ActivePlayer();
 
     // Blind exhaustive-policy bottoming: when the deck carries an exhaustive keep/bottom table and it
@@ -3829,7 +3888,7 @@ void AIEngine::DecideCrossingFetch(GameState& state)
 bool AIEngine::DecideUpkeepResponses(GameState& state)
 {
     // Native whole-game trials retain their configured search window.
-    if ((m_in_rollout && !state.triad_rules_observable) || m_lookahead_depth <= 0
+    if ((m_in_rollout && !state.HasOwnedStackRules()) || m_lookahead_depth <= 0
         || HumanPlayActive() || m_external_chooser) { return false; }
     UnbudgetedPlayScope unbudgeted(m_budget_ms <= 0);
     TurnSolver::SearchLeafDepthScope leaf(m_profile.search_leaf_depth, m_profile.search_leaf_first_turn_depth);
@@ -4259,6 +4318,31 @@ struct LinePayAuditGuard
     }
 };
 
+// This is an actual-node fast path, not an interior search fold. No competing
+// main plan is legal while this owned stack is pending. The current full menu
+// alone may prove its next response forced; all later decisions are re-entered.
+UpkeepResponseScriptRef AIEngine::CurrentMainSingleton(const GameState& state, bool pre) const
+{
+    if (m_in_rollout || m_shared_tt != nullptr || m_lookahead_depth <= 0
+        || m_external_chooser || HumanPlayActive() || DecisionUnpruned()
+        || blindsearch::On() || NcSearchOn() || g_honest_teacher
+        || !m_committed_line.empty() || m_observed_native_phase || m_pending_observed.Complete()
+        || m_observed_awaiting_completion || !state.HasOwnedStackRules()
+        || state.phase != (pre ? Phase::PreCombatMain : Phase::PostCombatMain)
+        || state.stack.empty() || SelfHasLost(state) || OpponentHasLost(state)
+        || state.scripted_upkeep_responses || state.upkeep_response_cursor != 0
+        || g_upkeep_response_probe.target || g_play_upkeep_response_chooser
+        || g_play_top_chooser || g_play_dig_chooser || g_play_discard_chooser || g_play_sacrifice_chooser)
+    { return {}; }
+    constexpr auto control = UpkeepResponseScript::Control::PaymentOwned;
+    const auto menu = CollectUpkeepResponses(state, control, false); // FULL actual menu, never first_only
+    if (menu.size() != 1) { return {}; }
+    const auto root = TurnSolver::MainPreparationStateKey(state, pre);
+    UpkeepResponseScript current{{menu.front()}};
+    current.control = control; current.root_h1 = root.first; current.root_h2 = root.second;
+    return std::make_shared<const UpkeepResponseScript>(std::move(current));
+}
+
 namespace
 {
 struct MainPreparationRestart
@@ -4271,6 +4355,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         const std::function<void(GameState&)>& resolve_stack)
 try
 {
+    ObserveMainOracle(state, MainOraclePoint::Entry);
     auto observed_native = std::move(m_observed_native_phase);
     m_observed_native_phase.reset();
     bool observed_node_consumed = false;
@@ -4333,6 +4418,8 @@ try
     DrawTriggerFlushScope _dtf_pass(state);
     auto restart_main_preparation = [&](const TurnSolver::Plan& selected)
     {
+        ObserveMainOracle(state, MainOraclePoint::Selected, &selected,
+                          selected.main_preparation ? selected.main_preparation.operator->() : nullptr);
         if (!selected.main_preparation) { return; }
         const auto before = TurnSolver::MainPreparationStateKey(state, is_pre_combat_main);
         // These are the effectful phase-exit scopes of this function. Drain at
@@ -4341,6 +4428,7 @@ try
         if (state.deck_has_draw_ping) { ResolveDrawTriggers(state); }
         if (state.deck_has_turn_gods) { FlushKeranosTriggers(state); }
         const bool changed = before != TurnSolver::MainPreparationStateKey(state, is_pre_combat_main);
+        if (changed) { ObserveMainOracle(state, MainOraclePoint::Invalidated, &selected, selected.main_preparation.operator->()); }
         throw MainPreparationRestart{selected.main_preparation, changed};
     };
     m_le_fire_pin = -1;   // a phase whose plan pins nothing fires the provider's count
@@ -4674,7 +4762,7 @@ try
     bool play_this_phase =
         observed_native.has_value() || is_pre_combat_main || m_search_post_combat || UntapSecondMainLive(state)
         || DigSecondMainLive(state) || ProviderSecondMainLive(state) || use_external || tail_m2_reentry
-        || (!is_pre_combat_main && state.triad_rules_observable && state.m2_tail);
+        || (!is_pre_combat_main && state.HasOwnedStackRules() && state.m2_tail);
 
     // External-controller intercept (Claude-play / human-play prototype, opt-in via
     // SetExternalChooser; inert otherwise so the normal autonomous AI path is
@@ -5115,7 +5203,7 @@ try
             // no-op => canonical). Copy the chosen plan so the enumerated menu stays untouched.
             TurnSolver::Plan chosen = plans[idx];
             if (this_main_ordinal >= 0 && (g_play_cast_order_chooser
-                || (state.triad_rules_observable && HumanPlayActive())))
+                || (state.HasOwnedStackRules() && HumanPlayActive())))
             {
                 std::vector<std::string> ord = g_play_cast_order_chooser
                     ? (*g_play_cast_order_chooser)(this_main_ordinal) : std::vector<std::string>{};
@@ -5137,7 +5225,9 @@ try
                         ? "The queued line needs priority before its remaining steps; nothing of this segment was applied. Commit the prefix first."
                         : "\xE2\x9A\xA0 your order cannot pay for its spells, so NOTHING of this "
                           "segment was applied -- queue it in an order that pays");
-                    chosen = TurnSolver::Plan{};
+                    // A default Plan is an unsearched plan: ApplyPlan would
+                    // greedily play a land. Rejection must execute no actions.
+                    continue;
                 }
             }
             // HUMAN-PLAY AURA-SWAP DEFERRAL -- REPLAY ONLY (HumanCombatSwapOn: set only by
@@ -5335,7 +5425,7 @@ try
     // Native defender choices are rebound at the actual declaration node. Keep
     // the existing tail admission stamp above, then re-solve this M2 rather than
     // replaying pins forecast before that unpinned choice. Legacy tails are unchanged.
-    const bool native_replan_tail = !is_pre_combat_main && state.triad_rules_observable && state.m2_tail;
+    const bool native_replan_tail = !is_pre_combat_main && state.HasOwnedStackRules() && state.m2_tail;
     const bool exec_tail = !native_replan_tail && !is_pre_combat_main && state.m2_tail
                         && TurnSolver::TakePostCombatTail(state, m2_exec_tail, &exec_tail_seen0);
     if (!is_pre_combat_main) { state.m2_tail.reset(); }
@@ -5699,6 +5789,24 @@ try
 
         if (m_lookahead_depth > 0)
         {
+            // All ordinary entry/phase/tail admission above has run. Transport
+            // only the current actual singleton through the SAME drain/unwind/
+            // rebind/apply/re-entry boundary as a searched preparation. A local
+            // observed phase belongs to its existing replay owner. Empty-stack
+            // Pass is excluded by CurrentMainSingleton, so main search still runs.
+            ObserveMainOracle(state, MainOraclePoint::Ready);
+            if (!observed_native && m_main_singleton_test_mode != 0)
+            {
+                auto current = CurrentMainSingleton(state, is_pre_combat_main);
+                ObserveMainOracle(state, MainOraclePoint::Preflight, nullptr,
+                                  current ? current.operator->() : nullptr);
+                if (current && m_main_singleton_test_mode != 2)
+                {
+                    TurnSolver::Plan forced;
+                    forced.main_preparation = std::move(current);
+                    restart_main_preparation(forced);
+                }
+            }
             // Lookahead. When fold_land is set the land drop is FOLDED INTO the search:
             // SolveWithLookahead enumerates each (land choice x spell subset) plus a
             // defer option and searches them together, and the same fold runs in its
@@ -6320,6 +6428,23 @@ catch (const HumanMainPriorityBoundary& pending)
 {
     m_committed_line.clear();
     if (SelfHasLost(state) || OpponentHasLost(state)) { return false; }
+    if (pending.cast && !CastMainSpell(state,*pending.cast,is_pre_combat_main))
+    {
+        // The human menu contains optimistic proposals, not certified casts.
+        // The real payer may reject one (a lone Cascade Bluffs cannot pay {R}).
+        // Nothing was announced, so report the dropped step and return control
+        // in this main phase without opening a response window for a phantom spell.
+        const std::string name = pending.cast->card_name.str();
+        const std::string reason = "the selected spell could not be announced from the current state";
+        if (g_play_dropped_cast_sink) { PlayReportDrop(name,reason); }
+        EmitPlayEvent(state.turn_number,"step_dropped",name + ": " + reason + " -- that step was NOT applied");
+        if (pending.requested_suffix)
+        {
+            EmitPlayEvent(state.turn_number,"cast_order",
+                "The remaining queued steps were not applied; queue them again from the current state.");
+        }
+        return TakeTurn(state,is_pre_combat_main,resolve_stack);
+    }
     if (pending.requested_suffix)
     {
         // A real subdecision can expose a priority boundary absent from the
@@ -6328,8 +6453,6 @@ catch (const HumanMainPriorityBoundary& pending)
         EmitPlayEvent(state.turn_number,"cast_order",
             "The remaining queued steps are paused for priority; queue them again from the resulting state.");
     }
-    if (pending.cast && !CastMainSpell(state,*pending.cast,is_pre_combat_main))
-    { throw std::logic_error("unavailable human main cast at priority boundary"); }
     if (SelfHasLost(state) || OpponentHasLost(state)) { return false; }
     GameEngine game(*this); game.SetLogger(m_logger);
     game.CheckPriorityStateBasedActions(state);
@@ -6339,11 +6462,23 @@ catch (const HumanMainPriorityBoundary& pending)
     if (SelfHasLost(state) || OpponentHasLost(state)) { return false; }
     return TakeTurn(state,is_pre_combat_main,resolve_stack);
 }
+catch (const LiveMainPriorityBoundary&)
+{
+    // The real apply reached a native priority window (TurnSolver.h LiveMainPriorityBoundary): the executor's
+    // resolve_now boundary, i.e. MainPreparationRestart{{}, true}. Own the actual node, not the old forecast.
+    m_committed_line.clear();
+    ObserveMainOracle(state, MainOraclePoint::Unwound, nullptr, nullptr);
+    if (SelfHasLost(state) || OpponentHasLost(state)) { return false; }
+    ObserveMainOracle(state, MainOraclePoint::Reentry);
+    return TakeTurn(state, is_pre_combat_main, resolve_stack);
+}
 catch (const MainPreparationRestart& restart)
 {
     // Old pins/holds have unwound. Own the current choice, not a forecast suffix
     // after private reveals. Use the REAL AI/logger for this real cast/ability.
     m_committed_line.clear();
+    ObserveMainOracle(state, MainOraclePoint::Unwound, nullptr,
+                      restart.script ? restart.script.operator->() : nullptr);
     if (SelfHasLost(state) || OpponentHasLost(state)) { return false; }
     if (!restart.menu_changed)
     {
@@ -6366,8 +6501,10 @@ catch (const MainPreparationRestart& restart)
         GameEngine game(*this); game.SetLogger(m_logger);
         if (ApplyUpkeepResponsePrefix(state, game, one) == UpkeepResponseResult::Invalid)
         { throw std::logic_error("invalid current main preparation choice"); }
+        ObserveMainOracle(state, MainOraclePoint::Applied, nullptr, &one);
         if (SelfHasLost(state) || OpponentHasLost(state)) { return false; }
     }
+    ObserveMainOracle(state, MainOraclePoint::Reentry);
     return TakeTurn(state, is_pre_combat_main, resolve_stack);
 }
 
@@ -7074,7 +7211,7 @@ bool AIEngine::CastPrioritySpell(GameState& state, const Action& action)
         ~ExecPhaseScope() { phase = saved; }
     } phase(m_exec_post_combat,state.phase == Phase::PostCombatMain);
     const bool cast = CastOwnedSpell(state,action);
-    if (cast && state.triad_rules_observable)
+    if (cast && state.HasOwnedStackRules())
     {
         GameEngine checkpoint(*this); checkpoint.SetLogger(m_logger);
         checkpoint.CheckPriorityStateBasedActions(state);
@@ -7094,7 +7231,7 @@ bool AIEngine::CastMainSpell(GameState& state, const Action& action, bool is_pre
         ~ExecPhaseScope() { phase = saved; }
     } phase(m_exec_post_combat,!is_pre_combat);
     const bool cast = CastOwnedSpell(state,action);
-    if (cast && state.triad_rules_observable)
+    if (cast && state.HasOwnedStackRules())
     {
         GameEngine checkpoint(*this); checkpoint.SetLogger(m_logger);
         checkpoint.CheckPriorityStateBasedActions(state);
@@ -7533,6 +7670,13 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
                 t.player_index = riders.player_target != 0 ? opp_index : state.active_player_index;
                 entry.player_target = riders.player_target;
             }
+            else if (def->params.cast_reorder_target_player)
+            {
+                t.player_index = HumanLookTargetPlayer(state, *def, state.active_player_index,
+                    riders.player_target != 0 ? opp_index : state.active_player_index);
+                entry.player_target = t.player_index == opp_index ? 1 : 0;
+                entry.player_target_announced = true;
+            }
             else if (def->params.look_top_target_player_exile_reorder > 0)
             {
                 // Dimir Machinations (Blood Sun step 5): the searched target player (Action::player_target), or the
@@ -7789,7 +7933,7 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     // Native foreign-card rules can queue a graveyard trigger during a paid
     // hand spell's costs too. Announce that parent before paying, just as a
     // native free/top cast does, so its cost triggers remain above the spell.
-    if (riders.cast_from_top || mana_waived || (state.triad_rules_observable && gy_cast_src < 0))
+    if (riders.cast_from_top || mana_waived || (state.HasOwnedStackRules() && gy_cast_src < 0))
     {
         const auto source_zone = riders.cast_from_top ? CastAnnouncement::Zone::LibraryTop
             : from_exile ? CastAnnouncement::Zone::Exile : CastAnnouncement::Zone::Hand;
@@ -8425,6 +8569,10 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
                 : std::min(state.casts_remaining_this_turn, def->params.max_casts_after);
     }
 
+    // The owned priority continuation has a fresh payment context. Carry this
+    // selected line's already-paid remainder to the ritual's actual resolution.
+    if (def->params.ritual_float_any_combination > 0)
+    { entry.ritual_line_rest = g_line_unpaid_cost; }
     entry.haste_from_mana = haste_from_mana;   // Generator Servant: EnterBattlefield grants temp_haste
     const int cast_number = entry.source.m_number;   // the ripple entries' "own spell" number (PushCastTriggers)
     if (announcement)
@@ -8439,7 +8587,7 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     if (SelfHasLostUnderModel(state)) { return; }
     // On-cast triggers fire when the spell is cast (CR 603.3), before it resolves.
     int ascension_copies = 0;
-    FireOnCastTriggers(state, *def, cast_mana_spent, &ascension_copies);
+    FireOnCastTriggers(state, *def, cast_mana_spent, &ascension_copies, true);
     FireProwess(state, *def);
     // Real-stack cast triggers (cascade instances, demonstrate): pushed ABOVE the spell entry
     // so they -- and the free casts they make -- resolve BEFORE the spell itself (CR 601.2i /

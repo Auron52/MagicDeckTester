@@ -1,0 +1,33 @@
+{
+  "status": "ALL_80_FAILURES_CLASSIFIED_M_DEF_ONLY",
+  "utc": "2026-12-23T00:18:07.034933+00:00",
+  "source_tree": "894b69bb43bc20984d842ad238700033a6ffc279",
+  "test_tree": "cca9396e34315483f50b633346361f4aff550642",
+  "normal_exit_code": 1,
+  "case_counts": {
+    "total": 12,
+    "passed": 11,
+    "failed": 1
+  },
+  "assertion_counts": {
+    "total": 170545,
+    "passed": 170465,
+    "failed": 80
+  },
+  "diagnostic_rows": 80,
+  "differing_cards": 80,
+  "all_difference_details": {
+    "position": 0,
+    "name": "Brainstorm",
+    "physical_id_counts": {
+      "2": 40,
+      "3": 40
+    },
+    "left_cache": "nonnull",
+    "right_cache": "null",
+    "whole_card_equal_after_only_m_def_copy": true,
+    "both_stack_sizes": 1
+  },
+  "log_sha256": "3a0e9d2aa3e9f12da066fef4c384979ff1d908b61d5a0b70269102dcfe849189",
+  "scope": "Actual failed assertion diagnostics classify ONLY the mutable definition memo. No other card field normalized. Fresh test helper resolves both copied cards through real database and retains whole Card and order equality; source untouched. Not a passing qualification."
+}

@@ -1,0 +1,11 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+gen_Green Stompy: played=48 avg=5.2708 digest=a769c8739ac9ca48 ms=703932 units=1682435 cpu=679024
+gen_Selesnya Lifegain: played=48 avg=4.9167 digest=b79637c042ebe8bc ms=48194 units=75772 cpu=45826
+gen_Accomplished Alchemist: played=48 avg=5.2083 digest=a1569c479aa1639e ms=236098 units=278515 cpu=227531
+gen_Elves: played=48 avg=4.1667 digest=3ff82b0c76ea5e3c ms=31835 units=55819 cpu=30855
+gen_Eldrazi Displacer Flicker: played=48 avg=4.2292 digest=1af7229d10101a9a ms=409023 units=145775 cpu=393502
+gen_Wellwisher Elves: played=48 avg=4.4583 digest=83f0df7283850943 ms=33870 units=61318 cpu=32659
+gen_Jumbo Cactuar: played=48 avg=4.0833 digest=3375d460387e6c20 ms=90832 units=71225 cpu=87689
+gen_Hinata: played=48 avg=5.3958 digest=4e259dba8642ff5a ms=2068520 units=2005096 cpu=2003895
+gen_Cantrips: played=48 avg=5.6458 digest=aebc11f91fe65e98 ms=27829167 units=109179907 cpu=27105615
+=== BATCH done (9 jobs, 432 games) ===

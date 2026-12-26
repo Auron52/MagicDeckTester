@@ -1,0 +1,14 @@
+{
+  "exit_code": 0,
+  "output_pins": {
+    "ADMISSION.json": "1bee020dead830f27a62376e95418c1e7088dac789456cad8017cfd3a127efa9",
+    "ENGINE_EXIT.json": "f08a845303428063e680f07ba9445d7c1c286c72d601b32a3eee734b85d5ef99",
+    "ENGINE_STARTED.json": "568383673e3c5830089e3109d713c7e48cdaccf092bd48887d737391d205f5b8",
+    "STARTED.json": "98dd8890809692e6d4c0a9fe9324840fa96fb94ec67b2a157ffdefd134ea3e3e",
+    "batch.stderr": "b9c209cd6f9d84653d7e23c87a9b41a2c3e62b9719ac342e115abbe51779d0d8",
+    "batch.stdout": "72c79ef994ed5de0edfa0d54ea47e66bad799692da233b84f08dac0bee03980e"
+  },
+  "stage_sha256": "700dc3636aab14febaa2db0fed64dbaa07b87da2fcb0dda6974a73bd96b4aa0c",
+  "status": "NORMAL_LAUNCHER_COMPLETION",
+  "utc": "2026-12-23T11:36:51.947590+00:00"
+}

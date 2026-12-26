@@ -1,0 +1,8 @@
+{
+  "utc": "2026-12-23T06:19:35.940777+00:00",
+  "head": "fc09e6684196e265cf9c51fe4236f9f002fcc8ea",
+  "source_tree": "0d6f1ca852c74e97bffcdbdfc79a9a2795a8b913",
+  "test_file_sha256": "9e3f8791d146c964a97a6326a8c3e6c739a7afd62b2cfd2572119f9d958f7c0b",
+  "test_patch_sha256": "f9d6d905a5d7cd4272c8b4002a489f67d59765787070502655bd8763550fcf00",
+  "scope": "Diagnostic same-mode original-copy A/A control before A/B. Negative outcome expected if per-decision cache leaks between fixture runs; no functional qualification or production source change."
+}

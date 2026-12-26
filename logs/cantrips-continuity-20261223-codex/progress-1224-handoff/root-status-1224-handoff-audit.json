@@ -1,0 +1,228 @@
+{
+  "audit_utc": "2026-12-23T12:25:40.372182+00:00",
+  "actual_fire_utc": "2026-12-23T12:24:14.025865+00:00",
+  "owned_processes": {
+    "188084": {
+      "live": true,
+      "comm": "python3",
+      "argv": "python3 -u build/scratch/cantrips-analysis-20261222/root-status-watch.py "
+    },
+    "194307": {
+      "live": true,
+      "comm": "python3",
+      "argv": "python3 -u build/scratch/cantrips-analysis-20261222/root-2h-watch.py "
+    },
+    "273799": {
+      "live": true,
+      "comm": "bash",
+      "argv": "bash build/scratch/cantrips-analysis-20261222/convergence-reorder/baseline-discard-evidence.wrapper.sh "
+    },
+    "273800": {
+      "live": true,
+      "comm": "python3",
+      "argv": "python3 /workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/run-baseline-discard-evidence.py "
+    },
+    "273802": {
+      "live": true,
+      "comm": "mtg",
+      "argv": "/workspaces/MagicDeckTester/build/runs/cantrips-baseline-followup-20261222-codex/bin/mtg --batch /workspaces/MagicDeckTester/build/runs/cantrips-baseline-followup-20261222-codex/logs/discard_analysis/Cantrips/evidence/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/runs/cantrips-baseline-followup-20261222-codex/logs/discard_analysis/Cantrips/evidence/wins "
+    },
+    "273821": {
+      "live": true,
+      "comm": "python3",
+      "argv": "python3 build/scratch/cantrips-analysis-20261222/convergence-reorder/baseline-discard-evidence-2h-watch.py "
+    },
+    "416430": {
+      "live": false
+    },
+    "416451": {
+      "live": false
+    },
+    "427581": {
+      "live": true,
+      "comm": "bash",
+      "argv": "bash scripts/box_lane.sh --slots 1 --cap-gb 3 -- python3 /workspaces/MagicDeckTester/build/runs/notrade-primary-functional-v1-20261223-codex/run-primary-functional.py /workspaces/MagicDeckTester/build/runs/notrade-primary-functional-v1-20261223-codex /workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/notrade-primary-functional-v1.ADMISSION.json "
+    },
+    "427601": {
+      "live": true,
+      "comm": "python3",
+      "argv": "python3 /workspaces/MagicDeckTester/build/runs/notrade-primary-functional-v1-20261223-codex/run-primary-functional.py /workspaces/MagicDeckTester/build/runs/notrade-primary-functional-v1-20261223-codex /workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/notrade-primary-functional-v1.ADMISSION.json "
+    },
+    "427525": {
+      "live": true,
+      "comm": "python3",
+      "argv": "python3 build/scratch/cantrips-analysis-20261222/convergence-reorder/watch-owned-stage-2h.py /workspaces/MagicDeckTester/build/runs/notrade-primary-functional-v1-20261223-codex "
+    },
+    "428465": {
+      "live": true,
+      "comm": "bash",
+      "argv": "bash ./build.sh release -- --target mtg mtg-analyze mtg-test mtg-regression-test "
+    }
+  },
+  "nproc": 32,
+  "mem_available_gib": 18.82982635498047,
+  "loadavg": "4.49 3.00 3.42 5/1029 436945",
+  "cost": {
+    "status": "COMPLETE_NORMAL0_STRICT0_COST_ABOVE3",
+    "comparison_sha256": "969af01b692bacc7221f6fb0a72bc9de60ebab5eb298877ea3174c165919b82a",
+    "full_native_comparator_actual_exit": {
+      "utc": "2026-12-23T11:39:09.559019+00:00",
+      "actual_tool_chunk_id": "08d31d",
+      "exit_code": 1,
+      "observed_via": "ROOT actual tools.exec_command completion, expected retained mismatch",
+      "report_sha256": "d59fb56f55333668180000f1008a05c46099ed01d70939c9a88faf21fd45ff0b"
+    },
+    "nine_differences_retained": true
+  },
+  "two_target_replays": {
+    "comparison_sha256": "1da538945f8fd9b57116791328ce7288c736760ea5cdca0db8a3ca5b91f5d3bb",
+    "actual_exit": {
+      "utc": "2026-12-23T11:57:24.009726+00:00",
+      "exit_code": 0,
+      "actual_tool_chunk_id": "c95305",
+      "report_sha256": "1da538945f8fd9b57116791328ce7288c736760ea5cdca0db8a3ca5b91f5d3bb",
+      "observed_via": "Actual tools.exec_command normal process return; child comparator also actual0"
+    },
+    "bounded_result": "AA_STABLE_NATIVE_DELTAS_RETAINED"
+  },
+  "primary": {
+    "stage_sha256": "2abe63b32cd37065de89aeb551b72270dec0becb0631e2019f0ac236ceb1e9b3",
+    "build_tail": [
+      "[168/484] Building CXX object CMakeFiles/mtg-test.dir/Release/test/unit/test_sea_sin_dies.cpp.o",
+      "[169/484] Building CXX object CMakeFiles/mtg-test.dir/Release/test/unit/test_provider_heuristic_required.cpp.o",
+      "[170/484] Building CXX object CMakeFiles/mtg-test.dir/Release/test/unit/test_keep_table.cpp.o",
+      "[171/484] Building CXX object CMakeFiles/mtg-test.dir/Release/test/unit/test_probe_carry_gate.cpp.o",
+      "[172/484] Building CXX object CMakeFiles/mtg-test.dir/Release/test/unit/test_angels_tribal.cpp.o",
+      "[173/484] Building CXX object CMakeFiles/mtg-test.dir/Release/test/unit/test_game_work_meter.cpp.o",
+      "[174/484] Building CXX object CMakeFiles/mtg-test.dir/Release/test/unit/test_keyword_mask.cpp.o",
+      "[175/484] Building CXX object CMakeFiles/mtg-test.dir/Release/test/unit/test_pirates.cpp.o",
+      "[176/484] Building CXX object CMakeFiles/mtg-test.dir/Release/test/unit/test_vial_target_from_decklist.cpp.o",
+      "[177/484] Building CXX object CMakeFiles/mtg-test.dir/Release/test/unit/test_passive_opponent_lands.cpp.o",
+      "[178/484] Building CXX object CMakeFiles/mtg-test.dir/Release/test/unit/test_opponent_land_entry.cpp.o",
+      "[179/484] Building CXX object CMakeFiles/mtg-test.dir/Release/test/unit/test_pirates_provider.cpp.o"
+    ],
+    "build_exit_exists": false,
+    "source_test_frozen": true
+  },
+  "baseline": {
+    "status": "LIVE_FIXED400_NOT_QUALIFIED",
+    "buffered_win_notices": 342,
+    "positive_discard_headers": 25,
+    "running_heartbeat_lines": [
+      "# batch heartbeat -- slowest games (running games included, marked [RUNNING])",
+      "0.07 h  gi=357  Cantrips_evidence  [RUNNING]"
+    ]
+  },
+  "ci": {
+    "utc": "2026-12-23T11:57:37.777284+00:00",
+    "actual_attempt": "metadata-00142",
+    "metadata": {
+      "conclusion": "failure",
+      "createdAt": "2026-12-23T10:42:15Z",
+      "databaseId": 51312201382,
+      "headSha": "9dba96591bb1460283b0de2731ed77096641c67e",
+      "jobs": [
+        {
+          "completedAt": "2026-12-23T11:57:26Z",
+          "conclusion": "failure",
+          "databaseId": 158514006719,
+          "name": "Windows build and checks",
+          "startedAt": "2026-12-23T10:42:18Z",
+          "status": "completed",
+          "steps": [
+            {
+              "completedAt": "2026-12-23T10:42:19Z",
+              "conclusion": "success",
+              "name": "Set up job",
+              "number": 1,
+              "startedAt": "2026-12-23T10:42:19Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-12-23T10:42:46Z",
+              "conclusion": "success",
+              "name": "Run actions/checkout@v4",
+              "number": 2,
+              "startedAt": "2026-12-23T10:42:20Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-12-23T10:43:43Z",
+              "conclusion": "success",
+              "name": "Configure",
+              "number": 3,
+              "startedAt": "2026-12-23T10:42:46Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-12-23T11:57:23Z",
+              "conclusion": "failure",
+              "name": "Build (Release)",
+              "number": 4,
+              "startedAt": "2026-12-23T10:43:43Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-12-23T11:57:23Z",
+              "conclusion": "skipped",
+              "name": "Unit tests",
+              "number": 5,
+              "startedAt": "2026-12-23T11:57:23Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-12-23T11:57:23Z",
+              "conclusion": "skipped",
+              "name": "Viewer line-build check",
+              "number": 6,
+              "startedAt": "2026-12-23T11:57:23Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-12-23T11:57:23Z",
+              "conclusion": "skipped",
+              "name": "Viewer reference-safety check",
+              "number": 7,
+              "startedAt": "2026-12-23T11:57:23Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-12-23T11:57:25Z",
+              "conclusion": "success",
+              "name": "Post Run actions/checkout@v4",
+              "number": 14,
+              "startedAt": "2026-12-23T11:57:23Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-12-23T11:57:25Z",
+              "conclusion": "success",
+              "name": "Complete job",
+              "number": 15,
+              "startedAt": "2026-12-23T11:57:25Z",
+              "status": "completed"
+            }
+          ],
+          "url": "https://github.com/Auron52/MagicDeckTester/actions/runs/51312201382/job/158514006719"
+        }
+      ],
+      "status": "completed",
+      "updatedAt": "2026-12-23T11:57:27Z",
+      "url": "https://github.com/Auron52/MagicDeckTester/actions/runs/51312201382"
+    }
+  },
+  "timers": {
+    "root-status-watch.NEXT.json": {
+      "pid": 188084,
+      "next_utc": "2026-12-23T12:49:14.026283+00:00",
+      "interval_seconds": 1500
+    },
+    "root-2h-watch.NEXT.json": {
+      "pid": 194307,
+      "next_utc": "2026-12-23T12:57:24.098571+00:00",
+      "interval_seconds": 7200
+    }
+  },
+  "disk": "Filesystem         1B-blocks         Used    Available Use% Mounted on\nC:\\            1021819482112 986536235008  35283247104  97% /workspaces/MagicDeckTester\n/dev/sde       1081101176832 367003693056 659105128448  36% /workspaces/MagicDeckTester/build\n",
+  "next": "Restore original-copy production default in PRIVATE; apply singleton candidate/oracle; official compile and correctness controls before cost/quality. PRIMARY rawcontrols still running. No final adoption or profile certificate."
+}

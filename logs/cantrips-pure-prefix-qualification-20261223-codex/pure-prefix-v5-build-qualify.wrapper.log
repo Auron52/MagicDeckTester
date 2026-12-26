@@ -1,0 +1,30 @@
+box_lane: 00:18 running on 2 slot(s), MTG_RSS_CAP_GB=12: bash build/scratch/cantrips-analysis-20261222/convergence-reorder/pure-prefix-v5-build-qualify.wrapper.sh
+CMake Deprecation Warning at build/_deps/doctest-src/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.5 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value or use a ...<max> suffix to tell
+  CMake that the project does not need compatibility with older versions.
+
+
+>>> build: staging heavy Release objects on 1 job
+ninja: Entering directory `build'
+[1/2] Computing engine fingerprint (MTG_ENGINE_FP)
+[2/2] Generating MTG_* flag registry
+>>> build: Release on 2 jobs -> build/Release/
+[1/8] Computing engine fingerprint (MTG_ENGINE_FP)
+[2/8] Generating MTG_* flag registry
+[3/4] Building CXX object CMakeFiles/mtg-cantrips-test.dir/Release/test/unit/test_cantrips.cpp.o
+[4/4] Linking CXX executable Release/mtg-cantrips-test
+>>> done: build/Release/  (config=Release, optimized)
+{"name": "new-prefix-fixtures", "target": "mtg-cantrips-test", "case": "Cantrips trigger-first:*,Cantrips pure-prefix:*", "env": {}, "normal_rc": 0, "counts": {"test cases": {"total": 12, "passed": 12, "failed": 0}, "assertions": {"total": 231345, "passed": 231345, "failed": 0}}, "expected_result_observed": true, "log_sha256": "f05fba22b61c0e2f0e646a30d63304c6d41a43fd1c36625c8656f4d3cb616673"}
+{"name": "corrected-native-ring", "target": "mtg-cantrips-test", "case": "Ring combat: the fresh loot hand replans an admitted second-main tail in both hosts", "env": {}, "normal_rc": 0, "counts": {"test cases": {"total": 1, "passed": 1, "failed": 0}, "assertions": {"total": 484, "passed": 484, "failed": 0}}, "expected_result_observed": true, "log_sha256": "8d5caf58845f5c027f65423fbd9a117cfd167d3d5a5a5c15eb05609a9c646395"}
+{"name": "corrected-copy-fixtures", "target": "mtg-cantrips-test", "case": "Cantrips priority copies:*,Cantrips copy heuristic:*", "env": {}, "normal_rc": 0, "counts": {"test cases": {"total": 8, "passed": 8, "failed": 0}, "assertions": {"total": 3055, "passed": 3055, "failed": 0}}, "expected_result_observed": true, "log_sha256": "8ae30afe39be7230315ed07a2163526e76c68c644fa45d9421750fab0e5bc4f5"}
+{"name": "reg-default", "target": "mtg-regression-test", "case": null, "env": {}, "normal_rc": 0, "counts": {"test cases": {"total": 987, "passed": 987, "failed": 0}, "assertions": {"total": 3404963, "passed": 3404963, "failed": 0}}, "expected_result_observed": true, "log_sha256": "c0da7b352c64493af3fb6d8e26638938369c95c662c366280ee905923dcdc426"}
+{"name": "reg-trigger-on", "target": "mtg-regression-test", "case": null, "env": {"MTG_CANTRIPS_TRIGGER_FIRST_PRUNE": "1"}, "normal_rc": 0, "counts": {"test cases": {"total": 987, "passed": 987, "failed": 0}, "assertions": {"total": 3404963, "passed": 3404963, "failed": 0}}, "expected_result_observed": true, "log_sha256": "a1b3a8ab2a63527996e5bf52b649a7fb1f5c766cddd0e41709ddf0d7b41d56b1"}
+{"name": "cantrips-baseline", "target": "mtg-cantrips-test", "case": null, "env": {"MTG_CANTRIPS_BUCKETS": "0", "MTG_CANTRIPS_CANTRIP_PRUNE": "0", "MTG_CANTRIPS_SCRY_PRUNE": "0", "MTG_CANTRIPS_REORDER_PRUNE": "0", "MTG_CANTRIPS_MAIN1_PRUNE": "0", "MTG_CANTRIPS_LETHAL_RESPONSE_PRUNE": "0", "MTG_CANTRIPS_PRIORITY_COPY_PRUNE": "0", "MTG_CANTRIPS_TRIGGER_FIRST_PRUNE": "0"}, "normal_rc": 0, "counts": {"test cases": {"total": 110, "passed": 110, "failed": 0}, "assertions": {"total": 345854, "passed": 345854, "failed": 0}}, "expected_result_observed": true, "log_sha256": "6c1e48c95e111790f1169236e42bc57d7aa66674ad0b755b7f9880a4ebb2247a"}
+{"name": "cantrips-default", "target": "mtg-cantrips-test", "case": null, "env": {}, "normal_rc": 0, "counts": {"test cases": {"total": 110, "passed": 110, "failed": 0}, "assertions": {"total": 345854, "passed": 345854, "failed": 0}}, "expected_result_observed": true, "log_sha256": "7195b7d5f22393b927628beb409c176ecf2901b2647ee2ee48648f311cbe4ad7"}
+{"name": "cantrips-all-eight", "target": "mtg-cantrips-test", "case": null, "env": {"MTG_CANTRIPS_BUCKETS": "1", "MTG_CANTRIPS_CANTRIP_PRUNE": "1", "MTG_CANTRIPS_SCRY_PRUNE": "1", "MTG_CANTRIPS_REORDER_PRUNE": "1", "MTG_CANTRIPS_MAIN1_PRUNE": "1", "MTG_CANTRIPS_LETHAL_RESPONSE_PRUNE": "1", "MTG_CANTRIPS_PRIORITY_COPY_PRUNE": "1", "MTG_CANTRIPS_TRIGGER_FIRST_PRUNE": "1"}, "normal_rc": 0, "counts": {"test cases": {"total": 110, "passed": 110, "failed": 0}, "assertions": {"total": 345853, "passed": 345853, "failed": 0}}, "expected_result_observed": true, "log_sha256": "2c539cf027b8c98d667b29e7db733966e84043acccc46e4a89419358cc0c7209"}
+{"name": "diagnostic-census", "target": "mtg-cantrips-test", "case": "Cantrips trigger-first:*,Cantrips pure-prefix:*,Cantrips priority copies:*,Cantrips copy heuristic:*", "env": {"MTG_PREP_CENSUS": "1"}, "normal_rc": 0, "counts": {"test cases": {"total": 20, "passed": 20, "failed": 0}, "assertions": {"total": 234400, "passed": 234400, "failed": 0}}, "expected_result_observed": true, "log_sha256": "ec6a74175187a29d445fb4153273af32c3577ae3cf289ffa41d12dec1740f5a0"}
+{"name": "human-restoration", "target": "mtg-cantrips-test", "case": "Cantrips trigger-first:*,Cantrips pure-prefix:*", "env": {"MTG_HUMAN_PLAY": "1", "MTG_CANTRIPS_TRIGGER_FIRST_PRUNE": "1"}, "normal_rc": 0, "counts": {"test cases": {"total": 12, "passed": 12, "failed": 0}, "assertions": {"total": 106, "passed": 106, "failed": 0}}, "expected_result_observed": true, "log_sha256": "43de05c1b33b24e3224d15e4279d572dec3af53688fef93545fb4b9a85c093d6"}
+{"name": "unpruned-restoration", "target": "mtg-cantrips-test", "case": "Cantrips trigger-first:*,Cantrips pure-prefix:*", "env": {"MTG_UNPRUNED": "1", "MTG_CANTRIPS_TRIGGER_FIRST_PRUNE": "1"}, "normal_rc": 0, "counts": {"test cases": {"total": 12, "passed": 12, "failed": 0}, "assertions": {"total": 954, "passed": 954, "failed": 0}}, "expected_result_observed": true, "log_sha256": "0b11f4db38793d6b097e7042a8aa650bb9e912e04ef88f9495e65f865242d381"}

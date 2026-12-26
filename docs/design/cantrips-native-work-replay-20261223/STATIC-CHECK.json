@@ -1,0 +1,12 @@
+{
+  "status": "SYNTAX_AND_THREE_PURE_SYNTHETIC_COMPARISON_CHECKS_PASS",
+  "utc": "2026-12-23T08:54:02.774472+00:00",
+  "pins": {
+    "compare-native-work-replays.py": "45420d82f33249329d98084987396a2854aece1070322aaf396fb3f198309516",
+    "prepare-native-work-replay.py": "3507ab10e222fe5a666b8b9942666f69d973e539a101263f9e05a05164fbc6b1",
+    "qualify-native-work-replay.py": "720bee32d01ab4f90c418b93353aa63365262b08055a47846ab8967d0bea3885",
+    "run-native-work-replay.py": "a97b52dad95cfe49b49209bd371b3c41164018c87daa221f2379e54691d41054"
+  },
+  "runtime": "UNRUN; no stage prepared, no engine/build/sampler launched",
+  "scope": "Syntax and pure-function comparison checks only, not native functional qualification."
+}

@@ -1,0 +1,30 @@
+{
+  "owner": "/root",
+  "admitted": true,
+  "utc": "2026-12-23T12:02:59.311664+00:00",
+  "stage_sha256": "9678f96854ea026439f4d5208bd1292eb881a34853bb6cc2c76dd783a642799b",
+  "runner_sha256": "0bcc175b12e982941c3e5ce3dfec869f2dac324f39e5fe192e8c8e055a085380",
+  "actual_nproc": 32,
+  "workers": 2,
+  "completion_waiter_evidence": "functions3180 armed and functions.wait verifiedLIVE before GO; actual hostsession1045/wrapper432149/parent432164",
+  "separate_two_hour_timer_evidence": {
+    "pid": 432150,
+    "next_utc": "2026-12-23T14:02:04.706426+00:00",
+    "interval_seconds": 7200,
+    "tool_session_id": 69568
+  },
+  "ownership_timer_evidence": "ROOT25PID188084/cell1084 next12:24:14 plus overall2h194307/cell1136 next12:57:24, actualrootaudit11:59 normal0; active same goal",
+  "same_type_backup": "Codex /root/cantrips_continuity_backup_2 explicitly ACKread-only access and active timer69,next12:13:56",
+  "box_load_evidence": {
+    "utc": "2026-12-23T12:02:59.311664+00:00",
+    "nproc": 32,
+    "mem_available_gib": 18.492626190185547,
+    "active_engine_pids": [
+      273802
+    ],
+    "loadavg": "2.20 2.68 4.93 3/1044 432354",
+    "slots": "PRIVATE2 compiler workers + PRIMARY1 compiler + baseline1 = four small slots; no big job",
+    "reason": "Compiler parallelism capped for RAM; targeted correctness collection only, no simulation wall metric"
+  },
+  "prior_candidate_disposition": "Borrowing production default rejected/restoredoriginal; all9unexplained native32 negatives retained; no equivalence waiver."
+}

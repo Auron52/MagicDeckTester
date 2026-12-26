@@ -265,7 +265,8 @@ inline int ApplyLifegainReplacements(const GameState& s, int player, int amt)
 inline int DealDamageEvent(GameState& s, int src_ctrl, bool src_is_creature, bool combat,
                            int to_self, int to_opp, int to_creatures_total, const char* src,
                            int tamanoa_lki = -1,
-                           const lifechange::LockSnapshot* simultaneous_life = nullptr);
+                           const lifechange::LockSnapshot* simultaneous_life = nullptr,
+                           int opponent_events = 1);
 
 inline void ResolveQueued(GameState& s, int ctrl, const std::vector<int>& gains,
                           const std::vector<int>& barbs)
@@ -327,7 +328,7 @@ inline void ResolveGainTriggers(GameState& s, const std::vector<GainTrigger>& tr
 // battlefield look-back, CR 603.10a). Returns the damage actually dealt.
 inline int DealDamageEvent(GameState& s, int src_ctrl, bool src_is_creature, bool combat,
                            int to_self, int to_opp, int to_creatures_total, const char* src,
-                           int tamanoa_lki, const lifechange::LockSnapshot* simultaneous_life)
+                           int tamanoa_lki, const lifechange::LockSnapshot* simultaneous_life, int opponent_events)
 {
     if (!s.dmg_events_armed) { return 0; }
     if (WonLocked(s) || s.ActivePlayer().life <= 0) { return 0; }   // the game is already over
@@ -387,7 +388,11 @@ inline int DealDamageEvent(GameState& s, int src_ctrl, bool src_is_creature, boo
     // after the SBA check that follows the event (we may have died to the event's own `to_self` share),
     // so it waits for ResolveQueued's checkpoints; an over game (either side) resolves nothing.
     if (opponent_life_lost > 0 && s.deck_has_opp_loss_lifegain && !SbaCheckpoint(s))
-    { FireOppLifeLossWatchers(s, opp, opponent_life_lost); }
+    {
+        const int events = std::max(1, opponent_events);
+        for (int event = 0; event < events; ++event)
+        { FireOppLifeLossWatchers(s, opp, opponent_life_lost / events); }
+    }
     return dealt;
 }
 

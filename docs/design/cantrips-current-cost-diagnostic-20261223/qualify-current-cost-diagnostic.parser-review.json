@@ -1,0 +1,13 @@
+{
+  "utc": "2026-12-23T06:06:24.112730+00:00",
+  "status": "PARSER_STATIC_AND_COMPLETED_REPRESENTATIVE_ROW_PASS_FINAL_QUALIFICATION_UNRUN",
+  "qualifier_sha256": "0df8e204e3764ddb6c8a8fadfd12df357ef216117e44ba7a514154382d3e580c",
+  "actual_saved_global_gi": 376,
+  "wrong_gi_rejections": [
+    0,
+    375,
+    377
+  ],
+  "duplicate_rejected": true,
+  "change": "Saved rows use supplied global game_index, as actual completed representative files show. Original unrun qualifier local0 assumption corrected before qualification. Also reject extra saved outcome inventory."
+}

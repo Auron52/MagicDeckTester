@@ -1,0 +1,226 @@
+diff --git a/src/ai/DecisionProviders.cpp b/src/ai/DecisionProviders.cpp
+index 22fe68022..e124fcb35 100644
+--- a/src/ai/DecisionProviders.cpp
++++ b/src/ai/DecisionProviders.cpp
+@@ -89675,6 +89675,42 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
+         paid.push_back({c.m_name_hash,yes});
+         return yes;
+     };
++    // Future retention is deliberately narrower than current affordability:
++    // only exhausted native boards may bank MM's rebate for next turn. With
++    // even one usable mana left, an Opt cast can be the immediate lethal.
++    int future_mm = -1;
++    auto future_mm_payable = [&](const Card& c)
++    {
++        if (future_mm >= 0) { return future_mm != 0; }
++        future_mm = 0;
++        ManaCost one; one.generic = 1;
++        if (LineBillPayableFor(s,one,false)) { return false; }
++        // Refuse foreign taxes, untap locks, mana permanents and animations;
++        // this forecast promises only the native lands already deployed.
++        for (const Permanent& p : s.battlefield)
++        {
++            if (p.def_absent || p.pay_sac_eaten) { continue; }
++            if (p.controller_index != me || p.is_animated) { return false; }
++            const auto& n = p.card.m_name;
++            const bool native_land = n == "Island" || n == "Mountain" || n == "Steam Vents"
++                || n == "Sulfur Falls" || n == "Cascade Bluffs" || n == "Izzet Boilerworks";
++            if (!native_land && !Threat(p.card)) { return false; }
++        }
++        GameState future = s;
++        future.floating_mana.Clear();
++        for (Permanent& p : future.battlefield)
++        {
++            if (p.controller_index != me || p.def_absent || p.pay_sac_eaten || !p.card.IsLand()) { continue; }
++            if (p.etb_tap_pending) { p.tapped = true; p.etb_tap_pending = false; }
++            if (!p.skip_next_untap) { p.tapped = false; }
++            p.skip_next_untap = false;
++            p.entered_this_turn = false; p.gained_control_this_turn = false;
++            p.fresh_hold_exempt = false; p.storage_hold_this_turn = false;
++        }
++        const auto* d = Def(c);
++        future_mm = d && LineBillPayableFor(future,EffectiveSpellCost(*d,future),false);
++        return future_mm != 0;
++    };
+     auto chain_score = [&](const Card& c)
+     {
+         if (Bolt(c))
+@@ -89690,7 +89726,7 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
+             if (free_probes > 0) { --free_probes; return 110; }
+             return affordable(c) ? 65 : 25;
+         }
+-        if (c.m_name == "Manamorphose") { return affordable(c) ? 105 : 30; }
++        if (c.m_name == "Manamorphose") { return affordable(c) || future_mm_payable(c) ? 105 : 30; }
+         if (c.m_name == "Brainstorm") { return 90; }
+         if (c.m_name == "Ponder") { return 85; }
+         if (c.m_name == "Preordain") { return 80; }
+diff --git a/test/unit/test_cantrips.cpp b/test/unit/test_cantrips.cpp
+index c6909266e..e19161ebb 100644
+--- a/test/unit/test_cantrips.cpp
++++ b/test/unit/test_cantrips.cpp
+@@ -1451,8 +1451,13 @@ TEST_CASE("Cantrips buckets: free cantrips require upfront payment and Probe lif
+         CHECK(CBCount(s,"Gitaxian Probe") == (life > 2 ? 1 : 0));
+     }
+     auto s = CBOnline(); for (auto& q : s.battlefield) { q.tapped = true; }
+-    CBHand(s,{"Manamorphose","Brainstorm","Ponder","Preordain"}); CBPut(s);
+-    CHECK(CBCount(s,"Manamorphose") == 0);
++    CBHand(s,{"Manamorphose","Brainstorm","Ponder","Preordain"});
++    // It cannot fund itself now, but exhausted native lands fund it after
++    // untap. Retaining that next-turn fuel does not grant an upfront rebate.
++    CHECK_FALSE(LineBillPayableFor(s,EffectiveSpellCost(CD("Manamorphose"),s),false));
++    CBPut(s);
++    CHECK(CBCount(s,"Manamorphose") == 1);
++    CHECK(CBCount(s,"Brainstorm") == 1);
+     for (int life : {3,5})
+     {
+         auto probes = CBOnline(); probes.players[0].life = life;
+@@ -2960,6 +2965,110 @@ TEST_CASE("Cantrips buckets: Sleight values fixed Bolt companions against their
+     }
+ }
+ 
++TEST_CASE("Cantrips buckets: paid Sleight retains next-turn Manamorphose only after current mana is exhausted")
++{
++    if (HumanPlayActive() || DecisionUnpruned()) { return; }
++    using Kind=UpkeepResponseChoice::Kind;
++    const auto control=UpkeepResponseScript::Control::PaymentOwned;
++    struct Line { GameState state; UpkeepResponseScript script; };
++    auto step=[&](Line line,const UpkeepResponseChoice& choice)
++    {
++        line.script.control=control; line.script.choices.push_back(choice);
++        AIEngine ai; GameEngine game(ai);
++        REQUIRE(ApplyUpkeepResponseStep(line.state,game,choice,true,control)!=UpkeepResponseResult::Invalid);
++        return line;
++    };
++    std::function<std::vector<Line>(const Line&)> resolutions;
++    resolutions=[&](const Line& line)
++    {
++        if (line.state.stack.empty() || OpponentHasLost(line.state)) { return std::vector<Line>{line}; }
++        REQUIRE(line.script.choices.size()<24);
++        std::vector<Line> out;
++        for (const auto& choice : CollectUpkeepResponses(line.state,control))
++        {
++            if (choice.kind!=Kind::Pass && choice.kind!=Kind::SpellResolve) { continue; }
++            auto children=resolutions(step(line,choice)); out.insert(out.end(),children.begin(),children.end());
++        }
++        REQUIRE(!out.empty()); return out;
++    };
++    for (int controller : {0,1})
++    for (bool prune : {false,true})
++    for (bool last_blue : {false,true})
++    {
++        CAPTURE(controller); CAPTURE(prune); CAPTURE(last_blue);
++        CBArm arm(true,prune,false,false);
++        auto initial=CS(); initial.turn_number=5; initial.active_player_index=controller;
++        initial.phase=Phase::PostCombatMain; initial.stack_rules_observable=true;
++        initial.players[controller].lands_played_this_turn=1;
++        initial.players[1-controller].life=last_blue ? 4 : 10;
++        CP(initial,"Fiery Inscription",1,controller);
++        CP(initial,"Island",2,controller); initial.battlefield.back().tapped=!last_blue;
++        CP(initial,"Island",3,controller);
++        CP(initial,"Steam Vents",4,controller); initial.battlefield.back().tapped=true;
++        initial.players[controller].hand={CC("Sleight of Hand",50)};
++        auto& lib=initial.players[controller].library;
++        CL(lib,{CC("Manamorphose",601),CC("Opt",602),CC("Opt",603),CC("Opt",604),CC("Opt",605),
++            CC("Fiery Inscription",606),CC("Fiery Inscription",607),CC("Fiery Inscription",608),
++            CC("Talrand, Sky Summoner",609)});
++        for (int i=0;i<20;++i) { lib.push_back(CC("Island",700+i)); }
++        Action sleight; sleight.kind=Action::Kind::CastFromHand;
++        sleight.card_name="Sleight of Hand"; sleight.def=&CD("Sleight of Hand");
++        sleight.cost=sleight.def->card.m_mana_cost; sleight.hand_index=0; sleight.cast_card_number=50;
++        Line pending; pending.state=initial; pending.script.control=control;
++        AIEngine caster; REQUIRE(caster.CastMainSpell(pending.state,sleight,false));
++        REQUIRE(pending.state.stack.size()==2);
++        ManaCost one; one.generic=1;
++        CHECK(LineBillPayableFor(pending.state,one,false)==last_blue);
++        CHECK_FALSE(LineBillPayableFor(pending.state,EffectiveSpellCost(CD("Manamorphose"),pending.state),false));
++        int kept_mm=0,kept_opt=0,wins=0;
++        for (auto line : resolutions(pending))
++        {
++            REQUIRE(line.state.players[controller].hand.size()==1);
++            const bool mm=line.state.players[controller].hand.front().m_name=="Manamorphose";
++            kept_mm+=mm; kept_opt+=!mm;
++            auto replay=initial; AIEngine replay_caster;
++            REQUIRE(replay_caster.CastMainSpell(replay,sleight,false));
++            auto closed_script=line.script;
++            const auto close_menu=CollectUpkeepResponses(line.state,control);
++            const auto close=std::find_if(close_menu.begin(),close_menu.end(),[](const auto& c) { return c.kind==Kind::Pass; });
++            REQUIRE(close!=close_menu.end()); closed_script.choices.push_back(*close);
++            TurnSolver::Plan plan; plan.main_preparation=std::make_shared<const UpkeepResponseScript>(closed_script);
++            REQUIRE(TurnSolver::ApplyMainPreparation(replay,plan,false));
++            CHECK(TurnSolver::SimKeyDigestForTest(replay)==TurnSolver::SimKeyDigestForTest(line.state));
++            if (last_blue && !mm)
++            {
++                const auto menu=CollectUpkeepResponses(line.state,control);
++                const auto opt=std::find_if(menu.begin(),menu.end(),[](const auto& c)
++                    { return c.kind==Kind::Spell && c.action.card_name=="Opt"; });
++                REQUIRE(opt!=menu.end());
++                for (const auto& terminal : resolutions(step(line,*opt)))
++                {
++                    CHECK(OpponentHasLost(terminal.state)); ++wins;
++                    auto terminal_replay=initial; AIEngine terminal_caster;
++                    REQUIRE(terminal_caster.CastMainSpell(terminal_replay,sleight,false));
++                    TurnSolver::Plan terminal_plan;
++                    terminal_plan.main_preparation=std::make_shared<const UpkeepResponseScript>(terminal.script);
++                    REQUIRE(TurnSolver::ApplyMainPreparation(terminal_replay,terminal_plan,false));
++                    CHECK(TurnSolver::SimKeyDigestForTest(terminal_replay)==TurnSolver::SimKeyDigestForTest(terminal.state));
++                }
++            }
++            if (!last_blue && mm)
++            {
++                // Use the actual end/untap/upkeep/draw/main boundary, rather
++                // than manually making the promised next-turn mana available.
++                AIEngine ai; GameEngine game(ai);
++                REQUIRE(game.AdvanceToFirstMainForTest(line.state));
++                CHECK(line.state.turn_number==6);
++                CHECK(LineBillPayableFor(line.state,EffectiveSpellCost(CD("Manamorphose"),line.state),false));
++                CHECK(line.state.players[controller].hand.size()==2);
++            }
++        }
++        if (prune) { CHECK(kept_mm==static_cast<int>(!last_blue)); CHECK(kept_opt==static_cast<int>(last_blue)); }
++        else { CHECK(kept_mm>0); CHECK(kept_opt>0); }
++        if (last_blue) { CHECK(wins>0); }
++    }
++}
++
+ TEST_CASE("Cantrips response safety: firm Sleight selection can require the held Bolt response")
+ {
+     if (HumanPlayActive() || DecisionUnpruned()) { return; }
+@@ -3083,3 +3192,38 @@ TEST_CASE("Cantrips response safety: firm Sleight selection can require the held
+         else { CHECK(kept_opt>0); CHECK(kept_bolt>0); }
+     }
+ }
++
++TEST_CASE("Cantrips buckets: future Manamorphose respects native hybrid funding and current fuel")
++{
++    for (int controller : {0,1})
++    for (int variant=0;variant<9;++variant)
++    {
++        CAPTURE(controller); CAPTURE(variant);
++        CBArm arm(true,true,false,false);
++        auto s=CS(); s.active_player_index=controller;
++        s.players[controller].lands_played_this_turn=1;
++        CP(s,"Fiery Inscription",1,controller);
++        CP(s,"Island",2,controller); CP(s,"Island",3,controller);
++        const char* third=variant==1 ? "Island" : variant==2 ? "Cascade Bluffs" :
++            variant==3 ? "Izzet Boilerworks" : "Steam Vents";
++        CP(s,third,4,controller);
++        for (auto& p : s.battlefield) { p.tapped=true; }
++        if (variant==4) { s.battlefield.back().skip_next_untap=true; }
++        if (variant==5) { s.battlefield[1].tapped=false; }
++        if (variant==6) { s.floating_mana.Add(Color::Blue,1); }
++        if (variant==7) { s.battlefield.back().def_absent=true; }
++        if (variant==8) { s.battlefield.back().is_animated=true; }
++        const std::vector<Card> looked={CC("Manamorphose",601),CC("Opt",602)};
++        const auto rank=CantripsProvider{}.LookTakeRanking(s,looked);
++        REQUIRE(rank.size()==2);
++        const bool funded=variant==0 || variant==2 || variant==3;
++        CHECK(looked[rank.front()].m_name==(funded ? "Manamorphose" : "Opt"));
++        if (funded)
++        {
++            const std::vector<Card> free={CC("Manamorphose",601),CC("Gitaxian Probe",603)};
++            const auto free_rank=CantripsProvider{}.LookTakeRanking(s,free);
++            REQUIRE(free_rank.size()==2);
++            CHECK(free[free_rank.front()].m_name=="Gitaxian Probe");
++        }
++    }
++}

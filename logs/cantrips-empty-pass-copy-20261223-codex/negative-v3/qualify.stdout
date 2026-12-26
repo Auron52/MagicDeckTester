@@ -1,0 +1,1 @@
+{"name": "copy-equivalence", "target": "mtg-cantrips-test", "case": "Cantrips preparation copies:*", "env": {}, "normal_rc": 1, "counts": {"test cases": {"total": 1, "passed": 0, "failed": 1}, "assertions": {"total": 998, "passed": 984, "failed": 14}}, "expected_result_observed": false, "log_sha256": "82303d7e04fd9dbdfb84b948aa7ca4fefdb8b0abd7ae0611c18206e56996e816"}

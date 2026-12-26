@@ -1,0 +1,52 @@
+{
+  "admitted": true,
+  "approved_by": "/root",
+  "route": "measured_tail",
+  "workers": 32,
+  "pre_training_sha256": "c5cfef7694ddfee6d101701d8c010c9b82050d1cca12f174b185ade390701f93",
+  "completion_waiter_evidence": "Current active Codex functions.exec launch contains actual tool write_stdin wait loop; root verifies yielded cell and PID immediately",
+  "separate_two_hour_timer_evidence": {
+    "pid": 292092,
+    "next_utc": "2026-12-23T02:30:03.692507+00:00",
+    "interval_seconds": 7200
+  },
+  "ownership_timer_evidence": {
+    "pid": 188084,
+    "next_utc": "2026-12-23T00:44:13.737169+00:00",
+    "interval_seconds": 1500
+  },
+  "same_type_backup": "cantrips_continuity_backup_2 goal01a2a049-c5a1-7f83-9418-c0903c00f3c3 verifiedactivecell5 next00:50:48 and ROOTactualrunning lease",
+  "box_load_audit": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/selected-source-pgo-4dd8.RESOURCE-AUDIT.json",
+  "historical_output_review_reconfirmed": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/selected-source-pgo.HISTORY-REVIEW.json",
+  "tail_approval": {
+    "approved_by": "/root",
+    "next_stage": "official_selected_source_pgo_compile1_train_nproc",
+    "existing_processes": [
+      {
+        "pid": 212787,
+        "start_time_ticks": 3598697,
+        "cmdline_sha256": "09c747b8b77cbfeba846adaedd0de4da12022d8e56995556720b348b89957598"
+      },
+      {
+        "pid": 249238,
+        "start_time_ticks": 4369491,
+        "cmdline_sha256": "a5ba2580deb1eb6f8076ffda5ea4413802bd75709556164f0ffc57db64acf52c"
+      },
+      {
+        "pid": 273802,
+        "start_time_ticks": 4706287,
+        "cmdline_sha256": "81974827931f8d4a02c29fd003bc17cc40589a06f7bb268f0df262253918c655"
+      },
+      {
+        "pid": 288751,
+        "start_time_ticks": 5069575,
+        "cmdline_sha256": "51eb945a8873993c9e00f1bf72bd381ac12418cac2d892aaafafe2163ad6b3bf"
+      }
+    ],
+    "root_measured_combined_cpu_cores": 5.99318432903885,
+    "root_sample_seconds": 2.0022744739981135,
+    "root_available_gib": 18.539138793945312,
+    "root_observed_utc": "2026-12-23T00:29:27.446996+00:00",
+    "reason": "ROOT explicitly approves next selected-source serial compile plus later full-nproc training beside the exact measured existing tails. Driver rechecks identity, two-second combined CPU <=half affinity, RAM, and holds distinct ownership lock. Existing runs/counts/budgets are unchanged."
+  }
+}

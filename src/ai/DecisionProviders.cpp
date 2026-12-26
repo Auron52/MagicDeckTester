@@ -4935,7 +4935,7 @@ bool DecisionProvider::OfferDuplicateLegendCast(const GameState& s, int controll
     {
         for (const Permanent& p : s.battlefield)
         {
-            if (p.controller_index == controller && p.card.HasSupertype(Supertype::Legendary)
+            if (p.controller_index == controller && PermanentIsLegendary(p)
                 && p.card.m_name == def.card.m_name) { return false; }
         }
     }
@@ -8793,7 +8793,7 @@ std::vector<int> LandfallProvider::CleanupDiscardCandidates(
             ++board_lands;
             for (int k = 0; k < 2; ++k) { if (source_of(d, k)) { ++board_src[k]; } }
         }
-        if (perm.card.HasSupertype(Supertype::Legendary)) { board_legends.push_back(perm.card.m_name.str()); }
+        if (PermanentIsLegendary(perm)) { board_legends.push_back(perm.card.m_name.str()); }
     }
 
     // ---- roles -----------------------------------------------------------------------------------
@@ -18950,7 +18950,7 @@ std::vector<int> SoldiersProvider::CleanupDiscardCandidates(
         const CardDefinition* d = CardDatabase::Instance().LookupCached(perm.card);
         if (perm.card.IsLand()) { ++board_lands; credit_colours(d); }
         if (d != nullptr && d->params.upkeep_adds_charge) { ++board_vials; }
-        if (perm.card.HasSupertype(Supertype::Legendary)) { board_legends.push_back(perm.card.m_name.str()); }
+        if (PermanentIsLegendary(perm)) { board_legends.push_back(perm.card.m_name.str()); }
     }
     bool hand_land = false;
     for (int i = 0; i < n; ++i)
@@ -28797,7 +28797,7 @@ static std::vector<int> VampBucketShedOrder(const GameState& s, bool activation_
             if (VampLandMakes(d, Color::Red))   { board_r = true; }
         }
         if (perm.card.IsCreature()) { ++board_creatures; if (!perm.tapped) { ++untapped_creatures; } }
-        if (perm.card.HasSupertype(Supertype::Legendary)) { board_legends.push_back(perm.card.m_name.str()); }
+        if (PermanentIsLegendary(perm)) { board_legends.push_back(perm.card.m_name.str()); }
         if (d == nullptr) { continue; }
         if (d->params.upkeep_adds_charge) { ++board_vials; vial_charge = std::max(vial_charge, perm.charge_counters); }
         if (!d->params.grants_madness_creature_subtype.empty()) { granter_live = true; }
@@ -33938,6 +33938,7 @@ namespace
     const MartyrLifegainProvider g_martyr_lifegain;
     const StompyProvider         g_stompy;
     const TripleTriadProvider    g_triple_triad;
+    const CantripsProvider        g_cantrips;
     const JumboCactuarProvider   g_jumbo_cactuar;
     const MinotaurProvider       g_minotaur;
     const DragonsProvider        g_dragons;
@@ -40217,6 +40218,7 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // Illusions of Grandeur's leave-life-loss. None of the three params is carried by any other card.
     bool donate_lock = false, donate_spell = false, donate_ltb_loss = false;
     bool buyback = false;
+    bool cantrips = false;
     // ENCHANTED EVENING (onboarding 2026-11-25): OR of params no other card carries -- Sterling Grove's
     // enchantment shroud grant, Enchantress's Presence's cast-TYPE draw (draw_on_cast_types; Sram's
     // subtype form is a different param), and the lock cluster's params as they land (Enchanted Evening's
@@ -40284,6 +40286,10 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
         // exchanged during deck screening without reverting to another deck's provider.
         if (p.pyromancer_ascension || p.scepter_imprint_instant)
         { creatureless_burn = true; }
+        // Independent payoff cards; generic cantrips and rituals are not signatures.
+        if (p.cast_trigger_instant_sorcery_damage_each_opponent > 0
+            || (p.cast_trigger_instant_sorcery_tokens > 0 && !p.cast_token_keywords.empty()))
+        { cantrips = true; }
         if (p.upkeep_triad_exile_free_play) { triple_triad = true; }
         if (p.frenetic_coin_ability || p.coin_win_treasure || p.coin_flip_double
             || p.attack_coin_flips_max > 0)
@@ -41024,6 +41030,7 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     if (buyback) { return g_buyback; }
     // Donate: FIRST -- its signature is carried by no other deck (see the flag); it must beat `anti` (the
     // fetchlands) and Black Drain's (Thoughtseize / Toxic Deluge).
+    if (cantrips) { return g_cantrips; }
     if (donate_lock || (donate_spell && donate_ltb_loss)) { return g_donate; }
     if (keep_mana)     { return g_keep_mana; }
     if (coin_flip)     { return g_coin_flip; }
@@ -46632,7 +46639,7 @@ std::vector<int> PiratesProvider::CleanupDiscardCandidates(
         if (p.card.HasType(CardType::Artifact)) { board_artifact = true; }
         if (d && d->params.upkeep_adds_charge)
         { ++board_vials; vial_counters = std::max(vial_counters, p.charge_counters); }
-        if (p.card.HasSupertype(Supertype::Legendary)) { board_legends.push_back(p.card.m_name.str()); }
+        if (PermanentIsLegendary(p)) { board_legends.push_back(p.card.m_name.str()); }
     }
 
     // ---- partition the hand ---------------------------------------------------------------------
@@ -47970,7 +47977,7 @@ std::vector<int> BrunaProvider::CleanupDiscardCandidates(
     {
         if (p.controller_index != me) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-        if (p.card.HasSupertype(Supertype::Legendary)) { seen_legends.push_back(p.card.m_name.str()); }
+        if (PermanentIsLegendary(p)) { seen_legends.push_back(p.card.m_name.str()); }
         if (d == nullptr) { continue; }
         const CardParams& pp = d->params;
         if (p.card.IsLand()) { ++board_lands; board_mana += any_mana(d); board_cols |= prod_bits(d); }
@@ -88270,7 +88277,7 @@ std::vector<int> KeepManaProvider::CleanupDiscardCandidates(
         if (d->params.static_extra_land_drops > 0) { explorations += d->params.static_extra_land_drops; }
         if (is_keeper(*d)) { keeper_in_play = true; }
         if (is_untap(*d)) { ++untaps_in_play; }
-        if (d->card.HasSupertype(Supertype::Legendary)) { legends.push_back(p.card.m_name.str()); }
+        if (PermanentIsLegendary(p)) { legends.push_back(p.card.m_name.str()); }
     }
 
     // ---- 2. classify the hand -----------------------------------------------------------------------------------
@@ -89663,4 +89670,547 @@ bool DonateProvider::EchoInvertOffered(const GameState& s, const CardDefinition&
     (void)s;
     return donatebuckets::IllusionsDeclineOffered(d, age_at_upkeep, hand_copies_after,
                                                   donatebuckets::IllusionsDeclineFirstOn());
+}
+
+// UNADOPTED Cantrips prototype (USER 2026-12-22). One visible-state keep
+// allocator serves cleanup, Brainstorm and look effects. No library census or
+// post-shuffle prediction: callers supply only the cards this effect reveals.
+namespace cantripsbuckets
+{
+bool On()
+{
+    static const bool on = EnvOn("MTG_CANTRIPS_BUCKETS", true); // PRIVATE prototype DEFAULT ON; =0 baseline ranking/cleanup
+    return heurarm::Flag(heurarm::CANTRIPS_BUCKETS, on);
+}
+bool Prune()
+{
+    static const bool on = EnvOn("MTG_CANTRIPS_CANTRIP_PRUNE", true); // PRIVATE prototype DEFAULT ON; =0 full menus
+    return heurarm::Flag(heurarm::CANTRIPS_CANTRIP_PRUNE, on)
+        && !HumanPlayActive() && !DecisionUnpruned();
+}
+const CardDefinition* Def(const Card& c) { return CardDatabase::Instance().LookupCached(c); }
+int Threat(const Card& c)
+{
+    // USER's goldfish preference, not a generic cast-damage/body comparison.
+    if (c.m_name == "Guttersnipe") { return 3; }
+    if (c.m_name == "Fiery Inscription") { return 2; }
+    if (c.m_name == "Talrand, Sky Summoner") { return 1; }
+    return 0;
+}
+bool Chain(const Card& c)
+{
+    const auto* d = Def(c);
+    return d && !d->card.IsLand() && !Threat(c)
+        && (d->params.draw > 0 || d->params.dig_take > 0 || d->params.draw_next_turn_upkeep > 0);
+}
+bool Bolt(const Card& c) { return c.m_name == "Lightning Bolt"; }
+int Mana(const Card& c)
+{
+    const auto* d = Def(c);
+    return d && d->card.IsLand() ? std::max(1,d->params.produces_amount) : 0;
+}
+struct Plan
+{
+    std::vector<int> keep; // all candidates, most wanted first; physical indices
+    int core = 0;         // quotas + chain, before second-payoff / extra-mana fallback
+    int extra_payoffs = 0; // at most one fallback, still capped at two across board/hand
+};
+
+// `fixed` cannot be shed by this effect (the existing hand for Sleight/scry).
+// `capacity` is the actual retained candidate count, AFTER the effect's removals.
+// Provisional formula: keep one threat net of board+fixed, then enough lands for
+// max(0,3-board_mana-fixed_mana), with a current-drop floor of one when the
+// battlefield already has >=3 and the drop is open. Never reserve a fourth
+// source just for next turn once the floor is online and the drop is spent.
+// A held primary still needs a red source: reserve an offered usable fixer even
+// at three blue mana, without banking unrelated lands when no fixer is offered.
+// Land preferences cover U/R before redundancy, then current-drop tempo; a
+// Boilerworks is two eventual mana but needs another land and costs bounce tempo.
+Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
+            const std::vector<Card>& fixed = {})
+{
+    const int me = s.active_player_index;
+    const auto& player = s.players[me];
+    bool threat = false, blue = false, red = false, feeder = false, land_support = false, red_filter = false;
+    int mana = 0, board_mana = 0, held_lands = 0, damage = 0, fixed_bolts = 0, threats = 0, unsupported_karoos = 0;
+    bool board_threat = false;
+    int fixed_threat = 0;
+    auto colours = [&](const Card& c)
+    {
+        const auto* d = Def(c);
+        if (!d || !d->card.IsLand()) { return; }
+        // A lone Cascade Bluffs cannot produce a coloured pip. Once a U/R
+        // feeder is kept, its printed colours become usable for this quota.
+        if (d->params.is_filter)
+        { for (Color col : d->params.produces) { red_filter |= col == Color::Red; } }
+        if (d->params.is_filter && !feeder) { return; }
+        for (Color col : d->params.produces)
+        { blue |= col == Color::Blue; red |= col == Color::Red; }
+        feeder |= blue || red;
+    };
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me) { continue; }
+        threat |= Threat(p.card) != 0; threats += Threat(p.card) != 0;
+        board_threat |= Threat(p.card) != 0;
+        board_mana += Mana(p.card);
+        const auto* d = Def(p.card);
+        land_support |= d && d->card.IsLand() && !d->params.etb_bounce_land;
+        if (d) { damage += d->params.cast_trigger_instant_sorcery_damage_each_opponent * gamesetup::OpponentHeads(); }
+        // Non-filter sources establish feeders before the filter pass below.
+        colours(p.card);
+    }
+    for (const Permanent& p : s.battlefield)
+    { if (p.controller_index == me) { colours(p.card); } }
+    mana = board_mana;
+    for (const Card& c : fixed)
+    { const auto* d = Def(c); land_support |= PutBackEligible(c) && d && d->card.IsLand() && !d->params.etb_bounce_land; }
+    for (const Card& c : fixed)
+    {
+        if (!PutBackEligible(c)) { continue; }
+        threat |= Threat(c) != 0; threats += Threat(c) != 0;
+        fixed_threat = std::max(fixed_threat,Threat(c));
+        if (Mana(c) > 0 && Def(c)->params.etb_bounce_land && !land_support) { ++unsupported_karoos; }
+        else { mana += Mana(c); }
+        held_lands += Mana(c) > 0;
+        fixed_bolts += Bolt(c); colours(c);
+    }
+    for (const Card& c : fixed) { if (PutBackEligible(c)) { colours(c); } }
+    // A held Talrand is backup, not a reason for Sleight to pass an offered
+    // primary payoff. A deployed Talrand already satisfies the board quota;
+    // an already-held Gutter/FI also frees the look slot for chain fuel.
+    if (!board_threat && fixed_threat == 1)
+    {
+        for (const Card& c : cards)
+        { if (PutBackEligible(c) && Threat(c) > 1) { threat = false; break; } }
+    }
+    const bool drop_open = player.lands_played_this_turn < player.LandDropsAvailable();
+    capacity = std::clamp(capacity,0,static_cast<int>(cards.size()));
+    Plan out;
+    auto refresh_colours = [&]()
+    {
+        // A newly retained feeder can activate an already-held/board filter.
+        for (const Permanent& p : s.battlefield)
+        { if (p.controller_index == me) { colours(p.card); } }
+        for (const Card& c : fixed) { if (PutBackEligible(c)) { colours(c); } }
+        for (int i : out.keep) { colours(cards[i]); }
+    };
+    refresh_colours();
+    std::vector<char> used(cards.size(),0);
+    auto add = [&](int i)
+    { used[i] = 1; out.keep.push_back(i); };
+    auto best = [&](auto allowed, auto score)
+    {
+        int pick = -1, value = std::numeric_limits<int>::min();
+        for (int i = 0; i < static_cast<int>(cards.size()); ++i)
+        {
+            if (used[i] || !PutBackEligible(cards[i]) || !allowed(cards[i])) { continue; }
+            const int v = score(cards[i]);
+            if (pick < 0 || v > value) { pick = i; value = v; }
+        }
+        return pick;
+    };
+    auto room = [&]() { return static_cast<int>(out.keep.size()) < capacity; };
+    auto threat_score = [](const Card& c) { return Threat(c); };
+    bool held_primary = !board_threat && fixed_threat > 1;
+    if (!threat && room())
+    {
+        const int i = best([](const Card& c) { return Threat(c) != 0; },threat_score);
+        if (i >= 0)
+        { add(i); threat = true; ++threats; held_primary = !board_threat && Threat(cards[i]) > 1; }
+    }
+    auto land_score = [&](const Card& c)
+    {
+        const auto* d = Def(c);
+        bool u = false, r = false;
+        if (!d->params.is_filter || feeder)
+        { for (Color col : d->params.produces) { u |= col == Color::Blue; r |= col == Color::Red; } }
+        r |= red_filter && !d->params.is_filter && u;
+        const int coverage = (!blue && u ? 1 : 0) + (!red && r ? 1 : 0);
+        const bool bounce = d->params.etb_bounce_land;
+        const bool ready = !LandWouldEnterTapped(s,*d) && !bounce;
+        // This turn's first source must function alone; a Karoo self-bounces.
+        const bool unsupported = bounce && !land_support;
+        return coverage * 20 + (ready ? 8 : 0) + (Mana(c) > 1 ? 2 : 0)
+            - (unsupported ? 100 : 0) - (bounce ? 4 : 0);
+    };
+    while (room())
+    {
+        const bool numeric_need = mana < 3 || (drop_open && held_lands == 0);
+        const bool fixing_need = held_primary && !red;
+        if (!numeric_need && !fixing_need) { break; }
+        const int i = best([&](const Card& c)
+        {
+            if (Mana(c) <= 0) { return false; }
+            if (numeric_need) { return true; }
+            const auto* d = Def(c);
+            if ((d->params.is_filter && !feeder) || (d->params.etb_bounce_land && !land_support)) { return false; }
+            bool u = false, r = false;
+            for (Color col : d->params.produces) { u |= col == Color::Blue; r |= col == Color::Red; }
+            return r || (!d->params.is_filter && u && red_filter);
+        },land_score);
+        if (i < 0) { break; }
+        const bool bounce = Def(cards[i])->params.etb_bounce_land;
+        add(i);
+        if (bounce && !land_support) { ++unsupported_karoos; }
+        else { mana += Mana(cards[i]); }
+        if (!bounce)
+        { land_support = true; mana += 2 * unsupported_karoos; unsupported_karoos = 0; }
+        ++held_lands; colours(cards[i]); refresh_colours();
+    }
+    // Exact current-board affordability (scratch payment backtracker), not the
+    // optimistic flexible-colour pool and not a claim that a rebate is upfront.
+    int free_probes = std::max(0,(player.life-1)/2);
+    for (const Card& c : fixed)
+    { if (PutBackEligible(c) && c.m_name == "Gitaxian Probe") { free_probes = std::max(0,free_probes-1); } }
+    std::vector<std::pair<std::size_t,bool>> paid;
+    auto affordable = [&](const Card& c)
+    {
+        for (const auto& x : paid) { if (x.first == c.m_name_hash) { return x.second; } }
+        const auto* d = Def(c);
+        const bool yes = d && LineBillPayableFor(s,EffectiveSpellCost(*d,s),false);
+        paid.push_back({c.m_name_hash,yes});
+        return yes;
+    };
+    // Future retention is deliberately narrower than current affordability:
+    // only exhausted native boards may bank MM's rebate for next turn. With
+    // even one usable mana left, an Opt cast can be the immediate lethal.
+    int future_mm = -1;
+    auto future_mm_payable = [&](const Card& c)
+    {
+        if (future_mm >= 0) { return future_mm != 0; }
+        future_mm = 0;
+        ManaCost one; one.generic = 1;
+        if (LineBillPayableFor(s,one,false)) { return false; }
+        // The normal goldfish schedule creates definition-less passive bodies
+        // without setting Permanent::def_absent. Admit only the exact scheduled
+        // object, including its physical id; an unknown foreign creature is not
+        // evidence that next turn's native mana is unrestricted.
+        auto passive_spawn = [&](const Permanent& p)
+        {
+            if (!s.opponent_spawns || p.controller_index != 1-me || p.owner_index != 1-me
+                || p.card.m_number < GameState::kFirstOppSpawnNumber
+                || p.card.m_number >= s.next_opp_spawn_number) { return false; }
+            int emitted = 0, previous_turn = 0;
+            const OpponentSpawn* match = nullptr;
+            for (const auto& spawn : *s.opponent_spawns)
+            {
+                // Native schedules are chronological. Refuse incomplete or
+                // skipped histories rather than guessing which row got this id.
+                if (spawn.turn < 1 || spawn.turn < previous_turn) { return false; }
+                previous_turn = spawn.turn;
+                if (spawn.turn > s.RawRound()) { continue; }
+                if (GameState::kFirstOppSpawnNumber + emitted == p.card.m_number) { match = &spawn; }
+                ++emitted;
+            }
+            if (!match || s.next_opp_spawn_number != GameState::kFirstOppSpawnNumber + emitted) { return false; }
+            Permanent expected;
+            expected.card.m_name = std::to_string(match->power) + "/" + std::to_string(match->toughness) + " Creature";
+            expected.card.RehashName(); expected.card.AddType(CardType::Creature);
+            expected.card.m_power = match->power; expected.card.m_toughness = match->toughness;
+            expected.card.m_number = p.card.m_number;
+            expected.controller_index = expected.owner_index = 1-me;
+            // These are caches, not changes to the object. Verify the miss
+            // before normalising them, then compare EVERY Card/Permanent field.
+            if (Def(p.card) || Def(expected.card)) { return false; }
+            expected.card.m_def = p.card.m_def; expected.def_absent = p.def_absent;
+            return p == expected;
+        };
+        // Refuse foreign taxes, untap locks, mana permanents and animations;
+        // this forecast promises only the native lands already deployed.
+        for (const Permanent& p : s.battlefield)
+        {
+            if (p.pay_sac_eaten) { continue; }
+            if (p.is_animated) { return false; }
+            if (p.card.m_number >= GameState::kFirstOppSpawnNumber)
+            { if (!passive_spawn(p)) { return false; } continue; }
+            const auto& n = p.card.m_name;
+            if (p.controller_index != me)
+            {
+                // Passive goldfish lands neither fund our bill nor restrict
+                // untap. Preserve them unchanged in the scratch forecast.
+                if (n == "Plains" || n == "Island" || n == "Swamp" || n == "Mountain" || n == "Forest") { continue; }
+                return false;
+            }
+            if (p.def_absent) { continue; }
+            const bool native_land = n == "Island" || n == "Mountain" || n == "Steam Vents"
+                || n == "Sulfur Falls" || n == "Cascade Bluffs" || n == "Izzet Boilerworks";
+            if (!native_land && !Threat(p.card)) { return false; }
+        }
+        GameState future = s;
+        future.floating_mana.Clear();
+        for (Permanent& p : future.battlefield)
+        {
+            if (p.controller_index != me || p.def_absent || p.pay_sac_eaten || !p.card.IsLand()) { continue; }
+            if (p.etb_tap_pending) { p.tapped = true; p.etb_tap_pending = false; }
+            if (!p.skip_next_untap) { p.tapped = false; }
+            p.skip_next_untap = false;
+            p.entered_this_turn = false; p.gained_control_this_turn = false;
+            p.fresh_hold_exempt = false; p.storage_hold_this_turn = false;
+        }
+        const auto* d = Def(c);
+        future_mm = d && LineBillPayableFor(future,EffectiveSpellCost(*d,future),false);
+        return future_mm != 0;
+    };
+    auto chain_score = [&](const Card& c)
+    {
+        if (Bolt(c))
+        {
+            const bool now = affordable(c);
+            if (now && player.life > 0 && s.players[1-me].life <= damage + 3) { return 200; }
+            // Pair promotion is assigned only while selecting retained fuel
+            // below. An offered companion which is put back is not a pair.
+            return 45 + (now ? 0 : -25);
+        }
+        if (c.m_name == "Gitaxian Probe")
+        {
+            if (free_probes > 0) { --free_probes; return 110; }
+            return affordable(c) ? 65 : 25;
+        }
+        if (c.m_name == "Manamorphose") { return affordable(c) || future_mm_payable(c) ? 105 : 30; }
+        if (c.m_name == "Brainstorm") { return 90; }
+        if (c.m_name == "Ponder") { return 85; }
+        if (c.m_name == "Preordain") { return 80; }
+        if (c.m_name == "Portent") { return 50; } // delayed draw is not immediate chain fuel
+        return 60;
+    };
+    // Rank every chain card, including overflow, so reverse order gives the
+    // two put-backs in redraw order: least needed deepest, better one on top.
+    std::vector<int> chains;
+    for (int i = 0; i < static_cast<int>(cards.size()); ++i)
+    { if (!used[i] && PutBackEligible(cards[i]) && (Chain(cards[i]) || Bolt(cards[i]))) { chains.push_back(i); } }
+    std::vector<int> chain_values(cards.size(),0);
+    for (int i : chains) { chain_values[i] = chain_score(cards[i]); }
+    std::stable_sort(chains.begin(),chains.end(),[&](int a,int b) { return chain_values[a] > chain_values[b]; });
+    // An even retained package only earns its immediate cast-count benefit
+    // when the current board can fund the whole completed package. Count fixed
+    // companions too; do not promise four casts from a two-Bolt mana budget.
+    // This remains a retention heuristic, not a future-turn mana valuation.
+    std::vector<std::pair<int,bool>> paid_pairs;
+    auto pair_affordable = [&](const Card& c,int retained)
+    {
+        const int count = retained + (retained % 2 ? 1 : 2);
+        for (const auto& x : paid_pairs) { if (x.first == count) { return x.second; } }
+        const auto* d = Def(c);
+        ManaCost bill;
+        if (d)
+        {
+            const auto one = EffectiveSpellCost(*d,s);
+            for (int n = 0; n < count; ++n) { bill = AddManaCosts(bill,one); }
+        }
+        const bool yes = d && LineBillPayableFor(s,bill,false);
+        paid_pairs.push_back({count,yes});
+        return yes;
+    };
+    int retained_bolts = fixed_bolts;
+    while (room())
+    {
+        int available_bolts = 0;
+        for (int i : chains) { available_bolts += !used[i] && Bolt(cards[i]); }
+        const int slots = capacity - static_cast<int>(out.keep.size());
+        const bool pair_fits = retained_bolts % 2 != 0 || (slots >= 2 && available_bolts >= 2);
+        int pick = -1, value = std::numeric_limits<int>::min();
+        for (int i : chains)
+        {
+            if (used[i]) { continue; }
+            int v = chain_values[i];
+            if (Bolt(cards[i]) && v != 200 && pair_fits && pair_affordable(cards[i],retained_bolts)) { v += 30; }
+            if (pick < 0 || v > value) { pick = i; value = v; }
+        }
+        if (pick < 0) { break; }
+        add(pick); retained_bolts += Bolt(cards[pick]);
+    }
+    out.core = static_cast<int>(out.keep.size());
+    // With too little chain fuel, one extra payoff precedes surplus mana.
+    if (room() && threats < 2)
+    {
+        const int i = best([](const Card& c) { return Threat(c) != 0; },threat_score);
+        if (i >= 0) { add(i); out.extra_payoffs = 1; }
+    }
+    while (room())
+    {
+        const int i = best([](const Card& c) { return Mana(c) > 0; },land_score);
+        if (i < 0) { break; }
+        add(i); colours(cards[i]); refresh_colours(); ++held_lands;
+    }
+    // Remaining indices complete the ranking, without reallocating a quota to
+    // every duplicate. Overflow chains beat extra payoffs, which beat extra mana.
+    for (int i : chains) { if (!used[i]) { add(i); } }
+    while (true)
+    {
+        const int i = best([](const Card& c) { return Threat(c) != 0; },threat_score);
+        if (i < 0) { break; }
+        add(i);
+    }
+    while (true)
+    {
+        const int i = best([](const Card& c) { return Mana(c) > 0; },land_score);
+        if (i < 0) { break; }
+        add(i);
+    }
+    for (int i = 0; i < static_cast<int>(cards.size()); ++i) { if (!used[i]) { add(i); } }
+    return out;
+}
+std::vector<int> Shed(const GameState& s, int retained)
+{
+    auto order = Retain(s,s.players[s.active_player_index].hand,retained).keep;
+    std::reverse(order.begin(),order.end());
+    return order;
+}
+bool OwnLook() { return !g_look_target_opponent; }
+}
+
+std::vector<int> CantripsProvider::CleanupDiscardShedOrder(
+    const GameState& s, const std::vector<std::string>* required) const
+{
+    if (!cantripsbuckets::On()) { return DeckProvider::CleanupDiscardCandidates(s,required); }
+    const auto& hand = s.players[s.active_player_index].hand;
+    int physical = 0;
+    for (const Card& c : hand) { physical += PutBackEligible(c); }
+    // This ranking chooses ONE physical discard. Cleanup reconsults after each
+    // shed; loot/cost callers may retain more than seven actual hand cards.
+    const int retained = std::max(0,physical-1);
+    return CleanupDiscardRankingWithOrder(s,required,cantripsbuckets::Shed(s,retained));
+}
+std::vector<int> CantripsProvider::CleanupDiscardCandidates(
+    const GameState& s, const std::vector<std::string>* required) const
+{
+    auto order = CleanupDiscardShedOrder(s,required);
+    if (cantripsbuckets::On() && !HumanPlayActive() && !DecisionUnpruned() && order.size() > 1)
+    { order.resize(1); }
+    return order;
+}
+bool CantripsProvider::CleanupDiscardShedStable() const { return !cantripsbuckets::On(); }
+std::vector<int> CantripsProvider::PutBackRanking(const GameState& s, int controller) const
+{
+    if (!cantripsbuckets::On() || controller != s.active_player_index)
+    { return DeckProvider::PutBackRanking(s,controller); }
+    int n = 0;
+    for (const Card& c : s.players[controller].hand) { n += PutBackEligible(c); }
+    return cantripsbuckets::Shed(s,std::max(0,n-2));
+}
+bool CantripsProvider::PutBackRankingPerCard(const GameState&) const { return cantripsbuckets::On(); }
+bool CantripsProvider::PutBackSingleCandidate(const GameState&) const { return cantripsbuckets::Prune(); }
+std::vector<int> CantripsProvider::LookTakeRanking(const GameState& s, const std::vector<Card>& looked) const
+{
+    if (!cantripsbuckets::On() || !cantripsbuckets::OwnLook())
+    { return DeckProvider::LookTakeRanking(s,looked); }
+    // Sleight takes one. Existing held cards satisfy quotas without occupying
+    // this effect's one selectable slot. The generic multi-take host stays legal.
+    return cantripsbuckets::Retain(s,looked,1,s.players[s.active_player_index].hand).keep;
+}
+int CantripsProvider::LookTakeSearchCap(const GameState&) const { return cantripsbuckets::Prune() ? 1 : -1; }
+bool CantripsProvider::ReorderKeepShuffleOnly(const GameState&) const
+{ return cantripsbuckets::Prune() && cantripsbuckets::OwnLook(); }
+bool CantripsProvider::ReorderSingleCandidate(const GameState&) const
+{
+    static const bool on = EnvOn("MTG_CANTRIPS_REORDER_PRUNE", true); // DEFAULT ON (USER 2026-12-23: every cantrip gets a prune); =0 keep/shuffle searched
+    return cantripsbuckets::On() && cantripsbuckets::Prune() && cantripsbuckets::OwnLook()
+        && heurarm::Flag(heurarm::CANTRIPS_REORDER_PRUNE,on);
+}
+bool CantripsProvider::ScrySingleCandidate(const GameState&) const
+{
+    static const bool on = EnvOn("MTG_CANTRIPS_SCRY_PRUNE", true); // DEFAULT ON (USER 2026-12-23: every cantrip gets a prune); =0 kept set searched
+    return cantripsbuckets::Prune() && cantripsbuckets::OwnLook()
+        && heurarm::Flag(heurarm::CANTRIPS_SCRY_PRUNE,on);
+}
+bool CantripsProvider::ScryKeptOrder(const GameState& s, const std::vector<Card>& looked, std::vector<int>& kept) const
+{
+    if (!cantripsbuckets::Prune() || !cantripsbuckets::OwnLook()) { return false; }
+    if (!cantripsbuckets::On())
+    {
+        // Independent narrowing diagnosis uses the baseline ranking, rather
+        // than silently leaving one bucket-ranked consumer enabled.
+        std::stable_sort(kept.begin(),kept.end(),[&](int a,int b)
+        { return DeckProvider::SituationalCardRank(s,looked[a]) > DeckProvider::SituationalCardRank(s,looked[b]); });
+        return true;
+    }
+    std::vector<Card> subset;
+    for (int i : kept) { subset.push_back(looked[i]); }
+    const auto plan = cantripsbuckets::Retain(s,subset,static_cast<int>(subset.size()),s.players[s.active_player_index].hand);
+    std::vector<int> order;
+    for (int i : plan.keep) { order.push_back(kept[i]); }
+    kept.swap(order);
+    return true;
+}
+// PORTENT IS NEVER AIMED AT THE OPPONENT'S LIBRARY IN GOLDFISH PLAY. USER 2026-12-23, verbatim: "Yes, we don't need
+// the opponent target when goldfishing." The passive goldfish opponent never draws, and nothing else in this deck
+// reads its library, so every disposition of the opponent's top three (3! orders + shuffle, searched in full because
+// no own-library rule applies there) is the same game. A RESTRICTION of the engine's two-target fan
+// (TurnSolver's "target player" emitter), independent of the prototype policy bits; human play is asked the target
+// at resolution and never consults this, and MTG_UNPRUNED keeps both targets.
+bool CantripsProvider::OffersOpponentLookTarget(const GameState&, const CardDefinition& def) const
+{
+    return DecisionUnpruned() || !def.params.cast_reorder_target_player;
+}
+// GITAXIAN PROBE IS PAID WITH LIFE (MTG_CANTRIPS_PROBE_LIFE, heurarm CANTRIPS_PROBE_LIFE, DEFAULT ON; =0 restores the
+// engine's {U}/life twins). USER 2026-12-16: "we should not be branching on mana. Handling any complexity this brings
+// is the mana solver's job"; USER 2026-12-23: every cantrip gets a prune. The engine otherwise fans the Phyrexian pip
+// into a {U} cast and a 2-life cast (TurnSolver's phyrexian post-pass), and MTG_PHY_DOMPRUNE then keeps the {U} cast
+// whenever the pool can pay it. For this goldfish deck life buys nothing (no life costs beyond Steam Vents, nothing
+// that pays or profits from life, a passive opponent) while the untapped Island is live for the card Probe draws:
+// the re-solve after that draw sees one more mana. The engine already guards life (life > 2 x pips, else the {U}
+// cast stays). Human play and MTG_UNPRUNED keep both costs (the hook's callers gate both).
+bool CantripsProvider::LifeOnlyPhyrexianCast(const GameState&, const CardDefinition&) const
+{
+    static const bool on = EnvOn("MTG_CANTRIPS_PROBE_LIFE", true); // DEFAULT ON; =0 keeps the {U}/life twins
+    return !DecisionUnpruned() && heurarm::Flag(heurarm::CANTRIPS_PROBE_LIFE,on);
+}
+
+// INSTANTS ONLY IN AN EMPTY-STACK MAIN PHASE (MTG_CANTRIPS_RESPONSE_PRUNE, DEFAULT ON, USER 2026-12-24: "We don't need
+// to respond in this deck unless we were playing 1v1 against an opponent. So this mean we don't need to search any
+// such cases."). Goldfish-only: a mode with an acting opponent (feature/control-mode) must turn this and
+// MTG_CANTRIPS_PREP_CAST_PRUNE off. The owned-stack priority host otherwise offers Brainstorm / Opt / Manamorphose / Lightning Bolt in every upkeep
+// and in response to each of our own spells and cast triggers, so a chain of k cantrips fans every interleaving. Against
+// the passive goldfish opponent most of those lines equal casting the same spell after the stack resolves. NOT a
+// dominance: docs/design/cantrips-response-prune-review-20261222-codex.md has concrete counterexamples (Opt above a
+// committed Brainstorm reaching a Bolt; a Bolt before a Brainstorm that would deck us; an upkeep Opt bottoming the
+// draw-step card). The main-phase plan enumerator still casts every instant; only the priority host's Spell section
+// is narrowed. Human play and MTG_UNPRUNED keep the full menu (the host gates both).
+bool CantripsProvider::OffersPriorityInstantCast(const GameState& s, const Action&) const
+{
+    static const bool on = EnvOn("MTG_CANTRIPS_RESPONSE_PRUNE", true); // DEFAULT ON (USER 2026-12-24); =0 restores the full menu
+    // MTG_CANTRIPS_PREP_CAST_PRUNE (DEFAULT ON, USER 2026-12-24, same ruling): the empty-stack main window's instant
+    // casts are a second route to lines the main plan enumerator already reaches (it casts the same instants,
+    // with a breakpoint re-solve after each draw), and every such cast completes a preparation endpoint that
+    // re-runs the whole base enumeration: k instants in hand open up to sum k!/(k-j)! endpoints. Census
+    // 2026-12-23 (s2002 gi45/gi115, arm B): the window's crossings were 83-87% of the units of the 16
+    // decisions that ran 135-190x their budget to the 45 s priced backstop (70% of both games' units).
+    static const bool prep = EnvOn("MTG_CANTRIPS_PREP_CAST_PRUNE", true); // DEFAULT ON (USER 2026-12-24); =0 disables
+    if (heurarm::Flag(heurarm::CANTRIPS_PREP_CAST_PRUNE,prep)) { return false; }
+    if (!heurarm::Flag(heurarm::CANTRIPS_RESPONSE_PRUNE,on)) { return true; }
+    const bool main = s.phase == Phase::PreCombatMain || s.phase == Phase::PostCombatMain;
+    return main && s.stack.empty() && s.waiting_declared_attack_triggers.empty();
+}
+// The answer above never reads the action, so the board's one answer is the answer for every action.
+bool CantripsProvider::OffersAnyPriorityInstantCast(const GameState& s) const
+{
+    return OffersPriorityInstantCast(s, Action{});
+}
+
+TopDisposition CantripsProvider::TopDispositionPick(const GameState& s, const std::vector<Card>& looked,
+                                                   LookKind kind, int keep_decision) const
+{
+    if (!cantripsbuckets::On() || !cantripsbuckets::OwnLook()
+        || (kind != LookKind::Reorder && kind != LookKind::Scry && kind != LookKind::Surveil))
+    { return DeckProvider::TopDispositionPick(s,looked,kind,keep_decision); }
+    const auto plan = cantripsbuckets::Retain(s,looked,static_cast<int>(looked.size()),s.players[s.active_player_index].hand);
+    TopDisposition out;
+    if (kind == LookKind::Reorder)
+    {
+        // The new whole-choice arm shares the second-payoff fallback with firm
+        // scry. Older arms keep their original keep/shuffle default unchanged.
+        const int wanted = plan.core + (ReorderSingleCandidate(s) ? plan.extra_payoffs : 0);
+        out.shuffle = keep_decision == 0 || (keep_decision < 0 && wanted == 0);
+        if (!out.shuffle) { out.top_order = plan.keep; }
+    }
+    else
+    {
+        // The firm whole-look experiment must preserve USER's second-payoff
+        // fallback when the revealed chain cards cannot fill the kept set.
+        // Other arms retain their original default and full searched sets.
+        const int keep = plan.core + (ScrySingleCandidate(s) ? plan.extra_payoffs : 0);
+        out.top_order.assign(plan.keep.begin(),plan.keep.begin()+keep);
+    }
+    return out;
 }

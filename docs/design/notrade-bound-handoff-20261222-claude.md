@@ -1,5 +1,74 @@
 # Handoff: make `MTG_PAY_REFINE_NOTRADE_BOUND` safe to ship (START HERE, 2026-12-22)
 
+**USER default decision (2026-12-23 06:56 UTC):** adopt guarded ON for
+goldfishing, retain life guard ON, at the next natural integration point. The
+USER explicitly says not to interrupt anything for it. Interacting 1v1 remains
+OFF pending separate validation, as recommended. Current frozen Cantrips build
+and runs continue unchanged; ROOT queues the default integration and its
+required verification. Historical pending-choice statements below predate this
+approval. See the active continuation for exact stage ownership.
+
+**PRIMARY integration 2026-12-23:** own source-only commit9ebc48cb8 enables the guarded default, life guard remains ON. PRIVATE timed Cantrips source/binary are independently frozen and byte-verified unchanged. Local build/fullunits/default-vs-explicitON/OFF/smoke/regression remain pending until that timed cohort completes; no new local engine/build launched. Interacting1v1/control-mode untouched. See active continuation for exact source/test identities and pending checks.
+
+**Latest22:09 UTC:** final three-arm life-policy study completed1,024 jobs /
+18,944 outcomes; strict report passed. All5,120 physical seed triplets preserve
+win turn/outcome, mean4.6279296875. Balanced wall/CPU strict0.987/0.987,
+relaxed0.988/0.988: no demonstrated extra gain from removing the life guard.
+Relaxed DIAG found63,115 exact life-only choices plus45 other classifications.
+All45 reproduced in eight EDF/Selesnya games with original WT/digest/work/DIAG
+counts, traceOFF/ON. Complete GameState equality after only life plus
+battlefield/player-zone Card.m_def restoration classifies45/45 as life plus
+definition-cache differences; no further resource difference remains. Fresh
+official build passed987 regression/90Cantrips cases traceOFF/ON. A broader
+individual-process attribution stopped on an unrelated Wellwisher work-count
+mismatch (sameWT/digest); preserve its negative receipt. Experimental boundOFF,
+life guardON, USER-owned final default unchanged. Published complete study:
+logs/notrade-life-study-20261222-codex. Earlier progress paragraphs below are
+historical; use the linked continuation and results for current evidence.
+
+
+**Codex continuation (07:12 UTC):** the original5,120-pair held-out A/B
+had no slower win turns and saved3.4% thread wall time. Executed counterexamples
+show spent energy can prevent a later blue payment, and a zero-net converter
+can remain needlessly tapped. Both have practical guards: retain refinement
+when energy was spent or any source class has max_net<=0. A conservative life
+guard was included in the first repaired measurement. All986 global-boundON
+unit cases pass; constructed converter OFF/ON/DIAG all retain later blue.
+
+The final guarded PGO study is COMPLETE:5,120 physical pairs, all identical
+outcomes/turns and per-game play digests; zero diagnosed better payments.
+Balanced thread wall and CPU ratios are both0.995 (about0.5% saved). Work rose
+0.009%. The4,262,773 aggregate eligible counter includes ON skip calls, and
+must not be described as that many full DIAG checks. Frozen evidence is under
+build/scratch/notrade-resource-guard-20261222 and the results document below.
+
+USER says life preservation is not a goldfish objective. Root is isolating its
+cost before a default recommendation: independent default-ON life guard lever
+9e53dc447; energy/converter guards stay in both ON arms. New DIAG distinguishes
+life-only improvements using full outcome-board equality after normalizing
+only life, and separately counts full diagnostic checks. Root private focused
+and full global-boundON units passed (987cases/3,404,959assertions);
+PRIMARY combined Cantrips/life-policy PGO build is active.
+Next three-arm study has5,120 physical seeds shared by OFF/strict/relaxed-life,
+plus two-policy DIAG. No final default ruling yet; experimental bound remains
+OFF while investigation proceeds. Cantrips Stage2/3 is integrated, but root
+found unconditional census-array overflow with its new response kinds.
+Private repair19b41c4bc and executable constructed life-only win consequence
+test490639d26 now pass, with full focused39cases/94,892assertions including the
+lossless label refactor. Full shared-core units are compiling on that repaired
+source. The life fixture loses a current-turn kill after the supplied legal
+painful payment; default PAINLESS_AURA_PIP already avoids that exact allocation,
+so this is not a demonstrated normal-payer full-game regression. Pre-repair
+Cantrips evidence cannot certify admission. The eight no-trade study decks have no enablers of those response
+kinds, so that independent study remains eligible to proceed. Root owns the
+remaining full analysis. Actual pre-profile human protocol audit found a fatal
+unpayable-proposal priority handoff; exactseed96930004/CSV captured and separate
+private convergence repair is active. Original frozen run preserved.
+
+Results: [`notrade-bound-results-20261222-codex.md`](notrade-bound-results-20261222-codex.md).
+Exact ownership, commands, processes and next stage:
+[`notrade-cantrips-codex-continuation-20261222.md`](notrade-cantrips-codex-continuation-20261222.md).
+
 Written for the next agent (Codex). This is the first task, ahead of the new deck. Claude closed its
 session on 2026-12-22. The Donate K17 mulligan generation is paused, and its worktree
 `.claude/worktrees/donate-k17-20261219-claude` must not be touched (see

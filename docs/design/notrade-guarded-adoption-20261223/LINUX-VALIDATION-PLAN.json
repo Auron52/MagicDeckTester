@@ -1,0 +1,91 @@
+{
+  "status": "SOURCE_BOUND_COMMAND_PLAN_RUNTIME_UNRUN",
+  "utc": "2026-12-23T09:38:01.368101+00:00",
+  "source": "0d8ddb39c351f1313d400fed686365dc672ac63c",
+  "tests": "7f77154ada9d43a3476f05efa745efab6e66bccc",
+  "pins": {
+    "src/ai/ManaOracle.cpp": "b27d282680f317755c84d965b52cf84f841b396f9b439e8adf3d3d50d2af13fc",
+    "src/ai/HeuristicArm.h": "4c7f43f6e402b16842b4bb26e27a7dbc39d5ce70cccae33abe9c855a49f2b340",
+    "src/ai/data/heuristic_defaults.env": "b1672df6dff7547c2a3b19d33fbe00ae7d49e1649e1737303daf7cedd01a9c8b",
+    "src/core/EnvFlags.h": "a9d6aedcc53f52d3356bc81a1f7566037148412e04736636dc5a854934446775",
+    "test/unit/test_mana_oracle.cpp": "19dba582b623bb036d920c208d270789cfc21ff3b17c2a5e0c5b4df85ea13a49",
+    "build.sh": "6d5b2247bb32c21e1653615021743a96a790418af0156aedb1611dda1afd7c2f",
+    "test/regression.sh": "d4bd48237728fccbb0370c59317c37c4f6bf850ebdc3293aa541faaaf07628c1"
+  },
+  "prerequisite": "Finish unchanged fixed1700 timing cohort and preserve its actual completion/strictcomparison; no competing local build/engine while active. Fresh nproc/memory/locks/admission/owner+backup/completion+2h timer before launch.",
+  "development_build": {
+    "argv": [
+      "./build.sh",
+      "release",
+      "--",
+      "--target",
+      "mtg",
+      "mtg-analyze",
+      "mtg-test",
+      "mtg-regression-test"
+    ],
+    "env": {
+      "MTG_BUILD_JOBS": "1",
+      "MTG_BUILD_STAGED": "1"
+    },
+    "reason": "RAM-limited compiler admission; independent current-source functional validation, not performance evidence."
+  },
+  "functional_checks": [
+    {
+      "name": "pay-refine-unset",
+      "argv": [
+        "build/Release/mtg-test",
+        "--no-colors=true",
+        "--test-case=pay refine:*"
+      ],
+      "env": {}
+    },
+    {
+      "name": "pay-refine-explicit-guarded-on",
+      "argv": [
+        "build/Release/mtg-test",
+        "--no-colors=true",
+        "--test-case=pay refine:*"
+      ],
+      "env": {
+        "MTG_PAY_REFINE_NOTRADE_BOUND": "1",
+        "MTG_PAY_REFINE_NOTRADE_LIFE_GUARD": "1"
+      }
+    },
+    {
+      "name": "pay-refine-explicit-off",
+      "argv": [
+        "build/Release/mtg-test",
+        "--no-colors=true",
+        "--test-case=pay refine:*"
+      ],
+      "env": {
+        "MTG_PAY_REFINE_NOTRADE_BOUND": "0",
+        "MTG_PAY_REFINE_NOTRADE_LIFE_GUARD": "1"
+      }
+    },
+    {
+      "name": "full-current-default",
+      "argv": [
+        "build/Release/mtg-test",
+        "--no-colors=true"
+      ],
+      "env": {}
+    },
+    {
+      "name": "reg-current-default",
+      "argv": [
+        "build/Release/mtg-regression-test",
+        "--no-colors=true"
+      ],
+      "env": {}
+    }
+  ],
+  "environment": "Strip inherited MTG_/DOCTEST_/PGO_/LD_/MALLOC_ variables; explicitly set pinned heuristic_defaults path and admitted memory cap. No defaults-file noTrade override exists. Every subprocess PID/argv/cwd/env/normal exit/full log retained, doctest all cases/assertions positive and failed0; compare default vs explicitON focused case/assertion counts. Existing tests assert life memo restoration plus energy and zero-net source preservation through actual next blue payment.",
+  "later_checks": [
+    "Native unset/explicitON/OFF matching physical controls after fresh exact-source official PGO; use pooled job flags, dump wins/units/gdg and compare every physical identity. Unset must match explicitON in WT/digest/work. OFF differences retained and reviewed; not forced equal.",
+    "Run smoke+regression together via bash test/regression.sh --both on admitted current-source engine, with required scenario/viewer checks; no --accept before per-game audit/slower-game diagnosis.",
+    "PRIVATE port and its final-policy exact-source PGO/cost/quality still separately owed; prior frozen B454 evidence does not certify changed source."
+  ],
+  "hosted_windows": "51295020888 separately watched; current Releasebuild pending, no Linux qualification claim."
+}

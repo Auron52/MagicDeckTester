@@ -1,0 +1,20 @@
+[heuristic-defaults] /workspaces/MagicDeckTester/build/runs/cantrips-native-work-new-r0-20261223-codex/src/ai/data/heuristic_defaults.env: MTG_STUFFY_ESCAPE_SCRY_LAST=1 MTG_CG_ORCHARD_HOLD_EVAL=1 MTG_HINATA_SOULFIRE_ORCHARD_PREP=1
+[play] native_work_gi62 depth=5 budget=20ms source=default(depth)+cli(budget) provider=Cantrips
+[play] native_work_gi202 depth=5 budget=20ms source=default(depth)+cli(budget) provider=Cantrips
+[batch] workers=2 (hw_concurrency=32, affinity=32, requested=2)
+[batch] mem: total=24027MB budget=8192MB workers=32 -> tt_cap=349525/table fsl_pool=819MB fsl_cap=2000000 plan_cache=512MB rss_cap=6.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[goldfish] SLOW-GAME 36754ms  job=native_work_gi202 gi=202 wt=5 units=4202337  repro: --seed 2204 --game-index 202 --games 1
+[win] job=native_work_gi202 gi=202 wt=5
+[gdg] job=native_work_gi202 gi=202 wt=5 dg=21b0ff21c389db4f u=4202337
+[goldfish] SLOW-GAME 37133ms  job=native_work_gi62 gi=62 wt=5 units=3428221  repro: --seed 2064 --game-index 62 --games 1
+[win] job=native_work_gi62 gi=62 wt=5
+[gdg] job=native_work_gi62 gi=62 wt=5 dg=a0fb42010d7cb396 u=3428221
+[batch] heartbeat: 0/2 workers busy (0%)  rss=0.1G fsl=0M/0M(of 819M) plan=0M/27M(of 512M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=0 win_stores=68 nowin_stores=127 widened=8 full_refusals=0
+[game-line-cache] win_hits=258 nowin_hits=46 stores=214 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=155 cur_hits=146 prev_hits=7
+[rollout-game-cache] lookups=9228 hits=7320 win_hits=3242 stores=1781 full_refusals=0
+[enum-memo] hits=53555 misses=164978 clears=10
+[solve-memo] hits=90145 misses=29560 clears=0
+[m2-search-memo] hits=481429 misses=41338 clears=0
+[leaf-eval] published=6264 ties=1308 flips=204 life-equal-ties=872

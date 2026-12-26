@@ -36,6 +36,8 @@ Usage:
   audit_viewer_decisions.py <deck> [profile] [base_seed] [n_games] [max_turns] [--no-sweep]
   audit_viewer_decisions.py <deck> <profile> [base_seed] [budget] [max_turns] --verify-card "<name>"
 
+  profile = -    : explicitly use the engine's default policy before a profile exists.
+                   Applies to both the sweep and its targeted seed-search retries.
   --sideboard     : also audit the .cod "side" zone (a Living Wish deck plays its sideboard).
   --no-sweep      : static analysis only (param expectations + oracle cross-check, no binary).
                     Fast pre-check usable at implementation time, before a profile exists.
@@ -139,6 +141,10 @@ MANIFEST = {
     "upkeep_move_self_plus_counters": ("divide",      truthy),
     "etb_scry":              ("scry",                 positive),
     "cast_scry":             ("scry",                 positive),
+    "ring_tempt_other_bearer_scry": ("scry",           positive),
+    "etb_ring_tempts":       ("sacrifice",             positive),
+    "cast_reorder_target_player": ("target",          truthy),
+    "ritual_float_any_combination": ("choose_color",  truthy),
     "etb_surveil":           ("surveil",              positive),
     # Galadriel of Lothlorien (2026-10-17): "you may reveal the top card ... if a land, put it onto the
     # battlefield tapped" -- asked as `dig` "(galadriel reveal)" when the top is a land (FireScryWatchers).
@@ -1321,6 +1327,12 @@ def _cost_mv(card, cost_from):
 # one dangerous error; under-listing just yields a longer, safe review list.
 # ---------------------------------------------------------------------------
 INERT_PARAMS = {
+    # Cantrips automatic effects/metadata; provisional Stage-6 classification.
+    "cast_token_keywords": "fixed keywords of the mandatory cast-created token, no choice",
+    "cast_token_name": "fixed token display name, no choice",
+    "cast_trigger_instant_sorcery_tokens": "mandatory own instant/sorcery cast token creation; no target or may",
+    "cast_trigger_instant_sorcery_damage_each_opponent": "mandatory damage to EACH opponent, no target or mode",
+    "draw_next_turn_upkeep": "mandatory delayed caster draw; targeting and top-card disposition have their own mapped choices",
     # Triple Triad cluster -- mandatory statics, display and target filters only.
     # Provisional classification; collect the Stage-6 user sign-off without blocking.
     "controller_life_cant_change": "Platinum Emperion's mandatory static life lock; life changes/payments obey the rule, with no accept/decline choice",
@@ -2844,6 +2856,12 @@ def expected_for_card(card, deck_cards=None):
     # resolution in apply_one (HumanLookTargetPlayer) beside the exile_reorder disposition.
     if p.get("look_top_target_player_exile_reorder", 0) > 0:
         exp.add("target")
+    if p.get("etb_ring_tempts", 0) > 0:
+        exp.update({"discard", "upkeep_priority"})  # loot plus Ring ETB response window
+
+    if p.get("cast_trigger_instant_sorcery_damage_each_opponent", 0) > 0 or p.get("cast_token_keywords"):
+        exp.add("upkeep_priority")
+
     # Midrange Burn: the activation itself, any-target damage, and two non-targeting fuel costs.
     if p.get("tap_graveyard_exile_damage", 0) > 0:
         exp.update({"main_phase", "target", "gy_return_one"})
@@ -3170,7 +3188,10 @@ def step(deck, prof, seed, gi, choices, max_turns, jitte=None, force_attackers=N
     # the engine silently replays the greedy default -- which reads as a HARD MISS here.
     # Harmless on decks without a Jitte (the chooser never fires). Replies accumulate in
     # `jitte` as "turn:count" pairs, NOT in the positional --choices stream.
-    cmd = [BIN, deck, "--profile", prof, "--claude-play", "--seed", str(seed + gi),
+    cmd = [BIN, deck]
+    if prof != "-":
+        cmd += ["--profile", prof]
+    cmd += ["--claude-play", "--seed", str(seed + gi),
            "--game-index", str(gi), "--max-turns", str(max_turns),
            "--reveal", "6", "--choices", ",".join(map(str, choices)), "--jitte-prompt",
            "--firebreathe-prompt"]
@@ -3198,12 +3219,14 @@ def step(deck, prof, seed, gi, choices, max_turns, jitte=None, force_attackers=N
     result = subprocess.run(cmd, capture_output=True, text=True,
                             env=dict(os.environ, MTG_PLAY_PLANS_CAP="0"))
     if result.returncode not in (0, 70):
-        raise RuntimeError(f"viewer engine exited {result.returncode}: {result.stderr[-2000:]}")
+        raise RuntimeError(f"viewer engine exited {result.returncode}: {result.stderr[-2000:]}"
+                           f"\nReplay command (JSON argv): {json.dumps(cmd)}")
     if RES_RE.search(result.stdout):
         return None
     m = DEC_RE.search(result.stdout)
     if m is None:
-        raise RuntimeError(f"viewer engine emitted no decision or result: {result.stderr[-2000:]}")
+        raise RuntimeError(f"viewer engine emitted no decision or result: {result.stderr[-2000:]}"
+                           f"\nReplay command (JSON argv): {json.dumps(cmd)}")
     return json.loads(m.group(1))
 
 
@@ -3746,7 +3769,7 @@ def main():
     # --verify-card mode: seed-search to confirm one card's decision surfaces (targeted repro).
     if verify_name:
         if prof is None:
-            print("ERROR: --verify-card needs a profile path.")
+            print("ERROR: --verify-card needs a profile path (or '-' for the default policy).")
             return 2
         cards, _ = load_deck_cards(deck, include_side=include_side)
         match = next((c for c in cards if c["name"].lower() == verify_name.lower()), None)
@@ -3829,7 +3852,7 @@ def main():
         print("No param-driven interactive decisions expected for this deck. PASS.")
         return 0
     if prof is None:
-        print("ERROR: a profile path is required for the dynamic sweep "
+        print("ERROR: a profile path (or '-' for the default policy) is required for the dynamic sweep "
               "(or pass --no-sweep for static-only).")
         return 2
 

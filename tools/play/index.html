@@ -2428,6 +2428,7 @@ function bfThumb(o) {   // battlefield entry {name, is_land, is_le, counters?}
     (sacTag.split?`<span class="sacactbadge${sacTagN?' on':''}" data-sacact="${esc(o.name)}" title="${esc((sacTag.sac[0]||{}).actLabel || 'sacrifice a creature')} — a SEPARATE ability from clicking the card${sacTagN?' (click again to remove one)':''}">🩸${sacTagN?` ×${sacTagN}`:''}</span>`:'')+
     (eqDrag?`<span class="eqbadge" title="drag onto one of your creatures to equip it">⚔ drag${eqN?` ×${eqN}`:''}</span>`:'')+
     (feqN?`<span class="feqbadge" title="click ${esc(o.name)} to attach all ${feqN} free Equipment to it">⚔ +${feqN} free</span>`:'')+
+    (o.ring_bearer?`<span class="pretapbadge" title="Ring-bearer; legendary">Ring</span>`:'')+
     (o.tapped?`<span class="tapbadge" title="tapped">⤵</span>`:'')+
     // SUMMONING SICK (USER 2026-11-04): entered this turn and cannot attack -- the board said nothing, so a
     // sacrifice of six identical Apostles could not tell the attack-ready ones apart.
@@ -2918,6 +2919,7 @@ function renderBoard() {
        `<span class="life">library <b>${me.library_size ?? '?'}</b></span>`+
        // Life gained this turn: the X of every "X = life gained this turn" source (Accomplished
        // Alchemist). Published while such a source is ours, or when non-zero.
+       (me.ring_level?`<span class="life" title="The Ring has these abilities, even without a bearer">Ring <b>${me.ring_level}/4</b></span>`:'')+
        (me.life_gained_this_turn!=null?`<span class="life" title="life gained this turn (Accomplished Alchemist taps for this much)">gained <b>${me.life_gained_this_turn}</b> this turn</span>`:'')+
        // THE REVEALED LIBRARY TOP (Courser of Kruphix): shown face-up on the pile while a revealer is
        // ours (the engine publishes me.library_top only then). A playable top land is clicked to queue
@@ -5692,9 +5694,12 @@ function digPanelHtml(d){
   // Forge Anew's ETB reuses this modal over the GRAVEYARD: only the Equipment cards are takeable and
   // the return is mandatory (the "Take nothing" button takes the AI's pick).
   const gyEquip = /\(return Equipment from graveyard\)/.test(d.source||'');
+  const mandatoryTake = /\(take \d+ of \d+\)/.test(d.source||'');
   let h=`<h3>${gyEquip?'Return an Equipment':'Dig'} — ${esc(d.source||'')}</h3>`;
   h+= gyEquip
     ? `<div class="sub">Your graveyard — return one highlighted Equipment card to the battlefield (it enters unattached). The return is mandatory: declining takes the AI's pick.</div>`
+    : mandatoryTake
+    ? `<div class="sub">Choose one highlighted card to put into your hand. This choice is mandatory; the other cards go to the bottom of your library.</div>`
     : `<div class="sub">Look at the top ${ (d.examined||[]).length } cards — put one highlighted card ${toBf?'onto the battlefield':'into your hand (it becomes playable this turn)'}, or take nothing. The rest go to the bottom.</div>`;
   h+=`<div class="tutgrid">`;
   (d.examined||[]).forEach(c=>{
@@ -5705,7 +5710,7 @@ function digPanelHtml(d){
        (def?`<span class="deftag">AI pick</span>`:'')+`</span>`;
   });
   h+=`</div><div class="pbtns" style="margin-top:10px"><span class="spacer"></span>`+
-     `<button class="ghost" data-opt="-1">Take nothing</button></div>`;
+     `<button class="ghost" data-opt="-1">${mandatoryTake||gyEquip?'Use AI pick':'Take nothing'}</button></div>`;
   return h;
 }
 // Goblin Lackey combat-cheat panel: IMAGE-based central modal, SINGLE-SELECT. Lackey dealt combat
@@ -6392,6 +6397,14 @@ function promptPanelHtml(d, dec){
       `<div class="sub">${rows}</div>`+
       `<div class="pbtns"><span class="pcount">Keeping: <b>${label}</b></span>`+
       `<span class="spacer"></span><button id="decconfirm" class="primary" ${sel.length?'':'disabled'}>Keep this copy</button></div>`;
+  }
+  if (dec==='sacrifice' && d.role==='ring_bearer'){
+    const sel=[...(S.boardSel||[])];
+    const opt=sel.length?(d.options||[]).find(o=>'m:'+o.perm_index===sel[0]):null;
+    return `<div class="ptitle">Choose your Ring-bearer</div>`+
+      `<div class="sub">Choose a creature you control. It becomes legendary and gains the Ring's abilities.</div>`+
+      `<div class="pbtns"><span class="pcount">${opt?esc(opt.name):'Click a creature on the board'}</span>`+
+      `<span class="spacer"></span><button id="decconfirm" class="primary" ${opt?'':'disabled'}>Choose Ring-bearer</button></div>`;
   }
   if (dec==='sacrifice'){
     const sel=[...(S.boardSel||[])];
@@ -7493,6 +7506,8 @@ const COLOR_SWATCH = { 0:'#f8f0d8', 1:'#c3e0f5', 2:'#cfc9c8', 3:'#f3b6a4', 4:'#b
 function chooseColorPanelHtml(d){
   const src=d.source||'this permanent', ai=(d.heuristic_default===undefined?-1:d.heuristic_default);
   let h=`<h3>${esc(src)} — choose a color</h3>`;
+  if (d.context==='mana') h+=`<div class="sub">Choose a color for this mana unit. Both mana colors are chosen before drawing a card; the units can have the same color.</div>`;
+  else
   h+=`<div class="sub">This is an <b>as-enters</b> choice: the color is <b>locked for the rest of the game</b> and every tap of ${esc(src)} makes that color only. The AI's pick is highlighted.</div>`;
   h+=`<div class="tutgrid">`+cardMini(src)+`</div>`;
   h+=`<div class="pbtns" style="margin-top:10px"><span class="spacer"></span>`;
@@ -7787,7 +7802,7 @@ const AUTO_RESOLVABLE = {
   firebreathe:     'Firebreathing — how much leftover mana to pump',
   storage_hold:    'Storage lands — hold to charge vs. tap/burst',
   jitte:           "Umezawa's Jitte — how many charge counters to spend",
-  choose_color:    'As it enters — choose a color (locked for the game)',
+  choose_color:    'Choose a color',
   choose_creature_type: 'Other as-enters creature-type choices',
   three_tree_city_type: 'Three Tree City — choose a creature type',
   choose_abilities:'As it enters — choose two abilities (locked for the game)',

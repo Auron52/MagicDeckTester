@@ -1,0 +1,110 @@
+[heuristic-defaults] /workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex/src/ai/data/heuristic_defaults.env: MTG_STUFFY_ESCAPE_SCRY_LAST=1 MTG_CG_ORCHARD_HOLD_EVAL=1 MTG_HINATA_SOULFIRE_ORCHARD_PREP=1
+[play] gen_Hinata depth=1 budget=3ms source=cli(--ignore-play-profile) provider=Hinata
+[play] gen_Jumbo Cactuar depth=1 budget=1ms source=cli(--ignore-play-profile) provider=JumboCactuar
+[play] gen_Selesnya Lifegain depth=1 budget=3ms source=cli(--ignore-play-profile) provider=SelesnyaLifegain
+[provider-required] RED-FLAG gen_Selesnya Lifegain provider=SelesnyaLifegain: Nykthos Paragon [lifegain_counters_once_each_turn], Genesis Wave [reveal_x_put_permanents] -- no deck policy, the engine default runs
+[provider-required] RED FLAG: deck gen_Selesnya Lifegain holds a card whose decision EXPECTS a deck-specific provider policy, and its provider 'SelesnyaLifegain' has none, so the ENGINE DEFAULT runs:
+  * Nykthos Paragon [lifegain_counters_once_each_turn]: "you may put that many +1/+1 counters on each creature you control. Do this only once each turn" -- WHICH life-gain event of the turn spends the unused uses. Running: NOT YET SEARCHED (owed, 2026-11-20 handoff): the old greedy still runs -- every unused use is spent on the first gain of the turn. Implement: DecisionProvider::LifegainCountersSpendCount (a per-event count), then ImplementsRequiredHeuristic(LifegainCountersSpend).
+  * Genesis Wave [reveal_x_put_permanents]: "put any number of permanent cards with mana value X or less from among them onto the battlefield" -- WHICH revealed permanents to put. Running: NOT YET SEARCHED (owed, 2026-11-20 handoff; the full menu is 2^L subsets of the L legal reveals): the disclosed rule still runs -- every legal permanent except a creature whose mandatory ETB destroys one of ours. Implement: DecisionProvider::GenesisWavePutPicks (the subset), then ImplementsRequiredHeuristic(GenesisWavePut).
+  USER 2026-11-20: "The default should be searched ... The expectation is that we will override it and so this should be a red flag." Draft a provider policy for the USER -- see docs/design/provider-heuristic-required.md.
+[play] gen_Eldrazi Displacer Flicker depth=1 budget=1ms source=cli(--ignore-play-profile) provider=EldraziFlicker
+[play] gen_Accomplished Alchemist depth=1 budget=1ms source=cli(--ignore-play-profile) provider=AccomplishedAlchemist
+[play] gen_Elves depth=1 budget=1ms source=cli(--ignore-play-profile) provider=Elves
+[play] gen_Wellwisher Elves depth=1 budget=1ms source=cli(--ignore-play-profile) provider=WellwisherElves
+[play] gen_Green Stompy depth=5 budget=20ms source=cli(--ignore-play-profile) provider=GreenStompy
+[play] gen_Cantrips depth=1 budget=3ms source=cli(--ignore-play-profile) provider=Cantrips
+[batch] workers=32 (hw_concurrency=32, affinity=32, requested=32)
+[batch] mem: total=24027MB budget=8192MB workers=32 -> tt_cap=349525/table fsl_pool=819MB fsl_cap=2000000 plan_cache=512MB rss_cap=6.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[goldfish] SLOW-GAME 30738ms  job=gen_Green Stompy gi=28 wt=4 units=61546  repro: --seed 7029 --game-index 28 --games 1
+[goldfish] SLOW-GAME 50122ms  job=gen_Green Stompy gi=29 wt=6 units=111489  repro: --seed 7030 --game-index 29 --games 1
+[goldfish] SLOW-GAME 63261ms  job=gen_Green Stompy gi=43 wt=-1 units=150856  repro: --seed 7044 --game-index 43 --games 1
+[goldfish] SLOW-GAME 70959ms  job=gen_Cantrips gi=5 wt=5 units=135147  repro: --seed 7006 --game-index 5 --games 1
+[goldfish] SLOW-GAME 124552ms  job=gen_Cantrips gi=23 wt=5 units=268495  repro: --seed 7024 --game-index 23 --games 1
+[goldfish] SLOW-GAME 254464ms  job=gen_Cantrips gi=13 wt=5 units=673910  repro: --seed 7014 --game-index 13 --games 1
+[goldfish] SLOW-GAME 268267ms  job=gen_Cantrips gi=25 wt=6 units=561135  repro: --seed 7026 --game-index 25 --games 1
+[goldfish] SLOW-GAME 223745ms  job=gen_Cantrips gi=31 wt=5 units=551978  repro: --seed 7032 --game-index 31 --games 1
+[goldfish] SLOW-GAME 306473ms  job=gen_Green Stompy gi=1 wt=7 units=722772  repro: --seed 7002 --game-index 1 --games 1
+[goldfish] SLOW-GAME 304884ms  job=gen_Cantrips gi=18 wt=5 units=808672  repro: --seed 7019 --game-index 18 --games 1
+[goldfish] SLOW-GAME 306471ms  job=gen_Cantrips gi=20 wt=5 units=765739  repro: --seed 7021 --game-index 20 --games 1
+[goldfish] SLOW-GAME 314416ms  job=gen_Cantrips gi=6 wt=6 units=669585  repro: --seed 7007 --game-index 6 --games 1
+[goldfish] SLOW-GAME 315833ms  job=gen_Cantrips gi=19 wt=5 units=882783  repro: --seed 7020 --game-index 19 --games 1
+[goldfish] SLOW-GAME 344851ms  job=gen_Cantrips gi=4 wt=6 units=837730  repro: --seed 7005 --game-index 4 --games 1
+[goldfish] SLOW-GAME 346797ms  job=gen_Cantrips gi=7 wt=5 units=717673  repro: --seed 7008 --game-index 7 --games 1
+[goldfish] SLOW-GAME 79705ms  job=gen_Cantrips gi=34 wt=6 units=202371  repro: --seed 7035 --game-index 34 --games 1
+[goldfish] SLOW-GAME 380440ms  job=gen_Cantrips gi=22 wt=5 units=786506  repro: --seed 7023 --game-index 22 --games 1
+[goldfish] SLOW-GAME 410287ms  job=gen_Cantrips gi=3 wt=6 units=959853  repro: --seed 7004 --game-index 3 --games 1
+[goldfish] SLOW-GAME 359191ms  job=gen_Cantrips gi=30 wt=6 units=808654  repro: --seed 7031 --game-index 30 --games 1
+[goldfish] SLOW-GAME 454127ms  job=gen_Cantrips gi=10 wt=6 units=1073623  repro: --seed 7011 --game-index 10 --games 1
+[goldfish] SLOW-GAME 474051ms  job=gen_Cantrips gi=2 wt=6 units=1299930  repro: --seed 7003 --game-index 2 --games 1
+[goldfish] SLOW-GAME 217096ms  job=gen_Cantrips gi=37 wt=5 units=447077  repro: --seed 7038 --game-index 37 --games 1
+[goldfish] SLOW-GAME 491458ms  job=gen_Cantrips gi=29 wt=5 units=1240840  repro: --seed 7030 --game-index 29 --games 1
+[goldfish] SLOW-GAME 282466ms  job=gen_Cantrips gi=33 wt=5 units=673801  repro: --seed 7034 --game-index 33 --games 1
+[goldfish] SLOW-GAME 557666ms  job=gen_Cantrips gi=14 wt=5 units=1442872  repro: --seed 7015 --game-index 14 --games 1
+[goldfish] SLOW-GAME 540238ms  job=gen_Cantrips gi=24 wt=5 units=1148418  repro: --seed 7025 --game-index 24 --games 1
+[goldfish] SLOW-GAME 42399ms  job=gen_Hinata gi=3 wt=5 units=8944  repro: --seed 7004 --game-index 3 --games 1
+[goldfish] SLOW-GAME 38198ms  job=gen_Hinata gi=5 wt=5 units=22149  repro: --seed 7006 --game-index 5 --games 1
+[goldfish] SLOW-GAME 104903ms  job=gen_Hinata gi=2 wt=4 units=4656  repro: --seed 7003 --game-index 2 --games 1
+[batch] heartbeat: 32/32 workers busy (100%)  slowest 0.17h gen_Cantrips  [RUNNING] gi=0  rss=0.6G fsl=0M/0M(of 819M) plan=22M/32M(of 512M)  -> logs/batch/heartbeat.txt
+[goldfish] SLOW-GAME 225222ms  job=gen_Cantrips gi=43 wt=5 units=649225  repro: --seed 7044 --game-index 43 --games 1
+[goldfish] SLOW-GAME 467308ms  job=gen_Cantrips gi=32 wt=8 units=958106  repro: --seed 7033 --game-index 32 --games 1
+[goldfish] SLOW-GAME 30365ms  job=gen_Hinata gi=14 wt=4 units=12816  repro: --seed 7015 --game-index 14 --games 1
+[goldfish] SLOW-GAME 43713ms  job=gen_Hinata gi=15 wt=5 units=66026  repro: --seed 7016 --game-index 15 --games 1
+[goldfish] SLOW-GAME 43287ms  job=gen_Hinata gi=17 wt=6 units=31146  repro: --seed 7018 --game-index 17 --games 1
+[goldfish] SLOW-GAME 79543ms  job=gen_Hinata gi=9 wt=6 units=89787  repro: --seed 7010 --game-index 9 --games 1
+[goldfish] SLOW-GAME 648985ms  job=gen_Cantrips gi=21 wt=6 units=1442213  repro: --seed 7022 --game-index 21 --games 1
+[goldfish] SLOW-GAME 672804ms  job=gen_Cantrips gi=0 wt=6 units=1648887  repro: --seed 7001 --game-index 0 --games 1
+[goldfish] SLOW-GAME 33052ms  job=gen_Hinata gi=30 wt=5 units=47257  repro: --seed 7031 --game-index 30 --games 1
+[goldfish] SLOW-GAME 46877ms  job=gen_Hinata gi=29 wt=5 units=98301  repro: --seed 7030 --game-index 29 --games 1
+[goldfish] SLOW-GAME 685248ms  job=gen_Cantrips gi=26 wt=6 units=1775799  repro: --seed 7027 --game-index 26 --games 1
+[provider-required] RED-FLAG (unnamed) provider=SelesnyaLifegain: Nykthos Paragon [lifegain_counters_once_each_turn], Genesis Wave [reveal_x_put_permanents] -- no deck policy, the engine default runs
+[provider-required] RED FLAG: deck (unnamed) holds a card whose decision EXPECTS a deck-specific provider policy, and its provider 'SelesnyaLifegain' has none, so the ENGINE DEFAULT runs:
+  * Nykthos Paragon [lifegain_counters_once_each_turn]: "you may put that many +1/+1 counters on each creature you control. Do this only once each turn" -- WHICH life-gain event of the turn spends the unused uses. Running: NOT YET SEARCHED (owed, 2026-11-20 handoff): the old greedy still runs -- every unused use is spent on the first gain of the turn. Implement: DecisionProvider::LifegainCountersSpendCount (a per-event count), then ImplementsRequiredHeuristic(LifegainCountersSpend).
+  * Genesis Wave [reveal_x_put_permanents]: "put any number of permanent cards with mana value X or less from among them onto the battlefield" -- WHICH revealed permanents to put. Running: NOT YET SEARCHED (owed, 2026-11-20 handoff; the full menu is 2^L subsets of the L legal reveals): the disclosed rule still runs -- every legal permanent except a creature whose mandatory ETB destroys one of ours. Implement: DecisionProvider::GenesisWavePutPicks (the subset), then ImplementsRequiredHeuristic(GenesisWavePut).
+  USER 2026-11-20: "The default should be searched ... The expectation is that we will override it and so this should be a red flag." Draft a provider policy for the USER -- see docs/design/provider-heuristic-required.md.
+[goldfish] SLOW-GAME 74959ms  job=gen_Hinata gi=23 wt=5 units=101153  repro: --seed 7024 --game-index 23 --games 1
+[goldfish] SLOW-GAME 317907ms  job=gen_Cantrips gi=44 wt=5 units=946059  repro: --seed 7045 --game-index 44 --games 1
+[goldfish] SLOW-GAME 718333ms  job=gen_Cantrips gi=11 wt=6 units=1682170  repro: --seed 7012 --game-index 11 --games 1
+[goldfish] SLOW-GAME 161584ms  job=gen_Hinata gi=12 wt=5 units=183686  repro: --seed 7013 --game-index 12 --games 1
+[goldfish] SLOW-GAME 42770ms  job=gen_Hinata gi=47 wt=6 units=91348  repro: --seed 7048 --game-index 47 --games 1
+[goldfish] SLOW-GAME 31055ms  job=gen_Accomplished Alchemist gi=5 wt=-1 units=33699  repro: --seed 7006 --game-index 5 --games 1
+[goldfish] SLOW-GAME 136214ms  job=gen_Hinata gi=22 wt=6 units=116117  repro: --seed 7023 --game-index 22 --games 1
+[goldfish] SLOW-GAME 133857ms  job=gen_Hinata gi=33 wt=5 units=46625  repro: --seed 7034 --game-index 33 --games 1
+[goldfish] SLOW-GAME 37498ms  job=gen_Eldrazi Displacer Flicker gi=16 wt=7 units=1577  repro: --seed 7017 --game-index 16 --games 1
+[goldfish] SLOW-GAME 34443ms  job=gen_Eldrazi Displacer Flicker gi=21 wt=4 units=3197  repro: --seed 7022 --game-index 21 --games 1
+[goldfish] SLOW-GAME 480880ms  job=gen_Cantrips gi=41 wt=6 units=1298408  repro: --seed 7042 --game-index 41 --games 1
+[goldfish] SLOW-GAME 834452ms  job=gen_Cantrips gi=8 wt=6 units=1965363  repro: --seed 7009 --game-index 8 --games 1
+[goldfish] SLOW-GAME 543690ms  job=gen_Cantrips gi=35 wt=5 units=1354635  repro: --seed 7036 --game-index 35 --games 1
+[goldfish] SLOW-GAME 172026ms  job=gen_Hinata gi=38 wt=7 units=158777  repro: --seed 7039 --game-index 38 --games 1
+[goldfish] SLOW-GAME 550736ms  job=gen_Cantrips gi=40 wt=6 units=1466858  repro: --seed 7041 --game-index 40 --games 1
+[goldfish] SLOW-GAME 204969ms  job=gen_Hinata gi=34 wt=5 units=286157  repro: --seed 7035 --game-index 34 --games 1
+[goldfish] SLOW-GAME 480283ms  job=gen_Cantrips gi=46 wt=6 units=1238610  repro: --seed 7047 --game-index 46 --games 1
+[goldfish] SLOW-GAME 497646ms  job=gen_Cantrips gi=45 wt=6 units=1450469  repro: --seed 7046 --game-index 45 --games 1
+[goldfish] SLOW-GAME 597118ms  job=gen_Cantrips gi=38 wt=6 units=1644370  repro: --seed 7039 --game-index 38 --games 1
+[goldfish] SLOW-GAME 668777ms  job=gen_Cantrips gi=36 wt=6 units=2270439  repro: --seed 7037 --game-index 36 --games 1
+[goldfish] SLOW-GAME 454477ms  job=gen_Hinata gi=6 wt=7 units=146577  repro: --seed 7007 --game-index 6 --games 1
+[goldfish] SLOW-GAME 631434ms  job=gen_Cantrips gi=47 wt=5 units=2325984  repro: --seed 7048 --game-index 47 --games 1
+[goldfish] SLOW-GAME 814173ms  job=gen_Cantrips gi=42 wt=7 units=2405064  repro: --seed 7043 --game-index 42 --games 1
+[batch] heartbeat: 9/32 workers busy (28%)  slowest 0.33h gen_Cantrips  [RUNNING] gi=1  rss=0.5G fsl=0M/0M(of 819M) plan=0M/288M(of 512M)  -> logs/batch/heartbeat.txt
+[goldfish] SLOW-GAME 1256685ms  job=gen_Cantrips gi=17 wt=-1 units=2562683  repro: --seed 7018 --game-index 17 --games 1
+[goldfish] SLOW-GAME 1263883ms  job=gen_Cantrips gi=9 wt=5 units=3305035  repro: --seed 7010 --game-index 9 --games 1
+[goldfish] SLOW-GAME 1408757ms  job=gen_Cantrips gi=1 wt=5 units=5222499  repro: --seed 7002 --game-index 1 --games 1
+[goldfish] SLOW-GAME 1403269ms  job=gen_Cantrips gi=27 wt=6 units=5241009  repro: --seed 7028 --game-index 27 --games 1
+[goldfish] SLOW-GAME 1514551ms  job=gen_Cantrips gi=12 wt=5 units=5770666  repro: --seed 7013 --game-index 12 --games 1
+[goldfish] SLOW-GAME 1570480ms  job=gen_Cantrips gi=15 wt=5 units=7978691  repro: --seed 7016 --game-index 15 --games 1
+[goldfish] SLOW-GAME 1590885ms  job=gen_Cantrips gi=28 wt=6 units=7776542  repro: --seed 7029 --game-index 28 --games 1
+[goldfish] SLOW-GAME 1302526ms  job=gen_Cantrips gi=39 wt=5 units=9428124  repro: --seed 7040 --game-index 39 --games 1
+[batch] heartbeat: 1/32 workers busy (3%)  slowest 0.50h gen_Cantrips  [RUNNING] gi=16  rss=0.4G fsl=0M/0M(of 819M) plan=2M/288M(of 512M)  -> logs/batch/heartbeat.txt
+[goldfish] SLOW-GAME 2099404ms  job=gen_Cantrips gi=16 wt=6 units=18415207  repro: --seed 7017 --game-index 16 --games 1
+[batch] heartbeat: 0/32 workers busy (0%)  slowest 0.58h gen_Cantrips gi=16  rss=0.4G fsl=0M/0M(of 819M) plan=0M/288M(of 512M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=172 win_stores=347 nowin_stores=13201 widened=4313 full_refusals=0
+[game-line-cache] win_hits=1404 nowin_hits=21431 stores=18014 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=5752 cur_hits=1683 prev_hits=288
+[rollout-game-cache] lookups=171333 hits=89289 win_hits=21181 stores=94070 full_refusals=0
+[enum-memo] hits=37872 misses=391031 clears=0
+[solve-memo] hits=8015776 misses=1792597 clears=27
+[m2-search-memo] hits=2122547 misses=923119 clears=11
+[bp-derive-priced-stop] subset visits refused=102498
+[leaf-eval] published=1100708 ties=830107 flips=50703 life-equal-ties=551279
+[pb-lazy-cands] lazy_lists=23183 clones_not_materialised=1046680 materialised_on_demand=1619 | verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] bp-cache lazy_lists=6498 entries_not_materialised=277716 m2-memo lazy_lists=0 | bp verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] tutor fans at source=50559 clones_not_materialised=162729 materialised_mid_axes=303

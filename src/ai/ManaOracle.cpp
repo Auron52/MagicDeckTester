@@ -3651,7 +3651,7 @@ static std::uint16_t RefineUntapCover(const GameState& pre)
 // counted apart by whether either enumeration hit the probe cap. The recompute pays, so the priced meter moves.
 static thread_local bool t_refine_eager_fed = false;   // the verify's recompute
 static thread_local bool t_refine_capped    = false;   // the last RefinePaymentImpl's enumeration hit the probe cap
-// MTG_PAY_REFINE_NOTRADE_BOUND (DEFAULT OFF; a measured lever, not proven exact -- USER decision). In a deck with a
+// MTG_PAY_REFINE_NOTRADE_BOUND (DEFAULT ON; guarded goldfish heuristic, USER 2026-12-23). In a deck with a
 // same-phase untapper (no_trade) a candidate must keep the engine's float outright, so it must make at least the mana
 // the engine's payment made (E = float growth + the bill). When the table's whole-tap ceiling (suffix_max[0], every
 // tapped source on its largest net face) is no more than E and no face raises life or energy, only the engine's own
@@ -3660,8 +3660,35 @@ static thread_local bool t_refine_capped    = false;   // the last RefinePayment
 // Not proven: `net` is measured on the masked board, and a candidate's real yield could exceed it (45% of those
 // refines had ceiling < E, i.e. the engine made more than the table credits). _DIAG=1 runs every refine anyway and
 // counts the eligible ones that found a payment (any nonzero count refutes the lever on that deck).
+// Equality originally missed saved activation costs: Brushland / Aether Hub + Wild Growth paying {1}{G} can
+// switch {G} to free {C}, preserving life / energy with identical taps/output. No face GAINS either resource.
+// Retain full refinement whenever the engine's payment reduced life or energy. This repairs those counterexamples
+// (including a subsequent blue payment possible only with the saved energy), not the independent ceiling proof.
+// A zero-net converter can be released without lowering the total ceiling: Forest + Astrolabe can pay {1}
+// with Astrolabe needlessly tapped. Retain refinement unless every class contributes strictly positive net mana.
+// USER adopted guarded ON for goldfishing after the paired study; life/energy/positive-net guards remain.
+// Interacting 1v1 is unvalidated and must explicitly disable this flag until separately qualified.
 static thread_local bool t_ntb_eligible = false;
+static thread_local bool t_ntb_life_only = false;
+static thread_local bool t_ntb_life_guard = true;
 static std::atomic<long long> g_ntb_eligible{0}, g_ntb_found{0};
+static std::atomic<long long> g_ntb_resource_veto{0}, g_ntb_zero_net_veto{0};
+static std::atomic<long long> g_ntb_diag_eligible[2]{}, g_ntb_diag_life_only[2]{}, g_ntb_diag_other[2]{};
+static bool NotradeBoundOn()
+{
+    static const bool on = EnvOn("MTG_PAY_REFINE_NOTRADE_BOUND", true); // DEFAULT ON; =0 disables
+    return heurarm::Flag(heurarm::PAY_REFINE_NOTRADE_BOUND, on);
+}
+static bool NotradeBoundDiagOn()
+{
+    static const bool on = EnvOn("MTG_PAY_REFINE_NOTRADE_BOUND_DIAG"); // DEFAULT OFF; observation only
+    return heurarm::Flag(heurarm::PAY_REFINE_NOTRADE_BOUND_DIAG, on);
+}
+static bool NotradeLifeGuardOn()
+{
+    static const bool on = EnvOn("MTG_PAY_REFINE_NOTRADE_LIFE_GUARD", true); // DEFAULT ON; =0 measurement only
+    return heurarm::Flag(heurarm::PAY_REFINE_NOTRADE_LIFE_GUARD, on);
+}
 struct NotradeBoundReport
 {
     ~NotradeBoundReport()
@@ -3670,6 +3697,16 @@ struct NotradeBoundReport
         if (!s_on) { return; }
         std::fprintf(stderr, "=== PAY REFINE (no-trade bound): eligible=%lld found_among_eligible=%lld ===\n",
                      g_ntb_eligible.load(), g_ntb_found.load());
+        std::fprintf(stderr, "=== PAY REFINE (no-trade resource guard): vetoed=%lld ===\n",
+                     g_ntb_resource_veto.load());
+        std::fprintf(stderr, "=== PAY REFINE (no-trade zero-net guard): vetoed=%lld ===\n",
+                     g_ntb_zero_net_veto.load());
+        for (int life_guard : { 0, 1 })
+        {
+            std::fprintf(stderr, "=== PAY REFINE (no-trade diagnostic): life_guard=%d eligible=%lld life_only=%lld other=%lld ===\n",
+                         life_guard, g_ntb_diag_eligible[life_guard].load(),
+                         g_ntb_diag_life_only[life_guard].load(), g_ntb_diag_other[life_guard].load());
+        }
     }
 } g_ntb_report;
 static std::atomic<long long> g_rbound_cmp{0}, g_rbound_bad{0}, g_rbound_bad_capped{0}, g_rbound_capped{0};
@@ -3688,6 +3725,8 @@ static bool RefinePaymentImpl(const GameState& pre, const GameState& post, const
                               bool creature_ability, int useful, bool no_trade, PayOption& out)
 {
     t_refine_capped = false;
+    t_ntb_eligible = false; // Also clear on every early return: never attribute the previous refine's result.
+    t_ntb_life_only = false;
     const int a = pre.active_player_index;
     const std::size_t n = pre.battlefield.size();
     if (post.battlefield.size() != n) { return false; }
@@ -3734,24 +3773,38 @@ static bool RefinePaymentImpl(const GameState& pre, const GameState& post, const
     std::vector<int> suffix_max(srcs.size() + 1, 0);
     for (std::size_t i = srcs.size(); i-- > 0;)
     { suffix_max[i] = suffix_max[i + 1] + srcs[i].max_net * static_cast<int>(srcs[i].nums.size()); }
-    t_ntb_eligible = false;
     {
-        static const bool s_ntb      = EnvOn("MTG_PAY_REFINE_NOTRADE_BOUND");        // DEFAULT OFF (see above)
-        static const bool s_ntb_diag = EnvOn("MTG_PAY_REFINE_NOTRADE_BOUND_DIAG");   // DEFAULT OFF; counts only
+        const bool s_ntb = NotradeBoundOn();
+        const bool s_ntb_diag = NotradeBoundDiagOn();
         // (Not under a paid-untapper cover: its premise, that a candidate must keep the engine's float outright,
         // no longer holds there -- see the untapper rule in `consider`.)
         if ((s_ntb || s_ntb_diag) && no_trade && RefineUntapCover(pre) == 0)
         {
+            t_ntb_life_guard = NotradeLifeGuardOn();
             auto ftot = [](const GameState& g) { return g.floating_mana.Total() + g.floating_creature_mana.Total()
                                                      + g.floating_bigspell_mana.Total() + g.floating_haste_c; };
             const int made = ftot(post) - ftot(pre) + cost.ManaValue();
-            bool gains = false;
-            for (const SrcClass& sc : srcs) { for (const Face& fx : sc.faces) { gains = gains || fx.gains; } }
+            bool gains = false, nonpositive = false;
+            for (const SrcClass& sc : srcs)
+            {
+                nonpositive = nonpositive || sc.max_net <= 0;
+                for (const Face& fx : sc.faces) { gains = gains || fx.gains; }
+            }
             if (!gains && suffix_max[0] <= made)
             {
-                t_ntb_eligible = true;
-                g_ntb_eligible.fetch_add(1, std::memory_order_relaxed);
-                if (!s_ntb_diag) { return false; }
+                // A face need not GAIN a resource to improve on a payment that SPENT it.
+                // The free face may also preserve energy needed for a later colored payment.
+                const bool spent = (t_ntb_life_guard && post.players[a].life < pre.players[a].life)
+                                || post.players[a].energy_counters < pre.players[a].energy_counters;
+                if (spent) { g_ntb_resource_veto.fetch_add(1, std::memory_order_relaxed); }
+                else if (nonpositive) { g_ntb_zero_net_veto.fetch_add(1, std::memory_order_relaxed); }
+                else
+                {
+                    t_ntb_eligible = true;
+                    g_ntb_eligible.fetch_add(1, std::memory_order_relaxed);
+                    if (s_ntb_diag) { g_ntb_diag_eligible[t_ntb_life_guard ? 1 : 0].fetch_add(1, std::memory_order_relaxed); }
+                    if (!s_ntb_diag) { return false; }
+                }
             }
         }
     }
@@ -3876,6 +3929,15 @@ static bool RefinePaymentImpl(const GameState& pre, const GameState& post, const
                                          : ReachesByTapping(c, post);
         if (!kept_float) { ++t_trc_rej[6]; return; }
         found = true; best_rel = rel; best_life = life; best_energy = energy; best_at = at; out = o;
+        if (t_ntb_eligible)
+        {
+            // Diagnose the chosen improvement without another payment or priced work.
+            // Full outcome-board equality, after restoring only life, is stricter than
+            // the payment resource comparator (and includes counters, pools and zones).
+            c.players[a].life = post.players[a].life;
+            t_ntb_life_only = life > post.players[a].life && boardid::BoardsEqual(c, post);
+            c.players[a].life = life;
+        }
     };
     // THE RELEASE BOUND (with the lazy surplus, every face regular). The choice ranks by release first, and a set of n
     // taps releases at most |taps| - n, so the enumeration ranks each result as it is recorded and stops growing a set
@@ -4053,10 +4115,11 @@ struct RefineKey
     std::uint64_t board = 0, pay_pre = 0, pay_post = 0, payer = 0;
     std::uint64_t bill = 0;
     int           ctx = 0;
+    int           ntb_mode = 0;
     bool operator==(const RefineKey& o) const
     {
         return board == o.board && pay_pre == o.pay_pre && pay_post == o.pay_post && payer == o.payer && ctx == o.ctx
-            && bill == o.bill;
+            && bill == o.bill && ntb_mode == o.ntb_mode;
     }
 };
 struct RefineKeyHash
@@ -4064,7 +4127,8 @@ struct RefineKeyHash
     std::size_t operator()(const RefineKey& k) const
     {
         return static_cast<std::size_t>(k.board ^ (k.pay_pre * 0x9E3779B97F4A7C15ULL) ^ (k.pay_post * 0xC2B2AE3D27D4EB4FULL)
-                                        ^ (k.payer * 0x165667B19E3779F9ULL) ^ (k.bill * 0x27D4EB2F165667C5ULL));
+                                        ^ (k.payer * 0x165667B19E3779F9ULL) ^ (k.bill * 0x27D4EB2F165667C5ULL)
+                                        ^ (static_cast<std::uint64_t>(k.ntb_mode) * 0x94D049BB133111EBULL));
     }
 };
 struct RefineMemoEntry { bool found = false; PayOption opt; };
@@ -4107,7 +4171,21 @@ static bool RefineImplChecked(const GameState& pre, const GameState& post, const
                               bool creature_ability, int useful, bool no_trade, PayOption& out)
 {
     const bool found = RefinePaymentImpl(pre, post, cost, for_creature, creature_ability, useful, no_trade, out);
-    if (found && t_ntb_eligible) { g_ntb_found.fetch_add(1, std::memory_order_relaxed); }
+    if (found && t_ntb_eligible)
+    {
+        const int mode = t_ntb_life_guard ? 1 : 0;
+        (t_ntb_life_only ? g_ntb_diag_life_only[mode] : g_ntb_diag_other[mode]).fetch_add(1, std::memory_order_relaxed);
+        const long long index = g_ntb_found.fetch_add(1, std::memory_order_relaxed);
+        if (index < 20)
+        {
+            std::lock_guard<std::mutex> lk(g_print_mu);
+            std::fprintf(stderr, "[pay-refine-notrade] COUNTEREXAMPLE turn=%d bill=%s life=%d->%d energy=%d->%d taps=%s life_only=%d life_guard=%d\n",
+                         pre.turn_number, cost.ToString().c_str(), pre.players[pre.active_player_index].life,
+                         post.players[pre.active_player_index].life, pre.players[pre.active_player_index].energy_counters,
+                         post.players[pre.active_player_index].energy_counters, TapsText(out).c_str(),
+                         t_ntb_life_only ? 1 : 0, mode);
+        }
+    }
     static const bool s_verify = EnvOn("MTG_PAY_REFINE_BOUND_VERIFY");
     if (!s_verify || t_refine_eager_fed) { return found; }
     const bool cap1 = t_refine_capped;
@@ -4140,6 +4218,8 @@ bool RefinePayment(const GameState& pre, const GameState& post, const ManaCost& 
     if (!PayRefineMemoOn() || t_plan_srcs != nullptr || pre.casting_library_mask != 0)
     { return RefineImplChecked(pre, post, cost, for_creature, creature_ability, useful, no_trade, out); }
     RefineKey k;
+    k.ntb_mode = (NotradeBoundOn() ? 1 : 0) | (NotradeBoundDiagOn() ? 2 : 0);
+    if (k.ntb_mode != 0 && !NotradeLifeGuardOn()) { k.ntb_mode |= 4; }
     // Blood Sun's mana sources are lands whose payment behavior is determined by the ordered
     // battlefield, float, life/energy, bill and payer context already folded below. Its library,
     // hand order and unrelated turn history need not split a payment memo entry. The provider gate
@@ -6337,44 +6417,59 @@ bool HasComboRoute(const TurnSolver::Plan& plan)
 EngineReal EngineApply(const GameState& root, bool pre, const TurnSolver::Plan& plan)
 {
     EngineReal e{ root, {}, {}, nullptr };
-    std::vector<std::string>* saved_cast = g_play_dropped_cast_sink;
-    std::vector<std::string>* saved_act  = g_act_drop_sink;
-    g_play_dropped_cast_sink = &e.cast;
-    g_act_drop_sink          = &e.act;
     // A combo-route macro's links are recorded (RouteTape) so the audit can check each payment it made.
     std::shared_ptr<RouteTape> tape = HasComboRoute(plan) ? std::make_shared<RouteTape>() : nullptr;
-    RouteTape* const saved_tape = t_route_tape;
-    t_route_tape = tape.get();
-    static const bool s_tdbg = EnvOn("MTG_TAPDBG");
-    if (s_tdbg)
+    struct ApplyScope
     {
-        std::string b;
-        for (const Permanent& p : root.battlefield)
+        std::vector<std::string>* saved_cast = g_play_dropped_cast_sink;
+        std::vector<std::string>* saved_act = g_act_drop_sink;
+        RouteTape* saved_tape = t_route_tape;
+        std::vector<int>* saved_sweep_sink = g_endm1_sweep_tap_sink;
+        const GameState* saved_sweep_target = g_endm1_sweep_tap_target;
+        bool debug_incremented = false;
+        ~ApplyScope()
         {
-            if (p.controller_index != root.active_player_index) { continue; }
-            b += " #" + std::to_string(p.card.m_number) + (p.tapped ? "T" : "") + "c" + std::to_string(p.charge_counters);
+            g_endm1_sweep_tap_sink = saved_sweep_sink;
+            g_endm1_sweep_tap_target = saved_sweep_target;
+            if (debug_incremented) { --g_tapdbg_oracle_apply; }
+            t_route_tape = saved_tape;
+            g_play_dropped_cast_sink = saved_cast;
+            g_act_drop_sink = saved_act;
         }
-        std::string h;
-        for (const Card& c : root.ActivePlayer().hand) { h += " " + std::to_string(c.m_number); }
-        std::fprintf(stderr, "[tapdbg] ORACLE-ENGINE-APPLY T%d plan={%s} root:%s hand:%s float=%d/%d/%d/%d/%d/%d pre=%d spells=%d\n",
-                     root.turn_number, PlanText(plan).c_str(), b.c_str(), h.c_str(), root.floating_mana.white,
-                     root.floating_mana.blue, root.floating_mana.black, root.floating_mana.red, root.floating_mana.green,
-                     root.floating_mana.colorless, pre ? 1 : 0, root.spells_cast_this_turn);
-        ++g_tapdbg_oracle_apply;
+    };
+    static const bool s_tdbg = EnvOn("MTG_TAPDBG");
+    {
+        // A human priority boundary (or another exception) must not leave dangling pointers to e.
+        ApplyScope restore;
+        g_play_dropped_cast_sink = &e.cast;
+        g_act_drop_sink = &e.act;
+        t_route_tape = tape.get();
+        if (s_tdbg)
+        {
+            std::string b;
+            for (const Permanent& p : root.battlefield)
+            {
+                if (p.controller_index != root.active_player_index) { continue; }
+                b += " #" + std::to_string(p.card.m_number) + (p.tapped ? "T" : "") + "c" + std::to_string(p.charge_counters);
+            }
+            std::string h;
+            for (const Card& c : root.ActivePlayer().hand) { h += " " + std::to_string(c.m_number); }
+            std::fprintf(stderr, "[tapdbg] ORACLE-ENGINE-APPLY T%d plan={%s} root:%s hand:%s float=%d/%d/%d/%d/%d/%d pre=%d spells=%d\n",
+                         root.turn_number, PlanText(plan).c_str(), b.c_str(), h.c_str(), root.floating_mana.white,
+                         root.floating_mana.blue, root.floating_mana.black, root.floating_mana.red, root.floating_mana.green,
+                         root.floating_mana.colorless, pre ? 1 : 0, root.spells_cast_this_turn);
+            ++g_tapdbg_oracle_apply;
+            restore.debug_incremented = true;
+        }
+        // The end-of-main-1 sweep's taps on the engine's own line (Outcome::sweep_taps), for the sweep-undone cover.
+        g_endm1_sweep_tap_sink   = &e.sweep_taps;
+        g_endm1_sweep_tap_target = &e.st;
+        linepay::CtxScope _linepay_ctx(e.st, 3);   // MTG_LINEPAY_PROBE: frames of the oracle's engine apply count as "oracle"
+        TurnSolver::ApplyPlan(e.st, plan, pre);
+        if (!e.sweep_taps.empty()) { e.presweep_life[0] = g_endm1_presweep_life[0]; e.presweep_life[1] = g_endm1_presweep_life[1]; }
     }
-    // The end-of-main-1 sweep's taps on the engine's own line (Outcome::sweep_taps), for the sweep-undone cover.
-    std::vector<int>* const saved_sweep_sink   = g_endm1_sweep_tap_sink;
-    const GameState*  const saved_sweep_target = g_endm1_sweep_tap_target;
-    g_endm1_sweep_tap_sink   = &e.sweep_taps;
-    g_endm1_sweep_tap_target = &e.st;
-    linepay::CtxScope _linepay_ctx(e.st, 3);   // MTG_LINEPAY_PROBE: frames of the oracle's engine apply count as "oracle"
-    TurnSolver::ApplyPlan(e.st, plan, pre);
-    g_endm1_sweep_tap_sink   = saved_sweep_sink;
-    g_endm1_sweep_tap_target = saved_sweep_target;
-    if (!e.sweep_taps.empty()) { e.presweep_life[0] = g_endm1_presweep_life[0]; e.presweep_life[1] = g_endm1_presweep_life[1]; }
     if (s_tdbg)
     {
-        --g_tapdbg_oracle_apply;
         std::string b;
         for (const Permanent& p : e.st.battlefield)
         {
@@ -6385,9 +6480,6 @@ EngineReal EngineApply(const GameState& root, bool pre, const TurnSolver::Plan& 
                      e.st.floating_mana.white, e.st.floating_mana.blue, e.st.floating_mana.black,
                      e.st.floating_mana.red, e.st.floating_mana.green, e.st.floating_mana.colorless);
     }
-    t_route_tape = saved_tape;
-    g_play_dropped_cast_sink = saved_cast;
-    g_act_drop_sink          = saved_act;
     e.route = std::move(tape);
     return e;
 }
@@ -8779,6 +8871,7 @@ void AuditDecision(const GameState& state, bool is_pre_combat)
 // a same-actions menu entry, then the oracle in this order with the rollback census, then the other orders.
 LineAudit AuditLine(const GameState& state, bool pre, const TurnSolver::Plan& plan,
                     const std::vector<TurnSolver::Plan>* menu, int node_cap, bool deep)
+try
 {
     LineAudit a;
     if (t_hook != nullptr) { a.partial = "inside an oracle apply"; return a; }
@@ -8902,6 +8995,14 @@ LineAudit AuditLine(const GameState& state, bool pre, const TurnSolver::Plan& pl
         }
         return a;
     }
+    return a;
+}
+catch (const HumanMainPriorityBoundary&)
+{
+    // Viewer diagnostics cannot certify a line that needs the human's actual priority choices.
+    // Discard any partial certificates and stop; autonomous audits keep their normal semantics.
+    LineAudit a;
+    a.partial = "requires actual priority decisions";
     return a;
 }
 

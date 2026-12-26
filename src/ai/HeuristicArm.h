@@ -1280,6 +1280,19 @@ enum Slot : int
     SHADES_RITUAL_WASTE_FOLD, // MTG_SHADES_RITUAL_WASTE_FOLD  Shades (sound fold, USER 2026-12-18: "Either way this fold should be on at the end."): a plan casting a Dark Ritual its own line never spends is dominated by the same plan without it (ShadesProvider::PlanListAdmit). Default ON; =0 keeps those plans. A slot so the play-change A/B pools both arms
     SHADES_DISCARD_KEEP,      // MTG_SHADES_DISCARD_KEEP  Shades (the USER's cleanup discard order, ledger Checkpoint ruling 8 + amendments): ShadesProvider::CleanupDiscardCandidates. Default ON; =0 the generic highest-MV shed. A slot so the play-change A/B pools both arms
     PAY_REFINE_UNTAP_COVER,   // MTG_PAY_REFINE_UNTAP_COVER  the payment refine's untapper rule narrowed by the paid-untapper cover (GameState::deck_untap_cover, ManaOracle.cpp RefinePaymentImpl): a released source whose float every untapper's own cost covers is traded as in a deck with no untapper (Wellwisher Elves claude_s4_gi3 T3, Llanowar given back under Wirewood Lodge). A SOUND dominance fold, DEFAULT ON; =0 the full no-trade rule. A slot so the play-change A/B pools both arms
+    PAY_REFINE_NOTRADE_BOUND, // MTG_PAY_REFINE_NOTRADE_BOUND  guarded whole-tap bound; DEFAULT ON for goldfish (USER 2026-12-23)
+    PAY_REFINE_NOTRADE_BOUND_DIAG, // MTG_PAY_REFINE_NOTRADE_BOUND_DIAG  observe eligibility without skipping enumeration
+    PAY_REFINE_NOTRADE_LIFE_GUARD, // MTG_PAY_REFINE_NOTRADE_LIFE_GUARD  DEFAULT ON; experimental =0 isolates life preservation, energy/converter guards remain
+    DISCARD_ORDER_ACTIVE,    // MTG_DISCARD_ORDER_ACTIVE: existing testing CSV enabled per job, DEFAULT ON
+    CANTRIPS_BUCKETS,         // MTG_CANTRIPS_BUCKETS: UNADOPTED shared retention/ranking + cleanup rule
+    CANTRIPS_CANTRIP_PRUNE,   // MTG_CANTRIPS_CANTRIP_PRUNE: independent provider menu narrowing
+    CANTRIPS_SCRY_PRUNE,      // MTG_CANTRIPS_SCRY_PRUNE: whole-look bucket prune (Opt/Preordain), DEFAULT ON (USER 2026-12-23)
+    CANTRIPS_REORDER_PRUNE,   // MTG_CANTRIPS_REORDER_PRUNE: own Ponder/Portent whole-choice prune, DEFAULT ON (USER 2026-12-23)
+    CANTRIPS_RESPONSE_PRUNE,  // MTG_CANTRIPS_RESPONSE_PRUNE: instants only in an empty-stack main phase (no upkeep / in-response casts). DEFAULT ON (USER 2026-12-24: no responses needed in goldfish)
+    CANTRIPS_PREP_CAST_PRUNE, // MTG_CANTRIPS_PREP_CAST_PRUNE: no instant casts in the owned priority window at all (main-phase casts come from the plan enumerator, which already casts instants with draw breakpoints). DEFAULT ON (USER 2026-12-24, same ruling)
+    MANAMORPHOSE_HOLD_BLUE,   // MTG_MANAMORPHOSE_HOLD_BLUE: any-combination ritual float (Manamorphose) reserves only BLUE pips from the hand; another colour only when the current line's bill needs it now. USER 2026-12-24 recommendation, DEFAULT ON
+    SCRY_TWIN_SINGLE_FOLD,    // MTG_SCRY_TWIN_SINGLE_FOLD: no cast-scry twins when the provider's ScrySingleCandidate leaves one disposition (each twin clamps to the base). SOUND identity fold, DEFAULT ON
+    CANTRIPS_PROBE_LIFE,      // MTG_CANTRIPS_PROBE_LIFE: Cantrips casts Gitaxian Probe paying life only (no {U}/life payment branch; USER rule: no branching on mana). DEFAULT ON
     COUNT
 };
 
@@ -2504,6 +2517,19 @@ inline const char* Name(int slot)
         "MTG_SHADES_RITUAL_WASTE_FOLD",
         "MTG_SHADES_DISCARD_KEEP",
         "MTG_PAY_REFINE_UNTAP_COVER",
+        "MTG_PAY_REFINE_NOTRADE_BOUND",
+        "MTG_PAY_REFINE_NOTRADE_BOUND_DIAG",
+        "MTG_PAY_REFINE_NOTRADE_LIFE_GUARD",
+        "MTG_DISCARD_ORDER_ACTIVE",
+        "MTG_CANTRIPS_BUCKETS",
+        "MTG_CANTRIPS_CANTRIP_PRUNE",
+        "MTG_CANTRIPS_SCRY_PRUNE",
+        "MTG_CANTRIPS_REORDER_PRUNE",
+        "MTG_CANTRIPS_RESPONSE_PRUNE",
+        "MTG_CANTRIPS_PREP_CAST_PRUNE",
+        "MTG_MANAMORPHOSE_HOLD_BLUE",
+        "MTG_SCRY_TWIN_SINGLE_FOLD",
+        "MTG_CANTRIPS_PROBE_LIFE",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

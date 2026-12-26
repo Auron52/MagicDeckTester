@@ -1,0 +1,18 @@
+{
+  "utc": "2026-12-23T11:18:49.947698+00:00",
+  "reason": "Both historical monitor stages already completed (logs-only no run / cancelled); retire their stale timer processes without inventing missing wrapper exits. Current cost/baseline/CI/root timers untouched.",
+  "requests": [
+    {
+      "pid": 274424,
+      "cmdline": "python3 build/scratch/cantrips-analysis-20261222/convergence-reorder/onplay-ring-windows-ci-2h-watch.py ",
+      "action": "SIGTERM requested for obsolete owner timer; actual exit still pending",
+      "old_monitor_receipt": "build/scratch/cantrips-analysis-20261222/convergence-reorder/onplay-ring-windows-ci.normal-process-exit.json"
+    },
+    {
+      "pid": 274957,
+      "cmdline": "python3 build/scratch/cantrips-analysis-20261222/convergence-reorder/onplay-test-windows-ci-2h-watch.py ",
+      "action": "SIGTERM requested for obsolete owner timer; actual exit still pending",
+      "old_monitor_receipt": "build/scratch/cantrips-analysis-20261222/convergence-reorder/onplay-test-windows-ci.receipt.json"
+    }
+  ]
+}

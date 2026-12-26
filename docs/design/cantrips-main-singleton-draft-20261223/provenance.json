@@ -1,0 +1,29 @@
+{
+  "status": "UNAPPLIED_UNCOMPILED_RUNTIME_UNRUN",
+  "created_utc": "2026-12-23T08:12:10.251920+00:00",
+  "base": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex",
+  "head": "f5183f74983a81e2ff32055c3d01a58f51d043fe",
+  "src_tree": "b4549e20006f32cae7b3761d8cab79f10a596aa9",
+  "test_tree": "26fbc49ab9331b418c210d96baacf512ccf4b318",
+  "source_patch_sha256": "0c0705b5b88af85dbd7ddbc581098a92ec2c522ce03ceffbef81c6b3b811113a",
+  "base_files": {
+    "src/ai/AIEngine.h": "1bbf773fd9227c41726cd47fd5c9d46273157c7bf60f8fd8259c3ebe24459e4b",
+    "src/ai/AIEngine.cpp": "96a9a09c7df5b8e87b4333df222cc156a313a82d769c011214d43c97ee21659b",
+    "test/unit/mtg_test_seam.h": "0697bc2888cc8b2ff04be42b21c96231020d3a9d7ace25beceba04c55886770f",
+    "test/unit/test_cantrips.cpp": "e8c8d2066c0f9581f17e554042038508c41c6120e870f7ccbaa9e5f4ad3bf999"
+  },
+  "owner": "/root/cantrips_forced_singleton_draft",
+  "sole_repository_runtime_owner_and_backup": "/root",
+  "goal": "01a2a0cb-c924-77a1-9500-9f458420ccc2",
+  "timer": {
+    "cell": "32",
+    "verified_running": true,
+    "armed_utc": "2026-12-23T08:07:22Z",
+    "next_utc": "2026-12-23T08:32:22Z",
+    "interval_minutes": 25,
+    "durability": "active-turn only; no ended-conversation/host-failure guarantee"
+  },
+  "saving_or_qualification_claim": false,
+  "test_patch_sha256": "fa11fe990ef2b63fb42a6251640ce306b713954416563c36a2c492c5a7ceb84e",
+  "proposed_test_cases": 6
+}

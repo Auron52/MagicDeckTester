@@ -1,0 +1,14 @@
+{
+  "status": "COMPLETED_CI_LEGACY_TIMER_RETIREMENT",
+  "utc": "2026-12-23T02:01:15.694812+00:00",
+  "timer_pid": 283699,
+  "timer_start_ticks": 4939191,
+  "cmdline_sha256": "6c9d059d7e956c3be877f0bad007ef26d4a4fc559ad206112fe0cb47ee133041",
+  "signal": "SIGTERM",
+  "reason": "CIwatch completed with actualtool normal0, GitHub conclusion success, but oldtimer waits nonexistent spawn-mm-windows-ci.wrapper.rc. Retire obsolete timer explicitly; no synthetic wrapperrc and no change to CI result.",
+  "actual_exit_code": null,
+  "ci_run": 51203185523,
+  "ci_head": "f90f999973138d7532144ec44679cd2a12b04dc0",
+  "ci_receipt_sha256": "b7cc773902eeedd67869220b56462bf198256f9c9e71510973934f92b3dab710",
+  "completion_observation": "Existing cell1980 settled andtimerPID283699 absent after explicitSIGTERM; no timerexitcode forwarded by oldcell. No externalexitcode fabricated."
+}

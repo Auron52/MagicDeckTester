@@ -1,0 +1,345 @@
+{
+  "audit_utc": "2026-12-23T11:09:27.524053+00:00",
+  "actual_fire_utc": "2026-12-23T11:09:14.013925+00:00",
+  "verified_live_pids": [
+    188084,
+    194307,
+    273799,
+    273800,
+    273802,
+    273821,
+    381104,
+    381105,
+    381129,
+    381300,
+    381368,
+    416430,
+    416451
+  ],
+  "cpu_cores_over_one_second": {
+    "273802": 0.9989663744868793,
+    "381368": 31.007916264072733
+  },
+  "mem_available_gib": 16.700504302978516,
+  "cost": {
+    "status": "LIVE_FULL_FIXED1700_NOT_QUALIFIED",
+    "completed_stream_records": 1579,
+    "by_job": {
+      "hinata_regression_d5_s2002": 150,
+      "hinata_regression_d5_s3003": 150,
+      "hinata2hg_regression_d5_s2002": 75,
+      "hinata_regression_d3_s2002": 75,
+      "cantrips_regression_d5_s2002": 500,
+      "cantrips_regression_d5_s3003": 496,
+      "cantrips2hg_regression_d5_s2002": 130,
+      "cantrips_regression_d3_s2002": 3
+    },
+    "prefix_old_turn_digest_units_mismatches": [
+      {
+        "job": "cantrips_regression_d5_s2002",
+        "game_index": 62,
+        "changed_fields": [
+          "units"
+        ],
+        "previous": {
+          "deck": "cantrips",
+          "digest": "a0fb42010d7cb396",
+          "game_index": 62,
+          "job": "cantrips_regression_d5_s2002",
+          "physical_seed": 2064,
+          "turn": 5,
+          "units": 3428219
+        },
+        "current": {
+          "turn": 5,
+          "digest": "a0fb42010d7cb396",
+          "units": 3428221
+        }
+      },
+      {
+        "job": "cantrips_regression_d5_s2002",
+        "game_index": 202,
+        "changed_fields": [
+          "units"
+        ],
+        "previous": {
+          "deck": "cantrips",
+          "digest": "21b0ff21c389db4f",
+          "game_index": 202,
+          "job": "cantrips_regression_d5_s2002",
+          "physical_seed": 2204,
+          "turn": 5,
+          "units": 4202337
+        },
+        "current": {
+          "turn": 5,
+          "digest": "21b0ff21c389db4f",
+          "units": 4202343
+        }
+      },
+      {
+        "job": "cantrips_regression_d5_s2002",
+        "game_index": 305,
+        "changed_fields": [
+          "units"
+        ],
+        "previous": {
+          "deck": "cantrips",
+          "digest": "7afe8600804dd472",
+          "game_index": 305,
+          "job": "cantrips_regression_d5_s2002",
+          "physical_seed": 2307,
+          "turn": 6,
+          "units": 3762698
+        },
+        "current": {
+          "turn": 6,
+          "digest": "7afe8600804dd472",
+          "units": 3762722
+        }
+      },
+      {
+        "job": "cantrips_regression_d5_s2002",
+        "game_index": 334,
+        "changed_fields": [
+          "units"
+        ],
+        "previous": {
+          "deck": "cantrips",
+          "digest": "bcf0f909410734ca",
+          "game_index": 334,
+          "job": "cantrips_regression_d5_s2002",
+          "physical_seed": 2336,
+          "turn": 5,
+          "units": 12539926
+        },
+        "current": {
+          "turn": 5,
+          "digest": "bcf0f909410734ca",
+          "units": 12539764
+        }
+      },
+      {
+        "job": "cantrips_regression_d5_s2002",
+        "game_index": 496,
+        "changed_fields": [
+          "units"
+        ],
+        "previous": {
+          "deck": "cantrips",
+          "digest": "d607408191202aca",
+          "game_index": 496,
+          "job": "cantrips_regression_d5_s2002",
+          "physical_seed": 2498,
+          "turn": 7,
+          "units": 32423845
+        },
+        "current": {
+          "turn": 7,
+          "digest": "d607408191202aca",
+          "units": 32423475
+        }
+      },
+      {
+        "job": "cantrips_regression_d5_s3003",
+        "game_index": 52,
+        "changed_fields": [
+          "units"
+        ],
+        "previous": {
+          "deck": "cantrips",
+          "digest": "bc7fe5f0af88b23d",
+          "game_index": 52,
+          "job": "cantrips_regression_d5_s3003",
+          "physical_seed": 3055,
+          "turn": 5,
+          "units": 32178447
+        },
+        "current": {
+          "turn": 5,
+          "digest": "bc7fe5f0af88b23d",
+          "units": 32178425
+        }
+      },
+      {
+        "job": "cantrips_regression_d5_s3003",
+        "game_index": 131,
+        "changed_fields": [
+          "units"
+        ],
+        "previous": {
+          "deck": "cantrips",
+          "digest": "52fded8f497aafd7",
+          "game_index": 131,
+          "job": "cantrips_regression_d5_s3003",
+          "physical_seed": 3134,
+          "turn": 7,
+          "units": 29845088
+        },
+        "current": {
+          "turn": 7,
+          "digest": "52fded8f497aafd7",
+          "units": 29845306
+        }
+      },
+      {
+        "job": "cantrips_regression_d5_s3003",
+        "game_index": 321,
+        "changed_fields": [
+          "units"
+        ],
+        "previous": {
+          "deck": "cantrips",
+          "digest": "a6f6f54230fdd98f",
+          "game_index": 321,
+          "job": "cantrips_regression_d5_s3003",
+          "physical_seed": 3324,
+          "turn": 7,
+          "units": 14716614
+        },
+        "current": {
+          "turn": 7,
+          "digest": "a6f6f54230fdd98f",
+          "units": 14716930
+        }
+      },
+      {
+        "job": "cantrips_regression_d5_s3003",
+        "game_index": 262,
+        "changed_fields": [
+          "units"
+        ],
+        "previous": {
+          "deck": "cantrips",
+          "digest": "3732f19ef647cd61",
+          "game_index": 262,
+          "job": "cantrips_regression_d5_s3003",
+          "physical_seed": 3265,
+          "turn": 6,
+          "units": 69309717
+        },
+        "current": {
+          "turn": 6,
+          "digest": "3732f19ef647cd61",
+          "units": 69351986
+        }
+      }
+    ],
+    "engine_exit_exists": false,
+    "completion_waiter": "2706 LIVE verified by ROOT functions.wait"
+  },
+  "baseline": {
+    "status": "LIVE_FIXED400_ONEWORKER_NOT_QUALIFIED",
+    "running_heartbeat_lines": [
+      "# batch heartbeat -- slowest games (running games included, marked [RUNNING])",
+      "0.61 h  gi=301  Cantrips_evidence  [RUNNING]"
+    ],
+    "buffered_win_notices": 293,
+    "positive_discard_headers": 16
+  },
+  "timers": {
+    "root-status-watch.NEXT.json": {
+      "pid": 188084,
+      "next_utc": "2026-12-23T11:34:14.014786+00:00",
+      "interval_seconds": 1500
+    },
+    "root-2h-watch.NEXT.json": {
+      "pid": 194307,
+      "next_utc": "2026-12-23T12:57:24.098571+00:00",
+      "interval_seconds": 7200
+    }
+  },
+  "disk": "Filesystem         1B-blocks         Used    Available Use% Mounted on\nC:\\            1021819482112 984907055104  36912427008  97% /workspaces/MagicDeckTester\n/dev/sde       1081101176832 366845267968 659263553536  36% /workspaces/MagicDeckTester/build\n",
+  "noTrade": "PRIMARYsource0d8d guardedDEFAULTON/lifeGuardON commit9ebc48cb; local checks pending after currentcost, hostedCI51295020888 terminal FAILURE: Release build pass, unit tests fail, original negative archived; static reviewer complete, isolated diagnosticCI51312201382 running. PRIVATEb454 DEFAULT_OFF remains frozen; 1v1/control-mode untouched",
+  "next": "Finish unchanged1700 normal completion -> strictcompare -> fullphysicalcheck -> exacttarget A/A diagnosis. PRIVATE source unchanged; no competing local engine/build while timed cohort active. PRIMARY default source independently applied.",
+  "isolated_noTrade_diagnostic_ci": {
+    "utc": "2026-12-23T11:09:11.528108+00:00",
+    "actual_attempt": "metadata-00049",
+    "metadata": {
+      "conclusion": "",
+      "createdAt": "2026-12-23T10:42:15Z",
+      "databaseId": 51312201382,
+      "headSha": "9dba96591bb1460283b0de2731ed77096641c67e",
+      "jobs": [
+        {
+          "completedAt": "0001-01-01T00:00:00Z",
+          "conclusion": "",
+          "databaseId": 158514006719,
+          "name": "Windows build and checks",
+          "startedAt": "2026-12-23T10:42:18Z",
+          "status": "in_progress",
+          "steps": [
+            {
+              "completedAt": "2026-12-23T10:42:19Z",
+              "conclusion": "success",
+              "name": "Set up job",
+              "number": 1,
+              "startedAt": "2026-12-23T10:42:19Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-12-23T10:42:46Z",
+              "conclusion": "success",
+              "name": "Run actions/checkout@v4",
+              "number": 2,
+              "startedAt": "2026-12-23T10:42:20Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "2026-12-23T10:43:43Z",
+              "conclusion": "success",
+              "name": "Configure",
+              "number": 3,
+              "startedAt": "2026-12-23T10:42:46Z",
+              "status": "completed"
+            },
+            {
+              "completedAt": "0001-01-01T00:00:00Z",
+              "conclusion": "",
+              "name": "Build (Release)",
+              "number": 4,
+              "startedAt": "2026-12-23T10:43:43Z",
+              "status": "in_progress"
+            },
+            {
+              "completedAt": "0001-01-01T00:00:00Z",
+              "conclusion": "",
+              "name": "Unit tests",
+              "number": 5,
+              "startedAt": "0001-01-01T00:00:00Z",
+              "status": "pending"
+            },
+            {
+              "completedAt": "0001-01-01T00:00:00Z",
+              "conclusion": "",
+              "name": "Viewer line-build check",
+              "number": 6,
+              "startedAt": "0001-01-01T00:00:00Z",
+              "status": "pending"
+            },
+            {
+              "completedAt": "0001-01-01T00:00:00Z",
+              "conclusion": "",
+              "name": "Viewer reference-safety check",
+              "number": 7,
+              "startedAt": "0001-01-01T00:00:00Z",
+              "status": "pending"
+            },
+            {
+              "completedAt": "0001-01-01T00:00:00Z",
+              "conclusion": "",
+              "name": "Post Run actions/checkout@v4",
+              "number": 14,
+              "startedAt": "0001-01-01T00:00:00Z",
+              "status": "pending"
+            }
+          ],
+          "url": "https://github.com/Auron52/MagicDeckTester/actions/runs/51312201382/job/158514006719"
+        }
+      ],
+      "status": "in_progress",
+      "updatedAt": "2026-12-23T10:42:19Z",
+      "url": "https://github.com/Auron52/MagicDeckTester/actions/runs/51312201382"
+    }
+  }
+}

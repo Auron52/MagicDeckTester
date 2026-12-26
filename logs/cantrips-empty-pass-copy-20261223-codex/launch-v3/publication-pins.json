@@ -1,0 +1,14 @@
+{
+  "utc": "2026-12-23T06:15:35.852663+00:00",
+  "scope": "Launch-only snapshot. Actual runtime outcomes pending; no PGO/cost/quality/adoption claim.",
+  "pins": {
+    "ADMISSION.json": "3a4788d0d6fa45a6eb6c72282696e8a0f7d4e8c5bbaf19fb76b21d10882d3d47",
+    "BUILD_STARTED.json": "1409e033225c3aed17dbf13984b395be5797532543cad6ce9ca6335dfb6bf9cc",
+    "ROOT_2H_NEXT.json": "393a9b2c8a60c1f0c85701ebfe611d1f1fc2e0aab58e59931dd73d4703dd96f4",
+    "ROOT_GO.json": "aac8e6f3fc219fb9ba93169e366e46541008c18044d3ba8bd8efa5515b038775",
+    "ROOT_PARENT.json": "abaf8d633a1263437cada897604d8ffd397fc38c4d3af1861fd765f6954f36b4",
+    "STAGED.json": "d54bf19f6e98120920bdc202152507cd155f55e61efcb7549614559de23d3831",
+    "STARTED.json": "6be837e771b36eb9b79fced88b8dc1a9dedac956e8814113a5c0b1cb1e3f4de9",
+    "root-status-0609-audit.json": "ddcb4181465d5b8c2dfe109b48ff491bd85e5a85144e38a714da09bc80bce6de"
+  }
+}

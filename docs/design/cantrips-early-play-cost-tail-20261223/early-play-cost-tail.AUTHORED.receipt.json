@@ -1,0 +1,76 @@
+{
+  "status": "AUTHORING_COMPLETE_ADMISSION_ONLY_RUNTIME_UNRUN",
+  "utc": "2026-12-23T00:39:44.733509+00:00",
+  "original_driver": {
+    "path": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/early-play-cost.AUTHORED.py",
+    "sha256": "1aaf81dfaffff15d6059525c2c29db3d3f1ff5a820e0d008a564e9073f63065b",
+    "modified": false
+  },
+  "artifact_pins": {
+    "early-play-cost-tail.AUTHORED.py": "964bf8a49746f971f85a0d326f3812047acfa88d99fe848d83641fc30b39a615",
+    "early-play-cost-tail.AUTHORED.md": "ffab07ba59f558c1dc08c2f0f9a89ef0e9ff03910fa5ff3a266ac42b1d9ea10f",
+    "early-play-cost-tail.AUTHORED.tail-admission.example.json": "99dcf6d029b73f7a900066ce4b7c66f3fec26db97646cdf2a94b1fc481060e67"
+  },
+  "static_validation": {
+    "python_ast_and_in_memory_compile": "PASS; module not executed",
+    "tail_admission_json": "PASS",
+    "all_original_functions_except_run_byte_identical": [
+      "require",
+      "sha",
+      "read",
+      "write",
+      "utc",
+      "git",
+      "verify_pins",
+      "tree_files",
+      "library_resolution",
+      "receipt",
+      "jobs_for",
+      "stage",
+      "verify_stage",
+      "fold_case",
+      "compare",
+      "main"
+    ],
+    "exactly_three_new_admission_helpers": [
+      "admit_measured_tail",
+      "tail_cpu_ticks",
+      "tail_process_identity"
+    ],
+    "run_before_admission_byte_identical": true,
+    "ordinary_lock_check_block_identical_after_dedent": true,
+    "entire_run_memory_environment_argv_execution_receipts_suffix_byte_identical": true,
+    "all_original_module_prefix_constants_imports_before_run_identical": true,
+    "runtime_functions": "UNRUN"
+  },
+  "preserved_contracts": [
+    "staging/current-source+PGO qualification/library+apparatus pins",
+    "8jobs/1700outcomes/1250Cantrips+450Hinata/fullsearchedcounts+seeds",
+    "physical wins/units/gdg/win logs/case digest/settings comparison",
+    "max pooled-seed searched core-ms/game incl2HG and <=3x same-run Hinata metric",
+    "normal0 engine/runner/ROOTactual-launcher completion receipts",
+    "STARTED/ADMISSION/ENGINE/RUNNER/comparison schemas/statuses/nooverallcertificate"
+  ],
+  "minimal_changes": [
+    "run explicit ordinary(default)/measured_tail admissionroute",
+    "three PID/CPU/approval helpers",
+    "measured_tail distinctownershiplock retained in run local through completion",
+    "one additional TAIL_ADMISSION.json evidence file on measured route only"
+  ],
+  "limitations": [
+    "ROOT independently verifies host timers/waiter/backup and exhaustive current PID coverage.",
+    "Current freshPGO completion/qualification required before any cost stage; neither assumed nor executed here.",
+    "Tail route is conditional on NEW ROOT exact-stage/nproc/PID/starttick/cmdline/CPU/RAM approval, not historical observations.",
+    "Recorded concurrent pooled cost is not isolated wall time; final suite admission separate.",
+    "All stage/build/engine/run/compare/process-sampling runtime paths UNRUN; no source/scripts/index/currentruns/remote mutation."
+  ],
+  "ownership": {
+    "owner": "cantrips_early_cost_recipe",
+    "backup": "ROOT per explicit assignment",
+    "goal": "complete",
+    "timer": "Verified25-minute active-turn cell2 explicitly terminated after actual authoring completion",
+    "runtime_pids": [],
+    "next_action": "ROOT review/publish; choose ordinary or freshly reapproved measured-tail route only after PGO qualified; no automatic stage/launch",
+    "elapsed_authoring_seconds": 185
+  }
+}

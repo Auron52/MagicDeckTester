@@ -1,0 +1,72 @@
+{
+  "status": "AUTHORED_ONLY_STATIC_AND_PURE_IN_MEMORY_CHECKS_PASS_ALL_RUNTIME_UNRUN",
+  "utc": "2026-12-23T02:22:12.146446+00:00",
+  "authored_files": {
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/quality-phase.AUTHORED.py": "609b48b5c2361f53ae791826db88be6b1d275d236eb1ddc58b7f9b0f508d5f15",
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/quality-phase.AUTHORED.md": "ee3158364e8604c912713ce563f96a7abc000bd9dc544fe11c14ba44254760dc"
+  },
+  "read_only_contract_inputs": {
+    "/workspaces/MagicDeckTester/docs/design/cantrips-selected-quality-stage-20261223/selected-quality-stage.AUTHORED.py": "767d0332cc425da2476b298226e2f910c8ea718a79b6d2cfe2f6184878b3772e",
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/prepare-prune-quality.py": "4d7a18d26b8b5605e4846f9d334da42e4f358163d16df01256ed500027b23f9b",
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/provisional-suite-entry.json": "c20b526d7c53b0c5933539e802f04eee48f740945129123bc3e05a4da629a498",
+    "/workspaces/MagicDeckTester/docs/design/cantrips-early-play-cost-20261222/early-play-cost.AUTHORED.py": "1aaf81dfaffff15d6059525c2c29db3d3f1ff5a820e0d008a564e9073f63065b",
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/run-selected-early-cost.py": "1938ee6cf481a0c029ecfe7b346436f2a0f835b4e71038d940bebcc3e2f97646",
+    "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/watch-selected-early-cost.py": "9d12db3f4ccc8033635ef593c04cd645d4cc1ac812be02ff443728eaa55205ed"
+  },
+  "checks": [
+    "Python AST parse and compile without import, module execution or pycache",
+    "Unchanged INPUT driver, canonical manifest recipe and full matrix hashes checked",
+    "Stage/verify cannot invoke loader or engine; ROOT admission/GO precedes actual loader and engine",
+    "Exact parent PID must own global heavy plus both task FLOCK locks",
+    "Copied immutable master/manifest/receipt/runtime/driver/provenance pin and inventory contracts",
+    "Future exact-source four-prune support with extra levers/geometry rejected",
+    "Pure extracted full TRAIN parser fixture:720jobs,11250outcomes,9000pairs,nonzero global chunk offsets,loss-as9 and FNV folds",
+    "Pure all-four-finalist heldout geometry fixtures:1408jobs,22400outcomes each,full11200 perarm and disjoint TRAIN physical seeds",
+    "Pure loader fixtures normalize only declared interpreter absolute left aliases; reject host right path,unknownalias,garbage,duplicates",
+    "Thirteen negative fixtures reject wrongarms,loaderfaults,duplicategdg,wrongprovider,malformedsummary,runtimehealth,extraabandoned,local/globalgi confusion",
+    "Synthetic nonconv/fd flags counted and preserved; one searched slower correctly retained",
+    "Every physical pair retained,perarm/deck/depth aggregates and balanced diagnostic-only ratios",
+    "Actual normal engine/runner/parent/ROOT tool launcher and separate timer receipts required before final inventory",
+    "Qualifier independently reparses pinned actual loader output and rechecks argv,parentPID,binary,loader and complete staged library closure",
+    "No automatic finalist/policy/profile/GT/suite adoption or clean/convergence certificate"
+  ],
+  "runtime": {
+    "stage": "UNRUN",
+    "verify_stage": "UNRUN",
+    "canonical_manifest_generation": "UNRUN",
+    "loader_list": "UNRUN",
+    "engine": "UNRUN",
+    "actual_quality_compare": "UNRUN",
+    "d8_budget0_recovery": "UNRUN",
+    "build": "UNRUN",
+    "remote": "UNRUN"
+  },
+  "author_goal": "01a2a0a8-ec40-7453-ba84-31c3cce950f7",
+  "timer": {
+    "active_cell": 2,
+    "interval_minutes": 25,
+    "armed_utc": "2026-12-23 02:09:21 UTC",
+    "next_fire_utc": "2026-12-23 02:34:21 UTC",
+    "verified_running": true,
+    "survives_closed_conversation": false,
+    "status": "RETIRED_AFTER_BOUNDED_AUTHOR_DELIVERY",
+    "retired_utc": "2026-12-23 02:22:20 UTC",
+    "termination": "functions.wait cell2 returned Script terminated; no timer callback remains active"
+  },
+  "ownership": "ROOT explicitly acknowledged same-type backup coverage; ROOT remains active and sole source/test/runtime owner, canonical tracked ledger owner and actual runtime reviewer. No ownership transfer.",
+  "files_owned_by_other_agents": "Every path except these three quality-phase.AUTHORED files; in particular existing cost/source/test/scripts/decks/parent/watcher/references/index/remotes.",
+  "limitations": [
+    "Static/pure checks cannot prove actual staging,loaderresolution,admission,tool observations or engine completion.",
+    "No durable timer/backup survival guarantee after closed turn or host failure; ROOT owns active continuation.",
+    "No exact continuous context meter exposed; actualcontext~250K handoff rule applies,not cumulative goal usage.",
+    "Current cost must actually pass<=3 before master INPUT stage and separately admitted quality phases.",
+    "Final profile,Codex-play/viewer/CLI,all-tier suite,acceptance,cost,Windows and verify_deck remain owed by main task."
+  ],
+  "author_goal_status": "COMPLETE_OBJECTIVE_DELIVERED",
+  "author_goal_result": {
+    "tokensUsed": 168644,
+    "timeUsedSeconds": 789,
+    "tokenBudget": null,
+    "note": "Cumulative goal token usage is not actual context size."
+  }
+}

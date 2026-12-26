@@ -1,0 +1,9 @@
+# Completed 32-outcome opportunity sample
+
+All32 persisted outcomes/16 physicalpairs independently reconciled against streamed win identities, every summary count/mean/FNV digest/work total, exact settings, immutable runtime pins and actual provider counters. All16 pairs retain the same win turn and play digest. Base175,269,621 versusON174,319,934 work units:949,687 fewer (0.54184%). Two pairs improve,14 tie, none worsens in work. There are2,634,408 actual removed spell alternatives across1,386,805 ready contexts; the policy is not inert.
+
+This is a bounded Release developer sample on prototype source894b/testa79 with allfour earlier prunesON, two workers and diagnosticcensusON. It lacks the newer4dd8spawn-MMrepair and does not attach the commonbaselineprofile. It is not a current-source aggregate quality, PGO wall/cost or adoption certificate. Guard/census overhead differs between arms, so the diagnostic timings are not an adoption cost measurement. The minimalpriorityintegration remainsUNAPPLIED; firstcurrent4dd8costscreen staysunchanged.
+
+The original recipe omitted MTG_ESC_SKIP_LOG but incorrectly required its redundant gdg log records. The engine finished actual0; original actuallauncher1 and traceback are preserved. A separate read-only reconciler completed actual0 using all saved wins/work and streamed identities; no gdg was invented, no original result was relabelled, and no game repeated. The raw heartbeat is its last periodic snapshot and may still say RUNNING; actualcomplete footer/all32outcomes/exit receipts establish completion.
+
+`dev8` remains the earlier one-physical-game repeated control and its prior publicationpins stayunchanged. This new result establishes actual modest opportunity beyond that firstgame, without a generalquality/parity/adoption claim.

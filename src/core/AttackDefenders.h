@@ -23,6 +23,7 @@ struct DeclaredAttackTrigger
     int defender_head = 1;
     int annihilator = 0;
     int exile_top = 0;
+    bool ring_loot = false;
 };
 using DeclaredAttackTriggers = std::vector<DeclaredAttackTrigger>;
 

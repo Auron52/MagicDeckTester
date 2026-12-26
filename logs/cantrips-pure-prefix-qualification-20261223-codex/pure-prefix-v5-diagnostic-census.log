@@ -1,0 +1,12 @@
+[doctest] doctest version is "2.4.11"
+[doctest] run with "--help" for options
+===============================================================================
+[doctest] test cases:     20 |     20 passed | 0 failed | 90 skipped
+[doctest] assertions: 234400 | 234400 passed | 0 failed |
+[doctest] Status: SUCCESS!
+[cantrips-priority-census] copy=0 trigger=0 calls=8159 raw=17730 context=1127 trigger_ready=0 trigger_removed=0 copy_removed=0
+[cantrips-priority-census] copy=1 trigger=0 calls=210 raw=513 context=189 trigger_ready=0 trigger_removed=0 copy_removed=159
+[cantrips-priority-census] copy=0 trigger=1 calls=8895 raw=19546 context=8749 trigger_ready=2362 trigger_removed=5299 copy_removed=0
+[game-line-cache] win_hits=0 nowin_hits=0 stores=0 full_refusals=0 leafless_reads=0
+[enum-memo] hits=0 misses=0 clears=0
+[solve-memo] hits=0 misses=0 clears=0
