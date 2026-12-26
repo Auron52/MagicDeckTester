@@ -39716,7 +39716,8 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // (Primordial Hydra), `stompy` (Arbor Elf) and `melira_pod` (Kitchen Finks), so it routes FIRST.
     bool green_stompy = false;
     // CURSES (2026-12-24): the deck's own new params, carried by no other card -- enchant_player (Curse of Thirst /
-    // the Pierced Heart / Death's Hold / Misfortunes / Bloodletting) and Brainspoil's destroy_target_unenchanted --
+    // Misfortunes / Bloodletting / Cruel Reality / Fool's Wisdom; the old list's Pierced Heart / Death's Hold) and
+    // Brainspoil's destroy_target_unenchanted --
     // OR-ed across six cards so no single deckbuilding swap loses the routing. EXCLUDED, with reasons: Utopia Sprawl /
     // Birds / Kodama's Reach (generic green ramp), Toxic Deluge / Diabolic Tutor (shared with Black Drain / Donate),
     // Lightning Bolt and the fetch / shock lands (staples). OR-ed with the land wipes (CursesWipeSignature: Jokulhaups'
@@ -90242,7 +90243,10 @@ static bool CursesPruneLive()
 // on ourselves in the goldfish. Thirst / the Pierced Heart deal damage to their player -- on us at best nothing (our
 // life is inert: this list arms no damage-event card, so own_death_live is false), on the opponent the clock. Death's
 // Hold shrinks the enchanted player's creatures -- ours are only Birds of Paradise (0/1: it would die), the opponent's
-// are the scheduled spawns. Bloodletting doubles damage to its player; we never take damage that matters. Misfortunes
+// are the scheduled spawns. Cruel Reality (the 2026-12-26 list) makes its player sacrifice a creature or lose 5 -- on us
+// a Birds or 5 life, never a gain; on the opponent a spawn or 5 of its life. Curse of Fool's Wisdom drains 2 per card its
+// player draws -- on us net 0 (lose 2, gain 2; not even modelled), on the opponent 2 off its life per draw. Bloodletting
+// doubles damage to its player; we never take damage that matters. Misfortunes
 // fetches a Curse onto the player IT enchants, so on us it would put more dominated Curses on us. A Curse on us also
 // raises only OUR Curse count, which only a Thirst on us reads. Nothing in the list profits from our life loss, our
 // creatures dying or Curses on us, and the cast is otherwise identical (same mana, same card spent). The idle pass and
@@ -90283,8 +90287,10 @@ bool CursesProvider::OffersDestroyOwnTarget(const GameState& s, const CardDefini
 // horizon playout and the d0 runner's re-solves all ask OffersCastNow there, so every world agrees; the search still
 // branches over everything admitted, and the idle pass is untouched):
 //   * Jokulhaups (MTG_CURSES_JOKULHAUPS_GATE): offered only while "curses [are] working on board" -- a Curse of Thirst,
-//     a Curse of the Pierced Heart (the two that deal damage) or a Curse of Misfortunes (which fetches them, the USER's
-//     "especially") that we control enchants an opposing player (any 2HG head). Curse of Bloodletting does NOT count on
+//     a Curse of the Pierced Heart (the two that deal damage), a Cruel Reality or a Curse of Fool's Wisdom (they take
+//     the opponent's life every turn: the 2026-12-26 list; AGENT DEFAULT, surfaced to the USER) or a Curse of
+//     Misfortunes (which fetches them, the USER's "especially") that we control enchants an opposing player (any 2HG
+//     head). Curse of Bloodletting does NOT count on
 //     its own: it deals no damage, it only doubles damage some other source deals -- with a damage Curse beside it that
 //     Curse already opens the gate, and alone it doubles only a later Lightning Bolt, which after the wipe has lost
 //     our mana too. Curse of Death's Hold does not count (no damage; after the wipe the opponent has no creatures).
@@ -90318,7 +90324,8 @@ bool CursesWorkingOnOpponent(const GameState& s, int controller)
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (d == nullptr) { continue; }
         const CardParams& q = d->params;
-        if (q.enchanted_upkeep_damage_per_curse || q.enchanted_upkeep_damage > 0 || q.upkeep_curse_tutor) { return true; }
+        if (q.enchanted_upkeep_damage_per_curse || q.enchanted_upkeep_damage > 0 || q.upkeep_curse_tutor
+            || q.enchanted_upkeep_sac_creature_or_lose_life > 0 || q.enchanted_draw_life_drain > 0) { return true; }
     }
     return false;
 }
@@ -90372,7 +90379,9 @@ bool CursesProvider::OffersCastNow(const GameState& s, int controller, const Car
 // A Curse's greedy value (d0 / beyond-horizon ORDERING only -- EvalCard's provider slot): the extra damage it adds at
 // the enchanted player's NEXT upkeep (head 1, the target the search offers first), in DMG units -- every Thirst already
 // there deals one more, a Thirst deals the new count, the Pierced Heart 1 -- times that player's Curse damage
-// multiplier (Bloodletting's hook), plus half a unit per opponent creature Death's Hold kills outright.
+// multiplier (Bloodletting's hook), plus half a unit per opponent creature Death's Hold kills outright. LIFE LOSS is
+// added UNSCALED (Bloodletting doubles damage only): Cruel Reality's 5 when that player controls no creature, else half
+// a unit (one creature sacrificed); Curse of Fool's Wisdom's 2 for the one card that player draws each turn.
 bool CursesProvider::ArchetypeCardValue(const GameState& s, const CardDefinition& def, int dmg_unit, int& out) const
 {
     const CardParams& p = def.params;
@@ -90396,7 +90405,13 @@ bool CursesProvider::ArchetypeCardValue(const GameState& s, const CardDefinition
     int per_upkeep = thirsts;
     if (p.enchanted_upkeep_damage_per_curse) { per_upkeep += CursesAttachedTo(s, who) + 1; }
     per_upkeep += p.enchanted_upkeep_damage;
-    out = per_upkeep * CurseDamageMultiplier(s, who) * dmg_unit + spawns_killed * (dmg_unit / 2);
+    int life_loss = p.enchanted_draw_life_drain;   // one draw per turn
+    if (p.enchanted_upkeep_sac_creature_or_lose_life > 0)
+    {
+        if (CurseSacVictimIndex(s, who) < 0) { life_loss += p.enchanted_upkeep_sac_creature_or_lose_life; }
+        else                                 { ++spawns_killed; }
+    }
+    out = per_upkeep * CurseDamageMultiplier(s, who) * dmg_unit + life_loss * dmg_unit + spawns_killed * (dmg_unit / 2);
     return true;
 }
 
@@ -90407,18 +90422,19 @@ bool CursesProvider::ArchetypeCardValue(const GameState& s, const CardDefinition
 //    because they act different based on hand order."
 // So EVERY nonland card of the list has its own rank (no tie, no fall-through to Generic -- test_curses.cpp asserts it
 // for the decklist), and CastOrderTotalByName breaks any tie a card outside the list could still meet by name.
+// THE LIST is the USER's physical list of 2026-12-26 (decks/Curses/Curses.cod: Cruel Reality and Curse of Fool's Wisdom
+// replaced the Pierced Heart and Death's Hold; Diabolic Tutor moved to the sideboard and stays out). One card per line:
 //    1 Jokulhaups            USER: first (the Curses survive it; everything after is paid from its float, which the
 //                            wipe makes from every doomed untapped land AND mana creature -- SpellEffects.h).
 //      [land drop]           USER: second if possible -- NOT a rank: the searched land-position axis (Plan::land_slot,
 //                            LandOrderMatters via deck_has_land_wipe; Jokulhaups is a PutsLandfallWatcher) offers both
 //                            "land first" (before Jokulhaups) and "land right after Jokulhaups"; ordering only.
 //    2 Utopia Sprawl         USER: right after those two (mana-neutral early); a Forest played after the wipe hosts it.
-//    3 Diabolic Tutor        information first: its hand-entry breakpoint re-solves the rest of the main with the card.
 //   10 Curse of Bloodletting before every damage spell: a Bloodletting cast this main doubles this main's Bolt.
-//   11 Curse of Thirst       the Curses enchant a player and have no enter trigger: order among them is free; fixed
-//   12 Curse of the Pierced Heart   in the Misfortunes front order (Thirst > Pierced Heart > Death's Hold), then
-//   13 Curse of Death's Hold        Misfortunes.
-//   14 Curse of Misfortunes
+//   11 Curse of Thirst       the Curses enchant a player and have no enter trigger, so order among them is free; fixed
+//   12 Cruel Reality         in the Misfortunes front order (Thirst > Cruel Reality > Fool's Wisdom), then Misfortunes.
+//   13 Curse of Fool's Wisdom
+//   14 Curse of Misfortunes  last Curse (it adds nothing this turn).
 //   20 Lightning Bolt        after Bloodletting (doubled); first of the targeted spells (cheapest).
 //   21 Brainspoil            targeted removal before the mass removal, so its target is still there.
 //   22 Toxic Deluge          mass -X/-X after the targeted spells.
@@ -90428,13 +90444,15 @@ bool CursesProvider::ArchetypeCardValue(const GameState& s, const CardDefinition
 //                            so a land or a Sprawl host put before it is kept by the pick (same board) and its mana can
 //                            help pay -- weak dominance; Curses / Bolt are order-neutral against it.
 //   55 Birds of Paradise     after both wipes: cast this turn it is summoning-sick (no mana before a wipe) and dies.
-// The relative order of 10..55 is the one the USER saw on 2026-12-26 (ties now broken as listed).
+// The relative order of 10..55 is the one the USER saw on 2026-12-26 (ties now broken as listed); the two new Curses
+// take the old list's Pierced Heart / Death's Hold slots. A card outside this list (the old list's Pierced Heart, Death's
+// Hold, Diabolic Tutor) falls back below (a Curse: 17; else Generic), ties broken by name.
 static int CursesListCastRank(const CardDefinition& def)
 {
     static const std::pair<const char*, int> kOrder[] = {
-        { "Jokulhaups", 1 },             { "Utopia Sprawl", 2 },            { "Diabolic Tutor", 3 },
-        { "Curse of Bloodletting", 10 }, { "Curse of Thirst", 11 },         { "Curse of the Pierced Heart", 12 },
-        { "Curse of Death's Hold", 13 }, { "Curse of Misfortunes", 14 },    { "Lightning Bolt", 20 },
+        { "Jokulhaups", 1 },             { "Utopia Sprawl", 2 },
+        { "Curse of Bloodletting", 10 }, { "Curse of Thirst", 11 },         { "Cruel Reality", 12 },
+        { "Curse of Fool's Wisdom", 13 },{ "Curse of Misfortunes", 14 },    { "Lightning Bolt", 20 },
         { "Brainspoil", 21 },            { "Toxic Deluge", 22 },            { "Kodama's Reach", 45 },
         { "Wildfire", 50 },              { "Birds of Paradise", 55 },
     };
@@ -90461,12 +90479,11 @@ const char* CursesProvider::CastOrderTierName(int rank) const
     {
     case 1:  return "JOKULHAUPS: first (USER 2026-12-26); the land drop's position after it is searched";
     case 2:  return "UTOPIA SPRAWL: right after Jokulhaups and the land drop (USER: mana-neutral early)";
-    case 3:  return "DIABOLIC TUTOR: information first (its breakpoint re-solves the rest of the main)";
     case 10: return "CURSE OF BLOODLETTING: before every damage spell (doubles this main's Bolt)";
     case 11: return "CURSE OF THIRST";
-    case 12: return "CURSE OF THE PIERCED HEART";
-    case 13: return "CURSE OF DEATH'S HOLD";
-    case 14: return "CURSE OF MISFORTUNES";
+    case 12: return "CRUEL REALITY";
+    case 13: return "CURSE OF FOOL'S WISDOM";
+    case 14: return "CURSE OF MISFORTUNES: last Curse (adds nothing this turn)";
     case 17: return "CURSE outside the list (enchant player)";
     case 20: return "LIGHTNING BOLT: after Bloodletting; first targeted spell";
     case 21: return "BRAINSPOIL: targeted removal before the mass removal";
@@ -90498,7 +90515,7 @@ bool CursesProvider::PrunesOwnFixedBurnTargets() const { return CursesPruneLive(
 // The proof holds for the board the Bolt RESOLVES on, so the fold runs only on the enumeration list (FixedBurnCandidates'
 // `pending` path; the cast-time legality list is never folded) and only while no card the plan can still cast this turn
 // changes a head multiplier: a multiplier Curse in hand (Bloodletting onto head 2, then Bolt head 2), or a tutor /
-// transmute in hand while the library holds one (Diabolic Tutor, Brainspoil's transmute: fetch, cast, Bolt). Curse of
+// transmute in hand while the library holds one (Brainspoil's transmute: fetch, cast, Bolt; any tutor_to_hand card). Curse of
 // Misfortunes on the battlefield does NOT disable it: its put happens at OUR UPKEEP, which no plan enumerated in this
 // turn's mains can reach before its Bolt resolves (the next turn's mains are enumerated afresh after that upkeep).
 static bool CursesHeadMultiplierMayChangeThisTurn(const GameState& s)
@@ -90522,10 +90539,13 @@ static bool CursesHeadMultiplierMayChangeThisTurn(const GameState& s)
 bool CursesProvider::FoldsBurnHeadsByDamageMultiplier(const GameState& s) const
 { return CursesPruneLive() && !CursesHeadMultiplierMayChangeThisTurn(s); }
 
-// CURSE OF MISFORTUNES' FRONT (ORDER only): Bloodletting > Thirst > the Pierced Heart > Death's Hold > anything else.
-// Bloodletting doubles every later hit (Thirst, Pierced Heart, Bolt), Thirst grows with each Curse, the Pierced Heart
-// is a flat 1, Death's Hold is damage-free. This is the beyond-horizon playout's pick and the fan's first branch; the
-// search decides inside the window.
+// CURSE OF MISFORTUNES' FRONT (ORDER only; a FULL order over every Curse name the list holds, one rank each -- the USER's
+// drafted-orders rule): Bloodletting > Thirst > Cruel Reality > Curse of Fool's Wisdom > Misfortunes (never legal while
+// its own name is attached; ranked for completeness). Bloodletting doubles every later hit (Thirst, Bolt); Thirst grows
+// with each Curse and, beside a Bloodletting, already deals 6+ a turn; Cruel Reality is 5 life (or one spawn) a turn;
+// Fool's Wisdom 2 a turn. Names outside the list (the old list's Pierced Heart, Death's Hold) follow, then anything
+// else. AGENT ORDER (surfaced): it is the beyond-horizon playout's pick and the fan's first branch; the search decides
+// inside the window.
 std::vector<std::string> CursesProvider::CurseTutorOrder(const GameState& s, int controller, int player,
                                                          const std::vector<std::string>& legal) const
 {
@@ -90534,9 +90554,12 @@ std::vector<std::string> CursesProvider::CurseTutorOrder(const GameState& s, int
     {
         if (n == "Curse of Bloodletting")      { return 0; }
         if (n == "Curse of Thirst")            { return 1; }
-        if (n == "Curse of the Pierced Heart") { return 2; }
-        if (n == "Curse of Death's Hold")      { return 3; }
-        return 4;
+        if (n == "Cruel Reality")              { return 2; }
+        if (n == "Curse of Fool's Wisdom")     { return 3; }
+        if (n == "Curse of Misfortunes")       { return 4; }
+        if (n == "Curse of the Pierced Heart") { return 5; }
+        if (n == "Curse of Death's Hold")      { return 6; }
+        return 7;
     };
     std::vector<std::string> out = legal;
     std::stable_sort(out.begin(), out.end(), [&](const std::string& a, const std::string& b) { return rank(a) < rank(b); });
@@ -90544,7 +90567,11 @@ std::vector<std::string> CursesProvider::CurseTutorOrder(const GameState& s, int
 }
 
 // THE MISFORTUNES ORDER FOLD'S PROOF (SpellEffects.h "THE SAME-UPKEEP ORDER FOLD"), by NAME so a new Curse gets no fold
-// until it is checked: every name is in {Thirst, Bloodletting, Death's Hold, the Pierced Heart, Misfortunes}. Card by
+// until it is checked: every name is in {Thirst, Bloodletting, Death's Hold, the Pierced Heart, Misfortunes, Cruel
+// Reality, Curse of Fool's Wisdom}. Cruel Reality / Fool's Wisdom (re-proved 2026-12-26): neither has an enter trigger
+// or an "as enters" choice; Cruel Reality acts only at the opposing upkeep (sacrifice a creature or lose 5 -- reads that
+// player's creatures, which no other Curse's upkeep trigger changes), Fool's Wisdom only when that player draws; both
+// are order-free against every other put. Card by
 // card from cards.json: none has an enter trigger or an "as enters" choice; nothing in the Curses list watches an
 // enchantment / Aura entering (Utopia Sprawl's colour choice is its own entry, not a watcher); Thirst's and the Pierced
 // Heart's damage at the opposing upkeep are summed and Bloodletting multiplies each hit, so their battlefield order
@@ -90558,7 +90585,8 @@ bool CursesProvider::CurseTutorFoldProven(const GameState& s, const std::vector<
     for (const std::string& n : names)
     {
         if (n != "Curse of Thirst" && n != "Curse of Bloodletting" && n != "Curse of Death's Hold"
-            && n != "Curse of the Pierced Heart" && n != "Curse of Misfortunes") { return false; }
+            && n != "Curse of the Pierced Heart" && n != "Curse of Misfortunes" && n != "Cruel Reality"
+            && n != "Curse of Fool's Wisdom") { return false; }
     }
     return true;
 }
