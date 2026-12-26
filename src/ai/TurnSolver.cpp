@@ -37461,6 +37461,44 @@ static thread_local int g_bp_seen_latent = 0;
 // The scoped compound arms can mark several counted occurrences in one apply.
 // A single latent index would keep only the last and lose the earlier choice.
 static thread_local std::uint64_t g_bp_scoped_mask = 0;
+// THE CHAIN TRANSPOSITION (MTG_BP_DEV_SEQ_CHAIN_TT; W1-1 item A fallback, 2026-12-26). DEFAULT ON: a sound identity fold
+// (CLAUDE.md "COLLAPSE WASTED SEARCH UNCONDITIONALLY"); =0 restores one compound slot per scoped chain occurrence, for
+// the A/B only.
+//
+// WHY. MTG_BP_DEV_SEQ_CHAIN (BpDevSeqChainOn) opens a compound slot at every cycle step a targeted continuation created,
+// so a NO-WIN chain is walked as a tree of deviation SEQUENCES: W choices per link, L links, W^L slots. Most of those
+// sequences reach the SAME position by a different order (cycle A then B, or B then A; play the drawn land now or one
+// cycle later): the Fluctuator backstop game s30001 d5 gi0 handed out 305,092 compound variants in its first 400K
+// units, 942 of them to a state no other slot had reached (MTG_DEV_SEQ_STATS cls 4 = 294,628), and abandoned at the
+// 2,000,000-unit ceiling, as 7 of the first 11 d5 backstop games did (vs 1 of 20 without the chain rule).
+//
+// WHAT. The apply records, for each scoped CHAIN occurrence, a key of everything its future depends on: the state there
+// (BuildDedupKey, order-exact), the chain's depth, the plan's deviations before the chain began (the apply up to that
+// point is then identical, so every local it set is too), the traits of every open chain level and of the innermost
+// scope (each level's residue runs under them), and every deferred / pending local of ApplyPlanDirect that a chain
+// continuation could arm. The walker opens a compound slot at that occurrence only if no slot of the SAME template was
+// already opened at an equal key (BpWaveWalker::DevSeqOpen, m_chain_tt). The skipped slot's lines are the opened one's
+// lines with a different (equivalent) prefix: same state, same residue, so the same applies, the same end states and
+// the same win turns -- and the opened slot is walked whole at an unlimited budget (no compound slot is ever dropped).
+// So nothing becomes unfindable; only a re-walk of an already-walked subtree is removed.
+// NOT KEYED (so not transposed -- the slot opens as before): an occurrence under a chain level whose continuation still
+// owes TRAILING ACTIVATIONS (their content is residue the key does not hash), or after pending_cont_acts / lo_pending
+// grew inside the chain. Seeded compound slots (SeedDevSeq) carry no key and always open.
+static bool BpDevSeqChainTtOn()
+{
+    static const bool v = EnvOn("MTG_BP_DEV_SEQ_CHAIN_TT", true);
+    return v;
+}
+// Bit i: scoped occurrence i of the last searched apply is a keyed chain occurrence, its key in g_bp_scoped_tt_key[i].
+// Reset by every walker host beside g_bp_scoped_mask.
+static thread_local std::uint64_t g_bp_scoped_tt_mask = 0;
+static thread_local TranspositionTable::Key g_bp_scoped_tt_key[64];
+static std::atomic<long long> g_chain_tt_skipped{0}, g_chain_tt_opened{0};   // MTG_DEV_SEQ_STATS
+static inline void ChainTtFold(TranspositionTable::Key& k, std::uint64_t v)   // the BuildSimKey Fold, hoisted
+{
+    k.h1 ^= v + 0x9e3779b97f4a7c15ULL + (k.h1 << 6) + (k.h1 >> 2);
+    k.h2 ^= (v * 0xff51afd7ed558ccdULL) + 0xc4ceb9fe1a85ec53ULL + (k.h2 << 5) + (k.h2 >> 3);
+}
 // ...and the UNTARGETED occurrences whose canon DROPPED a board activation (MTG_BP_DEV_SEQ; P5c 2026-11-18): bit i set
 // when occurrence i of a searched apply (g_rollout_nest == 0, g_bp_enum_depth == 0) was not targeted by the plan's
 // choice, took TurnSolver::BpUnbranchedCanon's front, and that front carries a board activation the canon does not
@@ -37621,7 +37659,9 @@ namespace devseqstats
                           << " of_which_p1_met_latent=" << g_m2_redo_lat.load()
                           << " unsup_misses=" << g_m2_miss_unsup.load() << " units=" << g_m2_miss_unsup_u.load()
                           << " p1_hits_hiding_latent=" << g_m2_hidden_latent.load()
-                          << "\n[dev-seq-hexit] tainted=" << g_hexit_taint.load();
+                          << "\n[dev-seq-hexit] tainted=" << g_hexit_taint.load()
+                          << "\n[dev-seq-chain-tt] opened=" << g_chain_tt_opened.load()
+                          << " skipped(transposed)=" << g_chain_tt_skipped.load();
                 for (int h = 0; h < 2; ++h)
                 {
                     std::cerr << "\n[dev-seq-cls] " << (h ? "m2" : "m1") << " retired/dup_loop/dup_ord/dup_same/dup_othercmp/fresh:";
@@ -80087,6 +80127,30 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
     const TurnSolver::Plan* bp_targeted_out = nullptr;
     bool chain_seed_targeted = false;
     bool chain_step_scoped   = false;
+    // THE CHAIN TRANSPOSITION's inputs (MTG_BP_DEV_SEQ_CHAIN_TT; see BpDevSeqChainTtOn). `chain_level_sig` = one entry per
+    // chain level a continuation's seed opened and that is still running (the traits hash its residue runs under);
+    // `chain_level_acts` = how many of those levels' continuations still owe trailing activations (an occurrence under
+    // one is not keyed); `chain_root_seen` = bp_seen when the outermost cycle step of the current chain began, with the
+    // two pending lists' sizes then. Pure bookkeeping: read only to build the key.
+    std::vector<std::uint64_t> chain_level_sig;
+    int         chain_level_acts   = 0;
+    int         chain_root_seen    = -1;
+    std::size_t chain_root_pending = 0;
+    std::size_t chain_root_lo      = 0;
+    auto chain_level_push = [&](const TurnSolver::Plan& lp)
+    {
+        chain_level_sig.push_back(CurrentPlanTraitsHash());
+        bool acts = false;
+        if (!lp.cont_canon)
+        { for (const Action& a : lp.actions) { if (TurnSolver::IsTrailingActivation(a.kind)) { acts = true; break; } } }
+        if (acts) { ++chain_level_acts; }
+        return acts;
+    };
+    auto chain_level_pop = [&](bool acts)
+    {
+        chain_level_sig.pop_back();
+        if (acts) { --chain_level_acts; }
+    };
     auto apply_continuation_plan = [&](const TurnSolver::Plan& cp)
     {
         const ContApplyDepth _cad(cont_apply_depth);   // Blood Sun step 6d: deferred_cont_top
@@ -80135,7 +80199,9 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             if (const Action* sd = CycleSeedOf(cp.actions))
             {
                 chain_seed_targeted = bp_targeted_out == &cp;   // MTG_BP_DEV_SEQ_CHAIN: consumed at the step's entry
+                const bool lvl_acts = chain_level_push(cp);     // MTG_BP_DEV_SEQ_CHAIN_TT: this level's residue
                 cycle_chain_step(*sd);
+                chain_level_pop(lvl_acts);
             }
         }
     };
@@ -80283,7 +80349,47 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         if ((created_drop || scoped_deferred || scoped_chain) && seen_before > plan.bp_at && plan.bp_at >= 0 && !plan.bp_all
             && g_rollout_nest == 0 && g_bp_enum_depth == 0 && BpDevSeqOn())
         {
-            if (seen_before < 64) { g_bp_scoped_mask |= std::uint64_t{1} << seen_before; }
+            if (seen_before < 64)
+            {
+                const std::uint64_t bit = std::uint64_t{1} << seen_before;
+                g_bp_scoped_mask |= bit;
+                g_bp_scoped_tt_mask &= ~bit;   // never a stale key under a fresh scoped bit
+                // MTG_BP_DEV_SEQ_CHAIN_TT: key this chain occurrence (see BpDevSeqChainTtOn for what it must hold).
+                if (scoped_chain && BpDevSeqChainTtOn() && chain_root_seen >= 0 && chain_level_acts == 0
+                    && pending_cont_acts.size() == chain_root_pending && lo_pending.size() == chain_root_lo)
+                {
+                    TranspositionTable::Key k = BuildDedupKey(state);
+                    auto f = [&k](std::uint64_t v) { ChainTtFold(k, v); };
+                    f(0xC4A17E5EED000001ULL);
+                    // the apply up to the chain's first step: the plan's deviations before it (the template is
+                    // folded by the walker, which knows it)
+                    f(static_cast<std::uint64_t>(chain_root_seen));
+                    for (int i = 0; i < chain_root_seen; ++i)
+                    { f(static_cast<std::uint64_t>(static_cast<std::int64_t>(TurnSolver::BpChoiceAt(plan, i)) + 2)); }
+                    // the open chain levels' residue (their traits; their activations are empty by the test above)
+                    f(chain_level_sig.size());
+                    for (const std::uint64_t h : chain_level_sig) { f(h); }
+                    f(CurrentPlanTraitsHash());
+                    // every deferred / pending local a chain continuation could arm
+                    f((deferred_cantrip_resolve ? 1u : 0u) | (deferred_top_rearm ? 2u : 0u) | (deferred_drop_rearm ? 4u : 0u)
+                      | (deferred_nest_rearm ? 8u : 0u) | (in_deferred_cont ? 16u : 0u) | (deferred_hand_pinned ? 32u : 0u)
+                      | (deferred_trick_armed ? 64u : 0u) | (deferred_equip_armed ? 128u : 0u) | (deferred_put_armed ? 256u : 0u)
+                      | (lo_pending_set ? 512u : 0u) | (karoo_deferred ? 1024u : 0u) | (land_after_deferred ? 2048u : 0u)
+                      | (main_trailing_done ? 4096u : 0u) | (deferred_karoo_every ? 8192u : 0u)
+                      | (deferred_land_shock_pay ? 16384u : 0u) | (apd_dug ? 32768u : 0u));
+                    f(static_cast<std::uint64_t>(static_cast<std::int64_t>(deferred_cont_base)));
+                    f(static_cast<std::uint64_t>(static_cast<std::int64_t>(cont_apply_depth)));
+                    f(static_cast<std::uint64_t>(static_cast<std::int64_t>(deferred_karoo_slot)));
+                    f(static_cast<std::uint64_t>(static_cast<std::int64_t>(deferred_rad_mode)));
+                    f(static_cast<std::uint64_t>(static_cast<std::int64_t>(deferred_land_slot)));
+                    f(static_cast<std::uint64_t>(static_cast<std::int64_t>(deferred_watchers_seen)));
+                    f(static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(deferred_cantrip_site)));
+                    f(deferred_hand_before.size());
+                    for (const int c : deferred_hand_before) { f(static_cast<std::uint64_t>(static_cast<std::int64_t>(c))); }
+                    g_bp_scoped_tt_key[seen_before] = k;
+                    g_bp_scoped_tt_mask |= bit;
+                }
+            }
             if (g_devseq_suppress > 0)
             {
                 g_devseq_latent_hit = true; ++g_devseq_latent_n; ++g_devseq_hard_n;
@@ -84713,6 +84819,12 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         std::vector<Card>::iterator it = find_copy();   // the payment may have moved the hand
         if (it == ap.hand.end()) { return; }
         const CycleSeedResolvedScope _cycle_resolved(*sd);   // lockstep with PerformDigFull
+        if (cycle_chain_depth == 0)
+        {   // MTG_BP_DEV_SEQ_CHAIN_TT: the outermost step of a chain -- the apply up to here is the chain's root
+            chain_root_seen    = bp_seen;
+            chain_root_pending = pending_cont_acts.size();
+            chain_root_lo      = lo_pending.size();
+        }
         ++cycle_chain_depth;
         apd_dug = true;
         PayCyclingLife(state, me, *sd);
@@ -84795,7 +84907,14 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // the canon default (the value-best continuation, exactly as its casts) continues the chain
             // lockstep, and a base plan's chain is not cut at its first cycle.
             if (extra.cont_canon && !s_human_play)
-            { if (const Action* nsd = CycleSeedOf(extra.actions)) { cycle_chain_step(*nsd); } }
+            {
+                if (const Action* nsd = CycleSeedOf(extra.actions))
+                {
+                    const bool lvl_acts = chain_level_push(extra);   // MTG_BP_DEV_SEQ_CHAIN_TT: this level's residue
+                    cycle_chain_step(*nsd);
+                    chain_level_pop(lvl_acts);
+                }
+            }
             apply_continuation_activations(extra, out_breakpoint != nullptr && sink != nullptr);
         }
         if (out_breakpoint != nullptr && sink != nullptr) { bp_sink_pop(); }
@@ -102273,6 +102392,8 @@ private:
     bool                     m_devseq_all = false;    // MTG_BP_DEV_SEQ_ALL: every counted occurrence too
     std::vector<Slot>        m_deferred;
     std::set<std::vector<int>> m_seq_opened;
+    // MTG_BP_DEV_SEQ_CHAIN_TT: every (template, chain-occurrence key) a compound slot was opened at (see DevSeqOpen).
+    std::unordered_set<TranspositionTable::Key, TranspositionTable::KeyHash> m_chain_tt;
     int                      m_last_choice = -1;
 
     // Compound discovery off the variant Next() last handed out, which just applied and reached `seen`
@@ -102287,7 +102408,7 @@ private:
         const std::size_t tmpl = sl.base;
         const std::vector<int> pre = sl.pre;
         const int at = sl.at;
-        DevSeqOpen(tmpl, pre, at, m_last_choice, seen, g_bp_seen_latent, g_bp_scoped_mask);
+        DevSeqOpen(tmpl, pre, at, m_last_choice, seen, g_bp_seen_latent, g_bp_scoped_mask, g_bp_scoped_tt_mask);
         if (m_last_choice < TurnSolver::kBpChainChoice)
         { DevSeqCanonDrop(tmpl, pre, at, m_last_choice, g_bp_canon_drop_mask); }
     }
@@ -102352,7 +102473,7 @@ private:
     // untargeted occurrence plays). Each is one deviation more than the variant, so it waits in m_deferred
     // for the current wave to retire.
     void DevSeqOpen(std::size_t tmpl, const std::vector<int>& pre_in, int at, int choice, int seen, int latent,
-                    std::uint64_t scoped)
+                    std::uint64_t scoped, std::uint64_t scoped_tt = 0)
     {
         if (at < 0 || choice < 0) { return; }
         const int reach = m_devseq_all ? std::max(seen, latent) : latent;
@@ -102377,7 +102498,24 @@ private:
         if (!m_devseq_all)
         {
             for (int a2 = at + 1; a2 < seen && a2 < 64; ++a2)
-            { if ((scoped & (std::uint64_t{1} << a2)) != 0) { open_at(a2); } }
+            {
+                const std::uint64_t bit = std::uint64_t{1} << a2;
+                if ((scoped & bit) == 0) { continue; }
+                // MTG_BP_DEV_SEQ_CHAIN_TT: a keyed chain occurrence whose (template, key) a slot of this walker already
+                // opened at is the same subtree reached by an equivalent prefix -- walked there (BpDevSeqChainTtOn).
+                if ((scoped_tt & bit) != 0)
+                {
+                    TranspositionTable::Key k = g_bp_scoped_tt_key[a2];
+                    ChainTtFold(k, static_cast<std::uint64_t>(tmpl));
+                    if (!m_chain_tt.insert(k).second)
+                    {
+                        if (devseqstats::On()) { g_chain_tt_skipped.fetch_add(1, std::memory_order_relaxed); }
+                        continue;
+                    }
+                    if (devseqstats::On()) { g_chain_tt_opened.fetch_add(1, std::memory_order_relaxed); }
+                }
+                open_at(a2);
+            }
         }
     }
 };
@@ -102613,7 +102751,7 @@ std::vector<TurnSolver::DevSeqStep> TurnSolver::WaveWalkerDevSeqForTest(const Ga
         const int r = reach_of(v);
         g_bp_seen_latent = r < 0 ? -r : 0;
         w.Report(plans, listed ? list_len : 0, r < 0 ? v.bp_at + 1 : r, -1);
-        g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0;
+        g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_scoped_tt_mask = 0; g_bp_canon_drop_mask = 0;
         out.push_back(DevSeqStep{ v.bp_pre, v.bp_choice, v.bp_at });
     }
     return out;
@@ -127040,7 +127178,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
             // MTG_BP_DEV_SEQ: a variant this loop applies (a wave-0 rank) has no walker slot to report
             // through, so its reach is read here and seeded into the walker below.
             const bool m2_dvs = m2_devseq && q.bp_choice >= 0 && !q.bp_all;
-            if (m2_dvs) { g_bp_seen_last = 0; g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0; }
+            if (m2_dvs) { g_bp_seen_last = 0; g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_scoped_tt_mask = 0; g_bp_canon_drop_mask = 0; }
             ApplyPlanDirect(s2, q, false, &bp, node_host_here ? &node_snap : nullptr);
             if (m2_dvs && !node_snap.pending && DevSeqSeedWorth(q.bp_at, g_bp_seen_last, g_bp_seen_latent, g_bp_canon_drop_mask, g_bp_scoped_mask))
             { m2_dvs_seeds.push_back(DevSeqSeed{ static_cast<std::size_t>(&q - post.data()), q.bp_at, q.bp_choice, g_bp_seen_last, g_bp_seen_latent, g_bp_canon_drop_mask, g_bp_scoped_mask }); }
@@ -127166,7 +127304,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
                     g_bp_cands_last   = 0;
                     g_bp_demoted_last = 0;
                     cantripattr::t_last_cont_axis = -1;
-                    if (m2_devseq) { g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0; }   // the resume seeds g_bp_seen_last itself
+                    if (m2_devseq) { g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_scoped_tt_mask = 0; g_bp_canon_drop_mask = 0; }   // the resume seeds g_bp_seen_last itself
                     ApplyPlanDirect(s3, v, false, &bp3, nullptr, &node_snap);
                     if (m2_devseq && DevSeqSeedWorth(v.bp_at, g_bp_seen_last, g_bp_seen_latent, g_bp_canon_drop_mask, g_bp_scoped_mask))
                     { m2_dvs_seeds.push_back(DevSeqSeed{ static_cast<std::size_t>(&q - post.data()), v.bp_at, v.bp_choice, g_bp_seen_last, g_bp_seen_latent, g_bp_canon_drop_mask, g_bp_scoped_mask }); }
@@ -127489,7 +127627,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
                     std::vector<Action> bp;
                     g_bp_cands_last = 0;          // 0 == this apply reached no eligible breakpoint
                     g_bp_seen_last  = 0; g_bp_demoted_last = 0;          // ... and reached no nested one either
-                    g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0;         // ... nor one it could reach only by targeting it (MTG_BP_DEV_SEQ)
+                    g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_scoped_tt_mask = 0; g_bp_canon_drop_mask = 0;         // ... nor one it could reach only by targeting it (MTG_BP_DEV_SEQ)
                     if (m2w_fix) { g_bp_fired_last = 0; }   // the fixpoint gate reads THIS apply's count
                     if (hit != prefix_cache.end())
                     { ApplyPlanDirect(s, v, false, &bp, nullptr, &hit->second); }
@@ -130321,7 +130459,7 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
         // MTG_BP_DEV_SEQ: a variant this loop applies (a wave-0 rank) has no walker slot to report
         // through, so its reach is read here and seeded into the walker below.
         const bool m1_dvs = m1_devseq && p.bp_choice >= 0 && !p.bp_all;
-        if (m1_dvs) { g_bp_seen_last = 0; g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0; }
+        if (m1_dvs) { g_bp_seen_last = 0; g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_scoped_tt_mask = 0; g_bp_canon_drop_mask = 0; }
         const unsigned long long dvs_lat_apply0 = g_devseq_latent_n;   // MTG_DEV_SEQ_TAIL_SKIP (the apply skip)
         ApplyPlanDirect(s, p, true, &bp, node_host_here ? &node_snap : nullptr);
         const bool dvs_apply_latent = g_devseq_latent_n != dvs_lat_apply0;
@@ -130578,7 +130716,7 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
                     std::vector<Action> bp3;
                     g_bp_cands_last   = 0;
                     g_bp_demoted_last = 0;
-                    if (m1_devseq) { g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0; }   // the resume seeds g_bp_seen_last itself
+                    if (m1_devseq) { g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_scoped_tt_mask = 0; g_bp_canon_drop_mask = 0; }   // the resume seeds g_bp_seen_last itself
                     ApplyPlanDirect(s3, v, true, &bp3, nullptr, &node_snap);
                     if (m1_devseq && DevSeqSeedWorth(v.bp_at, g_bp_seen_last, g_bp_seen_latent, g_bp_canon_drop_mask, g_bp_scoped_mask))
                     { m1_dvs_seeds.push_back(DevSeqSeed{ static_cast<std::size_t>(p_pos), v.bp_at, v.bp_choice, g_bp_seen_last, g_bp_seen_latent, g_bp_canon_drop_mask, g_bp_scoped_mask }); }
@@ -131242,7 +131380,7 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
                 std::vector<Action> bp;
                 g_bp_cands_last = 0;              // 0 == this apply reached no eligible breakpoint
                 g_bp_seen_last  = 0; g_bp_demoted_last = 0;              // ... and reached no nested one either
-                g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0;             // ... nor one it could reach only by targeting it (MTG_BP_DEV_SEQ)
+                g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_scoped_tt_mask = 0; g_bp_canon_drop_mask = 0;             // ... nor one it could reach only by targeting it (MTG_BP_DEV_SEQ)
                 if (hit != prefix_cache.end())
                 { ApplyPlanDirect(s, v, true, &bp, nullptr, &hit->second); }
                 else if (s_prefix_cache && prefix_cache.size() < BpPrefixCacheEntryCap(state))
@@ -131511,7 +131649,7 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
                 GameState s = state;
                 bp_out.clear();
                 g_bp_cands_last = 0;
-                g_bp_seen_last  = 0; g_bp_demoted_last = 0; g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0;   // MTG_BP_DEV_SEQ
+                g_bp_seen_last  = 0; g_bp_demoted_last = 0; g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_scoped_tt_mask = 0; g_bp_canon_drop_mask = 0;   // MTG_BP_DEV_SEQ
                 ApplyPlanDirect(s, v, true, &bp_out);
                 // Post-apply state dedup against everything scored at this node: a tranche plan
                 // whose extra cast strands (a silent no-op) collapses onto an already-scored state
@@ -131627,7 +131765,7 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
             GameState s = state;
             bp_out.clear();
             g_bp_cands_last = 0;
-            g_bp_seen_last  = 0; g_bp_demoted_last = 0; g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0;
+            g_bp_seen_last  = 0; g_bp_demoted_last = 0; g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_scoped_tt_mask = 0; g_bp_canon_drop_mask = 0;
             ApplyPlanDirect(s, v, true, &bp_out);
             // Disjoint from wave 0 and the other waves BY PLAN, so a hit is a genuine same-state collapse.
             if (!bp_seen_states.insert(BuildDedupKey(s)).second) { return true; }
@@ -139598,7 +139736,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             cand_index = ci;
             // MTG_BP_DEV_SEQ: a wave-0 variant's own apply (a shared combat-pin state applies nothing).
             la_dvs = la_devseq && plan.bp_choice >= 0 && !plan.bp_all && cp_shared == nullptr;
-            if (la_dvs) { g_bp_seen_last = 0; g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0; }
+            if (la_dvs) { g_bp_seen_last = 0; g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_scoped_tt_mask = 0; g_bp_canon_drop_mask = 0; }
             any_before = g_bp_any_last;   // DELTA, not a reset -- see g_bp_any_last
             canon_before = g_bp_base_canon_last;
             classon_before = g_bp_classon_last;   // ...and its enabled-class twin
@@ -140420,7 +140558,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                     GameState copy = (hit != prefix_cache.end()) ? hit->second.state : state;
                     g_bp_cands_last = 0;
                     g_bp_seen_last  = 0; g_bp_demoted_last = 0;
-                    g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0;   // MTG_BP_DEV_SEQ (see the FSLineWin host)
+                    g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_scoped_tt_mask = 0; g_bp_canon_drop_mask = 0;   // MTG_BP_DEV_SEQ (see the FSLineWin host)
                     if (is_pre_combat)
                     {
                         if (hit != prefix_cache.end())
@@ -140547,7 +140685,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             PROF_INC(gamestate_copies);
             GameState copy = state;
             g_bp_cands_last = 0;
-            g_bp_seen_last  = 0; g_bp_demoted_last = 0; g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0;   // MTG_BP_DEV_SEQ
+            g_bp_seen_last  = 0; g_bp_demoted_last = 0; g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_scoped_tt_mask = 0; g_bp_canon_drop_mask = 0;   // MTG_BP_DEV_SEQ
             if (is_pre_combat)
             {
                 ApplyPlanDirect(copy, v, true);
