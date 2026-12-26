@@ -149,9 +149,15 @@ struct W19Worlds
     GameState  exec;
     void Run(const GameState& s, const TurnSolver::Plan& plan)
     {
+        // THE LINE AS THE SEARCH COMMITS IT: the rollout's apply RECORDS every breakpoint continuation it derives onto
+        // the plan (Plan::breakpoint_actions), and the executor REPLAYS that script. Committing the bare enumerated
+        // plan instead hands the executor a line with no script at a breakpoint the rollout derived a continuation
+        // for (a Whir of Invention put of a card permanent arms the deferred site-10 re-solve), so the worlds differed
+        // by exactly that continuation -- a harness artifact, not an engine divergence (integrator #7).
+        TurnSolver::Plan committed = plan;
         roll = s;
-        TurnSolver::ApplyPlan(roll, plan, true);
-        MtgTestSeam::CommitPhasePlan(eng, plan, true);
+        TurnSolver::ApplyPlanWithRecordsForTest(roll, committed, true);
+        MtgTestSeam::CommitPhasePlan(eng, committed, true);
         exec = s;
         eng.TakeTurn(exec, true, [this](GameState& st) { MtgTestSeam::GeResolveStack(ge, st); });
     }
@@ -939,7 +945,13 @@ TEST_CASE("W1-9 S-LOOP: a same-plan Whir put of the second Anvil makes the twin 
     w.Check([](const GameState& g) {
         CHECK(CountNamedW19(g, "Semblance Anvil", 0) == 2);
         CHECK(InZoneW19(g.players[0].hand, 43));
-        CHECK(SaprolingsW19(g) == 22);
+        // The loop's 22 casts, then whatever the Whir put's deferred site-10 continuation casts (it runs after the
+        // plan's casts, with the bought-back Sprout Swarm in hand again): at least the loop's count.
+        CHECK(SaprolingsW19(g) >= 22);
         CHECK(UntappedSaprolingsW19(g) == 1);
     });
+    // LOCKSTEP: the executor replays the recorded continuation, so both worlds cast and make exactly the same.
+    CHECK(SaprolingsW19(w.roll) == SaprolingsW19(w.exec));
+    CHECK(w.roll.spells_cast_this_turn == w.exec.spells_cast_this_turn);
+    CHECK(w.roll.battlefield.size() == w.exec.battlefield.size());
 }
