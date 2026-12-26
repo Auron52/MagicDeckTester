@@ -950,3 +950,7 @@ design (wip/duel-valuation c0ddc9e38, handoff logs/duel/valuation-handoff.md).
 fix-b f3bff3ba6 (+Hexcatcher A/B owed), ee-fix, D-8 viewer classification, BatchRunner refusal, ahprune/deathrank/m2alap
 when validated.
 **Waiters:** K bjv4pz1eq, CI bfl5c5e8u, watch bmcis2ki7, ownvalue bbesp7mj0. Cron 853277d7.
+
+**USER ruling X-3b (2026-12-26 ~04:15 UTC):** the census triage uses inference on EVERY behaviour-changed game, even
+with no win-status change (the sample cannot prove an improvement statistically); USER 1v1 references are a later
+second comparison. Relayed to the census-tier agent (a51e5b2c0d87cc56a, wip/duel-census-tier); recorded in the questions doc.

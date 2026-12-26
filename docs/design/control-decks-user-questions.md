@@ -878,6 +878,14 @@ blocker play.
   It should be closed before a tier relies on the digest.
 - **Recommendation:** build it. Without it, nothing standing catches a later break in a duel-only deck, which is the
   same reason a deck must be in the suite before its artifacts.
+- **ANSWERED X-3b (USER 2026-12-26):** *"One thing for the differences is that we should use inference to analyze any
+  changes in behaviour and think about whether it is a potential regression or not even if there was no change in the
+  win status. This is because we won't be able to play a large enough 1v1 set to be sure that it is an improvement,
+  though we should still have a decent set. Also, we should have reference games once I have had a chance to generate
+  those to compare against."* So triage covers EVERY behaviour-changed game, not only win->loss. Each one gets an
+  inference (Opus) verdict: likely regression / improvement / neutral / unclear, with its mechanism. Win->loss games
+  are triaged first. Later, the USER's hand-played 1v1 references become a second comparison (the decisions where the
+  engine departs from the reference).
 - **ANSWERED (USER 2026-12-26):** "It makes sense to be to have pre-existing games to verify and yes, the first step is
   detecting a change in how the deck played. Then we want to determine if it is a good one or bad one, which we would
   primarily do by playing against an old version, mostly looking for regressions where the new version went win -> loss
