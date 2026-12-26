@@ -102,6 +102,15 @@
    "total_core_ms": 1322147,
    "worst_case": "buyback_regression_d5_b20"
   },
+  "cantrips": {
+   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
+   "cost_per_game_ms": 205445.8667,
+   "jobs": 7,
+   "key": "cantrips",
+   "tier": "regression",
+   "total_core_ms": 31183903,
+   "worst_case": "cantrips2hg_regression_d5_b20"
+  },
   "cipher": {
    "cost_metric": "searched_depth_budget_pooled_seeds_v2",
    "cost_per_game_ms": 57019.63,
@@ -330,11 +339,11 @@
   },
   "hinata": {
    "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 53592.7133,
+   "cost_per_game_ms": 48548.9767,
    "jobs": 7,
    "key": "hinata",
    "tier": "regression",
-   "total_core_ms": 22214201,
+   "total_core_ms": 18490632,
    "worst_case": "hinata_regression_d5_b30"
   },
   "hydras": {
