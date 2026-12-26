@@ -726,3 +726,8 @@ OPEN USER Qs: Curses clock rule for the wipe gate (proposal: Cruel Reality/Misfo
 opponent upkeeps); rest of Curses Q2 (curse block order, Bolt<Deluge, Misfortunes fetch order); PW "far off" reading for Karn; PW
 window A/B (owed); proposed cast rule "Oath of Nissa after Bolas +3 targeting our other Oath"; Wild Pair M2 keep/off after the
 narrowed measurement; Wild Pair land-hold fold lead (info).
+
+## USER rulings 2026-12-26 (after snapshot 7, verbatim)
+"Yes, that makes sense for Karn. Yes, the extra Oath of NIssa should be cast after using +3. Curse order doesn't really matter that much because most run in the opponent's upkeep. Yours is fine. Bolt before Toxic Deluge is probably okay as the Deluge is only used to work toward a lock and the bolt usually goes face."
+-> PW Karn two-turn reading APPROVED; Oath-after-+3 APPROVED (sent to PW agent a9b3536). Curses full order APPROVED (sent to Curses agent a7983615).
+Still open: Curses wipe-gate clock rule; Misfortunes tutor order; PW within-plan cast-after-activation (solver change?).
