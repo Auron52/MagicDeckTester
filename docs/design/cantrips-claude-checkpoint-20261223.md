@@ -640,3 +640,9 @@ over-weights s3003 gi102, a ~1 h game: 95.7 s). Cantrips d5, every 5th gi of bot
   Mire 3->2, Foothills 3->4. Curses Stage 4 owed after (heavy, schedule it).
 - Cantrips: ladder rung 1 bg bysly3lgi (ladder/r1.out, R1_DONE); landing agent bg (first full unit run rc=1, being fixed).
 - Wild Pair CI watch bg bqilr0uq2.
+- Curses list correction (sent to agent): MAIN = physical list (Brainspoil 3, Diabolic Tutor moved to SIDEBOARD, stays
+  out; loader must ignore the side zone). PENDING NOTE to pass to the Curses agent with the next batch (ledger only):
+  USER: "Realistically Grim Tutor would probably be better in that place anyway." / "Most of the time you want to get
+  the same thing, but Grim Tutor has the upside of being able to get Jokulhaups. Sadly we probably cannot screen this
+  properly without a better control or complete 1v1 mode." (Grim Tutor already sent as a candidate; the Jokulhaups
+  reason + screen-needs-control/1v1 part is NOT yet sent.)
