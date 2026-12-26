@@ -338,6 +338,19 @@ the CPU if possible."*), checking memory (`free -g`) first.
     applies: state the question and your default, keep working, and repeat open questions in the closing
     summary.
 
+- **A DRAFTED ORDER IS A FULL ORDER: EVERY ITEM, ONE PER LINE, NO TIES (USER 2026-12-26).** The user's words: *"we
+  should make the order full with one item per line. I don't like unlisted orders because they act different based on
+  hand order. Can you make that a rule for any orders that are drafted?"*
+  * **Why:** a tie, or a card the order does not list, falls back to hand (or battlefield) order, so the same board plays
+    differently depending on the order the cards were drawn. It came up on a Curses cast order presented with grouped
+    lines ("the Curses", "Bolt / Diabolic Tutor / Brainspoil / Toxic Deluge").
+  * **How to apply:** every order an agent drafts for the user -- cast order, tap order, activation order, discard or
+    bottom priority, any other ranking the user reviews -- lists EVERY card or ability it governs, each with its own
+    DISTINCT rank: no shared ranks, no "the rest in the generic order", nothing falling through to a default rank. When
+    two items really are interchangeable, still fix an order and say why. Present it to the user one item per line, and
+    put this rule in the brief of any agent that drafts an order. Where practical, pin it with a unit test that every
+    card of the decklist the order governs has an explicit, distinct rank.
+
 - **THE OVERNIGHT TIER IS AN OCCASIONAL RUN, USUALLY ONCE A DAY -- NEVER BETWEEN FIXES OR
   OPTIMIZATIONS (the user's design all along, restated 2026-10-10).** The user's words: *"It isn't
   intended to be run in between each fix (or optimization)"*, *"That was always the design. Whoever set
