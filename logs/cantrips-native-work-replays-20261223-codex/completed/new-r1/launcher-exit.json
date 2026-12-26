@@ -1,0 +1,1 @@
+{"utc":"2026-12-23T11:55:54.842Z","exit_code":0,"pid":430472,"tool_session_id":69387,"stage_sha256":"3daf1ce445d0beaf29978ee6865ec8aa5054061e075895c4902201895e08ab2a","observed_via":"Actual tools.write_stdin process return in active Codex completion waiter; not inferred from files or markers."}

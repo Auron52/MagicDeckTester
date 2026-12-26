@@ -1,0 +1,5 @@
+# Temporary probe compile repair, unapplied
+
+The isolated Windows diagnostic failed to compile at the temporary probe CHECK_FALSE logical expression. The first original-source CI had compiled and failed its original already-won oracle classifier test; this second negative does not characterize that original runtime failure. Host/timer capture completed normally0; CI is negative. Exact full log and pins preserved under logs/notrade-guarded-default-20261223-codex/original-fixture-windows-compile-negative.
+
+This patch adds the required expression parentheses only. The original patch, failing testcase, expected real-drop/verdict assertions, source and both active local builds remain unchanged. Apply-check0 is not C++ validation. At completion of PRIMARY raw controls, apply this corrected temporary probe, official incremental build, capture repeated native/witness states and trace controls, then remove owned probe and decide controlled classifier correction from evidence. No need to repeat a full hosted diagnostic before local capture; final corrected source still requires WindowsCI.

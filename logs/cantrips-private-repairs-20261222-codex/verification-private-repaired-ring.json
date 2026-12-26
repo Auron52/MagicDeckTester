@@ -1,0 +1,207 @@
+{
+  "status": "FRESH_FUNCTIONAL_QUALIFICATION_PASS",
+  "mode": "private",
+  "utc": "2026-12-22T22:23:27.157219+00:00",
+  "source_tree": "a162c1aa0a2f2d8edf6648788d455ce7c68fee43",
+  "test_tree": "521a4c6865d595a1250ae369a97d9f049d7863fe",
+  "head": "e57b46e50e875eb9ea6b1b3ff5c2a6ef69885c71",
+  "all_checks_passed": true,
+  "full_convergence": false,
+  "binary_pins": {
+    "mtg": "2df5062d61e97c953ac9d6c98a2bfba186471fc2b4d2f8734d6e8d305b37b1d0",
+    "mtg-regression-test": "ae16c80a34bc58f58daefc3d289c138318faa618415702bc365fae573327c51e",
+    "mtg-cantrips-test": "dc114ecd57fc5390e66ae5ddf3c56f9ee20381db1d4724802f249420a0f2bf76",
+    "mtg-analyze": "90415dbcc264efd653215ead4d08414d1513ecdece811148e9446a61992417ef",
+    "mtg-test": "006188d4b1999d5dd3db24393eef368fba2ce0491681c8e2f63044cfe18445e3"
+  },
+  "checks": [
+    {
+      "name": "ring",
+      "target": "mtg-cantrips-test",
+      "case": "Ring combat: the fresh loot hand replans an admitted second-main tail in both hosts",
+      "env": {},
+      "normal_rc": 0,
+      "counts": {
+        "test cases": {
+          "total": 1,
+          "passed": 1,
+          "failed": 0
+        },
+        "assertions": {
+          "total": 240,
+          "passed": 240,
+          "failed": 0
+        }
+      },
+      "expected_result_observed": true,
+      "log_sha256": "4eca9ae72ba0fdd41bd6f310fcf595d8ed3c3421e1d63c13b4f25dc31774ca06"
+    },
+    {
+      "name": "cantrips-default",
+      "target": "mtg-cantrips-test",
+      "case": null,
+      "env": {},
+      "normal_rc": 0,
+      "counts": {
+        "test cases": {
+          "total": 83,
+          "passed": 83,
+          "failed": 0
+        },
+        "assertions": {
+          "total": 108019,
+          "passed": 108019,
+          "failed": 0
+        }
+      },
+      "expected_result_observed": true,
+      "log_sha256": "85c608174d1c9aef1c158d4a12f4982a2385f357f951f9acf4034c5a587a756d"
+    },
+    {
+      "name": "cantrips-all-four",
+      "target": "mtg-cantrips-test",
+      "case": null,
+      "env": {
+        "MTG_CANTRIPS_BUCKETS": "1",
+        "MTG_CANTRIPS_CANTRIP_PRUNE": "1",
+        "MTG_CANTRIPS_SCRY_PRUNE": "1",
+        "MTG_CANTRIPS_REORDER_PRUNE": "1"
+      },
+      "normal_rc": 0,
+      "counts": {
+        "test cases": {
+          "total": 83,
+          "passed": 83,
+          "failed": 0
+        },
+        "assertions": {
+          "total": 108018,
+          "passed": 108018,
+          "failed": 0
+        }
+      },
+      "expected_result_observed": true,
+      "log_sha256": "968a4e60fd9670c06e3ca59c060b71c9cffd53cc3767ee5d702f23d9a15097f6"
+    },
+    {
+      "name": "full-baseline",
+      "target": "mtg-test",
+      "case": null,
+      "env": {
+        "MTG_CANTRIPS_BUCKETS": "0",
+        "MTG_CANTRIPS_CANTRIP_PRUNE": "0",
+        "MTG_CANTRIPS_SCRY_PRUNE": "0",
+        "MTG_CANTRIPS_REORDER_PRUNE": "0"
+      },
+      "normal_rc": 0,
+      "counts": {
+        "test cases": {
+          "total": 5483,
+          "passed": 5483,
+          "failed": 0
+        },
+        "assertions": {
+          "total": 4000223,
+          "passed": 4000223,
+          "failed": 0
+        }
+      },
+      "expected_result_observed": true,
+      "log_sha256": "6eac64263a253c120d1acdf68825022c91604c4c7e82778053bb73e67fb9feb1"
+    },
+    {
+      "name": "full-default",
+      "target": "mtg-test",
+      "case": null,
+      "env": {},
+      "normal_rc": 0,
+      "counts": {
+        "test cases": {
+          "total": 5483,
+          "passed": 5483,
+          "failed": 0
+        },
+        "assertions": {
+          "total": 4000223,
+          "passed": 4000223,
+          "failed": 0
+        }
+      },
+      "expected_result_observed": true,
+      "log_sha256": "c1f2c34dff5a6878a332ca731c1b8c960704c70f3e556f1c66bc1f1aca5ccece"
+    },
+    {
+      "name": "full-all-four",
+      "target": "mtg-test",
+      "case": null,
+      "env": {
+        "MTG_CANTRIPS_BUCKETS": "1",
+        "MTG_CANTRIPS_CANTRIP_PRUNE": "1",
+        "MTG_CANTRIPS_SCRY_PRUNE": "1",
+        "MTG_CANTRIPS_REORDER_PRUNE": "1"
+      },
+      "normal_rc": 0,
+      "counts": {
+        "test cases": {
+          "total": 5483,
+          "passed": 5483,
+          "failed": 0
+        },
+        "assertions": {
+          "total": 4000222,
+          "passed": 4000222,
+          "failed": 0
+        }
+      },
+      "expected_result_observed": true,
+      "log_sha256": "3f07a0e93281857d9bcbd701b886891adfcd8e1c8a39ddadb8887d31817708c2"
+    },
+    {
+      "name": "human-restoration",
+      "target": "mtg-cantrips-test",
+      "case": "Cantrips buckets menus:*,Cantrips repair:*,Cantrips scry experiment:*,Cantrips reorder experiment:*,Cantrips reorder followup:*,Cantrips response safety:*",
+      "env": {
+        "MTG_HUMAN_PLAY": "1"
+      },
+      "normal_rc": 0,
+      "counts": {
+        "test cases": {
+          "total": 21,
+          "passed": 21,
+          "failed": 0
+        },
+        "assertions": {
+          "total": 4625,
+          "passed": 4625,
+          "failed": 0
+        }
+      },
+      "expected_result_observed": true,
+      "log_sha256": "8c7ee1ca364adf25413e1849eb247533bcbc0c42d4761851b79a5bdbbc07ffd7"
+    },
+    {
+      "name": "unpruned-restoration",
+      "target": "mtg-cantrips-test",
+      "case": "Cantrips buckets menus:*,Cantrips repair:*,Cantrips scry experiment:*,Cantrips reorder experiment:*,Cantrips reorder followup:*,Cantrips response safety:*",
+      "env": {
+        "MTG_UNPRUNED": "1"
+      },
+      "normal_rc": 0,
+      "counts": {
+        "test cases": {
+          "total": 21,
+          "passed": 21,
+          "failed": 0
+        },
+        "assertions": {
+          "total": 6169,
+          "passed": 6169,
+          "failed": 0
+        }
+      },
+      "expected_result_observed": true,
+      "log_sha256": "2e63aefb3f6f8fbe0307fa13871babf1d6ee19c75f11d99f53d3be55e21b31ef"
+    }
+  ],
+  "scope": "Exact freshly built fullcore and listed unit/restore cases only. Historical Ring negative preserved elsewhere; this executes paid native replacement. No PGO/per-game quality/performance/final-profile/viewer/adoption/full-convergence certificate."
+}

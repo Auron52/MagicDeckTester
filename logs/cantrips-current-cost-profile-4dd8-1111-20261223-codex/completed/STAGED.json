@@ -1,0 +1,78 @@
+{
+  "binary_sha256": "75f684a55b3af901b29086405510bbb9e6cc7b8f60a0004505109770b317c1ba",
+  "cost_comparison_sha256": "d38e910c74e6666c580ea77d372b03b6e91c917ad13e8988147f3bf7854b1c97",
+  "cost_stage": "/workspaces/MagicDeckTester/build/runs/cantrips-selected-early-play-cost-4dd8-1111-20261223-codex",
+  "cost_stage_sha256": "59f6f46d2a4255dc27e96e7cd5c88a5e6401189f85a5cbe6ecae93417634452b",
+  "library_origins": {
+    "lib/ld-linux-x86-64.so.2": {
+      "origin": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+      "sha256": "4f961aefd1ecbc91b6de5980623aa389ca56e8bfb5f2a1d2a0b94b54b0fde894"
+    },
+    "lib/libc.so.6": {
+      "origin": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+      "sha256": "de259f5276c4a991f78bf87225d6b40e56edbffe0dcbc0ffca36ec7fe30f3f77"
+    },
+    "lib/libgcc_s.so.1": {
+      "origin": "/usr/lib/x86_64-linux-gnu/libgcc_s.so.1",
+      "sha256": "02f3f192bf5f79b811f1e34a650fea443d407408703448906585232383957f60"
+    },
+    "lib/libjemalloc.so.2": {
+      "origin": "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+      "sha256": "567efa52ecf445d5966025e1dcfd6b927a986472d272be3742f74a4a373baf12"
+    },
+    "lib/libm.so.6": {
+      "origin": "/usr/lib/x86_64-linux-gnu/libm.so.6",
+      "sha256": "3c24a53ee35c2ce0c67240e62bff699c4bddcd7cf8993d5d7ad29157ba072c99"
+    },
+    "lib/libstdc++.so.6": {
+      "origin": "/usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.33",
+      "sha256": "a68762c86d371e6041f03f03a33a78fa235809ae7d81c90185940c93c3535aed"
+    },
+    "lib/libz.so.1": {
+      "origin": "/usr/lib/x86_64-linux-gnu/libz.so.1.3",
+      "sha256": "9b64150b28505a33d6bc3ecf709c279f6de97a1c184dbda65d06ee4537f6d286"
+    }
+  },
+  "pins": {
+    "bin/mtg": "75f684a55b3af901b29086405510bbb9e6cc7b8f60a0004505109770b317c1ba",
+    "decks/Cantrips/Cantrips.cod": "fc33778a78dc02854ce56cff3ef360753f49734594dc1912a80c8416b8cebb5e",
+    "decks/Cantrips/Cantrips.profile.json": "edbc2eb0e5695a3a0636bc20fe87769773ac99566daed67aea33227d57470f20",
+    "lib/ld-linux-x86-64.so.2": "4f961aefd1ecbc91b6de5980623aa389ca56e8bfb5f2a1d2a0b94b54b0fde894",
+    "lib/libc.so.6": "de259f5276c4a991f78bf87225d6b40e56edbffe0dcbc0ffca36ec7fe30f3f77",
+    "lib/libgcc_s.so.1": "02f3f192bf5f79b811f1e34a650fea443d407408703448906585232383957f60",
+    "lib/libjemalloc.so.2": "567efa52ecf445d5966025e1dcfd6b927a986472d272be3742f74a4a373baf12",
+    "lib/libm.so.6": "3c24a53ee35c2ce0c67240e62bff699c4bddcd7cf8993d5d7ad29157ba072c99",
+    "lib/libstdc++.so.6": "a68762c86d371e6041f03f03a33a78fa235809ae7d81c90185940c93c3535aed",
+    "lib/libz.so.1": "9b64150b28505a33d6bc3ecf709c279f6de97a1c184dbda65d06ee4537f6d286",
+    "manifest.json": "49935e6a022410c3570fb0e09f7e1b8725f6e307d0c7c80bf2b13b82f87bf740",
+    "prepare-current-cost-diagnostic.py": "7b41da88c174dff96abcfc3709cc7cdef44f750f87bc30b1b951a81e38fc2218",
+    "src/ai/data/heuristic_defaults.env": "b1672df6dff7547c2a3b19d33fbe00ae7d49e1649e1737303daf7cedd01a9c8b",
+    "src/cards/data/cards.json": "a342eb63f2484c6632b332214908acaf3f035d808bbd3a00d9ba42642a959fca"
+  },
+  "scope": "Preparation only. No engine/sampler launched, no admission or completion certificate. Fresh small-lane admission, actual PID capture, supervised completion and separate2h timer required. Sampling must finish independently while both games continue to normal completion.",
+  "selected_physical_games": {
+    "expensive": {
+      "deck": "cantrips",
+      "digest": "7482f85254aec2f4",
+      "game_index": 467,
+      "job": "cantrips_regression_d5_s2002",
+      "physical_seed": 2469,
+      "turn": 5,
+      "units": 231910796
+    },
+    "representative": {
+      "deck": "cantrips",
+      "digest": "99aaa956beb37d62",
+      "game_index": 376,
+      "job": "cantrips_regression_d5_s2002",
+      "physical_seed": 2378,
+      "turn": 7,
+      "units": 4766693
+    }
+  },
+  "selected_pooled_shape": "cantrips_regression_d5_b20",
+  "selection_metric": "maximum and lower-median deterministic work units; not per-game CPU time",
+  "source_tree": "4dd8bf680fc7fc145c44fbc91a11b02444cf7944",
+  "status": "TWO_GAME_CURRENT1111_DIAGNOSTIC_PREPARED_NOT_RUN",
+  "test_tree": "e7b70effe5e71d21a5e631d2f7bded71c1d54d34"
+}

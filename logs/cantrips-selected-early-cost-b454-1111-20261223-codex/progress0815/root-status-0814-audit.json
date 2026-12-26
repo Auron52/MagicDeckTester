@@ -1,0 +1,51 @@
+{
+  "audit_utc": "2026-12-23T08:15:12.868761+00:00",
+  "actual_fire_utc": "2026-12-23T08:14:13.901502+00:00",
+  "verified_live_pids": [
+    188084,
+    194307,
+    273799,
+    273800,
+    273802,
+    273821,
+    381104,
+    381105,
+    381129,
+    381300,
+    381368
+  ],
+  "root25_next": {
+    "pid": 188084,
+    "next_utc": "2026-12-23T08:39:13.907138+00:00",
+    "interval_seconds": 1500
+  },
+  "cpu_cores_over_one_second": {
+    "273802": 1.0078916046552648,
+    "381368": 30.98518249955047
+  },
+  "mem_available_gib": 15.107234954833984,
+  "cost": {
+    "status": "LIVE_FULL_FIXED1700_NOT_QUALIFIED",
+    "completed_stream_records": 489,
+    "by_job": {
+      "hinata_regression_d5_s2002": 149,
+      "hinata_regression_d5_s3003": 146,
+      "hinata2hg_regression_d5_s2002": 74,
+      "hinata_regression_d3_s2002": 74,
+      "cantrips_regression_d5_s2002": 46
+    },
+    "prefix_old_turn_digest_units_mismatches": [],
+    "engine_exit_exists": false,
+    "completion_waiter": "2706 verified beforeGO; actualouter20492 and timer79945 pending"
+  },
+  "baseline": {
+    "status": "LIVE_FIXED400_ONEWORKER_NOT_QUALIFIED",
+    "heartbeat": "# batch heartbeat -- slowest games (running games included, marked [RUNNING])\n# 1 in flight, 100 finished games retained (top 100 by duration)\n0.70 h  gi=119  Cantrips_evidence\n0.25 h  gi=129  Cantrips_evidence\n0.23 h  gi=243  Cantrips_evidence\n0.20 h  gi=88  Cantrips_evidence\n0.19 h  gi=91  Cantrips_evidence\n0.18 h  gi=103  Cantrips_evidence\n0.16 h  gi=248  Cantrips_evidence\n0.16 h  gi=65  Cantrips_evidence\n0.16 h  gi=55  Cantrips_evidence\n0.16 h  gi=83  Cantrips_evidence\n0.14 h  gi=120  Cantrips_evidence\n0.14 h  gi=232  Cantrips_evidence\n0.13 h  gi=121  Cantrips_evidence\n0.13 h  gi=84  Cantrips_evidence\n0.12 h  gi=1  Cantrips_evidence\n0.12 h  gi=124  Cantrips_evidence\n0.11 h  gi=221  Cantrips_evidence\n0.11 h  gi=42  Cantrips_evidence\n0.10 h  gi=57  Cantrips_evidence\n0.10 h  gi=85  Cantrips_evidence\n0.10 h  gi=89  Cantrips_evidence\n0.10 h  gi=181  Cantrips_evidence\n0.10 h  gi=148  Cantrips_evidence\n0.10 h  gi=137  Cantrips_evidence\n0.09 h  gi=7  Cantrips_evidence\n0.09 h  gi=108  Cantrips_evidence\n0.09 h  gi=11  Cantrips_evidence\n0.09 h  gi=139  Cantrips_evidence\n0.08 h  gi=93  Cantrips_evidence\n0.08 h  gi=99  Cantrips_evidence\n0.08 h  gi=251  Cantrips_evidence\n0.07 h  gi=9  Cantrips_evidence\n0.07 h  gi=161  Cantrips_evidence\n0.07 h  gi=111  Cantrips_evidence\n0.07 h  gi=69  Cantrips_evidence\n0.07 h  gi=266  Cantrips_evidence  [RUNNING]\n0.07 h  gi=223  Cantrips_evidence\n0.07 h  gi=98  Cantrips_evidence\n0.06 h  gi=201  Cantrips_evidence\n0.06 h  gi=130  Cantrips_evidence\n0.06 h  gi=249  Cantrips_evidence\n0.06 h  gi=107  Cantrips_evidence\n0.06 h  gi=237  Cantrips_evidence\n0.06 h  gi=35  Cantrips_evidence\n0.06 h  gi=43  Cantrips_evidence\n0.06 h  gi=229  Cantrips_evidence\n0.06 h  gi=105  Cantrips_evidence\n0.05 h  gi=264  Cantrips_evidence\n0.05 h  gi=169  Cantrips_evidence\n0.05 h  gi=18  Cantrips_evidence\n0.05 h  gi=0  Cantrips_evidence\n0.05 h  gi=193  Cantrips_evidence\n0.05 h  gi=23  Cantrips_evidence\n0.05 h  gi=227  Cantrips_evidence\n0.05 h  gi=2  Cantrips_evidence\n0.05 h  gi=114  Cantrips_evidence\n0.05 h  gi=37  Cantrips_evidence\n0.05 h  gi=59  Cantrips_evidence\n0.05 h  gi=5  Cantrips_evidence\n0.04 h  gi=126  Cantrips_evidence\n0.04 h  gi=75  Cantrips_evidence\n0.04 h  gi=155  Cantrips_evidence\n0.04 h  gi=167  Cantrips_evidence\n0.04 h  gi=127  Cantrips_evidence\n0.04 h  gi=4  Cantrips_evidence\n0.04 h  gi=180  Cantrips_evidence\n0.04 h  gi=196  Cantrips_evidence\n0.04 h  gi=171  Cantrips_evidence\n0.04 h  gi=143  Cantrips_evidence\n0.04 h  gi=86  Cantrips_evidence\n0.04 h  gi=250  Cantrips_evidence\n0.04 h  gi=195  Cantrips_evidence\n0.04 h  gi=219  Cantrips_evidence\n0.04 h  gi=64  Cantrips_evidence\n0.04 h  gi=165  Cantrips_evidence\n0.04 h  gi=87  Cantrips_evidence\n0.04 h  gi=207  Cantrips_evidence\n0.03 h  gi=39  Cantrips_evidence\n0.03 h  gi=188  Cantrips_evidence\n0.03 h  gi=254  Cantrips_evidence\n0.03 h  gi=109  Cantrips_evidence\n0.03 h  gi=62  Cantrips_evidence\n0.03 h  gi=224  Cantrips_evidence\n0.03 h  gi=263  Cantrips_evidence\n0.03 h  gi=80  Cantrips_evidence\n0.03 h  gi=117  Cantrips_evidence\n0.03 h  gi=261  Cantrips_evidence\n0.03 h  gi=198  Cantrips_evidence\n0.03 h  gi=159  Cantrips_evidence\n0.03 h  gi=160  Cantrips_evidence\n0.03 h  gi=135  Cantrips_evidence\n0.03 h  gi=49  Cantrips_evidence\n0.03 h  gi=15  Cantrips_evidence\n0.03 h  gi=236  Cantrips_evidence\n0.03 h  gi=71  Cantrips_evidence\n0.03 h  gi=173  Cantrips_evidence\n0.03 h  gi=265  Cantrips_evidence\n0.02 h  gi=102  Cantrips_evidence\n0.02 h  gi=25  Cantrips_evidence\n0.02 h  gi=205  Cantrips_evidence\n",
+    "buffered_win_notices": 251,
+    "positive_discard_headers": 15
+  },
+  "goal_status": "ACTIVE",
+  "noTrade": "Approved guardedON/lifeGuardON queued; prepared PRIVATEpatch unapplied; current source frozen; 1v1OFF",
+  "next": "Actual fullcostnormal0 -> strictcompare -> full1700 equivalence -> nextsourceintegration with approved noTrade",
+  "disk": "Filesystem         1B-blocks         Used    Available Use% Mounted on\nC:\\            1021819482112 984490983424  37328498688  97% /workspaces/MagicDeckTester\n/dev/sde       1081101176832 366807789568 659301031936  36% /workspaces/MagicDeckTester/build\n"
+}

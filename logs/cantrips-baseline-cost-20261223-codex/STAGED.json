@@ -1,0 +1,40 @@
+{
+  "status": "STAGED_NOT_STARTED",
+  "source_tree": "5bc27e0e274e851e462b6bb41055abadc60d021b",
+  "test_tree": "93adb83c3652737c3d6d39f3375f314c550fd9ed",
+  "created_utc": "2026-12-22T22:03:52.586673+00:00",
+  "preparation_driver_sha256": "7c90bf6bda966788700d9a3bdbf82466a73f2f351407ddafc79df4b0eb7e810a",
+  "pins": {
+    "noncleanup-bound.manifest.json": "985e52392ec37576bde20d736da5ef55d2b2ee9adc385575f8901a0445e6c6f9",
+    "analyze_deck.snapshot.py": "207fb3368874333bc2f4ea11751fd53ddcefb20d9ce7d572f86d019f8f5c949d",
+    "run-cost.sh": "20deff66fc3b3dbf5991e4e449e72cb9ab271dc57fec9291db84ea58481c6f7c",
+    "run-discard.sh": "b9b54236a5fd155b15a91f962c6b1059c8e2b3d20a8367c1a0d1fd69b095751f",
+    "qualified-verification.json": "dd3c271f3357980f85bc0e5175c3aef17c3ae2582200e8ddeaa848970cc29eb5",
+    "run-both-bounds.sh": "c712cf1c4c6b7552fad0f0610a603b0aae707f2d523b9b72a8d8fdb95e85750d",
+    "run-driver.py": "5dbce1971408d4fde32a908261f5b2575e1b9f70c59341110f24108f926903ac",
+    "run-noncleanup.sh": "631978b18eb5deb9af01f46a1c21cc7d6a5eafc247d9cc76d86688fcd111cc0a",
+    "both-shed-bounds.manifest.json": "0ed395fe83102716f287a8c58d11db9020b759f6829edec2cdeee37b889c50f3",
+    "bin/mtg": "70df8064955440ade2709bd7721c1d3fca8b02772b9892718315ce737917dedd",
+    "bin/mtg-analyze": "2e2efa6019fecb07397a66949bf7e95b5f7b1587cd8679f00fd8f11a125e8721",
+    "decks/Cantrips/Cantrips.profile.json": "edbc2eb0e5695a3a0636bc20fe87769773ac99566daed67aea33227d57470f20",
+    "decks/Cantrips/Cantrips.cod": "fc33778a78dc02854ce56cff3ef360753f49734594dc1912a80c8416b8cebb5e",
+    "src/cards/data/cards.json": "a342eb63f2484c6632b332214908acaf3f035d808bbd3a00d9ba42642a959fca",
+    "src/ai/data/heuristic_defaults.env": "b1672df6dff7547c2a3b19d33fbe00ae7d49e1649e1737303daf7cedd01a9c8b",
+    "old-full-unit-qualification.json": "c9580db63db79edb52c611828bcfb5968825b995f05711660500ce6e940c876d",
+    "old-pgo-qualification.json": "cc2ab10da881a3afd263e3cf4a19884ad84910d5868f41aaed773882f72ea780",
+    "old-pgo-inputs.json": "9c6a08b84a288993ca9959f68fddb2c1c5f045009c5d7630bbd4912254c9b783"
+  },
+  "baseline_profile_source": "e3a012a5055ea78c55f941f6811072fc51018025",
+  "profile_is_final": false,
+  "scope": "Baseline apparatus only, no admission/adoption. Current-source PGO; original Ring negative retained as a fixture result, not an established reachable goldfish quality loss.",
+  "recipes": {
+    "cost": "200/arm at resolved PLAY, one pool",
+    "discard": "400 d3b10 evidence single thread; conditional 4000d0+800d3/arm one four-job pool",
+    "noncleanup": "150 paired/cell at d0/d3/d5 std/2HG, 12 jobs/1800 outcomes, all Cantrips prunes OFF",
+    "conditional_both_bounds": "If no cleanup labels but rollout sheds: use the18job/2700outcome pool INSTEAD of the12job pool, sharing6controls across both inverses; do not run both recipes redundantly"
+  },
+  "launcher_requirement": "Root must sanitize inherited MTG env, acquire BOTH cantrips-next-big.lock and cantrips-tail-next-big.lock (unless the documented old-tail exception has a new measured approval), capture PID and add completion + recurring2h waiter before starting each command.",
+  "provenance_qualified_utc": "2026-12-22T22:08:45.474287+00:00",
+  "immutable_baseline_complete": true,
+  "private_source_test_freeze_released": true
+}

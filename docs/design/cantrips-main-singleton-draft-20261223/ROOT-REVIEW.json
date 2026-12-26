@@ -1,0 +1,47 @@
+{
+  "utc": "2026-12-23T08:26:56.596203+00:00",
+  "reviewer": "/root",
+  "status": "SOURCE_BOUND_CONTINGENT_DRAFT_ONLY_RUNTIME_UNRUN",
+  "source_tree": "b4549e20006f32cae7b3761d8cab79f10a596aa9",
+  "test_tree": "26fbc49ab9331b418c210d96baacf512ccf4b318",
+  "source_patch_sha256": "0c0705b5b88af85dbd7ddbc581098a92ec2c522ce03ceffbef81c6b3b811113a",
+  "test_patch_sha256": "fa11fe990ef2b63fb42a6251640ce306b713954416563c36a2c492c5a7ceb84e",
+  "independent_combined_apply_check": {
+    "argv": [
+      "git",
+      "apply",
+      "--check",
+      "/workspaces/MagicDeckTester/docs/design/cantrips-main-singleton-draft-20261223/main-singleton.AUTHORED.patch",
+      "/workspaces/MagicDeckTester/docs/design/cantrips-main-singleton-draft-20261223/main-singleton-tests.AUTHORED.patch"
+    ],
+    "actual_returncode": 0,
+    "stderr": ""
+  },
+  "verified_all22_source_and8_stage_file_pins": true,
+  "review_findings": [
+    "Actual known-view main re-entry is source-admissible; real width1 frequency unmeasured.",
+    "Existing restart/unwind/rebind/apply/re-entry retained; no forecast suffix fast-executed and empty-stack Pass excluded.",
+    "Additional full-menu misses can warm card/payment caches and affect later work/read accounting; not an inert predicate.",
+    "Six authored tests are not the old complete-forecast oracle; future pins/AI state and exact actual continuation remain an explicit adoption prerequisite."
+  ],
+  "required_before_adoption": [
+    "Current frozen cost strictcompletion and outcomecheck first; select contingent experiment only if further optimization needed.",
+    "Actual helper/opportunity/miss/avoided-forecast census on current qualified source.",
+    "Old complete-forecast vsnew unlimited native continuation/pin/receipt/state oracle with meaningful negative fallback, A/A and fresh-normal-epoch controls.",
+    "All appropriate functional, finite-budget held-out recovery and fresh PGO cost checks."
+  ],
+  "no_source_or_test_mutation": true,
+  "no_runtime_or_savings_claim": true,
+  "pins": {
+    "check-followup-static.py": "88be54370e51b1d5fb7f33f5478be2213008270ac10f47b327695a03747483ac",
+    "check-static.py": "62a461e1b893b6beb81d19cf3d53afc8735df09cecd6a9d00991a49e95aa2050",
+    "followup-static-receipt.json": "78b44a5e0c48227c94802b17c059475526aab13c7470b8a8d51e6d3042786b34",
+    "HANDOFF.md": "176c35380fec143c17d80316e01b4a827ef31becdcbf891972c8a3239cd03572",
+    "main-singleton-tests.AUTHORED.patch": "fa11fe990ef2b63fb42a6251640ce306b713954416563c36a2c492c5a7ceb84e",
+    "main-singleton.AUTHORED.patch": "0c0705b5b88af85dbd7ddbc581098a92ec2c522ce03ceffbef81c6b3b811113a",
+    "provenance.json": "a97aae4511d8e7701763eb43ef19974025ea5214ae27e16aa516048db12e2d7b",
+    "reachability-and-fallback-audit.md": "15959667c7162e6237fbbff10a168d2ae02608f9556190271dbc4ae19a22a2a8",
+    "README.md": "6c198ebc1cde6b9febed2ed598989385a82b7538f2ca2bc054d8e0912ed50386",
+    "static-receipt.json": "57642183c4dbafd992f1fc66e44400061e6896ca503e464dfcec6ec884181b7d"
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "utc": "2026-12-23T10:33:36.479460+00:00",
+  "status": "ROOT_STATIC_REVIEW_PASS_RUNTIME_UNRUN",
+  "pins_verified": 11,
+  "patch_sha256": "5f644bd12011a9b654962f238f7133499a4b4173951b6693e76d2dcf6ffbc41e",
+  "actual_process_receipts": [
+    {
+      "argv": [
+        "git",
+        "apply",
+        "--check",
+        "docs/design/notrade-guarded-adoption-20261223/windows-failure-review/controlled-won-drop.UNAPPLIED.patch"
+      ],
+      "pid": 410653,
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "git",
+        "diff",
+        "--exit-code",
+        "--",
+        "src",
+        "test",
+        "scripts"
+      ],
+      "pid": 410654,
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "decision": "Keep patch UNAPPLIED until original immutable Slivers OFF/ON characterization at next admitted runtime boundary. No production/source/test/runtime changes. Controlled EDF classifier assertions preserve actual-drop/payable/won premises and are independent of noTrade quality.",
+  "original_fixture_precise_cause": "UNRUN: empty verdict alone does not establish engine_full or rule out partial side; characterize first.",
+  "remaining": [
+    "Official PRIMARY current-source build, negative original characterization and actual trace under OFF/ON",
+    "Only then apply reviewed diagnostic fixture correction if justified; build/focused/full checks and newWindowsCI",
+    "NoTrade unset/ON/OFF native functional/quality checks, energy/zero-net guards, freshPGO/smoke/regression",
+    "PRIVATE source still frozen through cost strictcomparison and full1700 native difference inventory"
+  ],
+  "final_characterization_recipe_sha256": "a79d7d6a8e5bda371f567e0aaa549d6d9ea295440f15e10be61be64b1c2853a2",
+  "root_temporary_probe_patch": "docs/design/notrade-original-fixture-probe-20261223/original-fixture-probe.UNAPPLIED.patch",
+  "hosted_diagnostic_plan": "ROOT will stage exact temporary unit probe on isolated git branch via separate index; no PRIMARY/PRIVATE source/test working-tree changes, no local build/engine. Original fixture is preserved and expected diagnostic negatives are retained. Controlled EDF fix remains UNAPPLIED."
+}

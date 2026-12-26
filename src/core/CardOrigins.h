@@ -49,13 +49,16 @@ inline void FoldOwnedStackEntry(const StackEntry& entry, Emit emit)
     emit(static_cast<std::uint64_t>(card.m_origin_head));
     emit(card.m_type_mask); emit(card.m_supertype_mask); emit(card.m_color_mask);
     emit(card.m_keyword_mask); optional(card.m_power); optional(card.m_toughness);
-    const ManaCost& cost = card.m_mana_cost;
+    auto mana_cost = [&](const ManaCost& cost)
+    {
     emit(cost.generic); emit(cost.white); emit(cost.blue); emit(cost.black);
     emit(cost.red); emit(cost.green); emit(cost.colorless); emit(cost.has_x); emit(cost.x_pips);
     emit(cost.hybrid_count); for (const auto x : cost.hybrid_pair) { emit(x); }
     emit(cost.phyrexian_count); for (const auto x : cost.phyrexian_color) { emit(x); }
     emit(cost.twobrid_count); for (const auto x : cost.twobrid_color) { emit(x); }
     emit(cost.snow_pips);
+    };
+    mana_cost(card.m_mana_cost);
     emit(card.m_subtypes.size()); for (const auto& subtype : card.m_subtypes) { text(subtype); }
     emit(card.m_is_staged); emit(card.m_impulse_no_land); emit(card.m_staged_expiry);
     emit(card.m_ts_mask); emit(card.m_ts_saved_power); emit(card.m_ts_saved_tough);
@@ -83,6 +86,10 @@ inline void FoldOwnedStackEntry(const StackEntry& entry, Emit emit)
     emit(entry.dies_tuck); emit(entry.legend_keep); emit(entry.scry_pin); emit(entry.browbeat_flip);
     emit(entry.modal_opp_draw_picks); emit(entry.player_target); emit(entry.haste_from_mana);
     emit(static_cast<std::uint64_t>(entry.trigger_kind)); emit(entry.is_copy);
+    // Default-empty new transport leaves every legacy stack fold unchanged.
+    if (entry.ritual_line_rest)
+    { emit(0x52495455414C4C55ull); mana_cost(*entry.ritual_line_rest); }
+    if (entry.player_target_announced) { emit(0x504C415954415247ull); }
 }
 
 // Exact additional state shared by dominance, plan/rollout caches and provider

@@ -1,0 +1,38 @@
+{
+  "status": "BOUNDED_PROTOTYPE_OPPORTUNITY_ONLY",
+  "source_tree": "894b69bb43bc20984d842ad238700033a6ffc279",
+  "test_tree": "a79bcc667749cf451c380013216a39932f9a54ab",
+  "physical_outcomes": 32,
+  "pairs": 16,
+  "all_pairs_same_turn_and_play_digest": true,
+  "work_base": 175269621,
+  "work_on": 174319934,
+  "work_change": -949687,
+  "work_change_percent": -0.5418434721211612,
+  "work_improved_pairs": 2,
+  "work_unchanged_pairs": 14,
+  "work_worse_pairs": 0,
+  "provider_counts": {
+    "0": {
+      "calls": 135707118,
+      "raw": 130207738,
+      "context": 0,
+      "trigger_ready": 0,
+      "trigger_removed": 0,
+      "copy_removed": 0
+    },
+    "1": {
+      "calls": 135909804,
+      "raw": 130764192,
+      "context": 7531543,
+      "trigger_ready": 1386805,
+      "trigger_removed": 2634408,
+      "copy_removed": 0
+    }
+  },
+  "engine_actual_exit": 0,
+  "original_actual_launcher_exit": 1,
+  "independent_reconciler_actual_exit": 0,
+  "decision": "Keep minimalpriorityintegration UNAPPLIED for first4dd8costscreen; observed opportunity is real but modest and not sufficient reason for source/PGOchurn before currentcostgate. Reconsider only if needed, with current-source qualification and actualquality/cost.",
+  "scope": "Release developer diagnostics only, fixed2workers, censusON, prototype894b lacks newer4dd8spawn-MMrepair. No isolatedwall/PGO/fullquality/adoption claim. OFF/ON allfour existingprunesON; no shared baselineprofile attached in this bounded sample. Original missinggdg verificationfailure retained."
+}

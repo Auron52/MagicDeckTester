@@ -1,0 +1,8 @@
+{
+  "pid": 406441,
+  "armed_at": "2026-12-23T10:24:42.063118+00:00",
+  "interval_seconds": 1500,
+  "next_action": "Check owner and progress; ROOT backup if inactive",
+  "retired_at": "2026-12-23T10:29:11.307353+00:00",
+  "retirement_reason": "Narrow static review and unapplied patch complete; ROOT owns next stage."
+}

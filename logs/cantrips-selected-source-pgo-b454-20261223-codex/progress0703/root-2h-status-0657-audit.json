@@ -1,0 +1,91 @@
+{
+  "status": "ACTUAL_ROOT_TWO_HOUR_FIRE_AUDITED_OWNER_ACTIVE",
+  "utc": "2026-12-23T06:58:16.652447+00:00",
+  "fire": {
+    "utc": "2026-12-23T06:57:24.047628+00:00",
+    "owner_lease": {
+      "owner": "Codex /root",
+      "objective_thread": "01a29b50-a2ee-7de3-a124-459cf5650049",
+      "status": "ACTIVE",
+      "heartbeat_epoch": 1798009010.4198596,
+      "heartbeat_utc": "2026-12-23T06:56:50.409984+00:00",
+      "handoff": "docs/design/notrade-cantrips-codex-continuation-20261222.md",
+      "other_owner_rule": "Do not take over with heartbeat younger than 35 minutes; if live agent status unavailable and ownership uncertain, inspect only; no duplicate writes or runs."
+    },
+    "outputs": {
+      "pgo": {
+        "pgo-single-tail-dwarf64.rc": "0",
+        "pgo.rc": "0",
+        "pgo-single-tail-dwarf64.report.rc": "0",
+        "pgo.wrapper.rc": "0",
+        "pgo-qualification.rc": "0"
+      },
+      "full-unit": {
+        "full-unit.requalification.rc": "0",
+        "full-unit.wrapper.rc": "1"
+      },
+      "fresh-fixed-engine": {
+        "fresh-fixed-engine.wrapper.rc": "0",
+        "fresh-fixed-engine.build.rc": "0"
+      },
+      "combined-windows-ci": {
+        "combined-windows-ci.rc": "1"
+      }
+    },
+    "notice": "Inspect owner and actual progress; renew lease only if active; advance completed stages."
+  },
+  "next": {
+    "pid": 194307,
+    "next_utc": "2026-12-23T08:57:24.047888+00:00",
+    "interval_seconds": 7200
+  },
+  "live_pids_checked": [
+    188084,
+    194307,
+    273799,
+    273800,
+    273802,
+    273821,
+    365959,
+    365960,
+    365961,
+    366190,
+    366393,
+    365925
+  ],
+  "baseline_cpu_cores_1s": 0.9893733942050693,
+  "baseline_files": {
+    "batch.out": {
+      "bytes": 63,
+      "mtime_utc": "2026-12-22T23:23:25.790288+00:00"
+    },
+    "manifest.json": {
+      "bytes": 433,
+      "mtime_utc": "2026-12-22T23:23:25.562554+00:00"
+    },
+    "batch.err": {
+      "bytes": 81455,
+      "mtime_utc": "2026-12-23T06:30:59.061442+00:00"
+    }
+  },
+  "pgo_build_tail": [
+    "[10/37] Building CXX object CMakeFiles/mtg-core.dir/src/ai/AIEngine.cpp.o",
+    "[11/37] Building CXX object CMakeFiles/mtg-core.dir/src/ai/ProviderHeuristicRequired.cpp.o",
+    "[12/37] Building CXX object CMakeFiles/mtg-core.dir/src/ai/ManaPayment.cpp.o",
+    "[13/37] Building CXX object CMakeFiles/mtg-core.dir/src/ai/ManaOracle.cpp.o",
+    "[14/37] Building CXX object CMakeFiles/mtg-core.dir/src/ai/PlanContext.cpp.o"
+  ],
+  "pgo_actual_build_pid": {
+    "parent_pid": 366190,
+    "pid": 366393,
+    "stack_kib": 65536,
+    "utc": "2026-12-23T06:43:47.617456+00:00"
+  },
+  "pgo_completed": false,
+  "mem_available_gib": 18.322254180908203,
+  "disk": "Filesystem         1B-blocks         Used    Available Use% Mounted on\nC:\\            1021819482112 984216915968  37602566144  97% /workspaces/MagicDeckTester\n/dev/sde       1081101176832 366760656896 659348164608  36% /workspaces/MagicDeckTester/build\n",
+  "goal_status": "ACTIVE",
+  "new_user_decision": "Guarded no-trade ON for goldfish/life guard ON at natural integration point; do not interrupt running work; interacting1v1 OFF pending validation.",
+  "source_freeze": "PRIVATEb454/test26fb/scripts unchanged; no runtime default change until frozen stage finishes",
+  "next_action": "Wait actual PGO+outer+timer exits; strict qualify before staging unchanged new1700 cost."
+}

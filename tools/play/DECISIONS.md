@@ -1394,3 +1394,20 @@ difference. For Donate it now follows the keep buckets (`docs/design/donate-keep
   `test/search_default_check.py`.
 
 Congregation at Dawn reuses `sac_tutor` through `PerformOrderedTutorToTop` (source `(put on TOP)`), followed by `reorder` / `LookKind::ReorderNoShuffle` for the private top-first ordering. The set prompt offers every eligible library copy and allows zero to three; the order prompt cannot shuffle. Autonomous casts carry every ordered package on `tutor_target`, preserved by both plan signatures.
+
+## Cantrips (2026-12-22)
+
+Portent reuses `target` and `reorder`, including either player's library. Opt uses
+`scry`; Sleight uses mandatory `dig` (the default button takes the AI pick).
+Manamorphose invokes `choose_color` twice, with `context: mana`, before drawing.
+Ring bearer designation reuses the board `sacrifice` chooser with
+`role: ring_bearer`; it chooses a creature and never sacrifices it. Ring attack
+loot reuses mandatory `discard`, and Galadriel uses `scry`. Ring progress and
+object designation are visible in live boards and saved phase snapshots.
+Cast payoffs, Ring ETB and Portent delayed draws use actual stack entries. The
+existing `upkeep_priority` response panel also serves main-phase stack windows;
+instants can be cast before a Ring temptation resolves. Bearers and Galadriel
+scry choices are enumerated from the live resolution state. Payment-owned search
+menus leave numerical mana allocation to the shared payer, including Cascade
+Bluffs; explicit human manual taps remain available. Token metadata and mandatory
+effect payloads remain automatic; their response windows are interactive.

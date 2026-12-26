@@ -1,0 +1,33 @@
+{
+  "status": "UNAPPLIED_UNCOMPILED_UNRUN",
+  "base": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex",
+  "head": "f90f999973138d7532144ec44679cd2a12b04dc0",
+  "src_tree": "4dd8bf680fc7fc145c44fbc91a11b02444cf7944",
+  "test_tree": "e7b70effe5e71d21a5e631d2f7bded71c1d54d34",
+  "created_utc": "2026-12-23T02:51:16.424444+00:00",
+  "patch_sha256": "b1c5021eb113f39a019338ef9fc4d4497806ab29a039e28817a337005281a4d1",
+  "base_files": {
+    "src/ai/AIEngine.cpp": "96a9a09c7df5b8e87b4333df222cc156a313a82d769c011214d43c97ee21659b",
+    "src/ai/TurnSolver.h": "8e4419f97003e4286d61b771ac3a35a28ea35411951c05e2bfa6a6d78b7c7e71",
+    "src/ai/TurnSolver.cpp": "487d019f760e34a031793053cf59930ca52bfcb705c891e6cf575067e0e56a33",
+    "test/unit/test_cantrips.cpp": "91a394ab191d9e800d89fe84f196ababcdab7c7b93b33ff74f8d5c9a3bfd3e56"
+  },
+  "scope": "known-view actual upkeep CURRENT receipt only; main preparation and blind forecasts unchanged",
+  "runtime_claims": false,
+  "owner": "/root/cantrips_forced_singleton_draft",
+  "backup_and_sole_repository_owner": "/root",
+  "goal": "01a2a0cb-c924-77a1-9500-9f458420ccc2",
+  "timer": {
+    "initial_cell": "3",
+    "initial_verified_running": true,
+    "initial_armed_utc_estimate": "2026-12-23T02:47:31Z",
+    "initial_exact_utc_unrecorded": true,
+    "initial_retired_utc": "2026-12-23T02:53:55Z",
+    "cell": "27",
+    "interval_minutes": 25,
+    "armed_utc": "2026-12-23T02:54:02Z",
+    "next_utc": "2026-12-23T03:19:02Z",
+    "guarantee": "verified active-turn only; no post-turn or host-failure guarantee"
+  },
+  "test_patch_sha256": "5423a441061727714612d4d6a0318a2b78b58971ec82ab625f79d717637de0cb"
+}

@@ -1,0 +1,27 @@
+{
+  "utc": "2026-12-23T06:22:18.941402+00:00",
+  "scope": "Officialbuild0; first fixture actual1, 998assertions/984passed/14failed. Ordered full plans/scripts and endpoints match, counters/read mismatches four unlimited configurations. No laterchecks. Independent source review supports epoch/cache-history hypothesis; causal controls pending, failures not excused. Completion2535settled; launcher1/timer0.",
+  "pins": {
+    "ADMISSION.json": "3a4788d0d6fa45a6eb6c72282696e8a0f7d4e8c5bbaf19fb76b21d10882d3d47",
+    "BUILD_EXIT.json": "99a81c0ad3dec47daacb29d557cfa5f5a289315aa9e0ec429ec3df3101f2260b",
+    "BUILD_STARTED.json": "1409e033225c3aed17dbf13984b395be5797532543cad6ce9ca6335dfb6bf9cc",
+    "QUALIFIER_EXIT.json": "31d823e5e00e1efb8ae9ed06834ed185aae6d201ffa70354525bb829dc84078d",
+    "QUALIFIER_STARTED.json": "d07c1134b188726e6fe10087df2d8aa34bc495e603023a5708a5d61323a44c0b",
+    "ROOT_2H_EXIT.json": "543c6a7eee5e478916c2cb40933fb14bbab182e769805dfa44fa25bb13c0eabb",
+    "ROOT_2H_NEXT.json": "393a9b2c8a60c1f0c85701ebfe611d1f1fc2e0aab58e59931dd73d4703dd96f4",
+    "ROOT_GO.json": "aac8e6f3fc219fb9ba93169e366e46541008c18044d3ba8bd8efa5515b038775",
+    "ROOT_PARENT.json": "abaf8d633a1263437cada897604d8ffd397fc38c4d3af1861fd765f6954f36b4",
+    "ROOT_PARENT_COMPLETE.json": "4a18cdc2410eff50d34cb33bdd4cadb13151a01695f9a8e1b915123ae1264622",
+    "STAGED.json": "d54bf19f6e98120920bdc202152507cd155f55e61efcb7549614559de23d3831",
+    "STARTED.json": "6be837e771b36eb9b79fced88b8dc1a9dedac956e8814113a5c0b1cb1e3f4de9",
+    "build.stderr": "1d11e13b39a0bd99aef5e1b41aab9629cecd27f16a4bce940b80db7f61e32c18",
+    "build.stdout": "5aa2b57878be231569f2b558d948f4ff2e2796fb77d241124756af9a182339d2",
+    "empty-pass-copy-v3-accounting-review.json": "142ea99b731f2cf46b4046d6de4774de4e20c63efd791e3b0d96dd2755468f6d",
+    "empty-pass-copy-v3-accounting-review.md": "d898c68c9dc4642939fe940e966c0766567ced250e1e37df41b1fc2a06a43f21",
+    "empty-pass-copy-v3-copy-equivalence.log": "82303d7e04fd9dbdfb84b948aa7ca4fefdb8b0abd7ae0611c18206e56996e816",
+    "launcher-exit.json": "2ad1c4dde910bf91fb8267ff2f56b750958261e5c2f191fede144c06a92606ca",
+    "qualify.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "qualify.stdout": "cd9e931fd6979bead415e64acb7527a6a97ebfa46a50bad78a1677b09e3734e8",
+    "verification-empty-pass-copy-v3.json": "bdcec4169761c2e5e9128a455350e30bd6cf8ab602cf5bc64cb991f7169381d2"
+  }
+}

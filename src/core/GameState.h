@@ -191,6 +191,7 @@ struct StackEntry
                                                // call. ResolveDrawSpell passes it to
                                                // ReorderTopOrShuffle so the executor matches the
                                                // rollout (lockstep). Unset for non-reorder spells.
+    std::optional<ManaCost> ritual_line_rest; // allocation reservation across an owned response window
     std::optional<int>  splice_count;          // Desperate Ritual "Splice onto Arcane": the searched #
                                                // of OTHER copies spliced onto this base cast. The
                                                // executor stamps it (CastSpellFromHand) so EffectHandler's
@@ -198,6 +199,7 @@ struct StackEntry
                                                // matching the cost CastSpellFromHand already scaled by
                                                // (k+1) and the rollout's apply_one (lockstep). Unset
                                                // (== 0 splices) for every non-splice spell.
+    bool                player_target_announced = false; // target fixed before responses, never chosen again at resolution
     bool                tutor_resolution_selected = false; // owned current resolution choice; suppress a second viewer pick
     std::string         tutor_target;   // for a tutor spell: the specific library card to fetch
                                         // (searched choice). Empty -> PerformTutor uses the
@@ -304,7 +306,13 @@ struct StackEntry
         UpkeepTriad,      // Exile each player's current top; per-card free-play permission until EOT.
         GraveyardShuffle, // E/K graveyard-entry trigger; player_target owns exact head (0/1/2).
         DeclaredAnnihilator, // owned declaration source; player_target=head, chosen_x=effect count
-        DeclaredExileTop    // same declaration receipt for defending-player library exile
+        DeclaredExileTop,   // same declaration receipt for defending-player library exile
+        InstantSorceryDamageEachOpponent,
+        InstantSorceryTokens,
+        NextTurnUpkeepDraw,
+        RingTemptation,
+        RingScry,
+        RingAttackLoot,
     };
     TriggerKind         trigger_kind = TriggerKind::None;  // meaningful on EntryType::Triggered
     bool                is_copy     = false;  // demonstrate copy: resolves its payload but was
@@ -422,8 +430,18 @@ struct DelayedDeathNode
 
 // One candidate of a "token that's a copy of target artifact or creature" effect (CopyTokenCandidates, SpellEffects.h).
 struct CopyTokenCand { int number = 0; const Card* card = nullptr; bool in_hand = false; };
+struct PendingRingTemptation
+{
+    int controller = 0;
+    Card source;
+    InternedName bearer_pin;
+    int scry_pin = -1;
+    bool operator==(const PendingRingTemptation&) const = default;
+};
 struct GameState
 {
+    std::vector<PendingRingTemptation> pending_ring_temptations;
+
     bool deck_tracks_noncombat_damage = false;
     // ---- SHADOWBORN INT-2 deck constants (StampDeckTraits), in the 3-byte hole after the bool above
     // (gdb ptype /o, 2026-11-03). DEFAULT TRUE: an unstamped GameState (the scenario harness) keeps the
@@ -464,6 +482,10 @@ struct GameState
     // Sticky rules observability, in the following alignment padding. Setup arms
     // it for Triad decks; entering/triggering Triad also arms it for stolen sources.
     bool triad_rules_observable = false;
+    // General owned stack responses for cast payoffs and the Ring. Separate
+    // from Triad: its unrelated combat/preparation folds keep their old scope.
+    bool stack_rules_observable = false;
+    bool HasOwnedStackRules() const { return triad_rules_observable || stack_rules_observable; }
     std::uint8_t casting_library_mask = 0;
 
 

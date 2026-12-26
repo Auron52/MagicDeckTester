@@ -1,0 +1,177 @@
+[heuristic-defaults] /workspaces/MagicDeckTester/build/runs/cantrips-pure-prefix-dev-20261223-codex/src/ai/data/heuristic_defaults.env: MTG_STUFFY_ESCAPE_SCRY_LAST=1 MTG_CG_ORCHARD_HOLD_EVAL=1 MTG_HINATA_SOULFIRE_ORCHARD_PREP=1
+[play] cantrips_pure_prefix_dev_base_0 depth=5 budget=20ms source=cli(--ignore-play-profile) provider=Cantrips
+[play] cantrips_pure_prefix_dev_copy_1 depth=5 budget=20ms source=cli(--ignore-play-profile) provider=Cantrips
+[play] cantrips_pure_prefix_dev_trigger_2 depth=5 budget=20ms source=cli(--ignore-play-profile) provider=Cantrips
+[play] cantrips_pure_prefix_dev_both_3 depth=5 budget=20ms source=cli(--ignore-play-profile) provider=Cantrips
+[play] cantrips_pure_prefix_dev_base_4 depth=5 budget=20ms source=cli(--ignore-play-profile) provider=Cantrips
+[play] cantrips_pure_prefix_dev_copy_5 depth=5 budget=20ms source=cli(--ignore-play-profile) provider=Cantrips
+[play] cantrips_pure_prefix_dev_trigger_6 depth=5 budget=20ms source=cli(--ignore-play-profile) provider=Cantrips
+[play] cantrips_pure_prefix_dev_both_7 depth=5 budget=20ms source=cli(--ignore-play-profile) provider=Cantrips
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=24027MB budget=12013MB workers=32 -> tt_cap=684885/table fsl_pool=1605MB fsl_cap=2000000 plan_cache=1003MB rss_cap=3.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[win] job=cantrips_pure_prefix_dev_base_0 gi=5 wt=5
+[gdg] job=cantrips_pure_prefix_dev_base_0 gi=5 wt=5 dg=9fcae128b500cfb5 u=324355
+[win] job=cantrips_pure_prefix_dev_copy_1 gi=5 wt=5
+[gdg] job=cantrips_pure_prefix_dev_copy_1 gi=5 wt=5 dg=9fcae128b500cfb5 u=324355
+[win] job=cantrips_pure_prefix_dev_trigger_2 gi=5 wt=5
+[gdg] job=cantrips_pure_prefix_dev_trigger_2 gi=5 wt=5 dg=9fcae128b500cfb5 u=324355
+[win] job=cantrips_pure_prefix_dev_both_3 gi=5 wt=5
+[gdg] job=cantrips_pure_prefix_dev_both_3 gi=5 wt=5 dg=9fcae128b500cfb5 u=324355
+[prep-census] SOFAR TUTOR endpoints_total=262144 endpoints_with_tutor=0
+[win] job=cantrips_pure_prefix_dev_base_4 gi=5 wt=5
+[gdg] job=cantrips_pure_prefix_dev_base_4 gi=5 wt=5 dg=9fcae128b500cfb5 u=324355
+[win] job=cantrips_pure_prefix_dev_copy_5 gi=5 wt=5
+[gdg] job=cantrips_pure_prefix_dev_copy_5 gi=5 wt=5 dg=9fcae128b500cfb5 u=324355
+[win] job=cantrips_pure_prefix_dev_trigger_6 gi=5 wt=5
+[gdg] job=cantrips_pure_prefix_dev_trigger_6 gi=5 wt=5 dg=9fcae128b500cfb5 u=324355
+[win] job=cantrips_pure_prefix_dev_both_7 gi=5 wt=5
+[gdg] job=cantrips_pure_prefix_dev_both_7 gi=5 wt=5 dg=9fcae128b500cfb5 u=324355
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.1G fsl=0M/0M(of 1605M) plan=0M/0M(of 1003M)  -> logs/batch/heartbeat.txt
+[prep-census] TOTAL PLY fs=184 la=79312 la_memo_hit=400320 la_stored=79280 la_native=370488 units=4507488 lone_windows=350328
+[prep-census] TOTAL calls=385824 budgeted=385824 trunc=65272 nodes=1927904 children=2108256 invalid=36320 pushed=1585112 visited_dup=3288 complete=483536 complete_dup=0 unspent_drop=0 pool_drop=0 root_pass=0 base_calls=99312 tails=483536 run_skip=0 postpone_skip=0 emit_cut=0 ply_stubs=461272 ply_order_hits=381488 ply_evals=479816 max_len=9 max_children=73 max_endpoints=11
+[prep-census] TOTAL   kind: children/pushed/endpoints-ending-with Pass=1550472/1066816/15512 Spell=46768/10448/1160 RingResolve=37136/35352/29488 SpellResolve=473880/472496/437376
+[prep-census] TOTAL TUTOR endpoints_total=483536 endpoints_with_tutor=0
+[cantrips-priority-census] copy=0 trigger=0 calls=794978 raw=46906 context=0 trigger_ready=0 trigger_removed=0 copy_removed=0
+[cantrips-priority-census] copy=1 trigger=0 calls=794978 raw=46906 context=0 trigger_ready=0 trigger_removed=0 copy_removed=0
+[cantrips-priority-census] copy=0 trigger=1 calls=794978 raw=46906 context=82 trigger_ready=0 trigger_removed=0 copy_removed=0
+[cantrips-priority-census] copy=1 trigger=1 calls=794978 raw=46906 context=82 trigger_ready=0 trigger_removed=0 copy_removed=0
+ACT_DROP_AUDIT  DEFECTS tapped=0 unpaid=0 | benign gone=0 noTap=0 | fired=0  (CLEAN)
+ACT_HOLD_COST   pay_calls=559104 hold_mask=0 (0.00%) hold_solo=0 hold_retry=0 solo_retry=0 (0.00% of pay_calls = the EXTRA solves)
+[m1-rollout-memo] hits=64 misses=384 epoch_clears=80 cap_clears=0 peak=3 cap=262144
+[game-line-cache] win_hits=0 nowin_hits=0 stores=0 full_refusals=0 leafless_reads=0
+[rollout-stats] fs_main2 decomp: decisions=1232 plans_enum=1568 scanned=1568 empty_fast=0 in_rollout=0 fixpoint(decisions=0,scanned=0) by_depth=d0:1568 
+[rollout-game-cache] lookups=2064 hits=1360 win_hits=1360 stores=392 full_refusals=0
+[la-tie-prune] candidate_rollouts_skipped=257776 wave_rollouts_skipped=0 candidate_cutoffs_tightened=17080
+[leaf-kill-only] armed_turns=72 candidate_rollouts_skipped=8664 memo_ko_entries=1952 m1_cands=4288 m2_cands=4400 m2_apply_empty=1720 m2_no_reach=0 fsl_edge_no_reach=0
+[exh-leaf-memo] hits=16 stores=72 cap_clears=0
+[enum-memo] hits=624 misses=37592 clears=0
+[solve-memo] hits=1088 misses=30184 clears=0
+[m2-search-memo] hits=205576 misses=49800 clears=0
+
+=== GREEDY consider() FUNNEL (cumulative PASS counts; each line's drop from the one above = rejections at that stage) ===
+entered                    : 132648
+  passed subset rules      : 132648
+  passed flat mana         : 118664
+  passed SubsetPayable     : 118664
+  passed ColorFeasibility  : 118648
+  survivors (fully scored) : 89040
+  [rescue] SubsetPayableWithFilters calls=0  rescued=0  subset-casts-aura=0
+  [rescue] of those, TOTAL-short (unrescuable by a re-colouring filter): 0
+  [rescue]   ...and rescued anyway (MUST BE 0 -- soundness self-check): 0
+  [rescue] per-clause: raw pool   short=0  rescued-anyway=0
+  [rescue]             debited eff short=0  rescued-anyway=0
+  [rescue]             noncreature   short=0  rescued-anyway=0
+
+=== ENUM STATS ===
+enumeration calls          : 251848   (with a mana side: 16472)
+odometer positions         : 3129808
+mana-side combos raw       : 34176
+mana-side combos KEPT      : 34176   (after the existing symmetry prunes)
+  distinct exact           : 33384   (collapse 1.02x)  [mana+storm+cards+colour]
+  distinct demand-bucketed : 33384   (collapse 1.02x)  [+ colours capped at demand]
+  distinct mana+storm      : 33384   (collapse 1.02x)  [cards-spent identity DROPPED]
+  distinct mana only       : 33384   (collapse 1.02x)  [storm DROPPED too]
+==================
+--- two-stage gating potential ---
+payoff-side lines          : 155152   (unaffordable under EVERY mana line: 107896 = 69.5%)
+(mana x payoff) pairs      : 324448
+  pairs that are payable   : 99616   (30.7%)
+  => two-stage visits      : 288944   vs flat 324448   (1.12x fewer)
+==================
+
+=== BRANCH SHAPE: per TURN (which turns the plans land on) ===
+ turn      calls        sum_odo        plans        dedup   avg_odo   avgGrp   avgInd  avgBoard
+    1        224           2560           32           32      11.4     3.43     0.00       1.9
+    2        248           2368            0            0       9.5     3.19     0.00       3.3
+    3       2896          46784          848          848      16.2     3.80     0.00       5.2
+    4      47208         620320        38608        38608      13.1     2.94     0.00       8.3
+    5     170736        2002112       344920       344920      11.7     2.20     0.00      13.4
+    6        112           4032         3920         3920      36.0     2.86     0.00      15.5
+TOTAL calls=221424 odo=2678176 plans=388328 dedup=388328
+INTERCHANGEABLE-COPY FOLD (priced, not applied): odo 2678176 -> 1224848 = 2.187x over the WHOLE search.
+  Collapses duplicate HAND COPIES of a card (today each copy is its own x2 group) and aura hosts of one
+  class, via C(s+k,k) instead of (1+s)^k. sac_victim_id is kept, so the Saproling-victim symmetry is NOT claimed.
+LAND-AURA HOST FOLD (priced, not applied): odo 2678176 -> 2678176 = 1.000x over the WHOLE search;
+  it touches 0 of 221424 calls (0.00%).  Per-turn rows above are unfolded.
+  WHY THE TOTAL IS SMALL: on the calls it DOES touch, odo 0 -> 0 = 0.00x.
+  That is the real effect; the 0.00% reach is the dilution. The axis is absent from most decisions.
+
+=== BRANCH SHAPE: option-GROUP SIZE histogram (odo is the product over ALL of these) ===
+ turn         1         2         3         4         5         6         7        8+
+    1       768         0         0         0         0         0         0         0
+    2       792         0         0         0         0         0         0         0
+    3     10744       272         0         0         0         0         0         0
+    4    125448      9232         0         0      4096         0         0         0
+    5    253152     31496         0         0     90848         0         0         0
+    6        96       112         0         0       112         0         0         0
+
+=== BRANCH SHAPE: subset funnel -- what the SHARED-RESOURCE constraint rejects AFTER generating ===
+ turn        entered    dupSacSrc wasteSacMana   overFodder        other       PASSED
+    1              8            0            0            0            0            8
+    2             24            0            0            0            0           24
+    3             88            0            0            0            0           88
+    4           3424            0            0            0            0         3424
+    5          60064            0            0            0            0        60064
+    6          59768            0            0            0            0        59768
+    7           7776            0            0            0            0         7776
+    8           1496            0            0            0            0         1496
+TOTAL entered=132648  dupSacSrc=0 (0.00%)  wasteSacMana=0 (0.00%)  overFodder=0 (0.00%)  other=0 (0.00%)  PASSED=132648 (100.00%)
+
+=== BRANCH SHAPE: the TWO walks, measured apart ===
+WALK name=SolveUncached visits=132648 rejectPct=0.00 passed=132648
+WALK name=EnumeratePlans visits=392568 rejectPct=0.00 passed=392568 dupSacSrc=0 wasteSacMana=0 overFodder=0
+  These are DIFFERENT enumerations. The odo/plans/dedup columns describe
+  EnumeratePlans only; dividing SolveUncached visits by EnumeratePlans plans
+  is not a ratio of anything.
+  SHARED-RESOURCE rejects (the three named) = 0 = 0.00% of subsets visited.
+  That is the fraction of the walk a constraint-bounded enumeration could have
+  skipped BEFORE generating, not the fraction of TIME it would save.
+[leaf-eval] published=8 ties=0 flips=0 life-equal-ties=0
+[rollout-stats] bp_canon_front full_hits=0 front_hits=0 derives=0 clears=0 verify ok=0 BAD=0
+[rollout-stats] calls=22192 turn_steps=25240 steps_per_call=1.13735
+[rollout-stats] interior_nodes=1576 interior_frac=0.0587709 (of interior+turn_steps)
+[rollout-stats] interior_esc=0 esc_share=0 (interior nodes re-traversed by the heuristic escalation)
+[rollout-stats] equip_inert_fold dropped=0 idle_release_rejects=0
+[rollout-stats] combat_pins m2_variants_not_emitted<=0 folded_postcombat la_cand=0 fslinewin=0 share_cached=0 share_used=0 put_bounce_folded la_cand=0 fslinewin=0 in_plan la_cand=0 fslinewin=0 (verify ok=0 bad=0)
+[rollout-stats] attack_attach_axis nodes=0 variants=0
+[rollout-stats] idle_pass_axes host=fslinewin ctx=root passes=264 fanned=0 variants=0
+[rollout-stats] idle_pass_axes host=solve_la ctx=root passes=6056 fanned=0 variants=0
+[rollout-stats] idle_pass_axes host=solve_la ctx=rollout passes=34536 fanned=0 variants=0
+[rollout-stats] etbc_twin_inert dropped=0 kept=0 verify_marked=0 verify_MISMATCH=0 | kept_by:
+[rollout-stats] plan_axes etbcounter_variants=0 sweep_variants=0 madness_variants=0 madness_unpinned_in_window=0 madness_unhosted=0 axis_dup_skips=344 m2_variant_dup_skips=104 m2_stillborn_skips=0 armnew_declined_m1=0 armnew_declined_m2=0 armnew_verify_match=0 armnew_verify_mismatch=0 le_variants=0
+[rollout-stats] etbc_fold skipped la_cand=0 fslinewin=0 (verify ok=0 MISMATCH=0) | applied anyway: base_not_applied=0 base_pending=0 base_read_pin=0 base_spent_units=0 base_hit_bp=0 base_other=0 no_base=0
+[rollout-stats] summit_twin_fold matched=0 skipped=0 (of which base_bp_after_resolution=0) (verify ok=0 MISMATCH=0) | applied anyway: count_differs=0 base_not_applied=0 base_not_one_unpinned_resolution=0 base_spent_units=0 base_hit_bp=0 base_other=0
+[rollout-stats] nodrop_axes m1: enums=82280 axis_variants=0 | m2: enums=108128 axis_variants=0
+[rollout-stats] cand_scored=381024 condemn_drops=0 (greedy=0 searched=0 greedy_frac=0)
+[rollout-stats] bp_condemn_seen=0 drops=0 drop_rate=0 (searched=0 exec=0 rollout=0 rollout_frac=0)
+[rollout-stats] bp_newonly lists=8 seen=0 dropped=0 drop_rate=0 kept_new=0 kept_act=0 kept_unknown=0 kept_plan=0
+[rollout-stats] bp_condemn_nowin_trunc=OFF spared_demotions=0
+  NO POWER -- the watermark was never bumped at this site anyway; any work delta is NOT this lever.
+[rollout-stats] id_depth n=304 mean=1 hist=1:304 
+[rollout-stats] committed_depth n=336 mean=0 hist=0:336 
+[rollout-stats] units_total=2594840
+[rollout-stats] nested_exh_axis skipped=0 putback_skipped=0
+[rollout-stats] root_putback_wave deferred=0 skipped=0
+[rollout-stats] horizon_m2_noreach=0
+[rollout-stats] horizon_m1_noreach=0
+[rollout-stats] slack0_turns kill-only ARMED: n=72 units=38728 share=0.014925
+[rollout-stats] slack0_turns off: extra-turn deck: n=0 units=0 share=0
+[rollout-stats] slack0_turns off: no searched m2: n=0 units=0 share=0
+[rollout-stats] slack0_turns off: m2 fixpoint: n=0 units=0 share=0
+[rollout-stats] slack0_turns off: other: n=0 units=0 share=0
+[rollout-stats] units_after_budget_spent=392392 share=0.15122
+FOLD_PREFIX_MAP armed=36008 disarmed_by_auto_sel=0 disarmed_by_independent=0
+[rollout-stats] id_pass starts=304 aborted=136 rescuable=16 waste_units=175360 waste_share=0.0675803
+[rollout-stats] heuristic-ladder by committed depth (n, warm units, commit units, per-decision warm/commit): d1=304/0/2450704/0/8061
+[rollout-stats]   heuristic-ladder leaf-TT by committed depth (commit pass: lookups/decision, hit rate; warm passes: lookups/decision, hit rate): d1=244.895/0.695573 0/0
+[rollout-stats]   heuristic-ladder totals: decisions=304 warm=0 commit=2450704 warm_share_of_ladder=0
+[rollout-stats]   units.rollout_step=25240 share=0.009727
+[rollout-stats]   units.fs_main2=1568 share=0.000604276
+[rollout-stats]   units.fs_pre=1576 share=0.000607359
+[rollout-stats]   units.greedy_fallback=39920 share=0.0153844
+[rollout-stats]   units.la_cand=381024 share=0.146839
+[rollout-stats]   units.dead_cross=2145512 share=0.826838
+
+=== SHED STATS: real=0  rollout=240 (low-land=240)  cleanups-that-shed=240  sheds/cleanup=1.00 ===
+=== SHED COST: calls=240  cpu=0.001s  (4.259 us/call, summed over threads) ===
+=== SHED HAND SIZE AT ENTRY: 8:240 ===

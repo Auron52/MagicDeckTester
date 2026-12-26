@@ -1,0 +1,9 @@
+{
+  "pid": 408731,
+  "armed_at": "2026-12-23T10:30:39.094642+00:00",
+  "interval_seconds": 1500,
+  "backup": "/root",
+  "verified_alive": true,
+  "retired_at": "2026-12-23T10:42:19.689142+00:00",
+  "reason": "Static review and exact characterization proposal complete; references safe actual0."
+}

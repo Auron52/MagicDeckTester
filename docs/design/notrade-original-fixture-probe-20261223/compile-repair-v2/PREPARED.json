@@ -1,0 +1,31 @@
+{
+  "utc": "2026-12-23T12:05:00.826182+00:00",
+  "original_patch_sha256": "b0a886942c94cbcd9b990c56035c468aef61dac3e1c9260ca8c6cc45b12b7210",
+  "repaired_patch_sha256": "0df36ce36c0c1cd975796ff9b2f27365016d5633cd7e19752e3f3d855032dd64",
+  "original_ci": 51312201382,
+  "CI_conclusion": "failure",
+  "failure_stage": "Build Release",
+  "failure": "doctest C2338 Expression Too Complex at test_mana_oracle.cpp2305, logical CHECK_FALSE must parenthesize expression",
+  "change": "one pair of parentheses; negative real-drop predicate unchanged",
+  "apply_check_actual_exit": 0,
+  "compile_runtime": "UNRUN",
+  "source_test_worktrees": "unchanged; both active builds remain frozen",
+  "original_ci_actual_host_timer_exits": [
+    {
+      "pid": 416430,
+      "tool_session_id": 33271,
+      "exit_code": 0,
+      "utc": "2026-12-23T11:57:48.360Z",
+      "stage_sha256": "f4175f309452c72fa3f2d7dc19a524c6a54ee65aa7da817f6b0688691e7f2993",
+      "observed_via": "ROOT actual tool process completion"
+    },
+    {
+      "pid": 416451,
+      "tool_session_id": 78804,
+      "exit_code": 0,
+      "utc": "2026-12-23T11:58:48.319Z",
+      "stage_sha256": "f4175f309452c72fa3f2d7dc19a524c6a54ee65aa7da817f6b0688691e7f2993",
+      "observed_via": "ROOT actual tool process completion"
+    }
+  ]
+}

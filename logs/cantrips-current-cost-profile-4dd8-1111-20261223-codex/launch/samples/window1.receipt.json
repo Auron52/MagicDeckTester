@@ -1,0 +1,26 @@
+{
+  "started_utc": "2026-12-23T05:39:47.508999+00:00",
+  "ended_utc": "2026-12-23T05:39:50.869664+00:00",
+  "sampler_pid": 347020,
+  "actual_exit_code": 0,
+  "engine_pid": 346947,
+  "engine_receipt_sha256": "a50a49e1dcab36af9791b3714eb00168157140d919388ccd38d02da0cae2d565",
+  "argv": [
+    "perf",
+    "record",
+    "-e",
+    "cycles:u",
+    "-F",
+    "99",
+    "--call-graph",
+    "dwarf,32768",
+    "-p",
+    "346947",
+    "-o",
+    "/workspaces/MagicDeckTester/build/runs/cantrips-current-cost-profile-4dd8-1111-v2-20261223-codex/samples/window1.data",
+    "--",
+    "sleep",
+    "3"
+  ],
+  "scope": "Bounded sampler only; engine continues to normal completion under separate actual waiter and timer."
+}

@@ -316,7 +316,9 @@ static_assert(std::is_trivially_copyable_v<Permanent>,
 // 1-bit field in the same byte as land_entered_this_turn / swamp_bbbb_emblem; NOT yet measured by a build -- the tripwire
 // below is the check). Classification: EXACT-MATCH, folded in Build() when true (every later creature cast puts a free
 // creature: future-determining), the swamp_bbbb_emblem reasoning.
-static_assert(sizeof(Player) == 232,
+// Cantrips: +8 measured bytes for Portent's exact pending draw count. Ring
+// progress shares designation bits. Both future obligations are exact-folded.
+static_assert(sizeof(Player) == 240,
               "Player changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
 // 688 -> 696 (2026-09-01): ManaPool gained `wild_c`, and GameState embeds one as floating_mana.
@@ -763,7 +765,10 @@ static_assert(sizeof(Player) == 232,
 // hole after battlefield_at_combat, measured with gdb ptype /o, total 1984 unchanged at the time; still +0 over Cipher). Classification: a DECK
 // CONSTANT stamped once in StampDeckTraits -- identical across every pair of states Build() compares, nothing to
 // fold. The refine memo keys it beside deck_has_mana_untapper (ManaOracle.cpp RefinePayment).
-static_assert(sizeof(GameState) == 2008,
+// -104 bytes (2026-12, line payer): PayRollbackLedger deleted with MTG_PAY_ROLLBACK (2088 -> 1984).
+// Cantrips: +40 bytes over the shared layout (deferred Ring ETB receipts, +24; AtCleanBoundary refuses a nonempty
+// queue; Portent draw receipts and player Ring progress are exact-folded).
+static_assert(sizeof(GameState) == 2048,
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -961,6 +966,8 @@ inline bool Covers(const DomSnap& A, const DomSnap& B)
 // leaves float behind when UpkeepFloatClearEnabled is off), which is exactly why it is checked.
 inline bool AtCleanBoundary(const GameState& s)
 {
+    if (!s.pending_ring_temptations.empty()) { return false; }
+
     // Pending upkeep triggers are transient, identity-sensitive obligations, not a clean
     // dominance boundary. Fully keyed by the sim/physical keys; memberwise board equality.
     if (!s.upkeep_sac_tutor_triggers.empty() || s.next_upkeep_sac_tutor != 0) { return false; }
@@ -1082,6 +1089,7 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         { if (slot != 0) { mix ^= 0x9E3779B97F4A7C15ull * static_cast<std::uint64_t>(slot); } }
         fold(mix);
     }
+    if (s.stack_rules_observable) { fold(0x535441434B52554Cull); }
     fold(s.on_the_play ? 1u : 0u);
     fold(s.opponent_lost_life_this_turn ? 1u : 0u);
     if (s.players_cant_gain_life_this_turn) { fold(0x5C011u); }
@@ -1471,6 +1479,8 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         fold(static_cast<std::uint64_t>(p.lands_played_this_turn));
         fold(static_cast<std::uint64_t>(p.bonus_land_drops_this_turn));
         fold(static_cast<std::uint64_t>(p.cards_drawn_this_turn));
+        if (p.pending_next_turn_draws) { fold(0x504F5254); fold(p.pending_next_turn_draws); }
+        if (p.ring_level) { fold(0x52494E47); fold(p.ring_level); }
         if (s.deck_has_miracle)
         {
             fold(0x4D4952410001ull + static_cast<std::uint64_t>(p.first_draw_card_number_this_turn));
@@ -1797,6 +1807,8 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         // liability, but an exerted creature has already bought something with the tap, so no
         // direction can be declared. Nonzero-gated -> every deck with no exert source is unchanged.
         if (p.skip_next_untap) { mfold(0xE7E27ull); }
+        if (p.ring_bearer) { mfold(0x52494E47); mfold(p.ring_bearer_controller + 1); }
+        if (p.ring_blocker_sacrifice_pending) { mfold(0x52425341); }
         // Colossification's responded-to ETB tap (Permanent::etb_tap_pending): the body will be
         // tapped at phase end and cannot attack, so it is NOT fungible with an unflagged twin.
         // Exact-match, gated on set -> every deck without the param keeps its exact key.

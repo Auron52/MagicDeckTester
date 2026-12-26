@@ -1,0 +1,35 @@
+{
+  "audit_utc": "2026-12-23T06:59:38.536460+00:00",
+  "actual_fire_utc": "2026-12-23T06:59:13.882984+00:00",
+  "root25_next": {
+    "pid": 188084,
+    "next_utc": "2026-12-23T07:24:13.883309+00:00",
+    "interval_seconds": 1500
+  },
+  "verified_live_pids": [
+    188084,
+    194307,
+    273799,
+    273800,
+    273802,
+    273821,
+    365959,
+    365960,
+    365961,
+    366190,
+    366393,
+    365925
+  ],
+  "pgo_build_tail": [
+    "[14/37] Building CXX object CMakeFiles/mtg-core.dir/src/ai/PlanContext.cpp.o",
+    "[15/37] Building CXX object CMakeFiles/mtg-core.dir/src/ai/LandPlay.cpp.o",
+    "[16/37] Building CXX object CMakeFiles/mtg-core.dir/src/ai/Combat.cpp.o",
+    "[17/37] Building CXX object CMakeFiles/mtg-core.dir/src/ai/KeepModel.cpp.o",
+    "[18/37] Building CXX object CMakeFiles/mtg-core.dir/src/runner/GoldFishRunner.cpp.o"
+  ],
+  "pgo_completed": false,
+  "baseline_status": "RUNNING; fixed400/oneworker preserved",
+  "new_no_trade_default": "USER approved guardedON/lifeguardON for goldfish, queued after frozen stage; interacting1v1OFF pending validation.",
+  "goal_status": "ACTIVE",
+  "next": "Actual current PGO and timer exits then strict qualification before new full1700cost; no runtime/source/default edit while frozen."
+}

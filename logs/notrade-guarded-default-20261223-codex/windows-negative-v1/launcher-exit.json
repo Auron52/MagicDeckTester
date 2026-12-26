@@ -1,0 +1,8 @@
+{
+  "pid": 393907,
+  "tool_session_id": 86035,
+  "exit_code": 1,
+  "utc": "2026-12-23T10:11:41.487Z",
+  "stage_sha256": "df669fd74ee74b1b95aef569f604994da631caec2ce802247b0b927faa245919",
+  "observed_via": "ROOT actual tool process completion"
+}

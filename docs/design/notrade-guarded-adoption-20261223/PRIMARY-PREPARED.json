@@ -1,0 +1,11 @@
+{
+  "status": "PRIMARY_STATIC_APPLY_CHECK_PASS_UNAPPLIED_RUNTIME_UNRUN",
+  "utc": "2026-12-23T08:15:59.440395+00:00",
+  "source_tree": "a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1",
+  "source_file_pins": {
+    "src/ai/ManaOracle.cpp": "07eb4862bb5e0a58ee6a46562a731c34c29230f1d108db6d59fa1a8c805a40b9",
+    "src/ai/HeuristicArm.h": "46e6434791a338c48a8bcf50862a623a526a2723c127fda6284464ab26e9d6bd"
+  },
+  "patch_sha256": "667d6b5a4196e64e51a79de4f27b12b29cfd1888bd3058b13778fd2a94c62a33",
+  "scope": "Same default/comments delta as PRIVATE draft; adjusted surrounding enum context only. Apply only at natural source boundary with own source-specific verification."
+}

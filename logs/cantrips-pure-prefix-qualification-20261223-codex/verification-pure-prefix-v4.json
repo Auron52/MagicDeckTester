@@ -1,0 +1,39 @@
+{
+  "status": "UNEXPECTED_RESULT",
+  "mode": "copy",
+  "utc": "2026-12-23T00:16:19.190448+00:00",
+  "source_tree": "894b69bb43bc20984d842ad238700033a6ffc279",
+  "test_tree": "cca9396e34315483f50b633346361f4aff550642",
+  "head": "beec6d129f4429306d3bc12db178f39bf22e95a8",
+  "all_checks_passed": false,
+  "full_convergence": false,
+  "binary_pins": {
+    "mtg": "0f0e458426914f76a58baa50f2cff5706ed58285538c5fdb55f36046dc67bfb8",
+    "mtg-regression-test": "46b852f9680267c4cd559bd4729a00f37f565e5a0864dacb11408c4c6263a408",
+    "mtg-cantrips-test": "a4b1450627636cd97270389d01ddb4af210bb67a28623ad7aa5897ee227a41e6"
+  },
+  "checks": [
+    {
+      "name": "new-prefix-fixtures",
+      "target": "mtg-cantrips-test",
+      "case": "Cantrips trigger-first:*,Cantrips pure-prefix:*",
+      "env": {},
+      "normal_rc": 1,
+      "counts": {
+        "test cases": {
+          "total": 12,
+          "passed": 11,
+          "failed": 1
+        },
+        "assertions": {
+          "total": 170545,
+          "passed": 170465,
+          "failed": 80
+        }
+      },
+      "expected_result_observed": false,
+      "log_sha256": "3a0e9d2aa3e9f12da066fef4c384979ff1d908b61d5a0b70269102dcfe849189"
+    }
+  ],
+  "qualification_driver_sha256": "8d98d6666ac921c9975605d09b6be0e9db59619e41ee606bb7363ab3b5b72611"
+}

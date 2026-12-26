@@ -605,11 +605,12 @@ inline int CleanupDiscardManaValue(const Card& c)
 // The card value is owned: legacy shuffle resolution can invalidate zone references.
 inline bool NativeGraveyardPriorityPending(const GameState& state)
 {
-    return state.triad_rules_observable
+    return state.HasOwnedStackRules()
         && (state.phase == Phase::PreCombatMain || state.phase == Phase::PostCombatMain)
-        && std::any_of(state.stack.begin(),state.stack.end(),[](const StackEntry& entry)
+        && (state.stack_rules_observable ? !state.stack.empty()
+            : std::any_of(state.stack.begin(),state.stack.end(),[](const StackEntry& entry)
         { return entry.type == StackEntry::EntryType::Triggered
-            && entry.trigger_kind == StackEntry::TriggerKind::GraveyardShuffle; });
+            && entry.trigger_kind == StackEntry::TriggerKind::GraveyardShuffle; }));
 }
 
 inline void EnterCardOwnersGraveyard(GameState& state, int legacy_owner, Card card);
@@ -673,6 +674,10 @@ inline bool CleanupDiscardIsLand(const Card& c)
 // nullptr when unset/empty (the shipped path). Shipped orders are provider overrides.
 inline const std::vector<std::string>* DiscardOrderTestLever()
 {
+    // DEFAULT ON: legacy CSV semantics unchanged; a pooled baseline job can
+    // disable the same process-wide CSV without a second worker pool.
+    static const bool active = EnvOn("MTG_DISCARD_ORDER_ACTIVE", true);
+    if (!heurarm::Flag(heurarm::DISCARD_ORDER_ACTIVE,active)) { return nullptr; }
     static const std::vector<std::string> s_order = []
     {
         std::vector<std::string> out;
@@ -1553,6 +1558,20 @@ inline void ResolveEtbDestroyNonbasicLandOptional(GameState& state, int controll
 // Forward-declared because Pyroclasm's sweep (PerformDamageAllCreatures) needs it well before
 // DynamicBaseToughness, one of its three inputs, is defined.
 inline int LethalToughness(const Permanent& p, const GameState& state);
+inline void DrainPendingRingTemptations(GameState&);
+inline void ApplyRingAttackLoot(GameState&, int, const std::vector<int>&, int);
+inline void ResolveRingAttackLoot(GameState&, int, int);
+inline void FireRingCombatDamage(GameState&, int, const std::vector<int>&, const std::vector<int>&);
+inline void ResolveRingEndCombatSacrifices(GameState&);
+inline thread_local std::vector<std::string>* g_ring_bearer_probe_offer = nullptr;
+inline thread_local int g_ring_bearer_probe_number = 0;
+inline thread_local int g_ring_scry_pin = -1;
+struct RingScryPinScope
+{
+    int saved;
+    explicit RingScryPinScope(int pin) : saved(g_ring_scry_pin) { g_ring_scry_pin = pin; }
+    ~RingScryPinScope() { g_ring_scry_pin = saved; }
+};
 inline void FireOwnEtbTriggers(GameState&, int controller, int entered_index,
                            const std::string& chosen_tutor, int etb_kx);
 // Sigarda's Aid's free attach runs inside the ENTER cascade (FireEtbWatchers), which sits well
@@ -8766,6 +8785,7 @@ struct PaidExileCastScope
 };
 inline void RecordNoncombatDamageToPlayer(GameState&, int source_controller, int damaged_player, int amount);
 inline bool DealPermanentAbilityDamage(GameState&, int, const CardDefinition&, int, int, bool = true);
+inline void DealEachOpponentAbilityDamage(GameState&, int, const CardDefinition&, int, int = -1);
 inline void ResolveChandraExileCast(GameState& state, int controller, const CardDefinition& source,
                                      const std::string& cast_option, bool take)
 {
@@ -9153,7 +9173,7 @@ inline void FirePayLifeDamageIfLethal(GameState& state, int controller)
 }
 
 inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def, int mana_spent,
-                              int* ascension_copies = nullptr)
+                              int* ascension_copies = nullptr, bool stack_new_triggers = false)
 {
     std::vector<int> reservoir_gains;   // Aetherflux Reservoir: one life-gain event per copy, after the walk below
     if (ascension_copies)
@@ -9210,8 +9230,9 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
     // Token specs are collected first: CreateToken push_backs onto the battlefield, which
     // would invalidate a range-for over it. Iterate the original size by index, then create.
     struct TokenSpec { int n, p, t; std::vector<std::string> subs; std::string color;
-                       std::vector<std::string> kws; };
+                       std::vector<std::string> kws; std::string name; };
     std::vector<TokenSpec> to_create;
+    std::vector<std::pair<Card,bool>> cast_damage_sources;
     int clues = 0;   // Malcolm's investigate, deferred past the loop like to_create
     int heartwood_draws = 0;
     // Raggadragga's untap + pump triggers (Boars I3b), deferred past the loop like to_create: the untap and the
@@ -9569,6 +9590,9 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
         if (def->params.cast_lifegain_per_spell_this_turn && p.controller_index == active)
         { reservoir_gains.push_back(state.spells_cast_this_turn); }
         if (def->params.pay_life_damage > 0 && p.controller_index == active) { pay_life_damage_live = true; }
+        if (def->params.cast_trigger_instant_sorcery_damage_each_opponent > 0
+            && p.controller_index == active && (cast_def.card.IsInstant() || cast_def.card.IsSorcery()))
+        { cast_damage_sources.emplace_back(p.card, p.card.IsCreature() || p.is_animated); }
 
         // Young Pyromancer: "Whenever you cast an instant or sorcery spell, create a 1/1 red
         // Elemental creature token." Same collection pass as Worthy Knight above, keyed on the
@@ -9580,14 +9604,26 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
         // Zada/Mirrorwing fan-out never calls it, so the count is rules-correct without a guard:
         // casting one Fists of Flame into a five-creature Zada fan makes ONE Elemental, not six.
         if (def->params.cast_trigger_instant_sorcery_tokens > 0
+            && p.controller_index == active
             && (cast_def.card.IsInstant() || cast_def.card.IsSorcery()))
         {
+            if (stack_new_triggers && !def->params.cast_token_keywords.empty())
+            {
+                StackEntry trigger;
+                trigger.type = StackEntry::EntryType::Triggered;
+                trigger.trigger_kind = StackEntry::TriggerKind::InstantSorceryTokens;
+                trigger.source = p.card; trigger.controller_index = active;
+                state.stack.push_back(std::move(trigger));
+                continue;
+            }
             to_create.push_back({def->params.cast_trigger_instant_sorcery_tokens,
                                  def->params.cast_token_power,
                                  def->params.cast_token_toughness,
                                  def->params.cast_token_subtypes,
                                  def->params.created_token_color,
-                                 HasteKeywords(def->params.created_token_haste)});
+                                 [&]() { auto kws = def->params.cast_token_keywords;
+                                     if (def->params.created_token_haste) { kws.push_back("Haste"); }
+                                     return kws; }(), def->params.cast_token_name});
         }
 
         // Kor Spiritdancer: "Whenever you cast an Aura spell, you may draw a card." Always draw
@@ -9659,8 +9695,24 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
         && !state.players[1 - active].library.empty())
     { TriggeredDraw(state, 1 - active, heartwood_draws, /*sink_skips_speculation=*/true); }
 
+    for (const auto& [source, source_creature] : cast_damage_sources)
+    {
+        const auto* def = CardDatabase::Instance().LookupCached(source);
+        if (!def) { continue; }
+        if (stack_new_triggers)
+        {
+            StackEntry trigger;
+            trigger.type = StackEntry::EntryType::Triggered;
+            trigger.trigger_kind = StackEntry::TriggerKind::InstantSorceryDamageEachOpponent;
+            trigger.source = source; trigger.controller_index = active;
+            trigger.chosen_x = source_creature ? 1 : 0;
+            state.stack.push_back(std::move(trigger));
+        }
+        else { DealEachOpponentAbilityDamage(state, active, *def,
+                       def->params.cast_trigger_instant_sorcery_damage_each_opponent, source_creature ? 1 : 0); }
+    }
     for (const TokenSpec& s : to_create)
-    { CreateTokens(state, active, s.n, s.p, s.t, s.subs, s.color, s.kws); }   // bulk
+    { CreateTokens(state, active, s.n, s.p, s.t, s.subs, s.color, s.kws, s.name); }   // bulk
     // After the loop: CreateClueTokens push_backs onto the battlefield (would invalidate `p`).
     if (clues > 0) { CreateClueTokens(state, active, clues); }
     // Raggadragga's untap + pump, each with its own target, chosen as the trigger is put on the stack (the shared
@@ -12268,7 +12320,7 @@ inline bool LegendCopiesInterchangeable(const GameState& state, const std::vecto
     for (int idx : dup)
     {
         const Permanent& p = state.battlefield[static_cast<std::size_t>(idx)];
-        if (p.declared_attack_member || p.damage != 0 || p.delayed_death_head != 0 || p.aura_attached_to != 0 || p.equipped_to != 0
+        if (p.ring_bearer || p.ring_blocker_sacrifice_pending || p.declared_attack_member || p.damage != 0 || p.delayed_death_head != 0 || p.aura_attached_to != 0 || p.equipped_to != 0
             || p.marked_for_destruction || p.temp_power_bonus != 0 || p.temp_tough_bonus != 0
             || p.charge_counters != 0 || p.verse_counters != 0 || p.storage_counters != 0 || p.loyalty != 0
             || p.loyalty_activated_this_turn || p.temp_haste || p.temp_lifelink || p.temp_double_strike
@@ -12355,13 +12407,13 @@ inline int LegendKeepPick(const GameState& state, int controller, const std::vec
 // every enter-lifegain event, 4 events -> 6 counters. Also CritterLifegain (Heliod x2).
 inline bool LegendRuleLoser(const Permanent& q, const GameState& state)
 {
-    if (!q.card.HasSupertype(Supertype::Legendary)) { return false; }
+    if (!PermanentIsLegendary(q)) { return false; }
     static const bool s_env = EnvOn("MTG_LEGEND_SBA_FIRST", true);
     if (!heurarm::Flag(heurarm::LEGEND_SBA_FIRST, s_env)) { return false; }
     const int n = static_cast<int>(state.battlefield.size());
     auto same = [&](const Permanent& p)
     {
-        return p.controller_index == q.controller_index && p.card.HasSupertype(Supertype::Legendary)
+        return p.controller_index == q.controller_index && PermanentIsLegendary(p)
             && p.card.m_name_hash == q.card.m_name_hash && p.card.m_name.str() == q.card.m_name.str();
     };
     int copies = 0;
@@ -13473,7 +13525,7 @@ inline void RefreshStoriedLatch(GameState& state)
             }
             // ONE pool: artifact OR legendary OR Saga, counted once.
             if (p.card.HasType(CardType::Artifact)
-                || p.card.HasSupertype(Supertype::Legendary)
+                || PermanentIsLegendary(p)
                 || CardHasSubtype(p.card, "Saga"))
             { ++qualifying; }
         }
@@ -13882,7 +13934,8 @@ inline thread_local std::vector<PendingEtbBounce> g_pending_etb_bounces;
 // land drops do NOT route through FireEtbWatchers, and ~21 of the Snow deck's snow permanents are
 // lands. The supertype mask test comes first, so every non-snow deck pays one bit-test per enter
 // and nothing else (byte-identical).
-inline void ScryTop(GameState& state, int n, const std::string& source);   // defined below
+inline void ScryTop(GameState& state, int n, const std::string& source);
+inline void ScryTopForPlayer(GameState& state, int n, const std::string& source, int controller);   // defined below
 inline void FireSnowEnterWatchers(GameState& state, int entered_index)
 {
     if (entered_index < 0 || entered_index >= static_cast<int>(state.battlefield.size())) { return; }
@@ -16348,6 +16401,7 @@ inline void DrainPendingSagaEnters(GameState& state);   // defined with the Saga
 // bounce card AND a Dragon. Safe at every drain point: no saved battlefield indices are live.
 inline void DrainPendingSelfBounces(GameState& state)
 {
+    DrainPendingRingTemptations(state);
     if (g_pending_self_bounces.empty()) { return; }
     std::vector<PendingSelfBounce> pend;
     pend.swap(g_pending_self_bounces);
@@ -16763,6 +16817,11 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
         CardDatabase::Instance().LookupCached(state.battlefield[entered_index].card);
     if (!def) { return; }
     const CardParams& p = def->params;
+    if (p.etb_ring_tempts > 0) { state.stack_rules_observable = true; }
+    for (int temptation = 0; temptation < p.etb_ring_tempts; ++temptation)
+    { state.pending_ring_temptations.push_back({controller, state.battlefield[entered_index].card,
+                                               InternedName(chosen_tutor), g_ring_scry_pin}); }
+
 
     // Tree of Redemption: a new object (CR 400.7) enters with its PRINTED base toughness -- an exchange's base
     // (written onto the card, DefHasMutableBasePT) must not survive a zone change. Param-gated -> byte-identical.
@@ -20994,6 +21053,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         {
             Permanent& got = state.battlefield[pick];
             got.declared_attack_member = false;
+            got.ring_bearer = false; got.ring_bearer_controller = -1;
             got.controller_index = controller;
             // CR 302.6: summoning sickness tracks CONTROL duration. The spawn was created with
             // entered_this_turn = false ("already present"), so WITHOUT this it would attack the
@@ -22130,6 +22190,28 @@ inline std::vector<int> GraveyardDamageFuelSlots(const GameState& s, int control
     return {};
 }
 inline void CounterPingKillAt(GameState&, std::size_t, const char*);
+// One simultaneous event per physical source: aggregate damage feeds one Tamanoa
+// gain, while each opposing player retains its own loss/noncombat-damage receipt.
+inline void DealEachOpponentAbilityDamage(GameState& state, int controller,
+                                          const CardDefinition& def, int amount, int source_creature)
+{
+    if (amount <= 0 || OpponentHasLost(state) || SelfHasLostUnderModel(state)) { return; }
+    NoncombatTriggerScope batch(state);
+    const int heads = gamesetup::OpponentHeads();
+    if (state.dmg_events_armed)
+    { dmgev::DealDamageEvent(state, controller, source_creature < 0 ? def.card.IsCreature() : source_creature != 0, false, 0, amount * heads, 0,
+                            def.card.m_name.str().c_str(), -1, nullptr, heads); }
+    else
+    {
+        const int lost = -lifechange::ChangeNoEvents(state, 1 - controller, -amount * heads);
+        if (lost > 0) { state.opponent_lost_life_this_turn = true; }
+        for (int head = 0; head < heads; ++head)
+        { FireOppLifeLossWatchers(state, 1 - controller, lost / heads); }
+    }
+    for (int head = 0; head < heads; ++head)
+    { RecordNoncombatDamageToPlayer(state, controller, 1 - controller, amount); }
+}
+
 // A shared ANY-target primitive. Target pins: 0 opponent, kAbilitySelfTarget self, every other signed id a permanent.
 inline bool DealPermanentAbilityDamage(GameState& s, int controller, const CardDefinition& d,
                                        int amount, int target, bool ask_human)
@@ -31687,7 +31769,8 @@ inline std::optional<DeclaredAttackTriggers> CaptureDeclaredAttackTriggers(const
         const auto& attacker = state.battlefield[static_cast<std::size_t>(attackers[static_cast<std::size_t>(k)])];
         const auto* def = CardDatabase::Instance().LookupCached(attacker.card);
         triggers.push_back({attacker.card,DeclaredDefenderHead(declarations,attacker.card.m_number),
-            def ? def->params.annihilator : 0,def ? def->params.attack_exile_defender_top : 0});
+            def ? def->params.annihilator : 0,def ? def->params.attack_exile_defender_top : 0,
+            IsRingBearer(attacker) && state.players[controller].ring_level >= 2});
     }
     return triggers;
 }
@@ -31714,6 +31797,7 @@ inline std::optional<std::vector<StackEntry>> DeclaredAttackTriggerEntries(const
         };
         append(StackEntry::TriggerKind::DeclaredAnnihilator,trigger.annihilator);
         append(StackEntry::TriggerKind::DeclaredExileTop,trigger.exile_top);
+        append(StackEntry::TriggerKind::RingAttackLoot,trigger.ring_loot ? 1 : 0);
     }
     return entries;
 }
@@ -31971,7 +32055,8 @@ inline const std::vector<std::string>& EotAttackDrawFilter()
 inline void ApplyAttackDrawTriggers(GameState& state, int controller,
                                     const std::vector<int>& attacker_indices, int declared_n = -1)
 {
-    DrawTriggerFlushScope _dtf(state);   // the Niv loop: this effect's draws ping AFTER it resolves
+    DrawTriggerFlushScope _dtf(state);
+    if (!state.HasOwnedStackRules()) { ApplyRingAttackLoot(state, controller, attacker_indices, declared_n); }   // the Niv loop: this effect's draws ping AFTER it resolves
     if (attacker_indices.empty()) { return; }
     const int bf_size = static_cast<int>(state.battlefield.size());
     Player& pl = state.players[controller];
@@ -33533,7 +33618,7 @@ inline void TapDeclaredAttackersBeforePump(GameState& state, const std::vector<i
 {
     static const bool s_tap_before_pump = EnvOn("MTG_ATTACK_TAP_BEFORE_PUMP", true);
     if (!s_tap_before_pump) { return; }
-    if (!state.triad_rules_observable) { TapDeclaredAttackers(state, attackers); return; }
+    if (!state.HasOwnedStackRules()) { TapDeclaredAttackers(state, attackers); return; }
     std::vector<int> unpaid;
     for (const int index : attackers)
     {
@@ -33555,7 +33640,7 @@ inline void ClearDeclaredAttackMembership(GameState& state)
 inline bool MarkDeclaredAttackersForPriority(GameState& state, int controller,
                                            const std::vector<int>& attackers)
 {
-    if (!state.triad_rules_observable || state.phase != Phase::Combat
+    if (!state.HasOwnedStackRules() || state.phase != Phase::Combat
         || state.step != Step::DeclareAttackers
         || !DefaultAttackDefenderDeclaration(state,controller,attackers)) { return false; }
     ClearDeclaredAttackMembership(state);
@@ -38036,7 +38121,7 @@ inline void FireAttackPutFromHand(GameState& state, int controller, std::vector<
             const int i = atk_idx[static_cast<std::size_t>(k)];
             if (i < 0 || i >= static_cast<int>(state.battlefield.size())) { continue; }
             Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
-            if (!(state.triad_rules_observable && p.declared_attack_member)
+            if (!(state.HasOwnedStackRules() && p.declared_attack_member)
                 && !CreatureHasVigilance(p, state)) { p.tapped = true; }
         }
         std::vector<int> atk_nums;
@@ -38421,7 +38506,7 @@ inline void EnforceLegendRule(GameState& state, int controller_index)
     {
         const Permanent& p = state.battlefield[i];
         if (p.controller_index != controller_index
-            || !p.card.HasSupertype(Supertype::Legendary)) { continue; }
+            || !PermanentIsLegendary(p)) { continue; }
         bool found = false;
         for (auto& g : groups)
         {
@@ -38558,12 +38643,12 @@ inline bool HasDuplicateLegend(const GameState& state, int controller)
     for (std::size_t i = 0; i < n; ++i)
     {
         const Permanent& a = state.battlefield[i];
-        if (a.controller_index != controller || !a.card.HasSupertype(Supertype::Legendary)) { continue; }
+        if (a.controller_index != controller || !PermanentIsLegendary(a)) { continue; }
         for (std::size_t j = i + 1; j < n; ++j)
         {
             const Permanent& b = state.battlefield[j];
             if (b.controller_index == controller && b.card.m_name == a.card.m_name
-                && b.card.HasSupertype(Supertype::Legendary)
+                && PermanentIsLegendary(b)
                 && LegendSameHead(controller, a, b)) { return true; }
         }
     }
@@ -39251,8 +39336,25 @@ inline void FlushKeranosTriggers(GameState& state)
         state.scripted_boundary_keranos = -1;
         if (target.kind == 0)
         {
-            dmgev::DealDamageEvent(state, me, false, false, target.index == me ? 3 : 0,
-                            target.index == opp ? 3 : 0, 0, "Keranos, God of Storms");
+            if (state.dmg_events_armed)
+            {
+                dmgev::DealDamageEvent(state, me, false, false, target.index == me ? 3 : 0,
+                                target.index == opp ? 3 : 0, 0, "Keranos, God of Storms");
+            }
+            else
+            {
+                // UNARMED deck (Gods carries no damage-event card): DealDamageEvent is a no-op there, so
+                // the 3 damage must be dealt here, the DealEachOpponentAbilityDamage pattern. Before
+                // 2026-12-23 this branch called only DealDamageEvent, and every Keranos face hit in an
+                // unarmed deck was silently dropped (found by the Cantrips OLD-oracle boundary fixture).
+                const int victim = target.index == me ? me : opp;
+                const int lost = -lifechange::ChangeNoEvents(state, victim, -3);
+                if (victim == opp)
+                {
+                    if (lost > 0) { state.opponent_lost_life_this_turn = true; }
+                    FireOppLifeLossWatchers(state, opp, lost);
+                }
+            }
         }
         else if (target.index >= 0 && target.index < static_cast<int>(state.battlefield.size()))
         {
@@ -49876,6 +49978,7 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             {
                 if (q.card.m_number != target_number || !StealTargetLegal(q, controller)) { continue; }
                 q.declared_attack_member   = false;
+                q.ring_bearer = false; q.ring_bearer_controller = -1;
                 q.controller_index         = controller;
                 q.gained_control_this_turn = true;
                 const std::string& add = d->params.steal_adds_subtype;
@@ -54053,8 +54156,12 @@ inline void AddChosenColorFloat(GameState& state, const std::string& col, int am
 // rituals set "R") floats real coloured mana that cannot pay off-colour pips. No-op for non-ritual cards.
 // `copies` (default 1) = Desperate Ritual splice multiplier (splice_count+1); passed through to
 // RitualFloatAmount so the resolved float scales by (k+1) in lockstep across all cast paths.
+void AddAnyCombinationRitualMana(GameState&, const CardDefinition&, int);
 inline void ApplyRitualFloat(GameState& state, const CardDefinition& def, int chosen_x, int copies = 1)
 {
+    if (def.params.ritual_float_any_combination)
+    { AddAnyCombinationRitualMana(state, def, RitualFloatAmount(state, def, chosen_x, copies)); return; }
+
     // An UNTAP ritual (Reality Spasm) refloats the output of the sources it untaps, so its colours are
     // those sources' colours -- see RitualRefloatPool. A FIXED burst names its colour on the card
     // (ritual_float_color); every ritual in the database now sets one, so the empty-string WILD
@@ -60707,9 +60814,10 @@ inline bool HasAnyDigSource(const GameState& state)
 // Place the looked-at cards back per `disp`. `looked` is consumed (moved from). The `look`
 // cards must ALREADY be removed from the library front by the caller.
 inline void ApplyTopDisposition(GameState& state, std::vector<Card>& looked,
-                                const TopDisposition& disp, LookKind kind)
+                                const TopDisposition& disp, LookKind kind, int library_player = -1)
 {
-    Player& ap = state.ActivePlayer();
+    const int who = library_player < 0 ? state.active_player_index : library_player;
+    Player& ap = state.players[who];
     const int m = static_cast<int>(looked.size());
     if (kind == LookKind::Reorder && disp.shuffle)
     {
@@ -60717,7 +60825,7 @@ inline void ApplyTopDisposition(GameState& state, std::vector<Card>& looked,
         // whole library (deterministic, lockstep ShuffleAfterSearch).
         for (std::vector<Card>::reverse_iterator it = looked.rbegin(); it != looked.rend(); ++it)
         { ap.library.insert(ap.library.begin(), std::move(*it)); }
-        ShuffleAfterSearch(state, state.active_player_index);
+        ShuffleAfterSearch(state, who);
         return;
     }
     std::vector<char> on_top(m, 0);
@@ -60737,14 +60845,23 @@ inline void ApplyTopDisposition(GameState& state, std::vector<Card>& looked,
     {
         if (on_top[i]) { continue; }
         if (kind == LookKind::Surveil)
-        { EnterCardOwnersGraveyard(state, state.active_player_index, std::move(looked[i])); }
+        { EnterCardOwnersGraveyard(state, who, std::move(looked[i])); }
         else                           { ap.library.push_back(std::move(looked[i])); ap.library.NoteBottomed(); }
     }
 }
 
-// Dimir Machinations (LookTopExileReorder): the look being disposed of is the OPPONENT's library. Set for the
-// duration of that one resolution, read by DefaultTopDisposition (whose card judgement is ours) -- false elsewhere.
+// The looked-at library may belong to another player. Scope both menu sizing
+// and resolution so provider quotas cannot leak across library owners.
 inline thread_local bool g_look_target_opponent = false;
+struct ScopedLookOwner
+{
+    bool saved;
+    explicit ScopedLookOwner(bool opponent) : saved(g_look_target_opponent)
+    { g_look_target_opponent = opponent; }
+    ~ScopedLookOwner() { g_look_target_opponent = saved; }
+    ScopedLookOwner(const ScopedLookOwner&) = delete;
+    ScopedLookOwner& operator=(const ScopedLookOwner&) = delete;
+};
 
 // The provider-heuristic disposition -- reproduces the ORIGINAL ScryTop/SurveilTop/
 // ReorderTopOrShuffle behaviour so the autonomous search and normal play stay byte-identical.
@@ -61134,64 +61251,62 @@ inline TopDisposition ChooseTopDisposition(const GameState& state, const std::st
 // every ordered subset kept on top (rest away). Reorder: every ordering of all N on top, plus a
 // shuffle option. N is tiny (1-3) for every modelled card, so the factorial blowup is bounded.
 struct TopOption { TopDisposition disp; std::string label; };
-inline std::vector<TopOption> EnumerateTopDispositions(LookKind kind, const std::vector<Card>& looked)
+// Search needs only the ordered payloads. Formatting every UI label here used to allocate strings for
+// every permutation, then both search consumers immediately discarded them (Cantrips profile, 2026-12-22).
+// Keep one enumeration order for search and UI: visit receives each owned payload for this call only.
+template<class Visit>
+inline void ForEachTopDisposition(LookKind kind, int m, Visit&& visit)
 {
-    const int m = static_cast<int>(looked.size());
-    std::vector<TopOption> opts;
-    auto name = [&](int i) { return looked[i].m_name.str(); };
-    const char* away = (kind == LookKind::Surveil) ? "graveyard"
-                     : (kind == LookKind::Scry)     ? "bottom"
-                     : (kind == LookKind::ExileThenReorder) ? "exile" : "below";
     if (kind == LookKind::BottomPick)
     {
-        for (int i = 0; i < m; ++i)
-        {
-            TopOption o; o.disp.top_order = {i};
-            o.label = "Put next on bottom: " + name(i);
-            opts.push_back(std::move(o));
-        }
-        return opts;
+        for (int i = 0; i < m; ++i) { visit(TopDisposition{{i}, false}); }
+        return;
     }
     if (kind == LookKind::Reorder || kind == LookKind::ReorderNoShuffle)
     {
         std::vector<int> perm(m);
         for (int i = 0; i < m; ++i) { perm[i] = i; }
-        do {
-            TopOption o; o.disp.top_order = perm;
-            std::string lbl = "Top: ";
-            for (int i = 0; i < m; ++i) { lbl += (i ? ", " : ""); lbl += name(perm[i]); }
-            o.label = lbl;
-            opts.push_back(std::move(o));
-        } while (std::next_permutation(perm.begin(), perm.end()));
-        // "You may shuffle" exists only for the Ponder family; Mirri's Guile cannot shuffle.
-        if (kind == LookKind::Reorder)
-        {
-            TopOption sh; sh.disp.shuffle = true; sh.label = "Shuffle them away";
-            opts.push_back(std::move(sh));
-        }
-        return opts;
+        do { visit(TopDisposition{perm, false}); }
+        while (std::next_permutation(perm.begin(), perm.end()));
+        if (kind == LookKind::Reorder) { visit(TopDisposition{{}, true}); }
+        return;
     }
-    // Scry / Surveil / ExileThenReorder (Dimir Machinations): ordered subsets kept on top, the rest away --
-    // sum_k C(m,k) k! of them (16 for three cards).
     for (int mask = 0; mask < (1 << m); ++mask)
     {
         std::vector<int> sub;
         for (int i = 0; i < m; ++i) { if (mask & (1 << i)) { sub.push_back(i); } }
         std::sort(sub.begin(), sub.end());
-        do {
-            TopOption o; o.disp.top_order = sub;
-            std::string lbl;
-            if (sub.empty()) { lbl = std::string("All to ") + away; }
-            else
-            {
-                lbl = "Top: ";
-                for (size_t i = 0; i < sub.size(); ++i) { lbl += (i ? ", " : ""); lbl += name(sub[i]); }
-                if (static_cast<int>(sub.size()) < m) { lbl += std::string("  (rest to ") + away + ")"; }
-            }
-            o.label = lbl;
-            opts.push_back(std::move(o));
-        } while (std::next_permutation(sub.begin(), sub.end()));
+        do { visit(TopDisposition{sub, false}); }
+        while (std::next_permutation(sub.begin(), sub.end()));
     }
+}
+
+inline std::vector<TopOption> EnumerateTopDispositions(LookKind kind, const std::vector<Card>& looked)
+{
+    const int m = static_cast<int>(looked.size());
+    std::vector<TopOption> opts;
+    const char* away = (kind == LookKind::Surveil) ? "graveyard"
+                     : (kind == LookKind::Scry)     ? "bottom"
+                     : (kind == LookKind::ExileThenReorder) ? "exile" : "below";
+    ForEachTopDisposition(kind, m, [&](TopDisposition disp)
+    {
+        TopOption o; o.disp = std::move(disp);
+        if (kind == LookKind::BottomPick)
+        { o.label = "Put next on bottom: " + looked[o.disp.top_order.front()].m_name.str(); }
+        else if (o.disp.shuffle) { o.label = "Shuffle them away"; }
+        else if (o.disp.top_order.empty() && kind != LookKind::Reorder && kind != LookKind::ReorderNoShuffle)
+        { o.label = std::string("All to ") + away; }
+        else
+        {
+            o.label = "Top: ";
+            for (std::size_t i = 0; i < o.disp.top_order.size(); ++i)
+            { o.label += (i ? ", " : ""); o.label += looked[o.disp.top_order[i]].m_name.str(); }
+            if (kind != LookKind::Reorder && kind != LookKind::ReorderNoShuffle
+                && static_cast<int>(o.disp.top_order.size()) < m)
+            { o.label += std::string("  (rest to ") + away + ")"; }
+        }
+        opts.push_back(std::move(o));
+    });
     return opts;
 }
 
@@ -61249,11 +61364,11 @@ inline bool ScoredReorderCandidates(const GameState& state, const std::vector<Ca
     {
         base.push_back(CanonicalReorder(prov.TopDispositionPick(state, looked, LookKind::Reorder, keep_decision), m));
         const TopDisposition h = base.front();
-        for (const TopOption& o : EnumerateTopDispositions(LookKind::Reorder, looked))
+        ForEachTopDisposition(LookKind::Reorder, m, [&](const TopDisposition& d)
         {
-            if (o.disp.shuffle == h.shuffle && (h.shuffle || o.disp.top_order == h.top_order)) { continue; }
-            base.push_back(o.disp);
-        }
+            if (d.shuffle == h.shuffle && (h.shuffle || d.top_order == h.top_order)) { return; }
+            base.push_back(d);
+        });
     };
     std::vector<int> score;
     // The readiness + every candidate's score; false = the provider does not score this resolution.
@@ -61397,6 +61512,33 @@ inline std::vector<TopDisposition> TopDispositionCandidates(const GameState& sta
                                                             LookKind kind, int keep_decision)
 {
     std::vector<TopDisposition> out;
+    // Owned resolutions size and consume THIS same menu. The legacy action
+    // axis already interprets this provider hook through ponder_keep, so leave
+    // its ordinal space alone. Every owned receipt keeps its whole-plan trial.
+    const DecisionProvider& provider = ResolveProvider(state);
+    if ((kind == LookKind::Scry || kind == LookKind::Surveil)
+        && !HumanPlayActive() && !DecisionUnpruned()
+        && provider.ScrySingleCandidate(state))
+    {
+        return {provider.TopDispositionPick(state,looked,kind,keep_decision)};
+    }
+    if (kind == LookKind::Reorder && state.stack_rules_observable
+        && !HumanPlayActive() && !DecisionUnpruned()
+        && provider.ReorderSingleCandidate(state))
+    {
+        return {provider.TopDispositionPick(state,looked,kind,keep_decision)};
+    }
+    if (kind == LookKind::Reorder && state.stack_rules_observable
+        && !HumanPlayActive() && !DecisionUnpruned()
+        && provider.ReorderKeepShuffleOnly(state))
+    {
+        const TopDisposition keep = provider.TopDispositionPick(state,looked,kind,1);
+        TopDisposition shuffle; shuffle.shuffle = true;
+        const bool shuffle_first = keep_decision == 0 || (keep_decision < 0
+            && provider.TopDispositionPick(state,looked,kind,-1).shuffle);
+        return shuffle_first ? std::vector<TopDisposition>{shuffle,keep}
+                             : std::vector<TopDisposition>{keep,shuffle};
+    }
     // THE SCORED ORDER (see ScoredReorderCandidates): the same set, provider-sorted.
     if (kind == LookKind::Reorder && ScoredReorderCandidates(state, looked, keep_decision, out)) { return out; }
     out.push_back(HeuristicTopDisposition(state, looked, kind, keep_decision));
@@ -61449,14 +61591,14 @@ inline std::vector<TopDisposition> TopDispositionCandidates(const GameState& sta
     // THE ORDER PRUNE (DecisionProvider::ScryKeptOrder; scry / surveil only): of the alternatives keeping one SET of
     // two or more cards, only the provider's order of that set is offered. Default: no order is firm.
     const DecisionProvider* order_prov = fold_names ? &ResolveProvider(state) : nullptr;
-    for (const TopOption& o : EnumerateTopDispositions(kind, looked))
+    ForEachTopDisposition(kind, static_cast<int>(looked.size()), [&](const TopDisposition& d)
     {
-        if (o.disp.shuffle == h.shuffle && o.disp.top_order == h.top_order) { continue; }
-        if (order_prov != nullptr && o.disp.top_order.size() >= 2)
+        if (d.shuffle == h.shuffle && d.top_order == h.top_order) { return; }
+        if (order_prov != nullptr && d.top_order.size() >= 2)
         {
-            std::vector<int> set = o.disp.top_order;
+            std::vector<int> set = d.top_order;
             std::sort(set.begin(), set.end());
-            if (order_prov->ScryKeptOrder(state, looked, set) && set != o.disp.top_order) { continue; }
+            if (order_prov->ScryKeptOrder(state, looked, set) && set != d.top_order) { return; }
         }
         if (!verdict.empty())
         {
@@ -61464,20 +61606,20 @@ inline std::vector<TopDisposition> TopDispositionCandidates(const GameState& sta
             for (std::size_t i = 0; i < verdict.size() && !violates; ++i)
             {
                 if (verdict[i] < 0) { continue; }
-                const bool kept = std::find(o.disp.top_order.begin(), o.disp.top_order.end(),
-                                            static_cast<int>(i)) != o.disp.top_order.end();
+                const bool kept = std::find(d.top_order.begin(), d.top_order.end(),
+                                            static_cast<int>(i)) != d.top_order.end();
                 violates = (verdict[i] == 1) != kept;
             }
-            if (violates) { continue; }
+            if (violates) { return; }
         }
         if (fold_names)
         {
-            std::vector<const void*> key = name_key(o.disp);
-            if (std::find(seen_names.begin(), seen_names.end(), key) != seen_names.end()) { continue; }
+            std::vector<const void*> key = name_key(d);
+            if (std::find(seen_names.begin(), seen_names.end(), key) != seen_names.end()) { return; }
             seen_names.push_back(std::move(key));
         }
-        out.push_back(o.disp);
-    }
+        out.push_back(d);
+    });
     // FOLD M1 (Dimir Machinations, design §9.2), SOUND: copies are interchangeable, so two dispositions that put
     // the same NAME sequence on top (and so exile the same multiset of names) are one outcome -- the
     // real-information identity of same-name copies. The first (the heuristic's, at index 0) is kept.
@@ -61574,11 +61716,11 @@ inline bool ScryChainLand(const Card& c)
 // lets every scry-land in -- any larger k is the same chain). Returned as skip counts with -1 standing
 // for the live default. A provider that owns a chain rule may prune to the default alone
 // (DecisionProvider::ScryChainSingleCandidate); human play is never pruned.
-inline std::vector<int> ScryChainCandidates(const GameState& state)
+inline std::vector<int> ScryChainCandidates(const GameState& state, int controller = -1)
 {
     std::vector<int> out{ -1 };
     if (ResolveProvider(state).ScryChainSingleCandidate(state) && !HumanPlayActive()) { return out; }
-    const Player& ap = state.ActivePlayer();
+    const Player& ap = state.players[controller < 0 ? state.active_player_index : controller];
     int stops = 0;
     for (std::size_t i = 0; i < ap.library.size(); ++i) { if (!ScryChainLand(ap.library[i])) { ++stops; } }
     out.reserve(static_cast<std::size_t>(stops) + 2);
@@ -61603,14 +61745,14 @@ struct ScryChainScope
 
 // Bind the chain's policy at its first look: the scripted pin (the search) first, then the human,
 // then the provider default (candidate 0). Returns true when the policy decides the looks.
-inline bool ScryChainPolicyBind(const GameState& state)
+inline bool ScryChainPolicyBind(const GameState& state, int controller = -1)
 {
     if (g_scry_chain.bound) { return g_scry_chain.policy; }
     g_scry_chain.bound = true;
     int k = -1;
     if (g_scripted_top_choice >= 0) { k = g_scripted_top_choice; g_scripted_top_choice = -1; }
     else if (g_play_top_chooser != nullptr) { g_scry_chain.policy = false; return false; }
-    const std::vector<int> cands = ScryChainCandidates(state);
+    const std::vector<int> cands = ScryChainCandidates(state,controller);
     const std::size_t idx = k < 0 ? 0 : std::min(static_cast<std::size_t>(k), cands.size() - 1);
     g_scry_chain.live_default = cands[idx] < 0;
     g_scry_chain.skips_left   = cands[idx] < 0 ? 0 : cands[idx];
@@ -61634,16 +61776,17 @@ inline TopDisposition ScryChainDisposition(const GameState& state, const Card& c
 }
 
 // Defined after EnterLand (it puts the revealed land through it).
-inline void FireScryWatchers(GameState& state);
+inline void FireScryWatchers(GameState& state, int controller = -1);
 
 // Scry N (e.g. Temple of Epiphany): look at the top N cards and bottom the unwanted ones using a
 // deck-aware heuristic (HeuristicTopDisposition), then keep the rest on top in look order. Under
 // --claude-play g_play_top_chooser is set (and RevealLogPause nulls it during the search, so this
 // is REAL resolution only) and the human picks the disposition instead. Byte-identical for search
 // unless a plan pinned a scripted choice (g_scripted_top_choice).
-inline void ScryTop(GameState& state, int n, const std::string& source = "Scry")
+inline void ScryTopForPlayer(GameState& state, int n, const std::string& source, int controller)
 {
-    Player& ap = state.ActivePlayer();
+    const ScopedLookOwner owner_scope(controller != state.active_player_index);
+    Player& ap = state.players[controller];
     const int look = std::min(n, static_cast<int>(ap.library.size()));
     if (look <= 0) { return; }
 
@@ -61651,10 +61794,10 @@ inline void ScryTop(GameState& state, int n, const std::string& source = "Scry")
     // A scry WATCHER (Galadriel) makes this look part of a reveal chain: the chain's policy decides
     // a one-card look (see the SCRY WATCHERS block above), and the watchers fire after it. The scope
     // spans the nested scries the chain's lands make, so they share the one bound policy.
-    const bool watched = ScryWatcherCopies(state, state.active_player_index) > 0;
+    const bool watched = ScryWatcherCopies(state, controller) > 0;
     std::optional<ScryChainScope> chain_scope;
     if (watched) { chain_scope.emplace(); }
-    TopDisposition disp = (watched && look == 1 && ScryChainPolicyBind(state))
+    TopDisposition disp = (watched && look == 1 && ScryChainPolicyBind(state,controller))
                         ? ScryChainDisposition(state, looked[0])
                         : ChooseTopDisposition(state, source, looked, LookKind::Scry);
 
@@ -61695,9 +61838,12 @@ inline void ScryTop(GameState& state, int n, const std::string& source = "Scry")
         }
     }
     for (int _e = 0; _e < look; ++_e) { ap.library.erase(ap.library.begin()); }
-    ApplyTopDisposition(state, looked, disp, LookKind::Scry);
-    if (watched) { FireScryWatchers(state); }
+    ApplyTopDisposition(state, looked, disp, LookKind::Scry,controller);
+    if (watched) { FireScryWatchers(state,controller); }
 }
+
+inline void ScryTop(GameState& state, int n, const std::string& source = "Scry")
+{ ScryTopForPlayer(state,n,source,state.active_player_index); }
 
 // Ponder-style "look at the top N, put them back in ANY ORDER, you may shuffle, then draw".
 // Unlike Scry this CANNOT bottom cards: it is all-or-nothing. We keep all N on top (wanted
@@ -61712,9 +61858,17 @@ inline void ScryTop(GameState& state, int n, const std::string& source = "Scry")
 // ScryKeepOnTop only supplies the ORDER (wanted cards first) within the keep branch. Both the
 // rollout and the executor pass the same carried decision -> identical realised library (lockstep).
 inline void ReorderTopOrShuffle(GameState& state, int n, const std::string& source = "Ponder",
-                                int keep_decision = -1, int draw_after = 0)
+                                int keep_decision = -1, int draw_after = 0, int library_player = -1)
 {
-    Player& ap = state.ActivePlayer();
+    const int who = library_player < 0 ? state.active_player_index : library_player;
+    Player& ap = state.players[who];
+    struct LibraryOwnerScope
+    {
+        bool saved;
+        explicit LibraryOwnerScope(bool opponent) : saved(g_look_target_opponent)
+        { g_look_target_opponent = opponent; }
+        ~LibraryOwnerScope() { g_look_target_opponent = saved; }
+    } owner_scope(who != state.active_player_index);
     const int look = std::min(n, static_cast<int>(ap.library.size()));
     if (look <= 0) { return; }
     // The spell's own draw after the look (Ponder: 1), for the scored order's TopDispositionView::draw_now.
@@ -61748,7 +61902,7 @@ inline void ReorderTopOrShuffle(GameState& state, int n, const std::string& sour
     }
     else
     {
-        disp = ChooseTopDisposition(state, source, looked, LookKind::Reorder, keep_decision);
+        disp = ChooseTopDisposition(state, source + (who != state.active_player_index ? " (opponent's library)" : ""), looked, LookKind::Reorder, keep_decision);
     }
 
     if (RevealVisible())
@@ -61802,7 +61956,7 @@ inline void ReorderTopOrShuffle(GameState& state, int n, const std::string& sour
         }
     }
     for (int _e = 0; _e < look; ++_e) { ap.library.erase(ap.library.begin()); }
-    ApplyTopDisposition(state, looked, disp, LookKind::Reorder);
+    ApplyTopDisposition(state, looked, disp, LookKind::Reorder, who);
 }
 
 // DIMIR MACHINATIONS (CardParams::look_top_target_player_exile_reorder; Blood Sun step 5, design §9.2): "Look at the
@@ -61828,9 +61982,54 @@ inline void LookTopExileReorder(GameState& state, int target_player, int n, cons
 // responds, so nothing happens between the two. Not asked when the opponent's library was never dealt (the look at it
 // is a no-op, LookTopExileReorder). g_play_target_chooser is null in every search / rollout scope (RevealLogPause), so
 // autonomous play is unchanged. Returns the target player's INDEX.
+// Snapshot and consume before drawing: a draw-triggered cast can create a new
+// receipt, which belongs to a later turn rather than this same upkeep.
+inline void ResolveNextTurnUpkeepDraw(GameState& state, int controller)
+{
+    if (SelfHasLostUnderModel(state) || OpponentHasLost(state)) { return; }
+    const bool lost_before = state.player_lost_on_draw;
+    TrickDraw(state, controller, 1);
+    if (controller != state.active_player_index && !lost_before && state.player_lost_on_draw)
+    { state.player_lost_on_draw = false; state.opponent_decked = true; }
+    if (state.deck_has_draw_ping) { ResolveDrawTriggers(state); }
+    if (state.deck_has_turn_gods) { FlushKeranosTriggers(state); }
+}
+inline bool QueueNextTurnUpkeepDraws(GameState& state)
+{
+    const int active = state.compressed_opponent_upkeep ? 1-state.active_player_index : state.active_player_index;
+    bool queued = false;
+    // APNAP placement, then ordinary LIFO resolution. Identical one-card receipts
+    // from one player commute; each receipt still permits its own priority pass.
+    for (int player : {active,1-active})
+    {
+        const int count = state.players[player].pending_next_turn_draws;
+        state.players[player].pending_next_turn_draws = 0;
+        for (int n = 0; n < count; ++n)
+        {
+            StackEntry trigger;
+            trigger.type = StackEntry::EntryType::Triggered;
+            trigger.trigger_kind = StackEntry::TriggerKind::NextTurnUpkeepDraw;
+            trigger.source = CardDatabase::Instance().Lookup("Portent")->card;
+            trigger.controller_index = player;
+            state.stack.push_back(std::move(trigger)); queued = true;
+        }
+    }
+    return queued;
+}
+// Direct helper for isolated rules tests; turn hosts queue these on the stack.
+inline void ResolveNextTurnUpkeepDraws(GameState& state)
+{
+    const int counts[2] = { state.players[0].pending_next_turn_draws, state.players[1].pending_next_turn_draws };
+    for (Player& player : state.players) { player.pending_next_turn_draws = 0; }
+    const int active = state.compressed_opponent_upkeep ? 1-state.active_player_index : state.active_player_index;
+    for (int player : {1-active,active})
+    for (int n = 0; n < counts[player]; ++n) { ResolveNextTurnUpkeepDraw(state,player); }
+}
+
 inline int HumanLookTargetPlayer(GameState& state, const CardDefinition& def, int controller, int planned_player)
 {
-    if (g_play_target_chooser == nullptr || !state.opponent_library_dealt) { return planned_player; }
+    if (g_play_target_chooser == nullptr
+        || (!state.opponent_library_dealt && !def.params.cast_reorder_target_player)) { return planned_player; }
     const int opp = 1 - controller;
     const std::vector<ChosenTarget> picked = (*g_play_target_chooser)(
         state, def, controller, 1, 0, { ChosenTarget{ 0, planned_player, 0 } });
@@ -64002,7 +64201,11 @@ inline void GainControlOfPermanent(GameState& state, int idx, int new_controller
 {
     if (idx < 0 || idx >= static_cast<int>(state.battlefield.size())) { return; }
     Permanent& q = state.battlefield[static_cast<std::size_t>(idx)];
-    if (q.controller_index != new_controller) { q.declared_attack_member = false; }
+    if (q.controller_index != new_controller)
+    {
+        q.declared_attack_member = false;
+        q.ring_bearer = false; q.ring_bearer_controller = -1;
+    }
     q.controller_index         = new_controller;
     q.gained_control_this_turn = true;
     q.skip_next_untap          = false;
@@ -64027,6 +64230,8 @@ inline void ChangeControlOfPermanent(GameState& state, int idx, int new_controll
     if (idx < 0 || idx >= static_cast<int>(state.battlefield.size())) { return; }
     Permanent& q = state.battlefield[static_cast<std::size_t>(idx)];
     if (q.controller_index == new_controller) { return; }
+    q.ring_bearer = false; q.ring_bearer_controller = -1;
+    q.declared_attack_member = false;
     q.controller_index         = new_controller;
     q.gained_control_this_turn = new_controller == state.active_player_index;
     q.skip_next_untap          = false;
@@ -65099,7 +65304,7 @@ inline void EnterLand(GameState& state, const CardDefinition& def_in, int card_n
     { defer_looks->looks.emplace_back(def.params.etb_scry, def.params.etb_surveil); }   // after the shuffle (F1)
     else
     {
-        if (def.params.etb_scry > 0)    { ScryTop(state, def.params.etb_scry); }
+        if (def.params.etb_scry > 0)    { ScryTopForPlayer(state, def.params.etb_scry, "Scry", ctrl); }
         if (def.params.etb_surveil > 0) { SurveilTop(state, def.params.etb_surveil); }
     }
     // "When this land enters, you get {E}" (Aether Hub). Added here as well as in the land DROP
@@ -66080,9 +66285,9 @@ inline void DrainPendingLookTop(GameState& state)
 // re-enters ScryTop -- the chain. "You may reveal" is taken autonomously (dominance); the human is
 // asked through the dig chooser, "(galadriel reveal)", only when the top IS a land, since revealing
 // a nonland does nothing.
-inline void FireScryWatchers(GameState& state)
+inline void FireScryWatchers(GameState& state, int controller)
 {
-    const int me     = state.active_player_index;
+    const int me     = controller < 0 ? state.active_player_index : controller;
     const int copies = ScryWatcherCopies(state, me);
     for (int t = 0; t < copies; ++t)
     {
@@ -66109,7 +66314,7 @@ inline void FireScryWatchers(GameState& state)
         if (!is_land) { continue; }
         const Card c = ap.library.DrawTop();
         EnterLand(state, *d, c.m_number, /*resolve_full_etb=*/true, /*fire_landfall=*/true,
-                  LandEntryTap::ForcedTapped);
+                  LandEntryTap::ForcedTapped, me);
     }
 }
 
@@ -66839,6 +67044,8 @@ inline std::string SacReadinessBaseKey(const GameState& state, const Permanent& 
     key += "|" + v.counters.KeyFragment();
     key += v.is_token ? "|tok" : "|c";
     key += v.is_animated ? "|an" : "|na";
+    if (v.ring_bearer) { key += "|ring" + std::to_string(v.ring_bearer_controller); }
+    if (v.ring_blocker_sacrifice_pending) { key += "|ring-blocked"; }
     int attached = 0;
     for (const Permanent& q : state.battlefield)
     {
@@ -72373,3 +72580,5 @@ inline void ResolveSuspendRipple(GameState& state, int controller, const CardDef
     }
 }
 inline void RippleTraceNoteShuffle() { if (ripplestats::On()) { ripplestats::NoteShuffle(); } }
+
+#include "Ring.h"

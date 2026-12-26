@@ -1,0 +1,56 @@
+{
+  "utc": "2026-12-23T00:29:27.446996+00:00",
+  "fresh_nproc": 32,
+  "sample_seconds": 2.0022744739981135,
+  "measured_cpu_cores": {
+    "212787": 0.9988640548398083,
+    "249238": 1.9977281096796167,
+    "273802": 0.9988640548398083,
+    "288751": 1.9977281096796167
+  },
+  "combined_cpu_cores": 5.99318432903885,
+  "memavailable_gib": 18.539138793945312,
+  "processes": [
+    {
+      "pid": 212787,
+      "start_time_ticks": 3598697,
+      "cmdline_sha256": "09c747b8b77cbfeba846adaedd0de4da12022d8e56995556720b348b89957598"
+    },
+    {
+      "pid": 249238,
+      "start_time_ticks": 4369491,
+      "cmdline_sha256": "a5ba2580deb1eb6f8076ffda5ea4413802bd75709556164f0ffc57db64acf52c"
+    },
+    {
+      "pid": 273802,
+      "start_time_ticks": 4706287,
+      "cmdline_sha256": "81974827931f8d4a02c29fd003bc17cc40589a06f7bb268f0df262253918c655"
+    },
+    {
+      "pid": 288751,
+      "start_time_ticks": 5069575,
+      "cmdline_sha256": "51eb945a8873993c9e00f1bf72bd381ac12418cac2d892aaafafe2163ad6b3bf"
+    }
+  ],
+  "exhaustive_cpu_process_audit": [
+    "    PID    PPID NLWP %CPU   RSS COMMAND",
+    " 249238  249236    5 1700 1046992 /workspaces/MagicDeckTester/build/runs/cantrips-baseline-followup-20261222-codex/bin/mtg --batch /workspaces/MagicDeckTester/build/runs/cantrips-baseline-followup-20261222-codex/logs/analyze/Cantrips/cost_diag/manifest.json --threads 32 --game-log-dir /workspaces/MagicDeckTester/build/runs/cantrips-baseline-followup-20261222-codex/logs/analyze/Cantrips/cost_diag/wins",
+    " 212787  206600    4 1179 647836 build/pgo-work/mtg --batch build/pgo-work/train.manifest.json --threads 32",
+    " 288751  288750    5  199 144348 bin/mtg --batch manifest.json --threads 2 --gate-probe --game-log-dir wins",
+    " 273802  273800    4 97.1 106268 /workspaces/MagicDeckTester/build/runs/cantrips-baseline-followup-20261222-codex/bin/mtg --batch /workspaces/MagicDeckTester/build/runs/cantrips-baseline-followup-20261222-codex/logs/discard_analysis/Cantrips/evidence/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/runs/cantrips-baseline-followup-20261222-codex/logs/discard_analysis/Cantrips/evidence/wins",
+    "    572     306   12  3.4 451400 /vscode/vscode-server/bin/linux-x64/2c33b50b16c472efe58357d1d2a8a5414bc23fbf/node --dns-result-order=ipv4first /vscode/vscode-server/bin/linux-x64/2c33b50b16c472efe58357d1d2a8a5414bc23fbf/out/bootstrap-fork --type=extensionHost --transformURIs --useHostProxy=true",
+    "    865     572   61  2.4 562836 /home/vscode/.vscode-server/extensions/openai.chatgpt-26.1007.21434-linux-x64/bin/linux-x86_64/codex -c features.code_mode_host=true app-server --analytics-default-enabled",
+    " 289358  289357    1  1.2 14044 python3 scripts/check_references_safe.py",
+    " 291471  291469    1  0.9 16408 python3 -",
+    "   2046     572   24  0.2 55932 /home/vscode/.vscode-server/extensions/anthropic.claude-code-2.1.353/resources/native-binary/claude --output-format stream-json --verbose --input-format stream-json --max-thinking-tokens=31999 --permission-prompt-tool=stdio --resume=16daadd9-bdfb-42a3-84bc-a15ea98da0cb --setting-sources=user,project,local --permission-mode=bypassPermissions --allow-dangerously-skip-permissions --include-partial-messages --debug --debug-to-stderr --enable-auth-status --no-chrome --replay-user-messages",
+    "   1621     572   35  0.1  1272 /home/vscode/.vscode-server/extensions/ms-python.python-2026.14.0/python-env-tools/bin/pet server",
+    "   2153     306   12  0.1 38468 /vscode/vscode-server/bin/linux-x64/2c33b50b16c472efe58357d1d2a8a5414bc23fbf/node /vscode/vscode-server/bin/linux-x64/2c33b50b16c472efe58357d1d2a8a5414bc23fbf/out/bootstrap-fork --type=ptyHost --logsPath /home/vscode/.vscode-server/data/logs/20261222T102122",
+    "    306     297   11  0.1 155152 /vscode/vscode-server/bin/linux-x64/2c33b50b16c472efe58357d1d2a8a5414bc23fbf/node /vscode/vscode-server/bin/linux-x64/2c33b50b16c472efe58357d1d2a8a5414bc23fbf/out/server-main.js --log debug --force-disable-user-env --server-data-dir /home/vscode/.vscode-server --use-host-proxy --telemetry-level all --accept-server-license-terms --host 127.0.0.1 --port 0 --connection-token-file /home/vscode/.vscode-server/data/Machine/.connection-token-2c33b50b16c472efe58357d1d2a8a5414bc23fbf --extensions-download-dir /home/vscode/.vscode-server/extensionsCache --start-server --disable-websocket-compression --skip-requirements-check",
+    "    538       0    7  0.1 47968 /home/vscode/.vscode-server/bin/2c33b50b16c472efe58357d1d2a8a5414bc23fbf/node -e  ????const net = require('net'); ????const fs = require('fs'); ????process.stdin.pause(); ????const client = net.createConnection({ host: '127.0.0.1', port: 35797 }, () => { ?????console.error('Connection established'); ?????client.pipe(process.stdout); ?????process.stdin.pipe(client); ????}); ????client.on('close', function (hadError) { ?????console.error(hadError ? 'Remote close with error' : 'Remote close'); ?????process.exit(hadError ? 1 : 0); ????}); ????client.on('error', function (err) { ?????process.stderr.write(err && (err.stack || err.message) || String(err)); ????}); ????process.stdin.on('close', function (hadError) { ?????console.error(hadError ? 'Remote stdin close with error' : 'Remote stdin close'); ?????process.exit(hadError ? 1 : 0); ????}); ????process.on('uncaughtException', function (err) { ?????fs.writeSync(process.stderr.fd, `Uncaught Exception: ${String(err && (err.stack || err.message) || err)}\\n`); ????}); ???",
+    "   3429     865   40  0.1 58052 /home/vscode/.vscode-server/extensions/openai.chatgpt-26.1007.21434-linux-x64/bin/linux-x86_64/codex-code-mode-host",
+    "      1       0    1  0.0  1932 /bin/sh -c echo Container started trap \"exit 0\" 15  exec \"$@\" while sleep 1 & wait $!; do :; done -",
+    " 258749  258722   16  0.0 48848 gh run watch 51189299924 --interval 60 --exit-status",
+    " 283726  283702   15  0.0 48108 gh run watch 51203185523 --interval 60 --exit-status"
+  ],
+  "admission": "Current cost/a162 pools are actual4/3-worker tails; evidence1 and boundedopportunity2 use smalllane. Approve one serial compile1 then freshnproc training besides these exactjobs; all existing fixedruns retained. Distinct PGOownershiplock; no other writer to PRIVATE target tree. Root25min+2h+freshstandbyverified. No laterbigcohort permission."
+}

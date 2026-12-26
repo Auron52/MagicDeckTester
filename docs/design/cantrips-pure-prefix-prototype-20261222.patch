@@ -1,0 +1,666 @@
+--- a/src/ai/DecisionProviders.cpp
++++ b/src/ai/DecisionProviders.cpp
+@@ -89940,7 +89940,33 @@
+     if (s.ActivePlayer().first_draw_card_number_this_turn==c.m_number) {bits|=16u;}
+     return bits;
+ }
+-bool CantripsCopyContext(const GameState& s)
++// Only TriggerFirst admits the runner's scheduled passive bodies. Reconstruct
++// the exact source and Permanent payload, rather than trusting its name/id alone.
++// The independent copy experiment keeps its original context unchanged.
++bool CantripsPurePrefixSpawn(const GameState& s,const Permanent& p)
++{
++    if (!s.opponent_spawns || s.in_extra_turn
++        || p.card.m_number<GameState::kFirstOppSpawnNumber
++        || p.card.m_number>=s.next_opp_spawn_number) { return false; }
++    const auto slot=static_cast<std::size_t>(p.card.m_number-GameState::kFirstOppSpawnNumber);
++    if (slot>=s.opponent_spawns->size()) { return false; }
++    const auto& spawn=(*s.opponent_spawns)[slot];
++    if (spawn.turn>s.RawRound()) { return false; }
++    Permanent expected;
++    expected.card.m_name=std::to_string(spawn.power)+"/"+std::to_string(spawn.toughness)+" Creature";
++    expected.card.RehashName(); expected.card.AddType(CardType::Creature);
++    expected.card.m_power=spawn.power; expected.card.m_toughness=spawn.toughness;
++    expected.card.m_number=p.card.m_number;
++    expected.controller_index=expected.owner_index=1-s.active_player_index;
++    // Definition absence is only a lookup cache, not a gameplay rider.
++    expected.def_absent=p.def_absent;
++    // Card equality includes its definition cache. Warm BOTH missing lookups;
++    // comparing null to the MISS sentinel would silently refuse every spawn.
++    if (CardDatabase::Instance().LookupCached(p.card)!=nullptr
++        || CardDatabase::Instance().LookupCached(expected.card)!=nullptr) { return false; }
++    return p==expected;
++}
++bool CantripsCopyContext(const GameState& s,bool pure_prefix=false)
+ {
+     if (!s.deck_cantrips_native_pool || !s.stack_rules_observable || s.triad_rules_observable
+         || s.compressed_opponent_upkeep || s.dmg_events_armed || s.deck_has_cant_lose_lock
+@@ -89958,6 +89984,7 @@
+     for(const Card& c:s.ActivePlayer().hand) {if(!CantripsCopyPrintedCard(c)) {return false;}}
+     for(const Permanent& p:s.battlefield)
+     {
++        if(pure_prefix && CantripsPurePrefixSpawn(s,p)) {continue;}
+         if(p.def_absent || p.is_token || p.is_animated || p.pay_sac_eaten
+             || p.controller_index!=p.owner_index) {return false;}
+         const auto& n=p.card.m_name;
+@@ -89995,47 +90022,44 @@
+     return &c;
+ }
+ 
+-// DEFAULT OFF provider HEURISTIC. Postpone only an ordinary face Bolt across
+-// pure own cast-damage triggers, stopping before the next owned SPELL resolves.
+-// This keeps a real response window there; it never defers a cantrip response.
+-// No lossless-policy or quality claim: qualify actual payments/replay and A/B.
++// DEFAULT OFF provider HEURISTIC. Postpone exact ordinary Brainstorm/Opt and
++// face Bolt payloads across ONLY the top prefix of pure own damage triggers.
++// Every exposed Spell restores the complete menu before it resolves. Held MM
++// and Talrand do not veto; LIVE Talrand and pending MM/reservations still do.
++// MM actions stay available: their colour/payment/reservation replay has not
++// been qualified for this policy. No lossless fold or search-quality claim.
+ bool CantripsTriggerFirstReady(const GameState& s)
+ {
+-    if (!CantripsTriggerFirstPolicyOn() || !CantripsCopyContext(s) || s.stack.size()<2)
++    if (!CantripsTriggerFirstPolicyOn() || !CantripsCopyContext(s,true) || s.stack.size()<2)
+     { return false; }
+-    bool bolt_held=false;
++    bool response_held=false;
+     for (const Card& c:s.ActivePlayer().hand)
+     {
+         const auto* d=CardDatabase::Instance().LookupCached(c);
+-        if (!d || c.m_name=="Talrand, Sky Summoner") { return false; }
+-        // Refuse an unpayable alternative too: a later draw/mana response must
+-        // not be inferred absent just because today's action collector omits it.
+-        if (d->card.IsInstant())
+-        {
+-            if (c.m_name!="Lightning Bolt") { return false; }
+-            bolt_held=true;
+-        }
+-    }
+-    if (!bolt_held) { return false; }
++        if (!d) { return false; }
++        if (d->card.IsInstant() && c.m_name!="Lightning Bolt" && c.m_name!="Brainstorm"
++            && c.m_name!="Opt" && c.m_name!="Manamorphose") { return false; }
++        response_held|=c.m_name=="Lightning Bolt" || c.m_name=="Brainstorm" || c.m_name=="Opt";
++    }
++    if (!response_held) { return false; }
+     for (const Permanent& p:s.battlefield)
+     { if (p.card.m_name=="Talrand, Sky Summoner") { return false; } }
+     const auto pure=[](const StackEntry& e)
+     {
+         const auto* d=CardDatabase::Instance().LookupCached(e.source);
+-        return d && e.type==StackEntry::EntryType::Triggered
+-            && e.trigger_kind==StackEntry::TriggerKind::InstantSorceryDamageEachOpponent
+-            && (e.source.m_name=="Guttersnipe" || e.source.m_name=="Fiery Inscription")
+-            && d->params.cast_trigger_instant_sorcery_damage_each_opponent==2
+-            && e.tutor_target.empty() && e.targets.empty();
++        if (!d || (e.source.m_name!="Guttersnipe" && e.source.m_name!="Fiery Inscription")
++            || d->params.cast_trigger_instant_sorcery_damage_each_opponent!=2) { return false; }
++        StackEntry expected; expected.type=StackEntry::EntryType::Triggered;
++        expected.trigger_kind=StackEntry::TriggerKind::InstantSorceryDamageEachOpponent;
++        expected.source=e.source; expected.controller_index=e.controller_index;
++        expected.chosen_x=d->card.IsCreature()?1:0;
++        return e==expected; // reject every extra target/receipt/rider, including future fields
+     };
+     if (!pure(s.stack.back())) { return false; }
+     bool spell_below=false;
+     for (auto it=s.stack.rbegin();it!=s.stack.rend();++it)
+     {
+         const auto& e=*it;
+-        // The reused context already rejects foreign/copy/announcement entries.
+-        // A mana-draw reservation and every other mandatory special object get
+-        // their original complete optional menu, independently of current float.
+         if (e.ritual_line_rest || e.tutor_resolution_selected
+             || e.source.m_name=="Manamorphose" || e.source.m_name=="Talrand, Sky Summoner")
+         { return false; }
+@@ -90043,25 +90067,69 @@
+         if (e.type!=StackEntry::EntryType::Spell) { return false; }
+         const auto* d=CardDatabase::Instance().LookupCached(e.source);
+         if (!d || (!d->card.IsInstant() && !d->card.IsSorcery())) { return false; }
++        StackEntry expected; expected.source=e.source; expected.controller_index=e.controller_index;
++        // Ordinary announced face Bolt has either the exact searched face pin,
++        // or the legacy declared opponent target. Other target/rider shapes bail.
++        if (e.source.m_name=="Lightning Bolt")
++        {
++            if (e.tutor_target.empty())
++            { Target target; target.type=Target::Type::Player; target.player_index=1-e.controller_index;
++              expected.targets.push_back(target); }
++            else
++            { FixedBurnPin pin;
++              if (!FixedBurnCostPrefix(e.tutor_target).empty() || !DecodeFixedBurnPin(e.tutor_target,pin)
++                  || pin.first!=0 || pin.second!=-2 || pin.paired_controller!=-1
++                  || e.tutor_target!=EncodeFixedBurnPin(pin)) { return false; }
++              expected.tutor_target=e.tutor_target; }
++        }
++        // Native cast-scry fan emits the base (-1) and ordinal1 for Opt.
++        // A selected SpellResolve is already refused above; all other pins bail.
++        if (e.source.m_name=="Opt" && e.scry_pin==1) {expected.scry_pin=1;}
++        if (!(e==expected)) { return false; }
+         spell_below=true;
+     }
+-    if (!spell_below) { return false; }
+-    return true;
+-}
+-bool CantripsTriggerFirstFaceBolt(const GameState& s,const Action& a)
+-{
+-    const Card* c=CantripsCopySource(s,a); ManaCost red; red.red=1;
+-    if (!c || c->m_name!="Lightning Bolt" || !(a.cost==red)) { return false; }
+-    if (a.tutor_target.empty())
+-    {
+-        // Unpinned ordinary native Bolt takes the opponent-face route. A future
+-        // searched-target mode must supply its exact face pin instead.
+-        return !FixedBurnSearchEnabled(s) && a.player_target==0;
+-    }
+-    FixedBurnPin pin;
+-    return FixedBurnCostPrefix(a.tutor_target).empty()
+-        && DecodeFixedBurnPin(a.tutor_target,pin)
+-        && pin.first==0 && pin.second==-2 && pin.paired_controller==-1;
++    return spell_below;
++}
++bool CantripsTriggerFirstResponse(const GameState& s,const Action& a)
++{
++    const Card* c=CantripsCopySource(s,a);
++    if (!c || (c->m_name!="Lightning Bolt" && c->m_name!="Brainstorm" && c->m_name!="Opt"))
++    { return false; }
++    Action expected; expected.card_name=c->m_name; expected.hand_index=a.hand_index;
++    expected.cast_card_number=c->m_number; expected.def=a.def;
++    expected.cost=a.def->card.m_mana_cost;
++    expected.card_mv=a.def->card.m_mana_cost.ManaValue();
++    // These two recognized enumerator annotations do not announce a mode,
++    // target, payment or receipt. Retain them verbatim; this policy postpones
++    // EVERY qualified physical action and never folds/selects a copy.
++    expected.equiv_tag=a.equiv_tag; expected.equiv_ord=a.equiv_ord;
++    const bool bolt=c->m_name=="Lightning Bolt";
++    if (bolt)
++    {
++        expected.direct_damage=3; expected.eval=300;
++        if (a.tutor_target.empty())
++        { if (FixedBurnSearchEnabled(s)) { return false; } }
++        else
++        {
++            FixedBurnPin pin;
++            if (!FixedBurnCostPrefix(a.tutor_target.str()).empty()
++                || !DecodeFixedBurnPin(a.tutor_target,pin)
++                || pin.first!=0 || pin.second!=-2 || pin.paired_controller!=-1
++                || a.tutor_target.str()!=EncodeFixedBurnPin(pin)) { return false; }
++            expected.tutor_target=a.tutor_target;
++        }
++    }
++    else
++    {
++        expected.is_draw=true; expected.eval=SpellDrawCount(s,a.def->params)*100;
++        // The native one-card cast-scry fan emits ONLY -1 and1. Its ordinal1
++        // action requires a nonempty public library count; unknown pins survive.
++        if (c->m_name=="Opt" && a.scry_pin==1 && !s.ActivePlayer().library.empty())
++        {expected.scry_pin=1;}
++    }
++    // Exact physical source AND full payload; no normalization, representative
++    // copy, hidden-library inspection, attached receipt or altered cost/target.
++    return a==expected;
+ }
+ }
+ 
+@@ -90099,7 +90167,8 @@
+     const std::size_t arm=(CantripsPriorityCopyPolicyOn()?1:0)+(CantripsTriggerFirstPolicyOn()?2:0);
+     auto& a=census.arms[arm];
+     a.calls.fetch_add(1,std::memory_order_relaxed);a.raw.fetch_add(raw,std::memory_order_relaxed);
+-    if(CantripsCopyContext(s)){a.context.fetch_add(1,std::memory_order_relaxed);}
++    if(CantripsCopyContext(s,CantripsTriggerFirstPolicyOn()))
++    {a.context.fetch_add(1,std::memory_order_relaxed);}
+     return &a;
+ }
+ }
+@@ -90108,12 +90177,12 @@
+ {
+     auto* census=ObserveCantripsPriority(s,actions.size());
+     // The exact raw vector is already collected by the owned priority host.
+-    // Remove only the certified face payload; every distinct target and all
++    // Remove only the qualified ordinary payloads; every distinct target and all
+     // activations/mandatory receipts/pass remain outside this restriction.
+     if (CantripsTriggerFirstReady(s))
+     {
+         const auto before=actions.size();
+-        std::erase_if(actions,[&](const Action& a) { return CantripsTriggerFirstFaceBolt(s,a); });
++        std::erase_if(actions,[&](const Action& a) { return CantripsTriggerFirstResponse(s,a); });
+         if(census)
+         {
+             census->trigger_ready.fetch_add(1,std::memory_order_relaxed);
+--- a/test/unit/test_cantrips.cpp
++++ b/test/unit/test_cantrips.cpp
+@@ -4148,7 +4148,8 @@
+ // A fixed legal deal from the exact current 60, all physical numbers1..60.
+ // T1Steam/T2Falls/T3Falls+paidGutter/T4Falls/T5Island+paidOpt.
+ // The cards replacing unused Bolts are sorceries, not hidden instant exclusions.
+-GameState TFNativePending(int controller,int copies,const char* payoff="Guttersnipe",bool filter_board=false)
++GameState TFNativePending(int controller,int copies,const char* payoff="Guttersnipe",bool filter_board=false,
++    const char* response="Lightning Bolt",bool held_talrand=false,int spawn_game=-1,const char* followon=nullptr,int parent_scry=-1)
+ {
+     REQUIRE(copies>=1);REQUIRE(copies<=4);
+     auto deck=CMDeck();auto pool=deck.mainboard;REQUIRE(pool.size()==60);
+@@ -4161,9 +4162,10 @@
+     std::array<Card,4> fuel;
+     const bool both=std::string(payoff)=="both";REQUIRE(!both || (copies<=2 && !filter_board));
+     const char* primary=both?"Guttersnipe":payoff;
+-    for(int i=0;i<4;++i){fuel[i]=take(i<copies?"Lightning Bolt":both && i==2?"Fiery Inscription":"Ponder");}
++    for(int i=0;i<4;++i){fuel[i]=take(i<copies?response:followon && i==1?followon:both && i==2?"Fiery Inscription":held_talrand && i==3?"Talrand, Sky Summoner":"Ponder");}
+     auto s=CS();s.turn_number=1;s.active_player_index=controller;s.stack_rules_observable=true;s.on_the_play=true;
+     GoldFishRunner::StampDeckTraits(s,deck);
++    if(spawn_game>=0){s.turn_number=0;GoldFishRunner::PopulateOpponentSpawns(s,spawn_game);}
+     const int starting_life=gamesetup::OpponentHeads()==2?30:20;
+     s.ActivePlayer().life=starting_life;s.Opponent().life=starting_life;
+     s.players[controller].hand={take("Steam Vents"),take("Sulfur Falls"),take(filter_board?"Island":"Sulfur Falls"),
+@@ -4176,7 +4178,7 @@
+         filter_board?"Izzet Boilerworks":"Sulfur Falls",filter_board?"Cascade Bluffs":"Island"};
+     for(int turn=1;turn<=5;++turn)
+     {
+-        if(turn>1){REQUIRE(game.AdvanceToFirstMainForTest(s));}
++        if(turn>1 || spawn_game>=0){REQUIRE(game.AdvanceToFirstMainForTest(s));}
+         REQUIRE(s.turn_number==turn);REQUIRE(s.active_player_index==controller);
+         auto& hand=s.ActivePlayer().hand;
+         auto it=std::find_if(hand.begin(),hand.end(),[&](const Card& c){return c.m_name==lands[turn-1];});
+@@ -4194,15 +4196,15 @@
+         }
+     }
+     auto raw=GameEngine::UpkeepSpellOptions(s);
+-    auto opt=std::find_if(raw.begin(),raw.end(),[](const Action& a){return a.card_name=="Opt";});
++    auto opt=std::find_if(raw.begin(),raw.end(),[&](const Action& a){return a.card_name=="Opt" && a.scry_pin==parent_scry;});
+     REQUIRE(opt!=raw.end());REQUIRE(ai.CastMainSpell(s,*opt,true));
+     REQUIRE(s.stack.size()==static_cast<std::size_t>(both?3:2));CHECK(s.stack.front().source.m_name=="Opt");
+     CHECK(s.stack.back().trigger_kind==StackEntry::TriggerKind::InstantSorceryDamageEachOpponent);
+     CHECK(s.Opponent().life==starting_life);
+     if(!filter_board){CHECK(std::count_if(s.battlefield.begin(),s.battlefield.end(),[](const auto& p)
+     {return p.card.IsLand() && p.tapped;})==1);}
+-    CHECK(std::count_if(s.ActivePlayer().hand.begin(),s.ActivePlayer().hand.end(),[](const Card& c)
+-    {return c.m_name=="Lightning Bolt";})==copies);
++    CHECK(std::count_if(s.ActivePlayer().hand.begin(),s.ActivePlayer().hand.end(),[&](const Card& c)
++    {return c.m_name==response;})==copies);
+     // Every dealt native object exists exactly once, with no invented60+ ids.
+     std::set<int> ids;std::map<std::string,int> counts;
+     auto count=[&](const Card& c){REQUIRE(c.m_number>0);REQUIRE(c.m_number<=60);CHECK(ids.insert(c.m_number).second);++counts[c.m_name.str()];};
+@@ -4329,9 +4331,13 @@
+     auto self=raw.front();self.tutor_target="@burn/-1/-2/-1";
+     auto permanent=raw.front();permanent.tutor_target="@burn/"+std::to_string(s.stack.back().source.m_number)+"/-2/-1";
+     auto altered=raw.front();altered.cost.generic=1;
++    auto rider=raw.front();rider.scry_pin=0;
++    auto receipt=raw.front();receipt.rec_mana_casts=1;
+     expected.push_back(self);expected.push_back(permanent);expected.push_back(altered);
++    expected.push_back(rider);expected.push_back(receipt);
+     auto options=expected;CantripsProvider{}.RestrictPrioritySpellActions(s,options);
+-    REQUIRE(options.size()==3);CHECK(options[0]==self);CHECK(options[1]==permanent);CHECK(options[2]==altered);
++    REQUIRE(options.size()==5);CHECK(options[0]==self);CHECK(options[1]==permanent);CHECK(options[2]==altered);
++    CHECK(options[3]==rider);CHECK(options[4]==receipt);
+     auto main=s;main.stack.clear();auto all=TurnSolver::CollectActionsForTest(main,true);
+     {TFArm off(false);CHECK(TurnSolver::CollectActionsForTest(main,true)==all);}
+     // Ask the REAL collector for legal face/self/permanent pins. The test-only
+@@ -4361,7 +4367,7 @@
+     {TFArm off(false);CHECK(CollectUpkeepResponses(s,UpkeepResponseScript::Control::Explicit)==explicit_on);}
+ }
+ 
+-TEST_CASE("Cantrips trigger-first: mixed instants and mandatory special contexts keep all offers")
++TEST_CASE("Cantrips trigger-first: held natives permit pruning and mandatory special contexts keep all offers")
+ {
+     if(HumanPlayActive()||DecisionUnpruned()){return;}
+     TFArm arm(true);auto base=TFNativePending(0,2);CantripsProvider provider;
+@@ -4372,7 +4378,10 @@
+     {
+         CAPTURE(name);auto s=base;auto& lib=s.ActivePlayer().library;
+         auto it=std::find_if(lib.begin(),lib.end(),[&](const Card& c){return c.m_name==name;});
+-        REQUIRE(it!=lib.end());s.ActivePlayer().hand.push_back(*it);lib.erase(it);assert_full(s);
++        REQUIRE(it!=lib.end());s.ActivePlayer().hand.push_back(*it);lib.erase(it);
++        auto raw=GameEngine::UpkeepSpellOptions(s),kept=raw;provider.RestrictPrioritySpellActions(s,kept);
++        CHECK(kept.size()<raw.size());
++        for(const auto& a:kept){CHECK(a.card_name=="Manamorphose");}
+     }
+     // A real held MM cannot be ruled absent merely because only one red mana
+     // remains. The move keeps the native card inventory; this negative state
+@@ -4383,7 +4392,9 @@
+         REQUIRE(it!=lib.end());s.ActivePlayer().hand.push_back(*it);lib.erase(it);
+         bool open=false;for(auto& p:s.battlefield){if(p.card.IsLand()){p.tapped=open || p.card.m_name!="Sulfur Falls";if(!p.tapped){open=true;}}}
+         REQUIRE(open);ManaCost mm=CD("Manamorphose").card.m_mana_cost;
+-        CHECK_FALSE(LineBillPayableFor(s,mm,false));assert_full(s);
++        CHECK_FALSE(LineBillPayableFor(s,mm,false));
++        auto raw=GameEngine::UpkeepSpellOptions(s),kept=raw;provider.RestrictPrioritySpellActions(s,kept);
++        CHECK(kept.size()<raw.size());
+     }
+     {
+         auto mixed=base;auto& lib=mixed.ActivePlayer().library;
+@@ -4425,9 +4436,9 @@
+     {PlanSourceReserveScope reserve({base.battlefield.front().card.m_number});check_ambient();}
+     {std::vector<Action> seq=raw;LineSeqScope sequence(seq);check_ambient();}
+     // The known Sleight/Bolt coupling lives AFTER its trigger, at a Spell top.
+-    // The known Brainstorm/Opt coupling has held Opt. Both preserve all offers.
++    // The Brainstorm/Opt witness is also at SPELL top, after pure old damage.
+     {auto s=base;s.stack.pop_back();s.stack.front().source=CC("Sleight of Hand",s.stack.front().source.m_number);assert_full(s);}
+-    {auto s=base;s.stack.front().source=CC("Brainstorm",s.stack.front().source.m_number);
++    {auto s=base;s.stack.pop_back();s.stack.front().source=CC("Brainstorm",s.stack.front().source.m_number);
+      auto& lib=s.ActivePlayer().library;auto it=std::find_if(lib.begin(),lib.end(),[](const Card& c){return c.m_name=="Opt";});
+      REQUIRE(it!=lib.end());s.ActivePlayer().hand.push_back(*it);lib.erase(it);assert_full(s);}
+ }
+@@ -4667,3 +4678,328 @@
+     CantripsProvider{}.RestrictPrioritySpellActions(s,kept);CHECK(kept==raw);
+     CHECK(TFSpells(s,TFControl)==TFSpells(s,UpkeepResponseScript::Control::Explicit));
+ }
++
++// UNCOMPILED / UNRUN authoring artifact. Appended by the companion patch.
++namespace {
++void PFAnnounce(TFLine& line,int number,int scry=-1)
++{
++    const auto menu=CollectUpkeepResponses(line.state,TFControl);
++    const auto it=std::find_if(menu.begin(),menu.end(),[&](const auto& c)
++    {return c.kind==TFKind::Spell && c.action.cast_card_number==number && c.action.scry_pin==scry;});
++    REQUIRE(it!=menu.end());TFStep(line,*it);
++}
++void PFResolveOwnCantrip(TFLine& line,int number,bool last_pin,int retain_number=0,const GameState* match=nullptr)
++{
++    TFPassDamage(line);
++    REQUIRE_FALSE(line.state.stack.empty());REQUIRE(line.state.stack.back().source.m_number==number);
++    const auto menu=CollectUpkeepResponses(line.state,TFControl);
++    std::vector<UpkeepResponseChoice> resolutions;
++    for(const auto& c:menu)
++    {
++        if(c.kind!=TFKind::SpellResolve || c.card_number!=number){continue;}
++        if(retain_number || match)
++        {
++            auto trial=line;TFStep(trial,c);
++            if(retain_number && std::none_of(trial.state.ActivePlayer().hand.begin(),trial.state.ActivePlayer().hand.end(),
++                [&](const Card& card){return card.m_number==retain_number;})){continue;}
++            // Resolve every candidate on this LIVE board to match actual physical
++            // hand/library disposition, never assume the old numeric pin names
++            // the same put-back or scry result after moving damage receipts.
++            if(match && (trial.state.ActivePlayer().hand!=match->ActivePlayer().hand
++                || trial.state.ActivePlayer().library!=match->ActivePlayer().library
++                || trial.state.ActivePlayer().graveyard!=match->ActivePlayer().graveyard)){continue;}
++        }
++        resolutions.push_back(c);
++    }
++    REQUIRE_FALSE(resolutions.empty());
++    if(line.state.stack.back().source.m_name=="Opt" && !line.state.ActivePlayer().library.empty() && !match)
++    {REQUIRE(resolutions.size()==2);} // execute both actual keep/bottom receipts
++    const auto before_hand=line.state.ActivePlayer().hand.size();
++    const auto before_library=line.state.ActivePlayer().library.size();
++    const auto name=line.state.stack.back().source.m_name;
++    TFStep(line,last_pin?resolutions.back():resolutions.front());
++    if(!SelfHasLostUnderModel(line.state))
++    {
++        CHECK(line.state.ActivePlayer().hand.size()==before_hand+1);
++        CHECK(line.state.ActivePlayer().library.size()==before_library-1);
++        if(name=="Brainstorm")
++        {
++            // Actual draw-three / ordered put-back-two, rather than a menu assertion.
++            REQUIRE(line.state.ActivePlayer().library.size()>=2);
++            CHECK(line.state.ActivePlayer().cards_drawn_this_turn>=4);
++            CHECK(line.state.ActivePlayer().library[0].m_number!=line.state.ActivePlayer().library[1].m_number);
++        }
++    }
++}
++void PFEqualGameplay(const GameState& a,const GameState& b)
++{
++    CHECK(a.battlefield==b.battlefield);CHECK(a.stack==b.stack);CHECK(a.floating_mana==b.floating_mana);
++    CHECK(a.spells_cast_this_turn==b.spells_cast_this_turn);CHECK(a.player_lost_on_draw==b.player_lost_on_draw);
++    CHECK(a.player_dealt_damage_this_turn==b.player_dealt_damage_this_turn);
++    CHECK(a.m1_hand==b.m1_hand);CHECK(a.m1_hand_n==b.m1_hand_n);CHECK(a.m1_hand_turn==b.m1_hand_turn);
++    CHECK(a.combat_hand==b.combat_hand);CHECK(a.combat_hand_turn==b.combat_hand_turn);
++    for(int player:{0,1})
++    {
++        const auto& x=a.players[player];const auto& y=b.players[player];
++        CHECK(x.hand==y.hand);CHECK(x.graveyard==y.graveyard);
++        CHECK(std::vector<Card>(x.library.begin(),x.library.end())==std::vector<Card>(y.library.begin(),y.library.end()));
++        CHECK(x.life==y.life);CHECK(x.cards_drawn_this_turn==y.cards_drawn_this_turn);
++        CHECK(x.lands_played_this_turn==y.lands_played_this_turn);
++    }
++    // Includes the other gameplay receipts, main/combat snapshots and float;
++    // only the policy tag is made inactive, with no state field normalized.
++    TFArm off(false);CHECK(TurnSolver::SimKeyDigestForTest(a)==TurnSolver::SimKeyDigestForTest(b));
++}
++TFLine PFFinish(TFLine line)
++{
++    while(!line.state.stack.empty() && !OpponentHasLost(line.state) && !SelfHasLostUnderModel(line.state))
++    {
++        const auto menu=CollectUpkeepResponses(line.state,TFControl);
++        const auto it=std::find_if(menu.begin(),menu.end(),[](const auto& c)
++        {return c.kind==TFKind::Pass || c.kind==TFKind::SpellResolve || c.kind==TFKind::RingResolve;});
++        REQUIRE(it!=menu.end());TFStep(line,*it);
++    }
++    if(!OpponentHasLost(line.state) && !SelfHasLostUnderModel(line.state)){TFPass(line);}
++    return line;
++}
++}
++
++TEST_CASE("Cantrips pure-prefix: native paid Brainstorm and Opt commute only old damage and replay")
++{
++    if(HumanPlayActive()||DecisionUnpruned()){return;}
++    // Disable independent put-back/scry/copy pruning so each physical live choice
++    // is exercised; this candidate's one existing policy arm is the only variable.
++    CBArm buckets(false,false,false,false);
++    for(int controller:{0,1})for(int heads:{1,2})for(const char* payoff:{"Guttersnipe","Fiery Inscription","both"})
++    for(const char* response:{"Brainstorm","Opt"})for(int copies:{1,2})for(bool last_pin:{false,true})
++    for(bool held_talrand:{false,true})for(bool filter_board:{false,true})
++    {
++        if(std::string(payoff)=="both" && filter_board){continue;}
++        CAPTURE(controller);CAPTURE(heads);CAPTURE(payoff);CAPTURE(response);CAPTURE(copies);
++        CAPTURE(last_pin);CAPTURE(held_talrand);CAPTURE(filter_board);
++        LRHeads setup(heads);TFArm stamp(true);
++        // Exact physical sixty; seven-card deal, on_the_play=true, real T1
++        // skipped draw and T2..T5 draws, paid payoffs/ETB Ring receipts and Opt.
++        // Global gi5 is the normal runner's single2/2 spawn (including seed7006).
++        const auto initial=TFNativePending(controller,copies,payoff,filter_board,response,held_talrand,5,copies==1?"Lightning Bolt":nullptr,last_pin?1:-1);
++        REQUIRE(initial.on_the_play);CHECK(initial.turn_number==5);
++        CHECK(AvailableManaPool(initial).Total()>=3); // retain USER total-mana floor
++        CHECK(initial.ActivePlayer().cards_drawn_this_turn==1);
++        REQUIRE(std::any_of(initial.battlefield.begin(),initial.battlefield.end(),[&](const auto& p)
++        {return p.controller_index==1-controller && p.card.m_number==GameState::kFirstOppSpawnNumber;}));
++        const int parent=initial.stack.front().source.m_number;
++        std::vector<int> physical;
++        for(const auto& c:initial.ActivePlayer().hand){if(c.m_name==response){physical.push_back(c.m_number);}}
++        REQUIRE(physical.size()==static_cast<std::size_t>(copies));
++        int followon=0;
++        if(copies==1){for(const auto& c:initial.ActivePlayer().hand)
++        {if(c.m_name=="Lightning Bolt"){followon=c.m_number;break;}}REQUIRE(followon>0);}
++        const int retain=copies==2?physical[1]:followon;
++        std::array<TFLine,2> checkpoints,finished;GameState selected_disposition;
++        for(bool enabled:{false,true})
++        {
++            TFArm arm(enabled);TFLine line;line.state=initial;
++            const auto ordinary=TFSpells(line.state);
++            CHECK(std::none_of(ordinary.begin(),ordinary.end(),[&](const auto& c)
++            {return c.action.cast_card_number==physical[0];})==enabled);
++            CHECK_FALSE(TFSpells(line.state,UpkeepResponseScript::Control::Explicit).empty());
++            if(enabled){TFPassDamage(line);}
++            REQUIRE_FALSE(line.state.stack.empty());
++            if(enabled)
++            {
++                REQUIRE(line.state.stack.size()==1);CHECK(line.state.stack.back().source.m_number==parent);
++                // Fresh menu at parent Spell top, before parent scry/draw.
++                CHECK_FALSE(TFSpells(line.state).empty());
++                CHECK(line.state.ActivePlayer().cards_drawn_this_turn==1);
++            }
++            PFAnnounce(line,physical[0],std::string(response)=="Opt" && last_pin?1:-1);
++            PFResolveOwnCantrip(line,physical[0],last_pin,retain,enabled?&selected_disposition:nullptr);
++            if(!enabled){selected_disposition=line.state;}
++            if(!enabled){TFPassDamage(line);}
++            REQUIRE(line.state.stack.size()==1);CHECK(line.state.stack.back().source.m_number==parent);
++            CHECK(line.state.stack.back().source.m_name=="Opt");
++            CHECK_FALSE(SelfHasLostUnderModel(line.state));CHECK_FALSE(OpponentHasLost(line.state));
++            CHECK(line.state.spells_cast_this_turn==2);
++            CHECK(std::count_if(line.state.battlefield.begin(),line.state.battlefield.end(),[](const auto& p)
++            {return p.card.IsLand() && p.controller_index==p.owner_index && p.tapped;})>=2);
++            if(retain){CHECK(std::any_of(line.state.ActivePlayer().hand.begin(),line.state.ActivePlayer().hand.end(),
++                [&](const auto& c){return c.m_number==retain;}));}
++            if(followon)
++            {
++                PFAnnounce(line,followon);TFPassDamage(line);TFPass(line);
++                REQUIRE(line.state.stack.size()==1);CHECK(line.state.stack.back().source.m_number==parent);
++                CHECK(line.state.spells_cast_this_turn==3);
++            }
++            checkpoints[enabled?1:0]=line;
++            TFReplay(initial,line);finished[enabled?1:0]=PFFinish(line);TFReplay(initial,finished[enabled?1:0]);
++        }
++        PFEqualGameplay(checkpoints[0].state,checkpoints[1].state);
++        PFEqualGameplay(finished[0].state,finished[1].state);
++    }
++}
++
++TEST_CASE("Cantrips pure-prefix: every normal spawn pattern is eligible but altered bodies retain menus")
++{
++    if(HumanPlayActive()||DecisionUnpruned()){return;}
++    CBArm buckets(false,false,false,false);TFArm arm(true);CantripsProvider provider;
++    for(int gi=0;gi<10;++gi)for(int controller:{0,1})
++    {
++        CAPTURE(gi);CAPTURE(controller);
++        auto initial=TFNativePending(controller,2,"Guttersnipe",false,"Brainstorm",true,gi);
++        const auto raw=GameEngine::UpkeepSpellOptions(initial);REQUIRE_FALSE(raw.empty());
++        auto kept=raw;provider.RestrictPrioritySpellActions(initial,kept);CHECK(kept.empty());
++        auto it=std::find_if(initial.battlefield.begin(),initial.battlefield.end(),[&](const auto& p)
++        {return p.controller_index==1-controller;});
++        if(it==initial.battlefield.end()){continue;}
++        const auto pos=static_cast<std::size_t>(it-initial.battlefield.begin());
++        // Actual paid normal-spawn state, with native Bolt in its accounted
++        // opening hand: preserve all actual non-face target payloads too.
++        struct AllTargets : CantripsProvider
++        {bool SearchesFixedBurnTargets() const override{return true;}
++         bool PrunesOwnFixedBurnTargets() const override{return false;}};
++        static const AllTargets targets;
++        auto bolt=TFNativePending(controller,1,"Guttersnipe",false,"Lightning Bolt",true,gi);
++        bolt.m_provider=&targets;auto target_raw=GameEngine::UpkeepSpellOptions(bolt),target_kept=target_raw;
++        targets.RestrictPrioritySpellActions(bolt,target_kept);bool saw_spawn=false,saw_face=false;
++        for(const auto& a:target_raw)
++        {
++            FixedBurnPin pin;REQUIRE(DecodeFixedBurnPin(a.tutor_target,pin));
++            const bool face=pin.first==0 && pin.second==-2 && pin.paired_controller==-1;
++            saw_face|=face;saw_spawn|=pin.first>=GameState::kFirstOppSpawnNumber;
++            CHECK((std::find(target_kept.begin(),target_kept.end(),a)!=target_kept.end())==!face);
++        }
++        CHECK(saw_face);CHECK(saw_spawn);
++        for(int mutation=0;mutation<8;++mutation)
++        {
++            CAPTURE(mutation);auto s=initial;auto& p=s.battlefield[pos];
++            switch(mutation)
++            {
++            case 0:p.is_animated=true;break;case 1:p.temp_power_bonus=1;break;
++            case 2:p.card.m_number=400000;break;case 3:p.owner_index=controller;break;
++            case 4:p.card.m_keyword_mask=1;break;case 5:p.is_token=true;break;
++            case 6:p.ring_bearer=true;break;case 7:p.damage=1;break;
++            }
++            auto all=GameEngine::UpkeepSpellOptions(s),filtered=all;
++            provider.RestrictPrioritySpellActions(s,filtered);CHECK(filtered==all);
++        }
++        // The unrelated copy arm deliberately retains its old spawn refusal.
++        {TFArm off(false);heurarm::t_arm[heurarm::CANTRIPS_PRIORITY_COPY_PRUNE]=true;
++         auto copy=raw;provider.RestrictPrioritySpellActions(initial,copy);CHECK(copy==raw);}
++    }
++}
++
++TEST_CASE("Cantrips pure-prefix: full native cantrip payload equality preserves every changed action")
++{
++    if(HumanPlayActive()||DecisionUnpruned()){return;}
++    CBArm buckets(false,false,false,false);TFArm arm(true);CantripsProvider provider;
++    for(const char* response:{"Brainstorm","Opt"})
++    {
++        auto s=TFNativePending(0,2,"Guttersnipe",false,response,true,5);
++        const auto raw=GameEngine::UpkeepSpellOptions(s);REQUIRE_FALSE(raw.empty());
++        std::vector<Action> changed;
++        for(int variant=0;variant<13;++variant)
++        {
++            auto a=raw.front();
++            switch(variant)
++            {
++            case 0:a.cost.generic=1;break;case 1:a.tutor_target="unrecognized";break;
++            case 2:a.player_target=1;break;case 3:a.scry_pin=0;break;
++            case 4:a.chosen_float_color="U";break;case 5:a.rec_mana_casts=1;break;
++            case 6:a.alt_cost=true;break;case 7:a.free_cast=true;break;
++            case 8:a.chosen_x=1;break;case 9:a.enchant_target=1;break;
++            case 10:a.rec_bp_ord=1;break;case 11:a.ritual_float=1;break;
++            case 12:a.direct_damage=1;break;
++            }
++            changed.push_back(a);
++        }
++        auto all=raw;all.insert(all.end(),changed.begin(),changed.end());
++        provider.RestrictPrioritySpellActions(s,all);CHECK(all==changed);
++        auto explicit_on=CollectUpkeepResponses(s,UpkeepResponseScript::Control::Explicit);
++        {TFArm off(false);CHECK(CollectUpkeepResponses(s,UpkeepResponseScript::Control::Explicit)==explicit_on);}
++    }
++}
++
++TEST_CASE("Cantrips pure-prefix: held MM is allowed but real pending MM and all special receipts veto")
++{
++    if(HumanPlayActive()||DecisionUnpruned()){return;}
++    CBArm buckets(false,false,false,false);TFArm arm(true);CantripsProvider provider;
++    // Actual paid native history with held payable MM and held Bolt; no
++    // library-to-hand transplant or manufactured positive stack entry.
++    auto base=TFNativePending(0,1,"Guttersnipe",false,"Manamorphose",true,5,"Lightning Bolt");
++    auto raw=GameEngine::UpkeepSpellOptions(base);REQUIRE_FALSE(raw.empty());
++    auto kept=raw;provider.RestrictPrioritySpellActions(base,kept);
++    // Held MM no longer vetoes the ordinary Bolt delay, but MM itself remains
++    // completely available, including every actual colour/payment payload.
++    CHECK(kept.size()<raw.size());REQUIRE_FALSE(kept.empty());
++    for(const auto& a:kept){CHECK(a.card_name=="Manamorphose");}
++    for(const auto& a:raw){if(a.card_name=="Manamorphose")
++    {CHECK(std::find(kept.begin(),kept.end(),a)!=kept.end());}}
++    TFLine mm;mm.state=base;
++    const auto menu=TFSpells(mm.state);REQUIRE_FALSE(menu.empty());
++    REQUIRE(menu.front().action.card_name=="Manamorphose");TFStep(mm,menu.front());
++    REQUIRE(std::any_of(mm.state.stack.begin(),mm.state.stack.end(),[](const auto& e)
++    {return e.type==StackEntry::EntryType::Spell && e.source.m_name=="Manamorphose";}));
++    auto pending_raw=GameEngine::UpkeepSpellOptions(mm.state),pending_kept=pending_raw;
++    provider.RestrictPrioritySpellActions(mm.state,pending_kept);CHECK(pending_kept==pending_raw);
++    TFReplay(base,mm);
++    auto positive=TFNativePending(0,2,"Guttersnipe",false,"Opt",true,5);
++    auto assert_full=[&](const GameState& s)
++    {auto all=GameEngine::UpkeepSpellOptions(s);REQUIRE_FALSE(all.empty());auto filtered=all;
++     provider.RestrictPrioritySpellActions(s,filtered);CHECK(filtered==all);};
++    for(int variant=0;variant<11;++variant)
++    {
++        CAPTURE(variant);auto s=positive;
++        switch(variant)
++        {
++        case 0:s.stack.back().chosen_x=0;break; // wrong native Gutter receipt
++        case 1:s.stack.back().scry_pin=0;break;
++        case 2:s.stack.front().chosen_float_color="U";break;
++        case 3:s.stack.front().tutor_resolution_selected=true;break;
++        case 4:s.stack.front().ritual_line_rest=ManaCost{};break;
++        case 5:s.stack.back().is_copy=true;break;
++        case 6:s.stack.back().controller_index=1;break;
++        case 7:s.stack.back().casting_announcement=true;break;
++        case 8:s.pending_ring_temptations.push_back({0,CC("Fiery Inscription",50),{}});break;
++        case 9:s.dmg_events_armed=true;break;
++        case 10:
++        { // Constructed negative: move held physical Talrand to a live printed permanent.
++            auto& h=s.ActivePlayer().hand;auto it=std::find_if(h.begin(),h.end(),[](const auto& c)
++            {return c.m_name=="Talrand, Sky Summoner";});REQUIRE(it!=h.end());
++            Permanent p;p.card=CD("Talrand, Sky Summoner").card;p.card.PreservePhysicalIdentityFrom(*it);
++            p.controller_index=p.owner_index=0;h.erase(it);s.battlefield.push_back(p);break;
++        }
++        }
++        assert_full(s);
++    }
++    auto actions=GameEngine::UpkeepSpellOptions(positive);REQUIRE_FALSE(actions.empty());
++    {ManaCost bill;bill.generic=1;LineUnpaidCostScope obligation(bill);assert_full(positive);}
++    {PlanSourceReserveScope reserve({positive.battlefield.front().card.m_number});assert_full(positive);}
++    {LineSeqScope seq(actions);assert_full(positive);}
++}
++
++TEST_CASE("Cantrips pure-prefix: terminal damage skips unsafe draws and nonterminal exhaustion really loses")
++{
++    if(HumanPlayActive()||DecisionUnpruned()){return;}
++    CBArm buckets(false,false,false,false);
++    for(int controller:{0,1})for(int heads:{1,2})for(const char* response:{"Brainstorm","Opt"})
++    {
++        LRHeads setup(heads);TFArm stamp(true);
++        const auto native=TFNativePending(controller,1,"Guttersnipe",false,response,true,5);
++        // Constructed terminal/exhaustion negatives derived from the paid
++        // checkpoint. These changed life/library fields are NOT a new paid
++        // native-sixty opening-history certificate, nor normalized comparisons.
++        auto lethal=native;lethal.Opponent().life=2*heads;lethal.ActivePlayer().library.clear();
++        TFLine won;won.state=lethal;TFPassDamage(won);
++        CHECK(OpponentHasLost(won.state));CHECK_FALSE(SelfHasLostUnderModel(won.state));
++        CHECK(won.state.ActivePlayer().hand==lethal.ActivePlayer().hand);
++        CHECK(won.state.ActivePlayer().cards_drawn_this_turn==1);TFReplay(lethal,won);
++        auto empty=native;empty.ActivePlayer().library.clear();
++        TFLine lost;lost.state=empty;TFPassDamage(lost);
++        REQUIRE(lost.state.stack.size()==1);CHECK_FALSE(OpponentHasLost(lost.state));
++        const auto it=std::find_if(lost.state.ActivePlayer().hand.begin(),lost.state.ActivePlayer().hand.end(),
++            [&](const auto& c){return c.m_name==response;});REQUIRE(it!=lost.state.ActivePlayer().hand.end());
++        const int number=it->m_number;PFAnnounce(lost,number);PFResolveOwnCantrip(lost,number,false);
++        CHECK(lost.state.player_lost_on_draw);CHECK(SelfHasLostUnderModel(lost.state));
++        CHECK_FALSE(OpponentHasLost(lost.state));TFReplay(empty,lost);
++    }
++}

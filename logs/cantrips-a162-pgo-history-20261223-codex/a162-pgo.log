@@ -1,0 +1,210 @@
+{"started_utc": "2026-12-22T19:54:53.812447+00:00", "source_tree": "a162c1aa0a2f2d8edf6648788d455ce7c68fee43", "test_tree": "f5d1ec98de7887702784a54fdf47741e223e3b14", "root": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/small-hand-fixture-tree", "argv": ["./build.sh", "pgo", "decks/Hinata", "decks/Jumbo Cactuar", "decks/Selesnya Lifegain", "decks/Eldrazi Displacer Flicker", "decks/Accomplished Alchemist", "decks/Elves", "decks/Wellwisher Elves", "decks/Green Stompy", "decks/Cantrips"], "workers": 32, "compile_jobs": 1, "pinned_env": {"MTG_BUILD_JOBS": "1", "PGO_COMPILE_JOBS": "1", "PGO_THREADS": "32", "MTG_RSS_CAP_GB": "6", "MTG_CANTRIPS_BUCKETS": "1", "MTG_CANTRIPS_CANTRIP_PRUNE": "1", "MTG_CANTRIPS_SCRY_PRUNE": "1", "MTG_CANTRIPS_REORDER_PRUNE": "1", "MTG_HEURISTIC_DEFAULTS_FILE": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/small-hand-fixture-tree/src/ai/data/heuristic_defaults.env"}, "root_approved_tail_overlap": {"approved_by": "Codex /root", "observed_epoch": 1797969293.5804667, "sample_seconds": 5.000101327896118, "affinity_workers": 32, "available_gib": 15.418342590332031, "existing_processes": {"42337": {"cpu_cores": 3.0079390423730366, "cpu_consuming_threads": 3, "live_threads": 6}, "174275": {"cpu_cores": 5.001898633626972, "cpu_consuming_threads": 5, "live_threads": 8}}, "compile_jobs": 1, "reason": "Existing old5bc PGO and no-trade are measured sparse CPU tails; next candidate compiles serially to bound overlap with old PGO phase3. No timing comparison. Old PRIVATE/source and PRIMARY remain unchanged. New owner holds next-big.lock; prior PGO retains tail-next-big.lock."}, "input_pins_sha256": "dd74b6f89fc455e7b4dd5290cab7fbbe9944ec401b72fdeda15ddd34568b35a1", "preview_sha256": "3cefb2a26242c928c1677b3d5376dde2e0a2e72c3cd9e6b11d2280b63a70ebcc", "scope": "Official unchanged nine-deck named recipe48each432games. Compiler training, not quality/adoption. Source/test/build/deckinputs frozen through complete build. Sparseclone normal mtg/analyze use freshly built fullcore; extra EXCLUDE component targets not used."}
+>>> pgo 1/3: instrumented build -> build/pgo-work/
+CMake Deprecation Warning at build/pgo-work/_deps/doctest-src/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.5 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value or use a ...<max> suffix to tell
+  CMake that the project does not need compatibility with older versions.
+
+
+[1/37] Computing engine fingerprint (MTG_ENGINE_FP)
+[2/37] Generating MTG_* flag registry
+[3/37] Building CXX object CMakeFiles/mtg-core.dir/src/ai/TurnSolver.cpp.o
+[4/37] Building CXX object CMakeFiles/mtg-core.dir/src/ai/DecisionProviders.cpp.o
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/small-hand-fixture-tree/src/ai/DecisionProviders.cpp: In function ‘constexpr bool {anonymous}::AaV2EveryStepOnce()’:
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/small-hand-fixture-tree/src/ai/DecisionProviders.cpp:68349:35: warning: arithmetic between different enumeration types ‘{anonymous}::AaOrderSlot’ and ‘{anonymous}::AaV2Act’ is deprecated [-Wdeprecated-enum-enum-conversion]
+68349 |     return kAaV2Steps == kAaSlots + kAaActs;
+      |                          ~~~~~~~~~^~~~~~~~~
+[5/37] Building CXX object CMakeFiles/mtg-core.dir/src/core/GameEngine.cpp.o
+[6/37] Building CXX object CMakeFiles/mtg-core.dir/src/core/SpellEffects.cpp.o
+[7/37] Building CXX object CMakeFiles/mtg-core.dir/src/core/GameLogger.cpp.o
+[8/37] Building CXX object CMakeFiles/mtg-core.dir/src/core/EffectHandler.cpp.o
+[9/37] Building CXX object CMakeFiles/mtg-core.dir/src/deck/DeckLoader.cpp.o
+[10/37] Building CXX object CMakeFiles/mtg-core.dir/src/ai/AIEngine.cpp.o
+[11/37] Building CXX object CMakeFiles/mtg-core.dir/src/ai/ProviderHeuristicRequired.cpp.o
+[12/37] Building CXX object CMakeFiles/mtg-core.dir/src/ai/ManaPayment.cpp.o
+[13/37] Building CXX object CMakeFiles/mtg-core.dir/src/ai/ManaOracle.cpp.o
+[14/37] Building CXX object CMakeFiles/mtg-core.dir/src/ai/PlanContext.cpp.o
+[15/37] Building CXX object CMakeFiles/mtg-core.dir/src/ai/LandPlay.cpp.o
+[16/37] Building CXX object CMakeFiles/mtg-core.dir/src/ai/Combat.cpp.o
+[17/37] Building CXX object CMakeFiles/mtg-core.dir/src/ai/KeepModel.cpp.o
+[18/37] Building CXX object CMakeFiles/mtg-core.dir/src/runner/GoldFishRunner.cpp.o
+[19/37] Building CXX object CMakeFiles/mtg-core.dir/src/runner/BatchRunner.cpp.o
+[20/37] Building CXX object CMakeFiles/mtg-core.dir/src/runner/BatchPartial.cpp.o
+[21/37] Building CXX object CMakeFiles/mtg-core.dir/src/cards/CardDatabase.cpp.o
+[22/37] Building CXX object CMakeFiles/mtg-core.dir/src/core/NameRegistry.cpp.o
+[23/37] Building CXX object CMakeFiles/mtg-core.dir/src/core/PoolAllocator.cpp.o
+[24/37] Building CXX object CMakeFiles/mtg-core.dir/src/core/FlagRegistry.cpp.o
+[25/37] Building CXX object CMakeFiles/mtg-core.dir/src/core/MemBudget.cpp.o
+[26/37] Building CXX object CMakeFiles/mtg-core.dir/src/core/Tier2Overflow.cpp.o
+[27/37] Building CXX object CMakeFiles/mtg.dir/src/main.cpp.o
+[28/37] Building CXX object CMakeFiles/mtg-analyze.dir/src/analyzer/main.cpp.o
+[29/37] Building CXX object CMakeFiles/mtg-analyze.dir/src/analyzer/AnalyzerEngine.cpp.o
+[30/37] Building CXX object CMakeFiles/mtg-analyze.dir/src/analyzer/KeepModelTrainer.cpp.o
+[31/37] Building CXX object CMakeFiles/mtg-analyze.dir/src/analyzer/EquivalenceDiscovery.cpp.o
+[32/37] Building CXX object CMakeFiles/mtg-analyze.dir/src/analyzer/ExhaustiveKeep.cpp.o
+[33/37] Building CXX object _deps/pugixml-build/CMakeFiles/pugixml-static.dir/src/pugixml.cpp.o
+[34/37] Linking CXX static library _deps/pugixml-build/libpugixml.a
+[35/37] Linking CXX static library libmtg-core.a
+[36/37] Linking CXX executable mtg
+[37/37] Linking CXX executable mtg-analyze
+>>> pgo 2/3: training, one pooled batch (decks/Hinata decks/Jumbo Cactuar decks/Selesnya Lifegain decks/Eldrazi Displacer Flicker decks/Accomplished Alchemist decks/Elves decks/Wellwisher Elves decks/Green Stompy decks/Cantrips)
+    9 jobs, 432 games
+>>> pgo 3/3: profile-use + LTO build
+CMake Deprecation Warning at build/pgo-work/_deps/doctest-src/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.5 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value or use a ...<max> suffix to tell
+  CMake that the project does not need compatibility with older versions.
+
+
+[1/31] Computing engine fingerprint (MTG_ENGINE_FP)
+[2/31] Generating MTG_* flag registry
+[3/31] Building CXX object CMakeFiles/mtg-core.dir/src/ai/TurnSolver.cpp.o
+[4/31] Building CXX object CMakeFiles/mtg-core.dir/src/ai/DecisionProviders.cpp.o
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/small-hand-fixture-tree/src/ai/DecisionProviders.cpp: In function ‘constexpr bool {anonymous}::AaV2EveryStepOnce()’:
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/small-hand-fixture-tree/src/ai/DecisionProviders.cpp:68349:35: warning: arithmetic between different enumeration types ‘{anonymous}::AaOrderSlot’ and ‘{anonymous}::AaV2Act’ is deprecated [-Wdeprecated-enum-enum-conversion]
+68349 |     return kAaV2Steps == kAaSlots + kAaActs;
+      |                          ~~~~~~~~~^~~~~~~~~
+[5/31] Building CXX object CMakeFiles/mtg-core.dir/src/core/GameEngine.cpp.o
+[6/31] Building CXX object CMakeFiles/mtg-core.dir/src/core/SpellEffects.cpp.o
+[7/31] Building CXX object CMakeFiles/mtg-core.dir/src/core/GameLogger.cpp.o
+[8/31] Building CXX object CMakeFiles/mtg-core.dir/src/core/EffectHandler.cpp.o
+[9/31] Building CXX object CMakeFiles/mtg-core.dir/src/deck/DeckLoader.cpp.o
+[10/31] Building CXX object CMakeFiles/mtg-core.dir/src/ai/AIEngine.cpp.o
+[11/31] Building CXX object CMakeFiles/mtg-core.dir/src/ai/ProviderHeuristicRequired.cpp.o
+[12/31] Building CXX object CMakeFiles/mtg-core.dir/src/ai/ManaPayment.cpp.o
+[13/31] Building CXX object CMakeFiles/mtg-core.dir/src/ai/ManaOracle.cpp.o
+[14/31] Building CXX object CMakeFiles/mtg-core.dir/src/ai/PlanContext.cpp.o
+[15/31] Building CXX object CMakeFiles/mtg-core.dir/src/ai/LandPlay.cpp.o
+[16/31] Building CXX object CMakeFiles/mtg-core.dir/src/ai/Combat.cpp.o
+[17/31] Building CXX object CMakeFiles/mtg-core.dir/src/ai/KeepModel.cpp.o
+[18/31] Building CXX object CMakeFiles/mtg-core.dir/src/runner/GoldFishRunner.cpp.o
+[19/31] Building CXX object CMakeFiles/mtg-core.dir/src/runner/BatchRunner.cpp.o
+[20/31] Building CXX object CMakeFiles/mtg-core.dir/src/runner/BatchPartial.cpp.o
+[21/31] Building CXX object CMakeFiles/mtg-core.dir/src/cards/CardDatabase.cpp.o
+[22/31] Building CXX object CMakeFiles/mtg-core.dir/src/core/NameRegistry.cpp.o
+[23/31] Building CXX object CMakeFiles/mtg-core.dir/src/core/PoolAllocator.cpp.o
+[24/31] Building CXX object CMakeFiles/mtg-core.dir/src/core/FlagRegistry.cpp.o
+[25/31] Building CXX object CMakeFiles/mtg-core.dir/src/core/MemBudget.cpp.o
+[26/31] Building CXX object CMakeFiles/mtg-core.dir/src/core/Tier2Overflow.cpp.o
+[27/31] Building CXX object CMakeFiles/mtg.dir/src/main.cpp.o
+[28/31] Building CXX object _deps/pugixml-build/CMakeFiles/pugixml-static.dir/src/pugixml.cpp.o
+[29/31] Linking CXX static library _deps/pugixml-build/libpugixml.a
+[30/31] Linking CXX static library libmtg-core.a
+[31/31] Linking CXX executable mtg
+lto-wrapper: warning: using serial compilation of 128 LTRANS jobs
+lto-wrapper: note: see the ‘-flto’ option documentation for more information
+In function ‘PoolAlloc’,
+    inlined from ‘operator new’ at /workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/small-hand-fixture-tree/src/core/PoolAllocator.cpp:131:0,
+    inlined from ‘allocate’ at /usr/include/c++/13/bits/new_allocator.h:151:0,
+    inlined from ‘allocate’ at /usr/include/c++/13/bits/allocator.h:198:0,
+    inlined from ‘allocate’ at /usr/include/c++/13/bits/alloc_traits.h:482:0,
+    inlined from ‘_M_allocate’ at /usr/include/c++/13/bits/stl_vector.h:381:0,
+    inlined from ‘_M_realloc_insert’ at /usr/include/c++/13/bits/vector.tcc:459:0,
+    inlined from ‘emplace_back’ at /usr/include/c++/13/bits/vector.tcc:123:0,
+    inlined from ‘push_back’ at /usr/include/c++/13/bits/stl_vector.h:1299:0,
+    inlined from ‘ApplyPlanDirectBody’ at /workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/small-hand-fixture-tree/src/ai/TurnSolver.cpp:85353:0:
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/small-hand-fixture-tree/src/core/PoolAllocator.cpp:89: warning: argument 1 value ‘9223372036854775816’ exceeds maximum object size 9223372036854775807 [-Walloc-size-larger-than=]
+   89 |             void* raw = std::malloc(kAlign + n);
+      | 
+/usr/include/stdlib.h: In function ‘ApplyPlanDirectBody’:
+/usr/include/stdlib.h:672: note: in a call to allocation function ‘malloc’ declared here
+  672 | extern void *malloc (size_t __size) __THROW __attribute_malloc__
+      | 
+In function ‘PoolAlloc’,
+    inlined from ‘operator new’ at /workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/small-hand-fixture-tree/src/core/PoolAllocator.cpp:131:0,
+    inlined from ‘allocate’ at /usr/include/c++/13/bits/new_allocator.h:151:0,
+    inlined from ‘allocate’ at /usr/include/c++/13/bits/allocator.h:198:0,
+    inlined from ‘allocate’ at /usr/include/c++/13/bits/alloc_traits.h:482:0,
+    inlined from ‘_M_allocate’ at /usr/include/c++/13/bits/stl_vector.h:381:0,
+    inlined from ‘_M_realloc_insert’ at /usr/include/c++/13/bits/vector.tcc:459:0,
+    inlined from ‘push_back’ at /usr/include/c++/13/bits/stl_vector.h:1292:0,
+    inlined from ‘ApplyTopDisposition’ at /workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/small-hand-fixture-tree/src/core/SpellEffects.h:60652:0,
+    inlined from ‘ScryTopForPlayer’ at /workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/small-hand-fixture-tree/src/core/SpellEffects.h:61659:0:
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/small-hand-fixture-tree/src/core/PoolAllocator.cpp:89: warning: argument 1 value ‘9223372036854775820’ exceeds maximum object size 9223372036854775807 [-Walloc-size-larger-than=]
+   89 |             void* raw = std::malloc(kAlign + n);
+      | 
+/usr/include/stdlib.h: In function ‘ScryTopForPlayer’:
+/usr/include/stdlib.h:672: note: in a call to allocation function ‘malloc’ declared here
+  672 | extern void *malloc (size_t __size) __THROW __attribute_malloc__
+      | 
+In function ‘PoolAlloc’,
+    inlined from ‘operator new’ at /workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/small-hand-fixture-tree/src/core/PoolAllocator.cpp:131:0,
+    inlined from ‘allocate’ at /usr/include/c++/13/bits/new_allocator.h:151:0,
+    inlined from ‘allocate’ at /usr/include/c++/13/bits/allocator.h:198:0,
+    inlined from ‘allocate’ at /usr/include/c++/13/bits/alloc_traits.h:482:0,
+    inlined from ‘_M_allocate’ at /usr/include/c++/13/bits/stl_vector.h:381:0,
+    inlined from ‘_M_realloc_insert’ at /usr/include/c++/13/bits/vector.tcc:459:0,
+    inlined from ‘push_back’ at /usr/include/c++/13/bits/stl_vector.h:1292:0,
+    inlined from ‘ApplyTopDisposition’ at /workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/small-hand-fixture-tree/src/core/SpellEffects.h:60652:0,
+    inlined from ‘ReorderTopOrShuffle’ at /workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/small-hand-fixture-tree/src/ai/../core/SpellEffects.h:61777:0:
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/small-hand-fixture-tree/src/core/PoolAllocator.cpp:89: warning: argument 1 value ‘9223372036854775820’ exceeds maximum object size 9223372036854775807 [-Walloc-size-larger-than=]
+   89 |             void* raw = std::malloc(kAlign + n);
+      | 
+/usr/include/stdlib.h: In function ‘ReorderTopOrShuffle’:
+/usr/include/stdlib.h:672: note: in a call to allocation function ‘malloc’ declared here
+  672 | extern void *malloc (size_t __size) __THROW __attribute_malloc__
+      | 
+In function ‘PoolAlloc’,
+    inlined from ‘operator new’ at /workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/small-hand-fixture-tree/src/core/PoolAllocator.cpp:131:0,
+    inlined from ‘allocate’ at /usr/include/c++/13/bits/new_allocator.h:151:0,
+    inlined from ‘allocate’ at /usr/include/c++/13/bits/allocator.h:198:0,
+    inlined from ‘allocate’ at /usr/include/c++/13/bits/alloc_traits.h:482:0,
+    inlined from ‘_M_allocate’ at /usr/include/c++/13/bits/stl_vector.h:381:0,
+    inlined from ‘_M_realloc_insert’ at /usr/include/c++/13/bits/vector.tcc:459:0,
+    inlined from ‘push_back’ at /usr/include/c++/13/bits/stl_vector.h:1292:0:
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/small-hand-fixture-tree/src/core/PoolAllocator.cpp:89: warning: argument 1 value ‘9223372036854775816’ exceeds maximum object size 9223372036854775807 [-Walloc-size-larger-than=]
+   89 |             void* raw = std::malloc(kAlign + n);
+      | 
+/usr/include/stdlib.h: In member function ‘push_back’:
+/usr/include/stdlib.h:672: note: in a call to allocation function ‘malloc’ declared here
+  672 | extern void *malloc (size_t __size) __THROW __attribute_malloc__
+      | 
+In function ‘PoolAlloc’,
+    inlined from ‘operator new’ at /workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/small-hand-fixture-tree/src/core/PoolAllocator.cpp:131:24,
+    inlined from ‘allocate’ at /usr/include/c++/13/bits/new_allocator.h:151:0,
+    inlined from ‘allocate’ at /usr/include/c++/13/bits/allocator.h:198:0,
+    inlined from ‘allocate’ at /usr/include/c++/13/bits/alloc_traits.h:482:0,
+    inlined from ‘_M_allocate’ at /usr/include/c++/13/bits/stl_vector.h:381:0,
+    inlined from ‘_M_realloc_insert’ at /usr/include/c++/13/bits/vector.tcc:459:0,
+    inlined from ‘emplace_back’ at /usr/include/c++/13/bits/vector.tcc:123:0,
+    inlined from ‘push_back’ at /usr/include/c++/13/bits/stl_vector.h:1299:0,
+    inlined from ‘PutBackBuildClasses’ at /workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/small-hand-fixture-tree/src/ai/../core/SpellEffects.h:62330:0,
+    inlined from ‘PutBackPickAt’ at /workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/small-hand-fixture-tree/src/ai/../core/SpellEffects.h:62377:0:
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/small-hand-fixture-tree/src/core/PoolAllocator.cpp:89:36: warning: argument 1 value ‘9223372036854775820’ exceeds maximum object size 9223372036854775807 [-Walloc-size-larger-than=]
+   89 |             void* raw = std::malloc(kAlign + n);
+      |                                    ^
+/usr/include/stdlib.h: In function ‘PutBackPickAt’:
+/usr/include/stdlib.h:672: note: in a call to allocation function ‘malloc’ declared here
+  672 | extern void *malloc (size_t __size) __THROW __attribute_malloc__
+      | 
+In function ‘PoolAlloc’,
+    inlined from ‘operator new’ at /workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/small-hand-fixture-tree/src/core/PoolAllocator.cpp:131:0,
+    inlined from ‘allocate’ at /usr/include/c++/13/bits/new_allocator.h:151:0,
+    inlined from ‘allocate’ at /usr/include/c++/13/bits/allocator.h:198:0,
+    inlined from ‘allocate’ at /usr/include/c++/13/bits/alloc_traits.h:482:0,
+    inlined from ‘_M_allocate’ at /usr/include/c++/13/bits/stl_vector.h:381:0,
+    inlined from ‘_M_realloc_insert’ at /usr/include/c++/13/bits/vector.tcc:459:0,
+    inlined from ‘push_back’ at /usr/include/c++/13/bits/stl_vector.h:1292:0,
+    inlined from ‘BuildSources’ at /workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/small-hand-fixture-tree/src/ai/ManaOracle.cpp:1877:0:
+/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/small-hand-fixture-tree/src/core/PoolAllocator.cpp:89: warning: argument 1 value ‘9223372036854775820’ exceeds maximum object size 9223372036854775807 [-Walloc-size-larger-than=]
+   89 |             void* raw = std::malloc(kAlign + n);
+      | 
+/usr/include/stdlib.h: In function ‘BuildSources’:
+/usr/include/stdlib.h:672: note: in a call to allocation function ‘malloc’ declared here
+  672 | extern void *malloc (size_t __size) __THROW __attribute_malloc__
+      | 
+[1/10] Computing engine fingerprint (MTG_ENGINE_FP)
+[2/10] Generating MTG_* flag registry
+[3/8] Building CXX object CMakeFiles/mtg-analyze.dir/src/analyzer/main.cpp.o
+[4/8] Building CXX object CMakeFiles/mtg-analyze.dir/src/analyzer/AnalyzerEngine.cpp.o
+[5/8] Building CXX object CMakeFiles/mtg-analyze.dir/src/analyzer/KeepModelTrainer.cpp.o
+[6/8] Building CXX object CMakeFiles/mtg-analyze.dir/src/analyzer/EquivalenceDiscovery.cpp.o
+[7/8] Building CXX object CMakeFiles/mtg-analyze.dir/src/analyzer/ExhaustiveKeep.cpp.o
+[8/8] Linking CXX executable mtg-analyze
+lto-wrapper: warning: using serial compilation of 128 LTRANS jobs
+lto-wrapper: note: see the ‘-flto’ option documentation for more information
+>>> done: build/PGO/  (PGO+LTO, Release -O3, trained on decks/Hinata decks/Jumbo Cactuar decks/Selesnya Lifegain decks/Eldrazi Displacer Flicker decks/Accomplished Alchemist decks/Elves decks/Wellwisher Elves decks/Green Stompy decks/Cantrips ; src tree a162c1aa0a2f2d8edf6648788d455ce7c68fee43)

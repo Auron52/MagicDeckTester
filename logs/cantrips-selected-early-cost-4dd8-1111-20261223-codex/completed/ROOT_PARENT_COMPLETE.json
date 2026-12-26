@@ -1,0 +1,13 @@
+{
+  "exit_code": 0,
+  "normal_exit": true,
+  "utc": "2026-12-23T05:26:35.033201+00:00",
+  "pid": 312952,
+  "stage_sha256": "59f6f46d2a4255dc27e96e7cd5c88a5e6401189f85a5cbe6ecae93417634452b",
+  "admission_sha256": "1ae68c91d4888348b13899dcca539ebed4d59485913e40a9e7449cf0c6e6f98d",
+  "held_lock_paths": [
+    "/workspaces/MagicDeckTester/build/heavy.lock",
+    "/workspaces/MagicDeckTester/build/cantrips-next-big.lock",
+    "/workspaces/MagicDeckTester/build/cantrips-tail-next-big.lock"
+  ]
+}

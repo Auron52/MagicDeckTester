@@ -1,0 +1,6 @@
+{
+  "tool_session_id": 34954,
+  "exit_code": 0,
+  "utc": "2026-12-23T10:43:20.387445+00:00",
+  "observed_via": "ROOT actual tools.write_stdin completion; both PRIMARYecf9b and isolated diagnostic refs pushed normally"
+}

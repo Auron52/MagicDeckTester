@@ -135,7 +135,7 @@ const cardOf=x=>(x&&typeof x==='object')?(x.cardName||nm(x.card)):nm(x);
 function scryImg(name,ver){ return IMAGE_REFS[name] ? 'https://api.scryfall.com/cards/'+IMAGE_REFS[name]+'?format=image&version='+(ver||'small') : 'https://api.scryfall.com/cards/named?exact='+encodeURIComponent(name)+'&format=image&version='+(ver||'small'); }
 const landOf=x=>!!(x&&typeof x==='object'&&x.isLand);
 function thumb(x,cls){ const n=cardOf(x); const t=x&&typeof x==='object'&&x.tapped;
-  return `<span class="thumb ${t?'tapped':''} ${cls||''}" data-name="${esc(n)}"><img loading="lazy" src="${scryImg(n,'small')}" alt="${esc(n)}" onerror="this.style.opacity=.15"/><em>${esc(n)}</em></span>`; }
+  return `<span class="thumb ${t?'tapped':''} ${cls||''}" data-name="${esc(n)}"><img loading="lazy" src="${scryImg(n,'small')}" alt="${esc(n)}" onerror="this.style.opacity=.15"/><em>${esc(n)}${x&&x.ringBearer?' · Ring-bearer (legendary)':''}</em></span>`; }
 
 // ---- log -> turns ----
 function turnsOf(log){
@@ -146,7 +146,8 @@ function turnsOf(log){
 // "Same turn" = the same END-OF-TURN board (battlefield, hand, life totals). Not the action lists: a log
 // replayed from a reference's choices does not name the human's own plays (see humanPlays).
 function boardSig(steps){ const b=(steps[steps.length-1]||{}).boardAfter||{};
-  return JSON.stringify([(b.battlefield||[]).map(x=>x.cardName||x.card).sort(),(b.hand||[]).slice().sort(),b.playerLife,b.opponentLife]); }
+  return JSON.stringify([(b.battlefield||[]).map(x=>x.cardName||x.card).sort(),(b.hand||[]).slice().sort(),b.playerLife,b.opponentLife,b.ringLevel||0,b.opponentRingLevel||0,
+    (b.battlefield||[]).filter(x=>x&&x.ringBearer).map(x=>[x.card,x.cardName])]); }
 // Your plays, from the REFERENCE: the game log written by replaying its choice stream records the
 // boards but not the plays made through those choices, so each turn's line is read back from the
 // recorded decisions -- the plan you committed at each main-phase frame, and your pick at every other
@@ -250,6 +251,8 @@ function boardHtml(b, other){
   const perms=bf.filter(x=>!landOf(x)), lands=bf.filter(landOf);
   const dp=diff(perms, obf&&obf.filter(x=>!landOf(x))), dl=diff(lands, obf&&obf.filter(landOf)), dh=diff(b.hand, other&&other.hand);
   let h=`<div class="endb"><span class="zl">life</span><b>${b.playerLife??'?'}</b> <span class="zl">· opp</span><b style="color:var(--bad)">${b.opponentLife??'?'}</b>`;
+  if(b.ringLevel) h+=` <span class="zl">· your Ring</span><b>${b.ringLevel}/4</b>`;
+  if(b.opponentRingLevel) h+=` <span class="zl">· opponent Ring</span><b>${b.opponentRingLevel}/4</b>`;
   if(perms.length) h+=`<div><span class="zl">permanents</span><span class="thumbs">${perms.map(x=>thumb(x,dp(x))).join('')}</span></div>`;
   h+=`<div><span class="zl">lands</span>${lands.length?`<span class="thumbs">${lands.map(x=>thumb(x,'land '+dl(x))).join('')}</span>`:'<span class="hint">none</span>'}</div>`;
   h+=`<div><span class="zl">hand</span>${(b.hand||[]).length?`<span class="thumbs">${(b.hand||[]).map(x=>thumb(x,dh(x))).join('')}</span>`:'<span class="hint">empty</span>'}</div>`;

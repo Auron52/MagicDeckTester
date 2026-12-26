@@ -1,0 +1,11 @@
+{
+  "README.md": "1d9b42dd16c593941b11a22c771768f58cda60e5b16b9f93e3661864ec565891",
+  "spawn-mm-windows-ci-2h-watch.py": "d558414038f088e2694a8bdedecf04e9ecb309198af70dff4916233bff1b0477",
+  "spawn-mm-windows-ci-timer-retirement.json": "5a3ac1df4e6e0d718d18e9384f6258ed76a951fda9e65912cf934287607c1cd8",
+  "spawn-mm-windows-ci.STARTED.json": "ac98e10225483f3c4356eb2e0cb25909d730d06dc8d18b3316bff02d7845347f",
+  "spawn-mm-windows-ci.normal-process-exit.json": "fd05c6cab6f37056e11a36793d5e9042597a616697bbdda352d503005c059915",
+  "spawn-mm-windows-ci.rc": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+  "spawn-mm-windows-ci.receipt.json": "b7cc773902eeedd67869220b56462bf198256f9c9e71510973934f92b3dab710",
+  "spawn-mm-windows-ci.status.json": "57a4d86583367d25c38b3be58951196f13f0bc37a437ec4a591006b58c089102",
+  "watch-spawn-mm-ci.py": "9e5fb16064fe3eaec1985d11497406fbfb627882ab81b43dd5a042ea8ad58dd2"
+}

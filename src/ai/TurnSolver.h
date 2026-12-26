@@ -1357,6 +1357,8 @@ struct CastRiders
     // (clamped). Both worlds' cast paths add DelveAddBack to the recomputed cost and PayDelve once paid.
     std::int8_t delve_exile    = -1;
 
+    bool operator==(const CastRiders&) const = default; // oracle test snapshot, every rider
+
     static CastRiders Of(const Action& a)
     {
         CastRiders r;
@@ -3443,6 +3445,7 @@ public:
         std::shared_ptr<const GameState> exit;
         std::shared_ptr<const ObservedBreakpointFrame> frame;
         std::optional<std::vector<std::int64_t>> native_context;
+        bool operator==(const PassiveBreakpointEvent&) const = default;
     };
     struct PassiveBreakpointRecords
     {
@@ -3464,6 +3467,8 @@ public:
         bool all_bp_events_closed = false;
         unsigned closure_limits = ExecutorTimingNotVerified;
     };
+    static PassiveBreakpointRecords ApplyPlanInSearchWithPassiveRecordsForTest(
+        GameState& state, const Plan& plan, bool pre, int depth);
     static PassiveBreakpointRecords ApplyPlanWithPassiveRecords(
         GameState& state, const Plan& plan, bool is_pre_combat);
     // Build the real dynamic replay script while applying a fixed plan, for executor parity tests.
@@ -3639,6 +3644,8 @@ public:
     // ...and its RESOLUTION node: a suspended tutor's search the real upkeep meets uncovered (a ripple free copy no
     // crossing could foresee) is searched at resolution, one copy per rank; returns the rank (-1 = one candidate).
     static std::pair<bool, bool> UpkeepBoundaryForTest(GameState& state, SearchBudget* budget);
+    // Test-only all-kind census array isolation/name coverage (including native resolution kinds).
+    static bool MainPreparationCensusKindsForTest(std::vector<std::string>& names);
     static std::pair<std::uint64_t, std::uint64_t> MainPreparationStateKey(const GameState& state, bool pre);
     // Exact owned pre-cast priority replay; stale/incomplete scripts are rejected.
     static bool ApplyMainPreparation(GameState& state, const Plan& plan, bool is_pre_combat,
@@ -5111,6 +5118,7 @@ public:
         // verified inside the searched horizon (the search FINISHED). A one-turn ESTIMATE commit
         // leaves it false. The executor's committed-line mirrors key on it.
         bool verified = false;
+        bool operator==(const PhasePlan&) const = default;
     };
 
     // A conditional suffix observed during ACTUAL simulation, never a scalar leaf
@@ -5129,6 +5137,7 @@ public:
         std::shared_ptr<const Plan> original_plan;   // root context before legacy BP actions were attached
         std::shared_ptr<const GameState> exit;   // actual ApplyPlanDirect completion, after its scope drains
         std::vector<std::int64_t> exit_resolution_context;
+        bool operator==(const ObservedPhase&) const = default;
     };
     struct ObservedContinuation
     {
@@ -5139,6 +5148,7 @@ public:
         std::shared_ptr<const GameState> terminal;
         bool Complete() const
         { return provenance == Provenance::SimulatedSuffix && terminal && !phases.empty(); }
+        bool operator==(const ObservedContinuation&) const = default;
     };
     // The future replay owner must pass its NEXT saved-phase cursor. This guards
     // trail order, not executor checkpoint/reentry parity (not wired in this slice).

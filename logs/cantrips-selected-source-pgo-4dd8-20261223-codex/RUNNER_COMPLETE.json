@@ -1,0 +1,12 @@
+{
+  "exit_code": 0,
+  "pins": {
+    "/workspaces/MagicDeckTester/build/runs/cantrips-selected-source-pgo-4dd8-20261223-codex/BUILD_EXIT.json": "7407a39b773ce70cb96e4915056bdbd5be5cfceeee2f052238d32a480398e608",
+    "/workspaces/MagicDeckTester/build/runs/cantrips-selected-source-pgo-4dd8-20261223-codex/BUILD_PID.json": "b891bf638c26bc697633290c1d08956cabb0d9b256fa26fb4c6f6e01b9bc9fb2",
+    "/workspaces/MagicDeckTester/build/runs/cantrips-selected-source-pgo-4dd8-20261223-codex/STARTED.json": "561c431fb91a806bfb3d35c0a8e1fba2a727b84b1c97eb552698f3e7e05f883c",
+    "/workspaces/MagicDeckTester/build/runs/cantrips-selected-source-pgo-4dd8-20261223-codex/build.stderr": "7a95455d2303ab5835fc14572e5ed8b633eea57f6708a2e3238fb69988125e84",
+    "/workspaces/MagicDeckTester/build/runs/cantrips-selected-source-pgo-4dd8-20261223-codex/build.stdout": "3b0d46905df6fe90358e767b1ef2f505e9830d0e6289f4ebf854b7065f509a55"
+  },
+  "pre_training_sha256": "c5cfef7694ddfee6d101701d8c010c9b82050d1cca12f174b185ade390701f93",
+  "utc": "2026-12-23T01:48:56.846202+00:00"
+}

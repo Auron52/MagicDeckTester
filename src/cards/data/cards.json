@@ -3087,7 +3087,7 @@
    ],
    "subtypes": [],
    "keywords": [],
-   "oracle_text": "Look at the top three cards of your library, then put them back in any order. You may shuffle.\nDraw a card. [Modelled as cast_reorder 3 then draw 1 (NOT scry -- Ponder cannot bottom cards): keep all three on top in a chosen order and draw the first, OR shuffle the library and draw fresh (ReorderTopOrShuffle, shared by the executor and the rollout; the shuffle is the deterministic ShuffleAfterSearch, so the search knows the post-shuffle library -- the engine-wide known-library simplification). The DISPOSITION is SEARCHED: the Ponder order axis (TurnSolver PonderOrderAxis, under MTG_PONDER_AXIS, default ON) fans one plan variant per disposition -- every order of the looked-at cards plus the shuffle, 3! + 1 = 7 with three cards (TopDispositionCandidates; index 0 is the provider's default = the base plan, its duplicate dropped) -- pinned through g_scripted_reorder_choice and consumed at the reorder itself, so an earlier scry look in the same plan cannot eat it. ONE Ponder is varied per plan; a second Ponder in the same plan resolves by the provider's default disposition (generic: wanted cards first by ScryKeepOnTop, shuffle only when none is wanted). A deck provider may narrow the fan only by its own rule -- ReorderKeepShuffleOnly (keep-in-the-rule's-order vs shuffle) or ReorderSingleCandidate (the rule's pick alone); the generic provider does neither. HUMAN PLAY: no plan fan; the `reorder` decision (g_play_top_chooser) at resolution offers every order and the shuffle.]",
+   "oracle_text": "Look at the top three cards of your library, then put them back in any order. You may shuffle.\nDraw a card. [Modelled as cast_reorder 3 then draw 1 (NOT scry -- Ponder cannot bottom cards): keep all three on top in a chosen order and draw the first, OR shuffle the library and draw fresh (ReorderTopOrShuffle, shared by the executor and the rollout; the shuffle is the deterministic ShuffleAfterSearch, so the search knows the post-shuffle library -- the engine-wide known-library simplification). On the legacy non-owned path, the DISPOSITION is SEARCHED by the Ponder order axis (TurnSolver PonderOrderAxis, under MTG_PONDER_AXIS, default ON) fans one plan variant per disposition -- every order of the looked-at cards plus the shuffle, 3! + 1 = 7 with three cards (TopDispositionCandidates; index 0 is the provider's default = the base plan, its duplicate dropped) -- pinned through g_scripted_reorder_choice and consumed at the reorder itself, so an earlier scry look in the same plan cannot eat it. ONE Ponder is varied per plan; a second Ponder in the same plan resolves by the provider's default disposition (generic: wanted cards first by ScryKeepOnTop, shuffle only when none is wanted). A deck provider may narrow the fan only by its own rule -- ReorderKeepShuffleOnly (keep-in-the-rule's-order vs shuffle) or ReorderSingleCandidate (the rule's pick alone); the generic provider does neither. On the owned-stack path (including Cantrips), each live Ponder resolution instead receives a fresh full disposition choice; the legacy one-Ponder-per-plan limit does not apply. HUMAN PLAY: no plan fan; the `reorder` decision (g_play_top_chooser) at resolution offers every order and the shuffle.]",
    "template": "draw_spell",
    "parameters": {
     "draw": 1,
@@ -14501,10 +14501,11 @@
    "keywords": [],
    "power": 3,
    "toughness": 3,
-   "oracle_text": "Whenever the Ring tempts you, if you chose a creature other than Galadriel as your Ring-bearer, scry 3.\nWhenever you scry, you may reveal the top card of your library. If a land card is revealed this way, put it onto the battlefield tapped. [CLAUSE 2 MODELLED -- scry_reveal_land_to_battlefield: FireScryWatchers runs at the tail of ScryTop (the ONE scry chokepoint, shared by the land drop, EnterLand and every scry spell in executor and rollout alike), once per Galadriel we control: reveal the top card; a LAND is popped and enters TAPPED through EnterLand (ForcedTapped; not a land drop; landfall fires), and its own etb_scry is a new scry, so the trigger chains down the library. THE CHAIN IS SEARCHED as ONE policy per chain, a skip count k (bottom the first k STOP cards -- nonlands and scry-less lands -- and stop at the next): GaladrielChainCandidates, provider default first, bound by the land's existing searched scry pin (Plan::scry_choice) and clamped at resolution. Two PROVISIONAL DOMINANCE collapses for the AUTONOMOUS search (the human keeps both choices, per look): a scry-land on top is always KEPT (bottoming it reveals the same next card with one fewer land and no look at it), and 'you may reveal' is always TAKEN (a revealed land onto the battlefield beats the same card drawn later; a revealed nonland changes nothing). Human play: every look is the normal `scry` decision and a revealed land asks `dig` '(galadriel reveal)' -- -1 declines the reveal. CLAUSE 1 PROVISIONALLY DEFERRED: 'Whenever the Ring tempts you, if you chose a creature other than Galadriel as your Ring-bearer, scry 3' -- this pool has no card that makes the Ring tempt you, so the trigger can never fire in this deck (the engine does not model the Ring). Galadriel's 3/3 body attacks the passive opponent.]",
+   "oracle_text": "Whenever the Ring tempts you, if you chose a creature other than Galadriel as your Ring-bearer, scry 3.\nWhenever you scry, you may reveal the top card of your library. If a land card is revealed this way, put it onto the battlefield tapped. [CLAUSE 2 MODELLED -- scry_reveal_land_to_battlefield: FireScryWatchers runs at the tail of ScryTop (the ONE scry chokepoint, shared by the land drop, EnterLand and every scry spell in executor and rollout alike), once per Galadriel we control: reveal the top card; a LAND is popped and enters TAPPED through EnterLand (ForcedTapped; not a land drop; landfall fires), and its own etb_scry is a new scry, so the trigger chains down the library. THE CHAIN IS SEARCHED as ONE policy per chain, a skip count k (bottom the first k STOP cards -- nonlands and scry-less lands -- and stop at the next): GaladrielChainCandidates, provider default first, bound by the land's existing searched scry pin (Plan::scry_choice) and clamped at resolution. Two PROVISIONAL DOMINANCE collapses for the AUTONOMOUS search (the human keeps both choices, per look): a scry-land on top is always KEPT (bottoming it reveals the same next card with one fewer land and no look at it), and 'you may reveal' is always TAKEN (a revealed land onto the battlefield beats the same card drawn later; a revealed nonland changes nothing). Human play: every look is the normal `scry` decision and a revealed land asks `dig` '(galadriel reveal)' -- -1 declines the reveal. CLAUSE 1 MODELLED: the Ring temptation resolver watches a chosen creature other than this physical Galadriel and scries 3; no creature chosen does not trigger it. Galadriel's 3/3 body attacks the passive opponent.]",
    "template": "custom",
    "parameters": {
-    "scry_reveal_land_to_battlefield": true
+    "scry_reveal_land_to_battlefield": true,
+    "ring_tempt_other_bearer_scry": 3
    }
   },
   {
@@ -14783,7 +14784,7 @@
    ],
    "subtypes": [],
    "keywords": [],
-   "oracle_text": "Draw three cards, then put two cards from your hand on top of your library in any order. [draw_spell draw 3 + put_back_from_hand 2: the shared ResolvePutBackFromHand (SpellEffects.h) runs INSIDE the resolution in both worlds (EffectHandler::ResolveDrawSpell, TurnSolver apply_one's DrawSpell branch), right after the three draws and before anything else -- the draw breakpoint, and every 'whenever you draw' trigger, which waits for the spell to finish resolving (CR 603.3) and so finds the two cards on top. WHICH two and in WHAT order is SEARCHED (Plan::putback_choice): one plan variant per candidate of PutBackCandidates -- every distinct ordered selection of hand cards, identical copies folded (identity class: same card, same staged/impulse state, same side of the live m1_hand snapshot), PROVIDER-ORDERED by DecisionProvider::PutBackRanking (default: the deck's cleanup shed order; candidate 0 = the two most expendable, the less expendable on top). Donate autonomous play now uses a bucket-ranked single-pair cap with a next-draw amendment for uncastable combo pieces; human and unpruned play retain the full fan. The fan width is an upper bound on the resolution's candidates (the predicted post-draw hand; a same-plan shuffle/tutor uses the class-blind bound); a too-wide index clamps onto the last candidate -- a sibling's exact apply, declined before it runs by the put-back fold (PutBackFoldMemo, MTG_PUTBACK_FOLD). Inside a breakpoint continuation the pin rides ContPins. ONE put-back is pinned per plan; a second Brainstorm in the same plan takes the provider default (the Ponder axis's shape). HUMAN PLAY: the `dig` chooser is asked twice ('Brainstorm (put back: top)', then '(put back: second)'); mandatory, -1 takes the default. INSTANT TIMING (PROVISIONAL fold): cast only in a main phase with an empty stack. Against a passive opponent nothing happens between windows except our own steps: an upkeep (pre-draw) Brainstorm is weakly dominated by the main-phase one (the main-phase cast can reproduce its exact hand and library -- put back the would-be draw step card and the same second card, in the same order -- and also sees one more card); an end-of-turn/opponent's-turn cast equals a cast at the end of our own turn, i.e. a post-combat main, which this deck does not play (main-2 placement is a USER question); combat adds information only through a combat-damage draw trigger (Curiosity on an attacker, a Tandem Lookout pair), where a post-combat Brainstorm could differ -- but with those pieces out the Niv-Mizzet loop is already live. 'In response' windows gain nothing (our own spells only).]",
+   "oracle_text": "Draw three cards, then put two cards from your hand on top of your library in any order. [draw_spell draw 3 + put_back_from_hand 2: the shared ResolvePutBackFromHand (SpellEffects.h) runs INSIDE the resolution in both worlds (EffectHandler::ResolveDrawSpell, TurnSolver apply_one's DrawSpell branch), right after the three draws and before anything else -- the draw breakpoint, and every 'whenever you draw' trigger, which waits for the spell to finish resolving (CR 603.3) and so finds the two cards on top. On the legacy non-owned path, WHICH two and in WHAT order is SEARCHED (Plan::putback_choice): one plan variant per candidate of PutBackCandidates -- every distinct ordered selection of hand cards, identical copies folded (identity class: same card, same staged/impulse state, same side of the live m1_hand snapshot), PROVIDER-ORDERED by DecisionProvider::PutBackRanking (default: the deck's cleanup shed order; candidate 0 = the two most expendable, the less expendable on top). Donate autonomous play now uses a bucket-ranked single-pair cap with a next-draw amendment for uncastable combo pieces; human and unpruned play retain the full fan. The fan width is an upper bound on the resolution's candidates (the predicted post-draw hand; a same-plan shuffle/tutor uses the class-blind bound); a too-wide index clamps onto the last candidate -- a sibling's exact apply, declined before it runs by the put-back fold (PutBackFoldMemo, MTG_PUTBACK_FOLD). Inside a breakpoint continuation the pin rides ContPins. ONE put-back is pinned per plan; a second Brainstorm in the same plan takes the provider default (the Ponder axis's shape). On the owned-stack path (including Cantrips), each live Brainstorm resolution instead receives a fresh full put-back choice from its actual post-draw hand; the legacy one-put-back-per-plan limit does not apply. HUMAN PLAY: the `dig` chooser is asked twice ('Brainstorm (put back: top)', then '(put back: second)'); mandatory, -1 takes the default. LEGACY NON-OWNED NIV-MIZZET INSTANT TIMING (PROVISIONAL fold): cast only in a main phase with an empty stack. Against a passive opponent nothing happens between windows except our own steps: an upkeep (pre-draw) Brainstorm is weakly dominated by the main-phase one (the main-phase cast can reproduce its exact hand and library -- put back the would-be draw step card and the same second card, in the same order -- and also sees one more card); an end-of-turn/opponent's-turn cast equals a cast at the end of our own turn, i.e. a post-combat main, which that legacy Niv-Mizzet path does not play (main-2 placement is a USER question); combat adds information only through a combat-damage draw trigger (Curiosity on an attacker, a Tandem Lookout pair), where a post-combat Brainstorm could differ -- but with those pieces out the Niv-Mizzet loop is already live. 'In response' windows gain nothing (our own spells only). That legacy timing discussion does not describe Cantrips: its owned-stack host offers draw-spell instants in supported upkeep/main priority windows, and Ring temptation enables second main. Arbitrary combat/end-step instant windows remain outside this host's modeled scope.]",
    "template": "draw_spell",
    "parameters": {
     "draw": 3,
@@ -22328,6 +22329,137 @@
    "oracle_text": "Whenever you cast a spell, you gain 1 life for each spell you've cast this turn.\nPay 50 life: This artifact deals 50 damage to any target. [The 50-damage ability is used as soon as it wins: more than 50 life and an opponent at 50 or less. It is not offered otherwise.]",
    "template": "custom",
    "parameters": {"cast_lifegain_per_spell_this_turn": true, "pay_life_damage": 50}
+  },
+  {
+   "name": "Opt",
+   "mana_cost": "{U}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Scry 1. (Look at the top card of your library. You may put that card on the bottom.)\nDraw a card.",
+   "template": "draw_spell",
+   "parameters": {
+    "draw": 1,
+    "cast_scry": 1
+   }
+  },
+  {
+   "name": "Sleight of Hand",
+   "mana_cost": "{U}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Look at the top two cards of your library. Put one of them into your hand and the other on the bottom of your library.",
+   "template": "draw_spell",
+   "parameters": {
+    "draw": 0,
+    "dig_look": 2,
+    "dig_take": 1
+   }
+  },
+  {
+   "name": "Talrand, Sky Summoner",
+   "mana_cost": "{2}{U}{U}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Merfolk",
+    "Wizard"
+   ],
+   "keywords": [],
+   "oracle_text": "Whenever you cast an instant or sorcery spell, create a 2/2 blue Drake creature token with flying.",
+   "template": "vanilla_creature",
+   "parameters": {
+    "cast_trigger_instant_sorcery_tokens": 1,
+    "cast_token_power": 2,
+    "cast_token_toughness": 2,
+    "cast_token_subtypes": [
+     "Drake"
+    ],
+    "created_token_color": "U",
+    "cast_token_keywords": [
+     "Flying"
+    ],
+    "cast_token_name": "Drake Token"
+   },
+   "supertypes": [
+    "Legendary"
+   ],
+   "power": 2,
+   "toughness": 2
+  },
+  {
+   "name": "Portent",
+   "mana_cost": "{U}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Look at the top three cards of target player's library, then put them back in any order. You may have that player shuffle.\nDraw a card at the beginning of the next turn's upkeep.",
+   "template": "draw_spell",
+   "parameters": {
+    "draw": 0,
+    "cast_reorder": 3,
+    "cast_reorder_target_player": true,
+    "draw_next_turn_upkeep": 1,
+    "targeting": "player"
+   }
+  },
+  {
+   "name": "Manamorphose",
+   "mana_cost": "{1}{R/G}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Add two mana in any combination of colors.\nDraw a card.",
+   "template": "draw_spell",
+   "parameters": {
+    "draw": 1,
+    "ritual_floating_mana": 2,
+    "ritual_float_any_combination": true
+   }
+  },
+  {
+   "name": "Fiery Inscription",
+   "mana_cost": "{2}{R}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "When this enchantment enters, the Ring tempts you.\nWhenever you cast an instant or sorcery spell, this enchantment deals 2 damage to each opponent.",
+   "template": "custom",
+   "parameters": {
+    "etb_ring_tempts": 1,
+    "cast_trigger_instant_sorcery_damage_each_opponent": 2
+   }
+  },
+  {
+   "name": "Guttersnipe",
+   "mana_cost": "{2}{R}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Goblin",
+    "Shaman"
+   ],
+   "keywords": [],
+   "oracle_text": "Whenever you cast an instant or sorcery spell, this creature deals 2 damage to each opponent.",
+   "template": "custom",
+   "parameters": {
+    "cast_trigger_instant_sorcery_damage_each_opponent": 2
+   },
+   "power": 2,
+   "toughness": 2
   }
 ]
 }

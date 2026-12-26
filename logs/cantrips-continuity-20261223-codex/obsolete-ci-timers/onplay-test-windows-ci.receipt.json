@@ -1,0 +1,13 @@
+{
+  "run_id": 51197134788,
+  "head": "a15a2a47195ebfee3fa34145f829f37effd6c02f",
+  "branch": "wip/cantrips-convergence-20261222-codex",
+  "started_utc": "2026-12-22T23:26:45.645062+00:00",
+  "pid": 274900,
+  "scope": "Corrected on-the-play native paid Ring sourcea162/test18ce; fresh full5483 baseline/default/allfourON and focused/human/unpruned green. Exact pushed source/test qualified; old underfunded negative and earlier521qualification preserved.",
+  "watch_rc": 1,
+  "status": "completed",
+  "conclusion": "cancelled",
+  "url": "https://github.com/Auron52/MagicDeckTester/actions/runs/51197134788",
+  "status_sha256": "5bd629e16ad520161e6970e8a457a1b5a63c6adfc80119aeac3de126065942ec"
+}

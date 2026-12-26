@@ -1,0 +1,10 @@
+{
+  "utc": "2026-12-23T11:38:34.205635+00:00",
+  "tool_session_id": 84613,
+  "actual_tool_chunk_id": "27c42d",
+  "exit_code": 0,
+  "observed_via": "ROOT actual tools.write_stdin process completion",
+  "comparison_sha256": "969af01b692bacc7221f6fb0a72bc9de60ebab5eb298877ea3174c165919b82a",
+  "stage_sha256": "700dc3636aab14febaa2db0fed64dbaa07b87da2fcb0dda6974a73bd96b4aa0c",
+  "cost_gate_passed": false
+}

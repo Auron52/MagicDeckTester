@@ -1,0 +1,4 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+costdiag_base: played=200 avg=5.4800 digest=5b2cddd6d8b07d19 ms=87622022 units=4081062978 cpu=70653377
+costdiag_reframe: played=200 avg=5.4750 digest=59cbfb81c857248d ms=64968210 units=3448854533 cpu=55827722
+=== BATCH done (2 jobs, 400 games) ===

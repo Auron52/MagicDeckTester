@@ -1411,6 +1411,8 @@ struct CardParams
     int                      cast_token_power     = 0;
     int                      cast_token_toughness = 0;
     std::vector<std::string> cast_token_subtypes;
+    std::vector<std::string> cast_token_keywords;
+    std::string              cast_token_name;
 
     // Cast-trigger token creation keyed on the CARD TYPE of the cast spell rather than a creature
     // subtype (Young Pyromancer: "Whenever you cast an instant or sorcery spell, create a 1/1 red
@@ -1420,6 +1422,7 @@ struct CardParams
     // this exactly once -- on the original cast -- which is the rules-correct count.
     // 0 = not an instant/sorcery cast-trigger -> byte-identical for every other deck.
     int                      cast_trigger_instant_sorcery_tokens = 0;
+    int                      cast_trigger_instant_sorcery_damage_each_opponent = 0;
 
     // Herald of Ilharg (Boars I2b): "Whenever you cast a creature spell, put two +1/+1 counters on this creature.
     // If that spell has mana value 5 or greater, this creature deals damage equal to the number of counters on it
@@ -2500,6 +2503,10 @@ struct CardParams
     // the same DETERMINISTIC, lockstep ShuffleAfterSearch used for fetch/tutor (CR "you may
     // shuffle"). Applied BEFORE the draw in both executor and rollout. Gated > 0.
     int cast_reorder = 0;
+    int etb_ring_tempts = 0;
+    int ring_tempt_other_bearer_scry = 0;
+    bool cast_reorder_target_player = false;
+    int draw_next_turn_upkeep = 0;
 
     // Put-back AFTER the draw (Brainstorm: "Draw three cards, then put two cards from your hand on top
     // of your library in any order"): the number of hand cards returned to the library top, in a
@@ -2624,6 +2631,7 @@ struct CardParams
     // Irencrag Feat: a fixed mana-burst RITUAL -- on resolution, add this much mana to the
     // turn-scoped reserve (state.floating_mana) for a same-turn payoff. 0 for non-ritual cards.
     int  ritual_floating_mana = 0;
+    bool ritual_float_any_combination = false;
     // Colour the ritual_floating_mana burst is added in ("R"/"U"/"B"/"G"/"W"/"C"). Empty = WILD
     // (the legacy default -- Irencrag Feat / Reality Spasm, which stay wild to preserve Hinata's
     // byte-identity). The Dragonstorm rituals set "R" so the burst is real RED mana that cannot

@@ -1,0 +1,6 @@
+box_lane: 00:23 running on 2 slot(s), MTG_RSS_CAP_GB=6: bash build/scratch/cantrips-analysis-20261222/convergence-reorder/pure-prefix-opportunity.wrapper.sh
+Traceback (most recent call last):
+  File "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/pure-prefix-opportunity.py", line 44, in <module>
+    assert re.findall(r'^\[gdg\] job='+re.escape(name)+r' gi='+str(i)+r' wt=(-?\d+) dg=(\S+) u=(\d+)$',err,re.M)==[(str(r['wt']),r['dg'],str(r['units']))]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

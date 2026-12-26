@@ -424,6 +424,9 @@ TEST_CASE("Pirates routing: every deck in decks/ resolves exactly as before, Pir
         // Cipher (2026-12-24): CipherProvider, routed on `cipher` / Sentinel Tower ahead of EldraziFlicker (Hidden
         // Strings carries etb_untap_lands).
         {"Cipher", "Cipher"},
+        // Cantrips (2026-12-22): CantripsProvider, routed by its instant/sorcery cast-trigger payoffs (damage to
+        // each opponent, or keyworded tokens); generic cantrips are not signatures. Pinned once its profile landed.
+        {"Cantrips", "Cantrips"},
     };
 
     namespace fs = std::filesystem;
