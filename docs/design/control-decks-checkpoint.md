@@ -1004,3 +1004,12 @@ their agents ask. Relaunch: `nohup setsid bash build/scratch/bigq/bigq.sh`.
   - X-9 (pending the item A number; mode 2 abandons 3 Fluctuator backstop games);
   - valuation Qs;
   - the rest of the questions doc.
+
+### 10:45 UTC 12-26 — burst v3, set-2 census swap
+- NEW `build/scratch/duel/stage3_stack/burst_build_v3.sh <wt> <tag> [test]`: v2 build-only (tag `<tag>.b`) under both locks, then
+  mtg-test UNLOCKED on 1 core (direct, not the lane), then `burst_<tag>.DONE` in v2's format. Use it for every new burst: v2 held
+  both locks through the ~10 min single-threaded test (~50 min of idle box on the 12-26 morning).
+- m2alap agent (a0617f059) stopped at 223K; census fix eac8510b1 (diagnostic only). `bigq/m2alap_ab2/swap_chain.sh` builds it
+  (burst m2alapcen, v3) and swaps set 2's mtg.kab (new file + mv; it is hard-linked to set 1's) only if set 2 has not started.
+  Successor: fresh agent from `.claude/worktrees/duel-m2-alap/logs/duel/m2alap-handoff.md` when 20-m2alap_ab1.DONE lands.
+- Watcher now `logs/duel/claude-watch3.sh` (adds bigq job DONE markers + swap_chain.DONE). K waiter not re-armed (K held by bigq).
