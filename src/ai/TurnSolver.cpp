@@ -86369,14 +86369,19 @@ static bool Precheck(const GameState& s)
 // THE RELEASE MEMO (exact). The search applies the same plan to the same board again and again (a re-solve of a node, a
 // sibling share), and the held re-apply is a deterministic function of what the payer's line already fixed: the entry
 // board, the plan, and the payer's end board (from which the intended attack is read). So an armed release whose entry
-// board, plan (Plan::operator==, every member), payer's end board (BoardsEqual, every member) and output channels equal
+// board, plan (Plan::operator== but for the breakpoint / scheduling tags, MemoPlanNormalize), payer's end board
+// (BoardsEqual, every member) and output channels equal
 // those of an earlier one that re-made the payer's line ("same") re-makes it again: the payer's end board, already in
 // `state`, stands, with no re-apply. Only the "same" outcome is kept (the payer's line and the payer's outputs, which
 // the held re-apply re-made); an accepted or rejected line runs in full. The held re-apply's counted work (the priced
 // work kinds, the budget read / bind witnesses, the combat-pin read witness) is replayed on a hit, as a cache hit
 // replays the recompute it stands in for (workctr::IncReplayed). Not kept when that re-apply read the budget or charged
 // a decision / game work meter (its outcome could depend on where those stood), nor outside the search (`snap_ok`: no
-// log, no sink). Per thread, a ring of the most recent kMemoN "same" outcomes (most hits are within 64 armed applies).
+// log, no sink). Per thread, a ring of the most recent kMemoN "same" outcomes (most hits are within 64 armed applies),
+// cleared per game. A hit makes the same payment decision by construction for every member it compares; the
+// breakpoint tags and the determinism of the held re-apply are MEASURED: MTG_LINE_PAYER_ATTACK_MEMO_VERIFY (verification
+// only, default off) re-applies every hit and counts a hit that did not re-make the payer's line (v_bad) and a hit
+// whose replayed work differs from the re-apply's (v_wdiff: a warmer cache; the work is re-priced, the decision not).
 struct Work
 {
     long long n[workctr::kKinds] = {};
@@ -86420,6 +86425,15 @@ struct MemoEnt
     TurnSolver::Plan plan;
     Work w;
 };
+// The plan as the memo compares it: every member, except the breakpoint-continuation and scheduling tags, which differ
+// between a base plan and its continuation variants and are read only at a breakpoint occurrence (bp_choice, bp_at,
+// bp_all, bp_pre, rv_cont_wave, rv_cont_at) or never by an apply (bp_wave0, bp_sched, bp_base, bp_self, dig_group).
+// Measured, not proved, for the first group: MTG_LINE_PAYER_ATTACK_MEMO_VERIFY re-applies every hit and compares.
+static void MemoPlanNormalize(TurnSolver::Plan& p)
+{
+    p.bp_choice = -1; p.bp_at = 0; p.bp_all = false; p.bp_pre.clear(); p.rv_cont_wave = 0; p.rv_cont_at = 0;
+    p.bp_wave0 = false; p.bp_sched = 0; p.bp_base = -1; p.bp_self = -1; p.dig_group = 0;
+}
 static constexpr std::size_t kMemoN = 1024;
 struct Memo
 {
@@ -86449,8 +86463,11 @@ struct Memo
         {
             if (keys[i] != h) { continue; }
             const MemoEnt& e = ents[i];
-            if (e.flags == flags && e.plan == plan && boardid::BoardsEqual(e.end, end) && boardid::BoardsEqual(e.entry, entry))
-            { return &e; }
+            if (e.flags != flags || !(e.plan.actions == plan.actions)) { continue; }
+            static thread_local TurnSolver::Plan t_norm;
+            t_norm = plan;
+            MemoPlanNormalize(t_norm);
+            if (e.plan == t_norm && boardid::BoardsEqual(e.end, end) && boardid::BoardsEqual(e.entry, entry)) { return &e; }
         }
         return nullptr;
     }
@@ -86461,6 +86478,7 @@ struct Memo
         pos = (pos + 1) % kMemoN;
         MemoEnt& e = ents[i];
         keys[i] = h; e.h = h; e.flags = flags; e.entry = entry; e.end = end; e.plan = plan; e.w = w;
+        MemoPlanNormalize(e.plan);
     }
 };
 }   // namespace atkrel
