@@ -42,4 +42,13 @@ public:
     bool NoLandPlanDominated(const GameState& s) const override;
     bool LandDropBeforeIdlePass(const GameState& s) const override;
     int LandDropPruneReason(const GameState& s) const override;
+
+    // SELF-HARM LAST (set6 review C, 2026-12-26; MTG_EE_SELF_HARM_BACK, DEFAULT ON; EnchantedEveningDuel.cpp). A plan that
+    // exiles one of our own blink-inert permanents with Parallax Wave, or casts Oblivion Ring with no opposing nonland
+    // permanent to take, is tried after its peers AND after "do nothing more". ORDER only.
+    bool PlanMoveOrderBack(const GameState& s, const std::vector<Action>& cands, const std::vector<int>& sel,
+                           bool projected_lethal) const override;
+    bool IdlePassBeforeBackTier(const GameState& s) const override;
+    // The predicate itself (exposed for the unit test).
+    static bool SelfHarmPlan(const GameState& s, const std::vector<Action>& cands, const std::vector<int>& sel);
 };

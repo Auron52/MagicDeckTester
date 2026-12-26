@@ -1190,6 +1190,8 @@ enum Slot : int
     DUEL_LANDHATE_NEED,       // MTG_DUEL_LANDHATE_NEED  USER Q5 extension (2026-12-22: "you should aim to mess up their colours. Taking away a single source for example or removing an extra colour they need for a key spell"): a land-hate target (Spreading Seas' host, kicked Tide Shaper, an opposing land under any threat-ordered removal) is ORDERED by how much its loss cuts the victim's PUBLIC colour NEED (duelprov::ColourNeedView, ai/duel/ColourNeed.h on wip/duel-lifedanger, design 2c: viewer = the attacker, so the victim's board, public zones, hand size and decklist prior only); MER4's Sprawl-host / white-source rule is the tie-break. ORDER only. DEFAULT OFF until measured (then part of MER4's adoption, the USER's call)
     DUEL_ATTACK_HOLD,         // MTG_DUEL_ATTACK_HOLD  duel Claude-play sweep flag 17 (docs/design/duel-provider.md B.2 item 1): on a duel side the plan enumerator SEARCHES keeping home each would-attack creature that could block one of the defender's creatures next turn (dueldef::AttackHoldFanOn / MayHoldToBlock; hold codes on the plan's combat suffix, read by AttackWith in both worlds). Admits branches only, budget-staged after every base plan, interchangeable attackers folded by count. Replaces the USER's standing attack exemption inside the window: DEFAULT OFF (the USER's call)
     DUEL_DEATH_RANK,          // MTG_DUEL_DEATH_RANK  duel Claude-play sweep flags 15 / 17 (a VALUATION, USER-owned): a duel side's rollout that dies on the projected opponent's notional turn publishes leafeval::kOppDeathBase - <death turn> instead of kInvalid, so among no-win root candidates a line alive at the horizon ranks above one that dies, and a later death above an earlier one (TurnSolver SimulateToEnd). DEFAULT OFF (the USER's call)
+    EE_SELF_HARM_BACK,        // MTG_EE_SELF_HARM_BACK  set6 review C (2026-12-26; EnchantedEveningDuel::PlanMoveOrderBack / IdlePassBeforeBackTier): a plan that exiles one of our own BLINK-INERT permanents with Parallax Wave (not the Wave itself, not an Oblivion Ring / Sterling Grove / Wave / Opalescence / Enchanted Evening, no Calming Verse in the plan), or casts Oblivion Ring with no opposing nonland permanent to take (the mandatory enters trigger exiles one of ours), is tried LAST and behind "do nothing more". ORDER only. DEFAULT ON; =0 -> the pre-fix order (the A/B control arm)
+    CTRL_TRADE_CASCADE,       // MTG_CTRL_TRADE_CASCADE  set6 review C3 (2026-12-26; ctrlblock::RuleKills): a single block that TRADES with the attacker counts as a threat (the hold-back may keep it home) when the attacker's death also costs us OTHER creatures -- an Opalescence whose death de-animates our other enchantments (a second Opalescence, a Presence). The Q3 premise "a single trade is not dying for nothing" holds only for a one-for-one. DEFAULT ON; =0 -> every single trade is safe (the A/B control arm)
     COUNT
 };
 
@@ -2324,6 +2326,8 @@ inline const char* Name(int slot)
         "MTG_DUEL_LANDHATE_NEED",
         "MTG_DUEL_ATTACK_HOLD",
         "MTG_DUEL_DEATH_RANK",
+        "MTG_EE_SELF_HARM_BACK",
+        "MTG_CTRL_TRADE_CASCADE",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

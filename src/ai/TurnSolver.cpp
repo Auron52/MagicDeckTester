@@ -17561,6 +17561,29 @@ static void BuildAttackTapCtx(const GameState& state, bool is_pre_combat, int pe
             set_bit(j, a.sac_source_id);
         }
     }
+    // PARALLAX WAVE ON OUR OWN ATTACKER (set6 review C1, Cyclone__EE__00 seq 77). "Remove a fade counter: exile target
+    // creature" pointed at one of OUR creatures takes that creature out of this turn's attack (it returns only when the
+    // Wave leaves, and then as a new, summoning-sick object), and the Wave + Opalescence loop action blinks the Wave
+    // itself (it re-enters summoning sick). The projection credited both attacks in full, so a subset that exiled our
+    // own Enchantress's Presence read as lethal and SolveWithLookahead's root returned it unscored (a guaranteed
+    // 10-into-9 attack became 7). A correctness fix to the projection, not a lever: the attacker is gone, so its damage
+    // is. Stage 1 models it as tapped (out of the attack and out of the attacking mana sources); a lord's share it gave
+    // the others would stay counted, which no Parallax Wave deck has. The attacker test is PendingAttackDamage's own
+    // (an Opalescence-animated enchantment is a creature there, though not Card::IsCreature()).
+    if (pending_atk > 0)
+    {
+        for (int j = 0; j < static_cast<int>(cands.size()); ++j)
+        {
+            const Action& a = cands[j];
+            if (a.kind != Action::Kind::ActivatePermAbility
+                || a.ability_mode != Action::AbilityMode::FadeExileCreature) { continue; }
+            const int victim = a.sac_victim_id == kWaveLoopSweepPin ? a.sac_source_id : a.sac_victim_id;
+            const Permanent* v = own_perm(victim);
+            if (v == nullptr || v->tapped || !CanAttackFull(*v, state.battlefield, active) || !WantsToAttack(state, *v))
+            { continue; }
+            set_bit(j, victim);
+        }
+    }
     // Vampires B: a steal's ATTACK-class bodies are tapped as its COST, so they do not attack -- the
     // projection must count them out too, or plans holding a steal are over-scored (ordering and
     // projection only: the rollout is exact, a tapped body fails CanAttackFull). The class's
@@ -34582,6 +34605,37 @@ static bool IdlePassYieldsToLandDrop(const GameState& state, const std::vector<T
 // The pass is appended where it is missing, unless arm P2 yields it to the land drop (above).
 static bool IdlePassOwed(const GameState& state, const std::vector<TurnSolver::Plan>& plans)
 { return IdlePassMissing(plans) && !IdlePassYieldsToLandDrop(state, plans); }
+// THE BACK TIER BEHIND THE PASS (DecisionProvider::IdlePassBeforeBackTier; set6 review C, 2026-12-26). Called by
+// SolveWithLookahead and FSLineWin once the list holds its idle pass: every plan with move_tier < 0 moves, in order,
+// behind every other plan -- the pass and its axis clones included -- so an exact tie between "do nothing more" and a
+// plan the provider orders last (Enchanted Evening: Parallax Wave exiling our own inert Enchantress's Presence, EE__Cyclone
+// __00 seq 111 / EE__Cyclone__01 seq 86) goes to the pass. ORDER only: the list keeps every plan. Plan::bp_base is a
+// position (the MTG_BP_WAVE_NSKIP back-pointer), so it is remapped through the permutation like FSLineWin's sort remap.
+// Skipped on a lazy list (its positions are a layout) and in human play (the viewer lists plans as enumerated).
+static void BackTierBehindIdlePass(const GameState& state, std::vector<TurnSolver::Plan>& plans, bool lazy)
+{
+    if (lazy || HumanPlayActive() || plans.size() < 2) { return; }
+    if (!ResolveProvider(state).IdlePassBeforeBackTier(state)) { return; }
+    const std::size_t n = plans.size();
+    std::vector<std::size_t> order;
+    order.reserve(n);
+    for (std::size_t i = 0; i < n; ++i) { if (plans[i].move_tier >= 0) { order.push_back(i); } }
+    if (order.size() == n) { return; }
+    for (std::size_t i = 0; i < n; ++i) { if (plans[i].move_tier < 0) { order.push_back(i); } }
+    bool identity = true;
+    for (std::size_t k = 0; k < n; ++k) { if (order[k] != k) { identity = false; break; } }
+    if (identity) { return; }
+    std::vector<int> remap(n, -1);
+    for (std::size_t k = 0; k < n; ++k) { remap[order[k]] = static_cast<int>(k); }
+    std::vector<TurnSolver::Plan> out;
+    out.reserve(n);
+    for (std::size_t k = 0; k < n; ++k) { out.push_back(std::move(plans[order[k]])); }
+    for (TurnSolver::Plan& q : out)
+    {
+        if (q.bp_base >= 0 && q.bp_base < static_cast<int>(n)) { q.bp_base = remap[static_cast<std::size_t>(q.bp_base)]; }
+    }
+    plans.swap(out);
+}
 // A SUB-DECISION AXIS VARIANT: a plan that differs from a sibling base plan only by a pinned
 // resolution choice (breakpoint continuation, scry/ponder/tutor/dig pick, discard, Emiel counter,
 // end-of-main-1 sweep, ...). The post-apply state dedup may SKIP such a plan when an earlier
@@ -137703,6 +137757,7 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
             AppendIdlePassAxes(state, pre, 0);
             PbLazyOrderAppendReal(pre, pre_lazy, pre_ord, idle_at);
         }
+        BackTierBehindIdlePass(state, pre, pre_lazy.active);   // provider opt-in (IdlePassBeforeBackTier); ORDER only
         if (winlesscert::StatsOn())
         {
             const unsigned long long np = pre_view.size();
@@ -146386,9 +146441,14 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
     }
     // Candidates are sorted highest-value first, so the first winning plan
     // (if any) is also the highest-value winning plan.
-    for (const Plan& p : candidates)
+    // ...unless the provider does not trust the projection (a duel side: TrustProjectedLethal, set6 review C1). Then the
+    // scored loop below applies each plan, simulates this turn's combat, and returns the first VERIFIED kill.
+    if (ResolveProvider(state).TrustProjectedLethal())
     {
-        if (p.wins_this_turn) { report(state.turn_number, depth - 1); return p; }
+        for (const Plan& p : candidates)
+        {
+            if (p.wins_this_turn) { report(state.turn_number, depth - 1); return p; }
+        }
     }
 
     // ---- THE SEARCH QUERIES THE COMBO OFF RULE (see EdfComboOffShortcut above) -----------------
@@ -146435,6 +146495,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         if (cands.size() == 1 && !(is_pre_combat && EotHoldTwinGate(state)))
         { report(max_turns + 1, 0); return Plan{}; }
     }
+    BackTierBehindIdlePass(state, candidates, pb_lazy.active);   // provider opt-in (IdlePassBeforeBackTier); ORDER only
     // KIND 4 IN THIS HOST (AppendEotHoldTwins): every pre-combat candidate gets its Soulstoke-HOLD twin right after
     // it, so the opponent's end-step put is findable behind this host's combat too. Gated on a usable source.
     if (is_pre_combat && EotHoldTwinGate(state))
