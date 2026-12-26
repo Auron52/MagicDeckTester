@@ -954,3 +954,12 @@ when validated.
 **USER ruling X-3b (2026-12-26 ~04:15 UTC):** the census triage uses inference on EVERY behaviour-changed game, even
 with no win-status change (the sample cannot prove an improvement statistically); USER 1v1 references are a later
 second comparison. Relayed to the census-tier agent (a51e5b2c0d87cc56a, wip/duel-census-tier); recorded in the questions doc.
+
+**2026-12-26 ~05:30 UTC.** Census-tier successor (wip/duel-census-tier a0d74ea4d: wire-version hello/refusal, shared
+baseline dir, route-check). Burst censustier1 queued; tier run chained: build/scratch/duel/census-tier/tier_chain.sh ->
+tier.DONE (runs only on build=0 test=0). Decision: real-change judge check uses the ee-fix build + lever mode (no extra
+e01ddc579 burst). m2alap done building (searched duel main 2 ON, ALAP OFF; post_build checks in lane).
+**NEW: preemptible big-job queue** build/scratch/bigq/bigq.sh (singleton; jobs/*.job in name order; each job one
+`mtg --batch --resume` with the binary frozen as `mtg.kab`, so a burst's pause_k preempts it and it resumes; <job>.DONE
+"rc=N"; log bigq.log; relaunches K when empty). Queued: 20-m2alap_ab1 (800 jobs). Add EE A/B and AH A/B as jobs when
+their agents ask. Relaunch: `nohup setsid bash build/scratch/bigq/bigq.sh`.
