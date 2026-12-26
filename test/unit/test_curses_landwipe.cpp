@@ -753,6 +753,7 @@ TEST_CASE("Curses provider (W5): Jokulhaups only while a damage Curse or a Misfo
     struct Case { const char* curse; int who; bool offered; };
     for (const Case& c : { Case{ "Curse of Thirst", 1, true }, Case{ "Curse of the Pierced Heart", 1, true },
                            Case{ "Curse of Misfortunes", 1, true }, Case{ "Curse of Thirst", 2, true },
+                           Case{ "Cruel Reality", 1, true }, Case{ "Curse of Fool's Wisdom", 1, true },
                            Case{ "Curse of Bloodletting", 1, false }, Case{ "Curse of Death's Hold", 1, false },
                            Case{ "Curse of Thirst", 0, false } })
     {

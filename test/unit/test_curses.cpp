@@ -9,6 +9,11 @@
 //     deals 1 damage to that player or a planeswalker that player controls."
 //   * Curse of Death's Hold {3}{B}{B}: "Enchant player. Creatures enchanted player controls get -1/-1."
 //   * Brainspoil {3}{B}{B}: "Destroy target creature that isn't enchanted. It can't be regenerated. Transmute {1}{B}{B}."
+//   (the USER's 2026-12-26 list; Scryfall 2026-12-26)
+//   * Cruel Reality {5}{B}{B}: "Enchant player. At the beginning of enchanted player's upkeep, that player sacrifices a
+//     creature or planeswalker of their choice. If the player can't, they lose 5 life."
+//   * Curse of Fool's Wisdom {4}{B}{B}: "Enchant player. Whenever enchanted player draws a card, they lose 2 life and you
+//     gain 2 life. Madness {3}{B}"
 // Focused target: mtg-curses-test (curses_main.cpp + this file); also listed in mtg-test.
 #include <doctest/doctest.h>
 
@@ -20,6 +25,7 @@
 #include "core/GameEngine.h"
 #include "core/GameSetup.h"
 #include "core/GameState.h"
+#include "core/OpponentDeck.h"
 #include "runner/GoldFishRunner.h"
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
@@ -174,7 +180,8 @@ TEST_CASE("Curses: StampDeckTraits arms the Curse gates for the Curses list only
     CD("Curse of Thirst");
     GameState s; GoldFishRunner::StampDeckTraits(s, DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Curses/Curses.cod")));
     CHECK(s.deck_has_player_curses);
-    CHECK(s.deck_has_curse_pt);
+    CHECK_FALSE(s.deck_has_curse_pt);   // the 2026-12-26 list holds no Curse of Death's Hold
+    CHECK(s.deck_has_madness);          // Curse of Fool's Wisdom's madness {3}{B}
     GameState g; GoldFishRunner::StampDeckTraits(g, DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Black Drain/Black Drain.cod")));
     CHECK_FALSE(g.deck_has_player_curses);
     CHECK_FALSE(g.deck_has_curse_pt);
@@ -419,14 +426,18 @@ TEST_CASE("CursesProvider: routing, Curse cast-order tier, greedy value")
     CHECK(std::string(DetectDecisionProvider(DeckLoader::LoadFromFile(
               ResolveHeuristicDefaultsPath("decks/Curses/Curses.cod"))).Name()) == "Curses");
     GameState s = Base();
-    // THE USER'S FULL ORDER (2026-12-26): Jokulhaups, [land drop: searched], Utopia Sprawl, then the rest, one rank each.
+    // THE USER'S FULL ORDER (2026-12-26), re-ranked for the USER's 2026-12-26 list: Jokulhaups, [land drop: searched],
+    // Utopia Sprawl, then the rest, one rank each (every nonland card of the main zone, 13 names).
     const std::vector<std::pair<const char*, int>> want = {
-        { "Jokulhaups", 1 }, { "Utopia Sprawl", 2 }, { "Diabolic Tutor", 3 },
-        { "Curse of Bloodletting", 10 }, { "Curse of Thirst", 11 }, { "Curse of the Pierced Heart", 12 },
-        { "Curse of Death's Hold", 13 }, { "Curse of Misfortunes", 14 }, { "Lightning Bolt", 20 },
+        { "Jokulhaups", 1 }, { "Utopia Sprawl", 2 },
+        { "Curse of Bloodletting", 10 }, { "Curse of Thirst", 11 }, { "Cruel Reality", 12 },
+        { "Curse of Fool's Wisdom", 13 }, { "Curse of Misfortunes", 14 }, { "Lightning Bolt", 20 },
         { "Brainspoil", 21 }, { "Toxic Deluge", 22 }, { "Kodama's Reach", 45 }, { "Wildfire", 50 },
         { "Birds of Paradise", 55 } };
     for (const auto& w : want) { CHECK_MESSAGE(Prov().CastOrderRank(s, CD(w.first)) == w.second, w.first); }
+    // Cards that left the list fall back (a Curse to 17, Diabolic Tutor to a Generic tier), ties broken by name.
+    CHECK(Prov().CastOrderRank(s, CD("Curse of the Pierced Heart")) == 17);
+    CHECK(Prov().CastOrderRank(s, CD("Curse of Death's Hold")) == 17);
     {   // Sprawl's rank no longer depends on a wipe in hand (it stays right after Jokulhaups always).
         GameState h = s; h.players[0].hand.push_back(CC("Wildfire", 300));
         CHECK(Prov().CastOrderRank(h, CD("Utopia Sprawl")) == 2);
@@ -469,6 +480,9 @@ TEST_CASE("CursesProvider: every nonland card of the decklist has a distinct exp
     // The MAIN zone only (the .cod loader puts <zone name="side"> into deck.sideboard, never the library).
     CHECK(deck.mainboard.size() == 60);
     CHECK(by_rank.size() == seen.size());   // every distinct nonland card its own rank
+    CHECK(seen.size() == 13);               // the 2026-12-26 main zone's nonland names
+    CHECK(seen.count("Diabolic Tutor") == 0);   // moved to the sideboard (USER: "it will stay out for now")
+    CHECK(deck.sideboard.size() == 1);
 }
 
 TEST_CASE("CursesProvider: Toxic Deluge opted in, offered only while an opponent creature exists")
@@ -1003,4 +1017,230 @@ TEST_CASE("Bloodletting in the plan: the lethal projection counts a same-plan Bo
         if (has_bl && has_bolt && p.wins_this_turn) { found = true; }
     }
     CHECK(found);
+}
+
+// ================================ Cruel Reality / Curse of Fool's Wisdom (the 2026-12-26 list) ================================
+
+TEST_CASE("Cruel Reality / Fool's Wisdom: params parsed; plain-Enchantment player Curses; Fool's Wisdom has madness {3}{B}")
+{
+    for (const char* n : {"Cruel Reality", "Curse of Fool's Wisdom"})
+    {
+        const CardDefinition& d = CD(n);
+        CHECK_MESSAGE(d.params.enchant_player, n);
+        CHECK_MESSAGE(!d.params.is_aura, n);
+        CHECK_MESSAGE(CardHasSubtype(d.card, "Curse"), n);
+        CHECK_MESSAGE(d.card.HasType(CardType::Enchantment), n);
+    }
+    CHECK(CD("Cruel Reality").params.enchanted_upkeep_sac_creature_or_lose_life == 5);
+    CHECK(CD("Cruel Reality").card.m_mana_cost.ManaValue() == 7);
+    CHECK_FALSE(CD("Cruel Reality").params.madness_cost.has_value());
+    CHECK(CD("Curse of Fool's Wisdom").params.enchanted_draw_life_drain == 2);
+    CHECK(CD("Curse of Fool's Wisdom").card.m_mana_cost.ManaValue() == 6);
+    REQUIRE(CD("Curse of Fool's Wisdom").params.madness_cost.has_value());
+    CHECK(CD("Curse of Fool's Wisdom").params.madness_cost->ManaValue() == 4);
+}
+
+TEST_CASE("Cruel Reality at the opponent's upkeep: its OLDEST creature is sacrificed; with none it LOSES 5 (never doubled)")
+{
+    GameState s = Base();
+    s.battlefield.push_back(Spawn(9001, 2, 2));
+    s.battlefield.push_back(Spawn(9002, 1, 1));
+    s.battlefield.push_back(Curse("Cruel Reality", 101, 1));
+    s.battlefield.push_back(Curse("Curse of Bloodletting", 102, 1));
+    PerformCurseUpkeepTriggers(s, /*opponent_upkeep=*/false);   // our upkeep: nothing happens to the opponent
+    CHECK(Has(s, 9001));
+    CHECK(Has(s, 9002));
+    PerformCurseUpkeepTriggers(s, true);
+    CHECK_FALSE(Has(s, 9001));                                   // the oldest goes first
+    CHECK(Has(s, 9002));
+    CHECK(s.players[1].life == 20);
+    PerformCurseUpkeepTriggers(s, true);
+    CHECK_FALSE(Has(s, 9002));
+    CHECK(s.players[1].life == 20);
+    s.opponent_lost_life_this_turn = false;
+    PerformCurseUpkeepTriggers(s, true);
+    CHECK(s.players[1].life == 15);                              // LIFE LOSS: Bloodletting doubles damage only
+    CHECK(s.opponent_lost_life_this_turn);
+    // It counts for Curse of Thirst.
+    s.battlefield.push_back(Curse("Curse of Thirst", 103, 1));
+    CHECK(CursesAttachedTo(s, 1) == 3);
+    PerformCurseUpkeepTriggers(s, true);
+    CHECK(s.players[1].life == 15 - 5 - 3 * 2);                  // Cruel Reality 5 + Thirst 3 doubled
+}
+
+TEST_CASE("Cruel Reality on US (human / unpruned only): we sacrifice a Birds, else lose 5; 2HG head 2 always loses 5")
+{
+    GameState s = Base();
+    CP(s, "Birds of Paradise", 20);
+    s.battlefield.push_back(Curse("Cruel Reality", 101, 0));
+    PerformCurseUpkeepTriggers(s, true);
+    CHECK(Has(s, 20));
+    PerformCurseUpkeepTriggers(s, false);
+    CHECK_FALSE(Has(s, 20));
+    CHECK(CountIn(s.players[0].graveyard, "Birds of Paradise") == 1);
+    CHECK(s.players[0].life == 20);
+    PerformCurseUpkeepTriggers(s, false);
+    CHECK(s.players[0].life == 15);
+    HeadsScope heads(2);
+    GameState h = Base();
+    h.players[1].life = 30;
+    h.battlefield.push_back(Spawn(9001, 2, 2));                  // head 1's spawn: not head 2's to sacrifice
+    h.battlefield.push_back(Curse("Cruel Reality", 101, 2));
+    PerformCurseUpkeepTriggers(h, true);
+    CHECK(Has(h, 9001));
+    CHECK(h.players[1].life == 25);
+}
+
+TEST_CASE("Cruel Reality kill at the opponent's upkeep: the rollout credits OUR turn N")
+{
+    GameState s = Base();
+    s.players[1].life = 5;
+    s.battlefield.push_back(Curse("Cruel Reality", 101, 1));
+    const int turn = s.turn_number;
+    TurnSolver::SimulateEndAndStartNextTurnForTest(s);
+    CHECK(OpponentHasLost(s));
+    CHECK(s.turn_number == turn);
+    CHECK(s.opponent_lost_in_own_turn);
+}
+
+namespace
+{
+// A real-opponent game of the Curses list (GoldFishRunner::SetupGame deals the opponent a library and hand), board
+// cleared, no spawns: only the opponent's draw step can move a life total.
+GameState FwGame()
+{
+    CD("Curse of Thirst");
+    GameState s = GoldFishRunner::SetupGame(DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Curses/Curses.cod")),
+                                            11, 0);
+    REQUIRE(s.opponent_library_dealt);
+    REQUIRE(s.deck_has_player_curses);
+    s.battlefield.clear();
+    s.opponent_spawns = nullptr;
+    s.turn_number = 3;
+    s.players[0].life = 20;
+    // The opponent holds nothing and draws only nonlands: no land drop (a fetch / shock would pay life).
+    s.players[1].hand.clear();
+    s.opponent2_hand.clear();
+    while (!s.players[1].library.empty()) { s.players[1].library.erase(s.players[1].library.begin()); }
+    for (int k = 0; k < 5; ++k) { s.players[1].library.push_back(CC("Lightning Bolt", opponentdeck::kNumberBase + 50 + k)); }
+    while (!s.opponent2_library.empty()) { s.opponent2_library.erase(s.opponent2_library.begin()); }
+    for (int k = 0; k < 5; ++k) { s.opponent2_library.push_back(CC("Lightning Bolt", opponentdeck::kNumberBase2 + 50 + k)); }
+    return s;
+}
+}   // namespace
+
+TEST_CASE("Curse of Fool's Wisdom: each card the opponent draws drains 2 -- both worlds' opponent turn")
+{
+    GameState s = FwGame();
+    s.players[1].life = 20;
+    s.battlefield.push_back(Curse("Curse of Fool's Wisdom", 101, 1));
+    const std::size_t lib = s.players[1].library.size();
+    {
+        GameState r = s;
+        REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(r));
+        CHECK(lib - r.players[1].library.size() == 1);
+        CHECK(r.players[1].life == 18);
+        CHECK(r.players[0].life == 22);
+    }
+    {
+        GameState e = s;
+        AIEngine ai(MulliganProfile::DefaultProfile(), 0, 0);
+        GameEngine engine(ai);
+        REQUIRE(engine.AdvanceToFirstMainForTest(e));
+        CHECK(lib - e.players[1].library.size() == 1);
+        CHECK(e.players[1].life == 18);
+        CHECK(e.players[0].life == 22);
+    }
+    {   // A kill in the opponent's draw step is OUR turn N's (rollout), as Thirst's at its upkeep.
+        GameState k = s;
+        k.players[1].life = 2;
+        const int turn = k.turn_number;
+        TurnSolver::SimulateEndAndStartNextTurnForTest(k);
+        CHECK(OpponentHasLost(k));
+        CHECK(k.turn_number == turn);
+        CHECK(k.opponent_lost_in_own_turn);
+    }
+    {   // On US it is not modelled (net 0 per draw; disclosed): our draw moves nothing.
+        GameState u = s;
+        u.battlefield.clear();
+        u.battlefield.push_back(Curse("Curse of Fool's Wisdom", 101, 0));
+        REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(u));
+        CHECK(u.players[0].life == 20);
+        CHECK(u.players[1].life == 20);
+    }
+}
+
+TEST_CASE("Curse of Fool's Wisdom 2HG: each Curse counts its own head's draws, off the shared team life")
+{
+    HeadsScope heads(2);
+    GameState s = FwGame();
+    REQUIRE(opponentdeck::HasSecondHead(s));
+    s.players[1].life = 30;
+    s.battlefield.push_back(Curse("Curse of Fool's Wisdom", 101, 2));
+    GameState one = s;
+    REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(one));
+    CHECK(one.players[1].life == 28);
+    CHECK(one.players[0].life == 22);
+    GameState two = s;
+    two.battlefield.push_back(Curse("Curse of Fool's Wisdom", 102, 1));
+    REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(two));
+    CHECK(two.players[1].life == 26);
+    CHECK(two.players[0].life == 24);
+}
+
+TEST_CASE("Curse of Fool's Wisdom madness: discarded (the cleanup), it is cast for {3}{B} and enchants the opponent")
+{
+    GameState s = Base();
+    s.deck_has_madness = true;
+    for (int k = 0; k < 4; ++k) { CP(s, "Swamp", 50 + k); }
+    s.players[0].hand.push_back(CC("Curse of Fool's Wisdom", 10));
+    std::vector<MadnessPending> mq;
+    DiscardCardFromHand(s, 0, 0, &mq, "cleanup");
+    REQUIRE(mq.size() == 1);
+    const MadnessHostScope host(&RolloutMadnessPayer(), MadnessPin{});
+    CHECK(ResolvePendingMadness(s, mq, MadnessWindow::Cleanup, MadnessPin{}, "cleanup") == 1);
+    const int i = Idx(s, 10);
+    REQUIRE(i >= 0);
+    CHECK(s.battlefield[static_cast<std::size_t>(i)].enchanted_player == 1);
+    int tapped = 0;
+    for (const Permanent& p : s.battlefield) { if (p.card.IsLand() && p.tapped) { ++tapped; } }
+    CHECK(tapped == 4);
+    CHECK(CursesAttachedTo(s, 1) == 1);
+}
+
+TEST_CASE("CursesProvider and the new Curses: self prune, greedy value, Misfortunes order and fold, W5 gate")
+{
+    GameState s = Base();
+    for (const char* n : {"Cruel Reality", "Curse of Fool's Wisdom"})
+    {
+        CHECK_FALSE(Prov().OffersCurseTarget(s, CD(n), 0));
+        CHECK(Prov().OffersCurseTarget(s, CD(n), 1));
+    }
+    int v = 0;
+    REQUIRE(Prov().ArchetypeCardValue(s, CD("Cruel Reality"), 100, v));
+    CHECK(v == 500);                                   // no opposing creature: 5 life a turn
+    REQUIRE(Prov().ArchetypeCardValue(s, CD("Curse of Fool's Wisdom"), 100, v));
+    CHECK(v == 200);                                   // one draw a turn: 2
+    s.battlefield.push_back(Spawn(9001, 2, 2));
+    REQUIRE(Prov().ArchetypeCardValue(s, CD("Cruel Reality"), 100, v));
+    CHECK(v == 50);                                    // a creature sacrificed instead
+    s.battlefield.push_back(Curse("Curse of Thirst", 101, 1));
+    REQUIRE(Prov().ArchetypeCardValue(s, CD("Curse of Fool's Wisdom"), 100, v));
+    CHECK(v == 100 + 200);                             // Thirst +1, plus the drain
+    const std::vector<std::string> legal = { "Curse of Fool's Wisdom", "Curse of Thirst", "Cruel Reality",
+                                             "Curse of Bloodletting" };
+    CHECK(Prov().CurseTutorOrder(s, 0, 1, legal)
+          == std::vector<std::string>{ "Curse of Bloodletting", "Curse of Thirst", "Cruel Reality", "Curse of Fool's Wisdom" });
+    CHECK(Prov().CurseTutorFoldProven(s, legal));
+    GameState g = Base();
+    CHECK_FALSE(CursesWorkingOnOpponent(g, 0));
+    for (const char* n : {"Cruel Reality", "Curse of Fool's Wisdom"})
+    {
+        GameState h = g;
+        h.battlefield.push_back(Curse(n, 120, 1));
+        CHECK_MESSAGE(CursesWorkingOnOpponent(h, 0), n);   // AGENT DEFAULT (surfaced): they open the land-wipe gate
+        GameState u = g;
+        u.battlefield.push_back(Curse(n, 120, 0));
+        CHECK_FALSE(CursesWorkingOnOpponent(u, 0));
+    }
 }
