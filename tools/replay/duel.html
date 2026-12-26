@@ -52,6 +52,7 @@
   .thumb.tapped { margin:12px 20px; } .thumb.tapped img { transform:rotate(90deg); }
   .thumb.sm { width:46px; } .thumb.sm em { display:none; }
   .thumb.new img { box-shadow:0 0 0 2px var(--good); }
+  .thumb .pt.mod { color:#ffd479; }   /* current P/T differs from printed (lord, counters, Aura, Equipment) */
   .thumb.suspended img { filter:saturate(.55); box-shadow:0 0 0 2px #c58b2a; }   /* in exile with time counters */
   .thumb.hl img { box-shadow:0 0 0 3px var(--warn); }
   .thumb em { font-style:normal; font-size:10px; color:var(--muted); display:block; line-height:1.12; margin-top:2px; }
@@ -222,7 +223,7 @@ function thumb(x,opts){ opts=opts||{}; const name=x.cardName||('#'+x.card);
   const sus=x.suspended?(' (suspended'+(tc?', '+tc.count+' time counter'+(tc.count===1?'':'s'):', no counters')+')'):'';
   return `<span class="thumb ${opts.sm?'sm':''} ${x.tapped?'tapped':''} ${x.suspended?'suspended':''} ${opts.cls||''}" data-name="${esc(name)}" title="${esc(name)}${x.token?' (token)':''}${esc(sus)}">`
     +`<img loading="lazy" src="${scryImg(name)}" alt="${esc(name)}" onerror="this.style.opacity=.15"/>`
-    +(x.pt&&x.isCreature?`<span class="pt">${esc(x.pt)}</span>`:'')+counterBadges(x)+`<em>${esc(name)}</em></span>`; }
+    +(x.pt&&x.isCreature?`<span class="pt${x.ptPrinted?' mod':''}"${x.ptPrinted?` title="printed ${esc(x.ptPrinted)}"`:''}>${esc(x.pt)}</span>`:'')+counterBadges(x)+`<em>${esc(name)}</em></span>`; }
 function keyOf(x){ return x.card+'|'+x.cardName; }
 // During the other side's turn a side's battlefield and life are the ACTIVE side's view of it (live), while its hidden
 // zones are its own state, updated at the SYNC. Where the live view has already moved a card (a Parallax Wave exile
