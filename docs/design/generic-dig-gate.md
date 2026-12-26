@@ -675,4 +675,4 @@ and is not built.
 
 **For the USER (X-9), the options with numbers:** (a) mode 2 as recommended: Fluctuator +0.70..+0.80 turns at smoke;
 (b) mode 3: GT recovered on the three opted-in decks, E7 everywhere else; (c) mode 2 plus the structural seed-chain
-search (unbuilt; cost unknown). The default stays 2 until the USER rules.
+search (unbuilt; cost unknown). The landing default is 0 (pre-E7, parent 2026-12-26: mode 2 fails the fluctuator_drawn_land_* scenarios) until the USER rules.
