@@ -17,6 +17,7 @@
 
 #include "ai/Combat.h"
 #include "ai/DecisionProviders.h"
+#include "ai/HeuristicArm.h"
 #include "ai/ManaPayment.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
@@ -396,4 +397,137 @@ TEST_CASE("Wild Pair's restricted post-combat main opens exactly when Griselbran
     Action land;
     land.kind = Action::Kind::PlayLand;
     CHECK(wp.RestrictedSecondMainAdmits(s, land));
+}
+
+// ---- 6. THE USABLE-THIS-TURN FOLD (2026-12-26, MTG_WILDPAIR_M2_USABLE) -----------------------------------------------
+// Main 2's draw opens only when a DRAWN card (the library's top 7k, k = payable activations) is usable THIS turn: (a) an
+// open land drop + a drawn land, (b) a drawn suspend card (Lotus Bloom), (c) a drawn spell the available mana pays for,
+// (d) mana up and an affordable reorder / shuffle / life setter. Otherwise drawing in the next main 1 weakly dominates
+// (proof at WildPairSecondMainLive).
+namespace
+{
+struct ArmWp2
+{
+    heurarm::Slot slot;
+    ArmWp2(heurarm::Slot s, int v) : slot(s) { heurarm::t_arm[slot] = static_cast<std::int8_t>(v); }
+    ~ArmWp2() { heurarm::t_arm[slot] = -1; }
+};
+
+void LibraryOf(GameState& s, const std::vector<std::string>& names)
+{
+    static int next = 900;
+    s.players[0].library = Library();
+    for (const std::string& n : names)
+    {
+        Card c = Dw2(n).card;
+        c.m_number = next++;
+        s.players[0].library.push_back(c);
+    }
+}
+
+void HandOf(GameState& s, const std::vector<std::string>& names)
+{
+    static int next = 1900;
+    s.players[0].hand.clear();
+    for (const std::string& n : names)
+    {
+        Card c = Dw2(n).card;
+        c.m_number = next++;
+        s.players[0].hand.push_back(c);
+    }
+}
+}   // namespace
+
+TEST_CASE("Wild Pair's main-2 draw opens only when a drawn card is usable this turn (the usable-this-turn fold)")
+{
+    LoadWp2();
+    namespace fs = std::filesystem;
+    const fs::path root = fs::path(ResolveHeuristicDefaultsPath("decks"));
+    const DecisionProvider& wp = SelectDecisionProvider(DeckLoader::LoadFromFile(root / "Wild Pair" / "Wild Pair.cod"));
+    REQUIRE(std::string(wp.Name()) == "WildPair");
+    GameState s = FreshWp2();
+    s.phase = Phase::PostCombatMain;
+    PutW2(s, kGriselbrand, 1);
+    s.players[0].life = 15;                            // k = 2 activations: the draw takes the top 14
+    s.life_at_combat  = 8;                             // combat created the second one: the old clause opens
+    LibraryOf(s, { "Wild Pair", "Hunted Horror", "Forest", "Ashen Rider" });
+    s.players[0].lands_played_this_turn = 1;           // land drop used
+    const int forest = PutW2(s, "Forest", 70);
+    s.battlefield[static_cast<std::size_t>(forest)].tapped = true;   // no untapped mana, nothing floating
+    CHECK_FALSE(wp.RestrictedSecondMainLive(s));       // nothing drawn is usable now: closed
+    {
+        ArmWp2 old(heurarm::WILDPAIR_M2_USABLE, 0);    // =0 -> the pre-fold clause
+        CHECK(wp.RestrictedSecondMainLive(s));
+    }
+    {   // the -1 reading (no combat stamped) is folded too
+        const int keep = s.life_at_combat;
+        s.life_at_combat = -1;
+        CHECK_FALSE(wp.RestrictedSecondMainLive(s));
+        s.life_at_combat = keep;
+    }
+    // (a) an open land drop opens it (a Forest is among the drawn cards) ...
+    s.players[0].lands_played_this_turn = 0;
+    CHECK(wp.RestrictedSecondMainLive(s));
+    // ... but not when no drawn card is a land
+    LibraryOf(s, { "Wild Pair", "Hunted Horror", "Ashen Rider" });
+    CHECK_FALSE(wp.RestrictedSecondMainLive(s));
+    // ... nor when the only land sits BELOW the cards the draw takes (14 non-lands first)
+    {
+        std::vector<std::string> deep(14, "Ashen Rider");
+        deep.push_back("Forest");
+        LibraryOf(s, deep);
+        CHECK_FALSE(wp.RestrictedSecondMainLive(s));
+        s.players[0].life = 22;                        // k = 3: the draw now reaches the Forest
+        s.life_at_combat  = 15;
+        CHECK(wp.RestrictedSecondMainLive(s));
+        s.players[0].life = 15;
+        s.life_at_combat  = 8;
+    }
+    s.players[0].lands_played_this_turn = 1;
+    // (b) a drawn Lotus Bloom ({0} suspend) opens it
+    LibraryOf(s, { "Wild Pair", "Lotus Bloom", "Ashen Rider" });
+    CHECK(wp.RestrictedSecondMainLive(s));
+    LibraryOf(s, { "Wild Pair", "Hunted Horror", "Ashen Rider" });
+    CHECK_FALSE(wp.RestrictedSecondMainLive(s));
+    // (c) a drawn spell the mana pays for: one untapped Forest pays a drawn Dreadnought ({1}), not a Horror ({B}{B})
+    s.battlefield[static_cast<std::size_t>(forest)].tapped = false;
+    CHECK_FALSE(wp.RestrictedSecondMainLive(s));
+    LibraryOf(s, { "Wild Pair", "Phyrexian Dreadnought", "Ashen Rider" });
+    CHECK(wp.RestrictedSecondMainLive(s));
+    LibraryOf(s, { "Wild Pair", "Hunted Horror", "Ashen Rider" });
+    s.battlefield[static_cast<std::size_t>(forest)].tapped = true;
+    // ... an untapped storage land pays at its counters ...
+    const int trees = PutW2(s, "Hollow Trees", 71);
+    CHECK_FALSE(wp.RestrictedSecondMainLive(s));       // no counters: no mana
+    s.battlefield[static_cast<std::size_t>(trees)].storage_counters = 2;
+    CHECK(wp.RestrictedSecondMainLive(s));             // 2 pays the Horror
+    s.battlefield[static_cast<std::size_t>(trees)].tapped = true;
+    CHECK_FALSE(wp.RestrictedSecondMainLive(s));
+    // ... an untapped Lotus Bloom on the battlefield (its crack, 3) ...
+    const int bloom = PutW2(s, "Lotus Bloom", 72);
+    CHECK(wp.RestrictedSecondMainLive(s));
+    s.battlefield[static_cast<std::size_t>(bloom)].tapped = true;
+    CHECK_FALSE(wp.RestrictedSecondMainLive(s));
+    // ... and floating mana (2 pays the Horror; 1 does not)
+    s.floating_mana.green = 1;
+    CHECK_FALSE(wp.RestrictedSecondMainLive(s));
+    s.floating_mana.green = 2;
+    CHECK(wp.RestrictedSecondMainLive(s));
+    s.floating_mana.green = 1;
+    // (d) mana up + an affordable reorder: Enlightened Tutor ({W}) in hand opens it; an unaffordable one does not
+    HandOf(s, { "Enlightened Tutor" });
+    CHECK(wp.RestrictedSecondMainLive(s));
+    s.floating_mana.green = 0;
+    CHECK_FALSE(wp.RestrictedSecondMainLive(s));
+    s.floating_mana.green = 1;
+    HandOf(s, { "Phyrexian Dreadnought" });            // a creature, but no Wild Pair out: no shuffle
+    CHECK_FALSE(wp.RestrictedSecondMainLive(s));
+    PutW2(s, "Wild Pair", 73);                         // now its cast fires Wild Pair's fetch (a shuffle)
+    CHECK(wp.RestrictedSecondMainLive(s));
+    s.floating_mana.green = 0;
+    CHECK_FALSE(wp.RestrictedSecondMainLive(s));
+    // the old clause still gates first: no new activation -> closed even with a usable draw
+    s.floating_mana.green = 2;
+    s.life_at_combat = 15;
+    CHECK_FALSE(wp.RestrictedSecondMainLive(s));
 }
