@@ -478,13 +478,30 @@ int Find(const GameState& s, int num)
     { if (s.battlefield[i].card.m_number == num) { return static_cast<int>(i); } }
     return -1;
 }
+// Every number the payer can touch or record is unambiguous on `s`: the active player's permanents hold pairwise
+// distinct numbers, and no other player's permanent holds one of them. Other players' permanents may share numbers
+// among THEMSELVES (a legacy reference's passive opponent lands all carry number 0). That is sound because the payer
+// never looks an opponent's permanent up by number:
+//   * a payment taps, sacrifices or counts only the paying player's permanents (TapForCostDirect, a pre-tap: by number
+//     AND controller, ApplyPreTapImpl; a stated-rest tap: TapFirst), and the payer pays only for the active player;
+//   * every number the payer records or looks up (TappedBy, Key / CKey, ClassOfInto, FirstOfClass, Rec::tap_first, a
+//     pin, the stated rest's items) comes from an active player's permanent, and Find of such a number reaches that
+//     permanent, since no other permanent holds it (the check below);
+//   * Transfer carries only the active player's permanents and takes every other permanent from the native world as is,
+//     and ApplyDelta moves only the active player's permanents (a duplicate opponent number is in both `pre` and `post`,
+//     so it is never re-added);
+//   * SnapHash is a bucket hash (operator== decides): equal opponent numbers only make two boards share a bucket.
 bool NumbersUnique(const GameState& s)
 {
     thread_local std::vector<int> v;   // warm (nothing below re-enters)
     v.clear();
-    for (const Permanent& p : s.battlefield) { v.push_back(p.card.m_number); }
+    const int act = s.active_player_index;
+    for (const Permanent& p : s.battlefield) { if (p.controller_index == act) { v.push_back(p.card.m_number); } }
     std::sort(v.begin(), v.end());
-    return std::adjacent_find(v.begin(), v.end()) == v.end();
+    if (std::adjacent_find(v.begin(), v.end()) != v.end()) { return false; }
+    for (const Permanent& p : s.battlefield)
+    { if (p.controller_index != act && std::binary_search(v.begin(), v.end(), p.card.m_number)) { return false; } }
+    return true;
 }
 // The active player's permanents a payment spent: untapped in `pre`, tapped or gone in `post`.
 std::vector<int> TappedBy(const GameState& pre, const GameState& post)
@@ -593,6 +610,7 @@ Tx Transfer(const GameState& a_post, const GameState& n_post, const GameState& n
     for (std::size_t i = 0; i < out.battlefield.size(); ++i)
     {
         Permanent& r = out.battlefield[i];
+        if (r.controller_index != act) { continue; }   // a payment never touches another player's permanent: native's
         const int ni = FindNum(nn_post, r.card.m_number);
         if (ni < 0) { continue; }   // entered between: as in the native world
         const Permanent& n = n_post.battlefield[ni];

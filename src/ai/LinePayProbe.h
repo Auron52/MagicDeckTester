@@ -259,8 +259,10 @@ inline bool WalkOn() { return LiveOn() && WalkMode() > 0; }
 // Pass 1 asks whether one happened.
 inline thread_local unsigned long long t_walk_pay_fails = 0;
 inline void NoteWalkPayFail() { ++t_walk_pay_fails; }
-// Every permanent's card number unique on `s` (HookA answers "duplicate-numbers" -- unmodeled -- otherwise; a walk board
-// with a pushed phantom is the common case, so the walks skip pass 2 for it).
+// Every number the payer can touch unambiguous on `s`: the active player's permanents' numbers pairwise distinct and held
+// by no other player's permanent; other players' permanents may share numbers among themselves (LinePayProbe.cpp
+// NumbersUnique says why that is sound). HookA answers "duplicate-numbers" -- unmodeled -- otherwise; a walk board with a
+// pushed phantom is the common case, so the walks skip pass 2 for it.
 bool BoardNumbersUnique(const GameState& s);
 inline thread_local unsigned long long t_walk_pass2_runs = 0;   // walk pass 2s started on this thread
 // A walk's scratch board: records its cast payments when a walk LiveScope is unbound on top (pass 2). RAII.
