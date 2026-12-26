@@ -981,9 +981,11 @@ TEST_CASE("Curse clock: the USER's situational Misfortunes order (refined 2026-1
     w.players[0].hand.push_back(LwCard("Jokulhaups", 400));
     CHECK(CurseTutorOrdered(w, 0, 1).front() == "Cruel Reality");
     CHECK(menu(w).front() == "Cruel Reality");
-    // Toxic Deluge is a sweeper too.
+    // Toxic Deluge ({2}{B}) is a sweeper too -- castable once a Swamp joins the six Mountains, not before.
     GameState td = g;
     td.players[0].hand.push_back(LwCard("Toxic Deluge", 401));
+    CHECK_FALSE(has(menu(td), "Cruel Reality"));
+    LwPut(td, "Swamp", 120);
     CHECK(has(menu(td), "Cruel Reality"));
     // An uncastable Jokulhaups (two Mountains tapped -> four untapped) is no sweeper.
     GameState un = w;
@@ -997,7 +999,7 @@ TEST_CASE("Curse clock: the USER's situational Misfortunes order (refined 2026-1
     CHECK(menu(nc).front() == "Cruel Reality");
     // Never the last name: Cruel Reality the only legal name stays offered.
     GameState last = g;
-    last.players[0].library.clear();
+    while (!last.players[0].library.empty()) { last.players[0].library.erase(last.players[0].library.begin()); }
     last.players[0].library.push_back(LwCard("Cruel Reality", 600));
     CHECK(menu(last) == std::vector<std::string>{ "Cruel Reality" });
     // MTG_CURSES_TUTOR_CR_NEEDS_SWEEPER=0 (the per-job arm): offered again.
@@ -1021,6 +1023,7 @@ TEST_CASE("Jokulhaups then Bolt in one plan: the Bolt is paid from the pre-wipe 
         const int birds = LwPut(s, "Birds of Paradise", 110);
         if (sick_birds) { s.battlefield[static_cast<std::size_t>(birds)].entered_this_turn = true; }
         LwCurse(s, "Curse of Thirst", 300, 1);                   // the W5 gate: a damage Curse is working
+        s.players[1].life = 3;                                   // ...and its clock kills within 4 upkeeps (3 x 1)
         LwPut(s, "Mountain", opponentdeck::kNumberBase + 0, 1);
         s.players[0].hand.push_back(LwCard("Jokulhaups", 400));
         s.players[0].hand.push_back(LwCard("Lightning Bolt", 401));
@@ -1047,12 +1050,12 @@ TEST_CASE("Jokulhaups then Bolt in one plan: the Bolt is paid from the pre-wipe 
         CHECK(LwCount(s.players[0].graveyard, "Jokulhaups") == 1);
         if (!sick_birds)
         {
-            CHECK(s.players[1].life == 17);                       // the Bolt resolved off the float
+            CHECK(s.players[1].life == 0);                        // the Bolt (3) resolved off the float
             CHECK(LwCount(s.players[0].graveyard, "Lightning Bolt") == 1);
         }
         else
         {
-            CHECK(s.players[1].life == 20);                       // six mana only: nothing left for the Bolt
+            CHECK(s.players[1].life == 3);                        // six mana only: nothing left for the Bolt
         }
     }
 }

@@ -844,7 +844,10 @@ TEST_CASE("Misfortunes 2HG: it fetches onto the head it enchants, testing that h
     GameState s = MisBoard(0); s.players[1].life = 30;
     s.battlefield.push_back(Curse("Curse of Misfortunes", 10, 2));
     s.battlefield.push_back(Curse("Curse of Bloodletting", 11, 1));   // on head 1: still legal for head 2
-    PerformUpkeepCurseTutor(s, SnapshotUpkeepCurseTutor(s), Pin1(0), 0);
+    const auto ord2 = CurseTutorOrdered(s, 0, 2);
+    const auto it = std::find(ord2.begin(), ord2.end(), "Curse of Bloodletting");
+    REQUIRE(it != ord2.end());
+    PerformUpkeepCurseTutor(s, SnapshotUpkeepCurseTutor(s), Pin1(static_cast<int>(it - ord2.begin())), 0);
     CHECK(CursesOn(s, 2) == std::vector<std::string>{ "Curse of Bloodletting", "Curse of Misfortunes" });
 }
 
@@ -981,9 +984,12 @@ TEST_CASE("Bloodletting: Curses search Bolt's target; the cast-order tier puts t
     GameState s = Base();
     CHECK(Prov().CastOrderRank(s, CD("Curse of Bloodletting")) < Prov().CastOrderRank(s, CD("Lightning Bolt")));
     CHECK(Prov().CastOrderRank(s, CD("Curse of Misfortunes")) == 14);
-    // SelectionLethalThreshold's soundness premise: Bloodletting precedes every damage spell of the list.
-    for (const char* dmg : { "Lightning Bolt", "Wildfire" })
-    { CHECK(Prov().CastOrderRank(s, CD("Curse of Bloodletting")) < Prov().CastOrderRank(s, CD(dmg))); }
+    // SelectionLethalThreshold's soundness premise: Bloodletting precedes every spell of the list that damages a PLAYER.
+    // Lightning Bolt is the only one; Wildfire (rank 2 since the USER's 2026-12-26 ruling, ahead of the Curses) damages
+    // creatures only, so it adds no term to the player-damage projection.
+    CHECK(Prov().CastOrderRank(s, CD("Curse of Bloodletting")) < Prov().CastOrderRank(s, CD("Lightning Bolt")));
+    CHECK(CD("Wildfire").params.damage_all_creatures == 4);
+    CHECK_FALSE(CD("Wildfire").params.damage_each_opponent);
 }
 
 // USER 2026-12-26: "I agree that we should make sure to count bolt as 6 if we can land a Bloodletting." The this-turn
@@ -1241,10 +1247,12 @@ TEST_CASE("CursesProvider and the new Curses: self prune, greedy value, Misfortu
     s.battlefield.push_back(Curse("Curse of Thirst", 101, 1));
     REQUIRE(Prov().ArchetypeCardValue(s, CD("Curse of Fool's Wisdom"), 100, v));
     CHECK(v == 100 + 200);                             // Thirst +1, plus the drain
-    const std::vector<std::string> legal = { "Curse of Fool's Wisdom", "Curse of Thirst", "Cruel Reality",
-                                             "Curse of Bloodletting" };
+    // The situational order (USER 2026-12-26), Thirst attached, one opposing creature: Fool's Wisdom (Thirst +1, drain 2)
+    // and Bloodletting (Thirst 2 doubled) both add 3, Cruel Reality only Thirst's +1 (the creature soaks it); the tie
+    // goes to Bloodletting, then the tie order Cruel Reality > Fool's Wisdom.
+    const std::vector<std::string> legal = { "Curse of Fool's Wisdom", "Cruel Reality", "Curse of Bloodletting" };
     CHECK(Prov().CurseTutorOrder(s, 0, 1, legal)
-          == std::vector<std::string>{ "Curse of Bloodletting", "Curse of Thirst", "Cruel Reality", "Curse of Fool's Wisdom" });
+          == std::vector<std::string>{ "Curse of Bloodletting", "Cruel Reality", "Curse of Fool's Wisdom" });
     CHECK(Prov().CurseTutorFoldProven(s, legal));
     GameState g = Base();
     CHECK_FALSE(CursesWorkingOnOpponent(g, 0));
@@ -1290,6 +1298,7 @@ TEST_CASE("Curses order 2: the land drop's position right after Wildfire is offe
     for (int k = 0; k < 3; ++k) { CP(s, "Swamp", 4 + k); }
     CP(s, "Mountain", 7001, 1); CP(s, "Mountain", 7002, 1);      // the opponent: 2 lands (a full wipe)
     s.battlefield.push_back(Curse("Curse of Thirst", 101, 1));  // a Curse working (the W5 gate)
+    s.players[1].life = 3;                                      // ...whose clock kills within 4 upkeeps
     s.players[0].hand.push_back(CC("Wildfire", 50));
     s.players[0].hand.push_back(CC("Mountain", 51));
     REQUIRE(Prov().OffersCastNow(s, 0, CD("Wildfire")));
