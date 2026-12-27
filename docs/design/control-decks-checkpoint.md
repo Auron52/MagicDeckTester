@@ -1307,3 +1307,15 @@ their agents ask. Relaunch: `nohup setsid bash build/scratch/bigq/bigq.sh`.
 - forecast successor running (wip/duel-forecast; parity test direction: in-process must not read real hidden zones unless nc-off is
   documented full-info). int10 integrator running (wip/ctl-int10 = fcm + burnbugs holdtie replaylog ee-fix eeplay combat winprob(off)
   nckeep(off) keeppolicy landchoice; writes build/scratch/land1227b/15-smoke_int10.job + 16-regr_int10.job for the parent).
+
+## 17:00 UTC 12-27 — forecast DONE, landchoice DONE, both into int10
+- forecast (wip/duel-forecast 8bae914db): parity test fixed by making the SPLIT send real zones when nc is off (duel-nc.md §1: nc off =
+  clairvoyant A/B arm); nc-on untouched. 16/16 re-runs: 12 identical, 4 changed, no winner changed; Cyclone__EE__00 EE no longer
+  O-Rings its own Sprawl. 2041/2042 forecast A/B ENABLED. Added to int10 scope (integrator told; build int10c).
+  Follow-ups owed: (a) fetch kept for life cracked late by executor (search idle keeps life, executor pays at end step);
+  (b) K=8 samples-won-before-win-turn coarseness (one sample overruled development); (c) combat: price animated O-Ring's exile link
+  before attacking; (d) lookahead notional attack ignores annihilator.
+- landchoice (wip/duel-landchoice 23f1094d0): BASICS_VS_PUNISHER / LAND_NEED / FETCH_RESPONSE all ON; 16 re-runs 8 better 1 neutral,
+  goldfish identical. A/B jobs renamed 2045-landchoice_off / 2046-landchoice_on. LAND_NEED default = USER Q after A/B.
+  Found: duel no-win rule commits an empty line (drops Myriad activation + a land drop) -> sent to winprob agent (building wplc merge).
+- bigq heartbeat "slowest" shows a FINISHED game (DR0__Stompy__Cyclone__03 done at 72.4M ms) -> minor runner bug, owed.
