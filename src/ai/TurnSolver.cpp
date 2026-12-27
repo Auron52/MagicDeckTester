@@ -89713,6 +89713,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         // DEPLETION SBA LOCKSTEP (see DepletionSbaOn): constructed FIRST so it runs LAST at exit, after
         // the draw-trigger flush below -- the executor's SBA follows EffectHandler::Resolve's flush.
         struct NestScope { int& n; explicit NestScope(int& x) : n(x) { ++n; } ~NestScope() { --n; } } _one_nest(apply_one_nest);
+        // A game ALREADY won before this cast begins (the plan's earlier step, or the land drop's trigger, decided it):
+        // the cast-trigger boundary below stops only a cast whose OWN cost or cast triggers end the game.
+        const bool opp_lost_at_cast = OpponentHasLost(state);
         DepletionSbaAtResolution _sba(state);
         MiracleResolutionScope _miracle_cast{state};
         DrawTriggerFlushScope _dtf_cast(state);
@@ -91310,7 +91313,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             FireProwess(state, def);
             FlushNoncombatTriggersAtPriorityBoundary(state);
         }
-        if (SelfHasLostUnderModel(state) || OpponentHasLost(state)) { return; }
+        if (SelfHasLostUnderModel(state) || (OpponentHasLost(state) && !opp_lost_at_cast)) { return; }
 
         // EMRAKUL'S EXTRA TURN and THE ULAMOGS' TARGETED CAST TRIGGERS -- the inline twin of the executor's
         // PushCastTriggers (pushed after FireOnCastTriggers/FireProwess there too) + ResolveTriggered. They
