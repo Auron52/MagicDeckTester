@@ -4425,6 +4425,42 @@
     "toughness": null,
     "type_line": "Land"
   },
+  "Honden of Cleansing Fire": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{3}{W}",
+    "oracle_text": "At the beginning of your upkeep, you gain 2 life for each Shrine you control.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Enchantment — Shrine"
+  },
+  "Honden of Infinite Rage": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{2}{R}",
+    "oracle_text": "At the beginning of your upkeep, Honden of Infinite Rage deals damage to any target equal to the number of Shrines you control.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Enchantment — Shrine"
+  },
+  "Honden of Life's Web": {
+    "cmc": 5.0,
+    "keywords": [],
+    "mana_cost": "{4}{G}",
+    "oracle_text": "At the beginning of your upkeep, create a 1/1 colorless Spirit creature token for each Shrine you control.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Enchantment — Shrine"
+  },
+  "Honden of Night's Reach": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{3}{B}",
+    "oracle_text": "At the beginning of your upkeep, target opponent discards a card for each Shrine you control.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Enchantment — Shrine"
+  },
   "Horizon Canopy": {
     "cmc": 0.0,
     "keywords": [],
@@ -6855,6 +6891,17 @@
     "toughness": null,
     "type_line": "Artifact — Equipment"
   },
+  "Paradox Haze": {
+    "cmc": 3.0,
+    "keywords": [
+      "Enchant"
+    ],
+    "mana_cost": "{2}{U}",
+    "oracle_text": "Enchant player\nAt the beginning of enchanted player's first upkeep each turn, that player gets an additional upkeep step after this step.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment — Aura"
+  },
   "Parallax Wave": {
     "cmc": 4.0,
     "keywords": [
@@ -7842,6 +7889,60 @@
     "toughness": "1",
     "type_line": "Creature — Shapeshifter"
   },
+  "Sanctum of All": {
+    "cmc": 5.0,
+    "keywords": [],
+    "mana_cost": "{W}{U}{B}{R}{G}",
+    "oracle_text": "At the beginning of your upkeep, you may search your library and/or graveyard for a Shrine card and put it onto the battlefield. If you search your library this way, shuffle.\nIf a triggered ability of another Shrine you control triggers while you control six or more Shrines, that ability triggers an additional time.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Enchantment — Shrine"
+  },
+  "Sanctum of Calm Waters": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{3}{U}",
+    "oracle_text": "At the beginning of your first main phase, you may draw X cards, where X is the number of Shrines you control. If you do, discard a card.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Enchantment — Shrine"
+  },
+  "Sanctum of Fruitful Harvest": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{2}{G}",
+    "oracle_text": "At the beginning of your first main phase, add X mana of any one color, where X is the number of Shrines you control.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Enchantment — Shrine"
+  },
+  "Sanctum of Shattered Heights": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{2}{R}",
+    "oracle_text": "{1}, Discard a land card or Shrine card: Sanctum of Shattered Heights deals X damage to target creature or planeswalker, where X is the number of Shrines you control.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Enchantment — Shrine"
+  },
+  "Sanctum of Stone Fangs": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{1}{B}",
+    "oracle_text": "At the beginning of your first main phase, each opponent loses X life and you gain X life, where X is the number of Shrines you control.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Enchantment — Shrine"
+  },
+  "Sanctum of Tranquil Light": {
+    "cmc": 1.0,
+    "keywords": [],
+    "mana_cost": "{W}",
+    "oracle_text": "{5}{W}: Tap target creature. This ability costs {1} less to activate for each Shrine you control.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Enchantment — Shrine"
+  },
   "Sandstone Needle": {
     "cmc": 0.0,
     "keywords": [],
@@ -8193,6 +8294,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Legendary Planeswalker — Serra"
+  },
+  "Serra's Sanctum": {
+    "cmc": 0.0,
+    "keywords": [],
+    "mana_cost": "",
+    "oracle_text": "{T}: Add {W} for each enchantment you control.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Land"
   },
   "Sethron, Hurloon General": {
     "cmc": 5.0,
@@ -8802,6 +8912,15 @@
     "power": "0",
     "toughness": "4",
     "type_line": "Artifact Creature — Phyrexian Horror"
+  },
+  "Sphere of Safety": {
+    "cmc": 5.0,
+    "keywords": [],
+    "mana_cost": "{4}{W}",
+    "oracle_text": "Creatures can't attack you or planeswalkers you control unless their controller pays {X} for each of those creatures, where X is the number of enchantments you control.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment"
   },
   "Spider Umbra": {
     "cmc": 1.0,
@@ -10382,6 +10501,15 @@
     "keywords": [],
     "mana_cost": "",
     "oracle_text": "This land enters tapped with two charge counters on it.\n{T}: Add {U}.\n{T}, Remove a charge counter from this land: Add one mana of any color.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Land"
+  },
+  "Vivid Meadow": {
+    "cmc": 0.0,
+    "keywords": [],
+    "mana_cost": "",
+    "oracle_text": "This land enters tapped with two charge counters on it.\n{T}: Add {W}.\n{T}, Remove a charge counter from this land: Add one mana of any color.",
     "power": null,
     "toughness": null,
     "type_line": "Land"

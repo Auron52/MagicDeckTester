@@ -22400,6 +22400,157 @@
    "oracle_text": "Trample\nWhile you're searching your library, you may cast this card from your library. [How many copies a land search casts is a searched count on the search itself (Action::library_casts), paid with the search as one bill before any fetched land arrives. The copies leave the library before the search, their cast triggers fire then, and they enter the battlefield after the search and its shuffle. They do not sit on the engine's stack object: the goldfish opponent never responds, so nothing can tell. In human play the search asks once per castable copy. Not offered during an optional search (a 'you may search' trigger), which no list with this card has.]",
    "template": "vanilla_creature",
    "parameters": {"cast_from_library_while_searching": true}
+  },
+  {
+   "name": "Honden of Infinite Rage",
+   "mana_cost": "{2}{R}",
+   "types": ["Enchantment"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Shrine"],
+   "keywords": [],
+   "oracle_text": "At the beginning of your upkeep, Honden of Infinite Rage deals damage to any target equal to the number of Shrines you control. [SEARCHED: the target of each trigger (one per copy when Sanctum of All doubles it) is an ordinal of the Shrine crossing pin, chosen among the opponent's face, creatures and planeswalkers of either side, and our own face. The number of Shrines is counted on resolution.]",
+   "template": "custom",
+   "parameters": {"upkeep_shrine_damage": 1}
+  },
+  {
+   "name": "Honden of Night's Reach",
+   "mana_cost": "{3}{B}",
+   "types": ["Enchantment"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Shrine"],
+   "keywords": [],
+   "oracle_text": "At the beginning of your upkeep, target opponent discards a card for each Shrine you control. [The opponent chooses what to discard (CR 701.8b): the passive opponent's own shed rule (opponentdeck::CleanupShedIndex). In 2HG the target is one head, a searched ordinal of the Shrine crossing pin while both heads hold a card. The count is read on resolution. It can empty the opponent's hand every turn, so the deck may earn free turns (like Sire of Insanity).]",
+   "template": "custom",
+   "parameters": {"upkeep_shrine_discard": 1}
+  },
+  {
+   "name": "Honden of Life's Web",
+   "mana_cost": "{4}{G}",
+   "types": ["Enchantment"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Shrine"],
+   "keywords": [],
+   "oracle_text": "At the beginning of your upkeep, create a 1/1 colorless Spirit creature token for each Shrine you control. [The Spirits are created during our upkeep, so they are summoning sick that turn and can attack from the next. The count is read on resolution.]",
+   "template": "custom",
+   "parameters": {"upkeep_shrine_tokens": 1, "upkeep_token_power": 1, "upkeep_token_toughness": 1, "upkeep_token_subtypes": ["Spirit"]}
+  },
+  {
+   "name": "Honden of Cleansing Fire",
+   "mana_cost": "{3}{W}",
+   "types": ["Enchantment"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Shrine"],
+   "keywords": [],
+   "oracle_text": "At the beginning of your upkeep, you gain 2 life for each Shrine you control. [Modelled in full. Nearly inert: the goldfish opponent does not attack, so the life only offsets our own payments.]",
+   "template": "custom",
+   "parameters": {"upkeep_shrine_life": 2}
+  },
+  {
+   "name": "Paradox Haze",
+   "mana_cost": "{2}{U}",
+   "types": ["Enchantment"],
+   "subtypes": ["Aura"],
+   "keywords": [],
+   "oracle_text": "Enchant player\nAt the beginning of enchanted player's first upkeep each turn, that player gets an additional upkeep step after this step. [PROVISIONAL: always enchants ourselves (enchanting the opponent is legal, but every upkeep trigger in this list says 'your upkeep'), so the enchanted player is not asked. The additional upkeep is run inside PerformUpkeepShrines, which repeats ONLY the Shrine triggers: a deck that pairs Paradox Haze with any other upkeep trigger is refused at stamp time, naming the card. Each Paradox Haze adds one upkeep.]",
+   "template": "custom",
+   "parameters": {"extra_upkeep_after_first": true}
+  },
+  {
+   "name": "Sanctum of All",
+   "mana_cost": "{W}{U}{B}{R}{G}",
+   "types": ["Enchantment"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Shrine"],
+   "keywords": [],
+   "oracle_text": "At the beginning of your upkeep, you may search your library and/or graveyard for a Shrine card and put it onto the battlefield. If you search your library this way, shuffle.\nIf a triggered ability of another Shrine you control triggers while you control six or more Shrines, that ability triggers an additional time. [SEARCHED: decline, or each distinct Shrine name in the graveyard, or each in the library, per upkeep (an ordinal of the Shrine crossing pin). The put resolves before our other Shrine triggers of the same upkeep: whether and how often those trigger was fixed as the upkeep began, and a larger count is never worse for this list. A Shrine it puts in does not trigger in that upkeep step. The six-Shrine test is made when an ability triggers, not when it resolves. PROVISIONAL: 'graveyard pick, but also search and shuffle' and 'search, find nothing, shuffle' are not enumerated (they only re-roll an unknown library).]",
+   "template": "custom",
+   "parameters": {"upkeep_shrine_tutor": true, "shrine_trigger_doubler_min": 6}
+  },
+  {
+   "name": "Sanctum of Fruitful Harvest",
+   "mana_cost": "{2}{G}",
+   "types": ["Enchantment"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Shrine"],
+   "keywords": [],
+   "oracle_text": "At the beginning of your first main phase, add X mana of any one color, where X is the number of Shrines you control. [The mana is a one-shot payment source ('Shrine Mana (X)', never a card) that pays X mana of ONE colour and is gone when the main phase ends. PROVISIONAL: its colour is chosen when the mana is first spent rather than on resolution (the search is clairvoyant, so it reaches the same plans).]",
+   "template": "custom",
+   "parameters": {"first_main_shrine_mana": true}
+  },
+  {
+   "name": "Sanctum of Calm Waters",
+   "mana_cost": "{3}{U}",
+   "types": ["Enchantment"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Shrine"],
+   "keywords": [],
+   "oracle_text": "At the beginning of your first main phase, you may draw X cards, where X is the number of Shrines you control. If you do, discard a card. [SEARCHED: decline, or draw X and discard any one distinct name of the resulting hand (an ordinal of the Shrine crossing pin). A draw from an empty library loses the game.]",
+   "template": "custom",
+   "parameters": {"first_main_shrine_loot": true}
+  },
+  {
+   "name": "Sanctum of Stone Fangs",
+   "mana_cost": "{1}{B}",
+   "types": ["Enchantment"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Shrine"],
+   "keywords": [],
+   "oracle_text": "At the beginning of your first main phase, each opponent loses X life and you gain X life, where X is the number of Shrines you control. [Life loss, not damage. In 2HG each opposing head loses X from the shared total, and we gain X once.]",
+   "template": "custom",
+   "parameters": {"first_main_shrine_drain": true}
+  },
+  {
+   "name": "Sanctum of Tranquil Light",
+   "mana_cost": "{W}",
+   "types": ["Enchantment"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Shrine"],
+   "keywords": [],
+   "oracle_text": "{5}{W}: Tap target creature. This ability costs {1} less to activate for each Shrine you control. [PROVISIONAL DEFERRAL, awaiting the USER: the activated ability is not modelled. The goldfish opponent's creatures never attack or block, so tapping one changes nothing. It counts as a Shrine and as an enchantment.]",
+   "template": "custom",
+   "parameters": {"inert_abilities_reviewed": true}
+  },
+  {
+   "name": "Sanctum of Shattered Heights",
+   "mana_cost": "{2}{R}",
+   "types": ["Enchantment"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Shrine"],
+   "keywords": [],
+   "oracle_text": "{1}, Discard a land card or Shrine card: Sanctum of Shattered Heights deals X damage to target creature or planeswalker, where X is the number of Shrines you control. [PART 2 PENDING: the discard ability is data only and is not offered yet; until then the card is a Shrine with no ability]",
+   "template": "custom",
+   "parameters": {"discard_damage_cost": "{1}", "discard_damage_types": ["Land"], "discard_damage_subtypes": ["Shrine"], "discard_damage_per_own_subtype": "Shrine"}
+  },
+  {
+   "name": "Sphere of Safety",
+   "mana_cost": "{4}{W}",
+   "types": ["Enchantment"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Creatures can't attack you or planeswalkers you control unless their controller pays {X} for each of those creatures, where X is the number of enchantments you control. [PROVISIONAL DEFERRAL, awaiting the USER: the attack tax is not modelled. The goldfish opponent never attacks. It counts as an enchantment.]",
+   "template": "custom",
+   "parameters": {"inert_abilities_reviewed": true}
+  },
+  {
+   "name": "Serra's Sanctum",
+   "mana_cost": "",
+   "types": ["Land"],
+   "supertypes": ["Legendary"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "{T}: Add {W} for each enchantment you control. [PART 2 PENDING: it taps for one {W} whatever the number of enchantments until the scaled yield lands]",
+   "template": "basic_land",
+   "parameters": {"produces": ["W"], "mana_per_own_enchantment": true}
+  },
+  {
+   "name": "Vivid Meadow",
+   "mana_cost": "",
+   "types": ["Land"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "This land enters tapped with two charge counters on it.\n{T}: Add {W}.\n{T}, Remove a charge counter from this land: Add one mana of any color. [PART 2 PENDING: a Vivid Meadow without counters still reads as a blue source at one engine site until the fix lands]",
+   "template": "basic_land",
+   "parameters": {"produces": ["W", "U", "B", "R", "G"], "enters_tapped": true, "enters_with_mana_counters": 2}
   }
 ]
 }
