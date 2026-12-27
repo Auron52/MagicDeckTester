@@ -410,5 +410,14 @@ Revised mana lines (replacing "3 lands + up to 3 accelerants, sources to 6"), in
 
 Curse rank in the discard policy is now Thirst > Misfortunes #2 > Bloodletting > Cruel Reality > Fool's Wisdom (the core
 "other Curse" fallback: Bloodletting > Cruel Reality > Fool's Wisdom). The unrolled reference list above still shows the
-old rank in lines 5 and 12; the bucket form is authoritative. The Misfortunes tutor order and the transmute prune get the
-matching change on wip/curses-20261224-claude (lever MTG_CURSES_TUTOR_BLOOD_PROMOTE, in progress).
+old rank in lines 5 and 12; the bucket form is authoritative. The Misfortunes tutor ORDER gets the matching change on
+wip/curses-20261224-claude (lever MTG_CURSES_TUTOR_BLOOD_PROMOTE, in progress). The Brainspoil transmute prune is NOT
+changed. USER follow-ups (verbatim): "The problem with the Bloodletting is that if you search and play it this turn you get
+no damage. However, it still hits for quite a lot on the next turn when Curse of Thirst drops." / "But typically you would
+prefer to drop Curse of Thirst first and then get bloodletting and play the extra one next turn." / "I don't think
+Bloodletting is a better choice than Curse of Thirst for Brainspoil. I was talking about what you search with Curse of
+Misfortunes. That is the case where, if you knew you were playing Bloodletting this turn, you might search for Bloodletting
+to have 2 for a subsequent turn. (because you cannot do this later)"
+NOTE for this discard policy: the USER's Bloodletting point is about the Misfortunes fetch, so whether Bloodletting really
+outranks Cruel Reality / Fool's Wisdom IN HAND is the agent's reading of "Bloodletting is arguably above Fool's Wisdom or
+Cruel Reality" plus "5 mana is easier than 6 or 7"; flagged for the USER's review with the rest of this draft.
