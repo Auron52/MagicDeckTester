@@ -107145,8 +107145,6 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                 }
             }
         }
-        // DecisionProvider::CastDominancePayChecked: name an unpayable plan, so the dominance fold never drops a line for it.
-        if (dom_pay_checked && !sel.empty() && !SubsetPayableAsExecuted(state, cands, sel)) { plan.would_drop.push_back("unpaid"); }
         plans.push_back(std::move(plan));
         if (tutor_variant)
         {
@@ -110518,6 +110516,21 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
     deduped.erase(std::remove_if(deduped.begin(), deduped.end(),
                                  [&](const TurnSolver::Plan& pl) { return PlanHasDeadOptionalEvoke(state, pl); }),
                   deduped.end());
+    // DecisionProvider::CastDominancePayChecked: name an unpayable plan, so the dominance fold never drops a line for it.
+    // Asked of the plans the dedup kept, not of every subset the walk emitted: the payer is a whole-turn prepay plus a
+    // per-cast walk, no unit bills it, and the walk emits seven to nine times what survives (Utopia Sprawl's colours x hosts;
+    // it was 52-61% of a slow Shrines game's CPU).
+    if (dom_pay_checked)
+    {
+        std::vector<int> pay_sel;
+        for (TurnSolver::Plan& p : deduped)
+        {
+            if (p.actions.empty()) { continue; }
+            pay_sel.resize(p.actions.size());
+            for (std::size_t k = 0; k < pay_sel.size(); ++k) { pay_sel[k] = static_cast<int>(k); }
+            if (!SubsetPayableAsExecuted(state, p.actions, pay_sel)) { p.would_drop.push_back("unpaid"); }
+        }
+    }
     // Loam's legal target set can change when an earlier spell sacrifices a
     // land. Search its cast position even for decks that normally keep the
     // canonical spell order; the later live target axis will distinguish them.
