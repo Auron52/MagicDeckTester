@@ -625,6 +625,19 @@ The process:
 **Why early (USER 2026-12-27):** *"The purpose of doing this stage early is to cover us prior to having a
 mulligan profile with a sensible set of rules. We don't expect it to be perfect."* So aim for a sensible
 draft, not a polished one. Do not spend measurement rounds perfecting it before the USER's first review.
+**The quality bar depends on where the policy is used (USER 2026-12-27):** *"The actual discard heuristic
+itself may or may not be crucial for the deck otherwise, but long-term they will have a mulligan profile
+address any shortfalls there. Only actual discards or other heuristics that hook into this policy need it
+to be very high quality."*
+- **Very high quality:** decks whose discard policy decides real discards. Those are cleanup, discard
+  costs, and pitch or retrace costs.
+- **Also very high quality:** decks where other heuristics read the policy, such as put-back, Brainstorm
+  or scry rankings (for example Cantrips' `cantripsbuckets`).
+- **Sensible is enough:** where the only role is pre-profile mulligan cover. The mulligan profile fixes
+  any shortfall later.
+- **Do first:** find where the deck actually discards (`MTG_TRACE=discard`, see 5i) and what reads the
+  policy.
+
 Draft both early, while the cards are being implemented, so that review overlaps the long stages rather
 than holding the landing. Measurement (5e, 5i evidence, A/B) informs the USER's review and never replaces
 it. Per NEVER BLOCK, everything keeps running while the review is open.
