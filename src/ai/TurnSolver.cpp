@@ -7817,7 +7817,8 @@ static std::vector<int> FadeExileAdmittedTargets(const GameState& state, int ctr
     return out;
 }
 static_assert(static_cast<int>(PermAbilityMode::FadeExileCreature) < 64, "PermAbilityMode availability bits are a uint64");
-static_assert(static_cast<int>(PermAbilityMode::HideawayPlay) < 64, "PermAbilityMode availability bits are a uint64");
+static bool DiscardDamageOffered(const GameState& state, const Permanent& src, const CardDefinition& sd);
+static_assert(static_cast<int>(PermAbilityMode::DiscardDamageCreature) < 64, "PermAbilityMode availability bits are a uint64");
 
 static bool SelfBounceOffered(const GameState& state, const CardDefinition& def)
 {
@@ -7934,6 +7935,7 @@ static std::uint64_t BpAvailablePermAbilityModes(const GameState& state, const P
         { PermAbilityMode::ExchangeLifeToughness, &sd.params.tap_exchange_life_toughness_cost },  // Tree of Redemption
         { PermAbilityMode::ScepterCast, &sd.params.scepter_cast_cost },
         { PermAbilityMode::HideawayPlay, &sd.params.hideaway_play_cost },   // Mosswort Bridge -- appended LAST
+        { PermAbilityMode::DiscardDamageCreature, &sd.params.discard_damage_cost },   // Sanctum of Shattered Heights -- LAST
     };
     const int ctrl = state.active_player_index;
     for (const ModeSpec& m : modes)
@@ -7942,6 +7944,7 @@ static std::uint64_t BpAvailablePermAbilityModes(const GameState& state, const P
         if (m.mode == PermAbilityMode::SelfBounce && !SelfBounceOffered(state, sd)) { continue; }
         if ((m.mode == PermAbilityMode::ScepterCast || m.mode == PermAbilityMode::HideawayPlay)
             && !PermAbilitySourceLive(state, ctrl, src.card.m_number, m.mode)) { continue; }
+        if (m.mode == PermAbilityMode::DiscardDamageCreature && !DiscardDamageOffered(state, src, sd)) { continue; }
         if (PermAbilityTaps(m.mode) && (src.tapped || !CanTapNow(src, state.battlefield))) { continue; }
         // Walls: the grant with nothing useful to grant, and the Tree's identity exchange, are never offered.
         if (m.mode == PermAbilityMode::GrantAttackDespiteDefender
@@ -9596,9 +9599,36 @@ static void CastDevotionGrowth(const GameState& state, const Action& a, int add[
     }
 }
 
+// SERRA'S SANCTUM (2026-12-27): untapped "{W} for each enchantment you control" lands of ours. Each grows by one per
+// enchantment that resolves before it taps, so the growth rides the devotion land's bounds, walks and order domain.
+static int LiveEnchantmentLands(const GameState& state)
+{
+    int n = 0;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != state.active_player_index || p.tapped) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.mana_per_own_enchantment && !LandTypeChangedToIsland(state, p)) { ++n; }
+    }
+    return n;
+}
+static bool CastGrowsEnchantmentLand(const Action& a)
+{ return a.kind == Action::Kind::CastFromHand && a.def != nullptr && a.def->card.IsEnchantment(); }
+
 static int DevotionGrowthBound(const GameState& state, const std::vector<Action>& cands,
                                const std::vector<int>* sel = nullptr)
 {
+    if (const int en = LiveEnchantmentLands(state); en > 0)   // an upper bound: +1 per land per enchantment cast
+    {
+        int k = 0;
+        if (sel != nullptr) { for (int j : *sel) { k += CastGrowsEnchantmentLand(cands[static_cast<std::size_t>(j)]) ? 1 : 0; } }
+        else { for (const Action& a : cands) { k += CastGrowsEnchantmentLand(a) ? 1 : 0; } }
+        if (LiveDevotionLands(state) == 0) { return en * k; }
+        int add2[5] = { 0, 0, 0, 0, 0 };   // both kinds of land in play: the sum of the two bounds
+        if (sel != nullptr) { for (int j : *sel) { CastDevotionGrowth(state, cands[static_cast<std::size_t>(j)], add2); } }
+        else { for (const Action& a : cands) { CastDevotionGrowth(state, a, add2); } }
+        return en * k + LiveDevotionLands(state) * std::max({ add2[0], add2[1], add2[2], add2[3], add2[4] });
+    }
     const int lands = LiveDevotionLands(state);
     if (lands == 0) { return 0; }
     int add[5] = { 0, 0, 0, 0, 0 };
@@ -9625,6 +9655,7 @@ static int DevotionGrowthBoundPrePaid(const GameState& state, const std::vector<
                                       const std::vector<int>& sel, const int* sel_pips, int supply,
                                       const ManaCost& combined)
 {
+    if (LiveEnchantmentLands(state) > 0) { return DevotionGrowthBound(state, cands, &sel); }
     const int lands = LiveDevotionLands(state);
     if (lands == 0) { return 0; }
     if (lands > 1 || sel.size() > 16) { return DevotionGrowthBound(state, cands, &sel); }
@@ -9712,7 +9743,7 @@ static int DevotionGrowthBoundSpwf(const GameState& state, const std::vector<Act
 {
     const int loose = DevotionGrowthBound(state, cands, &sel);
     if (loose <= 0) { return loose; }
-    if (LiveDevotionLands(state) != 1 || sel.size() > 16) { return loose; }
+    if (LiveDevotionLands(state) != 1 || sel.size() > 16 || LiveEnchantmentLands(state) > 0) { return loose; }
     for (int j : sel)
     {
         const Action& a = cands[static_cast<std::size_t>(j)];
@@ -9779,7 +9810,17 @@ static int DevotionGrowthBoundSpwf(const GameState& state, const std::vector<Act
 // Thragtusk off a Nykthos at two), and the rank order tries just one.
 static bool DevotionOrderDomain(const GameState& state, const std::vector<Action>& acts, const std::vector<int>& order)
 {
-    if (order.size() < 2 || LiveDevotionLands(state) == 0) { return false; }
+    if (order.size() < 2) { return false; }
+    if (LiveEnchantmentLands(state) > 0)   // Serra's Sanctum: which enchantment resolves before it taps
+    {
+        for (int j : order)
+        {
+            const Action& a = acts[static_cast<std::size_t>(j)];
+            const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+            if (a.kind == Action::Kind::CastFromHand && d != nullptr && d->card.IsEnchantment()) { return true; }
+        }
+    }
+    if (LiveDevotionLands(state) == 0) { return false; }
     for (int j : order)
     {
         const Action& a = acts[static_cast<std::size_t>(j)];
@@ -13562,6 +13603,11 @@ static bool SubsetPayableWithFiltersWalk(const GameState& state, const std::vect
     // Nykthos (Beasts F): ANY persisting permanent spell with a coloured pip grows a devotion land's yield, so the walk
     // runs in the growth order and every such permanent joins the scratch board after it pays (below).
     bool devotion_growth = false;
+    // Serra's Sanctum: every persisting enchantment the walk pays for joins the scratch board, so the land taps at the
+    // grown count. A land Aura joins through its own branch below.
+    const bool ench_growth = LiveEnchantmentLands(state) > 0
+        && std::any_of(sel.begin(), sel.end(), [&](int j) { return CastGrowsEnchantmentLand(cands[static_cast<std::size_t>(j)]); });
+    if (ench_growth) { scaled_land_growth = true; }
     for (const Permanent& p : state.battlefield)
     {
         if (p.controller_index != state.active_player_index || p.tapped) { continue; }
@@ -13614,6 +13660,8 @@ static bool SubsetPayableWithFiltersWalk(const GameState& state, const std::vect
             // ORDER ONLY: the walk is a payability probe; every subset is still searched by the enumerator.
             if (devotion_growth && cands[x].def && cands[y].def
                 && CastGrowsDevotion(*cands[x].def) && CastGrowsDevotion(*cands[y].def))
+            { return cands[x].cost.ManaValue() < cands[y].cost.ManaValue(); }
+            if (ench_growth && CastGrowsEnchantmentLand(cands[x]) && CastGrowsEnchantmentLand(cands[y]))
             { return cands[x].cost.ManaValue() < cands[y].cost.ManaValue(); }
             return false;
         });
@@ -13792,6 +13840,15 @@ static bool SubsetPayableWithFiltersWalk(const GameState& state, const std::vect
             {
                 Permanent perm;
                 perm.card = DevotionCardOf(*def);
+                perm.controller_index = cp.active_player_index;
+                perm.owner_index = cp.active_player_index;
+                cp.battlefield.push_back(perm);
+            }
+            else if (ench_growth && CastGrowsEnchantmentLand(a) && !def->card.IsCreature() && !is_rock && !is_aura
+                     && ScaledLandCreaturePersists(cp, *def))
+            {
+                Permanent perm;
+                perm.card = def->card;
                 perm.controller_index = cp.active_player_index;
                 perm.owner_index = cp.active_player_index;
                 cp.battlefield.push_back(perm);
@@ -15840,6 +15897,12 @@ static bool SeqWalkFixedOrderImpl(const GameState& state, const std::vector<Acti
                 if (def.card.m_subtypes.HasId(chosen)) { grows_scaled_land = true; break; }
             }
         }
+        // Serra's Sanctum: an enchantment that resolves before the land taps is one more {W}. An Aura that joins through
+        // the attach branch above is not pushed twice.
+        if (!grows_scaled_land && def.card.IsEnchantment() && a.kind == Action::Kind::CastFromHand
+            && !(def.params.is_land_aura && def.params.land_aura_extra_mana > 0)
+            && ScaledLandCreaturePersists(cp, def) && LiveEnchantmentLands(cp) > 0)
+        { grows_scaled_land = true; }
         const bool joins_for_mana = (def.params.mana_rock && !def.card.IsCreature()
                                      && !def.params.lens_imprint_land)
                                  || (sac_ritual_line && def.card.IsCreature())
@@ -19450,10 +19513,10 @@ static void BuildAttackTapCtx(const GameState& state, bool is_pre_combat, int pe
                 const Action& a = cands[j];
                 if (a.kind != Action::Kind::CastFromHand) { continue; }
                 const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
-                if (d == nullptr || !d->card.IsCreature()) { continue; }
+                if (d == nullptr) { continue; }
                 for (const CardParams* sub : scaler_subs)
                 {
-                    if (!ScaledDorkCountsCard(d->card, *sub)) { continue; }
+                    if (!ScaledDorkCountsCast(d->card, *sub)) { continue; }
                     if (ctx.cand_food.empty()) { ctx.cand_food.assign(cands.size(), 0); }
                     ctx.cand_food[static_cast<std::size_t>(j)] = 1;
                     break;
@@ -24097,7 +24160,10 @@ struct DorkGrowthGroup
 {
     const std::string* sub; Color col; int live; int burst;
     int kw = -1;   // Overgrown Battlement's keyword form (mana_per_creature_keyword): grouped on the KEYWORD, sub = ""
+    bool ench = false;   // Serra's Sanctum: every enchantment cast feeds it (sub = "")
     int per_feeder() const { return live + burst; }
+    // Can this CAST feed the group? Creatures only, except that the Sanctum counts enchantments.
+    bool CountsCast(const Card& c) const { return ench ? c.IsEnchantment() : (c.IsCreature() && Counts(c)); }
     // Does a creature card feed this group? The subtype read verbatim, or the keyword (ScaledDorkCountsCard's rule).
     bool Counts(const Card& c) const
     { return kw >= 0 ? c.HasKeyword(static_cast<Keyword>(kw)) : CardHasSubtype(c, *sub); }
@@ -24127,10 +24193,10 @@ static std::vector<DorkGrowthGroup> ScanDorkGrowthGroups(const GameState& state)
         bool found = false;
         for (DorkGrowthGroup& g : out)
         {
-            if (*g.sub == *gsub && g.kw == gkw && g.col == d->params.produces[0])
+            if (*g.sub == *gsub && g.kw == gkw && g.ench == d->params.mana_per_own_enchantment && g.col == d->params.produces[0])
             { ++g.live; found = true; break; }
         }
-        if (!found) { out.push_back({ gsub, d->params.produces[0], 1, 0, gkw }); }
+        if (!found) { out.push_back({ gsub, d->params.produces[0], 1, 0, gkw, d->params.mana_per_own_enchantment }); }
     }
     if (out.empty() || !UntapBurstGrowthEnabled()) { return out; }
     for (const Permanent& p : state.battlefield)
@@ -24142,7 +24208,7 @@ static std::vector<DorkGrowthGroup> ScanDorkGrowthGroups(const GameState& state)
         const std::optional<Color> feed = UntapBurstFeedColor(*d);
         for (DorkGrowthGroup& g : out)
         {
-            if (feed.has_value() && *feed == g.col && g.kw < 0 && *g.sub == d->params.untap_creature_subtype)
+            if (feed.has_value() && *feed == g.col && g.kw < 0 && !g.ench && *g.sub == d->params.untap_creature_subtype)
             { ++g.burst; break; }
         }
     }
@@ -24297,10 +24363,10 @@ static int DorkGrowthXPotential(const GameState& state, int skip)
     {
         if (k == skip || ap.hand[k].m_is_staged) { continue; }
         const CardDefinition* hd = CardDatabase::Instance().LookupCached(ap.hand[k]);
-        if (!hd || !hd->card.IsCreature()) { continue; }
+        if (!hd) { continue; }
         for (const DorkGrowthGroup& g : groups)
         {
-            if (!g.Counts(hd->card)) { continue; }
+            if (!g.CountsCast(hd->card)) { continue; }
             const int gain = g.per_feeder() - hd->card.m_mana_cost.ManaValue();
             if (gain > 0) { potential += gain; }
             break;
@@ -39794,6 +39860,7 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
         { PermAbilityMode::ExchangeLifeToughness, &pp.tap_exchange_life_toughness_cost },  // Tree of Redemption
         { PermAbilityMode::ScepterCast, &pp.scepter_cast_cost },
         { PermAbilityMode::HideawayPlay, &pp.hideaway_play_cost },   // Mosswort Bridge -- appended LAST
+        { PermAbilityMode::DiscardDamageCreature, &pp.discard_damage_cost },   // Sanctum of Shattered Heights -- LAST
     };
     // Mosswort Bridge: the spent link (kActHideawayPlayed, above) -- the activation's free play opens site 9.
     if (pp.hideaway_play_cost.has_value() && p.scepter_imprinted_card_number == 0)
@@ -39803,6 +39870,7 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
         if (!modes[i].cost->has_value()) { continue; }
         if ((modes[i].mode == PermAbilityMode::ScepterCast || modes[i].mode == PermAbilityMode::HideawayPlay)
             && !PermAbilitySourceLive(state, ctrl, num, modes[i].mode)) { continue; }
+        if (modes[i].mode == PermAbilityMode::DiscardDamageCreature && !DiscardDamageOffered(state, p, *d)) { continue; }
         if (modes[i].mode == PermAbilityMode::SelfBounce && !SelfBounceOffered(state, *d))
         { continue; }
         if (modes[i].mode == PermAbilityMode::SacLandSearch
@@ -45436,8 +45504,7 @@ static int OptimisticTurnMana(const GameState& state)
         for (const Card& c : ap.hand)
         {
             const CardDefinition* hd = CardDatabase::Instance().LookupCached(c);
-            if (hd && hd->card.IsCreature()
-                && ScaledDorkCountsCard(hd->card, d->params)) { ++m; }
+            if (hd && ScaledDorkCountsCast(hd->card, d->params)) { ++m; }
             // Overgrown Battlement (the keyword form): a Green Sun's Zenith PUT of a defender also grows it this
             // turn. Credited at one per tutor-put card in hand (a sound over-credit; keyword form only, so every
             // subtype dork's ceiling is byte-identical).
@@ -47145,8 +47212,22 @@ static std::vector<std::string> ActivationDiscardClassesUncached(const GameState
         const std::string& nm = c.m_name.str();
         if (std::find(names.begin(), names.end(), nm) == names.end()) { names.push_back(nm); }
     }
+    // Sanctum of Shattered Heights: only its eligible cards, and the provider may restrict even a single name (or all).
+    if (src_def.params.discard_damage_cost.has_value())
+    {
+        names.erase(std::remove_if(names.begin(), names.end(), [&](const std::string& nm)
+        { return !DiscardDamageLive(state, state.active_player_index, src_def.params, &nm); }), names.end());
+        if (names.empty() || HumanPlayActive()) { return names; }
+        return ResolveProvider(state).ActivationDiscardCandidates(state, src_def, names);
+    }
     if (names.size() <= 1) { return names; }
     return ResolveProvider(state).ActivationDiscardCandidates(state, src_def, names);
+}
+// Does Sanctum of Shattered Heights offer any discard now? The one read of both availability tables.
+static bool DiscardDamageOffered(const GameState& state, const Permanent& src, const CardDefinition& sd)
+{
+    return PermAbilitySourceLive(state, state.active_player_index, src.card.m_number, PermAbilityMode::DiscardDamageCreature)
+        && !ActivationDiscardClasses(state, sd).empty();
 }
 
 // ---- VAMPIRES B: CAPTIVATING VAMPIRE'S STEAL + BLOODLINE KEEPER'S TRANSFORM -- the emission helpers ----
@@ -50399,7 +50480,10 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         // with two copies of such a legend in hand, only the FIRST hand copy is offered a cast, so no plan casts both
         // (the second would resolve while we control the first -- the dominated cast above). The copies are the same
         // card, so the first copy's casts are every cast the second offered. Autonomous play only.
-        if (from_hand && def.dup_legend_inert && !source_card.m_is_staged)   // a staged copy expires: not the same card
+        const bool second_pruned = from_hand && !source_card.m_is_staged && !HumanPlayActive()
+            && def.card.HasSupertype(Supertype::Legendary)
+            && !ResolveProvider(state).OfferSecondHandLegendCast(state, state.active_player_index, def);
+        if (from_hand && (def.dup_legend_inert || second_pruned) && !source_card.m_is_staged)   // a staged copy expires: not the same card
         {
             bool earlier = false;
             for (int j = 0; j < i && !earlier; ++j)
@@ -50407,6 +50491,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 const Card& hj = ap.hand[static_cast<std::size_t>(j)];
                 earlier = !hj.m_is_staged && hj.m_name == def.card.m_name;
             }
+            if (earlier && second_pruned) { continue; }
             if (earlier && DuplicateLegendCastDominated(state, state.active_player_index, def)) { continue; }
         }
         // Suspend-only cards (Lotus Bloom, mana_cost "") have NO normal cost -- they can ONLY be
@@ -60031,7 +60116,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     // chosen_x keeps them apart in every signature. Human play orders its own steps (no
                     // twin); rollout leaves keep the trailing form (the beyond-horizon playout).
                     const bool lead_space = (g_search_candidate_enum || g_condemn_root_turn < 0)
-                                         && !HumanPlayActive();
+                                         && !HumanPlayActive()
+                                         && ResolveProvider(state).SacTutorTopLeadOffered(state, state.active_player_index);
                     for (const std::string& name : uniq)
                     {
                         Action a;
@@ -60052,6 +60138,37 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                             actions.push_back(std::move(lead));
                             continue;
                         }
+                        actions.push_back(std::move(a));
+                    }
+                }
+            }
+
+            // Sanctum of Shattered Heights: "{1}, Discard a land card or Shrine card: X damage to target creature or
+            // planeswalker". One action per eligible NAME (the provider may restrict), each its own family: a plan may
+            // discard several. The target is no axis of the autonomous search (ResolveDiscardDamage says why).
+            if (sd->params.discard_damage_cost.has_value() && DiscardDamageOffered(state, src, *sd))
+            {
+                const ManaCost cost = EffectiveActivationCost(state, state.active_player_index, src.card,
+                                                              *sd->params.discard_damage_cost);
+                ManaPool pool = turn_pool();
+                if (!FloatLeftoverManaEnabled()) { pool.AddPool(state.floating_mana); }   // the pool already credits the float
+                if (pool.CanPay(cost))
+                {
+                    const std::vector<std::string> pins = HumanPlayActive() ? std::vector<std::string>{ std::string() }
+                                                                            : ActivationDiscardClasses(state, *sd);
+                    for (const std::string& name : pins)
+                    {
+                        Action a;
+                        a.kind           = Action::Kind::ActivatePermAbility;
+                        a.card_name      = src.card.m_name;
+                        a.def            = sd;
+                        a.hand_index     = -1;
+                        a.sac_source_id  = src.card.m_number;
+                        a.ability_mode   = Action::AbilityMode::DiscardDamageCreature;
+                        a.discard_name   = name;
+                        a.chosen_x       = 1;
+                        a.cost           = cost;
+                        a.is_noncreature = true;
                         actions.push_back(std::move(a));
                     }
                 }
@@ -66113,6 +66230,10 @@ static int ActivationFamilyKey(const Action& a)
         case Action::Kind::ActivateBlink:
         // Permanent ability: one {T} per source across its modes (the Deathrite precedent).
         case Action::Kind::ActivatePermAbility:
+            // Sanctum of Shattered Heights: no {T}, and each discard is its own activation -- independent bits.
+            if (a.kind == Action::Kind::ActivatePermAbility
+                && a.ability_mode == Action::AbilityMode::DiscardDamageCreature) { return 0; }
+            [[fallthrough]];
         // Birthing Pod: every (victim, fetch) variant of one Pod is mutually exclusive -- the {T}
         // bounds it to one activation per Pod per plan.
         case Action::Kind::ActivatePod:
@@ -68901,6 +69022,7 @@ namespace shapestats
             case PermAbilityMode::TapDraw:        return "tapDraw";
             case PermAbilityMode::ScepterCast:    return "scepterCast";
             case PermAbilityMode::HideawayPlay:   return "hideawayPlay";
+            case PermAbilityMode::DiscardDamageCreature: return "discardDamage";
             case PermAbilityMode::SacDraw:        return "sacDraw";
             case PermAbilityMode::SelfBounce:     return "selfBounce";
             case PermAbilityMode::Drain:          return "drain";
@@ -76978,6 +77100,48 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
             }};
         if (ServeOrchardSubsetRequest(context)) { return materialize_best(); }
     }
+    // CAST EVERYTHING FIRST (DecisionProvider::GreedyCastsAllFirst; Shrines, 2026-12-27). This solve is the greedy
+    // playout beyond the horizon. Odometer over the options of every dominant cast group (digit never zero); a group that
+    // is not all dominant casts, and every independent, stays out: the first payable selection is the plan.
+    if (num_groups > 0 && !HumanPlayActive() && !DecisionUnpruned() && ResolveProvider(state).GreedyCastsAllFirst(state))
+    {
+        const DecisionProvider& gp = ResolveProvider(state);
+        std::vector<int> dom;
+        long long min_mv = 0;
+        for (int g = 0; g < num_groups; ++g)
+        {
+            bool all = !groups[g].empty();
+            int  mv  = std::numeric_limits<int>::max();
+            for (int j : groups[g])
+            {
+                const Action& a = cands[j];
+                if (a.kind != Action::Kind::CastFromHand || a.def == nullptr) { all = false; break; }
+                const int cls = gp.CastDominanceClass(state, *a.def);
+                if (cls < 0 || !(cls & DecisionProvider::kCastDomAdd)) { all = false; break; }
+                mv = std::min(mv, a.cost.ManaValue());
+            }
+            if (all) { dom.push_back(g); min_mv += mv; }
+        }
+        // A total cost over the walk's own mana ceiling cannot be paid: straight to the walk.
+        if (dom.size() > 1 && (mana_bound == std::numeric_limits<int>::max() || min_mv <= mana_bound))
+        {
+            std::vector<int> digit(dom.size(), 0), sel;
+            for (bool more = true; more && !walk_exhausted; )
+            {
+                sel = auto_sel;
+                for (std::size_t k = 0; k < dom.size(); ++k) { sel.push_back(groups[dom[k]][digit[k]]); }
+                const std::size_t want = sel.size();
+                consider(sel);
+                if (best_sel.size() >= want) { return materialize_best(); }
+                more = false;
+                for (std::size_t k = 0; k < dom.size(); ++k)
+                {
+                    if (++digit[k] < static_cast<int>(groups[dom[k]].size())) { more = true; break; }
+                    digit[k] = 0;
+                }
+            }
+        }
+    }
     if (!(any_ritual || any_rock))
     {
         // No mana side => no splice base, no accelerant, no Lotus sac => every group predicate is
@@ -78469,11 +78633,11 @@ PlanTraits TurnSolver::ComputePlanTraits(const GameState& state, const std::vect
                 }
             }
         }
-        if (d->card.IsCreature())
+        if (n_scalers > 0)
         {
             for (int s = 0; s < n_scalers && !t.casts_scaler_food; ++s)
             {
-                if (ScaledDorkCountsCard(d->card, scalers[s]->params))
+                if (ScaledDorkCountsCast(d->card, scalers[s]->params))
                 { t.casts_scaler_food = true; }
             }
         }
@@ -82186,7 +82350,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
             // A Wirewood Lodge the solve tapped for its untap burst re-taps a scaled Elf it untapped: that Elf's tap
             // is the burst's feed, and the line it models ("tap the Elf, {G}: untap it") leaves the Elf UP to tap
             // again later at the grown count, so it is not a dork spent at its plan-start count.
-            if (!b.card.IsCreature())
+            if (!b.card.IsCreature() && (bd == nullptr || !bd->params.mana_per_own_enchantment))   // Serra's Sanctum is fed
             {
                 if (bd != nullptr && UntapBurstFeedColor(*bd).has_value()) { ++burst_tapped_n; }
                 continue;
@@ -102488,7 +102652,7 @@ static bool EfTotalDefPlain(const CardDefinition& d)
     if (IsBaselineManaSource(d) || q.ritual_floating_mana > 0 || q.etb_creates_treasures > 0 || q.land_search_on_resolve
         || q.land_tap_bonus > 0 || !q.granted_tap_mana_subtypes.empty() || q.untap_x_mana_sources
         || q.etb_untap_lands > 0 || q.other_nontoken_enters_counter_haste > 0 || q.mana_per_life_gained
-        || IsScaledManaLand(d) || IsSacManaOutlet(q) || q.lens_imprint_land)
+        || q.mana_per_own_enchantment || IsScaledManaLand(d) || IsSacManaOutlet(q) || q.lens_imprint_land)
     { return false; }
     return true;
 }
@@ -102647,6 +102811,7 @@ static bool EfTotalCeilEligible(const GameState& state, const std::vector<Action
         if (d == nullptr) { continue; }
         if (d->params.hinata_cost_reducer || d->params.mana_per_life_gained) { return false; }
         if (!p.tapped && IsScaledManaLand(*d) && !IsDevotionManaLand(*d)) { return false; }
+        if (!p.tapped && d->params.mana_per_own_enchantment) { return false; }   // Serra's Sanctum grows mid-line
     }
     return true;
 }
@@ -102815,10 +102980,7 @@ static bool LodgeUntapDeadInSelection(const GameState& state, const std::vector<
         if (a.def->params.etb_untap_lands > 0 || a.def->params.untap_x_mana_sources
             || UntapLandActionBoundCredit(&state, a) > 0) { return false; }
         demand += std::max(0, a.cost.ManaValue());
-        if (a.def->card.IsCreature())
-        {
-            for (const DorkGrowthGroup& dg : dork_growth) { if (dg.Counts(a.def->card)) { grow += dg.per_feeder(); } }
-        }
+        for (const DorkGrowthGroup& dg : dork_growth) { if (dg.CountsCast(a.def->card)) { grow += dg.per_feeder(); } }
         if (!lg_w.empty()) { grow += lg_w[static_cast<std::size_t>(j)]; }
     }
     if (n_untap == 0) { return false; }
@@ -104713,8 +104875,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                 {
                     const Action& c = cands[j];
                     if (c.kind != Action::Kind::CastFromHand || !c.def) { continue; }
-                    if (!c.def->card.IsCreature()) { continue; }
-                    if (!dg.Counts(c.def->card)) { continue; }
+                    if (!dg.CountsCast(c.def->card)) { continue; }
                     s_growth_mvs.push_back(c.cost.ManaValue());
                     AddCostCarryingHybrids(feeder_costs, c.cost);
                 }
@@ -107020,8 +107181,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
         int matches = 0;
         for (const Action& a : cands)
         {
-            if (a.kind == Action::Kind::CastFromHand && a.def && a.def->card.IsCreature()
-                && dg.Counts(a.def->card)) { ++matches; }
+            if (a.kind == Action::Kind::CastFromHand && a.def && dg.CountsCast(a.def->card)) { ++matches; }
         }
         growth_bound += dg.per_feeder() * matches;
     }
@@ -111172,6 +111332,8 @@ static bool CardHasPostEntryActivation(const CardParams& pp)
     // Sterling Grove: a {T}-less activation, so a Grove CAST this plan can be activated in the same phase
     // (CollectActivationKeys' SacTutorTop row).
     if (pp.sac_tutor_top_cost.has_value()) { return true; }
+    // Sanctum of Shattered Heights: "{1}, Discard" has no {T} (CollectActivationKeys' DiscardDamageCreature row).
+    if (pp.discard_damage_cost.has_value()) { return true; }
     // Isochron Scepter is an artifact: it can use {2}, {T} in the same turn it enters.
     // Its imprinted instant can make this a new post-entry plan decision.
     if (pp.scepter_cast_cost.has_value()) { return true; }
@@ -127625,6 +127787,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
              + std::to_string(pp.mana_per_creature_feeder_generic)
              + (pp.mana_per_creature_count_all ? "a" : ""); }
         // Nykthos (Beasts F): the devotion-scaled fed mode is its own behaviour (N per chosen colour).
+        if (pp.mana_per_own_enchantment) { s += "en"; }   // Serra's Sanctum: not a Plains
         if (pp.mana_per_devotion)
         { s += "dv" + std::to_string(pp.mana_per_creature_feeder_generic); }
         // Tap-for-damage (Shivan Gorge / Keldon Megaliths class).
@@ -168679,6 +168842,7 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
                 { Action::AbilityMode::ScepterCast,    &bd->params.scepter_cast_cost },
                 // Mosswort Bridge's "{G}, {T}: play the hidden card" -- its {G} is priced like every row.
                 { Action::AbilityMode::HideawayPlay,   &bd->params.hideaway_play_cost },
+                { Action::AbilityMode::DiscardDamageCreature, &bd->params.discard_damage_cost },
             };
             for (const auto& m : modes)
             {

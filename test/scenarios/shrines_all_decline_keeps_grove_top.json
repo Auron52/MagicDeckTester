@@ -2,6 +2,7 @@
   "_comment": [
     "Shrines (2026-12-27, part 1). Lightning Bolt was stacked on top; taking Stone Fangs with Sanctum of All shuffles it away and drains only 2 of 3. The search must decline, draw the Bolt and win on turn 4."
   ],
+  "env": { "MTG_SHRINES_TRIGGER_PRUNE": "0" },
   "deck": "decks/Shrines/Shrines.cod",
   "on_the_play": true,
   "active_life": 20,

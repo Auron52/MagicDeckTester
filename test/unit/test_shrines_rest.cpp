@@ -1,0 +1,334 @@
+// SHRINES, part 2 (2026-12-27; docs/design/shrines/rest.md section 10): Serra's Sanctum, the vivid lands, Shattered Heights'
+// ability, the duplicate-legend prune, Sterling Grove's windows, ShrinesProvider and its plan folds.
+#include <doctest/doctest.h>
+
+#include "ai/DecisionProviders.h"
+#include "ai/TurnSolver.h"
+#include "cards/CardDatabase.h"
+#include "core/GameEngine.h"
+#include "core/GameSetup.h"
+#include "core/GameState.h"
+#include "core/HeuristicDefaults.h"
+#include "core/SpellEffects.h"
+#include "deck/DeckLoader.h"
+#include "runner/GoldFishRunner.h"
+
+#include <algorithm>
+#include <set>
+#include <string>
+#include <vector>
+
+namespace
+{
+const std::vector<const char*> kSrOrder = {
+    "Utopia Sprawl", "Wild Growth", "Sanctum of Tranquil Light", "Sterling Grove", "Sanctum of All", "Sanctum of Stone Fangs",
+    "Sanctum of Fruitful Harvest", "Honden of Infinite Rage", "Paradox Haze", "Sanctum of Shattered Heights",
+    "Sanctum of Calm Waters", "Honden of Night's Reach", "Honden of Cleansing Fire", "Honden of Life's Web",
+    "Sphere of Safety" };
+
+Card SrCard(const std::string& name, int number)
+{
+    static const bool loaded = [] {
+        CardDatabase::Instance().LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));
+        return true;
+    }();
+    REQUIRE(loaded);
+    const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+    REQUIRE_MESSAGE(d != nullptr, name);
+    Card c = d->card;
+    c.m_number = number;
+    return c;
+}
+const Decklist& SrDeck()
+{
+    static const Decklist d = [] {
+        Decklist k;
+        int n = 900;
+        for (const char* nm : kSrOrder) { k.mainboard.push_back(SrCard(nm, n++)); }
+        for (const char* nm : { "Forest", "Plains", "Serra's Sanctum", "Vivid Meadow" }) { k.mainboard.push_back(SrCard(nm, n++)); }
+        return k;
+    }();
+    return d;
+}
+void SrPut(GameState& s, const std::string& name, int number, int attached_to = 0, int controller = 0)
+{
+    Permanent p;
+    p.card = SrCard(name, number);
+    p.controller_index = p.owner_index = controller;
+    p.aura_attached_to = attached_to;
+    s.battlefield.push_back(p);
+}
+// Our main phase 1 of turn 5, the land drop spent.
+GameState SrBoard(const std::vector<const char*>& permanents, const std::vector<const char*>& hand = {},
+                  const std::vector<const char*>& library = {})
+{
+    GameState s;
+    s.active_player_index = 0;
+    s.turn_number = 5;
+    s.phase = Phase::PreCombatMain;
+    s.step  = Step::MainPhase;
+    s.players[0].life = s.players[1].life = 20;
+    s.players[0].lands_played_this_turn = 1;
+    int n = 1;
+    for (const char* p : permanents) { SrPut(s, p, n++); }
+    n = 50;
+    for (const char* h : hand) { s.players[0].hand.push_back(SrCard(h, n++)); }
+    n = 100;
+    for (const char* l : library) { s.players[0].library.push_back(SrCard(l, n++)); }
+    for (int k = 0; k < 12; ++k) { s.players[0].library.push_back(SrCard("Forest", 200 + k)); }
+    for (int k = 0; k < 12; ++k) { s.players[1].library.push_back(SrCard("Plains", 300 + k)); }
+    s.m_provider = &DetectDecisionProvider(SrDeck());
+    GoldFishRunner::StampDeckTraits(s, SrDeck());
+    return s;
+}
+bool SrPay(GameState s, const std::string& cost) { return TapForCostDirect(s, ParseManaCostText(cost), false); }
+bool SrHas(const std::vector<Card>& z, const std::string& n)
+{ return std::any_of(z.begin(), z.end(), [&](const Card& c) { return c.m_name == n; }); }
+int SrCount(const GameState& s, const std::string& n)
+{ return static_cast<int>(std::count_if(s.battlefield.begin(), s.battlefield.end(), [&](const Permanent& p) { return p.card.m_name == n; })); }
+std::set<std::string> SrCasts(const TurnSolver::Plan& p)
+{
+    std::set<std::string> out;
+    for (const Action& a : p.actions) { if (a.kind == Action::Kind::CastFromHand) { out.insert(a.card_name.str()); } }
+    return out;
+}
+bool SrAnyCast(const std::vector<TurnSolver::Plan>& ps, const std::string& n)
+{ return std::any_of(ps.begin(), ps.end(), [&](const TurnSolver::Plan& p) { return SrCasts(p).count(n) != 0; }); }
+const Action* SrHeights(const TurnSolver::Plan& p)
+{
+    for (const Action& a : p.actions)
+    { if (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::DiscardDamageCreature) { return &a; } }
+    return nullptr;
+}
+}
+
+TEST_CASE("Serra's Sanctum makes one white per enchantment we control, counted live")
+{
+    GameState s = SrBoard({ "Serra's Sanctum", "Sterling Grove", "Honden of Infinite Rage" });
+    CHECK(SrPay(s, "{W}{W}"));
+    CHECK_FALSE(SrPay(s, "{W}{W}{W}"));
+    CHECK_FALSE(SrPay(s, "{G}"));
+    SrPut(s, "Wild Growth", 20, 1);                            // an Aura on it counts and adds its own {G}
+    CHECK(SrPay(s, "{G}{W}{W}{W}"));
+    CHECK_FALSE(SrPay(s, "{G}{W}{W}{W}{W}"));
+    GameState none = SrBoard({ "Serra's Sanctum" });
+    SrPut(none, "Honden of Infinite Rage", 20, 0, 1);          // theirs does not count
+    CHECK_FALSE(SrPay(none, "{1}"));
+}
+
+TEST_CASE("Serra's Sanctum: the payment memo follows the count both ways")
+{
+    GameState three = SrBoard({ "Serra's Sanctum", "Sterling Grove", "Honden of Infinite Rage", "Paradox Haze" });
+    GameState five = three;
+    SrPut(five, "Sanctum of Stone Fangs", 20);
+    SrPut(five, "Sphere of Safety", 21);
+    GameState two = three;
+    two.battlefield.pop_back();
+    for (int round = 0; round < 2; ++round)
+    {
+        CHECK_FALSE(SrPay(three, "{4}{W}"));
+        CHECK(SrPay(five, "{4}{W}"));
+        CHECK_FALSE(SrPay(two, "{4}{W}"));
+    }
+}
+
+TEST_CASE("Serra's Sanctum grows inside a plan: the first enchantment helps pay for the second")
+{
+    // Plains pays Tranquil Light {W}; the Sanctum then counts it and makes 4 for Cleansing Fire {3}{W}.
+    for (const bool enough : { true, false })
+    {
+        std::vector<const char*> board = { "Serra's Sanctum", "Plains", "Honden of Infinite Rage", "Sanctum of Stone Fangs" };
+        if (enough) { board.push_back("Paradox Haze"); }
+        GameState s = SrBoard(board, { "Sanctum of Tranquil Light", "Honden of Cleansing Fire" });
+        const std::set<std::string> both = { "Sanctum of Tranquil Light", "Honden of Cleansing Fire" };
+        const TurnSolver::Plan* plan = nullptr;
+        const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+        for (const TurnSolver::Plan& p : plans) { if (SrCasts(p) == both) { plan = &p; break; } }
+        if (!enough)
+        {
+            if (plan != nullptr)
+            {
+                TurnSolver::ApplyPlan(s, *plan, true);
+                CHECK(SrCount(s, "Sanctum of Tranquil Light") + SrCount(s, "Honden of Cleansing Fire") < 2);
+            }
+            continue;
+        }
+        REQUIRE(plan != nullptr);
+        TurnSolver::ApplyPlan(s, *plan, true);
+        CHECK(SrCount(s, "Sanctum of Tranquil Light") == 1);
+        CHECK(SrCount(s, "Honden of Cleansing Fire") == 1);
+    }
+}
+
+TEST_CASE("a depleted counter land makes its own colour only")
+{
+    GameState m = SrBoard({ "Vivid Meadow" });
+    m.battlefield[0].charge_counters = 1;
+    CHECK(SrPay(m, "{R}"));
+    REQUIRE(TapForCostDirect(m, ParseManaCostText("{W}"), false));
+    CHECK(m.battlefield[0].charge_counters == 1);       // white is free
+    m.battlefield[0].tapped = false;
+    m.battlefield[0].charge_counters = 0;
+    CHECK(SrPay(m, "{W}"));
+    CHECK_FALSE(SrPay(m, "{U}"));
+    CHECK_FALSE(SrPay(m, "{R}"));
+    GameState c = SrBoard({ "Vivid Creek" });
+    CHECK(SrPay(c, "{U}"));
+    CHECK_FALSE(SrPay(c, "{W}"));
+}
+
+TEST_CASE("Shattered Heights: a Shrine goes to the graveyard, a creature takes X")
+{
+    GameState s = SrBoard({ "Sanctum of Shattered Heights", "Sanctum of All", "Sanctum of Stone Fangs", "Plains" },
+                          { "Honden of Life's Web", "Forest" });
+    SrPut(s, "Goblin Guide", 30, 0, 1);
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+    const TurnSolver::Plan* plan = nullptr;
+    for (const TurnSolver::Plan& p : plans)
+    {
+        const Action* a = SrHeights(p);
+        if (a == nullptr) { continue; }
+        CHECK(a->discard_name == "Honden of Life's Web");   // a land has no payoff here
+        plan = &p;
+    }
+    REQUIRE(plan != nullptr);
+    TurnSolver::ApplyPlan(s, *plan, true);
+    CHECK(SrHas(s.players[0].graveyard, "Honden of Life's Web"));
+    CHECK(SrHas(s.players[0].hand, "Forest"));
+    CHECK(SrCount(s, "Goblin Guide") == 0);
+    CHECK_FALSE(SrPay(s, "{1}"));
+    CHECK(SrCount(s, "Sanctum of Shattered Heights") == 1);
+}
+
+TEST_CASE("Shattered Heights is not offered without a target, without Sanctum of All, or for a Shrine already ours")
+{
+    auto offered = [](GameState s) {
+        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true)) { if (SrHeights(p) != nullptr) { return true; } }
+        return false; };
+    GameState no_target = SrBoard({ "Sanctum of Shattered Heights", "Sanctum of All", "Plains" }, { "Honden of Life's Web" });
+    CHECK_FALSE(offered(no_target));
+    GameState no_all = SrBoard({ "Sanctum of Shattered Heights", "Plains" }, { "Honden of Life's Web" });
+    SrPut(no_all, "Goblin Guide", 30, 0, 1);
+    CHECK_FALSE(offered(no_all));
+    GameState dup = SrBoard({ "Sanctum of Shattered Heights", "Sanctum of All", "Honden of Life's Web", "Plains" }, { "Honden of Life's Web" });
+    SrPut(dup, "Goblin Guide", 30, 0, 1);
+    CHECK_FALSE(offered(dup));
+    // The rule itself allows a land, and the liveness is per name.
+    const std::string forest = "Forest", haze = "Paradox Haze";
+    GameState r = SrBoard({ "Sanctum of Shattered Heights" }, { "Forest", "Paradox Haze" });
+    SrPut(r, "Goblin Guide", 30, 0, 1);
+    CHECK(PermAbilitySourceLive(r, 0, 1, PermAbilityMode::DiscardDamageCreature, &forest));
+    CHECK_FALSE(PermAbilitySourceLive(r, 0, 1, PermAbilityMode::DiscardDamageCreature, &haze));
+}
+
+TEST_CASE("Shrines: no duplicate legendary enchantment is cast; the idle pass and the other casts stay")
+{
+    GameState s = SrBoard({ "Honden of Infinite Rage", "Mountain", "Mountain", "Mountain", "Plains" },
+                          { "Honden of Infinite Rage", "Sanctum of Tranquil Light", "Sanctum of Tranquil Light" });
+    CreateTokens(s, 0, 2, 1, 1, { "Spirit" });
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+    CHECK_FALSE(SrAnyCast(plans, "Honden of Infinite Rage"));
+    CHECK(SrAnyCast(plans, "Sanctum of Tranquil Light"));
+    bool idle = false;
+    for (const TurnSolver::Plan& p : plans)
+    {
+        idle = idle || (p.actions.empty() && p.land_to_play.empty());
+        CHECK(p.actions.size() <= 1);   // the second Tranquil Light in hand is not cast beside the first
+    }
+    CHECK(idle);
+}
+
+TEST_CASE("Shrines: the cast-dominance fold drops the subsets, never the idle pass")
+{
+    GameState s = SrBoard({ "Mountain", "Mountain", "Mountain", "Plains", "Swamp", "Swamp", "Swamp" },
+                          { "Honden of Infinite Rage", "Sanctum of Tranquil Light", "Sanctum of Stone Fangs" });
+    std::set<std::set<std::string>> seen;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true)) { seen.insert(SrCasts(p)); }
+    CHECK(seen.count({ "Honden of Infinite Rage", "Sanctum of Tranquil Light", "Sanctum of Stone Fangs" }) == 1);
+    CHECK(seen.count({}) == 1);
+    CHECK(seen.size() == 2);
+}
+
+TEST_CASE("Shrines: Sterling Grove looks for anything but a legend we have; it sits on top for this turn's draw")
+{
+    GameState s = SrBoard({ "Sterling Grove", "Forest", "Honden of Infinite Rage" }, { "Sanctum of All" },
+                          { "Honden of Infinite Rage", "Sanctum of All", "Sanctum of Stone Fangs", "Sterling Grove", "Utopia Sprawl" });
+    const CardDefinition* g = CardDatabase::Instance().Lookup("Sterling Grove");
+    REQUIRE(g != nullptr);
+    REQUIRE(g->activated_tutor != nullptr);
+    std::vector<std::string> c = ResolveProvider(s).TutorCandidates(s, 0, *g->activated_tutor);
+    std::sort(c.begin(), c.end());
+    CHECK(c == std::vector<std::string>{ "Sanctum of Stone Fangs", "Sterling Grove", "Utopia Sprawl" });
+    int leads = 0, trailing = 0;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    { for (const Action& a : p.actions) { if (a.ability_mode == Action::AbilityMode::SacTutorTop) { ++(TurnSolver::IsSacTutorTopLead(a) ? leads : trailing); } } }
+    CHECK(leads == 0);
+    CHECK(trailing > 0);
+}
+
+TEST_CASE("Shrines: the Grove window sees the library after Sanctum of All and both upkeeps")
+{
+    // Sanctum of All (two upkeeps, Paradox Haze) empties the library of its only two Shrines first; the window then offers
+    // the names that are left, never the Shrines already put.
+    GameState s = SrBoard({ "Sterling Grove", "Forest", "Sanctum of All", "Paradox Haze" }, {},
+                          { "Sanctum of Stone Fangs", "Honden of Infinite Rage", "Utopia Sprawl" });
+    PerformUpkeepShrines(s);
+    CHECK(SrCount(s, "Sanctum of Stone Fangs") == 1);
+    CHECK(SrCount(s, "Honden of Infinite Rage") == 1);
+    s.phase = Phase::Beginning;
+    s.step  = Step::Upkeep;
+    std::set<std::string> names;
+    for (const auto& o : GameEngine::UpkeepTutorOptions(s)) { names.insert(o.second); }
+    CHECK(names == std::set<std::string>{ "Utopia Sprawl" });
+}
+
+TEST_CASE("Shrines: the trigger prunes")
+{
+    GameState s = SrBoard({ "Sanctum of All", "Honden of Infinite Rage", "Honden of Life's Web" }, {},
+                          { "Honden of Infinite Rage", "Sanctum of Stone Fangs" });
+    CreateTokens(s, 0, 2, 1, 1, { "Spirit" });
+    CHECK(ShrineDamageTargets(s, 0) == std::vector<int>{ 0 });
+    std::vector<ShrineTutorOption> menu = ShrineTutorMenu(s, 0, false);
+    REQUIRE(menu.size() == 1);                              // no decline, no duplicate
+    CHECK(menu[0].def->card.m_name == "Sanctum of Stone Fangs");
+    CHECK(ShrineTutorMenu(s, 0, true).size() == 3);         // the person sees everything
+    // A Grove used in a main phase left an enchantment on top: declining saves it from the shuffle.
+    s.players[0].graveyard.push_back(SrCard("Sterling Grove", 40));
+    CHECK(ShrineTutorMenu(s, 0, false).size() == 2);
+    // The discard: only the dead copy, and what Sanctum of All can bring back.
+    const std::vector<Card> hand = { SrCard("Honden of Infinite Rage", 60), SrCard("Forest", 61), SrCard("Paradox Haze", 62),
+                                     SrCard("Honden of Night's Reach", 63) };
+    std::vector<const Card*> cards;
+    std::vector<InternedName> names;
+    for (const Card& c : hand) { cards.push_back(&c); names.push_back(c.m_name); }
+    std::vector<InternedName> kept = names;
+    ResolveProvider(s).ShrineLootRestrict(s, 0, cards, kept);
+    REQUIRE(kept.size() == 2);
+    CHECK(kept[0] == "Honden of Infinite Rage");
+    CHECK(kept[1] == "Honden of Night's Reach");
+    cards.erase(cards.begin());
+    names.erase(names.begin());
+    kept = names;
+    ResolveProvider(s).ShrineLootRestrict(s, 0, cards, kept);
+    CHECK(kept == names);
+}
+
+TEST_CASE("Shrines: one full cast order, and routing that captures no other deck")
+{
+    GameState s = SrBoard({});
+    CHECK(std::string(ResolveProvider(s).Name()) == "Shrines");
+    int last = 0;
+    for (const char* nm : kSrOrder)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(nm);
+        REQUIRE(d != nullptr);
+        const int r = ResolveProvider(s).CastOrderRank(s, *d);
+        CHECK(r > last);
+        last = r;
+    }
+    Decklist other;
+    int n = 1;
+    for (const char* nm : { "Sterling Grove", "Serra's Sanctum", "Paradox Haze", "Utopia Sprawl", "Wild Growth", "Windswept Heath" })
+    { other.mainboard.push_back(SrCard(nm, n++)); }
+    CHECK(std::string(DetectDecisionProvider(other).Name()) != "Shrines");
+}

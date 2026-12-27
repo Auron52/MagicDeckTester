@@ -1,0 +1,38 @@
+{
+  "_comment": [
+    "Shrines (2026-12-27, part 2). Plains pays Tranquil Light, which Serra's Sanctum then counts: four enchantments make {W}{W}{W}{W} for Cleansing Fire. Three Shrines, so Stone Fangs drains exactly 3 as turn 4's main 1 begins. Without the growth only one of the two is castable."
+  ],
+  "deck": "decks/Shrines/Shrines.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "turn": 3,
+  "opponent_life": 3,
+  "resume_at": "main2",
+  "battlefield": [
+    {
+      "name": "Serra's Sanctum"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Sanctum of Stone Fangs"
+    },
+    {
+      "name": "Paradox Haze"
+    },
+    {
+      "name": "Paradox Haze"
+    }
+  ],
+  "hand": [
+    "Sanctum of Tranquil Light",
+    "Honden of Cleansing Fire"
+  ],
+  "library_filler": "Forest",
+  "library_size": 30,
+  "depth": 3,
+  "budget_ms": 0,
+  "max_turns": 7,
+  "expect_win_turn": 4
+}

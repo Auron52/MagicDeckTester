@@ -9029,6 +9029,8 @@ ColorFeasibility BuildColorFeasibility(const GameState& state, bool noncreature,
             if (smask >= 0)
             {
                 add(smask, kUnboundedYield);
+                if (def->params.mana_per_own_enchantment)   // a land: its Aura's own colour arrives on the same tap
+                { if (const int au = LandAuraBonus(state, p); au > 0) { add(LandAuraColorMask(state, p), au); } }
                 continue;
             }
         }
@@ -15456,7 +15458,7 @@ bool manaoracle::ScriptedPay(GameState& state, const ManaCost& cost_in, bool for
             for (const Permanent& q : state.battlefield)
             {
                 if (!sd->params.mana_per_creature_count_all && q.controller_index != sp.controller_index) { continue; }
-                if (q.card.IsCreature() && ScaledDorkCountsCard(q.card, sd->params))   // subtype or keyword
+                if (ScaledDorkCountsCast(q.card, sd->params))   // subtype, keyword or enchantment
                 { h.scaled_counted.push_back(q.card.m_number); }
             }
             break;

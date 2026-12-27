@@ -722,6 +722,7 @@ add_executable(mtg-test
     test/unit/test_mazes_end_i2.cpp
     test/unit/test_mazes_end_i3.cpp
     test/unit/test_shrines.cpp
+    test/unit/test_shrines_rest.cpp
     test/unit/test_mazes_end_i4.cpp
     test/unit/test_mazes_end_p1d.cpp
     test/unit/test_mazes_end_summit_pay.cpp

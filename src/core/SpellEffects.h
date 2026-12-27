@@ -28469,6 +28469,44 @@ inline int ChooseActivationDiscardIndex(const GameState& state, int controller,
     return -1;
 }
 
+// SANCTUM OF SHATTERED HEIGHTS (CardParams::discard_damage_*): is this card an eligible discard ("a land card or Shrine card")?
+inline bool DiscardDamageCardOk(const CardParams& src, const Card& c)
+{
+    if (c.m_is_staged) { return false; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+    const Card& t = d != nullptr ? d->card : c;
+    for (const std::string& n : src.discard_damage_types)    { if (CardMatchesTypeName(t, n)) { return true; } }
+    for (const std::string& n : src.discard_damage_subtypes) { if (CardHasSubtype(t, n)) { return true; } }
+    return false;
+}
+// Its legal targets ("target creature or planeswalker"), opposing permanents first, as battlefield indices.
+inline std::vector<int> DiscardDamageTargets(const GameState& state, int controller)
+{
+    std::vector<int> out;
+    for (int side : { 1 - controller, controller })
+    {
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+            if (q.controller_index == side && BurnPermanentTargetLegal(state, controller, q)) { out.push_back(i); }
+        }
+    }
+    return out;
+}
+// THE liveness predicate (enumeration, site-9 key and apply): the pinned card -- or, unpinned, any eligible one -- is in
+// hand and the ability has a legal target. Checked before anything is paid.
+inline bool DiscardDamageLive(const GameState& state, int controller, const CardParams& src, const std::string* pin)
+{
+    bool card = false;
+    for (const Card& c : state.players[static_cast<std::size_t>(controller)].hand)
+    {
+        if (pin != nullptr && !pin->empty() && c.m_name.str() != *pin) { continue; }
+        if (DiscardDamageCardOk(src, c)) { card = true; break; }
+    }
+    return card && !DiscardDamageTargets(state, controller).empty();
+}
+inline void ResolveDiscardDamage(GameState& state, int controller, const CardDefinition& def, const std::string& pin);
+
 // Stromkirk Condemned's mode-4 liveness (CR 602.5b "only once each turn" + the discard cost): the
 // source is ours, unused this turn, and the discard is payable. Checked BEFORE anything is paid in both
 // worlds, and by the enumeration -- a stale activation is a clean no-op, never a phantom pump.
@@ -40834,6 +40872,9 @@ inline bool CardHasSubtype(const Card& c, std::string_view sub);     // defined 
 // gates can never both match one card.
 inline bool IsScaledManaDork(const CardDefinition& def)
 {
+    // Serra's Sanctum ("{T}: Add {W} for each enchantment you control", 2026-12-27): a LAND of the same shape -- one
+    // free tap, a live count that grows as the turn's enchantments resolve.
+    if (def.params.mana_per_own_enchantment) { return true; }
     if (!def.card.IsCreature()) { return false; }
     // Accomplished Alchemist: the SAME SHAPE -- a creature whose one-tap yield is a live,
     // mid-turn-mutable count -- with life gained this turn in place of a subtype count. Widening
@@ -40854,10 +40895,15 @@ inline bool IsScaledManaDork(const CardDefinition& def)
 // half is the historical CardHasSubtype read verbatim (byte-identical for every subtype dork).
 inline bool ScaledDorkCountsCard(const Card& c, const CardParams& dork)
 {
+    if (dork.mana_per_own_enchantment) { return c.IsEnchantment(); }
     if (dork.mana_per_creature_keyword >= 0)
     { return c.HasKeyword(static_cast<Keyword>(dork.mana_per_creature_keyword)); }
     return CardHasSubtype(c, dork.mana_per_creature_subtype);
 }
+
+// ...as a CAST or a hand card: every scaled dork counts creatures; Serra's Sanctum counts enchantments of any kind.
+inline bool ScaledDorkCountsCast(const Card& c, const CardParams& dork)
+{ return (dork.mana_per_own_enchantment || c.IsCreature()) && ScaledDorkCountsCard(c, dork); }
 
 // "X mana of any ONE color": amt > 1 across a multi-colour `produces`, but unlike a Karoo (which
 // adds one of EACH colour as a fixed bundle) the X mana are all ONE colour the controller picks.
@@ -40890,6 +40936,13 @@ inline int ScaledDorkCount(const GameState& state, int controller, const CardDef
             best = std::max(best, CombatPowerOf(q, state));
         }
         return best;
+    }
+    if (def.params.mana_per_own_enchantment)   // Auras and tapped permanents count; the land itself is no enchantment
+    {
+        int e = 0;
+        for (const Permanent& q : state.battlefield)
+        { if (q.controller_index == controller && PermanentIsEnchantmentNow(q, state)) { ++e; } }
+        return e;
     }
     int n = 0;
     for (const Permanent& q : state.battlefield)
@@ -41014,6 +41067,8 @@ inline bool ManaSubtypeGateLive(const GameState& state, int controller, const Ca
 {
     if (NativeUntapPreparationRequired(state, def)) { return false; }
     if (UntapperPaymentOwned(state, def)) { return OwnedUntapHostUnionMask(state, controller, def) != 0; }
+    // Serra's Sanctum with no enchantment of ours: its tap adds nothing, so it is no mana source.
+    if (def.params.mana_per_own_enchantment) { return ScaledDorkCount(state, controller, def) > 0; }
     if (def.params.mana_requires_land_subtype.empty()) { return true; }
     for (const Permanent& q : state.battlefield)
     {
@@ -41899,7 +41954,12 @@ inline int PermanentManaYield(const GameState& state, const Permanent& perm, con
     { return 1 + LandAuraBonus(state, perm); }
     if (def.params.storage_land) { return perm.storage_counters + LandAuraBonus(state, perm); }
     // Priest of Titania / Elvish Archdruid: yield = live Elf count (state-dependent).
-    if (IsScaledManaDork(def))   { return ScaledDorkCount(state, perm.controller_index, def); }
+    if (IsScaledManaDork(def))
+    {
+        const int n = ScaledDorkCount(state, perm.controller_index, def);
+        // Serra's Sanctum is a land: a land Aura on it adds its mana to the same tap.
+        return def.params.mana_per_own_enchantment ? n + LandAuraBonus(state, perm) : n;
+    }
     // Arbor Elf: no controlled Forest -> not a live source (yield 0; pool adds nothing).
     if (!ManaSubtypeGateLive(state, perm.controller_index, def)) { return 0; }
     // A land aura's "additional mana" rides the enchanted land's own tap, so it is part of that
@@ -41909,7 +41969,7 @@ inline int PermanentManaYield(const GameState& state, const Permanent& perm, con
 
 inline bool FeedsLiveScaledDork(const GameState& state, const CardDefinition& def)
 {
-    if (!def.card.IsCreature()) { return false; }
+    if (!def.card.IsCreature() && !def.card.IsEnchantment()) { return false; }
     const int active = state.active_player_index;
     for (const Permanent& p : state.battlefield)
     {
@@ -41917,7 +41977,7 @@ inline bool FeedsLiveScaledDork(const GameState& state, const CardDefinition& de
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (!d || !IsScaledManaDork(*d)) { continue; }
         if (!CanTapNow(p, state.battlefield)) { continue; }
-        if (ScaledDorkCountsCard(def.card, d->params)) { return true; }
+        if (ScaledDorkCountsCast(def.card, d->params)) { return true; }
     }
     return false;
 }
@@ -41947,7 +42007,7 @@ inline bool CastGrowsScaledDork(const CardDefinition& dork, const Permanent& bod
         }
         return false;
     }
-    return cast.card.IsCreature() && ScaledDorkCountsCard(cast.card, dork.params);
+    return ScaledDorkCountsCast(cast.card, dork.params);
 }
 
 // --- Three Tree City scaled mana ability ------------------------------------------------------
@@ -48447,6 +48507,13 @@ inline bool PermAbilitySourceLive(const GameState& state, int controller, int so
             && !ActivationDiscardPayable(state, controller,
                                          discard_pin != nullptr ? *discard_pin : std::string()))
         { return false; }
+        // Sanctum of Shattered Heights: an eligible card to discard and a legal target, or nothing is paid.
+        if (mode == PermAbilityMode::DiscardDamageCreature)
+        {
+            const CardDefinition* dd = CardDatabase::Instance().LookupCached(p.card);
+            if (dd == nullptr || !dd->params.discard_damage_cost.has_value()
+                || !DiscardDamageLive(state, controller, dd->params, discard_pin)) { return false; }
+        }
         // Bloodline Keeper's transform: "Activate only if you control five or more Vampires" -- an
         // activation RESTRICTION (CR 602.5b), counted now, before the {B} is paid. A back face (no
         // transform_back_name) has no such ability: a stale plan is a clean no-op.
@@ -48785,6 +48852,7 @@ inline const char* PermAbilityLabel(PermAbilityMode mode)
         case PermAbilityMode::ExchangeLifeToughness: return "exchange your life total with its toughness";
         case PermAbilityMode::ScepterCast: return "cast a copy of the imprinted instant";
         case PermAbilityMode::HideawayPlay: return "play the hidden card free (creatures' total power 10+)";
+        case PermAbilityMode::DiscardDamageCreature: return "damage equal to your Shrines to a creature or planeswalker";
         case PermAbilityMode::CounterPing:    return "remove a +1/+1 counter: 1 damage to any target";
         case PermAbilityMode::CounterDestroyArtEnch: return "remove a +1/+1 counter: destroy target artifact or enchantment";
         case PermAbilityMode::FadeExileCreature:     return "remove a fade counter: exile target creature";
@@ -49988,6 +50056,14 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             CreateBloodTokens(state, controller, 1);
             if (g_play_event_sink && !g_tap_speculating)
             { EmitPlayEvent(state.turn_number, "ability", src_name + ": created a Blood token"); }
+            break;
+        }
+        case PermAbilityMode::DiscardDamageCreature:
+        {
+            // Sanctum of Shattered Heights: the {1} was paid by the caller, the discard is paid here; the pin is CONSUMED.
+            const std::string pin = g_activation_discard_pin != nullptr ? *g_activation_discard_pin : std::string();
+            g_activation_discard_pin = nullptr;
+            ResolveDiscardDamage(state, controller, *d, pin);
             break;
         }
         case PermAbilityMode::BloodDraw:
@@ -58518,7 +58594,17 @@ inline const std::vector<Color>& EffectiveProducesFor(const GameState& state, in
         static const std::vector<Color> kC{ Color::Colorless };
         static const std::vector<Color> kU{ Color::Blue };
         if (def.params.mana_counters_are_mining) { return kNone; }
-        return def.params.produces.front() == Color::Colorless ? kC : kU;
+        // The counterless ability is the card's own FIRST colour: Vivid Creek {U}, Vivid Meadow {W}, Tendo Ice Bridge {C}.
+        static const std::vector<Color> kW{Color::White}, kB{Color::Black}, kR{Color::Red}, kG{Color::Green};
+        switch (def.params.produces.front())
+        {
+            case Color::White:     return kW;
+            case Color::Black:     return kB;
+            case Color::Red:       return kR;
+            case Color::Green:     return kG;
+            case Color::Colorless: return kC;
+            default:               return kU;
+        }
     }
     // (A colour-choosing LAND AURA -- Utopia Sprawl -- is not a mana source of its own: its colour rides
     // the host's tap through LandAuraProducesFor, so it never resolves here.)
@@ -65472,6 +65558,51 @@ inline int ShrineCount(const GameState& state, int controller)
     { if (p.controller_index == controller && CardHasSubtype(p.card, "Shrine")) { ++n; } }
     return n;
 }
+// SANCTUM OF SHATTERED HEIGHTS after its {1}: discard the pinned card (a cost), then X damage to one creature or
+// planeswalker, X counted at resolution. The human picks the target from every legal one. Autonomously it is the first
+// opposing one, else one of ours (interchangeable vanilla Spirits in the one deck that plays it): the passive opponent
+// never blocks or attacks, so which creature is hit changes nothing we read; what the activation buys is the discard.
+inline void ResolveDiscardDamage(GameState& state, int controller, const CardDefinition& def, const std::string& pin)
+{
+    const std::string name = def.card.m_name.str();
+    Player& pl = state.players[static_cast<std::size_t>(controller)];
+    std::vector<int> targets = DiscardDamageTargets(state, controller);
+    if (targets.empty()) { return; }
+    int pick = 0;
+    if (g_play_loyalty_chooser)
+    {
+        const int got = (*g_play_loyalty_chooser)(state, controller, name, "dealt damage equal to your Shrines", targets, 0);
+        if (got >= 0 && got < static_cast<int>(targets.size())) { pick = got; }
+    }
+    const int target = state.battlefield[static_cast<std::size_t>(targets[static_cast<std::size_t>(pick)])].card.m_number;
+    int hi = -1;
+    for (int i = 0; i < static_cast<int>(pl.hand.size()) && hi < 0; ++i)
+    {
+        const Card& c = pl.hand[static_cast<std::size_t>(i)];
+        if ((pin.empty() || c.m_name.str() == pin) && DiscardDamageCardOk(def.params, c)) { hi = i; }
+    }
+    if (hi < 0) { return; }   // unreachable after PermAbilitySourceLive
+    if (pin.empty() && g_play_discard_chooser != nullptr)   // human play: one unpinned activation, the card asked here
+    {
+        std::vector<int> legal;
+        for (int i = 0; i < static_cast<int>(pl.hand.size()); ++i)
+        { if (DiscardDamageCardOk(def.params, pl.hand[static_cast<std::size_t>(i)])) { legal.push_back(i); } }
+        NonCleanupDiscardContext()  = name;
+        NonCleanupDiscardIsEffect() = false;   // a cost
+        const int chosen = (*g_play_discard_chooser)(state, controller, legal, hi);
+        NonCleanupDiscardContext().clear();
+        if (std::find(legal.begin(), legal.end(), chosen) != legal.end()) { hi = chosen; }
+    }
+    const std::string shed = pl.hand[static_cast<std::size_t>(hi)].m_name.str();
+    DiscardCardFromHand(state, controller, hi, nullptr, name);
+    ++pl.cards_cycled_or_discarded_this_turn;
+    int x = 0;
+    for (const Permanent& q : state.battlefield)
+    { if (q.controller_index == controller && CardHasSubtype(q.card, def.params.discard_damage_per_own_subtype)) { ++x; } }
+    if (g_play_event_sink && !g_tap_speculating)
+    { EmitPlayEvent(state.turn_number, "ability", name + ": discarded " + shed + ", " + std::to_string(x) + " damage to a creature"); }
+    DealPermanentAbilityDamage(state, controller, def, x, target, /*ask_human=*/false);
+}
 // How many times a triggered ability of the Shrine `source_number` triggers: once, plus once for each OTHER Sanctum of
 // All whose "while you control six or more Shrines" holds. Call it when the ability TRIGGERS, never at resolution.
 inline int ShrineTriggerCopies(const GameState& state, int controller, int source_number)
@@ -65821,6 +65952,13 @@ inline std::vector<InternedName> ShrineLootDiscardOrder(const GameState& state, 
     for (int i = 0; i < static_cast<int>(pl.hand.size()); ++i) { add(i); }   // some providers rank a single card: complete it
     return out;
 }
+inline void RestrictShrineLoot(const GameState& state, int me, const std::vector<const Card*>& cards,
+                               std::vector<InternedName>& names)
+{
+    std::vector<InternedName> kept = names;
+    ResolveProvider(state).ShrineLootRestrict(state, me, cards, kept);
+    if (!kept.empty()) { names = std::move(kept); }
+}
 inline void ResolveShrineLoot(GameState& state, int me, const Card& src, ShrineLootMemo& memo)
 {
     const std::string name = src.m_name.str();
@@ -65844,15 +65982,19 @@ inline void ResolveShrineLoot(GameState& state, int me, const Card& src, ShrineL
     {
         std::vector<InternedName> names;
         auto add = [&](const InternedName& n) { if (std::find(names.begin(), names.end(), n) == names.end()) { names.push_back(n); } };
-        for (const Card& c : pl.hand) { if (!c.m_is_staged) { add(c.m_name); } }
-        for (int i = 0; i < std::min(x, lib); ++i) { add(top[static_cast<std::size_t>(i)].m_name); }
+        std::vector<const Card*> cards;
+        for (const Card& c : pl.hand) { if (!c.m_is_staged) { add(c.m_name); cards.push_back(&c); } }
+        for (int i = 0; i < std::min(x, lib); ++i)
+        { const Card& c = top[static_cast<std::size_t>(i)]; add(c.m_name); cards.push_back(&c); }
+        RestrictShrineLoot(state, me, cards, names);
         int discards = shorted ? 1 : static_cast<int>(names.size());
         if (memo.resolved && !shorted)
         {
             for (int i = 0; i < memo.at; ++i)
             { if (std::find(names.begin(), names.end(), memo.order[static_cast<std::size_t>(i)]) != names.end()) { --discards; } }
         }
-        const int r = TakeShrineRank(state, std::max(1, discards) + 1);
+        const bool may_decline = decline_first || ResolveProvider(state).ShrineLootDeclineOffered(state, me);
+        const int r = TakeShrineRank(state, std::max(1, discards) + (may_decline ? 1 : 0));
         if (decline_first) { draw = r != 0; rank = r - 1; }
         else               { draw = r < std::max(1, discards); rank = r; }
     }
@@ -65866,6 +66008,12 @@ inline void ResolveShrineLoot(GameState& state, int me, const Card& src, ShrineL
     const std::string drawn = DrawCardsLogged(state, me, x);
     if (state.player_lost_on_draw) { return; }
     std::vector<InternedName> order = ShrineLootDiscardOrder(state, me);
+    if (!human)
+    {
+        std::vector<const Card*> cards;
+        for (const Card& c : pl.hand) { if (!c.m_is_staged) { cards.push_back(&c); } }
+        RestrictShrineLoot(state, me, cards, order);
+    }
     const std::vector<InternedName> full = order;
     if (memo.resolved && !human)
     {

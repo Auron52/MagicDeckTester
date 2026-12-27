@@ -1148,6 +1148,16 @@ public:
     // its own test), so the default keeps every legal target searched.
     virtual bool ShrineDamageFaceOnly(const GameState& s) const { (void)s; return false; }
 
+    // Sanctum of Calm Waters ("you may draw X cards. If you do, discard a card"), the autonomous search only.
+    // ShrineLootDeclineOffered: is "decline" an option while the library holds more than X cards? (With X or fewer the
+    // engine always offers it.) ShrineLootRestrict: RESTRICT the discard menu `names`; `cards` is the hand the draw leaves,
+    // and the answer may read only that multiset and the battlefield (it is asked before and after the draw, and the two
+    // answers must agree). An emptied menu is ignored. Defaults: everything.
+    virtual bool ShrineLootDeclineOffered(const GameState& s, int controller) const { (void)s; (void)controller; return true; }
+    virtual void ShrineLootRestrict(const GameState& s, int controller, const std::vector<const Card*>& cards,
+                                    std::vector<InternedName>& names) const
+    { (void)s; (void)controller; (void)cards; (void)names; }
+
     // Sanctum of All's upkeep put: ORDER the menu (entry 0 is the playout's pick beyond the horizon and keeps every tie), and
     // optionally restrict it. The default only orders (DecisionProviders.cpp): USER question open, docs/design/analysis-Shrines.md.
     virtual void ShrineTutorOrder(const GameState& s, int controller, std::vector<ShrineTutorOption>& menu) const;
@@ -5742,6 +5752,13 @@ public:
     // enter-watcher or dies-watcher we control could fire on the entering card's types. It is
     // enumerated generously for the same failure-direction reason stated above -- which is the
     // argument this comment was already making, applied to the question that actually matters.
+    // ...and its same-turn half for a provider that prunes past the whitelist: with two copies of `def` in hand, may the
+    // LATER copy be cast as well (it would resolve while we control the first)? Default true.
+    virtual bool OfferSecondHandLegendCast(const GameState& /*s*/, int /*controller*/, const CardDefinition& /*def*/) const
+    { return true; }
+    // Sterling Grove's main-phase tutor: is the LEAD twin (activate BEFORE the plan's casts) worth offering beside the
+    // trailing one? It matters only when a cast of the same main phase draws. Default true.
+    virtual bool SacTutorTopLeadOffered(const GameState& /*s*/, int /*controller*/) const { return true; }
     virtual bool OfferDuplicateLegendCast(const GameState& s, int controller,
                                           const CardDefinition& def) const;
     // (The REDUNDANT-LEGEND FOLD, DuplicateLegendCastDominated below, extends this prune past the template whitelist
@@ -5999,6 +6016,11 @@ public:
     enum : int { kCastDomAdd = 1, kCastDomLandOk = 2, kCastDomOpensBp = 4 };
     virtual bool CastDominanceLive(const GameState&) const { return false; }
     virtual int  CastDominanceClass(const GameState&, const CardDefinition&) const { return 0; }
+    // GreedyCastsAllFirst -- the BEYOND-HORIZON greedy solve only: try first the selections that cast something from EVERY
+    // group of kCastDomAdd casts (CastDominanceClass), and take the first payable one instead of walking every subset. No
+    // payable one -> the ordinary walk. For a deck whose every cast is worth making whenever the mana allows, the subset
+    // walk ends there anyway, after 2^n payments. Default false -> byte-identical.
+    virtual bool GreedyCastsAllFirst(const GameState&) const { return false; }
     // CastDominanceKeep -- asked for each plan the fold would otherwise be free to drop (it passed the candidate
     // tests); a nonzero mask KEEPS it from the named fold(s): the provider knows a use for the mana that plan leaves
     // unspent which its dominating sibling might not afford (Maze's End P7 x P6: an off-main Maze's End activation).

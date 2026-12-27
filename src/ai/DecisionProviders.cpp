@@ -34042,6 +34042,7 @@ namespace
     const ShadesProvider         g_shades;
     const GreenStompyProvider    g_green_stompy;
     const PanglacialRampProvider g_panglacial_ramp;
+    const ShrinesProvider        g_shrines;
 }
 
 // Buyback's card names, interned ONCE per site (perf part 3, 2026-12-13): InternedName("literal") interns through the
@@ -40291,6 +40292,10 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // Utopia Sprawl / Wild Growth (AccomplishedAlchemist / Auras), the fetchlands, Idyllic Tutor
     // (Anti-Lifegain), Exploration (Maze's End). Returns FIRST: the fetchlands set `anti` alone.
     bool enchanted_evening = false;
+    // SHRINES (onboarding 2026-12-27): params carried by no other deck, from several cards (Sanctum of All, the Hondens, the
+    // first-main Sanctums, Shattered Heights). EXCLUDED: Sterling Grove (Enchanted Evening), Serra's Sanctum, Paradox Haze,
+    // the land Auras and the fetchlands.
+    bool shrines = false;
     // WALLS (onboarding 2026-12-01). MUST return ABOVE `anti` (Windswept Heath / Flooded Strand's fetch_land_types)
     // and `stompy` (a scaled mana dork). Signature = OR of params carried by no other card, from THREE different
     // cards, so a deckbuilding swap cannot lose it: Assault Formation's defender_attack_grant_cost, Arcades'
@@ -40377,6 +40382,9 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
             || p.destroy_opp_enchantments_then_own_if_untapped_land || p.destroy_up_to_artifacts_enchantments > 0
             || p.fade_exile_target_creature)
         { enchanted_evening = true; }
+        if (p.upkeep_shrine_tutor || HasUpkeepHondenTrigger(p) || p.first_main_shrine_drain || p.first_main_shrine_loot
+            || p.first_main_shrine_mana || p.discard_damage_cost.has_value())
+        { shrines = true; }
         if (p.defender_attack_grant_cost.has_value() || p.defenders_can_attack || p.mana_per_creature_keyword >= 0)
         { walls = true; }
         if (p.retains_unspent_green_mana || p.end_step_untap_lands || p.each_upkeep_untap_all
@@ -41085,6 +41093,7 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // Panglacial Ramp: FIRST -- its signature is carried by no other deck (see the flag); it must beat `shades`, `hydras`
     // and `anti`.
     if (panglacial) { return g_panglacial_ramp; }
+    if (shrines) { return g_shrines; }   // its own params only; must beat enchanted_evening (Sterling Grove) and anti
     if (green_stompy) { return g_green_stompy; }
     if (shades) { return g_shades; }
     if (triple_triad) { return g_triple_triad; } // before shared ramp/tutor signatures
@@ -66810,6 +66819,211 @@ const char* HydrasProvider::CastOrderTierName(int rank) const
 // is doubled. Debt last, with all that is left; a lethal Debt needs no special slot, because the plan that casts Debt
 // alone at the lethal X is always on the menu and wins.
 static bool PanglacialOrderOn() { static const bool on = EnvOn("MTG_PANGLACIAL_ORDER", true); return on; }
+
+// ---- SHRINES ------------------------------------------------------------------------------------------------------
+namespace
+{
+bool ShrinesTriggerPruneOn() { static const bool on = EnvOn("MTG_SHRINES_TRIGGER_PRUNE", true); return on; }
+bool ShrinesCastDominanceOn() { static const bool on = EnvOn("MTG_SHRINES_CAST_DOMINANCE", true); return on; }
+bool ShrinesPruning() { return !HumanPlayActive() && !DecisionUnpruned(); }
+bool ControlsName(const GameState& s, int me, const InternedName& n)
+{
+    for (const Permanent& p : s.battlefield) { if (p.controller_index == me && p.card.m_name == n) { return true; } }
+    return false;
+}
+bool ControlsShrineTutor(const GameState& s, int me)
+{
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.upkeep_shrine_tutor) { return true; }
+    }
+    return false;
+}
+// The provisional order, 1..15 (0 = not a card of the list).
+int ShrinesOrder(const CardDefinition& def)
+{
+    static const std::array<const char*, 15> kOrder = {
+        "Utopia Sprawl", "Wild Growth", "Sanctum of Tranquil Light", "Sterling Grove", "Sanctum of All",
+        "Sanctum of Stone Fangs", "Sanctum of Fruitful Harvest", "Honden of Infinite Rage", "Paradox Haze",
+        "Sanctum of Shattered Heights", "Sanctum of Calm Waters", "Honden of Night's Reach", "Honden of Cleansing Fire",
+        "Honden of Life's Web", "Sphere of Safety" };
+    static const std::array<InternedName, 15> kNames = []
+    { std::array<InternedName, 15> a; for (std::size_t i = 0; i < a.size(); ++i) { a[i] = InternedName(kOrder[i]); } return a; }();
+    for (std::size_t i = 0; i < kNames.size(); ++i) { if (def.card.m_name == kNames[i]) { return static_cast<int>(i) + 1; } }
+    return 0;
+}
+}   // namespace
+
+// PROVISIONAL (the USER's to set). No enchantment here has a cast or enter trigger and this turn's upkeep and first-main
+// triggers are over, so the order only moves mana: the mana Auras first, then cheap cards (each grows Serra's Sanctum),
+// Sanctum of All as soon as it can be paid, generic-heavy cards last, where the Sanctum's {W} can pay.
+int ShrinesProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    const int k = ShrinesOrder(def);
+    return k > 0 ? k : DeckProvider::CastOrderRank(s, def);
+}
+const char* ShrinesProvider::CastOrderTierName(int rank) const
+{
+    static const std::array<const char*, 16> kTier = { "",
+        "UTOPIA SPRAWL: mana this turn", "WILD GROWTH: mana this turn", "SANCTUM OF TRANQUIL LIGHT", "STERLING GROVE",
+        "SANCTUM OF ALL", "SANCTUM OF STONE FANGS", "SANCTUM OF FRUITFUL HARVEST", "HONDEN OF INFINITE RAGE", "PARADOX HAZE",
+        "SANCTUM OF SHATTERED HEIGHTS", "SANCTUM OF CALM WATERS", "HONDEN OF NIGHT'S REACH", "HONDEN OF CLEANSING FIRE",
+        "HONDEN OF LIFE'S WEB", "SPHERE OF SAFETY" };
+    if (rank >= 1 && rank <= 15) { return kTier[static_cast<std::size_t>(rank)]; }
+    return DeckProvider::CastOrderTierName(rank);
+}
+
+std::vector<std::string> ShrinesProvider::TutorCandidates(const GameState& s, int controller, const CardParams& pp) const
+{
+    std::vector<std::string> all = DeckProvider::TutorCandidates(s, controller, pp);
+    if (HumanPlayActive() || DecisionUnpruned(UnprunedGate::Tutor)) { return all; }
+    all.erase(std::remove_if(all.begin(), all.end(), [&](const std::string& nm)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(nm);
+        if (d == nullptr || !d->card.HasSupertype(Supertype::Legendary)) { return false; }
+        if (ControlsName(s, controller, d->card.m_name)) { return true; }
+        for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand) { if (c.m_name == d->card.m_name) { return true; } }
+        return false;
+    }), all.end());
+    return all;
+}
+bool ShrinesProvider::TutorNeedsCandidate(const GameState&, int, const CardParams&) const { return true; }
+
+bool ShrinesProvider::OfferDuplicateLegendCast(const GameState& s, int controller, const CardDefinition& def) const
+{
+    if (HumanPlayActive()) { return true; }
+    if (def.card.HasSupertype(Supertype::Legendary) && def.card.IsEnchantment() && ControlsName(s, controller, def.card.m_name))
+    { return false; }
+    return DeckProvider::OfferDuplicateLegendCast(s, controller, def);
+}
+bool ShrinesProvider::OfferSecondHandLegendCast(const GameState&, int, const CardDefinition& def) const
+{ return !def.card.IsEnchantment(); }
+
+std::vector<std::string> ShrinesProvider::ActivationDiscardCandidates(const GameState& s, const CardDefinition& src_def,
+                                                                     const std::vector<std::string>& names) const
+{
+    if (!src_def.params.discard_damage_cost.has_value() || DecisionUnpruned()) { return names; }
+    const int me = s.active_player_index;
+    const Player& pl = s.players[static_cast<std::size_t>(me)];
+    bool grove = false, held = false, in_library = false;
+    const bool ours = ControlsShrineTutor(s, me);
+    auto is_tutor = [](const Card& c)
+    { const CardDefinition* d = CardDatabase::Instance().LookupCached(c); return d != nullptr && d->params.upkeep_shrine_tutor; };
+    if (!ours)
+    {
+        for (const Card& c : pl.hand)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            held  = held  || (d != nullptr && d->params.upkeep_shrine_tutor);
+            grove = grove || (d != nullptr && d->params.sac_tutor_top_cost.has_value());
+        }
+        for (const Permanent& p : s.battlefield)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            grove = grove || (p.controller_index == me && d != nullptr && d->params.sac_tutor_top_cost.has_value());
+        }
+        if (!held && grove) { for (const Card& c : pl.library) { if (is_tutor(c)) { in_library = true; break; } } }
+        if (!held && !in_library) { return {}; }
+    }
+    std::vector<std::string> out;
+    for (const std::string& nm : names)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(nm);
+        if (d == nullptr || !CardHasSubtype(d->card, "Shrine") || ControlsName(s, me, d->card.m_name)) { continue; }
+        if (d->params.upkeep_shrine_tutor && !ours)   // the last Sanctum of All in hand is the engine, not the fodder
+        {
+            int n = 0;
+            for (const Card& c : pl.hand) { if (c.m_name == d->card.m_name) { ++n; } }
+            if (n < 2 && !in_library) { continue; }
+        }
+        out.push_back(nm);
+    }
+    return out;
+}
+
+// Honden of Infinite Rage goes to the opponent's face: the opponent's creatures never block or attack, and ours are the
+// Spirits we want. (Heuristic only in that "a creature of ours damaged" could matter to some other list.)
+bool ShrinesProvider::ShrineDamageFaceOnly(const GameState&) const { return ShrinesTriggerPruneOn() && ShrinesPruning(); }
+
+// Sanctum of All: with a Shrine we do not control on offer, declining or fetching a duplicate only leaves one Shrine fewer
+// on the board. Kept: the decline that saves a card a Sterling Grove put on top.
+void ShrinesProvider::ShrineTutorOrder(const GameState& s, int controller, std::vector<ShrineTutorOption>& menu) const
+{
+    DeckProvider::ShrineTutorOrder(s, controller, menu);
+    if (!ShrinesTriggerPruneOn() || !ShrinesPruning()) { return; }
+    auto fresh = [](const ShrineTutorOption& o) { return o.zone != ShrineTutorOption::Zone::Decline && !o.already_controlled; };
+    if (std::none_of(menu.begin(), menu.end(), fresh)) { return; }
+    // A Sterling Grove sacrificed in a main phase left its card on top, and a library put shuffles it away: the decline
+    // stays while a Grove is in the graveyard and an enchantment is on top (a superset of that case).
+    const Player& pl = s.players[static_cast<std::size_t>(controller)];
+    if (!pl.library.empty())
+    {
+        const CardDefinition* top = CardDatabase::Instance().LookupCached(pl.library.front());
+        const bool grove = std::any_of(pl.graveyard.begin(), pl.graveyard.end(), [](const Card& c)
+        { const CardDefinition* d = CardDatabase::Instance().LookupCached(c); return d != nullptr && d->params.sac_tutor_top_cost.has_value(); });
+        if (grove && top != nullptr && top->card.IsEnchantment())
+        {
+            menu.erase(std::remove_if(menu.begin(), menu.end(), [](const ShrineTutorOption& o) { return o.already_controlled; }), menu.end());
+            return;
+        }
+    }
+    menu.erase(std::remove_if(menu.begin(), menu.end(), [&](const ShrineTutorOption& o) { return !fresh(o); }), menu.end());
+}
+
+// Calm Waters: drawing X >= 1 and discarding one is at least as good as not drawing (the engine keeps the decline when the
+// library is that small).
+bool ShrinesProvider::ShrineLootDeclineOffered(const GameState&, int) const
+{ return !(ShrinesTriggerPruneOn() && ShrinesPruning()); }
+
+// Its discard: while the hand holds a dead card -- a legend we control, or a second copy of one -- only dead cards, and the
+// Shrines Sanctum of All (in play) would put back from the graveyard. Otherwise every name.
+void ShrinesProvider::ShrineLootRestrict(const GameState& s, int controller, const std::vector<const Card*>& cards,
+                                         std::vector<InternedName>& names) const
+{
+    if (!ShrinesTriggerPruneOn() || !ShrinesPruning()) { return; }
+    const bool tutor = ControlsShrineTutor(s, controller);
+    bool any_dead = false;
+    std::vector<InternedName> kept;
+    for (const InternedName& n : names)
+    {
+        int copies = 0;
+        const Card* first = nullptr;
+        for (const Card* c : cards) { if (c->m_name == n) { ++copies; if (first == nullptr) { first = c; } } }
+        const CardDefinition* d = first != nullptr ? CardDatabase::Instance().LookupCached(*first) : nullptr;
+        if (d == nullptr || !d->card.HasSupertype(Supertype::Legendary) || !d->card.IsEnchantment()) { continue; }
+        const bool dead = copies > 1 || ControlsName(s, controller, n);
+        any_dead = any_dead || dead;
+        if (dead || (tutor && CardHasSubtype(d->card, "Shrine"))) { kept.push_back(n); }
+    }
+    if (any_dead) { names = std::move(kept); }
+}
+
+bool ShrinesProvider::CastDominanceLive(const GameState&) const { return ShrinesCastDominanceOn() && ShrinesPruning(); }
+int ShrinesProvider::CastDominanceClass(const GameState&, const CardDefinition& d) const
+{
+    if (ShrinesOrder(d) == 0) { return 0; }
+    // Sterling Grove and Shattered Heights carry an activation usable at once.
+    const bool opens = d.params.sac_tutor_top_cost.has_value() || d.params.discard_damage_cost.has_value();
+    return kCastDomAdd | kCastDomLandOk | (opens ? kCastDomOpensBp : 0);
+}
+int ShrinesProvider::CastDominanceKeep(const GameState&, const PlanView& v) const
+{ return v.actions->empty() && v.land->empty() ? kCastDomKeepBoth : 0; }   // the idle pass always stays
+bool ShrinesProvider::GreedyCastsAllFirst(const GameState&) const { return ShrinesCastDominanceOn(); }
+
+int ShrinesProvider::GreedyLandFirst(const GameState& s, int controller) const
+{
+    for (const Permanent& p : s.battlefield)
+    { if (p.controller_index == controller && CardHasSubtype(p.card, "Forest")) { return -1; } }
+    const std::vector<Card>& hand = s.players[static_cast<std::size_t>(controller)].hand;
+    for (std::size_t i = 0; i < hand.size(); ++i)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(hand[i]);
+        if (d != nullptr && d->card.IsLand() && CardHasSubtype(d->card, "Forest")) { return static_cast<int>(i); }
+    }
+    return -1;
+}
 
 int PanglacialRampProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
 {

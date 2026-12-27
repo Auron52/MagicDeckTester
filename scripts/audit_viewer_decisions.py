@@ -128,6 +128,8 @@ MANIFEST = {
     "upkeep_shrine_damage":   ("target",    truthy),
     "upkeep_shrine_tutor":    ("tutor_etb", truthy),
     "first_main_shrine_loot": ("dig",       truthy),
+    # Sanctum of Shattered Heights: one activation on the menu; the target (`target`) and the discard are asked as it resolves.
+    "discard_damage_cost":    ("target",    truthy),
     "targeting":             ("target",               real_target),
     "aura_can_target_opponent_creature": ("target", truthy),  # Keen Sense: choose either player's creature as Aura host.
     "spectacle_cost":        ("target",               truthy),   # cast post-combat, still targets
@@ -1267,6 +1269,7 @@ BOARD_ACTIVATIONS = {
     "figure_two_cost":                          ("activate",       truthy,   "figure_two_cost"),
     "team_base_pt_cost":                        ("activate",       present,  "team_base_pt_cost"),   # Allosaurus Shepherd
     "defender_attack_grant_cost":               ("activate",       truthy,   "defender_attack_grant_cost"),   # Assault Formation {G}
+    "discard_damage_cost":                      ("activate",       truthy,   "discard_damage_cost"),   # Sanctum of Shattered Heights {1}
     "tap_exchange_life_toughness":              ("activate",       truthy,   None),   # Tree of Redemption {T}
     "figure_four_cost":                         ("activate",       truthy,   "figure_four_cost"),
     "figure_eight_cost":                        ("activate",       truthy,   "figure_eight_cost"),
@@ -1464,6 +1467,10 @@ INERT_PARAMS = {
     "ephara_upkeep_draw": "mandatory draw at each upkeep when another own creature entered last turn",
     # Shrines (2026-12-27; docs/design/shrines/).
     "upkeep_shrine_discard": "Honden of Night's Reach: mandatory, and the opponent chooses the cards. Only a 2HG game with two non-empty opposing hands asks which opponent (tutor_etb prompt)",
+    "discard_damage_types": "Sanctum of Shattered Heights: which cards may be discarded; the choice is discard_damage_cost's",
+    "discard_damage_subtypes": "Sanctum of Shattered Heights: which cards may be discarded; the choice is discard_damage_cost's",
+    "discard_damage_per_own_subtype": "Sanctum of Shattered Heights: X is counted as it resolves; no choice",
+    "mana_per_own_enchantment": "Serra's Sanctum -- its tap yields {W} x the enchantments you control (a fixed colour and amount); whether to tap is the mana-payment exemption",
     "upkeep_shrine_tokens": "Honden of Life's Web: mandatory Spirit tokens, one per Shrine; no choice",
     "upkeep_shrine_life": "Honden of Cleansing Fire: mandatory life gain; no choice",
     "shrine_trigger_doubler_min": "Sanctum of All's additional trigger is mandatory; each copy asks its own prompt through the doubled ability",

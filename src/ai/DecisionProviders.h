@@ -5316,6 +5316,54 @@ public:
     int  OnPlayFetchWidth(const GameState& s, const CardDefinition& fetch) const override;
 };
 
+// SHRINES (onboarding 2026-12-27; docs/design/analysis-Shrines.md). Fifteen enchantments, no instant or creature card:
+// damage arrives at our upkeep (Honden of Infinite Rage), our first main (Sanctum of Stone Fangs) and from Life's Web's
+// Spirits, each counted in Shrines, doubled by Sanctum of All at six and repeated by Paradox Haze.
+// Every prune here is a HEURISTIC DEFAULT that is the USER's to change; each has its flag and leaves the idle pass alone.
+class ShrinesProvider : public DeckProvider
+{
+public:
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed, "NOT ASSESSED. Damage arrives at the upkeep and the first main phase, before any "
+               "cast of the turn, and from Spirits in combat; it is doubled at six Shrines and repeated per Paradox Haze. "
+               "A winless-turn bound must price Sanctum of All's puts (each adds a Shrine before the Hondens resolve)." }; }
+    const char* Name() const override { return "Shrines"; }
+    // The deck's one full cast order (PROVISIONAL, the USER's to set). See the definition.
+    int         CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    const char* CastOrderTierName(int rank) const override;
+    bool        CastOrderTotalByName() const override { return true; }
+    bool        OrderOpaqueCastsByRank() const override { return true; }
+    // Sterling Grove: no legend we already control or hold (a second copy is worth nothing in play). Every other name stays.
+    std::vector<std::string> TutorCandidates(const GameState& s, int controller, const CardParams& pp) const override;
+    bool TutorNeedsCandidate(const GameState& s, int controller, const CardParams& pp) const override;
+    // Nothing in this list draws in a main phase after a cast (Calm Waters resolves before the first action), so a Grove
+    // sacrificed before the casts reaches nothing the trailing one does not, and leaves Serra's Sanctum one smaller. SOUND.
+    bool SacTutorTopLeadOffered(const GameState&, int) const override { return false; }
+    // A second copy of a legendary enchantment we control goes straight to the graveyard (or sends the first one there):
+    // no trigger is ahead of it this turn and the count is unchanged. Held, it is discard fodder. SOUND for this list.
+    // (Serra's Sanctum is a land drop, not a cast: a second one is still offered, and it is a real mana play.)
+    bool OfferDuplicateLegendCast(const GameState& s, int controller, const CardDefinition& def) const override;
+    bool OfferSecondHandLegendCast(const GameState& s, int controller, const CardDefinition& def) const override;
+    // Sanctum of Shattered Heights: only a Shrine Sanctum of All can put back (one we do not control, with Sanctum of All
+    // in play, in hand, or a Sterling Grove away). Its damage alone changes nothing against a passive opponent.
+    std::vector<std::string> ActivationDiscardCandidates(const GameState& s, const CardDefinition& src_def,
+                                                         const std::vector<std::string>& names) const override;
+    // THE TRIGGER PRUNES (MTG_SHRINES_TRIGGER_PRUNE, DEFAULT ON).
+    bool ShrineDamageFaceOnly(const GameState& s) const override;
+    void ShrineTutorOrder(const GameState& s, int controller, std::vector<ShrineTutorOption>& menu) const override;
+    bool ShrineLootDeclineOffered(const GameState& s, int controller) const override;
+    void ShrineLootRestrict(const GameState& s, int controller, const std::vector<const Card*>& cards,
+                            std::vector<InternedName>& names) const override;
+    // CAST WHAT YOU CAN (MTG_SHRINES_CAST_DOMINANCE, DEFAULT ON): every enchantment of the list is worth having in play, so
+    // a line that could also have cast one more is dropped for the line that does. Never drops the idle pass.
+    bool CastDominanceLive(const GameState& s) const override;
+    int  CastDominanceClass(const GameState& s, const CardDefinition& d) const override;
+    int  CastDominanceKeep(const GameState& s, const PlanView& v) const override;
+    bool GreedyCastsAllFirst(const GameState& s) const override;
+    // The beyond-horizon land drop: a Forest-type land first while we control none (Utopia Sprawl's host).
+    int  GreedyLandFirst(const GameState& s, int controller) const override;
+};
+
 class CycloneProvider : public DeckProvider
 {
 public:

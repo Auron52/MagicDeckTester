@@ -1358,7 +1358,8 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                            ? "look at top; put a snow card into hand"
                            : PermAbilityLabelFor(a.ability_mode, a.def));
                 // The Blood token's searched discard (Vampires A2); absent in human play.
-                if (a.ability_mode == Action::AbilityMode::BloodDraw && !a.discard_name.empty())
+                if ((a.ability_mode == Action::AbilityMode::BloodDraw
+                     || a.ability_mode == Action::AbilityMode::DiscardDamageCreature) && !a.discard_name.empty())
                 { tag += " (discard " + a.discard_name.str() + ")"; }
                 if (a.ability_mode == Action::AbilityMode::ThresholdLoot)
                 { tag += a.draw_target ? " (opponent draws)" : " (you draw)"; }

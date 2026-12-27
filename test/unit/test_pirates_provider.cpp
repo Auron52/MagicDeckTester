@@ -427,6 +427,7 @@ TEST_CASE("Pirates routing: every deck in decks/ resolves exactly as before, Pir
         // Panglacial Ramp (2026-12-26): PanglacialRampProvider, routed first of all (Mirari's Wake's land-tap bonus with
         // Debt to the Deathless's X drain, a signature no other deck carries).
         {"Panglacial Ramp", "PanglacialRamp"},
+        {"Shrines", "Shrines"},   // onboarding 2026-12-27: ShrinesProvider (the per-Shrine triggers), above Sterling Grove's EnchantedEvening
     };
 
     namespace fs = std::filesystem;
