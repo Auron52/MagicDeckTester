@@ -590,3 +590,7 @@ creature.
     have no Curse of Thirst followup") put Cruel Reality first. Built as the coordinator relayed (2a first); USER to
     confirm.
   The lever moves Curses play: it rides the planned Curses A/B (ON vs OFF) and the batch's GT accept.
+  PLAY CHECK (8b565b838, box lane 2 slots / `--threads 2`, d5 b20 max_turns 8, MTG_BOTTOM_ROLLOUTS=0 both arms, 40 paired
+  games seed 7820001+gi, game_index gi, lever per job): ON avg win turn 6.175 vs OFF 6.200 (39/40 wins each); 1 faster
+  (gi3, 7 -> 6), 0 slower; 32/40 digest-equal (differ: gi 3, 6, 20, 21, 24, 26, 34, 37); units ratio 1.006. Q15 is on
+  both arms. Small sample; the planned 1000-job A/B decides.

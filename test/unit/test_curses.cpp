@@ -600,6 +600,9 @@ TEST_CASE("Brainspoil transmute: finds only mana-value-5 cards; discards itself;
                           "Kodama's Reach", "Lightning Bolt"})
     { s.players[0].library.push_back(CC(c, n++)); }
     const CardParams tp = TransmuteSearchParams(CD("Brainspoil").card);
+    // The legal-name set is under test: MTG_CURSES_TRANSMUTE_TARGET_PRUNE (USER 2026-12-27, default ON) would keep only
+    // Thirst here (no Misfortunes in the library), so it is pinned off for this case.
+    const CuArm all_targets(heurarm::CURSES_TRANSMUTE_TARGET_PRUNE, 0);
     std::set<std::string> cands;
     for (const std::string& nm : Prov().TutorCandidates(s, 0, tp)) { cands.insert(nm); }
     CHECK(cands == std::set<std::string>{ "Curse of Thirst", "Curse of Death's Hold", "Brainspoil" });
