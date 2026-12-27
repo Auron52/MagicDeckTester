@@ -1297,6 +1297,9 @@ enum Slot : int
     WILDPAIR_BUCKET_DISCARD,  // MTG_WILDPAIR_BUCKET_DISCARD  Wild Pair: the USER-ruled (2026-12-25, + three addenda) cleanup-discard buckets -- one Wild Pair (hand + battlefield) or one tutor stand-in, two entrants, mana to 6 by missing colour then yield, expensive targets shed (WildPairProvider::CleanupDiscardCandidates). DEFAULT ON (USER-directed); =0 -> the generic max-MV ranking
     WILDPAIR_M2,              // MTG_WILDPAIR_M2  Wild Pair: the restricted post-combat main (opens only when combat created a new Griselbrand pay-7 activation). DEFAULT OFF (USER 2026-12-27: off unless numbers show it matters; A/B: 3 slower, 0 faster, 1.77x units); per-job so its cost A/B pools in ONE batch
     WILDPAIR_M2_USABLE,       // MTG_WILDPAIR_M2_USABLE  Wild Pair: the main-2 draw opens only when a drawn card (the library's top 7k) is usable THIS turn (a land with the drop open, a suspend card, a spell the available mana pays; or mana up + an affordable tutor-to-top / Wild Pair shuffle / life setter). SOUND weak-dominance fold (drawing in the next main 1 dominates), DEFAULT ON (2026-12-26); =0 -> the pre-fold clause. TEMPORARY per-job slot for the 3-arm A/B
+    BOTTOM_ROLLOUTS,          // MTG_BOTTOM_ROLLOUTS: London bottoming plays a trial game per candidate (AIEngine::BottomCards). DEFAULT ON; =0 HeuristicBottomPick decides alone (the generic stopgap). A slot so a pooled bottoming A/B can carry it per job
+    BOTTOM_VIA_DISCARD,       // MTG_BOTTOM_VIA_DISCARD: TEST LEVER (USER 2026-12-27, docs/design/bucket-bottoming-test-lever.md): each London bottom is the deck provider's cleanup-discard shed on a pre-game state (no rollouts); a provider without an authored policy (HasCleanupDiscardPolicy) falls back to HeuristicBottomPick. DEFAULT OFF
+    BOTTOM_BLIND_ROLLOUTS,    // MTG_BOTTOM_BLIND_ROLLOUTS: TEST LEVER (same doc, arm B): the bottoming trial games play against ONE library re-shuffled from a seed of (game seed, hand) instead of the real order, shared by every candidate of the decision. Removes the clairvoyance, keeps the rollout judgement. DEFAULT OFF
     COUNT
 };
 
@@ -2538,6 +2541,9 @@ inline const char* Name(int slot)
         "MTG_WILDPAIR_BUCKET_DISCARD",
         "MTG_WILDPAIR_M2",
         "MTG_WILDPAIR_M2_USABLE",
+        "MTG_BOTTOM_ROLLOUTS",
+        "MTG_BOTTOM_VIA_DISCARD",
+        "MTG_BOTTOM_BLIND_ROLLOUTS",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

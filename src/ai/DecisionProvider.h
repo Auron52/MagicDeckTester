@@ -1011,6 +1011,17 @@ public:
     virtual std::vector<int> CleanupDiscardCandidates(
         const GameState& s, const std::vector<std::string>* required_pieces) const;
 
+    // HasCleanupDiscardPolicy -- is CleanupDiscardCandidates, on this state, an AUTHORED deck policy
+    // (the analyze-deck 5i buckets) rather than the base max-MV fallback above? Read by the London
+    // bottoming test lever MTG_BOTTOM_VIA_DISCARD (AIEngine::BottomCards; docs/design/
+    // bucket-bottoming-test-lever.md): bottoming N cards from a 7-card hand is the same question as
+    // discarding down to 7-N with an empty board, so a deck with buckets bottoms by its own rule. The
+    // generic fallback is NOT a sensible bottom rule (USER 2026-12-27: the generic default only as a
+    // stopgap), so false sends the lever to HeuristicBottomPick. Opt in per deck once its bucket code is
+    // checked on an empty pre-game board (turn 1, no land played, nothing in play). Return the policy's
+    // own on/off flag where it has one. Default false.
+    virtual bool HasCleanupDiscardPolicy(const GameState&) const { return false; }
+
     // CleanupDiscardShedOrder -- the same rule, as the FULL shed ORDER: every card in the hand,
     // most expendable first. It differs from CleanupDiscardCandidates for exactly one reason, and
     // only on the two providers that have it: NARROWING the candidate set is a statement about the

@@ -472,6 +472,7 @@ class CantripsProvider : public DeckProvider
 public:
     const char* Name() const override { return "Cantrips"; }
     std::vector<int> CleanupDiscardCandidates(const GameState&, const std::vector<std::string>*) const override;
+    bool HasCleanupDiscardPolicy(const GameState&) const override;   // cantripsbuckets::On()
     std::vector<int> CleanupDiscardShedOrder(const GameState&, const std::vector<std::string>*) const override;
     bool CleanupDiscardShedStable() const override;
     std::vector<int> PutBackRanking(const GameState&, int) const override;
