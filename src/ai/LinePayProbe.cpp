@@ -79,7 +79,7 @@ int Bucket(long long n)
 }
 struct Stats
 {
-    std::atomic<long long> applies{0}, frames_rec{0}, casts{0}, cast_unmodeled{0};
+    std::atomic<long long> applies{0}, frames_rec{0}, casts{0}, cast_unmodeled{0}, act_recs{0};
     // hook A
     std::atomic<long long> drops{0}, drops_unrec{0}, a_single{0}, a_after_drop{0}, a_unmodeled{0}, a_root_inf{0},
         a_realised{0}, a_exhausted{0}, a_capped{0}, a_error{0}, a_nodes{0}, a_us{0}, a_conflicts{0}, a_bound_prunes{0},
@@ -291,6 +291,15 @@ struct Rec
     // and untapped, taps it (unless `tap_keep`: a vigilant attacker), then pays the bill (Pay). 0 for every cast.
     int tap_first = 0;
     bool tap_keep = false;
+    // AN ACTIVATION'S PAYMENT (LinePayProbe.h ActsOn): `spell` is the ability's source card, and the payment's ability
+    // context as the dispatcher published it (the bodies it may not eat, the creature-ability scope and its source) is
+    // re-published around every re-payment (Pay), so an alternative obeys what the native payment obeyed.
+    bool act = false;
+    int act_spare[2] = { 0, 0 };
+    bool act_creature = false;
+    bool act_has_src = false;
+    Card act_src;
+    ManaCost act_cur, act_paid;   // the pass's pending-activation hold state (ManaPayment.h ActLinePayScope)
     // POISONED-FRAME SNAPSHOT SKIP (Frame::poisoned): `pre` / `post` were NOT taken -- they hold whatever an earlier use
     // of this warm record left. Nothing reads them (SnapSkipOk lists why).
     bool snapless = false;
@@ -312,6 +321,8 @@ struct Rec
         done = ok = false; name.clear(); unmodeled.clear(); x = -1; after_hidden = false;
         haste_strand = false; haste_pre = 0; snapless = false; mg_pre = mg_post = 0; ta = false;
         tap_first = 0; tap_keep = false;
+        act = false; act_spare[0] = act_spare[1] = 0; act_creature = false; act_has_src = false;
+        act_cur = ManaCost{}; act_paid = ManaCost{};
     }
 };
 // A frame's records: stable addresses (each record its own allocation), REUSED across applies -- the frames come from a
@@ -732,12 +743,43 @@ bool TapFirst(GameState& s, int num, bool keep)
     }
     return false;
 }
+// An activation record's ability-payment context, published for one re-payment (Rec::act) and put back after it.
+struct ActCtxScope
+{
+    bool armed = false;
+    int spare0 = 0, spare1 = 0;
+    bool cre = false;
+    const Card* src = nullptr;
+    ManaCost cur, paid;
+    explicit ActCtxScope(const Rec& r)
+    {
+        if (!r.act) { return; }
+        armed = true;
+        spare0 = g_pay_sac_spare[0]; spare1 = g_pay_sac_spare[1];
+        cre = PayingCreatureAbility(); src = PayingAbilitySource();
+        cur = g_act_line_current; paid = g_act_line_paid;
+        g_act_line_current = r.act_cur; g_act_line_paid = r.act_paid;
+        g_pay_sac_spare[0] = r.act_spare[0]; g_pay_sac_spare[1] = r.act_spare[1];
+        PayingCreatureAbility() = r.act_creature;
+        PayingAbilitySource() = r.act_has_src ? &r.act_src : nullptr;
+    }
+    ~ActCtxScope()
+    {
+        if (!armed) { return; }
+        g_pay_sac_spare[0] = spare0; g_pay_sac_spare[1] = spare1;
+        PayingCreatureAbility() = cre; PayingAbilitySource() = src;
+        g_act_line_current = cur; g_act_line_paid = paid;
+    }
+    ActCtxScope(const ActCtxScope&) = delete;
+    ActCtxScope& operator=(const ActCtxScope&) = delete;
+};
 bool Pay(GameState& s, const Rec& r, Run& R)
 {
     ++R.calls;
     if (r.tap_first != 0 && !TapFirst(s, r.tap_first, r.tap_keep)) { return false; }
-    SpellSubtypePayScope sp(&r.spell);
+    SpellSubtypePayScope sp(r.act ? nullptr : &r.spell);
     PaySacVictimScope sv(r.sac_victim);
+    ActCtxScope ac(r);
     try { return TapForCostDirect(s, r.bill, r.for_creature); }
     catch (...) { R.error = true; return false; }
 }
@@ -1105,7 +1147,7 @@ struct GenEnum
             const HumanPreTapOffer o = EnginePreTapOfferFor(a_pre, p);
             if (o.route == HumanPreTapOffer::Route::None || o.route == HumanPreTapOffer::Route::SacAction) { continue; }
             const int num = p.card.m_number;
-            const bool leaving = num == r.sac_victim || (n_next != nullptr && Find(*n_next, num) < 0);
+            bool leaving = num == r.sac_victim || (n_next != nullptr && Find(*n_next, num) < 0);
             bool multi = leaving || !o.fed_faces.empty();
             if (!multi && !o.free_faces.empty())
             {
@@ -1115,7 +1157,31 @@ struct GenEnum
                 t.name = p.card.m_name.str(); t.num = num; t.color = LetterColor(o.free_faces[0]);
                 const int before = FloatUnits(x);
                 ++R.pretaps;
-                if (t.color >= 0 && PreTapKnown(x, t, o).empty() && FloatUnits(x) - before > 1) { multi = true; }
+                const int gain = t.color >= 0 && PreTapKnown(x, t, o).empty() ? FloatUnits(x) - before : 0;
+                if (gain > 1)
+                {
+                    multi = true;
+                    // A SCALED producer (Elvish Archdruid / Priest of Titania: one {G} per Elf) whose output SHRINKS by
+                    // the next cast -- this cast sacrifices an Elf (Natural Order's victim) -- is no longer worth the
+                    // same untapped: the dominance below ("the remainder still holds its whole pre-tap, so staying
+                    // untapped is as good") would cut the very pre-tap that pays. Measured on the next cast's native
+                    // board, untapped there. Stompy census 2026-12-27 s7310031 T4: {Natural Order sacrificing Priest,
+                    // Terastodon} pays only with Archdruid AND Priest tapped for Natural Order (4 + 4, four floating).
+                    if (n_next != nullptr)
+                    {
+                        x = *n_next;
+                        const int k = Find(x, num);
+                        if (k >= 0)
+                        {
+                            x.battlefield[k].tapped = false;
+                            const HumanPreTapOffer o2 = EnginePreTapOfferFor(x, x.battlefield[k]);
+                            const int before2 = FloatUnits(x);
+                            ++R.pretaps;
+                            const int gain2 = PreTapKnown(x, t, o2).empty() ? FloatUnits(x) - before2 : 0;
+                            if (gain2 < gain) { leaving = true; }   // as a leaving source: no dominance by staying
+                        }
+                    }
+                }
             }
             if (!multi)
             {
@@ -1482,6 +1548,21 @@ int ArrivalColours(const GameState& se, const GameState& late)
         for (int k = 6; k < 10; ++k) { if (b[k] > a[k]) { return kAll; } }   // wild / any-colour units
     }
     if (late.floating_haste_c > se.floating_haste_c) { m |= 1 << 5; }
+    // A FILTER turns an arriving unit into its own faces (Cascade Bluffs fed a ritual's {R} makes {U}{U}; a Signet fed a
+    // rock's {C} makes {U}{R}): with anything arriving, every untapped filter's fed faces arrive too. Without this the
+    // bound charged Brainsurge's and Long-Term Plans' {U}s to the lands before Seething Song, while the Song's {R} fed
+    // to the Bluffs pays them (Cyclone census 2026-12-27 s7310030 T4: a "root-infeasible" verdict on a payable line).
+    if (m != 0)
+    {
+        for (const Permanent& p : late.battlefield)
+        {
+            if (p.controller_index != act || p.tapped) { continue; }
+            const HumanPreTapOffer o = EnginePreTapOfferFor(late, p);
+            if (o.route != HumanPreTapOffer::Route::Conversion) { continue; }
+            for (const std::string& f : o.fed_faces)
+            { for (char ch : f) { const int c = LetterColor(ch); if (c < 0) { return kAll; } m |= 1 << c; } }
+        }
+    }
     return m;
 }
 
@@ -2527,6 +2608,7 @@ bool CastPost(const GameState& s, bool ok, bool may_return)
             if (!same) { st.snap_bad.fetch_add(1, std::memory_order_relaxed); }
             r.pre_full.reset();
         }
+        if (r.act) { return false; }   // an activation's payment: no haste strand, no breakpoint opener (ActsOn)
         if (r.haste_strand && f.live != nullptr && f.live->kind == 0 && f.live->allow)
         {
             // MTG_LINE_PAYER_HASTE: a strand only if an earlier paid cast of this apply still saw a tagged {C} (the line
@@ -2568,6 +2650,59 @@ bool CastPost(const GameState& s, bool ok, bool may_return)
         return RestartNow(may_return);
     }
     return false;
+}
+
+// ---- an activation's payment as a line record (MTG_LINE_PAYER_ACTS; LinePayProbe.h ActsOn) ----
+ActScope::ActScope(const GameState& st, int src_num, const char* nm)
+{
+    if (!ActsOn()) { return; }
+    s = &st;
+    frame = t_frames.empty() ? nullptr : t_frames.back().get();
+    src = src_num;
+    name = nm;
+    prev = t_act_scope;
+    t_act_scope = this;
+}
+ActScope::~ActScope()
+{
+    if (s == nullptr) { return; }
+    if (t_act_scope == this) { t_act_scope = prev; }
+}
+int ActPre(GameState& s, const ManaCost& bill, bool for_creature, bool& paid_ok)
+{
+    ActScope* const sc = t_act_scope;
+    if (sc == nullptr || sc->busy || sc->s != &s || sc->frame == nullptr || t_busy != 0 || t_frames.empty()) { return 0; }
+    Frame& f = *t_frames.back();
+    if (&f != sc->frame || f.s != &s || f.disabled || f.pending) { return 0; }
+    if (bill.ManaValue() <= 0) { return 0; }   // nothing to pay, nothing to re-choose
+    Card src_card;
+    bool found = false;
+    if (sc->src != 0)
+    {
+        for (const Permanent& p : s.battlefield)
+        { if (p.card.m_number == sc->src && p.controller_index == s.active_player_index) { src_card = p.card; found = true; break; } }
+    }
+    if (!found) { src_card.m_number = sc->src; }
+    const std::string nm = std::string("act:") + (sc->name != nullptr ? sc->name : "?");
+    CastPre(s, bill, for_creature, src_card, 0, 0, nm.c_str(), nullptr);
+    if (!f.pending) { return 0; }
+    Rec& r = f.recs.back();
+    r.act = true;
+    r.x = -1;
+    r.act_spare[0] = g_pay_sac_spare[0];
+    r.act_spare[1] = g_pay_sac_spare[1];
+    r.act_creature = PayingCreatureAbility();
+    r.act_has_src = PayingAbilitySource() != nullptr;
+    if (r.act_has_src) { r.act_src = *PayingAbilitySource(); }
+    r.act_cur = g_act_line_current;
+    r.act_paid = g_act_line_paid;
+    sc->busy = true;   // one record per activation: a payment its effect makes (madness, a kicker) stays native
+    S().act_recs.fetch_add(1, std::memory_order_relaxed);
+    return PinPay(s, 0, paid_ok) ? 1 : 2;
+}
+void ActPost(const GameState& s, bool ok)
+{
+    (void)CastPost(s, ok, /*may_return=*/false);   // a realised line throws Restart (never returned from here)
 }
 
 // ---- live (the line payer) ----
