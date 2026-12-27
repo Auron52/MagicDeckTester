@@ -902,3 +902,16 @@ PW agent a37a6b8 ended at ~253K after batch G 3d0ac8af4 (extra-Oath order); its 
 - Discard-bucket drafts and cast-order drafts (768c9423e; 13 Qs).
 - Are the existing Cantrips and WP bucket policies approved?
 - Abort-skip default; Curses CR restriction; Curses land drop; PW Oath sequencing.
+
+## Snapshot 11 (2026-12-27 ~08:40 UTC, pre-compaction)
+Running (all post-reboot; memory rules: ONE big process on build/claude-box.lock, builds on build/claude-build.lock jobs=4, lane only):
+- Cantrips overnight --deck=cantrips on land2 (bg bt3l01t2d) holds claude-box.lock -> build/scratch/cantrips-land2/{overnight.out,OVERNIGHT_DONE}; then inspect + accept.
+- PW Stage 4 rerun (bg bxfl9308r): build-release2 rc=0; queued on claude-box.lock after the overnight -> build/scratch/claude-planeswalkers/stage4.{json,err,done}.
+- WP -> Curses builds (bg brvy5243h) -> claude-wildpair/M2OFF_BUILD_DONE, claude-curses/BUILD_DONE.
+- gi111 abort-skip recovery ladder (bg bnjnxlzc5, lane): build/scratch/ras-big/{lad111.out,LAD111_DONE} (ON arm, d6b1000/d7b8000/d8b4000; recovered = T5).
+- Agents: hpfix continuation (worktree cantrips-hpfix-20261227; repros -> protocol checks -> AFTER digests vs BEFORE hinata 860bce97bfa18838 / cantrips d8cc342f1a017c24 / firebreathing aa9785c149ad1a79 -> refs); bucket-bottom agent (wip/bucket-bottom-20261227; told Cantrips + WP buckets APPROVED); Curses Bloodletting agent (curses-20261224-claude; waits BUILD_DONE; final rule = Misfortunes order only: no damage curse attached + Thirst legal -> Thirst first; else Bloodletting promoted when damage curse attached or burn castable; tie Thirst > Bloodletting > CR > FW; lever MTG_CURSES_TUTOR_BLOOD_PROMOTE; transmute UNCHANGED; 40-game lane check). Retired: hpfix original (320K), PW memory (357K), Triple investigation (324K).
+- Viewer bg bpykkmdtb; cron cd89f533.
+Abort-skip A/B DONE (360 jobs, 1800 paired): Cantrips 77/80 jobs digest-equal, 5.2825 -> 5.2838 (gi111 T5->T6), wall -8.3%; 2HG 20/20 equal, -6.9%; Extra Turns 80/80 equal, +0.4%. Skips fired 288/50/45. After ladder -> USER Q (default ON?).
+USER answers this stretch (verbatim in docs): discard drafts Q1-Q7 + revisions 1-3 (docs/design/discard-bucket-drafts-curses-pw-triple.md), cast orders Q8-Q13 + Triple tutor-sequencing requirement (docs/design/cast-order-drafts-cantrips-pw-triple.md), Triple investigation docs/design/triple-tutor-sequencing-investigation.md (fold MTG_TRIPLE_TUTOR_NO_BURY default ON unless USER objects; 2 completeness gaps: same-main OwtM free cast, two cast-from-top tutors in one main; top-resolve opt-in needs cost measure) -- all for the Triple stage. Q14: Cantrips + WP buckets APPROVED. Q16: castable counts the land drop (lands held only). Full one-per-line = CAST orders only.
+OPEN USER Qs: 15 (Curses CR tutor restriction, rec keep); 17a (extra Oath waits any Bolas ability?), 17b (+3 own-target prefers on-board Oath when a copy is in hand?); duplicate walker dead?; Triple prune default (rec ON); abort-skip default (after ladder).
+Next: as jobs finish -- overnight accept; PW Stage 4 result + Oko fold; WP units + GT; Curses units + Bloodletting check + ab2hg A/B (1000 jobs, include the new lever); hpfix integrate into land2 + re-sweep; Cantrips landing (push_queue, CI, PRIMARY rebuild + viewer, TELL USER).
