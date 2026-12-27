@@ -93,7 +93,6 @@ TEST_CASE("life release: Fungus -- Saproling Migration paid with Forests, Ancien
     {
         CAPTURE(arm);
         LifeArmPin pin(arm);
-        linepay::LiveForce lp(1);
         GameState s = LrBoard(4);
         LrPut(s, "Ancient Tomb", 1);
         LrPut(s, "Forest", 2);
@@ -122,7 +121,6 @@ TEST_CASE("life release: Fungus -- Saproling Migration paid with Forests, Ancien
 TEST_CASE("life release: Fungus -- Beastmaster Ascension paid with three Forests")
 {
     LifeArmPin pin(1);
-    linepay::LiveForce lp(1);
     GameState s = LrBoard(4);
     LrPut(s, "Ancient Tomb", 1);
     LrPut(s, "Forest", 2);
@@ -146,7 +144,6 @@ TEST_CASE("life release: the Tomb still pays when a later green pip needs the Fo
     {
         CAPTURE(arm);
         LifeArmPin pin(arm);
-        linepay::LiveForce lp(1);
         GameState s = LrBoard(4);
         LrPut(s, "Ancient Tomb", 1);
         LrPut(s, "Forest", 2);
@@ -181,7 +178,6 @@ TEST_CASE("life release: Melira Pod -- Carrion Feeder's {B} from a mana creature
         {
             CAPTURE(arm);
             LifeArmPin pin(arm);
-            linepay::LiveForce lp(1);
             GameState s = LrBoard(2);
             s.players[0].life = 19;
             LrPut(s, "Llanowar Wastes", 1);
@@ -217,7 +213,6 @@ TEST_CASE("life release: Melira Pod -- Feeder and Melira in one plan pay painles
     {
         CAPTURE(arm);
         LifeArmPin pin(arm);
-        linepay::LiveForce lp(1);
         GameState s = LrBoard(2);
         LrPut(s, "Llanowar Wastes", 1);
         LrPut(s, "Ignoble Hierarch", 2);
@@ -239,7 +234,6 @@ TEST_CASE("life release: Melira Pod -- Feeder and Melira in one plan pay painles
 TEST_CASE("life release: a painful source that must pay still pays")
 {
     LifeArmPin pin(1);
-    linepay::LiveForce lp(1);
     GameState s = LrBoard(2);
     LrPut(s, "Llanowar Wastes", 1);
     LrPut(s, "Forest", 2);
@@ -259,7 +253,6 @@ TEST_CASE("life release: a painful source that must pay still pays")
 TEST_CASE("life release: a two-cast joint solve pays with Forests and leaves the Tomb up")
 {
     LifeArmPin pin(1);
-    linepay::LiveForce lp(1);
     GameState s = LrBoard(4);
     LrPut(s, "Ancient Tomb", 1);
     LrPut(s, "Forest", 2);

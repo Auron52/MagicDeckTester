@@ -2512,6 +2512,10 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
             // comparator's first key; outside it, lp_min records whether a painless candidate existed (the t_alt count).
             const bool life_hold = lifepay::HoldOn();
             int best_lp = 1 << 30, best_f_lp = 0, lp_min = 1 << 30;
+            // ...its third pass (lifepay::Pass2): on a generic pip, 0 = a painland's painless {C} or a {C}-only direct
+            // source, 1 = anything else; compared right after lp. cp_min0: an lp-0 candidate with cp 0 existed.
+            const bool life_p2 = life_hold && lifepay::Pass2();
+            int best_cp = 1, cp_min0 = 1;
             int best_dep = -1;   // depletion tiebreak: more counters tap FIRST (DepletionTapOrderEnabled)
             int best_hold = 1 << 30;   // provider hold value: LOWER taps first (ManaSourceHoldValue)
             // HUMAN-PLAY DEMAND TIEBREAK (MTG_HUMAN_TAP_DEMAND, default ON; =0 restores the
@@ -3061,6 +3065,18 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                 }
                 else if (kind == 2 && !state.dmg_events_armed) { lp = filter_feed_painful(*def) ? 1 : 0; }
                 lp_min = std::min(lp_min, lp);
+                int cp = 1;
+                if (life_hold && any && kind == 1 && lp == 0 && !state.dmg_events_armed)
+                {
+                    if (EffectiveTapSelfDamage(state, *def) > 0) { cp = 0; }   // a painland on its {C}
+                    else
+                    {
+                        bool colour = false;
+                        for (Color c : def->params.produces) { if (c != Color::Colorless) { colour = true; break; } }
+                        if (!colour && !def->params.produces.empty()) { cp = 0; }   // {C} only
+                    }
+                    if (cp == 0) { cp_min0 = 0; }
+                }
                 if (nd_live && (kind == 2 || kind == 3) && rank >= 0 && rank < 60)
                 {
                     // Deferred (see best_f above): historical order among the filters themselves.
@@ -3444,12 +3460,13 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                 else                                     { key[0] = rank; key[1] = doomed ? -1 : hold; key[2] = harm; key[3] = 0; }
                 int cmp = 0;
                 if (life_hold) { cmp = (lp < best_lp) ? -1 : (lp > best_lp ? 1 : 0); }   // lifepay: painless first
+                if (life_p2 && cmp == 0) { cmp = (cp < best_cp) ? -1 : (cp > best_cp ? 1 : 0); }   // ...third pass: {C} first
                 for (int k = 0; k < 4 && cmp == 0; ++k) { cmp = (key[k] < best_key[k]) ? -1 : (key[k] > best_key[k] ? 1 : 0); }
                 const bool better = cmp < 0
                     || (cmp == 0 && (dep > best_dep || (dep == best_dep && sur > best_sur)));
                 if (better)
                 { best_rank = rank; best_i = i; best_kind = kind; best_dep = dep; best_sur = sur; best_hold = hold;
-                  best_lp = lp; for (int k = 0; k < 4; ++k) { best_key[k] = key[k]; } }
+                  best_lp = lp; best_cp = cp; for (int k = 0; k < 4; ++k) { best_key[k] = key[k]; } }
                 if (kind == 2 && FeedFilterFirstOn() && rank < ff_rank) { ff_rank = rank; ff_i = i; }
             }
             if (best_f >= 0)
@@ -3467,8 +3484,11 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                     || (cmp == 0 && (best_f_dep > best_dep || (best_f_dep == best_dep && best_f_sur > best_sur)));
                 if (better)
                 { best_i = best_f; best_kind = best_f_kind; best_rank = best_f_rank; best_dep = best_f_dep;
-                  best_sur = best_f_sur; best_hold = 0; best_lp = best_f_lp; for (int k = 0; k < 4; ++k) { best_key[k] = fkey[k]; } }
+                  best_sur = best_f_sur; best_hold = 0; best_lp = best_f_lp; best_cp = 1; for (int k = 0; k < 4; ++k) { best_key[k] = fkey[k]; } }
             }
+            // lifepay::t_p2sig: under the hold's first passes, a generic pip went to a painless coloured source while a
+            // painland's {C} or a {C}-only source could pay it -- the only pip at which the third pass picks differently.
+            if (life_hold && !life_p2 && any && best_i >= 0 && best_lp == 0 && best_cp != 0 && cp_min0 == 0) { ++lifepay::t_p2sig; }
             // lifepay::t_alt: outside the hold, the pick cost life while a painless candidate for this pip existed -- the
             // only pip at which the hold would pick differently (a re-apply under it can change the line).
             if (!life_hold && best_i >= 0 && best_lp > lp_min) { ++lifepay::t_alt; }
@@ -3931,6 +3951,11 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
     std::vector<Permanent> bf_pre_full;       // verify mode only (MTG_PAY_SNAP_VERIFY)
     if (g_pay_snap_verify) { bf_pre_full = state.battlefield; }
     const int life_pre = state.players[active].life;
+    // The life release's trigger (ManaPayment.h lifepay) goes back with the life: a rolled-back attempt paid nothing.
+    static const bool s_painx = EnvOn("MTG_LINE_PAYER_LIFE_PAINX", true);   // DEFAULT ON; =0 keeps a trial's bumps
+    const bool painx = heurarm::Flag(heurarm::LINE_PAYER_LIFE_PAINX, s_painx);
+    const long long lp_pain_pre = lifepay::t_pain, lp_alt_pre = lifepay::t_alt;
+    auto lp_restore = [&] { if (painx) { lifepay::t_pain = lp_pain_pre; lifepay::t_alt = lp_alt_pre; } };
     const int opp_pre = state.players[1 - active].life;
     const bool oll_pre = state.opponent_lost_life_this_turn;
     auto oll_pre_noncombat = NoncombatStateSnapshot(state);
@@ -4479,6 +4504,7 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
     RestorePayFields(state.battlefield, bf_pre);
     if (g_pay_snap_verify) { VerifyPaySnapRestore(state.battlefield, bf_pre_full, "once.greedy-fail"); }
     state.players[active].life = life_pre;
+    lp_restore();
     state.players[active].graveyard = gy_pre;
     state.players[1 - active].life     = opp_pre;
     state.opponent_lost_life_this_turn = oll_pre; oll_pre_noncombat.Restore(state);
@@ -4557,6 +4583,7 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                 {
                     RestorePayFields(state.battlefield, bf_pre);
                     state.players[active].life         = life_pre;
+                    lp_restore();
                     state.players[active].graveyard    = gy_pre;
                     state.players[1 - active].life     = opp_pre;
                     state.opponent_lost_life_this_turn = oll_pre; oll_pre_noncombat.Restore(state);
@@ -4606,6 +4633,7 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
         RestorePayFields(state.battlefield, bf_pre);
         if (g_pay_snap_verify) { VerifyPaySnapRestore(state.battlefield, bf_pre_full, "once.filter-retry"); }
         state.players[active].life  = life_pre;
+        lp_restore();
         state.players[active].graveyard = gy_pre;
         state.players[1 - active].life     = opp_pre;   // same drip rollback as above
         state.opponent_lost_life_this_turn = oll_pre; oll_pre_noncombat.Restore(state);
@@ -4631,6 +4659,7 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
     RestorePayFields(state.battlefield, bf_pre);
     if (g_pay_snap_verify) { VerifyPaySnapRestore(state.battlefield, bf_pre_full, "once.total-fail"); }
     state.players[active].life         = life_pre;
+    lp_restore();
     state.players[active].graveyard    = gy_pre;
     state.players[1 - active].life     = opp_pre;
     state.opponent_lost_life_this_turn = oll_pre; oll_pre_noncombat.Restore(state);
@@ -18931,6 +18960,7 @@ std::uint64_t PayContextDigest()
         | (g_tap_speculating ? 512u : 0u) | (g_pay_need_live ? 1024u : 0u) | (g_paysac_cracked ? 2048u : 0u));
     if (g_cycle_seed_paying) { mix(0x4359434C45534545ull); }
     if (lifepay::HoldOn()) { mix(lifepay::NoBatch() ? 0x4C49464548504F4Dull : 0x4C49464548504F4Cull); }   // THE LIFE RELEASE'S HOLD (ManaPayment.h lifepay)
+    if (lifepay::Pass2()) { mix(0x4C49464550415332ull); }   // ...and its third pass
     if (t_pay_reserved_host > 0) { mix(0x5245534856484F53ull); mix(static_cast<std::uint32_t>(t_pay_reserved_host)); }
     if (g_dig_cont_demand != nullptr)   // MTG_DIG_FLOAT_HAND_DEMAND; unbound -> digest unchanged
     { mix(0xD16C0D3Dull); for (int i = 0; i < 5; ++i) { mix(static_cast<std::uint32_t>(g_dig_cont_demand[i])); } }

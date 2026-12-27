@@ -1281,6 +1281,9 @@ enum Slot : int
     CANTRIPS_BUCKET_BOTTOM,   // MTG_CANTRIPS_BUCKET_BOTTOM: SHIP opt-in (USER 2026-12-27, docs/design/bucket-bottoming-test-lever.md): Cantrips with NO keep table bottoms by its own discard buckets (CantripsProvider::ShipsBucketBottoming) instead of the clairvoyant rollouts. DEFAULT ON; =0 restores the rollouts. MTG_BOTTOM_VIA_DISCARD, when set, overrides it in either direction. A slot so a pooled A/B carries both arms
     LINE_PAYER_LIFE,          // MTG_LINE_PAYER_LIFE  the life release (TurnSolver.cpp): a plan whose payments cost life is re-paid with painless taps first, kept only when it realises the plan identically at more life and the rest of the turn does not miss what it spent. Default ON; =0 the payer's own payment. A slot so the play-change A/B pools both arms
     LINE_PAYER_LIFE_ROLLOUT,  // MTG_LINE_PAYER_LIFE_ROLLOUT  the life release in beyond-horizon rollouts. DEFAULT OFF (the attack release's split); =1 releases there too
+    LINE_PAYER_LIFE_MEMO,     // MTG_LINE_PAYER_LIFE_MEMO  the life release's exact verdict memo (TurnSolver.cpp liferel::Memo): an armed release on an entry board, plan, payer's line and context seen before takes the recorded verdict. Default ON; =0 re-pays every time (identical play). A slot so the CPU A/B pools both arms
+    LINE_PAYER_LIFE_PAINX,    // MTG_LINE_PAYER_LIFE_PAINX  the life release's trigger counts only REALISED pain: a payment attempt the greedy rolls back takes its lifepay::t_pain / t_alt bumps back with the life (ManaPayment.cpp). Default ON; =0 the release also arms on lines whose only pain was a rolled-back trial (identical play, more re-applies). A slot so the CPU A/B pools both arms
+    LINE_PAYER_LIFE_PASS2,    // MTG_LINE_PAYER_LIFE_PASS2  the life release's third held pass (TurnSolver.cpp): when the first two bought no life and the hold met a scaler-grown prepay decline or a generic pip paid by a painless coloured source while a painland's {C} (or a {C}-only source) could, re-pay with the decline skipped and the {C} first on generic pips. Default ON; =0 two passes
     COUNT
 };
 
@@ -2506,6 +2509,9 @@ inline const char* Name(int slot)
         "MTG_CANTRIPS_BUCKET_BOTTOM",
         "MTG_LINE_PAYER_LIFE",
         "MTG_LINE_PAYER_LIFE_ROLLOUT",
+        "MTG_LINE_PAYER_LIFE_MEMO",
+        "MTG_LINE_PAYER_LIFE_PAINX",
+        "MTG_LINE_PAYER_LIFE_PASS2",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

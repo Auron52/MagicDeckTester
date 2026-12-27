@@ -82350,7 +82350,9 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
     // power) -- the guard used to read mana_per_creature_subtype only, so Marwyn was never fed and the prepay
     // tapped it at power 2 under {Taunting Elf, Immaculate Magistrate} (seed 9500008 T6). Payment order only.
     static const bool s_scaler_grown = EnvOn("MTG_PREPAY_SCALER_GROWN", true);
-    if (!aura_staged && heurarm::Flag(heurarm::PREPAY_SCALER_GROWN, s_scaler_grown))
+    // THE LIFE RELEASE'S THIRD PASS (lifepay::Pass2) keeps the joint solve: the release's exact test refuses its line if
+    // the grown count was needed (a cast, draw or untapped source lost), and the solve under the hold is minimum-pain.
+    if (!aura_staged && !lifepay::Pass2() && heurarm::Flag(heurarm::PREPAY_SCALER_GROWN, s_scaler_grown))
     {
         auto batch_feeds = [&](const Permanent& p, const CardDefinition& pd) -> bool
         {
@@ -82426,7 +82428,8 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
             }
             // A FLAT body tapped and the fed dorks needed: decline, as before (the per-cast payer taps the dork when a cast
             // needs it, at the count by then).
-            if (fed_any && flat_tapped && !rest.CanPay(combined)) { return Pp(PP_SCALER_GROWN); }
+            if (fed_any && flat_tapped && !rest.CanPay(combined))
+            { if (lifepay::HoldOn()) { ++lifepay::t_p2sig; } return Pp(PP_SCALER_GROWN); }
             // A FED DORK tapped by the solve: it paid at its plan-start count. Two ways out,
             // each taken only when it loses nothing the solve kept:
             //  (1) the board without the fed dorks pays the batch -> re-solve HOLDING them (on top of the ladder's holds),
@@ -82521,7 +82524,8 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
                                      state.turn_number, names.c_str(), combined.ManaValue(), fm_solved.Total(),
                                      walk_left, solve_left);
                     }
-                    if (walk_left >= 0 && walk_left > solve_left) { return Pp(PP_SCALER_GROWN); }
+                    if (walk_left >= 0 && walk_left > solve_left)
+                    { if (lifepay::HoldOn()) { ++lifepay::t_p2sig; } return Pp(PP_SCALER_GROWN); }
                 }
             }
             if (!held_fed)
@@ -87087,7 +87091,7 @@ namespace liferel
 static bool On()
 {
     static const bool v = EnvOn("MTG_LINE_PAYER_LIFE", true);   // DEFAULT ON; =0 disables
-    return heurarm::Flag(heurarm::LINE_PAYER_LIFE, v) && linepay::LiveOn();
+    return heurarm::Flag(heurarm::LINE_PAYER_LIFE, v);
 }
 static bool RolloutOn()
 {
@@ -87099,17 +87103,22 @@ struct Stats
 {
     std::atomic<long long> scans{0}, pained{0}, no_alt{0}, nc_refused{0}, bp_stop{0}, armed{0}, same{0}, accepted{0},
                            accepted_trade{0}, rej_identity{0}, rej_life{0}, rej_damage{0}, rej_m2{0}, rej_bp{0},
-                           rej_1v1{0}, life_saved{0}, accepted_nobatch{0};
+                           rej_1v1{0}, life_saved{0}, accepted_nobatch{0}, memo_hit{0}, memo_hit_acc{0}, memo_put{0},
+                           memo_put_acc{0}, memo_nostore{0}, v_hit{0}, v_bad{0}, v_wdiff{0}, accepted_pass2{0}, memo_nostore_acc{0};
     ~Stats()
     {
         static const bool s_print = EnvOn("MTG_LINE_PAYER_LIFE_STATS");   // DIAGNOSTIC, default off
         if (!s_print) { return; }
         std::fprintf(stderr, "[life-release] scans=%lld pained=%lld no_alt=%lld nc_refused=%lld bp_stop=%lld armed=%lld"
                              " same=%lld accepted=%lld accepted_trade=%lld rej_identity=%lld rej_life=%lld rej_damage=%lld"
-                             " rej_m2=%lld rej_bp=%lld rej_1v1=%lld life_saved=%lld accepted_nobatch=%lld\n",
+                             " rej_m2=%lld rej_bp=%lld rej_1v1=%lld life_saved=%lld accepted_nobatch=%lld"
+                             " memo_hit=%lld memo_hit_acc=%lld memo_put=%lld memo_put_acc=%lld memo_nostore=%lld"
+                             " v_hit=%lld v_bad=%lld v_wdiff=%lld accepted_pass2=%lld memo_nostore_acc=%lld\n",
                      scans.load(), pained.load(), no_alt.load(), nc_refused.load(), bp_stop.load(), armed.load(),
                      same.load(), accepted.load(), accepted_trade.load(), rej_identity.load(), rej_life.load(),
-                     rej_damage.load(), rej_m2.load(), rej_bp.load(), rej_1v1.load(), life_saved.load(), accepted_nobatch.load());
+                     rej_damage.load(), rej_m2.load(), rej_bp.load(), rej_1v1.load(), life_saved.load(), accepted_nobatch.load(),
+                     memo_hit.load(), memo_hit_acc.load(), memo_put.load(), memo_put_acc.load(), memo_nostore.load(),
+                     v_hit.load(), v_bad.load(), v_wdiff.load(), accepted_pass2.load(), memo_nostore_acc.load());
     }
 };
 static Stats g_stats;
@@ -87131,6 +87140,92 @@ static bool Precheck(const GameState& s)
     }
     return false;
 }
+// THE VERDICT MEMO (exact; MTG_LINE_PAYER_LIFE_MEMO, default ON). The search applies the same plan to the same board
+// again and again (a node re-solved, a sibling share, a transposition), and an armed release's held passes and its
+// exact test are a deterministic function of what is fixed by then: the entry board, the plan, the payer's end board
+// and the apply's context (pre/post combat, rollout, the caller's output channels, the work mute, the put-back fan's
+// request, an enclosing attack release's hold and its order, and every thread-local a payment reads: PayContextDigest).
+// So an armed release whose key equals an earlier one's (hashes, then every member: BoardsEqual on both boards,
+// Plan::operator== but for the breakpoint / scheduling tags, atkrel::MemoPlanNormalize) takes that one's verdict:
+//   STAND  -- the held line re-made the payer's line, or was refused: the payer's end board, already in `state` with
+//             its outputs, stands, with no re-apply;
+//   ACCEPT -- the held line was kept: its end board replaces `state`. Recorded only when the held apply wrote no output
+//             channel but the dropped-cast counter (kept as a delta): the breakpoint channel as it found it, no passive
+//             channel, no put-back table request, and the live executor's counters and the main-2 tail mark unchanged.
+// The held passes' counted work is replayed on a hit (atkrel::Work, the attack release memo's rule), and nothing is
+// recorded when they read the budget or charged a game / decision work meter, nor outside the search (`snap_ok`). Per
+// thread, a ring of the most recent kMemoN verdicts, cleared per game. MTG_LINE_PAYER_LIFE_MEMO_VERIFY (diagnostic,
+// default off) recomputes every hit and counts one whose verdict or board differs (v_bad) or whose work differs (v_wdiff).
+static bool MemoOn()
+{
+    static const bool v = EnvOn("MTG_LINE_PAYER_LIFE_MEMO", true);   // DEFAULT ON; =0 re-pays every time
+    return heurarm::Flag(heurarm::LINE_PAYER_LIFE_MEMO, v);
+}
+struct MemoEnt
+{
+    std::uint64_t h = 0;
+    unsigned flags = 0;
+    std::uint64_t ctx = 0;
+    std::vector<int> hold;   // the enclosing attack release's hold order
+    bool accept = false;
+    std::uint64_t drops = 0;   // ACCEPT: the held apply's dropped casts
+    GameState entry, end, alt;
+    TurnSolver::Plan plan;
+    atkrel::Work w;
+};
+static constexpr std::size_t kMemoN = 512;
+struct Memo
+{
+    std::vector<std::uint64_t> keys;   // [kMemoN], 0 = empty
+    std::vector<MemoEnt> ents;         // [kMemoN]
+    std::size_t pos = 0;
+    static Memo& Raw() { static thread_local Memo m; return m; }
+    static Memo& Get() { Memo& m = Raw(); if (m.keys.empty()) { m.keys.assign(kMemoN, 0); m.ents.resize(kMemoN); } return m; }
+    static void ClearPerGame() { Memo& m = Raw(); std::fill(m.keys.begin(), m.keys.end(), 0); m.pos = 0; }
+    static std::uint64_t Key(const GameState& entry, const GameState& end, const TurnSolver::Plan& plan, unsigned flags,
+                             std::uint64_t ctx, const std::vector<int>& hold)
+    {
+        std::uint64_t h = boardid::Mix(boardid::BoardHash(entry), boardid::BoardHash(end));
+        h = boardid::Mix(h, flags);
+        h = boardid::Mix(h, ctx);
+        h = boardid::Mix(h, hold.size());
+        for (int n : hold) { h = boardid::Mix(h, static_cast<std::uint64_t>(static_cast<std::uint32_t>(n))); }
+        h = boardid::Mix(h, plan.actions.size());
+        for (const Action& x : plan.actions)
+        {
+            h = boardid::Mix(h, (static_cast<std::uint64_t>(x.kind) << 40)
+                                    ^ static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(x.card_name.c_str())));
+        }
+        return h | 1;
+    }
+    const MemoEnt* Find(std::uint64_t h, unsigned flags, std::uint64_t ctx, const std::vector<int>& hold,
+                        const GameState& entry, const GameState& end, const TurnSolver::Plan& plan) const
+    {
+        for (std::size_t i = 0; i < kMemoN; ++i)
+        {
+            if (keys[i] != h) { continue; }
+            const MemoEnt& e = ents[i];
+            if (e.flags != flags || e.ctx != ctx || e.hold != hold || !(e.plan.actions == plan.actions)) { continue; }
+            static thread_local TurnSolver::Plan t_norm;
+            t_norm = plan;
+            atkrel::MemoPlanNormalize(t_norm);
+            if (e.plan == t_norm && boardid::BoardsEqual(e.end, end) && boardid::BoardsEqual(e.entry, entry)) { return &e; }
+        }
+        return nullptr;
+    }
+    void Put(std::uint64_t h, unsigned flags, std::uint64_t ctx, const std::vector<int>& hold, const GameState& entry,
+             const GameState& end, const TurnSolver::Plan& plan, const atkrel::Work& w, const GameState* alt,
+             std::uint64_t drops)
+    {
+        const std::size_t i = pos;
+        pos = (pos + 1) % kMemoN;
+        MemoEnt& e = ents[i];
+        keys[i] = h; e.h = h; e.flags = flags; e.ctx = ctx; e.hold = hold; e.entry = entry; e.end = end; e.plan = plan;
+        e.w = w; e.accept = alt != nullptr; e.drops = drops;
+        if (alt != nullptr) { e.alt = *alt; }
+        atkrel::MemoPlanNormalize(e.plan);
+    }
+};
 }   // namespace liferel
 
 // THE EXACT TEST (see above). 0 = the held line is better; otherwise why not (1 identity, 2 life, 3 damage, 4 main 2,
@@ -87311,12 +87406,98 @@ static void ApplyPlanDirectLifePay(GameState& state, const TurnSolver::Plan& pla
     const bool snap_ok = g_apply_logger == nullptr && g_reveal_logger == nullptr && g_enum_drop_names == nullptr
                          && g_line_order_capture == nullptr && g_human_step_fail_sink == nullptr
                          && g_play_dropped_cast_sink == nullptr && g_play_dropped_reason_sink == nullptr;
+    // THE VERDICT MEMO (liferel::Memo): this entry, plan, payer's line and context were released before.
+    static const bool memo_verify = EnvOn("MTG_LINE_PAYER_LIFE_MEMO_VERIFY");   // DIAGNOSTIC, default off: recompute every hit
+    const bool memo_on = snap_ok && liferel::MemoOn();
+    const unsigned memo_flags = (in_rollout ? 1u : 0u) | (out_breakpoint != nullptr ? 2u : 0u)
+                              | (passive_complete != nullptr ? 4u : 0u) | (passive_events != nullptr ? 8u : 0u)
+                              | (workctr::t_mute != 0 ? 16u : 0u) | (rewind.pbreq0 ? 32u : 0u)
+                              | (is_pre_combat ? 64u : 0u) | (atkpay::t_hold != nullptr ? 128u : 0u)
+                              | (atkpay::t_hold != nullptr && atkpay::t_hold->board == &state ? 256u : 0u)
+                              | (atkpay::t_hold != nullptr ? (static_cast<unsigned>(std::min(atkpay::t_hold->depth, 7)) << 9) : 0u);
+    static thread_local std::vector<int> t_memo_hold;
+    t_memo_hold.clear();
+    if (atkpay::t_hold != nullptr) { t_memo_hold = atkpay::t_hold->order; }
+    std::uint64_t memo_key = 0, memo_ctx = 0;
+    const liferel::MemoEnt* memo_hit = nullptr;
+    bool memo_hit_accept = false;
+    std::uint64_t memo_hit_drops = 0;
+    atkrel::Work memo_w_hit;
+    std::optional<GameState> memo_hit_alt;   // verify only: the hit's predicted board
+    if (memo_on)
+    {
+        memo_ctx = PayContextDigest();
+        memo_key = liferel::Memo::Key(entry, state, plan_in, memo_flags, memo_ctx, t_memo_hold);
+        memo_hit = liferel::Memo::Get().Find(memo_key, memo_flags, memo_ctx, t_memo_hold, entry, state, plan_in);
+        if (memo_hit != nullptr)
+        {
+            liferel::g_stats.memo_hit.fetch_add(1, std::memory_order_relaxed);
+            if (memo_hit->accept) { liferel::g_stats.memo_hit_acc.fetch_add(1, std::memory_order_relaxed); }
+            if (!memo_verify)
+            {
+                memo_hit->w.Replay();
+                if (memo_hit->accept)   // the held apply's outputs: the entry's, but its dropped casts (see MemoEnt)
+                {
+                    state = memo_hit->alt;
+                    rewind.RestoreOutputs(out_breakpoint, bp_capture, passive_complete, passive_events);
+                    g_dropped_cast_count = rewind.drops0 + memo_hit->drops;
+                }
+                return;
+            }
+            memo_hit_accept = memo_hit->accept;
+            memo_hit_drops = memo_hit->drops;
+            memo_w_hit = memo_hit->w;
+            if (memo_hit_accept) { memo_hit_alt.emplace(memo_hit->alt); }
+        }
+    }
     atkrel::Lease orig_lease;
     std::swap(*orig_lease.g, state);
     const GameState& orig_end = *orig_lease.g;
     const std::vector<Action> orig_bp = out_breakpoint != nullptr ? *out_breakpoint : std::vector<Action>{};
     std::optional<ApplyRewind> orig_out;
     if (snap_ok) { orig_out.emplace(out_breakpoint, passive_complete, passive_events); }
+    const atkrel::Work memo_w0 = atkrel::Work::Now();
+    // Records this release's verdict (accept: the held line in `state` was kept) and, under verify, checks a hit.
+    auto memo_done = [&](bool accept)
+    {
+        if (!memo_on) { return; }
+        const atkrel::Work w = atkrel::Work::Delta(memo_w0, atkrel::Work::Now());
+        if (memo_hit != nullptr)   // MTG_LINE_PAYER_LIFE_MEMO_VERIFY
+        {
+            liferel::g_stats.v_hit.fetch_add(1, std::memory_order_relaxed);
+            const bool bad = accept != memo_hit_accept
+                             || (accept && (!boardid::BoardsEqual(state, *memo_hit_alt)
+                                            || g_dropped_cast_count - rewind.drops0 != memo_hit_drops));
+            if (bad)
+            {
+                liferel::g_stats.v_bad.fetch_add(1, std::memory_order_relaxed);
+                std::fprintf(stderr, "[life-release] MEMO VIOLATION T%d accept=%d predicted=%d\n", state.turn_number,
+                             accept ? 1 : 0, memo_hit_accept ? 1 : 0);
+            }
+            if (!(w == memo_w_hit)) { liferel::g_stats.v_wdiff.fetch_add(1, std::memory_order_relaxed); }
+            return;
+        }
+        if (w.reads != 0 || w.binds != 0 || w.preads != 0 || w.gw_used != 0 || w.dw_used != 0)
+        { liferel::g_stats.memo_nostore.fetch_add(1, std::memory_order_relaxed); return; }
+        if (accept)
+        {
+            // Only a held apply that wrote no output channel but the dropped-cast counter is replayable.
+            if ((out_breakpoint != nullptr && !(*out_breakpoint == rewind.out_bp0)) || passive_complete != nullptr
+                || passive_events != nullptr || rewind.pbreq0
+                || pbfan::t_req != rewind.pbreq0 || t_m2_tail_seen0_in != rewind.m2_in0
+                || g_live_d0_inline_fired != rewind.d0i0 || g_live_d0_dug != rewind.d0d0
+                || g_live_playback_max_ord != rewind.pbm0 || g_live_playback_used != rewind.pbu0
+                || g_live_playback_done != rewind.pbd0 || g_live_record_close_fired != rewind.rcf0
+                || g_dropped_cast_count < rewind.drops0)
+            { liferel::g_stats.memo_nostore_acc.fetch_add(1, std::memory_order_relaxed); return; }
+            liferel::Memo::Get().Put(memo_key, memo_flags, memo_ctx, t_memo_hold, entry, orig_end, plan_in, w, &state,
+                                     g_dropped_cast_count - rewind.drops0);
+            liferel::g_stats.memo_put_acc.fetch_add(1, std::memory_order_relaxed);
+            return;
+        }
+        liferel::Memo::Get().Put(memo_key, memo_flags, memo_ctx, t_memo_hold, entry, orig_end, plan_in, w, nullptr, 0);
+        liferel::g_stats.memo_put.fetch_add(1, std::memory_order_relaxed);
+    };
     // Two held passes at most. Pass 0: the payer's own route under the hold (the per-pip greedy ranks painless first,
     // the joint prepay solves at minimum pain). Pass 1, only when pass 0 bought no life and the plan pays two or more
     // casts: the joint prepay declines (lifepay::t_nobatch), so the casts pay one at a time in the plan's order -- a
@@ -87336,15 +87517,26 @@ static void ApplyPlanDirectLifePay(GameState& state, const TurnSolver::Plan& pla
     int why = -1;   // -1 = the held line re-made the payer's own
     bool trade = false;
     int pass_won = 0;
-    for (int pass = 0; pass < 2; ++pass)
+    // Pass 2 (MTG_LINE_PAYER_LIFE_PASS2), only when passes 0 and 1 bought no life and the hold met a place where it acts
+    // (lifepay::t_p2sig): the prepay's scaler-grown decline skipped (Selesnya 7310035 gi34 T4: {Feed the Clan, Elvish
+    // Archdruid} pays Brushland's {C} with Priest of Titania at two Elves in the joint solve; per cast, Archdruid first
+    // leaves Feed the Clan's {G} to Brushland's painful mode) and generic pips paid by a painland's {C} or a {C}-only
+    // source before a painless coloured one (Melira Pod 7310014 gi13 T5: Ranger of Eos's generic pips took Branchloft's
+    // {G}, so Chord's {G}{G} paid Llanowar Wastes' painful {G}). Same plan, same order; the exact test decides.
+    static const bool s_pass2 = EnvOn("MTG_LINE_PAYER_LIFE_PASS2", true);   // DEFAULT ON; =0 two passes
+    const bool pass2_on = heurarm::Flag(heurarm::LINE_PAYER_LIFE_PASS2, s_pass2);
+    const long long p2sig0 = lifepay::t_p2sig;
+    for (int pass = 0; pass < 3; ++pass)
     {
-        if (pass == 1 && (!(why == -1 || why == 2) || !casts_source)) { break; }
+        if (pass == 1 && (!(why == -1 || why == 2) || !casts_source)) { continue; }
+        if (pass == 2 && (!(why == -1 || why == 2) || !pass2_on || lifepay::t_p2sig == p2sig0)) { break; }
         rewind.Restore(state, entry, out_breakpoint, bp_capture, passive_complete, passive_events);
         {
             ++liferel::t_busy;
             ++lifepay::t_hold;
             if (pass == 1) { ++lifepay::t_nobatch; }
-            struct Back { int p; ~Back() { if (p == 1) { --lifepay::t_nobatch; } --lifepay::t_hold; --liferel::t_busy; } } back{ pass };
+            if (pass == 2) { ++lifepay::t_pass2; }
+            struct Back { int p; ~Back() { if (p == 1) { --lifepay::t_nobatch; } if (p == 2) { --lifepay::t_pass2; } --lifepay::t_hold; --liferel::t_busy; } } back{ pass };
             apply();   // THE HOLD: the same plan, painless taps first
         }
         if (t_restart_unwinding != 0) { return; }
@@ -87359,12 +87551,14 @@ static void ApplyPlanDirectLifePay(GameState& state, const TurnSolver::Plan& pla
         }
         if (why == 0) { pass_won = pass; break; }
     }
+    if (why == 0 && pass_won == 2) { liferel::g_stats.accepted_pass2.fetch_add(1, std::memory_order_relaxed); }
     if (why == -1)
     {
         liferel::g_stats.same.fetch_add(1, std::memory_order_relaxed);
         static const bool s_trace_same = EnvOn("MTG_LINE_PAYER_LIFE_TRACE");
         if (s_trace_same && (linepay::IsRealBoard(state) || (linepay::t_ctx_state == &state && linepay::t_ctx_kind == 3)))
         { std::fprintf(stderr, "[life-release] T%d same (life %d)\n", state.turn_number, state.players[state.active_player_index].life); }
+        memo_done(false);
         return;
     }
     // DIAGNOSTIC (MTG_LINE_PAYER_LIFE_TRACE, default off): one line per armed release on the real board or the mana
@@ -87396,6 +87590,7 @@ static void ApplyPlanDirectLifePay(GameState& state, const TurnSolver::Plan& pla
         if (pass_won == 1) { liferel::g_stats.accepted_nobatch.fetch_add(1, std::memory_order_relaxed); }
         const int a = state.active_player_index;
         liferel::g_stats.life_saved.fetch_add(state.players[a].life - orig_end.players[a].life, std::memory_order_relaxed);
+        memo_done(true);
         return;
     }
     if (s_trace_on) { trace(why); }
@@ -87404,6 +87599,7 @@ static void ApplyPlanDirectLifePay(GameState& state, const TurnSolver::Plan& pla
         .fetch_add(1, std::memory_order_relaxed);
     if (orig_out)
     {
+        memo_done(false);
         std::swap(state, *orig_lease.g);
         orig_out->RestoreOutputs(out_breakpoint, bp_capture, passive_complete, passive_events);
         return;
@@ -134772,6 +134968,7 @@ void TurnSolver::ClearPerGameCaches(bool reset_work_stats)
     manaoracle::ClearRefineMemoPerGame();      // the mana oracle's payment-refine memo
     linepay::MemoClearPerGame();               // the line backtracker's verdict memo (MTG_LINE_PAYER_MEMO)
     atkrel::Memo::ClearPerGame();              // the attack release's "same" memo (MTG_LINE_PAYER_ATTACK)
+    liferel::Memo::ClearPerGame();             // the life release's verdict memo (MTG_LINE_PAYER_LIFE_MEMO)
     // The hybrid's per-game learned cost model (emulated ladder R/G, single-pass R, research R).
     HybridLearnedStateClear();
     // The payable-mana cache (SpellEffects.cpp): pure in design, but every key hole it has had was a

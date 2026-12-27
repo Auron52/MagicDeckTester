@@ -725,7 +725,15 @@ inline thread_local int t_hold = 0;
 inline thread_local int t_nobatch = 0;
 inline thread_local long long t_pain = 0;
 inline thread_local long long t_alt = 0;
+//   t_pass2 -- the release's third held pass (MTG_LINE_PAYER_LIFE_PASS2): the whole-turn prepay's scaler-grown decline is
+//             skipped (TurnSolver.cpp PP_SCALER_GROWN), and on a generic pip a painland's painless {C} or a {C}-only
+//             source ranks ahead of a painless coloured source (ManaPayment.cpp), keeping the colour for a later pip;
+//   t_p2sig -- bumped under the hold (passes 0 and 1) where the third pass would act: a scaler-grown decline, or a
+//             generic pip paid by a painless coloured source while such a {C} candidate existed.
+inline thread_local int t_pass2 = 0;
+inline thread_local long long t_p2sig = 0;
 inline bool HoldOn() { return t_hold > 0; }
+inline bool Pass2() { return t_pass2 > 0; }
 inline bool NoBatch() { return t_nobatch > 0; }
 }   // namespace lifepay
 // MTG_POST_APPLY_ORACLE (PostApplyOracle.h): manaoracle::RefinePayment on a recorded real payment, under the refine's
