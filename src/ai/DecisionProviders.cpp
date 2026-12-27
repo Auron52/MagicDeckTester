@@ -90606,6 +90606,15 @@ bool CantripsProvider::CleanupDiscardShedStable() const { return !cantripsbucket
 // drop_open) and affordability; on an empty pre-game board each quota is measured against the hand
 // alone, which is the London bottom question (MTG_BOTTOM_VIA_DISCARD). Checked 2026-12-27.
 bool CantripsProvider::HasCleanupDiscardPolicy(const GameState&) const { return cantripsbuckets::On(); }
+// SHIPPED pre-keep-table bottoming (USER 2026-12-27: "we should slowly move to bucket bottoming, starting
+// with Cantrips"; docs/design/bucket-bottoming-test-lever.md). DEFAULT ON; =0 restores the clairvoyant
+// rollouts. With the buckets themselves off (MTG_CANTRIPS_BUCKETS=0) the rollouts come back too, never the
+// generic stopgap.
+bool CantripsProvider::ShipsBucketBottoming(const GameState& s) const
+{
+    static const bool on = EnvOn("MTG_CANTRIPS_BUCKET_BOTTOM", true);   // DEFAULT ON; =0 rollouts
+    return heurarm::Flag(heurarm::CANTRIPS_BUCKET_BOTTOM, on) && HasCleanupDiscardPolicy(s);
+}
 std::vector<int> CantripsProvider::PutBackRanking(const GameState& s, int controller) const
 {
     if (!cantripsbuckets::On() || controller != s.active_player_index)
