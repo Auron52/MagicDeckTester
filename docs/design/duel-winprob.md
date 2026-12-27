@@ -97,6 +97,12 @@ over all K samples. Sharper kill timing needs better samples (nckeep) or more sa
     win -- so the "measured on sample 0" rule dropped it and the pass was kept. Under a win% objective a later win is
     worth the same, so the K fallback's root pass (wp_on) now runs every candidate uncut (`TurnSolver.cpp`
     cand_cutoff). WP-off play is untouched (wp_on is false outside the lever's K fallback).
+* rp2 (wp2 = f29bb5df1, MBurn__Merfolk__01 WP): T2's plateau decision now measures suspend Rift Bolt on every sample
+  (4 wins, equal to the pass's 4; survival 0.017 vs 0.013 on sample 2) and plays it (pick changed from sample 0's pass;
+  +280,632 units for samples 1-7 at that decision). T4 main 1: pass (0.0110) over land + Swiftspear (0.0106), Swiftspear
+  then cast in main 2. Game: still lost, but a round later (round 6, Merfolk at 9; wp1 round 5 at 14; BASE round 5 at
+  15). Units 3.07M (BASE 3.37M, wp1 2.82M). Side note: the per-side game trace JSON does not log the suspend as an
+  action (Rift Bolt just leaves the hand) -- a trace-logging gap, not a play defect.
 * Paired A/B (bigq `jobs/201-winprob_ab.job`, binary wp2 = f29bb5df1, copy in `logs/duel/winprob/`; 600 jobs, BASE / WP / WPF x 200),
   markers `jobs/201-winprob_ab.DONE` / `.runlog`; report
   `python3 build/scratch/duel-winprob/ab/report.py build/scratch/bigq/winprob_ab`. (pending)
