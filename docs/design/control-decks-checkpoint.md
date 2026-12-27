@@ -1319,3 +1319,30 @@ their agents ask. Relaunch: `nohup setsid bash build/scratch/bigq/bigq.sh`.
   goldfish identical. A/B jobs renamed 2045-landchoice_off / 2046-landchoice_on. LAND_NEED default = USER Q after A/B.
   Found: duel no-win rule commits an empty line (drops Myriad activation + a land drop) -> sent to winprob agent (building wplc merge).
 - bigq heartbeat "slowest" shows a FINISHED game (DR0__Stompy__Cyclone__03 done at 72.4M ms) -> minor runner bug, owed.
+
+## 20:00 UTC 12-27 — PRE-COMPACT #4
+- feature/control-mode = 3d246d288 (int9d cc19633d4 + urgent routing fix: batch-5 Braid of Fire / Esper Curse Control / Reduce Cost
+  Instants rode BlueLifegain / Humility / ReduceCostSorceries -> red Windows CI 52131119003; signatures narrowed; unit 5881/5881).
+  CI 52160200056 watching (bg b5128cy63). Primary ff'd to 3d246d288; primary build/Release/mtg = int9d binary (routing diff only).
+  Viewer node pid 2584840 :8080 from primary (log build/scratch/viewer_20261227.log).
+- Docs branch land/fcm-20261227 (worktree .claude/worktrees/land1227). routefix worktree .claude/worktrees/routefix (landed; removable).
+- int10 integrator RUNNING (wip/ctl-int10; worktree .claude/worktrees/ctl-int10): fcm + burnbugs holdtie replaylog ee-fix eeplay combat
+  winprob(off) nckeep(off) keeppolicy landchoice(23f1094d0) forecast(8bae914db) + routefix 3d246d288. int10d built; sanity duel games in
+  lane. It writes build/scratch/land1227b/{bin/mtg,15-smoke_int10.job,16-regr_int10.job} + logs/control-decks/int10-integration.md.
+  NEXT (parent): run smoke then regression via prio_run (chain like build/scratch/land1227/chain.sh, no --accept), attribution agent on
+  slower games (as smoke-attrib / regr-attrib), accept with notes, push queue land, primary reset --keep + copy int10 binary to
+  primary build/Release (keep old) + viewer restart (check refs), then a fresh ~60-game review set on int10 + Opus review loop
+  (logs/duel/set6-review/BRIEF.md).
+- fetchhold agent (wip/duel-fetchhold, base landchoice): "play fetch, hold the crack" completeness gap + executor end-step crack
+  consistency; past 250K, told to hand off after fetchhold2 build/replay -> launch successor from logs/duel/duel-fetchhold-handoff.md.
+- winprob agent (221K, idle) waits on bigq 201-winprob_ab.DONE; doc §6: Tarn case = life priced by survival grade (fix = fetchhold);
+  Myriad case = single-proposal path bypasses scoring -> extend win% scoring to mixed path (needs own A/B after 201).
+- bigq: 205-dr_ab1 running (~100/400 per winprob agent); then 201, 2021-2023 eeplay, 2031-2034 combat, 2041/2042 forecast (ENABLED),
+  2045/2046 landchoice, 44/45 EE keep, 60/61 m2alap, 62 ahprune, 63/64 ee_ab, 65 dr_fid. 4x-nckeep .pending. ~2 weeks at ~8 cores.
+- Owed: hinata backstop re-screen; bigq heartbeat "slowest" shows finished games; winprob trace JSON lacks suspend; Archdruid block
+  valuation; Cosi's Trickster note; Atsushi dies trigger; Fireblast plateau; forecast follow-ups (a)-(d) above; tell next keep agent
+  about wip/bucket-bottom-20261227 (MTG_BOTTOM_VIA_DISCARD).
+- Open USER Qs: A/B early stopping (default: fixed sizes); keep-policy §11 nine Qs (defaults taken); pre-review landing Qs (named
+  examples are duel-only; Blocking.cpp/S1 whole-off vs out); MTG_EE_ORING_HOLD (lossy; 2023 job + forecast fix); kHorizonTurn/discounts;
+  Burn T1 land; ccache repo change; LEAF_BURN after 2033; field weighting; census tier size; X-9 hand-cycle mode; LIFE_TIE; W3-CC.
+- Waiters: claude-watch3 (bmybnknvr), CI b5128cy63; status cron 853277d7.
