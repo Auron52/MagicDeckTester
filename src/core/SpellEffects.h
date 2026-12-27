@@ -106,6 +106,14 @@ inline bool TapAheadEnergyCoverOn()
     static const bool e = EnvOn("MTG_TAPAHEAD_ENERGY_COVER", true);
     return heurarm::Flag(heurarm::TAPAHEAD_ENERGY_COVER, e);
 }
+// MTG_TAPAHEAD_PAIN_COVER (2026-12-28; DEFAULT ON, =0 -> a painful colour counts as cover): the same coverage question
+// does not count a PAINFUL colour (a painland's coloured mode, City of Brass) as free cover. See the note at
+// ReservedColorsStillCovered.
+inline bool TapAheadPainCoverOn()
+{
+    static const bool e = EnvOn("MTG_TAPAHEAD_PAIN_COVER", true);
+    return heurarm::Flag(heurarm::TAPAHEAD_PAIN_COVER, e);
+}
 // MTG_PAINLAND_TAPAHEAD_CAST_AUTO (2026-10-31; DEFAULT ON, =0 -> human play only): the cast-site half of the
 // painland tap-ahead (a painland banks its PAINLESS {C} ahead of an ETB untap that gives it back) in autonomous play
 // too, under the same budget and reserve guards. See the note in EtbUntapTapAheadIntoFloat.
@@ -53583,6 +53591,15 @@ inline bool ReservedColorsStillCovered(const GameState& state, int controller,
             // pays Trace (mana-oracle ENUM-GAP; seed 1100020 gi19 T3 the same). The Hub's land Aura bonus still
             // counts below: it rides the free {C} tap.
             if (makes && qd->params.energy_per_colored_tap > 0 && TapAheadEnergyCoverOn()) { makes = false; }
+            // A PAINFUL COLOUR IS NOT FREE COVER EITHER (MTG_TAPAHEAD_PAIN_COVER, default ON): the energy rule above with
+            // a life point in place of the {E}. EDF census 7310005 gi4 T3 (Kitchen, Adarkar Wastes + Fertile Ground,
+            // Brushland played; {Emiel, Cloud of Faeries, Peregrine Drake}): Adarkar's {U} "covered" Cloud's {U}, so
+            // Kitchen banked {G} and the {U} was paid off Adarkar for 1 life, where Kitchen's {U} plus Adarkar's free {C}
+            // pays the same pips (mana-oracle DOMINATED-LIFE, 86 flags; the life release logged no_alt: no painless
+            // candidate was left by then). Prevent Damage's armed boards own pain and keep the old cover. The land's
+            // Aura bonus still counts below: it rides the free {C} tap.
+            if (makes && !state.dmg_events_armed && EffectiveTapSelfDamage(state, *qd) > 0 && TapAheadPainCoverOn())
+            { makes = false; }
             // A land Aura's bonus rides the host's tap in the AURA's colour, so it is supply too
             // (Fertile Ground / Trace of Abundance: any colour).
             if (!makes && q.card.IsLand()

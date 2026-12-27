@@ -1668,9 +1668,20 @@ static bool RestrictedMayHoldForAttack(const GameState& state, int active, const
 // it could not, and the phase ends with the float either way. Not for a line that casts a breakpoint opener
 // (g_line_opens_unseen: its continuation re-plans on the float), and not outside a line (nothing says what
 // the float is for). Energy is game-long; a coloured unit floated past the line is gone at the phase's end.
+//
+// AN ANY-COLOUR UNIT IS NO SPARE (MTG_PAINLESS_AURA_WILD_SPARE, PainlessAuraWildSpareOn; default ON). The spare test
+// asks that every unit the tap leaves over is spent on this payment's generic pips, so both realisations end with
+// the same float. A Trace of Abundance / Fertile Ground unit arrives as `wild`, and a wild unit never pays a pip
+// inside the payment (ConsumeFloating and ConsumeFloatingAny take typed mana only): it floats whichever mode the
+// land taps, so it is left out of the count. EDF census 7310019 gi18 T4: Living Wish {1}{G} off Brushland carrying
+// Wild Growth and Trace of Abundance read spare 2 against one generic pip and tapped {G} for 1 life; {C} + the
+// Wild Growth {G} pays the same two pips and the Trace unit floats in both. `relax` (the life release's hold,
+// lifepay::HoldOn, pain only): the {C} is taken even when a unit of the tap floats -- the two lines then differ in
+// one floating unit, and the release's identity test (the float masked only when it vanishes at the phase's end,
+// the rest of the plan realised identically) decides; outside the hold that is not an exact swap, so not taken.
 static Color PainlessAuraPipColor(const GameState& state, int active, const Permanent& p,
                                   const CardDefinition& def, Color needed, const int nd_left[7],
-                                  const ManaCost& cost_in)
+                                  const ManaCost& cost_in, bool relax = false)
 {
     const int ni = static_cast<int>(needed);
     if (ni < 0 || ni > 4 || !state.deck_has_land_aura) { return needed; }
@@ -1688,8 +1699,10 @@ static Color PainlessAuraPipColor(const GameState& state, int active, const Perm
     const int by_colour[5] = { bonus.white, bonus.blue, bonus.black, bonus.red, bonus.green };
     const int k = by_colour[ni];
     if (k < nd_left[ni]) { return needed; }
-    const int spare = 1 + bonus.Total() - nd_left[ni];
+    const bool wild_spare = PainlessAuraWildSpareOn();
+    const int spare = 1 + bonus.Total() - (wild_spare ? bonus.wild : 0) - nd_left[ni];
     if (nd_left[6] >= spare) { return Color::Colorless; }
+    if (pain && relax && wild_spare) { return Color::Colorless; }
     if (!energy || g_line_opens_unseen || g_line_unpaid_cost.ManaValue() < cost_in.ManaValue()) { return needed; }
     int later[5];
     LineOwedAfterOwnPips(later);
@@ -3051,10 +3064,26 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                 // generic or {C} pip painlessly; Ancient Tomb (tap_self_damage_any_mode), City of Brass and a horizon land
                 // hurt for every pip; a fed filter's coloured mode carries its feed's pain. Armed boards (Prevent Damage's
                 // pain policy owns pain there) and Blood Sun's lost City ping read 0.
-                int lp = 0;
+                int lp = 0, lp_relax = -1;
                 if (kind == 1 && !state.dmg_events_armed && EffectiveTapSelfDamage(state, *def) > 0)
                 {
-                    if (def->params.tap_self_damage_any_mode || (!any && needed != Color::Colorless)) { lp = 1; }
+                    if (def->params.tap_self_damage_any_mode || (!any && needed != Color::Colorless))
+                    {
+                        lp = 1;
+                        // A painland whose land Aura pays this pip taps its painless {C} (PainlessAuraPipColor; under the
+                        // hold, `relax`): lp 0 then. Outside the hold, a {C} only the hold would take still counts as a
+                        // painless alternative for t_alt (MTG_PAINLESS_AURA_WILD_SPARE).
+                        if (!def->params.tap_self_damage_any_mode && state.deck_has_land_aura && PainlessAuraWildSpareOn())
+                        {
+                            if (PainlessAuraPipColor(state, active, p, *def, needed, nd_left, cost_in, life_hold)
+                                == Color::Colorless)
+                            { lp = 0; }
+                            else if (!life_hold
+                                     && PainlessAuraPipColor(state, active, p, *def, needed, nd_left, cost_in, true)
+                                        == Color::Colorless)
+                            { lp_relax = 0; }
+                        }
+                    }
                     else if (any)
                     {
                         bool has_c = false;
@@ -3064,7 +3093,7 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                     }
                 }
                 else if (kind == 2 && !state.dmg_events_armed) { lp = filter_feed_painful(*def) ? 1 : 0; }
-                lp_min = std::min(lp_min, lp);
+                lp_min = std::min(lp_min, lp_relax >= 0 ? lp_relax : lp);
                 int cp = 1;
                 if (life_hold && any && kind == 1 && lp == 0 && !state.dmg_events_armed)
                 {
@@ -3643,7 +3672,7 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                 const Color gen_pick = BurstPendingActColour(state, *bdef, prod, floating,
                                                              LineDemandAnyPipColor(state, prod, floating, prod[0]), &bp);
                 const Color pip_pick = any ? needed
-                    : PainlessAuraPipColor(state, active, bp, *bdef, needed, nd_left, cost_in);
+                    : PainlessAuraPipColor(state, active, bp, *bdef, needed, nd_left, cost_in, lifepay::HoldOn());
                 tap_source(bp, *bdef, any ? DripLandAnyPipColor(state, active, *bdef, gen_pick)
                                           : (pip_pick != needed ? pip_pick
                                                 : AuraLinePipColor(state, bp, *bdef, prod, needed, nd_left, cost_in)));

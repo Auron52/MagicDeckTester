@@ -326,3 +326,74 @@ TEST_CASE("life release: 1v1-only arm -- under 1v1 rules the release still takes
         }
     }
 }
+
+// MTG_PAINLESS_AURA_WILD_SPARE (ManaPayment.cpp PainlessAuraPipColor; EDF census 7310019 gi18 T4). A painland whose land
+// Auras pay the pip: Brushland carrying Wild Growth and Trace of Abundance, a {1}{G} creature. The Trace unit arrives as
+// `wild`, which never pays a pip inside the payment, so it floats whichever mode Brushland taps; it is no spare the
+// generic pip must absorb. {C} pays the {1}, Wild Growth's {G} the {G}: life 20. The previous count (2 spares against
+// one generic pip) tapped Brushland's {G} for 1 life. The release is pinned OFF: this is the payer's own default.
+namespace
+{
+struct WildSparePin
+{
+    explicit WildSparePin(int v) { heurarm::t_arm[heurarm::PAINLESS_AURA_WILD_SPARE] = static_cast<std::int8_t>(v); }
+    ~WildSparePin() { heurarm::t_arm[heurarm::PAINLESS_AURA_WILD_SPARE] = -1; }
+};
+void LrAura(GameState& s, const char* name, int number, int host)
+{
+    LrPut(s, name, number);
+    s.battlefield.back().aura_attached_to = host;
+}
+}   // namespace
+
+TEST_CASE("painless Aura pip: an any-colour Aura unit is no spare (Brushland + Wild Growth + Trace of Abundance)")
+{
+    for (int fix : { 0, 1 })
+    {
+        CAPTURE(fix);
+        LifeArmPin pin(0);
+        WildSparePin ws(fix);
+        GameState s = LrBoard(4);
+        s.deck_has_land_aura = true;
+        LrPut(s, "Brushland", 1);
+        LrAura(s, "Wild Growth", 2, 1);
+        LrAura(s, "Trace of Abundance", 3, 1);
+        s.players[0].hand.push_back(LrCard("Silhana Ledgewalker", 4));
+        TurnSolver::Plan plan;
+        plan.actions = { LrCast(s, "Silhana Ledgewalker") };
+        TurnSolver::ApplyPlan(s, plan, /*is_pre_combat=*/true);
+        REQUIRE(LrNum(s, 4) != nullptr);
+        CHECK(LrNum(s, 1)->tapped);
+        CHECK(s.players[0].life == (fix == 1 ? 20 : 19));
+    }
+}
+
+// ...and under the life release's hold the {C} is taken even when a unit of the tap floats: Llanowar Elves {G} off
+// Brushland + Wild Growth. The payer's own line taps {G} (1 life) and floats Wild Growth's {G}; the held line taps {C}
+// and floats it, the {G} pays. The float vanishes at the end of the main and the line is otherwise identical, so the
+// release takes it (dominance: the same source tapped): life 20. Before the fix no painless candidate existed for the
+// pip, the release logged no_alt and never armed.
+TEST_CASE("painless Aura pip: under the hold a floating {C} is taken (Brushland + Wild Growth, Llanowar Elves)")
+{
+    for (int fix : { 0, 1 })
+    {
+        for (int arm : { 0, 1 })
+        {
+            CAPTURE(fix);
+            CAPTURE(arm);
+            LifeArmPin pin(arm);
+            WildSparePin ws(fix);
+            GameState s = LrBoard(4);
+            s.deck_has_land_aura = true;
+            LrPut(s, "Brushland", 1);
+            LrAura(s, "Wild Growth", 2, 1);
+            s.players[0].hand.push_back(LrCard("Llanowar Elves", 3));
+            TurnSolver::Plan plan;
+            plan.actions = { LrCast(s, "Llanowar Elves") };
+            TurnSolver::ApplyPlan(s, plan, /*is_pre_combat=*/true);
+            REQUIRE(LrNum(s, 3) != nullptr);
+            CHECK(LrNum(s, 1)->tapped);
+            CHECK(s.players[0].life == (fix == 1 && arm == 1 ? 20 : 19));
+        }
+    }
+}

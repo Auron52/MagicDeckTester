@@ -915,6 +915,16 @@ inline bool EnergyAuraPipOn()
     return heurarm::Flag(heurarm::ENERGY_AURA_PIP, env_on);
 }
 
+// MTG_PAINLESS_AURA_WILD_SPARE (2026-12-28; DEFAULT ON, =0 -> the previous spare count) -- PainlessAuraPipColor's
+// spare test leaves an any-colour Aura unit out (it never pays a pip inside the payment, so it floats either way), and
+// under the life release's hold a painland whose Aura pays the pip takes its {C} even when a unit floats. See
+// PainlessAuraPipColor (ManaPayment.cpp). One reader for the shared payer.
+inline bool PainlessAuraWildSpareOn()
+{
+    static const bool env_on = EnvOn("MTG_PAINLESS_AURA_WILD_SPARE", true);
+    return heurarm::Flag(heurarm::PAINLESS_AURA_WILD_SPARE, env_on);
+}
+
 // MTG_PAY_SHRINK (2026-10-27; DEFAULT ON, =0 -> the backtracker's first covering tap set) -- the per-cast
 // payer's give-back: when its backtracker fallback tapped more sources than the bill has mana points,
 // re-solve with each one held back (most flexible first) and keep it untapped if the bill still pays from
