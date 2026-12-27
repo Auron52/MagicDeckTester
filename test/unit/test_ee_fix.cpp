@@ -221,7 +221,7 @@ TEST_CASE("EE fix F3: a revealed tutor-to-top card stays public when drawn; a st
         CHECK(DrawIntoHand(s, 0, 1, HandEntryReason::DrawStep) == 1);
         REQUIRE(!p.hand.empty());
         CHECK(p.hand.back().m_number == 10);
-        CHECK(p.hand.back().m_public_known);
+        CHECK(bool(p.hand.back().m_public_known));
         // The next (unknown) card is private.
         CHECK(DrawIntoHand(s, 0, 1, HandEntryReason::DrawStep) == 1);
         CHECK(!p.hand.back().m_public_known);
