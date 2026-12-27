@@ -924,6 +924,19 @@ TEST_CASE("Curse clock: Misfortunes fetches at OUR upkeeps (from upkeep 2), by t
     LwCurse(h, "Cruel Reality", 300, 1);
     LwCurse(h, "Cruel Reality", 301, 2);
     CHECK(CursesProjectedKillUpkeep(h, 0, 8) == 3);
+    // 2HG N = 5 (USER 2026-12-27): ONE Cruel Reality against the shared 30 kills at upkeep 6 -> refused even at 5; with
+    // the opponents on 25 it kills at upkeep 5 -> admitted in 2HG, while the same projection is refused at the 1v1 N = 4.
+    GameState h1 = LwGateBase();
+    h1.opponent2_slot = 0;
+    h1.players[1].life = 30;
+    LwCurse(h1, "Cruel Reality", 300, 1);
+    CHECK(CursesWipeKillTurns(h1) == 5);
+    CHECK(CursesProjectedKillUpkeep(h1, 0, 8) == 6);
+    CHECK(CursesWipeGateRefuses(h1, 0, LwDef("Jokulhaups")));
+    h1.players[1].life = 25;
+    CHECK(CursesProjectedKillUpkeep(h1, 0, 8) == 5);
+    CHECK_FALSE(CursesWipeGateRefuses(h1, 0, LwDef("Jokulhaups")));
+    CHECK(CursesWipeKillTurns(LwGateBase()) == 4);
 }
 
 // USER 2026-12-27, VERBATIM: "But, to be clear, Curse of Misfortunes or Cruel Reality are perfectly able of killing in 4

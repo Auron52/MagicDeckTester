@@ -509,3 +509,7 @@ creature.
   the Curses in our library = upkeep 4 (fetches Cruel Reality, Thirst, then Bloodletting), new unit case 341fa0534. Both
   admitted at N = 4. Caveat raised with the USER: 2HG's shared 30 life -> a single Cruel Reality needs 6 upkeeps and is
   refused there; one on each head kills in 3.
+* USER, VERBATIM: "Good point, maybe we should make it 5 turns in 2HG." -> `CursesWipeKillTurns(const GameState&)`: 2HG
+  uses MTG_CURSES_WIPE_KILL_TURNS_2HG (DEFAULT 5), 1v1 stays 4; the old-gate selector 0 still applies to both. Unit
+  cases added (one Cruel Reality vs 30 -> upkeep 6, refused; vs 25 -> upkeep 5, admitted in 2HG). Moves Curses 2HG play:
+  its 2HG rows need re-measuring/accepting with the rest of the Curses batch.

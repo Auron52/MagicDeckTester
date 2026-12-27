@@ -90552,6 +90552,17 @@ int CursesWipeKillTurns()
     return heurarm::Int(heurarm::CURSES_WIPE_KILL_TURNS, env);
 }
 
+// N for THIS game: 2HG gets its own N (MTG_CURSES_WIPE_KILL_TURNS_2HG, DEFAULT 5). USER 2026-12-27, VERBATIM, after being
+// told a single Cruel Reality needs 6 upkeeps against 2HG's shared 30 life: "Good point, maybe we should make it 5 turns
+// in 2HG." The 1v1 selector 0 (the old on-board gate, A/B only) applies to both formats.
+int CursesWipeKillTurns(const GameState& s)
+{
+    const int n = CursesWipeKillTurns();
+    if (n == 0 || !opponentdeck::HasSecondHead(s)) { return n; }
+    static const int env2 = std::max(1, EnvInt("MTG_CURSES_WIPE_KILL_TURNS_2HG", 5));   // DEFAULT 5 (USER 2026-12-27)
+    return env2;
+}
+
 bool CursesWipeGateRefuses(const GameState& s, int controller, const CardDefinition& def)
 {
     const bool jok = def.params.destroy_all_artifacts_creatures_lands;
@@ -90562,7 +90573,7 @@ bool CursesWipeGateRefuses(const GameState& s, int controller, const CardDefinit
     if (!CursesPruneLive()) { return false; }
     // THE CURSE CLOCK (USER 2026-12-26, above): the attached Curses must kill within N opposing upkeeps after the wipe.
     // N == 0: the old "a working Curse is on board" test (the temporary A/B selector).
-    const int n = CursesWipeKillTurns();
+    const int n = CursesWipeKillTurns(s);
     if (n > 0 ? CursesProjectedKillUpkeep(s, controller, n) == 0 : !CursesWorkingOnOpponent(s, controller)) { return true; }
     return wf && !jok && !CursesWildfireFullyWipesOpponent(s, controller, def);
 }

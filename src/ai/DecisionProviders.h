@@ -7754,6 +7754,7 @@ bool CursesWildfireGateOn();
 // (MTG_CURSES_WIPE_KILL_TURNS, default 4, 0 = the old on-board gate); and the USER's situational Misfortunes order.
 int CursesProjectedKillUpkeep(const GameState& s, int controller, int max_k);
 int CursesWipeKillTurns();
+int CursesWipeKillTurns(const GameState& s);   // 2HG: MTG_CURSES_WIPE_KILL_TURNS_2HG (default 5)
 std::vector<std::string> CursesSituationalTutorOrder(const std::vector<std::string>& legal,
                                                      const std::vector<std::string>& on, int life, int head_creatures,
                                                      bool thirst_castable, bool bolt_castable, bool wipe_coming);
