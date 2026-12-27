@@ -833,3 +833,5 @@ PW agent a37a6b8 ended at ~253K after batch G 3d0ac8af4 (extra-Oath order); its 
   ALL-DECK A/B RESULT: 16,193 games screened over 83 decks; fires in 7 games (cantrips 1, extraturns 6), 7/7 identical
   play; perf: cantrips -13% real units (prior 100-game A/B -9.7%), extraturns -0.17%, every other deck 0.
   -> USER Q: MTG_REPEAT_ABORT_SKIP default ON (recommended).
+
+- 12-27 02:55 UTC status: classifier 53/54 -- last game hinata_regression_d5_s3003_gi102_x4 (b120) running 1.6 h+ (its x16 at b480 took 697 s / 2.19M units; finding: Hinata game whose cost explodes at b120, flag for the Hinata cost read). Ladder rerun 34/43, 9 d8b4000 tail games at 12.5 h. PW Stage 4 started early (02:54, cap 17, under claude-box.lock) because both tails left ~20 cores idle; prior caps 12/15 OOMed. Next: CLASSIFY_DONE -> PERSISTS to d8 b0 -> accept.
