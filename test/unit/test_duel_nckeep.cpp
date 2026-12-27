@@ -14,6 +14,7 @@
 #include "ai/MulliganProfile.h"
 #include "cards/CardDatabase.h"
 #include "core/DuelHooks.h"
+#include "core/EffectHandler.h"
 #include "core/GameState.h"
 #include "core/HandEntry.h"
 #include "core/HeuristicDefaults.h"
@@ -317,4 +318,25 @@ TEST_CASE("nckeep: cost of one uncached trial set (reported, not gated)")
     const double off = std::chrono::duration<double, std::micro>(t2 - t1).count() / 200.0;
     MESSAGE("nckeep cost per uncached determinisation: conditioned " << on << " us, uniform " << off << " us");
     CHECK(on > 0.0);
+}
+
+// The cast's stack entry and the permanent it makes are rebuilt from the card definition (keeping m_number): the hand
+// mark rides along, or a played card would drop out of M and its slot would read as a put-back (smoke 2026-12-27: m = 0
+// on every line before the copy was added at the rebuild sites).
+TEST_CASE("nckeep: a card cast from the kept hand keeps its hand mark on the battlefield")
+{
+    EnsureCardsKc();
+    GameState s;
+    const CardDefinition* d = CardDatabase::Instance().Lookup("Llanowar Elves");
+    REQUIRE(d != nullptr);
+    StackEntry e;
+    e.type = StackEntry::EntryType::Spell;
+    e.source = d->card;
+    e.source.m_number = 7;
+    e.source.m_priv_hand = true;
+    e.controller_index = 0;
+    EffectHandler::EnterBattlefield(s, e, *d);
+    REQUIRE(!s.battlefield.empty());
+    CHECK(s.battlefield.back().card.m_number == 7);
+    CHECK(bool(s.battlefield.back().card.m_priv_hand));
 }

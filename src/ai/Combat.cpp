@@ -1430,6 +1430,7 @@ static bool FbNextTurnLethal(GameState& probe, std::vector<int>& idx, FbPayer pa
         Permanent land;
         land.card             = d->card;
         land.card.m_number    = ap.hand[h].m_number;
+        land.card.m_priv_hand = ap.hand[h].m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
         land.controller_index = active;
         land.owner_index      = active;
         ap.hand.erase(ap.hand.begin() + static_cast<std::ptrdiff_t>(h));

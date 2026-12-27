@@ -6052,6 +6052,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             Permanent perm;
             perm.card              = copt->card;
             perm.card.m_number     = hand_it->m_number;
+            perm.card.m_priv_hand = hand_it->m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
             perm.controller_index  = state.active_player_index;
             perm.owner_index       = state.active_player_index;
             perm.entered_this_turn = true;
@@ -12124,6 +12125,7 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     entry.type             = StackEntry::EntryType::Spell;
     entry.source           = def->card;
     entry.source.m_number  = (*hand_card_p).m_number;  // preserve per-copy ID for logging
+    entry.source.m_priv_hand = (*hand_card_p).m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
     entry.source.m_public_known = (*hand_card_p).m_public_known;  // a revealed card stays known through a face-down cast
     entry.controller_index = state.active_player_index;
     entry.tutor_target     = tutor_target;        // searched fetch target (empty -> heuristic)
