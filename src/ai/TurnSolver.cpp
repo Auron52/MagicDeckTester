@@ -104289,6 +104289,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
     shapestats::CallFunnel ecallf;
     // Evaluate one selected combination (a list of candidate indices) and, if
     // feasible, append the resulting plan. Mirrors the former per-mask body.
+    bool hf_sacfod_seen = false;   // a plan of this frame took the fodder credit (the land-Aura host prefold, below)
     std::function<void(const std::vector<int>&)> eval_and_push_body;
     // MTG_LODGE_DEAD_UNTAP_FOLD: filled once mana_bound is known (below, before the walk); read by the body.
     LodgeFoldCtx lodge_fold;
@@ -106608,6 +106609,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
         plan.wins_this_turn = wins;
         plan.sacfod_admit   = sacfod_admit;      // MTG_SAC_FODDER_MENU (both false with the lever off)
         plan.sacfod_credit  = sacfod_credited;
+        if (sacfod_credited) { hf_sacfod_seen = true; }
         plan.freshmode_choice = fresh_tag ? 1 : 0;   // fresh-spend priced at the base (MTG_MINT_CREDIT_EXACT)
         plan.pump_waste     = SubsetPumpWasted(state, cands, sel);   // ordering-only tie-break flag
         plan.atk_forfeit    = SubsetAttackForfeit(state, cands, sel);   // ordering-only (gated OFF)
@@ -107642,8 +107644,64 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
     // first-equip waiver, no scaled-dork growth, no cost reframe).
     const bool red_gate = gate_on && SelGateExactOn() && !CostReframeEnabled() && !any_metalcraft
                        && waiver_bound == 0 && growth_bound == 0 && land_growth_bound == 0;
+    // THE LAND-AURA HOST FOLD, BEFORE THE PLAN IS BUILT (MTG_LAND_AURA_PREFOLD, DEFAULT ON; =0 builds every host). Where
+    // the plan signature leaves the host out (host_sig off: autonomous play, no Karoo drop), a selection that differs
+    // from an emitted one in land-Aura hosts alone has that plan's signature, value and win flag -- the eval is the sum
+    // of the candidates' own, and only candidates equal in every field but the host share a key -- so the dedup drops
+    // it: it keeps the first emission among equals. It is dropped here instead, before its payability walk and its
+    // construction. A selection whose earlier twins did not pay is still evaluated, so the survivor is the same plan.
+    // Shrines seed 103 T6: 3.4M plans built, 118K kept (Utopia Sprawl / Wild Growth, hosts times colours).
+    // Stands down under range_hosts (that tier keeps extra hosts) and once a plan took the fodder credit (its
+    // signature carries the host). MTG_LAND_AURA_PREFOLD_VERIFY=1 builds the twin anyway and reports a difference.
+    std::vector<char> cand_is_land_aura_host;
+    std::vector<int> hf_rep;               // candidate -> the first candidate equal to it but for the host; empty = off
+    struct HfSeen { int value; bool wins; };
+    std::unordered_map<std::string, HfSeen> hf_seen;
     auto eval_and_push_gated = [&](const std::vector<int>& s)
     {
+        std::string hf_key;
+        if (!hf_rep.empty() && !hf_sacfod_seen)
+        {
+            bool folds = false;
+            for (int j : s) { if (cand_is_land_aura_host[static_cast<std::size_t>(j)]) { folds = true; break; } }
+            if (folds)
+            {
+                static const bool s_verify = EnvOn("MTG_LAND_AURA_PREFOLD_VERIFY");
+                hf_key.reserve(s.size() * 2);
+                for (int j : s)
+                {
+                    const int r = hf_rep[static_cast<std::size_t>(j)];
+                    hf_key.push_back(static_cast<char>(r & 0xFF)); hf_key.push_back(static_cast<char>((r >> 8) & 0xFF));
+                }
+                if (auto it = hf_seen.find(hf_key); it != hf_seen.end())
+                {
+                    if (!s_verify)
+                    {
+                        (void)dupactfold::Take();   // the provenance flags the caller set for THIS selection
+                        (void)foldsel::Take();
+                        return;
+                    }
+                    const std::size_t n0 = plans.size();
+                    eval_and_push(s);
+                    if (plans.size() > n0 && (plans[n0].value != it->second.value || plans[n0].wins_this_turn != it->second.wins))
+                    {
+                        std::fprintf(stderr, "[land-aura-prefold] MISMATCH t%d value %d/%d wins %d/%d\n", state.turn_number,
+                                     plans[n0].value, it->second.value, plans[n0].wins_this_turn ? 1 : 0, it->second.wins ? 1 : 0);
+                    }
+                    return;
+                }
+            }
+        }
+        struct HfNote   // whatever emits below, the selection's class is noted once its plan is in the list
+        {
+            const std::string& key; std::unordered_map<std::string, HfSeen>& seen; const std::vector<TurnSolver::Plan>& plans;
+            const bool& sacfod; std::size_t n0;
+            ~HfNote()
+            {
+                if (key.empty() || sacfod || plans.size() <= n0) { return; }
+                seen.emplace(key, HfSeen{ plans[n0].value, plans[n0].wins_this_turn });
+            }
+        } hf_note{ hf_key, hf_seen, plans, hf_sacfod_seen, plans.size() };
         if (red_gate && SelGateExactRefuses(*gate, s))
         {
             selgate::g_refused.fetch_add(1, std::memory_order_relaxed);
@@ -108022,6 +108080,28 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
             if (c.def->card.IsCreature() && c.def->params.etb_untap_lands > 0) { rh_untapper = true; }
         }
         range_hosts = rh_aura && rh_untapper;
+    }
+    static const bool s_host_prefold = EnvOn("MTG_LAND_AURA_PREFOLD", true);   // DEFAULT ON; =0 disables
+    if (s_host_prefold && !host_sig && !s_human_play_sig && !range_hosts && cands.size() < 65536)
+    {
+        cand_is_land_aura_host.assign(cands.size(), 0);
+        std::vector<int> rep_of(cands.size());
+        bool folds = false;
+        for (std::size_t j = 0; j < cands.size(); ++j)
+        {
+            rep_of[j] = static_cast<int>(j);
+            if (!IsLandAuraCastForCopyFold(cands[j])) { continue; }
+            cand_is_land_aura_host[j] = 1;
+            for (std::size_t k = 0; k < j; ++k)
+            {
+                if (!cand_is_land_aura_host[k] || rep_of[k] != static_cast<int>(k) || cands[k].hand_index != cands[j].hand_index)
+                { continue; }
+                Action t = cands[k];
+                t.enchant_target = cands[j].enchant_target;
+                if (t == cands[j]) { rep_of[j] = static_cast<int>(k); folds = true; break; }
+            }
+        }
+        if (folds) { hf_rep = std::move(rep_of); }
     }
     // ---- MTG_ENUM_DEDUP_STREAM (DEFAULT ON; =0 keeps every emitted plan until the dedup below) -------
     // PEAK MEMORY. The walk below materialises EVERY emitted plan and only the signature dedup after the
