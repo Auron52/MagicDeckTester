@@ -284,6 +284,16 @@ buyback_smoke_d0_s1001	1
 buyback_smoke_d3_s1001	115125
 buyback_smoke_d5_s1001	142894
 cantrips2hg_regression_d5_s2002	4420096
+cantrips_overnight_d0_s10010	1
+cantrips_overnight_d0_s4004	1
+cantrips_overnight_d0_s6006	1
+cantrips_overnight_d0_s8008	1
+cantrips_overnight_d3_s30502	328214
+cantrips_overnight_d3_s4004	2918255
+cantrips_overnight_d5_s4004	3804844
+cantrips_overnight_d5_s5005	2888572
+cantrips_overnight_d5_s6006	4024590
+cantrips_overnight_d5_s7007	2808221
 cantrips_regression_d0_s2002	1
 cantrips_regression_d3_s2002	2231746
 cantrips_regression_d3_s30541	348779
