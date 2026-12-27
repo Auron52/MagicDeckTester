@@ -958,8 +958,31 @@ TEST_CASE("Panglacial Ramp cleanup discard: four mana, one Debt, one Wake, one E
     CHECK(shed({}, { "Forest", "Plains", "Swamp", kGarden, cult, kWake, kDebt, expl }).front() == "Plains");
     {
         const std::vector<std::string> o = shed({}, { "Forest", "Plains", "Swamp", cult, kWake, kDebt, expl });
-        CHECK(std::vector<std::string>(o.begin(), o.begin() + 3) == std::vector<std::string>{ expl, kDebt, kWake });
+        CHECK(std::vector<std::string>(o.begin(), o.begin() + 3) == std::vector<std::string>{ kDebt, expl, kWake });
     }
+    // Bottoming to any size reads the same order (USER: on four cards, two lands + the Verge + the Wake).
+    auto kept = [&](const std::vector<std::string>& hand, std::size_t n)
+    {
+        const std::vector<std::string> o = shed({}, hand);
+        return std::multiset<std::string>(o.end() - static_cast<std::ptrdiff_t>(n), o.end());
+    };
+    using Hand = std::multiset<std::string>;
+    const std::vector<std::string> opener = { kVerge, kGarden, "Swamp", kWake, kDebt, cult, expl };
+    CHECK(kept(opener, 6) == Hand{ kVerge, kGarden, "Swamp", kWake, expl, cult });
+    CHECK(kept(opener, 5) == Hand{ kVerge, kGarden, "Swamp", kWake, expl });   // over Debt
+    CHECK(kept({ kGarden, "Swamp", "Forest", "Plains", kWake, expl, kDebt }, 5)
+          == Hand{ kGarden, "Swamp", "Forest", kWake, expl });                 // ...and over the fourth land
+    // USER: three lands + Cultivate over two lands, Cultivate and Exploration, and over three lands and Exploration; but
+    // with a Verge among the three, the three + Exploration.
+    CHECK(kept({ kGarden, "Swamp", "Forest", cult, expl, kDebt, wurm }, 4) == Hand{ kGarden, "Swamp", "Forest", cult });
+    CHECK(kept({ kGarden, "Swamp", "Forest", cult, expl, kWake, kDebt }, 5) == Hand{ kGarden, "Swamp", "Forest", cult, kWake });
+    CHECK(kept({ kGarden, "Swamp", kVerge, cult, expl, kDebt, wurm }, 4) == Hand{ kGarden, "Swamp", kVerge, expl });
+    CHECK(kept({ kGarden, "Swamp", kWake, expl, kDebt, wurm, "Farewell" }, 4)
+          == Hand{ kGarden, "Swamp", kWake, kDebt });                          // two lands: Exploration has nothing to put
+    CHECK(kept(opener, 4) == Hand{ kVerge, kGarden, "Swamp", kWake });
+    CHECK(kept(opener, 3) == Hand{ kVerge, kGarden, "Swamp" });
+    CHECK(kept({ kVerge, kGarden, "Swamp", "Forest", "Plains", kWake, wurm }, 4) == Hand{ kVerge, kGarden, "Swamp", kWake });
+    CHECK(kept({ "Forest", "Plains", "Swamp", cult, kWake, kDebt, "Farewell" }, 5) == Hand{ "Forest", "Plains", "Swamp", cult, kWake });
     // USER: four mana is acceptable when that is all the hand has (two lands and a Verge): none of it is shed.
     CHECK(shed({}, { "Forest", kVerge, "Swamp", kWake, wurm, kDebt, expl, kWake }).front() == wurm);
     // Three out and a Cultivate: five reached, so both spare lands go before the second Debt and Wake.
