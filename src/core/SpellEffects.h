@@ -4706,6 +4706,7 @@ inline Card OffBattlefieldCard(const Card& c)
     else                                                     { out.m_name = c.m_name.str(); }
     out.RehashName();
     out.m_number = c.m_number;
+    out.m_priv_hand = c.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
     return out;
 }
 
@@ -4846,6 +4847,7 @@ inline void OpponentLandEnters(GameState& state, const Card& entering, const Car
     Permanent perm;
     perm.card = face.card;
     perm.card.m_number = entering.m_number;
+    perm.card.m_priv_hand = entering.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
     perm.controller_index = 1;
     perm.owner_index = 1;
     perm.entered_this_turn = true;
@@ -4936,6 +4938,7 @@ inline LandPlayResult PlayLeftmostLandFromLegacy(GameState& state, std::vector<C
         Permanent perm;
         perm.card = land_def.card;
         perm.card.m_number = entering.m_number;
+        perm.card.m_priv_hand = entering.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
         perm.controller_index = 1;
         perm.owner_index = 1;
         perm.entered_this_turn = true;
@@ -6843,6 +6846,7 @@ inline Card UnkickedSpellCard(const CardDefinition& def, const Card& resolved)
         {
             Card c     = pa->card;
             c.m_number = resolved.m_number;
+            c.m_priv_hand = resolved.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
             return c;
         }
     }
@@ -6851,6 +6855,7 @@ inline Card UnkickedSpellCard(const CardDefinition& def, const Card& resolved)
     if (b == nullptr) { return resolved; }   // broken link: file the face rather than drop the card
     Card c     = b->card;
     c.m_number = resolved.m_number;
+    c.m_priv_hand = resolved.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
     return c;
 }
 
@@ -6970,6 +6975,7 @@ inline Card RevealedCard(const Card& c)
     {
         Card out     = d->card;
         out.m_number = c.m_number;
+        out.m_priv_hand = c.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
         return out;
     }
     if (!d->params.mdfc_front_name.empty())
@@ -6978,6 +6984,7 @@ inline Card RevealedCard(const Card& c)
         if (f == nullptr) { return c; }
         Card out     = f->card;
         out.m_number = c.m_number;
+        out.m_priv_hand = c.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
         return out;
     }
     if (d->params.face_down_real_name.empty()) { return c; }
@@ -6985,6 +6992,7 @@ inline Card RevealedCard(const Card& c)
     if (r == nullptr) { return c; }
     Card out     = r->card;
     out.m_number = c.m_number;
+    out.m_priv_hand = c.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
     return out;
 }
 
@@ -6997,6 +7005,7 @@ inline Card RevealedCard(const Permanent& p)
     if (printed == nullptr) { return RevealedCard(p.card); }
     Card out = printed->card;
     out.m_number = p.card.m_number;
+    out.m_priv_hand = p.card.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
     return RevealedCard(out);
 }
 
@@ -7691,6 +7700,7 @@ inline void PerformTutorToBattlefield(GameState& state, int controller, const Ca
         Permanent perm;
         perm.card              = d ? d->card : lc;
         perm.card.m_number     = lc.m_number;   // preserve per-copy id (logging / state key)
+        perm.card.m_priv_hand = lc.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
         perm.controller_index  = controller;
         perm.owner_index       = controller;
         perm.entered_this_turn = true;
@@ -18464,6 +18474,7 @@ inline Card CopiableCardOf(const Permanent& q)
         if (suffixed && q.is_token) { c.Rename(n.substr(0, n.size() - kSuffix.size())); }
     }
     c.m_number       = q.card.m_number;
+    c.m_priv_hand = q.card.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
     c.m_public_known = q.card.m_public_known;
     return c;
 }
@@ -19776,6 +19787,7 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
             Permanent perm;
             perm.card              = dd ? dd->card : dc;
             perm.card.m_number     = dc.m_number;
+            perm.card.m_priv_hand = dc.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
             perm.controller_index  = controller;
             perm.owner_index       = controller;
             perm.entered_this_turn = true;
@@ -21392,6 +21404,7 @@ inline int PutCardOntoBattlefield(GameState& state, int controller, const Card& 
     Permanent perm;
     perm.card              = d ? d->card : card;
     perm.card.m_number     = card.m_number;   // preserve per-copy id (logging / state key)
+    perm.card.m_priv_hand = card.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
     perm.controller_index  = controller;
     perm.owner_index       = owner < 0 ? controller : owner;
     perm.entered_this_turn = true;
@@ -26519,6 +26532,7 @@ inline bool ApplyGraveyardPlayAbility(GameState& state, int controller, int sour
     Permanent perm;
     perm.card              = td->card;      // real masks (supertypes included)
     perm.card.m_number     = raw.m_number;  // keep the per-copy id
+    perm.card.m_priv_hand = raw.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
     perm.controller_index  = controller;
     perm.owner_index       = controller;
     perm.entered_this_turn = true;
@@ -32171,6 +32185,7 @@ inline bool ApplyRevealTopDeploy(GameState& state, int controller)
         Permanent perm;
         perm.card              = d ? d->card : top;
         perm.card.m_number     = top.m_number;
+        perm.card.m_priv_hand = top.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
         perm.controller_index  = controller;
         perm.owner_index       = controller;
         perm.entered_this_turn = true;
@@ -32369,6 +32384,7 @@ inline void PerformLookTopPutCreature(GameState& state, int controller, const Ca
             Permanent perm;
             perm.card              = d ? d->card : looked[i];
             perm.card.m_number     = looked[i].m_number;
+            perm.card.m_priv_hand = looked[i].m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
             perm.controller_index  = controller;
             perm.owner_index       = controller;
             perm.entered_this_turn = true;
@@ -35167,6 +35183,7 @@ inline void CastFromMadness(GameState& state, int controller, const Card& card, 
     Permanent perm;
     perm.card              = d->card;
     perm.card.m_number     = card.m_number;   // per-copy id (logging / state key / aura links)
+    perm.card.m_priv_hand = card.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
     perm.controller_index  = controller;
     perm.owner_index       = controller;
     perm.entered_this_turn = true;
@@ -38506,6 +38523,7 @@ inline void FireCombatDamageCheatIntoPlay(GameState& state, int controller,
         Permanent perm;
         perm.card              = d ? d->card : raw;
         perm.card.m_number     = raw.m_number;
+        perm.card.m_priv_hand = raw.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
         perm.controller_index  = controller;
         perm.owner_index       = controller;
         perm.entered_this_turn = true;
@@ -39360,6 +39378,7 @@ inline void CastOffSuspend(GameState& state, int controller, const Card& card)
     Permanent perm;
     perm.card              = def->card;
     perm.card.m_number     = card.m_number;   // preserve the per-copy id for logging/state key
+    perm.card.m_priv_hand = card.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
     perm.controller_index  = controller;
     perm.owner_index       = controller;
     perm.entered_this_turn = true;
@@ -41844,6 +41863,7 @@ inline void PerformUpkeepCursePuts(GameState& state, DothUpkeepCursor& cur)
         Permanent perm;
         perm.card              = d->card;
         perm.card.m_number     = raw.m_number;
+        perm.card.m_priv_hand = raw.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
         perm.controller_index  = active;
         perm.owner_index       = active;
         perm.entered_this_turn = true;
@@ -42478,6 +42498,7 @@ inline void EpuResolveUnbinding(GameState& state, const std::string& name, int c
             Permanent perm;
             perm.card              = d->card;
             perm.card.m_number     = raw.m_number;
+            perm.card.m_priv_hand = raw.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
             perm.controller_index  = controller;
             perm.owner_index       = enchanted;
             perm.entered_this_turn = true;
@@ -42769,6 +42790,7 @@ inline void PerformUpkeepSacTutor(GameState& state, DothSearchNote search_note =
             Permanent perm;
             perm.card              = d->card;
             perm.card.m_number     = raw.m_number;
+            perm.card.m_priv_hand = raw.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
             perm.controller_index  = active;
             perm.owner_index       = active;
             perm.entered_this_turn = true;
@@ -43197,6 +43219,7 @@ inline void SwapDayboundFace(Permanent& p, const CardDefinition& to)
 {
     Card c = to.card;
     c.m_number = p.card.m_number;
+    c.m_priv_hand = p.card.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
     p.card = c;
     p.def_absent = false;
 }
@@ -43700,6 +43723,7 @@ inline void NormalizeLeftDayboundFace(GameState& state, int controller, const Ca
             if (c.m_number != left.m_number || !(c.m_name == left.m_name)) { continue; }
             Card f = fd->card;
             f.m_number = c.m_number;
+            f.m_priv_hand = c.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
             c = f;
         }
     };
@@ -44113,6 +44137,7 @@ inline void FireAttackPutFromHand(GameState& state, int controller, std::vector<
         Permanent perm;
         perm.card               = d ? d->card : raw;
         perm.card.m_number      = raw.m_number;
+        perm.card.m_priv_hand = raw.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
         perm.controller_index   = controller;
         perm.owner_index        = controller;
         perm.entered_this_turn  = true;
@@ -48918,6 +48943,7 @@ inline void ApplyBlink(GameState& state, int controller, int source_id, int targ
     Permanent perm;
     perm.card              = d ? d->card : raw;
     perm.card.m_number     = raw.m_number;
+    perm.card.m_priv_hand = raw.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
     perm.controller_index  = owner;   // "under its OWNER's control" -- we own everything in goldfish
     perm.owner_index       = owner;
     perm.entered_this_turn = true;    // a new object: summoning sick again
@@ -49960,6 +49986,7 @@ inline bool DeployCreatureFromHand(GameState& state, int controller, int hand_id
     Permanent perm;
     perm.card              = d->card;
     perm.card.m_number     = ap.hand[hand_idx].m_number;   // per-copy ID, as the Vial deploy does
+    perm.card.m_priv_hand = ap.hand[hand_idx].m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
     perm.controller_index  = controller;
     perm.owner_index       = controller;
     perm.entered_this_turn = true;
@@ -50080,6 +50107,7 @@ inline void ResolveToothAndNail(GameState& state, int controller, int mode,
         Permanent perm;
         perm.card = d->card;
         perm.card.m_number = c.m_number;
+        perm.card.m_priv_hand = c.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
         perm.controller_index = controller;
         perm.owner_index = controller;
         perm.entered_this_turn = true;
@@ -50188,6 +50216,7 @@ inline void ResolveFinaleOfDevastation(GameState& state, int controller,
             Permanent perm;
             perm.card = d->card;
             perm.card.m_number = moved.m_number;
+            perm.card.m_priv_hand = moved.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
             perm.controller_index = controller;
             perm.owner_index = controller;
             perm.entered_this_turn = true;
@@ -53141,6 +53170,7 @@ inline Card FizzledSpellCard(const CardDefinition& def, const Card& resolved)
         {
             Card c     = pdef->card;
             c.m_number = resolved.m_number;
+            c.m_priv_hand = resolved.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
             c.RehashName();
             return c;
         }
@@ -69655,6 +69685,7 @@ inline bool PerformReanimateFromGraveyard(GameState& state, int controller, int 
     Permanent perm;
     perm.card              = d ? d->card : gc;
     perm.card.m_number     = gc.m_number;   // preserve per-copy id (logging / state key)
+    perm.card.m_priv_hand = gc.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
     perm.controller_index  = controller;
     perm.owner_index       = controller;
     perm.entered_this_turn = true;
@@ -73178,6 +73209,7 @@ inline bool DuelHydrateTakenProjection(Permanent& q)
     if (d == nullptr) { return false; }
     Card c = d->card;
     c.m_number       = q.card.m_number;
+    c.m_priv_hand = q.card.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
     c.m_public_known = q.card.m_public_known;
     c.m_power        = q.card.m_power;       // the view's observed P/T (its counters and pumps are baked in)
     c.m_toughness    = q.card.m_toughness;

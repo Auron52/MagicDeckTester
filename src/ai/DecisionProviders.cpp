@@ -50717,6 +50717,7 @@ static bool CastEnchantment(Ctx& cx, int hand_idx, int host, bool float_only)
     Permanent perm;
     perm.card              = d->card;
     perm.card.m_number     = cx.s.players[cx.me].hand[idx].m_number;
+    perm.card.m_priv_hand = cx.s.players[cx.me].hand[idx].m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
     perm.controller_index  = cx.me;
     perm.owner_index       = cx.me;
     perm.entered_this_turn = true;

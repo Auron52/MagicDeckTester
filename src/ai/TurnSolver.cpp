@@ -11602,6 +11602,7 @@ static void PutLandPutCreditOnScratch(GameState& cp, const Action& a)
         Permanent perm;
         perm.card              = pick[static_cast<std::size_t>(i)]->card;
         perm.card.m_number     = lc.m_number;
+        perm.card.m_priv_hand = lc.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
         perm.controller_index  = me;
         perm.owner_index       = me;
         perm.entered_this_turn = true;
@@ -14458,6 +14459,7 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
                 Permanent perm;
                 perm.card              = a.def->card;   // the full card (a hand Card may carry no types)
                 perm.card.m_number     = hc.m_number;
+                perm.card.m_priv_hand = hc.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
                 perm.controller_index  = cp.active_player_index;
                 perm.owner_index       = cp.active_player_index;
                 perm.entered_this_turn = true;
@@ -59460,6 +59462,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                                     Permanent lp;
                                     lp.card             = hd->card;
                                     lp.card.m_number    = hc.m_number;
+                                    lp.card.m_priv_hand = hc.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
                                     lp.controller_index = me;
                                     lp.owner_index      = me;
                                     lp.def_absent       = false;
@@ -62479,6 +62482,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                             {
                                 if (hi->m_name != c.card_name) { continue; }
                                 cast_body.card.m_number = hi->m_number;
+                                cast_body.card.m_priv_hand = hi->m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
                                 hand.erase(hi);
                                 break;
                             }
@@ -72888,6 +72892,7 @@ static bool AppendGreedySelfHasteRiders(const GameState& state, bool is_pre_comb
         Permanent body;
         body.card              = d.card;          // the definition's card, numbered as the hand copy (the
         body.card.m_number     = hc.m_number;     // permanent a cast makes: the Vial-put / resolve shape)
+        body.card.m_priv_hand = hc.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
         body.controller_index  = me;
         body.owner_index       = me;
         body.entered_this_turn = true;
@@ -84948,6 +84953,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             Permanent perm;
             perm.card              = copt->card;
             perm.card.m_number     = hand_it->m_number;   // per-copy ID (mirror AIEngine's Vial deploy)
+            perm.card.m_priv_hand = hand_it->m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
             perm.controller_index  = state.active_player_index;
             perm.owner_index       = state.active_player_index;
             perm.entered_this_turn = true;
