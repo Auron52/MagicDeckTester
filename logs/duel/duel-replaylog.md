@@ -32,7 +32,79 @@ On the existing probe_ctlint5 traces the checker now reports 0/40 consistent: ev
 
 ## Re-run (play unchanged)
 
-RERUN_PLACEHOLDER
+Three set6 games (from probe_ctlint5's manifest: CEN__EE__Merfolk__01, CEN__Stompy__Merfolk__01,
+CEN__Cyclone__MBurn__00) were replayed traced on two binaries through `box_lane --slots 2`, with the same cards.json
+(the branch does not touch it):
+- **base**: the ctl-int9 Release binary (5ee326efe);
+- **mine**: this branch at e79c66438 (burst `replaylog1`: build=0, test=0, 5886/5886 doctest cases including the
+  6 "Replay log" cases).
+
+Outputs: `build/scratch/duel-replaylog/rerun/{base,mine}/` (`batch.out`, `batch.err`, `trace/`), comparison script
+`build/scratch/duel-replaylog/compare.py`.
+
+**Play: identical.** Every job's digest, avg and round are the same on both arms:
+
+| Job | digest (both arms) | avg |
+|-----|--------------------|-----|
+| CEN__Cyclone__MBurn__00 | 0a7fd2e801d6934b | 16.0 |
+| CEN__EE__Merfolk__01 | f6a33d915b413f35 | 16.0 |
+| CEN__Stompy__Merfolk__01 | ce54e7f3cc0e3ed3 | 16.0 |
+
+All 67 `[duel]` / `[duel-turn]` / `[nc-k]` lines are identical once timing fields are removed. In the whole of
+`batch.err` (199 lines each) exactly one non-timing line differs, and it is the intended fix (item 4):
+
+    base: [duel-msg] ... round=2 from=B life events: dmg3 dmg3 dmg2c dmg3 dmg3 rest6 -8
+    mine: [duel-msg] ... round=2 from=B life events: dmg3 dmg2c dmg3 -8
+
+The other differing fields are CPU counters (`[duel-cost]` `fresh=n/units/cpu_ms` and `dev=n/cpu_ms/...`, and the
+Force of Vigor window line's `x=`/`y=`/`pitch=` CPU ms) plus heartbeat/SLOW-GAME wall. The life-event dedupe changes
+only what the receiver replays, and with no Purity / Tamanoa / Elderscale Wurm in these decks the net is the same
+(the old `rest6` repaired it), so the play is unchanged, as expected.
+
+**Checker** (`test/duel_replay_check.py`, rules 1-8):
+- base traces: 0/3 consistent. The old gaps are flagged: the doubled damage events (Cyclone__MBurn step 26, `rest6`),
+  4 doubled DRAWs (EE__Merfolk step 51; Stompy__Merfolk steps 56, 76 and 92, the Silvergill Adept / Spreading Seas
+  repeats), and every "[fd] ... chose no cast" Why line (hundreds across the three games).
+- mine traces: **3/3 consistent, 0 errors.** Only notes remain (cards in flight during a REVEAL/HOLD, the pending-SYNC
+  hand overlap): the same notes as base, plus three for the new RESPONSE DRAW steps (Brainstorm is off the hand and
+  not yet in the graveyard).
+
+Step counts: Cyclone__MBurn 75 -> 81 (+6 RESPONSE records: A's end-step Brainstorm resolving as 3 DRAWs and a REVEAL
+of the put-back, plus one RESPONSE DRAW each for A and B later); EE__Merfolk 61 -> 62 (+2 for the upkeep Sterling Grove
+ABILITY and its REVEAL "Parallax Wave to top", -1 for the doubled draw); Stompy__Merfolk 101 -> 98 (the 3 doubled
+draws gone).
+
+Eyeballed in the mine traces:
+- UPKEEP: EE__Merfolk step 28 ABILITY "Sterling Grove: sacrifice it: search for an enchantment, put it on top of your
+  library (upkeep)", then step 29 REVEAL, then step 30 the DRAW of that Parallax Wave.
+- RESPONSE draws: Cyclone__MBurn steps 39-42 (Emrakul, Remand, Remand drawn, then Brainstorm puts back Emrakul and
+  Unpredictable Cyclone).
+- NC-K vote note: present in every game (e.g. "NC-K vote over 8 worlds, 4 candidates ...: PLAYED candidate 1 {land=
+  Waterlogged Grove + 0:Kumena's Speaker}").
+- `pt`: lords and prowess are shown (Kumena's Speaker 3/3 printed 1/1 with lords, Silvergill Adept 4/3 printed 2/1;
+  Monastery Swiftspear 2/3 only in the turns it got a prowess trigger, back to 1/2 at END_TURN).
+- No Rift Bolt was cast in these three games, so the suspend records (item 2) are covered by the unit test only.
+
+**Remand sites (AIEngine ~11627-11680 cycle free-cast Remand, ~13282-13340 the remand_by rider):** no doubled draw,
+by code reading. `CastAndResolveRemand` (ManaPayment.cpp) draws with `DrawIntoHandDetailed`, which logs nothing, and
+the caller logs each card past `before_draw` exactly once. X then resolves (if it can't be countered) through
+`ResolveStack`, whose hand snapshot is taken when X starts resolving, after the Remand's draws, so its diff cannot
+include them. Rule 7 could not confirm it empirically: no Remand is cast in these three games or in any duel trace on
+the box (`build/scratch/duel-replaylog/remand_scan.py` over probe_ctlint4/5, ctl-int9/dr1, landchoice, eeplay,
+duel-combat, duel-holdtie, duel-burnbugs: 0 Remand-family casts; Cyclone bottoms or holds it). Rule 7 will flag one
+if a later set casts it.
+
+Cosmetic leftovers seen in the RESPONSE records (not errors; left as is):
+- The responder's board during the RESPONSE records is its own real state before the SYNC applies the round's life
+  events, so A's life reads 8 on steps 39-42 and 7 again at the SYNC (step 43). This is the known "responder's board lags
+  until the SYNC" item.
+- A RESPONSE DRAW step's board does not show the drawn card in hand yet; the hand catches up at the REVEAL that ends the
+  resolution. Main-phase DRAWs show the post-resolution hand instead.
+
+**Viewer replay set (log-fix check):** `build/scratch/duel/replays/set6_logfix_check/` (3 replays, index label "set6
+log-fix check (replay-log fixes only, play identical; wip/duel-replaylog e79c66438)", order 90 so it sorts after the
+existing sets and does not become the default). No viewer was started or restarted.
+`test/duel_replay_check.py --syntax` passes (page script, duel_replay.js, server.js).
 
 ## What remains
 
@@ -40,6 +112,8 @@ RERUN_PLACEHOLDER
   duel replay on purpose, so that no existing log, digest or reference replay moves.
 - The responder's board lags until the SYNC (architectural: Y's own state changes only there). The RESPONSE records
   now land at the SYNC, beside the SYNC step.
-- The Remand hand-diff sites in AIEngine (~11580, ~13218-13262) may also double a draw. Unverified; checker rule 7 will
-  flag one if it happens.
+- The Remand sites in AIEngine: no doubled draw by code reading (see Re-run). Not confirmed by a trace, because no duel
+  trace on the box casts a Remand. Checker rule 7 will flag one if it happens.
+- Cosmetic RESPONSE board details (the life blip before the SYNC, and the drawn card appearing at the REVEAL): see Re-run.
+- Suspend records (item 2) are checked by the unit test only, because no Rift Bolt was cast in the re-run games.
 - The split duel runner (`DuelSplit.inc`) has no replay recorder, so its sync was not changed.
