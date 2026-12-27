@@ -131,8 +131,11 @@ CEN__Cyclone__EE__00 and CEN__EE__Merfolk__00).)
 | CEN__EE__Cyclone__01 | EE won r7 | EE won r6 | first divergence seq 10 is CYCLONE's executor: same FD plan (Tarn: Seething Song + Street Wraith), Street Wraith cycled before Brainstorm instead of after. Neutral (cycling first gives Brainstorm one more card to see); the faster EE win is downstream |
 | CEN__Cyclone__EE__01 | Cyclone won r4 | EE won r6 | first divergence seq 30 is CYCLONE's executor: same FD plan (Tarn shock-tapped: Seething Song + Brainstorm), executed with one extra re-solve step. Neutral decision; the outcome flip is downstream |
 | CEN__EE__Stompy__00 | Stompy won r5 | Stompy won r5 (new digest) | first divergence seq 42 is STOMPY's executor: same FD plan (Worldly Tutor + Priest of Titania), Priest cast before the Tutor. Neutral (no draw between them) |
+| CEN__EE__Stompy__01 | -- | identical digest | neutral |
+| CEN__EE__Merfolk__00 | -- | identical digest | neutral |
+| CEN__EE__Merfolk__01 | -- | identical digest | neutral |
 
 The three opponent-side divergences all keep the chosen FD plan and change only its execution order. The likely source
 is change C1b: `DuelBase::TrustProjectedLethal` is false for EVERY duel side, so the executor's mid-turn
 `SolveWithLookahead` re-solve now takes the scored loop instead of returning the first projected-lethal candidate. Not
-confirmed per game. Still running at handoff: the other 9 games (EE__Cyclone__00, Merfolk x4, MBurn x4, EE__Stompy__01).
+confirmed per game. Still running at handoff: 7 games (EE__Cyclone__00, Merfolk__EE__00/01, MBurn x4). Merfolk__EE__00 is the C3 game.

@@ -20,7 +20,7 @@ mechanisms: `logs/duel/duel-eeplay.md` (read it first). Do NOT push any shared b
 
 ## Remaining, in order
 1. (done) eeplay2 green; job 48 written. The parent schedules 46/47/48. Compare HOLD against TIP (report.py reads base/tip; edit for hold).
-2. Judge the 10 re-run games still to finish (6 done, table in duel-eeplay.md) (table in duel-eeplay.md); Merfolk__EE__00 is the C3 game (expect Opalescence #1
+2. Judge the 7 re-run games still to finish (9 done, table in duel-eeplay.md) (table in duel-eeplay.md); Merfolk__EE__00 is the C3 game (expect Opalescence #1
    held at round 4), EE__Cyclone__00/01 + Cyclone__EE__01 the C1 ties.
 3. Root-cause the O-Ring score (coordinator ask): confirm which consumer reads the Cyclone forecast at the round-3 SWL
    root of the CEN__Cyclone__EE__00 re-run (forecast lines show burn=0 atk=0 for Cyclone every turn, even the kill turn).
