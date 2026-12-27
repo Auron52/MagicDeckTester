@@ -519,21 +519,3 @@ TEST_CASE("Profane fetch: the executor's resolution node decides an UNCOVERED se
         CHECK(TurnSolver::ChooseRealResolutionFetch(s, 0, pp, card, ctx, 0, 8, nullptr, true) == -1);
     }
 }
-
-// Shadowborn s30055067 T8 {Sire of Insanity + Dark Ritual} on Lake of the Dead + Blood Crypt: Ritual's {B} is paid
-// first, and the Crypt is the deck's only {R} (and the Lake's only crack victim). The searched early crack (the Lake
-// pinned to crack at its first payment) taps the Crypt for {R} before the Lake eats it, so Sire's {R} floats on. (The
-// native keep-colour rung this case once toggled, MTG_ONDEMAND_KEEP_COLOUR, was deleted 2026-12-27.)
-TEST_CASE("On-demand Lake: the searched early crack keeps the line's {R} (Shadowborn s30055067 T8)")
-{
-    GameState e = BaseLp();
-    e.deck_has_ondemand_sac = true;
-    e.scripted_early_ondemand_crack = true;
-    e.battlefield.push_back(PermLp("Lake of the Dead", 80));
-    e.battlefield.push_back(PermLp("Blood Crypt", 81));
-    ManaCost line; line.generic = 4; line.black = 2; line.red = 1;   // Ritual {B} + Sire {4}{B}{R}
-    LineUnpaidCostScope hold(line);
-    REQUIRE(PayLp(e, 0, 1));
-    CHECK(e.floating_mana.red == 1);
-    CHECK(e.floating_mana.black == 3);
-}

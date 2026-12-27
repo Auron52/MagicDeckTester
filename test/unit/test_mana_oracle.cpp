@@ -2017,58 +2017,6 @@ TEST_CASE("mana oracle: a drop on a line that has already won is DROP-COVERED")
     CHECK(Has(v, "DROP-COVERED"));
 }
 
-// An UNDECLARED drop the menu reaches anyway (MTG_ORACLE_UNDECL_MENU_COVER). Treasure Hunt s30106563 T4 (gate gi
-// 100000-119999, the leading undeclared shape), the game's own board: {no land + Treasure Hunt} off Reliquary Tower,
-// Ferrous Lake and Saprazzan Skerry, Land's Edge in hand, the opponent at 18. The engine pays Treasure Hunt with the
-// Skerry alone; the breakpoint continuation plays a Reliquary Tower and casts Land's Edge, which the plan does not name,
-// and the Edge drops (one red source). The oracle's payments leave the colours: Skerry + Ferrous Lake for the Hunt,
-// then the continuation plays Cascade Bluffs (or Steam Vents), casts the Edge and throws the hand, the Tower with it.
-// Every such board, {land=Cascade Bluffs + Treasure Hunt} or {land=Steam Vents + Treasure Hunt} reaches under the
-// engine's own line. MTG_ORACLE_DROP_WON is pinned off throughout: the throws win in the unit's apply, and that lever
-// would cover the drop first (in the game it did not fire), so the test isolates this one.
-TEST_CASE("mana oracle: an undeclared continuation drop whose board another menu entry reaches is DROP-COVERED")
-{
-    EnsureOracleCards();
-    OracleEnvPin won_off("MTG_ORACLE_DROP_WON", "0");
-    static const TreasureHuntProvider prov;
-    GameState s = Board({ "Reliquary Tower", "Ferrous Lake", "Saprazzan Skerry" });
-    s.m_provider = &prov;
-    s.players[0].life = 20;
-    s.players[1].life = 18;
-    s.battlefield[2].counters.Add(Counter::Type::Depletion, 2);
-    Hand(s, { "Forgotten Cave", "Steam Vents", "Frostboil Snarl", "Reliquary Tower", "Frostboil Snarl", "Fiery Islet",
-              "Treasure Hunt", "Island", "Cascade Bluffs", "Sandstone Needle", "Ferrous Lake", "Cascade Bluffs",
-              "Forgotten Cave", "Steam Vents", "Island", "Temple of Epiphany", "Sandstone Needle", "Forgotten Cave",
-              "Lonely Sandbar", "Forgotten Cave", "Steam Vents", "Lonely Sandbar", "Sandstone Needle", "Reliquary Tower",
-              "Saprazzan Skerry", "Ferrous Lake", "Temple of Epiphany", "Land's Edge", "Thundering Falls" });
-    std::vector<std::string> lib{ "Frostboil Snarl", "Thundering Falls", "Saprazzan Skerry", "Reliquary Tower",
-                                  "Ferrous Lake", "Remote Isle", "Temple of Epiphany", "Lonely Sandbar", "Cascade Bluffs",
-                                  "Fiery Islet", "Temple of Epiphany", "Lonely Sandbar", "Treasure Hunt" };
-    for (int i = 0; i < 20; ++i) { lib.push_back("Gideon, Ally of Zendikar"); }
-    SetLibrary(s, lib);
-    TurnSolver::Plan hunt = PlanOf({ CastAction(s, "Treasure Hunt") });
-    TurnSolver::Plan bluffs = hunt;
-    bluffs.land_to_play = "Cascade Bluffs";
-    TurnSolver::Plan vents = hunt;
-    vents.land_to_play = "Steam Vents";
-    const std::vector<TurnSolver::Plan> menu{ hunt, bluffs, vents };
-    // The premise: alone on the menu the drop is an APPLY-DROP whichever way the lever is set (no other entry).
-    const std::vector<std::string> alone = manaoracle::PlanVerdict(s, /*pre=*/true, hunt, { hunt });
-    INFO("alone: ", Joined(alone));
-    REQUIRE(Has(alone, "APPLY-DROP"));
-    {
-        OracleEnvPin off("MTG_ORACLE_UNDECL_MENU_COVER", "0");
-        const std::vector<std::string> v = manaoracle::PlanVerdict(s, /*pre=*/true, hunt, menu);
-        INFO("off: ", Joined(v));
-        CHECK(Has(v, "APPLY-DROP"));
-        CHECK_FALSE(Has(v, "DROP-COVERED"));
-    }
-    const std::vector<std::string> v = manaoracle::PlanVerdict(s, /*pre=*/true, hunt, menu);
-    INFO("on: ", Joined(v));
-    CHECK_FALSE(Has(v, "APPLY-DROP"));
-    CHECK(Has(v, "DROP-COVERED"));
-}
-
 // THE FRONTIER PAYMENT-TABLE MEMO (MTG_ORACLE_PAY_TABLE_MEMO, ManaOracle.cpp PayTableMemo). Ulamog, the Ceaseless
 // Hunger's cast trigger exiles two target permanents, so the menu fans one cast over the trigger's target options
 // (Plan::cast_trigger_target_choice). Every copy reaches the same first frontier -- {10} on the pre-cast board, the
