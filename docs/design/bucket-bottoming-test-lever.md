@@ -503,7 +503,7 @@ this is important as CPU is the bottleneck right now)"*.
 - Cantrips opts in through `MTG_CANTRIPS_BUCKET_BOTTOM` (heurarm slot, DEFAULT ON; `=0` restores the rollouts).
   `MTG_CANTRIPS_BUCKETS=0` also restores the rollouts, never the stopgap. Another deck opts in with one override:
   `bool ShipsBucketBottoming(const GameState& s) const override { return <its ship lever> && HasCleanupDiscardPolicy(s); }`.
-- Verified: `mtg-cantrips-test` 107/107 cases (175,071 assertions), including the new "Ship opt-in" case (default
+- Verified: full `mtg-test` 5555/5555 cases (4,071,257 assertions); `mtg-cantrips-test` 107/107 cases (175,071 assertions); the BOTTOM + Ship opt-in filter 6 cases / 635 assertions. The new case covers the new "Ship opt-in" case (default
   bottoms are the provider's sequential cleanup picks with no trials; `MTG_BOTTOM_VIA_DISCARD=0`,
   `MTG_CANTRIPS_BUCKET_BOTTOM=0` and `MTG_CANTRIPS_BUCKETS=0` all give the same rollout picks; with a keep table
   attached the rollouts decide unless overridden; Accomplished Alchemist is unchanged by either lever).
