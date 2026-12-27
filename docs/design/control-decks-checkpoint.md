@@ -1250,3 +1250,10 @@ their agents ask. Relaunch: `nohup setsid bash build/scratch/bigq/bigq.sh`.
 - Open USER Qs: EE ladder/curves (keeppolicy doc s.11); Burn T1 land (fidelity vs provider prune); ccache repo change;
   keep-policy field weighting/exploration; earlier list (census tier, X-9, valuation, D-1, W3-CC DefenderLeaf).
 - Waiters: claude-watch3 bawet09k8, land1227 br4ar7n2z, keeppolicy bxd6px13i. Cron 853277d7.
+
+## 09:15 UTC 12-27 — int9d tiers done; regression attribution; soft-pause daemon
+- int9d (18efb911a) burst green (build=0 test=0). Smoke 224/31 fail — identical digests to int9 smoke except elementals d0 back to GT (Fulminator fix) => smoke-attrib verdicts stand. Regression 367/42 fail; searched slower=33 faster=82 play-changed=354; d0 slower=10 faster=8.
+- onedropburn2hg gi13 (4->5) recovers to 4 at d8b0 (build/scratch/smoke-attrib/d8b0new) — no root cause owed.
+- Regression attribution agent launched (wip/regr-attrib, report logs/control-decks/regression-attribution-int9d.md): classify 33 slower, d8b0 recovery in lane, per-deck net. Accept smoke+regr GT and land after its verdicts.
+- bigq starvation fix: build/scratch/duel/stage3_stack/softpause2.sh (detached; log softpause.log). During a burst build it kills burst4's late-stop watcher, renices BIG mtg.kab (NLWP>6) to 19 and SIGCONTs; small lane games keep nice 0; memguard re-stops <5 GB; skips while prio_run runs. (SCHED_IDLE / nice restore not permitted in container: big job keeps nice 19 until it exits.) Duel budgets are virtual units => contention does not change results.
+- Agents: keeppolicy (WP22 test fix 20539049c unbuilt; set6 re-run in lane; 44/45 pending verdicts), winprob (wp2 green 5884/5884, swapped into 201; rp2 replay queued), combat (combat2 green 5887; 41/42 hold combat2 bin; EE re-runs), eeplay (242K, handing off after eeplay2; O-Ring self-exile: Cyclone forecast shows burn=0 atk=0 every turn => likely forecast bug, successor root-causes; MTG_EE_ORING_HOLD default OFF lossy prune), landchoice (running), nckeep2 built.
