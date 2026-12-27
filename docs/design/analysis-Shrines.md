@@ -69,3 +69,9 @@ run for its `bottom_work=` split. Wall figures are contended (part 1's idle-box 
   Not drivers: Sterling Grove targets, Harvest colours (no game branch), the Aura host fold (1.09x).
 Fixes that follow: (a) cast-dominance premise for the list (existing `CastDominanceFold`) and the same premise in the greedy walk, full
 set first; (b) provider prunes of the crossing options; (c) the duplicate-legend fold. Baseline units: s1 40,989; s2 68,907.
+
+## Part 2 checkpoint (2026-12-27): drafted, not compiled
+All ten items of part 2 are drafted or designed; nothing of it is in the tree yet. The draft patch, its test file and the apply order are in
+`logs/shrines/part2-draft/` and `logs/shrines/integrator2-handoff.md` of the `shrines` worktree (gitignored). Next: wait for the part 1 smoke
+tier, apply, build, then the verify list. The provider's prunes (`MTG_SHRINES_TRIGGER_PRUNE`, `MTG_SHRINES_CAST_DOMINANCE`) are heuristic
+defaults for the USER to decide; the "cast everything first" playout is one of them and is not an identity.
