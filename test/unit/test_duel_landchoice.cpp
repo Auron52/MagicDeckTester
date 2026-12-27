@@ -141,6 +141,23 @@ TEST_CASE("BASICS RULE: a fetch takes the basic that pays what the dual pays, el
         V c{ "Forest", "Temple Garden" };
         CHECK_FALSE(duelprov::KeepBestBasic(s, 0, c));
     }
+    {   // EE vs Midrange Burn game 1 (set6 re-run): Temple Garden + Wild Growth in play, hand Opalescence, Sterling Grove,
+        // Idyllic Tutor, Enchantress's Presence, Wild Growth: both basics tie on matched pips; W is the colour short
+        GameState s = BaseL();
+        Board(s, "Temple Garden");
+        Hand(s, "Opalescence");
+        Hand(s, "Sterling Grove");
+        Hand(s, "Idyllic Tutor");
+        Hand(s, "Enchantress's Presence");
+        Hand(s, "Wild Growth");
+        CHECK(duelprov::LandNeedScoreOf(s, 0, V{ "Plains" }) > duelprov::LandNeedScoreOf(s, 0, V{ "Forest" }));
+        V c{ "Forest", "Plains" };
+        // all basic: KeepBestBasic leaves it to the ruled prune / search
+        CHECK_FALSE(duelprov::KeepBestBasic(s, 0, c));
+        V d{ "Forest", "Plains", "Temple Garden" };
+        CHECK(duelprov::KeepBestBasic(s, 0, d, true));
+        CHECK(d == V{ "Plains" });
+    }
     {   // the end-of-turn crack with a second fetch in hand (EE vs Midrange Burn, set6): next turn's Heath finds the other
         // colour, so a basic now does not mess up the mana -- but on our turn (the mana is needed now) the dual stays
         GameState s = BaseL();
