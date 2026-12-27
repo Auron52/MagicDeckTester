@@ -189,6 +189,44 @@ inline bool IsRealBoard(const GameState& s) { return t_ctx_state == &s && t_ctx_
 // leaves `s` as it was) otherwise, so the caller pays as ever.
 bool PinPay(GameState& s, int reserved_host, bool& paid_ok);
 
+// ---- AN ACTIVATION'S PAYMENT IS PART OF THE LINE (MTG_LINE_PAYER_ACTS; 2026-12-27, logs/payer-strands/report.md) ----
+// The line was its CASTS only: an activated ability's mana payment (Arcanum Wings' aura swap {2}{U}, Myriad Landscape's
+// {2}, a Maze's End or an equip cost) was paid by the payer alone and never recorded, so a cast it stranded could not
+// be repaired by re-choosing it, and an apply with one cast and an activation was not restartable at all. Census
+// 2026-12-27: Bruna {Azorius Chancery, Wild Growth, aura swap} paid the swap with Forest's {G} and Wild Growth found
+// none (the Forest is bounced by the Chancery; tapping it first and paying the swap off the Pilgrim's {W} keeps the {G}
+// floating); Cyclone {Myriad Landscape crack, Ponder} paid the crack's {2} with Steam Vents' {U}.
+// With this on, every payment of a planned activation that the one applier dispatches on its own board (the trailing /
+// inline activation dispatcher and the lead land-search, face-up and sac-tutor passes: the ActScope armed per action)
+// is a line record exactly like a cast's: recorded (the activation's ability-payment context with it), pinned on a
+// restart (PinPay), repaired by the backtracker when a later cast drops, and itself a drop HookA repairs when it fails.
+// The applier's eligibility counts such activations beside the casts. The payer adds no search branch: the record is
+// the payment the applier already makes. MTG_LINE_PAYER_ACTS: DEFAULT ON; =0 disables (the casts-only line, byte for
+// byte).
+inline bool ActsOn() { static const bool v = EnvOn("MTG_LINE_PAYER_ACTS", true); return v; }
+// Armed (RAII) around ONE planned activation's dispatch on `s` (its source's card number, 0 when none; its name).
+// Inert (one bool test) with ActsOn() off. Nested scopes stack; a payment is recorded only on the board the innermost
+// scope names, inside the frame that was innermost when it was armed, outside any cast's own record.
+struct ActScope
+{
+    const GameState* s = nullptr;
+    const void* frame = nullptr;
+    int src = 0;
+    const char* name = nullptr;
+    ActScope* prev = nullptr;
+    bool busy = false;
+    ActScope(const GameState& st, int src_num, const char* nm);
+    ~ActScope();
+    ActScope(const ActScope&) = delete;
+    ActScope& operator=(const ActScope&) = delete;
+};
+inline thread_local ActScope* t_act_scope = nullptr;
+// TapForCostDirect's hooks (TurnSolver.cpp), for a payment made while an ActScope is armed: ActPre records it (0: not
+// an activation record, pay as ever; 1: recorded and paid by the attempt's pin, `paid_ok` set; 2: recorded, pay now);
+// ActPost closes the record after the payment (a drop runs HookA; a realised line THROWS Restart).
+int ActPre(GameState& s, const ManaCost& bill, bool for_creature, bool& paid_ok);
+void ActPost(const GameState& s, bool ok);
+
 // ---- the haste-tagged {C} as part of the line (MTG_LINE_PAYER_HASTE) ----
 // Generator Servant's {C}{C} hastes every creature spell it is spent on (CR: "if any of that mana is spent on a
 // creature spell, it gains haste"); a creature spell takes ONE tagged unit first (TakeHasteFloatForCreatureSpell), the

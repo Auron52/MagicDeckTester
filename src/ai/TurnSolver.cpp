@@ -18028,6 +18028,7 @@ void TurnSolver::ApplyLandSearchActs(GameState& state, const std::vector<Action>
         if (!PermAbilitySourceLive(state, me, a.sac_source_id, a.ability_mode)) { continue; }
         const bool taps = PermAbilityTaps(a.ability_mode);
         const HumanSearchCastHold _search_cast_hold(state, a.def);
+        const linepay::ActScope _lp_act(state, a.sac_source_id, a.card_name.c_str());   // its payment: a line record
         if (taps) { SetPermTapped(state, me, a.sac_source_id, true); }   // {T} before the mana (CR 602.2a)
         if (!TapForCostDirect(state, LiveLibrarySearchBill(state, a.cost, a.library_casts), /*for_creature=*/false))
         {
@@ -18052,6 +18053,7 @@ void TurnSolver::ApplyFaceUpLeadActs(GameState& state, const std::vector<Action>
         if (a.kind != Action::Kind::ActivatePermAbility || a.ability_mode != Action::AbilityMode::TurnFaceUp)
         { continue; }
         if (!PermAbilitySourceLive(state, me, a.sac_source_id, a.ability_mode)) { continue; }
+        const linepay::ActScope _lp_act(state, a.sac_source_id, a.card_name.c_str());   // its payment: a line record
         if (!TapForCostDirect(state, a.cost, /*for_creature=*/false))
         {
             if (ActDropAuditOn()) { NoteActDrop(3, a.card_name.str().c_str(), state.turn_number, a.cost.ManaValue()); }
@@ -18080,6 +18082,7 @@ void TurnSolver::ApplySacTutorTopLeadActs(GameState& state, const std::vector<Ac
         if (!IsSacTutorTopLead(a)) { continue; }
         const SacNamedPinScope _sac_named_pin(0, &a.tutor_target.str());
         if (!PermAbilitySourceLive(state, me, a.sac_source_id, a.ability_mode)) { continue; }
+        const linepay::ActScope _lp_act(state, a.sac_source_id, a.card_name.c_str());   // its payment: a line record
         if (!TapForCostDirect(state, a.cost, /*for_creature=*/false)) { continue; }
         if (g_line_hold_has_acts) { SubManaCost(g_line_unpaid_cost, a.cost); }   // joint pay's act hold (ManaPayment.h)
         ApplyPermAbility(state, me, a.sac_source_id, a.ability_mode);
@@ -77381,7 +77384,14 @@ bool TapForCostDirect(GameState& state, const ManaCost& cost_in, bool for_creatu
                      cost_in.generic, cost_in.white, cost_in.blue, cost_in.black, cost_in.red, cost_in.green,
                      cost_in.colorless, f.white, f.blue, f.black, f.red, f.green, f.colorless, f.wild);
     }
+    // A planned activation's payment is a line record (LinePayProbe.h ActScope / ActsOn): pinned on a restart (1: the
+    // pin paid or refused it, the payer is not asked), else recorded around the payer's own payment (2).
+    int lp_act = 0;
+    bool lp_ok = false;
+    if (linepay::t_act_scope != nullptr) { lp_act = linepay::ActPre(state, cost_in, for_creature, lp_ok); }
+    if (lp_act == 1) { linepay::ActPost(state, lp_ok); return lp_ok; }
     const bool ok = TapForCostShared(state, cost_in, for_creature, nullptr, /*honor_legacy_cco=*/true);
+    if (lp_act == 2) { linepay::ActPost(state, ok); }
     if (g_tapdbg_oracle_apply > 0 && std::getenv("MTG_TAPDBG"))
     {
         std::fprintf(stderr, "[tapdbg] TFCD -> %d tapped:", ok ? 1 : 0);
@@ -86404,9 +86414,14 @@ static void ApplyPlanDirectLinePay(GameState& state, const TurnSolver::Plan& pla
     else if (bp_capture != nullptr && bp_capture->valid) { why = 3; }
     else
     {
+        // The line's payments: its casts, and (LinePayProbe.h ActsOn) its activations that pay mana.
+        const bool acts = linepay::ActsOn();
         int casts = 0;
         for (const Action& a : plan_in.actions)
-        { if (a.kind == Action::Kind::CastFromHand || a.kind == Action::Kind::CastFromGraveyard) { ++casts; } }
+        {
+            if (a.kind == Action::Kind::CastFromHand || a.kind == Action::Kind::CastFromGraveyard) { ++casts; }
+            else if (acts && a.kind != Action::Kind::PlayLand && a.cost.ManaValue() > 0) { ++casts; }
+        }
         if (casts < 2 && plan_in.prep_ply_depth <= 0 && !plan_in.main_setup_prefix) { why = 4; }
     }
     linepay::LiveScope live(why == 0);
@@ -95498,6 +95513,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     int _storied_waived = TurnSolver::StoriedWaivedEquipId(state, trailing_acts);
     for (const Action& a : trailing_acts)
     {
+        const linepay::ActScope _lp_act(state, a.sac_source_id, a.card_name.c_str());   // its payment: a line record
         // The line-order note for every board activation, at the point it is DISPATCHED (in the
         // provider's order, or as one step of the human's sequence) -- one site for every route.
         // A LEAD flip off the human sequence that already ran (and was noted) before the casts
