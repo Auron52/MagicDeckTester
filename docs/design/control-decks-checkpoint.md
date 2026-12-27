@@ -1228,3 +1228,10 @@ their agents ask. Relaunch: `nohup setsid bash build/scratch/bigq/bigq.sh`.
   the public mark at 51 card-rebuild sites. Chain build/scratch/duel-nckeep/chain.sh (PID 2239625): burst nckeep2 ->
   smoke m>0 -> enables bigq 4x-nckeep_ab (2 arms x 200). Owed design item: would the forecast cast a KNOWN expensive
   hidden-hand card (Craterhoof) -> forecast owner (winprob) later. Atsushi dies trigger unimplemented (card gap).
+- 04:30 replaylog DONE (wip/duel-replaylog 61231274d; code e79c66438): build/test 0/0 (5886); 3 set6 games digest-
+  identical; checker clean on new traces (old: doubled damage/draws, "chose no cast"); set
+  build/scratch/duel/replays/set6_logfix_check (3 replays, order 90). Ready for int10. Cosmetic: responder life +1 until
+  sync; response-draw board lags one step.
+- int10 candidates (on int9 18efb911a): burnbugs 0310834d7 (2 test edits unbuilt), holdtie b272d4f5d, replaylog
+  61231274d, nckeep (after nckeep2 build), winprob (flag OFF; after wp2), combat (after combat2), eeplay, landchoice,
+  keeppolicy (after their builds).
