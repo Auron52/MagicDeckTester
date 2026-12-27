@@ -1,0 +1,12 @@
+deck                         arm     games     avg     cpu_s   vs off      units
+cmc_burn                     nomemo    300  4.4067      86.4 +8640100.0%     998626
+cmc_burn                     memo      300  4.4067      88.7 +8865400.0%     992487
+                             memo vs nomemo cpu +2.6%
+melira_pod                   nomemo    150  4.6867     932.5 +93252900.0%   15000745
+melira_pod                   memo      150  4.6867     930.4 +93044200.0%   14999873
+                             memo vs nomemo cpu -0.2%
+selesnya_lifegain            nomemo    300  4.5900     185.7 +18568600.0%    1222160
+selesnya_lifegain            memo      300  4.5900     188.6 +18864800.0%    1221682
+                             memo vs nomemo cpu +1.6%
+digest identity memo vs nomemo: 75/75 chunks identical
+digest identity both vs nomemo: 0/0 chunks identical

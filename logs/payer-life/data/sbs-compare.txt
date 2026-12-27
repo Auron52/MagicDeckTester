@@ -1,0 +1,43 @@
+deck                         arm     games     avg     cpu_s   vs off      units
+cmc_burn                     off       300  4.4067      42.1    +0.0%     978057
+cmc_burn                     nomemo    300  4.4067      55.3   +31.5%     998626
+cmc_burn                     memo      300  4.4067      60.0   +42.6%     992487
+cmc_burn                     both      300  4.4067      61.9   +47.3%     992487
+cmc_burn                     final     300  4.4067      60.4   +43.6%     992487
+                             memo vs nomemo cpu +8.4%
+                             both vs nomemo cpu +12.0%
+                             final vs nomemo cpu +9.2%
+eldrazi_displacer_flicker    off       150  3.9800      84.1    +0.0%     967923
+eldrazi_displacer_flicker    nomemo    150  3.9800      88.5    +5.2%     968251
+eldrazi_displacer_flicker    memo      150  3.9800      88.6    +5.4%     968233
+eldrazi_displacer_flicker    both      150  3.9800      87.8    +4.4%     968180
+eldrazi_displacer_flicker    final     150  3.9800      87.0    +3.5%     968180
+                             memo vs nomemo cpu +0.2%
+                             both vs nomemo cpu -0.7%
+                             final vs nomemo cpu -1.6%
+fungus                       off       300  4.5133      42.2    +0.0%    1767284
+fungus                       nomemo    300  4.5133      53.5   +27.0%    1762529
+fungus                       memo      300  4.5133      53.7   +27.3%    1762515
+fungus                       both      300  4.5133      52.7   +25.0%    1762515
+fungus                       final     300  4.5133      50.6   +20.0%    1762515
+                             memo vs nomemo cpu +0.2%
+                             both vs nomemo cpu -1.6%
+                             final vs nomemo cpu -5.5%
+melira_pod                   off       150  4.6867     277.0    +0.0%   14689117
+melira_pod                   nomemo    150  4.6867     304.0    +9.8%   14995917
+melira_pod                   memo      150  4.6867     286.0    +3.3%   14995005
+melira_pod                   both      150  4.6867     301.9    +9.0%   14995005
+melira_pod                   final     150  4.6867     320.3   +15.6%   14999833
+                             memo vs nomemo cpu -5.9%
+                             both vs nomemo cpu -0.7%
+                             final vs nomemo cpu +5.4%
+selesnya_lifegain            off       300  4.5900      74.2    +0.0%    1204779
+selesnya_lifegain            nomemo    300  4.5900      95.6   +28.8%    1222167
+selesnya_lifegain            memo      300  4.5900      98.4   +32.6%    1221650
+selesnya_lifegain            both      300  4.5900     100.4   +35.3%    1221650
+selesnya_lifegain            final     300  4.5900     105.6   +42.3%    1221661
+                             memo vs nomemo cpu +3.0%
+                             both vs nomemo cpu +5.0%
+                             final vs nomemo cpu +10.5%
+digest identity memo vs nomemo: 120/120 chunks identical
+digest identity both vs nomemo: 120/120 chunks identical

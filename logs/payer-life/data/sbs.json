@@ -1,0 +1,6604 @@
+{
+ "jobs": [
+  {
+   "name": "selesnya_lifegain__off__c000",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__nomemo__c000",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__memo__c000",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__both__c000",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__final__c000",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json"
+  },
+  {
+   "name": "cmc_burn__off__c000",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "cmc_burn__nomemo__c000",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__memo__c000",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__both__c000",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__final__c000",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json"
+  },
+  {
+   "name": "fungus__off__c000",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "fungus__nomemo__c000",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__memo__c000",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__both__c000",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__final__c000",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Fungus/Fungus.profile.json"
+  },
+  {
+   "name": "melira_pod__off__c000",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "melira_pod__nomemo__c000",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__memo__c000",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__both__c000",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__final__c000",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json"
+  },
+  {
+   "name": "eldrazi_displacer_flicker__off__c000",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__nomemo__c000",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__memo__c000",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__both__c000",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__final__c000",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json"
+  },
+  {
+   "name": "selesnya_lifegain__off__c010",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740011,
+   "game_index": 10,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__nomemo__c010",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740011,
+   "game_index": 10,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__memo__c010",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740011,
+   "game_index": 10,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__both__c010",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740011,
+   "game_index": 10,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__final__c010",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740011,
+   "game_index": 10,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json"
+  },
+  {
+   "name": "cmc_burn__off__c010",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740011,
+   "game_index": 10,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "cmc_burn__nomemo__c010",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740011,
+   "game_index": 10,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__memo__c010",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740011,
+   "game_index": 10,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__both__c010",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740011,
+   "game_index": 10,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__final__c010",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740011,
+   "game_index": 10,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json"
+  },
+  {
+   "name": "fungus__off__c010",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740011,
+   "game_index": 10,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "fungus__nomemo__c010",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740011,
+   "game_index": 10,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__memo__c010",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740011,
+   "game_index": 10,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__both__c010",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740011,
+   "game_index": 10,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__final__c010",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740011,
+   "game_index": 10,
+   "profile": "decks/Fungus/Fungus.profile.json"
+  },
+  {
+   "name": "melira_pod__off__c010",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740011,
+   "game_index": 10,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "melira_pod__nomemo__c010",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740011,
+   "game_index": 10,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__memo__c010",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740011,
+   "game_index": 10,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__both__c010",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740011,
+   "game_index": 10,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__final__c010",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740011,
+   "game_index": 10,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json"
+  },
+  {
+   "name": "eldrazi_displacer_flicker__off__c010",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740011,
+   "game_index": 10,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__nomemo__c010",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740011,
+   "game_index": 10,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__memo__c010",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740011,
+   "game_index": 10,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__both__c010",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740011,
+   "game_index": 10,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__final__c010",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740011,
+   "game_index": 10,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json"
+  },
+  {
+   "name": "selesnya_lifegain__off__c020",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740021,
+   "game_index": 20,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__nomemo__c020",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740021,
+   "game_index": 20,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__memo__c020",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740021,
+   "game_index": 20,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__both__c020",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740021,
+   "game_index": 20,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__final__c020",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740021,
+   "game_index": 20,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json"
+  },
+  {
+   "name": "cmc_burn__off__c020",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740021,
+   "game_index": 20,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "cmc_burn__nomemo__c020",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740021,
+   "game_index": 20,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__memo__c020",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740021,
+   "game_index": 20,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__both__c020",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740021,
+   "game_index": 20,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__final__c020",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740021,
+   "game_index": 20,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json"
+  },
+  {
+   "name": "fungus__off__c020",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740021,
+   "game_index": 20,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "fungus__nomemo__c020",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740021,
+   "game_index": 20,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__memo__c020",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740021,
+   "game_index": 20,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__both__c020",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740021,
+   "game_index": 20,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__final__c020",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740021,
+   "game_index": 20,
+   "profile": "decks/Fungus/Fungus.profile.json"
+  },
+  {
+   "name": "melira_pod__off__c020",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740021,
+   "game_index": 20,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "melira_pod__nomemo__c020",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740021,
+   "game_index": 20,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__memo__c020",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740021,
+   "game_index": 20,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__both__c020",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740021,
+   "game_index": 20,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__final__c020",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740021,
+   "game_index": 20,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json"
+  },
+  {
+   "name": "eldrazi_displacer_flicker__off__c020",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740021,
+   "game_index": 20,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__nomemo__c020",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740021,
+   "game_index": 20,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__memo__c020",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740021,
+   "game_index": 20,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__both__c020",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740021,
+   "game_index": 20,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__final__c020",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740021,
+   "game_index": 20,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json"
+  },
+  {
+   "name": "selesnya_lifegain__off__c030",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740031,
+   "game_index": 30,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__nomemo__c030",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740031,
+   "game_index": 30,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__memo__c030",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740031,
+   "game_index": 30,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__both__c030",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740031,
+   "game_index": 30,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__final__c030",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740031,
+   "game_index": 30,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json"
+  },
+  {
+   "name": "cmc_burn__off__c030",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740031,
+   "game_index": 30,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "cmc_burn__nomemo__c030",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740031,
+   "game_index": 30,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__memo__c030",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740031,
+   "game_index": 30,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__both__c030",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740031,
+   "game_index": 30,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__final__c030",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740031,
+   "game_index": 30,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json"
+  },
+  {
+   "name": "fungus__off__c030",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740031,
+   "game_index": 30,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "fungus__nomemo__c030",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740031,
+   "game_index": 30,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__memo__c030",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740031,
+   "game_index": 30,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__both__c030",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740031,
+   "game_index": 30,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__final__c030",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740031,
+   "game_index": 30,
+   "profile": "decks/Fungus/Fungus.profile.json"
+  },
+  {
+   "name": "melira_pod__off__c030",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740031,
+   "game_index": 30,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "melira_pod__nomemo__c030",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740031,
+   "game_index": 30,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__memo__c030",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740031,
+   "game_index": 30,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__both__c030",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740031,
+   "game_index": 30,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__final__c030",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740031,
+   "game_index": 30,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json"
+  },
+  {
+   "name": "eldrazi_displacer_flicker__off__c030",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740031,
+   "game_index": 30,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__nomemo__c030",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740031,
+   "game_index": 30,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__memo__c030",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740031,
+   "game_index": 30,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__both__c030",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740031,
+   "game_index": 30,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__final__c030",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740031,
+   "game_index": 30,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json"
+  },
+  {
+   "name": "selesnya_lifegain__off__c040",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740041,
+   "game_index": 40,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__nomemo__c040",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740041,
+   "game_index": 40,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__memo__c040",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740041,
+   "game_index": 40,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__both__c040",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740041,
+   "game_index": 40,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__final__c040",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740041,
+   "game_index": 40,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json"
+  },
+  {
+   "name": "cmc_burn__off__c040",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740041,
+   "game_index": 40,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "cmc_burn__nomemo__c040",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740041,
+   "game_index": 40,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__memo__c040",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740041,
+   "game_index": 40,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__both__c040",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740041,
+   "game_index": 40,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__final__c040",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740041,
+   "game_index": 40,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json"
+  },
+  {
+   "name": "fungus__off__c040",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740041,
+   "game_index": 40,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "fungus__nomemo__c040",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740041,
+   "game_index": 40,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__memo__c040",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740041,
+   "game_index": 40,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__both__c040",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740041,
+   "game_index": 40,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__final__c040",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740041,
+   "game_index": 40,
+   "profile": "decks/Fungus/Fungus.profile.json"
+  },
+  {
+   "name": "melira_pod__off__c040",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740041,
+   "game_index": 40,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "melira_pod__nomemo__c040",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740041,
+   "game_index": 40,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__memo__c040",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740041,
+   "game_index": 40,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__both__c040",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740041,
+   "game_index": 40,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__final__c040",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740041,
+   "game_index": 40,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json"
+  },
+  {
+   "name": "eldrazi_displacer_flicker__off__c040",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740041,
+   "game_index": 40,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__nomemo__c040",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740041,
+   "game_index": 40,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__memo__c040",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740041,
+   "game_index": 40,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__both__c040",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740041,
+   "game_index": 40,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__final__c040",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740041,
+   "game_index": 40,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json"
+  },
+  {
+   "name": "selesnya_lifegain__off__c050",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740051,
+   "game_index": 50,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__nomemo__c050",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740051,
+   "game_index": 50,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__memo__c050",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740051,
+   "game_index": 50,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__both__c050",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740051,
+   "game_index": 50,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__final__c050",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740051,
+   "game_index": 50,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json"
+  },
+  {
+   "name": "cmc_burn__off__c050",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740051,
+   "game_index": 50,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "cmc_burn__nomemo__c050",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740051,
+   "game_index": 50,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__memo__c050",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740051,
+   "game_index": 50,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__both__c050",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740051,
+   "game_index": 50,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__final__c050",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740051,
+   "game_index": 50,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json"
+  },
+  {
+   "name": "fungus__off__c050",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740051,
+   "game_index": 50,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "fungus__nomemo__c050",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740051,
+   "game_index": 50,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__memo__c050",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740051,
+   "game_index": 50,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__both__c050",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740051,
+   "game_index": 50,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__final__c050",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740051,
+   "game_index": 50,
+   "profile": "decks/Fungus/Fungus.profile.json"
+  },
+  {
+   "name": "melira_pod__off__c050",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740051,
+   "game_index": 50,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "melira_pod__nomemo__c050",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740051,
+   "game_index": 50,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__memo__c050",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740051,
+   "game_index": 50,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__both__c050",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740051,
+   "game_index": 50,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__final__c050",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740051,
+   "game_index": 50,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json"
+  },
+  {
+   "name": "eldrazi_displacer_flicker__off__c050",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740051,
+   "game_index": 50,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__nomemo__c050",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740051,
+   "game_index": 50,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__memo__c050",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740051,
+   "game_index": 50,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__both__c050",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740051,
+   "game_index": 50,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__final__c050",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740051,
+   "game_index": 50,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json"
+  },
+  {
+   "name": "selesnya_lifegain__off__c060",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740061,
+   "game_index": 60,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__nomemo__c060",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740061,
+   "game_index": 60,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__memo__c060",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740061,
+   "game_index": 60,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__both__c060",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740061,
+   "game_index": 60,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__final__c060",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740061,
+   "game_index": 60,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json"
+  },
+  {
+   "name": "cmc_burn__off__c060",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740061,
+   "game_index": 60,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "cmc_burn__nomemo__c060",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740061,
+   "game_index": 60,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__memo__c060",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740061,
+   "game_index": 60,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__both__c060",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740061,
+   "game_index": 60,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__final__c060",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740061,
+   "game_index": 60,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json"
+  },
+  {
+   "name": "fungus__off__c060",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740061,
+   "game_index": 60,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "fungus__nomemo__c060",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740061,
+   "game_index": 60,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__memo__c060",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740061,
+   "game_index": 60,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__both__c060",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740061,
+   "game_index": 60,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__final__c060",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740061,
+   "game_index": 60,
+   "profile": "decks/Fungus/Fungus.profile.json"
+  },
+  {
+   "name": "melira_pod__off__c060",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740061,
+   "game_index": 60,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "melira_pod__nomemo__c060",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740061,
+   "game_index": 60,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__memo__c060",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740061,
+   "game_index": 60,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__both__c060",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740061,
+   "game_index": 60,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__final__c060",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740061,
+   "game_index": 60,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json"
+  },
+  {
+   "name": "eldrazi_displacer_flicker__off__c060",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740061,
+   "game_index": 60,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__nomemo__c060",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740061,
+   "game_index": 60,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__memo__c060",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740061,
+   "game_index": 60,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__both__c060",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740061,
+   "game_index": 60,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__final__c060",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740061,
+   "game_index": 60,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json"
+  },
+  {
+   "name": "selesnya_lifegain__off__c070",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740071,
+   "game_index": 70,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__nomemo__c070",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740071,
+   "game_index": 70,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__memo__c070",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740071,
+   "game_index": 70,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__both__c070",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740071,
+   "game_index": 70,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__final__c070",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740071,
+   "game_index": 70,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json"
+  },
+  {
+   "name": "cmc_burn__off__c070",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740071,
+   "game_index": 70,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "cmc_burn__nomemo__c070",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740071,
+   "game_index": 70,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__memo__c070",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740071,
+   "game_index": 70,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__both__c070",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740071,
+   "game_index": 70,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__final__c070",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740071,
+   "game_index": 70,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json"
+  },
+  {
+   "name": "fungus__off__c070",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740071,
+   "game_index": 70,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "fungus__nomemo__c070",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740071,
+   "game_index": 70,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__memo__c070",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740071,
+   "game_index": 70,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__both__c070",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740071,
+   "game_index": 70,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__final__c070",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740071,
+   "game_index": 70,
+   "profile": "decks/Fungus/Fungus.profile.json"
+  },
+  {
+   "name": "melira_pod__off__c070",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740071,
+   "game_index": 70,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "melira_pod__nomemo__c070",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740071,
+   "game_index": 70,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__memo__c070",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740071,
+   "game_index": 70,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__both__c070",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740071,
+   "game_index": 70,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__final__c070",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740071,
+   "game_index": 70,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json"
+  },
+  {
+   "name": "eldrazi_displacer_flicker__off__c070",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740071,
+   "game_index": 70,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__nomemo__c070",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740071,
+   "game_index": 70,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__memo__c070",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740071,
+   "game_index": 70,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__both__c070",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740071,
+   "game_index": 70,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__final__c070",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740071,
+   "game_index": 70,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json"
+  },
+  {
+   "name": "selesnya_lifegain__off__c080",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740081,
+   "game_index": 80,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__nomemo__c080",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740081,
+   "game_index": 80,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__memo__c080",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740081,
+   "game_index": 80,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__both__c080",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740081,
+   "game_index": 80,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__final__c080",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740081,
+   "game_index": 80,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json"
+  },
+  {
+   "name": "cmc_burn__off__c080",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740081,
+   "game_index": 80,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "cmc_burn__nomemo__c080",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740081,
+   "game_index": 80,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__memo__c080",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740081,
+   "game_index": 80,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__both__c080",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740081,
+   "game_index": 80,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__final__c080",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740081,
+   "game_index": 80,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json"
+  },
+  {
+   "name": "fungus__off__c080",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740081,
+   "game_index": 80,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "fungus__nomemo__c080",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740081,
+   "game_index": 80,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__memo__c080",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740081,
+   "game_index": 80,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__both__c080",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740081,
+   "game_index": 80,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__final__c080",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740081,
+   "game_index": 80,
+   "profile": "decks/Fungus/Fungus.profile.json"
+  },
+  {
+   "name": "melira_pod__off__c080",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740081,
+   "game_index": 80,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "melira_pod__nomemo__c080",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740081,
+   "game_index": 80,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__memo__c080",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740081,
+   "game_index": 80,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__both__c080",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740081,
+   "game_index": 80,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__final__c080",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740081,
+   "game_index": 80,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json"
+  },
+  {
+   "name": "eldrazi_displacer_flicker__off__c080",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740081,
+   "game_index": 80,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__nomemo__c080",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740081,
+   "game_index": 80,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__memo__c080",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740081,
+   "game_index": 80,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__both__c080",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740081,
+   "game_index": 80,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__final__c080",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740081,
+   "game_index": 80,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json"
+  },
+  {
+   "name": "selesnya_lifegain__off__c090",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740091,
+   "game_index": 90,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__nomemo__c090",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740091,
+   "game_index": 90,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__memo__c090",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740091,
+   "game_index": 90,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__both__c090",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740091,
+   "game_index": 90,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__final__c090",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740091,
+   "game_index": 90,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json"
+  },
+  {
+   "name": "cmc_burn__off__c090",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740091,
+   "game_index": 90,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "cmc_burn__nomemo__c090",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740091,
+   "game_index": 90,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__memo__c090",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740091,
+   "game_index": 90,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__both__c090",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740091,
+   "game_index": 90,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__final__c090",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740091,
+   "game_index": 90,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json"
+  },
+  {
+   "name": "fungus__off__c090",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740091,
+   "game_index": 90,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "fungus__nomemo__c090",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740091,
+   "game_index": 90,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__memo__c090",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740091,
+   "game_index": 90,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__both__c090",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740091,
+   "game_index": 90,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__final__c090",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740091,
+   "game_index": 90,
+   "profile": "decks/Fungus/Fungus.profile.json"
+  },
+  {
+   "name": "melira_pod__off__c090",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740091,
+   "game_index": 90,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "melira_pod__nomemo__c090",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740091,
+   "game_index": 90,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__memo__c090",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740091,
+   "game_index": 90,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__both__c090",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740091,
+   "game_index": 90,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__final__c090",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740091,
+   "game_index": 90,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json"
+  },
+  {
+   "name": "eldrazi_displacer_flicker__off__c090",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740091,
+   "game_index": 90,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__nomemo__c090",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740091,
+   "game_index": 90,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__memo__c090",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740091,
+   "game_index": 90,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__both__c090",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740091,
+   "game_index": 90,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__final__c090",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740091,
+   "game_index": 90,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json"
+  },
+  {
+   "name": "selesnya_lifegain__off__c100",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740101,
+   "game_index": 100,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__nomemo__c100",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740101,
+   "game_index": 100,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__memo__c100",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740101,
+   "game_index": 100,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__both__c100",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740101,
+   "game_index": 100,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__final__c100",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740101,
+   "game_index": 100,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json"
+  },
+  {
+   "name": "cmc_burn__off__c100",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740101,
+   "game_index": 100,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "cmc_burn__nomemo__c100",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740101,
+   "game_index": 100,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__memo__c100",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740101,
+   "game_index": 100,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__both__c100",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740101,
+   "game_index": 100,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__final__c100",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740101,
+   "game_index": 100,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json"
+  },
+  {
+   "name": "fungus__off__c100",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740101,
+   "game_index": 100,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "fungus__nomemo__c100",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740101,
+   "game_index": 100,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__memo__c100",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740101,
+   "game_index": 100,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__both__c100",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740101,
+   "game_index": 100,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__final__c100",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740101,
+   "game_index": 100,
+   "profile": "decks/Fungus/Fungus.profile.json"
+  },
+  {
+   "name": "melira_pod__off__c100",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740101,
+   "game_index": 100,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "melira_pod__nomemo__c100",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740101,
+   "game_index": 100,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__memo__c100",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740101,
+   "game_index": 100,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__both__c100",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740101,
+   "game_index": 100,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__final__c100",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740101,
+   "game_index": 100,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json"
+  },
+  {
+   "name": "eldrazi_displacer_flicker__off__c100",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740101,
+   "game_index": 100,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__nomemo__c100",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740101,
+   "game_index": 100,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__memo__c100",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740101,
+   "game_index": 100,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__both__c100",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740101,
+   "game_index": 100,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__final__c100",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740101,
+   "game_index": 100,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json"
+  },
+  {
+   "name": "selesnya_lifegain__off__c110",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740111,
+   "game_index": 110,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__nomemo__c110",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740111,
+   "game_index": 110,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__memo__c110",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740111,
+   "game_index": 110,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__both__c110",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740111,
+   "game_index": 110,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__final__c110",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740111,
+   "game_index": 110,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json"
+  },
+  {
+   "name": "cmc_burn__off__c110",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740111,
+   "game_index": 110,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "cmc_burn__nomemo__c110",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740111,
+   "game_index": 110,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__memo__c110",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740111,
+   "game_index": 110,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__both__c110",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740111,
+   "game_index": 110,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__final__c110",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740111,
+   "game_index": 110,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json"
+  },
+  {
+   "name": "fungus__off__c110",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740111,
+   "game_index": 110,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "fungus__nomemo__c110",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740111,
+   "game_index": 110,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__memo__c110",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740111,
+   "game_index": 110,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__both__c110",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740111,
+   "game_index": 110,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__final__c110",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740111,
+   "game_index": 110,
+   "profile": "decks/Fungus/Fungus.profile.json"
+  },
+  {
+   "name": "melira_pod__off__c110",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740111,
+   "game_index": 110,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "melira_pod__nomemo__c110",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740111,
+   "game_index": 110,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__memo__c110",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740111,
+   "game_index": 110,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__both__c110",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740111,
+   "game_index": 110,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__final__c110",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740111,
+   "game_index": 110,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json"
+  },
+  {
+   "name": "eldrazi_displacer_flicker__off__c110",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740111,
+   "game_index": 110,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__nomemo__c110",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740111,
+   "game_index": 110,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__memo__c110",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740111,
+   "game_index": 110,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__both__c110",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740111,
+   "game_index": 110,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__final__c110",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740111,
+   "game_index": 110,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json"
+  },
+  {
+   "name": "selesnya_lifegain__off__c120",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740121,
+   "game_index": 120,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__nomemo__c120",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740121,
+   "game_index": 120,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__memo__c120",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740121,
+   "game_index": 120,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__both__c120",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740121,
+   "game_index": 120,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__final__c120",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740121,
+   "game_index": 120,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json"
+  },
+  {
+   "name": "cmc_burn__off__c120",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740121,
+   "game_index": 120,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "cmc_burn__nomemo__c120",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740121,
+   "game_index": 120,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__memo__c120",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740121,
+   "game_index": 120,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__both__c120",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740121,
+   "game_index": 120,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__final__c120",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740121,
+   "game_index": 120,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json"
+  },
+  {
+   "name": "fungus__off__c120",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740121,
+   "game_index": 120,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "fungus__nomemo__c120",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740121,
+   "game_index": 120,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__memo__c120",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740121,
+   "game_index": 120,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__both__c120",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740121,
+   "game_index": 120,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__final__c120",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740121,
+   "game_index": 120,
+   "profile": "decks/Fungus/Fungus.profile.json"
+  },
+  {
+   "name": "melira_pod__off__c120",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740121,
+   "game_index": 120,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "melira_pod__nomemo__c120",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740121,
+   "game_index": 120,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__memo__c120",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740121,
+   "game_index": 120,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__both__c120",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740121,
+   "game_index": 120,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__final__c120",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740121,
+   "game_index": 120,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json"
+  },
+  {
+   "name": "eldrazi_displacer_flicker__off__c120",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740121,
+   "game_index": 120,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__nomemo__c120",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740121,
+   "game_index": 120,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__memo__c120",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740121,
+   "game_index": 120,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__both__c120",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740121,
+   "game_index": 120,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__final__c120",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740121,
+   "game_index": 120,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json"
+  },
+  {
+   "name": "selesnya_lifegain__off__c130",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740131,
+   "game_index": 130,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__nomemo__c130",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740131,
+   "game_index": 130,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__memo__c130",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740131,
+   "game_index": 130,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__both__c130",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740131,
+   "game_index": 130,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__final__c130",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740131,
+   "game_index": 130,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json"
+  },
+  {
+   "name": "cmc_burn__off__c130",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740131,
+   "game_index": 130,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "cmc_burn__nomemo__c130",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740131,
+   "game_index": 130,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__memo__c130",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740131,
+   "game_index": 130,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__both__c130",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740131,
+   "game_index": 130,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__final__c130",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740131,
+   "game_index": 130,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json"
+  },
+  {
+   "name": "fungus__off__c130",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740131,
+   "game_index": 130,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "fungus__nomemo__c130",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740131,
+   "game_index": 130,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__memo__c130",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740131,
+   "game_index": 130,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__both__c130",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740131,
+   "game_index": 130,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__final__c130",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740131,
+   "game_index": 130,
+   "profile": "decks/Fungus/Fungus.profile.json"
+  },
+  {
+   "name": "melira_pod__off__c130",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740131,
+   "game_index": 130,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "melira_pod__nomemo__c130",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740131,
+   "game_index": 130,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__memo__c130",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740131,
+   "game_index": 130,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__both__c130",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740131,
+   "game_index": 130,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__final__c130",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740131,
+   "game_index": 130,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json"
+  },
+  {
+   "name": "eldrazi_displacer_flicker__off__c130",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740131,
+   "game_index": 130,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__nomemo__c130",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740131,
+   "game_index": 130,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__memo__c130",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740131,
+   "game_index": 130,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__both__c130",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740131,
+   "game_index": 130,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__final__c130",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740131,
+   "game_index": 130,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json"
+  },
+  {
+   "name": "selesnya_lifegain__off__c140",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740141,
+   "game_index": 140,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__nomemo__c140",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740141,
+   "game_index": 140,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__memo__c140",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740141,
+   "game_index": 140,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__both__c140",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740141,
+   "game_index": 140,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__final__c140",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740141,
+   "game_index": 140,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json"
+  },
+  {
+   "name": "cmc_burn__off__c140",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740141,
+   "game_index": 140,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "cmc_burn__nomemo__c140",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740141,
+   "game_index": 140,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__memo__c140",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740141,
+   "game_index": 140,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__both__c140",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740141,
+   "game_index": 140,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__final__c140",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740141,
+   "game_index": 140,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json"
+  },
+  {
+   "name": "fungus__off__c140",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740141,
+   "game_index": 140,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "fungus__nomemo__c140",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740141,
+   "game_index": 140,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__memo__c140",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740141,
+   "game_index": 140,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__both__c140",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740141,
+   "game_index": 140,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__final__c140",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740141,
+   "game_index": 140,
+   "profile": "decks/Fungus/Fungus.profile.json"
+  },
+  {
+   "name": "melira_pod__off__c140",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740141,
+   "game_index": 140,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "melira_pod__nomemo__c140",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740141,
+   "game_index": 140,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__memo__c140",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740141,
+   "game_index": 140,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__both__c140",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740141,
+   "game_index": 140,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "melira_pod__final__c140",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 10,
+   "seed": 9740141,
+   "game_index": 140,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json"
+  },
+  {
+   "name": "eldrazi_displacer_flicker__off__c140",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740141,
+   "game_index": 140,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__nomemo__c140",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740141,
+   "game_index": 140,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__memo__c140",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740141,
+   "game_index": 140,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__both__c140",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740141,
+   "game_index": 140,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__final__c140",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 10,
+   "seed": 9740141,
+   "game_index": 140,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json"
+  },
+  {
+   "name": "selesnya_lifegain__off__c150",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740151,
+   "game_index": 150,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__nomemo__c150",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740151,
+   "game_index": 150,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__memo__c150",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740151,
+   "game_index": 150,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__both__c150",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740151,
+   "game_index": 150,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__final__c150",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740151,
+   "game_index": 150,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json"
+  },
+  {
+   "name": "cmc_burn__off__c150",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740151,
+   "game_index": 150,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "cmc_burn__nomemo__c150",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740151,
+   "game_index": 150,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__memo__c150",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740151,
+   "game_index": 150,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__both__c150",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740151,
+   "game_index": 150,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__final__c150",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740151,
+   "game_index": 150,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json"
+  },
+  {
+   "name": "fungus__off__c150",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740151,
+   "game_index": 150,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "fungus__nomemo__c150",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740151,
+   "game_index": 150,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__memo__c150",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740151,
+   "game_index": 150,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__both__c150",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740151,
+   "game_index": 150,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__final__c150",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740151,
+   "game_index": 150,
+   "profile": "decks/Fungus/Fungus.profile.json"
+  },
+  {
+   "name": "selesnya_lifegain__off__c160",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740161,
+   "game_index": 160,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__nomemo__c160",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740161,
+   "game_index": 160,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__memo__c160",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740161,
+   "game_index": 160,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__both__c160",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740161,
+   "game_index": 160,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__final__c160",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740161,
+   "game_index": 160,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json"
+  },
+  {
+   "name": "cmc_burn__off__c160",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740161,
+   "game_index": 160,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "cmc_burn__nomemo__c160",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740161,
+   "game_index": 160,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__memo__c160",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740161,
+   "game_index": 160,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__both__c160",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740161,
+   "game_index": 160,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__final__c160",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740161,
+   "game_index": 160,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json"
+  },
+  {
+   "name": "fungus__off__c160",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740161,
+   "game_index": 160,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "fungus__nomemo__c160",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740161,
+   "game_index": 160,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__memo__c160",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740161,
+   "game_index": 160,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__both__c160",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740161,
+   "game_index": 160,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__final__c160",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740161,
+   "game_index": 160,
+   "profile": "decks/Fungus/Fungus.profile.json"
+  },
+  {
+   "name": "selesnya_lifegain__off__c170",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740171,
+   "game_index": 170,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__nomemo__c170",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740171,
+   "game_index": 170,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__memo__c170",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740171,
+   "game_index": 170,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__both__c170",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740171,
+   "game_index": 170,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__final__c170",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740171,
+   "game_index": 170,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json"
+  },
+  {
+   "name": "cmc_burn__off__c170",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740171,
+   "game_index": 170,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "cmc_burn__nomemo__c170",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740171,
+   "game_index": 170,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__memo__c170",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740171,
+   "game_index": 170,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__both__c170",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740171,
+   "game_index": 170,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__final__c170",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740171,
+   "game_index": 170,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json"
+  },
+  {
+   "name": "fungus__off__c170",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740171,
+   "game_index": 170,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "fungus__nomemo__c170",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740171,
+   "game_index": 170,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__memo__c170",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740171,
+   "game_index": 170,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__both__c170",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740171,
+   "game_index": 170,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__final__c170",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740171,
+   "game_index": 170,
+   "profile": "decks/Fungus/Fungus.profile.json"
+  },
+  {
+   "name": "selesnya_lifegain__off__c180",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740181,
+   "game_index": 180,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__nomemo__c180",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740181,
+   "game_index": 180,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__memo__c180",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740181,
+   "game_index": 180,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__both__c180",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740181,
+   "game_index": 180,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__final__c180",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740181,
+   "game_index": 180,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json"
+  },
+  {
+   "name": "cmc_burn__off__c180",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740181,
+   "game_index": 180,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "cmc_burn__nomemo__c180",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740181,
+   "game_index": 180,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__memo__c180",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740181,
+   "game_index": 180,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__both__c180",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740181,
+   "game_index": 180,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__final__c180",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740181,
+   "game_index": 180,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json"
+  },
+  {
+   "name": "fungus__off__c180",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740181,
+   "game_index": 180,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "fungus__nomemo__c180",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740181,
+   "game_index": 180,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__memo__c180",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740181,
+   "game_index": 180,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__both__c180",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740181,
+   "game_index": 180,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__final__c180",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740181,
+   "game_index": 180,
+   "profile": "decks/Fungus/Fungus.profile.json"
+  },
+  {
+   "name": "selesnya_lifegain__off__c190",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740191,
+   "game_index": 190,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__nomemo__c190",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740191,
+   "game_index": 190,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__memo__c190",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740191,
+   "game_index": 190,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__both__c190",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740191,
+   "game_index": 190,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__final__c190",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740191,
+   "game_index": 190,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json"
+  },
+  {
+   "name": "cmc_burn__off__c190",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740191,
+   "game_index": 190,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "cmc_burn__nomemo__c190",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740191,
+   "game_index": 190,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__memo__c190",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740191,
+   "game_index": 190,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__both__c190",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740191,
+   "game_index": 190,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__final__c190",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740191,
+   "game_index": 190,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json"
+  },
+  {
+   "name": "fungus__off__c190",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740191,
+   "game_index": 190,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "fungus__nomemo__c190",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740191,
+   "game_index": 190,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__memo__c190",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740191,
+   "game_index": 190,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__both__c190",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740191,
+   "game_index": 190,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__final__c190",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740191,
+   "game_index": 190,
+   "profile": "decks/Fungus/Fungus.profile.json"
+  },
+  {
+   "name": "selesnya_lifegain__off__c200",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740201,
+   "game_index": 200,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__nomemo__c200",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740201,
+   "game_index": 200,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__memo__c200",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740201,
+   "game_index": 200,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__both__c200",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740201,
+   "game_index": 200,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__final__c200",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740201,
+   "game_index": 200,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json"
+  },
+  {
+   "name": "cmc_burn__off__c200",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740201,
+   "game_index": 200,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "cmc_burn__nomemo__c200",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740201,
+   "game_index": 200,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__memo__c200",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740201,
+   "game_index": 200,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__both__c200",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740201,
+   "game_index": 200,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__final__c200",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740201,
+   "game_index": 200,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json"
+  },
+  {
+   "name": "fungus__off__c200",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740201,
+   "game_index": 200,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "fungus__nomemo__c200",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740201,
+   "game_index": 200,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__memo__c200",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740201,
+   "game_index": 200,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__both__c200",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740201,
+   "game_index": 200,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__final__c200",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740201,
+   "game_index": 200,
+   "profile": "decks/Fungus/Fungus.profile.json"
+  },
+  {
+   "name": "selesnya_lifegain__off__c210",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740211,
+   "game_index": 210,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__nomemo__c210",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740211,
+   "game_index": 210,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__memo__c210",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740211,
+   "game_index": 210,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__both__c210",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740211,
+   "game_index": 210,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__final__c210",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740211,
+   "game_index": 210,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json"
+  },
+  {
+   "name": "cmc_burn__off__c210",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740211,
+   "game_index": 210,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "cmc_burn__nomemo__c210",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740211,
+   "game_index": 210,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__memo__c210",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740211,
+   "game_index": 210,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__both__c210",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740211,
+   "game_index": 210,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__final__c210",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740211,
+   "game_index": 210,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json"
+  },
+  {
+   "name": "fungus__off__c210",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740211,
+   "game_index": 210,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "fungus__nomemo__c210",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740211,
+   "game_index": 210,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__memo__c210",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740211,
+   "game_index": 210,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__both__c210",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740211,
+   "game_index": 210,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__final__c210",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740211,
+   "game_index": 210,
+   "profile": "decks/Fungus/Fungus.profile.json"
+  },
+  {
+   "name": "selesnya_lifegain__off__c220",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740221,
+   "game_index": 220,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__nomemo__c220",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740221,
+   "game_index": 220,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__memo__c220",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740221,
+   "game_index": 220,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__both__c220",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740221,
+   "game_index": 220,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__final__c220",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740221,
+   "game_index": 220,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json"
+  },
+  {
+   "name": "cmc_burn__off__c220",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740221,
+   "game_index": 220,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "cmc_burn__nomemo__c220",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740221,
+   "game_index": 220,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__memo__c220",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740221,
+   "game_index": 220,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__both__c220",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740221,
+   "game_index": 220,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__final__c220",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740221,
+   "game_index": 220,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json"
+  },
+  {
+   "name": "fungus__off__c220",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740221,
+   "game_index": 220,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "fungus__nomemo__c220",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740221,
+   "game_index": 220,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__memo__c220",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740221,
+   "game_index": 220,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__both__c220",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740221,
+   "game_index": 220,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__final__c220",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740221,
+   "game_index": 220,
+   "profile": "decks/Fungus/Fungus.profile.json"
+  },
+  {
+   "name": "selesnya_lifegain__off__c230",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740231,
+   "game_index": 230,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__nomemo__c230",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740231,
+   "game_index": 230,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__memo__c230",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740231,
+   "game_index": 230,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__both__c230",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740231,
+   "game_index": 230,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__final__c230",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740231,
+   "game_index": 230,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json"
+  },
+  {
+   "name": "cmc_burn__off__c230",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740231,
+   "game_index": 230,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "cmc_burn__nomemo__c230",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740231,
+   "game_index": 230,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__memo__c230",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740231,
+   "game_index": 230,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__both__c230",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740231,
+   "game_index": 230,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__final__c230",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740231,
+   "game_index": 230,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json"
+  },
+  {
+   "name": "fungus__off__c230",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740231,
+   "game_index": 230,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "fungus__nomemo__c230",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740231,
+   "game_index": 230,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__memo__c230",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740231,
+   "game_index": 230,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__both__c230",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740231,
+   "game_index": 230,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__final__c230",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740231,
+   "game_index": 230,
+   "profile": "decks/Fungus/Fungus.profile.json"
+  },
+  {
+   "name": "selesnya_lifegain__off__c240",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740241,
+   "game_index": 240,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__nomemo__c240",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740241,
+   "game_index": 240,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__memo__c240",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740241,
+   "game_index": 240,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__both__c240",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740241,
+   "game_index": 240,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__final__c240",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740241,
+   "game_index": 240,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json"
+  },
+  {
+   "name": "cmc_burn__off__c240",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740241,
+   "game_index": 240,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "cmc_burn__nomemo__c240",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740241,
+   "game_index": 240,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__memo__c240",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740241,
+   "game_index": 240,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__both__c240",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740241,
+   "game_index": 240,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__final__c240",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740241,
+   "game_index": 240,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json"
+  },
+  {
+   "name": "fungus__off__c240",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740241,
+   "game_index": 240,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "fungus__nomemo__c240",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740241,
+   "game_index": 240,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__memo__c240",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740241,
+   "game_index": 240,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__both__c240",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740241,
+   "game_index": 240,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__final__c240",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740241,
+   "game_index": 240,
+   "profile": "decks/Fungus/Fungus.profile.json"
+  },
+  {
+   "name": "selesnya_lifegain__off__c250",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740251,
+   "game_index": 250,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__nomemo__c250",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740251,
+   "game_index": 250,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__memo__c250",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740251,
+   "game_index": 250,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__both__c250",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740251,
+   "game_index": 250,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__final__c250",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740251,
+   "game_index": 250,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json"
+  },
+  {
+   "name": "cmc_burn__off__c250",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740251,
+   "game_index": 250,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "cmc_burn__nomemo__c250",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740251,
+   "game_index": 250,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__memo__c250",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740251,
+   "game_index": 250,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__both__c250",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740251,
+   "game_index": 250,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__final__c250",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740251,
+   "game_index": 250,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json"
+  },
+  {
+   "name": "fungus__off__c250",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740251,
+   "game_index": 250,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "fungus__nomemo__c250",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740251,
+   "game_index": 250,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__memo__c250",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740251,
+   "game_index": 250,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__both__c250",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740251,
+   "game_index": 250,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__final__c250",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740251,
+   "game_index": 250,
+   "profile": "decks/Fungus/Fungus.profile.json"
+  },
+  {
+   "name": "selesnya_lifegain__off__c260",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740261,
+   "game_index": 260,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__nomemo__c260",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740261,
+   "game_index": 260,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__memo__c260",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740261,
+   "game_index": 260,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__both__c260",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740261,
+   "game_index": 260,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__final__c260",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740261,
+   "game_index": 260,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json"
+  },
+  {
+   "name": "cmc_burn__off__c260",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740261,
+   "game_index": 260,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "cmc_burn__nomemo__c260",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740261,
+   "game_index": 260,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__memo__c260",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740261,
+   "game_index": 260,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__both__c260",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740261,
+   "game_index": 260,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__final__c260",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740261,
+   "game_index": 260,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json"
+  },
+  {
+   "name": "fungus__off__c260",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740261,
+   "game_index": 260,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "fungus__nomemo__c260",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740261,
+   "game_index": 260,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__memo__c260",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740261,
+   "game_index": 260,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__both__c260",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740261,
+   "game_index": 260,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__final__c260",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740261,
+   "game_index": 260,
+   "profile": "decks/Fungus/Fungus.profile.json"
+  },
+  {
+   "name": "selesnya_lifegain__off__c270",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740271,
+   "game_index": 270,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__nomemo__c270",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740271,
+   "game_index": 270,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__memo__c270",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740271,
+   "game_index": 270,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__both__c270",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740271,
+   "game_index": 270,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__final__c270",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740271,
+   "game_index": 270,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json"
+  },
+  {
+   "name": "cmc_burn__off__c270",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740271,
+   "game_index": 270,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "cmc_burn__nomemo__c270",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740271,
+   "game_index": 270,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__memo__c270",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740271,
+   "game_index": 270,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__both__c270",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740271,
+   "game_index": 270,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__final__c270",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740271,
+   "game_index": 270,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json"
+  },
+  {
+   "name": "fungus__off__c270",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740271,
+   "game_index": 270,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "fungus__nomemo__c270",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740271,
+   "game_index": 270,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__memo__c270",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740271,
+   "game_index": 270,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__both__c270",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740271,
+   "game_index": 270,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__final__c270",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740271,
+   "game_index": 270,
+   "profile": "decks/Fungus/Fungus.profile.json"
+  },
+  {
+   "name": "selesnya_lifegain__off__c280",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740281,
+   "game_index": 280,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__nomemo__c280",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740281,
+   "game_index": 280,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__memo__c280",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740281,
+   "game_index": 280,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__both__c280",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740281,
+   "game_index": 280,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__final__c280",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740281,
+   "game_index": 280,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json"
+  },
+  {
+   "name": "cmc_burn__off__c280",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740281,
+   "game_index": 280,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "cmc_burn__nomemo__c280",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740281,
+   "game_index": 280,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__memo__c280",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740281,
+   "game_index": 280,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__both__c280",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740281,
+   "game_index": 280,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__final__c280",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740281,
+   "game_index": 280,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json"
+  },
+  {
+   "name": "fungus__off__c280",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740281,
+   "game_index": 280,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "fungus__nomemo__c280",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740281,
+   "game_index": 280,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__memo__c280",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740281,
+   "game_index": 280,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__both__c280",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740281,
+   "game_index": 280,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__final__c280",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740281,
+   "game_index": 280,
+   "profile": "decks/Fungus/Fungus.profile.json"
+  },
+  {
+   "name": "selesnya_lifegain__off__c290",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740291,
+   "game_index": 290,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__nomemo__c290",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740291,
+   "game_index": 290,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__memo__c290",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740291,
+   "game_index": 290,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__both__c290",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740291,
+   "game_index": 290,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__final__c290",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 10,
+   "seed": 9740291,
+   "game_index": 290,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json"
+  },
+  {
+   "name": "cmc_burn__off__c290",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740291,
+   "game_index": 290,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "cmc_burn__nomemo__c290",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740291,
+   "game_index": 290,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__memo__c290",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740291,
+   "game_index": 290,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__both__c290",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740291,
+   "game_index": 290,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "cmc_burn__final__c290",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 10,
+   "seed": 9740291,
+   "game_index": 290,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json"
+  },
+  {
+   "name": "fungus__off__c290",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740291,
+   "game_index": 290,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "fungus__nomemo__c290",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740291,
+   "game_index": 290,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_MEMO": false,
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__memo__c290",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740291,
+   "game_index": 290,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PAINX": false,
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__both__c290",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740291,
+   "game_index": 290,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE_PASS2": false
+   }
+  },
+  {
+   "name": "fungus__final__c290",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 10,
+   "seed": 9740291,
+   "game_index": 290,
+   "profile": "decks/Fungus/Fungus.profile.json"
+  }
+ ]
+}

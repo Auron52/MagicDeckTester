@@ -119,6 +119,21 @@ What is left, by mechanism:
 * **Melira (13 decisions, 1,782 flags):** not classified further in this pass.
 * Creature Giving (Orchard lifegain order), Blood Sun and Keep Mana (oracle-side) as in section 1.
 
+### 3.1 Census on the final binaries (2026-12-27 evening)
+
+* `mtg.new6` (pain floor, `553afc5e9`; run6, `logs/mana_oracle/payerlife3-{light,heavy}`): identical to `mtg.new5` but
+  for one Selesnya flag. Heavy DOMINATED-LIFE 10,361 -> 2,012 (EDF 241 -> 228, LFE 56 -> 2, Melira 10,064 -> 1,782,
+  same as payerlife2); light (Selesnya) 50 -> 32 (payerlife2: 31). Decisions 37 -> 31 heavy, 16 -> 10 light, **0
+  opened**. Melira DOMINATED-LAND 556 -> 693 (payerlife2 683): every opened LAND flag sits on a plan that was LIFE- or
+  LAND-flagged in the base. The pain floor closes nothing more and nothing less, as designed.
+* `mtg.memo2` (`854f7fbcb`: memo + realised-pain trigger + the third held pass, section 8; run7,
+  `logs/mana_oracle/payerlife4-{light,heavy}`), against run6: Selesnya 32 -> 27 (decisions 10 -> 7: 7310035 gi34 T4/T5
+  and 7310009 gi8 T3 closed), Melira 1,782 -> 1,375 (decisions 13 -> 11), EDF / Fungus / LFE unchanged; **0
+  DOMINATED-LIFE opened**. The one LAND flag opened (Melira 7310014 gi13 T5, Ranger + sac outlet) is on a plan whose
+  two LIFE flags fell to one: its life is now right and its land dominance shows. EDF UNMODELED +-1 is run-to-run
+  jitter (run6 vs payerlife2 moved it too with no EDF-relevant change).
+* **Cumulative on these decks: 10,411 -> 1,632 DOMINATED-LIFE (-84%); all decks 10,492 -> 1,713 (the other decks unchanged).**
+
 ## 4. Play A/B (held-out seed 9740001, each deck's shipped play settings, Release, `MTG_PGO=0`, one pooled batch,
 both arms interleaved per job via the heurarm slot)
 
@@ -138,15 +153,106 @@ Slower games: none in either A/B, so the `--depth 8 --budget-ms 0` recovery chec
 Verdict on the bar: play bar met (no slower game, every deck net <= 0), byte-identical with the lever off. Default
 left ON. **The CPU cost (+12..29% on Selesnya / CMC Burn / Fungus) is the open item** (section 5).
 
+## 7. CPU: the verdict cache (built, measured exact, measured dead, deleted)
+
+Parent decision 2026-12-27: memoise the release verdict so the search's repeated boards do not re-pay; exact only.
+
+**Built** (`854f7fbcb`, ACCEPT storage widened in the `mtg.memo3` build): an armed release keyed on the entry board,
+the plan (breakpoint / scheduling tags normalised, as the attack release's memo), the payer's end board and the context
+(pre/post combat, rollout, output channels, work mute, put-back request, an enclosing attack hold and its order,
+PayContextDigest) took the recorded verdict: STAND (the payer's line, already in `state`) or ACCEPT (the held end board,
+outputs as at entry plus the dropped-cast delta), replaying the held passes' counted work; nothing stored when the passes
+read the budget; per-thread ring of 512, cleared per game.
+
+**Exact:** `MTG_LINE_PAYER_LIFE_MEMO_VERIFY` (every hit recomputed) v_bad = 0 on 20 games each of Selesnya, Fungus, CMC
+Burn, Melira, EDF (21,047 verified hits with ACCEPT storage on Melira / Selesnya / CMC); side by side, play digests
+identical in 120/120 chunks (`mtg.memo2`) and 75/75 (`mtg.memo3`), 1,200 + 750 games per arm.
+
+**Hit rate** (armed releases answered from the cache, 20-game stats): Selesnya 14%, Fungus 12%, CMC Burn 30-31%,
+Melira 11% (STAND only) / 19% (with ACCEPT), EDF 5%. The search rarely revisits the same (board, plan, payer's line)
+with a pained payment.
+
+**Side-by-side CPU** (one pooled batch per binary, the arms interleaved per 10-game chunk on identical games, 2 threads in
+the small-job lane; held-out seed 9740001+chunk; `data/sbs-compare.txt`, `data/sbs2-compare.txt`). The box was heavily
+loaded (load 30-38) throughout, so absolute seconds differ between the two runs; arms inside one run share the load.
+Noise floor: the `memo` and `both` arms play identical games with near-identical work and differ by up to 5% CPU.
+
+| deck (games/arm) | off | release as committed | + memo | + memo + realised-pain trigger | final (+ third pass) |
+|---|---:|---:|---:|---:|---:|
+| Selesnya (300) | 74.2 s | +28.8% | +32.6% | +35.3% | +42.3% |
+| CMC Burn (300) | 42.1 s | +31.5% | +42.6% | +47.3% | +43.6% |
+| Fungus (300) | 42.2 s | +27.0% | +27.3% | +25.0% | +20.0% |
+| Melira Pod (150) | 277.0 s | +9.8% | +3.3% | +9.0% | +15.6% |
+| EDF (150) | 84.1 s | +5.2% | +5.4% | +4.4% | +3.5% |
+
+ACCEPT storage (`mtg.memo3`, memo vs uncached, 300/300/150 games): Selesnya +1.6%, CMC Burn +2.6%, Melira -0.2%.
+
+**Verdict:** the cache is exact and saves nothing measurable: at a 5-31% hit rate its own cost (two board hashes, the
+context digest, two board copies per stored verdict) matches what the hits save. Deleted (`9b8328d0c`; an agent's own
+dead lever). The realised-pain trigger (a greedy attempt it rolls back takes its `t_pain` / `t_alt` bumps back) is
+play-identical and kept unconditional; it removes the arms that a rolled-back trial tap caused (EDF -4.5% armed, the
+other decks 0) -- that is all the "trial taps" hypothesis was worth. The pain floor (`553afc5e9`) did not cut CPU for
+the reason recorded in section 4: the Tomb decks have floor 0 by construction and Selesnya's armed releases come from
+greedy-pip signals, which the floor does not gate.
+
+**Where the release's CPU goes**, so the next cut is aimed right: per armed release one extra full apply (two when the
+no-batch pass runs, three with the third pass) plus, on a trade, two SimulateCombat runs and two main-2 plan menus.
+Armed share of scans is the lever: Selesnya 20,615 armed / 29,772 pained in 20 games; ~57% of armed re-make the
+payer's line ("same"). An exact predictor of "same" would be the next cut; I have none yet.
+
+## 8. The third held pass (`MTG_LINE_PAYER_LIFE_PASS2`, default ON, `854f7fbcb`)
+
+Root causes (traced with `MTG_TAPDBG=1` + the release trace; repro outputs `build/scratch/mana_oracle/plinv-*`):
+
+* **Selesnya 7310035 gi34 T4/T5, {Feed the Clan, Elvish Archdruid}** on Brushland, Blighted Steppe, Priest of Titania
+  (2 Elves) and Llanowar Elves (exactly 5 mana). The whole-turn prepay's joint solve pays it painlessly, but
+  BatchPrepayMainCasts declines it (`PP_SCALER_GROWN`: a flat body and the fed Priest both tapped, the board without
+  the Priest short) in the payer's line AND in both held passes. Per cast the line realises Archdruid first, and
+  whichever way the greedy pays it, Feed the Clan's {G} is left to Brushland's painful mode (life 27 in both lines).
+* **Melira Pod 7310014 gi13 T5 (1,122 flags) and 9 more decisions**: Chord of Calling's {X} declines the joint prepay
+  (`PP_XSPELL`) and Pod pays per activation, so every cast goes through the per-pip greedy. Under the hold every
+  generic-pip candidate has lp 0, and the rank puts Branchloft's {G} ahead of a painland's free {C}; a later coloured
+  pip then has only Llanowar Wastes' painful {G}. The oracle's payment follows the engine's own realised cast order
+  (Ranger <- LW {C}, LW {C}, Birds {W}, Caves {C}; Chord <- Branchloft {G}, Hierarch, Branchloft {G}): an allocation, not
+  an order.
+
+The pass: only when passes 0 and 1 bought no life (re-made the line or no more life) and the hold met a place where it
+acts (`lifepay::t_p2sig`: a scaler-grown decline under the hold, or a generic pip paid by a painless coloured source
+while an lp-0 painland {C} or {C}-only source could pay it), the plan is re-paid once more with the decline skipped
+(`lifepay::Pass2`) and, on generic pips, a painland's {C} or a {C}-only direct source ranked right after lp. Same plan,
+same order, an order never a filter; LifeRelBetter decides, so nothing a pass 0 accepted can be lost (pass 2 runs only
+after a non-accept). Census: Selesnya 32 -> 27, Melira 1,782 -> 1,375, 0 opened (section 3.1). Stats (20 games):
+Melira accepts +4% (29,054 -> 30,264; `accepted_pass2` 1,470), play digests unchanged in every deck measured (20-game
+stats sets and the 1,200-game side-by-side's `final` arm: avg win turns identical on all five decks).
+
+## 9. What is left (classified 2026-12-27 from traces of `mtg.new6`; repro outputs `build/scratch/mana_oracle/plinv-*`)
+
+| deck | decisions | mechanism | side / proposal |
+|---|---:|---|---|
+| EDF | 6 | **Aura pip (A)**: a painland enchanted by a land Aura taps its coloured mode although {C} + the Aura's mana pays. `PainlessAuraPipColor` (ManaPayment.cpp) is too strict: it counts an any-colour Aura unit (Trace of Abundance) as a spare that would float, `k` ignores any-colour units, and with no generic pip it refuses because {C} would float. The greedy then has no lp-0 candidate, so the release logs `no_alt` and never arms | payer, exact: count only fixed-colour units as floating spares, let wild units cover the pip; under the hold return {C} even when it floats (the vanishing-float identity test decides) and bump `t_alt` at that pick |
+| EDF | 11 | **Tap-ahead (T)**: Cloud of Faeries / Peregrine Drake untap lines. `EtbUntapTapAheadIntoFloat` banks the wrong colour because `ReservedColorsStillCovered` (SpellEffects.h) counts a painland's painful colour as cover, so Cloud's {U} later costs life; `no_alt` again | payer, exact: a painland twin of `MTG_TAPAHEAD_ENERGY_COVER` (a damaging colour is not free cover; its Aura bonus still is) -- default-on like the energy precedent, or hold-only with a `t_alt` bump |
+| Melira | ~8 | generic-pip allocation (G) not yet closed by pass 2 (e.g. lines where the {C} candidate is a creature-band source, or the pass-2 signal never fired because pass 0 already changed the line) | payer; next step: trace the remaining 7310014 gi13 / 7310005 gi4 lines on `mtg.memo2` |
+| Melira | 2 | **sac victim (S)**: Birds / Hierarch sacrificed (Carrion Feeder, Birthing Pod) untapped while a painland paid; one also pays Pod's {G/P} with 2 life, which `lifepay::t_pain` does not count | payer, no exact fix designed yet (credit the plan's sac / pod victims as free sources) |
+| Selesnya | 7 | scaled dorks tapped after the line's Elves resolve in a realised order different from the plan's (cast order) | out of bounds: no cast-order enumeration |
+| Creature Giving / Blood Sun / Keep Mana | as section 1 | Orchard lifegain order; Grim Tutor / Fastbond and Breeding Pool shock attributed to the payment | as section 1 (oracle-side for the last two) |
+
+Nothing here needs a different cast order or convoke choice except Selesnya's scaled-dork lines. The EDF fixes change
+default (non-hold) payment, so each is a play change for a held-out A/B; not landed here.
+
 ## 5. For the USER
 
-1. **CPU.** The release re-applies a pained line under the hold; on Fungus/Selesnya/CMC Burn ~62% of those
-   re-applies re-make the payer's own line ("same") and ~20% go through the trade evaluation (two SimulateCombat
-   runs and, pre-combat, two main-2 plan enumerations). Goldfish win turns do not move (1 game in 5,300), as
-   expected: this is 1v1 preparation. Options: (a) keep ON and take the CPU; (b) memoise the release verdict per
-   (entry board, plan) so the search's transpositions do not re-apply; (c) default OFF in goldfish and ON under
-   `triad_rules_observable` (1v1), where life is a resource. Default taken: ON (the play bar is met); I would
-   recommend (b) next, then decide between ON and (c) on its numbers.
+1. **CPU -- your decision, now that the cache numbers are in (section 7).** The cache was built, verified exact and
+   deleted: it saved nothing (5-31% hit rate). Post-cache, the shipped release (final binary: realised-pain trigger +
+   third pass) costs, side by side against the release off: **Selesnya +42%, CMC Burn +44%, Fungus +20%, Melira Pod
+   +16%, EDF +3.5%** (2-thread lane on a loaded box, noise ~5%; the earlier uncontended 32-thread A/B of the committed
+   lever read +20% / +18% / +15% / +6% / +4%). Goldfish win turns do not move: 1 faster / 0 slower in 5,300 games, and
+   identical average win turns on all five decks in the 1,200-game side-by-side. Options: (a) keep ON everywhere;
+   (b) ON only under `triad_rules_observable` (1v1), OFF in goldfish -- your words on the Tomb, *"not something urgent
+   for goldfishing, but will be relevant when we get to 1v1"*; the oracle's DOMINATED-LIFE class would then be known
+   and expected in goldfish; (c) ON only for the executed line (the real board), not inside the search -- almost no
+   CPU, but the search would price pained lines the real game no longer pays, a search/executor divergence (life
+   only). **My recommendation: (b).** The goldfish metric gains nothing measurable for a 15-45% CPU cost on three
+   decks, and the 3x rule's headroom is not a licence for CPU. Until you answer, the default stays ON as committed.
 2. **Rollouts OFF** (`MTG_LINE_PAYER_LIFE_ROLLOUT=0`), mirroring your 2026-12-26 attack-release ruling.
 3. **1v1:** a TRADE (a source the payer's line kept up spent instead of life) is refused under
    `triad_rules_observable`; only strict dominance is taken there. Pricing an untapped source against life in 1v1
@@ -158,7 +264,11 @@ left ON. **The CPU cost (+12..29% on Selesnya / CMC Burn / Fungus) is the open i
 
 ## 6. Commits (branch `wip/payer-life-20261227`, pushed)
 
-* `fd5b80735` the life release (greedy hold, joint-solve minimum-pain pass, identity/trade evaluation, tests)
-* `2f494c158` joint-solve signal, the no-batch pass, restore before every held pass
-* `553afc5e9` pain floor for the joint-solve signal
-* artifacts: `logs/payer-life/{report.md,data/,*.py}`, `logs/mana_oracle/payerlife2-{light,heavy}/`
+Rebased 2026-12-27 onto `03ff521b6` (native rungs deleted, the line payer unconditional):
+* `d88575b74` the life release; `2bc1efeb4` joint-solve signal, no-batch pass; `07cfe17c4` pain floor
+* `854f7fbcb` verdict memo, realised-pain trigger, third held pass (+ `linepay::LiveOn` / `LiveForce` dropped after the rebase)
+* `9b8328d0c` memo deleted (measured dead), realised-pain trigger unconditional
+* artifacts: `logs/payer-life/{report.md,data/,*.py}`, `logs/mana_oracle/payerlife{2,3,4}-{light,heavy}/`, `plinv-*`, `pl-sel34`
+
+Not run on this branch after the rebase: `mtg-test` (the life-release unit tests). The lane was saturated by another
+session's full unit build for over an hour; build it with `./build.sh release -- --target mtg-test` before landing.
