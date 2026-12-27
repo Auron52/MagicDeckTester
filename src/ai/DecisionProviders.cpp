@@ -67648,10 +67648,14 @@ int PanglacialRampProvider::OnPlayFetchWidth(const GameState& s, const CardDefin
 //      then lands to FIVE
 //   5. the finisher
 //   6. the extra land drop otherwise
+//   7. every further land and two-land card, then the spare copies: "Extra lands and acceleration are also useful in the
+//      deck, particularly if you have extra space and exploration, but those would only go at the end. Certainly we want to
+//      keep land drops beyond five once we get later in the game as much as our hand allows this."
 // MANA 4: up to two two-land cards (Krosan Verge, Cultivate, Kodama's Reach), the rest lands by colour need (two green,
 //   then two white and two black); either kind fills the other's places. Only until
 //   we reach FIVE lands, those in play included and a two-land card counting two, with three real lands among them
-//   (Cultivate costs three). Mana past that is overflow, below every Debt and Wake.
+//   (Cultivate costs three). Mana past that is overflow: below the first Debt and Wake, above
+//   a second copy of either.
 // FINISHER 1: Debt, else a Wurm. ENGINE 1: a Wake, unless one is in play. EXTRA LAND 1: Exploration, else Burgeoning,
 //   unless either is in play.
 // Everything else is overflow, shed by ShedRank (every card of the list has its own rank); then the kept cards, the
@@ -67669,10 +67673,11 @@ int ShedRank(const CardDefinition& d)
 {
     static const std::pair<const char*, int> kRow[] = {
         {"Farewell", 1},          {"Merciless Eviction", 2}, {"Panglacial Wurm", 3},     {"Burgeoning", 10},
-        {"Exploration", 11},      {"Plains", 20},            {"Swamp", 21},              {"Godless Shrine", 22},
+        {"Exploration", 11},      {"Debt to the Deathless", 12}, {"Mirari's Wake", 13},
+        {"Plains", 20},            {"Swamp", 21},              {"Godless Shrine", 22},
         {"Forest", 23},           {"Indatha Triome", 24},    {"Overgrown Tomb", 25},     {"Temple Garden", 26},
         {"Wooded Foothills", 27}, {"Verdant Catacombs", 28}, {"Windswept Heath", 29},    {"Krosan Verge", 30},
-        {"Kodama's Reach", 40},   {"Cultivate", 41},         {"Debt to the Deathless", 42}, {"Mirari's Wake", 43},
+        {"Kodama's Reach", 40},   {"Cultivate", 41},
     };
     for (const auto& [name, r] : kRow) { if (d.card.m_name == name) { return r; } }
     return d.card.IsLand() ? 19 : kUnlisted;
