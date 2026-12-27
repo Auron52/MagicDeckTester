@@ -135955,8 +135955,9 @@ static bool FslEdgeNoReachHere(const GameState& state, int cutoff, int max_turns
 // THE EDGE BOUND (DecisionProvider::ProvenNoWinThrough; Shrines, 2026-12-27). A node below the horizon with cutoff C exists only
 // because an incumbent already wins; it can matter only by winning on or before C. Where the provider PROVES it cannot, the
 // node's answer is the no-win every line of it would return, and it is returned without the search. An identity on the
-// answer at every budget (the freed units are re-spent under a finite one). cutoff < max_turns only: the horizon's own turn
-// grades its final state. MTG_EDGE_BOUND_VERIFY=1 searches every proven rollout and line node anyway and counts the proofs
+// answer at every budget (the freed units are re-spent under a finite one). cutoff <= max_turns: with no incumbent the cutoff
+// is max_turns + 1 and the horizon's own turn grades its final state; at cutoff == max_turns an incumbent wins by then, and
+// no reader prefers a graded no-win to it. MTG_EDGE_BOUND_VERIFY=1 searches every proven rollout and line node anyway and counts the proofs
 // that were wrong (must be 0).
 static thread_local bool t_edge_off = false;   // the verify mode's reference run
 struct EdgeOffScope { bool prev = t_edge_off; EdgeOffScope() { t_edge_off = true; } ~EdgeOffScope() { t_edge_off = prev; } };
@@ -135976,10 +135977,52 @@ static bool EdgeBoundLiveHere(const GameState& s)
 { return !t_edge_off && !HumanPlayActive() && ResolveProvider(s).EdgeBoundLive(); }
 static bool EdgeNoWin(const GameState& s, int cutoff, int max_turns)
 {
-    if (cutoff >= max_turns || cutoff < s.turn_number || !EdgeBoundLiveHere(s)) { return false; }
+    if (cutoff > max_turns || cutoff < s.turn_number || !EdgeBoundLiveHere(s)) { return false; }
     if (OpponentHasLost(s) || !ResolveProvider(s).ProvenNoWinThrough(s, cutoff)) { return false; }
     if (s_rollout_stats || EdgeBoundVerifyOn()) { g_edge_proofs.fetch_add(1, std::memory_order_relaxed); }
     return true;
+}
+// THE INERT LAST MAIN (DecisionProvider::MainInertThisRound; MTG_INERT_LAST_MAIN, DEFAULT ON, =0 solves it). On a rollout's
+// cutoff turn an incumbent already wins by then, so the rollout is read for a win THIS round alone; where the provider proves
+// no main-phase play changes that, the turn is played idle: same answer, no solve. The kill-only identity's domain
+// (MTG_LEAF_KILL_ONLY), one step further, and live where that one stands down for a possible free turn.
+// Checked with the edge bound's verify mode: the same turn is also solved, and the two answers must agree.
+static bool InertLastMainOn()
+{ static const bool v = EnvOn("MTG_INERT_LAST_MAIN", true); return heurarm::Flag(heurarm::INERT_LAST_MAIN, v); }
+static bool InertLastMain(const GameState& s, int cutoff, int max_turns)
+{
+    return s.turn_number == cutoff && cutoff <= max_turns && !t_edge_off && !HumanPlayActive() && InertLastMainOn()
+        && ResolveProvider(s).MainInertThisRound(s);
+}
+static thread_local bool t_inert_checking = false;   // the verify mode's own runs do not verify again
+static std::atomic<long long> g_inert_turns{0}, g_inert_checked{0}, g_inert_unsound{0};
+struct InertPrinter
+{
+    ~InertPrinter()
+    {
+        if (!s_rollout_stats && !EdgeBoundVerifyOn()) { return; }
+        std::fprintf(stderr, "[inert-last-main] turns=%lld checked=%lld UNSOUND=%lld (must be 0)\n", g_inert_turns.load(),
+                     g_inert_checked.load(), g_inert_unsound.load());
+    }
+};
+static InertPrinter g_inert_printer;
+// THE HORIZON CLASS FOLD (DecisionProvider::HorizonPlanClass): skipped candidates, and the verify mode's tally.
+static std::atomic<long long> g_hz_folded{0}, g_hz_checked{0}, g_hz_better{0};
+static bool HorizonClassVerifyOn() { static const bool v = EnvOn("MTG_HORIZON_CLASS_VERIFY"); return v; }
+struct HorizonClassPrinter
+{
+    ~HorizonClassPrinter()
+    {
+        if (!s_rollout_stats && !HorizonClassVerifyOn()) { return; }
+        std::fprintf(stderr, "[horizon-class] folded=%lld checked=%lld BETTER=%lld (must be 0)\n", g_hz_folded.load(),
+                     g_hz_checked.load(), g_hz_better.load());
+    }
+};
+static HorizonClassPrinter g_hz_printer;
+static int OwnNonlandCount(const GameState& s)
+{
+    return static_cast<int>(std::count_if(s.battlefield.begin(), s.battlefield.end(), [&](const Permanent& p)
+        { return p.controller_index == s.active_player_index && !p.card.IsLand(); }));
 }
 static void EdgeVerdict(const GameState& s, int cutoff, int win_turn, const char* site)
 {
@@ -137311,6 +137354,27 @@ static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
             leafeval::Publish(leafeval::kInvalid);
             return max_turns + 1;
         }
+        const bool inert_turn = !chain_only && !g_honest_teacher && InertLastMain(state, cutoff_turn, max_turns);
+        if (inert_turn)
+        {
+            if (s_rollout_stats || EdgeBoundVerifyOn()) { g_inert_turns.fetch_add(1, std::memory_order_relaxed); }
+            if (EdgeBoundVerifyOn() && !t_inert_checking)
+            {
+                t_inert_checking = true;
+                GameState idle = state, solved = state;
+                const int a = SimulateToEndImplBody(idle, depth, max_turns, nullptr, cutoff_turn, second_main, nullptr, nullptr, false, nullptr);
+                int b;
+                { const EdgeOffScope off;
+                  b = SimulateToEndImplBody(solved, depth, max_turns, nullptr, cutoff_turn, second_main, nullptr, nullptr, false, nullptr); }
+                t_inert_checking = false;
+                g_inert_checked.fetch_add(1, std::memory_order_relaxed);
+                if ((a <= cutoff_turn) != (b <= cutoff_turn) && g_inert_unsound.fetch_add(1, std::memory_order_relaxed) < 20)
+                {
+                    std::fprintf(stderr, "[inert-last-main] UNSOUND T%d idle=%d solved=%d opp=%d\n", state.turn_number, a, b,
+                                 state.Opponent().life);
+                }
+            }
+        }
         // Extra-turn chain backstop (GameState::TurnSeqCapped; the executor's PlayOutFrom twin). Inert
         // unless an extra turn was taken.
         if (state.TurnSeqCapped(max_turns)) { leafeval::Publish(leafeval::kInvalid); return max_turns + 1; }
@@ -137497,6 +137561,11 @@ static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
             pre_plan = TurnSolver::SolveWithLookahead(
                 ss, true, depth, max_turns, budget, false, second_main, nullptr);
         }
+        else if (inert_turn)   // THE INERT LAST MAIN: the idle plan, land included
+        {
+            pre_plan = TurnSolver::Plan{};
+            pre_plan.land_decided = true;
+        }
         else if (!chain_only && HorizonM1NoReachHere(state, max_turns))
         {
             // MTG_HORIZON_M1_NO_REACH: the idle plan, land included (a land adds no damage and no grade).
@@ -137643,9 +137712,10 @@ static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
         // goldfish combat creates no new resources, so everything was castable in
         // the first main, and modelling a second main the real game skips would let
         // the search optimise against plays that never happen. See AIEngine::TakeTurn.
-        if (second_main || UntapSecondMainLive(state)       // per-turn: Jorn
+        if (!inert_turn
+            && (second_main || UntapSecondMainLive(state)  // per-turn: Jorn
             || DigSecondMainLive(state)                    // per-turn: the Omnitool's attack dig
-            || ProviderSecondMainLive(state))              // per-turn: a provider's restricted m2 (Angels' Giada)
+            || ProviderSecondMainLive(state)))             // per-turn: a provider's restricted m2 (Angels' Giada)
         {
             // The main2-only d0 executor drops its land before choosing spells.
             // Do the same only beyond the horizon: the searched host keeps its
@@ -153822,17 +153892,21 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
             // a 50.9k pass 3). A trial ends turns after T1, so a stored turn later than this decision's is never this game.
             s_pabt = s_pab_key.find("_pabt") != std::string::npos;
         }
-        const bool p18_ab_top = s_pab && p16K == 0 && p16::t_hyb_nest == 1 && g_fsline_nest == 0 && g_rollout_nest == 0
+        // LADDER ASPIRATION (DecisionProvider::LadderAspiration): the sparse ladder's default trio for the plain ladder of a
+        // deck that opts in, with _pabt's rule (a mulligan trial game shares the seed: its late commits bound nothing here).
+        const bool lad_asp = ResolveProvider(state).LadderAspiration();
+        const bool ab_on = s_pab || lad_asp, ab1_on = s_pab1 || lad_asp, abc_on = s_pabc || lad_asp, abt_on = s_pabt || lad_asp;
+        const bool p18_ab_top = ab_on && p16K == 0 && p16::t_hyb_nest == 1 && g_fsline_nest == 0 && g_rollout_nest == 0
                              && (!vl_active || (s_pabv && vl_constant));
         const int p18_ab_w = (pass_depth >= 2 && prev_committed == pass_depth - 1 && (!s_pabk || p18_ab_p1)) ? prev_line.win_turn
-                           : (pass_depth == 1 && s_pab1 && s_pab_seed == static_cast<unsigned long long>(state.game_seed)
-                              && (!s_pabt || s_pab_turn <= state.turn_number)) ? s_pab_win : 0;
+                           : (pass_depth == 1 && ab1_on && s_pab_seed == static_cast<unsigned long long>(state.game_seed)
+                              && (!abt_on || s_pab_turn <= state.turn_number)) ? s_pab_win : 0;
         const int p18_ab = (p18_ab_top && p18_ab_w >= state.turn_number && p18_ab_w <= max_turns) ? p18_ab_w : 0;
         const int pass_cut = (p16K > 0 && pass_depth == p16K && p16::t_oracle_W > 0)
                            ? std::min(root_cut, p16::t_oracle_W) : (p18_ab > 0 ? std::min(p18_cut, p18_ab) : p18_cut);
         const long long p18_hs0 = rgc::t_hit_sum, p18_ps0 = rgc::t_pab_sum;
         p18_pck = s_pck;
-        const bool p18_pc_on = s_pabc && (pass_depth == 1 || s_pck) && p18_ab > 0 && pass_cut < root_cut;
+        const bool p18_pc_on = abc_on && (pass_depth == 1 || s_pck) && p18_ab > 0 && pass_cut < root_cut;
         if (p18_pc_on) { rgc::t_pab_cut = pass_cut; rgc::t_pab_ucut = root_cut; }
         idproj::t_arm = (idproj::Trace() && g_fsline_nest == 0 && g_rollout_nest == 0 && p16::t_hyb_nest == 1) ? 1 : 0;   // MTG_IDPROJ_TRACE: this pass's root
         SearchLine attempt = FSLineWin(state, pass_depth, max_turns, pass_cut, second_main, tt, &line_cache, budget);
@@ -158296,6 +158370,16 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                                   && ResolveProvider(state).NestedRoundWinStop();
         const bool edge_stop_here = round_stop_here && EdgeBoundLiveHere(state);
         int edge_asked = -1;   // the best win turn the edge bound was last asked about in this pass
+        // THE HORIZON CLASS FOLD (DecisionProvider::HorizonPlanClass; MTG_HORIZON_CLASS_FOLD, DEFAULT ON). On the last turn the
+        // pass reads a win this turn and the no-win grade; plans of one class give one answer, so the first that was applied
+        // as listed stands for the rest, skipped before the unit and the apply. Same win turn and grade at any budget.
+        static const bool s_hz_env = EnvOn("MTG_HORIZON_CLASS_FOLD", true);
+        const bool hz_here = round_stop_here && is_pre_combat && state.turn_number == max_turns
+                          && !leafeval::TbBoard() && !leafeval::TbPerms() && !leafeval::TbNonland()
+                          && heurarm::Flag(heurarm::HORIZON_CLASS_FOLD, s_hz_env) && ResolveProvider(state).MainInertThisRound(state);
+        const int hz_nonland = hz_here ? OwnNonlandCount(state) : 0;
+        struct HzRep { std::size_t ci; int win; long long tb; };
+        std::unordered_map<std::string, HzRep> hz_seen;
         if (trace_this)
         {
             // depth and the phase are printed too: under an UNBOUNDED budget enforce_budget is
@@ -159266,6 +159350,22 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                     continue;
                 }
             }
+            // THE HORIZON CLASS FOLD (see hz_here) -- the same bookkeeping. A breakpoint variant is never folded.
+            std::string hz_key;
+            const HzRep* hz_twin = nullptr;   // verify mode: the representative this plan would have been folded onto
+            if (hz_here && plan.bp_choice < 0
+                && ResolveProvider(state).HorizonPlanClass(state, DecisionProvider::PlanView{ &plan.actions, &plan.land_to_play, &plan }, hz_key))
+            {
+                const auto it = hz_seen.find(hz_key);
+                if (it != hz_seen.end() && HorizonClassVerifyOn()) { hz_twin = &it->second; }
+                else if (it != hz_seen.end())
+                {
+                    if (s_rollout_stats) { g_hz_folded.fetch_add(1, std::memory_order_relaxed); }
+                    if (bp_nobp.count(it->second.ci) != 0) { bp_nobp.insert(ci); }
+                    ++candidates_done;
+                    continue;
+                }
+            }
             // THE PUT-BACK FOLD (see PutBackFoldMemo) -- the dig fold's bookkeeping exactly.
             {
                 const int pbs = pb_fold.Declines(plan);
@@ -160012,6 +160112,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             // THE BOUNDARY FAN (BoundaryChooseByRollout): an echo obligation this candidate's apply created, or a
             // Defense of the Heart trigger at the next upkeep, is decided here, and the chosen pins ride the plan
             // if it is adopted.
+            const int hz_own_after = hz_key.empty() ? 0 : OwnNonlandCount(copy);
             // THE EDGE BOUND, before the crossing is chosen or billed: nothing this candidate can reach wins early enough to
             // replace the pass's best (the exact tie prune below, asked one step sooner).
             if (pass_has_best && pass_best_win <= max_turns && EdgeBoundLiveHere(copy))
@@ -160080,6 +160181,17 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             leafeval::t_tb = leafeval::kInvalid;   // this candidate's leaf publishes into it, or not
             leafeval::t_life = leafeval::kInvalid;
             leafeval::t_inf = -1;                  // ...and its winning rollout's inf-life stamp
+            bool hz_applied = false;   // the plan's nonland casts (less a sacrificed Grove) are all in play
+            if (!hz_key.empty())
+            {
+                int delta = 0;
+                for (const Action& a : plan.actions)
+                {
+                    if (a.kind == Action::Kind::CastFromHand) { ++delta; }
+                    else if (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::SacTutorTop) { --delta; }
+                }
+                hz_applied = hz_own_after == hz_nonland + delta;
+            }
             int win_turn = SimulateToEnd(std::move(copy), sub_depth, max_turns, budget,
                                          cand_cutoff, second_main, tt,
                                          out_observed != nullptr ? &candidate_observed : nullptr);
@@ -160093,6 +160205,17 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             bp_twins.Close(true, win_turn);   // P5b-3: this candidate's evaluation ends here
             const long long leaf_tb   = leafeval::t_tb;
             const long long leaf_life = leafeval::t_life;
+            if (hz_twin != nullptr)
+            {
+                g_hz_checked.fetch_add(1, std::memory_order_relaxed);
+                if ((win_turn < hz_twin->win || (win_turn == hz_twin->win && leaf_tb < hz_twin->tb))
+                    && g_hz_better.fetch_add(1, std::memory_order_relaxed) < 20)
+                {
+                    std::fprintf(stderr, "[horizon-class] BETTER T%d win %d/%d grade %lld/%lld plan %s | rep %s\n", state.turn_number,
+                                 win_turn, hz_twin->win, leaf_tb, hz_twin->tb, PlanDesc(plan).c_str(), PlanDesc(cands[hz_twin->ci]).c_str());
+                }
+            }
+            else if (hz_applied) { hz_seen.emplace(hz_key, HzRep{ ci, win_turn, leaf_tb }); }
             if (landtwin::TraceOn())
             {
                 std::fprintf(stderr, "[lt-cand] win_turn=%d cutoff=%d sub_depth=%d leaf_tb=%lld leaf_life=%lld value=%d\n",

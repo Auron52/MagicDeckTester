@@ -1265,6 +1265,9 @@ enum Slot : int
     SHRINES_LEGEND_PRUNE,     // MTG_SHRINES_LEGEND_PRUNE  Shrines: no cast of a second copy of a legendary enchantment. Default ON
     SHRINES_GROVE_TRAILING,   // MTG_SHRINES_GROVE_TRAILING  Shrines: Sterling Grove's lead twin (before the casts) is not offered. Default ON
     SHRINES_EDGE_BOUND,       // MTG_SHRINES_EDGE_BOUND  Shrines: the damage bound that refutes a node under its cutoff (a proof; TurnSolver EdgeNoWin). Default ON
+    SHRINES_LADDER_ASPIRATION, // MTG_SHRINES_LADDER_ASPIRATION  Shrines: a rollout-ladder pass starts at the win turn already in hand (DecisionProvider::LadderAspiration). Default ON
+    HORIZON_CLASS_FOLD,       // MTG_HORIZON_CLASS_FOLD  the last turn's nested candidate loop scores one plan per HorizonPlanClass key (an identity). Default ON
+    INERT_LAST_MAIN,          // MTG_INERT_LAST_MAIN  a rollout's cutoff turn plays its main phase idle where the provider proves the main cannot change that round (MainInertThisRound; an identity). Default ON
     GREEDY_VALUE_BOUND,       // MTG_GREEDY_VALUE_BOUND  the greedy solve's value bound under GreedyValueIsSum (an identity). Default ON
     PANGLACIAL_BUCKET_DISCARD, // MTG_PANGLACIAL_BUCKET_DISCARD  Panglacial Ramp's cleanup-discard buckets (USER 2026-12-27). Default ON; =0 -> the generic highest-mana-value rule
     COUNT
@@ -2476,6 +2479,9 @@ inline const char* Name(int slot)
         "MTG_SHRINES_LEGEND_PRUNE",
         "MTG_SHRINES_GROVE_TRAILING",
         "MTG_SHRINES_EDGE_BOUND",
+        "MTG_SHRINES_LADDER_ASPIRATION",
+        "MTG_HORIZON_CLASS_FOLD",
+        "MTG_INERT_LAST_MAIN",
         "MTG_GREEDY_VALUE_BOUND",
         "MTG_PANGLACIAL_BUCKET_DISCARD",
     };

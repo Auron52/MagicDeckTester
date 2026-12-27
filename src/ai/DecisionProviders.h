@@ -5377,6 +5377,11 @@ public:
     bool ProvenNoWinThrough(const GameState& s, int through) const override;
     bool EdgeBoundLive() const override { return true; }
     bool NestedRoundWinStop() const override { return true; }   // a nested solve is read for its win turn alone
+    // The ladder's passes start at the win already in hand (MTG_SHRINES_LADDER_ASPIRATION, DEFAULT ON). Sound; see the hook.
+    bool LadderAspiration() const override;
+    // A PROOF: this turn's damage is the Spirits', whatever the mains do. See the definition.
+    bool MainInertThisRound(const GameState& s) const override;
+    bool HorizonPlanClass(const GameState& s, const PlanView& v, std::string& key) const override;
     // Beyond the horizon: enchantments only, no haste, burn or combat trick, so a selection is worth the sum of its casts.
     bool GreedyValueIsSum(const GameState&) const override { return true; }
     // The beyond-horizon land drop: a Forest-type land first while we control none (Utopia Sprawl's host).

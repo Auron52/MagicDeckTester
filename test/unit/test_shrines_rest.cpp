@@ -3,6 +3,9 @@
 #include <doctest/doctest.h>
 
 #include "ai/DecisionProviders.h"
+#include "ai/HeuristicArm.h"
+#include "ai/SearchBudget.h"
+#include "ai/TranspositionTable.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/GameEngine.h"
@@ -657,4 +660,115 @@ TEST_CASE("Shrines: two Wild Growths and the Shrine their mana pays are one line
         all = all || (SrCount(w, "Wild Growth") == 2 && SrCount(w, "Sanctum of All") == 1);
     }
     CHECK(all);
+}
+
+// ---- Work the search repeated for nothing (2026-12-27, integrator 10) ----------------------------------------------
+namespace
+{
+struct SrArm   // pin one heurarm slot for the scope
+{
+    heurarm::Slot s;
+    SrArm(heurarm::Slot slot, int v) : s(slot) { heurarm::t_arm[slot] = static_cast<std::int8_t>(v); }
+    ~SrArm() { heurarm::t_arm[s] = -1; }
+};
+struct SrRoll { int win; long long units; };
+SrRoll SrRollout(const GameState& s, int cutoff, long long budget = 50'000'000)
+{
+    TurnSolver::ClearPerGameCaches();
+    TurnSolver::KillOnlyTally t;
+    const int w = TurnSolver::SimulateToEndForTest(s, 1, 8, cutoff, /*second_main=*/false, &t, budget);
+    return { w, t.units };
+}
+// Turn 8 of 8: lands for everything, a hand of Shrines and two mana Auras, one Spirit that can attack.
+GameState SrLastTurn(int opp_life)
+{
+    GameState s = SrBoard({ "Forest", "Breeding Pool", "Temple Garden", "Swamp", "Mountain", "Plains", "Island", "Overgrown Tomb",
+                            "Honden of Infinite Rage", "Sanctum of Stone Fangs" },
+                          { "Utopia Sprawl", "Wild Growth", "Honden of Life's Web", "Sanctum of Fruitful Harvest", "Forest" });
+    s.turn_number = 8;
+    s.players[0].lands_played_this_turn = 0;
+    s.players[1].life = opp_life;
+    s.opponent_plays_lands = false;
+    CreateTokens(s, 0, 1, 1, 1, { "Spirit" });
+    for (Permanent& p : s.battlefield) { p.entered_this_turn = false; }
+    return s;
+}
+}
+
+TEST_CASE("Shrines: a rollout's cutoff turn is played idle, with the solved turn's answer")
+{
+    for (int life : { 1, 20 })   // the Spirit kills, or nothing does
+    {
+        const GameState s = SrLastTurn(life);
+        REQUIRE(ResolveProvider(s).MainInertThisRound(s));
+        SrRoll on, off;
+        { SrArm a(heurarm::INERT_LAST_MAIN, 1); SrArm e(heurarm::SHRINES_EDGE_BOUND, 1); on = SrRollout(s, 8); }
+        { SrArm a(heurarm::INERT_LAST_MAIN, 0); off = SrRollout(s, 8); }
+        CHECK(on.win == off.win);
+        CHECK(on.win == (life == 1 ? 8 : 9));
+        CHECK(on.units <= off.units);
+        if (life == 1) { CHECK(on.units == 1); }   // the turn step alone
+    }
+}
+
+TEST_CASE("Shrines: the last turn scores one plan per class of Shrines put down")
+{
+    const GameState s = SrLastTurn(20);
+    SrRoll on, off;
+    { SrArm a(heurarm::HORIZON_CLASS_FOLD, 1); on = SrRollout(s, 9); }
+    { SrArm a(heurarm::HORIZON_CLASS_FOLD, 0); off = SrRollout(s, 9); }
+    CHECK(on.win == off.win);
+    CHECK(on.units * 3 < off.units);   // the Sprawl's five colours and the hosts no longer multiply the list
+    // The key: colour, host and land are not in it; the Shrines are; the idle pass has none.
+    const DecisionProvider& pv = ResolveProvider(s);
+    std::set<std::string> keys;
+    int plans = 0;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        std::string k;
+        const bool folds = pv.HorizonPlanClass(s, DecisionProvider::PlanView{ &p.actions, &p.land_to_play, &p }, k);
+        CHECK(folds == !p.actions.empty());
+        if (folds) { keys.insert(k); ++plans; }
+    }
+    CHECK(plans > 3 * static_cast<int>(keys.size()));
+    // Not folded where the rest of the plan could reach the grade: a Shattered Heights in play, a low life total of ours, a
+    // cleanup discard under Sanctum of All.
+    auto folds_any = [&](const GameState& g)
+    {
+        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(g, true))
+        {
+            std::string k;
+            if (pv.HorizonPlanClass(g, DecisionProvider::PlanView{ &p.actions, &p.land_to_play, &p }, k)) { return true; }
+        }
+        return false;
+    };
+    CHECK(folds_any(s));
+    GameState low = s;
+    low.players[0].life = 6;
+    CHECK_FALSE(folds_any(low));
+    GameState heights = SrBoard({ "Forest", "Island", "Sanctum of Shattered Heights" }, { "Utopia Sprawl", "Wild Growth" });
+    CHECK_FALSE(folds_any(heights));
+    std::vector<const char*> many(10, "Utopia Sprawl");
+    CHECK_FALSE(folds_any(SrBoard({ "Forest", "Sanctum of All" }, many)));
+    CHECK(folds_any(SrBoard({ "Forest", "Honden of Infinite Rage" }, many)));
+}
+
+TEST_CASE("Shrines: the ladder's deeper passes start at the win in hand")
+{
+    GameState s = SrLastTurn(9);
+    s.turn_number = 5;
+    TurnSolver::SearchLine line[2];
+    long long used[2];
+    for (int on : { 0, 1 })
+    {
+        SrArm a(heurarm::SHRINES_LADDER_ASPIRATION, on);
+        TurnSolver::ClearPerGameCaches();
+        TranspositionTable tt;
+        SearchBudget b(50'000'000);
+        line[on] = TurnSolver::FullSearchLineHybrid(s, 3, 8, /*second_main=*/false, &tt, &b, nullptr, 0, 20);
+        used[on] = b.Used();
+    }
+    CHECK(line[1].win_turn == line[0].win_turn);
+    CHECK(line[1].win_turn <= 8);
+    CHECK(used[1] < used[0]);
 }

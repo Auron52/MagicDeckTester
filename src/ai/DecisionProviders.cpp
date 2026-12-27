@@ -66831,6 +66831,8 @@ bool ShrinesLegendPruneOn()
 { static const bool on = EnvOn("MTG_SHRINES_LEGEND_PRUNE", true); return heurarm::Flag(heurarm::SHRINES_LEGEND_PRUNE, on); }
 bool ShrinesGroveTrailingOn()
 { static const bool on = EnvOn("MTG_SHRINES_GROVE_TRAILING", true); return heurarm::Flag(heurarm::SHRINES_GROVE_TRAILING, on); }
+bool ShrinesAspirationOn()
+{ static const bool on = EnvOn("MTG_SHRINES_LADDER_ASPIRATION", true); return heurarm::Flag(heurarm::SHRINES_LADDER_ASPIRATION, on); }
 bool ShrinesPruning() { return !HumanPlayActive() && !DecisionUnpruned(); }
 bool ControlsName(const GameState& s, int me, const InternedName& n)
 {
@@ -67182,6 +67184,27 @@ bool ShrinesReviewed(const Card& c)
         || std::any_of(kLands.begin(), kLands.end(), [&](const char* l) { return nm == l; });
     return memo.emplace(d, ok).first->second;
 }
+// No free turn of this round can follow (core/FreeTurns.h): one head surely ends each opposing turn unlocked -- it has a land
+// of its own that stays, and a nonland in hand after `discards` cards of our Night's Reach (its shed rule sheds the commoner
+// kind, so three cards left hold one).
+bool ShrinesOpponentStaysUnlocked(const GameState& s, int discards)
+{
+    if (!freeturn::RuleArmed(s) || !s.opponent_plays_lands) { return true; }
+    int lands[2] = { 0, 0 };
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index == s.active_player_index || !p.card.IsLand()) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && !freeturn::OpponentFetchLand(d)) { ++lands[opponentdeck::HeadControls(p, 2) ? 1 : 0]; }
+    }
+    for (int h = 0; h < (opponentdeck::HasSecondHead(s) ? 2 : 1); ++h)
+    {
+        const std::vector<Card>& hand = h == 0 ? s.players[1 - s.active_player_index].hand : s.opponent2_hand;
+        if (lands[h] > 0 && opponentdeck::CountHandSides(hand).nonlands > 0
+            && (discards == 0 || static_cast<int>(hand.size()) - discards >= 3)) { return true; }
+    }
+    return false;
+}
 }   // namespace
 // THE EDGE BOUND: an upper bound on what this list can take off the opponent's life by the end of round `through`, which is
 // this turn or the next. Damage has three sources: Spirits attacking (one power each, sick the turn they arrive),
@@ -67205,7 +67228,7 @@ bool ShrinesProvider::ProvenNoWinThrough(const GameState& s, int through) const
     const Player& pl  = s.players[static_cast<std::size_t>(me)];
     const Player& opp = s.players[static_cast<std::size_t>(1 - me)];
     const int heads = std::max(1, gamesetup::OpponentHeads());
-    int now = 0, all_power = 0, shrines = 0, hazes = 0, lands[2] = { 0, 0 };
+    int now = 0, all_power = 0, shrines = 0, hazes = 0;
     bool all = false, rage = false, fangs = false, night = false;
     auto note = [&](const Card& c)
     {
@@ -67219,13 +67242,7 @@ bool ShrinesProvider::ProvenNoWinThrough(const GameState& s, int through) const
     };
     for (const Permanent& p : s.battlefield)
     {
-        if (p.controller_index != me)
-        {
-            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-            if (p.card.IsLand() && d != nullptr && !freeturn::OpponentFetchLand(d))
-            { ++lands[opponentdeck::HeadControls(p, 2) ? 1 : 0]; }
-            continue;
-        }
+        if (p.controller_index != me) { continue; }
         if (p.card.IsCreature())
         {
             if (!p.is_token || !CardHasSubtype(p.card, "Spirit")) { return false; }
@@ -67276,14 +67293,74 @@ bool ShrinesProvider::ProvenNoWinThrough(const GameState& s, int through) const
         if (fangs) { damage += shrines * (all && shrines >= 6 ? 2 : 1) * heads; }
     }
     if (opp.life <= damage) { return false; }
-    if (!freeturn::RuleArmed(s) || !s.opponent_plays_lands) { return true; }
-    for (int h = 0; h < (opponentdeck::HasSecondHead(s) ? 2 : 1); ++h)
+    return ShrinesOpponentStaysUnlocked(s, discards);
+}
+
+bool ShrinesProvider::LadderAspiration() const { return ShrinesAspirationOn(); }
+
+// Every trigger of the turn has resolved when the first main begins, no card of the list has haste, burns a player or pumps,
+// and the opponent's creatures never block: the turn's damage is the untapped Spirits'. A main phase can only lose an
+// attacker (Shattered Heights). So whether the opponent dies this round is settled, unless a free turn can follow in it; a
+// Night's Reach cast now discards from our next upkeep on.
+bool ShrinesProvider::MainInertThisRound(const GameState& s) const
+{
+    if (!ShrinesEdgeBoundOn() || HumanPlayActive()) { return false; }
+    if (s.phase != Phase::PreCombatMain || s.deck_has_extra_turn || s.pending_extra_turns > 0) { return false; }
+    const int me = s.active_player_index;
+    for (const Permanent& p : s.battlefield)
     {
-        const std::vector<Card>& hand = h == 0 ? s.players[1].hand : s.opponent2_hand;
-        if (lands[h] > 0 && opponentdeck::CountHandSides(hand).nonlands > 0
-            && (discards == 0 || static_cast<int>(hand.size()) - discards >= 3)) { return true; }
+        if (p.controller_index != me) { continue; }
+        if (p.card.IsCreature()) { if (!p.is_token || !CardHasSubtype(p.card, "Spirit")) { return false; } continue; }
+        if (p.def_absent || !ShrinesReviewed(p.card)) { return false; }
     }
-    return false;
+    for (const Card& c : s.players[static_cast<std::size_t>(me)].hand) { if (!ShrinesReviewed(c)) { return false; } }
+    return ShrinesOpponentStaysUnlocked(s, 0);
+}
+
+// THE PROOF. The caller has MainInertThisRound: a reviewed list, Spirits only, this turn's kill settled, no free turn. What is
+// left to read is the opponent's life after the next turn's upkeeps and its first main's triggers: Infinite Rage and Stone
+// Fangs times the Shrines in play, doubled by Sanctum of All, once more per Paradox Haze, plus the Shrine each Sanctum of All
+// puts, chosen by a fixed order over the names in library and graveyard. All of it follows from the Shrines and Hazes the plan
+// puts down (the key). The land, hosts, colours, Wild Growth, Sterling Grove and Sphere of Safety are in none of it, and the
+// card a Grove fetched is still in the library at the upkeeps. Three ways the rest of the plan could reach the grade are not
+// folded: Shattered Heights (the mana left pays a post-combat discard that fills the graveyard), a cleanup discard under
+// Sanctum of All (same), and a life total our own lands could end.
+bool ShrinesProvider::HorizonPlanClass(const GameState& s, const PlanView& v, std::string& key) const
+{
+    key.clear();
+    if (v.actions->empty()) { return false; }   // the idle pass is always scored
+    const int me = s.active_player_index;
+    const Player& pl = s.players[static_cast<std::size_t>(me)];
+    if (pl.life <= 6) { return false; }
+    bool tutor = ControlsShrineTutor(s, me);
+    std::size_t left = pl.hand.size() - (v.land != nullptr && !v.land->empty() && !pl.hand.empty() ? 1 : 0);
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.discard_damage_cost.has_value()) { return false; }
+    }
+    std::vector<std::string> parts;
+    for (const Action& a : *v.actions)
+    {
+        if (a.kind == Action::Kind::CastFromHand && a.def != nullptr)
+        {
+            const CardParams& p = a.def->params;
+            if (p.discard_damage_cost.has_value()) { return false; }
+            tutor = tutor || p.upkeep_shrine_tutor;
+            left -= left > 0 ? 1 : 0;
+            if (CardHasSubtype(a.def->card, "Shrine") || p.extra_upkeep_after_first || p.sac_tutor_top_cost.has_value())
+            { parts.push_back(a.def->card.m_name.str()); }
+            continue;
+        }
+        if (CastDominanceNeutral(s, a)) { parts.push_back("sac"); continue; }
+        return false;
+    }
+    if (tutor && left > 7) { return false; }
+    std::sort(parts.begin(), parts.end());
+    for (const std::string& p : parts) { key += p; key += '|'; }
+    if (key.empty()) { key = "none"; }
+    return true;
 }
 
 int ShrinesProvider::GreedyLandFirst(const GameState& s, int controller) const
