@@ -80,7 +80,7 @@ over all K samples. Sharper kill timing needs better samples (nckeep) or more sa
 
 ## 5. Measurements
 
-* Unit: `test_duel_winprob` 15/15 assertions pass; `test_duel_nck` passes.
+* Unit: full suite 5884/5884 test cases pass (burst wp1, build=0 test=0), incl. `test_duel_winprob` (15 assertions).
 * Plateau calibration: 3/102 main-phase K decisions with no sample win went on to win (2/64 games) -> scale 0.05.
 * Set6 replay (lane): `build/scratch/duel-winprob/rp1` (6 jobs, BASE/WP x Stompy__EE__00, Cyclone__Stompy__00,
   MBurn__Merfolk__01), marker `rp1/DONE`. (pending)
