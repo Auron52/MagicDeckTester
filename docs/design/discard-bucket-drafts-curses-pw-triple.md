@@ -436,3 +436,9 @@ Bloodletting; Bloodletting a useful extra Curse).
   Thirst > Misfortunes #2 > **Brainspoil** > Bloodletting > Cruel Reality > Fool's Wisdom (it transmutes for a MV-5 Curse,
   i.e. Thirst when Thirst is missing, so it sits just below the Curses it would fetch). Still kept over the 6th mana
   (revision 1). For USER review.
+
+USER refinement (2026-12-27, verbatim): "With some of them only ranking above if they are castable."
+Revised slot (Misfortunes held or attached): Thirst and Misfortunes #2 always rank above Brainspoil; Bloodletting, Cruel
+Reality and Fool's Wisdom rank above Brainspoil only while castable (PROPOSED reading: castable this turn from our
+sources plus this turn's land drop, the same reading as open question 16); otherwise they rank below it, keeping their
+order Bloodletting > Cruel Reality > Fool's Wisdom.
