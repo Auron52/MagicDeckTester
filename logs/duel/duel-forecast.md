@@ -131,7 +131,31 @@ Evening (B), seed 22, both `act` values. Baseline (fcast0, the same tree without
 
 ## Re-run verdicts
 
-RESULTS_RERUN
+Lane re-run: the 16 set6 Cyclone games on `new_bin` with `MTG_DUEL_FC_TRACE=1`, output in
+`build/scratch/fcast/rerun_new/`. Compared against the probe traces with `build/scratch/eeplay/tools/diverge.py`.
+
+**What EE's round-3 root sees now (CEN__Cyclone__EE__00).**
+- Before (base, `build/scratch/fcast/diag1`):
+  `[duel-dev] ... round=3 by=B life=17 turns=1 [burn=0 atk=0 perms=3]`.
+- After:
+  `[duel-dev] ... round=3 by=B life=17 turns=3 [burn=0 atk=0 perms=3] [burn=0 atk=0 perms=4] [burn=0 atk=0 perms=8 extra=1:atk=2]`
+  `[fc-read] ... round=3 by=B fc_turns=3 hook_calls=467171 reads=48714 beyond=418457 extra=38766 ... dev_added=193150 kills=58920`
+- So the lookahead now plays Cyclone's development for 3 rounds. That includes the Emrakul extra turn (2 attackers in
+  round 3), and 58,920 lookahead lines now die to it. Before, it was 0.
+
+**Per game (verdicts):**
+- CEN__Stompy__Cyclone__00 (digest changed; outcome unchanged: Stompy wins round 4, Cyclone ends at -3 instead of -8).
+  The first change is at Stompy's turn 3, after Natural Order (which fetched Ghalta).
+  - Old: cast Craterhoof Behemoth and attacked for 7.
+  - New: cast Elderscale Wurm and did not attack; Craterhoof was kept for turn 4.
+  - The reason: Stompy's forecast of Cyclone now shows an Emrakul extra turn with 2 attackers in round 3. Elderscale
+    Wurm's floor at 7 life insures against that damage.
+  - Verdict: **plausible but debatable.** It is defensive play for win%, and the game is won on turn 4 either way. One
+    caveat: the lookahead's notional attack appears not to apply annihilator (`LookaheadOpponentCombatImpl` has no
+    annihilator handling), so a real Emrakul attack would sacrifice the Wurm first. The Wurm's value against Emrakul is
+    therefore likely overstated. This is a follow-up for the lookahead, not for the forecast.
+- CEN__Stompy__Cyclone__01: digest unchanged (0ddd46859f6a6374).
+- The other games: RERUN_PENDING
 
 ## A/B (bigq, handed to the parent)
 
@@ -143,4 +167,12 @@ Seeds are 98x0000 and held out (set6 used 95x/951x; eeplay used 97x). Both arms 
 levers to 0, which reproduces 18efb911a play; the lane identity check is below. Report:
 `python3 build/scratch/bigq/forecast_tip/report.py`.
 
-RESULTS_IDENT
+**Identity check (lane, 2 slots, done):**
+- Base = the 18efb911a tree with the diagnostics only (`build/scratch/fcast/bin`). Fix = `new_bin`, levers at their
+  defaults.
+- Non-Cyclone games: CEN__Stompy__MBurn__01 gives 8172f1babbd8e313 and CEN__MBurn__Stompy__01 gives 7a83bb9faec3da3f.
+  Base, the fix and the set6 probe (3a65981e3) all match. So the lookahead refactor plays identically.
+- Cyclone game, the fix with all three levers at 0: CEN__Cyclone__Stompy__00 gives 342e4a36a0a36074, the same as base
+  and the probe. So the A/B's BASE arm (levers off) plays exactly as 18efb911a does.
+- Base also reproduces the probe digest for CEN__Cyclone__EE__00 (43e32a43935cf02a). That makes the probe traces valid
+  "before" traces for every set6 game.
