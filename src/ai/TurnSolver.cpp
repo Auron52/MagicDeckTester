@@ -148458,13 +148458,20 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             // tie with the best needs a STRICTLY earlier win to matter, so its rollout is asked only
             // about turns < pass_best_win (cutoff one tighter) -- and when no such turn is left (the
             // best already wins on the earliest turn this rollout could return), not run at all.
-            int cand_cutoff = pass_best_win;
+            // MTG_DUEL_WINPROB's plateau sink (wp_on, the K fallback's root pass only): the objective is win
+            // PROBABILITY, so a later win is worth exactly what an earlier one is (1) and the win-turn branch-and-bound
+            // below would leave this candidate UNMEASURED whenever it cannot beat the best's turn (2026-12-27 rp1,
+            // MBurn__Merfolk__01 T2: suspend Rift Bolt won 4 of 6 measured samples, earlier than the pass, but was cut on
+            // sample 0 behind the pass's T12 win and so could not be picked). Run every root candidate to its natural
+            // end there: no cutoff, no strict/tie skip. Budget still bounds the pass (enforce_budget at the root).
+            int cand_cutoff = wp_on ? max_turns + 1 : pass_best_win;
             // MTG_FB_HOLD_STRICT (see FbHoldStrictOn): a searched banked-hold variant matters only by a
             // STRICTLY earlier win than the best so far -- it never takes a tie (below) -- so its rollout
             // is asked only about earlier turns, and not run at all when none is left (the exact tie
             // prune's rule, for the variant whatever the budget).
             const bool fb_strict = plan.fb_hold_choice >= 0 && FbHoldStrictOn();
-            if (fb_strict && pass_has_best && pass_best_win <= max_turns)
+            if (wp_on) { }
+            else if (fb_strict && pass_has_best && pass_best_win <= max_turns)
             {
                 if (pass_best_win <= copy.turn_number) { ++candidates_done; continue; }
                 cand_cutoff = pass_best_win - 1;
