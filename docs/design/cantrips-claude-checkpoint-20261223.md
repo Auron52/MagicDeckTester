@@ -946,3 +946,14 @@ Then under the lease: build (./build.sh only), landing_scope smoke (expect SCOPE
 - Box: bucket confound A/B (abig, DONE marker build/scratch/bucket-bottom/confound/abig/DONE). Then multi-deck bucket screen (Modern Auras, Buyback, Donate, Coin Flip, Blood Sun, Wild Pair), then PW Stage 4 (stopped, rc=143), then Wild Pair rebase+smoke+Stage 4.
 - USER 12-27: switch Cantrips to bucket bottoming quickly if results not bad; then costly decks w/ discard policy + no keep table (CPU is the bottleneck; saves agent/regression CPU). Panglacial owned by its other session. Bucket drafts for Cipher/Firebreathing/Green Stompy/EE: wip/bucket-drafts-20261227 01b2308e9 (USER review).
 - Curses: fresh agent finishing 62f9aeaa2 (units 76/76 pass; 40-game + full mtg-test pending).
+
+## Snapshot 14 (2026-12-27 ~15:40 UTC, pre-compaction)
+- NOT in the push queue (left 13:18). Landing = rebase-defect fix + Cantrips bucket-bottoming switch together (one GT accept).
+- Debug agent (rebase divergence): worktree rebase-diverge-20261227, branch wip/rebase-diverge-20261227; repro Mill d0 seed 1003 gi2 T5 (Visions cast, never resolves, Crab cast over it). Upstream binary at worktree upstream-tip-20261227 (2c4e0f781, built).
+- Bucket agent (fresh, from logs/bucket-bottom/confound-handoff.md): building per-deck SHIP opt-in (Cantrips default ON, lever e.g. MTG_CANTRIPS_BUCKET_BOTTOM; MTG_BOTTOM_VIA_DISCARD override), then final tables. Cantrips A/B pid 213858 (DONE build/scratch/bucket-bottom/confound/abig/DONE), Wild Pair A/B queued behind (flock pid 217596; branch wip/bucket-bottom-wildpair-20261227 pushed f6823d63e).
+- Interim confounded (1/3 of mull games): bucket vs shipped per mull game Std -0.061+-0.115, 2HG -0.030+-0.127 (bucket level/ahead); unconfounded shipped lead 0.18-0.27 = clairvoyance; cost 11-30 s vs 320-370 s per mull game. USER Qs A/B/C on Cantrips buckets (Bolt w/o threat; castability vs kept lands; land quota by hand size).
+- PW dupes DONE (wip/pw-dupes-20261227: 1db90b698, d60da0fe2, c6b322e05, 970a01d34 MSVC 'far' fix; CI rerun 52124823632 pending). Base PW branch got the fix 51728265e. USER Q: lift block on Bolas +3 at own Oath when the plan recasts the extra Oath that turn?
+- Curses DONE: 70fb70020 on wip/curses-20261224-claude (5589/5589; 40-game 6.200 both arms). Next: big ab2hg A/B on box.
+- Bucket drafts (Cipher/Firebreathing/Green Stompy/EE) wip/bucket-drafts-20261227 01b2308e9 -> USER review (F-1..3, C-1..3, G-1..3, EE-1..2). Coin Flip smart discard approval Q.
+- Box queue after A/Bs: multi-deck bucket screen (Modern Auras, Buyback, Donate, Coin Flip, Blood Sun) -> PW Stage 4 (requeue) -> Wild Pair rebase+smoke+Stage 4 -> Curses ab2hg.
+- Status timer c36e3d03 (2-hourly :47) -- prompt is stale re landing lease; update on next fire.
