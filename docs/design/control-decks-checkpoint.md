@@ -1209,3 +1209,8 @@ their agents ask. Relaunch: `nohup setsid bash build/scratch/bigq/bigq.sh`.
   int9d -> smoke (prio_run 13-smoke_int9d) -> follow.sh: regression (prio_run 14-regr_int9d). Then accept smoke +
   regression with verdicts, land int9 + docs via push queue, restart viewer from primary.
 - Owed small: cards.json Cosi's Trickster note (goldfish opponent now shuffles).
+- 02:30 holdtie DONE (wip/duel-holdtie b272d4f5d, handoff 4de9bba1c): forecast now applies the opponent's notional-turn
+  removals of our permanents (recorded via channel Diff, applied via ApplyOwnerLeave; countered events skipped).
+  Cyclone__EE__00 loss->win r7; 15-game sample digests identical; goldfish identical; units +0.26%; 5883/5883 unit.
+  Parent ruling: a modelling fix (not a prune/heuristic) -> default ON, lands with the next integration batch (int10)
+  together with burnbugs, combat, replaylog, eeplay, landchoice as each verifies. Interim tie-break NOT built.
