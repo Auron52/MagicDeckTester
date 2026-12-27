@@ -819,3 +819,6 @@ PW agent a37a6b8 ended at ~253K after batch G 3d0ac8af4 (extra-Oath order); its 
   changed games, d8 recovery of any slower one) + perf (ms/units/cpu per game). Then USER Q on default.
 - Full regression (land2) still in its tail (REG_DONE); its audit then holds the lock. PW Stage 4 moved AFTER the A/B
   (chain.sh killed; regression flock 973589 continues).
+- 01:05 screen 81/83 decks: would-skip ONLY in extraturns (6/200 games) + cantrips (pending). Extra Turns pair1: all 6
+  games identical digests ON vs OFF; units 655,612 -> 650,928 (-0.7% of fired games, -0.17% of the deck's 2.73M);
+  wall within noise. Waiting on ras1_cantrips + ras1_hinata screen tails.
