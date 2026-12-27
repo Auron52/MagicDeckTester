@@ -1829,7 +1829,9 @@ namespace
 {
 // from: the first attacker turn it is there. unblk: no creature of the other side can block it (landwalk, "can't be
 // blocked", protection from creatures; set6 row D item 3) -- never blocked in the race.
-struct RaceAtk { int pow; bool fly; int from = 1; bool tgt = false; bool unblk = false; };
+// unblk_any: not even a fresh untapped creature with reach could block it (landwalk, "can't be blocked"): it stays
+// unblocked when a Wave-held creature returns as a blocker (the returner is not on the battlefield to ask).
+struct RaceAtk { int pow; bool fly; int from = 1; bool tgt = false; bool unblk = false; bool unblk_any = false; };
 struct RaceBlk { int tough; bool reach; };
 
 bool LeafMultiBlockOn()
@@ -2015,13 +2017,31 @@ LeafScore DefenderLeaf(const GameState& s, const DecisionProvider* defender_prov
                 if (ctrlblock::CanBlock(s, u, p)) { blockable = true; break; }
             }
             a.unblk = !blockable;
+            if (a.unblk)
+            {
+                // Could ANY creature block it? (A fresh untapped 99-power creature with reach of the other side:
+                // passes the flying and power restrictions, fails landwalk / "can't be blocked".)
+                Permanent g;
+                g.card.m_name = "race-blocker";
+                g.card.RehashName();
+                g.card.AddType(CardType::Creature);
+                g.card.AddKeyword(Keyword::Reach);
+                g.card.m_power = 99;
+                g.card.m_toughness = 99;
+                g.def_absent = true;
+                g.entered_this_turn = false;
+                g.controller_index = 1 - p.controller_index;
+                g.owner_index = g.controller_index;
+                a.unblk_any = !ctrlblock::CanBlock(s, g, p);
+            }
         }
         const RaceBlk b{ tg, fly || ctrlblock::HasReach(p, s) };
         if (p.controller_index == def) { my_mat += pw + tg; if (pw > 0) { my_atk.push_back(a); } my_blk.push_back(b); }
         else                           { opp_mat += pw + tg; if (pw > 0) { opp_atk.push_back(a); } opp_blk.push_back(b); }
     }
     constexpr int kInf = 1000;
-    auto score = [&](const std::vector<RaceAtk>& oatk, const std::vector<RaceBlk>& oblk, long long omat)
+    auto score_with = [&](const std::vector<RaceAtk>& mine, const std::vector<RaceAtk>& oatk,
+                          const std::vector<RaceBlk>& oblk, long long omat)
     {
         LeafScore q;
         // BURN (t_leaf_burn, MTG_DUEL_LEAF_BURN): the attacker can still cast its hand this turn (after combat) and
@@ -2034,7 +2054,7 @@ LeafScore DefenderLeaf(const GameState& s, const DecisionProvider* defender_prov
             b_me_now   = static_cast<long long>(t_leaf_burn->def) * static_cast<long long>(me.hand.size());
             b_me_turn  = t_leaf_burn->def;   // turn 1's draw included (ChumpAwareTurns adds it every turn)
         }
-        const int t_me  = ChumpAwareTurns(opp.life, my_atk, oblk, b_me_now, b_me_turn);   // I attack next
+        const int t_me  = ChumpAwareTurns(opp.life, mine, oblk, b_me_now, b_me_turn);   // I attack next
         const int t_opp = ChumpAwareTurns(me.life, oatk, my_blk, b_opp_now, b_opp_turn);
         const bool win = t_me < kInf && t_me <= t_opp;
         q.tier     = win ? 2 : 1;
@@ -2044,6 +2064,8 @@ LeafScore DefenderLeaf(const GameState& s, const DecisionProvider* defender_prov
         q.life     = static_cast<long long>(me.life) - opp.life;
         return q;
     };
+    auto score = [&](const std::vector<RaceAtk>& oatk, const std::vector<RaceBlk>& oblk, long long omat)
+    { return score_with(my_atk, oatk, oblk, omat); };
     if (t_leaf_waves == nullptr) { return score(opp_atk, opp_blk, opp_mat); }
     // WAVE RETURNS (DuelChannel.h t_leaf_waves): every held creature counts in their board (it is coming back), and
     // blocks our next attack when its Wave is gone by then (no counter left: sacrificed at our next upkeep).
@@ -2061,7 +2083,14 @@ LeafScore DefenderLeaf(const GameState& s, const DecisionProvider* defender_prov
             if (w.left <= 0) { blk.push_back(RaceBlk{ h.tough, h.fly || h.reach }); }
         }
     }
-    LeafScore best = score(hold, blk, omat);
+    // A creature held by a Wave with no counter left returns as a blocker (blk above): an attacker of ours that only
+    // the battlefield's absence of blockers made "unblockable" can be blocked by it (multi-block race, set6 D3).
+    std::vector<RaceAtk> mine = my_atk;
+    if (blk.size() > opp_blk.size())
+    {
+        for (RaceAtk& a : mine) { if (a.unblk && !a.unblk_any) { a.unblk = false; } }
+    }
+    LeafScore best = score_with(mine, hold, blk, omat);
     if (!spend_any) { return best; }
     // SPEND: the Waves with c >= 2 spend c - 1 at the attacker's next combat; they and what they hold are back at 2.
     std::vector<RaceAtk> sp = opp_atk;
@@ -2079,7 +2108,7 @@ LeafScore DefenderLeaf(const GameState& s, const DecisionProvider* defender_prov
     std::stable_sort(order.begin(), order.end(), [&](int x, int y)
                      { return sp[static_cast<std::size_t>(x)].pow > sp[static_cast<std::size_t>(y)].pow; });
     for (int j = 0; j < static_cast<int>(order.size()) && j < k; ++j) { sp[static_cast<std::size_t>(order[static_cast<std::size_t>(j)])].from = 2; }
-    const LeafScore alt = score(sp, blk, omat);
+    const LeafScore alt = score_with(mine, sp, blk, omat);
     if (best < alt) { best = alt; }
     return best;
 }
