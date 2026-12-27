@@ -271,6 +271,7 @@ struct Job
     long long       shuffle_salt        = -1;
     long long       shuffle_salt_search = -1;
     long long       blind_salt          = -1;   // manifest "blind_salt" (gamesetup::BlindSearchSalt)
+    long long       confound_salt       = -1;   // manifest "confound_salt" (gamesetup::Setup::confound_salt)
     bool            second_main         = false;  // precomputed DeckUsesSecondMain
     int             sched_weight        = 0;   // optional LPT scheduling priority (higher = run first);
                                                // overrides the depth/budget cost proxy for known-slow
@@ -876,6 +877,7 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
     j.shuffle_salt        = jspec.value("shuffle_salt", -1LL);
     j.shuffle_salt_search = jspec.value("shuffle_salt_search", -1LL);
     j.blind_salt          = jspec.value("blind_salt", -1LL);
+    j.confound_salt       = jspec.value("confound_salt", -1LL);
     j.abandon_units       = jspec.value("abandon_units", 0LL);   // per-game ceiling; see Job::abandon_units
     j.abandon_k           = jspec.value("abandon_k", 0.0);       // ...or k x the cell's own median
     j.abandon_calib       = jspec.value("abandon_calib", 0);     //    over its first N games
@@ -984,7 +986,25 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
             }
             j.flags[static_cast<std::size_t>(slot)] =
                 static_cast<std::int8_t>(it.value().get<bool>() ? 1 : 0);
+            // The per-job confound PINS the whole confound mode (AIEngine::HandleMulligan); an env mode
+            // beside it would be silently overridden on this job and obeyed on the others -- use one.
+            if (slot == heurarm::CONFOUND_BOTTOM3)
+            {
+                const char* ec = std::getenv("MTG_CONFOUND_BOTTOM");
+                if (ec && *ec)
+                { throw std::runtime_error("manifest job \"flags\": MTG_CONFOUND_BOTTOM3 with MTG_CONFOUND_BOTTOM also set -- use one"); }
+            }
         }
+    }
+    // A confound salt re-keys the confound; on a job with no confound it would change nothing while the
+    // manifest claimed an ensemble -- refuse it.
+    if (j.confound_salt > 0)
+    {
+        const char* ec = std::getenv("MTG_CONFOUND_BOTTOM");
+        const bool env_on = (ec && *ec && std::string(ec) != "0") || EnvOn("MTG_CONFOUND_BOTTOM3");
+        const std::int8_t o = j.flags[static_cast<std::size_t>(heurarm::CONFOUND_BOTTOM3)];
+        if (!(o == 1 || (o < 0 && env_on)))
+        { throw std::runtime_error("manifest job \"" + j.name + "\": \"confound_salt\" without a confound (flags MTG_CONFOUND_BOTTOM3: true)"); }
     }
     // "deck_numbering": path to {"Card Name": [n1, n2, ...]}. Throws on a bad path/parse -- a
     // mis-specified numbering must fail loudly, never silently fall back to per-deck numbering
@@ -2516,6 +2536,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     gamesetup::t_setup.shuffle_salt        = jobs[wi.job].shuffle_salt;
                     gamesetup::t_setup.shuffle_salt_search = jobs[wi.job].shuffle_salt_search;
                     gamesetup::t_setup.blind_salt          = jobs[wi.job].blind_salt;
+                    gamesetup::t_setup.confound_salt       = jobs[wi.job].confound_salt;
                     // Same lifetime rule, and it must also precede the engine build: a provider's
                     // cast order is consulted from the first solve onward (see ai/HeuristicArm.h).
                     heurarm::t_arm  = jobs[wi.job].flags;

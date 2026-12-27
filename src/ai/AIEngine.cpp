@@ -1408,7 +1408,19 @@ void AIEngine::HandleMulligan(GameState& state, int max_turns)
     // inference was wrong.
     //
     // Unset/"0"/"1" leave this unreachable => byte-identical to every measurement taken so far.
-    static const int confound_mode = EnvInt("MTG_CONFOUND_BOTTOM", 0);
+    static const int confound_env_mode = EnvInt("MTG_CONFOUND_BOTTOM", 0);
+    // PER-JOB MODE 3 (heurarm CONFOUND_BOTTOM3, USER 2026-12-27, docs/design/bucket-bottoming-test-lever.md):
+    // a bottoming A/B carries its unconfounded and confounded arms in ONE pooled batch, so the confound has
+    // to be selectable per job. A set slot PINS the whole confound (true = mode 3, false = none, so neither
+    // the mode-2 pre-shuffle nor the post reshuffle runs); unset falls to the process env exactly as before:
+    // MTG_CONFOUND_BOTTOM3=1 is mode 3 process-wide, otherwise MTG_CONFOUND_BOTTOM's own mode. The confound
+    // below runs after BottomCards returns, so it follows EVERY bottoming route (shipped rollouts, blind
+    // rollouts, bucket bottoming, the stopgap, a table). Unset everywhere => byte-identical.
+    static const bool confound3_env = EnvOn("MTG_CONFOUND_BOTTOM3");
+    const std::int8_t confound3_job  = heurarm::t_arm[heurarm::CONFOUND_BOTTOM3];
+    const bool confound3_pinned = confound3_job >= 0 || confound3_env;
+    const int  confound_mode    = confound3_pinned ? (heurarm::Flag(heurarm::CONFOUND_BOTTOM3, confound3_env) ? 3 : 0)
+                                                   : confound_env_mode;
     if (confound_mode == 2 && mulligan_count > 0)
     {
         ap.library.Shuffle(state.game_seed + 0xD1B54A32D192ED03ULL);   // distinct from the post seed
@@ -1441,10 +1453,17 @@ void AIEngine::HandleMulligan(GameState& state, int max_turns)
     // or "0") => no reshuffle => byte-identical to the normal path. Only meaningful when mulligan>0.
     // The on/off read stays EnvOn so "1" and any other truthy value behave exactly as before; the mode
     // above is a separate EnvInt read because only the literal "2" selects the double confound.
-    static const bool confound_bottom = EnvOn("MTG_CONFOUND_BOTTOM");
+    static const bool confound_env_on = EnvOn("MTG_CONFOUND_BOTTOM");
+    const bool confound_bottom = confound3_pinned ? (confound_mode != 0) : confound_env_on;
     if (confound_bottom && mulligan_count > 0)
     {
-        ap.library.Shuffle(state.game_seed + 0x9E3779B97F4A7C15ULL);
+        // A per-job confound salt (gamesetup::Setup::confound_salt, > 0) re-keys both the reshuffle and the
+        // re-salt, so an ensemble of salts over one forced (hand, bottom) is N fresh blind continuations.
+        // Unset or 0 => the seeds below exactly.
+        const long long confound_salt = gamesetup::t_setup.confound_salt;
+        const auto salted = [confound_salt](uint64_t seed)
+        { return confound_salt > 0 ? SaltSeed(seed, static_cast<uint64_t>(confound_salt)) : seed; };
+        ap.library.Shuffle(salted(state.game_seed + 0x9E3779B97F4A7C15ULL));
 
         // MODE 3 -- ALSO RE-SALT THE MID-GAME SHUFFLES. The reshuffle above decorrelates the DRAW
         // ORDER, and nothing else. It does not touch shuffle_salt / shuffle_salt_search, which
@@ -1465,7 +1484,7 @@ void AIEngine::HandleMulligan(GameState& state, int max_turns)
         // the gate (user sign-off + a documented rebaseline), not silently replace mode 1.
         if (confound_mode >= 3)
         {
-            const uint64_t resalt = SaltSeed(state.game_seed, 0xB07704B1E5ULL);
+            const uint64_t resalt = salted(SaltSeed(state.game_seed, 0xB07704B1E5ULL));
             state.shuffle_salt        = resalt;
             state.shuffle_salt_search = resalt;
         }

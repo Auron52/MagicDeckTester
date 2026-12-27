@@ -13,6 +13,7 @@
 #include "ai/HeuristicArm.h"
 #include "ai/MulliganProfileIO.h"
 #include "cards/CardDatabase.h"
+#include "core/GameSetup.h"
 #include "core/GameState.h"
 #include "core/HandEntry.h"
 #include "core/HeuristicDefaults.h"
@@ -282,4 +283,106 @@ TEST_CASE("MTG_BOTTOM_BLIND_ROLLOUTS: every trial plays one deterministic blind 
         }
     }
     CHECK(checked == 6);
+}
+
+// MTG_CONFOUND_BOTTOM3 (heurarm CONFOUND_BOTTOM3): the per-job MTG_CONFOUND_BOTTOM=3. After the bottoming
+// DECISION it reshuffles the remaining library from the game seed and re-salts the mid-game shuffles, on
+// every bottoming route. The bottoms themselves never change (the confound runs after the decision); slot
+// false and slot unset are both the unconfounded game.
+TEST_CASE("MTG_CONFOUND_BOTTOM3: per-job mode 3 runs after every bottoming route; false/unset are unconfounded")
+{
+    EnsureCardsBvd();
+    struct Route { const char* name; const char* deck; const char* prof; heurarm::Slot slot; int value; };
+    const Route routes[] = {
+        {"bucket (Cantrips)",          kCtDeck, kCtProf, heurarm::BOTTOM_VIA_DISCARD,    1},
+        {"stopgap (Cantrips)",         kCtDeck, kCtProf, heurarm::BOTTOM_ROLLOUTS,       0},
+        {"blind rollouts (Alchemist)", kAaDeck, kAaProf, heurarm::BOTTOM_BLIND_ROLLOUTS, 1},
+        {"shipped rollouts (Alchemist)", kAaDeck, kAaProf, heurarm::BOTTOM_ROLLOUTS,     1},
+    };
+    for (const Route& r : routes)
+    {
+        INFO("route " << r.name);
+        const Decklist deck = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath(r.deck));
+        const MulliganProfile prof = LoadDeckProfile(ResolveHeuristicDefaultsPath(r.prof));
+        auto play = [&](std::uint64_t seed, int confound, int* mulls) -> GameState
+        {
+            heurarm::Clear();
+            heurarm::t_arm[r.slot] = static_cast<std::int8_t>(r.value);
+            if (confound >= 0) { heurarm::t_arm[heurarm::CONFOUND_BOTTOM3] = static_cast<std::int8_t>(confound); }
+            GameState s = GoldFishRunner::SetupGame(deck, seed);
+            AIEngine eng(prof, 1, 1);
+            eng.HandleMulligan(s, 8);
+            if (mulls) { *mulls = eng.LastMulliganCount(); }
+            heurarm::Clear();
+            return s;
+        };
+        // The first seed whose opening mulligans (no bottoming, nothing to confound, on a kept 7).
+        std::uint64_t seed = 0;
+        for (std::uint64_t cand = 84001; cand < 84400 && seed == 0; ++cand)
+        {
+            int m = 0;
+            play(cand, -1, &m);
+            if (m > 0) { seed = cand; }
+        }
+        REQUIRE(seed != 0);
+        INFO("seed " << seed);
+
+        int mu = 0, m0 = 0, m3 = 0;
+        const GameState u  = play(seed, -1, &mu);   // slot unset: the process env (unset here) = no confound
+        const GameState f  = play(seed,  0, &m0);   // slot false
+        const GameState c3 = play(seed,  1, &m3);   // slot true: mode 3
+        CHECK(mu == m0);
+        CHECK(mu == m3);
+        const Player& up = u.players[u.active_player_index];
+        const Player& fp = f.players[f.active_player_index];
+        const Player& cp = c3.players[c3.active_player_index];
+
+        auto hand_numbers = [](const Player& p)
+        { std::vector<int> v; for (const Card& c : p.hand) { v.push_back(c.m_number); } return v; };
+        // Same decision in all three: the confound is AFTER BottomCards.
+        CHECK(hand_numbers(up) == hand_numbers(fp));
+        CHECK(hand_numbers(up) == hand_numbers(cp));
+
+        // false == unset, byte for byte on what the confound touches.
+        CHECK(LibraryNumbers(up.library) == LibraryNumbers(fp.library));
+        CHECK(u.shuffle_salt == f.shuffle_salt);
+        CHECK(u.shuffle_salt_search == f.shuffle_salt_search);
+
+        // Mode 3 = the unconfounded post-bottom library reshuffled from game_seed + the confound constant,
+        // and both salts re-keyed to the same derived value.
+        Library expect = up.library;
+        expect.Shuffle(u.game_seed + 0x9E3779B97F4A7C15ULL);
+        CHECK(LibraryNumbers(cp.library) == LibraryNumbers(expect));
+        CHECK(LibraryNumbers(cp.library) != LibraryNumbers(up.library));
+        const std::uint64_t resalt = SaltSeed(u.game_seed, 0xB07704B1E5ULL);
+        CHECK(c3.shuffle_salt == resalt);
+        CHECK(c3.shuffle_salt_search == resalt);
+        CHECK(u.shuffle_salt != resalt);
+
+        // confound_salt: 0 is the confound's own seeds; > 0 re-keys the reshuffle and the re-salt, and
+        // leaves the decision alone (the blind-EV probe's N continuations of one hand and bottom).
+        struct SaltScope { explicit SaltScope(long long v) { gamesetup::t_setup.confound_salt = v; }
+                           ~SaltScope() { gamesetup::t_setup.confound_salt = -1; } };
+        {
+            SaltScope z(0);
+            const GameState c0 = play(seed, 1, nullptr);
+            CHECK(LibraryNumbers(c0.players[c0.active_player_index].library) == LibraryNumbers(cp.library));
+            CHECK(c0.shuffle_salt == resalt);
+        }
+        {
+            SaltScope z(5);
+            const GameState c5 = play(seed, 1, nullptr);
+            const Player& p5 = c5.players[c5.active_player_index];
+            CHECK(hand_numbers(p5) == hand_numbers(up));
+            Library e5 = up.library;
+            e5.Shuffle(SaltSeed(u.game_seed + 0x9E3779B97F4A7C15ULL, 5));
+            CHECK(LibraryNumbers(p5.library) == LibraryNumbers(e5));
+            CHECK(LibraryNumbers(p5.library) != LibraryNumbers(cp.library));
+            CHECK(c5.shuffle_salt == SaltSeed(resalt, 5));
+            CHECK(c5.shuffle_salt_search == SaltSeed(resalt, 5));
+            // With no confound the salt is inert.
+            const GameState n5 = play(seed, 0, nullptr);
+            CHECK(LibraryNumbers(n5.players[n5.active_player_index].library) == LibraryNumbers(up.library));
+        }
+    }
 }
