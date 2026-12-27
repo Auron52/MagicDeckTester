@@ -41,6 +41,11 @@ today). Making LinePays the authority needs uniform drop reporting first.
 
 ## Running (at handoff time)
 
+At handoff (2026-12-27 ~19:25 UTC) chain8 had waited 2h11m on the big-run lock: another session's `chain2.sh`
+(PID 1971370) has held it ~3 h, and payer-life `run6.sh` waiters are queued too (flock is not FIFO). Nothing of
+chain8 has run yet; its status file does not exist until it takes the lock.
+
+
 - `$S/chain8.sh` (PID 1977493; waiting on the big-run lock, held by other agents' runs): play A/B on `$S/ab.json`
   (25 decks, 8000 games, seed 8910001) arms off / m4 / m1 -> `$S/ab8.{off,m4,m1}.{out,err}`, compares
   `$S/ab8.m4.cmp.txt`, `$S/ab8.m1.cmp.txt` (+ `.moved.tsv`); then census light+heavy for off/m4/m1 ->
