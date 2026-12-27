@@ -70,6 +70,10 @@ outstanding decks have landed (USER 12-27).
 | Planeswalkers | none |
 | Triple Triad | none |
 
+USER 2026-12-27: *"It is true that we would need to design a discard heuristic for each deck, but we
+should be doing that anyway."* So every deck gets buckets as part of its analysis. Drafts for Curses,
+Planeswalkers and Triple Triad are owed and go to the USER for review.
+
 Many suite decks already have USER-settled buckets, including Five Colour, Elves, Burn, Critter
 Lifegain, Selesnya Lifegain, Zombies and Fluctuator.
 
