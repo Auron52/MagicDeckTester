@@ -1,6 +1,6 @@
 # Bucket bottoming: a test-speed bottoming lever built from the deck's discard buckets
 
-**Status: PROPOSAL, deferred (2026-12-27).** Nothing is built. Shipped bottoming does not change. Per
+**Status: PLAN (USER 2026-12-27). Switching gets tested per deck once that deck's policy is USER-approved.** Nothing is built. Shipped bottoming does not change. Per
 the standing rule, bottoming changes before a deck's mulligan profile only as a lever for measurement
 runs, applied to both arms.
 
@@ -85,3 +85,35 @@ Lifegain, Selesnya Lifegain, Zombies and Fluctuator.
    needs to be no worse than rollouts-off to be a better stand-in. Shipped-vs-lever says how far the
    test distribution moves.
 3. Record in the deck ledger which bottoming each A/B used.
+
+## USER plan for the switch (2026-12-27, verbatim)
+
+> "I think it's okay once we have an approved policy to test switching it over. I would honestly be
+> interested to see how that switch goes (how much are we hurt by clairvoyant bottoming and how does it look
+> when we confound that clairvoyance) and how the mulligan profile does vs the handcrafted rules of the
+> discard policy. The mulligan has a good shot of winning, but not entirely guaranteed given the variance in
+> playouts. It is possible that the best final solution would actually mix the two, using the discard
+> heuristic to break near ties."
+
+Run these per deck, on paired seeds, in Standard and 2HG.
+
+**Measurement 1: before the profile, once the policy is approved.** Three arms, which separate the
+clairvoyance effect from the effect of the rollouts' judgement:
+
+| Arm | Bottoming |
+|---|---|
+| A | Shipped clairvoyant rollouts. Each candidate bottom is played out against the real library order. |
+| B | Blind rollouts. The same rollouts, but each candidate is played against a library re-shuffled from a seed that does not reveal the real order. This confounds the clairvoyance. |
+| C | Bucket bottoming, from the approved discard policy. |
+
+- A − B is how much clairvoyant bottoming flatters the results.
+- B vs C compares rollout judgement with the handcrafted rules, with no clairvoyance on either side.
+- Report average win turn, per-game slower and faster counts, and wall time for each arm.
+- Switching the shipped pre-profile bottoming to C is the USER's call on these numbers.
+
+**Measurement 2: after the mulligan profile.**
+- The profile (its keep table and bottoming) against the bucket rules (bucket bottoming, plus the bucket
+  keep rule if one is drafted).
+- A hybrid: the profile decides, but when its candidates' estimates are within noise of each other, the
+  discard policy breaks the tie. The near-tie margin is to be calibrated against the profile's playout
+  variance.
