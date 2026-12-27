@@ -1627,3 +1627,21 @@ untapped land's mana floats). Everything else was checked correct against cards.
 - Steam Vents' life choice and Sulfur Falls' check.
 - Boilerworks' bounce, Cascade Bluffs' filter, Manamorphose colours plus draw.
 - The Ring tempting.
+
+## MTG_REPEAT_ABORT_SKIP adopted, DEFAULT ON (USER 2026-12-27)
+
+USER: "Okay, let's turn it on."
+
+Evidence (held-out paired A/B, build/scratch/ras-big, seed base 27122900, arms innermost, MTG_BOTTOM_ROLLOUTS=0 on both
+arms, 1,800 paired games):
+
+| deck | chunks identical | avg win turn off -> on | wall/game | units/game |
+|---|---|---|---|---|
+| Cantrips (800) | 77/80 | 5.2825 -> 5.2838 | 40.7 s -> 37.4 s (-8.3%) | -8.4% |
+| Cantrips 2HG (200) | 20/20 | 5.1150 = | -6.9% | -7.1% |
+| Extra Turns (800) | 80/80 | 4.7350 = | +0.4% (noise) | -0.2% |
+
+The only slower game: Cantrips seed 27123011 gi111, T5 -> T6; it recovers at d6 b1000 (T5; d8 b4000 stays T6).
+All-deck screen (16,193 games over 83 suite decks, OFF arm with MTG_REPEAT_ABORT_TRACE=1): the skip would fire only in
+Cantrips and Extra Turns; every other deck is unaffected by construction. Smoke/regression GT for the decks that move is
+accepted with the landing; overnight GT follows the periodic overnight run.

@@ -4,7 +4,9 @@
 
 #include "ai/SearchBudget.h"
 
-// REPEAT-ABORT SKIP (MTG_REPEAT_ABORT_SKIP; heurarm slot REPEAT_ABORT_SKIP; DEFAULT OFF -- a USER-owned lossy re-price).
+// REPEAT-ABORT SKIP (MTG_REPEAT_ABORT_SKIP; heurarm slot REPEAT_ABORT_SKIP; DEFAULT ON -- a USER-owned lossy re-price, adopted by the USER 2026-12-27:
+// "Okay, let's turn it on." after the held-out A/B: 1,800 paired games, Cantrips 77/80 chunks identical, avg 5.2825 ->
+// 5.2838 (one game T5 -> T6, recovers at d6 b1000), wall -8.3%; Cantrips 2HG identical, -6.9%; Extra Turns identical, +0.4%).
 //
 // THE WASTE IT TARGETS (Cantrips cost tail, docs/design/cantrips-cost-tail-20261226.md). A decision root's iterative-
 // deepening pass k can run into the proportional overrun ceiling (25 x the budget) or the priced per-decision
@@ -21,7 +23,7 @@
 // (and Skip() also refuses a null or unlimited budget outright). Raising the budget raises the ceiling, so a pass
 // that aborted at a small budget completes at a large one and is never remembered there: every line stays findable
 // at a large budget. It is still LOSSY at the budget where it fires (the re-solve's pass might have completed on the
-// new board), which is why it is default OFF and its adoption is the USER's call after a held-out A/B.
+// new board), which is why its adoption was the USER's call after a held-out A/B (adopted, default ON, 2026-12-27).
 //
 // SCOPE: real decision roots of the game in progress only -- never a rollout, a nested solve, or a mulligan
 // bottoming / keep trial game (turncensus::t_probe), which must stay byte-identical (no bottoming change before the
