@@ -335,7 +335,7 @@ TEST_CASE("nckeep: a card cast from the kept hand keeps its hand mark on the bat
     e.source.m_number = 7;
     e.source.m_priv_hand = true;
     e.controller_index = 0;
-    EffectHandler::EnterBattlefield(s, e, *d);
+    EffectHandler::Resolve(s, e, *d);   // the public dispatch (EnterBattlefield is private)
     REQUIRE(!s.battlefield.empty());
     CHECK(s.battlefield.back().card.m_number == 7);
     CHECK(bool(s.battlefield.back().card.m_priv_hand));
