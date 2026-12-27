@@ -109,3 +109,34 @@ over all K samples. Sharper kill timing needs better samples (nckeep) or more sa
 * MBurn__Merfolk__01 T1 land skip: NOT a plateau decision (proposed=2: pass wins 7/8 samples vs 4-5/8 for the land
   lines -- per-sample restricted-search noise), so this lever leaves it unchanged by construction. Remedies (the
   fidelity fix `MTG_NCK_COMMON_FIDELITY`, bigq 26-dr_fid, or a provider land-drop prune) are USER-facing; none added.
+
+## 6. Land-choice agent's no-win cases (coordinator, 2026-12-27; duel-landchoice.md item 3 / "Remaining")
+
+* **MBurn-Cyclone game 1, round 2 (Cyclone plays no land with Scalding Tarn in hand, landchoice fix build).** Replayed on
+  a merged build (landchoice tip 23f1094d0 + this branch's code; scratch branch `wip/duel-winprob-lc`,
+  `build/scratch/duel-winprob/lc1`): WP off and WP on (Cyclone) are byte-identical, so **wp2 does not change it**. It is
+  a plateau decision (`[nc-k] proposed=0`), and WP scored it on all 8 samples: every Tarn line (crack to Steam Vents,
+  Xander's Lounge, Mountain or Island, with or without suspending Cyclone) is worth 0.003 on samples 0, 4 and 6 where the
+  pass is worth 0.007 -- at 13 life against Burn, the fetch's life (1 for a basic, 3 for a shock) gets Cyclone killed a
+  turn SOONER in 3 of 8 worlds; equal elsewhere. So the empty line is not the "no-win rule throwing development away":
+  the survival grade prices the fetch's life and the pass survives longer. What is missing is the option that keeps both:
+  **play the fetch and hold the crack** (every Tarn candidate cracks it at once). An uncracked fetch costs no life now
+  and leaves the crack for when the mana or the thinning is needed; it weakly dominates the pass except for landfall
+  timing. Fix: offer "land = fetch, crack deferred" as a searched land-drop variant (the crack then decided at the next
+  window that needs the mana, which the landchoice agent's item 5 work on instant-speed cracks would supply).
+* **Cyclone-MBurn game 4, seq 42 (Myriad Landscape top option in all 8 worlds, empty line committed).** From the
+  reported `[nc-k] agree0=2 pick=0 changed=0` with 2 worlds finding a T5 win: this is the MIXED path, not the plateau
+  (a plateau decision has every sample `<none>`, so agree0 = 8, proposed = 0). Sample 0's own answer is a win line shared
+  with one other sample, and with a single proposal equal to sample 0's answer the engine plays that line WITHOUT scoring
+  anything else (`AIEngine.cpp` NC-K block: scoring runs only when `n_prop > 1 || lone`). The 6 no-win worlds propose
+  nothing (a no-win line is `<none>`), so their preference (Myriad now, v = 1) never becomes a candidate; blind mode keeps
+  only this phase of the win line, whose main 1 is empty. **wp2 does not touch this path** (it changes only proposed = 0
+  decisions, plus the survival key inside each sample's search). What would fix it: extend the win% aggregate to the
+  mixed path -- when the proposals do not cover every sample, add sample 0's plateau candidates (the K fallback's root
+  plans) to the candidate set and score all of them on every sample with `nck::WpValue` (win = 1, no win = survival
+  grade). The Myriad line would then be kept if it wins the same 2 worlds and survives at least as long in the other 6.
+  Cost: one extra K scoring round on such decisions (the existing n_prop > 1 rounds cost 0.2-2M units each in set6).
+  Not built yet: it changes every mixed decision with agree0 < K, so it needs its own A/B after 201-winprob_ab.
+* **Shock-land / fetch life.** The survival key prices life only through the rollout's death turn (and own life at the
+  turn cap); among lines dying the same turn the provider's own-life tie-break (higher life first) decides. The Tarn case
+  above shows it binding: 1-3 life moved the death turn in 3 of 8 worlds.
