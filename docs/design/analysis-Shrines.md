@@ -42,8 +42,9 @@ Commits `e058c518d` (card data), `2bcbb96b2` (engine, viewer, tests), then the t
   fails on Shattered Heights' `discard_damage_*` and Serra's Sanctum's `mana_per_own_enchantment`.
 - Until part 2 the list selects EnchantedEveningProvider, and nothing prunes the crossing fan. Part 2's ShrinesProvider owns
   `ShrineDamageFaceOnly` and `ShrineTutorOrder`.
-- OPEN, performance: with no keep table, single games at depth 3 / 10 ms took 17 s (seed 1), 22 s (seed 2) and 280 s (seed 3). Cause
+- OPEN, performance: with no keep table, single games at depth 3 / 10 ms took 17 s (seed 1), 22 s (seed 2) and 280 s (seed 3); seed 4 was stopped unfinished after about 6 min. Cause
   not diagnosed; a sampled profile was spread over plan enumeration, mana payment and rollouts. Do this before the suite cost gate.
+- Passed: all 866 scenarios; 300 unit tests in the 15 most affected files.
 - NOT run: smoke / regression (shared code moved: StampMain1Hand's position, sizeof(GameState) and Plan +8), `MTG_MANA_ORACLE`, the
   fd-diverge / nonconv harnesses, a full `mtg-test`, the viewer prompts by hand.
 - General defect found, not fixed (it would move other decks): `SecondMainUnproductive` and the empty-second-main shortcut do not test
