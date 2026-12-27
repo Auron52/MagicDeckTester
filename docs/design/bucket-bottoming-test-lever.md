@@ -12,6 +12,11 @@ set. Now that the bar is changed this is much less significant and might actuall
 process because we require less CPU. Development and initial testing requiring a crazy amount of CPU is
 something I am quite concerned about for 1v1 development."*
 
+USER, same day: *"But I don't really want us to be really stupid in bottoming either. I'm not really sold on
+using the default except maybe as a stopgap until we have the discard heuristic."* So the generic
+`HeuristicBottomPick` (rollouts-off) is only a STOPGAP for a deck that has no discard policy yet. The
+target is the deck's own bucket rule.
+
 The cost bar now excludes bottoming, so cheaper bottoming is wanted as a CPU lever. Build the lever so it
 works the same for any deck, through a provider hook, so that feature/control-mode (1v1) can cherry-pick it.
 
