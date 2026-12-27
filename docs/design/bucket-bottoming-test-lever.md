@@ -281,6 +281,12 @@ are what would close it.
   blind continuations of one (hand, bottom). That is the blind-EV probe. A salt on a job with no confound
   is refused.
 
+**Verified (binary of 80cc287a3).** `mtg-cantrips-test --test-case='*BOTTOM*'`: 5 cases, 542 assertions pass.
+Byte identity on the 6-game job (seed 27122704, gi 4-9): slot unset and slot false both give digest
+082e3888aa40659f, units 4,771,225, bottom_work 2,453,666 and per-game `.wins` identical to the d23e6d021
+baseline. Slot true diverges (digest 58707b7d2db786fe) with the same bottom_work, since the decision is unchanged. The manifest
+refuses `confound_salt` without a confound, and the slot beside an env `MTG_CONFOUND_BOTTOM`.
+
 **Pairing caveat.** The confound reshuffles the WHOLE remaining library, including the bottomed cards. So
 under the confound a bottom decision acts only through the composition of the kept hand: the bottomed
 cards are no longer guaranteed to be out of reach for the rest of the game. Paired arms reshuffle with the
