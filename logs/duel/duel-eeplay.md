@@ -85,6 +85,46 @@ Proposal for the USER (default: no change until the USER rules): set EE's `curve
 keeps 3-5 lands + any 3-4 drop). Caveat: the win-rate gap is confounded (a mulligan to 5 or 6 is itself a cost), and the
 hands rejected were often strong (gi 7010: 4 lands + the Opalescence/Wave lock + a tutor).
 
+## C2 follow-up: MTG_EE_ORING_HOLD (default OFF) and why the score prefers the self-exile
+
+Re-run of CEN__Cyclone__EE__00 on the fixed binary (d7ad1510f): it diverged at the mulligan BOTTOM (seq 2: bottomed
+Force of Vigor + Utopia Sprawl instead of + Wild Growth; the bottom is chosen by playouts, which the EE provider changes
+reach), so it is a different game, and EE LOST it (Cyclone won round 5; the probe game EE won round 7). The deciding
+error was the same C2 misplay: round 3 seq 30, the mid-turn re-solve (SWL) after the Presence draw scored
+`win T6 v=100 spells[Oblivion Ring]` against `win T7 v=0 <pass>`, strictly better, so the self-harm ORDER could not
+help. The O-Ring exiled our Utopia Sprawl, the only white source besides Temple Garden, so Parallax Wave ({2}{W}{W}) was
+uncastable on turn 4 (EE cast a Presence instead), and the O-Ring, EE's answer to Unpredictable Cyclone, was gone. Cyclone
+resolved on round 3 and killed with two Emrakul attacks on round 5.
+
+Why the evaluation prefers it (evidence, not a full proof):
+* The T6 vs T7 gap is the goldfish clock: the O-Ring cast triggers Enchantress's Presence (a draw), and the O-Ring is a
+  3/3 body under a later Opalescence. The lost Sprawl's mana does not cost a turn in the rollouts that found T6.
+* The opponent's notional turn shows no threat. The `[duel-dev]` forecast lines for Cyclone in this game read
+  `burn=0 atk=0` for every forecast turn from round 1 to round 5, including the round-5 line printed on the turn Cyclone
+  attacked for 15 + 15. The Unpredictable Cyclone / Emrakul kill is not in the forecast, so holding an answer for it is
+  worth nothing to the score, and the score is the goldfish win turn (the win% objective belongs to the winprob agent).
+* The leaf / forecast not pricing the exiled permanent: exiling Sprawl is priced only through EE's own goldfish clock
+  (it found T6 anyway), so this is the same cause as the first point.
+Next step (not done): replay round 3 with MTG_FD_TRACE / the duel forecast trace to confirm which consumer reads the
+Cyclone forecast at that root, and hand the forecast gap to the forecast owner. The lever stays a stopgap.
+
+What the self-exile does, for the USER question: an Oblivion Ring whose only legal targets are our own blink-inert
+permanents (Utopia Sprawl, Wild Growth, Enchantress's Presence, Exploration) buys a Presence draw and an enchantment
+on the battlefield (a 3/3 under Opalescence), and costs the exiled permanent (until the O-Ring leaves) plus the O-Ring as
+removal. It is NOT the Wave / Opalescence reset line: that line needs our own Parallax Wave or Oblivion Ring as a
+target (or the Wave exiling the O-Ring later), and the lever's predicate allows the cast whenever any such target, or
+any opposing nonland permanent, exists. MTG_EE_ORING_HOLD (commit cdb9f6e51, DEFAULT OFF) refuses only the
+own-inert-only cast (`EnchantedEveningDuel::CollectedActionAllowed`). Adoption needs a held-out A/B, a large-budget
+check, and the USER's agreement.
+
 ## Re-runs on the fixed binary
 
-(filled in below once the build lands)
+(16 set6 EE games, lane, `build/scratch/eeplay/ee16_new/`; compared to the probe traces in
+`build/scratch/ctl-integrated/probe_ctlint5/trace/`, which the int9 base binary reproduces byte for byte (checked on
+CEN__Cyclone__EE__00 and CEN__EE__Merfolk__00).)
+
+| game | probe | new | verdict |
+|---|---|---|---|
+| CEN__Stompy__EE__00 | Stompy T4 | identical digest | neutral |
+| CEN__Stompy__EE__01 | Stompy T5 | identical digest | neutral |
+| CEN__Cyclone__EE__00 | EE won r7 | Cyclone won r5 | changed decision = the computed BOTTOM (seq 2): Utopia Sprawl bottomed over Wild Growth. Slightly WORSE (Sprawl makes any colour, Wild Growth only G; EE is short of white) -- playout noise in the no-keep-table bottom (the duel keep-policy agent's area). The loss itself is the C2 O-Ring misplay (round 3), which the base game also made; the order cannot fix a strictly better score (above) |
