@@ -12567,7 +12567,7 @@ static bool DomainWidenPartialOn()
 }
 // MTG_RAMP_FILTER_C_FEED (DEFAULT ON; =0 -> a ramp filter's feed is assumed coloured). See the RAMP-FILTER
 // {C} FEED relabel at EnumeratePlans' flat mana test.
-// RETIRED outside the NC guard with the line payer on (linepay::RungsRetired, 2026-12-25): the walks' line payer pays
+// RETIRED with the line payer on (linepay::RungsRetired, 2026-12-25; under the NC guard too since 2026-12-27): the walks' line payer pays
 // the {C} feed itself there (test_ramp_filter_c_feed.cpp). It runs under NC and with MTG_LINE_PAYER=0.
 static bool RampFilterCFeedOn()
 {
@@ -102760,7 +102760,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
             { ++ready_aura_untappers; }
         }
     }
-    if (RampFilterCFeedOn() && !linepay::RungsRetired())   // NC / MTG_LINE_PAYER=0 only (LinePayProbe.h RungsRetired)
+    if (RampFilterCFeedOn() && !linepay::RungsRetired())   // MTG_LINE_PAYER=0 only (LinePayProbe.h RungsRetired)
     {
         for (const Permanent& p : state.battlefield)
         {

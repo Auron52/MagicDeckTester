@@ -2945,14 +2945,9 @@ bool DemandCheck(Frame& f, const GameState& s, bool may_return)
     return RestartNow(may_return);
 }
 }   // namespace
-// MTG_NC_RETIRE_RUNGS (TEMPORARY A/B slot, default OFF): the rungs stand down under the NC guard as well. The guard's
-// fixed prefix (no restart past a hidden event) is unchanged; only the native rungs' per-card holds go.
-static bool NcRetireRungs()
-{
-    static const bool v = EnvOn("MTG_NC_RETIRE_RUNGS");
-    return heurarm::Flag(heurarm::NC_RETIRE_RUNGS, v);
-}
-bool RungsRetired() { return LiveOn() && (!NcGuardOn() || NcRetireRungs()); }
+// The rungs stand down under the NC guard too (2026-12-27, logs/partial-line/nc-retire-report.md). The guard's fixed
+// prefix (no restart past a hidden event: NcRechoiceAllowed, LiveFrameWhy 9) is unchanged.
+bool RungsRetired() { return LiveOn(); }
 bool NcRechoiceAllowed(const GameState& entry, const GameState& now, unsigned long long epoch0)
 { return !NcGuardOn() || (t_hidden_epoch == epoch0 && HiddenKinds(entry, now) == 0); }
 int LiveFrameWhy(const GameState& s)
