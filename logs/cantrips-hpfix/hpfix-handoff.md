@@ -45,3 +45,11 @@ The first build started before my header edits, and ninja treated objects that f
 4. Byte identity: run the AFTER batch on the same manifest with the new binary (box_lane, 2 threads). Every job's digest/avg must equal before.out.
 5. Firebreathing references use upkeep_priority (references/Firebreathing/*.json chose spells and Bauble activations). Replay them with `test/viewer_protocol_check.py`, restricted to Firebreathing if the script allows it, to confirm the filter does not break intent replay. Do not modify references.
 6. Amend or add a commit, push the wip branch, and send the final report to the coordinator.
+
+## Update: BEFORE batch finished (rc=0), so the byte-identity baseline is ready
+`build/scratch/cantrips-hpfix/before.out`:
+- hinata_d5_b30: played=10 avg=5.5000 digest=860bce97bfa18838. This matches the pre-reboot run.
+- cantrips_d5_b20: played=20 avg=5.1500 digest=d8cc342f1a017c24. Expect about 3,200 CPU-s; 1,990 s of it is bottoming.
+- firebreathing_d5_b20: played=10 avg=6.2000 digest=aa9785c149ad1a79
+
+The AFTER run must reproduce all three digests. With 2 threads, the Cantrips job takes about 27 min of wall time.
