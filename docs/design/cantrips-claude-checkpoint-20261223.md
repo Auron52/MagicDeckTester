@@ -809,3 +809,13 @@ PW agent a37a6b8 ended at ~253K after batch G 3d0ac8af4 (extra-Oath order); its 
 - land2 536413a20: suite_gate GATED_CURRENCY="ms" (+tests, CLAUDE.md). Cantrips wall: 0.678x (RAS off, gate run) /
   0.637x (RAS on, cost-ras run) -- borderline over with RAS off -> second reading from the running full regression tier
   (same seeds, different load), then a fresh-seed probe if still over (USER 12-25: remeasure on another seed).
+
+## 2026-12-27 00:20 UTC: MTG_REPEAT_ABORT_SKIP all-deck quality + performance A/B (USER: "Have we not measured the quality cost?" / "it would also be good to get performance numbers at the same time")
+- Phase 1 SCREEN (running, bg b217oqrim): OFF arm only, MTG_REPEAT_ABORT_TRACE=1, all 83 1v1 suite decks at shipped play
+  (profile owns depth), seed 27122700 gi0+, ~1 core-h/deck (20..200 games; cantrips 20), 16 threads, binary
+  build/scratch/ras-alldeck/mtg (= land2 536413a20 tree). Out: screen.{json,out,err}, SCREEN_DONE.
+  A game with no `would-skip` line is identical under ON by construction (skip fires only where OFF logs would-skip).
+- Phase 2 (after screen): both arms, interleaved per deck, on the games that fired -> per-deck quality (avg turn,
+  changed games, d8 recovery of any slower one) + perf (ms/units/cpu per game). Then USER Q on default.
+- Full regression (land2) still in its tail (REG_DONE); its audit then holds the lock. PW Stage 4 moved AFTER the A/B
+  (chain.sh killed; regression flock 973589 continues).
