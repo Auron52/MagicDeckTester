@@ -534,3 +534,9 @@ creature.
   with." -> MTG_CURSES_TRANSMUTE_TARGET_PRUNE (heurarm slot, LOSSY, USER-RULED DEFAULT ON): the transmute finds ONLY
   Misfortunes, or Thirst once we have a Misfortunes (full ordered list when neither is in the library). A/B vs
   order-only (=0) owed with the Curses batch; results go to the USER.
+* USER, VERBATIM: "It's arguable whether there might be cases where Bloodletting is worthwhile. Maybe if you have a hand
+  that would be lethal after landing it via bolts? If using Curse of Thirst to damage in their upkeep we are probably
+  better off playing another of those. We can play with it a bit to see if there is a counterexample of this sort." ->
+  the prune keeps Bloodletting as a SEARCHED second variant when hand burn x 2 (x any attached Bloodletting) + the doubled
+  next-upkeep Curse damage reaches the opposing life (no mana check; the search decides). The A/B's order-only arm
+  (prune =0, every target searched) is the counterexample hunt: any game it wins faster gets its transmute target read.

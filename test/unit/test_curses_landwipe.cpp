@@ -1144,3 +1144,24 @@ TEST_CASE("Curses: Brainspoil's transmute finds Misfortunes, or Thirst when we a
     v = LwProv().TutorCandidates(t, 0, tp);
     CHECK(v.size() >= 2);
 }
+
+// The USER's Bloodletting exception (2026-12-27): "Maybe if you have a hand that would be lethal after landing it via bolts?"
+TEST_CASE("Curses: the transmute prune keeps Bloodletting as a second variant when our Bolts become lethal with it")
+{
+    heurarm::Clear();
+    GameState s = LwGateBase();
+    for (const char* nm : { "Curse of Bloodletting", "Curse of Thirst", "Curse of Misfortunes" })
+    { s.players[0].library.push_back(LwCard(nm, 700 + static_cast<int>(s.players[0].library.size()))); }
+    const CardParams tp = TransmuteSearchParams(LwCard("Brainspoil", 650));
+    s.players[0].hand.push_back(LwCard("Lightning Bolt", 661));
+    s.players[0].hand.push_back(LwCard("Lightning Bolt", 662));
+    s.players[1].life = 13;                                    // 2 Bolts doubled = 12 < 13: no exception
+    std::vector<std::string> v = LwProv().TutorCandidates(s, 0, tp);
+    REQUIRE(v.size() == 1);
+    CHECK(v.front() == "Curse of Misfortunes");
+    s.players[1].life = 12;                                    // 12 >= 12: Bloodletting is searched too
+    v = LwProv().TutorCandidates(s, 0, tp);
+    REQUIRE(v.size() == 2);
+    CHECK(v[0] == "Curse of Misfortunes");
+    CHECK(v[1] == "Curse of Bloodletting");
+}

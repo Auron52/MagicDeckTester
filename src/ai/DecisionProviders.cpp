@@ -90771,7 +90771,49 @@ std::vector<std::string> CursesProvider::TutorCandidates(const GameState& s, int
     // MTG_UNPRUNED and MTG_CURSES_PRUNE=0 (CursesPruneLive).
     static const bool s_prune = EnvOn("MTG_CURSES_TRANSMUTE_TARGET_PRUNE", true);   // DEFAULT ON (USER ruling); =0 order only
     if (heurarm::Flag(heurarm::CURSES_TRANSMUTE_TARGET_PRUNE, s_prune) && CursesPruneLive() && rank(names.front()) < 2)
-    { names.resize(1); }
+    {
+        // THE BLOODLETTING EXCEPTION (USER 2026-12-27, VERBATIM: "It's arguable whether there might be cases where
+        // Bloodletting is worthwhile. Maybe if you have a hand that would be lethal after landing it via bolts? If using
+        // Curse of Thirst to damage in their upkeep we are probably better off playing another of those. We can play with
+        // it a bit to see if there is a counterexample of this sort."): Bloodletting stays a SEARCHED second variant when
+        // the burn in our hand (instants / sorceries with a `damage` param that can hit a player), doubled by Bloodletting
+        // on top of any already attached, plus that doubling of the attached Curses' next-upkeep damage, reaches the
+        // opposing life. Mana is not checked (the search decides whether the line is affordable).
+        std::string blood;
+        for (const std::string& n : names)
+        {
+            const CardDefinition* d = CardDatabase::Instance().Lookup(n);
+            if (d != nullptr && d->params.enchanted_player_damage_multiplier > 1) { blood = n; break; }
+        }
+        bool keep_blood = false;
+        if (!blood.empty() && blood != names.front())
+        {
+            int burn = 0;
+            for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+            {
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+                if (d != nullptr && (d->card.IsInstant() || d->card.IsSorcery()) && d->params.damage > 0
+                    && (d->params.targeting == Targeting::Any || d->params.targeting == Targeting::Player)) { burn += d->params.damage; }
+            }
+            int mult = 2;
+            std::vector<std::string> on;
+            for (const Permanent& p : s.battlefield)
+            {
+                if (p.controller_index != controller || p.enchanted_player < 0 || p.enchanted_player == controller) { continue; }
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+                if (d == nullptr || !CardHasSubtype(p.card, "Curse")) { continue; }
+                if (d->params.enchanted_player_damage_multiplier > 1) { mult *= d->params.enchanted_player_damage_multiplier; }
+                on.push_back(p.card.m_name.str());
+            }
+            on.push_back(blood);
+            int cr = 0;
+            const int upkeep = CursesHeadUpkeepLoss(on, cr);
+            const int life = s.players[static_cast<std::size_t>(1 - controller)].life;
+            keep_blood = burn > 0 && burn * mult + upkeep >= life;
+        }
+        names.resize(1);
+        if (keep_blood) { names.push_back(blood); }
+    }
     return names;
 }
 
