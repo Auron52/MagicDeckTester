@@ -62,6 +62,6 @@ Worktree `/workspaces/MagicDeckTester/.claude/worktrees/bucket-bottom-20261227`,
    Count how often each mechanism (A: Bolt shed with no threat kept; B: pre-game affordability; C: 3-land quota in a 5-card
    keep) appears. For any new recurring pattern run a probe: `gen_probe.py` spec (K 20-50, force_mulligan + confound_salt),
    in the lane (`scripts/box_lane.sh --slots 2 --cap-gb 4`), binary mtg.new.
-3. Wild Pair batch result, same report and inference (the provider is on wip/wildpair-20261225-claude; the combined branch here
+3. DONE: Wild Pair final table in the doc (A_c vs C_c std -0.002+-0.009, 2HG -0.008+-0.009 per game). Inference on its A_c>C_c games still optional (the provider is on wip/wildpair-20261225-claude; the combined branch here
    is local only).
 4. Final message: the numbers above, the verdict list, and the USER questions: amendments A-C (USER-owned buckets).
