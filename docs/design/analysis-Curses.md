@@ -500,3 +500,6 @@ creature.
   would have to peek at hidden cards. gi95 / gi138 were the OLD gate getting lucky on locks it could not have known
   would hold. Amendment DROPPED (agent recommendation; the USER's N = 4 stands unamended). gi95 / gi138 stay as
   explained slower games for the clock-vs-old comparison.
+* USER confirmation, VERBATIM: "Yes, and realistically most of the time a 4-turn lock won't even hold, so allowing it to go
+  longer is usually not recommended. As we discussed this would only work with heavy clairvoyant knowledge about the
+  opponent which I would rather not take advantage of." -> closed: N = 4, no lock exception.
