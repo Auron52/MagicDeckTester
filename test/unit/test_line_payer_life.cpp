@@ -267,3 +267,62 @@ TEST_CASE("life release: a two-cast joint solve pays with Forests and leaves the
     CHECK_FALSE(LrNum(s, 1)->tapped);
     CHECK(s.players[0].life == 20);
 }
+
+// THE 1v1-ONLY ARM (MTG_LINE_PAYER_LIFE_1V1_ONLY; TurnSolver.cpp liferel::On). With the arm on, goldfish pays the payer's
+// own line (the Fungus 1065 board: the Tomb pays, life 18, as with the release off), and under 1v1 observable rules the
+// release still runs: Blood Scrivener {1}{B} off Llanowar Wastes and Birds of Paradise. The payer's line takes the {B}
+// from the Wastes (the land band outranks a mana creature) and the {1} from Birds, life 19; the held line takes the {B}
+// from Birds and the {1} from the Wastes' painless {C}. Both lines tap both sources, so it is dominance (no trade), which
+// 1v1 rules accept: life 20. With the release off it stays 19.
+namespace
+{
+struct OnlyOneVOnePin
+{
+    explicit OnlyOneVOnePin(int v) { heurarm::t_arm[heurarm::LINE_PAYER_LIFE_1V1_ONLY] = static_cast<std::int8_t>(v); }
+    ~OnlyOneVOnePin() { heurarm::t_arm[heurarm::LINE_PAYER_LIFE_1V1_ONLY] = -1; }
+};
+}   // namespace
+
+TEST_CASE("life release: 1v1-only arm -- goldfish pays the payer's own line")
+{
+    LifeArmPin pin(1);
+    OnlyOneVOnePin only(1);
+    GameState s = LrBoard(4);
+    LrPut(s, "Ancient Tomb", 1);
+    LrPut(s, "Forest", 2);
+    LrPut(s, "Forest", 3);
+    LrPut(s, "Forest", 4);
+    s.players[0].hand.push_back(LrCard("Saproling Migration", 5));
+    TurnSolver::Plan plan;
+    plan.actions = { LrCast(s, "Saproling Migration") };
+    TurnSolver::ApplyPlan(s, plan, /*is_pre_combat=*/true);
+    REQUIRE(s.players[0].hand.empty());
+    CHECK(LrNum(s, 1)->tapped);
+    CHECK(s.players[0].life == 18);
+}
+
+TEST_CASE("life release: 1v1-only arm -- under 1v1 rules the release still takes a dominating line")
+{
+    for (int only : { 0, 1 })
+    {
+        for (int arm : { 0, 1 })
+        {
+            CAPTURE(only);
+            CAPTURE(arm);
+            LifeArmPin pin(arm);
+            OnlyOneVOnePin o(only);
+            GameState s = LrBoard(3);
+            s.triad_rules_observable = true;
+            LrPut(s, "Llanowar Wastes", 1);
+            LrPut(s, "Birds of Paradise", 2);
+            s.players[0].hand.push_back(LrCard("Blood Scrivener", 3));
+            TurnSolver::Plan plan;
+            plan.actions = { LrCast(s, "Blood Scrivener") };
+            TurnSolver::ApplyPlan(s, plan, /*is_pre_combat=*/true);
+            REQUIRE(LrNum(s, 3) != nullptr);
+            CHECK(LrNum(s, 1)->tapped);
+            CHECK(LrNum(s, 2)->tapped);
+            CHECK(s.players[0].life == (arm == 1 ? 20 : 19));
+        }
+    }
+}

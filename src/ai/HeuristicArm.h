@@ -1282,6 +1282,7 @@ enum Slot : int
     LINE_PAYER_LIFE,          // MTG_LINE_PAYER_LIFE  the life release (TurnSolver.cpp): a plan whose payments cost life is re-paid with painless taps first, kept only when it realises the plan identically at more life and the rest of the turn does not miss what it spent. Default ON; =0 the payer's own payment. A slot so the play-change A/B pools both arms
     LINE_PAYER_LIFE_ROLLOUT,  // MTG_LINE_PAYER_LIFE_ROLLOUT  the life release in beyond-horizon rollouts. DEFAULT OFF (the attack release's split); =1 releases there too
     LINE_PAYER_LIFE_PASS2,    // MTG_LINE_PAYER_LIFE_PASS2  the life release's third held pass (TurnSolver.cpp): when the first two bought no life and the hold met a scaler-grown prepay decline or a generic pip paid by a painless coloured source while a painland's {C} (or a {C}-only source) could, re-pay with the decline skipped and the {C} first on generic pips. Default ON; =0 two passes
+    LINE_PAYER_LIFE_1V1_ONLY, // MTG_LINE_PAYER_LIFE_1V1_ONLY  the life release (and its held passes) only under 1v1 observable rules (GameState::triad_rules_observable, the signal the attack release and the life release's trade test already stand down on; the control-mode signal replaces it when 1v1 lands); goldfish pays the payer's own line. DEFAULT OFF = the release everywhere, until the USER decides (pending: ON everywhere vs 1v1-only); =1 the 1v1-only arm
     COUNT
 };
 
@@ -2508,6 +2509,7 @@ inline const char* Name(int slot)
         "MTG_LINE_PAYER_LIFE",
         "MTG_LINE_PAYER_LIFE_ROLLOUT",
         "MTG_LINE_PAYER_LIFE_PASS2",
+        "MTG_LINE_PAYER_LIFE_1V1_ONLY",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

@@ -87088,10 +87088,19 @@ static int AtkRelBetter(const GameState& orig_end, const GameState& alt_end)
 // payer's own (USER: "We need to make the tricky payment decision before we reveal the new cards").
 namespace liferel
 {
-static bool On()
+// THE 1v1-ONLY ARM (MTG_LINE_PAYER_LIFE_1V1_ONLY, DEFAULT OFF = the release everywhere). A ready default flip for the
+// USER's pending decision (logs/payer-life/report.md section 5.1): the release costs +15..45% CPU on three goldfish decks
+// for no measurable win-turn gain, and the USER on the Tomb: *"not something urgent for goldfishing, but will be relevant
+// when we get to 1v1."* =1 runs the release (all its held passes) only under 1v1 observable rules
+// (triad_rules_observable, the signal LifeRelBetter's trade test and the attack release already read for 1v1; the
+// control-mode signal replaces it when 1v1 lands) and leaves goldfish with the payer's own line, byte-identical to
+// MTG_LINE_PAYER_LIFE=0 there. Not decided here: the USER owns the default.
+static bool On(const GameState& s)
 {
     static const bool v = EnvOn("MTG_LINE_PAYER_LIFE", true);   // DEFAULT ON; =0 disables
-    return heurarm::Flag(heurarm::LINE_PAYER_LIFE, v);
+    if (!heurarm::Flag(heurarm::LINE_PAYER_LIFE, v)) { return false; }
+    static const bool only_1v1 = EnvOn("MTG_LINE_PAYER_LIFE_1V1_ONLY", false);   // DEFAULT OFF (USER's call); =1 1v1 only
+    return s.triad_rules_observable || !heurarm::Flag(heurarm::LINE_PAYER_LIFE_1V1_ONLY, only_1v1);
 }
 static bool RolloutOn()
 {
@@ -87265,7 +87274,7 @@ static void ApplyPlanDirectLifePay(GameState& state, const TurnSolver::Plan& pla
     if (g_apd_depth != 0 || liferel::t_busy != 0 || bp_capture != nullptr || bp_resume != nullptr
         || plan_in.prep_ply_depth > 0 || plan_in.actions.empty() || state.m2_tail || state.dmg_events_armed
         || manaoracle::t_hook != nullptr || linepay::t_suppress_lrk != 0 || linepay::Busy() || HumanPlayActive()
-        || !liferel::On())
+        || !liferel::On(state))
     {
         ApplyPlanDirectLinePay(state, plan_in, is_pre_combat, out_breakpoint, bp_capture, bp_resume, caller_line,
                                passive_complete, passive_events);
