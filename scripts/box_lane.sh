@@ -46,26 +46,43 @@ if [ "$need_gb" -gt $(( total_gb - 4 )) ]; then
   echo "box_lane: ${total_gb} GB box -- per-slot cap lowered to ${cap} GB (needs ${need_gb} GB free)" >&2
 fi
 
-# FIFO-ish admission: only the waiter holding queue.lock tries for slots, so a 4-slot build is not starved by a
-# stream of 1-slot jobs grabbing each slot as it frees (2026-11-20: two agents' 4-slot builds waited 1 h 45 min).
-exec {qfd}>"$dir/queue.lock"
-flock "$qfd"
-while :; do
-  held=()
-  for i in $(seq 1 $max); do
-    [ ${#held[@]} -ge "$slots" ] && break
-    exec {fd}>"$dir/slot$i.lock"
-    if flock -n "$fd"; then held+=("$fd"); else exec {fd}>&-; fi
+# FIFO admission by TICKET: each waiter drops a ticket named by its arrival time; only the oldest live ticket (the
+# head) tries for slots, so a 2-slot build is not starved by a stream of 1-slot jobs, and no job waits behind later
+# arrivals. (2026-11-20 used one flock on queue.lock for this, but flock wakes an ARBITRARY waiter, not the oldest:
+# on 2026-12-23 a 1-slot unit-test run waited 2.5 h+ while ~18 later jobs were admitted around it.) A ticket whose
+# process is gone (killed waiter) is removed by whoever reads it, so a dead head never blocks the lane.
+tdir="$dir/tickets"
+mkdir -p "$tdir"
+ticket="$(date +%s%N).$$"
+: > "$tdir/$ticket"
+trap 'rm -f "$tdir/$ticket"' EXIT
+lane_head() {
+  local t pid
+  for t in $(ls "$tdir" 2>/dev/null | sort); do
+    pid=${t##*.}
+    if kill -0 "$pid" 2>/dev/null; then echo "$t"; return; fi
+    rm -f "$tdir/$t"
   done
-  if [ ${#held[@]} -ge "$slots" ]; then
-    avail=$(awk '/MemAvailable/ {printf "%d", $2/1048576}' /proc/meminfo)
-    if [ "$avail" -ge "$need_gb" ]; then break; fi
-    echo "box_lane: $(date -u +%H:%M) waiting for memory (${avail} GB available, need ${need_gb})" >&2
+}
+while :; do
+  if [ "$(lane_head)" = "$ticket" ]; then
+    held=()
+    for i in $(seq 1 $max); do
+      [ ${#held[@]} -ge "$slots" ] && break
+      exec {fd}>"$dir/slot$i.lock"
+      if flock -n "$fd"; then held+=("$fd"); else exec {fd}>&-; fi
+    done
+    if [ ${#held[@]} -ge "$slots" ]; then
+      avail=$(awk '/MemAvailable/ {printf "%d", $2/1048576}' /proc/meminfo)
+      if [ "$avail" -ge "$need_gb" ]; then break; fi
+      echo "box_lane: $(date -u +%H:%M) waiting for memory (${avail} GB available, need ${need_gb})" >&2
+    fi
+    for f in "${held[@]}"; do exec {f}>&-; done   # never sit on a partial set (no deadlock between waiters)
+    sleep 15
+  else
+    sleep 10
   fi
-  for f in "${held[@]}"; do exec {f}>&-; done   # never sit on a partial set (no deadlock between waiters)
-  sleep 30
 done
-
-exec {qfd}>&-   # admitted: let the next waiter try
+rm -f "$tdir/$ticket"   # admitted: the next ticket becomes the head
 echo "box_lane: $(date -u +%H:%M) running on ${slots} slot(s), MTG_RSS_CAP_GB=$(( slots * cap )): $*" >&2
 env MTG_RSS_CAP_GB=$(( slots * cap )) MTG_BUILD_JOBS="$slots" MTG_LANE_SLOTS="$slots" "$@"

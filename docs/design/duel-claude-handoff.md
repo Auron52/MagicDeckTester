@@ -2329,3 +2329,1048 @@ New exact-head Windows run **51197749449** is in progress. Local build,
 focused/full units, paired cap-8/cap-6 replay, cap-4 focused diagnostic, menu
 trace, and post-run verifier are queued in
 `build/scratch/duel/tera_put_1673/`. No result on this repaired head yet.
+
+## CODEX viewer landing preparation (2026-12-22 ~23:55 UTC)
+
+The five-deck human viewer branch `wip/duel-viewer-five` `8a69df80b` passed
+Windows build/checks in run **51079726772**. Its real Merfolk-vs-Midrange-Burn
+save/replay test remains queued in the local small-job lane at
+`build/scratch/duel/viewer-five/e2e.sh`; it has no DONE marker yet.
+
+Cherry-picked its three viewer commits onto the current primary tip in a
+separate clean worktree/branch, **`wip/duel-viewer-land` `890b89b76`**, and
+pushed it. The `tools/play` and viewer-check files are byte-identical to the
+tested source branch. Exact-head Windows run **51202324469** is queued. This
+prepares the primary-checkout landing without changing the running viewer;
+its process is still on the primary checkout, and no restart has occurred.
+`python3 scripts/check_references_safe.py` passed after the cherry-pick:
+89 checkouts/worktrees scanned, all modified/untracked references protected.
+
+## CODEX Terastodon exact-head Windows gate (2026-12-23 ~00:48 UTC)
+
+`wip/duel-tera-put` **`1673b2b7f`** passed Windows run **51197749449**:
+Release build, all 4,954 unit cases (including the Natural Order target-axis
+repair), viewer line build, and reference-safety check. The local exact-head
+Release/full-unit gate is still queued at
+`build/scratch/duel/tera_put_1673/gate.sh` behind the occupied four-slot lane.
+The paired 20-game cap-8/cap-6 replay, cap-4 focused diagnostic, and focused
+menu traces remain queued behind that gate. Cap-4 and cap-6 focused checks now
+set `MTG_DUEL_TERA_TRACE=1` so their actual menu counts can be compared; their
+scripts pass `bash -n`. No cap verdict or default change yet. On a six-weak-land
+board the focused source test requires exactly one target set, so the default
+eight remains only a ceiling, not a fixed menu width.
+
+## CODEX viewer exact-head Windows gate (2026-12-23 ~01:13 UTC)
+
+`wip/duel-viewer-land` **`890b89b76`** passed Windows run **51202324469**:
+Release build, full unit suite, viewer line-build and reference-safety checks.
+Its source files are byte-identical to the already green `wip/duel-viewer-five`
+source. The real Merfolk-vs-Midrange-Burn save/replay E2E remains queued at
+`build/scratch/duel/viewer-five/e2e.sh` behind the occupied local small-job lane.
+The primary viewer has not been changed or restarted: its running server would
+serve new static client files with its old API if the code were copied into the
+primary checkout before a coordinated restart. A fresh reference scan passed:
+90 checkouts/worktrees, every modified/untracked reference protected on origin
+or `references-autosave` (`build/scratch/duel/refscan_20261223_0105.log`).
+
+## CODEX Terastodon narrow-menu prototype (2026-12-23 ~01:17 UTC)
+
+An isolated branch **`wip/duel-tera-small-menu` `a76882007`** (pushed) explores
+the USER's lower-cap preference without changing `wip/duel-tera-put` or its
+queued cap-8/cap-6 comparison. In the old selector, four admissible own-only
+counts could consume a cap-4 menu before any opposing choice. The prototype
+reserves the provider's preferred own-only count, then the best admissible set
+for each opposing count 1, 2, 3, then total-count coverage and remaining rank.
+A new desperate-board unit expects counts 0, 1, 2, 3 within the menu ceiling.
+`git diff --check` passed; exact-head Windows push run **51216632834** is in
+progress. This is an experiment, not an adopted default. The accidental extra
+manual dispatch **51216665048** was cancelled while pending; it did no work.
+
+The same experimental branch now has **`5b73d8592`** (pushed, clean). Source
+review found the combination ranking/cap selection still inside `TurnSolver`,
+contrary to the repo's provider-only heuristic rule. `DecisionProvider` now
+exposes a Terastodon menu-selection hook; `DuelBase` owns the adaptive width,
+ranking and narrow-cap coverage policy. The engine passes admitted options and
+validates returned indices. Its exact-head Windows push run **51217351892** is
+pending behind the earlier prototype run **51216632834**. Neither head has a
+local cap-4 replay or adoption verdict; the main `wip/duel-tera-put` cap trial
+continues unchanged.
+
+The prototype branch advanced to **`58eae9b46`** with a branch-only Windows
+step running the Terastodon focused units under `MTG_DUEL_TERA_MENU_CAP=4`.
+YAML parsing and `git diff --check` passed. Exact-head push run
+**51218063109** is pending; GitHub's per-branch concurrency cancelled the
+older pending **51217351892** before it started. The first prototype run
+**51216632834** is still compiling. The added CI step is scoped to this WIP
+branch and does not change the main Windows workflow on other branches.
+
+## CODEX Terastodon provider-owned prune (2026-12-23 ~01:32 UTC)
+
+The isolated narrow-menu branch advanced to **`wip/duel-tera-small-menu`
+`9aa26dab4`** (pushed, clean). A review found that `TurnSolver` still applied
+the verdict/own-count filter before invoking the provider's menu selector.
+The engine now offers every distinct legal Terastodon target set to the
+provider; `DuelBase` owns both that admission filter and the adaptive
+ranking/width selection. If no candidate satisfies the heuristic, it retains
+the legal projected own-only cast as a one-choice fallback. `git diff --check`
+passed. Exact-head Windows run **51219150481** is pending behind the in-progress
+first prototype run **51216632834**. The earlier pending run was cancelled by
+GitHub branch concurrency, as expected. The branch-only CI cap-four focused
+unit step remains in place. This is still experimental: the default remains
+eight, and the main `wip/duel-tera-put` width replays remain queued in the
+local lane. The six-weak-land unit requires exactly one menu choice.
+
+The prototype advanced once more to **`500583301`** (pushed, clean): even
+when the admission filter leaves fewer choices than the ceiling, the provider
+now orders them by its relative target score. Its exact-head Windows run
+**51219606305** supersedes the pending `9aa26dab4` run and is queued behind
+the still-compiling first prototype run. The sparse worktree was expanded for
+local testing. A head-guarded Linux build, default/cap-four focused units,
+full units, and matched 20-game cap-eight/cap-four replay are queued at
+`build/scratch/duel/tera_small_500/gate_replay.sh` (PID 1924409, with the
+two-slot lane request PID 1924411). No result yet; this queue follows the
+existing main Terastodon and viewer work.
+
+## CODEX Elderscale Image face (2026-12-23 ~01:46 UTC)
+
+The five-deck cross-audit lists Elderscale Wurm among the unoffered
+off-turn Aether Vial → Phantasmal Image copy faces. From the Windows-green
+Terastodon integration tip `1673b2b7f`, an isolated branch
+**`wip/duel-image-elderscale` `cd0dfbd46`** (pushed, clean) adds that face to
+the supported menu. A focused unit checks Image's copied enter trigger
+raising its owner from 3 to 7 life, the public active-side projection, and
+the owner's seven-life damage floor when ten combat damage crosses back
+through the duel channel. `git diff --check` passed; exact-head Windows run
+**51221244901** is in progress. No local build or final-tip replay yet.
+The other Image-face inventory entries remain open.
+
+## CODEX Worldspine Image death follow-up (2026-12-23 ~01:54 UTC)
+
+An isolated descendant of the Elderscale branch,
+**`wip/duel-image-worldspine` `3a956b0a8`** (pushed, clean), offers
+Worldspine Wurm as another Vialed Image copy face. The source audit found that
+the shared death paths put a copied permanent's *copied* face into the
+graveyard. For Image copying Worldspine, that would wrongly shuffle Image
+into the library. The branch adds a `RevealedCard(Permanent)` zone conversion
+and uses it at the shared executor/rollout SBA, simultaneous destroy,
+sacrifice, zero-toughness and cast-trigger removal paths. Last-known copied
+characteristics still reach `OnCreatureDies`. The focused test checks Image's
+targeted sacrifice and an active-side SBA death crossing through the duel
+channel: three Wurm tokens, printed Image in its owner's graveyard. This is
+not a completed all-path copy-zone audit; other death/exile sites still need
+review. `git diff --check` passed. Exact-head Windows run **51222733735** is
+in progress; no local gate or replay yet.
+
+The branch advanced to **`79d48c6cc`** (pushed, clean) with an executor
+state-based-action parity assertion for the printed Image graveyard card and
+three Wurm tokens. Exact-head Windows run **51223152371** is pending; the
+earlier `3a956b0a8` run remains in progress under the branch's no-cancel
+concurrency rule. No result or integration verdict yet.
+
+## CODEX Terastodon matched 4/6/8 width follow-up (2026-12-23 ~02:04 UTC)
+
+USER reiterated that the searched target list should be very small on some
+boards and that the ceiling needs measurement. The revised provider selector
+at `wip/duel-tera-small-menu` `500583301` already has a one-choice test for
+six weak opposing lands and a cap-four desperate-board test preserving
+opposing target counts 0, 1, 2 and 3. Its exact-head Windows run
+**51219606305** is pending behind **51216632834**; the Linux build and
+cap-eight/cap-four paired replay are still queued behind the occupied local
+lane. A head-guarded **cap-six** focus and matched 20-game replay was queued
+after cap four (`build/scratch/duel/tera_small_500/replay6.sh`, PID 1932678).
+The post-run script will check all three arms' completed results and traces,
+then write `build/scratch/duel/tera_small_500/width_comparison.md`. None of
+these arms has run yet; no default-width verdict is justified.
+
+A copy-zone source review also found a further Image face risk: the shared
+`OnCreatureDies` passes the copied battlefield face to
+`FireGraveyardEntryTriggers`, while an Image card entering the graveyard has
+its printed face. An Image copying an Emrakul graveyard-shuffle face could
+therefore request a shuffle for the wrong card. The Worldspine branch corrects
+zone pushes but does not yet correct this trigger input. Keep its Image face
+integration blocked until this path is audited and repaired.
+
+## CODEX Image physical-zone follow-up (2026-12-23 ~02:14 UTC)
+
+An isolated descendant of Worldspine, **`wip/duel-image-gyentry`
+`5c9ce4728`** (pushed, clean), repairs the ordinary copied-Image death
+trigger path. `OnCreatureDies` now looks up the physical card that actually
+entered the owner's graveyard before firing a graveyard-entry trigger, and
+does not fire one for a token. A focused test checks that Vialed Image copying
+Emrakul stays in the graveyard with an existing Forest, while a printed
+Emrakul still shuffles both cards. The branch also changes shared battlefield
+to graveyard, hand, and exile paths to use `RevealedCard(Permanent)` so the
+printed card moves zones while last-known copied characteristics continue to
+reach death/leave triggers. `git diff --check` passed. Windows run
+**51225932516** is pending behind the earlier **51225081505** run on the
+branch; there is no local build or replay verdict yet. The fallback for a
+second original shuffle trigger after a first simultaneous shuffle remains a
+rare copy-identity corner, so do not treat this as a completed Image audit.
+
+## CODEX Vaultborn Image face and width-gate update (2026-12-23 ~02:21 UTC)
+
+The first narrow-menu prototype Windows run **51216632834** passed Release,
+all units and viewer checks at `a76882007`. The provider-owned exact head
+`500583301` run **51219606305** started at ~02:20 UTC; its cap-four focused
+unit step is still pending behind compilation. The local 4/6/8 replay remains
+queued. Its post-run comparator now runs `verify_duel_small_set_census.py`
+and an unsupported scan for each arm before writing the width report; script
+syntax checked. No width default is adopted.
+
+An isolated descendant of the Image zone branch,
+**`wip/duel-image-vaultborn` `b4f4350cf`** (pushed, clean), offers Vaultborn
+Tyrant as a Vialed Phantasmal Image face. It dynamically arms the creature
+enter-watcher presence gate when a copied watcher enters a deck that did not
+start with one. Vaultborn's death-created copy token gets Artifact in addition
+to its copied types; if the source was Image, that token retains Image's
+"sacrifice when targeted" ability. The shared sacrifice path now leaves token
+cards out of graveyards. A focused test checks the copied self-enter life/draw,
+a later power-four entrant, the death token's enter life/draw and public
+Artifact type, and the token's own targeted sacrifice. JSON parses and
+`git diff --check` passed. Windows **51226718343** on the earlier source head
+is compiling; exact-head **51227011492** is pending. There is no local gate or
+replay verdict yet, and this branch must not be integrated until those checks
+pass and the remaining copy-face audit is resolved.
+
+## CODEX Terastodon/Image/viewer WIP integration (2026-12-23 ~02:35 UTC)
+
+Created and pushed **`wip/duel-int-tera-image` `2d1dd956b`** in a separate
+full worktree from Terastodon's provider-owned narrow-menu head `500583301`.
+It merged the Image physical-zone/Vaultborn descendant `b4f4350cf` and the
+five-deck viewer branch `890b89b76` without conflicts; both source heads are
+ancestors of the clean integration tip. The viewer merge brought only docs,
+because the source was already in the linear Terastodon lineage. A read-only
+merge preview confirmed the source pair was clean before the merge;
+`git diff --check 500583301..HEAD` passed afterward. Exact-head Windows run
+**51228583992** is compiling. A head-guarded Linux Release build, focused
+`Terastodon duel*` and `Duel Q9*` units, and full units are queued under
+`build/scratch/duel/int/tera_image_2d1/gate.sh` (PID 1942479). The primary
+viewer is still running its old API and has not been restarted. This is a WIP
+integration test, not a stage-3 or landing verdict: source CI, local gates,
+matched replays, the external-play sweep, and open copy faces remain owed.
+The session-close reference-safety scan passed all 95 checkouts/worktrees:
+every modified or untracked reference is protected on origin or autosave.
+
+## CODEX stage-3 gate repair and Ghalta put WIP (2026-12-23 ~03:18 UTC)
+
+The combined flips candidate completed its local Release build and full unit
+suite (`build/scratch/duel/int/flips/ALL.DONE=rc=0`): 4,872 cases and
+3,742,747 assertions passed. Its separate paired regression still needs a
+verdict. The first Elderscale Image Windows run **51221244901** built but failed
+one unit assertion: the active side correctly names its projected copy
+`Elderscale Wurm (opp)`. The matching Vaultborn assertion had the same stale
+expectation. A test-only fix is pushed on the latest Image source
+`wip/duel-image-vaultborn` **25c8cadd8**, combined integration
+`wip/duel-int-tera-image` **558d144ff**, and Ghalta descendant
+`wip/duel-ghalta-put` **b59d2c682**. Their new exact-head Windows runs are
+**51234626562**, **51234740759**, and **51234762109**. The two combined
+Linux gates were restarted under `build/scratch/duel/int/tera_image_558/`
+and `build/scratch/duel/ghalta_put_b59/`; prior 2d1/de5 gate drivers were
+stopped before their heads changed.
+
+Ghalta's WIP descendant carries a bounded, name-folded hold-back menu through
+casts, Natural Order, Turntimber Symbiosis, and Call of the Wild. It also
+composes a Terastodon ETB target choice when Ghalta deploys one. The branch is
+not ready to land: its exact gates have no verdict, and the search mask still
+re-ranks the hand at trigger resolution after enter watchers may draw a new
+creature. Bind selected physical cards or names in the pin before adoption;
+the Ghalta Image face is still unoffered. The old cast-only branch is superseded.
+
+The pooled WP-A A/B `build/scratch/duel/review-set1/wpa/ab` stopped at
+`batch.DONE=rc=137`: 217/535 `.wins` files had streamed when its 24-thread
+process crossed the 20 GB RSS cap. `resume8.sh` is queued behind the big-box
+lock with the same binary, manifest, card data and output directories,
+`--threads 8 --resume`, and exact hash guards. The partial outcomes cannot
+support an arm verdict. Terastodon's cap 4/6/8 replay and the final-tip
+five-deck stage-3 census still wait for their local binaries.
+
+## CODEX stable Ghalta hold-back pin (2026-12-23 ~03:25 UTC)
+
+The Ghalta descendant is now **`wip/duel-ghalta-stable` `bb0116d26`**
+(pushed, clean). The searched cast/put action carries the physical IDs of
+held hand cards after `@GH<mask>`. The shared trigger uses those IDs, so a
+Vaultborn Tyrant watcher draw before Ghalta resolves cannot move a ranked
+mask onto the newly drawn higher-mana-value creature. Mask 8 still means hold
+every creature present at resolution; unpinned/manual calls retain the old
+class-mask fallback. The cast plan signatures include the pin, and the
+Natural Order, Turntimber, and Call tests now assert the ID-bearing carrier.
+A focused watcher-draw test checks that Terastodon stays in hand while the
+newly drawn Worldspine Wurm enters. `git diff --check` passed. Windows run
+**51236964693** is building; head-guarded local Release, focused and full
+units are queued under `build/scratch/duel/ghalta_stable_bb0/gate.sh`.
+This stable branch descends from the combined Terastodon/Image/viewer tip,
+including the Image assertion repair. It has no gate or replay verdict yet.
+
+Terastodon's provider menu remains at default ceiling 8. Its source run
+**51219606305** is still building and the local cap 4/6/8 trial awaits the
+big-box smoke and queued builds. The source already includes a one-choice
+weak-land board case; there is no measured basis to lower the ceiling yet.
+
+## CODEX Terastodon CI and Incinerator Image face (2026-12-23 ~03:41 UTC)
+
+Terastodon's provider-owned adaptive menu **`wip/duel-tera-small-menu`
+`500583301`** passed exact-head Windows **51219606305**: Release build,
+full units, the cap-four Terastodon focused units, viewer line build, and
+reference-safety check all succeeded. The 4/6/8 matched Linux replays are
+still queued behind the shared box lane; this green source gate does not
+choose a default ceiling.
+
+The integrated Ghalta descendant gained an isolated Image follow-up:
+**`wip/duel-image-incinerator` `7bf432693`** (pushed, clean). It offers
+Chandra's Incinerator as a Vialed Image copy face and arms noncombat damage
+tracking when that copy enters a deck without a printed Incinerator. The
+active projection is armed when the copied permanent is projected. A new
+`Duel Q9` test checks the menu, both tracking gates, the projected face,
+and a later trigger killing an opposing creature. `git diff --check` passed.
+Exact-head Windows **51239358082** is building; its local Release, focused
+Q9, and full-unit gate is queued at
+`build/scratch/duel/image_incinerator_7bf/gate.sh`. The branch descends from
+the stable Ghalta/Terastodon/Image/viewer WIP tip but has no gate verdict yet.
+
+## CODEX stage-4 seed shortlist (2026-12-23 ~03:55 UTC)
+
+The frozen 200-game five-deck census has now supplied one candidate job per
+unordered pairing in `docs/design/duel-small-set-cross-audit.md` (commit
+**da88ee3dc**, backed up). The ten-row table gives an interaction to inspect
+on each final-tip replay: Wave/Force, Vial/Hexcatcher, Remand/Deluge,
+Ghalta/Hornet Queen, and the Burn race all appear. These are only starting
+seeds; no final-tip game, viewer link, or user review is claimed. The full
+stage-3 census still needs all 20 ordered pairings even though the review
+shortlist uses one seat per unordered pair. Local cap 4/6/8 width replays
+remain queued behind the occupied small-job lane; the lane currently has
+active cast-order and Midrange Burn builds, so its waiters are not stalled.
+
+## CODEX Windows test-fixture repair (2026-12-23 ~04:47 UTC)
+
+The stable Ghalta branch's exact-head Windows run **51236964693** failed in
+Release test compilation: new fixtures called `Library::clear()`, which does
+not exist, and passed `Library` to a helper taking `std::vector<Card>`. These
+are test-source errors, not a game-result verdict. The helper now accepts any
+zone with iterators on `wip/duel-int-tera-image` **`a31c75143`**. The Ghalta
+fixtures now reset a library with `Library{}` on `wip/duel-ghalta-stable`
+**`91dd123a6`**. Both fixes are present on the furthest Image/Incinerator
+descendant `wip/duel-image-incinerator` **`f97c04362`**. All three heads are
+pushed and have new exact-head Windows runs **51249723882**, **51249798570**,
+and **51249831860** respectively; none has a verdict yet. An exact-head Linux
+build, focused Q9 units and full units are queued for `f97c04362` under
+`build/scratch/duel/image_incinerator_f97/`. Older unstarted gates for the
+superseded `558d144ff`, `bb0116d26`, and `7bf432693` heads were stopped.
+
+## CODEX projected Incinerator follow-up (2026-12-23 ~04:54 UTC)
+
+The combined branch already has an independent Searing Blaze pair menu and
+off-turn Incinerator target menu, so the separate Blaze candidate must be
+reconciled by behavior rather than merged wholesale. In particular, the
+combined branch's Blaze creature axis still goes through `CreatureTargets`:
+combat windows drop nonlethal or nonattacking creatures and may fold
+same-name physical creatures. The separate Blaze candidate keeps every legal
+physical creature target. Reconcile that legal target surface on a final
+integration branch with a focused combat-role test, while retaining the
+combined branch's Incinerator trigger-target options. A concrete gap remains
+when a Phantasmal Image copies Incinerator on its own turn in a deck with no
+printed Incinerator: the next active state's `Project` does not arm noncombat
+damage history from that projected creature. An isolated descendant of
+`f97c04362`, **`wip/duel-inc-projection` `9c5110582`**, arms the history gate
+in `Project` and both `DevelopTo` paths. Its Q9 test rebuilds the active
+projection on a later turn and confirms that an Incinerator hit removes a
+creature. The branch is pushed; exact-head Windows **51250881317** is building.
+No local build, replay or integration verdict is claimed yet.
+
+The Blaze target reconciliation is now an isolated descendant,
+**`wip/duel-inc-blaze` `cceae85da`** (pushed). Its paired Blaze menu retains
+every legal physical creature in combat windows, including nonlethal and
+nonattacking targets; same-name choices carry physical-number labels. A
+focused test chooses the nonattacking one of two Bears during the
+after-attackers window and checks that only it takes the creature damage.
+This leaves the combined branch's separate Incinerator trigger-target menu
+intact. Exact-head Windows **51251811789** is queued. The superseded `f97`
+Linux gate was stopped before admission, and the combined `cce` Release,
+focused and full-unit gate is queued under `build/scratch/duel/int/final_cce/`.
+
+## CODEX Windows Image fixture follow-up (2026-12-23 ~06:00 UTC)
+
+The `f97c04362` and `9c5110582` Windows runs failed in test compilation at
+`test_duel_vial_q9.cpp:631`: doctest on MSVC cannot decompose the compound
+`CHECK_FALSE(p.is_token && CardHasSubtype(...))` expression. This is a test
+fixture error. The combined branch `wip/duel-inc-blaze` now has the same check
+through a named Boolean at **`d8fba4b9a`** (pushed, clean). Its exact-head
+Windows run is **51261269398**, initially queued. The old `cceae85da` run
+and the still-building `a31c75143` and `91dd123a6` runs were cancelled because
+they contained the same fixture. The unstarted `cce` Linux gate was stopped;
+the new exact-head Release, Q9/Blaze-focused and full-unit gate is queued at
+`build/scratch/duel/int/final_d8f/gate.sh`. None of these new gates has a
+verdict yet. The provider-owned Terastodon 4/6/8 matched trial remains on its
+unchanged, Windows-green `500583301` source head; no width has been adopted.
+
+The DPE build reached its unit-test objects without a reported error. A
+head-guarded focused/full-unit follow-up is waiting on `dpe/build1.DONE` at
+`build/scratch/duel/dpe/followup_units.sh`; it writes separate `focused.DONE`,
+`full.DONE`, and `followup_units.DONE` markers. DPE no-op and continuation
+validation remain required afterward.
+
+## CODEX Midrange Burn and DPE lane results (2026-12-23 ~06:31 UTC)
+
+The isolated `wip/duel-midburn` `900d2f602` chain completed: Release build,
+4,884-case full units, and all 16 traced duel jobs exited zero
+(`build/scratch/duel/midburn/chain1/DONE`). Every manifest job has a `.wins`
+result and parseable A/B/duel JSON traces; the logs and traces have no
+`unsupported:` line. Its diagnostic two-deal-per-seat sample gave Midrange
+Burn 0/4 against EE, 1/4 Stompy, 0/4 Merfolk, and 4/4 Cyclone. Median
+combined CPU was 775, 141, 300, and 286 seconds respectively, and the
+slowest EE game cost 1,005 combined CPU seconds. Fourteen Chain Lightning
+casts, two Searing Blaze casts, three Price of Progress casts, one Rift Bolt,
+and one Incinerator cast appeared, but no off-turn Blaze action. The complete
+audit is `build/scratch/duel/midburn/check1/review.md`. This is not the
+integrated stage-3 census, and four games per opponent cannot establish a
+win-rate verdict; the EE cost needs performance review.
+
+The `wip/duel-dpe` `5222b0e7d` local Release rebuild completed with
+`build/scratch/duel/dpe/build1.DONE=rc=0`. Its exact-head focused/full-unit
+driver is queued at `dpe/followup_units.sh`; a dependent locate/no-op DPE
+validation driver is queued at `dpe/followup_val.sh`. No DPE no-op or
+continuation verdict exists yet. Terastodon's cap 4/6/8 trial remains queued
+behind the shared lane, unchanged.
+
+## CODEX Terastodon lower-width trial (2026-12-23 ~06:38 UTC)
+
+The user wants the provider's searched target-set list to be very small on
+some boards and asked to test lower ceilings. The `500583301` selector already
+returns exactly one option on its six-weak-Plains fixture, while its default
+ceiling is 8 on genuinely contested boards. The matched cap-4/6/8 run remains
+queued at `build/scratch/duel/tera_small_500/gate_replay.sh`. A dependent
+cap-3/2 run, `replay_lower.sh`, now uses the same exact source head, binary,
+20-game manifest and seed pairs; `compare_lower.py` verifies trace completeness,
+unsupported lines, CPU, winner/digest changes and effective menu widths. Its
+focused check is the one-choice weak-board fixture. Cap 2 and cap 3 are
+diagnostic lower bounds: they cannot simultaneously retain options with all
+four opposing-target counts (0, 1, 2, 3) on a contested board, so the paired
+results must be reviewed before any adoption. No width trial has completed or
+changed the shipped default yet.
+The cap-2/3 game replays use the same trace-off setting as cap 4/6/8; only
+focused menu fixtures enable `MTG_DUEL_TERA_TRACE`. This keeps debug I/O from
+changing a time-budgeted search in just the lower-cap arms.
+
+The earlier 280-job census has 24 traced games that actually show Terastodon
+after opening hands; six overlap the 20-game width manifest. The other 18 are
+frozen as `build/scratch/duel/tera_small_500/heldout_prior_tera.json` for a
+targeted follow-up if the initial sample is inconclusive. They used 8,085
+combined CPU seconds in that earlier run, so choose follow-up caps after the
+first result. This set is selected for reaching Terastodon, not an unbiased
+win-rate sample. The width reports now include engine work units as well as
+CPU, winner flips, state digest flips and effective menus.
+
+## CODEX Terastodon r6 A/B release (2026-12-23 ~06:48 UTC)
+
+The r6 Midrange Burn sanity game finished `rc=0` with one `[duel]` row, no
+`unsupported:` or abort, completing the handoff's seven r6 pass criteria.
+All earlier r6 markers (`units`, `parse`, `flagsoff`, `sets_lazy`, `sets_old`,
+`def`, `burn3`, `verify`) are `rc=0`; the source is clean at `144c34eec`, and
+the worktree Release binary is byte-identical to `r6/bin/mtg.cand`. Pushed
+`wip/duel-terastodon` to that exact head and wrote `r6/AB.GO`. The prequeued
+`r6/queue_after_wpa4.sh` is alive; it will run smoke, then the pooled 480-job
+A/B under both big-box locks when the preceding WPA run releases them. The
+width 2/3/4/6/8 trial is separate and remains queued. A 100-checkout reference
+safety scan passed after the new sparse worktree was registered.
+The r6 head `144c34eec` is not an ancestor of the width head `500583301`:
+they are divergent workstreams. The r6 A/B measures its forecast/prune changes;
+the width trial measures the newer provider target-set menu. Their combined
+behavior still needs an exact-head integration gate.
+
+## CODEX Midrange Burn cost localization (2026-12-23 ~07:21 UTC)
+
+The 16-game isolated Midrange Burn batch's four EE cells spent median 580 s
+of fresh/live turn CPU on EE and 52 s on Burn. EE's development forecast CPU
+was 19 s median (inside its turn cost). The 0.74–1.00K combined-CPU EE tail is
+thus concentrated in EE's own main-turn search; this narrows the stage-3
+profiling target but is not a full profiler attribution. The scratch audit is
+updated at `build/scratch/duel/midburn/check1/review.md`.
+
+## CODEX combined Windows gate and Ghalta tutor repair (2026-12-23 ~07:52 UTC)
+
+The `wip/duel-inc-blaze` exact-head Windows run **51261269398** compiled, but
+the full unit step failed one case (4,964/4,965 passed):
+`Ghalta duel put: Natural Order and Turntimber carry the subset through the
+trigger` lacked the Natural Order named Ghalta hold-back variants. The older
+Linux gate `int/final_d8f/gate.sh` was cancelled before lane admission because
+that exact source head is already known red. The Windows-green Terastodon width
+trial at `500583301` is on its own source head and remains unaffected.
+
+The cause is in `CollectActions`' tutor-resolution mode: it emitted an unnamed
+Natural Order action and a named Terastodon companion for the target-set
+post-pass, but no named Ghalta companion for the hold-back post-pass. In a new,
+clean worktree/branch `wip/duel-int-stage3-d8`, commit **`c0d2ff679`** adds that
+companion only when the provider offers Ghalta hold-back and the legal tutor
+candidate list contains Ghalta. Its Windows run is **51279966637** (initially
+in progress), and `build/scratch/duel/int/final_c0/gate.sh` is queued for
+Release, focused Ghalta/Terastodon/Q9 units and the full suite. No verdict yet.
+
+A merge preview of `wip/duel-int-stage3-deluge` into the prior combined `d8`
+head resolved to exactly the `d8` tree: its source changes are already present
+or superseded. The empty merge was aborted, so `wip/duel-int-stage3-d8` is a
+single-fix descendant of `d8`, not an extra merge commit.
+
+The five-deck viewer E2E on `wip/duel-viewer-five` passed the pure/route,
+reference-overwrite, and scripted EE-vs-Giants checks. Its optional live
+Merfolk-vs-Midrange-Burn walk then ended with `read ECONNRESET` after about
+eight minutes (`build/scratch/duel/viewer-five/e2e.DONE=rc=1`). This is an
+unresolved stage-4 gate, to rerun against the integrated binary after source
+gates and inspect if it repeats; no non-EE reference was saved by that step.
+
+## CODEX Vial focused replay and reference scan (2026-12-23 ~08:09 UTC)
+
+The isolated `duel-vial` four-job replay completed `rc=0`: four `.wins`
+results, all 12 A/B/duel JSON traces parseable, and no `unsupported:`, abort,
+or `MISMATCH` in the batch log. The jobs cover EE/Merfolk and Stompy/Merfolk
+in both directions. The full small-set census verifier intentionally rejects
+the `QVIAL` diagnostic manifest because it requires all 20 ordered `CEN`
+pairings, so the focused replay was checked directly against its own manifest.
+The repository reference safety scan passed after creation of the new
+integration worktree: **101** checkouts/worktrees scanned, all references
+protected (`build/scratch/duel/refscan_20261223_0752.log`).
+
+The unresolved viewer live walk now has a test-only diagnostic commit on
+`wip/duel-viewer-five` **`3adf7c4be`**: if `/api/step` resets again, its result
+will report the failing decision frame and elapsed time. `node --check`
+passed; the live rerun still waits for the integrated binary.
+
+## CODEX stage-3 integration preflight and Call target timing (2026-12-23 ~08:27 UTC)
+
+Created clean `wip/duel-stage3-combined` from `c0d2ff679` to check the
+remaining isolated DPE and Midrange Burn heads without changing the exact-head
+gate. The DPE script, core files and unit file in `c0d2ff679` are byte-identical
+to `5222b0e7d`; its cherry-pick was aborted because `c0d2ff679` also carries
+newer duel runner and batch changes. Midrange Burn's Searing Blaze plan pin is
+already present (its cherry-pick was empty); its planeswalker and response
+changes are likewise already present, with later first-strike/SBA and paired
+burn tests on `c0d2ff679`. That cherry-pick was aborted too. The new worktree
+is clean at `c0d2ff679`; no source was merged or overwritten. Keep it as the
+scratch integration branch for a measured Terastodon cap decision after the
+queued replays. The DPE and Midrange Burn isolated runs remain useful as
+validation; they are not pending source merges.
+
+The Terastodon provider selector already returns exactly one searched choice
+on six weak opposing Plains and at most two on the two-Plains fixture, although
+its contested-board ceiling remains 8. `MTG_DUEL_TERA_MENU_CAP` can lower the
+ceiling without widening those weak boards. The cap-2/3/4/6/8 paired replays
+remain the evidence for choosing a shipped ceiling.
+
+Call of the Wild currently generates the same Terastodon target menu at
+activation and carries a pin until a Terastodon ETB fires. Its reveal/put rule
+is correct, but this is not yet a separate trigger-time search decision: the
+menu is based on the activation board, and generating variants when a hidden
+library contains Terastodon can spend search work before it appears. Treat a
+trigger-time decision boundary as an open follow-up, independent of the
+provider's Terastodon-specific target prune and numeric width trial.
+The post-worktree reference scan passed: 102 checkouts/worktrees scanned, every
+untracked or modified reference protected on origin or the autosave branch.
+
+## CODEX final-tip census and Codex-play staging (2026-12-23 ~08:39 UTC)
+
+`build/scratch/duel/stage3_current/manifest.json` freezes the 200 CEN jobs
+from the completed census, excluding the 80 CNR repeats now that Q12's cycle
+rule is default on. This gives ten deals for each of the twenty ordered
+five-deck pairings, with identical job specifications and paired seat-swap
+seeds as the frozen census; each ordered pair has five games on the play. Its
+SHA-256 is `5a83e39cbbf1dfdf36c257c9c15bd8dd8230a4a28774714e4150601115243650`.
+The matching zero-game dry manifest and `run_final_tip.sh` are staged in that
+scratch directory. The runner requires an explicit worktree, full source head
+and successful exact-head gate marker. It dry-parses before play, holds both
+big-box locks, saves both sides' logs
+and traces, then invokes `scripts/verify_duel_small_set_census.py`. It has not
+been launched: the final integrated source/cap and exact-head gate must settle
+first. No existing census output is reused.
+
+`codex_play_matrix.json` stages twenty distinct same-agent external-play duel
+cells: each of the five decks pilots against each of the other four, with two
+play and two draw seeds per pilot, disjoint from the census. All deck and
+profile files exist. The eventual Codex-play sweep will read each deck's
+`cards.json` definitions, use the integrated binary, check every flagged
+state/legality issue, and record the actual Codex driver. No sweep game has
+run yet. The Terastodon menu selector in the width-trial head `500583301` is
+text-identical to the one in the integrated `c0d2ff679` head, so the matched
+cap experiment measures the same selector that stage 3 will use; any adopted
+default still needs a fresh exact-head integrated gate.
+
+## CODEX non-EE viewer failure isolation (2026-12-23 ~08:45 UTC)
+
+The earlier Merfolk–Midrange Burn live viewer check ended with `ECONNRESET`
+after the EE–Giants round trip had passed. The old check did not identify the
+failing step; the frame/elapsed diagnostic is already on `wip/duel-viewer-five`
+at `3adf7c4be`. Test-only commit **`1a776ef6e`** adds
+`DUEL_NON_EE_ONLY=1`, which skips the expensive EE game while retaining the
+pure, route and non-EE checks. `node --check` and `git diff --check` passed.
+Both test-only commits were cherry-picked without conflict onto the clean
+integration scratch branch `wip/duel-stage3-combined` at **`d0e295047`** and
+pushed; the exact-head `c0d2ff679` source gate remains untouched. An
+F-only rerun on the frozen integrated binary is queued behind the lane as
+`build/scratch/duel/viewer-five/f_only.sh` (live PID 2118707 at 08:45 UTC).
+Its marker is `f_only.DONE`; use the new frame and elapsed report to diagnose
+any repeated reset, then rerun on the final integrated binary. This test uses
+the scratch references repo and does not touch the primary viewer.
+
+## CODEX integrated-option audit correction (2026-12-23 ~08:53 UTC)
+
+The cross-audit's historical Incinerator and Image inventories were stale for
+the integrated `c0d2ff679` tip. `opresp::Menu` already expands off-turn
+Incinerator trigger target prefixes, with distinct-target and human-chooser
+unit coverage; the source commit is an ancestor of that tip. The current
+Vialed Image menu also offers Elderscale Wurm, Worldspine Wurm, Vaultborn
+Tyrant, Incinerator, Craterhoof and Hornet Queen. Ghalta, Terastodon and
+animated Enchanted Evening faces remain open. The corrected inventory is in
+`docs/design/duel-small-set-cross-audit.md`, root commit `fc4b835cb` pushed
+to the backup branch. No source change or gate verdict is implied.
+
+At 08:53, the 2/3/4/6/8 Terastodon matched trial, `c0d2ff679` Linux gate,
+Windows CI 51279966637, DPE units, and F-only viewer rerun were still running
+or queued. The WPA big A/B held the big-box locks at 270/535 result files.
+The provider's weak-land fixtures already prove one choice on six weak Plains
+and at most two on two marginal Plains. Do not set a smaller default ceiling
+until the paired results and final exact-head gate are available.
+
+## CODEX Chain Lightning census coverage check (2026-12-23 ~09:12 UTC)
+
+Read all twenty frozen CEN Cyclone–Midrange Burn duel traces. They contain 23
+Chain Lightning casts across both seat orders. At those post-cast snapshots,
+none shows Cyclone above three life with two untapped red-producing lands;
+one late cast has Steam Vents and Xander's Lounge untapped but Cyclone at one
+life. No snapshot has an untapped Cascade Bluffs. Trace boards omit floating
+mana, so this is a bounded coverage finding: the frozen census does not prove
+the missing passive-side `{R}{R}` copy works. A focused payable-copy fixture,
+second-copy case and in-process/split parity remain required. Detail is in
+`docs/design/duel-small-set-cross-audit.md`, root commit `fd589da39` pushed
+to the backup branch.
+
+## CODEX Terastodon pre-enumeration reduction (2026-12-23 ~09:12 UTC)
+
+On scratch integration branch `wip/duel-stage3-combined`, commit
+**`c29c93dd9`** (pushed), the provider's negative target-class verdict is
+now read before the 0–3 target-set recursion. When pruning is active, a class
+the provider would reject from every searched option is skipped before its
+combinations are generated. The `MTG_UNPRUNED` path and any provider that
+declines pruning still generate every legal class combination. The existing
+selector then receives the same surviving option order; its cap and adaptive
+width are unchanged. This reduces construction work on boards full of weak
+lands without changing the Terastodon-specific value rule.
+
+An exact-head gate is queued at
+`build/scratch/duel/tera_prefilter_c29/gate.sh` (live PID 2131108 at 09:12):
+Release build, focused Terastodon units at caps 8 and 4 with menu tracing,
+then full units. Its `ALL.DONE` is the gate marker. The earlier cap trial uses
+the unchanged selector on head `500583301`; after choosing a default cap,
+rerun the integrated exact-head gate on the chosen source. Do not treat this
+new source patch as validated until its gate finishes.
+The staged `run_final_tip.sh` now accepts the exact full-head `ALL.DONE`
+marker from this gate as well as the earlier short-head format; its full
+worktree-head check and dry-before-batch checks remain. `bash -n` and the
+wrong-head negative test passed. Do not launch it until the selected final
+source and cap have a successful exact-head gate.
+
+## CODEX final-tip PGO gate preparation (2026-12-23 ~09:26 UTC)
+
+The final 200-game census is a long run. The staged runner now requires a
+PGO+LTO `mtg` binary whose `build/PGO/SRC_TREE` equals the checked-out
+`HEAD:src`, with clean source and both PGO executables present; it rejects a
+Release fallback. `build/scratch/duel/stage3_current/build_final_pgo.sh`
+builds that binary under both big-box locks after a successful exact-head
+Release gate, checks the stamp, and records its SHA-256. Both scripts passed
+`bash -n` and negative head/gate checks. Neither the PGO build nor final-tip
+census has been launched; choose the final Terastodon cap and finish its
+source gate first. The paired cap trial remains Release-pinned on every arm.
+
+## CODEX Terastodon menu width and Call trigger boundary (2026-12-23 ~09:35 UTC)
+
+The USER's latest width ruling is that the ceiling may be lower, but the more
+important property is a *very small list on some boards*. The existing
+Terastodon-specific selector already returns exactly one searched choice on
+six weak opposing Plains and at most two on two marginal Plains, independent
+of the eight-choice ceiling; `test_duel_terastodon.cpp` asserts both cases.
+The cap-2/3/4/6/8 matched replay and the integrated exact-head gate are still
+queued behind earlier lane work. Do not adopt a smaller default from intuition
+alone. Four is the smallest ceiling that can retain a representative of all
+four opposing-target counts (0, 1, 2, 3) on a contested board; the cap-2 and
+cap-3 arms intentionally test the quality cost of dropping some counts.
+
+Call of the Wild needs a genuine post-reveal trigger decision. Its current
+`ActivateRevealTop` post-pass reads whether *any* Terastodon or Ghalta exists in
+the library, fans target pins before activation, and carries one pin through
+all reveals. Merely deleting those variants would leave an unpinned provider
+pick inside the in-window rollout, contrary to the no-greedy rule. A complete
+fix must (1) reveal and put first, (2) enumerate the same provider-pruned
+Terastodon menu on the resulting battlefield when that ETB actually occurs,
+(3) branch and score its surviving choices, then (4) replay the chosen trigger
+in the executor from that post-put state. This is an independent search-node
+change; it must not be folded into the numeric menu-width trial. A clean
+scratch branch `wip/duel-call-trigger` at `c29c93dd9` is reserved for it;
+its first source commit is `62224e4ce` (pushed). That commit extracts the
+existing 117-line Terastodon menu body into `TerastodonTriggerMenu` without
+changing its call site. A byte comparison after removing indentation confirms
+the menu body is identical. This is preparation for a post-put call; it does
+**not** yet change Call's activation-time choice or fix the trigger boundary.
+An exact-head Release build, focused Terastodon units and full units are queued
+through the small-job lane at `build/scratch/duel/call_trigger_extract/gate.sh`
+(live PID 2144688 at 09:38). Its `ALL.DONE` marker is the verdict, still absent.
+The post-worktree reference scan passed at 09:40: 103 checkouts/worktrees,
+all untracked or modified reference games protected on origin or autosave
+(`build/scratch/duel/refscan_20261223_0934.log`).
+
+## CODEX Terastodon name-only hand cost fix (2026-12-23 ~09:50 UTC)
+
+The own-target prune was reading `c.m_mana_cost` directly from hand cards.
+Dealt hand cards are name-only placeholders whose cost is `{0}`, so an
+eight-mana Craterhoof follow-up could fail to protect the Forests it needs.
+On clean scratch branch `wip/duel-tera-zone-cost` at **`4c45db388`** (pushed),
+`TeraMenuPrune` now resolves each hand card through `CardDatabase::LookupCached`
+before testing land type and mana value, falling back to the card itself only
+for an unknown definition. The focused unit stages name-only Terastodon,
+Craterhoof and Forest cards and checks both `own_kmin/own_kmax == 1` and the
+actual searched menu's `TD,1` present / `TD,3` absent. This specifically
+covers the production representation missed by the full-definition fixture.
+Its exact-head Release build, focused Terastodon units and full units are
+queued at `build/scratch/duel/tera_zone_cost/gate.sh` (live PID 2148906 at
+09:50); `ALL.DONE` is pending. This branch descends from `c29c93dd9` and is
+not merged into the integration head. Once the c29, Call-extraction and this
+gate pass, combine the two independent source commits, gate the resulting
+exact head, then choose the measured menu ceiling for final stage-3 runs.
+
+The Windows `build` run **51279966637** for integrated base head
+`c0d2ff679` completed `success` at 09:37 (its one job, “Windows build and
+checks”, also reports success). This does not validate the newer c29 prefilter
+or the two independent source commits above; their own gates remain pending.
+The post-worktree reference scan passed at 09:54: 104 checkouts/worktrees,
+every untracked or modified reference protected on origin or autosave
+(`build/scratch/duel/refscan_20261223_0950.log`).
+
+## CODEX Call of the Wild trigger audit (2026-12-23 ~10:00 UTC)
+
+The existing main-phase Call action (`ActivateRevealTop`) can pay for K
+sequential activations in one plan action. Both `ApplyPlanDirect` and its
+`AIEngine` executor twin wrap the whole K-reveal loop in one
+`TeraPutChoiceScope`; the scope is consumed by the first Terastodon ETB.
+`ApplyRevealTopDeploy` currently puts a creature, runs its enter watchers,
+then runs its own ETB inline. Thus the prior `td_call` fan is both early and
+incomplete for two Terastodons revealed by one K-burst: its pin can decide
+only the first trigger, and a later one falls to the unpinned pick.
+
+The trigger-boundary change must preserve these ordered events for **each**
+paid activation: reveal, put (or graveyard), enter watchers, Terastodon target
+menu on the resulting battlefield, ETB resolution, then the next activation.
+The same provider-owned `TerastodonTriggerMenu` from `62224e4ce` must be used
+there. The pre-reveal action must not fan based on whether a hidden library
+contains Terastodon; a noncreature reveal should never pay for a target menu.
+For in-window search, the selected menu member must be a scored branch and
+the executor must replay that exact branch after the same reveal, not run a
+fresh heuristic pick. A breakpoint-style post-put search node is the existing
+engine pattern for a state-changing action that creates a new decision; the
+Call site must account for one occurrence per Terastodon ETB, including a
+second one in the same K-burst. Do not replace the early fan with an unpinned
+`FireOwnEtbTriggers` call: that would merely move a greedy choice inside the
+search window.
+
+Acceptance cases for the eventual source patch: (1) Terastodon deeper in the
+library causes no activation-time target fan until revealed; (2) an enter
+watcher that changes the board is visible to the target menu; (3) two
+Terastodons revealed by a K-burst get independent searched menus and executor
+replay; (4) a Ghalta reveal that puts Terastodon reaches the same trigger
+choice; (5) `MTG_UNPRUNED` offers all legal 0/1/2/3-target sets while the
+provider's weak-board fixture still returns one choice; (6) search and
+executor agree on the resulting state and trace. The numeric 2/3/4/6/8
+ceiling trial remains separate from this timing repair.
+
+## CODEX Terastodon integration base (2026-12-23 ~10:05 UTC)
+
+Created and pushed `wip/duel-tera-postput-base` at `9870c0f75`, descending
+from `c29c93dd9` and combining the behavior-neutral trigger-menu extraction
+(`62224e4ce`) with the name-only hand-cost fix (`4c45db388`). The cherry-pick
+was clean; `git diff --check c29c93dd9..9870c0f75` passed. This branch is a
+source integration base for the eventual per-reveal Call change. It does not
+fix Call's early fan or the K-burst trigger choice yet, and it has not passed
+an exact-head Release gate. The individual exact-head gates, Windows checks,
+and the 2/3/4/6/8 cap replays are still in flight; do not treat this branch as
+the final stage-3 source until those results and the Call fix are integrated.
+
+## CODEX human Terastodon zero-target correction (2026-12-23 ~10:15 UTC)
+
+Follow-up `c57e815e7` on pushed `wip/duel-tera-postput-base` fixes a viewer
+choice leak: with the human board chooser installed, choosing zero Terastodon
+targets previously made `tera_human` false and let the duel provider's unpinned
+opposing-target fallback destroy a permanent anyway. Now human mode covers zero
+as well as positive counts; only positive counts open target prompts. A focused
+unit stages a provider that would destroy the opponent's Mountain, chooses
+zero at the human K prompt, and checks the board, graveyards and Elephant counts
+stay unchanged. `git diff --check` passed. Exact-head Release build, focused
+Terastodon units and full units are queued in
+`build/scratch/duel/tera_postput_c57/gate.sh` (PID 2166945); Windows run
+51306957146 is pending. Neither is a pass yet. Call's trigger-time search is
+still outstanding.
+
+## CODEX Call post-put trigger search candidate (2026-12-23 ~10:25 UTC)
+
+Pushed scratch branch `wip/duel-call-postput` at `e7cd9354d`, descending
+from `c57e815e7`. It removes the `ActivateRevealTop` Terastodon target fan
+that inspected the library before reveal. The Call action now puts each
+revealed creature, fires enter watchers, then lets its Terastodon trigger ask
+for the provider-pruned menu on the resulting board. The search's existing
+probe-and-fan pattern replays the plan, branches the first unpinned trigger,
+and repeats for every later trigger in the same K-burst; the plan records one
+menu rank per actual Terastodon ETB. `ApplyPlanDirect` and `AIEngine` install
+the same scoped pin stream. A Terastodon put by a revealed Ghalta is inside
+that Call scope. The original direct cast and named-put target fans remain.
+
+The focused test now requires Call actions to have no pre-reveal `@TD` pin,
+then applies post-put ranked plans; it covers a noncreature reveal followed
+by Terastodon and a burst revealing two Terastodons. `git diff --check`
+passed, but this is **unvalidated source** until its exact-head Release build,
+focused Terastodon units, full units (`build/scratch/duel/call_postput_e7/gate.sh`,
+PID 2169763) and Windows run 51308841559 pass. Do not integrate into the
+stage-3 final source on the strength of the code review alone. The broader
+Call/Ghalta hold-back timing and full executor trace parity still need audit.
+
+### Follow-up: preserve goldfish Call's resolution path (~10:35 UTC)
+
+`wip/duel-call-postput-gold` at pushed `8ff6e9e17` descends from e7 and
+installs the post-put menu hook only when the provider searches opposing
+Terastodon targets. A goldfish Call keeps its previous unpinned ETB path; a
+focused test checks it gets no duel trigger-rank fan and still puts Terastodon.
+The e7 local gate was stopped while still waiting for a lane (`build.log` was
+zero bytes), marked `call_postput_e7/SUPERSEDED`. Its replacement exact-head
+Release/focused/full gate is `build/scratch/duel/call_postput_8ff/gate.sh`
+(PID 2173571); Windows run 51309938127 is pending. No passing result yet.
+
+### Queue consolidation (~10:40 UTC)
+
+The intermediate exact-head gates for c29 prefilter, 622 extraction, the
+name-only cost fix, and c57 human zero fix had all waited for a lane without
+starting (`build.log` zero bytes). Those four queued process groups were
+stopped and marked `SUPERSEDED` in their gate directories. The final 8ff
+source includes all four changes and has its own full gate; the separate
+2/3/4/6/8 numeric-cap trial remains queued. Git ancestry checks confirmed
+c29, 622 and c57 are ancestors of 8ff; the 4c45 cost fix was cherry-picked
+into its 987 ancestor. Superseded Windows runs 51294877297, 51301652377,
+51304847204, 51306957146 and 51309753684 received cancellation requests
+so the final 8ff run can start sooner. The e7 Windows build remains live as an
+early compile check. None of these cancellations is a passing gate.
+
+### Call post-put Plan size guard repair (~10:45 UTC)
+
+Windows run 51308841559 for e7 failed in the Release compile at the
+`TurnSolver::Plan` size assertion. The new `call_tera_choices` vector was
+already included in `PlanDomCensus`'s Xaxes key, but the explicit size pin
+still described the prior layout. Pushed follow-up **`63927b7cf`** on
+`wip/duel-call-postput-gold` updates the asserted size from 824 to 848 and
+documents the new field. The 8ff local gate was still queued with a zero-byte
+build log, so it was stopped and marked `call_postput_8ff/SUPERSEDED`; its
+Windows run 51309938127 received a cancellation request. The replacement
+exact-head Release/focused/full gate is
+`build/scratch/duel/call_postput_639/gate.sh` (PID 2180456), and Windows run
+51312046224 is in progress. Neither is yet a pass. The numeric-cap trial
+continues independently at its exact 500583301 head. Its six-weak-Plains
+fixture offers one searched Terastodon choice and the two-marginal-Plains
+fixture at most two, regardless of the eight-choice ceiling; the 2/3/4/6/8
+paired replay must decide the ceiling before the stage-3 source is frozen.
+
+### Call/Ghalta test follows the trigger boundary (~10:47 UTC)
+
+Source review found that the older Call-reveals-Ghalta test still expected a
+Terastodon target pin on the unrevealed Call action. Pushed **`f7be65aa0`** on
+`wip/duel-call-postput-gold`: that test now checks the Call action has no
+`@TD` pin, Ghalta holds the Elf and puts Terastodon, and the resulting
+Terastodon trigger receives a searched post-put choice that can remove
+Opalescence. The 639 local gate was still queued with a zero-byte build log;
+it was stopped and marked `call_postput_639/SUPERSEDED`, and Windows run
+51312046224 was cancelled. Replacement exact-head Release/focused/full gate:
+`build/scratch/duel/call_postput_f7/gate.sh` (PID 2181918). Windows run
+51312848241 is in progress. Neither has yet passed.
+
+The cap-trial `500583301` Release build entered the small-job lane at about
+10:48 UTC (`tera_small_500/build.log`, 550 build steps); the replay arms remain
+dependent on that build and its units. The new reference-safety scan passed
+all **107** checkouts/worktrees at about 10:55 UTC
+(`build/scratch/duel/refscan_20261223_1048.log`): every modified or untracked
+reference is protected on origin or the autosave branch. The trial head
+predates the later name-only hand-cost fix, so its matched cap comparisons
+measure the earlier source; a final-tip replay will still be needed after the
+cap and post-put trigger change are integrated.
+
+The older `c0d2ff679` integrated Linux gate (`int/final_c0/gate.sh`) was
+still waiting for a lane with a zero-byte build log. Since c0 is an ancestor
+of the exact-head `f7be65aa0` gate, it was stopped and marked
+`int/final_c0/SUPERSEDED` to release that queue position. Its already-passed
+Windows run 51279966637 remains valid for c0 only; the f7 Windows and Linux
+gates are the current source verdicts.
+
+### Call watcher-draw acceptance fixture (~11:05 UTC)
+
+The post-put Call handoff also requires a target menu after enter watchers.
+Pushed test-only descendant **`5e55bd7e4`** on `wip/duel-call-watcher`
+(worktree `build/scratch/duel/call_watcher_wt`, on the build volume). The
+fixture reveals Terastodon under Call while our Vaultborn Tyrant is on board;
+its enter watcher draws a name-only Worldspine Wurm before Terastodon's
+trigger. Before the reveal, the provider menu admits destroying three own
+Forests. After the draw, every searched Call trigger variant must preserve
+all nine Forests and give us no Elephant, because the eleven-mana follow-up
+needs them. The test also checks the Wurm is actually in hand after apply.
+`git diff --check` passed. Windows run 51316458735 is in progress. This is
+not yet a validated test or integrated source; keep `f7be65aa0`'s existing
+gate running. On a passing test, cherry-pick the fixture into the final
+source branch and run its exact-head incremental Linux gate.
+
+Follow-up **`c7c969070`** makes the Wurm in that library a name-only card,
+matching the production draw representation and exercising the follow-up
+mana-cost lookup. The earlier 5e55 Windows run was cancelled; exact-head
+Windows run 51316985909 is in progress for c7c. The test-only branch remains
+separate from the f7 source gate until this result is known.
+
+Source review found a further boundary case: `ApplyPlanDirect` and the
+executor installed the Call menu hook even for an unpinned plan outside the
+searched decision space, silently replacing the provider's established
+beyond-horizon `EtbDestroyOpposingPick` with menu rank zero. Follow-up
+**`1e7543ae1`** on the same branch installs the hook only for a plan carrying
+Call trigger ranks or for the matching in-window probe. The executor uses it
+only for ranked plans. This preserves the ordinary unpinned rollout and still
+branches every actual post-put trigger during search. `git diff --check`
+passed. The c7 Windows run was cancelled; exact-head run 51317551598 is
+pending. The f7 source gate stays on its own head while this descendant is
+validated.
+
+The post-worktree reference-safety scan passed **108** checkouts/worktrees
+(`build/scratch/duel/refscan_20261223_1112.log`): every untracked or modified
+reference is protected on origin or the autosave branch. At ~11:20 UTC,
+Windows runs 51312848241 (f7) and 51317551598 (1e) were both still in their
+Release build steps. The cap-trial Linux build was progressing through the
+test objects at its frozen 500583301 head; no cap result is available yet.
+
+### Unpinned Call fallback test (~11:24 UTC)
+
+Pushed **`3ab32ec33`** on `wip/duel-call-watcher`. A small test provider
+declares duel Terastodon targeting but deliberately picks Opalescence for an
+unpinned trigger. Applying an unpinned Call plan must destroy that permanent
+and make exactly one opposing Elephant. This distinguishes the provider's
+pick from the menu's rank-zero own-only option and directly guards the
+`1e7543ae1` fallback repair. `git diff --check` passed. The earlier 1e Windows
+run was cancelled; exact-head run **51319852890** is in progress. The f7
+Windows run and its queued Linux gate remain in flight as the predecessor
+build baseline. No final-source gate is green yet.
+
+### Terastodon menu-width direction (~11:30 UTC)
+
+The user wants the searched target list to be **very small on boards where the
+ranking is confident** and wants lower ceilings tested, not an automatic fixed
+width. The provider already applies a state-dependent useful-width limit under
+the numeric ceiling. Its focused six-weak-Plains board returns exactly one
+choice, and the two-marginal-Plains board returns at most two even when the
+ceiling is eight. The frozen `500583301` matched replay trial covers ceilings
+8, 6, 4, 3, and 2; its Release build was at 162/550 steps with no error at
+~11:30 UTC. Keep the default at eight until the paired outcome/work-unit data
+arrive. Choose a lower ceiling only after checking the actual menu sizes,
+winner/round changes, and whether the choice still represents the important
+opposing target counts on contested boards. The trial head predates later
+Call hand-cost and watcher fixes, so recheck a selected ceiling on the final
+source tip.
+
+## CODEX HANDOFF -- checkpoint #16 (2026-12-23 ~11:38 UTC)
+
+The user asked to hand this work to Claude. Codex is stopping source work and
+pausing its persistent 1v1 goal after this checkpoint. The authoritative
+stage requirements are `docs/design/duel-small-set-stages.md` and
+`docs/design/duel-small-set-cross-audit.md`; checkpoint #15 and the updates
+above describe the earlier work. **Stage 3 is not yet complete.** No final
+integrated tip, final 200-game census, same-agent external-play sweep, or
+stage-4 primary-viewer review is claimed.
+
+### Source heads and exact-head gates
+
+- `wip/duel-call-postput-gold` is pushed at **`f7be65aa0`**. Its exact-head
+  Release/focused/full Linux gate is
+  `build/scratch/duel/call_postput_f7/gate.sh` (PID **2181918**); as of
+  ~11:36 its `build.log` was still zero bytes, queued for the small-job lane.
+  Windows run **51312848241** was still `in_progress`. Do not advance this
+  worktree's HEAD before its gate exits or deliberately retire that gate.
+- Its pushed descendant `wip/duel-call-watcher` is **`3ab32ec33`** in
+  `build/scratch/duel/call_watcher_wt`. It adds the watcher-draw fixture,
+  name-only follow-up cost lookup, ranked-plan-only Call menu hook and direct
+  unpinned provider-fallback fixture (commits `5e55bd7e4`, `c7c969070`,
+  `1e7543ae1`, `3ab32ec33`). Windows run **51319852890** remained
+  `in_progress`. This descendant needs an exact-head local gate after f7's
+  gate and, if CI reveals a failure, a repair before integration.
+- `wip/duel-tera-small-menu` is pushed/frozen at **`500583301`** in
+  `.claude/worktrees/duel-chain-copy`. Its exact-head Linux
+  `build/scratch/duel/tera_small_500/gate_replay.sh` (PID **1924409**) was
+  compiling at **182/550** steps, no error, ~11:36. The dependent cap-6
+  runner (PID **1932678**) and cap-3/2 runner (PID **2098423**) are waiting
+  for the build, focused/full units and preceding replay arms. Results are
+  recorded as `*.DONE` and `width_comparison.md` / `lower_comparison.md` in
+  that directory. None existed at handoff. The default ceiling remains 8.
+  This trial head predates the later Call name-only fix; replay the selected
+  width on the final source tip. The user explicitly prioritizes a **very
+  small list on some boards** and wants the lower widths explored. Existing
+  focused boards produce exactly one option with six weak opposing Plains
+  and at most two with two marginal Plains under the eight-choice ceiling.
+  Cap 4 is the smallest ordinary ceiling that can retain one option for
+  each opposing target count 0/1/2/3 on a contested board; caps 2/3 expose
+  that tradeoff.
+- A clean, unpushed `wip/duel-chain-response` worktree was created at
+  `build/scratch/duel/chain_response_wt`, based on `3ab32ec33`. **It has no
+  source edits.** Codex inspected the Chain Lightning gap but did not land a
+  partial fix. `ContinueChainLightning` in `src/core/SpellEffects.h` only
+  enters its payment loop for `damaged_controller == active_player_index`
+  with a human free-cast chooser. The cross-audit's post-damage passive-side
+  `{R}{R}` copy remains missing. `DuelResponseHooks.h` hooks are real-turn
+  only; `DuelRunner.cpp`'s `GenericWindow`, `SearchResponse`,
+  `PaidOwnerState`, `LiveCanPay` and owner operation replay show the pattern
+  for a resolution-time hook. The split route in `DuelSplit.inc` needs a
+  matching request/patch: an in-process-only repair would not clear the gap.
+
+### Running measurements and other lanes
+
+- WP-A pooled A/B is still live at PID **2019984**, **328/535** `.wins`
+  at ~11:36, under the big locks in
+  `build/scratch/duel/review-set1/wpa/ab`. Its earlier 24-thread attempt
+  ended rc137; the 8-thread resumed process is the active one. Do not start
+  the final PGO build while it holds the big lane.
+- Image-face branch gate `build/scratch/duel/vial/image_faces/gate.sh` PID
+  **1820198** was at **365/545** Release steps, no error. Other queued lanes
+  include DPE, horizon, and classifiers. Check their own markers rather than
+  inferring completion from the parent PID.
+- Primary viewer PID **2748753** is still live from the primary checkout.
+  `build/scratch/duel/viewer-five/e2e.DONE=rc1` (EE–Giants passed;
+  Merfolk–Midrange Burn hit `ECONNRESET` after ~8 minutes). The F-only
+  diagnostic retry `viewer-five/f_only.sh` PID **2118707** is queued, with
+  zero-byte `f_only.out`/`.err`. Do not restart the viewer until the stage-4
+  primary-checkout plan and reference-safety check permit it.
+- `build/scratch/duel/int/flips/ALL.DONE=rc0`, but `both.DONE=rc1` due
+  nine Extra Turns GT differences (`review.md`). Classifiers are queued.
+  Do not call the flip workstream fully clear from `ALL.DONE` alone.
+
+### Next actions and protected state
+
+1. Poll both Windows runs and the exact-head Linux gates. Once f7's gate
+   finishes, fast-forward its worktree/branch to the validated descendant
+   `3ab32ec33` (or a repaired descendant), then run an exact-head incremental
+   Release/focused/full gate. Avoid changing a worktree under an active
+   exact-head gate.
+2. Read the matched cap trial's `*.DONE` markers and comparison files, not
+   just its queue scripts. Compare effective menu widths, winner/round,
+   digests and work units. If a lower cap is selected, verify it on the
+   final source. Keep the state-dependent one-choice weak-board behavior.
+3. Close the remaining cross-audit gaps, especially Chain Lightning's
+   passive-side copy and its in-process/split parity, then run the final
+   exact-head gate. The staged PGO/census scripts in
+   `build/scratch/duel/stage3_current/` require a validated full source SHA.
+   `manifest.json` has 200 jobs: five decks, all 20 ordered pairings, ten
+   games each. `codex_play_matrix.json` has 20 cells for the same-agent
+   external-play sweep (Claude should use Claude agents and record it as
+   Claude-play). Verify the census with
+   `scripts/verify_duel_small_set_census.py` and inspect each interaction;
+   a batch exit alone is insufficient.
+4. Preserve the user's dirty primary files: `test/ref_bench.json`,
+   `o1.txt`, `r1.txt`, `r2.txt`, `r2.txt.err`, `r8_*.txt`. Do not stage or
+   clean them. Primary branch `feature/control-mode` includes this handoff
+   and pushes to `backup/duel-overnight-20261217-0335`.
+
+The post-worktree reference scan
+`build/scratch/duel/refscan_20261223_1132.log` completed **rc0** after
+scanning all **109** checkouts/worktrees: every untracked or modified
+reference is protected on origin or the autosave branch. No new reference
+was shown by primary `git status --short references` at handoff. Run the
+scan again before any worktree removal, viewer restart or later session
+close, as required by `CLAUDE.md`.

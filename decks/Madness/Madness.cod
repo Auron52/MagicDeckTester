@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cockatrice_deck version="1">
+    <deckname></deckname>
+    <comments></comments>
+    <zone name="main">
+        <card number="4" name="Jaya Ballard, Task Mage"/>
+        <card number="3" name="Imperial Recruiter"/>
+        <card number="3" name="Chandra Ablaze"/>
+        <card number="19" name="Mountain"/>
+        <card number="4" name="Fiery Temper"/>
+        <card number="2" name="Violent Eruption"/>
+        <card number="4" name="Squee, Goblin Nabob"/>
+        <card number="1" name="Rings of Brighthearth"/>
+        <card number="4" name="Rakdos Carnarium"/>
+        <card number="4" name="Mind Stone"/>
+        <card number="4" name="Lightning Bolt"/>
+        <card number="2" name="Magma Jet"/>
+        <card number="3" name="Plargg, Dean of Chaos"/>
+        <card number="2" name="Monument to Endurance"/>
+        <card number="1" name="Lightning Greaves"/>
+    </zone>
+</cockatrice_deck>

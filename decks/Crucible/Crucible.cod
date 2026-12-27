@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cockatrice_deck version="1">
+    <lastLoadedTimestamp>Thu Dec 24 02:40:47 2026</lastLoadedTimestamp>
+    <deckname></deckname>
+    <format></format>
+    <bannerCard providerId=""></bannerCard>
+    <comments></comments>
+    <tags/>
+    <zone name="main">
+        <card number="3" name="Crucible of Worlds"/>
+        <card number="4" name="Exploration"/>
+        <card number="2" name="Sylvan Scrying"/>
+        <card number="4" name="Crop Rotation"/>
+        <card number="4" name="Verdant Catacombs"/>
+        <card number="2" name="Inquisition of Kozilek"/>
+        <card number="2" name="Thoughtseize"/>
+        <card number="4" name="Icetill Explorer"/>
+        <card number="1" name="Strip Mine"/>
+        <card number="4" name="Wasteland"/>
+        <card number="2" name="Toxic Deluge"/>
+        <card number="1" name="Urborg, Tomb of Yawgmoth"/>
+        <card number="1" name="Forest"/>
+        <card number="1" name="Swamp"/>
+        <card number="2" name="Field of the Dead"/>
+        <card number="1" name="Golgari Rot Farm"/>
+        <card number="2" name="Ancient Tomb"/>
+        <card number="4" name="Overgrown Tomb"/>
+        <card number="1" name="Maze of Ith"/>
+        <card number="1" name="Karakas"/>
+        <card number="1" name="Thalia and The Gitrog Monster"/>
+        <card number="1" name="Temple Garden"/>
+        <card number="4" name="Windswept Heath"/>
+        <card number="1" name="Indatha Triome"/>
+        <card number="1" name="Yavimaya, Cradle of Growth"/>
+        <card number="1" name="Maelstrom Pulse"/>
+        <card number="1" name="Azusa, Lost but Seeking"/>
+        <card number="1" name="Abrupt Decay"/>
+        <card number="3" name="Profane Tutor"/>
+    </zone>
+</cockatrice_deck>

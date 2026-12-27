@@ -1,0 +1,1294 @@
+# Control decks: analysis checkpoint (2026-12-24, pre-compaction)
+
+USER request (2026-12-24): load new control decks, "at least do some of the heavy inference parts" while usage is
+plentiful (~21 h). USER concern: integration is hard without the goldfish steps. Answer given: research scales freely;
+implementation by MECHANIC package on one integration branch; validation duel-based (unit/scenario tests, duels vs the
+small set both seats, duel Claude-play sweep, USER refs); duel census rows instead of goldfish GT (a standing duel
+regression tier is a design decision to write up for the USER).
+
+## Decks (all committed in the primary checkout on feature/control-mode, local commits; backup branch pushed)
+- Counterspells (ledger `docs/design/analysis-Counterspells.md`; 12 missing; research DONE)
+- Atemsis, Boros Control, Crucible, Swamps (added by USER 2026-12-24; research fan-out mostly DONE)
+- Isochron, Madness, Blue Lifegain (added by USER 2026-12-24 just before compaction; coverage run, research NOT started)
+  Missing: see `logs/control-decks/coverage-batch2.txt`.
+  - Isochron: Isochron Scepter, Muddle the Mixture, Copy Artifact, Dawn Charm, Orim's Chant, Boomerang, Raugrin Triome
+    (Scepter + Orim's Chant already researched under Boros Control)
+  - Madness: Jaya Ballard Task Mage, Imperial Recruiter, Chandra Ablaze, Fiery Temper, Violent Eruption, Squee Goblin
+    Nabob, Rings of Brighthearth, Plargg Dean of Chaos, Monument to Endurance
+  - Blue Lifegain: Ivory Tower, Well of Lost Dreams, Paradox Haze, Dimir Aqueduct, Fabricate, Foil, Trinket Mage, Land
+    Tax, Scroll Rack, Venser's Journal, Porphyry Nodes, Aetherflux Reservoir, Copy Artifact, The One Ring, Academy
+    Ruins, Alhammarret's Archive
+
+## Research drafts
+`logs/control-decks/<Deck>/<card>.json` (gitignored scratch; brief `logs/control-decks/research-brief.md`).
+Done: all 12 Counterspells; Atemsis (Atemsis, Treasure Cruise, Dig, Teferi, Narset, Lórien, Jwari); Boros (Jokulhaups,
+Farewell, Wrath, DoJ, Ajani, Elspeth, Assemble, Rugged Prairie, Everybody Lives!); Crucible (Crucible, Azusa,
+Icetill, Urborg, Yavimaya, Indatha, Field of the Dead, Thalia&Gitrog, Maelstrom Pulse, Abrupt Decay); Swamps (Hymn,
+Mind Twist, Nightmare, Korlash, Consuming Corruption, Arena, Go for the Throat, Mutilate, Lashwrithe, Witch's Cottage,
+Sorin, Ob Nixilis, Inquisition, Thoughtseize, Maze of Ith, Karakas). Still running at compaction: Commit//Memory; Slip/Silundi/Flow; Isochron Scepter+Orim's Chant; Strip
+Mine+Wasteland.
+
+## Design docs (uncommitted in primary checkout docs/design/)
+- `duel-control-response-architecture.md` (R0-R10; counter wars; 4 existing bugs)
+- `duel-hold-vs-deploy.md` (H0-H6 reaction fan)
+
+## Cross-cutting findings (engine-level packages)
+- Duel response menu gaps: end-step own-effect instants, flash creatures, graveyard-source casts, modal kinds,
+  instant REMOVAL (Go for the Throat, Decay, Swords...), counter wars, active-side combat priority (no deck can cast an
+  instant in its own combat).
+- Planeswalkers in duel: no attacks on walkers, loyalty not projected (loyalty 0 on the other side); fixes live on
+  wip/duel-midburn-integrated / wip/duel-int-stage3 (c112ce19c, 90e560156, 07b639a00 ...), not on feature/control-mode.
+  `MTG_DUEL_PW_LEAF` off by default (USER call).
+- Existing bugs: countered responses still apply effects (Remand draw, Brainstorm, flash creature); Toxic Deluge
+  goldfish_inert also makes it uncastable in duels; creature-only burn (Skred) target is a heuristic pick (no-greedy
+  violation); Swamp-count damage reads the wrong player's lands on the opponent's turn; fetch played+cracked misses
+  landfall name count; bounce-land returns before landfall triggers (Scute Swarm too); extra-land-drop re-solve cap of 4
+  passes unless Fastbond; position key omits graveyard land names; Fatal Push family resolver skips dies/LTB triggers;
+  regeneration only in combat and only for the active player.
+- Hidden info: discard needs opponent hand count + random discard over real hand + chance node over samples.
+- Big shared mechanics: modal mode-mask; graveyard casting (flashback grant, delve, aftermath, Crucible land play);
+  type-granting lands; no central LoseLife (92 raw sites); destroy-all / -N/-N sweep helpers; living weapon,
+  Phyrexian equip.
+
+## Integrator I1 (running)
+Worktree `.claude/worktrees/counterspells-cards`, branch wip/counterspells-cards (base 2fb1076b4): WP-C1 caster-aware
+cost, WP-C3 countered-response effects, WP-C2 Memory Lapse duel counter, Medallion, Dismiss, Spell Snare,
+Miscalculation, Mystic Sanctuary, Force of Will. Handoff file if it stops: logs/cs/integrator-handoff.md.
+
+## Open USER questions from the control-deck research (defaults taken)
+See `docs/design/analysis-Counterspells.md` (Q1-Q7) plus:
+- Atemsis: searched cycling decisions (default yes); Atemsis flash only at AfterAttackers/EndStep under Teferi (prune;
+  needs USER); discard buckets (draft: dupes of a MV first); delve lands-first prune (default no).
+- Boros: never-cast sweepers in goldfish (Wrath/DoJ/Jokulhaups/Farewell; default no prune); Jokulhaups pre-tap all/none
+  only (default two options); out-of-combat regeneration now (recommend yes, Korlash needs it).
+- Swamps: Consuming Corruption own-target prune/never-cast in goldfish (default no prune); Witch's Cottage fallback order
+  Korlash > Nightmare > decline (review).
+- Crucible: own cast order needed (USER-owned).
+- Decay: active-side priority in its own combat: in scope? (default: record as a known gap in the duel stack design).
+- Response design: U1-U4 (see the architecture doc); hold-vs-deploy Q1/Q2.
+
+## Next steps
+1. Collect the 7 running research drafts; launch research for Isochron / Madness / Blue Lifegain (dedupe vs existing
+   drafts: Scepter, Orim's Chant, Copy Artifact shared).
+2. Write `docs/design/control-decks-integration-plan.md`: mechanic packages in dependency order across all decks, the
+   duel-validation route, and the duel-census-as-regression proposal for the USER.
+3. Commit the design docs + ledger (primary checkout, local feature/control-mode commits ride along at landing).
+
+Late additions: Ob Nixilis −3 own-target prune (USER call, default none); discard free-turn veto when the stripped hand
+held a castable permanent (default yes, Sire precedent) and discard on the free-turn lock list (default yes); Kami of
+False Hope ignores "can't be prevented" (existing bug); Ob's −8 is the first emblem given to an opponent.
+
+## Update before compaction (all 5-deck research drafts DONE)
+All research agents for Counterspells / Atemsis / Boros Control / Crucible / Swamps have finished (incl. Commit//Memory,
+Slip/Silundi/Flow, Scepter/Chant, Strip Mine/Wasteland). Extra questions: Commit//Memory preferred discard (default no)
+and goldfish self-targeting of Commit (default offered); Crucible LD target order under small budgets (default: only
+colour source > utility lands > untapped first; ordering only); Scepter imprint package (default all 7 names + decline
+searched); Silundi Vision decline-reveal in the duel (default not offered). Findings: duel forecast skips LANDS in its
+per-removal counterfactual -> land destruction has zero search value in the duel today; PushFreeCast picks free burn
+targets itself (greedy); Ranger-Captain cast lock is a 99-mana tax that free casts bypass; kicked faces report the
+kicked MV.
+Next: research for Isochron (Muddle the Mixture, Copy Artifact, Dawn Charm, Boomerang, Raugrin Triome), Madness (9),
+Blue Lifegain (16; Copy Artifact shared), then the integration plan doc.
+
+## Update 2026-12-24 10:30 UTC: batch 3 (5 more decks) research launched
+USER added Artifact Destruction and Red Land Destruction (committed aec8b4b10). Coverage: logs/control-decks/coverage-batch2.txt,
+coverage-batch3.txt. 55 unique missing cards (deduped: Isochron Scepter, Orim's Chant, Strip Mine already drafted;
+Copy Artifact and Muddle the Mixture shared). Nine Opus research agents, by mechanic:
+- AD removal spells: Ancient Grudge, Shattering Pulse, Smash, Shattering Spree, Embereth Shieldbreaker, Sylvok Replica
+- AD hate permanents: Gorilla Shaman, Trygon Predator, Pithing Needle, Ratchet Bomb, Tormod's Crypt, Liquimetal Torque
+- Artifact copy/type-change: Liquimetal Coating, Mycosynth Lattice, Sculpting Steel, Karn, Sword of Sinew and Steel,
+  Copy Artifact (AD), Fabricate, Trinket Mage (Blue Lifegain)
+- Land destruction (RLD): Molten Rain, Stone Rain, Pillage, Ruination, Roiling Terrain, Deus of Calamity, Shrine of
+  Burning Rage, Jaya Fiery Negotiator
+- Madness spells/outlets: Fiery Temper, Violent Eruption, Squee, Monument to Endurance, Plargg, Chandra Ablaze
+- Madness engines: Jaya Ballard Task Mage, Imperial Recruiter, Rings of Brighthearth
+- Lifegain payoffs (BL): Ivory Tower, Well of Lost Dreams, Aetherflux Reservoir, Alhammarret's Archive, Venser's
+  Journal, The One Ring
+- BL support: Paradox Haze, Scroll Rack, Land Tax, Porphyry Nodes, Academy Ruins, Dimir Aqueduct
+- Isochron + misc: Muddle the Mixture, Dawn Charm, Boomerang, Raugrin Triome (Isochron), Foil (BL), Ketria Triome (AD)
+Drafts land in logs/control-decks/<Deck>/. Next: collect, then docs/design/control-decks-integration-plan.md.
+
+- USER ruling 2026-12-24 (Wizards legend rule: keep the card, not the Archmage token): see logs/control-decks/USER-RULINGS.md
+
+## Update 2026-12-24 ~12:30 UTC: all research done (18 decks, 174 drafts)
+- Batch 4 decks committed 16afec644: Arcane, Grandeur, Humility, Pinger, Reduce Cost Sorceries, Wizards.
+- All 174 drafts in logs/control-decks/<Deck>/. Scryfall check (logs/control-decks/scryfall_check.py, batch endpoint):
+  161 ok, 11 wording-only, 2 semantic (Smash: no regeneration clause; Murmuring Bosk: Treefolk reveal). Report
+  logs/control-decks/scryfall-check.md; cache scryfall-oracle.json.
+- Compact index logs/control-decks/draft-index.json; USER rulings logs/control-decks/USER-RULINGS.md.
+- Planner agent writing docs/design/control-decks-integration-plan.md (waves: 0 data-only / 1 self-contained C++ /
+  engine-fix track / 2 shared packages DAG / 3 duel architecture; consolidated USER questions).
+
+## Update 2026-12-24 ~13:00 UTC: plan written, Wave 0 started
+- Plan: docs/design/control-decks-integration-plan.md (e4dbd574b). 16 decks (not 18), 175 missing (Ancestral Vision
+  was not in coverage). W0 17 / I1 6 / W1 60 (5 batches) / W2 90 (19 packages) / W3-only 2. Engine-fix track E1-E31.
+  Pinger and Wizards are fully separable (W1 only). 20 USER questions in section 8.
+- Research drafts backed up: origin backup/control-decks-research-20261224 (7d6649fb0).
+- W0 integrator running: worktree .claude/worktrees/control-w0, branch wip/control-w0 off 2fb1076b4; scope W0a (12)
+  + Razorfin + Azusa data + Ancestral Vision check; no build (cards.json is runtime); handoff logs/control-decks/w0-handoff.md.
+- Next: W1-1 (Wizards) / W1-2 (Pinger + E1/E2) after the lane frees; E11 Toxic Deluge standalone early (check vs the
+  USER-ruled DUEL_DELUGE levers on the duel tip first). Combined duel tip for W1+ must include wip/duel-midburn-integrated
+  walker commits (58 commits missing from stage3-final): parent to assemble.
+
+## Update 2026-12-24 12:20 UTC: no separate base assembly needed
+The plan's claim that "58 walker commits on wip/duel-midburn-integrated are missing from stage3-final" is a
+patch-id artefact: those commits were integrated into stage3 through a rebased lineage, so their hashes and
+patch-ids differ. Checked by content at 2fb1076b4:
+- Every feature marker is present, at the same or a larger file count: NC_REDRAW_SEEN, FETCH_DEFER,
+  RevealTopLand, CYCLE_NEEDS_REPLACER, DUEL_DELUGE, b_flags, ThreatTier, walker attacks, own-life,
+  Price of Progress, DamageReflection.
+- The walker SBA and the responder-prowess code at stage3 are newer than the midburn tip's.
+- The tree diff midburn-vs-stage3 is +566/-13968, the +566 being older versions that stage3 later rewrote.
+**Base for W1+ = the combine gate's validated stage3-final tip.** An object-level replay script, kept for
+reference, is at build/scratch/control-mode/replay_walkers.sh.
+
+## Update 2026-12-24 12:30 UTC: E11 is already fixed on the base
+On 2fb1076b4, WP13 added `DecisionProvider::CastsModelledInertCard`: TurnSolver's CastableOnItsOwnHere admits a
+goldfish_inert card whose effect is modelled when the provider opts in. CycloneDuel opts in (the cast is offered
+only while the opponent has a creature, and the X menu is restricted per the USER ruling of 2026-12-06).
+Goldfish Cyclone still never casts Deluge. So **E11 is dropped as a standalone**. For Crucible, Reduce Cost
+Sorceries and Swamps, their own duel providers opt in, and that goes with P2 (sweepers).
+**Lesson for every integrator:** the research drafts read `feature/control-mode`, which is ~300 commits behind the
+duel tip. Before touching any E-item or shared package, verify the claim against the base tip; mark already-fixed
+items DONE rather than re-implementing them.
+
+## Update 2026-12-24 12:45 UTC: K A/B: USER OK to stop ("feel free to kill it if needed")
+USER, verbatim: "Okay, feel free to kill it if needed, though, to be fair, its answer is probably still relevant even
+without the latest changes so there is some argument for keeping it going. A day is a long time, though."
+Plan:
+- **PAUSE, don't kill:** K A/B runs `--resume` on frozen bin/mtg.kab (f6687f13c), 227/600 done at 12:20.
+- **When:** pause only when the combined-tip census is ready (gate passed). Until then nothing current can use the
+  box, and two older big jobs wait on the lock: horizon stage 2 (PID 3534, 206/312) and Terastodon r6 A/B (PID 3521,
+  480 jobs).
+- **How to pause:** SIGTERM the mtg.kab batch (its loop exits on a non-134/139 rc and releases both locks).
+- **Then:** the census goes ahead of the queued jobs. After the census, relaunch
+  `build/scratch/duel/int/kab/kab_resume.sh` (it re-copies manifest.json -> manifest_work.json and resumes from logs/).
+
+## Update 2026-12-24 15:57 UTC: K A/B now runs at 12 threads; lane unblocked
+- **Why the lane was stalled:** the K A/B (24 threads, 18.5 GB RSS) left ~6 GB available. Every queued lane job needs
+  slots*cap+2 >= 8 GB; Wave 0's chain needs 14 GB and the combined branch's unit tests need 18 GB.
+- **The combined branch built cleanly:** `build/scratch/final/build.rc` = 0 at 14:17. Its mtg-test is queued in the
+  lane (gate.sh PID 68507), and `gate.DONE`/`test.rc` follow.
+- **K A/B paused and resumed (USER OK):** SIGTERM at 303/600 (rc=143; marker kept as batch.DONE.paused-24t). Resumed
+  at once as `kab_resume12.sh` (NT=12, PID file resume12.pid), on the same frozen binary with --resume. Available
+  memory went 6 -> 27 GB.
+- **Cancelled lock waiters (nothing had run):**
+  - Terastodon r6 A/B: its smoke had passed (rc=0); it was waiting for step 2, the A/B.
+  - horizon stage 2 resume: 206/312 done.
+  - Their exact commands are in terastodon/r6/ab_requeue_{cmd,env,cwd}.txt and horizon/hz_requeue_{cmd,env,cwd}.txt
+    (under build/scratch/duel/).
+  - Re-queue both after the K A/B and the combined-branch census.
+
+## Update 2026-12-24 19:00 UTC: W0 done, W1-1 launched
+- **W0 DONE:** 14 cards on `wip/control-w0` acdce2a69 (pushed).
+  - W0a: 12 lands and spells. W0b: Razorfin Hunter and Azusa, as data with their E1/E13 notes.
+  - Identity: 10 goldfish games and 2 duels byte-identical before/after. Filtered units 212/212.
+  - Probes: 28 pooled games, clean. Rugged Prairie's filter colour is only partly confirmed in the logs.
+  - Handoff: the agent's final report.
+- **Ancestral Vision is NOT data-only:** CastOffSuspend resolves only damage, land search and tutor-to-hand, so a
+  suspended draw_spell would draw nothing. Moved to **W1-3** (spell resolvers). Its oracle was verified against
+  Scryfall 2026-12-24 (exact match) and added to the cache.
+- **W1-1 integrator launched:** worktree `.claude/worktrees/control-w0`, branch `wip/ctl-w1` (off acdce2a69); scratch
+  `build/scratch/ctl-w1/`; handoff `logs/control-decks/w1-1-handoff.md`. Its first build in that worktree is full.
+
+## Update 2026-12-24 20:05 UTC: combine gate PASSED; srace handed off
+- **Combine gate:** `wip/duel-stage3-final` 2fb1076b4 (pushed), full mtg-test 5008/5008. Tested `HEAD:src` 808d6cc20
+  = the pushed tip.
+  - Cleanups: MTG_DUEL_WAVE_MODEL=0 arm deleted; `duel.flags` now refused in favour of `b_flags`.
+  - The push had created NO CI run. Manually dispatched as run 51656515499; background watch log at
+    build/scratch/control-mode/ci_stage3final.log.
+- **srace:** agent #1 handed off at 263K, fix built, not validated (WIP 2788514a2 + cd931c859 on
+  `wip/duel-scratch-race`; handoff in that worktree's logs/duel/srace-handoff.md). Agent #2 launched; its handoff will
+  be logs/duel/srace-handoff-2.md.
+  - The fix moves duel play: Merfolk-vs-EE digest changed, units +15..21%, CPU +28% on the AI-vs-AI pair.
+- **Wave option:** before arm done (EE 0/8 wins, Wave never attacked). Fail-without, full mtg-test and the after arm
+  are queued in the lane.
+- **Next duel step (unchanged):** once wave + srace validate, stack them on 2fb1076b4, then the 200-game census
+  (ATTACK_HOLD / DEATH_RANK arms) + verify_duel_small_set_census.py. The census pauses the K A/B (USER OK), then the
+  K A/B, horizon and r6 resume afterwards.
+
+## Update 2026-12-24 20:50 UTC: W1-1 code written; 10-job build as the big job; K A/B paused
+- **W1-1 agent #1 handed off (274K).** All 17 cards are in on `wip/ctl-w1` 39638cb25 (pushed): 14 full, 3 partial
+  (Harbinger, AEthermage Sliver ETB, Patron duel tax). E5, E6 (confirmed real) and E7 are separate commits. Nothing
+  compiled yet. Handoff: logs/control-decks/w1-1-handoff.md.
+- **Lane builds at 2 jobs were the bottleneck** (W1 first build: 94/559 in 2 h, ~12 h projected). `burst_build.sh`
+  killed the lane build, touched 27 possibly-stale TUs, paused the K A/B (USER OK) and builds with
+  MTG_BUILD_JOBS=10 under both box locks. Then it resumes the K A/B (kab_resume12.sh).
+  - Markers: build/scratch/ctl-w1/{build_burst.rc, build_base.rc, BURST.DONE}.
+  - The script's K A/B pause matched the wrapper shell, not mtg.kab, so the lock was released with mtg.kab still
+    running. The parent killed mtg.kab (PID 310002) at once. K A/B stands at 345/600; markers are
+    batch.DONE.paused-burst2 and lock.log.
+- **W1-1 agent #2 launched** (handoff-2: logs/control-decks/w1-1-handoff-2.md). Parent rulings given to it:
+  - Q3 (Naban/Archmage 128 cap): make it a budget price, inert at unlimited budget (completeness rule).
+  - Q4 (Channeler goldfish bounce restriction): stays in the engine as a sound fold.
+  - Q2 (Treasure Hunt): unchanged.
+  - Q5/Q6: become E32/E33 in the plan addendum.
+  - E7: kept droppable. The default fix is to keep the 09-29 gate and search only WHICH cycler.
+- **USER question:** E7 vs the 2026-09-29 dig ruling (in the parent's message).
+
+## Update 2026-12-24 21:00 UTC: pre-compact state
+- **Running:**
+  - burst build: ctl-w1, 10 jobs, under the box locks; markers build_base.rc / BURST.DONE. Chain: K A/B resumes
+    after it.
+  - W1-1 agent #2: waits on build_base.rc; handoff-2 at logs/control-decks/w1-1-handoff-2.md.
+  - srace agent #2: rebuild in the lane; srace-handoff-2.md in its worktree.
+  - Wave option agent: fail-without, full mtg-test and after-arm in the lane.
+  - Counterspells I1 agent: mutation run in the lane.
+  - Terastodon cap-3 replay: in the lane, chain PID 24891 -> lower_comparison.md.
+  - Windows CI on wip/duel-stage3-final: run 51656515499, log build/scratch/control-mode/ci_stage3final.log.
+- **Old W1-1 agent #1:** stopped (279K). The burst build survived.
+- **Waiters:** the duel marker waiter (claude-watch.sh) and a BURST.DONE waiter.
+- **After compact:**
+  1. Handle completions.
+  2. When wave + srace validate, stack them on 2fb1076b4.
+  3. Pause the K A/B and run the census.
+  4. Resume the K A/B, then re-queue horizon and r6 (build/scratch/duel/{terastodon/r6,horizon}/*requeue*).
+- **Open USER question added:** E7 vs the 09-29 dig ruling. Options (a) keep the gate and search which cycler
+  [default], (b) E7 after a held-out A/B, (c) duel-only.
+
+## Update 2026-12-24 21:45 UTC: inference fan-out (USER: use the remaining ~10 h of inference)
+- Burst build rc=0 at 21:15; K A/B resumed at 12 threads (345/600).
+- **Cast-order drafts, all 16 decks** (USER-owned, drafts only): 4 agents, branches `wip/castorder-{a,b,c,d}`, output
+  `docs/design/cast-order-drafts-2026-12-24/<Deck>.md` + README-batch-{A..D}.md.
+  A: Counterspells, Crucible, Atemsis, Boros Control. B: Swamps, Isochron, Madness, Blue Lifegain.
+  C: Artifact Destruction, Red Land Destruction, Arcane, Grandeur. D: Wizards, Pinger, Humility, Reduce Cost Sorceries.
+- **Write-ahead code (no builds)**, each off `wip/ctl-w1` 39638cb25 in its own worktree, to be cherry-picked onto the
+  validated W1-1 tip and built incrementally in control-w0: `wip/ctl-w1-2` (Pinger + walkers, E1/E2/PG3),
+  `wip/ctl-w1-3` (spell resolvers + Ancestral Vision, E8/E9/E15/E30), `wip/ctl-w1-4` (permanents/statics/copy,
+  E3/E24/E12/E13/E22), `wip/ctl-p1a` (typed destroy route, spells half, E4). Common brief:
+  logs/control-decks/write-ahead-brief.md; handoffs logs/control-decks/<batch>-handoff.md.
+- W1-1 agent #2 at 252K: asked to hand off after validation v1 (handoff logs/control-decks/w1-1-handoff-3.md); r2
+  rebuild stays queued in the lane for a fresh agent.
+
+## Update 2026-12-24 22:30 UTC: cast-order drafts done (all 16); second write-ahead wave; routing fix
+- **Cast-order drafts DONE** (USER review owed): `wip/castorder-a` da428e64d (Counterspells, Crucible, Atemsis, Boros),
+  `-b` 3cf0b1626 (Swamps, Isochron, Madness, Blue Lifegain), `-c` f68a88939 (AD, RLD, Arcane, Grandeur), `-d` 4a0de6da1
+  (Wizards, Pinger, Humility, RCS). Files docs/design/cast-order-drafts-2026-12-24/<Deck>.md + README-batch-*.md.
+  Cross-cutting findings:
+  - PROVIDER MISROUTING (static read): Humility -> EnchantedEveningProvider; RCS, Crucible, Boros -> AntiLifegainProvider;
+    Pinger -> CreatureBurnProvider. Routing agent on `wip/ctl-routing` confirms with the W1 binary and gives every new
+    deck its own provider (handoff logs/control-decks/routing-handoff.md).
+  - A cast order cannot hold up counters/instants: that is WP-C6 hold-vs-deploy + the end-step window.
+  - Wizards, Pinger, Humility, RCS have no main 2 (DeckUsesSecondMain false, duel copies it).
+  - Ancestral Vision is SIDEBOARD-only (Blue Lifegain zone "side"); Worldfire in Swamps has no red source (USER Q).
+- **Second write-ahead wave:** `wip/ctl-p2` (sweepers), `wip/ctl-p9` (regeneration + E16, E17), `wip/ctl-p11`
+  (cast-lock + E18, E19), `wip/ctl-p20` (opponent discard). All off 39638cb25, uncompiled.
+- **Integration order (proposed):** W1-1 validated tip -> routing -> W1-2 -> W1-3 -> W1-4 -> P1a -> P9 -> P2 -> P11 ->
+  P20, each cherry-picked into control-w0 and built incrementally (10-job burst builds under the box locks when the box
+  allows; the lane at 2 jobs is ~12 h per full build).
+
+## Update 2026-12-24 23:00 UTC: write-ahead results so far (all uncompiled; Windows CI on each wip push = free compile check)
+| Branch | State | Notes for the integrator |
+|---|---|---|
+| wip/ctl-routing | done | 15 new providers + duel skeletons, name signatures checked first in DetectDecisionProvider; probe queued in lane (build/scratch/ctl-routing/probe.err) |
+| wip/ctl-p2 | done | 4 sweepers full; Elspeth -7 flying -> W3; Porphyry blank until P17; Farewell waits P4. P9 hook: DestroyAllTogether(cant_regenerate) -> DestroyRemoveTogether |
+| wip/ctl-p1a | done | 10/11 spells; Shattering Spree -> P12; E4 partial (Slime/Shriekmaw searched, moves Prevent Damage; Fulminator + Foundation Breaker/Farm Animals open); stale Slime/Fulminator brackets |
+| wip/ctl-p20 | done | 5 cards goldfish; duel never offers (W3); sizeof(GameState) assert +bool |
+| wip/ctl-p11 | done | Chant + Oriss lock; E18 + E19 done. **Parent ruling: self-targeted Chant is a SOUND dominance fold (opp target never worse: the kicked no-attack is global) -> fold it ON at integration.** Gaps: adventure half under Ranger lock; Remand rider |
+| wip/ctl-w1-4 | 2/3 | E3/E24/E12/E13/E22 + 10 cards; agent #3 on the last 7 + E3b (handoff-3) |
+| wip/ctl-w1-2, -w1-3, -p9 | running | |
+- GameState size asserts: P20 and P11 both bump `sizeof(GameState)` in Dominance.h; re-measure once after stacking.
+- Wizards (W1-1 successor): Sea Gate Oracle's `etb_dig_count` should trip the provider-required red flag (WizardsProvider has no EtbDigCandidates policy).
+- 22:15 UTC: **wip/ctl-w1-2 done** (11 cards, E1/E2/PG3/PG5; Creature Burn goldfish expected byte-identical, its duel moves).
+  Integrator: the new Swamps/Atemsis/Boros/etc. providers (wip/ctl-routing) should opt in to
+  `SearchesWalkerCastActivation` (adds the walker cast-turn activation; a capability, not a prune). Breakpoint key ids
+  kActTapPingLive=240 / 241..254 may collide with another batch. Counterspells I1 DONE on wip/counterspells-cards
+  d79a583d9 (5023/5023); W1-5+W0c and P4 write-ahead start off it (worktrees ctl-w1-5, ctl-p4).
+- 22:40 UTC: **wip/ctl-p9 done** (shield + E16 + E17). P2 wiring: pass `!cant_regenerate` as DestroyRemoveTogether's
+  last arg (no duel Destroy-message flag needed). P1 adds its own can't-regenerate guard via CantBeRegeneratedScope.
+  Duel RegenOptions prunes include "never a second shield on one creature" (possibly lossy vs double removal; USER Q).
+  Running write-ahead: w1-4 #3, w1-5 (+W0c, E25; base d79a583d9), p4 (base d79a583d9).
+- 23:10 UTC: **wip/ctl-w1-5 done** (Muddle, Foil duel, Cottage, Jwari, Ruins main-phase only; E25 moves nothing;
+  EquivalenceDiscovery fix: goldfish-inert MDFC cards no longer merged). **wip/ctl-p4 done** (6 modal cards, E21
+  byte-identical for Jumbo Cactuar). Integrator notes for P4:
+  - Flip `kModalRegenerateWired` to true and fill `ModalGrantRegenShield` with P9's `GrantRegenShield` when stacking
+    P9 (a gated missing capability must not survive integration).
+  - **No-greedy gap:** unpinned modal cast routes (free casts, graveyard casts) fall back to `ModalDefaultPlan` (first
+    plan). Inside the search window that is a greedy pick: fan the modes on those routes before adopting (P5 owns the
+    graveyard routes; free casts need the same fan).
+  - Keep ONE copy of Farewell's exile bodies (P2 ResolveExileAllModes vs P4 ModalExileAllOfType).
+  Running: w1-4 #4 (Lashwrithe + E3b), p8, p13, p15. The W1-1 #2 handoff is still pending (its v1 validation in lane).
+- 23:40 UTC: **wip/ctl-w1-4 DONE** (tip 1eadb0654; E3b moves Merfolk suite + duel). **wip/ctl-p8 done** (Intuition, Gifts,
+  FoF; adversarial opponent choice via one function `oppchoice::OpponentChooses`, static card values; R8 duel pick
+  hook). **wip/ctl-p15 done** (Humility, Living Plane, Lattice (colourless reader owed), Coating, Torque, Urborg,
+  Yavimaya; CR 613.7 timestamps). P15 touches RefreshTypeStatics: **EE duel games must be byte-identical** (EE is the
+  duel small set's key deck, not a suite deck) -- check with a duel digest, not just smoke.
+  Running: p13, p10 (P11 replayed onto P9 first; conflict notes coming), p5 (closes P4's ModalDefaultPlan gap), p14.
+- 00:00 UTC 12-25: **wip/ctl-p13 done** (Anvil full; Scepter imprint + copy-cast for fixed-target burn only -> P12;
+  30 reducer sites unified, byte-identical by construction; E10 moves nothing; the chooses-a-type reducer gaps
+  (Incubator/Herald's Horn) are a separate measured change). **wip/ctl-p14 done** (Death's Hold, Misfortunes full;
+  Splendor/Haze attach only, hooks for P15/P16/P17). Integrator notes:
+  - kDothPinMaxOrd: >4 upkeep choices fall back to the provider pick = a cap acting as a gate (completeness): make it
+    a budget price (pre-existing DotH cap, now also reached by Misfortunes).
+  - Misfortunes: add the "search, find nothing" (shuffle-only) option; cheap, avoids a small lossy omission.
+  Running write-ahead: p5, p10, p12, p16.
+- 00:15 UTC: **wip/ctl-p10 done** (P11 replayed onto P9 as 0d321918d..1e10188ed; conflicts: SpellEffects.h 3 hunks
+  (CombatDamagePreventedNow vs CantAttackThisTurn: keep both, prevented check first), OpponentResponses.cpp Windows()
+  (regen line then Chant loop); Korlash full, Oriss grandeur lock (shield owed), Linessa partial). **Parent ruling:
+  Oriss grandeur targeting ourselves is a sound dominance fold, same as Orim's Chant (opp target never worse) -> fold ON
+  at integration.** Linessa self-target in autonomous search is a completeness gap (deferred; human play offers it).
+
+## Update 2026-12-25 00:30 UTC: Windows CI as the compile oracle for write-ahead branches
+- Every wip/ctl-* push runs the Windows build + full mtg-test on GitHub Actions. The W1-1 base (39638cb25) COMPILES on
+  MSVC; its tests fail in ~25 cases (cast-order, dig searched choice (E7), equip host fold, fluct order, INT-9 ...) =
+  W1-1's to fix. Other branches show real compile errors (p15 sizeof asserts; p1a SigBucket::back).
+- **CI compile-fix agents** (brief logs/control-decks/ci-fix-brief.md; no local builds): A routing/w1-2/w1-3,
+  B w1-4/p1a/p2, C p9/p11/p20/p10 (p9+p11 fixes cherry-picked into p10), D w1-5/p4/p5/p8/p13 (green I1 base),
+  E p15/p14. p12 and p16 (still being written) get fixed after. Handoffs logs/control-decks/ci-fix-<group>-handoff.md.
+- **wip/ctl-p5 done** (Snapcaster, Gearhulk, Treasure Cruise, Commit//Memory; closes P4's ModalDefaultPlan gap at every
+  graveyard-cast site; residual: random-reveal free casts (cascade etc.) still default -- no deck can hit it; Dig
+  Through Time waits for W1-3's take-K).
+- 00:45 UTC: **Terastodon lower-cap chain DONE** (build/scratch/duel/tera_small_500/lower_comparison.md, head
+  500583301): caps 2/3/4/6/8 give 0 winner changes and 0 state-digest changes vs 8 on the 20-game census; work units
+  within 0.07%. Default stays 8 (no evidence for a narrower provider menu). Chain closed; the r6 A/B requeue is separate.
+- 01:00 UTC: **wip/ctl-p12 done** (generic Isochron cast-a-copy for every imprint (Chant/Dawn Charm/Boomerang once their
+  packages land; counters need the W3 opponent-turn window), spell replicate + Shattering Spree (destroy via P1a), fixed
+  a P13 bug: Scepter target/scry pins missing from both plan signatures). Added to CI-fix group D after p13.
+- 01:10 UTC: **wip/ctl-p16 done** (Pithing Needle searched name; Karn static/+1/-2 wish (sideboard toolbox default);
+  one ActivationBlocked predicate at every site, gated by `deck_act_statics`). Glue commit 56d4efa4e needs P14: CI-fix
+  group E keeps it on wip/ctl-p16-p14-glue and reverts it on p16 until P14+P16 are stacked.
+  **All write-ahead batches now written**: routing, W1-2..W1-5, P1a, P2, P4, P5, P8..P16, P20. Not started: P1b,
+  P3, P6, P7, P17, P18, P19, and W3 duel architecture.
+
+## Update 2026-12-25 00:50 UTC
+- Burst rebuild of the W1-1 tip c98c927db ("r2", 10 jobs, both locks; build/scratch/ctl-w1/burst_build2.sh, markers
+  build_r2.rc + BURST2.DONE). K A/B paused at 403/600 (mtg.kab SIGTERM; batch.DONE moved to .paused-burst3); the script
+  resumes kab_resume12.sh after the build. W1-1 agent #3 launched from logs/control-decks/w1-1-handoff-3.md
+  (9 unit failures, StompySurprise seat-B duel memory blowup, probes, post2.sh). Sea Gate Oracle etb_dig_count
+  provider policy (routing probe red flag) lands with the Wizards provider at routing integration.
+- **wip/ctl-p19 done** (7c68d3877; splice onto Arcane: Glacial Ray, Evermind, Psychic Puppetry, Pyromancer Ascension;
+  Wear Away data only until P1; Desperate Ritual route kept byte-identical; doc docs/design/splice-p19.md).
+- **wip/ctl-p17 done** (a48f9221b; kDothPinMaxOrd cap removed via extension vector; own-upkeep trigger set + order
+  axis with sound fold unless a Well is out; Paradox Haze steps; Land Tax, Ivory Tower, Journal, Ring partial, Well
+  partial; Scroll Rack deferred). Glue for Porphyry Nodes on wip/ctl-p17-p2 13d50d605 (take after P2).
+  **Integrator note:** the Well X menu cap (128 / 256 entries) is a cut, not a price -> convert to a ChargeDecisionUnits
+  price (inert at unlimited) at integration. sizeof asserts are estimates (GameState 1920, kPlanDomAssertedSize 872).
+- Duel srace fix squashed: **a64c8d8c0** on wip/duel-scratch-race (11/11 focused, 4986/4986 full; +15-28% cost on
+  EE/Merfolk; h22 replay EE wins round 6). Follow-up agent: forecast inside scratch copies (items 1+2 of the forecast
+  design point) on wip/duel-srace-forecast, stacked on a64c8d8c0 so the census can take it or not.
+- **wip/ctl-p1b done** (28a37a861 on p1a 60a6637ba; Strip Mine, Wasteland, Gorilla Shaman, Sylvok Replica, Trygon,
+  Deus, Sword of Sinew and Steel; E4 remainder (Fulminator, Farm Animals, Foundation Breaker searched); LD target order
+  with fetchlands last). Moves Landfall Elementals and Martyr Lifegain. **Integrator notes (no-greedy rule):** (a) a
+  second combat destroy trigger in the same combat "takes the provider's first option" -- a greedy pick in the window,
+  must be searched (combine ranks) before landing; (b) plans already carrying a Harbinger dig / proliferate choice are
+  not fanned for destroy -- same defect, fan the product. Ability modes ~63 of 64 with siblings: widen the mode type
+  if the static_assert trips. CI-fix group F launched for p19, p17 (+p17-p2), p1b; p7/p18 added when written.
+- **wip/ctl-p7 done** (5acebdd9c on w1-2 25129649d; Reanimate, Animate Dead, Dance of the Dead, Unburial Rites full;
+  Buried Alive needs P8; Soul of Innistrad body only; E31 Unearth target searched (Fluctuator expected byte-identical:
+  one legal target)). Integrator: P5 EmitGyCastVariants `|| UsesReanimatePin`; P8 three hooks (ParamsBinLibraryCards,
+  tutor_types filter, opp_choice_count 0 -> graveyard); P3 ApplyLoseLife; GameState 1944 (+P5 24 = 1968).
+  Cast-order tier 21 for reanimation casts = USER-owned (surfaced).
+- **wip/ctl-p18 done** (f4f55ed18 on p12 5ccf14e74; Fiery Temper, Violent Eruption partial (no divided-damage search),
+  Jaya, Plargg partial, Monument, Chandra Ablaze partial, Rings partial). **Integrator notes (no-greedy rule):** Chandra
+  -2's second madness trigger in one wheel takes the default; Monument's mode at the cleanup discard is a provider
+  default (drain if lethal, else draw/Treasure) -- both are in-window picks: search them at integration (or prove the
+  cleanup Monument mode beyond the horizon). Jaya fan R*T^2 term (576 actions on a 3-creature duel board) -- watch cost.
+  Chandra -7 "any number" -> "all" in goldfish = sound fold, ON. CI-fix group F now has p19, p17(+p2 glue), p1b, p7, p18.
+  **All write-ahead batches except P3, P6 and W3 are written.**
+
+## Update 2026-12-25 01:05 UTC: duel stack prepared
+- **Wave attack DONE:** wip/duel-wave-attack 3d1bebef9 (fail-without 3 tests; full mtg-test 4987/4987; unsound
+  after-blockers menu prune REMOVED; split route wired; 1/8 digests moved: EE Grove-for-Wave at Merfolk's end step,
+  same loss/round -- the census A/B covers it; d8 b0 look owed).
+- **Stack:** `wip/duel-stage3-stack` (worktree .claude/worktrees/duel-stage3-final, warm build dir) = 2fb1076b4 + wave
+  (2 commits; DuelSplit.inc conflict resolved: ChainCopy windows + x_win_mask both kept) + srace a64c8d8c0. Pushed.
+  The forecast-in-copy follow-up (wip/duel-srace-forecast, agent running) goes on top when validated.
+- **Census chain ready, NOT launched:** build/scratch/duel/stage3_stack/chain.sh <head> = pause K A/B -> 10-job Release
+  build + full mtg-test (gate.DONE) -> PGO -> 600-job census (base 200 + ATTACK_HOLD 200 + DEATH_RANK 200, both sides)
+  -> verify on manifest_base.json -> resume K. Prior 280-job census took 3.5 h at 24 threads, so ~7.5 h.
+- **wip/ctl-p3 done** (d3f1f5a13 on 39638cb25; central LoseLife/PayLife + turn_player_locks (can't lose life / can't
+  lose game / can't win / player hexproof); 84 raw sites migrated (72 LoseLife, 12 PayLife), pure refactor with no lock;
+  game-end lock at every loss/win setter incl. 25 empty-library sites (MarkLostOnDraw); CR 119.8 pay-life gates;
+  Everybody Lives! partial (duel opponent-turn cast deferred; player-hexproof not read by face-target enumeration).
+  Integrator: with P7, keep P3's ApplyLoseLife block; sibling sites to migrate listed in the agent report (W1-2
+  DrawCap.h:100, W1-3, W1-4 eq_life/Aetherflux, P17 One Ring, P18, P4 ModalSpell.h:469, duel pay_active lambdas).
+  Sizes: GameState 1896 (alone), Permanent 336. Smoke byte-identity is the gate (refactor).
+- **wip/ctl-p6 done** (f769f9336 on 39638cb25; Crucible of Worlds + Icetill Explorer full; ~165 threaded sites; name
+  fold ON; E14 graveyard-name key fold; E23 premise stale (Kaldring fires landfall; skips only land-play riders) ->
+  comment only; Strip Mine loop composes with P1b with no extra code). "Replay a fetch only if a drop remains" prune NOT
+  implemented (lossy -> USER + data if Crucible misses the 3x Hinata gate). Viewer check on the untouched base fails one
+  Sea Gate Oracle dig prompt -> told W1-1 agent #3. CI-fix group G launched for p3 + p6.
+  **ALL planned write-ahead batches are now written** (W3 duel architecture is the only unwritten part of the plan).
+
+## Update 2026-12-25 01:35 UTC: W3 (duel architecture) write-ahead started
+- Brief: logs/control-decks/w3-write-ahead-brief.md. Base I1 d79a583d9 (wip/counterspells-cards). Worktrees
+  .claude/worktrees/w3-<pkg>, branches wip/w3-<pkg>:
+  - **r3**: R3 + R3b, the response exchange capped at 2 (cap-2 byte identity is the gate).
+  - **eot**: draw-go end-step own-instant window (§5) + flash creatures / composite casts (§6).
+  - **ldf**: LD-F land destruction forecast + opponent graveyard/hand/emblem/player-aura wire verbs.
+  - **off**: off-turn instant removal / activations (§3.9, S4/G6), PG4 ping responder, Maze, Karakas.
+- CI-fix: P2, P9, P14 compile clean (base-only failures); P1a test fixes 499622b29; W1-4 a435bcc7e; P10 4d178dc3f.
+- **wip/w3-off done** (5bb361763; handoff logs/control-decks/w3-off-handoff.md). Maze of Ith full (engine + duel);
+  off-turn removal / activation menus in src/ai/duel/OffTurnResponses.inc, each family compiled out behind a
+  landed-branch macro in src/ai/duel/OffTurnLanded.h (flip per branch at integration + add family tests). Q19 own-combat
+  after-blockers menu built (split route = new gap active_combat_split). **Integrator/USER:** the removal window rule
+  mirrors burn's accepted window restriction but is a NEW lossy narrowing for removal -> ship it as a default-OFF lever
+  (all targets in every window) unless the USER agrees; Ratchet Bomb end-step-only tick claimed as a sound fold (check).
+  Permanent flag byte 7/8 bits used (P15 adds the 8th).
+- CI-fix: W1-5 and P4 green; P15 fix 58f90c824 (Humility twins built before card load); group A handed off -> A2
+  (reverted the Sharpshooter self-target engine prune; USER Q candidate); group D handing off at 266K.
+- **wip/w3-eot done** (3e310f8df; 7 commits; extends OwnActionOptions, src/ai/duel/OwnInstantWindow.inc; allowlist of
+  own-state instants + flash creatures (Teferi grant); in-resolution choices via duelresp::OwnerChoose). Light-up
+  commits need their branches: 1020b3153 (w1-3), 49d773fb0 (w1-1), 36fc1cfd8 (p8), 3e310f8df (p5). No small-set duel
+  moves. Follow-ups (completeness, not USER questions): generic own-state instants (Spore Swarm, Harrow, Nourish ...)
+  not offered; Intuition/Gifts at the end step; Snapcaster grant target unsearched (R3/R7). Latent defect noted:
+  Hullbreaker Horror's cast trigger in the flash option acts on the other side.
+- **wip/w3-ldf done** (ef331c3a8; LD-F land counterfactual in MakeForecast (no lever; rides develop_alt; identical when
+  no land leaves); duel wire v2: Discard / DiscardOwner / RevealHand / GraveExile / Emblem + zone views; K-sample
+  re-deal of hidden cards; per-consumer one-line hooks in DuelZoneWire.cpp for P20/W1-4/P4/P7/W1-2). Expected duel
+  movement at integration: EE (FoV / O-Ring on lands), Stompy (Terastodon), Cyclone (Ulamog) -> play change, AB.
+  Follow-up (correctness, not a USER question): existing graveyard readers (Deathrite etc.) into ZoneReadsOf (moves
+  duels -> its own AB). Siblings adding MsgKinds append after Emblem (kVersion 2).
+- W3 wave 2 launched: **w3-modal** (R6 duel side + R8 FoF split/steal/C9; base wip/ctl-p4 bc8d7816e) and **w3-trig**
+  (trigger response windows S1/G2/G3 + E26 umbra, E27 reveal publicity, E28 Ward; base d79a583d9). Attackable walkers
+  need no port (already in 2fb1076b4, checked 12-24 12:20). Left for after R3: R4 split wire, R5 uncap, R9 viewer,
+  R9b, H0-H6 hold-vs-deploy.
+- **wip/w3-r3 done** (75a87f5c0; new src/duel/DuelExchange.{h,cpp}; GenericWindowY + FovCounterStep on the exchange at
+  cap 2; R3b: Force-rooted exchange, Chain copy-backs as follow-ups, S1 trigger points closed (every deck returns 0);
+  transposition memo; `[duel-exch-census]`; 300-seed randomized unit test exchange vs SearchResponse). Expected
+  movement: none (cap-2 identity argued, D gate is the check). D4 per-decider pricing wired but OFF until R5 (design
+  question surfaced). Sizes hand-computed: Player 240, GameState 1944. R4 (split wire) + R5 (uncap) next, on top.
+- **wip/w3-trig done** (21d533405; merge AFTER w3-r3, which already built most of the in-process trigger window).
+  E28 Ward (src/core/Ward.h; settled at shared resolution sites; responder must prepay), E26 umbra in
+  DestroyRemoveTogether, PrioritySite::counterable + TriggerWindowKinds/TriggerMenu hooks (empty on base), split GAP
+  `trigger_window`; E27 already done on the base (test guard only). No small-set duel moves; ward/umbra decks
+  (Hydras, Pirates, Sea Creatures, Colossus Hammer, Soldiers, Auras, Bruna, Alchemist) move in wider duels.
+  **Integrator (soundness):** the ward "pay whenever able" fold is sound only when the cast itself is worth nothing --
+  restrict it to sides with no cast-matters effect (prowess, storm, magecraft, Archmage copy) and search pay/decline
+  otherwise. Viewer-audit inert classification of the ward params = USER OK (surfaced).
+
+## Update 2026-12-25 02:30 UTC: forecast follow-up done; census chain LAUNCHED
+- **wip/duel-srace-forecast done** (aa2abac30 + doc 0dd584533): active side's window copy and own-end-step sweep playout
+  search with its forecast; thread-safe lazy ForecastAlt; fail-without 6 assertions; full mtg-test 4988/4988; cost
+  ~flat. EE-vs-Merfolk play moved (Hexcatcher sacrifices Kumena's Speaker) **with the game digest unchanged** -> the
+  duel digest misses response choices (instrument gap; owed: put window picks in the digest). Split route: X's copy in
+  Y's process gets no forecast (documented gap).
+- **Stack tip 01d249049** on wip/duel-stage3-stack (pushed) = 2fb1076b4 + wave (2) + srace + forecast (2).
+- **Census chain launched 02:28** (build/scratch/duel/stage3_stack/chain.sh 01d2490...; log chain.log; markers gate.DONE,
+  pgo_build.DONE/pgo_binary.sha256, dry.DONE, batch.DONE, verify.DONE, CHAIN.DONE). K A/B paused at 418/600; the chain
+  resumes it at the end (~10 h).
+- **wip/w3-modal done** (86a9a4cd4 on p4; R6 duel completions (own-permanent bounce, steal in menus, TricksOf), C8
+  MsgKind::Steal (closes LDF-FOREIGN-REANIMATE), R8 FoF separator searched by the real opponent (in-process + LocalPeer;
+  split = GAP opp_choice_split), C9 partial (needs R3b's S1 opening)). Wire kVersion 3; merge order P4 -> LDF -> P8 ->
+  MODAL. **Integrator (completeness rule):** "opponent draws" for Charm/Sublime offered only when it decks the opponent
+  is the design's 8.3 LOSSY narrowing -> engine default must offer it always; the decking-only restriction becomes a
+  default-OFF lever (R10) for a USER decision.
+- **wip/w3-r45 done** (a85cf0510 on w3-r3; R4: window_x_op (src/duel/DuelXOp.*), casting zone in the split patch,
+  duel_priority frame (unwired until R9); R5: uncapped for engine sides (human sides stay cap 2 until R9; FovCounterStep
+  stays cap 2 = R5-FOV), depth waves priced by kExchLeafFloorMs (default 1 virtual ms, MTG_DUEL_EXCH_LEAF_FLOOR_MS;
+  inert at unlimited), D4 per-decider pricing ON, K-sample Combine, SearchResponse deleted (Q9 put moved). Play change
+  for every deck with counters -> R5 AB + backstop + d8 b0 at integration. kVersion collision with LDF (both "3" /
+  "2") -> renumber at merge. USER question: the existing U2 tax-counter prune is LOSSY in a counter war (kept as is).
+- **wip/w3-r9 done** (0beacbd28 on w3-r45; R9 af1bcb35b: duel_priority at every human exchange node, human cap lifted,
+  old capped path deleted, follow-up/tax prompts, nc-priced X when the human is Y, R45 split hand-order bug fixed;
+  viewer 988bd0d9d: stack panel, auto-pass stops (Q2 defaults), DECISIONS/audit rows, node checks pass; R9b 0beacbd28
+  separable: OwnerChoose choices as exchange choice nodes (moves Cyclone/Snow/Mill duels -> own AB)). USER Qs: Q2
+  stop defaults (beginning-of-combat and draw step now auto-pass for a human); R9b default ON.
+- **wip/w3-hold (H0-H3 + part H4)** (f6298c2b8 on w3-r45; handoff logs/control-decks/w3-hold-handoff.md): forecast
+  records per-spell casts (H1), lookahead walks them with counter/end-step reactions as a `react_` BoundaryFan axis
+  (H2/H3, src/duel/DuelHold.*), hold census (H0); levers MTG_DUEL_HOLD_PAY / MTG_DUEL_HOLD_PLAYOUT default OFF (USER
+  Qs). OWED before adoption: H3 budget waves / per-branch price (cost risk: crossings multiply by reaction width),
+  H5 (Remand/Lapse return the spell -- current bias over-values them), H3b non-counter reactions. HOLD agent #2 launched.
+- 03:19 UTC: census chain gate FAILED rc=12 at 01d249049: 1 unit case (test_duel_midburn whole duel: split route B
+  windows 0 vs in-process 3). Cause: my wave/ChainCopy merge -- the wave guard in the split's window-menu build
+  required y_menu, so a responder with no duel menu never got its Chain Lightning copy on the split. Fixed as
+  8788b4639 (same gate as EmuWindow: y_menu or ChainCopy), pushed; chain relaunched 03:19:45 on 8788b4639 (old
+  markers renamed *.rc12-01d249049). K A/B paused again at 418.
+- 03:30 UTC: stack gate PASSED (8788b4639, full mtg-test); chain now on PGO build -> census. **Claude-play duel sweep #2**
+  launched on the stack Release binary (build/scratch/duel/claude_play/bin/mtg.stack + cards.stack.json; brief
+  BRIEF2.md; sessions under claude_play/sweep2/; reports logs/duel/claude-play-sweep-2/<KEY>.md): 5 Opus pilots
+  (EE, Stompy, Merfolk, Cyclone, MBurn), same 20 cells as sweep #1, checking sweep-#1 flags + new defects.
+- **wip/w3-hold part 2** (14739d997): H3 budget = 3 waves (all-pass / one reaction + one end-step / rest) + per-plan
+  price MTG_DUEL_HOLD_REACT_UNITS (default 2, unit site kReactPrice, inert at budget 0, turn-complete stop); H5
+  Remand/Lapse return the spell via memoised counter-replays of the forecast (no lever: correctness, validated by the
+  integration AB); H3b non-counter after-cast actions, after-attackers point (flash blockers), follow-ups; H4 window
+  coherence behind MTG_DUEL_HOLD_WINDOW_EOT (default OFF until AB). GameState tripwire 1992 (measure). Calibrate the
+  price from the [duel-hold] census at first compile. **W3 is now fully written** (r3, r45, r9, eot, ldf, off, modal,
+  trig, hold); none compiled.
+- **W1-1 agent #3 handed off** (358K; logs/control-decks/w1-1-handoff-4.md; wip/ctl-w1 tip 3174e7653, pushed): all 12
+  unit failures were test defects (fixed); seat-B memory blowup root-caused = AppendRaggaInstanceVariants building every
+  Channeler bounce target combination per plan (1.3 GB lists) -> copies past 4,096 priced (1 unit each, inert at b0).
+  OWED: lazy instance fan (a b0 Wizards duel can still OOM). W1-1 units 65/65; GF probes 16/16; viewer audit passes;
+  duel probes 2/20. Chain build/scratch/ctl-w1/launch3.sh (PID 680482, one lane admission: duel probes -> post2 ->
+  markers val_v3/DU.DONE, val_v2/POST2.DONE, val_v3/PROBE3.DONE, LAUNCH3.DONE) ~6-10 h. Agent #4 launches at
+  LAUNCH3.DONE. P1b/W1-3 CI: W1-3 Increasing Ambition = real fold defect (BuildGyCopyRuns folded pinned packages),
+  fixed 4d5a56779.
+
+## 2026-12-25 04:10 UTC — census STOPPED for a correctness defect; two sweep-2 fix agents
+- The phase-1 investigation of the sweep-2 Remand flag (Cyclone N1/N2) found that **engine responders are affected too**:
+  `CanPayLive`/`PayMana` (src/ai/duel/OpponentResponses.cpp ~224) check `AvailableManaPool().CanPay`, which credits any multi-colour land as
+  wild. Blood Crypt "pays" {U}, and Merfolk's creature-only lands "pay" Sink into Stupor. `(void)PayMana` sites still counter and draw.
+  Extracts are in build/scratch/duelinv/.
+- I killed the census chain (my own run) at 04:02 during its PGO link. No census games had been played. The K A/B was resumed by hand (kab_resume12e.nohup).
+- Fix agent 1 (exact affordability) works in .claude/worktrees/duel-stage3-final (wip/duel-stage3-stack, incremental build).
+- Fix agent 2 (annihilator pool, Phantasmal Image becomes-targeted sacrifice, human attack declaration in duels, block-prompt attacker
+  targets) works in .claude/worktrees/duel-sweep2-fix (wip/duel-sweep2-fix).
+- Burst build helper: build/scratch/duel/stage3_stack/burst_build.sh <wt> <tag> [test]. It pauses the K A/B, runs `-j10` under both locks, then resumes the K A/B.
+- Next: merge both fixes onto wip/duel-stage3-stack, then relaunch chain.sh <newhead> (rename the old gate.DONE first), then read the census arms.
+
+## 2026-12-25 ~05:00 UTC — sweep 2 complete; pre-merge done; first-compile agent launched
+- Sweep 2: all 5 pilots done. Summary in logs/duel/claude-play-sweep-2/SUMMARY.md (EE 2-2, Merfolk 3-1, Stompy 2-2, Cyclone 0-4, MBurn 4-0).
+- Fix 1 (exact affordability): 6da373704 on wip/duel-stage3-stack; units 5019/5019. A Force of Vigor LiveCanPay follow-up is in progress (same agent, its last step).
+- Fix 2 (wip/duel-sweep2-fix) and fix 3 (wip/duel-sweep2-fix3) are both past 250K and handing off after their current bursts: logs/duel/sweep2-fix-handoff.md and logs/duel/sweep2-fix3-handoff.md.
+  The successor of fix 2 also takes EE N1 (FoV menu targets the land the same plan fetches) and EE N2 (Burn's Fireblast after combat / prowess), plus the stale-display items.
+- Two burst failures (s2fix1, s2fix3a) were stale PCH from headers edited mid-build. Briefs now forbid editing during a burst.
+- CI-fix G: P3 b0e5d560d and P6 f769f9336 are clean (only the 12 base failures). A2: routing compiles; w1-2 and w1-3 CI pending. D2: waiting on p8.
+- Pre-merge DONE: wip/ctl-premerge tip 67cd97047 (199 commits on c98c927db, never compiled). Notes in logs/control-decks/premerge-notes.md. git rerere holds a BAD P14 record.
+  A first-compile agent is running in .claude/worktrees/ctl-premerge (bursts tagged pm*). Handoff file: logs/control-decks/premerge-compile-handoff.md.
+
+## 2026-12-25 05:54 UTC — sweep-2 fixes 1-3 merged; census chain RELAUNCHED on a7036f467
+- wip/duel-stage3-stack (pushed) = 8788b4639, then fix 1 (6da373704, 88c63d21d), then fix 2 87b757c6e (from e650915fd), then fix 3 ab271382b/da8d51eea/a7036f467 (from d51f70ea3/37a620e86/601f09905).
+  Fix 3: the Vial-put Image now branches on its copy target, which moves Merfolk goldfish GT. Searing Blaze without landfall = a poor choice, not a model bug. Cascade Protege left heuristic.
+  At landing, run `test/viewer_protocol_check.py --strict` on references/Merfolk/.
+- chain.sh a7036f467 launched 05:53:40: gate, then PGO, then the 600-job census, then the K A/B resume. Old markers renamed *.8788b4639 / *.killed. Waiter: wait_chain.sh.
+- The fix-2 successor is on wip/duel-sweep2-fix-b (base 87b757c6e) doing EE N1, EE N2 and the display items. Cherry-pick its commits onto the stack for landing.
+- CI-fix B done (p2/p1a/w1-4 clean). srace CI green. A2: w1-3 green; w1-2 pending. F: p17-p2 and p1b clean; p7 fix 53670e280 (picked into pre-merge as 2ae88fdb5); p17 pending.
+- Pre-merge first compile: 4d5a56779 picked as cb8ce7cd2. pm1 burst queued. That agent hands off after pm1.
+
+## 2026-12-25 06:10 UTC — USER: NEVER wait on Windows CI (notification only)
+- USER: "we should NEVER wait on it. We should only leave a notification so that we can respond to problems." /
+  "getting a notification is completely fine. I just don't want this EVER to be a bottleneck."
+- CI is no longer the compile oracle for write-ahead branches. Compile locally (lane/burst). The briefs in logs/control-decks/ are marked superseded.
+- Stopped CI-fix agents A2 (only waiting on the w1-2 run) and F (only waiting on the p7 run). Both had written their handoffs.
+  Everything they produced is already in the pre-merge, which compiles locally.
+- One notifier only: build/scratch/ci_notify.sh (premerge, duel-stage3-stack, duel-sweep2-fix-b; polls every 10 min). Nothing waits on it.
+
+## 2026-12-25 ~06:50 UTC — pre-merge COMPILES; inference fan-out round 2
+- wip/ctl-premerge e869c4072 (pushed): GCC Release builds all 606 targets. pm1 units 5474/5477.
+  The kicker census and P11 failures are fixed (test-only, not yet rebuilt). W1-2 PG5 deathtouch equip is open.
+  Sizes: Player 224, GameState 2000, Permanent 344, StackEntry 424, Plan 872. PermAbilityMode bits widened to 128.
+  Successor agent works from logs/control-decks/premerge-compile-handoff.md: lane builds (the census holds the box), PG5, then cherry-pick wip/ctl-nogreedy.
+- wip/ctl-nogreedy (unbuilt): 5c7955b5a P1b destroy fan, ca12c3dbc P17 Well X multi-digit, 004769440 Misfortunes find-nothing,
+  544ecfce5 P18 Chandra −2 all madness triggers searched, c22379553 Pillage no-regeneration.
+  Part 2 agent (nogreedy-handoff.md): a new pin field for the P1b second trigger and P18 Monument mode; DotH 128, Harbinger 27 and cleanup-pin gates to prices; Jaya and Terror regeneration.
+- Docs committed: docs/design/control-decks-user-questions.md (consolidated questions, top 10); docs/design/discard-drafts-2026-12-25/ (all 16 decks).
+- Sweep-2 review findings: fix-4 agent on wip/duel-sweep2-fix4 (duel-sweep2-fix3 worktree; Image trigger at targeting time, gone-target riders, Chain copy fizzle,
+  Image plan-local pins, creature-type mana, forced-discard wrong-hand bug).
+- W3 review agents (a: r3/r45/r9/hold; b: eot/ldf/off/modal/trig) fix by reading. Notes in logs/control-decks/w3-review-notes.md.
+- CI-fix agents all stopped or finished (USER: never wait on CI).
+
+## 2026-12-25 ~07:15 UTC — batch 5 decks (USER): research fan-out; PRE-COMPACT state
+- USER added: Braid of Fire, Confusion, Esper Curse Control, Reduce Cost Instants (committed in the primary checkout, feature/control-mode local; backup pushed).
+  Coverage is in logs/control-decks/coverage-batch5.txt: 46 unique cards missing vs wip/ctl-premerge cards.json plus the 174 drafts.
+- 7 research agents (Opus, drafts only, per research-brief.md, no worktrees needed). Drafts go to logs/control-decks/<Deck>/<slug>.json plus a README-<X>.md:
+  A Braid spells (Braid of Fire, Starstorm, Comet Storm, Expansion//Explosion, Impulse); B shared lands and blue cards (Karn's Bastion, Glacial Fortress, Raffine's Tower,
+  Spara's HQ, Drown in Dreams, Sphinx's Revelation, Cyclonic Rift) -> Braid of Fire dir; C Confusion main; D Confusion sideboard (reachability first);
+  E Esper curses and Supreme Verdict, Cruel Reality; F RCI counters (Rewind, Unwind, Perplex, Arcane Denial, Exclude, Snap, Evacuation); G RCI spells (Cunning Wish,
+  Mystical Teachings, Whir, Waterlogged Teachings, Sprout Swarm, Curtains' Call, Frantic Search, Veil of Summer).
+  Next after research: Scryfall check (logs/control-decks/scryfall_check.py), update draft-index.json, then cast-order and discard drafts for the 4 decks,
+  then add to the integration plan (packages), then write-ahead.
+- OTHER AGENTS IN FLIGHT:
+  - premerge successor (wip/ctl-premerge e869c4072+; lane builds; PG5; picks wip/ctl-nogreedy). Handoff: premerge-compile-handoff-2.md.
+  - nogreedy part 2 (wip/ctl-nogreedy; new pin field; gates to prices; Jaya/Terror). Handoff: nogreedy-handoff-2.md.
+  - W3 pre-merge (wip/w3-premerge off e869c4072; .claude/worktrees/w3-premerge; text-level picks of the 9 reviewed W3 branches). Notes: w3-premerge-notes.md.
+  - W1-1 agent #4 (wip/ctl-w1; FIRST: Windows-only CI red at 3174e7653, run 51710426048: Zagoth cycle + Fluctuator found; then handoff-4 items).
+    Its fix must be cherry-picked into wip/ctl-premerge.
+  - fix-4 (wip/duel-sweep2-fix4 in the duel-sweep2-fix3 worktree; WIP committed, lane build running; handoff logs/duel/sweep2-fix4-handoff.md). A successor runs the tests.
+  - sweep-2 fix-b successor (wip/duel-sweep2-fix-b in the duel-sweep2-fix worktree; EE N1/N2 plus displays; burst s2fixb2).
+- Census chain a7036f467 queued on the box locks behind burst s2fixb2 (chain.log; waiter wait_chain.sh). After the census: the K A/B resumes automatically.
+- Landing set for duel (after the census): stack a7036f467 + fix-b commits + fix-4 commits, then smoke, push queue, viewer restart, review links.
+- CI: notification only (build/scratch/ci_notify.sh). Never wait.
+
+## 2026-12-25 07:45 UTC — PRE-COMPACT #2
+- Batch 5 research DONE: 46 drafts. The Scryfall check is clean (2 wording-only); draft-index.json is now 220 entries; backup branch backup/control-decks-research-20261224 at 9b90edf52.
+  Plan addendum: docs/design/control-decks-integration-plan-batch5.md (6e9f38f3b). New packages P21-P27, W3-X/W3-CC/W3-ZN, E34-E57, Q-B5-1..16.
+  Cast-order and discard drafts for the 4 decks are committed (dca2e2ebb).
+- Write-ahead running (no builds), both off e869c4072:
+  - P26 curse triggers: wip/ctl-p26, .claude/worktrees/ctl-p26, handoff logs/control-decks/p26-handoff.md;
+  - W1-6 Braid resolvers: wip/ctl-w1-6, .claude/worktrees/ctl-w1-6, handoff logs/control-decks/w1-6-handoff.md.
+- W3 pre-merge DONE: wip/w3-premerge a665f3ca2 (57 commits on e869c4072, unbuilt). Notes in logs/control-decks/w3-premerge-notes.md.
+  Its 92e16ff09 (audit_viewer_decisions.py parse fix) was sent to the premerge successor to pick.
+- nogreedy part 2 DONE: aa61295a2, b72ba4e2e, a3daa12e5 on wip/ctl-nogreedy. Goldfish moves: Beasts Harbinger >27, DotH >128, 2+ destroy triggers, Monument.
+  Open: the wider cleanup-discard no-greedy gap (every shed is the ranked default except TH; may be covered by the USER discard-bucket rulings), and Gargaroth's attack_choose_mode cap 27.
+- W1-1 agent #4: the Windows CI red is a TEST dangling-Plan* bug (5 sites, uncommitted in control-w0, being proven in the lane). The fix is also owed to wip/ctl-premerge.
+- Sweep-2 fix-b successor: handing off (logs/duel/sweep2-fixb-handoff.md); burst s2fixb2 build=0 test=0; s2fixb3 queued.
+- fix-4: WIP committed on wip/duel-sweep2-fix4; lane build; handoff logs/duel/sweep2-fix4-handoff.md. A successor is needed to run the tests.
+- Census chain a7036f467: the gate (Release build) is running under the locks since ~07:22. Then PGO, then the census (~7.5 h), then the K resume. Waiter wait_chain.sh re-armed.
+- Running agents: premerge successor (lane builds), W1-1 #4, fix-b successor (finishing), fix-4 (finishing), P26, W1-6.
+
+## 2026-12-25 08:40 UTC — ONE COMBINED BRANCH + batch-5 write-ahead fan-out
+USER (after the compact): "It would be nice to get them all in one branch at some point."
+- **Integration branch:** `wip/ctl-integrated` (worktree `.claude/worktrees/ctl-integrated`, base `wip/w3-premerge` a665f3ca2 = premerge + W3). Brief: `logs/control-decks/integration-brief.md`.
+  - Phase A picks: nogreedy (8 commits), duel stage-3 stack (12), fix-b 84a8a6ab7, fix-4 (6), P26 (5).
+  - Phase B: lane build + units.
+  - Phase C: replays as the work below lands.
+  - Integrator agent running; its handoff will be `logs/control-decks/integration-handoff.md`.
+- **Batch-5 write-ahead** (all off e869c4072, uncompiled, brief `logs/control-decks/b5-write-ahead-brief.md`), one worktree `.claude/worktrees/ctl-<pkg>` and branch `wip/ctl-<pkg>` each:
+  - W0-5 (8 data cards);
+  - W1-7 (Confusion creatures);
+  - W1-8 (Confusion sideboard artifacts);
+  - W1-9 (RCI tutors/reducers/loop + W1-10 Perplex);
+  - P21 (Braid own-upkeep plan);
+  - P22 (untap on resolve + W1-10 C2);
+  - P23 (overload / mass bounce);
+  - P24 (uncounterable predicate + Veil, + P25 Arcane Denial);
+  - P27 (exchange core).
+
+  W1-6 is still running from before; P26 is DONE (wip/ctl-p26 d55f87de9).
+  Second wave, later: W3-CC (needs P27), W3-X (needs W1-6/W1-9), W3-ZN (needs W1-8), all off the integrated tip.
+- **Duel fix successors:**
+  - fix-4 successor: waiting on lane build 830849. Windows CI shows 1 unit failure, Duel Q9 (c) (Vial lord + Image pin); the fix is drafted.
+  - fix-b successor: waiting on burst s2fixb3; then the display commit, then Hexcatcher. Hypothesis 2 is a possible real-play bug: the search's Hexcatcher model applied on the real state.
+- **Premerge successor:** scope narrowed to its build + units + PG5 (the integrator owns nogreedy).
+  **W1-1 #4:** commits the dangling-Plan* test fix standalone on wip/ctl-w1.
+  W1-1 duel probes were killed at the 12 GB RSS cap (ProbeUW seat A vs EE / Stompy): a second memory blowup, owed (logs/control-decks/w1-1-handoff-4.md).
+- **Census chain:** gate build still running at 08:00 (the 10-job build competes with a full lane); PGO and census follow.
+
+## 2026-12-25 ~09:30 UTC — PRE-COMPACT #3
+**Combined branch** `wip/ctl-integrated` 0330ec589, pushed (handoff `logs/control-decks/integration-handoff.md`, notes `integration-notes.md`).
+- Contents: premerge + W3 + nogreedy 8 + duel stack 11/12 + fix-b 84a8a6ab7 + fix-4 5/6 + P26 5 + 3 integration commits.
+- ab271382b and ec1410249 were skipped, because W1-4 E3/E3b already pins the Image the same way.
+- Build 1: lane PID 926726, log `build/scratch/ctl-integrated/build1.log` (ends `EXIT <n>`).
+- Integrator #2 is running (compile fixes, units, Phase C batch W1-1 fix / premerge fixes / W0-5 / W1-6 / P23 / P24). Its next handoff: `integration-handoff-2.md`.
+- Owed: merge the in-process vs split after-blockers window (W3-OFF `active_combat_split` gap counter).
+
+**Batch-5 write-ahead status** (all off e869c4072, uncompiled, handoffs `logs/control-decks/<pkg>-handoff.md`):
+
+| Package | Status | Branch / commits |
+|---|---|---|
+| W0-5 | DONE | `wip/ctl-w0-5` (3; incl. the Karn sideboard-deal fix 3c8c5ec26) |
+| W1-6 | DONE | `wip/ctl-w1-6` 6d0a38d00 (13) |
+| P23 | DONE | `wip/ctl-p23` (6) |
+| P24 | DONE | `wip/ctl-p24` (25f99a44a, c6f30ad4b, b00033126) |
+| P22 + C2 | DONE | `wip/ctl-p22` (0a8630867, c0b14a186) |
+| P25 | agent running | on `wip/ctl-p24` |
+| P21 | successor running | commit 5 = searched window, commit 6 = priced wave 2 OFF, age-counter fold |
+| W1-7 | successor running | Henge rest, E36, Powerstone, Leveler |
+| W1-8 | running | — |
+| W1-9 + Perplex | running | — |
+| P27 | running | — |
+
+- Not yet sent to integrator #2: P22. Send it with the next batch.
+- Second wave, still to launch: W3-CC (needs P27), W3-X (needs W1-6 + W1-9), W3-ZN (needs W1-8), off the integrated tip.
+
+**Duel fixes**
+- fix-4 successor: narrowed to findings 1/2/3/7 compile + tests; its Q9(c) failure is moot (the commit was skipped on integrated).
+- fix-b successor: waits on burst s2fixb3, then the display commit, then Hexcatcher hypothesis 2 (possible real-play bug).
+
+**Other**
+- Premerge successor: build + units + PG5 only.
+- W1-1 #4: standalone dangling-Plan* commit on wip/ctl-w1. W1-1 probes OOM at 12 GB (ProbeUW seat A): owed.
+- Census chain: gate rc=0 08:11; PGO build running since ~08:12; then the 600-job census (~7.5 h); then the K resume. Waiter wait_chain.sh.
+- Waiters: ci_notify (wip/ctl-premerge, wip/duel-stage3-stack); wait_any_pid (lane jobs); claude-watch.sh 6600; wait_marker LAUNCH3.DONE.
+
+**New USER questions this window (defaults taken)**
+- Karn sideboard = toolbox (W0-5).
+- W1-6: Drown X choices, the opponent-Drown X restriction via MTG_UNPRUNED(XSpell), Comet Storm face-only, Impulse bottom order, Expansion rider limits.
+- P21: Q-B5-3 option (c), the Braid playout order, the viewer Braid prompt.
+- P23: delve counts as a reader for the no-target overload fold.
+- P22: searched untap set; viewer chooser deferred; the Watery Grave cut not built.
+
+## 2026-12-25 ~10:15 UTC — PRE-COMPACT #4 (updates #3)
+
+### Batch-5 packages
+- **DONE and sent to integrator #2:** W0-5, W1-6, P23, P24+P25, P22, W1-8, P27, P21.
+  - P24+P25: P25 tip 2b27a3910 on `wip/ctl-p24`.
+  - P27: 121a46159.
+  - P21: 1816351e6. Wave 2 `MTG_UPKEEP_WINDOW_WAVE2` OFF; the age-counter fold ON (proved).
+- **Still writing:**
+  - W1-7: the same agent, last item = the Leveler attack trigger. Tip 8d33a9ebc. E36 is P27's 5b17c7528.
+  - W1-9 successor: the Sprout loop, Perplex, E38.
+- **OWED before landing:** P27's land-drop exchange target is a default pick, i.e. an in-window greedy (integrator told; fix after compile or assign).
+
+### Combined branch
+- Windows CI on 0330ec589: compile error at `OffTurnResponses.inc:818` (a lambda taking `vector<Card>` is passed a Library). Hint sent to integrator #2.
+- Second wave, now unblocked:
+  - W3-CC (P27 done);
+  - W3-ZN (W1-8 done);
+  - W3-X needs W1-9.
+  - Launch them off the integrated tip once it compiles.
+
+### New USER questions (defaults taken)
+- P27: the passive goldfish opponent's exchange pick (adversarial); Confusion duel-only; the two-Confusion "another player" reading.
+- W1-7: adopt the Confusion draft cast order (Henge after creatures), recommended.
+- W1-9: Whir ranked with the reducers in the RCI cast order; Q-B5-13 Curtains' Call own target only vs 1 opposing creature.
+- W1-8: the Relic self-target and Stone Brain goldfish prunes, OFF / not built.
+- P25: `MTG_UPKEEP_MAY_DRAW_MAX_ONLY`, OFF.
+- P21: the Braid playout order (full list needed); the viewer Braid prompt.
+
+### CI
+- Premerge red = the known dangling-Plan* bug + PG5 + gi1106.
+- Duel stack a7036f467 green.
+
+## 2026-12-25 09:20 UTC — census chain unblocked (lock race)
+- At the 08:11 gate release, a K A/B resume queued by burst s2fixb2 (07:22) won both box locks ahead of the chain's PGO
+  build; the census sat behind it for ~1 h. Fix: `build/scratch/duel/int/kab/kab_resume12.sh` now holds at the top while
+  the census chain (pid 795794) runs and CHAIN.DONE is absent (backup .bak-prehold); mtg.kab paused (rc=143, marker
+  renamed batch.DONE.paused-census). Burst s2fixb3 (fix-b) took the locks next, then the PGO build, then the census.
+  Any burst's resume_k now queues a K A/B that waits for the chain.
+
+## 2026-12-25 ~11:40 UTC — PRE-COMPACT #5
+- **Census** (chain.sh pid 795794, head a7036f467): gate OK 08:11, PGO OK 10:23, census batch running since ~10:24 at
+  24/24 workers (~7.5 h). K A/B resume HELD until CHAIN.DONE (kab_resume12.sh hold; backup .bak-prehold). Waiter
+  wait_chain.sh re-armed. On completion: report base vs MTG_DUEL_ATTACK_HOLD vs MTG_DUEL_DEATH_RANK to the USER.
+- **Combined branch wip/ctl-integrated f529b3eb5** (pushed) = Phase A + all batch-5 packages (W0-5, W1-6, P21, P22,
+  P23, P24+P25, P27, W1-8, W1-7 13/15 [bd91f995c+35d40103a cancel], W1-9 11/11 incl. Perplex port a68e9a7a2, E38),
+  fix-b display 89e6f12da, P25 completeness fix b3c6c5f2f, land-exchange axis 83fa5ace2 + fixes 9b90a6aad, W1-1 CI
+  test fix d411de45d (3b5bd25ba), compile fixes 6b1a2b769 + f529b3eb5 (syntax-only pass over 75 TUs). Plan measured 912.
+  Build 2 = lane PID 1052362, log build/scratch/ctl-integrated/build2.log. ctl-int-c has 58d3edd38 (P24 E42 routing).
+- **Agents running:** integrator #5 (build 2 -> units/attribution incl. PG5 -> duel probes; handoff file
+  integration-handoff-5.md); P27-X write-ahead (wip/ctl-p27x off f529b3eb5: searched exchange for every non-cast,
+  non-land-drop entry route; handoff p27x-handoff.md); W1-1 #5 (E7 mode-2 smoke scenario failures
+  fluctuator_drawn_land_{after,casts}_stinger, then lazy instance fan; handoff w1-1-handoff-6.md); fix-b successor
+  (Hexcatcher real-state fix building; 4d Wave-counter display VERIFIED; then EE N3, Merfolk G1-F3; handoff
+  logs/duel/sweep2-fixb-handoff.md).
+- **Done this window:** W1-7 (210c43a14) and W1-9 (ad12280a6) write-ahead finished; fix-4 done (cc4bedb92 compiles,
+  5038/5039, only Q9(c) from superseded finding 4; smoke owed); W1-1 Windows CI cause = test use-after-free (reproduced
+  with jemalloc junk:free; fixed 3b5bd25ba). CI green: wip/duel-sweep2-fix-b 04802be74.
+- **Second wave** (W3-CC, W3-ZN, W3-X write-ahead) launches once the integrated tip compiles + units are attributed.
+- **New USER questions (W1-9 defaults, proceeding meanwhile):** Whir ranked with reducers in RCI's cast order
+  (recommended); Sprout loop always last vs a cast-order entry; Perplex playable in goldfish; Curtains' Call may hit
+  own creature vs a lone opposing creature; loop option at max count capped 250; E38 transmute-only.
+- Timer: cron e6489345 (2-hourly, session-only; replaced obsolete 1b2d44cc). Waiters: wait_chain, claude-watch,
+  ci_notify (wip/ctl-w1, fix4, ctl-integrated).
+
+## 2026-12-25 17:40 UTC: final stage-3 census DONE
+- Census (a7036f467, 600 jobs: base + MTG_DUEL_ATTACK_HOLD + MTG_DUEL_DEATH_RANK, both sides flagged): first launch
+  hit the 20 GB RSS cap at 314/600 (24 threads, EE games 8-11 GB each; the chain mis-read it as done, ran verify,
+  resumed K). Resumed by stage3_stack/census_resume.sh at 16 threads / 26 GB cap: rc=0 17:34. Base-only verify
+  (verify_base/, filtered batch.err + rc=0 batch.DONE): PASS (`verify_base.out`). The chain's own verify FAILs only
+  because it read the old rc=137 batch.DONE and counts the AH/DR jobs as unexpected (verify is base-only by design).
+- Arms (arms.py): AH 9/200 flips, per-deck +-1, CPU 1.17x; DR 2/200 flips, CPU 1.00x. Both neutral -> USER Qs D-6/D-7
+  in control-decks-user-questions.md.
+- Base matrix (row wins of 20): EE 1 Stompy / 6 Merfolk / 11 Cyclone / 1 MBurn (EE 19/80 total). Root-cause agent
+  launched (Opus, wip/ee-census-losses, output logs/duel/ee-census-losses.md).
+- K A/B resumed 17:34 (424/600, 12 threads). Horizon stage 2 resume #3 queued behind it (run_hz_resume3.sh, 16 t,
+  26 GB, marker hz/hz3.DONE). Terastodon r6 A/B and MTG_NCK_VALUE_TIE A/B still need a requeue.
+
+## PRE-COMPACT #6 (2026-12-25 20:15 UTC)
+**Combined branch:** wip/ctl-integrated = wip/ctl-int-c = 3c238f13e (pushed): f529b3eb5 + E42 58d3edd38 + all 6 P27-X
+commits (gap 1 1953f6303, gap 2 17a6b82d5) + 15 attribution fixes for the 31 Windows CI failures (code fixes 9285a698d
+land-Aura prepay, eac315cda Hydra ward audit, 333174a7c improvise). Full-core burst build (burst_ctlint3, 18:14-19:06)
+build=0; units 5842/5837, 5 failing: test_ctl_p27:292/294, test_ctl_p27x:175, test_ctl_w1_2:352 (PG5),
+test_ctl_w1_9:934 (Saprolings rollout 23 vs executor 22), test_duel_sweep2_fix4:236/241.
+- **Integrator #6** (Opus, launched 19:10): attribute/fix those 5 on ctl-int-c, confirm Plan 936 / GameState 2256,
+  probe.sh 40 duel games, audit_viewer_decisions.py, then write the smoke command (PARENT runs smoke under the locks).
+  It has a lane job b4_chain.sh ctlint4. Handoff will be logs/control-decks/integration-handoff-6.md.
+- Out-of-scope findings: W1-10 x P24 RemandXResolves vs Perplex discard twin; W1-4 E3b duplicate rank-0 branch.
+- CI notifier armed on wip/ctl-integrated (3c238f13e). wip/ctl-w1 3b5bd25ba GREEN. fix-4 branch: only the known Q9(c).
+
+**Second wave (write-ahead off 3c238f13e, uncompiled, syntax passes queued in the lane):**
+- W3-CC (Opus, ~100K): 323e575f5 on wip/w3-cc; handoff logs/control-decks/w3-cc-handoff.md; waits on
+  build/scratch/w3-cc/pass1/DONE itself. USER Q: chooser scores swaps with DefenderLeaf (default keep).
+- W3-ZN: HANDED OFF at 316K: 280f758c6 on wip/w3-zn; handoff logs/control-decks/w3-zn-handoff.md; syntax pass PID
+  1215749 -> build/scratch/w3-zn/out1/DONE (parent waiter ba1hgado3) -> launch a W3-ZN successor to fix its errors.
+  Finding: the plan's graveyard.clear() diagnosis was wrong; the gap was ZoneReadsOf=0. USER Q-B5-6: Stone Brain names
+  from the opponent's decklist (default) vs only seen cards.
+- W3-X (Opus, ~177K): wip/w3-x; waiting on its syntax pass; handoff will be logs/control-decks/w3-x-handoff.md.
+- P27-X DONE (316K, not resumed); remaining small gaps in logs/control-decks/p27x-handoff.md -> fresh agent later.
+
+**Duel:**
+- Census DONE (see 17:40 entry): D-6 ATTACK_HOLD / D-7 DEATH_RANK neutral -> USER Qs in control-decks-user-questions.md.
+- EE root-cause agent (Opus, ~163K): report cd91172c4 on wip/ee-census-losses (logs/duel/ee-census-losses.md):
+  Stompy 16 structural / 3 defect; MBurn 19/0; Merfolk 8/3/3 grey. Defects D1 Wave response to its own bounce, D2
+  WaveLoopNeed ignores Opalescence in hand, D3 Grove over Opalescence, D4 Wave not cast facing lethal (Hoof public mark
+  dropped on draw, HandEntry NotePublicEntry), D5 Heath->Forest fetch, D7 Hexcatcher tax via fetch. Fixes F1-F8 written.
+  Its replays (lane, build/scratch/eecl/r1) pending; it wakes on them. NEXT: launch an EE fix agent for F1-F4.
+- fix-b successor (~229K): Hexcatcher real-state fix build+focused tests queued in the lane; will hand off after
+  (logs/duel/sweep2-fixb-handoff.md); then a successor for EE N3 / Merfolk G1-F3.
+- W1-1 #5 (~115K): E7 validation (e7fix/val.sh) running; lazy-fan verifier fix rebuild queued; mode-2 fluct scenario
+  cause = one seed per plan section + chain width.
+
+**Big jobs (both locks):** K A/B running 12 t (429/600; waiter bp2tf5oq8; hold in kab_resume12.sh now keys on
+stage3_stack/CENSUS2.DONE, which exists). Horizon stage 2 resume #3 (run_hz_resume3.sh, 16 t, 26 GB, hz/hz3.DONE)
+queued behind it by burst3_chain.sh. Still to requeue: Terastodon r6 A/B, MTG_NCK_VALUE_TIE A/B.
+**Waiters:** claude-watch bgt0scg1l; K bp2tf5oq8; W3-ZN syntax ba1hgado3; CI bysg304l3. Cron e6489345 (2-hourly).
+**Next:** integrator #6 result -> smoke under locks -> push queue to feature/control-mode (batched) -> viewer restart
+from primary + curated review links; W3-ZN successor; EE F1-F4 fix agent; P27-X gap agent; integrate W3 wave + W1-1.
+
+## 2026-12-25 23:00 UTC: burst4, W3 syntax passes, EE fix agent
+
+- **burst4** (`build/scratch/ctl-integrated/burst4.sh`, marker `burst4.DONE`): the lane was saturated, so the
+  integration critical path runs as one full-core burst with the K A/B paused (447/600) and the horizon resume #3
+  relaunched after K. Queued lane copies were killed (agents told).
+  - W3 syntax passes in 36 s: W3-ZN 0 failed, W3-CC 0 failed, W3-X 1 failed (test helper name clash, fixed 30088b93c,
+    re-check passed in syn2).
+  - Integrator #6's b4 chain at af0d607cb: build rc=0; units 5841/5842 (only test_ctl_w1_9.cpp:942 Saprolings).
+  - Probe (40 games, 6 threads) running. FLAG: CEN__Stompy__Cyclone__00 gi=7050 ran >1.5 h vs 444 s in the census
+    (>=12x, Cyclone side); sent to integrator #6 to root-cause.
+- **Second wave all syntax-clean:** wip/w3-cc 323e575f5, wip/w3-zn 280f758c6, wip/w3-x 30088b93c. W3-ZN agent handed
+  off (321K); its remaining items (Stone Brain decklist-names test, first compile, LDF tests, E43 duel A/B) fold into
+  the next integrator, which merges W3-CC / W3-ZN / W3-X / W1-1 onto the combined branch after #6 lands. W3-X's two new
+  restrictions (combat convoke bodies, Frantic-after-cast) must ship OFF behind EnvOn (questions doc R-8).
+- **EE root-cause final** (wip/ee-census-losses 95b6c1718): 43 structural, 5 defect-decisive, 4 grey of 52 losses;
+  ceiling about Stompy 3/20, Merfolk 9/20. **EE fix agent** launched for F1/F3/F2/F9/F4/F4b on `wip/ee-fix` off
+  af0d607cb (worktree `.claude/worktrees/ee-fix`; first build via burst_build_v2 tag eefix1); it writes the held-out
+  A/B manifest under `build/scratch/ee-fix/ab/` for the parent to run.
+- **Fix-b successor** at 247K: hands off to `logs/duel/sweep2-fixb-handoff.md` after its N3 build + Hexcatcher repro.
+- Waiters: burst4 bovrwebze, K bxm1ajuar, CI bstrplwws, watch bi2b0yg8v. Cron b48c240f (session-only).
+
+## 2026-12-25 23:20 UTC: integrator #6 handed off; Cyclone slowdown blocks landing
+
+- Integrator #6 handed off (305K): `logs/control-decks/integration-handoff-6.md`. 4 of 5 unit failures fixed (PG5 code
+  fix at the second equip-host fold site; three stale tests). Open: w1_9:942 Sprout loop rollout 24 vs executor 23.
+- **Probe of af0d607cb (25/40 games, then stopped by the parent):** every Cyclone game 2-14x the census time (worst
+  Stompy__Cyclone__00 444 s -> 6098 s, one turn-3 decision Brainstorm+Ponder at 20 ms budget); non-Cyclone 0.4-1.3x.
+  Stopped because the probe must re-run on the fixed tip anyway.
+- **Integrator #7** launched on both blockers in `.claude/worktrees/ctl-integrated` (handoff will be
+  integration-handoff-7.md). After it: parent re-runs probe + smoke under the locks, then the push-queue landing.
+- burst4 DONE (K resumed 23:14). **burst5b** (`build/scratch/ee-fix/burst5b.sh`) builds wip/ee-fix as burst tag eefix1
+  after burst4; the horizon resume #3 is PARKED until integration settles (requeue with Terastodon r6 / NCK A/Bs).
+- EE fix agent handed off at 349K (`.claude/worktrees/ee-fix/logs/duel/ee-fix-handoff.md`, wip/ee-fix 5fd26a882);
+  successor launches when burst_eefix1.DONE lands (its build PID in the handoff is stale: burst5b replaced it).
+- New USER question D-8 (Apex Altisaur viewer classification).
+
+## PRE-COMPACT #7 (2026-12-26 01:27 UTC)
+
+**Landing blockers (combined branch wip/ctl-integrated af0d607cb; units 5841/5842):**
+- **Cyclone duel slowdown:** every Cyclone game 2-14x the census time (probe_ctlint4, 25/40 then stopped); worst
+  Stompy__Cyclone__00 gi 7050 444 s -> 6098 s, one turn-3 Brainstorm+Ponder decision at 20 ms budget.
+- **test_ctl_w1_9.cpp:942:** Sprout loop rollout 24 vs executor 23 with Whir.
+- **Integrator #7** (agent, Opus) owns both in `.claude/worktrees/ctl-integrated`; builds as burst tags i7*
+  (i7diag, i7w19 built). Handoff will be `logs/control-decks/integration-handoff-7.md`.
+- After it: parent re-runs the 40-game probe (`build/scratch/ctl-integrated/probe_burst.sh <tag>`) + smoke
+  (command in integration-handoff-6.md) under both locks, then the push-queue landing, CI notification, viewer E2E,
+  check_references_safe.py, viewer restart from the primary checkout, curated review links, play-vs-deck x5.
+
+**Agents in flight:**
+- **EE fix successor** (wip/ee-fix 5ef3d84aa+): eefix2 built, test rc=1 (being compared); added print-only
+  `MTG_DUEL_LA_TRACE`; burst eefix3 queued; base/tip replays in the lane (`build/scratch/ee-fix/rep/`); F4 verdict pending;
+  A/B manifest in `build/scratch/ee-fix/ab/` for the parent to run. F2 OFF (`MTG_DUEL_WAVE_RESERVE_AHEAD`), F4b ON
+  (`MTG_EE_LETHAL_WAVE_FIRST`, USER may rule it cast-order).
+- **Fix-b #3** (wip/duel-sweep2-fix-b 9b0496a4e+): full test 9b0496a4e done; G1-F3 built (s2fixb4 build=0 test=0); digest
+  before/after runs, then push. The Hexcatcher real-window fix a480cab10 changes duel play -> needs a duel A/B.
+- **W1-1** (wip/ctl-w1): lazy instance fan 09b62314a (verifier 0 MISMATCH / 86M) + E7 seed re-solve 8a980f128 pushed.
+  Now root-causing E7 mode-2's Fluctuator cost (d3 3.46 -> 4.26; 28 worse / 0 better / 22 same): hypothesis = E7
+  collapses dig-world siblings + nested breakpoint continuations take canon fronts (one non-canon per apply), so
+  multi-cycle turns are invisible; paired replays queued. Also found: that nested-canon-front limit makes a b0 line
+  unfindable (completeness defect). X-9 recommendation ON HOLD until this lands.
+- Done/handed off: integrator #6 (handoff-6), W3-ZN (321K), W3-CC (syntax clean), W3-X (syntax clean, 30088b93c),
+  EE root-cause (95b6c1718), EE fix #1 (349K), fix-b #2 (265K).
+
+**Next integrator after #7:** merge W3-CC 323e575f5, W3-ZN 280f758c6 (+ Stone Brain decklist-names test), W3-X
+30088b93c (its two restrictions must ship OFF via EnvOn: combat convoke bodies, Frantic-after-cast), W1-1 (09b62314a,
+8a980f128), fix-b, ee-fix onto the combined branch; each play change gets its duel A/B (E43, E44, Hexcatcher, EE).
+
+**Box:** bursts serialize on both box locks via `build/scratch/duel/stage3_stack/burst_build_v2.sh`; K launcher
+`build/scratch/duel/int/kab/kab_resume12.sh` now holds while any burst is queued and is a singleton (backup
+.bak-2340). K A/B 447/600, held behind bursts. Horizon resume #3 PARKED (requeue later with Terastodon r6 + NCK A/Bs).
+Lane 4 slots, busy. Waiters: K b45dbeev8, CI br44i4jtp, watch blz4mfntk (`logs/duel/claude-watch2.sh`, parent-only
+markers). Cron 853277d7 (session-only).
+
+**Open USER questions:** D-6, D-7, D-8 (Apex Altisaur viewer class), Q-B5-6, W3-CC Q1, X-9 (on hold), X-1, X-2, X-3;
+EE F2/F4b defaults; full list in control-decks-user-questions.md.
+
+## USER rulings 2026-12-26 ~01:40 UTC
+- D-8 Apex Altisaur: "Yes, it is like a target decision." -> classify both fight params as target (next integrator).
+- EE F4b (Wave-first plan order when lethal threatened): "That seems okay to me, since plans that defend against attack
+  are highly likely to be the best in that situation. This does seem like a plan ordering problem so it is fine to
+  reorder heuristically." -> stays ON.
+- EE F2 (Wave reserve counts Opalescence in hand; OFF): "I think it should be fine to just measure." -> arm C of the EE A/B.
+- USER asked for more detail on D-6, D-7, Q-B5-6, W3-CC Q1, X-1/X-2/X-3 (given in chat).
+- D-6 ATTACK_HOLD: "I think we want a search for this pretty much regardless. Then the question is just how much we prune
+  this. Obviously attacking in all situations with all creatures is a terrible idea in 1v1, but there likely are a number
+  of cases where we can determine "just attack" or "just hold" is the right move and we should prune those."
+  -> default ON + prune-design agent on wip/duel-ahprune (worktree .claude/worktrees/duel-ahprune).
+- D-7 DEATH_RANK: "Yes, staying on seems to make sense here. We should try to survive as long as possible. Though I would
+  look at why this made things worse in a game." -> ON + root-cause the two DR flips (MBurnvMerfolk#09 MBurn lost;
+  CyclonevMerfolk#05 Merfolk lost) on wip/duel-deathrank.
+- Q-B5-6 Stone Brain: "Yes, it is allowed to use both the decklist and cards it has seen due to reveals, cards returned to
+  hand or library etc." -> decklist menu, known-location cards may order it (next integrator, with W3-ZN).
+- W3-CC Q1 / valuation: "We should at some point get an idea of how much each thing is valued by your deck. This is also
+  important for ordering targets so it is worth the effort from that perspective. The harder part is evaluating its worth
+  to our current deck. We may need to allow for searching cases that are truly borderline in this way. i.e. Say creature
+  A is bigger, but creature B has an ability that could help us we need to be a bit cautious to just pick A."
+  -> design agent: per-deck permanent valuation (owner's value + value to us), borderline candidates searched.
+- USER: "Because swap value = Benefit from the opponent losing it + Benefit from us having it."
+- USER: "The first is easier to quantify for each deck and we should do so at some point. The latter is trickier and where we might want to rely on search more heavily."
+- X-1 main 2: "For searched main 2 actually in 1v1 you kind of want to cast only stuff in the first main when it actually
+  impacts combat. That is what makes this a little tricky and unfortunately needs significant tweaks. The reason is that
+  you want to force the opponent to decide how to handle your combat before giving them any other information. If we can
+  do this in a way that doesn't mess up the goldfish play that would be ideal, but it may be better to have them both
+  play this way at the end. This is basically an extension of my cast as late as possible rule."
+  -> agent on wip/duel-m2-alap (duel searched main 2 for every side + the ALAP main-1 prune lever).
+
+## 2026-12-26 ~02:30 UTC: census b_flags defect
+- The stage3_stack census manifest (build/scratch/duel/stage3_stack/manifest.json) put "b_flags" at the job TOP level for
+  all 400 __AH/__DR jobs; BatchRunner reads it only inside "duel" (src/runner/BatchRunner.cpp ~1396), so side B played
+  defaults. The D-6/D-7 census numbers = "seat A flagged vs base opponent". Scan of build/scratch manifests: no other
+  manifest affected. OWED (next integrator): BatchRunner rejects a top-level a_flags/b_flags (throw).
+- New agents: ahprune successor (wip/duel-ahprune; A/B 1,000 jobs ~186 CPU-h when ready), deathrank (wip/duel-deathrank;
+  real candidate = CEN__MBurn__Merfolk__09 only), valuation design (wip/duel-valuation), main-2 + ALAP (wip/duel-m2-alap).
+- Fix-b #3 DONE: wip/duel-sweep2-fix-b tip f3bff3ba6 (G1-F3 Wave-left display line; 9b0496a4e full test 5032/5032;
+  s2fixb4 5034/5034; EE v Merfolk d00 digests identical both routes). For the next integrator. OWED: duel A/B for
+  a480cab10 (Hexcatcher real-window fix, moves duel play). Optional follow-ups: ENTER/cast response windows when a plan
+  is applied straight to the real state; stale opponent P/T in the human's real state after a lord leaves.
+- W1-1: Fluctuator mode-2 loss = E7 models one cycle per chain (no multi-cycle kill visible): games 7/4/21 T3->T6,
+  T3->T5, T4->T6. Mode 3 (keep the in-turn dig loop for Fluctuator/Auras/Dragons) building. CI green 8a980f128.
+- W1-1 #5 handed off (logs/control-decks/w1-1-handoff-6.md; wip/ctl-w1 09b62314a lazy fan, 8a980f128 E7 seed re-solve,
+  8f74b1deb mode 3 + X-9 write-up in generic-dig-gate.md). X-9 options to the USER: (a) mode 2 (Fluct ~0.7-0.8 t slower),
+  (b) mode 3 (GT recovered on Fluct/Auras/Dragons via the provider dig loop per the USER's 10-14 ruling), (c) mode 2 +
+  searched seed-chain node (also fixes the b0 completeness defect, item A). W1-1 #6 launched on item A / option (c).
+- X-2: USER: control decks stay duel-only (not goldfished); no goldfish reference probe for now; PRIORITY = get 1v1 review
+  ready (land the combined branch, viewer, play-vs-deck) so the USER can play 1v1 references. Corrections: AD can lock by
+  turning the opponent's permanents into artifacts; Humility can win attacking with lands.
+- X-3: USER: build the duel census tier: detect a change in how the deck played (digest on fixed seeds), then judge it by
+  playing new vs old on consistent seeds, triaging win->loss regressions by root cause; asking the USER must be "very
+  very rare". -> agent on wip/duel-census-tier.
+
+## PRE-COMPACT #8 (2026-12-26 ~04:15 UTC)
+**USER rulings this window (verbatim in sections above / questions doc):** D-8 target; EE F4b ON; EE F2 measure (arm C);
+D-6 attack-hold search ON + prune design; D-7 death-rank ON + root-cause the regression; Q-B5-6 decklist + seen cards;
+valuation (owner loss quantified per deck, our gain via search, borderline searched; swap value = opp loss + our gain);
+X-1 duel main 2 = main 1 only for combat-impacting casts (ALAP extension), goldfish unchanged for now; X-2 control decks
+duel-only, PRIORITY = 1v1 review readiness; X-3 build the duel census tier (detect change, old-vs-new paired triage of
+win->loss, USER input very rare). Still open: X-9 (options a/b/c, awaiting W1-1 item A number), valuation Qs 1-3
+(defaults: hand tiers stay; EE pilot only; borderline = 1 race turn / different in kind), the rest of the questions doc.
+**Census defect:** stage3_stack manifest b_flags top-level -> side B unflagged in AH/DR arms (only that manifest).
+BatchRunner refusal is on wip/duel-m2-alap de2a601a6.
+**Burst queue (build/scratch/duel/stage3_stack/burst_<tag>.DONE):** done ahprune1 (0/0), m2alap1 (build 0, test 1 ->
+m2alap agent fixing); queued eefix4, i7cyc2 (integrator #7 Cyclone candidate 2), deathrank1, w1itemA; then
+build/scratch/duel/ownvalue-s1/burst7.sh (owner-value goldfish tables, waits for the burst queue; marker burst7.DONE;
+results -> logs/duel/ownvalue-s1). K A/B 451/600 (launcher holds while bursts queued).
+**Agents:** integrator #7 (ctl-integrated, e01ddc579 W3-HOLD fix; i7cyc2); EE successor (wip/ee-fix; 2/5 tip replays,
+eefix4 for the D3 trace); ahprune successor (probe in lane; A/B build/scratch/ahprune/ab ~1,000 jobs ~186 CPU-h when
+ready); deathrank (wip/duel-deathrank; MBurnvMerfolk#09; deathrank1); m2alap (wip/duel-m2-alap; test fail fixing);
+W1-1 #7 (wip/ctl-w1 27237512a item A; w1itemA); census-tier agent TO LAUNCH once worktree
+.claude/worktrees/duel-census-tier (wip/duel-census-tier off e01ddc579) exists. Done: fix-b #3 (f3bff3ba6), valuation
+design (wip/duel-valuation c0ddc9e38, handoff logs/duel/valuation-handoff.md).
+**Next integrator list:** W3-CC, W3-ZN (+Stone Brain test, Q-B5-6 ordering), W3-X, W1-1 (09b62314a, 8a980f128, item A),
+fix-b f3bff3ba6 (+Hexcatcher A/B owed), ee-fix, D-8 viewer classification, BatchRunner refusal, ahprune/deathrank/m2alap
+when validated.
+**Waiters:** K bjv4pz1eq, CI bfl5c5e8u, watch bmcis2ki7, ownvalue bbesp7mj0. Cron 853277d7.
+
+**USER ruling X-3b (2026-12-26 ~04:15 UTC):** the census triage uses inference on EVERY behaviour-changed game, even
+with no win-status change (the sample cannot prove an improvement statistically); USER 1v1 references are a later
+second comparison. Relayed to the census-tier agent (a51e5b2c0d87cc56a, wip/duel-census-tier); recorded in the questions doc.
+
+**2026-12-26 ~05:30 UTC.** Census-tier successor (wip/duel-census-tier a0d74ea4d: wire-version hello/refusal, shared
+baseline dir, route-check). Burst censustier1 queued; tier run chained: build/scratch/duel/census-tier/tier_chain.sh ->
+tier.DONE (runs only on build=0 test=0). Decision: real-change judge check uses the ee-fix build + lever mode (no extra
+e01ddc579 burst). m2alap done building (searched duel main 2 ON, ALAP OFF; post_build checks in lane).
+**NEW: preemptible big-job queue** build/scratch/bigq/bigq.sh (singleton; jobs/*.job in name order; each job one
+`mtg --batch --resume` with the binary frozen as `mtg.kab`, so a burst's pause_k preempts it and it resumes; <job>.DONE
+"rc=N"; log bigq.log; relaunches K when empty). Queued: 20-m2alap_ab1 (800 jobs). Add EE A/B and AH A/B as jobs when
+their agents ask. Relaunch: `nohup setsid bash build/scratch/bigq/bigq.sh`.
+
+**2026-12-26 ~08:50 UTC.**
+- **Census tier:** first run KILLED by parent at 08:33 (35/200 games in 1.7 h, non-resumable, blocked bursts). Real cost
+  ~120-160 CPU-h/10 deals (Release); same pairings cost 1.3-9.3x stage-3 (Stompy-Cyclone 9.3x, Merfolk 2.9x, MBurn 2.2x).
+  wip/duel-census-tier 261de1c4b: `run --resume` (preemptible, mtg.kab, exit 143). Tier DEFERRED until ctl-integrated
+  lands (GT would be on the old base). USER Q: tier sizing A-E (rec C two-level + E fix cost growth). Agent handed off:
+  logs/duel/census-tier-handoff.md (lane markers refuse.DONE, rsm/RSM.DONE). Launch a successor after the landing.
+- **Death rank:** k5 root-caused (rollout-depth mismatch across candidates, not a bug). Agent retired at 362K; handoff
+  logs/duel/deathrank-handoff-2.md (parent decision: build MTG_NCK_COMMON_FIDELITY, OFF). Chain
+  build/scratch/duel/deathrank2/chain_burst.sh queues burst deathrank2 after syn.DONE rc=0; then launch a successor.
+  Uncommitted doc edits in the duel-deathrank worktree (successor commits them).
+- **EE:** F4 root-caused + fixed (wip/ee-fix be476ce97, MTG_EE_ANSWER_LOOP ON); burst eefix5 building; successor
+  abc3d27586780cc30 verifies, replays, queues the A/B as bigq jobs 22/23.
+- **bigq queue:** 20-m2alap_ab1, 205-dr_ab1 (both-sides DR0 vs DR1, 400), 21-m2alap_ab2. m2alap agent stopped; handoff
+  .claude/worktrees/duel-m2-alap/logs/duel/m2alap-handoff.md -> launch successor when 20-m2alap_ab1.DONE lands.
+- **Owner value S1 DONE** (logs/duel/ownvalue-s1/summary.txt), reported to the USER.
+
+**PRE-COMPACT #9 (2026-12-26 ~09:30 UTC).**
+- **bigq order** (build/scratch/bigq/jobs): 20-m2alap_ab1, 205-dr_ab1, 22-ee_ab_base, 23-ee_ab_tip, 25-m2alap_ab2. bigq.sh
+  pid 1514679 waits for the burst queue. Each <job>.DONE "rc=N".
+- **Burst queue:** eefix5 DONE (build=0 test=1 known w1_9:942 only), then i7cen (integrator #7: stage-3 census commit
+  a7036f46 built in worktree i7-census for the cost-growth comparison), then deathrank2 (pid 1625230).
+- **Agents:**
+  - integrator #7 acc399423c36e5b3d (~216K): Cyclone + cost growth; candidate list W3-OFF/W3-TRIG/W3-R45/W3-MODAL/srace;
+    waits i7cen.
+  - EE #4 abc3d27586780cc30 (~107K): replays tipF4/s09F4 in the lane; the A/B report via bigq/ee_ab_tip/report.py.
+  - death-rank aceef35bda49b0d57 (~106K after context drop; CONTINUING, no successor): waits deathrank2, then builds
+    MTG_NCK_COMMON_FIDELITY (OFF), reports the dr_ab1 A/B with X-3b verdicts.
+  - ahprune a117e8dd145b71088 (~188K): probe done rc=0; relink2 in the lane; its A/B (~1,000 jobs) goes into bigq when it
+    asks.
+  - W1-1 #7 ae9c7a9f5de84d02f (~111K): item A measurement in the lane (post_meas, 2 slots).
+  - m2alap: STOPPED; launch a successor from .claude/worktrees/duel-m2-alap/logs/duel/m2alap-handoff.md when
+    20-m2alap_ab1.DONE lands.
+  - census tier: STOPPED (resume test passed); launch a successor from logs/duel/census-tier-handoff.md after the
+    combined branch lands.
+- **Waiters:** K bx7gdbx8q, watch b3f00zicr, m2alap bxjg65b34, deathrank2 brqppvvq7. Cron 853277d7.
+- **Open USER questions:**
+  - tier sizing A-E (rec C + E);
+  - X-9 (pending the item A number; mode 2 abandons 3 Fluctuator backstop games);
+  - valuation Qs;
+  - the rest of the questions doc.
+
+### 10:45 UTC 12-26 — burst v3, set-2 census swap
+- NEW `build/scratch/duel/stage3_stack/burst_build_v3.sh <wt> <tag> [test]`: v2 build-only (tag `<tag>.b`) under both locks, then
+  mtg-test UNLOCKED on 1 core (direct, not the lane), then `burst_<tag>.DONE` in v2's format. Use it for every new burst: v2 held
+  both locks through the ~10 min single-threaded test (~50 min of idle box on the 12-26 morning).
+- m2alap agent (a0617f059) stopped at 223K; census fix eac8510b1 (diagnostic only). `bigq/m2alap_ab2/swap_chain.sh` builds it
+  (burst m2alapcen, v3) and swaps set 2's mtg.kab (new file + mv; it is hard-linked to set 1's) only if set 2 has not started.
+  Successor: fresh agent from `.claude/worktrees/duel-m2-alap/logs/duel/m2alap-handoff.md` when 20-m2alap_ab1.DONE lands.
+- Watcher now `logs/duel/claude-watch3.sh` (adds bigq job DONE markers + swap_chain.DONE). K waiter not re-armed (K held by bigq).
+
+### 12:45 UTC 12-26 — USER: "Please continue autonomously overnight."
+- bigq running 20-m2alap_ab1 since 11:36 (9/800 at 12:37). Queue: 20 m2alap1 -> 205 DR A/B -> 22/23 EE A/B -> 25 m2alap2 -> 30 ahprune A/B
+  (1000 jobs, NEW; agent a117e8dd finished, 195K, branch wip/duel-ahprune 13ccc5741; report = ahprune/ab_report.py on bigq/ahprune_ab).
+- Every bigq job now writes "=== bigq attempt <ts>" into batch.err/out first: trace lines ([ah], [alap-cast]) print LIVE, so a
+  preempted game's partial lines survive in the appended stderr; reports must keep only jobs completed within the same segment.
+- The box is shared: at 12:37 top showed 98.8% busy but this container's processes summed ~12 of 24 cores (load 41) -> another
+  container on the host takes ~half. Throughput projections must use the observed rate, not 20 workers.
+- Burst cost: bursts are ~full rebuilds (557-639 TUs, 40-57 min) because the test PCH holds GameState.h/TurnSolver.h/
+  DecisionProviders.h and most duel changes touch those. No ccache on the box. PROPOSAL for later (build-system change, shared
+  branch): ccache via CMAKE_CXX_COMPILER_LAUNCHER in build.sh, and/or trimming the test PCH. Not done overnight.
+- deathrank2 burst build=0 test=0 (5844/5844). m2alapcen build=0 (v3; its unlocked test was still running at 12:37).
+
+### 14:45 UTC 12-26
+- K launcher race FIXED: a kab_resume12.sh started by a burst's resume_k at 11:36 queued on the locks behind bigq and won them when
+  burst deathrank3 preempted bigq at 13:02 (K ran 13:02-13:43, 451->455; deathrank3's build delayed 41 min). kab_resume12.sh now
+  exits ("held: bigq has pending jobs" in kab/lock.log) while any bigq job lacks .DONE; bigq relaunches K when empty.
+- Integrator #7 handed off at 301K (logs/control-decks/integration-handoff-7.md): Sprout W1-9 fixed b762b959b (harness), Cyclone
+  root cause = g_blind_draw_chooser live inside search (W3-HOLD reaction walk resolves trial Brainstorm via real resolver; one nested
+  search per put-back option) -> WIP fix 6cc108a42, burst i7cyc3 (v2, PID 1732057). Integrator #8 launched from the handoff:
+  verify Cyclone (round-1 units ~1.16M expected), apply D-8 (both Apex fight params = target), then root-cause Merfolk/MBurn growth.
+- m2alap set-2 swap CANCELLED (both sets keep the 03:16 binary; census comparable). burst m2alapcen build=0 test=0.
+- deathrank3 (COMMON_FIDELITY fbc48a79c) build=0, unlocked test running. bigq 20-m2alap_ab1 preempted (rc=143) at 13:02, 15/800.
+- W1-1 #7 (229K): g7/g4/g21 mode 2 = 6/5/6 at b100 (fix == off), GT 3/3/4; b0 off 5/4/6, fix-without-TT abandons all; TT build next.
+
+### 15:50 UTC 12-26 — Cyclone fix validated; landing probe + smoke running
+- Integrator #8 (af5d50652adb3ebdf): wip/ctl-integrated tip 3a65981e3 = f2e19ae78 (Cyclone fix: RevealLogPause nulls
+  g_blind_draw_chooser; GameLogger.h) + 3a65981e3 (D-8 scripts-only). Units 5843/5843. Replays: Stompy-Cyclone full 4.58M units
+  (census 4.71M, old probe 153.7M); Cyclone-Stompy 3.55M (census 1.76M; rest = an NC-K agreement-round path). Merfolk/MBurn
+  "2.9x/2.2x" was mostly measurement (wall box-hours, PGO vs Release, different seeds): same seeds 1.10x units / 1.30x CPU;
+  #8 root-causing that now. It must not rebuild the ctl-integrated worktree until 11-smoke_ctlint.DONE.
+- NEW build/scratch/duel/stage3_stack/burst4.sh = DEFAULT burst: SIGSTOPs (not kills) bigq's mtg.kab and builds beside it
+  (jobs capped by MemAvailable), SIGCONT after; under the locks if they are free. Trial b4trial OK (pause 11 s, resumed).
+- NEW build/scratch/bigq/prio_run.sh <job>...: runs jobs AHEAD of the running bigq job by freezing it (no lost games).
+  Running now: 10-probe_ctlint5 (40 games, probe_ctlint5/) then 11-smoke_ctlint (worktree test/regression.sh smoke, no
+  --accept). m2alap_ab1 frozen meanwhile (pid 1777966). Log bigq/prio_run.log. Then: read probe vs census, smoke digests ->
+  push-queue landing of wip/ctl-integrated onto feature/control-mode -> viewer restart from primary -> review links.
+- Death-rank: done, wip/duel-deathrank a11da8abc (deathrank4 5845/5845). COMMON_FIDELITY flips CEN__MBurn__Merfolk__09 back
+  (K-stage 2.9x units); its A/B = bigq job 26-dr_fid (agent dry-checking; .tmp until it passes). 205 report pending.
+- X-9 numbers in control-decks-user-questions.md (mode 3 recommended); W1-1 #7 finished (handoff logs/control-decks/w1-1-handoff-8.md).
+
+### 19:55 UTC 12-26 — landing smoke RED on goldfish; attribution agent running
+- Landing probe (40 duel games) X-3b triage DONE: logs/duel/x3b-triage-ctlint5.md on wip/x3b-triage 01bc15472. No blocker.
+  Branch-caused regression: Cyclone__EE__00 win->loss (W3-HOLD hold search ties pass vs cycle-now; forecast never removes our
+  permanents) -> agent "holdtie" (wip/duel-holdtie, sound fix = opponent's notional turn applies its known answers). Burn bugs
+  (game 17 kill claim >=3 short, game 14 plan kept after countered Bolt, game 16 double-block split) -> agent "burnbugs"
+  (wip/duel-burnbugs). Both based on wip/ctl-int9.
+- Smoke on ctl-integrated 60b6551bb (E7 default 0, mode-2 tests pinned): units 5843/5843; regression.sh --smoke 226 pass /
+  29 FAIL, 126 searched games play-changed at same score, a few worse (hinata2hg +0.04, extraturns2hg +0.04, onedropburn2hg
+  +0.04, creatureburn d3 +0.02 ...), several better (hinata d3 -0.10, niv d3/d5/2hg -0.08..-0.16). The integration (422 src
+  commits since GT 60bb703b9) is NOT goldfish-identical as integrators claimed. Landing HELD. Agent "smoke-attrib"
+  (wip/smoke-attrib, worktree .claude/worktrees/smoke-attrib; baseline worktree .claude/worktrees/fcm-base, burst fcmbase)
+  attributes each move to commits with verdicts -> doc logs/control-decks/smoke-attribution-ctlint.md.
+- Integrator #9 DONE: wip/ctl-int9 5ee326efe (rebased on 60b6551bb). land1226b/chain.sh: burst int9c (+test) then its smoke
+  via prio_run (job land1226b/12-smoke_int9.job). DONE land1226b/chain.DONE.
+
+### 20:40 UTC 12-26 — USER: review program games first (no play-vs yet); set6 served
+- USER: "I would like to start by looking at games played by the program before I spend any on playing against the
+  program" (rough at the start, immediate feedback; cannot see the opponent's hand when playing). The duel REPLAY
+  viewer (/duel-replay) needs the play server (it saves per-step feedback under references/duel/review/replay_feedback).
+- set6 = the 40 landing-probe duels (every ordered pair of EE/Stompy/Merfolk/Cyclone/MBurn x2; binary i7cyc3 =
+  ctl-integrated f2e19ae78, E7 mode 2): build/scratch/duel/replays/set6_small_ctlint/ (copied traces, index --order -1,
+  duel_replay_check 40/40). Viewer started from the PRIMARY checkout 20:3x UTC (node pid 1915313, port 8080,
+  MDT_REFERENCE_BACKUP_DIR set, log build/scratch/viewer_20261226.log). Restart after the landing (check refs first).
+- USER (verbatim): "we should be taking mulligans into account. i.e. Your opponent wouldn't keep a terrible hand and
+  hence you shouldn't expect to see one if they don't mulligan way down in cards. That actually limits what hand they
+  could have started with, though the library and cards drawn are generally variance. In addition we should definitely
+  be keeping track of revealed cards if we aren't already." -> agent "nckeep" (wip/duel-nckeep from ctl-int9): reveal
+  audit + Silvergill gap, keep-conditioned opponent-hand sampler (duel-nc.md 7.9, MTG_DUEL_NC_KEEPCOND, default OFF
+  until A/B 4x-nckeep_ab), optional 7.6 missed-land factor. Revealed cards ARE tracked already (nc_known, 7.5).
+
+### 22:00 UTC 12-26 — PRE-COMPACT: set6 agent review loop; win% objective; basics vs Burn
+- USER (verbatim): "for now I'll let you use their review to guide development. I'll do my own review after we start to
+  run out of problems." / "We have a fair amount of budget, so you can feel free to have agents looking through games
+  for a while." -> loop: replay set -> Opus full-game reviewers (brief logs/duel/set6-review/BRIEF.md) -> merged
+  shortlist -> fix agents -> new set on the fixed engine -> review again. USER review only when problems run out.
+- USER (verbatim): "Yes, what we are optimizing for here is not the same as goldfishing. We should be optimizing for win%
+  not win turn." -> recorded duel-horizon-and-win-probability.md 0b; agent "winprob" (wip/duel-winprob from ctl-int9):
+  forecast-gap diagnosis, MTG_DUEL_WINPROB objective (mean win prob over K, win turn tie-break), develop_turns symmetric,
+  A/B bigq 4x-winprob_ab.
+- USER (verbatim): "Yes, against burn we should be using basics whenever possible. (as long as it doesn't mess up our
+  mana)" -> a PROVIDER land-choice rule (fetch target / land drop / Myriad: basic over nonbasic vs a deck with Price of
+  Progress-type punishers, unless the basic loses a needed colour). USER-agreed; OWED: implement in a fix agent (with the
+  Myriad colour-need bug and the EE fetch-colour bug), A/B as a play change.
+- set6 reviews: 8/10 in (EE-Merfolk, EE-Stompy, Merfolk-MBurn, Stompy-Cyclone, Cyclone-MBurn, EE-MBurn,
+  Merfolk-Cyclone + pending Stompy-Merfolk, Stompy-MBurn). Themes for fix agents after merge:
+  (1) win%/no-win plateau + forecast under-states development [winprob agent];
+  (2) duel keep policy = goldfish keep tables (interaction = blank; Burn mulls 4-land Swiftspear/Blaze/Chain hand to 3;
+      Cyclone bins Deluge; EE curve_check two_drop bins Opal+Wave+Tutor 4-landers) -> USER-owned: propose on win% basis;
+  (3) plan continues after a counter (Burn AND Stompy) [burnbugs agent told: make general];
+  (4) land choices: Myriad fetches Islands when red needed (LandSearchPickOrder name-order fallback), Myriad activation
+      missing with Cascade Bluffs payer, EE fetch takes Forest not 2nd white, basics vs Burn (USER rule above);
+  (5) Burn defers T1 land then never offered it again (defect);
+  (6) haste Swiftspear cast main 2 (X-1 rule covers haste attack -> defect);
+  (7) EE attacks with animated non-Wave Opalescence (Wave rule misapplied?);
+  (8) fetch cracks not offered in response (Terastodon target);
+  (9) viewer/log gaps: Sterling Grove activation missing, Rift Bolt suspend invisible (no step, no exile zone; does the
+      opponent model see it?), double draw step for Silvergill/Seas, damage twice in life lines, response draws unlogged.
+  Revealed Craterhoof not used by EE/Cyclone forecasts -> sent to nckeep agent (tracking bug vs forecast design).
+- Agents live: smoke-attrib (landing blocker), burnbugs, holdtie, nckeep, winprob, 2 set6 reviewers. Idle-waiting: EE #4
+  (22/23), death-rank (205/26). Chain land1226b (int9c build + smoke). Viewer pid 1915313 (primary, :8080, set6).
+- Open USER Qs: EE curve_check / duel keep policy (now: win% basis proposal owed); census tier size A/B/C; X-9 mode;
+  valuation borderline; ccache/test-PCH; D-1 LIFE_TIE etc. (control-decks-user-questions.md).
+- set6 review 9/10: Stompy-MBurn in: Stompy keep table mulls 1-land/5-dork/Call 7, 3-land/2xWorldly/Hoof 6 to 4-5
+  (decided 2 games); Burn's keep table (d1, 1 ms, 30 games/hand) mulls stock 3-landers; Searing Blaze self-target variant
+  executed with opposing creatures available (drop that variant when an opposing creature target exists); block search
+  ignores burn reach (chump-less at 6 life vs open red); Chandra ToD never activated in 40 traces (loyalty abilities
+  missing?). Pending: Stompy-Merfolk.
+- Correction: EE-Cyclone was still pending above; now IN (9/10 truly; pending Stompy-Merfolk only). EE won 3/4. NEW:
+  Parallax Wave exiles EE's OWN untapped Enchantress's Presence pre-combat in all 3 EE wins (Cyclone__EE__00 seq 77 threw
+  a guaranteed r6 kill; record says "a forced or single line") -> DEFECT, replay the re-solve after seq 76; Cyclone skips
+  free Street Wraith cycle after LTP put Emrakul 3rd (EE__Cyclone__01 r4, same forecast gap as holdtie); O-Ring with no
+  opposing target exiles own Utopia Sprawl; EE passes with Wild Growths castable (r2). USER Q (default: acceptable): the
+  main-1 Wave-Opalescence loop (permanent exile vs the Wave's 4-damage attack).
+- set6 review 10/10 DONE (Stompy-Merfolk: Merfolk 4/4). NEW: RULES BUG -- a defending creature pumped by a lord that dies
+  in the same combat survives with lethal damage (Kumena's Speaker / Hexcatcher, Stompy__Merfolk__01 seq 48-51; also the
+  "lord bug" Silvergill in Merfolk__EE g3) -> sent to burnbugs agent with game 16. Stompy attacks mana dorks into
+  blockers / flash Hexcatcher; Worldly Tutor fetched Archdruid over a lethal Craterhoof (g2 seq 30); missed double block
+  on Lord of Atlantis (g1 seq 52); no-win => casts nothing (no T1 elf; no Priest blocker facing lethal); Merfolk never
+  prices Waterlogged Grove life; no main-2 casts at all in 4 games (X-1); log: effect draws doubled, upkeep Worldly
+  Tutor unlogged, Grove sac labelled DISCARD, why panel "chose no cast" when a spell was cast.
+- NEXT after compaction: merge the 10 reviews into logs/duel/set6-review/SHORTLIST.md (by mechanism, severity, owner
+  agent) and launch fix agents for the unowned themes: (A) land choice (basics vs Burn USER rule + Myriad colour need +
+  Myriad/Cascade Bluffs activation gap + EE fetch colour + fetch in response); (B) replay/viewer log gaps (suspend,
+  Grove, doubled draws, response draws, upkeep tutor, labels); (C) EE-specific (Wave exiles own Presence, O-Ring own
+  Sprawl, non-Wave enchantment attacks, curve_check note); (D) attack/block (dorks into blockers, burn-reach blocks,
+  double-block search, haste main-1, Searing Blaze self-target, Chandra loyalty never used, T1 land deferral); keep policy
+  = USER proposal (win% basis) -- maybe a measurement agent: duel keep table vs goldfish table A/B.
+
+## 21:10 UTC — set6 shortlist merged; fix agents A-D launched
+- `logs/duel/set6-review/SHORTLIST.md` (themes 1-6 owned by winprob / USER keep policy / burnbugs / nckeep / holdtie;
+  A-D new). Common fix brief `logs/duel/set6-review/FIX-COMMON.md` (base origin/wip/ctl-int9 5ee326efe, burst4 builds).
+- New agents: A land choice (wip/duel-landchoice; basics vs Burn USER rule, Myriad colour + Cascade Bluffs gap, EE fetch
+  colour, fetch in response); B replay log gaps (wip/duel-replaylog; incl. whether suspend is visible to the NC model);
+  C EE misplays (wip/duel-eeplay; Wave exiles own Presence first); D attack/block/casting (wip/duel-combat).
+- Landing still HELD on smoke-attrib; int9 chain waits on burst int9c.
+
+## 23:40 UTC — int9 built + smoked; mulligan direction (USER)
+- int9 (wip/ctl-int9 5ee326efe): burst int9c build=0 test=0; smoke 223 passed / 32 failed = the landing smoke's 29
+  + exactly 3 same-score Cyclone digest moves (cyclone2hg d3, cyclone d3, cyclone d5) = expected 249ebfb81 effect.
+  Landing (land/fcm or int9 as tip) still waits on smoke-attrib's per-difference verdicts.
+- USER mulligan direction (memory duel-no-handwritten-keep-rules): no mulligan-only rules; the BUCKET discard heuristic
+  is the hand evaluator: bottom = shed; keep = bucket fill (per-bucket diminishing-returns curves; lands gradual, combo
+  pieces steep with small 1v1 redundancy; off-bucket cards lower) vs expected fill after a mulligan. STOPGAP until a
+  general duel profile; then an opponent-adjustment layer for marginal hands = effectiveness vs opponent minus field
+  average. Removal = strong opponent scaling; counters/discard = near-generic value. EE first
+  (agent on wip/duel-keeppolicy, doc docs/design/duel-keep-policy-proposal.md; build burst keeppolicy queued).
+- Fix agents A-D running; D successor holds A/B jobs 40-43 (rc=HOLD); ccache TU-level proof agent running.
+- Burst queue ~9 builds (~7 h); bigq frozen meanwhile.
+
+## 23:55 UTC — PRE-COMPACT
+- USER interaction-value model (all in memory duel-no-handwritten-keep-rules + sent to the EE keep agent for
+  docs/design/duel-keep-policy-proposal.md, doc-only beyond EE): removal = strong opponent scaling (targets in list/board);
+  counters/discard = near-generic, better vs DEPENDENT decks (small/one-item buckets, from the opponent's own discard
+  buckets); counters also scale with lateness of key cards (Hinata/Cyclone great, Fluctuator OK); discard down with
+  cantrip density, up for cheap key pieces; few nonlands (Treasure Hunt) => both strong; resilience lowers both
+  (burn/creature redundancy, Cavern/Vial vs counters, low curve vs discard); early targeted discard has a high floor,
+  scaled by legal-choice share for restricted discard (Inquisition whiffs vs CMC Burn); life-cost term vs burn
+  (Thoughtseize vs burn is the poor case). Eventual-profile layer = deviation from field average.
+- Agents live: smoke-attrib (landing blocker; told int9 = +3 Cyclone same-score digests), fulm root-cause, burnbugs,
+  holdtie, nckeep, winprob (sent Burn T1-land plateau case), fix A landchoice, B replaylog (~228K, handoff soon),
+  C eeplay, D successor combat (A/B jobs 40-43 HELD; release after verdicts), EE keep successor (bucket-fill stopgap,
+  must commit before burst keeppolicy starts), ccache TU-level proof.
+- Waiters: claude-watch3 (bzw0cujcd). int9 chain DONE. Status cron 853277d7.
+- NEXT: relay agent results; release combat A/B jobs after D verdicts; queue EE keep A/B (44/45) when ready;
+  land after smoke-attrib verdicts (int9 as tip); ccache decision after proof; then fresh ~60-game set + review round.
+- 00:05 burnbugs DONE (wip/duel-burnbugs tip 0310834d7 on int9): 6f6a22689 SurviveReassign block rule (false T3 kill),
+  1fe27dad7 duel response re-solve (plan stops after a state-changing response; Remand/counter cases), 8479aea7f live lord
+  copies in duel projection (CR 611.3c lord bonus ends; Silvergill/Kumena bug), 0310834d7 two test updates UNBUILT.
+  Replays: MBurn__Merfolk__00 now Burn wins r4; Cyclone__Stompy__01 now Cyclone wins r5. Not fixed: Fireblast sac on a
+  non-lethal turn (no-win plateau -> winprob). Side finding (life-sync damage listed twice, possible double triggers)
+  forwarded to agent B. NEXT: verify in an integration build (stack fix branches on int9, one build).
+
+## 01:10 UTC 12-27 — winprob report; bigq reorder; baseline smoke
+- winprob (wip/duel-winprob 4ed7ea3cb): MTG_DUEL_WINPROB (default OFF) = no-win plateau scored by mean over K of a
+  survival grade (win 1; turn-cap 0.05; death scaled by how soon); doc docs/design/duel-winprob.md. Findings: review
+  "1-5 dmg/turn" was [duel-dev] atk= (attacker COUNT); 38/40 losses forecast dead within 3 turns; most losses all-lose
+  plateaus (deal-decided). Burn T1 land is NOT plateau: per-sample noise (idle wins 7/8 samples) -> options
+  MTG_NCK_COMMON_FIDELITY (~2.9x sampling cost; A/B 26-dr_fid) or a provider land-drop prune (USER) -> USER question.
+- bigq reorder (byte-order names): 40-winprob_ab -> 201-winprob_ab, 30-ahprune_ab -> 21-ahprune_ab. Order after the
+  running 205-dr_ab1: 20-m2alap_ab1, 201-winprob, 21-ahprune, 22/23 ee_ab, 26 dr_fid, 27 m2alap_ab2. Duel cost ~0.18
+  cpu-h per finished game (biased low); queue ~4-5k games = days. Combat 40-43 HOLD, EE keep 44/45 pending.
+- 12-smoke_fcmbase via prio_run 01:04 (smoke-attrib wants whole-tier cost: integrated binary 2.3x wall / 1.66x units on
+  the 283 changed games; all 283 reproduce GT on baseline).
+
+## 01:50 UTC 12-27 — smoke attribution DONE: recommend accept after Fulminator fix
+- Doc wip/smoke-attrib 922b41205 logs/control-decks/smoke-attribution-ctlint.md. Baseline c40293560 smoke 255/255.
+  M1 E6 Preordain scry searched (130 games), M2 plan-sig target keys/Expropriate (70), M3 Rift Bolt suspend target (14),
+  M4 Cosi's Trickster on goldfish fetch shuffle (20), M5 Phantasmal Image copy searched (30), M7 int9 executor re-solve
+  (3 cyclone digests) = sound; M6 Fulminator sac at d0/playout = REGRESSION, fixed 67692d68b. Net -21 turns with fix.
+  Tier cost ~+10% CPU, +6% units (E6+M2). 11 slower searched games: 4-5 clairvoyant, 5 unclear, onedropburn2hg d5 gi13
+  (M3, non-clairvoyant) needs root cause unless d8 b0 recovers (lane job, build/scratch/smoke-attrib/d8b0new/).
+- Cherry-picked 67692d68b onto int9 -> wip/ctl-int9 18efb911a (pushed). Chain build/scratch/land1227/chain.sh: burst
+  int9d -> smoke (prio_run 13-smoke_int9d) -> follow.sh: regression (prio_run 14-regr_int9d). Then accept smoke +
+  regression with verdicts, land int9 + docs via push queue, restart viewer from primary.
+- Owed small: cards.json Cosi's Trickster note (goldfish opponent now shuffles).
+- 02:30 holdtie DONE (wip/duel-holdtie b272d4f5d, handoff 4de9bba1c): forecast now applies the opponent's notional-turn
+  removals of our permanents (recorded via channel Diff, applied via ApplyOwnerLeave; countered events skipped).
+  Cyclone__EE__00 loss->win r7; 15-game sample digests identical; goldfish identical; units +0.26%; 5883/5883 unit.
+  Parent ruling: a modelling fix (not a prune/heuristic) -> default ON, lands with the next integration batch (int10)
+  together with burnbugs, combat, replaylog, eeplay, landchoice as each verifies. Interim tie-break NOT built.
+- 02:45 ccache proof DONE (logs/build/ccache-burst.md): cross-worktree hits with byte-identical objects via
+  build/tools/ccache-launch2.sh (path-arg rewrite; ccache 4.14.4 at build/tools/ccache-dl/; cache build/ccache 20 GB).
+  Without a repo change only ~20% of a fresh build is shareable (~9 of ~50 min): mtg-test TUs (~80%) bake the worktree
+  path (doctest __FILE__, build_source_dir.h in the test PCH). Parent decision: burst5.sh for NEW bursts (fresh
+  worktrees only); container-wide c++ masquerade NOT applied (blast radius vs ~9 min). USER question: repo change
+  (move baked path out of build_source_dir.h into one generated .cpp + -fmacro-prefix-map for mtg-test; prototype
+  wip/build-ccache warm build 1.0 min) -> most of the ~50 min per fresh-worktree build.
+- 04:15 nckeep DONE (wip/duel-nckeep c1f26f891, handoff logs/duel/nckeep-handoff.md): reveal audit G1-G5 + Courser
+  (MTG_DUEL_NC_REVEALFIX default ON, tracking correctness; Stompy__EE__00 Craterhoof mark lost on draw = G1);
+  keep-conditioned sampler MTG_DUEL_NC_KEEPCOND (default OFF; 256 trials weighted by the opponent's own keep policy +
+  public-play consistency; modelled-mulligan-hand 43.5%->3.6%); MTG_DUEL_NC_LANDMISS OFF unmeasured; 9ce8ff5bb copies
+  the public mark at 51 card-rebuild sites. Chain build/scratch/duel-nckeep/chain.sh (PID 2239625): burst nckeep2 ->
+  smoke m>0 -> enables bigq 4x-nckeep_ab (2 arms x 200). Owed design item: would the forecast cast a KNOWN expensive
+  hidden-hand card (Craterhoof) -> forecast owner (winprob) later. Atsushi dies trigger unimplemented (card gap).
+- 04:30 replaylog DONE (wip/duel-replaylog 61231274d; code e79c66438): build/test 0/0 (5886); 3 set6 games digest-
+  identical; checker clean on new traces (old: doubled damage/draws, "chose no cast"); set
+  build/scratch/duel/replays/set6_logfix_check (3 replays, order 90). Ready for int10. Cosmetic: responder life +1 until
+  sync; response-draw board lags one step.
+- int10 candidates (on int9 18efb911a): burnbugs 0310834d7 (2 test edits unbuilt), holdtie b272d4f5d, replaylog
+  61231274d, nckeep (after nckeep2 build), winprob (flag OFF; after wp2), combat (after combat2), eeplay, landchoice,
+  keeppolicy (after their builds).
+
+## 05:30 UTC 12-27 — PRE-COMPACT #2
+- Burst queue (serial, ~50 min each, non-FIFO): keeppolicy, landchoice1, int9d (landing chain land1227), wp2, combat2,
+  nckeep2 (eeplay1 done: units pass incl. 5 new set6 cases; its 16-game re-run in lane; A/B jobs 46/47 written).
+- Agents live: EE keep successor (wait burst_keeppolicy; parent wakes it via SendMessage when DONE appears — waiter
+  bxd6px13i), fix A landchoice, fix C eeplay, fix D #3 (combat2 -> refresh A/B 40-43, parent releases HOLD), winprob
+  (wp2 -> swaps binary into 201-winprob_ab), death-rank/EE#4 idle on bigq. Done: burnbugs, holdtie, replaylog, nckeep
+  (chain alive PID 2239625), smoke-attrib, ccache.
+- Landing: land1227 chain (int9d build -> smoke prio -> follow.sh regression prio) -> accept smoke+regression with the
+  smoke-attrib verdicts (wait d8b0new for onedropburn2hg gi13) -> push queue -> primary reset --keep -> viewer restart.
+- Then int10 = int9d + burnbugs + holdtie + replaylog + (nckeep, winprob flag-off, combat, eeplay, landchoice,
+  keeppolicy as verified) -> fresh ~60-game set -> Opus review round.
+- Open USER Qs: EE ladder/curves (keeppolicy doc s.11); Burn T1 land (fidelity vs provider prune); ccache repo change;
+  keep-policy field weighting/exploration; earlier list (census tier, X-9, valuation, D-1, W3-CC DefenderLeaf).
+- Waiters: claude-watch3 bawet09k8, land1227 br4ar7n2z, keeppolicy bxd6px13i. Cron 853277d7.
+
+## 09:15 UTC 12-27 — int9d tiers done; regression attribution; soft-pause daemon
+- int9d (18efb911a) burst green (build=0 test=0). Smoke 224/31 fail — identical digests to int9 smoke except elementals d0 back to GT (Fulminator fix) => smoke-attrib verdicts stand. Regression 367/42 fail; searched slower=33 faster=82 play-changed=354; d0 slower=10 faster=8.
+- onedropburn2hg gi13 (4->5) recovers to 4 at d8b0 (build/scratch/smoke-attrib/d8b0new) — no root cause owed.
+- Regression attribution agent launched (wip/regr-attrib, report logs/control-decks/regression-attribution-int9d.md): classify 33 slower, d8b0 recovery in lane, per-deck net. Accept smoke+regr GT and land after its verdicts.
+- bigq starvation fix: build/scratch/duel/stage3_stack/softpause2.sh (detached; log softpause.log). During a burst build it kills burst4's late-stop watcher, renices BIG mtg.kab (NLWP>6) to 19 and SIGCONTs; small lane games keep nice 0; memguard re-stops <5 GB; skips while prio_run runs. (SCHED_IDLE / nice restore not permitted in container: big job keeps nice 19 until it exits.) Duel budgets are virtual units => contention does not change results.
+- Agents: keeppolicy (WP22 test fix 20539049c unbuilt; set6 re-run in lane; 44/45 pending verdicts), winprob (wp2 green 5884/5884, swapped into 201; rp2 replay queued), combat (combat2 green 5887; 41/42 hold combat2 bin; EE re-runs), eeplay (242K, handing off after eeplay2; O-Ring self-exile: Cyclone forecast shows burn=0 atk=0 every turn => likely forecast bug, successor root-causes; MTG_EE_ORING_HOLD default OFF lossy prune), landchoice (running), nckeep2 built.
+- 09:55 USER FYI: another session (goldfish shared branch phase-1-2-deck-analyzer) is building discard-heuristic mulligans, bottoming first: origin/wip/bucket-bottom-20261227 (MTG_BOTTOM_VIA_DISCARD, MTG_BOTTOM_BLIND_ROLLOUTS). USER will say when it ships (likely 12-28). Our EE duel keep/bottom (wip/duel-keeppolicy) stays provider-side; reconcile with theirs when feature/control-mode next rebases onto the goldfish branch. Tell the keeppolicy agent at its next report.
+- USER 12-27: reconciling phase-1-2-deck-analyzer with feature/control-mode is DEFERRED until the goldfish branch's work nears completion (likely within ~a month, i.e. by late Jan 2027). Until then: keep control/duel work provider-side and isolated where possible, avoid gratuitous edits to shared engine files, and log known overlaps here (e.g. bucket bottoming MTG_BOTTOM_VIA_DISCARD vs EE duel keep/bottom).
+- USER 12-27 (future discussion, not now): when phase-1-2 gets refactors/review fixes, decide between untangling everything at the end vs landing some control-mode changes (default OFF) on phase-1-2 BEFORE the refactor. Prep for that talk: keep an up-to-date list of control-mode changes that touch shared engine files, each tagged default-OFF-able or not.
+- USER 12-27 context: the goal is to move phase-1-2-deck-analyzer toward merging into main, preceded by a serious review process (refactors/review fixes expected there). Control-mode changes landed default-OFF before that review would go through it too; anything left out must be rebased over the refactor afterwards.
+- USER 12-27 AGREED plan ("That sounds good as a plan."): BEFORE the phase-1-2 -> main review, land on phase-1-2 (a) shared rules/engine correctness fixes that also help goldfish (e.g. lord-copy CR 611.3c, SurviveReassign block rule, replay-log fixes) and (b) thin default-OFF hooks the duel code hangs off. KEEP OUT until later: duel runner, duel providers, control scoring. Maintain the tagged list of control-mode changes touching shared engine files; the actual timing is discussed when phase-1-2 nears completion.
+
+## 11:20 UTC 12-27 — PRE-COMPACT #3
+- LANDING: int9d (wip/ctl-int9 18efb911a) smoke 224/31 (= int9 verdicts, elementals d0 restored), regression 367/42 (searched slower 33 / faster 82). Regression attribution agent running (wip/regr-attrib; report logs/control-decks/regression-attribution-int9d.md). NEXT on its verdict: in ctl-int9 `bash test/regression.sh --smoke --accept` + `--regression --accept` (accept-with-regressions note citing smoke-attrib + regr-attrib docs), check_gt_logs.py, check_references_safe.py, rebase land/fcm docs on top, push_queue join/wait/land (MDT_SHARED_BRANCH=feature/control-mode), CI watch --interval 60 bg, primary `git reset --keep origin/feature/control-mode`, restart viewer from primary (check refs first; MDT_REFERENCE_BACKUP_DIR=/home/vscode/.claude/mdt-reference-backups).
+- bigq order (C-locale): 205-dr_ab1 running (~66/400) -> 20-m2alap_ab1 (rerun after rc=137) -> 201-winprob_ab (wp2 bin) -> 202/203/204/2049 combat (released; HOLD markers moved to bigq/held/) -> 206/207/208 eeplay (base/tip/ORING_HOLD) -> 21 ahprune -> 22/23 ee-fix -> 26 dr_fid -> 27 m2alap_ab2. Pending: 44/45 EE keep (after keeppolicy verdicts), 4x-nckeep (its chain), 5x-forecast (forecast agent).
+- softpause3.sh daemon running (big = NLWP>40 renice 19 during bursts).
+- Agents: regr-attrib (running), forecast (running, wip/duel-forecast; Cyclone forecast burn=0 atk=0 + Craterhoof item), landchoice (running), keeppolicy (198K; set6 re-run in lane; WP22 test fix 20539049c unbuilt), winprob (rp2 replay in lane), nckeep (chain). Done: combat (b22cb8b86; Archdruid block owed), eeplay (16/16 verdicts, ready for int10; handoff logs/duel/duel-eeplay-handoff.md), burnbugs, holdtie, replaylog.
+- int10 candidates: int9d + burnbugs + holdtie + replaylog + eeplay + combat (+ winprob flag-off, nckeep, landchoice, keeppolicy, forecast as they verify).
+- USER 12-27: other session builds discard-bottoming on goldfish branch (wip/bucket-bottom-20261227); heavy bottoming unaffordable; phase-1-2 <-> control-mode reconciliation deferred ~1 month; AGREED pre-review landing plan (shared fixes + thin default-OFF hooks before the phase-1-2->main review).
+- Open USER Qs: MTG_EE_ORING_HOLD (default no); EE bucket curves vs Nov-26 order (keeppolicy doc §11); Burn T1 land (COMMON_FIDELITY vs provider prune); ccache repo change (rec yes); next keep-policy deck (Merfolk); MTG_DUEL_LEAF_BURN after job 204; older list unchanged.
+- Waiters: claude-watch3 bkioixg0a. Status cron 853277d7.
+
+## 12:10 UTC 12-27 — keeppolicy done, 44/45 enabled, regr-attrib on prio
+- keeppolicy agent FINISHED (wip/duel-keeppolicy e62f4728e). Set6 re-run (5 games x NEW/OLD): engine keep/bottom = offline model in every game;
+  NEW won Merfolk__EE__00 (OLD lost), lost none OLD won. Its earlier "1-land keep on the draw vs Stompy" was a seat-reading bug in its
+  offline script (fixed). A/B binary bigq/ee_keep_ab/mtg.kab = d09f5a605 build. **44-ee_keep_screen / 45-ee_keep_ab ENABLED** (45 ~150-175 core-h).
+  WP22 unit test fix 20539049c rides the next burst. Its 9 open USER Qs: docs/design/duel-keep-policy-proposal.md §11 (defaults taken).
+  Not yet told: other session's bucket bottoming (wip/bucket-bottom-20261227, MTG_BOTTOM_VIA_DISCARD) -- keeppolicy stays provider-side; tell its successor.
+- regr-attrib: its lane job sat 2h20m queued (lane congested: 6 of my jobs). Moved to prio_run (bigq/jobs/1a-regrattrib.job, all20.sh, 20 threads,
+  pauses 205-dr_ab1). old + noscry arms done; new arm running. Agent waiting on it.
+- winprob rp2 replay done (wp2: T2 suspends Rift Bolt, Burn lasts a round longer, still lost); trace JSON does not record suspend (owed, minor).
+- New agent: shared-engine tagged list (wip/shared-engine-list -> docs/design/control-mode-shared-engine-changes.md), doc-only.
+
+## 13:00 UTC 12-27 — shared-engine tagged list DONE (wip/shared-engine-list 5de35febb)
+- Doc: docs/design/control-mode-shared-engine-changes.md on wip/shared-engine-list (scanned wip/ctl-int9 18efb911a from mb 1c5ab04be; 564 commits / 84 shared files).
+- CORRECTION to the agreed-plan wording: lord copies / SurviveReassign / replay-log fixes are duel/control-path only, NOT goldfish help.
+  Goldfish-reachable candidates: searched Preordain scry 39d6c680d, Image copy source 33c07b51c+fe84671bd, Shriekmaw/Slime ETB targets 4d4e229c2,
+  Fulminator 0bc745b7f(+18efb911a), E7 hand cycling (X-9 mode open); rules fixes 8cbc7f8d7 6e7432a02 e1ffe7cd6 4f0d34795 15e34bff5(+9285a698d).
+- Risks: Blocking.cpp (2.75K new) + ~2K lines S1 capture in SpellEffects.h; cc8028ea2 is a 101-commit squash (pick originals); 3ac4da4a9 and
+  73c16b347 change shared paths without a duel gate; Plan/GameState field growth = goldfish wall cost to measure.
+- Deferred USER Qs (for when the pre-review landing is discussed): land the named examples anyway vs goldfish-reachable fixes; Blocking.cpp/S1 whole-off vs out.

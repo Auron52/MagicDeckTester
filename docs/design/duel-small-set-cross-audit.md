@@ -18,6 +18,18 @@ fixed-seed trace per ordered pairing and every job with an `unsupported:`, abort
 | Merfolk–Midrange Burn | Hexcatcher counters noncreature burn; Bolt/Blaze/Lavamancer choose lords and Island-makers; Price of Progress counts Merfolk's nonbasic lands; Seas / Tide Shaper can remove a Mountain's current subtype, affecting Fireblast's sacrifice cost, and enable islandwalk; attackers can target Chandra; Vial/Sink can answer a threat at the last useful window. | Fireblast's current-Mountain fix and planeswalker attack/loyalty model are on Midrange Burn's branch. Its audit still lists off-turn Blaze, split kills, Rift Bolt suspend targeting and Incinerator's off-turn trigger as gaps. Vial/Sink timing is still validating. |
 | Unpredictable Cyclone–Midrange Burn | Remand can delay Chandra or a burn spell; Price of Progress counts Cyclone's many nonbasics; Deluge can sweep Swiftspear/Incinerator at a life cost; Cyclone's red mana can copy Chain Lightning; Emrakul/Ulamog can attack Chandra or remove Burn's permanents; Burn can race a held Cyclone line. | Midrange Burn's audit says the opponent's {R}{R} Chain Lightning copy is not offered. Its off-turn Incinerator trigger, Swiftspear prowess and response-chain gaps also apply. The hold-Remand/fallback line and deeper end-step evaluation remain owed. |
 
+Chain Lightning's missing copy is a resolution-time decision. The shared
+`ContinueChainLightning` currently loops only when the damaged player is the
+active player and a human free-cast chooser is installed. An after-cast response
+window occurs before the damage, so it cannot supply Cyclone's later `{R}{R}`
+payment. A duel fix needs a hook at that continuation, with pass and each legal
+new target scored from the defender's own mana state, the chosen payment
+replayed into that state and its projection taps reflected in the active state.
+The copy must remain a copy, not a cast (no prowess, storm or Eidolon trigger).
+The split protocol needs the same decision and effect as the in-process duel.
+Focused checks should cover no red mana, declining with mana, paying to aim at
+each player or legal permanent, a second copy, and in-process/split parity.
+
 ## After the first census
 
 1. Keep the manifest's twenty ordered cells and the `CNR` arm separate. Run the census gate, then list every cell
@@ -37,6 +49,17 @@ playout policy beyond the searched horizon. Test multiple simultaneous Rift Bolt
 upkeep triggers before recording the cast-time pin. The existing `CastOffSuspend` call to
 `PrepareFixedBurnPin(..., "", ...)` currently takes the first legal target, so a traced face hit is not evidence of a
 searched choice.
+
+Source update (2026-12-23): the Windows-green combined candidate
+`wip/duel-tera-put` `1673b2b7f` includes the Rift Bolt upkeep target fan,
+with tests for every legal target, two simultaneous Bolts whose second menu
+changes after the first resolves, and target ranks beyond a four-bit menu
+(`test/unit/test_duel_suspend_burn.cpp`). It also includes the Cosi's Trickster
+opponent-shuffle watcher and Vial window tests
+(`test/unit/test_duel_vial_q9.cpp`). Windows run 51197749449 passed the full
+unit suite. These source gaps are repaired on that candidate; the final
+integrated replay and both-seat audit remain required for stage 3. The
+pre-census table above describes the older frozen binary.
 
 ## Partial trace audit while the first census runs (2026-12-22)
 
@@ -88,6 +111,21 @@ deferred own state can still describe its previous own turn. Test the ordinary o
 case, a land entering under Burn's control during the active turn for three damage,
 and one target leaving before resolution (the other legal target still takes damage).
 The paired damage must also feed Incinerator's damage history once per actual player hit.
+
+Source update (2026-12-23): `wip/duel-midburn-blaze` `3bba382eb` offers
+Searing Blaze's opponent player/planeswalker and creature pairs in response
+windows, reads landfall from the active duel state at resolution, and resolves
+each surviving target independently. Same-name creatures remain separate
+physical targets when their combat roles differ. It also arms the active state's
+noncombat-damage watcher when a projected opposing Incinerator is present,
+and preserves Incinerator's trigger definition in the cross-side projection.
+Focused tests cover the ordinary and landfall amounts, either target leaving,
+and the resulting Incinerator hit. Exact-head Windows CI and the Linux build
+are pending; the branch is not yet integrated or a final-tip replay verdict.
+When an off-turn Incinerator trigger has multiple legal creature or walker
+targets, the active-state trigger currently uses its first legal target unless
+the search supplied a pin. The response menu does not yet branch on that
+trigger target; this remains an inference-audit gap for stage 3.
 
 `CEN__Cyclone__MBurn__00` exercises Price of Progress on Burn's own turn. At the cast,
 Cyclone has Steam Vents, Xander's Lounge, and an Island; Burn has two basic Mountains.
@@ -359,7 +397,7 @@ chain. Comparing its `VialImageFaceSupported` predicate with the five current
 main-deck lists leaves these concrete copy cases unoffered:
 
 * Stompy's Elderscale Wurm (life floor), Vaultborn Tyrant (draw/life and death copy),
-  Terastodon (cross-side targets), Ghalta, Stampede Tyrant (hand puts), and
+  Terastodon (cross-side targets), `Ghalta, Stampede Tyrant` (hand puts), and
   Worldspine Wurm (death tokens and shuffle).
 * Midrange Burn's Chandra's Incinerator (cross-side damage trigger).
 * Enchanted Evening's enchantments animated by Opalescence; their printed
@@ -369,10 +407,33 @@ This is a menu coverage inventory, not evidence that any offered Image choice
 has passed its exact-head gate. A complete stage-2/3 Image verdict still
 requires those legal copy choices and their two-state enter/death behavior.
 
+`Ghalta, Stampede Tyrant` needs an actual duel subset decision before its
+Image face can be offered. `FireOwnEtbTriggers` currently puts every creature
+card from its controller's hand. The card's goldfish ruling treats that as
+dominant only while the opponent cannot block, remove, or sweep; all three
+premises change in a 1v1 duel. The subset choice must be bounded by a duel
+provider and carried through the two-state put/trigger resolution, including
+the Terastodon target choice of a creature it puts. Merely adding Ghalta to
+`VialImageFaceSupported` would hide legal, potentially better subsets.
+
+2026-12-23 WIP: `wip/duel-ghalta-stable` **bb0116d26** offers a bounded,
+name-folded subset menu against sweeper profiles for Ghalta casts and for
+Natural Order, Turntimber Symbiosis, and Call of the Wild puts. Its pin composes
+with a Terastodon target choice. Searched actions now pin physical hand cards,
+so a Vaultborn Tyrant watcher drawing a higher-cost creature before Ghalta's
+trigger cannot change which card the search chose to hold. A focused test
+covers that ordering. Exact-head Windows and Linux gates are queued; this is
+not a landing verdict. The Image copy face is still unoffered.
+
 `wip/duel-vial-image-faces` **c66a91a5f** adds Craterhoof and Hornet Queen to
 the offered faces, with focused owner-state and active-projection tests for the
 team pump and four tokens. Its exact-head CI and local gates are pending; the
 remaining inventory above still needs implementation and validation.
+
+`wip/duel-image-incinerator` **7bf432693** adds Chandra's Incinerator as an
+off-turn Vialed Image face. The copied creature arms noncombat damage tracking
+in its owner state and active projection; a focused test checks its later
+damage trigger. Exact-head gates are pending, so this is still WIP coverage.
 
 ## Completed frozen census gate (2026-12-22)
 
@@ -398,6 +459,13 @@ descriptive results, not balance claims. The 80 paired CNR games change one
 winner toward Cyclone and none away (`Cyclone` 12→13 wins); the other 79
 pair outcomes are unchanged. The arm is already ON by the user's Q12 ruling,
 so the census is a check on that choice, not a new adoption decision.
+The single winner flip is `CEN__Cyclone__Stompy__07`: without the rule,
+Cyclone cycles an Unpredictable Cyclone at Stompy's round-three end step and
+loses on round four. With the rule, it holds that card, draws Mountain on
+round four, casts Toxic Deluge for X=2 to clear four Stompy elves, and wins
+in round eleven. The first differing step is that round-three end-step
+response; this is an observed paired trace, not a separate estimate of the
+rule's win-rate effect.
 
 Performance needs review before stage 3: CEN consumed 39.8 core-hours,
 716 CPU-seconds per game on average and 424 at the median. EE–Cyclone has
@@ -415,3 +483,60 @@ heuristic. The existing H5 proposal (Cyclone duel cost) is the first target;
 H4's Wave-loop attack-frame ordering is a plausible second target to measure
 in the EE creature matchups. These are measurements and proposals, not an
 authorized default change.
+
+## Stage-4 review seed shortlist from the frozen census
+
+These ten jobs give one starting game per unordered pair for a final-tip
+replay. They are **seed candidates**, not review links: the frozen census
+predates later Vial, Terastodon, Burn and Image work. Replay each selected
+job on the eventual integrated binary, inspect its new trace, and replace a
+candidate if the named interaction disappears or the game becomes a poor
+example. Keep both seat orders in the full stage-3 census even when the
+shortlist below uses one seat for review.
+
+| Pair | Frozen job to replay | Interaction worth reviewing on the final tip |
+|---|---|---|
+| EE–Stompy | `CEN__Stompy__EE__05` | Wave exiles attacking Craterhoof; Force of Vigor removes two creatures under Evening. |
+| EE–Merfolk | `CEN__Merfolk__EE__09` | Force removes Vial, then Wave and Opalescence answer the lords. |
+| EE–Cyclone | `CEN__Cyclone__EE__09` | Remand returns Opalescence; Wave–Opalescence later exiles Cyclone. |
+| EE–Midrange Burn | `CEN__EE__MBurn__09` | EE's rare win uses Wave and Oblivion Ring against Burn's attacks and Blaze. |
+| Stompy–Merfolk | `CEN__Merfolk__Stompy__00` | Hexcatcher sacrifices Silvergill Adept to counter World War Hulk. |
+| Stompy–Cyclone | `CEN__Cyclone__Stompy__08` | Remand returns Natural Order after its sacrifice cost. |
+| Stompy–Midrange Burn | `CEN__Stompy__MBurn__06` | Ghalta puts Hornet Queen into a lethal attack against Burn. |
+| Merfolk–Cyclone | `CEN__Merfolk__Cyclone__04` | Remand answers a lord and Cyclone follows with Deluge. |
+| Merfolk–Midrange Burn | `CEN__MBurn__Merfolk__07` | Vial puts in a blocker after attackers; Merfolk double-blocks Swiftspear. |
+| Cyclone–Midrange Burn | `CEN__MBurn__Cyclone__04` | Cyclone survives to Ulamog, Emrakul and an annihilator win. |
+
+## Integrated source audit (2026-12-23)
+
+The earlier open-gap notes above describe the source at the time of each audit.
+On the integrated `c0d2ff679` tip, `opresp::Menu` calls
+`ExpandIncineratorTargets` after response construction. It replays each legal
+trigger-target prefix, so the off-turn Incinerator target is now a searched
+response choice, including a second trigger whose choices depend on the first.
+`test_duel_wp10c.cpp` checks distinct targets and suppression of the active
+human chooser for an AI response. This corrects the earlier menu-coverage
+inventory; the exact-head integrated gate is still pending.
+
+The same integrated source offers Vialed Phantasmal Image copies of Elderscale
+Wurm, Worldspine Wurm, Vaultborn Tyrant, Chandra's Incinerator, Craterhoof
+Behemoth and Hornet Queen. Ghalta, Terastodon and animated Enchanted Evening
+enchantments remain unoffered copy faces. The complete two-state behavior of
+the offered faces still needs the final-tip replay and external-play checks.
+
+Terastodon's provider-owned menu is bounded independently of Call of the Wild.
+Its current selector offers one searched choice against six weak opposing
+Plains and at most two against two marginal Plains in focused fixtures. A
+matched cap-2/3/4/6/8 trial on the same 20-game manifest is queued; keep the
+ceiling undecided until that trial and an exact-head integrated gate finish.
+
+The frozen CEN traces have 23 Chain Lightning casts across both
+Cyclone–Midrange Burn seat orders. At the post-cast snapshots, none left
+Cyclone with two untapped red-producing lands while above three life; one
+late cast left Steam Vents and Xander's Lounge untapped but Cyclone at one
+life. No snapshot had an untapped Cascade Bluffs. The public snapshots do
+not show floating mana, so this is evidence that the census does not
+demonstrate a useful opponent `{R}{R}` copy, not proof of payment legality
+at every priority point. A focused payable-copy fixture
+and a post-fix paired replay remain required; the 200-game census cannot
+clear this stage-2 gap by itself.
