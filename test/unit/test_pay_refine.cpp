@@ -10,6 +10,7 @@
 #include "cards/CardDatabase.h"
 #include "core/GameSetup.h"
 #include "core/GameState.h"
+#include "core/UntapCover.h"
 #include "core/HeuristicDefaults.h"
 #include "deck/DeckLoader.h"
 #include "runner/GoldFishRunner.h"
@@ -218,6 +219,19 @@ TEST_CASE("payment: the refine never trades a floated unit for a source where a 
     const GameState kept = pay(1, true);
     CHECK(TappedPr(kept, brush));                  // an untapper in the deck: the engine's float stands
     CHECK(kept.floating_mana.Total() >= greedy.floating_mana.Total());
+    // MTG_PAY_REFINE_ATWILL: every untapper a mana face (Arbor Elf, Voyaging Satyr -- UntapCover.h) makes no untap a
+    // line could use after the payment, so the trade is the no-untapper one; Triple Triad's owned model keeps the rule.
+    auto pay_face = [&](bool triad)
+    {
+        GameState g = s;
+        g.deck_has_mana_untapper = true;
+        g.deck_untap_cover       = kUntapCoverAtWill;
+        g.triad_rules_observable = triad;
+        REQUIRE(PayPr(g, cloud, /*for_creature=*/true, 1));
+        return g;
+    };
+    CHECK_FALSE(TappedPr(pay_face(false), brush));
+    CHECK(TappedPr(pay_face(true), brush));
 }
 
 // THE PAID-UNTAPPER COVER (GameState::deck_untap_cover), the untapper rule narrowed. The stamp: an untap-only ability
@@ -251,6 +265,11 @@ TEST_CASE("payment: the paid-untapper cover is stamped from the deck's untappers
         CHECK(g.deck_has_mana_untapper);
         CHECK(g.deck_untap_cover == 0);
     }
+    // The face-untapper bit (UntapCover.h): set only while every untapper is a mana face.
+    CHECK(stamp({ "Arbor Elf", "Forest" }).deck_untap_cover == kUntapCoverAtWill);
+    CHECK(stamp({ "Arbor Elf", "Voyaging Satyr", "Forest" }).deck_untap_cover == kUntapCoverAtWill);
+    CHECK(stamp({ "Arbor Elf", "Cloud of Faeries" }).deck_untap_cover == 0);
+    CHECK(stamp({ "Voyaging Satyr", "Seedcradle Witch" }).deck_untap_cover == 0);
 }
 
 // Wellwisher Elves claude_s4_gi3 T3 (the attack-tap report's B2): both Forests already spent on Priest of Titania,

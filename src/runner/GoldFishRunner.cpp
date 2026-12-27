@@ -5,6 +5,7 @@
 #include "../core/SpellEffects.h"   // g_pending_self_bounces (cleared per game in StampDeckTraits)
 #include "../core/FreeTurns.h"     // MTG_FREE_TURNS: the opening-hand hurdles after the deal
 #include "../core/Companion.h"
+#include "../core/UntapCover.h"   // kUntapCoverAtWill (the payment refine's at-will untapper bit)
 #include "../core/GameEngine.h"
 #include "../core/GameLogger.h"
 #include "../core/MemBudget.h"
@@ -2069,7 +2070,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         bool look_top_watcher = false;
         // A same-phase mana untapper (see GameState::deck_has_mana_untapper): the params below.
         bool mana_untapper = false;
-        std::uint16_t untap_cover = 0x7FFF;   // GameState::deck_untap_cover, min over the untappers
+        std::uint16_t untap_cover = 0x7FFF | kUntapCoverAtWill;   // GameState::deck_untap_cover, min over the untappers
         // Courser of Kruphix's top-of-library land drop (see GameState::deck_has_top_land_play): the
         // same param TopLandPlayStaticSource tests on the battlefield.
         bool top_land = false;
@@ -2222,13 +2223,22 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                     const bool free_untap = d->params.etb_untap_lands > 0 || d->params.untap_x_mana_sources
                                          || !d->params.mana_requires_land_subtype.empty()
                                          || d->params.untap_pump_cost.has_value();
-                    std::uint16_t cv = free_untap ? 0 : 0x7FFF;
+                    // kUntapCoverAtWill: an untap the engine prices as a mana face (Arbor Elf, Voyaging Satyr --
+                    // UntapCover.h). Every other untapper clears it.
+                    const bool face_untap = !d->params.mana_requires_land_subtype.empty()
+                        && d->params.etb_untap_lands == 0 && !d->params.untap_x_mana_sources
+                        && !d->params.untap_pump_cost.has_value() && !d->params.untap_creature_cost.has_value()
+                        && !d->params.untap_target_creature_cost.has_value()
+                        && !d->params.soulbond_grants_untap_self_cost.has_value()
+                        && !d->params.untap_enchanted_cost.has_value();
+                    std::uint16_t cv = static_cast<std::uint16_t>((free_untap ? 0 : 0x7FFF)
+                                                                  | (face_untap ? kUntapCoverAtWill : 0));
                     for (const std::optional<ManaCost>* oc : { &d->params.untap_creature_cost,
                                                                &d->params.untap_target_creature_cost,
                                                                &d->params.soulbond_grants_untap_self_cost,
                                                                &d->params.untap_enchanted_cost })
-                    { if (oc->has_value()) { cv = UntapCoverMin(cv, UntapCoverOfCost(**oc)); } }
-                    untap_cover = UntapCoverMin(untap_cover, cv);
+                    { if (oc->has_value()) { cv = UntapCoverMinAtWill(cv, static_cast<std::uint16_t>(UntapCoverOfCost(**oc) | kUntapCoverAtWill)); } }
+                    untap_cover = UntapCoverMinAtWill(untap_cover, cv);
                 }
                 if (d->params.cost_less_per_opponent_noncombat_damage || d->params.incinerator_damage_trigger)
                 { track_noncombat = true; }
@@ -2851,7 +2861,7 @@ void GoldFishRunner::StampReachableOpponentRules(GameState& state, const Decklis
     if (rules.deck_has_mana_untapper)
     {
         state.deck_untap_cover = state.deck_has_mana_untapper
-                               ? UntapCoverMin(state.deck_untap_cover, rules.deck_untap_cover) : rules.deck_untap_cover;
+                               ? UntapCoverMinAtWill(state.deck_untap_cover, rules.deck_untap_cover) : rules.deck_untap_cover;
     }
     state.deck_has_mana_untapper = state.deck_has_mana_untapper || rules.deck_has_mana_untapper;
     state.deck_has_miracle = state.deck_has_miracle || rules.deck_has_miracle;
