@@ -153,3 +153,10 @@ Exceptions (visible only):
   pay off; the bound must count Triad (and Congregation's own 3-card package). It is a heuristic, not a sound fold
   (casting now can use mana that would be idle, and holding keeps the option), so: lever, held-out A/B, d8 recovery, then
   the USER decides the default.
+
+USER clarification of the prune (2026-12-27, verbatim): *"13. Yes, the point of my prune is that it only applies to cases
+where the cards on top are unused. If we draw or Triad or Multiverse them then it doesn't apply."*
+So the prune's test is: a search-to-top tutor is pruned only when a card an earlier tutor stacked would be buried
+UNUSED. The stacked cards count as used when they will be consumed before our next decision by any of: One with the
+Multiverse's free cast from the top this turn (if its once-per-turn use is unspent), Triple Triad's upkeep exile (one
+per Triad we control), or the draw step. Prune when the stacked-unused count already equals that consumption capacity.
