@@ -213,4 +213,11 @@ What follows for the Planeswalkers cast order:
 
 (So the duplicate-walker rule touches Ral, Teferi, Oko and Ajani only; implemented generically.)
 
+> Usually when you are replacing a walker with a new one from hand you want to use the most impactful ability you can,
+> often a minus ability of some sort. This is because their counters don't matter anymore.
+
+(So: when a duplicate will be cast, the on-board copy activates its most impactful affordable ability first -- often a
+minus, its whole loyalty if need be -- then the duplicate is cast. An ORDER rule on the old copy's abilities; nothing
+is pruned.)
+
 Triple Triad: `MTG_TRIPLE_TUTOR_NO_BURY` (the tutor-stack prune) ships DEFAULT ON (USER), validated by A/B as usual.
