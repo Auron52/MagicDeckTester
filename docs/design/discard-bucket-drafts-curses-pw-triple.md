@@ -473,3 +473,11 @@ cost), which keeps its normal walker rank.
 -> Curses: `MTG_CURSES_TUTOR_CR_NEEDS_SWEEPER` stays DEFAULT ON. Cruel Reality is taken off the Misfortunes tutor menu
 (head has a creature, no castable sweeper) only when another option on the menu helps the clock; when no other Curse is
 left to search, Cruel Reality is offered (any Curse beats no Curse).
+
+## USER 2026-12-27: Misfortunes fetch on a creatureless head -- Cruel Reality vs Thirst
+
+> "If you have a thirst in hand you are likely to play getting it first would be better than dropping Cruel reality."
+
+Combined with the 12-26 ruling ("prioritize Cruel Reality higher if they have no creatures and we have no Curse of
+Thirst followup"): on a creatureless head with no Thirst in hand, fetch Cruel Reality first. With a Thirst in hand that
+we are likely to play, fetch Thirst first.
