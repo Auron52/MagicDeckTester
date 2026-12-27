@@ -115,9 +115,23 @@ Evening (B), seed 22, both `act` values. Baseline (fcast0, the same tree without
     `if (yc.nc)`.
   - The test's duel is `nc` off. Without the library fix, no Force of Vigor window was ever scored in this test
     (`MTG_FOV_DUMP` prints 0 lines). With it, EE plays differently from round 2, and the seed-22 game reaches one.
-- Not fixed here: it is the split protocol's, and either fix changes that protocol. One option is for the split to carry
-  X's real hidden zones to the responder in an nc-off duel. The other is for the in-process scorer to sample them as the
-  split does. The test is left unchanged (see the open questions).
+- **Fixed (successor, 2026-12-27): the split now carries X's real hidden state when nc is off.** Which direction was
+  decided by what nc-off is documented to mean. `docs/design/duel-nc.md` section 1: *"`"nc": "off"` is the clairvoyant
+  A/B arm"*. `duel-proc-split-plan.md`: *"With nc OFF the legacy joint search fetches the hand first (it reads X's hand
+  by design)"*. And section 2.8: nc off = "cand11's determinisation, byte-identical", which pools the owner's REAL hand
+  and library in their real order. So nc off is a deliberate full-information mode, and the in-process route is the
+  reference. The Stone Brain rule (decklist plus revealed cards, Q-B5-6) is what nc ON implements, and nc-on play is
+  untouched by this fix.
+  - `ActiveExportOf` (DuelSplit.inc): an active side with nc OFF adds `"clairvoyant"` to every "active" export
+    (RemotePeer::ExportX and the emulating LocalPeer's requests): its real hand, its library in order, and its real
+    scalars (`AllScalarsOf` without the public masking: private pins, hand stamps, the stacked top).
+  - `ScratchX`: a responder whose own nc is also off installs them (cards over the imported library, which keeps its
+    public known-position metadata; a size mismatch is a ProtocolGap). The responder's probes then determinise exactly
+    the state the in-process probes do.
+  - An nc-on side never sends the field and an nc-on responder never reads it. Every batch duel (set6, the bigq A/Bs,
+    the viewer's default) is nc on, and the in-process route is unchanged, so **no non-test game moves**. Only nc-off
+    games over the split change, and those now match in-process.
+  - Covered by the failing test itself (seed 22, both `act`), which needs no change of seeds or nc.
 
 ## Remaining gaps (documented, not fixed here)
 
