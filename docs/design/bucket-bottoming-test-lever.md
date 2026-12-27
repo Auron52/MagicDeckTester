@@ -185,3 +185,14 @@ confident in the 1v1 and control-card state.
 - Keep the lever free of goldfish assumptions, so that feature/control-mode can cherry-pick it.
 - Bring the keep-rule draft (the "Keeps" section above) forward for 1v1, since 1v1 has no keep table to
   fall back on.
+
+## USER directive 2026-12-27: confound the losing games, then infer
+
+> "We should be checking whether the games that are worse in our bottoming are because of clairvoyance by confounding
+> them. If the bottoming still wins then we should analyze them using inference to see if there is anything off."
+
+Plan: a per-job `MTG_CONFOUND_BOTTOM` mode 3 slot (reshuffle after the decision + re-salt mid-game shuffles; mode 1 is
+not sufficient). Every bottoming arm runs unconfounded AND confounded in one pooled batch. Every game where shipped
+bottoming still beats bucket under confound gets a per-game inference write-up (hand, each arm's bottoms, the game, a
+blind-EV probe over fresh continuations), with a verdict of clairvoyance, variance or a real bucket defect, plus a
+proposed amendment for the USER. Work: wip/bucket-bottom-20261227.
