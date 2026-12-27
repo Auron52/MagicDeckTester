@@ -5369,6 +5369,10 @@ public:
     bool CastDominanceNeutral(const GameState& s, const Action& a) const override;
     bool PostEntryActivationLive(const GameState& s, const CardDefinition& d) const override;
     bool CastDominancePayChecked(const GameState&) const override { return true; }
+    // A PROOF (MTG_SHRINES_EDGE_BOUND, DEFAULT ON; checked by MTG_EDGE_BOUND_VERIFY). See the definition.
+    bool ProvenNoWinThrough(const GameState& s, int through) const override;
+    bool EdgeBoundLive() const override { return true; }
+    bool NestedRoundWinStop() const override { return true; }   // a nested solve is read for its win turn alone
     // Beyond the horizon: enchantments only, no haste, burn or combat trick, so a selection is worth the sum of its casts.
     bool GreedyValueIsSum(const GameState&) const override { return true; }
     // The beyond-horizon land drop: a Forest-type land first while we control none (Utopia Sprawl's host).

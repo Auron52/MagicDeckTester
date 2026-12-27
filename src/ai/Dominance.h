@@ -767,7 +767,7 @@ static_assert(sizeof(Player) == 232,
 // A DECK CONSTANT stamped once in StampDeckTraits that only skips provably-empty library-cast work -- identical across
 // every pair of states Build() compares, nothing to fold.
 // +8 bytes (2026-12-27, Shrines): `scripted_shrine_crossing` (int64), FUTURE-DETERMINING, folded in Build() value-gated and in
-// the TurnSolver keys. `deck_has_upkeep_shrines` / `deck_has_first_main_shrines` are DECK CONSTANTS in the bitfield.
+// the TurnSolver keys. `deck_has_upkeep_shrines` / `deck_has_first_main_shrines` / `deck_has_enchantment_land` are DECK CONSTANTS in the bitfield.
 static_assert(sizeof(GameState) == 2024,
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "

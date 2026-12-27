@@ -1510,6 +1510,8 @@ struct GameState
     // Shrine Mana eraser). DECK CONSTANTS (StampDeckTraits), never folded; DEFAULT TRUE for an unstamped state.
     bool                     deck_has_upkeep_shrines : 1     = true;
     bool                     deck_has_first_main_shrines : 1 = true;
+    // Serra's Sanctum (CardParams::mana_per_own_enchantment): a clear bit skips LiveEnchantmentLands' walk. Same class.
+    bool                     deck_has_enchantment_land : 1   = true;
     // deck_has_land_aura's sub-gate, 2026-11-10 (Hydras), a BITFIELD beside the three above (their byte had
     // room; sizeof(GameState) unchanged): a GLOBAL land-tap bonus source (Vernal Bloom, Gauntlet
     // of Power, Nissa's static -- CardParams::land_tap_bonus). Those ride the land-Aura readers, so a deck

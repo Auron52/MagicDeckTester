@@ -6029,6 +6029,12 @@ public:
     // an unpayable one (Plan::would_drop) dominates nothing. The fold then runs on the base list, before the breakpoint
     // variants. Default false: nothing asked, and the fold runs on the finished list.
     virtual bool CastDominancePayChecked(const GameState&) const { return false; }
+    // ProvenNoWinThrough -- a PROOF, same one-sided contract as ProvenWinlessThisTurn: true only when no line from `s` (a main
+    // phase, or the end of one) can win on or before round `through`, free turns of those rounds included. Asked only where a
+    // later win is already refused by the search's cutoff (an incumbent wins at through + 1 or `through`), so the answer is
+    // the one the search would return (TurnSolver.cpp EdgeNoWin). EdgeBoundLive: this provider has such a proof. Default none.
+    virtual bool ProvenNoWinThrough(const GameState&, int) const { return false; }
+    virtual bool EdgeBoundLive() const { return false; }
     // GreedyValueIsSum -- the greedy solve (beyond the horizon) only: "a selection's value is the plain sum of its actions'
     // evals, and no selection changes whether this turn's attack wins". Lets it bound its subset walk (an identity; see
     // MTG_GREEDY_VALUE_BOUND). Default false -> the ordinary walk.

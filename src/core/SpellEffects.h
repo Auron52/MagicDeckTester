@@ -28493,14 +28493,48 @@ inline std::vector<int> DiscardDamageTargets(const GameState& state, int control
     }
     return out;
 }
+// The targets worth telling apart (card numbers), for the autonomous search. IDENTITY FOLD: permanents equal in every field
+// but the card number, with nothing attached, are one entry. DOMINANCE, proven only: (a) an opposing target on offer beats
+// ours (losing an opposing body never costs us anything, losing our own never gains); (b) of our creatures that differ only
+// in being tapped or summoning sick, the one that cannot attack dies: both facts are gone by our next turn.
+inline std::vector<int> DiscardDamageTargetClasses(const GameState& state, int controller)
+{
+    std::vector<int> out;
+    std::vector<Permanent> seen;   // normalised
+    std::vector<char> idle;        // the representative cannot attack
+    const std::vector<int> all = DiscardDamageTargets(state, controller);
+    const bool opposing = !all.empty() && state.battlefield[static_cast<std::size_t>(all.front())].controller_index != controller;
+    for (int i : all)
+    {
+        const Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
+        if (opposing && p.controller_index == controller) { continue; }
+        const bool attached = std::any_of(state.battlefield.begin(), state.battlefield.end(), [&](const Permanent& q)
+            { return q.aura_attached_to == p.card.m_number || q.equipped_to == p.card.m_number; });
+        const bool cannot = p.tapped || p.entered_this_turn;
+        Permanent key = p;
+        if (!attached) { key.card.m_number = 0; }
+        if (!opposing) { key.tapped = key.entered_this_turn = false; }
+        const auto at = std::find(seen.begin(), seen.end(), key);
+        if (at == seen.end()) { seen.push_back(std::move(key)); idle.push_back(cannot ? 1 : 0); out.push_back(p.card.m_number); continue; }
+        const std::size_t k = static_cast<std::size_t>(at - seen.begin());
+        if (!opposing && cannot && idle[k] == 0) { idle[k] = 1; out[k] = p.card.m_number; }
+    }
+    return out;
+}
+// The activation pin: the discarded card's name, plus "@@<card number>" when more than one target class was on offer.
+inline std::string DiscardDamagePinName(const std::string& pin)
+{ return pin.substr(0, pin.find("@@")); }
+inline int DiscardDamagePinTarget(const std::string& pin)
+{ const std::size_t at = pin.find("@@"); return at == std::string::npos ? 0 : std::atoi(pin.c_str() + at + 2); }
 // THE liveness predicate (enumeration, site-9 key and apply): the pinned card -- or, unpinned, any eligible one -- is in
 // hand and the ability has a legal target. Checked before anything is paid.
 inline bool DiscardDamageLive(const GameState& state, int controller, const CardParams& src, const std::string* pin)
 {
     bool card = false;
+    const std::string name = pin != nullptr ? DiscardDamagePinName(*pin) : std::string();
     for (const Card& c : state.players[static_cast<std::size_t>(controller)].hand)
     {
-        if (pin != nullptr && !pin->empty() && c.m_name.str() != *pin) { continue; }
+        if (!name.empty() && c.m_name.str() != name) { continue; }
         if (DiscardDamageCardOk(src, c)) { card = true; break; }
     }
     return card && !DiscardDamageTargets(state, controller).empty();
@@ -65529,8 +65563,37 @@ inline int TakeCrossingLandRank(GameState& state, int width)
 // the encoding cannot hold ABORTS, because a silent front-pick there would be a greedy decision inside the window.
 constexpr int kShrinePinBits     = 6;
 constexpr int kShrinePinMask     = (1 << kShrinePinBits) - 1;
-constexpr int kShrineMaxOrdinals = 10;   // 60 bits of the int64 pin
-struct ShrineProbe { int n = 0; int size[kShrineMaxOrdinals] = { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 }; };
+constexpr int kShrineFixedOrdinals = 10;   // the fixed form: 6 bits each, 60 bits of the int64 pin
+constexpr int kShrineMaxOrdinals   = 24;
+// THE WIDE FORM (bit 62 set): mixed radix, the first ordinal least significant, each digit in the base of its own width
+// (which the reader knows when it takes it). Written only when the fixed form cannot hold a crossing (an eleventh choice, or
+// a menu above 64): two Paradox Hazes and six Shrines with the trigger prune off.
+constexpr std::int64_t kShrineWideTag = std::int64_t{ 1 } << 62;
+struct ShrineProbe
+{
+    int n = 0;
+    int size[kShrineMaxOrdinals];
+    ShrineProbe() { std::fill(size, size + kShrineMaxOrdinals, 1); }
+};
+inline std::int64_t PackShrinePin(const int* ranks, const int* sizes)
+{
+    bool wide = false;
+    for (int j = 0; j < kShrineMaxOrdinals; ++j)
+    { wide = wide || sizes[j] > kShrinePinMask + 1 || (j >= kShrineFixedOrdinals && sizes[j] > 1); }
+    std::int64_t pin = 0;
+    if (!wide)
+    {
+        for (int j = 0; j < kShrineFixedOrdinals; ++j) { pin |= static_cast<std::int64_t>(ranks[j] & kShrinePinMask) << (kShrinePinBits * j); }
+        return pin;
+    }
+    for (int j = kShrineMaxOrdinals - 1; j >= 0; --j)
+    {
+        if (pin > (kShrineWideTag - sizes[j]) / sizes[j])
+        { std::fprintf(stderr, "FATAL: the Shrine crossing pin overflows its wide form\n"); std::abort(); }
+        pin = pin * sizes[j] + ranks[j];
+    }
+    return pin | kShrineWideTag;
+}
 inline thread_local ShrineProbe* t_shrine_probe = nullptr;
 // MTG_SHRINE_PIN_STATS (TurnSolver.cpp, shrinecensus): every UNPINNED decision with a real choice, classified by frame.
 using ShrineUnpinnedHook = void (*)(const GameState&, int width);
@@ -65541,7 +65604,7 @@ inline int TakeShrineRank(GameState& state, int width)
     if (width <= 1) { return 0; }
     if (ShrineProbe* pr = t_shrine_probe)
     {
-        if (width > kShrinePinMask + 1 || pr->n >= kShrineMaxOrdinals)
+        if (pr->n >= kShrineMaxOrdinals)
         {
             std::fprintf(stderr, "FATAL: the Shrine crossing pin cannot hold decision %d of width %d (seed %llu T%d)\n",
                          pr->n + 1, width, static_cast<unsigned long long>(state.game_seed), state.turn_number);
@@ -65553,6 +65616,12 @@ inline int TakeShrineRank(GameState& state, int width)
     {
         if (g_shrine_unpinned_hook != nullptr) { g_shrine_unpinned_hook(state, width); }
         return 0;
+    }
+    if ((state.scripted_shrine_crossing & kShrineWideTag) != 0)
+    {
+        const std::int64_t v = state.scripted_shrine_crossing & ~kShrineWideTag;
+        state.scripted_shrine_crossing = (v / width) | kShrineWideTag;
+        return static_cast<int>(v % width);
     }
     const int r = static_cast<int>(state.scripted_shrine_crossing & kShrinePinMask);
     state.scripted_shrine_crossing >>= kShrinePinBits;
@@ -65568,19 +65637,27 @@ inline int ShrineCount(const GameState& state, int controller)
     return n;
 }
 // SANCTUM OF SHATTERED HEIGHTS after its {1}: discard the pinned card (a cost), then X damage to one creature or
-// planeswalker, X counted at resolution. The human picks the target from every legal one. Autonomously it is the first
-// opposing one, else one of ours (interchangeable vanilla Spirits in the one deck that plays it): the passive opponent
-// never blocks or attacks, so which creature is hit changes nothing we read; what the activation buys is the discard.
-inline void ResolveDiscardDamage(GameState& state, int controller, const CardDefinition& def, const std::string& pin)
+// planeswalker, X counted at resolution. The human picks the target from every legal one; the search branches over
+// DiscardDamageTargetClasses (the target rides the pin when there is more than one class).
+inline void ResolveDiscardDamage(GameState& state, int controller, const CardDefinition& def, const std::string& full_pin)
 {
     const std::string name = def.card.m_name.str();
+    const std::string pin  = DiscardDamagePinName(full_pin);
     Player& pl = state.players[static_cast<std::size_t>(controller)];
     std::vector<int> targets = DiscardDamageTargets(state, controller);
     if (targets.empty()) { return; }
-    int pick = 0;
+    // The pinned target, else (one class on offer, or the pinned one is gone) the first class's representative.
+    int pick = -1;
+    const std::vector<int> classes = DiscardDamageTargetClasses(state, controller);
+    for (const int want : { DiscardDamagePinTarget(full_pin), classes.front() })
+    {
+        for (std::size_t k = 0; k < targets.size() && pick < 0 && want != 0; ++k)
+        { if (state.battlefield[static_cast<std::size_t>(targets[k])].card.m_number == want) { pick = static_cast<int>(k); } }
+    }
+    pick = std::max(pick, 0);
     if (g_play_loyalty_chooser)
     {
-        const int got = (*g_play_loyalty_chooser)(state, controller, name, "dealt damage equal to your Shrines", targets, 0);
+        const int got = (*g_play_loyalty_chooser)(state, controller, name, "dealt damage equal to your Shrines", targets, pick);
         if (got >= 0 && got < static_cast<int>(targets.size())) { pick = got; }
     }
     const int target = state.battlefield[static_cast<std::size_t>(targets[static_cast<std::size_t>(pick)])].card.m_number;

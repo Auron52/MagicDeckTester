@@ -67058,10 +67058,15 @@ namespace
 {
 // Can this turn's mana pay for the whole hand and for the activation of each Sterling Grove and Shattered Heights in it? Then
 // no plan holds a card back to leave that {1} over.
-bool ShrinesHandAllPayable(const GameState& s)
+bool ShrinesHandAllPayable(const GameState& s, const Permanent* heights = nullptr)   // `heights`: one already in play, its {1} too
 {
     const int me = s.active_player_index;
     ManaCost sum;
+    if (heights != nullptr)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(heights->card);
+        sum = EffectiveActivationCost(s, me, heights->card, *d->params.discard_damage_cost);
+    }
     for (const Card& c : s.ActivePlayer().hand)
     {
         const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
@@ -67091,8 +67096,196 @@ bool ShrinesProvider::CastDominanceNeutral(const GameState&, const Action& a) co
     return a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::SacTutorTop
         && !TurnSolver::IsSacTutorTopLead(a);
 }
-int ShrinesProvider::CastDominanceKeep(const GameState&, const PlanView& v) const
-{ return v.actions->empty() && v.land->empty() ? kCastDomKeepBoth : 0; }   // the idle pass always stays
+int ShrinesProvider::CastDominanceKeep(const GameState& s, const PlanView& v) const
+{
+    if (v.actions->empty() && v.land->empty()) { return kCastDomKeepBoth; }   // the idle pass always stays
+    const int me = s.active_player_index;
+    // What the plan leaves in hand. A cast names its slot; the land and a discard are matched by name.
+    const std::vector<Card>& hand = s.ActivePlayer().hand;
+    std::vector<char> gone(hand.size(), 0);
+    bool loot = false;
+    auto take = [&](const std::string& nm)
+    { for (std::size_t i = 0; i < hand.size(); ++i) { if (!gone[i] && hand[i].m_name.str() == nm) { gone[i] = 1; return; } } };
+    for (const Action& a : *v.actions)
+    {
+        if (a.kind == Action::Kind::CastFromHand)
+        {
+            if (a.hand_index >= 0 && a.hand_index < static_cast<int>(hand.size())) { gone[static_cast<std::size_t>(a.hand_index)] = 1; }
+            else { take(a.card_name.str()); }
+            loot = loot || (a.def != nullptr && a.def->params.first_main_shrine_loot);
+        }
+        else if (!a.discard_name.empty()) { take(DiscardDamagePinName(a.discard_name.str())); }
+    }
+    if (!v.land->empty()) { take(*v.land); }
+    const Permanent* heights = nullptr;
+    bool attacker = false;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me) { continue; }
+        if (p.card.IsCreature()) { attacker = attacker || (!p.tapped && !p.entered_this_turn); continue; }
+        if (p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        if (d->params.discard_damage_cost.has_value()) { heights = &p; }
+        loot = loot || d->params.first_main_shrine_loot;
+    }
+    int keep = 0;
+    // SHATTERED HEIGHTS AFTER COMBAT: its {1} is the mana this plan leaves, its fodder a Shrine this plan holds. No plan
+    // needs to hold either back when the mana covers the whole hand and the {1}.
+    if (heights != nullptr && attacker)
+    {
+        std::vector<std::string> names;
+        for (std::size_t i = 0; i < hand.size(); ++i) { if (!gone[i]) { names.push_back(hand[i].m_name.str()); } }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(heights->card);
+        if (!names.empty() && !ActivationDiscardCandidates(s, *d, names).empty() && !ShrinesHandAllPayable(s, heights))
+        { keep |= kCastDomKeepA; }
+    }
+    // CALM WATERS' DISCARD (heuristic, one representative): its next loot discards a card, and an empty hand pays with a drawn
+    // spell. Beside the plan that empties the hand stays the one that holds back exactly the least useful card: a dead
+    // legend, a land, else the first of the hand in kSpare's order.
+    if (loot && std::count(gone.begin(), gone.end(), 0) == 1)
+    {
+        // Cheapest to lose first: Utopia Sprawl, Wild Growth, Sphere of Safety, Cleansing Fire, Life's Web, Night's Reach,
+        // Shattered Heights, Tranquil Light, Calm Waters, Sterling Grove, Fruitful Harvest, Paradox Haze, Infinite Rage,
+        // Stone Fangs, Sanctum of All. PROVISIONAL, the USER's to set.
+        static const std::array<int, 16> kSpare = { 99, 0, 1, 7, 9, 15, 14, 10, 13, 12, 6, 8, 5, 3, 4, 2 };   // by ShrinesOrder
+        auto cost = [&](const Card& c)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            return d == nullptr ? 99 : d->card.HasSupertype(Supertype::Legendary) && ControlsName(s, me, d->card.m_name) ? -2 : d->card.IsLand() ? -1 : kSpare[static_cast<std::size_t>(ShrinesOrder(*d))];
+        };
+        std::size_t held = 0;
+        while (gone[held]) { ++held; }
+        const bool least = std::none_of(hand.begin(), hand.end(), [&](const Card& c) { return cost(c) < cost(hand[held]); });
+        if (least) { keep |= kCastDomKeepBoth; }
+    }
+    return keep;
+}
+
+namespace
+{
+bool ShrinesEdgeBoundOn()
+{ static const bool on = EnvOn("MTG_SHRINES_EDGE_BOUND", true); return heurarm::Flag(heurarm::SHRINES_EDGE_BOUND, on); }
+// A card whose whole effect on the opponent's life the bound below knows: the 15 spells, the list's lands, Shrine Mana.
+bool ShrinesReviewed(const Card& c)
+{
+    static const std::array<const char*, 20> kLands = {
+        "Serra's Sanctum", "Temple Garden", "Forest", "Breeding Pool", "Island", "Mountain", "Plains", "Swamp", "Vivid Creek",
+        "Vivid Meadow", "Stomping Ground", "Overgrown Tomb", "Verdant Catacombs", "Windswept Heath", "Wooded Foothills",
+        "Misty Rainforest", "Sacred Foundry", "Watery Grave", "Hallowed Fountain", "Godless Shrine" };
+    thread_local std::unordered_map<const CardDefinition*, bool> memo;
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+    if (d == nullptr) { return false; }
+    const auto it = memo.find(d);
+    if (it != memo.end()) { return it->second; }
+    const std::string& nm = d->card.m_name.str();
+    const bool ok = ShrinesOrder(*d) != 0 || nm.rfind("Shrine Mana", 0) == 0
+        || std::any_of(kLands.begin(), kLands.end(), [&](const char* l) { return nm == l; });
+    return memo.emplace(d, ok).first->second;
+}
+}   // namespace
+// THE EDGE BOUND: an upper bound on what this list can take off the opponent's life by the end of round `through`, which is
+// this turn or the next. Damage has three sources: Spirits attacking (one power each, sick the turn they arrive),
+// Infinite Rage at each upkeep, Stone Fangs at the first main. Everything a main phase does feeds a LATER turn.
+//   this turn (from main 1 on): the creatures that can attack.
+//   next turn: every creature we have attacks, plus for each upkeep (one per Paradox Haze more than the first) one Sanctum of
+//   All put and then Rage for the Shrines in play, doubled at six when the upkeep began with them, then Fangs. A Shrine put
+//   in an upkeep triggers from the next upkeep on (Rage) or at the first main (Fangs). In main 1 the whole hand counts as cast.
+// The opponent's own turns may cost it life (a fetch land; a kill there is credited to our turn): 2 a head each.
+// ROUNDS: a locked opponent gives us a free turn of the same round (core/FreeTurns.h), so the bound also needs one head that
+// surely ends each opposing turn unlocked: a land of its own that stays and a nonland in hand after our Night's Reach
+// discards (its shed rule sheds the commoner kind, so three cards left hold one).
+bool ShrinesProvider::ProvenNoWinThrough(const GameState& s, int through) const
+{
+    if (!ShrinesEdgeBoundOn()) { return false; }
+    const int slack = through - s.turn_number;
+    if (slack < 0 || slack > 1 || s.deck_has_extra_turn || s.pending_extra_turns > 0) { return false; }
+    if (s.phase != Phase::PreCombatMain && s.phase != Phase::PostCombatMain) { return false; }
+    const bool main1 = s.phase == Phase::PreCombatMain;
+    const int me = s.active_player_index;
+    const Player& pl  = s.players[static_cast<std::size_t>(me)];
+    const Player& opp = s.players[static_cast<std::size_t>(1 - me)];
+    const int heads = std::max(1, gamesetup::OpponentHeads());
+    int now = 0, all_power = 0, shrines = 0, hazes = 0, lands[2] = { 0, 0 };
+    bool all = false, rage = false, fangs = false, night = false;
+    auto note = [&](const Card& c)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (CardHasSubtype(d->card, "Shrine")) { ++shrines; }
+        all   = all   || d->params.upkeep_shrine_tutor;
+        rage  = rage  || d->params.upkeep_shrine_damage > 0;
+        fangs = fangs || d->params.first_main_shrine_drain;
+        night = night || d->params.upkeep_shrine_discard > 0;
+        hazes += d->params.extra_upkeep_after_first ? 1 : 0;
+    };
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (p.card.IsLand() && d != nullptr && !freeturn::OpponentFetchLand(d))
+            { ++lands[opponentdeck::HeadControls(p, 2) ? 1 : 0]; }
+            continue;
+        }
+        if (p.card.IsCreature())
+        {
+            if (!p.is_token || !CardHasSubtype(p.card, "Spirit")) { return false; }
+            const int pw = std::max(0, p.EffectivePower());
+            all_power += pw;
+            if (main1 && !p.entered_this_turn) { now += pw; }
+            continue;
+        }
+        if (p.def_absent || !ShrinesReviewed(p.card)) { return false; }
+        note(p.card);
+    }
+    for (const Card& c : pl.hand)
+    {
+        if (!ShrinesReviewed(c)) { return false; }
+        if (slack > 0 && (main1 || s.uses_second_main) && !(c.HasSupertype(Supertype::Legendary) && ControlsName(s, me, c.m_name))) { note(c); }
+    }
+    if (s.opponent_library_dealt && (opp.library.size() <= 3 || (opponentdeck::HasSecondHead(s) && s.opponent2_library.size() <= 3))) { return false; }
+    int damage = now + 2 * heads, discards = 0;
+    if (slack > 0)
+    {
+        bool z_any = false, z_rage = false, z_fangs = false, z_night = false;
+        if (all)
+        {
+            auto zone = [&](const Card& c)
+            {
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+                if (d == nullptr || !CardHasSubtype(d->card, "Shrine")) { return true; }
+                if (!ShrinesReviewed(c)) { return false; }
+                z_any   = true;
+                z_rage  = z_rage  || d->params.upkeep_shrine_damage > 0;
+                z_fangs = z_fangs || d->params.first_main_shrine_drain;
+                z_night = z_night || d->params.upkeep_shrine_discard > 0;
+                return true;
+            };
+            for (const Card& c : pl.library)   { if (!zone(c)) { return false; } }
+            for (const Card& c : pl.graveyard) { if (!zone(c)) { return false; } }
+            for (const Card& c : pl.hand)      { if (!zone(c)) { return false; } }   // it may be discarded first
+        }
+        damage += all_power + 2 * heads;
+        for (int k = 0; k <= hazes; ++k)
+        {
+            const int copies = all && shrines >= 6 ? 2 : 1;
+            if (z_any) { ++shrines; }
+            if (rage)  { damage   += shrines * copies; }
+            if (night) { discards += shrines * copies; }
+            rage = rage || z_rage; fangs = fangs || z_fangs; night = night || z_night;
+        }
+        if (fangs) { damage += shrines * (all && shrines >= 6 ? 2 : 1) * heads; }
+    }
+    if (opp.life <= damage) { return false; }
+    if (!freeturn::RuleArmed(s) || !s.opponent_plays_lands) { return true; }
+    for (int h = 0; h < (opponentdeck::HasSecondHead(s) ? 2 : 1); ++h)
+    {
+        const std::vector<Card>& hand = h == 0 ? s.players[1].hand : s.opponent2_hand;
+        if (lands[h] > 0 && opponentdeck::CountHandSides(hand).nonlands > 0
+            && (discards == 0 || static_cast<int>(hand.size()) - discards >= 3)) { return true; }
+    }
+    return false;
+}
 
 int ShrinesProvider::GreedyLandFirst(const GameState& s, int controller) const
 {

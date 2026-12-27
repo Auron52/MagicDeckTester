@@ -9603,6 +9603,7 @@ static void CastDevotionGrowth(const GameState& state, const Action& a, int add[
 // enchantment that resolves before it taps, so the growth rides the devotion land's bounds, walks and order domain.
 static int LiveEnchantmentLands(const GameState& state)
 {
+    if (!state.deck_has_enchantment_land) { return 0; }
     int n = 0;
     for (const Permanent& p : state.battlefield)
     {
@@ -22414,6 +22415,14 @@ static int VampArrivalsBeforeBlood(const GameState& state, const std::vector<Act
     return std::max(0, net);
 }
 
+// The interned name of the card a discard pin names: Shattered Heights' pin may carry its target after "@@".
+static InternedName DiscardPinCard(const Action& c)
+{
+    InternedName n = c.discard_name;
+    if (c.ability_mode == Action::AbilityMode::DiscardDamageCreature) { n = DiscardDamagePinName(c.discard_name.str()); }
+    return n;
+}
+
 // Rule 3 for the action at `sel` position `pi`: true = it is a TapBlood whose cost variant (k exact, or
 // "k or more" on the top variant, k+16) is not the one its arrivals book. False for every other action.
 static bool BloodVariantMismatch(const GameState& state, const std::vector<Action>& cands,
@@ -22458,8 +22467,9 @@ static bool SubsetVampOutletInvalid(const GameState& state, const std::vector<Ac
         if (!c.discard_name.empty())
         {
             bool found = false;
-            for (auto& pr : pins) { if (pr.first == c.discard_name.str()) { ++pr.second; found = true; break; } }
-            if (!found) { pins.emplace_back(c.discard_name.str(), 1); }
+            const std::string pin = DiscardDamagePinName(c.discard_name.str());
+            for (auto& pr : pins) { if (pr.first == pin) { ++pr.second; found = true; break; } }
+            if (!found) { pins.emplace_back(pin, 1); }
         }
         if (c.kind == Action::Kind::SacCreatureOutlet && (c.needs_cast_mask & 2) != 0
             && !c.victim_name.empty() && puts_name(c.victim_name.str()) == 0)
@@ -22811,7 +22821,7 @@ static void BuildVampRulePre(const GameState& state, const std::vector<Action>& 
         const CardDefinition* d = c.def != nullptr ? c.def : VampDefByName(c.card_name);
         x.def = d;
         x.name = &c.card_name.str();
-        if (!c.discard_name.empty()) { x.pin = &c.discard_name.str(); }
+        if (!c.discard_name.empty()) { x.pin = &DiscardPinCard(c).str(); }
         x.vcn = c.vamp_casts_needed;
         std::uint64_t b = 0;
         if (c.kind == Action::Kind::CastFromHand || c.kind == Action::Kind::ActivateVial) { b |= kVfCastput; }
@@ -22897,9 +22907,10 @@ static void BuildVampRulePre(const GameState& state, const std::vector<Action>& 
         if (!c.discard_name.empty())
         {
             int ns = 0, st = 0;
+            const auto pin_card = DiscardPinCard(c);
             for (const Card& hc : ap.hand)
             {
-                if (hc.m_name != c.discard_name) { continue; }
+                if (hc.m_name != pin_card) { continue; }
                 if (hc.m_is_staged) { ++st; } else { ++ns; }
             }
             x.pin_ns = i8(ns);
@@ -60149,7 +60160,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
 
             // Sanctum of Shattered Heights: "{1}, Discard a land card or Shrine card: X damage to target creature or
             // planeswalker". One action per eligible NAME (the provider may restrict), each its own family: a plan may
-            // discard several. The target is no axis of the autonomous search (ResolveDiscardDamage says why).
+            // discard several. Times one per target class (DiscardDamageTargetClasses) when there is more than one.
             if (sd->params.discard_damage_cost.has_value() && DiscardDamageOffered(state, src, *sd))
             {
                 const ManaCost cost = EffectiveActivationCost(state, state.active_player_index, src.card,
@@ -60158,8 +60169,19 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 if (!FloatLeftoverManaEnabled()) { pool.AddPool(state.floating_mana); }   // the pool already credits the float
                 if (pool.CanPay(cost))
                 {
-                    const std::vector<std::string> pins = HumanPlayActive() ? std::vector<std::string>{ std::string() }
-                                                                            : ActivationDiscardClasses(state, *sd);
+                    std::vector<std::string> pins = HumanPlayActive() ? std::vector<std::string>{ std::string() }
+                                                                      : ActivationDiscardClasses(state, *sd);
+                    if (!HumanPlayActive())
+                    {
+                        const std::vector<int> targets = DiscardDamageTargetClasses(state, state.active_player_index);
+                        if (targets.size() > 1)
+                        {
+                            std::vector<std::string> fan;
+                            for (const std::string& name : pins)
+                            { for (int t : targets) { fan.push_back(name + "@@" + std::to_string(t)); } }
+                            pins = std::move(fan);
+                        }
+                    }
                     for (const std::string& name : pins)
                     {
                         Action a;
@@ -99972,9 +99994,9 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
         CreateTokens(state, state.active_player_index, count, tok_p, tok_t, tok_subs, tok_col);
     }
 
+    PerformUpkeepShrines(state);   // the Hondens, Sanctum of All, Paradox Haze (lockstep twin: GameEngine::UpkeepTail)
     // Spore counters (the Thallid family), before the other upkeep triggers. Mirrors
     // GameEngine::UpkeepStep (lockstep). Param-gated -> byte-identical elsewhere.
-    PerformUpkeepShrines(state);   // the Hondens, Sanctum of All, Paradox Haze (lockstep twin: GameEngine::UpkeepTail)
     PerformUpkeepSporeCounters(state);
     PerformUpkeepMoveSelfCounters(state);     // Forgotten Ancient, before the doubling (lockstep: GameEngine::UpkeepTail)
     PerformUpkeepDoubleSelfCounters(state);   // Primordial Hydra (lockstep: GameEngine::UpkeepTail)
@@ -104213,7 +104235,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
         return fresh_mint_memo == 1;
     };
     const bool dom_pay_checked = !HumanPlayActive() && !DecisionUnpruned()
-        && ResolveProvider(state).CastDominanceLive(state) && ResolveProvider(state).CastDominancePayChecked(state);
+        && ResolveProvider(state).CastDominancePayChecked(state) && ResolveProvider(state).CastDominanceLive(state);
     eval_and_push_body = [&](const std::vector<int>& sel)
     {
         // Both provenance flags must be consumed even when pricing stops this walk.
@@ -126479,7 +126501,7 @@ static void ApplyBaseCastDominance(const GameState& state, std::vector<TurnSolve
 {
     if (all.size() < 2 || HumanPlayActive() || DecisionUnpruned()) { return; }
     const DecisionProvider& prov = ResolveProvider(state);
-    if (prov.CastDominanceLive(state) && prov.CastDominancePayChecked(state)) { CastDominanceFold(state, all, prov); }
+    if (prov.CastDominancePayChecked(state) && prov.CastDominanceLive(state)) { CastDominanceFold(state, all, prov); }
 }
 
 // The same restriction on the BASE list, before the sub-decision axes fan it (DecisionProvider::
@@ -135645,6 +135667,49 @@ static bool FslEdgeNoReachHere(const GameState& state, int cutoff, int max_turns
     return true;
 }
 
+// THE EDGE BOUND (DecisionProvider::ProvenNoWinThrough; Shrines, 2026-12-27). A node below the horizon with cutoff C exists only
+// because an incumbent already wins; it can matter only by winning on or before C. Where the provider PROVES it cannot, the
+// node's answer is the no-win every line of it would return, and it is returned without the search. An identity on the
+// answer at every budget (the freed units are re-spent under a finite one). cutoff < max_turns only: the horizon's own turn
+// grades its final state. MTG_EDGE_BOUND_VERIFY=1 searches every proven rollout and line node anyway and counts the proofs
+// that were wrong (must be 0).
+static thread_local bool t_edge_off = false;   // the verify mode's reference run
+struct EdgeOffScope { bool prev = t_edge_off; EdgeOffScope() { t_edge_off = true; } ~EdgeOffScope() { t_edge_off = prev; } };
+static std::atomic<long long> g_edge_proofs{0}, g_edge_checked{0}, g_edge_unsound{0};
+static bool EdgeBoundVerifyOn() { static const bool v = EnvOn("MTG_EDGE_BOUND_VERIFY"); return v; }
+struct EdgePrinter
+{
+    ~EdgePrinter()
+    {
+        if (!s_rollout_stats && !EdgeBoundVerifyOn()) { return; }
+        std::fprintf(stderr, "[edge-bound] proofs=%lld checked=%lld UNSOUND=%lld (must be 0)\n", g_edge_proofs.load(),
+                     g_edge_checked.load(), g_edge_unsound.load());
+    }
+};
+static EdgePrinter g_edge_printer;
+static bool EdgeBoundLiveHere(const GameState& s)
+{ return !t_edge_off && !HumanPlayActive() && ResolveProvider(s).EdgeBoundLive(); }
+static bool EdgeNoWin(const GameState& s, int cutoff, int max_turns)
+{
+    if (cutoff >= max_turns || cutoff < s.turn_number || !EdgeBoundLiveHere(s)) { return false; }
+    if (OpponentHasLost(s) || !ResolveProvider(s).ProvenNoWinThrough(s, cutoff)) { return false; }
+    if (s_rollout_stats || EdgeBoundVerifyOn()) { g_edge_proofs.fetch_add(1, std::memory_order_relaxed); }
+    return true;
+}
+static void EdgeVerdict(const GameState& s, int cutoff, int win_turn, const char* site)
+{
+    g_edge_checked.fetch_add(1, std::memory_order_relaxed);
+    if (win_turn > cutoff) { return; }
+    if (g_edge_unsound.fetch_add(1, std::memory_order_relaxed) >= 20) { return; }
+    std::string h, b;
+    for (const Card& c : s.ActivePlayer().hand) { h += " " + c.m_name.str() + ","; }
+    for (const Permanent& q : s.battlefield)
+    { if (q.controller_index == s.active_player_index) { b += " " + q.card.m_name.str() + (q.tapped ? "(T)" : "") + ","; } }
+    std::fprintf(stderr, "[edge-bound] UNSOUND %s T%d phase=%d cutoff=%d win=%d opp=%d opphand=%zu | hand:%s | bf:%s\n", site, s.turn_number,
+                 static_cast<int>(s.phase), cutoff, win_turn, s.players[1 - s.active_player_index].life,
+                 s.players[1 - s.active_player_index].hand.size(), h.c_str(), b.c_str());
+}
+
 // MTG_EXH_LEAF_MEMO -- DEFAULT ON; =0 restores the recompute.
 //
 // THE REPEAT. The leaf table's no-win half stores an entry only when no budget bind and no truncation
@@ -136949,6 +137014,18 @@ static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
         // Abort only AFTER cutoff_turn so a line that wins exactly on cutoff_turn still
         // registers for the value tiebreak.
         if (state.turn_number > cutoff_turn) { leafeval::Publish(leafeval::kInvalid); return max_turns + 1; }
+        if (!chain_only && EdgeNoWin(state, cutoff_turn, max_turns))   // THE EDGE BOUND: refuted before the turn is played
+        {
+            if (EdgeBoundVerifyOn())
+            {
+                const EdgeOffScope off;
+                GameState ref = state;
+                EdgeVerdict(state, cutoff_turn, SimulateToEndImplBody(ref, depth, max_turns, nullptr, cutoff_turn, second_main, nullptr,
+                                                                      nullptr, false, nullptr), "rollout");
+            }
+            leafeval::Publish(leafeval::kInvalid);
+            return max_turns + 1;
+        }
         // Extra-turn chain backstop (GameState::TurnSeqCapped; the executor's PlayOutFrom twin). Inert
         // unless an extra turn was taken.
         if (state.TurnSeqCapped(max_turns)) { leafeval::Publish(leafeval::kInvalid); return max_turns + 1; }
@@ -137389,6 +137466,8 @@ static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
         if (budget != nullptr && budget->OverrunQuiet() && state.turn_number >= max_turns
             && state.pending_extra_turns <= 0)
         { ++g_fs_trunc_events; leafeval::Publish(leafeval::kInvalid); return max_turns + 1; }
+        if (!chain_only && EdgeNoWin(state, cutoff_turn, max_turns))   // THE EDGE BOUND, before the crossing
+        { leafeval::Publish(leafeval::kInvalid); return max_turns + 1; }
         if (!SimulateEndAndStartNextTurn(state))
         { leafeval::Publish(leafeval::kInvalid); return max_turns + 1; }
     }
@@ -143139,13 +143218,7 @@ private:
         { pin |= static_cast<std::int64_t>(cl_ranks_[j] & kCrossingLandPinMask) << (kCrossingLandPinBits * j); }
         return pin;
     }
-    std::int64_t ShrinePack() const
-    {
-        std::int64_t pin = 0;
-        for (int j = 0; j < kShrineMaxOrdinals; ++j)
-        { pin |= static_cast<std::int64_t>(shr_ranks_[j] & kShrinePinMask) << (kShrinePinBits * j); }
-        return pin;
-    }
+    std::int64_t ShrinePack() const { return PackShrinePin(shr_ranks_, shr_sizes_); }
     void ResetShrine()
     {
         shr_nobs_ = 0;
@@ -143300,7 +143373,7 @@ private:
     bool             shr_ = false;  // the Shrine decisions of the next upkeep and first main
     int              shr_nobs_ = 0;
     int              shr_ranks_[kShrineMaxOrdinals] = {};
-    int              shr_sizes_[kShrineMaxOrdinals] = { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 };
+    int              shr_sizes_[kShrineMaxOrdinals] = {};   // set by ResetShrine (the constructor calls it)
     int              ulk_width_ = 1;
     int              ulk_menu_[3] = { kLegendKeepUpkeepFollow, 1, 2 };   // rank -> pin; [0] = the provider's own pick
     int              fu_rank_ = 0;
@@ -145074,6 +145147,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
                    ? state.turn_number : max_turns + 1, {} }; }
     // Mid-pass overrun guard (see FSLineWin): abort the runaway pass -- or a VOID game's (see FSLineWin).
     if ((budget && budget->Overrun()) || gamework::Abandoned()) { ++g_fs_trunc_events; return { max_turns + 1, {} }; }
+    if (EdgeNoWin(state, cutoff, max_turns)) { ++g_fs_cut_prunes; return { max_turns + 1, {} }; }   // THE EDGE BOUND, before the crossing
     // MTG_PREP_PLY: a main-2 preparation stub this tail scores is searched as one of its own children
     // (PrepPlyMerge): an FSLineTail at the endpoint at this depth, under this tail's child cut.
     PrepPlyHostScope _prep_host(PrepPlyHost{PrepPlyHost::kFsTail, depth, false, cutoff, nullptr, max_turns,
@@ -146994,6 +147068,16 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
     // indefinitely through extra-turn plans. A simultaneous failed draw is a loss.
     if (SelfHasLost(state)) { return { max_turns + 1, {} }; }
     if (OpponentHasLost(state)) { return { state.turn_number, {} }; }
+    if (EdgeNoWin(state, cutoff, max_turns))   // THE EDGE BOUND
+    {
+        if (EdgeBoundVerifyOn())
+        {
+            const EdgeOffScope off;
+            EdgeVerdict(state, cutoff, FSLineWin(state, depth, max_turns, cutoff, second_main, nullptr, nullptr, nullptr).win_turn, "line");
+        }
+        ++g_fs_cut_prunes;
+        return { max_turns + 1, {} };
+    }
     if (p17::On()) { ++p17::t_nodes; }   // MTG_P17_LEDGER (print-only)
     const pastcut::CutFrame _pcf(cutoff);   // MTG_FSL_PASTCUT_PROBE: this node's cutoff, for FSLineStoreWin
     const LandTwinNodeFrame _ltnf(state);   // P5b-3: this node's cut watermark, for FSLineStoreWin (fold live only)
@@ -148443,6 +148527,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
     int oo_best_idx = -1;   // index in `pre` of the plan that set `best` (the ID hint's record)
     const bool idh_rec = idh_on;
     int _beam_i = 0;
+    int edge_list_cut = std::numeric_limits<int>::min();   // the last cut the edge bound was asked about at this list
     long long fs_overrun_mark = -1;   // decisionwork units when this loop first saw Overrun() (MTG_FS_OVERRUN_CUT_K)
     std::size_t scanned = 0;   // how far the loop actually got (the beam can cut it short) -- the
                                // deferred wave phase below stays inside it
@@ -148660,6 +148745,17 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         // every candidate of a label ladder that was the 100 s an AccomplishedAlchemist label game spent
         // after its cap had fired (2026-10-21). Always false unless a ceiling or a cap is armed.
         if (gamework::Abandoned()) { ++g_fs_trunc_events; break; }
+        // THE EDGE BOUND at the list: the best line so far wins at W and nothing from this state wins before W, so every
+        // later plan's child would be refused under the strict cut. Asked once per cut.
+        if (best.win_turn <= max_turns)
+        {
+            const int cut = FsChildCut(state, cutoff, best.win_turn, max_turns, budget);
+            if (cut < best.win_turn && cut != edge_list_cut)
+            {
+                edge_list_cut = cut;
+                if (EdgeNoWin(state, cut, max_turns)) { break; }
+            }
+        }
         // ...and the same for an OVERRUN pass (MTG_FS_OVERRUN_CUT, default ON; =0 restores the full scan). Once
         // budget->Overrun() holds (the ladder's 25x pass guard, a crossing-pass ceiling, the decision-work or
         // priced ceiling), every remaining child returns at its entry guard, so the rest of the list only pays
@@ -157913,6 +158009,8 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         // be explained as such.
         const bool round_stop_here = tie_prune_here && g_rollout_nest > 0
                                   && ResolveProvider(state).NestedRoundWinStop();
+        const bool edge_stop_here = round_stop_here && EdgeBoundLiveHere(state);
+        int edge_asked = -1;   // the best win turn the edge bound was last asked about in this pass
         if (trace_this)
         {
             // depth and the phase are printed too: under an UNBOUNDED budget enforce_budget is
@@ -158645,6 +158743,13 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                     g_round_stop_skipped.fetch_add(static_cast<long long>(n_cands - ci), std::memory_order_relaxed);
                 }
                 break;
+            }
+            // THE EDGE BOUND, the round-win stop one step wider: the best wins at W and nothing from this state wins before W.
+            if (edge_stop_here && pass_has_best && pass_best_win <= max_turns && pass_best_win != edge_asked
+                && (pass_best_inf >= 0 || !state.inf_life_possible || !leafeval::InfWinTie()))
+            {
+                edge_asked = pass_best_win;
+                if (EdgeNoWin(state, pass_best_win - 1, max_turns)) { break; }
             }
             // The pass ceiling tripped inside an earlier candidate's rollout: every rollout from here
             // returns a no-win at its first turn-step, so the rest of the list would only re-pay applies.
@@ -159622,6 +159727,16 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             // THE BOUNDARY FAN (BoundaryChooseByRollout): an echo obligation this candidate's apply created, or a
             // Defense of the Heart trigger at the next upkeep, is decided here, and the chosen pins ride the plan
             // if it is adopted.
+            // THE EDGE BOUND, before the crossing is chosen or billed: nothing this candidate can reach wins early enough to
+            // replace the pass's best (the exact tie prune below, asked one step sooner).
+            if (pass_has_best && pass_best_win <= max_turns && EdgeBoundLiveHere(copy))
+            {
+                const bool no_tie = tie_prune_here && LaTieTightenOn() && !(plan.value > pass_best.value)
+                                 && (pass_best_inf >= 0 || !state.inf_life_possible || !leafeval::InfWinTie());
+                const int need = no_tie ? pass_best_win - 1 : pass_best_win;
+                if (EdgeNoWin(copy, need, max_turns))
+                { ++candidates_done; continue; }
+            }
             const BoundaryChoice sla_bc = BoundaryChooseByRollout(copy, sub_depth, max_turns, budget,
                                                                   pass_has_best ? pass_best_win : max_turns + 1,
                                                                   second_main, tt);
@@ -159955,6 +160070,8 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                         continue;
                     }
                     if (ko) { ko_rolled = true; }
+                    if (tie_prune_here && LaTieTightenOn() && pass_has_best && pass_best_win <= max_turns   // THE EDGE BOUND
+                        && EdgeNoWin(copy, pass_best_win - 1, max_turns)) { continue; }
                     const BoundaryChoice wave_bc = BoundaryChooseByRollout(copy, sub_depth, max_turns, budget,
                                                                            pass_has_best ? pass_best_win : max_turns + 1,
                                                                            second_main, tt);

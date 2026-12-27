@@ -1264,6 +1264,7 @@ enum Slot : int
     SHRINES_TRIGGER_PRUNE,    // MTG_SHRINES_TRIGGER_PRUNE  Shrines: Rage to the face, Sanctum of All's and Calm Waters' menus. Default ON
     SHRINES_LEGEND_PRUNE,     // MTG_SHRINES_LEGEND_PRUNE  Shrines: no cast of a second copy of a legendary enchantment. Default ON
     SHRINES_GROVE_TRAILING,   // MTG_SHRINES_GROVE_TRAILING  Shrines: Sterling Grove's lead twin (before the casts) is not offered. Default ON
+    SHRINES_EDGE_BOUND,       // MTG_SHRINES_EDGE_BOUND  Shrines: the damage bound that refutes a node under its cutoff (a proof; TurnSolver EdgeNoWin). Default ON
     GREEDY_VALUE_BOUND,       // MTG_GREEDY_VALUE_BOUND  the greedy solve's value bound under GreedyValueIsSum (an identity). Default ON
     COUNT
 };
@@ -2473,6 +2474,7 @@ inline const char* Name(int slot)
         "MTG_SHRINES_TRIGGER_PRUNE",
         "MTG_SHRINES_LEGEND_PRUNE",
         "MTG_SHRINES_GROVE_TRAILING",
+        "MTG_SHRINES_EDGE_BOUND",
         "MTG_GREEDY_VALUE_BOUND",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not

@@ -460,3 +460,92 @@ TEST_CASE("Shrines: the dominance fold reaches plans with Grove's sacrifice, and
     CHECK(variants > 0);
     CHECK((ResolveProvider(t).CastDominanceClass(t, *h) & opens) != 0);
 }
+
+// ---- integrator 5 (2026-12-27): the code review's findings and the edge bound -----------------------------------------
+
+TEST_CASE("Shrines pin: eleven choices fit, through the wide form")
+{
+    int sizes[kShrineMaxOrdinals], ranks[kShrineMaxOrdinals];
+    std::fill(sizes, sizes + kShrineMaxOrdinals, 1); std::fill(ranks, ranks + kShrineMaxOrdinals, 0);
+    for (int j = 0; j < 11; ++j) { sizes[j] = 2 + j; ranks[j] = (j * 3 + 1) % sizes[j]; }
+    GameState s;
+    s.scripted_shrine_crossing = PackShrinePin(ranks, sizes);
+    CHECK((s.scripted_shrine_crossing & kShrineWideTag) != 0);
+    for (int j = 0; j < 11; ++j) { CHECK(TakeShrineRank(s, sizes[j]) == ranks[j]); }
+    CHECK(TakeShrineRank(s, 5) == 0);   // a choice the crossing had not met yet
+    sizes[10] = 1; ranks[10] = 0;
+    CHECK((PackShrinePin(ranks, sizes) & kShrineWideTag) == 0);   // ten choices keep the fixed form
+}
+
+TEST_CASE("Shattered Heights: a sick Spirit is hit before one that can attack, distinct bodies are distinct options")
+{
+    GameState s = SrBoard({ "Sanctum of Shattered Heights", "Sanctum of All", "Mountain" }, { "Honden of Infinite Rage" });
+    CreateTokens(s, 0, 2, 1, 1, { "Spirit" }, {});
+    std::vector<int> spirits;
+    for (Permanent& p : s.battlefield)
+    { if (p.card.IsCreature()) { p.entered_this_turn = !spirits.empty(); spirits.push_back(p.card.m_number); } }
+    REQUIRE(spirits.size() == 2);
+    REQUIRE(DiscardDamageTargetClasses(s, 0) == std::vector<int>{ spirits[1] });
+    GameState r = s;
+    ResolveDiscardDamage(r, 0, *CardDatabase::Instance().Lookup("Sanctum of Shattered Heights"), "Honden of Infinite Rage");
+    int left = 0;
+    for (const Permanent& p : r.battlefield) { if (p.card.IsCreature()) { left = p.card.m_number; } }
+    CHECK(left == spirits[0]);
+    SrPut(s, "Ajani's Pridemate", 40);
+    const std::vector<int> two = DiscardDamageTargetClasses(s, 0);
+    REQUIRE(two.size() == 2);
+    std::set<std::string> pins;
+    for (const TurnSolver::Plan& p : SrRootMenu(s, true))
+    { if (const Action* a = SrHeights(p)) { pins.insert(a->discard_name.str()); } }
+    CHECK(pins.size() == 2);
+    GameState q = s;
+    ResolveDiscardDamage(q, 0, *CardDatabase::Instance().Lookup("Sanctum of Shattered Heights"), "Honden of Infinite Rage@@40");
+    CHECK(SrCount(q, "Ajani's Pridemate") == 0);
+    CHECK(SrHas(q.players[0].graveyard, "Honden of Infinite Rage"));
+}
+
+TEST_CASE("Shrines cast dominance keeps the plan that pays for Shattered Heights after combat")
+{
+    GameState s = SrBoard({ "Sanctum of All", "Sanctum of Shattered Heights", "Paradox Haze", "Plains", "Plains", "Swamp" },
+                          { "Sanctum of Stone Fangs", "Sanctum of Tranquil Light", "Honden of Infinite Rage" });
+    const std::set<std::string> alone = { "Sanctum of Stone Fangs" };
+    auto has = [&] { const auto m = SrRootMenu(s, true); return std::any_of(m.begin(), m.end(), [&](const TurnSolver::Plan& p) { return SrCasts(p) == alone && SrHeights(p) == nullptr; }); };
+    CHECK_FALSE(has());   // no creature: nothing to do after combat
+    CreateTokens(s, 0, 1, 1, 1, { "Spirit" }, {});
+    s.battlefield.back().entered_this_turn = false;
+    CHECK(has());
+}
+
+TEST_CASE("Shrines cast dominance keeps one plan that holds a card back for Calm Waters")
+{
+    GameState s = SrBoard({ "Sanctum of Calm Waters", "Plains", "Plains", "Plains" }, { "Forest", "Sanctum of Tranquil Light" });
+    s.players[0].lands_played_this_turn = 0;
+    int cast_only = 0, land_only = 0;
+    for (const TurnSolver::Plan& p : SrRootMenu(s, true))
+    {
+        if (p.land_to_play.empty() && SrCasts(p).size() == 1) { ++cast_only; }
+        if (!p.land_to_play.empty() && SrCasts(p).empty()) { ++land_only; }
+    }
+    CHECK(cast_only == 1);   // the land is the spare
+    CHECK(land_only == 0);   // the one representative only
+    s.battlefield.erase(s.battlefield.begin());
+    cast_only = 0;
+    for (const TurnSolver::Plan& p : SrRootMenu(s, true)) { if (p.land_to_play.empty() && SrCasts(p).size() == 1) { ++cast_only; } }
+    CHECK(cast_only == 0);
+}
+
+TEST_CASE("Shrines edge bound: next turn's most damage, worked by hand")
+{
+    GameState s = SrBoard({ "Honden of Infinite Rage", "Sanctum of Stone Fangs", "Plains" }, {}, { "Sanctum of Tranquil Light" });
+    s.phase = Phase::PostCombatMain;
+    const DecisionProvider& pv = ResolveProvider(s);
+    // Rage 2 + Fangs 2 = 4, and 2 a turn for the opponent's own fetches: 8.
+    s.players[1].life = 8;  CHECK_FALSE(pv.ProvenNoWinThrough(s, 6));
+    s.players[1].life = 9;  CHECK(pv.ProvenNoWinThrough(s, 6));
+    CHECK_FALSE(pv.ProvenNoWinThrough(s, 7));   // two turns ahead: no claim
+    SrPut(s, "Sanctum of All", 41);              // a put in the upkeep: 4 Shrines at Rage, 4 at Fangs
+    s.players[1].life = 12; CHECK_FALSE(pv.ProvenNoWinThrough(s, 6));
+    s.players[1].life = 13; CHECK(pv.ProvenNoWinThrough(s, 6));
+    SrPut(s, "Ajani's Pridemate", 42);           // a body the bound does not know
+    CHECK_FALSE(pv.ProvenNoWinThrough(s, 6));
+}

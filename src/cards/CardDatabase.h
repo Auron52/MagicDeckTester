@@ -6211,7 +6211,7 @@ struct CardParams
     bool                     first_main_shrine_drain = false;   // Stone Fangs: each opponent loses X, we gain X
     // The synthetic "Shrine Mana (N)" permanent only: a one-shot mana source erased as the main phase ends.
     bool                     phase_mana_source = false;
-    // PART 2 (parsed, not read by any engine site yet): Serra's Sanctum's yield and Shattered Heights' ability.
+    // Serra's Sanctum's yield (LiveEnchantmentLands and the scaled-land mana sites) and Shattered Heights' ability (DiscardDamageLive).
     bool                     mana_per_own_enchantment = false;
     std::optional<ManaCost>  discard_damage_cost;
     std::vector<std::string> discard_damage_types;

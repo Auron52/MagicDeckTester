@@ -2071,7 +2071,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         // Maze's End I3: Exploration's static drops / Burgeoning + Manabond's crossing puts (GameState flags).
         bool static_land_drops = false, crossing_land_put = false;
         // Shrines (GameState::deck_has_upkeep_shrines / deck_has_first_main_shrines), and the Paradox Haze refusal below.
-        bool upkeep_shrines = false, first_main_shrines = false;
+        bool upkeep_shrines = false, first_main_shrines = false, enchantment_land = false;
         std::string extra_upkeep_card, other_upkeep_card;
         // The land-search cluster (see GameState::deck_has_land_search): the master param.
         bool land_search = false;
@@ -2239,6 +2239,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                     || d->params.upkeep_shrine_life > 0 || d->params.upkeep_shrine_tutor) { upkeep_shrines = true; }
                 if (d->params.first_main_shrine_mana || d->params.first_main_shrine_loot || d->params.first_main_shrine_drain)
                 { first_main_shrines = true; }
+                if (d->params.mana_per_own_enchantment) { enchantment_land = true; }
                 if (d->params.extra_upkeep_after_first) { extra_upkeep_card = d->card.m_name.str(); }
                 if (DefHasNonShrineUpkeepTrigger(d->params)) { other_upkeep_card = d->card.m_name.str(); }
                 if (d->params.land_search_count > 0)       { land_search = true; }
@@ -2409,6 +2410,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         state.deck_has_crossing_land_put = garth || crossing_land_put;
         state.deck_has_upkeep_shrines     = garth || upkeep_shrines;
         state.deck_has_first_main_shrines = garth || first_main_shrines;
+        state.deck_has_enchantment_land   = garth || enchantment_land;
         // Paradox Haze's additional upkeep repeats only the Shrine triggers (PerformUpkeepShrines). Any other upkeep trigger in
         // the deck would silently fire once instead of twice, so refuse the deck and name the card.
         if (!extra_upkeep_card.empty() && !other_upkeep_card.empty())
@@ -2819,6 +2821,7 @@ void GoldFishRunner::StampReachableOpponentRules(GameState& state, const Decklis
     state.deck_has_crossing_land_put = state.deck_has_crossing_land_put || rules.deck_has_crossing_land_put;
     state.deck_has_upkeep_shrines = state.deck_has_upkeep_shrines || rules.deck_has_upkeep_shrines;
     state.deck_has_first_main_shrines = state.deck_has_first_main_shrines || rules.deck_has_first_main_shrines;
+    state.deck_has_enchantment_land = state.deck_has_enchantment_land || rules.deck_has_enchantment_land;
     state.deck_has_cycle_draw_replacement = state.deck_has_cycle_draw_replacement || rules.deck_has_cycle_draw_replacement;
     state.deck_has_deeproot_pilgrimage = state.deck_has_deeproot_pilgrimage || rules.deck_has_deeproot_pilgrimage;
     state.deck_has_demon_triggers = state.deck_has_demon_triggers || rules.deck_has_demon_triggers;
