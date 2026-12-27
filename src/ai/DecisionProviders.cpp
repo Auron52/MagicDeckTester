@@ -67125,10 +67125,12 @@ int PanglacialRampProvider::OnPlayFetchWidth(const GameState& s, const CardDefin
 // Verge) 1 Debt, 1 Mirari's Wake and 1 Exploration. Note that the Panglacial is not a crucial keep because it can be
 // found using cards that search like fetch lands, Krosan Verge or Cultivate."
 // And: "Later in the game (when we have enough to reach 5 lands) later parts of the land bucket would be deprioritized
-// below Debt and Mirari's Wake."
+// below Debt and Mirari's Wake." And: "Actually in the starting hand this is also the case after we have enough to hit 5
+// altogether. So, three lands + cultivate for example would go first and then Mirari's Wake and then Debt."
 // MANA 4: up to two two-land cards (Krosan Verge, Cultivate, Kodama's Reach), the rest lands by colour need (two green,
-//   then two white and two black); either kind fills the other's places. Net of board: only
-//   up to five in all with the lands in play; mana past that is overflow, below every Debt and Wake.
+//   then two white and two black); either kind fills the other's places. Only until
+//   we reach FIVE lands, those in play included and a two-land card counting two, with three real lands among them
+//   (Cultivate costs three). Mana past that is overflow, below every Debt and Wake.
 // FINISHER 1: Debt, else a Wurm. ENGINE 1: a Wake, unless one is in play. EXTRA LAND 1: Exploration, else Burgeoning,
 //   unless either is in play.
 // Everything else is overflow, shed by ShedRank (every card of the list has its own rank); then the kept cards, last
@@ -67140,7 +67142,7 @@ bool On()
     static const bool env = EnvOn("MTG_PANGLACIAL_BUCKET_DISCARD", true);
     return heurarm::Flag(heurarm::PANGLACIAL_BUCKET_DISCARD, env);
 }
-constexpr int kManaKeep = 4, kTwoLandKeep = 2, kLandsWanted = 5, kUnlisted = 5;
+constexpr int kManaKeep = 4, kTwoLandKeep = 2, kLandsWanted = 5, kRealLands = 3, kUnlisted = 5;
 // First to go is the lowest. An unlisted card goes after the finishers' spare Wurm, by mana value, then name.
 int ShedRank(const CardDefinition& d)
 {
@@ -67167,7 +67169,7 @@ std::vector<int> PanglacialRampProvider::CleanupDiscardCandidates(const GameStat
     const int me = s.active_player_index;
     const Player& ap = s.players[static_cast<std::size_t>(me)];
 
-    int  board_lands = 0, short_of[3] = { 2, 2, 2 };
+    int  reach = 0, real_lands = 0, short_of[3] = { 2, 2, 2 };
     bool wake_out = false, extra_out = false;
     for (const Permanent& p : s.battlefield)
     {
@@ -67176,7 +67178,8 @@ std::vector<int> PanglacialRampProvider::CleanupDiscardCandidates(const GameStat
         if (d == nullptr) { continue; }
         if (d->card.IsLand())
         {
-            ++board_lands;
+            ++real_lands;
+            reach += TwoLandLand(*d) ? 2 : 1;
             const panglacialland::Makes m = panglacialland::MakesOf(d);
             for (int c = 0; c < 3; ++c) { short_of[c] = std::max(0, short_of[c] - m.c[c]); }
         }
@@ -67232,9 +67235,17 @@ std::vector<int> PanglacialRampProvider::CleanupDiscardCandidates(const GameStat
         }
         return worth;
     };
-    const int mana_need = std::min(kManaKeep, std::max(0, kLandsWanted - board_lands));
     int mana = 0;
-    auto take_mana = [&](std::size_t at) { cover(*rest[at].d, true); take(at); ++mana; };
+    auto want_mana = [&] { return mana < kManaKeep && (reach < kLandsWanted || real_lands < kRealLands); };
+    auto take_mana = [&](std::size_t at)
+    {
+        const CardDefinition& d = *rest[at].d;
+        cover(d, true);
+        reach += TwoLandLand(d) || TwoLandSpell(d) ? 2 : 1;
+        real_lands += d.card.IsLand() ? 1 : 0;
+        ++mana;
+        take(at);
+    };
     // Two-land cards: the Verge first, itself a land drop; then Cultivate, then the Reach.
     auto take_two_land = [&]
     {
@@ -67258,9 +67269,9 @@ std::vector<int> PanglacialRampProvider::CleanupDiscardCandidates(const GameStat
         take_mana(static_cast<std::size_t>(best));
         return true;
     };
-    for (int k = 0; k < kTwoLandKeep && mana < mana_need; ++k) { if (!take_two_land()) { break; } }
-    while (mana < mana_need && take_land()) {}
-    while (mana < mana_need && take_two_land()) {}
+    for (int k = 0; k < kTwoLandKeep && want_mana(); ++k) { if (!take_two_land()) { break; } }
+    while (want_mana() && take_land()) {}
+    while (want_mana() && take_two_land()) {}
 
     // Spare lands go by the same colour need: a surplus Forest before a white or black source we are still short of.
     {

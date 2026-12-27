@@ -223,7 +223,10 @@ Debt to the Deathless instead of the USER's Panglacial Wurm, right only because 
 
 The USER's words are quoted at `panglacialshed` in DecisionProviders.cpp. Lever `MTG_PANGLACIAL_BUCKET_DISCARD`, default ON.
 Buckets: mana 4 (up to two two-land cards: Krosan Verge, Cultivate, Kodama's Reach; the rest lands by colour need); Debt 1, else a Wurm; Wake 1; Exploration 1, else Burgeoning.
-USER, later: once we have enough to reach five lands, the later mana goes below Debt and Wake (mana owed = 4, less once lands in play plus kept mana reach five).
+USER, later: once we have enough to reach five lands, the later mana goes below Debt and Wake, from the opening hand on too: mana is kept only until five lands are reached, a two-land card counting two
+(USER: "three lands + cultivate for example would go first and then Mirari's Wake and then Debt"), at most 4 cards, with 3 real lands among them.
+USER, on the floor: "We might even accept 4 mana if absolutely necessary. Like 2 lands and Krosan Verge, but that would only be when our hand is limited." At cleanup the four buckets always fit in
+seven cards, so nothing is given up for it and no code changed; it matters if this policy is ever used to cut to fewer than seven cards (then: mana to 4, Wake, Debt, mana to 5, Exploration).
 Details I filled in, told to the USER: a Wake / Exploration / Burgeoning in play fills its bucket; spare lands go by colour need, then in the order below; order inside the overflow:
 Farewell, Merciless Eviction, Panglacial Wurm, Burgeoning, Exploration, Plains, Swamp, Godless Shrine, Forest, Indatha Triome, Overgrown Tomb, Temple Garden, Wooded Foothills, Verdant Catacombs, Windswept Heath, Krosan Verge, Kodama's Reach, Cultivate, Debt to the Deathless, Mirari's Wake.
 Evidence for the old rule: 2 cleanup discards in 400 games, both optimal, so no measurable gain is expected.
