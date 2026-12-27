@@ -1283,3 +1283,12 @@ their agents ask. Relaunch: `nohup setsid bash build/scratch/bigq/bigq.sh`.
   pauses 205-dr_ab1). old + noscry arms done; new arm running. Agent waiting on it.
 - winprob rp2 replay done (wp2: T2 suspends Rift Bolt, Burn lasts a round longer, still lost); trace JSON does not record suspend (owed, minor).
 - New agent: shared-engine tagged list (wip/shared-engine-list -> docs/design/control-mode-shared-engine-changes.md), doc-only.
+
+## 13:00 UTC 12-27 — shared-engine tagged list DONE (wip/shared-engine-list 5de35febb)
+- Doc: docs/design/control-mode-shared-engine-changes.md on wip/shared-engine-list (scanned wip/ctl-int9 18efb911a from mb 1c5ab04be; 564 commits / 84 shared files).
+- CORRECTION to the agreed-plan wording: lord copies / SurviveReassign / replay-log fixes are duel/control-path only, NOT goldfish help.
+  Goldfish-reachable candidates: searched Preordain scry 39d6c680d, Image copy source 33c07b51c+fe84671bd, Shriekmaw/Slime ETB targets 4d4e229c2,
+  Fulminator 0bc745b7f(+18efb911a), E7 hand cycling (X-9 mode open); rules fixes 8cbc7f8d7 6e7432a02 e1ffe7cd6 4f0d34795 15e34bff5(+9285a698d).
+- Risks: Blocking.cpp (2.75K new) + ~2K lines S1 capture in SpellEffects.h; cc8028ea2 is a 101-commit squash (pick originals); 3ac4da4a9 and
+  73c16b347 change shared paths without a duel gate; Plan/GameState field growth = goldfish wall cost to measure.
+- Deferred USER Qs (for when the pre-review landing is discussed): land the named examples anyway vs goldfish-reachable fixes; Blocking.cpp/S1 whole-off vs out.
