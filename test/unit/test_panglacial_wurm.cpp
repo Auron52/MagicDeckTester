@@ -1,4 +1,4 @@
-// Panglacial Wurm (2026-12-25; docs/design/analysis-Panglacial-Ramp.md): "While you're searching your library, you may
+// Panglacial Wurm (2026-12-25; docs/design/analysis-Panglacial Ramp.md): "While you're searching your library, you may
 // cast this card from your library." The number of copies a land search casts is a searched count on the search action
 // (Action::library_casts), paid as one bill with it; LibrarySearchCasts (SpellEffects.h) moves the cards round both
 // search bodies. End to end: test/scenarios/panglacial_wurm_*.json.

@@ -1,5 +1,5 @@
 // Unit tests for the Panglacial Ramp cards other than Panglacial Wurm (2026-12-25,
-// docs/design/analysis-Panglacial-Ramp.md):
+// docs/design/analysis-Panglacial Ramp.md):
 //   * Mirari's Wake (land_tap_bonus_same_as_land + lord_effect): the added mana is a type THAT TAP made, in every
 //     payer; the payability cache; the same-plan credit; the anthem.
 //   * Debt to the Deathless (x_drain_multiplier): both worlds, both formats, the lethal fold.

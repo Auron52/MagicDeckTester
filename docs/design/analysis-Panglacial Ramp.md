@@ -194,3 +194,15 @@ USER instruction: started 2026-12-24 ~23:25 UTC to use inference budget over the
 - Running: the overnight tier for this deck only (`logs/panglacial/land/overnight.sh`, `overnight.out`, ends OVERNIGHT_DONE), then
   `post.sh` (`post.out`, ends POST_DONE): value-tie check (720 games) and `verify_deck.py`.
 - Next: accept overnight, read the verification, land through the push queue, watch CI.
+
+### Checkpoint 2026-12-27 03:50 UTC
+- **Landed** bbe256c68 (all code, smoke + regression ground truth). Its Windows build failed: a unit test used a variable named `far`, a
+  windows.h macro. Renamed; the fix lands through the urgent lane together with the overnight ground truth.
+- **Overnight tier** (once, this deck): 18 new rows, no failures. One-on-one d5 5.65 (400 games), d3 5.68 (400); Two-Headed Giant d5 5.24 (80).
+- **Value tie-break:** 8 of 360 paired games changed (5 better, 3 worse): no direction. The default (on) stays.
+- **`verify_deck.py`: GATE PASS.** Coverage 18/18, viewer, mismatch harness, play invariants, suite, provider policy.
+- **Mulligan profile and value leaf: not started** (USER: everything except artifact generation).
+- **Owed, no engine effect:** branch `wip/panglacial-followups` (one commit: Panglacial Wurm in the card snapshot, one comment path). It
+  touches `src/`, which would force a full smoke by itself, so cherry-pick it into the next landing that changes `src/`.
+- **Known limits:** the AI never casts Farewell or Merciless Eviction, so simulation undervalues them; land entry order can occasionally decide
+  the leftover colour; a shockland found on the opponent's turn enters tapped; a fetch cracked at the land drop logs no search event.
