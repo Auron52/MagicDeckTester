@@ -530,3 +530,7 @@ creature.
   (the transmute is NOT pruned; only Brainspoil's CAST is) `CursesProvider::TutorCandidates` orders the transmute's
   exact-MV targets: Misfortunes first unless we control one or hold one, then Thirst. ORDER only (every name still a
   searched variant). Asked the USER whether to also RESTRICT the transmute to that single target (a lossy prune).
+* USER, VERBATIM: "I'm not sure we should try every order. It seems better to try a full prune and see what we come up
+  with." -> MTG_CURSES_TRANSMUTE_TARGET_PRUNE (heurarm slot, LOSSY, USER-RULED DEFAULT ON): the transmute finds ONLY
+  Misfortunes, or Thirst once we have a Misfortunes (full ordered list when neither is in the library). A/B vs
+  order-only (=0) owed with the Curses batch; results go to the USER.

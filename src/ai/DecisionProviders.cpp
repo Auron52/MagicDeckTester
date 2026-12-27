@@ -90764,6 +90764,14 @@ std::vector<std::string> CursesProvider::TutorCandidates(const GameState& s, int
     };
     std::stable_sort(names.begin(), names.end(),
                      [&](const std::string& a, const std::string& b) { return rank(a) < rank(b); });
+    // THE PRUNE (USER 2026-12-27, VERBATIM: "I'm not sure we should try every order. It seems better to try a full prune and
+    // see what we come up with."): MTG_CURSES_TRANSMUTE_TARGET_PRUNE, LOSSY, USER-RULED DEFAULT ON, per-job heurarm slot
+    // for its A/B against the order alone. Keeps ONLY the first name when it is the rule's pick (Misfortunes, or Thirst
+    // once we have a Misfortunes); when neither is in the library the full ordered list stays. Off in human play, under
+    // MTG_UNPRUNED and MTG_CURSES_PRUNE=0 (CursesPruneLive).
+    static const bool s_prune = EnvOn("MTG_CURSES_TRANSMUTE_TARGET_PRUNE", true);   // DEFAULT ON (USER ruling); =0 order only
+    if (heurarm::Flag(heurarm::CURSES_TRANSMUTE_TARGET_PRUNE, s_prune) && CursesPruneLive() && rank(names.front()) < 2)
+    { names.resize(1); }
     return names;
 }
 

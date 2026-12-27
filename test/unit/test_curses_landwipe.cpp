@@ -1114,19 +1114,33 @@ TEST_CASE("Jokulhaups then Bolt in one plan: the Bolt is paid from the pre-wipe 
 
 // USER 2026-12-27: "If we haven't prune the transmute for Brainspoil it should almost always go for Curse of Misfortunes,
 // with the exception being when you already have one. When you do, Curse of Thirst is usually a good follow-up."
-TEST_CASE("Curses: Brainspoil's transmute ORDERS Misfortunes first, Thirst first when we already have a Misfortunes")
+TEST_CASE("Curses: Brainspoil's transmute finds Misfortunes, or Thirst when we already have a Misfortunes (prune + order)")
 {
+    heurarm::Clear();
     GameState s = LwGateBase();
     for (const char* nm : { "Curse of Bloodletting", "Curse of Thirst", "Curse of Misfortunes" })
     { s.players[0].library.push_back(LwCard(nm, 700 + static_cast<int>(s.players[0].library.size()))); }
     const CardParams tp = TransmuteSearchParams(LwCard("Brainspoil", 650));
+    // THE PRUNE (USER 2026-12-27, default ON): only the rule's pick.
     std::vector<std::string> v = LwProv().TutorCandidates(s, 0, tp);
-    REQUIRE(v.size() >= 3);
+    REQUIRE(v.size() == 1);
     CHECK(v.front() == "Curse of Misfortunes");
-    CHECK(v[1] == "Curse of Thirst");
-    CHECK(std::find(v.begin(), v.end(), "Curse of Bloodletting") != v.end());   // order only: nothing removed
+    {
+        // =0: the ORDER alone -- nothing removed.
+        LwArm off(heurarm::CURSES_TRANSMUTE_TARGET_PRUNE, 0);
+        v = LwProv().TutorCandidates(s, 0, tp);
+        REQUIRE(v.size() >= 3);
+        CHECK(v.front() == "Curse of Misfortunes");
+        CHECK(v[1] == "Curse of Thirst");
+    }
     s.players[0].hand.push_back(LwCard("Curse of Misfortunes", 660));
     v = LwProv().TutorCandidates(s, 0, tp);
+    REQUIRE(v.size() == 1);
     CHECK(v.front() == "Curse of Thirst");
-    CHECK(std::find(v.begin(), v.end(), "Curse of Misfortunes") != v.end());
+    // Neither Misfortunes nor Thirst left to find: the full list stays.
+    GameState t = LwGateBase();
+    t.players[0].library.push_back(LwCard("Curse of Bloodletting", 720));
+    t.players[0].library.push_back(LwCard("Brainspoil", 721));
+    v = LwProv().TutorCandidates(t, 0, tp);
+    CHECK(v.size() >= 2);
 }
