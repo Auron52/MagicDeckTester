@@ -160,3 +160,22 @@ So the prune's test is: a search-to-top tutor is pruned only when a card an earl
 UNUSED. The stacked cards count as used when they will be consumed before our next decision by any of: One with the
 Multiverse's free cast from the top this turn (if its once-per-turn use is unspent), Triple Triad's upkeep exile (one
 per Triad we control), or the draw step. Prune when the stacked-unused count already equals that consumption capacity.
+
+USER follow-up (2026-12-27, verbatim) -- this turns the prune into a PLAN-SEQUENCING requirement:
+*"That actually might impact how we handle these in our plan. We don't really want to stack them together which I think is
+the bigger problem. It has similar issues to the complex cast order of Green Stompy where we need to be concerned about
+when the cards are used. In this situation we, first of all, need to avoid doing multiple in the upkeep before Triad
+(though we could do one before and one after) and multiple during the turn if no draw or Multiverse cast-from-top is
+present, but we should consider the order where we do cast before and after one of these effects. Unfortunately with
+things like the cast-from-top, you kind of have to consider before any card is put on top and after a card is put on top
+by a tutor to get the whole picture."*
+
+Requirements it states (Triple Triad stage):
+1. Upkeep: at most one search-to-top tutor BEFORE Triple Triad's upkeep exile resolves; another may follow AFTER it.
+2. Main phase: no two search-to-top tutors back to back unless a consumer (One with the Multiverse's cast-from-top) can
+   use the first stacked card in between.
+3. The plan must be able to INTERLEAVE: tutor, consumer, tutor (before and after a consumer), not only place all tutors
+   at the end of the cast order.
+4. One with the Multiverse's cast-from-top must be considered both BEFORE any tutor stacks a card (casting whatever is
+   on top, or from hand) and AFTER a tutor stacks one.
+Investigation of how the engine handles each today: see the Triple tutor-sequencing investigation (in progress).
