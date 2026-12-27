@@ -517,3 +517,6 @@ creature.
   the standard go to." (lone Misfortunes vs 30 = upkeep 5, unit-tested) and "Unfortunately the lock is easier to break
   out of in 2HG so this isn't super amazing, but it may still beat skipping the wipe if we can save a turn or two." ->
   2HG N is a per-job integer lever (CURSES_WIPE_KILL_TURNS_2HG, default 5) and a paired 2HG A/B N=4 vs N=5 is queued.
+* USER, VERBATIM: "And, as always, the lock underrates the power of wipes like Jokulhaups which are quite difficult to
+  crawl back from in reality." -> reading rule for the 2HG N=4 vs N=5 A/B: the goldfish model underprices the wipe, so a
+  wash (net 0, or within noise) favours N = 5; only a clear measured loss argues for 4, and that goes to the USER.
