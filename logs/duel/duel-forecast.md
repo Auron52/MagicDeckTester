@@ -155,7 +155,20 @@ Lane re-run: the 16 set6 Cyclone games on `new_bin` with `MTG_DUEL_FC_TRACE=1`, 
     annihilator handling), so a real Emrakul attack would sacrifice the Wurm first. The Wurm's value against Emrakul is
     therefore likely overstated. This is a follow-up for the lookahead, not for the forecast.
 - CEN__Stompy__Cyclone__01: digest unchanged (0ddd46859f6a6374).
-- The other games: RERUN_PENDING
+- CEN__Cyclone__EE__01: digest unchanged (332227c37108b4ca; Cyclone wins round 4), but the wall time is 5,696 s
+  against the probe's 3,810 s (+50%).
+- CEN__Cyclone__EE__00: still running at the handoff (round 7 after about 1.9 h; base took 32 min for the whole game).
+  EE's forecasts of Cyclone now carry the threat:
+  - Round 4: `turns=1 [... extra=2:atk=1]`. Cyclone casts Emrakul, takes two extra turns and kills EE inside forecast
+    round 1. The lookahead applied 79,543 extra-turn reads.
+  - Round 6: 3 turns.
+  - Whether EE still Oblivion Rings its own Utopia Sprawl at T3 is pending this game's trace. Note that the probe game
+    was an EE WIN, at round 7 (`winner B`), not a loss.
+- The other 11 games: pending (see the handoff file).
+
+**Cost.** A Cyclone forecast now plays 3 real turns, with extra turns, times K=8 samples, plus lazy counterfactuals.
+Before, it was one empty turn. Cyclone games are therefore much slower: +50% on EE__01, and about 3.5x so far on EE__00.
+The A/B will measure the wall ratio per pairing (`report.py` prints `wall tip/base`).
 
 ## A/B (bigq, handed to the parent)
 
