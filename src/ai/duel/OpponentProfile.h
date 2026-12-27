@@ -64,6 +64,12 @@ struct OpponentProfile
     // any card that makes US discard from our hand (Sire of Insanity's end-step hand discard, Neheb's combat-damage
     // discard). NOT in Bits(): read only by the land-drop prune after the mulligan.
     bool hand_disruption = false;
+    // NONBASIC PUNISHER (USER 2026-12-26: "Yes, against burn we should be using basics whenever possible. (as long as it
+    // doesn't mess up our mana)"): any card that punishes the other player for controlling NONBASIC lands (Price of
+    // Progress: damage_per_nonbasic_land). Read off card data, never a deck name. Read by DuelBase's basics rule
+    // (duelprov::BasicsRuleLive): land drops, fetch targets and land searches prefer a basic. NOT in Bits(): read only
+    // after the mulligan.
+    bool punishes_nonbasics = false;
 
     // Evidence (copies).
     int creature_sweepers = 0;     // mass creature removal (damage / debuff / exile / bounce all, Pyrohemia, Ajani 0)
@@ -79,6 +85,7 @@ struct OpponentProfile
     int life_pressure_cards = 0;   // cheap attackers + cheap player burn + repeating player damage (pressures_life)
     int interaction_cards = 0;     // counterspells + removal + sweepers + flash creatures (has_interaction)
     int discard_cards = 0;         // copies that make the other player discard from hand (hand_disruption)
+    int nonbasic_punisher_cards = 0;   // copies that punish nonbasic lands (punishes_nonbasics)
 
     // The opponent's printed MAINBOARD as (name, copies) in first-occurrence order (WP18 / R2-52: Mill's Surgical
     // Extraction ranking reads the REAL opponent's list in a duel, not the goldfish pool's). Not part of Bits() / Key():
@@ -110,7 +117,8 @@ struct OpponentProfile
              + " lock=" + std::to_string(lock_pieces) + "] pressure=" + b(pressures_life) + "["
              + std::to_string(life_pressure_cards) + "] interaction=" + b(has_interaction) + "["
              + std::to_string(interaction_cards) + "] discard=" + b(hand_disruption) + "["
-             + std::to_string(discard_cards) + "]";
+             + std::to_string(discard_cards) + "]"
+             + (nonbasic_punisher_cards > 0 ? " nonbasic_hate=" + std::to_string(nonbasic_punisher_cards) : std::string());
     }
 };
 }  // namespace duelprov

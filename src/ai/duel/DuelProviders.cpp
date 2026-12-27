@@ -335,6 +335,8 @@ OpponentProfile DeriveOpponentProfile(const Decklist& opp, const DecisionProvide
         if (IsInteraction(*d)) { ++r.interaction_cards; }
         // Hand disruption (OpponentProfile::hand_disruption): a card that makes the other player discard from hand.
         if (p.endstep_each_player_discards_hand || p.combat_damage_each_discards > 0) { ++r.discard_cards; }
+        // Nonbasic punisher (OpponentProfile::punishes_nonbasics): Price of Progress.
+        if (p.damage_per_nonbasic_land > 0) { ++r.nonbasic_punisher_cards; }
         if (k.IsLand()) { continue; }
         // A body: a printed creature, or a non-Aura enchantment an in-deck Opalescence animates (P/T = its MV). An
         // Opalescence counts too: another copy animates it.
@@ -362,6 +364,7 @@ OpponentProfile DeriveOpponentProfile(const Decklist& opp, const DecisionProvide
     r.pressures_life = r.life_pressure_cards >= OpponentProfile::kLifePressureCards;
     r.has_interaction = r.interaction_cards > 0;
     r.hand_disruption = r.discard_cards > 0;
+    r.punishes_nonbasics = r.nonbasic_punisher_cards > 0;
     return r;
 }
 
@@ -415,9 +418,26 @@ std::vector<int> MissingColourRequirements(const GameState& state, int controlle
 }
 
 void RuledFetchPrune(const GameState& state, int controller, std::vector<std::string>& cands, bool off_turn,
-                     bool pressured, const CardDefinition* fetch)
+                     bool pressured, const CardDefinition* fetch, bool basics_first)
 {
     if (cands.size() <= 1) { return; }
+    // LAND NEED (MTG_DUEL_LAND_NEED, default on): each target's pip-level need score (LandNeedScore); 0 everywhere when
+    // the lever is off, which leaves every choice below exactly as before.
+    const bool use_need = DuelLandNeedOn();
+    std::vector<int> need(cands.size(), 0);
+    int best_need = 0;
+    if (use_need)
+    {
+        for (std::size_t i = 0; i < cands.size(); ++i)
+        {
+            need[i] = LandNeedScoreOf(state, controller, { cands[i] });
+            best_need = std::max(best_need, need[i]);
+        }
+    }
+    // THE BASICS RULE (USER 2026-12-26, verbatim: "Yes, against burn we should be using basics whenever possible. (as
+    // long as it doesn't mess up our mana)"): against a nonbasic punisher, the basic target that pays everything the best
+    // target pays (its need score is the best) is the one target, on our turn or theirs.
+    if (basics_first && KeepBestBasic(state, controller, cands)) { return; }
     const std::vector<int> missing = MissingColourRequirements(state, controller);
     int most = -1, most_cols = -1, most_cover = -1;   // the most-colours land (then the most needs met; then order)
     int basic = -1, basic_cover = -1;                 // the basic meeting the most needs (then order)
@@ -432,7 +452,9 @@ void RuledFetchPrune(const GameState& state, int controller, std::vector<std::st
         const int nc = Popcount(col);
         if (nc > most_cols || (nc == most_cols && cover > most_cover))
         { most = static_cast<int>(i); most_cols = nc; most_cover = cover; }
-        if (d->card.IsLand() && d->card.HasSupertype(Supertype::Basic) && cover > basic_cover)
+        if (d->card.IsLand() && d->card.HasSupertype(Supertype::Basic)
+            && (cover > basic_cover
+                || (cover == basic_cover && basic >= 0 && need[i] > need[static_cast<std::size_t>(basic)])))
         { basic = static_cast<int>(i); basic_cover = cover; }
         best_cover = std::max(best_cover, cover);
     }
@@ -440,7 +462,11 @@ void RuledFetchPrune(const GameState& state, int controller, std::vector<std::st
     // (a) false -- the mana is not needed this turn (the end-of-opponent's-turn crack): the most-colours land, tapped.
     if (off_turn) { keep(most); return; }
     // (b) false -- no needed colour that a basic would not give: a basic (the most-colours land when none is a target).
-    if (best_cover <= std::max(basic_cover, 0)) { keep(basic >= 0 ? basic : most); return; }
+    // LAND NEED: and only when that basic pays every pip the best target pays (a second white source for WW: Plains,
+    // not a third Forest); otherwise the dual stays in the choice.
+    if (best_cover <= std::max(basic_cover, 0)
+        && (basic < 0 || need[static_cast<std::size_t>(basic)] >= best_need))
+    { keep(basic >= 0 ? basic : most); return; }
     // DUEL-FETCH (MTG_DUEL_FETCH_DEFER, default off; DuelFetchDeferBasic): the dual covers a needed colour no basic
     // does, yet that colour is covered elsewhere and the remaining sources pay the hand as well as the dual would --
     // take the basic and defer the dual. Off: byte-identical (the branch is never entered).
@@ -609,6 +635,176 @@ int PlanMatch(const DeferInput& in, int now, const std::vector<int>& left, int k
     return worst;
 }
 }  // namespace
+
+// ---- LAND NEED AND THE BASICS RULE (set6 fix A, 2026-12-26; DuelProviders.h) ------------------------------------------
+bool DuelLandNeedOn()
+{
+    static const bool on = EnvOn("MTG_DUEL_LAND_NEED", true);   // DEFAULT ON; =0 -> the colour-level ruled prune only
+    return heurarm::Flag(heurarm::DUEL_LAND_NEED, on);
+}
+bool BasicsVsPunisherOn()
+{
+    static const bool on = EnvOn("MTG_DUEL_BASICS_VS_PUNISHER", true);   // DEFAULT ON (USER rule 2026-12-26); =0 off
+    return heurarm::Flag(heurarm::DUEL_BASICS_VS_PUNISHER, on);
+}
+bool BasicsRuleLive(const OpponentProfile& opp)
+{
+    return duelhook::t_land_life && opp.punishes_nonbasics && BasicsVsPunisherOn();
+}
+bool DuelLandOrderLive() { return duelhook::t_land_life && DuelLandNeedOn() && !ColourNeedLive(); }
+
+bool IsBasicLandDef(const CardDefinition& d) { return d.card.IsLand() && d.card.HasSupertype(Supertype::Basic); }
+
+int LandNeedScore(const GameState& state, int controller, const std::vector<const CardDefinition*>& lands)
+{
+    // The hand's coloured pips, one entry per pip (a hybrid pip is one entry met by either colour; at most 4 of one
+    // colour per card: a matching against a handful of sources never uses more).
+    std::vector<int> pips;
+    std::vector<std::string> hosts;   // a land Aura's host subtype (Utopia Sprawl: Forest)
+    const Player& pl = state.players[static_cast<std::size_t>(controller)];
+    for (const Card& c : pl.hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr || d->card.IsLand()) { continue; }
+        const ManaCost& m = d->card.m_mana_cost;
+        int flat[5] = { m.white, m.blue, m.black, m.red, m.green };
+        for (int h = 0; h < m.hybrid_count && h < 6; ++h)
+        {
+            const int a = m.hybrid_pair[h] >> 4, b = m.hybrid_pair[h] & 15;
+            if (a < 0 || a > 4 || b < 0 || b > 4) { continue; }
+            if (flat[a] > 0) { --flat[a]; }
+            pips.push_back((1 << a) | (1 << b));
+        }
+        for (int k = 0; k < 5; ++k) { for (int n = 0; n < std::min(flat[k], 4); ++n) { pips.push_back(1 << k); } }
+        if (d->params.is_land_aura && !d->params.land_aura_host_subtype.empty())
+        { hosts.push_back(d->params.land_aura_host_subtype); }
+    }
+    // Our mana sources (a battlefield fetchland makes no mana), then the candidate's lands.
+    std::vector<int> srcs;
+    bool have_host[8] = { false, false, false, false, false, false, false, false };
+    auto has_sub = [](const Card& k, const std::string& sub)
+    {
+        const std::uint16_t id = SubtypeRegistry::Instance().Id(sub);
+        return id != SubtypeRegistry::kNone && k.m_subtypes.HasId(id);
+    };
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.controller_index != controller || q.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d == nullptr || !d->params.fetch_land_types.empty()) { continue; }
+        const int col = ProducedColours(*d) & 31;
+        if (col != 0) { srcs.push_back(col); }
+        if (q.card.IsLand())
+        { for (std::size_t h = 0; h < hosts.size() && h < 8; ++h) { if (has_sub(q.card, hosts[h])) { have_host[h] = true; } } }
+    }
+    int host_bonus = 0;
+    std::vector<char> host_got(hosts.size(), 0);
+    for (const CardDefinition* d : lands)
+    {
+        if (d == nullptr) { continue; }
+        const int col = ProducedColours(*d) & 31;
+        if (col != 0) { srcs.push_back(col); }
+        for (std::size_t h = 0; h < hosts.size() && h < 8; ++h)
+        {
+            if (have_host[h] || host_got[h] || !has_sub(d->card, hosts[h])) { continue; }
+            host_got[h] = 1;
+            ++host_bonus;
+        }
+    }
+    // ...and how many of the hand's distinct colour demands (a colour; a hybrid pair) some source meets at all: one dual
+    // source pays one pip either way, yet it leaves both colours castable where a basic leaves one.
+    std::vector<int> kinds;
+    for (int m : pips) { if (std::find(kinds.begin(), kinds.end(), m) == kinds.end()) { kinds.push_back(m); } }
+    int covered = 0;
+    for (int m : kinds)
+    { for (int c : srcs) { if ((m & c) != 0) { ++covered; break; } } }
+    return 4 * MaxMatch(pips, srcs) + 2 * covered + std::min(host_bonus, 1);
+}
+
+int LandNeedScoreOf(const GameState& state, int controller, const std::vector<std::string>& names)
+{
+    std::vector<const CardDefinition*> v;
+    for (const std::string& n : names) { v.push_back(CardDatabase::Instance().Lookup(n)); }
+    return LandNeedScore(state, controller, v);
+}
+
+bool KeepBestBasic(const GameState& state, int controller, std::vector<std::string>& cands)
+{
+    if (cands.size() <= 1) { return false; }
+    std::vector<int> need(cands.size(), 0);
+    int best = -1;
+    bool any_nonbasic = false;
+    for (std::size_t i = 0; i < cands.size(); ++i)
+    {
+        need[i] = LandNeedScoreOf(state, controller, { cands[i] });
+        best = std::max(best, need[i]);
+        const CardDefinition* d = CardDatabase::Instance().Lookup(cands[i]);
+        if (d == nullptr || !IsBasicLandDef(*d)) { any_nonbasic = true; }
+    }
+    if (!any_nonbasic) { return false; }   // all basic: the rule has nothing to choose
+    for (std::size_t i = 0; i < cands.size(); ++i)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(cands[i]);
+        if (d == nullptr || !IsBasicLandDef(*d) || need[i] < best) { continue; }
+        const std::string n = cands[i];
+        cands.assign(1, n);
+        return true;
+    }
+    return false;
+}
+
+bool BasicDominatesLandDrop(const GameState& state, int controller, const CardDefinition& land)
+{
+    if (!land.card.IsLand() || IsBasicLandDef(land)) { return false; }
+    // A fetchland's choice is its target (DuelFetchTargets / the land-search order), never the drop.
+    if (!land.params.fetch_land_types.empty() || land.params.land_search_count > 0) { return false; }
+    const int mine = LandNeedScore(state, controller, { &land });
+    std::vector<std::string> seen;
+    for (const Card& c : state.players[static_cast<std::size_t>(controller)].hand)
+    {
+        if (c.m_impulse_no_land) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr || !IsBasicLandDef(*d)) { continue; }
+        if (std::find(seen.begin(), seen.end(), c.m_name.str()) != seen.end()) { continue; }
+        seen.push_back(c.m_name.str());
+        if (LandNeedScore(state, controller, { d }) >= mine) { return true; }
+    }
+    return false;
+}
+
+void DuelLandPickOrder(const GameState& state, int controller, bool basics_first, bool by_need,
+                       std::vector<std::vector<std::string>>& picks)
+{
+    if (picks.size() < 2) { return; }
+    std::vector<int> need(picks.size(), 0), basic(picks.size(), 0);
+    int best = -1;
+    for (std::size_t i = 0; i < picks.size(); ++i)
+    {
+        need[i] = LandNeedScoreOf(state, controller, picks[i]);
+        bool all_basic = !picks[i].empty();
+        for (const std::string& n : picks[i])
+        {
+            const CardDefinition* d = CardDatabase::Instance().Lookup(n);
+            if (d == nullptr || !IsBasicLandDef(*d)) { all_basic = false; }
+        }
+        basic[i] = all_basic ? 1 : 0;
+        best = std::max(best, need[i]);
+    }
+    if (std::find(basic.begin(), basic.end(), 0) == basic.end()) { basics_first = false; }   // nothing to choose
+    std::vector<std::size_t> o(picks.size());
+    for (std::size_t i = 0; i < o.size(); ++i) { o[i] = i; }
+    // The basics rule first (a basic that pays everything the best pick pays), then need, then the provider's order.
+    auto top_basic = [&](std::size_t i) { return basics_first && basic[i] != 0 && need[i] >= best; };
+    std::stable_sort(o.begin(), o.end(), [&](std::size_t a, std::size_t b)
+    {
+        if (top_basic(a) != top_basic(b)) { return top_basic(a); }
+        return by_need && need[a] > need[b];
+    });
+    std::vector<std::vector<std::string>> out;
+    out.reserve(picks.size());
+    for (std::size_t i : o) { out.push_back(std::move(picks[i])); }
+    picks = std::move(out);
+}
 
 int DuelFetchDeferBasic(const GameState& state, int controller, const std::vector<std::string>& cands, int dual,
                         const std::vector<std::string>* fetch_types)

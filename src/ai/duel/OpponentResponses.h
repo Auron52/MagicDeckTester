@@ -99,6 +99,10 @@ void Menu(const duelresp::MenuCtx& c, std::vector<duelresp::Option>& out);
 //   Answers            -- as the ACTIVE side: the counters to the responder's spell (DuelBase::DuelCounterMenu).
 void CounterMenu(const duelresp::MenuCtx& c, std::vector<duelresp::Option>& out);
 unsigned CounterMenuWindows(const GameState& own);
+// set6 fix A item 5 (OpponentResponses.cpp): a held fetch cracked in response to a spell that takes it (included in
+// Windows() / Menu(); declared for a deck class that overrides the menu, as CounterMenu is).
+unsigned FetchResponseWindows(const GameState& own);
+void FetchResponseMenu(const duelresp::MenuCtx& c, std::vector<duelresp::Option>& out);
 void Answers(const duelresp::CounterCtx& c, std::vector<duelresp::Option>& out);
 // Mana helpers of the tax counters (the driver's "pay {N}" answer, GenericWindow): can the responder (player 0 of
 // `own`) still pay {n} from its sources usable at this window of `active`; can / does the active side (player 0 of
