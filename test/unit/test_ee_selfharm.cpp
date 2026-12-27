@@ -245,3 +245,51 @@ TEST_CASE("set6 C3: a trade that de-animates our other enchantments is a threat;
         CHECK(ctrlblock::RuleKills(s, { 0 }).empty());           // the control arm: every single trade is safe
     }
 }
+
+// SET6 REVIEW C2 follow-up (CEN__Cyclone__EE__00 re-run, round 3): the self-harm ORDER cannot stop an Oblivion Ring cast
+// that scores strictly better (win T6 vs the pass's T7), and that O-Ring exiled our own Utopia Sprawl. MTG_EE_ORING_HOLD
+// (DEFAULT OFF, a lossy prune) stops collecting it when every legal target is one of our own blink-inert permanents.
+TEST_CASE("set6 C2: MTG_EE_ORING_HOLD refuses an Oblivion Ring that can only exile our own inert permanent")
+{
+    GameState s;
+    s.active_player_index = 0;
+    s.turn_number = 3;
+    s.phase = Phase::PreCombatMain;
+    s.step = Step::MainPhase;
+    ShPut(s, "Temple Garden", 1);
+    ShPut(s, "Forest", 2);
+    ShPut(s, "Wild Growth", 3);
+    ShPut(s, "Utopia Sprawl", 4);
+    ShPut(s, "Enchantress's Presence", 5);
+    ShPut(s, "Island", 60, 1);
+    ShPut(s, "Steam Vents", 61, 1);
+    s.battlefield[2].aura_attached_to = 1;
+    s.battlefield[3].aura_attached_to = 1;
+    RefreshTypeStatics(s);
+    Action oring;
+    oring.kind = Action::Kind::CastFromHand;
+    oring.def = &ShDef("Oblivion Ring");
+    Action verse;
+    verse.kind = Action::Kind::CastFromHand;
+    verse.def = &ShDef("Calming Verse");
+    const EnchantedEveningDuel prov{ duelprov::OpponentProfile{} };
+    CHECK(EnchantedEveningDuel::ORingOnlyHitsOwnInert(s, 0));
+    {
+        ArmScope off(0, heurarm::EE_ORING_HOLD);   // the shipped default: nothing restricted
+        CHECK(prov.CollectedActionAllowed(s, oring, true));
+    }
+    {
+        ArmScope on(1, heurarm::EE_ORING_HOLD);
+        CHECK(prov.RestrictsCollectedActions());
+        CHECK_FALSE(prov.CollectedActionAllowed(s, oring, true));
+        CHECK(prov.CollectedActionAllowed(s, verse, true));   // only the O-Ring class is touched
+        GameState t = s;
+        ShPut(t, "Unpredictable Cyclone", 62, 1);   // an opposing target: allowed
+        RefreshTypeStatics(t);
+        CHECK(prov.CollectedActionAllowed(t, oring, true));
+        GameState u = s;
+        ShPut(u, "Parallax Wave", 6);   // our own Wave: an O-Ring reset line exists, allowed
+        RefreshTypeStatics(u);
+        CHECK(prov.CollectedActionAllowed(u, oring, true));
+    }
+}
