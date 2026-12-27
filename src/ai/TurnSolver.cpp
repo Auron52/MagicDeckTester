@@ -82498,7 +82498,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
     // counter lands reading as spent (their printed counterless colour only, or nothing), and kept when
     // SparedPaymentDominates says the board it leaves is no worse in any source or colour. Shrines play sweep seed
     // 9105 T6 {Sanctum of All}: Vivid Meadow's last counter made the {U} that Vivid Creek makes for nothing.
-    if (!aura_staged && n <= 64 && !float_in && PaySpareCounterOn() && state.battlefield.size() == bf_snap.size()
+    if (!aura_staged && n <= 64 && PaySpareCounterOn() && state.battlefield.size() == bf_snap.size()
         && ChargeCounterSpent(state, bf_snap))
     {
         const std::vector<Permanent> bf_solved = state.battlefield;
