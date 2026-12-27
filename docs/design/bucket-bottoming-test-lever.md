@@ -372,3 +372,50 @@ Reading, per mechanism (the buckets are USER-owned; these are proposals for the 
   This is one hand; it needs the pattern count from the sized A/B before it is worth more than a note.
 - gi 2 also mixes these: only a Karoo for mana, two Fiery Inscriptions; bucket kept the cantrips and shed a payoff
   plus Bolt, while the rollouts kept both payoffs and Bolt.
+
+### Sized A/B: Cantrips, Standard and 2HG (Task 3, 2026-12-27, FINAL)
+
+One pooled `mtg --batch` (224 jobs, arms innermost), binary of 80cc287a3, d5 b20, `MTG_PGO=0`, 32 threads, held-out
+seeds 271228000 + 0..319. Only the 97 mulligan seeds per format were run (30.3%; same set in both formats):
+every arm plays the same game on a kept 7. Arm B on the first 160 seeds only (48 mulligan games; its pairs with A are
+those 48). 9 = unwon. "d" is per MULLIGAN game vs arm A in the same confound state; population d = d x 0.303.
+ms/g and bottom ms/g are per mulligan game (whole-box run, so read as ratios). Data: `logs/bucket-bottom/confound/`.
+
+| fmt | arm | avg (mull games) | d vs A (se) | population d (se) | slower / faster | ms/g | bottom ms/g |
+|---|---|---|---|---|---|---|---|
+| std | A_u shipped | 5.227 | -- | -- | -- | 446,063 | 426,938 |
+| std | B_u blind | 5.604 | +0.333 (0.134) | +0.101 (0.041) | 13 / 2 | 678,238 | 649,972 |
+| std | C_u bucket | 5.464 | +0.237 (0.060) | +0.072 (0.018) | 21 / 1 | 32,656 | 0 |
+| std | D_u stopgap | 5.474 | +0.247 (0.055) | +0.075 (0.017) | 21 / 1 | 27,858 | 0 |
+| std | A_c shipped | 5.485 | -- | -- | -- | 452,905 | 423,818 |
+| std | B_c blind | 5.438 | -0.042 (0.084) | -0.013 (0.026) | 2 / 3 | 670,692 | 653,441 |
+| std | C_c bucket | 5.433 | -0.052 (0.061) | -0.016 (0.019) | 10 / 11 | 23,426 | 0 |
+| std | D_c stopgap | 5.433 | -0.052 (0.037) | -0.016 (0.011) | 3 / 7 | 30,146 | 0 |
+| 2HG | A_u shipped | 4.979 | -- | -- | -- | 389,064 | 369,800 |
+| 2HG | B_u blind | 5.313 | +0.375 (0.132) | +0.114 (0.040) | 12 / 2 | 667,190 | 638,919 |
+| 2HG | C_u bucket | 5.196 | +0.217 (0.063) | +0.066 (0.019) | 20 / 4 | 26,163 | 0 |
+| 2HG | D_u stopgap | 5.196 | +0.217 (0.061) | +0.066 (0.018) | 19 / 3 | 26,399 | 0 |
+| 2HG | A_c shipped | 5.423 | -- | -- | -- | 389,147 | 367,471 |
+| 2HG | B_c blind | 5.250 | -0.125 (0.118) | -0.038 (0.036) | 2 / 9 | 671,237 | 639,492 |
+| 2HG | C_c bucket | 5.299 | -0.124 (0.075) | -0.038 (0.023) | 8 / 16 | 19,479 | 0 |
+| 2HG | D_c stopgap | 5.340 | -0.083 (0.074) | -0.025 (0.023) | 6 / 13 | 29,479 | 0 |
+
+Readings:
+- **The USER's bar ("at least close" after confounding): bucket is not worse than confounded shipped.** A_c vs C_c:
+  Standard -0.052 +- 0.061 per mulligan game (population -0.016 +- 0.019), 2HG -0.124 +- 0.075 (population
+  -0.038 +- 0.023). Negative = bucket faster. Both are within about 1.7 se of zero and on bucket's side.
+- **Clairvoyance flattery is the whole unconfounded gap.** The peek is worth +0.26 +- 0.11 (std) and +0.44 +- 0.10
+  (2HG) per mulligan game to shipped (A_u vs A_c). Blind rollouts lose +0.33 / +0.38 to shipped unconfounded (A - B)
+  and tie it confounded (-0.04 / -0.13).
+- **Judgement without clairvoyance:** B vs C unconfounded -0.10 +- 0.11 (std), -0.04 +- 0.12 (2HG); confounded
+  0.00 +- 0.03 and +0.08 +- 0.11. The bucket rule is as good as the blind rollouts. The generic stopgap (D) is level
+  with bucket on this deck too (C_c vs D_c 0.00 / +0.04).
+- **Effort:** bucket bottoming costs about 1/14 (std) to 1/15 (2HG) of shipped wall per mulligan game (bottoming ms is
+  0 against about 95% of shipped's wall). Blind rollouts are a measurement arm only: they cost more than shipped here.
+- Under the unconfounded (goldfish GT) metric, switching shipped pre-profile bottoming to bucket moves Cantrips by about
+  +0.07 turns per game (std and 2HG). Per the confounded reading that move is lost clairvoyance, not lost quality.
+- The per-game probe defects above (gi 15, 2, 17) are real but rare: the C_c slower/faster counts are 10/11 and 8/16.
+  The amendments would be measured on top of this, not needed to reach "close".
+- **Owed:** inference on the games where A_c beats C_c (std 10, 2HG 8; traces in
+  `build/scratch/bucket-bottom/confound/abig/trace/`) to count the A/B/C mechanisms; Wild Pair (batch started
+  16:50Z, `build/scratch/bucket-bottom/wildpair/abig/`).
