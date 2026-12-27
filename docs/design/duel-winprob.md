@@ -83,7 +83,20 @@ over all K samples. Sharper kill timing needs better samples (nckeep) or more sa
 * Unit: full suite 5884/5884 test cases pass (burst wp1, build=0 test=0), incl. `test_duel_winprob` (15 assertions).
 * Plateau calibration: 3/102 main-phase K decisions with no sample win went on to win (2/64 games) -> scale 0.05.
 * Set6 replay (lane): `build/scratch/duel-winprob/rp1` (6 jobs, BASE/WP x Stompy__EE__00, Cyclone__Stompy__00,
-  MBurn__Merfolk__01), marker `rp1/DONE`. (pending)
+  MBurn__Merfolk__01), marker `rp1/DONE`, binary wp1 (8169f29eb):
+  * Stompy__EE__00 (WP on EE): byte-identical to BASE (no plateau decision fired); units +2.5% (b_cpu +1.6%), the
+    in-window survival key re-ordering rollout work without changing a pick.
+  * Cyclone__Stompy__00 (WP on Cyclone): byte-identical. One plateau decision (T3): all 11 root candidates 0.0036 on all
+    8 samples (every line dies the same turn in every world) -> sample 0's own pick kept; +2,160 units.
+  * **MBurn__Merfolk__01 (WP on Burn): changed, and the coordinator's T1 land skip is FIXED.** BASE holds the Mountain on
+    T1 (plays Mountain + Swiftspear on T2); WP plays Mountain + Swiftspear on T1 and attacks T1 and T2. The change comes
+    from the survival key inside the per-sample searches (T1 main 1 is not a plateau decision: samples proposed wins),
+    not from the plateau aggregate. Game still lost (round 5, Merfolk at 14 vs 15). Units -16% (2.82M vs 3.37M).
+  * **Defect found, fixed in wp2:** MBurn T2 plateau: suspend Rift Bolt won 4 of 6 measured samples (wins T5-T9) vs the
+    pass's 4 of 8, but was UNMEASURED on sample 0 -- the win-turn branch-and-bound cut its rollout behind the pass's T12
+    win -- so the "measured on sample 0" rule dropped it and the pass was kept. Under a win% objective a later win is
+    worth the same, so the K fallback's root pass (wp_on) now runs every candidate uncut (`TurnSolver.cpp`
+    cand_cutoff). WP-off play is untouched (wp_on is false outside the lever's K fallback).
 * Paired A/B (bigq `jobs/201-winprob_ab.job`, copy in `logs/duel/winprob/`; 600 jobs, BASE / WP / WPF x 200),
   markers `jobs/201-winprob_ab.DONE` / `.runlog`; report
   `python3 build/scratch/duel-winprob/ab/report.py build/scratch/bigq/winprob_ab`. (pending)
