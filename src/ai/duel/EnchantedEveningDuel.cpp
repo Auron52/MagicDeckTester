@@ -1104,7 +1104,8 @@ unsigned EnchantedEveningDuel::DuelResponseWindows(const GameState& own) const
     if (wave) { m |= duelhook::WindowBit(Window::BeginCombat) | duelhook::WindowBit(Window::AfterAttackers); }
     for (const Card& h : own.players[0].hand)
     { if (h.m_name.str() == "Force of Vigor") { m |= duelhook::WindowBit(Window::AfterCast); break; } }
-    return m | opresp::CounterMenuWindows(own);   // WP10d: a counterspell, if the list ever holds one (A4: a duel deck)
+    return m | opresp::CounterMenuWindows(own)    // WP10d: a counterspell, if the list ever holds one (A4: a duel deck)
+             | opresp::FetchResponseWindows(own);  // set6 fix A item 5: a held fetch cracked in response
 }
 
 void EnchantedEveningDuel::DuelResponseMenu(const duelresp::MenuCtx& c, std::vector<duelresp::Option>& out) const
@@ -1113,6 +1114,7 @@ void EnchantedEveningDuel::DuelResponseMenu(const duelresp::MenuCtx& c, std::vec
     LoopSweepOption(c, out);       // WP10e: first in the menu
     opresp::CounterMenu(c, out);   // WP10d: card-driven counters (none in the current list)
     ForceMenuOptions(c, *this, out);
+    opresp::FetchResponseMenu(c, out);   // set6 fix A item 5: a held fetch cracked in response to a spell that takes it
     const GameState& act = *c.active;
     const GameState& own = *c.owner;
     using duelresp::Option;

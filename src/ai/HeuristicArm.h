@@ -1190,6 +1190,8 @@ enum Slot : int
     DUEL_LANDHATE_NEED,       // MTG_DUEL_LANDHATE_NEED  USER Q5 extension (2026-12-22: "you should aim to mess up their colours. Taking away a single source for example or removing an extra colour they need for a key spell"): a land-hate target (Spreading Seas' host, kicked Tide Shaper, an opposing land under any threat-ordered removal) is ORDERED by how much its loss cuts the victim's PUBLIC colour NEED (duelprov::ColourNeedView, ai/duel/ColourNeed.h on wip/duel-lifedanger, design 2c: viewer = the attacker, so the victim's board, public zones, hand size and decklist prior only); MER4's Sprawl-host / white-source rule is the tie-break. ORDER only. DEFAULT OFF until measured (then part of MER4's adoption, the USER's call)
     DUEL_ATTACK_HOLD,         // MTG_DUEL_ATTACK_HOLD  duel Claude-play sweep flag 17 (docs/design/duel-provider.md B.2 item 1): on a duel side the plan enumerator SEARCHES keeping home each would-attack creature that could block one of the defender's creatures next turn (dueldef::AttackHoldFanOn / MayHoldToBlock; hold codes on the plan's combat suffix, read by AttackWith in both worlds). Admits branches only, budget-staged after every base plan, interchangeable attackers folded by count. Replaces the USER's standing attack exemption inside the window: DEFAULT OFF (the USER's call)
     DUEL_DEATH_RANK,          // MTG_DUEL_DEATH_RANK  duel Claude-play sweep flags 15 / 17 (a VALUATION, USER-owned): a duel side's rollout that dies on the projected opponent's notional turn publishes leafeval::kOppDeathBase - <death turn> instead of kInvalid, so among no-win root candidates a line alive at the horizon ranks above one that dies, and a later death above an earlier one (TurnSolver SimulateToEnd). DEFAULT OFF (the USER's call)
+    DUEL_BASICS_VS_PUNISHER,  // MTG_DUEL_BASICS_VS_PUNISHER  THE BASICS RULE (USER 2026-12-26, verbatim: "Yes, against burn we should be using basics whenever possible. (as long as it doesn't mess up our mana)"): against an opponent whose decklist holds a nonbasic punisher (Price of Progress), a duel side's land drop, fetch target and land-search pick prefer a basic that pays as many of the hand's pips (duelprov::LandNeedScore). USER-agreed PROVIDER rule, DEFAULT ON; =0 off (DuelProviders.h)
+    DUEL_LAND_NEED,           // MTG_DUEL_LAND_NEED  set6 fix A: a duel side's fetch / land-search picks are ORDERED by pip-level need (duelprov::LandNeedScore) and the ruled prune's lone basic is the one paying the most pips (a second Plains for WW, not a third Forest; Mountains for RR, not Islands). Agent heuristic, DEFAULT ON; =0 -> the colour-level ruled prune and the provider's order (DuelProviders.h)
     COUNT
 };
 
@@ -2324,6 +2326,8 @@ inline const char* Name(int slot)
         "MTG_DUEL_LANDHATE_NEED",
         "MTG_DUEL_ATTACK_HOLD",
         "MTG_DUEL_DEATH_RANK",
+        "MTG_DUEL_BASICS_VS_PUNISHER",
+        "MTG_DUEL_LAND_NEED",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
