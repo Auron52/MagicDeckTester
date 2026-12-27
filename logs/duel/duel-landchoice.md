@@ -95,4 +95,42 @@ crack is offered in response to the creature spell (legal, one priority earlier)
 
 ## Validation
 
-(filled in below after the burst build and the re-run)
+Unit tests: `test/unit/test_duel_landchoice.cpp` (items 1, 2, 4, 5, the profile and the provider wiring); each burst
+build ran the full doctest suite green (5887/5887).
+
+Re-run: the 16 set6 games of the affected pairings (Cyclone/EE/Merfolk vs Midrange Burn both seats, Cyclone-Merfolk,
+EE-Stompy; 2 seeds each) through box_lane, base 5ee326efe vs each fix build, same manifest (`build/scratch/landchoice/`,
+`ldiff.py` / `detail.py`).
+
+### Round 1 (9a86c9f1e; 6 games before it was superseded) and round 2 (baa0b2d79, all 16)
+
+Changed land decisions, judged:
+
+| game | decision | base | fix | verdict |
+|---|---|---|---|---|
+| Cyclone-Merfolk 0 (Cyclone) | Myriad Landscape, Cyclone (RR) in hand, Blood Crypt the only red | Island+Island | Mountain+Mountain | BETTER (item 2) |
+| Cyclone-MBurn 0 (Cyclone) | T1 land | Steam Vents paid (2 life) | Tarn -> Island (1 life; basic) | BETTER |
+| Cyclone-MBurn 1 (Cyclone) | T1 | Tarn -> Steam Vents, no spell | Tarn -> Island + Ponder | BETTER |
+|  | T3 | (Blood Crypt; 3 nonbasics by T3) | Tarn -> Mountain (1 nonbasic by T3), life 8 vs 6 | BETTER |
+| MBurn-Cyclone 0 (Cyclone) | T2 | Tarn -> Steam Vents | Mountain (from hand) | BETTER |
+| MBurn-Cyclone 1 (Cyclone) | T1 | Tarn -> Steam Vents | Tarn -> Island + Ponder | BETTER |
+| EE-MBurn 0 (EE) | end-step crack, Forest x2 + 2nd Heath in hand | Temple Garden | Plains (round 2) | BETTER |
+|  | T2 Heath (Plains in play; Forests in hand) | Forest | Temple Garden (round 2) | WORSE -> fixed in round 3 |
+| MBurn-EE 0 (EE) | end-step crack | Temple Garden | Plains (round 2) | BETTER (same mana; one fewer nonbasic) |
+| MBurn-EE 1 (EE) | T2 Wooded Foothills (TG + Wild Growth in play, a 2nd TG in hand) | Forest | Temple Garden (round 2) | WORSE (2 life; EE died a turn earlier) -> fixed in round 3 |
+| EE-MBurn 1 (EE) | T2 Heath (TG + Wild Growth in play; W short) | Plains | Forest (round 1) / Plains (round 2) | round 1 WORSE, fixed by the tie-break |
+| EE-Stompy 1 (EE) | T1 Heath | held, end-step crack -> Temple Garden, nothing cast T1 | cracked -> Forest, Wild Growth T1, Heath -> Plains + Oblivion Ring T2 (a turn earlier) | BETTER |
+
+Unchanged: Cyclone-Merfolk 1, EE-Stompy 0, Merfolk-MBurn 0/1, MBurn-Merfolk 0/1 (identical).
+Outcome changes (win/loss): none; Cyclone-MBurn 0 lost a round earlier (MBurn's burn sequence differed: 9 in round 3),
+MBurn-Cyclone 1 lost a round later.
+
+Round 2 defect (WORSE rows): the short-colour tie-break let a dual out-rank a basic that pays as much, so the basics
+rule fell through to Temple Garden. Round 3 (a69c182bf) compares a basic with a nonbasic on the score WITHOUT the
+tie-break (`LandNeedCoarse`); the tie-break only ranks basics among themselves (unit test: the EE-MBurn 0 T2 board).
+
+Not land choice, seen on the way (for the winprob agent): MBurn-Cyclone 1 round 2 under the fix build, Cyclone at 13
+facing lethal, every root option `no win v=0`; the committed line was empty, so Cyclone did not even play its land
+(Scalding Tarn was offered: `land=Scalding Tarn: ...`). The no-win plateau rule drops the land drop with the rest of
+the line.
+
