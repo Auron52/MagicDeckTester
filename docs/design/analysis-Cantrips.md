@@ -1549,3 +1549,81 @@ Copy-only fixed cost remains 4.981159825186129× Hinata with no useful absolute 
 
 
 2026-12-23T12:05:55.397388+00:00 PRIVATE original-copy production restored d86319fa1, reviewed singleton+old-full-forecast+nonvacuity applied c318d2c0a/source1d8e/testfd38. Correctness stage9678f968 at build/runs/cantrips-main-singleton-functional-v1-20261223-codex GO12:02:59.311664; wrapper432149/session1045,parent432164,actualbuild432385,completion3180VERIFIEDLIVE,separate2h432150/session69568next14:02:04.706426. Two buildworkers RAMcap alongside PRIMARY1+baseline1. Officialfourtarget build then fresh targeted controls, everynegative retained; PRIVATEsrc/test FROZEN throughcollection,scriptsbaselinefrozen. RuntimeUNRUNatlaunch; generic scope Cantrips+TripleTriad stillneedsfullquality. PRIMARY unchanged. Launchpinnedarchive logs/cantrips-main-singleton-20261223-codex/functional-launch.
+
+## Claude-play sweep
+- commit: `536413a20`
+- seeds: 97250001 games: 16
+- flags: 4 unresolved
+
+Driver: Claude (Opus player agents, 2 games each), 2026-12-27. Binary: the snapshot
+`build/scratch/cantrips-land2/d8/mtg` built from 536413a20, run from the worktree (heuristic_defaults.env
+loaded). Game i = `--seed 97250001+i --game-index i`, `--max-turns 8 --reveal 6`. The benchmark is one pooled
+batch (`build/scratch/cantrips-sweep/manifest.json`, 16 games at d5 b20 = the deck's suite play shape, and
+at d5 b200 = the skill's literal benchmark). It ran without a keep table, so bottoming is pre-keep-table.
+
+| gi | seed | Claude | d5 b20 | d5 b200 |
+|---:|---:|---:|---:|---:|
+| 0 | 97250001 | 5 | 5 | 5 |
+| 1 | 97250002 | 4 | 5 | 4 |
+| 2 | 97250003 | 5 | 5 | 5 |
+| 3 | 97250004 | 5 | 5 | 5 |
+| 4 | 97250005 | 5 | 5 | 5 |
+| 5 | 97250006 | 5 | 5 | 5 |
+| 6 | 97250007 | 5 | 5 | 5 |
+| 7 | 97250008 | 6 | 6 | 6 |
+| 8 | 97250009 | 5 | 5 | 5 |
+| 9 | 97250010 | 4 | 6 | 4 |
+| 10 | 97250011 | 5 | 6 | 5 |
+| 11 | 97250012 | 5 | 5 | 5 |
+| 12 | 97250013 | 4 | 5 | 5 |
+| 13 | 97250014 | 6 | 5 | 5 |
+| 14 | 97250015 | 5 | 5 | 5 |
+| 15 | 97250016 | 5 | 5 | 6 |
+| avg | | 4.94 | 5.19 | 5.00 |
+
+Win-turn deltas (a weak signal). Against d5 b20, Claude is faster on gi 1, 9, 10 and 12. At b200 the search
+recovers gi 1, 9 and 10, so those are budget-bound. On gi 12 Claude kept a one-land hand that the engine
+mulliganed (the b200 game spent 77.7 s bottoming). That is a keep-policy difference made before any keep
+table exists, not a search miss. Claude is slower on gi 13, and the search is slower on gi 15 at b200.
+
+Unresolved flags (all four are in the human-play protocol and viewer path; no flag touches autonomous play):
+1. **CONFIRMED: priority windows offer instants that cannot be paid for, and picking one ends the replay
+   with exit 1.** `upkeep_priority` menus (the upkeep window and the main-phase response window) list
+   Lightning Bolt / Brainstorm / Opt / Manamorphose with no lands, with everything tapped, or with only the
+   wrong colour floating. All 8 player agents hit it. Repro: seed 97250001 gi 0, `--choices "1,1,0"`
+   (T1 upkeep, zero lands, Bolt) prints `Error: uncovered or invalid upkeep response sequence`
+   (GameEngine.cpp:1449). In the main window it is `Error: uncovered human main priority decision`
+   (AIEngine.cpp:6454); for example seed 97250001 `1,0,2,1,0,3`. Cause: `GameEngine::UpkeepSpellOptions`
+   checks `AvailableManaPool().CanPay` only for Comet Storm, so every other `CollectPrioritySpellActions`
+   entry reaches the menu unchecked. The main-phase plan path drops an uncastable step instead
+   (`step_dropped`).
+2. **CONFIRMED: Manamorphose `choose_color` prompts appear during a queued plan's preview and their answers
+   are ignored.** Seed 97250007 gi 6, P=`1,0,1,0,4,0,-1,-1,0,7,-1,-1,0,12,0,0,0,-1,-1,0,4,1,0,0,1,1,0,17,0,0,0,0,0,102`
+   (plan 102 is Probe(life), Manamorphose, Bolt, Ponder, Sleight). Decisions 34 and 35 are Manamorphose
+   colour prompts, issued before Probe is cast. `P,0,0,0,0` and `P,3,1,0,0` give byte-identical output
+   (checked). The real resolution asks again at decisions 38 and 39. The result is dead CSV entries, and a
+   viewer user is asked twice. When Manamorphose is the plan's only step it is prompted once.
+3. **UNCERTAIN: a {U} spell was paid from a pool showing only {R}.** Seed 97250006 gi 5,
+   prefix `1,0,7,0,1,0,-1,-1,0,121,0,1,0,12,0,0,0,-1,-1,0,230,0,0,0,24,0,0,3,0,20,0,1,0,-1,-1,0,20,0`
+   (decision 38, T4 main window). All four lands are tapped and `floating_mana {"R":1}`. Option 1
+   (Brainstorm {U}) resolves: the card leaves the hand and the pool empties. The main-phase plan list at the
+   same point correctly omits Brainstorm, and a wrong-colour Bolt in the same kind of window crashes
+   (flag 1). A legal tapping that left {U} existed from the start of the turn (Island into Cascade Bluffs
+   for UR), so the outcome is reachable and the goldfish result does not move. It is still an inconsistent
+   transition for the pool as shown.
+4. **CONFIRMED, cosmetic only: `--validate-line` labels every Phyrexian variant sub "{G/P}".** The label is
+   hard-coded at TurnSolver.cpp:167423 (`a.card_name + " {G/P}"`), so Gitaxian Probe ({U/P} in cards.json)
+   shows as "Gitaxian Probe {G/P}". It is a display string only.
+
+Dismissed: a menu that "drops a payable Bolt" (seed 97250004, decisions 26 and 43) does not reproduce,
+because Bolt is offered in both windows. Portent's delayed draw landing in the opponent's upkeep is correct
+("next turn's upkeep"). Unpayable `main_phase` proposals are all `not_verified` (the proposal contract).
+Duplicate plans for identical copies are cosmetic. "Boilerworks before Guttersnipe" is payable (the bounced
+untapped land's mana floats). Everything else was checked correct against cards.json:
+- Guttersnipe and Fiery Inscription triggers (2 each, stacking).
+- Bolt 3. Probe paid with 2 life.
+- Brainstorm draw 3 / put back 2.
+- Ponder, Preordain, Opt and Sleight selection.
+- Steam Vents' life choice and Sulfur Falls' check.
+- Boilerworks' bounce, Cascade Bluffs' filter, Manamorphose colours plus draw.
+- The Ring tempting.
