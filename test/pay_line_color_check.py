@@ -241,8 +241,9 @@ def main():
              "%s changed a frame BEFORE the segment under test -- the lever is out of scope" % what)
 
     # TWO PAYMENT ROUTES REACH THIS SEGMENT, AND THE FIX MUST HOLD ON BOTH (2026-10-22).
-    #  * The DEFAULT route since b098451bf (MTG_PREPAY_FLOAT_POOL, 2026-10-18): the pre-segment float
-    #    {W:1} no longer makes the whole-turn prepay (TurnSolver::BatchPrepayMainCasts) decline, so its
+    #  * The route b098451bf added (MTG_PREPAY_FLOAT_POOL, 2026-10-18; retired under the line payer and
+    #    deleted 2026-12-27, so the prepay now declines a non-zero float again): the pre-segment float
+    #    {W:1} no longer made the whole-turn prepay (TurnSolver::BatchPrepayMainCasts) decline, so its
     #    JOINT solve pays both casts and the per-cast payer only spends the float. The two levers below
     #    live in the per-cast payer and are not reached here; what keeps this route right is the joint
     #    solve's painless-first pass (MTG_PAY_PAIN_LAST, eabf60390) -- without it the prepay re-created

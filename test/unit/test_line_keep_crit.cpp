@@ -5,7 +5,6 @@
 // payment changes only when the greedy's own payment strands the rest and a hold-out of its sources keeps it.
 #include <doctest/doctest.h>
 
-#include "ai/LinePayProbe.h"
 #include "ai/HeuristicArm.h"
 #include "ai/ManaPayment.h"
 #include "ai/TurnSolver.h"
@@ -152,151 +151,9 @@ TEST_CASE("Line keep (crit): the binding modes -- full for KEEP_ALL / KEEP_ROCK 
     }
 }
 
-// Bruna s30051257 T2 {Sol Ring, Arcanum Wings} -- the 7a case. Botanical Sanctum (the only {U}) + Avacyn's Pilgrim:
-// the greedy pays Sol Ring's {1} with the land and Wings' {1}{U} meets Pilgrim's {W} + Sol Ring's {C}{C}. It is a ROCK
-// line, so MTG_LINE_KEEP_ROCK (default ON since 2026-11-20) binds it in the full mode: the rung already keeps it.
-TEST_CASE("Line keep (crit): Bruna s30051257 T2 -- Pilgrim pays Sol Ring and the Sanctum's {U} stays for Wings (rock rung)")
-{
-    linepay::LiveForce native(0);   // the line-keep rung: retired under the line payer outside NC (LinePayProbe.h DropBit)
-    GameState s0 = BaseLkc(2);
-    PutLkc(s0, "Botanical Sanctum", 12);
-    PutLkc(s0, "Avacyn's Pilgrim", 3);
-    const std::vector<Action> line = { CastLkc(s0, "Sol Ring"), CastLkc(s0, "Arcanum Wings") };
-    const Card ring = CardLkc("Sol Ring", 55);
-    for (const bool rock : { true, false })
-    {
-        CAPTURE(rock);
-        ArmLkc r(heurarm::LINE_KEEP_ROCK, rock);
-        ArmLkc crit(heurarm::LINE_KEEP_CRIT, false);
-        ArmLkc all(heurarm::LINE_KEEP_ALL, false);
-        GameState s = s0;
-        CHECK(PayFirstThenRest(s, line, &ring, &ring) == rock);
-    }
-    // With the rock rung off the crit mode binds the line, but it judges the rest WITHOUT the rock being paid for (that
-    // credit is MTG_LINE_KEEP_ROCK's): {1} + {1}{U} off two sources is unpayable, so it cannot repair it alone.
-    {
-        ArmLkc r(heurarm::LINE_KEEP_ROCK, false);
-        ArmLkc crit(heurarm::LINE_KEEP_CRIT, true);
-        GameState s = s0;
-        CHECK_FALSE(PayFirstThenRest(s, line, &ring, &ring));
-    }
-}
-
-// Bruna s30051968 T2 {Sol Ring, Glittering Wish} -- the 7b (opener) case. Remote Farm ({W}{W}, depletion) + Forest (the
-// only {G}): the greedy pays Sol Ring's {1} with the Forest, and the Wish's {G}{W} meets Remote Farm + Sol Ring. Also a
-// rock line: the rock rung keeps it (Remote Farm pays the {1} and floats a {W}; the Forest pays the {G}).
-TEST_CASE("Line keep (crit): Bruna s30051968 T2 -- Remote Farm pays Sol Ring and the Forest's {G} stays for the Wish")
-{
-    linepay::LiveForce native(0);   // the line-keep rung: retired under the line payer outside NC (LinePayProbe.h DropBit)
-    GameState s0 = BaseLkc(2);
-    PutLkc(s0, "Remote Farm", 20).counters.Add(Counter::Type::Depletion, 2);
-    PutLkc(s0, "Forest", 21);
-    const std::vector<Action> line = { CastLkc(s0, "Sol Ring"), CastLkc(s0, "Glittering Wish") };
-    const Card ring = CardLkc("Sol Ring", 55);
-    for (const bool rock : { true, false })
-    {
-        CAPTURE(rock);
-        ArmLkc r(heurarm::LINE_KEEP_ROCK, rock);
-        ArmLkc crit(heurarm::LINE_KEEP_CRIT, false);
-        LineOpensUnseenScope opens(true);   // the Wish is a breakpoint opener (tutor_to_hand)
-        GameState s = s0;
-        CHECK(PayFirstThenRest(s, line, &ring, &ring) == rock);
-    }
-}
-
-// THE CRIT MODE'S OWN CASE: the same shape with no rock in the line, which no rung reached before. Botanical Sanctum
-// (the only {U}) + Plains + two Avacyn's Pilgrims; the line {Lightning Greaves {2}, Arcanum Wings {1}{U}}. Lands before
-// creatures: the greedy pays the {2} with the Sanctum and the Plains, and Wings meets two {W}. Plains + a Pilgrim pay the
-// {2}; the Sanctum's {U} + the other Pilgrim pay Wings.
-TEST_CASE("Line keep (crit): no rock -- Lightning Greaves' {2} leaves the only {U} land for Arcanum Wings")
-{
-    linepay::LiveForce native(0);   // the line-keep rung: retired under the line payer outside NC (LinePayProbe.h DropBit)
-    GameState s0 = BaseLkc(3);
-    PutLkc(s0, "Botanical Sanctum", 12);
-    PutLkc(s0, "Plains", 13);
-    PutLkc(s0, "Avacyn's Pilgrim", 3);
-    PutLkc(s0, "Avacyn's Pilgrim", 4);
-    const std::vector<Action> line = { CastLkc(s0, "Lightning Greaves"), CastLkc(s0, "Arcanum Wings") };
-    REQUIRE(line[0].cost.generic == 2);
-    REQUIRE(line[1].cost.blue == 1);
-    for (const bool on : { true, false })
-    {
-        CAPTURE(on);
-        ArmLkc crit(heurarm::LINE_KEEP_CRIT, on);
-        GameState s = s0;
-        CHECK(PayFirstThenRest(s, line) == on);
-    }
-}
-
-// ...and Remote Farm's shape with no rock: Remote Farm ({W}{W}) + Forest (the only {G}); {Bonesplitter {1}, Glittering
-// Wish {G}{W}}. The greedy's {1} off the Forest strands the Wish; Remote Farm pays it and floats the Wish's {W}.
-TEST_CASE("Line keep (crit): no rock -- Bonesplitter's {1} off Remote Farm keeps the Forest for Glittering Wish")
-{
-    linepay::LiveForce native(0);   // the line-keep rung: retired under the line payer outside NC (LinePayProbe.h DropBit)
-    GameState s0 = BaseLkc(2);
-    PutLkc(s0, "Remote Farm", 20).counters.Add(Counter::Type::Depletion, 2);
-    PutLkc(s0, "Forest", 21);
-    const std::vector<Action> line = { CastLkc(s0, "Bonesplitter"), CastLkc(s0, "Glittering Wish") };
-    for (const bool on : { true, false })
-    {
-        CAPTURE(on);
-        ArmLkc crit(heurarm::LINE_KEEP_CRIT, on);
-        LineOpensUnseenScope opens(true);
-        GameState s = s0;
-        CHECK(PayFirstThenRest(s, line) == on);
-    }
-}
-
-// INERT where the greedy keeps the line, and where no source is the last of a colour the rest owes: byte for byte the
-// greedy's payment on both arms (the gate returns before any scratch board).
-TEST_CASE("Line keep (crit): inert when nothing is stranded, and when no colour is down to its last source")
-{
-    // (a) A second {U} land: the Sanctum is no longer the last {U}; whatever pays the {2}, a {U} is left.
-    {
-        GameState s0 = BaseLkc(3);
-        PutLkc(s0, "Botanical Sanctum", 12);
-        PutLkc(s0, "Island", 14);
-        PutLkc(s0, "Plains", 13);
-        PutLkc(s0, "Avacyn's Pilgrim", 3);
-        PutLkc(s0, "Avacyn's Pilgrim", 4);
-        const std::vector<Action> line = { CastLkc(s0, "Lightning Greaves"), CastLkc(s0, "Arcanum Wings") };
-        std::vector<int> t_on, t_off;
-        for (const bool on : { true, false })
-        {
-            ArmLkc crit(heurarm::LINE_KEEP_CRIT, on);
-            GameState s = s0;
-            CHECK(PayFirstThenRest(s, line));
-            (on ? t_on : t_off) = TappedOf(s);
-        }
-        CHECK(t_on == t_off);
-    }
-    // (b) The Sanctum IS the last {U} (the gate passes), but the greedy keeps it anyway: Plains x2 + Sanctum + Pilgrim,
-    //     the {2} takes the two Plains (mono before dual). The trial's witness pays the rest; the payment is the greedy's.
-    {
-        GameState s0 = BaseLkc(3);
-        PutLkc(s0, "Plains", 13);
-        PutLkc(s0, "Plains", 15);
-        PutLkc(s0, "Botanical Sanctum", 12);
-        PutLkc(s0, "Avacyn's Pilgrim", 3);
-        const std::vector<Action> line = { CastLkc(s0, "Lightning Greaves"), CastLkc(s0, "Arcanum Wings") };
-        std::vector<int> t_on, t_off;
-        for (const bool on : { true, false })
-        {
-            ArmLkc crit(heurarm::LINE_KEEP_CRIT, on);
-            GameState s = s0;
-            CHECK(PayFirstThenRest(s, line));
-            (on ? t_on : t_off) = TappedOf(s);
-        }
-        CHECK(t_on == t_off);
-    }
-}
-
-// Dragonstorm gi679 (seed 1810679), the board 7a lost on: {Desperate Ritual, Desperate Ritual, Scourge of Valkas} off
-// Mercadian Bazaar (2 storage counters) + Sandstone Needle (2 depletion) + Mountain. 7a moved the Needle behind the
-// Bazaar's held tier and the Ritual's {1} spent a storage counter (T5 kill -> T6 at every depth). The crit mode
-// leaves the Ritual's payment exactly as the greedy makes it: the rest of a ritual line is not payable from the board
-// alone (the Rituals' own float pays it), so the rung's joint test refuses before any repair.
-TEST_CASE("Line keep (crit): Dragonstorm gi679's Desperate Ritual payment is the greedy's (the board 7a lost on)")
+// The native payment rung (LineReducerKeepHold + LineKeepCritGate) was deleted with the native payer's line rungs
+// (2026-12-27): the line payer owns these lines. What remains is the binding bookkeeping (LineKeepBound) the seeds carry.
+TEST_CASE("Line keep (crit): Dragonstorm gi679's ritual line {Desperate Ritual x2, Scourge of Valkas} binds in the crit mode")
 {
     GameState s0 = BaseLkc(3);
     PutLkc(s0, "Mercadian Bazaar", 30).storage_counters = 2;
@@ -304,19 +161,10 @@ TEST_CASE("Line keep (crit): Dragonstorm gi679's Desperate Ritual payment is the
     PutLkc(s0, "Mountain", 32);
     const std::vector<Action> line = { CastLkc(s0, "Desperate Ritual"), CastLkc(s0, "Desperate Ritual"),
                                        CastLkc(s0, "Scourge of Valkas") };
-    const Card ritual = CardLkc("Desperate Ritual", 90);
-    std::vector<int> t_on, t_off;
     for (const bool on : { true, false })
     {
+        CAPTURE(on);
         ArmLkc crit(heurarm::LINE_KEEP_CRIT, on);
         CHECK(LineKeepBound(line) == (on ? kLineKeepCrit : 0));
-        GameState s = s0;
-        LineUnpaidCostScope luc(LineCastCostTotal(line));
-        const int bound = LineKeepBound(line);
-        LineReducerCreditScope lrc(0, LineNoncreatureMv(line), bound);
-        SpellSubtypePayScope pay(&ritual);
-        REQUIRE(TapForCostDirect(s, line[0].cost, /*for_creature=*/false));
-        (on ? t_on : t_off) = TappedOf(s);
     }
-    CHECK(t_on == t_off);
 }

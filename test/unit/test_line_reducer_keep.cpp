@@ -5,7 +5,6 @@
 // met Gruul Turf's {R}{G} alone.
 #include <doctest/doctest.h>
 
-#include "ai/LinePayProbe.h"
 #include "ai/HeuristicArm.h"
 #include "ai/ManaPayment.h"
 #include "ai/TurnSolver.h"
@@ -94,9 +93,11 @@ Action CastLrk(const GameState& s, const std::string& n)
 }
 }   // namespace
 
-TEST_CASE("Line keep: Urza's Incubator's {3} leaves both Mountains for Inferno's {R}{R} (MTG_LINE_REDUCER_KEEP)")
+// The native payment rung (LineReducerKeepHold) was deleted with the native payer's line rungs (2026-12-27): the line
+// payer owns this line. What remains here is the line's bookkeeping the seeds still carry (LineCastCostTotal,
+// LineReducerCredit, LineNoncreatureMv).
+TEST_CASE("Line keep: the reducer line's hold and credit -- Urza's Incubator's {2} off Inferno (MTG_LINE_REDUCER_KEEP)")
 {
-    linepay::LiveForce native(0);   // the line-keep rung: retired under the line payer outside NC (LinePayProbe.h DropBit)
     const GameState s0 = BoardLrk();
     const std::vector<Action> line = { CastLrk(s0, "Urza's Incubator"), CastLrk(s0, "Inferno of the Star Mounts") };
     // The hold prices Inferno before the Incubator is in play: {2}{R}{R} (the Shaman's {2} only).
@@ -114,118 +115,5 @@ TEST_CASE("Line keep: Urza's Incubator's {3} leaves both Mountains for Inferno's
     {
         ArmLrk arm(heurarm::LINE_REDUCER_KEEP, false);
         CHECK(LineReducerCredit(s0, line) == 0);
-    }
-    ManaCost rr;
-    rr.red = 2;
-    for (const bool on : { true, false })
-    {
-        CAPTURE(on);
-        ArmLrk arm(heurarm::LINE_REDUCER_KEEP, on);
-        GameState s = s0;
-        bool inferno_pays = false;
-        {
-            LineUnpaidCostScope luc(hold);
-            const int credit = LineReducerCredit(s, line);
-            LineReducerCreditScope lrc(credit, credit > 0 ? LineNoncreatureMv(line) : 0);
-            REQUIRE(TapForCostDirect(s, line[0].cost, /*for_creature=*/false));
-            // ON: Gruul Turf pays (with Mind Stone or a Mountain whose red then floats). OFF: the greedy's Mind Stone +
-            // both Mountains, Gruul Turf left untapped.
-            CHECK(s.battlefield[4].tapped == on);
-            if (!on) { CHECK(s.battlefield[0].tapped); CHECK(s.battlefield[1].tapped); CHECK(s.battlefield[2].tapped); }
-            // With the Incubator in play Inferno costs {R}{R}: payable only with the Mountains kept.
-            inferno_pays = TapForCostDirect(s, rr, /*for_creature=*/true);
-        }
-        CHECK(inferno_pays == on);
-    }
-}
-
-TEST_CASE("Line keep: inert without a reducer credit, and when the greedy already keeps the line")
-{
-    const GameState s0 = BoardLrk();
-    ManaCost three;
-    three.generic = 3;
-    ManaCost rr;
-    rr.red = 2;
-    // No credit (the lever on, but the line holds no reducer): the hold {5}{R}{R} does not fit the board, nothing fires.
-    {
-        std::vector<bool> t_on, t_off;
-        for (const bool on : { true, false })
-        {
-            ArmLrk a2(heurarm::LINE_REDUCER_KEEP, on);
-            GameState s = s0;
-            ManaCost hold = three;
-            hold.generic += 2;
-            hold.red = 2;
-            LineUnpaidCostScope luc(hold);
-            REQUIRE(TapForCostDirect(s, three, /*for_creature=*/false));
-            for (const Permanent& p : s.battlefield) { (on ? t_on : t_off).push_back(p.tapped); }
-        }
-        CHECK(t_on == t_off);
-    }
-    // A third Mountain: the greedy's payment already leaves {R}{R}, so the payment is the greedy's on both arms.
-    {
-        GameState sb = s0;
-        PutLrk(sb, "Mountain", 41);
-        std::vector<bool> t_on, t_off;
-        for (const bool on : { true, false })
-        {
-            ArmLrk arm(heurarm::LINE_REDUCER_KEEP, on);
-            GameState s = sb;
-            ManaCost hold = three;
-            hold.generic += 2;
-            hold.red = 2;
-            LineUnpaidCostScope luc(hold);
-            LineReducerCreditScope lrc(on ? 2 : 0, on ? 3 : 0);
-            REQUIRE(TapForCostDirect(s, three, /*for_creature=*/false));
-            for (const Permanent& p : s.battlefield) { (on ? t_on : t_off).push_back(p.tapped); }
-            CHECK(TapForCostDirect(s, rr, /*for_creature=*/true));
-        }
-        CHECK(t_on == t_off);
-    }
-}
-
-TEST_CASE("Line keep, the oracle-table stage: two Gruul Turfs + Mind Stone pay the {3} and float Inferno's {R}{R}")
-{
-    linepay::LiveForce native(0);   // the line-keep rung: retired under the line payer outside NC (LinePayProbe.h DropBit)
-    // Dragons s30081938 gi81938 T5: Gruul Turf x2, Mind Stone, Dragonspeaker Shaman. The greedy pays the Incubator's {3}
-    // with Mind Stone + one Turf (exact) and leaves the other Turf's {R}{G}; no hold-out of those two keeps {R}{R}. The
-    // keeping payment taps all three, spends the {C} and both {G} on the generic and floats {R}{R}.
-    EnsureCardsLrk();
-    GameState s0;
-    s0.active_player_index = 0;
-    s0.turn_number         = 5;
-    s0.players[0].life = s0.players[1].life = gamesetup::StartingLife();
-    s0.players[0].lands_played_this_turn = 1;
-    PutLrk(s0, "Gruul Turf", 13);
-    PutLrk(s0, "Dragonspeaker Shaman", 8);
-    PutLrk(s0, "Mind Stone", 29);
-    PutLrk(s0, "Gruul Turf", 14);
-    s0.players[0].hand.push_back(CardLrk("Urza's Incubator", 54));
-    s0.players[0].hand.push_back(CardLrk("Inferno of the Star Mounts", 18));
-    for (int k = 0; k < 20; ++k)
-    { s0.players[0].library.push_back(CardLrk(k % 2 ? "Mountain" : "Scourge of Valkas", 900 + k)); }
-    const std::vector<Action> line = { CastLrk(s0, "Urza's Incubator"), CastLrk(s0, "Inferno of the Star Mounts") };
-    const ManaCost hold = LineCastCostTotal(line);
-    ManaCost rr;
-    rr.red = 2;
-    for (const bool on : { true, false })
-    {
-        CAPTURE(on);
-        ArmLrk arm(heurarm::LINE_REDUCER_KEEP, on);
-        GameState s = s0;
-        bool inferno_pays = false;
-        {
-            LineUnpaidCostScope luc(hold);
-            const int credit = LineReducerCredit(s, line);
-            CHECK(credit == (on ? 2 : 0));
-            LineReducerCreditScope lrc(credit, credit > 0 ? LineNoncreatureMv(line) : 0);
-            REQUIRE(TapForCostDirect(s, line[0].cost, /*for_creature=*/false));
-            CHECK(s.battlefield[0].tapped);
-            CHECK(s.battlefield[2].tapped);
-            CHECK(s.battlefield[3].tapped == on);
-            CHECK(s.floating_mana.red == (on ? 2 : 0));
-            inferno_pays = TapForCostDirect(s, rr, /*for_creature=*/true);
-        }
-        CHECK(inferno_pays == on);
     }
 }

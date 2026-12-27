@@ -1,4 +1,4 @@
-// LINE-PAYER STEP 1b (MTG_LINE_PAYER, src/ai/LinePayProbe.h): the live line backtracker inside the one applier.
+// LINE-PAYER STEP 1b (the line payer, src/ai/LinePayProbe.h): the live line backtracker inside the one applier.
 // docs/design/line-payer-plan-2026-12-24.md, logs/line-payer/step1b-report.md.
 #include <doctest/doctest.h>
 
@@ -44,10 +44,10 @@ void PutLP(GameState& s, const std::string& name, int number)
     p.owner_index = 0;
     s.battlefield.push_back(p);
 }
-// The probe's worked Remote Farm strand (test_angels_cast_order.cpp's MTG_LINE_SPARE_TIGHT case): Remote Farm ({T},
+// The probe's worked Remote Farm strand (test_angels_cast_order.cpp's zero-surplus case): Remote Farm ({T},
 // remove a depletion counter: {W}{W}) + Seraph Sanctuary ({C}), the line Sol Ring > Righteous Valkyrie {2}{W} >
-// Lightstall Inquisitor {W}. With the three rungs that patch it pinned OFF, the per-cast payer pays Righteous's {2} off
-// the Farm's second {W} and Lightstall is dropped for mana.
+// Lightstall Inquisitor {W}. The per-cast payer pays Righteous's {2} off the Farm's second {W} and would drop
+// Lightstall for mana; the line payer re-chooses the payment.
 GameState FarmBoard(const AngelsProvider& prov)
 {
     EnsureCardsLP();
@@ -93,24 +93,20 @@ TurnSolver::Plan FarmPlan(const GameState& s)
     }
     return plan;
 }
-// Pins the rungs off and the live flag for one test; restores both on exit.
+// Pins the Angels order and the (bookkeeping-only) line-keep slots off for one test; restores them on exit.
 struct ArmLP
 {
-    explicit ArmLP(int live)
+    ArmLP()
     {
         heurarm::t_arm[heurarm::ANGELS_ORDER] = 1;
         heurarm::t_arm[heurarm::ANGELS_GIADA_M2] = 0;
-        heurarm::t_arm[heurarm::LINE_SPARE_TIGHT] = 0;
         heurarm::t_arm[heurarm::LINE_KEEP_ROCK] = 0;
         heurarm::t_arm[heurarm::LINE_KEEP_CRIT] = 0;
-        linepay::t_live_force = live;
     }
     ~ArmLP()
     {
-        for (int k : { heurarm::ANGELS_ORDER, heurarm::ANGELS_GIADA_M2, heurarm::LINE_SPARE_TIGHT, heurarm::LINE_KEEP_ROCK,
-                       heurarm::LINE_KEEP_CRIT })
+        for (int k : { heurarm::ANGELS_ORDER, heurarm::ANGELS_GIADA_M2, heurarm::LINE_KEEP_ROCK, heurarm::LINE_KEEP_CRIT })
         { heurarm::t_arm[k] = -1; }
-        linepay::t_live_force = -1;
     }
 };
 std::vector<int> BoardNums(const GameState& s)
@@ -124,27 +120,19 @@ std::vector<int> BoardNums(const GameState& s)
 TEST_CASE("Line payer: a stranded Remote Farm line is realised in the search's apply and in the real apply")
 {
     static const AngelsProvider prov;
-    // Flag OFF: the defect the backtracker fixes, pinned (the per-cast payer strands Lightstall Inquisitor).
-    {
-        ArmLP arm(0);
-        GameState s = FarmBoard(prov);
-        TurnSolver::ApplyPlan(s, FarmPlan(s), /*is_pre_combat=*/true);
-        REQUIRE(s.players[0].hand.size() == 1);
-        CHECK(s.players[0].hand[0].m_name == "Lightstall Inquisitor");
-    }
-    // Flag ON, the search's apply (a copy, no decision context): the whole line is cast, in the plan's order.
+    // The search's apply (a copy, no decision context): the whole line is cast, in the plan's order.
     GameState searched;
     {
-        ArmLP arm(1);
+        ArmLP arm;
         searched = FarmBoard(prov);
         TurnSolver::ApplyPlan(searched, FarmPlan(searched), /*is_pre_combat=*/true);
         CHECK(searched.players[0].hand.empty());
         CHECK(searched.spells_cast_this_turn == 3);
     }
-    // Flag ON, the REAL apply (AIEngine::TakeTurn's board, context 2): the same applier realises the same line, so the
+    // The REAL apply (AIEngine::TakeTurn's board, context 2): the same applier realises the same line, so the
     // real game ends on the board the search scored.
     {
-        ArmLP arm(1);
+        ArmLP arm;
         GameState real = FarmBoard(prov);
         linepay::CtxScope ctx(real, 2);
         TurnSolver::ApplyPlanLive(real, FarmPlan(real), /*is_pre_combat=*/true, nullptr, false, 0, false, nullptr,
@@ -158,7 +146,7 @@ TEST_CASE("Line payer: a stranded Remote Farm line is realised in the search's a
 TEST_CASE("Line payer: a line no payment pays in the given order is still dropped (no permuted order)")
 {
     static const AngelsProvider prov;
-    ArmLP arm(1);
+    ArmLP arm;
     GameState s = FarmBoard(prov);
     // Remove the Sanctuary: Sol Ring cannot be paid by anything but the Farm, and the rest of the line cannot follow.
     s.battlefield.erase(s.battlefield.begin());
@@ -168,20 +156,13 @@ TEST_CASE("Line payer: a line no payment pays in the given order is still droppe
 
 // STEP 1c A: the payability walks run the same backtracker (LinePayProbe.h, WalkLinePay). OrderPaysSequentially is the
 // enumeration's sequential walk (SeqWalkFixedOrder) over the line in the applier's order (Sol Ring > Righteous Valkyrie
-// > Lightstall Inquisitor): flag off it strands the line exactly as the per-cast payer does in the apply; flag on it
-// agrees with the live apply above.
+// > Lightstall Inquisitor): it agrees with the live apply above.
 TEST_CASE("Line payer: the sequential payability walk agrees with the live apply on the stranded Remote Farm line")
 {
     static const AngelsProvider prov;
     const std::vector<int> order = { 2, 1, 0 };   // the hand is Lightstall, Righteous, Sol Ring
     {
-        ArmLP arm(0);
-        GameState s = FarmBoard(prov);
-        const TurnSolver::Plan plan = FarmPlan(s);
-        CHECK_FALSE(TurnSolver::OrderPaysSequentially(s, plan.actions, order));
-    }
-    {
-        ArmLP arm(1);
+        ArmLP arm;
         GameState s = FarmBoard(prov);
         const TurnSolver::Plan plan = FarmPlan(s);
         CHECK(TurnSolver::OrderPaysSequentially(s, plan.actions, order));
@@ -209,7 +190,7 @@ struct PaidLine
 PaidLine PayFarmLine(bool nc, bool draw_between, bool reverse_library)
 {
     static const AngelsProvider prov;
-    ArmLP arm(1);
+    ArmLP arm;
     linepay::t_nc_force = nc ? 1 : 0;
     GameState s = FarmBoard(prov);
     // Two hidden orders of the same library: an Island on top of twenty Plains, or at the bottom.
@@ -288,8 +269,9 @@ TEST_CASE("Line payer NC guard: no restart past a hidden-information event, inde
 // Ferrous Lake, a fresh Cascade Bluffs and an unsick Generator Servant #12; the line cracks #12 ({C}{C}, tagged), then
 // Tandem Lookout {2}{U} and Generator Servant #13 {1}{R}. Every land is needed (5 mana from {C}{C} + Falls + Lake fed +
 // Bluffs). Per cast, Lookout takes one tagged {C} and its {1} drains the second off the float, so Servant #13 pays but
-// arrives without haste: one attacker and one Tandem draw fewer. The whole-turn float prepay keeps both; with it down,
-// the line backtracker must: the strand runs it, and its SET ASIDE move keeps the tag on the {C} it holds back.
+// arrives without haste: one attacker and one Tandem draw fewer. The whole-turn float prepay that once kept both was
+// deleted (2026-12-27); the line backtracker must: the strand runs it, and its SET ASIDE move keeps the tag on the {C}
+// it holds back.
 namespace
 {
 GameState NivHasteBoard()
@@ -350,32 +332,14 @@ const Permanent* FindLP(const GameState& s, int number)
     for (const Permanent& p : s.battlefield) { if (p.card.m_number == number) { return &p; } }
     return nullptr;
 }
-struct FloatPoolArm
-{
-    explicit FloatPoolArm(int on) { heurarm::t_arm[heurarm::PREPAY_FLOAT_POOL] = on; }
-    ~FloatPoolArm() { heurarm::t_arm[heurarm::PREPAY_FLOAT_POOL] = -1; }
-};
 }   // namespace
 
-TEST_CASE("Line payer haste: the float pool rung down, both creatures of the Servant line keep their haste")
+TEST_CASE("Line payer haste: both creatures of the Servant line keep their haste")
 {
     REQUIRE(linepay::HasteOn());
-    // The native payer with the whole-turn float prepay down: the defect, pinned (Servant #13 pays, without haste).
-    {
-        linepay::LiveForce live(0);
-        FloatPoolArm fp(0);
-        GameState s = NivHasteBoard();
-        TurnSolver::ApplyPlan(s, NivHastePlan(s), /*is_pre_combat=*/true);
-        REQUIRE(FindLP(s, 57) != nullptr);
-        REQUIRE(FindLP(s, 13) != nullptr);
-        CHECK(FindLP(s, 57)->temp_haste);
-        CHECK_FALSE(FindLP(s, 13)->temp_haste);
-    }
-    // The line payer with the float prepay down, the search's apply: the haste strand is realised, both creatures hasty.
+    // The line payer, the search's apply: the haste strand is realised, both creatures hasty.
     GameState searched;
     {
-        linepay::LiveForce live(1);
-        FloatPoolArm fp(0);
         searched = NivHasteBoard();
         TurnSolver::ApplyPlan(searched, NivHastePlan(searched), /*is_pre_combat=*/true);
         REQUIRE(FindLP(searched, 57) != nullptr);
@@ -386,8 +350,6 @@ TEST_CASE("Line payer haste: the float pool rung down, both creatures of the Ser
     }
     // ... and the REAL apply (the same applier on the game's board) ends on the same board.
     {
-        linepay::LiveForce live(1);
-        FloatPoolArm fp(0);
         GameState real = NivHasteBoard();
         const TurnSolver::Plan plan = NivHastePlan(real);
         linepay::CtxScope ctx(real, 2);
@@ -395,16 +357,6 @@ TEST_CASE("Line payer haste: the float pool rung down, both creatures of the Ser
         REQUIRE(FindLP(real, 13) != nullptr);
         CHECK(FindLP(real, 13)->temp_haste);
         CHECK(BoardNums(real) == BoardNums(searched));
-    }
-    // The whole-turn float prepay (the rung, on): both hasty as before.
-    {
-        linepay::LiveForce live(1);
-        FloatPoolArm fp(1);
-        GameState s = NivHasteBoard();
-        TurnSolver::ApplyPlan(s, NivHastePlan(s), /*is_pre_combat=*/true);
-        REQUIRE(FindLP(s, 13) != nullptr);
-        CHECK(FindLP(s, 57)->temp_haste);
-        CHECK(FindLP(s, 13)->temp_haste);
     }
 }
 
@@ -418,7 +370,7 @@ TEST_CASE("Line payer haste: the float pool rung down, both creatures of the Ser
 TEST_CASE("Line payer memo: a repeated negative verdict equals the fresh one, a different input is not served, cleared per game")
 {
     static const AngelsProvider prov;
-    ArmLP arm(1);
+    ArmLP arm;
     struct Unpin { ~Unpin() { linepay::MemoForceForTest(-1, -1); linepay::NodeCapForceForTest(0); } } unpin;
     auto apply = [](GameState s)
     {
@@ -489,7 +441,7 @@ struct OneCastPaid
 OneCastPaid PayRighteousOneCast(int onecast, int nc, bool reverse_library)
 {
     static const AngelsProvider prov;
-    ArmLP arm(1);
+    ArmLP arm;
     struct Force
     {
         Force(int oc, int n) { linepay::t_onecast_force = oc; linepay::t_nc_force = n; }
@@ -613,7 +565,7 @@ TEST_CASE("Line payer restart: human replies are re-used in order until the ques
 TEST_CASE("Line payer: a menu probe is bounded without a budget and says when its drop is unproven")
 {
     static const AngelsProvider prov;
-    ArmLP arm(1);
+    ArmLP arm;
     UnbudgetedPlayScope unbudgeted(true);
     linepay::MemoClearPerGame();
     struct Unpin { ~Unpin() { linepay::NodeCapForceForTest(0); linepay::MemoClearPerGame(); } } unpin;

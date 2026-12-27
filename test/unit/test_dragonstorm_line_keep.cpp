@@ -4,24 +4,15 @@
 // floating (docs/design/dragonstorm-apply-drop-2026-11-26.md).
 //   MTG_ONDEMAND_VISIBLE_LUMP_EXACT -- the visible-closer lump rule cracked a Bloom early on a colour comparison that
 //                                      read an uncracked Bloom as no supply.
-//   MTG_LEFTOVER_SWAP_WIDE          -- the leftover swap moved only units the payment produced and judged the rest
-//                                      without the ritual's float.
 //   MTG_CCO_RESERVE_JOINT           -- the CCO line reserve let each of two Unclaimed Territories go unheld because the
 //                                      other "covered" both of Karrthus's {B} and {G} (one tap makes one unit).
-//   MTG_LINE_NC_LEFT                -- the line-keep rung judged a creature-only rest as a noncreature bill once an
-//                                      earlier noncreature cast of the line was paid (the line's total never counts down).
-//   MTG_ONDEMAND_LUMP_KEEP_OWED     -- a Bloom crack that paid a bill spent all its {B} on the generic, though another
-//                                      untapped source could pay that part and let the {B} the line owes float on.
-//   MTG_LINE_SEQ_REST               -- the payer judged the rest of the line as one summed bill, crediting none of the
-//                                      rest's own rituals; with the line's casts walked in order, a floating {B} the rest
-//                                      owes and does not make is kept when the plain payment strands the rest.
-//   MTG_UNSEEN_SCARCE_RITUAL_NET    -- the unseen-keep-scarce drain counted the later red the paying ritual itself
-//                                      makes as owed by the float, so a generic unit came off the {B}.
 //   MTG_VISIBLE_CLOSER_KEEP         -- the payment of an opener that ends the named line (Apex of Power) saw no later
 //                                      demand and stranded the sole visible creature closer in hand (Karrthus).
+// The native line rungs' cases (the wide leftover swap, the line-keep rung's noncreature-left count, the lump keep-owed,
+// the owed-float keep, the unseen-keep-scarce ritual net) were deleted with those rungs (2026-12-27): the line payer
+// owns those lines.
 #include <doctest/doctest.h>
 
-#include "ai/LinePayProbe.h"
 #include "ai/DecisionProviders.h"
 #include "ai/HeuristicArm.h"
 #include "ai/ManaPayment.h"
@@ -172,41 +163,6 @@ bool PayLineDlk(GameState& s, const std::vector<Action>& line, std::size_t paid 
     }
     return true;
 }
-// Pay `line` in order under the seeds the apply worlds bind, the line's casts in order included (MTG_LINE_SEQ_REST:
-// LineSeqScope, stepped at each cast by NoteLineSeqCast before its payment). The first `paid` casts were paid before
-// this board (the hold is reduced and the sequence stepped). True when every other cast is paid.
-bool PayLineSeqDlk(GameState& s, const std::vector<Action>& line, std::size_t paid, const GameState& seed)
-{
-    LineUnpaidCostScope luc(LineCastCostTotal(line));
-    const int credit = LineReducerCredit(seed, line);
-    const int bound = LineKeepBound(line);
-    LineReducerCreditScope lrc(credit, (credit > 0 || bound) ? LineNoncreatureMv(line) : 0, bound);
-    LineNoncreatureLeftScope lnl(LineNoncreatureLeftCount(line));
-    LineSeqScope lsq(line);
-    int num = 40;
-    for (std::size_t i = 0; i < paid; ++i)
-    {
-        const CardDefinition& d = DefDlk(line[i].card_name.str());
-        NoteLineNoncreatureCast(d);
-        NoteLineSeqCast(d);
-        SubManaCost(g_line_unpaid_cost, EffectiveSpellCost(d, seed));
-    }
-    for (std::size_t i = paid; i < line.size(); ++i)
-    {
-        const CardDefinition& d = DefDlk(line[i].card_name.str());
-        const Card c = CardDlk(line[i].card_name.str(), num++);
-        const ManaCost cost = EffectiveSpellCost(d, s);
-        NoteLineNoncreatureCast(d);
-        NoteLineSeqCast(d);
-        {
-            SpellSubtypePayScope pay(&c);
-            if (!TapForCostDirect(s, cost, /*for_creature=*/d.card.IsCreature())) { return false; }
-        }
-        SubManaCost(g_line_unpaid_cost, cost);
-        if (d.params.ritual_floating_mana > 0) { s.floating_mana.red += d.params.ritual_floating_mana; }
-    }
-    return true;
-}
 }   // namespace
 
 // Dragonstorm s30152662 gi152662 T5 m1 {Seething Song, Irencrag Feat, Karrthus}: Song was paid with Mercadian Bazaar and
@@ -234,37 +190,9 @@ TEST_CASE("Dragonstorm line keep: s30152662 T5 -- Irencrag is paid from the floa
     }
 }
 
-// Dragonstorm s30087280 gi87280 T4 m1 {Desperate Ritual, Scourge of Valkas, Irencrag Feat, Dragonlord Kolaghan}: after
-// Scourge (paid with Desperate's {R}{R}{R} and a Bloom cracked for {B}), one {B} floats beside Mercadian Bazaar (two
-// counters) and an untapped Sandstone Needle. Irencrag's {1} drained the {B} and Kolaghan's {B} had nothing; the oracle
-// pays Irencrag with the Bazaar and the Needle and keeps the {B} floating.
-TEST_CASE("Dragonstorm line keep: s30087280 T4 -- the floating {B} is kept through Irencrag for Kolaghan")
-{
-    // The rung's own behaviour, as it runs with the line payer off and under the NC guard: outside NC the line payer
-    // owns the line and the rung is retired (linepay::RungsRetired, logs/line-payer/standdown-report.md).
-    linepay::LiveForce rung_pin(0);
-    GameState s0 = BaseDlk(4);
-    PutDlk(s0, "Mercadian Bazaar", 22).storage_counters = 2;
-    PutDlk(s0, "Sandstone Needle", 46).tapped = true;
-    Permanent& n47 = PutDlk(s0, "Sandstone Needle", 47);
-    PutDepletionCounters(s0, n47, 2);
-    s0.floating_mana.black = 1;
-    const std::vector<Action> line = { CastDlk(s0, "Irencrag Feat"), CastDlk(s0, "Dragonlord Kolaghan") };
-    ArmDlk crit(heurarm::LINE_KEEP_CRIT, true);
-    ArmDlk all(heurarm::LINE_KEEP_ALL, false);
-    REQUIRE(LineKeepBound(line) == kLineKeepCrit);
-    for (const bool on : { true, false })
-    {
-        CAPTURE(on);
-        ArmDlk as(heurarm::LEFTOVER_SWAP_WIDE, on);
-        GameState s = s0;
-        CHECK(PayRitualThenCreature(s, line, 7) == on);
-    }
-}
-
 // No strand: a Swamp and a Forest are up, so the Blooms are not the last {B} / {G}. Both arms pay the line and leave the
-// same amount of mana (floating + untapped lands). WHICH unit is left may differ: the 2026-11-26 unit run had one more
-// land untapped with the levers on and a different float (the levers re-attribute a generic pip; they never tap more).
+// same amount of mana (floating + untapped lands). WHICH unit is left may differ (the lever re-attributes a generic pip;
+// it never taps more). (The wide leftover swap this once toggled too was deleted with the native line rungs, 2026-12-27.)
 TEST_CASE("Dragonstorm line keep: no strand -- both arms pay the line and leave the same mana")
 {
     GameState s0 = BaseDlk(5);
@@ -281,12 +209,10 @@ TEST_CASE("Dragonstorm line keep: no strand -- both arms pay the line and leave 
     GameState a = s0, b = s0;
     {
         ArmDlk ex(heurarm::ONDEMAND_VISIBLE_LUMP_EXACT, true);
-        ArmDlk sw(heurarm::LEFTOVER_SWAP_WIDE, true);
         CHECK(PayRitualThenCreature(a, line, 7));
     }
     {
         ArmDlk ex(heurarm::ONDEMAND_VISIBLE_LUMP_EXACT, false);
-        ArmDlk sw(heurarm::LEFTOVER_SWAP_WIDE, false);
         CHECK(PayRitualThenCreature(b, line, 7));
     }
     CHECK(CountNamed(a, "Lotus Bloom") == CountNamed(b, "Lotus Bloom"));
@@ -304,7 +230,7 @@ TEST_CASE("Dragonstorm line keep: no strand -- both arms pay the line and leave 
         untapped_a += a.battlefield[i].tapped ? 0 : 1;
         untapped_b += b.battlefield[i].tapped ? 0 : 1;
     }
-    CHECK(untapped_a >= untapped_b);   // the wide swap never taps more than the narrow one
+    CHECK(untapped_a >= untapped_b);   // the exact lump rule never taps more
 }
 
 // 2HG s5131993 gi1993 T5 {Rite of Flame, Seething Song, Dragonlord Kolaghan}, Scourge of Valkas attacking after: Rite's
@@ -414,140 +340,6 @@ TEST_CASE("Dragonstorm line keep: two Territories, one owed colour -- the joint 
     REQUIRE(a.battlefield.size() == b.battlefield.size());
     for (std::size_t i = 0; i < a.battlefield.size(); ++i) { CHECK(a.battlefield[i].tapped == b.battlefield[i].tapped); }
     CHECK(a.floating_mana.Total() == b.floating_mana.Total());
-}
-
-// Dragonstorm s30129376 gi129376 T4 m1 {Mountain, Ruby Medallion, Seething Song, Karrthus}: Ruby was paid by a Lotus
-// Bloom cracked for {B} (no land played); one {B} floats beside Sandstone Needle, one Unclaimed Territory and a Mountain. Song's {1}{R}
-// (Ruby) was paid with the Mountain's {R} and the floating {B}, and Karrthus's {B} and {G} were left to the one Territory.
-// The line-keep rung judged Karrthus as a NONCREATURE bill (the line's noncreature total, Ruby + Song = 5, is above
-// Song's mana value 2, and it never counts down), so Karrthus read unpayable however Song was paid and the rung kept
-// nothing. MTG_LINE_NC_LEFT sees that no noncreature cast is left after Song: the rung keeps the {B} and Sandstone
-// Needle's {R}{R} pays Song. (Traced in game: MTG_DS2_PAYDBG, logs/ds-apply2/ds2pay-debug.snippet.cpp.)
-TEST_CASE("Dragonstorm line keep: s30129376 T4 -- no noncreature cast is left after Song, so the {B} is kept for Karrthus")
-{
-    linepay::LiveForce native(0);   // the line-keep rung: retired under the line payer outside NC (LinePayProbe.h DropBit)
-    GameState s0 = BaseDlk(4);
-    PutDlk(s0, "Ruby Medallion", 43);
-    Permanent& n = PutDlk(s0, "Sandstone Needle", 49);
-    PutDepletionCounters(s0, n, 2);
-    PutDlk(s0, "Unclaimed Territory", 57);
-    PutDlk(s0, "Mountain", 29);
-    s0.floating_mana.black = 1;
-    for (const char* h : { "Apex of Power", "Seething Song", "Mountain", "Karrthus, Tyrant of Jund" })   // the game's hand
-    { s0.players[0].hand.push_back(CardDlk(h, 60 + static_cast<int>(s0.players[0].hand.size()))); }
-    // Ruby is in the line (and the hold) and already paid; its cost as enumerated, before it was on the battlefield.
-    GameState pre = s0;
-    pre.battlefield.erase(pre.battlefield.begin());   // the Ruby
-    const std::vector<Action> line = { CastDlk(pre, "Ruby Medallion"), CastDlk(pre, "Seething Song"),
-                                       CastDlk(pre, "Karrthus, Tyrant of Jund") };
-    for (const bool on : { true, false })
-    {
-        CAPTURE(on);
-        ArmDlk as(heurarm::LINE_NC_LEFT, on);
-        GameState s = s0;
-        CHECK(PayLineDlk(s, line, 1, &pre) == on);
-    }
-}
-
-// Dragonstorm s30120119 gi120119 T6 m1 {Dwarven Hold, Desperate Ritual, Seething Song, Apex of Power, Irencrag Feat,
-// Dragonlord Kolaghan}: Desperate (Mountain#31) and Song (Ruby) leave six {R} floating beside Mountain#26 and Lotus Bloom.
-// Apex's {6}{R}{R}{R} (Ruby) drained the six {R} and cracked the Bloom for its last three generic with the Mountain still
-// untapped (the crack is in {B}, the colour the line has no other source of, but the drain spent all three); Apex's ten
-// {R} and Irencrag's seven left Kolaghan's {B} with no source. MTG_ONDEMAND_LUMP_KEEP_OWED sets the owed {B} aside: the
-// Mountain pays one generic, two {B} pay the rest, one {B} floats on to Kolaghan. (Traced in game: MTG_DS2_PAYDBG.)
-TEST_CASE("Dragonstorm line keep: s30120119 T6 -- Apex taps the Mountain and the Bloom's {B} floats to Kolaghan")
-{
-    // The rung's own behaviour, as it runs with the line payer off and under the NC guard: outside NC the line payer
-    // owns the line and the rung is retired (linepay::RungsRetired, logs/line-payer/standdown-report.md).
-    linepay::LiveForce rung_pin(0);
-    GameState s0 = BaseDlk(6);
-    PutDlk(s0, "Mountain", 31).tapped = true;
-    PutDlk(s0, "Mountain", 26);
-    PutDlk(s0, "Ruby Medallion", 44);
-    PutDlk(s0, "Lotus Bloom", 18);
-    PutDlk(s0, "Dwarven Hold", 14).tapped = true;
-    s0.floating_mana.red = 6;
-    for (const char* h : { "Apex of Power", "Lotus Bloom", "Irencrag Feat", "Dragonlord Kolaghan" })   // the game's hand
-    { s0.players[0].hand.push_back(CardDlk(h, 60 + static_cast<int>(s0.players[0].hand.size()))); }
-    const std::vector<Action> line = { CastDlk(s0, "Apex of Power"), CastDlk(s0, "Irencrag Feat"),
-                                       CastDlk(s0, "Dragonlord Kolaghan") };
-    LineOpensUnseenScope unseen(true);   // Apex opens a breakpoint
-    for (const bool on : { true, false })
-    {
-        CAPTURE(on);
-        ArmDlk as(heurarm::ONDEMAND_LUMP_KEEP_OWED, on);
-        GameState s = s0;
-        CHECK(PayLineDlk(s, line) == on);
-    }
-}
-
-// Dragonstorm s30152803 gi152803 T4 m1 {Mountain, Ruby Medallion, Seething Song, Seething Song, Dragonlord Kolaghan,
-// Irencrag Feat, Dragonstorm}: Ruby's {2} cracked Lotus Bloom for {B} and one {B} floats beside two untapped Mountains.
-// The first Song's {1}{R} spent the {B} on the {1} (the float rung reads the second Mountain as non-spare: the rest owes
-// red beyond Song's own five) and Kolaghan's {B} had no source. MTG_LINE_SEQ_REST's owed float keep: the plain payment
-// strands the rest walked in order, so the {B} is set aside and both Mountains pay; the walk (Song, Kolaghan, Irencrag's
-// seven, Dragonstorm, every red cast reduced by the Ruby) pays the rest. (Traced in game: MTG_DS2_PAYDBG.)
-TEST_CASE("Dragonstorm line keep: s30152803 T4 -- the first Song taps both Mountains and the Bloom's {B} floats to Kolaghan")
-{
-    // The rung's own behaviour, as it runs with the line payer off and under the NC guard: outside NC the line payer
-    // owns the line and the rung is retired (linepay::RungsRetired, logs/line-payer/standdown-report.md).
-    linepay::LiveForce rung_pin(0);
-    GameState s0 = BaseDlk(4);
-    PutDlk(s0, "Mountain", 33);
-    PutDlk(s0, "Mountain", 27);
-    PutDlk(s0, "Ruby Medallion", 43);
-    s0.floating_mana.black = 1;
-    for (const char* h : { "Seething Song", "Seething Song", "Dragonlord Kolaghan", "Irencrag Feat", "Dragonstorm" })
-    { s0.players[0].hand.push_back(CardDlk(h, 60 + static_cast<int>(s0.players[0].hand.size()))); }
-    GameState pre = BaseDlk(4);   // the board the line was enumerated on (no Ruby yet)
-    const std::vector<Action> line = { CastDlk(pre, "Ruby Medallion"), CastDlk(pre, "Seething Song"),
-                                       CastDlk(pre, "Seething Song"), CastDlk(pre, "Dragonlord Kolaghan"),
-                                       CastDlk(pre, "Irencrag Feat"), CastDlk(pre, "Dragonstorm") };
-    for (const bool on : { true, false })
-    {
-        CAPTURE(on);
-        ArmDlk as(heurarm::LINE_SEQ_REST, on);
-        GameState s = s0;
-        CHECK(PayLineSeqDlk(s, line, 1, pre) == on);
-    }
-}
-
-// Dragonstorm s30093026 gi93026 T4, two Apexes before Dragonlord Kolaghan: the continuation's Seething Song {2}{R} over
-// {B} + fourteen {R} (no untapped source left, so the unseen-keep-scarce drain keeps both colours) owes more later red
-// than the float holds after its own pip; red's spare read zero, and both generic came off the keep colours in hand
-// order (the hand wants more red than floats), the {B} first. (Board reduced from the game's: B1 R14, later red 12.) Song's own five red pay those later pips: MTG_UNSEEN_SCARCE_RITUAL_NET
-// nets them, red pays both generic, and the {B} floats on for Kolaghan.
-TEST_CASE("Dragonstorm line keep: s30093026 T4 -- Song's own red nets the later red, the scarce drain keeps the {B}")
-{
-    // The rung's own behaviour, as it runs with the line payer off and under the NC guard: outside NC the line payer
-    // owns the line and the rung is retired (linepay::RungsRetired, logs/line-payer/standdown-report.md).
-    linepay::LiveForce rung_pin(0);
-    GameState s0 = BaseDlk(4);
-    PutDlk(s0, "Mountain", 28).tapped = true;
-    PutDlk(s0, "Mercadian Bazaar", 24).tapped = true;
-    s0.floating_mana.black = 1;
-    s0.floating_mana.red = 14;
-    for (const char* h : { "Seething Song", "Scourge of Valkas", "Dragonlord Kolaghan", "Irencrag Feat", "Apex of Power",
-                           "Apex of Power", "Dragonstorm" })
-    { s0.players[0].hand.push_back(CardDlk(h, 60 + static_cast<int>(s0.players[0].hand.size()))); }
-    const std::vector<Action> line = { CastDlk(s0, "Seething Song"), CastDlk(s0, "Scourge of Valkas"),
-                                       CastDlk(s0, "Dragonlord Kolaghan"), CastDlk(s0, "Irencrag Feat"),
-                                       CastDlk(s0, "Apex of Power"), CastDlk(s0, "Apex of Power"),
-                                       CastDlk(s0, "Dragonstorm") };
-    LineOpensUnseenScope unseen(true);   // the continuation follows an Apex (a breakpoint opener)
-    for (const bool on : { true, false })
-    {
-        CAPTURE(on);
-        ArmDlk as(heurarm::UNSEEN_SCARCE_RITUAL_NET, on);
-        GameState s = s0;
-        LineUnpaidCostScope luc(LineCastCostTotal(line));
-        const Card c = CardDlk("Seething Song", 40);
-        {
-            SpellSubtypePayScope pay(&c);
-            REQUIRE(TapForCostDirect(s, line[0].cost, /*for_creature=*/false));
-        }
-        CHECK(s.floating_mana.black == (on ? 1 : 0));
-    }
 }
 
 namespace

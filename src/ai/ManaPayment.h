@@ -1254,14 +1254,6 @@ private:
     LineSeq* m_prev_seq;
 };
 
-// THE SCARCE HOLD OUTRANKS A LAND AURA'S HOST HOLD (MTG_SCARCE_COLOR_MASK). Both per-cast host holds (the rollout's
-// apply_one and AIEngine's cast) mark the Aura's host tapped for a first payment and release it only if that payment
-// FAILS -- and the payment's own ladder ends in the unrestricted greedy, so a board whose only other payer is the
-// line's scarce colour source paid the Aura with it and kept the host (EDF smoke s1009 T3: Wild Growth onto Brushland
-// off Yavimaya Coast's {G}, then Cloud of Faeries had no {U}). While this scope is live, a payment whose scarce hold
-// actually holds something and whose held attempt fails returns false instead of falling through; the caller then
-// releases the host and pays again, scarce providers still held first -- so the Aura is paid off its own host (the
-// bonus lost) rather than off the colour the line needs. Inert when the scarce hold holds nothing (lever off).
 // THE HOST A LAND AURA'S PAYMENT RESERVES (MTG_LINE_SEQ_LAND_AURA). Both per-cast host holds mark the Aura's host tapped
 // for the payment and untap it afterwards, so a payer rule judging the REST of the line from inside that payment (the
 // line-keep rung's walk and its amount bound) would see the host tapped and lose the Aura's own bonus. While this scope
@@ -1274,15 +1266,6 @@ struct PayReservedHostScope
     ~PayReservedHostScope() { t_pay_reserved_host = prev; }
     PayReservedHostScope(const PayReservedHostScope&)            = delete;
     PayReservedHostScope& operator=(const PayReservedHostScope&) = delete;
-};
-extern thread_local bool t_scarce_held_only;
-struct ScarceHeldOnlyScope
-{
-    bool prev;
-    explicit ScarceHeldOnlyScope(bool on) : prev(t_scarce_held_only) { if (on) { t_scarce_held_only = true; } }
-    ~ScarceHeldOnlyScope() { t_scarce_held_only = prev; }
-    ScarceHeldOnlyScope(const ScarceHeldOnlyScope&)            = delete;
-    ScarceHeldOnlyScope& operator=(const ScarceHeldOnlyScope&) = delete;
 };
 
 // The cost a mid-line greedy sink must clear: its own cost PLUS everything the line still owes.

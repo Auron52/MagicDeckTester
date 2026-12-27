@@ -4,17 +4,16 @@
 // s1100028 gi27 T6 (reduced): three Islands, two Mountains, Izzet Signet and Generator Servant ({T}, sac:
 // {C}{C}). The model reads 6 coloured + {C}{C}; feeding one {C} into the Signet really yields 7 coloured +
 // {C}, which pays Niv-Mizzet, Parun ({U}{U}{U}{R}{R}{R}) + Brainstorm ({U}).
-#include "ai/LinePayProbe.h"   // linepay::LiveForce: the native payer's hole, pinned with the line payer off
+// The relabel lever was deleted with the native payer's line rungs (2026-12-27): the line payer's walk pays the {C}
+// feed itself, and that is what this test pins.
 #include <doctest/doctest.h>
 
-#include "ai/HeuristicArm.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/GameSetup.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
 
-#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -97,28 +96,12 @@ bool OffersBoth(const std::vector<TurnSolver::Plan>& plans)
     return false;
 }
 
-struct ArmPin
-{
-    heurarm::Slot slot;
-    std::int8_t   prev;
-    ArmPin(heurarm::Slot s_, bool on) : slot(s_), prev(heurarm::t_arm[s_]) { heurarm::t_arm[s_] = on ? 1 : 0; }
-    ~ArmPin() { heurarm::t_arm[slot] = prev; }
-};
-
 }   // namespace
 
 TEST_CASE("Ramp filter {C} feed: {Niv-Mizzet, Brainstorm} is offered when a {C} feeds Izzet Signet")
 {
     EnsureCardsLoaded();
     const GameState s = Board();
-    CHECK(OffersBoth(TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true)));
-
-    // The lever off: the Signet's feed is assumed coloured, so the pool reads 6 coloured and refuses it.
-    ArmPin off(heurarm::RAMP_FILTER_C_FEED, false);
-    {
-        linepay::LiveForce lp_off(0);   // the native payer's hole, pinned with the line payer (default ON) off
-        CHECK_FALSE(OffersBoth(TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true)));
-    }
-    // The line payer's walk pays the {C} feed itself, so the lever-off board offers the line too.
+    // The line payer's walk pays the {C} feed itself, so the line is offered.
     CHECK(OffersBoth(TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true)));
 }

@@ -84,7 +84,6 @@ TEST_CASE("attack release: Boars T3 -- Raggadragga paid with both Birds, the Dru
     {
         CAPTURE(arm);
         ArmPin pin(arm);
-        linepay::LiveForce lp(1);
         GameState s;
         s.active_player_index = 0;
         s.turn_number         = 3;
@@ -145,7 +144,6 @@ TEST_CASE("attack release: Smokebraider is never held at the cost of Myriad Land
         {
             CAPTURE(arm);
             ArmPin pin(arm);
-            linepay::LiveForce lp(1);
             GameState s;
             s.active_player_index = 0;
             s.turn_number         = 4;
@@ -181,7 +179,6 @@ TEST_CASE("attack release: a dork the plan needs still pays")
     {
         CAPTURE(arm);
         ArmPin pin(arm);
-        linepay::LiveForce lp(1);
         GameState s;
         s.active_player_index = 0;
         s.turn_number         = 3;

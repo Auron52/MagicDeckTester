@@ -11,7 +11,6 @@
 #include "ai/DecisionProviders.h"
 #include "ai/HeuristicArm.h"
 #include "ai/ManaOracle.h"
-#include "ai/LinePayProbe.h"   // linepay::LiveForce: the native payer's hole, pinned with the line payer off
 #include "ai/TurnSolver.h"
 #include "ai/ManaPayment.h"
 #include "cards/CardDatabase.h"
@@ -281,17 +280,14 @@ Action CastAction(const GameState& s, const char* nm)
 }
 } // namespace
 
-// THE VIEWER'S "CAN THE SEARCH FIND THIS LINE" (manaoracle::AuditLine). On this board the engine's own
-// payment of "Training Grounds, then Eldrazi Displacer" drops the Displacer -- the backtracker over-tap
-// pinned below spends Conservatory's {W} on the {U} -- while Mariposa's bonus {U} alone pays the Grounds
-// and leaves Conservatory for the Displacer. So the search can never score this line, the board can pay
-// it, and the rollback has to reach back one decision: the Grounds' payment (#1) before the Displacer's
-// (#2), which is the one that failed. Two levers now pay it, each on its own: the per-cast give-back
-// (MTG_PAY_SHRINK) fixes that over-tap, and the whole-turn prepay (MTG_PREPAY_COLOURS) settles Fertile
-// Ground's any-colour bonus to {U} and pays both casts jointly -- and since 2026-10-28 the per-payment refine
-// (MTG_PAY_REFINE) gives the over-tapped Conservatory back too. So the case runs with all three off, the
-// historical payer; the next test is the fixed one.
-TEST_CASE("viewer line check: the search's payment drops a cast the board pays for, and says how to pay it")
+// THE VIEWER'S "CAN THE SEARCH FIND THIS LINE" (manaoracle::AuditLine). On this board the per-cast payment of
+// "Training Grounds, then Eldrazi Displacer" drops the Displacer -- the backtracker over-tap spends Conservatory's {W}
+// on the {U} -- while Mariposa's bonus {U} alone pays the Grounds and leaves Conservatory for the Displacer. Three
+// per-cast levers pay it, each on its own: the give-back (MTG_PAY_SHRINK), the whole-turn prepay (MTG_PREPAY_COLOURS)
+// and the per-payment refine (MTG_PAY_REFINE). With all three off, THE LINE PAYER re-chooses the Training Grounds
+// payment and keeps the Displacer, so the engine's own apply casts the whole line. (This case once pinned the
+// native payer's drop and the audit's report of it; the native payer is gone since 2026-12-27.)
+TEST_CASE("viewer line check: with the per-cast levers off the line payer casts the EDF seed 3000 T4 line")
 {
     EnsureOracleCards();
     const GameState s = Edf3000T4();
@@ -304,31 +300,15 @@ TEST_CASE("viewer line check: the search's payment drops a cast the board pays f
     heurarm::t_arm[heurarm::PAY_SHRINK]     = 0;
     heurarm::t_arm[heurarm::PREPAY_COLOURS] = 0;
     heurarm::t_arm[heurarm::PAY_REFINE]     = 0;
-    heurarm::t_arm[heurarm::LINE_KEEP_CRIT] = 0;   // MTG_LINE_KEEP_CRIT (default ON) keeps the Displacer too
-    // The line payer (MTG_LINE_PAYER, default ON) re-chooses the Training Grounds payment and keeps the Displacer: the
-    // native payer's hole is what this audit pins, so the line payer is off for it.
-    const manaoracle::LineAudit a = [&] { linepay::LiveForce lp(0); return manaoracle::AuditLine(s, /*pre=*/true, plan); }();
+    heurarm::t_arm[heurarm::LINE_KEEP_CRIT] = 0;   // bookkeeping only now; off so the line payer alone pays it
+    const manaoracle::LineAudit a = manaoracle::AuditLine(s, /*pre=*/true, plan);
     heurarm::t_arm[heurarm::PAY_SHRINK]     = saved;
     heurarm::t_arm[heurarm::PREPAY_COLOURS] = saved_pc;
     heurarm::t_arm[heurarm::PAY_REFINE]     = saved_rf;
     heurarm::t_arm[heurarm::LINE_KEEP_CRIT] = -1;
     REQUIRE(a.audited);
-    CHECK_FALSE(a.engine_full);
-    CHECK(a.sibling == -1);
-    CHECK(a.dropped == "cast Eldrazi Displacer");
-    REQUIRE(a.payable);
-    CHECK(a.other_order.empty());
-    REQUIRE(a.pays.size() == 2);
-    CHECK(a.pays[0].what == "{U}");
-    CHECK(a.pays[1].what == "{2}{W}");
-    // The Grounds' {U} comes from Mariposa alone (its {C} face plus Fertile Ground's {U}); Conservatory is
-    // left for the Displacer.
-    REQUIRE(a.pays[0].taps.size() == 1);
-    CHECK(a.pays[0].taps[0].rfind("tap=Mariposa Military Base#2:", 0) == 0);
-    CHECK(a.rollback == "depth1");
-    CHECK(a.keep == 0);
-    CHECK(a.failed == 1);
-    CHECK_FALSE(a.later);
+    CHECK(a.engine_full);
+    CHECK(a.dropped.empty());
     // ...and nothing it did leaked: the board it was asked about is untouched.
     for (const Permanent& p : s.battlefield) { CHECK_FALSE(p.tapped); }
 }
@@ -2032,61 +2012,6 @@ TEST_CASE("mana oracle: a drop on a line that has already won is DROP-COVERED")
         CHECK(Has(v, "APPLY-DROP"));
     }
     const std::vector<std::string> v = manaoracle::PlanVerdict(s, /*pre=*/true, unpinned, { unpinned });
-    INFO("on: ", Joined(v));
-    CHECK_FALSE(Has(v, "APPLY-DROP"));
-    CHECK(Has(v, "DROP-COVERED"));
-}
-
-// An UNDECLARED drop the menu reaches anyway (MTG_ORACLE_UNDECL_MENU_COVER). Treasure Hunt s30106563 T4 (gate gi
-// 100000-119999, the leading undeclared shape), the game's own board: {no land + Treasure Hunt} off Reliquary Tower,
-// Ferrous Lake and Saprazzan Skerry, Land's Edge in hand, the opponent at 18. The engine pays Treasure Hunt with the
-// Skerry alone; the breakpoint continuation plays a Reliquary Tower and casts Land's Edge, which the plan does not name,
-// and the Edge drops (one red source). The oracle's payments leave the colours: Skerry + Ferrous Lake for the Hunt,
-// then the continuation plays Cascade Bluffs (or Steam Vents), casts the Edge and throws the hand, the Tower with it.
-// Every such board, {land=Cascade Bluffs + Treasure Hunt} or {land=Steam Vents + Treasure Hunt} reaches under the
-// engine's own line. MTG_ORACLE_DROP_WON is pinned off throughout: the throws win in the unit's apply, and that lever
-// would cover the drop first (in the game it did not fire), so the test isolates this one.
-TEST_CASE("mana oracle: an undeclared continuation drop whose board another menu entry reaches is DROP-COVERED")
-{
-    // The rung's own behaviour, as it runs with the line payer off and under the NC guard: outside NC the line payer
-    // owns the line and the rung is retired (linepay::RungsRetired, logs/line-payer/standdown-report.md).
-    linepay::LiveForce rung_pin(0);
-    EnsureOracleCards();
-    OracleEnvPin won_off("MTG_ORACLE_DROP_WON", "0");
-    static const TreasureHuntProvider prov;
-    GameState s = Board({ "Reliquary Tower", "Ferrous Lake", "Saprazzan Skerry" });
-    s.m_provider = &prov;
-    s.players[0].life = 20;
-    s.players[1].life = 18;
-    s.battlefield[2].counters.Add(Counter::Type::Depletion, 2);
-    Hand(s, { "Forgotten Cave", "Steam Vents", "Frostboil Snarl", "Reliquary Tower", "Frostboil Snarl", "Fiery Islet",
-              "Treasure Hunt", "Island", "Cascade Bluffs", "Sandstone Needle", "Ferrous Lake", "Cascade Bluffs",
-              "Forgotten Cave", "Steam Vents", "Island", "Temple of Epiphany", "Sandstone Needle", "Forgotten Cave",
-              "Lonely Sandbar", "Forgotten Cave", "Steam Vents", "Lonely Sandbar", "Sandstone Needle", "Reliquary Tower",
-              "Saprazzan Skerry", "Ferrous Lake", "Temple of Epiphany", "Land's Edge", "Thundering Falls" });
-    std::vector<std::string> lib{ "Frostboil Snarl", "Thundering Falls", "Saprazzan Skerry", "Reliquary Tower",
-                                  "Ferrous Lake", "Remote Isle", "Temple of Epiphany", "Lonely Sandbar", "Cascade Bluffs",
-                                  "Fiery Islet", "Temple of Epiphany", "Lonely Sandbar", "Treasure Hunt" };
-    for (int i = 0; i < 20; ++i) { lib.push_back("Gideon, Ally of Zendikar"); }
-    SetLibrary(s, lib);
-    TurnSolver::Plan hunt = PlanOf({ CastAction(s, "Treasure Hunt") });
-    TurnSolver::Plan bluffs = hunt;
-    bluffs.land_to_play = "Cascade Bluffs";
-    TurnSolver::Plan vents = hunt;
-    vents.land_to_play = "Steam Vents";
-    const std::vector<TurnSolver::Plan> menu{ hunt, bluffs, vents };
-    // The premise: alone on the menu the drop is an APPLY-DROP whichever way the lever is set (no other entry).
-    const std::vector<std::string> alone = manaoracle::PlanVerdict(s, /*pre=*/true, hunt, { hunt });
-    INFO("alone: ", Joined(alone));
-    REQUIRE(Has(alone, "APPLY-DROP"));
-    {
-        OracleEnvPin off("MTG_ORACLE_UNDECL_MENU_COVER", "0");
-        const std::vector<std::string> v = manaoracle::PlanVerdict(s, /*pre=*/true, hunt, menu);
-        INFO("off: ", Joined(v));
-        CHECK(Has(v, "APPLY-DROP"));
-        CHECK_FALSE(Has(v, "DROP-COVERED"));
-    }
-    const std::vector<std::string> v = manaoracle::PlanVerdict(s, /*pre=*/true, hunt, menu);
     INFO("on: ", Joined(v));
     CHECK_FALSE(Has(v, "APPLY-DROP"));
     CHECK(Has(v, "DROP-COVERED"));

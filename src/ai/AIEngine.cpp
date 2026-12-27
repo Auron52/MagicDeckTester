@@ -8242,7 +8242,6 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         haste_from_mana = def->card.IsCreature() && !bestow && TakeHasteFloatForCreatureSpell(state, pay_bill);
         bool paid_ok = false;
         {
-            ScarceHeldOnlyScope _sho(reserved_host > 0);   // the scarce hold outranks the host's (ManaPayment.h)
             PayReservedHostScope _prh(reserved_host);   // the rest walk releases it (MTG_LINE_SEQ_LAND_AURA)
             // A power doubler pays through the shared combat-payment hook (MTG_DOUBLER_COMBAT_PAY; rollout twin:
             // apply_one). It swaps the float, so `available` is re-derived around it.

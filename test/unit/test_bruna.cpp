@@ -2,7 +2,6 @@
 // puts, the CR 704.5m orphaned-Aura SBA (incl. the legend rule), Almost Perfect's layer-7b base set,
 // Glittering Wish's multicolour filter, Somberwald Sage's creature-only float, Bruna's attack-trigger
 // gather (and its provider dominance collapse), Colossification's ETB tap, and Arcanum Wings' swap.
-#include "ai/LinePayProbe.h"   // linepay::LiveForce: the retired rung, pinned with the line payer off
 #include <doctest/doctest.h>
 
 #include "ai/DecisionProviders.h"
@@ -281,11 +280,10 @@ TEST_CASE("Bruna: the Sage's burst takes the colour the line's unrestricted sour
 // FIRST, so a unit the payment over-produced is booked general whenever the bill could absorb the restricted ones.
 // Bruna mana-clean gate: the legacy min(restricted produced, leftover) booking put the over-produced unit in the
 // creature-only reserve and stranded the noncreature spell that followed.
+// (The noncreature cast that follows is the line payer's to keep payable now: these bare per-cast payments are outside
+// any apply, so the retired line-keep rung's check that it still paid was deleted with that rung, 2026-12-27.)
 TEST_CASE("Bruna: a creature payment's over-produced unit stays GENERAL when the Sage's units fit the bill")
 {
-    // The rung's own behaviour, as it runs with the line payer off and under the NC guard: outside NC the line payer
-    // owns the line and the rung is retired (linepay::RungsRetired, logs/line-payer/standdown-report.md).
-    linepay::LiveForce rung_pin(0);
     SUBCASE("s30051277 T3: Bruna, then Glittering Wish {G}{W}")
     {
         BoardBr b;
@@ -302,10 +300,6 @@ TEST_CASE("Bruna: a creature payment's over-produced unit stays GENERAL when the
             REQUIRE(TapForCostShared(b.s, bruna, /*for_creature=*/true, nullptr, true));
         }
         CHECK(b.s.floating_creature_mana.Total() == 0);
-        {
-            LineUnpaidCostScope hold(wish);
-            CHECK(TapForCostShared(b.s, wish, /*for_creature=*/false, nullptr, true));
-        }
     }
     SUBCASE("s30054069 T4: Bruna, then Arcanum Wings {1}{U}")
     {
@@ -324,10 +318,6 @@ TEST_CASE("Bruna: a creature payment's over-produced unit stays GENERAL when the
             REQUIRE(TapForCostShared(b.s, bruna, /*for_creature=*/true, nullptr, true));
         }
         CHECK(b.s.floating_creature_mana.Total() == 0);
-        {
-            LineUnpaidCostScope hold(wings);
-            CHECK(TapForCostShared(b.s, wings, /*for_creature=*/false, nullptr, true));
-        }
     }
     // Bruna d0 gi21770 T8: a floating {G} paid one of Bruna's generic pips before the Sages tapped, so the
     // over-produced Sage unit is swapped for it -- the {G} floats general and feeds Skycloud Expanse for Wings.

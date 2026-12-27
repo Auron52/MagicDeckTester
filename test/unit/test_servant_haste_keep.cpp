@@ -151,17 +151,14 @@ struct ArmHk
 
 }   // namespace
 
+// The native payment rung this once toggled (HasteKeepUnits) was deleted 2026-12-27; MTG_SERVANT_HASTE_KEEP is
+// bookkeeping only, and the line payer's haste demand (MTG_LINE_PAYER_HASTE) keeps the Firemind's haste.
 TEST_CASE("Servant haste keep: the Signet leaves the tagged {C}{C} for the Firemind, both worlds")
 {
-    for (const bool on : { false, true })
     {
+        const bool on = true;
         ArmHk arm(heurarm::SERVANT_HASTE_KEEP, on);
-        // The lever-off hole is the NATIVE payer's: the line payer closes it too (MTG_LINE_PAYER_HASTE, the case below),
-        // so the pin holds the line payer off.
-        std::optional<linepay::LiveForce> native;
-        if (!on) { native.emplace(0); }
-        INFO("MTG_SERVANT_HASTE_KEEP=" << on);
-        const GameState s = P5Board(on ? 1 : 0, /*firemind=*/true);
+        const GameState s = P5Board(1, /*firemind=*/true);
         const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
         const TurnSolver::Plan* p = CrackPlan(plans, { "Izzet Signet", "Niv-Mizzet, the Firemind" });
         REQUIRE(p != nullptr);
@@ -174,7 +171,7 @@ TEST_CASE("Servant haste keep: the Signet leaves the tagged {C}{C} for the Firem
             REQUIRE(FindHk(*g, 20) != nullptr);   // the Signet resolved
             const Permanent* niv = FindHk(*g, 30);
             REQUIRE(niv != nullptr);              // so did the Firemind
-            CHECK(niv->temp_haste == on);         // lever off: the Signet spent the haste
+            CHECK(niv->temp_haste == on);
         }
     }
 }
@@ -195,13 +192,12 @@ TEST_CASE("Servant haste keep: with no creature later in the line the Signet sti
     CHECK(untapped_islands == 4);
 }
 
-// MTG_LINE_PAYER_HASTE (LinePayProbe.h): with the native rung OFF, the line payer finds the same line on its own -- the
+// MTG_LINE_PAYER_HASTE (LinePayProbe.h): with the (bookkeeping) slot OFF, the line payer finds the same line on its own -- the
 // Firemind's cast is a haste strand (the Signet drained the tagged {C}{C}), and the backtracker re-pays the Signet off
 // the Islands so the Firemind takes a tagged {C}. Both worlds.
 TEST_CASE("Servant haste keep: with the rung off, the line payer keeps the Firemind's haste, both worlds")
 {
     REQUIRE(linepay::HasteOn());
-    linepay::LiveForce live(1);
     ArmHk arm(heurarm::SERVANT_HASTE_KEEP, false);
     const GameState s = P5Board(3, /*firemind=*/true);
     const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);

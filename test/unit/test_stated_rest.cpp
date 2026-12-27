@@ -89,8 +89,8 @@ Paid PayRaggadragga(const std::vector<std::string>& ord, int nc, bool other_libr
     static const BoarsProvider prov;
     struct Force
     {
-        explicit Force(int n) { linepay::t_live_force = 1; linepay::t_onecast_force = 1; linepay::t_nc_force = n; }
-        ~Force() { linepay::t_live_force = -1; linepay::t_onecast_force = -1; linepay::t_nc_force = -1; }
+        explicit Force(int n) { linepay::t_onecast_force = 1; linepay::t_nc_force = n; }
+        ~Force() { linepay::t_onecast_force = -1; linepay::t_nc_force = -1; }
     } force(nc);
     GameState s = BoarsBoard(prov, other_library_order, opp_land_num);
     std::vector<Action> line;
@@ -259,8 +259,8 @@ Paid PayOneSR(GameState s, const std::string& spell, const std::vector<std::stri
 {
     struct Force
     {
-        Force() { linepay::t_live_force = 1; linepay::t_onecast_force = 1; linepay::t_nc_force = 0; }
-        ~Force() { linepay::t_live_force = -1; linepay::t_onecast_force = -1; linepay::t_nc_force = -1; }
+        Force() { linepay::t_onecast_force = 1; linepay::t_nc_force = 0; }
+        ~Force() { linepay::t_onecast_force = -1; linepay::t_nc_force = -1; }
     } force;
     const CardDefinition& d = DefSR(spell);
     Card c = d.card;

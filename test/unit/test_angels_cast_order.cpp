@@ -17,7 +17,6 @@
 
 #include "ai/DecisionProviders.h"
 #include "ai/HeuristicArm.h"
-#include "ai/LinePayProbe.h"   // linepay::LiveForce: the native payer's hole, pinned with the line payer off
 #include "ai/ManaPayment.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
@@ -326,44 +325,30 @@ TEST_CASE("Angels order caveat (a): Giada right after Greaves when her hasted {W
     }
 }
 
-TEST_CASE("Payer: MTG_LINE_SPARE_TIGHT keeps Remote Farm's second {W} for the line at zero surplus")
+TEST_CASE("Payer: the line payer keeps Remote Farm's second {W} for the line at zero surplus")
 {
     // The A/B's lost-line class (angels ship gi2060 and its siblings): Remote Farm ({T}, remove a
     // depletion counter: {W}{W}) + Seraph Sanctuary ({C}), casting Sol Ring, Righteous Valkyrie {2}{W},
     // Lightstall Inquisitor {W} in the USER's order. Sol Ring takes the {C}; Righteous's {W} taps the
     // Farm and its {2} must come from Sol Ring's {C}{C}, so the Farm's second {W} floats for Lightstall.
-    // With the strict SHORT test the generic ate that {W} (owed 1, supply 1 -> "not short") and
-    // Lightstall stayed in hand; the zero-surplus test pays the generic off the spare Sol Ring.
-    // MTG_LINE_KEEP_ROCK (default ON) repairs the same strand from the other side (the line casts Sol Ring, so the
-    // line-keep rung judges the rest with it on the board): pinned OFF for the two lever arms, then ON with the lever off.
-    for (int tight : {0, 1, 2})
-    {
-        CAPTURE(tight);
-        ArmAO arm(1, 0);
-        heurarm::t_arm[heurarm::LINE_SPARE_TIGHT] = static_cast<std::int8_t>(tight == 1 ? 1 : 0);
-        heurarm::t_arm[heurarm::LINE_KEEP_ROCK] = static_cast<std::int8_t>(tight == 2 ? 1 : 0);
-        // MTG_LINE_KEEP_CRIT (default ON) repairs it too (the Farm is the last {W} source for Lightstall): pinned OFF.
-        heurarm::t_arm[heurarm::LINE_KEEP_CRIT] = 0;
-        linepay::LiveForce lp_off(0);   // the line payer (default ON) repairs it too: the native hole, pinned
-        const std::vector<std::string> hand = {"Lightstall Inquisitor", "Righteous Valkyrie", "Sol Ring"};
-        GameState s = BoardAO(0, hand, {"Seraph Sanctuary"});
-        PutAO(s, "Remote Farm", 9);
-        Counter dep; dep.type = Counter::Type::Depletion; dep.count = 2;
-        s.battlefield.back().counters.Add(dep);
-        TurnSolver::Plan plan = CastPlan(s, hand);
-        const std::vector<std::string> want = {"Sol Ring", "Righteous Valkyrie", "Lightstall Inquisitor"};
-        CHECK(TurnSolver::CanonicalNonSacCastOrder(s, plan) == want);
-        TurnSolver::ApplyPlan(s, plan, /*is_pre_combat=*/true);
-        if (tight) { CHECK(s.players[0].hand.empty()); }
-        else
-        {
-            REQUIRE(s.players[0].hand.size() == 1);   // the defect the lever fixes, pinned
-            CHECK(s.players[0].hand[0].m_name == "Lightstall Inquisitor");
-        }
-        heurarm::t_arm[heurarm::LINE_SPARE_TIGHT] = -1;
-        heurarm::t_arm[heurarm::LINE_KEEP_ROCK] = -1;
-        heurarm::t_arm[heurarm::LINE_KEEP_CRIT] = -1;
-    }
+    // The per-cast payer's generic ate that {W} and Lightstall stayed in hand; the native rungs that once repaired it
+    // (MTG_LINE_SPARE_TIGHT, the line-keep rung's ROCK/CRIT arms) were deleted 2026-12-27, and the line payer repairs
+    // it: pinned with the (bookkeeping-only) LINE_KEEP_ROCK / LINE_KEEP_CRIT slots off.
+    ArmAO arm(1, 0);
+    heurarm::t_arm[heurarm::LINE_KEEP_ROCK] = 0;
+    heurarm::t_arm[heurarm::LINE_KEEP_CRIT] = 0;
+    const std::vector<std::string> hand = {"Lightstall Inquisitor", "Righteous Valkyrie", "Sol Ring"};
+    GameState s = BoardAO(0, hand, {"Seraph Sanctuary"});
+    PutAO(s, "Remote Farm", 9);
+    Counter dep; dep.type = Counter::Type::Depletion; dep.count = 2;
+    s.battlefield.back().counters.Add(dep);
+    TurnSolver::Plan plan = CastPlan(s, hand);
+    const std::vector<std::string> want = {"Sol Ring", "Righteous Valkyrie", "Lightstall Inquisitor"};
+    CHECK(TurnSolver::CanonicalNonSacCastOrder(s, plan) == want);
+    TurnSolver::ApplyPlan(s, plan, /*is_pre_combat=*/true);
+    CHECK(s.players[0].hand.empty());
+    heurarm::t_arm[heurarm::LINE_KEEP_ROCK] = -1;
+    heurarm::t_arm[heurarm::LINE_KEEP_CRIT] = -1;
 }
 
 TEST_CASE("Angels order: the PROPOSED Giada-first amendment (MTG_ANGELS_GIADA_FIRST) and its default")
