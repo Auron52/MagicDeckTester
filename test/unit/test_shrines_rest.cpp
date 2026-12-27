@@ -2,7 +2,9 @@
 // ability, the duplicate-legend prune, Sterling Grove's windows, ShrinesProvider and its plan folds.
 #include <doctest/doctest.h>
 
+#include "ai/AIEngine.h"
 #include "ai/DecisionProviders.h"
+#include "ai/EngineFlags.h"
 #include "ai/HeuristicArm.h"
 #include "ai/SearchBudget.h"
 #include "ai/TranspositionTable.h"
@@ -777,3 +779,118 @@ TEST_CASE("Shrines: the ladder's deeper passes start at the win in hand")
     CHECK(won > 0);
     CHECK(total[1] < total[0]);
 }
+
+TEST_CASE("Human menu: over the order bound each cast set is listed once, in an order that makes every cast")
+{
+    struct Seam { ~Seam() { humanorder::t_fan_force = -1; } } seam;
+    // Plains and the Sanctum (3 enchantments) make {W}{W}{W}{W}: Tranquil Light first grows the Sanctum and both casts pay;
+    // Cleansing Fire first spends it all and strands Tranquil Light.
+    const GameState s = SrBoard({ "Serra's Sanctum", "Plains", "Honden of Infinite Rage", "Sanctum of Stone Fangs", "Paradox Haze" },
+                                { "Honden of Cleansing Fire", "Sanctum of Tranquil Light" });
+    const std::set<std::string> both = { "Sanctum of Tranquil Light", "Honden of Cleansing Fire" };
+    int folded = -1;
+    auto menu = [&](int bound)
+    {
+        humanorder::t_fan_force = bound;
+        TurnSolver::ClearPerGameCaches();
+        std::vector<TurnSolver::Plan> v = TurnSolver::EnumerateMainPlans(s, true);
+        folded = viewerplancap::Last().folded_order_sets;
+        return v;
+    };
+    auto of_both = [&](const std::vector<TurnSolver::Plan>& v)
+    {
+        std::vector<TurnSolver::Plan> out;
+        for (const TurnSolver::Plan& p : v) { if (SrCasts(p) == both) { out.push_back(p); } }
+        return out;
+    };
+    const std::vector<TurnSolver::Plan> full = menu(0);   // 0 = no fold: every order
+    CHECK(folded == 0);
+    const std::vector<TurnSolver::Plan> orders = of_both(full);
+    REQUIRE(orders.size() == 2);
+    CHECK(std::count_if(orders.begin(), orders.end(), [](const TurnSolver::Plan& p) { return p.would_drop.empty(); }) == 1);
+
+    CHECK(menu(2).size() == full.size());   // two orders are within a bound of two
+    CHECK(folded == 0);
+
+    const std::vector<TurnSolver::Plan> fold = menu(1);
+    CHECK(folded == 1);
+    const std::vector<TurnSolver::Plan> one = of_both(fold);
+    REQUIRE(one.size() == 1);
+    CHECK(one[0].would_drop.empty());
+    GameState t = s;
+    TurnSolver::ApplyPlan(t, one[0], true);
+    CHECK(SrCount(t, "Sanctum of Tranquil Light") == 1);
+    CHECK(SrCount(t, "Honden of Cleansing Fire") == 1);
+    // No cast set is lost.
+    std::set<std::set<std::string>> a, b;
+    for (const TurnSolver::Plan& p : full) { a.insert(SrCasts(p)); }
+    for (const TurnSolver::Plan& p : fold) { b.insert(SrCasts(p)); }
+    CHECK(a == b);
+}
+
+TEST_CASE("Shattered Heights is not offered beside the cast of the last card it could discard")
+{
+    struct Seam { ~Seam() { humanorder::t_unpinned_heights = false; } } seam;
+    // Sphere of Safety is neither a land nor a Shrine: once Stone Fangs is cast nothing is left to discard.
+    GameState s = SrBoard({ "Sanctum of Shattered Heights", "Sanctum of All", "Swamp", "Swamp", "Plains", "Plains", "Plains", "Plains",
+                            "Plains", "Plains" }, { "Sanctum of Stone Fangs", "Sphere of Safety" });
+    SrPut(s, "Goblin Guide", 40, 0, 1);   // a creature to aim at
+    auto count = [&](bool with_fangs, bool with_sphere)
+    {
+        TurnSolver::ClearPerGameCaches();
+        int n = 0;
+        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+        {
+            const std::set<std::string> c = SrCasts(p);
+            if (SrHeights(p) != nullptr && (c.count("Sanctum of Stone Fangs") != 0) == with_fangs
+                && (c.count("Sphere of Safety") != 0) == with_sphere) { ++n; }
+        }
+        return n;
+    };
+    for (bool human : { true, false })   // the person's unnamed activation, then the search's, which names its card
+    {
+        CAPTURE(human);
+        humanorder::t_unpinned_heights = human;
+        CHECK(count(true, false) == 0);
+        CHECK(count(true, true) == 0);
+    }
+    // Still offered while the hand keeps a card for it: one Plains casts neither card and pays the {1}.
+    s = SrBoard({ "Sanctum of Shattered Heights", "Sanctum of All", "Plains" }, { "Sanctum of Stone Fangs", "Sphere of Safety" });
+    SrPut(s, "Goblin Guide", 40, 0, 1);
+    humanorder::t_unpinned_heights = true;
+    CHECK(count(false, false) > 0);
+}
+
+TEST_CASE("Honden of Infinite Rage aimed at ourselves for lethal ends the game in the upkeep")
+{
+    TargetChooser self = [](const GameState&, const CardDefinition&, int me, int, int, const std::vector<ChosenTarget>&)
+    { return std::vector<ChosenTarget>{ ChosenTarget{ 0, me, 0 } }; };
+    struct Restore { TargetChooser* was = g_play_target_chooser; ~Restore() { g_play_target_chooser = was; } } restore;
+    // Three Shrines: Rage deals 3. Stone Fangs would drain the opponent out in the first main phase.
+    auto board = [&](int life)
+    {
+        GameState s = SrBoard({ "Honden of Infinite Rage", "Sanctum of Stone Fangs", "Honden of Cleansing Fire" });
+        s.players[0].life = life;
+        s.players[1].life = 3;
+        return s;
+    };
+    auto play = [](GameState& s)
+    {
+        AIEngine eng(MulliganProfile::DefaultProfile(), /*depth=*/0, /*budget_ms=*/0);
+        GameEngine ge(eng);
+        return ge.PlayOutFrom(s, s.turn_number, GameEngine::ResumeAt::UpkeepTail);
+    };
+    GameState dead = board(3);
+    CHECK_FALSE(dead.own_death_live);   // the deck is not stamped
+    const std::size_t lib = dead.players[0].library.size();
+    g_play_target_chooser = &self;
+    CHECK(play(dead) == -1);
+    CHECK(dead.players[0].life == 0);                // Cleansing Fire never resolves
+    CHECK(dead.players[1].life == 3);
+    CHECK(dead.players[0].library.size() == lib);    // no draw step
+
+    GameState alive = board(4);
+    CHECK(play(alive) == alive.turn_number);         // at 1 life (then 4) the turn goes on, and Stone Fangs wins it
+    CHECK_FALSE(alive.own_death_live);
+}
+

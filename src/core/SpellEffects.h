@@ -66001,6 +66001,17 @@ inline void PerformUpkeepShrines(GameState& state)
                     if (ShrineEventOn() && gone) EmitPlayEvent(state.turn_number, "damage", name + ": its target is gone, no damage");
                     else if (ShrineEventOn()) EmitPlayEvent(state.turn_number, "damage", name + ": " + std::to_string(x * hp.upkeep_shrine_damage) + " damage to "
                                 + (target == 0 ? "the opponent" : target == kAbilitySelfTarget ? "you" : "a creature"));
+                    // CR 704.5a: at 0 life from our own trigger we lose before the next one resolves. The deck is not stamped
+                    // own_death_live (its shock and fetch life is bookkeeping, and the stamp re-prices the search), so the
+                    // loss is armed here, by the damage itself. Only a person aims it: ShrineDamageFaceOnly.
+                    if (target == kAbilitySelfTarget && !OpponentHasLost(state)
+                        && state.players[static_cast<std::size_t>(me)].life <= 0 && !PlayerCantLose(state, me))
+                    {
+                        state.own_death_live = true;
+                        if (ShrineEventOn()) EmitPlayEvent(state.turn_number, "lifeloss", name + ": you are at "
+                                    + std::to_string(state.players[static_cast<std::size_t>(me)].life) + " life and lose the game (CR 704.5a)");
+                        return;
+                    }
                 }
                 if (hp.upkeep_shrine_discard > 0)
                 {

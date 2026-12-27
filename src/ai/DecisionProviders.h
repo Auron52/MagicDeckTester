@@ -5337,6 +5337,9 @@ public:
     const char* CastOrderTierName(int rank) const override;
     bool        CastOrderTotalByName() const override { return true; }
     bool        OrderOpaqueCastsByRank() const override { return true; }
+    // Every spell of the list is an enchantment whose triggers wait for an upkeep, a draw step or a first main phase.
+    // What the order does change, Serra's Sanctum's yield and a land Aura's mana, is payment.
+    bool        CastOrderOnlyPays() const override { return true; }
     // Sterling Grove: no legend we already control or hold (a second copy is worth nothing in play). Every other name stays.
     std::vector<std::string> TutorCandidates(const GameState& s, int controller, const CardParams& pp) const override;
     bool TutorNeedsCandidate(const GameState& s, int controller, const CardParams& pp) const override;

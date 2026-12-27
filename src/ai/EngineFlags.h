@@ -3523,6 +3523,33 @@ inline Dumper g_dumper;
 // MTG_VIEWER_PLAN_CAP=0 restores the unbounded viewer (the one-binary A/B and the escape hatch);
 // MTG_VIEWER_PLAN_CAP_POSITIONS=<n> retunes the bound. Default 65536 positions, chosen from the
 // measurement above: the frames at ~25k plans cost ~0.6 s per click, the ones past 100k cost 3-11 s.
+// ---- THE HUMAN MENU'S CAST-ORDER FOLD (MTG_HUMAN_ORDER_FAN, value-carrying, default 256; 0 = no fold) ------
+// The human menu applies every cast ORDER of every cast set on a copy of the board (up to 120 per set) to drop
+// orders that end alike and to name the casts an order cannot pay for. With a dozen cards in hand that is all the
+// time there is: Shrines s9103 T7 (17 cards) applied 533,226 orders for one menu, s9111 T6 17,842 for 848 cast
+// sets, and the play server gives a step 120 s.
+// For a deck whose casts do nothing to one another beyond the mana (DecisionProvider::CastOrderOnlyPays; Shrines),
+// above this many orders in one enumeration (one land choice), each cast set is listed ONCE: in the deck's
+// canonical order when that order makes every cast, else in the first order that does; a set no order can make is
+// listed as before. The order stays the player's: the viewer pins the queue through --cast-order on every line of
+// two or more actions, and CheckLine matches a line by its cards when no listed plan has its order.
+// 256: four spells castable together in any combination are 60 orders, five are 320.
+// The count is a function of the board alone, never of time or work done, because a menu shown by one process is
+// answered by index in another.
+namespace humanorder
+{
+// Test seam: >= 0 pins the bound on this thread AND opens the ordering expansion outside human play (unit tests
+// cannot switch HumanPlayActive() on). -1 = as run.
+inline thread_local int t_fan_force = -1;
+// Test seam: emit Shattered Heights' activation as human play does, one action with no card named.
+inline thread_local bool t_unpinned_heights = false;
+inline int FanMax()
+{
+    static const int v = EnvInt("MTG_HUMAN_ORDER_FAN", 256);
+    return t_fan_force >= 0 ? t_fan_force : v;
+}
+}   // namespace humanorder
+
 namespace viewerplancap
 {
 inline bool On()
@@ -3639,10 +3666,13 @@ struct Trunc
     // decision JSON stops claiming `dropped_names` are missing from a menu that may well offer them
     // (claude-play sweep seed 80016: "dropped_names: Stroke of Genius" over a menu that cast it).
     bool   executor_menu = false;
+    // Cast sets this menu lists in ONE cast order instead of every order (humanorder::FanMax). Not a truncation: no
+    // cast set, target, colour or land is missing, and the order is the player's queue. Fired() does not read it.
+    int    folded_order_sets = 0;
     bool   Fired() const { return dropped_groups > 0 || pooled_groups > 0; }
 };
 
-// Live accumulator, written by CapGroupsBySituationalRank.
+// Live accumulator, written by CapGroupsBySituationalRank (and by the cast-order fold).
 inline Trunc& Acc()
 {
     static Trunc t;

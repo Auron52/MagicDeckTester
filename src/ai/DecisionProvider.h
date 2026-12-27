@@ -4524,6 +4524,11 @@ public:
     // MTG_UNPRUNED (UnprunedGate::SearchOrder) for the standing A/B.
     virtual bool WantsCastOrderingSearch() const { return false; }
 
+    // CastOrderOnlyPays -- in this deck, two orders of the same casts in one main phase differ in nothing but which mana
+    // paid and which casts got paid: no cast draws, no cast or arrival triggers, no spell reads what came before it.
+    // Read by the human menu's cast-order fold only (humanorder::FanMax, EngineFlags.h); autonomous play never asks.
+    virtual bool CastOrderOnlyPays() const { return false; }
+
     // PrunesAcceleratorWithoutPayoff -- payoff-prune gate (the ritual-guard's search-side analog; the user's
     // spec). A mana ritual is a ONE-TURN accelerant: its float empties at end of turn (identical to Hinata's
     // Reality Spasm untap). So a plan that casts a ritual but no PAYOFF -- a Dragon (creature), Dragonstorm

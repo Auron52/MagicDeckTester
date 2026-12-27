@@ -304,6 +304,8 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
     // Chance Encounter and other upkeep triggers can win before the draw step.
     // Do not ask the viewer for another choice after that game has ended.
     if (CheckWinCondition(state)) { return; }
+    // ...nor after it killed us. Scoped to the Shrines' upkeep, the one trigger known to do it before our draw.
+    if (state.deck_has_upkeep_shrines && SelfHasLostUnderModel(state)) { NoteOwnDeath(state); return; }
     if (at <= static_cast<int>(ResumeAt::Draw))
     {
         DrawStep(state);
@@ -1361,6 +1363,8 @@ void GameEngine::UpkeepTail(GameState& state)
     // Shrines: the Hondens, Sanctum of All's put, Paradox Haze's additional upkeeps (consumes this crossing's share of
     // scripted_shrine_crossing). Lockstep twin in SimulateUpkeepAfterArrivals; deck-gated -> inert elsewhere.
     PerformUpkeepShrines(state);
+    // A Honden aimed at ourselves killed us (CR 704.5a): no later trigger, prompt or draw. RunTurnFrom ends the turn.
+    if (state.deck_has_upkeep_shrines && SelfHasLostUnderModel(state)) { return; }
     // Spore counters (the Thallid family), before the other upkeep triggers. Mirrors
     // TurnSolver::SimulateEndAndStartNextTurn (lockstep). Param-gated -> byte-identical elsewhere.
     PerformUpkeepSporeCounters(state);

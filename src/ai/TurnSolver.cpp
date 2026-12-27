@@ -60178,9 +60178,10 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 if (!FloatLeftoverManaEnabled()) { pool.AddPool(state.floating_mana); }   // the pool already credits the float
                 if (pool.CanPay(cost))
                 {
-                    std::vector<std::string> pins = HumanPlayActive() ? std::vector<std::string>{ std::string() }
-                                                                      : ActivationDiscardClasses(state, *sd);
-                    if (!HumanPlayActive())
+                    const bool asked = HumanPlayActive() || humanorder::t_unpinned_heights;   // the card is asked as it is paid
+                    std::vector<std::string> pins = asked ? std::vector<std::string>{ std::string() }
+                                                          : ActivationDiscardClasses(state, *sd);
+                    if (!asked)
                     {
                         const std::vector<int> targets = DiscardDamageTargetClasses(state, state.active_player_index);
                         if (targets.size() > 1)
@@ -100701,7 +100702,7 @@ static bool OrderingSearchEnabled(const GameState& state)
     // post-T2 board. DecisionUnpruned(gate) is a few predictable branches; autonomous runs (env unset,
     // gate closed either way) and the viewer (gate open throughout) are unchanged.
     static const bool s_env = EnvOn("MTG_SEARCH_ORDER");
-    const bool global = s_env || DecisionUnpruned(UnprunedGate::SearchOrder);
+    const bool global = s_env || humanorder::t_fan_force >= 0 || DecisionUnpruned(UnprunedGate::SearchOrder);
     // Archetype opt-in (WantsCastOrderingSearch): Dragonstorm searches its combo cast order by default.
     // Provider-scoped so every other deck stays byte-identical (base hook returns false). Cheap per-call
     // vtable check -- the real cost is the k! applies below, gated behind this.
@@ -107659,7 +107660,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
     // is the line without the activation. Autonomous actions carry their pin and never reach this.
     std::vector<char> unpinned_heights(cands.size(), 0);
     bool any_unpinned_heights = false;
-    if (HumanPlayActive())
+    if (HumanPlayActive() || humanorder::t_unpinned_heights)
     {
         for (std::size_t j = 0; j < cands.size(); ++j)
         {
@@ -108476,6 +108477,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                                  if (vamp_prefilter && pre.vamp.built
                                      && SubsetVampOutletInvalidPre(state, cands, s, /*fold_from_odometer=*/true, pre.vamp))
                                  { return false; }
+                                 // This walk emits past eval_and_push_gated, so the gate's rule is asked here too.
+                                 if (any_unpinned_heights && heights_has_no_card(s)) { return enum_priced_stop || enum_void_poll(); }
                                  if (lg_refine)
                                  {
                                      int cost = 0;
@@ -110851,6 +110854,38 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
     // dropped here, drop_partial_vamp below), in place, so the plan order is unchanged.
     const bool rfx_only = !full_order || sat_collapse;
 
+    // THE HUMAN MENU'S CAST-ORDER FOLD (humanorder::FanMax, EngineFlags.h): on a menu with too many orders to try,
+    // one plan per cast set, in an order that makes every cast. Only for a deck whose cast order decides nothing
+    // but the payment, and never without the drop label, which is what says that an order makes every cast.
+    auto fan_of = [](const TurnSolver::Plan& p) -> long long
+    {
+        std::vector<const std::string*> names;
+        for (const Action& a : p.actions)
+        { if (a.kind == Action::Kind::CastFromHand && !a.sacrifice_land) { names.push_back(&a.card_name.str()); } }
+        if (names.size() < 2 || names.size() > 5) { return 0; }   // over 5! = 120 the expansion keeps the canonical order
+        std::sort(names.begin(), names.end(), [](const std::string* x, const std::string* y) { return *x < *y; });
+        long long perms = 1, same = 1;
+        for (std::size_t i = 1; i < names.size(); ++i)
+        {
+            perms *= static_cast<long long>(i + 1);
+            same = *names[i] == *names[i - 1] ? same + 1 : 1;
+            perms /= same;
+        }
+        return perms;
+    };
+    bool fold_orders = false;
+    if ((HumanPlayActive() || humanorder::t_fan_force >= 0) && humanorder::FanMax() > 0 && g_order_drop_label
+        && !rfx_only && !loam_order && !ResolveProvider(state).WantsCastOrderingSearch()
+        && ResolveProvider(state).CastOrderOnlyPays())
+    {
+        long long fan = 0;
+        for (const TurnSolver::Plan& p : deduped)
+        {
+            fan += fan_of(p);
+            if (fan > humanorder::FanMax()) { fold_orders = true; break; }
+        }
+    }
+
     std::vector<TurnSolver::Plan> ordered;
     ordered.reserve(deduped.size());
     for (TurnSolver::Plan& p : deduped)
@@ -110957,7 +110992,16 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
             auto by_name = [&](int x, int y) { return reorder[x].card_name.str() < reorder[y].card_name.str(); };
             std::sort(idx.begin(), idx.end(), by_name);
             do { orderings.push_back(idx); } while (std::next_permutation(idx.begin(), idx.end(), by_name));
+            if (fold_orders)
+            {
+                // The canonical order first (it comes round again below and folds on its end state).
+                for (size_t i = 0; i < idx.size(); ++i) { idx[i] = static_cast<int>(i); }
+                std::stable_sort(idx.begin(), idx.end(),
+                                 [&](int x, int y) { return CastOrderLess(state, reorder[x], reorder[y]); });
+                orderings.insert(orderings.begin(), idx);
+            }
         }
+        const bool fold_this = fold_orders && !rfx_plan;
 
         std::unordered_set<TranspositionTable::Key, TranspositionTable::KeyHash> seen_states;
         const std::size_t ordered_before = ordered.size();
@@ -111090,7 +111134,11 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                 // can only ADD direct damage (e.g. the rebuild), so also mark a win if this ordering
                 // kills outright. Keeps winning orderings sorted first (not cut under budget).
                 cand.wins_this_turn = p.wins_this_turn || (OpponentHasLost(copy));
+                const bool makes_all = cand.would_drop.empty();
+                if (fold_this && makes_all)
+                { ordered.erase(ordered.begin() + static_cast<std::ptrdiff_t>(ordered_before), ordered.end()); }
                 ordered.push_back(std::move(cand));
+                if (fold_this && makes_all) { ++viewerplancap::Acc().folded_order_sets; break; }
             }
         }
         // No ordering survived (every one places an Aura before its creature): keep the base plan

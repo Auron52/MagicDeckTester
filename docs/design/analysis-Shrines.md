@@ -118,3 +118,51 @@ fold rarely applies because the lands have different names. eac49644a (integrato
 
 **Not done:** the prune on/off comparison and the Panglacial bucket comparison (both wait for mtg.9); seed 118's cause; seed 114's turn 2
 (83K units in one decision on mtg.7).
+
+## Claude-play sweep
+- commit: `6abbc212b`
+- seeds: 9101-9116 games: 16
+- flags: 3 unresolved
+
+Driver: Claude agents, four agents with four seeds each, 2026-12-27. All 16 games were won. No comparison against the search was run, so this
+sweep says nothing about whether the search plays these seeds better or worse. Per-game notes: `logs/shrines/sweep/s91NN.md` (not in git).
+
+| Won on | Seeds |
+|---|---|
+| T6 | 9108, 9109, 9111, 9115 |
+| T7 | 9101, 9102, 9103, 9104, 9105, 9107, 9110, 9112, 9113, 9116 |
+| T8 | 9114 |
+| T9 | 9106 |
+
+9109 had one free turn and 9111 one mulligan.
+
+**Unresolved until the next build confirms them:**
+- **Turn menus too slow with a big hand** (9101, 9103, 9105, 9111, 9114). CPU on mtg.9 at the viewer's settings: 9103 T7 284 s, 9111 T6 87 s, 9114 T9
+  28 s; the viewer gives up at 120 s. Cause: every cast order of every cast set was played out on a copy of the board (533,226 orders at 9103).
+  Fix in the commit that adds this section: over 256 orders for one land choice, each cast set is listed once, in an order that makes every cast.
+  The player's own order still applies (`--cast-order`; the viewer always sends it). Not built, not timed.
+- **Shattered Heights offered with nothing left to discard** (9112 T6, 9113 T9). The line casts the only card Heights could discard, and the
+  activation is then skipped without a word. 3e249e510's filter was right but one of the enumeration's walks (`MTG_WALK_DFS`) went past it: with that
+  walk off, mtg.10 drops exactly the three bad lines of 9113 T9. Fixed in the commit that adds this section, with a unit test; not built. Human menu
+  only: the search names the card it discards, and that name is checked on every walk.
+- **Our own death in the upkeep did not end the turn** (9105): Infinite Rage aimed at ourselves for lethal, and the turn went on (CR 704.5a). Fixed in
+  the commit that adds this section, with a unit test; not built. The loss is armed by that damage, not for the whole deck. The search aims Rage at the
+  opponent only, so its play is unchanged by construction.
+
+**Fixed:**
+
+| Flag | Seeds | Commit | Replayed |
+|---|---|---|---|
+| Utopia Sprawl and Sanctum of All in one line lost {W} from Serra's Sanctum | 9101 T5 | c87f8e834, 00d1cd8df, c05e805bc | mtg.10: {W}{W}{W} left |
+| Vivid Creek spent a counter it did not need | 9102 T4 | 4ecdbb0ee, 87300df3f | mtg.10: both counters kept |
+| Vivid Meadow spent its last counter with a free {U} available | 9105 | 4ecdbb0ee | mtg.9 |
+| A {1} cost tapped the enchanted Breeding Pool before the bare one | 9112 T6 | 4ecdbb0ee | mtg.9 |
+| Two Wild Growths on Plains and Swamp not offered | 9107 T4 | 00d1cd8df, c05e805bc | mtg.10: offered |
+| Sterling Grove still asked in the upkeep after the game was won | 9102, 9105, 9110, 9116 | 3e249e510 | mtg.10, 9116 only |
+| Aura host in the library shown as "#14" | 9116 | 3e249e510 | mtg.10: host named |
+| "7 damage to a creature" logged for a Rage trigger with no target left | 9112 | 3e249e510 | no |
+
+mtg.9 is the scratch build of b786c2d64, mtg.10 of 525c25a24. The other 3e249e510 fixes have no unit test.
+
+**Not a defect here:** a dead Spirit token stays listed in our graveyard (9108, 9113). Known engine-wide modelling, described in
+`SpellEffects.h`; no effect in these games. No rules flags: 9104, 9106, 9109, 9114, 9115.

@@ -4209,6 +4209,10 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
             os << " },\n";
         }
     }
+    // One cast order per cast set on this menu (humanorder::FanMax): the count of sets listed that way, so a reader
+    // who picks by index knows that other orders exist and are asked for with --cast-order. Absent when nothing folded.
+    if (viewerplancap::Last().folded_order_sets > 0)
+    { os << "  \"orders_folded\": " << viewerplancap::Last().folded_order_sets << ",\n"; }
     // ---- FREE-EQUIP AFFORDANCE (human play only) --------------------------------------------
     // Every "attach this loose Equipment to that creature for {0}" move the ENGINE OFFERS on this
     // board, harvested from the FULL `plans` list and deduped by (equipment copy, host).
