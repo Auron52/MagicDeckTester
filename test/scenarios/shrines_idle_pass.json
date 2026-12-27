@@ -1,6 +1,6 @@
 {
   "_comment": [
-    "Shrines (2026-12-27, part 1). Fruitful Harvest's {W}{W}{W}{W} could cast Wrath of God, which would destroy the 2/2 that wins next turn: the search must end the phase and let the mana expire."
+    "Shrines (2026-12-27, part 1). Fruitful Harvest's {R}{R} could cast Pyroclasm, which would destroy the summoning-sick 2/2 that wins next turn: the search must end the phase and let the mana expire."
   ],
   "deck": "decks/Shrines/Shrines.cod",
   "on_the_play": true,
@@ -13,21 +13,15 @@
       "name": "Sanctum of Fruitful Harvest"
     },
     {
-      "name": "Honden of Cleansing Fire"
-    },
-    {
       "name": "Sanctum of Tranquil Light"
     },
     {
-      "name": "Sanctum of Shattered Heights"
-    },
-    {
-      "name": "White Knight",
+      "name": "Goblin Guide",
       "sick": true
     }
   ],
   "hand": [
-    "Wrath of God"
+    "Pyroclasm"
   ],
   "library_filler": "Forest",
   "library_size": 30,
