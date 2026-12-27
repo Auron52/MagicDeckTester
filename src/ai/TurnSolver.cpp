@@ -87048,6 +87048,342 @@ static int AtkRelBetter(const GameState& orig_end, const GameState& alt_end)
     return 0;
 }
 
+// ---- THE LIFE RELEASE (MTG_LINE_PAYER_LIFE, DEFAULT ON; =0 the payer's own payment) ----------------------------------
+// A WITHIN-TURN payment optimisation of the line payer, the attack release's twin for LIFE; it adds NO search branch
+// (USER 2026-12-25: "the mana system NEVER adds branches"). The payer pays a painland's coloured mode, Ancient Tomb,
+// City of Brass, a horizon land or Thran Portal while another payment of the same plan costs less life: the mana
+// oracle's DOMINATED-LIFE class (10,492 flags on the 2026-12-27 census, Melira Pod 10,064: T4 {Chord, Pod} paid with
+// Caves of Koilos / Llanowar Wastes coloured modes while Ignoble Hierarch's painless colour went to a generic pip), and
+// docs/design/ancient-tomb-pain-ordering-2026-12-25.md (Fungus: the Tomb pays generic pips while Forests stay up).
+// USER 2026-12-25 on the Tomb: "not something urgent for goldfishing, but will be relevant when we get to 1v1."
+//
+// LIFE IS A TIE-BREAK AFTER LINE FEASIBILITY, never a reason to drop a cast:
+//   1. The payer's own line is applied as before. Nothing more happens unless one of its payments cost life
+//      (lifepay::t_pain moved) at a pip where a painless candidate existed (lifepay::t_alt moved: the only pip where
+//      the hold below picks differently).
+//   2. THE HOLD (ManaPayment.h lifepay): the plan is re-applied from its entry with every tap that costs life for its
+//      pip ranked behind every tap that does not, in every band. An order, never a filter; the line payer's
+//      backtracker still repairs a cast the re-apply strands, from the payer's own enumeration (painful payments
+//      included). One re-apply, no enumeration of payments by the release itself.
+//   3. THE EXACT TEST (LifeRelBetter). The re-applied line replaces the payer's own only when it realises the plan
+//      IDENTICALLY -- the end-of-main board equal in every member except which of our permanents are tapped, the
+//      floating mana (when it empties at the end of the main) and our life -- at strictly more life, and either
+//      leaves every permanent the payer's line left untapped untapped too (the oracle's dominance: same plan, same
+//      board, more life), or, goldfish only, the creatures and lands it trades away buy nothing this turn: combat
+//      (SimulateCombat) and the end-step ping sweep deal no less, and main 2 (pre-combat applies) keeps every plan of
+//      the payer's line's board (no open land drop with a land in hand, EnumeratePlans superset). So Ancient Tomb
+//      stays up and the Forests pay when nothing later this turn wanted the Forests; when a later green pip of the
+//      plan needs the Forest, the held re-apply strands or re-pays it and the identity test keeps the Tomb's payment.
+// Top-level applies only, never in human play, on the mana oracle's scripted copies, a breakpoint prefix capture /
+// resume, a preparation stub, a deferred post-combat tail, or an armed board (Prevent Damage's pain policy owns pain);
+// beyond-horizon rollouts only with MTG_LINE_PAYER_LIFE_ROLLOUT=1 (default OFF, the attack release's split). A plan that
+// stopped at a breakpoint is not re-paid (its main is not over). Under the NC guard (MTG_NC_SEARCH, LinePayProbe.h
+// NcRechoiceAllowed) a plan whose apply met hidden information is never re-paid: the payment before a reveal is the
+// payer's own (USER: "We need to make the tricky payment decision before we reveal the new cards").
+namespace liferel
+{
+static bool On()
+{
+    static const bool v = EnvOn("MTG_LINE_PAYER_LIFE", true);   // DEFAULT ON; =0 disables
+    return heurarm::Flag(heurarm::LINE_PAYER_LIFE, v) && linepay::LiveOn();
+}
+static bool RolloutOn()
+{
+    static const bool v = EnvOn("MTG_LINE_PAYER_LIFE_ROLLOUT", false);   // DEFAULT OFF; =1 releases in rollouts too
+    return heurarm::Flag(heurarm::LINE_PAYER_LIFE_ROLLOUT, v);
+}
+static thread_local int t_busy = 0;
+struct Stats
+{
+    std::atomic<long long> scans{0}, pained{0}, no_alt{0}, nc_refused{0}, bp_stop{0}, armed{0}, same{0}, accepted{0},
+                           accepted_trade{0}, rej_identity{0}, rej_life{0}, rej_damage{0}, rej_m2{0}, rej_bp{0},
+                           rej_1v1{0}, life_saved{0};
+    ~Stats()
+    {
+        static const bool s_print = EnvOn("MTG_LINE_PAYER_LIFE_STATS");   // DIAGNOSTIC, default off
+        if (!s_print) { return; }
+        std::fprintf(stderr, "[life-release] scans=%lld pained=%lld no_alt=%lld nc_refused=%lld bp_stop=%lld armed=%lld"
+                             " same=%lld accepted=%lld accepted_trade=%lld rej_identity=%lld rej_life=%lld rej_damage=%lld"
+                             " rej_m2=%lld rej_bp=%lld rej_1v1=%lld life_saved=%lld\n",
+                     scans.load(), pained.load(), no_alt.load(), nc_refused.load(), bp_stop.load(), armed.load(),
+                     same.load(), accepted.load(), accepted_trade.load(), rej_identity.load(), rej_life.load(),
+                     rej_damage.load(), rej_m2.load(), rej_bp.load(), rej_1v1.load(), life_saved.load());
+    }
+};
+static Stats g_stats;
+// A tap of ours that can cost life this main: an untapped permanent with a life-costing mana ability, or a land in hand
+// that has one (the plan may play it).
+static bool Precheck(const GameState& s)
+{
+    const int a = s.active_player_index;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != a || p.tapped || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && EffectiveTapSelfDamage(s, *d) > 0) { return true; }
+    }
+    for (const Card& c : s.players[a].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr && d->card.IsLand() && d->params.tap_self_damage > 0) { return true; }
+    }
+    return false;
+}
+}   // namespace liferel
+
+// THE EXACT TEST (see above). 0 = the held line is better; otherwise why not (1 identity, 2 life, 3 damage, 4 main 2,
+// 5 a trade under 1v1 rules). `trade` is set when the held line taps something the payer's line left untapped.
+static int LifeRelBetter(const GameState& orig_end, const GameState& alt_end, bool is_pre_combat, bool& trade)
+{
+    trade = false;
+    const int a = orig_end.active_player_index;
+    if (alt_end.players[a].life <= orig_end.players[a].life) { return 2; }
+    const bool floats_vanish = FloatLeftoverManaEnabled() && !ManaRetentionFor(orig_end, a).Any();
+    auto mask = [a, floats_vanish](GameState& g)
+    {
+        for (Permanent& p : g.battlefield) { if (p.controller_index == a) { p.tapped = false; p.mana_flex = 0; } }
+        if (floats_vanish)
+        {
+            g.floating_mana = ManaPool{};
+            g.floating_creature_mana = ManaPool{};
+            g.floating_bigspell_mana = ManaPool{};
+            g.floating_bigspell_pp = nullptr;
+            g.floating_haste_c = 0;
+            g.floating_prepay_c = 0; g.floating_prepay_c_stamp = 0xFF;
+            g.floating_cco_wild = 0; g.floating_cco_wild_stamp = 0xFF;
+            g.prepay_wild_true = GameState::PrepayWildTrue{};   // the float's own booking records go with it
+        }
+        g.players[a].life = 0;
+    };
+    {
+        atkrel::Lease lo, la;
+        *lo.g = orig_end; *la.g = alt_end;
+        mask(*lo.g); mask(*la.g);
+        if (!(*lo.g == *la.g)) { return 1; }
+    }
+    // The oracle's dominance: everything the payer's line left untapped is untapped in the held line too.
+    bool superset = true;
+    for (const Permanent& p : orig_end.battlefield)
+    {
+        if (p.controller_index != a || p.tapped) { continue; }
+        const Permanent* q = nullptr;
+        for (const Permanent& r : alt_end.battlefield) { if (r.card.m_number == p.card.m_number) { q = &r; break; } }
+        if (q == nullptr || q->tapped) { superset = false; break; }
+    }
+    if (superset) { return 0; }
+    trade = true;
+    // A TRADE (a source the payer's line kept up is spent instead of the life): goldfish only, and only when the rest of
+    // the turn does not miss it. Under 1v1 rules an untapped source is an instant-speed option the goldfish model
+    // cannot price, so only the dominance above is taken there.
+    if (orig_end.triad_rules_observable) { return 5; }
+    atkrel::Lease lo, la;
+    GameState& oc = *lo.g;
+    GameState& ac = *la.g;
+    oc = orig_end; ac = alt_end;
+    GameLogger* const alog = g_apply_logger;
+    GameLogger* const rlog = g_reveal_logger;
+    g_apply_logger = nullptr; g_reveal_logger = nullptr;
+    struct LogBack { GameLogger* a; GameLogger* r; ~LogBack() { g_apply_logger = a; g_reveal_logger = r; } } log_back{ alog, rlog };
+    const ApplyRewind quiet(nullptr, nullptr, nullptr);   // combat and the menus must leave the apply's channels alone
+    struct Quiet
+    {
+        const ApplyRewind& q;
+        ~Quiet()
+        {
+            g_dropped_cast_count = q.drops0;
+            for (int k = 0; k < 5; ++k) { if (q.sinks[k] != nullptr && q.sinks[k]->size() > q.sink0[k]) { q.sinks[k]->resize(q.sink0[k]); } }
+        }
+    } quiet_back{ quiet };
+    if (is_pre_combat)
+    {
+        SimulateCombat(oc);
+        SimulateCombat(ac);
+        const int od = a == 0 ? 1 : 0;
+        if ((oc.opponent_lost_life_this_turn && !ac.opponent_lost_life_this_turn)
+            || (oc.player_dealt_damage_this_turn[od] & ~ac.player_dealt_damage_this_turn[od]) != 0
+            || (oc.deck_tracks_noncombat_damage
+                && ac.noncombat_damage_received_this_turn[1 - a] < oc.noncombat_damage_received_this_turn[1 - a]))
+        { return 3; }
+        const bool o_won = OpponentHasLost(oc), a_won = OpponentHasLost(ac);
+        if (o_won || a_won) { return (a_won && !SelfHasLost(ac)) ? 0 : 3; }
+    }
+    {
+        atkrel::Lease po, pa;
+        *po.g = oc; *pa.g = ac;
+        PingDorkEndSweep(*po.g, a);
+        PingDorkEndSweep(*pa.g, a);
+        if (pa.g->players[1 - a].life > po.g->players[1 - a].life || pa.g->players[a].life <= po.g->players[a].life)
+        { return 3; }
+    }
+    if (!is_pre_combat) { return 0; }
+    // Main 2 unchanged (AtkRelBetter's test): the post-combat untapped set is a superset, or main 2 has nothing more it
+    // could do with the payer's line's board than with the held line's.
+    bool post_superset = true;
+    for (const Permanent& p : oc.battlefield)
+    {
+        if (p.controller_index != a || p.tapped) { continue; }
+        const Permanent* q = nullptr;
+        for (const Permanent& r : ac.battlefield) { if (r.card.m_number == p.card.m_number) { q = &r; break; } }
+        if (q == nullptr || q->tapped) { post_superset = false; break; }
+    }
+    if (post_superset) { return 0; }
+    const Player& ap = oc.ActivePlayer();
+    if (ap.lands_played_this_turn < ap.LandDropsAvailable())
+    {
+        for (const Card& c : ap.hand)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d != nullptr ? d->card.IsLand() : c.IsLand()) { return 4; }
+        }
+    }
+    const std::vector<TurnSolver::Plan> po = EnumeratePlans(oc, false);
+    const std::vector<TurnSolver::Plan> pa = EnumeratePlans(ac, false);
+    for (const TurnSolver::Plan& x : po)
+    {
+        if (x.actions.empty()) { continue; }
+        bool found = false;
+        for (const TurnSolver::Plan& y : pa) { if (y.actions == x.actions) { found = true; break; } }
+        if (!found) { return 4; }
+    }
+    return 0;
+}
+
+// The life release around the line payer's restart loop (see above). Called by ApplyPlanDirect for the payer's own
+// line and for the attack release's held re-apply alike, so the attack release compares life-released lines.
+static void ApplyPlanDirectLifePay(GameState& state, const TurnSolver::Plan& plan_in, bool is_pre_combat,
+                                   std::vector<Action>* out_breakpoint, BpPrefixSnap* bp_capture,
+                                   const BpPrefixSnap* bp_resume, int caller_line, bool* passive_complete,
+                                   TurnSolver::PassiveBreakpointRecords* passive_events)
+{
+    if (g_apd_depth != 0 || liferel::t_busy != 0 || bp_capture != nullptr || bp_resume != nullptr
+        || plan_in.prep_ply_depth > 0 || plan_in.actions.empty() || state.m2_tail || state.dmg_events_armed
+        || manaoracle::t_hook != nullptr || linepay::t_suppress_lrk != 0 || linepay::Busy() || HumanPlayActive()
+        || !liferel::On())
+    {
+        ApplyPlanDirectLinePay(state, plan_in, is_pre_combat, out_breakpoint, bp_capture, bp_resume, caller_line,
+                               passive_complete, passive_events);
+        return;
+    }
+    const bool in_rollout = !linepay::IsRealBoard(state) && (plan_in.horizon_leaf || InBeyondHorizonRollout());
+    if ((in_rollout && !liferel::RolloutOn()) || std::all_of(plan_in.actions.begin(), plan_in.actions.end(),
+                    [](const Action& x) { return x.kind == Action::Kind::PlayLand; }) || !liferel::Precheck(state))
+    {
+        ApplyPlanDirectLinePay(state, plan_in, is_pre_combat, out_breakpoint, bp_capture, bp_resume, caller_line,
+                               passive_complete, passive_events);
+        return;
+    }
+    liferel::g_stats.scans.fetch_add(1, std::memory_order_relaxed);
+    // The entry board: the attack release's copy when it gave one (equal to `state` here), else a warm lease.
+    const GameState* const given_entry = t_atkrel_entry;
+    t_atkrel_entry = nullptr;
+    std::optional<atkrel::Lease> entry_lease;
+    if (given_entry == nullptr) { entry_lease.emplace(); *entry_lease->g = state; }
+    const GameState& entry = given_entry != nullptr ? *given_entry : *entry_lease->g;
+    const ApplyRewind rewind(out_breakpoint, passive_complete, passive_events);
+    const unsigned long long epoch0 = linepay::t_hidden_epoch;
+    auto apply = [&]
+    {
+        t_atkrel_entry = &entry;   // ApplyPlanDirectLinePay's rewind board: no second copy
+        ApplyPlanDirectLinePay(state, plan_in, is_pre_combat, out_breakpoint, bp_capture, bp_resume, caller_line,
+                               passive_complete, passive_events);
+    };
+    const long long pain0 = lifepay::t_pain, alt0 = lifepay::t_alt;
+    apply();   // the payer's own line
+    if (t_restart_unwinding != 0 || OpponentHasLost(state) || SelfHasLost(state)) { return; }
+    if (lifepay::t_pain == pain0) { return; }   // no life paid for mana
+    liferel::g_stats.pained.fetch_add(1, std::memory_order_relaxed);
+    static const bool s_always = EnvOn("MTG_LINE_PAYER_LIFE_ALWAYS");   // DIAGNOSTIC, default off: skip the t_alt test
+    if (lifepay::t_alt == alt0 && !s_always)
+    {
+        liferel::g_stats.no_alt.fetch_add(1, std::memory_order_relaxed);
+        static const bool s_trace_na = EnvOn("MTG_LINE_PAYER_LIFE_TRACE");
+        if (s_trace_na && (linepay::IsRealBoard(state) || (linepay::t_ctx_state == &state && linepay::t_ctx_kind == 3)))
+        { std::fprintf(stderr, "[life-release] T%d no_alt (life %d)\n", state.turn_number, state.players[state.active_player_index].life); }
+        return;
+    }
+    const std::size_t bp_n = out_breakpoint != nullptr ? out_breakpoint->size() : 0;
+    if (bp_n > rewind.out_bp0.size()) { liferel::g_stats.bp_stop.fetch_add(1, std::memory_order_relaxed); return; }
+    if (!linepay::NcRechoiceAllowed(entry, state, epoch0))
+    { liferel::g_stats.nc_refused.fetch_add(1, std::memory_order_relaxed); return; }
+    liferel::g_stats.armed.fetch_add(1, std::memory_order_relaxed);
+    const bool snap_ok = g_apply_logger == nullptr && g_reveal_logger == nullptr && g_enum_drop_names == nullptr
+                         && g_line_order_capture == nullptr && g_human_step_fail_sink == nullptr
+                         && g_play_dropped_cast_sink == nullptr && g_play_dropped_reason_sink == nullptr;
+    atkrel::Lease orig_lease;
+    std::swap(*orig_lease.g, state);
+    const GameState& orig_end = *orig_lease.g;
+    const std::vector<Action> orig_bp = out_breakpoint != nullptr ? *out_breakpoint : std::vector<Action>{};
+    std::optional<ApplyRewind> orig_out;
+    if (snap_ok) { orig_out.emplace(out_breakpoint, passive_complete, passive_events); }
+    rewind.Restore(state, entry, out_breakpoint, bp_capture, passive_complete, passive_events);
+    {
+        ++liferel::t_busy;
+        ++lifepay::t_hold;
+        struct Back { ~Back() { --lifepay::t_hold; --liferel::t_busy; } } back;
+        apply();   // THE HOLD: the same plan, painless taps first
+    }
+    if (t_restart_unwinding != 0) { return; }
+    if (boardid::BoardsEqual(state, orig_end))
+    {
+        liferel::g_stats.same.fetch_add(1, std::memory_order_relaxed);
+        static const bool s_trace_same = EnvOn("MTG_LINE_PAYER_LIFE_TRACE");
+        if (s_trace_same && (linepay::IsRealBoard(state) || (linepay::t_ctx_state == &state && linepay::t_ctx_kind == 3)))
+        { std::fprintf(stderr, "[life-release] T%d same (life %d)\n", state.turn_number, state.players[state.active_player_index].life); }
+        return;
+    }
+    int why = 0;
+    bool trade = false;
+    if (out_breakpoint != nullptr && !(*out_breakpoint == orig_bp)) { why = 6; }
+    else
+    {
+        ++liferel::t_busy;
+        struct Back { ~Back() { --liferel::t_busy; } } back;
+        why = LifeRelBetter(orig_end, state, is_pre_combat, trade);
+    }
+    // DIAGNOSTIC (MTG_LINE_PAYER_LIFE_TRACE, default off): one line per armed release on the real board or the mana
+    // oracle's engine apply (LinePayProbe.h CtxScope kind 3), with each line's taps and life.
+    static const bool s_trace = EnvOn("MTG_LINE_PAYER_LIFE_TRACE");
+    const bool s_trace_on = s_trace && (linepay::IsRealBoard(state)
+                                        || (linepay::t_ctx_state == &state && linepay::t_ctx_kind == 3));
+    auto trace = [&](int verdict)
+    {
+        const int a = state.active_player_index;
+        auto taps = [a](const GameState& g)
+        {
+            std::string t;
+            for (const Permanent& p : g.battlefield)
+            { if (p.controller_index == a && p.tapped) { t += " " + p.card.m_name.str() + "#" + std::to_string(p.card.m_number); } }
+            return t;
+        };
+        std::string pl;
+        for (const Action& x : plan_in.actions) { pl += " " + std::to_string(static_cast<int>(x.kind)) + ":" + x.card_name.str(); }
+        std::fprintf(stderr, "[life-release] T%d %s plan={%s} verdict=%d trade=%d life %d -> %d\n  orig taps:%s\n  held taps:%s\n",
+                     state.turn_number, is_pre_combat ? "m1" : "m2", pl.c_str(), verdict, trade ? 1 : 0,
+                     orig_end.players[a].life, state.players[a].life, taps(orig_end).c_str(), taps(state).c_str());
+    };
+    if (why == 0)
+    {
+        if (s_trace_on) { trace(0); }
+        liferel::g_stats.accepted.fetch_add(1, std::memory_order_relaxed);
+        if (trade) { liferel::g_stats.accepted_trade.fetch_add(1, std::memory_order_relaxed); }
+        const int a = state.active_player_index;
+        liferel::g_stats.life_saved.fetch_add(state.players[a].life - orig_end.players[a].life, std::memory_order_relaxed);
+        return;
+    }
+    if (s_trace_on) { trace(why); }
+    (why == 1 ? liferel::g_stats.rej_identity : why == 2 ? liferel::g_stats.rej_life : why == 3 ? liferel::g_stats.rej_damage
+     : why == 4 ? liferel::g_stats.rej_m2 : why == 5 ? liferel::g_stats.rej_1v1 : liferel::g_stats.rej_bp)
+        .fetch_add(1, std::memory_order_relaxed);
+    if (orig_out)
+    {
+        std::swap(state, *orig_lease.g);
+        orig_out->RestoreOutputs(out_breakpoint, bp_capture, passive_complete, passive_events);
+        return;
+    }
+    rewind.Restore(state, entry, out_breakpoint, bp_capture, passive_complete, passive_events);
+    apply();   // the payer's own line stands
+}
+
 // The apply entry every caller uses: the attack release around the line payer's restart loop.
 static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, bool is_pre_combat,
                             std::vector<Action>* out_breakpoint,   // default args on the fwd decl
@@ -87060,7 +87396,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
         || state.m2_tail || state.triad_rules_observable || manaoracle::t_hook != nullptr
         || linepay::t_suppress_lrk != 0 || linepay::Busy() || HumanPlayActive() || !atkrel::On())
     {
-        ApplyPlanDirectLinePay(state, plan_in, is_pre_combat, out_breakpoint, bp_capture, bp_resume, caller_line,
+        ApplyPlanDirectLifePay(state, plan_in, is_pre_combat, out_breakpoint, bp_capture, bp_resume, caller_line,
                                passive_complete, passive_events);
         return;
     }
@@ -87069,7 +87405,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
     if ((in_rollout && !atkrel::RolloutOn()) || std::all_of(plan_in.actions.begin(), plan_in.actions.end(),
                     [](const Action& x) { return x.kind == Action::Kind::PlayLand; }) || !atkrel::Precheck(state))
     {
-        ApplyPlanDirectLinePay(state, plan_in, is_pre_combat, out_breakpoint, bp_capture, bp_resume, caller_line,
+        ApplyPlanDirectLifePay(state, plan_in, is_pre_combat, out_breakpoint, bp_capture, bp_resume, caller_line,
                                passive_complete, passive_events);
         return;
     }
@@ -87082,7 +87418,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
     auto apply = [&]
     {
         t_atkrel_entry = &entry;
-        ApplyPlanDirectLinePay(state, plan_in, is_pre_combat, out_breakpoint, bp_capture, bp_resume, caller_line,
+        ApplyPlanDirectLifePay(state, plan_in, is_pre_combat, out_breakpoint, bp_capture, bp_resume, caller_line,
                                passive_complete, passive_events);
     };
     apply();   // the payer's own line

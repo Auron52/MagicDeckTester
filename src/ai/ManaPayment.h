@@ -703,6 +703,25 @@ inline bool HoldHere(const GameState& s) { return t_hold != nullptr && t_hold->b
 // `pay` makes the payment on the board it is given; a failed trial is rewound to the board as the payment found it.
 bool HoldPay(GameState& state, const std::function<bool(GameState&)>& pay);
 }   // namespace atkpay
+// ---- THE LIFE RELEASE'S HOLD (MTG_LINE_PAYER_LIFE; TurnSolver.cpp, "THE LIFE RELEASE") ----
+// The release re-applies a plan whose payments cost life (a painland's coloured mode, Ancient Tomb, City of Brass, a
+// horizon land, Thran Portal) with the hold armed on this thread: the payer's per-pip greedy (TapForCostDirect) ranks
+// every tap that costs life for THIS pip behind every tap that does not, in every band (a painless mana creature now
+// outranks a painland's coloured mode, and Ancient Tomb's {C}{C} hurts for a generic pip too). An ORDER, never a filter:
+// a pip only a painful source can pay is still paid, and the line payer's backtracker still repairs a cast the re-apply
+// strands. The release keeps the re-applied line only if it realises the plan identically at less life (TurnSolver.cpp).
+// Counters (this thread, never reset; the release reads deltas):
+//   t_pain -- life paid by unarmed mana taps (ManaPayment.cpp tap_source);
+//   t_alt  -- greedy picks, outside the hold, where the chosen tap cost life while a painless candidate for the same pip
+//             existed. The hold changes the greedy's pick only at such a pip, so a line with none re-makes itself under
+//             the hold: the release skips the re-apply (MTG_LINE_PAYER_LIFE_ALWAYS=1, diagnostic, re-applies anyway).
+namespace lifepay
+{
+inline thread_local int t_hold = 0;
+inline thread_local long long t_pain = 0;
+inline thread_local long long t_alt = 0;
+inline bool HoldOn() { return t_hold > 0; }
+}   // namespace lifepay
 // MTG_POST_APPLY_ORACLE (PostApplyOracle.h): manaoracle::RefinePayment on a recorded real payment, under the refine's
 // own scratch context. Diagnostic; copies only.
 namespace manaoracle { struct PayOption; }
