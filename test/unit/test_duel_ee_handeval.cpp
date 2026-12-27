@@ -229,6 +229,26 @@ TEST_CASE("ee buckets: opponent-aware shed -- Calming Verse is kept over Explora
     CHECK(Names(h, eehand::ShedOrder(h, {}, TermsVs(kCyclone)))[0] == "Exploration");    // four Cyclones: 0.64 > 0.4
 }
 
+TEST_CASE("ee buckets: set6 EE-Stompy seq 3 -- the 2-fetch six goes to five in both seats (stopgap keep)")
+{
+    // Offline mirror margins value - W2: -0.57 on the play, -0.31 on the draw (no land beyond the two fetches; only the
+    // pitched Force of Vigor and Sterling Grove are castable before a third land).
+    const std::vector<Card> deck = EeDeckCards();
+    const auto h = EhHand(kStompySeq3);
+    CHECK(eehand::Decide(deck, h, 1, true, TermsVs(kStompy)) == KeepGuard::ForceMulligan);
+    CHECK(eehand::Decide(deck, h, 1, false, TermsVs(kStompy)) == KeepGuard::ForceMulligan);
+}
+
+TEST_CASE("ee buckets: opponent-dependent keep -- a two-Force-of-Vigor hand keeps vs Cyclone, mulligans vs Burn")
+{
+    // Mirror margins on the play: +1.20 vs Cyclone (Force of Vigor hits its artifacts), -1.19 vs Midrange Burn (nothing).
+    const std::vector<Card> deck = EeDeckCards();
+    const auto h = EhHand({ "Force of Vigor", "Forest", "Windswept Heath", "Opalescence", "Calming Verse",
+                            "Utopia Sprawl", "Force of Vigor" });
+    CHECK(eehand::Decide(deck, h, 0, true, TermsVs(kCyclone)) == KeepGuard::ForceKeep);
+    CHECK(eehand::Decide(deck, h, 0, true, TermsVs(kMBurn)) == KeepGuard::ForceMulligan);
+}
+
 TEST_CASE("ee buckets: forced keep at four cards; seven lands mulligan")
 {
     const std::vector<Card> deck = EeDeckCards();
