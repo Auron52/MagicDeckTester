@@ -924,7 +924,8 @@ protected:
         bool any_nonbasic = false;   // all-basic picks (Myriad Landscape): the rule has nothing to choose
         for (std::size_t i = 1; i < picks.size(); ++i)
         {
-            if (duelprov::LandNeedScoreOf(s, controller, picks[i]) > front) { return false; }
+            if (duelprov::LandNeedCoarse(duelprov::LandNeedScoreOf(s, controller, picks[i]))
+                > duelprov::LandNeedCoarse(front)) { return false; }
             for (const std::string& n : picks[i])
             {
                 const CardDefinition* d = CardDatabase::Instance().Lookup(n);

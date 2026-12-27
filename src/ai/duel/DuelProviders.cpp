@@ -465,7 +465,7 @@ void RuledFetchPrune(const GameState& state, int controller, std::vector<std::st
     // LAND NEED: and only when that basic pays every pip the best target pays (a second white source for WW: Plains,
     // not a third Forest); otherwise the dual stays in the choice.
     if (best_cover <= std::max(basic_cover, 0)
-        && (basic < 0 || need[static_cast<std::size_t>(basic)] >= best_need))
+        && (basic < 0 || LandNeedCoarse(need[static_cast<std::size_t>(basic)]) >= LandNeedCoarse(best_need)))
     { keep(basic >= 0 ? basic : most); return; }
     // DUEL-FETCH (MTG_DUEL_FETCH_DEFER, default off; DuelFetchDeferBasic): the dual covers a needed colour no basic
     // does, yet that colour is covered elsewhere and the remaining sources pay the hand as well as the dual would --
@@ -803,15 +803,18 @@ bool KeepBestBasic(const GameState& state, int controller, std::vector<std::stri
         if (d == nullptr || !IsBasicLandDef(*d)) { any_nonbasic = true; }
     }
     if (!any_nonbasic) { return false; }   // all basic: the rule has nothing to choose
+    // A basic paying as much as the best target (coarse score); among those, the one making the short colour.
+    int pick = -1;
     for (std::size_t i = 0; i < cands.size(); ++i)
     {
         const CardDefinition* d = CardDatabase::Instance().Lookup(cands[i]);
-        if (d == nullptr || !IsBasicLandDef(*d) || need[i] < best) { continue; }
-        const std::string n = cands[i];
-        cands.assign(1, n);
-        return true;
+        if (d == nullptr || !IsBasicLandDef(*d) || LandNeedCoarse(need[i]) < LandNeedCoarse(best)) { continue; }
+        if (pick < 0 || need[i] > need[static_cast<std::size_t>(pick)]) { pick = static_cast<int>(i); }
     }
-    return false;
+    if (pick < 0) { return false; }
+    const std::string n = cands[static_cast<std::size_t>(pick)];
+    cands.assign(1, n);
+    return true;
 }
 
 bool BasicDominatesLandDrop(const GameState& state, int controller, const CardDefinition& land)
@@ -828,7 +831,7 @@ bool BasicDominatesLandDrop(const GameState& state, int controller, const CardDe
         if (d == nullptr || !IsBasicLandDef(*d)) { continue; }
         if (std::find(seen.begin(), seen.end(), c.m_name.str()) != seen.end()) { continue; }
         seen.push_back(c.m_name.str());
-        if (LandNeedScore(state, controller, { d }) >= mine) { return true; }
+        if (LandNeedCoarse(LandNeedScore(state, controller, { d })) >= LandNeedCoarse(mine)) { return true; }
     }
     return false;
 }
@@ -855,11 +858,12 @@ void DuelLandPickOrder(const GameState& state, int controller, bool basics_first
     std::vector<std::size_t> o(picks.size());
     for (std::size_t i = 0; i < o.size(); ++i) { o[i] = i; }
     // The basics rule first (a basic that pays everything the best pick pays), then need, then the provider's order.
-    auto top_basic = [&](std::size_t i) { return basics_first && basic[i] != 0 && need[i] >= best; };
+    auto top_basic = [&](std::size_t i)
+    { return basics_first && basic[i] != 0 && LandNeedCoarse(need[i]) >= LandNeedCoarse(best); };
     std::stable_sort(o.begin(), o.end(), [&](std::size_t a, std::size_t b)
     {
         if (top_basic(a) != top_basic(b)) { return top_basic(a); }
-        return by_need && need[a] > need[b];
+        return (by_need || top_basic(a)) && need[a] > need[b];
     });
     std::vector<std::vector<std::string>> out;
     out.reserve(picks.size());
