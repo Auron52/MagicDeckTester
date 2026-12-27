@@ -256,3 +256,38 @@ Reading (effort, per the USER's 2026-12-27 question):
 - **Byte identity.** With every lever at its default, a 6-game job (seed 27122704, gi 4-9, one mulligan
   game) gives the same digest (082e3888aa40659f), the same units (4,771,225), the same bottom_work
   (2,453,666) and identical per-game `.wins` under this branch's binary and the d23e6d021 binary.
+
+## Confounded reading (2026-12-27, in progress)
+
+USER 2026-12-27, verbatim: *"We should be checking whether the games that are worse in our bottoming are
+because of clairvoyance by confounding them. If the bottoming still wins then we should analyze them using
+inference to see if there is anything off."*
+
+USER 2026-12-27, on the bar, verbatim: *"And, to be clear, it doesn't need to be 100% as good as the
+lookahead even after confounding, but it would be preferable if it were at least close if this is to be the
+default going forward."* So the verdict number is the gap between the confounded shipped and confounded bucket
+arms (A_c vs C_c), reported with its standard error. Real bucket defects found by the per-game inference
+are what would close it.
+
+**Levers added (commit 80cc287a3 and the build/test commit after it).**
+- `MTG_CONFOUND_BOTTOM3`, a heurarm slot. It is the per-job `MTG_CONFOUND_BOTTOM=3`: after the bottoming
+  decision it reshuffles the remaining library from the game seed and re-salts the mid-game shuffles. A set
+  slot pins the whole confound (true = mode 3, false = none). Unset falls back to the process env, so it is
+  byte-identical when unset. The confound sits in `HandleMulligan` after `BottomCards` returns, so it
+  follows every route: shipped rollouts, blind rollouts, bucket, the stopgap, and a table. The unit test
+  checks all four non-table routes. The manifest refuses the slot beside an env `MTG_CONFOUND_BOTTOM`.
+- Manifest `confound_salt` (int, > 0) re-keys the confound's reshuffle and re-salt; 0 or unset keeps the
+  confound's own seeds. With `force_mulligan` pinning the hand and the bottom, a salt ensemble gives N fresh
+  blind continuations of one (hand, bottom). That is the blind-EV probe. A salt on a job with no confound
+  is refused.
+
+**Pairing caveat.** The confound reshuffles the WHOLE remaining library, including the bottomed cards. So
+under the confound a bottom decision acts only through the composition of the kept hand: the bottomed
+cards are no longer guaranteed to be out of reach for the rest of the game. Paired arms reshuffle with the
+same seed. Their libraries differ only in which cards were bottomed, so most positions still line up, but
+a bottomed card can be redrawn in one arm where the other arm draws the card it kept.
+
+**Only mulligan games are run.** On a kept 7 no arm bottoms and the confound never fires, so every arm
+plays the identical game (paired difference exactly 0). A d0 pre-pass lists the mulligan seeds (the keep
+decision does not read depth or the bottoming route). Checked on the smoke: d0's mulligan games are exactly
+the 15 games where any arm changed play. Population effect = mulligan-game effect x mulligan rate.
