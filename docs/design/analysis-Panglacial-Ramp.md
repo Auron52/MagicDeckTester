@@ -186,3 +186,11 @@ USER instruction: started 2026-12-24 ~23:25 UTC to use inference budget over the
   deals other draws; no slow game was short of a colour. The rule stays.
 - Running: `logs/panglacial/land/fix2.sh` (`fix2.out`, ends FIX2_DONE): builds, scenarios + units, cost bar, budget-0 screen, 280-game replay.
 - Next: commit, budget-0 rows, rebase, tiers (smoke, regression incl. references, overnight once), `verify_deck.py`, land.
+
+### Checkpoint 2026-12-27 01:15 UTC
+- Rebased onto origin f6dc498ef. Smoke + regression ALL PASS: 848 existing rows unchanged in every game, 12 new Panglacial rows accepted.
+  All 1,153 references replay (0 drift); scenarios 46/46.
+- Official cost gate (`suite_gate.py --cost --no-run`, same pooled run as Hinata): PASS, 0.295x in units (limit 0.65x), 0.200x in time.
+- Running: the overnight tier for this deck only (`logs/panglacial/land/overnight.sh`, `overnight.out`, ends OVERNIGHT_DONE), then
+  `post.sh` (`post.out`, ends POST_DONE): value-tie check (720 games) and `verify_deck.py`.
+- Next: accept overnight, read the verification, land through the push queue, watch CI.

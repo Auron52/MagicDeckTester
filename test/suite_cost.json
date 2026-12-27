@@ -5,12 +5,12 @@
  "decks": {
   "hinata": {
    "cost_metric": "play_setting_real_v4",
-   "cost_per_game_ms": 20375.25,
+   "cost_per_game_ms": 61438.4233,
    "cost_per_game_units": 79351.18,
-   "d3b10_ms_per_game": 10201.8133,
+   "d3b10_ms_per_game": 26771.3467,
    "d3b10_shape": "hinata_regression_d3_b10",
    "d3b10_units_per_game": 48581.84,
-   "jobs": 6,
+   "jobs": 7,
    "key": "hinata",
    "play": {
     "budget_ms": 30,
@@ -19,15 +19,28 @@
    },
    "play_shape": "hinata_regression_play_d5_b30",
    "shapes": {
+    "hinata2hg_regression_play_d5_b30": {
+     "bottom_ms": 0,
+     "bottom_ms_per_game": 0.0,
+     "bottom_units": 0,
+     "bottom_units_per_game": 0.0,
+     "games": 75,
+     "ms": 3510992,
+     "ms_per_game": 46813.2267,
+     "real_ms_per_game": 46813.2267,
+     "real_units_per_game": 81585.7333,
+     "units": 6118930,
+     "units_per_game": 81585.7333
+    },
     "hinata_regression_d3_b10": {
      "bottom_ms": 0,
      "bottom_ms_per_game": 0.0,
      "bottom_units": 0,
      "bottom_units_per_game": 0.0,
      "games": 75,
-     "ms": 765136,
-     "ms_per_game": 10201.8133,
-     "real_ms_per_game": 10201.8133,
+     "ms": 2007851,
+     "ms_per_game": 26771.3467,
+     "real_ms_per_game": 26771.3467,
      "real_units_per_game": 48581.84,
      "units": 3643638,
      "units_per_game": 48581.84
@@ -38,16 +51,16 @@
      "bottom_units": 0,
      "bottom_units_per_game": 0.0,
      "games": 300,
-     "ms": 6112575,
-     "ms_per_game": 20375.25,
-     "real_ms_per_game": 20375.25,
+     "ms": 18431527,
+     "ms_per_game": 61438.4233,
+     "real_ms_per_game": 61438.4233,
      "real_units_per_game": 79351.18,
      "units": 23805354,
      "units_per_game": 79351.18
     }
    },
    "tier": "regression",
-   "total_core_ms": 7647854,
+   "total_core_ms": 25676891,
    "value_sidecar": true
   },
   "modernauras": {
@@ -95,6 +108,66 @@
    },
    "tier": "regression",
    "total_core_ms": 1189220,
+   "value_sidecar": false
+  },
+  "panglacial": {
+   "cost_metric": "play_setting_real_v4",
+   "cost_per_game_ms": 12290.1,
+   "cost_per_game_units": 23387.72,
+   "d3b10_ms_per_game": 8655.0,
+   "d3b10_shape": "panglacial_regression_d3_b10",
+   "d3b10_units_per_game": 19538.92,
+   "jobs": 8,
+   "key": "panglacial",
+   "play": {
+    "budget_ms": 20,
+    "depth": 5,
+    "value_play": false
+   },
+   "play_shape": "panglacial_regression_play_d5_b20",
+   "shapes": {
+    "panglacial2hg_regression_play_d5_b20": {
+     "bottom_ms": 1868523,
+     "bottom_ms_per_game": 77855.125,
+     "bottom_units": 5734804,
+     "bottom_units_per_game": 238950.1667,
+     "games": 24,
+     "ms": 2327487,
+     "ms_per_game": 96978.625,
+     "real_ms_per_game": 19123.5,
+     "real_units_per_game": 35114.25,
+     "units": 6577546,
+     "units_per_game": 274064.4167
+    },
+    "panglacial_regression_d3_b10": {
+     "bottom_ms": 834196,
+     "bottom_ms_per_game": 33367.84,
+     "bottom_units": 2812677,
+     "bottom_units_per_game": 112507.08,
+     "games": 25,
+     "ms": 1050571,
+     "ms_per_game": 42022.84,
+     "real_ms_per_game": 8655.0,
+     "real_units_per_game": 19538.92,
+     "units": 3301150,
+     "units_per_game": 132046.0
+    },
+    "panglacial_regression_play_d5_b20": {
+     "bottom_ms": 2250199,
+     "bottom_ms_per_game": 45003.98,
+     "bottom_units": 6580775,
+     "bottom_units_per_game": 131615.5,
+     "games": 50,
+     "ms": 2864704,
+     "ms_per_game": 57294.08,
+     "real_ms_per_game": 12290.1,
+     "real_units_per_game": 23387.72,
+     "units": 7750161,
+     "units_per_game": 155003.22
+    }
+   },
+   "tier": "regression",
+   "total_core_ms": 6264988,
    "value_sidecar": false
   },
   "zombies": {
