@@ -1,6 +1,7 @@
 # DRAFT cast orders: Cantrips, Planeswalkers, Triple Triad
 
-**Status: DRAFT, 2026-12-27. USER-owned; each order needs the USER's review.** Nothing is built.
+**Status: USER-REVIEWED 2026-12-27 (answers at the end: Cantrips and Triple orders OK as drafted, PW table adopted as
+the one-per-line order).** Nothing is built yet.
 
 Why: USER 2026-12-27, *"Same with Cast Order. Realistically these both should be part of the process. A candidate
 should be recommended by AI and I review it + provide feedback."* Today none of these three providers overrides
@@ -116,3 +117,39 @@ Exceptions (visible only):
    Or would you rather save the free cast for an Eldrazi?
 5. **Triple Triad:** the tutor order is Enlightened, then Worldly, then Congregation last. The last one cast ends up on
    top, where Triad flips it. Does that match how you stack them?
+
+---
+
+## USER answers (2026-12-27), verbatim, and what follows from them
+
+> 9. That seems okay to me. Though if we want to be really smart about it you would Brainstorm, ponder or preordain and try
+> to use single draws when the cards on top are good and cards that allow us to get rid of them when they are bad. This
+> might be a bit too tricky for how our cast order is designed, though.
+> 10. Bolts going at the end (particularly trying to finish off the opponent) seems okay.
+> 11. Let's make a order with one per line, but yes you are right that most of the time it doesn't matter that much. Your
+> idea seems reasonable.
+> 12. I think that order is reasonable, since we might choose to free cast the Triple Triad if nothing else good shows up.
+> Though that also relies on us actually handling this case that way. If we don't apply the free cast there it might not
+> work.
+> 13. The order shouldn't matter much here because they all mess each other up. Incidentally a potential prune case, since
+> casting multiple of these without casting or drawing the top card is going to be dominated by holding the one that was
+> wasted, except maybe due to clairvoyance.
+
+* **Cantrips:** the 12-line order stands as drafted, Bolt late. The "smart" sequencing in answer 9 (after a Brainstorm,
+  pick a single-draw spell when the top is good and a scry/shuffle spell when it is bad) depends on what the top cards
+  are, so it is not a fixed rank. It belongs to the search, which sees the revealed top after each cantrip resolves and
+  can branch on the next spell; the order only breaks ties. Noted, not built.
+* **Planeswalkers:** the 21-line table above is the order.
+* **Triple Triad:** the 15-line order stands; tutor order is a don't-care (answer 13).
+* **OWED before Triple adoption (answer 12):** prove the same-main line "cast One with the Multiverse, then free-cast
+  Triple Triad from hand" is findable. The engine offers the free cast generically for any hand spell once One with the
+  Multiverse is on our battlefield (TurnSolver cast sources, `free_mana_source_number`), but no unit test or scenario
+  covers a plan that casts One with the Multiverse and uses its free cast LATER IN THE SAME MAIN. Add a scenario; if it
+  fails, it is a completeness bug to fix, not a reason to reorder.
+* **Prune proposal from answer 13 (Triple, to build and measure; the default is the USER's):** do not cast a second
+  search-to-top tutor while the card a previous tutor stacked is still unconsumed on top, when that stack already holds
+  as many cards as we will consume before our next decision. Caveat found while writing it: with Triple Triad on our
+  battlefield the next turn consumes TWO top cards (Triad's upkeep exile, then the draw), so two stacked tutors can both
+  pay off; the bound must count Triad (and Congregation's own 3-card package). It is a heuristic, not a sound fold
+  (casting now can use mana that would be idle, and holding keeps the option), so: lever, held-out A/B, d8 recovery, then
+  the USER decides the default.

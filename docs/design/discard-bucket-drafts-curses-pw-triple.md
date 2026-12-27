@@ -360,8 +360,20 @@ Shed Eldrazi from hand only when we have NO way to get One with the Multiverse (
 and no Enlightened Tutor in hand. With an Enlightened Tutor held, the Eldrazi stay (it stacks One with the Multiverse for
 Triad or the next draw), and that Enlightened Tutor is kept even past the Triad-proxy quota.
 
+### Triple Triad: mana quotas (USER Q8, 2026-12-27)
+
+> 8. If we don't have Triple Triad or a route to it we should try our best to get mana for it nonetheless while attempting
+> to work toward the mana for One with the Multiverse as a backup plan. So we aim for Triple Triad first, (3RRR) but still
+> try to get the mana for One with the Multiverse (6UU) if hand space permits.
+
+Revised mana lines (replacing "3 lands + up to 3 accelerants, sources to 6"), in keep order:
+1. Mana toward Triple Triad: sources to 6 with RRR covered (lands, then accelerants; Sprawl / Arbor Elf only with a
+   Forest-typed host). This applies whether or not a Triad or a route to it is held (answer 8).
+2. Then, as hand space permits (after the engine, Congregation and the threat lines), mana toward One with the
+   Multiverse: sources to 8 with UU covered.
+
 ### Still open after revision 1
-* Q8 (Triple mana quotas) and the cast-order questions are unanswered.
+* The cast-order questions are answered (see the cast-order doc).
 * NEW: is a second copy of an on-board legendary walker really dead? It can be cast after the first copy's ability, keeping
   the fresh copy (one more activation at full, doubled loyalty) -- the same reason a duplicate Oath is not dead. Default
   until answered: treat it as dead only when it cannot be cast this turn; otherwise rank it with its walker, below every
