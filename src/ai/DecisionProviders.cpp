@@ -67633,14 +67633,26 @@ int PanglacialRampProvider::OnPlayFetchWidth(const GameState& s, const CardDefin
 // And: "Later in the game (when we have enough to reach 5 lands) later parts of the land bucket would be deprioritized
 // below Debt and Mirari's Wake." And: "Actually in the starting hand this is also the case after we have enough to hit 5
 // altogether. So, three lands + cultivate for example would go first and then Mirari's Wake and then Debt."
+// The order also decides what a mulligan BOTTOMS (USER, same day), so it must hold for every hand size: "We might even
+// accept 4 mana if absolutely necessary. Like 2 lands and Krosan Verge", and "if you were on 4 cards I would want to keep
+// those lands + Mirari's Wake because you are likely to draw a land, but not so much the wake which helps a lot."
+// And: "in the starting hand if you had 5 cards I might keep exploration there over debt or the 4th land. It is a
+// different story if you have cultivate, though. You need to be able to use your acceleration."
+// THE LADDER, most protected first:
+//   1. a Verge and lands up to three real lands; without a Verge, one Cultivate / Reach beside them
+//   2. the Wake
+//   3. the extra land drop, when three real lands are there to use it with
+//   4. mana to FIVE lands (a second two-land card, else a land)
+//   5. the finisher
+//   6. the extra land drop otherwise
 // MANA 4: up to two two-land cards (Krosan Verge, Cultivate, Kodama's Reach), the rest lands by colour need (two green,
 //   then two white and two black); either kind fills the other's places. Only until
 //   we reach FIVE lands, those in play included and a two-land card counting two, with three real lands among them
 //   (Cultivate costs three). Mana past that is overflow, below every Debt and Wake.
 // FINISHER 1: Debt, else a Wurm. ENGINE 1: a Wake, unless one is in play. EXTRA LAND 1: Exploration, else Burgeoning,
 //   unless either is in play.
-// Everything else is overflow, shed by ShedRank (every card of the list has its own rank); then the kept cards, last
-// bucket first. The whole hand is named: the real cleanup still searches every card, the lookahead takes the front.
+// Everything else is overflow, shed by ShedRank (every card of the list has its own rank); then the kept cards, the
+// ladder read backwards. The whole hand is named: the real cleanup still searches every card, the lookahead takes the front.
 namespace panglacialshed
 {
 bool On()
@@ -67752,14 +67764,10 @@ std::vector<int> PanglacialRampProvider::CleanupDiscardCandidates(const GameStat
         ++mana;
         take(at);
     };
-    // Two-land cards: the Verge first, itself a land drop; then Cultivate, then the Reach.
-    auto take_two_land = [&]
+    auto take_two_land = [&](bool land)           // the Verge, or the better sorcery (Cultivate, then the Reach)
     {
-        for (const bool land : { true, false })
-        {
-            for (std::size_t k = 0; k < rest.size(); ++k)
-            { if (land ? TwoLandLand(*rest[k].d) : TwoLandSpell(*rest[k].d)) { take_mana(k); return true; } }
-        }
+        for (std::size_t k = 0; k < rest.size(); ++k)
+        { if (land ? TwoLandLand(*rest[k].d) : TwoLandSpell(*rest[k].d)) { take_mana(k); return true; } }
         return false;
     };
     auto take_land = [&]
@@ -67775,10 +67783,24 @@ std::vector<int> PanglacialRampProvider::CleanupDiscardCandidates(const GameStat
         take_mana(static_cast<std::size_t>(best));
         return true;
     };
-    for (int k = 0; k < kTwoLandKeep && want_mana(); ++k) { if (!take_two_land()) { break; } }
+    int two_land = 0;
+    if (want_mana() && take_two_land(true)) { ++two_land; }
+    while (want_mana() && real_lands < kRealLands && take_land()) {}
+    if (two_land == 0 && want_mana() && take_two_land(false)) { ++two_land; }
+    if (!wake_out) { take_first([](const CardDefinition& d) { return d.params.land_tap_bonus_same_as_land; }); }
+    const auto take_extra = [&]
+    {
+        if (extra_out) { return; }
+        extra_out = take_first([](const CardDefinition& d) { return d.params.static_extra_land_drops > 0; })
+                 || take_first([](const CardDefinition& d) { return d.params.opponent_land_play_put_land_from_hand; });
+    };
+    if (real_lands >= kRealLands) { take_extra(); }
+    if (two_land < kTwoLandKeep && want_mana()) { if (!take_two_land(true)) { take_two_land(false); } }
     while (want_mana() && take_land()) {}
-    while (want_mana() && take_two_land()) {}
-
+    while (want_mana() && (take_two_land(true) || take_two_land(false))) {}
+    if (!take_first([](const CardDefinition& d) { return d.params.x_drain_each_opponent; }))
+    { take_first([](const CardDefinition& d) { return d.card.m_name == "Panglacial Wurm"; }); }
+    take_extra();
     // Spare lands go by the same colour need: a surplus Forest before a white or black source we are still short of.
     {
         std::vector<std::size_t> slots;           // contiguous ranks, so refilling them keeps every other card's place
@@ -67796,12 +67818,6 @@ std::vector<int> PanglacialRampProvider::CleanupDiscardCandidates(const GameStat
             lands.erase(lands.begin() + static_cast<std::ptrdiff_t>(best));
         }
     }
-
-    if (!wake_out) { take_first([](const CardDefinition& d) { return d.params.land_tap_bonus_same_as_land; }); }
-    if (!take_first([](const CardDefinition& d) { return d.params.x_drain_each_opponent; }))
-    { take_first([](const CardDefinition& d) { return d.card.m_name == "Panglacial Wurm"; }); }
-    if (!extra_out && !take_first([](const CardDefinition& d) { return d.params.static_extra_land_drops > 0; }))
-    { take_first([](const CardDefinition& d) { return d.params.opponent_land_play_put_land_from_hand; }); }
 
     std::vector<int> shed;
     shed.reserve(rest.size() + keep.size());
