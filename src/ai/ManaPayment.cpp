@@ -1307,7 +1307,7 @@ static std::uint64_t LineSpareSourceMask(const GameState& state, int active, boo
     // Valkyrie {2}{W} ahead of Lightstall Inquisitor {W} off Remote Farm ({W}{W}) + Sol Ring ({C}{C}) --
     // the Farm's second {W} paid Righteous's generic, Sol Ring's {C} floated, and Lightstall was dropped
     // (strict `>` read owed 1 vs supply 1 as not short).
-    // (Retired outside the NC guard with the line payer on: LinePayProbe.h RungsRetired, logs/line-payer/gaps-report.md.)
+    // (Retired with the line payer on: LinePayProbe.h RungsRetired, logs/line-payer/gaps-report.md.)
     const bool tight = LineSpareTightOn() && !linepay::RungsRetired();
     if (depletion_tier)
     {
@@ -2636,7 +2636,7 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
         // later pip OF THE DECLARED LINE can use, so it can never cost that line a cast; the human float hold
         // below still runs whenever it does not fire. test/scenarios/spirits_human_souls_flashback_pays_
         // like_autonomous.json; test/human_plan_realised_check.py walks every offered plan.
-        // RETIRED outside the NC guard with the line payer on (LinePayProbe.h RungsRetired; logs/line-payer/gaps-report.md).
+        // RETIRED with the line payer on (LinePayProbe.h RungsRetired; logs/line-payer/gaps-report.md).
         if (any && !paying_snow && !line_float_bypass && !feeding && LineSpareGenericFirstOn()
             && !linepay::RungsRetired())
         {
@@ -11137,7 +11137,7 @@ static std::uint64_t ScarceColorHoldMask(const GameState& state, const ManaCost&
                     || spirits_line;
     const bool counter_only = ScarceCounterMaskOn();
     if (!broad && !counter_only) { return 0; }
-    if (linepay::RungsRetired()) { return 0; }   // the line payer owns the line outside NC (LinePayProbe.h RungsRetired)
+    if (linepay::RungsRetired()) { return 0; }   // the line payer owns the line (LinePayProbe.h RungsRetired)
     const PlanTraits* pt = CurrentPlanTraits();
     if (!pt || pt->mana_casts < 2) { return 0; }
     const int n = static_cast<int>(state.battlefield.size());
@@ -15071,7 +15071,7 @@ static bool TapForCostSharedCore(GameState& state, const ManaCost& cost_in, bool
         && !fed_over && (g_line_reducer_credit > 0 ? LineReducerKeepOn() : g_line_keep_bound != 0)
         && !state.dmg_events_armed && !manaoracle::t_float_only
         && linepay::t_suppress_lrk == 0    // MTG_LINEPAY_PROBE's own payments only (always 0 with the probe off)
-        && !linepay::RungsRetired())    // the line payer owns the line (outside the NC guard): LinePayProbe.h
+        && !linepay::RungsRetired())    // the line payer owns the line: LinePayProbe.h
     {
         static const bool s_lkx = EnvOn("MTG_LINE_REDUCER_KEEP_STATS");
         if (s_lkx) { LkxBump(0, state); }

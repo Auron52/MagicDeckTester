@@ -2950,7 +2950,9 @@ bool DemandCheck(Frame& f, const GameState& s, bool may_return)
     return RestartNow(may_return);
 }
 }   // namespace
-bool RungsRetired() { return LiveOn() && !NcGuardOn(); }
+// The rungs stand down under the NC guard too (2026-12-27, logs/partial-line/nc-retire-report.md). The guard's fixed
+// prefix (no restart past a hidden event: NcRechoiceAllowed, LiveFrameWhy 9) is unchanged.
+bool RungsRetired() { return LiveOn(); }
 bool NcRechoiceAllowed(const GameState& entry, const GameState& now, unsigned long long epoch0)
 { return !NcGuardOn() || (t_hidden_epoch == epoch0 && HiddenKinds(entry, now) == 0); }
 int LiveFrameWhy(const GameState& s)

@@ -70,12 +70,14 @@ inline thread_local unsigned long long t_hidden_epoch = 0;
 inline void NoteHiddenEvent() { ++t_hidden_epoch; }
 // Test seam: t_nc_force >= 0 pins the non-clairvoyant guard (MTG_NC_SEARCH / human play) on this thread; -1 = as run.
 inline thread_local int t_nc_force = -1;
-// RETIRED RUNGS (RungsRetired: the line payer on and the NC guard off). With the line payer owning the known line --
+// RETIRED RUNGS (RungsRetired: the line payer on). With the line payer owning the known line --
 // the restart backtracker in restartable applies and walk pass 2, the one-cast demand where the frame cannot restart
 // (MTG_LINE_PAYER_ONECAST), the known rest across a breakpoint opener (MTG_LINE_PAYER_DEMAND), the haste demand
-// (MTG_LINE_PAYER_HASTE) -- the native payer's line-protection rungs stand down everywhere outside the NC guard: search,
-// real play, rollouts and walks alike. They run only with MTG_LINE_PAYER=0 (the native payer, byte for byte) and under
-// the NC guard, where a payment made before a hidden event cannot be re-chosen, so the forward rungs stay.
+// (MTG_LINE_PAYER_HASTE) -- the native payer's line-protection rungs stand down everywhere: search, real play, rollouts
+// and walks alike, and since 2026-12-27 under the NC guard too (MTG_NC_SEARCH and the viewer; held-out NC A/B over
+// 10,419 paired games, 1 faster / 2 slower, -3.0% CPU, strict reference replay with no failures:
+// logs/partial-line/nc-retire-report.md). They run only with MTG_LINE_PAYER=0 (the native payer, byte for byte). The
+// NC guard's own prefix stays: a payment made before a hidden event is never re-chosen (NcRechoiceAllowed).
 //   * 2026-12-24 (logs/line-payer/onecast-report.md): the line-keep rung (LineReducerKeepHold, the payer's only use of the
 //     oracle's MinimalPayments) and every sub-mode of it.
 //   * 2026-12-25 (logs/line-payer/standdown-report.md; 12,000 held-out games, every deck net <= 0, the slower games
