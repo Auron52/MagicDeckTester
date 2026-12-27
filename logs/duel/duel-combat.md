@@ -133,3 +133,8 @@ under Mistbinder). Stompy is at 17 life with no pressure, and blocks with Elvish
 Present on int9 (base_ah makes the identical block), so this is not a duel-combat change. Mechanism to investigate: the
 rule-1 / tier-2 block valuation counts material as P+T (race leaf `my_mat += pw + tg`), so a 2/2 lord and a 2/2 pumped
 1-drop look equal. Neither the lord's static pump nor mana production is priced. Owner: block valuation / review loop.
+
+## EE games on combat1 (`build/scratch/duel-combat/fix1_ee`)
+CEN__EE__Stompy__00 and CEN__Stompy__EE__00, both games with Parallax Wave in play (66/67 mentions in the probe
+traces): **byte-identical to base** (digests c95d5766080e96fa, d6052680ffa886e0). The multi-block / tapped / lazy-chump
+leaf does not move them. A combat2 run of the same two isolates the Wave fix 59d586571 (below, once built).
