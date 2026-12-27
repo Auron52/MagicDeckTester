@@ -53,3 +53,6 @@ The first build started before my header edits, and ninja treated objects that f
 - firebreathing_d5_b20: played=10 avg=6.2000 digest=aa9785c149ad1a79
 
 The AFTER run must reproduce all three digests. With 2 threads, the Cantrips job takes about 27 min of wall time.
+
+## Update: build2 finished (rc=0, 12 steps, no errors)
+It recompiled AIEngine.cpp, GameEngine.cpp, ManaPayment.cpp, main.cpp, TurnSolver.cpp and ExhaustiveKeep.cpp. Those are every TU that includes UpkeepPriority.h, plus the edited sources. So `build/Release/mtg` now contains all of commit 3d8b79382. Steps 1 and the build half of "Remaining" are done; start at step 2 (repros).
