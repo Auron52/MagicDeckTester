@@ -477,6 +477,7 @@ left to search, Cruel Reality is offered (any Curse beats no Curse).
 ## USER 2026-12-27: Misfortunes fetch on a creatureless head -- Cruel Reality vs Thirst
 
 > "If you have a thirst in hand you are likely to play getting it first would be better than dropping Cruel reality."
+> "Otherwise Cruel Reality on a creatureless opponent would be better."
 
 Combined with the 12-26 ruling ("prioritize Cruel Reality higher if they have no creatures and we have no Curse of
 Thirst followup"): on a creatureless head with no Thirst in hand, fetch Cruel Reality first. With a Thirst in hand that
