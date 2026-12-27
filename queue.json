@@ -1,16 +1,8 @@
 {
  "entries": [
   {
-   "branch": "batch7-20261227",
-   "head_since": "2026-12-27T03:14:25Z",
-   "heartbeat": "2026-12-27T04:21:22Z",
-   "host": "839667a3a15d",
-   "id": "839667a3a15d:batch7-20261227",
-   "joined": "2026-12-27T03:14:25Z",
-   "note": ""
-  },
-  {
    "branch": "panglacial-next",
+   "head_since": "2026-12-27T04:34:48Z",
    "host": "a7c2d36c718e",
    "id": "a7c2d36c718e:panglacial-next",
    "joined": "2026-12-27T03:17:10Z",
