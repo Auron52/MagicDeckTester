@@ -134,3 +134,30 @@ facing lethal, every root option `no win v=0`; the committed line was empty, so 
 (Scalding Tarn was offered: `land=Scalding Tarn: ...`). The no-win plateau rule drops the land drop with the rest of
 the line.
 
+
+### Round 3 (a69c182bf, the branch tip's code; all 16)
+
+vs base: the BETTER rows above all hold (Cyclone-MBurn 0/1, MBurn-Cyclone 0/1, Cyclone-Merfolk 0, EE-MBurn 0 and
+MBurn-EE 0 end-step Plains, EE-Stompy 1). Both round-2 WORSE rows are gone: EE-MBurn 0 T2 Heath -> Forest (as base;
+life 11 at end of round 2 as base, result B r4 as base), MBurn-EE 1 Foothills -> Forest (identical to base), and
+EE-MBurn 1 Heath -> Plains (identical to base). One new difference vs round 2: Cyclone-MBurn 1 round 2 plays Steam
+Vents tapped rather than Blood Crypt tapped (both nonbasic, both tapped; Vents makes the deck's U/R) -- NEUTRAL.
+Identical to base: Cyclone-Merfolk 1, EE-Stompy 0, EE-MBurn 1, MBurn-EE 1, Merfolk-MBurn 0/1, MBurn-Merfolk 0/1.
+Win/loss: unchanged in all 16; Cyclone-MBurn 0 ends a round earlier (MBurn's burn draws), MBurn-Cyclone 1 a round later.
+
+Goldfish invariance: Cyclone and Stompy goldfish, 12 games each at d3 b10, base vs tip binary: identical digests and
+`.wins` files (`build/scratch/landchoice/gf/`).
+
+Held-out A/B (queued, not run by this agent): bigq jobs `66-landchoice_off` / `67-landchoice_on`, the tip binary with
+the three levers off vs on, the 20 small-set pairings x 6 held-out seeds (probe seeds +400000), 120 jobs per arm.
+Report: `python3 build/scratch/bigq/landchoice_on/report.py`.
+
+## Remaining
+
+* Fetch IN HAND vs a nonbasic land drop: the basics rule restricts a nonbasic drop only when a BASIC is in hand. With a
+  fetch in hand (which could fetch a basic) the shock/dual drop stays searched (Cyclone-MBurn 1 round 2). Left to search.
+* Shock life is not priced by the duel objective (winprob area).
+* COLOUR NEED (`MTG_DUEL_COLOUR_NEED`, default off) overlaps LAND NEED; when it is on, LAND NEED defers to it. If it is
+  ever adopted the two should be merged.
+* The no-win plateau rule (shortlist theme #1) explains item 3 and also drops the land drop with an empty committed line
+  (MBurn-Cyclone 1 round 2 under the fix build).
