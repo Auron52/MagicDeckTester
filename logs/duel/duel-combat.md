@@ -78,11 +78,13 @@ Tide Shaper instead of Kumena's Speaker; plays Island instead of Botanical Sanct
   Verdict: the fan removes the reckless dork attacks in the game where they cost material; one lone-lord attack remains.
 - **Item 5 (Tutor Archdruid over lethal Hoof):** NOT testable from this probe: in the AH branch Archdruid died on T2
   (blocked a Mistbinder-pumped Tide Shaper) and T3 Tutor took Vaultborn Tyrant; no T4 Hoof position arises.
-- **NEW defect seen in the AH run (Stompy__Merfolk__01 seq 26-28):** the T3 plan chosen was
-  `land=Turntimber Symbiosis/back: Worldly Tutor + Elvish Mystic` (a [bp child] line, win T8). The executor cast Worldly
-  Tutor (seq 26, revealed Vaultborn Tyrant to the top) and then ended the turn: no land (the duel-cost line shows land
-  drops on turns 1,2,4,5 only), no Mystic, no re-solve record. A dropped breakpoint continuation after a tutor-to-top.
-  Repro queued with MTG_BP_TRACE=1: `build/scratch/duel-combat/base_ah_bp/` (int9 binary, AH=1).
+- **Seen in the AH run (Stompy__Merfolk__01 seq 26-28), NOT an executor defect:** the full-line search chose
+  `land=Turntimber Symbiosis/back: Worldly Tutor + Elvish Mystic` (win T8), but Stompy then cast only Worldly Tutor and
+  ended the turn with no land drop (duel-cost `lands=1,2,4,5`). The MTG_BP_TRACE repro (`base_ah_bp/batch.err`, same
+  digests) shows why: `[nc-k] seed=9500042 T3 K=8 agree0=3 cands=24 pick=9 changed=1 nowin=78`. The NC-K vote replaced
+  the search's plan with candidate 9 (Tutor, land deferred) on an almost all-no-win plateau, and
+  `HeldLandBarredFromMain2` then kept main 2 from playing the land. This is item 8's mechanism again (owner: winprob).
+  Second instance for the winprob agent: a do-less pick on the no-win plateau that skips a land drop and a mana elf.
 
 ## Re-runs on the fix build and verdicts
 (pending: build `burst_combat1`)
