@@ -206,3 +206,15 @@ USER instruction: started 2026-12-24 ~23:25 UTC to use inference budget over the
   touches `src/`, which would force a full smoke by itself, so cherry-pick it into the next landing that changes `src/`.
 - **Known limits:** the AI never casts Farewell or Merciless Eviction, so simulation undervalues them; land entry order can occasionally decide
   the leftover colour; a shockland found on the opponent's turn enters tapped; a fetch cracked at the land drop logs no search event.
+
+## USER reference games vs the search (2026-12-27)
+Ten hand-played games (`references/Panglacial_Ramp`, s1..s10), same opening hands forced, d5 b20, no mulligan table. Strict viewer replay: 10 ok.
+
+| seed | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | mean |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| USER | 8 | 6 | 7 | 7 | 7 | 6 | 5 | 6 | 6 | 7 | 6.50 |
+| search | 7 | 6 | 7 | 6 | 6 | 5 | 5 | 6 | 6 | 6 | 6.00 |
+| blind search (`blind_salt` 0..9, mean of 10) | 7.1 | 6.0 | 7.0 | 7.0 | 6.6 | 6.9 | 5.0 | 6.1 | 6.3 | 6.5 | 6.45 |
+
+No shortfall. The search's 0.50-turn lead is almost all knowledge of the library order (0.45 of it goes when blinded). Clearest case: s6 T4,
+Debt to the Deathless instead of the USER's Panglacial Wurm, right only because a second Debt is the T5 draw; no blind sample wins on T5.
