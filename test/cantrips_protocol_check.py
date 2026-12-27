@@ -195,6 +195,100 @@ if args.case in (None, 'validation'):
     validation_priority()
 
 
+# ---- Claude-play sweep 2026-12-27 (docs/design/analysis-Cantrips.md, "Claude-play sweep") ----
+def sweep_decision(seed, gi, answers):
+    """One stateless replay of the shipped deck + profile at the sweep's settings."""
+    result = subprocess.run([str(binary), str(root/'decks/Cantrips/Cantrips.cod'),
+                             '--profile', str(root/'decks/Cantrips/Cantrips.profile.json'),
+                             '--claude-play', '--seed', str(seed), '--game-index', str(gi),
+                             '--max-turns', '8', '--reveal', '6',
+                             '--choices', ','.join(map(str, answers))],
+                            cwd=root, capture_output=True, text=True)
+    found = frame.search(result.stdout)
+    return result, (json.loads(found.group(1)) if found else None)
+
+
+def unpayable_priority():
+    # Flag 1: priority windows listed instants the payer cannot pay; choosing one killed the replay
+    # ("uncovered or invalid upkeep response sequence" / "uncovered human main priority decision").
+    # Every spell/activation a priority menu offers must now be announceable: walk each window and
+    # pick every such option once (the replay must go on, exit 70 or 0, never exit 1).
+    result, d = sweep_decision(97250001, 0, [1])
+    assert result.returncode == 70 and d['type'] == 'upkeep_priority', result.stdout + result.stderr
+    assert d['priority_window'] == 'upkeep' and not d['me']['battlefield'], d
+    assert [o['kind'] for o in d['options']] == ['pass'], d   # zero lands: Bolt/Brainstorm are not offered
+    windows = 0
+    for seed, gi, prefix in ((97250001, 0, [1]), (97250001, 0, [1, 0, 2, 1, 0]),
+                             (97250006, 5, [1,0,7,0,1,0,-1,-1,0,121,0,1,0,12,0,0,0,-1,-1,0,230,0,0,0,24,0,0,3,0,
+                                            20,0,1]),
+                             (97250006, 5, [1,0,7,0,1,0,-1,-1,0,121,0,1,0,12,0,0,0,-1,-1,0,230,0,0,0,24,0,0,3,0,
+                                            20,0,1,0,-1,-1])):
+        result, d = sweep_decision(seed, gi, prefix)
+        assert result.returncode == 70 and d['type'] == 'upkeep_priority', (seed, prefix, d)
+        windows += 1
+        for option in d['options']:
+            if option['kind'] not in ('spell', 'activation'):
+                continue
+            picked, _ = sweep_decision(seed, gi, prefix + [option['index']])
+            assert picked.returncode in (0, 70), (seed, prefix, option, picked.stdout[-400:] + picked.stderr[-400:])
+    # The sweep's main-window repro: the old menu's option 3 was an unpayable Bolt.
+    result, d = sweep_decision(97250001, 0, [1, 0, 2, 1, 0])
+    assert all(o['kind'] != 'spell' for o in d['options']), d
+    print(f'unpayable priority PASS: {windows} windows offer only announceable spells/activations')
+
+
+if args.case in (None, 'unpayable'):
+    unpayable_priority()
+
+
+def manamorphose_once():
+    # Flag 2: a queued plan (Probe(life), Manamorphose, Bolt, Ponder, Sleight) asked Manamorphose's two
+    # colours BEFORE Probe was cast and ignored the answers; the real resolution asked again. The colour
+    # must be asked exactly once, when Manamorphose actually resolves.
+    prefix = [1,0,1,0,4,0,-1,-1,0,7,-1,-1,0,12,0,0,0,-1,-1,0,4,1,0,0,1,1,0,17,0,0,0,0,0,102]
+    answers, colour_frames = list(prefix), []
+    for _ in range(12):
+        result, d = sweep_decision(97250007, 6, answers)
+        assert result.returncode == 70 and d, result.stdout[-400:] + result.stderr[-400:]
+        if d['type'] == 'choose_color':
+            assert d['source'] == 'Manamorphose', d
+            # Asked at the real resolution: Manamorphose has left the hand, Probe was cast first.
+            hand = [c['name'] for c in d['me']['hand']]
+            assert 'Manamorphose' not in hand and 'Gitaxian Probe' not in hand, d
+            colour_frames.append(d['decision_index'])
+            answers.append(3 if len(colour_frames) == 1 else 1)   # one red, one blue
+            continue
+        if colour_frames:
+            break
+        answers.append(0)   # pass priority: resolve the top object
+    assert len(colour_frames) == 2 and colour_frames[1] == colour_frames[0] + 1, colour_frames
+    print('manamorphose once PASS: two colour prompts, both at the real resolution')
+
+
+if args.case in (None, 'manamorphose'):
+    manamorphose_once()
+
+
+def reassignable_float():
+    # Flag 3: all lands tapped and {R} floating, yet Brainstorm ({U}) resolved. Not a payment bug:
+    # Guttersnipe's generic pip took a {U} unit this turn and stays re-assignable (MTG_PREPAY_WILD_DEFER),
+    # so the {U} moves to Brainstorm and the {R} to the generic. The frame must SAY so.
+    prefix = [1,0,7,0,1,0,-1,-1,0,121,0,1,0,12,0,0,0,-1,-1,0,230,0,0,0,24,0,0,3,0,20,0,1,0,-1,-1,0,20,0]
+    result, d = sweep_decision(97250006, 5, prefix)
+    assert result.returncode == 70 and d['type'] == 'upkeep_priority' and d['decision_index'] == 38, d
+    assert d['me']['floating_mana'] == {'R': 1}, d['me']
+    assert d['me'].get('floating_reassignable') == {'U': 1}, d['me']
+    brainstorm = next(o for o in d['options'] if o['kind'] == 'spell' and o['name'] == 'Brainstorm')
+    result, after = sweep_decision(97250006, 5, prefix + [brainstorm['index']])
+    assert result.returncode == 70 and 'Brainstorm' not in [c['name'] for c in after['me']['hand']], after
+    assert not after['me'].get('floating_mana') and not after['me'].get('floating_reassignable'), after['me']
+    print('reassignable float PASS: {R} float shows its movable {U}, and Brainstorm pays through it')
+
+
+if args.case in (None, 'reassign'):
+    reassignable_float()
+
+
 def drive(deck, seed, wanted, required):
     answers, seen, mana = [], set(), []
     for step in range(55):

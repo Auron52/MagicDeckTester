@@ -83443,6 +83443,11 @@ thread_local std::size_t LinePayRestLease::top = 0;
 // with `record` false a plain walk (the verdict only, nothing recorded).
 static bool LinePayWalkRest(const GameState& s, const std::vector<Action>& rest, bool record = true)
 {
+    // A payment walk on scratch copies, reached from the REAL apply (linepay::CastPost): it never asks a human, logs or
+    // emits events. Without this the walk's Manamorphose (AddAnyCombinationRitualMana) asked the viewer for its two
+    // colours before the queued line had even cast its first spell, and the answers went to the scratch board
+    // (Cantrips Claude-play sweep 2026-12-27, flag 2). No play hook is installed in autonomous play, so this is inert there.
+    const RevealLogPause quiet;
     LinePayRestLease lease;   // its `ord` only (warm)
     std::vector<int>& ord = *lease.ord;
     ord.resize(rest.size());
@@ -83698,6 +83703,7 @@ static void LinePayStatedSteps(const GameState& s, const Card* cur, std::vector<
 // strand runs the line backtracker over the caller's line plus these records, LinePayProbe.cpp HookA).
 static bool LinePayWalkStated(const GameState& walk_from, const std::vector<StatedStep>& steps, bool record)
 {
+    const RevealLogPause quiet;   // a scratch payment walk: no prompt, log or event (see LinePayWalkRest)
     std::optional<linepay::DemandScope> ds;   // the kind-3 LiveState the WalkFrame below records under (as LinePayWalkRest)
     if (record) { ds.emplace(); }
     PayScratch scratch(walk_from);
@@ -168004,7 +168010,18 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
                         const std::string mode = a.phyrexian_life > 0
                             ? ("pay " + std::to_string(a.phyrexian_life) + " life")
                             : "pay mana";
-                        addSub(a.card_name + " " + mode, a.card_name + " {G/P}", mode,
+                        // The label names the card's OWN phyrexian pips in printed order ({U/P} for
+                        // Gitaxian Probe, {G/P} for Birthing Pod) -- display text only, never parsed.
+                        const ManaCost& printed = a.kind == Action::Kind::ActivatePod
+                            ? *phd->params.pod_activation_cost : phd->card.m_mana_cost;
+                        std::string pips;
+                        for (int k = 0; k < printed.phyrexian_count && k < 2; ++k)
+                        {
+                            static constexpr const char kSym[] = "WUBRGC";
+                            const int col = printed.phyrexian_color[k];
+                            pips += std::string("{") + (col >= 0 && col < 6 ? kSym[col] : '?') + "/P}";
+                        }
+                        addSub(a.card_name + " " + mode, a.card_name + " " + pips, mode,
                                a.card_name.str(), "phyrexian");
                     }
                 }
