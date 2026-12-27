@@ -102896,6 +102896,24 @@ static bool LodgeUntapDeadInSelection(const GameState& state, const std::vector<
     return true;
 }
 
+// MTG_GATE_ATTRIB (DEFAULT OFF; diagnostic, step-2 scoping 2026-12-27). Read ONLY inside the mana oracle's
+// observe-mode enumeration (manaoracle::t_gate_observe, the oracle's own copy of the menu; never live play), so it
+// cannot move a game. For every subset the observe pass admits that the NORMAL enumeration would have refused on mana
+// grounds, it prints `[gate-attrib] t<turn> pre=<0|1> hand=<n> <first refusing gate>: <actions>`: the gate that
+// produced the oracle's ENUM-GAP for that plan. The odometer's per-selection mana tests (scalar bound, selection-exact
+// gate, its reducer refinement) are re-asked per selection here, since observe mode lifts them before the body runs.
+namespace gateattrib
+{
+inline bool On() { static const bool v = EnvOn("MTG_GATE_ATTRIB"); return v; }   // DEFAULT OFF; =1 enables
+struct Odo
+{
+    int                  bound    = std::numeric_limits<int>::max();   // the scalar bound normal mode would use
+    const ManaGateIndex* gate     = nullptr;                           // the selection-exact gate normal mode would use
+    bool                 red_gate = false;                             // ...and its MTG_SEL_GATE_EXACT refinement
+};
+thread_local Odo t_odo;
+}   // namespace gateattrib
+
 static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& state, bool is_pre_combat,
                                                                bool include_orchard_banks)
 {
@@ -103995,6 +104013,31 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
         // Both provenance flags must be consumed even when pricing stops this walk.
         const bool dup_twin = dupactfold::Take();
         const bool fold_from_odometer = foldsel::Take();
+        // MTG_GATE_ATTRIB (see gateattrib): the first mana gate normal mode would refuse this subset at.
+        const bool ga = manaoracle::t_gate_observe && gateattrib::On();
+        const char* ga_refuse = nullptr;
+        auto ga_note = [&](const char* l) { if (ga_refuse == nullptr) { ga_refuse = l; } };
+        if (ga)
+        {
+            const gateattrib::Odo& o = gateattrib::t_odo;
+            if (o.gate != nullptr)
+            {
+                int c = 0, g = 0, gy = 0, b = 0;
+                for (int j : sel)
+                {
+                    const ManaGateTerm& t = o.gate->term[static_cast<std::size_t>(j)];
+                    c += t.cost; g += t.gain; gy += t.gy; b += t.block;
+                }
+                if (b == 0 && c > o.gate->pool_total + g + ManaGateTriangular(gy)) { ga_note("odo-selgate"); }
+                else if (o.red_gate && SelGateExactRefuses(*o.gate, sel)) { ga_note("odo-selexact"); }
+            }
+            else if (o.bound != std::numeric_limits<int>::max())
+            {
+                int c = 0;
+                for (int j : sel) { c += cands[static_cast<std::size_t>(j)].cost.ManaValue(); }
+                if (c > o.bound) { ga_note("odo-bound"); }
+            }
+        }
         if (!AutomaticOrchardSelectionAllowed(state, cands, sel)) { return; }
         if (!CollectedOrchardTailSelectionAllowed(state, cands, sel, is_pre_combat)) { return; }
         if (enum_priced_stop || (g_bp_enum_depth == 0 && decisionwork::PricedExceeded()))
@@ -105489,6 +105532,20 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
             // this rescue is evaluated per candidate subset, and a live EnvOn() is a getenv walk.
             static const bool s_dbg_seq = EnvOn("MTG_DBG_SEQ");
             if (s_dbg_seq) { std::fprintf(stderr, "[dbgseq] gate interacts=%d\n", (int)interacts); }
+            // MTG_EF_ADMIT_ANY (DEFAULT OFF; step-2 prototype, 2026-12-27; =1 enables): the interaction whitelist above
+            // becomes a RELAXATION instead of a refusal. A subset the flat model refused with no listed interaction is
+            // asked the payer's own walk (SubsetPayableSequential: native per-cast payment, then the line payer's
+            // pass 2), skipping the ef-* ceilings, which are built from the same whitelist. The flat pool is a
+            // simultaneous model: it cannot see mana that arrives mid-line from a mechanism no list names (a cast
+            // creature eaten for mana, a Treasure maker, a cost that only an earlier cast's colours pay), so
+            // "no listed interaction" never proved the subset unpayable. Admits only; the walk is the verdict.
+            static const bool s_ef_admit_any = EnvOn("MTG_EF_ADMIT_ANY");
+            if (!interacts && s_ef_admit_any)
+            {
+                if (SubsetPayableSequential(state, cands, sel)) { exec_feas = 1; }
+                else { _ct.label = "ef-any-walk-fail"; }
+                return exec_feas == 1;
+            }
             if (!interacts) { _ct.label = "ef-no-interact"; return false; }
             // Sound scalar ceiling: sequencing realises colours/timing and LIVE discounts, never
             // new total mana -- but a live discount can forgive up to the whole GENERIC part
@@ -105685,6 +105742,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
         {
             const int mirror_verdict = MirrorSubsetVerdict(state, cands, sel);
             if (mirror_verdict >= 0) { exec_feas = mirror_verdict; }
+            if (mirror_verdict == 0 && ga) { ga_note("mirror-walk"); }
             if (mirror_verdict == 0 && !manaoracle::t_gate_observe) { _ct.label = "mirror-walk"; return; }
         }
         // Filter/ramp-land color conversion the flat pool can't express -> real-payment fallback.
@@ -105820,6 +105878,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                 gefcensus::g_mana_rej[k].fetch_add(1, std::memory_order_relaxed);
             }
         }
+        if (mana_reject && ga) { ga_note(_ct.label ? _ct.label : "mana-reject"); }
         if (mana_reject && !manaoracle::t_gate_observe) { return; }   // trace label set above (flat-pool or an ef-* reason)
         if (sacrifice_count > total_lands)                   { _ct.label = "sac-lands"; return; }
         if (discard_lands_used > lands_in_hand)              { _ct.label = "discard-lands"; return; }
@@ -105865,23 +105924,27 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                  && UntapRitualExactPays(state, cands, sel)))
         {
             _ct.label = "colour-exists";                    // ef-* labels overwrite on a failed rescue
-            if (!exec_feas_rescues() && !manaoracle::t_gate_observe) { return; }
+            if (!exec_feas_rescues())
+            {
+                if (ga) { ga_note("colour-exists"); }
+                if (!manaoracle::t_gate_observe) { return; }
+            }
             _ct.label = "early-gate";
         }
         // MTG_RITUAL_FLOAT_COLOR_EXACT -- twin of Solve::consider's (see there): the fixed-colour
         // ritual float re-asked in its own colour, and the pool handed to the colour-count gate.
         ManaPool eff_cg = eff, eff_nc_cg = eff_nc;
-        if (!manaoracle::t_gate_observe && mana_ok && any_colour_ritual && exec_feas != 1
+        if ((!manaoracle::t_gate_observe || ga) && mana_ok && any_colour_ritual && exec_feas != 1
             && ColourExactRitualCredit(pool, pool_noncreature, cands, sel, eff_cg, eff_nc_cg)
             && !(eff_cg.CanPay(combined) && eff_nc_cg.CanPay(noncreature_combined))
             && !exec_feas_rescues())
         {
-            _ct.label = "ritual-colour";
-            return;
+            if (manaoracle::t_gate_observe) { ga_note("ritual-colour"); }
+            else { _ct.label = "ritual-colour"; return; }
         }
         // ... and the COUNT it does not model (see the twin in Solve::consider). Flat-pool path
         // only: the filter fallback and the cost reframe both judge by other means.
-        if (!manaoracle::t_gate_observe && mana_ok && !sel_col_reducer && exec_feas != 1
+        if ((!manaoracle::t_gate_observe || ga) && mana_ok && !sel_col_reducer && exec_feas != 1
             && ((colour_feas.usable
                  && !colour_feas.Payable(cands, sel, PoolCredit(pool, eff_cg),
                                          /*noncreature_only=*/false, &colour_demand))
@@ -105890,9 +105953,13 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                                             /*noncreature_only=*/true, &colour_demand)))
             && !exec_feas_rescues())
         {
-            if (ColorExactProbeOn()) { ProbeColorExactReject(state, cands, sel); }
-            _ct.label = "colour-exact";
-            return;
+            if (manaoracle::t_gate_observe) { ga_note("colour-exact"); }
+            else
+            {
+                if (ColorExactProbeOn()) { ProbeColorExactReject(state, cands, sel); }
+                _ct.label = "colour-exact";
+                return;
+            }
         }
 
         // Irencrag "one more spell this turn": reject subsets casting > max_casts_after spells after
@@ -106212,7 +106279,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
         // in full at ANY budget. Not judged (kept) for a subset holding an action the decider does not order.
         // The oracle's observe mode skips it, like every mana gate, so ENUM-GAP audits it.
         // MTG_SAC_FODDER_WALK_GATE=0 (diagnostic; DEFAULT ON under the lever) keeps every credited plan.
-        if ((sacfod_admit || (sacfod_credited && SacFodderNeededOnlyOn())) && !manaoracle::t_gate_observe)
+        if ((sacfod_admit || (sacfod_credited && SacFodderNeededOnlyOn())) && (!manaoracle::t_gate_observe || ga))
         {
             static const bool s_sacfod_walk_gate = EnvOn("MTG_SAC_FODDER_WALK_GATE", true);
             if (s_sacfod_walk_gate)
@@ -106229,7 +106296,11 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                     { sf_ord.push_back(j); continue; }
                     judged = false; break;
                 }
-                if (judged && !SacFodderSubsetOrderPays(state, cands, sf_ord)) { _ct.label = "sacfod-walk"; return; }
+                if (judged && !SacFodderSubsetOrderPays(state, cands, sf_ord))
+                {
+                    if (manaoracle::t_gate_observe) { ga_note("sacfod-walk"); }
+                    else { _ct.label = "sacfod-walk"; return; }
+                }
             }
         }
         // MTG_SAC_FODDER_WAVE: a fodder-credited plan is admitted in MTG_BP_DEV_SEQ's SECOND pass only. In the first
@@ -106254,6 +106325,19 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
             { _ct.label = "selected-prefix-rule"; return; }
         }
         _ct.label = "OFFERED";
+        if (ga && ga_refuse != nullptr)
+        {
+            std::string nm;
+            for (int j : sel)
+            {
+                const Action& c = cands[static_cast<std::size_t>(j)];
+                if (!nm.empty()) { nm += " + "; }
+                nm += c.card_name.str();
+                if (c.chosen_x > 0) { nm += "(x" + std::to_string(c.chosen_x) + ")"; }
+            }
+            std::fprintf(stderr, "[gate-attrib] t%d pre=%d hand=%zu %s: %s\n", state.turn_number, is_pre_combat ? 1 : 0,
+                         state.ActivePlayer().hand.size(), ga_refuse, nm.c_str());
+        }
         {
             static const int s_dbg_multi_off = EnvInt("MTG_DBG_MULTI", 0);
             if (s_dbg_multi_off > 0 && state.turn_number == s_dbg_multi_off && sel.size() >= 2)
@@ -107184,9 +107268,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
     // tried first and under-counted the {X}-pip forgiveness, silently skipping the gi=22 no-draw
     // go-off position at the odometer). Armed only when the flag is on, she is castable from hand
     // and a reducer is among the cands -> every other configuration byte-identical.
-    const int mana_bound = (any_hinata_credit || manaoracle::t_gate_observe)   // (the oracle's observe mode: no mana bound)
-        ? std::numeric_limits<int>::max()
-        : ManaPruneBound(pool, cands,
+    auto normal_mana_bound = [&]() -> int { return ManaPruneBound(pool, cands,
                          // + the spectacle plan credit's most-forgiven mana (0 unless it is live).
                          haste_unlock_bound + metalcraft_bound + waiver_bound + growth_bound + land_growth_bound
                              + widen_bound + spec_ctx.bound_credit
@@ -107197,7 +107279,10 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                          // MTG_EDF_SEQ_ETB rescue in eval_and_push, which Solve::consider
                          // deliberately does not have; loosening the rollout leaf's bound would buy
                          // it nothing but positions its own flat gate then rejects.
-                         &state);
+                         &state); };
+    const int mana_bound = (any_hinata_credit || manaoracle::t_gate_observe)   // (the oracle's observe mode: no mana bound)
+        ? std::numeric_limits<int>::max()
+        : normal_mana_bound();
     if (SeqChainTraceLevel() >= 2)
     {
         std::fprintf(stderr, "[chain-bound] t%d any_hinata_credit=%d mana_bound=%d\n",
@@ -107284,10 +107369,35 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
     // ...and the FIRST-EQUIP WAIVER (Forge Anew / Kili): the gate's terms bake each equip's printed
     // generic, so the waived equip would be charged in full -- the same bail, to the waiver-aware
     // scalar bound (waiver_bound above). The haste-dork precedent; the gate is default OFF.
-    if (SelectionExactManaGateEnabled() && gate_relevant && !any_haste_dork && plan_haste_bound == 0
+    const bool gate_buildable = SelectionExactManaGateEnabled() && gate_relevant && !any_haste_dork && plan_haste_bound == 0
         && enter_haste_unlock.empty() && growth_bound == 0 && land_growth_bound == 0
-        && !any_hinata_credit && !spec_ctx.live && !any_storied && !manaoracle::t_gate_observe
-        && !sacfod.live)   // MTG_SAC_FODDER_MENU: its terms cannot see plan-made fodder -- the same bail
+        && !any_hinata_credit && !spec_ctx.live && !any_storied
+        && !sacfod.live;   // MTG_SAC_FODDER_MENU: its terms cannot see plan-made fodder -- the same bail
+    // MTG_GATE_ATTRIB (see gateattrib): in the oracle's observe pass, the odometer tests normal mode would apply,
+    // handed to the body to be re-asked per selection (nothing here prunes; restored on exit: nesting).
+    struct AttribOdoScope
+    {
+        gateattrib::Odo saved = gateattrib::t_odo;
+        ~AttribOdoScope() { gateattrib::t_odo = saved; }
+    } attrib_odo_scope;
+    std::unique_ptr<ManaGateIndex> attrib_gate_owned;
+    if (manaoracle::t_gate_observe && gateattrib::On())
+    {
+        gateattrib::Odo o;
+        if (!any_hinata_credit) { o.bound = normal_mana_bound(); }
+        if (gate_buildable)
+        {
+            auto idx = std::make_unique<ManaGateIndex>();
+            if (BuildManaGateIndex(pool, cands, independent, *idx, &state)) { attrib_gate_owned = std::move(idx); }
+        }
+        o.gate = attrib_gate_owned.get();
+        o.red_gate = o.gate != nullptr && SelGateExactOn() && !CostReframeEnabled() && !any_metalcraft
+                  && waiver_bound == 0 && growth_bound == 0 && land_growth_bound == 0;
+        gateattrib::t_odo = o;
+    }
+    else if (gateattrib::t_odo.gate != nullptr || gateattrib::t_odo.bound != std::numeric_limits<int>::max())
+    { gateattrib::t_odo = gateattrib::Odo{}; }   // a nested non-observe enumeration re-asks nothing
+    if (gate_buildable && !manaoracle::t_gate_observe)
     {
         auto idx = std::make_unique<ManaGateIndex>();
         // `&state`: the ETB-untap refund, per SELECTION (tighter than the scalar bound's whole-list
