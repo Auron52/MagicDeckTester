@@ -975,7 +975,7 @@ hydras_regression_d3_s2002	11031
 hydras_regression_d3_s30001	25059
 hydras_regression_d5_s2002	14678
 hydras_regression_d5_s30001	23723
-hydras_regression_d5_s3003	17192
+hydras_regression_d5_s3003	17244
 hydras_smoke_d0_s1001	1
 hydras_smoke_d3_s1001	14569
 hydras_smoke_d5_s1001	17297
@@ -1489,6 +1489,18 @@ onedropburn_regression_d5_s30261	1578
 onedropburn_smoke_d0_s1001	1
 onedropburn_smoke_d3_s1001	2225
 onedropburn_smoke_d5_s1001	3255
+panglacial2hg_regression_d5_s2002	343545
+panglacial2hg_regression_d5_s3003	204583
+panglacial2hg_smoke_d5_s1001	688293
+panglacial_regression_d0_s2002	1
+panglacial_regression_d3_s2002	132046
+panglacial_regression_d3_s30001	7207
+panglacial_regression_d5_s2002	208222
+panglacial_regression_d5_s30001	3115
+panglacial_regression_d5_s3003	101783
+panglacial_smoke_d0_s1001	1
+panglacial_smoke_d3_s1001	325679
+panglacial_smoke_d5_s1001	702746
 pd2hg_overnight_d5_s4004	45489
 pd2hg_overnight_d5_s5005	41368
 pd2hg_overnight_d5_s6006	47004
@@ -1944,7 +1956,7 @@ walls_overnight_d5_s5005	20220
 walls_overnight_d5_s6006	20805
 walls_overnight_d5_s7007	22277
 walls_regression_d0_s2002	1
-walls_regression_d3_s2002	13177
+walls_regression_d3_s2002	13171
 walls_regression_d3_s30071	68466
 walls_regression_d5_s2002	22715
 walls_regression_d5_s3003	19546
