@@ -10,6 +10,7 @@
 
 #include "ai/AIEngine.h"
 #include "ai/DecisionProviders.h"
+#include "ai/ExhaustiveKeepPolicy.h"
 #include "ai/HeuristicArm.h"
 #include "ai/MulliganProfileIO.h"
 #include "cards/CardDatabase.h"
@@ -21,6 +22,7 @@
 #include "runner/GoldFishRunner.h"
 
 #include <algorithm>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -295,7 +297,7 @@ TEST_CASE("MTG_CONFOUND_BOTTOM3: per-job mode 3 runs after every bottoming route
     struct Route { const char* name; const char* deck; const char* prof; heurarm::Slot slot; int value; };
     const Route routes[] = {
         {"bucket (Cantrips)",          kCtDeck, kCtProf, heurarm::BOTTOM_VIA_DISCARD,    1},
-        {"stopgap (Cantrips)",         kCtDeck, kCtProf, heurarm::BOTTOM_ROLLOUTS,       0},
+        {"stopgap (Alchemist)",        kAaDeck, kAaProf, heurarm::BOTTOM_ROLLOUTS,       0},   // Cantrips ships buckets now
         {"blind rollouts (Alchemist)", kAaDeck, kAaProf, heurarm::BOTTOM_BLIND_ROLLOUTS, 1},
         {"shipped rollouts (Alchemist)", kAaDeck, kAaProf, heurarm::BOTTOM_ROLLOUTS,     1},
     };
@@ -384,5 +386,71 @@ TEST_CASE("MTG_CONFOUND_BOTTOM3: per-job mode 3 runs after every bottoming route
             const GameState n5 = play(seed, 0, nullptr);
             CHECK(LibraryNumbers(n5.players[n5.active_player_index].library) == LibraryNumbers(up.library));
         }
+    }
+}
+
+// SHIPPED BUCKET BOTTOMING (USER 2026-12-27: "we should slowly move to bucket bottoming, starting with Cantrips"):
+// a deck whose provider answers ShipsBucketBottoming bottoms by its buckets by DEFAULT when its profile has no
+// keep table. MTG_BOTTOM_VIA_DISCARD, when set, overrides that in either direction; the deck's own lever
+// (MTG_CANTRIPS_BUCKET_BOTTOM) and the bucket switch (MTG_CANTRIPS_BUCKETS) turn the rollouts back on.
+TEST_CASE("Ship opt-in: Cantrips with no keep table bottoms via its buckets by default; overrides restore rollouts")
+{
+    EnsureCardsBvd();
+    const Decklist deck = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath(kCtDeck));
+    const MulliganProfile prof = LoadDeckProfile(ResolveHeuristicDefaultsPath(kCtProf));
+    REQUIRE_FALSE(prof.HasExhaustiveKeep());
+    // The same profile with a keep table attached. It tables nothing in this deck, so every hand falls through
+    // the table's bottom route -- what is left to check is that the ship default stands down for it.
+    MulliganProfile tabled = prof;
+    {
+        auto ek = std::make_shared<ExhaustiveKeepPolicy>();
+        ek->buckets = {{"No Such Card"}};
+        ek->max_mull = 1;
+        ek->keep[{7}] = std::vector<char>(4, 1);
+        ek->Index();
+        tabled.exhaustive_keep = ek;
+    }
+    REQUIRE(tabled.HasExhaustiveKeep());
+
+    for (std::uint64_t seed = 83001; seed < 83004; ++seed)
+    {
+        const GameState s = OpeningState(deck, seed);
+        REQUIRE(ResolveProvider(s).ShipsBucketBottoming(s));
+        for (int n = 1; n <= 2; ++n)
+        {
+            INFO("Cantrips seed " << seed << " N = " << n);
+            int trials = -1;
+            // Default: the buckets, no trial games, identical to forcing the lever on.
+            const std::vector<int> dflt = RunBottom(prof, s, n, &trials);
+            CHECK(trials == 0);
+            CHECK(dflt == SequentialCleanupPicks(s, prof, n));
+            { ArmScope arm{{heurarm::BOTTOM_VIA_DISCARD, 1}}; CHECK(RunBottom(prof, s, n) == dflt); }
+            // MTG_BOTTOM_VIA_DISCARD=0: the shipped rollouts are back.
+            std::vector<int> roll;
+            { ArmScope arm{{heurarm::BOTTOM_VIA_DISCARD, 0}}; roll = RunBottom(prof, s, n, &trials); }
+            CHECK(trials > 0);
+            // MTG_CANTRIPS_BUCKET_BOTTOM=0 and MTG_CANTRIPS_BUCKETS=0: the same rollouts, never the stopgap.
+            { ArmScope arm{{heurarm::CANTRIPS_BUCKET_BOTTOM, 0}};
+              CHECK(RunBottom(prof, s, n, &trials) == roll); CHECK(trials > 0); }
+            { ArmScope arm{{heurarm::CANTRIPS_BUCKETS, 0}};
+              CHECK(RunBottom(prof, s, n, &trials) == roll); CHECK(trials > 0); }
+            // A keep table present: the ship default stands down and the rollouts decide.
+            CHECK(RunBottom(tabled, s, n, &trials) == roll);
+            CHECK(trials > 0);
+            // ... but an explicit override still applies to a tabled deck's untabled hand.
+            { ArmScope arm{{heurarm::BOTTOM_VIA_DISCARD, 1}}; CHECK(RunBottom(tabled, s, n, &trials) == dflt); CHECK(trials == 0); }
+        }
+    }
+    // A deck that does not opt in is unaffected: rollouts by default, unchanged by the Cantrips lever.
+    {
+        const Decklist aa = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath(kAaDeck));
+        const MulliganProfile aprof = LoadDeckProfile(ResolveHeuristicDefaultsPath(kAaProf));
+        const GameState s = OpeningState(aa, 83101);
+        CHECK_FALSE(ResolveProvider(s).ShipsBucketBottoming(s));
+        int trials = -1;
+        const std::vector<int> base = RunBottom(aprof, s, 1, &trials);
+        CHECK(trials > 0);
+        { ArmScope arm{{heurarm::CANTRIPS_BUCKET_BOTTOM, 1}}; CHECK(RunBottom(aprof, s, 1, &trials) == base); CHECK(trials > 0); }
+        { ArmScope arm{{heurarm::BOTTOM_VIA_DISCARD, 0}}; CHECK(RunBottom(aprof, s, 1, &trials) == base); CHECK(trials > 0); }
     }
 }
