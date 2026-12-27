@@ -72,3 +72,53 @@ CONFIRM 3.94M trials, 549 s.
 Neither mode meets the bar: both fail the CPU kill criterion, and CONFIRM is net worse in play (Maze's End).
 The Maze's End slower games are not yet checked at --depth 8 --budget-ms 0 (`/workspaces/MagicDeckTester/build/scratch/step2-walks/ab8.m4.moved.tsv`).
 Default stays OFF; no walk deletion.
+
+## Handoff 2 (2026-12-27 evening): uniform drop reporting, reuse ceiling, confirm-mode soundness
+
+### Uniform activation-drop reporting (commit 7dbc97e60; reporting only)
+
+`ReportActDrop(state, a, why)` (TurnSolver.cpp, next to NoteGraveyardReturnDrop) names a declared activation the applier
+did not make to the per-drop sink (`g_act_drop_sink`) and the act-drop audit, whenever either reader is armed.
+
+| | kinds that reached the per-drop sink when the oracle / a trial armed it |
+|---|---|
+| before | GraveyardReturnAbility, GraveyardExileAbility (mode 3 only), ActivatePermAbility (unpaid / tapped, top level only, via the CAST sink), PutFromHandAbility (top level, via the cast sink); this branch had added CompanionToHand and Equip (unpaid). UntapCreature, ActivateUntap and a dead PermAbility source reported only under MTG_ACT_DROP_AUDIT. |
+| after (28) | SacCreatureOutlet (both forms), Channel/Transmute, ActivateRevealTop, ActivatePod, GraveyardExileGrow, TapMillToughness (single source), PharikaExile, BronzePut, BankManaTap, Eternalize, Unearth, ActivateBlink, ActivatePermAbility (every reason, nested continuations too, except a morph the lead flips already turned up), ActivatePump (every failure), UntapCreature, ActivateUntap, GraveyardExileAbility (all modes), GraveyardReturnAbility, CompanionToHand, GraveyardPlayAbility, AnimateLand, TapForTokenPay, AttachAllEquipment, PutFromHandAbility (nested too), AuraSwap (single swap and the chain's first link), Equip (unpaid, or its target no longer a creature), GarthActivate (trailing and in-sequence), Suspend (cost unpaid). |
+| not applicable (no cost to pay) | ComboRoute, AttachAllFreeEquipment, JitteModeAbility, ActivateLoyalty, the mass mill, SacForMana (a mana ability), the Vial put. |
+
+Also found and fixed (reporting only): `ApplyRewind` did not rewind `g_act_drop_sink` on a line-payer restart, so an
+abandoned attempt's activation drops stayed in the sink (the oracle read drops the realised attempt never made).
+
+Flag-off identity: v9 vs v8 digests equal on ident.json (25 decks x 12). (8000-game check: chain9 `ab9.off` vs `ab8.off`.)
+8000-game flag-off identity: `ab9.off` (v9) digests == `ab8.off` (v8) on all 25 jobs.
+
+Census movement it causes (flag off, light set, `c8-off-light` -> `c9-off-light`; the NEW baseline is c9-off-*):
+APPLY-DROP 36 -> 171 (+67 regressions at common decisions, 0 fixed), APPLY-DROP-ORDER 39 -> 49, PHANTOM 6772 -> 6991,
+ORACLE-GAP 72 -> 53 (6 fixed), ENUM-GAP 145 -> 145. Every new flag is a silent drop the oracle could not see before:
+Beasts Kaheera companion fee (702) and Migloz pump (336) unpaid; Wirewood Lodge (UntapCreature) "tapped" / "noTap" in
+Elves (80), Wellwisher Elves (92), Selesnya Lifegain (34); Imperious Perfect unpaid (7); Siege-Gang Commander outlet
+"gone" (4). These are real enumeration-vs-execution divergences the redesign must close, now visible.
+
+### Reuse of the trial's result board: measured ceiling (MTG_LINEPAYS_REUSE_PROBE, cmp5, 2 threads)
+
+Both sides key at the same point of the apply (ApplyPlanDirectBody, before the main action loop, land played) on
+BuildDedupKey + the actions:
+
+| mode | trials | yes | trial_ms | later applies keyed identically to a yes-trial (root / nested) |
+|---|---|---|---|---|
+| 4 CONFIRM | 134,125 | 107,861 | 30,900 | 64,910 / 36,800 (94% of yes-trials have a matching later apply) |
+| 1 FULL | 525,191 | 118,227 | 90,322 | 66,117 / 38,400 |
+
+So in CONFIRM most of the trial's work is a duplicate of an apply the search makes anyway (ceiling: ~3/4 of the excess),
+while in FULL the yes-trials are 22% of trials and the cost is dominated by "no" trials (315K fail-fast) that no later
+apply repeats: reuse alone cannot bring FULL mode under +25%.
+
+Why it is NOT implemented in this handoff (exactness): the match is mid-apply, not at a function boundary. The trial's
+entry is the enumerated board with the land already played and a bare probe plan; the search's apply enters on the
+pre-land board with the emitted plan (land_to_play, pins, land_search_act_slot, breakpoint_actions), through the
+attack-release wrapper, and with its own output channels (bp_capture, passive events, g_bp_* report globals) and work
+meters that folds read afterwards (pofold harvest, etbc/stf witnesses read budget->Used()). An exact reuse must (a) key on
+the full board + the full plan + every context global the remainder reads, (b) snapshot the trial's END board and every
+output it would have written, and replay them (work counters via workctr::IncReplayed, as SpsCrossEnumMemo does), and
+(c) cope with the line payer's restart loop (a restart re-enters the body from the top). A design for a successor:
+`docs`-level note in the handoff file.
