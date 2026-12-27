@@ -954,6 +954,20 @@ TEST_CASE("Panglacial Ramp cleanup discard: four mana, one Debt, one Wake, one E
     }
     // Colours: with green covered, the spare Forest goes and the only black source stays.
     CHECK(shed({ "Forest", "Forest" }, { "Forest", "Plains", "Swamp", "Swamp", "Plains", kDebt, kWake, expl }).front() == "Forest");
+    // The USER's opening hand: three lands and a Cultivate reach five, then the Wake, then Debt; the fourth land goes first.
+    CHECK(shed({}, { "Forest", "Plains", "Swamp", kGarden, cult, kWake, kDebt, expl }).front() == "Plains");
+    {
+        const std::vector<std::string> o = shed({}, { "Forest", "Plains", "Swamp", cult, kWake, kDebt, expl });
+        CHECK(std::vector<std::string>(o.begin(), o.begin() + 3) == std::vector<std::string>{ expl, kDebt, kWake });
+    }
+    // USER: four mana is acceptable when that is all the hand has (two lands and a Verge): none of it is shed.
+    CHECK(shed({}, { "Forest", kVerge, "Swamp", kWake, wurm, kDebt, expl, kWake }).front() == wurm);
+    // Three out and a Cultivate: five reached, so both spare lands go before the second Debt and Wake.
+    {
+        const std::vector<std::string> o = shed({ "Forest", "Forest", "Plains" },
+                                                { cult, "Swamp", "Forest", kDebt, kDebt, kWake, kWake, expl });
+        CHECK(std::vector<std::string>(o.begin(), o.begin() + 2) == std::vector<std::string>{ "Forest", "Swamp" });
+    }
     // Five lands out: no more mana is owed, so land and then acceleration go before any Debt or Wake.
     {
         const std::vector<std::string> o = shed({ "Forest", "Forest", "Plains", "Plains", "Swamp" },
