@@ -453,3 +453,21 @@ ranks above Brainspoil when castable this turn OR next turn (one more land drop 
 USER (2026-12-27, verbatim): "(but we must have the lands in hand or board)" -> a land drop counts only for a land we
 actually hold; the Cruel Reality next-turn wait counts only lands (and mana sources) already in hand or on board, never a
 hoped-for draw.
+
+## USER answers 2026-12-27: duplicate walkers (Planeswalkers), Cruel Reality tutor restriction (Curses Q15)
+
+> Second copy of a walker that's already on our board is not dead, you are correct. Duplicates should be played after
+> the first ones have used their ability. Even better if there is a Doubling Season out as we may be able to ultimate
+> with the new one. However, they typically aren't high value compared to other non-dead cards unless we have the
+> ability to use their ultimate upon landing.
+
+-> PW discard: a duplicate walker is a live card. It ranks low among live cards (shed before the other live cards, after
+the dead ones), EXCEPT a duplicate that can ultimate on landing (Doubling Season on board, entry loyalty >= its ultimate
+cost), which keeps its normal walker rank.
+
+> 15. Sure that makes sense. Naturally we should not skip it if we run out of other curses to search. Any curse is better
+> than no curse, but it should be skipped if we have options that help our clock.
+
+-> Curses: `MTG_CURSES_TUTOR_CR_NEEDS_SWEEPER` stays DEFAULT ON. Cruel Reality is taken off the Misfortunes tutor menu
+(head has a creature, no castable sweeper) only when another option on the menu helps the clock; when no other Curse is
+left to search, Cruel Reality is offered (any Curse beats no Curse).

@@ -179,3 +179,33 @@ Requirements it states (Triple Triad stage):
 4. One with the Multiverse's cast-from-top must be considered both BEFORE any tutor stacks a card (casting whatever is
    on top, or from hand) and AFTER a tutor stacks one.
 Investigation of how the engine handles each today: see the Triple tutor-sequencing investigation (in progress).
+
+## USER answers 2026-12-27 (Planeswalkers 17a/17b, duplicate walkers, Triple tutor-stack prune)
+
+Verbatim:
+
+> 17. I guess +3 but realistically we just always cast duplicates there in my opinion. Essentially we do most of the
+> casting with the existing Oath and then replace it later in the line whether or not Bolas chooses to take advantage.
+> This is important to allow because our main purpose in casting the Oath is usually to get the card, rather than for
+> Bolas Fuel. (and he might have opponent targets as well)
+
+> Second copy of a walker that's already on our board is not dead, you are correct. Duplicates should be played after
+> the first ones have used their ability. Even better if there is a Doubling Season out as we may be able to ultimate
+> with the new one. However, they typically aren't high value compared to other non-dead cards unless we have the
+> ability to use their ultimate upon landing.
+
+> Triple Triad default for tutor stacking: Yes, it should be on by default. As usual we should test it out, but I expect
+> there to be no issues beyond the odd clairvoyance seeing different draws.
+
+What follows for the Planeswalkers cast order:
+* **Extra Oath of Nissa** (a copy cast while one of ours is on the battlefield): cast LATE in the main, after the walker
+  casts that the on-board Oath's any-colour mana serves, and after Bolas' **+3** when Bolas is activating (17a: +3 only,
+  not any Bolas ability). It is cast whether or not the +3 takes the old Oath: the point of the Oath is the card.
+* **Bolas +3 target** (17b): the on-board Oath stays an OPTION (ordered first when a copy is in hand), never forced;
+  opponent targets stay on the menu.
+* **Duplicate walker** (a copy of a walker of ours on the battlefield): NOT dead. Cast after the on-board copy has
+  activated this turn (legend rule then keeps the new one). With Doubling Season, a duplicate that can ultimate on
+  landing is high value; otherwise it ranks low among non-dead cards (discard buckets: below the other live cards,
+  above the dead ones).
+
+Triple Triad: `MTG_TRIPLE_TUTOR_NO_BURY` (the tutor-stack prune) ships DEFAULT ON (USER), validated by A/B as usual.
