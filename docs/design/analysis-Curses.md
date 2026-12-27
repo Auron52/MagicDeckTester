@@ -483,3 +483,12 @@ creature.
 * None open. The second round's two (Misfortunes order; Thirst / Fool's Wisdom alone only when the opponent is low) are
   answered by the third round (the clock subsumes the second). The clock's N (4, 5, or the old gate) becomes a USER
   decision once the paired measurement is in; it is not run yet.
+
+## USER rulings 2026-12-27
+* Clock N, VERBATIM: "3. I would probably do 4 turns. 5 turns is possible, but risky. Highly likely it slows us down at 5
+  turns." -> N = 4 (already the shipped default, arm k4; k5 measured identical on 200 games).
+* Locked-wipe amendment, VERBATIM: "4. What does that mean? Why would we not want to count their upkeeps when that is how
+  we damage them?" -> the proposal was badly worded. Curse damage IS counted at every upkeep. The proposal is only about
+  the 4-TURN LIMIT: while the wipe leaves the opponent locked, each opposing turn is a FREE turn (MTG_FREE_TURNS: the
+  round does not advance), so those upkeeps cost no turns on the win-turn clock. Re-asked the USER whether the limit
+  should be lifted (gate opens whenever the attached Curses are lethal at all) when the wipe locks. Not implemented.
