@@ -5404,7 +5404,9 @@ public:
     // RestrictedSecondMainAdmits): the drawn seven include lands and spells the untapped mana pays. NOT
     // DeckUsesSecondMain (a main 2 every turn, 1.6-4x).
     bool RestrictedSecondMainLive(const GameState& s) const override;
-    bool MayOpenRestrictedSecondMain() const override { return true; }
+    // Deck-level: follows MTG_WILDPAIR_M2 (DEFAULT OFF), so with the phase off Wild Pair is a no-main-2 deck everywhere
+    // that asks (TurnSolver's kill-only leaf, LeafKillOnlyNoM2), not just at RestrictedSecondMainLive.
+    bool MayOpenRestrictedSecondMain() const override;
     // CAST ORDER -- a FULL, tie-free order over every nonland card of the list (USER 2026-12-25: "Yes, Wild Pair should go
     // first, but you should create a full order for review."). DRAFT, USER to review: the table and the per-rank reasons
     // are in DecisionProviders.cpp (WildPairProvider::CastOrderRank) and docs/design/analysis-Wild Pair.md ("Cast order --

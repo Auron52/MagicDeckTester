@@ -1226,6 +1226,9 @@ bool WildPairSecondMainLive(const GameState& s)
 }
 }   // namespace
 
+// MTG_WILDPAIR_M2 (DEFAULT OFF, USER 2026-12-27) at deck level too: the phase can never open while the lever is off.
+bool WildPairProvider::MayOpenRestrictedSecondMain() const { return WildPairM2Enabled(); }
+
 bool WildPairProvider::RestrictedSecondMainLive(const GameState& s) const
 {
     return WildPairSecondMainLive(s);
