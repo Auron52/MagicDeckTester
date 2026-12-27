@@ -145,3 +145,8 @@ attacker" now passes). Binary `build/wt/duel-combat/Release/mtg`, copy `build/sc
 The A/B arms `build/scratch/bigq/combat_ab_{fix,burn}/mtg.kab` were replaced by the combat2 binary and BIN.txt was
 rewritten. `dry_check.py`: **DRY CHECK OK (280 deal keys, 640 jobs)**. Jobs 40-43 are READY; they stay HELD by their
 rc=HOLD .DONE files until the parent releases them.
+**Wave fix on the re-run games:** none of the 17 re-run games (fix1 10, fix1_burn 7) has a Parallax Wave, so
+59d586571 cannot change them. As a supplementary check, a combat2 run of CEN__EE__Stompy__00 / CEN__Stompy__EE__00 was
+queued at 07:22Z (`build/scratch/duel-combat/c2_ee/`, marker `c2_ee/DONE`). At 11:00Z it was still waiting for lane
+slots behind other sessions' multi-hour jobs. Compare it with `fix1_ee` (= base) using `dd.py first`. Bigq job 41
+covers the Wave games at scale (the EE pairings x 10 deals, base vs combat2).
