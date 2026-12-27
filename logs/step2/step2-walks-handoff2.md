@@ -38,11 +38,18 @@ it carries the predecessor's a9d63c998). NEVER push phase-1-2-deck-analyzer.
     Maze tutor targets) -> a stale verdict. Next test: MTG_PLAN_DUMP at the T4 node, and a trial with the memo bypassed.
 - Uniform reporting changes nothing at flag off; in m4/m1 it changes verdicts (more vetoes, e.g. the noTap ones).
 
+## Results that landed after the first write
+- d8slow DONE (mtg.r10 = in-apply gate ON): 17 of 18 slower games recover at --depth 8 --budget-ms 0 in BOTH m4 and m1.
+  NOT recovered: Maze's End gi 266 (seed 8910267, game-index 266): m0 T6, m4 T7, m1 T7 at d8 b0 -- the first case to
+  root-cause (an unbudgeted loss is a verdict question, not a budget one; start with MTG_LINEPAYS_WALKS_TRACE on the
+  diverging turn).
+- chain9 DONE: c9-off-heavy census written (MISS=10284, ORACLE-GAP=0); no v8 heavy census exists to diff against.
+
 ## Running at handoff (all mine)
-- chain9 (`$S/chain9.sh`, flag-off v9: ab off [done, identical] + census c9-off-light [done] + c9-off-heavy [running],
+- (finished) chain9 (`$S/chain9.sh`, flag-off v9: ab off [done, identical] + census c9-off-light [done] + c9-off-heavy [running],
   12 threads, NOT under the big-run lock -- the coordinator asked: next big run MUST use
   `flock /workspaces/MagicDeckTester/build/scratch/line-payer/bigrun.lock`). Status `$S/chain9.status`, DONE `$S/chain9.DONE`.
-- d8slow (`$S/d8slow.sh` via box_lane 2 slots, mtg.r10, 18 slower games of ab8.m4/m1 at d8 b0, modes 0/4/1) ->
+- (finished) d8slow (`$S/d8slow.sh` via box_lane 2 slots, mtg.r10, 18 slower games of ab8.m4/m1 at d8 b0, modes 0/4/1) ->
   `$S/d8slow.m{0,4,1}.err` ([win] lines), DONE `$S/d8slow.DONE`. (First attempt failed: needed ignore_play_profile.)
 - unit9 (`$S/unit9.sh` via box_lane 1 slot, mtg-test.v9, modes 0/4/1) -> `$S/unit9.m{0,4,1}.log`, DONE `$S/unit9.DONE`.
 - scen10 (`$S/scen10.sh` via box_lane 2 slots, mtg.r11, 856 fixtures, modes 0/4/1) -> `$S/scen10.m*.log`, DONE `$S/scen10.DONE`.

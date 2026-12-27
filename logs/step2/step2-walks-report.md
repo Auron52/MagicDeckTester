@@ -122,3 +122,9 @@ the full board + the full plan + every context global the remainder reads, (b) s
 output it would have written, and replay them (work counters via workctr::IncReplayed, as SpsCrossEnumMemo does), and
 (c) cope with the line payer's restart loop (a restart re-enters the body from the top). A design for a successor:
 `docs`-level note in the handoff file.
+
+### Slower games at --depth 8 --budget-ms 0 (mtg.r10, 18 games slower in ab8 m4 or m1)
+17 of 18 recover in both CONFIRM and FULL. Not recovered: Maze's End gi 266 (m0 T6, m4 T7, m1 T7). Maze gi 4 (the
+confirm-mode example) recovers at d5 b0 and d8 b0 and is not caused by the trial's billing (MTG_LINEPAYS_TRIAL_NOBILL) or
+by routing inside an apply; its vetoes (MTG_LINEPAYS_WALKS_TRACE=4) are drops the applier really makes. Details and next
+tests: logs/step2/step2-walks-handoff2.md.
