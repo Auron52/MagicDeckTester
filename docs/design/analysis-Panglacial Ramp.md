@@ -228,9 +228,10 @@ USER, later: once we have enough to reach five lands, the later mana goes below 
 USER 2026-12-27: the order also decides mulligan BOTTOMS (the coming policy, `MTG_BOTTOM_VIA_DISCARD`, another session's branch wip/notrade-cantrips-20261222;
 docs/design/bucket-bottoming-test-lever.md there; it asks this hook once per bottomed card). It goes in before Panglacial's mulligan profile. Rulings: on four cards keep two lands + Krosan Verge + Wake;
 on five, Exploration over Debt or the fourth land; with a Cultivate, the lands that cast it come first ("You need to be able to use your acceleration").
-"I would rather keep 3 lands + cultivate over 2 lands, cultivate and exploration or 3 lands and exploration. But if one of the 3 were krosan verge I would keep the 3 + exploration likely."
-Ladder, most protected first: (1) Verge and lands to three real lands, or three lands + one Cultivate / Reach; (2) Wake; (3) Exploration, else Burgeoning, if three real lands are there;
-(4) mana to five lands; (5) Debt, else a Wurm; (6) Exploration, else Burgeoning, otherwise; (7) the overflow.
+"I would rather keep 3 lands + cultivate over 2 lands, cultivate and exploration or 3 lands and exploration. But if one of the 3 were krosan verge I would keep the 3 + exploration likely." Then, replacing that last part: "3 lands + Cultivate is still
+probably better there than keeping the exploration since we don't have enough to use it with. So only in the 4 land + exploration would you drop a land to keep exploration."
+Ladder, most protected first: (1) Verge and lands to three real lands, or three lands + one Cultivate / Reach; (2) Wake; (3) a second two-land card while short of five lands; (4) Exploration, else Burgeoning, if three real lands are there, then lands to five;
+(5) Debt, else a Wurm; (6) Exploration, else Burgeoning, otherwise; (7) the overflow.
 Details I filled in, told to the USER: a Wake / Exploration / Burgeoning in play fills its bucket; spare lands go by colour need, then in the order below; order inside the overflow:
 Farewell, Merciless Eviction, Panglacial Wurm, Burgeoning, Exploration, Plains, Swamp, Godless Shrine, Forest, Indatha Triome, Overgrown Tomb, Temple Garden, Wooded Foothills, Verdant Catacombs, Windswept Heath, Krosan Verge, Kodama's Reach, Cultivate, Debt to the Deathless, Mirari's Wake.
 Evidence for the old rule: 2 cleanup discards in 400 games, both optimal, so no measurable gain is expected.

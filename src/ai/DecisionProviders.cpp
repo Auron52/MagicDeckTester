@@ -67641,8 +67641,11 @@ int PanglacialRampProvider::OnPlayFetchWidth(const GameState& s, const CardDefin
 // THE LADDER, most protected first:
 //   1. a Verge and lands up to three real lands; without a Verge, one Cultivate / Reach beside them
 //   2. the Wake
-//   3. the extra land drop, when three real lands are there to use it with
-//   4. mana to FIVE lands (a second two-land card, else a land)
+//   3. a second two-land card (Cultivate beside a Verge), while short of FIVE lands
+//   4. the extra land drop, when three real lands are there to use it with: ahead of a fourth land only ("3 lands +
+//      Cultivate is still probably better there than keeping the exploration since we don't have enough to use it with.
+//      So only in the 4 land + exploration would you drop a land to keep exploration")
+//      then lands to FIVE
 //   5. the finisher
 //   6. the extra land drop otherwise
 // MANA 4: up to two two-land cards (Krosan Verge, Cultivate, Kodama's Reach), the rest lands by colour need (two green,
@@ -67794,8 +67797,8 @@ std::vector<int> PanglacialRampProvider::CleanupDiscardCandidates(const GameStat
         extra_out = take_first([](const CardDefinition& d) { return d.params.static_extra_land_drops > 0; })
                  || take_first([](const CardDefinition& d) { return d.params.opponent_land_play_put_land_from_hand; });
     };
-    if (real_lands >= kRealLands) { take_extra(); }
     if (two_land < kTwoLandKeep && want_mana()) { if (!take_two_land(true)) { take_two_land(false); } }
+    if (real_lands >= kRealLands) { take_extra(); }
     while (want_mana() && take_land()) {}
     while (want_mana() && (take_two_land(true) || take_two_land(false))) {}
     if (!take_first([](const CardDefinition& d) { return d.params.x_drain_each_opponent; }))
