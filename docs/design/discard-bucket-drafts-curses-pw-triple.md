@@ -298,14 +298,14 @@ Keep buckets (quota-first, net of board):
 * **Mana:** B coverage (plus R when a red card is kept); lands to 5 (2 in hand while the board has fewer than 3);
   accelerants up to 2 while sources < 6. The 6th source ranks below Brainspoil #1.
 * **Core Curses:** Curse of Misfortunes x1 (Brainspoil as its proxy when none is held or attached) plus ONE other Curse,
-  preferably Curse of Thirst (else Cruel Reality > Fool's Wisdom > Bloodletting).
+  preferably Curse of Thirst (else Curse of Bloodletting > Cruel Reality > Fool's Wisdom; revision 2).
 * **Finisher:** Jokulhaups x1 once a Curse is attached or kept.
 * **Follow-up:** Brainspoil x1, kept over the 6th mana.
 
 Overflow, shed first to last: Toxic Deluge; Jokulhaups #2+ (and Wildfire beside a kept Jokulhaups); Bolt #2+;
 Brainspoil #2+; mana beyond 6 (dead Sprawl, then Birds/Reach from T5, then basics adding no colour, duals/fetches
 last); Curses beyond the first extra; Wildfire (no Jokulhaups kept); Bolt #1; the first extra Curse (Thirst >
-Misfortunes #2 > Cruel Reality > Fool's Wisdom > Bloodletting); then the keep buckets from the bottom.
+Misfortunes #2 > Bloodletting > Cruel Reality > Fool's Wisdom; revision 2); then the keep buckets from the bottom.
 
 Unrolled reference:
 
@@ -398,3 +398,17 @@ Revised mana lines (replacing "3 lands + up to 3 accelerants, sources to 6"), in
   the fresh copy (one more activation at full, doubled loyalty) -- the same reason a duplicate Oath is not dead. Default
   until answered: treat it as dead only when it cannot be cast this turn; otherwise rank it with its walker, below every
   unique walker of its class.
+
+### Revision 2: Curse of Bloodletting moves up (USER 2026-12-27, verbatim)
+
+> Bloodletting is arguably above Fool's Wisdom or Cruel Reality when I think about it. The reason is that you can search
+> for a Bloodletting and play Bloodletting in the same turn causing damage x4. So I probably should mention that option for
+> the prune as well. If we have a damage source already or want to play Bloodletting this turn for some reason getting
+> Bloodletting with Curse of Misfortunes is pretty good.
+> (and 5 mana is easier than 6 or 7 as long as we have the 2 red)
+> It is still worse than curse of thirst because that sets up the kill next turn with Bloodletting, but still a good option.
+
+Curse rank in the discard policy is now Thirst > Misfortunes #2 > Bloodletting > Cruel Reality > Fool's Wisdom (the core
+"other Curse" fallback: Bloodletting > Cruel Reality > Fool's Wisdom). The unrolled reference list above still shows the
+old rank in lines 5 and 12; the bucket form is authoritative. The Misfortunes tutor order and the transmute prune get the
+matching change on wip/curses-20261224-claude (lever MTG_CURSES_TUTOR_BLOOD_PROMOTE, in progress).
