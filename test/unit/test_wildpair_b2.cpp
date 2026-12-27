@@ -371,6 +371,9 @@ TEST_CASE("Wild Pair's restricted post-combat main opens exactly when Griselbran
     const fs::path root = fs::path(ResolveHeuristicDefaultsPath("decks"));
     const DecisionProvider& wp = SelectDecisionProvider(DeckLoader::LoadFromFile(root / "Wild Pair" / "Wild Pair.cod"));
     REQUIRE(std::string(wp.Name()) == "WildPair");
+    // USER 2026-12-27: the restricted main 2 ships OFF (MTG_WILDPAIR_M2 default false); the clause below is tested armed.
+    CHECK_FALSE(wp.MayOpenRestrictedSecondMain());
+    struct ArmM2 { ArmM2() { heurarm::t_arm[heurarm::WILDPAIR_M2] = 1; } ~ArmM2() { heurarm::t_arm[heurarm::WILDPAIR_M2] = -1; } } arm_m2;
     CHECK(wp.MayOpenRestrictedSecondMain());
     GameState s = FreshWp2();
     s.phase = Phase::PostCombatMain;
@@ -441,6 +444,7 @@ void HandOf(GameState& s, const std::vector<std::string>& names)
 TEST_CASE("Wild Pair's main-2 draw opens only when a drawn card is usable this turn (the usable-this-turn fold)")
 {
     LoadWp2();
+    ArmWp2 arm_m2(heurarm::WILDPAIR_M2, 1);   // main 2 ships OFF (USER 2026-12-27); the fold is tested armed
     namespace fs = std::filesystem;
     const fs::path root = fs::path(ResolveHeuristicDefaultsPath("decks"));
     const DecisionProvider& wp = SelectDecisionProvider(DeckLoader::LoadFromFile(root / "Wild Pair" / "Wild Pair.cod"));
