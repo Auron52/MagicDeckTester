@@ -1553,7 +1553,7 @@ Copy-only fixed cost remains 4.981159825186129× Hinata with no useful absolute 
 ## Claude-play sweep
 - commit: `536413a20`
 - seeds: 97250001 games: 16
-- flags: 4 unresolved
+- flags: 0 unresolved (4 raised, all fixed on wip/cantrips-hpfix-20261227; see "Resolution" below)
 
 Driver: Claude (Opus player agents, 2 games each), 2026-12-27. Binary: the snapshot
 `build/scratch/cantrips-land2/d8/mtg` built from 536413a20, run from the worktree (heuristic_defaults.env
@@ -1586,7 +1586,7 @@ recovers gi 1, 9 and 10, so those are budget-bound. On gi 12 Claude kept a one-l
 mulliganed (the b200 game spent 77.7 s bottoming). That is a keep-policy difference made before any keep
 table exists, not a search miss. Claude is slower on gi 13, and the search is slower on gi 15 at b200.
 
-Unresolved flags (all four are in the human-play protocol and viewer path; no flag touches autonomous play):
+Flags raised (all four are in the human-play protocol and viewer path; no flag touches autonomous play):
 1. **CONFIRMED: priority windows offer instants that cannot be paid for, and picking one ends the replay
    with exit 1.** `upkeep_priority` menus (the upkeep window and the main-phase response window) list
    Lightning Bolt / Brainstorm / Opt / Manamorphose with no lands, with everything tapped, or with only the
@@ -1614,6 +1614,26 @@ Unresolved flags (all four are in the human-play protocol and viewer path; no fl
 4. **CONFIRMED, cosmetic only: `--validate-line` labels every Phyrexian variant sub "{G/P}".** The label is
    hard-coded at TurnSolver.cpp:167423 (`a.card_name + " {G/P}"`), so Gitaxian Probe ({U/P} in cards.json)
    shows as "Gitaxian Probe {G/P}". It is a display string only.
+
+Resolution (2026-12-27, branch `wip/cantrips-hpfix-20261227`; batch play byte-identical: 40-game pooled batch
+`build/scratch/cantrips-hpfix/manifest.json`, land2 binary vs fixed binary, digests equal on every job:
+cantrips d5 b20 x20 `d8cc342f1a017c24`, firebreathing d5 b20 x10 `aa9785c149ad1a79`, hinata d5 b30 x10
+`860bce97bfa18838`):
+1. Fixed. `HumanPriorityOffer` (UpkeepPriority.h) trial-applies each spell/activation entry with the real step
+   (`ApplyUpkeepResponseStep`) on a quiet copy and drops what it cannot announce. Applied only where a human
+   chooser is installed (RunUpkeepResponses, the declared-attack window) and in the scenario menu under human
+   play. Seed 97250001 gi 0: `--choices 1` (T1 upkeep, no lands) and `1,0,2,1,0,3` (T1 main, Island tapped)
+   now offer pass only (the old binary listed Bolt x2 + Brainstorm in the latter). Test:
+   `test/cantrips_protocol_check.py --case unpayable`.
+2. Fixed. `RevealLogPause` in `LinePayWalkRest` / `LinePayWalkStated` (the linepay scratch walk reached from
+   the real apply no longer calls the live colour chooser). Test: `--case manamorphose` (exactly two colour
+   prompts, both at the real resolution).
+3. Not a payment bug (MTG_PREPAY_WILD_DEFER: Guttersnipe's generic pip held a {U}, which moves to Brainstorm
+   while the generic takes the {R}). The board JSON now shows it as `me.floating_reassignable {"U":1}`. Test:
+   `--case reassign`.
+4. Fixed. The `--validate-line` phyrexian sub label uses the card's own pips ("Gitaxian Probe {U/P}").
+Firebreathing references (the ones that use priority menus) replay identically on both binaries (1 ok,
+9 repaired, 0 drift/contract-fail).
 
 Dismissed: a menu that "drops a payable Bolt" (seed 97250004, decisions 26 and 43) does not reproduce,
 because Bolt is offered in both windows. Portent's delayed draw landing in the opponent's upkeep is correct

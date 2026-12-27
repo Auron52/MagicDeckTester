@@ -56,3 +56,11 @@ The AFTER run must reproduce all three digests. With 2 threads, the Cantrips job
 
 ## Update: build2 finished (rc=0, 12 steps, no errors)
 It recompiled AIEngine.cpp, GameEngine.cpp, ManaPayment.cpp, main.cpp, TurnSolver.cpp and ExhaustiveKeep.cpp. Those are every TU that includes UpkeepPriority.h, plus the edited sources. So `build/Release/mtg` now contains all of commit 3d8b79382. Steps 1 and the build half of "Remaining" are done; start at step 2 (repros).
+
+## DONE (2026-12-27 ~09:30 UTC, second agent)
+All remaining steps completed on build2 (all four UpkeepPriority.h includers recompiled; binary snapshot
+`build/scratch/cantrips-hpfix/mtg.after`). Byte identity: AFTER digests equal BEFORE on all three jobs. Repros:
+flags 1-4 verified. Protocol checks: unpayable (rewritten against real frames: `[1,0,2,1,0]` is Portent's reorder,
+the main window is `[1,0,2,1,0,3]`), manamorphose, reassign, priority, validation, and
+upkeep_priority_protocol_check all PASS. Firebreathing refs: identical classification on both binaries. The
+ledger records the resolution (flags: 0 unresolved).

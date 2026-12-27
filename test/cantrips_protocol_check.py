@@ -217,24 +217,25 @@ def unpayable_priority():
     assert result.returncode == 70 and d['type'] == 'upkeep_priority', result.stdout + result.stderr
     assert d['priority_window'] == 'upkeep' and not d['me']['battlefield'], d
     assert [o['kind'] for o in d['options']] == ['pass'], d   # zero lands: Bolt/Brainstorm are not offered
+    # The sweep's main-window repro (prefix 1,0,2,1,0 is Portent's reorder; answer 3 reaches the T1 main
+    # window): Island tapped for Portent, nothing floating. The old menu offered Bolt/Brainstorm here.
+    result, d = sweep_decision(97250001, 0, [1, 0, 2, 1, 0, 3])
+    assert result.returncode == 70 and d['type'] == 'upkeep_priority', result.stdout + result.stderr
+    assert d['priority_window'] == 'main' and [o['kind'] for o in d['options']] == ['pass'], d
+    # A window whose spells ARE payable keeps them, and each one applies (exit 70 or 0, never exit 1):
+    # T4 main, {R} floating plus a re-assignable {U} (flag 3) -- Brainstorm and four Bolt targets.
     windows = 0
-    for seed, gi, prefix in ((97250001, 0, [1]), (97250001, 0, [1, 0, 2, 1, 0]),
-                             (97250006, 5, [1,0,7,0,1,0,-1,-1,0,121,0,1,0,12,0,0,0,-1,-1,0,230,0,0,0,24,0,0,3,0,
-                                            20,0,1]),
-                             (97250006, 5, [1,0,7,0,1,0,-1,-1,0,121,0,1,0,12,0,0,0,-1,-1,0,230,0,0,0,24,0,0,3,0,
-                                            20,0,1,0,-1,-1])):
+    for seed, gi, prefix in ((97250006, 5, [1,0,7,0,1,0,-1,-1,0,121,0,1,0,12,0,0,0,-1,-1,0,230,0,0,0,24,0,0,3,0,
+                                            20,0,1,0,-1,-1,0,20,0]),):
         result, d = sweep_decision(seed, gi, prefix)
         assert result.returncode == 70 and d['type'] == 'upkeep_priority', (seed, prefix, d)
         windows += 1
-        for option in d['options']:
-            if option['kind'] not in ('spell', 'activation'):
-                continue
+        spells = [o for o in d['options'] if o['kind'] in ('spell', 'activation')]
+        assert {o['name'] for o in spells} == {'Brainstorm', 'Lightning Bolt'} and len(spells) == 5, d['options']
+        for option in spells:
             picked, _ = sweep_decision(seed, gi, prefix + [option['index']])
             assert picked.returncode in (0, 70), (seed, prefix, option, picked.stdout[-400:] + picked.stderr[-400:])
-    # The sweep's main-window repro: the old menu's option 3 was an unpayable Bolt.
-    result, d = sweep_decision(97250001, 0, [1, 0, 2, 1, 0])
-    assert all(o['kind'] != 'spell' for o in d['options']), d
-    print(f'unpayable priority PASS: {windows} windows offer only announceable spells/activations')
+    print(f'unpayable priority PASS: empty windows offer pass only; {windows} payable window applies every entry')
 
 
 if args.case in (None, 'unpayable'):
