@@ -33,3 +33,19 @@ Oracle data as fetched from Scryfall: `logs/shrines/research/scryfall.json`.
 5. Viewer: Fruitful Harvest's colour is chosen when first spending the mana. Provisional: yes.
 6. Deferrals: Sphere of Safety's attack tax; Sanctum of Tranquil Light's tap ability. Provisional: deferred, both bracket-noted.
 7. Grove targets: only legends already in play or in hand are dropped. Land / fetch order, no fetch holding, Sprawl colour fully searched. Provisional.
+
+## Checkpoint 2026-12-27: part 1 integrated
+Commits `e058c518d` (card data), `2bcbb96b2` (engine, viewer, tests), then the test follow-ups.
+- Done: 14 cards; upkeep Shrines with Paradox Haze; first-main Sanctums; the shared pin `scripted_shrine_crossing`; viewer prompts;
+  `test/unit/test_shrines.cpp`; ten `test/scenarios/shrines_*.json`.
+- Data only until part 2: Serra's Sanctum, Shattered Heights' ability, Vivid Meadow. The viewer audit's self-guard therefore still
+  fails on Shattered Heights' `discard_damage_*` and Serra's Sanctum's `mana_per_own_enchantment`.
+- Until part 2 the list selects EnchantedEveningProvider, and nothing prunes the crossing fan. Part 2's ShrinesProvider owns
+  `ShrineDamageFaceOnly` and `ShrineTutorOrder`.
+- OPEN, performance: with no keep table, single games at depth 3 / 10 ms took 17 s (seed 1), 22 s (seed 2) and 280 s (seed 3). Cause
+  not diagnosed; a sampled profile was spread over plan enumeration, mana payment and rollouts. Do this before the suite cost gate.
+- NOT run: smoke / regression (shared code moved: StampMain1Hand's position, sizeof(GameState) and Plan +8), `MTG_MANA_ORACLE`, the
+  fd-diverge / nonconv harnesses, a full `mtg-test`, the viewer prompts by hand.
+- General defect found, not fixed (it would move other decks): `SecondMainUnproductive` and the empty-second-main shortcut do not test
+  `HornUncoveredPending`, so Herald's Horn, kinship and Forgotten Ancient take their front option unsearched there.
+- Unverified: Puca's Mischief's searched exchange may be dead in real play (UpkeepPinExpiry clears its pin first).
