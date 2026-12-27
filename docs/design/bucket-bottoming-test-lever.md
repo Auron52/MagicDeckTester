@@ -146,3 +146,29 @@ clairvoyance effect from the effect of the rollouts' judgement:
 - A hybrid: the profile decides, but when its candidates' estimates are within noise of each other, the
   discard policy breaks the tie. The near-tie margin is to be calibrated against the profile's playout
   variance.
+
+## Priority and prior evidence (USER 2026-12-27)
+
+USER: *"I'm starting to consider this approach more seriously because CPU is becoming a real bottleneck
+despite the 4 computers (3 of them powerful) in the fleet. This would be an approach to mitigate that
+bottleneck."*
+
+What we already know about the generic stopgap (`MTG_BOTTOM_ROLLOUTS=0`) against the clairvoyant rollouts:
+
+| Source | Speedup | Cost in average turns |
+|---|---|---|
+| `fivecolour-search-cost.md`: 11 decks x 3 seeds x 200 games | FiveColour 4.84x, Creature Giving 3.07x | +0.135 and +0.073 |
+| The same run: decks whose bottoming was cheap or table-driven | 0.9-1.2x | +0.000 |
+| `analysis-Keep Mana.md` probe (small samples, se about 0.1) | about 8-10x | about +0.2 to +0.4 |
+| Cantrips (this session) | bottoming is about 90% of wall | not measured |
+
+These costs MIX two things: the clairvoyance that is lost, which is not a real quality loss, and the
+worse judgement of the generic heuristic. The blind-rollout arm separates the two, and the bucket arm is
+the candidate that replaces the generic judgement.
+
+**Fastest route to a fleet-wide answer:** run the four-arm A/B first on decks that already have a
+USER-approved bucket policy and no keep table. Where every candidate deck has a keep table, run with the
+table bypassed, because bottoming before a table is the case being priced. Those decks need no new policy
+approval. Candidates include FiveColour (the reference bucket policy, and the deck with the largest
+measured prize) and Creature Giving, if it has buckets. Add the five outstanding decks as their policies
+are approved.
