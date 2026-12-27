@@ -988,20 +988,21 @@ TEST_CASE("Panglacial Ramp cleanup discard: four mana, one Debt, one Wake, one E
     CHECK(kept({ "Forest", "Plains", "Swamp", cult, kWake, kDebt, "Farewell" }, 5) == Hand{ "Forest", "Plains", "Swamp", cult, kWake });
     // USER: four mana is acceptable when that is all the hand has (two lands and a Verge): none of it is shed.
     CHECK(shed({}, { "Forest", kVerge, "Swamp", kWake, wurm, kDebt, expl, kWake }).front() == wurm);
-    // Three out and a Cultivate: five reached, so both spare lands go before the second Debt and Wake.
+    // Three out and a Cultivate: five reached, so the second Debt and Wake go before either spare land (USER: keep land drops beyond five).
     {
         const std::vector<std::string> o = shed({ "Forest", "Forest", "Plains" },
                                                 { cult, "Swamp", "Forest", kDebt, kDebt, kWake, kWake, expl });
-        CHECK(std::vector<std::string>(o.begin(), o.begin() + 2) == std::vector<std::string>{ "Forest", "Swamp" });
+        CHECK(std::vector<std::string>(o.begin(), o.begin() + 2) == std::vector<std::string>{ kDebt, kWake });
     }
-    // Five lands out: no more mana is owed, so land and then acceleration go before any Debt or Wake.
+    // Five lands out: spare copies go first, then land, then acceleration; one Debt and one Wake outlast them all.
     {
         const std::vector<std::string> o = shed({ "Forest", "Forest", "Plains", "Plains", "Swamp" },
                                                 { "Swamp", kDebt, kDebt, kWake, kWake, cult, "Forest", "Plains" });
-        CHECK(std::vector<std::string>(o.begin(), o.begin() + 4) == std::vector<std::string>{ "Plains", "Forest", "Swamp", cult });
+        CHECK(std::vector<std::string>(o.begin(), o.begin() + 6)
+              == std::vector<std::string>{ kDebt, kWake, "Plains", "Forest", "Swamp", cult });
     }
-    // Three out: two more reach five; the third land goes before the second Debt and the second Wake.
-    CHECK(shed({ "Forest", "Forest", "Plains" }, { "Swamp", "Plains", "Forest", kDebt, kDebt, kWake, kWake, expl }).front() == "Forest");
+    // Three out: two more reach five; the second Debt goes before the third land.
+    CHECK(shed({ "Forest", "Forest", "Plains" }, { "Swamp", "Plains", "Forest", kDebt, kDebt, kWake, kWake, expl }).front() == kDebt);
 
     // Every card of the list has its own place: any two different cards order the same way from either hand order.
     const std::vector<std::string> all = { "Farewell", "Merciless Eviction", wurm, burg, expl, "Plains", "Swamp", kShrine,
