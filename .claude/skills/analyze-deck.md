@@ -622,6 +622,9 @@ The process:
 3. The USER reviews it and gives feedback.
 4. The AI iterates.
 
+**Why early (USER 2026-12-27):** *"The purpose of doing this stage early is to cover us prior to having a
+mulligan profile with a sensible set of rules. We don't expect it to be perfect."* So aim for a sensible
+draft, not a polished one. Do not spend measurement rounds perfecting it before the USER's first review.
 Draft both early, while the cards are being implemented, so that review overlaps the long stages rather
 than holding the landing. Measurement (5e, 5i evidence, A/B) informs the USER's review and never replaces
 it. Per NEVER BLOCK, everything keeps running while the review is open.
