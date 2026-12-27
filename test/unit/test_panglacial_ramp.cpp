@@ -973,6 +973,8 @@ TEST_CASE("Panglacial Ramp cleanup discard: four mana, one Debt, one Wake, one E
     CHECK(kept({ kVerge, kGarden, "Swamp", kWake, kDebt, wurm, expl }, 5) == Hand{ kVerge, kGarden, "Swamp", kWake, expl });
     CHECK(kept({ kGarden, "Swamp", "Forest", "Plains", kWake, expl, kDebt }, 5)
           == Hand{ kGarden, "Swamp", "Forest", kWake, expl });                 // ...and over the fourth land
+    // USER: with a Verge as one of the four lands, Exploration still replaces a plain one.
+    CHECK(kept({ kVerge, kGarden, "Swamp", "Forest", expl, kDebt, wurm }, 4) == Hand{ kVerge, kGarden, "Swamp", expl });
     // USER: three lands + Cultivate over two lands, Cultivate and Exploration, and over three lands and Exploration,
     // a Verge among the three or not.
     CHECK(kept({ kGarden, "Swamp", "Forest", cult, expl, kDebt, wurm }, 4) == Hand{ kGarden, "Swamp", "Forest", cult });
