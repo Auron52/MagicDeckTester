@@ -1,3 +1,12 @@
 {
- "entries": []
+ "entries": [
+  {
+   "branch": "wip/ctl-int9",
+   "head_since": "2026-12-27T15:03:20Z",
+   "host": "67d5329561c0",
+   "id": "67d5329561c0:wip/ctl-int9",
+   "joined": "2026-12-27T15:03:20Z",
+   "note": ""
+  }
+ ]
 }
