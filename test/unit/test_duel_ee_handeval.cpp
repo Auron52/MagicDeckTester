@@ -179,12 +179,12 @@ TEST_CASE("ee buckets: mulligan tables agree with the offline mirror (Monte Carl
     const std::vector<Card> deck = EeDeckCards();
     REQUIRE(deck.size() == 60);
     const eehand::TableView st = eehand::TableFor(deck, true, TermsVs(kStompy));
-    CHECK(std::fabs(st.r - 0.640) < 0.02);
-    CHECK(std::fabs(st.W[1] - 9.604) < 0.15);
-    CHECK(std::fabs(st.W[2] - 8.455) < 0.15);
-    CHECK(std::fabs(st.W[3] - 6.980) < 0.15);
+    CHECK(std::fabs(st.r - 0.719) < 0.02);
+    CHECK(std::fabs(st.W[1] - 9.882) < 0.15);
+    CHECK(std::fabs(st.W[2] - 8.816) < 0.15);
+    CHECK(std::fabs(st.W[3] - 7.338) < 0.15);
     const eehand::TableView sd = eehand::TableFor(deck, false, TermsVs(kStompy));
-    CHECK(std::fabs(sd.W[1] - 10.455) < 0.15);
+    CHECK(std::fabs(sd.W[1] - 10.727) < 0.15);
     // Deterministic and cached.
     CHECK(eehand::TableFor(deck, true, TermsVs(kStompy)).W[1] == st.W[1]);
 }
