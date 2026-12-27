@@ -120589,6 +120589,15 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
         AppendHumanPlayLandsEdgePlans(state, plans);
         AppendHumanPlayDigPlans(state, plans);
         for (TurnSolver::Plan& p : plans) { p.land_decided = true; }
+        // THE DUEL LAND TIMING MODEL on the no-drop path too (duel-fetchhold, 2026-12-27; MTG_DUEL_NODROP_TIMING_FOLD,
+        // DEFAULT ON, A/B switch only). The drop path (below) and the main-2 host (EnumerateM2PlansBody) already drop a
+        // crack of a held fetch whose plan makes the same actions without it (the pass is the empty twin); this host --
+        // main 1 after the drop is spent, every main-1 re-solve -- did not, so a held fetch's UNNEEDED crack was a
+        // searched branch here (one per pick) and nowhere else. A crack the line needs (its casts change) is kept, and
+        // the unneeded one waits for the end-of-opponent's-turn crack, as on the other two hosts. Inert off a duel side
+        // (LandTimingRuleLive) and in human play.
+        static const bool s_nodrop_fold = EnvOn("MTG_DUEL_NODROP_TIMING_FOLD", true);   // DEFAULT ON; A/B switch only
+        if (s_nodrop_fold) { DuelLandTimingFold(state, is_pre_combat, plans); }
         AppendBreakpointVariants(state, plans);
         // Sub-decision axes on the no-drop path, BOTH mains (unconditional since 2026-09-30, USER
         // HARD RULE docs/design/no-greedy-in-search-window.md). The interior m2 solve arrives here

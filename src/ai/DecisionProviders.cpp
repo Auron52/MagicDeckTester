@@ -27561,8 +27561,18 @@ static bool ModernFetchCollapsible(const GameState& state, const CardParams& p)
 // surface; only Mill offers the hold and the accompanying crack-on-play branch.
 // A fetch_hold_human_only fetchland (Misty Rainforest, Sea Creatures I1) is the same shim for AUTONOMOUS play
 // in every deck: the battlefield model (and its hold) is the viewer's; the search keeps the immediate route.
+// NOT IN A DUEL (duelhook::t_land_life; duel-fetchhold, 2026-12-27). The shim preserves the GOLDFISH play surface;
+// the duel's land timing model (FetchResolvesOnPlay: every activated fetch is played and HELD, its crack-on-play
+// variants ride beside the hold, DuelLandTimingFold keeps a crack only where the fetched land is needed; a held fetch
+// cracks later through the crack-first roots, the end-of-opponent's-turn crack and the in-response windows) covers
+// every activated fetch. Under the shim a Scalding Tarn was always cracked on play, so "play it and keep it
+// uncracked" was unfindable at every budget (MBurn-Cyclone census 1 round 2: Cyclone at 13 life vs Burn passed
+// with no land drop because every Tarn line paid 1-3 life). A completeness fix: MTG_DUEL_FETCH_HOLD_ALL is an A/B
+// switch only (DEFAULT ON; =0 restores the shim on a duel side).
 static bool LegacyImmediateOutsideMill(const GameState& state, const CardDefinition& land)
 {
+    static const bool duel_hold_all = EnvOn("MTG_DUEL_FETCH_HOLD_ALL", true);   // DEFAULT ON; A/B switch only
+    if (duelhook::t_land_life && duel_hold_all) { return false; }
     if (land.params.fetch_hold_human_only && !HumanPlayActive()) { return true; }
     const std::string& name = land.card.m_name.str();
     return (name == "Scalding Tarn" || name == "Polluted Delta")

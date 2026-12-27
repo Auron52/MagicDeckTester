@@ -76036,9 +76036,11 @@ inline void PerformFetch(GameState& state, int controller_index,
         // (LandSearchPicksMemo; OnPlayFetchCandidates in DecisionProviders.cpp is the land drop's reader);
         // a legacy immediate-model fetchland keeps FetchCandidates.
         std::vector<std::string> cands;
-        // A fetch_hold_human_only fetchland (Misty Rainforest) keeps the legacy list in autonomous play.
+        // A fetch_hold_human_only fetchland (Misty Rainforest) keeps the legacy list in autonomous goldfish play (a duel
+        // side holds it like every activated fetch: LegacyImmediateOutsideMill, DecisionProviders.cpp, and its A/B switch).
+        static const bool duel_hold_all = EnvOn("MTG_DUEL_FETCH_HOLD_ALL", true);   // DEFAULT ON; A/B switch only
         if (fetch_pp.land_search_activation_cost.has_value() && !LegacyFetchImmediateOn()
-            && !(fetch_pp.fetch_hold_human_only && !HumanPlayActive()))
+            && !(fetch_pp.fetch_hold_human_only && !HumanPlayActive() && !(duelhook::t_land_life && duel_hold_all)))
         {
             for (const std::vector<std::string>& pick : LandSearchPicksMemo(state, controller_index, LandSearchSpecOf(fetch_pp)))
             { if (!pick.empty()) { cands.push_back(pick.front()); break; } }

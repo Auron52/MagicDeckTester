@@ -485,6 +485,7 @@ add_executable(mtg-test
     test/unit/test_duel_life.cpp
     test/unit/test_duel_fetch_defer.cpp
     test/unit/test_duel_landchoice.cpp
+    test/unit/test_duel_fetchhold.cpp
     test/unit/test_duel_life_danger.cpp
     test/unit/test_duel_sweep_s4.cpp
     test/unit/test_duel_sweep2_fix3.cpp

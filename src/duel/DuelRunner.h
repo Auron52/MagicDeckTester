@@ -367,4 +367,24 @@ std::vector<ScratchModelRec> ScratchModelRecsForTest();
 // lock and deadlocks (the joined thread cannot exit without the lock). The main thread's pool is released by exit()
 // outside the loader lock, so a single-duel run needs no call. Idempotent; the next RunDuel simply starts new threads.
 void ReleaseThreadSidePool();
+
+// THE END-OF-TURN BOUNDARY SEARCH's comparison (SearchBoundary, DuelRunner.cpp: the end-of-turn fetch crack, the gifts,
+// the own-end-step sweep): one candidate's keys after its playout -- alive, then won (earlier better), then the
+// DefenderLeaf score, then the nonland mana value we put onto the battlefield. BoundaryBetter: `c` is STRICTLY better
+// than `best`; BoundaryBest: the first index no later candidate is strictly better than (ties keep the earlier).
+struct BoundaryKey
+{
+    int alive = 1;
+    int won = 0;
+    LeafScore leaf;
+    long long res = 0;
+};
+bool BoundaryBetter(const BoundaryKey& c, const BoundaryKey& best);
+int BoundaryBest(const std::vector<BoundaryKey>& keys);
+// The end-of-turn fetch crack's candidate order (duel-fetchhold, MTG_DUEL_EOT_HOLD_TIES): scored candidate `ci` of
+// n_targets + 1 -> the crack target index it applies, or -1 = hold on. hold_first: hold is candidate 0, so an exact tie
+// holds (the crack must be strictly better); else hold is the last candidate and a tie cracks. EotCrackPickOf maps the
+// scored best back to the caller's encoding (n_targets = hold on).
+int EotCrackTargetOf(std::size_t ci, std::size_t n_targets, bool hold_first);
+int EotCrackPickOf(int best, std::size_t n_targets, bool hold_first);
 }  // namespace duel
