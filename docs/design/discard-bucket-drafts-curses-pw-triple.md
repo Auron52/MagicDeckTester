@@ -425,3 +425,14 @@ Cruel Reality" plus "5 mana is easier than 6 or 7"; flagged for the USER's revie
 USER summary (2026-12-27, verbatim): "Essentially Bloodletting is playable as a extra to help damage, but generally worse
 than Curse of Thirst because the timing and lack of damage is a pain." -> consistent with revision 2 (Thirst above
 Bloodletting; Bloodletting a useful extra Curse).
+
+### Revision 3: Brainspoil (USER 2026-12-27, verbatim)
+
+> If we are missing Curse of Misfortunes Brainspoil is definitely worth keeping. Otherwise it ranks below some of the
+> other curses.
+
+* No Misfortunes held or attached: Brainspoil #1 is the Misfortunes proxy in the Core Curses bucket (unchanged).
+* Misfortunes held or attached: Brainspoil #1 leaves the keep buckets and joins the extra-Curse tier. PROPOSED slot:
+  Thirst > Misfortunes #2 > **Brainspoil** > Bloodletting > Cruel Reality > Fool's Wisdom (it transmutes for a MV-5 Curse,
+  i.e. Thirst when Thirst is missing, so it sits just below the Curses it would fetch). Still kept over the 6th mana
+  (revision 1). For USER review.
