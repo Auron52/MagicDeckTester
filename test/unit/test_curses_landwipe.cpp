@@ -937,6 +937,17 @@ TEST_CASE("Curse clock: Misfortunes fetches at OUR upkeeps (from upkeep 2), by t
     CHECK(CursesProjectedKillUpkeep(h1, 0, 8) == 5);
     CHECK_FALSE(CursesWipeGateRefuses(h1, 0, LwDef("Jokulhaups")));
     CHECK(CursesWipeKillTurns(LwGateBase()) == 4);
+    // USER 2026-12-27: "Though I guess this still won't be enough for Cruel Reality it should for Curse of Misfortunes
+    // which is the standard go to." A LONE Misfortunes vs the shared 30 with the Curses in our library: 0, then Cruel
+    // Reality 5 (-> 25), Thirst 8 (-> 17), Bloodletting 13 (-> 4), Fool's Wisdom 17 -> dead at upkeep 5: admitted at N = 5.
+    GameState h2 = LwGateBase();
+    h2.opponent2_slot = 0;
+    h2.players[1].life = 30;
+    LwCurse(h2, "Curse of Misfortunes", 300, 1);
+    for (const char* nm : { "Curse of Fool's Wisdom", "Cruel Reality", "Curse of Thirst", "Curse of Bloodletting" })
+    { h2.players[0].library.push_back(LwCard(nm, 600 + static_cast<int>(h2.players[0].library.size()))); }
+    CHECK(CursesProjectedKillUpkeep(h2, 0, 8) == 5);
+    CHECK_FALSE(CursesWipeGateRefuses(h2, 0, LwDef("Jokulhaups")));
 }
 
 // USER 2026-12-27, VERBATIM: "But, to be clear, Curse of Misfortunes or Cruel Reality are perfectly able of killing in 4
