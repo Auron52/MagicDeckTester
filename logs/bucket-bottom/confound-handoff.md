@@ -28,7 +28,8 @@ Worktree `/workspaces/MagicDeckTester/.claude/worktrees/bucket-bottom-20261227`,
   wip/wildpair-20261225-claude 374b6af0c (HeuristicArm.h / CMake list conflicts resolved: kept HEAD slots, added only the
   BOTTOM_* / CONFOUND_BOTTOM3 slots) + f6823d63e opt-in. Built; binary frozen at build/scratch/bucket-bottom/wildpair/mtg.wp.
 
-## Running jobs (as of 2026-12-27T15:18Z)
+## Running jobs (as of 2026-12-27T16:55Z)
+- **Cantrips sized A/B: DONE 16:50Z (rc=0)**; final table in the design doc ("Sized A/B ... FINAL"). Text below kept for paths.
 - **Cantrips sized A/B** (big, holds claude-box.lock; owner line in build/claude-box.lock.owner): run.sh pid 213854, mtg pid
   213858 (flock pid 169590). Dir build/scratch/bucket-bottom/confound/abig/ (ab.json 224 jobs, ab.out, ab.err, wins/, trace/).
   Started 13:56:57Z; 98/224 jobs done at 15:18Z; heartbeat 32/32 busy. DONE marker abig/DONE ("rc=N <time>").
@@ -37,7 +38,7 @@ Worktree `/workspaces/MagicDeckTester/.claude/worktrees/bucket-bottom-20261227`,
   unconfounded (u) and MTG_CONFOUND_BOTTOM3 (c3); std + 2HG (starting_life 30, opponent_heads 2); d5 b20; MTG_PGO=0, RSS cap 12.
   Analyse: `python3 build/scratch/bucket-bottom/confound/analyze_ab.py build/scratch/bucket-bottom/confound/abig build/scratch/bucket-bottom/confound/prepass/mulls.json`
   (population delta = mulligan-game delta x mulligan rate; non-mulligan games are identical in every arm).
-- **Wild Pair sized A/B**: flock waiter pid 217596 on claude-box.lock, starts when the Cantrips batch releases it (flock is not
+- **Wild Pair sized A/B: RUNNING since 16:50:24Z (run.sh pid 254107, holds claude-box.lock)**; was flock waiter pid 217596 on claude-box.lock, starts when the Cantrips batch releases it (flock is not
   FIFO; another session's big job may get in first). Dir build/scratch/bucket-bottom/wildpair/abig/ (464 jobs; 98/600 mulligan
   seeds per format, BASE 271229000; all four arms on all seeds). STARTED / DONE markers there. Binary wildpair/mtg.wp.
   Analyse: `python3 build/scratch/bucket-bottom/wildpair/analyze_ab_wp.py build/scratch/bucket-bottom/wildpair/abig build/scratch/bucket-bottom/wildpair/prepass/mulls.json`
@@ -56,8 +57,7 @@ Worktree `/workspaces/MagicDeckTester/.claude/worktrees/bucket-bottom-20261227`,
   So far: the whole unconfounded shipped lead is clairvoyance; under the confound bucket is level with shipped.
 
 ## Remaining, in order
-1. When the Cantrips batch is DONE: run analyze_ab.py; write the final report section into the design doc: per arm u/c3 avg,
-   slower/faster vs A, ms/game, bottom_msec; A-B; B vs C; A_c vs C_c with se (the USER's "close" number), population-scaled.
+1. DONE (Cantrips final report in the doc).
 2. Inference on every game where A_c beats C_c (traces abig/trace/bba_*_A_c3_gi*.json vs *_C_c3_*): hand, both bottoms, outcome.
    Count how often each mechanism (A: Bolt shed with no threat kept; B: pre-game affordability; C: 3-land quota in a 5-card
    keep) appears. For any new recurring pattern run a probe: `gen_probe.py` spec (K 20-50, force_mulligan + confound_salt),
