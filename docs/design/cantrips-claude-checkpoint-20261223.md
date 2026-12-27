@@ -828,3 +828,8 @@ PW agent a37a6b8 ended at ~253K after batch G 3d0ac8af4 (extra-Oath order); its 
 - Regression (land2) DONE rc=1: 449 pass / 77 fail / 7 new; searched slower 27, faster 88; every searched avg that moved
   got faster (donate, hinata, worldfire). classify_turn_later.sh running (CLASSIFY_DONE) -> PERSISTS -> d8 b0.
 - PW Stage 4 chained after CLASSIFY_DONE under claude-box.lock (stage4.done).
+- 02:10 PAIR2 cantrips gi11: identical digest ON/OFF; units 4,183,347 -> 2,568,890 (-38.6%), ms 110.5 -> 73.8 s.
+  Deck-level (20-game screen): real units -13.3%, real ms -7.6% (22,215 ms/g -> 0.457x Hinata in that batch).
+  ALL-DECK A/B RESULT: 16,193 games screened over 83 decks; fires in 7 games (cantrips 1, extraturns 6), 7/7 identical
+  play; perf: cantrips -13% real units (prior 100-game A/B -9.7%), extraturns -0.17%, every other deck 0.
+  -> USER Q: MTG_REPEAT_ABORT_SKIP default ON (recommended).
