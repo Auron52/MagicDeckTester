@@ -46,7 +46,7 @@ WHAT IS GATED (cost_metric PLAY_SETTING_METRIC below)
 -----------------------------------------------------
   ratio = (candidate real cost per game at ITS shipped play setting)
         / (Hinata real cost per game at HINATA's shipped play setting)        <= MULTIPLE
-  in the currency named by GATED_CURRENCY ("units" today; "ms" is a one-line switch), BOTH ratios printed.
+  in the currency named by GATED_CURRENCY ("ms" since USER 2026-12-27; "units" only where wall cannot be measured), BOTH ratios printed.
 
   * SHIPPED PLAY SETTING = the deck's enabled `value_play` block (sidecar first, then profile): its
     target_depth and budget_ms; no enabled block -> the built-in d5 b20. One reader for it,
@@ -63,7 +63,7 @@ WHAT IS GATED (cost_metric PLAY_SETTING_METRIC below)
     same games as `ms=`), accumulated by the OUTERMOST BottomCards scope so a trial inside a trial is never
     counted twice. Subtracted on BOTH sides (Hinata's keep table makes its share ~0, so no special case). A
     batch line WITHOUT those fields came from an older binary and is refused, never read as 0.
-  * WHICH CURRENCY: GATED_CURRENCY (one constant; "units" today, BOTH ratios always printed). Units are
+  * WHICH CURRENCY: GATED_CURRENCY (one constant; "ms" since USER 2026-12-27, BOTH ratios always printed). Units are
     deterministic for (deck, seed, settings) and do not move with the shared box's load (USER 2026-10-15:
     "please do not make decisions based on wall-clock"); CLAUDE.md's rule says to measure "in work units
     (deterministic) with ms beside them". But units are NOT a uniform cross-deck currency, in both directions:
@@ -148,8 +148,11 @@ COST_METRIC = "play_setting_real_v4"
 # THE GATED CURRENCY -- the ONE switch. "units" (deterministic, load-proof; the stricter reading for a no-sidecar
 # candidate against Hinata) or "ms" (wall per game, same pooled run). Both ratios are ALWAYS printed; this only picks
 # which one decides PASS/FAIL and orders --report. Units are NOT a uniform cross-deck currency (see "WHAT IS GATED",
-# UNITS bullet), so which one the USER meant is the USER's call (asked 2026-12-26); "units" stands until they answer.
-GATED_CURRENCY = "units"
+# UNITS bullet). USER 2026-12-27 answered: "If we can accurately measure wall time that is what matters. Units or CPU
+# time would be only in the case where we can't measure it." The gate's run is ONE pooled, interleaved batch holding
+# both decks, so box load falls on both sides alike: ms is gated. A borderline ms reading is re-measured on another
+# seed (USER 2026-12-25), not settled by switching currency.
+GATED_CURRENCY = "ms"
 _GATED_FIELD = {"units": "cost_per_game_units", "ms": "cost_per_game_ms"}[GATED_CURRENCY]
 
 
