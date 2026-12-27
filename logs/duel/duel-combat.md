@@ -46,5 +46,43 @@ Multi-block clock (3x 3/3 into two 1/1s at 5 life: clock 1 -> 2); islandwalker v
 lever, chump with it); BurnPerCard on Midrange Burn (120) and Merfolk (0); Blaze caster-side pairs only with no opposing
 creature, all pairs on the cast-time list.
 
-## Re-runs and verdicts
-(pending: build `burst_combat1`, base re-run `build/scratch/duel-combat/base1`, attack-hold probe `base_ah`)
+## Successor refinements (commit d5ee2ac4a, MULTIBLOCK path only)
+Two defects in fix A, found in review before any re-run:
+1. `RaceAtk::unblk` asked `ctrlblock::CanBlock`, which requires an UNTAPPED blocker. At a block leaf the attacker's
+   creatures have just attacked (tapped), so every creature of the defender read as "unblockable" in its own race (the
+   race assumes both sides untap). Now asked of an untapped copy. Test: a tapped 3/3 and 0/4 still wall a 2/2.
+2. The multi-block race chumped EVERY attacker every turn (eager). A chump on a small attacker throws away a blocker
+   that would stop the biggest attacker next turn, so it could die SOONER than the one-block race (5/5 + 1/1 into two
+   0/1s at 11: eager turn 3, one-block turn 4). Now: survivors block for free (each the biggest attacker it survives),
+   one chump a turn on the biggest unblocked attacker, more chumps only while the turn would otherwise be lethal (never
+   sooner than the one-block race). Test added; the predecessor's tests still hold by hand-trace (3x 3/3 vs two 1/1 at
+   5 -> 2; islandwalker -> 2; burn chump shape unchanged).
+
+## Base re-runs (int9 binary 5ee326efe, `build/scratch/duel-combat/base1`)
+All ten games are byte-identical to the probe_ctlint5 traces (first divergence = end of game in every job), so the
+probe traces are the int9 base for every set6 game.
+
+### Item 8 (Burn defers its T1 land, CEN__MBurn__Merfolk__01 seq 7): REPRODUCES on int9 (identical game).
+(b) is explained and is not a separate defect: `HeldLandBarredFromMain2` (TurnSolver.cpp ~3504) drops a land held
+since main 1 from the main-2 drop menu (EnumeratePlansWithLand, ~120991/121017). That is a fold whose premise is that
+main 1's own "play the land" plans cover it, so once main 1 has picked "defer", main 2 can only `<pass>` ("1 scored").
+The whole defect is therefore (a): the NC-K main-1 pick on the all-no-win plateau (`nowin=8`), the winprob agent's.
+
+## Attack-hold probe (int9 binary + MTG_DUEL_ATTACK_HOLD=1 on both sides, `build/scratch/duel-combat/base_ah`)
+The hold fan changes both sides' search from turn 1, so both games diverge at once (seq 9 / seq 11: Merfolk casts
+Tide Shaper instead of Kumena's Speaker; plays Island instead of Botanical Sanctum). Positions are analogues only.
+- **Item 1 (dork attacks):** Stompy__Merfolk__01: Stompy declares NO attack all game (base: Fyndhorn + Archdruid into
+  Mistbinder at seq 32, three dorks into three blockers at seq 45, Fyndhorn + Archdruid at seq 66). Merfolk__Stompy__00:
+  the T2 Fyndhorn attack still happens but into an empty board (Merfolk had no 1-drop in this branch: harmless); the T5
+  lone Archdruid attack into four untapped Merfolk (seq 61) remains (unblocked; also present in base seq 60).
+  Verdict: the fan removes the reckless dork attacks in the game where they cost material; one lone-lord attack remains.
+- **Item 5 (Tutor Archdruid over lethal Hoof):** NOT testable from this probe: in the AH branch Archdruid died on T2
+  (blocked a Mistbinder-pumped Tide Shaper) and T3 Tutor took Vaultborn Tyrant; no T4 Hoof position arises.
+- **NEW defect seen in the AH run (Stompy__Merfolk__01 seq 26-28):** the T3 plan chosen was
+  `land=Turntimber Symbiosis/back: Worldly Tutor + Elvish Mystic` (a [bp child] line, win T8). The executor cast Worldly
+  Tutor (seq 26, revealed Vaultborn Tyrant to the top) and then ended the turn: no land (the duel-cost line shows land
+  drops on turns 1,2,4,5 only), no Mystic, no re-solve record. A dropped breakpoint continuation after a tutor-to-top.
+  Repro queued with MTG_BP_TRACE=1: `build/scratch/duel-combat/base_ah_bp/` (int9 binary, AH=1).
+
+## Re-runs on the fix build and verdicts
+(pending: build `burst_combat1`)
