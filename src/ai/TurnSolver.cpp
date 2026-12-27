@@ -11948,11 +11948,27 @@ inline int TrialUnits() { static const int v = EnvInt("MTG_LINEPAYS_TRIAL_UNITS"
 // others walk natively. Measures each kind's CPU share; not a shipping lever.
 inline int KindsMask() { static const int v = EnvInt("MTG_LINEPAYS_WALKS_KINDS", 7); return v; }
 inline thread_local long long t_trials_run = 0;   // trials applied on this thread (the price's count)
+inline thread_local int t_apply_depth = 0;   // > 0 inside an ApplyPlanDirect (ApplyScope)
+// MTG_LINEPAYS_WALKS_IN_APPLY (DIAGNOSTIC, DEFAULT OFF): a core enumeration INSIDE an apply (a breakpoint
+// continuation's menu) also asks the applier. Off, it walks natively, as the design note above says: the trial is a fresh
+// ApplyPlanDirectLinePay, which cannot reproduce the enclosing apply's context (its line hold, reserved sources, the
+// continuation's own placement inside the enclosing body).
+inline bool InApplyOn() { static const bool v = EnvOn("MTG_LINEPAYS_WALKS_IN_APPLY"); return v; }
+struct ApplyScope
+{
+    ApplyScope() { ++t_apply_depth; }
+    ~ApplyScope() { --t_apply_depth; }
+    ApplyScope(const ApplyScope&) = delete;
+    ApplyScope& operator=(const ApplyScope&) = delete;
+};
 struct EnumScope   // EnumeratePlansCoreOnBoard: the walks below it may ask the applier
 {
     int saved;
     explicit EnumScope(bool pre) : saved(t_pre)
-    { if (LinePaysWalksOn()) { t_pre = t_trial_depth == 0 ? (pre ? 1 : 0) : -1; } }
+    {
+        if (LinePaysWalksOn())
+        { t_pre = t_trial_depth == 0 && (t_apply_depth == 0 || InApplyOn()) ? (pre ? 1 : 0) : -1; }
+    }
     ~EnumScope() { t_pre = saved; }
     EnumScope(const EnumScope&) = delete;
     EnumScope& operator=(const EnumScope&) = delete;
@@ -86784,6 +86800,22 @@ static int LinePaysWalkRoute(const GameState& state, const std::vector<Action>& 
             catch (const lpwalk::TrialAbort&) { lpwalk::g_failfast.fetch_add(1, std::memory_order_relaxed); }
         }
         const bool ok = t_cast_drops.empty() && t_act_drops.empty();
+        // MTG_LINEPAYS_WALKS_TRACE=<turn> (DIAGNOSTIC, default 0 = off): every trial on that turn, with its drops.
+        static const int s_trace_turn = EnvInt("MTG_LINEPAYS_WALKS_TRACE", 0);
+        if (s_trace_turn != 0 && state.turn_number == s_trace_turn)
+        {
+            std::string nm, dr;
+            for (int j : sel)
+            {
+                const Action& c = cands[static_cast<std::size_t>(j)];
+                nm += ' '; nm += c.card_name.str();
+                if (c.kind != Action::Kind::CastFromHand) { nm += "[k" + std::to_string(static_cast<int>(c.kind)) + "]"; }
+            }
+            for (const std::string& d : t_cast_drops) { dr += " cast:" + d; }
+            for (const std::string& d : t_act_drops) { dr += " act:" + d; }
+            std::fprintf(stderr, "[linepays-trace] t%d pre=%d apd=%d apply=%d rnest=%d ok=%d |%s ||%s\n", state.turn_number,
+                         pre ? 1 : 0, g_apd_depth, lpwalk::t_apply_depth, g_rollout_nest, ok ? 1 : 0, nm.c_str(), dr.c_str());
+        }
         if (ok && lpwalk::t_rp_pending != 0)
         {
             if (lpwalk::t_rp_yes.size() > 4000000) { lpwalk::t_rp_yes.clear(); }
@@ -87224,6 +87256,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
                             TurnSolver::PassiveBreakpointRecords* passive_events)
 {
     lpwalk::Suspend _lpw;   // MTG_LINEPAYS_WALKS: an apply's own walks (its order chain) stay native
+    lpwalk::ApplyScope _lpa;   // ...and a core enumeration inside it (a continuation's menu) too (InApplyOn)
     if (!is_pre_combat || g_apd_depth != 0 || atkrel::t_busy != 0 || atkpay::t_hold != nullptr
         || bp_capture != nullptr || bp_resume != nullptr || plan_in.prep_ply_depth > 0 || plan_in.actions.empty()
         || state.m2_tail || state.triad_rules_observable || manaoracle::t_hook != nullptr
