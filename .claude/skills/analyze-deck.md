@@ -603,6 +603,29 @@ other behavioral params). A flag verified as a false positive (a card-data misre
 agent — the most common kind, per the prototype sweeps) is not a defect; record it as
 dismissed with the reason.
 
+### 5e0. Cast order and discard buckets: a REQUIRED step for every deck (AI drafts, the USER reviews)
+
+USER 2026-12-27: *"It is true that we would need to design a discard heuristic for each deck, but we
+should be doing that anyway."* Then: *"Same with Cast Order. Realistically these both should be part of the
+process. A candidate should be recommended by AI and I review it + provide feedback."*
+
+Every deck's analysis therefore includes BOTH of the following. Neither is optional, and neither may be
+skipped as "the generic default is fine":
+- **A cast order**: a full order, every card, one per line, no ties (USER 12-26). It feeds
+  `CastOrderRank` and the 5e oracle check.
+- **A discard-bucket policy**: the 5i doctrine. It also serves as the deck's test-only bucket bottoming
+  (`docs/design/bucket-bottoming-test-lever.md`).
+
+The process:
+1. The AI writes the candidate from `cards.json` and the deck's recorded USER rulings.
+2. The AI presents it to the USER verbatim, with its rationale and any doubts.
+3. The USER reviews it and gives feedback.
+4. The AI iterates.
+
+Draft both early, while the cards are being implemented, so that review overlaps the long stages rather
+than holding the landing. Measurement (5e, 5i evidence, A/B) informs the USER's review and never replaces
+it. Per NEVER BLOCK, everything keeps running while the review is open.
+
 ### 5e. Heuristic accuracy vs the full-search oracle (cast ordering, dig, targeting, …)
 
 This sub-stage enforces the **core invariant** above (only a deck/archetype provider heuristic may
