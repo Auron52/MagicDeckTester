@@ -1,4 +1,4 @@
-# Regression ground truth -- commit 4ab94b17c  date 2026-12-27
+# Regression ground truth -- commit 711a27393  date 2026-12-27
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
@@ -45,6 +45,10 @@ coinflip_smoke_d0_s1001=5.8430/a518d5c765f11232
 coinflip_smoke_d3_s1001=4.0000/8d7cca698a71a893
 coinflip_smoke_d5_s1001=4.1000/de0100fc8d5984bf
 coinflip2hg_smoke_d5_s1001=4.1000/032d60b2b8f1a9d6
+cantrips_smoke_d0_s1001=6.1750/4834c66edff5b643
+cantrips_smoke_d3_s1001=5.0000/00a5031934a78b45
+cantrips_smoke_d5_s1001=5.2500/ad01d0c9aa4eb4b9
+cantrips2hg_smoke_d5_s1001=5.2000/ff6acffb898bc1f2
 elves_smoke_d0_s1001=4.7580/a3c17dd0b07feaca
 elves_smoke_d3_s1001=4.7000/e3785116cca7e44b
 elves_smoke_d5_s1001=4.4500/6b71ef8cfd33d4d8

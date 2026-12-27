@@ -284,6 +284,7 @@ buyback_smoke_d0_s1001	1
 buyback_smoke_d3_s1001	115125
 buyback_smoke_d5_s1001	142894
 cantrips2hg_regression_d5_s2002	4420096
+cantrips2hg_smoke_d5_s1001	2099772
 cantrips_overnight_d0_s10010	1
 cantrips_overnight_d0_s4004	1
 cantrips_overnight_d0_s6006	1
@@ -300,6 +301,9 @@ cantrips_regression_d3_s30541	348779
 cantrips_regression_d5_s2002	4751942
 cantrips_regression_d5_s3003	3517065
 cantrips_regression_d5_s30541	1149770
+cantrips_smoke_d0_s1001	1
+cantrips_smoke_d3_s1001	880030
+cantrips_smoke_d5_s1001	5138894
 cipher2hg_regression_d5_s2002	130154
 cipher2hg_regression_d5_s3003	97998
 cipher2hg_smoke_d5_s1001	62049
@@ -700,8 +704,8 @@ extraturns_regression_d3_s2002	11649
 extraturns_regression_d5_s2002	9774
 extraturns_regression_d5_s3003	10011
 extraturns_smoke_d0_s1001	1
-extraturns_smoke_d3_s1001	6920
-extraturns_smoke_d5_s1001	9590
+extraturns_smoke_d3_s1001	6919
+extraturns_smoke_d5_s1001	9574
 firebreathing2hg_overnight_d5_s4004	180495
 firebreathing2hg_overnight_d5_s5005	161855
 firebreathing2hg_overnight_d5_s6006	174369
