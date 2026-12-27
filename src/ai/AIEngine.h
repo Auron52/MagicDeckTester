@@ -554,6 +554,7 @@ private:
     // analyzer-generated keep model (KeepModel) as a feature; ignored by the legacy keep path.
     bool KeepHand(const std::vector<Card>& hand, int mulligan_count, bool on_the_play) const;
     void BottomCards(GameState& state, int count, int max_turns);
+    std::function<void(const GameState&)> m_bottom_trial_observer;   // test seam (SetBottomTrialObserver)
 
 public:
     // PerformDigFull's tri-state (Unpredictable Cyclone hazard R1: a REPLACED cycle draws nothing). Public
@@ -575,6 +576,22 @@ public:
     bool BottomPreferenceOrder(const std::vector<Card>& hand, std::vector<int>& order) const;
     // Test seam: -1 = follow MTG_BOTTOM_PREF_ORDER (default ON), 0 = force off, 1 = force on.
     static void TestForceBottomPrefOrder(int v);
+    // BUCKET BOTTOMING (MTG_BOTTOM_VIA_DISCARD, see BottomCards): the hand index the deck provider's
+    // cleanup-discard policy sheds first on BottomPreGameState(state), or -1 when the provider has no
+    // authored policy (DecisionProvider::HasCleanupDiscardPolicy) -- the caller then falls back to
+    // HeuristicBottomPick. Public for test_bottom_via_discard.cpp.
+    int DiscardPolicyBottomPick(const GameState& state) const;
+    // The state a bucket bottom is asked on: the hand and the rest of the library as they are, an
+    // empty battlefield, turn 1, the cleanup step, no land played yet.
+    static GameState BottomPreGameState(const GameState& state);
+    // BLIND ROLLOUTS (MTG_BOTTOM_BLIND_ROLLOUTS, see BottomCards): the seed of the one re-shuffled
+    // library every candidate of a bottoming decision is played against -- a mix of the game seed and
+    // the hand's card numbers, never the real order, and a pure function of both (thread-invariant).
+    static std::uint64_t BlindBottomSeed(const GameState& state);
+    // Test seams: run BottomCards directly, and observe the state of every bottoming trial game just
+    // before it is played (per-candidate, legal-subset and refine trials; not the NC blind-K bottomer).
+    void TestBottomCards(GameState& state, int count, int max_turns) { BottomCards(state, count, max_turns); }
+    void SetBottomTrialObserver(std::function<void(const GameState&)> f) { m_bottom_trial_observer = std::move(f); }
 private:
 
     // Per-card "keep value" derived from the deck analysis (card_scores): the

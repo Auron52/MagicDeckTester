@@ -2960,16 +2960,56 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
     // MTG_BOTTOM_PREF_ORDER (below) needs the refine test on its own; the stops ride turn_cut.
     static const bool s_trial_trace = EnvOn("MTG_BOTTOM_TRIAL_TRACE");   // diagnostic (GameEngine.h)
     const bool refine_active = eff_beval_topk > 0 && (eff_beval_depth >= 0 || eff_beval_budget >= 0);
+
+    // BOTTOMING TEST LEVERS (USER 2026-12-27, docs/design/bucket-bottoming-test-lever.md). All three are
+    // heurarm slots so one pooled batch can carry the arms side by side; every default leaves the
+    // shipped path byte-identical.
+    //  * MTG_BOTTOM_ROLLOUTS (DEFAULT ON; =0 the generic stopgap): no trial games, HeuristicBottomPick
+    //    decides alone.
+    //  * MTG_BOTTOM_VIA_DISCARD (DEFAULT OFF): no trial games; each bottom is the provider's own
+    //    cleanup-discard shed on a pre-game state (DiscardPolicyBottomPick), re-asked after every bottom,
+    //    through the provider's CleanupDiscardCandidates and therefore the engine's staged / required-piece
+    //    protection. A deck with no authored policy falls back to HeuristicBottomPick (= rollouts off).
+    //    The buckets read only the hand, so this is not clairvoyant.
+    //  * MTG_BOTTOM_BLIND_ROLLOUTS (DEFAULT OFF): the shipped trial games, each played against ONE library
+    //    re-shuffled from BlindBottomSeed(state) (game seed x hand) instead of the real order, with the
+    //    rollout's mid-game shuffle salt re-keyed the same way. Every candidate of the decision -- every
+    //    legal subset, every per-candidate step, the refine -- reads that same blind library (common random
+    //    numbers), so the comparison between candidates stays fair, and the sound trial cuts (turn cut,
+    //    preference order, name dedupe, the shared TT) hold exactly as they do on the real library. The
+    //    chosen bottoms are mirrored into the blind copy so a later step sees them at the bottom.
+    //    The NC blind-K bottomer (MTG_NC_BLIND_BOTTOM) keeps its own reshuffles and takes precedence.
+    static const bool s_rollouts_env       = EnvOn("MTG_BOTTOM_ROLLOUTS", true);   // DEFAULT ON
+    static const bool s_via_discard_env    = EnvOn("MTG_BOTTOM_VIA_DISCARD");      // DEFAULT OFF (test lever)
+    static const bool s_blind_rollouts_env = EnvOn("MTG_BOTTOM_BLIND_ROLLOUTS");   // DEFAULT OFF (test lever)
+    static const bool s_nc_blind_env       = EnvOn("MTG_NC_BLIND_BOTTOM");
+    const bool via_discard = heurarm::Flag(heurarm::BOTTOM_VIA_DISCARD, s_via_discard_env);
+    const bool rollouts_on = heurarm::Flag(heurarm::BOTTOM_ROLLOUTS, s_rollouts_env) && !via_discard;
+    std::optional<GameState> blind_src;
+    if (heurarm::Flag(heurarm::BOTTOM_BLIND_ROLLOUTS, s_blind_rollouts_env) && rollouts_on && !s_nc_blind_env
+        && LookaheadBottoming() && !m_forced_mull_active)
+    {
+        const std::uint64_t rs = BlindBottomSeed(state);
+        blind_src.emplace(state);
+        blind_src->ActivePlayer().library.ShuffleUnseen(rs);
+        // Every other player's library is just as unseen (a 1v1 opponent; empty in goldfish, a no-op).
+        for (std::size_t p = 0; p < blind_src->players.size(); ++p)
+        {
+            if (static_cast<int>(p) == blind_src->active_player_index) { continue; }
+            blind_src->players[p].library.ShuffleUnseen(rs + 0x9E3779B97F4A7C15ULL * (p + 1));
+        }
+        blind_src->shuffle_salt_search = rs;
+    }
+    const GameState& roll_src = blind_src ? *blind_src : state;   // what every trial game copies
+
     std::vector<int>  subset_win;    // win turn per removal mask over the initial hand (0 = not a legal mask)
     std::vector<int>  nums0;         // initial hand card numbers, in mask-bit order
     std::uint32_t     done_mask = 0; // bottoms committed so far, as initial-hand bits
     bool subset_table = false;
     {
-        static const bool s_rollouts_on = EnvOn("MTG_BOTTOM_ROLLOUTS", true);
-        static const bool s_blind       = EnvOn("MTG_NC_BLIND_BOTTOM");
         const int h0 = static_cast<int>(ap.hand.size());
         if (s_legal_trials && count > 1 && count < h0 && h0 <= 16
-            && LookaheadBottoming() && !m_forced_mull_active && s_rollouts_on && !s_blind)
+            && LookaheadBottoming() && !m_forced_mull_active && rollouts_on && !s_nc_blind_env)
         {
             auto popcnt = [](std::uint32_t v) { int n = 0; while (v) { v &= v - 1; ++n; } return n; };
             subset_win.assign(std::size_t{1} << h0, 0);
@@ -2977,7 +3017,7 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
             for (const Card& c : ap.hand) { nums0.push_back(c.m_number); }
             auto roll_mask = [&](std::uint32_t m)
             {
-                GameState trial = state;
+                GameState trial = roll_src;
                 Player& tp = trial.ActivePlayer();
                 // Bottom the masked cards in ascending hand order (the order the step greedy
                 // would send them down), erasing descending so indices stay valid.
@@ -2985,6 +3025,7 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
                 { if (m & (1u << idx)) { tp.library.push_back(tp.hand[idx]); } }
                 for (int idx = h0 - 1; idx >= 0; --idx)
                 { if (m & (1u << idx)) { tp.hand.erase(tp.hand.begin() + idx); } }
+                if (m_bottom_trial_observer) { m_bottom_trial_observer(trial); }
                 return RolloutWinTurn(std::move(trial), max_turns);
             };
             {
@@ -3148,8 +3189,8 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
         // below decides alone -- which is the K=0 end of the "pre-filter candidates before rolling
         // out" lever, and therefore an upper bound on what that lever can save and on what it costs
         // in play quality. A probe, not a proposal: measure both arms before designing anything.
-        static const bool s_bottom_rollouts = EnvOn("MTG_BOTTOM_ROLLOUTS", true);
-        if (LookaheadBottoming() && !m_forced_mull_active && s_bottom_rollouts)
+        // (MTG_BOTTOM_ROLLOUTS is read once above as `rollouts_on`, a heurarm slot.)
+        if (LookaheadBottoming() && !m_forced_mull_active && rollouts_on)
         {
             // Clairvoyant greedy: roll out a full game for removing each candidate
             // card (it goes to the bottom of the library, so the draws the rollout
@@ -3282,10 +3323,11 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
                         }
                         if (win == 0)
                         {
-                            GameState trial = state;
+                            GameState trial = roll_src;
                             Player& trial_ap = trial.ActivePlayer();
                             trial_ap.library.push_back(trial_ap.hand[twin]);
                             trial_ap.hand.erase(trial_ap.hand.begin() + twin);
+                            if (m_bottom_trial_observer) { m_bottom_trial_observer(trial); }
                             m_bottom_turn_cap = stop;
                             if (s_trial_trace) { t_bottom_trial_trace = (1LL << 24) | (i << 8) | twin; }
                             win = RolloutWinTurn(std::move(trial), max_turns);
@@ -3317,10 +3359,11 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
                 { order.resize(static_cast<std::size_t>(eff_beval_topk)); }
                 for (int j : order)
                 {
-                    GameState trial = state;
+                    GameState trial = roll_src;
                     Player& trial_ap = trial.ActivePlayer();
                     trial_ap.library.push_back(trial_ap.hand[j]);
                     trial_ap.hand.erase(trial_ap.hand.begin() + j);
+                    if (m_bottom_trial_observer) { m_bottom_trial_observer(trial); }
                     if (s_trial_trace)
                     {
                         t_bottom_trial_trace = (2LL << 24) | (i << 8) | j;
@@ -3357,7 +3400,9 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
             }
         }
 
-        int pick = HeuristicBottomPick(ap.hand, allowed);
+        // MTG_BOTTOM_VIA_DISCARD: the deck's own bucket shed; -1 (no authored policy) -> the stopgap.
+        int pick = (via_discard && !m_forced_mull_active) ? DiscardPolicyBottomPick(state) : -1;
+        if (pick < 0) { pick = HeuristicBottomPick(ap.hand, allowed); }
         if (pick < 0) { pick = 0; }
 
         // External controller (claude-play / human-play) picks which card to bottom; it sees the
@@ -3395,12 +3440,67 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
         {
             m_logger->LogBottomed(ap.hand[pick].m_number, ap.hand[pick].m_name);
         }
+        if (blind_src)   // MTG_BOTTOM_BLIND_ROLLOUTS: the blind copy's hand is index-aligned with ap.hand
+        {
+            Player& bp = blind_src->ActivePlayer();
+            bp.library.push_back(bp.hand[pick]);
+            bp.library.NoteBottomed();
+            bp.hand.erase(bp.hand.begin() + pick);
+        }
         ap.library.push_back(ap.hand[pick]);
         ap.library.NoteBottomed();
         ap.hand.erase(ap.hand.begin() + pick);
     }
 
     m_shared_tt = saved_tt;
+}
+
+GameState AIEngine::BottomPreGameState(const GameState& state)
+{
+    // A London bottom happens before the first turn: nothing of ours is in play and no land has been
+    // played. The bucket rules net their quotas against our board, so with it empty each quota is
+    // measured against the hand alone -- the judgement a bottom pick needs (bucket-bottoming-test-lever.md).
+    // The state is the one the normal game setup built (BottomCards' own), copied: every OTHER player --
+    // a 1v1 opponent's hand and library, 2HG heads, anything a format puts in play before turn 1 -- is
+    // left exactly as set up. Only the bottoming player's side and the turn clock are normalised.
+    GameState pre = state;
+    const int me = pre.active_player_index;
+    pre.battlefield.erase(std::remove_if(pre.battlefield.begin(), pre.battlefield.end(),
+                                         [me](const Permanent& p) { return p.controller_index == me; }),
+                          pre.battlefield.end());
+    pre.turn_number = 1;
+    pre.phase = Phase::Ending;
+    pre.step  = Step::Cleanup;
+    pre.players[me].lands_played_this_turn = 0;
+    return pre;
+}
+
+int AIEngine::DiscardPolicyBottomPick(const GameState& state) const
+{
+    const GameState pre = BottomPreGameState(state);
+    const DecisionProvider& provider = ResolveProvider(pre);
+    if (!provider.HasCleanupDiscardPolicy(pre)) { return -1; }
+    const std::vector<int> cand = provider.CleanupDiscardCandidates(pre, &m_profile.required_pieces);
+    const int h = static_cast<int>(pre.players[pre.active_player_index].hand.size());
+    return (!cand.empty() && cand.front() >= 0 && cand.front() < h) ? cand.front() : -1;
+}
+
+std::uint64_t AIEngine::BlindBottomSeed(const GameState& state)
+{
+    // splitmix64 over (game seed, a tag, each hand card number in hand order). The real library order
+    // comes from SaltSeed(game_seed + mulligans, shuffle_salt_opening) through a Mersenne twister; a
+    // seed mixed through a different function with its own tag shares nothing usable with it.
+    auto mix = [](std::uint64_t z)
+    {
+        z += 0x9E3779B97F4A7C15ULL;
+        z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ULL;
+        z = (z ^ (z >> 27)) * 0x94D049BB133111EBULL;
+        return z ^ (z >> 31);
+    };
+    std::uint64_t h = mix(state.game_seed ^ 0xB0770B11D5EEDULL);
+    for (const Card& c : state.players[state.active_player_index].hand)
+    { h = mix(h ^ static_cast<std::uint64_t>(static_cast<std::uint32_t>(c.m_number))); }
+    return h;
 }
 
 // ============================================================
