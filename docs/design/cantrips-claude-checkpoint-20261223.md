@@ -862,3 +862,43 @@ PW agent a37a6b8 ended at ~253K after batch G 3d0ac8af4 (extra-Oath order); its 
   - DRAFT discard buckets for Curses/PW/Triple and DRAFT cast orders for Cantrips/PW/Triple (768c9423e), waiting on the USER's review.
 - Cron cd89f533 (2-hourly :23, session-only).
 - Next for Cantrips: regression accept on land2 (build/Release/mtg is untouched by the reboot; re-verify the snapshot first).
+
+## Pre-compaction state 2026-12-27 ~07:00 UTC (snapshot 10)
+
+**Done since snapshot 9**
+- Regression GT accepted on land2: d97710621, pushed; check_gt_logs clean.
+- References: check_references_safe is OK.
+
+**Planeswalkers memory growth: root-caused**
+- It is the cross product of walkers' loyalty options in a searched main: about 190K plans, ~1.4 GB per list. Mostly under BottomCards, since there is no keep table. There is no leak.
+- Fix 78f51382e: MTG_ANALYZE_ADMIT_PCT admission in mtg-analyze, byte-identical. Write-up: docs/design/planeswalkers-stage4-memory.md.
+- PW worktree is now at c3e5d53cd. Burn.profile.json, overwritten by the agent's analyzer runs, has been restored.
+- Stage 4 rerun queued (bg bxfl9308r): waits for build/scratch/claude-planeswalkers/mem/build-release2.done = rc=0, then claude-box.lock, cap 15, ADMIT 45. Outputs stage4.{json,err,done}; the previous ones were renamed *-prev.
+- NEXT for PW: the Oko +1 identical-target fold (Food tokens, matching Birds). It is a SOUND identity fold, so it ships default ON, validated as a play change. Expected to cut ~40-50% of these lists.
+
+**hpfix**
+- The first agent handed off at about 305K tokens: WIP 3d8b79382, handoff 066b89f16 (logs/cantrips-hpfix/hpfix-handoff.md). None of the four fixes is tested yet.
+- A fresh agent is continuing. It waits on build2.DONE and before.DONE in build/scratch/cantrips-hpfix/.
+- Afterwards: cherry-pick into land2 and re-run the claude-play sweep.
+
+**Bucket-bottom agent**
+- Worktree .claude/worktrees/bucket-bottom-20261227, resumed.
+- Building MTG_BOTTOM_VIA_DISCARD and MTG_BOTTOM_BLIND_ROLLOUTS, then a four-arm 40-game Cantrips smoke (shipped / bucket / blind / rollouts-off) reporting effort vs quality.
+
+**Running jobs**
+- ras-big remainder: rem.json, 245 jobs, bg b0dcnl7wy, build/scratch/ras-big/{rem.out,DONE}. Part 1 is in big.part1.out.
+- WP then Curses builds on claude-build.lock: bg brvy5243h, markers M2OFF_BUILD_DONE and claude-curses/BUILD_DONE.
+- Cantrips overnight --deck=cantrips: queued on claude-box.lock, bg bt3l01t2d, build/scratch/cantrips-land2/{overnight.out,OVERNIGHT_DONE}. It may race the PW Stage 4 for the lock.
+- Viewer: bg bpykkmdtb.
+- Cron cd89f533.
+
+**Next steps**
+- ras-big done → report fire counts, digest equality and unit/ms deltas → USER decides the default.
+- Overnight done → inspect, then accept.
+- WP build → mtg-test, then smoke/regression GT (M2 off moves play).
+- Curses build → clock and transmute unit tests → ab2hg manifest A/B (build/scratch/claude-curses/ab2hg/manifest.json).
+
+**USER review queue**
+- Discard-bucket drafts and cast-order drafts (768c9423e; 13 Qs).
+- Are the existing Cantrips and WP bucket policies approved?
+- Abort-skip default; Curses CR restriction; Curses land drop; PW Oath sequencing.
