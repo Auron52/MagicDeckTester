@@ -635,6 +635,12 @@ to be very high quality."*
   or scry rankings (for example Cantrips' `cantripsbuckets`).
 - **Sensible is enough:** where the only role is pre-profile mulligan cover. The mulligan profile fixes
   any shortfall later.
+- **Cleanup is always covered.** The policy always decides end-of-turn discards. In many decks those are
+  rare or low-stakes, so the policy is not crucial there (USER 2026-12-27: *"it always covers end of turn
+  discards, but in a number of decks these are not crucial. Note that the policy may become more important
+  as we integrate more into 1v1."*).
+- **1v1 raises the bar.** In 1v1 (control mode), opponent discard effects and longer games make real
+  discards more common, so a deck's policy may need upgrading when it enters 1v1.
 - **Do first:** find where the deck actually discards (`MTG_TRACE=discard`, see 5i) and what reads the
   policy.
 
