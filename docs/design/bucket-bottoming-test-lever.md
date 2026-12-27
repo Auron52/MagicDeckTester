@@ -550,3 +550,72 @@ Readings:
 - **Effort:** bucket is about 1/9 (std) to 1/7 (2HG) of shipped wall per mulligan game; Wild Pair's bottoming is cheap
   in absolute terms (shipped about 19-42 s per mulligan game), so the CPU prize is small on this deck.
 - Unconfounded (GT) move from switching: about +0.06 turns per game in both formats, which is the lost clairvoyance.
+
+## Amendments B and C, the 3-card keep, and the Karoo-only mulligan (USER rulings 2026-12-27; BUILT 9d9051a14, rebased onto the ship opt-in)
+
+Branch `wip/cantrips-bucket-bc-20261227` (from `wip/bucket-bottom-20261227` 0d835f5e5). The Cantrips buckets are
+USER-owned; these are the USER's rulings on the proposals above, implemented as rulings (default ON).
+
+### USER rulings, verbatim
+
+On the proposals A-C: *"A. realistically I would probably lean toward pitching bolt for a cantrip more than keeping it
+because we have no way to lethal the opponent without a card in the threat bucket. This means we need to use cantrips
+to find them, which usually isn't too hand. B. Yes, it should be against board + hand. Honestly, though, if our lands
+are lacking that means we should have cantrips to find them. C. This is a good point. We should not keep 3 land in a 5
+card hand. The best way to do this is to prioritize the first, second or third land differently. In this case
+prioritizing the third land after a threat and two cantrips which seems very reasonable, since those cantrips are
+likely to draw more land at some point. Though, to be fair, we do need to distinguish taking the land when it would
+take us 3 turns to play them all vs taking the third land when we have none in hand and either need the drop or will
+need it next turn. Those are substantially different cases."*
+
+On a 3-card keep: *"We might even want a different rule for a 3 card hand. In that hand I would almost certainly want a
+cantrip rather than 2 lands and a threat. So either 2 land and a cantrip or even 1 land a cantrip and a threat.
+Honestly, I'm not sure what is better."* / *"Honestly we should probably also try 1 land (blue producing untapped) and 2
+cantrips. This might be even better because we can cast them on turn 1 and 2 as needed."* / *"Either way a land should
+fit the blue producing requirement as we want to be able to cast the cantrip to find what we are missing."* / *"Next we
+would keep a land that produces blue, but is tapped. When that doesn't exist (say cascade bluffs + bounceland) we
+probably have to keep 2 land and a cantrip. Naturally 2 bouncelands should be a mulligan."* / *"Bouncelands do not fit
+2 because they require another land in hand."* / *"In this deck 2 is Sulfur Falls, whereas island and steam vents go
+under 1. Only Cascade Bluffs and Boilerworks are in 3."*
+
+So A is **rejected** (Bolt stays the shed; a unit case pins it), B and C are adopted, and the 3-card shape is the
+USER's open question (three variants behind a selector, measured below).
+
+### What was built
+
+- **`MTG_CANTRIPS_BUCKET_BC`** (heurarm slot, DEFAULT ON; `=0` restores the flat quota byte-identically), in
+  `cantripsbuckets::Retain` (src/ai/DecisionProviders.cpp). It applies to every consumer of the one allocator
+  (cleanup discard, Brainstorm put-back, look/take, and bucket bottoming), since the USER stated B generally.
+  - **B, affordability.** Bolt's -25 "unpayable" penalty and Probe's paid rank are judged against the board's lands
+    untapped plus the lands this allocation keeps (held + retained so far); payable now still counts. The
+    Manamorphose forecast (exhausted board only, with all its foreign-permanent refusals) also counts the kept lands.
+    A Karoo with no partner land adds nothing. The lethal Bolt (200) and the Bolt-pair promotion stay on current-board
+    payment: they are this turn's casts. Pre-game this removes the empty-board artifact (Bolt 45->20, MM 105->30).
+  - **C, ordinal lands.** High rank: lands 1 and 2 overall (board + kept hand), and the needed next drop -- no usable
+    land held while the board has fewer than three lands (the threats cost three; the flat quota's number), or while
+    this turn's drop is still open (the flat quota's current-drop floor, kept). The **third** land otherwise ranks after
+    the threat and two cantrips (inserted into the chain order after the second cantrip; Bolt is not a cantrip; the
+    chain order itself is unchanged), and a 4th+ land that is not the open drop stays in the surplus pass after every
+    chain card, exactly as before. Chosen detail: the coordinator's "k >= 3 lowest" reading would have put a pre-game
+    third land (k = 3) after every chain card, contradicting the USER's own 5-card example, so "lowest" applies to the
+    4th+ land. A lone Karoo never counts as a usable land.
+  - **Land 1 by tier** (with no usable land yet): tier 1 Island / Steam Vents (untapped blue alone; Vents pays 2 life),
+    tier 2 Sulfur Falls (blue alone, tapped as a first land), tier 3 Cascade Bluffs / Izzet Boilerworks (need a
+    partner). The deck has no other land. Read from the card parameters and the shared enters-tapped predicate.
+  - **The 3-card keep** (London bottom to three only; `ai/BottomKeepTarget.h` shows the policy the size it bottoms
+    TO, set by `AIEngine::BottomCards` around the bucket pick). `MTG_CANTRIPS_BUCKET_3CARD=lands|threat|cantrips`:
+    V1 lands = 2 lands + the best cantrip (DEFAULT), V2 threat = 1 land + cantrip + threat, V3 cantrips = 1 land + 2
+    cantrips. A one-land shape needs a tier-1/2 land; a shape the hand cannot make falls back lands -> cantrips ->
+    threat; a hand that makes none takes the general rule (which keeps a cantrip whenever it holds < 2 lands). Never
+    2 lands + a threat while a cantrip is available.
+  - **Bottoming ranks for the final keep.** With the keep target visible, each one-at-a-time bottom asks
+    `Retain(capacity = target)`, so all sheds serve the final hand (the 3-card V3 cannot be reached through the C
+    rule's 4-card keep of threat + 2 lands + cantrip).
+- **`MTG_CANTRIPS_KAROO_MULL`** (heurarm slot, DEFAULT ON): `CantripsProvider::KeepFloor` mulligans a hand whose only
+  lands are bouncelands at every kept size >= 3. Measured on 600 seeds x every depth (unit case
+  `MTG_CANTRIPS_KAROO_MULL: Karoo-only ...`): the legacy static path kept 2/2 two-Karoo hands at 7, 3/3 at 6, every
+  Karoo-only hand at 5 (18/18), 4 (16/16) and 3 (12/12); with the floor, none at sizes 3-7. Below three the static
+  floor decides. Smallest fix: a provider keep floor, no keep table (none may be built while Cantrips is open).
+- **4-card keeps** under C: threat + 2 lands + best cantrip (no-threat hands: 2 lands + 2 cantrips). The five 4-card
+  keeps in the 1,000-seed pre-pass: Guttersnipe/Falls/Brainstorm/Sleight (one land in the seven), Island/Island/Probe/
+  Guttersnipe, Island/Falls/Preordain/FI, Island/Island/FI/Ponder, Probe/Probe/Island/Falls.
