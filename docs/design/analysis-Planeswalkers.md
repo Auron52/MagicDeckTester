@@ -837,6 +837,10 @@ Raveler 2 -- every other walker is a single copy. The implementation is generic:
 * Full unit suite (batch H head 1db90b698 src, freshly built `mtg-test`): **5507 cases, 5505 passed, 2 failed** = exactly
   the two known pre-existing failures ("Moltensteel can pay life for a Firebreathing activation in upkeep", "Leaf game
   over: a depth-0 leafless frame ..."). Log: `logs/planeswalkers/pw-dupes-unit-full.log` (worktree).
+* Windows CI: run 52110462320 (1db90b698) failed to BUILD on `test_planeswalkers_batch_f.cpp` (base-branch batch F/G:
+  local `GameState far` -- `far` is an empty macro in MSVC's minwindef.h). Fixed in 970a01d34 (renamed `far_s`); run
+  52124823632 builds and fails only the same two known pre-existing unit cases as Linux (5503/5505).
+  `wip/planeswalkers-20261224-claude` still carries the bug: cherry-pick 970a01d34.
 * Pooled A/B (ONE `mtg --batch`, arms innermost by per-job heurarm flags: `on` / `oathoff`
   (`MTG_PW_OATH_REPLACE_LATE=0`) / `dupoff` (`MTG_PW_DUP_WALKER_LATE=0`); held-out seeds 27122700+i; d3 b20, max 8 turns
   -- the shape of every earlier PW sanity run and of batch G's A/B, since the deck has no profile yet; small lane 2 slots,
