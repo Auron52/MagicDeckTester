@@ -86,14 +86,9 @@ struct Stats
         a_realised_nodes{0}, a_realised_us{0}, a_max_us{0}, a_float_line{0}, a_float_pre{0}, a_enum_trunc{0},
         a_realised_float{0}, a_float_calls{0}, a_float_opts{0}, a_last_float{0}, a_pretaps{0}, a_root_restored{0};
     std::atomic<long long> a_hist_real[kHist]{}, a_hist_fail[kHist]{};
-    // hook B
-    std::atomic<long long> lrk_fires_all{0}, lrk_fires_cast{0}, b_frames{0}, b_last{0}, b_unmodeled{0},
-        b_greedy_ok{0}, b_greedy_strands{0}, b_realised{0}, b_exhausted{0}, b_capped{0}, b_error{0}, b_nodes{0},
-        b_us{0}, b_max_us{0}, b_same_end{0}, b_realised_float{0}, b_float_calls{0}, b_gap{0}, b_nogap{0};
     // mana-only snapshots (MTG_LINEPAY_PROBE_SNAPCHECK): payer verdicts compared on the full and the stripped board
     std::atomic<long long> snap_checks{0}, snap_bad{0};
-    std::atomic<long long> b_hist[kHist]{};
-    std::atomic<long long> lines_logged{0}, lines_logged_b{0};
+    std::atomic<long long> lines_logged{0};
     // live (MTG_LINE_PAYER): restarts = realised drops re-applied for real; stale = a pinned payment whose board no
     // longer matched on the re-apply (paid by the payer instead); guard = applies that hit the restart guard;
     // inelig = applies the backtracker could not restart (by reason); arrival = RestBound proofs by the arrival bound
@@ -135,14 +130,14 @@ void MergedStats(const std::vector<std::unique_ptr<Stats>>& v, Stats& out)
 {
     constexpr std::size_t n = sizeof(Stats) / sizeof(std::atomic<long long>);
     auto* o = reinterpret_cast<std::atomic<long long>*>(&out);
-    const std::size_t i_a = static_cast<std::size_t>(&out.a_max_us - o), i_b = static_cast<std::size_t>(&out.b_max_us - o);
+    const std::size_t i_a = static_cast<std::size_t>(&out.a_max_us - o);
     for (const auto& sp : v)
     {
         const auto* a = reinterpret_cast<const std::atomic<long long>*>(sp.get());
         for (std::size_t i = 0; i < n; ++i)
         {
             const long long x = a[i].load(std::memory_order_relaxed);
-            if (i == i_a || i == i_b) { if (x > o[i].load(std::memory_order_relaxed)) { o[i].store(x, std::memory_order_relaxed); } }
+            if (i == i_a) { if (x > o[i].load(std::memory_order_relaxed)) { o[i].store(x, std::memory_order_relaxed); } }
             else { o[i].fetch_add(x, std::memory_order_relaxed); }
         }
     }
@@ -201,7 +196,7 @@ std::FILE* Out()
     return f;
 }
 // The backtracker's TEXT (tap names, enumeration labels, "how" strings) feeds only the per-event lines (Out) and the
-// probe's hook B; the live payer without either builds none of it (step-1c perf: string building was a measurable part
+// probe's report; the live payer without either builds none of it (step-1c perf: string building was a measurable part
 // of an exhausted backtrack's overhead). Play never reads it.
 bool Verbose() { static const bool v = ProbeOn() || Out() != nullptr; return v; }
 thread_local int t_node_cap_force = 0;   // test seam (NodeCapForceForTest): > 0 pins the node cap on this thread
@@ -260,9 +255,7 @@ struct Report
                 " exhausted=%lld capped=%lld err=%lld nodes=%lld us=%lld max_us=%lld conflicts=%lld bound_prunes=%lld"
                 " real_nodes=%lld real_us=%lld float_line=%lld float_pre=%lld enum_trunc=%lld realised_float=%lld"
                 " float_calls=%lld float_opts=%lld last_float=%lld pretaps=%lld root_restored=%lld"
-                " hist_real=%s hist_fail=%s | B lrk_all=%lld lrk_cast=%lld frames=%lld last=%lld unmod=%lld greedy_ok=%lld"
-                " greedy_strands=%lld realised=%lld exhausted=%lld capped=%lld err=%lld nodes=%lld us=%lld max_us=%lld"
-                " same_end=%lld realised_float=%lld float_calls=%lld gap=%lld nogap=%lld hist=%s\n",
+                " hist_real=%s hist_fail=%s\n",
                 job.c_str(), s.applies.load(), s.frames_rec.load(), s.casts.load(), s.cast_unmodeled.load(),
                 s.snap_checks.load(), s.snap_bad.load(),
                 s.drops.load(), s.drops_unrec.load(), s.a_single.load(), s.a_after_drop.load(), s.a_unmodeled.load(),
@@ -271,12 +264,7 @@ struct Report
                 s.a_realised_nodes.load(), s.a_realised_us.load(), s.a_float_line.load(), s.a_float_pre.load(),
                 s.a_enum_trunc.load(), s.a_realised_float.load(), s.a_float_calls.load(), s.a_float_opts.load(),
                 s.a_last_float.load(), s.a_pretaps.load(), s.a_root_restored.load(),
-                h(s.a_hist_real).c_str(), h(s.a_hist_fail).c_str(),
-                s.lrk_fires_all.load(), s.lrk_fires_cast.load(), s.b_frames.load(), s.b_last.load(),
-                s.b_unmodeled.load(), s.b_greedy_ok.load(), s.b_greedy_strands.load(), s.b_realised.load(),
-                s.b_exhausted.load(), s.b_capped.load(), s.b_error.load(), s.b_nodes.load(), s.b_us.load(),
-                s.b_max_us.load(), s.b_same_end.load(), s.b_realised_float.load(), s.b_float_calls.load(),
-                s.b_gap.load(), s.b_nogap.load(), h(s.b_hist).c_str());
+                h(s.a_hist_real).c_str(), h(s.a_hist_fail).c_str());
         }
         if (Out() != nullptr) { std::fflush(Out()); }
     }
@@ -1741,8 +1729,7 @@ void Log(Stats& st, const char* ev, const Frame& f, const std::vector<const Rec*
 {
     std::FILE* o = Out();
     if (o == nullptr) { return; }
-    // Separate caps per hook, so hook A's volume never crowds out the hook-B misses the report classifies.
-    if ((ev[0] == 'B' ? st.lines_logged_b : st.lines_logged).fetch_add(1, std::memory_order_relaxed) >= 4000) { return; }
+    if (st.lines_logged.fetch_add(1, std::memory_order_relaxed) >= 4000) { return; }
     const GameState& s = line.empty() ? *f.s : line.back()->pre;
     std::string j = std::string("{\"ev\":\"") + ev + "\",\"job\":" + JStr(escstats::t_job ? escstats::t_job : "-")
                   + ",\"ctx\":\"" + CtxName(f.ctx) + "\",\"gi\":" + std::to_string(escstats::t_gi) + ",\"seed\":" + std::to_string(s.game_seed)
