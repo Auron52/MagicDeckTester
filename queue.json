@@ -1,16 +1,8 @@
 {
  "entries": [
   {
-   "branch": "batch9-20261227",
-   "head_since": "2026-12-27T21:31:17Z",
-   "heartbeat": "2026-12-27T23:02:24Z",
-   "host": "839667a3a15d",
-   "id": "839667a3a15d:batch9-20261227",
-   "joined": "2026-12-27T21:31:17Z",
-   "note": ""
-  },
-  {
    "branch": "wip/cantrips-land2-20261226",
+   "head_since": "2026-12-27T23:02:55Z",
    "host": "550a08fdc1f3",
    "id": "550a08fdc1f3:wip/cantrips-land2-20261226",
    "joined": "2026-12-27T21:49:36Z",
