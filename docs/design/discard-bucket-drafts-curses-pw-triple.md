@@ -1,6 +1,7 @@
 # DRAFT cleanup-discard bucket policies: Curses, Planeswalkers, Triple Triad
 
 **Status: DRAFT, 2026-12-27. USER-owned; every rule here needs the USER's review.** Nothing is built.
+**Revision 1 (USER answers to Q1-Q7, 2026-12-27) is at the end and SUPERSEDES the sections above where they differ.**
 
 Why: USER 2026-12-27, *"It is true that we would need to design a discard heuristic for each deck, but we should be
 doing that anyway."* The same buckets are meant to drive the test-only bottoming lever
@@ -258,3 +259,110 @@ deck really discards:
    it to the library. Or do you hold one for a later One with the Multiverse?
 8. **Triple Triad:** what are the mana quotas before Triad? The draft uses 3 lands and up to 3 accelerants, with
    sources up to 6.
+
+---
+
+## Revision 1: USER answers to Q1-Q7 (2026-12-27), verbatim, and the revised rules
+
+> 1. I think it's fine, but honestly this is very rare in real games because we don't usually have 8 cards in the cleanup step.
+> 2. I would keep Misfortunes and maybe one other, preferably Curse of Thirst.
+> 3. If we are missing Curse of Thirst it might be worth it, but I agree it is not crucial with Misfortunes in hand. It is
+> not a bad option, though, as a follow-up. I would keep it over the 6th mana. Frankly, though, I would like to review the
+> whole order, so please print that here when it is ready.
+> 4. Ral is actually insane and usually an auto-win that doesn't require waiting a turn. I would rank it the highest.
+> Chandra is good, but only if it kills this turn in which case it does end up ahead of Ral. Otherwise I would rank Chandra
+> lower than Vraska, Sorin and Garruk, who kill easily next turn. Keep in mind that with doubling season out what matters
+> the most is the ultimate effectiveness and reachability. I agree that Elspeth is still a good option if we have none of
+> these others as she can dump out 6 tokens a turn. Maybe Narset is also decent if you have a fair amount of mana as well
+> because she can find one of these auto-win planeswalkers.
+> 5. A second season is pretty middling because most relevant ultimates are around 2x starting loyalty. I would usually
+> prefer to have more planeswalkers, but we can play with it. (a side note is that I find Oko being weak funny even though
+> it is technically true in goldfishing. The card is insane in actual play because of how good it is to turn dangerous
+> threats into 3/3 elks and occasionally build a board on your own end all from a 3 mana walker that is super difficult to
+> kill)
+> 6. I'm not sure Liliana's +1 is at all worth it if we have to discard an important card. Either way, we should define the
+> discard heuristic in a way that handles this case as well. As you say dead cards first and then low impact. Note that
+> duplicate Oath is not a dead card as it gets us a new card. It is still helpful and probably better than a low-impact
+> walker.
+> 7. If we have no way to get it then perhaps. If we have Enlightened Tutor to put One with the Multiverse on top for Triple
+> Triad certainly not.
+
+### Curses: the full order (revision 1, for USER review)
+
+One card per line. **Top = kept longest; a discard or bottom sheds from the BOTTOM of this list up.** "Net of board" means
+the line is skipped when the card is already attached or on our battlefield. Lands and accelerants count toward the
+mana lines in the order shown.
+
+1. Black source #1 (a land that makes B, or a fetch that finds one), unless our board already has B.
+2. Land #2 (the next missing colour: red when a red card is kept, else green for the accelerants).
+3. Curse of Misfortunes #1, net of board. If none is held or attached: Brainspoil #1 as its proxy (transmute finds Misfortunes).
+4. Land #3.
+5. Curse of Thirst #1, the "one other" (USER Q2). With no Thirst held: the next Curse by rank (Cruel Reality > Curse of Fool's Wisdom > Curse of Bloodletting).
+6. Jokulhaups #1, while a Curse is attached or kept.
+7. Accelerant #1 (Birds of Paradise; Utopia Sprawl only with a Forest-typed land on board or in hand; Kodama's Reach), while sources < 6.
+8. Land #4.
+9. Mana source #5 (land or accelerant; a Curse is MV 5).
+10. Brainspoil #1 as a follow-up (USER Q3: kept over the 6th mana; its transmute finds Thirst when Thirst is missing).
+11. Mana source #6 (Jokulhaups is MV 6).
+12. Extra Curse #1, by rank: Curse of Thirst > Curse of Misfortunes #2 > Cruel Reality > Curse of Fool's Wisdom > Curse of Bloodletting.
+13. Lightning Bolt #1.
+14. Wildfire, only while no Jokulhaups is kept (otherwise it sits at line 19).
+15. Extra Curses #2 and up, same rank.
+16. Mana beyond 6 sources. Within it, shed first: Utopia Sprawl with no Forest-typed host; Birds of Paradise or Kodama's Reach from turn 5 on; basics that add no new colour; then duals and fetches last.
+17. Brainspoil #2 and up.
+18. Lightning Bolt #2 and up.
+19. Jokulhaups #2 and up; Wildfire while a Jokulhaups is kept.
+20. Toxic Deluge.
+
+State rules (visible information only):
+* **Madness** (USER Q1: fine, rare): at a cleanup where our untapped sources pay {3}{B}, Curse of Fool's Wisdom is shed
+  FIRST (it is cast, not lost).
+* **Bloodletting lethal** (USER 12-27 exception): when burn x 2 + next upkeep's Curse damage x 2 >= the opponent's life,
+  Curse of Bloodletting and the Bolts move to the top.
+* **Cruel Reality ahead of Thirst** in lines 5 and 12 while the opponent controls no creature and no Thirst is attached.
+* **Toxic Deluge up to line 14** while the opponent controls a creature and a Curse is attached (it serves the lock).
+
+### Planeswalkers: revised walker rank (revision 1)
+
+Tuned for Doubling Season, where ultimate effectiveness and reachability decide (USER Q4). One per line, best first:
+
+1. Chandra Nalaar, ONLY when her ultimate kills this turn (state promotion).
+2. Ral Zarek.
+3. Vraska the Unseen.
+4. Sorin, Grim Nemesis.
+5. Garruk, Primal Hunter.
+6. Chandra Nalaar (no kill this turn).
+7. Narset, Parter of Veils, while sources >= 6 (enough to cast her and then a walker her -2 finds). PROPOSED threshold.
+8. Elspeth, Sun's Champion.
+9. Gideon, Ally of Zendikar.
+10. Duplicate Oath of Nissa (not dead: it digs a card; USER Q6 "probably better than a low-impact walker"). PROPOSED slot.
+11. Ajani Vengeant.
+12. Nicol Bolas, Planeswalker.
+13. Oko, Thief of Crowns (goldfish rank only; USER: insane in real play, so revisit for 1v1).
+14. Nissa, Voice of Zendikar.
+15. Jace, the Mind Sculptor.
+16. Teferi, Time Raveler.
+17. Narset, Parter of Veils, with fewer than 6 sources.
+18. Liliana of the Veil.
+19. Kaya, Orzhov Usurper.
+20. Karn Liberated.
+21. Doubling Season #2 (USER Q5: middling; prefer more walkers. "we can play with it": a variant for later).
+
+Discard (Liliana +1, cleanup): dead cards first, then the bottom of the rank above (USER Q6). Dead = a legendary walker
+whose same-name copy is on our battlefield (OPEN: see the question below). A duplicate Oath of Nissa is NOT dead.
+Note on Q6's first sentence: whether to +1 Liliana at all is the search's choice (it compares her +1 line against her
+other options and our other plays); this policy only picks what the +1 discards. Beyond the horizon the rollout uses this
+policy's front, so a policy that keeps important cards makes the rollout's +1 cheap.
+
+### Triple Triad: Eldrazi rule (revision 1)
+
+Shed Eldrazi from hand only when we have NO way to get One with the Multiverse (USER Q7): none on our board, none in hand,
+and no Enlightened Tutor in hand. With an Enlightened Tutor held, the Eldrazi stay (it stacks One with the Multiverse for
+Triad or the next draw), and that Enlightened Tutor is kept even past the Triad-proxy quota.
+
+### Still open after revision 1
+* Q8 (Triple mana quotas) and the cast-order questions are unanswered.
+* NEW: is a second copy of an on-board legendary walker really dead? It can be cast after the first copy's ability, keeping
+  the fresh copy (one more activation at full, doubled loyalty) -- the same reason a duplicate Oath is not dead. Default
+  until answered: treat it as dead only when it cannot be cast this turn; otherwise rank it with its walker, below every
+  unique walker of its class.
