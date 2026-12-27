@@ -186,10 +186,10 @@ TEST_CASE("freeturn::LockReachableByNextTurn: never FALSE on a next-turn lock, F
     CHECK_FALSE(freeturn::LockReachableByNextTurn(n));   // not armed
     if (!FreeTurnsOn()) { return; }
     // Far: neither predicate (Chandra Nalaar at 6 can kill the 1/1 but strips no land or hand card).
-    GameState far = FFar();
-    FPutWalker(far, "Chandra Nalaar", 21, 6);
-    CHECK_FALSE(freeturn::LockReachableThisTurn(far));
-    CHECK_FALSE(freeturn::LockReachableByNextTurn(far));
+    GameState far_s = FFar();
+    FPutWalker(far_s, "Chandra Nalaar", 21, 6);
+    CHECK_FALSE(freeturn::LockReachableThisTurn(far_s));
+    CHECK_FALSE(freeturn::LockReachableByNextTurn(far_s));
     // Close this turn: both (window 2 covers window 1).
     GameState close = FClose();
     FPutWalker(close, "Chandra Nalaar", 21, 6);
@@ -237,33 +237,33 @@ TEST_CASE("Planeswalkers batch F: Kaya -1, Jace -1, Liliana -2 and Elspeth -3 ar
     // One walker per state (their own strip capacities stay below the far case's margins).
     auto check_one = [&](const char* walker, int loyalty, int ability, bool player, int power) {
         CAPTURE(walker);
-        GameState far = FFar();
+        GameState far_s = FFar();
         GameState close = FClose();
-        for (GameState* s : { &far, &close })
+        for (GameState* s : { &far_s, &close })
         {
             FPutWalker(*s, walker, 20, loyalty);
             if (power >= 4) { FPutBody(*s, kOpp + 11, 1, power, power); }
         }
-        REQUIRE_FALSE(freeturn::LockReachableThisTurn(far));
+        REQUIRE_FALSE(freeturn::LockReachableThisTurn(far_s));
         REQUIRE(freeturn::LockReachableThisTurn(close));
         if (player)
         {
-            CHECK_FALSE(FProv().OffersLoyaltyTargetPlayer(far, FDef(walker), ability, 1));
+            CHECK_FALSE(FProv().OffersLoyaltyTargetPlayer(far_s, FDef(walker), ability, 1));
             CHECK(FProv().OffersLoyaltyTargetPlayer(close, FDef(walker), ability, 1));
             return;
         }
         if (power >= 4)
         {
-            CHECK(FActs(far, 20, ability).empty());
+            CHECK(FActs(far_s, 20, ability).empty());
             CHECK_FALSE(FActs(close, 20, ability).empty());
         }
         else
         {
-            CHECK(FOppTargeted(far, 20, ability) == 0);
+            CHECK(FOppTargeted(far_s, 20, ability) == 0);
             CHECK(FOppTargeted(close, 20, ability) > 0);
         }
         // The engine still enumerates it (a provider prune).
-        GameState raw = far;
+        GameState raw = far_s;
         raw.m_provider = nullptr;
         CHECK_FALSE(FActs(raw, 20, ability).empty());
     };
@@ -293,11 +293,11 @@ TEST_CASE("Planeswalkers batch F: the window lever opens the gate on a by-next-t
         CHECK(FProv().OffersLoyaltyTargetPlayer(s, FDef("Liliana of the Veil"), lili2, 1));
     }
     // Far stays closed at window 2.
-    GameState far = FFar();
-    FPutWalker(far, "Jace, the Mind Sculptor", 20, 3);
+    GameState far_s = FFar();
+    FPutWalker(far_s, "Jace, the Mind Sculptor", 20, 3);
     {
         WindowGuard g(2);
-        CHECK(FOppTargeted(far, 20, jace1) == 0);
+        CHECK(FOppTargeted(far_s, 20, jace1) == 0);
     }
 }
 
@@ -307,14 +307,14 @@ TEST_CASE("Planeswalkers batch F: Karn -3 is bounded only when the lock is far o
     const int karn3 = FAbility(FDef("Karn Liberated"), "exile_target_permanent");
     REQUIRE(karn3 >= 0);
     // Far: Karn at 6 (+4 twice and -3 once still leave the opponent a sure land and a nonland, three lands).
-    GameState far = FFar();
-    FPutWalker(far, "Karn Liberated", 20, 6);
-    REQUIRE_FALSE(freeturn::LockReachableByNextTurn(far));
+    GameState far_s = FFar();
+    FPutWalker(far_s, "Karn Liberated", 20, 6);
+    REQUIRE_FALSE(freeturn::LockReachableByNextTurn(far_s));
     {
         WindowGuard g(2);
-        CHECK(FOppTargeted(far, 20, karn3) == 0);
+        CHECK(FOppTargeted(far_s, 20, karn3) == 0);
     }
-    GameState raw = far;
+    GameState raw = far_s;
     raw.m_provider = nullptr;
     CHECK(FOppTargeted(raw, 20, karn3) > 0);   // the engine enumerates it
     // By next turn (not this turn): offered at window 1 too.
