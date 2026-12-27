@@ -1030,7 +1030,10 @@ void DecisionProvider::RestrictSagaStealCandidates(const GameState& s, int contr
 // PHYREXIAN DREADNOUGHT'S CLAUSE: DELETED (2026-12-25). It opened main 2 to sacrifice creatures that had just attacked;
 // the USER's Dreadnought ruling (c) ("Dreadnoughts should only sacrifice other Dreadnoughts off Wild Pair") leaves its
 // sacrifice menu as the fresh partner Dreadnought only, so the clause could never fire usefully.
-// DEFAULT ON (MTG_WILDPAIR_M2; =0 closes the phase). Main 1 vs main 2 stays a USER decision (ledger "Post-combat main").
+// DEFAULT OFF (MTG_WILDPAIR_M2; =1 opens the phase). USER 2026-12-27, VERBATIM: "Second main off is okay with me. It
+// would pretty much just be for Griselbrand and only for when you attack with him. This is rare enough that I'm okay with
+// it off unless you have numbers showing that it matters." The 3-arm A/B (ledger, 200 paired games): M2 ON 3 slower,
+// none faster, 1.77x search units.
 //
 // THE USABLE-THIS-TURN FOLD (2026-12-26, MTG_WILDPAIR_M2_USABLE, DEFAULT ON: a SOUND weak-dominance fold). USER
 // 2026-12-26, VERBATIM: "9. I'm not worried about bottoming costs, but I am concerned if it can be more expensive than
@@ -1090,7 +1093,7 @@ namespace
 {
 bool WildPairM2Enabled()
 {
-    static const bool on = EnvOn("MTG_WILDPAIR_M2", true);   // DEFAULT ON (PROVISIONAL, USER call); =0 closes it
+    static const bool on = EnvOn("MTG_WILDPAIR_M2", false);  // DEFAULT OFF (USER 2026-12-27); =1 opens it
     return heurarm::Flag(heurarm::WILDPAIR_M2, on);           // per-job lever: the cost A/B pools in one batch
 }
 
