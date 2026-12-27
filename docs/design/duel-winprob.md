@@ -80,4 +80,13 @@ over all K samples. Sharper kill timing needs better samples (nckeep) or more sa
 
 ## 5. Measurements
 
-(pending)
+* Unit: `test_duel_winprob` 15/15 assertions pass; `test_duel_nck` passes.
+* Plateau calibration: 3/102 main-phase K decisions with no sample win went on to win (2/64 games) -> scale 0.05.
+* Set6 replay (lane): `build/scratch/duel-winprob/rp1` (6 jobs, BASE/WP x Stompy__EE__00, Cyclone__Stompy__00,
+  MBurn__Merfolk__01), marker `rp1/DONE`. (pending)
+* Paired A/B (bigq `jobs/201-winprob_ab.job`, copy in `logs/duel/winprob/`; 600 jobs, BASE / WP / WPF x 200),
+  markers `jobs/201-winprob_ab.DONE` / `.runlog`; report
+  `python3 build/scratch/duel-winprob/ab/report.py build/scratch/bigq/winprob_ab`. (pending)
+* MBurn__Merfolk__01 T1 land skip: NOT a plateau decision (proposed=2: pass wins 7/8 samples vs 4-5/8 for the land
+  lines -- per-sample restricted-search noise), so this lever leaves it unchanged by construction. Remedies (the
+  fidelity fix `MTG_NCK_COMMON_FIDELITY`, bigq 26-dr_fid, or a provider land-drop prune) are USER-facing; none added.
