@@ -1032,6 +1032,13 @@ its effective sample size per trial set is T (r' + (1 - r') e)^2 / (r' + (1 - r'
 * **Cost:** 125 us per uncached conditioned determinisation (T = 256 trials, static keep path) vs 2.5 us uniform. Every
   duel determinisation site seeds each sample separately (`FovDetSeed(seed, d)`), so in practice each call is a cache
   miss; at the census's per-game decision counts this is seconds per game against games of tens of minutes.
+* **Smoke duel (2026-12-27, Stompy vs EE, 5 turns, KC1):** conditioning fires at the duel's determinisation sites (88
+  `[nckeep]` lines in ~20 min on one thread, e.g. Stompy after a mulligan to 5: `mulls=2 hu=5`). It also showed **m = 0 on
+  every line**: the cast's stack entry, the permanent it makes and the land play rebuild the card from its definition and
+  copied only `m_number` / `m_public_known`, so played cards fell out of M and read as put-backs (the keep factor still
+  applied; the consistency-with-plays part did not). Fixed in 9ce8ff5bb: the mark rides along at all 51 rebuild sites
+  that keep `m_number` (unit test "a card cast from the kept hand keeps its hand mark"). Trace volume: ~4 lines per
+  thread-minute, about 15 MB over the whole A/B.
 * **A/B:** bigq job `build/scratch/bigq/jobs/4x-nckeep_ab.job` (KC0 off / KC1 on, 200 duels each over the 20 ordered
   small-set pairings, census seeds +400000 / gi +4000; REVEALFIX on in both arms). Queued behind the other bigq jobs on
   2026-12-27; report `build/scratch/duel-nckeep/ab_report.py build/scratch/bigq/nckeep_ab`. Result: pending.
