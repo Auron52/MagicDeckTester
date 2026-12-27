@@ -218,3 +218,19 @@ Ten hand-played games (`references/Panglacial_Ramp`, s1..s10), same opening hand
 
 No shortfall. The search's 0.50-turn lead is almost all knowledge of the library order (0.45 of it goes when blinded). Clearest case: s6 T4,
 Debt to the Deathless instead of the USER's Panglacial Wurm, right only because a second Debt is the T5 draw; no blind sample wins on T5.
+
+## Cleanup-discard bucket policy (PROPOSED 2026-12-27, NOT implemented; needs the USER's approval)
+
+USER 2026-12-27: "It should be a bucket policy, not a list." Today the deck uses the generic rule (highest mana value first; the real discard is
+searched over the whole hand, the lookahead takes the front). Evidence: 2 cleanup discards in 400 games, both already optimal, so expect no measurable gain.
+Generic's fault: after Wurm / Farewell / Eviction it sheds Mirari's Wake.
+
+Quotas, filled in this order, counting the battlefield first; only overflow is shed:
+1. Lands: five, covering 2 W, 2 B, 2 G first.
+2. Engine: one Mirari's Wake.
+3. Ramp: one land search (Cultivate, then Kodama's Reach) until seven lands are in play; one extra land drop (Exploration, then Burgeoning) while two or more lands are in hand.
+4. Finishers: two. Debt to the Deathless first, then Panglacial Wurm. One Wurm in the library counts as a finisher held while a search is available (fetch, Verge, Cultivate, Reach).
+
+Overflow, first to go: Farewell, Merciless Eviction, Panglacial Wurm, Burgeoning, Exploration, spare lands, Kodama's Reach, Cultivate, Debt to the Deathless, Mirari's Wake.
+Spare lands, first to go: Plains, Swamp, Godless Shrine, Forest, Indatha Triome, Overgrown Tomb, Temple Garden, Wooded Foothills, Verdant Catacombs, Windswept Heath, Krosan Verge.
+Implement before any keep-table generation (it changes the play digest). Validate: rule against searched labels, zero regret; paired A/B non-inferior.
