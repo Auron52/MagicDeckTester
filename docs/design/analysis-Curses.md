@@ -503,3 +503,9 @@ creature.
 * USER confirmation, VERBATIM: "Yes, and realistically most of the time a 4-turn lock won't even hold, so allowing it to go
   longer is usually not recommended. As we discussed this would only work with heavy clairvoyant knowledge about the
   opponent which I would rather not take advantage of." -> closed: N = 4, no lock exception.
+* USER, VERBATIM: "But, to be clear, Curse of Misfortunes or Cruel Reality are perfectly able of killing in 4 turns on
+  their own. It's only the other curses that may fall short without any help." -> checked against the clock
+  (CursesProjectedKillUpkeep): Cruel Reality alone = upkeep 4 at 20 life (existing unit case); a lone Misfortunes with
+  the Curses in our library = upkeep 4 (fetches Cruel Reality, Thirst, then Bloodletting), new unit case 341fa0534. Both
+  admitted at N = 4. Caveat raised with the USER: 2HG's shared 30 life -> a single Cruel Reality needs 6 upkeeps and is
+  refused there; one on each head kills in 3.
