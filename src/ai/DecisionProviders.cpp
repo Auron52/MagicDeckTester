@@ -90422,8 +90422,53 @@ static int CursesHeadUpkeepLoss(const std::vector<std::string>& on, int& creatur
 //      creature and adds 0 here). Ties, and
 //   4. every remaining name, in the tie order Cruel Reality > Thirst > Bloodletting > Fool's Wisdom, then Misfortunes,
 //      Pierced Heart, and anything else in legal order.
+//
+// BLOODLETTING'S PLACE (USER 2026-12-27, VERBATIM, six lines in order):
+//   "Bloodletting is arguably above Fool's Wisdom or Cruel Reality when I think about it. The reason is that you can
+//    search for a Bloodletting and play Bloodletting in the same turn causing damage x4. So I probably should mention that
+//    option for the prune as well. If we have a damage source already or want to play Bloodletting this turn for some
+//    reason getting Bloodletting with Curse of Misfortunes is pretty good." / "(and 5 mana is easier than 6 or 7 as long
+//    as we have the 2 red)"
+//   "It is still worse than curse of thirst because that sets up the kill next turn with Bloodletting, but still a good
+//    option."
+//   "The problem with the Bloodletting is that if you search and play it this turn you get no damage. However, it still
+//    hits for quite a lot on the next turn when Curse of Thirst drops."
+//   "But typically you would prefer to drop Curse of Thirst first and then get bloodletting and play the extra one next
+//    turn."
+//   "I don't think Bloodletting is a better choice than Curse of Thirst for Brainspoil. I was talking about what you search
+//    with Curse of Misfortunes. That is the case where, if you knew you were playing Bloodletting this turn, you might
+//    search for Bloodletting to have 2 for a subsequent turn. (because you cannot do this later)"
+//   "But you would still prefer to hold it if there isn't something crucial to play next turn and there typically isn't."
+// So, under MTG_CURSES_TUTOR_BLOOD_PROMOTE (DEFAULT ON; =0 the order above exactly, tie order included), after rule 2:
+//   2a. Thirst when no damage Curse (Thirst / Pierced Heart) is attached to that head and a Thirst is legal (Thirst first,
+//       Bloodletting and the extra copy on a later turn);
+//   2b. otherwise Bloodletting when a damage Curse is attached to that head or burn is castable this turn. Holding a
+//       Bloodletting does NOT promote it (the x4 deals nothing on its own, and the hand copy is usually held). The "last
+//       chance" line (fetch one, cast the hand copy this turn: Misfortunes can never fetch a name already attached) stays
+//       findable -- ORDER only, the search branches over every fetch in the window and over casting or holding the copy;
+//   the tie order becomes Thirst > Bloodletting > Cruel Reality > Fool's Wisdom (then as above).
+// `blood_promote` gates 2a / 2b (the provider's situational call passes the lever; the clock's projection passes false,
+// so only the tie order reaches it). The Brainspoil transmute is NOT affected (the fifth line).
+bool CursesTutorBloodPromoteOn()
+{
+    static const bool env = EnvOn("MTG_CURSES_TUTOR_BLOOD_PROMOTE", true);   // DEFAULT ON (USER 2026-12-27); =0 old order
+    return heurarm::Flag(heurarm::CURSES_TUTOR_BLOOD_PROMOTE, env);
+}
 static int CurseTutorTieRank(CurseRole r)
 {
+    if (CursesTutorBloodPromoteOn())
+    {
+        switch (r)
+        {
+        case CurseRole::Thirst:       return 0;
+        case CurseRole::Bloodletting: return 1;
+        case CurseRole::Cruel:        return 2;
+        case CurseRole::Wisdom:       return 3;
+        case CurseRole::Misfortunes:  return 4;
+        case CurseRole::Pierced:      return 5;
+        default:                      return 6;
+        }
+    }
     switch (r)
     {
     case CurseRole::Cruel:        return 0;
@@ -90437,7 +90482,8 @@ static int CurseTutorTieRank(CurseRole r)
 }
 std::vector<std::string> CursesSituationalTutorOrder(const std::vector<std::string>& legal,
                                                      const std::vector<std::string>& on, int life, int head_creatures,
-                                                     bool thirst_castable, bool bolt_castable, bool wipe_coming)
+                                                     bool thirst_castable, bool bolt_castable, bool wipe_coming,
+                                                     bool blood_promote, bool burn_castable)
 {
     if (wipe_coming) { head_creatures = 0; }
     auto has_role = [&](CurseRole r) -> const std::string*
@@ -90445,8 +90491,13 @@ std::vector<std::string> CursesSituationalTutorOrder(const std::vector<std::stri
         for (const std::string& n : legal) { if (CurseRoleOfName(n) == r) { return &n; } }
         return nullptr;
     };
-    bool thirst_on = false;
-    for (const std::string& n : on) { if (CurseRoleOfName(n) == CurseRole::Thirst) { thirst_on = true; } }
+    bool thirst_on = false, damage_on = false;
+    for (const std::string& n : on)
+    {
+        const CurseRole r = CurseRoleOfName(n);
+        if (r == CurseRole::Thirst) { thirst_on = true; }
+        if (r == CurseRole::Thirst || r == CurseRole::Pierced) { damage_on = true; }
+    }
     std::vector<std::string> out;
     auto push = [&](const std::string* n)
     { if (n != nullptr && std::find(out.begin(), out.end(), *n) == out.end()) { out.push_back(*n); } };
@@ -90475,6 +90526,14 @@ std::vector<std::string> CursesSituationalTutorOrder(const std::vector<std::stri
     }
     // 2. The Thirst followup.
     if (thirst_castable && !thirst_on) { push(has_role(CurseRole::Thirst)); }
+    // 2a / 2b. Bloodletting's place (USER 2026-12-27, above): Thirst first while no damage Curse is attached; otherwise
+    // Bloodletting once a damage source is in place.
+    if (blood_promote && CursesTutorBloodPromoteOn())
+    {
+        const std::string* thirst = has_role(CurseRole::Thirst);
+        if (!damage_on && thirst != nullptr) { push(thirst); }
+        else if (damage_on || burn_castable || bolt_castable) { push(blood); }
+    }
     // 3. Largest marginal next-upkeep loss (ties by the tie order), 4. the rest in the tie order.
     std::vector<const std::string*> rest;
     for (const std::string& n : legal) { rest.push_back(&n); }
@@ -90926,6 +90985,9 @@ CursesTutorSituation CursesTutorSituationOf(const GameState& s, int controller, 
         if (d == nullptr || !pool.CanPay(d->card.m_mana_cost)) { continue; }
         if (CurseRoleOf(d) == CurseRole::Thirst) { t.thirst_castable = true; }
         if (d->card.m_name.str() == "Lightning Bolt") { t.bolt_castable = true; }
+        if ((d->card.IsInstant() || d->card.IsSorcery()) && d->params.damage > 0
+            && (d->params.targeting == Targeting::Any || d->params.targeting == Targeting::Player))
+        { t.burn_castable = true; }   // burn that can hit a player (Bloodletting's promotion, USER 2026-12-27)
         if (d->params.destroy_all_artifacts_creatures_lands || d->params.pay_x_life_all_creatures_minus_x) { t.sweeper = true; }
         if (d->params.each_player_sacrifices_lands > 0 && CursesWildfireKillsEveryOpposingCreature(s, controller, *d))
         { t.sweeper = true; }
@@ -90953,7 +91015,28 @@ bool CursesProvider::CurseTutorExcludes(const GameState& s, int controller, int 
     if (player == controller || !CursesPruneLive() || !CursesTutorCrNeedsSweeperOn()) { return false; }
     if (CurseRoleOfName(name) != CurseRole::Cruel) { return false; }
     const CursesTutorSituation t = CursesTutorSituationOf(s, controller, player);
-    return t.creatures > 0 && !t.sweeper;
+    if (t.creatures == 0 || t.sweeper) { return false; }
+    // Q15 (USER 2026-12-27, VERBATIM): "15. Sure that makes sense. Naturally we should not skip it if we run out of other
+    // curses to search. Any curse is better than no curse, but it should be skipped if we have options that help our
+    // clock." So Cruel Reality comes off ONLY when another legal name HELPS THE CLOCK: a positive marginal next-upkeep
+    // loss on this head (CursesHeadUpkeepLoss(attached + X) - Loss(attached), the head's creatures counted) -- Thirst and
+    // Fool's Wisdom always, Bloodletting only beside a damage Curse. Reachable without it: {Cruel Reality, Bloodletting}
+    // with no damage Curse attached (every Thirst and the Fool's Wisdom drawn) -- the old "never the last name" guard
+    // left Bloodletting alone there, which adds nothing to the clock. The resolver's last-name guard still stands.
+    // Read off the LEGAL names (the menu under the same-upkeep order fold is a suffix of the order; a clock-helping name
+    // before the fold's position counts here too -- possible only with two Misfortunes on one head).
+    const std::vector<std::string> on = CurseNamesAttachedTo(s, player);
+    int cr = t.creatures;
+    const int base = CursesHeadUpkeepLoss(on, cr);
+    for (const std::string& n : CurseTutorLegalNames(s, controller, player))
+    {
+        if (CurseRoleOfName(n) == CurseRole::Cruel) { continue; }
+        std::vector<std::string> with = on;
+        with.push_back(n);
+        int c2 = t.creatures;
+        if (CursesHeadUpkeepLoss(with, c2) > base) { return true; }
+    }
+    return false;
 }
 
 std::vector<std::string> CursesProvider::CurseTutorOrder(const GameState& s, int controller, int player,
@@ -90968,7 +91051,8 @@ std::vector<std::string> CursesProvider::CurseTutorOrder(const GameState& s, int
         const CursesTutorSituation t = CursesTutorSituationOf(s, controller, player);
         return CursesSituationalTutorOrder(legal, CurseNamesAttachedTo(s, player),
                                            s.players[static_cast<std::size_t>(1 - controller)].life, t.creatures,
-                                           t.thirst_castable, t.bolt_castable, t.sweeper);
+                                           t.thirst_castable, t.bolt_castable, t.sweeper,
+                                           CursesTutorBloodPromoteOn(), t.burn_castable);
     }
     auto rank = [](const std::string& n) -> int
     {

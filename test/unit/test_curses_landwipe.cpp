@@ -1020,8 +1020,15 @@ TEST_CASE("Curse clock: the USER's situational Misfortunes order (refined 2026-1
     // Holding a castable Jokulhaups (a sweeper): Cruel Reality is offered AND first (valued 5).
     GameState w = g;
     w.players[0].hand.push_back(LwCard("Jokulhaups", 400));
-    CHECK(CurseTutorOrdered(w, 0, 1).front() == "Cruel Reality");
-    CHECK(menu(w).front() == "Cruel Reality");
+    {
+        LwArm old(heurarm::CURSES_TUTOR_BLOOD_PROMOTE, 0);   // the order before the USER's 2026-12-27 Bloodletting ruling
+        CHECK(CurseTutorOrdered(w, 0, 1).front() == "Cruel Reality");
+        CHECK(menu(w).front() == "Cruel Reality");
+    }
+    // MTG_CURSES_TUTOR_BLOOD_PROMOTE (default ON): no damage Curse attached and a Thirst legal -> Thirst first (2a).
+    CHECK(CurseTutorOrdered(w, 0, 1).front() == "Curse of Thirst");
+    CHECK(menu(w).front() == "Curse of Thirst");
+    CHECK(has(menu(w), "Cruel Reality"));
     // Toxic Deluge ({2}{B}) is a sweeper too -- castable once a Swamp joins the six Mountains, not before.
     GameState td = g;
     td.players[0].hand.push_back(LwCard("Toxic Deluge", 401));
@@ -1048,7 +1055,11 @@ TEST_CASE("Curse clock: the USER's situational Misfortunes order (refined 2026-1
     GameState nc = g;
     nc.battlefield.erase(std::remove_if(nc.battlefield.begin(), nc.battlefield.end(), [](const Permanent& p)
                          { return p.controller_index == 1 && p.card.IsCreature(); }), nc.battlefield.end());
-    CHECK(menu(nc).front() == "Cruel Reality");
+    {
+        LwArm old(heurarm::CURSES_TUTOR_BLOOD_PROMOTE, 0);
+        CHECK(menu(nc).front() == "Cruel Reality");
+    }
+    CHECK(menu(nc).front() == "Curse of Thirst");   // 2a (USER 2026-12-27)
     // Never the last name: Cruel Reality the only legal name stays offered.
     GameState last = g;
     while (!last.players[0].library.empty()) { last.players[0].library.erase(last.players[0].library.begin()); }
@@ -1164,4 +1175,130 @@ TEST_CASE("Curses: the transmute prune keeps Bloodletting as a second variant wh
     REQUIRE(v.size() == 2);
     CHECK(v[0] == "Curse of Misfortunes");
     CHECK(v[1] == "Curse of Bloodletting");
+}
+
+// USER 2026-12-27 (verbatim lines at CursesTutorBloodPromoteOn): "But typically you would prefer to drop Curse of Thirst
+// first and then get bloodletting and play the extra one next turn." / "But you would still prefer to hold it if there
+// isn't something crucial to play next turn and there typically isn't." -> MTG_CURSES_TUTOR_BLOOD_PROMOTE: 2a Thirst
+// first while no damage Curse is attached; 2b otherwise Bloodletting when a damage Curse is attached or burn is castable;
+// holding a Bloodletting promotes nothing; tie order Thirst > Bloodletting > Cruel Reality > Fool's Wisdom.
+TEST_CASE("Curse clock: Bloodletting's place in the Misfortunes order (USER 2026-12-27, MTG_CURSES_TUTOR_BLOOD_PROMOTE)")
+{
+    heurarm::Clear();
+    REQUIRE(CursesTutorBloodPromoteOn());
+    // The opponent with NO creatures (Cruel Reality counts 5); Misfortunes on head 1; six untapped Mountains of ours.
+    auto base = [](bool thirst_in_library) {
+        GameState g = LwGateBase();
+        g.m_provider = &LwProv();
+        g.battlefield.erase(std::remove_if(g.battlefield.begin(), g.battlefield.end(), [](const Permanent& p)
+                            { return p.controller_index == 1 && p.card.IsCreature(); }), g.battlefield.end());
+        LwCurse(g, "Curse of Misfortunes", 300, 1);
+        std::vector<const char*> lib = { "Curse of Bloodletting", "Cruel Reality", "Curse of Fool's Wisdom" };
+        if (thirst_in_library) { lib.push_back("Curse of Thirst"); }
+        for (const char* nm : lib) { g.players[0].library.push_back(LwCard(nm, 500 + static_cast<int>(g.players[0].library.size()))); }
+        return g;
+    };
+    auto front = [](const GameState& g) { return CurseTutorOrdered(g, 0, 1).front(); };
+    auto front_off = [&](const GameState& g)
+    { LwArm old(heurarm::CURSES_TUTOR_BLOOD_PROMOTE, 0); return front(g); };
+
+    // 2a: a Thirst legal and no damage Curse attached -> Thirst first, even holding a castable Bloodletting.
+    GameState a = base(true);
+    a.players[0].hand.push_back(LwCard("Curse of Bloodletting", 400));
+    CHECK(front(a) == "Curse of Thirst");
+    CHECK(front_off(a) == "Cruel Reality");                 // =0: the marginal 5 wins, as before
+
+    // Holding a castable Bloodletting, no damage Curse attached, no burn, no Thirst legal: NO promotion (the hand copy is
+    // usually held) -> the marginal order (Cruel Reality 5).
+    GameState h = base(false);
+    h.players[0].hand.push_back(LwCard("Curse of Bloodletting", 400));
+    CHECK(front(h) == "Cruel Reality");
+    CHECK(front_off(h) == "Cruel Reality");
+
+    // 2b: a Thirst attached -> Bloodletting promoted over Cruel Reality's larger marginal (Thirst 3 + 5 = +6 vs
+    // Bloodletting's doubled 3 = +4).
+    GameState t = base(false);
+    LwCurse(t, "Curse of Thirst", 301, 1);
+    CHECK(front(t) == "Curse of Bloodletting");
+    CHECK(front_off(t) == "Cruel Reality");
+
+    // 2b: burn castable (a Lightning Bolt, {R}), nothing damaging attached, no Thirst legal -> Bloodletting promoted.
+    GameState b = base(false);
+    b.players[0].hand.push_back(LwCard("Lightning Bolt", 401));
+    CHECK(CursesTutorSituationOf(b, 0, 1).burn_castable);
+    CHECK(front(b) == "Curse of Bloodletting");
+    CHECK(front_off(b) == "Cruel Reality");
+    // ...an UNCASTABLE Bolt (every Mountain tapped) is no burn -> marginal order.
+    GameState bt = b;
+    for (Permanent& p : bt.battlefield) { if (p.controller_index == 0 && p.card.IsLand()) { p.tapped = true; } }
+    CHECK_FALSE(CursesTutorSituationOf(bt, 0, 1).burn_castable);
+    CHECK(front(bt) == "Cruel Reality");
+
+    // 2a beats burn: a Thirst legal and nothing damaging attached -> Thirst first even with a castable Bolt.
+    GameState ab = base(true);
+    ab.players[0].hand.push_back(LwCard("Lightning Bolt", 401));
+    CHECK(front(ab) == "Curse of Thirst");
+
+    // The tie order (pure function, no promotion): one creature, nothing attached -> Fool's Wisdom (2) first, then the
+    // zero-marginal names by the tie order: ON Bloodletting > Cruel Reality, =0 Cruel Reality > Bloodletting.
+    const std::vector<std::string> legal = { "Cruel Reality", "Curse of Bloodletting", "Curse of Fool's Wisdom" };
+    CHECK(CursesSituationalTutorOrder(legal, {}, 20, 1, false, false, false)
+          == std::vector<std::string>{ "Curse of Fool's Wisdom", "Curse of Bloodletting", "Cruel Reality" });
+    {
+        LwArm old(heurarm::CURSES_TUTOR_BLOOD_PROMOTE, 0);
+        CHECK(CursesSituationalTutorOrder(legal, {}, 20, 1, false, false, false)
+              == std::vector<std::string>{ "Curse of Fool's Wisdom", "Cruel Reality", "Curse of Bloodletting" });
+        // =0 with the promotion argument set: still the old order (the lever gates 2a / 2b too).
+        CHECK(CursesSituationalTutorOrder(legal, { "Curse of Thirst" }, 20, 0, false, false, false, true, true).front()
+              == "Cruel Reality");
+    }
+    // The pure function with the promotion argument: a Thirst attached -> Bloodletting; the projection's call (false)
+    // keeps the marginal pick.
+    CHECK(CursesSituationalTutorOrder(legal, { "Curse of Thirst" }, 20, 0, false, false, false, true, false).front()
+          == "Curse of Bloodletting");
+    CHECK(CursesSituationalTutorOrder(legal, { "Curse of Thirst" }, 20, 0, false, false, false).front() == "Cruel Reality");
+}
+
+// Q15 (USER 2026-12-27, VERBATIM): "15. Sure that makes sense. Naturally we should not skip it if we run out of other
+// curses to search. Any curse is better than no curse, but it should be skipped if we have options that help our clock."
+TEST_CASE("Curses: the Cruel Reality tutor restriction applies only when another legal Curse helps the clock (Q15)")
+{
+    heurarm::Clear();
+    REQUIRE(CursesTutorCrNeedsSweeperOn());
+    // The opponent with ONE creature (the 2/2), no sweeper of ours; Misfortunes on head 1.
+    auto base = [](std::vector<const char*> lib) {
+        GameState g = LwGateBase();
+        g.m_provider = &LwProv();
+        LwCurse(g, "Curse of Misfortunes", 300, 1);
+        for (const char* nm : lib) { g.players[0].library.push_back(LwCard(nm, 500 + static_cast<int>(g.players[0].library.size()))); }
+        return g;
+    };
+    auto menu = [](const GameState& st) { return CurseTutorMenu(st, 0, 1, CurseTutorOrdered(st, 0, 1), -1, false, true); };
+    auto has = [](const std::vector<std::string>& v, const char* n) { return std::find(v.begin(), v.end(), n) != v.end(); };
+    // The CR-only menu: offered (any curse is better than no curse).
+    GameState only = base({ "Cruel Reality" });
+    CHECK_FALSE(LwProv().CurseTutorExcludes(only, 0, 1, "Cruel Reality"));
+    CHECK(menu(only) == std::vector<std::string>{ "Cruel Reality" });
+    // Cruel Reality + Bloodletting with no damage Curse attached: Bloodletting adds nothing to the clock -> CR stays offered.
+    GameState bl = base({ "Cruel Reality", "Curse of Bloodletting" });
+    CHECK_FALSE(LwProv().CurseTutorExcludes(bl, 0, 1, "Cruel Reality"));
+    CHECK(has(menu(bl), "Cruel Reality"));
+    CHECK(menu(bl).size() == 2);
+    // ...with a Thirst attached, Bloodletting doubles it (helps the clock) -> CR comes off.
+    GameState blt = bl;
+    LwCurse(blt, "Curse of Thirst", 301, 1);
+    CHECK(LwProv().CurseTutorExcludes(blt, 0, 1, "Cruel Reality"));
+    CHECK(menu(blt) == std::vector<std::string>{ "Curse of Bloodletting" });
+    // Fool's Wisdom (2 a turn) or Thirst helps the clock -> CR comes off.
+    GameState fw = base({ "Cruel Reality", "Curse of Fool's Wisdom" });
+    CHECK(LwProv().CurseTutorExcludes(fw, 0, 1, "Cruel Reality"));
+    CHECK(menu(fw) == std::vector<std::string>{ "Curse of Fool's Wisdom" });
+    GameState th = base({ "Cruel Reality", "Curse of Thirst", "Curse of Bloodletting" });
+    CHECK(LwProv().CurseTutorExcludes(th, 0, 1, "Cruel Reality"));
+    CHECK_FALSE(has(menu(th), "Cruel Reality"));
+    // MTG_CURSES_TUTOR_CR_NEEDS_SWEEPER=0: never excluded.
+    {
+        LwArm off(heurarm::CURSES_TUTOR_CR_NEEDS_SWEEPER, 0);
+        CHECK_FALSE(LwProv().CurseTutorExcludes(th, 0, 1, "Cruel Reality"));
+    }
 }

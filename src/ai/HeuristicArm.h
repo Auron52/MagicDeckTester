@@ -1302,6 +1302,7 @@ enum Slot : int
     CURSES_TRANSMUTE_IN_ORDER,    // MTG_CURSES_TRANSMUTE_IN_ORDER: Curses' Brainspoil transmute rides the main plan's ordered cast sequence at its rank (after Utopia Sprawl, before the Curses) instead of the trailing pass. ORDER only, USER-ruled 2026-12-26 ("We should brainspoil transmute earlier"). DEFAULT ON; =0 the trailing pass
     CURSES_WIPE_KILL_TURNS_2HG,   // MTG_CURSES_WIPE_KILL_TURNS_2HG (INTEGER lever): the same wipe clock N in 2HG (shared 30 life). DEFAULT 5 (USER 2026-12-27); per-job so the 2HG N=4 vs N=5 A/B pools in ONE batch
     CURSES_TRANSMUTE_TARGET_PRUNE, // MTG_CURSES_TRANSMUTE_TARGET_PRUNE: Brainspoil's transmute finds ONLY Curse of Misfortunes (or Curse of Thirst when we already have a Misfortunes). LOSSY, USER-RULED DEFAULT ON 2026-12-27; per-job for its A/B vs order-only
+    CURSES_TUTOR_BLOOD_PROMOTE,    // MTG_CURSES_TUTOR_BLOOD_PROMOTE: Curse of Misfortunes' fetch ORDER -- Thirst first while no damage Curse is attached to the head, else Bloodletting when a damage Curse is attached or burn is castable; tie order Thirst > Bloodletting > Cruel Reality > Fool's Wisdom. ORDER only, USER 2026-12-27. DEFAULT ON; =0 the previous order exactly
     COUNT
 };
 
@@ -2548,6 +2549,7 @@ inline const char* Name(int slot)
         "MTG_CURSES_TRANSMUTE_IN_ORDER",
         "MTG_CURSES_WIPE_KILL_TURNS_2HG",
         "MTG_CURSES_TRANSMUTE_TARGET_PRUNE",
+        "MTG_CURSES_TUTOR_BLOOD_PROMOTE",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

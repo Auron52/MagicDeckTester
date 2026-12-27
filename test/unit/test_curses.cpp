@@ -1382,6 +1382,9 @@ TEST_CASE("Curses order 2: Brainspoil's transmute is applied BEFORE the plan's C
     CHECK(TransmuteRidesCastSequence(s, tm));
     CHECK_FALSE(TransmuteRidesCastSequence(s, th));
     {
+        // The ORDER is under test, not the target: MTG_CURSES_TRANSMUTE_TARGET_PRUNE (USER 2026-12-27, default ON) would
+        // leave Misfortunes as the only target here, so it is pinned off to keep the Bloodletting variant.
+        const CuArm all_targets(heurarm::CURSES_TRANSMUTE_TARGET_PRUNE, 0);
         const std::vector<std::string> rec = RealisedTransmuteOrder(s, "Curse of Bloodletting");
         const int t = PosOf(rec, "activate Brainspoil"), c = PosOf(rec, "cast Curse of Thirst");
         REQUIRE(t >= 0); REQUIRE(c >= 0);
@@ -1390,6 +1393,7 @@ TEST_CASE("Curses order 2: Brainspoil's transmute is applied BEFORE the plan's C
     }
     {   // MTG_CURSES_TRANSMUTE_IN_ORDER=0: the trailing pass, after every cast (the old order).
         const CuArm off(heurarm::CURSES_TRANSMUTE_IN_ORDER, 0);
+        heurarm::t_arm[static_cast<std::size_t>(heurarm::CURSES_TRANSMUTE_TARGET_PRUNE)] = 0;   // as above
         CHECK_FALSE(TransmuteRidesCastSequence(s, tm));
         const std::vector<std::string> rec = RealisedTransmuteOrder(s, "Curse of Bloodletting");
         const int t = PosOf(rec, "activate Brainspoil"), c = PosOf(rec, "cast Curse of Thirst");

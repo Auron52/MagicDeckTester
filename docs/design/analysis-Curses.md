@@ -194,11 +194,15 @@ resolution, so the boundary fan's probe and the pinned resolution read the same 
    (doubled: 6) plus that upkeep's loss with Bloodletting attached reaches the opponent's life, or (a Thirst attached)
    that upkeep's doubled damage plus other loss does on its own;
 2. Curse of Thirst when we hold a Curse of Thirst castable this turn and none is attached (the "Thirst followup");
+2a. (`MTG_CURSES_TUTOR_BLOOD_PROMOTE`, USER 2026-12-27, below) Thirst when no damage Curse (Thirst / Pierced Heart) is
+   attached to that head and a Curse of Thirst is legal;
+2b. (same lever) otherwise Bloodletting when a damage Curse is attached to that head, or burn is castable this turn;
 3. otherwise the Curse with the largest MARGINAL next-upkeep loss, Loss(attached + X) - Loss(attached): any added Curse
    raises each attached Thirst's count; Bloodletting doubles damage, not life loss; Cruel Reality counts 5 when the
    head has NO creatures OR we hold a castable sweeper (Jokulhaups, Toxic Deluge, a creature-clearing Wildfire), and 0
    otherwise (a creature is there to sacrifice);
-4. ties and every remaining name in the order Cruel Reality > Thirst > Bloodletting > Fool's Wisdom (then Misfortunes,
+4. ties and every remaining name in the order Thirst > Bloodletting > Cruel Reality > Fool's Wisdom (USER 2026-12-27;
+   `MTG_CURSES_TUTOR_BLOOD_PROMOTE=0`: the old Cruel Reality > Thirst > Bloodletting > Fool's Wisdom) (then Misfortunes,
    Pierced Heart, the rest).
 "Castable this turn" = in our hand and its cost payable from the mana available when the trigger resolves (our upkeep).
 
@@ -208,6 +212,14 @@ unpinned pick agree). Onto a head with at least one creature and no castable swe
 Misfortunes menu; never the menu's last name; the decline stays pruned (Q11) while a Curse is addable. With a sweeper
 it stays a branch (valued 5 for order); a head with no creatures is unchanged. Off in human play, under `MTG_UNPRUNED`
 and `MTG_CURSES_PRUNE=0`. Casting Cruel Reality from hand is NOT restricted.
+Q15 (USER 2026-12-27, VERBATIM): "15. Sure that makes sense. Naturally we should not skip it if we run out of other curses
+to search. Any curse is better than no curse, but it should be skipped if we have options that help our clock." -> the
+restriction stays DEFAULT ON, and Cruel Reality now comes off ONLY when another legal name HELPS THE CLOCK (a positive
+marginal next-upkeep loss on that head: Thirst and Fool's Wisdom always, Bloodletting only beside an attached damage
+Curse). The old last-name guard did not cover a reachable menu: {Cruel Reality, Bloodletting} with no damage Curse
+attached (every Thirst and the Fool's Wisdom already drawn) -- it left Bloodletting alone, which adds nothing to the
+clock; Cruel Reality now stays offered there. Unit case "the Cruel Reality tutor restriction applies only when another
+legal Curse helps the clock (Q15)".
 Checked: nothing attached, no creatures, no Thirst in hand -> Cruel Reality (5 vs Thirst 1, Fool's Wisdom 2); Thirst + 2
 others attached, no creatures -> Cruel Reality (marginal 6) over Bloodletting (marginal 5); with one creature ->
 Bloodletting; one creature and a castable Jokulhaups in hand -> Cruel Reality offered and first; one creature and no
@@ -540,3 +552,41 @@ creature.
   the prune keeps Bloodletting as a SEARCHED second variant when hand burn x 2 (x any attached Bloodletting) + the doubled
   next-upkeep Curse damage reaches the opposing life (no mana check; the search decides). The A/B's order-only arm
   (prune =0, every target searched) is the counterexample hunt: any game it wins faster gets its transmute target read.
+* USER, VERBATIM (2026-12-27, six lines on what Curse of Misfortunes should fetch; the Bloodletting point is about
+  Misfortunes only, NOT the Brainspoil transmute):
+  1. "Bloodletting is arguably above Fool's Wisdom or Cruel Reality when I think about it. The reason is that you can
+     search for a Bloodletting and play Bloodletting in the same turn causing damage x4. So I probably should mention
+     that option for the prune as well. If we have a damage source already or want to play Bloodletting this turn for
+     some reason getting Bloodletting with Curse of Misfortunes is pretty good." / "(and 5 mana is easier than 6 or 7 as
+     long as we have the 2 red)"
+  2. "It is still worse than curse of thirst because that sets up the kill next turn with Bloodletting, but still a good
+     option."
+  3. "The problem with the Bloodletting is that if you search and play it this turn you get no damage. However, it still
+     hits for quite a lot on the next turn when Curse of Thirst drops."
+  4. "But typically you would prefer to drop Curse of Thirst first and then get bloodletting and play the extra one next
+     turn."
+  5. "I don't think Bloodletting is a better choice than Curse of Thirst for Brainspoil. I was talking about what you
+     search with Curse of Misfortunes. That is the case where, if you knew you were playing Bloodletting this turn, you
+     might search for Bloodletting to have 2 for a subsequent turn. (because you cannot do this later)"
+  6. "But you would still prefer to hold it if there isn't something crucial to play next turn and there typically
+     isn't."
+  -> BUILT (`MTG_CURSES_TUTOR_BLOOD_PROMOTE`, heurarm slot, ORDER only, DEFAULT ON; =0 restores the previous order
+  exactly, tie order included). In `CursesSituationalTutorOrder`, after rule 1 (Bloodletting sets up lethal) and rule 2
+  (the Thirst followup):
+  * 2a. Thirst when no damage Curse (Thirst / Pierced Heart) is attached to that head and a Curse of Thirst is legal
+    (line 4: Thirst first, then Bloodletting and the extra copy on a later turn).
+  * 2b. Otherwise Bloodletting when a damage Curse is attached to that head, or burn is castable this turn (any instant /
+    sorcery with a `damage` param that can hit a player, payable now). Holding a Bloodletting does NOT promote it (lines
+    3 and 6: the x4 deals nothing on its own, and the hand copy is usually held). The "last chance" line of line 5 (fetch
+    one, cast the hand copy this turn) stays findable: the search branches over every fetch in the window and over
+    casting or holding the hand copy.
+  * Tie order (line 2): Thirst > Bloodletting > Cruel Reality > Fool's Wisdom, then Misfortunes, Pierced Heart, the rest
+    (was Cruel Reality > Thirst > Bloodletting > Fool's Wisdom).
+  * The clock's projection (`CursesProjectedKillUpkeep`, nothing castable) gets no 2a / 2b; only the tie order reaches it.
+  * The Brainspoil transmute is UNCHANGED (line 5): `MTG_CURSES_TRANSMUTE_TARGET_PRUNE` and its lethal Bloodletting
+    exception stay exactly as built.
+  * CONFLICT SURFACED TO THE USER: 2a puts Thirst ahead of Cruel Reality on a creatureless head with nothing attached,
+    where the 2026-12-26 refinement ("I would probably prioritize Cruel Reality higher if they have no creatures and we
+    have no Curse of Thirst followup") put Cruel Reality first. Built as the coordinator relayed (2a first); USER to
+    confirm.
+  The lever moves Curses play: it rides the planned Curses A/B (ON vs OFF) and the batch's GT accept.

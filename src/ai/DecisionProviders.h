@@ -7760,12 +7760,14 @@ int CursesWipeKillTurns();
 int CursesWipeKillTurns(const GameState& s);   // 2HG: MTG_CURSES_WIPE_KILL_TURNS_2HG (default 5)
 std::vector<std::string> CursesSituationalTutorOrder(const std::vector<std::string>& legal,
                                                      const std::vector<std::string>& on, int life, int head_creatures,
-                                                     bool thirst_castable, bool bolt_castable, bool wipe_coming);
+                                                     bool thirst_castable, bool bolt_castable, bool wipe_coming,
+                                                     bool blood_promote = false, bool burn_castable = false);
+bool CursesTutorBloodPromoteOn();   // MTG_CURSES_TUTOR_BLOOD_PROMOTE (USER 2026-12-27; beside CursesSituationalTutorOrder)
 bool CursesBrainspoilCastPruneOn();   // MTG_CURSES_BRAINSPOIL_CAST_PRUNE (USER 2026-12-26; beside OffersCastNow)
 bool CursesWorkingOnOpponent(const GameState& s, int controller);
 bool CursesWildfireFullyWipesOpponent(const GameState& s, int controller, const CardDefinition& def);
 bool CursesWildfireKillsEveryOpposingCreature(const GameState& s, int controller, const CardDefinition& def);
-struct CursesTutorSituation { bool thirst_castable = false, bolt_castable = false, sweeper = false; int creatures = 0; };
+struct CursesTutorSituation { bool thirst_castable = false, bolt_castable = false, burn_castable = false, sweeper = false; int creatures = 0; };
 CursesTutorSituation CursesTutorSituationOf(const GameState& s, int controller, int player);
 bool CursesTutorCrNeedsSweeperOn();   // MTG_CURSES_TUTOR_CR_NEEDS_SWEEPER (USER 2026-12-26; beside CurseTutorExcludes)
 bool CursesWipeGateRefuses(const GameState& s, int controller, const CardDefinition& def);   // OffersCastNow: true = drop
