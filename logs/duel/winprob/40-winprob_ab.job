@@ -1,0 +1,7 @@
+# Win-probability objective A/B (wip/duel-winprob 8169f29eb, burst wp1 binary): 600 jobs = 20 ordered small-set
+# pairings x 10 deals x 3 arms, treatment on side A only (both seat orders covered): BASE (DR on both sides, the USER's
+# adopted default), WP (+ MTG_DUEL_WINPROB on A), WPF (WP + a_develop_turns = A's own depth). Seeds census +500000 / gi 12000+.
+# Owner: winprob agent. Report: python3 /workspaces/MagicDeckTester/build/scratch/duel-winprob/ab/report.py /workspaces/MagicDeckTester/build/scratch/bigq/winprob_ab
+echo "=== bigq attempt $(date -u +%FT%TZ)" >> /workspaces/MagicDeckTester/build/scratch/bigq/winprob_ab/batch.err; echo "=== bigq attempt $(date -u +%FT%TZ)" >> /workspaces/MagicDeckTester/build/scratch/bigq/winprob_ab/batch.out
+env -C /workspaces/MagicDeckTester/.claude/worktrees/duel-winprob env MTG_PGO=0 MTG_DUEL_WINPROB_TRACE=1 MTG_RSS_CAP_GB=26 /workspaces/MagicDeckTester/build/scratch/bigq/winprob_ab/mtg.kab --batch /workspaces/MagicDeckTester/build/scratch/bigq/winprob_ab/manifest_ab.json --threads $(( $(nproc) - 4 )) \
+  --cards-json /workspaces/MagicDeckTester/.claude/worktrees/duel-winprob/src/cards/data/cards.json --game-log-dir /workspaces/MagicDeckTester/build/scratch/bigq/winprob_ab/logs --game-trace-dir /workspaces/MagicDeckTester/build/scratch/bigq/winprob_ab/trace --resume >> /workspaces/MagicDeckTester/build/scratch/bigq/winprob_ab/batch.out 2>> /workspaces/MagicDeckTester/build/scratch/bigq/winprob_ab/batch.err
