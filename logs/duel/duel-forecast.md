@@ -95,7 +95,7 @@ read libraries nor take extra turns, so their forecasts are unchanged.
    turn (`dev_extra == 1`). An `opp_alt_loss` turn makes the hook report our loss (`dev_alt_loss == 1`).
 6. Diagnostic duel (skipped unless `MTG_FC_DIAG_DUEL` is set): the set6 duel with traces, used for the evidence above.
 
-Full suite (burst fcast6): 5887 test cases, 5886 pass, **1 fails**: "Duel human side over the split: same questions, same
+**Full suite after the parity fix (burst fcast7, 5b99a70c8): 5887/5887 pass.** Before it (burst fcast6): 5887 test cases, 5886 pass, **1 fails**: "Duel human side over the split: same questions, same
 public opponent, same digests, same game as in-process", pair Unpredictable Cyclone (A, scripted human) vs Enchanted
 Evening (B), seed 22, both `act` values. Baseline (fcast0, the same tree without the fix): 5881/5881 pass.
 
@@ -221,7 +221,24 @@ Lane re-run: the 16 set6 Cyclone games on `new_bin` with `MTG_DUEL_FC_TRACE=1`, 
   Plains and Opalescence until turn 5. Now it plays Plains + Opalescence on turn 3, keeps Windswept Heath uncracked on
   turn 4 (no life paid), and casts Enchanted Evening on turn 5. Verdict: **improvement**. The old idle turn 3 fits a
   forecast in which Cyclone decks itself, so EE saw no reason to develop.
-- RERUN_PENDING_REST
+- CEN__EE__Cyclone__00 (digest d710c471 -> 3abe8618; outcome unchanged: EE wins round 7, Cyclone at -2 instead of 0;
+  wall 5,831 s vs 3,025 s = 1.93x). First change at EE's turn 3, after Cyclone resolved Unpredictable Cyclone. Before,
+  EE spent Oblivion Ring on it at once. Now it casts Parallax Wave and keeps the Ring. On its next turn Cyclone cast
+  Emrakul, the Aeons Torn (extra turn), and Wave's instant-speed exiles removed both Emrakul and Unpredictable Cyclone.
+  Verdict: **plausible, neutral to better**: with a forecast that now shows Emrakul and extra turns, the instant-speed
+  answer is the more flexible one. (The later Oblivion Ring on EE's turn 6 left no permanent, so it was most likely
+  Remanded; it did not exile one of EE's own permanents.)
+- CEN__Merfolk__Cyclone__00: digest unchanged (f611bfacd09c4091); wall 1,194 s vs 942 s = 1.27x.
+- CEN__Merfolk__Cyclone__01: digest unchanged (27be17ae024f4573); wall 434 s vs 278 s = 1.56x.
+- CEN__MBurn__Cyclone__00: digest unchanged (be4c74e4bda92452); wall 1,097 s vs 629 s = 1.74x.
+- CEN__MBurn__Cyclone__01: digest unchanged (d71940fb31f80606); wall 328 s vs 202 s = 1.62x.
+
+**Summary (all 16 done, `rerun_new/DONE` rc=0).** 4 games changed and 12 are byte-identical. No winner changed.
+- Changed: Stompy__Cyclone__00 (plausible but debatable), Cyclone__EE__00 (the O-Ring defect is fixed; a debatable T2
+  idle land drop from the win% objective on one sample; a debatable O-Ring attack under Opalescence, a combat-model
+  follow-up), EE__Cyclone__00 (plausible, Wave over O-Ring), EE__Cyclone__01 (improvement: EE develops on turn 3).
+- Every change traces to EE or Stompy now seeing Cyclone's real development (Emrakul, extra turns) instead of a
+  forecast in which Cyclone decks itself. None shows the forecast itself misbehaving.
 
 **Cost.** A Cyclone forecast now plays 3 real turns, with extra turns, times K=8 samples, plus lazy counterfactuals.
 Before, it was one empty turn. Cyclone games are therefore slower. Wall ratio against the probe, game by game:
@@ -233,7 +250,8 @@ The A/B will measure the wall ratio per pairing (`report.py` prints `wall tip/ba
 
 ## A/B (bigq, handed to the parent)
 
-`build/scratch/bigq/jobs/5x-forecast_base.job.pending` and `5x-forecast_tip.job.pending`, 98 jobs each:
+`build/scratch/bigq/jobs/2041-forecast_base.job.pending` and `2042-forecast_tip.job.pending` (renamed by the parent from
+`5x-forecast_*`), 98 jobs each, all nc on:
 - Cyclone vs EE, Stompy, Merfolk and MBurn, 10 seeds each, both seats.
 - EE-Stompy, Stompy-Merfolk and Merfolk-MBurn, 3 seeds each, both seats, as the no-change check.
 
@@ -250,3 +268,8 @@ levers to 0, which reproduces 18efb911a play; the lane identity check is below. 
   and the probe. So the A/B's BASE arm (levers off) plays exactly as 18efb911a does.
 - Base also reproduces the probe digest for CEN__Cyclone__EE__00 (43e32a43935cf02a). That makes the probe traces valid
   "before" traces for every set6 game.
+
+**Re-check on the final binary (fcast7 = 5b99a70c8, sha256 30f8cd537a2b8ab7, lane 2 slots,
+`build/scratch/fcast/ident7_off/`):** levers OFF, CEN__Stompy__MBurn__01 = 8172f1babbd8e313 and CEN__Cyclone__Stompy__00 =
+342e4a36a0a36074, both equal to 18efb911a / the probe. This binary is now `mtg.kab` in both `bigq/forecast_base/` and
+`bigq/forecast_tip/` (cards.json unchanged); the job files stay `.pending` for the parent to enable.
