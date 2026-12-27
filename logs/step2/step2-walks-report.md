@@ -58,3 +58,17 @@ lp-only 4.1K, native-only 294, both-yes 986. The lp-only (trial yes, walk no) SP
 neither the trial nor the mana oracle saw a drop. v7 reports it (and v8 an equip that neither attached nor was
 attached); lp-only fell to ~43K. v7's CMP still shows BOUND-VIOLATIONs (the pre-test says short, the trial pays) on
 Beasts T3 {Chariot of Victory x2 + equips, Arbor Elf, Utopia Sprawl}: an equip drop the v7 build still could not see.
+
+## Play A/B at play settings (v8, chain8: ab.json, 25 decks, 8000 games, seed 8910001, 32 threads, MTG_PGO=0)
+
+Flag-off identity: ab8.off digests equal ab1.off on 25/25 jobs.
+
+CONFIRM (mode 4): CPU **+5.6% total**, but **EDF +56.9%, Jumbo Cactuar +29.1%** (over the +25% kill line);
+Treasure Hunt +18.5%, Wellwisher +17.7%, Sea +14.5%, Beasts +12.3%, others within about +/-9%. Play: **net +14 turns
+(2 faster, 16 slower)**, most of it **Maze's End +13 (1 faster, 14 slower)**; Hinata +1, Walls +1, EDF -1.
+FULL (mode 1): CPU **+54.9% total**, net +3 (5 faster, 8 slower). Stats: FULL 78.7M trials, 6,913 s of trial time;
+CONFIRM 3.94M trials, 549 s.
+
+Neither mode meets the bar: both fail the CPU kill criterion, and CONFIRM is net worse in play (Maze's End).
+The Maze's End slower games are not yet checked at --depth 8 --budget-ms 0 (`/workspaces/MagicDeckTester/build/scratch/step2-walks/ab8.m4.moved.tsv`).
+Default stays OFF; no walk deletion.

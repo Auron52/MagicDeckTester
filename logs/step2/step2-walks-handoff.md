@@ -55,6 +55,13 @@ chain8 has run yet; its status file does not exist until it takes the lock.
   companion/equip reports change what the oracle sees, so census1227 is no longer a like-for-like baseline).
 - ab8.off digests should equal ab1.off's (`$S/ab1.off.out`, same manifest): a free flag-off identity check.
 
+## A/B RESULT (landed 19:53 UTC after the first handoff)
+
+CONFIRM: CPU +5.6% total but EDF +56.9%, Jumbo +29.1% (kill line); play net +14 (2 faster, 16 slower; Maze's End
++13). FULL: CPU +54.9%, net +3. Flag-off identity 25/25 vs ab1.off. chain8 then moved on to the census (off/m4/m1);
+watch `$S/chain8.status`. Item 1 below is done except the d8 b0 checks of the slower games (`$S/ab8.m4.moved.tsv`,
+`$S/ab8.m1.moved.tsv`) -- Maze's End's 14 first.
+
 ## What remains, in order
 
 1. When chain8's A/B lands: per-deck faster/slower/net and CPU for m4 and m1 (cmp.py output). Kill criterion: any
