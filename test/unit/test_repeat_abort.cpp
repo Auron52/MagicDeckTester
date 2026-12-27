@@ -1,4 +1,4 @@
-// MTG_REPEAT_ABORT_SKIP's per-turn abort memory (src/ai/RepeatAbortMemory.h; DEFAULT OFF, a USER-owned lossy
+// MTG_REPEAT_ABORT_SKIP's per-turn abort memory (src/ai/RepeatAbortMemory.h; DEFAULT ON since USER 2026-12-27, a USER-owned lossy
 // re-price). A decision root's pass k that aborted at a ceiling (no anytime rescue) makes a later decision of the same
 // root kind, in the same turn and phase, not start pass k or deeper. These cases pin the rule's scope: it is per turn
 // and phase, per root kind and deviation-sequence mode, it forgets on a new turn and on a game clear, and it never
