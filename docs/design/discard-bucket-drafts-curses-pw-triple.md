@@ -450,3 +450,6 @@ we might even want to keep it if we need to wait an extra turn, but only if they
 -> "castable" = castable this turn from our sources PLUS this turn's land drop (also answers open question 16 for the
 Curses code, which already counts it). Cruel Reality exception: while the opponent controls NO creature, Cruel Reality
 ranks above Brainspoil when castable this turn OR next turn (one more land drop / source).
+USER (2026-12-27, verbatim): "(but we must have the lands in hand or board)" -> a land drop counts only for a land we
+actually hold; the Cruel Reality next-turn wait counts only lands (and mana sources) already in hand or on board, never a
+hoped-for draw.
