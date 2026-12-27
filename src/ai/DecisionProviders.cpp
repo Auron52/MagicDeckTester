@@ -31411,7 +31411,8 @@ const DecisionProvider* ControlDeckProvider(const Decklist& deck)
     { return &g_isochron; }
     if (any({ "Monument to Endurance", "Plargg, Dean of Chaos", "Jaya Ballard, Task Mage", "Chandra Ablaze" }))
     { return &g_madness; }
-    if (any({ "Ivory Tower", "Venser's Journal", "Paradox Haze" })) { return &g_blue_lifegain; }
+    // Paradox Haze alone is not Blue Lifegain: Braid of Fire plays it too (batch 5, 2026-12-27 CI).
+    if (any({ "Ivory Tower", "Venser's Journal" })) { return &g_blue_lifegain; }
     if (any({ "Liquimetal Coating", "Liquimetal Torque", "Shattering Spree", "Gorilla Shaman" }))
     { return &g_artifact_destruction; }
     if (any({ "Molten Rain", "Stone Rain", "Pillage", "Ruination", "Roiling Terrain" }))
@@ -31420,12 +31421,13 @@ const DecisionProvider* ControlDeckProvider(const Decklist& deck)
     { return &g_arcane; }
     if (any({ "Linessa, Zephyr Mage", "Oriss, Samite Guardian", "Pack Hunt", "Creeping Renaissance" }))
     { return &g_grandeur; }
-    if (any({ "Curse of Misfortunes", "Curse of Death's Hold", "Living Plane", "Overwhelming Splendor" }))
-    { return &g_humility; }
+    // Curse of Misfortunes / Overwhelming Splendor alone are not Humility: Esper Curse Control plays both (batch 5).
+    if (any({ "Curse of Death's Hold", "Living Plane", "Humility" })) { return &g_humility; }
     if (any({ "Razorfin Hunter", "Master of Cruelties" })
         || (any({ "Basilisk Collar", "Gorgon's Head" }) && has("Curiosity")))
     { return &g_pinger; }
-    if (any({ "Semblance Anvil", "Increasing Ambition", "Debt to the Deathless" })) { return &g_reduce_cost_sorceries; }
+    // Semblance Anvil alone is not Reduce Cost Sorceries: Reduce Cost Instants and Braid of Fire play it (batch 5).
+    if (any({ "Increasing Ambition", "Debt to the Deathless" })) { return &g_reduce_cost_sorceries; }
     return nullptr;
 }
 }  // namespace

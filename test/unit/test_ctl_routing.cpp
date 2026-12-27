@@ -230,7 +230,7 @@ const std::vector<CtlDeck>& CtlDecks()
         { "Isochron", "Isochron", { "Dawn Charm", "Isochron Scepter", "Muddle the Mixture", "Copy Artifact" } },
         { "Madness", "Madness", { "Monument to Endurance", "Plargg, Dean of Chaos", "Jaya Ballard, Task Mage",
                                   "Chandra Ablaze" } },
-        { "Blue Lifegain", "BlueLifegain", { "Ivory Tower", "Venser's Journal", "Paradox Haze" } },
+        { "Blue Lifegain", "BlueLifegain", { "Ivory Tower", "Venser's Journal" } },
         { "Artifact Destruction", "ArtifactDestruction", { "Liquimetal Coating", "Liquimetal Torque",
                                                            "Shattering Spree", "Gorilla Shaman" } },
         { "Red Land Destruction", "RedLandDestruction", { "Molten Rain", "Stone Rain", "Pillage", "Ruination",
@@ -239,12 +239,10 @@ const std::vector<CtlDeck>& CtlDecks()
                                 "Reach Through Mists" } },
         { "Grandeur", "Grandeur", { "Linessa, Zephyr Mage", "Oriss, Samite Guardian", "Pack Hunt",
                                     "Creeping Renaissance" } },
-        { "Humility", "Humility", { "Curse of Misfortunes", "Curse of Death's Hold", "Living Plane",
-                                    "Overwhelming Splendor" } },
+        { "Humility", "Humility", { "Curse of Death's Hold", "Living Plane", "Humility" } },
         { "Pinger", "Pinger", { "Razorfin Hunter", "Master of Cruelties", "Basilisk Collar", "Gorgon's Head",
                                 "Curiosity" } },
-        { "Reduce Cost Sorceries", "ReduceCostSorceries", { "Semblance Anvil", "Increasing Ambition",
-                                                            "Debt to the Deathless" } },
+        { "Reduce Cost Sorceries", "ReduceCostSorceries", { "Increasing Ambition", "Debt to the Deathless" } },
     };
     return v;
 }
