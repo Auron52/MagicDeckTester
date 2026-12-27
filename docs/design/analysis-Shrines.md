@@ -50,3 +50,22 @@ Commits `e058c518d` (card data), `2bcbb96b2` (engine, viewer, tests), then the t
 - General defect found, not fixed (it would move other decks): `SecondMainUnproductive` and the empty-second-main shortcut do not test
   `HornUncoveredPending`, so Herald's Horn, kinship and Forgotten Ancient take their front option unsearched there.
 - Unverified: Puca's Mischief's searched exchange may be dead in real play (UpkeepPinExpiry clears its pin first).
+
+## Slowness diagnosis (part 2 step 1, 2026-12-27; binary 017abc6a1, d3 b10, one game per seed, box shared with a smoke tier)
+Instruments: `MTG_TURN_CENSUS`, `MTG_BRANCH_SHAPE`, `MTG_BRANCH_STATS`, `MTG_BRANCH_HEAVY`, `MTG_ROLLOUT_STATS`, `perf`, and a `--batch`
+run for its `bottom_work=` split. Wall figures are contended (part 1's idle-box seed 1 was 17 s, here 44 cpu-s); units are exact.
+- **Seeds 3 and 4 are slow in the mulligan.** Every census row of the first minutes carries `probe=1`: bottom-trial games (no keep table),
+  each a full game. Seeds 1 and 2 keep seven cards: `bottom_work=0`, 40,989 and 68,907 units. The cost bar excludes bottoming, but
+  the same two multipliers below run inside both.
+- **Multiplier 1, the playout's subset walk (wall, not billed).** Seed 1: 1,306,258 subsets scored by the greedy solve, 1,296,861 of
+  them on turn 6 (beyond the horizon), and 100% of them payable. By then every card in hand is castable at once (Fruitful Harvest,
+  Auras, eight-plus lands), so n cards give 2^n subsets that all pass; the full set is the only one that matters. Turn 4's one
+  decision: 2,296 walks, 464 subsets each, 456,947 payment calls, 49 s for 27,690 units (1.8 ms a unit).
+- **Multiplier 2, crossings x plans (billed).** Same decision: 16 boundary fans, 596 crossings (37 each: Sanctum of All's names x Infinite
+  Rage's targets x Calm Waters' discards), about 31 plans after each = 18,581 of its 27,690 units. Neither factor is large alone.
+- **Overrun.** Budget 9,000 units; one identity pass costs 27,690 and is not cut inside, so the decision ends at 3.1x budget.
+- Smaller: duplicate hand copies are separate option groups (the two Sanctum of All; interchangeable-copy fold priced at 1.65x of the
+  search odometer); Utopia Sprawl emits 5 colours x hosts x 2 (up to 528 combinations, but only on turns 1-2, 2,749 billed units).
+  Not drivers: Sterling Grove targets, Harvest colours (no game branch), the Aura host fold (1.09x).
+Fixes that follow: (a) cast-dominance premise for the list (existing `CastDominanceFold`) and the same premise in the greedy walk, full
+set first; (b) provider prunes of the crossing options; (c) the duplicate-legend fold. Baseline units: s1 40,989; s2 68,907.
