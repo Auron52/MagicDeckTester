@@ -5384,6 +5384,10 @@ public:
     std::vector<int> CleanupDiscardCandidates(
         const GameState& s, const std::vector<std::string>* required_pieces) const override;
     bool CleanupDiscardShedStable() const override;
+    // MTG_BOTTOM_VIA_DISCARD opt-in (docs/design/bucket-bottoming-test-lever.md): the quotas count hand + OUR
+    // battlefield, so on the empty pre-game board they measure the hand alone (checked 2026-12-27 against 2506636f8).
+    // A policy switched off falls back to the stopgap.
+    bool HasCleanupDiscardPolicy(const GameState&) const override { return BucketDiscardOn(); }
     // The full shed order (most expendable first; staged cards omitted), before the engine's protections. Exposed for
     // the unit tests.
     static std::vector<int> BucketShedOrder(const GameState& s);
