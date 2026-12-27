@@ -5296,9 +5296,25 @@ public:
     // THE EXTRA OATH OF NISSA GOES AFTER BOLAS' ABILITY (USER 2026-12-26, a fixed within-plan order, not a branch): with
     // an Oath of Nissa already on our battlefield, the plan's Oath of Nissa cast from hand runs right after its Nicol
     // Bolas, Planeswalker loyalty activation; with none on board the cast stays in the cast section. DEFAULT ON;
-    // MTG_PW_EXTRA_OATH_LATE=0 restores the old order (the measurement arm). DecisionProviders.cpp.
+    // MTG_PW_EXTRA_OATH_LATE=0 restores the old order (the measurement arm). True while that lever OR the duplicate-walker
+    // lever below is on (both orders ride the same hold). DecisionProviders.cpp.
     bool DefersCastsPastActivations() const override;
     bool CastFollowsActivation(const GameState& s, const CardDefinition& cast, const Action& act) const override;
+    // RULING 17 (USER 2026-12-27; MTG_PW_OATH_REPLACE_LATE, DEFAULT ON): the extra Oath waits for Bolas' +3 only, and
+    // with no +3 in the plan it is cast LAST in the cast section. DUPLICATE WALKERS (USER 2026-12-27;
+    // MTG_PW_DUP_WALKER_LATE, DEFAULT ON): a copy of a walker we control is cast right after the on-board copy's
+    // activation (CastFollowsActivation), the old copy's abilities are ORDERED largest affordable minus first while a
+    // copy is in hand (OrderCollectedActions: ordering scores only, nothing removed), and the playout legend keep
+    // (LegendKeepIndex, beyond the horizon / d0 only: the searched window twins the keep) prefers the copy that can
+    // still activate this turn, then the most loyalty, then the oldest. DecisionProviders.cpp.
+    bool CastGoesLastInCastSection(const GameState& s, const CardDefinition& cast) const override;
+    bool OrdersCollectedActions() const override;
+    void OrderCollectedActions(const GameState& s, std::vector<Action>& actions, bool is_pre_combat) const override;
+    int LegendKeepIndex(const GameState& s, int controller, const std::vector<int>& duplicates) const override;
+    // The levers as the provider reads them (env default + per-job heurarm override), for the unit tests.
+    static bool ExtraOathLateOn();
+    static bool OathReplaceLateOn();
+    static bool DupWalkerLateOn();
 };
 
 class CycloneProvider : public DeckProvider

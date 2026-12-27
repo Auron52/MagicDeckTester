@@ -1283,6 +1283,8 @@ enum Slot : int
     SHADES_DISCARD_KEEP,      // MTG_SHADES_DISCARD_KEEP  Shades (the USER's cleanup discard order, ledger Checkpoint ruling 8 + amendments): ShadesProvider::CleanupDiscardCandidates. Default ON; =0 the generic highest-MV shed. A slot so the play-change A/B pools both arms
     PW_EXTRA_OATH_LATE,       // MTG_PW_EXTRA_OATH_LATE  Planeswalkers (USER 2026-12-26): with an Oath of Nissa on our battlefield, the plan's Oath of Nissa cast runs right AFTER its Nicol Bolas, Planeswalker activation, and that Oath is the first Bolas +3 own-target class while a copy is in hand. Default ON; =0 -> the cast-section order and the general target rule
     PW_LOCK_CLOSE_WINDOW,     // MTG_PW_LOCK_CLOSE_WINDOW  Planeswalkers lock-close window, PER-JOB FORM ONLY (the env flag is an integer, read by PwLockCloseWindow): a manifest "flags" value true = window 2 (lock reachable by our next turn), false = window 1 (this turn); unset = the env value (default 1). For the pooled window A/B
+    PW_OATH_REPLACE_LATE,     // MTG_PW_OATH_REPLACE_LATE  Planeswalkers (USER 2026-12-27, ruling 17): the extra Oath of Nissa waits for Nicol Bolas, Planeswalker's +3 only (not any Bolas ability), and with no +3 in the plan it is cast LAST in the cast section ("we do most of the casting with the existing Oath and then replace it later in the line"). Needs MTG_PW_EXTRA_OATH_LATE on. Default ON; =0 -> the batch-G order (after any Bolas ability, else in rank order)
+    PW_DUP_WALKER_LATE,       // MTG_PW_DUP_WALKER_LATE  Planeswalkers (USER 2026-12-27): a duplicate of a walker we control is cast right AFTER the on-board copy's loyalty activation in the plan; the old copy's abilities are ordered largest affordable minus first while a copy is in hand ("their counters don't matter anymore"); the playout legend keep prefers the copy that can still activate. Default ON; =0 -> the cast-section order, the generic ordering scores, keep-oldest
     COUNT
 };
 
@@ -2510,6 +2512,8 @@ inline const char* Name(int slot)
         "MTG_SHADES_DISCARD_KEEP",
         "MTG_PW_EXTRA_OATH_LATE",
         "MTG_PW_LOCK_CLOSE_WINDOW",
+        "MTG_PW_OATH_REPLACE_LATE",
+        "MTG_PW_DUP_WALKER_LATE",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

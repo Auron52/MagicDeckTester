@@ -734,6 +734,98 @@ whereas the first goes before."
   The situation is rare (Bolas costs 8); the window A/B will carry the trace for a larger sample. (A first run of this
   A/B used a binary whose objects had raced the edits -- discarded; the numbers above are the rebuilt binary's.)
 
+## Batch H -- duplicates: the extra Oath replaces the on-board one late; duplicate walkers after the first copy (2026-12-27)
+
+### USER rulings (verbatim, 2026-12-27)
+
+On the extra Oath of Nissa (the user's item 17 of the 2026-12-27 question list; not batch E's ruling 17):
+
+> 17. I guess +3 but realistically we just always cast duplicates there in my opinion. Essentially we do most of the
+> casting with the existing Oath and then replace it later in the line whether or not Bolas chooses to take advantage.
+> This is important to allow because our main purpose in casting the Oath is usually to get the card, rather than for
+> Bolas Fuel. (and he might have opponent targets as well)
+
+On duplicate walkers:
+
+> Second copy of a walker that's already on our board is not dead, you are correct. Duplicates should be played after the
+> first ones have used their ability. Even better if there is a Doubling Season out as we may be able to ultimate with the
+> new one. However, they typically aren't high value compared to other non-dead cards unless we have the ability to use
+> their ultimate upon landing.
+
+> (duplicate walkers still likely beat unnecessary lands and that kind of thing, because at least they do something)
+
+> But there aren't that many duplicate walkers in the deck anyway. It is just Ral, Teferi, Oko and Ajani.
+
+> Usually when you are replacing a walker with a new one from hand you want to use the most impactful ability you can,
+> often a minus ability of some sort. This is because their counters don't matter anymore.
+
+(List check, `decks/Planeswalkers/Planeswalkers.cod`: Ajani Vengeant 2, Ral Zarek 2, Oko, Thief of Crowns 2, Teferi, Time
+Raveler 2 -- every other walker is a single copy. The implementation is generic: any walker we already control.)
+
+### What changed
+
+* **Extra Oath of Nissa (`MTG_PW_OATH_REPLACE_LATE`, DEFAULT ON, per-job heurarm slot; needs `MTG_PW_EXTRA_OATH_LATE`).**
+  The batch-G hold now waits for Nicol Bolas, Planeswalker's **+3** only (`destroy_target_noncreature_permanent`), not any
+  Bolas ability. A plan with no +3 (no Bolas, or Bolas using -2 / nothing) casts the extra Oath **last in its cast section**
+  -- after every walker cast the on-board Oath's any-colour mana serves, before the trailing loyalty activations. Route: a
+  new provider hook `CastGoesLastInCastSection` on the SAME hold (ApplyPlanDirect's `post_act_casts`, released as the cast
+  section closes), not a `CastOrderRank` change. Why: the hold is one applier for search, rollout, d0 runner and executor,
+  it changes only the position of one cast inside an already-composed plan, and it does not touch the cast order's other
+  consumers (breakpoint condemnation ranges, the payable-order rescue, the opaque-ordering branch, which the generic rank
+  does not even reach on a dig-card turn). The first Oath (none on board) is never held. The Bolas +3 own-target rule is
+  unchanged: the on-board Oath is an ADDED class, ordered first while a copy is in hand; opponent targets stay; nothing
+  is forced. `=0` restores batch G exactly (after ANY Bolas activation, else in rank order).
+* **Duplicate walker (`MTG_PW_DUP_WALKER_LATE`, DEFAULT ON, per-job heurarm slot).** Three parts under one lever:
+  1. *The hold:* `CastFollowsActivation` is true for a planeswalker cast whose name matches the walker the activation
+     belongs to (an on-board walker of ours). The cast (with any cast + activate rider, and its searched legend keep) is
+     released right after the old copy's trailing activation. The hold machinery now keeps one anchor PER CAST (it was
+     one anchor per plan), so an extra Oath anchored on Bolas and a duplicate Ral anchored on Ral can both hold in one plan.
+  2. *The order:* new provider hook `OrdersCollectedActions` / `OrderCollectedActions` (after the CollectedActionAllowed
+     restriction in CollectActions; the host aborts if the menu's size changes, so it cannot remove anything). With a copy
+     of an on-board, not-yet-activated walker in hand (the Oath +3 rule's approximation for "a plan that casts it"), that
+     walker's loyalty options are re-scored in tiers by loyalty cost, most negative first (an affordable ultimate, then a
+     smaller minus, then the + abilities), the generic scores kept within a tier. eval is the plans' ordering key
+     (EnumeratePlans' (wins, value) sort, Solve's comparator beyond the horizon); the rollout prices every line. Oko has no
+     minus on the menu (his -5 is unmodelled), so for Oko this orders +1 (Elk) ahead of +2 (Food): the extra loyalty of
+     the +2 is the "counters [that] don't matter anymore".
+  3. *The playout keep:* `PlaneswalkersProvider::LegendKeepIndex` (beyond the horizon, the d0 runner, entry routes with no
+     searched rider -- the search window twins the keep, see below): among walker copies, the one that can still activate
+     this turn, then the most loyalty, then the oldest. Without it a rollout that plays the duplicate after the old copy's
+     activation would keep the spent old copy and bin the fresh one.
+* **Audit (the USER's "most impactful ability" ruling): does anything remove or deprioritise the old copy's minus lines?**
+  No removal. The engine emits every affordable ability (only an unpayable cost is skipped; a minus that takes the walker
+  to exactly 0 is offered). `OffersLoyaltyTargetPlayer` drops only the SELF target of Ral -2 / Ajani -2 / Ajani -7 (the
+  opponent target stays). The lock-close gate covers none of Ral's, Teferi's, Oko's or Ajani's abilities (Teferi -3 is
+  explicitly outside it, batch F ruling 5). The cost folds F1-F5 touch only borrowed abilities (Dragon-God, not in the
+  list) and Chandra -X. No "prefer +" or "don't go to 0" preference exists for these four, so the order rule above was the
+  only missing piece; no completeness fix was needed.
+
+### The legend rule here (engine facts, checked 2026-12-27)
+
+* `EnforceLegendRule` (SpellEffects.h) runs as the new copy resolves (EffectHandler::Resolve and the inline cast) and
+  keeps the copy `LegendKeepPick` names: the searched pin (`Action::legend_keep`: 1 = keep the oldest, the NEW copy dies;
+  2 = keep the newest, the OLD copy dies), else the turn's searched keep, else the provider's `LegendKeepIndex` (the
+  playout policy; the base rule keeps the oldest).
+* **The choice is searched.** CollectActions' LEGEND-KEEP pass twins every legendary cast beside a same-name permanent of
+  ours (both answers on the menu, `g_searched_play` only), including each walker cast + activate variant. The age-only
+  fold F-E1 (`LegendKeepOldDominates`) applies to vanilla creatures only, so walkers keep both twins. Unit-tested.
+* The new copy is a new object (CR 400.7): `loyalty_activated_this_turn` is per permanent, so after the old copy has used
+  its ability the kept new copy can still activate the same turn. Under Doubling Season the new Ral enters at 8 and the
+  cast + -7 variant (keep newest) is on the menu after the old copy's activation. Unit-tested.
+* The walker duplicate is NOT pruned by `OfferDuplicateLegendCast` (that prune is for enter-inert templates only).
+
+### Not changed, for the USER (information, not a question)
+
+* The Bolas +3 at our own on-board Oath is still gated by batch F ruling 6's condition (b): offered only when the +3 makes
+  the ultimate payable next turn. With the extra Oath being cast in the same plan the destroyed Oath costs nothing (the
+  legend rule would bin a copy anyway), so the gate now hides a free +3 in plans that recast the Oath; and with an opponent
+  noncreature permanent present the own target is never asked (the opponent target dominates it). Ruling 17's "(and he
+  might have opponent targets as well)" is read as "do not make the Oath wait for Bolas", which is what was built.
+
+### Validation (batch H)
+
+(filled in below)
+
 ## Running jobs (orchestrator, 2026-12-25 ~01:45 UTC) -- detached, survive the agent
 
 All under /workspaces/MagicDeckTester/build/scratch/claude-planeswalkers/ (D):

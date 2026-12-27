@@ -89703,7 +89703,8 @@ bool PlaneswalkersProvider::OffersLoyaltyTargetPlayer(const GameState& s, const 
 //   would be an option that would make it more of an obvious choice." / "Yes, the extra Oath of NIssa should be cast after
 //   using +3." / "2. I would allow it in one step. Essentially extra Oath of Nissa go after Bolas' ability whereas the
 //   first goes before."): with an Oath of Nissa on our battlefield, a plan's Oath of Nissa cast from hand runs right AFTER
-//   Bolas' activation (CastFollowsActivation below), so the +3 can take the on-board Oath and the cast replaces it -- the
+//   Bolas' +3 (CastFollowsActivation below; ruling 17 of 2026-12-27 narrowed the anchor to the +3 and casts the extra Oath
+//   last in the cast section when the plan has no +3), so the +3 can take the on-board Oath and the cast replaces it -- the
 //   legend rule (EffectHandler::Resolve runs EnforceLegendRule) would otherwise cost a copy anyway. These options are
 //   emitted per activation before any plan is composed, so "a plan that casts the extra Oath" is approximated by "a copy is
 //   in our hand": the on-board Oath class is then PREPENDED (searched FIRST) ahead of the general rule's classes, which
@@ -89821,7 +89822,7 @@ std::vector<int> PlaneswalkersProvider::OwnPermanentLoyaltyTargets(const GameSta
         }
     }
     // THE EXTRA OATH (see the header note): a copy of an on-board Oath of Nissa in our hand -> that Oath's class FIRST.
-    if (DefersCastsPastActivations())
+    if (ExtraOathLateOn())
     {
         for (const Cand& c : cands)
         {
@@ -89840,30 +89841,171 @@ std::vector<int> PlaneswalkersProvider::OwnPermanentLoyaltyTargets(const GameSta
     return out;
 }
 
-// See the header and the OwnPermanentLoyaltyTargets note above. WHEN: the cast is an Oath of Nissa (the
-// walker_spells_any_color_mana card) AND an Oath of Nissa of ours is already on the battlefield (this copy is the
-// "extra" one) AND `act` is a Nicol Bolas, Planeswalker loyalty activation of ours. Then the cast runs right after that
-// activation. With no Oath on board the cast is the "first" Oath and stays in the cast section (before every activation:
-// its any-colour mana then serves the walkers the same plan casts).
-bool PlaneswalkersProvider::DefersCastsPastActivations() const
+// See the header and the OwnPermanentLoyaltyTargets note above. TWO fixed within-plan orders share the hold
+// (ApplyPlanDirect's post_act_casts), neither a branch and neither removing an option:
+// (1) THE EXTRA OATH OF NISSA: the cast is an Oath of Nissa (the walker_spells_any_color_mana card) AND an Oath of Nissa of
+//     ours is already on the battlefield (this copy is the "extra" one). Batch G (USER 2026-12-26): "2. I would allow it in
+//     one step. Essentially extra Oath of Nissa go after Bolas' ability whereas the first goes before." RULING 17 (USER
+//     2026-12-27, verbatim): "17. I guess +3 but realistically we just always cast duplicates there in my opinion.
+//     Essentially we do most of the casting with the existing Oath and then replace it later in the line whether or not
+//     Bolas chooses to take advantage. This is important to allow because our main purpose in casting the Oath is usually
+//     to get the card, rather than for Bolas Fuel. (and he might have opponent targets as well)". So
+//     (MTG_PW_OATH_REPLACE_LATE, DEFAULT ON): the hold waits for Nicol Bolas, Planeswalker's +3 ("destroy target
+//     noncreature permanent") only, and a plan without that +3 casts the extra Oath LAST in its cast section
+//     (CastGoesLastInCastSection): after every walker cast the on-board Oath's any-colour mana serves, before the trailing
+//     activations. =0 restores batch G (after ANY Bolas activation; else in rank order). With no Oath on board the cast is
+//     the "first" Oath and stays where the cast order puts it (before every activation: its any-colour mana then serves
+//     the walkers the same plan casts). The +3's own-target rule is untouched: the on-board Oath is an ADDED, first-ordered
+//     class while a copy is in hand (OwnPermanentLoyaltyTargets), opponent targets stay on the menu, nothing is forced.
+// (2) A DUPLICATE WALKER (MTG_PW_DUP_WALKER_LATE, DEFAULT ON): the cast is a planeswalker card and `act` is the loyalty
+//     activation of an on-board walker of ours with the SAME name. USER (2026-12-27, verbatim): "Second copy of a walker
+//     that's already on our board is not dead, you are correct. Duplicates should be played after the first ones have used
+//     their ability. Even better if there is a Doubling Season out as we may be able to ultimate with the new one. However,
+//     they typically aren't high value compared to other non-dead cards unless we have the ability to use their ultimate
+//     upon landing." / "(duplicate walkers still likely beat unnecessary lands and that kind of thing, because at least
+//     they do something)" / "But there aren't that many duplicate walkers in the deck anyway. It is just Ral, Teferi, Oko
+//     and Ajani." The legend rule (CR 704.5j) then asks which copy to keep: in the search window that is SEARCHED
+//     (CollectActions' LEGEND-KEEP pass twins every such cast, legend_keep 1 = keep the old copy / 2 = keep the new one,
+//     and the cast + activate variants -- a Doubling Season entry at 8 that ultimates on landing included -- are twinned
+//     alike), so the hold only decides WHEN the cast happens: after the old copy has used its ability. The new copy is a
+//     new object (CR 400.7), so it can activate this turn although the old one did.
+static bool PwExtraOathLateFlag()
 {
     static const bool on = EnvOn("MTG_PW_EXTRA_OATH_LATE", true);   // DEFAULT ON; =0 casts the extra Oath in the cast section
     return heurarm::Flag(heurarm::PW_EXTRA_OATH_LATE, on);           // per-job override (pooled A/B arms)
 }
+static bool PwOathReplaceLateFlag()
+{
+    static const bool on = EnvOn("MTG_PW_OATH_REPLACE_LATE", true);   // DEFAULT ON; =0 -> the batch-G extra-Oath order
+    return heurarm::Flag(heurarm::PW_OATH_REPLACE_LATE, on);          // per-job override (pooled A/B arms)
+}
+static bool PwDupWalkerLateFlag()
+{
+    static const bool on = EnvOn("MTG_PW_DUP_WALKER_LATE", true);   // DEFAULT ON; =0 -> no duplicate-walker order / keep
+    return heurarm::Flag(heurarm::PW_DUP_WALKER_LATE, on);          // per-job override (pooled A/B arms)
+}
+bool PlaneswalkersProvider::ExtraOathLateOn() { return PwExtraOathLateFlag(); }
+bool PlaneswalkersProvider::OathReplaceLateOn() { return PwExtraOathLateFlag() && PwOathReplaceLateFlag(); }
+bool PlaneswalkersProvider::DupWalkerLateOn() { return PwDupWalkerLateFlag(); }
+bool PlaneswalkersProvider::DefersCastsPastActivations() const { return ExtraOathLateOn() || DupWalkerLateOn(); }
+// Is an Oath of Nissa-like card (`cast`) the "extra" one -- a same-name permanent of ours already on the battlefield?
+static bool PwExtraOath(const GameState& s, const CardDefinition& cast)
+{
+    if (!cast.params.walker_spells_any_color_mana || cast.card.IsLand()) { return false; }
+    for (const Permanent& p : s.battlefield)
+    { if (p.controller_index == s.active_player_index && p.card.m_name == cast.card.m_name) { return true; } }
+    return false;
+}
 bool PlaneswalkersProvider::CastFollowsActivation(const GameState& s, const CardDefinition& cast, const Action& act) const
 {
-    if (!DefersCastsPastActivations() || act.kind != Action::Kind::ActivateLoyalty
-        || !cast.params.walker_spells_any_color_mana || cast.card.IsLand())
-    { return false; }
+    if (act.kind != Action::Kind::ActivateLoyalty) { return false; }
     const int me = s.active_player_index;
-    bool bolas = false, oath_on_board = false;
+    const Permanent* src = nullptr;
+    for (const Permanent& p : s.battlefield)
+    { if (p.controller_index == me && p.card.m_number == act.sac_source_id) { src = &p; break; } }
+    if (src == nullptr) { return false; }
+    if (cast.params.walker_spells_any_color_mana && !cast.card.IsLand())   // (1) the extra Oath
+    {
+        if (!ExtraOathLateOn() || src->card.m_name != "Nicol Bolas, Planeswalker" || !PwExtraOath(s, cast)) { return false; }
+        if (!OathReplaceLateOn()) { return true; }   // batch G: any of Bolas' abilities
+        const CardParams::LoyaltyAbilityParam* ab =
+            LoyaltyAbilityOf(src->def_absent ? nullptr : CardDatabase::Instance().LookupCached(src->card), act.loyalty_ability);
+        return ab != nullptr && ab->effect == "destroy_target_noncreature_permanent";   // ruling 17: the +3 only
+    }
+    // (2) a duplicate walker: after the on-board copy's activation.
+    return DupWalkerLateOn() && cast.card.HasType(CardType::Planeswalker) && src->card.m_name == cast.card.m_name;
+}
+bool PlaneswalkersProvider::CastGoesLastInCastSection(const GameState& s, const CardDefinition& cast) const
+{
+    return OathReplaceLateOn() && PwExtraOath(s, cast);   // ruling 17: replace the on-board Oath later in the line
+}
+
+// THE OLD COPY'S MOST IMPACTFUL ABILITY FIRST (USER 2026-12-27, verbatim: "Usually when you are replacing a walker with a
+// new one from hand you want to use the most impactful ability you can, often a minus ability of some sort. This is
+// because their counters don't matter anymore."). WHEN: a walker of ours on the battlefield that has not activated this
+// turn AND a card of the same name in our hand (the approximation the Oath +3 rule uses: options are collected before any
+// plan is composed, so "a plan that casts the duplicate" is read as "a copy is in hand"). WHAT: an ORDER of that walker's
+// collected loyalty options (their ordering scores, Action::eval), never a removal -- every ability stays on the menu and
+// the rollout prices every line. Tiers by loyalty cost: the most negative delta first (an ultimate it can afford, then a
+// smaller minus, then the + abilities last); within a tier the generic scores keep their order (each tier is lifted
+// above every lower tier's best score). AUDIT (2026-12-27) of what could hide those minus lines for the old copy: the
+// engine emits every affordable ability (TurnSolver CollectActions: only an unpayable cost is skipped -- a minus that
+// takes the walker to exactly 0 is offered); OffersLoyaltyTargetPlayer drops only the SELF target of Ral -2 / Ajani -2 /
+// Ajani -7 (the opponent target stays); the lock-close gate (CollectedActionAllowed) covers none of Ral's, Teferi's,
+// Oko's or Ajani's abilities; the cost folds F1-F5 touch only borrowed abilities (Nicol Bolas, Dragon-God) and Chandra
+// -X. No prune and no "+ first" preference applies to them, so only this order was missing. Oko's -5 is not
+// modelled (a human-play-only line) and is not on the menu either way. MTG_PW_DUP_WALKER_LATE=0 restores the generic
+// scores.
+bool PlaneswalkersProvider::OrdersCollectedActions() const { return DupWalkerLateOn(); }
+void PlaneswalkersProvider::OrderCollectedActions(const GameState& s, std::vector<Action>& actions, bool is_pre_combat) const
+{
+    (void)is_pre_combat;
+    if (!DupWalkerLateOn()) { return; }
+    const int me = s.active_player_index;
+    const std::vector<Card>& hand = s.players[static_cast<std::size_t>(me)].hand;
+    bool any_walker_in_hand = false;
+    for (const Card& c : hand) { if (c.HasType(CardType::Planeswalker)) { any_walker_in_hand = true; break; } }
+    if (!any_walker_in_hand) { return; }
     for (const Permanent& p : s.battlefield)
     {
-        if (p.controller_index != me) { continue; }
-        if (p.card.m_number == act.sac_source_id && p.card.m_name == "Nicol Bolas, Planeswalker") { bolas = true; }
-        if (p.card.m_name == cast.card.m_name) { oath_on_board = true; }
+        if (p.controller_index != me || p.loyalty_activated_this_turn || !p.card.HasType(CardType::Planeswalker)) { continue; }
+        bool copy_in_hand = false;
+        for (const Card& c : hand) { if (c.m_name == p.card.m_name) { copy_in_hand = true; break; } }
+        if (!copy_in_hand) { continue; }
+        const CardDefinition* pd = p.def_absent ? nullptr : CardDatabase::Instance().LookupCached(p.card);
+        if (pd == nullptr) { continue; }
+        std::vector<std::size_t> idx;
+        std::vector<int> deltas;
+        long long top = 1;
+        for (std::size_t i = 0; i < actions.size(); ++i)
+        {
+            const Action& a = actions[i];
+            if (a.kind != Action::Kind::ActivateLoyalty || a.sac_source_id != p.card.m_number) { continue; }
+            const CardParams::LoyaltyAbilityParam* ab = LoyaltyAbilityOf(pd, a.loyalty_ability);
+            if (ab == nullptr) { continue; }
+            idx.push_back(i);
+            deltas.push_back(ab->delta);
+            top = std::max<long long>(top, a.eval);
+        }
+        if (idx.size() < 2) { continue; }
+        std::vector<int> distinct = deltas;
+        std::sort(distinct.begin(), distinct.end());
+        distinct.erase(std::unique(distinct.begin(), distinct.end()), distinct.end());
+        for (std::size_t k = 0; k < idx.size(); ++k)
+        {
+            // tier = how many distinct deltas are LARGER (less costly) than this one: the most negative ranks highest.
+            const long long tier = static_cast<long long>(distinct.end()
+                - std::upper_bound(distinct.begin(), distinct.end(), deltas[k]));
+            const long long v = static_cast<long long>(actions[idx[k]].eval) + tier * (top + 1);
+            actions[idx[k]].eval = static_cast<int>(std::min<long long>(v, std::numeric_limits<int>::max() / 4));
+        }
     }
-    return bolas && oath_on_board;
+}
+
+// The PLAYOUT legend keep (beyond the horizon, the d0 runner, an entry route no searched rider names; the search window
+// twins the keep -- see the note at CastFollowsActivation). Under MTG_PW_DUP_WALKER_LATE: among planeswalker copies,
+// the one that can still activate this turn (our turn, not yet activated) first, then the most loyalty, then the oldest
+// (the base rule). That is the copy the duplicate-walker order is for: the old copy has spent its ability (and often its
+// loyalty) before the new one lands. Non-walker groups (Oath of Nissa: interchangeable copies) keep the oldest.
+int PlaneswalkersProvider::LegendKeepIndex(const GameState& s, int controller, const std::vector<int>& duplicates) const
+{
+    if (duplicates.empty()) { return -1; }
+    if (!DupWalkerLateOn()) { return duplicates.front(); }
+    auto valid = [&](int i) { return i >= 0 && i < static_cast<int>(s.battlefield.size()); };
+    int keep = duplicates.front();
+    if (!valid(keep) || !s.battlefield[static_cast<std::size_t>(keep)].card.HasType(CardType::Planeswalker)) { return keep; }
+    auto can_act = [&](const Permanent& q) { return controller == s.active_player_index && !q.loyalty_activated_this_turn; };
+    for (int i : duplicates)
+    {
+        if (!valid(i) || i == keep) { continue; }
+        const Permanent& a = s.battlefield[static_cast<std::size_t>(i)];
+        const Permanent& b = s.battlefield[static_cast<std::size_t>(keep)];
+        if (!a.card.HasType(CardType::Planeswalker)) { continue; }
+        const bool ca = can_act(a), cb = can_act(b);
+        if (ca != cb) { if (ca) { keep = i; } continue; }
+        if (a.loyalty > b.loyalty) { keep = i; }
+    }
+    return keep;
 }
 
 // ---- PLANESWALKERS COST FOLDS (2026-12-25, analyze-deck 5f) -----------------------------------------------------------

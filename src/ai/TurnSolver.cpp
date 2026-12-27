@@ -63645,6 +63645,19 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             [&](const Action& a) { return !prov.CollectedActionAllowed(state, a, is_pre_combat); }),
             actions.end());
     }
+    // ...and the provider's ORDER of what survived (DecisionProvider::OrdersCollectedActions; Planeswalkers' duplicate
+    // walker, USER 2026-12-27). Ordering scores only: the size check makes a removal impossible through this hook.
+    if (!priority_only && !actions.empty() && !HumanPlayActive() && ResolveProvider(state).OrdersCollectedActions())
+    {
+        const std::size_t before = actions.size();
+        ResolveProvider(state).OrderCollectedActions(state, actions, is_pre_combat);
+        if (actions.size() != before)
+        {
+            std::fprintf(stderr, "FATAL: OrderCollectedActions changed the menu size (%zu -> %zu)\n", before,
+                         actions.size());
+            std::abort();
+        }
+    }
 
     // Main-phase classification filter (USER design 2026-08-14; helpers above CollectActions).
     // Drop Main2-classified hand casts from the PRE-combat enumeration only -- the post-combat
@@ -86892,17 +86905,21 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     std::optional<Action> native_cast_action;
     bool human_requested_suffix = true;
     // A CAST THAT FOLLOWS AN ACTIVATION (DecisionProvider::CastFollowsActivation; Planeswalkers' extra Oath of Nissa after
-    // Nicol Bolas, Planeswalker's ability, USER 2026-12-26). `post_act_casts` = the top-level plan's own cast actions
-    // (pointers into plan.actions) the provider placed after the trailing activation of `post_act_anchor` (a source
-    // m_number); apply_one HOLDS such a cast when its cast section reaches it (`armed_cast_src`, set by arm_cast_action,
-    // is the action being cast) and the trailing pass releases it right after that activation (release_post_act), or at
-    // the end of the main trailing pass when the activation never ran. A section a partition truncation ended never
+    // Nicol Bolas, Planeswalker's +3, USER 2026-12-26/27; a duplicate walker after the on-board copy's activation, USER
+    // 2026-12-27). `post_act_casts` = the top-level plan's own cast actions (pointers into plan.actions), each with its
+    // ANCHOR: the source m_number of the trailing activation the provider placed it after, or kPostActSectionEnd for a
+    // cast the provider placed LAST in the cast section (CastGoesLastInCastSection). apply_one HOLDS such a cast when
+    // its cast section reaches it (`armed_cast_src`, set by arm_cast_action, is the action being cast); the section-end
+    // ones are released as the cast section closes, the others by the trailing pass right after their anchor's
+    // activation (release_post_act), or at the end of the main trailing pass when the activation never ran. A section a partition truncation ended never
     // reaches the hold (apply_one's bp_truncate return comes first), so a truncated cast stays uncast, as before. Empty
     // for every deck whose provider defers nothing -> byte-identical.
     const Action* armed_cast_src = nullptr;
-    std::vector<const Action*> post_act_casts;
-    std::vector<const Action*> post_act_held;
-    int post_act_anchor = 0;
+    struct PostActCast { const Action* cast; int anchor; };
+    constexpr int kPostActSectionEnd = INT_MIN + 1;   // "last in the cast section" (no activation anchor)
+    constexpr int kPostActAll        = INT_MIN;       // release_post_act: every held cast, whatever its anchor
+    std::vector<PostActCast> post_act_casts;
+    std::vector<PostActCast> post_act_held;
     const auto arm_cast_action = [&](const Action& action)
     {
         armed_cast_src = &action;
@@ -88709,10 +88726,12 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         if (bp_truncate) { return; }
         // A CAST THAT FOLLOWS AN ACTIVATION (post_act_casts): held here, released by the trailing pass. Its line-order
         // note (made by the cast loop just before this call) moves with it.
-        if (cast_src != nullptr && !post_act_casts.empty()
-            && std::find(post_act_casts.begin(), post_act_casts.end(), cast_src) != post_act_casts.end())
+        const auto post_act_it = (cast_src == nullptr || post_act_casts.empty()) ? post_act_casts.end()
+            : std::find_if(post_act_casts.begin(), post_act_casts.end(),
+                           [&](const PostActCast& pc) { return pc.cast == cast_src; });
+        if (post_act_it != post_act_casts.end())
         {
-            post_act_held.push_back(cast_src);
+            post_act_held.push_back(*post_act_it);
             line_order_unnote("cast", name);
             return;
         }
@@ -94566,23 +94585,34 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     // be assigned by then. A lambda definition executes nothing, so the realised sequence -- casts,
     // Krenko taps, trailing activations -- is exactly what it was.
     // The release of the held casts (post_act_casts): each is cast now, through the same arm + apply_one pair the cast
-    // loops use (the Chandra nested-cast precedent below), and noted where it happens. The hold list is cleared first,
-    // so the release itself is never held again.
-    auto release_post_act = [&]()
+    // loops use (the Chandra nested-cast precedent below), and noted where it happens. `anchor` selects which held casts
+    // go now (an activation's source, kPostActSectionEnd, or kPostActAll); each released cast leaves post_act_casts
+    // first, so the release itself is never held again. Held casts keep the plan's order.
+    auto release_post_act = [&](int anchor)
     {
         if (post_act_held.empty()) { return; }
         std::vector<const Action*> held;
-        held.swap(post_act_held);
-        post_act_casts.clear();
+        for (auto it = post_act_held.begin(); it != post_act_held.end();)
+        {
+            if (anchor != kPostActAll && it->anchor != anchor) { ++it; continue; }
+            const Action* const cp = it->cast;
+            held.push_back(cp);
+            post_act_casts.erase(std::remove_if(post_act_casts.begin(), post_act_casts.end(),
+                                                [&](const PostActCast& pc) { return pc.cast == cp; }),
+                                 post_act_casts.end());
+            it = post_act_held.erase(it);
+        }
         static const bool s_trace = EnvOn("MTG_PW_EXTRA_OATH_TRACE");   // diagnostic, default off: count the releases
         for (const Action* hp : held)
         {
             const Action& a = *hp;
             if (s_trace)
             {
-                std::fprintf(stderr, "[cast-after-act] job=%s T%d real=%d %s\n",
+                std::fprintf(stderr, "[cast-after-act] job=%s T%d real=%d at=%s %s\n",
                              heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-", state.turn_number,
-                             g_real_resolution ? 1 : 0, a.card_name.c_str());
+                             g_real_resolution ? 1 : 0,
+                             anchor == kPostActSectionEnd ? "section-end" : anchor == kPostActAll ? "main-end" : "act",
+                             a.card_name.c_str());
             }
             line_order_trace("cast", a);
             arm_cast_action(a);
@@ -95925,7 +95955,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                                 a.enchant_target, a.tutor_target, a.ponder_keep == 1, a.chosen_x - 1, a.player_target);
             ApplyLogLoyaltyIfFired(state, log_walker, a.loyalty_ability, a.chosen_x, a.tutor_target.str());
             // A cast the provider placed right after this activation (post_act_casts).
-            if (!post_act_held.empty() && a.sac_source_id == post_act_anchor) { release_post_act(); }
+            if (!post_act_held.empty()) { release_post_act(a.sac_source_id); }
         }
         else if (a.kind == Action::Kind::GarthActivate)
         {
@@ -96263,29 +96293,32 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     // deck whose provider defers nothing.
     post_act_casts.clear();
     post_act_held.clear();
-    post_act_anchor = 0;
     if (!s_human_play)
     {
         const DecisionProvider& pa_prov = ResolveProvider(state);
         if (pa_prov.DefersCastsPastActivations())
         {
-            for (const Action& act : plan.actions)
+            // Per cast: the FIRST of the plan's loyalty activations the provider places it after (plan order), else
+            // the end of the cast section when the provider places it last there, else no hold.
+            for (const Action& c : plan.actions)
             {
-                if (act.kind != Action::Kind::ActivateLoyalty) { continue; }
-                for (const Action& c : plan.actions)
+                if (c.kind != Action::Kind::CastFromHand || c.sacrifice_land) { continue; }
+                const CardDefinition* cd = c.def ? c.def : CardDatabase::Instance().LookupInterned(c.card_name);
+                if (cd == nullptr) { continue; }
+                int anchor = 0;
+                for (const Action& act : plan.actions)
                 {
-                    if (c.kind != Action::Kind::CastFromHand || c.sacrifice_land) { continue; }
-                    const CardDefinition* cd = c.def ? c.def : CardDatabase::Instance().LookupInterned(c.card_name);
-                    if (cd == nullptr || !pa_prov.CastFollowsActivation(state, *cd, act)) { continue; }
-                    if (post_act_anchor != 0 && post_act_anchor != act.sac_source_id) { continue; }   // one anchor
-                    post_act_anchor = act.sac_source_id;
-                    if (std::find(post_act_casts.begin(), post_act_casts.end(), &c) == post_act_casts.end())
-                    { post_act_casts.push_back(&c); }
+                    if (act.kind != Action::Kind::ActivateLoyalty || act.sac_source_id == 0) { continue; }
+                    if (pa_prov.CastFollowsActivation(state, *cd, act)) { anchor = act.sac_source_id; break; }
                 }
+                if (anchor == 0 && pa_prov.CastGoesLastInCastSection(state, *cd)) { anchor = kPostActSectionEnd; }
+                if (anchor != 0) { post_act_casts.push_back(PostActCast{ &c, anchor }); }
             }
         }
     }
     apply_plan_actions(plan.actions, plan.searched_order);
+    // The casts the provider placed LAST in the cast section (CastGoesLastInCastSection) go now, as it closes.
+    release_post_act(kPostActSectionEnd);
     if (t_main_setup_trial != nullptr && t_main_setup_trial->head == &plan_in)
     {
         t_main_setup_trial->completed = true;
@@ -96386,7 +96419,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     pending_cont_acts.clear();
     main_trailing_done = true;
     // A held cast whose activation never ran (post_act_casts) is cast here, at the end of the main trailing pass.
-    release_post_act();
+    release_post_act(kPostActAll);
     post_act_casts.clear();
     // F3's witness: the shuffle ordinal at the end of the main phase's trailing pass (see pbfan::Table).
     if (pbtbl_want && pbtbl.valid && !pbtbl.have_trail)

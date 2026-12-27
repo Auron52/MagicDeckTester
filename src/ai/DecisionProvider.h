@@ -2801,6 +2801,14 @@ public:
     virtual bool DefersCastsPastActivations() const { return false; }
     virtual bool CastFollowsActivation(const GameState& s, const CardDefinition& cast, const Action& act) const
     { (void)s; (void)cast; (void)act; return false; }
+    // CastGoesLastInCastSection -- the same fixed within-plan order with no activation to wait for: the plan's hand
+    // cast of `cast` runs LAST in its cast section (after every other cast of the plan, before the trailing
+    // activations). Asked by ApplyPlanDirect on the same board and under the same DefersCastsPastActivations() gate,
+    // only for a cast that no CastFollowsActivation pair already placed. NOT a branch. Planeswalkers (USER
+    // 2026-12-27): the extra Oath of Nissa replaces the on-board one "later in the line whether or not Bolas
+    // chooses to take advantage".
+    virtual bool CastGoesLastInCastSection(const GameState& s, const CardDefinition& cast) const
+    { (void)s; (void)cast; return false; }
 
     // LandAuraHostCandidates -- which LANDS an "Enchant land" Aura may be cast onto, as m_numbers.
     // Empty means "no narrowing" (every land the controller has). Generic returns empty; only a
@@ -4000,6 +4008,16 @@ public:
     virtual bool OffersLandDeferral(const GameState& s) const { (void)s; return true; }
     virtual bool CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const
     { (void)s; (void)a; (void)is_pre_combat; return true; }
+    // OrdersCollectedActions / OrderCollectedActions -- an ORDER of the collected menu, never a removal: the provider
+    // may raise or lower the ordering scores (Action::eval) of the actions TurnSolver::CollectActions collected, right
+    // after the CollectedActionAllowed restriction (same reach: search, rollout, d0 runner and executor; never human
+    // play). The host checks that the menu's size is unchanged, so nothing can be dropped through this hook. eval is
+    // the plans' ordering key (EnumeratePlans' (wins, value) sort, Solve's comparator beyond the horizon); the rollout
+    // still prices every line. Default false -> byte-identical. Planeswalkers (USER 2026-12-27): the old copy of a
+    // walker whose duplicate is in hand orders its largest affordable minus first.
+    virtual bool OrdersCollectedActions() const { return false; }
+    virtual void OrderCollectedActions(const GameState& s, std::vector<Action>& actions, bool is_pre_combat) const
+    { (void)s; (void)actions; (void)is_pre_combat; }
     // Recheck a collection restriction on the SELECTED automatic pre-cast prefix. Collection may
     // admit a cast that a legal prefix could enable; admission must then use the prefix actually
     // chosen by this subset. Defaults incur no board copy or per-subset virtual call.
