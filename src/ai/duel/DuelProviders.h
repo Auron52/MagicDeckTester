@@ -77,6 +77,10 @@ bool IsBasicLandDef(const CardDefinition& d);
 // no mana), + 2 x the hand's distinct colour demands some such source meets, + 1 when they add a land Aura's missing
 // host subtype (Utopia Sprawl: a Forest). Higher = pays more.
 int LandNeedScore(const GameState& state, int controller, const std::vector<const CardDefinition*>& lands);
+// The score without its short-colour tie-break (the low 3 bits). The basics rule compares a basic with a nonbasic on
+// this: the tie-break ranks basics among themselves, and a dual making the short colour too must not out-rank a basic
+// that pays as much (Temple Garden over Forest when W is short but the hand needs G now).
+inline int LandNeedCoarse(int score) { return score >> 3; }
 int LandNeedScoreOf(const GameState& state, int controller, const std::vector<std::string>& names);
 // LandNeedScore with next turn's land drop added: the best single land in hand as one more source (a fetch counts as
 // the basic types it finds). For the off-turn crack, whose land is next turn's mana.

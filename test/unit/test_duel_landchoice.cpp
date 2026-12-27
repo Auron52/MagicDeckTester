@@ -158,6 +158,18 @@ TEST_CASE("BASICS RULE: a fetch takes the basic that pays what the dual pays, el
         CHECK(duelprov::KeepBestBasic(s, 0, d, true));
         CHECK(d == V{ "Plains" });
     }
+    {   // EE vs Midrange Burn game 0 (set6 re-run), our turn: Plains in play, hand Forest x2, Opalescence x2, Sterling
+        // Grove, Force of Vigor, Enchanted Evening. W is the short colour, so Temple Garden's tie-break beats Forest's --
+        // but Forest pays as much (coarse score): the basics rule keeps Forest, not the shock
+        GameState s = BaseL();
+        Board(s, "Plains");
+        for (const char* n : { "Forest", "Forest", "Opalescence", "Opalescence", "Sterling Grove", "Force of Vigor",
+                               "Enchanted Evening" })
+        { Hand(s, n); }
+        V c{ "Forest", "Plains", "Temple Garden" };
+        CHECK(duelprov::KeepBestBasic(s, 0, c));
+        CHECK(c == V{ "Forest" });
+    }
     {   // the end-of-turn crack with a second fetch in hand (EE vs Midrange Burn, set6): next turn's Heath finds the other
         // colour, so a basic now does not mess up the mana -- but on our turn (the mana is needed now) the dual stays
         GameState s = BaseL();
