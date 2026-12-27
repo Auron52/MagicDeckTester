@@ -106,7 +106,9 @@ TEST_CASE("WP22 X1: every provider instance has its own duel class (exact typeid
         CHECK(dn.substr(dn.size() - 4) == "Duel");
         CHECK(duel_names.insert(dn).second);
         const bool profile_key = dn == "StompyDuel" || dn == "GiantsDuel" || dn == "LandfallElementalsDuel";
-        CHECK(d->DuelMulliganKey() == "duel:" + dn + (profile_key ? "|opp=0" : ""));
+        // EE's bucket keep depends on the opponent terms, so its key appends them (EnchantedEveningDuel.cpp).
+        const std::string ee_suffix = dn == "EnchantedEveningDuel" ? "|eeh=0.00/0.00/0.00/0.00" : "";
+        CHECK(d->DuelMulliganKey() == "duel:" + dn + (profile_key ? "|opp=0" : "") + ee_suffix);
     }
     // Subclass providers: their own entry, and the parent's dynamic_casts still hold on the duel instance.
     auto duel_of = [&](const char* deck) -> const DecisionProvider*
