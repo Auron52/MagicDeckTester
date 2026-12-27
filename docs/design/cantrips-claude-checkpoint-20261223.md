@@ -920,3 +920,5 @@ Next: as jobs finish -- overnight accept; PW Stage 4 result + Oko fold; WP units
 - gi111 ladder: ON arm d6b1000 = T5 (RECOVERED; digest e861f4b29cd5287f, 433 s); d8b4000 = T6 (4101 s). d7b8000 rung stopped (own experiment) once d6 recovered. -> abort-skip default (currently OFF, USER-owned) is now a USER Q, rec ON.
 - WP M2OFF + Curses (2a80eef4d) builds rc=0. WP unit build+run launched (bg bqre8kwv4 -> build/scratch/claude-wildpair/M2OFF_UNIT_DONE).
 - hpfix agent resumed (had ended its turn while waiting on its repro run).
+- USER 12-27 answered Q15 (CR restriction kept; offered when no other clock-helping Curse to search), 17a (+3 only; extra Oath cast late regardless), 17b (+3 own-Oath stays an option), duplicate walker (live; after first copy activates; above surplus lands), Triple tutor-stack prune DEFAULT ON. Recorded 60e68a89a/167ec3b5e. Q15 sent to the Curses Bloodletting agent. New PW agent: worktree .claude/worktrees/pw-dupes-20261227 (wip/pw-dupes-20261227) implements Oath/duplicate-walker order (Stage 4 worktree untouched).
+- OPEN USER Q: abort-skip default (rec ON).
