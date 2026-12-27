@@ -95,7 +95,29 @@ read libraries nor take extra turns, so their forecasts are unchanged.
    turn (`dev_extra == 1`). An `opp_alt_loss` turn makes the hook report our loss (`dev_alt_loss == 1`).
 6. Diagnostic duel (skipped unless `MTG_FC_DIAG_DUEL` is set): the set6 duel with traces, used for the evidence above.
 
-Full suite: RESULTS_UNIT
+Full suite (burst fcast6): 5887 test cases, 5886 pass, **1 fails**: "Duel human side over the split: same questions, same
+public opponent, same digests, same game as in-process", pair Unpredictable Cyclone (A, scripted human) vs Enchanted
+Evening (B), seed 22, both `act` values. Baseline (fcast0, the same tree without the fix): 5881/5881 pass.
+
+**Why it fails: a split gap that this fix exposes, not a forecast defect.** The evidence:
+- Bisect: with `MTG_DUEL_FC_LIBRARY=0` the test passes. With `MTG_DUEL_FC_EXTRA_TURNS=0` or `MTG_DUEL_FC_ALT_LOSS=0`
+  it still fails. So it is the library fix alone, that is, Cyclone forecasts that are now real.
+- `MTG_DUEL_FC_TRACE=1`: through round 6, every forecast EE made of Cyclone is the same in-process and over the split
+  (same seeds, same casts and attackers, same number of forecasts). The `half5b` digests are the same too.
+- `MTG_FOV_DUMP=1`: the first difference is EE's Force of Vigor window during Cyclone's turn 6. The scorer's
+  continuation of X (Cyclone) differs. In-process, Cyclone's real hand gives [Brainsurge, Remand, Scalding Tarn] and
+  Street Wraith is cast. Over the split, a sampled hand holds Emrakul, and Ulamog attacks. Over the split EE then casts
+  Force of Vigor, and Cyclone loses. In-process, EE holds it, and Cyclone wins with an extra turn.
+- The cause, in code:
+  - The split's responder scores on `ScratchX` (DuelSplit.inc), a scratch import of X's public export whose hidden zones
+    are SAMPLED. `MTG_DUEL_REAL_HIDDEN` exists as a diagnostic for exactly this difference.
+  - In-process, in an `nc`-off duel, `FovForecast` scores on X's REAL state: hidden zones are re-keyed only
+    `if (yc.nc)`.
+  - The test's duel is `nc` off. Without the library fix, no Force of Vigor window was ever scored in this test
+    (`MTG_FOV_DUMP` prints 0 lines). With it, EE plays differently from round 2, and the seed-22 game reaches one.
+- Not fixed here: it is the split protocol's, and either fix changes that protocol. One option is for the split to carry
+  X's real hidden zones to the responder in an nc-off duel. The other is for the in-process scorer to sample them as the
+  split does. The test is left unchanged (see the open questions).
 
 ## Remaining gaps (documented, not fixed here)
 
