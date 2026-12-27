@@ -128,3 +128,11 @@ CEN__Cyclone__EE__00 and CEN__EE__Merfolk__00).)
 | CEN__Stompy__EE__00 | Stompy T4 | identical digest | neutral |
 | CEN__Stompy__EE__01 | Stompy T5 | identical digest | neutral |
 | CEN__Cyclone__EE__00 | EE won r7 | Cyclone won r5 | changed decision = the computed BOTTOM (seq 2): Utopia Sprawl bottomed over Wild Growth. Slightly WORSE (Sprawl makes any colour, Wild Growth only G; EE is short of white) -- playout noise in the no-keep-table bottom (the duel keep-policy agent's area). The loss itself is the C2 O-Ring misplay (round 3), which the base game also made; the order cannot fix a strictly better score (above) |
+| CEN__EE__Cyclone__01 | EE won r7 | EE won r6 | first divergence seq 10 is CYCLONE's executor: same FD plan (Tarn: Seething Song + Street Wraith), Street Wraith cycled before Brainstorm instead of after. Neutral (cycling first gives Brainstorm one more card to see); the faster EE win is downstream |
+| CEN__Cyclone__EE__01 | Cyclone won r4 | EE won r6 | first divergence seq 30 is CYCLONE's executor: same FD plan (Tarn shock-tapped: Seething Song + Brainstorm), executed with one extra re-solve step. Neutral decision; the outcome flip is downstream |
+| CEN__EE__Stompy__00 | Stompy won r5 | Stompy won r5 (new digest) | first divergence seq 42 is STOMPY's executor: same FD plan (Worldly Tutor + Priest of Titania), Priest cast before the Tutor. Neutral (no draw between them) |
+
+The three opponent-side divergences all keep the chosen FD plan and change only its execution order. The likely source
+is change C1b: `DuelBase::TrustProjectedLethal` is false for EVERY duel side, so the executor's mid-turn
+`SolveWithLookahead` re-solve now takes the scored loop instead of returning the first projected-lethal candidate. Not
+confirmed per game. Still running at handoff: the other 9 games (EE__Cyclone__00, Merfolk x4, MBurn x4, EE__Stompy__01).
