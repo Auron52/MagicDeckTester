@@ -1,6 +1,6 @@
 # Bucket bottoming: a test-speed bottoming lever built from the deck's discard buckets
 
-**Status: BUILT 2026-12-27 on `wip/bucket-bottom-20261227` (both levers default OFF; see "Built" below). Switching gets tested per deck once that deck's policy is USER-approved.** Shipped bottoming does not change. Per
+**Status: SHIPPING per deck (USER 2026-12-27, "we should slowly move to bucket bottoming, starting with Cantrips"). Cantrips opts in on `wip/bucket-bottom-20261227` (8f896f1b4, "Ship opt-in" below); every other deck is unchanged until it opts in.** Before that ruling: shipped bottoming did not change. Per
 the standing rule, bottoming changes before a deck's mulligan profile only as a lever for measurement
 runs, applied to both arms.
 
@@ -257,7 +257,7 @@ Reading (effort, per the USER's 2026-12-27 question):
   game) gives the same digest (082e3888aa40659f), the same units (4,771,225), the same bottom_work
   (2,453,666) and identical per-game `.wins` under this branch's binary and the d23e6d021 binary.
 
-## Confounded reading (2026-12-27, in progress)
+## Confounded reading (2026-12-27)
 
 USER 2026-12-27, verbatim: *"We should be checking whether the games that are worse in our bottoming are
 because of clairvoyance by confounding them. If the bottoming still wins then we should analyze them using
@@ -419,3 +419,96 @@ Readings:
 - **Owed:** inference on the games where A_c beats C_c (std 10, 2HG 8; traces in
   `build/scratch/bucket-bottom/confound/abig/trace/`) to count the A/B/C mechanisms; Wild Pair (batch started
   16:50Z, `build/scratch/bucket-bottom/wildpair/abig/`).
+
+### Sized A/B, Cantrips, Standard and 2HG (FINAL, 2026-12-27)
+
+One pooled batch (`build/scratch/bucket-bottom/confound/abig/`, 224 jobs, 1,356 games, binary of 80cc287a3's src,
+13:57-16:50 UTC, 32 threads, `MTG_PGO=0`). Seeds 271228000 + 0..319, game_index = offset, d5 b20, Standard and 2HG
+(starting life 30, two opponent heads). Only the 97 mulligan seeds of 320 were played (rate 0.303, the same seeds in
+both formats; on a kept 7 every arm plays the identical game). Arms A shipped rollouts, B blind rollouts (seeds < 160
+only, 48 mulligan games), C bucket, D rollouts off (generic stopgap); each unconfounded (u) and under
+`MTG_CONFOUND_BOTTOM3` (c). Win turn; unwon = 9. d is paired against A of the same confound (positive = slower than
+shipped). "pop" = the mulligan-game figure x 0.303, i.e. the change in the all-games average (non-mulligan games add 0).
+The absolute all-games average was not measured, because the non-mulligan games were not played.
+
+**Standard**
+
+| Arm | n | avg (mull games) | d vs A (se) | pop d (se) | slower / faster | play changed | wall s/game | bottoming share | Munits/game |
+|---|---|---|---|---|---|---|---|---|---|
+| A_u shipped | 97 | 5.227 | -- | -- | -- | -- | 446.1 | 95.7% | 9.57 |
+| B_u blind | 48 | 5.604 | +0.333 (0.134) | +0.101 (0.041) | 13 / 2 | 25 | 678.2 | 95.8% | 15.54 |
+| C_u bucket | 97 | 5.464 | +0.237 (0.060) | +0.072 (0.018) | 21 / 1 | 89 | 32.7 | 0 | 0.71 |
+| D_u stopgap | 97 | 5.474 | +0.247 (0.055) | +0.075 (0.017) | 21 / 1 | 31 | 27.9 | 0 | 0.59 |
+| A_c shipped | 97 | 5.485 | -- | -- | -- | -- | 452.9 | 93.6% | 9.79 |
+| B_c blind | 48 | 5.438 | -0.042 (0.084) | -0.013 (0.026) | 2 / 3 | 25 | 670.7 | 97.4% | 15.28 |
+| C_c bucket | 97 | 5.433 | **-0.052 (0.061)** | -0.016 (0.019) | 10 / 11 | 89 | 23.4 | 0 | 0.51 |
+| D_c stopgap | 97 | 5.433 | -0.052 (0.037) | -0.016 (0.011) | 3 / 7 | 31 | 30.1 | 0 | 0.66 |
+
+**2HG**
+
+| Arm | n | avg (mull games) | d vs A (se) | pop d (se) | slower / faster | play changed | wall s/game | bottoming share | Munits/game |
+|---|---|---|---|---|---|---|---|---|---|
+| A_u shipped | 97 | 4.979 | -- | -- | -- | -- | 389.1 | 95.0% | 7.85 |
+| B_u blind | 48 | 5.313 | +0.375 (0.132) | +0.114 (0.040) | 12 / 2 | 25 | 667.2 | 95.8% | 14.04 |
+| C_u bucket | 97 | 5.196 | +0.217 (0.063) | +0.066 (0.019) | 20 / 4 | 89 | 26.2 | 0 | 0.51 |
+| D_u stopgap | 97 | 5.196 | +0.217 (0.061) | +0.066 (0.018) | 19 / 3 | 35 | 26.4 | 0 | 0.51 |
+| A_c shipped | 97 | 5.423 | -- | -- | -- | -- | 389.1 | 94.4% | 7.88 |
+| B_c blind | 48 | 5.250 | -0.125 (0.118) | -0.038 (0.036) | 2 / 9 | 25 | 671.2 | 95.3% | 14.12 |
+| C_c bucket | 97 | 5.299 | **-0.124 (0.075)** | -0.038 (0.023) | 8 / 16 | 89 | 19.5 | 0 | 0.38 |
+| D_c stopgap | 97 | 5.340 | -0.082 (0.074) | -0.025 (0.023) | 6 / 13 | 35 | 29.5 | 0 | 0.58 |
+
+Paired contrasts (mulligan games; second minus first):
+
+| Contrast | Standard d (se) | 2HG d (se) |
+|---|---|---|
+| A_c - A_u: the peek's value to the shipped rollouts | +0.258 (0.113), 37 slower / 18 faster | +0.443 (0.104), 45 / 14 |
+| B_u - A_u: clairvoyance flattery of the rollouts | +0.333 (0.134) | +0.375 (0.132) |
+| C_u - B_u: judgement, both blind | -0.104 (0.112) | -0.042 (0.115) |
+| C_c - B_c | +0.000 (0.030) | +0.083 (0.111) |
+| **C_c - A_c: the USER's "close" number** | **-0.052 (0.061)**, 10 slower / 11 faster | **-0.124 (0.075)**, 8 / 16 |
+| D_c - A_c | -0.052 (0.037) | -0.082 (0.074) |
+| D_c - C_c | +0.000 (0.062) | +0.041 (0.070) |
+
+Reading:
+- **Quality: bucket bottoming is level with the shipped rollouts once the clairvoyance is confounded, and if anything
+  slightly better** (-0.05 +- 0.06 Standard, -0.12 +- 0.08 2HG per mulligan game; -0.016 and -0.038 per game overall).
+  The USER's bar ("at least close") is met in both formats. The whole unconfounded shipped lead (+0.24 / +0.22 per
+  mulligan game) is the peek: the shipped arm itself loses 0.26 / 0.44 turns when its peek is confounded.
+- Blind rollouts (B) are worse than shipped unconfounded and level with bucket blind. So the rollouts' advantage is
+  their clairvoyance, not their judgement.
+- The stopgap (D) is level with bucket here too. Cantrips' generic `HeuristicBottomPick` agrees with the shipped pick
+  in 66 of 97 mulligan games, where bucket changes play in 89. Bucket is still the deck's own rule (USER: the generic
+  default only as a stopgap), and it is not worse.
+- **Effort:** a mulligan game costs 446 s (Standard) / 389 s (2HG) of wall under shipped bottoming, 94-96% of it
+  bottoming, against 33 s / 26 s under bucket (13.6x / 14.9x less wall; 13.5x / 15.4x fewer units). Over all games,
+  if a kept-7 game costs about what a bucket mulligan game does (about 0.6 Munits), shipped bottoming is about 84% of
+  Cantrips' total cost and bucket bottoming makes Cantrips about 5x cheaper to play.
+- Blind rollouts cost MORE than shipped (about 670 s per mulligan game; the cause was not investigated). B is a
+  measurement arm only.
+
+## Ship opt-in (2026-12-27, commit 8f896f1b4)
+
+USER 2026-12-27, verbatim: *"I think we might be getting to the point where we should slowly move to bucket
+bottoming, starting with Cantrips."* / *"I would rather not hold up other agents too much, so we should quickly move
+to switch it as long as the results are not bad."* / *"The main reason to prioritize this work is that we can
+potentially save costs for any agents working either on the decks themselves or just running regression tests. (and
+this is important as CPU is the bottleneck right now)"*.
+
+- `DecisionProvider::ShipsBucketBottoming(const GameState&)`, default false. When true and the profile has NO keep
+  table, `AIEngine::BottomCards` bottoms through `DiscardPolicyBottomPick` (the deck's buckets, no trial games). A deck
+  with a keep table is never affected: the table decides, and a hand the table misses keeps the rollouts.
+- `MTG_BOTTOM_VIA_DISCARD` (env or heurarm slot) is now a 3-state override, the `MTG_EXHAUSTIVE_BOTTOM` pattern:
+  unset = the deck's ship default; `0` = the rollouts (for an opted-in deck too); anything else = buckets for any deck
+  with a policy (and the stopgap for a deck without one, as before).
+- Cantrips opts in through `MTG_CANTRIPS_BUCKET_BOTTOM` (heurarm slot, DEFAULT ON; `=0` restores the rollouts).
+  `MTG_CANTRIPS_BUCKETS=0` also restores the rollouts, never the stopgap. Another deck opts in with one override:
+  `bool ShipsBucketBottoming(const GameState& s) const override { return <its ship lever> && HasCleanupDiscardPolicy(s); }`.
+- Verified: `mtg-cantrips-test` 107/107 cases (175,071 assertions), including the new "Ship opt-in" case (default
+  bottoms are the provider's sequential cleanup picks with no trials; `MTG_BOTTOM_VIA_DISCARD=0`,
+  `MTG_CANTRIPS_BUCKET_BOTTOM=0` and `MTG_CANTRIPS_BUCKETS=0` all give the same rollout picks; with a keep table
+  attached the rollouts decide unless overridden; Accomplished Alchemist is unchanged by either lever).
+- Byte identity (6-game Cantrips job, seed 27122704, gi 4-9): `MTG_CANTRIPS_BUCKET_BOTTOM=false` and
+  `MTG_BOTTOM_VIA_DISCARD=false` both give digest 082e3888aa40659f, the old rollout baseline, with identical `.wins`. The
+  new default gives 7b5d39884962e385, the old binary with `MTG_BOTTOM_VIA_DISCARD=1` (`.wins` identical). Extra Turns
+  (8 games, keep table) and Accomplished Alchemist (4 games, no policy) give identical digests and `.wins` old vs new.
+- **This moves Cantrips' smoke/regression GT** (every Cantrips mulligan game) when it lands; accept it as a play change.
