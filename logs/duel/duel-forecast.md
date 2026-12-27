@@ -171,14 +171,33 @@ Lane re-run: the 16 set6 Cyclone games on `new_bin` with `MTG_DUEL_FC_TRACE=1`, 
 - CEN__Stompy__Cyclone__01: digest unchanged (0ddd46859f6a6374).
 - CEN__Cyclone__EE__01: digest unchanged (332227c37108b4ca; Cyclone wins round 4), but the wall time is 5,696 s
   against the probe's 3,810 s (+50%).
-- CEN__Cyclone__EE__00: still running at the handoff (round 7 after about 1.9 h; base took 32 min for the whole game).
-  EE's forecasts of Cyclone now carry the threat:
-  - Round 4: `turns=1 [... extra=2:atk=1]`. Cyclone casts Emrakul, takes two extra turns and kills EE inside forecast
-    round 1. The lookahead applied 79,543 extra-turn reads.
-  - Round 6: 3 turns.
-  - Whether EE still Oblivion Rings its own Utopia Sprawl at T3 is pending this game's trace. Note that the probe game
-    was an EE WIN, at round 7 (`winner B`), not a loss.
-- The other 11 games: pending (see the handoff file).
+- CEN__Cyclone__EE__00 (digest 43e32a43 -> a7bbf2b7; outcome unchanged: EE wins, now round 9 instead of round 7;
+  wall 7,377 s vs 1,984 s = **3.72x**). EE's forecasts of Cyclone now carry the threat (round 4: `turns=1 [...
+  extra=2:atk=1]`, Cyclone casts Emrakul and kills EE inside forecast round 1; round 6: 3 turns). The changed decisions:
+  - **The key question: EE no longer Oblivion Rings its own Utopia Sprawl.** Round 3: Utopia Sprawl + Enchantress's
+    Presence (before: Utopia Sprawl + Oblivion Ring on its own first Sprawl). Round 4, right after Cyclone resolved
+    Unpredictable Cyclone on its round-3 turn: **Oblivion Ring exiles Unpredictable Cyclone**. Verdict: **fixed, a clear
+    improvement** -- the answer is held until the threat appears and then spent on it.
+  - Round 2 (EE): played Wooded Foothills and did nothing else (before: crack, then Enchantress's Presence). The fetch
+    was cracked at Cyclone's end step. EE had 3 mana and no instant to hold, so skipping a free Presence is a tempo
+    loss (it cost the round-3 Presence draws). Mechanism: the K = 8 aggregate (`[nc-k] T2 ... pick=1 changed=1
+    nowin=12`; before `cands=1 agree0=8`): 6 of 8 samples' own searches chose crack + Presence, but candidate scoring
+    found more no-win samples for it than for the idle land drop. RERUN_T2_NCK (the per-sample value matrix, from an
+    `MTG_NCK_TRACE` replay) decides between aggregate noise and a real reason. Verdict: **regression-suspect, small**.
+  - Round 2 (Cyclone): Brainstorm on Cyclone's turn 2 (before: land only). A response to the different EE board;
+    neutral.
+  - Round 7 (EE): cast Opalescence, which also animated Cyclone's second Unpredictable Cyclone (5/5), then attacked with
+    the animated Oblivion Ring (3/3). Cyclone blocked it with the 5/5, the Ring died and the exiled Unpredictable
+    Cyclone came back. Parallax Wave exiled both at the end step and EE won two rounds later, but attacking with the
+    Ring gained no damage and freed the exiled threat. Verdict: **debatable, a follow-up for the attack/combat model**
+    (it does not price an O-Ring's exile link), not for the forecast. The situation could not arise in the old game.
+- CEN__Cyclone__Stompy__00: digest unchanged (342e4a36a0a36074); wall 547 s vs 395 s = 1.39x.
+- CEN__Cyclone__Stompy__01: digest unchanged (e460a2f5e8c12469); wall 1,653 s vs 1,130 s = 1.46x.
+- CEN__Cyclone__Merfolk__00: digest unchanged (f85833da7b5a7cf6); wall 696 s vs 461 s = 1.51x.
+- CEN__Cyclone__Merfolk__01: digest unchanged (5e9cc0cd6ea9454c); wall 1,604 s vs 1,117 s = 1.44x.
+- CEN__Cyclone__MBurn__00: digest unchanged (0a7fd2e801d6934b); wall 879 s vs 443 s = 1.99x.
+- CEN__Cyclone__MBurn__01: digest unchanged (92934bf154a5edf6); wall 657 s vs 477 s = 1.38x.
+- RERUN_PENDING_REST
 
 **Cost.** A Cyclone forecast now plays 3 real turns, with extra turns, times K=8 samples, plus lazy counterfactuals.
 Before, it was one empty turn. Cyclone games are therefore much slower: +50% on EE__01, and about 3.5x so far on EE__00.
