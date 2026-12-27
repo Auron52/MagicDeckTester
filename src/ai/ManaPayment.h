@@ -715,12 +715,18 @@ bool HoldPay(GameState& state, const std::function<bool(GameState&)>& pay);
 //   t_alt  -- greedy picks, outside the hold, where the chosen tap cost life while a painless candidate for the same pip
 //             existed. The hold changes the greedy's pick only at such a pip, so a line with none re-makes itself under
 //             the hold: the release skips the re-apply (MTG_LINE_PAYER_LIFE_ALWAYS=1, diagnostic, re-applies anyway).
+//             The joint solve (TapForCostBacktrack) bumps it too after a solve that cost life (SpellEffects.cpp).
+//   t_nobatch -- the release's second held pass: the whole-turn joint prepay (BatchPrepayMainCasts) declines, so the
+//             casts pay one at a time in the plan's order and a mana creature cast earlier in the line (or a scaled dork
+//             grown by it) can pay a later cast -- the payer's own per-cast route, never a new order.
 namespace lifepay
 {
 inline thread_local int t_hold = 0;
+inline thread_local int t_nobatch = 0;
 inline thread_local long long t_pain = 0;
 inline thread_local long long t_alt = 0;
 inline bool HoldOn() { return t_hold > 0; }
+inline bool NoBatch() { return t_nobatch > 0; }
 }   // namespace lifepay
 // MTG_POST_APPLY_ORACLE (PostApplyOracle.h): manaoracle::RefinePayment on a recorded real payment, under the refine's
 // own scratch context. Diagnostic; copies only.

@@ -79874,6 +79874,8 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
     static const bool s_oracle_batch_float = EnvOn("MTG_ORACLE_BATCH_FLOAT", true); // DEFAULT ON; =0 disables
     static const bool s_oracle_wf_storage_batch = EnvOn("MTG_ORACLE_WF_STORAGE_BATCH_FLOAT", true);
     if (!s_enabled) { return false; }
+    // MTG_LINE_PAYER_LIFE (ManaPayment.h lifepay): the life release's second held pass pays the casts one at a time.
+    if (lifepay::NoBatch()) { return false; }
     // MTG_LINE_PAYER_ATTACK (ManaPayment.h atkpay): the attack release's re-apply holds its intended attackers.
     if (atkpay::HoldHere(state))
     {
@@ -87097,17 +87099,17 @@ struct Stats
 {
     std::atomic<long long> scans{0}, pained{0}, no_alt{0}, nc_refused{0}, bp_stop{0}, armed{0}, same{0}, accepted{0},
                            accepted_trade{0}, rej_identity{0}, rej_life{0}, rej_damage{0}, rej_m2{0}, rej_bp{0},
-                           rej_1v1{0}, life_saved{0};
+                           rej_1v1{0}, life_saved{0}, accepted_nobatch{0};
     ~Stats()
     {
         static const bool s_print = EnvOn("MTG_LINE_PAYER_LIFE_STATS");   // DIAGNOSTIC, default off
         if (!s_print) { return; }
         std::fprintf(stderr, "[life-release] scans=%lld pained=%lld no_alt=%lld nc_refused=%lld bp_stop=%lld armed=%lld"
                              " same=%lld accepted=%lld accepted_trade=%lld rej_identity=%lld rej_life=%lld rej_damage=%lld"
-                             " rej_m2=%lld rej_bp=%lld rej_1v1=%lld life_saved=%lld\n",
+                             " rej_m2=%lld rej_bp=%lld rej_1v1=%lld life_saved=%lld accepted_nobatch=%lld\n",
                      scans.load(), pained.load(), no_alt.load(), nc_refused.load(), bp_stop.load(), armed.load(),
                      same.load(), accepted.load(), accepted_trade.load(), rej_identity.load(), rej_life.load(),
-                     rej_damage.load(), rej_m2.load(), rej_bp.load(), rej_1v1.load(), life_saved.load());
+                     rej_damage.load(), rej_m2.load(), rej_bp.load(), rej_1v1.load(), life_saved.load(), accepted_nobatch.load());
     }
 };
 static Stats g_stats;
@@ -87315,30 +87317,55 @@ static void ApplyPlanDirectLifePay(GameState& state, const TurnSolver::Plan& pla
     const std::vector<Action> orig_bp = out_breakpoint != nullptr ? *out_breakpoint : std::vector<Action>{};
     std::optional<ApplyRewind> orig_out;
     if (snap_ok) { orig_out.emplace(out_breakpoint, passive_complete, passive_events); }
-    rewind.Restore(state, entry, out_breakpoint, bp_capture, passive_complete, passive_events);
+    // Two held passes at most. Pass 0: the payer's own route under the hold (the per-pip greedy ranks painless first,
+    // the joint prepay solves at minimum pain). Pass 1, only when pass 0 bought no life and the plan pays two or more
+    // casts: the joint prepay declines (lifepay::t_nobatch), so the casts pay one at a time in the plan's order -- a
+    // mana creature the line casts, or a scaled dork it grows, then pays a later cast (Selesnya 7310009 gi8 T3: Elvish
+    // Archdruid's {G} per Elf after Llanowar Elves resolves, instead of Brushland's painful {W}). Same plan, same order.
+    // Pass 1 is for a line that casts a mana source (a mana creature or rock) other than its first cast: only then can a
+    // per-cast payment use mana the joint prepay could not see.
+    int n_casts = 0;
+    bool casts_source = false;
+    for (const Action& x : plan_in.actions)
     {
-        ++liferel::t_busy;
-        ++lifepay::t_hold;
-        struct Back { ~Back() { --lifepay::t_hold; --liferel::t_busy; } } back;
-        apply();   // THE HOLD: the same plan, painless taps first
+        if (x.kind == Action::Kind::PlayLand) { continue; }
+        if (n_casts > 0 && x.def != nullptr && (x.def->tmpl == CardTemplate::ManaDork || x.def->params.mana_rock))
+        { casts_source = true; }
+        ++n_casts;
     }
-    if (t_restart_unwinding != 0) { return; }
-    if (boardid::BoardsEqual(state, orig_end))
+    int why = -1;   // -1 = the held line re-made the payer's own
+    bool trade = false;
+    int pass_won = 0;
+    for (int pass = 0; pass < 2; ++pass)
+    {
+        if (pass == 1 && (!(why == -1 || why == 2) || !casts_source)) { break; }
+        rewind.Restore(state, entry, out_breakpoint, bp_capture, passive_complete, passive_events);
+        {
+            ++liferel::t_busy;
+            ++lifepay::t_hold;
+            if (pass == 1) { ++lifepay::t_nobatch; }
+            struct Back { int p; ~Back() { if (p == 1) { --lifepay::t_nobatch; } --lifepay::t_hold; --liferel::t_busy; } } back{ pass };
+            apply();   // THE HOLD: the same plan, painless taps first
+        }
+        if (t_restart_unwinding != 0) { return; }
+        if (boardid::BoardsEqual(state, orig_end)) { why = -1; continue; }
+        trade = false;
+        if (out_breakpoint != nullptr && !(*out_breakpoint == orig_bp)) { why = 6; }
+        else
+        {
+            ++liferel::t_busy;
+            struct Back { ~Back() { --liferel::t_busy; } } back;
+            why = LifeRelBetter(orig_end, state, is_pre_combat, trade);
+        }
+        if (why == 0) { pass_won = pass; break; }
+    }
+    if (why == -1)
     {
         liferel::g_stats.same.fetch_add(1, std::memory_order_relaxed);
         static const bool s_trace_same = EnvOn("MTG_LINE_PAYER_LIFE_TRACE");
         if (s_trace_same && (linepay::IsRealBoard(state) || (linepay::t_ctx_state == &state && linepay::t_ctx_kind == 3)))
         { std::fprintf(stderr, "[life-release] T%d same (life %d)\n", state.turn_number, state.players[state.active_player_index].life); }
         return;
-    }
-    int why = 0;
-    bool trade = false;
-    if (out_breakpoint != nullptr && !(*out_breakpoint == orig_bp)) { why = 6; }
-    else
-    {
-        ++liferel::t_busy;
-        struct Back { ~Back() { --liferel::t_busy; } } back;
-        why = LifeRelBetter(orig_end, state, is_pre_combat, trade);
     }
     // DIAGNOSTIC (MTG_LINE_PAYER_LIFE_TRACE, default off): one line per armed release on the real board or the mana
     // oracle's engine apply (LinePayProbe.h CtxScope kind 3), with each line's taps and life.
@@ -87366,6 +87393,7 @@ static void ApplyPlanDirectLifePay(GameState& state, const TurnSolver::Plan& pla
         if (s_trace_on) { trace(0); }
         liferel::g_stats.accepted.fetch_add(1, std::memory_order_relaxed);
         if (trade) { liferel::g_stats.accepted_trade.fetch_add(1, std::memory_order_relaxed); }
+        if (pass_won == 1) { liferel::g_stats.accepted_nobatch.fetch_add(1, std::memory_order_relaxed); }
         const int a = state.active_player_index;
         liferel::g_stats.life_saved.fetch_add(state.players[a].life - orig_end.players[a].life, std::memory_order_relaxed);
         return;

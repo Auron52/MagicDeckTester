@@ -18930,7 +18930,7 @@ std::uint64_t PayContextDigest()
         | (g_snow_pay_strict ? 64u : 0u) | (g_hold_colorless_in_payment ? 128u : 0u) | (g_in_blink_loop ? 256u : 0u)
         | (g_tap_speculating ? 512u : 0u) | (g_pay_need_live ? 1024u : 0u) | (g_paysac_cracked ? 2048u : 0u));
     if (g_cycle_seed_paying) { mix(0x4359434C45534545ull); }
-    if (lifepay::HoldOn()) { mix(0x4C49464548504F4Cull); }   // THE LIFE RELEASE'S HOLD (ManaPayment.h lifepay)
+    if (lifepay::HoldOn()) { mix(lifepay::NoBatch() ? 0x4C49464548504F4Dull : 0x4C49464548504F4Cull); }   // THE LIFE RELEASE'S HOLD (ManaPayment.h lifepay)
     if (t_pay_reserved_host > 0) { mix(0x5245534856484F53ull); mix(static_cast<std::uint32_t>(t_pay_reserved_host)); }
     if (g_dig_cont_demand != nullptr)   // MTG_DIG_FLOAT_HAND_DEMAND; unbound -> digest unchanged
     { mix(0xD16C0D3Dull); for (int i = 0; i < 5; ++i) { mix(static_cast<std::uint32_t>(g_dig_cont_demand[i])); } }
