@@ -8240,6 +8240,46 @@ GapVerdict EnumGapPlan(const GameState& state, bool pre, const TurnSolver::Plan&
         if (w.cls == C_ENUM_GAP) { g_rb[RB_OFF_MENU].fetch_add(1, std::memory_order_relaxed); }
         return w;
     }
+    // ACTIVATION-ONLY DROPS STAND FOR THE PLAN WITHOUT THEM. Since uniform activation-drop reporting (2026-12-27) the
+    // applier names every declared activation it could not pay (Sliver Hive's {5},{T} token once the Hive paid the
+    // cast), where it used to skip several kinds silently -- and a silently skipped activation left a FULL realisation
+    // of "the plan without it", which this verdict then judged. A realisation that pays every cast and loses only
+    // activations is still that payable cast line, so a gate refusing the plan has lost it exactly when the reduced
+    // plan is nowhere on the menu or in the enumeration: judge the reduced plan (the engine's own apply names which
+    // activations fell; each is removed once, by card name). Reporting no longer depends on which kinds report.
+    if (hidden.cls == C_N)
+    {
+        bool has_act = false;
+        for (const Action& a : p.actions)
+        { if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::PlayLand) { has_act = true; break; } }
+        if (has_act)
+        {
+            const EngineReal er = EngineApply(state, pre, p);
+            if (er.cast.empty() && !er.act.empty())
+            {
+                TurnSolver::Plan reduced = p;
+                std::string fell;
+                for (const std::string& d : er.act)
+                {
+                    for (auto it = reduced.actions.begin(); it != reduced.actions.end(); ++it)
+                    {
+                        if (it->kind == Action::Kind::CastFromHand || it->kind == Action::Kind::PlayLand) { continue; }
+                        const std::string nm = it->card_name.str() + " ";
+                        if (d.compare(0, nm.size(), nm) != 0) { continue; }
+                        fell += (fell.empty() ? "" : ", ") + d;
+                        reduced.actions.erase(it);
+                        break;
+                    }
+                }
+                if (reduced.actions.size() < p.actions.size() && !reduced.actions.empty())
+                {
+                    GapVerdict rv = EnumGapPlan(state, pre, reduced, mv);
+                    if (rv.cls != C_N) { rv.detail = "less its unpayable activation(s) [" + fell + "]: " + rv.detail; }
+                    return rv;
+                }
+            }
+        }
+    }
     return hidden;
 }
 } // namespace

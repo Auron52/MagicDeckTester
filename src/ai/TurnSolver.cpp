@@ -11936,6 +11936,10 @@ inline thread_local int t_pre = -1;
 inline thread_local int t_trial_depth = 0;   // > 0 while a LinePays trial applies
 inline std::atomic<long long> g_trials{0}, g_trial_ok{0}, g_nc_fallback{0}, g_calls{0}, g_ns{0}, g_karoo_native{0},
                               g_failfast{0}, g_bound{0}, g_bound_viol{0};
+inline std::atomic<long long> g_ns_cls[3] = {};   // trial time by verdict: yes, fail-fast no, activation-only no
+// MTG_LINEPAYS_WALKS_NOMEMO (DIAGNOSTIC, default off): the trial's verdict is never memoised (every routed walk applies).
+// Tests whether a memoised verdict misses an input the trial reads (the memo key: SpsCrossEnumMemo).
+inline bool NoMemoOn() { static const bool v = EnvOn("MTG_LINEPAYS_WALKS_NOMEMO"); return v; }
 // MTG_LINEPAYS_WALKS_FAILFAST (DEFAULT ON under MTG_LINEPAYS_WALKS; =0 applies the whole plan): see t_failfast.
 inline bool FailFastOn() { static const bool v = EnvOn("MTG_LINEPAYS_WALKS_FAILFAST", true); return v; }
 // MTG_LINEPAYS_TRIAL_UNITS (value-carrying, DEFAULT 0 = unpriced): decision-budget units charged per trial actually
@@ -12011,6 +12015,18 @@ struct TrialAbort {};
 }   // namespace lpwalk
 // -1 when the walk should run natively; otherwise the LinePays verdict (0/1). Defined after the applier.
 static int LinePaysWalkRoute(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel);
+// THE CHEAP REFUSAL (MTG_LINEPAYS_CHEAP_NO; defined after SpwfProvablySupplyShort): true = the trial cannot pay.
+static bool LinePaysColourShort(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel);
+namespace lpwalk
+{
+// MTG_LINEPAYS_CHEAP_NO (value-carrying, DEFAULT 0 = off): before a FULL-mode trial (MTG_LINEPAYS_WALKS=1), a necessary
+// condition on the summed bill (LinePaysColourShort); 1 refuses on it, 2 SHADOW (diagnostic: the bound is evaluated, the
+// trial runs anyway, and a refusal the trial would have paid is counted and printed as a VIOLATION).
+inline int CheapNoMode() { static const int v = EnvInt("MTG_LINEPAYS_CHEAP_NO", 0); return v; }
+inline std::atomic<long long> g_cn_calls{0}, g_cn_short{0}, g_cn_viol{0}, g_cn_cut_ns{0}, g_cn_bail{0}, g_cn_ns{0},
+                              g_cn_cls[3] = {};
+inline thread_local int t_last_cls = -1;   // the last trial's verdict class (0 yes, 1 fail-fast no, 2 act-only no)
+}
 static bool LinePaysWalkEligible();
 namespace lpwalk
 {
@@ -12039,6 +12055,44 @@ int Route(int kind, const GameState& state, const std::vector<Action>& cands, co
             }
         }
         return 0;
+    }
+    bool cheap_short = false;
+    if (CheapNoMode() != 0 && LinePaysWalksMode() == 1)
+    {
+        g_cn_calls.fetch_add(1, std::memory_order_relaxed);
+        const auto c0 = std::chrono::steady_clock::now();
+        cheap_short = LinePaysColourShort(state, cands, sel);
+        g_cn_ns.fetch_add(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - c0).count(),
+                          std::memory_order_relaxed);
+        if (cheap_short)
+        {
+            g_cn_short.fetch_add(1, std::memory_order_relaxed);
+            if (CheapNoMode() == 1) { return 0; }
+            // SHADOW: the trial runs as FULL mode would run it (memoised: a memo hit reports no verdict class).
+            t_last_cls = -1;
+            const auto t0 = std::chrono::steady_clock::now();
+            const int v = LinePaysWalkRoute(state, cands, sel);
+            const long long dt = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                                     std::chrono::steady_clock::now() - t0).count();
+            if (t_last_cls >= 0) { g_cn_cls[t_last_cls].fetch_add(1, std::memory_order_relaxed); }
+            if (v == 1)
+            {
+                if (g_cn_viol.fetch_add(1, std::memory_order_relaxed) < 30)
+                {
+                    std::string nm;
+                    for (int j : sel)
+                    {
+                        const Action& c = cands[static_cast<std::size_t>(j)];
+                        nm += ' '; nm += c.card_name.str();
+                        if (c.kind != Action::Kind::CastFromHand) { nm += "[k" + std::to_string(static_cast<int>(c.kind)) + "]"; }
+                    }
+                    std::fprintf(stderr, "[linepays-cheapno] VIOLATION kind=%d t%d pre=%d |%s\n", kind, state.turn_number,
+                                 t_pre, nm.c_str());
+                }
+            }
+            else if (v == 0) { g_cn_cut_ns.fetch_add(dt, std::memory_order_relaxed); }
+            if (v >= 0) { return v; }   // an NC fallback (-1) walks natively below, as FULL mode does
+        }
     }
     int nat = -1;
     auto ask = [&]() -> bool { if (nat < 0) { Suspend _s; nat = native() ? 1 : 0; } return nat != 0; };
@@ -12936,9 +12990,14 @@ static int XMaxSamePlanExactCredit(const GameState& state, const std::vector<Act
 }
 
 // True = the subset provably cannot be paid (see above); false = not provable, run the walk.
+// `out_credit` (optional; the LinePays cheap refusal, LinePaysColourShort): when the verdict is "not provable" after the
+// whole supply was summed, the part of `supply` that is NOT the board's own untapped sources and floating pools (the
+// subset's own arrivals: land-Aura bonuses, devotion and scaled growth, untapped lands); -1 when the bound bailed out
+// (a member it does not price) or stopped before summing.
 static bool SpwfProvablySupplyShort(const GameState& state, const std::vector<Action>& cands,
-                                    const std::vector<int>& sel)
+                                    const std::vector<int>& sel, int* out_credit = nullptr)
 {
+    if (out_credit != nullptr) { *out_credit = -1; }
     int demand = 0, aura_extra = 0, untap_lands = 0;
     for (int j : sel)
     {
@@ -12998,10 +13057,12 @@ static bool SpwfProvablySupplyShort(const GameState& state, const std::vector<Ac
     // MTG_SPWF_DEVOTION_PREPAID (DEFAULT ON; =0 -> the loose addend): the growth paid for out of the other mana
     // (DevotionGrowthBoundSpwf). A bound, so a verdict never changes: only fewer walks run.
     static const bool s_dev_prepaid = EnvOn("MTG_SPWF_DEVOTION_PREPAID", true);
-    const int supply0 = floating + aura_extra + UntappedManaUpperBound(state, /*for_creature=*/true, 0);
+    const int umub = UntappedManaUpperBound(state, /*for_creature=*/true, 0);
+    const int supply0 = floating + aura_extra + umub;
     int supply = supply0 + (s_dev_prepaid ? DevotionGrowthBoundSpwf(state, cands, sel, supply0)
                                           : DevotionGrowthBound(state, cands, &sel));
-    if (demand <= supply) { return false; }
+    auto credit_out = [&] { if (out_credit != nullptr) { *out_credit = supply - floating - umub; } };
+    if (demand <= supply) { credit_out(); return false; }
     // MTG_SCALED_GROWTH_BOUND: an untapped Three Tree City yields one more per creature of its type the walk pays
     // before it taps (the walk's grower order), which the bound reads at the board's current count. +1 per matching
     // selected creature cast per such land: an upper bound. Merfolk Turns s30000762 T4: {Seahunter, Dockhand} is 5
@@ -13023,7 +13084,7 @@ static bool SpwfProvablySupplyShort(const GameState& state, const std::vector<Ac
                     && a.def->card.m_subtypes.HasId(chosen)) { ++supply; }
             }
         }
-        if (demand <= supply) { return false; }
+        if (demand <= supply) { credit_out(); return false; }
     }
     if (untap_lands > 0)
     {
@@ -13037,7 +13098,55 @@ static bool SpwfProvablySupplyShort(const GameState& state, const std::vector<Ac
         }
         supply += untap_lands * (best_land + aura_extra);
     }
+    if (demand <= supply) { credit_out(); }
     return demand > supply;
+}
+
+// ---- THE LINEPAYS CHEAP REFUSAL (MTG_LINEPAYS_CHEAP_NO; see lpwalk::CheapNoMode) ------------------------------------
+// A NECESSARY condition for the trial to pay `sel`, tested without applying: the SUMMED bill of the subset, paid by the
+// payer itself (TapForCostDirect, colour-exact) from a copy of the enumerated board on which the subset's own arrivals
+// are credited as wild floating mana. Paying the casts one at a time, in any order, from that board spends disjoint
+// untapped sources and floats, so a sequence that pays them all pays the sum from the union of its taps: the summed bill
+// is a relaxation (the line payer's own RestBound argument, LinePayProbe.cpp). The arrivals -- every source the subset
+// itself brings during the line -- come from SpwfProvablySupplyShort's supply terms (land-Aura bonuses, devotion and
+// scaled growth, an untapper's lands), credited as ANY colour; a member that bound does not price makes it bail, and so
+// does anything the arrival credit cannot see:
+//   * any member that is not a hand cast (an activation's {T} or effect, a Vial put, a sac-for-mana);
+//   * a ritual (ritual_float), a cast that adds a mana permanent the bound skips (rock_mana);
+//   * a cost the bill does not state as mana (an alternative / free / evoke / convoke / delve / emerge / phyrexian /
+//     twobrid / Soulfire / surge / spectacle / madness / kicked / adventure / bestow / face-down / replicate / splice).
+// A free or alternative cast's own bill is left out (lower demand: still a relaxation).
+static bool LinePaysColourShort(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel)
+{
+    ManaCost sum{};
+    bool fc = false;
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (a.kind != Action::Kind::CastFromHand || a.def == nullptr) { lpwalk::g_cn_bail.fetch_add(1); return false; }
+        if (a.ritual_float != 0 || a.rock_mana.Total() > 0 || a.evoke || a.awaken || a.splice_count > 0
+            || a.phyrexian_life != 0 || a.twobrid_colored != 0 || a.convoke_green != 0 || a.convoke_other != 0
+            || a.soulfire_own_targets != 0 || a.delve_exile >= 0 || a.emerge || a.has_spectacle || a.surge_pending
+            || a.madness_choice >= 0 || a.kicked || a.adventure || a.bestow || a.face_down != 0
+            || a.replicate_count > 0 || a.cost.phyrexian_count > 0 || a.cost.twobrid_count > 0)
+        { lpwalk::g_cn_bail.fetch_add(1); return false; }
+        if (a.free_cast || a.alt_cost) { continue; }
+        AddManaCost(sum, a.cost);
+        fc = fc || a.def->card.IsCreature();
+    }
+    int credit = -1;
+    if (SpwfProvablySupplyShort(state, cands, sel, &credit)) { return true; }
+    if (credit < 0) { lpwalk::g_cn_bail.fetch_add(1); return false; }
+    static thread_local GameState t_cn;
+    t_cn = state;
+    t_cn.floating_mana.wild += credit;
+    t_cn.floating_mana.wild_c += credit;   // an arrival credited as any mana, {C} included
+    ++workctr::t_mute;   // leaves no trace on the priced meter
+    bool ok = true;
+    try { ok = TapForCostDirect(t_cn, sum, fc); }
+    catch (...) { ok = true; }
+    --workctr::t_mute;
+    return !ok;
 }
 
 // ---- MTG_PAY_CENSUS: payability-probe call census (DIAGNOSTIC, print-only, default OFF) ----------
@@ -86757,6 +86866,19 @@ static int LinePaysWalkRoute(const GameState& state, const std::vector<Action>& 
         TurnSolver::Plan probe;
         probe.actions.reserve(sel.size());
         for (int j : sel) { probe.actions.push_back(cands[static_cast<std::size_t>(j)]); }
+        // A SEARCHED RESOLUTION CHOICE THAT SPENDS MANA SOURCES is taken at its mana-maximal value. The walk asks whether
+        // the subset is payable at all, BEFORE the plan's axes are expanded (the emitted plan's pinned clones carry the
+        // choice); an unpinned action resolves at the provider's default, which answers for one clone only. Guild Summit
+        // (etb_tap_subtype_draw: "you may tap any number of untapped Gates", the count searched on the ETB choice axis,
+        // chosen_x = N + 1, 0 = unpinned) is pinned to N = 0, which taps no Gate: the decline clone is on every axis.
+        // Maze's End seed 8910267 gi 266 (d8 b0: T7 instead of T6): the unpinned Summit's pay-first count tapped the Gates
+        // the plan's trailing Maze's End activation needed, so every {Summit, ..., Maze's End} subset was vetoed while its
+        // decline clone pays (the native walk, which never taps for the ETB, admitted them).
+        for (Action& a : probe.actions)
+        {
+            if (a.kind == Action::Kind::CastFromHand && a.def != nullptr && !a.def->params.etb_tap_subtype_draw.empty()
+                && a.chosen_x <= 0) { a.chosen_x = 1; }
+        }
         probe.land_decided = true;
         // Everything the trial writes that its caller could read, put back on exit.
         const std::uint64_t drops0 = g_dropped_cast_count, strand0 = g_stranded_activation_count,
@@ -86766,6 +86888,7 @@ static int LinePaysWalkRoute(const GameState& state, const std::vector<Action>& 
         const std::uint64_t bpm = g_bp_scoped_mask, bpcd = g_bp_canon_drop_mask, bpa = g_bp_any_last,
                             bpco = g_bp_classon_last, bpbc = g_bp_base_canon_last, bpta = g_bp_truncasym_last;
         const unsigned long long epoch0 = linepay::t_hidden_epoch;
+        bool ff_hit = false;
         // The scratch board: copy-ASSIGNED into a per-thread buffer that stays warm across trials (no fresh allocation
         // of every zone per trial; trials never nest, t_trial_depth). The applier's rewind entry is `state` itself
         // (t_atkrel_entry, as the attack release passes its own entry copy): equal to the scratch board at entry.
@@ -86804,11 +86927,22 @@ static int LinePaysWalkRoute(const GameState& state, const std::vector<Action>& 
             const long long nb_u0 = nb_budget != nullptr ? nb_budget->Used() : 0;
             if (s_nobill) { ++workctr::t_mute; }
             try { ApplyPlanDirectLinePay(copy, probe, pre, nullptr, nullptr, nullptr, __LINE__, nullptr, nullptr); }
-            catch (const lpwalk::TrialAbort&) { lpwalk::g_failfast.fetch_add(1, std::memory_order_relaxed); }
+            catch (const lpwalk::TrialAbort&) { lpwalk::g_failfast.fetch_add(1, std::memory_order_relaxed); ff_hit = true; }
             if (s_nobill) { --workctr::t_mute; }
             if (nb_budget != nullptr && nb_budget->Used() > nb_u0) { nb_budget->Refund(nb_budget->Used() - nb_u0); }
         }
-        const bool ok = t_cast_drops.empty() && t_act_drops.empty();
+        // MTG_LINEPAYS_ACT_DROP_OK (DIAGNOSTIC, default off): a trial whose only drops are activations answers yes (the
+        // apply realises the plan without them, as a native yes does) -- tests whether vetoing such plans loses lines.
+        static const bool s_act_ok = EnvOn("MTG_LINEPAYS_ACT_DROP_OK");
+        // An activation the trailing pass reports through the CAST sink (ActivatePermAbility, PutFromHandAbility: named
+        // "<card> (activation)") is an activation drop too.
+        bool casts_paid = true;
+        for (const std::string& d : t_cast_drops)
+        {
+            static const std::string kAct = " (activation)";
+            if (d.size() < kAct.size() || d.compare(d.size() - kAct.size(), kAct.size(), kAct) != 0) { casts_paid = false; break; }
+        }
+        const bool ok = s_act_ok ? casts_paid : (t_cast_drops.empty() && t_act_drops.empty());
         // MTG_LINEPAYS_WALKS_TRACE=<turn> (DIAGNOSTIC, default 0 = off): every trial on that turn, with its drops.
         static const int s_trace_turn = EnvInt("MTG_LINEPAYS_WALKS_TRACE", 0);
         if (s_trace_turn != 0 && state.turn_number == s_trace_turn)
@@ -86838,8 +86972,13 @@ static int LinePaysWalkRoute(const GameState& state, const std::vector<Action>& 
         g_bp_scoped_mask = bpm; g_bp_canon_drop_mask = bpcd; g_bp_any_last = bpa; g_bp_classon_last = bpco;
         g_bp_base_canon_last = bpbc; g_bp_truncasym_last = bpta;
         if (ok) { lpwalk::g_trial_ok.fetch_add(1, std::memory_order_relaxed); }
-        lpwalk::g_ns.fetch_add(std::chrono::duration_cast<std::chrono::nanoseconds>(
-                                   std::chrono::steady_clock::now() - t0).count(), std::memory_order_relaxed);
+        const long long dt = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                                 std::chrono::steady_clock::now() - t0).count();
+        lpwalk::g_ns.fetch_add(dt, std::memory_order_relaxed);
+        // The time per verdict class (printed with the stats): 0 yes, 1 fail-fast no (a cast drop), 2 no by an
+        // activation drop alone (the whole plan applied).
+        lpwalk::g_ns_cls[ok ? 0 : (ff_hit ? 1 : 2)].fetch_add(dt, std::memory_order_relaxed);
+        lpwalk::t_last_cls = ok ? 0 : (ff_hit ? 1 : 2);
         return ok;
     };
     if (nc)
@@ -86853,7 +86992,7 @@ static int LinePaysWalkRoute(const GameState& state, const std::vector<Action>& 
     }
     const std::uint64_t salt = 0x4C50574Bull * 4 + (pre ? 2 : 1);   // "LPWK", the main
     const long long run0 = lpwalk::t_trials_run;
-    const bool ok = SpsCrossEnumMemo(state, cands, sel, trial, salt);
+    const bool ok = lpwalk::NoMemoOn() ? trial() : SpsCrossEnumMemo(state, cands, sel, trial, salt);
     // The price (MTG_LINEPAYS_TRIAL_UNITS), charged after the memo so the trial's own store is never refused for it.
     if (lpwalk::TrialUnits() > 0 && lpwalk::t_trials_run != run0)
     { ConsumeAtN(TurnSolver::DecisionBudget(), unitsite::kGreedyWalk, lpwalk::TrialUnits()); }
@@ -86870,6 +87009,15 @@ struct Printer
                      "karoo_native=%lld trial_ms=%.1f bound=%lld bound_viol=%lld\n", LinePaysWalksMode(), g_calls.load(),
                      g_trials.load(), g_trial_ok.load(), g_failfast.load(), g_nc_fallback.load(), g_karoo_native.load(),
                      g_ns.load() / 1e6, g_bound.load(), g_bound_viol.load());
+        std::fprintf(stderr, "[linepays-walks] trial_ms by verdict: yes=%.1f failfast_no=%.1f act_only_no=%.1f\n",
+                     g_ns_cls[0].load() / 1e6, g_ns_cls[1].load() / 1e6, g_ns_cls[2].load() / 1e6);
+        if (CheapNoMode() != 0)
+        {
+            std::fprintf(stderr, "[linepays-cheapno] mode=%d calls=%lld short=%lld (trial: yes=%lld ff_no=%lld act_no=%lld) "
+                         "VIOLATIONS=%lld bound_ms=%.1f refused_trial_ms=%.1f\n", CheapNoMode(), g_cn_calls.load(),
+                         g_cn_short.load(), g_cn_cls[0].load(), g_cn_cls[1].load(), g_cn_cls[2].load(), g_cn_viol.load(),
+                         g_cn_ns.load() / 1e6, g_cn_cut_ns.load() / 1e6);
+        }
         if (ReuseProbeOn())
         {
             std::fprintf(stderr, "[linepays-reuse] trial_yes_keyed=%lld root_applies=%lld root_hits=%lld nested_applies=%lld "
