@@ -111,6 +111,21 @@ Lifegain, Selesnya Lifegain, Zombies and Fluctuator.
 
 Run these per deck, on paired seeds, in Standard and 2HG.
 
+**Validation question (USER 2026-12-27):** *"How much effort are we saving by skipping lookahead
+bottoming and how negative is that in terms of quality? We may be okay with some losses on bottoming
+quality if it does indeed speed things up, but it is important to avoid heavy losses because they make the
+play way too different from the eventual result with the mulligan profile. Hence, we want to move to the
+discard heuristic as soon as we can manage it."*
+
+Every report therefore gives two numbers side by side:
+- The effort saved: wall ms/game and bottom_msec per arm.
+- The quality cost: the paired change in average win turn, and the slower and faster game counts, against
+  the clairvoyant shipped arm.
+
+A large quality loss disqualifies a bottoming even if it is cheap, because it makes development-time play
+too unlike the play the profile will eventually produce. The 40-game smoke only shows that the levers
+work. The real reading needs a sample sized to resolve about 0.05 turns, in Standard and 2HG.
+
 **Measurement 1: before the profile, once the policy is approved.** Three arms, which separate the
 clairvoyance effect from the effect of the rollouts' judgement:
 
