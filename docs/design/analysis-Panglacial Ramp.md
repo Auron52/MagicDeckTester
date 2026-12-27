@@ -219,18 +219,12 @@ Ten hand-played games (`references/Panglacial_Ramp`, s1..s10), same opening hand
 No shortfall. The search's 0.50-turn lead is almost all knowledge of the library order (0.45 of it goes when blinded). Clearest case: s6 T4,
 Debt to the Deathless instead of the USER's Panglacial Wurm, right only because a second Debt is the T5 draw; no blind sample wins on T5.
 
-## Cleanup-discard bucket policy (PROPOSED 2026-12-27, NOT implemented; needs the USER's approval)
+## Cleanup-discard bucket policy (USER design 2026-12-27; code written, not built)
 
-USER 2026-12-27: "It should be a bucket policy, not a list." Today the deck uses the generic rule (highest mana value first; the real discard is
-searched over the whole hand, the lookahead takes the front). Evidence: 2 cleanup discards in 400 games, both already optimal, so expect no measurable gain.
-Generic's fault: after Wurm / Farewell / Eviction it sheds Mirari's Wake.
-
-Quotas, filled in this order, counting the battlefield first; only overflow is shed:
-1. Lands: five, covering 2 W, 2 B, 2 G first.
-2. Engine: one Mirari's Wake.
-3. Ramp: one land search (Cultivate, then Kodama's Reach) until seven lands are in play; one extra land drop (Exploration, then Burgeoning) while two or more lands are in hand.
-4. Finishers: two. Debt to the Deathless first, then Panglacial Wurm. One Wurm in the library counts as a finisher held while a search is available (fetch, Verge, Cultivate, Reach).
-
-Overflow, first to go: Farewell, Merciless Eviction, Panglacial Wurm, Burgeoning, Exploration, spare lands, Kodama's Reach, Cultivate, Debt to the Deathless, Mirari's Wake.
-Spare lands, first to go: Plains, Swamp, Godless Shrine, Forest, Indatha Triome, Overgrown Tomb, Temple Garden, Wooded Foothills, Verdant Catacombs, Windswept Heath, Krosan Verge.
-Implement before any keep-table generation (it changes the play digest). Validate: rule against searched labels, zero regret; paired A/B non-inferior.
+The USER's words are quoted at `panglacialshed` in DecisionProviders.cpp. Lever `MTG_PANGLACIAL_BUCKET_DISCARD`, default ON.
+Buckets: mana 4 (up to two two-land cards: Krosan Verge, Cultivate, Kodama's Reach; the rest lands by colour need); Debt 1, else a Wurm; Wake 1; Exploration 1, else Burgeoning.
+USER, later: once we have enough to reach five lands, the later mana goes below Debt and Wake (mana owed = 4, less once lands in play plus kept mana reach five).
+Details I filled in, told to the USER: a Wake / Exploration / Burgeoning in play fills its bucket; spare lands go by colour need, then in the order below; order inside the overflow:
+Farewell, Merciless Eviction, Panglacial Wurm, Burgeoning, Exploration, Plains, Swamp, Godless Shrine, Forest, Indatha Triome, Overgrown Tomb, Temple Garden, Wooded Foothills, Verdant Catacombs, Windswept Heath, Krosan Verge, Kodama's Reach, Cultivate, Debt to the Deathless, Mirari's Wake.
+Evidence for the old rule: 2 cleanup discards in 400 games, both optimal, so no measurable gain is expected.
+To do: build, unit case, paired on/off A/B (non-inferior), land with the next batch, before any keep-table generation.

@@ -5292,6 +5292,10 @@ public:
     int  LandEntryOrderClass(const GameState& s, int controller, const CardDefinition& def) const override;
     bool PlanIdentityFoldLive(const GameState& s) const override;
     void PlanIdentityFold(const GameState& s, const std::vector<PlanView>& plans, std::vector<char>& admit) const override;
+    // CLEANUP DISCARD: the USER's buckets (MTG_PANGLACIAL_BUCKET_DISCARD, DEFAULT ON; 2026-12-27, verbatim at the
+    // definition): four mana cards (two of them acceleration), one Debt, one Wake, one Exploration.
+    std::vector<int> CleanupDiscardCandidates(const GameState& s,
+                                              const std::vector<std::string>* required_pieces) const override;
     // THE LAND SEARCHES (MTG_PANGLACIAL_LAND_PRUNE, DEFAULT ON; the USER's rule, verbatim at the definition): two green
     // sources, then a colour the hand needs and we lack, then two white and two black, then more green. Every search
     // keeps the best pick; Cultivate / Kodama's Reach keep the best pair both ways round (which one enters); a fetchland

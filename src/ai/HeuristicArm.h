@@ -1266,6 +1266,7 @@ enum Slot : int
     SHRINES_GROVE_TRAILING,   // MTG_SHRINES_GROVE_TRAILING  Shrines: Sterling Grove's lead twin (before the casts) is not offered. Default ON
     SHRINES_EDGE_BOUND,       // MTG_SHRINES_EDGE_BOUND  Shrines: the damage bound that refutes a node under its cutoff (a proof; TurnSolver EdgeNoWin). Default ON
     GREEDY_VALUE_BOUND,       // MTG_GREEDY_VALUE_BOUND  the greedy solve's value bound under GreedyValueIsSum (an identity). Default ON
+    PANGLACIAL_BUCKET_DISCARD, // MTG_PANGLACIAL_BUCKET_DISCARD  Panglacial Ramp's cleanup-discard buckets (USER 2026-12-27). Default ON; =0 -> the generic highest-mana-value rule
     COUNT
 };
 
@@ -2476,6 +2477,7 @@ inline const char* Name(int slot)
         "MTG_SHRINES_GROVE_TRAILING",
         "MTG_SHRINES_EDGE_BOUND",
         "MTG_GREEDY_VALUE_BOUND",
+        "MTG_PANGLACIAL_BUCKET_DISCARD",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
