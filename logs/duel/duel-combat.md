@@ -138,3 +138,10 @@ rule-1 / tier-2 block valuation counts material as P+T (race leaf `my_mat += pw 
 CEN__EE__Stompy__00 and CEN__Stompy__EE__00, both games with Parallax Wave in play (66/67 mentions in the probe
 traces): **byte-identical to base** (digests c95d5766080e96fa, d6052680ffa886e0). The multi-block / tapped / lazy-chump
 leaf does not move them. A combat2 run of the same two isolates the Wave fix 59d586571 (below, once built).
+
+## combat2 (59d586571) build + A/B refresh
+`burst_combat2`: build=0 test=0, **5887/5887 test cases pass** (test_duel.cpp:829 "Wave exiles an unblockable lethal-ish
+attacker" now passes). Binary `build/wt/duel-combat/Release/mtg`, copy `build/scratch/duel-combat/mtg.combat2`.
+The A/B arms `build/scratch/bigq/combat_ab_{fix,burn}/mtg.kab` were replaced by the combat2 binary and BIN.txt was
+rewritten. `dry_check.py`: **DRY CHECK OK (280 deal keys, 640 jobs)**. Jobs 40-43 are READY; they stay HELD by their
+rc=HOLD .DONE files until the parent releases them.
