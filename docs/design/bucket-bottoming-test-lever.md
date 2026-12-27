@@ -196,3 +196,9 @@ not sufficient). Every bottoming arm runs unconfounded AND confounded in one poo
 bottoming still beats bucket under confound gets a per-game inference write-up (hand, each arm's bottoms, the game, a
 blind-EV probe over fresh continuations), with a verdict of clairvoyance, variance or a real bucket defect, plus a
 proposed amendment for the USER. Work: wip/bucket-bottom-20261227.
+
+> "And, to be clear, it doesn't need to be 100% as good as the lookahead even after confounding, but it would be
+> preferable if it were at least close if this is to be the default going forward." (USER 2026-12-27)
+
+So the bar for a default switch is closeness: the confounded shipped-vs-bucket gap is reported with its standard error,
+and the USER judges "close". Bucket does not have to match confounded lookahead.
