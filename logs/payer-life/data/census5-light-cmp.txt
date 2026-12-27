@@ -1,0 +1,33 @@
+class totals (base -> new):
+  APPLY-DROP-ORDER             3 ->       3
+  CONTINUATION-DIFFERS        29 ->      29
+  DOMINATED-CREATURE          20 ->      20
+  DOMINATED-LAND             230 ->     229
+  DOMINATED-LIFE              92 ->      73
+  DROP-COVERED               285 ->     285
+  ENUM-GAP                     2 ->       2
+  PHANTOM                    417 ->     417
+  UNMODELED                  318 ->     318
+per deck changes:
+  selesnya_lifegain          DOMINATED-LAND 74->73, DOMINATED-LIFE 50->31
+flags opened at decisions also audited in base (by class): Counter()
+flags opened at decisions not flagged in base (by class): Counter()
+DOMINATED-LIFE decisions: base 24 new 18 closed 6 opened 0
+   still/new: ('creature_giving', '7310006', '5', '2', '1')
+   still/new: ('creature_giving', '7310009', '8', '2', '1')
+   still/new: ('creature_giving', '7310009', '8', '4', '1')
+   still/new: ('creature_giving', '7310024', '23', '3', '1')
+   still/new: ('creature_giving', '7310039', '38', '5', '1')
+   still/new: ('gods', '7310019', '18', '3', '1')
+   still/new: ('keep_mana', '7310017', '16', '6', '1')
+   still/new: ('selesnya_lifegain', '7310001', '0', '3', '1')
+   still/new: ('selesnya_lifegain', '7310009', '8', '3', '1')
+   still/new: ('selesnya_lifegain', '7310010', '9', '3', '1')
+   still/new: ('selesnya_lifegain', '7310016', '15', '7', '1')
+   still/new: ('selesnya_lifegain', '7310017', '16', '4', '1')
+   still/new: ('selesnya_lifegain', '7310029', '28', '3', '1')
+   still/new: ('selesnya_lifegain', '7310035', '34', '4', '1')
+   still/new: ('selesnya_lifegain', '7310035', '34', '5', '1')
+   still/new: ('selesnya_lifegain', '7310037', '36', '5', '1')
+   still/new: ('selesnya_lifegain', '7310038', '37', '3', '1')
+   still/new: ('treasure_hunt', '7310032', '31', '3', '1')

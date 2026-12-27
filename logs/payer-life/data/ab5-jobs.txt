@@ -1,0 +1,46 @@
+red_elementals__base_s9740001: played=200 avg=4.3150 digest=d68581681561e62f ms=43957 units=733848 cpu=32936 bottom_msec=0 bottom_work=0
+red_elementals__life_s9740001: played=200 avg=4.3150 digest=d68581681561e62f ms=43710 units=733831 cpu=33735 bottom_msec=0 bottom_work=0
+soldiers__base_s9740001: played=200 avg=4.1800 digest=48564470f2eb8dcb ms=35978 units=445693 cpu=26185 bottom_msec=6 bottom_work=0
+soldiers__life_s9740001: played=200 avg=4.1800 digest=48564470f2eb8dcb ms=34583 units=445693 cpu=26241 bottom_msec=0 bottom_work=0
+cmc_burn__base_s9740001: played=300 avg=4.4067 digest=a600462c8f90fdd5 ms=70716 units=978057 cpu=51460 bottom_msec=5 bottom_work=0
+cmc_burn__life_s9740001: played=300 avg=4.4067 digest=9d2a78be2d18c266 ms=77462 units=998626 cpu=60886 bottom_msec=0 bottom_work=0
+gods__base_s9740001: played=200 avg=5.6250 digest=cf7f4a26fa575beb ms=4555446 units=11019126 cpu=3480841 bottom_msec=0 bottom_work=0
+landfall_elementals__base_s9740001: played=300 avg=4.3167 digest=e20b1b0857d86ead ms=874508 units=7521929 cpu=675956 bottom_msec=2 bottom_work=0
+landfall_elementals__life_s9740001: played=300 avg=4.3167 digest=e20b1b0857d86ead ms=875766 units=7541733 cpu=693118 bottom_msec=0 bottom_work=0
+prevent_damage__base_s9740001: played=300 avg=5.4733 digest=6bbe126b3fb2a5e5 ms=1018191 units=11788836 cpu=790320 bottom_msec=0 bottom_work=0
+selesnya_lifegain__base_s9740001: played=300 avg=4.5900 digest=5bd378d7d775af50 ms=162513 units=1204779 cpu=126415 bottom_msec=0 bottom_work=0
+selesnya_lifegain__life_s9740001: played=300 avg=4.5900 digest=af964c4c3f3479e9 ms=190407 units=1227374 cpu=151780 bottom_msec=0 bottom_work=0
+prevent_damage__life_s9740001: played=300 avg=5.4733 digest=6bbe126b3fb2a5e5 ms=991656 units=11788836 cpu=782730 bottom_msec=0 bottom_work=0
+gods__life_s9740001: played=200 avg=5.6250 digest=cf7f4a26fa575beb ms=4563304 units=11000223 cpu=3528330 bottom_msec=0 bottom_work=0
+melira_pod__base_s9740001: played=300 avg=4.6667 digest=eb63e288ab57b4fa ms=1868332 units=30912065 cpu=1468719 bottom_msec=5 bottom_work=0
+treasure_hunt__base_s9740001: played=200 avg=4.1000 digest=a6b849c7980bbec4 ms=79144 units=1529543 cpu=60313 bottom_msec=0 bottom_work=0
+treasure_hunt__life_s9740001: played=200 avg=4.1000 digest=a6b849c7980bbec4 ms=80756 units=1529553 cpu=60018 bottom_msec=0 bottom_work=0
+creature_giving__base_s9740001: played=200 avg=4.6400 digest=bb4d42dab7c7b4ae ms=444823 units=4415766 cpu=328720 bottom_msec=1 bottom_work=0
+1_drop_burn__base_s9740001: played=200 avg=3.6450 digest=ae68a6bd9276b6c3 ms=42226 units=710107 cpu=32908 bottom_msec=0 bottom_work=0
+1_drop_burn__life_s9740001: played=200 avg=3.6450 digest=ae68a6bd9276b6c3 ms=43353 units=710050 cpu=33162 bottom_msec=0 bottom_work=0
+creature_giving__life_s9740001: played=200 avg=4.6400 digest=bb4d42dab7c7b4ae ms=438932 units=4421149 cpu=340329 bottom_msec=0 bottom_work=0
+auras__base_s9740001: played=200 avg=4.0350 digest=c1a009c6bd147865 ms=39348 units=448294 cpu=27902 bottom_msec=69 bottom_work=0
+auras__life_s9740001: played=200 avg=4.0350 digest=c1a009c6bd147865 ms=37896 units=456618 cpu=27752 bottom_msec=0 bottom_work=0
+melira_pod__life_s9740001: played=300 avg=4.6633 digest=627fce6526611218 ms=1942664 units=31260654 cpu=1552245 bottom_msec=0 bottom_work=0
+blood_sun__base_s9740001: played=200 avg=5.2000 digest=b274e6a3beef26c6 ms=7923877 units=81585376 cpu=6237418 free_avg=0.1650 extra_avg=2.6050 bottom_msec=6297197 bottom_work=65611297
+eldrazi_displacer_flicker__base_s9740001: played=300 avg=4.0167 digest=88421d5aadbcb8dd ms=761282 units=5218015 cpu=621259 bottom_msec=0 bottom_work=0
+fungus__base_s9740001: played=300 avg=4.5133 digest=7d5360949aedebed ms=126243 units=1767284 cpu=104750 bottom_msec=0 bottom_work=0
+fungus__life_s9740001: played=300 avg=4.5133 digest=a7ba14d1de1f3938 ms=146453 units=1762529 cpu=120836 bottom_msec=0 bottom_work=0
+blood_sun__life_s9740001: played=200 avg=5.2000 digest=b274e6a3beef26c6 ms=7698676 units=83019955 cpu=6405550 free_avg=0.1650 extra_avg=2.6050 bottom_msec=6117575 bottom_work=66506699
+maze_s_end__base_s9740001: played=200 avg=5.3700 digest=f89b7edd48f8eea7 ms=621736 units=6236642 cpu=504540 bottom_msec=3 bottom_work=0
+eldrazi_displacer_flicker__life_s9740001: played=300 avg=4.0167 digest=88421d5aadbcb8dd ms=753525 units=5220844 cpu=648249 bottom_msec=0 bottom_work=0
+merfolk__base_s9740001: played=200 avg=4.2000 digest=b60fc043b7a3f0c5 ms=66007 units=747119 cpu=51774 bottom_msec=0 bottom_work=0
+merfolk__life_s9740001: played=200 avg=4.2000 digest=b60fc043b7a3f0c5 ms=63875 units=748898 cpu=52385 bottom_msec=0 bottom_work=0
+maze_s_end__life_s9740001: played=200 avg=5.3700 digest=f89b7edd48f8eea7 ms=598366 units=6236644 cpu=498398 bottom_msec=0 bottom_work=0
+midrange_burn__base_s9740001: played=200 avg=4.4050 digest=c5983121e4cc4a75 ms=175484 units=2805124 cpu=146346 bottom_msec=0 bottom_work=0
+midrange_burn__life_s9740001: played=200 avg=4.4050 digest=c5983121e4cc4a75 ms=175142 units=2805987 cpu=145347 bottom_msec=0 bottom_work=0
+modern_rw_burn__base_s9740001: played=200 avg=3.7350 digest=95154b9d6c95d8f6 ms=102688 units=1593300 cpu=84892 bottom_msec=0 bottom_work=0
+modern_rw_burn__life_s9740001: played=200 avg=3.7350 digest=95154b9d6c95d8f6 ms=96598 units=1593300 cpu=85103 bottom_msec=0 bottom_work=0
+pirates__base_s9740001: played=200 avg=4.4150 digest=d84137df7cdd40ad ms=73062 units=866928 cpu=57847 bottom_msec=0 bottom_work=0
+pirates__life_s9740001: played=200 avg=4.4150 digest=d84137df7cdd40ad ms=70565 units=867450 cpu=59073 bottom_msec=0 bottom_work=0
+vampires__base_s9740001: played=200 avg=4.2050 digest=2598ccd5cbe7c467 ms=86760 units=1344832 cpu=70022 bottom_msec=0 bottom_work=0
+vampires__life_s9740001: played=200 avg=4.2050 digest=2598ccd5cbe7c467 ms=78870 units=1344818 cpu=71119 bottom_msec=0 bottom_work=0
+modern_auras__base_s9740001: played=200 avg=4.8850 digest=b7c3c9cf96df4695 ms=2241759 units=32559809 cpu=1961298 bottom_msec=1739145 bottom_work=25572261
+modern_auras__life_s9740001: played=200 avg=4.8850 digest=b7c3c9cf96df4695 ms=2189043 units=32566522 cpu=1974462 bottom_msec=1704747 bottom_work=25583433
+coin_flip__base_s9740001: played=200 avg=4.1900 digest=4a1a69d56138cebb ms=9221155 units=57380280 cpu=7864746 free_avg=0.0000 extra_avg=0.4200 bottom_msec=7185509 bottom_work=45858291
+coin_flip__life_s9740001: played=200 avg=4.1900 digest=4a1a69d56138cebb ms=8936045 units=57473729 cpu=7759364 free_avg=0.0000 extra_avg=0.4200 bottom_msec=6967764 bottom_work=45951732

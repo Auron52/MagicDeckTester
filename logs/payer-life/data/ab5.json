@@ -1,0 +1,441 @@
+{
+ "jobs": [
+  {
+   "name": "melira_pod__base_s9740001",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 300,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "melira_pod__life_s9740001",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 300,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json"
+  },
+  {
+   "name": "fungus__base_s9740001",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 300,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "fungus__life_s9740001",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 300,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Fungus/Fungus.profile.json"
+  },
+  {
+   "name": "cmc_burn__base_s9740001",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 300,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "cmc_burn__life_s9740001",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 300,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json"
+  },
+  {
+   "name": "prevent_damage__base_s9740001",
+   "deck": "decks/Prevent Damage/Prevent Damage.cod",
+   "games": 300,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "prevent_damage__life_s9740001",
+   "deck": "decks/Prevent Damage/Prevent Damage.cod",
+   "games": 300,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Prevent Damage/Prevent Damage.profile.json"
+  },
+  {
+   "name": "eldrazi_displacer_flicker__base_s9740001",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 300,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__life_s9740001",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 300,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json"
+  },
+  {
+   "name": "selesnya_lifegain__base_s9740001",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 300,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__life_s9740001",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 300,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json"
+  },
+  {
+   "name": "landfall_elementals__base_s9740001",
+   "deck": "decks/Landfall Elementals/Landfall Elementals.cod",
+   "games": 300,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Landfall Elementals/Landfall Elementals.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "landfall_elementals__life_s9740001",
+   "deck": "decks/Landfall Elementals/Landfall Elementals.cod",
+   "games": 300,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Landfall Elementals/Landfall Elementals.profile.json"
+  },
+  {
+   "name": "auras__base_s9740001",
+   "deck": "decks/Auras/Auras.cod",
+   "games": 200,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Auras/Auras.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "auras__life_s9740001",
+   "deck": "decks/Auras/Auras.cod",
+   "games": 200,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Auras/Auras.profile.json"
+  },
+  {
+   "name": "blood_sun__base_s9740001",
+   "deck": "decks/Blood Sun/Blood Sun.cod",
+   "games": 200,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Blood Sun/Blood Sun.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "blood_sun__life_s9740001",
+   "deck": "decks/Blood Sun/Blood Sun.cod",
+   "games": 200,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Blood Sun/Blood Sun.profile.json"
+  },
+  {
+   "name": "coin_flip__base_s9740001",
+   "deck": "decks/Coin Flip/Coin Flip.cod",
+   "games": 200,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Coin Flip/Coin Flip.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "coin_flip__life_s9740001",
+   "deck": "decks/Coin Flip/Coin Flip.cod",
+   "games": 200,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Coin Flip/Coin Flip.profile.json"
+  },
+  {
+   "name": "creature_giving__base_s9740001",
+   "deck": "decks/Creature Giving/Creature Giving.cod",
+   "games": 200,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Creature Giving/Creature Giving.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "creature_giving__life_s9740001",
+   "deck": "decks/Creature Giving/Creature Giving.cod",
+   "games": 200,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Creature Giving/Creature Giving.profile.json"
+  },
+  {
+   "name": "gods__base_s9740001",
+   "deck": "decks/Gods/Gods.cod",
+   "games": 200,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Gods/Gods.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "gods__life_s9740001",
+   "deck": "decks/Gods/Gods.cod",
+   "games": 200,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Gods/Gods.profile.json"
+  },
+  {
+   "name": "maze_s_end__base_s9740001",
+   "deck": "decks/Maze's End/Maze's End.cod",
+   "games": 200,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Maze's End/Maze's End.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "maze_s_end__life_s9740001",
+   "deck": "decks/Maze's End/Maze's End.cod",
+   "games": 200,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Maze's End/Maze's End.profile.json"
+  },
+  {
+   "name": "merfolk__base_s9740001",
+   "deck": "decks/Merfolk/Merfolk.cod",
+   "games": 200,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Merfolk/Merfolk.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "merfolk__life_s9740001",
+   "deck": "decks/Merfolk/Merfolk.cod",
+   "games": 200,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Merfolk/Merfolk.profile.json"
+  },
+  {
+   "name": "midrange_burn__base_s9740001",
+   "deck": "decks/Midrange Burn/Midrange Burn.cod",
+   "games": 200,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Midrange Burn/Midrange Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "midrange_burn__life_s9740001",
+   "deck": "decks/Midrange Burn/Midrange Burn.cod",
+   "games": 200,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Midrange Burn/Midrange Burn.profile.json"
+  },
+  {
+   "name": "modern_auras__base_s9740001",
+   "deck": "decks/Modern Auras/Modern Auras.cod",
+   "games": 200,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Modern Auras/Modern Auras.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "modern_auras__life_s9740001",
+   "deck": "decks/Modern Auras/Modern Auras.cod",
+   "games": 200,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Modern Auras/Modern Auras.profile.json"
+  },
+  {
+   "name": "modern_rw_burn__base_s9740001",
+   "deck": "decks/Modern RW Burn/Modern RW Burn.cod",
+   "games": 200,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Modern RW Burn/Modern RW Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "modern_rw_burn__life_s9740001",
+   "deck": "decks/Modern RW Burn/Modern RW Burn.cod",
+   "games": 200,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Modern RW Burn/Modern RW Burn.profile.json"
+  },
+  {
+   "name": "pirates__base_s9740001",
+   "deck": "decks/Pirates/Pirates.cod",
+   "games": 200,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Pirates/Pirates.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "pirates__life_s9740001",
+   "deck": "decks/Pirates/Pirates.cod",
+   "games": 200,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Pirates/Pirates.profile.json"
+  },
+  {
+   "name": "red_elementals__base_s9740001",
+   "deck": "decks/Red Elementals/Red Elementals.cod",
+   "games": 200,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Red Elementals/Red Elementals.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "red_elementals__life_s9740001",
+   "deck": "decks/Red Elementals/Red Elementals.cod",
+   "games": 200,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Red Elementals/Red Elementals.profile.json"
+  },
+  {
+   "name": "soldiers__base_s9740001",
+   "deck": "decks/Soldiers/Soldiers.cod",
+   "games": 200,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Soldiers/Soldiers.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "soldiers__life_s9740001",
+   "deck": "decks/Soldiers/Soldiers.cod",
+   "games": 200,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Soldiers/Soldiers.profile.json"
+  },
+  {
+   "name": "treasure_hunt__base_s9740001",
+   "deck": "decks/Treasure Hunt/Treasure Hunt.txt",
+   "games": 200,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Treasure Hunt/Treasure Hunt.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "treasure_hunt__life_s9740001",
+   "deck": "decks/Treasure Hunt/Treasure Hunt.txt",
+   "games": 200,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Treasure Hunt/Treasure Hunt.profile.json"
+  },
+  {
+   "name": "vampires__base_s9740001",
+   "deck": "decks/Vampires/Vampires.cod",
+   "games": 200,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Vampires/Vampires.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "vampires__life_s9740001",
+   "deck": "decks/Vampires/Vampires.cod",
+   "games": 200,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Vampires/Vampires.profile.json"
+  },
+  {
+   "name": "1_drop_burn__base_s9740001",
+   "deck": "decks/1 Drop Burn/1 Drop Burn.cod",
+   "games": 200,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/1 Drop Burn/1 Drop Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "1_drop_burn__life_s9740001",
+   "deck": "decks/1 Drop Burn/1 Drop Burn.cod",
+   "games": 200,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/1 Drop Burn/1 Drop Burn.profile.json"
+  }
+ ]
+}
