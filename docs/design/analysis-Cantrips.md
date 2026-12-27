@@ -1665,3 +1665,38 @@ The only slower game: Cantrips seed 27123011 gi111, T5 -> T6; it recovers at d6 
 All-deck screen (16,193 games over 83 suite decks, OFF arm with MTG_REPEAT_ABORT_TRACE=1): the skip would fire only in
 Cantrips and Extra Turns; every other deck is unaffected by construction. Smoke/regression GT for the decks that move is
 accepted with the landing; overnight GT follows the periodic overnight run.
+
+## Discard buckets: USER amendments B + C, the 3-card keep, the Karoo-only mulligan (2026-12-27)
+
+Branch `wip/cantrips-bucket-bc-20261227` (9d9051a14 code, on top of the bucket-bottoming ship opt-in). Full rulings,
+design and numbers: `docs/design/bucket-bottoming-test-lever.md`, section "Amendments B and C ...". The landing ships
+bucket bottoming with the pre-amendment buckets; this is the follow-up change.
+
+USER rulings, verbatim (2026-12-27): *"A. realistically I would probably lean toward pitching bolt for a cantrip more
+than keeping it because we have no way to lethal the opponent without a card in the threat bucket. This means we need
+to use cantrips to find them, which usually isn't too hand. B. Yes, it should be against board + hand. Honestly,
+though, if our lands are lacking that means we should have cantrips to find them. C. This is a good point. We should
+not keep 3 land in a 5 card hand. The best way to do this is to prioritize the first, second or third land
+differently. In this case prioritizing the third land after a threat and two cantrips which seems very reasonable,
+since those cantrips are likely to draw more land at some point. Though, to be fair, we do need to distinguish taking
+the land when it would take us 3 turns to play them all vs taking the third land when we have none in hand and either
+need the drop or will need it next turn. Those are substantially different cases."* On three cards: *"We might even
+want a different rule for a 3 card hand. ..."*, *"Honestly we should probably also try 1 land (blue producing
+untapped) and 2 cantrips. ..."*, *"Either way a land should fit the blue producing requirement ..."*, *"Next we would
+keep a land that produces blue, but is tapped. When that doesn't exist (say cascade bluffs + bounceland) we probably
+have to keep 2 land and a cantrip. Naturally 2 bouncelands should be a mulligan."*, *"Bouncelands do not fit 2 because
+they require another land in hand."*, *"In this deck 2 is Sulfur Falls, whereas island and steam vents go under 1.
+Only Cascade Bluffs and Boilerworks are in 3."*
+
+| lever | default | what it does |
+|---|---|---|
+| `MTG_CANTRIPS_BUCKET_BC` | ON (`=0` byte-identical) | B: Bolt / Probe / Manamorphose affordability counts the board plus the lands kept. C: lands 1-2 and the needed drop rank high; the third land ranks after the threat and two cantrips; 4th+ last; land 1 by tier (Island/Vents, then Falls, then Bluffs/Boilerworks). Bottoming ranks toward the final keep size. |
+| `MTG_CANTRIPS_BUCKET_3CARD` | `lands` (V1) | 3-card keep shape: `lands` 2 lands + cantrip / `threat` 1 land + cantrip + threat / `cantrips` 1 land + 2 cantrips |
+| `MTG_CANTRIPS_KAROO_MULL` | ON | provider keep floor: mulligan a hand whose only lands are bouncelands at every kept size >= 3 |
+
+Results (d5 b20, confounded, bucket bottoming in both arms): BC on vs off over 1,000 paired seeds, Std -0.009 se 0.009,
+2HG -0.005 se 0.010, wins 997/997 in both, 5-7% fewer search units. 3-card V1 6.313 beats V2 6.393 (1.3 se) and V3 6.578
+(5 se), so V1 stays. The A check (keep Bolt over the lowest cantrip, no-threat hands) gives +0.014 se 0.034, so the
+USER's A ruling stands. Karoo floor: -1.5 turns (about 10 se) and +52 wins over the 174 affected seeds, for one Karoo
+or two. gi 15 (shed the third land instead of Bolt, 2.5 se on that one hand) does not reproduce on 16 three-land hands
+(+0.010 se 0.055).
