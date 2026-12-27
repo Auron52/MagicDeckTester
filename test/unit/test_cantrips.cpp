@@ -1,6 +1,7 @@
 #include <doctest/doctest.h>
 #include "ai/AIEngine.h"
 #include "ai/BoardIdentity.h"
+#include "ai/BottomKeepTarget.h"
 #include "ai/Combat.h"
 #include "ai/DecisionProviders.h"
 #include "ai/ManaPayment.h"
@@ -1528,7 +1529,9 @@ TEST_CASE("Cantrips buckets: Brainstorm allocates the three-mana floor once at e
         CBHand(s,{"Island","Island","Island","Island","Guttersnipe","Ponder","Preordain"});
         CBPut(s); // actual seven-card post-draw pool -> five retained cards
         CHECK(s.players[0].hand.size() == 5);
-        const int floor = std::max(3-board,spent ? 0 : 1);
+        // MTG_CANTRIPS_BUCKET_BC (default ON): with nothing in play the third land waits for the threat and two
+        // cantrips, so a held Guttersnipe pushes it out of five slots; every other cell keeps the flat floor.
+        const int floor = (board == 0 && !threat_out) ? 2 : std::max(3-board,spent ? 0 : 1);
         // Two chain choices cannot fill all five slots in some online states;
         // the second-payoff fallback then precedes optional surplus lands.
         CHECK(CBLands(s) >= floor);
@@ -1899,7 +1902,13 @@ TEST_CASE("Cantrips buckets: a held primary retains an offered red fixer beyond 
     auto feeder = CS(); CP(feeder,"Cascade Bluffs",10); feeder.players[0].lands_played_this_turn = 1;
     CBHand(feeder,{"Guttersnipe","Island","Island","Steam Vents","Ponder","Opt"});
     CBPut(feeder);
-    CHECK(CBCount(feeder,"Island") == 2); CHECK(CBCount(feeder,"Steam Vents") == 0);
+    // MTG_CANTRIPS_BUCKET_BC (default ON): the Bluffs is land 1, so a second held Island is the THIRD land and waits for
+    // the threat and two cantrips; under the flat quota (=0) the board's one mana asked for two more.
+    {
+        const bool bc = heurarm::Flag(heurarm::CANTRIPS_BUCKET_BC, EnvOn("MTG_CANTRIPS_BUCKET_BC", true));
+        CHECK(CBCount(feeder,"Island") == (bc ? 1 : 2)); CHECK(CBCount(feeder,"Opt") == (bc ? 1 : 0));
+    }
+    CHECK(CBCount(feeder,"Steam Vents") == 0);
     CHECK(CBCount(feeder,"Guttersnipe") == 1); CHECK(CBCount(feeder,"Ponder") == 1);
     auto fixed_feeder = CS(); CP(fixed_feeder,"Cascade Bluffs",10); fixed_feeder.players[0].lands_played_this_turn = 1;
     CBHand(fixed_feeder,{"Guttersnipe","Island","Island"});
@@ -4242,4 +4251,211 @@ TEST_CASE("Cantrips OLD forecast oracle: owner/cursor acceptance negatives never
         const auto new0=OFRun(initial,false,1,true,false,owner);
         OFSameArm(old0,old1);OFSameActual(old0,new0);
     }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// MTG_CANTRIPS_BUCKET_BC (USER 2026-12-27, amendments B + C and the 3-card keep; docs/design/bucket-bottoming-test-lever.md)
+// and MTG_CANTRIPS_KAROO_MULL. Amendment A (keep Bolt over the lowest cantrip when no threat is kept) was REJECTED
+// by the USER: Bolt stays the shed, and a case below pins that.
+namespace {
+struct BCArm
+{
+    heurarm::Arm old = heurarm::t_arm;
+    explicit BCArm(bool bc)
+    {
+        heurarm::t_arm[heurarm::CANTRIPS_BUCKETS] = 1;
+        heurarm::t_arm[heurarm::CANTRIPS_BUCKET_BC] = bc;
+    }
+    ~BCArm() { heurarm::t_arm = old; }
+};
+// The London-bottom state (AIEngine::BottomPreGameState's shape): turn 1, cleanup, nothing in play, no land played.
+GameState BCPre(std::initializer_list<const char*> hand)
+{
+    auto s = CS(); s.turn_number = 1; s.phase = Phase::Ending; s.step = Step::Cleanup;
+    s.players[0].lands_played_this_turn = 0;
+    CBHand(s,hand);
+    return s;
+}
+// Bucket bottoms one at a time down to `keep`, the keep target visible as BottomCards makes it (or not).
+void BCBottom(GameState& s, int keep, bool target = true)
+{
+    const CantripsProvider p;
+    const ScopedBottomKeepTarget t(target ? keep : -1);
+    while (static_cast<int>(s.players[0].hand.size()) > keep)
+    {
+        const auto cand = p.CleanupDiscardCandidates(s,nullptr);
+        REQUIRE_FALSE(cand.empty());
+        s.players[0].hand.erase(s.players[0].hand.begin() + cand.front());
+    }
+}
+}
+
+TEST_CASE("Cantrips buckets BC: a pre-game five-card keep holds two lands, the threat and two cantrips, not a third land")
+{
+    for (bool bc : {false,true})
+    for (bool target : {false,true})
+    {
+        CAPTURE(bc); CAPTURE(target);
+        BCArm arm(bc);
+        // gi 17 of the smoke (probe: keeping two lands was 0.17 +- 0.08 turns faster than three).
+        auto s = BCPre({"Island","Island","Fiery Inscription","Brainstorm","Opt","Steam Vents","Steam Vents"});
+        BCBottom(s,5,target);
+        CHECK(CBCount(s,"Fiery Inscription") == 1);
+        CHECK(CBCount(s,"Brainstorm") == 1);
+        CHECK(CBLands(s) == (bc ? 2 : 3));
+        CHECK(CBCount(s,"Opt") == (bc ? 1 : 0));
+        if (bc) { CHECK(CBCount(s,"Steam Vents") == 1); CHECK(CBCount(s,"Island") == 1); }   // blue + red
+    }
+}
+
+TEST_CASE("Cantrips buckets BC: in game, the next drop is kept while the board is short; a third held land is not")
+{
+    for (bool bc : {false,true})
+    {
+        CAPTURE(bc);
+        BCArm arm(bc);
+        // Board two lands, no land held but this one: it is the drop a threat needs. Both rules keep it.
+        auto s = CS(); CP(s,"Island",1); CP(s,"Island",2); s.players[0].lands_played_this_turn = 1;
+        CBHand(s,{"Island","Guttersnipe","Ponder","Preordain","Opt"});
+        CBPut(s);
+        CHECK(CBLands(s) == 1); CHECK(CBCount(s,"Guttersnipe") == 1); CHECK(CBCount(s,"Ponder") == 1);
+        // The cleanup shed with the same short board keeps the land and sheds the unpayable Bolt.
+        auto c = CS(); CP(c,"Island",1); CP(c,"Island",2); c.players[0].lands_played_this_turn = 1;
+        c.phase = Phase::Ending; c.step = Step::Cleanup;
+        CBHand(c,{"Island","Guttersnipe","Brainstorm","Ponder","Preordain","Opt","Sleight of Hand","Lightning Bolt"});
+        const auto order = CantripsProvider{}.CleanupDiscardShedOrder(c,nullptr);
+        REQUIRE_FALSE(order.empty());
+        CHECK(c.players[0].hand[order.front()].m_name == std::string("Lightning Bolt"));
+        CHECK(c.players[0].hand[order.back()].m_name != std::string("Island"));
+        // One land in play and two held: the third land overall waits for the threat and two cantrips.
+        auto t = CS(); CP(t,"Island",1); t.players[0].lands_played_this_turn = 1;
+        CBHand(t,{"Island","Island","Guttersnipe","Brainstorm","Ponder","Preordain"});
+        CBPut(t);   // four retained
+        CHECK(CBCount(t,"Guttersnipe") == 1); CHECK(CBCount(t,"Brainstorm") == 1);
+        CHECK(CBLands(t) == (bc ? 1 : 2));
+        CHECK(CBCount(t,"Ponder") == (bc ? 1 : 0));
+    }
+}
+
+TEST_CASE("Cantrips buckets BC: in game, surplus lands in hand are shed for cantrips")
+{
+    for (bool bc : {false,true})
+    {
+        CAPTURE(bc);
+        BCArm arm(bc);
+        auto s = CS(); CP(s,"Island",1); CP(s,"Island",2); s.players[0].lands_played_this_turn = 1;
+        CBHand(s,{"Island","Island","Island","Brainstorm","Ponder","Preordain","Opt"});
+        CBPut(s);   // five retained: the next drop, then cantrips; the 4th/5th lands are surplus
+        CHECK(CBLands(s) == 1);
+        CHECK(CBCount(s,"Brainstorm") + CBCount(s,"Ponder") + CBCount(s,"Preordain") + CBCount(s,"Opt") == 4);
+        auto one = CS(); CP(one,"Island",1); one.players[0].lands_played_this_turn = 1;
+        CBHand(one,{"Island","Island","Island","Brainstorm","Ponder","Preordain","Opt"});
+        CBPut(one);   // land 2 high, land 3 after two cantrips, land 4 surplus
+        CHECK(CBLands(one) == 2);
+    }
+}
+
+TEST_CASE("Cantrips buckets BC: Bolt is still shed before a cantrip in a no-threat hand (amendment A rejected)")
+{
+    for (bool bc : {false,true})
+    {
+        CAPTURE(bc);
+        BCArm arm(bc);
+        // gi 15 of the smoke: no threat, Bolt the only damage. The USER: "realistically I would probably lean toward
+        // pitching bolt for a cantrip more than keeping it".
+        auto s = BCPre({"Lightning Bolt","Sleight of Hand","Brainstorm","Sulfur Falls","Island","Island","Preordain"});
+        BCBottom(s,6);
+        CHECK(CBCount(s,"Lightning Bolt") == 0);
+        CHECK(CBCount(s,"Brainstorm") == 1); CHECK(CBCount(s,"Preordain") == 1); CHECK(CBCount(s,"Sleight of Hand") == 1);
+    }
+}
+
+TEST_CASE("Cantrips buckets BC: affordability counts the kept hand's lands (amendment B)")
+{
+    for (bool bc : {false,true})
+    {
+        CAPTURE(bc);
+        BCArm arm(bc);
+        // Pre-game nothing is in play. Against board alone Manamorphose is unpayable (30) and is the shed; against
+        // board + the kept Steam Vents and Island it is payable and keeps its free-cantrip rank (105), so Opt goes.
+        auto s = BCPre({"Island","Steam Vents","Manamorphose","Opt","Ponder","Preordain","Brainstorm"});
+        BCBottom(s,6);
+        CHECK(CBCount(s,"Manamorphose") == (bc ? 1 : 0));
+        CHECK(CBCount(s,"Opt") == (bc ? 0 : 1));
+        // Without a red source among board + kept lands it stays unpayable either way.
+        auto blue = BCPre({"Island","Island","Manamorphose","Opt","Ponder","Preordain","Brainstorm"});
+        BCBottom(blue,6);
+        CHECK(CBCount(blue,"Manamorphose") == 0);
+    }
+}
+
+TEST_CASE("Cantrips buckets BC: the 3-card keep holds a cantrip and a blue land by tier")
+{
+    for (bool bc : {false,true})
+    {
+        CAPTURE(bc);
+        BCArm arm(bc);
+        // Default shape (MTG_CANTRIPS_BUCKET_3CARD unset = "lands"): two lands and the best cantrip, never 2 lands +
+        // a threat while a cantrip is available.
+        auto s = BCPre({"Island","Sulfur Falls","Guttersnipe","Brainstorm","Ponder","Lightning Bolt","Izzet Boilerworks"});
+        BCBottom(s,3);
+        if (bc)
+        {
+            CHECK(CBLands(s) == 2); CHECK(CBCount(s,"Brainstorm") == 1); CHECK(CBCount(s,"Guttersnipe") == 0);
+            CHECK(CBCount(s,"Island") == 1);   // tier 1 first; the Karoo never beats a self-sufficient land
+            CHECK(CBCount(s,"Izzet Boilerworks") == 0);
+        }
+        else { CHECK(CBCount(s,"Brainstorm") == 0); CHECK(CBCount(s,"Guttersnipe") == 1); }
+        // One land in the seven: "lands" cannot be made, so 1 land + 2 cantrips.
+        auto one = BCPre({"Island","Guttersnipe","Brainstorm","Ponder","Lightning Bolt","Opt","Preordain"});
+        BCBottom(one,3);
+        if (bc)
+        { CHECK(CBLands(one) == 1); CHECK(CBCount(one,"Brainstorm") == 1); CHECK(CBCount(one,"Ponder") == 1); }
+        // A lone tier-2 land (Sulfur Falls, tapped as a first land) still makes a one-land shape.
+        auto falls = BCPre({"Sulfur Falls","Guttersnipe","Brainstorm","Ponder","Lightning Bolt","Opt","Preordain"});
+        BCBottom(falls,3);
+        if (bc) { CHECK(CBCount(falls,"Sulfur Falls") == 1); CHECK(CBCount(falls,"Brainstorm") == 1); CHECK(CBCount(falls,"Ponder") == 1); }
+        // Only partner lands: "say cascade bluffs + bounceland ... keep 2 land and a cantrip".
+        auto pair = BCPre({"Cascade Bluffs","Izzet Boilerworks","Guttersnipe","Brainstorm","Ponder","Opt","Lightning Bolt"});
+        BCBottom(pair,3);
+        if (bc)
+        { CHECK(CBCount(pair,"Cascade Bluffs") == 1); CHECK(CBCount(pair,"Izzet Boilerworks") == 1); CHECK(CBCount(pair,"Brainstorm") == 1); }
+        // A lone Karoo makes no shape; the general rule still keeps a cantrip (it holds fewer than two lands).
+        auto karoo = BCPre({"Izzet Boilerworks","Guttersnipe","Brainstorm","Ponder","Opt","Lightning Bolt","Preordain"});
+        BCBottom(karoo,3);
+        if (bc) { CHECK(CBCount(karoo,"Brainstorm") == 1); }
+    }
+}
+
+TEST_CASE("Cantrips buckets BC: a pre-game first land prefers tier 1, then tier 2, never a lone Karoo")
+{
+    BCArm arm(true);
+    // Four-card keep (C rule: the threat, two lands, a cantrip). Lands offered: Falls, Island, Boilerworks.
+    auto s = BCPre({"Sulfur Falls","Izzet Boilerworks","Island","Guttersnipe","Brainstorm","Ponder","Opt"});
+    BCBottom(s,4);
+    CHECK(CBCount(s,"Guttersnipe") == 1); CHECK(CBCount(s,"Brainstorm") == 1);
+    CHECK(CBLands(s) == 2); CHECK(CBCount(s,"Island") == 1); CHECK(CBCount(s,"Sulfur Falls") == 1);
+}
+
+TEST_CASE("Cantrips MTG_CANTRIPS_KAROO_MULL: a hand whose only lands are bouncelands is a mulligan at sizes >= 3")
+{
+    const CantripsProvider p;
+    std::vector<Card> karoos, mixed;
+    int id = 700;
+    for (const char* n : {"Izzet Boilerworks","Izzet Boilerworks","Guttersnipe","Brainstorm","Ponder","Opt","Preordain"})
+    { karoos.push_back(CC(n,id++)); }
+    for (const char* n : {"Izzet Boilerworks","Island","Guttersnipe","Brainstorm","Ponder","Opt","Preordain"})
+    { mixed.push_back(CC(n,id++)); }
+    {
+        heurarm::Arm old = heurarm::t_arm;
+        heurarm::t_arm[heurarm::CANTRIPS_KAROO_MULL] = 1;
+        for (int m = 0; m <= 4; ++m) { CAPTURE(m); CHECK(p.KeepFloor(karoos,m,true) == KeepGuard::ForceMulligan); }
+        CHECK(p.KeepFloor(karoos,5,true) == KeepGuard::Undecided);
+        for (int m = 0; m <= 5; ++m) { CHECK(p.KeepFloor(mixed,m,true) == KeepGuard::Undecided); }
+        heurarm::t_arm[heurarm::CANTRIPS_KAROO_MULL] = 0;
+        for (int m = 0; m <= 5; ++m) { CHECK(p.KeepFloor(karoos,m,true) == KeepGuard::Undecided); }
+        heurarm::t_arm = old;
+    }
+    CHECK(heurarm::SlotOf("MTG_CANTRIPS_KAROO_MULL") == heurarm::CANTRIPS_KAROO_MULL);
+    CHECK(heurarm::SlotOf("MTG_CANTRIPS_BUCKET_BC") == heurarm::CANTRIPS_BUCKET_BC);
 }

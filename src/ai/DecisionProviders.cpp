@@ -6,6 +6,7 @@
 #include <stdexcept>
 #include <map>
 #include "HeuristicArm.h"
+#include "BottomKeepTarget.h"
 #include "ValueArm.h"
 #include "ManaOracle.h"
 #include "../core/EnvFlags.h"
@@ -89688,7 +89689,51 @@ bool Prune()
     return heurarm::Flag(heurarm::CANTRIPS_CANTRIP_PRUNE, on)
         && !HumanPlayActive() && !DecisionUnpruned();
 }
+// AMENDMENTS B + C (USER 2026-12-27, docs/design/bucket-bottoming-test-lever.md "Amendments B and C"). USER, verbatim:
+// "B. Yes, it should be against board + hand. Honestly, though, if our lands are lacking that means we should have
+// cantrips to find them. C. This is a good point. We should not keep 3 land in a 5 card hand. The best way to do this
+// is to prioritize the first, second or third land differently. In this case prioritizing the third land after a
+// threat and two cantrips which seems very reasonable, since those cantrips are likely to draw more land at some
+// point. Though, to be fair, we do need to distinguish taking the land when it would take us 3 turns to play them all
+// vs taking the third land when we have none in hand and either need the drop or will need it next turn. Those are
+// substantially different cases." DEFAULT ON (a USER ruling); =0 restores the flat three-mana quota byte-identically.
+bool BC()
+{
+    static const bool on = EnvOn("MTG_CANTRIPS_BUCKET_BC", true); // DEFAULT ON (USER ruling); =0 the flat quota
+    return heurarm::Flag(heurarm::CANTRIPS_BUCKET_BC, on);
+}
+// The 3-card keep (USER 2026-12-27, undecided between the shapes, so a selector): "lands" = 2 lands + a cantrip
+// (DEFAULT), "threat" = 1 land + a cantrip + a threat, "cantrips" = 1 land + 2 cantrips. Value flag, not a switch.
+enum class ThreeCard { Lands, Threat, Cantrips };
+ThreeCard ThreeCardShape()
+{
+    static const ThreeCard v = []
+    {
+        const char* e = std::getenv("MTG_CANTRIPS_BUCKET_3CARD");
+        const std::string x = e ? e : "";
+        if (x == "threat") { return ThreeCard::Threat; }
+        if (x == "cantrips") { return ThreeCard::Cantrips; }
+        return ThreeCard::Lands;
+    }();
+    return v;
+}
 const CardDefinition* Def(const Card& c) { return CardDatabase::Instance().LookupCached(c); }
+// Land-1 tiers (USER 2026-12-27, verbatim: "In this deck 2 is Sulfur Falls, whereas island and steam vents go under
+// 1. Only Cascade Bluffs and Boilerworks are in 3." and "Bouncelands do not fit 2 because they require another land
+// in hand."): 1 = makes blue untapped by itself (Island; Steam Vents paying 2 life), 2 = makes blue by itself but
+// enters tapped as a first land (Sulfur Falls), 3 = needs a partner land (a filter such as Cascade Bluffs, a
+// bounceland such as Izzet Boilerworks), 4 = no blue at all. Read from the card's parameters and the shared
+// enters-tapped predicate on the state asked, so it agrees with the real drop.
+int LandTier(const GameState& s, const Card& c)
+{
+    const auto* d = Def(c);
+    if (!d || !d->card.IsLand()) { return 9; }
+    if (d->params.is_filter || d->params.etb_bounce_land) { return 3; }
+    bool u = false;
+    for (Color col : d->params.produces) { u |= col == Color::Blue; }
+    if (!u) { return 4; }
+    return LandWouldEnterTapped(s,*d) ? 2 : 1;
+}
 int Threat(const Card& c)
 {
     // USER's goldfish preference, not a generic cast-damage/body comparison.
@@ -89733,6 +89778,8 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
     const auto& player = s.players[me];
     bool threat = false, blue = false, red = false, feeder = false, land_support = false, red_filter = false;
     int mana = 0, board_mana = 0, held_lands = 0, damage = 0, fixed_bolts = 0, threats = 0, unsupported_karoos = 0;
+    int board_lands = 0;   // MTG_CANTRIPS_BUCKET_BC ordinals
+    const bool bc = BC();
     bool board_threat = false;
     int fixed_threat = 0;
     auto colours = [&](const Card& c)
@@ -89755,6 +89802,7 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
         board_threat |= Threat(p.card) != 0;
         board_mana += Mana(p.card);
         const auto* d = Def(p.card);
+        board_lands += d && d->card.IsLand();
         land_support |= d && d->card.IsLand() && !d->params.etb_bounce_land;
         if (d) { damage += d->params.cast_trigger_instant_sorcery_damage_each_opponent * gamesetup::OpponentHeads(); }
         // Non-filter sources establish feeders before the filter pass below.
@@ -89811,14 +89859,6 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
         return pick;
     };
     auto room = [&]() { return static_cast<int>(out.keep.size()) < capacity; };
-    auto threat_score = [](const Card& c) { return Threat(c); };
-    bool held_primary = !board_threat && fixed_threat > 1;
-    if (!threat && room())
-    {
-        const int i = best([](const Card& c) { return Threat(c) != 0; },threat_score);
-        if (i >= 0)
-        { add(i); threat = true; ++threats; held_primary = !board_threat && Threat(cards[i]) > 1; }
-    }
     auto land_score = [&](const Card& c)
     {
         const auto* d = Def(c);
@@ -89834,11 +89874,75 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
         return coverage * 20 + (ready ? 8 : 0) + (Mana(c) > 1 ? 2 : 0)
             - (unsupported ? 100 : 0) - (bounce ? 4 : 0);
     };
+    // MTG_CANTRIPS_BUCKET_BC: a usable land on the board or held (an unsupported Karoo bounces itself and counts for
+    // nothing: "Bouncelands do not fit 2 because they require another land in hand"), and land 1's tier preference.
+    auto usable_lands = [&]() { return board_lands + held_lands - unsupported_karoos; };
+    auto bc_land_score = [&](const Card& c)
+    {
+        const int tier = LandTier(s,c);
+        const int first = (usable_lands() == 0 && tier <= 3) ? (4 - tier) * 100 : 0;
+        return land_score(c) + first;
+    };
+    // THE 3-CARD KEEP (London bottoming to three, pre-game only: the keep target is visible only there). USER,
+    // verbatim: "We might even want a different rule for a 3 card hand. In that hand I would almost certainly want a
+    // cantrip rather than 2 lands and a threat. So either 2 land and a cantrip or even 1 land a cantrip and a threat.
+    // Honestly, I'm not sure what is better." / "Honestly we should probably also try 1 land (blue producing
+    // untapped) and 2 cantrips." / "Either way a land should fit the blue producing requirement as we want to be able
+    // to cast the cantrip to find what we are missing." / "Next we would keep a land that produces blue, but is
+    // tapped. When that doesn't exist (say cascade bluffs + bounceland) we probably have to keep 2 land and a
+    // cantrip." So a one-land shape needs a tier-1/2 land; a shape the hand cannot make falls back lands -> cantrips
+    // -> threat, and a hand that makes none takes the general rule (which keeps a cantrip whenever it holds < 2 lands).
+    bool skip_threat = false;
+    int land_cap = std::numeric_limits<int>::max(), first_cantrips = 2;
+    if (bc && g_bottom_keep_target == 3 && capacity == 3 && fixed.empty())
+    {
+        int lands = 0, solo = 0, cantrips = 0, payoffs = 0;
+        for (const Card& c : cards)
+        {
+            if (!PutBackEligible(c)) { continue; }
+            lands += Mana(c) > 0; solo += Mana(c) > 0 && LandTier(s,c) <= 2;
+            cantrips += Chain(c); payoffs += Threat(c) != 0;
+        }
+        auto makes = [&](ThreeCard v)
+        {
+            if (v == ThreeCard::Lands) { return lands >= 2 && cantrips >= 1; }
+            if (v == ThreeCard::Threat) { return solo >= 1 && cantrips >= 1 && payoffs >= 1; }
+            return solo >= 1 && cantrips >= 2;
+        };
+        const ThreeCard want = ThreeCardShape();
+        std::vector<ThreeCard> order = {want};
+        for (ThreeCard v : {ThreeCard::Lands, ThreeCard::Cantrips, ThreeCard::Threat}) { if (v != want) { order.push_back(v); } }
+        for (ThreeCard v : order)
+        {
+            if (!makes(v)) { continue; }
+            skip_threat = v != ThreeCard::Threat;
+            land_cap = v == ThreeCard::Lands ? 2 : 1;
+            first_cantrips = v == ThreeCard::Cantrips ? 2 : 1;
+            break;
+        }
+    }
+    auto threat_score = [](const Card& c) { return Threat(c); };
+    bool held_primary = !board_threat && fixed_threat > 1;
+    if (!threat && room() && !skip_threat)
+    {
+        const int i = best([](const Card& c) { return Threat(c) != 0; },threat_score);
+        if (i >= 0)
+        { add(i); threat = true; ++threats; held_primary = !board_threat && Threat(cards[i]) > 1; }
+    }
+    int bc_high_lands = 0;
     while (room())
     {
-        const bool numeric_need = mana < 3 || (drop_open && held_lands == 0);
+        // MTG_CANTRIPS_BUCKET_BC: only lands 1 and 2 (board + kept hand), and the next drop (no usable land held)
+        // while the board is short of the three lands a threat costs, or while this turn's drop is still open (the
+        // flat quota's current-drop floor), rank here. A 3rd land that is not that drop -- e.g. a pre-game hand's
+        // third, "3 turns to play them all" -- waits for the threat and two cantrips; a 4th+ waits for the surplus pass.
+        const bool numeric_need = bc
+            ? (usable_lands() < 2
+               || (held_lands - unsupported_karoos == 0 && (board_lands < 3 || drop_open)))
+            : (mana < 3 || (drop_open && held_lands == 0));
         const bool fixing_need = held_primary && !red;
         if (!numeric_need && !fixing_need) { break; }
+        if (bc && bc_high_lands >= land_cap) { break; }
         const int i = best([&](const Card& c)
         {
             if (Mana(c) <= 0) { return false; }
@@ -89848,10 +89952,10 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
             bool u = false, r = false;
             for (Color col : d->params.produces) { u |= col == Color::Blue; r |= col == Color::Red; }
             return r || (!d->params.is_filter && u && red_filter);
-        },land_score);
+        },[&](const Card& c) { return bc ? bc_land_score(c) : land_score(c); });
         if (i < 0) { break; }
         const bool bounce = Def(cards[i])->params.etb_bounce_land;
-        add(i);
+        add(i); ++bc_high_lands;
         if (bounce && !land_support) { ++unsupported_karoos; }
         else { mana += Mana(cards[i]); }
         if (!bounce)
@@ -89872,9 +89976,60 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
         paid.push_back({c.m_name_hash,yes});
         return yes;
     };
+    // The lands this allocation keeps, as ready sources for a forecast (amendment B). A Karoo with no other land to
+    // return bounces itself and adds nothing.
+    auto add_kept_lands = [&](GameState& b)
+    {
+        bool support = false;
+        for (const Permanent& p : b.battlefield)
+        {
+            if (p.controller_index != me || !p.card.IsLand()) { continue; }
+            const auto* d = Def(p.card);
+            support |= d && !d->params.etb_bounce_land;
+        }
+        std::vector<Card> kept;
+        for (const Card& c2 : fixed) { if (PutBackEligible(c2) && Mana(c2) > 0) { kept.push_back(c2); } }
+        for (int i : out.keep) { if (Mana(cards[i]) > 0) { kept.push_back(cards[i]); } }
+        for (const Card& c2 : kept) { const auto* d = Def(c2); support |= d && !d->params.etb_bounce_land; }
+        for (const Card& c2 : kept)
+        {
+            const auto* d = Def(c2);
+            if (!d || (d->params.etb_bounce_land && !support)) { continue; }
+            Permanent p; p.card = c2; p.controller_index = p.owner_index = me;
+            b.battlefield.push_back(p);
+        }
+    };
     // Future retention is deliberately narrower than current affordability:
     // only exhausted native boards may bank MM's rebate for next turn. With
     // even one usable mana left, an Opt cast can be the immediate lethal.
+    // MTG_CANTRIPS_BUCKET_BC (amendment B): "affordable" against our mana base -- the board's lands untapped plus the
+    // lands this allocation keeps (held + retained so far), each entering as a ready source. A Karoo with no other
+    // land to return bounces itself, so it adds nothing. Payable NOW still counts (a bonus land never removes it).
+    // The lethal Bolt and the Bolt pair stay on current-board payment: they are this turn's casts.
+    std::optional<GameState> base_state;
+    std::vector<std::pair<std::size_t,bool>> base_paid;
+    auto base_affordable = [&](const Card& c)
+    {
+        if (affordable(c)) { return true; }
+        for (const auto& x : base_paid) { if (x.first == c.m_name_hash) { return x.second; } }
+        if (!base_state)
+        {
+            base_state.emplace(s);
+            GameState& b = *base_state;
+            b.floating_mana.Clear();
+            for (Permanent& p : b.battlefield)
+            {
+                if (p.controller_index != me || !p.card.IsLand()) { continue; }
+                p.tapped = false; p.etb_tap_pending = false; p.skip_next_untap = false;
+                p.entered_this_turn = false;
+            }
+            add_kept_lands(b);
+        }
+        const auto* d = Def(c);
+        const bool yes = d && LineBillPayableFor(*base_state,EffectiveSpellCost(*d,*base_state),false);
+        base_paid.push_back({c.m_name_hash,yes});
+        return yes;
+    };
     int future_mm = -1;
     auto future_mm_payable = [&](const Card& c)
     {
@@ -89948,6 +90103,7 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
             p.entered_this_turn = false; p.gained_control_this_turn = false;
             p.fresh_hold_exempt = false; p.storage_hold_this_turn = false;
         }
+        if (bc) { add_kept_lands(future); }   // MTG_CANTRIPS_BUCKET_BC (amendment B): board + kept lands
         const auto* d = Def(c);
         future_mm = d && LineBillPayableFor(future,EffectiveSpellCost(*d,future),false);
         return future_mm != 0;
@@ -89960,13 +90116,14 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
             if (now && player.life > 0 && s.players[1-me].life <= damage + 3) { return 200; }
             // Pair promotion is assigned only while selecting retained fuel
             // below. An offered companion which is put back is not a pair.
-            return 45 + (now ? 0 : -25);
+            return 45 + ((bc ? base_affordable(c) : now) ? 0 : -25);
         }
         if (c.m_name == "Gitaxian Probe")
         {
             if (free_probes > 0) { --free_probes; return 110; }
-            return affordable(c) ? 65 : 25;
+            return (bc ? base_affordable(c) : affordable(c)) ? 65 : 25;
         }
+        // MTG_CANTRIPS_BUCKET_BC: the forecast below also counts the kept lands (amendment B).
         if (c.m_name == "Manamorphose") { return affordable(c) || future_mm_payable(c) ? 105 : 30; }
         if (c.m_name == "Brainstorm") { return 90; }
         if (c.m_name == "Ponder") { return 85; }
@@ -90003,6 +90160,38 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
         return yes;
     };
     int retained_bolts = fixed_bolts;
+    // MTG_CANTRIPS_BUCKET_BC: the THIRD land overall (board + kept hand), when it was not the needed next drop above,
+    // ranks after the threat and two cantrips ("a threat and two cantrips"; Bolt is not one) and ahead of the rest of
+    // the chain. A 4th+ land that is not this turn's open drop stays in the surplus pass after every chain card,
+    // exactly as under the flat quota. The chain order itself (Bolt pairs, free cantrips) is unchanged.
+    bool mid_pending = bc && usable_lands() == 2 && bc_high_lands < land_cap;
+    int cantrips_added = 0;
+    auto add_mid_land = [&]()
+    {
+        mid_pending = false;
+        if (!room()) { return; }
+        const int i = best([](const Card& c) { return Mana(c) > 0; },land_score);
+        if (i < 0) { return; }
+        const bool bounce = Def(cards[i])->params.etb_bounce_land;
+        add(i);
+        if (bounce && !land_support) { ++unsupported_karoos; }
+        else { mana += Mana(cards[i]); }
+        if (!bounce) { land_support = true; mana += 2 * unsupported_karoos; unsupported_karoos = 0; }
+        ++held_lands; colours(cards[i]); refresh_colours();
+    };
+    if (bc && land_cap != std::numeric_limits<int>::max())
+    {
+        // THE 3-CARD SHAPES: exactly the shape's cantrips (best first; a cantrip, never Bolt), then nothing else.
+        for (int n = 0; n < first_cantrips && room(); ++n)
+        {
+            int pick = -1;
+            for (int i : chains) { if (!used[i] && Chain(cards[i])) { pick = i; break; } }
+            if (pick < 0) { break; }
+            add(pick);
+        }
+        mid_pending = false;
+        capacity = static_cast<int>(out.keep.size());
+    }
     while (room())
     {
         int available_bolts = 0;
@@ -90019,7 +90208,10 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
         }
         if (pick < 0) { break; }
         add(pick); retained_bolts += Bolt(cards[pick]);
+        cantrips_added += Chain(cards[pick]);
+        if (mid_pending && cantrips_added >= 2) { add_mid_land(); }
     }
+    if (mid_pending) { add_mid_land(); }
     out.core = static_cast<int>(out.keep.size());
     // With too little chain fuel, one extra payoff precedes surplus mana.
     if (room() && threats < 2)
@@ -90053,6 +90245,9 @@ Plan Retain(const GameState& s, const std::vector<Card>& cards, int capacity,
 }
 std::vector<int> Shed(const GameState& s, int retained)
 {
+    // MTG_CANTRIPS_BUCKET_BC: a London bottom ranks for the hand it bottoms TO (ai/BottomKeepTarget.h), so the
+    // one-at-a-time sheds all serve the final keep (the 3-card rule cannot be reached through a 4-card keep).
+    if (BC() && g_bottom_keep_target >= 0) { retained = std::min(retained, g_bottom_keep_target); }
     auto order = Retain(s,s.players[s.active_player_index].hand,retained).keep;
     std::reverse(order.begin(),order.end());
     return order;
@@ -90085,6 +90280,27 @@ bool CantripsProvider::CleanupDiscardShedStable() const { return !cantripsbucket
 // drop_open) and affordability; on an empty pre-game board each quota is measured against the hand
 // alone, which is the London bottom question (MTG_BOTTOM_VIA_DISCARD). Checked 2026-12-27.
 bool CantripsProvider::HasCleanupDiscardPolicy(const GameState&) const { return cantripsbuckets::On(); }
+// MTG_CANTRIPS_KAROO_MULL (DEFAULT ON). USER 2026-12-27, verbatim: "Naturally 2 bouncelands should be a mulligan." and
+// "Bouncelands do not fit 2 because they require another land in hand." A bounceland with no other land returns
+// itself and never makes mana, so a hand whose only lands are bouncelands has no usable land. Cantrips has no keep
+// table, and the legacy static path counts each Karoo as a land (two pass min_lands and the two-drop curve check; at
+// four cards or fewer stop_at keeps anything), so it kept these. Mulligan them at every kept size >= 3 (the USER's
+// ruling was about a 3-card keep); below three the static floor decides. =0 restores the static path.
+KeepGuard CantripsProvider::KeepFloor(const std::vector<Card>& hand, int mulligan_count, bool on_the_play) const
+{
+    static const bool env = EnvOn("MTG_CANTRIPS_KAROO_MULL", true);
+    if (!heurarm::Flag(heurarm::CANTRIPS_KAROO_MULL, env) || static_cast<int>(hand.size()) - mulligan_count < 3)
+    { return DeckProvider::KeepFloor(hand, mulligan_count, on_the_play); }
+    int karoos = 0, others = 0;
+    for (const Card& c : hand)
+    {
+        const auto* d = cantripsbuckets::Def(c);
+        if (!d || !d->card.IsLand()) { continue; }
+        (d->params.etb_bounce_land ? karoos : others) += 1;
+    }
+    if (karoos > 0 && others == 0) { return KeepGuard::ForceMulligan; }
+    return DeckProvider::KeepFloor(hand, mulligan_count, on_the_play);
+}
 std::vector<int> CantripsProvider::PutBackRanking(const GameState& s, int controller) const
 {
     if (!cantripsbuckets::On() || controller != s.active_player_index)

@@ -9,6 +9,7 @@
 #include <doctest/doctest.h>
 
 #include "ai/AIEngine.h"
+#include "ai/BottomKeepTarget.h"
 #include "ai/DecisionProviders.h"
 #include "ai/HeuristicArm.h"
 #include "ai/MulliganProfileIO.h"
@@ -84,6 +85,8 @@ std::vector<int> LibraryNumbers(const Library& lib)
 std::vector<int> SequentialCleanupPicks(GameState s, const MulliganProfile& prof, int n)
 {
     std::vector<int> out;
+    // BottomCards shows the policy the size it bottoms TO (ai/BottomKeepTarget.h); so does this reference.
+    const ScopedBottomKeepTarget target(static_cast<int>(s.ActivePlayer().hand.size()) - n);
     for (int i = 0; i < n; ++i)
     {
         const GameState pre = AIEngine::BottomPreGameState(s);
@@ -384,5 +387,48 @@ TEST_CASE("MTG_CONFOUND_BOTTOM3: per-job mode 3 runs after every bottoming route
             const GameState n5 = play(seed, 0, nullptr);
             CHECK(LibraryNumbers(n5.players[n5.active_player_index].library) == LibraryNumbers(up.library));
         }
+    }
+}
+
+// MTG_CANTRIPS_KAROO_MULL (USER 2026-12-27: "Naturally 2 bouncelands should be a mulligan."). Over real opening hands at
+// every mulligan depth, the engine's own keep decision (the external chooser's hint) on hands whose only lands are
+// bouncelands: the legacy static path keeps them; the floor mulligans every one at a kept size >= 3.
+TEST_CASE("MTG_CANTRIPS_KAROO_MULL: Karoo-only Cantrips hands are kept by the static path and mulliganed by the floor")
+{
+    EnsureCardsBvd();
+    const Decklist deck = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath(kCtDeck));
+    const MulliganProfile prof = LoadDeckProfile(ResolveHeuristicDefaultsPath(kCtProf));
+    for (int floor_on : {0, 1})
+    {
+        ArmScope arm{{heurarm::BOTTOM_VIA_DISCARD, 1}, {heurarm::CANTRIPS_KAROO_MULL, floor_on}};
+        int seen[8] = {}, kept[8] = {}, two[8] = {}, two_kept[8] = {};
+        for (std::uint64_t seed = 82001; seed < 82601; ++seed)
+        {
+            GameState s = GoldFishRunner::SetupGame(deck, seed);
+            AIEngine eng(prof, 1, 1);
+            eng.SetExternalMulliganChooser([&](const std::vector<Card>& hand, int mc, bool, bool keep)
+            {
+                int karoos = 0, others = 0;
+                for (const Card& c : hand)
+                {
+                    const auto* d = CardDatabase::Instance().LookupCached(c);
+                    if (d && d->card.IsLand()) { (d->params.etb_bounce_land ? karoos : others) += 1; }
+                }
+                const int size = 7 - mc;
+                if (karoos > 0 && others == 0 && size >= 1)
+                { ++seen[size]; kept[size] += keep; if (karoos >= 2) { ++two[size]; two_kept[size] += keep; } }
+                return mc >= 5;   // walk every depth down to two cards
+            });
+            eng.HandleMulligan(s, 8);
+        }
+        for (int size = 7; size >= 2; --size)
+        {
+            MESSAGE("floor=" << floor_on << " size " << size << ": Karoo-only hands " << seen[size] << " kept "
+                    << kept[size] << " (two Karoos: " << two[size] << " kept " << two_kept[size] << ")");
+            if (floor_on && size >= 3) { CHECK(kept[size] == 0); }
+        }
+        int total = 0;
+        for (int size = 3; size <= 7; ++size) { total += seen[size]; }
+        CHECK(total > 0);
     }
 }
