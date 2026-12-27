@@ -2232,61 +2232,9 @@ TEST_CASE("ENUM-GAP: a second Treasure Hunt paid by a land played after the firs
     }
 }
 
-// MTG_ORACLE_DROP_WON classifies an existing payment drop; do not depend on the
-// current payer accidentally dropping a cast. Reuse the historical EDF over-tap
-// from the viewer line-check fixture, with its payment repairs explicitly off.
-// The opponent is already lost, so this is checker coverage, not a legal live-game
-// continuation or a quality measurement of any payment heuristic.
-TEST_CASE("mana oracle: a drop on a line that has already won is DROP-COVERED")
-{
-    EnsureOracleCards();
-    struct RestoreArm
-    {
-        heurarm::Arm saved = heurarm::t_arm;
-        ~RestoreArm() { heurarm::t_arm = saved; manaoracle::ClearRefineMemoPerGame(); }
-    } restore;
-    heurarm::t_arm[heurarm::PAY_SHRINK] = 0;
-    heurarm::t_arm[heurarm::PREPAY_COLOURS] = 0;
-    heurarm::t_arm[heurarm::PAY_REFINE] = 0;
-    heurarm::t_arm[heurarm::LINE_KEEP_CRIT] = 0;
-    // The line payer (MTG_LINE_PAYER, default ON) is a payment repair too: it re-pays the over-tap this fixture
-    // needs, so it is pinned off with the others (the native-payer hole, as LiveForce documents).
-    linepay::LiveForce line_payer_off(0);
-    for (int bound : { -1, 0, 1 })
-    {
-        CAPTURE(bound);
-        heurarm::t_arm[heurarm::PAY_REFINE_NOTRADE_BOUND] = static_cast<std::int8_t>(bound);
-        manaoracle::ClearRefineMemoPerGame();
-        GameState s = Edf3000T4();
-        s.players[1].life = 0;
-        TurnSolver::Plan plan;
-        plan.actions = { CastAction(s, "Training Grounds"), CastAction(s, "Eldrazi Displacer") };
-        plan.land_decided = true;
-        // Require the native drop and the alternative complete payment before
-        // testing the diagnostic's winning-line exemption.
-        const manaoracle::LineAudit a = manaoracle::AuditLine(s, /*pre=*/true, plan);
-        INFO("drop premise: ", a.dropped, "; partial: ", a.partial);
-        REQUIRE(a.audited);
-        REQUIRE_FALSE(a.engine_full);
-        REQUIRE(a.dropped == "cast Eldrazi Displacer");
-        REQUIRE(a.payable);
-        REQUIRE(a.other_order.empty());
-        REQUIRE(a.partial.empty());
-        GameState applied = s;
-        TurnSolver::ApplyPlan(applied, plan, /*is_pre_combat=*/true);
-        REQUIRE(applied.players[1].life <= 0);
-        REQUIRE(applied.spells_cast_this_turn == 1);
-        for (int won_cover : { 0, 1 })
-        {
-            OracleEnvPin pin("MTG_ORACLE_DROP_WON", won_cover ? "1" : "0");
-            const std::vector<std::string> v = manaoracle::PlanVerdict(s, /*pre=*/true, plan, { plan });
-            INFO("winning-line cover: ", won_cover, "; verdict: ", Joined(v));
-            const std::vector<std::string> expected{ won_cover ? "DROP-COVERED" : "APPLY-DROP" };
-            CHECK(v == expected);
-        }
-    }
-}
-
+// (The "already won" DROP_WON case is not constructible any more: an already-lost root stops after its first cast,
+// and the native payer whose over-tap the EDF fixture relied on was deleted 2026-12-27 (607d4109c). The case below
+// covers DROP_WON with a live opponent.)
 // MTG_ORACLE_DROP_WON also covers a drop when another menu entry wins immediately. Use a live opponent:
 // an already-lost root stops after the first cast and never creates the replicate payment drop this tests.
 // The Sliver line still drops Plated; the alternative life-paid Probe triggers Fiery Inscription for lethal.
