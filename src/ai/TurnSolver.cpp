@@ -86796,8 +86796,17 @@ static int LinePaysWalkRoute(const GameState& state, const std::vector<Action>& 
             RevealLogPause quiet;
             t_atkrel_entry = &state;
             lpwalk::t_rp_pending = 0; lpwalk::t_rp_trial_apd = g_apd_depth + 1;   // MTG_LINEPAYS_REUSE_PROBE
+            // MTG_LINEPAYS_TRIAL_NOBILL (DIAGNOSTIC, default off): the trial's work counters (the priced decision
+            // ceiling's meter) are muted and its decision-budget units refunded -- isolates "the trial's verdict" from
+            // "the trial's cost moved the search's own budget" when a game moves.
+            static const bool s_nobill = EnvOn("MTG_LINEPAYS_TRIAL_NOBILL");
+            SearchBudget* const nb_budget = s_nobill ? TurnSolver::DecisionBudget() : nullptr;
+            const long long nb_u0 = nb_budget != nullptr ? nb_budget->Used() : 0;
+            if (s_nobill) { ++workctr::t_mute; }
             try { ApplyPlanDirectLinePay(copy, probe, pre, nullptr, nullptr, nullptr, __LINE__, nullptr, nullptr); }
             catch (const lpwalk::TrialAbort&) { lpwalk::g_failfast.fetch_add(1, std::memory_order_relaxed); }
+            if (s_nobill) { --workctr::t_mute; }
+            if (nb_budget != nullptr && nb_budget->Used() > nb_u0) { nb_budget->Refund(nb_budget->Used() - nb_u0); }
         }
         const bool ok = t_cast_drops.empty() && t_act_drops.empty();
         // MTG_LINEPAYS_WALKS_TRACE=<turn> (DIAGNOSTIC, default 0 = off): every trial on that turn, with its drops.
