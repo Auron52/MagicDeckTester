@@ -181,9 +181,28 @@ Lane re-run: the 16 set6 Cyclone games on `new_bin` with `MTG_DUEL_FC_TRACE=1`, 
   - Round 2 (EE): played Wooded Foothills and did nothing else (before: crack, then Enchantress's Presence). The fetch
     was cracked at Cyclone's end step. EE had 3 mana and no instant to hold, so skipping a free Presence is a tempo
     loss (it cost the round-3 Presence draws). Mechanism: the K = 8 aggregate (`[nc-k] T2 ... pick=1 changed=1
-    nowin=12`; before `cands=1 agree0=8`): 6 of 8 samples' own searches chose crack + Presence, but candidate scoring
-    found more no-win samples for it than for the idle land drop. RERUN_T2_NCK (the per-sample value matrix, from an
-    `MTG_NCK_TRACE` replay) decides between aggregate noise and a real reason. Verdict: **regression-suspect, small**.
+    nowin=12`; before `cands=1 agree0=8`). The value matrix (an `MTG_NCK_TRACE` replay of the same binary and seeds,
+    `build/scratch/fcast/nck_ee00/err.txt`, stopped after the decision):
+    ```
+    cand 0 {Foothills, crack, Enchantress's Presence}   wt: 6 6 5 7 7 nw nw 6
+    cand 1 {Foothills}                                  wt: 7 8 6 7 8 8 nw 8
+    cand 2 {<pass>}                                     wt: 7 8 6 7 8 8 nw 8
+    cand 3 {Foothills>Forest, Presence}                 wt: 6 7 5 7 7 nw nw 6
+    cand 4 {Foothills, crack, Oblivion Ring}            wt: nw 8 6 8 8 nw nw 7
+    cand 5 {Foothills>Forest, Oblivion Ring}            wt: nw 9 11 8 9 nw nw 8
+    ```
+    Sample 6 is lost whatever EE does. On sample 5 EVERY line that cracks the fetch is no-win and both lines that keep
+    it win (T8); the cracking lines' scoring searches end almost at once (509 units against 14,427 for the pass), so
+    their rollouts die early to the forecast attack. The fetch costs 1 life (18 -> 17): on sample 5 the forecast's
+    Cyclone attack is lethal at 17 and not at 18. The aggregate ranks samples won first (7 against 6), so the idle land
+    drop wins although Presence is about a turn faster on every other sample. So this is the win% objective (USER:
+    "optimizing for win% not win turn") acting on a single sample out of 8, not a scoring defect. Verdict:
+    **debatable, a K-noise concern**. The 1-life margin is real, but one sample decided it against a free development,
+    and the real executor paid the life anyway (it cracked at Cyclone's end step). Two follow-ups, both outside the
+    forecast: (a) a fetch kept for its life point should be cracked as late as is safe; inside the search the idle line
+    seems never to crack before the forecast attack, while the real executor cracked at the end step before that
+    attack, so the search valued a life point the executor did not keep. (b) K = 8 is coarse for a
+    samples-won-first rule.
   - Round 2 (Cyclone): Brainstorm on Cyclone's turn 2 (before: land only). A response to the different EE board;
     neutral.
   - Round 7 (EE): cast Opalescence, which also animated Cyclone's second Unpredictable Cyclone (5/5), then attacked with
@@ -197,10 +216,19 @@ Lane re-run: the 16 set6 Cyclone games on `new_bin` with `MTG_DUEL_FC_TRACE=1`, 
 - CEN__Cyclone__Merfolk__01: digest unchanged (5e9cc0cd6ea9454c); wall 1,604 s vs 1,117 s = 1.44x.
 - CEN__Cyclone__MBurn__00: digest unchanged (0a7fd2e801d6934b); wall 879 s vs 443 s = 1.99x.
 - CEN__Cyclone__MBurn__01: digest unchanged (92934bf154a5edf6); wall 657 s vs 477 s = 1.38x.
+- CEN__EE__Cyclone__01 (digest 0a8138dc -> 21750330; outcome unchanged: EE wins round 7, now at 20 life instead of
+  17; wall 5,116 s vs 4,905 s = 1.04x). First change at EE's turn 3. Before, EE did nothing at all on turn 3 and held
+  Plains and Opalescence until turn 5. Now it plays Plains + Opalescence on turn 3, keeps Windswept Heath uncracked on
+  turn 4 (no life paid), and casts Enchanted Evening on turn 5. Verdict: **improvement**. The old idle turn 3 fits a
+  forecast in which Cyclone decks itself, so EE saw no reason to develop.
 - RERUN_PENDING_REST
 
 **Cost.** A Cyclone forecast now plays 3 real turns, with extra turns, times K=8 samples, plus lazy counterfactuals.
-Before, it was one empty turn. Cyclone games are therefore much slower: +50% on EE__01, and about 3.5x so far on EE__00.
+Before, it was one empty turn. Cyclone games are therefore slower. Wall ratio against the probe, game by game:
+Cyclone-seat games 1.38x-1.99x (cpu 1.56x-2.41x), CEN__Cyclone__EE__00 3.72x (cpu 4.33x, a longer game), EE__Cyclone__01
+1.04x, and the Stompy-seat games 0.78x and 0.63x. These ratios are CONFOUNDED: the probe ran inside a loaded 20-thread
+batch and the re-run in a 2-slot lane, so the per-game wall and cpu are not comparable (two games came out faster). Read
+them as "up to about 2x, 4x on one long game", not as a measurement.
 The A/B will measure the wall ratio per pairing (`report.py` prints `wall tip/base`).
 
 ## A/B (bigq, handed to the parent)
