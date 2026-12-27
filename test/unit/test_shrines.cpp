@@ -398,6 +398,7 @@ TEST_CASE("Shrines: a main phase that has already begun does not trigger again")
 TEST_CASE("Shrines: the executor and the rollout cross the upkeep and the first main identically")
 {
     GameState s = Board({ kAll, kRage, kWeb, kFangs, kCalm, kFruit, kHaze });
+    s.players[1].life = 60;   // alive throughout: a kill in the upkeep ends the game there in both worlds
     s.players[0].hand = { ShrineCard("Forest", 50) };
     LibTop(s, { "Swamp", kFire, "Mountain", "Plains", "Forest", "Island", kLight, "Island", "Forest", "Plains", "Swamp",
                  "Mountain", "Forest", "Forest", "Island", "Swamp", "Plains", "Mountain", "Forest", "Island", "Forest",

@@ -127523,6 +127523,22 @@ static void CastDominanceFold(const GameState& state, std::vector<TurnSolver::Pl
         }
         return false;
     };
+    // Fold B's "same actions". A plan with a land drop numbers its casts in the hand AFTER the drop, so the same cast sits one
+    // slot lower when the land was to its left: Action::hand_index is no difference between the two. Scoped to the
+    // pay-checked providers (Shrines); Maze's End keeps the exact comparison its ground truth was taken with.
+    const bool index_free = prov.CastDominancePayChecked(state);
+    auto same_but_index = [&](const TurnSolver::Plan& p, const TurnSolver::Plan& q)
+    {
+        if (q.actions == p.actions) { return true; }
+        if (!index_free || q.actions.size() != p.actions.size()) { return false; }
+        for (std::size_t k = 0; k < p.actions.size(); ++k)
+        {
+            Action a = p.actions[k];
+            if (a.kind == Action::Kind::CastFromHand && q.actions[k].kind == a.kind) { a.hand_index = q.actions[k].hand_index; }
+            if (!(a == q.actions[k])) { return false; }
+        }
+        return true;
+    };
     std::vector<char> drop(n, 0);
     for (std::size_t i = 0; i < n; ++i)
     {
@@ -127555,7 +127571,7 @@ static void CastDominanceFold(const GameState& state, std::vector<TurnSolver::Pl
                 if (drop[i]) { break; }
             }
             // (B) q = p + a land, same actions.
-            if (b_cand[i] && !q.land_to_play.empty() && q.actions == p.actions
+            if (b_cand[i] && !q.land_to_play.empty() && same_but_index(p, q)
                 && pins_equal(p, q, /*clear_land=*/true))
             {
                 drop[i] = 1;

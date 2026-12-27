@@ -67100,7 +67100,7 @@ int ShrinesProvider::CastDominanceKeep(const GameState& s, const PlanView& v) co
 {
     if (v.actions->empty() && v.land->empty()) { return kCastDomKeepBoth; }   // the idle pass always stays
     const int me = s.active_player_index;
-    // What the plan leaves in hand. A cast names its slot; the land and a discard are matched by name.
+    // What the plan leaves in hand. Matched by name: a land plan numbers its casts in the hand after the drop.
     const std::vector<Card>& hand = s.ActivePlayer().hand;
     std::vector<char> gone(hand.size(), 0);
     bool loot = false;
@@ -67110,8 +67110,7 @@ int ShrinesProvider::CastDominanceKeep(const GameState& s, const PlanView& v) co
     {
         if (a.kind == Action::Kind::CastFromHand)
         {
-            if (a.hand_index >= 0 && a.hand_index < static_cast<int>(hand.size())) { gone[static_cast<std::size_t>(a.hand_index)] = 1; }
-            else { take(a.card_name.str()); }
+            take(a.card_name.str());
             loot = loot || (a.def != nullptr && a.def->params.first_main_shrine_loot);
         }
         else if (!a.discard_name.empty()) { take(DiscardDamagePinName(a.discard_name.str())); }
