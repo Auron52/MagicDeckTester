@@ -87,4 +87,26 @@ Tide Shaper instead of Kumena's Speaker; plays Island instead of Botanical Sanct
   Second instance for the winprob agent: a do-less pick on the no-win plateau that skips a land drop and a mana elf.
 
 ## Re-runs on the fix build and verdicts
-(pending: build `burst_combat1`)
+Binary `build/scratch/duel-combat/mtg.fix1` = burst combat1 of d5ee2ac4a (multi-block + tapped/lazy-chump
+refinements + Blaze fold; LEAF_BURN off). Out: `build/scratch/duel-combat/fix1/`. Compared with base1 (= probe). The
+Wave fix 59d586571 came later, but none of these ten games has a Parallax Wave, so it cannot change them.
+**Winner and round unchanged in all 10. Byte-identical: Stompy__MBurn__00, MBurn__Stompy__00, MBurn__Stompy__01,
+MBurn__Cyclone__00.** Every changed decision in the other six:
+
+| Game | Seq | Base -> Fix | Verdict |
+|---|---|---|---|
+| Stompy__Merfolk__00 | 48 | Merfolk T4: all three (Tide Shaper, Mistbinder, Lord) attack (10) -> Lord stays home, the two islandwalkers attack (7) | BETTER for Merfolk: its forecast of Stompy's blocks now has the Mystic + Archdruid double block that kills the Lord (the item-3 block), so it does not offer it; islandwalk stays on (static). 3 less damage. |
+| Stompy__Merfolk__00 | 48 | Merfolk T4 main 1 after Spreading Seas: Silvergill Adept cast -> not cast (`[search] <pass> win T5` vs `Silvergill win T6`) | WORSE-looking: a 2-mana body + card left in hand with no instant to hold mana for. The search's win-turn preference (winprob's objective / Merfolk has no main 2 here, item 10), moved by the new leaf. Cast on T5 anyway; same win round. |
+| Merfolk__Stompy__00 | 61 | Archdruid attack unblocked -> Silvergill Adept (4/3) blocks Elvish Archdruid (3/3): a trade | BETTER for Merfolk: a 2-drop for Stompy's lord + mana engine while Stompy holds Craterhoof + Ghalta. Merfolk wins r6 either way, 13 life vs 10. |
+| Stompy__Merfolk__01 | 3 | Stompy T1 Turntimber Symbiosis (3 life) -> Forest | BETTER: same mana, no life, Symbiosis keeps its spell face. (A tie the leaf perturbed; the game diverges from here.) |
+| Stompy__Merfolk__01 | all | Stompy attacks dorks/Archdruid into untapped blockers (seq 32/45/66) -> Stompy never attacks | BETTER (item 1 analogue). |
+| Stompy__Merfolk__01 | 47, 64 | -- -> Mystic + two Priests triple-block Mistbinder; Fyndhorn + Priest double-block Master of the Pearl Trident | BETTER: the multi-block race finds the lord-killing gang blocks. |
+| Stompy__Merfolk__01 | 21 | -- -> Elvish Archdruid blocks a Mistbinder-pumped Tide Shaper (2/2): Archdruid traded for a 1-drop (`rule=1 tier=2 clock=-10`) | QUESTIONABLE, NOT this change: the same block is chosen by the int9 binary in the AH probe (base_ah). The block valuation does not price a 3-mana lord + mana engine above a 1-drop. For the block-valuation owner. |
+| Merfolk__Stompy__01 | 8 | Stompy T1 Forest -> Turntimber Symbiosis untapped (3 life), and Symbiosis again T2 (3 more) | WORSE: 6 life paid vs 3 (Stompy ends T4 at 1 vs 5). Land-choice tie (win turn does not price the life): agent A's land-choice rule (wip/duel-landchoice), perturbed by the new leaf. |
+| Merfolk__Stompy__01 | 58 | Stompy T4: Mystic + Fyndhorn attack into Cosi's Trickster (Fyndhorn blocked) -> no attack | BETTER (item 1 analogue). |
+| Stompy__MBurn__01 | 35 | Searing Blaze at Burn itself + its own Incinerator -> at Stompy + Priest of Titania (landfall 3+3); Incinerator's trigger kills Elvish Archdruid | BETTER (item 4): two mana creatures and 3 face for one card; Stompy can no longer cast World War Hulk on T4. |
+| MBurn__Merfolk__01 | 7 | Burn T1: no land, nothing -> Mountain, Swiftspear, attack | BETTER (item 8 is gone in this game, by perturbation only: the NC-K now sees one candidate). The later do-nothing turns (T2/T3 with Rift Bolt castable) are the winprob plateau, unchanged. |
+
+Summary: 9 better, 2 worse-looking (one Silvergill held, one land-choice life tie, both owned elsewhere and
+perturbed rather than caused), 1 questionable but pre-existing. Expected item-3 double block: the game no longer
+offers it, because Merfolk now anticipates it (seq 48); the same mechanism produces the gang blocks in Stompy__Merfolk__01.
