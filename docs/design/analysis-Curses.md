@@ -195,7 +195,8 @@ resolution, so the boundary fan's probe and the pinned resolution read the same 
    that upkeep's doubled damage plus other loss does on its own;
 2. Curse of Thirst when we hold a Curse of Thirst castable this turn and none is attached (the "Thirst followup");
 2a. (`MTG_CURSES_TUTOR_BLOOD_PROMOTE`, USER 2026-12-27, below) Thirst when no damage Curse (Thirst / Pierced Heart) is
-   attached to that head and a Curse of Thirst is legal;
+   attached to that head and a Curse of Thirst is legal -- preceded by Cruel Reality when the head has no creatures (or
+   we hold a castable sweeper) and there is no Thirst followup (the 2026-12-26 refinement keeps precedence);
 2b. (same lever) otherwise Bloodletting when a damage Curse is attached to that head, or burn is castable this turn;
 3. otherwise the Curse with the largest MARGINAL next-upkeep loss, Loss(attached + X) - Loss(attached): any added Curse
    raises each attached Thirst's count; Bloodletting doubles damage, not life loss; Cruel Reality counts 5 when the
@@ -213,13 +214,19 @@ Misfortunes menu; never the menu's last name; the decline stays pruned (Q11) whi
 it stays a branch (valued 5 for order); a head with no creatures is unchanged. Off in human play, under `MTG_UNPRUNED`
 and `MTG_CURSES_PRUNE=0`. Casting Cruel Reality from hand is NOT restricted.
 Q15 (USER 2026-12-27, VERBATIM): "15. Sure that makes sense. Naturally we should not skip it if we run out of other curses
-to search. Any curse is better than no curse, but it should be skipped if we have options that help our clock." -> the
-restriction stays DEFAULT ON, and Cruel Reality now comes off ONLY when another legal name HELPS THE CLOCK (a positive
-marginal next-upkeep loss on that head: Thirst and Fool's Wisdom always, Bloodletting only beside an attached damage
-Curse). The old last-name guard did not cover a reachable menu: {Cruel Reality, Bloodletting} with no damage Curse
-attached (every Thirst and the Fool's Wisdom already drawn) -- it left Bloodletting alone, which adds nothing to the
-clock; Cruel Reality now stays offered there. Unit case "the Cruel Reality tutor restriction applies only when another
-legal Curse helps the clock (Q15)".
+to search. Any curse is better than no curse, but it should be skipped if we have options that help our clock." and, on
+"helps our clock": "Helps our clock is entirely about a projection. If it doesn't speed it up then we don't need to
+consider it. So this means that if we need the life loss now and will just have creatures sacrificed instead it doesn't
+help our clock. However, if we are farther out from winning, it might help even with a creature that needs to be
+sacrificed first." / "But either way, when no other curses remain you still would grab cruel reality." -> the
+restriction stays DEFAULT ON (=0 offers Cruel Reality everywhere) and is now projection-based: a name HELPS THE CLOCK iff
+fetching it onto that head makes the projected kill upkeep earlier than fetching nothing (`CursesProjectKill`, the
+clock's projection generalised: live creatures and planeswalkers on each head, every Cruel Reality upkeep with one there
+is a sacrifice instead of 5, counts carried across upkeeps; Misfortunes' later fetches included; a 12-upkeep window, no
+kill = never). Cruel Reality (head with a creature, no castable sweeper) comes off ONLY when it does not help AND some
+other legal Curse does; the only name left is always offered. Unit-tested: kill soon (life 2) -> off with Thirst
+available; kill far (life 20) -> offered; Cruel Reality alone -> offered; only a non-helping Bloodletting -> offered.
+The first build of Q15 (any other name adding next-upkeep loss) is superseded.
 Checked: nothing attached, no creatures, no Thirst in hand -> Cruel Reality (5 vs Thirst 1, Fool's Wisdom 2); Thirst + 2
 others attached, no creatures -> Cruel Reality (marginal 6) over Bloodletting (marginal 5); with one creature ->
 Bloodletting; one creature and a castable Jokulhaups in hand -> Cruel Reality offered and first; one creature and no
@@ -585,12 +592,27 @@ creature.
   * The clock's projection (`CursesProjectedKillUpkeep`, nothing castable) gets no 2a / 2b; only the tie order reaches it.
   * The Brainspoil transmute is UNCHANGED (line 5): `MTG_CURSES_TRANSMUTE_TARGET_PRUNE` and its lethal Bloodletting
     exception stay exactly as built.
-  * CONFLICT SURFACED TO THE USER: 2a puts Thirst ahead of Cruel Reality on a creatureless head with nothing attached,
-    where the 2026-12-26 refinement ("I would probably prioritize Cruel Reality higher if they have no creatures and we
-    have no Curse of Thirst followup") put Cruel Reality first. Built as the coordinator relayed (2a first); USER to
-    confirm.
+  * RESOLVED (coordinator 2026-12-27, USER to confirm): the first build put Thirst ahead of Cruel Reality on a
+    creatureless head with nothing attached. The 2026-12-26 refinement ("I would probably prioritize Cruel Reality higher
+    if they have no creatures and we have no Curse of Thirst followup") is the more specific ruling, and the Bloodletting
+    thread was about Thirst vs Bloodletting only. So on a head with no creatures (or a castable sweeper) and no Thirst
+    followup, Cruel Reality goes ahead of Thirst and 2a applies among the rest. USER CONFIRMED, VERBATIM: "If you have
+    a thirst in hand you are likely to play getting it first would be better than dropping Cruel reality." / "Otherwise
+    Cruel Reality on a creatureless opponent would be better." / "Because it does more immediately in that case."
+    "Likely to play" is built as the existing Thirst-followup test (`thirst_castable`): the Thirst is in hand and payable
+    THIS turn from the mana available at the trigger, counting the turn's untapped land drop from hand. With it, rule 2
+    already fetches Thirst first; without it, Cruel Reality goes first on a creatureless head (unit-tested both sides).
   The lever moves Curses play: it rides the planned Curses A/B (ON vs OFF) and the batch's GT accept.
   PLAY CHECK (8b565b838, box lane 2 slots / `--threads 2`, d5 b20 max_turns 8, MTG_BOTTOM_ROLLOUTS=0 both arms, 40 paired
   games seed 7820001+gi, game_index gi, lever per job): ON avg win turn 6.175 vs OFF 6.200 (39/40 wins each); 1 faster
   (gi3, 7 -> 6), 0 slower; 32/40 digest-equal (differ: gi 3, 6, 20, 21, 24, 26, 34, 37); units ratio 1.006. Q15 is on
   both arms. Small sample; the planned 1000-job A/B decides.
+  PLAY CHECK 2 (Cruel Reality ahead of Thirst on a creatureless head without a castable Thirst + projection-based Q15;
+  same manifest, settings and seeds, box lane 2 slots): ON 6.200 vs OFF 6.200 (39/40 wins each); 0 faster, 0 slower;
+  39/40 digest-equal (differs: gi26, same T5 win); units ratio 0.993. The OFF arm is byte-identical to play check 1 on
+  all 40 games, so the projection-based Q15 (on both arms) moved none of these games. On the ON arm, 7 of the 8 games the first
+  build had changed (gi 3, 6, 20, 21, 24, 34, 37) now replay OFF's game exactly: they were creatureless-head fetches without
+  a castable Thirst, where Cruel Reality now goes first as in the old order. That includes gi3, the one game the first
+  build won faster (T6), now OFF's T7 again (re-checked single-threaded: same digest). One game, within noise; the
+  planned 1000-job A/B decides.
+  Units: Curses subset 76/76 (4625 assertions); full mtg-test 5589/5589.

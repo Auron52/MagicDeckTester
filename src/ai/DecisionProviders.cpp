@@ -90441,7 +90441,8 @@ static int CursesHeadUpkeepLoss(const std::vector<std::string>& on, int& creatur
 //   "But you would still prefer to hold it if there isn't something crucial to play next turn and there typically isn't."
 // So, under MTG_CURSES_TUTOR_BLOOD_PROMOTE (DEFAULT ON; =0 the order above exactly, tie order included), after rule 2:
 //   2a. Thirst when no damage Curse (Thirst / Pierced Heart) is attached to that head and a Thirst is legal (Thirst first,
-//       Bloodletting and the extra copy on a later turn);
+//       Bloodletting and the extra copy on a later turn) -- preceded by Cruel Reality when the head has no creatures (or
+//       we hold a castable sweeper) and there is no Thirst followup (the 2026-12-26 refinement, which is more specific);
 //   2b. otherwise Bloodletting when a damage Curse is attached to that head or burn is castable this turn. Holding a
 //       Bloodletting does NOT promote it (the x4 deals nothing on its own, and the hand copy is usually held). The "last
 //       chance" line (fetch one, cast the hand copy this turn: Misfortunes can never fetch a name already attached) stays
@@ -90531,7 +90532,21 @@ std::vector<std::string> CursesSituationalTutorOrder(const std::vector<std::stri
     if (blood_promote && CursesTutorBloodPromoteOn())
     {
         const std::string* thirst = has_role(CurseRole::Thirst);
-        if (!damage_on && thirst != nullptr) { push(thirst); }
+        if (!damage_on && thirst != nullptr)
+        {
+            // The more specific 2026-12-26 refinement keeps precedence: "I would probably prioritize Cruel Reality higher
+            // if they have no creatures and we have no Curse of Thirst followup, because they lose 5 a turn." The
+            // Bloodletting thread above was about Thirst vs Bloodletting, never Cruel Reality (coordinator 2026-12-27,
+            // USER to confirm). So on a head with no creatures (or a castable sweeper) and no Thirst followup, Cruel
+            // Reality goes ahead of Thirst; 2a then applies among the remaining names. The USER confirmed both sides
+            // (2026-12-27, VERBATIM): "If you have a thirst in hand you are likely to play getting it first would be
+            // better than dropping Cruel reality." / "Otherwise Cruel Reality on a creatureless opponent would be
+            // better." / "Because it does more immediately in that case." "Likely to play" = `thirst_castable`: in hand
+            // and payable this turn from the mana available at the trigger, counting the turn's untapped land drop from
+            // hand (CursesTutorSituationOf) -- the same test as rule 2, which already puts that Thirst first.
+            if (head_creatures == 0 && !thirst_castable) { push(has_role(CurseRole::Cruel)); }
+            push(thirst);
+        }
         else if (damage_on || burn_castable || bolt_castable) { push(blood); }
     }
     // 3. Largest marginal next-upkeep loss (ties by the tie order), 4. the rest in the tie order.
@@ -90558,9 +90573,14 @@ std::vector<std::string> CursesSituationalTutorOrder(const std::vector<std::stri
 // mana) -- bring the shared opposing life to 0, or 0 when that does not happen within `max_k`. Per head, summed
 // against the shared life (2HG). `creatures` after the wipe: 0 (Jokulhaups destroys them; the Wildfire gate requires a
 // full wipe). Bolt after the wipe is ignored (no mana). The scheduled spawns are not projected.
-int CursesProjectedKillUpkeep(const GameState& s, int controller, int max_k)
+// The projection's body. `extra` (when non-null): that Curse is fetched onto `extra_head` now (taken from the library).
+// `live_creatures`: each head keeps its live creatures and planeswalkers, and every Cruel Reality upkeep with one there
+// costs a sacrifice instead of 5 (counts persist across upkeeps); false = 0 creatures (after the wipe, as the gate needs).
+static int CursesProjectKill(const GameState& s, int controller, int max_k, int extra_head, const std::string* extra,
+                             bool live_creatures)
 {
     std::map<int, std::vector<std::string>> heads;
+    if (extra != nullptr) { heads[extra_head].push_back(*extra); }
     for (const Permanent& p : s.battlefield)
     {
         if (p.controller_index != controller || p.enchanted_player < 0 || p.enchanted_player == controller
@@ -90571,6 +90591,16 @@ int CursesProjectedKillUpkeep(const GameState& s, int controller, int max_k)
     std::map<std::string, int> lib;
     for (const Card& c : s.players[static_cast<std::size_t>(controller)].library)
     { if (CardHasSubtype(c, "Curse")) { ++lib[c.m_name.str()]; } }
+    if (extra != nullptr) { --lib[*extra]; }
+    std::map<int, int> creatures;
+    if (live_creatures)
+    {
+        for (const Permanent& q : s.battlefield)
+        {
+            if (heads.count(q.controller_index) != 0 && !q.card.IsLand()
+                && (q.card.IsCreature() || q.is_animated || q.card.HasType(CardType::Planeswalker))) { ++creatures[q.controller_index]; }
+        }
+    }
     int life = s.players[static_cast<std::size_t>(1 - controller)].life;
     for (int k = 1; k <= max_k; ++k)
     {
@@ -90589,18 +90619,23 @@ int CursesProjectedKillUpkeep(const GameState& s, int controller, int max_k)
                         { legal.push_back(e.first); }
                     }
                     if (legal.empty()) { break; }
-                    const std::vector<std::string> ord = CursesSituationalTutorOrder(legal, h.second, life, 0, false, false, false);
+                    const std::vector<std::string> ord
+                        = CursesSituationalTutorOrder(legal, h.second, life, creatures[h.first], false, false, false);
                     h.second.push_back(ord.front());
                     --lib[ord.front()];
                 }
             }
         }
         int total = 0;
-        for (const auto& h : heads) { int cr = 0; total += CursesHeadUpkeepLoss(h.second, cr); }
+        for (const auto& h : heads) { total += CursesHeadUpkeepLoss(h.second, creatures[h.first]); }
         life -= total;
         if (life <= 0) { return k; }
     }
     return 0;
+}
+int CursesProjectedKillUpkeep(const GameState& s, int controller, int max_k)
+{
+    return CursesProjectKill(s, controller, max_k, -1, nullptr, false);
 }
 
 // N for the gate (MTG_CURSES_WIPE_KILL_TURNS, heurarm integer slot). DEFAULT 4 (the USER's lean); 0 = the old on-board
@@ -91018,23 +91053,27 @@ bool CursesProvider::CurseTutorExcludes(const GameState& s, int controller, int 
     if (t.creatures == 0 || t.sweeper) { return false; }
     // Q15 (USER 2026-12-27, VERBATIM): "15. Sure that makes sense. Naturally we should not skip it if we run out of other
     // curses to search. Any curse is better than no curse, but it should be skipped if we have options that help our
-    // clock." So Cruel Reality comes off ONLY when another legal name HELPS THE CLOCK: a positive marginal next-upkeep
-    // loss on this head (CursesHeadUpkeepLoss(attached + X) - Loss(attached), the head's creatures counted) -- Thirst and
-    // Fool's Wisdom always, Bloodletting only beside a damage Curse. Reachable without it: {Cruel Reality, Bloodletting}
-    // with no damage Curse attached (every Thirst and the Fool's Wisdom drawn) -- the old "never the last name" guard
-    // left Bloodletting alone there, which adds nothing to the clock. The resolver's last-name guard still stands.
-    // Read off the LEGAL names (the menu under the same-upkeep order fold is a suffix of the order; a clock-helping name
-    // before the fold's position counts here too -- possible only with two Misfortunes on one head).
-    const std::vector<std::string> on = CurseNamesAttachedTo(s, player);
-    int cr = t.creatures;
-    const int base = CursesHeadUpkeepLoss(on, cr);
+    // clock." and, on what "helps our clock" means: "Helps our clock is entirely about a projection. If it doesn't speed
+    // it up then we don't need to consider it. So this means that if we need the life loss now and will just have
+    // creatures sacrificed instead it doesn't help our clock. However, if we are farther out from winning, it might help
+    // even with a creature that needs to be sacrificed first." / "But either way, when no other curses remain you still
+    // would grab cruel reality."
+    // So a name HELPS THE CLOCK iff fetching it onto this head makes the projected kill upkeep (CursesProjectKill with
+    // live creatures: each Cruel Reality upkeep with a creature or planeswalker on the head is a sacrifice, not 5;
+    // Misfortunes' later fetches included) EARLIER than not fetching anything; "no kill within the window" counts as
+    // never. Cruel Reality comes off only when it does NOT help AND some other legal name does. Visible state only.
+    constexpr int kWindow = 12;
+    auto kill = [&](const std::string* x)
+    {
+        const int k = CursesProjectKill(s, controller, kWindow, player, x, true);
+        return k == 0 ? kWindow + 1 : k;
+    };
+    const int none = kill(nullptr);
+    if (kill(&name) < none) { return false; }
     for (const std::string& n : CurseTutorLegalNames(s, controller, player))
     {
         if (CurseRoleOfName(n) == CurseRole::Cruel) { continue; }
-        std::vector<std::string> with = on;
-        with.push_back(n);
-        int c2 = t.creatures;
-        if (CursesHeadUpkeepLoss(with, c2) > base) { return true; }
+        if (kill(&n) < none) { return true; }
     }
     return false;
 }
