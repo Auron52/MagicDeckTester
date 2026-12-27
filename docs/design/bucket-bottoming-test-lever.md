@@ -512,3 +512,41 @@ this is important as CPU is the bottleneck right now)"*.
   new default gives 7b5d39884962e385, the old binary with `MTG_BOTTOM_VIA_DISCARD=1` (`.wins` identical). Extra Turns
   (8 games, keep table) and Accomplished Alchemist (4 games, no policy) give identical digests and `.wins` old vs new.
 - **This moves Cantrips' smoke/regression GT** (every Cantrips mulligan game) when it lands; accept it as a play change.
+
+### Sized A/B: Wild Pair, Standard and 2HG (Task 3, 2026-12-27, FINAL)
+
+Same design, one pooled batch (464 jobs), binary of the LOCAL branch `wip/bucket-bottom-wildpair-20261227` (the four
+lever commits cherry-picked onto `wip/wildpair-20261225-claude` 374b6af0c, plus f6823d63e: `WildPairProvider` opts in
+with `HasCleanupDiscardPolicy = BucketDiscardOn()`). Seeds 271229000 + 0..599; 98 mulligan seeds per format (16.3%),
+all four arms on all of them. Population d = d x 0.163. This binary's output has no bottom_msec field; wall and
+units per mulligan game are given instead. Data: `logs/bucket-bottom/wildpair/`.
+
+| fmt | arm | avg (mull) | d vs A (se) | population d (se) | slower / faster | ms/g | units/g |
+|---|---|---|---|---|---|---|---|
+| std | A_u | 5.663 | -- | -- | -- | 19,351 | 280,591 |
+| std | B_u | 5.949 | +0.286 (0.058) | +0.047 (0.010) | 22 / 0 | 15,883 | 237,002 |
+| std | C_u | 6.010 | +0.347 (0.058) | +0.057 (0.010) | 30 / 0 | 2,195 | 33,735 |
+| std | D_u | 5.969 | +0.306 (0.053) | +0.050 (0.009) | 27 / 0 | 1,320 | 21,889 |
+| std | A_c | 5.776 | -- | -- | -- | 19,746 | 285,497 |
+| std | B_c | 5.745 | -0.031 (0.047) | -0.005 (0.008) | 4 / 9 | 16,349 | 242,699 |
+| std | C_c | 5.765 | -0.010 (0.055) | -0.002 (0.009) | 10 / 13 | 1,915 | 28,573 |
+| std | D_c | 5.867 | +0.092 (0.046) | +0.015 (0.008) | 8 / 2 | 1,852 | 27,228 |
+| 2HG | A_u | 6.296 | -- | -- | -- | 40,870 | 550,980 |
+| 2HG | B_u | 6.602 | +0.306 (0.057) | +0.050 (0.009) | 26 / 0 | 43,651 | 573,746 |
+| 2HG | C_u | 6.704 | +0.408 (0.065) | +0.067 (0.011) | 33 / 0 | 5,933 | 73,268 |
+| 2HG | D_u | 6.643 | +0.347 (0.056) | +0.057 (0.009) | 30 / 0 | 3,494 | 44,724 |
+| 2HG | A_c | 6.551 | -- | -- | -- | 42,384 | 564,319 |
+| 2HG | B_c | 6.459 | -0.092 (0.046) | -0.015 (0.008) | 2 / 8 | 43,660 | 574,592 |
+| 2HG | C_c | 6.500 | -0.051 (0.053) | -0.008 (0.009) | 9 / 15 | 5,588 | 69,993 |
+| 2HG | D_c | 6.592 | +0.041 (0.035) | +0.007 (0.006) | 6 / 3 | 3,765 | 53,010 |
+
+Readings:
+- **USER bar: bucket is level with confounded shipped.** A_c vs C_c: std -0.010 +- 0.055 per mulligan game (population
+  -0.002 +- 0.009), 2HG -0.051 +- 0.053 (population -0.008 +- 0.009).
+- **Clairvoyance flattery:** blind rollouts trail shipped by 0.29 / 0.31 unconfounded, with no game faster (22/0, 26/0),
+  and match or beat it confounded (-0.03 / -0.09).
+- **Here the generic stopgap is worse than bucket under the confound** (C_c vs D_c +0.10 +- 0.06 std, +0.09 +- 0.05 2HG;
+  D_c vs A_c +0.09 +- 0.05 std): the deck's buckets add judgement the generic pick lacks, unlike Cantrips.
+- **Effort:** bucket is about 1/9 (std) to 1/7 (2HG) of shipped wall per mulligan game; Wild Pair's bottoming is cheap
+  in absolute terms (shipped about 19-42 s per mulligan game), so the CPU prize is small on this deck.
+- Unconfounded (GT) move from switching: about +0.06 turns per game in both formats, which is the lost clairvoyance.
