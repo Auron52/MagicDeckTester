@@ -58,6 +58,12 @@ struct Setup
     // >=0 = blind mode ON with this salt (manifest "blind_salt"), so a blind ENSEMBLE (several salts,
     // both arms) is one pooled batch.
     long long blind_salt          = -1;
+    // CONFOUND SALT (manifest "confound_salt"; USER 2026-12-27, docs/design/bucket-bottoming-test-lever.md).
+    // -1 unset | 0 = the confound's own seeds | >0 = the post-bottoming reshuffle and the re-salt of
+    // MTG_CONFOUND_BOTTOM (AIEngine::HandleMulligan) are re-keyed with it. With "force_mulligan" pinning the
+    // hand and the bottom, an ensemble of salts is N fresh blind continuations of ONE (hand, bottom): the
+    // blind-EV probe that tells a real bottoming error from variance, in one pooled batch.
+    long long confound_salt       = -1;
 };
 
 inline thread_local Setup t_setup;
