@@ -34999,6 +34999,15 @@ inline void ApplySacForMana(GameState& state, int controller, int sac_source_id,
 // gone. Called from BOTH GameEngine::UpkeepStep (executor) and SimulateEndAndStartNextTurn (rollout)
 // AFTER untap, so the arrived permanent is untapped and available this turn. Empty suspended list ->
 // no-op -> byte-identical for every deck without a suspend card.
+//
+// Drop what the arrivals did not consume of the upkeep pin stream. PUCA'S MISCHIEF reads the SAME stream later in this
+// upkeep (PerformUpkeepExchange, after the arrivals in both worlds), so in its deck the pin lives on and that function
+// expires it: cleared here, every searched exchange fell back to the provider's front (fixed 2026-12-27).
+inline void ExpireUpkeepArrivalPins(GameState& state)
+{
+    if (!state.deck_has_upkeep_exchange) { state.scripted_upkeep_land_search = -1; }
+    state.scripted_suspend_tutor = -1;
+}
 inline void ProcessSuspendArrivals(GameState& state, int controller)
 {
     Player& pl = state.players[controller];
@@ -35008,7 +35017,7 @@ inline void ProcessSuspendArrivals(GameState& state, int controller)
     struct UpkeepPinExpiry
     {
         GameState& st;
-        ~UpkeepPinExpiry() { st.scripted_upkeep_land_search = -1; st.scripted_suspend_tutor = -1; }
+        ~UpkeepPinExpiry() { ExpireUpkeepArrivalPins(st); }
     } _upkeep_pin_expiry{ state };
     if (pl.suspended_cards.empty()) { return; }
     std::vector<SuspendedCard> remaining;
@@ -35053,8 +35062,7 @@ inline void FinishSuspendArrivalsForNode(GameState& state, int controller, const
     }
     for (SuspendedCard& sc : pl.suspended_cards) { remaining.push_back(std::move(sc)); }
     pl.suspended_cards = std::move(remaining);
-    state.scripted_upkeep_land_search = -1;
-    state.scripted_suspend_tutor = -1;
+    ExpireUpkeepArrivalPins(state);
 }
 
 // Forbidden Orchard: its opponent Spirit is created after a committed mana tap.
@@ -64528,6 +64536,7 @@ inline void PerformUpkeepExchange(GameState& state)
         ChangeControlOfPermanent(state, BattlefieldIndexOfNumber(state, pick.first), 1 - me, "Puca's Mischief");
         ChangeControlOfPermanent(state, BattlefieldIndexOfNumber(state, pick.second), me, "Puca's Mischief");
     }
+    state.scripted_upkeep_land_search = -1;   // the stream's last reader this upkeep (ExpireUpkeepArrivalPins)
 }
 
 // Donate's resolution, ONE function for both worlds (apply_one, EffectHandler): "Target player gains control of
