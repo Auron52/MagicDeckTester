@@ -334,3 +334,41 @@ the decision).
   and shed a land, while the bucket rule's mana quota of 3 keeps three lands and sheds a spell (often Bolt).
 - Byte identity of the re-read setup: the unconfounded bucket and stopgap re-runs of these 11 games give the
   smoke's per-game win turns and digests exactly.
+
+### Blind-EV probe of the losing games (Task 4, 2026-12-27)
+
+For gi 2, 14, 17 (shipped still beat bucket under the confound) and gi 15, 23: every distinct candidate bottom
+(the four arms' choices) replayed with `force_mulligan` (same hand, that bottom) under `MTG_CONFOUND_BOTTOM3` with
+`confound_salt` 1..30, i.e. 30 fresh blind continuations each, d5 b20. Same salt = same confound permutation, so
+the differences are paired. Mean win turn (9 = unwon); d = candidate minus bucket (negative = better than bucket).
+Data: `build/scratch/bucket-bottom/confound/probe/` (copied to `logs/bucket-bottom/confound/`).
+
+| gi | kept hand (size) | bucket bottom (mean) | best other bottom (mean) | paired d (se) | verdict |
+|---|---|---|---|---|---|
+| 2 | FI, FI, Ponder, Probe, Preordain, Bolt, Izzet Boilerworks (5) | FI + Bolt (6.667) | Ponder + Preordain, shipped (6.367); FI + Ponder, blind (6.433) | -0.300 (0.160); -0.233 (0.133) | probable bucket defect (about 1.9 se) |
+| 14 | Falls, Bolt, Brainstorm, Island, MM, Opt, Sleight (6) | Bolt (5.167) | MM, shipped/blind/stopgap (5.300) | +0.133 (0.093) | bucket right; the confounded loss was variance |
+| 17 | Island, Island, FI, Brainstorm, Opt, Vents, Vents (5) | Vents + Opt, keeps 3 lands (5.367) | Island + Vents, keeps 2 lands (5.200) | -0.167 (0.084) | probable bucket defect (2.0 se) |
+| 15 | Bolt, Sleight, Brainstorm, Falls, Island, Island, Preordain (6) | Bolt (5.367) | Brainstorm, shipped (5.000); Island, blind/stopgap (5.067) | -0.367 (0.131); -0.300 (0.119) | bucket defect (2.5-2.8 se) |
+| 23 | FI, Brainstorm, Falls, Island, Island, Bolt, Opt (6) | Bolt (5.100) | Island, shipped/blind/stopgap (5.267) | +0.167 (0.136) | bucket right; the unconfounded loss was clairvoyance |
+
+Reading, per mechanism (the buckets are USER-owned; these are proposals for the USER, not changes):
+- **Bolt shed from a hand with no other damage (gi 15; gi 2 in part).** In `Retain`, Bolt scores 45 as chain fuel,
+  below every cantrip (Brainstorm 90, Ponder 85, Preordain 80, Sleight/Opt 60), so with three lands kept it is
+  always the shed. In gi 15 the hand holds no threat, and Bolt is its only damage; shedding it costs about 0.3
+  turns. *Proposed amendment A:* while the threat quota is unmet (no Guttersnipe / Fiery Inscription / Talrand
+  kept or on board), Bolt is kept ahead of the lowest-ranked cantrip. gi 14 is the counter-case (no threat, and
+  shedding Bolt was right, +0.13 +- 0.09). There the alternative was Manamorphose with only two lands, so the
+  amendment should be checked across many hands, not adopted on these two.
+- **Pre-game affordability artifact (all Bolt / Manamorphose sheds).** On the empty pre-game board,
+  `LineBillPayableFor` finds nothing castable, so Bolt takes its -25 "not affordable now" penalty (45 -> 20) and
+  Manamorphose falls from 105 to 30. That explains why bucket's bottoms lean so heavily on Bolt and Manamorphose
+  (gi 2, 14, 15, 23, 28, 37). The doc flagged this risk at the start ("a rule that assumes a land is already in
+  play would need a pre-game guard"). *Proposed amendment B (pre-game only):* measure affordability against the
+  lands being kept, as if they were the board. This is a pre-game guard on the bottoming use, and leaves the
+  cleanup use unchanged.
+- **Three-land quota in a five-card keep (gi 17).** The mana quota is 3 regardless of hand size, so a five-card
+  keep holds three lands and two spells. Keeping two lands and three spells was about 0.17 turns better.
+  *Proposed amendment C:* scale the pre-game mana quota with the kept hand size (2 for a five-card keep).
+  This is one hand; it needs the pattern count from the sized A/B before it is worth more than a note.
+- gi 2 also mixes these: only a Karoo for mana, two Fiery Inscriptions; bucket kept the cantrips and shed a payoff
+  plus Bolt, while the rollouts kept both payoffs and Bolt.
