@@ -1,21 +1,72 @@
-# Duel keep / bottom / discard: one hand evaluator per deck (Enchanted Evening first)
+# Duel keep / bottom / discard from ONE bucket value system (Enchanted Evening first)
 
-Branch `wip/duel-keeppolicy` (off `origin/wip/ctl-int9` 5ee326efe). Status: EE implemented, unit-tested, build and
-re-run pending (section 8). The ladder content and the keep policy are **USER-owned: PENDING USER REVIEW.**
+Branch `wip/duel-keeppolicy` (off `origin/wip/ctl-int9` 5ee326efe). Status: EE implemented and unit-tested, build and
+re-run pending (Status at the end). The buckets, the curves and the keep policy are **USER-owned: PENDING USER REVIEW.**
+
+**What lasts and what is a stopgap.** The DISCARD / BOTTOM part (the EE bucket policy with its curves and the opponent
+term) is the lasting part: USER *"Editing that heuristic is useful in general."* The KEEP built on it (bucket fill
+against the expected fill of a mulligan) is a **STOPGAP** until the eventual approach of section 9: USER *"I don't think
+this is what we want to do in general necessarily, but it could be used as a stopgap in the meantime."* So the keep code
+is kept small, with one clean seam (`src/ai/duel/BucketKeep.h`) and no generalisation beyond it.
 
 ## 0. The USER rulings this follows (verbatim, 2026-12-26)
 
 - "what we are optimizing for here is not the same as goldfishing. We should be optimizing for win% not win turn."
 - "I don't want to waste time on hand written rules unless they also help with something else like the discard
   heuristic."
-- "No, what I mean is that we use the discard heuristic to help us decide on mulligans." / "Editing that heuristic is
-  useful in general. Having rules just for mulligans is not."
+- "Editing that heuristic is useful in general. Having rules just for mulligans is not."
+- "No, what I mean is that we use the discard heuristic to help us decide on mulligans."
 - "To start I would fix the discard heuristic for EE and have it take over from the default keep and bottoming."
 - "Note that having the discard heuristic be flexible based on your opponent is also helpful. So it should keep removal
   when removal is really good and toss it when it is bad."
-- "I would like an eventual approach as well, which is tricky at the moment. That was one of the purposes of the
-  original control-mode idea where we would value each set of control cards by the amount they slow down the opponent,
-  but it has problems for sure."
+- "So what I'm getting at with the discard heuristic is that we would come up with a value system that allows us to: 1.
+  Determine what to bottom (this is probably easier, since the discard heuristic itself usually encodes this) 2.
+  Determine what to keep based on how well our buckets are filled."
+- "I don't think this is what we want to do in general necessarily, but it could be used as a stopgap in the meantime."
+- "I'm not entirely sure how we want to score the bucketed cards but, for example, the 4th mana source would be of
+  notably lower value than the 1st or 2nd. A good chunk of the time you may be able to manage without the 4th, losing
+  the 3rd is getting dicey (decent chance this is already a Mulligan) and going down to 1 would be . Essentially there
+  are diminishing returns as you add more in any one bucket. Certain cards would drop off quickly like combo pieces
+  where duplicates are not all that important (although they are redundancy in 1v1), but for lands it would be more
+  gradual. Other cards that don't fit in our buckets are useful, but score lower. Either way, this won't be perfect,
+  but it is just a stopgap so it doesn't have to be."
+- "Though, to be fair, we should also scale control cards against types of opponents where they would be particularly
+  effective. We don't need to make this complicated for now, but removal in particular should weigh higher and
+  counterspells and discard are good additions in most cases." -- clarified: "I meant that removal is easy to
+  distinguish where it is good and bad, but counterspells and discard are almost generically useful."
+- "Similarily other control cards like counterspells or discard may be especially effective or less effective against a
+  particular opponent. We would also take that into account. Obviously it would be more accurate to have a mulligan
+  profile that works against each category of deck, but I don't think that's realistic to generate, so we'll focus more
+  on how certain cards differ from the average effectiveness and use that to make adjustments."
+- "There are still decks where [counters] and discard are better than others. I would say the best distinguishing
+  characteristic would be small buckets that imply reliance on a specific card or set of cards. Typically these decks
+  are combo or heavily reliant on certain synergy. Those decks tend to be weaker against targeted discard and the ones
+  where these cards cannot be cast early are weak to counterspells. So, for example, Fluctuator is weak to targeted
+  discard and okay, but not amazing vs counterspells. The reason it is okay against counterspells is that landing
+  Fluctuator before the counterspells can land is quite possible and it becomes difficult to stop once Fluctuator has
+  landed. On the other hand counterspells are great against decks like Hinata or Cyclone where stopping Hinata/Cyclone
+  makes it difficult for the deck to go off and the cards cost 4 and 5, so you cannot drop them earlier than turn 3.
+  Discard is also very good against those decks, but I would prefer counterspells because of all of the cantrips. A
+  deck like Treasure Hunt is probably weak against either because they don't have many non-lands in the deck so either
+  discarding or countering them causes major issues for the deck."
+- "A deck like burn or creature decks would be more resilient against counters and discard. Some of the creature decks
+  run Cavern of Souls and Aether Vial which would help a great deal against counters and dumping your hand early helps
+  against discard."
+- "All that said, an early targeted discard spell is almost never bad." / "(though for Inquisition there are rare decks
+  that will often cause us to whiff. CMC burn (on the shared branch) could be one such example."
+- "Thoughtseize is pretty much only relatively poor against burn where your spell does 2 and often only reduces their
+  damage in hand by something like 3."
+- "It might also be nice to use related logic to inform the general mulligan profile against certain opponents once we
+  have one such a profile. The reason being that whatever profile we get will not have any idea of the effectiveness of
+  certain cards against certain decks. For example if we have 2 removal spells in our hand and the hand is somewhat
+  marginal it should be possible to use the effectiveness against our opponent to decide whether to keep or pitch it."
+- "I would like an eventual approach as well, which is tricky at the moment. That was one of the purposes of the original
+  control-mode idea where we would value each set of control cards by the amount they slow down the opponent, but it has
+  problems for sure."
+- Standing bucket doctrine (2026-08-21): cleanup discard is BUCKET-shaped; "we prioritize filling in our buckets first"
+  (quotas first, only overflow is sheddable); quotas are NET OF BOARD; within an over-full bucket shed by
+  distance-to-playable. The EE buckets and their USER rulings of 2026-11-26 are in
+  `docs/design/enchanted-evening-discard-buckets.md` and are followed here (section 4 notes where the curves reorder).
 
 ## 1. What the duel does today (code read on 5ee326efe)
 
@@ -58,246 +109,465 @@ is always.
 **What an order cannot do:** compare two hands of different composition (keep this 7 or take a 6?). That needs a
 scalar. Of the existing heuristics only Cyclone's keep-need tiers carry one.
 
-## 2. The design: one hand VALUE serves discard, bottom and keep
+## 2. The design: one bucket assignment, three uses
 
-`src/ai/duel/EeHandEval.{h,cpp}`. Every hand card gets a UTILITY in "effective cards" (1 = doing its full job in this
-hand, 0 = dead); the hand's value `v` is their sum plus the Opalescence + Parallax Wave pair bonus. Utilities are
-context-aware: land and copy POSITION (the 4th land is worth less than the 3rd, a second Opalescence less than the first;
-lands and copies already in play take the first positions), castability (land count, white sources), the lock pair,
-and the opponent (section 3).
+`src/ai/duel/EeHandEval.{h,cpp}` (EE's buckets) and `src/ai/duel/BucketKeep.{h,cpp}` (the stopgap keep driver).
 
-- **Cleanup discard:** repeatedly shed the card whose removal costs `v` the least (ties by the static ladder below). The
-  order is recomputed per removal, so it covers the whole hand and is never "highest MV first".
-- **London bottom:** keep the subset of the dealt 7 with the highest `v` (all C(7,k) subsets, at most 35).
-- **Keep:** after `m` mulligans keep iff `v(best (7-m) of the 7) - c*m >= W[m+1]`, where `W[m]` is the expected value
-  of mulliganing again: Monte Carlo over fresh 7s from the same 60 (4,000 samples, fixed seed, cached per deck
-  composition x play/draw x opponent terms), the same evaluator choosing the bottom, recursively, forced keep at 4.
-  No hand-written keep rule and no threshold: the comparison is "this hand vs what a mulligan would give".
+1. **Assignment.** Every hand card is assigned to a slot of a bucket, quota first, **net of board** (a land or an
+   enchantment already on our battlefield fills its slot, so the hand has room for lower buckets). Its VALUE is that
+   slot's place on the bucket's **marginal-value curve** (USER: diminishing returns per bucket; steep for combo / lock
+   pieces, gradual for lands; off-bucket cards useful but lower). Section 4 lists the buckets and curves.
+2. **Discard (cleanup, put-back default) and BOTTOM.** Shed = repeatedly remove the card whose removal costs the hand
+   the least value (the assignment is recomputed after each removal, so a tutor moves into a slot a removed lock piece
+   left, the next land moves up the curve, etc.); ties by the static `TieLadder`. The London bottom is that shed applied
+   to the dealt 7 (`BottomKeep`). Under the LOCK (Evening + Opalescence ours) the 11-26 LOCKED order is used instead.
+3. **Keep (STOPGAP).** How well the hand fills the buckets, against the expected fill after a mulligan computed by the
+   same machinery (section 5). No hand-written keep rule, no free threshold.
 
-**Why card units (shape (a)+(c) of the brief).** (b) "count the would-discard-first cards" needs a threshold per hand
-size and cannot weigh a strong card against two mediocre ones. (c) needs `v` to be comparable across hand sizes, and a
-card scale makes "a mulligan loses a card" exact.
+What it replaced: the predecessor's scalar "effective cards" evaluator (a per-card utility table with a hand-tuned
+0.6-card mulligan cost, not built on the EE buckets) -- commits 6501c854f / 7eb229c23 on this branch, now reworked.
 
-**The one calibration constant `c = kMullCost = 0.6`.** Without it the comparison undervalues the 7th card: the mean
-`v` of a random 7 is 4.86 and of the best 6 of a fresh 7 is 4.57, so a mulligan "costs" only 0.3 cards and the keep rate
-of 7s falls to 59%. That gap is real (bottoming the worst of 7 is a real gain) but `v` does not see what a surplus
-card is still worth later (a later land drop, a pitch for Force of Vigor, card parity in a long game). Sweep (EE vs
-Stompy, on the play): c = 0 -> 59% of 7s kept; 0.4 -> 71%; **0.6 -> 74%**; 0.8 -> 75%; 1.0 -> 76% (it saturates: the
-remaining quarter are 0-1 landers, 6-landers, no-white piles). USER question Q2.
+## 3. The opponent term
 
-**Failure modes (stated):** the utilities are authored numbers, not fitted (the learned model of section 9 replaces
-them with data); no sequencing (a hand whose cards cannot be cast in a sensible order scores like one that can); the
-opponent term is deck-level, not curve-aware (a fast deck's threats are not weighted by speed); the white-source count
-treats a fetch as a white source whenever it can find one (Wooded Foothills only through Temple Garden).
-
-## 3. The opponent term (general, reusable)
+### 3a. Removal and type hate (implemented; what EE needs)
 
 `AnswerHitsOf(params)` reads what an answer can legally hit from card data (`etb_exile_nonland_until_leaves` -> any
 nonland permanent; `fade_exile_target_creature` -> creatures; `destroy_up_to_artifacts_enchantments` -> artifacts and
-enchantments; `destroy_opp_enchantments_then_own_if_untapped_land` -> enchantments). `AnswerDensity(opp, hits)` counts the
-opposing DECKLIST copies it can hit, threat-weighted (a lock / combo piece the opponent's duel class names 4, creature 1,
-planeswalker 1.5, other artifact / enchantment 0.75; lands never), `T = min(1, D/20)`. In game (`TermsNow`) an opposing
-permanent the answer can hit right now makes `T = 1`. Each answer's utility is `base + 0.6*T` (Oblivion Ring 0.3,
-Force of Vigor 0.25, Calming Verse 0.15 base; Parallax Wave 0.85 + 0.25*T since it is also the lock half). The keep
-uses the decklist only (allowed: duel ruling Q-B5-6); the opponent's revealed / known hand cards are NOT read yet
-(OWED: the NC model's known-card set, duel-nc.md 7.5). Another deck reuses it by adding its answer params to
-`AnswerHitsOf` (Bolt-class damage needs a toughness cap: an extension, not a rewrite).
+enchantments; `destroy_opp_enchantments_then_own_if_untapped_land` -> enchantments). `AnswerDensity(opp, hits)` counts
+the opposing DECKLIST copies it can hit, threat-weighted (a lock / combo piece the opponent's duel class names 4,
+creature 1, planeswalker 1.5, other artifact / enchantment 0.75; lands never): `T = min(1, D/20)`. In game (`TermsNow`)
+an opposing permanent the answer can hit right now makes `T = 1`. The keep uses the decklist only (duel ruling Q-B5-6).
+`CardAnswerTerm(params, opp)` is the per-card form, callable on any card of any deck, independent of EE's buckets (the
+seam the opponent-adjustment layer of section 9 reuses).
 
-| T | Oblivion Ring | Parallax Wave | Force of Vigor | Calming Verse |
+**Interaction value = class BASE x opponent FACTOR**, `FACTOR = clamp(T / 0.5, lo, hi)` (`T = 0.5` is an "average"
+opponent, factor 1). USER: removal is "easy to distinguish where it is good and bad", counters and discard are "almost
+generically useful", so removal gets the wide clamp and counters / discard a narrow one.
+
+| class | base | factor clamp | EE cards |
+|---|---|---|---|
+| removal (creature / any permanent) | 0.40 | 0.1 .. 2.0 | Oblivion Ring, a spare Parallax Wave |
+| type hate (artifact / enchantment) | 0.40 | 0.1 .. 2.0 | Force of Vigor, Calming Verse |
+| counterspell | 0.40 | 0.8 .. 1.2 (section 3b refines) | -- |
+| discard | 0.35 | 0.8 .. 1.2 (section 3b refines) | -- |
+
+Resolved against the small set (T from the decklists; value of the FIRST interaction card, before the bucket's curve):
+
+| opponent | O-Ring T / value | spare Wave T / value | Force of Vigor T / value | Calming Verse T / value |
 |---|---|---|---|---|
-| Stompy | 1.00 | 1.00 | 0.19 | 0.15 |
-| Merfolk | 1.00 | 1.00 | 0.23 | 0.08 |
-| Cyclone | 1.00 | 0.70 | 0.80 (4 Cyclones x 4) | 0.80 |
-| Midrange Burn | 0.58 | 0.35 | 0.00 | 0.00 |
+| Stompy | 1.00 / 0.80 | 1.00 / 0.80 | 0.19 / 0.15 | 0.15 / 0.12 |
+| Merfolk | 1.00 / 0.80 | 1.00 / 0.80 | 0.23 / 0.18 | 0.08 / 0.06 |
+| Cyclone | 1.00 / 0.80 | 0.70 / 0.56 | 0.80 / 0.64 | 0.80 / 0.64 |
+| Midrange Burn | 0.58 / 0.46 | 0.35 / 0.28 | 0.00 / 0.04 | 0.00 / 0.04 |
 
-**Later calibration source:** the control-mode "how much does it slow the opponent" measure
-(`docs/design/control-scoring-mode.md`) is the natural data for the weights and the 0.6 span: the turns of delay an answer
-buys against each opponent's goldfish kill, per answer, replaces the hand-set weights (section 9).
+Calming Verse with Enchanted Evening held (or ours) and 4+ mana sources counts `T = 1` (0.80): under Evening every
+opposing permanent is an enchantment, so Verse is a one-sided wipe.
 
-## 4. The EE ladder (PENDING USER REVIEW)
+### 3b. Counterspells and discard (DESIGN ONLY: EE has neither; for the 20 duel-only control decks)
 
-Opening context (no board, 3+ lands, two white sources, no lock pair), shed FIRST -> LAST, utilities in brackets. Equal
-utilities resolve by the static tie ladder (`TieLadder()`): Exploration, Calming Verse, Enchanted Evening, Force of
-Vigor, Oblivion Ring, Idyllic Tutor, Wild Growth, Utopia Sprawl, Sterling Grove, Enchantress's Presence, Parallax Wave,
-Opalescence, Sunpetal Grove, Plains, Forest, Wooded Foothills, Windswept Heath, Temple Garden.
+The general shape, each factor computed from card data against the opponent's decklist (and, in game, its board and
+known cards). Sketch with the sanity table: `scripts/duel_control_factor_sketch.py` (prints the table below).
 
-**Against Stompy (base order; Merfolk is the same except Calming Verse #1 drops below accel #3):**
+- **DEPENDENCY `dep`** -- how much the opponent relies on a few specific cards: small buckets / one-item combo-piece
+  buckets. Source: the opponent deck's OWN bucket policy where one exists (its provider's buckets,
+  `docs/design/*-discard-*.md`), else card data (its duel class's lock / combo pieces; few distinct key nonlands).
+  One-item key buckets -> `dep = 0.8`; **a LOW NONLAND COUNT** (<= 20 nonlands, e.g. Treasure Hunt) -> `dep = 0.9`
+  (every spell matters); otherwise a redundant threat pool, `dep = clamp(0.5 - 0.03 * distinct_nonland_names, 0.1,
+  0.5)` (burn and creature decks: many interchangeable threats, so low). High dependency makes both counters and
+  discard better.
+- **COUNTERSPELLS** additionally scale with how LATE the key cards come down: `late = clamp((key_MV - 2) / 2, 0, 1)`
+  (Hinata at 4, Cyclone at 5: cannot land before turn 3, a counter is up -> great; Fluctuator at 2 lands before the
+  counter and is hard to stop afterwards -> only OK). RESILIENCE lowers it: **uncounterable routes** (Cavern of Souls --
+  a `colored_creature_only` producer; Aether Vial -- `upkeep_adds_charge`, creatures enter without being cast) cut it
+  sharply; a cheap redundant curve trims it.
+  `counter = clamp(0.8 + 0.6*dep*late + 0.4*lowN - 0.6*uncounterable - 0.2*cheap*(1-dep), 0.3, 1.4)`, with
+  `lowN = clamp((24 - nonlands)/12, 0, 1)`, `cheap` = share of nonlands with MV <= 2, `uncounterable` = Cavern/Vial
+  copies / 4.
+- **DISCARD (targeted, we choose)** has a HIGH FLOOR: USER *"an early targeted discard spell is almost never bad"*.
+  It rises with dependency (more for a cheap key piece it takes before it lands: `early = clamp((4 - key_MV)/2, 0,
+  1)`), falls with the opponent's **dig / cantrip density** (they redraw a replacement: why counters beat discard vs
+  Hinata / Cyclone) and with a **low curve** (the hand empties early).
+  `discard = clamp(legal * (0.75 + 0.4*dep + 0.2*dep*early - 0.2*dig - 0.25*cheap*(1-dep)), 0.75*legal, 1.4)`.
+  - **Restricted discard** scales the whole thing, floor included, by `legal` = the share of the opponent's nonland
+    cards it can legally take (read from params: Inquisition of Kozilek `reveal_hand_choose_max_mv: 3`; Thoughtseize
+    unrestricted, `legal = 1`). USER: Inquisition can whiff against e.g. CMC Burn.
+  - **Life cost vs a damage plan:** a card that costs life (`lose_life_on_resolve`) against an opponent whose nonlands
+    are mostly damage (burn share >= 50%) is multiplied by `(avg_damage_taken - life_paid) / avg_damage_taken`
+    (Thoughtseize vs Midrange Burn: (3 - 2)/3 -- USER: "your spell does 2 and often only reduces their damage in hand
+    by something like 3"). Against other opponents the life cost is minor and ignored.
+  - Random or opponent-chosen discard and expensive discard: weaker floors (0.5 and 0.6 x the targeted floor; to be set
+    when such a card is in a duel deck).
 
-1. Calming Verse #2+ (0.07) -- a second sweeper of enchantments against a deck with 4 enchantments.
-2. Exploration #2+ (0.10) -- one copy in the list; listed for completeness.
-3. Enchanted Evening #2+ (0.10) -- one Evening is the whole effect.
-4. land #6+ (0.10) -- flood.
-5. Sterling Grove #3+ (0.15)
-6. Parallax Wave #3+ (0.15)
-7. Opalescence #3+ (0.15) -- the third copy of a 4-drop (the set6 bottom kept three).
-8. Force of Vigor #2+ (0.18) -- half of a weak first copy.
-9. accel #3+ (0.20)
-10. Enchantress's Presence #3+ (0.20)
-11. Calming Verse #1 (0.24) -- it hits only Call of the Wild / World War Hulk here, and our own enchantments if a land is
-    untapped.
-12. Exploration #1 (0.25) -- one extra land drop; small.
-13. land #5 (0.35)
-14. Sterling Grove #2 (0.35)
-15. Force of Vigor #1 (0.36) -- few targets (Call, Hulk, Sol Ring), but free to cast and a green pitch.
-16. Idyllic Tutor #2 (0.40)
-17. Enchanted Evening #1 (0.45) -- 5 mana, a combo piece (with Calming Verse / Wave), slow.
-18. Enchantress's Presence #2 (0.45)
-19. Parallax Wave #2 (0.45)
-20. Calming Verse #1 with Enchanted Evening held and a route to 5 mana (lands + accel >= 4) (0.49) -- the Evening +
-    Verse one-sided wipe. Enchanted Evening #1 gets +0.2 under the same condition.
-21. Opalescence #2 (0.50) -- two Opalescences make each other 4/4s.
-22. Idyllic Tutor #1 with both lock halves held (0.50)
-23. accel #2 (0.55)
-24. Sterling Grove #1 (0.70) -- shroud for the lock, a tutor-to-top.
-25. Idyllic Tutor #1 with no lock half (0.70)
-26. land #4 (0.75) -- Evening costs 5; the fourth land still matters.
-27. Enchantress's Presence #1 (0.85) -- the card engine.
-28. Idyllic Tutor #1 with one lock half held (0.85) -- completes the pair.
-29. accel #1 (0.90; Utopia Sprawl with a Forest host first, it can make W; Wild Growth otherwise).
-30. Oblivion Ring #1 (0.90) -- against a 40-creature deck, any threat.
-31. land #3 (1.00)
-32. land #2 (1.00)
-33. land #1 (1.00)
-34. Opalescence #1 (1.00) -- the lock half.
-35. Parallax Wave #1 (1.10) -- the lock half and the answer to creatures.
+Sanity table (`python3 scripts/duel_control_factor_sketch.py`; the key pieces are listed in the script from the decks'
+bucket policies / duel classes):
 
-**Opponent adjustment, resolved:**
-- **Cyclone:** Calming Verse #1 rises 11 -> after accel #2 (0.63; with Evening 0.88, after Presence #1); Force of
-  Vigor #1 rises 15 -> after Sterling Grove #1 (0.73); FoV #2 0.36 (above Exploration); Wave #1 1.02 (still last).
-- **Midrange Burn:** Oblivion Ring #1 FALLS 30 -> after accel #2 (0.65); Force of Vigor #1 (0.25) ties Exploration and
-  sheds before it; Calming Verse #1 (0.15) sheds right after the third copies; Parallax Wave #1 0.94 (below the lands
-  and Opalescence #1).
-- **Merfolk:** Calming Verse #1 0.20 (below accel #3); Force of Vigor #1 0.39.
+| opponent | nonland cards | distinct nonland | avg nonland MV | share MV<=2 | dig | uncounterable | dependency | key MV | COUNTER factor | THOUGHTSEIZE factor | INQUISITION factor |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Fluctuator | 18 | 6 | 2.44 | 0.72 | 0.00 | 0.00 | 0.90 | 2.0 | 0.99 | 1.27 | 0.99 |
+| Hinata | 40 | 16 | 2.88 | 0.70 | 1.00 | 0.00 | 0.80 | 4.0 | 1.25 | 0.84 | 0.63 |
+| Cyclone | 39 | 13 | 4.62 | 0.31 | 1.00 | 0.00 | 0.80 | 5.0 | 1.27 | 0.85 | 0.46 |
+| Treasure Hunt | 7 | 3 | 2.57 | 0.57 | 0.00 | 0.00 | 0.90 | 2.0 | 1.19 | 1.28 | 1.09 |
+| Stompy | 47 | 19 | 3.83 | 0.45 | 0.00 | 0.00 | 0.10 | 3.8 | 0.77 | 0.75 | 0.40 |
+| Merfolk | 41 | 12 | 1.73 | 0.95 | 0.00 | 1.00 | 0.14 | 1.7 | 0.30 | 0.75 | 0.75 |
+| Midrange Burn | 38 | 13 | 2.50 | 0.55 | 0.00 | 0.00 | 0.11 | 2.5 | 0.72 | 0.19 | 0.61 |
+| CMC Burn | 32 | 9 | 11.12 | 0.00 | 0.00 | 0.00 | 0.23 | 11.1 | 0.94 | 0.84 | 0.11 |
 
-**Castability scaling** (applied to every spell, accel included): 0 lands x0.05; 1 land x0.35 (+0.15 with accel, +0.1
-on the draw); 2 lands x0.85 (+0.15 with accel, +0.05 on the draw); a white card with no white source x0.5; a WW card
-with one white source x0.85. Utopia Sprawl with a Forest host counts as a white source. Pair bonus +0.4 (+0.2 with < 2
-lands). The Evening + Verse bonus needs lands + accel >= 4 (set6 EE-Stompy seq 3).
+field mean counter = 0.93; deviation: Fluctuator +0.06, Hinata +0.32, Cyclone +0.34, Treasure Hunt +0.26, Stompy -0.15, Merfolk -0.63, Midrange Burn -0.21, CMC Burn +0.01
+field mean thoughtseize = 0.85; deviation: Fluctuator +0.43, Hinata -0.01, Cyclone +0.01, Treasure Hunt +0.43, Stompy -0.10, Merfolk -0.10, Midrange Burn -0.66, CMC Burn -0.00
+field mean inquisition = 0.63; deviation: Fluctuator +0.36, Hinata -0.00, Cyclone -0.17, Treasure Hunt +0.46, Stompy -0.23, Merfolk +0.12, Midrange Burn -0.02, CMC Burn -0.52
 
-## 5. Engine change (duel-only, opt-in)
+Against the USER's examples: Fluctuator weak to targeted discard (1.27) and "okay, not amazing" vs counters (0.99);
+Hinata / Cyclone great for counters (1.25 / 1.27) and good but lower for discard (0.84 / 0.85, the cantrips);
+Treasure Hunt weak to both (1.19 / 1.28: seven nonlands); burn and creature decks resilient (Stompy 0.77 / 0.75;
+Merfolk's 4 Cavern + 4 Vial put counters at the 0.30 floor); Thoughtseize's one poor case is Midrange Burn (0.19);
+Inquisition whiffs against CMC Burn (0.11: average nonland MV 11).
+
+### 3c. Absolute term now, deviation form later
+
+The EE stopgap uses the ABSOLUTE factor (an interaction card's bucket value is base x factor). A future general
+(matchup-agnostic) keep profile already prices each card at its AVERAGE effectiveness over the field, so the
+opponent-adjustment layer of section 9 uses only the DEVIATION: `adj(card, opp) = value(card, opp) - mean over the
+field of value(card, .)`. The two agree up to a per-card constant: `value = base * factor`, so
+`adj = base * (factor(opp) - mean_field factor)`; the sketch prints those deviations (field = the rows of the table).
+USER: per-deck-category profiles would be more accurate but are "not realistic to generate".
+
+## 4. The EE buckets and curves (PENDING USER REVIEW)
+
+List (60): 4 Enchanted Evening, 4 Opalescence, 4 Parallax Wave, 3 Calming Verse, 4 Force of Vigor, 4 Sterling Grove,
+2 Idyllic Tutor, 4 Enchantress's Presence, 1 Exploration, 1 Oblivion Ring, 4 Wild Growth, 4 Utopia Sprawl, 21 lands
+(6 Forest, 2 Plains, 4 Temple Garden, 1 Sunpetal Grove, 4 Windswept Heath, 4 Wooded Foothills). (The 11-26 doc lists an
+older list with 1 Wave / 4 Idyllic / 2 O-Ring; the buckets do not depend on the counts.)
+
+Every quota counts the battlefield as well as the hand. PRE-LOCK buckets (the LOCKED regime is the 11-26 order):
+
+**LOCK** -- one-item buckets for Enchanted Evening, Opalescence, Parallax Wave (steep: "duplicates are not all that
+important (although they are redundancy in 1v1)"):
+
+| copy | Enchanted Evening | Opalescence | Parallax Wave |
+|---|---|---|---|
+| #1 | 1.00 | 1.00 | 1.00 |
+| #2 | 0.20 (redundancy) | 0.30 (redundancy + a beater: 11-26 BEATDOWN) | 0.20, or its removal value if higher (3a) |
+| #3+ | 0.05 | 0.05 | 0.05 |
+
+**Stand-ins (11-26: "Tutors should fill in spaces ... that are empty rather than having their own buckets").** Tutors in
+the order Grove on the battlefield, Idyllic Tutor, Grove in hand fill: empty LOCK slots (Evening, Opalescence, Wave),
+then one mana slot while mana is short, then the Presence slot if no Presence is ours; value = the slot's value x 0.75
+(`kTutorStandIn`: a tutor costs a card and a turn). One Enchantress's Presence fills one slot still empty after the
+tutors (LOCK first, then MANA) at x 0.5 (`kPresenceStandIn`), or is the card engine (0.35); a 2nd Presence 0.15. A
+tutor that fills nothing 0.15 (off-bucket); a spare Grove while Evening is not ours and Opalescence is: 0.20 (11-26
+BEATDOWN).
+
+**MANA** -- lands + Wild Growth + Utopia Sprawl, quota 5 with 2 white sources ("gradual"): fill order white sources while
+white < 2, a Forest host, lands up to 3, then the usable Auras (Sprawl needs a Forest host), then the other lands.
+
+| mana source | #1 | #2 | #3 | #4 | #5 | beyond the quota |
+|---|---|---|---|---|---|---|
+| value | 1.00 | 1.00 | 0.85 ("dicey" without it) | 0.50 ("notably lower") | 0.30 | land 0.10; Aura 0.10 (0.15 while a Presence is ours: it draws) |
+
+**INTERACTION** (duel; replaces 11-26's ANSWER and LOW) -- best card first down `{1.0, 0.6, 0.25}` x its value from 3a.
+11-26's "I would only keep 1 of Calming Verse or Force of Vigor": a 2nd type-hate card is x 0.25 and does not take a
+place on the curve.
+
+| interaction card # | 1st | 2nd | 3rd+ |
+|---|---|---|---|
+| multiplier | 1.0 | 0.6 | 0.25 |
+
+**EXPLORATION** -- 0.40 with 3+ kept lands (11-26: "only if we happen to be land-heavy"), else 0.10.
+
+**Off-bucket** -- 0.15.
+
+**Where the curves reorder the 11-26 ladder** (the USER's scoring guidance is the later ruling; listed for review):
+(1) a strong interaction card (O-Ring vs Stompy / Merfolk, 0.80) is kept over the 4th and 5th mana source (0.50 / 0.30)
+-- 11-26 kept MANA within quota above ANSWER; (2) a tutor standing in for a lock piece (0.75) sheds before the 1st-3rd
+land, where 11-26 put it "just before the real piece" above MANA; (3) a Presence filling a LOCK slot (0.50) likewise.
+The rest of the 11-26 order holds (dead copies and overflow first, Exploration only land-heavy, lock pieces last).
+
+**Resolved shed order, full list one card per position**, for a hand holding every card type (2 Evening, 3
+Opalescence, 2 Wave, 2 Idyllic, 2 Grove, 2 Presence, Exploration, O-Ring, 2 FoV, 2 Verse, 2 Wild Growth, 2 Sprawl, 7
+lands), no board; the marginal value lost at each removal in brackets. Most expendable first.
+
+List A (Evening held, so Calming Verse is the Evening wipe):
+
+| # | Stompy | Merfolk | Cyclone | Midrange Burn |
+|---|---|---|---|---|
+| 1 | Force of Vigor (0.04) | Force of Vigor (0.04) | Opalescence (0.05) | Force of Vigor (0.01) |
+| 2 | Force of Vigor (0.04) | Force of Vigor (0.04) | Sunpetal Grove (0.10) | Force of Vigor (0.01) |
+| 3 | Opalescence (0.05) | Opalescence (0.05) | Plains (0.10) | Opalescence (0.05) |
+| 4 | Sunpetal Grove (0.10) | Sunpetal Grove (0.10) | Forest (0.10) | Sunpetal Grove (0.10) |
+| 5 | Plains (0.10) | Plains (0.10) | Forest (0.10) | Plains (0.10) |
+| 6 | Forest (0.10) | Forest (0.10) | Idyllic Tutor (0.15) | Forest (0.10) |
+| 7 | Forest (0.10) | Forest (0.10) | Idyllic Tutor (0.15) | Forest (0.10) |
+| 8 | Idyllic Tutor (0.15) | Idyllic Tutor (0.15) | Sterling Grove (0.15) | Idyllic Tutor (0.15) |
+| 9 | Idyllic Tutor (0.15) | Idyllic Tutor (0.15) | Sterling Grove (0.15) | Idyllic Tutor (0.15) |
+| 10 | Sterling Grove (0.15) | Sterling Grove (0.15) | Wild Growth (0.15) | Sterling Grove (0.15) |
+| 11 | Sterling Grove (0.15) | Sterling Grove (0.15) | Wild Growth (0.15) | Sterling Grove (0.15) |
+| 12 | Wild Growth (0.15) | Wild Growth (0.15) | Enchantress's Presence (0.15) | Wild Growth (0.15) |
+| 13 | Wild Growth (0.15) | Wild Growth (0.15) | Force of Vigor (0.16) | Wild Growth (0.15) |
+| 14 | Enchantress's Presence (0.15) | Enchantress's Presence (0.15) | Force of Vigor (0.16) | Enchantress's Presence (0.15) |
+| 15 | Calming Verse (0.20) | Calming Verse (0.20) | Calming Verse (0.20) | Calming Verse (0.20) |
+| 16 | Calming Verse (0.20) | Calming Verse (0.20) | Enchanted Evening (0.20) | Enchanted Evening (0.20) |
+| 17 | Enchanted Evening (0.20) | Enchanted Evening (0.20) | Parallax Wave (0.20) | Parallax Wave (0.20) |
+| 18 | Utopia Sprawl (0.30) | Utopia Sprawl (0.30) | Utopia Sprawl (0.30) | Oblivion Ring (0.28) |
+| 19 | Opalescence (0.30) | Opalescence (0.30) | Opalescence (0.30) | Utopia Sprawl (0.30) |
+| 20 | Enchantress's Presence (0.35) | Enchantress's Presence (0.35) | Enchantress's Presence (0.35) | Opalescence (0.30) |
+| 21 | Exploration (0.40) | Exploration (0.40) | Exploration (0.40) | Enchantress's Presence (0.35) |
+| 22 | Oblivion Ring (0.48) | Oblivion Ring (0.48) | Calming Verse (0.48) | Exploration (0.40) |
+| 23 | Utopia Sprawl (0.50) | Utopia Sprawl (0.50) | Utopia Sprawl (0.50) | Calming Verse (0.80) |
+| 24 | Parallax Wave (0.80) | Parallax Wave (0.80) | Oblivion Ring (0.80) | Utopia Sprawl (0.50) |
+| 25 | Wooded Foothills (0.85) | Wooded Foothills (0.85) | Wooded Foothills (0.85) | Wooded Foothills (0.85) |
+| 26 | Enchanted Evening (1.00) | Enchanted Evening (1.00) | Enchanted Evening (1.00) | Enchanted Evening (1.00) |
+| 27 | Parallax Wave (1.00) | Parallax Wave (1.00) | Parallax Wave (1.00) | Parallax Wave (1.00) |
+| 28 | Opalescence (1.00) | Opalescence (1.00) | Opalescence (1.00) | Opalescence (1.00) |
+| 29 | Windswept Heath (1.00) | Windswept Heath (1.00) | Windswept Heath (1.00) | Windswept Heath (1.00) |
+| 30 | Temple Garden (1.00) | Temple Garden (1.00) | Temple Garden (1.00) | Temple Garden (1.00) |
+
+List B (the same hand without Evening: a tutor stands in for it, Verse is plain enchantment hate):
+
+| # | Stompy | Merfolk | Cyclone | Midrange Burn |
+|---|---|---|---|---|
+| 1 | Calming Verse (0.03) | Calming Verse (0.02) | Opalescence (0.05) | Force of Vigor (0.01) |
+| 2 | Calming Verse (0.03) | Calming Verse (0.01) | Sunpetal Grove (0.10) | Force of Vigor (0.01) |
+| 3 | Force of Vigor (0.04) | Force of Vigor (0.04) | Plains (0.10) | Calming Verse (0.01) |
+| 4 | Force of Vigor (0.04) | Force of Vigor (0.04) | Forest (0.10) | Calming Verse (0.01) |
+| 5 | Opalescence (0.05) | Opalescence (0.05) | Forest (0.10) | Opalescence (0.05) |
+| 6 | Sunpetal Grove (0.10) | Sunpetal Grove (0.10) | Idyllic Tutor (0.15) | Sunpetal Grove (0.10) |
+| 7 | Plains (0.10) | Plains (0.10) | Idyllic Tutor (0.15) | Plains (0.10) |
+| 8 | Forest (0.10) | Forest (0.10) | Wild Growth (0.15) | Forest (0.10) |
+| 9 | Forest (0.10) | Forest (0.10) | Wild Growth (0.15) | Forest (0.10) |
+| 10 | Idyllic Tutor (0.15) | Idyllic Tutor (0.15) | Enchantress's Presence (0.15) | Idyllic Tutor (0.15) |
+| 11 | Idyllic Tutor (0.15) | Idyllic Tutor (0.15) | Force of Vigor (0.16) | Idyllic Tutor (0.15) |
+| 12 | Wild Growth (0.15) | Wild Growth (0.15) | Force of Vigor (0.16) | Wild Growth (0.15) |
+| 13 | Wild Growth (0.15) | Wild Growth (0.15) | Calming Verse (0.16) | Wild Growth (0.15) |
+| 14 | Enchantress's Presence (0.15) | Enchantress's Presence (0.15) | Sterling Grove (0.20) | Enchantress's Presence (0.15) |
+| 15 | Sterling Grove (0.20) | Sterling Grove (0.20) | Parallax Wave (0.20) | Sterling Grove (0.20) |
+| 16 | Utopia Sprawl (0.30) | Utopia Sprawl (0.30) | Utopia Sprawl (0.30) | Parallax Wave (0.20) |
+| 17 | Opalescence (0.30) | Opalescence (0.30) | Opalescence (0.30) | Utopia Sprawl (0.30) |
+| 18 | Enchantress's Presence (0.35) | Enchantress's Presence (0.35) | Enchantress's Presence (0.35) | Opalescence (0.30) |
+| 19 | Exploration (0.40) | Exploration (0.40) | Calming Verse (0.38) | Enchantress's Presence (0.35) |
+| 20 | Oblivion Ring (0.48) | Oblivion Ring (0.48) | Exploration (0.40) | Exploration (0.40) |
+| 21 | Utopia Sprawl (0.50) | Utopia Sprawl (0.50) | Utopia Sprawl (0.50) | Oblivion Ring (0.46) |
+| 22 | Sterling Grove (0.75) | Sterling Grove (0.75) | Sterling Grove (0.75) | Utopia Sprawl (0.50) |
+| 23 | Parallax Wave (0.80) | Parallax Wave (0.80) | Oblivion Ring (0.80) | Sterling Grove (0.75) |
+| 24 | Wooded Foothills (0.85) | Wooded Foothills (0.85) | Wooded Foothills (0.85) | Wooded Foothills (0.85) |
+| 25 | Parallax Wave (1.00) | Parallax Wave (1.00) | Parallax Wave (1.00) | Parallax Wave (1.00) |
+| 26 | Opalescence (1.00) | Opalescence (1.00) | Opalescence (1.00) | Opalescence (1.00) |
+| 27 | Windswept Heath (1.00) | Windswept Heath (1.00) | Windswept Heath (1.00) | Windswept Heath (1.00) |
+| 28 | Temple Garden (1.00) | Temple Garden (1.00) | Temple Garden (1.00) | Temple Garden (1.00) |
+
+## 5. The keep criterion (STOPGAP) and the fill measure
+
+**Fill on a turn.** `Fill(cards, t)`: the cards seen by the end of turn `t` (no board), each counting its bucket value
+from the assignment above if it is a land or a spell castable on turn `t` (mana = `min(lands, t)` + the mana Auras
+cast on earlier turns; white pips need as many white sources, a Sprawl on a Forest host and a Wild Growth on a white
+land count; green needs a green source; Force of Vigor is castable by pitching another green card). **usable** = the
+number of such cards.
+
+**The hand's keep value.**
+`value(hand) = E_draws[ (1/4) * sum_{t=1..4} Fill(hand + draws by turn t, t) ] + r * E_draws[ usable at turn 4 ]`.
+- The opening horizon is turns 1-4 (`kHorizonTurn = 4`): the turn a 4-mana lock piece is due on curve. **Play/draw
+  aware:** 3 draws on the play, 4 on the draw, and turn `t` sees `t-1` / `t` of them.
+- Averaging over the turns prices TEMPO: a hand that casts nothing until turn 4 scores below one that develops from
+  turn 1-2 (a 1-lander full of lock pieces is not rescued by the draws in which its lands arrive late).
+- **`r`, the value of a card beyond the horizon, is derived, not tuned:** `r = E[Fill at turn 4] / E[usable at turn 4]`
+  over fresh 7s of the deck -- the mean value of a usable card. It prices the card a mulligan loses (an opening-only
+  measure saturates: by turn 4 the quotas are mostly filled either way, so without `r` a 6 looked as good as most 7s
+  and the keep rate fell to ~56%). Counting only USABLE cards keeps a stuck hand from claiming card value it cannot
+  spend. Measured `r`: 0.69 - 0.74 by opponent and seat.
+
+**The keep criterion.** After `m` mulligans the dealt 7 is reduced by the shed (`m` cards bottomed) and
+`keep iff value(kept) >= W[m+1]`, `W[m] = E over fresh 7s [ max(value(shed m of the 7), W[m+1]) ]`, a forced keep at
+4 cards. Monte Carlo: 4,000 fresh 7s x 8 draw samples per table (cached per opponent terms x deck composition x
+play/draw), 256 draw samples for the hand being decided, fixed seeds (a decision is a pure function of the hand, the
+deck, the opponent and the seat).
+
+**Named constants (no free keep threshold):** the curves of section 4 (USER-owned), `kHorizonTurn = 4` (the deck's
+curve turn), the stand-in discounts 0.75 / 0.5. Calibration plan: the paired disagreement A/B (section 8) gives the
+win% of NEW vs OLD on exactly the hands where they differ, split by kind (NEW keeps / OLD mulligans, the reverse, and
+bottom changes); a kind that loses points at the constant that drives it (horizon / `r` for keep-vs-mulligan, the curves
+for bottoms). Never tuned by keep rate.
+
+**Seam for other decks.** A deck with a bucket discard policy (Cyclone, Midrange Burn, Stompy, Merfolk) opts in by
+implementing `bucketkeep::Model` (`Kept(hand, k)` = its shed applied; `Fill(cards, turn)` = its curves + castability).
+Nothing else is generalised (stopgap).
+
+## 6. Engine change (duel-only, opt-in)
 
 - `DecisionProvider::KeepFloorState(state, hand, m, on_play)` (default: forwards to `KeepFloor`) -- what
-  `HandleMulligan` now asks, so a provider can see the whole deck (hand + library).
+  `HandleMulligan` asks, so a provider can see the whole deck (hand + library).
 - `DecisionProvider::BottomByProvider(state, count, bottom)` (default false) -- consulted first in `BottomCards`, after a
   forced replay and an external chooser (which keep control).
-- `EnchantedEveningDuel` overrides both plus `CleanupDiscardCandidates` / `CleanupDiscardShedOrder` (so the put-back
-  default follows too) and `DuelMulliganKey` (adds the opponent terms: the keep now depends on the opponent).
-- Lever `MTG_DUEL_EE_HANDEVAL` (heurarm `DUEL_EE_HANDEVAL`, per-job "flags" / "b_flags"), **DEFAULT ON** (the USER's
-  decision); `=0` is the A/B control arm (goldfish discard, profile keep, clairvoyant bottom).
+- `EnchantedEveningDuel` overrides both plus `CleanupDiscardCandidates` / `CleanupDiscardShedOrder` (the put-back
+  default follows) and `DuelMulliganKey` (adds the opponent terms: the keep depends on the opponent).
+- Lever `MTG_DUEL_EE_HANDEVAL` (heurarm `DUEL_EE_HANDEVAL`), **DEFAULT ON** (the USER's decision); `=0` is the A/B
+  control arm (goldfish discard, profile keep, clairvoyant bottom).
 - **Scope.** Goldfish and control games keep the goldfish provider (DuelRunner stamps the duel class only on duel
-  sides), so they do not move; EE is also goldfish-disabled (`Enchanted Evening.modes.json`: `"goldfish": false`). Every
-  other provider inherits the byte-identical defaults. The regression suite therefore should not move (not run: a bigq
-  smoke would confirm; FIX-COMMON).
+  sides); EE is goldfish-disabled (`Enchanted Evening.modes.json`). Every other provider inherits the byte-identical
+  defaults. The regression suite should not move.
 - **No greedy in the search window:** the mulligan and bottom happen before turn 1, outside any search; the cleanup
-  discard already took the provider's front (width 1) for every deck. The old clairvoyant bottom "searched" by goldfish
-  rollouts, which in a duel measured the wrong objective (win turn against a passive opponent).
-- **nckeep (duel-nc.md 7.9, `MTG_DUEL_NC_KEEPCOND`):** its interface is the static `AIEngine::KeepHandWith(profile,
-  hand, m, on_play)`, which does not see a provider. For an EE opponent it should call `eehand::Decide(deck, dealt7, m,
-  on_play, eehand::TermsFor(<EE's view of us>))` -- a free function, no engine, O(35 subsets) per hand once the table is
-  cached (the table is ~0.3 s once per matchup). Followed by `BestKeep` for the bottom. Owed in that branch.
+  discard already took the provider's front (width 1) for every deck.
+- **nckeep (duel-nc.md 7.9):** for an EE opponent call `eehand::Decide(deck, dealt7, m, on_play, TermsFor(<EE's view of
+  us>))` then `BottomKeep`. Owed in that branch.
 
-## 6. Offline numbers (20,000 random 7s; `scripts/duel_ee_handeval_offline.py`, output `logs/duel/ee-handeval-offline.txt`)
+## 7. Offline numbers (20,000 random 7s; `scripts/duel_ee_handeval_offline.py`, output `logs/duel/ee-handeval-offline.txt`)
 
-"Old" = EE's profile rule (the clairvoyant old bottom cannot be evaluated offline: it plays goldfish games; the 6-card
-column compares the keep decision on a fresh 7 after the bottom).
+"Old" = EE's profile rule (1-5 lands, a spell, and at 7 / 6 cards >= 2 lands plus a spell of MV <= 2; the clairvoyant
+old bottom cannot be evaluated offline). The 6-card columns compare the keep decision on a fresh 7 after the bottom.
 
-| opponent | seat | keep 7 new | keep 7 old | disagree 7 | new keep / old mull | new mull / old keep | keep 6 new | keep 6 old | disagree 6 |
+| opponent | seat | W1 / W2 / W3 | r | 7s keep new | 7s keep old | 7s disagree (new keep & old mull / new mull & old keep) | 6s keep new | 6s keep old | 6s disagree |
 |---|---|---|---|---|---|---|---|---|---|
-| Stompy | play | 74.7% | 63.6% | 16.3% | 13.7% | 2.6% | 77.3% | 63.3% | 15.0% |
-| Stompy | draw | 75.3% | 63.6% | 16.2% | 13.9% | 2.3% | 78.3% | 63.3% | 15.9% |
-| Merfolk | play | 74.6% | 63.6% | 16.4% | 13.7% | 2.7% | 77.3% | 63.3% | 15.0% |
-| Merfolk | draw | 75.1% | 63.6% | 16.3% | 13.9% | 2.4% | 78.2% | 63.3% | 15.9% |
-| Cyclone | play | 76.5% | 63.6% | 15.6% | 14.2% | 1.3% | 78.0% | 63.3% | 15.0% |
-| Cyclone | draw | 77.0% | 63.6% | 15.4% | 14.4% | 1.0% | 79.0% | 63.3% | 15.9% |
-| Midrange Burn | play | 74.0% | 63.6% | 16.4% | 13.4% | 3.0% | 77.1% | 63.3% | 15.0% |
-| Midrange Burn | draw | 74.6% | 63.6% | 16.3% | 13.6% | 2.7% | 77.9% | 63.3% | 15.7% |
+| Stompy | play | 9.882 / 8.816 / 7.338 | 0.719 | 68.1% | 63.6% | 22.8% (13.6 / 9.2) | 77.9% | 63.3% | 22.7% |
+| Stompy | draw | 10.727 / 9.800 / 8.484 | 0.708 | 69.0% | 63.6% | 24.2% (14.8 / 9.4) | 80.3% | 63.3% | 24.7% |
+| Merfolk | play | 9.863 / 8.787 / 7.306 | 0.716 | 68.6% | 63.6% | 23.0% (14.0 / 9.0) | 78.5% | 63.3% | 22.9% |
+| Merfolk | draw | 10.710 / 9.770 / 8.450 | 0.703 | 69.9% | 63.6% | 24.7% (15.5 / 9.2) | 81.3% | 63.3% | 24.9% |
+| Cyclone | play | 10.002 / 8.848 / 7.366 | 0.711 | 75.2% | 63.6% | 22.9% (17.2 / 5.7) | 80.2% | 63.3% | 23.7% |
+| Cyclone | draw | 10.895 / 9.868 / 8.529 | 0.692 | 78.2% | 63.6% | 25.1% (19.8 / 5.2) | 83.6% | 63.3% | 25.9% |
+| MBurn | play | 9.815 / 8.772 / 7.293 | 0.737 | 62.4% | 63.6% | 24.6% (11.7 / 12.9) | 76.8% | 63.3% | 22.8% |
+| MBurn | draw | 10.589 / 9.672 / 8.355 | 0.719 | 63.6% | 63.6% | 26.7% (13.3 / 13.4) | 79.5% | 63.3% | 24.8% |
 
-Mulligan values W[1] / W[2] / W[3] (play): Stompy 4.26 / 3.06 / 1.63; Cyclone 4.36 / 3.08 / 1.62; Burn 4.16 / 2.99 / 1.58.
+Examples vs Stompy on the play (value; sorted hand):
 
-Examples vs Stompy, on the play (value; W1 = 4.26; from the run before the 5-mana reachability amendment, which moved only Evening + Verse hands):
-- **new keeps, old mulligans** (no spell of MV <= 2): Forest x2, Heath x2, Foothills, Idyllic Tutor, Opalescence (5.95);
-  Presence, Force of Vigor, Forest x2, Temple Garden, Foothills, Parallax Wave (6.06); Calming Verse, O-Ring,
-  Opalescence x2, Parallax Wave, Heath, Foothills (5.58); Calming Verse x2, Forest, Plains, Foothills x2, Parallax Wave
-  (5.16); Calming Verse, Presence x2, O-Ring, Parallax Wave, Temple Garden x2 (5.01).
-- **new mulligans, old keeps:** Force of Vigor x3, Forest, Plains, Sterling Grove x2 (3.51: two lands, no engine, no
-  lock half); Calming Verse, Evening x2, FoV, Forest, Grove, Heath (3.86); Calming Verse, Presence, FoV, Forest x2,
-  Opalescence, Grove (3.96: no white source but Grove's W); Calming Verse, FoV, Forest, Idyllic Tutor, Grove x2,
-  Foothills (4.00).
-- **opponent flip:** Calming Verse, Presence, FoV x2, Forest, O-Ring, Temple Garden keeps against Cyclone (4.95 vs 4.41)
-  and mulligans against Burn (3.72 vs 4.22) -- the unit test pins it.
+- NEW keeps, OLD mulligans:
+  - `(10.55, ['Forest', 'Forest', 'Idyllic Tutor', 'Opalescence', 'Windswept Heath', 'Windswept Heath', 'Wooded Foothills'])`
+  - `(10.0, ['Calming Verse', 'Force of Vigor', 'Forest', 'Idyllic Tutor', 'Temple Garden', 'Windswept Heath', 'Wooded Foothills'])`
+  - `(11.01, ["Enchantress's Presence", 'Force of Vigor', 'Forest', 'Forest', 'Parallax Wave', 'Temple Garden', 'Wooded Foothills'])`
+  - `(10.75, ['Force of Vigor', 'Forest', 'Forest', 'Opalescence', 'Opalescence', 'Windswept Heath', 'Wooded Foothills'])`
+  - `(10.41, ["Enchantress's Presence", 'Forest', 'Opalescence', 'Plains', 'Sunpetal Grove', 'Temple Garden', 'Wooded Foothills'])`
+- NEW mulligans, OLD keeps:
+  - `(8.35, ['Enchanted Evening', 'Exploration', 'Forest', 'Idyllic Tutor', 'Parallax Wave', 'Parallax Wave', 'Windswept Heath'])`
+  - `(8.09, ['Calming Verse', 'Enchanted Evening', "Enchantress's Presence", 'Opalescence', 'Plains', 'Sterling Grove', 'Windswept Heath'])`
+  - `(9.47, ['Enchanted Evening', 'Force of Vigor', 'Forest', 'Forest', 'Forest', 'Forest', 'Sterling Grove'])`
+  - `(9.56, ["Enchantress's Presence", 'Force of Vigor', 'Parallax Wave', 'Parallax Wave', 'Utopia Sprawl', 'Wooded Foothills', 'Wooded Foothills'])`
+  - `(9.14, ['Calming Verse', "Enchantress's Presence", 'Force of Vigor', 'Forest', 'Idyllic Tutor', 'Sterling Grove', 'Temple Garden'])`
 
-## 7. The set6 instances
+Examples vs MBurn on the play (value; sorted hand):
 
-| review | hand | old | new |
-|---|---|---|---|
-| EE-Merfolk g1/g3 seq 1 | Idyllic Tutor, Opalescence, Heath, Plains, Temple Garden, Plains, Parallax Wave | mulligan (two_drop) | KEEP (6.75 vs 4.27; every opponent, both seats) |
-| EE-Merfolk g1/g3 seq 2 | Opalescence x3, Wild Growth, Temple Garden, Sunpetal Grove, Forest (bottom 1) | bottom Forest | bottom the 3rd Opalescence |
-| EE-Stompy g2 seq 0 | Temple Garden, Heath x2, Plains, Foothills, Wild Growth, O-Ring | keep | keep (5.90; "arguable" per the review) |
-| EE-Stompy g1 seq 3 (CEN__EE__Stompy__00, EE on the draw) | Heath, Calming Verse, Foothills, Sterling Grove, Enchanted Evening, Force of Vigor, Parallax Wave (bottom 1) | bottomed Enchanted Evening (the other seat: Calming Verse) | bottom Calming Verse (both seats): 2 lands, so the Evening + Verse wipe gets no bonus (5-mana reachability amendment) and Verse hits 4 Stompy cards |
-| EE-Cyclone (both seats) | m0 / m1 / m2 | mull, mull, keep 5 (bottom FoV + Wild Growth) | the same decisions and the same bottom |
-| the other 9 EE openings | | keep 7 | keep 7 (no change) |
+- NEW keeps, OLD mulligans:
+  - `(10.6, ['Forest', 'Forest', 'Idyllic Tutor', 'Opalescence', 'Windswept Heath', 'Windswept Heath', 'Wooded Foothills'])`
+  - `(10.4, ["Enchantress's Presence", 'Force of Vigor', 'Forest', 'Forest', 'Parallax Wave', 'Temple Garden', 'Wooded Foothills'])`
+  - `(10.2, ['Force of Vigor', 'Forest', 'Forest', 'Opalescence', 'Opalescence', 'Windswept Heath', 'Wooded Foothills'])`
+  - `(10.36, ["Enchantress's Presence", 'Forest', 'Opalescence', 'Plains', 'Sunpetal Grove', 'Temple Garden', 'Wooded Foothills'])`
+  - `(10.54, ['Calming Verse', 'Forest', 'Forest', 'Idyllic Tutor', 'Parallax Wave', 'Plains', 'Wooded Foothills'])`
+- NEW mulligans, OLD keeps:
+  - `(8.36, ['Enchanted Evening', 'Exploration', 'Forest', 'Idyllic Tutor', 'Parallax Wave', 'Parallax Wave', 'Windswept Heath'])`
+  - `(8.11, ['Calming Verse', 'Enchanted Evening', "Enchantress's Presence", 'Opalescence', 'Plains', 'Sterling Grove', 'Windswept Heath'])`
+  - `(8.85, ['Enchanted Evening', 'Force of Vigor', 'Forest', 'Forest', 'Forest', 'Forest', 'Sterling Grove'])`
+  - `(9.45, ["Enchantress's Presence", 'Force of Vigor', 'Parallax Wave', 'Parallax Wave', 'Utopia Sprawl', 'Wooded Foothills', 'Wooded Foothills'])`
+  - `(8.51, ['Calming Verse', "Enchantress's Presence", 'Force of Vigor', 'Forest', 'Idyllic Tutor', 'Sterling Grove', 'Temple Garden'])`
 
-## 8. Validation
+Reading: NEW keeps more 7s than OLD (62-78% vs 64%) except against Midrange Burn, where the interaction cards are worth
+little and the rate matches OLD; it keeps most vs Cyclone (Force of Vigor and Calming Verse are live). It keeps many more
+6s (77-84% vs 63%) because the bottom removes the hand's least valuable card first. About a quarter of hands disagree, in
+both directions: NEW keeps the 4-5-land hands with one or two lock pieces that OLD's "a spell of MV <= 2" clause refuses,
+and mulligans the 2-land hands of uncastable 4-5 drops (and a 4-Forest hand without a white source) that OLD keeps.
 
-- **Unit tests** `test/unit/test_duel_ee_handeval.cpp`: opponent terms per opponent, hand values vs the offline
-  mirror, the mulligan tables (tolerance), the set6 keep and bottom, the shed ladder on a fixed hand, the
-  opponent-dependent shed (Calming Verse kept vs Cyclone, shed first vs Burn) and keep, the forced keep at 4, the in-game
-  board term, and the duel class hooks with the lever off (the control arm restores the old answers).
-- **Build / re-run:** see the status at the end of this file.
+## 8. The set6 instances and validation
+
+The 16 EE openings of the set6 probe (`build/scratch/ctl-integrated/probe_ctlint5/trace`), old decision vs the new
+policy (offline mirror; `value` vs `W`):
+
+| game | EE seat, opp | m | dealt 7 | old | new (value vs W) | |
+|---|---|---|---|---|---|---|
+| CEN__Cyclone__EE__00 | B, vs Cyclone, draw | 0 | Sunpetal Grove, Parallax Wave, Enchanted Evening, Wild Growth, Idyllic Tutor, Opalescence, Utopia Sprawl | mull | mull 10.83 vs W1 10.90 |  |
+| CEN__Cyclone__EE__00 | B, vs Cyclone, draw | 1 | Opalescence, Parallax Wave, Sterling Grove, Utopia Sprawl, Enchanted Evening, Plains, Calming Verse | mull | mull 9.34 vs W2 9.87, bottom Sterling Grove |  |
+| CEN__Cyclone__EE__00 | B, vs Cyclone, draw | 2 | Oblivion Ring, Wooded Foothills, Enchantress's Presence, Force of Vigor, Utopia Sprawl, Temple Garden, Wild Growth | KEEP, bottom Force of Vigor, Wild Growth | KEEP 10.61 vs W3 8.53, bottom Force of Vigor, Wild Growth |  |
+| CEN__Cyclone__EE__01 | B, vs Cyclone, draw | 0 | Wild Growth, Temple Garden, Wild Growth, Forest, Utopia Sprawl, Opalescence, Plains | KEEP | KEEP 11.11 vs W1 10.90 |  |
+| CEN__EE__Cyclone__00 | A, vs Cyclone, play | 0 | Sunpetal Grove, Parallax Wave, Enchanted Evening, Wild Growth, Idyllic Tutor, Opalescence, Utopia Sprawl | mull | mull 9.36 vs W1 10.02 |  |
+| CEN__EE__Cyclone__00 | A, vs Cyclone, play | 1 | Opalescence, Parallax Wave, Sterling Grove, Utopia Sprawl, Enchanted Evening, Plains, Calming Verse | mull | mull 6.84 vs W2 8.86, bottom Sterling Grove |  |
+| CEN__EE__Cyclone__00 | A, vs Cyclone, play | 2 | Oblivion Ring, Wooded Foothills, Enchantress's Presence, Force of Vigor, Utopia Sprawl, Temple Garden, Wild Growth | KEEP, bottom Force of Vigor, Wild Growth | KEEP 9.85 vs W3 7.36, bottom Force of Vigor, Wild Growth |  |
+| CEN__EE__Cyclone__01 | A, vs Cyclone, play | 0 | Wild Growth, Temple Garden, Wild Growth, Forest, Utopia Sprawl, Opalescence, Plains | KEEP | KEEP 10.41 vs W1 10.02 |  |
+| CEN__EE__MBurn__00 | A, vs MBurn, play | 0 | Force of Vigor, Windswept Heath, Opalescence, Opalescence, Sterling Grove, Forest, Forest | KEEP | KEEP 10.21 vs W1 9.83 |  |
+| CEN__EE__MBurn__01 | A, vs MBurn, play | 0 | Temple Garden, Windswept Heath, Wild Growth, Opalescence, Sterling Grove, Wild Growth, Enchantress's Presence | KEEP | KEEP 11.96 vs W1 9.83 |  |
+| CEN__EE__Merfolk__00 | A, vs Merfolk, play | 0 | Idyllic Tutor, Opalescence, Windswept Heath, Plains, Temple Garden, Plains, Parallax Wave | mull | KEEP 11.16 vs W1 9.88 | **changed** |
+| CEN__EE__Merfolk__00 | A, vs Merfolk, play | 1 | Opalescence, Wild Growth, Forest, Temple Garden, Sunpetal Grove, Opalescence, Opalescence | KEEP, bottom Forest | KEEP 10.39 vs W2 8.79, bottom Opalescence | **changed** |
+| CEN__EE__Merfolk__01 | A, vs Merfolk, play | 0 | Calming Verse, Idyllic Tutor, Windswept Heath, Windswept Heath, Force of Vigor, Utopia Sprawl, Opalescence | KEEP | KEEP 10.52 vs W1 9.88 |  |
+| CEN__EE__Stompy__00 | A, vs Stompy, play | 0 | Temple Garden, Enchanted Evening, Sterling Grove, Parallax Wave, Idyllic Tutor, Opalescence, Utopia Sprawl | mull | mull 9.15 vs W1 9.90 |  |
+| CEN__EE__Stompy__00 | A, vs Stompy, play | 1 | Windswept Heath, Calming Verse, Wooded Foothills, Sterling Grove, Enchanted Evening, Force of Vigor, Parallax Wave | KEEP, bottom Enchanted Evening | mull 8.39 vs W2 8.83, bottom Calming Verse | **changed** |
+| CEN__EE__Stompy__01 | A, vs Stompy, play | 0 | Temple Garden, Windswept Heath, Wild Growth, Windswept Heath, Oblivion Ring, Plains, Wooded Foothills | KEEP | KEEP 10.06 vs W1 9.90 |  |
+| CEN__MBurn__EE__00 | B, vs MBurn, draw | 0 | Force of Vigor, Windswept Heath, Opalescence, Opalescence, Sterling Grove, Forest, Forest | KEEP | KEEP 11.10 vs W1 10.60 |  |
+| CEN__MBurn__EE__01 | B, vs MBurn, draw | 0 | Temple Garden, Windswept Heath, Wild Growth, Opalescence, Sterling Grove, Wild Growth, Enchantress's Presence | KEEP | KEEP 12.50 vs W1 10.60 |  |
+| CEN__Merfolk__EE__00 | B, vs Merfolk, draw | 0 | Idyllic Tutor, Opalescence, Windswept Heath, Plains, Temple Garden, Plains, Parallax Wave | mull | KEEP 11.60 vs W1 10.72 | **changed** |
+| CEN__Merfolk__EE__00 | B, vs Merfolk, draw | 1 | Opalescence, Wild Growth, Forest, Temple Garden, Sunpetal Grove, Opalescence, Opalescence | KEEP, bottom Forest | KEEP 10.93 vs W2 9.77, bottom Opalescence | **changed** |
+| CEN__Merfolk__EE__01 | B, vs Merfolk, draw | 0 | Calming Verse, Idyllic Tutor, Windswept Heath, Windswept Heath, Force of Vigor, Utopia Sprawl, Opalescence | KEEP | KEEP 11.59 vs W1 10.72 |  |
+| CEN__Stompy__EE__00 | B, vs Stompy, draw | 0 | Temple Garden, Enchanted Evening, Sterling Grove, Parallax Wave, Idyllic Tutor, Opalescence, Utopia Sprawl | mull | KEEP 11.01 vs W1 10.74 | **changed** |
+| CEN__Stompy__EE__00 | B, vs Stompy, draw | 1 | Windswept Heath, Calming Verse, Wooded Foothills, Sterling Grove, Enchanted Evening, Force of Vigor, Parallax Wave | KEEP, bottom Calming Verse | mull 9.77 vs W2 9.80, bottom Calming Verse | **changed** |
+| CEN__Stompy__EE__01 | B, vs Stompy, draw | 0 | Temple Garden, Windswept Heath, Wild Growth, Windswept Heath, Oblivion Ring, Plains, Wooded Foothills | KEEP | mull 10.51 vs W1 10.74 | **changed** |
+
+Changed decisions (a row after a changed m0 KEEP is moot in that game; it is listed because the hand is dealt again
+under the other seat or arm):
+- **EE-Merfolk g1, both seats (the review's complaint):** the Opalescence + Wave + Idyllic Tutor 4-lander is a KEEP
+  (margin +1.28 on the play, +0.88 on the draw); OLD's profile rule mulliganed it. If it were mulliganed, the six bottoms
+  the third Opalescence, not the Forest.
+- **EE-Stompy g1 seq 3 (CEN__EE__Stompy__00, play): the 2-fetch six goes to five** (-0.44; OLD kept it and bottomed
+  Evening). In the other seat (draw) the same six is a coin flip (-0.03) and moot, because there the m0 hand is now
+  kept. The bottom, if kept, is Calming Verse in both seats (the old seat-dependent bottom -- Evening in one seat, Verse
+  in the other -- is gone: Evening fills its lock slot, Verse is a 0.12 enchantment answer against Stompy).
+- **Stompy-EE g1 m0 (draw): the Temple Garden + Utopia Sprawl 1-lander with Evening, Opalescence, Wave, Grove and Idyllic
+  Tutor is now a KEEP (+0.27; a mulligan on the play, -0.75).** The policy credits two mana sources (Sprawl on the Temple
+  Garden) and three filled lock slots, and on the draw four draws by turn 4. This is the riskiest change: a 1-land keep
+  against the fastest deck of the set. To read in the re-run; a loss here points at the tempo weighting (`kHorizonTurn`,
+  the turn average) rather than the curves.
+- **Stompy-EE g2 m0 (draw): five lands + Wild Growth + O-Ring is now a mulligan (-0.23; a keep on the play, +0.16).**
+  Six mana sources (one beyond the quota, which carries no residual), no lock piece, no tutor, one answer. On the draw
+  the fresh-7 baseline is higher (W1 10.74 vs 9.90), so a do-nothing hand falls below it. Borderline in both seats.
+
+The margins come from the offline mirror (256 draw samples, other seeds than the C++ Monte Carlo): a margin under ~0.1
+is a coin flip and the engine may decide it the other way.
+
+- **Unit tests** `test/unit/test_duel_ee_handeval.cpp`: opponent terms and interaction values, the curves on fixed
+  hands (lock duplicates, the tutor stand-in, interaction ranking per opponent), quotas net of board, the LOCKED order,
+  the per-turn fill, the mulligan tables vs the offline mirror (tolerance), the set6 keep (both seats, every opponent)
+  and both set6 bottoms, the opponent-dependent shed, the forced keep at 4 and the 7-land mulligan, the in-game board
+  term, and the duel class hooks with the lever off.
+- **Build / re-run:** see Status.
 - **Paired disagreement A/B** (`scripts/duel_ee_keep_ab.py`, job files `build/scratch/bigq/jobs/NN-ee_keep_*.job`):
   arms NEW / OLD differ only in `MTG_DUEL_EE_HANDEVAL` on EE's side; EE vs Stompy / Merfolk / Cyclone / Midrange Burn,
   both seats, probe settings (b20, turn budget 100 ms, NC K=8). Stage 1 **screen**: every seed in both arms at
-  `max_turns 1` (the mulligan is all that matters; NEW's keep and bottom and OLD's keep do not depend on max_turns, OLD's
-  clairvoyant bottom does, so any seed where OLD mulligans is selected). Stage 2 **select + play**: full games, both arms,
-  only for seeds whose EE kept hand differs (or OLD mulliganed). Expected selection ~35-40% of seeds. Size: 60 seeds x 4
-  opponents x 2 seats = 480 screen games per arm (cheap: one round each); ~180 selected pairs = ~360 full games at the
-  probe's mean 0.36 core-h per EE game (Cyclone games ~0.9) = **~130 core-h (~5 h on the box)**. Paired SE ~5pp on the
-  pooled win% (discordant fraction ~0.5); 200 seeds per cell (~430 core-h) brings it to ~2.7pp. Report: `report` prints
-  per cell and pooled NEW-OLD win% with SE, and every pair's openings for reading the changed decisions (FIX-COMMON:
-  judge each change, not only the win flag).
+  `max_turns 1` (NEW's keep and bottom and OLD's keep do not depend on max_turns; OLD's clairvoyant bottom does, so any
+  seed where OLD mulligans is selected). Stage 2 **select + play**: full games, both arms, only for seeds whose EE kept
+  hand differs (or OLD mulliganed). 60 seeds x 4 opponents x 2 seats = 480 screen games per arm; ~180 selected pairs =
+  ~360 full games at ~0.36 core-h per EE game = ~130 core-h. Paired SE ~5pp on the pooled win%. The report prints per
+  cell and pooled NEW-OLD win% and every pair's openings for reading the changed decisions (FIX-COMMON: judge each
+  change). Split the result by disagreement kind for the calibration of section 5.
 
 ## 9. Eventual approach
 
-**The control-mode delay measure as a keep foundation** (value interaction by how much it delays the opponent's goldfish
-kill). Right: it prices an answer in the opponent's terms, per opponent, from data. Problems: (1) opponent-dependent
-(fine now: the keep knows the opponent's deck); (2) timing / sequencing: a Wave on turn 3 vs turn 6 buys different
-delays, and a hand's answers interact with its own mana; (3) non-additive across cards (two removal spells against a
-deck with one key threat are not twice one); (4) it ignores the opponent's interaction against US and card advantage
-(a goldfish opponent never answers our Opalescence); (5) it measures delay, not win%. Verdict: a PRIOR, not a
-foundation -- it calibrates the opponent term's weights / span (section 3), inside (a) or (b) below.
+**Target: a learned opening-hand win% model** (per deck, against the opponent). win% ~ hand features (this policy's
+bucket fills per bucket, lands, white sources, the lock pair, interaction x opponent factor, play/draw, mulligan
+count), trained on the duel games played anyway (A/Bs, review sets, census). Keep iff predicted win%(hand) >= predicted
+win% of a mulligan (the same `W` recursion with the model in place of the bucket value). Refreshes as play improves
+(retrain on recent games). **Selection bias:** mulliganed 7s are never played; fix with an EXPLORATION rate in non-test
+runs (never in a measured A/B arm): with probability 10% flip the decision on hands within a margin of the boundary.
+Data need ~400-800 games per deck. A duel keep TABLE on win% is the exact but expensive alternative (~10^4 duel games
+per deck; only for contested buckets). **The control-mode delay measure** (how much an answer slows the opponent's
+goldfish kill, `docs/design/control-scoring-mode.md`) is a PRIOR for the interaction factors, not a foundation (it is
+timing-dependent, non-additive, ignores the opponent's interaction and measures delay, not win%).
 
-**Candidate end states:**
-- **(a) a duel keep TABLE** on win% against a weighted field. Exact for its buckets, but ~10^4 duel games per deck at
-  play settings (0.36 core-h each = ~3,600 core-h per deck, months of box time for 5 decks). Made feasible only by
-  cheap generation-grade duel settings, coarse buckets, generating only CONTESTED buckets (where this evaluator's
-  `v - W` margin is small or it disagrees with the goldfish table), and paired keep-vs-mulligan seeds. Refresh: Rule 0
-  (fitted to the play of one commit; regenerate when play improves) -- the most expensive to refresh.
-- **(b) a learned opening-hand win% model** (the main mid-term candidate): win% ~ hand features (this evaluator's `v`
-  and per-role utilities, lands, white sources, lock pair, answers x opponent terms, play/draw, mulligan count), per
-  deck, trained on the duel games we play anyway (A/Bs, review sets, census). Keep iff predicted win%(hand) >= the
-  predicted win% of a mulligan (the same `W` recursion with the model in place of `v`). Refreshes for free as play
-  improves (retrain on recent games; old games down-weighted). **Selection bias:** mulliganed 7s are never played, so
-  the model never sees the outcome of keeping a hand it would mulligan. Fix: an EXPLORATION rate in non-test runs (census,
-  review sets, never in a measured A/B arm): with probability 10% flip the decision on hands within a margin of the
-  boundary (|v - W| < 0.75). Data need: ~20 features, logistic, ~10-20 events per feature per deck -> ~400-800 games
-  per deck for a usable fit, of which ~10% are exploration games (~60 per deck). The census already plays several
-  hundred duel games per day across the small set.
-- **(c) the control-mode delay as a prior** for the answer weights inside (a) or (b).
+**The bridge: a `[duel-keep]` log line (proposed, not implemented).** One machine-readable stderr line per side at the
+end of DuelRunner `begin()`: every 7 seen (names), the bottom, the policy's value and `W[m+1]` at each decision, play /
+draw, the opponent deck, and (joined by job + gi with the `[duel]` line) the result. That is the training row of the
+learned model, and the exploration margin is `value - W`.
 
-**Logging needed NOW (checked):** the game log already records every mulligan attempt (`LogMulliganAttempt`: the 7
-card names, the keep flag) and every bottomed card (`LogBottomed`); `[duel-cost]` prints the kept hand (card numbers)
-and `[duel]` the winner, seat, play/draw (`a_play`) and seeds. Missing for a harvest script: (1) a single machine-readable
-line per side with the 7s seen (names), the bottom, play/draw, opponent deck and result (today: names only in the full
-game log, which a batch often omits (`log: false`), numbers only in `[duel-cost]`); (2) the evaluator's `v` and `W` at
-the decision (for the model's feature / the exploration margin). Smallest change: one `[duel-keep]` stderr line per
-side at the end of `begin()` in DuelRunner (names of every 7 seen, the bottom, `v`, `W[m+1]`, on_play, opp deck name),
-and the `[duel]` line already joins it by job + gi. Proposed, not implemented here.
+**The OPPONENT ADJUSTMENT LAYER over a future general keep profile** (USER: "whatever profile we get will not have any
+idea of the effectiveness of certain cards against certain decks"). Whatever general (matchup-agnostic) duel keep
+profile or table we get prices each card at its average effectiveness over the field. The layer shifts its decision on
+marginal hands by the opponent:
+- **What the profile must expose:** a keep MARGIN per hand (keep value minus mulligan value, in the profile's units)
+  with a confidence (its standard error), not just keep / mulligan.
+- **The shift:** `margin' = margin + k * sum over the hand's control cards of adj(card, opp)`, with
+  `adj(card, opp) = value(card, opp) - mean over the field of value(card, .)` (section 3c: removal from what it can hit,
+  counters / discard from dependency, lateness, dig, resilience, life cost). Only the DEVIATION enters, because the
+  general profile already counts the average. Applied only where it can change the decision (|margin| below ~2 SE).
+- **Sizing `k`:** in the margin's units, calibrated from duel results of DISAGREEMENT hands (the layer's decision vs the
+  profile's), the same paired design as section 8; until calibrated, `k` = the profile's value of one card x the
+  interaction curve.
+- **Code seam:** the opponent term is callable on any card (`eehand::CardAnswerTerm`, `InteractionValue`), independent of
+  EE's buckets; the layer needs only that and the profile's margin.
+- Per-deck-category profiles would be more accurate but are not realistic to generate (USER); the deviation layer is
+  the substitute.
 
-**The field:** the small set now (Stompy, Merfolk, Cyclone, Midrange Burn); the 20 control decks + aggro later.
-Weighting is a USER question (Q4). **Staged path:** near term = this evaluator per deck (EE now; triggers the next deck
-when the A/B is read); mid term = the learned model (trigger: ~500 logged duel games per deck with the `[duel-keep]`
-line and exploration on); end state = a contested-bucket duel table only for the decks where the model's margin is
-thin (trigger: the model's calibration error on held-out games exceeds the A/B's detectable effect).
+**Staged path:** now = this bucket policy per deck (EE; the next deck when the A/B is read); mid = the learned model
+(trigger: ~500 logged duel games per deck with the `[duel-keep]` line and exploration on), with the opponent layer
+when a general profile exists; end = a contested-bucket duel table only where the model's margin is thin.
 
 ## 10. The other four decks (short)
 
@@ -315,25 +585,44 @@ thin (trigger: the model's calibration error on held-out games exceeds the A/B's
   for Burn's keep: 2-4 lands with any 1-drop or burn is a keep; the set6 mulligans to 3 are the goldfish table
   (built at d1, 1 ms, 30 games).
 
-## 11. Questions for the USER (each with the default taken)
+## 11. Open questions for the USER (each with the default taken)
 
-1. **The EE ladder (section 4) and its utilities** -- adopt as written? Default: implemented ON, pending your review.
-2. **kMullCost = 0.6** (the card-disadvantage cost of a mulligan beyond the evaluator; it moves 7-keep from 59% to
-   74%). Default 0.6.
-3. **Opponent weights** (lock piece 4, creature 1, planeswalker 1.5, other artifact/enchantment 0.75, saturation 20,
-   span 0.6). Default as written; the control-mode delay measure is the proposed calibration.
-4. **The field weighting** for an eventual table / model (uniform over the small set now?). Default uniform.
-5. **Exploration rate** in non-test duel runs (10% of near-boundary hands) to de-bias the learned model. Default: not
-   enabled until you agree.
-6. **Next deck:** after EE's A/B, which of the four first? Default Stompy (its goldfish table decided games in set6).
+1. **The curves and quotas of section 4** (USER-owned; implemented as PENDING USER REVIEW). Default: as tabled -- mana
+   1.00 / 1.00 / 0.85 / 0.50 / 0.30 (quota 5, 2 white), lock duplicates 0.20 / 0.30 (Opalescence) / 0.20 then 0.05,
+   interaction {1.0, 0.6, 0.25} x the class value, Exploration 0.40 land-heavy / 0.10, off-bucket 0.15.
+2. **Two reorderings of the 11-26 ladder that the curves imply** (section 4, "Where the curves reorder"): (a) a strong
+   interaction card (O-Ring vs Stompy / Merfolk, 0.80) is kept over the 4th and 5th mana source; (b) a tutor or a
+   Presence standing in for a missing lock piece (0.75 / 0.50) is shed before lands 1-3, where 11-26 put it just below the
+   real piece. Default: the curves (the later ruling) win.
+3. **The keep's named constants:** `kHorizonTurn = 4` (the turn a 4-mana lock piece is due), the stand-in discounts 0.75
+   (tutor) / 0.5 (Presence). Default: as stated, to be checked against the A/B split by disagreement kind; never tuned
+   by keep rate.
+4. **The changed set6 Stompy decisions (section 8).** (a) CEN__EE__Stompy__00 (play): the 2-fetch six now goes to five
+   (-0.44; OLD kept it and bottomed Evening). (b) Stompy-EE g1 (draw): the Temple Garden + Utopia Sprawl 1-lander with
+   three lock pieces and two tutors is now a KEEP (+0.27). (c) Stompy-EE g2 (draw): five lands + Wild Growth + O-Ring is
+   now a mulligan (-0.23). Default: follow the policy (it is the stopgap the A/B measures) and read each in the re-run;
+   if (b) loses, the fix is the tempo weighting (`kHorizonTurn`, the turn average), not a 1-land rule.
+5. **The interaction class values** (section 3b): removal / type hate base 0.4 with a 0.1 - 2.0 opponent clamp; counters
+   0.4 and discard 0.35 with a weak 0.8 - 1.2 clamp ("counterspells and discard are almost generically useful").
+   Default: as stated; only removal and type hate are live in EE.
+6. **The counter / discard factor model (section 3c, doc only).** The sanity table's outliers to check: Merfolk's counter
+   factor floors at 0.30 (Cavern of Souls + Aether Vial), Midrange Burn's Thoughtseize at 0.19 (the life cost), CMC
+   Burn's Inquisition at 0.11 (MV <= 3 legal share). Default: as sketched; nothing in play reads it yet.
+7. **Field weighting for the deviation form** (section 3c / 9): a plain mean over the small set, or weighted by how often
+   each deck is met. Default: plain mean over the small set.
+8. **Exploration rate for the eventual learned model** (section 9): 10% flips within a margin of the boundary, non-test
+   runs only. Default: as stated, when the model is built.
+9. **Next deck to opt in to the bucket seam** (section 10). Default: none until the EE A/B is read; then Merfolk (its
+   goldfish shed throws away Sink into Stupor and Spreading Seas first, which in a duel are interaction).
 
-## Status (2026-12-26 22:15Z)
+## Status (2026-12-27)
 
-- Code + tests + offline numbers committed on `wip/duel-keeppolicy` (6501c854f, 7eb229c23, docs after).
-- **Build: NOT YET COMPILED.** The burst4 build (`burst_keeppolicy`, marker
-  `build/scratch/duel/stage3_stack/burst_keeppolicy.DONE`) was queued ~10th behind other agents' builds. Unit tests run
-  with it.
-- **Set6 re-run: pending the build** (3 games, both arms: `build/scratch/keeppolicy/run.sh`, manifest `rerun.json`).
-- **A/B jobs written, held:** `build/scratch/bigq/jobs/44-ee_keep_screen.job.pending` and `45-ee_keep_ab.job.pending`
-  (rename to `.job` after the build passes and its binary is copied to `build/scratch/bigq/ee_keep_ab/mtg.kab`).
-- Handoff with the exact remaining steps: `logs/duel/duel-keeppolicy-handoff.md` (in this worktree).
+- **Code:** `wip/duel-keeppolicy` (tip in the commit log). `src/ai/duel/BucketKeep.{h,cpp}` (stopgap keep driver, the
+  seam), `src/ai/duel/EeHandEval.{h,cpp}` (EE buckets + general opponent term), `EnchantedEveningDuel.cpp` hooks, the
+  predecessor's engine hooks unchanged (`KeepFloorState`, `BottomByProvider`), lever `MTG_DUEL_EE_HANDEVAL` default ON.
+- **Offline mirror:** `scripts/duel_ee_handeval_offline.py` (`--selftest` prints the pinned hands), output
+  `logs/duel/ee-handeval-offline.txt` (20,000 random 7s and 6s per opponent and seat, tables 4,000 x 8).
+- **Build + unit tests:** queued (burst `keeppolicy` on burst4.lock; the tree is committed).
+- **Set6 re-run** (`build/scratch/keeppolicy/run.sh`, box lane): after the build.
+- **A/B:** job files `build/scratch/bigq/jobs/44-ee_keep_screen.job` / `45-ee_keep_ab.job` (binary
+  `build/scratch/bigq/ee_keep_ab/mtg.kab`): held (`.job.pending`) until the build passes; the coordinator queues them.
