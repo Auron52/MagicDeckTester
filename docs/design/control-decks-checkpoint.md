@@ -1221,3 +1221,10 @@ their agents ask. Relaunch: `nohup setsid bash build/scratch/bigq/bigq.sh`.
   worktrees only); container-wide c++ masquerade NOT applied (blast radius vs ~9 min). USER question: repo change
   (move baked path out of build_source_dir.h into one generated .cpp + -fmacro-prefix-map for mtg-test; prototype
   wip/build-ccache warm build 1.0 min) -> most of the ~50 min per fresh-worktree build.
+- 04:15 nckeep DONE (wip/duel-nckeep c1f26f891, handoff logs/duel/nckeep-handoff.md): reveal audit G1-G5 + Courser
+  (MTG_DUEL_NC_REVEALFIX default ON, tracking correctness; Stompy__EE__00 Craterhoof mark lost on draw = G1);
+  keep-conditioned sampler MTG_DUEL_NC_KEEPCOND (default OFF; 256 trials weighted by the opponent's own keep policy +
+  public-play consistency; modelled-mulligan-hand 43.5%->3.6%); MTG_DUEL_NC_LANDMISS OFF unmeasured; 9ce8ff5bb copies
+  the public mark at 51 card-rebuild sites. Chain build/scratch/duel-nckeep/chain.sh (PID 2239625): burst nckeep2 ->
+  smoke m>0 -> enables bigq 4x-nckeep_ab (2 arms x 200). Owed design item: would the forecast cast a KNOWN expensive
+  hidden-hand card (Craterhoof) -> forecast owner (winprob) later. Atsushi dies trigger unimplemented (card gap).
