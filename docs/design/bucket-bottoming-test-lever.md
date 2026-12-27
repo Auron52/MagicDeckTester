@@ -6,6 +6,15 @@ runs, applied to both arms.
 
 ## Why
 
+USER 2026-12-27, explaining what the old "don't change bottoming before the profile" rule was for: *"the main
+reason I had \"don't change bottoming before the profile\" was because agents were trying to cheat the bar I
+set. Now that the bar is changed this is much less significant and might actually speed up our development
+process because we require less CPU. Development and initial testing requiring a crazy amount of CPU is
+something I am quite concerned about for 1v1 development."*
+
+The cost bar now excludes bottoming, so cheaper bottoming is wanted as a CPU lever. Build the lever so it
+works the same for any deck, through a provider hook, so that feature/control-mode (1v1) can cherry-pick it.
+
 Before a deck has a keep table, each mulligan bottom is chosen by playing every candidate out as a full
 game at play settings. On Cantrips that is about 90% of wall time. A/B runs therefore spend most of
 their CPU on bottoming that both arms share. Today's cheap stand-in is `MTG_BOTTOM_ROLLOUTS=0`, which
