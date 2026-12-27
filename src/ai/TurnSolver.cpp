@@ -128135,7 +128135,45 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
     AppendBreakpointVariants(state, all);
     if (EnvOn("MTG_AXES_MEM_TRACE") && all.size() >= 10000)
     { std::fprintf(stderr, "[axes-mem] turn=%d stage=post-bp plans=%zu pre-bp=%lld rss_mb=%lld\n",
-                   state.turn_number, all.size(), pre_axes, membudget::CurrentRssBytes() / (1024 * 1024)); }
+                   state.turn_number, all.size(), pre_axes, membudget::CurrentRssBytes() / (1024 * 1024));
+      // MTG_AXES_MEM_TRACE=2 (diagnostic): the list's SHAPE -- skeleton (kind / card / loyalty index, targets
+      // dropped) histogram, the hand and our battlefield -- once per process for a list this large.
+      static std::atomic<int> s_shape_dumps{0};
+      if (EnvInt("MTG_AXES_MEM_TRACE", 0) >= 2 && all.size() >= 100000 && s_shape_dumps.fetch_add(1) < 2)
+      {
+          std::string hs, bs;
+          for (const Card& hc : ap.hand) { hs += hc.m_name.str(); hs += ","; }
+          for (const Permanent& bp : state.battlefield)
+          { if (bp.controller_index == state.active_player_index) { bs += bp.card.m_name.str(); bs += bp.tapped ? "(T)," : ","; } }
+          std::fprintf(stderr, "[axes-shape] pre_combat=%d hand=[%s] bf=[%s]\n", is_pre_combat ? 1 : 0, hs.c_str(), bs.c_str());
+          std::map<std::string, long long> skel, full_acts;
+          long long n_act = 0;
+          for (const TurnSolver::Plan& q : all)
+          {
+              std::string k = q.land_to_play.empty() ? std::string("-") : q.land_to_play.substr(0, 12);
+              for (const Action& a : q.actions)
+              {
+                  ++n_act;
+                  k += "|k" + std::to_string(static_cast<int>(a.kind)) + ":" + a.card_name.str().substr(0, 14);
+                  if (a.loyalty_ability >= 0) { k += "@" + std::to_string(a.loyalty_ability); }
+                  std::string ak = "k" + std::to_string(static_cast<int>(a.kind)) + ":" + a.card_name.str()
+                                 + "@" + std::to_string(a.loyalty_ability) + " t" + std::to_string(a.enchant_target)
+                                 + " x" + std::to_string(a.chosen_x) + " tt=" + a.tutor_target.str();
+                  ++full_acts[ak];
+              }
+              ++skel[k];
+          }
+          std::fprintf(stderr, "[axes-shape] plans=%zu actions=%lld distinct_skeletons=%zu distinct_actions=%zu sizeof(Plan)=%zu sizeof(Action)=%zu\n",
+                       all.size(), n_act, skel.size(), full_acts.size(), sizeof(TurnSolver::Plan), sizeof(Action));
+          std::vector<std::pair<long long, std::string>> v;
+          for (const auto& kv : skel) { v.emplace_back(kv.second, kv.first); }
+          std::sort(v.rbegin(), v.rend());
+          for (std::size_t i = 0; i < v.size() && i < 40; ++i)
+          { std::fprintf(stderr, "[axes-shape]   skel %lld %s\n", v[i].first, v[i].second.c_str()); }
+          for (const auto& kv : full_acts)
+          { std::fprintf(stderr, "[axes-shape]   act %lld %s\n", kv.second, kv.first.c_str()); }
+      }
+    }
     PreAxesProviderPlanListFilter(state, is_pre_combat, all, pb_lazy);
     PbAxesAndTwins(state, is_pre_combat, all, pb_lazy);   // the axes, then the soulbond decline twins
     if (axes_stats)
