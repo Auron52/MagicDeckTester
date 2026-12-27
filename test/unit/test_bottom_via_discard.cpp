@@ -1,0 +1,285 @@
+// London bottoming test levers (USER 2026-12-27, docs/design/bucket-bottoming-test-lever.md):
+//
+//   MTG_BOTTOM_VIA_DISCARD     each bottom is the deck provider's cleanup-discard shed on a pre-game state;
+//                              a provider with no authored policy falls back to HeuristicBottomPick.
+//   MTG_BOTTOM_BLIND_ROLLOUTS  the shipped trial games, all played against ONE library re-shuffled from
+//                              (game seed, hand), never the real order.
+//
+// Both are heurarm slots, set here through the thread's arm exactly as a batch job's flags block sets them.
+#include <doctest/doctest.h>
+
+#include "ai/AIEngine.h"
+#include "ai/DecisionProviders.h"
+#include "ai/HeuristicArm.h"
+#include "ai/MulliganProfileIO.h"
+#include "cards/CardDatabase.h"
+#include "core/GameState.h"
+#include "core/HandEntry.h"
+#include "core/HeuristicDefaults.h"
+#include "deck/DeckLoader.h"
+#include "runner/GoldFishRunner.h"
+
+#include <algorithm>
+#include <string>
+#include <vector>
+
+namespace
+{
+void EnsureCardsBvd()
+{
+    static const bool loaded = []
+    {
+        CardDatabase::Instance().LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));
+        return true;
+    }();
+    REQUIRE(loaded);
+}
+
+// Sets heurarm slots for the scope, restoring the all-unset arm after (the batch runner's Clear()).
+struct ArmScope
+{
+    ArmScope(std::initializer_list<std::pair<heurarm::Slot, int>> v)
+    { for (const auto& p : v) { heurarm::t_arm[p.first] = static_cast<std::int8_t>(p.second); } }
+    ~ArmScope() { heurarm::Clear(); }
+};
+
+const char* kCtDeck = "decks/Cantrips/Cantrips.cod";
+const char* kCtProf = "decks/Cantrips/Cantrips.profile.json";
+const char* kAaDeck = "decks/Accomplished Alchemist/Accomplished Alchemist.cod";
+const char* kAaProf = "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json";
+
+GameState OpeningState(const Decklist& deck, std::uint64_t seed)
+{
+    GameState s = GoldFishRunner::SetupGame(deck, seed);
+    DrawIntoHand(s, s.active_player_index, 7, HandEntryReason::Opening);
+    return s;
+}
+
+// A set-up game whose opening hand is exactly `names` (pulled from the library, which keeps the rest).
+GameState FixedHandState(const Decklist& deck, std::uint64_t seed, const std::vector<std::string>& names)
+{
+    GameState s = GoldFishRunner::SetupGame(deck, seed);
+    Player& ap = s.ActivePlayer();
+    ap.hand.clear();
+    for (const std::string& name : names)
+    {
+        auto it = std::find_if(ap.library.begin(), ap.library.end(),
+                               [&](const Card& c) { return c.m_name == name; });
+        REQUIRE(it != ap.library.end());
+        ap.hand.push_back(*it);
+        ap.library.erase(it);
+    }
+    return s;
+}
+
+std::vector<int> LibraryNumbers(const Library& lib)
+{
+    std::vector<int> out;
+    for (const Card& c : lib) { out.push_back(c.m_number); }
+    return out;
+}
+
+// The provider's sequential cleanup picks: shed its top candidate on the pre-game state, remove it, repeat.
+std::vector<int> SequentialCleanupPicks(GameState s, const MulliganProfile& prof, int n)
+{
+    std::vector<int> out;
+    for (int i = 0; i < n; ++i)
+    {
+        const GameState pre = AIEngine::BottomPreGameState(s);
+        const std::vector<int> cand = ResolveProvider(pre).CleanupDiscardCandidates(pre, &prof.required_pieces);
+        REQUIRE_FALSE(cand.empty());
+        Player& ap = s.ActivePlayer();
+        out.push_back(ap.hand[static_cast<std::size_t>(cand.front())].m_number);
+        ap.hand.erase(ap.hand.begin() + cand.front());
+    }
+    return out;
+}
+
+// Bottoms `n` from `s` with a fresh engine; returns the bottomed numbers and counts trial games.
+std::vector<int> RunBottom(const MulliganProfile& prof, GameState s, int n, int* trials = nullptr,
+                           std::vector<std::vector<int>>* trial_libs = nullptr, GameState* out = nullptr)
+{
+    AIEngine eng(prof, 1, 1);
+    int count = 0;
+    eng.SetBottomTrialObserver([&](const GameState& t)
+    {
+        ++count;
+        if (trial_libs) { trial_libs->push_back(LibraryNumbers(t.players[t.active_player_index].library)); }
+    });
+    eng.TestBottomCards(s, n, 8);
+    if (trials) { *trials = count; }
+    if (out) { *out = s; }
+    return eng.LastBottomedNumbers();
+}
+}   // namespace
+
+TEST_CASE("MTG_BOTTOM_VIA_DISCARD: Cantrips bottoms are the provider's sequential cleanup picks (N = 1, 2)")
+{
+    EnsureCardsBvd();
+    const Decklist deck = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath(kCtDeck));
+    const MulliganProfile prof = LoadDeckProfile(ResolveHeuristicDefaultsPath(kCtProf));
+    ArmScope arm{{heurarm::BOTTOM_VIA_DISCARD, 1}};
+
+    // The fixed hand: one threat, three lands (the mana quota is 3 on an empty board), two strong
+    // chain cards and a Lightning Bolt no land in play can pay for -- the buckets shed the Bolt first.
+    const std::vector<std::string> fixed = {
+        "Guttersnipe", "Island", "Steam Vents", "Sulfur Falls", "Brainstorm", "Ponder", "Lightning Bolt" };
+    {
+        const GameState s = FixedHandState(deck, 81001, fixed);
+        const GameState pre = AIEngine::BottomPreGameState(s);
+        REQUIRE(ResolveProvider(pre).HasCleanupDiscardPolicy(pre));
+        CHECK(pre.turn_number == 1);
+        CHECK(pre.players[pre.active_player_index].lands_played_this_turn == 0);
+        for (int n = 1; n <= 2; ++n)
+        {
+            INFO("fixed hand, N = " << n);
+            int trials = -1;
+            GameState after;
+            const std::vector<int> got = RunBottom(prof, s, n, &trials, nullptr, &after);
+            CHECK(got == SequentialCleanupPicks(s, prof, n));
+            CHECK(trials == 0);   // no rollouts at all
+            REQUIRE(static_cast<int>(got.size()) == n);
+            // The bottomed cards really went to the bottom, in pick order.
+            const std::vector<int> lib = LibraryNumbers(after.ActivePlayer().library);
+            CHECK(std::vector<int>(lib.end() - n, lib.end()) == got);
+            CHECK(static_cast<int>(after.ActivePlayer().hand.size()) == 7 - n);
+        }
+        const std::vector<int> one = RunBottom(prof, s, 1);
+        REQUIRE(one.size() == 1);
+        const auto& hand = s.players[s.active_player_index].hand;
+        const auto it = std::find_if(hand.begin(), hand.end(), [&](const Card& c) { return c.m_number == one[0]; });
+        REQUIRE(it != hand.end());
+        CHECK(it->m_name == std::string("Lightning Bolt"));
+    }
+    // ... and on a spread of real opening hands.
+    int compared = 0;
+    for (std::uint64_t seed = 81001; seed < 81013; ++seed)
+    {
+        const GameState s = OpeningState(deck, seed);
+        for (int n = 1; n <= 2; ++n)
+        {
+            INFO("seed " << seed << " N = " << n);
+            CHECK(RunBottom(prof, s, n) == SequentialCleanupPicks(s, prof, n));
+            ++compared;
+        }
+    }
+    CHECK(compared == 24);
+}
+
+TEST_CASE("MTG_BOTTOM_VIA_DISCARD: no authored policy falls back to HeuristicBottomPick (= MTG_BOTTOM_ROLLOUTS=0)")
+{
+    EnsureCardsBvd();
+    auto heuristic_picks = [](const MulliganProfile& prof, GameState s, int n)
+    {
+        AIEngine eng(prof, 1, 1);
+        std::vector<int> out;
+        Player& ap = s.ActivePlayer();
+        for (int i = 0; i < n; ++i)
+        {
+            const std::vector<char> all(ap.hand.size(), 1);
+            const int p = eng.HeuristicBottomPick(ap.hand, all);
+            REQUIRE(p >= 0);
+            out.push_back(ap.hand[static_cast<std::size_t>(p)].m_number);
+            ap.hand.erase(ap.hand.begin() + p);
+        }
+        return out;
+    };
+    // A deck whose provider has no cleanup policy at all.
+    {
+        const Decklist deck = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath(kAaDeck));
+        const MulliganProfile prof = LoadDeckProfile(ResolveHeuristicDefaultsPath(kAaProf));
+        for (std::uint64_t seed = 82001; seed < 82007; ++seed)
+        {
+            const GameState s = OpeningState(deck, seed);
+            AIEngine eng(prof, 1, 1);
+            CHECK(eng.DiscardPolicyBottomPick(s) == -1);
+            for (int n = 1; n <= 2; ++n)
+            {
+                INFO("Accomplished Alchemist seed " << seed << " N = " << n);
+                int trials = -1;
+                std::vector<int> via, off;
+                { ArmScope arm{{heurarm::BOTTOM_VIA_DISCARD, 1}}; via = RunBottom(prof, s, n, &trials); }
+                CHECK(trials == 0);
+                CHECK(via == heuristic_picks(prof, s, n));
+                { ArmScope arm{{heurarm::BOTTOM_ROLLOUTS, 0}}; off = RunBottom(prof, s, n, &trials); }
+                CHECK(trials == 0);
+                CHECK(via == off);
+            }
+        }
+    }
+    // Cantrips with its bucket rule switched off: the provider reports no policy, so the stopgap again.
+    {
+        const Decklist deck = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath(kCtDeck));
+        const MulliganProfile prof = LoadDeckProfile(ResolveHeuristicDefaultsPath(kCtProf));
+        const GameState s = OpeningState(deck, 82101);
+        ArmScope arm{{heurarm::BOTTOM_VIA_DISCARD, 1}, {heurarm::CANTRIPS_BUCKETS, 0}};
+        AIEngine eng(prof, 1, 1);
+        CHECK(eng.DiscardPolicyBottomPick(s) == -1);
+        CHECK(RunBottom(prof, s, 2) == heuristic_picks(prof, s, 2));
+    }
+}
+
+TEST_CASE("MTG_BOTTOM_BLIND_ROLLOUTS: every trial plays one deterministic blind library, never the real order")
+{
+    EnsureCardsBvd();
+    const Decklist deck = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath(kAaDeck));
+    const MulliganProfile prof = LoadDeckProfile(ResolveHeuristicDefaultsPath(kAaProf));
+
+    // The seed is a pure function of (game seed, hand) and moves with either.
+    {
+        const GameState a = OpeningState(deck, 83001);
+        const GameState b = OpeningState(deck, 83002);
+        CHECK(AIEngine::BlindBottomSeed(a) == AIEngine::BlindBottomSeed(OpeningState(deck, 83001)));
+        CHECK(AIEngine::BlindBottomSeed(a) != AIEngine::BlindBottomSeed(b));
+        GameState a2 = a;
+        std::swap(a2.ActivePlayer().hand[0], a2.ActivePlayer().library[0]);
+        CHECK(AIEngine::BlindBottomSeed(a) != AIEngine::BlindBottomSeed(a2));
+    }
+
+    int checked = 0;
+    for (std::uint64_t seed = 83001; seed < 83004; ++seed)
+    {
+        const GameState s = OpeningState(deck, seed);
+        const std::vector<int> real = LibraryNumbers(s.players[s.active_player_index].library);
+        GameState bs = s;
+        bs.ActivePlayer().library.ShuffleUnseen(AIEngine::BlindBottomSeed(s));
+        const std::vector<int> blind = LibraryNumbers(bs.ActivePlayer().library);
+        REQUIRE(blind.size() == real.size());
+        CHECK(blind != real);
+        { std::vector<int> x = blind, y = real; std::sort(x.begin(), x.end()); std::sort(y.begin(), y.end()); CHECK(x == y); }
+
+        for (int n = 1; n <= 2; ++n)
+        {
+            INFO("seed " << seed << " N = " << n);
+            // Shipped (lever off): the trials play the REAL order -- the seam sees what the rollouts see.
+            {
+                std::vector<std::vector<int>> libs;
+                int trials = 0;
+                RunBottom(prof, s, n, &trials, &libs);
+                REQUIRE(trials > 0);
+                for (const auto& l : libs)
+                { REQUIRE(l.size() == real.size() + static_cast<std::size_t>(n));   // + the bottomed card(s)
+                  CHECK(std::vector<int>(l.begin(), l.begin() + static_cast<long>(real.size())) == real); }
+            }
+            // Blind: every trial of the decision reads the SAME blind library, twice over identically.
+            ArmScope arm{{heurarm::BOTTOM_BLIND_ROLLOUTS, 1}};
+            std::vector<std::vector<int>> libs1, libs2;
+            int t1 = 0, t2 = 0;
+            const std::vector<int> b1 = RunBottom(prof, s, n, &t1, &libs1);
+            const std::vector<int> b2 = RunBottom(prof, s, n, &t2, &libs2);
+            REQUIRE(t1 > 0);
+            CHECK(b1 == b2);
+            CHECK(libs1 == libs2);
+            CHECK(static_cast<int>(b1.size()) == n);
+            for (const auto& l : libs1)
+            {
+                REQUIRE(l.size() > real.size());
+                const std::vector<int> prefix(l.begin(), l.begin() + static_cast<long>(real.size()));
+                CHECK(prefix == blind);
+                CHECK(prefix != real);
+            }
+            ++checked;
+        }
+    }
+    CHECK(checked == 6);
+}
