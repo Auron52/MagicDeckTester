@@ -1295,6 +1295,8 @@ enum Slot : int
     MANAMORPHOSE_HOLD_BLUE,   // MTG_MANAMORPHOSE_HOLD_BLUE: any-combination ritual float (Manamorphose) reserves only BLUE pips from the hand; another colour only when the current line's bill needs it now. USER 2026-12-24 recommendation, DEFAULT ON
     SCRY_TWIN_SINGLE_FOLD,    // MTG_SCRY_TWIN_SINGLE_FOLD: no cast-scry twins when the provider's ScrySingleCandidate leaves one disposition (each twin clamps to the base). SOUND identity fold, DEFAULT ON
     CANTRIPS_PROBE_LIFE,      // MTG_CANTRIPS_PROBE_LIFE: Cantrips casts Gitaxian Probe paying life only (no {U}/life payment branch; USER rule: no branching on mana). DEFAULT ON
+    CANTRIPS_BUCKET_BC,       // MTG_CANTRIPS_BUCKET_BC: Cantrips bucket amendments B + C (USER 2026-12-27): affordability judged against board + kept-hand lands; per-ordinal land priority (3rd+ land after threat + 2 cantrips unless it is the needed next drop; land 1 by tier) and the 3-card keep rule (MTG_CANTRIPS_BUCKET_3CARD). DEFAULT ON; =0 restores the flat 3-mana quota byte-identically
+    CANTRIPS_KAROO_MULL,      // MTG_CANTRIPS_KAROO_MULL: Cantrips keep floor (USER 2026-12-27, "Naturally 2 bouncelands should be a mulligan"): a hand whose only lands are bouncelands is a mulligan at every kept size >= 3. DEFAULT ON; =0 the legacy static keep path decides
     REPEAT_ABORT_SKIP,        // MTG_REPEAT_ABORT_SKIP: a decision root whose pass k aborted at a ceiling (no anytime rescue) makes later same-turn same-phase decisions of that root kind not start pass k or deeper (ai/RepeatAbortMemory.h). Lossy re-price, inert at an unlimited budget. DEFAULT OFF (USER-owned)
     BOTTOM_ROLLOUTS,          // MTG_BOTTOM_ROLLOUTS: London bottoming plays a trial game per candidate (AIEngine::BottomCards). DEFAULT ON; =0 HeuristicBottomPick decides alone (the generic stopgap). A slot so a pooled bottoming A/B can carry it per job
     BOTTOM_VIA_DISCARD,       // MTG_BOTTOM_VIA_DISCARD: TEST LEVER (USER 2026-12-27, docs/design/bucket-bottoming-test-lever.md): each London bottom is the deck provider's cleanup-discard shed on a pre-game state (no rollouts); a provider without an authored policy (HasCleanupDiscardPolicy) falls back to HeuristicBottomPick. Unset = the deck's SHIP default (DecisionProvider::ShipsBucketBottoming, only when the profile has no keep table: Cantrips ON, every other deck OFF); set = an override in either direction
@@ -2540,6 +2542,8 @@ inline const char* Name(int slot)
         "MTG_MANAMORPHOSE_HOLD_BLUE",
         "MTG_SCRY_TWIN_SINGLE_FOLD",
         "MTG_CANTRIPS_PROBE_LIFE",
+        "MTG_CANTRIPS_BUCKET_BC",
+        "MTG_CANTRIPS_KAROO_MULL",
         "MTG_REPEAT_ABORT_SKIP",
         "MTG_BOTTOM_ROLLOUTS",
         "MTG_BOTTOM_VIA_DISCARD",
