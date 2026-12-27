@@ -45,7 +45,22 @@ it carries the predecessor's a9d63c998). NEVER push phase-1-2-deck-analyzer.
   diverging turn).
 - chain9 DONE: c9-off-heavy census written (MISS=10284, ORACLE-GAP=0); no v8 heavy census exists to diff against.
 
+- scen10 DONE (mtg.r11): 856/856 PASS in modes 0, 4 and 1.
+- unit9 DONE (mtg-test.v9 = 7dbc97e60): mode 0: 1 FAIL -- test_mana_oracle.cpp:915 ("ENUM-GAP: a realisation that skipped
+  a stale activation stands for the plan without it"): the test encodes the OLD blindness (Sliver Hive's TapForTokenPay
+  skipped "without a drop"); with uniform reporting the realisation now carries the drop, so EnumGapVerdict returns ""
+  instead of "ENUM-GAP". FIX FIRST (flag-off unit must be green): teach EnumGapVerdict that a realisation whose only
+  losses are reported ACTIVATION drops stands for the plan without them (as the silent skip did), or update the
+  expectation if the oracle should now call it APPLY-DROP -- decide by what the census should report.
+  Mode 4: that + AA:3678 (expected: CONFIRM removes the phantom {Wild Growth, Living Wish}). Mode 1: 14 failing cases
+  (v8 had 14): uniform reporting FIXED test_ramp_filter_c_feed:120; still failing: AA:3678, beasts_cards:3219,
+  edf_pay_rescue:290, garth_lotus_crack (colour / Birds), generator_servant:501, jumbo_cactuar (hosts / u.count(30)),
+  land_search_gaps:206-207, panglacial_ramp:653 (46 drops), payable_order:250, sac_fodder_menu:485, seq_free_attach
+  :144/:208, storage_lands:1017, + the oracle test. Most read "a plan the test says must not be offered IS offered":
+  FULL-mode phantom yes the trial still cannot see -- triage each with MTG_LINEPAYS_WALKS_TRACE.
+
 ## Running at handoff (all mine)
+Nothing. (All jobs below finished.)
 - (finished) chain9 (`$S/chain9.sh`, flag-off v9: ab off [done, identical] + census c9-off-light [done] + c9-off-heavy [running],
   12 threads, NOT under the big-run lock -- the coordinator asked: next big run MUST use
   `flock /workspaces/MagicDeckTester/build/scratch/line-payer/bigrun.lock`). Status `$S/chain9.status`, DONE `$S/chain9.DONE`.
