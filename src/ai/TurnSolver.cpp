@@ -14078,6 +14078,56 @@ static bool SolveAuraPayerAsExecutedOn()
 static bool SubsetPayableAsExecutedImpl(const GameState& state, const std::vector<Action>& cands,
                                         const std::vector<int>& sel);
 
+// ---- THE CAST-DOMINANCE FOLD'S PAYER QUESTION, ASKED LATE (MTG_CASTDOM_LAZY_PAY, DEFAULT ON; =0 -> every plan is
+// asked when it is enumerated, as before) ----
+// A pay-checked provider's plan (DecisionProvider::CastDominancePayChecked) that the executor cannot pay dominates
+// nothing. The enumerator used to ask the payer of EVERY plan it kept, though the fold reads the answer only of a plan
+// that would eliminate another: 35% of Shrines seed 103's CPU and most of seed 114's. Now the enumerator records the
+// question -- its own board (after the plan's land drop) and the actions as it enumerated them -- and CastDominanceFold
+// asks it when the answer decides something. The question is the same one, so the surviving list is the same list. A plan
+// cloned or reordered after its enumeration keeps the question of the plan it came from, as it kept that plan's label.
+// Open only around a host's own EnumeratePlans calls whose list goes to the fold (PayStoreScope); an enumeration nested
+// inside one (a breakpoint derivation) finds no store and asks at once. MTG_CASTDOM_VERIFY=1 also asks at once and
+// compares, and runs the all-pairs fold beside the indexed one (diagnostic only; mismatches must be 0).
+namespace castdom
+{
+inline bool VerifyOn() { static const bool on = EnvOn("MTG_CASTDOM_VERIFY"); return on; }
+inline bool LazyPayOn()
+{ static const bool on = EnvOn("MTG_CASTDOM_LAZY_PAY", true); return heurarm::Flag(heurarm::CASTDOM_LAZY_PAY, on); }
+inline bool IndexOn()
+{ static const bool on = EnvOn("MTG_CASTDOM_INDEX", true); return heurarm::Flag(heurarm::CASTDOM_INDEX, on); }
+inline std::atomic<long long> g_recorded{0}, g_asked{0}, g_v_asked{0}, g_v_ask_bad{0}, g_v_folds{0}, g_v_fold_bad{0};
+inline thread_local long long t_asked = 0;   // payer questions this thread asked for the fold (TurnSolver::CastDomPayAsks)
+struct VerifyPrinter
+{
+    ~VerifyPrinter()
+    {
+        if (!VerifyOn()) { return; }
+        std::fprintf(stderr, "[castdom-verify] recorded=%lld asked=%lld answers_checked=%lld ANSWER_MISMATCH=%lld"
+                     " folds_checked=%lld FOLD_MISMATCH=%lld\n", g_recorded.load(), g_asked.load(), g_v_asked.load(),
+                     g_v_ask_bad.load(), g_v_folds.load(), g_v_fold_bad.load());
+    }
+};
+inline VerifyPrinter g_verify_printer;
+struct PayStore
+{
+    struct Ask { std::size_t board = 0; std::vector<Action> acts; signed char answer = -1, eager = -1; };
+    std::vector<std::unique_ptr<GameState>> boards;
+    std::vector<Ask>      asks;
+    bool Has(int id) const { return id >= 0 && static_cast<std::size_t>(id) < asks.size(); }
+    bool Payable(int id);
+};
+inline thread_local PayStore* t_store = nullptr;
+struct PayStoreScope
+{
+    PayStore* saved;
+    explicit PayStoreScope(PayStore* s) : saved(t_store) { t_store = s; }
+    ~PayStoreScope() { t_store = saved; }
+    PayStoreScope(const PayStoreScope&) = delete;
+    PayStoreScope& operator=(const PayStoreScope&) = delete;
+};
+}   // namespace castdom
+
 static bool SubsetPayableAsExecuted(const GameState& state, const std::vector<Action>& cands,
                                     const std::vector<int>& sel)
 {
@@ -14089,6 +14139,26 @@ static bool SubsetPayableAsExecuted(const GameState& state, const std::vector<Ac
         return ok;
     }
     return SubsetPayableAsExecutedImpl(state, cands, sel);
+}
+
+inline bool castdom::PayStore::Payable(int id)
+{
+    if (!Has(id)) { return false; }   // an unknown question dominates nothing
+    Ask& a = asks[static_cast<std::size_t>(id)];
+    if (a.answer < 0)
+    {
+        std::vector<int> sel(a.acts.size());
+        std::iota(sel.begin(), sel.end(), 0);
+        a.answer = SubsetPayableAsExecuted(*boards[a.board], a.acts, sel) ? 1 : 0;
+        ++t_asked;
+        g_asked.fetch_add(1, std::memory_order_relaxed);
+        if (a.eager >= 0)
+        {
+            g_v_asked.fetch_add(1, std::memory_order_relaxed);
+            if (a.eager != a.answer) { g_v_ask_bad.fetch_add(1, std::memory_order_relaxed); }
+        }
+    }
+    return a.answer == 1;
 }
 
 // SubsetPayableWithFilters on a board the caller owns and discards (a PayScratch it already copied):
@@ -103295,6 +103365,8 @@ static bool LodgeUntapDeadInSelection(const GameState& state, const std::vector<
 static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& state, bool is_pre_combat,
                                                                bool include_orchard_banks)
 {
+    castdom::PayStore* const pay_store = castdom::t_store;   // this walk's own; none for what runs inside it
+    const castdom::PayStoreScope _pay_store_closed(nullptr);
     const bool conditional_orchard = HasOrchardSubsetRequest(state);
     struct RequiredViewRestore { const std::vector<char>* previous = groupwave::g_required_view;
         RequiredViewRestore() { groupwave::g_required_view = nullptr; }
@@ -110775,19 +110847,32 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
     deduped.erase(std::remove_if(deduped.begin(), deduped.end(),
                                  [&](const TurnSolver::Plan& pl) { return PlanHasDeadOptionalEvoke(state, pl); }),
                   deduped.end());
-    // DecisionProvider::CastDominancePayChecked: name an unpayable plan, so the dominance fold never drops a line for it.
+    // DecisionProvider::CastDominancePayChecked: name an unpayable plan (or record the question: castdom::PayStore), so the
+    // dominance fold never drops a line for it.
     // Asked of the plans the dedup kept, not of every subset the walk emitted: the payer is a whole-turn prepay plus a
     // per-cast walk, no unit bills it, and the walk emits seven to nine times what survives (Utopia Sprawl's colours x hosts;
     // it was 52-61% of a slow Shrines game's CPU).
     if (dom_pay_checked)
     {
         std::vector<int> pay_sel;
+        const bool late = pay_store != nullptr && castdom::LazyPayOn();   // see castdom::PayStore
+        if (late && !deduped.empty()) { pay_store->boards.push_back(std::make_unique<GameState>(state)); }
         for (TurnSolver::Plan& p : deduped)
         {
             if (p.actions.empty()) { continue; }
+            if (late)
+            {
+                p.pay_ask.v = static_cast<int>(pay_store->asks.size());
+                pay_store->asks.push_back({ pay_store->boards.size() - 1, p.actions });
+                castdom::g_recorded.fetch_add(1, std::memory_order_relaxed);
+                if (!castdom::VerifyOn()) { continue; }
+            }
             pay_sel.resize(p.actions.size());
             for (std::size_t k = 0; k < pay_sel.size(); ++k) { pay_sel[k] = static_cast<int>(k); }
-            if (!SubsetPayableAsExecuted(state, p.actions, pay_sel)) { p.would_drop.push_back("unpaid"); }
+            const bool paid = SubsetPayableAsExecuted(state, p.actions, pay_sel);
+            if (late) { pay_store->asks.back().eager = paid ? 1 : 0; continue; }
+            ++castdom::t_asked;
+            if (!paid) { p.would_drop.push_back("unpaid"); }
         }
     }
     // Loam's legal target set can change when an earlier spell sacrifices a
@@ -126794,7 +126879,8 @@ static void ApplyProviderPlanListFilter(const GameState& state, bool is_pre_comb
 // AppendBreakpointVariants on every host: a variant records its base plan's INDEX (Plan::bp_base), which the wave-0
 // skips read, so removing a base plan after the variants exist would point them at the wrong base and lose lines at
 // every budget. It also means a dropped plan never fans variants of its own.
-static void CastDominanceFold(const GameState& state, std::vector<TurnSolver::Plan>& all, const DecisionProvider& prov);   // fwd
+static void CastDominanceFold(const GameState& state, std::vector<TurnSolver::Plan>& all, const DecisionProvider& prov,
+                              castdom::PayStore* store);   // fwd
 static void ApplyProviderPlanIdentityFold(const GameState& state, std::vector<TurnSolver::Plan>& all)
 {
     if (all.empty() || HumanPlayActive() || DecisionUnpruned()) { return; }
@@ -126814,12 +126900,18 @@ static void ApplyProviderPlanIdentityFold(const GameState& state, std::vector<Tu
 // (CastDominancePayChecked: an unpayable plan carries its label and dominates nothing, so no later filter is needed first).
 // Same place and same reason as the identity fold above: dropped later, a base plan would shift the indices its siblings'
 // breakpoint variants record, and its own variants would stay on the list.
-static void ApplyBaseCastDominance(const GameState& state, std::vector<TurnSolver::Plan>& all)
+// `store`: the payer questions the list's enumerations left open (castdom::PayStore). They end here.
+static void ApplyBaseCastDominance(const GameState& state, std::vector<TurnSolver::Plan>& all, castdom::PayStore& store)
 {
-    if (all.size() < 2 || HumanPlayActive() || DecisionUnpruned()) { return; }
-    const DecisionProvider& prov = ResolveProvider(state);
-    if (prov.CastDominancePayChecked(state) && prov.CastDominanceLive(state)) { CastDominanceFold(state, all, prov); }
+    if (all.size() >= 2 && !HumanPlayActive() && !DecisionUnpruned())
+    {
+        const DecisionProvider& prov = ResolveProvider(state);
+        if (prov.CastDominancePayChecked(state) && prov.CastDominanceLive(state)) { CastDominanceFold(state, all, prov, &store); }
+    }
+    if (!store.asks.empty()) { for (TurnSolver::Plan& p : all) { p.pay_ask.v = -1; } }
 }
+
+long long TurnSolver::CastDomPayAsks() { return castdom::t_asked; }
 
 // The same restriction on the BASE list, before the sub-decision axes fan it (DecisionProvider::
 // PlanListFilterBeforeAxes; ElvesBaseProvider). The end-of-enumeration call above still runs. Placed AFTER
@@ -126839,17 +126931,20 @@ static std::vector<TurnSolver::Plan> EnumerateM2PlansBody(const GameState& state
         && ResolveProvider(state).MayOfferAutomaticOrchardSetup(state, false);
     if (setup && pb_lazy != nullptr) { *pb_lazy = PbLazyLayout{}; pb_lazy = nullptr; }
 
+    castdom::PayStore pay_store;
+    std::optional<castdom::PayStoreScope> pay_scope(std::in_place, &pay_store);
     std::vector<TurnSolver::Plan> plans = EnumeratePlans(state, false);
     // The post-combat main's crack-first plans of every held untapped-land fetch (no land drop here: the board
     // is its own pre-drop state). See AppendHeldFetchCrackFirstPlans.
     AppendHeldFetchCrackFirstPlans(state, state, /*is_pre_combat=*/false, plans);
+    pay_scope.reset();
     PreferMillFetchHold(state, plans);
     // Wave-0 bp_choice variants BEFORE the axes, mirroring the m1 host's order
     // (AppendBreakpointVariants first, axes second -- the axes' base-plan filters skip
     // bp_choice >= 0, which is what keeps the two additive rather than a cross product).
     // AppendBreakpointVariants self-gates on g_bp_enum_depth != 0.
     ApplyProviderPlanIdentityFold(state, plans);
-    ApplyBaseCastDominance(state, plans);
+    ApplyBaseCastDominance(state, plans, pay_store);
     AppendBreakpointVariants(state, plans);
     PreAxesProviderPlanListFilter(state, /*is_pre_combat=*/false, plans, pb_lazy);
     AppendSubdecisionAxes(state, /*is_pre_combat=*/false, plans, /*idle_pass=*/false, pb_lazy);   // during-cast axes only inside a derivation
@@ -126862,7 +126957,7 @@ static std::vector<TurnSolver::Plan> EnumerateM2PlansBody(const GameState& state
 
 // 816 -> 848 (+32) on each side of the Triple Triad rebase: the setup prefix (content-keyed by
 // AppendOrchardCollectionSignature in Xaxes) and Triple's owned main preparation (AppendMainPreparationSignature).
-static constexpr std::size_t kPlanDomAssertedSize = 888;
+static constexpr std::size_t kPlanDomAssertedSize = 896;   // 888 -> 896: Plan::pay_ask, always -1 here (never in the key)
 // Recheck after integrating Boars axes with dynamic Mihail choices.
 // ---- PLAN-LEVEL SUBSET DOMINANCE CENSUS (MTG_PLANDOM_CENSUS, default OFF) ----------------------
 //
@@ -127769,7 +127864,8 @@ struct Printer
 };
 inline Printer g_printer;
 }   // namespace castdom
-static void CastDominanceFold(const GameState& state, std::vector<TurnSolver::Plan>& all, const DecisionProvider& prov)
+static void CastDominanceFold(const GameState& state, std::vector<TurnSolver::Plan>& all, const DecisionProvider& prov,
+                              castdom::PayStore* store)
 {
     const std::size_t n = all.size();
     // Per plan: the class of each action (0 = not a cast-dominant cast) and whether P is a (B) candidate.
@@ -127823,7 +127919,7 @@ static void CastDominanceFold(const GameState& state, std::vector<TurnSolver::Pl
     auto norm = [](TurnSolver::Plan q, bool clear_land)
     {
         q.actions.clear();
-        q.value = -1; q.land_tie_key = -1; q.wins_this_turn = false; q.would_drop.clear();
+        q.value = -1; q.land_tie_key = -1; q.wins_this_turn = false; q.would_drop.clear(); q.pay_ask.v = -1;
         q.searched_order = false; q.move_tier = 0;
         if (clear_land) { q.land_to_play.clear(); q.land_exile_number = 0; q.land_decided = false; }
         return q;
@@ -127857,6 +127953,12 @@ static void CastDominanceFold(const GameState& state, std::vector<TurnSolver::Pl
         return true;
     };
     std::vector<char> drop(n, 0);
+    // May q eliminate a plan: the payer can make all of it (its label, or the question it left open).
+    auto payable = [&](const TurnSolver::Plan& q)
+    { return q.would_drop.empty() && (q.pay_ask.v < 0 || (store != nullptr && store->Payable(q.pay_ask.v))); };
+    // Every plan against every other: the fold as first written, kept as the reference (MTG_CASTDOM_INDEX=0, _VERIFY).
+    auto all_pairs = [&]()
+    {
     for (std::size_t i = 0; i < n; ++i)
     {
         if (veto[i]) { continue; }
@@ -127878,7 +127980,7 @@ static void CastDominanceFold(const GameState& state, std::vector<TurnSolver::Pl
                         if (m == k) { continue; }
                         same = q.actions[m] == p.actions[t++];
                     }
-                    if (same && pins_equal(p, q, /*clear_land=*/false))
+                    if (same && pins_equal(p, q, /*clear_land=*/false) && payable(q))
                     {
                         drop[i] = 1;
                         if (castdom::StatsOn()) { castdom::g_drop_a.fetch_add(1, std::memory_order_relaxed); }
@@ -127889,12 +127991,139 @@ static void CastDominanceFold(const GameState& state, std::vector<TurnSolver::Pl
             }
             // (B) q = p + a land, same actions.
             if (b_cand[i] && !q.land_to_play.empty() && same_but_index(p, q)
-                && pins_equal(p, q, /*clear_land=*/true))
+                && pins_equal(p, q, /*clear_land=*/true) && payable(q))
             {
                 drop[i] = 1;
                 if (castdom::StatsOn()) { castdom::g_drop_b.fetch_add(1, std::memory_order_relaxed); }
             }
         }
+    }
+    };
+    // THE SAME ANSWER BY INDEX (MTG_CASTDOM_INDEX, DEFAULT ON). A dominator q of p holds p's actions plus one dominant cast
+    // under p's land (A), or p's actions plus a land (B). So: hash every droppable p by those actions, and look up each q
+    // with each of its dominant casts left out (A) and whole (B). The hash only finds pairs; the tests above decide them.
+    // Which q drops p does not matter to the list, so the payer is asked first of the q that would drop the most plans.
+    auto by_index = [&]()
+    {
+        auto act_hash = [](const Action& a, bool with_index)
+        {
+            std::uint64_t h = 1469598103934665603ull;
+            paycensus::MixA(h, static_cast<std::uint64_t>(a.kind));
+            paycensus::MixA(h, std::hash<std::string>{}(a.card_name.str()));
+            paycensus::MixA(h, static_cast<std::uint64_t>(static_cast<std::int64_t>(a.enchant_target)));
+            paycensus::MixA(h, static_cast<std::uint64_t>(static_cast<std::int64_t>(a.sac_source_id)));
+            paycensus::MixA(h, static_cast<std::uint64_t>(static_cast<std::int64_t>(a.chosen_x)));
+            paycensus::MixA(h, std::hash<std::string>{}(a.tutor_target.str()));
+            if (with_index) { paycensus::MixA(h, static_cast<std::uint64_t>(static_cast<std::int64_t>(a.hand_index))); }
+            return h;
+        };
+        // [i][0]: with the hand index (A, compared exactly); [i][1]: without (B, same_but_index).
+        std::vector<std::array<std::vector<std::uint64_t>, 2>> ah(n);
+        for (std::size_t i = 0; i < n; ++i)
+        {
+            if (veto[i]) { continue; }
+            for (const Action& a : all[i].actions) { ah[i][0].push_back(act_hash(a, true)); ah[i][1].push_back(act_hash(a, false)); }
+        }
+        auto seq_hash = [](const std::vector<std::uint64_t>& v, std::size_t skip, std::uint64_t seed)
+        {
+            std::uint64_t h = seed;
+            for (std::size_t m = 0; m < v.size(); ++m) { if (m != skip) { paycensus::MixA(h, v[m]); } }
+            return h;
+        };
+        constexpr std::size_t kNone = static_cast<std::size_t>(-1);
+        auto land_seed = [&](const TurnSolver::Plan& p) { return std::hash<std::string>{}(p.land_to_play) | 1; };
+        std::unordered_multimap<std::uint64_t, std::size_t> ia, ib;
+        for (std::size_t i = 0; i < n; ++i)
+        {
+            if (veto[i]) { continue; }
+            if (a_cand[i] && any_dom) { ia.emplace(seq_hash(ah[i][0], kNone, land_seed(all[i])), i); }
+            if (b_cand[i]) { ib.emplace(seq_hash(ah[i][1], kNone, 0xB1u), i); }
+        }
+        // pins_equal's two sides, each plan normalised once instead of once per pair (its actions never copied).
+        std::array<std::vector<std::unique_ptr<TurnSolver::Plan>>, 2> normed;
+        normed[0].resize(n); normed[1].resize(n);
+        auto normal = [&](std::size_t i, bool clear_land) -> const TurnSolver::Plan&
+        {
+            std::unique_ptr<TurnSolver::Plan>& slot = normed[clear_land ? 1 : 0][i];
+            if (!slot)
+            {
+                std::vector<Action> held;
+                held.swap(all[i].actions);
+                slot = std::make_unique<TurnSolver::Plan>(norm(all[i], clear_land));
+                held.swap(all[i].actions);
+            }
+            return *slot;
+        };
+        auto pins = [&](std::size_t i, std::size_t j, bool clear_land)
+        {
+            const TurnSolver::Plan& a = normal(i, clear_land);
+            const TurnSolver::Plan& b = normal(j, clear_land);
+            if (a == b) { return true; }
+            if (castdom::StatsOn()) { castdom::g_pin_miss.fetch_add(1, std::memory_order_relaxed); }
+            return false;
+        };
+        std::vector<std::vector<std::pair<std::size_t, char>>> beats(n);   // q -> the plans it would drop, by which fold
+        for (std::size_t j = 0; j < n; ++j)
+        {
+            const TurnSolver::Plan& q = all[j];
+            if (veto[j] || !q.would_drop.empty()) { continue; }
+            if (!ia.empty())
+            {
+                for (std::size_t k = 0; k < q.actions.size(); ++k)
+                {
+                    if (cls[j][k] <= 0 || !(cls[j][k] & kAdd)) { continue; }
+                    const auto range = ia.equal_range(seq_hash(ah[j][0], k, land_seed(q)));
+                    for (auto it = range.first; it != range.second; ++it)
+                    {
+                        const TurnSolver::Plan& p = all[it->second];
+                        if (it->second == j || q.actions.size() != p.actions.size() + 1 || q.land_to_play != p.land_to_play)
+                        { continue; }
+                        bool same = true;
+                        for (std::size_t m = 0, t = 0; m < q.actions.size() && same; ++m)
+                        {
+                            if (m == k) { continue; }
+                            same = q.actions[m] == p.actions[t++];
+                        }
+                        if (same && pins(it->second, j, /*clear_land=*/false)) { beats[j].emplace_back(it->second, 'A'); }
+                    }
+                }
+            }
+            if (!ib.empty() && !q.land_to_play.empty())
+            {
+                const auto range = ib.equal_range(seq_hash(ah[j][1], kNone, 0xB1u));
+                for (auto it = range.first; it != range.second; ++it)
+                {
+                    if (it->second != j && same_but_index(all[it->second], q) && pins(it->second, j, /*clear_land=*/true))
+                    { beats[j].emplace_back(it->second, 'B'); }
+                }
+            }
+        }
+        std::vector<std::size_t> by_reach;
+        for (std::size_t j = 0; j < n; ++j) { if (!beats[j].empty()) { by_reach.push_back(j); } }
+        std::stable_sort(by_reach.begin(), by_reach.end(),
+                         [&](std::size_t x, std::size_t y) { return beats[x].size() > beats[y].size(); });
+        for (const std::size_t j : by_reach)
+        {
+            if (std::all_of(beats[j].begin(), beats[j].end(), [&](const auto& b) { return drop[b.first] != 0; })
+                || !payable(all[j])) { continue; }
+            for (const auto& b : beats[j])
+            {
+                if (drop[b.first]) { continue; }
+                drop[b.first] = 1;
+                if (castdom::StatsOn())
+                { (b.second == 'A' ? castdom::g_drop_a : castdom::g_drop_b).fetch_add(1, std::memory_order_relaxed); }
+            }
+        }
+    };
+    if (castdom::IndexOn()) { by_index(); } else { all_pairs(); }
+    if (castdom::VerifyOn())
+    {
+        const std::vector<char> got = drop;
+        std::fill(drop.begin(), drop.end(), static_cast<char>(0));
+        if (castdom::IndexOn()) { all_pairs(); } else { by_index(); }
+        castdom::g_v_folds.fetch_add(1, std::memory_order_relaxed);
+        if (got != drop) { castdom::g_v_fold_bad.fetch_add(1, std::memory_order_relaxed); }
+        drop = got;
     }
     std::size_t w = 0;
     for (std::size_t i = 0; i < n; ++i)
@@ -127987,7 +128216,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncached(const GameSt
         && !sac_prov.CastDominancePayChecked(state))
     {
         if (pb_lazy != nullptr) { PbLazyMaterialize(all, *pb_lazy); }
-        CastDominanceFold(state, all, sac_prov);
+        CastDominanceFold(state, all, sac_prov, nullptr);
     }
     // A PROVIDER'S LAND-DEFERRAL RESTRICTION (DecisionProvider::OffersLandDeferral; Vampires' PROPOSED
     // MTG_VAMP_ALWAYS_LAND). Pre-combat, while the drop is open and a land is in hand, a provider that says no
@@ -128120,15 +128349,18 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
         // Nothing to decide; mark land as resolved so ApplyPlanDirect does not fall
         // back to greedy land play for these searched plans. Human play: still offer Land's Edge
         // as a standalone line here (this is the post-Treasure-Hunt breakpoint, drop already used).
+        castdom::PayStore pay_store;
+        std::optional<castdom::PayStoreScope> pay_scope(std::in_place, &pay_store);
         std::vector<TurnSolver::Plan> plans = EnumeratePlans(state, is_pre_combat);
         // The held fetch can crack before a cast in either main, even when the
         // turn's land drop is already spent (Mill's post-draw re-solve included).
         AppendHeldFetchCrackFirstPlans(state, state, is_pre_combat, plans);
+        pay_scope.reset();
         AppendHumanPlayLandsEdgePlans(state, plans);
         AppendHumanPlayDigPlans(state, plans);
         for (TurnSolver::Plan& p : plans) { p.land_decided = true; }
         ApplyProviderPlanIdentityFold(state, plans);
-        ApplyBaseCastDominance(state, plans);
+        ApplyBaseCastDominance(state, plans, pay_store);
         AppendBreakpointVariants(state, plans);
         // Sub-decision axes on the no-drop path, BOTH mains (unconditional since 2026-09-30, USER
         // HARD RULE docs/design/no-greedy-in-search-window.md). The interior m2 solve arrives here
@@ -128665,6 +128897,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
     { TRACE("landfan", "turn=%d options=%zu", state.turn_number, land_names.size()); }
 
     std::vector<TurnSolver::Plan> all;
+    castdom::PayStore pay_store;   // the payer questions of every enumeration below, answered by ApplyBaseCastDominance
 
     // ---- THE KAROO DROP'S SEARCHED POSITION (MTG_KAROO_POSITION, Plan::land_slot <= -2; 2026-10-22) ----
     // USER: "We should allow the sanctuary to be played at the end of the phase at latest". Every Karoo
@@ -128730,6 +128963,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
                 g_bounce_probe = saved_probe;
                 if (!played) { return; }
             }
+            const castdom::PayStoreScope _pay(&pay_store);
             for (TurnSolver::Plan& p : EnumeratePlans(copy, is_pre_combat))
             {
                 int n = 0;
@@ -128851,6 +129085,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
         std::vector<TurnSolver::Plan> plans;
         {
             KarooDropEnumScope _kd(karoo_drop, karoo_num);   // the host signature reads it (EnumeratePlans)
+            const castdom::PayStoreScope _pay(&pay_store);
             plans = EnumeratePlans(copy, is_pre_combat);
             AppendHeldFetchCrackFirstPlans(state, copy, is_pre_combat, plans);
         }
@@ -129875,7 +130110,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
     PreferMillFetchHold(state, all);
     OrderHumanCycleSeedPlans(state, all);
     ApplyProviderPlanIdentityFold(state, all);
-    ApplyBaseCastDominance(state, all);
+    ApplyBaseCastDominance(state, all, pay_store);
     AppendBreakpointVariants(state, all);
     if (EnvOn("MTG_AXES_MEM_TRACE") && all.size() >= 10000)
     { std::fprintf(stderr, "[axes-mem] turn=%d stage=post-bp plans=%zu pre-bp=%lld rss_mb=%lld\n",

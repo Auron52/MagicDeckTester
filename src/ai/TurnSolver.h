@@ -2554,6 +2554,12 @@ public:
         // value is the enumerating host's remaining depth. 0 on every ordinary plan. In the tail padding.
         std::int8_t prep_ply_depth = 0;
 
+        // The open payer question the cast-dominance fold asks of this plan only if it needs the answer (TurnSolver.cpp
+        // castdom::PayStore; MTG_CASTDOM_LAZY_PAY). -1: none. Written by the enumerator, cleared by the fold; no plan leaves
+        // its host with one. Not part of what a plan IS, so two plans never differ by it.
+        struct PayAskId { int v = -1; bool operator==(const PayAskId&) const { return true; } };
+        PayAskId pay_ask;
+
         bool empty() const { return actions.empty(); }
         // Memberwise equality (C++20 defaulted: every member, a new field included automatically).
         // See Action::operator== for the one consumer.
@@ -3270,6 +3276,8 @@ public:
     // like the search; ApplyPlan runs the canonical execution order (land, casts, Land's
     // Edge) via the same path the rollouts use. Not used by the normal AI path.
     static std::vector<Plan> EnumerateMainPlans(const GameState& state, bool is_pre_combat);
+    // Payer questions this thread has asked for the cast-dominance fold (castdom::PayStore). For tests.
+    static long long CastDomPayAsks();
     // A TAP PINGER'S MANUAL PING (human play only; USER 2026-11-21: "leave the auto-tap, but add the option
     // to manually tap"). EnumerateMainPlans APPENDS one standalone plan per own ready pinger (Goblin
     // Fireslinger / Cinder Pyromancer / Vulshok Sorcerer -- SpellEffects.h TapPingerReady), after every other

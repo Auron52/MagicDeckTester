@@ -894,3 +894,63 @@ TEST_CASE("Honden of Infinite Rage aimed at ourselves for lethal ends the game i
     CHECK_FALSE(alive.own_death_live);
 }
 
+
+// ---- CPU that bought nothing (2026-12-27, integrator 12) ------------------------------------------------------------
+namespace
+{
+// A menu as text, in list order: land, then each action with every field that tells two casts apart.
+std::vector<std::string> SrMenu(const GameState& s, bool pre = true)
+{
+    TurnSolver::ClearPerGameCaches();
+    std::vector<std::string> out;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, pre))
+    {
+        CHECK(p.pay_ask.v == -1);   // no plan leaves its enumeration with an open question
+        std::string t = p.land_to_play + "|" + p.fetch_target + "|" + std::to_string(p.land_slot);
+        for (const Action& a : p.actions)
+        {
+            t += ";" + a.card_name.str() + ":" + std::to_string(static_cast<int>(a.kind)) + ":" + std::to_string(a.hand_index) + ":"
+               + std::to_string(a.enchant_target) + ":" + std::to_string(a.chosen_x) + ":" + a.tutor_target.str();
+        }
+        out.push_back(t);
+    }
+    return out;
+}
+std::vector<GameState> SrMenuBoards()
+{
+    std::vector<GameState> v;
+    v.push_back(SrLastTurn(20));
+    // Growth, Sprawl and three casts over five lands: many sets the flat gates admit and no payment makes.
+    v.push_back(SrBoard({ "Overgrown Tomb", "Vivid Creek", "Island", "Temple Garden", "Breeding Pool" },
+                        { "Wild Growth", "Wild Growth", "Sanctum of All", "Sanctum of Stone Fangs" }));
+    SrVivid(v.back(), 2);
+    v.push_back(SrBoard({ "Serra's Sanctum", "Forest", "Swamp", "Vivid Meadow", "Sterling Grove", "Paradox Haze" },
+                        { "Utopia Sprawl", "Wild Growth", "Sanctum of Stone Fangs", "Honden of Infinite Rage", "Sphere of Safety", "Plains" }));
+    SrVivid(v.back(), 4);
+    v.back().players[0].lands_played_this_turn = 0;
+    v.push_back(SrBoard({ "Forest", "Plains", "Swamp", "Sterling Grove" }, { "Utopia Sprawl", "Sanctum of Fruitful Harvest", "Mountain" }));
+    v.back().players[0].lands_played_this_turn = 0;
+    return v;
+}
+}
+
+TEST_CASE("Shrines: the dominance fold asks the payer late and by index, and keeps the same plans in the same order")
+{
+    long long late = 0, early = 0;
+    for (const GameState& s : SrMenuBoards())
+    {
+        for (const bool pre : { true, false })
+        {
+            std::vector<std::string> reference;
+            { SrArm a(heurarm::CASTDOM_LAZY_PAY, 0); SrArm b(heurarm::CASTDOM_INDEX, 0);
+              const long long t = TurnSolver::CastDomPayAsks(); reference = SrMenu(s, pre); early += TurnSolver::CastDomPayAsks() - t; }
+            { SrArm a(heurarm::CASTDOM_LAZY_PAY, 0); SrArm b(heurarm::CASTDOM_INDEX, 1); CHECK(SrMenu(s, pre) == reference); }
+            { SrArm a(heurarm::CASTDOM_LAZY_PAY, 1); SrArm b(heurarm::CASTDOM_INDEX, 0); CHECK(SrMenu(s, pre) == reference); }
+            { SrArm a(heurarm::CASTDOM_LAZY_PAY, 1); SrArm b(heurarm::CASTDOM_INDEX, 1);
+              const long long t = TurnSolver::CastDomPayAsks(); CHECK(SrMenu(s, pre) == reference); late += TurnSolver::CastDomPayAsks() - t; }
+            CHECK(!reference.empty());
+        }
+    }
+    CHECK(late > 0);
+    CHECK(late < early);
+}
