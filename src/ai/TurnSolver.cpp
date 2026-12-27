@@ -80682,7 +80682,15 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
     // land exiled and Deathrite dead for the casts that followed: Five Colour census 2026-12-27 s7310018 T4, {Faeburrow
     // Elder, Jared Carthalion, equip Greaves}: the joint prepay tapped Deathrite, was declined, and Faeburrow's own
     // payment then had no {W} (the plan dropped both casts on a board that pays them).
-    auto oll_noncombat = NoncombatStateSnapshot(state); std::vector<Card> oll_noncombat_gy = state.players[active].graveyard;
+    // (Only Deathrite's tap touches the graveyard inside a solve: no such source of ours, no copy.)
+    bool gy_fuel_live = false;
+    for (const Permanent& gp : state.battlefield)
+    {
+        if (gp.controller_index != active || gp.def_absent) { continue; }
+        const CardDefinition* gd = CardDatabase::Instance().LookupCached(gp.card);
+        if (gd != nullptr && gd->params.gy_land_exile_mana) { gy_fuel_live = true; break; }
+    }
+    auto oll_noncombat = NoncombatStateSnapshot(state); std::vector<Card> oll_noncombat_gy = gy_fuel_live ? state.players[active].graveyard : std::vector<Card>{};
     // ...and the ENERGY a coloured Aether Hub tap spends (MTG_PREPAY_ENERGY_RESTORE, DEFAULT ON; =0
     // restores the leak byte-identically). "{T}, Pay {E}: Add one mana of any color" -- the {E} is
     // part of the activation cost, so a payment this function rolls back never paid it (CR 601.2h:
@@ -81263,7 +81271,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
             state.floating_mana                = fm_snap;
             state.players[active].life         = la;
             state.players[1 - active].life     = lo;
-            state.opponent_lost_life_this_turn = oll; oll_noncombat.Restore(state); state.players[active].graveyard = oll_noncombat_gy;
+            state.opponent_lost_life_this_turn = oll; oll_noncombat.Restore(state); if (gy_fuel_live) { state.players[active].graveyard = oll_noncombat_gy; }
             if (energy_restore) { state.players[active].energy_counters = ea; }
             produced = ManaPool{};
         }
@@ -81387,7 +81395,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
             state.floating_mana                = fm_snap;
             state.players[active].life         = la;
             state.players[1 - active].life     = lo;
-            state.opponent_lost_life_this_turn = oll; oll_noncombat.Restore(state); state.players[active].graveyard = oll_noncombat_gy;
+            state.opponent_lost_life_this_turn = oll; oll_noncombat.Restore(state); if (gy_fuel_live) { state.players[active].graveyard = oll_noncombat_gy; }
             if (energy_restore) { state.players[active].energy_counters = ea; }
             produced = ManaPool{};
         };
@@ -81458,7 +81466,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
             state.floating_mana                = fm_snap;
             state.players[active].life         = la;
             state.players[1 - active].life     = lo;
-            state.opponent_lost_life_this_turn = oll; oll_noncombat.Restore(state); state.players[active].graveyard = oll_noncombat_gy;
+            state.opponent_lost_life_this_turn = oll; oll_noncombat.Restore(state); if (gy_fuel_live) { state.players[active].graveyard = oll_noncombat_gy; }
             if (energy_restore) { state.players[active].energy_counters = ea; }
             produced = ManaPool{};
         };
@@ -81675,7 +81683,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
                 state.floating_mana                = fm_snap;
                 state.players[active].life         = la;
                 state.players[1 - active].life     = lo;
-                state.opponent_lost_life_this_turn = oll; oll_noncombat.Restore(state); state.players[active].graveyard = oll_noncombat_gy;
+                state.opponent_lost_life_this_turn = oll; oll_noncombat.Restore(state); if (gy_fuel_live) { state.players[active].graveyard = oll_noncombat_gy; }
                 if (energy_restore) { state.players[active].energy_counters = ea; }
                 produced = ManaPool{};
             };
@@ -81739,7 +81747,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
                 const int                    la1  = state.players[active].life;
                 const int                    lo1  = state.players[1 - active].life;
                 const bool                   oll1 = state.opponent_lost_life_this_turn;
-    auto oll1_noncombat = NoncombatStateSnapshot(state); std::vector<Card> oll1_noncombat_gy = state.players[active].graveyard;
+    auto oll1_noncombat = NoncombatStateSnapshot(state); std::vector<Card> oll1_noncombat_gy = gy_fuel_live ? state.players[active].graveyard : std::vector<Card>{};
                 const int                    ea1  = state.players[active].energy_counters;
                 for (int k = 0; k < _aura_host_hold.n; ++k)
                 { SetPermTapped(state, active, _aura_host_hold.held[k], false); }
@@ -81762,7 +81770,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
                 state.battlefield                     = bf1;
                 state.players[active].life            = la1;
                 state.players[1 - active].life        = lo1;
-                state.opponent_lost_life_this_turn    = oll1; oll1_noncombat.Restore(state); state.players[active].graveyard = oll1_noncombat_gy;
+                state.opponent_lost_life_this_turn    = oll1; oll1_noncombat.Restore(state); if (gy_fuel_live) { state.players[active].graveyard = oll1_noncombat_gy; }
                 state.players[active].energy_counters = ea1;
                 return o2 && PrepayColoursFit(p2, c_rest, nullptr, nullptr);
             };
@@ -81779,7 +81787,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
                 const int                    lar  = state.players[active].life;
                 const int                    lor  = state.players[1 - active].life;
                 const bool                   ollr = state.opponent_lost_life_this_turn;
-    auto ollr_noncombat = NoncombatStateSnapshot(state); std::vector<Card> ollr_noncombat_gy = state.players[active].graveyard;
+    auto ollr_noncombat = NoncombatStateSnapshot(state); std::vector<Card> ollr_noncombat_gy = gy_fuel_live ? state.players[active].graveyard : std::vector<Card>{};
                 const int                    ear  = state.players[active].energy_counters;
                 for (int k = 0; k < _aura_host_hold.n; ++k)
                 { SetPermTapped(state, active, _aura_host_hold.held[k], false); }
@@ -81795,7 +81803,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
                 state.battlefield                     = bfr;
                 state.players[active].life            = lar;
                 state.players[1 - active].life        = lor;
-                state.opponent_lost_life_this_turn    = ollr; ollr_noncombat.Restore(state); state.players[active].graveyard = ollr_noncombat_gy;
+                state.opponent_lost_life_this_turn    = ollr; ollr_noncombat.Restore(state); if (gy_fuel_live) { state.players[active].graveyard = ollr_noncombat_gy; }
                 state.players[active].energy_counters = ear;
                 return o;
             };
@@ -81848,7 +81856,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
                         int                    b_la    = state.players[active].life;
                         int                    b_lo    = state.players[1 - active].life;
                         bool                   b_oll   = state.opponent_lost_life_this_turn;
-    auto b_oll_noncombat = NoncombatStateSnapshot(state); std::vector<Card> b_oll_noncombat_gy = state.players[active].graveyard;
+    auto b_oll_noncombat = NoncombatStateSnapshot(state); std::vector<Card> b_oll_noncombat_gy = gy_fuel_live ? state.players[active].graveyard : std::vector<Card>{};
                         int                    b_ea    = state.players[active].energy_counters;
                         ManaPool               b_p1    = p1;
                         int                    b_tn = 0, b_tf = 0;
@@ -81866,13 +81874,13 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
                             b_tn = tn; b_tf = tf;
                             h1 = trial; best_bf = state.battlefield; b_p1 = pt; feas = true;
                             b_la = state.players[active].life; b_lo = state.players[1 - active].life;
-                            b_oll = state.opponent_lost_life_this_turn; b_oll_noncombat = NoncombatStateSnapshot(state); b_oll_noncombat_gy = state.players[active].graveyard; b_ea = state.players[active].energy_counters;
+                            b_oll = state.opponent_lost_life_this_turn; b_oll_noncombat = NoncombatStateSnapshot(state); if (gy_fuel_live) { b_oll_noncombat_gy = state.players[active].graveyard; } b_ea = state.players[active].energy_counters;
                         }
                         restore_st();
                         state.battlefield                     = best_bf;
                         state.players[active].life            = b_la;
                         state.players[1 - active].life        = b_lo;
-                        state.opponent_lost_life_this_turn    = b_oll; b_oll_noncombat.Restore(state); state.players[active].graveyard = b_oll_noncombat_gy;
+                        state.opponent_lost_life_this_turn    = b_oll; b_oll_noncombat.Restore(state); if (gy_fuel_live) { state.players[active].graveyard = b_oll_noncombat_gy; }
                         state.players[active].energy_counters = b_ea;
                         p1 = b_p1;
                     }
@@ -81900,14 +81908,14 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
                         const int                    la1  = state.players[active].life;
                         const int                    lo1  = state.players[1 - active].life;
                         const bool                   oll1 = state.opponent_lost_life_this_turn;
-    auto oll1_noncombat = NoncombatStateSnapshot(state); std::vector<Card> oll1_noncombat_gy = state.players[active].graveyard;
+    auto oll1_noncombat = NoncombatStateSnapshot(state); std::vector<Card> oll1_noncombat_gy = gy_fuel_live ? state.players[active].graveyard : std::vector<Card>{};
                         const int                    ea1  = state.players[active].energy_counters;
                         restore_st();
                         const bool dec = rest_first_ok(ManaPool{}, hold);
                         state.battlefield                     = bf1;
                         state.players[active].life            = la1;
                         state.players[1 - active].life        = lo1;
-                        state.opponent_lost_life_this_turn    = oll1; oll1_noncombat.Restore(state); state.players[active].graveyard = oll1_noncombat_gy;
+                        state.opponent_lost_life_this_turn    = oll1; oll1_noncombat.Restore(state); if (gy_fuel_live) { state.players[active].graveyard = oll1_noncombat_gy; }
                         state.players[active].energy_counters = ea1;
                         if (dec) { continue; }   // the pre-load would break an order the decline pays
                     }
@@ -81930,7 +81938,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
         state.floating_mana                = fm_snap;
         state.players[active].life         = la;
         state.players[1 - active].life     = lo;
-        state.opponent_lost_life_this_turn = oll; oll_noncombat.Restore(state); state.players[active].graveyard = oll_noncombat_gy;
+        state.opponent_lost_life_this_turn = oll; oll_noncombat.Restore(state); if (gy_fuel_live) { state.players[active].graveyard = oll_noncombat_gy; }
         if (energy_restore) { state.players[active].energy_counters = ea; }
         // ...the UNHELD rung (see the staged solve above): the same call with no host held.
         if (_aura_host_hold.n > 0 && PrepayAuraStageOn() && PrepayAuraUnheldOn())
@@ -82078,7 +82086,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
             int                    best_la   = state.players[active].life;
             int                    best_lo   = state.players[1 - active].life;
             bool                   best_oll  = state.opponent_lost_life_this_turn;
-    auto best_oll_noncombat = NoncombatStateSnapshot(state); std::vector<Card> best_oll_noncombat_gy = state.players[active].graveyard;
+    auto best_oll_noncombat = NoncombatStateSnapshot(state); std::vector<Card> best_oll_noncombat_gy = gy_fuel_live ? state.players[active].graveyard : std::vector<Card>{};
             int                    best_ea   = state.players[active].energy_counters;
             ManaPool               best_produced = produced;
             int                    released = 0;
@@ -82090,7 +82098,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
                 state.floating_mana                = fm_snap;
                 state.players[active].life         = la;
                 state.players[1 - active].life     = lo;
-                state.opponent_lost_life_this_turn = oll; oll_noncombat.Restore(state); state.players[active].graveyard = oll_noncombat_gy;
+                state.opponent_lost_life_this_turn = oll; oll_noncombat.Restore(state); if (gy_fuel_live) { state.players[active].graveyard = oll_noncombat_gy; }
                 if (energy_restore) { state.players[active].energy_counters = ea; }
                 ManaPool p2;
                 const bool o2 = TapForCostBacktrack(state, combined, /*for_creature=*/all_creatures,
@@ -82119,7 +82127,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
                     best_fm       = state.floating_mana;
                     best_la       = state.players[active].life;
                     best_lo       = state.players[1 - active].life;
-                    best_oll      = state.opponent_lost_life_this_turn; best_oll_noncombat = NoncombatStateSnapshot(state); best_oll_noncombat_gy = state.players[active].graveyard;
+                    best_oll      = state.opponent_lost_life_this_turn; best_oll_noncombat = NoncombatStateSnapshot(state); if (gy_fuel_live) { best_oll_noncombat_gy = state.players[active].graveyard; }
                     best_ea       = state.players[active].energy_counters;
                     best_produced = p2;
                     ++released;
@@ -82130,7 +82138,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
             state.floating_mana                = best_fm;
             state.players[active].life         = best_la;
             state.players[1 - active].life     = best_lo;
-            state.opponent_lost_life_this_turn = best_oll; best_oll_noncombat.Restore(state); state.players[active].graveyard = best_oll_noncombat_gy;
+            state.opponent_lost_life_this_turn = best_oll; best_oll_noncombat.Restore(state); if (gy_fuel_live) { state.players[active].graveyard = best_oll_noncombat_gy; }
             if (energy_restore) { state.players[active].energy_counters = best_ea; }
             produced                           = best_produced;
             if (tapstats::Enabled() && released > 0)
@@ -82208,13 +82216,13 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
             const int  la_solved  = state.players[active].life;
             const int  lo_solved  = state.players[1 - active].life;
             const bool oll_solved = state.opponent_lost_life_this_turn;
-            auto nc_solved = NoncombatStateSnapshot(state); std::vector<Card> nc_solved_gy = state.players[active].graveyard;
+            auto nc_solved = NoncombatStateSnapshot(state); std::vector<Card> nc_solved_gy = gy_fuel_live ? state.players[active].graveyard : std::vector<Card>{};
             const int  ea_solved  = state.players[active].energy_counters;
             state.battlefield                  = bf_snap;
             state.floating_mana                = fm_snap;
             state.players[active].life         = la;
             state.players[1 - active].life     = lo;
-            state.opponent_lost_life_this_turn = oll; oll_noncombat.Restore(state); state.players[active].graveyard = oll_noncombat_gy;
+            state.opponent_lost_life_this_turn = oll; oll_noncombat.Restore(state); if (gy_fuel_live) { state.players[active].graveyard = oll_noncombat_gy; }
             if (energy_restore) { state.players[active].energy_counters = ea; }
             // The scaled dorks the batch feeds, and the board without them.
             bool fed_any = false;
@@ -82277,7 +82285,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
                         won_hold = won_hold_prev; produced = produced_prev;
                         state.battlefield = bf_snap; state.floating_mana = fm_snap;
                         state.players[active].life = la; state.players[1 - active].life = lo;
-                        state.opponent_lost_life_this_turn = oll; oll_noncombat.Restore(state); state.players[active].graveyard = oll_noncombat_gy;
+                        state.opponent_lost_life_this_turn = oll; oll_noncombat.Restore(state); if (gy_fuel_live) { state.players[active].graveyard = oll_noncombat_gy; }
                         if (energy_restore) { state.players[active].energy_counters = ea; }
                     }
                 }
@@ -82346,7 +82354,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
                 state.floating_mana                = fm_solved;
                 state.players[active].life         = la_solved;
                 state.players[1 - active].life     = lo_solved;
-                state.opponent_lost_life_this_turn = oll_solved; nc_solved.Restore(state); state.players[active].graveyard = nc_solved_gy;
+                state.opponent_lost_life_this_turn = oll_solved; nc_solved.Restore(state); if (gy_fuel_live) { state.players[active].graveyard = nc_solved_gy; }
                 state.players[active].energy_counters = ea_solved;
             }
         }
