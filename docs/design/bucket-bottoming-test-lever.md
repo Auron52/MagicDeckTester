@@ -172,3 +172,16 @@ table bypassed, because bottoming before a table is the case being priced. Those
 approval. Candidates include FiveColour (the reference bucket policy, and the deck with the largest
 measured prize) and Creature Giving, if it has buckets. Add the five outstanding decks as their policies
 are approved.
+
+## 1v1 / control (USER 2026-12-27)
+
+USER: *"And in 1v1 it is an even bigger problem because generating the mulligan profile is very difficult and
+we haven't figured out how best to do it in a cost efficient way yet. I would rather have this stopgap and
+then do some type of generation when I'm more confident in what we have for 1v1 or control cards."*
+
+So for 1v1 the deck's discard policy is the intended bottoming stopgap, and probably the keep stopgap too,
+until there is a cost-efficient 1v1 mulligan generation. That generation is deferred until the USER is
+confident in the 1v1 and control-card state.
+- Keep the lever free of goldfish assumptions, so that feature/control-mode can cherry-pick it.
+- Bring the keep-rule draft (the "Keeps" section above) forward for 1v1, since 1v1 has no keep table to
+  fall back on.
