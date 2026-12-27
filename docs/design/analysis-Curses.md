@@ -525,3 +525,8 @@ creature.
   Misfortunes -> Jokulhaups unless they have permanents (Enchantments or Planeswalkers) that were not wiped." -> Curse of
   Misfortunes -> Jokulhaups is the deck's core line; the clock admits it in both formats (1v1 upkeep 4, 2HG upkeep 5,
   unit-tested). Reinforces reading a 2HG A/B wash as N = 5.
+* USER, VERBATIM: "If we haven't prune the transmute for Brainspoil it should almost always go for Curse of Misfortunes,
+  with the exception being when you already have one. When you do, Curse of Thirst is usually a good follow-up." ->
+  (the transmute is NOT pruned; only Brainspoil's CAST is) `CursesProvider::TutorCandidates` orders the transmute's
+  exact-MV targets: Misfortunes first unless we control one or hold one, then Thirst. ORDER only (every name still a
+  searched variant). Asked the USER whether to also RESTRICT the transmute to that single target (a lossy prune).

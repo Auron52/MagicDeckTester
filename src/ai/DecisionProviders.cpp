@@ -90737,6 +90737,36 @@ int CursesProvider::CastOrderActionRank(const GameState& s, const Action& a, int
 // at item 4 instead of the trailing activation pass (DecisionProvider::TransmuteInCastSequence). ORDER only -- the same
 // plans with the same actions. MTG_CURSES_TRANSMUTE_IN_ORDER (heurarm slot), DEFAULT ON; =0 the trailing pass. Not
 // tied to MTG_CURSES_PRUNE (it removes nothing). Human play orders its own steps (TransmuteRidesCastSequence is false).
+// BRAINSPOIL'S TRANSMUTE TARGET ORDER (USER 2026-12-27, VERBATIM): "If we haven't prune the transmute for Brainspoil it
+// should almost always go for Curse of Misfortunes, with the exception being when you already have one. When you do, Curse
+// of Thirst is usually a good follow-up." ORDER only: the transmute emitter makes one searched variant per name this
+// returns (TurnSolver, "Dimir House Guard TRANSMUTE"), so nothing is removed; this sets the first variant (the search's
+// first branch) and the beyond-horizon / d0 pick. Read from params (upkeep_curse_tutor = Misfortunes, enchanted_upkeep_
+// damage_per_curse = Thirst). "Already have one" = a Misfortunes we control on the battlefield or in our hand. Only the
+// transmute's synthesized exact-MV search (tutor_exact_mv > 0, tutor_to_hand) is reordered; every other tutor is Generic.
+std::vector<std::string> CursesProvider::TutorCandidates(const GameState& s, int controller, const CardParams& pp) const
+{
+    std::vector<std::string> names = DeckProvider::TutorCandidates(s, controller, pp);
+    if (pp.tutor_exact_mv <= 0 || !pp.tutor_to_hand || names.size() <= 1) { return names; }
+    auto is_mis = [](const CardDefinition* d) { return d != nullptr && d->params.upkeep_curse_tutor; };
+    auto is_thirst = [](const CardDefinition* d) { return d != nullptr && d->params.enchanted_upkeep_damage_per_curse; };
+    bool have_mis = false;
+    for (const Permanent& p : s.battlefield)
+    { if (p.controller_index == controller && is_mis(CardDatabase::Instance().LookupCached(p.card))) { have_mis = true; } }
+    for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+    { if (is_mis(CardDatabase::Instance().LookupCached(c))) { have_mis = true; } }
+    auto rank = [&](const std::string& n)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(n);
+        if (!have_mis && is_mis(d)) { return 0; }
+        if (is_thirst(d)) { return 1; }
+        return 2;
+    };
+    std::stable_sort(names.begin(), names.end(),
+                     [&](const std::string& a, const std::string& b) { return rank(a) < rank(b); });
+    return names;
+}
+
 bool CursesProvider::TransmuteInCastSequence(const GameState& s) const
 {
     (void)s;

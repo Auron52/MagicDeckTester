@@ -5317,6 +5317,9 @@ public:
     // 2HG: Bolt only at the head with more Bloodlettings (proof at the definition).
     bool FoldsBurnHeadsByDamageMultiplier(const GameState& s) const override;
     // Curse of Misfortunes: the menu's front order and the order fold's proof (definitions).
+    // BRAINSPOIL'S TRANSMUTE TARGET ORDER (USER 2026-12-27): Curse of Misfortunes first unless we already have one (on
+    // the battlefield or in hand), then Curse of Thirst. ORDER only (every name stays a searched variant).
+    std::vector<std::string> TutorCandidates(const GameState& s, int controller, const CardParams& pp) const override;
     std::vector<std::string> CurseTutorOrder(const GameState& s, int controller, int player,
                                              const std::vector<std::string>& legal) const override;
     bool CurseTutorFoldProven(const GameState& s, const std::vector<std::string>& names) const override;
