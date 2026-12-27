@@ -822,3 +822,9 @@ PW agent a37a6b8 ended at ~253K after batch G 3d0ac8af4 (extra-Oath order); its 
 - 01:05 screen 81/83 decks: would-skip ONLY in extraturns (6/200 games) + cantrips (pending). Extra Turns pair1: all 6
   games identical digests ON vs OFF; units 655,612 -> 650,928 (-0.7% of fired games, -0.17% of the deck's 2.73M);
   wall within noise. Waiting on ras1_cantrips + ras1_hinata screen tails.
+- 01:41 SCREEN DONE: would-skip in 1/20 cantrips games (gi11, 5 lines) + 6/200 extraturns; 0 in hinata (154) and all
+  other decks. Fresh-seed cost read (same pooled batch, RAS OFF): cantrips real 24,050 ms/g (n=20) vs hinata 48,604
+  (n=154) = 0.495x; units 607,629 vs 137,987. Pair2 (cantrips gi11 ON/OFF) running.
+- Regression (land2) DONE rc=1: 449 pass / 77 fail / 7 new; searched slower 27, faster 88; every searched avg that moved
+  got faster (donate, hinata, worldfire). classify_turn_later.sh running (CLASSIFY_DONE) -> PERSISTS -> d8 b0.
+- PW Stage 4 chained after CLASSIFY_DONE under claude-box.lock (stage4.done).
