@@ -473,6 +473,7 @@ public:
     const char* Name() const override { return "Cantrips"; }
     std::vector<int> CleanupDiscardCandidates(const GameState&, const std::vector<std::string>*) const override;
     bool HasCleanupDiscardPolicy(const GameState&) const override;   // cantripsbuckets::On()
+    bool ShipsBucketBottoming(const GameState&) const override;      // MTG_CANTRIPS_BUCKET_BOTTOM && buckets on
     std::vector<int> CleanupDiscardShedOrder(const GameState&, const std::vector<std::string>*) const override;
     bool CleanupDiscardShedStable() const override;
     std::vector<int> PutBackRanking(const GameState&, int) const override;

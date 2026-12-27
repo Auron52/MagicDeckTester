@@ -1003,6 +1003,17 @@ public:
     // own on/off flag where it has one. Default false.
     virtual bool HasCleanupDiscardPolicy(const GameState&) const { return false; }
 
+    // ShipsBucketBottoming -- does this deck SHIP bucket bottoming as its London bottom before it has a
+    // keep table (USER 2026-12-27: "we should slowly move to bucket bottoming, starting with Cantrips";
+    // docs/design/bucket-bottoming-test-lever.md)? When true and the profile carries no exhaustive keep
+    // table, AIEngine::BottomCards bottoms through DiscardPolicyBottomPick (the deck's own buckets, no
+    // trial games) instead of the clairvoyant rollouts. A deck WITH a keep table is never affected: the
+    // table decides. MTG_BOTTOM_VIA_DISCARD (env or heurarm slot), when SET, overrides this in either
+    // direction (=0 restores the rollouts, =1 forces the buckets on any deck with a policy). Opt in with
+    // one override returning the deck's own ship lever AND HasCleanupDiscardPolicy, so a policy switched
+    // off falls back to the rollouts rather than to the stopgap. Default false.
+    virtual bool ShipsBucketBottoming(const GameState&) const { return false; }
+
     // CleanupDiscardShedOrder -- the same rule, as the FULL shed ORDER: every card in the hand,
     // most expendable first. It differs from CleanupDiscardCandidates for exactly one reason, and
     // only on the two providers that have it: NARROWING the candidate set is a statement about the

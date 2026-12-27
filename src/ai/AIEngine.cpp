@@ -2985,7 +2985,7 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
     // shipped path byte-identical.
     //  * MTG_BOTTOM_ROLLOUTS (DEFAULT ON; =0 the generic stopgap): no trial games, HeuristicBottomPick
     //    decides alone.
-    //  * MTG_BOTTOM_VIA_DISCARD (DEFAULT OFF): no trial games; each bottom is the provider's own
+    //  * MTG_BOTTOM_VIA_DISCARD (unset = the deck's ship default, below): no trial games; each bottom is the provider's own
     //    cleanup-discard shed on a pre-game state (DiscardPolicyBottomPick), re-asked after every bottom,
     //    through the provider's CleanupDiscardCandidates and therefore the engine's staged / required-piece
     //    protection. A deck with no authored policy falls back to HeuristicBottomPick (= rollouts off).
@@ -2998,11 +2998,24 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
     //    preference order, name dedupe, the shared TT) hold exactly as they do on the real library. The
     //    chosen bottoms are mirrored into the blind copy so a later step sees them at the bottom.
     //    The NC blind-K bottomer (MTG_NC_BLIND_BOTTOM) keeps its own reshuffles and takes precedence.
+    //  * SHIPPED BUCKET BOTTOMING (USER 2026-12-27: "we should slowly move to bucket bottoming, starting with
+    //    Cantrips"): a deck whose provider answers ShipsBucketBottoming bottoms by its buckets BY DEFAULT
+    //    when the profile carries NO keep table (a deck with one never reaches here for a tabled hand, and
+    //    is excluded outright so a hand its table misses keeps today's rollouts). MTG_BOTTOM_VIA_DISCARD is
+    //    therefore a 3-state OVERRIDE, the MTG_EXHAUSTIVE_BOTTOM pattern above: unset/empty -> the deck's
+    //    ship default; "0" -> off (the deck's rollouts come back); anything else -> on for any deck with a
+    //    policy. The heurarm slot, when set on a job, wins over the env the same way.
     static const bool s_rollouts_env       = EnvOn("MTG_BOTTOM_ROLLOUTS", true);   // DEFAULT ON
-    static const bool s_via_discard_env    = EnvOn("MTG_BOTTOM_VIA_DISCARD");      // DEFAULT OFF (test lever)
+    static const int  s_via_discard_env    = []                                    // -1 unset (deck default) | 0 | 1
+    { const char* e = std::getenv("MTG_BOTTOM_VIA_DISCARD");
+      if (!e || !*e) { return -1; } return std::string(e) == "0" ? 0 : 1; }();
     static const bool s_blind_rollouts_env = EnvOn("MTG_BOTTOM_BLIND_ROLLOUTS");   // DEFAULT OFF (test lever)
     static const bool s_nc_blind_env       = EnvOn("MTG_NC_BLIND_BOTTOM");
-    const bool via_discard = heurarm::Flag(heurarm::BOTTOM_VIA_DISCARD, s_via_discard_env);
+    const std::int8_t via_discard_job      = heurarm::t_arm[heurarm::BOTTOM_VIA_DISCARD];
+    const int via_discard_override         = (via_discard_job >= 0) ? via_discard_job : s_via_discard_env;
+    const bool via_discard = (via_discard_override >= 0)
+        ? (via_discard_override == 1)
+        : (!m_profile.HasExhaustiveKeep() && ResolveProvider(state).ShipsBucketBottoming(state));
     const bool rollouts_on = heurarm::Flag(heurarm::BOTTOM_ROLLOUTS, s_rollouts_env) && !via_discard;
     std::optional<GameState> blind_src;
     if (heurarm::Flag(heurarm::BOTTOM_BLIND_ROLLOUTS, s_blind_rollouts_env) && rollouts_on && !s_nc_blind_env
