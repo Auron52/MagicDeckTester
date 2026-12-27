@@ -5257,7 +5257,7 @@ public:
 
 // Panglacial Ramp (WBG; decks/Panglacial Ramp, 2026-12-24): Exploration / Burgeoning and land searches into Mirari's Wake,
 // a lethal Debt to the Deathless, and Panglacial Wurms cast from the library during a search. Every USER-owned default
-// here is PROVISIONAL (docs/design/analysis-Panglacial-Ramp.md lists what the user still has to approve).
+// here is PROVISIONAL (docs/design/analysis-Panglacial Ramp.md lists what the user still has to approve).
 class PanglacialRampProvider : public DeckProvider
 {
 public:

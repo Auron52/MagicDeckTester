@@ -6880,6 +6880,17 @@
     "toughness": null,
     "type_line": "Sorcery"
   },
+  "Panglacial Wurm": {
+    "cmc": 7.0,
+    "keywords": [
+      "Trample"
+    ],
+    "mana_cost": "{5}{G}{G}",
+    "oracle_text": "Trample\nWhile you're searching your library, you may cast this card from your library.",
+    "power": "9",
+    "toughness": "5",
+    "type_line": "Creature — Wurm"
+  },
   "Paradise Mantle": {
     "cmc": 0.0,
     "keywords": [
