@@ -3952,10 +3952,9 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
     if (g_pay_snap_verify) { bf_pre_full = state.battlefield; }
     const int life_pre = state.players[active].life;
     // The life release's trigger (ManaPayment.h lifepay) goes back with the life: a rolled-back attempt paid nothing.
-    static const bool s_painx = EnvOn("MTG_LINE_PAYER_LIFE_PAINX", true);   // DEFAULT ON; =0 keeps a trial's bumps
-    const bool painx = heurarm::Flag(heurarm::LINE_PAYER_LIFE_PAINX, s_painx);
+    // Counters only (no payment reads them); play byte-identical, measured 2026-12-27 (1,200 games side by side).
     const long long lp_pain_pre = lifepay::t_pain, lp_alt_pre = lifepay::t_alt;
-    auto lp_restore = [&] { if (painx) { lifepay::t_pain = lp_pain_pre; lifepay::t_alt = lp_alt_pre; } };
+    auto lp_restore = [&] { lifepay::t_pain = lp_pain_pre; lifepay::t_alt = lp_alt_pre; };
     const int opp_pre = state.players[1 - active].life;
     const bool oll_pre = state.opponent_lost_life_this_turn;
     auto oll_pre_noncombat = NoncombatStateSnapshot(state);

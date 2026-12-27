@@ -711,7 +711,8 @@ bool HoldPay(GameState& state, const std::function<bool(GameState&)>& pay);
 // a pip only a painful source can pay is still paid, and the line payer's backtracker still repairs a cast the re-apply
 // strands. The release keeps the re-applied line only if it realises the plan identically at less life (TurnSolver.cpp).
 // Counters (this thread, never reset; the release reads deltas):
-//   t_pain -- life paid by unarmed mana taps (ManaPayment.cpp tap_source);
+//   t_pain -- life paid by unarmed mana taps (ManaPayment.cpp tap_source; a greedy attempt it rolls back takes its bumps of
+//             t_pain and t_alt back with the life);
 //   t_alt  -- greedy picks, outside the hold, where the chosen tap cost life while a painless candidate for the same pip
 //             existed. The hold changes the greedy's pick only at such a pip, so a line with none re-makes itself under
 //             the hold: the release skips the re-apply (MTG_LINE_PAYER_LIFE_ALWAYS=1, diagnostic, re-applies anyway).
