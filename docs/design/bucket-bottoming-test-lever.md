@@ -619,3 +619,92 @@ USER's open question (three variants behind a selector, measured below).
 - **4-card keeps** under C: threat + 2 lands + best cantrip (no-threat hands: 2 lands + 2 cantrips). The five 4-card
   keeps in the 1,000-seed pre-pass: Guttersnipe/Falls/Brainstorm/Sleight (one land in the seven), Island/Island/Probe/
   Guttersnipe, Island/Falls/Preordain/FI, Island/Island/FI/Ponder, Probe/Probe/Island/Falls.
+
+### Results (2026-12-27; binary f0f81d703, identical play to the rebased 9d9051a14)
+
+All runs: Cantrips, d5 b20, bucket bottoming forced ON in both arms (`MTG_BOTTOM_VIA_DISCARD=1`),
+`MTG_CONFOUND_BOTTOM3` (the library is reshuffled after the bottom, so no arm can peek), mean win turn with unwon = 9.
+Scratch: `build/scratch/cantrips-bucket-bc/` (`analyze2.py` prints every number below); summary copied to
+`logs/cantrips-bucket-bc/`.
+
+**Unit / identity.** Full `mtg-test` 5563/5563 cases (4,071,818 assertions) on f0f81d703; after the rebase onto the ship
+opt-in, `mtg-cantrips-test` 116/116 (175,725 assertions). Levers `=0` are byte-identical to the branch baseline:
+`MTG_BOTTOM_VIA_DISCARD=1` Std 30 games 1aac62748c6349b5 and 2HG 30 games ba56e50d6ad18804 (units and `.wins` equal);
+the rollout job (seed 27122704, gi 4-9) 082e3888aa40659f before the ship opt-in, and after the rebase the ship default
+7b5d39884962e385, the opt-in's own recorded digest. Levers on: 253fbadcefa4c747 before and after the rebase.
+
+**BC on vs off (1,000 paired seeds 271240000+, Std and 2HG; mulligan games and non-mulligan games both, because
+BC also changes every in-game cleanup discard, Brainstorm put-back and look/take):**
+
+| format | games | BC on | BC off | paired d (on - off) | se | slower / faster | wins on / off | units per game on / off |
+|---|---|---|---|---|---|---|---|---|
+| Std, mulligan games | 302 | 5.2914 | 5.2980 | -0.0066 | 0.0230 | 15 / 19 | 301 / 301 | 0.42M / 0.44M |
+| Std, non-mulligan | 698 | 5.2622 | 5.2722 | -0.0100 | 0.0080 | 8 / 11 | 696 / 696 | 0.97M / 1.02M |
+| **Std, all** | 1000 | **5.2710** | **5.2800** | **-0.0090** | **0.0089** | 23 / 30 | 997 / 997 | 0.80M / 0.85M (-4.9%) |
+| 2HG, mulligan games | 302 | 5.1921 | 5.1788 | +0.0132 | 0.0261 | 13 / 13 | 301 / 301 | 0.37M / 0.40M |
+| 2HG, non-mulligan | 698 | 5.1734 | 5.1862 | -0.0129 | 0.0077 | 7 / 13 | 696 / 696 | 0.86M / 0.92M |
+| **2HG, all** | 1000 | **5.1790** | **5.1840** | **-0.0050** | **0.0095** | 20 / 26 | 997 / 997 | 0.71M / 0.76M (-6.7%) |
+
+Mulligan rate 30.2%. Bucket bottoming costs nothing measurable in either arm (`bottom_msec` 0 per mulligan game: no
+trial games). Reading: BC is level-to-slightly-better (about 1 se faster on the population, 1.3-1.7 se faster on the
+non-mulligan games, where only the in-game discard/put-back differs), and 5-7% cheaper in search units.
+
+**The 3-card keep (50 held-out sevens forced to the 4th mulligan, base 271250000; 41 with an Island / Steam Vents, 9
+with Sulfur Falls as the one land; 12 confound salts each, paired by salt):**
+
+| shape | games | mean | win % |
+|---|---|---|---|
+| V1 lands (2 lands + cantrip, DEFAULT) | 600 | 6.313 | 94.8 |
+| V2 threat (1 land + cantrip + threat) | 600 | 6.393 | 90.7 |
+| V3 cantrips (1 land + 2 cantrips) | 600 | 6.578 | 91.0 |
+
+Paired (hand-clustered se in brackets): V1-V2 -0.080 se 0.057 (0.060); V1-V3 -0.265 se 0.045 (0.050); V2-V3 -0.185 se
+0.043 (0.050). Untapped first land (41 hands): V1-V2 -0.063 (0.067), V1-V3 -0.264 (0.057). Sulfur Falls first land (9
+hands): V1-V2 -0.157 (0.145), V1-V3 -0.269 (0.107). **No variant beats V1; V1 stays the default.** V1 beats V3 by
+5 se and V2 by 1.3 se. Both one-land shapes lose about 4 points of win rate (the one land is often all the game ever
+gets at three cards).
+
+**4-card keeps** under C: threat + 2 lands + best cantrip, or 2 lands + 2 cantrips without a threat (list above).
+
+**gi 2 / 15 / 17 (30 confound salts each):**
+
+| gi | hand | BC bottom (mean) | other bottoms (mean) | paired d vs BC (se) |
+|---|---|---|---|---|
+| 2 | FI, FI, Ponder, Probe, Preordain, Bolt, Izzet Boilerworks (keep 5) | FI + Bolt (6.533), as the old bucket | Ponder + Preordain, shipped rollouts (6.367); FI + Ponder, blind (6.500) | -0.167 (0.128); -0.033 (0.112) |
+| 2, Karoo floor on | the same hand is now mulliganed (Boilerworks is its only land) down to 3: Island, Ponder, Opt | -- | 6.867 (unpaired with the rows above) | -- |
+| 15 | Bolt, Sleight, Brainstorm, Falls, Island, Island, Preordain (keep 6) | Bolt (5.367), as the old bucket | Brainstorm, shipped (5.000); Island, blind (5.033) | -0.367 (0.131); -0.333 (0.121) |
+| 17 | Island, Island, FI, Brainstorm, Opt, Vents, Vents (keep 5) | Island + Vents, 2 lands kept (5.200) | old bucket Vents + Opt, 3 lands kept (5.367) | +0.167 (0.097) |
+
+gi 17 is fixed by C (it now makes the blind-best bottom). gi 2 is unchanged by B/C, and the old 1.9 se gap to shipped
+shrinks to 1.3 se on fresh salts. The Karoo floor sends this hand to a mulligan. On this one hand that looks worse
+(6.867, unpaired), but the population result below is the measure. gi 15 still sheds Bolt, and shedding the third land
+or Brainstorm instead is 2.5-2.8 se better on this hand. The population checks below do not reproduce it.
+
+**A check (information only; the USER rejected A).** 30 held-out no-threat kept hands where the bucket sheds Bolt, 12
+salts: keeping Bolt and shedding the lowest cantrip instead is +0.014 se 0.034 (worse; 2-land keeps -0.024 se 0.050,
+3-land keeps +0.047 se 0.047). In the 16 three-land hands, keeping Bolt and shedding the third land instead (the gi 15
+fix) is +0.010 se 0.055. **Shedding Bolt is right on the population**, so the USER's ruling A stands and no amended rule
+is proposed. gi 15 is a single-hand outlier, or a pattern too narrow for 30 hands to show.
+
+**`MTG_CANTRIPS_KAROO_MULL` (174 seeds out of 32,000 where the static path keeps a Karoo-only hand at size >= 3;
+paired floor on vs off, BC on, confounded):**
+
+| format | Karoos | n | floor on (mulligan) | off (keep) | d (se) | wins on / off |
+|---|---|---|---|---|---|---|
+| Std | all | 174 | 5.621 | 7.109 | -1.489 (0.144) | 170 / 118 |
+| Std | 1 | 67 | 5.836 | 7.045 | -1.209 (0.233) | 65 / 44 |
+| Std | 2 | 107 | 5.486 | 7.150 | -1.664 (0.183) | 105 / 74 |
+| 2HG | all | 174 | 5.483 | 6.994 | -1.511 (0.147) | 170 / 123 |
+| 2HG | 1 | 67 | 5.716 | 6.896 | -1.179 (0.251) | 66 / 47 |
+| 2HG | 2 | 107 | 5.336 | 7.056 | -1.720 (0.179) | 104 / 76 |
+
+The floor is worth about 1.5 turns on the 0.54% of games it touches (about -0.008 turns per game overall). It wins
+about 50 more games per 174, and the lone-Karoo extension (the USER said "2 bouncelands") is just as clear (-1.2,
+5 se). gi 2's single hand is the exception, not the rule.
+
+**Defaults chosen by the agent (for the USER to confirm):** (1) the needed-drop test for the third land is "no usable
+land held and the board has fewer than three lands, or this turn's drop is open"; (2) "lowest" applies to the 4th+
+land, so a pre-game third land sits after the threat and two cantrips (the USER's 5-card example); (3) the land-1 tier
+order applies to land 1 in the general C rule as well, not only to the 3-card shapes; (4) BC applies to every
+consumer of `Retain` (in-game cleanup, Brainstorm put-back, look/take) as well as bottoming; (5) the Karoo floor
+covers a lone Karoo as well as two, at every kept size >= 3.
