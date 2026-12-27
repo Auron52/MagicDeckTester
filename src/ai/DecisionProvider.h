@@ -6016,9 +6016,18 @@ public:
     enum : int { kCastDomAdd = 1, kCastDomLandOk = 2, kCastDomOpensBp = 4 };
     virtual bool CastDominanceLive(const GameState&) const { return false; }
     virtual int  CastDominanceClass(const GameState&, const CardDefinition&) const { return 0; }
+    // CastDominanceNeutral -- an action that is not a cast but takes part in the fold unchanged: "P + this action" loses to
+    // "P + one more cast + this action" exactly as P loses to "P + one more cast" (it runs after the casts, reads nothing
+    // they change for the worse, and opens no breakpoint). It must match on both sides. Default false: such a plan stays.
+    virtual bool CastDominanceNeutral(const GameState&, const Action&) const { return false; }
+    // PostEntryActivationLive -- could the activated ability of `def`, a permanent cast this main phase, be offered by this
+    // provider in the same phase? False only when it certainly could not (no target, nothing to discard, whatever the plan
+    // casts): the cast then opens no post-entry breakpoint, whose continuations could only repeat the base plan. Default true.
+    virtual bool PostEntryActivationLive(const GameState&, const CardDefinition&) const { return true; }
     // CastDominancePayChecked -- the enumerator's mana gates over-admit (a land Aura's colour, Serra's Sanctum's growth), so
     // a dominating plan may be one the payer cannot make. True: every plan is asked of the real payer when it is built, and
-    // an unpayable one (Plan::would_drop) dominates nothing. Default false: nothing asked.
+    // an unpayable one (Plan::would_drop) dominates nothing. The fold then runs on the base list, before the breakpoint
+    // variants. Default false: nothing asked, and the fold runs on the finished list.
     virtual bool CastDominancePayChecked(const GameState&) const { return false; }
     // GreedyValueIsSum -- the greedy solve (beyond the horizon) only: "a selection's value is the plain sum of its actions'
     // evals, and no selection changes whether this turn's attack wins". Lets it bound its subset walk (an identity; see

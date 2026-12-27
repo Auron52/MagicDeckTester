@@ -94,6 +94,16 @@ std::set<std::string> SrCasts(const TurnSolver::Plan& p)
 }
 bool SrAnyCast(const std::vector<TurnSolver::Plan>& ps, const std::string& n)
 { return std::any_of(ps.begin(), ps.end(), [&](const TurnSolver::Plan& p) { return SrCasts(p).count(n) != 0; }); }
+// The menu a search root scores: the enumeration, plus the pass every searched host appends when the enumeration has no
+// empty plan (IdlePassMissing -> AppendIdlePassAxes). The enumeration itself holds the pass only while the land drop is
+// open. HoldPassAppendedForTest is the hosts' own test, IdlePassWithAxes what they append.
+std::vector<TurnSolver::Plan> SrRootMenu(const GameState& s, bool pre)
+{
+    std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, pre);
+    if (plans.empty() || TurnSolver::HoldPassAppendedForTest(s, plans))
+    { for (TurnSolver::Plan& p : TurnSolver::IdlePassWithAxes(s)) { plans.push_back(std::move(p)); } }
+    return plans;
+}
 const Action* SrHeights(const TurnSolver::Plan& p)
 {
     for (const Action& a : p.actions)
@@ -237,7 +247,7 @@ TEST_CASE("Shrines: no duplicate legendary enchantment is cast; the idle pass an
     GameState s = SrBoard({ "Honden of Infinite Rage", "Mountain", "Mountain", "Mountain", "Plains" },
                           { "Honden of Infinite Rage", "Sanctum of Tranquil Light", "Sanctum of Tranquil Light" });
     CreateTokens(s, 0, 2, 1, 1, { "Spirit" });
-    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+    const std::vector<TurnSolver::Plan> plans = SrRootMenu(s, true);
     CHECK_FALSE(SrAnyCast(plans, "Honden of Infinite Rage"));
     CHECK(SrAnyCast(plans, "Sanctum of Tranquil Light"));
     bool idle = false;
@@ -254,7 +264,7 @@ TEST_CASE("Shrines: the cast-dominance fold drops the subsets, never the idle pa
     GameState s = SrBoard({ "Mountain", "Mountain", "Mountain", "Plains", "Swamp", "Swamp", "Swamp" },
                           { "Honden of Infinite Rage", "Sanctum of Tranquil Light", "Sanctum of Stone Fangs" });
     std::set<std::set<std::string>> seen;
-    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true)) { seen.insert(SrCasts(p)); }
+    for (const TurnSolver::Plan& p : SrRootMenu(s, true)) { seen.insert(SrCasts(p)); }
     CHECK(seen.count({ "Honden of Infinite Rage", "Sanctum of Tranquil Light", "Sanctum of Stone Fangs" }) == 1);
     CHECK(seen.count({}) == 1);
     CHECK(seen.size() == 2);
@@ -266,7 +276,7 @@ TEST_CASE("Shrines: a dominating plan the payer cannot make drops nothing")
     GameState s = SrBoard({ "Forest", "Plains", "Swamp" }, { "Utopia Sprawl", "Wild Growth", "Sanctum of Stone Fangs" });
     std::set<std::set<std::string>> seen;
     std::set<std::set<std::string>> made;
-    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    for (const TurnSolver::Plan& p : SrRootMenu(s, true))
     {
         seen.insert(SrCasts(p));
         GameState after = s;
@@ -294,10 +304,12 @@ TEST_CASE("Shrines: the idle pass is offered in both mains, with the land drop o
             s.players[0].lands_played_this_turn = lands;
             s.floating_mana.red = 2;   // Fruitful Harvest's mana, part way through the phase
             bool idle = false, cast = false;
-            for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, pre))
+            for (const TurnSolver::Plan& p : SrRootMenu(s, pre))
             { idle = idle || (p.actions.empty() && p.land_to_play.empty()); cast = cast || !p.actions.empty(); }
             CHECK(idle);
             CHECK(cast);
+            // With the drop open no fold may have removed the enumeration's own pass.
+            if (pre && lands == 0) { CHECK_FALSE(TurnSolver::HoldPassAppendedForTest(s, TurnSolver::EnumerateMainPlans(s, pre))); }
         }
     }
 }
@@ -331,7 +343,10 @@ TEST_CASE("Shrines: the Grove window sees the library after Sanctum of All and b
     s.phase = Phase::Beginning;
     s.step  = Step::Upkeep;
     std::set<std::string> names;
-    for (const auto& o : GameEngine::UpkeepTutorOptions(s)) { names.insert(o.second); }
+    const auto options = GameEngine::UpkeepTutorOptions(s);
+    REQUIRE_FALSE(options.empty());
+    CHECK(options.front().first == -1);   // entry 0 is "hold", with no name
+    for (const auto& o : options) { if (o.first != -1) { names.insert(o.second); } }
     CHECK(names == std::set<std::string>{ "Utopia Sprawl" });
 }
 
@@ -384,4 +399,64 @@ TEST_CASE("Shrines: one full cast order, and routing that captures no other deck
     for (const char* nm : { "Sterling Grove", "Serra's Sanctum", "Paradox Haze", "Utopia Sprawl", "Wild Growth", "Windswept Heath" })
     { other.mainboard.push_back(SrCard(nm, n++)); }
     CHECK(std::string(DetectDecisionProvider(other).Name()) != "Shrines");
+}
+
+TEST_CASE("Shrines: Shattered Heights is offered after combat only when an attacker was worth keeping until then")
+{
+    GameState s = SrBoard({ "Sanctum of Shattered Heights", "Sanctum of All", "Plains" }, { "Honden of Life's Web", "Utopia Sprawl" });
+    CreateTokens(s, 0, 1, 1, 1, { "Spirit" });
+    s.phase = Phase::PostCombatMain;
+    CHECK_FALSE(ResolveProvider(s).RestrictedSecondMainLive(s));   // nothing attacked: main 1 was as good
+    s.battlefield.back().tapped = true;
+    CHECK(ResolveProvider(s).RestrictedSecondMainLive(s));
+    bool heights = false, other = false;
+    for (const TurnSolver::Plan& p : SrRootMenu(s, false))
+    { if (SrHeights(p) != nullptr) { heights = true; } else if (!p.actions.empty()) { other = true; } }
+    CHECK(heights);
+    CHECK_FALSE(other);
+    GameState dry = s;
+    for (Permanent& p : dry.battlefield) { p.tapped = true; }
+    CHECK_FALSE(ResolveProvider(dry).RestrictedSecondMainLive(dry));
+    s.players[0].hand.erase(s.players[0].hand.begin());
+    CHECK_FALSE(ResolveProvider(s).RestrictedSecondMainLive(s));   // no Shrine to discard
+}
+
+TEST_CASE("Shrines: the dominance fold reaches plans with Grove's sacrifice, and Shattered Heights without a target")
+{
+    GameState s = SrBoard({ "Sterling Grove", "Mountain", "Mountain", "Mountain", "Mountain", "Plains" },
+                          { "Sanctum of Shattered Heights", "Sanctum of Tranquil Light" }, { "Sanctum of Stone Fangs", "Paradox Haze" });
+    const CardDefinition* h = CardDatabase::Instance().Lookup("Sanctum of Shattered Heights");
+    REQUIRE(h != nullptr);
+    const int opens = DecisionProvider::kCastDomOpensBp;
+    CHECK((ResolveProvider(s).CastDominanceClass(s, *h) & opens) == 0);
+    std::set<std::set<std::string>> with_act, without;
+    for (const TurnSolver::Plan& p : SrRootMenu(s, true))
+    {
+        const bool act = std::any_of(p.actions.begin(), p.actions.end(), [](const Action& a) { return a.ability_mode == Action::AbilityMode::SacTutorTop; });
+        (act ? with_act : without).insert(SrCasts(p));
+    }
+    const std::set<std::string> both = { "Sanctum of Shattered Heights", "Sanctum of Tranquil Light" };
+    CHECK(with_act == std::set<std::set<std::string>>{ both });                        // five mana: 3 + 1 + the Grove's 1
+    CHECK(without == std::set<std::set<std::string>>{ both, std::set<std::string>{} });
+    // With a target, and a Shrine Sanctum of All would bring back, the mana left over has a use: the smaller plan stays.
+    GameState t = SrBoard({ "Sanctum of All", "Mountain", "Mountain", "Mountain", "Mountain" },
+                          { "Sanctum of Shattered Heights", "Honden of Life's Web" });
+    CreateTokens(t, 0, 1, 1, 1, { "Spirit" });
+    CHECK(ResolveProvider(t).PostEntryActivationLive(t, *h));
+    CHECK_FALSE(ResolveProvider(s).PostEntryActivationLive(s, *h));
+    // Every breakpoint variant names a base plan of the same actions (the fold may not leave their indices behind).
+    GameState u = SrBoard({ "Sanctum of All", "Mountain", "Mountain", "Forest", "Plains", "Plains" }, { "Sterling Grove", "Honden of Infinite Rage", "Sanctum of Tranquil Light" },
+                          { "Sanctum of Stone Fangs" });
+    const std::vector<TurnSolver::Plan> menu = TurnSolver::EnumerateMainPlans(u, true);
+    int variants = 0;
+    for (const TurnSolver::Plan& p : menu)
+    {
+        if (p.bp_base < 0) { continue; }
+        ++variants;
+        REQUIRE(p.bp_base < static_cast<int>(menu.size()));
+        CHECK(menu[static_cast<std::size_t>(p.bp_base)].bp_choice == -1);
+        CHECK(menu[static_cast<std::size_t>(p.bp_base)].actions == p.actions);
+    }
+    CHECK(variants > 0);
+    CHECK((ResolveProvider(t).CastDominanceClass(t, *h) & opens) != 0);
 }

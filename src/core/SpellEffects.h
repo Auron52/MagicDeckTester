@@ -65709,7 +65709,13 @@ inline std::vector<ShrineTutorOption> ShrineTutorMenu(const GameState& state, in
     scan(pl.graveyard, Zone::Graveyard);
     scan(pl.library, Zone::Library);
     if (human || !new_in_graveyard) { menu.push_back({}); }
+    const std::vector<ShrineTutorOption> all = human ? menu : std::vector<ShrineTutorOption>{};
     ResolveProvider(state).ShrineTutorOrder(state, me, menu);
+    for (const ShrineTutorOption& o : all)   // the provider may order a person's menu, never narrow it
+    {
+        if (std::none_of(menu.begin(), menu.end(), [&](const ShrineTutorOption& m) { return m.zone == o.zone && m.number == o.number; }))
+        { menu.push_back(o); }
+    }
     return menu;
 }
 inline std::string ShrineTutorLabel(const ShrineTutorOption& o)

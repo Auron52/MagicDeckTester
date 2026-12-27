@@ -5348,6 +5348,13 @@ public:
     // in play, in hand, or a Sterling Grove away). Its damage alone changes nothing against a passive opponent.
     std::vector<std::string> ActivationDiscardCandidates(const GameState& s, const CardDefinition& src_def,
                                                          const std::vector<std::string>& names) const override;
+    // Shattered Heights AFTER COMBAT: with no creature on the other side its only target is ours, so discarding a Shrine
+    // for Sanctum of All costs an attacker if it must happen in main 1. The restricted second main opens when one of our
+    // creatures has attacked and such an activation is payable, and offers that activation only (every cast was as good
+    // in main 1). No lever: without it the line is unfindable at any budget.
+    bool MayOpenRestrictedSecondMain() const override { return true; }
+    bool RestrictedSecondMainLive(const GameState& s) const override;
+    bool RestrictedSecondMainAdmits(const GameState& s, const Action& a) const override;
     // THE TRIGGER PRUNES (MTG_SHRINES_TRIGGER_PRUNE, DEFAULT ON).
     bool ShrineDamageFaceOnly(const GameState& s) const override;
     void ShrineTutorOrder(const GameState& s, int controller, std::vector<ShrineTutorOption>& menu) const override;
@@ -5359,6 +5366,8 @@ public:
     bool CastDominanceLive(const GameState& s) const override;
     int  CastDominanceClass(const GameState& s, const CardDefinition& d) const override;
     int  CastDominanceKeep(const GameState& s, const PlanView& v) const override;
+    bool CastDominanceNeutral(const GameState& s, const Action& a) const override;
+    bool PostEntryActivationLive(const GameState& s, const CardDefinition& d) const override;
     bool CastDominancePayChecked(const GameState&) const override { return true; }
     // Beyond the horizon: enchantments only, no haste, burn or combat trick, so a selection is worth the sum of its casts.
     bool GreedyValueIsSum(const GameState&) const override { return true; }

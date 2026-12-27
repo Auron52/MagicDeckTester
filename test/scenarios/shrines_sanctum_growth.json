@@ -1,13 +1,13 @@
 {
   "_comment": [
-    "Shrines (2026-12-27, part 2). Plains pays Tranquil Light, which Serra's Sanctum then counts: four enchantments make {W}{W}{W}{W} for Cleansing Fire. Three Shrines, so Stone Fangs drains exactly 3 as turn 4's main 1 begins. Without the growth only one of the two is castable."
+    "Shrines (2026-12-27, part 2). Stone Fangs drains 1 as turn 3's main 1 begins. Plains pays Tranquil Light, which Serra's Sanctum then counts: four enchantments make {W}{W}{W}{W} for Cleansing Fire. Three Shrines, so Stone Fangs drains exactly 3 as turn 4's main 1 begins: 4 in all. Without the growth only one of the two is castable and the total is 3. Resumed in main 1 with the drop spent: this deck searches one main per turn (uses_second_main is not set), so a frame resumed in main 2 is offered nothing."
   ],
   "deck": "decks/Shrines/Shrines.cod",
   "on_the_play": true,
   "active_life": 20,
   "turn": 3,
-  "opponent_life": 3,
-  "resume_at": "main2",
+  "opponent_life": 4,
+  "resume_at": "main1",
   "battlefield": [
     {
       "name": "Serra's Sanctum"
@@ -34,5 +34,6 @@
   "depth": 3,
   "budget_ms": 0,
   "max_turns": 7,
-  "expect_win_turn": 4
+  "expect_win_turn": 4,
+  "lands_played_this_turn": 1
 }

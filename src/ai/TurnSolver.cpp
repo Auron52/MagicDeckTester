@@ -77157,8 +77157,21 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
         std::vector<int> root = base;
         for (int j : pick) { if (j >= 0) { root.push_back(j); } }
         std::sort(root.begin(), root.end());
-        bool solved = root.empty();
-        if (!root.empty() && vial_ok(root))
+        // The walk refuses a later copy of an interchangeable option without the earlier one; so must every selection here.
+        auto copies_ok = [&](const std::vector<int>& s) -> bool
+        {
+            if (copy_class.empty()) { return true; }
+            std::vector<int> ch(G, 0);
+            for (std::size_t g = 0; g < G; ++g)
+            {
+                for (std::size_t c = 0; c < groups[g].size(); ++c)
+                { if (std::find(s.begin(), s.end(), groups[g][c]) != s.end()) { ch[g] = static_cast<int>(c) + 1; break; } }
+            }
+            return !FungibleEquipCopyViolated(copy_class, ch);
+        };
+        // An empty root is not the answer while there are candidates: idle stands at -1, so a selection worth 0 replaces it.
+        bool solved = cands.empty();
+        if (!root.empty() && copies_ok(root) && vial_ok(root))
         {
             std::vector<int> s = root;
             foldsel::g_from_odometer = true;
@@ -77179,7 +77192,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
                 s.insert(s.end(), cheap.begin(), cheap.begin() + static_cast<std::ptrdiff_t>(k));
                 long long c = 0;
                 for (int j : s) { c += mv[j]; }
-                if (c > mana_bound || !vial_ok(s)) { continue; }
+                if (c > mana_bound || !copies_ok(s) || !vial_ok(s)) { continue; }
                 std::sort(s.begin(), s.end());
                 const std::vector<int> want = s;
                 foldsel::g_from_odometer = true;
@@ -112142,7 +112155,8 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
         // Site 9: a cast that lands an activatable permanent. Not gated on the cast-carried walker
         // variant (Action::loyalty_ability): that variant already activated in-plan and the
         // apply-time gate then sees loyalty_activated_this_turn and stands down at zero cost.
-        if (TurnSolver::PostEntryBreakpointClassOn() && CardHasPostEntryActivation(d->params))
+        if (TurnSolver::PostEntryBreakpointClassOn() && CardHasPostEntryActivation(d->params)
+            && ResolveProvider(state).PostEntryActivationLive(state, *d))
         { mask |= 1 << 9; }
         // Site 10: the GENERAL put-in-hand class (MTG_BP_PUT_IN_HAND). Its ARMING asks the OUTCOME
         // -- "did the hand gain a card?" -- which is exactly what no static predicate can answer, so
@@ -126438,6 +126452,7 @@ static void ApplyProviderPlanListFilter(const GameState& state, bool is_pre_comb
 // AppendBreakpointVariants on every host: a variant records its base plan's INDEX (Plan::bp_base), which the wave-0
 // skips read, so removing a base plan after the variants exist would point them at the wrong base and lose lines at
 // every budget. It also means a dropped plan never fans variants of its own.
+static void CastDominanceFold(const GameState& state, std::vector<TurnSolver::Plan>& all, const DecisionProvider& prov);   // fwd
 static void ApplyProviderPlanIdentityFold(const GameState& state, std::vector<TurnSolver::Plan>& all)
 {
     if (all.empty() || HumanPlayActive() || DecisionUnpruned()) { return; }
@@ -126452,6 +126467,16 @@ static void ApplyProviderPlanIdentityFold(const GameState& state, std::vector<Tu
     for (std::size_t i = 0; i < all.size(); ++i)
     { if (admit[i]) { if (w != i) { all[w] = std::move(all[i]); } ++w; } }
     all.resize(w);
+}
+// The cast / land dominance fold on the BASE list, for a provider whose plans were asked of the payer
+// (CastDominancePayChecked: an unpayable plan carries its label and dominates nothing, so no later filter is needed first).
+// Same place and same reason as the identity fold above: dropped later, a base plan would shift the indices its siblings'
+// breakpoint variants record, and its own variants would stay on the list.
+static void ApplyBaseCastDominance(const GameState& state, std::vector<TurnSolver::Plan>& all)
+{
+    if (all.size() < 2 || HumanPlayActive() || DecisionUnpruned()) { return; }
+    const DecisionProvider& prov = ResolveProvider(state);
+    if (prov.CastDominanceLive(state) && prov.CastDominancePayChecked(state)) { CastDominanceFold(state, all, prov); }
 }
 
 // The same restriction on the BASE list, before the sub-decision axes fan it (DecisionProvider::
@@ -126482,6 +126507,7 @@ static std::vector<TurnSolver::Plan> EnumerateM2PlansBody(const GameState& state
     // bp_choice >= 0, which is what keeps the two additive rather than a cross product).
     // AppendBreakpointVariants self-gates on g_bp_enum_depth != 0.
     ApplyProviderPlanIdentityFold(state, plans);
+    ApplyBaseCastDominance(state, plans);
     AppendBreakpointVariants(state, plans);
     PreAxesProviderPlanListFilter(state, /*is_pre_combat=*/false, plans, pb_lazy);
     AppendSubdecisionAxes(state, /*is_pre_combat=*/false, plans, /*idle_pass=*/false, pb_lazy);   // during-cast axes only inside a derivation
@@ -127423,6 +127449,7 @@ static void CastDominanceFold(const GameState& state, std::vector<TurnSolver::Pl
             const Action& a = p.actions[k];
             if (a.kind == Action::Kind::CastFromHand && a.def != nullptr)
             { cls[i][k] = prov.CastDominanceClass(state, *a.def); }
+            else if (prov.CastDominanceNeutral(state, a)) { continue; }   // stays class 0: never the extra cast itself
             const int c = cls[i][k];
             if (c < 0) { veto[i] = 1; continue; }   // an action whose resolution reads the rest of the line
             if (c & kAdd) { any_dom = true; }
@@ -127597,7 +127624,9 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncached(const GameSt
     // has already removed every plan no payment order can pay, so a twin the fold keys on is a plan that really
     // plays -- a subset P is never folded into an unpayable P' that the prune would then drop (the line lost).
     // Swapping the two is that defect (test_mazes_end_f5.cpp, "F5 prune x P7 fold").
-    if (all.size() > 1 && !HumanPlayActive() && !DecisionUnpruned() && sac_prov.CastDominanceLive(state))
+    // (A pay-checked provider's fold already ran on the base list, ApplyBaseCastDominance.)
+    if (all.size() > 1 && !HumanPlayActive() && !DecisionUnpruned() && sac_prov.CastDominanceLive(state)
+        && !sac_prov.CastDominancePayChecked(state))
     {
         if (pb_lazy != nullptr) { PbLazyMaterialize(all, *pb_lazy); }
         CastDominanceFold(state, all, sac_prov);
@@ -127741,6 +127770,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
         AppendHumanPlayDigPlans(state, plans);
         for (TurnSolver::Plan& p : plans) { p.land_decided = true; }
         ApplyProviderPlanIdentityFold(state, plans);
+        ApplyBaseCastDominance(state, plans);
         AppendBreakpointVariants(state, plans);
         // Sub-decision axes on the no-drop path, BOTH mains (unconditional since 2026-09-30, USER
         // HARD RULE docs/design/no-greedy-in-search-window.md). The interior m2 solve arrives here
@@ -129487,6 +129517,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
     PreferMillFetchHold(state, all);
     OrderHumanCycleSeedPlans(state, all);
     ApplyProviderPlanIdentityFold(state, all);
+    ApplyBaseCastDominance(state, all);
     AppendBreakpointVariants(state, all);
     if (EnvOn("MTG_AXES_MEM_TRACE") && all.size() >= 10000)
     { std::fprintf(stderr, "[axes-mem] turn=%d stage=post-bp plans=%zu pre-bp=%lld rss_mb=%lld\n",

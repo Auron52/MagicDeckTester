@@ -66951,6 +66951,36 @@ std::vector<std::string> ShrinesProvider::ActivationDiscardCandidates(const Game
     return out;
 }
 
+bool ShrinesProvider::RestrictedSecondMainLive(const GameState& s) const
+{
+    const int me = s.active_player_index;
+    // "Has attacked" is read as "tapped": no creature this list makes has vigilance or a {T} ability.
+    const bool attacked = std::any_of(s.battlefield.begin(), s.battlefield.end(), [&](const Permanent& p)
+        { return p.controller_index == me && p.tapped && p.card.IsCreature(); });   // a token has no definition
+    if (!attacked) { return false; }
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || !d->params.discard_damage_cost.has_value()) { continue; }
+        std::vector<std::string> names;
+        for (const Card& c : s.ActivePlayer().hand)
+        {
+            const std::string& nm = c.m_name.str();
+            if (!c.m_is_staged && std::find(names.begin(), names.end(), nm) == names.end()
+                && PermAbilitySourceLive(s, me, p.card.m_number, PermAbilityMode::DiscardDamageCreature, &nm))
+            { names.push_back(nm); }
+        }
+        if (names.empty() || ActivationDiscardCandidates(s, *d, names).empty()) { continue; }
+        ManaPool have = AvailableManaPool(s);
+        if (!FloatLeftoverManaEnabled()) { have.AddPool(s.floating_mana); }   // the pool already credits the float
+        if (have.CanPay(EffectiveActivationCost(s, me, p.card, *d->params.discard_damage_cost))) { return true; }
+    }
+    return false;
+}
+bool ShrinesProvider::RestrictedSecondMainAdmits(const GameState&, const Action& a) const
+{ return a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::DiscardDamageCreature; }
+
 // Honden of Infinite Rage goes to the opponent's face: the opponent's creatures never block or attack, and ours are the
 // Spirits we want. (Heuristic only in that "a creature of ours damaged" could matter to some other list.)
 bool ShrinesProvider::ShrineDamageFaceOnly(const GameState&) const { return ShrinesTriggerPruneOn() && ShrinesPruning(); }
@@ -67009,12 +67039,57 @@ void ShrinesProvider::ShrineLootRestrict(const GameState& s, int controller, con
 }
 
 bool ShrinesProvider::CastDominanceLive(const GameState&) const { return ShrinesCastDominanceOn() && ShrinesPruning(); }
-int ShrinesProvider::CastDominanceClass(const GameState&, const CardDefinition& d) const
+// Shattered Heights' activation needs a target in play (nothing here makes a creature in a main phase) and a discard its own
+// rule offers. Casts only shrink that offer (a held Shrine leaves the hand), and a Sanctum of All cast on the way is counted
+// from the hand.
+bool ShrinesProvider::PostEntryActivationLive(const GameState& s, const CardDefinition& d) const
+{
+    if (!d.params.discard_damage_cost.has_value() || HumanPlayActive() || DecisionUnpruned()) { return true; }
+    if (DiscardDamageTargets(s, s.active_player_index).empty()) { return false; }
+    std::vector<std::string> names;
+    for (const Card& c : s.ActivePlayer().hand)
+    {
+        const std::string& nm = c.m_name.str();
+        if (std::find(names.begin(), names.end(), nm) == names.end()) { names.push_back(nm); }
+    }
+    return !ActivationDiscardCandidates(s, d, names).empty();
+}
+namespace
+{
+// Can this turn's mana pay for the whole hand and for the activation of each Sterling Grove and Shattered Heights in it? Then
+// no plan holds a card back to leave that {1} over.
+bool ShrinesHandAllPayable(const GameState& s)
+{
+    const int me = s.active_player_index;
+    ManaCost sum;
+    for (const Card& c : s.ActivePlayer().hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr || c.m_is_staged) { return false; }
+        if (d->card.IsLand()) { continue; }
+        sum = AddManaCosts(sum, EffectiveSpellCost(*d, s));
+        if (d->params.sac_tutor_top_cost.has_value()) { sum = AddManaCosts(sum, EffectiveActivationCost(s, me, c, *d->params.sac_tutor_top_cost)); }
+        if (d->params.discard_damage_cost.has_value()) { sum = AddManaCosts(sum, EffectiveActivationCost(s, me, c, *d->params.discard_damage_cost)); }
+    }
+    ManaPool have = AvailableManaPool(s);
+    if (!FloatLeftoverManaEnabled()) { have.AddPool(s.floating_mana); }   // the pool already credits the float
+    return have.CanPay(sum);
+}
+}   // namespace
+int ShrinesProvider::CastDominanceClass(const GameState& s, const CardDefinition& d) const
 {
     if (ShrinesOrder(d) == 0) { return 0; }
-    // Sterling Grove and Shattered Heights carry an activation usable at once.
-    const bool opens = d.params.sac_tutor_top_cost.has_value() || d.params.discard_damage_cost.has_value();
+    // Sterling Grove and Shattered Heights carry an activation usable at once: the mana a smaller plan leaves may pay for it.
+    const bool opens = (d.params.sac_tutor_top_cost.has_value()
+                        || (d.params.discard_damage_cost.has_value() && PostEntryActivationLive(s, d)))
+                       && !ShrinesHandAllPayable(s);
     return kCastDomAdd | kCastDomLandOk | (opens ? kCastDomOpensBp : 0);
+}
+// Sterling Grove's trailing sacrifice: it runs after the casts, its target does not depend on them, and it draws nothing.
+bool ShrinesProvider::CastDominanceNeutral(const GameState&, const Action& a) const
+{
+    return a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::SacTutorTop
+        && !TurnSolver::IsSacTutorTopLead(a);
 }
 int ShrinesProvider::CastDominanceKeep(const GameState&, const PlanView& v) const
 { return v.actions->empty() && v.land->empty() ? kCastDomKeepBoth : 0; }   // the idle pass always stays

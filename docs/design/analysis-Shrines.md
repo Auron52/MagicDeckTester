@@ -49,7 +49,7 @@ Commits `e058c518d` (card data), `2bcbb96b2` (engine, viewer, tests), then the t
   fd-diverge / nonconv harnesses, a full `mtg-test`, the viewer prompts by hand.
 - General defect found, not fixed (it would move other decks): `SecondMainUnproductive` and the empty-second-main shortcut do not test
   `HornUncoveredPending`, so Herald's Horn, kinship and Forgotten Ancient take their front option unsearched there.
-- Unverified: Puca's Mischief's searched exchange may be dead in real play (UpkeepPinExpiry clears its pin first).
+- Puca's Mischief's searched exchange was dead in real play (`UpkeepPinExpiry` cleared its pin first): fixed in 2ec48ef09, its own commit; it moves the Donate deck.
 
 ## Slowness diagnosis (part 2 step 1, 2026-12-27; binary 017abc6a1, d3 b10, one game per seed, box shared with a smoke tier)
 Instruments: `MTG_TURN_CENSUS`, `MTG_BRANCH_SHAPE`, `MTG_BRANCH_STATS`, `MTG_BRANCH_HEAVY`, `MTG_ROLLOUT_STATS`, `perf`, and a `--batch`
@@ -70,8 +70,19 @@ run for its `bottom_work=` split. Wall figures are contended (part 1's idle-box 
 Fixes that follow: (a) cast-dominance premise for the list (existing `CastDominanceFold`) and the same premise in the greedy walk, full
 set first; (b) provider prunes of the crossing options; (c) the duplicate-legend fold. Baseline units: s1 40,989; s2 68,907.
 
-## Part 2 checkpoint (2026-12-27): drafted, not compiled
-All ten items of part 2 are drafted or designed; nothing of it is in the tree yet. The draft patch, its test file and the apply order are in
-`logs/shrines/part2-draft/` and `logs/shrines/integrator2-handoff.md` of the `shrines` worktree (gitignored). Next: wait for the part 1 smoke
-tier, apply, build, then the verify list. The provider's prunes (`MTG_SHRINES_TRIGGER_PRUNE`, `MTG_SHRINES_CAST_DOMINANCE`) are heuristic
-defaults for the USER to decide; the "cast everything first" playout is one of them and is not an identity.
+## Part 2 (2026-12-27): in the tree
+Built and tested. The draft's "cast everything first" playout is gone; the playout's walk now has an exact value bound
+(`MTG_GREEDY_VALUE_BOUND`, checked by `MTG_GREEDY_VALUE_BOUND_VERIFY=1`). `ShrinesProvider` owns the cast order and the prunes.
+
+Findings of the first test run, and what each was:
+- Unit "idle pass missing" (5 checks): the test read the bare enumeration. With the land drop spent it never lists the pass, for any deck;
+  every searched host appends it (`IdlePassMissing`). The tests now read the root menu a host scores, and also check that no fold removes
+  the enumeration's own pass while the drop is open. `shrines_idle_pass_drop_spent` checks it in play.
+- Three scenarios one turn late (Grove, Shattered Heights, Serra's Sanctum growth): fixture error. They resumed in main 2, which this deck
+  does not play. They now resume in main 1. `shrines_all_decline_prune_on` had only Plains for a {2}{U} card.
+- Behind the Heights fixture was a real gap: its target is our own creature, so discarding before combat costs an attacker, and the
+  line "attack, then discard" was unfindable at any budget. `RestrictedSecondMainLive` opens a second main for that activation only.
+- `ShrineTutorMenu(human)` let the provider narrow a person's menu when only a chooser was bound: fixed.
+- The value bound had two defects, found by its verify mode (1,937 of 68,141 solves): it kept "nothing" where the walk takes a selection
+  worth 0, and it could take the second of two identical Groves without the first.
+- The cast-dominance fold missed every plan holding a Grove sacrifice or a Shattered Heights cast (seed 1, turn 4: 225,540 units).
