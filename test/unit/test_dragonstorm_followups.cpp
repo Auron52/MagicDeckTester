@@ -1,6 +1,5 @@
 // Unit cover for the defects found by the USER-order audit (docs/design/dragonstorm-user-cast-order.md,
 // "Found, not fixed" -> fixed in the 2026-10-10 follow-up round). One TEST_CASE group per lever.
-#include "ai/LinePayProbe.h"   // linepay::LiveForce: the retired rung, pinned with the line payer off
 #include <doctest/doctest.h>
 
 #include "ai/AIEngine.h"
@@ -857,125 +856,6 @@ TEST_CASE("Dragonstorm: a red-only creature beside Karrthus does not hide Karrth
     }
 }
 
-TEST_CASE("Leftover swap: Seething Song keeps the floating {B} Karrthus owes, not the Needle's spare {R} (MTG_LEFTOVER_LINE_SWAP)")
-{
-    // The rung's own behaviour, as it runs with the line payer off and under the NC guard: outside NC the line payer
-    // owns the line and the rung is retired (linepay::RungsRetired, logs/line-payer/standdown-report.md).
-    linepay::LiveForce rung_pin(0);
-    // Mana-clean s30072155 T5, {Ruby Medallion, Seething Song, Karrthus}: Ruby's {2} cracked Lotus Bloom for {B} and
-    // floated one {B}. Song's {1}{R} (Ruby out) drains that {B} into its {1} and taps Sandstone Needle for {R}{R},
-    // floating the second {R}; Karrthus ({3}{B}{R}{G} after Ruby) then has Unclaimed Territory for one of {B}{G}.
-    // The same tap pays both of Song's pips, so the {B} can stay floating: the swap makes that re-attribution.
-    ManaCost song;
-    song.generic = 1;
-    song.red = 1;
-    ManaCost karrthus;
-    karrthus.generic = 3;
-    karrthus.black = 1;
-    karrthus.red = 1;
-    karrthus.green = 1;
-    for (const bool on : { true, false })
-    {
-        CAPTURE(on);
-        ArmFu arm(heurarm::LEFTOVER_LINE_SWAP, on);
-        // The seed's second Needle stays untapped: the strand test reads the board, not Song's coming {R}s.
-        GameState s = BoardFu({ "Sandstone Needle", "Unclaimed Territory", "Sandstone Needle" },
-                              { "Karrthus, Tyrant of Jund" }, 5);
-        for (Permanent& p : s.battlefield)
-        { if (p.card.m_name.str() == "Sandstone Needle") { PutDepletionCounters(s, p, 2); } }
-        s.floating_mana.black = 1;
-        ManaCost line = song;
-        line.generic += karrthus.generic;
-        line.black += karrthus.black;
-        line.red += karrthus.red;
-        line.green += karrthus.green;
-        {
-            LineCostFu lc(line);
-            REQUIRE(TapForCostDirect(s, song, /*for_creature=*/false));
-        }
-        CHECK(std::count_if(s.battlefield.begin(), s.battlefield.end(), [](const Permanent& p)
-        { return p.card.m_name == "Sandstone Needle" && p.tapped; }) == 1);
-        CHECK(s.floating_mana.black == (on ? 1 : 0));
-        CHECK(s.floating_mana.red == (on ? 0 : 1));
-        s.floating_mana.red += 5;   // Song resolves.
-        {
-            LineCostFu lc(karrthus);
-            CHECK(TapForCostDirect(s, karrthus, /*for_creature=*/true) == on);
-        }
-    }
-}
-
-TEST_CASE("Leftover swap: Karrthus leaves the ritual's {R}{R} for Scourge, not two Blooms' spare {B}{G} (MTG_LEFTOVER_LINE_SWAP)")
-{
-    // The rung's own behaviour, as it runs with the line payer off and under the NC guard: outside NC the line payer
-    // owns the line and the rung is retired (linepay::RungsRetired, logs/line-payer/standdown-report.md).
-    linepay::LiveForce rung_pin(0);
-    // Mana-clean s30074081 T4, {Desperate Ritual, Karrthus, Scourge of Valkas}, Ruby Medallion out: Desperate floats
-    // {R}{R}{R}; Karrthus's {3}{B}{R}{G} drains that red into its generic and cracks both Lotus Blooms, so the leftover
-    // is Bloom {B}/{G} and Scourge's {1}{R}{R}{R} has one Mountain for three red pips. Two produced colours stand in
-    // for the drained red together.
-    ManaCost karrthus;
-    karrthus.generic = 3;
-    karrthus.black = 1;
-    karrthus.red = 1;
-    karrthus.green = 1;
-    ManaCost scourge;
-    scourge.generic = 1;
-    scourge.red = 3;
-    for (const bool on : { true, false })
-    {
-        CAPTURE(on);
-        ArmFu arm(heurarm::LEFTOVER_LINE_SWAP, on);
-        GameState s = BoardFu({ "Mountain", "Mountain", "Ruby Medallion", "Lotus Bloom", "Lotus Bloom" },
-                              { "Scourge of Valkas" }, 4);
-        s.battlefield.front().tapped = true;   // the Mountain that paid Desperate Ritual
-        s.floating_mana.red = 3;
-        ManaCost line = karrthus;
-        line.generic += scourge.generic;
-        line.red += scourge.red;
-        {
-            LineCostFu lc(line);
-            REQUIRE(TapForCostDirect(s, karrthus, /*for_creature=*/true));
-        }
-        CHECK((s.floating_mana.red >= 2) == on);
-        {
-            LineCostFu lc(scourge);
-            CHECK(TapForCostDirect(s, scourge, /*for_creature=*/true) == on);
-        }
-    }
-}
-
-TEST_CASE("Opener line keeps a floating colour the named line owes and no untapped source makes (MTG_UNSEEN_KEEP_SCARCE)")
-{
-    // The rung's own behaviour, as it runs with the line payer off and under the NC guard: outside NC the line payer
-    // owns the line and the rung is retired (linepay::RungsRetired, logs/line-payer/standdown-report.md).
-    linepay::LiveForce rung_pin(0);
-    // Dragonstorm gate s30083167 T7: Desperate Ritual's Bloom crack left {B}{B}{R}{R}{R} floating; the line still casts
-    // Apex of Power (an opener) and then Dragonlord Kolaghan {4}{B}{R}. Seething Song's {2}{R} drained the black first
-    // (the historical WUBRG order an opener line keeps) with red sources untapped, and Kolaghan lost its {B}.
-    ManaCost song;
-    song.generic = 2;
-    song.red = 1;
-    ManaCost line = song;
-    line.generic += 4 + 7;   // Kolaghan's {4}, Apex's {7}
-    line.black += 1;         // Kolaghan
-    line.red += 1 + 3;       // Kolaghan, Apex
-    for (const bool on : { true, false })
-    {
-        CAPTURE(on);
-        ArmFu arm(heurarm::UNSEEN_KEEP_SCARCE, on);
-        GameState s = BoardFu({ "Mountain", "Mountain" }, { "Dragonlord Kolaghan", "Apex of Power" }, 7);
-        s.floating_mana.black = 2;
-        s.floating_mana.red = 3;
-        {
-            LineCostFu lc(line);
-            LineOpensUnseenScope unseen(true);
-            REQUIRE(TapForCostDirect(s, song, /*for_creature=*/false));
-        }
-        CHECK((s.floating_mana.black >= 1) == on);
-    }
-}
-
 TEST_CASE("Line float: a spare source pays the generic before floating colour the line still owes (MTG_LINE_FLOAT_TAP_FIRST)")
 {
     // s7100081 T2's shape: an Unclaimed Territory up, {R}{R} floating off Rite of Flame, and Ruby Medallion's {2}
@@ -1286,157 +1166,11 @@ std::vector<Action> NeedleLineFu(const GameState& s)
 }
 }   // namespace
 
-TEST_CASE("Line-spare generic: a colour-short line pays a generic pip with the spare {C} first (MTG_LINE_SPARE_GENERIC_FIRST)")
+// THE LINE PAYER: the boards of the deleted line-spare rung's depletion tier and filter feed (MTG_LINE_SPARE_DEPLETION,
+// MTG_LINE_SPARE_FILTER_FEED; deleted 2026-12-27), applied as plans. The line backtracker re-chooses the first cast's
+// payment when the second drops (the Needle / the Tower pays the generic, the second {U} survives).
+TEST_CASE("Line payer: {Treasure Hunt x2} and {Land's Edge, Treasure Hunt} pay both")
 {
-    // The rung's own behaviour, as it runs with the line payer off and under the NC guard: outside NC the line payer
-    // owns the line and the rung is retired (linepay::RungsRetired, logs/line-payer/gaps-report.md).
-    linepay::LiveForce rung_pin(0);
-    const GameState s0 = NeedleTerritoryFu();
-    const std::vector<Action> line = NeedleLineFu(s0);
-    ManaCost total;
-    for (const Action& a : line) { AddManaCost(total, a.cost); }
-    ManaCost med;
-    med.generic = 2;
-    ManaCost rite;
-    rite.red = 1;
-    // The exact walk (lever-independent) reads the USER order as payable: the {C} and one {R} on the
-    // Medallion, the other {R} floating for Rite. The payer must realise the same payment.
-    CHECK(ExactOrderFirstUnpayable(s0, line, { 0, 1, 2, 3, 4 }) == -1);
-    for (const bool on : { true, false })
-    {
-        CAPTURE(on);
-        ArmFu arm(heurarm::LINE_SPARE_GENERIC_FIRST, on);
-        {
-            GameState s = s0;
-            LineCostFu lc(total);
-            REQUIRE(TapForCostDirect(s, med, /*for_creature=*/false));
-            CHECK(PermFu(s, "Sandstone Needle").tapped);
-            CHECK(PermFu(s, "Unclaimed Territory").tapped == on);
-            CHECK(s.floating_mana.red == (on ? 1 : 0));
-            // ...so Rite of Flame's {R} is payable next (off: only the Territory's {C} is left).
-            CHECK(TapForCostDirect(s, rite, /*for_creature=*/false) == on);
-        }
-        {
-            // No live line: this lever stands down. With MTG_CCO_HAND_DEMAND off it is the historical tap (the
-            // Needle pays both pips, the Territory stays up, and the castable Rite of Flame in hand is left with
-            // only the Territory's noncreature {C}, which cannot pay its {R}). MTG_CCO_HAND_DEMAND (items C+I,
-            // default ON) reads that same hand demand without a line: a wide colored_creature_only land takes the
-            // generic while a castable noncreature hand card has a coloured pip, so the Territory's {C} pays and the
-            // Needle's second {R} floats for Rite -- the same payment the line-spare rule makes above.
-            for (const bool hd : { false, true })
-            {
-                CAPTURE(hd);
-                ArmFu hand(heurarm::CCO_HAND_DEMAND, hd);
-                GameState s = s0;
-                REQUIRE(TapForCostDirect(s, med, /*for_creature=*/false));
-                CHECK(PermFu(s, "Unclaimed Territory").tapped == hd);
-                CHECK(s.floating_mana.red == (hd ? 1 : 0));
-                CHECK(TapForCostDirect(s, rite, /*for_creature=*/false) == hd);
-            }
-        }
-    }
-    {
-        // NOT SHORT: with two Mountains as well the board alone makes every {R} the rest of a Medallion ->
-        // Rite line owes, so the rule stands down and both arms tap exactly alike.
-        GameState sa = NeedleTerritoryFu();
-        PutFu(sa, "Mountain", 350);
-        PutFu(sa, "Mountain", 351);
-        ManaCost owes = med;
-        owes.red = 1;
-        std::vector<bool> tapped_on, tapped_off;
-        for (const bool on : { true, false })
-        {
-            ArmFu arm(heurarm::LINE_SPARE_GENERIC_FIRST, on);
-            GameState s = sa;
-            LineCostFu lc(owes);
-            REQUIRE(TapForCostDirect(s, med, /*for_creature=*/false));
-            for (const Permanent& p : s.battlefield) { (on ? tapped_on : tapped_off).push_back(p.tapped); }
-        }
-        CHECK(tapped_on == tapped_off);
-    }
-}
-
-TEST_CASE("Line-spare generic, depletion tier: {Treasure Hunt x2} off Saprazzan Skerry + Sandstone Needle pays both (MTG_LINE_SPARE_DEPLETION)")
-{
-    // The rung's own behaviour, as it runs with the line payer off and under the NC guard: outside NC the line payer
-    // owns the line and the rung is retired (linepay::RungsRetired, logs/line-payer/gaps-report.md).
-    linepay::LiveForce rung_pin(0);
-    // mana-clean item 6, treasure_hunt s30060139 T3: Hunt 1's {U} taps the Skerry ({U}{U}); its {1} must tap the
-    // Needle ({R}{R}) rather than eat the second {U}, or Hunt 2's {U} is unpayable. The Needle is a depletion land,
-    // which the plain spare set excludes; the depletion tier admits it only on a SHORT line.
-    GameState s0 = BoardFu({ "Saprazzan Skerry", "Sandstone Needle" }, { "Treasure Hunt", "Treasure Hunt" }, 3);
-    for (Permanent& p : s0.battlefield) { PutDepletionCounters(s0, p, 2); }
-    ManaCost hunt;
-    hunt.generic = 1;
-    hunt.blue = 1;
-    ManaCost total = hunt;
-    AddManaCost(total, hunt);
-    for (const bool on : { true, false })
-    {
-        CAPTURE(on);
-        ArmFu arm(heurarm::LINE_SPARE_DEPLETION, on);
-        GameState s = s0;
-        LineCostFu lc(total);
-        REQUIRE(TapForCostDirect(s, hunt, /*for_creature=*/false));
-        CHECK(PermFu(s, "Saprazzan Skerry").tapped);
-        CHECK(PermFu(s, "Sandstone Needle").tapped == on);
-        CHECK(s.floating_mana.blue == (on ? 1 : 0));
-        CHECK(TapForCostDirect(s, hunt, /*for_creature=*/false) == on);
-    }
-    {
-        // No live line: the historical tap on both arms (the Skerry pays both pips, the Needle stays up).
-        ArmFu arm(heurarm::LINE_SPARE_DEPLETION, true);
-        GameState s = s0;
-        REQUIRE(TapForCostDirect(s, hunt, /*for_creature=*/false));
-        CHECK_FALSE(PermFu(s, "Sandstone Needle").tapped);
-    }
-}
-
-TEST_CASE("Line-spare generic, filter feed: {Land's Edge + Treasure Hunt} off Skerry + two Cascade Bluffs + Reliquary Tower pays both (MTG_LINE_SPARE_FILTER_FEED)")
-{
-    // The rung's own behaviour, as it runs with the line payer off and under the NC guard: outside NC the line payer
-    // owns the line and the rung is retired (linepay::RungsRetired, logs/line-payer/gaps-report.md).
-    linepay::LiveForce rung_pin(0);
-    // mana-clean item 6, treasure_hunt s30070121 T4: Land's Edge's {R}{R} taps the Skerry ({U}{U}) and feeds one {U}
-    // to a Bluffs; its {1} must tap the Tower ({C}) rather than eat the second {U}, which is the other Bluffs' only
-    // feed and Hunt's {U}. The plain over-count credits the unfed Bluffs with two {U}, so the line read as not short.
-    GameState s0 = BoardFu({ "Saprazzan Skerry", "Cascade Bluffs", "Cascade Bluffs", "Reliquary Tower" },
-                           { "Land's Edge", "Treasure Hunt" }, 4);
-    for (Permanent& p : s0.battlefield) { if (&p == &PermFu(s0, "Saprazzan Skerry")) { PutDepletionCounters(s0, p, 1); } }
-    ManaCost edge;
-    edge.generic = 1;
-    edge.red = 2;
-    ManaCost hunt;
-    hunt.generic = 1;
-    hunt.blue = 1;
-    ManaCost total = edge;
-    AddManaCost(total, hunt);
-    for (const bool on : { true, false })
-    {
-        CAPTURE(on);
-        ArmFu arm(heurarm::LINE_SPARE_FILTER_FEED, on);
-        GameState s = s0;
-        LineCostFu lc(total);
-        REQUIRE(TapForCostDirect(s, edge, /*for_creature=*/false));
-        CHECK(PermFu(s, "Reliquary Tower").tapped == on);
-        CHECK(s.floating_mana.blue == (on ? 1 : 0));
-        CHECK(TapForCostDirect(s, hunt, /*for_creature=*/false) == on);
-    }
-    {
-        // No live line: the historical tap on both arms (the Tower stays up).
-        ArmFu arm(heurarm::LINE_SPARE_FILTER_FEED, true);
-        GameState s = s0;
-        REQUIRE(TapForCostDirect(s, edge, /*for_creature=*/false));
-        CHECK_FALSE(PermFu(s, "Reliquary Tower").tapped);
-    }
-}
-
-// THE LINE PAYER, the line-spare rung retired (linepay::RungsRetired): the depletion-tier and filter-feed boards above,
-// applied as plans. The rung's per-payment hold is gone; the line backtracker re-chooses the first cast's payment when
-// the second drops (the Needle / the Tower pays the generic, the second {U} survives).
-TEST_CASE("Line payer: {Treasure Hunt x2} and {Land's Edge, Treasure Hunt} pay both with the line-spare rung retired")
-{
-    linepay::LiveForce lp(1);
     {
         GameState s = BoardFu({ "Saprazzan Skerry", "Sandstone Needle" }, { "Treasure Hunt", "Treasure Hunt" }, 3);
         for (Permanent& p : s.battlefield) { PutDepletionCounters(s, p, 2); }
@@ -1460,15 +1194,12 @@ TEST_CASE("Line payer: {Treasure Hunt x2} and {Land's Edge, Treasure Hunt} pay b
     }
 }
 
-TEST_CASE("Line-spare generic, apply level: the T2 line on Needle + Territory casts Dragonstorm (MTG_LINE_SPARE_GENERIC_FIRST)")
+TEST_CASE("Line-spare generic, apply level: the T2 line on Needle + Territory casts Dragonstorm")
 {
     // The rollout apply (ApplyPlanDirect) pays through the same shared payer as the executor: the whole
     // ordered line "Medallion, Rite, Seething, Seething, Dragonstorm" resolves (s3104 gi101's T2 kill).
-    // The ritual-plus-reducer payable-order walk also finds this paying line with the generic lever off.
-    for (const bool on : { true, false })
+    // (The native generic-first rung this once toggled, MTG_LINE_SPARE_GENERIC_FIRST, was deleted 2026-12-27.)
     {
-        CAPTURE(on);
-        ArmFu arm(heurarm::LINE_SPARE_GENERIC_FIRST, on);
         ArmFu user(heurarm::DRAGONSTORM_USER_ORDER, true);
         GameState s = NeedleTerritoryFu();
         TurnSolver::Plan plan;

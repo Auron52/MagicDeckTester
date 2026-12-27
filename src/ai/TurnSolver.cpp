@@ -12600,15 +12600,6 @@ static bool DomainWidenPartialOn()
     static const bool on = EnvOn("MTG_DOMAIN_WIDEN_PARTIAL", true);
     return heurarm::Flag(heurarm::DOMAIN_WIDEN_PARTIAL, on);
 }
-// MTG_RAMP_FILTER_C_FEED (DEFAULT ON; =0 -> a ramp filter's feed is assumed coloured). See the RAMP-FILTER
-// {C} FEED relabel at EnumeratePlans' flat mana test.
-// RETIRED with the line payer on (linepay::RungsRetired, 2026-12-25; under the NC guard too since 2026-12-27): the walks' line payer pays
-// the {C} feed itself there (test_ramp_filter_c_feed.cpp). It runs under NC and with MTG_LINE_PAYER=0.
-static bool RampFilterCFeedOn()
-{
-    static const bool on = EnvOn("MTG_RAMP_FILTER_C_FEED", true);
-    return heurarm::Flag(heurarm::RAMP_FILTER_C_FEED, on);
-}
 // MTG_RESERVE_GRANTED_BODIES (DEFAULT ON; =0 -> granted bodies are never held). See the DorkReserve
 // class in BatchPrepayMainCasts: a body that taps for mana only through a grant is held like a dork.
 static bool ReserveGrantedBodiesOn()
@@ -15203,7 +15194,7 @@ static bool SeqWalkFixedOrderImpl(const GameState& state, const std::vector<Acti
     GameState& cp = _pay_scratch.Board();
     // MTG_LINE_PAYER walks: records this walk's cast payments in a walk's pass 2 (inert otherwise).
     std::optional<linepay::WalkFrame> _lp_wf;
-    const bool _lp_walk = dfs == nullptr && linepay::LiveOn();   // the payability walks and the demand walk
+    const bool _lp_walk = dfs == nullptr;   // the payability walks and the demand walk
     if (_lp_walk) { _lp_wf.emplace(cp); }
     int _lp_oks = 0;          // casts this walk paid (a failure with none before it has nothing to re-choose)
     bool _lp_unmod = false;   // a cast the backtracker does not model (LinePayProbe.cpp UnmodeledIn) was paid or failed
@@ -80006,33 +79997,9 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
     }
     // A non-empty float (e.g. a ritual's output) would be clobbered by the pre-load; producer turns
     // are declined below regardless, but guard here too so the reserve stays byte-identical there.
-    //
-    // COUNT THE FLOAT INSTEAD (MTG_PREPAY_FLOAT_POOL, DEFAULT ON; =0 restores the decline). The
-    // clobbering was the decline's only reason (f154d64b1: "would be clobbered by the pre-load"), and
-    // it is a property of the pre-load, not of joint payment: the joint solve takes a starting pool
-    // (TapForCostBacktrack's `floating`), spends it first and feeds filters from it, and its
-    // out_full_pool is that pool PLUS what the taps made -- so building the pre-load from it, as
-    // below, replaces the float with a pool that already contains it. Nothing is lost or invented.
-    // What the decline cost: a plan's SacForMana is cracked by both apply worlds' pre-pass BEFORE this
-    // call, so every line that sacrifices a Generator Servant (or a Lotus Bloom, a Treasure action)
-    // fell to the per-cast greedy. NivMizzetCombo s71009 T4, {Niv-Mizzet, the Firemind; Curiosity}
-    // off Spirebluff Canal + Island + Saprazzan Skerry + a fresh Cascade Bluffs + Sol Ring with the
-    // Servant's {C}{C} floating: Niv took the Canal's {R} and the Bluffs' {R}{R}, so Curiosity's {U}
-    // had no source -- while Niv off the {C}{C}, the Skerry's {U}{U} and the Bluffs fed by the Island
-    // leaves the Canal for Curiosity. The same casts without the Servant prepaid and paid both.
-    // Only a PLAIN float is counted: no `wild` (its pinning is the ambiguity PP_WILD declines on) and
-    // no snow provenance (the solve cannot carry it); anything else keeps the decline.
-    const bool float_in = state.floating_mana.Total() != 0;
-    if (float_in)
-    {
-        const ManaPool& f = state.floating_mana;
-        // MTG_PREPAY_COLOURS: a plain any-colour float is settled with the rest of the pool (PrepayColoursFit).
-        const bool wild_ok = f.wild == 0
-                          || (PrepayColoursOn() && f.wild_c == 0 && f.wild_phantom == 0 && f.wild_conv == 0);
-        if (!PrepayFloatPoolOn() || linepay::RungsRetired() || !wild_ok
-            || f.snow_units != 0)
-        { return Pp(PP_FLOAT_NZ); }
-    }
+    // (MTG_PREPAY_FLOAT_POOL, which counted a plain float into the joint solve instead, was a native-payer
+    // rung retired under the line payer and deleted with the MTG_LINE_PAYER switch, 2026-12-27.)
+    if (state.floating_mana.Total() != 0) { return Pp(PP_FLOAT_NZ); }
     // SUBTYPE-RESTRICTED MANA WITH AN ABILITY / ANY-COMBINATION CLAUSE (Smokebraider: "Spend this mana
     // only to cast Elemental spells or activate abilities of Elementals"). The joint solve pays every
     // cast of the batch out of ONE pool with no paying-spell identity (PayingSpellCard is unset there,
@@ -80696,7 +80663,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
     };
     // The joint solve's STARTING pool: the counted float (MTG_PREPAY_FLOAT_POOL), else empty -- the
     // literal empty pool, so every float-free call is byte-identical to the pre-lever solve.
-    const ManaPool               bt_start = float_in ? fm_snap : ManaPool{};
+    const ManaPool               bt_start = ManaPool{};
     const int  la  = state.players[active].life;
     const int  lo  = state.players[1 - active].life;
     const bool oll = state.opponent_lost_life_this_turn;
@@ -81391,7 +81358,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
     // a solve is rejected and the turn declines to the per-cast payer (exact, by identity).
     // Not with a counted float (MTG_PREPAY_FLOAT_POOL): the stages split the bill between two solves, and
     // which of them may spend the float is a question this fallback was never built to answer.
-    if (!ok && big_mixed && !float_in)
+    if (!ok && big_mixed)
     {
         ManaCost c_small = combined;
         c_small.hybrid_count = 0;   // the stages pay the flat bill (c_bigq carries no hybrid pairs)
@@ -81468,7 +81435,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
     // docs/design/slivers-restricted-mana-tap-order-bug.md, now measurably motivated.
     bool mixed_ok = false;
     ManaPool mixed_p_crea, mixed_p_nonc;   // each stage's own production (creature-only routing below)
-    if (!ok && !all_creatures && g_prepay_mixed_on && c_crea.ManaValue() > 0 && !float_in)   // see big_mixed
+    if (!ok && !all_creatures && g_prepay_mixed_on && c_crea.ManaValue() > 0)   // see big_mixed
     {
         auto restore = [&]()
         {
@@ -81652,7 +81619,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
     // Not with a counted float, a reveal surcharge or a flattened bill (more than four hybrid pairs):
     // the stages split the bill, and those are the shapes whose split this does not know.
     bool aura_staged = false;   // stage 1 is pre-loaded below; the casts after it pay one at a time
-    if (!ok && _aura_host_hold.n > 0 && PrepayAuraStageOn() && !float_in && !any_reveal_act
+    if (!ok && _aura_host_hold.n > 0 && PrepayAuraStageOn() && !any_reveal_act
         && !hybrid_overflow && n + _aura_host_hold.n <= 64)
     {
         thread_local std::vector<std::pair<const CardDefinition*, int>> st_auras;   // (Aura, host)
@@ -82343,7 +82310,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
                     }
                     // The solve's leftover: everything it produced (`produced`, the joint solve's full pool -- the
                     // float itself is pre-loaded only below) plus the incoming float, less the batch's bill.
-                    const int solve_left = static_cast<int>(produced.Total()) + (float_in ? 0 : fm_snap.Total())
+                    const int solve_left = static_cast<int>(produced.Total()) + fm_snap.Total()
                                          - combined.ManaValue();
                     // MTG_SCALER_WALK_TRACE=1 (diagnosis only, print-only): the two leftovers this choice compares.
                     static const bool s_walk_trace = EnvOn("MTG_SCALER_WALK_TRACE");
@@ -82450,7 +82417,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
         for (int i = 0; i < 6; ++i) { if (free_[i] < 0) { free_[i] = 0; } }   // guard; the solve covers the pips
         // Fund the generic requirement out of `free`, colourless first, then the largest surplus.
         int need = combined.generic;
-        int c_funded = 0;   // free {C} units laundered into the generic `wild` (the haste note below)
+        int c_funded = 0;   // free {C} units laundered into the generic `wild`
         int fund_col[5] = { 0, 0, 0, 0, 0 };   // the colour-funded part of the `wild`, by TRUE colour
         while (need > 0 && free_[5] > 0) { --free_[5]; --need; ++c_funded; }
         while (need > 0)
@@ -82506,24 +82473,6 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
             pool.colorless += c_keep;
             c_funded_kept   = c_keep;
             prepay_c_kept   = c_keep;
-        }
-        // GENERATOR SERVANT'S HASTE TAG survives a counted float (MTG_PREPAY_FLOAT_POOL). The tag is a
-        // subset count of floating {C} (GameState::floating_haste_c), and a creature spell takes ONE
-        // tagged {C} on its own bill first (TakeHasteFloatForCreatureSpell) -- so the units must still
-        // BE {C} in the pre-load, not `wild`. Funding the generic colourless-first above laundered them,
-        // so give back as many as were laundered, up to the tagged units the solve left (a feed spends
-        // untagged {C} first -- HasteFloatUnits' rule -- so min(tag, produced {C}) survived). Sound for
-        // the pinning: the generic is still funded by `wild` + these {C}, and SpendFloatingTowardCost
-        // pays a generic pip wild-first, colourless next, so no pinned colour is reached while either
-        // lasts. Not when a {C} PIP is in play (this batch's own, or one the line still owes): that pip
-        // makes the drain hold {C} back, and a generic would then take a pinned colour.
-        if (float_in && combined.colorless == 0 && g_line_unpaid_cost.colorless == 0)
-        {
-            const int tag_left = std::min(state.floating_haste_c, produced.colorless);
-            int keep = std::min(c_funded, std::max(0, tag_left - pool.colorless));
-            keep = std::min(keep, pool.wild);
-            pool.colorless += keep;
-            pool.wild      -= keep;
         }
         // THE COLOUR-FUNDED `wild` KEEPS ITS TRUE COLOUR (MTG_PREPAY_WILD_TRUE, CR 106.1b; USER 2026-11-13: "we
         // should fix this 'wild' mana issue"). The generic above was funded out of the surplus colours and booked
@@ -82676,7 +82625,6 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
         state.prepay_wild_true.stamp = PrepayCStampNow(state);
     }
     // The haste tag never outgrows the {C} it marks (see the retention above; a no-op without a tag).
-    if (float_in) { ClampHasteFloat(state); }
     if (big_pp != nullptr && FloatLeftoverManaEnabled()) { AddBigSpellFloat(state, big_moved, *big_pp); }
     // CREATURE-ONLY PROVENANCE (see GameState::floating_creature_mana). An all-creature batch may tap
     // a creature_mana_only source (Somberwald Sage), and its output must not survive the batch as
@@ -82819,7 +82767,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
             // bookkeeping only (the standing exemption); both apply worlds call this, so they move in lockstep.
             static const bool s_gen_surplus = EnvOn("MTG_PREPAY_GENERAL_SURPLUS", true);
             ManaPool keep;
-            if (s_gen_surplus && n_restricted == 1 && all_bursts && burst_yield > 0 && !float_in)
+            if (s_gen_surplus && n_restricted == 1 && all_bursts && burst_yield > 0)
             {
                 const ManaPool& fl = state.floating_mana;
                 const int prod[5] = { produced.white, produced.blue, produced.black, produced.red, produced.green };
@@ -83581,7 +83529,7 @@ static bool LinePayWalkStated(const GameState& walk_from, const std::vector<Stat
     PayScratch scratch(walk_from);
     GameState& cp = scratch.Board();
     std::optional<linepay::WalkFrame> wf;
-    if (record && linepay::LiveOn()) { wf.emplace(cp); }
+    if (record) { wf.emplace(cp); }
     for (const StatedStep& st : steps)
     {
         if (st.pay)
@@ -86449,12 +86397,6 @@ static void ApplyPlanDirectLinePay(GameState& state, const TurnSolver::Plan& pla
     // Taken at once, so a nested apply never sees it.
     const GameState* const given_entry = t_atkrel_entry;
     t_atkrel_entry = nullptr;
-    if (!linepay::LiveOn())
-    {
-        ApplyPlanDirectOnce(state, plan_in, is_pre_combat, out_breakpoint, bp_capture, bp_resume, caller_line,
-                            passive_complete, passive_events);
-        return;
-    }
     int why = 0;
     if (manaoracle::t_hook != nullptr || linepay::t_suppress_lrk != 0) { why = 1; }
     else if (!linepay::IsRealBoard(state) && !linepay::LiveRolloutOn()
@@ -86566,7 +86508,7 @@ namespace atkrel
 static bool On()
 {
     static const bool v = EnvOn("MTG_LINE_PAYER_ATTACK", true);   // DEFAULT ON; =0 disables
-    return heurarm::Flag(heurarm::LINE_PAYER_ATTACK, v) && linepay::LiveOn();
+    return heurarm::Flag(heurarm::LINE_PAYER_ATTACK, v);
 }
 // The beyond-horizon rollouts (the line payer's MTG_LINE_PAYER_ROLLOUT scope). DEFAULT OFF (USER 2026-12-26: "I think
 // the attack fix could be skipped in the playouts"): the rollouts keep the payer's own payment, the search window and the
@@ -90389,10 +90331,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             NoteLineSeqCast(def);           // MTG_LINE_SEQ_REST (executor twin: CastSpellFromHand)
             cast_haste_from_mana = is_creature && !bestow && TakeHasteFloatForCreatureSpell(state, pay_bill);
             bool paid_ok = false;
-            // MTG_LINEPAY_PROBE (count-only) / MTG_LINE_PAYER (live): record the cast's payment; on a live re-apply the
+            // The line payer (and the count-only MTG_LINEPAY_PROBE): record the cast's payment; on a live re-apply the
             // line backtracker's pinned payment for this cast is applied instead of the payer's (LinePayProbe.h).
             bool pin_paid = false;
-            if (linepay::On())
             {
                 linepay::CastPre(state, pay_bill, is_creature, def.card, g_pay_sac_victim, reserved_host, name.c_str(),
                                  (def.params.untap_x_mana_sources
@@ -90408,7 +90349,6 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             }
             if (!pin_paid)
             {
-                ScarceHeldOnlyScope _sho(reserved_host > 0);   // the scarce hold outranks the host's (ManaPayment.h)
                 PayReservedHostScope _prh(reserved_host);   // the rest walk releases it (MTG_LINE_SEQ_LAND_AURA)
                 // A power doubler pays through the shared combat-payment hook (MTG_DOUBLER_COMBAT_PAY; executor
                 // twin: CastSpellFromHand); every other cast, and every doubler without a ledger, pays here.
@@ -90423,7 +90363,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             }
             _esp.End(paid_ok);
             // MTG_LINEPAY_PROBE (hook A on a drop). On the restart's status chain a restart RETURNS (LinePayProbe.h).
-            if (linepay::On() && linepay::CastPost(state, paid_ok, rs_cast)) { return; }
+            if (linepay::CastPost(state, paid_ok, rs_cast)) { return; }
             if (!paid_ok && cast_haste_from_mana) { UndoHasteFloatTake(state); cast_haste_from_mana = false; }
             if (paid_ok)
             {
@@ -103172,12 +103112,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
     // selection. Zero live scaling sources -> every other deck/state is byte-identical.
     int domain_mask = 0, live_scaling = 0;
     if (DomainWidenEnabled()) { ScalingWidenScan(state, domain_mask, live_scaling); }
-    // Untapped ramp filters on the board (Izzet Signet / Ferrous Lake: "{1}, {T}: add two colours") -- the
-    // RAMP-FILTER {C} FEED relabel below. Plus, per subset, the ramp-filter rocks it casts.
-    int n_ramp_filters = 0;
     int n_live_filter_gains = 0;
-    bool any_cast_ramp_filter = false;
-    bool fresh_ramp_filter = false;
     // AvailableManaPool prices a fed filter land as one source, although its
     // {U/R},{T} ability returns two mana. A multi-cast payment can spend the
     // surplus on a later cast even when the single-route filter retry misses
@@ -103211,22 +103146,6 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
             if (d != nullptr && (d->params.untap_target_land
                                  || UntapLandSourceDef(state, p) != nullptr))
             { ++ready_aura_untappers; }
-        }
-    }
-    if (RampFilterCFeedOn() && !linepay::RungsRetired())   // MTG_LINE_PAYER=0 only (LinePayProbe.h RungsRetired)
-    {
-        for (const Permanent& p : state.battlefield)
-        {
-            if (p.controller_index != state.active_player_index || p.tapped) { continue; }
-            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-            if (!d || !d->params.ramp_filter || !CanTapNow(p, state.battlefield)) { continue; }
-            ++n_ramp_filters;
-            if (p.entered_this_turn) { fresh_ramp_filter = true; }
-        }
-        for (const Action& a : cands)
-        {
-            if (a.kind == Action::Kind::CastFromHand && a.def && a.def->params.ramp_filter && a.rock_mana.Total() > 0)
-            { any_cast_ramp_filter = true; break; }
         }
     }
     // Same-turn SCALED-DORK GROWTH scan (EnumeratePlans ONLY -- see the credit below). A live
@@ -104938,34 +104857,6 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                 credited = true;
             }
         }
-        // RAMP-FILTER {C} FEED (MTG_RAMP_FILTER_C_FEED; mana-completeness-oracle.md 13.5). A fed ramp filter is
-        // credited "+1 wild" (AddSourceToPool), which silently assumes the unit that feeds its {1} was
-        // coloured. A {C} can feed it just as well and comes back as two colours, so up to one {C} per
-        // filter is really colour: NivMizzetCombo s1100028 gi27 T6, Generator Servant's {C}{C} crack into
-        // Izzet Signet for {U}{R} pays Niv-Mizzet, Parun's six pips + Brainstorm (7 coloured off a pool the
-        // model read as 6 coloured + {C}{C}). Relabel as wild that can still pay a {C} pip (wild_c), so the
-        // total is unchanged and only colour widens -- never pessimistic.
-        if (n_ramp_filters > 0 || any_cast_ramp_filter)
-        {
-            int n = n_ramp_filters;
-            if (any_cast_ramp_filter)
-            {
-                for (int j : sel)
-                {
-                    const Action& c = cands[static_cast<std::size_t>(j)];
-                    if (c.kind == Action::Kind::CastFromHand && c.def && c.def->params.ramp_filter
-                        && c.rock_mana.Total() > 0) { ++n; }
-                }
-            }
-            const int k  = std::min(eff.colorless, n);
-            const int kn = std::min(eff_nc.colorless, n);
-            if (k > 0 || kn > 0)
-            {
-                eff.colorless    -= k;  eff.wild    += k;  eff.wild_c    += k;
-                eff_nc.colorless -= kn; eff_nc.wild += kn; eff_nc.wild_c += kn;
-                credited = true;
-            }
-        }
         // A newly cast Extraplanar Lens can double lands with the imprinted name that have
         // not paid for it. Credit only a pinned imprint that the unboosted board can cast. This is
         // an upper bound: a searched branch's rollout (and a human line's committed apply)
@@ -105721,16 +105612,6 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
             && noncreature_combined.ManaValue()
                    <= static_cast<int>(pool_noncreature.Total()) + n_live_filter_gains;
         if (existing_filter_uncertain) { mana_reject = false; _ct.label = "existing-filter"; }
-        // A newly played ramp-filter land is already in this frame's board, but
-        // the filter fallback walks only one payment for each cast. That greedy
-        // choice can strand the following cast even when another feed/payment
-        // order pays both (Breaching Dragonstorm gi101733 T8). Admit only a
-        // multi-cast subset whose total and noncreature totals fit the optimistic
-        // pool; the real apply still judges the exact sequence.
-        const bool fresh_filter_uncertain = mana_reject && fresh_ramp_filter && sel.size() >= 2
-            && combined.ManaValue() <= static_cast<int>(pool.Total())
-            && noncreature_combined.ManaValue() <= static_cast<int>(pool_noncreature.Total());
-        if (fresh_filter_uncertain) { mana_reject = false; _ct.label = "fresh-ramp-filter"; }
         // The flat pool excludes a human Satyr's literal target choice. A
         // selected untap action may supply the later cast, and the exact
         // ApplyPlan trial (then the committed apply) judges the real order.
@@ -105858,7 +105739,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
             have_eff = have_haste;
         }
         bool have_untap[5];
-        if (!sel_col_reducer && !fresh_filter_uncertain
+        if (!sel_col_reducer
             && !SubsetPayable(have_eff, cands, sel, &colour_demand)
             && !(any_untap_ritual && SubsetCastsUntapRitual(cands, sel)
                  && SubsetPayable(untap_colors.Widen(state, have_eff, have_untap), cands, sel, &colour_demand)

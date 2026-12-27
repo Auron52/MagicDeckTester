@@ -221,37 +221,33 @@ struct Report
 {
     ~Report()
     {
-        if (!On()) { return; }
         std::lock_guard<std::mutex> lk(g_mu);
         for (const auto& [job, sv] : Table())
         {
             Stats merged;
             MergedStats(sv, merged);
             const Stats& s = merged;
-            if (LiveOn())
-            {
-                std::fprintf(stderr,
-                    "[linepay-live] job=%s live_applies=%lld restarts=%lld redrop=%lld pinned=%lld stale=%lld guard=%lld"
-                    " inelig_ctx=%lld inelig_rollout=%lld inelig_bp=%lld inelig_short=%lld drops=%lld single=%lld"
-                    " root_inf=%lld arrival=%lld realised=%lld exhausted=%lld capped=%lld unmod=%lld nodes=%lld us=%lld"
-                    " max_us=%lld enum_trunc=%lld w_pass2=%lld w_frames=%lld w_flip=%lld w_would=%lld"
-                    " d_walks=%lld d_strands=%lld d_realised=%lld d_restarts=%lld"
-                    " h_any=%lld h_draw=%lld h_look=%lld h_opp=%lld h_flip=%lld h_blocked=%lld hs_strands=%lld"
-                    " hs_realised=%lld oc_checks=%lld oc_nfail=%lld oc_strands=%lld oc_realised=%lld oc_applied=%lld"
-                    " oc_stale=%lld oc_us=%lld rs_ret=%lld\n",
-                    job.c_str(), s.live_applies.load(), s.live_restarts.load(), s.live_redrop.load(), s.live_pinned.load(),
-                    s.live_stale.load(), s.live_guard.load(), s.live_inelig_ctx.load(), s.live_inelig_rollout.load(),
-                    s.live_inelig_bp.load(), s.live_inelig_short.load(), s.drops.load(), s.a_single.load(),
-                    s.a_root_inf.load(), s.a_arrival.load(), s.a_realised.load(), s.a_exhausted.load(), s.a_capped.load(),
-                    s.a_unmodeled.load(), s.a_nodes.load(), s.a_us.load(), s.a_max_us.load(), s.a_enum_trunc.load(),
-                    s.w_pass2.load(), s.w_frames.load(), s.w_flip.load(), s.w_would.load(),
-                    s.d_walks.load(), s.d_strands.load(), s.d_realised.load(), s.d_restarts.load(),
-                    s.h_any.load(), s.h_draw.load(), s.h_look.load(), s.h_opp.load(), s.h_flip.load(), s.h_blocked.load(),
-                    s.hs_strands.load(), s.hs_realised.load(), s.oc_checks.load(), s.oc_nfail.load(),
-                    s.oc_strands.load(), s.oc_realised.load(), s.oc_applied.load(), s.oc_stale.load(), s.oc_us.load(),
-                    s.live_rs_ret.load());
-                if (!ProbeOn()) { continue; }
-            }
+            std::fprintf(stderr,
+                "[linepay-live] job=%s live_applies=%lld restarts=%lld redrop=%lld pinned=%lld stale=%lld guard=%lld"
+                " inelig_ctx=%lld inelig_rollout=%lld inelig_bp=%lld inelig_short=%lld drops=%lld single=%lld"
+                " root_inf=%lld arrival=%lld realised=%lld exhausted=%lld capped=%lld unmod=%lld nodes=%lld us=%lld"
+                " max_us=%lld enum_trunc=%lld w_pass2=%lld w_frames=%lld w_flip=%lld w_would=%lld"
+                " d_walks=%lld d_strands=%lld d_realised=%lld d_restarts=%lld"
+                " h_any=%lld h_draw=%lld h_look=%lld h_opp=%lld h_flip=%lld h_blocked=%lld hs_strands=%lld"
+                " hs_realised=%lld oc_checks=%lld oc_nfail=%lld oc_strands=%lld oc_realised=%lld oc_applied=%lld"
+                " oc_stale=%lld oc_us=%lld rs_ret=%lld\n",
+                job.c_str(), s.live_applies.load(), s.live_restarts.load(), s.live_redrop.load(), s.live_pinned.load(),
+                s.live_stale.load(), s.live_guard.load(), s.live_inelig_ctx.load(), s.live_inelig_rollout.load(),
+                s.live_inelig_bp.load(), s.live_inelig_short.load(), s.drops.load(), s.a_single.load(),
+                s.a_root_inf.load(), s.a_arrival.load(), s.a_realised.load(), s.a_exhausted.load(), s.a_capped.load(),
+                s.a_unmodeled.load(), s.a_nodes.load(), s.a_us.load(), s.a_max_us.load(), s.a_enum_trunc.load(),
+                s.w_pass2.load(), s.w_frames.load(), s.w_flip.load(), s.w_would.load(),
+                s.d_walks.load(), s.d_strands.load(), s.d_realised.load(), s.d_restarts.load(),
+                s.h_any.load(), s.h_draw.load(), s.h_look.load(), s.h_opp.load(), s.h_flip.load(), s.h_blocked.load(),
+                s.hs_strands.load(), s.hs_realised.load(), s.oc_checks.load(), s.oc_nfail.load(),
+                s.oc_strands.load(), s.oc_realised.load(), s.oc_applied.load(), s.oc_stale.load(), s.oc_us.load(),
+                s.live_rs_ret.load());
+            if (!ProbeOn()) { continue; }
             auto h = [](const std::atomic<long long>* a)
             {
                 std::string o;
@@ -295,10 +291,9 @@ struct Rec
     bool for_creature = false;
     Card spell;
     int sac_victim = 0;
-    bool done = false, ok = false, lrk_fired = false;
+    bool done = false, ok = false;
     std::string name;
     std::string unmodeled;
-    unsigned long long lrk0 = 0;
     int x = -1;   // the cast's chosen X (an X spell only; the oracle cross-check pairs plans on it)
     bool after_hidden = false;   // NC guard only: hidden information was revealed between the apply's entry and this cast
     bool haste_strand = false;   // MTG_LINE_PAYER_HASTE: a creature cast that could take a tagged {C} and found none
@@ -326,7 +321,7 @@ struct Rec
     void Reset()
     {
         pre_full.reset(); bill = ManaCost{}; for_creature = false; spell = Card{}; sac_victim = 0;
-        done = ok = lrk_fired = false; name.clear(); unmodeled.clear(); lrk0 = 0; x = -1; after_hidden = false;
+        done = ok = false; name.clear(); unmodeled.clear(); x = -1; after_hidden = false;
         haste_strand = false; haste_pre = 0; snapless = false; mg_pre = mg_post = 0; ta = false;
         tap_first = 0; tap_keep = false;
     }
@@ -459,7 +454,7 @@ void SnapCopy(const GameState& s, GameState& out)
 // a demand walk composes with it -- holds that record, and HookA answers "unmodeled" from its tag before it reads a
 // snapshot. So a record made after it needs no pre / post snapshot. The other readers of a record's snapshots, and why
 // none reads one here:
-//   * HookA's float stats (probe output only: computed under ProbeOn() || Out()), its Log (Out()), HookB (the probe),
+//   * HookA's float stats (probe output only: computed under ProbeOn() || Out()), its Log (Out()),
 //     the verdict memo and the rest bound (past UnmodeledIn), UnmodeledIn's duplicate-number scan (after its tag scan);
 //   * CastPost's haste strand test (reads Rec::haste_pre, taken off the live board for every record);
 //   * PinPay's board check (an attempt with pins: the skip is off there);
@@ -759,15 +754,6 @@ bool Pay(GameState& s, const Rec& r, Run& R)
     catch (...) { R.error = true; return false; }
 }
 
-// The cast's first payment on `a_pre`: the recorded native payment, or the payer's own choice. Every other payment
-// comes from EnumerateGeneric.
-void PayerFirst(Run& R, const GameState& a_pre, const Rec& r, bool recorded_first, std::vector<GameState>& out)
-{
-    GameState o0;
-    if (recorded_first) { o0 = r.post; }
-    else { o0 = a_pre; if (!Pay(o0, r, R)) { return; } }
-    out.push_back(std::move(o0));
-}
 // The same into a caller's (warm) board; false when there is no first payment.
 bool PayerFirstInto(Run& R, const GameState& a_pre, const Rec& r, bool recorded_first, GameState& out)
 {
@@ -905,12 +891,6 @@ void CKeyInto(const GameState& s, std::vector<int>& k)
     k.push_back(s.floating_haste_c);
     k.push_back(s.players[s.active_player_index].life);
     k.push_back(s.players[s.active_player_index].energy_counters);
-}
-std::vector<int> CKey(const GameState& s)
-{
-    std::vector<int> k;
-    CKeyInto(s, k);
-    return k;
 }
 // keys.insert(CKey(s)).second without allocating a fresh key when it is already there (duplicates are common).
 bool InsertCKey(std::set<std::vector<int>>& keys, const GameState& s)
@@ -1479,21 +1459,6 @@ struct GenEnum
     std::vector<std::pair<int, HumanPreTapOffer>> v_feeder_offers;    // ExpandPretaps' feeder offers, reused (warm)
 };
 
-// The eager form (hook B's diagnostics): every payment Next() yields, or the first one (first_only).
-void EnumerateGeneric(Run& R, const GameState& a_pre, const Rec& r, const GameState* n_next, bool first_only,
-                      std::vector<GameState>& out, std::vector<std::string>& how, std::set<std::vector<int>>& keys)
-{
-    GenEnum g(R, a_pre, r, n_next, keys);
-    GameState x;
-    std::string h;
-    while (g.Next(x, h))
-    {
-        out.push_back(std::move(x));
-        how.push_back(std::move(h));
-        if (first_only) { return; }
-    }
-}
-
 // The colours a permanent or float ARRIVING between two boards can make (bit c = WUBRGC c), for the arrival-aware
 // bound. Over-approximates: anything the offer does not describe (a land or a non-creature with no offered face, a
 // sacrifice action, wild / any-colour float) counts as every colour, so the tightened bound stays a relaxation. A creature
@@ -1791,7 +1756,6 @@ void Log(Stats& st, const char* ev, const Frame& f, const std::vector<const Rec*
         j += (i ? "," : "") + std::string("{\"card\":") + JStr(r.name) + ",\"bill\":" + JStr(r.bill.ToString());
         if (r.x >= 0) { j += ",\"x\":" + std::to_string(r.x); }
         if (r.done && r.ok) { j += ",\"native\":" + JStr(TapNames(r.pre, r.post)); }
-        if (r.lrk_fired) { j += ",\"lrk\":1"; }
         if (i < R.alt_taps.size() && !R.alt_taps[i].empty()) { j += ",\"alt\":" + JStr(R.alt_taps[i]); }
         if (i < R.choice.size() && R.choice[i] > 0) { j += ",\"opt\":" + std::to_string(R.choice[i]); }
         if (i < R.how.size() && !R.how[i].empty()) { j += ",\"how\":" + JStr(R.how[i]); }
@@ -1817,18 +1781,6 @@ std::string UnmodeledIn(const std::vector<const Rec*>& line)
     return std::string();
 }
 
-std::string PoolStr(const GameState& s)
-{
-    static const char kL[] = "WUBRGC";
-    std::string o;
-    for (int ci = 0; ci < 6; ++ci)
-    {
-        const int n = PoolGet(s.floating_mana, ci) + PoolGet(s.floating_creature_mana, ci);
-        if (n > 0) { o += kL[ci] + std::to_string(n); }
-    }
-    if (s.floating_mana.wild > 0) { o += "*" + std::to_string(s.floating_mana.wild); }
-    return o.empty() ? "-" : o;
-}
 void InitRun(Run& R, std::size_t n)
 {
     R.cap = NodeCap();
@@ -2045,7 +1997,6 @@ std::uint64_t CtxDigest()
     h = Mix(h, static_cast<std::uint32_t>(g_line_noncreature_left));
     h = Mix(h, static_cast<std::uint32_t>(g_line_haste_takers));
     h = Mix(h, static_cast<std::uint32_t>(t_pay_self_tap_src));
-    h = Mix(h, RungsRetired() ? 1u : 0u);   // whether the retired rungs run in TapForCostDirect (RungsRetired)
     h = Mix(h, (g_line_hold_has_acts ? 1u : 0u) | (g_line_unseen_carried ? 2u : 0u)
                | (TurnSolver::InRolloutPlayout() ? 4u : 0u) | (CapsOn() ? 8u : 0u) | (t_suppress_lrk > 0 ? 16u : 0u)
                | (t_menu_proof > 0 ? 32u : 0u)
@@ -2176,7 +2127,7 @@ struct Report
 {
     ~Report()
     {
-        if (!LiveOn() || !On()) { return; }
+        if (!On()) { return; }
         std::lock_guard<std::mutex> lk(g_counts_mu);
         const Counts c = g_counts_total;   // every thread's, flushed at its exit (the main thread's before statics die)
         std::fprintf(stderr, "[linepay-memo] lookups=%lld hits=%lld stores=%lld full=%lld verified=%lld mismatch=%lld"
@@ -2405,142 +2356,11 @@ void HookA(Frame& f, Rec& dropped, bool haste = false)
         + ",\"unmod_skips\":" + std::to_string(R.unmod) + ",\"float_calls\":" + std::to_string(R.float_calls) + fx);
 }
 
-// HOOK B's miss diagnostic: the first line-keep payment of the line whose result is NOT among the enumerated payments
-// (both stages) on its own recorded board -- an enumeration gap -- with what it did against the payer's own payment.
-// -1 when every line-keep payment is enumerable (the miss is then not the enumeration's: transfer, bound, memo, caps).
-int GapAt(const std::vector<const Rec*>& line, std::string& detail)
-{
-    for (std::size_t i = 0; i < line.size(); ++i)
-    {
-        const Rec& r = *line[i];
-        if (!r.lrk_fired) { continue; }
-        Run E;
-        InitRun(E, 1);
-        E.cap = 1 << 30;
-        std::set<std::vector<int>> keys;
-        std::vector<GameState> opts;
-        std::vector<std::string> how;
-        PayerFirst(E, r.pre, r, false, opts);
-        if (!opts.empty()) { keys.insert(CKey(opts[0])); }
-        EnumerateGeneric(E, r.pre, r, i + 1 < line.size() ? &line[i + 1]->pre : nullptr, false, opts, how, keys);
-        if (keys.count(CKey(r.post)) != 0) { continue; }
-        GameState g = r.pre;
-        Run G;
-        InitRun(G, 1);
-        const bool gok = Pay(g, r, G);
-        detail = ",\"gap_at\":" + std::to_string(i) + ",\"gap_card\":" + JStr(r.name) + ",\"gap_bill\":"
-               + JStr(r.bill.ToString()) + ",\"gap_pre_float\":" + JStr(PoolStr(r.pre)) + ",\"gap_lrk_taps\":"
-               + JStr(TapNames(r.pre, r.post)) + ",\"gap_lrk_float\":" + JStr(PoolStr(r.post))
-               + ",\"gap_payer_taps\":" + JStr(gok ? TapNames(r.pre, g) : std::string("FAIL")) + ",\"gap_payer_float\":"
-               + JStr(gok ? PoolStr(g) : std::string("-")) + ",\"gap_opts\":" + std::to_string(opts.size())
-               + (E.enum_trunc ? ",\"gap_trunc\":1" : "");
-        return static_cast<int>(i);
-    }
-    return -1;
-}
-
-// HOOK B: the frame's recorded payments fired the line-keep rung. From the first such payment on, replay the frame's
-// paid casts with the rung suppressed: the payer's choice alone (strands?), then the backtracker (realises?).
-void HookB(Frame& f)
-{
-    std::size_t first = f.recs.size();
-    int fired = 0;
-    for (std::size_t i = 0; i < f.recs.size(); ++i)
-    {
-        const Rec& r = f.recs[i];
-        if (r.done && r.ok && r.lrk_fired) { ++fired; if (first == f.recs.size()) { first = i; } }
-    }
-    if (fired == 0) { return; }
-    Stats& st = S();
-    st.b_frames.fetch_add(1, std::memory_order_relaxed);
-    std::vector<const Rec*> line;
-    for (std::size_t i = first; i < f.recs.size(); ++i)
-    { if (f.recs[i].done && f.recs[i].ok) { line.push_back(&f.recs[i]); } }
-    Run R;
-    InitRun(R, line.size());
-    if (line.size() == 1)
-    {
-        st.b_last.fetch_add(1, std::memory_order_relaxed);   // no later recorded cast: the rest it kept is not a cast here
-        Log(st, "B", f, line, "last", R, 0, "");
-        return;
-    }
-    const std::string um = UnmodeledIn(line);
-    if (!um.empty())
-    {
-        st.b_unmodeled.fetch_add(1, std::memory_order_relaxed);
-        R.unmod_why = um;
-        Log(st, "B", f, line, "unmodeled", R, 0, "");
-        return;
-    }
-    const auto t0 = std::chrono::steady_clock::now();
-    const char* res = nullptr;
-    bool greedy_ok = false, bt_ok = false;
-    int greedy_calls = 0;
-    std::string greedy_taps, gap;
-    int gap_at = -1;
-    {
-        ProbeScope scope;
-        Run G;
-        InitRun(G, line.size());
-        greedy_ok = Dfs(G, line, 0, line[0]->pre, false, false, /*native_only=*/true);
-        greedy_calls = G.calls;
-        if (G.conflicts + G.unmod > 0 && !greedy_ok) { res = "unmodeled"; R.unmod_why = G.unmod_why; }
-        else if (G.error) { res = "error"; }
-        else if (greedy_ok) { res = "greedy-ok"; }
-        else
-        {
-            for (std::size_t i = 0; i < G.alt_taps.size(); ++i)
-            { if (!G.alt_taps[i].empty()) { greedy_taps += (greedy_taps.empty() ? "" : " | ") + G.alt_taps[i]; } }
-            bt_ok = Dfs(R, line, 0, line[0]->pre, false, false, false);
-            res = bt_ok ? "realised" : R.error ? "error" : R.capped ? "capped" : "exhausted";
-        }
-        R.calls += greedy_calls;
-    }
-    const long long us = Since(t0);   // the miss diagnostic below is not the backtracker's cost
-    if (!greedy_ok && !bt_ok && std::string(res) != "unmodeled")
-    {
-        ProbeScope scope;
-        gap_at = GapAt(line, gap);
-    }
-    st.b_nodes.fetch_add(R.calls, std::memory_order_relaxed);
-    st.b_us.fetch_add(us, std::memory_order_relaxed);
-    st.b_float_calls.fetch_add(R.float_calls, std::memory_order_relaxed);
-    MaxInto(st.b_max_us, us);
-    st.b_hist[Bucket(R.calls)].fetch_add(1, std::memory_order_relaxed);
-    const std::string r(res);
-    bool same_end = false;
-    const bool used_float = bt_ok && PathUsedFloat(R);
-    if (r == "unmodeled") { st.b_unmodeled.fetch_add(1, std::memory_order_relaxed); }
-    else if (r == "error") { st.b_error.fetch_add(1, std::memory_order_relaxed); }
-    else if (r == "greedy-ok") { st.b_greedy_ok.fetch_add(1, std::memory_order_relaxed); }
-    else
-    {
-        st.b_greedy_strands.fetch_add(1, std::memory_order_relaxed);
-        if (r == "realised")
-        {
-            st.b_realised.fetch_add(1, std::memory_order_relaxed);
-            if (used_float) { st.b_realised_float.fetch_add(1, std::memory_order_relaxed); }
-            same_end = R.final_key == Key(line.back()->post);
-            if (same_end) { st.b_same_end.fetch_add(1, std::memory_order_relaxed); }
-        }
-        else
-        {
-            if (r == "capped") { st.b_capped.fetch_add(1, std::memory_order_relaxed); }
-            else { st.b_exhausted.fetch_add(1, std::memory_order_relaxed); }
-            (gap_at >= 0 ? st.b_gap : st.b_nogap).fetch_add(1, std::memory_order_relaxed);
-        }
-    }
-    Log(st, "B", f, line, res, R, us,
-        ",\"fired\":" + std::to_string(fired) + (same_end ? ",\"same_end\":1" : "") + (used_float ? ",\"float\":1" : "")
-        + (R.enum_trunc ? ",\"enum_trunc\":1" : "") + ",\"float_calls\":" + std::to_string(R.float_calls)
-        + ",\"conf\":" + std::to_string(R.conflicts) + ",\"unmod_skips\":" + std::to_string(R.unmod)
-        + (greedy_taps.empty() ? std::string() : ",\"greedy\":" + JStr(greedy_taps)) + gap);
-}
 }   // namespace
 
 FrameScope::FrameScope(GameState& s, bool is_pre_combat, const void* plan)
 {
-    if (!On() || t_busy != 0 || manaoracle::t_hook != nullptr) { return; }
+    if (t_busy != 0 || manaoracle::t_hook != nullptr) { return; }
     armed = true;
     std::unique_ptr<Frame> f = TakeFrame();
     f->ctx = (&s == t_ctx_state) ? t_ctx_kind : 0;
@@ -2552,7 +2372,7 @@ FrameScope::FrameScope(GameState& s, bool is_pre_combat, const void* plan)
     f->pre_combat = is_pre_combat;
     f->uncaught = std::uncaught_exceptions();
     f->soft_unwind = t_restart_unwinding;
-    if (LiveOn() && !t_live.empty() && !t_live.back()->bound && t_live.back()->kind == 0)
+    if (!t_live.empty() && !t_live.back()->bound && t_live.back()->kind == 0)
     { f->live = t_live.back(); f->live->bound = true; }
     f->disabled = !ProbeOn() && (f->live == nullptr || !f->live->allow);
     t_frames.push_back(std::move(f));
@@ -2568,16 +2388,8 @@ FrameScope::~FrameScope()
     if (std::uncaught_exceptions() > f->uncaught || t_restart_unwinding > f->soft_unwind) { return; }   // an aborted apply: nothing settled
     if (f->disabled) { return; }
     if (!f->recs.empty()) { S().frames_rec.fetch_add(1, std::memory_order_relaxed); }
-    if (!ProbeOn()) { return; }
-    try { HookB(*f); } catch (...) { S().b_error.fetch_add(1, std::memory_order_relaxed); }
 }
 
-void NoteLrkFire()
-{
-    if (!ProbeOn() || t_busy != 0) { return; }
-    ++t_lrk_fires;
-    S().lrk_fires_all.fetch_add(1, std::memory_order_relaxed);
-}
 
 // ---- an ETB-untap cast's tap-ahead (LinePayProbe.h TapAheadPre) ----
 // The capture between TapAheadPre / TapAheadPost and the cast's CastPre, keyed on the recording frame, its record count
@@ -2598,7 +2410,7 @@ struct TaCapture
 thread_local TaCapture t_ta;
 const Frame* RecordingFrame(const GameState& s)
 {
-    if (!On() || t_busy != 0 || t_frames.empty()) { return nullptr; }
+    if (t_busy != 0 || t_frames.empty()) { return nullptr; }
     const Frame& f = *t_frames.back();
     return (f.s == &s && !f.disabled) ? &f : nullptr;
 }
@@ -2638,7 +2450,7 @@ void CastPre(const GameState& s, const ManaCost& bill, bool for_creature, const 
              int reserved_host, const char* name, const char* unmodeled_why, int chosen_x, bool haste_missed,
              int tap_first, bool tap_keep)
 {
-    if (!On() || t_busy != 0 || t_frames.empty()) { return; }
+    if (t_busy != 0 || t_frames.empty()) { return; }
     Frame& f = *t_frames.back();
     if (f.s != &s || f.disabled) { return; }
     const bool ta = TapAheadArmed(s, spell);
@@ -2679,11 +2491,10 @@ void CastPre(const GameState& s, const ManaCost& bill, bool for_creature, const 
     if (Verbose()) { r.name = name != nullptr ? name : "?"; }   // the per-event lines only (Reset cleared it)
     r.x = spell.m_mana_cost.has_x ? chosen_x : -1;
     if (unmodeled_why != nullptr) { r.unmodeled = unmodeled_why; }
-    r.lrk0 = t_lrk_fires;
     if (f.live != nullptr && f.live->kind == 0 && f.live->entry != nullptr && NcGuardOn())
     { r.after_hidden = t_hidden_epoch != f.live->entry_epoch || HiddenKinds(*f.live->entry, s) != 0; }   // NC guard only
     // A haste strand candidate (MTG_LINE_PAYER_HASTE): the cast site's take found no tagged {C} for a bill that takes one.
-    if (haste_missed && LiveOn() && HasteOn() && f.live != nullptr && f.live->kind == 0 && f.live->allow
+    if (haste_missed && HasteOn() && f.live != nullptr && f.live->kind == 0 && f.live->allow
         && (bill.colorless > 0 || bill.generic > static_cast<int>(bill.snow_pips)) && HasteFloatUnits(s) == 0)
     { r.haste_strand = true; }
     f.pending = true;
@@ -2702,15 +2513,13 @@ static bool RestartNow(bool may_return)
 }
 bool CastPost(const GameState& s, bool ok, bool may_return)
 {
-    if (!On() || t_busy != 0 || t_frames.empty()) { return false; }
+    if (t_busy != 0 || t_frames.empty()) { return false; }
     Frame& f = *t_frames.back();
     if (f.s != &s || !f.pending || f.disabled) { return false; }
     f.pending = false;
     Rec& r = f.recs.back();
     r.done = true;
     r.ok = ok;
-    r.lrk_fired = t_lrk_fires != r.lrk0;
-    if (r.lrk_fired) { S().lrk_fires_cast.fetch_add(static_cast<long long>(t_lrk_fires - r.lrk0), std::memory_order_relaxed); }
     if (ok)
     {
         if (!r.unmodeled.empty()) { f.poisoned = true; }   // every later line of this frame holds this record
@@ -2774,7 +2583,7 @@ bool CastPost(const GameState& s, bool ok, bool may_return)
     return false;
 }
 
-// ---- live (MTG_LINE_PAYER) ----
+// ---- live (the line payer) ----
 namespace
 {
 // Apply the payment pre -> post (the backtracker's mana snapshots) to the live board `s`, whose mana board matches `pre`
@@ -2849,7 +2658,6 @@ void GiveLive(LiveState* p) { if (t_live_pool.size() < 64) { t_live_pool.push_ba
 }   // namespace
 LiveScope::LiveScope(bool allow, int kind) : st(nullptr)
 {
-    if (!LiveOn()) { return; }
     st = TakeLive();
     st->allow = allow;
     st->kind = kind;
@@ -2892,7 +2700,7 @@ void NoteIneligible(int why)
 }
 bool PinPay(GameState& s, int reserved_host, bool& paid_ok)
 {
-    if (!LiveOn() || t_busy != 0 || t_frames.empty()) { return false; }
+    if (t_busy != 0 || t_frames.empty()) { return false; }
     Frame& f = *t_frames.back();
     if (f.s != &s || f.live == nullptr || f.live->pins.empty() || !f.pending) { return false; }
     const int ord = static_cast<int>(f.recs.size()) - 1;
@@ -2950,14 +2758,10 @@ bool DemandCheck(Frame& f, const GameState& s, bool may_return)
     return RestartNow(may_return);
 }
 }   // namespace
-// The rungs stand down under the NC guard too (2026-12-27, logs/partial-line/nc-retire-report.md). The guard's fixed
-// prefix (no restart past a hidden event: NcRechoiceAllowed, LiveFrameWhy 9) is unchanged.
-bool RungsRetired() { return LiveOn(); }
 bool NcRechoiceAllowed(const GameState& entry, const GameState& now, unsigned long long epoch0)
 { return !NcGuardOn() || (t_hidden_epoch == epoch0 && HiddenKinds(entry, now) == 0); }
 int LiveFrameWhy(const GameState& s)
 {
-    if (!LiveOn()) { return 1; }
     if (t_busy != 0) { return 2; }
     if (t_frames.empty()) { return 3; }
     const Frame& f = *t_frames.back();
@@ -2982,7 +2786,7 @@ int DemandMode()
 void SetDemandWalk(DemandWalkFn fn) { g_demand_walk = fn; }
 DemandScope::DemandScope() : st(nullptr)
 {
-    if (!LiveOn() || t_demand_parent == nullptr) { return; }
+    if (t_demand_parent == nullptr) { return; }
     st = TakeLive();
     st->allow = true;
     st->kind = 3;
@@ -3124,7 +2928,7 @@ void NoteWalkResult(bool, bool ok, int restarts)
 }
 WalkFrame::WalkFrame(GameState& cp)
 {
-    if (!LiveOn() || t_busy != 0 || manaoracle::t_hook != nullptr || t_live.empty()) { return; }
+    if (t_busy != 0 || manaoracle::t_hook != nullptr || t_live.empty()) { return; }
     LiveState* ls = t_live.back();
     if (ls->kind == 0 || ls->bound) { return; }
     armed = true;

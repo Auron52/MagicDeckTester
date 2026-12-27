@@ -4,7 +4,6 @@
 
 #include "ai/DecisionProviders.h"
 #include "ai/HeuristicArm.h"
-#include "ai/LinePayProbe.h"
 #include "ai/ManaPayment.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
@@ -94,34 +93,25 @@ TEST_CASE("payment: a generic pip spends the colour the line does not owe (MTG_A
     }
 }
 
-// MTG_SCARCE_COLOR_MASK -- the per-cast payer keeps the line's scarce colour providers up (EDF smoke s1009 T3, found by
-// the mana oracle: APPLY-DROP in both prepay arms). Mariposa Military Base, Yavimaya Coast and a fresh Brushland; the
-// searched order Wild Growth, then Cloud of Faeries {1}{U}. The Coast is the board's only {U}.
+// The line's only {U} reaches Cloud of Faeries (EDF smoke s1009 T3, found by the mana oracle: APPLY-DROP in both
+// prepay arms). Mariposa Military Base, Yavimaya Coast and a fresh Brushland; the searched order Wild Growth, then
+// Cloud of Faeries {1}{U}. The Coast is the board's only {U}.
 //   * Wild Growth onto Mariposa: its {G} took the Coast (a tie with Brushland's {G}, broken by battlefield order) and
-//     Cloud of Faeries had no {U}. Held, Brushland pays.
-//   * Wild Growth onto Brushland: the per-cast host hold keeps Brushland up, so the Coast was the only {G} left. The
-//     scarce hold outranks the host's (ScarceHeldOnlyScope): Wild Growth is paid off its own host, the bonus lost,
-//     and the Coast pays Cloud of Faeries.
-// The staged land-Aura prepay (MTG_PREPAY_AURA_STAGE) now pays the Mariposa batch itself, before the per-cast payer
-// is asked, but not the Brushland one (its host is the board's only spare {G}). The test isolates the per-cast payer
+//     Cloud of Faeries had no {U}.
+//   * Wild Growth onto Brushland: the per-cast host hold keeps Brushland up, so the Coast was the only {G} left.
+// The staged land-Aura prepay (MTG_PREPAY_AURA_STAGE) pays the Mariposa batch itself, before the per-cast payer is
+// asked, but not the Brushland one (its host is the board's only spare {G}). The test isolates the per-cast payer
 // (the staged split off), which is what pays every batch the prepay declines.
-// THE LINE PAYER (lp = 1, the default) owns the line outside the NC guard, so the mask stands down there
-// (linepay::RungsRetired) and the line backtracker repairs the drop: Cloud of Faeries' tap-ahead (an ETB-untap cast,
+// THE LINE PAYER repairs the drop on both hosts: Cloud of Faeries' tap-ahead (an ETB-untap cast,
 // EtbUntapTapAheadIntoFloat) is part of its record (LinePayProbe.h TapAheadPre), so the backtracker re-chooses Wild
-// Growth's payment and re-runs the tap-ahead on the board that leaves. Before, the tap-ahead made the Cloud's record
-// "unmodeled" and the line was never repaired: with the mask retired, both hosts dropped the Cloud. lp = 0 pins the
-// native payer (MTG_LINE_PAYER=0, and the NC guard's forward rungs): the mask's two arms as before.
-TEST_CASE("payment: the scarce hold keeps the line's only {U} for Cloud of Faeries, over a land Aura's host hold (MTG_SCARCE_COLOR_MASK)")
+// Growth's payment and re-runs the tap-ahead on the board that leaves. (The native scarce-colour hold this test once
+// toggled, MTG_SCARCE_COLOR_MASK, was deleted with the native payer's line rungs, 2026-12-27.)
+TEST_CASE("payment: the line payer keeps the line's only {U} for Cloud of Faeries, over a land Aura's host hold")
 {
     static const EldraziFlickerProvider edf;
-    for (int lp : { 0, 1 })
     for (int host : { 1, 3 })   // Wild Growth onto Mariposa (#1) / Brushland (#3)
-    for (int arm : { 0, 1 })
     {
-        CAPTURE(lp);
         CAPTURE(host);
-        CAPTURE(arm);
-        linepay::LiveForce lp_pin(lp);
         GameState s;
         int num = 1;
         s.active_player_index = 0;
@@ -156,17 +146,13 @@ TEST_CASE("payment: the scarce hold keeps the line's only {U} for Cloud of Faeri
         TurnSolver::Plan plan;
         plan.actions        = { cast("Wild Growth", host), cast("Cloud of Faeries", 0) };
         plan.searched_order = true;
-        heurarm::t_arm[heurarm::SCARCE_COLOR_MASK] = static_cast<std::int8_t>(arm);
         heurarm::t_arm[heurarm::PREPAY_AURA_STAGE] = 0;
-        // MTG_LINE_KEEP_CRIT (default ON) also keeps the Coast's {U} for the Cloud (the last {U} source): pinned OFF so
-        // the =0 arm is the historical payer.
+        // MTG_LINE_KEEP_CRIT pinned OFF (it is bookkeeping only now): the line payer alone repairs the line.
         heurarm::t_arm[heurarm::LINE_KEEP_CRIT] = 0;
         GameState g = s;
         TurnSolver::ApplyPlan(g, plan, /*is_pre_combat=*/true);
         heurarm::t_arm[heurarm::LINE_KEEP_CRIT] = -1;
         heurarm::t_arm[heurarm::PREPAY_AURA_STAGE] = -1;
-        heurarm::t_arm[heurarm::SCARCE_COLOR_MASK] = -1;
-        if (lp == 1) { CHECK(g.spells_cast_this_turn == 2); }               // the line payer, the mask retired
-        else         { CHECK(g.spells_cast_this_turn == (arm == 1 ? 2 : 1)); }   // =0 pins the historical drop
+        CHECK(g.spells_cast_this_turn == 2);   // the line payer repairs the drop
     }
 }

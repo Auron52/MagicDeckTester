@@ -522,42 +522,6 @@ inline bool OnDemandVisibleContribOn()
     return heurarm::Flag(heurarm::ONDEMAND_VISIBLE_CONTRIB, env_on);
 }
 
-// MTG_LEFTOVER_LINE_SWAP -- DEFAULT ON; =0 -> no swap. After a successful payment, re-attribute a generic pip the
-// payment paid from a floating colour to a unit of another colour the payment over-produced, keeping the drained
-// colour floating, when that turns a provable shortage of the rest of the line into none. See TapForCostShared.
-inline bool LeftoverLineSwapOn()
-{
-    static const bool env_on = EnvOn("MTG_LEFTOVER_LINE_SWAP", true);   // DEFAULT ON; =0 reverts
-    return heurarm::Flag(heurarm::LEFTOVER_LINE_SWAP, env_on);
-}
-
-// MTG_UNSEEN_KEEP_SCARCE -- DEFAULT ON since 2026-11-18 (=0 reverts). See UnseenScarceNamedMask (ManaPayment.cpp), its
-// reader in SpendFloatingTowardCost (SpellEffects.h) and docs/design/unseen-keep-scarce-2026-11-17.md: it fixes the
-// oracle's Dragonstorm s30083167 drop family. Its one cost was Cyclone gi 560506 (+1, a T1 Brainstorm/Ponder near-tie).
-// USER 2026-11-17: "I agree we can turn on if and when the issue is resolved." With the Cyclone Ponder-first T1+DEMOTE
-// order adopted, re-measured on Cyclone 560000-564999: 1 earlier, 0 later (net -1), gi 560506 identical (T4).
-inline bool UnseenKeepScarceOn()
-{
-    static const bool env_on = EnvOn("MTG_UNSEEN_KEEP_SCARCE", true);   // DEFAULT ON; =0 reverts
-    return heurarm::Flag(heurarm::UNSEEN_KEEP_SCARCE, env_on);
-}
-
-// MTG_UNSEEN_SCARCE_RITUAL_NET (DEFAULT ON; =0 restores the unseen-scarce drain's spare test byte for byte) -- the
-// unseen-keep-scarce drain (SpendFloatingTowardCost) keeps each scarce colour's units up to what the named line still
-// owes of it and spends the rest of the generic off the scarce colours in hand order. When EVERY floating colour is
-// scarce (no untapped source makes red either) and the payment is for a RITUAL, the line's later red pips are partly the
-// ritual's own: it resolves before them. Counting them as owed by the float made red's spare too small, so the generic's
-// last units came off the keep colours in hand order, black first. With the lever the later pips are netted by the
-// ritual's output (LINE_FLOAT_RITUAL_NET's argument, the float rung's twin): a unit beyond what the rest needs from the
-// float AFTER the ritual resolves pays the generic first. A reorder of floating units only (the same total is spent).
-// Dragonstorm s30093026 T4, two Apexes before Dragonlord Kolaghan: the continuation's Seething Song {2}{R} over B1 R14
-// (later B1 R12, Bazaar and Mountain tapped) spent the {B} on its second generic; Song's five red cover the later red.
-inline bool UnseenScarceRitualNetOn()
-{
-    static const bool env_on = EnvOn("MTG_UNSEEN_SCARCE_RITUAL_NET", true);
-    return heurarm::Flag(heurarm::UNSEEN_SCARCE_RITUAL_NET, env_on);
-}
-
 // MTG_LINE_FLOAT_COVERED (DEFAULT ON since 2026-10-28; =0 -> the rung's colour test always applies) -- the
 // LINE_FLOAT_TAP_FIRST rung's colour test refuses a source that makes a colour the line still owes, because a
 // later pip may need it for that colour. When the reserve left after this payment's own pips already covers
@@ -573,38 +537,6 @@ inline bool LineFloatCoveredOn()
 {
     static const bool env_on = EnvOn("MTG_LINE_FLOAT_COVERED", true);
     return LineFloatTapFirstOn() && heurarm::Flag(heurarm::LINE_FLOAT_COVERED, env_on);
-}
-
-// MTG_LINE_SPARE_GENERIC_FIRST (DEFAULT ON; =0 disables) -- the shared payer's line-aware generic tap
-// (produce_impl in TapForCostSharedOnce, ManaPayment.cpp): a colour-short line's generic pip taps a SPARE
-// source first. One payer for executor, rollout and the payability walks -> lockstep by construction;
-// human play reads it too (2026-11-13) so a human commit realises the offered plan the way the executor does.
-inline bool LineSpareGenericFirstOn()
-{
-    static const bool env_on = EnvOn("MTG_LINE_SPARE_GENERIC_FIRST", true);
-    return heurarm::Flag(heurarm::LINE_SPARE_GENERIC_FIRST, env_on);
-}
-
-// MTG_LINE_SPARE_TIGHT (DEFAULT ON since 2026-10-15; =0 restores the strict test) -- LineSpareSourceMask's
-// SHORT test also fires at ZERO surplus: the rest of the line owes EXACTLY what the float plus the non-spare
-// board can make of a colour, so a generic pip that spends one of those units strands a later pip. Same
-// payer, same lockstep. Measured in docs/design/angels-cast-order-2026-10-14.md: it clears 10 of the 13
-// Angels lost lines; outside Angels 0 slower games (dragonstorm d3 1 faster, a few digest-only games).
-inline bool LineSpareTightOn()
-{
-    static const bool env_on = EnvOn("MTG_LINE_SPARE_TIGHT", true);
-    return heurarm::Flag(heurarm::LINE_SPARE_TIGHT, env_on);
-}
-
-// MTG_LINE_SPARE_DEPLETION (DEFAULT ON; =0 restores the plain-only spare set) -- LineSpareSourceMask's
-// DEPLETION TIER: a SHORT line whose generic pip found no plain spare to tap may tap an otherwise-spare
-// depletion land (it makes no colour the rest of the line owes) instead of eating a floating unit the line
-// owes. mana-clean item 6, treasure_hunt {Treasure Hunt x2} off Saprazzan Skerry + Sandstone Needle (APPLY-DROP,
-// gate due6-20261112). Same shared payer -> executor, rollout and walks in lockstep.
-inline bool LineSpareDepletionOn()
-{
-    static const bool env_on = EnvOn("MTG_LINE_SPARE_DEPLETION", true);
-    return heurarm::Flag(heurarm::LINE_SPARE_DEPLETION, env_on);
 }
 
 // MTG_LINE_SPARE_STORAGE (DEFAULT ON; =0 restores the storage-never-spare rung) -- the LINE_FLOAT_TAP_FIRST rung
@@ -682,39 +614,6 @@ inline bool LineKeepCritOn()
     return heurarm::Flag(heurarm::LINE_KEEP_CRIT, env_on);
 }
 
-// MTG_LINE_KEEP_CRIT_MULTI (DEFAULT ON; =0 restores the one-source gate byte for byte) -- LineKeepCritGate's reach
-// filter also passes a payment whose bill can take units of a colour the rest of the line owes from SEVERAL sources
-// that are only together its last supply: for each owed colour c the bill's non-c pips may be paid by the largest
-// c-capable sources (source granularity), and the gate passes when what is left of c falls short of the rest's c plus
-// the bill's own. A superset of the one-source test (the largest source is always one of those taken), so it only adds
-// trials; the exact judge (the scratch trial and the hold-out repair) is unchanged and decides every payment.
-// Worldfire (mana-clean gate claude-queue-20261125a): {Seething Song + Brainstorm} on Steam Vents + Mercadian Bazaar +
-// Saprazzan Skerry -- the greedy paid Song with Vents' {R} + Skerry's {U}{U}, the Bazaar held, Brainstorm stranded; no
-// single source was the last {U} (Skerry 2 + Vents 1). docs/design/worldfire-apply-drop-2026-11-25.md.
-inline bool LineKeepCritMultiOn()
-{
-    static const bool env_on = EnvOn("MTG_LINE_KEEP_CRIT_MULTI", true);
-    return heurarm::Flag(heurarm::LINE_KEEP_CRIT_MULTI, env_on);
-}
-
-// MTG_LINE_KEEP_CRIT_FILTER (DEFAULT ON; =0 restores the gate byte for byte) -- LineKeepCritGate's reach filter also runs
-// its last-source tests with every untapped FED source left out of the colour supply: a hybrid-fed filter land
-// (is_filter: Cascade Bluffs "{U/R}, {T}: Add {U}{U}, {U}{R}, or {R}{R}") and a {1}-fed converter (ramp_filter: Ferrous
-// Lake, Izzet Signet; any_color_filter: Capital City, Arcum's Astrolabe). Such a source's colours are not its own: it
-// makes them only from a unit of another source, which this bill can spend (an unfed Bluffs makes {C}). The gate
-// counted each as a unit of each colour, so a payment that spent every unconditional source of the owed colour passed
-// for "plenty left". A superset of the tests before it (the supply only shrinks), so it only adds trials; the exact
-// judge decides. Also s30106408 T4 {Ferrous Lake + Land's Edge + Treasure Hunt}: two Ferrous Lakes fed by Saprazzan
-// Skerry, the only unconditional {U}.
-// Treasure Hunt (mana-clean gate claude-queue-20261125a) s30133719 T8 {Cascade Bluffs + Land's Edge + Treasure Hunt}:
-// Land's Edge {1}{R}{R} off Thundering Falls + Temple of Epiphany + Reliquary Tower, two unfed Bluffs and a Reliquary
-// Tower left for Treasure Hunt's {1}{U}. docs/design/treasure-hunt-apply-drop-2026-11-26.md.
-inline bool LineKeepCritFilterOn()
-{
-    static const bool env_on = EnvOn("MTG_LINE_KEEP_CRIT_FILTER", true);
-    return heurarm::Flag(heurarm::LINE_KEEP_CRIT_FILTER, env_on);
-}
-
 // MTG_LINE_KEEP_SUSPEND (DEFAULT ON; =0 restores the unbound suspend byte for byte) -- LineKeepBound counts a PAID
 // suspend (Action::Kind::Suspend whose cost has mana value > 0: Keldon Halberdier / Rift Bolt {R}, Profane Tutor
 // {1}{B}) as one of the line's held payments, and LineNoncreatureMv counts its cost (a suspend cost is not a creature
@@ -774,20 +673,6 @@ inline bool LineKeepRitualOn()
     return heurarm::Flag(heurarm::LINE_KEEP_RITUAL, env_on);
 }
 
-// MTG_LEFTOVER_SWAP_WIDE (DEFAULT ON; =0 restores the produced-only swap byte for byte) -- SwapLeftoverForLine
-// (ManaPayment.cpp, MTG_LEFTOVER_LINE_SWAP) re-attributes a generic pip the float drain paid with a colour the rest of
-// the line owes to a leftover unit of another colour. It took only units the payment PRODUCED (net of the float), and
-// judged the rest without the float of the ritual the payment is for. Both are too narrow: any leftover unit was in
-// the pool the payment spent from (CR 601.2h: the player chooses which mana pays which pip), and the ritual resolves
-// before the rest of the line. Dragonstorm (mana-clean gate claude-queue-20261125a) s30087280 T4 {Desperate Ritual,
-// Scourge of Valkas, Irencrag Feat, Dragonlord Kolaghan}: {B}{R}{R} floating, Irencrag drained the {B} into its {1}
-// and floated Sandstone Needle's second {R}; Kolaghan's {B} was gone. docs/design/dragonstorm-apply-drop-2026-11-26.md.
-inline bool LeftoverSwapWideOn()
-{
-    static const bool env_on = EnvOn("MTG_LEFTOVER_SWAP_WIDE", true);
-    return heurarm::Flag(heurarm::LEFTOVER_SWAP_WIDE, env_on);
-}
-
 // MTG_LINE_NC_LEFT (DEFAULT ON; =0 restores the mana-value test alone byte for byte) -- the line-keep rung
 // (LineReducerKeepHold, ManaPayment.cpp) judges the rest of the applying line in creature mode (a colored_creature_only
 // land such as Unclaimed Territory makes a colour) only when g_line_noncreature_mv is 0 or THIS noncreature payment's
@@ -804,26 +689,6 @@ inline bool LineNcLeftOn()
 {
     static const bool env_on = EnvOn("MTG_LINE_NC_LEFT", true);
     return heurarm::Flag(heurarm::LINE_NC_LEFT, env_on);
-}
-
-// MTG_ONDEMAND_LUMP_KEEP_OWED (DEFAULT ON; =0 restores the lump crack ladder without it byte for byte) -- when the
-// on-demand payer (TapForCostShared, ManaPayment.cpp) cracks a lump (Lotus Bloom: three mana of one colour) for a bill
-// the board cannot pay without it, the crack is made in the first colour of its order that pays, and the float drain
-// may spend every unit of it on the bill's generic, though the rest of the applying line owes a colour only the lump
-// makes and another untapped source could pay that part. With the lever, when the plain payment STRANDS the rest of the
-// line, the bill is paid again with the lump cracked in a colour x the rest owes and the owed x units SET ASIDE (CR
-// 601.2h: the player chooses which mana pays), so the other sources pay the rest and x floats on; the first such payment
-// that leaves the rest payable replaces the plain one. Both are judged exactly (LumpAwareBillPayable: every crack of the
-// lumps left, the paying ritual's float, and the ten of an Apex of Power cast from hand in each colour the rest has a
-// pip of).
-// Dragonstorm s30120119 T6 {Desperate Ritual, Seething Song, Apex of Power, Irencrag Feat, Dragonlord Kolaghan}: Apex's
-// {6}{R}{R}{R} over six floating {R} cracked the Bloom for {B} and spent all three on the generic while a Mountain stayed
-// untapped, and Kolaghan's {B} had no source; the kept payment taps the Mountain and floats one {B}. A payment choice in
-// the shared payer (executor and rollout together), at every budget.
-inline bool OnDemandLumpKeepOwedOn()
-{
-    static const bool env_on = EnvOn("MTG_ONDEMAND_LUMP_KEEP_OWED", true);
-    return heurarm::Flag(heurarm::ONDEMAND_LUMP_KEEP_OWED, env_on);
 }
 
 // MTG_LINE_SEQ_REST (DEFAULT ON; =0 restores the summed-hold judgements alone byte for byte) -- the rest of the applying
@@ -905,25 +770,6 @@ inline bool ContLineSeqOn()
     return heurarm::Flag(heurarm::CONT_LINE_SEQ, env_on);
 }
 
-// MTG_LINE_KEEP_SEQ_WALK (DEFAULT ON; =0 restores the rung byte for byte) -- the line-keep rung (LineReducerKeepHold,
-// ManaPayment.cpp) judges the rest of the line IN ORDER where its summed tests refuse. The rung re-makes a payment when
-// the greedy's payment strands the rest and a hold-out (or a table option) keeps it, both judged on the rest as ONE
-// summed bill, and its amount pre-test and joint test (this bill plus the rest, off the board plus this ritual's float)
-// are necessary conditions of a SUMMED repair only: a rest whose later rituals pay its later casts reads as short.
-// Worldfire s30035046 T4 {Seething Song, Seething Song, Irencrag Feat, Ponder} on Steam Vents, Mercadian Bazaar and
-// Saprazzan Skerry: the greedy paid the first Song with Vents and Skerry (the storage land taps last), so Ponder had no
-// {U}; the joint ({2}{R} + {2}{R} + {1}{R}{R}{R} + {U}, less the first Song's five) read 6 on a 5-mana board and the rung
-// gave up, while Bazaar + Skerry pay the Song and the second Song's and Irencrag's own mana pay the rest. With the lever,
-// when the bound sequence is in step with the payment (MTG_LINE_SEQ_REST's LineSeqPayingIndex), a refusal by either
-// summed test hands the judgement to the in-order walk (LineSeqRestPays, a witness): the greedy strands iff the walk
-// does not pay the rest after it, and a hold-out / option is taken iff the walk pays the rest after it. Every other path
-// of the rung is unchanged. A payment choice (the standing exemption; shared payer, both apply worlds, every budget).
-inline bool LineKeepSeqWalkOn()
-{
-    static const bool env_on = EnvOn("MTG_LINE_KEEP_SEQ_WALK", true);
-    return heurarm::Flag(heurarm::LINE_KEEP_SEQ_WALK, env_on);
-}
-
 // MTG_LINE_SEQ_ORDER (DEFAULT ON; =0 restores the payments byte for byte) -- MTG_LINE_SEQ_REST's sequence in the order the
 // main cast section REALLY casts. Both apply worlds bind plan.actions in LIST order, and the first cast out of that order
 // made the sequence invalid for the rest of the apply, so every reader (the owed-float keep, the walk) was off for a
@@ -936,20 +782,6 @@ inline bool LineSeqOrderOn()
 {
     static const bool env_on = EnvOn("MTG_LINE_SEQ_ORDER", true);
     return heurarm::Flag(heurarm::LINE_SEQ_ORDER, env_on);
-}
-
-// MTG_LINE_SEQ_KEEP_MAKER (DEFAULT ON; =0 restores the keep byte for byte) -- the owed-float keep (KeepOwedFloatPay) and the
-// in-order walk (LineSeqRestPaysOn) keep floating the units of a colour the rest owes "and none of its casts makes". A
-// ritual's output cannot pay that ritual's own cost, nor any cast before it, so a colour the rest makes LATER is still
-// owed by the casts up to and including its first maker. Worldfire {Seething Song x2, Keldon Halberdier, Irencrag Feat}:
-// Keldon's {4}{R} drained seven floating red while Saprazzan Skerry's {U}{U} stayed up, and Irencrag's {R}{R}{R} had two;
-// Irencrag "makes" red, so the keep set none aside. With the lever the kept amount of colour x is the x pips of the rest's
-// casts up to and including the first cast that makes x (all of them when none does). Each keep is still taken only
-// when the plain payment strands the rest and the kept one pays it by the walk (a witness; CR 601.2h).
-inline bool LineSeqKeepMakerOn()
-{
-    static const bool env_on = EnvOn("MTG_LINE_SEQ_KEEP_MAKER", true);
-    return heurarm::Flag(heurarm::LINE_SEQ_KEEP_MAKER, env_on);
 }
 
 // MTG_ONDEMAND_VISIBLE_LUMP_EXACT (DEFAULT ON; =0 restores the colour comparison alone byte for byte) -- Dragonstorm's
@@ -980,16 +812,6 @@ inline bool LineFloatRitualNetOn()
 {
     static const bool env_on = EnvOn("MTG_LINE_FLOAT_RITUAL_NET", true);
     return heurarm::Flag(heurarm::LINE_FLOAT_RITUAL_NET, env_on);
-}
-
-// MTG_LINE_SPARE_FILTER_FEED (DEFAULT ON; =0 restores the plain over-count) -- LineSpareSourceMask's SHORT test
-// also reads the supply LEFT AFTER the generic pip eats a one-unit float that is the only feed of an untapped
-// filter land (the filter's credit goes with it). mana-clean item 6, treasure_hunt {Cascade Bluffs + Land's Edge +
-// Treasure Hunt} (APPLY-DROP, gate th-6r5b-20261112). Same shared payer -> executor, rollout and walks in lockstep.
-inline bool LineSpareFilterFeedOn()
-{
-    static const bool env_on = EnvOn("MTG_LINE_SPARE_FILTER_FEED", true);
-    return heurarm::Flag(heurarm::LINE_SPARE_FILTER_FEED, env_on);
 }
 
 // MTG_PAY_PAIN_LAST (Vampires sweep F, 2026-10-18; DEFAULT ON, =0 restores the historical order) --
@@ -1153,25 +975,6 @@ inline bool PrepayAuraUnheldOn()
 {
     static const bool env_on = EnvOn("MTG_PREPAY_AURA_UNHELD");
     return heurarm::Flag(heurarm::PREPAY_AURA_UNHELD, env_on);
-}
-
-// MTG_SCARCE_COLOR_MASK (DEFAULT OFF; heurarm SCARCE_COLOR_MASK since 2026-10-28): the per-cast payer's held first
-// attempt keeps the line's scarce colour providers up -- see ScarceColorHoldMask (ManaPayment.cpp). Held-out A/B (seed
-// 1080001, 39 decks, 20,910 paired games): 3 slower / 0 faster (EDF gi103, Hinata gi223, Snow gi239), work +0.18%
-// (EDF +1.29%) -- not adopted; the losses are owed a root cause.
-inline bool ScarceColorMaskOn()
-{
-    static const bool env_on = EnvOn("MTG_SCARCE_COLOR_MASK");
-    return heurarm::Flag(heurarm::SCARCE_COLOR_MASK, env_on);
-}
-
-// MTG_SCARCE_COUNTER_MASK (DEFAULT OFF): trial of the same held-first payment only when
-// the board includes a counter-gated land and fewer than two Reflecting Pools. This
-// isolates the Gods Mine/Tendo/Vivid cases without changing the broad EDF experiment.
-inline bool ScarceCounterMaskOn()
-{
-    static const bool on = EnvOn("MTG_SCARCE_COUNTER_MASK");
-    return on;
 }
 
 // MTG_RP_COLOR_ANCHOR (DEFAULT ON; =0 keeps the sole-land-only Pool/Mine order): a last-counter
@@ -1951,15 +1754,6 @@ inline bool RestrictedManaRankOn()
     return heurarm::Flag(heurarm::RESTRICTED_MANA_RANK, env_on);
 }
 
-// MTG_PREPAY_FLOAT_POOL -- DEFAULT ON; =0 restores the PP_FLOAT_NZ decline. The whole-turn prepay
-// (TurnSolver::BatchPrepayMainCasts, the one function both apply worlds call) starts its joint solve
-// from a PLAIN floating pool instead of declining on it. See the block at the decline site.
-inline bool PrepayFloatPoolOn()
-{
-    static const bool env_on = EnvOn("MTG_PREPAY_FLOAT_POOL", true);
-    return heurarm::Flag(heurarm::PREPAY_FLOAT_POOL, env_on);
-}
-
 // MTG_NIV_CAST_ORDER -- DEFAULT ON; =0 restores the generic tiers for NivMizzetCombo. The USER's cast order
 // (2026-10-31): NivMizzetComboProvider's CastOrderRank / CastOrderActionRank / ArrangeCastOrder /
 // OrderOpaqueCastsByRank / CastOrderTotalByName / MainPhaseOverride, and the Niv condition on the cantrip-first
@@ -1970,25 +1764,15 @@ inline bool NivCastOrderOn()
     return heurarm::Flag(heurarm::NIV_CAST_ORDER, env_on);
 }
 
-// MTG_SERVANT_HASTE_KEEP -- DEFAULT ON; =0 restores the drain-first payment (a noncreature cast spends
-// Generator Servant's haste-tagged {C} even when a later creature in the same line could take the haste).
-// See g_line_haste_takers (ManaPayment.h). Shared payer, so executor, rollout and human play agree.
-// RETIRED with the line payer on (linepay::RungsRetired, 2026-12-25; under the NC guard too since 2026-12-27): the line payer's haste demand
-// (MTG_LINE_PAYER_HASTE) keeps the tagged {C} for the line's creature there. The rung runs under NC and with MTG_LINE_PAYER=0.
+// MTG_SERVANT_HASTE_KEEP -- DEFAULT ON; =0 stops counting the line's haste takers. Its payment rung (a noncreature cast
+// keeping Generator Servant's haste-tagged {C} for a later creature of the line) was retired under the line payer, whose
+// haste demand (MTG_LINE_PAYER_HASTE) keeps the unit, and deleted with the MTG_LINE_PAYER switch (2026-12-27). What is
+// left is the count (LineHasteTakerCount -> g_line_haste_takers, ManaPayment.h), which the native upkeep-priority fold's
+// guard still reads (TurnSolver.cpp CanFoldUpkeepOffer), so =0 can still move play there.
 inline bool ServantHasteKeepOn()
 {
     static const bool env_on = EnvOn("MTG_SERVANT_HASTE_KEEP", true);
     return heurarm::Flag(heurarm::SERVANT_HASTE_KEEP, env_on);
-}
-
-// MTG_RAMP_FEED_ROUTE -- DEFAULT ON; =0 restores the feed-blind greedy. The shared per-cast payer
-// re-pays a cast whose greedy spent the last feeder of an untapped ramp filter, routing that feeder
-// through the filter, when only the routed board still pays the rest of the line (RampFeedRouteRepay,
-// ManaPayment.cpp). Executor and rollout share the payer, so the two stay in lockstep.
-inline bool RampFeedRouteOn()
-{
-    static const bool env_on = EnvOn("MTG_RAMP_FEED_ROUTE", true);
-    return heurarm::Flag(heurarm::RAMP_FEED_ROUTE, env_on);
 }
 
 // MTG_ETB_WATCHER_GATES (DEFAULT ON) -- stamp the two remaining ETB-cascade presence gates
