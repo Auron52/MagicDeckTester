@@ -1021,4 +1021,17 @@ its effective sample size per trial set is T (r' + (1 - r') e)^2 / (r' + (1 - r'
   sampled hidden hand) and a census at exit (fallback reasons, mean ESS, mean keep rate).
 
 #### 7.9.5 Status / measurements
-(filled below as they land)
+* **Unit tests** (`test/unit/test_duel_nckeep.cpp`, 7 cases, all pass; the full suite 5880 other cases unchanged, so the
+  flag-off and goldfish paths are untouched). Measured on the 40-card test deck (10 lands, keep = 2..5 lands):
+  * kept 7, drew nothing: the modelled hand is one its policy mulligans in **522 / 1200 (43.5%)** uniform samples and
+    **43 / 1200 (3.6%)** conditioned (the soft factor's floor: 0.05 x 0.435 / (0.565 + 0.05 x 0.435) = 3.7%).
+  * consistency with public plays (2 lands since played from the kept hand): the 5 hidden cards hold the >= 2 lands a
+    keep needs in **276 / 300 (92%)** conditioned vs **96 / 300 (32%)** uniform.
+  * LANDMISS: a hand holding a land through a turn with no land played: **261 / 300 (87%)** off, **137 / 300 (46%)** on.
+  * flag off, and no recorded keep: byte-identical to the uniform determinisation.
+* **Cost:** 125 us per uncached conditioned determinisation (T = 256 trials, static keep path) vs 2.5 us uniform. Every
+  duel determinisation site seeds each sample separately (`FovDetSeed(seed, d)`), so in practice each call is a cache
+  miss; at the census's per-game decision counts this is seconds per game against games of tens of minutes.
+* **A/B:** bigq job `build/scratch/bigq/jobs/4x-nckeep_ab.job` (KC0 off / KC1 on, 200 duels each over the 20 ordered
+  small-set pairings, census seeds +400000 / gi +4000; REVEALFIX on in both arms). Queued behind the other bigq jobs on
+  2026-12-27; report `build/scratch/duel-nckeep/ab_report.py build/scratch/bigq/nckeep_ab`. Result: pending.
