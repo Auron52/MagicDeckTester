@@ -845,3 +845,20 @@ PW agent a37a6b8 ended at ~253K after batch G 3d0ac8af4 (extra-Oath order); its 
 - USER 12-27 on the ras-big cheap bottoming (MTG_BOTTOM_ROLLOUTS=0 -> HeuristicBottomPick alone): "I don't really like changing the bottoming, but you might be right that cheating on it a bit to speed up our testing is not the worst thing in the world. In the control branch I have been discussing a "discard heuristic" mulligan strategy that might be preferable to adapt for this purpose." -> TODO: find that discard-heuristic mulligan strategy on the control branch (feature/control-mode / its docs) and consider it as the test-only bottoming for future A/Bs; ras-big continues as launched (same in both arms).
 - Curses 12-27 commits on wip/curses-20261224-claude: 341fa0534 (Misfortunes-alone test), 2a5198801 + df1df9414 (2HG N=5 lever), 9c96c425f / a27e44380 / 2a80eef4d (Brainspoil transmute: order, USER-ruled PRUNE default ON, Bloodletting exception when hand burn x2 is lethal). Curses mtg-test build+clock tests queued behind the Wild Pair build (bg bbpu08cxi); then build mtg and run build/scratch/claude-curses/ab2hg/manifest.json (1000 jobs: 1v1 prune on/off; 2HG k5p1/k4p1/k5p0; 200 games each) -> report to USER incl. order-only games that win faster (transmute target read).
 - Running at compaction: ras-big (bg bi3zqkae5, ~1 h left), d8 for 3 PERSISTS (bg bbrv4ecnw), ladder rerun (bg bl9xwqwyi, 9 tail games), classifier last game (bg bqig8sayf), Wild Pair m2-off build+mtg-test (bg b0h3a8htd), Curses build chain (bg bbpu08cxi), agents: PW memory growth (PW worktree), Cantrips hpfix (worktree cantrips-hpfix-20261227).
+
+## 2026-12-27 06:07 UTC OOM + reboot (snapshot 9)
+- Cause: my own over-subscription. Four engine batches (caps 8+8+10+8) ran at once with 2-3 worktree builds and 3 agents on the 23 GB box.
+- Lost or complete at the crash:
+  - d8: 5 of 6 games done. All 3 PERSISTS recover on the ladder: hinata gi73 at d8 b0 and b4000 = 5; niv gi39 at d8 b0 = 5; hinata gi13 at d8 b4000 = 5. Only gi13's d8 b0 was lost, and it isn't needed since b4000 already recovers.
+  - Classifier: complete except gi102 x4, which is churn (x16 recovered).
+  - Ladder rerun (old integrate ladder): 34/43. The 9 d8b4000 tail games were lost after ~14.5 h. NOT relaunched; that ladder predates land2, and land2's own d8 results above cover the landing.
+  - ras-big: 115/360 saved as big.part1.out. The remainder (245 jobs) was relaunched as rem.json, 16 thr, cap 10, under claude-box.lock.
+  - WP and Curses builds: relaunched serially on build/claude-build.lock at MTG_BUILD_JOBS=4.
+  - Viewer: restarted from PRIMARY with the backup dir. References were clean.
+- Agents resumed with the memory rules (builds on claude-build.lock; engine runs via box_lane, 2 slots, cap 4): hpfix (uncommitted edits intact), PW memgrowth (commit 78f51382e, and an unexplained Burn.profile.json edit — asked), bucket-bottom (uncommitted edits intact, told to WIP-commit).
+- New work since snapshot 8:
+  - Bucket-bottoming plan: docs/design/bucket-bottoming-test-lever.md.
+  - Analyze-deck 5e0 (cast order and discard buckets required per deck).
+  - DRAFT discard buckets for Curses/PW/Triple and DRAFT cast orders for Cantrips/PW/Triple (768c9423e), waiting on the USER's review.
+- Cron cd89f533 (2-hourly :23, session-only).
+- Next for Cantrips: regression accept on land2 (build/Release/mtg is untouched by the reboot; re-verify the snapshot first).
