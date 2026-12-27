@@ -969,14 +969,15 @@ TEST_CASE("Panglacial Ramp cleanup discard: four mana, one Debt, one Wake, one E
     using Hand = std::multiset<std::string>;
     const std::vector<std::string> opener = { kVerge, kGarden, "Swamp", kWake, kDebt, cult, expl };
     CHECK(kept(opener, 6) == Hand{ kVerge, kGarden, "Swamp", kWake, expl, cult });
-    CHECK(kept(opener, 5) == Hand{ kVerge, kGarden, "Swamp", kWake, expl });   // over Debt
+    CHECK(kept(opener, 5) == Hand{ kVerge, kGarden, "Swamp", kWake, cult });
+    CHECK(kept({ kVerge, kGarden, "Swamp", kWake, kDebt, wurm, expl }, 5) == Hand{ kVerge, kGarden, "Swamp", kWake, expl });
     CHECK(kept({ kGarden, "Swamp", "Forest", "Plains", kWake, expl, kDebt }, 5)
           == Hand{ kGarden, "Swamp", "Forest", kWake, expl });                 // ...and over the fourth land
-    // USER: three lands + Cultivate over two lands, Cultivate and Exploration, and over three lands and Exploration; but
-    // with a Verge among the three, the three + Exploration.
+    // USER: three lands + Cultivate over two lands, Cultivate and Exploration, and over three lands and Exploration,
+    // a Verge among the three or not.
     CHECK(kept({ kGarden, "Swamp", "Forest", cult, expl, kDebt, wurm }, 4) == Hand{ kGarden, "Swamp", "Forest", cult });
     CHECK(kept({ kGarden, "Swamp", "Forest", cult, expl, kWake, kDebt }, 5) == Hand{ kGarden, "Swamp", "Forest", cult, kWake });
-    CHECK(kept({ kGarden, "Swamp", kVerge, cult, expl, kDebt, wurm }, 4) == Hand{ kGarden, "Swamp", kVerge, expl });
+    CHECK(kept({ kGarden, "Swamp", kVerge, cult, expl, kDebt, wurm }, 4) == Hand{ kGarden, "Swamp", kVerge, cult });
     CHECK(kept({ kGarden, "Swamp", kWake, expl, kDebt, wurm, "Farewell" }, 4)
           == Hand{ kGarden, "Swamp", kWake, kDebt });                          // two lands: Exploration has nothing to put
     CHECK(kept(opener, 4) == Hand{ kVerge, kGarden, "Swamp", kWake });
