@@ -1,4 +1,4 @@
-# Win-probability objective A/B (wip/duel-winprob 8169f29eb, burst wp1 binary): 600 jobs = 20 ordered small-set
+# Win-probability objective A/B (wip/duel-winprob f29bb5df1, burst wp2 binary): 600 jobs = 20 ordered small-set
 # pairings x 10 deals x 3 arms, treatment on side A only (both seat orders covered): BASE (DR on both sides, the USER's
 # adopted default), WP (+ MTG_DUEL_WINPROB on A), WPF (WP + a_develop_turns = A's own depth). Seeds census +500000 / gi 12000+.
 # Owner: winprob agent. Report: python3 /workspaces/MagicDeckTester/build/scratch/duel-winprob/ab/report.py /workspaces/MagicDeckTester/build/scratch/bigq/winprob_ab
