@@ -1,0 +1,83 @@
+# Bucket bottoming: a test-speed bottoming lever built from the deck's discard buckets
+
+**Status: PROPOSAL, deferred (2026-12-27).** Nothing is built. Shipped bottoming does not change. Per
+the standing rule, bottoming changes before a deck's mulligan profile only as a lever for measurement
+runs, applied to both arms.
+
+## Why
+
+Before a deck has a keep table, each mulligan bottom is chosen by playing every candidate out as a full
+game at play settings. On Cantrips that is about 90% of wall time. A/B runs therefore spend most of
+their CPU on bottoming that both arms share. Today's cheap stand-in is `MTG_BOTTOM_ROLLOUTS=0`, which
+lets `AIEngine::HeuristicBottomPick` decide alone. That pick is a generic hand-only heuristic
+(castability deficit plus card scores) and knows nothing about the deck.
+
+## The USER's idea (2026-12-27, verbatim)
+
+> "I don't really like changing the bottoming, but you might be right that cheating on it a bit to speed
+> up our testing is not the worst thing in the world. In the control branch I have been discussing a
+> "discard heuristic" mulligan strategy that might be preferable to adapt for this purpose."
+
+> "The idea of the strategy would be to take our discard heuristic rules and buckets and make judgement
+> calls based on what it says to keep and throw away. This would be particularly helpful for bottoming
+> decisions, since they map almost 1-1. For keeps it is a bit trickier to adapt, but probably can be more
+> accurate than the default."
+
+> "(since the discard heuristic still was a rule we worked on that was designed for the deck)"
+
+## Bottoming (maps almost 1-1)
+
+Bottoming N cards from a 7-card hand is the same question as discarding down to 7-N with an empty
+board. The bucket doctrine (analyze-deck section 5i) builds the keep set quota-first: mana quota netted
+against the board, threats as the catch-all, enablers behind a threat floor, and per-piece buckets for
+combo decks. It then sheds the overflow in order of distance-to-playable. With no board, each quota is
+measured against the hand alone. That is exactly the judgement a bottom pick needs.
+
+Sketch:
+- Add a lever `MTG_BOTTOM_VIA_DISCARD` (heurarm slot, default OFF, testing only).
+- When it is on and the deck provider overrides `CleanupDiscardCandidates`, `BottomCards` builds a
+  pre-game state: the hand, an empty battlefield, the rest of the library, and turn 1 with no land
+  played.
+- It then takes the provider's top shed N times, removing each pick before asking again. The call
+  goes through `CleanupDiscardRankingWithOrder`, so the engine still protects staged and required
+  pieces.
+- A deck without bucket rules falls back to `HeuristicBottomPick`, i.e. today's `MTG_BOTTOM_ROLLOUTS=0`.
+  The generic max-MV cleanup fallback is not a sensible bottom rule.
+- Cost: one provider call per bottomed card. That is negligible, the same as rollouts-off.
+- Clairvoyance: the buckets read only the hand, which the player can see. The shipped rollouts play
+  the real library order, so they are clairvoyant. This lever is therefore less clairvoyant than what
+  ships.
+- Caveats to check per deck: some bucket rules read board or turn state (for example "free-cast engine
+  online" or "lethal-next finisher"). With an empty pre-game board those rules are inert, which is
+  correct. A rule that assumes a land is already in play would need a pre-game guard.
+
+## Keeps (trickier)
+
+One possible shape, which is the USER's call: keep when the quota-first keep set of the hand is
+"satisfied". That means the mana quota is met within the deck's tolerance and the threat floor (or, for
+a combo deck, its piece buckets) is reachable. Compare it with the default keep rule on paired seeds.
+A keep rule changes which hands get played, which a bottom pick does not, so it shifts the test
+distribution more. It also overlaps with the mulligan-profile stage, which stays blocked until all
+outstanding decks have landed (USER 12-27).
+
+## Coverage today (2026-12-27)
+
+| Deck | Provider discard buckets |
+|---|---|
+| Cantrips | yes (`cantripsbuckets`) |
+| Wild Pair | yes |
+| Curses | none (generic fallback) |
+| Planeswalkers | none |
+| Triple Triad | none |
+
+Many suite decks already have USER-settled buckets, including Five Colour, Elves, Burn, Critter
+Lifegain, Selesnya Lifegain, Zombies and Fluctuator.
+
+## Validation before use as the A/B bottoming
+
+1. Unit test: on a fixed hand, the N-step bucket bottom equals N calls of the provider's cleanup pick.
+2. Paired comparison on the deck, with the bucket lever against rollouts-off (both non-clairvoyant):
+   compare average win turn, and also against shipped bottoming on a smaller sample. The lever only
+   needs to be no worse than rollouts-off to be a better stand-in. Shipped-vs-lever says how far the
+   test distribution moves.
+3. Record in the deck ledger which bottoming each A/B used.
