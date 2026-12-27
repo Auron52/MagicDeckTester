@@ -4230,9 +4230,10 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
     const duelhook::CastRecordFn saved_record = duelhook::t_fc_cast_record;
     t_cast_rec = &rec;
     duelhook::t_fc_cast_record = &RecordCast;
-    for (int k = 0; k < turns; ++k)
+    // One turn of the forecast side into `ft` (`rec_turn`: the H5 recorder's turn number, 0 = never struck). `k` is the
+    // forecast round (trace only).
+    auto play_turn = [&](ForecastTurn& ft, int k, int rec_turn)
     {
-        ForecastTurn ft;
         cap.ft = &ft;
         cap.combat_dmg = 0;
         const int life0 = st.players[1].life;
@@ -4242,7 +4243,7 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
         rec.mark_x = ForecastBaseOf(st);   // HOLD-TIE FIX
         rec.open = -1;
         rec.after_combat = false;
-        rec.turn = k + 1;
+        rec.turn = rec_turn;
         fc_turn.store(k);
         const long long hook0 = t_lookahead.hook_calls, atk0 = t_lookahead.calls, kill0 = t_lookahead.kills;
         eng.RunDuelTurn(st);
@@ -4279,6 +4280,8 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
         rec.ft = nullptr;
         ft.end = Snapshot(st);
         ft.burn = std::max(0, life0 - st.players[1].life - cap.combat_dmg);
+        // NON-DAMAGE LOSS (ForecastTurn::opp_alt_loss): a deck-out or an alternate win during this turn.
+        ft.opp_alt_loss = (st.opponent_decked || st.won_by_effect) && !SideLost(st);
         // W3-HOLD H1 INVARIANT (diagnostic, MTG_DUEL_HOLD_CENSUS): the intervals partition the raw non-combat life loss.
         // A mismatch means a mark was missed (a combat the capture hook saw on a copy, a cast resolved off ResolveStack).
         static const bool s_hold_census = EnvOn("MTG_DUEL_HOLD_CENSUS");
@@ -4293,9 +4296,47 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
                              "sum=%d raw=%d\n", static_cast<unsigned long long>(seed), sample, k, ft.events.size(), sum, raw);
             }
         }
-        out.push_back(std::move(ft));
+        if (s_fc_trace)
+        {
+            // What the turn did (its casts, its attackers) and, when the game stops here, why (diagnostic only).
+            std::string ev, at;
+            for (const ForecastEvent& e : ft.events) { ev += e.card.m_name.str() + (e.after_combat ? "(m2)" : "") + "; "; }
+            for (int n : ft.attackers)
+            {
+                std::string nm = std::to_string(n);
+                for (const Permanent& q : st.battlefield) { if (q.card.m_number == n - kProjBase) { nm = q.card.m_name.str(); } }
+                at += nm + "; ";
+            }
+            std::fprintf(stderr, "[fc-trace] seed=%llu sample=%d turn %d%s casts=[%s] attackers=[%s] burn=%d round=%d "
+                         "extra_pending=%d in_extra=%d y_lost=%d(draw=%d life=%d) x_lost=%d(life=%d decked=%d effect=%d) "
+                         "abandoned=%d\n", static_cast<unsigned long long>(seed), sample, k, rec_turn == 0 ? " (extra)" : "",
+                         ev.c_str(), at.c_str(),
+                         ft.burn, st.turn_number, static_cast<int>(st.pending_extra_turns), st.in_extra_turn ? 1 : 0,
+                         SideLost(st) ? 1 : 0, st.player_lost_on_draw ? 1 : 0, st.players[0].life,
+                         OpponentHasLost(st) ? 1 : 0, st.players[1].life, st.opponent_decked ? 1 : 0,
+                         st.won_by_effect ? 1 : 0, gamework::Abandoned() ? 1 : 0);
+        }
         st.proven_no_win = false;
-        if (SideLost(st) || OpponentHasLost(st) || gamework::Abandoned()) { break; }
+    };
+    auto ended = [&] { return SideLost(st) || OpponentHasLost(st) || gamework::Abandoned(); };
+    // EXTRA TURNS (ForecastTurn::extra; MTG_DUEL_FC_EXTRA_TURNS, DEFAULT ON, =0 keeps each extra turn as the next entry,
+    // the forecast before 2026-12-27): the forecast is indexed by round, as RunDuel's order takes an extra turn at once,
+    // before the other side's next turn (E11). kMaxExtra bounds a chain of them inside one round.
+    static const bool s_extra_rounds = EnvOn("MTG_DUEL_FC_EXTRA_TURNS", true);
+    constexpr int kMaxExtra = 4;
+    for (int k = 0; k < turns; ++k)
+    {
+        ForecastTurn ft;
+        play_turn(ft, k, k + 1);
+        for (int x = 0; s_extra_rounds && x < kMaxExtra && !ended() && st.NextExtraTurnIsOurs(); ++x)
+        {
+            ForecastTurn e;
+            play_turn(e, k, 0);
+            ft.opp_alt_loss = ft.opp_alt_loss || e.opp_alt_loss;
+            ft.extra.push_back(std::move(e));
+        }
+        out.push_back(std::move(ft));
+        if (ended()) { break; }
     }
     ctrlblock::SetDuelBlockHook(nullptr, nullptr, nullptr);
     t_cast_rec = saved_rec;
@@ -4507,6 +4548,21 @@ void DuelSweepS1PlayForecastForTest(const SideConfig& ycfg, const AIEngine& yai,
     t.join();
 }
 
+// TEST ENTRY (test_duel_forecast_threat.cpp): one forecast game of Y from `st` as above, returning its turns.
+std::vector<ForecastTurn> DuelPlayForecastForTest(const SideConfig& ycfg, const AIEngine& yai, const GameState& st, int turns,
+                                                  std::uint64_t seed, int gi)
+{
+    std::vector<ForecastTurn> f;
+    std::thread t([&]
+    {
+        PrepareForecastThread(ycfg, gi);
+        f = PlayForecast(ycfg, yai, st, turns, seed, /*abandon_units=*/0, 0);
+        TurnSolver::ClearPerGameCaches();
+    });
+    t.join();
+    return f;
+}
+
 // TEST ENTRY (test_duel_wave_attack.cpp): the active side's after-blockers priority (ActiveAfterBlockersPut) on `s`,
 // with the window mask read as RunDuel reads it and no scorer side installed (the leaf scorer is FovLeafScore). Returns
 // whether X acted; `line` receives the window's log line ("active after-blockers: ...").
@@ -4564,6 +4620,26 @@ static std::shared_ptr<const ForecastCounterAlts> CounterAltsFor(const SideConfi
         return out;
     };
     return c;
+}
+
+// E8 IN THE DEVELOPMENT FORECAST (duel forecast fix, 2026-12-27; logs/duel/duel-forecast.md; MTG_DUEL_FC_LIBRARY, DEFAULT
+// ON, =0 restores the defect for an A/B). The forecaster X projects its own board into Y's forecast state (xv). The real
+// exchange sends a library READER (a deck that mills or exiles from the other side's library: ReadsOpponentLibrary --
+// Unpredictable Cyclone's Ulamog, the Ceaseless Hunger) the other side's library, hidden (HiddenLibrary), and Project empties
+// the projected library of every view without one. The forecast's xv carried none, while the reader's state keeps
+// opponent_library_dealt (sticky), so the forecast side's first end-of-turn opponent draw DECKED X: every forecast of a
+// reader ended after one turn as a "win" (OpponentHasLost), and the reader's own searches inside the forecast saw every line
+// win that turn, so it developed nothing. In set6 every Cyclone forecast read `burn=0 atk=0` (66 of 74 were one turn
+// long), so Enchanted Evening's lookahead saw no Cyclone threat at all (CEN__Cyclone__EE__00 round 3: Oblivion Ring on its
+// own Utopia Sprawl). The window scorer (FovForecast's with_lib) and the end-step sync (CarryProjectedLibrary) had been
+// fixed for this same defect; this is the third site. The library is X's hidden one as the next real view would carry
+// it: its size is public, its cards a seeded shuffle of X's hidden pool (hand and library), never X's real order.
+void ForecastViewLibrary(PublicView& xv, const GameState& xst, bool y_reads_lib, std::uint64_t fseed)
+{
+    static const bool on = EnvOn("MTG_DUEL_FC_LIBRARY", true);
+    if (!on || !y_reads_lib) { return; }
+    xv.has_library = true;
+    xv.library = HiddenLibrary(xst, fseed ^ 0x46434C4942ull);
 }
 
 // Y's next `turns` turns, played by a COPY of Y's engine at Y's settings on a COPY of Y's state whose hidden zones are
@@ -5795,6 +5871,10 @@ std::vector<ScratchModelRec> ScratchModelRecsForTest()
     return g_scratch_recs;
 }
 
+// TEST ENTRY (test_duel_forecast_threat.cpp): the development forecast's view of X as the forecast side receives it.
+void DuelForecastViewLibraryForTest(PublicView& xv, const GameState& xst, bool y_reads_lib, std::uint64_t fseed)
+{ ForecastViewLibrary(xv, xst, y_reads_lib, fseed); }
+
 // TEST ENTRIES (test_duel_sweep_s1.cpp): each scratch-thread site once, from the calling thread, with every candidate
 // a no-op (the site's model of the side is what is tested, not its pick). Read the scopes with ScratchModelRecsForTest.
 int DuelScratchVariantsForTest(const SideConfig& ycfg, const AIEngine& yai, const GameState& st, int n,
@@ -6530,7 +6610,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                                           ^ (&X == &A ? 0x51ull : 0xA7ull);
                 long long fcpu = 0;
                 PublicView xv;
-                X.thread.Run([&] { xv = Snapshot(X.st); });
+                X.thread.Run([&] { xv = Snapshot(X.st); ForecastViewLibrary(xv, X.st, Y.reads_lib, fseed); });
                 xv.life = ViewLife(X);
                 wire::json exp;
                 // X's Telepathy may be absent from Y's stale projected board before X's first turn.
@@ -6547,7 +6627,10 @@ DuelResult RunDuel(const DuelConfig& cfg)
                     for (const ForecastTurn& ft : fc->turns)
                     {
                         fl += " [burn=" + std::to_string(ft.burn) + " atk=" + std::to_string(ft.attackers.size())
-                            + " perms=" + std::to_string(ft.end.perms.size()) + ForecastHitsLog(ft) + "]";
+                            + " perms=" + std::to_string(ft.end.perms.size()) + ForecastHitsLog(ft)
+                + (ft.extra.empty() ? std::string() : " extra=" + std::to_string(ft.extra.size()) + ":atk="
+                   + std::to_string(ft.extra.back().attackers.size()))
+                + (ft.opp_alt_loss ? " altloss" : "") + "]";
                     }
                     for (const ForecastAlt& fa : fc->alt)
                     {
@@ -6677,6 +6760,10 @@ DuelResult RunDuel(const DuelConfig& cfg)
                     TurnSolver::ClearPerGameCaches();
                     t_lookahead.forecast = &*fc;
                 }
+                // MTG_DUEL_FC_TRACE (DIAGNOSTIC): what X's lookahead read of the forecast during this real turn (its own
+                // thread's counters; a sample searched on a scratch thread is not counted).
+                static const bool s_fc_read_trace = EnvOn("MTG_DUEL_FC_TRACE");
+                const LookaheadCfg la_fc0 = s_fc_read_trace ? t_lookahead : LookaheadCfg{};
                 auto fetch_gy = [](const GameState& s)
                 {
                     int n = 0;
@@ -6814,6 +6901,17 @@ DuelResult RunDuel(const DuelConfig& cfg)
                     if (fetch_gy(X.st) > fgy0) { codes += 'f'; }
                     if (!codes.empty())
                     { X.lands += (X.lands.empty() ? "" : ",") + std::to_string(X.st.turn_number) + ":" + codes; }
+                }
+                if (s_fc_read_trace && fc)
+                {
+                    const LookaheadCfg& la = t_lookahead;
+                    std::fprintf(stderr, "[fc-read] job=%s gi=%d round=%d by=%s fc_turns=%zu hook_calls=%lld reads=%lld "
+                                 "beyond=%lld extra=%lld burn=%lld alt_loss=%lld dev_added=%lld kills=%lld\n", cfg.job, gi,
+                                 round, name(X), fc->turns.size(), la.hook_calls - la_fc0.hook_calls,
+                                 la.dev_reads - la_fc0.dev_reads, la.dev_beyond - la_fc0.dev_beyond,
+                                 la.dev_extra - la_fc0.dev_extra, la.dev_burn - la_fc0.dev_burn,
+                                 la.dev_alt_loss - la_fc0.dev_alt_loss, la.dev_added - la_fc0.dev_added,
+                                 la.kills - la_fc0.kills);
                 }
                 t_lookahead.forecast = nullptr;
                 t_resp = nullptr;

@@ -2902,7 +2902,8 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
                                   ^ (X.cfg->name == "A" ? 0x51ull : 0xA7ull);
         long long fcpu = 0;
         PublicView xv;
-        X.thread.Run([&] { xv = Snapshot(X.st); });
+        const bool y_reads_lib = ReadsOpponentLibrary(Y.Cfg().deck->mainboard);   // E8 (ForecastViewLibrary)
+        X.thread.Run([&] { xv = Snapshot(X.st); ForecastViewLibrary(xv, X.st, y_reads_lib, fseed); });
         xv.life = ViewLife(X);
         Y.ForecastInto(fc, X, pv, xv, X.st.turn_number + 1, X.cfg->develop_turns, fseed, cfg, fcpu, &X.dev_cpu_us, fck, nk);
         X.dev_n += 1 + static_cast<int>(fck.size());
@@ -2913,7 +2914,10 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
             for (const ForecastTurn& ft : fc->turns)
             {
                 fl += " [burn=" + std::to_string(ft.burn) + " atk=" + std::to_string(ft.attackers.size())
-                    + " perms=" + std::to_string(ft.end.perms.size()) + ForecastHitsLog(ft) + "]";
+                    + " perms=" + std::to_string(ft.end.perms.size()) + ForecastHitsLog(ft)
+                + (ft.extra.empty() ? std::string() : " extra=" + std::to_string(ft.extra.size()) + ":atk="
+                   + std::to_string(ft.extra.back().attackers.size()))
+                + (ft.opp_alt_loss ? " altloss" : "") + "]";
             }
             for (const ForecastAlt& fa : fc->alt)
             {
