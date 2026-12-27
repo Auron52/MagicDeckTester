@@ -1268,6 +1268,7 @@ enum Slot : int
     SHRINES_LADDER_ASPIRATION, // MTG_SHRINES_LADDER_ASPIRATION  Shrines: a rollout-ladder pass starts at the win turn already in hand (DecisionProvider::LadderAspiration). Default ON
     HORIZON_CLASS_FOLD,       // MTG_HORIZON_CLASS_FOLD  the last turn's nested candidate loop scores one plan per HorizonPlanClass key (an identity). Default ON
     INERT_LAST_MAIN,          // MTG_INERT_LAST_MAIN  a rollout's cutoff turn plays its main phase idle where the provider proves the main cannot change that round (MainInertThisRound; an identity). Default ON
+    AURA_LINE_BOUND,          // MTG_AURA_LINE_BOUND  refuse a land-Aura / Serra's Sanctum line no payment can make before walking it (a proof; TurnSolver AuraLineRefused). Default ON
     CASTDOM_LAZY_PAY,         // MTG_CASTDOM_LAZY_PAY  the cast-dominance fold asks the payer only of a plan about to eliminate another (same surviving list). Default ON
     CASTDOM_INDEX,            // MTG_CASTDOM_INDEX  the cast-dominance fold finds a plan's dominators by index instead of comparing all pairs (same surviving list). Default ON
     GREEDY_VALUE_BOUND,       // MTG_GREEDY_VALUE_BOUND  the greedy solve's value bound under GreedyValueIsSum (an identity). Default ON
@@ -2484,6 +2485,7 @@ inline const char* Name(int slot)
         "MTG_SHRINES_LADDER_ASPIRATION",
         "MTG_HORIZON_CLASS_FOLD",
         "MTG_INERT_LAST_MAIN",
+        "MTG_AURA_LINE_BOUND",
         "MTG_CASTDOM_LAZY_PAY",
         "MTG_CASTDOM_INDEX",
         "MTG_GREEDY_VALUE_BOUND",

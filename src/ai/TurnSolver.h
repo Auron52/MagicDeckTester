@@ -3278,6 +3278,8 @@ public:
     static std::vector<Plan> EnumerateMainPlans(const GameState& state, bool is_pre_combat);
     // Payer questions this thread has asked for the cast-dominance fold (castdom::PayStore). For tests.
     static long long CastDomPayAsks();
+    // The land-Aura line bound's verdict on cands[sel] (AuraLineProvablyShort): true = no payment can make the line. For tests.
+    static bool AuraLineShort(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel);
     // A TAP PINGER'S MANUAL PING (human play only; USER 2026-11-21: "leave the auto-tap, but add the option
     // to manually tap"). EnumerateMainPlans APPENDS one standalone plan per own ready pinger (Goblin
     // Fireslinger / Cinder Pyromancer / Vulshok Sorcerer -- SpellEffects.h TapPingerReady), after every other

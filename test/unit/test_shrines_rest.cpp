@@ -954,3 +954,87 @@ TEST_CASE("Shrines: the dominance fold asks the payer late and by index, and kee
     CHECK(late > 0);
     CHECK(late < early);
 }
+
+namespace
+{
+// The two casts of a menu line (Wild Growth and `other`), aimed at host `host`.
+std::vector<Action> SrGrowthLine(const char* other, int host)
+{
+    const GameState wide = SrBoard({ "Forest", "Forest", "Plains", "Plains", "Swamp", "Swamp", "Mountain", "Island" }, { "Wild Growth", other });
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(wide, true))
+    {
+        if (p.actions.size() != 2 || !SrCasts(p).count(other) || !SrCasts(p).count("Wild Growth")) { continue; }
+        std::vector<Action> line = p.actions;
+        for (Action& a : line) { if (a.card_name == "Wild Growth") { a.enchant_target = host; } }
+        return line;
+    }
+    REQUIRE(false);
+    return {};
+}
+bool SrShort(const GameState& s, const std::vector<Action>& line)
+{
+    std::vector<int> sel;
+    for (std::size_t k = 0; k < line.size(); ++k) { sel.push_back(static_cast<int>(k)); }
+    return TurnSolver::AuraLineShort(s, line, sel);
+}
+}
+
+TEST_CASE("Shrines: the land-Aura line bound, worked by hand")
+{
+    const char* harvest = "Sanctum of Fruitful Harvest";   // {2}{G}
+    // One green land. The Growth on it is paid by it, so its extra {G} never comes; on a Plains it does.
+    GameState s = SrBoard({ "Forest", "Plains", "Plains" });
+    CHECK(SrShort(s, SrGrowthLine(harvest, 1)));
+    CHECK_FALSE(SrShort(s, SrGrowthLine(harvest, 2)));
+    // A tapped host adds nothing, and a floating {G} pays the Growth.
+    s.battlefield[1].tapped = true;
+    CHECK(SrShort(s, SrGrowthLine(harvest, 2)));
+    s.floating_mana.green = 1;
+    CHECK_FALSE(SrShort(s, SrGrowthLine(harvest, 1)));
+    // Serra's Sanctum: the Growth counts once it is there, so it makes {W}{W} and the Growth's {G}.
+    GameState t = SrBoard({ "Forest", "Serra's Sanctum", "Paradox Haze" });
+    CHECK_FALSE(SrShort(t, SrGrowthLine(harvest, 2)));
+    CHECK(SrShort(t, SrGrowthLine(harvest, 1)));                     // the Forest is spent on the Growth
+    CHECK(SrShort(t, SrGrowthLine("Honden of Life's Web", 2)));      // {4}{G}: five against three
+    // {W} pays no {B}: enough mana, the wrong colour.
+    CHECK(SrShort(t, SrGrowthLine("Sanctum of Stone Fangs", 2)));
+    // A Vivid Meadow out of counters makes {W} only.
+    GameState v = SrBoard({ "Vivid Meadow", "Forest", "Plains" });
+    SrVivid(v, 1);
+    CHECK_FALSE(SrShort(v, SrGrowthLine(harvest, 2)));
+    v.battlefield[0].charge_counters = 0;
+    CHECK(SrShort(v, SrGrowthLine(harvest, 2)));
+    // No claim beside a source the bound does not price.
+    GameState m = SrBoard({ "Forest", "Plains", "Plains" });
+    m.players[0].swamp_bbbb_emblem = true;
+    CHECK_FALSE(SrShort(m, SrGrowthLine(harvest, 1)));
+}
+
+TEST_CASE("Shrines: the land-Aura line bound refuses no line that is made in full, and moves no menu")
+{
+    int made = 0;
+    for (const GameState& s : SrMenuBoards())
+    {
+        std::vector<std::string> on, off;
+        { SrArm a(heurarm::AURA_LINE_BOUND, 1); on = SrMenu(s); }
+        { SrArm a(heurarm::AURA_LINE_BOUND, 0); off = SrMenu(s); }
+        CHECK(on == off);
+        SrArm a(heurarm::AURA_LINE_BOUND, 0);
+        TurnSolver::ClearPerGameCaches();
+        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+        {
+            if (p.actions.empty() || !p.land_to_play.empty()) { continue; }
+            GameState w = s;
+            TurnSolver::ApplyPlan(w, p, true);
+            std::map<std::string, int> cast;
+            bool only_casts = true;
+            for (const Action& x : p.actions) { only_casts = only_casts && x.kind == Action::Kind::CastFromHand; ++cast[x.card_name.str()]; }
+            const bool full = only_casts && std::all_of(cast.begin(), cast.end(),
+                [&](const auto& c) { return SrCount(w, c.first) == SrCount(s, c.first) + c.second; });
+            if (!full) { continue; }
+            ++made;
+            CHECK_FALSE(SrShort(s, p.actions));
+        }
+    }
+    CHECK(made > 20);
+}

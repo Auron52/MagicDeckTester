@@ -16746,9 +16746,11 @@ static bool SpsCrossEnumMemo(const GameState& state, const std::vector<Action>& 
 
 static bool SubsetPayableSequentialBody(const GameState& state, const std::vector<Action>& cands,
                                         const std::vector<int>& sel);
+static bool AuraLineRefused(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel);   // fwd
 static bool SubsetPayableSequential(const GameState& state, const std::vector<Action>& cands,
                                     const std::vector<int>& sel)
 {
+    if (AuraLineRefused(state, cands, sel)) { return false; }   // MTG_AURA_LINE_BOUND; before the memo, whose key costs more
     return SpsCrossEnumMemo(state, cands, sel, [&] { return SubsetPayableSequentialBody(state, cands, sel); });
 }
 static bool SubsetPayableSequentialBody(const GameState& state, const std::vector<Action>& cands,
@@ -103126,7 +103128,7 @@ static void EfScalarVerifyRefusal(const GameState& state, const std::vector<Acti
 // Is the total ceiling exact for this subset? `reducer_credit` = the subset's same-turn reducer credit was applied
 // to `combined` (any_reducer && reducer_attach_safe && CostTricksEnabled).
 static bool EfTotalCeilEligible(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel,
-                                bool reducer_credit)
+                                bool reducer_credit, bool enchantment_land_priced = false)
 {
     for (int j : sel)
     {
@@ -103160,10 +103162,260 @@ static bool EfTotalCeilEligible(const GameState& state, const std::vector<Action
         if (d == nullptr) { continue; }
         if (d->params.hinata_cost_reducer || d->params.mana_per_life_gained) { return false; }
         if (!p.tapped && IsScaledManaLand(*d) && !IsDevotionManaLand(*d)) { return false; }
-        if (!p.tapped && d->params.mana_per_own_enchantment) { return false; }   // Serra's Sanctum grows mid-line
+        if (!p.tapped && d->params.mana_per_own_enchantment && !enchantment_land_priced) { return false; }   // Serra's Sanctum grows mid-line
     }
     return true;
 }
+// ---- THE LAND-AURA LINE'S SUPPLY BOUND (MTG_AURA_LINE_BOUND, DEFAULT ON; =0 -> every such line is walked) ----
+// The sequential walk and the executor's payer answer "no" to nearly every land-Aura line the flat gates pass to them, at
+// millions of cycles each: on Shrines seed 103 26,463 of 26,495 walks failed, on seed 121 122,052 of 122,129. Most of
+// those lines no payment can make. This proves it: if some payment made the line, then the mana it spent assigns to each
+// pip and each generic mana a unit of mana that could pay it, where
+//   - every untapped land taps once, for its yield, in a colour it makes;
+//   - a member land Aura adds its mana only when its host taps after the Aura resolved, so the Aura's own cost was paid
+//     by other lands (each subset of Auras that add mana is tried);
+//   - Serra's Sanctum makes one {W} per enchantment on the battlefield when it taps, so an enchantment counts there only
+//     if it was paid in full by the other mana.
+// No such assignment, no payment. The board and the members are read against a whitelist, and anything it does not know
+// (another mana source, an untapper, a cost reducer, a hybrid or X cost) makes no claim. MTG_AURA_LINE_BOUND_VERIFY=1
+// walks and pays every refused line and counts the ones that pay (must be 0; diagnostic only).
+static bool AuraLineProvablyShort(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel)
+{
+    if (sel.empty() || sel.size() > 16) { return false; }
+    if (std::none_of(sel.begin(), sel.end(), [&](int j)
+                     { const CardDefinition* d = cands[static_cast<std::size_t>(j)].def;
+                       return d != nullptr && d->params.is_land_aura && d->params.land_aura_extra_mana > 0; })
+        && LiveEnchantmentLands(state) == 0) { return false; }
+    const CardDatabase& db = CardDatabase::Instance();
+    const int me = state.active_player_index;
+    // The members.
+    struct Aura { int host = 0, units = 0; unsigned mask = 0; int member = 0; bool usable = false; };
+    Aura auras[4];
+    int n_aura = 0;
+    std::vector<int> casts;
+    casts.reserve(sel.size());
+    struct Member { int colour[6] = { 0, 0, 0, 0, 0, 0 }; int generic = 0; bool grows = false; };
+    Member mem[16];
+    int n_mem = 0, demand = 0, non_white = 0;
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        const bool cast = a.kind == Action::Kind::CastFromHand;
+        if (!cast && !(a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::SacTutorTop
+                       && !TurnSolver::IsSacTutorTopLead(a))) { return false; }
+        const ManaCost& c = a.cost;
+        if (c.has_x || c.hybrid_count != 0 || c.phyrexian_count != 0 || c.twobrid_count != 0) { return false; }
+        Member& m = mem[n_mem];
+        m.colour[static_cast<int>(Color::White)] = c.white;   m.colour[static_cast<int>(Color::Blue)] = c.blue;
+        m.colour[static_cast<int>(Color::Black)] = c.black;   m.colour[static_cast<int>(Color::Red)] = c.red;
+        m.colour[static_cast<int>(Color::Green)] = c.green;   m.colour[static_cast<int>(Color::Colorless)] = c.colorless;
+        m.generic = c.generic;
+        if (c.white + c.blue + c.black + c.red + c.green + c.colorless + c.generic != c.ManaValue()) { return false; }
+        demand += c.ManaValue();
+        non_white += c.ManaValue() - c.generic - c.white;
+        if (cast)
+        {
+            casts.push_back(j);
+            m.grows = CastGrowsEnchantmentLand(a);
+            if (a.def != nullptr && a.def->params.is_land_aura && a.def->params.land_aura_extra_mana > 0)
+            {
+                if (n_aura == 4 || a.enchant_target <= 0) { return false; }
+                Aura& x = auras[n_aura++];
+                x.host = a.enchant_target; x.units = a.def->params.land_aura_extra_mana; x.member = n_mem;
+                if (a.def->params.etb_choose_color && a.chosen_x >= 1 && a.chosen_x <= 5) { x.mask = 1u << (a.chosen_x - 1); }
+                else { for (const Color k : a.def->params.land_aura_produces) { x.mask |= 1u << static_cast<int>(k); } }
+            }
+        }
+        ++n_mem;
+    }
+    if (casts.empty() || !EfTotalCeilEligible(state, cands, casts, /*reducer_credit=*/false, /*enchantment_land_priced=*/true))
+    { return false; }
+    // The supply: one entry per unit of mana, with the colours it can be and the source it comes from.
+    struct Unit { unsigned mask = 0; int src = 0; int aura = -1; };
+    Unit u[64];
+    int nu = 0;
+    auto add = [&](int count, unsigned mask, int src, int aura)
+    {
+        if (count < 0 || nu + count > 64) { return false; }
+        for (int k = 0; k < count; ++k) { u[nu++] = Unit{ mask, src, aura }; }
+        return true;
+    };
+    if (state.floating_creature_mana.Total() != 0 || state.floating_bigspell_mana.Total() != 0
+        || state.players[static_cast<std::size_t>(me)].swamp_bbbb_emblem) { return false; }
+    const ManaPool& f = state.floating_mana;
+    if (!add(f.white, 1u << static_cast<int>(Color::White), 0, -1) || !add(f.blue, 1u << static_cast<int>(Color::Blue), 0, -1)
+        || !add(f.black, 1u << static_cast<int>(Color::Black), 0, -1) || !add(f.red, 1u << static_cast<int>(Color::Red), 0, -1)
+        || !add(f.green, 1u << static_cast<int>(Color::Green), 0, -1)
+        || !add(f.colorless, 1u << static_cast<int>(Color::Colorless), 0, -1) || !add(f.wild, 0x3Fu, 0, -1)) { return false; }
+    if (nu != static_cast<int>(f.Total())) { return false; }
+    int sanctum = 0, sanctum_yield = 0;
+    for (const Permanent& p : state.battlefield)
+    {
+        const CardDefinition* d = p.def_absent ? nullptr : db.LookupCached(p.card);
+        if (d != nullptr && (d->params.land_tap_bonus > 0 || d->params.hinata_cost_reducer)) { return false; }   // either side's
+        if (p.controller_index != me) { continue; }
+        if (d == nullptr)
+        {
+            if (p.card.IsLand() || p.card.HasType(CardType::Artifact)) { return false; }   // a Treasure, a land the database does not hold
+            continue;
+        }
+        if (!p.card.IsLand())
+        {
+            if (!EfTotalDefPlain(*d) || IsSpellReducerDef(*d) || UntapLandSourceDef(state, p) != nullptr) { return false; }
+            continue;
+        }
+        if (p.tapped) { continue; }
+        const CardParams& q = d->params;
+        if (q.reflecting || q.domain_mana || q.is_filter || q.ramp_filter || q.any_color_filter || q.storage_land
+            || q.untap_creature_cost.has_value() || IsScaledManaLand(*d) || q.lens_imprint_land
+            || q.mana_colors_of_graveyard_legends || !q.mana_colors_of_controlled_subtype.empty() || q.produces.empty()
+            || IsSacManaOutlet(q) || LandTypeChangedToIsland(state, p) || UntapLandSourceDef(state, p) != nullptr
+            || p.card.m_number <= 0) { return false; }
+        const int aura_units = LandAuraBonus(state, p);
+        unsigned mask = 0;
+        for (const Color k : EffectiveProducesFor(state, me, *d, &p, /*in_hand=*/false)) { mask |= 1u << static_cast<int>(k); }
+        if (mask == 0) { return false; }   // a fetchland, a mined-out land: not priced here
+        if (q.mana_per_own_enchantment)
+        {
+            if (sanctum != 0) { return false; }
+            sanctum = p.card.m_number;
+            sanctum_yield = ScaledDorkCount(state, me, *d);
+        }
+        else if (!add(SourceMaxNetLive(state, p, *d) - aura_units, mask, p.card.m_number, -1)) { return false; }
+        if (!add(aura_units, static_cast<unsigned>(LandAuraColorMask(state, p)) & 0x3Fu, p.card.m_number, -1)) { return false; }
+        for (int i = 0; i < n_aura; ++i) { if (auras[i].host == p.card.m_number) { auras[i].usable = true; } }
+    }
+    if (n_aura == 0 && sanctum == 0) { return false; }
+    // A source this walk of the board missed would make the bound claim too much.
+    {
+        const ManaPool pool = AvailableManaPool(state);
+        const int seen = nu + sanctum_yield + (FloatLeftoverManaEnabled() ? 0 : -static_cast<int>(f.Total()));
+        if (static_cast<int>(pool.Total()) > seen) { return false; }
+    }
+    int fixed_units = nu;
+    for (int i = 0; i < n_aura; ++i)
+    {
+        if (!auras[i].usable) { continue; }
+        if (!add(auras[i].units, auras[i].mask, auras[i].host, i)) { return false; }
+        fixed_units += auras[i].units;
+    }
+    if (sanctum != 0)
+    {
+        // k enchantments resolve before the Sanctum taps: they are paid in full by the other mana, and so is every other
+        // member's part that no {W} pays. The k cheapest by the rest of their cost leave the most.
+        int rest[16], nr = 0;
+        for (int i = 0; i < n_mem; ++i) { if (mem[i].grows) { rest[nr++] = mem[i].generic + mem[i].colour[static_cast<int>(Color::White)]; } }
+        std::sort(rest, rest + nr);
+        int before = -1, need = non_white;
+        for (int k = 0; k <= nr; ++k)
+        {
+            if (k > 0) { need += rest[k - 1]; }
+            if (need > fixed_units) { break; }
+            before = k;
+        }
+        if (before < 0) { return true; }
+        if (!add(sanctum_yield + before, 1u << static_cast<int>(Color::White), sanctum, -1)) { return false; }
+    }
+    if (demand > nu) { return true; }
+    // The assignment (bipartite matching, pips before generic). `added`: the member Auras whose mana is spent.
+    struct Need { unsigned mask = 0; int member = 0; };
+    std::vector<Need> need;
+    need.reserve(static_cast<std::size_t>(demand));
+    for (int c = 0; c < 6; ++c)
+    { for (int i = 0; i < n_mem; ++i) { for (int k = 0; k < mem[i].colour[c]; ++k) { need.push_back({ 1u << c, i }); } } }
+    for (int i = 0; i < n_mem; ++i) { for (int k = 0; k < mem[i].generic; ++k) { need.push_back({ 0x3Fu, i }); } }
+    std::vector<std::uint64_t> reach(need.size());
+    auto assigns = [&](unsigned added, bool own_host_barred)
+    {
+        for (std::size_t d = 0; d < need.size(); ++d)
+        {
+            int barred = -1;
+            if (own_host_barred)
+            { for (int i = 0; i < n_aura; ++i) { if (((added >> i) & 1u) && auras[i].member == need[d].member) { barred = auras[i].host; } } }
+            reach[d] = 0;
+            for (int k = 0; k < nu; ++k)
+            {
+                if ((u[k].mask & need[d].mask) == 0 || (u[k].aura >= 0 && !((added >> u[k].aura) & 1u))
+                    || (barred > 0 && u[k].src == barred)) { continue; }
+                reach[d] |= std::uint64_t{ 1 } << k;
+            }
+        }
+        int taker[64];
+        std::fill(taker, taker + 64, -1);
+        std::uint64_t tried = 0;
+        auto place = [&](auto&& self, int d) -> bool
+        {
+            for (std::uint64_t open = reach[static_cast<std::size_t>(d)] & ~tried; open != 0; open = reach[static_cast<std::size_t>(d)] & ~tried)
+            {
+                const int k = std::countr_zero(open);
+                tried |= std::uint64_t{ 1 } << k;
+                if (taker[k] < 0 || self(self, taker[k])) { taker[k] = d; return true; }
+            }
+            return false;
+        };
+        for (std::size_t d = 0; d < need.size(); ++d) { tried = 0; if (!place(place, static_cast<int>(d))) { return false; } }
+        return true;
+    };
+    unsigned usable = 0;
+    for (int i = 0; i < n_aura; ++i) { if (auras[i].usable) { usable |= 1u << i; } }
+    if (!assigns(usable, false)) { return true; }
+    for (unsigned added = usable;; added = (added - 1) & usable)
+    {
+        if (assigns(added, true)) { return false; }
+        if (added == 0) { return true; }
+    }
+}
+static bool AuraLineBoundOn()
+{ static const bool on = EnvOn("MTG_AURA_LINE_BOUND", true); return heurarm::Flag(heurarm::AURA_LINE_BOUND, on); }
+static bool AuraLineBoundVerifyOn() { static const bool on = EnvOn("MTG_AURA_LINE_BOUND_VERIFY"); return on; }
+namespace auraline
+{
+inline std::atomic<long long> g_refused{0}, g_bad{0};
+struct Dump
+{
+    ~Dump()
+    {
+        if (AuraLineBoundVerifyOn())
+        { std::fprintf(stderr, "[aura-line] refused=%lld VERIFY_MISMATCH=%lld (must be 0)\n", g_refused.load(), g_bad.load()); }
+    }
+};
+inline Dump g_dump;
+}   // namespace auraline
+static bool SubsetPayableAsExecuted(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel);
+static bool AuraLineRefused(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel)
+{
+    if (!AuraLineBoundOn() || HumanPlayActive() || !AuraLineProvablyShort(state, cands, sel)) { return false; }
+    if (AuraLineBoundVerifyOn())
+    {
+        auraline::g_refused.fetch_add(1, std::memory_order_relaxed);
+        const bool walked = SubsetPayableSequentialImpl(state, cands, sel);
+        if (walked || SubsetPayableAsExecuted(state, cands, sel))
+        {
+            if (auraline::g_bad.fetch_add(1, std::memory_order_relaxed) < 20)
+            {
+                std::string s;
+                for (int j : sel)
+                {
+                    const Action& a = cands[static_cast<std::size_t>(j)];
+                    s += " [" + a.card_name.str() + " " + a.cost.ToString() + " x" + std::to_string(a.chosen_x) + " ->"
+                       + std::to_string(a.enchant_target) + "]";
+                }
+                s += " | bf:";
+                for (const Permanent& p : state.battlefield)
+                {
+                    if (p.controller_index != state.active_player_index) { continue; }
+                    s += ' ' + p.card.m_name.str() + '#' + std::to_string(p.card.m_number) + (p.tapped ? "(T)" : "")
+                       + (p.aura_attached_to != 0 ? "->" + std::to_string(p.aura_attached_to) : "");
+                }
+                std::fprintf(stderr, "[aura-line] MISMATCH t%d walk=%d float=%d |%s\n", state.turn_number, walked ? 1 : 0,
+                             static_cast<int>(state.floating_mana.Total()), s.c_str());
+            }
+        }
+    }
+    return true;
+}
+bool TurnSolver::AuraLineShort(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel)
+{ return AuraLineProvablyShort(state, cands, sel); }
 // The devotion land's TOTAL-mana growth term for the ceiling above: with no live devotion land, 0. Otherwise its fed tap
 // yields X = board devotion + what member casts resolved BEFORE it add, X of one colour; it taps once (two devotion
 // lands -> the loose DevotionGrowthBound, which credits every growth to each). A cast resolved before the tap was paid
@@ -106094,6 +106346,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                     _ct.label = "ef-total"; return false;
                 }
             }
+            // No payment at all, by either payer below (MTG_AURA_LINE_BOUND).
+            if (aura_bonus > 0 && AuraLineRefused(state, cands, sel)) { _ct.label = "ef-aura-line"; return false; }
             if (SubsetPayableSequential(state, cands, sel)) { exec_feas = 1; }
             // A LAND-AURA LINE THE WALK STRANDS AND THE EXECUTOR PAYS. The walk pays each cast without knowing what the
             // casts after it owe; both apply worlds pay under the line's unpaid-cost hold, whole-turn prepay first.
