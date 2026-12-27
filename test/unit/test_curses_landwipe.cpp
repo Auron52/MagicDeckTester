@@ -926,6 +926,23 @@ TEST_CASE("Curse clock: Misfortunes fetches at OUR upkeeps (from upkeep 2), by t
     CHECK(CursesProjectedKillUpkeep(h, 0, 8) == 3);
 }
 
+// USER 2026-12-27, VERBATIM: "But, to be clear, Curse of Misfortunes or Cruel Reality are perfectly able of killing in 4
+// turns on their own. It's only the other curses that may fall short without any help." Cruel Reality alone = 4 is the
+// worked case above. A LONE Misfortunes with the other Curses in our library: upkeep 1 deals 0; it fetches Cruel Reality
+// (5) -> upkeep 2: 5 (-> 15); then Thirst (3 curses: 3 + 5 = 8 beats Fool's Wisdom 0 + 5 + 2) -> upkeep 3: 8 (-> 7); then
+// Bloodletting ((4 Thirst) x 2 + 5 = 13) -> upkeep 4: dead. So the N = 4 gate admits the wipe on Misfortunes alone.
+TEST_CASE("Curse clock: a lone Curse of Misfortunes with the Curses in our library kills by upkeep 4 (USER 2026-12-27)")
+{
+    GameState s = LwGateBase();
+    LwCurse(s, "Curse of Misfortunes", 300, 1);
+    s.players[0].library.push_back(LwCard("Curse of Fool's Wisdom", 500));
+    s.players[0].library.push_back(LwCard("Cruel Reality", 501));
+    s.players[0].library.push_back(LwCard("Curse of Thirst", 502));
+    s.players[0].library.push_back(LwCard("Curse of Bloodletting", 503));
+    CHECK(CursesProjectedKillUpkeep(s, 0, 8) == 4);
+    CHECK_FALSE(CursesWipeGateRefuses(s, 0, LwDef("Jokulhaups")));
+}
+
 TEST_CASE("Curse clock: the USER's situational Misfortunes order (refined 2026-12-26)")
 {
     const std::vector<std::string> all = { "Curse of Bloodletting", "Curse of Thirst", "Cruel Reality",
