@@ -110,3 +110,26 @@ MBurn__Cyclone__00.** Every changed decision in the other six:
 Summary: 9 better, 2 worse-looking (one Silvergill held, one land-choice life tie, both owned elsewhere and
 perturbed rather than caused), 1 questionable but pre-existing. Expected item-3 double block: the game no longer
 offers it, because Merfolk now anticipates it (seq 48); the same mechanism produces the gang blocks in Stompy__Merfolk__01.
+
+## LEAF_BURN re-run (combat1 binary + MTG_DUEL_LEAF_BURN=1 on both sides, `build/scratch/duel-combat/fix1_burn`)
+Seven games. Five are compared with fix1 (same binary, BURN off); Merfolk__MBurn__00/01 are compared with the probe base
+(int9), because they were not in fix1.
+**Six of seven are byte-identical:** Stompy__MBurn__01, MBurn__Stompy__00/01 and MBurn__Merfolk__01 match fix1, and
+Merfolk__MBurn__00/01 match base. So MULTIBLOCK does not move those two either.
+
+| Game | Seq | Off -> BURN | Verdict |
+|---|---|---|---|
+| Stompy__MBurn__00 | 38 | Stompy at 6 life, Burn T3 (Chain Lightning + Skewer the Critics, so Monastery Swiftspear has two prowess triggers and is 3/4) attacks. Fix1: no block, Stompy to 3, then main-2 Lightning Bolt kills; **Burn wins r3**. BURN: Fyndhorn Elves chumps (`[duel-block] chosen=1 rule=0 tier=1 clock=3`, versus `chosen=0 clock=4` off). Stompy stays at 6; Burn holds Bolt and on T4 Bolt + Magma Jet leave Stompy at 1. Stompy T3 Llanowar + Natural Order, then T4 swings 35; **Stompy wins r4** | BETTER, and the expected item-2 block (the unit-test shape). At 3 life against a burn deck that still holds cards, a 3-damage burn spell is the most likely card in its hand. The BURN leaf prices that per card in hand; off, the leaf counts only on-board damage and reads 3 life as safe. The decision is non-clairvoyant: it uses Burn's hand SIZE and its deck's burn rate, not the Bolt itself. The Elf costs one mana source on a turn when Stompy already had the Natural Order mana (3 lands + Mystic + Llanowar). Burn's later play (holding Bolt at 6, then Bolt + Jet face for no win) is neutral: Bolt now or later reaches 1 either way. |
+
+Summary: 1 changed game of 7, and it flips a loss into a win for the side whose leaf now prices burn. No changed decision
+looks worse. This is qualitative support for the LEAF_BURN USER question; the numbers come from bigq job 42. The default
+stays OFF (parent ruling: a valuation).
+
+## Owed (not fixed here): block valuation trades a lord / mana engine for a 1-drop
+Stompy__Merfolk__01 seq 21 (fix1 and base_ah, i.e. the int9 binary too): Merfolk T2 attacks with Tide Shaper (1/1, 2/2
+under Mistbinder). Stompy is at 17 life with no pressure, and blocks with Elvish Archdruid (2/2 lord plus a mana engine,
+`{T}: add {G} per Elf`, 3 mana). That trades its best ramp piece for a 1-drop:
+`[duel-block] cands=2 chosen=1 rule=1 tier=2 clock=-10 plan=Elvish Archdruid (opp)>Tide Shaper`.
+Present on int9 (base_ah makes the identical block), so this is not a duel-combat change. Mechanism to investigate: the
+rule-1 / tier-2 block valuation counts material as P+T (race leaf `my_mat += pw + tg`), so a 2/2 lord and a 2/2 pumped
+1-drop look equal. Neither the lord's static pump nor mana production is priced. Owner: block valuation / review loop.
