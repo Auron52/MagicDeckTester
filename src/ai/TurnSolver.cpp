@@ -151277,7 +151277,7 @@ namespace
     static const bool s_id_anytime = EnvOn("MTG_ID_ANYTIME", true);
 }
 
-// REPEAT-ABORT SKIP (MTG_REPEAT_ABORT_SKIP, DEFAULT OFF; see ai/RepeatAbortMemory.h for the rule and why it only
+// REPEAT-ABORT SKIP (MTG_REPEAT_ABORT_SKIP, DEFAULT ON (USER 2026-12-27); see ai/RepeatAbortMemory.h for the rule and why it only
 // re-prices work). The memory is WRITTEN whether or not the lever is on (a side store nothing else reads), so
 // MTG_REPEAT_ABORT_TRACE=1 shows on a control run which passes the lever would skip; only Skip() reads the flag.
 // Inert at an unlimited budget by construction: no ceiling can trip there (EffectiveLimit() saturates the
@@ -151288,7 +151288,7 @@ namespace repeatabort
 static thread_local Memory t_mem;
 inline bool LeverOn()
 {
-    static const bool s_env = EnvOn("MTG_REPEAT_ABORT_SKIP");   // DEFAULT OFF (USER-owned lossy re-price)
+    static const bool s_env = EnvOn("MTG_REPEAT_ABORT_SKIP", true);   // DEFAULT ON (USER 2026-12-27: "Okay, let's turn it on."); =0 off
     return heurarm::Flag(heurarm::REPEAT_ABORT_SKIP, s_env);
 }
 inline bool TraceOn() { static const bool v = EnvOn("MTG_REPEAT_ABORT_TRACE"); return v; }   // print-only
@@ -153583,7 +153583,7 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
             if (fits && !PricedStartGateFits(pr_prev, pr_prev2, have_prev2)) { fits = false; }
             if (!fits) { break; }
         }
-        // MTG_REPEAT_ABORT_SKIP (DEFAULT OFF; ai/RepeatAbortMemory.h): an earlier decision of this turn aborted this
+        // MTG_REPEAT_ABORT_SKIP (DEFAULT ON; ai/RepeatAbortMemory.h): an earlier decision of this turn aborted this
         // pass (or a shallower one) at a ceiling with no rescue, so it is not started: commit what is held, exactly
         // what that abort committed. Inert at an unlimited budget (nothing is ever noted; Skip refuses it).
         if (repeatabort::Skip(state, true, repeatabort::kFullSearch, repeatabort::FsMode(), pass_depth,
@@ -158115,7 +158115,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 break;
             }
         }
-        // MTG_REPEAT_ABORT_SKIP (DEFAULT OFF; ai/RepeatAbortMemory.h): an earlier decision root of this turn and
+        // MTG_REPEAT_ABORT_SKIP (DEFAULT ON; ai/RepeatAbortMemory.h): an earlier decision root of this turn and
         // phase aborted this pass (or a shallower one) at a ceiling with no rescue, so it is not started: the last
         // completed pass commits, exactly as that abort committed. Pass 0 is never armed, so never skipped. Inert at
         // an unlimited budget (no ceiling trips there, so nothing is noted; Skip refuses it besides).
