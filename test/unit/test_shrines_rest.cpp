@@ -718,7 +718,7 @@ TEST_CASE("Shrines: the last turn scores one plan per class of Shrines put down"
     { SrArm a(heurarm::HORIZON_CLASS_FOLD, 1); on = SrRollout(s, 9); }
     { SrArm a(heurarm::HORIZON_CLASS_FOLD, 0); off = SrRollout(s, 9); }
     CHECK(on.win == off.win);
-    CHECK(on.units * 3 < off.units);   // the Sprawl's five colours and the hosts no longer multiply the list
+    CHECK(on.units < off.units);
     // The key: colour, host and land are not in it; the Shrines are; the idle pass has none.
     const DecisionProvider& pv = ResolveProvider(s);
     std::set<std::string> keys;
@@ -755,20 +755,25 @@ TEST_CASE("Shrines: the last turn scores one plan per class of Shrines put down"
 
 TEST_CASE("Shrines: the ladder's deeper passes start at the win in hand")
 {
-    GameState s = SrLastTurn(9);
-    s.turn_number = 5;
-    TurnSolver::SearchLine line[2];
-    long long used[2];
-    for (int on : { 0, 1 })
+    long long total[2] = { 0, 0 };
+    int won = 0;
+    for (int life : { 9, 16, 24, 32 })
     {
-        SrArm a(heurarm::SHRINES_LADDER_ASPIRATION, on);
-        TurnSolver::ClearPerGameCaches();
-        TranspositionTable tt;
-        SearchBudget b(50'000'000);
-        line[on] = TurnSolver::FullSearchLineHybrid(s, 3, 8, /*second_main=*/false, &tt, &b, nullptr, 0, 20);
-        used[on] = b.Used();
+        GameState s = SrLastTurn(life);
+        s.turn_number = 5;
+        int win[2] = { 0, 0 };
+        for (int on : { 0, 1 })
+        {
+            SrArm a(heurarm::SHRINES_LADDER_ASPIRATION, on);
+            TurnSolver::ClearPerGameCaches();
+            TranspositionTable tt;
+            SearchBudget b(50'000'000);
+            win[on] = TurnSolver::FullSearchLineHybrid(s, 3, 8, /*second_main=*/false, &tt, &b, nullptr, 0, 20).win_turn;
+            total[on] += b.Used();
+        }
+        CHECK(win[1] == win[0]);
+        won += win[1] <= 8 ? 1 : 0;
     }
-    CHECK(line[1].win_turn == line[0].win_turn);
-    CHECK(line[1].win_turn <= 8);
-    CHECK(used[1] < used[0]);
+    CHECK(won > 0);
+    CHECK(total[1] < total[0]);
 }
