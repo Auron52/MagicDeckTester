@@ -93,7 +93,7 @@ GameState KcState(int hand_n = 7)
     s.active_player_index = 1;
     s.turn_number = 2;
     s.m_required_pieces = &KcProfile().required_pieces;
-    static const char* kSpells[] = { "Lightning Bolt", "Llanowar Elves", "Grizzly Bears" };
+    static const char* kSpells[] = { "Lightning Bolt", "Llanowar Elves", "Goblin Guide" };
     std::vector<Card> deck;
     for (int i = 0; i < 40; ++i)
     { deck.push_back(i < 10 ? CardKc("Forest", 100 + i) : CardKc(kSpells[i % 3], 100 + i)); }
@@ -276,7 +276,7 @@ TEST_CASE("reveal fix: a top card the other side saw stays known when drawn; a s
         for (int i = 0; i < 10; ++i) { lib.push_back(CardKc("Forest", 200 + i)); }
         p.library.assign(lib.begin(), lib.end());
         // Worldly Tutor's revealed card on top (SpellEffects.cpp PerformTutor: marked, then inserted on top = known).
-        Card top = CardKc("Grizzly Bears", 300);
+        Card top = CardKc("Goblin Guide", 300);
         top.m_public_known = true;
         p.library.insert(p.library.begin(), top);
         REQUIRE(p.library.KnownTopRun() >= 1);
