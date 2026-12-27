@@ -5,6 +5,7 @@
 #include "HeuristicArm.h"
 #include "../core/EnvFlags.h"
 #include "AIEngine.h"
+#include "BottomKeepTarget.h"
 #include "ContPinScope.h"
 #include "ObservedBreakpointFrame.h"
 #include "BoardIdentity.h"
@@ -3283,6 +3284,7 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
     // count) is a faithful replay; an empty/short list is a deliberate probe that exposes the
     // pre-bottom depth-N hand (used to derive the bottomed set when patching old references).
     const int stop = m_forced_mull_active ? static_cast<int>(m_forced_bottom_numbers.size()) : count;
+    const int bottom_keep_target = std::max(0, static_cast<int>(ap.hand.size()) - count);   // ai/BottomKeepTarget.h
     for (int i = 0; i < stop && !ap.hand.empty(); ++i)
     {
         int hand_size = static_cast<int>(ap.hand.size());
@@ -3557,7 +3559,10 @@ void AIEngine::BottomCards(GameState& state, int count, int max_turns)
         }
 
         // MTG_BOTTOM_VIA_DISCARD: the deck's own bucket shed; -1 (no authored policy) -> the stopgap.
-        int pick = (via_discard && !m_forced_mull_active) ? DiscardPolicyBottomPick(state) : -1;
+        // The policy sees the hand size it is bottoming TO (ai/BottomKeepTarget.h), not just "one fewer".
+        int pick = -1;
+        if (via_discard && !m_forced_mull_active)
+        { const ScopedBottomKeepTarget keep_target(bottom_keep_target); pick = DiscardPolicyBottomPick(state); }
         if (pick < 0) { pick = HeuristicBottomPick(ap.hand, allowed); }
         if (pick < 0) { pick = 0; }
 
