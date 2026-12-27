@@ -12327,6 +12327,7 @@ static int ScaledLandRouteHold(const GameState& state, const ManaCost& cost_in, 
 // of the turn is guessed. Skipped where a field-wise restore is not exact: a sacrificed source (Treasure,
 // Generator Servant), a graveyard the payment touched (Deathrite), an opponent's life it moved (Grove drip), an
 // armed damage board, the oracle's own copies and its float-only probes.
+static bool IsChargeCounterLand(const Permanent& p);   // defined below; SpareCounterAfter reads it
 namespace
 {
 thread_local bool t_pay_refining = false;
@@ -12562,16 +12563,30 @@ void SpareCounterAfter(GameState& state, const ManaCost& cost_in, bool for_creat
     const std::vector<Permanent> bf_made = state.battlefield;
     pre.Restore(state, available);
     const std::vector<Permanent> bf_pre = state.battlefield;
-    HideChargeCounters(state);
-    PayRefineSnap hidden;
-    hidden.Take(state, available);
-    bool ok = TapForCostSharedDiag(state, cost_in, for_creature, available, honor_legacy_cco)
-           && state.battlefield.size() == pre.bf.size() && state.players[a].graveyard.size() == pre.gy
-           && state.players[1 - a].life == pre.opp_life && state.opponent_lost_life_this_turn == pre.oll;
-    if (ok)
+    // First with the lands whose counter was spent left out altogether, then with them reading as spent. The second
+    // alone keeps a useless tap when a floating mana went into the bill: the refine's surplus trigger compares float
+    // totals, and one unit spent beside one left over reads as none (the seed 9102 board, Creek before Plains).
+    bool ok = false;
+    for (int pass = 0; pass < 2 && !ok; ++pass)
     {
+        if (pass == 1) { state.battlefield = bf_pre; pre.Restore(state, available); }
+        std::vector<std::size_t> held;
+        for (std::size_t i = 0; pass == 0 && i < bf_pre.size(); ++i)
+        {
+            if (bf_pre[i].controller_index == a && !bf_pre[i].tapped && bf_made[i].charge_counters < bf_pre[i].charge_counters
+                && IsChargeCounterLand(bf_pre[i]))
+            { held.push_back(i); state.battlefield[i].tapped = true; }
+        }
+        HideChargeCounters(state);
+        PayRefineSnap hidden;
+        hidden.Take(state, available);
+        ok = TapForCostSharedDiag(state, cost_in, for_creature, available, honor_legacy_cco)
+          && state.battlefield.size() == pre.bf.size() && state.players[a].graveyard.size() == pre.gy
+          && state.players[1 - a].life == pre.opp_life && state.opponent_lost_life_this_turn == pre.oll;
+        if (!ok) { continue; }
         if (PayRefineOn()) { PayRefineAfter(state, cost_in, for_creature, available, honor_legacy_cco, hidden); }
         RestoreChargeCounters(state, bf_pre);
+        for (std::size_t i : held) { state.battlefield[i].tapped = false; }
         ok = state.players[a].life >= made.life && state.players[a].energy_counters >= made.energy
           && state.floating_haste_c >= made.fhc
           && state.floating_creature_mana.Total() == made.fcm.Total()

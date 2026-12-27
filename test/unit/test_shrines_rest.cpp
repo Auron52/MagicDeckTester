@@ -587,13 +587,16 @@ TEST_CASE("Shrines: an Aura line does not tap Serra's Sanctum before the Aura gr
 TEST_CASE("Shrines: a payment spares a vivid counter when the same mana comes free")
 {
     // Seed 9102 T4: {2}{G} off a floating {B}, Plains under Wild Growth and Vivid Creek.
-    GameState s = SrBoard({ "Plains", "Vivid Creek" });
-    SrPut(s, "Wild Growth", 20, 1);
-    SrVivid(s, 2);
-    s.floating_mana.black = 1;
-    REQUIRE(TapForCostDirect(s, ParseManaCostText("{2}{G}"), false));
-    CHECK(SrCounters(s, "Vivid Creek") == 2);
-    CHECK(SrTapped(s, "Vivid Creek") == 0);
+    for (int plains : { 1, 2 })   // either battlefield order (the sweep's board has the Creek first)
+    {
+        GameState s = plains == 1 ? SrBoard({ "Plains", "Vivid Creek" }) : SrBoard({ "Vivid Creek", "Plains" });
+        SrPut(s, "Wild Growth", 20, plains);
+        SrVivid(s, 2);
+        s.floating_mana.black = 1;
+        REQUIRE(TapForCostDirect(s, ParseManaCostText("{2}{G}"), false));
+        CHECK(SrCounters(s, "Vivid Creek") == 2);
+        CHECK(SrTapped(s, "Vivid Creek") == 0);
+    }
     // A counter the cost needs is spent.
     GameState t = SrBoard({ "Plains", "Vivid Creek" });
     SrVivid(t, 2);
