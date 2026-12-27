@@ -492,3 +492,11 @@ creature.
   the 4-TURN LIMIT: while the wipe leaves the opponent locked, each opposing turn is a FREE turn (MTG_FREE_TURNS: the
   round does not advance), so those upkeeps cost no turns on the win-turn clock. Re-asked the USER whether the limit
   should be lifted (gate opens whenever the attached Curses are lethal at all) when the wipe locks. Not implemented.
+* Follow-up, VERBATIM: "4. I don't get what you mean. If it does lock them for a turn or two that isn't enough if we ignore
+  the 4 turn limit. Are you checking ahead clairvoyantly to find out whether they will escape the lock before we win or
+  something?" -> Answer: yes, effectively. A lock is (no land in play OR no nonland in hand) and no creature; whether it
+  HOLDS until a slow Curse clock kills depends on the opponent's hidden hand and future draws. The free-turn accounting
+  itself is not clairvoyant (it reads the board after each opposing turn), but a gate that relied on the lock persisting
+  would have to peek at hidden cards. gi95 / gi138 were the OLD gate getting lucky on locks it could not have known
+  would hold. Amendment DROPPED (agent recommendation; the USER's N = 4 stands unamended). gi95 / gi138 stay as
+  explained slower games for the clock-vs-old comparison.
