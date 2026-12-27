@@ -9,7 +9,7 @@ Branch `wip/payer-life-20261227` (pushed, `d43c392fb`), rebased on `03ff521b6`. 
 - `d43c392fb` report + artifacts (run6 = payerlife3, run7 = payerlife4 censuses; side-by-side data/sbs*-compare.txt)
 
 ## Pending at handoff
-- Final-binary identity check: `build/scratch/payer-life2/build5.{log,done}` (queued in the lane), then
+- DONE: final-binary identity check (identical on all five decks; report section 7). Was: `build/scratch/payer-life2/build5.{log,done}` (queued in the lane), then
   `st5.sh` compares `mtg.final` digests with `mtg.memo2` default config on the 20-game sets (`st5_<deck>.out` vs
   `st_<deck>.out`); expected identical (memo exact, trigger was default). Add the result to report section 7.
 - `mtg-test` not built/run after the rebase (life-release unit tests); run before landing.

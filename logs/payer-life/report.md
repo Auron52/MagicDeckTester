@@ -195,6 +195,10 @@ other decks 0) -- that is all the "trial taps" hypothesis was worth. The pain fl
 the reason recorded in section 4: the Tomb decks have floor 0 by construction and Selesnya's armed releases come from
 greedy-pip signals, which the floor does not gate.
 
+**Final binary** (`9b8328d0c`: no cache, realised-pain trigger unconditional, third pass ON): play digests identical to
+`mtg.memo2`'s default config on the 20-game sets of all five decks, with identical accepts and life saved (Melira
+30,264 accepts, 1,470 from the third pass).
+
 **Where the release's CPU goes**, so the next cut is aimed right: per armed release one extra full apply (two when the
 no-batch pass runs, three with the third pass) plus, on a trade, two SimulateCombat runs and two main-2 plan menus.
 Armed share of scans is the lever: Selesnya 20,615 armed / 29,772 pained in 20 games; ~57% of armed re-make the
