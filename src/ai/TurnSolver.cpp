@@ -15257,15 +15257,33 @@ void NoteGraveyardDamageDrop(const GameState& state, const Action& a)
 }
 // Haven of the Spirit Dragon / Cid / Haunted Fengraf (GraveyardReturnAbility): the twin of NoteGraveyardDamageDrop for
 // a graveyard return that did not activate (TurnSolver.h). Reason: 0 source gone, 1 source tapped, 3 unpaid / no target.
-void NoteGraveyardReturnDrop(const GameState& state, const Action& a)
+void NoteGraveyardReturnDrop(const GameState& state, const Action& a) { ReportActDrop(state, a); }
+// UNIFORM ACTIVATION-DROP REPORTING (step 2.0 of the mana redesign, 2026-12-27; REPORTING ONLY). Every activation the
+// applier was handed and did not make because its cost could not be paid -- the mana half failed, the {T} half was
+// already spent (tapped for mana earlier in the line), or the source / the card the cost names was no longer there to
+// pay with -- is named to the per-drop sink (g_act_drop_sink, armed only by the mana oracle's realisation, the
+// MTG_PLAN_DUMP diagnostic and a MTG_LINEPAYS_WALKS trial) and to the MTG_ACT_DROP_AUDIT counters. Until now only about
+// eight of the trailing pass's ~30 activation kinds reported, several of them only under the audit (UntapCreature,
+// ActivateUntap, a dead ActivatePermAbility source), so the oracle and the LinePays trial read "no drop" for a line the
+// applier did not realise. Nothing in play reads either sink: a game is byte-identical with or without a report.
+// Not reported: an action an earlier step of the same apply already realised (a morph lead flip, a positioned reveal
+// outlet already spent, an equipment already on its host, an already-animated land), and a kind with no cost to pay
+// (Jitte counters, a free attach-all, a loyalty ability, the Alchemist combo route, a mass mill).
+// `why`: NoteActDrop's encoding (0 gone, 1 tapped, 2 noTap, 3 unpaid); -1 derives it from the source permanent
+// (absent -> gone, tapped -> tapped, else unpaid).
+bool ActDropReportWanted() { return g_act_drop_sink != nullptr || ActDropAuditOn(); }
+void ReportActDrop(const GameState& state, const Action& a, int why)
 {
-    if (g_act_drop_sink == nullptr && !ActDropAuditOn()) { return; }
-    int why = 0;
-    for (const Permanent& p : state.battlefield)
+    if (!ActDropReportWanted()) { return; }
+    if (why < 0)
     {
-        if (p.card.m_number != a.sac_source_id || p.controller_index != state.active_player_index) { continue; }
-        why = p.tapped ? 1 : 3;
-        break;
+        why = 0;
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.card.m_number != a.sac_source_id || p.controller_index != state.active_player_index) { continue; }
+            why = p.tapped ? 1 : 3;
+            break;
+        }
     }
     NoteActDrop(why, a.card_name.str().c_str(), state.turn_number, a.cost.ManaValue());
 }
@@ -86492,8 +86510,8 @@ struct ApplyRewind
     std::optional<TurnSolver::PassiveBreakpointRecords> pe0;
     int m2_in0 = 0;
     std::uint64_t drops0 = 0;
-    std::vector<std::string>* sinks[5] = {};
-    std::size_t sink0[5] = {};
+    std::vector<std::string>* sinks[6] = {};
+    std::size_t sink0[6] = {};
     int d0i0 = 0, d0d0 = 0, pbm0 = 0, pbu0 = 0;
     std::uint64_t pbd0 = 0;
     bool rcf0 = false;
@@ -86509,9 +86527,12 @@ struct ApplyRewind
         if (passive_events != nullptr) { pe0 = *passive_events; }
         m2_in0 = t_m2_tail_seen0_in;
         drops0 = g_dropped_cast_count;
-        std::vector<std::string>* const sk[5] = { g_enum_drop_names, g_line_order_capture, g_human_step_fail_sink,
-                                                  g_play_dropped_cast_sink, g_play_dropped_reason_sink };
-        for (int k = 0; k < 5; ++k) { sinks[k] = sk[k]; sink0[k] = sk[k] != nullptr ? sk[k]->size() : 0; }
+        // g_act_drop_sink too (2026-12-27): an abandoned attempt's activation drops did not happen either. Until then
+        // a restart left them in the per-drop sink, so the mana oracle (and a LinePays trial) read a drop the realised
+        // attempt never made. Reporting only: nothing in play reads the sink.
+        std::vector<std::string>* const sk[6] = { g_enum_drop_names, g_line_order_capture, g_human_step_fail_sink,
+                                                  g_play_dropped_cast_sink, g_play_dropped_reason_sink, g_act_drop_sink };
+        for (int k = 0; k < 6; ++k) { sinks[k] = sk[k]; sink0[k] = sk[k] != nullptr ? sk[k]->size() : 0; }
         d0i0 = g_live_d0_inline_fired; d0d0 = g_live_d0_dug; pbm0 = g_live_playback_max_ord;
         pbu0 = g_live_playback_used; pbd0 = g_live_playback_done; rcf0 = g_live_record_close_fired;
         // The put-back fan's table request (pbfan::t_req) is CONSUMED by an attempt's first lines, so a re-attempt
@@ -86541,7 +86562,7 @@ struct ApplyRewind
         if (passive_events != nullptr) { *passive_events = *pe0; }
         t_m2_tail_seen0_in = m2_in0;
         g_dropped_cast_count = drops0;
-        for (int k = 0; k < 5; ++k) { if (sinks[k] != nullptr && sinks[k]->size() > sink0[k]) { sinks[k]->resize(sink0[k]); } }
+        for (int k = 0; k < 6; ++k) { if (sinks[k] != nullptr && sinks[k]->size() > sink0[k]) { sinks[k]->resize(sink0[k]); } }
         g_live_d0_inline_fired = d0i0; g_live_d0_dug = d0d0; g_live_playback_max_ord = pbm0;
         g_live_playback_used = pbu0; g_live_playback_done = pbd0; g_live_record_close_fired = rcf0;
         pbfan::t_req = pbreq0;
@@ -86666,6 +86687,33 @@ static void ApplyPlanDirectLinePay(GameState& state, const TurnSolver::Plan& pla
 // both put back afterwards, as are the breakpoint report channels, so an enclosing apply that is enumerating its
 // continuation reads only its own). Under the NC guard a trial that consumed hidden information (a draw, a reveal: the
 // line payer's HiddenKinds) answers nothing: the native walk does, as before.
+// MTG_LINEPAYS_REUSE_PROBE (DIAGNOSTIC, default off; perturbs nothing it does not count): how often the search's later
+// apply of a plan starts its casts on exactly the board, with exactly the actions, a LinePays trial already applied and
+// paid -- the ceiling on reusing the trial's result board for that apply. Both sides key at the same point of the apply
+// (ApplyPlanDirectBody, before its main action loop: the land played) on BuildDedupKey + the actions (order-free).
+namespace lpwalk
+{
+inline bool ReuseProbeOn() { static const bool v = EnvOn("MTG_LINEPAYS_REUSE_PROBE"); return v; }
+inline thread_local std::unordered_set<std::uint64_t> t_rp_yes;
+inline thread_local std::uint64_t t_rp_pending = 0;
+inline thread_local int t_rp_trial_apd = -1;
+inline std::atomic<long long> g_rp_yes{0}, g_rp_apply[2] = {}, g_rp_hit[2] = {};
+}
+static void LinePaysReuseProbeAt(const GameState& s, const std::vector<Action>& acts, bool pre)
+{
+    if (!lpwalk::ReuseProbeOn()) { return; }
+    const TranspositionTable::Key k = BuildDedupKey(s);
+    std::uint64_t h = k.h1 * 0x9E3779B97F4A7C15ull ^ k.h2 ^ (pre ? 0x5555ull : 0xAAAAull);
+    std::uint64_t sum = 0;
+    for (const Action& a : acts)
+    { std::uint64_t x = 0; paycensus::MixA(x, paycensus::ActSig(a)); sum += x * 0xff51afd7ed558ccdull + 1; }
+    h ^= sum + (h << 6) + (h >> 2);
+    if (lpwalk::t_trial_depth > 0) { if (g_apd_depth == lpwalk::t_rp_trial_apd) { lpwalk::t_rp_pending = h; } return; }
+    if (g_apd_depth != 1) { return; }
+    const int w = g_rollout_nest == 0 ? 0 : 1;
+    lpwalk::g_rp_apply[w].fetch_add(1, std::memory_order_relaxed);
+    if (lpwalk::t_rp_yes.count(h) != 0) { lpwalk::g_rp_hit[w].fetch_add(1, std::memory_order_relaxed); }
+}
 static bool LinePaysWalkEligible()
 {
     if (lpwalk::t_pre < 0 || lpwalk::t_trial_depth > 0 || HumanPlayActive() || !LinePaysWalksOn()) { return false; }
@@ -86731,10 +86779,17 @@ static int LinePaysWalkRoute(const GameState& state, const std::vector<Action>& 
             lpwalk::t_failfast = lpwalk::FailFastOn() ? &t_cast_drops : nullptr;
             RevealLogPause quiet;
             t_atkrel_entry = &state;
+            lpwalk::t_rp_pending = 0; lpwalk::t_rp_trial_apd = g_apd_depth + 1;   // MTG_LINEPAYS_REUSE_PROBE
             try { ApplyPlanDirectLinePay(copy, probe, pre, nullptr, nullptr, nullptr, __LINE__, nullptr, nullptr); }
             catch (const lpwalk::TrialAbort&) { lpwalk::g_failfast.fetch_add(1, std::memory_order_relaxed); }
         }
         const bool ok = t_cast_drops.empty() && t_act_drops.empty();
+        if (ok && lpwalk::t_rp_pending != 0)
+        {
+            if (lpwalk::t_rp_yes.size() > 4000000) { lpwalk::t_rp_yes.clear(); }
+            lpwalk::t_rp_yes.insert(lpwalk::t_rp_pending);
+            lpwalk::g_rp_yes.fetch_add(1, std::memory_order_relaxed);
+        }
         if (nc && !linepay::NcRechoiceAllowed(state, copy, epoch0)) { nc_hidden = true; }
         g_dropped_cast_count = drops0; g_stranded_activation_count = strand0; g_stranded_tapdraw_count = strand_td0;
         g_bp_cands_last = bpc; g_bp_demoted_last = bpd; g_bp_seen_last = bps; g_bp_seen_latent = bpl;
@@ -86774,6 +86829,12 @@ struct Printer
                      "karoo_native=%lld trial_ms=%.1f bound=%lld bound_viol=%lld\n", LinePaysWalksMode(), g_calls.load(),
                      g_trials.load(), g_trial_ok.load(), g_failfast.load(), g_nc_fallback.load(), g_karoo_native.load(),
                      g_ns.load() / 1e6, g_bound.load(), g_bound_viol.load());
+        if (ReuseProbeOn())
+        {
+            std::fprintf(stderr, "[linepays-reuse] trial_yes_keyed=%lld root_applies=%lld root_hits=%lld nested_applies=%lld "
+                         "nested_hits=%lld\n", g_rp_yes.load(), g_rp_apply[0].load(), g_rp_hit[0].load(),
+                         g_rp_apply[1].load(), g_rp_hit[1].load());
+        }
         if (!CmpOn()) { return; }
         static const char* kn[3] = { "SPS", "SPWF", "ASEXEC" };
         for (int k = 0; k < 3; ++k)
@@ -95335,6 +95396,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                         note_acq_nest_rearm();
                     }
                 }
+                else { ReportActDrop(state, a); }
             };
             if (opaque)
             {
@@ -95862,9 +95924,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                         ApplyDiscardSacOutlet(state, state.active_player_index, a.sac_source_id,
                                               a.sac_victim_id, a.victim_name.str(), pin);
                     }
-                    else { ++g_trailing_act_skips; }
+                    else { ++g_trailing_act_skips; ReportActDrop(state, a, 3); }
                 }
-                else { ++g_trailing_act_skips; }
+                else { ++g_trailing_act_skips; ReportActDrop(state, a); }
                 continue;
             }
             // Every other sac outlet: its {cost} is an ability of a CREATURE source, so Secluded
@@ -95886,6 +95948,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 { ApplySacCreatureOutlet(state, state.active_player_index, a.sac_source_id, a.sac_victim_id,
                                          a.chosen_float_color.str()); }
             }
+            else { ReportActDrop(state, a); }
         }
         else if (a.kind == Action::Kind::Channel)
         {
@@ -95899,7 +95962,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 [&a](GameState& s) { return TurnSolver::ApplyChannelStepDirect(s, a); });
             std::optional<PlanSourceReserveScope> owed_scope;
             if (!owed_hold.empty()) { owed_scope.emplace(TurnSolver::WithPlanReserve(owed_hold)); }
-            TurnSolver::ApplyChannelStepDirect(state, a);
+            if (!TurnSolver::ApplyChannelStepDirect(state, a)) { ReportActDrop(state, a, 3); }
         }
         else if (a.kind == Action::Kind::ActivateRevealTop)
         {
@@ -95910,6 +95973,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 for (int k = 0; k < std::max(1, a.chosen_x); ++k)
                 { if (!ApplyRevealTopDeploy(state, state.active_player_index)) { break; } }
             }
+            else { ReportActDrop(state, a, 3); }
         }
         else if (a.kind == Action::Kind::ActivatePod)
         {
@@ -95975,6 +96039,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                     bp_event_6.Finish(state);
                 }
             }
+            else { ReportActDrop(state, a); }
         }
         else if (a.kind == Action::Kind::GraveyardExileGrow)
         {
@@ -95984,6 +96049,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 ApplyGraveyardExileGrow(state, state.active_player_index, a.sac_source_id,
                                         a.tutor_target.str());
             }
+            else { ReportActDrop(state, a, 3); }
         }
         else if (a.kind == Action::Kind::TapMillToughness)
         {
@@ -95996,10 +96062,13 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             { g_apply_logger->LogAbility(a.sac_source_id, a.card_name.str(),
                                          a.sac_source_id == -1 ? "mass mill opponent"
                                          : (a.player_target == state.active_player_index ? "mill self" : "mill opponent")); }
+            if (!applied && a.sac_source_id != -1) { ReportActDrop(state, a); }
         }
         else if (a.kind == Action::Kind::PharikaExile)
         {
-            if (TapForCostDirect(state, a.cost, /*for_creature=*/false)
+            const bool pharika_paid = TapForCostDirect(state, a.cost, /*for_creature=*/false);
+            if (!pharika_paid) { ReportActDrop(state, a, 3); }
+            if (pharika_paid
                 && ApplyPharikaExile(state, state.active_player_index, a.sac_source_id,
                                      a.player_target, a.sac_victim_id) && g_apply_logger != nullptr)
             {
@@ -96018,12 +96087,14 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                     && g_apply_logger != nullptr)
                 { g_apply_logger->LogAbility(a.sac_source_id, "Purphoros, Bronze-Blooded", "put creature; sacrifice at end step"); }
             }
+            else { ReportActDrop(state, a); }
         }
         else if (a.kind == Action::Kind::BankManaTap)
         {
-            if (ApplyKruphixBankTap(state, a.sac_source_id,
-                                    TurnSolver::OrchardFloatColorFor(state, plan.actions, a).c_str()[0])
-                && g_apply_logger != nullptr)
+            if (!ApplyKruphixBankTap(state, a.sac_source_id,
+                                     TurnSolver::OrchardFloatColorFor(state, plan.actions, a).c_str()[0]))
+            { ReportActDrop(state, a); }
+            else if (g_apply_logger != nullptr)
             { g_apply_logger->LogAbility(a.sac_source_id, a.card_name.str(),
                 a.card_name == "Forbidden Orchard" ? "tap for mana; create opponent Spirit" : "bank mana with Kruphix"); }
         }
@@ -96041,6 +96112,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 if (g_apply_logger != nullptr)
                 { g_apply_logger->LogAbility(0, a.card_name.str(), "eternalize (4/4 black Zombie token)"); }
             }
+            else { ReportActDrop(state, a, present ? 3 : 0); }
         }
         else if (a.kind == Action::Kind::Unearth)
         {
@@ -96060,6 +96132,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                             : "unearth from graveyard (haste; exiled at end step or if it would leave)");
                 }
             }
+            else { ReportActDrop(state, a, 3); }
         }
         else if (a.kind == Action::Kind::ComboRoute)
         {
@@ -96118,6 +96191,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                                &probe);
                 if (g_apply_logger != nullptr && blink_done > 0)   // ONE-APPLIER LOG: the executor's blink line
                 { g_apply_logger->LogAbility(a.sac_source_id, a.card_name.str(), "blink x" + std::to_string(blink_done)); }
+                if (blink_done == 0) { ReportActDrop(state, a); }
             }
         }
         else if (a.kind == Action::Kind::ActivatePermAbility)
@@ -96517,7 +96591,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                     // REPORT it (sweep flag R): a declared activation the payment could not fund is a
                     // dropped part of the line exactly like an unpayable cast, so it reaches the viewer's
                     // drop sink. Sink-gated (real play only) -> autonomous play and rollouts unchanged.
-                    if (semantic_sink_empty() && g_play_dropped_cast_sink)
+                    const bool cast_sink_reported = semantic_sink_empty() && g_play_dropped_cast_sink;
+                    if (cast_sink_reported)
                     {
                         PlayReportDrop(a.card_name.str() + " (activation)", PlayDropReasonWanted()
                             ? DroppedCostReason(state, a.card_name.str() + "'s ability", act_cost) : std::string());
@@ -96528,7 +96603,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                     // MTG_ACT_DROP_AUDIT "unpaid" -- the cross-world, cross-deck twin of the
                     // thread_local counter above (which only ever surfaces under DedupCensusOn and
                     // only in this world). See GameLogger.h.
-                    if (ActDropAuditOn())
+                    // ...and to the per-drop sink when the cast sink above did not already name it (ReportActDrop).
+                    if (ActDropAuditOn() || (g_act_drop_sink != nullptr && !cast_sink_reported))
                     { NoteActDrop(3, a.card_name.str().c_str(), state.turn_number, a.cost.ManaValue()); }
                 }
             }
@@ -96547,7 +96623,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             }
             // MTG_ACT_DROP_AUDIT: source not live -- PermAbilityDeadReason splits "tapped for MANA by
             // a cast payment" (the defect) from gone/summoning-sick. Nothing counted this before.
-            else if ((++g_trailing_act_skips, ActDropAuditOn()) && a.def != nullptr)
+            // Uniform drop reporting (ReportActDrop): also named to the per-drop sink, any reason -- except a morph the
+            // lead flips already turned face up (lead_flip_done: realised, not dropped).
+            else if ((++g_trailing_act_skips, ActDropReportWanted()) && a.def != nullptr && !lead_flip_done)
             {
                 const int _why = PermAbilityDeadReason(state, state.active_player_index,
                                                        src_id, a.ability_mode);
@@ -96583,7 +96661,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             if (a.gy_exile_mode == kHumanTeamPumpMode)
             {
                 if (!HumanTeamPumpLive(state, state.active_player_index, a.sac_source_id))
-                { ++g_trailing_act_skips; continue; }
+                { ++g_trailing_act_skips; ReportActDrop(state, a); continue; }
                 pump_src_tapped = TapHumanTeamPumpSource(state, state.active_player_index, a.sac_source_id, true);
             }
             // Stromkirk Condemned (mode 4, Vampires A2): liveness FIRST -- unused this turn and the
@@ -96593,17 +96671,17 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 if (a.discard_name.empty() && !HumanPlayActive() && greedywindow::InWindow(0))
                 { g_activation_discard_unpinned.fetch_add(1, std::memory_order_relaxed); }
                 if (!DiscardTeamPumpLive(state, state.active_player_index, a.sac_source_id,
-                                         a.discard_name.str())) { ++g_trailing_act_skips; continue; }
+                                         a.discard_name.str())) { ++g_trailing_act_skips; ReportActDrop(state, a); continue; }
             }
             // Flinthoof Boar's self haste (mode 6, Boars I1): liveness FIRST, so a grant that became a no-op
             // inside this plan (Lightning Greaves equipped onto it first) is never paid for. Executor twin.
             if (a.gy_exile_mode == 6
                 && !SelfHasteActivationLive(state, state.active_player_index, a.sac_source_id))
-            { ++g_trailing_act_skips; continue; }
+            { ++g_trailing_act_skips; ReportActDrop(state, a); continue; }
             // Migloz's vigilance + menace (mode 8, Beasts E): liveness FIRST (oil, can still attack, not yet vigilant).
             if (a.gy_exile_mode == 8
                 && !OilVigilanceActivationLive(state, state.active_player_index, a.sac_source_id))
-            { ++g_trailing_act_skips; continue; }
+            { ++g_trailing_act_skips; ReportActDrop(state, a); continue; }
             // Mode 5: the loop-funded team pump (AccomplishedAlchemist) -- fund the real cost with the untap
             // loop, then pay it here. Applies as mode 2 (+P/+T to the subtype).
             ManaCost pump_cost = OutletOwnCost(a);
@@ -96614,7 +96692,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             if (a.gy_exile_mode == 1 || a.gy_exile_mode == 7)
             {
                 const int n = PumpPayableActivations(state, state.active_player_index, a);
-                if (n <= 0) { ++g_trailing_act_skips; continue; }
+                if (n <= 0) { ++g_trailing_act_skips; ReportActDrop(state, a); continue; }
                 if (n < std::max(1, a.chosen_x) && a.madness_mv == 0 && a.def != nullptr
                     && a.def->params.firebreathing_cost.has_value())
                 { pump_cost = PumpCostForActivations(a, n); pump_k = n; }
@@ -96639,6 +96717,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             {
                 if (pump_src_tapped) { TapHumanTeamPumpSource(state, state.active_player_index, a.sac_source_id, false); }
                 ++g_trailing_act_skips;
+                ReportActDrop(state, a, 3);
             }
         }
         else if (a.kind == Action::Kind::UntapCreature)
@@ -96671,10 +96750,10 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                             && g_apply_logger != nullptr)
                         { g_apply_logger->LogAbility(a.sac_victim_id, ApplyLogBfName(state, a.sac_victim_id), "create token"); }
                     }
-                    else if (ActDropAuditOn())
+                    else if (ActDropReportWanted())
                     { NoteActDrop(3, a.card_name.str().c_str(), state.turn_number, a.cost.ManaValue()); }
                 }
-                else if (ActDropAuditOn() && ud != nullptr)
+                else if (ActDropReportWanted() && ud != nullptr)
                 { NoteActDrop(UntapCreatureDeadReason(state, state.active_player_index, a.sac_source_id),
                               a.card_name.str().c_str(), state.turn_number, a.cost.ManaValue()); }
             }
@@ -96691,12 +96770,12 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 // MTG_ACT_DROP_AUDIT "unpaid" (lockstep twin of the executor's): the source was live
                 // and had a target, so the mana half is what lost the untap. Nothing to roll back --
                 // the {T} is paid inside ApplyUntapCreature, which this branch never reaches.
-                else if (ActDropAuditOn())
+                else if (ActDropReportWanted())
                 { NoteActDrop(3, a.card_name.str().c_str(), state.turn_number, a.cost.ManaValue()); }
             }
             // MTG_ACT_DROP_AUDIT: precondition failed -- split "a cast tapped the Lodge" (defect)
             // from "no tapped Elf to untap" (benign). Nothing counted this kind before.
-            else if (ActDropAuditOn() && ud != nullptr)
+            else if (ActDropReportWanted() && ud != nullptr)
             { NoteActDrop(UntapCreatureDeadReason(state, state.active_player_index, a.sac_source_id),
                           a.card_name.str().c_str(), state.turn_number, a.cost.ManaValue()); }
         }
@@ -96717,11 +96796,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                                            + (done > 1 ? " x" + std::to_string(done) : std::string())
                                            + (a.chosen_x >= kUntapLoopToNeed ? " (loop)" : ""));
             }
-            if (ActDropAuditOn())
-            {
-                if (done > 0) { g_act_fired.fetch_add(1, std::memory_order_relaxed); }
-                else { NoteActDrop(3, a.card_name.str().c_str(), state.turn_number, a.cost.ManaValue()); }
-            }
+            if (done > 0) { if (ActDropAuditOn()) { g_act_fired.fetch_add(1, std::memory_order_relaxed); } }
+            else { ReportActDrop(state, a, 3); }
         }
         else if (a.kind == Action::Kind::GraveyardExileAbility)
         {
@@ -96736,6 +96812,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             }
             else if (TapForCostDirect(state, a.cost, /*for_creature=*/false))
             { ApplyGraveyardExileAbility(state, state.active_player_index, a.sac_source_id, a.gy_exile_mode); }
+            else { ReportActDrop(state, a, 3); }
         }
         else if (a.kind == Action::Kind::GraveyardReturnAbility)
         {
@@ -96761,14 +96838,12 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             // (g_act_drop_sink; the mana oracle's realisation and the LinePays trial read it), so the applier's
             // drop readers see it. Not NoteActDrop: its line-payer short note would move play. Beasts / Kaheera
             // seed 8920001 T1 {Kaheera to hand}: the {3} fee failed silently and read as paid.
-            auto companion_drop = [&](const char* why)
-            { if (g_act_drop_sink != nullptr) { g_act_drop_sink->push_back(a.card_name.str() + " " + why); } };
             if (!state.stack.empty() || !CompanionInSideboard(state, state.active_player_index,
                                                                a.sac_source_id))
-            { companion_drop("gone(companion not available)"); continue; }
+            { ReportActDrop(state, a, 0); continue; }
             ManaCost fee; fee.generic = 3;
             if (!TapForCostDirect(state, fee, /*for_creature=*/false))
-            { companion_drop("unpaid(companion fee)"); continue; }
+            { ReportActDrop(state, a, 3); continue; }
             if (PutCompanionIntoHand(state, state.active_player_index, a.sac_source_id)
                 && a.chosen_x == 1)
             {
@@ -96796,17 +96871,21 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 ApplyGraveyardPlayAbility(state, state.active_player_index, a.sac_source_id,
                                           a.tutor_target.str(), /*commit=*/true);
             }
+            else { ReportActDrop(state, a); }
         }
         else if (a.kind == Action::Kind::AnimateLand)
         {
             // Mutavault: pay {1} and animate. Precondition FIRST so a stranded activation never pays
             // (the land may have been tapped for mana by an earlier cast in this same line), and the
             // source is addressed by card number like every other activation in this pass.
+            bool animate_found = false;
             for (Permanent& p : state.battlefield)
             {
                 if (p.controller_index != state.active_player_index) { continue; }
                 if (p.card.m_number != a.sac_source_id) { continue; }
-                if (p.tapped || p.is_animated) { break; }
+                animate_found = true;
+                if (p.is_animated) { break; }   // already animated by an earlier step: realised
+                if (p.tapped) { ReportActDrop(state, a, 1); break; }
                 if (TapForCostDirect(state, a.cost, /*for_creature=*/false))
                 {
                     p.is_animated = true;
@@ -96814,8 +96893,10 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                     if (g_apply_logger != nullptr)   // ONE-APPLIER LOG: the executor's AnimateLand line
                     { g_apply_logger->LogAbility(num, ApplyLogBfName(state, num), "animate"); }
                 }
+                else { ReportActDrop(state, a, 3); }
                 break;
             }
+            if (!animate_found) { ReportActDrop(state, a, 0); }
         }
         else if (a.kind == Action::Kind::TapForTokenPay)
         {
@@ -96832,9 +96913,10 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             // worlds and for Wirewood Lodge's retoken untap: FireTapTokenActivation (SpellEffects.h).
             if (td != nullptr)
             {
-                if (FireTapTokenActivation(state, state.active_player_index, a.sac_source_id, *td, a.cost, [] {},
-                                           [&](const ManaCost& c) { return TapForCostDirect(state, c, /*for_creature=*/false); })
-                    && g_apply_logger != nullptr)   // ONE-APPLIER LOG: the executor's TapForTokenPay line
+                if (!FireTapTokenActivation(state, state.active_player_index, a.sac_source_id, *td, a.cost, [] {},
+                                            [&](const ManaCost& c) { return TapForCostDirect(state, c, /*for_creature=*/false); }))
+                { ReportActDrop(state, a); }
+                else if (g_apply_logger != nullptr)   // ONE-APPLIER LOG: the executor's TapForTokenPay line
                 { g_apply_logger->LogAbility(a.sac_source_id, ApplyLogBfName(state, a.sac_source_id), "create token"); }
 
             }
@@ -96845,6 +96927,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             // fires; stranded-outlet safe if Balan left the battlefield).
             if (TapForCostDirect(state, a.cost, /*for_creature=*/false))
             { ApplyAttachAllEquipment(state, state.active_player_index, a.sac_source_id); }
+            else { ReportActDrop(state, a, 3); }
         }
         else if (a.kind == Action::Kind::AttachAllFreeEquipment)
         {
@@ -96910,6 +96993,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                     : !put_legal ? "putting " + a.card_name.str() + " is no longer possible (the card or its source is gone or tapped)"
                     : DroppedCostReason(state, "putting " + a.card_name.str(), a.cost));
             }
+            else if (!put_paid) { ReportActDrop(state, a, put_legal ? 3 : 0); }   // the cast sink did not name it
             if (put_paid)
             {
                 if (ApplyPutFromHand(state, state.active_player_index, a.sac_source_id, a.card_name.str(), a.enchant_target)
@@ -96960,6 +97044,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                         && g_apply_logger != nullptr)
                     { g_apply_logger->LogAbility(a.sac_source_id, "Aura swap", "swap in " + in_name); }
                 }
+                else { ReportActDrop(state, a, hi >= 0 ? 3 : 0); }
             }
             else
             {
@@ -96972,6 +97057,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                     [&]() { for (const Permanent& wp : state.battlefield) { if (wp.card.m_number == a.sac_source_id) { return wp.card.m_name.str(); } } return std::string(); }());
                 int host = 0;
                 for (const Permanent& wp : state.battlefield) { if (wp.card.m_number == a.sac_source_id) { host = wp.aura_attached_to; break; } }
+                if (wd == nullptr || host <= 0) { ReportActDrop(state, a, 0); }
                 for (int link = 0; link < a.chosen_x && wd != nullptr && host > 0; ++link)
                 {
                     if (link > 0)
@@ -96994,7 +97080,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                         if (!attached) { break; }
                     }
                     const int pick = AuraSwapPick(state, me, a.sac_source_id, /*host_attacking=*/false);
-                    if (pick < 0 || !TapForCostDirect(state, *wd->params.aura_swap_cost, /*for_creature=*/false)) { break; }
+                    if (pick < 0 || !TapForCostDirect(state, *wd->params.aura_swap_cost, /*for_creature=*/false))
+                    { if (link == 0) { ReportActDrop(state, a, pick < 0 ? 0 : 3); } break; }
                     const std::string in_name = state.players[me].hand[static_cast<std::size_t>(pick)].m_name.str();
                     if (ApplyAuraSwap(state, me, a.sac_source_id, pick, /*respond_window=*/true) && g_apply_logger != nullptr)
                     { g_apply_logger->LogAbility(a.sac_source_id, "Aura swap", "swap in " + in_name); }
@@ -97051,6 +97138,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                         state, std::vector<Action>(trailing_acts.begin() + static_cast<std::ptrdiff_t>(at) + 1,
                                                    trailing_acts.end()));
                 }
+                ReportActDrop(state, a, 0);
                 continue;
             }
             const bool reconf = IsReconfigureAttach(state, state.active_player_index, a.sac_source_id);
@@ -97083,13 +97171,13 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 { g_apply_logger->LogAbility(a.sac_source_id, a.card_name.str(),
                                              attach_verb + ApplyLogBfName(state, a.sac_victim_id)); }
             }
-            else if (g_act_drop_sink != nullptr
+            else if (ActDropReportWanted()
                      && !EquipmentAttachedTo(state, state.active_player_index, a.sac_source_id, a.sac_victim_id))
             {
                 // An equip that neither attached nor was already attached is a dropped activation: reported to the
                 // per-drop sink only, as the companion move above (Beasts seed 8920001 T3, two Chariots of Victory
                 // and their equips on four mana read as paid).
-                g_act_drop_sink->push_back(a.card_name.str() + " unpaid(equip)");
+                ReportActDrop(state, a, 3);
             }
         }
         else if (a.kind == Action::Kind::ActivateLoyalty)
@@ -97127,11 +97215,14 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             // Garth One-Eye: pay the conjured copy's cost, then tap + choose + cast it.
             // Under MTG_GARTH_ORDERED the activation already applied inside the ordered cast
             // sequence at the copy's rank (see apply_plan_actions) -- skip the trailing slot.
-            if (!GarthOrderedEnabled()
-                && TapForCostDirect(state, a.cost, /*for_creature=*/a.tutor_target == "Shivan Dragon"))
-            { ApplyGarthActivate(state, state.active_player_index, a.sac_source_id, a.tutor_target, a.chosen_x,
-                                 TurnSolver::GarthLotusCrackColor(state, trailing_acts, a), a.draw_target);
-              ApplyLogGarth(a); }
+            if (!GarthOrderedEnabled())
+            {
+                if (TapForCostDirect(state, a.cost, /*for_creature=*/a.tutor_target == "Shivan Dragon"))
+                { ApplyGarthActivate(state, state.active_player_index, a.sac_source_id, a.tutor_target, a.chosen_x,
+                                     TurnSolver::GarthLotusCrackColor(state, trailing_acts, a), a.draw_target);
+                  ApplyLogGarth(a); }
+                else { ReportActDrop(state, a); }
+            }
         }
     }
     };
@@ -97208,6 +97299,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         { apply_trailing_activations(std::vector<Action>{a}); }
         TurnSolver::RebindCollectedOrchardHand(state, *orchard_working_plan);
     }
+    LinePaysReuseProbeAt(state, plan.actions, is_pre_combat);   // MTG_LINEPAYS_REUSE_PROBE (diagnostic)
     for (std::size_t pi = 0; pi < plan.actions.size(); ++pi)
     {
         const Action& a = plan.actions[pi];
@@ -97219,7 +97311,13 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
           ApplySacForMana(state, state.active_player_index, a.sac_source_id,
                           TurnSolver::SacFloatColorFor(state, plan.actions, a), a.ritual_float, a.sac_victim_id); }
         else if (a.kind == Action::Kind::Suspend)
-        { line_order_trace("suspend", a); ApplySuspend(state, state.active_player_index, a.card_name); }
+        {
+            line_order_trace("suspend", a);
+            const std::size_t susp0 = state.players[state.active_player_index].suspended_cards.size();
+            ApplySuspend(state, state.active_player_index, a.card_name);
+            // Uniform drop reporting (ReportActDrop): a suspend whose cost went unpaid leaves the card in hand.
+            if (state.players[state.active_player_index].suspended_cards.size() == susp0) { ReportActDrop(state, a, 3); }
+        }
         // Convoke (Chord of Calling): tap the chosen bodies BEFORE the batch pre-pay / casts, so
         // AvailableManaPool no longer counts anything convoke consumed; the action's cost was
         // reduced at enumeration by exactly their contribution. Same deterministic body order in

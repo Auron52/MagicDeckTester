@@ -1483,6 +1483,9 @@ void NoteGraveyardDamageDrop(const GameState& state, const Action& a);
 // tapped for mana earlier in the plan or gone, or no legal target left. Unreported, the oracle read such a plan as
 // realised whole (Dragons gate claude-queue-20261125a ORACLE-GAP). Reporting only, like the above.
 void NoteGraveyardReturnDrop(const GameState& state, const Action& a);
+// Uniform activation-drop reporting (TurnSolver.cpp, ReportActDrop): is any reader armed, and name one drop.
+bool ActDropReportWanted();
+void ReportActDrop(const GameState& state, const Action& a, int why = -1);
 
 // CAST-CAP CENSUS (MTG_CAST_CAP_TRACE=1, default off; reporting only -- no play reads it). Counts every place the
 // turn's cast cap (Irencrag Feat, GameState::casts_remaining_this_turn) removed or refused something, per site, and
