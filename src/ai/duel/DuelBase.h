@@ -139,7 +139,7 @@ public:
             const std::vector<std::string>* ft = fetch != nullptr ? &fetch->params.fetch_land_types : nullptr;
             const bool oo = this->ColourNeedOrderOnly();
             // THE BASICS RULE (DuelProviders.h) comes first: a basic paying the best pips is the one target.
-            if (duelprov::BasicsRuleLive(m_opp) && duelprov::KeepBestBasic(s, controller, cands)) { return; }
+            if (duelprov::BasicsRuleLive(m_opp) && duelprov::KeepBestBasic(s, controller, cands, off_turn)) { return; }
             if (oo) { duelprov::RuledFetchPrune(s, controller, cands, off_turn, m_opp.pressures_life, fetch); }
             duelprov::ColourNeedFetch(s, controller, cands, off_turn, duelprov::DangerFor(m_opp), this, ft, oo);
             return;
