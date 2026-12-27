@@ -513,3 +513,7 @@ creature.
   uses MTG_CURSES_WIPE_KILL_TURNS_2HG (DEFAULT 5), 1v1 stays 4; the old-gate selector 0 still applies to both. Unit
   cases added (one Cruel Reality vs 30 -> upkeep 6, refused; vs 25 -> upkeep 5, admitted in 2HG). Moves Curses 2HG play:
   its 2HG rows need re-measuring/accepting with the rest of the Curses batch.
+* USER, VERBATIM: "Though I guess this still won't be enough for Cruel Reality it should for Curse of Misfortunes which is
+  the standard go to." (lone Misfortunes vs 30 = upkeep 5, unit-tested) and "Unfortunately the lock is easier to break
+  out of in 2HG so this isn't super amazing, but it may still beat skipping the wipe if we can save a turn or two." ->
+  2HG N is a per-job integer lever (CURSES_WIPE_KILL_TURNS_2HG, default 5) and a paired 2HG A/B N=4 vs N=5 is queued.

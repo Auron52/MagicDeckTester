@@ -1300,6 +1300,7 @@ enum Slot : int
     CURSES_WIPE_KILL_TURNS,       // MTG_CURSES_WIPE_KILL_TURNS (INTEGER lever, manifest value 0..127): the Curses wipe gate opens only when the attached Curses' projection kills within N opponent upkeeps (USER 2026-12-26, lean 4). DEFAULT 4; 0 = the old on-board gate (temporary selector until the USER decides)
     CURSES_TUTOR_CR_NEEDS_SWEEPER, // MTG_CURSES_TUTOR_CR_NEEDS_SWEEPER: a Curse of Misfortunes trigger onto a head WITH a creature does not offer Cruel Reality unless we hold a castable sweeper (Jokulhaups, Toxic Deluge, a creature-clearing Wildfire); never the last name; the tutor only. LOSSY restriction, USER-suggested 2026-12-26. DEFAULT ON; =0 offers it
     CURSES_TRANSMUTE_IN_ORDER,    // MTG_CURSES_TRANSMUTE_IN_ORDER: Curses' Brainspoil transmute rides the main plan's ordered cast sequence at its rank (after Utopia Sprawl, before the Curses) instead of the trailing pass. ORDER only, USER-ruled 2026-12-26 ("We should brainspoil transmute earlier"). DEFAULT ON; =0 the trailing pass
+    CURSES_WIPE_KILL_TURNS_2HG,   // MTG_CURSES_WIPE_KILL_TURNS_2HG (INTEGER lever): the same wipe clock N in 2HG (shared 30 life). DEFAULT 5 (USER 2026-12-27); per-job so the 2HG N=4 vs N=5 A/B pools in ONE batch
     COUNT
 };
 
@@ -2544,6 +2545,7 @@ inline const char* Name(int slot)
         "MTG_CURSES_WIPE_KILL_TURNS",
         "MTG_CURSES_TUTOR_CR_NEEDS_SWEEPER",
         "MTG_CURSES_TRANSMUTE_IN_ORDER",
+        "MTG_CURSES_WIPE_KILL_TURNS_2HG",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

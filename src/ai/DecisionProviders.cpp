@@ -90560,7 +90560,7 @@ int CursesWipeKillTurns(const GameState& s)
     const int n = CursesWipeKillTurns();
     if (n == 0 || !opponentdeck::HasSecondHead(s)) { return n; }
     static const int env2 = std::max(1, EnvInt("MTG_CURSES_WIPE_KILL_TURNS_2HG", 5));   // DEFAULT 5 (USER 2026-12-27)
-    return env2;
+    return std::max(1, heurarm::Int(heurarm::CURSES_WIPE_KILL_TURNS_2HG, env2));        // per-job integer lever (A/B)
 }
 
 bool CursesWipeGateRefuses(const GameState& s, int controller, const CardDefinition& def)
