@@ -69,6 +69,8 @@ inline thread_local int t_nc_force = -1;
 // (MTG_NC_SEARCH, human play) and hidden information appeared between `entry` and `now` (HiddenKinds, or a reported
 // hidden event since `epoch0` = t_hidden_epoch at entry). Under the guard a re-choice across a hidden event is refused.
 bool NcRechoiceAllowed(const GameState& entry, const GameState& now, unsigned long long epoch0);
+// Is the NC guard on for this thread (MTG_NC_SEARCH, human play; LinePayProbe.cpp NcGuardOn)?
+bool NcGuardActive();
 // Diagnostic: why the innermost frame on `s` cannot restart -- 0 it
 // can (a live restartable frame), 2 backtracker busy, 3 no frame, 4 the innermost frame is another board's,
 // 5 frame disabled (records nothing), 6 the frame's apply was ineligible (no live scope), 7 restart not allowed,

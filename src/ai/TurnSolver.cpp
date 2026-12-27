@@ -11902,6 +11902,111 @@ static bool SubsetCastsUntapRitual(const std::vector<Action>& cands, const std::
     for (int j : sel) { if (IsUntapManaRitualCast(cands[static_cast<std::size_t>(j)])) { return true; } }
     return false;
 }
+// ---- STEP 2.0 OF THE MANA REDESIGN: THE WALKS ASK THE ONE APPLIER (MTG_LINEPAYS_WALKS) -------------------------------
+// docs/design/line-payer-plan-2026-12-24.md, "Direction" item 2: the payer is the only payability authority. The
+// enumerator's payability walks (SubsetPayableSequential, SubsetPayableWithFilters, SubsetPayableAsExecuted) are a
+// SECOND applier with their own model of ~15 mechanics (no creature eaten for mana during payment, no Treasure made by
+// an instant or sorcery's resolution, SacForMana / Suspend / activations refused as "unmodelled"), so relaxing a gate in
+// front of them bought nothing (MTG_EF_ADMIT_ANY: 0 of 47 gaps; logs/step2/step2-scope-report.md). With this on, a walk
+// asked from inside the core enumerator (EnumeratePlansCoreOnBoard) answers with LinePays instead: the subset applied as
+// a plan on a scratch board by the one applier (ApplyPlanDirectLinePay: the engine's own cast order chain, the line
+// payer live with its restart backtracker), yes when no cast and no activation of it is dropped. A yes/no verdict on a
+// candidate the enumerator already produced: it adds no search branch and enumerates no cast order (the applier's
+// order chain is the order). Memoised with the walks' cross-enumeration memo (SpsCrossEnumMemo, keyed apart).
+// Stands down (the native walk answers) outside the core enumerator (Solve::consider's beyond-horizon twin, the order
+// deciders' OrderPaysSequentially / SeqWalkFixedOrder, which stay untouched in this step), inside an apply or a trial
+// (no nested trial), in human play, and under the NC guard when the trial consumed hidden information.
+// DEFAULT OFF while measured; =1 enables.
+// MTG_LINEPAYS_WALKS is value-carrying: 0 (default) off; 1 the trial answers every routed walk; 2 the native walk first,
+// and the trial only where it refused (a native yes is an admission the search's own apply then prices -- a relaxation
+// may over-admit, never refuse a payable line).
+static int LinePaysWalksMode()
+{
+    static const int v = EnvInt("MTG_LINEPAYS_WALKS", 0);   // DEFAULT 0 (off)
+    return v;
+}
+static bool LinePaysWalksOn() { return LinePaysWalksMode() > 0; }
+namespace lpwalk
+{
+// -1: not inside the core enumerator (or suspended); otherwise the enumerating main's is_pre_combat (0/1).
+inline thread_local int t_pre = -1;
+inline thread_local int t_trial_depth = 0;   // > 0 while a LinePays trial applies
+inline std::atomic<long long> g_trials{0}, g_trial_ok{0}, g_nc_fallback{0}, g_calls{0}, g_ns{0}, g_karoo_native{0},
+                              g_failfast{0};
+// MTG_LINEPAYS_WALKS_FAILFAST (DEFAULT ON under MTG_LINEPAYS_WALKS; =0 applies the whole plan): see t_failfast.
+inline bool FailFastOn() { static const bool v = EnvOn("MTG_LINEPAYS_WALKS_FAILFAST", true); return v; }
+// MTG_LINEPAYS_TRIAL_UNITS (value-carrying, DEFAULT 0 = unpriced): decision-budget units charged per trial actually
+// applied (a memo hit charges nothing), on the decision's finite budget (TurnSolver::DecisionBudget; none at
+// --budget-ms 0, where nothing is charged). A RE-PRICING lever: a finite budget spends the trials' work out of the same
+// currency as the search's rollouts instead of on top of it; at an unlimited budget it is inert by construction.
+// Billed at the enumeration walk's own site (unitsite::kGreedyWalk).
+inline int TrialUnits() { static const int v = EnvInt("MTG_LINEPAYS_TRIAL_UNITS", 0); return v; }
+inline thread_local long long t_trials_run = 0;   // trials applied on this thread (the price's count)
+struct EnumScope   // EnumeratePlansCoreOnBoard: the walks below it may ask the applier
+{
+    int saved;
+    explicit EnumScope(bool pre) : saved(t_pre)
+    { if (LinePaysWalksOn()) { t_pre = t_trial_depth == 0 ? (pre ? 1 : 0) : -1; } }
+    ~EnumScope() { t_pre = saved; }
+    EnumScope(const EnumScope&) = delete;
+    EnumScope& operator=(const EnumScope&) = delete;
+};
+struct Suspend   // an apply, a Solve: the walks under it are native
+{
+    int saved;
+    Suspend() : saved(t_pre) { t_pre = -1; }
+    ~Suspend() { t_pre = saved; }
+    Suspend(const Suspend&) = delete;
+    Suspend& operator=(const Suspend&) = delete;
+};
+// MTG_LINEPAYS_WALKS_CMP (DIAGNOSTIC, default off): every routed verdict also runs the native walk (suspended) and the
+// two are tallied per walk kind; the first disagreements are printed. Perturbs the memos: never time a run with it on.
+inline bool CmpOn() { static const bool v = EnvOn("MTG_LINEPAYS_WALKS_CMP"); return v; }
+inline std::atomic<long long> g_cmp[3][4] = {};   // [kind: SPS, SPWF, ASEXEC][native*2 + linepays]
+inline void NoteCmp(int kind, const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel,
+                    bool lp, bool native)
+{
+    g_cmp[kind][(native ? 2 : 0) + (lp ? 1 : 0)].fetch_add(1, std::memory_order_relaxed);
+    if (lp == native) { return; }
+    static std::atomic<int> shown[2] = {};
+    if (shown[lp ? 1 : 0].fetch_add(1, std::memory_order_relaxed) >= 40) { return; }
+    std::string nm;
+    for (int j : sel)
+    {
+        const Action& c = cands[static_cast<std::size_t>(j)];
+        nm += ' '; nm += c.card_name.str();
+        if (c.kind != Action::Kind::CastFromHand) { nm += "[k" + std::to_string(static_cast<int>(c.kind)) + "]"; }
+        if (c.chosen_x > 0) { nm += "(x" + std::to_string(c.chosen_x) + ")"; }
+    }
+    static const char* kn[3] = { "SPS", "SPWF", "ASEXEC" };
+    std::fprintf(stderr, "[linepays-cmp] %s t%d pre=%d native=%d linepays=%d |%s\n", kn[kind], state.turn_number, t_pre,
+                 native ? 1 : 0, lp ? 1 : 0, nm.c_str());
+}
+// FAIL-FAST: the trial's own cast-drop sink while it applies. The applier's top-level cast drop (apply_one) throws
+// TrialAbort when its sink is this one: the verdict is "no" from the first drop, so nothing after it is applied.
+inline thread_local const void* t_failfast = nullptr;
+struct TrialAbort {};
+}   // namespace lpwalk
+// -1 when the walk should run natively; otherwise the LinePays verdict (0/1). Defined after the applier.
+static int LinePaysWalkRoute(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel);
+static bool LinePaysWalkEligible();
+namespace lpwalk
+{
+// The walks' hook: -1 = not routed (the caller walks natively); otherwise the verdict. `native` re-enters the walk
+// with the route suspended (asked at most once: mode 2 asks it first; an NC fallback or the CMP diagnostic need it).
+template <class N>
+int Route(int kind, const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel, N&& native)
+{
+    if (!LinePaysWalkEligible()) { return -1; }
+    int nat = -1;
+    auto ask = [&]() -> bool { if (nat < 0) { Suspend _s; nat = native() ? 1 : 0; } return nat != 0; };
+    if (LinePaysWalksMode() == 2 && ask()) { return 1; }
+    const int v = LinePaysWalkRoute(state, cands, sel);
+    if (v < 0) { return ask() ? 1 : 0; }
+    if (CmpOn()) { NoteCmp(kind, state, cands, sel, v != 0, ask()); }
+    return v;
+}
+}   // namespace lpwalk
 // MTG_UNTAP_RITUAL_EXACT (DEFAULT ON; =0 = the widen alone): a subset the widened table admits must also pay in the
 // sequential walk (SubsetPayableSequential: each cast in order against a real GameState, the untap resolved between
 // casts) -- the widen is only a necessary condition, so without this the greedy could pick a Spasm line no order pays.
@@ -13887,6 +13992,11 @@ inline Dumper g_dumper;
 static bool SubsetPayableWithFilters(const GameState& state, const std::vector<Action>& cands,
                                      const std::vector<int>& sel)
 {
+    if (lpwalk::t_pre >= 0)   // MTG_LINEPAYS_WALKS
+    {
+        const int v = lpwalk::Route(1, state, cands, sel, [&] { return SubsetPayableWithFilters(state, cands, sel); });
+        if (v >= 0) { return v != 0; }
+    }
     const bool tap = RescueTapSourceOn();
     const unsigned long long _pc_t0 = paycensus::On() ? __rdtsc() : 0;
     if (SpwfSupplyGateOn())
@@ -14007,6 +14117,11 @@ static bool SubsetPayableAsExecutedImpl(const GameState& state, const std::vecto
 static bool SubsetPayableAsExecuted(const GameState& state, const std::vector<Action>& cands,
                                     const std::vector<int>& sel)
 {
+    if (lpwalk::t_pre >= 0)   // MTG_LINEPAYS_WALKS
+    {
+        const int v = lpwalk::Route(2, state, cands, sel, [&] { return SubsetPayableAsExecuted(state, cands, sel); });
+        if (v >= 0) { return v != 0; }
+    }
     if (payprobe::On())
     {
         const bool ok = SubsetPayableAsExecutedImpl(state, cands, sel);
@@ -16489,7 +16604,7 @@ inline Printer g_printer;
 }   // namespace spsx
 template <class F>
 static bool SpsCrossEnumMemo(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel,
-                             F&& run)
+                             F&& run, std::uint64_t salt = 0)   // salt != 0: a verdict kept apart (LinePaysWalkRoute)
 {
     // Index carry (MTG_INDEX_CARRY, screening only): a hit would skip the walk's library reads, i.e. under-report
     // accessibility -- the carry's one unsafe direction -- so no memo while a carry sink is live.
@@ -16534,6 +16649,7 @@ static bool SpsCrossEnumMemo(const GameState& state, const std::vector<Action>& 
     paycensus::MixA(h, UoTreeCtxSig());
     for (int j : sel) { paycensus::MixA(h, paycensus::ActSig(cands[static_cast<std::size_t>(j)])); }
     paycensus::MixA(h, sel.size());
+    if (salt != 0) { paycensus::MixA(h, salt); }
     if (game) { paycensus::MixA(h, spsx::LibSig(state)); }   // MTG_SPSX_GAME: the libraries, in full
     --workctr::t_mute;
     combatpin::t_reads = cp_reads0;
@@ -16566,7 +16682,11 @@ static bool SpsCrossEnumMemo(const GameState& state, const std::vector<Action>& 
     {
         bool same = it->second.acts.size() == sel.size();
         for (std::size_t i = 0; same && i < sel.size(); ++i)
-        { same = spsx::WalkSame(state, it->second.acts[i], cands[static_cast<std::size_t>(sel[i])]); }
+        {
+            const Action& want = cands[static_cast<std::size_t>(sel[i])];
+            // A salted verdict (an applier trial, LinePaysWalkRoute) reads every field of every action: exact equality.
+            same = salt != 0 ? it->second.acts[i] == want : spsx::WalkSame(state, it->second.acts[i], want);
+        }
         if (same)
         {
             const bool memo = it->second.verdict;   // `it` is not used past this point (run() may rehash)
@@ -16598,6 +16718,11 @@ static bool SubsetPayableSequentialBody(const GameState& state, const std::vecto
 static bool SubsetPayableSequential(const GameState& state, const std::vector<Action>& cands,
                                     const std::vector<int>& sel)
 {
+    if (lpwalk::t_pre >= 0)   // MTG_LINEPAYS_WALKS
+    {
+        const int v = lpwalk::Route(0, state, cands, sel, [&] { return SubsetPayableSequential(state, cands, sel); });
+        if (v >= 0) { return v != 0; }
+    }
     return SpsCrossEnumMemo(state, cands, sel, [&] { return SubsetPayableSequentialBody(state, cands, sel); });
 }
 static bool SubsetPayableSequentialBody(const GameState& state, const std::vector<Action>& cands,
@@ -72156,6 +72281,7 @@ static bool MainSetupForeignContext()
 TurnSolver::Plan TurnSolver::Solve(const GameState& state, bool is_pre_combat, const GreedyPermit& permit)
 {
     routetape::Suspend _rts;   // a nested solve does not record the enclosing route's resolution
+    lpwalk::Suspend _lpw;      // MTG_LINEPAYS_WALKS: Solve::consider's walks stay native (step 2.6)
     if (MainPreparationLive(state))
     {
         auto candidates = MainPreparationPlans(state, is_pre_combat, [&](const GameState& copy, PbLazyLayout*)
@@ -73899,6 +74025,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
                                             const GameState* prefix_value_entry)
 {
     const bool conditional_orchard = HasOrchardSubsetRequest(state);
+    lpwalk::Suspend _lpw;   // MTG_LINEPAYS_WALKS: Solve::consider's walks stay native (step 2.6)
     (void)permit;   // the permit's constructor already enforced the claim
     struct GreedyNest { GreedyNest() { ++g_greedy_solve_nest; } ~GreedyNest() { --g_greedy_solve_nest; } } _gn;
     RevealLogPause _rlp;  // planning: suppress scry/dig reveal logging (real play only)
@@ -86497,6 +86624,129 @@ static void ApplyPlanDirectLinePay(GameState& state, const TurnSolver::Plan& pla
     }
 }
 
+// ---- LinePays: the walks' verdict from the one applier (MTG_LINEPAYS_WALKS; see LinePaysWalksOn) -------------------
+// The subset applied as a plan on a scratch board by the line payer's restart loop (ApplyPlanDirectLinePay: the engine's
+// own order chain, the line payer live), exactly as the search's apply of the emitted plan will apply it (the emitted
+// plan holds the same actions; EnumeratePlansWithLand plays its land into the enumerated board first and stamps
+// land_decided, so the trial plays none). The attack release is skipped: it re-pays to free an attacker and replaces the
+// payer's line only when it realises the plan identically, so it can neither add nor remove a drop. Yes = no cast and
+// no activation of the plan dropped (g_dropped_cast_count / g_stranded_activation_count, the apply's own drop counters;
+// both put back afterwards, as are the breakpoint report channels, so an enclosing apply that is enumerating its
+// continuation reads only its own). Under the NC guard a trial that consumed hidden information (a draw, a reveal: the
+// line payer's HiddenKinds) answers nothing: the native walk does, as before.
+static bool LinePaysWalkEligible()
+{
+    if (lpwalk::t_pre < 0 || lpwalk::t_trial_depth > 0 || HumanPlayActive() || !LinePaysWalksOn()) { return false; }
+    if (g_enum_karoo_drop) { lpwalk::g_karoo_native.fetch_add(1, std::memory_order_relaxed); return false; }
+    return true;
+}
+static int LinePaysWalkRoute(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel)
+{
+    if (lpwalk::t_pre < 0 || lpwalk::t_trial_depth > 0 || HumanPlayActive() || !LinePaysWalksOn()) { return -1; }
+    // A DEFERRED KAROO BRANCH (g_enum_karoo_drop): the enumerated board has the Karoo out of the hand and not yet on the
+    // battlefield, while the emitted plan's apply plays it (and bounces a land) before an Aura that targets it or after
+    // the casts. The trial cannot rebuild that board from here (the enumeration keeps only the Karoo's number), so the
+    // native walk answers, as before. Bruna seed 7310002 T4 {Glittering Wish, Wild Growth onto the deferred Chancery}:
+    // on the enumerated board the Aura found another host, so the trial paid what the real apply drops.
+    if (g_enum_karoo_drop) { return -1; }
+    const bool pre = lpwalk::t_pre != 0;
+    const bool nc = linepay::NcGuardActive();
+    lpwalk::g_calls.fetch_add(1, std::memory_order_relaxed);
+    bool nc_hidden = false;
+    auto trial = [&]() -> bool
+    {
+        const auto t0 = std::chrono::steady_clock::now();
+        lpwalk::g_trials.fetch_add(1, std::memory_order_relaxed);
+        ++lpwalk::t_trials_run;
+        TurnSolver::Plan probe;
+        probe.actions.reserve(sel.size());
+        for (int j : sel) { probe.actions.push_back(cands[static_cast<std::size_t>(j)]); }
+        probe.land_decided = true;
+        // Everything the trial writes that its caller could read, put back on exit.
+        const std::uint64_t drops0 = g_dropped_cast_count, strand0 = g_stranded_activation_count,
+                            strand_td0 = g_stranded_tapdraw_count;
+        const int bpc = g_bp_cands_last, bpd = g_bp_demoted_last, bps = g_bp_seen_last, bpl = g_bp_seen_latent,
+                  bpf = g_bp_fired_last, bpci = g_bp_chain_ci_last;
+        const std::uint64_t bpm = g_bp_scoped_mask, bpcd = g_bp_canon_drop_mask, bpa = g_bp_any_last,
+                            bpco = g_bp_classon_last, bpbc = g_bp_base_canon_last, bpta = g_bp_truncasym_last;
+        const unsigned long long epoch0 = linepay::t_hidden_epoch;
+        GameState copy = state;
+        // The drops, read as the mana oracle's engine realisation reads them (ManaOracle.cpp EngineApply): every cast
+        // (g_play_dropped_cast_sink, rewound by a line-payer restart) and every activation (g_act_drop_sink) the apply
+        // declared and did not make, for any reason.
+        thread_local std::vector<std::string> t_cast_drops, t_act_drops;
+        t_cast_drops.clear(); t_act_drops.clear();
+        std::vector<std::string>* const saved_cast = g_play_dropped_cast_sink;
+        std::vector<std::string>* const saved_reason = g_play_dropped_reason_sink;
+        std::vector<std::string>* const saved_act = g_act_drop_sink;
+        {
+            lpwalk::Suspend _sus;
+            ++lpwalk::t_trial_depth;
+            struct Guard
+            {
+                std::vector<std::string>* c; std::vector<std::string>* r; std::vector<std::string>* a; const void* ff;
+                ~Guard() { --lpwalk::t_trial_depth; g_play_dropped_cast_sink = c; g_play_dropped_reason_sink = r;
+                           g_act_drop_sink = a; lpwalk::t_failfast = ff; }
+            } _g{ saved_cast, saved_reason, saved_act, lpwalk::t_failfast };
+            g_play_dropped_cast_sink = &t_cast_drops;
+            g_play_dropped_reason_sink = nullptr;
+            g_act_drop_sink = &t_act_drops;
+            lpwalk::t_failfast = lpwalk::FailFastOn() ? &t_cast_drops : nullptr;
+            RevealLogPause quiet;
+            try { ApplyPlanDirectLinePay(copy, probe, pre, nullptr, nullptr, nullptr, __LINE__, nullptr, nullptr); }
+            catch (const lpwalk::TrialAbort&) { lpwalk::g_failfast.fetch_add(1, std::memory_order_relaxed); }
+        }
+        const bool ok = t_cast_drops.empty() && t_act_drops.empty();
+        if (nc && !linepay::NcRechoiceAllowed(state, copy, epoch0)) { nc_hidden = true; }
+        g_dropped_cast_count = drops0; g_stranded_activation_count = strand0; g_stranded_tapdraw_count = strand_td0;
+        g_bp_cands_last = bpc; g_bp_demoted_last = bpd; g_bp_seen_last = bps; g_bp_seen_latent = bpl;
+        g_bp_fired_last = bpf; g_bp_chain_ci_last = bpci;
+        g_bp_scoped_mask = bpm; g_bp_canon_drop_mask = bpcd; g_bp_any_last = bpa; g_bp_classon_last = bpco;
+        g_bp_base_canon_last = bpbc; g_bp_truncasym_last = bpta;
+        if (ok) { lpwalk::g_trial_ok.fetch_add(1, std::memory_order_relaxed); }
+        lpwalk::g_ns.fetch_add(std::chrono::duration_cast<std::chrono::nanoseconds>(
+                                   std::chrono::steady_clock::now() - t0).count(), std::memory_order_relaxed);
+        return ok;
+    };
+    if (nc)
+    {
+        // Not memoised: a verdict the NC guard refuses must not be stored as the applier's.
+        const bool ok = trial();
+        if (lpwalk::TrialUnits() > 0)
+        { ConsumeAtN(TurnSolver::DecisionBudget(), unitsite::kGreedyWalk, lpwalk::TrialUnits()); }
+        if (nc_hidden) { lpwalk::g_nc_fallback.fetch_add(1, std::memory_order_relaxed); return -1; }
+        return ok ? 1 : 0;
+    }
+    const std::uint64_t salt = 0x4C50574Bull * 4 + (pre ? 2 : 1);   // "LPWK", the main
+    const long long run0 = lpwalk::t_trials_run;
+    const bool ok = SpsCrossEnumMemo(state, cands, sel, trial, salt);
+    // The price (MTG_LINEPAYS_TRIAL_UNITS), charged after the memo so the trial's own store is never refused for it.
+    if (lpwalk::TrialUnits() > 0 && lpwalk::t_trials_run != run0)
+    { ConsumeAtN(TurnSolver::DecisionBudget(), unitsite::kGreedyWalk, lpwalk::TrialUnits()); }
+    return ok ? 1 : 0;
+}
+namespace lpwalk
+{
+struct Printer
+{
+    ~Printer()
+    {
+        if (!LinePaysWalksOn() || !(EnvOn("MTG_LINEPAYS_WALKS_STATS") || CmpOn())) { return; }
+        std::fprintf(stderr, "[linepays-walks] mode=%d calls=%lld trials=%lld ok=%lld failfast=%lld nc_fallback=%lld "
+                     "karoo_native=%lld trial_ms=%.1f\n", LinePaysWalksMode(), g_calls.load(), g_trials.load(),
+                     g_trial_ok.load(), g_failfast.load(), g_nc_fallback.load(), g_karoo_native.load(), g_ns.load() / 1e6);
+        if (!CmpOn()) { return; }
+        static const char* kn[3] = { "SPS", "SPWF", "ASEXEC" };
+        for (int k = 0; k < 3; ++k)
+        {
+            std::fprintf(stderr, "[linepays-cmp] %s both-no=%lld lp-only=%lld native-only=%lld both-yes=%lld\n", kn[k],
+                         g_cmp[k][0].load(), g_cmp[k][1].load(), g_cmp[k][2].load(), g_cmp[k][3].load());
+        }
+    }
+};
+inline Printer g_printer;
+}   // namespace lpwalk
+
 // ---- THE ATTACK RELEASE (MTG_LINE_PAYER_ATTACK, DEFAULT ON; =0 the payer's own payment) ------------------------------
 // A WITHIN-TURN payment optimisation of the line payer; it adds NO search branch. USER 2026-12-25: *"best way to pay
 // turn with plan X is not something that should add branches"*, *"there should be a clear winner and a clear loser
@@ -86873,6 +87123,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
                             int caller_line, bool* passive_complete,
                             TurnSolver::PassiveBreakpointRecords* passive_events)
 {
+    lpwalk::Suspend _lpw;   // MTG_LINEPAYS_WALKS: an apply's own walks (its order chain) stay native
     if (!is_pre_combat || g_apd_depth != 0 || atkrel::t_busy != 0 || atkpay::t_hold != nullptr
         || bp_capture != nullptr || bp_resume != nullptr || plan_in.prep_ply_depth > 0 || plan_in.actions.empty()
         || state.m2_tail || state.triad_rules_observable || manaoracle::t_hook != nullptr
@@ -90411,7 +90662,12 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 // main-plan casts (sink_stack empty) -- nested breakpoint re-solve casts are engine-driven,
                 // not part of the user's committed line. Sink is nulled off real play so GT stays identical.
                 if (semantic_sink_empty() && g_play_dropped_cast_sink)
-                { PlayReportDrop(name, PlayDropReasonWanted() ? DroppedCostReason(state, name, ec) : std::string()); }
+                {
+                    PlayReportDrop(name, PlayDropReasonWanted() ? DroppedCostReason(state, name, ec) : std::string());
+                    // MTG_LINEPAYS_WALKS: a LinePays trial's verdict is "no" from here; nothing after it is applied.
+                    if (lpwalk::t_failfast != nullptr && lpwalk::t_failfast == g_play_dropped_cast_sink)
+                    { throw lpwalk::TrialAbort{}; }
+                }
                 // ... and the same fact WITHOUT needing a hook. The sink above is nulled for every
                 // search/enumeration scope, so the cast-ordering search could not see that an ordering
                 // it was about to offer drops one of its own casts. See g_dropped_cast_count.
@@ -102891,6 +103147,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
         RequiredViewRestore() { groupwave::g_required_view = nullptr; }
         ~RequiredViewRestore() { groupwave::g_required_view = previous; } } required_view_restore;
     routetape::Suspend _rts;       // an enumeration's trial applies are not a route link's own resolutions
+    lpwalk::EnumScope _lpw(is_pre_combat);   // MTG_LINEPAYS_WALKS: the walks below ask the applier (inert when off)
     EnumChargeScope enum_charge;   // MTG_ENUM_CHARGE (default off): bills this walk at exit
     // Enumeration SCORES candidate plans by applying them on copies (ApplyPlanDirect resolves their
     // scry/dig/cantrips), which is hypothetical, not real resolution. Pause the human-play choosers
