@@ -1197,3 +1197,15 @@ their agents ask. Relaunch: `nohup setsid bash build/scratch/bigq/bigq.sh`.
   cpu-h per finished game (biased low); queue ~4-5k games = days. Combat 40-43 HOLD, EE keep 44/45 pending.
 - 12-smoke_fcmbase via prio_run 01:04 (smoke-attrib wants whole-tier cost: integrated binary 2.3x wall / 1.66x units on
   the 283 changed games; all 283 reproduce GT on baseline).
+
+## 01:50 UTC 12-27 — smoke attribution DONE: recommend accept after Fulminator fix
+- Doc wip/smoke-attrib 922b41205 logs/control-decks/smoke-attribution-ctlint.md. Baseline c40293560 smoke 255/255.
+  M1 E6 Preordain scry searched (130 games), M2 plan-sig target keys/Expropriate (70), M3 Rift Bolt suspend target (14),
+  M4 Cosi's Trickster on goldfish fetch shuffle (20), M5 Phantasmal Image copy searched (30), M7 int9 executor re-solve
+  (3 cyclone digests) = sound; M6 Fulminator sac at d0/playout = REGRESSION, fixed 67692d68b. Net -21 turns with fix.
+  Tier cost ~+10% CPU, +6% units (E6+M2). 11 slower searched games: 4-5 clairvoyant, 5 unclear, onedropburn2hg d5 gi13
+  (M3, non-clairvoyant) needs root cause unless d8 b0 recovers (lane job, build/scratch/smoke-attrib/d8b0new/).
+- Cherry-picked 67692d68b onto int9 -> wip/ctl-int9 18efb911a (pushed). Chain build/scratch/land1227/chain.sh: burst
+  int9d -> smoke (prio_run 13-smoke_int9d) -> follow.sh: regression (prio_run 14-regr_int9d). Then accept smoke +
+  regression with verdicts, land int9 + docs via push queue, restart viewer from primary.
+- Owed small: cards.json Cosi's Trickster note (goldfish opponent now shuffles).
