@@ -445,3 +445,8 @@ order Bloodletting > Cruel Reality > Fool's Wisdom.
 USER confirmation (2026-12-27, verbatim): "Essentially if you can pay the 6 or 7 or RR for Bloodletting you keep that
 curse. If not, you keep the tutor that can get a different curse but likely takes 2 turns to do it." -> the castable
 condition above is CONFIRMED for Bloodletting (5 with RR), Fool's Wisdom (6) and Cruel Reality (7).
+USER (2026-12-27, verbatim): "Yes, it counts the land drop because that is part of what we use to cast. For Cruel Reality
+we might even want to keep it if we need to wait an extra turn, but only if they have no creatures."
+-> "castable" = castable this turn from our sources PLUS this turn's land drop (also answers open question 16 for the
+Curses code, which already counts it). Cruel Reality exception: while the opponent controls NO creature, Cruel Reality
+ranks above Brainspoil when castable this turn OR next turn (one more land drop / source).
