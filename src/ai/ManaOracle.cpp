@@ -1543,6 +1543,24 @@ struct NoSacActionScope
     NoSacActionScope& operator=(const NoSacActionScope&) = delete;
 };
 
+// THE APPLY AUDIT PAYS WITH THE PLAN'S OWN CRACKS ONLY (MTG_ORACLE_PLAN_SAC_ONLY, DEFAULT ON; =0 -> every direct-action
+// SacAction source is offered to every engine plan, as before). AuditPlan keeps the SacAction route because a plan
+// that DOES crack a Servant may crack it at a better moment than the engine did -- that is a real finding. A plan that
+// cracks NO copy of the source cannot express the crack at all (the source makes mana only through the plan's own
+// SacForMana action), so a realisation that cracks it mid-payment pays a line the engine has no way to play: the same
+// reasoning as the ENUM-GAP pass above, scoped per source name instead of all-or-nothing. NivMizzetCombo census1227
+// seeds 7310012 / 7310015 (4 APPLY-DROPs): the oracle paid with Generator Servant in plans that carry no crack, and
+// without the Servant neither line pays. t_plan_sac_audit is set by AuditPlan (engine plans only; the viewer's line
+// audit keeps its implicit crack, which CheckLine matches as a payment); Realize then publishes the plan's own crack
+// names in t_plan_sac_names for its duration, so a sibling plan realised inside the audit is judged on ITS cracks.
+thread_local bool t_plan_sac_audit = false;
+thread_local const std::set<std::string>* t_plan_sac_names = nullptr;
+bool OraclePlanSacOnlyOn()
+{
+    static const bool v = EnvOn("MTG_ORACLE_PLAN_SAC_ONLY", true);
+    return v;
+}
+
 // THE SELF-TAP SOURCE (Hook::f_self_tap_src): a payment frontier for an ability whose cost also TAPS its source --
 // Haven of the Spirit Dragon's "{2}, {T}, Sacrifice: return a Dragon" -- may not tap that source for the mana.
 // The payer holds it (SelfTapSourceHoldBit); the table must too, or it lists "Haven:C + Mountain" for the {2},
@@ -1780,8 +1798,10 @@ std::vector<SrcClass> BuildSources(const GameState& state, bool for_creature, st
                 }
             }
         }
-        if (t_no_sac_action && o.route == HumanPreTapOffer::Route::SacAction
-            && (d == nullptr || !IsOnDemandSacDef(*d))) { continue; }   // direct plan actions only
+        if (o.route == HumanPreTapOffer::Route::SacAction && (d == nullptr || !IsOnDemandSacDef(*d))
+            && (t_no_sac_action
+                || (t_plan_sac_names != nullptr && t_plan_sac_names->count(p.card.m_name.str()) == 0)))
+        { continue; }   // direct plan actions only (ENUM-GAP: none; the apply audit: the plan's own cracks)
         // RESTRICTED sources: offered to a creature spell through the oracle's own route -- a subtype-restricted one
         // (Giada) only to a spell of that subtype (the paying-spell scope: MinimalPayments sets it from the frontier).
         std::string restricted;   // the coloured faces the creature route adds ("" = none)
@@ -5034,6 +5054,22 @@ Realization Realize(const GameState& root, const TurnSolver::Plan& plan, bool pr
         InsertCostPinSources(a, plan_srcs);
         if (a.kind != Action::Kind::CastFromHand) { plan_names.insert(a.card_name.str()); }
     }
+    // The apply audit's per-plan crack names (see t_plan_sac_audit).
+    std::set<std::string> plan_sac_names;
+    for (const Action& a : plan.actions)
+    {
+        if (a.kind != Action::Kind::SacForMana) { continue; }
+        plan_sac_names.insert(a.card_name.str());
+        for (const Permanent& p0 : root.battlefield)
+        { if (p0.card.m_number == a.sac_source_id) { plan_sac_names.insert(p0.card.m_name.str()); } }
+    }
+    struct PlanSacScope
+    {
+        const std::set<std::string>* saved;
+        explicit PlanSacScope(const std::set<std::string>* s) : saved(t_plan_sac_names)
+        { if (t_plan_sac_audit && OraclePlanSacOnlyOn()) { t_plan_sac_names = s; } }
+        ~PlanSacScope() { t_plan_sac_names = saved; }
+    } _plan_sac_scope(&plan_sac_names);
     struct PlanSrcScope
     {
         const std::set<int>* saved;
@@ -7186,6 +7222,12 @@ void AuditPlan(const GameState& root, bool pre, const TurnSolver::Plan& plan, co
 {
     g_plans.fetch_add(1, std::memory_order_relaxed);
     if (HasComboRoute(plan)) { AuditRoute(root, pre, plan, er_in); return; }
+    struct PlanSacAudit
+    {
+        bool saved;
+        PlanSacAudit() : saved(t_plan_sac_audit) { t_plan_sac_audit = true; }
+        ~PlanSacAudit() { t_plan_sac_audit = saved; }
+    } _plan_sac_audit;   // engine plans: only the plan's own cracks pay (see t_plan_sac_audit)
     // ---- the engine's own realisation (no hook: exactly what the search scores) --------------------
     const GameState& e = er_in.st;
     const std::vector<std::string>& e_cast = er_in.cast;
