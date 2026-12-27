@@ -421,3 +421,7 @@ to have 2 for a subsequent turn. (because you cannot do this later)"
 NOTE for this discard policy: the USER's Bloodletting point is about the Misfortunes fetch, so whether Bloodletting really
 outranks Cruel Reality / Fool's Wisdom IN HAND is the agent's reading of "Bloodletting is arguably above Fool's Wisdom or
 Cruel Reality" plus "5 mana is easier than 6 or 7"; flagged for the USER's review with the rest of this draft.
+
+USER summary (2026-12-27, verbatim): "Essentially Bloodletting is playable as a extra to help damage, but generally worse
+than Curse of Thirst because the timing and lack of damage is a pain." -> consistent with revision 2 (Thirst above
+Bloodletting; Bloodletting a useful extra Curse).
