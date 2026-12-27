@@ -99855,6 +99855,9 @@ static bool SimulateAfterUpkeepPriority(GameState& state)
     Player& ap = state.ActivePlayer();
     // The upkeep is over: its searched legend keep (Boars LK3) stops deciding (lockstep: the end of UpkeepTail).
     LegendKeepCloseUpkeep(state);
+    // An upkeep trigger that killed the opponent ends the game BEFORE the draw step (lockstep: GameEngine::RunTurnFrom's
+    // CheckWinCondition between UpkeepStep and DrawStep). A draw from an empty library must not turn that win into a loss.
+    if (OpponentHasLost(state)) { state.phase = Phase::PreCombatMain; return true; }
 
     // Draw
     const DrawAttemptResult turn_draw = AttemptDrawIntoHand(state, state.active_player_index,

@@ -464,3 +464,13 @@ TEST_CASE("Shrines: Life's Web's Spirits are summoning sick the turn they are ma
     REQUIRE(Tokens(s) == 1);
     CHECK(s.battlefield.back().entered_this_turn);
 }
+
+TEST_CASE("An upkeep kill with an empty library is a win in the rollout, as in the executor")
+{
+    GameState s = Board({ kRage });
+    s.players[0].library.clear();
+    s.players[1].life = 1;
+    REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(s));
+    CHECK(s.players[1].life <= 0);
+    CHECK_FALSE(s.player_lost_on_draw);
+}
