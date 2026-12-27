@@ -1579,3 +1579,50 @@ bool EnchantedEveningDuel::IdlePassBeforeBackTier(const GameState& s) const
     (void)s;
     return SelfHarmBackOn();
 }
+
+// ==== OBLIVION RING HOLD (set6 review C2 follow-up, 2026-12-27) ==========================================================
+// The re-run of CEN__Cyclone__EE__00 on the self-harm order showed the order is not enough: at round 3 the mid-turn
+// re-solve scored "cast Oblivion Ring" at win T6 against the pass at win T7 (strictly better under the goldfish win-turn
+// score: a Presence draw and a future 3/3 under Opalescence), so the O-Ring exiled our own Utopia Sprawl. That cost the
+// Sprawl's white mana, so Parallax Wave ({2}{W}{W}) was uncastable on turn 4, and it spent the deck's only answer to
+// Unpredictable Cyclone, which killed EE on round 5. The score cannot see the opponent's future targets, which is
+// what holding the O-Ring is for. MTG_EE_ORING_HOLD restricts such casts. It removes lines, so it is DEFAULT OFF until
+// a held-out A/B and the USER's agreement. Narrow on purpose: it allows the cast whenever any legal target is an
+// opposing permanent or one of our own non-inert ones (Parallax Wave or Oblivion Ring resets, Opalescence or
+// Enchanted Evening, Sterling Grove), and whenever there is no legal target at all (then it is just an enchantment cast).
+namespace
+{
+bool ORingHoldOn()
+{
+    static const bool env = EnvOn("MTG_EE_ORING_HOLD", false);   // DEFAULT OFF (lossy; USER-owned adoption)
+    return heurarm::Flag(heurarm::EE_ORING_HOLD, env);
+}
+}  // namespace
+
+bool EnchantedEveningDuel::ORingOnlyHitsOwnInert(const GameState& s, int me)
+{
+    const std::vector<int> legal = EtbExileNonlandLegal(s, me, /*source_number=*/0);
+    if (legal.empty()) { return false; }
+    for (int ti : legal)
+    {
+        const Permanent& p = s.battlefield[static_cast<std::size_t>(ti)];
+        if (p.controller_index != me) { return false; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || !BlinkInert(*d)) { return false; }
+    }
+    return true;
+}
+
+bool EnchantedEveningDuel::RestrictsCollectedActions() const
+{
+    return ORingHoldOn() || DuelBase<EnchantedEveningProvider>::RestrictsCollectedActions();
+}
+
+bool EnchantedEveningDuel::CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const
+{
+    if (!DuelBase<EnchantedEveningProvider>::CollectedActionAllowed(s, a, is_pre_combat)) { return false; }
+    if (!ORingHoldOn() || a.kind != Action::Kind::CastFromHand) { return true; }
+    const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().Lookup(a.card_name.str());
+    if (d == nullptr || !d->params.etb_exile_nonland_until_leaves) { return true; }
+    return !ORingOnlyHitsOwnInert(s, s.active_player_index);
+}

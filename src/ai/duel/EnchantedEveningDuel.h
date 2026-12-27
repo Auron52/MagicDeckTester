@@ -51,4 +51,12 @@ public:
     bool IdlePassBeforeBackTier(const GameState& s) const override;
     // The predicate itself (exposed for the unit test).
     static bool SelfHarmPlan(const GameState& s, const std::vector<Action>& cands, const std::vector<int>& sel);
+
+    // OBLIVION RING HOLD (set6 review C2 follow-up, 2026-12-27; MTG_EE_ORING_HOLD, DEFAULT OFF -- a lossy prune, adoption
+    // needs data + the USER): an Oblivion Ring cast whose every legal enters-trigger target is one of our OWN blink-inert
+    // permanents (no opposing nonland permanent, no Wave / O-Ring / Opalescence of ours to reset) is not collected.
+    bool RestrictsCollectedActions() const override;
+    bool CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const override;
+    // The predicate itself (exposed for the unit test).
+    static bool ORingOnlyHitsOwnInert(const GameState& s, int me);
 };
