@@ -1235,3 +1235,18 @@ their agents ask. Relaunch: `nohup setsid bash build/scratch/bigq/bigq.sh`.
 - int10 candidates (on int9 18efb911a): burnbugs 0310834d7 (2 test edits unbuilt), holdtie b272d4f5d, replaylog
   61231274d, nckeep (after nckeep2 build), winprob (flag OFF; after wp2), combat (after combat2), eeplay, landchoice,
   keeppolicy (after their builds).
+
+## 05:30 UTC 12-27 — PRE-COMPACT #2
+- Burst queue (serial, ~50 min each, non-FIFO): keeppolicy, landchoice1, int9d (landing chain land1227), wp2, combat2,
+  nckeep2 (eeplay1 done: units pass incl. 5 new set6 cases; its 16-game re-run in lane; A/B jobs 46/47 written).
+- Agents live: EE keep successor (wait burst_keeppolicy; parent wakes it via SendMessage when DONE appears — waiter
+  bxd6px13i), fix A landchoice, fix C eeplay, fix D #3 (combat2 -> refresh A/B 40-43, parent releases HOLD), winprob
+  (wp2 -> swaps binary into 201-winprob_ab), death-rank/EE#4 idle on bigq. Done: burnbugs, holdtie, replaylog, nckeep
+  (chain alive PID 2239625), smoke-attrib, ccache.
+- Landing: land1227 chain (int9d build -> smoke prio -> follow.sh regression prio) -> accept smoke+regression with the
+  smoke-attrib verdicts (wait d8b0new for onedropburn2hg gi13) -> push queue -> primary reset --keep -> viewer restart.
+- Then int10 = int9d + burnbugs + holdtie + replaylog + (nckeep, winprob flag-off, combat, eeplay, landchoice,
+  keeppolicy as verified) -> fresh ~60-game set -> Opus review round.
+- Open USER Qs: EE ladder/curves (keeppolicy doc s.11); Burn T1 land (fidelity vs provider prune); ccache repo change;
+  keep-policy field weighting/exploration; earlier list (census tier, X-9, valuation, D-1, W3-CC DefenderLeaf).
+- Waiters: claude-watch3 bawet09k8, land1227 br4ar7n2z, keeppolicy bxd6px13i. Cron 853277d7.
