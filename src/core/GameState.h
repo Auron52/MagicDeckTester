@@ -1506,6 +1506,10 @@ struct GameState
     // graveyard eligibility scan at every draw.
     bool                     deck_has_dredge : 1             = true;
     bool                     deck_has_turn_gods : 1          = true;
+    // SHRINES: a Honden / Sanctum of All (PerformUpkeepShrines), a first-main Sanctum (PerformFirstMainShrines and the
+    // Shrine Mana eraser). DECK CONSTANTS (StampDeckTraits), never folded; DEFAULT TRUE for an unstamped state.
+    bool                     deck_has_upkeep_shrines : 1     = true;
+    bool                     deck_has_first_main_shrines : 1 = true;
     // deck_has_land_aura's sub-gate, 2026-11-10 (Hydras), a BITFIELD beside the three above (their byte had
     // room; sizeof(GameState) unchanged): a GLOBAL land-tap bonus source (Vernal Bloom, Gauntlet
     // of Power, Nissa's static -- CardParams::land_tap_bonus). Those ride the land-Aura readers, so a deck
@@ -1893,6 +1897,12 @@ struct GameState
     // front: rank 0). Chosen where the line crosses the boundary (BoundaryFan), consumed by that crossing,
     // expired at the turn boundary like scripted_eot_face_up.
     std::int64_t             scripted_crossing_lands = -1;
+    // SHRINES: the crossing's Shrine decisions in event order -- per upkeep step each Honden of Infinite Rage target
+    // and Honden of Night's Reach head, then Sanctum of All's put; then, as main 1 begins, each Sanctum of Calm Waters
+    // answer. kShrinePinBits per ordinal (core/SpellEffects.h, TakeShrineRank); -1 = unpinned (rank 0, the
+    // provider's front: the permitted playout policy beyond the horizon). Chosen where the line crosses the boundary
+    // (BoundaryFan), consumed as it is read, expired at the end of PerformFirstMainShrines. FUTURE-DETERMINING.
+    std::int64_t             scripted_shrine_crossing = -1;
     // Physical IDs with Athreos coin counters. Kept until a marked permanent
     // leaves, so the death/exile event can read its last-known counter state.
     std::vector<int>         athreos_coin_ids;

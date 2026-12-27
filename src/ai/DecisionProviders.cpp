@@ -5176,6 +5176,24 @@ double CastFactorFor(const Census& c, const CardDefinition& d, const std::vector
 }
 }   // namespace discard_dist
 
+// Sanctum of All's put, the default ORDER (nothing dropped): new names first, by what they do for the clock; then decline;
+// then second copies of a Shrine we control (they only reshuffle). The graveyard copy of a name before the library's (no
+// shuffle needed). PROVISIONAL preference order, a USER question: docs/design/analysis-Shrines.md.
+void DecisionProvider::ShrineTutorOrder(const GameState&, int, std::vector<ShrineTutorOption>& menu) const
+{
+    auto key = [](const ShrineTutorOption& o)
+    {
+        if (o.zone == ShrineTutorOption::Zone::Decline) { return 100; }
+        const CardParams& p = o.def->params;
+        const int k = p.upkeep_shrine_damage > 0 ? 0 : p.upkeep_shrine_tokens > 0 ? 1 : p.first_main_shrine_drain ? 2
+                    : p.first_main_shrine_loot ? 3 : p.first_main_shrine_mana ? 4 : p.upkeep_shrine_discard > 0 ? 5
+                    : p.upkeep_shrine_life > 0 ? 6 : p.inert_abilities_reviewed ? 7 : 8;
+        return k * 2 + (o.zone == ShrineTutorOption::Zone::Library ? 1 : 0) + (o.already_controlled ? 200 : 0);
+    };
+    std::stable_sort(menu.begin(), menu.end(),
+                     [&](const ShrineTutorOption& a, const ShrineTutorOption& b) { return key(a) < key(b); });
+}
+
 std::vector<int> DecisionProvider::CleanupDiscardCandidates(
     const GameState& s, const std::vector<std::string>* required_pieces) const
 {

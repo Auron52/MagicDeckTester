@@ -1819,6 +1819,7 @@ inline void Record(const GameState& s, const TurnSolver::Plan& first, const Turn
     pl("doth", first.doth_put_choice != dup.doth_put_choice);
     pl("eotfu", first.eot_face_up_choice != dup.eot_face_up_choice);
     pl("xland", first.crossing_land_choice != dup.crossing_land_choice);
+    pl("xshrine", first.shrine_crossing_choice != dup.shrine_crossing_choice);
     pl("atkrel", first.atk_dork_release != dup.atk_dork_release);
     pl("bp", first.bp_choice != dup.bp_choice || first.bp_base != dup.bp_base);
     pl("etbc", first.etbcounter_choice != dup.etbcounter_choice);
@@ -8547,6 +8548,7 @@ static bool DothUncoveredPending(const GameState& state);   // fwd (the searched
 static bool SuspendTutorUncoveredPending(const GameState& state);   // fwd (Profane's fetch, with BoundaryFan)
 static bool FaceUpUncoveredPending(const GameState& state);   // fwd (morph's opponent-end-step flip, with BoundaryFan)
 static bool HornUncoveredPending(const GameState& state);     // fwd (Herald's Horn's upkeep take/leave, with BoundaryFan)
+static bool ShrineCrossingUncoveredPending(const GameState& state);   // fwd (the Shrines' upkeep / first-main decisions)
 static bool SecondMainUnproductive(const GameState& state)
 {
     static const bool s_kill  = EnvOn("MTG_NO_M2_PRODUCTIVE");
@@ -8563,6 +8565,8 @@ static bool SecondMainUnproductive(const GameState& state)
     if (SuspendTutorUncoveredPending(state)) { return false; }
     // ...and morph's opponent-end-step flip (a face-down permanent of ours): decided at the second main's crossing.
     if (FaceUpUncoveredPending(state)) { return false; }
+    // ...and the Shrines' decisions at the next upkeep and first main: decided at the second main's crossing.
+    if (ShrineCrossingUncoveredPending(state)) { return false; }
     // Moraug: any landfall main 2 can make (a held land, a ramp spell main 1 could have cast, a fetch to crack)
     // buys an additional combat, so the phase is never skipped as a re-run of main 1 while the source is ours.
     if (ExtraCombatSecondMainLive(state)) { return false; }
@@ -36270,6 +36274,8 @@ static uint64_t BpCandFingerprint(const TurnSolver::Plan& p, int blind = kBlindN
     { fold(0x454F54465550ull); fold(static_cast<uint64_t>(p.eot_face_up_choice)); }
     if (p.crossing_land_choice >= 0)   // Maze's End I3: Manabond / Burgeoning (value-gated, own domain tag)
     { fold(0x584C414E44ull); fold(static_cast<uint64_t>(p.crossing_land_choice)); }
+    if (p.shrine_crossing_choice >= 0)   // the Shrine crossing pin (value-gated, own domain tag)
+    { fold(0x534852494E45ull); fold(static_cast<uint64_t>(p.shrine_crossing_choice)); }
     // Shadowborn INT-2's demon-trigger pin -- same must-fold rule, value-gated (own domain tag).
     if (p.demon_trigger_choice >= 0)
     { fold(0x44454D4F4Eull); fold(static_cast<uint64_t>(p.demon_trigger_choice)); }   // "DEMON"
@@ -36762,7 +36768,7 @@ static bool IsApplyEmptyPlan(const TurnSolver::Plan& p)
         && p.suspend_tutor_choice == -1
         && p.next_draw_dredge_choice == -1 && p.next_draw_dredge_pins.empty()
         && p.next_klothys_choice == -1 && p.next_keranos_choice == -1
-        && p.eot_face_up_choice == -1 && p.crossing_land_choice == -1
+        && p.eot_face_up_choice == -1 && p.crossing_land_choice == -1 && p.shrine_crossing_choice == -1
         && p.echo_choice == -1 && p.doth_put_choice == -1
         && p.fling_victim_choice == -1 && p.tectonic_mode_choice == -1
         && p.tectonic_keep_choice == -1
@@ -36850,6 +36856,7 @@ static bool PlanIsAxisVariantExceptOrder(const TurnSolver::Plan& p)
         || p.next_keranos_choice >= 0
         || p.eot_face_up_choice >= 0
         || p.crossing_land_choice >= 0
+        || p.shrine_crossing_choice >= 0
         // Look-top pins (Risen Reef): every variant is a clone of its base differing only in a land /
         // order entry, and an entry past the decisions the apply actually reaches (a nonland top, a
         // look that never happened) leaves it on its base plan's state -- the inert-duplicate shape.
@@ -37922,6 +37929,8 @@ inline std::uint64_t PlanH(const TurnSolver::Plan& p, int ax)
     { h = Mix(h, 0x46435550ull + static_cast<std::uint64_t>(p.eot_face_up_choice)); }
     if (p.crossing_land_choice >= 0)
     { h = Mix(Mix(h, 0x584C414E44ull), static_cast<std::uint64_t>(p.crossing_land_choice)); }
+    if (p.shrine_crossing_choice >= 0)
+    { h = Mix(Mix(h, 0x534852494E45ull), static_cast<std::uint64_t>(p.shrine_crossing_choice)); }
     if (p.demon_trigger_choice >= 0)
     { h = Mix(h, 0x444Dull + static_cast<std::uint64_t>(p.demon_trigger_choice)); }   // value-gated (Shadowborn)
     if (!p.champion_pins.empty())
@@ -71484,6 +71493,7 @@ namespace solvememo
             || a.next_keranos_choice != b.next_keranos_choice
             || a.eot_face_up_choice != b.eot_face_up_choice
             || a.crossing_land_choice != b.crossing_land_choice
+            || a.shrine_crossing_choice != b.shrine_crossing_choice
             || a.bp_pre != b.bp_pre
             || a.attack_land_search_choice != b.attack_land_search_choice
             || a.upkeep_land_search_choice != b.upkeep_land_search_choice
@@ -98407,6 +98417,7 @@ static void CombatPreDeclare(GameState& state, bool additional)
 
 std::vector<int> RolloutCombatDeclaration(GameState& state)
 {
+    ErasePhaseManaSources(state);   // Shrine Mana leaves with main 1 (lockstep with GameEngine::CombatPhase)
     state.StampCombatEntryMarkers();   // independent declaration preview starts at the combat boundary too
     CombatPreDeclare(state, /*additional=*/false);
     return DeclareAttackerIndices(state);
@@ -98491,6 +98502,7 @@ static void SimulateOneCombatAfterDeclaration(GameState& state, int active, std:
 
 static void SimulateOneCombat(GameState& state, CombatContinuationPosition position)
 {
+    ErasePhaseManaSources(state);   // Shrine Mana leaves with main 1 (lockstep with GameEngine::CombatPhase)
     state.StampCombatEntryMarkers();   // before staging is held out; lockstep with GameEngine::CombatPhase
     const bool additional = position != CombatContinuationPosition::Regular;
     CombatStagedOutScope staged_out(state);   // the executor's combat-time hand (see the scope)
@@ -99591,6 +99603,8 @@ static bool SimulateAfterUpkeepPriority(GameState& state)
     // No-op at 0 rad counters, i.e. everywhere but a deck holding Mariposa Military Base.
     ApplyRadMill(state, state.active_player_index);
     PerformKlothysFirstMain(state);
+    PerformFirstMainShrines(state);   // the first-main Sanctums (lockstep twin: GameEngine::BeginMainPhase)
+    if (state.player_lost_on_draw) { return false; }
     MergeStagedToHandEnd(state);   // main 1's head: the executor's staged merge (see the helper)
     state.StampMain1Hand(PlayableTopLandNumber(state));   // main-2 land drop: newly arrived lands only (lockstep w/ GameEngine::MainPhase)
     return true;
@@ -99670,6 +99684,7 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
 
     // Spore counters (the Thallid family), before the other upkeep triggers. Mirrors
     // GameEngine::UpkeepStep (lockstep). Param-gated -> byte-identical elsewhere.
+    PerformUpkeepShrines(state);   // the Hondens, Sanctum of All, Paradox Haze (lockstep twin: GameEngine::UpkeepTail)
     PerformUpkeepSporeCounters(state);
     PerformUpkeepMoveSelfCounters(state);     // Forgotten Ancient, before the doubling (lockstep: GameEngine::UpkeepTail)
     PerformUpkeepDoubleSelfCounters(state);   // Primordial Hydra (lockstep: GameEngine::UpkeepTail)
@@ -126203,7 +126218,7 @@ static std::vector<TurnSolver::Plan> EnumerateM2PlansBody(const GameState& state
 
 // 816 -> 848 (+32) on each side of the Triple Triad rebase: the setup prefix (content-keyed by
 // AppendOrchardCollectionSignature in Xaxes) and Triple's owned main preparation (AppendMainPreparationSignature).
-static constexpr std::size_t kPlanDomAssertedSize = 880;
+static constexpr std::size_t kPlanDomAssertedSize = 888;
 // Recheck after integrating Boars axes with dynamic Mihail choices.
 // ---- PLAN-LEVEL SUBSET DOMINANCE CENSUS (MTG_PLANDOM_CENSUS, default OFF) ----------------------
 //
@@ -126407,6 +126422,7 @@ static void PlanDomCensus(const std::vector<TurnSolver::Plan>& all)
             add(pl.next_klothys_choice);
             add(pl.next_keranos_choice);
             add(pl.crossing_land_choice);   // Manabond / Burgeoning (I3): in padding, so the size pin cannot catch it
+            add(pl.shrine_crossing_choice);   // the Shrine crossing pin
             add(pl.eot_face_up_choice);   // morph's opponent-end-step flip: in padding, so the size pin cannot catch it
             add(pl.demon_trigger_choice);   // Shadowborn's demon triggers: in padding, so the size pin cannot catch it
             add(pl.echo_choice);   // the searched echo pin: in padding, so the size pin cannot catch it
@@ -126650,6 +126666,7 @@ static std::string PbVerifyFieldDiff(const TurnSolver::Plan& a, const TurnSolver
     if (a.next_keranos_choice != b.next_keranos_choice) { d += " next_keranos_choice"; }
     if (a.eot_face_up_choice != b.eot_face_up_choice) { d += " eot_face_up_choice"; }
     if (a.crossing_land_choice != b.crossing_land_choice) { d += " crossing_land_choice"; }
+    if (a.shrine_crossing_choice != b.shrine_crossing_choice) { d += " shrine_crossing_choice"; }
     if (!(a.combat_crack_choice == b.combat_crack_choice)) { d += " combat_crack_choice"; }
     if (!(a.combat_transform_choice == b.combat_transform_choice)) { d += " combat_transform_choice"; }
     if (!(a.militia_pride_pay_choice == b.militia_pride_pay_choice)) { d += " militia_pride_pay_choice"; }
@@ -126956,6 +126973,7 @@ inline void Note(const GameState& node, int depth, const TurnSolver::Plan& v, co
     base += "]";
     if (!v.fetch_target.empty()) { base += " fetch=" + v.fetch_target; }
     if (v.crossing_land_choice >= 0) { base += " xl=" + std::to_string(v.crossing_land_choice); }
+    if (v.shrine_crossing_choice >= 0) { base += " xs=" + std::to_string(v.shrine_crossing_choice); }
     std::vector<std::string> cn;
     for (const Action& a : bp) { cn.push_back(ActName(a)); }
     std::sort(cn.begin(), cn.end());
@@ -130077,6 +130095,7 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
         if (state.scripted_boundary_keranos >= 0) { mix(0x4B455241ull + state.scripted_boundary_keranos); }
         if (state.scripted_eot_face_up >= 0) { mix(0x46435550ull + static_cast<std::uint64_t>(state.scripted_eot_face_up)); }
         if (state.scripted_crossing_lands >= 0) { mix(0x584C414E44ull); mix(static_cast<std::uint64_t>(state.scripted_crossing_lands)); }
+        if (state.scripted_shrine_crossing >= 0) { mix(0x534852494E45ull); mix(static_cast<std::uint64_t>(state.scripted_shrine_crossing)); }
         if (state.m1_hand_turn == state.TurnSeq())
         {
             mix(0x11BA + static_cast<std::uint64_t>(state.m1_hand_n));
@@ -130632,6 +130651,7 @@ static std::string PbPlanMemberDiff(const TurnSolver::Plan& a, const TurnSolver:
         if (!(a.next_draw_dredge_choice == b.next_draw_dredge_choice)) { out += " next_draw_dredge_choice"; }
         if (!(a.eot_face_up_choice == b.eot_face_up_choice)) { out += " eot_face_up_choice"; }
         if (!(a.crossing_land_choice == b.crossing_land_choice)) { out += " crossing_land_choice"; }
+        if (!(a.shrine_crossing_choice == b.shrine_crossing_choice)) { out += " shrine_crossing_choice"; }
         if (!(a.next_draw_dredge_pins == b.next_draw_dredge_pins)) { out += " next_draw_dredge_pins"; }
         if (!(a.next_klothys_choice == b.next_klothys_choice)) { out += " next_klothys_choice"; }
         if (!(a.next_keranos_choice == b.next_keranos_choice)) { out += " next_keranos_choice"; }
@@ -132924,6 +132944,7 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
                 field("next_draw_dredge_choice", &TurnSolver::Plan::next_draw_dredge_choice);
                 field("eot_face_up_choice", &TurnSolver::Plan::eot_face_up_choice);
                 field("crossing_land_choice", &TurnSolver::Plan::crossing_land_choice);
+                field("shrine_crossing_choice", &TurnSolver::Plan::shrine_crossing_choice);
                 field("next_draw_dredge_pins", &TurnSolver::Plan::next_draw_dredge_pins);
                 field("next_klothys_choice", &TurnSolver::Plan::next_klothys_choice);
                 field("next_keranos_choice", &TurnSolver::Plan::next_keranos_choice);
@@ -138127,6 +138148,8 @@ static TranspositionTable::Key BuildDedupKeyBeforeLandSearchPins(const GameState
     { Fold(k, 0x46435550ull + static_cast<std::uint64_t>(state.scripted_eot_face_up)); }
     if (state.scripted_crossing_lands >= 0)   // Manabond / Burgeoning (I3)
     { Fold(k, 0x584C414E44ull); Fold(k, static_cast<std::uint64_t>(state.scripted_crossing_lands)); }
+    if (state.scripted_shrine_crossing >= 0)   // the Shrine crossing pin
+    { Fold(k, 0x534852494E45ull); Fold(k, static_cast<std::uint64_t>(state.scripted_shrine_crossing)); }
     if (state.deck_has_turn_gods)
     {
         Fold(k, 0x474F44530000ull + (state.keranos_first_own_draw_seen ? 1ull : 0ull));
@@ -141960,6 +141983,25 @@ static bool CrossingLandUncoveredPending(const GameState& state)
     // proves it dominated (PerformEndStepManabond's same restriction, I3b).
     return manabond && !ap.hand.empty() && !ResolveProvider(state).CrossingDumpWithoutLandDominated(state, me);
 }
+// THE SHRINE DECISIONS (SpellEffects.h, "SHRINES"): Honden of Infinite Rage's targets, Honden of Night's Reach's head, Sanctum
+// of All's put and Calm Waters' draw-and-discard, all between this crossing and the next turn's first plan. Live when the
+// state's pin does not cover them and a permanent of ours can ask; Sanctum of All alone is enough for Calm Waters too, since
+// it can put one onto the battlefield in that very upkeep. Same scope as the crossing land puts above. False for other decks.
+static bool ShrineCrossingUncoveredPending(const GameState& state)
+{
+    if ((!state.deck_has_upkeep_shrines && !state.deck_has_first_main_shrines) || state.scripted_shrine_crossing >= 0
+        || g_bp_enum_depth != 0 || t_rollout_narrow || HumanPlayActive() || EchoEdgeFoldHere(state)) { return false; }
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != state.active_player_index || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        if (d->params.upkeep_shrine_tutor || d->params.first_main_shrine_loot) { return true; }
+        if (d->params.upkeep_shrine_damage > 0 && !ResolveProvider(state).ShrineDamageFaceOnly(state)) { return true; }
+        if (d->params.upkeep_shrine_discard > 0 && gamesetup::OpponentHeads() >= 2) { return true; }
+    }
+    return false;
+}
 // HERALD'S HORN (Boars I1): the next upkeep's take/leave is decided at this crossing when a Horn we control is on
 // the battlefield and the state's pin does not already cover that upkeep. Same scope as the face-up axis above
 // (beyond the horizon the take default is the permitted playout policy; at a constant-leaf edge a deeper pass
@@ -142138,6 +142180,41 @@ struct Installer
 static Installer s_installer;
 }
 
+// MTG_SHRINE_PIN_STATS: the no-greedy census for the Shrine crossing pin (SpellEffects.h, TakeShrineRank), classified exactly
+// like the crossing-land census above. searched-frame must read 0. =2 prints each such hit. There is no overflow column: the
+// pin aborts rather than take a front it cannot encode.
+namespace shrinecensus
+{
+inline std::atomic<long long> g_searched{0}, g_narrow{0}, g_edge{0}, g_outside{0}, g_real{0};
+static void Note(const GameState& s, int width)
+{
+    if (g_real_resolution) { g_real.fetch_add(1, std::memory_order_relaxed); return; }
+    if (HumanPlayActive() || !greedywindow::InWindow(0)) { g_outside.fetch_add(1, std::memory_order_relaxed); return; }
+    if (t_rollout_narrow || (g_rollout_nest > 0 && t_echo_rollout_turn_depth <= 0))
+    { g_narrow.fetch_add(1, std::memory_order_relaxed); return; }
+    if (EchoEdgeFoldHere(s)) { g_edge.fetch_add(1, std::memory_order_relaxed); return; }
+    g_searched.fetch_add(1, std::memory_order_relaxed);
+    if (EnvInt("MTG_SHRINE_PIN_STATS", 0) >= 2)
+    {
+        std::fprintf(stderr, "[shrine-pin] SEARCHED-FRAME unpinned decision: seed=%llu T%d width=%d nest=%d echo_td=%d bp=%d\n",
+                     static_cast<unsigned long long>(s.game_seed), s.turn_number, width, g_rollout_nest,
+                     t_echo_rollout_turn_depth, g_bp_enum_depth);
+    }
+}
+struct Installer
+{
+    Installer() { if (EnvOn("MTG_SHRINE_PIN_STATS")) { g_shrine_unpinned_hook = &Note; } }
+    ~Installer()
+    {
+        if (g_shrine_unpinned_hook == nullptr) { return; }
+        std::fprintf(stderr, "[shrine-pin] unpinned decisions: searched-frame=%lld (must be 0) playout=%lld edge=%lld "
+                             "outside-window=%lld real-crossing=%lld\n",
+                     g_searched.load(), g_narrow.load(), g_edge.load(), g_outside.load(), g_real.load());
+    }
+};
+static Installer s_installer;
+}
+
 // MTG_CHAMPION_AXIS_STATS: the no-greedy census for CHAMPION's exile pick (Nova Chaser; ResolveChampionEtb's
 // unpinned branch, the provider's front). Every in-window pick is a searched variant (the cast / put menus, and
 // ChampionPin::ret for a champion that returns at the end step), so an UNPINNED pick with a real choice must be
@@ -142273,7 +142350,7 @@ public:
     BoundaryFan(const GameState& pre, bool with_echo, bool stut_only = false,
                 bool reanim_only = false, bool land_only = false, bool face_up_only = false,
                 bool horn_only = false, bool ulk_only = false, bool cl_only = false,
-                bool cleanup_only = false)
+                bool cleanup_only = false, bool shrine_only = false)
     {
         cleanup_resume_ = cleanup_only;
         if (cleanup_only)
@@ -142284,7 +142361,13 @@ public:
             upkeep_current_.control = UpkeepResponseScript::Control::PaymentOwned;
             return;
         }
-        if (cl_only) { cl_ = CrossingLandUncoveredPending(pre); return; }
+        // cl_only and shrine_only may be set together (the group-wave host fans both digits).
+        if (cl_only || shrine_only)
+        {
+            if (cl_only)     { cl_  = CrossingLandUncoveredPending(pre); }
+            if (shrine_only) { shr_ = ShrineCrossingUncoveredPending(pre); }
+            return;
+        }
         if (ulk_only) { ulk_ = UpkeepLegendUncoveredPending(pre); return; }
         if (horn_only) { horn_ = HornUncoveredPending(pre); return; }
         if (face_up_only) { fu_ = FaceUpUncoveredPending(pre); return; }
@@ -142385,10 +142468,12 @@ public:
         // Manabond / Burgeoning (Maze's End I3): an odometer over the crossing's land-put decisions, in event order,
         // each ordinal's width learned by the crossing that resolves it. False for every other deck.
         cl_ = CrossingLandUncoveredPending(pre);
+        // The Shrines' upkeep and first-main decisions: the same odometer shape. False for every other deck.
+        shr_ = ShrineCrossingUncoveredPending(pre);
     }
     // Will the site cross more than once? Decided BEFORE the first crossing, so a live Defense of the Heart counts
     // (its menu is learned on the first crossing): the site then crosses per-crossing copies of its state.
-    bool Copies() const { return echo_.size() > 1 || doth_ || tutor_ || stut_ || miracle_ || land_ || grace_ || emeria_ || dredge_ || klothys_ || keranos_ || fu_ || horn_ || ulk_ || cl_ || upkeep_; }
+    bool Copies() const { return echo_.size() > 1 || doth_ || tutor_ || stut_ || miracle_ || land_ || grace_ || emeria_ || dredge_ || klothys_ || keranos_ || fu_ || horn_ || ulk_ || cl_ || shr_ || upkeep_; }
     bool UpkeepLive() const { return upkeep_; }
     bool UpkeepIncomplete() const { return upkeep_incomplete_; }
     bool UpkeepRejected() const { return upkeep_invalid_; }
@@ -142396,6 +142481,7 @@ public:
     UpkeepResponseScriptRef UpkeepScript() const
     { return upkeep_ ? UpkeepResponseScriptRef(std::make_shared<const UpkeepResponseScript>(upkeep_current_)) : UpkeepResponseScriptRef{}; }
     bool CrossingLandLive() const { return cl_; }
+    bool ShrineLive() const { return shr_; }
     bool FaceUpLive() const { return fu_; }
     bool HornLive() const { return horn_; }
     bool UpkeepLegendLive() const { return ulk_; }
@@ -142449,6 +142535,7 @@ public:
             klothys_rank_ = 0; klothys_width_ = 1;
             keranos_rank_ = 0; keranos_width_ = 1;
             ResetCl();
+            ResetShrine();
             if (!dredge_pending_.empty())
             {
                 dredge_current_ = std::move(dredge_pending_.back());
@@ -142474,6 +142561,24 @@ public:
         if (keranos_ && keranos_rank_ + 1 < keranos_width_)
         { ++keranos_rank_; return true; }
         keranos_rank_ = 0; keranos_width_ = 1;
+        // The Shrine decisions: an odometer in event order, every ordinal past the one that advances re-learned by the next
+        // crossing. It is INNER to the upkeep tutor (Sterling Grove), whose event lies between two of its ordinals (Sanctum
+        // of All's put before, Calm Waters after): for a fixed tutor rank the crossing is a function of these ranks alone, so
+        // the walk is exact, and Cross keeps the widest tutor menu any of them met.
+        if (shr_)
+        {
+            for (int j = shr_nobs_ - 1; j >= 0; --j)
+            {
+                if (shr_ranks_[j] + 1 < shr_sizes_[j])
+                {
+                    ++shr_ranks_[j];
+                    for (int k = j + 1; k < kShrineMaxOrdinals; ++k) { shr_ranks_[k] = 0; shr_sizes_[k] = 1; }
+                    shr_nobs_ = j + 1;
+                    return true;
+                }
+            }
+            ResetShrine();
+        }
         // The crossing land puts (I3): an inner odometer (its events -- our end step, the opponent's land play --
         // precede the upkeep digits' reads only in the Klothys sense: each ordinal's width is re-learned per crossing).
         if (cl_)
@@ -142606,6 +142711,7 @@ public:
         if (horn_) { sx.scripted_upkeep_horn = horn_rank_; }
         if (ulk_) { SetLegendKeepUpkeepPin(sx, ulk_menu_[ulk_rank_]); }
         if (cl_) { sx.scripted_crossing_lands = ClPack(); }
+        if (shr_) { sx.scripted_shrine_crossing = ShrinePack(); }
     }
     // The crossing itself (SimulateEndAndStartNextTurn), with the probe open when a Defense of the Heart is live
     // so the fan learns the menu sizes this crossing met.
@@ -142657,6 +142763,9 @@ public:
         for (int j = 0; j < std::min(cl_nobs_, kCrossingLandMaxOrdinals); ++j) { if (cl_sizes_[j] > 1) { return ClPack(); } }
         return -2;
     }
+    // The Shrine pin to RECORD: the ranks this crossing resolved, when any ordinal had a choice (-2 = none; only an ordinal
+    // with a choice is ever counted, TakeShrineRank).
+    std::int64_t ShrinePin() const { return shr_ && shr_nobs_ > 0 ? ShrinePack() : -2; }
     void Record(TurnSolver::Plan& p) const
     {
         if (upkeep_) { p.upkeep_responses = UpkeepScript(); }
@@ -142675,14 +142784,17 @@ public:
         if (HornPin() != -2) { p.upkeep_horn_choice = HornPin(); }
         if (UpkeepLegendPin() != -2) { p.upkeep_legend_keep_choice = static_cast<std::int8_t>(UpkeepLegendPin()); }
         if (CrossingLandPin() != -2) { p.crossing_land_choice = CrossingLandPin(); }
+        if (ShrinePin() != -2) { p.shrine_crossing_choice = ShrinePin(); }
     }
     // Write the recorded pins onto a state (the one-rollout hosts re-cross their own copy with the winner).
     void RecordOnState(GameState& sx, int echo_pin, int doth_pin, int tutor_pin, int stut_pin,
                        int miracle_pin, int grace_pin, int emeria_pin, int land_pin,
                        const std::vector<int>& dredge_pins, int klothys_pin, int keranos_pin,
                        int face_up_pin = -2, std::int64_t horn_pin = -2, int ulk_pin = -2,
-                       std::int64_t cl_pin = -2, UpkeepResponseScriptRef upkeep = {}) const
+                       std::int64_t cl_pin = -2, UpkeepResponseScriptRef upkeep = {},
+                       std::int64_t shrine_pin = -2) const
     {
+        if (shrine_pin != -2) { sx.scripted_shrine_crossing = shrine_pin; }
         if (upkeep) { sx.scripted_upkeep_responses = upkeep; sx.upkeep_response_cursor = 0; }
         if (cl_pin != -2) { sx.scripted_crossing_lands = cl_pin; }
         if (ulk_pin != -2) { SetLegendKeepUpkeepPin(sx, ulk_pin); }
@@ -142714,6 +142826,18 @@ private:
         for (int j = 0; j < kCrossingLandMaxOrdinals; ++j)
         { pin |= static_cast<std::int64_t>(cl_ranks_[j] & kCrossingLandPinMask) << (kCrossingLandPinBits * j); }
         return pin;
+    }
+    std::int64_t ShrinePack() const
+    {
+        std::int64_t pin = 0;
+        for (int j = 0; j < kShrineMaxOrdinals; ++j)
+        { pin |= static_cast<std::int64_t>(shr_ranks_[j] & kShrinePinMask) << (kShrinePinBits * j); }
+        return pin;
+    }
+    void ResetShrine()
+    {
+        shr_nobs_ = 0;
+        for (int k = 0; k < kShrineMaxOrdinals; ++k) { shr_ranks_[k] = 0; shr_sizes_[k] = 1; }
     }
     void ResetCl()
     {
@@ -142809,12 +142933,12 @@ private:
             || g_look_top_draining || !g_pending_look_top.empty() || sx.dmg_events_armed
             || !upkeep_ || echo_.size() > 1 || doth_ || tutor_ || stut_
             || miracle_ || land_ || grace_ || emeria_ || dredge_ || klothys_ || keranos_
-            || fu_ || horn_ || ulk_ || cl_ || upkeep_invalid_ || !sx.triad_rules_observable
+            || fu_ || horn_ || ulk_ || cl_ || shr_ || upkeep_invalid_ || !sx.triad_rules_observable
             || !sx.scripted_upkeep_responses
             || sx.upkeep_response_cursor != sx.scripted_upkeep_responses->choices.size()) { return false; }
         // A nested crossing can inherit a legacy probe even when this fan has
         // no axis of that kind. Those parent receipts are not in GameState.
-        if (g_doth_probe.on || t_crossing_land_probe || t_upkeep_horn_probe || t_upkeep_legend_keep_probe
+        if (g_doth_probe.on || t_crossing_land_probe || t_shrine_probe || t_upkeep_horn_probe || t_upkeep_legend_keep_probe
             || g_dredge_boundary_first_offer || g_klothys_boundary_width_probe || g_keranos_boundary_width_probe
             || g_eot_face_up_width_probe || t_upkeep_tutor_width_probe || t_suspend_tutor_probe
             || t_stut_fan_crossing || t_upkeep_land_pick_probe || t_grace_pick_probe || t_upkeep_reanimate_pick_probe
@@ -142861,6 +142985,10 @@ private:
     int              cl_nobs_ = 0;
     int              cl_ranks_[kCrossingLandMaxOrdinals] = {};
     int              cl_sizes_[kCrossingLandMaxOrdinals] = { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 };
+    bool             shr_ = false;  // the Shrine decisions of the next upkeep and first main
+    int              shr_nobs_ = 0;
+    int              shr_ranks_[kShrineMaxOrdinals] = {};
+    int              shr_sizes_[kShrineMaxOrdinals] = { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 };
     int              ulk_width_ = 1;
     int              ulk_menu_[3] = { kLegendKeepUpkeepFollow, 1, 2 };   // rank -> pin; [0] = the provider's own pick
     int              fu_rank_ = 0;
@@ -142980,12 +143108,15 @@ struct DeadCrossMeter
 bool BoundaryFan::Cross(GameState& sx)
 {
     if (!doth_ && !tutor_ && !stut_ && !miracle_ && !land_ && !grace_ && !emeria_ && !dredge_ && !klothys_ && !keranos_ && !fu_
-        && !horn_ && !ulk_ && !cl_ && !upkeep_)
+        && !horn_ && !ulk_ && !cl_ && !shr_ && !upkeep_)
     { return SimulateEndAndStartNextTurn(sx, cleanup_resume_ ? CrossingResume::CleanupPriority : CrossingResume::EndStep); }
     // The crossing land puts (I3): the probe records each ordinal's width as this crossing resolves it.
     CrossingLandProbe cl_probe;
     CrossingLandProbe* prior_cl_probe = t_crossing_land_probe;
     if (cl_) { t_crossing_land_probe = &cl_probe; }
+    ShrineProbe shr_probe;
+    ShrineProbe* prior_shr_probe = t_shrine_probe;
+    t_shrine_probe = shr_ ? &shr_probe : nullptr;   // never a parent fan's probe: its ordinals are its own crossing's
     // Herald's Horn: count the residual take/leave decisions this crossing's upkeep meets (the digit's width).
     int horn_residuals = 0;
     int* prior_horn_probe = t_upkeep_horn_probe;
@@ -143092,7 +143223,9 @@ bool BoundaryFan::Cross(GameState& sx)
     t_upkeep_land_pick_probe = prior_land_probe;
     t_grace_pick_probe = prior_grace_probe;
     t_upkeep_reanimate_pick_probe = prior_emeria_probe;
-    if (tutor_) { tutor_width_ = std::max(1, tutor_width); }
+    // With the Shrine digit live (inner to this one) a Sanctum of All pick can shrink the tutor's menu, so keep the widest one
+    // met: a rank past a narrower menu holds, a repeat of rank 0, never a missed target.
+    if (tutor_) { tutor_width_ = shr_ ? std::max(tutor_width_, tutor_width) : std::max(1, tutor_width); }
     if (klothys_) { klothys_width_ = std::max(1, klothys_width); }
     if (keranos_) { keranos_width_ = std::max(1, keranos_width); }
     t_upkeep_horn_probe = prior_horn_probe;
@@ -143103,6 +143236,12 @@ bool BoundaryFan::Cross(GameState& sx)
     // later rank discovered on another branch. Forgotten Ancient's widths are the LOW mixed-radix part (it
     // resolves before the Horn, off a menu every rank of this crossing sees identically).
     if (horn_) { horn_width_ = std::max(horn_width_, fa_radix << std::min(horn_residuals, kHornPinOrdinals)); }
+    t_shrine_probe = prior_shr_probe;
+    if (shr_)
+    {
+        shr_nobs_ = shr_probe.n;
+        for (int j = 0; j < shr_nobs_; ++j) { shr_sizes_[j] = std::max(1, shr_probe.size[j]); }
+    }
     t_crossing_land_probe = prior_cl_probe;
     if (cl_)
     {
@@ -143552,6 +143691,58 @@ std::int64_t TurnSolver::ChooseRealCrossingLands(GameState& state, int depth, in
     }
     if (chosen != -2) { state.scripted_crossing_lands = chosen; }
     return chosen;
+}
+// THE EXECUTOR'S CROSSING NODE for the Shrine decisions -- ChooseRealCrossingLands' shape.
+std::int64_t TurnSolver::ChooseRealCrossingShrines(GameState& state, int depth, int max_turns,
+                                                   SearchBudget* budget, bool second_main)
+{
+    if (depth <= 0 || !ShrineCrossingUncoveredPending(state)) { return -2; }
+    DecisionBudgetScope real_budget(!TurnSolver::DecisionRootOpen(), budget, state); // see ChooseRealUpkeepResponses
+    RevealLogPause _rlp;
+    TranspositionTable tt;
+    auto make_fan = [&]
+    { return BoundaryFan(state, /*with_echo=*/false, false, false, false, false, false, false, false, false, /*shrine_only=*/true); };
+    // Nothing to decide unless some crossing has a pin (CrossingFanWide, an identity). A new node, so it probes always.
+    {
+        BoundaryFan f = make_fan();
+        if (!CrossingFanWide(f, state, [](BoundaryFan& w) { return w.ShrinePin() != -2; })) { return -2; }
+    }
+    std::int64_t chosen = -2;
+    for (int sub = 0; sub <= depth - 1; ++sub)
+    {
+        if (sub > 0 && budget != nullptr && (budget->Exhausted() || budget->Overrun())) { break; }
+        CrossingPassCeiling _cpc(budget, sub);   // a pass that will be discarded stops where it becomes discardable
+        BoundaryFan fan = make_fan();
+        int best_wt = max_turns + 2;
+        std::int64_t best_pin = -2;
+        while (fan.Next())
+        {
+            GameState ce = state;
+            fan.Stamp(ce);
+            int wt = max_turns + 1;
+            const int cut = best_wt <= max_turns ? best_wt - 1 : max_turns + 1;
+            if (fan.Cross(ce)) { wt = SimulateToEnd(std::move(ce), sub, max_turns, budget, cut, second_main, &tt); }
+            if (wt < best_wt) { best_wt = wt; best_pin = fan.ShrinePin(); }
+        }
+        if (sub > 0 && budget != nullptr && (budget->Exhausted() || budget->Overrun())) { break; }
+        chosen = best_pin;
+    }
+    if (chosen != -2) { state.scripted_shrine_crossing = chosen; }
+    return chosen;
+}
+std::vector<GameState> TurnSolver::ShrineBoundaryForTest(const GameState& state, std::vector<long long>* pins)
+{
+    std::vector<GameState> out;
+    BoundaryFan fan(state, /*with_echo=*/false);
+    while (fan.Next())
+    {
+        GameState sx = state;
+        fan.Stamp(sx);
+        fan.Cross(sx);
+        if (pins != nullptr) { pins->push_back(static_cast<long long>(fan.ShrinePin())); }
+        out.push_back(std::move(sx));
+    }
+    return out;
 }
 std::vector<std::pair<int, int>> TurnSolver::FaceUpBoundaryForTest(const GameState& state)
 {
@@ -144689,7 +144880,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
         if (!NativeMainPriorityRequired(state) && m2_deferred_only && M2EmptyFastOn() && M2FixModeFor(state) == 0
             && SecondMainUnproductive(state) && !EchoUncoveredPending(state) && !DothUncoveredPending(state)
             && !SuspendTutorUncoveredPending(state) && !UpkeepLandUncoveredPending(state)
-            && !FaceUpUncoveredPending(state)
+            && !FaceUpUncoveredPending(state) && !ShrineCrossingUncoveredPending(state)
             && !state.deck_has_endstep_reanimate && !state.deck_has_upkeep_reanimate)
         {
             if (ConstantLeafExhausted(budget)) { ++g_fs_trunc_events; return { max_turns + 1, {} }; }
@@ -145895,6 +146086,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
             int  best_klothys = -2;
             int  best_keranos = -2;
             int  best_face_up = -2;
+            std::int64_t best_shr = -2;
             std::int64_t best_cl = -2;
             std::int64_t best_horn = -2;
             int  best_ulk = -2;
@@ -145942,6 +146134,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
                     best_keranos = fan.KeranosPin();
                     best_face_up = fan.FaceUpPin();
                     best_cl = fan.CrossingLandPin();
+                    best_shr = fan.ShrinePin();
                     best_horn = fan.HornPin();
                     best_ulk = fan.UpkeepLegendPin();
                     best_dredge = fan.DredgePins();
@@ -145964,6 +146157,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
             best_tail.boundary_keranos = best_keranos;
             best_tail.boundary_face_up = best_face_up;
             best_tail.boundary_crossing_lands = best_cl;
+            best_tail.boundary_shrines = best_shr;
             best_tail.boundary_horn = best_horn;
             best_tail.boundary_ulk = best_ulk;
             best_tail.boundary_dredge_pins = std::move(best_dredge);
@@ -145999,6 +146193,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
     tail_line.boundary_keranos = -2;
     tail_line.boundary_face_up = -2;
     tail_line.boundary_crossing_lands = -2;
+    tail_line.boundary_shrines = -2;
     tail_line.boundary_horn = -2;
     tail_line.boundary_ulk = -2;
     tail_line.boundary_dredge_pins.clear();
@@ -146022,6 +146217,7 @@ static void StampBoundaryPins(TurnSolver::Plan& p, const TurnSolver::SearchLine&
     if (tail.boundary_keranos != -2) { p.next_keranos_choice = tail.boundary_keranos; }
     if (tail.boundary_face_up != -2) { p.eot_face_up_choice = static_cast<std::int16_t>(tail.boundary_face_up); }
     if (tail.boundary_crossing_lands != -2) { p.crossing_land_choice = tail.boundary_crossing_lands; }
+    if (tail.boundary_shrines != -2) { p.shrine_crossing_choice = tail.boundary_shrines; }
     if (tail.boundary_horn != -2) { p.upkeep_horn_choice = tail.boundary_horn; }
     if (tail.boundary_ulk != -2) { p.upkeep_legend_keep_choice = static_cast<std::int8_t>(tail.boundary_ulk); }
     if (!tail.boundary_dredge_pins.empty()) { p.next_draw_dredge_pins = tail.boundary_dredge_pins; }
@@ -156097,6 +156293,7 @@ TurnSolver::Plan TurnSolver::ReshuffleAvgChoosePlan(const GameState& state, int 
                 iv("doth", q.doth_put_choice, -1);
                 iv("eotfu", q.eot_face_up_choice, -1);
                 iv("xland", q.crossing_land_choice, -1);
+                iv("xshrine", q.shrine_crossing_choice, -1);
                 std::fprintf(stderr, "[nc]   #%zu %s |%s\n", i, FsPlanText(q).c_str(), ax.c_str());
             }
         }
@@ -156490,6 +156687,7 @@ struct BoundaryChoice
     int klothys = -2, keranos = -2, face_up = -2, ulk = -2;
     std::int64_t horn = -2;
     std::int64_t crossing_lands = -2;   // Manabond / Burgeoning (I3)
+    std::int64_t shrines = -2;          // the Shrine crossing pin
     std::vector<int> dredge;
     UpkeepResponseScriptRef upkeep;
     bool complete = true; // false: no fully covered boundary candidate was scored
@@ -156511,6 +156709,7 @@ static void RecordBoundaryChoice(TurnSolver::Plan& p, const BoundaryChoice& bc)
     if (bc.keranos != -2) { p.next_keranos_choice = bc.keranos; }
     if (bc.face_up != -2) { p.eot_face_up_choice = static_cast<std::int16_t>(bc.face_up); }
     if (bc.crossing_lands != -2) { p.crossing_land_choice = bc.crossing_lands; }
+    if (bc.shrines != -2) { p.shrine_crossing_choice = bc.shrines; }
     if (bc.horn != -2) { p.upkeep_horn_choice = bc.horn; }
     if (bc.ulk != -2) { p.upkeep_legend_keep_choice = static_cast<std::int8_t>(bc.ulk); }
 }
@@ -156553,6 +156752,7 @@ static BoundaryChoice BoundaryChooseByRollout(GameState& copy, int sub_depth, in
             best.dredge = fan.DredgePins(); best.klothys = fan.KlothysPin(); best.keranos = fan.KeranosPin();
             best.face_up = fan.FaceUpPin();
             best.crossing_lands = fan.CrossingLandPin();
+            best.shrines = fan.ShrinePin();
             best.horn = fan.HornPin();
             best.ulk = fan.UpkeepLegendPin();
             best.upkeep = fan.UpkeepScript();
@@ -156563,7 +156763,7 @@ static BoundaryChoice BoundaryChooseByRollout(GameState& copy, int sub_depth, in
         fan.RecordOnState(copy, best.echo, best.doth, best.tutor, best.stut,
                           best.miracle, best.grace, best.emeria, best.land,
                           best.dredge, best.klothys, best.keranos, best.face_up, best.horn, best.ulk,
-                          best.crossing_lands, best.upkeep);
+                          best.crossing_lands, best.upkeep, best.shrines);
     }
     return best;
 }
@@ -156587,9 +156787,11 @@ static BoundaryChoice BoundaryChooseCrossingLandsByRollout(GameState& copy, int 
                                                            TranspositionTable* tt)
 {
     BoundaryChoice best;
-    if (!copy.deck_has_crossing_land_put) { return best; }
-    BoundaryFan fan(copy, /*with_echo=*/false, false, false, false, false, false, false, /*cl_only=*/true);
-    if (!fan.CrossingLandLive()) { return best; }
+    // The Shrine digit rides here too, on the same terms (deck-gated: no other deck reaches either fan).
+    const bool shrines = copy.deck_has_upkeep_shrines || copy.deck_has_first_main_shrines;
+    if (!copy.deck_has_crossing_land_put && !shrines) { return best; }
+    BoundaryFan fan(copy, /*with_echo=*/false, false, false, false, false, false, false, /*cl_only=*/true, false, shrines);
+    if (!fan.CrossingLandLive() && !fan.ShrineLive()) { return best; }
     int best_wt = max_turns + 2;
     while (fan.Next())
     {
@@ -156598,9 +156800,10 @@ static BoundaryChoice BoundaryChooseCrossingLandsByRollout(GameState& copy, int 
         int wt = max_turns + 1;
         const int cut = best_wt <= max_turns ? std::min(cutoff, best_wt - 1) : cutoff;
         if (fan.Cross(ce)) { wt = SimulateToEnd(std::move(ce), sub_depth, max_turns, budget, cut, second_main, tt); }
-        if (wt < best_wt) { best_wt = wt; best.crossing_lands = fan.CrossingLandPin(); }
+        if (wt < best_wt) { best_wt = wt; best.crossing_lands = fan.CrossingLandPin(); best.shrines = fan.ShrinePin(); }
     }
     if (best.crossing_lands != -2) { copy.scripted_crossing_lands = best.crossing_lands; }
+    if (best.shrines != -2) { copy.scripted_shrine_crossing = best.shrines; }
     return best;
 }
 
@@ -161220,6 +161423,8 @@ static TranspositionTable::Key BuildBreakpointKey(const GameState& state, bool i
         { Fold(k, 0x46435550ull + static_cast<std::uint64_t>(state.scripted_eot_face_up)); }
         if (state.scripted_crossing_lands >= 0)   // Manabond / Burgeoning (I3)
         { Fold(k, 0x584C414E44ull); Fold(k, static_cast<std::uint64_t>(state.scripted_crossing_lands)); }
+        if (state.scripted_shrine_crossing >= 0)   // the Shrine crossing pin
+        { Fold(k, 0x534852494E45ull); Fold(k, static_cast<std::uint64_t>(state.scripted_shrine_crossing)); }
     }
     // Shadowborn's demon-trigger pin (Reaper end step + Overlord next upkeep): the axis skips the variant
     // equal to the inherited pin, so a memoised list under one pin is not another's. Value-gated.
@@ -170773,6 +170978,8 @@ void TurnSolver::WritePostApplyStatePins(GameState& s, const Plan& p)
     if (p.eot_face_up_choice >= 0) { s.scripted_eot_face_up = p.eot_face_up_choice; }
     // Manabond / Burgeoning (I3), chosen where the line crossed the boundary (BoundaryFan) -- write-when-set.
     if (p.crossing_land_choice >= 0) { s.scripted_crossing_lands = p.crossing_land_choice; }
+    // The next upkeep's and first main's Shrine decisions, chosen where the line crossed the boundary (BoundaryFan).
+    if (p.shrine_crossing_choice >= 0) { s.scripted_shrine_crossing = p.shrine_crossing_choice; }
     // Shadowborn's demon triggers (Reaper end step + Overlord next upkeep): the end step and the upkeep
     // consume their own halves (PerformEndStepMorbidDestroy / PerformUpkeepSacrificeCreature).
     if (p.demon_trigger_choice >= 0) { s.scripted_demon_trigger = p.demon_trigger_choice; }

@@ -245,6 +245,16 @@ struct RankObjectScope
 // Panglacial Wurm's within-turn fetch hold, the root ConsiderFetchHold's answer (DecisionProviders.cpp).
 bool LibrarySearchFetchHold(const GameState& state, const CardDefinition& fetch);
 
+// One option of Sanctum of All's upkeep put (SpellEffects.h ShrineTutorMenu / ShrineTutorOrder).
+struct ShrineTutorOption
+{
+    enum class Zone : std::uint8_t { Decline, Graveyard, Library };
+    Zone                  zone   = Zone::Decline;
+    const CardDefinition* def    = nullptr;
+    int                   number = 0;
+    bool                  already_controlled = false;   // the legend rule will take one copy at once
+};
+
 class DecisionProvider
 {
 public:
@@ -1133,6 +1143,14 @@ public:
     // The first actual own-turn draw may make Keranos deal 3 damage. A provider
     // may choose the opponent as the single autonomous in-plan target.
     virtual bool KeranosDamageFaceOnly(const GameState& s) const { (void)s; return false; }
+
+    // Honden of Infinite Rage's damage: may the target menu be narrowed to the opponent's face? A heuristic prune (it needs
+    // its own test), so the default keeps every legal target searched.
+    virtual bool ShrineDamageFaceOnly(const GameState& s) const { (void)s; return false; }
+
+    // Sanctum of All's upkeep put: ORDER the menu (entry 0 is the playout's pick beyond the horizon and keeps every tie), and
+    // optionally restrict it. The default only orders (DecisionProviders.cpp): USER question open, docs/design/analysis-Shrines.md.
+    virtual void ShrineTutorOrder(const GameState& s, int controller, std::vector<ShrineTutorOption>& menu) const;
 
     // A deck may refine fewer bottoming finalists in a specific game format.
 

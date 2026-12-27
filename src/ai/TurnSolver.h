@@ -2017,6 +2017,9 @@ public:
         // choice, then Burgeoning's which-land per trigger), recorded where the turn's line crossed the boundary
         // (BoundaryFan's crossing-land digit) -> GameState::scripted_crossing_lands. -1 = none recorded.
         std::int64_t crossing_land_choice = -1;
+        // The Shrine decisions of the next upkeep and first main (BoundaryFan's Shrine digit) ->
+        // GameState::scripted_shrine_crossing. -1 = none recorded.
+        std::int64_t shrine_crossing_choice = -1;
         std::vector<int> next_draw_dredge_pins; // all eligible boundary draws, in event order
         int next_klothys_choice = -1; // resolution-time graveyard card and mana mode
         int next_keranos_choice = -1; // resolution-time damage target
@@ -3638,6 +3641,8 @@ public:
                                         SearchBudget* budget, bool second_main);
     // ...and the crossing land puts (Manabond / Burgeoning, Maze's End I3), same shape: the executor's crossing node
     // when the committed line's crossing recorded no Plan::crossing_land_choice. -2 = nothing to decide.
+    static std::int64_t ChooseRealCrossingShrines(GameState& state, int depth, int max_turns,
+                                                  SearchBudget* budget, bool second_main);
     static std::int64_t ChooseRealCrossingLands(GameState& state, int depth, int max_turns,
                                                 SearchBudget* budget, bool second_main);
     // Test hooks: the MTG_FACEUP_AXIS_STATS searched-frame count (must read 0), and every crossing the face-up
@@ -3851,6 +3856,8 @@ public:
     static std::vector<int> DothBoundaryPinsForTest(const GameState& state);
     // Every crossing the fan makes from `state`, as the crossing-land pin it records (-1 = decided nothing). I3.
     static std::vector<long long> CrossingLandBoundaryPinsForTest(const GameState& state);
+    // Every crossing the boundary fan makes from `state`: the states it leaves and the Shrine pins it would record (-2 = none).
+    static std::vector<GameState> ShrineBoundaryForTest(const GameState& state, std::vector<long long>* pins = nullptr);
     static std::vector<int> DredgeBoundaryPinsForTest(const GameState& state);
     static std::vector<std::vector<int>> DredgeBoundaryPinSequencesForTest(const GameState& state);
     static std::vector<std::pair<int, int>> GodBoundaryPinsForTest(const GameState& state);
@@ -5201,6 +5208,7 @@ public:
         int boundary_klothys = -2;
         int boundary_keranos = -2;
         int boundary_face_up = -2;   // morph's opponent-end-step flip (Plan::eot_face_up_choice)
+        std::int64_t boundary_shrines = -2;          // the Shrine crossing pin (Plan::shrine_crossing_choice)
         std::int64_t boundary_crossing_lands = -2;   // Manabond / Burgeoning (Plan::crossing_land_choice, I3)
         int boundary_dredge = -2; // next draw step's physical dredger, 0 = normal draw
         std::vector<int> boundary_dredge_pins;

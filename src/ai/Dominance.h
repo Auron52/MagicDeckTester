@@ -766,7 +766,9 @@ static_assert(sizeof(Player) == 232,
 // +8 bytes (2026-12-26, Panglacial Wurm): `deck_has_library_search_cast`, a bool the filled padding no longer holds.
 // A DECK CONSTANT stamped once in StampDeckTraits that only skips provably-empty library-cast work -- identical across
 // every pair of states Build() compares, nothing to fold.
-static_assert(sizeof(GameState) == 2016,
+// +8 bytes (2026-12-27, Shrines): `scripted_shrine_crossing` (int64), FUTURE-DETERMINING, folded in Build() value-gated and in
+// the TurnSolver keys. `deck_has_upkeep_shrines` / `deck_has_first_main_shrines` are DECK CONSTANTS in the bitfield.
+static_assert(sizeof(GameState) == 2024,
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -1307,6 +1309,8 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
     { fold(0x464355500000ull + static_cast<std::uint64_t>(s.scripted_eot_face_up)); }
     if (s.scripted_crossing_lands >= 0)   // Manabond / Burgeoning (Maze's End I3), same class, value-gated
     { fold(0x584C414E440000ull); fold(static_cast<std::uint64_t>(s.scripted_crossing_lands)); }
+    if (s.scripted_shrine_crossing >= 0)   // the Shrine crossing pin, same class, value-gated
+    { fold(0x534852494E450000ull); fold(static_cast<std::uint64_t>(s.scripted_shrine_crossing)); }
     if (s.deck_has_turn_gods)
     {
         fold(0x474F44530000ull + (s.keranos_first_own_draw_seen ? 1ull : 0ull));

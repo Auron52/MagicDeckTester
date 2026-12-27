@@ -1,0 +1,39 @@
+{
+  "_comment": [
+    "Shrines (2026-12-27, part 1). Fruitful Harvest's {W}{W}{W}{W} could cast Wrath of God, which would destroy the 2/2 that wins next turn: the search must end the phase and let the mana expire."
+  ],
+  "deck": "decks/Shrines/Shrines.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "turn": 3,
+  "opponent_life": 2,
+  "resume_at": "main1",
+  "battlefield": [
+    {
+      "name": "Sanctum of Fruitful Harvest"
+    },
+    {
+      "name": "Honden of Cleansing Fire"
+    },
+    {
+      "name": "Sanctum of Tranquil Light"
+    },
+    {
+      "name": "Sanctum of Shattered Heights"
+    },
+    {
+      "name": "White Knight",
+      "sick": true
+    }
+  ],
+  "hand": [
+    "Wrath of God"
+  ],
+  "library_filler": "Forest",
+  "library_size": 30,
+  "depth": 3,
+  "budget_ms": 0,
+  "max_turns": 6,
+  "expect_win_turn": 4,
+  "expect_opponent_life": 0
+}
