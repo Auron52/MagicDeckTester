@@ -748,6 +748,7 @@ void PerformLightPawsAttach(GameState& state, int controller, int cast_aura_mv,
         const CardDefinition* fd = CardDatabase::Instance().LookupCached(fetched);
         perm.card              = fd ? fd->card : fetched;
         perm.card.m_number     = fetched.m_number;
+        perm.card.m_priv_hand = fetched.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
         perm.controller_index  = controller;
         perm.owner_index       = controller;
         perm.entered_this_turn = true;
@@ -829,6 +830,7 @@ void PerformMuxusReveal(GameState& state, int controller, const CardParams& pp)
             Permanent perm;
             perm.card              = d ? d->card : raw;
             perm.card.m_number     = raw.m_number;
+            perm.card.m_priv_hand = raw.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
             perm.controller_index  = controller;
             perm.owner_index       = controller;
             perm.entered_this_turn = true;
@@ -1042,6 +1044,7 @@ void PerformGenesisWave(GameState& state, int controller, int x, const std::stri
             Permanent perm;
             perm.card              = d->card;
             perm.card.m_number     = raw.m_number;
+            perm.card.m_priv_hand = raw.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
             perm.controller_index  = controller;
             perm.owner_index       = controller;
             perm.entered_this_turn = true;   // summoning sick: the Wave's board cannot attack today
@@ -1267,6 +1270,7 @@ void PerformReplenish(GameState& state, int controller, const std::string& sourc
         Permanent p;
         p.card = item.def->card;
         p.card.m_number = item.card.m_number;
+        p.card.m_priv_hand = item.card.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
         p.controller_index = controller;
         p.owner_index = controller;
         p.entered_this_turn = true;
@@ -1899,6 +1903,7 @@ bool ApplyPutFromHand(GameState& state, int controller, int source_id,
     Permanent perm;
     perm.card              = d ? d->card : raw;
     perm.card.m_number     = raw.m_number;
+    perm.card.m_priv_hand = raw.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
     perm.controller_index  = controller;
     perm.owner_index       = controller;
     perm.entered_this_turn = true;
@@ -2103,6 +2108,7 @@ void FireAttackDigAttach(GameState& state, int controller, const std::vector<int
             Permanent perm;
             perm.card              = d ? d->card : raw;
             perm.card.m_number     = raw.m_number;
+            perm.card.m_priv_hand = raw.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
             perm.controller_index  = controller;
             perm.owner_index       = controller;
             perm.entered_this_turn = true;

@@ -90,6 +90,7 @@ void EffectHandler::EnterBattlefield(GameState& state, const StackEntry& entry,
     Permanent perm;
     perm.card              = def.card;
     perm.card.m_number     = entry.source.m_number;  // preserve per-copy ID from cast
+    perm.card.m_priv_hand = entry.source.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
     perm.card.m_public_known = entry.source.m_public_known;  // a revealed face-down spell stays known on entry
     perm.controller_index  = entry.controller_index;
     perm.owner_index       = entry.controller_index;
@@ -1755,6 +1756,7 @@ bool EffectHandler::PushFreeCast(GameState& state, const Card& card, int control
     e.type             = StackEntry::EntryType::Spell;
     e.source           = def->card;
     e.source.m_number  = card.m_number;   // preserve per-copy ID
+    e.source.m_priv_hand = card.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
     e.controller_index = controller;
     // Free targeted burn needs the same cast-time target selection as a hand cast.
     // Otherwise its empty stack-entry targets resolve no damage while the rollout's

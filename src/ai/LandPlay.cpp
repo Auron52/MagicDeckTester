@@ -236,6 +236,7 @@ static bool PlayLandCore(GameState& state, const Card& card, const CardDefinitio
     // hand, so an unnumbered land permanent hands the bounce an unnumbered card and any decision
     // keyed on card identity diverges (Hinata seed 4153 T3, when the rollout twin lacked this).
     perm.card.m_number     = card.m_number;
+    perm.card.m_priv_hand = card.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
     perm.controller_index  = state.active_player_index;
     perm.owner_index       = state.active_player_index;
     perm.entered_this_turn = true;
