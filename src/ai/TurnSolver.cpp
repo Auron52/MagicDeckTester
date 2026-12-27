@@ -11919,7 +11919,10 @@ static bool SubsetCastsUntapRitual(const std::vector<Action>& cands, const std::
 // DEFAULT OFF while measured; =1 enables.
 // MTG_LINEPAYS_WALKS is value-carrying: 0 (default) off; 1 the trial answers every routed walk; 2 the native walk first,
 // and the trial only where it refused (a native yes is an admission the search's own apply then prices -- a relaxation
-// may over-admit, never refuse a payable line).
+// may over-admit, never refuse a payable line); 3 SHADOW (diagnostic: the trial runs, the native verdict is returned --
+// measures the trial's cost and proves it leaves no trace on play); 4 CONFIRM: the native walk first, and the trial
+// only where it ADMITTED (the applier vetoes the walk's phantom yes; a native refusal stands, as today). Modes 1/2/4
+// applies the walk's own sound supply pre-test (SpwfProvablySupplyShort / SeqWalkProvablyShort) before a trial.
 static int LinePaysWalksMode()
 {
     static const int v = EnvInt("MTG_LINEPAYS_WALKS", 0);   // DEFAULT 0 (off)
@@ -11932,7 +11935,7 @@ namespace lpwalk
 inline thread_local int t_pre = -1;
 inline thread_local int t_trial_depth = 0;   // > 0 while a LinePays trial applies
 inline std::atomic<long long> g_trials{0}, g_trial_ok{0}, g_nc_fallback{0}, g_calls{0}, g_ns{0}, g_karoo_native{0},
-                              g_failfast{0};
+                              g_failfast{0}, g_bound{0}, g_bound_viol{0};
 // MTG_LINEPAYS_WALKS_FAILFAST (DEFAULT ON under MTG_LINEPAYS_WALKS; =0 applies the whole plan): see t_failfast.
 inline bool FailFastOn() { static const bool v = EnvOn("MTG_LINEPAYS_WALKS_FAILFAST", true); return v; }
 // MTG_LINEPAYS_TRIAL_UNITS (value-carrying, DEFAULT 0 = unpriced): decision-budget units charged per trial actually
@@ -11941,6 +11944,9 @@ inline bool FailFastOn() { static const bool v = EnvOn("MTG_LINEPAYS_WALKS_FAILF
 // currency as the search's rollouts instead of on top of it; at an unlimited budget it is inert by construction.
 // Billed at the enumeration walk's own site (unitsite::kGreedyWalk).
 inline int TrialUnits() { static const int v = EnvInt("MTG_LINEPAYS_TRIAL_UNITS", 0); return v; }
+// MTG_LINEPAYS_WALKS_KINDS (DIAGNOSTIC, default 7 = all): bit k routes walk kind k (1 SPS, 2 SPWF, 4 ASEXEC); the
+// others walk natively. Measures each kind's CPU share; not a shipping lever.
+inline int KindsMask() { static const int v = EnvInt("MTG_LINEPAYS_WALKS_KINDS", 7); return v; }
 inline thread_local long long t_trials_run = 0;   // trials applied on this thread (the price's count)
 struct EnumScope   // EnumeratePlansCoreOnBoard: the walks below it may ask the applier
 {
@@ -11994,14 +12000,35 @@ namespace lpwalk
 {
 // The walks' hook: -1 = not routed (the caller walks natively); otherwise the verdict. `native` re-enters the walk
 // with the route suspended (asked at most once: mode 2 asks it first; an NC fallback or the CMP diagnostic need it).
-template <class N>
-int Route(int kind, const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel, N&& native)
+// `bound` is the walk's own sound supply pre-test (true = provably short): a refusal it proves needs no trial (the
+// "rest bound before backtracking" cut). Under the CMP diagnostic the trial runs anyway and a bound-short subset the
+// applier pays is counted as a violation (g_bound_viol), so the bound's soundness against the applier is measured.
+template <class N, class B>
+int Route(int kind, const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel, N&& native,
+          B&& bound)
 {
-    if (!LinePaysWalkEligible()) { return -1; }
+    if (((KindsMask() >> kind) & 1) == 0 || !LinePaysWalkEligible()) { return -1; }
+    if (LinePaysWalksMode() != 3 && bound())
+    {
+        g_bound.fetch_add(1, std::memory_order_relaxed);
+        if (CmpOn() && LinePaysWalkRoute(state, cands, sel) == 1)
+        {
+            if (g_bound_viol.fetch_add(1, std::memory_order_relaxed) < 20)
+            {
+                std::string nm;
+                for (int j : sel) { nm += ' '; nm += cands[static_cast<std::size_t>(j)].card_name.str(); }
+                std::fprintf(stderr, "[linepays-cmp] BOUND-VIOLATION kind=%d t%d |%s\n", kind, state.turn_number,
+                             nm.c_str());
+            }
+        }
+        return 0;
+    }
     int nat = -1;
     auto ask = [&]() -> bool { if (nat < 0) { Suspend _s; nat = native() ? 1 : 0; } return nat != 0; };
     if (LinePaysWalksMode() == 2 && ask()) { return 1; }
+    if (LinePaysWalksMode() == 4 && !ask()) { return 0; }   // CONFIRM: the applier vetoes the walk's yes only
     const int v = LinePaysWalkRoute(state, cands, sel);
+    if (LinePaysWalksMode() == 3) { return ask() ? 1 : 0; }   // SHADOW (diagnostic): trial run, native verdict kept
     if (v < 0) { return ask() ? 1 : 0; }
     if (CmpOn()) { NoteCmp(kind, state, cands, sel, v != 0, ask()); }
     return v;
@@ -13994,7 +14021,8 @@ static bool SubsetPayableWithFilters(const GameState& state, const std::vector<A
 {
     if (lpwalk::t_pre >= 0)   // MTG_LINEPAYS_WALKS
     {
-        const int v = lpwalk::Route(1, state, cands, sel, [&] { return SubsetPayableWithFilters(state, cands, sel); });
+        const int v = lpwalk::Route(1, state, cands, sel, [&] { return SubsetPayableWithFilters(state, cands, sel); },
+                                    [&] { return SpwfSupplyGateOn() && SpwfProvablySupplyShort(state, cands, sel); });
         if (v >= 0) { return v != 0; }
     }
     const bool tap = RescueTapSourceOn();
@@ -14119,7 +14147,8 @@ static bool SubsetPayableAsExecuted(const GameState& state, const std::vector<Ac
 {
     if (lpwalk::t_pre >= 0)   // MTG_LINEPAYS_WALKS
     {
-        const int v = lpwalk::Route(2, state, cands, sel, [&] { return SubsetPayableAsExecuted(state, cands, sel); });
+        const int v = lpwalk::Route(2, state, cands, sel, [&] { return SubsetPayableAsExecuted(state, cands, sel); },
+                                    [] { return false; });
         if (v >= 0) { return v != 0; }
     }
     if (payprobe::On())
@@ -16720,7 +16749,9 @@ static bool SubsetPayableSequential(const GameState& state, const std::vector<Ac
 {
     if (lpwalk::t_pre >= 0)   // MTG_LINEPAYS_WALKS
     {
-        const int v = lpwalk::Route(0, state, cands, sel, [&] { return SubsetPayableSequential(state, cands, sel); });
+        const int v = lpwalk::Route(0, state, cands, sel, [&] { return SubsetPayableSequential(state, cands, sel); },
+                                    [&] { int lb = 0, ub = 0;
+                                          return WalkPretestOn() && SeqWalkProvablyShort(state, cands, sel, &lb, &ub); });
         if (v >= 0) { return v != 0; }
     }
     return SpsCrossEnumMemo(state, cands, sel, [&] { return SubsetPayableSequentialBody(state, cands, sel); });
@@ -86670,7 +86701,12 @@ static int LinePaysWalkRoute(const GameState& state, const std::vector<Action>& 
         const std::uint64_t bpm = g_bp_scoped_mask, bpcd = g_bp_canon_drop_mask, bpa = g_bp_any_last,
                             bpco = g_bp_classon_last, bpbc = g_bp_base_canon_last, bpta = g_bp_truncasym_last;
         const unsigned long long epoch0 = linepay::t_hidden_epoch;
-        GameState copy = state;
+        // The scratch board: copy-ASSIGNED into a per-thread buffer that stays warm across trials (no fresh allocation
+        // of every zone per trial; trials never nest, t_trial_depth). The applier's rewind entry is `state` itself
+        // (t_atkrel_entry, as the attack release passes its own entry copy): equal to the scratch board at entry.
+        static thread_local GameState t_scratch;
+        t_scratch = state;
+        GameState& copy = t_scratch;
         // The drops, read as the mana oracle's engine realisation reads them (ManaOracle.cpp EngineApply): every cast
         // (g_play_dropped_cast_sink, rewound by a line-payer restart) and every activation (g_act_drop_sink) the apply
         // declared and did not make, for any reason.
@@ -86693,6 +86729,7 @@ static int LinePaysWalkRoute(const GameState& state, const std::vector<Action>& 
             g_act_drop_sink = &t_act_drops;
             lpwalk::t_failfast = lpwalk::FailFastOn() ? &t_cast_drops : nullptr;
             RevealLogPause quiet;
+            t_atkrel_entry = &state;
             try { ApplyPlanDirectLinePay(copy, probe, pre, nullptr, nullptr, nullptr, __LINE__, nullptr, nullptr); }
             catch (const lpwalk::TrialAbort&) { lpwalk::g_failfast.fetch_add(1, std::memory_order_relaxed); }
         }
@@ -86733,8 +86770,9 @@ struct Printer
     {
         if (!LinePaysWalksOn() || !(EnvOn("MTG_LINEPAYS_WALKS_STATS") || CmpOn())) { return; }
         std::fprintf(stderr, "[linepays-walks] mode=%d calls=%lld trials=%lld ok=%lld failfast=%lld nc_fallback=%lld "
-                     "karoo_native=%lld trial_ms=%.1f\n", LinePaysWalksMode(), g_calls.load(), g_trials.load(),
-                     g_trial_ok.load(), g_failfast.load(), g_nc_fallback.load(), g_karoo_native.load(), g_ns.load() / 1e6);
+                     "karoo_native=%lld trial_ms=%.1f bound=%lld bound_viol=%lld\n", LinePaysWalksMode(), g_calls.load(),
+                     g_trials.load(), g_trial_ok.load(), g_failfast.load(), g_nc_fallback.load(), g_karoo_native.load(),
+                     g_ns.load() / 1e6, g_bound.load(), g_bound_viol.load());
         if (!CmpOn()) { return; }
         static const char* kn[3] = { "SPS", "SPWF", "ASEXEC" };
         for (int k = 0; k < 3; ++k)
@@ -96718,10 +96756,18 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         }
         else if (a.kind == Action::Kind::CompanionToHand)
         {
+            // A companion move that does not happen is a dropped activation: reported to the per-drop sink only
+            // (g_act_drop_sink; the mana oracle's realisation and the LinePays trial read it), so the applier's
+            // drop readers see it. Not NoteActDrop: its line-payer short note would move play. Beasts / Kaheera
+            // seed 8920001 T1 {Kaheera to hand}: the {3} fee failed silently and read as paid.
+            auto companion_drop = [&](const char* why)
+            { if (g_act_drop_sink != nullptr) { g_act_drop_sink->push_back(a.card_name.str() + " " + why); } };
             if (!state.stack.empty() || !CompanionInSideboard(state, state.active_player_index,
-                                                               a.sac_source_id)) { continue; }
+                                                               a.sac_source_id))
+            { companion_drop("gone(companion not available)"); continue; }
             ManaCost fee; fee.generic = 3;
-            if (!TapForCostDirect(state, fee, /*for_creature=*/false)) { continue; }
+            if (!TapForCostDirect(state, fee, /*for_creature=*/false))
+            { companion_drop("unpaid(companion fee)"); continue; }
             if (PutCompanionIntoHand(state, state.active_player_index, a.sac_source_id)
                 && a.chosen_x == 1)
             {
