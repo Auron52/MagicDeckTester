@@ -467,51 +467,62 @@ policy (offline mirror; `value` vs `W`):
 
 | game | EE seat, opp | m | dealt 7 | old | new (value vs W) | |
 |---|---|---|---|---|---|---|
-| CEN__Cyclone__EE__00 | B, vs Cyclone, draw | 0 | Sunpetal Grove, Parallax Wave, Enchanted Evening, Wild Growth, Idyllic Tutor, Opalescence, Utopia Sprawl | mull | mull 10.83 vs W1 10.90 |  |
-| CEN__Cyclone__EE__00 | B, vs Cyclone, draw | 1 | Opalescence, Parallax Wave, Sterling Grove, Utopia Sprawl, Enchanted Evening, Plains, Calming Verse | mull | mull 9.34 vs W2 9.87, bottom Sterling Grove |  |
-| CEN__Cyclone__EE__00 | B, vs Cyclone, draw | 2 | Oblivion Ring, Wooded Foothills, Enchantress's Presence, Force of Vigor, Utopia Sprawl, Temple Garden, Wild Growth | KEEP, bottom Force of Vigor, Wild Growth | KEEP 10.61 vs W3 8.53, bottom Force of Vigor, Wild Growth |  |
-| CEN__Cyclone__EE__01 | B, vs Cyclone, draw | 0 | Wild Growth, Temple Garden, Wild Growth, Forest, Utopia Sprawl, Opalescence, Plains | KEEP | KEEP 11.11 vs W1 10.90 |  |
-| CEN__EE__Cyclone__00 | A, vs Cyclone, play | 0 | Sunpetal Grove, Parallax Wave, Enchanted Evening, Wild Growth, Idyllic Tutor, Opalescence, Utopia Sprawl | mull | mull 9.36 vs W1 10.02 |  |
-| CEN__EE__Cyclone__00 | A, vs Cyclone, play | 1 | Opalescence, Parallax Wave, Sterling Grove, Utopia Sprawl, Enchanted Evening, Plains, Calming Verse | mull | mull 6.84 vs W2 8.86, bottom Sterling Grove |  |
-| CEN__EE__Cyclone__00 | A, vs Cyclone, play | 2 | Oblivion Ring, Wooded Foothills, Enchantress's Presence, Force of Vigor, Utopia Sprawl, Temple Garden, Wild Growth | KEEP, bottom Force of Vigor, Wild Growth | KEEP 9.85 vs W3 7.36, bottom Force of Vigor, Wild Growth |  |
-| CEN__EE__Cyclone__01 | A, vs Cyclone, play | 0 | Wild Growth, Temple Garden, Wild Growth, Forest, Utopia Sprawl, Opalescence, Plains | KEEP | KEEP 10.41 vs W1 10.02 |  |
-| CEN__EE__MBurn__00 | A, vs MBurn, play | 0 | Force of Vigor, Windswept Heath, Opalescence, Opalescence, Sterling Grove, Forest, Forest | KEEP | KEEP 10.21 vs W1 9.83 |  |
-| CEN__EE__MBurn__01 | A, vs MBurn, play | 0 | Temple Garden, Windswept Heath, Wild Growth, Opalescence, Sterling Grove, Wild Growth, Enchantress's Presence | KEEP | KEEP 11.96 vs W1 9.83 |  |
-| CEN__EE__Merfolk__00 | A, vs Merfolk, play | 0 | Idyllic Tutor, Opalescence, Windswept Heath, Plains, Temple Garden, Plains, Parallax Wave | mull | KEEP 11.16 vs W1 9.88 | **changed** |
-| CEN__EE__Merfolk__00 | A, vs Merfolk, play | 1 | Opalescence, Wild Growth, Forest, Temple Garden, Sunpetal Grove, Opalescence, Opalescence | KEEP, bottom Forest | KEEP 10.39 vs W2 8.79, bottom Opalescence | **changed** |
-| CEN__EE__Merfolk__01 | A, vs Merfolk, play | 0 | Calming Verse, Idyllic Tutor, Windswept Heath, Windswept Heath, Force of Vigor, Utopia Sprawl, Opalescence | KEEP | KEEP 10.52 vs W1 9.88 |  |
-| CEN__EE__Stompy__00 | A, vs Stompy, play | 0 | Temple Garden, Enchanted Evening, Sterling Grove, Parallax Wave, Idyllic Tutor, Opalescence, Utopia Sprawl | mull | mull 9.15 vs W1 9.90 |  |
-| CEN__EE__Stompy__00 | A, vs Stompy, play | 1 | Windswept Heath, Calming Verse, Wooded Foothills, Sterling Grove, Enchanted Evening, Force of Vigor, Parallax Wave | KEEP, bottom Enchanted Evening | mull 8.39 vs W2 8.83, bottom Calming Verse | **changed** |
-| CEN__EE__Stompy__01 | A, vs Stompy, play | 0 | Temple Garden, Windswept Heath, Wild Growth, Windswept Heath, Oblivion Ring, Plains, Wooded Foothills | KEEP | KEEP 10.06 vs W1 9.90 |  |
-| CEN__MBurn__EE__00 | B, vs MBurn, draw | 0 | Force of Vigor, Windswept Heath, Opalescence, Opalescence, Sterling Grove, Forest, Forest | KEEP | KEEP 11.10 vs W1 10.60 |  |
-| CEN__MBurn__EE__01 | B, vs MBurn, draw | 0 | Temple Garden, Windswept Heath, Wild Growth, Opalescence, Sterling Grove, Wild Growth, Enchantress's Presence | KEEP | KEEP 12.50 vs W1 10.60 |  |
-| CEN__Merfolk__EE__00 | B, vs Merfolk, draw | 0 | Idyllic Tutor, Opalescence, Windswept Heath, Plains, Temple Garden, Plains, Parallax Wave | mull | KEEP 11.60 vs W1 10.72 | **changed** |
-| CEN__Merfolk__EE__00 | B, vs Merfolk, draw | 1 | Opalescence, Wild Growth, Forest, Temple Garden, Sunpetal Grove, Opalescence, Opalescence | KEEP, bottom Forest | KEEP 10.93 vs W2 9.77, bottom Opalescence | **changed** |
-| CEN__Merfolk__EE__01 | B, vs Merfolk, draw | 0 | Calming Verse, Idyllic Tutor, Windswept Heath, Windswept Heath, Force of Vigor, Utopia Sprawl, Opalescence | KEEP | KEEP 11.59 vs W1 10.72 |  |
-| CEN__Stompy__EE__00 | B, vs Stompy, draw | 0 | Temple Garden, Enchanted Evening, Sterling Grove, Parallax Wave, Idyllic Tutor, Opalescence, Utopia Sprawl | mull | KEEP 11.01 vs W1 10.74 | **changed** |
-| CEN__Stompy__EE__00 | B, vs Stompy, draw | 1 | Windswept Heath, Calming Verse, Wooded Foothills, Sterling Grove, Enchanted Evening, Force of Vigor, Parallax Wave | KEEP, bottom Calming Verse | mull 9.77 vs W2 9.80, bottom Calming Verse | **changed** |
-| CEN__Stompy__EE__01 | B, vs Stompy, draw | 0 | Temple Garden, Windswept Heath, Wild Growth, Windswept Heath, Oblivion Ring, Plains, Wooded Foothills | KEEP | mull 10.51 vs W1 10.74 | **changed** |
+| CEN__Cyclone__EE__00 | B, vs Cyclone, play | 0 | Sunpetal Grove, Parallax Wave, Enchanted Evening, Wild Growth, Idyllic Tutor, Opalescence, Utopia Sprawl | mull | mull 9.40 vs W1 10.00 |  |
+| CEN__Cyclone__EE__00 | B, vs Cyclone, play | 1 | Opalescence, Parallax Wave, Sterling Grove, Utopia Sprawl, Enchanted Evening, Plains, Calming Verse | mull | mull 6.46 vs W2 8.85, bottom Sterling Grove |  |
+| CEN__Cyclone__EE__00 | B, vs Cyclone, play | 2 | Oblivion Ring, Wooded Foothills, Enchantress's Presence, Force of Vigor, Utopia Sprawl, Temple Garden, Wild Growth | KEEP, bottom Force of Vigor, Wild Growth | KEEP 9.86 vs W3 7.37, bottom Force of Vigor, Wild Growth |  |
+| CEN__Cyclone__EE__01 | B, vs Cyclone, draw | 0 | Wild Growth, Temple Garden, Wild Growth, Forest, Utopia Sprawl, Opalescence, Plains | KEEP | KEEP 11.17 vs W1 10.90 |  |
+| CEN__EE__Cyclone__00 | A, vs Cyclone, draw | 0 | Sunpetal Grove, Parallax Wave, Enchanted Evening, Wild Growth, Idyllic Tutor, Opalescence, Utopia Sprawl | mull | mull 10.85 vs W1 10.90 |  |
+| CEN__EE__Cyclone__00 | A, vs Cyclone, draw | 1 | Opalescence, Parallax Wave, Sterling Grove, Utopia Sprawl, Enchanted Evening, Plains, Calming Verse | mull | mull 8.51 vs W2 9.87, bottom Sterling Grove |  |
+| CEN__EE__Cyclone__00 | A, vs Cyclone, draw | 2 | Oblivion Ring, Wooded Foothills, Enchantress's Presence, Force of Vigor, Utopia Sprawl, Temple Garden, Wild Growth | KEEP, bottom Force of Vigor, Wild Growth | KEEP 10.67 vs W3 8.53, bottom Force of Vigor, Wild Growth |  |
+| CEN__EE__Cyclone__01 | A, vs Cyclone, play | 0 | Wild Growth, Temple Garden, Wild Growth, Forest, Utopia Sprawl, Opalescence, Plains | KEEP | KEEP 10.57 vs W1 10.00 |  |
+| CEN__EE__MBurn__00 | A, vs MBurn, draw | 0 | Force of Vigor, Windswept Heath, Opalescence, Opalescence, Sterling Grove, Forest, Forest | KEEP | KEEP 10.85 vs W1 10.59 |  |
+| CEN__EE__MBurn__01 | A, vs MBurn, play | 0 | Temple Garden, Windswept Heath, Wild Growth, Opalescence, Sterling Grove, Wild Growth, Enchantress's Presence | KEEP | KEEP 11.99 vs W1 9.82 |  |
+| CEN__EE__Merfolk__00 | A, vs Merfolk, draw | 0 | Idyllic Tutor, Opalescence, Windswept Heath, Plains, Temple Garden, Plains, Parallax Wave | mull | KEEP 11.67 vs W1 10.71 | **changed** |
+| CEN__EE__Merfolk__00 | A, vs Merfolk, draw | 1 | Opalescence, Wild Growth, Forest, Temple Garden, Sunpetal Grove, Opalescence, Opalescence | KEEP, bottom Forest | KEEP 10.93 vs W2 9.77, bottom Opalescence | **changed** |
+| CEN__EE__Merfolk__01 | A, vs Merfolk, play | 0 | Calming Verse, Idyllic Tutor, Windswept Heath, Windswept Heath, Force of Vigor, Utopia Sprawl, Opalescence | KEEP | KEEP 10.49 vs W1 9.86 |  |
+| CEN__EE__Stompy__00 | A, vs Stompy, draw | 0 | Temple Garden, Enchanted Evening, Sterling Grove, Parallax Wave, Idyllic Tutor, Opalescence, Utopia Sprawl | mull | mull 10.52 vs W1 10.73 |  |
+| CEN__EE__Stompy__00 | A, vs Stompy, draw | 1 | Windswept Heath, Calming Verse, Wooded Foothills, Sterling Grove, Enchanted Evening, Force of Vigor, Parallax Wave | KEEP, bottom Enchanted Evening | mull 9.54 vs W2 9.80, bottom Calming Verse | **changed** |
+| CEN__EE__Stompy__01 | A, vs Stompy, play | 0 | Temple Garden, Windswept Heath, Wild Growth, Windswept Heath, Oblivion Ring, Plains, Wooded Foothills | KEEP | KEEP 10.15 vs W1 9.88 |  |
+| CEN__MBurn__EE__00 | B, vs MBurn, play | 0 | Force of Vigor, Windswept Heath, Opalescence, Opalescence, Sterling Grove, Forest, Forest | KEEP | KEEP 10.10 vs W1 9.82 |  |
+| CEN__MBurn__EE__01 | B, vs MBurn, draw | 0 | Temple Garden, Windswept Heath, Wild Growth, Opalescence, Sterling Grove, Wild Growth, Enchantress's Presence | KEEP | KEEP 12.48 vs W1 10.59 |  |
+| CEN__Merfolk__EE__00 | B, vs Merfolk, play | 0 | Idyllic Tutor, Opalescence, Windswept Heath, Plains, Temple Garden, Plains, Parallax Wave | mull | KEEP 11.20 vs W1 9.86 | **changed** |
+| CEN__Merfolk__EE__00 | B, vs Merfolk, play | 1 | Opalescence, Wild Growth, Forest, Temple Garden, Sunpetal Grove, Opalescence, Opalescence | KEEP, bottom Forest | KEEP 10.36 vs W2 8.79, bottom Opalescence | **changed** |
+| CEN__Merfolk__EE__01 | B, vs Merfolk, draw | 0 | Calming Verse, Idyllic Tutor, Windswept Heath, Windswept Heath, Force of Vigor, Utopia Sprawl, Opalescence | KEEP | KEEP 11.38 vs W1 10.71 |  |
+| CEN__Stompy__EE__00 | B, vs Stompy, play | 0 | Temple Garden, Enchanted Evening, Sterling Grove, Parallax Wave, Idyllic Tutor, Opalescence, Utopia Sprawl | mull | mull 8.91 vs W1 9.88 |  |
+| CEN__Stompy__EE__00 | B, vs Stompy, play | 1 | Windswept Heath, Calming Verse, Wooded Foothills, Sterling Grove, Enchanted Evening, Force of Vigor, Parallax Wave | KEEP, bottom Calming Verse | mull 8.30 vs W2 8.82, bottom Calming Verse | **changed** |
+| CEN__Stompy__EE__01 | B, vs Stompy, draw | 0 | Temple Garden, Windswept Heath, Wild Growth, Windswept Heath, Oblivion Ring, Plains, Wooded Foothills | KEEP | mull 10.63 vs W1 10.73 | **changed** |
 
+(Seats are read from the duel record, `sides.<seat>.onPlay`: in these games seat A was on the draw in gi7000 / gi7010.)
 Changed decisions (a row after a changed m0 KEEP is moot in that game; it is listed because the hand is dealt again
 under the other seat or arm):
 - **EE-Merfolk g1, both seats (the review's complaint):** the Opalescence + Wave + Idyllic Tutor 4-lander is a KEEP
-  (margin +1.28 on the play, +0.88 on the draw); OLD's profile rule mulliganed it. If it were mulliganed, the six bottoms
+  (margin +0.96 on the draw, +1.34 on the play); OLD's profile rule mulliganed it. If it were mulliganed, the six bottoms
   the third Opalescence, not the Forest.
-- **EE-Stompy g1 seq 3 (CEN__EE__Stompy__00, play): the 2-fetch six goes to five** (-0.44; OLD kept it and bottomed
-  Evening). In the other seat (draw) the same six is a coin flip (-0.03) and moot, because there the m0 hand is now
-  kept. The bottom, if kept, is Calming Verse in both seats (the old seat-dependent bottom -- Evening in one seat, Verse
-  in the other -- is gone: Evening fills its lock slot, Verse is a 0.12 enchantment answer against Stompy).
-- **Stompy-EE g1 m0 (draw): the Temple Garden + Utopia Sprawl 1-lander with Evening, Opalescence, Wave, Grove and Idyllic
-  Tutor is now a KEEP (+0.27; a mulligan on the play, -0.75).** The policy credits two mana sources (Sprawl on the Temple
-  Garden) and three filled lock slots, and on the draw four draws by turn 4. This is the riskiest change: a 1-land keep
-  against the fastest deck of the set. To read in the re-run; a loss here points at the tempo weighting (`kHorizonTurn`,
-  the turn average) rather than the curves.
-- **Stompy-EE g2 m0 (draw): five lands + Wild Growth + O-Ring is now a mulligan (-0.23; a keep on the play, +0.16).**
-  Six mana sources (one beyond the quota, which carries no residual), no lock piece, no tutor, one answer. On the draw
-  the fresh-7 baseline is higher (W1 10.74 vs 9.90), so a do-nothing hand falls below it. Borderline in both seats.
+- **EE-Stompy g1 seq 3, both seats: the 2-fetch six goes to five** (-0.26 on the draw, -0.52 on the play; OLD kept it and
+  bottomed Evening in one seat, Calming Verse in the other). If it were kept, the bottom is Calming Verse in both seats
+  (Evening fills its lock slot, Verse is a 0.12 enchantment answer against Stompy).
+- **Stompy-EE g2 (EE on the draw): five lands + Wild Growth + O-Ring is a mulligan (-0.10, borderline;** a keep on the
+  play, +0.3). Six mana sources (one beyond the quota, which carries no residual), no lock piece, no tutor, one answer.
 
-The margins come from the offline mirror (256 draw samples, other seeds than the C++ Monte Carlo): a margin under ~0.1
-is a coin flip and the engine may decide it the other way.
+The margins come from the offline mirror (256 draw samples, other seeds than the C++ Monte Carlo; the sample-to-sample
+spread is about +-0.1, so a margin under ~0.1 is a coin flip).
+
+**Engine re-run (the built binary, `build/scratch/keeppolicy/`, 5 games x both arms, probe settings).** The engine made
+the decisions the mirror predicts in every game.
+
+| game (EE seat) | NEW opening | OLD opening | NEW result | OLD result |
+|---|---|---|---|---|
+| EE-Merfolk 00 (draw) | kept the 4-lander | mulled to 6, bottomed a Forest | lost, round 4 | lost, round 4 |
+| Merfolk-EE 00 (play) | kept the 4-lander | mulled to 6, bottomed a Forest | **WON, round 8** | lost, round 5 |
+| EE-Stompy 00 (draw) | mulled the 7 (1 land), the six and the 5-card hand (Opalescence, Sprawl, 3 Presence, Sunpetal Grove, Wave: one land and no Forest for the Sprawl); kept 4: Sunpetal Grove, Wooded Foothills, Utopia Sprawl, Parallax Wave | kept the six, bottomed Evening | lost, round 8 | lost, round 5 |
+| Stompy-EE 00 (play) | the same sequence (same EE seed), kept 4 | kept the six, bottomed Calming Verse | lost, round 6 | lost, round 4 |
+| Stompy-EE 01 (draw) | mulled the 5-land hand; kept 6 (2 Forest, Foothills, Force of Vigor, Presence, Wave; bottomed the second Force of Vigor) | kept the 5-land hand | lost, round 4 | lost, round 5 |
+
+Verdicts: the Merfolk keep is right (it is the review's hand, and it won once in two seats where OLD's six lost both).
+The EE-Stompy six -> five is the policy's call in both seats; its cost was a 4-card keep after a genuinely unkeepable
+5-card hand, and OLD's six lost both games anyway, so one game settles nothing: it is the case for the A/B. The 5-land
+mulligan on the draw is a coin flip by the measure (-0.10) and lost one round sooner; also for the A/B. The bottoms
+(third Opalescence over a land, the second Force of Vigor, the four-card keep) follow the shed.
 
 - **Unit tests** `test/unit/test_duel_ee_handeval.cpp`: opponent terms and interaction values, the curves on fixed
   hands (lock duplicates, the tutor stand-in, interaction ranking per opponent), quotas net of board, the LOCKED order,
@@ -597,11 +608,11 @@ when a general profile exists; end = a contested-bucket duel table only where th
 3. **The keep's named constants:** `kHorizonTurn = 4` (the turn a 4-mana lock piece is due), the stand-in discounts 0.75
    (tutor) / 0.5 (Presence). Default: as stated, to be checked against the A/B split by disagreement kind; never tuned
    by keep rate.
-4. **The changed set6 Stompy decisions (section 8).** (a) CEN__EE__Stompy__00 (play): the 2-fetch six now goes to five
-   (-0.44; OLD kept it and bottomed Evening). (b) Stompy-EE g1 (draw): the Temple Garden + Utopia Sprawl 1-lander with
-   three lock pieces and two tutors is now a KEEP (+0.27). (c) Stompy-EE g2 (draw): five lands + Wild Growth + O-Ring is
-   now a mulligan (-0.23). Default: follow the policy (it is the stopgap the A/B measures) and read each in the re-run;
-   if (b) loses, the fix is the tempo weighting (`kHorizonTurn`, the turn average), not a 1-land rule.
+4. **The changed set6 Stompy decisions (section 8).** (a) The EE-Stompy 2-fetch six now goes to five in both seats
+   (-0.26 draw / -0.52 play; OLD kept it); in the engine re-run that led to a 4-card keep after an unkeepable 5-card hand
+   (both arms lost). (b) Stompy-EE g2 (draw): five lands + Wild Growth + O-Ring is now a mulligan (-0.10, a coin flip).
+   Default: follow the policy and let the A/B judge; a loss pattern on (a) points at the tempo weighting
+   (`kHorizonTurn`, the turn average), on (b) at the overflow residual.
 5. **The interaction class values** (section 3b): removal / type hate base 0.4 with a 0.1 - 2.0 opponent clamp; counters
    0.4 and discard 0.35 with a weak 0.8 - 1.2 clamp ("counterspells and discard are almost generically useful").
    Default: as stated; only removal and type hate are live in EE.
@@ -622,7 +633,7 @@ when a general profile exists; end = a contested-bucket duel table only where th
   predecessor's engine hooks unchanged (`KeepFloorState`, `BottomByProvider`), lever `MTG_DUEL_EE_HANDEVAL` default ON.
 - **Offline mirror:** `scripts/duel_ee_handeval_offline.py` (`--selftest` prints the pinned hands), output
   `logs/duel/ee-handeval-offline.txt` (20,000 random 7s and 6s per opponent and seat, tables 4,000 x 8).
-- **Build + unit tests:** queued (burst `keeppolicy` on burst4.lock; the tree is committed).
-- **Set6 re-run** (`build/scratch/keeppolicy/run.sh`, box lane): after the build.
+- **Build + unit tests:** burst `keeppolicy` on d09f5a605: build OK; unit tests 5894 / 5895 -- the one failure was WP22 X1 expecting the old EE mulligan key without the `|eeh=` suffix; fixed in the test (20539049c), to be confirmed by the next burst.
+- **Set6 re-run** (`build/scratch/keeppolicy/run.sh`, box lane): done (section 8): the engine matches the mirror in every game; NEW won one game OLD lost (Merfolk-EE 00), no game the other way.
 - **A/B:** job files `build/scratch/bigq/jobs/44-ee_keep_screen.job` / `45-ee_keep_ab.job` (binary
-  `build/scratch/bigq/ee_keep_ab/mtg.kab`): held (`.job.pending`) until the build passes; the coordinator queues them.
+  `build/scratch/bigq/ee_keep_ab/mtg.kab`): binary copied (sha256 e0e76b21f3ef06f9..., the d09f5a605 build); job files refreshed and held as `.pending` for the coordinator to enable.
