@@ -1273,7 +1273,7 @@ enum Slot : int
     MANAMORPHOSE_HOLD_BLUE,   // MTG_MANAMORPHOSE_HOLD_BLUE: any-combination ritual float (Manamorphose) reserves only BLUE pips from the hand; another colour only when the current line's bill needs it now. USER 2026-12-24 recommendation, DEFAULT ON
     SCRY_TWIN_SINGLE_FOLD,    // MTG_SCRY_TWIN_SINGLE_FOLD: no cast-scry twins when the provider's ScrySingleCandidate leaves one disposition (each twin clamps to the base). SOUND identity fold, DEFAULT ON
     CANTRIPS_PROBE_LIFE,      // MTG_CANTRIPS_PROBE_LIFE: Cantrips casts Gitaxian Probe paying life only (no {U}/life payment branch; USER rule: no branching on mana). DEFAULT ON
-    REPEAT_ABORT_SKIP,        // MTG_REPEAT_ABORT_SKIP: a decision root whose pass k aborted at a ceiling (no anytime rescue) makes later same-turn same-phase decisions of that root kind not start pass k or deeper (ai/RepeatAbortMemory.h). Lossy re-price, inert at an unlimited budget. DEFAULT OFF (USER-owned)
+    REPEAT_ABORT_SKIP,        // MTG_REPEAT_ABORT_SKIP: a decision root whose pass k aborted at a ceiling (no anytime rescue) makes later same-turn same-phase decisions of that root kind not start pass k or deeper (ai/RepeatAbortMemory.h). Lossy re-price, inert at an unlimited budget. DEFAULT ON (USER 2026-12-27)
     COUNT
 };
 
