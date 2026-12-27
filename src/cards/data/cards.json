@@ -22517,7 +22517,7 @@
    "supertypes": ["Legendary"],
    "subtypes": ["Shrine"],
    "keywords": [],
-   "oracle_text": "{1}, Discard a land card or Shrine card: Sanctum of Shattered Heights deals X damage to target creature or planeswalker, where X is the number of Shrines you control. [PART 2 PENDING: the discard ability is data only and is not offered yet; until then the card is a Shrine with no ability]",
+   "oracle_text": "{1}, Discard a land card or Shrine card: Sanctum of Shattered Heights deals X damage to target creature or planeswalker, where X is the number of Shrines you control.",
    "template": "custom",
    "parameters": {"discard_damage_cost": "{1}", "discard_damage_types": ["Land"], "discard_damage_subtypes": ["Shrine"], "discard_damage_per_own_subtype": "Shrine"}
   },
@@ -22538,7 +22538,7 @@
    "supertypes": ["Legendary"],
    "subtypes": [],
    "keywords": [],
-   "oracle_text": "{T}: Add {W} for each enchantment you control. [PART 2 PENDING: it taps for one {W} whatever the number of enchantments until the scaled yield lands]",
+   "oracle_text": "{T}: Add {W} for each enchantment you control.",
    "template": "basic_land",
    "parameters": {"produces": ["W"], "mana_per_own_enchantment": true}
   },
@@ -22548,7 +22548,7 @@
    "types": ["Land"],
    "subtypes": [],
    "keywords": [],
-   "oracle_text": "This land enters tapped with two charge counters on it.\n{T}: Add {W}.\n{T}, Remove a charge counter from this land: Add one mana of any color. [PART 2 PENDING: a Vivid Meadow without counters still reads as a blue source at one engine site until the fix lands]",
+   "oracle_text": "This land enters tapped with two charge counters on it.\n{T}: Add {W}.\n{T}, Remove a charge counter from this land: Add one mana of any color.",
    "template": "basic_land",
    "parameters": {"produces": ["W", "U", "B", "R", "G"], "enters_tapped": true, "enters_with_mana_counters": 2}
   }

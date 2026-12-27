@@ -11450,6 +11450,10 @@ static bool WalkDfsOn()
     static const bool v = EnvOn("MTG_WALK_DFS", true);   // DEFAULT ON; =0 -> the carry walk
     return v;
 }
+// The greedy solve's value bound (see its block in SolveUncached): DEFAULT ON, read only under GreedyValueIsSum.
+static bool GreedyValueBoundOn()
+{ static const bool v = EnvOn("MTG_GREEDY_VALUE_BOUND", true); return heurarm::Flag(heurarm::GREEDY_VALUE_BOUND, v); }
+static bool GreedyValueBoundVerifyOn() { static const bool v = EnvOn("MTG_GREEDY_VALUE_BOUND_VERIFY"); return v; }
 static bool PlainDfsCostsSound(const std::vector<std::vector<int>>& groups, const std::vector<int>& cand_mv)
 {
     for (const std::vector<int>& gr : groups) { for (int j : gr) { if (cand_mv[static_cast<std::size_t>(j)] < 0) { return false; } } }
@@ -77100,47 +77104,138 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
             }};
         if (ServeOrchardSubsetRequest(context)) { return materialize_best(); }
     }
-    // CAST EVERYTHING FIRST (DecisionProvider::GreedyCastsAllFirst; Shrines, 2026-12-27). This solve is the greedy
-    // playout beyond the horizon. Odometer over the options of every dominant cast group (digit never zero); a group that
-    // is not all dominant casts, and every independent, stays out: the first payable selection is the plan.
-    if (num_groups > 0 && !HumanPlayActive() && !DecisionUnpruned() && ResolveProvider(state).GreedyCastsAllFirst(state))
+    // THE VALUE BOUND (MTG_GREEDY_VALUE_BOUND, DEFAULT ON, for a provider that declares GreedyValueIsSum; Shrines,
+    // 2026-12-27). An IDENTITY, not a prune: consider() keeps the payable selection with the highest value, ties to the
+    // smallest mask, whatever the visiting order. When the value is the plain sum of the actions' evals and every selection
+    // has the same win verdict, two things follow.
+    //  * The best completion of a partial position is known: each open group's best option. If even that cannot beat the
+    //    best so far (lower value, or equal value and not a smaller mask), the subtree holds no replacement.
+    //  * The completion of the EMPTY position is the optimum outright when it is payable: no walk at all.
+    // The old walk paid for all 2^n subsets of a hand it could cast whole. MTG_GREEDY_VALUE_BOUND_VERIFY=1 also runs the
+    // full walk and reports any difference.
+    bool vb_verify = false;
+    Plan vb_best0; std::vector<int> vb_sel0; int vb_mask0 = 0;
+    std::vector<int> vb_result;
+    if (!(any_ritual || any_rock) && !conditional_orchard && !HumanPlayActive() && GreedyValueBoundOn()
+        && provider.GreedyValueIsSum(state)
+        && ev == nullptr && !any_held && !greedy_trick_hold && !has_greedy_prefix_value && !has_extra_lethal
+        && !selected_prefix_rule && route_win_j < 0 && pay_fodder_prefix.size() <= 1 && sac_victim_prefix.size() <= 1
+        && std::none_of(cands.begin(), cands.end(), [](const Action& a)
+           { return a.direct_damage != 0 || a.haste_attack_power != 0 || a.vial_attack_power != 0 || a.cost.has_x
+                 || a.cond_artifact_haste_power != 0 || a.haste_prowess || a.sacrifice_land || a.max_casts_after >= 0; }))
     {
-        const DecisionProvider& gp = ResolveProvider(state);
-        std::vector<int> dom;
-        long long min_mv = 0;
-        for (int g = 0; g < num_groups; ++g)
+        // pick[g]: the member of group g in the smallest-mask selection of maximal value (-1 = none). Index 31 is the sign
+        // bit of consider()'s int mask, so it counts as the smallest (CanonSubsetMaskLess has the same rule).
+        const std::size_t G = groups.size();
+        std::vector<int> pick(G, -1), base = auto_sel;
+        long long base_val = 0;
+        for (int j : auto_sel) { base_val += cands[j].eval; }
+        std::vector<long long> below(G + 1, 0);   // below[g] = the most groups 0..g-1 can still add
+        for (std::size_t g = 0; g < G; ++g)
         {
-            bool all = !groups[g].empty();
-            int  mv  = std::numeric_limits<int>::max();
+            int top = 0;
+            for (int j : groups[g]) { top = std::max(top, cands[j].eval); }
             for (int j : groups[g])
             {
-                const Action& a = cands[j];
-                if (a.kind != Action::Kind::CastFromHand || a.def == nullptr) { all = false; break; }
-                const int cls = gp.CastDominanceClass(state, *a.def);
-                if (cls < 0 || !(cls & DecisionProvider::kCastDomAdd)) { all = false; break; }
-                mv = std::min(mv, a.cost.ManaValue());
+                if (cands[j].eval != top || (top == 0 && j != 31)) { continue; }
+                if (pick[g] < 0 || j == 31 || (pick[g] != 31 && j < pick[g])) { pick[g] = j; }
             }
-            if (all) { dom.push_back(g); min_mv += mv; }
+            below[g + 1] = below[g] + top;
         }
-        // A total cost over the walk's own mana ceiling cannot be paid: straight to the walk.
-        if (dom.size() > 1 && (mana_bound == std::numeric_limits<int>::max() || min_mv <= mana_bound))
+        for (int j : independent)
+        { if (cands[j].eval > 0 || (cands[j].eval == 0 && j == 31)) { base.push_back(j); base_val += cands[j].eval; } }
+        // Could a selection of value `val` whose smallest-mask form is `s` still replace the best?
+        std::vector<int> probe;
+        auto beats = [&](long long val) -> bool   // reads `probe`
         {
-            std::vector<int> digit(dom.size(), 0), sel;
-            for (bool more = true; more && !walk_exhausted; )
-            {
-                sel = auto_sel;
-                for (std::size_t k = 0; k < dom.size(); ++k) { sel.push_back(groups[dom[k]][digit[k]]); }
-                const std::size_t want = sel.size();
-                consider(sel);
-                if (best_sel.size() >= want) { return materialize_best(); }
-                more = false;
-                for (std::size_t k = 0; k < dom.size(); ++k)
-                {
-                    if (++digit[k] < static_cast<int>(groups[dom[k]].size())) { more = true; break; }
-                    digit[k] = 0;
-                }
-            }
+            if (val != best.value) { return val > best.value; }
+            std::sort(probe.begin(), probe.end());
+            return CanonSubsetMaskLess(probe, best_sel, best_mask);
+        };
+        vb_verify = GreedyValueBoundVerifyOn();
+        if (vb_verify) { vb_best0 = best; vb_sel0 = best_sel; vb_mask0 = best_mask; }
+        std::vector<int> root = base;
+        for (int j : pick) { if (j >= 0) { root.push_back(j); } }
+        std::sort(root.begin(), root.end());
+        bool solved = root.empty();
+        if (!root.empty() && vial_ok(root))
+        {
+            std::vector<int> s = root;
+            foldsel::g_from_odometer = true;
+            consider(s);
+            solved = best_sel == root;
         }
+        if (!solved && !walk_exhausted)
+        {
+            std::vector<int> mv(cands.size(), 0);
+            for (std::size_t j = 0; j < cands.size(); ++j) { mv[j] = cands[j].cost.ManaValue(); }
+            // An early incumbent: the picks, cheapest first, as many as the real payer accepts.
+            std::vector<int> cheap;
+            for (int j : pick) { if (j >= 0) { cheap.push_back(j); } }
+            std::stable_sort(cheap.begin(), cheap.end(), [&](int a, int b) { return mv[a] < mv[b]; });
+            for (std::size_t k = cheap.size(); k-- > 1 && !walk_exhausted; )
+            {
+                std::vector<int> s = auto_sel;
+                s.insert(s.end(), cheap.begin(), cheap.begin() + static_cast<std::ptrdiff_t>(k));
+                long long c = 0;
+                for (int j : s) { c += mv[j]; }
+                if (c > mana_bound || !vial_ok(s)) { continue; }
+                std::sort(s.begin(), s.end());
+                const std::vector<int> want = s;
+                foldsel::g_from_odometer = true;
+                consider(s);
+                if (best_sel == want) { break; }
+            }
+            std::vector<int> choice(G, 0), s;
+            std::function<void(std::size_t, long long, long long)> walk = [&](std::size_t g, long long cost, long long val)
+            {
+                if (walk_exhausted || cost > mana_bound) { return; }
+                if (++g_walk_abandon_acc >= kWalkAbandonStride)
+                {
+                    g_walk_abandon_acc = 0;
+                    if (gamework::Poll()) { walk_exhausted = true; return; }
+                }
+                if (val + below[g] < best.value) { return; }
+                probe = base;
+                for (std::size_t h = 0; h < G; ++h)
+                {
+                    if (h < g) { if (pick[h] >= 0) { probe.push_back(pick[h]); } }
+                    else if (choice[h] > 0) { probe.push_back(groups[h][choice[h] - 1]); }
+                }
+                if (!beats(val + below[g])) { return; }
+                if (g > 0)
+                {
+                    for (int c = 0; c <= static_cast<int>(groups[g - 1].size()); ++c)
+                    {
+                        choice[g - 1] = c;
+                        const int j = c > 0 ? groups[g - 1][c - 1] : -1;
+                        walk(g - 1, cost + (j >= 0 ? mv[j] : 0), val + (j >= 0 ? cands[j].eval : 0));
+                    }
+                    choice[g - 1] = 0;
+                    return;
+                }
+                if (!copy_class.empty() && FungibleEquipCopyViolated(copy_class, choice)) { return; }
+                for (int im = 0; im < (1 << num_ind) && !walk_exhausted; ++im)
+                {
+                    s = auto_sel;
+                    for (std::size_t h = 0; h < G; ++h) { if (choice[h] > 0) { s.push_back(groups[h][choice[h] - 1]); } }
+                    long long c = cost;
+                    for (int b = 0; b < num_ind; ++b)
+                    { if (im & (1 << b)) { s.push_back(independent[b]); c += mv[independent[b]]; } }
+                    if (s.empty() || c > mana_bound) { continue; }
+                    long long v = 0;
+                    for (int j : s) { v += cands[j].eval; }
+                    probe = s;
+                    if (!beats(v) || !vial_ok(s)) { continue; }
+                    foldsel::g_from_odometer = true;
+                    consider(s);
+                }
+            };
+            walk(G, 0, base_val);
+        }
+        if (!vb_verify || walk_exhausted) { return materialize_best(); }
+        vb_result = best_sel;
+        best = vb_best0; best_sel = vb_sel0; best_mask = vb_mask0;
     }
     if (!(any_ritual || any_rock))
     {
@@ -77533,6 +77628,21 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
         consider(hold_sel);
     }
 
+    if (vb_verify)
+    {
+        static std::atomic<long long> s_seen{0}, s_diff{0};
+        s_seen.fetch_add(1, std::memory_order_relaxed);
+        if (vb_result != best_sel)
+        {
+            s_diff.fetch_add(1, std::memory_order_relaxed);
+            std::string a, b;
+            for (int j : vb_result) { a += cands[j].card_name.str() + "#" + std::to_string(j) + ","; }
+            for (int j : best_sel)  { b += cands[j].card_name.str() + "#" + std::to_string(j) + ","; }
+            std::fprintf(stderr, "[value-bound] DIFF t%d bound[%s] walk[%s]\n", state.turn_number, a.c_str(), b.c_str());
+        }
+        struct Printer { ~Printer() { std::fprintf(stderr, "[value-bound] solves=%lld diffs=%lld\n", s_seen.load(), s_diff.load()); } };
+        static Printer s_printer;
+    }
     return materialize_best();
 }
 
@@ -104086,6 +104196,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
         if (fresh_mint_memo < 0) { fresh_mint_memo = FreshMintSpendableNow(state, state.active_player_index) ? 1 : 0; }
         return fresh_mint_memo == 1;
     };
+    const bool dom_pay_checked = !HumanPlayActive() && !DecisionUnpruned()
+        && ResolveProvider(state).CastDominanceLive(state) && ResolveProvider(state).CastDominancePayChecked(state);
     eval_and_push_body = [&](const std::vector<int>& sel)
     {
         // Both provenance flags must be consumed even when pricing stops this walk.
@@ -106995,6 +107107,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                 }
             }
         }
+        // DecisionProvider::CastDominancePayChecked: name an unpayable plan, so the dominance fold never drops a line for it.
+        if (dom_pay_checked && !sel.empty() && !SubsetPayableAsExecuted(state, cands, sel)) { plan.would_drop.push_back("unpaid"); }
         plans.push_back(std::move(plan));
         if (tutor_variant)
         {
@@ -127366,6 +127480,7 @@ static void CastDominanceFold(const GameState& state, std::vector<TurnSolver::Pl
         {
             if (j == i || veto[j]) { continue; }
             const TurnSolver::Plan& q = all[j];
+            if (!q.would_drop.empty()) { continue; }   // CastDominancePayChecked: the payer cannot make all of q
             // (A) q = p + one cast-dominant cast, same land.
             if (a_cand[i] && any_dom && q.actions.size() == p.actions.size() + 1 && q.land_to_play == p.land_to_play)
             {

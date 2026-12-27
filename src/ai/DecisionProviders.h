@@ -5338,7 +5338,7 @@ public:
     bool TutorNeedsCandidate(const GameState& s, int controller, const CardParams& pp) const override;
     // Nothing in this list draws in a main phase after a cast (Calm Waters resolves before the first action), so a Grove
     // sacrificed before the casts reaches nothing the trailing one does not, and leaves Serra's Sanctum one smaller. SOUND.
-    bool SacTutorTopLeadOffered(const GameState&, int) const override { return false; }
+    bool SacTutorTopLeadOffered(const GameState& s, int controller) const override;
     // A second copy of a legendary enchantment we control goes straight to the graveyard (or sends the first one there):
     // no trigger is ahead of it this turn and the count is unchanged. Held, it is discard fodder. SOUND for this list.
     // (Serra's Sanctum is a land drop, not a cast: a second one is still offered, and it is a real mana play.)
@@ -5359,7 +5359,9 @@ public:
     bool CastDominanceLive(const GameState& s) const override;
     int  CastDominanceClass(const GameState& s, const CardDefinition& d) const override;
     int  CastDominanceKeep(const GameState& s, const PlanView& v) const override;
-    bool GreedyCastsAllFirst(const GameState& s) const override;
+    bool CastDominancePayChecked(const GameState&) const override { return true; }
+    // Beyond the horizon: enchantments only, no haste, burn or combat trick, so a selection is worth the sum of its casts.
+    bool GreedyValueIsSum(const GameState&) const override { return true; }
     // The beyond-horizon land drop: a Forest-type land first while we control none (Utopia Sprawl's host).
     int  GreedyLandFirst(const GameState& s, int controller) const override;
 };

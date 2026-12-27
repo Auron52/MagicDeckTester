@@ -172,9 +172,20 @@ TEST_CASE("a depleted counter land makes its own colour only")
     CHECK(SrPay(m, "{W}"));
     CHECK_FALSE(SrPay(m, "{U}"));
     CHECK_FALSE(SrPay(m, "{R}"));
-    GameState c = SrBoard({ "Vivid Creek" });
-    CHECK(SrPay(c, "{U}"));
-    CHECK_FALSE(SrPay(c, "{W}"));
+    for (const int counters : { 0, 1 })   // the two other counter lands of the pool are what they were
+    {
+        GameState c = SrBoard({ "Vivid Creek" });
+        c.battlefield[0].charge_counters = counters;
+        CHECK(SrPay(c, "{U}"));
+        CHECK(SrPay(c, "{W}") == (counters > 0));
+        CHECK(SrPay(c, "{G}") == (counters > 0));
+        CHECK_FALSE(SrPay(c, "{C}"));
+        GameState t = SrBoard({ "Tendo Ice Bridge" });
+        t.battlefield[0].charge_counters = counters;
+        CHECK(SrPay(t, "{C}"));
+        CHECK(SrPay(t, "{U}") == (counters > 0));
+        CHECK(SrPay(t, "{W}") == (counters > 0));
+    }
 }
 
 TEST_CASE("Shattered Heights: a Shrine goes to the graveyard, a creature takes X")
@@ -247,6 +258,48 @@ TEST_CASE("Shrines: the cast-dominance fold drops the subsets, never the idle pa
     CHECK(seen.count({ "Honden of Infinite Rage", "Sanctum of Tranquil Light", "Sanctum of Stone Fangs" }) == 1);
     CHECK(seen.count({}) == 1);
     CHECK(seen.size() == 2);
+}
+
+TEST_CASE("Shrines: a dominating plan the payer cannot make drops nothing")
+{
+    // One Forest: Utopia Sprawl's red cannot pay for both; whatever the gates admit, each single cast stays.
+    GameState s = SrBoard({ "Forest", "Plains", "Swamp" }, { "Utopia Sprawl", "Wild Growth", "Sanctum of Stone Fangs" });
+    std::set<std::set<std::string>> seen;
+    std::set<std::set<std::string>> made;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        seen.insert(SrCasts(p));
+        GameState after = s;
+        TurnSolver::ApplyPlan(after, p, true);
+        std::set<std::string> in_play;
+        for (const char* n : { "Utopia Sprawl", "Wild Growth", "Sanctum of Stone Fangs" }) { if (SrCount(after, n) > 0) { in_play.insert(n); } }
+        made.insert(in_play);
+    }
+    CHECK(seen.count({}) == 1);
+    // Every maximal set the mana really makes is reached: {Sprawl or Growth on the Forest} plus Stone Fangs.
+    CHECK(made.count({ "Utopia Sprawl", "Sanctum of Stone Fangs" }) == 1);
+    CHECK(made.count({ "Wild Growth", "Sanctum of Stone Fangs" }) == 1);
+}
+
+TEST_CASE("Shrines: the idle pass is offered in both mains, with the land drop open or spent, and in a mid-phase re-solve")
+{
+    for (const bool pre : { true, false })
+    {
+        for (const int lands : { 0, 1 })
+        {
+            GameState s = SrBoard({ "Mountain", "Mountain", "Mountain", "Plains", "Sterling Grove", "Sanctum of Shattered Heights", "Sanctum of All" },
+                                  { "Honden of Infinite Rage", "Sanctum of Tranquil Light", "Forest" });
+            SrPut(s, "Goblin Guide", 30, 0, 1);
+            if (!pre) { s.phase = Phase::PostCombatMain; }
+            s.players[0].lands_played_this_turn = lands;
+            s.floating_mana.red = 2;   // Fruitful Harvest's mana, part way through the phase
+            bool idle = false, cast = false;
+            for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, pre))
+            { idle = idle || (p.actions.empty() && p.land_to_play.empty()); cast = cast || !p.actions.empty(); }
+            CHECK(idle);
+            CHECK(cast);
+        }
+    }
 }
 
 TEST_CASE("Shrines: Sterling Grove looks for anything but a legend we have; it sits on top for this turn's draw")

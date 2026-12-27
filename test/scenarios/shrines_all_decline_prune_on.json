@@ -1,0 +1,42 @@
+{
+  "_comment": [
+    "Shrines (2026-12-27, part 2), the provider's trigger prune ON. A Sterling Grove already used (graveyard) left Paradox Haze on top. Taking Tranquil Light with Sanctum of All in turn 4's upkeep shuffles the Haze away: Infinite Rage deals 3 + 3 by turn 5 and wins on turn 6. Declining draws the Haze: 2 on turn 4, then the Shrine is put in turn 5's first upkeep and the Rage deals 3 in each of the two upkeeps, 8 in all."
+  ],
+  "deck": "decks/Shrines/Shrines.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "turn": 3,
+  "opponent_life": 8,
+  "resume_at": "main2",
+  "battlefield": [
+    {
+      "name": "Sanctum of All"
+    },
+    {
+      "name": "Honden of Infinite Rage"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Plains"
+    }
+  ],
+  "hand": [],
+  "graveyard": [
+    "Sterling Grove"
+  ],
+  "library_top": [
+    "Paradox Haze",
+    "Sanctum of Tranquil Light"
+  ],
+  "library_filler": "Forest",
+  "library_size": 30,
+  "depth": 3,
+  "budget_ms": 0,
+  "max_turns": 7,
+  "expect_win_turn": 5
+}

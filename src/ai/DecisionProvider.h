@@ -6016,11 +6016,14 @@ public:
     enum : int { kCastDomAdd = 1, kCastDomLandOk = 2, kCastDomOpensBp = 4 };
     virtual bool CastDominanceLive(const GameState&) const { return false; }
     virtual int  CastDominanceClass(const GameState&, const CardDefinition&) const { return 0; }
-    // GreedyCastsAllFirst -- the BEYOND-HORIZON greedy solve only: try first the selections that cast something from EVERY
-    // group of kCastDomAdd casts (CastDominanceClass), and take the first payable one instead of walking every subset. No
-    // payable one -> the ordinary walk. For a deck whose every cast is worth making whenever the mana allows, the subset
-    // walk ends there anyway, after 2^n payments. Default false -> byte-identical.
-    virtual bool GreedyCastsAllFirst(const GameState&) const { return false; }
+    // CastDominancePayChecked -- the enumerator's mana gates over-admit (a land Aura's colour, Serra's Sanctum's growth), so
+    // a dominating plan may be one the payer cannot make. True: every plan is asked of the real payer when it is built, and
+    // an unpayable one (Plan::would_drop) dominates nothing. Default false: nothing asked.
+    virtual bool CastDominancePayChecked(const GameState&) const { return false; }
+    // GreedyValueIsSum -- the greedy solve (beyond the horizon) only: "a selection's value is the plain sum of its actions'
+    // evals, and no selection changes whether this turn's attack wins". Lets it bound its subset walk (an identity; see
+    // MTG_GREEDY_VALUE_BOUND). Default false -> the ordinary walk.
+    virtual bool GreedyValueIsSum(const GameState&) const { return false; }
     // CastDominanceKeep -- asked for each plan the fold would otherwise be free to drop (it passed the candidate
     // tests); a nonzero mask KEEPS it from the named fold(s): the provider knows a use for the mana that plan leaves
     // unspent which its dominating sibling might not afford (Maze's End P7 x P6: an off-main Maze's End activation).

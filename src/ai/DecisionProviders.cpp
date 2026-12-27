@@ -66823,8 +66823,14 @@ static bool PanglacialOrderOn() { static const bool on = EnvOn("MTG_PANGLACIAL_O
 // ---- SHRINES ------------------------------------------------------------------------------------------------------
 namespace
 {
-bool ShrinesTriggerPruneOn() { static const bool on = EnvOn("MTG_SHRINES_TRIGGER_PRUNE", true); return on; }
-bool ShrinesCastDominanceOn() { static const bool on = EnvOn("MTG_SHRINES_CAST_DOMINANCE", true); return on; }
+bool ShrinesTriggerPruneOn()
+{ static const bool on = EnvOn("MTG_SHRINES_TRIGGER_PRUNE", true); return heurarm::Flag(heurarm::SHRINES_TRIGGER_PRUNE, on); }
+bool ShrinesCastDominanceOn()
+{ static const bool on = EnvOn("MTG_SHRINES_CAST_DOMINANCE", true); return heurarm::Flag(heurarm::SHRINES_CAST_DOMINANCE, on); }
+bool ShrinesLegendPruneOn()
+{ static const bool on = EnvOn("MTG_SHRINES_LEGEND_PRUNE", true); return heurarm::Flag(heurarm::SHRINES_LEGEND_PRUNE, on); }
+bool ShrinesGroveTrailingOn()
+{ static const bool on = EnvOn("MTG_SHRINES_GROVE_TRAILING", true); return heurarm::Flag(heurarm::SHRINES_GROVE_TRAILING, on); }
 bool ShrinesPruning() { return !HumanPlayActive() && !DecisionUnpruned(); }
 bool ControlsName(const GameState& s, int me, const InternedName& n)
 {
@@ -66894,12 +66900,14 @@ bool ShrinesProvider::TutorNeedsCandidate(const GameState&, int, const CardParam
 bool ShrinesProvider::OfferDuplicateLegendCast(const GameState& s, int controller, const CardDefinition& def) const
 {
     if (HumanPlayActive()) { return true; }
-    if (def.card.HasSupertype(Supertype::Legendary) && def.card.IsEnchantment() && ControlsName(s, controller, def.card.m_name))
+    if (ShrinesLegendPruneOn() && !DecisionUnpruned()
+        && def.card.HasSupertype(Supertype::Legendary) && def.card.IsEnchantment() && ControlsName(s, controller, def.card.m_name))
     { return false; }
     return DeckProvider::OfferDuplicateLegendCast(s, controller, def);
 }
 bool ShrinesProvider::OfferSecondHandLegendCast(const GameState&, int, const CardDefinition& def) const
-{ return !def.card.IsEnchantment(); }
+{ return !def.card.IsEnchantment() || !ShrinesLegendPruneOn() || DecisionUnpruned(); }
+bool ShrinesProvider::SacTutorTopLeadOffered(const GameState&, int) const { return !ShrinesGroveTrailingOn() || DecisionUnpruned(); }
 
 std::vector<std::string> ShrinesProvider::ActivationDiscardCandidates(const GameState& s, const CardDefinition& src_def,
                                                                      const std::vector<std::string>& names) const
@@ -67010,7 +67018,6 @@ int ShrinesProvider::CastDominanceClass(const GameState&, const CardDefinition& 
 }
 int ShrinesProvider::CastDominanceKeep(const GameState&, const PlanView& v) const
 { return v.actions->empty() && v.land->empty() ? kCastDomKeepBoth : 0; }   // the idle pass always stays
-bool ShrinesProvider::GreedyCastsAllFirst(const GameState&) const { return ShrinesCastDominanceOn(); }
 
 int ShrinesProvider::GreedyLandFirst(const GameState& s, int controller) const
 {
