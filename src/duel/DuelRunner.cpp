@@ -5398,6 +5398,39 @@ bool CrackHeldFetch(GameState& st, int num, const std::string& target)
     return false;
 }
 
+}  // namespace (reopened below)
+
+bool BoundaryBetter(const BoundaryKey& c, const BoundaryKey& best)
+{
+    if (c.alive != best.alive) { return c.alive > best.alive; }
+    if (c.won != best.won) { return c.won > best.won; }
+    if (best.leaf < c.leaf) { return true; }
+    if (c.leaf < best.leaf) { return false; }
+    return c.res > best.res;
+}
+
+int BoundaryBest(const std::vector<BoundaryKey>& keys)
+{
+    int best = 0;
+    for (std::size_t i = 1; i < keys.size(); ++i)
+    { if (BoundaryBetter(keys[i], keys[static_cast<std::size_t>(best)])) { best = static_cast<int>(i); } }
+    return best;
+}
+
+int EotCrackTargetOf(std::size_t ci, std::size_t n_targets, bool hold_first)
+{
+    if (hold_first) { return ci >= 1 && ci <= n_targets ? static_cast<int>(ci) - 1 : -1; }
+    return ci < n_targets ? static_cast<int>(ci) : -1;
+}
+
+int EotCrackPickOf(int best, std::size_t n_targets, bool hold_first)
+{
+    const int t = EotCrackTargetOf(static_cast<std::size_t>(std::max(0, best)), n_targets, hold_first);
+    return t < 0 ? static_cast<int>(n_targets) : t;
+}
+
+namespace
+{
 // THE END-OF-OPPONENT'S-TURN CRACK (the USER's timing model, 2026-12-05: "Except for with the fetch, we cannot react on
 // this decision at instant speed."). A fetch our line did not need is held (DuelLandTimingFold) and cracked here, at
 // the end of the opponent's turn, into a TAPPED land. WHICH land is SEARCHED: each target of the fetch's list (the
@@ -5434,9 +5467,7 @@ int SearchBoundary(const Side& X, const GameState& st, std::size_t n_cands, cons
         // fetch / Evening / Devil / Orchard models (this used to set five of them by hand, with no hook and no Devil).
         const ScratchModelScope model_scope(*X.cfg, CopyBudgetMs(*X.cfg), "boundary", fc);
         bool have = false;
-        int best_won = 0, best_alive = 0;
-        long long best_res = 0;
-        LeafScore best;
+        BoundaryKey best;
         for (std::size_t ci = 0; ci < n_cands; ++ci)
         {
             GameState g = st;
@@ -5489,13 +5520,10 @@ int SearchBoundary(const Side& X, const GameState& st, std::size_t n_cands, cons
                               res, b_life, b_olife, g.players[0].life, g.players[1].life);
                 *keys += buf;
             }
-            const bool tie_leaf = !(best < sc) && !(sc < best);
-            const bool better = !have || alive > best_alive
-                             || (alive == best_alive && (won > best_won || (won == best_won
-                                 && (best < sc || (tie_leaf && res > best_res)))));
-            if (better)
+            const BoundaryKey key{ alive, won, sc, res };
+            if (!have || BoundaryBetter(key, best))
             {
-                have = true; best_alive = alive; best_won = won; best = sc; best_res = res;
+                have = true; best = key;
                 best_i = static_cast<int>(ci);
             }
         }
@@ -5505,12 +5533,34 @@ int SearchBoundary(const Side& X, const GameState& st, std::size_t n_cands, cons
     return best_i;
 }
 
-int SearchFetchCrack(const Side& X, const GameState& st, int num, const std::vector<std::string>& cands,
-                     std::uint64_t seed, long long abandon_units, int gi, long long& cpu_us)
+// HOLD WINS TIES (duel-fetchhold, 2026-12-27; MTG_DUEL_EOT_HOLD_TIES, default ON, A/B switch only). The crack pays 1
+// life that the hold keeps, and the hold's own playout turn may still crack the fetch in a main phase where the line
+// needs the land (the crack-first roots). So a crack that only TIES the hold buys nothing the scoring can see: the life
+// is spent at the same time or later, for the same mana. HOLD is scored FIRST and a crack must score STRICTLY better
+// (a shock target entering tapped for free where the hold's turn pays 2 for it untapped, a cast the earlier land
+// enables, a better draw) to be chosen. Before, hold was scored last and every exact tie cracked: the executor spent a
+// life point the turn's own search had kept (duel-forecast EE-Cyclone 00 round 2: the search kept Wooded Foothills
+// uncracked for its life, the end step cracked it anyway). The ORDER of the crack targets is unchanged (the provider's
+// order breaks ties among them); "do nothing" stays a candidate either way. =0 restores hold-last (ties crack).
+static bool EotHoldTiesOn()
 {
+    static const bool on = EnvOn("MTG_DUEL_EOT_HOLD_TIES", true);   // DEFAULT ON; =0 restores hold-last
+    return on;
+}
+
+int SearchFetchCrack(const Side& X, const GameState& st, int num, const std::vector<std::string>& cands,
+                     std::uint64_t seed, long long abandon_units, int gi, long long& cpu_us, std::string* keys)
+{
+    // EotCrackTargetOf / EotCrackPickOf (DuelRunner.h): hold first (ties hold) or last (ties crack); the return value is
+    // the caller's encoding either way (== cands.size(): hold on).
+    const bool hold_first = EotHoldTiesOn();
     const auto apply = [&](std::size_t ci, GameState& g)
-    { if (ci < cands.size()) { CrackHeldFetch(g, num, cands[ci]); } };
-    return SearchBoundary(X, st, cands.size() + 1, apply, seed, abandon_units, gi, cpu_us);   // == cands.size(): hold on
+    {
+        const int t = EotCrackTargetOf(ci, cands.size(), hold_first);
+        if (t >= 0) { CrackHeldFetch(g, num, cands[static_cast<std::size_t>(t)]); }
+    };
+    const int best = SearchBoundary(X, st, cands.size() + 1, apply, seed, abandon_units, gi, cpu_us, {}, keys);
+    return EotCrackPickOf(best, cands.size(), hold_first);
 }
 
 // Q9 (e) THE END-OF-TURN CRACK'S SHUFFLE, FROM THE OTHER SIDE (USER 2026-12-22, Q9: "Cards like Cosi's Trickster could be
@@ -5627,7 +5677,17 @@ void EndOfTurnFetchCracks(Side& X, int round, const DuelConfig& cfg, int gi, Sid
             const int k = X.cfg->human->Ask(a);
             pick = k <= 0 ? static_cast<int>(cands.size()) : k - 1;
         }
-        else { pick = SearchFetchCrack(X, snap, num, cands, seed, cfg.abandon_units, gi, c); }
+        else
+        {
+            std::string keys;
+            pick = SearchFetchCrack(X, snap, num, cands, seed, cfg.abandon_units, gi, c, cfg.log ? &keys : nullptr);
+            // Log only: every candidate's comparison keys (SearchBoundary's WP9b format; candidate order as scored).
+            if (cfg.log)
+            {
+                Trace("[duel-resp] job=%s gi=%d by=%s round=%d end-of-turn crack keys fetch=%d hold=%s %s\n", cfg.job, gi,
+                      X.cfg->name.c_str(), round, num, EotHoldTiesOn() ? "first" : "last", keys.c_str());
+            }
+        }
         X.xc_cpu_us += c;
         if (pick >= static_cast<int>(cands.size()))
         {
