@@ -1,6 +1,6 @@
 # Bucket bottoming: a test-speed bottoming lever built from the deck's discard buckets
 
-**Status: PLAN (USER 2026-12-27). Switching gets tested per deck once that deck's policy is USER-approved.** Nothing is built. Shipped bottoming does not change. Per
+**Status: BUILT 2026-12-27 on `wip/bucket-bottom-20261227` (both levers default OFF; see "Built" below). Switching gets tested per deck once that deck's policy is USER-approved.** Shipped bottoming does not change. Per
 the standing rule, bottoming changes before a deck's mulligan profile only as a lever for measurement
 runs, applied to both arms.
 
@@ -185,3 +185,42 @@ confident in the 1v1 and control-card state.
 - Keep the lever free of goldfish assumptions, so that feature/control-mode can cherry-pick it.
 - Bring the keep-rule draft (the "Keeps" section above) forward for 1v1, since 1v1 has no keep table to
   fall back on.
+
+## Built (2026-12-27, branch `wip/bucket-bottom-20261227`)
+
+Three heurarm slots (`src/ai/HeuristicArm.h`), so a pooled batch can carry each arm in a job's `flags`
+block. Every default leaves shipped play byte-identical.
+
+| Lever | Default | What it does (`AIEngine::BottomCards`) |
+|---|---|---|
+| `MTG_BOTTOM_VIA_DISCARD` | OFF | Arm C. No trial games. Each bottom is `DiscardPolicyBottomPick`: the provider's `CleanupDiscardCandidates` top shed on `BottomPreGameState` (the set-up state with the bottoming player's permanents removed, turn 1, cleanup step, no land played), re-asked after every bottom. Staged and required-piece protection comes with the provider call. A provider whose `HasCleanupDiscardPolicy(state)` is false gets `HeuristicBottomPick` (the stopgap). |
+| `MTG_BOTTOM_BLIND_ROLLOUTS` | OFF | Arm B. The shipped trial games, each copied from ONE blinded state: the bottoming player's library re-shuffled (`ShuffleUnseen`) from `BlindBottomSeed` (splitmix64 of the game seed, a tag and the hand's card numbers), every other player's library re-shuffled from a derived seed, and the rollout shuffle salt re-keyed. Every legal subset, per-candidate step and refine trial of the decision reads that same library, so the candidates are compared fairly and the sound trial cuts (turn cut, preference order, name dedupe, shared TT) hold as on the real order. Chosen bottoms are mirrored into the blind copy. Deterministic and thread-invariant. The NC blind-K bottomer (`MTG_NC_BLIND_BOTTOM`) takes precedence when set. |
+| `MTG_BOTTOM_ROLLOUTS` | ON | Moved from a process-wide `EnvOn` to a slot (same default) so the stopgap arm pools with the others. |
+
+**Provider opt-in.** `DecisionProvider::HasCleanupDiscardPolicy(const GameState&)` defaults to false. A
+deck opts in with a one-line override once its bucket code has been checked on an empty pre-game board;
+returning the policy's own on/off flag means a policy switched off also falls back. Only Cantrips opts in
+on this branch (`cantripsbuckets::On()`): its `Retain` nets every quota against the board (threat, mana,
+colours, `drop_open`) and checks affordability with the payment backtracker, which on an empty board
+measures the hand alone. Wild Pair has buckets but is not in this tree, so it is not wired here. The
+other USER-settled bucket decks (Five Colour, Elves, Burn, Critter/Selesnya Lifegain, Zombies,
+Fluctuator, ...) are not opted in yet: each needs its pre-game check first.
+
+**1v1 portability (USER 2026-12-27: the lever is the 1v1 bottoming stopgap).** The pre-game state is a
+copy of the state the normal game setup built, so a 1v1 opponent's hand and library, 2HG heads, and
+anything a format puts in play before turn 1 are left untouched. Only the bottoming player's side and
+the turn clock are normalised. The blind arm also blinds every other player's library. The change is
+self-contained (`HeuristicArm.h`, `DecisionProvider.h`, the Cantrips override, `AIEngine.cpp/.h`, one
+unit-test file and its CMake lines), so it cherry-picks onto `feature/control-mode`.
+
+**Unit tests** (`test/unit/test_bottom_via_discard.cpp`, in `mtg-test` and `mtg-cantrips-test`):
+- Cantrips, fixed hand {Guttersnipe, Island, Steam Vents, Sulfur Falls, Brainstorm, Ponder, Lightning
+  Bolt}: N=1 and N=2 equal the provider's sequential cleanup picks, run no trial games, put the cards
+  on the bottom in pick order, and N=1 sheds the Lightning Bolt. The same equality holds on 12 opening
+  hands at N=1 and N=2.
+- Fallback: Accomplished Alchemist (no policy) and Cantrips with `MTG_CANTRIPS_BUCKETS=0` both give
+  `HeuristicBottomPick`'s sequential picks, identical to `MTG_BOTTOM_ROLLOUTS=0`.
+- Blind: the seed moves with the game seed and the hand. Through `SetBottomTrialObserver`, shipped
+  trials see the real library order (so the seam sees what the rollouts see). Blind trials, at N=1
+  (per-candidate) and N=2 (legal-subset table), all see one shared blind library, never the real order.
+  Two runs give identical picks and identical trial libraries.
