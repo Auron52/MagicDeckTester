@@ -24,6 +24,10 @@ Worktree `.claude/worktrees/duel-forecast`, branch `wip/duel-forecast` (pushed).
   digests. Tools: `build/scratch/eeplay/tools/diverge.py <old_trace_dir> <new_trace_dir> <job>`, and the per-side
   `<job>_gi<N>_{A,B}.txt` step lists.
 
+## Re-run status at handoff (14:30Z)
+Done: Stompy__Cyclone__00 (changed; verdict in the doc), Stompy__Cyclone__01 (unchanged), Cyclone__EE__01 (unchanged,
++50% wall). Cyclone__EE__00 is at round 7. 12 games remain.
+
 ## Remaining, in order
 1. When `rerun_new` games finish, judge each changed decision. Fill in "RERUN_PENDING" in the doc. In particular:
    does EE still Oblivion Ring its own Utopia Sprawl at round 3 in CEN__Cyclone__EE__00? (The probe has it at T3;
