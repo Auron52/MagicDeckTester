@@ -659,12 +659,15 @@ the CPU if possible."*), checking memory (`free -g`) first.
       the trials can be taken out of the deck's total. **The tool:** `scripts/suite_gate.py --cost
       decks/<Deck>` computes this ratio on each deck's standard play rows at its shipped setting, real =
       minus the batch line's `bottom_work=` / `bottom_msec=`, and prints it in BOTH units and ms with the d3
-      b10 ratio beside them. The gated one is the `GATED_CURRENCY` constant (units today). Units are not a
+      b10 ratio beside them. The gated one is the `GATED_CURRENCY` constant (wall ms since USER 2026-12-27). Units are not a
       uniform cross-deck currency (tree work in leaf/hybrid shapes is uncharged; per-deck re-prices such as a
       provider's plan-list price bill work other decks are not billed for). **Which currency (USER
       2026-12-26):** *"The 0.65 is preferably wall time, but on this box we should use work units because of
-      contention."* So wall ms is the preferred reading where the box is quiet enough to trust it; on a shared,
-      contended box (this devcontainer) gate on units and report ms beside them. A suite deck is timed from one pooled tier run filtered to it and Hinata; a deck
+      contention."* and then, settling it (USER 2026-12-27): *"If we can accurately measure wall time that is what
+      matters. Units or CPU time would be only in the case where we can't measure it."* The gate's run is ONE pooled,
+      interleaved batch holding both decks, so box load falls on both alike: the gate is on wall ms
+      (`GATED_CURRENCY = "ms"`), units reported beside. A borderline reading is re-measured on another seed (USER
+      2026-12-25), never settled by switching currency. A suite deck is timed from one pooled tier run filtered to it and Hinata; a deck
       not yet in the suite from one pooled probe batch (`--probe <stdout> <manifest>`; its play rows omit
       `depth` and carry the shipped `budget_ms`). Cache: `test/suite_cost.json` (metric `play_setting_real_v4`;
       entries of any older metric are dropped, never compared).

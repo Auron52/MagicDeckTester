@@ -128,30 +128,35 @@ class VerdictTests(unittest.TestCase):
         return rc, out.getvalue()
 
     def test_units_are_gated_against_the_multiple(self):
+        # units are gated only where wall cannot be measured (USER 2026-12-27); exercise that branch explicitly
         ref = self._ent(100000, 2000.0, budget=30, sidecar=True, d3=50000)
-        rc, out = self._verdict(self._ent(65000, 9000.0, d3=10000), ref)
+        with patch.object(suite_gate, "GATED_CURRENCY", "units"), \
+             patch.object(suite_gate, "_GATED_FIELD", "cost_per_game_units"):
+            rc, out = self._verdict(self._ent(65000, 9000.0, d3=10000), ref)
         self.assertEqual(rc, 0)                                # 0.650x in units passes, whatever ms says
         self.assertIn("0.650x", out)
         self.assertIn("4.500x", out)                           # ms reported beside
         self.assertIn("0.200x", out)                           # d3 b10 secondary
         self.assertIn("units-are-not-shape-neutral", out)      # sidecar mismatch note
-        rc, _ = self._verdict(self._ent(65001, 100.0), ref)
+        with patch.object(suite_gate, "GATED_CURRENCY", "units"), \
+             patch.object(suite_gate, "_GATED_FIELD", "cost_per_game_units"):
+            rc, _ = self._verdict(self._ent(65001, 100.0), ref)
         self.assertEqual(rc, 4)
 
     def test_the_gated_currency_is_one_switch_and_both_ratios_always_print(self):
         ref = self._ent(100000, 2000.0, budget=30)
         cand = self._ent(65000, 1400.0)                        # 0.650x units, 0.700x ms
-        self.assertEqual(suite_gate.GATED_CURRENCY, "units")   # the standing default until the USER answers
+        self.assertEqual(suite_gate.GATED_CURRENCY, "ms")      # USER 2026-12-27: wall time when it can be measured
         rc, out = self._verdict(cand, ref)
-        self.assertEqual(rc, 0)
+        self.assertEqual(rc, 4)                                # 0.700x ms fails, whatever units say
         self.assertIn("0.650x", out)
         self.assertIn("0.700x", out)
-        with patch.object(suite_gate, "GATED_CURRENCY", "ms"), \
-             patch.object(suite_gate, "_GATED_FIELD", "cost_per_game_ms"):
-            rc, out = self._verdict(cand, ref)
-        self.assertEqual(rc, 4)
-        self.assertIn("0.650x", out)
         self.assertIn("limit 0.65x on ms", out)
+        with patch.object(suite_gate, "GATED_CURRENCY", "units"), \
+             patch.object(suite_gate, "_GATED_FIELD", "cost_per_game_units"):
+            rc, out = self._verdict(cand, ref)
+        self.assertEqual(rc, 0)
+        self.assertIn("limit 0.65x on units", out)
 
     def test_no_play_row_is_not_measured_rather_than_a_pass(self):
         rc, out = self._verdict(self._ent(None, None), self._ent(100000, 2000.0, budget=30))
