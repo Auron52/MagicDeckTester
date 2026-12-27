@@ -31,7 +31,16 @@ DEFAULT ON, USER-agreed rule).
 "Doesn't mess up our mana" is `duelprov::LandNeedScore`: 4 x the maximum matching of the hand's nonland coloured
 pips (hybrid = either colour) against our mana sources plus the candidate (one pip per source; a battlefield fetch
 makes no mana), + 2 x the hand's distinct colour demands some source meets, + 1 for a land Aura's missing host
-subtype (Utopia Sprawl's Forest). A basic is preferred only when its score is at least the nonbasic's.
+subtype (Utopia Sprawl's Forest); all of that x 8, + a tie-break (0-7): the most-short colour the candidate makes
+(the hand's single-colour pips of that colour minus the sources already in play). A basic is preferred only when its
+score is at least the nonbasic's.
+
+Refinement after the first re-run (206d75640): the END-OF-TURN crack scores each target with next turn's land drop
+added (`LandNeedScoreNext`: the best single land in hand as one more source; a fetch in hand counts as the basic types
+it finds). EE-MBurn game 0's end step: no lands in play, hand Opalescence x2, Sterling Grove, a second Windswept Heath.
+On the target alone Temple Garden outscored both basics (10 vs 8/6), so the rule left Temple Garden. With the Heath in
+hand as next turn's W-or-G source all three tie, and the basic is kept. On our own turn (the mana is needed now) the
+dual still wins that comparison.
 
 * Land drop: `DuelBase::LandPlayOffered` refuses a nonbasic, non-fetch, non-land-search land while a basic in hand
   scores at least as high (`BasicDominatesLandDrop`). `GreedyLandHonoursOffer` is true against a punisher, so the
@@ -67,6 +76,11 @@ area. Evidence handed over; nothing changed here.
 Root cause: EE-MBurn seq 27-28. Temple Garden in play, so no colour is MISSING at colour level; rule (b) kept the
 first basic (Forest). Fix: under LAND NEED rule (b) picks the basic with the highest `LandNeedScore` among equal
 coverage (Plains pays Opalescence's second W), and applies only when that basic scores as high as the best target.
+
+Refinement after the first re-run (baa0b2d79): the tie-break term above. EE-MBurn game 1 r2: Temple Garden + Wild
+Growth in play, hand Opalescence, Sterling Grove, Idyllic Tutor, Enchantress's Presence, Wild Growth. Two sources meet
+two pips whichever basic is second, so Plains and Forest tied and the basics rule kept the first, Forest. The hand has
+four W pips and three G against one source of each, so W is the colour short: Plains.
 
 ## Item 5: fetch cracks not offered in response
 
