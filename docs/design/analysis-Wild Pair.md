@@ -1064,3 +1064,10 @@ attached, 2 threads in the lane, binary = `7dabefc41` source. Scratch `build/scr
   - LEAD (not acted on): holding a land drop when that pushes the hand past seven at cleanup looks dominated in goldfish
     for this list (the held land is played later anyway; the shed costs a spell). A possible sound fold, needs a proof
     against storage / depletion timing and Wild Pair before it is one.
+
+## USER ruling on M2 (2026-12-27)
+USER, VERBATIM: "2. Second main off is okay with me. It would pretty much just be for Griselbrand and only for when you attack
+with him. This is rare enough that I'm okay with it off unless you have numbers showing that it matters."
+The numbers (3-arm A/B above) show it does not: M2 ON 3 slower, 0 faster in 200 paired games, 1.77x units. So
+`MTG_WILDPAIR_M2` now defaults OFF (commit on wip/wildpair-20261225-claude after 2a5e706e6); the usable-this-turn fold stays
+(inert while M2 is off). Next: build + unit tests, Wild Pair smoke/regression GT accept (M2 off moves play), Stage 5.
