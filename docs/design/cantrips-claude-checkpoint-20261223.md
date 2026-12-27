@@ -804,3 +804,8 @@ PW agent a37a6b8 ended at ~253K after batch G 3d0ac8af4 (extra-Oath order); its 
 - Hinata moves under the landing (d5 s2002 20+ games, mostly faster; 2HG 7). Gate-tier audit killed (own).
 - Chain (bg byhwal1o1, scratch/cantrips-land2/reg/chain.sh): FULL regression tier on land2 (REG_DONE, reg.out) under
   claude-box.lock, then Planeswalkers Stage 4 (stage4.done). PW agent a37a6b8 retired; handoff logs/planeswalkers/handoff-2.md.
+
+## USER 2026-12-27 (currency): VERBATIM "If we can accurately measure wall time that is what matters. Units or CPU time would be only in the case where we can't measure it."
+- land2 536413a20: suite_gate GATED_CURRENCY="ms" (+tests, CLAUDE.md). Cantrips wall: 0.678x (RAS off, gate run) /
+  0.637x (RAS on, cost-ras run) -- borderline over with RAS off -> second reading from the running full regression tier
+  (same seeds, different load), then a fresh-seed probe if still over (USER 12-25: remeasure on another seed).
