@@ -287,7 +287,27 @@ deck really discards:
 > 7. If we have no way to get it then perhaps. If we have Enlightened Tutor to put One with the Multiverse on top for Triple
 > Triad certainly not.
 
-### Curses: the full order (revision 1, for USER review)
+### Curses: revision 1 (for USER review)
+
+USER 2026-12-27: *"When I say I want a full order I mean a full cast order, not for the discard heuristic. The discard
+heuristic is usually bucketing and, while we sometimes want to separate the buckets it doesn't require one item per
+line."* The bucket form below is the policy; the numbered list after it is the same policy unrolled, kept only as a
+worked reference.
+
+Keep buckets (quota-first, net of board):
+* **Mana:** B coverage (plus R when a red card is kept); lands to 5 (2 in hand while the board has fewer than 3);
+  accelerants up to 2 while sources < 6. The 6th source ranks below Brainspoil #1.
+* **Core Curses:** Curse of Misfortunes x1 (Brainspoil as its proxy when none is held or attached) plus ONE other Curse,
+  preferably Curse of Thirst (else Cruel Reality > Fool's Wisdom > Bloodletting).
+* **Finisher:** Jokulhaups x1 once a Curse is attached or kept.
+* **Follow-up:** Brainspoil x1, kept over the 6th mana.
+
+Overflow, shed first to last: Toxic Deluge; Jokulhaups #2+ (and Wildfire beside a kept Jokulhaups); Bolt #2+;
+Brainspoil #2+; mana beyond 6 (dead Sprawl, then Birds/Reach from T5, then basics adding no colour, duals/fetches
+last); Curses beyond the first extra; Wildfire (no Jokulhaups kept); Bolt #1; the first extra Curse (Thirst >
+Misfortunes #2 > Cruel Reality > Fool's Wisdom > Bloodletting); then the keep buckets from the bottom.
+
+Unrolled reference:
 
 One card per line. **Top = kept longest; a discard or bottom sheds from the BOTTOM of this list up.** "Net of board" means
 the line is skipped when the card is already attached or on our battlefield. Lands and accelerants count toward the
