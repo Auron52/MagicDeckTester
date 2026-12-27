@@ -740,7 +740,21 @@ int LandNeedScoreX(const GameState& state, int controller, const std::vector<con
         if (q.card.IsLand())
         { for (std::size_t h = 0; h < hosts.size() && h < 8; ++h) { if (has_sub(q.card, hosts[h])) { have_host[h] = true; } } }
     }
+    // Tie-break (below every other term): the colour the hand is most short of, pips minus the sources already in play.
+    // Two sources meet two pips whichever colour the second one makes, so MaxMatch alone cannot tell Plains from Forest
+    // beside Temple Garden for a hand of Opalescence, Sterling Grove and Idyllic Tutor (four W pips, three G).
+    int deficit[5] = { 0, 0, 0, 0, 0 };
+    for (int m : pips) { for (int k = 0; k < 5; ++k) { if (m == (1 << k)) { ++deficit[k]; } } }
+    for (int c : srcs) { for (int k = 0; k < 5; ++k) { if ((c & (1 << k)) != 0) { --deficit[k]; } } }
     if (extra_src != 0) { srcs.push_back(extra_src); }
+    int short_of = 0;
+    for (const CardDefinition* d : lands)
+    {
+        if (d == nullptr) { continue; }
+        const int col = ProducedColours(*d) & 31;
+        for (int k = 0; k < 5; ++k) { if ((col & (1 << k)) != 0) { short_of = std::max(short_of, deficit[k]); } }
+    }
+    short_of = std::min(short_of, 7);
     int host_bonus = 0;
     std::vector<char> host_got(hosts.size(), 0);
     for (const CardDefinition* d : lands)
@@ -762,7 +776,7 @@ int LandNeedScoreX(const GameState& state, int controller, const std::vector<con
     int covered = 0;
     for (int m : kinds)
     { for (int c : srcs) { if ((m & c) != 0) { ++covered; break; } } }
-    return 4 * MaxMatch(pips, srcs) + 2 * covered + std::min(host_bonus, 1);
+    return 8 * (4 * MaxMatch(pips, srcs) + 2 * covered + std::min(host_bonus, 1)) + short_of;
 }
 }  // namespace
 
