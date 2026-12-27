@@ -549,3 +549,37 @@ TEST_CASE("Shrines edge bound: next turn's most damage, worked by hand")
     SrPut(s, "Ajani's Pridemate", 42);           // a body the bound does not know
     CHECK_FALSE(pv.ProvenNoWinThrough(s, 6));
 }
+
+// ---- The play sweep's defects (2026-12-27, logs/shrines/sweep) ------------------------------------------------------
+namespace
+{
+int SrTapped(const GameState& s, const std::string& n)
+{ return static_cast<int>(std::count_if(s.battlefield.begin(), s.battlefield.end(), [&](const Permanent& p) { return p.tapped && p.card.m_name == n; })); }
+int SrCounters(const GameState& s, const std::string& n)
+{ for (const Permanent& p : s.battlefield) { if (p.card.m_name == n) { return p.charge_counters; } } return -1; }
+void SrVivid(GameState& s, int counters)
+{ for (Permanent& p : s.battlefield) { if (p.card.m_name.str().rfind("Vivid", 0) == 0) { p.charge_counters = counters; } } }
+}
+
+TEST_CASE("Shrines: an Aura line does not tap Serra's Sanctum before the Aura grows it")
+{
+    // Sweep seed 9101 T5's shape. Sanctum counts two enchantments; Sprawl and Sanctum of All make four. Sprawl's {G} is
+    // the Pool's; Swamp, Mountain, Plains and the enchanted Tomb hold the five colours, so nothing needs the Sanctum.
+    GameState s = SrBoard({ "Breeding Pool", "Serra's Sanctum", "Overgrown Tomb", "Vivid Meadow", "Vivid Creek", "Mountain", "Plains",
+                            "Sanctum of Tranquil Light", "Sanctum of Stone Fangs" },
+                          { "Utopia Sprawl", "Sanctum of All" });
+    SrVivid(s, 1);
+    int seen = 0;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        if (SrCasts(p) != std::set<std::string>{ "Utopia Sprawl", "Sanctum of All" }) { continue; }
+        GameState w = s;
+        TurnSolver::ApplyPlan(w, p, true);
+        REQUIRE(SrCount(w, "Sanctum of All") == 1);
+        ++seen;
+        // Untapped, or tapped for all four.
+        const bool ok = SrTapped(w, "Serra's Sanctum") == 0 || w.floating_mana.white >= 3;
+        CHECK(ok);
+    }
+    CHECK(seen > 0);
+}

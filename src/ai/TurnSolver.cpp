@@ -82017,6 +82017,28 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
                 }
                 if (reaches) { st_untap |= 1ull << i; }
             }
+            // Nor, while another payment exists, a SCALED SOURCE THE BATCH GROWS (Serra's Sanctum: every enchantment, the
+            // staged Auras themselves included; Priest of Titania: the batch's Elves). Stage 1 is the only part of the
+            // turn paid before anything resolves, so such a source tapped here makes its plan-start amount, while the
+            // per-cast payer after it taps it at the grown one (scaled sources rank last). Shrines play sweep seed 9101
+            // T5, {Utopia Sprawl onto Overgrown Tomb, Sanctum of All}: stage 1 tapped Serra's Sanctum beside the Breeding
+            // Pool that paid the {G}, and the line left {W}{W} where the two casts as separate lines leave {W}{W}{W}. A
+            // first pass holds these sources; a second one without the hold keeps every batch that needs them.
+            std::uint64_t st_fed = 0;
+            for (int i = 0; i < n && i < 64 && i < static_cast<int>(bf_snap.size()); ++i)
+            {
+                const Permanent& p = bf_snap[static_cast<std::size_t>(i)];
+                if (p.controller_index != active || p.tapped || p.def_absent) { continue; }
+                const CardDefinition* sd = CardDatabase::Instance().LookupCached(p.card);
+                if (sd == nullptr || !IsScaledManaDork(*sd) || sd->params.mana_per_life_gained) { continue; }
+                for (const Action& a : acts)
+                {
+                    if (a.kind != Action::Kind::CastFromHand) { continue; }
+                    const CardDefinition* cd = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+                    if (cd != nullptr && CastGrowsScaledDork(*sd, p, *cd)) { st_fed |= 1ull << i; break; }
+                }
+            }
+            std::uint64_t st_fed_now = 0;   // the hold of the pass running
             // Stage 1 under a reserve mask, from the snapshot (hosts held: it was taken under the hold). The
             // out_leftover is passed only to keep the produced colours exact -- the backtracker recolours units
             // the bill does not need without it -- and is not read: stage2_ok derives the leftover itself.
@@ -82025,7 +82047,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
                 restore_st();
                 return TapForCostBacktrack(state, c_aura, /*for_creature=*/false, ManaPool{},
                                            /*rp_colors=*/nullptr, /*fail_memo=*/nullptr, /*out_leftover=*/&lo_unused,
-                                           /*tapped_mask=*/0, /*untapped_max=*/-1, /*reserved_mask=*/mask | st_untap,
+                                           /*tapped_mask=*/0, /*untapped_max=*/-1, /*reserved_mask=*/mask | st_untap | st_fed_now,
                                            /*out_full_pool=*/&p1)
                     && PrepayColoursFit(p1, c_aura, nullptr, nullptr);
             };
@@ -82103,6 +82125,9 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
                 state.players[active].energy_counters = ear;
                 return o;
             };
+            for (int fed_pass = st_fed != 0 ? 0 : 1; fed_pass < 2 && !aura_staged; ++fed_pass)
+            {
+            st_fed_now = fed_pass == 0 ? st_fed : 0;
             for (int r = 0; r <= n_rungs && !aura_staged; ++r)
             {
                 const std::uint64_t hold = (r < n_rungs) ? rungs[r] : 0;
@@ -82157,6 +82182,27 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
                         ManaPool               b_p1    = p1;
                         int                    b_tn = 0, b_tf = 0;
                         tapped_shape(b_tn, b_tf);
+                        // First the sources the bill never needed: the DFS keeps the first covering set, useless taps
+                        // included, and a re-solve holding ONE of them may only pick up another useless one (the seed
+                        // 9101 board above: hold Serra's Sanctum and Vivid Meadow is tapped in its place, as many
+                        // sources and more colours, so the swap below refuses). Held together with everything the
+                        // solve left up, the re-solve is a strict subset of its taps.
+                        for (int c : cand)
+                        {
+                            if (!best_bf[static_cast<std::size_t>(c)].tapped) { continue; }   // released with another
+                            std::uint64_t up = 1ull << c;
+                            for (int i = 0; i < lim && i < 64; ++i)
+                            { if (!best_bf[static_cast<std::size_t>(i)].tapped) { up |= 1ull << i; } }
+                            ManaPool pt;
+                            if (!solve1(h1 | up, pt) || !stage2_ok(pt, hold)) { continue; }
+                            if (pain_guard && (state.players[active].life < b_la
+                                               || (PayEnergyLastOn() && state.players[active].energy_counters < b_ea)))
+                            { continue; }
+                            tapped_shape(b_tn, b_tf);
+                            best_bf = state.battlefield; b_p1 = pt; feas = true;
+                            b_la = state.players[active].life; b_lo = state.players[1 - active].life;
+                            b_oll = state.opponent_lost_life_this_turn; b_oll_noncombat = NoncombatStateSnapshot(state); b_ea = state.players[active].energy_counters;
+                        }
                         for (int c : cand)
                         {
                             const std::uint64_t trial = h1 | (1ull << c);
@@ -82217,6 +82263,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
                     }
                 }
                 combined = c_aura; produced = p1; ok = true; aura_staged = true; won_hold = hold;
+            }
             }
             if (!aura_staged) { restore_st(); }
             else if (!allow_partial)
@@ -82606,10 +82653,16 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
                             const bool fc = a.kind == Action::Kind::CastFromHand && d != nullptr && d->card.IsCreature();
                             if (c.ManaValue() > 0 && !TapForCostDirect(w, c, fc)) { ok_walk = false; break; }
                             if (a.kind != Action::Kind::CastFromHand || d == nullptr) { continue; }
-                            if (fc || IsLordPermanent(*d))
+                            // An enchantment too, where one of our lands counts them (Serra's Sanctum); an Aura on its host.
+                            if (fc || IsLordPermanent(*d) || (state.deck_has_enchantment_land && d->card.IsEnchantment()))
                             {
                                 Permanent perm;
                                 perm.card              = d->card;
+                                if (d->card.IsEnchantment() && a.enchant_target > 0)
+                                {
+                                    perm.card.m_number    = 2000000000 + static_cast<int>(k);   // never a real card number
+                                    perm.aura_attached_to = a.enchant_target;
+                                }
                                 perm.controller_index  = active;
                                 perm.owner_index       = active;
                                 perm.entered_this_turn = true;
