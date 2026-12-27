@@ -543,6 +543,16 @@ TEST_CASE("Puca's Mischief: the option list (decline + legal MV pairs), the fron
     CHECK(DnFind(r, il)->controller_index == 1);
     CHECK(DnFind(r, il)->age_counters == 1);
     CHECK(r.players[0].life == 20);
+    // The same crossing with the decline PINNED: the suspend arrivals run first and must not eat the pin. Nothing is
+    // exchanged, and the pin is spent by the time the upkeep is over.
+    GameState d = s;
+    for (Permanent& p : d.battlefield) { if (p.card.m_number == il) { p.age_counters = 0; p.echo_resolved = true; } }
+    d.scripted_upkeep_land_search = decline_rank;
+    REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(d));
+    REQUIRE(DnFind(d, big) != nullptr);
+    CHECK(DnFind(d, big)->controller_index == 1);
+    CHECK((DnFind(d, il) == nullptr || DnFind(d, il)->controller_index == 0));
+    CHECK(d.scripted_upkeep_land_search == -1);
 }
 
 TEST_CASE("Puca's Mischief: human exchange asks yes then both permanent targets")
