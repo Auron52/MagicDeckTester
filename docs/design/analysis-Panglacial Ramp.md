@@ -242,3 +242,5 @@ Bar for the bottoming switch (USER, same day): "The goal is to show that it does
 So: paired seeds, bucket bottoming against lookahead bottoming, both unconfounded and confounded (`MTG_CONFOUND_BOTTOM=3`) in one pooled batch, sized to resolve about 0.05 turns. No significant loss when confounded: adopt without asking. Otherwise report the losing games by mechanism.
 Trigger: `git grep -l MTG_BOTTOM_VIA_DISCARD origin/phase-1-2-deck-analyzer -- src` finds it (2026-12-27 12:20 UTC: not landed; built on origin/wip/bucket-bottom-20261227; plan in bucket-bottoming-test-lever.md on wip/notrade-cantrips-20261222).
 To do: build, unit case, paired on/off A/B (non-inferior), land with the next batch, before any keep-table generation.
+Status 2026-12-27: the buckets are built and all 11 Panglacial unit cases pass (Shrines chain 8, 6abbc212b). The paired on/off A/B has NOT run: 200 pairs, seeds 7001-7200, d5 b20, are in the
+pooled manifest build/scratch/shr/compare8.json of the shrines worktree and wait for its next binary (logs/shrines/integrator8-handoff.md).

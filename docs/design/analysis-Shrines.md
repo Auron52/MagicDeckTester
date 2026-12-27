@@ -86,3 +86,35 @@ Findings of the first test run, and what each was:
 - The value bound had two defects, found by its verify mode (1,937 of 68,141 solves): it kept "nothing" where the walk takes a selection
   worth 0, and it could take the second of two identical Groves without the first.
 - The cast-dominance fold missed every plan holding a Grove sacrifice or a Shattered Heights cast (seed 1, turn 4: 225,540 units).
+
+## Chain 8 and the held-out comparison (2026-12-27, build of 6abbc212b; "before" is mtg.6, two builds earlier)
+**Cost: not settled, probably over the bar.** Bar about 51.6K units a real game at d5 b20, bottoming excluded.
+
+| Sample | Games | Units/game | Standard error |
+|---|---|---|---|
+| Cost seeds 101-124 | 24 | 46,709 | 9,472 |
+| Held-out seeds, no mulligan | 200 | 59,993 | 8,204 |
+
+- The cost seeds alone read as a pass; the larger sample does not. It holds only games without a mulligan, and those cost more in the 24 too
+  (53,499 against 38,685), so neither figure is the deck's average. A few games carry it: the five dearest are 27% of the 200-game total
+  (seeds 2033, 2231, 2168, 2134, 2135). 59 of the 200 are over the bar.
+- CPU, held-out: 191 s a game (median 26), from 358 (median 128). Cost seeds with bottoming included: 452 s a game.
+
+**Quality, paired held-out:** 200 seeds from 2005 to 2276, d5 b20: 14 a turn faster, 1 slower (seed 2184, T7 to T8), net -13 turns,
+mean -0.065 (se 0.019), sign test p 0.001. Only games without a mulligan, so it says nothing about bottom choices. 60 games changed play.
+Seeds 103 and 118 of the cost set are still a turn slower. Seed 2184 has no large-budget replay.
+
+**Checks, all on this build:** units 215 of 215 (11 Panglacial); scenarios 873 of 873; edge bound 5,663 proofs checked, 0 unsound; value bound
+34,720 solves, 0 diffs; mana oracle MISS 0, ORACLE-GAP 0; fd / nonconv 24 games, 0 lines; viewer-decision audit PASS (stand-in empty profile:
+the deck has none).
+
+**Seed 103 (T6 to T7) is budget, not the edge bound.** In every pass that ran, the bound gives the same estimate for all five turn-1 openings. It
+makes the first pass cheaper, so b20 affords a second one, where the two Wild Growth openings tie at T7 and the first listed is taken. Without the
+bound, b60 picks the same. At d3 with no budget limit the T1 dumps are identical and both arms win on T6.
+
+**CPU no unit bills** (seed 103: 72K units, 406 CPU s). Turn-6 lists: 3.4M plans built, 118K kept. Each Utopia Sprawl offers every Forest-type
+land times five colours, each combination is payment-checked, and the dedup then ignores which land was enchanted. The existing identical-host
+fold rarely applies because the lands have different names. eac49644a (integrator 9) folds this earlier; not measured here.
+
+**Not done:** the prune on/off comparison and the Panglacial bucket comparison (both wait for mtg.9); seed 118's cause; seed 114's turn 2
+(83K units in one decision on mtg.7).
