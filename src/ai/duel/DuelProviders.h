@@ -44,8 +44,56 @@ const DecisionProvider& SelectDuelProvider(const DecisionProvider& self_goldfish
 // most-colours land when no basic is a target); (c) false -> the most-colours land (paid: the line uses its mana now).
 // Ties keep the provider's order. Holding the fetch stays an option wherever it was one.
 // `fetch` (optional) is the fetchland being cracked: DUEL-FETCH (below) does not count it as a remaining fetch.
+// `basics_first` (THE BASICS RULE, BasicsRuleLive below): before (a)-(c), the basic target whose LandNeedScore is the
+// best of all targets is the one target. The LAND NEED lever (DuelLandNeedOn) also refines (b): the basic it keeps is
+// the one meeting the most needs, then the highest need score, and (b) applies only when that basic's need score is
+// the best (else the dual stays in the choice).
 void RuledFetchPrune(const GameState& state, int controller, std::vector<std::string>& cands, bool off_turn,
-                     bool pressured, const CardDefinition* fetch = nullptr);
+                     bool pressured, const CardDefinition* fetch = nullptr, bool basics_first = false);
+
+// ---- LAND NEED AND THE BASICS RULE (set6 fix A, 2026-12-26) ---------------------------------------------------------
+// THE BASICS RULE (USER 2026-12-26, verbatim: "Yes, against burn we should be using basics whenever possible. (as long
+// as it doesn't mess up our mana)"). A USER-agreed PROVIDER rule (RESTRICT / ORDER only), duel sides only, live when the
+// opponent's decklist holds a nonbasic punisher (OpponentProfile::punishes_nonbasics: Price of Progress, read off card
+// data). MTG_DUEL_BASICS_VS_PUNISHER (heurarm DUEL_BASICS_VS_PUNISHER), DEFAULT ON; =0 off.
+//   * the land drop (DuelBase::LandPlayOffered): a nonbasic, non-fetch land is not offered while a basic in hand has a
+//     LandNeedScore at least as high (the nonbasic stays in hand for a later drop);
+//   * a fetch's targets (RuledFetchPrune `basics_first`; DuelBase::FetchSearchCandidates adds the basics a goldfish
+//     doctrine's width cut): the basic with the best need score, when one has it;
+//   * a land search's pick order (DuelBase::LandSearchFetchPickOrder via DuelLandPickOrder): such a basic first.
+// "Doesn't mess up our mana" = LandNeedScore: the basic pays as many of the hand's coloured pips (a simultaneous
+// matching against our mana sources, one pip per source) as the nonbasic, and meets the same land-Aura host need.
+bool BasicsVsPunisherOn();
+bool BasicsRuleLive(const OpponentProfile& opp);
+// LAND NEED (set6 review: EE's fetch took a third Forest with one white source for two Opalescences; Myriad Landscape
+// took Islands with RR Cyclones and one red source). MTG_DUEL_LAND_NEED (heurarm DUEL_LAND_NEED), DEFAULT ON: on a duel
+// side's real decisions (duelhook::t_land_life) a fetch's pick list is ORDERED by need (DuelLandPickOrder), and the
+// ruled prune's basic choice reads need (above). ORDER only beyond the ruled prune: every pick stays searched.
+bool DuelLandNeedOn();
+bool DuelLandOrderLive();   // t_land_life && DuelLandNeedOn() && !ColourNeedLive() (COLOUR NEED replaces it)
+bool IsBasicLandDef(const CardDefinition& d);
+// The need score of putting `lands` onto our battlefield: 4 x the maximum matching of the hand's nonland coloured pips
+// (hybrid = either colour) against our mana sources plus these lands (one pip per source; a battlefield fetchland makes
+// no mana), + 2 x the hand's distinct colour demands some such source meets, + 1 when they add a land Aura's missing
+// host subtype (Utopia Sprawl: a Forest). Higher = pays more.
+int LandNeedScore(const GameState& state, int controller, const std::vector<const CardDefinition*>& lands);
+int LandNeedScoreOf(const GameState& state, int controller, const std::vector<std::string>& names);
+// The land drop's half of the basics rule: `land` is a nonbasic non-fetch land and a basic in hand scores at least as
+// high (LandNeedScore).
+// The fetch-target half of the basics rule: when some basic in `cands` has the best LandNeedScore of all of them, keep
+// only the first such basic and return true; else leave `cands` alone and return false.
+bool KeepBestBasic(const GameState& state, int controller, std::vector<std::string>& cands);
+bool BasicDominatesLandDrop(const GameState& state, int controller, const CardDefinition& land);
+// ORDER `picks` (each a list of land names): with `basics_first`, an all-basic pick with the best need score first; then
+// (`by_need`) by need score, higher first; ties keep the given order. Never drops or adds a pick.
+// `by_need` false: only the basics rule's move (the rest keeps the given order).
+void DuelLandPickOrder(const GameState& state, int controller, bool basics_first, bool by_need,
+                       std::vector<std::vector<std::string>>& picks);
+// DuelBase's land-search ORDER -> WIDTH handshake (LandSearch.h calls the width right after the order, same thread):
+// the deck's own order before NEED moved it, so the deck's narrowing is judged on the list it was written for.
+inline thread_local bool t_land_reordered = false;
+inline thread_local std::vector<std::vector<std::string>> t_land_doctrine;
+inline thread_local int t_land_fetch_width = -1;   // LandSearchFetchPickWidth already applied FetchLandSearchPickWidth
 
 // DUEL-FETCH (USER rulings 2026-12-20, verbatim: (1) "That isn't entirely correct. Sometimes you want the dual for future
 // turns." (2) "But, if you already have the other colours you need in hand or board or additional fetchlands that can

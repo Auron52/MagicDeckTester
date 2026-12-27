@@ -1,0 +1,357 @@
+// set6 fix A (land choice, 2026-12-26): THE BASICS RULE (USER 2026-12-26, verbatim: "Yes, against burn we should be
+// using basics whenever possible. (as long as it doesn't mess up our mana)") and LAND NEED (pip-level colour need in a
+// duel side's fetch / land-search choice). ai/duel/DuelProviders.h: LandNeedScore, KeepBestBasic,
+// BasicDominatesLandDrop, DuelLandPickOrder, RuledFetchPrune(basics_first); DuelBase.h: the provider wiring.
+#include <doctest/doctest.h>
+
+#include "ai/DecisionProviders.h"
+#include "ai/HeuristicArm.h"
+#include "ai/duel/DuelProviders.h"
+#include "ai/duel/DuelResponse.h"
+#include "ai/duel/OpponentResponses.h"
+#include "ai/duel/OpponentProfile.h"
+#include "cards/CardDatabase.h"
+#include "core/DuelHooks.h"
+#include "core/DuelResponseHooks.h"
+#include "core/GameState.h"
+#include "core/HeuristicDefaults.h"
+#include "core/SubtypeRegistry.h"
+#include "deck/DeckLoader.h"
+#include "duel/DuelChannel.h"
+
+#include <string>
+#include <vector>
+
+namespace
+{
+void LoadCardsLc()
+{
+    static const bool loaded = []
+    {
+        CardDatabase::Instance().LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));
+        return true;
+    }();
+    REQUIRE(loaded);
+}
+int g_num = 1000;
+Card CardL(const std::string& name)
+{
+    const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+    REQUIRE_MESSAGE(d != nullptr, "card not in cards.json: ", name);
+    Card c = d->card;
+    c.m_number = ++g_num;
+    return c;
+}
+const CardDefinition& DefL(const std::string& n)
+{
+    const CardDefinition* d = CardDatabase::Instance().Lookup(n);
+    REQUIRE(d != nullptr);
+    return *d;
+}
+GameState BaseL()
+{
+    LoadCardsLc();
+    GameState s;
+    s.active_player_index = 0;
+    s.turn_number = 3;
+    s.phase = Phase::PreCombatMain;
+    s.players[0].life = 20;
+    s.players[1].life = 20;
+    s.own_death_live = true;
+    return s;
+}
+void Board(GameState& s, const std::string& name)
+{
+    Permanent p;
+    p.card = CardL(name);
+    p.controller_index = 0;
+    s.battlefield.push_back(p);
+}
+void Hand(GameState& s, const std::string& name) { s.players[0].hand.push_back(CardL(name)); }
+using V = std::vector<std::string>;
+using P = std::vector<std::vector<std::string>>;
+// Duel-thread hooks for a scope, restored after.
+struct DuelThread
+{
+    bool ll = duelhook::t_land_life;
+    int fm = duelhook::t_fetch_mode;
+    DuelThread() { duelhook::t_land_life = true; duelhook::t_fetch_mode = 3; }
+    ~DuelThread() { duelhook::t_land_life = ll; duelhook::t_fetch_mode = fm; }
+};
+struct ArmScope
+{
+    heurarm::Arm saved = heurarm::t_arm;
+    ~ArmScope() { heurarm::t_arm = saved; }
+};
+}  // namespace
+
+TEST_CASE("LAND NEED: EE's fetch takes the second white source for {W}{W}, not a third Forest (set6 item 4)")
+{
+    // Board Temple Garden + Forest; hand Opalescence ({2}{W}{W}). No colour is MISSING (Temple Garden makes W), so the
+    // colour-level rule (b) kept the first basic, Forest. Plains pays the second W pip.
+    GameState s = BaseL();
+    Board(s, "Temple Garden");
+    Board(s, "Forest");
+    Hand(s, "Opalescence");
+    CHECK(duelprov::LandNeedScoreOf(s, 0, V{ "Plains" }) > duelprov::LandNeedScoreOf(s, 0, V{ "Forest" }));
+    CHECK(duelprov::LandNeedScoreOf(s, 0, V{ "Plains" }) == duelprov::LandNeedScoreOf(s, 0, V{ "Temple Garden" }));
+    for (bool pressured : { true, false })
+    {
+        V c{ "Forest", "Plains", "Temple Garden" };
+        duelprov::RuledFetchPrune(s, 0, c, false, pressured);
+        CHECK(c == V{ "Plains" });
+    }
+    {   // the lever off: the colour-level rule, as before (Forest)
+        ArmScope a;
+        heurarm::t_arm[heurarm::DUEL_LAND_NEED] = 0;
+        V c{ "Forest", "Plains", "Temple Garden" };
+        duelprov::RuledFetchPrune(s, 0, c, false, true);
+        CHECK(c == V{ "Forest" });
+    }
+}
+
+TEST_CASE("BASICS RULE: a fetch takes the basic that pays what the dual pays, else leaves the dual")
+{
+    {   // board Forest, hand Sterling Grove ({G}{W}): Plains pays the W exactly as Temple Garden does
+        GameState s = BaseL();
+        Board(s, "Forest");
+        Hand(s, "Sterling Grove");
+        V c{ "Forest", "Plains", "Temple Garden" };
+        CHECK(duelprov::KeepBestBasic(s, 0, c));
+        CHECK(c == V{ "Plains" });
+        // ...the end-of-turn crack too (rule (a) alone would take Temple Garden, the most colours)
+        V d{ "Forest", "Plains", "Temple Garden" };
+        duelprov::RuledFetchPrune(s, 0, d, true, true, nullptr, true);
+        CHECK(d == V{ "Plains" });
+        V e{ "Forest", "Plains", "Temple Garden" };
+        duelprov::RuledFetchPrune(s, 0, e, true, true, nullptr, false);
+        CHECK(e == V{ "Temple Garden" });
+    }
+    {   // no lands yet: a basic leaves one of Grove's two colours uncastable -- that messes up our mana, the dual stays
+        GameState s = BaseL();
+        Hand(s, "Sterling Grove");
+        V c{ "Forest", "Plains", "Temple Garden" };
+        CHECK_FALSE(duelprov::KeepBestBasic(s, 0, c));
+        CHECK(c.size() == 3);
+    }
+    {   // no Plains among the targets: Forest does not pay W, so Temple Garden stays
+        GameState s = BaseL();
+        Board(s, "Forest");
+        Hand(s, "Sterling Grove");
+        V c{ "Forest", "Temple Garden" };
+        CHECK_FALSE(duelprov::KeepBestBasic(s, 0, c));
+    }
+    {   // all basic: nothing for the rule to choose
+        GameState s = BaseL();
+        V c{ "Forest", "Plains" };
+        CHECK_FALSE(duelprov::KeepBestBasic(s, 0, c));
+    }
+}
+
+TEST_CASE("BASICS RULE: the land drop holds a nonbasic back while a basic pays as much")
+{
+    GameState s = BaseL();
+    Hand(s, "Mountain");
+    Hand(s, "Steam Vents");
+    Hand(s, "Lightning Bolt");
+    CHECK(duelprov::BasicDominatesLandDrop(s, 0, DefL("Steam Vents")));
+    CHECK_FALSE(duelprov::BasicDominatesLandDrop(s, 0, DefL("Mountain")));          // a basic is never held
+    CHECK_FALSE(duelprov::BasicDominatesLandDrop(s, 0, DefL("Scalding Tarn")));     // a fetch's choice is its target
+    Hand(s, "Brainstorm");   // now blue is wanted too: Steam Vents pays a colour the Mountain cannot
+    CHECK_FALSE(duelprov::BasicDominatesLandDrop(s, 0, DefL("Steam Vents")));
+}
+
+TEST_CASE("LAND NEED: Myriad Landscape's two Mountains come first when the hand needs red (set6 item 2)")
+{
+    GameState s = BaseL();
+    Board(s, "Blood Crypt");
+    Board(s, "Island");
+    Hand(s, "Unpredictable Cyclone");
+    Hand(s, "Unpredictable Cyclone");
+    P picks{ { "Island", "Island" }, { "Mountain", "Mountain" } };
+    duelprov::DuelLandPickOrder(s, 0, false, true, picks);
+    CHECK(picks == P{ { "Mountain", "Mountain" }, { "Island", "Island" } });
+    P same{ { "Island", "Island" }, { "Mountain", "Mountain" } };
+    duelprov::DuelLandPickOrder(s, 0, false, false, same);   // neither lever: the given order
+    CHECK(same == P{ { "Island", "Island" }, { "Mountain", "Mountain" } });
+}
+
+TEST_CASE("BASICS RULE: the opponent profile reads Price of Progress off card data")
+{
+    LoadCardsLc();
+    struct Want { const char* path; bool punisher; };
+    const Want want[] = {
+        { "decks/Midrange Burn/Midrange Burn.cod",                 true },
+        { "decks/Stompy Surprise/Stompy Surprise.cod",             false },
+        { "decks/Enchanted Evening/Enchanted Evening.cod",         false },
+        { "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod", false },
+    };
+    for (const Want& w : want)
+    {
+        CAPTURE(w.path);
+        const Decklist deck = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath(w.path));
+        const duelprov::OpponentProfile p = duelprov::DeriveOpponentProfile(
+            deck, duelprov::DuelProviderFor(DetectDecisionProvider(deck), duelprov::OpponentProfile{}));
+        CHECK(p.punishes_nonbasics == w.punisher);
+    }
+}
+
+TEST_CASE("BASICS RULE + LAND NEED: wired through the duel provider only, on a duel side's real decisions")
+{
+    LoadCardsLc();
+    const Decklist cyc = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath(
+        "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod"));
+    const DecisionProvider& gold = DetectDecisionProvider(cyc);
+    duelprov::OpponentProfile burn, calm;
+    burn.punishes_nonbasics = true;
+    const DecisionProvider* d_burn = duelprov::DuelProviderFor(gold, burn);
+    const DecisionProvider* d_calm = duelprov::DuelProviderFor(gold, calm);
+    REQUIRE(d_burn != nullptr);
+    REQUIRE(d_calm != nullptr);
+    GameState s = BaseL();
+    Hand(s, "Mountain");
+    Hand(s, "Steam Vents");
+    Hand(s, "Lightning Bolt");
+    const CardDefinition& vents = DefL("Steam Vents");
+    {
+        DuelThread t;
+        CHECK_FALSE(d_burn->LandPlayOffered(s, 0, vents));
+        CHECK(d_calm->LandPlayOffered(s, 0, vents));
+        CHECK(gold.LandPlayOffered(s, 0, vents));
+        CHECK(d_burn->GreedyLandHonoursOffer());
+    }
+    CHECK(d_burn->LandPlayOffered(s, 0, vents));   // not a duel side's real decision (goldfish, mulligan): unchanged
+    {   // the lever off
+        DuelThread t;
+        ArmScope a;
+        heurarm::t_arm[heurarm::DUEL_BASICS_VS_PUNISHER] = 0;
+        CHECK(d_burn->LandPlayOffered(s, 0, vents));
+    }
+    // Myriad Landscape (count 2, basic only, sharing a type) short on red with two Cyclones in hand: the Mountains lead
+    // and the Cyclone doctrine's two searched picks both stay.
+    GameState m = BaseL();
+    Board(m, "Blood Crypt");
+    Board(m, "Island");
+    Hand(m, "Unpredictable Cyclone");
+    Hand(m, "Unpredictable Cyclone");
+    {
+        DuelThread t;
+        P picks{ { "Island", "Island" }, { "Mountain", "Mountain" } };
+        d_calm->LandSearchPickOrder(m, 0, 2, 0, true, true, SubtypeRegistry::kNone, picks);
+        CHECK(picks.front() == V{ "Mountain", "Mountain" });
+        CHECK(d_calm->LandSearchPickWidth(m, 0, 2, 0, true, true, SubtypeRegistry::kNone, picks) == 2);
+    }
+    {   // goldfish: the doctrine's order
+        P picks{ { "Island", "Island" }, { "Mountain", "Mountain" } };
+        gold.LandSearchPickOrder(m, 0, 2, 0, true, true, SubtypeRegistry::kNone, picks);
+        CHECK(picks.front() == V{ "Island", "Island" });
+    }
+}
+
+namespace
+{
+// Our side (player 0 in our own state): a held Windswept Heath (#5) and a Forest (#6); the library holds a Plains, a
+// Forest and a Temple Garden. Projected into the active side's state (we are player 1 there).
+struct FetchBoard
+{
+    GameState own, act;
+};
+FetchBoard MakeFetchBoard()
+{
+    LoadCardsLc();
+    FetchBoard b;
+    for (GameState* g : { &b.own, &b.act })
+    {
+        g->players[0].life = 20;
+        g->players[1].life = 20;
+        g->turn_number = 5;
+        duel::PrepareDuelState(*g);
+    }
+    for (const char* n : { "Windswept Heath", "Forest" })
+    {
+        Permanent p;
+        p.card = CardL(n);
+        p.card.m_number = std::string(n) == "Forest" ? 6 : 5;
+        p.controller_index = p.owner_index = 0;
+        b.own.battlefield.push_back(p);
+    }
+    b.own.players[0].library.push_back(CardL("Plains"));
+    b.own.players[0].library.push_back(CardL("Forest"));
+    b.own.players[0].library.push_back(CardL("Temple Garden"));
+    duel::Project(b.act, duel::Snapshot(b.own));
+    return b;
+}
+int BfIdx(const GameState& g, int num)
+{
+    for (std::size_t i = 0; i < g.battlefield.size(); ++i) { if (g.battlefield[i].card.m_number == num) { return static_cast<int>(i); } }
+    return -1;
+}
+std::vector<duelresp::Option> FetchMenu(const FetchBoard& b, const StackEntry& spell)
+{
+    duelhook::PrioritySite site;
+    site.window = duelhook::Window::AfterCast;
+    site.spell = &spell;
+    duelresp::MenuCtx mc;
+    mc.window = site.window;
+    mc.active = &b.act;
+    mc.owner = &b.own;
+    mc.site = &site;
+    std::vector<duelresp::Option> out;
+    opresp::FetchResponseMenu(mc, out);
+    return out;
+}
+}  // namespace
+
+TEST_CASE("FETCH RESPONSE: a held fetch is cracked in response to a spell that takes it (set6 item 5)")
+{
+    FetchBoard b = MakeFetchBoard();
+    CHECK((opresp::FetchResponseWindows(b.own) & duelhook::WindowBit(duelhook::Window::AfterCast)) != 0);
+    const int heath = BfIdx(b.act, duel::kProjBase + 5);
+    REQUIRE(heath >= 0);
+    StackEntry seas;
+    seas.type = StackEntry::EntryType::Spell;
+    seas.source = CardL("Spreading Seas");
+    seas.controller_index = 0;
+    Target t;
+    t.type = Target::Type::Permanent;
+    t.permanent_index = heath;
+    seas.targets.push_back(t);
+    const std::vector<duelresp::Option> m = FetchMenu(b, seas);
+    REQUIRE(!m.empty());
+    for (const duelresp::Option& o : m)
+    {
+        CHECK(o.label.find("Windswept Heath cracked in response") != std::string::npos);
+        CHECK(o.remap_spell_targets);
+        REQUIRE(o.drop_spell_targets.size() == 1);
+        CHECK(o.drop_spell_targets[0] == duel::kProjBase + 5);
+    }
+    // Applied in the active state: the Heath's projection leaves, we pay 1 life, the fetched land's projection enters.
+    GameState x = b.act;
+    const std::size_t n0 = x.battlefield.size();
+    m[0].pay_active(x);
+    CHECK(BfIdx(x, duel::kProjBase + 5) < 0);
+    CHECK(x.players[1].life == 19);
+    m[0].resolve(x);
+    CHECK(x.battlefield.size() == n0);
+    // ...and in our own state, after the turn: the Heath sacrificed, a land fetched (1 life).
+    GameState g = b.own;
+    m[0].pay(g);
+    m[0].resolve_own(g);
+    CHECK(BfIdx(g, 5) < 0);
+    CHECK(g.players[0].life == 19);
+    CHECK(g.battlefield.size() == 2);
+    // Targeting the Forest instead: no crack option (nothing takes the fetch).
+    StackEntry seas2 = seas;
+    seas2.targets[0].permanent_index = BfIdx(b.act, duel::kProjBase + 6);
+    CHECK(FetchMenu(b, seas2).empty());
+    // Terastodon (its enters trigger destroys noncreature permanents): the crack is offered on the creature spell.
+    StackEntry tera;
+    tera.type = StackEntry::EntryType::Spell;
+    tera.source = CardL("Terastodon");
+    tera.controller_index = 0;
+    CHECK(!FetchMenu(b, tera).empty());
+    // At 1 life the crack cannot be paid.
+    FetchBoard low = MakeFetchBoard();
+    low.own.players[0].life = 1;
+    CHECK(FetchMenu(low, seas).empty());
+}

@@ -13,7 +13,9 @@
 // driver adds a put's new projection to X's baseline (RespCtx::added_perms) so it is tracked like any other.
 #include "../../cards/CardDatabase.h"
 #include "../../core/EffectHandler.h"
+#include "../../core/DuelHooks.h"
 #include "../../core/EnvFlags.h"
+#include "../../core/LandAbilityLoss.h"
 #include "../../core/FlashGrant.h"   // W3-EOT: CreatureHasFlashNow (Teferi's grant)
 #include "../../core/OpponentChoice.h"   // W3-EOT light-up [P8]: Fact or Fiction's pile pins
 #include "../../core/SpellEffects.h"
@@ -3940,6 +3942,128 @@ std::string ChainTargetLabel(const GameState& X, int caster, int target)
 // after-blockers options). One include so a sibling package's edits to this file stay conflict-free.
 #include "OffTurnResponses.inc"
 
+// ---- SET6 FIX A item 5: A HELD FETCH CRACKED IN RESPONSE (2026-12-26) -------------------------------------------------
+// The USER's timing model (2026-12-05): "Except for with the fetch, we cannot react on this decision at instant speed."
+// A held fetch was cracked only at the end of the other side's turn (DuelRunner EndOfTurnFetchCracks), so a spell that
+// takes the fetch -- Spreading Seas, a land-destruction spell targeting it, Terastodon's or a kicked Tide Shaper's enters
+// trigger -- found it uncrackable: a MISSING SEARCHED OPTION (a completeness gap, not a lever). The option: at the
+// after-cast window of such a spell, crack the fetch (1 life, sacrifice) for each target the duel provider's ruled
+// fetch prune leaves at an off-turn crack (NarrowOnPlayFetch with t_fetch_off_turn: the land enters tapped, as at the
+// end-of-turn crack -- it untaps in our untap step; a shock's life is never paid). A spell that targeted the fetch then
+// has an illegal target (CR 608.2b: it does nothing to it). Stated approximation: an enters trigger chooses its targets
+// as it resolves here (core/DuelResponseHooks.h EtbTrigger), so the crack is offered in response to the CREATURE SPELL
+// (legal, one priority earlier: the trigger then targets what is left) rather than to its trigger after its targets
+// are known. MTG_DUEL_FETCH_RESPONSE (default ON; =0 removes the option, an A/B switch only).
+namespace
+{
+bool FetchResponseOn()
+{
+    static const bool on = EnvOn("MTG_DUEL_FETCH_RESPONSE", true);
+    return on;
+}
+bool InstantFetchDef(const CardDefinition& d)   // DuelRunner's InstantFetch: zero mana, one life, sacrifice, find one
+{
+    const CardParams& p = d.params;
+    return d.card.IsLand() && !p.fetch_land_types.empty() && p.land_search_activation_cost.has_value()
+        && p.land_search_activation_cost->ManaValue() == 0 && p.land_search_activation_life_cost == 1
+        && p.land_search_activation_sacrifice_self && p.land_search_count == 1;
+}
+bool HeldFetchUsable(const GameState& own, const Permanent& p)
+{
+    if (p.controller_index != 0 || p.card.m_number <= 0 || own.players[0].life <= 1) { return false; }
+    const CardDefinition* d = Def(p.card);
+    if (d == nullptr || !InstantFetchDef(*d) || LandNonManaAbilitiesSuppressed(own)) { return false; }
+    return !LandTypeChangedToIsland(own, p);   // a Seas'd fetch has no ability (WP8)
+}
+// X's spell on the stack takes our fetch `num`: it targets the fetch's projection, or it is a creature spell whose
+// enters trigger destroys noncreature permanents (Terastodon) or turns a land into an Island (a kicked Tide Shaper).
+bool SpellTakesFetch(const duelresp::MenuCtx& c, int num)
+{
+    if (c.window != Window::AfterCast || c.site == nullptr || c.site->spell == nullptr) { return false; }
+    const StackEntry& e = *c.site->spell;
+    const CardDefinition* d = Def(e.source);
+    if (d != nullptr && d->card.IsCreature())
+    {
+        if (d->params.etb_destroy_own_noncreature_max > 0) { return true; }
+        if (d->params.kicked_etb_target_land_island && e.source.m_name.str().find("(Kicked)") != std::string::npos)
+        { return true; }
+    }
+    const GameState& X = *c.active;
+    for (const Target& t : e.targets)
+    {
+        if (t.type != Target::Type::Permanent || t.permanent_index < 0
+            || t.permanent_index >= static_cast<int>(X.battlefield.size()))
+        { continue; }
+        if (X.battlefield[static_cast<std::size_t>(t.permanent_index)].card.m_number == kProjBase + num) { return true; }
+    }
+    return false;
+}
+}  // namespace
+
+unsigned FetchResponseWindows(const GameState& own)
+{
+    if (!FetchResponseOn()) { return 0; }
+    for (const Permanent& p : own.battlefield)
+    { if (HeldFetchUsable(own, p)) { return WindowBit(Window::AfterCast); } }
+    return 0;
+}
+
+void FetchResponseMenu(const duelresp::MenuCtx& c, std::vector<Option>& out)
+{
+    if (!FetchResponseOn() || c.window != Window::AfterCast || c.active == nullptr || c.owner == nullptr) { return; }
+    const GameState& own = *c.owner;
+    const std::vector<int> gone = Gone(*c.active, own);
+    for (const Permanent& p : own.battlefield)
+    {
+        const int num = p.card.m_number;
+        if (!HeldFetchUsable(own, p) || std::find(gone.begin(), gone.end(), num) != gone.end() || RespActBlocked(c, p)
+            || !SpellTakesFetch(c, num))
+        { continue; }
+        const CardDefinition* d = Def(p.card);
+        std::vector<std::string> cands;
+        {
+            // The fetch owner's crack decision, as at the end-of-turn crack (its duel provider's ruled prune, off turn).
+            const bool ll0 = duelhook::t_land_life, off0 = duelhook::t_fetch_off_turn;
+            const int fm0 = duelhook::t_fetch_mode;
+            duelhook::t_land_life = true;
+            if (duelhook::t_fetch_mode < 0) { duelhook::t_fetch_mode = 3; }
+            duelhook::t_fetch_off_turn = true;
+            cands = OnPlayFetchCandidates(own, 0, *d);
+            NarrowOnPlayFetch(own, 0, *d, cands);
+            duelhook::t_land_life = ll0;
+            duelhook::t_fetch_off_turn = off0;
+            duelhook::t_fetch_mode = fm0;
+        }
+        const std::function<void(GameState&)> sac = SacProjection(own, num);
+        for (const std::string& t : cands)
+        {
+            GameState after = own;
+            SacrificeOwn(after, num);
+            std::vector<int> before;
+            for (const Permanent& q : after.battlefield) { before.push_back(q.card.m_number); }
+            PerformFetch(after, 0, d->params, t, LandEntryTap::ForcedTapped);
+            int fresh = 0;
+            for (const Permanent& q : after.battlefield)
+            {
+                if (q.controller_index == 0 && std::find(before.begin(), before.end(), q.card.m_number) == before.end())
+                { fresh = q.card.m_number; break; }
+            }
+            if (fresh == 0) { continue; }   // nothing found: no option
+            Option o;
+            o.label = p.card.m_name.str() + " cracked in response -> " + t;
+            o.obj = Option::Obj::Activated;
+            o.pay_active = [sac](GameState& X) { sac(X); X.players[1].life -= 1; };
+            o.resolve = PutResolve(own, after, fresh, false);
+            o.pay = [num](GameState& g) { SacrificeOwn(g, num); };
+            const CardParams* fp = &d->params;
+            o.resolve_own = [fp, t](GameState& g) { PerformFetch(g, 0, *fp, t, LandEntryTap::ForcedTapped); };
+            o.remap_spell_targets = true;
+            o.drop_spell_targets.push_back(kProjBase + num);
+            out.push_back(std::move(o));
+        }
+    }
+}
+
 unsigned Windows(const GameState& own)
 {
     const unsigned aa = WindowBit(Window::AfterAttackers), ab = WindowBit(Window::AfterBlockers),
@@ -3988,7 +4112,8 @@ unsigned Windows(const GameState& own)
     }
     return m | CounterWindows(own) | OwnActionWindows(own) | ModalWindows(own)   // WP10d, WP-C2, P4
              | OffTurnWindows(own)                                          // W3-OFF
-             | XSpellWindows(own);                                          // W3-X
+             | XSpellWindows(own)                                           // W3-X
+             | FetchResponseWindows(own);                                   // set6 fix A item 5
 }
 
 void Menu(const duelresp::MenuCtx& c, std::vector<Option>& out)
@@ -4010,6 +4135,7 @@ void Menu(const duelresp::MenuCtx& c, std::vector<Option>& out)
     ModalOptions(c, unusable, Gone(*c.active, *c.owner), out);   // P4: the modal spells (section 7)
     OffTurnMenu(c, unusable, out);   // W3-OFF: off-turn instant removal and activations (section 7)
     XSpellOptions(c, unusable, Gone(*c.active, *c.owner), out);   // W3-X: X spells + own-instant families (section 6c)
+    FetchResponseMenu(c, out);   // set6 fix A item 5: a held fetch cracked in response to a spell that takes it
     // Combat on the active turn reads the responder's projected permanents (player 1 here).
     // The responder's own state replays costs AFTER that turn, so an until-end-of-turn bonus there
     // would survive into its next turn. Prowess belongs on the live projection at CAST time, even
