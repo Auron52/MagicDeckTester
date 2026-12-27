@@ -5292,8 +5292,8 @@ public:
     // (USER-directed); =0 -> the shared storage-only key. Lotus Bloom is already last (an on-demand crack, ManaPayment.cpp).
     bool StorageFitCountsEveryBankedSource() const override;
     // THE RESTRICTED POST-COMBAT MAIN (Wild Pair B2, narrowed 2026-12-25 on the USER's "figure out a way to make it
-    // cheaper"; DecisionProviders.cpp WildPairSecondMainLive). Main 1 vs main 2 is the USER's call per deck: PROVISIONAL
-    // default ON (MTG_WILDPAIR_M2=0 closes it). Opens ONLY when combat created a NEW Griselbrand pay-7 activation (his
+    // cheaper"; DecisionProviders.cpp WildPairSecondMainLive). Main 1 vs main 2 is the USER's call per deck: DEFAULT OFF
+    // (USER 2026-12-27; MTG_WILDPAIR_M2=1 opens it). Opens ONLY when combat created a NEW Griselbrand pay-7 activation (his
     // lifelink, doubled by Gisela, raised floor((life - 1) / 7) above its value at combat start, GameState::life_at_combat).
     // 2026-12-26 USABLE-THIS-TURN FOLD (MTG_WILDPAIR_M2_USABLE, DEFAULT ON, sound): it also needs a drawn card to be
     // usable THIS turn (among the library's top 7k: a land with the drop open, a suspend card, a spell the available mana
