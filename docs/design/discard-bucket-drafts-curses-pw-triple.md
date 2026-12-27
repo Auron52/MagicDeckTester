@@ -442,3 +442,6 @@ Revised slot (Misfortunes held or attached): Thirst and Misfortunes #2 always ra
 Reality and Fool's Wisdom rank above Brainspoil only while castable (PROPOSED reading: castable this turn from our
 sources plus this turn's land drop, the same reading as open question 16); otherwise they rank below it, keeping their
 order Bloodletting > Cruel Reality > Fool's Wisdom.
+USER confirmation (2026-12-27, verbatim): "Essentially if you can pay the 6 or 7 or RR for Bloodletting you keep that
+curse. If not, you keep the tutor that can get a different curse but likely takes 2 turns to do it." -> the castable
+condition above is CONFIRMED for Bloodletting (5 with RR), Fool's Wisdom (6) and Cruel Reality (7).
