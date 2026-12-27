@@ -1292,3 +1292,18 @@ their agents ask. Relaunch: `nohup setsid bash build/scratch/bigq/bigq.sh`.
 - Risks: Blocking.cpp (2.75K new) + ~2K lines S1 capture in SpellEffects.h; cc8028ea2 is a 101-commit squash (pick originals); 3ac4da4a9 and
   73c16b347 change shared paths without a duel gate; Plan/GameState field growth = goldfish wall cost to measure.
 - Deferred USER Qs (for when the pre-review landing is discussed): land the named examples anyway vs goldfish-reachable fixes; Blocking.cpp/S1 whole-off vs out.
+
+## 15:45 UTC 12-27 — int9d LANDED (cc19633d4), viewer restarted, int10 integrator started
+- Accepted smoke + regression GT in ctl-int9 (0bbb9fb85; notes cite smoke-attrib + regr-attrib bbcfc1952; hinata backstop s30001 gi1
+  abandoned at 2M = search cost from searched scry, finishes T5 GT digest at 4.19M -> **backstop re-screen owed**). check_gt_logs 1483/0/0.
+- land/fcm-20261226's 213 commits (206 docs + 19 control decks + box_lane FIFO + mtg-rules) carried as ONE commit cc19633d4 via
+  `git merge-tree` (rebase on 9p took ~6 min/commit). Landed via push queue 15:34Z. CI run 52131119003 watching (bg).
+- Primary reset --keep to cc19633d4 (USER dirty files untouched). Primary build/Release/mtg = ctl-int9 binary (same src tree f518b521e;
+  old one kept as mtg.20261216). Viewer restarted from primary: node pid 2584840, :8080, log build/scratch/viewer_20261227.log.
+- Docs branch is now land/fcm-20261227 (worktree .claude/worktrees/land1227, based on cc19633d4). land-fcm worktree is stale.
+- bigq reordered (priority = USER decisions / int10): 205 running -> 201 winprob -> 2021-2023 eeplay -> 2031-2034 combat ->
+  2041/2042 forecast (.pending) -> 44/45 EE keep -> 60/61 m2alap -> 62 ahprune -> 63/64 ee_ab -> 65 dr_fid. Backlog ~6,700 games
+  ~2,900 core-h; bigq gets ~8 cores (nice 19 from softpause + other container) => ~2 weeks. USER Q: early stopping for A/Bs.
+- forecast successor running (wip/duel-forecast; parity test direction: in-process must not read real hidden zones unless nc-off is
+  documented full-info). int10 integrator running (wip/ctl-int10 = fcm + burnbugs holdtie replaylog ee-fix eeplay combat winprob(off)
+  nckeep(off) keeppolicy landchoice; writes build/scratch/land1227b/15-smoke_int10.job + 16-regr_int10.job for the parent).
