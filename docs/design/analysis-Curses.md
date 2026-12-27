@@ -520,3 +520,8 @@ creature.
 * USER, VERBATIM: "And, as always, the lock underrates the power of wipes like Jokulhaups which are quite difficult to
   crawl back from in reality." -> reading rule for the 2HG N=4 vs N=5 A/B: the goldfish model underprices the wipe, so a
   wash (net 0, or within noise) favours N = 5; only a clear measured loss argues for 4, and that goes to the USER.
+* USER, VERBATIM: "(and even those that might try to finish off the curse player need to deal with the creature sacrifice
+  from Cruel Reality and the the lifegain from Fool Wisdom. It is very rare that the opponent(s) can handle Curse of
+  Misfortunes -> Jokulhaups unless they have permanents (Enchantments or Planeswalkers) that were not wiped." -> Curse of
+  Misfortunes -> Jokulhaups is the deck's core line; the clock admits it in both formats (1v1 upkeep 4, 2HG upkeep 5,
+  unit-tested). Reinforces reading a 2HG A/B wash as N = 5.
