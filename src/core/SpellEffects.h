@@ -65995,8 +65995,11 @@ inline void PerformUpkeepShrines(GameState& state)
                 if (hp.upkeep_shrine_damage > 0)
                 {
                     const int target = t.targets[static_cast<std::size_t>(k)];
+                    const bool gone = target > 0 && std::none_of(state.battlefield.begin(), state.battlefield.end(),
+                        [&](const Permanent& q) { return q.card.m_number == target; });   // no legal target left (CR 608.2b)
                     DealPermanentAbilityDamage(state, me, *t.def, x * hp.upkeep_shrine_damage, target, /*ask_human=*/false);
-                    if (ShrineEventOn()) EmitPlayEvent(state.turn_number, "damage", name + ": " + std::to_string(x * hp.upkeep_shrine_damage) + " damage to "
+                    if (ShrineEventOn() && gone) EmitPlayEvent(state.turn_number, "damage", name + ": its target is gone, no damage");
+                    else if (ShrineEventOn()) EmitPlayEvent(state.turn_number, "damage", name + ": " + std::to_string(x * hp.upkeep_shrine_damage) + " damage to "
                                 + (target == 0 ? "the opponent" : target == kAbilitySelfTarget ? "you" : "a creature"));
                 }
                 if (hp.upkeep_shrine_discard > 0)

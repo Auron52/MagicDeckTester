@@ -107644,6 +107644,43 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
     // first-equip waiver, no scaled-dork growth, no cost reframe).
     const bool red_gate = gate_on && SelGateExactOn() && !CostReframeEnabled() && !any_metalcraft
                        && waiver_bound == 0 && growth_bound == 0 && land_growth_bound == 0;
+    // HUMAN PLAY: Shattered Heights' {1} is one unpinned action there (the card is asked as it is paid), so the pinned
+    // discards' accounting (SubsetVampOutletInvalid) never saw a line that casts the only card it could discard: the menu
+    // offered it and the activation was skipped without a word (Shrines play sweep seeds 9112 T6, 9113 T9). Such a line
+    // is the line without the activation. Autonomous actions carry their pin and never reach this.
+    std::vector<char> unpinned_heights(cands.size(), 0);
+    bool any_unpinned_heights = false;
+    if (HumanPlayActive())
+    {
+        for (std::size_t j = 0; j < cands.size(); ++j)
+        {
+            const Action& c = cands[j];
+            unpinned_heights[j] = c.kind == Action::Kind::ActivatePermAbility && c.def != nullptr
+                && c.ability_mode == Action::AbilityMode::DiscardDamageCreature && c.discard_name.empty();
+            any_unpinned_heights = any_unpinned_heights || unpinned_heights[j];
+        }
+    }
+    auto heights_has_no_card = [&](const std::vector<int>& sel) -> bool
+    {
+        int acts_n = 0;
+        const CardDefinition* hd = nullptr;
+        for (int j : sel) { if (unpinned_heights[static_cast<std::size_t>(j)]) { ++acts_n; hd = cands[static_cast<std::size_t>(j)].def; } }
+        if (acts_n == 0) { return false; }
+        const std::vector<Card>& hand = state.ActivePlayer().hand;
+        int left = 0;
+        for (std::size_t h = 0; h < hand.size(); ++h)
+        {
+            if (!DiscardDamageCardOk(hd->params, hand[h])) { continue; }
+            bool used = false;
+            for (int j : sel)
+            {
+                const Action& c = cands[static_cast<std::size_t>(j)];
+                used = used || (c.kind == Action::Kind::CastFromHand && c.hand_index == static_cast<int>(h));
+            }
+            if (!used) { ++left; }
+        }
+        return left < acts_n;
+    };
     // THE LAND-AURA HOST FOLD, BEFORE THE PLAN IS BUILT (MTG_LAND_AURA_PREFOLD, DEFAULT ON; =0 builds every host). Where
     // the plan signature leaves the host out (host_sig off: autonomous play, no Karoo drop), a selection that differs
     // from an emitted one in land-Aura hosts alone has that plan's signature, value and win flag -- the eval is the sum
@@ -107659,6 +107696,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
     std::unordered_map<std::string, HfSeen> hf_seen;
     auto eval_and_push_gated = [&](const std::vector<int>& s)
     {
+        if (any_unpinned_heights && heights_has_no_card(s)) { return; }
         std::string hf_key;
         if (!hf_rep.empty() && !hf_sacfod_seen)
         {

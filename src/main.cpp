@@ -449,6 +449,10 @@ static std::string EnchantTargetName(const GameState& s, int m_number)
     for (const Permanent& p : s.battlefield)
         if (p.card.m_number == m_number)
         { return p.card.m_name.str(); }
+    // A land this line's own fetch finds is a legal Aura host while it is still in the library.
+    for (const Card& c : s.ActivePlayer().library)
+        if (c.m_number == m_number)
+        { return c.m_name.str(); }
     return "#" + std::to_string(m_number);
 }
 

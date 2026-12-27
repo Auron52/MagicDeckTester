@@ -1483,6 +1483,7 @@ void GameEngine::UpkeepTail(GameState& state)
         std::vector<int> grove_numbers;
         for (const Permanent& p : state.battlefield)
         {
+            if (OpponentHasLost(state)) { break; }   // an upkeep trigger already won the game: nothing left to ask
             if (p.controller_index != state.active_player_index) { continue; }
             const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
             if (d && d->activated_tutor != nullptr && d->params.sac_tutor_top_cost.has_value())
