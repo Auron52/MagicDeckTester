@@ -291,3 +291,40 @@ a bottomed card can be redrawn in one arm where the other arm draws the card it 
 plays the identical game (paired difference exactly 0). A d0 pre-pass lists the mulligan seeds (the keep
 decision does not read depth or the bottoming route). Checked on the smoke: d0's mulligan games are exactly
 the 15 games where any arm changed play. Population effect = mulligan-game effect x mulligan rate.
+
+### Confounded re-read of the smoke's losing games (Task 2, 2026-12-27)
+
+Cantrips, d5 b20, the smoke's seeds (27122700 + gi, game_index gi). Every game where bucket (C) or the stopgap
+(D) was slower than shipped (gi 2, 15, 23, 28, 37), plus six mulligan games where they tied or C was faster, as
+controls (3, 4, 7, 13, 14, 17). Every arm run under mode 3 (process-wide `MTG_CONFOUND_BOTTOM=3` on the
+a630f1f13 binary: identical to the new slot, which did not exist yet). One confounded draw per game, so each
+cell is a single sample. Win turn, 9 = unwon. Bottoms are the same with and without the confound (it runs after
+the decision).
+
+| gi | unconf A / B / C / D | conf A / B / C / D | bottoms A / B / C / D |
+|---|---|---|---|
+| 2 | 7 / 8 / 8 / 9 | 7 / 7 / 8 / 9 | Ponder+Preordain / FI+Ponder / FI+Bolt / FI+FI |
+| 15 | 5 / 6 / 6 / 6 | 6 / 6 / 6 / 6 | Brainstorm / Island / Bolt / Island |
+| 23 | 5 / 5 / 7 / 5 | 7 / 7 / 6 / 7 | Island / Island / Bolt / Island |
+| 28 | 5 / 5 / 5 / 6 | 6 / 6 / 5 / 6 | MM+Opt / MM+Opt / Bolt+MM / MM+MM |
+| 37 | 5 / 6 / 6 / 6 | 5 / 5 / 5 / 5 | Bluffs+Bolt / Bluffs+MM / Bolt+MM / Bluffs+MM |
+| 3 (ctl) | 6 / 5 / 5 / 6 | 9 / 8 / 8 / 9 | Gutter+Brainstorm / Portent+Bolt / Bolt+Portent / Gutter+Brainstorm |
+| 4 (ctl) | 5 / 5 / 5 / 5 | 5 / 5 / 5 / 5 | Island / Island / Bolt / Island |
+| 7 (ctl) | 5 / 5 / 5 / 5 | 5 / 5 / 5 / 5 | Gutter (all four) |
+| 13 (ctl) | 5 / 5 / 5 / 5 | 5 / 5 / 5 / 5 | Island / Island / Sleight / Island |
+| 14 (ctl) | 5 / 5 / 5 / 5 | 5 / 5 / 6 / 5 | MM / MM / Bolt / MM |
+| 17 (ctl) | 5 / 5 / 5 / 5 | 5 / 5 / 6 / 5 | Island+Vents / Island+Vents / Vents+Opt / Island+Vents |
+
+(FI = Fiery Inscription, MM = Manamorphose, Bluffs = Cascade Bluffs, Gutter = Guttersnipe.)
+
+- **Losers: the shipped advantage disappears under the confound.** Turn totals over the five games: unconfounded
+  A 27, B 30, C 32, D 32; confounded A 31, B 31, C 30, D 33. Shipped's 5-turn lead over bucket becomes a 1-turn
+  deficit. Only gi 2 keeps shipped ahead of bucket (7 vs 8), and blind rollouts tie shipped there.
+- **Controls:** confounded A 34, B 33, C 35, D 34. Bucket loses gi 14 and 17 by one turn each, and wins gi 3.
+- Each confounded cell is one random library, so a single game cannot separate a bucket error from variance.
+  The games where shipped still beats bucket under the confound (gi 2, 14, 17), plus gi 15 and 23, go to the
+  blind-EV probe below.
+- The recurring difference is mana: in gi 17 and 23 (and the shape of 14 and 15) the rollouts keep two lands
+  and shed a land, while the bucket rule's mana quota of 3 keeps three lands and sheds a spell (often Bolt).
+- Byte identity of the re-read setup: the unconfounded bucket and stopgap re-runs of these 11 games give the
+  smoke's per-game win turns and digests exactly.
