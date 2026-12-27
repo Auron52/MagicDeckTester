@@ -16,11 +16,10 @@
 #include "ai/DecisionProviders.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
-#include "core/DamageEvents.h"
 #include "core/EffectHandler.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
-#include "core/SpellEffects.h"
+#include "core/SpellEffects.h"   // brings core/DamageEvents.h in at the point where it can compile
 #include "deck/DeckLoader.h"
 #include "runner/GoldFishRunner.h"
 
