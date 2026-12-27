@@ -38,9 +38,10 @@ public:
     unsigned DuelResponseWindows(const GameState& own) const override;
     void DuelResponseMenu(const duelresp::MenuCtx& c, std::vector<duelresp::Option>& out) const override;
 
-    // THE HAND EVALUATOR (ai/duel/EeHandEval.h; USER 2026-12-26: "To start I would fix the discard heuristic for EE and
-    // have it take over from the default keep and bottoming"; ladder content PENDING USER REVIEW). One opponent-aware
-    // value of a hand drives the cleanup shed order, the London bottom and the keep. MTG_DUEL_EE_HANDEVAL (heurarm
+    // THE BUCKET HAND POLICY (ai/duel/EeHandEval.h; USER 2026-12-26: "To start I would fix the discard heuristic for EE
+    // and have it take over from the default keep and bottoming"; curves and quotas PENDING USER REVIEW). One
+    // opponent-aware bucket assignment drives the cleanup shed order and the London bottom; the keep (a STOPGAP until the
+    // learned duel keep model, BucketKeep.h) compares how well the hand fills the buckets with a mulligan's expectation. MTG_DUEL_EE_HANDEVAL (heurarm
     // DUEL_EE_HANDEVAL), DEFAULT ON (the USER's decision); =0 -> the goldfish provider's answers (the A/B control arm).
     std::vector<int> CleanupDiscardCandidates(const GameState& s,
                                               const std::vector<std::string>* required_pieces) const override;

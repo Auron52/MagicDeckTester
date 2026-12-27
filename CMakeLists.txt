@@ -196,6 +196,7 @@ add_library(mtg-core STATIC
     src/ai/duel/ElvesDuel.cpp
     src/ai/duel/EnchantedEveningDuel.cpp
     src/ai/duel/EeHandEval.cpp
+    src/ai/duel/BucketKeep.cpp
     src/ai/duel/EquipmentDuel.cpp
     src/ai/duel/ExtraTurnsDuel.cpp
     src/ai/duel/FiveColourDuel.cpp
