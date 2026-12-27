@@ -1,3 +1,12 @@
 {
- "entries": []
+ "entries": [
+  {
+   "branch": "batch9-20261227",
+   "head_since": "2026-12-27T21:31:17Z",
+   "host": "839667a3a15d",
+   "id": "839667a3a15d:batch9-20261227",
+   "joined": "2026-12-27T21:31:17Z",
+   "note": ""
+  }
+ ]
 }
