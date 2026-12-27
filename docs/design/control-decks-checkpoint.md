@@ -1214,3 +1214,10 @@ their agents ask. Relaunch: `nohup setsid bash build/scratch/bigq/bigq.sh`.
   Cyclone__EE__00 loss->win r7; 15-game sample digests identical; goldfish identical; units +0.26%; 5883/5883 unit.
   Parent ruling: a modelling fix (not a prune/heuristic) -> default ON, lands with the next integration batch (int10)
   together with burnbugs, combat, replaylog, eeplay, landchoice as each verifies. Interim tie-break NOT built.
+- 02:45 ccache proof DONE (logs/build/ccache-burst.md): cross-worktree hits with byte-identical objects via
+  build/tools/ccache-launch2.sh (path-arg rewrite; ccache 4.14.4 at build/tools/ccache-dl/; cache build/ccache 20 GB).
+  Without a repo change only ~20% of a fresh build is shareable (~9 of ~50 min): mtg-test TUs (~80%) bake the worktree
+  path (doctest __FILE__, build_source_dir.h in the test PCH). Parent decision: burst5.sh for NEW bursts (fresh
+  worktrees only); container-wide c++ masquerade NOT applied (blast radius vs ~9 min). USER question: repo change
+  (move baked path out of build_source_dir.h into one generated .cpp + -fmacro-prefix-map for mtg-test; prototype
+  wip/build-ccache warm build 1.0 min) -> most of the ~50 min per fresh-worktree build.
