@@ -1,0 +1,564 @@
+73694c1d0	HOOK-OFF	identical	Prototype ctrl_inject batch field (control-effect schedule on the goldfisher); inert unless job has ctrl_inject; hook-off GT matched. Superseded by 84e204640
+84e204640	HOOK-OFF	identical	ControlInject feature: GameEngine hooks + ManaPayment CtrlInjectSpellTax (0 when ctrl_tax_* 0); job field ctrl_inject absent=off; smoke 9/9 play-changed 0
+c833f5e22	HOOK-OFF	identical	Spawn block moved into MaterializeOpponentSpawns (byte-identical) so a ctrl skip round still spawns; skip path only runs with ctrl_inject; smoke play-changed 0
+ed0aeee20	HOOK-OFF	identical	OwnRound=turn_number-ctrl_skipped_turns at ~30 provider/TurnSolver clocks; skipped 0 without ctrl_inject; smoke 255/255 play-changed 0, 560/560 digests
+9f3fbcd96	HOOK-OFF	identical	ctrl_log_cards job field: read-only [ctrl-sched] card-event log, real game only; absent field = nothing armed; deck_modes.js control_score reader
+d3578c677	HOOK-OFF	identical	ctrl_inject kinds wave/zero_toughness/at=combat; GameState ctrl_zt; LandPlay CtrlZtKillsLandDef false at ctrl_zt 0; "all inert without ctrl_inject"
+d3f72caa1	TOOLING	n/a	[discard_trace] block built in ostringstream + one fwrite (no cross-game interleave) so analyze_deck evidence runs multithreaded; log only
+3bddeb1c1	GOLDFISH-PLAY	unknown	USER provider prune: EnchantedEveningProvider FoV never targets own permanents (restrict only, idle pass kept); EE-scoped, EE goldfish-disabled
+93576bb61	GOLDFISH-PLAY	unknown	EE Calming Verse: no-op cast fold + SWEEP-SELF withdrawn when we control an enchantment (provider rule, EE only); WIP unbuilt. Superseded by 7cc3f375b
+7cc3f375b	GOLDFISH-PLAY	unknown	USER rule: EE Calming Verse SWEEP-SELF never offered outside human play (provider rule, EE only); WIP unbuilt
+6e2afd82e	DUEL-ONLY-IN-SHARED	identical	New ai/Blocking.{h,cpp} (evasion, CR 510.1c division, trample, deathtouch) + Combat.cpp blocked-damage split; gated GameState::ctrl_block (0 default)
+3a8c68611	DUEL-ONLY-IN-SHARED	identical	ctrlblock RulePlan/EnumerateDeclarations/block pin in Blocking.cpp; HoldBackAttacker in DecisionProvider::AttackWith; gated ctrl_block/ctrl_attack
+3997c6fb2	DUEL-ONLY-IN-SHARED+CARD-DATA	identical	ctrlblock::EvasionOf; 44 EXISTING cards get blocking-only params (IsBlockingOnlyParamKey keeps folds inert); smoke+regression play-changed 0
+e7ce54f6c	DUEL-ONLY-IN-SHARED+ENGINE-FIX	unknown	Block enum only for pinned/enum ctrl jobs; shared FbProbeCombat now re-finds attackers after damage (stale-index segfault); no-op unless a permanent leaves
+1bd045350	HOOK-OFF	identical	Merfolk Turns Passage/Sovereign prunes, Wolf Run fold, GrantTempEvasion gated on CtrlDefenderBlocks not ctrl_block!=0; ctrl_block 0 unchanged
+8c8587650	HOOK-OFF	identical	Sound fold BlockerPossibleThisTurn under a blocking policy; GameState::deck_may_gift_creature stamped in GoldFishRunner, read only under blocking
+67313fcbf	DUEL-ONLY-IN-SHARED	identical	Hold-back CLOCK rule, trade value, attack pin in Blocking.cpp/AttackWith; ctrl_block gated (0ac9bc53a: identical by construction); WIP unbuilt
+ac571b911	DUEL-ONLY-IN-SHARED	identical	Hold-back projection runs executor attack triggers (battle cry), hold-set fixpoint, MTG_CTRL_HOLD_TRACE / MTG_CTRL_CLOCK_SWINGS; Blocking.cpp, ctrl_block only
+a704e5f3b	DUEL-ONLY-IN-SHARED	identical	Hold-back horizon follows MTG_CTRL_CLOCK_SWINGS (Blocking.cpp, ctrl_block only)
+524f0b7d9	GOLDFISH-PLAY	identical	Sound identity fold/perf: stage-B DFS radix cut of unaffordable payoff blocks (MTG_STAGEB_CUT default on); emitted selections byte-identical
+b8659075c	TOOLING	n/a	Turn census dupc_remand/pitch/copies/fireblast columns (diagnostic only)
+a949e2188	ENGINE-FIX	identical	Memory fix: idle-pass append (AppendSwlIdlePass, PbLazyOrderAppendReal) keeps MTG_PB_LAZY_CANDS list lazy (8.2M clones, 23.9 GB); identity by construction
+8714f7d37	ENGINE-FIX	identical	Memory fix 2: SolveWithLookahead materialises for PutBounceFold only when cp_base_of non-empty; Build inputs/result unchanged; identity 729/729
+457210214	DUEL-ONLY-IN-SHARED	identical	ctrl_block gang blocks (k=2..4) in RulePlan/Threatened/ResolveBlock (Blocking.cpp); gated ctrl_block!=0; measurement candidate
+bea5fdd9a	DUEL-ONLY-IN-SHARED	identical	Gang threat only where no single step-1/2 taker (Blocking.cpp, ctrl_block only)
+7d6da7132	DUEL-ONLY-IN-SHARED+RULES-FIX	identical	Rampage (CR 702.23) pump at block declaration in Combat.cpp + gang resolver; only with ctrl_block (goldfish never blocks); lever deleted 0ac9bc53a
+6db02af08	DUEL-ONLY-IN-SHARED+CARD-DATA	identical	Blocking keyword audit (fear, umbra armor, regeneration, lure...) read only at ctrl_block!=0; EXISTING cards gain blocking-only keys
+0ac9bc53a	DUEL-ONLY-IN-SHARED	identical	ctrlblock::RuleKills threat test, lossless lever deleted, clock swings 2->3; "only reached with ctrl_block != 0: goldfish byte-identical by construction"
+85ac87a65	DUEL-ONLY-IN-SHARED	unknown	Control replay opp art/ench perms (SyncOurPermanents, opp target picks); Archdruid's Charm/Farm Animals prunes lifted under ctrlperm; WIP unbuilt
+462289f85	DUEL-ONLY-IN-SHARED	unknown	Duel S1 slice: mirrored states, channel, searched blocks in Blocking.cpp, duel batch job, GameEngine hooks; WIP unbuilt (identity at 258c17975)
+258c17975	HOOK-OFF	identical	Duel experiment arms/one-way life/side B own settings/cost lines in BatchRunner duel jobs; goldfish identity vs frozen v4: 12/12 jobs, 62 games identical
+dfd4db5c7	HOOK-OFF	unknown	BatchRunner duel job: mulligan on the goldfish state (pairing contract), kept-hand fingerprint; duel-job path only (no body)
+e3ffbf092	HOOK-OFF	unknown	Shared duel mulligan per side key, race-aware lookahead (duel key "race", default off) touching TurnSolver/GameEngine; WIP unbuilt
+57ff42cdd	HOOK-OFF	identical	GameState::IsSpawnNumber excludes duel projections (>=700000, never in goldfish); duel trace dir; MTG_DUEL_THREAD_POOL; WIP unbuilt
+da3e38796	HOOK-OFF	identical	duelhook::t_land_life (searched fetch/shock) and t_vexing_defender; "both false outside a duel side thread"; adds options only in duels
+e006e3a5f	HOOK-OFF	identical	Duel block_prune manifest key, default OFF (lossy), BatchRunner parse only in shared files
+c11c2a172	HOOK-OFF	unknown	Duel instant-speed response window + development forecast via new DuelResponseHooks.h called from GameEngine/AIEngine; WIP uncompiled
+d835eede5	HOOK-OFF	unknown	BatchRunner duel keys develop_alt / pitch_res; WIP unbuilt (no body)
+d13983d55	HOOK-OFF	identical	DecisionProvider::ShockPayPinOrder hook (default PAY-first, an order not a prune); land_free_first default off. Superseded by 849cf29d9
+d33990dc2	GOLDFISH-PLAY+HOOK-OFF	unknown	Sound fold: EE provider EtbChoiceCandidates keeps Utopia Sprawl W/G only (U/B/R dominated), also in goldfish EE; duel turn budget knob
+4ebebdd0c	GOLDFISH-PLAY	unknown	EE Sprawl colour fold proof admits Enchanted Evening's {W/U} hybrids (provider sound fold, EE only)
+849cf29d9	DUEL-ONLY-IN-SHARED	unknown	land_free_first deleted, duel fetch arms, end-step shock refund (Permanent::shock_refund_pending) - superseded by 3e0cbae06 (deleted); WIP unlinked
+3e0cbae06	DUEL-ONLY-IN-SHARED	unknown	DuelLandTimingFold, SearchFetchCrack, Vexing Devil defender rule in TurnSolver/LandPlay/ManaPayment/SpellEffects; refund model deleted; duel-gated per message
+7f74373e5	DUEL-ONLY-IN-SHARED	unknown	Duel channel E1 gifts / E10 linked exile / E3 cross-side punishers / E8 mill / E11 extra turns in SpellEffects.h; WIP unbuilt
+d2bf0d0c8	HOOK-OFF	identical	Tasha/Surgical vs projection library: GameState::duel_until_mv_* written only when top is a projection (0 in goldfish); goldfish/control identity 12/12
+855c49737	RULES-FIX	identical	OpposingUntargetable (CR 702.11b/702.18a) unconditional at ~25 opp-target sites; Tide Shaper skips shroud lands; goldfish opp perms never hexproof
+dbc714b3c	RULES-FIX	identical	Compile fix completing 855c49737 (duplicate return in OpposingUntargetable; LFE test arg)
+e1f297967	HOOK-OFF	identical	Duel leave kinds (Sacrifice/Dies/token exile) recorded in GameState::duel_leaves for projection numbers only, empty in goldfish/control
+31ab750c6	HOOK-OFF	identical	DecisionProvider.h duel hooks with goldfish-identical defaults and no call sites yet; duel provider switch/registry in duel files; BatchRunner duel keys
+8b71a024f	DUEL-ONLY-IN-SHARED	unknown	WP18a duel restorations (R2-40/46/49/51/65) touching TurnSolver/SpellEffects/DecisionProvider.h; uncompiled (no body)
+13d73b4ab	HOOK-OFF	identical	Plan-signature keys #BT (fixed-burn permanent pin) / #UW (duel-only unbacked wipe); "neither moves a goldfish signature"
+6b4401eab	HOOK-OFF	identical	Duel rulings via protected goldfish-false hooks GiantsProvider::SweeperLive, StompyProvider::TutorOffersRefillBody; logic in duel classes
+b9af802e6	HOOK-OFF	unknown	Duel-class widenings; new hook SearchesLifelinkGrantTarget + TapTargetPumpPinScope at both apply twins, shared LifelinkGrantUsefulTargets
+9237b0356	HOOK-OFF+RULES-FIX	unknown	Duel tuck variants (TuckRemovalX); shared TuckPermanentIntoLibrary fires leave triggers, spawns cease (CR 111.7), legacy pick honours hexproof
+002f31262	HOOK-OFF	identical	Forbidden Orchard tap-gift model + searched gifts; OrchardOnPlaySpawnLive etc; "every new path is gated on the duel-side thread-local"
+d8158ce23	HOOK-OFF	unknown	Duel fetch "ruled" prune via one DecisionProvider hook + one DecisionProviders branch; SearchFetchCrack ShuffleByKey (duel)
+247e630ad	HOOK-OFF+CARD-DATA	identical	cant_block (CR 509.1b) on EXISTING Gravecrawler/Bloodghast/Carrion Feeder/Gnarled Scarhide, blocking-only keys (ctrlblock::CanBlock); duel classes
+b130dcc5c	HOOK-OFF	identical	Duel Wave leaf return model; EE tutor arms (ee_tutor) and cast-order draft (ee_cast) in DecisionProviders - "both default off, measurement only"
+093dc2ca3	HOOK-OFF+CARD-DATA	unknown	EXISTING cards: Goblin Piledriver, Auriok Champion, Emrakul get protection keys; duel annihilator hook (null outside); Goblins prune fixed by 2d18c0b38
+2d18c0b38	HOOK-OFF	identical	protection_from_colors / _colored_spells added to the inert-fodder key list so the Goblins prune premise holds ("goldfish unchanged")
+9acae530b	ENGINE-FIX	identical	Heuristic defaults path resolves via baked source tree (worktree binary read primary's env file); file has no KEY=VALUE, expected identical
+a19224af1	HOOK-OFF	identical	Duel race and development forecasts default on (BatchRunner duel job defaults only)
+b6df47aa1	HOOK-OFF	identical	One remaining CtrlOppUntargetable call renamed to OpposingUntargetable (goldfish opp perms never hexproof/shroud)
+7a7fba06b	HOOK-OFF	identical	DuelLandTimingFold keeps a crack/pin plan when an extra land drop is open; "duel sides only (LandTimingRuleLive); goldfish untouched"
+9ff6108d6	HOOK-OFF	identical	Duel Force of Vigor windows; GameEngine end-step hook "is a null thread-local compare elsewhere"
+66a689805	HOOK-OFF	identical	BatchRunner duel keys fov_window_turns / fov_ties + MTG_FOV_DUMP / MTG_FOV_FC_MS diagnostics
+70a5ecf9b	HOOK-OFF	identical	Duel FoV race ties default ON (BatchRunner duel default only)
+aceca151b	HOOK-OFF	identical	Duel FoV fov_window_close / fov_window_k keys; goldfish digest 5d33f0fcbd81094b units 1567080 = base
+a44e01bcc	HOOK-OFF	identical	ReturnExiledUntilLeaves skips a linked exile whose card number is already on the battlefield (stale duel projection); cannot occur in goldfish
+da7ce789a	HOOK-OFF	identical	Vexing Devil defender: kill branch asks duelhook::t_devil.kill_choice (null -> old rule); EE lock permanent values (duel)
+3d1594583	DUEL-ONLY-IN-SHARED	unknown	Cross-side triggers (CardDefinition::duel_cross_side, ~120 lines SpellEffects: Wardens, Massacre Wurm, Pyrohemia, Phantasmal Image); WIP unbuilt
+d86468903	DUEL-ONLY-IN-SHARED	unknown	Duel Life messages: GameState::duel_life (duel real state only), owner replay (GainLife, Tamanoa, Elderscale) in SpellEffects/DamageEvents; WIP
+8c1e702c4	HOOK-OFF	identical	DuelLifeEv equality for GameState comparisons (field empty in goldfish)
+0a1a189b0	HOOK-OFF+RULES-FIX	unknown	duel_opp_searched (false in goldfish); UNCONDITIONAL: Enchant-Forest Aura off a Forest is orphaned (CR 303.4d/704.5m); Seas'd fetch can't fetch (305.7)
+4bbaf1f53	HOOK-OFF	identical	Opalescence refresh: Aura subtype fallback only for definition-less projections; defined cards take the same is_aura branch (goldfish unchanged)
+e68f5f487	HOOK-OFF	identical	Projection P/T keeps owner's static modifiers in base (CR 613.4); ProjectionPtMods returns 0 for own cards, "goldfish play is unchanged"
+54960d6aa	HOOK-OFF	identical	Duel side-thread pool drained before thread exit (Windows loader-lock hang); batch workers call ReleaseThreadSidePool (empty pool outside duels); play unchanged
+5b34307f2	HOOK-OFF	unknown	Opponent end step refactored into OpponentEndStepHalf, deferred only for m_duel_real_side; PerformWaveOpalSweep returns cycles; CardDatabase twins; WIP untested
+00d34db0f	HOOK-OFF	unknown	Generalised non-active-side duel windows (menus empty by default) wired into GameEngine/Combat/Blocking; WIP
+a64615eb1	HOOK-OFF	identical	duelhook::TurnOver() checks at step boundaries/combat after a taken window response (CR 704.5a); false unless a duel response was taken
+94018582e	TEST	n/a	WP10b unit tests per window and card (CMakeLists test registration)
+c05625a21	TOOLING	n/a	CMakeLists registers duel OpponentResponses sources; logic in duel files only
+47476d479	HOOK-OFF	unknown	Duel counterspell windows; GameState::noncreature_cast_lock (duel only) prices noncreature spells at 99 in ManaPayment; WIP untested
+64f0616a3	DUEL-ONLY-IN-SHARED	unknown	EE loop sweep in every opponent-turn window, EtbTrigger window, own-turn loop macro in SpellEffects/GameEngine/CardDatabase; WIP not built
+abc3fe9ed	TOOLING	n/a	Viewer duel mode (server.js/index.html); a step is a duel only with `opponent`; goldfish gameKey/argv byte-identical
+08331b5df	TOOLING	n/a	Viewer: no deep-search AI hint in a duel
+1b33bbaed	HOOK-OFF	identical	Human duel side (claude-play frames for opponent-turn decisions); hooks gated SideConfig::human / on_half_turn, null elsewhere; GameLogger/main.cpp
+690ba9437	HOOK-OFF	identical	Pre-game frames carry the duel key via g_duel_frame_writer; null writer outside a duel, goldfish frames unchanged
+e2aa9a9af	TOOLING	n/a	Duel replay merged timeline (log only), /duel-replay viewer routes
+482bc01af	TOOLING	n/a	Duel replay README/docs
+af59a7a7d	HOOK-OFF	identical	roottrace: outermost SolveWithLookahead records candidates only when roottrace::t_sink armed (duel replay recorder); log only, disables no prune
+03a579179	TOOLING	n/a	Duel replay README
+3163e8152	TOOLING	n/a	Duel replay README
+a2b7d5401	TOOLING	n/a	Duel replay README / viewer zone display
+7652f8f98	DUEL-ONLY-IN-SHARED	unknown	Duel NC: shared nclib::BlindCopy, BlindOutcomeChooser at scry/look-top/put-back sites; gated blind salt/chooser; refactors opt-in goldfish blind search
+f3203b767	HOOK-OFF	identical	MTG_BLIND_K default 1 (inert) K-sample plurality vote; superseded by 797d09969
+c6c5766d2	ENGINE-FIX+HOOK-OFF	identical	ResolutionIsolation: blind chooser trial search runs with in-flight look-top/ETB queues emptied (24-land leak); only under duel NC / opt-in blind search
+867e4d59c	HOOK-OFF	identical	Library::ShuffleKnownIntoUnseen inside re-keyed NC copies; "the real game, goldfish/control and the clairvoyant arm are untouched"
+6a6ae6473	TOOLING	n/a	Duel replay viewer set picker / feedback keys
+17f856642	HOOK-OFF	identical	FdSolve recorder for [fd] decisions; copies values only, no work units; off = one thread-local load
+9ac1a015e	HOOK-OFF	identical	Recorder option text via FsPlanText (log only)
+d92694f00	TOOLING	n/a	mtg --version + cmake/BuildInfo.cmake build stamp; duel wire codecs; MTG_DUEL_WIRE_LOOPBACK default off
+ee8a62c20	HOOK-OFF	unknown	Duel split driver/opponent server: BatchRunner "proc": split, mtg --duel-opponent-server; duel-job/CLI only
+17d06fb48	TOOLING	n/a	Windows CI: --duel-opponent-server POSIX-only guard; Linux unchanged
+c809e0258	HOOK-OFF	unknown	BatchRunner duel split mirrors cand11 RunDuel fields; WIP building
+f55873e79	HOOK-OFF	identical	Duel split fc_diag diagnostic; play unchanged at fc_diag 0 (peer_f 60/60)
+7201f1347	HOOK-OFF	identical	Split remote stubs act on REAL state only; BatchRunner catches ProtocolGap per split duel (duel split jobs only)
+bd98fbaf4	TOOLING	n/a	Viewer index.html: human active side asked for its duel answer (duel logic in duel files)
+62439a172	HOOK-OFF	unknown	Duel window scorer views carry library to a library reader; menus built with log paused (BatchRunner); scorer_lib diagnostic key
+3ac4da4a9	DUEL-ONLY-IN-SHARED	unknown	Hexcatcher model in TurnSolver (duel_hex_search) + ManaPayment helpers; Wave+Opal top-up releases linked opp creatures in shared PerformWaveOpalSweep
+29f08f679	HOOK-OFF	identical	MTG_DUEL_HEX_SEARCH deleted; duel_hex_search always stamped by PrepareDuelState (duel only; 0 in goldfish)
+797d09969	HOOK-OFF	identical	NC K joint samples: nck::t_filter at TurnSolver root inactive outside evaluation; Card::m_public_known only under t_track_public; nc_k default 1
+38ab958ba	HOOK-OFF	identical	K joint samples in the split viewer process; nc_k/nc_known over split export (duel split jobs only)
+79b517020	DUEL-ONLY-IN-SHARED	identical	NC K-sample root key (AIEngine/NcK.h) names own-library Aura/fetch targets by name; read only at K>1, K=1 untouched
+64eca3393	DUEL-ONLY-IN-SHARED	identical	NcK SampleValue: admitted candidate with no winning line scores no-win, not absent; RootFilter::admitted; K=1 untouched
+521d2a8ed	ENGINE-FIX	moves-GT	Triggered draws (etb_self_draw, enter-watcher, Equipment-enter) now write a DRAW log action; play unchanged, play DIGEST moves for decks with them
+996c38fa1	HOOK-OFF	identical	duel default nc_k/fov_k = 4 (BatchRunner duel manifest, main.cpp human-duel viewer); duel job fields only
+e6ef20b6d	TOOLING	n/a	duel replay set3 README/picker order; docs only
+cf574fbe4	ENGINE-FIX	identical	HandleMulligan stops after 7 mulligans (empty hand) when an external chooser keeps saying mulligan; viewer infinite loop; autonomous keep rule never reaches it
+713c1273f	HOOK-OFF+TOOLING	identical	AIEngine::DetachExternalControl, called only by duel probe copies; London bottom frame writes heuristic_default (viewer frame field)
+a3f22159a	HOOK-OFF	identical	census Note() calls behind duelcensus::On(); CardDefinition::census traits at load, no play reader; dead DuelWindow API deleted
+a417f2c3d	HOOK-OFF	identical	census oracle traits (CardDatabase) read only by the census; unit pins that no play path reads CardDefinition::census
+e1ffe7cd6	RULES-FIX	unknown	Utvara Hellkite tokens now created at declare-attackers (was combat damage), ungated; also in FbNextTurnLethal. CR 603.2. Dragons, Dragonstorm
+3b3105bb0	HOOK-OFF+CARD-DATA	identical	Telepathy new card + revealed_hands registry (CardDatabase load) read only by duel NC model; BatchRunner/main duel split viewer wiring
+ad524cf58	HOOK-OFF	identical	S1 priority points (upkeep, first-strike/damage, cast trigger) behind duelhook::t_priority; Ardenn/Xenagos capture refactor, null path re-derives same choice
+e4291f3eb	HOOK-OFF	identical	m_public_known carried through face-down cast (duel reader only); synthetic 'Face-down creature' DB entry for duel projection
+6817272e6	HOOK-OFF	identical	duel opponent server process forces g_human_play_one_thread; that process only
+f8da8c3c8	HOOK-OFF	identical	duel default K 4 -> 8 (duel::kDefaultNcK); duel manifest only
+3bb949f9c	HOOK-OFF	identical	main.cpp human-duel replay history records responder events; human duel only
+163b15503	HOOK-OFF	identical	attack-trigger declaration batch (Capture* for ~20 trigger kinds, LandSearch) used only when duelhook::t_priority non-null; null path = old live scan
+3c97b7050	HOOK-OFF	identical	Utvara trigger captured at declaration when duelhook::t_priority set; goldfish keeps e1ffe7cd6 declaration-time live scan
+473983227	HOOK-OFF	identical	Utvara captured trigger split per matching attacker; live path creates the same total token count in same order
+82c36afe9	HOOK-OFF	identical	Thunderkin attack reanimate captured at declaration (duel hook only); live-scan refactor for null hook
+ef5ccd341	HOOK-OFF	identical	Adeline attack token triggers captured at declaration when duelhook::t_priority set; else captured list empty, old guard
+da5deee1b	HOOK-OFF	identical	attack self-pump triggers captured at declaration, duelhook::t_priority gate
+70a9307da	HOOK-OFF	identical	Skyhunter attack dig-attach captured at declaration, duelhook::t_priority gate
+0c27921b0	HOOK-OFF	identical	equipped-host attack dig captured at declaration, duelhook::t_priority gate
+d9566ebc1	HOOK-OFF	identical	Bruna attack gather-Auras captured at declaration, duelhook::t_priority gate
+e5b90f67c	HOOK-OFF	identical	Raubahn attack attach-equipment captured at declaration, duelhook::t_priority gate
+3cb1b8239	HOOK-OFF	identical	Thunderkin target fixed at declaration only when captured (duel); hook-null goldfish keeps per-resolution rank pick (CR 603.3d)
+01ac110d8	HOOK-OFF	identical	Raubahn target pair frozen at declaration (freeze_targets in the duel-gated capture block)
+353cb157f	HOOK-OFF	identical	Utvara opens InlineTrigger priority point; step=CombatDamage set early only when hook null (goldfish unchanged)
+675aac814	HOOK-OFF	identical	quest/Titan attack priority points; Refind+DropCommittedLine only when helper reports priority change (hook non-null)
+53046a6e3	HOOK-OFF	identical	Dwalin hone attack priority point, duelhook::t_priority gate
+2c11766be	HOOK-OFF	identical	Tectonic Giant modal attack priority point, duelhook::t_priority gate
+4f4c2815e	HOOK-OFF	identical	Gargaroth choose-one attack priority point, duelhook::t_priority gate
+2cdfab52b	HOOK-OFF	identical	Primeval Titan attack land-search priority point, duelhook::t_priority gate
+96485ae5e	HOOK-OFF	identical	Mavren one-or-more attack token priority point, duelhook::t_priority gate
+de69ad5df	HOOK-OFF	identical	RefindAttackers uses the original declaration count across responses; duel path only
+e41ce2192	HOOK-OFF	identical	Militia Pride payment priority point, duelhook::t_priority gate
+1608e661d	HOOK-OFF	identical	Raggadragga attack priority point, inside if (duelhook::t_priority != nullptr)
+2d19e022b	HOOK-OFF	identical	Harbin threshold team-pump priority point, duelhook::t_priority gate
+9f8974905	HOOK-OFF	identical	Bogbeast lifegain team-pump priority point, duelhook::t_priority gate
+f747037f9	HOOK-OFF	identical	attack-token trigger priority points; new branch only when duelhook::t_priority non-null
+268acd1b2	HOOK-OFF	identical	Kalonian Hydra double-counters priority point, duelhook::t_priority gate
+d0de8d739	HOOK-OFF	identical	Ulamog attack exile-top priority points, duelhook::t_priority gate
+84a94eb4c	HOOK-OFF	identical	Goblin Guide attack reveal priority points, duelhook::t_priority gate
+44adbc6fe	HOOK-OFF	identical	Jorn attack-untap priority points, duelhook::t_priority gate
+57bbf1d6d	HOOK-OFF	identical	Jorn untap resolves before later priority in duel; jorn_untapped list null and legacy post-damage untap kept when hook null
+68e259575	HOOK-OFF	identical	Force of Vigor resolver gains optional departed-list out param (default nullptr) for the duel after-cast response
+2257c9f97	ENGINE-FIX	identical	mana cache PaymentCapKey folds opponent Manabarbs count (0 in goldfish); pain-aware descending retry stops when no progress (was infinite loop)
+88d65f5a3	GOLDFISH-PLAY	unknown	sound fold/perf: delete AppendHeldFetchCrackFirstPlans, crack-first roots already emit its lines (duplicate plans); 27 fetch fixtures byte-identical
+dcc2f7581	GOLDFISH-PLAY	unknown	beyond-horizon tail rollout casts Force of Vigor/Calming Verse unpinned (no target-set fan), MTG_ROLLOUT_FAN_NARROW; generic gate, EE only in practice
+4f0d34795	RULES-FIX+CARD-DATA	unknown	Drogskol Captain lord hexproof (CR 702.11b) via OpposingHexproof; several target sites stop excluding OWN hexproof creatures; Spirits card params changed
+624da94f6	GOLDFISH-PLAY+DUEL-ONLY-IN-SHARED	unknown	sound fold: FoV target sets with a spared (indestructible) target dropped in TurnSolver post-pass, every deck (EE only); duel menus
+646e1f3ae	DUEL-ONLY-IN-SHARED	identical	NcK root aggregate: land-drop tie key + lone non-sample-0 proposal scored; K=1 and goldfish unchanged per message
+6e7432a02	RULES-FIX	unknown	Knight Exemplar granted indestructible read by every destroy/lethal-damage SBA (CR 702.12b, 704.3); Fatal Push/Reverent Silence honour it. Knights decks
+cc8028ea2	DUEL-ONLY-IN-SHARED+ENGINE-FIX	unknown	101-commit squash 8176fc4fc..b05123a91: duel levers in TurnSolver/DecisionProviders; goldfish-reachable: 4d379a893 plan-sig target keys, PW SBA 90e560156
+5a9b40111	HOOK-OFF	identical	Incinerator human prompt skipped for g_incinerator_ai_response_controller (default -1, set only by duel OpponentResponses)
+4bbba7dd3	HOOK-OFF	identical	starting life target_life/a_start_life (unset = byte-identical); own-life DANGER leaf + colour NEED behind default-off MTG_DUEL_LIFE_LEAF/COLOUR_NEED
+e8dc3a5f1	HOOK-OFF	identical	ThreatOrderTargets gains temporary flag (duel provider reads it); duel threat levers in HeuristicArm/DecisionProvider
+7383359d4	DUEL-ONLY-IN-SHARED	identical	Terastodon post-pass in TurnSolver gated on provider SearchesOpposingEtbTargets (duel); ResolveTerastodonMixed, empty pin = old own-only rule
+c5be19bc4	DUEL-ONLY-IN-SHARED	identical	Terastodon Aura-with-host fold, printed-creature fast read, MTG_UNPRUNE K fan gets opposing sets; duel-gated post-pass
+10514588a	DUEL-ONLY-IN-SHARED	identical	Terastodon pins on named and Ghalta puts ('<name>@TD..#K' carrier in tutor_target); goldfish carriers have no '@' so name unchanged
+a64872f86	DUEL-ONLY-IN-SHARED	identical	Natural Order tutor axis keeps a Terastodon companion; tera_put requires SearchesOpposingEtbTargets
+cf81e9ce2	DUEL-ONLY-IN-SHARED	identical	Terastodon prune across cast and Call put triggers; MTG_DUEL_TERA_PRUNE default ON (duel provider only); #TP plan-sig key on pinned actions
+3d63ca55c	DUEL-ONLY-IN-SHARED	identical	duel provider TeraDefaultOpposingPick beyond the window; DecisionProvider default empty
+8a218ef55	DUEL-ONLY-IN-SHARED	identical	Terastodon target ranking/ceiling via duel provider hooks (TeraOwnVictimClass)
+b0d80c5e8	HOOK-OFF	identical	Apex Altisaur def lookup falls back to stripping ' (opp)' only when LookupCached fails (duel projection names)
+0bfaa8650	DUEL-ONLY-IN-SHARED	identical	Terastodon menu sized by target quality; duel-gated post-pass
+1673b2b7f	DUEL-ONLY-IN-SHARED	identical	resolve-mode tutor binds a named Terastodon companion only when SearchesOpposingEtbTargets
+a76882007	DUEL-ONLY-IN-SHARED	identical	preserve opposing Terastodon counts in narrow menus; duel-gated
+5b73d8592	DUEL-ONLY-IN-SHARED	identical	provider selects Terastodon search menu (new DecisionProvider virtual, default no-op)
+9aa26dab4	DUEL-ONLY-IN-SHARED	identical	provider prunes complete Terastodon menu (new DecisionProvider virtual, default no-op)
+3a956b0a8	RULES-FIX+HOOK-OFF	unknown	RevealedCard(Permanent): a copy (Phantasmal Image) goes to gy/exile as its printed card (CR 707.2, 400.7) at several sites; duel Worldspine offer. Merfolk
+61cf99863	RULES-FIX	unknown	dies -> graveyard-entry triggers read the printed gy card, so an Image copying Emrakul gets no shuffle trigger (CR 400.7); Merfolk has Image
+5c9ce4728	RULES-FIX	unknown	copied permanents move by printed card on every shared zone path (gy, exile, bounce to hand, sacrifice) incl. TurnSolver rollout twins; Merfolk Image
+0679de66c	RULES-FIX+CARD-DATA	unknown	Vaultborn Tyrant death token is an artifact; dying token no longer pushed to gy at that site (CR 111.7); copy entrant arms enter-watcher gate. Stompy Surprise
+b4f4350cf	RULES-FIX	unknown	Vaultborn token from a dying Image copy keeps Image's sacrifice-when-targeted (copy_printed_name); needs Image copying Vaultborn
+081f5cf52	DUEL-ONLY-IN-SHARED	identical	merge commit of wip/duel-image-vaultborn (brings 3a956b0a8..b4f4350cf); listed shared file = TurnSolver conflict resolution only
+ce6ccda9a	DUEL-ONLY-IN-SHARED	identical	Ghalta hold-back subsets in TurnSolver; gated on provider OffersPutSubset (StompyDuel vs sweepers; default false)
+0cf9b656c	DUEL-ONLY-IN-SHARED	identical	Ghalta subset pass perf (avoid copying unrelated actions); duel-gated pass
+de511f004	DUEL-ONLY-IN-SHARED	identical	Ghalta hold-back carried through searched put triggers (AIEngine/EffectHandler/SpellEffects); pin empty outside duel
+bb0116d26	DUEL-ONLY-IN-SHARED	identical	Ghalta hold-back pinned to physical hand cards; duel-gated
+c0d2ff679	DUEL-ONLY-IN-SHARED	identical	Ghalta hold-back after tutor resolution choice; want_ghalta requires provider OffersPutSubset
+c29c93dd9	DUEL-ONLY-IN-SHARED	identical	skip rejected Terastodon classes before set fan; duel-gated
+62224e4ce	DUEL-ONLY-IN-SHARED	identical	extract Terastodon target menu for trigger-time use (refactor); duel-gated
+c57e815e7	ENGINE-FIX	identical	human-play Terastodon prompt only when etb_kx > 0 (honours a zero-target choice); viewer human play only
+e7cd9354d	DUEL-ONLY-IN-SHARED	unknown	Call of the Wild -> Terastodon per-reveal search; Plan::call_tera_choices (+24 B Plan); goldfish Call path changed, superseded by 181167b19
+181167b19	DUEL-ONLY-IN-SHARED	identical	CallTerastodonMenu passed only when SearchesOpposingEtbTargets: goldfish Call back on its ETB path (fixes e7cd9354d)
+63927b7cf	ENGINE-FIX	identical	kPlanDomAssertedSize 824 -> 848 for Plan::call_tera_choices (static size guard)
+1e7543ae1	DUEL-ONLY-IN-SHARED	identical	unpinned Call rollouts keep provider Terastodon pick; extra condition on duel-gated menu
+3cdaa7090	HOOK-OFF	identical	Chain Lightning copy opens duelhook::ChainCopyPriority for non-active damaged player; returns at once with no hook (goldfish)
+8762148e0	DUEL-ONLY-IN-SHARED	unknown	WIP unbuilt: Image copies opposing projection's printed card, copy-face axes, human Terastodon opposing picks (TurnSolver/SpellEffects/EffectHandler)
+871d41c12	GOLDFISH-PLAY	unknown	FIT escalation R calibration now under the proportional overrun ceiling (FullSearchLineHybrid, generic); unreachable at unlimited budget; Terastodon note text
+79cd3af7e	GOLDFISH-PLAY	unknown	a ceiling-cut FIT R calibration keeps the probe's line (crossover-skip exit); generic budgeted path; unreachable at unlimited budget
+4d66d3311	DUEL-ONLY-IN-SHARED	identical	human duel window resolutions; human main menu drops FoV pins illegal on board (TurnSolver, human play); helper DestroyUpToArtEnchPinIllegalOn
+e030f311b	HOOK-OFF+TOOLING	identical	human-play labels/event text, sweep-probe leak fixes; GameEngine human pre-main redraw guard (made duel-only by e82b1508d)
+e82b1508d	HOOK-OFF	identical	flag-14 human redraw guard requires nc_redraw (duel) and counts draws; fixes e030f311b's ungated guard
+137eb4d75	ENGINE-FIX+HOOK-OFF	unknown	kOwnDeath line ranks below same-win-turn lines (MTG_OWN_DEATH_RANKS_LAST default ON, generic); NC bp re-solve (blind only); ATTACK_HOLD/DEATH_RANK off
+0e0442dd8	ENGINE-FIX	unknown	SolveWithLookahead fallback (no pass committed) skips a plan that kills us this turn; generic, MTG_OWN_DEATH_RANKS_LAST site 2
+517c257df	HOOK-OFF	identical	NC replay gate factored into AIEngine::CommittedPlanReplaysRecords (identical logic, blindsearch::NoReplay)
+9be2ee10b	HOOK-OFF	identical	deletes MTG_DUEL_WAVE_MODEL control arm; defender Parallax Wave in rollout combat unconditional on a duel side only
+2fb1076b4	TOOLING	identical	BatchRunner duel manifest refuses old 'flags' key (b_flags only); duel jobs only
+acdce2a69	CARD-DATA	identical	new cards: control-deck Wave 0 (Triomes, Necropolis, Rugged Prairie, Dimir Aqueduct, Fabricate, Trinket Mage, ... Azusa); data only
+a726746dc	CARD-DATA	identical	new cards Faerie Seer/Serum Visionary/Sage of Epityr; nonland ETB look searched via cast-scry twin; gated on params no existing card carries
+5be4964ea	CARD-DATA	identical	new card Sea Gate Oracle; etb_dig_mandatory (default false), 'Card' type filter, same-name dig fold only on mandatory path
+0252db232	CARD-DATA	identical	new cards Boomerang/Step Through/AEthermage/Lorien Revealed/Karakas + typecycling (cycling_search_subtype, new param); byte-identical per message
+c86ab0ec1	CARD-DATA	unknown	new cards Archmage of Echoes, Thassa's Oracle, Triskaidekaphile, Harbinger (islandize in GoldFishRunner), Azami, Patron + WizardsProvider; unbuilt
+b30e2a81c	TEST	n/a	unit tests test_wizards_misc.cpp (CMake registration only)
+b80221685	ENGINE-FIX	identical	Aether Vial put of an ETB-choice creature is a searched pin, not provider default (no-greedy); no Vial suite deck holds such a creature
+598962144	CARD-DATA	identical	new card Aether Channeler (modal ETB, mandatory bounce option); duel fix: opponent-side bounce fold gated on !SearchesOpposingEtbTargets
+39d6c680d	ENGINE-FIX	moves-GT	Preordain's cast scry searched (cast-scry twin pass), was greedy in-window pick; moves Hinata, NivMizzetCombo, Worldfire
+d618bc1fd	ENGINE-FIX	moves-GT	hand cycling searched in-window for every deck (legacy in-window loop deleted); moves edf, fivecolour, fluctuator, mill, whiteknights
+214a5fb05	CARD-DATA	identical	new card Naban + per-instance ETB pins; gated by deck_has_etb_doubler; scry_pin int8->int16 with StackEntry size kept; one-instance values unchanged
+1fa54e1a8	TEST	n/a	Naban/per-instance ETB pin unit tests incl. byte-identity guard for decks without Naban/Archmage
+26d5552f3	CARD-DATA	identical	Azami/Trisk/Karakas: 3 new PermAbilityModes gated on new params (no suite deck); PayTapSubtypeCost wrapper byte-identical; duel draw-go option
+a49eb3806	CARD-DATA+TEST	identical	Karakas own-legend bounce marks breakpoint site 10 (param-gated, new card) + unit tests incl. goldfish byte-identity guards
+4b5e72531	CARD-DATA	identical	Patron Wizard oracle bracket only (duel tax counter still deferred); no param change
+39638cb25	ENGINE-FIX+HOOK-OFF	unknown	Vial-deploy collapse ignored scry_pin, dropping own-ETB look twins (goldfish-reachable, Vial decks); duel opposing bounce widening gated on mandatory Channeler
+ecec15e70	GOLDFISH-PLAY	identical	Naban+Archmage ETB-pin fan cap becomes a budget PRICE (inert at unlimited); needs 4+ live instances, no suite deck moves
+8f2e3e650	TOOLING	n/a	Comment only: dominance argument for Aether Channeler goldfish bounce-mode restriction (DecisionProvider.h)
+43ae137c1	ENGINE-FIX+GOLDFISH-PLAY	unknown	E7(b): searched WHICH hand cycler (was greedy SelectDigSource), gated by provider dig gate; MTG_HAND_CYCLE_SEARCH default 2 (0=pre-E7); pairs w/ d618bc1fd
+c98c927db	TOOLING	n/a	tools/play/DECISIONS.md rows for Sage of Epityr reorder and Thassa's Oracle dig
+953257486	RULES-FIX+CARD-DATA	unknown	GraveyardCastSpellCost: colour reducer read flashback cost colours, not printed (CR 202.2/601.2f); caster arg -1=active (identical); 6 new cards
+a43a4856e	GOLDFISH-PLAY	identical	15 empty DeckProviders for new control decks, routed first by name signatures held by no existing decklist (existing routing unchanged)
+5be7a4daa	TOOLING	n/a	CMake registration of skeleton duel classes per new control deck (31 duel-only files)
+5f952b742	TEST	identical	Comment/record of pre-routing for 16 new lists + routing test; no code behaviour change in DecisionProviders
+8b41d2ed3	RULES-FIX	identical	Tap ping damage carries its source: lifelink CR 702.15b, deathtouch CR 702.2b/704.5h, Curiosity draw; null source = old path; Creature Burn unaffected
+a07c8d632	GOLDFISH-PLAY	identical	Tap ping becomes searched action w/ target pin + provider TapPingTargetCandidates; sound folds keep goldfish enumeration unchanged (face); duel moves
+81fdc2598	CARD-DATA	identical	New cards Basilisk Collar, Gorgon's Head (equip_grants_deathtouch); no suite deck holds the param
+83d144a78	CARD-DATA	identical	New card Goblin Sharpshooter (death-untap ping admission) + brackets; new params no suite deck holds
+93e069323	CARD-DATA	identical	New card Chandra's Spitfire (opp_noncombat_damage_self_pump_power) + GoldFishRunner stamp; no suite holder
+fe7d6150d	CARD-DATA	identical	New card Master of Cruelties: attacks-alone (CR 508.1c) in AttackWith + set-life trigger; param-gated, no suite deck
+29e9d664a	CARD-DATA	identical	New card Ajani Vengeant (freeze / damage+gain / destroy lands effects); no suite deck holds the effects
+78ea8c072	CARD-DATA	identical	New card Sorin the Mirthless (searched look-take pay life, vampire token); no suite deck holds the effects
+9bddfffa0	CARD-DATA	identical	New card Ob Nixilis Reignited (draw/lose, destroy creature, emblem); Player field folded in keys; no suite holder
+7a1dbe320	CARD-DATA	identical	New card Narset, Parter of Veils (opponent draw cap + searched look_take_dig); "-Name" filter byte-identical for existing
+21af5c80c	TOOLING	n/a	CI fix: sizeof(GameState) tripwire 1896 -> 1920 in Dominance.h
+f622e7c88	HOOK-OFF+TEST	identical	CI fixes: PG5 deathtouch-equip exemption vs live opponent only; Sharpshooter self-target clause (superseded by 2a44ef2ae); Master test reads idle append
+2a44ef2ae	ENGINE-FIX	identical	Reverts lossy Sharpshooter victim!=pinger prune from f622e7c88 (legal line kept); no suite deck holds Sharpshooter
+8cbc7f8d7	RULES-FIX	unknown	Creature removal destroy now runs dies cascade, exile fires leave triggers (CR 603.6c/700.4); Swords/Path/Push held by 6 suite decks
+73ea43c1f	RULES-FIX	identical	Dynamic burn amount (Skred snow count) reads the caster not the active player; Skred NeverCast in Snow, main-phase unchanged
+a5e15263f	ENGINE-FIX	identical	Skred target: in-window greedy FindBurnKillTarget deleted, searched fixed-burn pin per creature; Snow NeverCasts Skred (human play changes)
+81e09e3ca	CARD-DATA	identical	New cards Go for the Throat, Rend Flesh (any-MV / nonartifact / non-subtype removal params)
+8ddfa1995	CARD-DATA	identical	New cards Consuming Corruption, Ire of Kaminari (caster-based dynamic burn params); existing decks byte-identical
+80b7de4bb	CARD-DATA	identical	New card Mutilate (all creatures -X/-X per Swamp) via shared Toxic Deluge sweep; param-gated
+d765fd3a0	CARD-DATA	identical	New card Flow of Knowledge (draw per Island); SpellDrawCount gains controller arg (default active); gated on new param
+2bd98aa75	CARD-DATA	identical	New card Timely Reinforcements (two intervening conditions in ApplyCastCreatesTokens); gated on new params
+6935b68a8	CARD-DATA	identical	New card Approach of the Second Sun; Player::named_recast_casts folded only when nonzero; sizeof tripwires updated
+81142bffe	CARD-DATA	identical	New card Imperial Recruiter (tutor_max_power on existing searched tutor axis)
+5313f6ea7	CARD-DATA	identical	New card Debt to the Deathless (drain X, X searched; GenericProvider XCandidates for this param only)
+755b89c77	CARD-DATA	identical	New card Increasing Ambition (flashback two-card tutor package axis); empty package for every other gy cast
+b50b854be	CARD-DATA	identical	New card Creeping Renaissance (searched chosen type pin); PushGyCastWithVariants helper
+3ef1dc103	CARD-DATA	identical	New card Pack Hunt (target name class searched pin)
+1f3814132	CARD-DATA	identical	New cards Silundi Vision, Peer Through Depths (cast look-take dig on ETB-dig axis)
+33c07b51c	ENGINE-FIX	moves-GT	Image/Protege copy source was greedy highest-power pick in window -> searched CopyRankPin variants; moves Merfolk, Breaching Dragonstorm (static audit)
+3b6473f3c	RULES-FIX	identical	Enter-as-copy no longer copies source's layer-4 type-static grants (CR 707.2/613.1d); no suite deck holds Image+Opalescence
+aca9bc14e	RULES-FIX	identical	Counted landfall payload reads board as land entered (CR 603.3b; Karoo bounce, fetch crack); armed only with counted watcher, none in suite
+d8b3aa781	ENGINE-FIX	unknown	Drop re-arm pass cap no longer binds while a land drop is open (6th+ land unfindable w/ Azusa/Explorations); EE/Maze's End likely identical
+14d68dd36	RULES-FIX	identical	Cumulative upkeep age counters go through counter doubler (Doubling Season, CR 122.1/614); no suite deck holds both
+9ae8f067b	CARD-DATA	identical	New card Field of the Dead; provider landfall signature excludes LAND carriers (only Field has landfall_creates_tokens on a land)
+d78c8c3a4	CARD-DATA	identical	Type-filtered enter-as-copy plumbing (Copy Artifact); EntersAsCopy() replaces two-flag gate, byte-identical for Image/Protege
+c0111ec03	CARD-DATA	identical	New cards Copy Artifact, Sculpting Steel; rollout noncreature enter branch does the copy swap; suite byte-identical
+82499db88	CARD-DATA	identical	New card Nightmare (pt_equals_lands_you_control_subtype); param-gated
+0f319c295	CARD-DATA	identical	New cards Phyrexian Arena, Squee, Assemble the Legion (upkeep triggers both worlds); param-gated
+c18d6279c	CARD-DATA	identical	New card Alhammarret's Archive: draw_doubler in the draw primitive + lifegain_multiplier; param-gated
+5a4190f22	CARD-DATA	identical	New card Murmuring Bosk (tap_painless_produces + Treefolk reveal entry); every other land byte-identical
+e8ceb759c	CARD-DATA	identical	Five new PermAbilityModes for Shrine/Ratchet Bomb/Tormod's Crypt/Aetherflux; every path gated on new params
+f353569ae	CARD-DATA+TEST	identical	New card Shrine of Burning Rage + tests
+65b3f2941	CARD-DATA+TEST	identical	New card Ratchet Bomb + tests
+bd41eb8e8	CARD-DATA+TEST	identical	New card Tormod's Crypt + tests (searched target player, empty/empty identity fold)
+e161d2958	CARD-DATA+TEST	identical	New card Aetherflux Reservoir + tests
+9912dd4fc	GOLDFISH-PLAY	identical	Sound fold: never offer Aetherflux 50-life payment leaving life <= 0; no suite deck holds Aetherflux
+754b84fab	CARD-DATA	identical	New card Atemsis, All-Seeing: loot on TapDraw route + hand-MV alt-win in shared combat core; param-gated
+94ab4576d	CARD-DATA	identical	New card Thalia and The Gitrog Monster: searched attack-trigger sacrifice on fling pin, extra land drop; param-gated
+6522839ee	CARD-DATA	identical	Lashwrithe WIP: +1/+1-per-Swamp equip scaler and living weapon engine; no card yet
+ef398948d	CARD-DATA+RULES-FIX	identical	Lashwrithe Phyrexian equip cost; rollout ApplyEquip sweeps 0-toughness prior host (CR 704.5f) only when it would die; equip_cost gated
+fe84671bd	ENGINE-FIX	moves-GT	Vial put of Phantasmal Image resolved copy source by greedy heuristic -> searched named/decline/rank variants; moves Merfolk smoke/regression rows
+bc384f641	TEST	n/a	CI fixes: Field of the Dead landfall keys classified SelfGuard (Blood Sun inventory); fastbond + E12 tests follow E13
+3d7b3bf91	CARD-DATA	identical	P1a typed destroy-target route (DestroyTargetSpec, searched target, fizzle CR 715.4) + 10 new cards (none in suite); FoV legality delegates byte-identical
+5a11e53cc	TEST	n/a	Doctests for P1a typed destroy-target route
+4d4e229c2	ENGINE-FIX	moves-GT	Shriekmaw/Acidic Slime mandatory ETB destroy target was a provider pick in window -> searched identity classes (non-duel); moves Prevent Damage
+fe8ba94ac	TOOLING	n/a	CI fix: SigBucket gains back() (MSVC C2039)
+0958bfb27	CARD-DATA	identical	P1b engine: Strip Mine/Wasteland, Sylvok Replica, Gorilla Shaman destroy activations, searched target; new params, no suite deck holds them
+614a1f680	CARD-DATA	identical	P1b combat destroy triggers (Trygon, Deus, Sword of Sinew) via combat pin bits 12-15; pre-P1b pins byte-identical
+40050de12	CARD-DATA	identical	New cards Strip Mine, Wasteland, Gorilla Shaman, Sylvok Replica, Trygon Predator, Deus of Calamity, Sword of Sinew and Steel
+51188594e	GOLDFISH-PLAY	identical	Provider rule (order only): DestroyTargetOptions sorts opposing fetchland last; reaches only typed destroy route, no suite deck; USER question
+0bc745b7f	ENGINE-FIX+GOLDFISH-PLAY	moves-GT	Fulminator/Farm Animals sac-outlet destroy target searched; activation now offered vs goldfish's real lands; moves Landfall Elementals, Martyr LG (static audit)
+81bbc725c	TEST	n/a	Doctest test_ctl_p1b.cpp + CMake registration
+8e7b07609	RULES-FIX	identical	P9 regeneration shield core (CR 701.15) at every destroy/lethal-damage chokepoint; nothing grants a shield yet
+e63ad5c74	RULES-FIX	identical	Kami of False Hope's combat prevention yields to "damage can't be prevented" (CR 615.12); sources only in RW Burn/Red Elementals
+7fcdb22a8	DUEL-ONLY-IN-SHARED+RULES-FIX	identical	Regen removes from combat (CR 701.15b); ctrlblock::RegenerationAbilities (Blocking.cpp) + duel menus; ctrl_block 0 in goldfish
+774bfe15f	HOOK-OFF	identical	Regen shield folded into temp_evasion mirror keys/equality; all nonzero-gated, no shield = byte-identical keys
+cb8d7ef78	CARD-DATA	identical	P2 destroy-all engine (ResolveDestroyAll, Elspeth, Porphyry) + duel predicates; gated on params no existing card sets
+00b677d46	CARD-DATA	identical	New cards Wrath of God, Day of Judgment, Jokulhaups, Ruination, Elspeth Sun's Champion, Porphyry Nodes
+563613960	TEST	n/a	P2 tests + Farewell exile-mode bodies (not wired, no card entry)
+818a42a6e	CARD-DATA+HOOK-OFF	identical	P11 CastLocked predicate at every cast route + per-player lock masks (folded when nonzero); Orim's Chant; byte-identical for existing decks
+2d30172f9	HOOK-OFF	identical	Ranger-Captain noncreature lock routed through CastLocked (free casts honoured); flag set only by duel responder -> goldfish/control identical
+221964a26	RULES-FIX	identical	Kicked cast books PRINTED mana value in executor + duel facts (CR 202.3); folded only for deck_reads_mv_cast decks, goldfish GT byte-identical
+58a96ab3c	TEST	n/a	P11 unit tests (cast lock, E18, E19)
+86f139627	CARD-DATA	identical	CI fix: Orim's Chant drops unknown 'Kicker' keyword (loader threw)
+e22cf38bf	CARD-DATA	identical	P10 grandeur core (CR 702.103) PermAbilityModes + PayGrandeurCost; new params, byte-identical for existing
+d6bedd2d1	CARD-DATA	identical	New cards Linessa, Korlash; Oriss bracket; viewer manifest + control classes
+0b52ce719	TEST	n/a	P10 grandeur unit tests
+5f76272bd	CARD-DATA	identical	Opponent-discard CardParams + new cards Hymn, Mind Twist, Thoughtseize, Inquisition, Syphon Mind
+3d7d25d0c	GOLDFISH-PLAY	identical	Free-turn lock trait/veto for opponent discard (USER Q6 defaults); inert, no existing card sets the params
+1455fb656	CARD-DATA	identical	Opponent discard resolvers (seeded random, searched reveal-pick, target player searched); new-card params only
+7be952fbc	TEST	n/a	P20 unit tests + include/comment
+1574f2d25	ENGINE-FIX	identical	Plan dedup folded Thoughtseize/Inquisition per-name picks into one; key #OD in both signatures (param-gated, new cards)
+2e191ee4c	HOOK-OFF	identical	Central LoseLife/PayLife/CanPayLifeNow (CR 119.8) + GameState::turn_player_locks; inert while locks == 0 (only Everybody Lives! sets)
+ff8909fe6	HOOK-OFF	identical	Mechanical: 84 raw life decrements -> LoseLife/PayLife; byte-identical while turn_player_locks == 0
+572b30424	HOOK-OFF	identical	Can't lose/can't win the game this turn lock (CR 704.5b draw-loss under lock); byte-identical with turn_player_locks == 0
+42cfc6e66	HOOK-OFF	identical	CR 119.8: player who can't lose life can't pay life (shock/fetch payments via PayLife); byte-identical with no lock
+c83ce43f4	CARD-DATA	identical	New card Everybody Lives! (Boros Control) sets the P3 locks; player hexproof partial; no suite deck holds it
+ab01c6d81	TEST	n/a	P3 unit tests (helper identity, locks, CR 119.8, Everybody Lives!)
+2dfb2664d	HOOK-OFF	identical	CR 119.8 follow-up: passive opponent fetch gate checks CanPayLifeNow; CrackFirstSources uses its own state var; inert without lock
+05e063a69	CARD-DATA	identical	P6 graveyard land-drop source (Crucible) threaded through TurnSolver/LandPlay/logger; param-gated, no suite deck holds it
+f29251239	ENGINE-FIX	identical	Position keys fold graveyard land names under play-from-graveyard permission (soundness); bit clear on every existing deck
+bb2b0242e	CARD-DATA	identical	P6 executor twins + main.cpp landgy= / JSON for graveyard land drop
+382556602	TOOLING	n/a	Viewer: graveyard land drop (landgy=) in index.html / linebuild.js
+0fa7050e3	CARD-DATA	identical	Icetill Explorer landfall self-mill (landfall_mill_self); inert for existing decks
+926c51bed	CARD-DATA	identical	New cards Crucible of Worlds, Icetill Explorer
+d4c77423a	TOOLING	n/a	Comment only: Kaldring graveyard play premise audited
+84d051e27	TEST	n/a	P6 unit tests + MtgTestSeam addition
+abf97e4bb	CARD-DATA+ENGINE-FIX	unknown	New cards Muddle/Foil/Academy Ruins/Witch's Cottage/Jwari; EquivalenceDiscovery no longer merges goldfish_inert card w/ live MDFC land face
+e6a3f4f1d	TEST	n/a	W1-5 unit tests
+b0cf3bb7f	HOOK-OFF	identical	Duel AnswerOptions reads answered spell's X (Option::spell_x, stays 0 outside duel); cards.json bracket only
+b242d572a	CARD-DATA	identical	P4 modal mode-mask core (ModalPlan/ModalSpell, CR 700.2) both worlds; gated on modal_modes, no card sets it yet
+9ec75331f	RULES-FIX+CARD-DATA	identical	CR 601.2f: entwine {2} was added after reductions; EXISTING goldfish card changed: Tooth and Nail +entwine_cost (Jumbo Cactuar, no reducer: identical)
+64ac13d3e	CARD-DATA	identical	new cards: Cryptic Command, Archmage's Charm, Sublime Epiphany, Dawn Charm, Promise of Power, Farewell; no existing card changed
+273dd3a8a	TEST	n/a	P4 unit tests (test_ctl_p4.cpp) + CMake entry + seam CastModalFromHand
+5f29431af	GOLDFISH-PLAY	identical	NEW-MECHANIC: graveyard-cast route (flashback riders, Snapcaster, aftermath); EmitGyCastVariants keeps base action if not modal/burn: identical
+d928c1915	GOLDFISH-PLAY	identical	NEW-MECHANIC: Snapcaster grant resolution (CR 603.3d), Gearhulk recast pins; param-gated, no existing card
+be24e65fb	GOLDFISH-PLAY	identical	NEW-MECHANIC: Gearhulk recast both worlds, Snapcaster/Gearhulk searched variants, signature keys default on pre-P5 casts; param-gated
+76f98f320	GOLDFISH-PLAY	identical	NEW-MECHANIC: delve (Treasure Cruise) cost helpers + searched count/exile multiset, both worlds; param-gated (delve)
+ea35f1f04	GOLDFISH-PLAY	identical	NEW-MECHANIC: Commit // Memory (fixed-depth tuck, wheel, aftermath link check); OffersTuckRemovalCast default true only for aftermath cards
+1db6cefd5	CARD-DATA	identical	new cards: Snapcaster Mage, Torrential Gearhulk, Treasure Cruise, Commit // Memory, Memory; divergence allowlist + audit rows
+a2152e1e8	TEST	n/a	P5 unit tests (test_ctl_p5.cpp) + seam CastWithRidersForTest
+2ec254123	TOOLING	n/a	Dominance.h size-history comment for flashback_grants; duel wire field is in a duel file
+05f0b1d9b	TOOLING	n/a	GameState layout: flashback_grants moved after an int so sizeof assert = 1920 on MSVC+GCC; no logic
+2cc644221	ENGINE-FIX	identical	fix on new P5 code: fixed-depth tuck (Commit) now enters the {X} tuck emitter block; every existing tuck card has {X}
+f8aa77406	GOLDFISH-PLAY	identical	NEW-MECHANIC: opponent-choice packages (Intuition/Gifts/FoF), OpponentChoice.h W0 policy (USER Q default), duel t_real_pick hook; param-gated
+b31a4a1e3	CARD-DATA	identical	new cards: Intuition, Gifts Ungiven, Fact or Fiction + viewer wiring (dragon/dig panels, DECISIONS.md)
+edba7fe10	TEST	n/a	P8 unit tests (test_ctl_p8.cpp)
+a0adadcdd	GOLDFISH-PLAY	identical	byte-identical refactor: one spell-cost-reducer predicate family (24 TurnSolver sites, ManaPayment, StampDeckTraits); imprint clause 0 on all cards
+ea5c21fb1	ENGINE-FIX	identical	no-greedy: PushFreeCast honours a searched free-cast burn target + scry pin (was menu front); static audit: no suite free-cast route reaches a burn spell
+b3c5fd2c4	GOLDFISH-PLAY+CARD-DATA	identical	NEW-MECHANIC: Anvil reducer clause + shared per-permanent hand imprint, searched; new cards Isochron Scepter, Semblance Anvil
+3174ee3bf	GOLDFISH-PLAY	identical	NEW-MECHANIC: Isochron Scepter copy-cast activation (StackEntry::cast_copy, CR 707.12); offered only with an imprint; duel wire field in duel file
+9cddb6b30	TEST	n/a	P13 unit tests (test_ctl_p13.cpp)
+9607c7f1f	GOLDFISH-PLAY	identical	provider rule: generic CastOrderRank puts an imprint reducer (Anvil) at 7, before subtype reducers (8); param-gated. Touches USER-owned cast order
+57395ac2d	GOLDFISH-PLAY	identical	NEW-MECHANIC: generic Isochron copy cast (CR 707.12) + spell replicate (CR 707.10, spell_replicate_cost); fixes P13 copy variants deduping in plan sigs
+160fa3690	CARD-DATA	identical	new card: Shattering Spree (spell_replicate_cost {R}) + audit manifest row
+44300a453	TEST	n/a	P12 unit tests + seam CastReplicatedFromHand; P13 test fixes
+9cdafef6e	GOLDFISH-PLAY	identical	NEW-MECHANIC: spell_copy_pins producer list in both worlds (hook for P19/Jaya); only new copy cards produce pins
+c6db5ec4a	GOLDFISH-PLAY	identical	perf: replicate post-pass checks the FV pin before the def lookup (hot path in CollectActions)
+222a2a8d2	GOLDFISH-PLAY+CARD-DATA	identical	NEW-MECHANIC: enchant-player Auras (CR 303.4a), Curse PT in layer 7c, SBA fast path widened behind deck_has_player_auras stamp (also set by Garth); new cards
+9ba3f2c28	TEST	n/a	P14 unit tests (test_ctl_p14.cpp)
+6d5c2fbdc	CARD-DATA	identical	new cards: Humility, Living Plane, Mycosynth Lattice, Liquimetal Coating/Torque, Urborg, Yavimaya + params (no reader yet, default off)
+e0a33ab86	GOLDFISH-PLAY	identical	NEW-MECHANIC: layers 4/6/7b + timestamps (CR 613.7), Humility twins, land sickness (CR 302.6); every branch gated on deck_ctl_layers stamp / P15 param
+ba6b842e8	GOLDFISH-PLAY	identical	NEW-MECHANIC: Liquimetal TapGrantArtifact searched target (already-artifact targets excluded: sound fold); param-gated
+73fd1d754	TEST	n/a	P15 unit tests (test_ctl_p15.cpp)
+968860f45	TOOLING	n/a	sizeof(Permanent) assert 336 -> 344 (Dominance.h + DuelWire); fields already folded; no logic
+dd287cb28	ENGINE-FIX	identical	fix on new P15 code: Humility ability-loss twins built after the card loop (were built over empty m_cards); no existing card has a twin reader
+14387cf88	CARD-DATA	identical	new cards: Pithing Needle, Karn the Great Creator; CardDefinition::nonmana_activation derived at load (no engine reader yet)
+6a0ad5d3f	GOLDFISH-PLAY	identical	NEW-MECHANIC: single ActivationBlocked predicate at every activation site (mana payer, LandPlay, Combat); all readers behind deck_act_statics (0 for old lists)
+e4493c5b4	GOLDFISH-PLAY	identical	NEW-MECHANIC: Karn +1 (animate artifact, CR 301.5c unattach) and -2 wish, searched variants; param-gated
+b4ac46580	HOOK-OFF	identical	activation-blocked check in duel responder menus (duel files) + PerformWaveOpalSweep in SpellEffects.h; blocked only behind deck_act_statics
+5b517574e	TEST	n/a	P16 unit tests (test_ctl_p16.cpp)
+a9cb0ae30	GOLDFISH-PLAY	identical	NEW-MECHANIC glue: Overwhelming Splendor activation lock in the P16 predicate (kActStaticPlayer stamp); new cards only
+5010e4314	TOOLING	n/a	Dominance.h GameState size note (+0 bytes); comment only
+0460f3115	ENGINE-FIX	identical	no-greedy: DoTH upkeep axis beyond 4 ordinals took provider pick in-window; extension pin (doth_put_ext); Creature Giving <=4 ordinals: suite identical
+c2b54da14	GOLDFISH-PLAY	identical	NEW-MECHANIC: own-upkeep trigger set + searched order (CR 603.3b), Paradox Haze extra upkeeps, One Ring; gated on params no existing card sets
+cafd0f0cb	CARD-DATA	identical	new cards: Ivory Tower, Venser's Journal, Land Tax, The One Ring, Well of Lost Dreams, Scroll Rack (deferred); Paradox Haze note; none in decks/
+a5b546a8f	TEST	n/a	P17 unit tests (test_ctl_p17.cpp)
+bbd444f2d	GOLDFISH-PLAY	identical	NEW-MECHANIC glue: Porphyry Nodes upkeep destroy via P2 resolver, tie searched on upkeep axis; Nodes in no decks/ list (oracle note only changed)
+f856e5fbf	GOLDFISH-PLAY	identical	NEW-MECHANIC: searched reanimation target route (Reanimate/Animate Dead/Dance/Rites, CR 608.2b); +generic CastOrderRank tier 21 (USER-owned, proposed)
+3b31de02d	ENGINE-FIX	identical	no-greedy: Unearth target (greedy ReanimateTargetIndex) -> P7 searched pin; Fluctuator static audit = identical, NOT yet confirmed by a compile/smoke
+ea6d69467	CARD-DATA	identical	new cards: Reanimate, Animate Dead, Dance of the Dead, Unburial Rites, Buried Alive (inert), Soul of Innistrad (body)
+aa120a22b	TEST	n/a	P7 unit tests (test_ctl_p7.cpp)
+970025c90	ENGINE-FIX	identical	fix on new P7 code: reanimation Auras kept out of creature-host Aura injectors (illegal target class); new cards only
+b40400dc2	TOOLING	n/a	MSVC compile fix: SigBucket gains back() for #RA pin suffix
+f3ca91a59	GOLDFISH-PLAY	identical	NEW-MECHANIC: P18 CardParams (tap_discard, discard triggers, copy ability cost) + Permanent Monument mode bits folded; param-gated
+d8a9bf509	GOLDFISH-PLAY	identical	NEW-MECHANIC: madness instants (non-permanent CastFromMadness, pinned burn target) + provider defaults; new cards only
+6b6b0c828	GOLDFISH-PLAY	identical	NEW-MECHANIC: TapDiscardAbility (Jaya/Plargg), Monument discard trigger, Rings copy; searched both worlds; param-gated
+fbaa21600	GOLDFISH-PLAY	identical	NEW-MECHANIC: Chandra Ablaze loyalty effects (+1/-2/-7); pins only for @tda/ actions
+7ed864c7a	CARD-DATA	identical	new cards: Fiery Temper, Violent Eruption, Jaya Ballard, Plargg, Monument to Endurance, Chandra Ablaze, Rings of Brighthearth
+e32acf96f	TEST	n/a	P18 unit tests (test_ctl_p18.cpp)
+d433c9ee1	ENGINE-FIX	identical	fix on new P18 code: Chandra -2 madness pin routed to the named card's trigger only
+2e4fc21f1	GOLDFISH-PLAY	identical	NEW-MECHANIC: splice core (SplicePack, cost, CR 608.2b fizzle, Puppetry, Ascension copy count, no_mana_cost); param-gated
+7539ae4b8	GOLDFISH-PLAY+CARD-DATA	identical	NEW-MECHANIC: splice pack enumeration priced via ChargeDecisionUnits; new cards Glacial Ray, Psychic Puppetry, Evermind, Wear Away, Pyromancer Ascension
+f45fc3e5c	GOLDFISH-PLAY	identical	NEW-MECHANIC: splice pack in record/replay + per-cast prepay; only spliced casts
+ec9d10983	TEST	n/a	P19 unit tests (test_ctl_p19.cpp) + splice-p19 design doc
+50cfcab57	ENGINE-FIX	identical	merge infrastructure: PermAbilityMode availability bits widened to 128 (PermModeBits, modes passed 64); dead ReanimateGyPin/TypedDestroyGyPin dropped
+cb8ce7cd2	ENGINE-FIX	identical	no-greedy: flashback-copy prefix fold collapsed Increasing Ambition package variants (W1-3 pin); prefix rule per pin class; pinless names identical
+a3c2f3ea0	TOOLING	n/a	merge: measured sizeof asserts (GameState 2000, StackEntry 424, Player 224, Permanent 344, Plan 872); FcDiagMembers list; duel wire field
+cb2a76e3e	ENGINE-FIX	identical	merge wiring for new cards: P2->P9 cant_regenerate, Dawn Charm regenerate via P9 shield, one Farewell exile body, P4 modal casts carry cast_def; GCC test CHECKs
+4b6dd4a90	ENGINE-FIX	unknown	memory: eager per-instance target fan (Raggadragga/Hullbreaker/Channeler) priced past 4096 clones/list; Boars, Sea Creatures in suite; identical under allowance
+f9675bf77	TOOLING	n/a	shared touch = CMake only; land counterfactuals in the duel forecast live in duel files
+8bdcc77af	HOOK-OFF	identical	duel zone wire: GameState::duel_send_zones (set only by ArmCrossSide), NcK t_view_sample hook (null off duel), AIEngine 1-line hook call
+5e54a18af	HOOK-OFF	identical	GameState duel_lent field for MsgKind::Steal (set only by duel channel code)
+4ec586fa8	TOOLING	n/a	viewer + DECISIONS.md for duel FoF separation / opp_choice_pick prompts; logic in duel files
+f47a59a2e	HOOK-OFF	identical	GameEngine CastTrigger site skips a countered trigger; countered only set by a duel S1 trigger window (inert until R3b)
+861ee3b03	TEST	n/a	W3-MODAL unit tests + P4 duel counts; cards.json oracle-note changes on new cards (Cryptic, Charm, Sublime)
+6e6a1dfb4	HOOK-OFF	identical	TurnSolver: opp-draw target of new modal cards searched when opponent library dealt; default-OFF lever MTG_MODAL_OPP_DRAW_DECKING_ONLY; no goldfish card
+1ca706089	HOOK-OFF	identical	Player::casting + exchange fields for the duel response exchange; only duel code sets them; Dominance size note
+8c40669e8	TOOLING	n/a	shared touch = CMake only; exchange cap-2 window in duel files
+173ceefba	TOOLING	n/a	DECISIONS.md named deferral (duel exchange)
+3a7d18b41	TOOLING	n/a	shared touch = CMake only; window_x_op / wire v3 in duel files
+886e0d99f	TOOLING	n/a	DECISIONS.md R3 deferral status; duel files
+e21621427	TOOLING	n/a	shared touch = CMake only; human side of the duel exchange in duel files
+e7c01f8c5	TOOLING	n/a	viewer: duel_priority / tax / follow-up / res_choice prompts, stack panel, priority stops
+b20d17c17	TOOLING	n/a	viewer priority-stop keys + DECISIONS.md; duel use-after-free fix (R9b replay closure) is in duel files
+9c73fc2ad	HOOK-OFF	identical	GameEngine ResolveStack AfterCast forecast cast recorder via duelhook::t_fc_cast_record (null off duel) + GameState reaction fields; play-neutral
+693047478	DUEL-ONLY-IN-SHARED	identical	TurnSolver BoundaryFan react_ odometer axis (~130 lines): our reactions on the notional opponent turn; unpinned = pass, live only in duel lookahead
+046c442f3	DUEL-ONLY-IN-SHARED	identical	TurnSolver BoundaryFan reaction waves + price, H5 countered-forecast replay (duel_fc_ctr), GameEngine skips struck resolution; ~200 lines; lever default OFF
+257ec0059	HOOK-OFF	identical	BuildSimKeyBase folds duel_fc_ctr + reaction pin, value-gated (empty off a duel lookahead)
+73368b8c3	RULES-FIX+CARD-DATA	identical	CR 702.21a ward settled at targeting resolution (Ward.h); EXISTING cards +ward params (Kitesail, Moonrage, Raubahn, Hydra, Koma, Leviathan); opp-only
+07d19c6c2	RULES-FIX	identical	CR 702.89a umbra armor at the shared destroy chokepoint (DestroyRemoveTogether); goldfish: no deck destroys its own umbra-armoured creature
+fed0a8ff8	HOOK-OFF	identical	counterable S1 trigger sites (CR 701.5a) in GameEngine/LandSearch/SpellEffects; trig_mask 0 and countered never set outside duel windows
+66b7ba26f	TEST	n/a	W3-TRIG unit tests (ward, umbra, trigger-window scaffold) + DECISIONS.md deferrals
+17ed53f05	RULES-FIX	identical	ward review: pay via TapForCostDirect + rollback, per-effect pay/decline soundness, O-Ring decline vs opposing ward target; countered land-search keeps pin
+516c49a77	CARD-DATA	identical	new card: Teferi, Mage of Zhalfir + creature_cards_you_own_have_flash param + core/FlashGrant.h predicate (duel reader only)
+70492a718	TOOLING	n/a	shared touch = CMake only; own-state instant EOT window + flash grant readers in duel files
+54596fc40	HOOK-OFF	identical	FireBounceTriggerInstance declines under duelhook::t_offturn_own_cast (set only in duel responder casts); Brinelin put unsupported in duel
+8410fd38e	HOOK-OFF+CARD-DATA	identical	Maze of Ith: Permanent::maze_shield_eot read in combat damage/block projections, set only by duel windows; new card Maze of Ith
+94638f468	TEST	n/a	W3-OFF unit tests + OffTurnLanded.h macros
+270508eb2	HOOK-OFF	identical	Maze untap kept through late declaration tap (Combat.cpp), maze_shield_eot folded nonzero-gated in keys; duel levers default OFF in duel files
+a8d45e6b9	TOOLING	n/a	sizeof(Permanent) == 344 assert comments
+96cf8e024	ENGINE-FIX	identical	no-greedy: combat destroy rank fanned also over dig/proliferate-pinned plans (Trygon/Deus/Sword); no suite deck holds those cards (static)
+1adf4e2bd	ENGINE-FIX	identical	no-greedy on new P17 code: Well of Lost Dreams X menu decided in base-128 digits, not clamped at 128/256; menus <=128 unchanged
+c5f99cd14	RULES-FIX	identical	CR 701.19b: Curse of Misfortunes search may fail to find (shuffle-only last menu entry); new card only
+ccc352f46	ENGINE-FIX	identical	no-greedy on new P18 code: Chandra Ablaze -2 searches every madness trigger of the wheel, priced past the old fan
+b919465fb	RULES-FIX	identical	CR 701.15c: Pillage destroy ignores a regeneration shield (destroy_target_no_regenerate); Pillage only in Red Land Destruction (not in suite)
+24662a141	ENGINE-FIX	identical	no-greedy: trigger-pin ext; 2nd+ combat destroy trigger + Monument cleanup modes searched, priced; -1 default value-gated; no suite deck has them
+fa7e28ae4	ENGINE-FIX	unknown	no-greedy: DoTH put menu >128 as digits; Garruk's Harbinger dig product past 27 caps priced (Beasts in suite); multi-digit cleanup discard (any deck, hand >8)
+c2f948ec9	RULES-FIX	identical	CR 701.15c: Jaya cant_regen_this_turn + Terror no-regenerate (Garth copy via shared destroy chokepoint); Garth Terror never enumerated: no shipped game moves
+33a6ec7a0	DUEL-ONLY-IN-SHARED	identical	Blocking.cpp AttackerBlockAnswer + Combat.cpp AttackerAnswerModel (Parallax Wave answer to blocks), gated on s.duel_hex_search; finished by 5ea8d3e5a
+5ea8d3e5a	DUEL-ONLY-IN-SHARED	identical	Wave attack compile-verified: Combat.cpp comment on fixed lookahead policy; unsound menu prune removed in duel files; 8 EE games identical
+ea0660df9	RULES-FIX+HOOK-OFF	identical	Phantasmal Image becomes-target sacrifice at one PermanentBecomesTarget point (Merfolk never targets own); human duel attack via duelhook::t_human_attack
+87363a1d4	ENGINE-FIX	unknown	explicit-order plans no longer strand Silvergill Adept's reveal cost or prepay for the refused cast (executor+rollout); Merfolk in suite
+9051df620	TOOLING	n/a	viewer menu labels for unpinned copy entrant + Vial-put copy variants (main.cpp); viewer_protocol_check strips suffix
+f3bfff606	TOOLING	identical	Duel FoV human-menu pin filter (DestroyUpToArtEnchPinIllegalOn) judges not-yet-entered pins as they'd enter; human menu only, search unchanged
+dbd00f897	RULES-FIX+HOOK-OFF	unknown	Phantasmal Image sacrificed when targeted (CR 603.2/603.3) via SpellTargetsBecomeTargets in ResolveStack; inert w/o an Image; duel Option::target_numbers hook
+c8b41deb0	RULES-FIX	unknown	unpinned ResolveDirectDamage with every target gone resolves no riders (lifegain, draw, scry, Chain Lightning) - CR 608.2b; goldfish needs a vanished target
+7b467c789	HOOK-OFF	identical	discard forced on non-active player ranks THAT player's hand; inert: controller==active on every goldfish call (msg: byte-identical)
+235f90c85	TEST	n/a	unit tests for duel sweep 2 fix 4 findings 1-4, 7
+aacd21b2c	GOLDFISH-PLAY+HOOK-OFF	identical	NEW-CARD P26 curses (enchanted-player upkeep, Fool's Wisdom draw hook, madness player target); gated deck_has_player_auras/new params; duel via g_duel_life_real
+234cd3843	GOLDFISH-PLAY	identical	provider prune OffersDiscardSelfTarget admits self target when a madness card is in hand (adds lines); no suite deck holds both
+4ca79b5d3	CARD-DATA	identical	new cards: Curse of Thirst, Cruel Reality, Curse of Surveillance, Curse of Fool's Wisdom, Curse of Unbinding, Supreme Verdict + scryfall rows
+f5e697a41	TEST	n/a	P26 unit tests (test_ctl_p26.cpp) + CMake entry
+de8ae6e03	CARD-DATA	identical	new cards (existing params only): Glacial Fortress, Raffine's Tower, Spara's HQ, Great Furnace, Cunning Wish, Exclude, Evacuation; tests
+820421dc6	ENGINE-FIX	identical	Karn, the Great Creator -2 wish deck now gets its sideboard dealt (DefWishesFromSideboard); only Artifact Destruction/Confusion hold Karn (no suite deck)
+9b621281e	CARD-DATA	identical	new CardParams + cards/scryfall rows: Starstorm, Impulse, Sphinx's Revelation, Comet Storm, Karn's Bastion, Drown in Dreams, Expansion//Explosion
+d07c2a602	RULES-FIX	identical	transmute exact-MV tutor filter reads split card combined MV (CR 709.4); no suite deck holds a split card
+7667afcd1	GOLDFISH-PLAY	identical	NEW-CARD Starstorm x_damage_all_creatures, X searched; joins sweeper soundness readers; param-gated (no existing card sets it)
+9850ec1aa	GOLDFISH-PLAY	identical	NEW-CARD Impulse cast_dig_mandatory on shared look-take dig; param-gated
+29f69d161	GOLDFISH-PLAY	identical	NEW-CARD Sphinx's Revelation draw_x_gain_life_x via shared PerformDrawXSpell; Stroke of Genius byte-identical
+046140c98	GOLDFISH-PLAY	identical	sound dominance admission: proliferate counts add-mana cumulative-upkeep age counters as beneficial (Braid); no existing card
+0e48a0641	GOLDFISH-PLAY	identical	NEW-CARD Karn's Bastion TapProliferate mode; ChooseProliferateSubset factored verbatim from combat proliferate (Beasts byte-identical)
+9f739d761	GOLDFISH-PLAY+HOOK-OFF	identical	NEW-CARD Drown in Dreams modal {X} draw/mill modes; GoldFishRunner deals opp library for them; no existing modal {X} card
+39bb40e17	GOLDFISH-PLAY	identical	NEW-CARD Comet Storm multi-target {X} burn + Explosion draw-X half; CR 608.2b handled; param-gated
+5221ba9ba	CARD-DATA+TOOLING	n/a	viewer-audit registry rows for batch-5 params, audit script merge repair, Comet Storm pin bracket in cards.json
+6abfdf2ad	TEST	n/a	W1-6 unit tests
+3b2b5d255	GOLDFISH-PLAY	identical	NEW-CARD Expansion copy rider (Action::copy_rider_n) on own instant/sorcery; gated on split_face copy_target_spell_max_mv card in hand
+d8f6efa61	CARD-DATA	n/a	scryfall snapshot/divergence rows for Expansion face and Karn's Bastion
+37e2b63f1	GOLDFISH-PLAY	identical	NEW-MECHANIC overload (CR 702.96/118.9) on kicked axis + opp-nonland mass bounce; sound no-op fold; gated on overload_cost
+c2afcf687	TOOLING	n/a	viewer: overload verb/badges, DECISIONS.md, audit manifests
+25c7fbc99	CARD-DATA	identical	new card Cyclonic Rift (+overload_cost)
+3fc4ff6f0	TEST	n/a	P23 overload tests + MtgTestSeam::CastKickedFromHand
+175ad50f3	GOLDFISH-PLAY	identical	pure refactor: one can't-be-countered predicate (core/Uncounterable.h SpellUncounterableNow/RemandXResolves) for goldfish rider + duel readers
+11069f454	GOLDFISH-PLAY+HOOK-OFF	identical	NEW-CARD Veil of Summer: turn lock, hexproof-from-colours, cond draw; Player 224->232, GameState 2000->2016 (perf); inert w/o lock card
+68190146c	GOLDFISH-PLAY	identical	counter_target_spell_types gains '-Type' negation via DigFilterMatches (Unwind); loader validation; no existing '-' entry
+ede77e0f6	GOLDFISH-PLAY	identical	NEW-CARD untap_lands_on_resolve (Rewind/Unwind/Snap/Frantic Search), searched untap set, sound SacLandTwins fold; param-gated
+277393aa3	GOLDFISH-PLAY	identical	NEW-CARD W1-8 modes/resolvers (Treasure Vault, Relic, Stone Brain, Portal) + ExileSourceAsCost; Emeria route widened, reduces to old code
+4ef15a65f	GOLDFISH-PLAY	identical	NEW-CARD W1-8 search wiring (X fan, Relic targets, Stone Brain name x take, pins, keys, labels); param-gated
+7bf913e97	ENGINE-FIX	identical	E43: opponent-graveyard name readers folded into sim/dominance keys (GyR_BothAllNames); stamped decks unchanged; unstamped gets finer TT key
+5732813d0	CARD-DATA	identical	new cards: Treasure Vault, Relic of Progenitus, The Stone Brain, Portal to Phyrexia
+c0cc2b78e	TEST	n/a	W1-8 unit tests
+81deb8f0b	GOLDFISH-PLAY	identical	NEW-CARD Confusion in the Ranks: ExchangeControl (CR 701.12b), any-side enter watcher, provider exchange restriction; stamp-gated kCtlExchangeWatcher
+9c3d5be87	GOLDFISH-PLAY	identical	E45: land/passive-opp/spawn enter routes run exchange watcher; stamp-gated kCtlExchangeWatcher (only decks/Confusion)
+e60b0fedf	GOLDFISH-PLAY	identical	E36: Treasure creation runs exchange watcher (one stamp bit test); stamp-gated
+d5d21df30	GOLDFISH-PLAY	identical	NEW-CARD Confusion exchange target searched (X? sentinel, outcome probe fan); GameState 2000->2024; behind kCtlExchangeWatcher/empty pin
+15e34bff5	RULES-FIX	moves-GT	E37 land-Aura mana follows enchanted land's controller (Utopia Sprawl etc.); broke goldfish prepay (EDF/Bruna/AA moved) - fixed by 9285a698d
+8aab259d1	ENGINE-FIX	unknown	E47 sim key folds owner!=controller and gained_control_this_turn (CR 302.6), parity w/ dominance; may move Extra Turns/Five Colour/Sea Creatures/Vampires
+13754e45c	RULES-FIX	identical	leave routes to OWNER not controller (CR 400.3): Brutal Cathar return, daybound refacing, Arcanum Wings swap, Karoo bounce; inert on suite
+a5b7b7def	TEST	n/a	P27 unit tests
+9bc9412e3	GOLDFISH-PLAY	identical	refactor: upkeep tutor window -> general own-upkeep window body (UpkeepWindow.h, RunUpkeepWindowStep); static byte-identity argument
+0c2f8be08	GOLDFISH-PLAY	identical	NEW-CARD Braid of Fire cumulative_upkeep_add_mana on shared cumulative-upkeep loop; returns mana added (0 for every existing deck)
+202facbcc	RULES-FIX	identical	E34 upkeep-floated mana empties at END of upkeep step (CR 500.4), intra-step clears deferred; keyed on Braid's floated mana (0 elsewhere)
+378916582	RULES-FIX	identical	E35 Paradox Haze extra upkeep steps re-run cumulative upkeep (CR 500.8/702.24a); Blue Lifegain holds no CU card; Paradox Haze bracket text edited
+b1c0f6d52	TEST	n/a	P21 unit tests
+2606e8c10	GOLDFISH-PLAY	identical	searched own-upkeep instant window (wave 1) widened only when cumulative upkeep floated mana (Braid); priced; GameState/Plan +24
+9b44ee6c2	GOLDFISH-PLAY	identical	wave 2 own-upkeep window for every instant/cycling deck behind MTG_UPKEEP_WINDOW_WAVE2 default OFF (needs A/B + USER Q-B5-3)
+be3c245cc	GOLDFISH-PLAY	identical	sound dominance fold: Braid of Fire age counters MoreDominates; no suite card carries the param
+7036227bc	GOLDFISH-PLAY	identical	integration fix: one cumulative_upkeep_add_mana declaration/parse (W1-6 x P21 duplicate)
+b8d628736	GOLDFISH-PLAY+HOOK-OFF	identical	NEW-CARD Arcane Denial pending next-upkeep draws (Player fields, resolver both worlds); MTG_UPKEEP_MAY_DRAW_MAX_ONLY prune default OFF; duel counter hooks
+fc5236c13	GOLDFISH-PLAY	identical	NEW-CARD Arcane Denial may-draw as searched BoundaryFan digit + real crossing node + viewer code 6; no deck owes a may-draw
+a83427f54	GOLDFISH-PLAY	identical	NEW-CARD end-step self-bounce (Glitterfang, Fleeting Effigy) at 4 end-step sites; gated deck_has_endstep_self_sac
+17b9f97ca	RULES-FIX	identical	E46 opponent-half end steps also run delayed-return sweep (both worlds); only setter Ilharg (own turn) so unreachable on suite
+488b4aed7	GOLDFISH-PLAY	identical	NEW-CARD Reinforced Ronin channel-as-cycling (cycling_is_channel) kept off cycling readers; false on every existing card
+f518d39bf	GOLDFISH-PLAY	identical	NEW-CARD Genesis Chamber + artifact-typed token core (CreateTokenWithTypes); existing callers pass none
+3cc83decf	GOLDFISH-PLAY	identical	NEW-CARD Norin the Wary exile+delayed return; GameState delayed_bf_returns +24; gated kCtlNorinWatch
+0d51b9230	TEST	n/a	W1-7 unit tests
+2c93f5f42	GOLDFISH-PLAY	identical	NEW-CARD The Great Henge greatest-power cost reducer + nontoken enter watcher; params default off
+d0c6ce962	GOLDFISH-PLAY	identical	NEW-CARD Great Henge tap_self_lifegain at 3 tap choke points incl. mana-cache replay; param-gated
+75afb8929	GOLDFISH-PLAY	identical	NEW-CARD Great Henge same-turn discount credit in enumeration + prepay; param-gated
+a4cfd37b2	GOLDFISH-PLAY	identical	integration: kCtlNorinWatch bit 32->64 (deck_ctl_layers collision with kCtlExchangeWatcher)
+834c1e60f	GOLDFISH-PLAY	identical	NEW-CARD Powerstone token + artifact-only mana restriction (2nd restricted-mana shape); Troyan path gated; mana-cache/sim key fold 2nd shape
+4df0709a2	GOLDFISH-PLAY	identical	NEW-CARD Cityscape Leveler searched cast trigger + Powerstone rider; GoldFishRunner scans sideboard; Leveler-only params
+ea2ac3e2d	GOLDFISH-PLAY	identical	NEW-CARD Cityscape Leveler searched attack trigger (Gargaroth pin); GameState +4; gated kCtlLevelerAttack
+b1051de7c	GOLDFISH-PLAY	identical	'Flash' pseudo-type in tutor filters + flashback library-tutor index fan (no-greedy); new cards Mystical/Waterlogged Teachings; no existing card qualifies
+906a92223	GOLDFISH-PLAY	identical	NEW-CARD Curtains' Call: exact 2-target typed destroy sets + undaunted (CR 702.125a); no existing card uses them
+b3506c46b	GOLDFISH-PLAY	identical	E54 provider S13 own-target prune admits own filler for exact multi-target destroy (completeness); USER Q-B5-13 confirmation pending
+525fa6495	ENGINE-FIX	identical	E40 Chord-class X put-tutor fan filters by resolution predicate TutorPutTargetMatches (not hard-coded creature); Chord/GSZ unchanged
+af0036ddc	GOLDFISH-PLAY	identical	NEW-MECHANIC improvise (CR 702.126) + X discount in Chord-class fan (0 w/o reducer); new card Whir of Invention; fixed by 333174a7c
+ae586afd5	GOLDFISH-PLAY	identical	E39 Whir-put Semblance Anvil imprints a searched hand card (@IM carrier); no existing put reaches a hand-imprint card
+843fafa21	GOLDFISH-PLAY	identical	E41 Whir-put pinned-imprint Anvil counted as same-turn reducer in mana bounds/gates; false for every pre-Whir action
+307471278	GOLDFISH-PLAY	identical	NEW-CARD Sprout Swarm: generic noncreature non-X convoke arms; Chord/GSZ keep old gate
+dfcdc2e60	GOLDFISH-PLAY	identical	NEW-CARD Sprout Swarm two-Anvil buyback loop twin (Action::loop_count), priced; ApplyBuybackLoopLastOrder; gated on loop-class card
+a68e9a7a2	GOLDFISH-PLAY+DUEL-ONLY-IN-SHARED	identical	NEW-CARD Perplex counter_unless_discards_hand: goldfish Remand rider discard twin + duel CtrKind::DiscardHand; param-gated
+2e001c5ad	ENGINE-FIX	identical	E38 keep-model inert merge excludes goldfish_inert card with live transmute (EquivalenceDiscovery InertByConstruction); no bucket changes
+89e6f12da	TOOLING	n/a	duel display/protocol only in main.cpp (opponent-half labels, RESULT board, Wave counters)
+b3c6c5f2f	GOLDFISH-PLAY	identical	P25 completeness fix: may-draw digit OUTER to every upkeep/draw-step digit; fix to b8d628736/fc5236c13; may_ false w/o Arcane Denial
+83fa5ace2	GOLDFISH-PLAY	identical	Confusion land-drop exchange target searched (Plan/Action land_exchange_pin, PlayLandCore); stamp-gated; Plan +8; residuals fixed in 9b90a6aad
+9b90a6aad	GOLDFISH-PLAY	identical	Confusion land-drop exchange no-greedy fixes: fetched land's entry + land after casts (reprobe sentinel, identity fold); stamp-gated
+6b1a2b769	TOOLING	identical	integration compile fix: forward-declare BurnPermanentTargetLegal
+f529b3eb5	TOOLING	identical	integration compile fixes (main.cpp label, OpponentResponses FactsOf, tests) + measured sizes Plan 912
+58d3edd38	GOLDFISH-PLAY	identical	route remaining raw cant_be_countered reads through Uncounterable.h (P22/P27/W1-10/duel recorder); lock false w/o Veil
+5c4acacd6	GOLDFISH-PLAY	identical	Confusion exchange ENTRY STREAM (Plan::exchange_entry_pins) for non-cast/non-land entries (no-greedy); MTG_EXCHANGE_TRACE diag off; stamp-gated; Plan +24
+d3bf25e33	GOLDFISH-PLAY	identical	entry stream wiring both worlds + exchange fan + MTG_EXCHANGE_TWIN_FOLD sound fold default ON; stamp-gated
+60965577d	CARD-DATA	identical	Confusion in the Ranks oracle note update (entry stream searched; residual owed)
+c2b67ce39	TEST	n/a	P27-X unit tests
+1953f6303	GOLDFISH-PLAY	identical	Confusion exchange TAIL (combat/end step/next upkeep entries) searched; GameState +24 scripted_exchange_tail; stamp-gated
+17a6b82d5	GOLDFISH-PLAY	identical	exchange fan also runs inside probe replays (nested derivation parity); stamp-gated
+9285a698d	ENGINE-FIX	identical	fixes 15e34bff5 regression: LandAuraCrossSide skips cross-space pair only when controllers differ; restores EDF/Bruna/AA prepay; land with 15e34bff5
+333174a7c	GOLDFISH-PLAY	identical	fix to af0036ddc: improvise excludes only artifacts with a printed mana ability (yield floor bug); only Whir has improvise
+2bf758f96	GOLDFISH-PLAY	identical	Blood Sun inventory: classify tap_proliferate_cost and maze_untap_prevent_attacker as SelfGuard; behaviour unchanged (unclassified already SelfGuard)
+eac315cda	ENGINE-FIX	identical	walk_bound_audited whitelist adds ward_mana: a W3 branch gave EXISTING card Neverwinter Hydra ward_mana and broke Hydras goldfish byte-identity; restores
+af0d607cb	HOOK-OFF+TEST	identical	W1-2 PG5 one-host exemption at the emission gate too; inert: TapPingOpponentLive false vs passive opponent; tests adapted; INFO diagnostics
+e01ddc579	DUEL-ONLY-IN-SHARED	identical	W3-HOLD hold-now reaction fan obeys hard ceilings (BoundaryFan::ReactBudgetStops in TurnSolver.cpp); live only under duel lookahead hook
+f2e19ae78	ENGINE-FIX	unknown	RevealLogPause nulls g_blind_draw_chooser (moved to GameLogger.h) so blind/NC real-turn chooser never fires in search; hit via W3-HOLD duel walk
+eb012f939	GOLDFISH-PLAY	identical	MTG_HAND_CYCLE_SEARCH landing default 0 (pre-E7) = byte-identical to feature/control-mode; USER X-9 open (mode 2 / mode 3 / item A)
+f0b0a421e	HOOK-OFF	identical	duel batch: side-B second_main parsed under B's arm; job-level a_flags/b_flags refused; duel jobs only in BatchRunner
+f8f96df66	GOLDFISH-PLAY	identical	perf/sound fold: per-instance cast-trigger target fan held lazily (kFanInstance); verifier MISMATCH=0, digests identical, no GT moves
+25d4a3077	ENGINE-FIX	moves-GT	E7 executor re-solves main after realised uncommitted cycle seed (swallowed 2nd pass); smoke moves Fluctuator d5 (mode 2), Cyclone digests (msg: also mode 0)
+383b26867	GOLDFISH-PLAY	identical	MTG_HAND_CYCLE_SEARCH=3 measurement mode (dig decks keep in-window dig loop); opt-in, default stays 0 (eb012f939)
+517584e87	HOOK-OFF	identical	Hexcatcher prediction skipped and real AfterCast window raised on duel REAL state in apply_one; inert: duelhook::t_real null outside duel
+508182228	HOOK-OFF	identical	W3-X duel X/instant families (duel files); shared: RemandXResolves treats Perplex discard twin as resolving (Perplex-only), main.cpp
+1cde5a598	TEST	n/a	W3-X unit tests
+73c16b347	DUEL-ONLY-IN-SHARED+RULES-FIX	identical	W3-CC ApplyControlChange core (duel projection hydrate/duel_lent reclaim) in SpellEffects.h; unified steal writes clear skip_next_untap (Bolas/Expropriate)
+ce1f5a2a1	HOOK-OFF	identical	W3-ZN defender choices via duelhook::t_defender_pick (edict, Relic) and CoreRealHandScope in Stone Brain; null/inactive outside duel
+e7d0cbe83	HOOK-OFF	identical	ReanimateRealCardNumber accepts duel projection numbers as real cards; goldfish never holds a projection number
+18efb911a	GOLDFISH-PLAY	moves-GT	d0/playout Solve drops self-only sac outlet vs unscored opposing destroy outside duel (fixes P1b 0bc745b7f moving 17 Landfall Elementals d0 games)
