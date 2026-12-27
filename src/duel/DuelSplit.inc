@@ -1084,6 +1084,30 @@ json ExportJsonOf(const Side& s, bool reveal_hand)
     return j;
 }
 
+// THE CLAIRVOYANT ARM OVER THE SPLIT (nc off). `"nc": "off"` is the documented clairvoyant A/B arm
+// (docs/design/duel-nc.md section 1; duel-proc-split-plan.md: with nc off the legacy joint search "reads X's hand by
+// design"). In-process, the responder's window probes start from the active side's REAL state: Determinise's nc-off arm
+// pools X's real hand + library in their real order before its seeded shuffle, and the private pins and hand stamps
+// stay real. The split's scratch import samples X's hidden zones instead (ScratchX), so with nc off the two routes scored
+// a different determinisation (2026-12-27: Unpredictable Cyclone vs Enchanted Evening, seed 22, a Force of Vigor window
+// held in-process and cast over the split). So an active side with nc OFF adds its real hidden state to every "active"
+// export, and a responder whose own nc is also off installs it (ScratchX). An nc-on side never sends it and an nc-on
+// responder never reads it, so the non-clairvoyant route is unchanged.
+json ActiveExportOf(const Side& s)
+{
+    json j = ExportJsonOf(s);
+    if (s.cfg->nc) { return j; }
+    const Player& p = s.st.players[0];
+    std::vector<Card> lib;
+    lib.reserve(p.library.size());
+    for (std::size_t i = 0; i < p.library.size(); ++i) { lib.push_back(p.library.RawAt(i)); }
+    json sc = AllScalarsOf(s.st);   // the real pins and hand stamps (PublicScalarsOfInternal clears / masks them)
+    sc["gs"]["top_stacked_turn"] = s.st.top_stacked_turn;
+    sc["gs"]["top_stacked_card_number"] = s.st.top_stacked_card_number;
+    j["clairvoyant"] = json{ { "hand", CardsToJson(p.hand) }, { "library", CardsToJson(lib) }, { "scalars", std::move(sc) } };
+    return j;
+}
+
 // A `blocks` reply's plan: per attacker (atk_idx order) the blockers' card numbers, exactly ctrlblock::Plan's form.
 ctrlblock::Plan PlanOfReply(const json& r, const std::vector<int>& atk_idx)
 {
@@ -2152,14 +2176,14 @@ private:
     {
         LocalPeer& p = *static_cast<LocalPeer*>(ctx);
         const json req{ { "combat", wire::CombatToJson(wire::CombatOf(s, atk_idx, declared_n, exalted_bonus)) },
-                        { "active", ExportJsonOf(*p.emu_x_) } };
+                        { "active", ActiveExportOf(*p.emu_x_) } };
         const json r = p.Blocks(req);
         return PlanOfReply(r, atk_idx);
     }
     // The active side's request, as RemotePeer builds it: the export, and X's Given while Y holds a Force.
     json EmuReq(json req) const
     {
-        req["active"] = ExportJsonOf(*emu_x_);
+        req["active"] = ActiveExportOf(*emu_x_);
         if (!Y.resp.fov.empty()) { req["given"] = wire::GivenToJson(emu_x_->given); }
         return req;
     }
@@ -2211,7 +2235,7 @@ private:
         static const bool s_wdiag = EnvOn("MTG_DUEL_WINDOW_DIAG");
         if (s_wdiag)
         {
-            GameState xs = p.ScratchX(ExportJsonOf(*p.emu_x_), 0x57494Eull);
+            GameState xs = p.ScratchX(ActiveExportOf(*p.emu_x_), 0x57494Eull);
             xs.players[0].hand = s.players[0].hand;
             xs.players[0].library = s.players[0].library;
             GameState rs = s;
@@ -2230,14 +2254,14 @@ private:
             std::fprintf(stderr, "[duel-wdiag] job=%s gi=%d window=%s diff=%s%s\n", p.cfg_.job, p.cfg_.game_index,
                          duelhook::WindowName(site.window), FcStateDiff(xs, rs).c_str(), bd.substr(0, 1200).c_str());
         }
-        const json r = p.Window(json{ { "active", ExportJsonOf(*p.emu_x_) }, { "site", SiteToJson(s, site) },
+        const json r = p.Window(json{ { "active", ActiveExportOf(*p.emu_x_) }, { "site", SiteToJson(s, site) },
                                       { "given", wire::GivenToJson(p.emu_x_->given) } });
         auto after_fn = [&p](int id) -> std::function<void(GameState&)>
         {
             LocalPeer* pp = &p;
             return [pp, id](GameState& g)
             {
-                const json a = pp->WindowAfter(json{ { "after", id }, { "active", ExportJsonOf(*pp->emu_x_) } });
+                const json a = pp->WindowAfter(json{ { "after", id }, { "active", ActiveExportOf(*pp->emu_x_) } });
                 ApplyPatchNoting(g, a.at("patch"), "window_after");
             };
         };
@@ -2252,20 +2276,20 @@ private:
         LocalPeer& p = *t_emu;
         if (defender != 1) { return false; }   // AnnihilatorHook declines any other defender
         const json req{ { "combat", wire::CombatToJson(wire::CombatOf(s, atk_idx, declared_n, 0)) },
-                        { "active", ExportJsonOf(*p.emu_x_) }, { "n", n } };
+                        { "active", ActiveExportOf(*p.emu_x_) }, { "n", n } };
         return ApplyAnnihReply(s, p.Annih(req), atk_idx, declared_n, victims);
     }
     static int EmuExchange(const GameState& s, int chooser, int entrant_number, const std::vector<int>& cands)
     {
         LocalPeer& p = *t_emu;
         if (chooser != 1) { return -1; }
-        return ExchangeReplyIndex(s, p.ExchangeChoiceReq(ExchangeReqJson(ExportJsonOf(*p.emu_x_), s, entrant_number, cands)));
+        return ExchangeReplyIndex(s, p.ExchangeChoiceReq(ExchangeReqJson(ActiveExportOf(*p.emu_x_), s, entrant_number, cands)));
     }
     static bool EmuDefenderPick(GameState& s, int defender, int kind, int n, std::vector<int>& picks)   // W3-ZN
     {
         LocalPeer& p = *t_emu;
         if (defender != 1 || &s != &p.emu_x_->st) { return false; }   // the real state only (DefenderPickHook's guard)
-        const json r = p.DefenderPick(json{ { "active", ExportJsonOf(*p.emu_x_) }, { "kind", kind }, { "n", n } });
+        const json r = p.DefenderPick(json{ { "active", ActiveExportOf(*p.emu_x_) }, { "kind", kind }, { "n", n } });
         if (!r.at("chosen").get<bool>()) { return false; }
         picks = r.at("picks").get<std::vector<int>>();
         return true;
@@ -2274,7 +2298,7 @@ private:
     {
         LocalPeer& p = *t_emu;
         if (defender != 1) { return false; }
-        const json r = p.Devil(json{ { "active", ExportJsonOf(*p.emu_x_) }, { "amount", amount }, { "devil", devil_number } });
+        const json r = p.Devil(json{ { "active", ActiveExportOf(*p.emu_x_) }, { "amount", amount }, { "devil", devil_number } });
         return r.at("through").get<bool>();
     }
     // A fresh engine for this process's model of X (the Force scorer's X side), built as ScratchForecast builds its
@@ -2310,6 +2334,19 @@ private:
         if (exp.contains("hand_stamps"))
         { ApplyPublicHandStampsInternal(xs, exp["hand_stamps"].at(t_nc_known ? "known_on" : "known_off"),
                                 e.seat[0].hand_revealed); }
+        // THE CLAIRVOYANT ARM (ActiveExportOf): both sides nc off -> X's real hand, library (in order) and scalars, as the
+        // in-process probes see them. The library's known-position metadata is public and stays as imported.
+        if (exp.contains("clairvoyant") && !Y.cfg->nc)
+        {
+            const json& cv = exp["clairvoyant"];
+            std::vector<Card> lib = CardsFromJson(cv.at("library"));
+            Library& L = xs.players[0].library;
+            if (lib.size() != L.size())
+            { throw wire::ProtocolGap("clairvoyant export: the real library's size differs from the public one"); }
+            for (std::size_t i = 0; i < lib.size(); ++i) { L.RawAt(i) = std::move(lib[i]); }
+            xs.players[0].hand = CardsFromJson(cv.at("hand"));
+            ApplyStatePatch(xs, cv.at("scalars"));
+        }
         // DIAGNOSTIC (MTG_DUEL_REAL_HIDDEN=1, the emulating peer only, never the split): X's REAL hand and library in
         // the scratch -- attributes a peer_fb != inproc difference to the hidden zones' sampled order (or not).
         static const bool s_real_hidden = EnvOn("MTG_DUEL_REAL_HIDDEN");
@@ -2521,7 +2558,7 @@ private:
         if (out == nullptr || !r.contains("lines")) { return; }
         for (const json& l : r.at("lines")) { out->push_back(l.get<std::string>()); }
     }
-    json ExportX() const { return ExportJsonOf(*x_); }
+    json ExportX() const { return ActiveExportOf(*x_); }
     void Gap(const char* what)
     {
         ++gaps;
