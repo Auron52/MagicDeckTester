@@ -90602,6 +90602,10 @@ std::vector<int> CantripsProvider::CleanupDiscardCandidates(
     return order;
 }
 bool CantripsProvider::CleanupDiscardShedStable() const { return !cantripsbuckets::On(); }
+// The bucket Retain reads the board only through quotas netted against it (threat, mana, colours,
+// drop_open) and affordability; on an empty pre-game board each quota is measured against the hand
+// alone, which is the London bottom question (MTG_BOTTOM_VIA_DISCARD). Checked 2026-12-27.
+bool CantripsProvider::HasCleanupDiscardPolicy(const GameState&) const { return cantripsbuckets::On(); }
 std::vector<int> CantripsProvider::PutBackRanking(const GameState& s, int controller) const
 {
     if (!cantripsbuckets::On() || controller != s.active_player_index)
