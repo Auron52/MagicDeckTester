@@ -58,7 +58,7 @@ void OnBoard(GameState& s, const char* name, int number, int controller = 0)
     p.owner_index = controller;
     s.battlefield.push_back(p);
 }
-void Library(GameState& s, const std::vector<const char*>& names, int first = 60)
+void LibTop(GameState& s, const std::vector<const char*>& names, int first = 60)
 { for (const char* n : names) { s.players[0].library.push_back(ShrineCard(n, first++)); } }
 // Turn 5, our second main; the next upkeep and first main are turn 6's.
 GameState Board(const std::vector<const char*>& permanents)
@@ -118,7 +118,7 @@ TEST_CASE("Shrines: each Honden reads the live Shrine count at the upkeep")
 TEST_CASE("Shrines: Sanctum of All puts first, so the Hondens count the new Shrine; a decline leaves the library alone")
 {
     GameState s = Board({ kAll, kRage, kFire });
-    Library(s, { "Forest", kLight, "Island", "Swamp" });
+    LibTop(s, { "Forest", kLight, "Island", "Swamp" });
     GameState take = s;
     take.scripted_shrine_crossing = Pin({ 0, RankOf(s, kLight, kLib) });   // ordinal 1 = Infinite Rage's target (the face)
     PerformUpkeepShrines(take);
@@ -145,14 +145,14 @@ TEST_CASE("Shrines: six Shrines double the triggers; the sixth arriving in this 
     CHECK(Tokens(six) == 12);
     CHECK(six.players[0].life == 44);
     GameState five = Board({ kAll, kRage, kFruit, kLight, kHeight });
-    Library(five, { kFangs });
+    LibTop(five, { kFangs });
     five.scripted_shrine_crossing = Pin({ 0, RankOf(five, kFangs, kLib) });
     PerformUpkeepShrines(five);
     CHECK(five.players[1].life == 14);   // once, for six
     SUBCASE("...but the additional upkeep of a Paradox Haze doubles")
     {
         GameState h = Board({ kAll, kRage, kFruit, kLight, kHeight, kHaze });
-        Library(h, { kFangs });
+        LibTop(h, { kFangs });
         h.scripted_shrine_crossing = Pin({ 0, RankOf(h, kFangs, kLib) });   // then faces, and only a decline is left
         PerformUpkeepShrines(h);
         CHECK(h.players[1].life == 20 - 6 - 12);
@@ -174,7 +174,7 @@ TEST_CASE("Shrines: a Honden put in upkeep 1 first triggers in upkeep 2")
     for (bool haze : { false, true })
     {
         GameState s = haze ? Board({ kAll, kHaze }) : Board({ kAll });
-        Library(s, { kRage, "Forest" });
+        LibTop(s, { kRage, "Forest" });
         s.scripted_shrine_crossing = Pin({ RankOf(s, kRage, kLib) });
         PerformUpkeepShrines(s);
         CHECK(CountOf(s, kRage) == 1);
@@ -185,7 +185,7 @@ TEST_CASE("Shrines: a Honden put in upkeep 1 first triggers in upkeep 2")
 TEST_CASE("Shrines: a second copy dies to the legend rule with no keep decision; a graveyard put does not shuffle")
 {
     GameState s = Board({ kAll, kRage });
-    Library(s, { kRage, "Forest" });
+    LibTop(s, { kRage, "Forest" });
     s.scripted_shrine_crossing = Pin({ 0, RankOf(s, kRage, kLib) });
     PerformUpkeepShrines(s);
     CHECK(CountOf(s, kRage) == 1);
@@ -196,7 +196,7 @@ TEST_CASE("Shrines: a second copy dies to the legend rule with no keep decision;
     CHECK(LegendCopiesInterchangeable(two, { 0, 1 }));
 
     GameState g = Board({ kAll });
-    Library(g, { "Forest", "Island" });
+    LibTop(g, { "Forest", "Island" });
     g.players[0].graveyard.push_back(ShrineCard(kFangs, 40));
     const auto before = g.players[0].library;
     const std::vector<ShrineTutorOption> menu = ShrineTutorMenu(g, 0, false);
@@ -245,7 +245,7 @@ TEST_CASE("Shrines: one Paradox Haze and nine names give 52 distinct answers")
 {
     GameState s = Board({ kAll, kHaze });
     s.deck_has_first_main_shrines = true;
-    Library(s, { kReach, kWeb, kFire, kFangs, kFruit, kLight, kHeight, kRage, kCalm, "Forest", "Island", "Swamp" });
+    LibTop(s, { kReach, kWeb, kFire, kFangs, kFruit, kLight, kHeight, kRage, kCalm, "Forest", "Island", "Swamp" });
     // Calm Waters' and Infinite Rage's own ordinals would multiply the count: read the put pairs off the final boards.
     std::vector<long long> pins;
     const std::vector<GameState> out = TurnSolver::ShrineBoundaryForTest(s, &pins);
@@ -270,8 +270,8 @@ TEST_CASE("Shrines: a deck pairing Paradox Haze with another upkeep trigger is r
     catch (const std::runtime_error& e) { CHECK(std::string(e.what()).find("Aether Vial") != std::string::npos); }
     d.mainboard = { ShrineCard(kHaze, 0), ShrineCard(kRage, 0) };
     GoldFishRunner::StampDeckTraits(s, d);
-    CHECK(s.deck_has_upkeep_shrines);
-    CHECK_FALSE(s.deck_has_first_main_shrines);
+    CHECK(static_cast<bool>(s.deck_has_upkeep_shrines));
+    CHECK_FALSE(static_cast<bool>(s.deck_has_first_main_shrines));
 }
 
 TEST_CASE("Shrines: Stone Fangs drains X once per trigger, and we gain X once in Two-Headed Giant")
@@ -299,7 +299,7 @@ TEST_CASE("Shrines: Calm Waters draws, discards the pinned name, or declines")
 {
     GameState s = Board({ kCalm, kFire, kRage });
     s.players[0].hand = { ShrineCard("Forest", 50), ShrineCard("Island", 51) };
-    Library(s, { "Swamp", "Mountain", "Plains", "Forest", "Forest" });
+    LibTop(s, { "Swamp", "Mountain", "Plains", "Forest", "Forest" });
     // The menu order is the provider's shed order on the post-draw hand; find Mountain's rank on it.
     GameState drawn = s;
     DrawCardsLogged(drawn, 0, 3);
@@ -327,7 +327,7 @@ TEST_CASE("Shrines: Calm Waters and the empty library")
     PerformFirstMainShrines(s);
     CHECK_FALSE(s.player_lost_on_draw);
     GameState t = Board({ kCalm, kFire, kRage });
-    Library(t, { "Forest", "Forest" });
+    LibTop(t, { "Forest", "Forest" });
     t.scripted_shrine_crossing = Pin({ 1 });   // rank 0 declines when the library cannot feed the draw
     PerformFirstMainShrines(t);
     CHECK(t.player_lost_on_draw);
@@ -399,7 +399,7 @@ TEST_CASE("Shrines: the executor and the rollout cross the upkeep and the first 
 {
     GameState s = Board({ kAll, kRage, kWeb, kFangs, kCalm, kFruit, kHaze });
     s.players[0].hand = { ShrineCard("Forest", 50) };
-    Library(s, { "Swamp", kFire, "Mountain", "Plains", "Forest", "Island", kLight, "Island", "Forest", "Plains", "Swamp",
+    LibTop(s, { "Swamp", kFire, "Mountain", "Plains", "Forest", "Island", kLight, "Island", "Forest", "Plains", "Swamp",
                  "Mountain", "Forest", "Forest", "Island", "Swamp", "Plains", "Mountain", "Forest", "Island", "Forest",
                  "Swamp", "Plains", "Forest", "Island", "Mountain" });
     // Upkeep 1: Rage at the face, the second menu entry; upkeep 2: likewise; then the third discard of the first loot.
@@ -430,7 +430,7 @@ TEST_CASE("Shrines: the crossing digit covers Calm Waters, also when Sanctum of 
 {
     GameState s = Board({ kCalm });
     s.players[0].hand = { ShrineCard("Forest", 50), ShrineCard("Forest", 51), ShrineCard("Island", 52) };
-    Library(s, { "Forest", "Swamp", "Mountain", "Plains", "Plains" });   // the draw step, then the loot's Swamp
+    LibTop(s, { "Forest", "Swamp", "Mountain", "Plains", "Plains" });   // the draw step, then the loot's Swamp
     std::vector<long long> pins;
     TurnSolver::ShrineBoundaryForTest(s, &pins);
     CHECK(pins.size() == 4);   // Forest, Island, Swamp, decline
@@ -438,7 +438,7 @@ TEST_CASE("Shrines: the crossing digit covers Calm Waters, also when Sanctum of 
 
     GameState a = Board({ kAll });
     a.players[0].hand = { ShrineCard("Forest", 50) };
-    Library(a, { kCalm, "Island", "Swamp", "Mountain", "Plains", "Forest" });
+    LibTop(a, { kCalm, "Island", "Swamp", "Mountain", "Plains", "Forest" });
     const std::vector<GameState> out = TurnSolver::ShrineBoundaryForTest(a, &pins);
     int with_calm = 0, without = 0, declined = 0;
     for (const GameState& g : out)
@@ -459,7 +459,7 @@ TEST_CASE("Shrines: the crossing digit covers Calm Waters, also when Sanctum of 
 TEST_CASE("Shrines: Life's Web's Spirits are summoning sick the turn they are made")
 {
     GameState s = Board({ kWeb });
-    Library(s, { "Forest", "Forest", "Forest" });
+    LibTop(s, { "Forest", "Forest", "Forest" });
     REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(s));
     REQUIRE(Tokens(s) == 1);
     CHECK(s.battlefield.back().entered_this_turn);
