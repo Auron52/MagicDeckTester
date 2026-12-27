@@ -409,10 +409,10 @@ TEST_CASE("Panglacial Wurm: on the opponent's turn a fetch may be cracked for th
     CHECK(PwCount(only_crack, kWurm) == 0);
     CHECK(PwCount(run(0), kHeath) == 1);          // and so may the first
     // Out of the turn's reach whatever is found: no question but the put.
-    GameState far = PwBoard(3, {kVerge, "Burgeoning"}, {kHeath});
+    GameState short_board = PwBoard(3, {kVerge, "Burgeoning"}, {kHeath});
     CrossingLandProbe pr;
     t_crossing_land_probe = &pr;
-    ResolveBurgeoningTriggers(far);
+    ResolveBurgeoningTriggers(short_board);
     t_crossing_land_probe = nullptr;
     CHECK(pr.n == 1);
 }
@@ -453,9 +453,9 @@ TEST_CASE("Panglacial Wurm: a shock land played on our turn keeps its mana when 
     // ...unless the opponent's land play lets Burgeoning put a seventh source beside it.
     s.opponent_plays_lands = true;
     CHECK(PwProv().LandEntersUntapped(s, garden, true));
-    GameState far = PwBoard(4, {"Burgeoning"}, {"Temple Garden", "Forest", kHeath});   // five and one: still short
-    far.opponent_plays_lands = true;
-    CHECK_FALSE(PwProv().LandEntersUntapped(far, garden, true));
+    GameState short_board = PwBoard(4, {"Burgeoning"}, {"Temple Garden", "Forest", kHeath});   // five and one: still short
+    short_board.opponent_plays_lands = true;
+    CHECK_FALSE(PwProv().LandEntersUntapped(short_board, garden, true));
 }
 
 TEST_CASE("Panglacial Wurm: a cleared deck stamp turns every part of it off")
