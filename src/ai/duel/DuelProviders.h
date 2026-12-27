@@ -78,11 +78,16 @@ bool IsBasicLandDef(const CardDefinition& d);
 // host subtype (Utopia Sprawl: a Forest). Higher = pays more.
 int LandNeedScore(const GameState& state, int controller, const std::vector<const CardDefinition*>& lands);
 int LandNeedScoreOf(const GameState& state, int controller, const std::vector<std::string>& names);
+// LandNeedScore with next turn's land drop added: the best single land in hand as one more source (a fetch counts as
+// the basic types it finds). For the off-turn crack, whose land is next turn's mana.
+int LandNeedScoreNext(const GameState& state, int controller, const std::vector<const CardDefinition*>& lands);
 // The land drop's half of the basics rule: `land` is a nonbasic non-fetch land and a basic in hand scores at least as
 // high (LandNeedScore).
 // The fetch-target half of the basics rule: when some basic in `cands` has the best LandNeedScore of all of them, keep
 // only the first such basic and return true; else leave `cands` alone and return false.
-bool KeepBestBasic(const GameState& state, int controller, std::vector<std::string>& cands);
+// `off_turn` (the end-of-opponent's-turn crack: the land is next turn's mana): the scores count next turn's land drop
+// too (LandNeedScoreNext), so a basic now plus a fetch in hand for the other colour beats a dual now.
+bool KeepBestBasic(const GameState& state, int controller, std::vector<std::string>& cands, bool off_turn = false);
 bool BasicDominatesLandDrop(const GameState& state, int controller, const CardDefinition& land);
 // ORDER `picks` (each a list of land names): with `basics_first`, an all-basic pick with the best need score first; then
 // (`by_need`) by need score, higher first; ties keep the given order. Never drops or adds a pick.

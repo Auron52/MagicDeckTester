@@ -437,7 +437,7 @@ void RuledFetchPrune(const GameState& state, int controller, std::vector<std::st
     // THE BASICS RULE (USER 2026-12-26, verbatim: "Yes, against burn we should be using basics whenever possible. (as
     // long as it doesn't mess up our mana)"): against a nonbasic punisher, the basic target that pays everything the best
     // target pays (its need score is the best) is the one target, on our turn or theirs.
-    if (basics_first && KeepBestBasic(state, controller, cands)) { return; }
+    if (basics_first && KeepBestBasic(state, controller, cands, off_turn)) { return; }
     const std::vector<int> missing = MissingColourRequirements(state, controller);
     int most = -1, most_cols = -1, most_cover = -1;   // the most-colours land (then the most needs met; then order)
     int basic = -1, basic_cover = -1;                 // the basic meeting the most needs (then order)
@@ -655,7 +655,50 @@ bool DuelLandOrderLive() { return duelhook::t_land_life && DuelLandNeedOn() && !
 
 bool IsBasicLandDef(const CardDefinition& d) { return d.card.IsLand() && d.card.HasSupertype(Supertype::Basic); }
 
+namespace
+{
+int LandNeedScoreX(const GameState& state, int controller, const std::vector<const CardDefinition*>& lands,
+                   int extra_src);
+// A hand land as next turn's source: its colours; a fetch's, the basic types it finds (Windswept Heath: W or G).
+int HandLandMask(const CardDefinition& d)
+{
+    if (d.params.fetch_land_types.empty()) { return ProducedColours(d) & 31; }
+    int m = 0;
+    for (const std::string& t : d.params.fetch_land_types)
+    {
+        if (t == "Plains") { m |= 1; }
+        else if (t == "Island") { m |= 2; }
+        else if (t == "Swamp") { m |= 4; }
+        else if (t == "Mountain") { m |= 8; }
+        else if (t == "Forest") { m |= 16; }
+    }
+    return m;
+}
+}  // namespace
+
+int LandNeedScoreNext(const GameState& state, int controller, const std::vector<const CardDefinition*>& lands)
+{
+    int best = LandNeedScoreX(state, controller, lands, 0);
+    std::vector<int> seen;
+    for (const Card& c : state.players[static_cast<std::size_t>(controller)].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr || !d->card.IsLand()) { continue; }
+        const int m = HandLandMask(*d);
+        if (m == 0 || std::find(seen.begin(), seen.end(), m) != seen.end()) { continue; }
+        seen.push_back(m);
+        best = std::max(best, LandNeedScoreX(state, controller, lands, m));
+    }
+    return best;
+}
+
 int LandNeedScore(const GameState& state, int controller, const std::vector<const CardDefinition*>& lands)
+{ return LandNeedScoreX(state, controller, lands, 0); }
+
+namespace
+{
+int LandNeedScoreX(const GameState& state, int controller, const std::vector<const CardDefinition*>& lands,
+                   int extra_src)
 {
     // The hand's coloured pips, one entry per pip (a hybrid pip is one entry met by either colour; at most 4 of one
     // colour per card: a matching against a handful of sources never uses more).
@@ -697,6 +740,7 @@ int LandNeedScore(const GameState& state, int controller, const std::vector<cons
         if (q.card.IsLand())
         { for (std::size_t h = 0; h < hosts.size() && h < 8; ++h) { if (has_sub(q.card, hosts[h])) { have_host[h] = true; } } }
     }
+    if (extra_src != 0) { srcs.push_back(extra_src); }
     int host_bonus = 0;
     std::vector<char> host_got(hosts.size(), 0);
     for (const CardDefinition* d : lands)
@@ -720,6 +764,7 @@ int LandNeedScore(const GameState& state, int controller, const std::vector<cons
     { for (int c : srcs) { if ((m & c) != 0) { ++covered; break; } } }
     return 4 * MaxMatch(pips, srcs) + 2 * covered + std::min(host_bonus, 1);
 }
+}  // namespace
 
 int LandNeedScoreOf(const GameState& state, int controller, const std::vector<std::string>& names)
 {
@@ -728,7 +773,7 @@ int LandNeedScoreOf(const GameState& state, int controller, const std::vector<st
     return LandNeedScore(state, controller, v);
 }
 
-bool KeepBestBasic(const GameState& state, int controller, std::vector<std::string>& cands)
+bool KeepBestBasic(const GameState& state, int controller, std::vector<std::string>& cands, bool off_turn)
 {
     if (cands.size() <= 1) { return false; }
     std::vector<int> need(cands.size(), 0);
@@ -736,7 +781,9 @@ bool KeepBestBasic(const GameState& state, int controller, std::vector<std::stri
     bool any_nonbasic = false;
     for (std::size_t i = 0; i < cands.size(); ++i)
     {
-        need[i] = LandNeedScoreOf(state, controller, { cands[i] });
+        // Off our turn (the end-of-turn crack) the land is next turn's mana, and next turn's land drop comes first.
+        if (off_turn) { need[i] = LandNeedScoreNext(state, controller, { CardDatabase::Instance().Lookup(cands[i]) }); }
+        else { need[i] = LandNeedScoreOf(state, controller, { cands[i] }); }
         best = std::max(best, need[i]);
         const CardDefinition* d = CardDatabase::Instance().Lookup(cands[i]);
         if (d == nullptr || !IsBasicLandDef(*d)) { any_nonbasic = true; }

@@ -141,6 +141,18 @@ TEST_CASE("BASICS RULE: a fetch takes the basic that pays what the dual pays, el
         V c{ "Forest", "Temple Garden" };
         CHECK_FALSE(duelprov::KeepBestBasic(s, 0, c));
     }
+    {   // the end-of-turn crack with a second fetch in hand (EE vs Midrange Burn, set6): next turn's Heath finds the other
+        // colour, so a basic now does not mess up the mana -- but on our turn (the mana is needed now) the dual stays
+        GameState s = BaseL();
+        Hand(s, "Sterling Grove");
+        Hand(s, "Windswept Heath");
+        V c{ "Forest", "Plains", "Temple Garden" };
+        CHECK(duelprov::KeepBestBasic(s, 0, c, true));
+        CHECK(c.size() == 1);
+        CHECK(c[0] != "Temple Garden");
+        V d{ "Forest", "Plains", "Temple Garden" };
+        CHECK_FALSE(duelprov::KeepBestBasic(s, 0, d, false));
+    }
     {   // all basic: nothing for the rule to choose
         GameState s = BaseL();
         V c{ "Forest", "Plains" };
