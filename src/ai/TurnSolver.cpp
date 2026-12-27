@@ -12008,7 +12008,8 @@ int Route(int kind, const GameState& state, const std::vector<Action>& cands, co
           B&& bound)
 {
     if (((KindsMask() >> kind) & 1) == 0 || !LinePaysWalkEligible()) { return -1; }
-    if (LinePaysWalksMode() != 3 && bound())
+    // Mode 3 never cuts; mode 4 asks the native walk first, which applies the same pre-test itself.
+    if (LinePaysWalksMode() != 3 && LinePaysWalksMode() != 4 && bound())
     {
         g_bound.fetch_add(1, std::memory_order_relaxed);
         if (CmpOn() && LinePaysWalkRoute(state, cands, sel) == 1)
@@ -97081,6 +97082,14 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 if (will_attach)
                 { g_apply_logger->LogAbility(a.sac_source_id, a.card_name.str(),
                                              attach_verb + ApplyLogBfName(state, a.sac_victim_id)); }
+            }
+            else if (g_act_drop_sink != nullptr
+                     && !EquipmentAttachedTo(state, state.active_player_index, a.sac_source_id, a.sac_victim_id))
+            {
+                // An equip that neither attached nor was already attached is a dropped activation: reported to the
+                // per-drop sink only, as the companion move above (Beasts seed 8920001 T3, two Chariots of Victory
+                // and their equips on four mana read as paid).
+                g_act_drop_sink->push_back(a.card_name.str() + " unpaid(equip)");
             }
         }
         else if (a.kind == Action::Kind::ActivateLoyalty)
