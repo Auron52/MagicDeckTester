@@ -286,7 +286,9 @@ TEST_CASE("reveal fix: a top card the other side saw stays known when drawn; a s
         duelhook::t_reveal_fix = fix == 1;
         AttemptDrawIntoHand(s, 0, HandEntryReason::DrawStep);
         REQUIRE(p.hand.back().m_number == 300);
-        CHECK(bool(p.hand.back().m_public_known) == (fix == 1));   // the Stompy__EE__00 Craterhoof (fix 0 = the old loss)
+        // The Stompy__EE__00 Craterhoof. int10: ee-fix F3 (MTG_KNOWN_TOP_DRAW_PUBLIC, default ON) keeps a known top's
+        // public mark by itself, so the card stays known in BOTH arms (HandEntry.h takes the union of F3 and G1).
+        CHECK(bool(p.hand.back().m_public_known));
         // Silvergill Adept's cost: a Merfolk in hand becomes public (fix only).
         p.hand.push_back(CardKc("Silvergill Adept", 400));
         p.hand.push_back(CardKc("Silvergill Adept", 401));
