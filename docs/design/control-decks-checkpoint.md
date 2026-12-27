@@ -1272,3 +1272,14 @@ their agents ask. Relaunch: `nohup setsid bash build/scratch/bigq/bigq.sh`.
 - USER 12-27: other session builds discard-bottoming on goldfish branch (wip/bucket-bottom-20261227); heavy bottoming unaffordable; phase-1-2 <-> control-mode reconciliation deferred ~1 month; AGREED pre-review landing plan (shared fixes + thin default-OFF hooks before the phase-1-2->main review).
 - Open USER Qs: MTG_EE_ORING_HOLD (default no); EE bucket curves vs Nov-26 order (keeppolicy doc §11); Burn T1 land (COMMON_FIDELITY vs provider prune); ccache repo change (rec yes); next keep-policy deck (Merfolk); MTG_DUEL_LEAF_BURN after job 204; older list unchanged.
 - Waiters: claude-watch3 bkioixg0a. Status cron 853277d7.
+
+## 12:10 UTC 12-27 — keeppolicy done, 44/45 enabled, regr-attrib on prio
+- keeppolicy agent FINISHED (wip/duel-keeppolicy e62f4728e). Set6 re-run (5 games x NEW/OLD): engine keep/bottom = offline model in every game;
+  NEW won Merfolk__EE__00 (OLD lost), lost none OLD won. Its earlier "1-land keep on the draw vs Stompy" was a seat-reading bug in its
+  offline script (fixed). A/B binary bigq/ee_keep_ab/mtg.kab = d09f5a605 build. **44-ee_keep_screen / 45-ee_keep_ab ENABLED** (45 ~150-175 core-h).
+  WP22 unit test fix 20539049c rides the next burst. Its 9 open USER Qs: docs/design/duel-keep-policy-proposal.md §11 (defaults taken).
+  Not yet told: other session's bucket bottoming (wip/bucket-bottom-20261227, MTG_BOTTOM_VIA_DISCARD) -- keeppolicy stays provider-side; tell its successor.
+- regr-attrib: its lane job sat 2h20m queued (lane congested: 6 of my jobs). Moved to prio_run (bigq/jobs/1a-regrattrib.job, all20.sh, 20 threads,
+  pauses 205-dr_ab1). old + noscry arms done; new arm running. Agent waiting on it.
+- winprob rp2 replay done (wp2: T2 suspends Rift Bolt, Burn lasts a round longer, still lost); trace JSON does not record suspend (owed, minor).
+- New agent: shared-engine tagged list (wip/shared-engine-list -> docs/design/control-mode-shared-engine-changes.md), doc-only.
