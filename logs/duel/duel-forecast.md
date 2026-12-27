@@ -1,0 +1,124 @@
+# Duel development forecast: Unpredictable Cyclone's forecast read "burn=0 atk=0" (2026-12-27)
+
+Branch `wip/duel-forecast`, based on `origin/wip/ctl-int9` 18efb911a. Owner: the duel forecast fix agent (set6 review).
+
+## The defect
+
+In set6 `CEN__Cyclone__EE__00`, EE's forecast of Unpredictable Cyclone read `burn=0 atk=0` on every round. So EE valued
+holding an answer at zero, and at round 3 it spent Oblivion Ring on its own Utopia Sprawl and lost.
+
+## Root cause: a library reader's forecast decks the forecaster at the first notional draw
+
+**Census (probe_ctlint5 `batch.err`, every `[duel-dev]` line).** Cyclone's forecast was `turns=1` in 66 of its 74
+forecasts. Only 8 ran the 3 requested turns. Every other deck's forecast ran 3 turns, unless it killed first.
+
+**Mechanism (E8, library on the wire).**
+- Unpredictable Cyclone reads the opponent's library: Ulamog, the Ceaseless Hunger has `attack_exile_defender_top`, so
+  `ReadsOpponentLibrary` is true. Its views therefore carry the opponent's library (`HiddenLibrary`), and its state
+  holds `opponent_library_dealt = true`. That flag is sticky.
+- The development forecast projects X's public view onto a copy of Cyclone's state:
+  `MakeForecast: Project(st0, xv)`. The view `xv = Snapshot(X.st)` had `has_library == false`, so `Project` emptied
+  `players[1].library`.
+- In the forecast's first turn, X's notional draw (`EndOfTurnDrawHead1`) found the library "dealt" and empty. It set
+  `opponent_decked`, so `OpponentHasLost` was true.
+- The forecast stopped after one turn, recorded as a win for Cyclone. Worse, inside the forecast every Cyclone search
+  saw every line win that turn, so it developed nothing: no burn, no attacker.
+- The FoV scorer (`with_lib`) and the end-step sync (`CarryProjectedLibrary`) had been fixed for exactly this hazard
+  before. The development forecast had not.
+
+**Trace evidence.** A diagnostic duel run as a unit test, with the set6 configuration and `MTG_DUEL_FC_TRACE=1`,
+reproduced the probe line for line: `[duel-dev] ... round=1 by=A life=20 turns=1 [burn=0 atk=0 perms=2]`. Every
+Cyclone forecast sample ended turn 0 with the same line:
+
+```
+[fc-trace] ... sample=0 turn 0 casts=[] ... x_lost=1(life=20 decked=1 effect=0)
+```
+
+All 8 samples of a round's K=8 joint forecast show it.
+
+## What EE's round-3 root saw (the consumers)
+
+The forecast is read in three places:
+1. `LookaheadOpponentCombat` (DuelChannel.cpp). This is the main consumer. Inside the side's rollouts, at each notional
+   opponent turn `k`, it applies forecast turn `k`'s burn, its casts (develop) and its attack. Beyond the forecast's
+   end, only the opponent's current board attacks.
+2. The DuelHold walk, `hold::Walk`: our reactions to forecast events.
+3. FovForecast's copy, `x_fc`.
+
+There is no separate "SWL" or "plateau" consumer in the code.
+
+At EE's round-3 root, Cyclone's forecast had one turn. In that turn Cyclone cast nothing, burned 0 and had no combat,
+because it had already "won" by decking. So the lookahead's k=1 read added nothing. For k>=2 the lookahead was beyond
+the forecast, and Cyclone had no creature on board, so nothing attacked either. Every EE line therefore saw Cyclone
+do nothing for the whole horizon. Holding Oblivion Ring was worth exactly 0, and spending it on Utopia Sprawl cost
+nothing visible.
+
+The new `[fc-read]` diagnostic (`MTG_DUEL_FC_TRACE`) prints, per root, how many reads the lookahead made within and
+beyond the forecast, how many extra turns it applied, its burn, and its non-damage losses.
+
+## Owed item: does the forecast cast a known expensive card?
+
+Yes. Test: "a known castable Craterhoof Behemoth is cast in the forecast and its attack recorded". Stompy had 8
+Forests, 3 Llanowar Elves and a known Craterhoof in hand. Its forecast casts Craterhoof in turn 1 and records 4
+attackers, and the forecast ends there because that attack is lethal. Nothing about expensive known cards is missing.
+The Cyclone failure was the deck-out, not the casting.
+
+## Second defect found on the way: extra turns took a round's place
+
+`PlayForecast` recorded each `RunDuelTurn` as the next round. The real duel (E11) takes an extra turn at once, in the
+same round, before the other side's turn. So when the forecast cast Emrakul, the Aeons Torn (its cast trigger gives an
+extra turn), Emrakul's attack landed one round late, and one forecast round was lost. This showed in the gi 7091
+forecast trace: Emrakul cast with `extra_pending=1`.
+
+## The fixes (all modelling corrections, DEFAULT ON, each behind an `EnvOn` lever)
+
+| Lever | What it does |
+|---|---|
+| `MTG_DUEL_FC_LIBRARY` | `ForecastViewLibrary` (DuelRunner.cpp): when the forecast side Y reads the opponent's library, the forecaster's view `xv` carries a `HiddenLibrary` determinisation of X's library (the same E8 rule as the views a reader always receives). Applied at both forecast sites: RunDuel and the split X-side site in DuelSplit.inc. |
+| `MTG_DUEL_FC_EXTRA_TURNS` | `ForecastTurn::extra`: extra turns that Y takes right after a forecast turn are recorded in that round's entry, not as the next round. The lookahead applies them in the same notional round. They are never nested, are not reacted to by the hold walk, and are not H5-replayed. At most 4 per round. |
+| `MTG_DUEL_FC_ALT_LOSS` | `ForecastTurn::opp_alt_loss`: a non-damage loss in a forecast turn (deck-out, alternate win) is applied by the lookahead as our loss, unless something we did that turn struck the forecast (`rx.struck`) or we cannot lose now. Before, the lookahead read only damage, so a forecast that ended in our deck-out read as "nothing happened". |
+
+These are general rules, with no deck-specific code. Whether they apply is decided by the card data: a library reader
+(any deck with `attack_exile_defender_top`, a mill effect, and so on), an extra-turn source, or an alternate win.
+In the small set, only Unpredictable Cyclone triggers them. EE, Stompy Surprise, Merfolk and Midrange Burn neither
+read libraries nor take extra turns, so their forecasts are unchanged.
+
+## Tests (test/unit/test_duel_forecast_threat.cpp)
+
+1. Craterhoof known in hand: cast, with its attack recorded (the owed item above).
+2. Unpredictable Cyclone's forecast from its kept hand (gi 7091, its real configuration) plays all 3 requested turns.
+3. Library reader: without the library in the view the forecast decks X at turn 1 (`opp_alt_loss`), the defect.
+   With `ForecastViewLibrary` it plays 3 turns with no alt loss. The view library has X's library size.
+4. Extra turn: Cyclone on the battlefield, a known Street Wraith, and a library of Emrakul plus Islands. Round 1 casts
+   Emrakul; its extra turn (Emrakul attacking) is `f[0].extra[0]`; the forecast still covers 3 rounds.
+5. Lookahead: in a hand-built forecast whose extra turn has a 15/15 attacking, the hook takes 15 in the first notional
+   turn (`dev_extra == 1`). An `opp_alt_loss` turn makes the hook report our loss (`dev_alt_loss == 1`).
+6. Diagnostic duel (skipped unless `MTG_FC_DIAG_DUEL` is set): the set6 duel with traces, used for the evidence above.
+
+Full suite: RESULTS_UNIT
+
+## Remaining gaps (documented, not fixed here)
+
+- **Y's instant-speed actions on X's turn are not in the forecast.** Cyclone's real kill pattern is to cycle Street
+  Wraith at the opponent's end step (OpponentResponses.cpp section 6). The Cyclone walk then casts Emrakul free, which
+  gives an extra turn followed by Cyclone's normal turn: two 15-point attacks. The forecast plays only Y's own turns,
+  so this pattern is forecast one round late (the cycling happens on Y's own turn instead).
+- `ForecastAlt` sums of burn read the main turns only; an extra turn's burn is not in them (no deck in the set burns
+  from an extra turn).
+- Extra turns are not reacted to by the hold walk and are not H5-replayed (no counter counterfactual for them).
+
+## Re-run verdicts
+
+RESULTS_RERUN
+
+## A/B (bigq, handed to the parent)
+
+`build/scratch/bigq/jobs/5x-forecast_base.job.pending` and `5x-forecast_tip.job.pending`, 98 jobs each:
+- Cyclone vs EE, Stompy, Merfolk and MBurn, 10 seeds each, both seats.
+- EE-Stompy, Stompy-Merfolk and Merfolk-MBurn, 3 seeds each, both seats, as the no-change check.
+
+Seeds are 98x0000 and held out (set6 used 95x/951x; eeplay used 97x). Both arms use the same binary. BASE sets the three
+levers to 0, which reproduces 18efb911a play; the lane identity check is below. Report:
+`python3 build/scratch/bigq/forecast_tip/report.py`.
+
+RESULTS_IDENT

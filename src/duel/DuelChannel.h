@@ -826,6 +826,19 @@ struct ForecastTurn
     // with every reaction a pass (H2/H3) the lookahead still reads `burn` alone, so the forecast's lump is unchanged.
     std::vector<ForecastEvent> events;
     int burn_other = 0;
+    // NON-DAMAGE LOSS (duel forecast fix, 2026-12-27; MTG_DUEL_FC_ALT_LOSS, DEFAULT ON): we LOST during this turn by
+    // something neither `burn` nor the combat carries -- a deck-out (an Ulamog's attack exiling our library, a mill
+    // spell, our next draw from an emptied library) or an alternate win (won_by_effect). The lookahead treats the turn
+    // as killing us, unless one of our reactions struck a spell of the turn (then the loss is not assumed).
+    bool opp_alt_loss = false;
+    // EXTRA TURNS IN THE SAME ROUND (duel forecast fix, 2026-12-27; MTG_DUEL_FC_EXTRA_TURNS, DEFAULT ON): the turns the
+    // forecast side took right after this one, before our next turn (Emrakul, the Aeons Torn's cast trigger), each a
+    // full turn of its own (untap, its spells, its combat, its end). The lookahead reads them, in order, in the SAME
+    // notional opponent turn as this one: the forecast is indexed by ROUND (our turn T is followed by its turn
+    // T - base + 1), so an extra turn kept as the next entry was read one round late (and pushed every later turn one
+    // round back). Never nested: an extra turn's own extra turns are appended here. Not reacted to by our reaction axis
+    // (W3-HOLD: their spells carry no events for a counter; a stated approximation) and not counterfactual-replayed by H5.
+    std::vector<ForecastTurn> extra;
 };
 // COUNTERFACTUAL FORECASTS (tenth duel agent, 2026-12-05; the forecast-harm root cause, results section 10). The
 // forecast is made before our turn, so without these its burn and its development are FIXED whatever our turn
@@ -1130,6 +1143,14 @@ struct LookaheadCfg
     long long dev_added = 0;           // instrumentation: forecast permanents added in the lookahead
     long long dev_alt_used = 0;        // instrumentation: lookahead turns that read a counterfactual forecast
     long long dev_land_alt_used = 0;   // W3-LDF instrumentation: ... of which the land counterfactual (RemovalCounterfactual)
+    // Duel forecast fix (2026-12-27), instrumentation only: notional opponent turns that read a forecast turn; turns past
+    // the forecast's end with a forecast installed (its board as it stands attacks, nothing develops); extra turns read
+    // (ForecastTurn::extra); non-damage losses applied (ForecastTurn::opp_alt_loss); forecast burn applied (life).
+    long long dev_reads = 0;
+    long long dev_beyond = 0;
+    long long dev_extra = 0;
+    long long dev_alt_loss = 0;
+    long long dev_burn = 0;
     long long calls = 0;               // instrumentation: combats resolved / block declarations scored
     long long hook_calls = 0;          // instrumentation: notional opponent turns this hook ran (attack or not)
     long long kills = 0;               // instrumentation: notional opponent turns that killed us (the hook returned false)

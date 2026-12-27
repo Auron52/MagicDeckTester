@@ -3517,7 +3517,9 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
             else if (k == 1) { prev = &cfg.forecast->start; }
             else
             {
-                for (const PubPerm& pp : (*src)[static_cast<std::size_t>(k - 2)].end.perms)
+                // The board the previous round ENDED with: its last extra turn's, when it took any (ForecastTurn::extra).
+                const ForecastTurn& pt = (*src)[static_cast<std::size_t>(k - 2)];
+                for (const PubPerm& pp : (pt.extra.empty() ? pt : pt.extra.back()).end.perms)
                 { prev_end.push_back(pp.perm.card.m_number); }
                 prev = &prev_end;
             }
@@ -3539,199 +3541,238 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
         if (s.players[0].HasLost()) { return false; }   // a reaction's own cost (a life payment) killed us
     }
     const auto struck = [&rx](int num) { return std::find(rx.struck.begin(), rx.struck.end(), num) != rx.struck.end(); };
-    if (ft != nullptr)
+    // ONE TURN OF THE FORECAST SIDE on our state: `ft` (null beyond the forecast), `prev` the permanents its board already
+    // had, `main` the round's own turn (our reactions apply: the walk, the struck spells, the saved burn) -- false for an
+    // extra turn it took in the same round (ForecastTurn::extra). -1 = we died; 1 = nothing happens beyond the forecast
+    // (no forecast turn, no attacker: the early return below); 0 = played.
+    auto one_turn = [&](const ForecastTurn* tf, const std::vector<int>* tprev, bool main) -> int
     {
-        // Its non-combat damage (burn), then its board as it attacked: pumps on what is there, and what it cast and
-        // attacked with (haste) added.
-        const int burn = rx.saved_burn > 0 ? std::max(0, ft->burn - rx.saved_burn) : ft->burn;
-        if (burn > 0)
+        if (tf != nullptr)
         {
-            s.players[0].life -= burn;
-            if (s.players[0].HasLost()) { return false; }
+            // Its non-combat damage (burn), then its board as it attacked: pumps on what is there, and what it cast and
+            // attacked with (haste) added.
+            const int burn = (main && rx.saved_burn > 0) ? std::max(0, tf->burn - rx.saved_burn) : tf->burn;
+            if (burn > 0)
+            {
+                cfg.dev_burn += burn;
+                s.players[0].life -= burn;
+                if (s.players[0].HasLost()) { return -1; }
+            }
+            if (tf->had_combat)
+            {
+                const std::vector<int>& atk_n = tf->attackers;
+                cfg.dev_added += DevelopTo(s, tf->combat, *tprev, [&](int num)
+                    { return std::find(atk_n.begin(), atk_n.end(), num) != atk_n.end() && !struck(num); });
+            }
         }
-        if (ft->had_combat)
+        // ALWAYS-SWEEP IN THE LOOKAHEAD (USER 2026-12-11 Q2: "Always sweep makes sense for any opponent creatures."; the
+        // provider's DuelAlwaysSweepsCreatures, Enchanted Evening): the real duel sweeps with the Parallax Wave + Opalescence
+        // loop at the first window of the opponent's turn where it controls a creature our Wave can target (DuelRunner
+        // GenericWindow: after a cast, an enters trigger, begin combat), so this projected turn sweeps the same way -- after
+        // its burn and the creatures it cast and attacked with (haste) are on the board, BEFORE its attack -- not only at its
+        // end step (SimulateEndAndStartNextTurn / RunTurnFrom run the ruled end-step sweep after this hook, for what it cast
+        // after combat). PerformWaveOpalSweep does nothing unless the loop is live. Both rollout twins call this hook, so
+        // they stay in lockstep.
+        if (s.m_provider != nullptr && s.m_provider->DuelAlwaysSweepsCreatures()
+            && OpponentHasWaveTargetCreature(s, s.active_player_index))
+        { (void)PerformWaveOpalSweep(s, "the opponent's turn, before its attack"); }
+        bool any_attacker = false;
+        for (const Permanent& p : s.battlefield)
         {
-            const std::vector<int>& atk_n = ft->attackers;
-            cfg.dev_added += DevelopTo(s, ft->combat, *prev, [&](int num)
-                { return std::find(atk_n.begin(), atk_n.end(), num) != atk_n.end() && !struck(num); });
+            if (p.controller_index != 1) { continue; }
+            if (CreatureNow(p) && !p.card.HasKeyword(Keyword::Defender) && CombatPowerOf(p, s) > 0) { any_attacker = true; }
         }
-    }
-    // ALWAYS-SWEEP IN THE LOOKAHEAD (USER 2026-12-11 Q2: "Always sweep makes sense for any opponent creatures."; the
-    // provider's DuelAlwaysSweepsCreatures, Enchanted Evening): the real duel sweeps with the Parallax Wave + Opalescence
-    // loop at the first window of the opponent's turn where it controls a creature our Wave can target (DuelRunner
-    // GenericWindow: after a cast, an enters trigger, begin combat), so this projected turn sweeps the same way -- after
-    // its burn and the creatures it cast and attacked with (haste) are on the board, BEFORE its attack -- not only at its
-    // end step (SimulateEndAndStartNextTurn / RunTurnFrom run the ruled end-step sweep after this hook, for what it cast
-    // after combat). PerformWaveOpalSweep does nothing unless the loop is live. Both rollout twins call this hook, so
-    // they stay in lockstep.
-    if (s.m_provider != nullptr && s.m_provider->DuelAlwaysSweepsCreatures()
-        && OpponentHasWaveTargetCreature(s, s.active_player_index))
-    { (void)PerformWaveOpalSweep(s, "the opponent's turn, before its attack"); }
-    bool any_attacker = false;
-    for (const Permanent& p : s.battlefield)
-    {
-        if (p.controller_index != 1) { continue; }
-        if (CreatureNow(p) && !p.card.HasKeyword(Keyword::Defender) && CombatPowerOf(p, s) > 0) { any_attacker = true; }
-    }
-    if (!any_attacker && ft == nullptr)   // (as before the forecast existed)
+        if (!any_attacker && tf == nullptr) { return 1; }   // (as before the forecast existed: the early return below)
+        if (any_attacker)
+        {
+            // W3-HOLD H3b: the after-attackers point (DuelHold.h): a flash blocker, a Vial put, burn or a bounce at an
+            // attacker, on the attacking board, before the mirror below is built from it (so a flash blocker blocks).
+            if (main && walk.Active())
+            {
+                walk.AfterAttackers();
+                if (s.players[0].HasLost()) { return -1; }
+            }
+            // The mirrored scratch state: the opponent's projections as player 0, our public board baked as player 1. Our
+            // projections get a second offset so their numbers cannot collide with the opponent's (both are kProjBase + n).
+            constexpr int kMirror = 100000;
+            GameState t;
+            t.active_player_index = 0;
+            t.turn_number = s.turn_number;
+            t.ctrl_block = static_cast<std::uint8_t>(1 + static_cast<int>(ctrlblock::Policy::Rule));
+            t.players[0].life = s.players[1].life;
+            t.players[0].poison_counters = s.players[1].poison_counters;
+            for (const Permanent& p : s.battlefield)
+            {
+                if (p.controller_index != 1) { continue; }
+                Permanent q = p;
+                q.controller_index = 0;
+                q.owner_index = 0;
+                q.damage = 0;
+                t.battlefield.push_back(std::move(q));
+            }
+            PublicView mine = Snapshot(s);
+            std::vector<int> my_creatures;   // our card numbers of every creature we put in
+            for (PubPerm& pp : mine.perms) { pp.perm.card.m_number += kMirror; }
+            Project(t, mine);
+            // WP5d. Which of ours are creatures is read AFTER Project's type-statics refresh: Snapshot sends a type-statics
+            // side's permanents with their PRINTED types, so an Opalescence-animated enchantment of ours -- every creature
+            // Enchanted Evening has -- is no creature in `mine` until `t` re-applies the Opalescence. Read before it, our
+            // animated blockers that died in this combat were never destroyed in `s`: the lookahead let them block again
+            // every turn.
+            for (const PubPerm& pp : mine.perms)
+            {
+                const int ti = FindBf(t, pp.perm.card.m_number);
+                if (ti >= 0 && CreatureNow(t.battlefield[static_cast<std::size_t>(ti)]))
+                { my_creatures.push_back(OwnerNumber(pp.perm.card.m_number - kMirror)); }
+            }
+            std::vector<int> atk;
+            for (int i = 0; i < static_cast<int>(t.battlefield.size()); ++i)
+            {
+                const Permanent& p = t.battlefield[static_cast<std::size_t>(i)];
+                if (p.controller_index == 0 && !p.tapped && CreatureNow(p) && !p.card.HasKeyword(Keyword::Defender)
+                    && CombatPowerOf(p, t) > 0)
+                { atk.push_back(i); }
+            }
+            ++cfg.calls;
+            // RESPONSE (cfg.respond): our Parallax Wave's fade counters may exile attackers before we block.
+            int wave_left = 0;
+            // WAVE RETURNS (WP14a; DuelChannel.h t_leaf_waves): our Waves (counters, and the attackers each holds in our
+            // exile) so the leaf sees every exile come back when its Wave goes -- with or without a response.
+            std::vector<std::pair<int, int>> wave_nums;
+            for (const Permanent& p : s.battlefield)
+            {
+                if (p.controller_index == 0 && p.card.m_name.str().rfind("Parallax Wave", 0) == 0)
+                { wave_nums.emplace_back(p.card.m_number, p.fade_counters); }
+            }
+            const std::vector<LeafWave> leaf_waves = LeafWavesOf(s, wave_nums);
+            if (cfg.respond && cfg.blocks == Blocks::Searched)
+            {
+                for (const Permanent& p : s.battlefield)
+                {
+                    if (p.controller_index == 0 && p.fade_counters > 0 && p.card.m_name.str().rfind("Parallax Wave", 0) == 0)
+                    { wave_left += p.fade_counters; }
+                }
+            }
+            std::vector<std::pair<int, int>> parked;   // (attacker number, the paying Wave's number): parked, not gone
+            ctrlblock::Plan plan{ std::vector<std::vector<int>>(atk.size()) };
+            if (cfg.blocks == Blocks::Rule) { plan = ctrlblock::RulePlan(t, atk); }
+            else if (cfg.blocks == Blocks::Searched && wave_left > 0)
+            {
+                BlockPrune pr = cfg.prune;
+                pr.wave_loop_need = WaveLoopNeed(s);   // WP9b: our loop at this turn's end step (s = our state)
+                WaveChoice wc = SearchWaveBlocks(t, atk, /*exalted_bonus=*/0, static_cast<int>(atk.size()), wave_left,
+                                                 cfg.unlimited, &pr, /*real_exile=*/false, &leaf_waves);
+                cfg.cands += wc.cands;
+                if (!wc.exile.empty())
+                {
+                    std::vector<int> nums;
+                    for (int i : atk) { nums.push_back(t.battlefield[static_cast<std::size_t>(i)].card.m_number); }
+                    for (int num : wc.exile) { const int i = FindBf(t, num); if (i >= 0) { t.battlefield.erase(t.battlefield.begin() + i); } }
+                    int decl = 0;
+                    RebuildAttackers(t, nums, -1, atk, decl);
+                    // Spend the counters (the first Waves first); each exiled attacker is parked in our exile linked to the
+                    // Wave that paid for it, so it comes back when that Wave leaves (its fading sacrifice in our lookahead).
+                    for (int num : wc.exile)
+                    {
+                        for (Permanent& p : s.battlefield)
+                        {
+                            if (p.controller_index != 0 || p.fade_counters <= 0 || p.card.m_name.str().rfind("Parallax Wave", 0) != 0) { continue; }
+                            --p.fade_counters;
+                            parked.emplace_back(num, p.card.m_number);
+                            break;
+                        }
+                    }
+                    cfg.wave_used += static_cast<long long>(wc.exile.size());
+                }
+                plan = std::move(wc.plan);
+            }
+            else if (cfg.blocks == Blocks::Searched)
+            {
+                BlockSearchStats bs;
+                const std::vector<LeafWave>* const saved = t_leaf_waves;
+                if (!leaf_waves.empty()) { t_leaf_waves = &leaf_waves; }
+                plan = SearchBlocks(t, atk, /*exalted_bonus=*/0, static_cast<int>(atk.size()), cfg.unlimited, nullptr, &bs,
+                                    &cfg.prune);
+                t_leaf_waves = saved;
+                cfg.cands += bs.cands;
+                cfg.pruned += bs.pruned;
+            }
+            if (!atk.empty())
+            {
+                RevealLogPause pause;
+                ctrlblock::ForcePlanForTest(&plan);
+                ResolveCombatDamage(t, atk, /*exalted_bonus=*/0, /*collect_descs=*/false, static_cast<int>(atk.size()));
+                ctrlblock::ForcePlanForTest(nullptr);
+            }
+            // Map the result back into our state.
+            s.players[0].life = t.players[1].life;
+            s.players[0].poison_counters = t.players[1].poison_counters;
+            s.players[1].life = t.players[0].life;
+            for (int i = static_cast<int>(s.battlefield.size()) - 1; i >= 0; --i)
+            {
+                Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+                if (p.controller_index != 1) { continue; }
+                const int ti = FindBf(t, p.card.m_number);
+                if (ti < 0)   // it died attacking, or our Wave exiled it (parked until that Wave leaves; a token is gone)
+                {
+                    for (const auto& [num, wave] : parked)
+                    {
+                        if (num != p.card.m_number || p.is_token) { continue; }
+                        ParkLinked(s, wave, p.card);
+                        break;
+                    }
+                    s.battlefield.erase(s.battlefield.begin() + i);
+                    continue;
+                }
+                p.tapped = t.battlefield[static_cast<std::size_t>(ti)].tapped;
+            }
+            std::vector<int> died;
+            for (int n : my_creatures) { if (FindBf(t, kProjBase + kMirror + n) < 0) { died.push_back(n); } }
+            if (!died.empty()) { ctrlinject::ApplyOwnerOp(s, ctrlinject::OwnerOp::Destroy, died); }
+            if (s.players[0].HasLost()) { return -1; }
+        }
+        if (tf != nullptr)
+        {
+            // Its board at the end of its turn: pumps worn off, counters kept, and what it cast after combat (or did not
+            // attack with) added as it stood.
+            cfg.dev_added += DevelopTo(s, tf->end, *tprev, [&struck](int num) { return !struck(num); });
+        }
+        return 0;
+    };
+    if (ft != nullptr) { ++cfg.dev_reads; }
+    else if (cfg.forecast != nullptr) { ++cfg.dev_beyond; }
+    const int r0 = one_turn(ft, prev, /*main=*/true);
+    if (r0 < 0) { return false; }
+    if (r0 > 0)
     {
         if (!walk.Active()) { return true; }
         walk.EndStep();   // W3-HOLD: beyond the forecast, the end step's actions (draw-go) are still ours
         return !s.players[0].HasLost();
     }
-    if (any_attacker)
-    {
-        // W3-HOLD H3b: the after-attackers point (DuelHold.h): a flash blocker, a Vial put, burn or a bounce at an
-        // attacker, on the attacking board, before the mirror below is built from it (so a flash blocker blocks).
-        if (walk.Active())
-        {
-            walk.AfterAttackers();
-            if (s.players[0].HasLost()) { return false; }
-        }
-        // The mirrored scratch state: the opponent's projections as player 0, our public board baked as player 1. Our
-        // projections get a second offset so their numbers cannot collide with the opponent's (both are kProjBase + n).
-        constexpr int kMirror = 100000;
-        GameState t;
-        t.active_player_index = 0;
-        t.turn_number = s.turn_number;
-        t.ctrl_block = static_cast<std::uint8_t>(1 + static_cast<int>(ctrlblock::Policy::Rule));
-        t.players[0].life = s.players[1].life;
-        t.players[0].poison_counters = s.players[1].poison_counters;
-        for (const Permanent& p : s.battlefield)
-        {
-            if (p.controller_index != 1) { continue; }
-            Permanent q = p;
-            q.controller_index = 0;
-            q.owner_index = 0;
-            q.damage = 0;
-            t.battlefield.push_back(std::move(q));
-        }
-        PublicView mine = Snapshot(s);
-        std::vector<int> my_creatures;   // our card numbers of every creature we put in
-        for (PubPerm& pp : mine.perms) { pp.perm.card.m_number += kMirror; }
-        Project(t, mine);
-        // WP5d. Which of ours are creatures is read AFTER Project's type-statics refresh: Snapshot sends a type-statics
-        // side's permanents with their PRINTED types, so an Opalescence-animated enchantment of ours -- every creature
-        // Enchanted Evening has -- is no creature in `mine` until `t` re-applies the Opalescence. Read before it, our
-        // animated blockers that died in this combat were never destroyed in `s`: the lookahead let them block again
-        // every turn.
-        for (const PubPerm& pp : mine.perms)
-        {
-            const int ti = FindBf(t, pp.perm.card.m_number);
-            if (ti >= 0 && CreatureNow(t.battlefield[static_cast<std::size_t>(ti)]))
-            { my_creatures.push_back(OwnerNumber(pp.perm.card.m_number - kMirror)); }
-        }
-        std::vector<int> atk;
-        for (int i = 0; i < static_cast<int>(t.battlefield.size()); ++i)
-        {
-            const Permanent& p = t.battlefield[static_cast<std::size_t>(i)];
-            if (p.controller_index == 0 && !p.tapped && CreatureNow(p) && !p.card.HasKeyword(Keyword::Defender)
-                && CombatPowerOf(p, t) > 0)
-            { atk.push_back(i); }
-        }
-        ++cfg.calls;
-        // RESPONSE (cfg.respond): our Parallax Wave's fade counters may exile attackers before we block.
-        int wave_left = 0;
-        // WAVE RETURNS (WP14a; DuelChannel.h t_leaf_waves): our Waves (counters, and the attackers each holds in our
-        // exile) so the leaf sees every exile come back when its Wave goes -- with or without a response.
-        std::vector<std::pair<int, int>> wave_nums;
-        for (const Permanent& p : s.battlefield)
-        {
-            if (p.controller_index == 0 && p.card.m_name.str().rfind("Parallax Wave", 0) == 0)
-            { wave_nums.emplace_back(p.card.m_number, p.fade_counters); }
-        }
-        const std::vector<LeafWave> leaf_waves = LeafWavesOf(s, wave_nums);
-        if (cfg.respond && cfg.blocks == Blocks::Searched)
-        {
-            for (const Permanent& p : s.battlefield)
-            {
-                if (p.controller_index == 0 && p.fade_counters > 0 && p.card.m_name.str().rfind("Parallax Wave", 0) == 0)
-                { wave_left += p.fade_counters; }
-            }
-        }
-        std::vector<std::pair<int, int>> parked;   // (attacker number, the paying Wave's number): parked, not gone
-        ctrlblock::Plan plan{ std::vector<std::vector<int>>(atk.size()) };
-        if (cfg.blocks == Blocks::Rule) { plan = ctrlblock::RulePlan(t, atk); }
-        else if (cfg.blocks == Blocks::Searched && wave_left > 0)
-        {
-            BlockPrune pr = cfg.prune;
-            pr.wave_loop_need = WaveLoopNeed(s);   // WP9b: our loop at this turn's end step (s = our state)
-            WaveChoice wc = SearchWaveBlocks(t, atk, /*exalted_bonus=*/0, static_cast<int>(atk.size()), wave_left,
-                                             cfg.unlimited, &pr, /*real_exile=*/false, &leaf_waves);
-            cfg.cands += wc.cands;
-            if (!wc.exile.empty())
-            {
-                std::vector<int> nums;
-                for (int i : atk) { nums.push_back(t.battlefield[static_cast<std::size_t>(i)].card.m_number); }
-                for (int num : wc.exile) { const int i = FindBf(t, num); if (i >= 0) { t.battlefield.erase(t.battlefield.begin() + i); } }
-                int decl = 0;
-                RebuildAttackers(t, nums, -1, atk, decl);
-                // Spend the counters (the first Waves first); each exiled attacker is parked in our exile linked to the
-                // Wave that paid for it, so it comes back when that Wave leaves (its fading sacrifice in our lookahead).
-                for (int num : wc.exile)
-                {
-                    for (Permanent& p : s.battlefield)
-                    {
-                        if (p.controller_index != 0 || p.fade_counters <= 0 || p.card.m_name.str().rfind("Parallax Wave", 0) != 0) { continue; }
-                        --p.fade_counters;
-                        parked.emplace_back(num, p.card.m_number);
-                        break;
-                    }
-                }
-                cfg.wave_used += static_cast<long long>(wc.exile.size());
-            }
-            plan = std::move(wc.plan);
-        }
-        else if (cfg.blocks == Blocks::Searched)
-        {
-            BlockSearchStats bs;
-            const std::vector<LeafWave>* const saved = t_leaf_waves;
-            if (!leaf_waves.empty()) { t_leaf_waves = &leaf_waves; }
-            plan = SearchBlocks(t, atk, /*exalted_bonus=*/0, static_cast<int>(atk.size()), cfg.unlimited, nullptr, &bs,
-                                &cfg.prune);
-            t_leaf_waves = saved;
-            cfg.cands += bs.cands;
-            cfg.pruned += bs.pruned;
-        }
-        if (!atk.empty())
-        {
-            RevealLogPause pause;
-            ctrlblock::ForcePlanForTest(&plan);
-            ResolveCombatDamage(t, atk, /*exalted_bonus=*/0, /*collect_descs=*/false, static_cast<int>(atk.size()));
-            ctrlblock::ForcePlanForTest(nullptr);
-        }
-        // Map the result back into our state.
-        s.players[0].life = t.players[1].life;
-        s.players[0].poison_counters = t.players[1].poison_counters;
-        s.players[1].life = t.players[0].life;
-        for (int i = static_cast<int>(s.battlefield.size()) - 1; i >= 0; --i)
-        {
-            Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
-            if (p.controller_index != 1) { continue; }
-            const int ti = FindBf(t, p.card.m_number);
-            if (ti < 0)   // it died attacking, or our Wave exiled it (parked until that Wave leaves; a token is gone)
-            {
-                for (const auto& [num, wave] : parked)
-                {
-                    if (num != p.card.m_number || p.is_token) { continue; }
-                    ParkLinked(s, wave, p.card);
-                    break;
-                }
-                s.battlefield.erase(s.battlefield.begin() + i);
-                continue;
-            }
-            p.tapped = t.battlefield[static_cast<std::size_t>(ti)].tapped;
-        }
-        std::vector<int> died;
-        for (int n : my_creatures) { if (FindBf(t, kProjBase + kMirror + n) < 0) { died.push_back(n); } }
-        if (!died.empty()) { ctrlinject::ApplyOwnerOp(s, ctrlinject::OwnerOp::Destroy, died); }
-        if (s.players[0].HasLost()) { return false; }
-    }
     if (ft != nullptr)
     {
-        // Its board at the end of its turn: pumps worn off, counters kept, and what it cast after combat (or did not
-        // attack with) added as it stood.
-        cfg.dev_added += DevelopTo(s, ft->end, *prev, [&struck](int num) { return !struck(num); });
+        // EXTRA TURNS it took in this round (ForecastTurn::extra), each from its untap step, after the previous one.
+        std::vector<int> xprev;
+        const ForecastTurn* last = ft;
+        for (const ForecastTurn& e : ft->extra)
+        {
+            ++cfg.dev_extra;
+            xprev.clear();
+            for (const PubPerm& pp : last->end.perms) { xprev.push_back(pp.perm.card.m_number); }
+            for (Permanent& p : s.battlefield) { if (p.controller_index == 1) { p.tapped = false; } }
+            if (one_turn(&e, &xprev, /*main=*/false) < 0) { return false; }
+            last = &e;
+        }
+        // NON-DAMAGE LOSS (ForecastTurn::opp_alt_loss; MTG_DUEL_FC_ALT_LOSS, DEFAULT ON, =0 ignores it as before
+        // 2026-12-27): its turn decked us or won by an alternate condition. Not assumed when our reaction struck one of
+        // its spells (the line no longer follows the forecast that produced it), nor while we can't lose the game.
+        static const bool s_alt_loss = EnvOn("MTG_DUEL_FC_ALT_LOSS", true);
+        if (s_alt_loss && ft->opp_alt_loss && rx.struck.empty() && !PlayerCantLoseGameNow(s, 0))
+        {
+            ++cfg.dev_alt_loss;
+            s.player_lost_on_draw = true;   // our loss as the rollout reads it (a deck-out is exactly this)
+            return false;
+        }
     }
     // W3-HOLD H3: its end step, after its whole turn developed: our instant-speed actions (DuelHold.h).
     if (walk.Active() && !s.players[0].HasLost()) { walk.EndStep(); }
