@@ -913,3 +913,70 @@ TEST_CASE("Panglacial Ramp: a shock land keeps the 2 life only when its mana can
     }
     CHECK(saved);
 }
+
+// The USER's cleanup-discard buckets (2026-12-27; MTG_PANGLACIAL_BUCKET_DISCARD).
+TEST_CASE("Panglacial Ramp cleanup discard: four mana, one Debt, one Wake, one Exploration")
+{
+    auto shed = [](const std::vector<std::string>& perms, const std::vector<std::string>& hand)
+    {
+        GameState s = PrBoard(perms);
+        for (const std::string& n : hand) { PrHand(s, n); }
+        const std::vector<int> v = PrProv().CleanupDiscardCandidates(s, nullptr);
+        REQUIRE(v.size() == hand.size());
+        CHECK(std::set<int>(v.begin(), v.end()).size() == hand.size());
+        std::vector<std::string> out;
+        for (int i : v) { out.push_back(hand[static_cast<std::size_t>(i)]); }
+        return out;
+    };
+    const std::string wurm = "Panglacial Wurm", expl = "Exploration", burg = "Burgeoning", cult = "Cultivate";
+
+    // The USER's tightest hand keeps all seven; the eighth card goes, whichever it is.
+    const std::vector<std::string> seven = { cult, kVerge, kGarden, "Swamp", kDebt, kWake, expl };
+    for (const std::string& extra : { std::string("Farewell"), std::string("Merciless Eviction"), wurm, burg, expl,
+                                      std::string("Plains"), std::string("Kodama's Reach"), std::string(kDebt), std::string(kWake) })
+    {
+        CAPTURE(extra);
+        std::vector<std::string> h = seven; h.insert(h.begin() + 2, extra);
+        CHECK(shed({}, h).front() == extra);
+    }
+    // A Wake is no longer shed ahead of the mass exile or a spare Wurm (the generic rule shed it before Debt).
+    CHECK(shed({ "Forest" }, { kWake, "Farewell", wurm, wurm, kDebt, "Forest", "Plains", expl }).front() == "Farewell");
+    // No Debt: one Wurm is the finisher and the spare Wurm goes. No Exploration: Burgeoning holds its place.
+    CHECK(shed({}, { wurm, wurm, kWake, expl, cult, kGarden, "Swamp", "Forest" }).front() == wurm);
+    CHECK(shed({}, { burg, burg, kWake, kDebt, cult, kGarden, "Swamp", "Forest" }).front() == burg);
+    // Net of board: a Wake in play, then an Exploration in play, frees the hand's copy ahead of nothing it still needs.
+    CHECK(shed({ kWake }, { kWake, kWake, kDebt, expl, cult, kGarden, "Swamp", "Forest" }).front() == kWake);
+    CHECK(shed({ expl }, { expl, kWake, kDebt, cult, kVerge, kGarden, "Swamp", kDebt }).front() == expl);
+    // The two-land cards take two places, then lands by colour: the third search goes before the land the colours need.
+    {
+        const std::vector<std::string> o = shed({}, { cult, cult, cult, kGarden, kShrine, kDebt, kWake, expl });
+        CHECK(o.front() == cult);
+    }
+    // Colours: with green covered, the spare Forest goes and the only black source stays.
+    CHECK(shed({ "Forest", "Forest" }, { "Forest", "Plains", "Swamp", "Swamp", "Plains", kDebt, kWake, expl }).front() == "Forest");
+    // Five lands out: no more mana is owed, so land and then acceleration go before any Debt or Wake.
+    {
+        const std::vector<std::string> o = shed({ "Forest", "Forest", "Plains", "Plains", "Swamp" },
+                                                { "Swamp", kDebt, kDebt, kWake, kWake, cult, "Forest", "Plains" });
+        CHECK(std::vector<std::string>(o.begin(), o.begin() + 4) == std::vector<std::string>{ "Plains", "Forest", "Swamp", cult });
+    }
+    // Three out: two more reach five; the third land goes before the second Debt and the second Wake.
+    CHECK(shed({ "Forest", "Forest", "Plains" }, { "Swamp", "Plains", "Forest", kDebt, kDebt, kWake, kWake, expl }).front() == "Forest");
+
+    // Every card of the list has its own place: any two different cards order the same way from either hand order.
+    const std::vector<std::string> all = { "Farewell", "Merciless Eviction", wurm, burg, expl, "Plains", "Swamp", kShrine,
+        "Forest", "Indatha Triome", "Overgrown Tomb", kGarden, "Wooded Foothills", "Verdant Catacombs", "Windswept Heath",
+        kVerge, "Kodama's Reach", cult, kDebt, kWake };
+    std::vector<std::string> back(all.rbegin(), all.rend());
+    CHECK(shed({}, all) == shed({}, back));
+
+    // The lever off is the generic rule.
+    {
+        const std::int8_t prev = heurarm::t_arm[heurarm::PANGLACIAL_BUCKET_DISCARD];
+        heurarm::t_arm[heurarm::PANGLACIAL_BUCKET_DISCARD] = 0;
+        GameState s = PrBoard({});
+        for (const std::string& n : seven) { PrHand(s, n); }
+        CHECK(PrProv().CleanupDiscardCandidates(s, nullptr) == PrGen().CleanupDiscardCandidates(s, nullptr));
+        heurarm::t_arm[heurarm::PANGLACIAL_BUCKET_DISCARD] = prev;
+    }
+}

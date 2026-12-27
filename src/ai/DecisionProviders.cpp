@@ -67117,6 +67117,182 @@ std::vector<std::string> PanglacialRampProvider::FetchSearchCandidates(const Gam
 int PanglacialRampProvider::OnPlayFetchWidth(const GameState& s, const CardDefinition& fetch) const
 { return panglacialland::On() ? 0 : DeckProvider::OnPlayFetchWidth(s, fetch); }
 
+// ---- THE CLEANUP-DISCARD BUCKETS (MTG_PANGLACIAL_BUCKET_DISCARD, DEFAULT ON; =0 the generic highest-mana-value rule) --
+// The USER, 2026-12-27: "The land bucket should be mana and include cultivate, ideally having a mix of land and
+// acceleration. Two of these would be fine. Debt to the Deathless x1 (Panglacial if not, but this is not crucial) and
+// Mirari's Wake x1 should be a bucket. I would also keep Exploration x1 with Burgeoning as a backup. So, in the tightest
+// case, you would keep 4 lands/acceleration spells, (which should usually have a 2-land card like cultivate or Krosan
+// Verge) 1 Debt, 1 Mirari's Wake and 1 Exploration. Note that the Panglacial is not a crucial keep because it can be
+// found using cards that search like fetch lands, Krosan Verge or Cultivate."
+// And: "Later in the game (when we have enough to reach 5 lands) later parts of the land bucket would be deprioritized
+// below Debt and Mirari's Wake."
+// MANA 4: up to two two-land cards (Krosan Verge, Cultivate, Kodama's Reach), the rest lands by colour need (two green,
+//   then two white and two black); either kind fills the other's places. Net of board: only
+//   up to five in all with the lands in play; mana past that is overflow, below every Debt and Wake.
+// FINISHER 1: Debt, else a Wurm. ENGINE 1: a Wake, unless one is in play. EXTRA LAND 1: Exploration, else Burgeoning,
+//   unless either is in play.
+// Everything else is overflow, shed by ShedRank (every card of the list has its own rank); then the kept cards, last
+// bucket first. The whole hand is named: the real cleanup still searches every card, the lookahead takes the front.
+namespace panglacialshed
+{
+bool On()
+{
+    static const bool env = EnvOn("MTG_PANGLACIAL_BUCKET_DISCARD", true);
+    return heurarm::Flag(heurarm::PANGLACIAL_BUCKET_DISCARD, env);
+}
+constexpr int kManaKeep = 4, kTwoLandKeep = 2, kLandsWanted = 5, kUnlisted = 5;
+// First to go is the lowest. An unlisted card goes after the finishers' spare Wurm, by mana value, then name.
+int ShedRank(const CardDefinition& d)
+{
+    static const std::pair<const char*, int> kRow[] = {
+        {"Farewell", 1},          {"Merciless Eviction", 2}, {"Panglacial Wurm", 3},     {"Burgeoning", 10},
+        {"Exploration", 11},      {"Plains", 20},            {"Swamp", 21},              {"Godless Shrine", 22},
+        {"Forest", 23},           {"Indatha Triome", 24},    {"Overgrown Tomb", 25},     {"Temple Garden", 26},
+        {"Wooded Foothills", 27}, {"Verdant Catacombs", 28}, {"Windswept Heath", 29},    {"Krosan Verge", 30},
+        {"Kodama's Reach", 40},   {"Cultivate", 41},         {"Debt to the Deathless", 42}, {"Mirari's Wake", 43},
+    };
+    for (const auto& [name, r] : kRow) { if (d.card.m_name == name) { return r; } }
+    return d.card.IsLand() ? 19 : kUnlisted;
+}
+bool TwoLandSpell(const CardDefinition& d) { return d.params.land_search_on_resolve && d.params.land_search_to_hand > 0; }
+bool TwoLandLand(const CardDefinition& d)  { return d.card.m_name == "Krosan Verge"; }
+}   // namespace panglacialshed
+
+std::vector<int> PanglacialRampProvider::CleanupDiscardCandidates(const GameState& s,
+                                                                  const std::vector<std::string>* required_pieces) const
+{
+    using namespace panglacialshed;
+    using panglacialland::G; using panglacialland::W; using panglacialland::B;
+    if (!On()) { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
+    const int me = s.active_player_index;
+    const Player& ap = s.players[static_cast<std::size_t>(me)];
+
+    int  board_lands = 0, short_of[3] = { 2, 2, 2 };
+    bool wake_out = false, extra_out = false;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        if (d->card.IsLand())
+        {
+            ++board_lands;
+            const panglacialland::Makes m = panglacialland::MakesOf(d);
+            for (int c = 0; c < 3; ++c) { short_of[c] = std::max(0, short_of[c] - m.c[c]); }
+        }
+        wake_out  |= d->params.land_tap_bonus_same_as_land;
+        extra_out |= d->params.static_extra_land_drops > 0 || d->params.opponent_land_play_put_land_from_hand;
+    }
+
+    struct Held { int idx; const CardDefinition* d; int rank; };
+    std::vector<Held> rest;                       // best to keep first
+    for (int i = 0; i < static_cast<int>(ap.hand.size()); ++i)
+    {
+        const Card& c = ap.hand[static_cast<std::size_t>(i)];
+        const CardDefinition* d = c.m_is_staged ? nullptr : CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr) { rest.push_back({ i, d, ShedRank(*d) }); }
+    }
+    std::stable_sort(rest.begin(), rest.end(), [](const Held& a, const Held& b)
+    {
+        if (a.rank != b.rank) { return a.rank > b.rank; }
+        const int ma = a.d->card.m_mana_cost.ManaValue(), mb = b.d->card.m_mana_cost.ManaValue();
+        if (ma != mb) { return ma < mb; }
+        return a.d->card.m_name.str() < b.d->card.m_name.str();
+    });
+
+    std::vector<int> keep;                        // most protected first
+    auto take = [&](std::size_t at) { keep.push_back(rest[at].idx); rest.erase(rest.begin() + static_cast<std::ptrdiff_t>(at)); };
+    auto take_first = [&](auto&& want)
+    {
+        for (std::size_t k = 0; k < rest.size(); ++k) { if (want(*rest[k].d)) { take(k); return true; } }
+        return false;
+    };
+    // What a mana card adds to the colours still short. A fetchland finds a dual; a Verge a Forest and a Plains; the
+    // sorceries two basics of choice.
+    auto cover = [&](const CardDefinition& d, bool apply)
+    {
+        int got[3] = { 0, 0, 0 };
+        if (TwoLandLand(d)) { got[G] = got[W] = 1; }
+        else if (TwoLandSpell(d) || !d.params.fetch_land_types.empty())
+        {
+            int left[3] = { short_of[G], short_of[W], short_of[B] };
+            for (int k = 0; k < 2; ++k)
+            {
+                const int c = left[G] > 0 ? G : (left[W] >= left[B] ? W : B);
+                if (left[c] > 0) { ++got[c]; --left[c]; }
+            }
+        }
+        else { const panglacialland::Makes m = panglacialland::MakesOf(&d); for (int c = 0; c < 3; ++c) { got[c] = m.c[c]; } }
+        int worth = 0;
+        for (int c = 0; c < 3; ++c)
+        {
+            const int used = std::min(short_of[c], got[c]);
+            worth += used * (c == G ? 3 : 2);
+            if (apply) { short_of[c] -= used; }
+        }
+        return worth;
+    };
+    const int mana_need = std::min(kManaKeep, std::max(0, kLandsWanted - board_lands));
+    int mana = 0;
+    auto take_mana = [&](std::size_t at) { cover(*rest[at].d, true); take(at); ++mana; };
+    // Two-land cards: the Verge first, itself a land drop; then Cultivate, then the Reach.
+    auto take_two_land = [&]
+    {
+        for (const bool land : { true, false })
+        {
+            for (std::size_t k = 0; k < rest.size(); ++k)
+            { if (land ? TwoLandLand(*rest[k].d) : TwoLandSpell(*rest[k].d)) { take_mana(k); return true; } }
+        }
+        return false;
+    };
+    auto take_land = [&]
+    {
+        int best = -1, best_worth = -1;
+        for (std::size_t k = 0; k < rest.size(); ++k)
+        {
+            if (!rest[k].d->card.IsLand() || TwoLandLand(*rest[k].d)) { continue; }
+            const int w = cover(*rest[k].d, false);
+            if (w > best_worth) { best = static_cast<int>(k); best_worth = w; }
+        }
+        if (best < 0) { return false; }
+        take_mana(static_cast<std::size_t>(best));
+        return true;
+    };
+    for (int k = 0; k < kTwoLandKeep && mana < mana_need; ++k) { if (!take_two_land()) { break; } }
+    while (mana < mana_need && take_land()) {}
+    while (mana < mana_need && take_two_land()) {}
+
+    // Spare lands go by the same colour need: a surplus Forest before a white or black source we are still short of.
+    {
+        std::vector<std::size_t> slots;           // contiguous ranks, so refilling them keeps every other card's place
+        std::vector<Held> lands;
+        for (std::size_t k = 0; k < rest.size(); ++k)
+        { if (rest[k].d->card.IsLand() && !TwoLandLand(*rest[k].d)) { slots.push_back(k); lands.push_back(rest[k]); } }
+        for (const std::size_t slot : slots)
+        {
+            std::size_t best = 0;
+            int best_worth = -1;
+            for (std::size_t k = 0; k < lands.size(); ++k)
+            { const int w = cover(*lands[k].d, false); if (w > best_worth) { best = k; best_worth = w; } }
+            cover(*lands[best].d, true);
+            rest[slot] = lands[best];
+            lands.erase(lands.begin() + static_cast<std::ptrdiff_t>(best));
+        }
+    }
+
+    if (!wake_out) { take_first([](const CardDefinition& d) { return d.params.land_tap_bonus_same_as_land; }); }
+    if (!take_first([](const CardDefinition& d) { return d.params.x_drain_each_opponent; }))
+    { take_first([](const CardDefinition& d) { return d.card.m_name == "Panglacial Wurm"; }); }
+    if (!extra_out && !take_first([](const CardDefinition& d) { return d.params.static_extra_land_drops > 0; }))
+    { take_first([](const CardDefinition& d) { return d.params.opponent_land_play_put_land_from_hand; }); }
+
+    std::vector<int> shed;
+    shed.reserve(rest.size() + keep.size());
+    for (auto it = rest.rbegin(); it != rest.rend(); ++it) { shed.push_back(it->idx); }
+    for (auto it = keep.rbegin(); it != keep.rend(); ++it) { shed.push_back(*it); }
+    return CleanupDiscardRankingWithOrder(s, required_pieces, shed);
+}
+
 // CULTIVATE AND KODAMA'S REACH ARE ONE SPELL HERE. Same cost, type and land search; they differ in name, text and the
 // Arcane subtype. What reads those in this deck: splice onto Arcane (checked below: no such card anywhere of ours); the
 // cast order (ranks 6 and 7, adjacent, so nothing falls between them); a graveyard's contents (only Farewell, which is
