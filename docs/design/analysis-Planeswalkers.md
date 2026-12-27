@@ -824,7 +824,35 @@ Raveler 2 -- every other walker is a single copy. The implementation is generic:
 
 ### Validation (batch H)
 
-(filled in below)
+* Unit: `test/unit/test_planeswalkers_dupes.cpp` (7 cases): the duplicate Ral is cast after the old Ral's -2 and the
+  NEW copy survives fresh (loyalty 4, not activated); the keep is twinned (legend_keep 1 and 2 on the menu); lever off ->
+  the cast goes first and the old copy never activates. Doubling Season: the cast + -7 variant (keep newest) is on the
+  menu and runs after the old copy's -2 (the new Ral pays 7 of its 8). Impact order for Ral, Teferi, Oko and Ajani with a
+  copy in hand: menu size unchanged, every more-negative option scores above every less-negative one, lever off = the
+  generic scores; Ajani at 7: -7 > -2 > +1. Playout keep: the copy that can still activate, then loyalty, then oldest;
+  Oath copies keep the oldest. Ruling 17: the +3 is the only Bolas anchor, a plan with Bolas -2 casts the Oath in the
+  cast section (before the -2; batch-G arm after it); with no Bolas the Oath is cast after Teferi, whose {W}{U} only the
+  on-board Oath pays. PW/Bolas/Oath-named cases (`-tc=*Planeswalker*,*Bolas*,*Oath*`): **59/59 pass** (2089 assertions).
+  Scenarios: all five `planeswalkers_*` and all three `fivecolour_*` **PASS**.
+* Pooled A/B (ONE `mtg --batch`, arms innermost by per-job heurarm flags: `on` / `oathoff`
+  (`MTG_PW_OATH_REPLACE_LATE=0`) / `dupoff` (`MTG_PW_DUP_WALKER_LATE=0`); held-out seeds 27122700+i; d3 b20, max 8 turns
+  -- the shape of every earlier PW sanity run and of batch G's A/B, since the deck has no profile yet; small lane 2 slots,
+  cap 8 GB; `MTG_PW_EXTRA_OATH_TRACE=1`). **Apparatus note: `MTG_BOTTOM_ROLLOUTS=0` on every arm.** A first launch with the
+  default clairvoyant bottoming ran ~35 min per mulligan game (pre-keep-table bottoming playouts, ~10M units per game) and
+  was stopped by me after 6 games; the heuristic bottom pick is the same on every arm, so the pairing holds. The batch
+  stopped at the per-process RSS cap (8 GB) inside `dupoff_gi19` (the lever-OFF arm; the known walker-option memory
+  growth), with 62 of 72 games streamed: 21 complete `on`/`oathoff` pairs (gi0-20), 20 `on`/`dupoff` pairs (gi0-18, 20).
+  | lever | pairs | digests differ | avg win turn on / off | units on / off |
+  |---|---|---|---|---|
+  | `MTG_PW_OATH_REPLACE_LATE` | 21 | 4 (gi 3, 11, 12, 13) | 6.8571 / 6.8571 (0.0000) | 19,288,789 / 19,261,104 (1.001x) |
+  | `MTG_PW_DUP_WALKER_LATE` | 20 | 3 (gi 1, 2, 17) | 6.8500 / 6.8500 (0.0000) | 17,700,174 / 18,344,263 (0.965x) |
+  Every differing pair won on the same turn. Real-play releases (`real=1`) in the `on` arm: 8 extra-Oath section-end
+  releases in 6 games (gi 1, 3, 11, 12 x3, 13, 19) and 2 duplicate-walker holds (Oko, gi 2 and 17); no Bolas +3 anchor
+  fired in real play (Bolas costs 8). Search-side releases: ~4.8M across the batch (most are the Oath section-end hold).
+  Both levers FIRE and neither regresses on this sample; both stay DEFAULT ON (a USER-ruled order). The sample cannot
+  resolve a sub-turn effect (every pair tied), as expected for situations this rare.
+* Raw files: `build/scratch/claude-planeswalkers/H/` (`dupes_ab.json`, `dupes_ab.out`, `dupes_ab.err`, `games/`; the
+  stopped full-bottoming attempt `dupes_ab_full_bottoming_partial.*`).
 
 ## Running jobs (orchestrator, 2026-12-25 ~01:45 UTC) -- detached, survive the agent
 
