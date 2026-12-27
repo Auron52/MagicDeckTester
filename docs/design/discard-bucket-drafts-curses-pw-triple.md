@@ -461,8 +461,10 @@ hoped-for draw.
 > with the new one. However, they typically aren't high value compared to other non-dead cards unless we have the
 > ability to use their ultimate upon landing.
 
+> (duplicate walkers still likely beat unnecessary lands and that kind of thing, because at least they do something)
+
 -> PW discard: a duplicate walker is a live card. It ranks low among live cards (shed before the other live cards, after
-the dead ones), EXCEPT a duplicate that can ultimate on landing (Doubling Season on board, entry loyalty >= its ultimate
+the dead ones) but ABOVE surplus mana (lands/sources beyond what the hand needs), EXCEPT a duplicate that can ultimate on landing (Doubling Season on board, entry loyalty >= its ultimate
 cost), which keeps its normal walker rank.
 
 > 15. Sure that makes sense. Naturally we should not skip it if we run out of other curses to search. Any curse is better

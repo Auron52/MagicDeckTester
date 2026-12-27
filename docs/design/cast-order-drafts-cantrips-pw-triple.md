@@ -206,6 +206,7 @@ What follows for the Planeswalkers cast order:
 * **Duplicate walker** (a copy of a walker of ours on the battlefield): NOT dead. Cast after the on-board copy has
   activated this turn (legend rule then keeps the new one). With Doubling Season, a duplicate that can ultimate on
   landing is high value; otherwise it ranks low among non-dead cards (discard buckets: below the other live cards,
-  above the dead ones).
+  above the dead ones AND above surplus lands -- USER: "(duplicate walkers still likely beat unnecessary lands and that
+  kind of thing, because at least they do something)").
 
 Triple Triad: `MTG_TRIPLE_TUTOR_NO_BURY` (the tutor-stack prune) ships DEFAULT ON (USER), validated by A/B as usual.
