@@ -1185,3 +1185,15 @@ their agents ask. Relaunch: `nohup setsid bash build/scratch/bigq/bigq.sh`.
   Replays: MBurn__Merfolk__00 now Burn wins r4; Cyclone__Stompy__01 now Cyclone wins r5. Not fixed: Fireblast sac on a
   non-lethal turn (no-win plateau -> winprob). Side finding (life-sync damage listed twice, possible double triggers)
   forwarded to agent B. NEXT: verify in an integration build (stack fix branches on int9, one build).
+
+## 01:10 UTC 12-27 — winprob report; bigq reorder; baseline smoke
+- winprob (wip/duel-winprob 4ed7ea3cb): MTG_DUEL_WINPROB (default OFF) = no-win plateau scored by mean over K of a
+  survival grade (win 1; turn-cap 0.05; death scaled by how soon); doc docs/design/duel-winprob.md. Findings: review
+  "1-5 dmg/turn" was [duel-dev] atk= (attacker COUNT); 38/40 losses forecast dead within 3 turns; most losses all-lose
+  plateaus (deal-decided). Burn T1 land is NOT plateau: per-sample noise (idle wins 7/8 samples) -> options
+  MTG_NCK_COMMON_FIDELITY (~2.9x sampling cost; A/B 26-dr_fid) or a provider land-drop prune (USER) -> USER question.
+- bigq reorder (byte-order names): 40-winprob_ab -> 201-winprob_ab, 30-ahprune_ab -> 21-ahprune_ab. Order after the
+  running 205-dr_ab1: 20-m2alap_ab1, 201-winprob, 21-ahprune, 22/23 ee_ab, 26 dr_fid, 27 m2alap_ab2. Duel cost ~0.18
+  cpu-h per finished game (biased low); queue ~4-5k games = days. Combat 40-43 HOLD, EE keep 44/45 pending.
+- 12-smoke_fcmbase via prio_run 01:04 (smoke-attrib wants whole-tier cost: integrated binary 2.3x wall / 1.66x units on
+  the 283 changed games; all 283 reproduce GT on baseline).
