@@ -482,3 +482,14 @@ left to search, Cruel Reality is offered (any Curse beats no Curse).
 Combined with the 12-26 ruling ("prioritize Cruel Reality higher if they have no creatures and we have no Curse of
 Thirst followup"): on a creatureless head with no Thirst in hand, fetch Cruel Reality first. With a Thirst in hand that
 we are likely to play, fetch Thirst first.
+
+## USER 2026-12-27: what "helps our clock" means (Curses Q15)
+
+> "Helps our clock is entirely about a projection. If it doesn't speed it up then we don't need to consider it. So this
+> means that if we need the life loss now and will just have creatures sacrificed instead it doesn't help our clock.
+> However, if we are farther out from winning, it might help even with a creature that needs to be sacrificed first."
+> "But either way, when no other curses remain you still would grab cruel reality."
+
+-> A fetch option helps the clock iff it makes the projected kill upkeep earlier (Cruel Reality included: its first
+upkeeps go to sacrifices while the head has creatures). Cruel Reality comes off the Misfortunes menu only when it does
+not help the clock AND another menu Curse does; it is always offered when no other Curse remains.
