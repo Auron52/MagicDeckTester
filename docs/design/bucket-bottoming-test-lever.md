@@ -202,7 +202,7 @@ deck opts in with a one-line override once its bucket code has been checked on a
 returning the policy's own on/off flag means a policy switched off also falls back. Only Cantrips opts in
 on this branch (`cantripsbuckets::On()`): its `Retain` nets every quota against the board (threat, mana,
 colours, `drop_open`) and checks affordability with the payment backtracker, which on an empty board
-measures the hand alone. Wild Pair has buckets but is not in this tree, so it is not wired here. The
+measures the hand alone. Wild Pair has USER-approved buckets (USER 2026-12-27: *"If I approved them then yes. Cantrips I believe was one set up seriously so it should be a good place to start."*) but its provider is not in this tree (it lives on `wip/wildpair-20261225-claude`). When the two meet, it opts in with `bool HasCleanupDiscardPolicy(const GameState&) const override { return BucketDiscardOn(); }` in `WildPairProvider`; its quotas count hand + OUR battlefield, so on an empty pre-game board they measure the hand alone (checked 2026-12-27 against 2506636f8). The
 other USER-settled bucket decks (Five Colour, Elves, Burn, Critter/Selesnya Lifegain, Zombies,
 Fluctuator, ...) are not opted in yet: each needs its pre-game check first.
 
@@ -224,3 +224,35 @@ unit-test file and its CMake lines), so it cherry-picks onto `feature/control-mo
   trials see the real library order (so the seam sees what the rollouts see). Blind trials, at N=1
   (per-candidate) and N=2 (legal-subset table), all see one shared blind library, never the real order.
   Two runs give identical picks and identical trial libraries.
+
+## Smoke run: four arms on Cantrips (2026-12-27; the levers work, NOT a quality verdict)
+
+One pooled `mtg --batch` (`build/scratch/bucket-bottom/ab/ab.json`, binary of a630f1f13's src). Cantrips,
+40 games (seeds 27122700+0..39, game_index = offset), d5 (profile depth) b20, four arms on the same seeds,
+`--threads 2` in the box lane beside a larger run. `ms` is the summed per-game wall on a contended box,
+so read it as a ratio between arms. Unwon games count as max_turns+1 = 9.
+
+| Arm | avg win turn | Δ vs shipped (paired) | slower / faster | play changed | ms/game | bottom ms/game | bottom share | units (M, 40 games) |
+|---|---|---|---|---|---|---|---|---|
+| A shipped (clairvoyant rollouts) | 5.100 | -- | -- | -- | 220,744 | 205,483 | 93.1% | 227.2 (208.9 bottoming) |
+| B `MTG_BOTTOM_BLIND_ROLLOUTS=1` | 5.150 | +0.050 | 3 / 1 | 6 | 120,397 | 101,517 | 84.3% | 146.0 (124.2 bottoming) |
+| C `MTG_BOTTOM_VIA_DISCARD=1` (Cantrips buckets) | 5.200 | +0.100 | 4 / 1 | 15 | 16,638 | 0 | 0% | 21.8 |
+| D `MTG_BOTTOM_ROLLOUTS=0` (generic stopgap) | 5.225 | +0.125 | 4 / 0 | 4 | 43,718 * | 0 | 0% | 42.0 * |
+
+\* Arm D includes one game (gi 2) that went UNWON after a 1,260 s, 23.3 M-unit playout with no bottoming
+at all (shipped won it on T7). Without it, D is about 12.5 s/game and 18.8 M units, the same cost class as C.
+
+Reading (effort, per the USER's 2026-12-27 question):
+- **Effort.** The bottoming rollouts are 93% of shipped Cantrips wall. Bucket bottoming (C) removes all of
+  it: about 13x less wall per game and 10x fewer units than shipped. Blind rollouts (B) still pay for the
+  trial games (84% of its wall). It was cheaper than shipped here only because the clairvoyant trials
+  happened to run long (one shipped mulligan game spent 5,403 s bottoming, against 0.11 h for the same game
+  under B). B is a measurement arm, not a CPU lever.
+- **Quality (directional only, 40 games).** All three moves are small and in the same direction:
+  B +0.05, C +0.10, D +0.125 turns. C changes play in 15 of 40 games (each a mulligan game whose bottoms
+  differ) and ends 4 slower / 1 faster. D changes play in only 4 because the generic pick often agrees with
+  the rollouts' tie-break. The sample cannot separate B, C and D. That needs the sized A/B (Measurement 1
+  above, plus the Wild Pair deck).
+- **Byte identity.** With every lever at its default, a 6-game job (seed 27122704, gi 4-9, one mulligan
+  game) gives the same digest (082e3888aa40659f), the same units (4,771,225), the same bottom_work
+  (2,453,666) and identical per-game `.wins` under this branch's binary and the d23e6d021 binary.
