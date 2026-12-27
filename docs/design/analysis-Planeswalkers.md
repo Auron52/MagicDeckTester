@@ -834,6 +834,9 @@ Raveler 2 -- every other walker is a single copy. The implementation is generic:
   cast section (before the -2; batch-G arm after it); with no Bolas the Oath is cast after Teferi, whose {W}{U} only the
   on-board Oath pays. PW/Bolas/Oath-named cases (`-tc=*Planeswalker*,*Bolas*,*Oath*`): **59/59 pass** (2089 assertions).
   Scenarios: all five `planeswalkers_*` and all three `fivecolour_*` **PASS**.
+* Full unit suite (batch H head 1db90b698 src, freshly built `mtg-test`): **5507 cases, 5505 passed, 2 failed** = exactly
+  the two known pre-existing failures ("Moltensteel can pay life for a Firebreathing activation in upkeep", "Leaf game
+  over: a depth-0 leafless frame ..."). Log: `logs/planeswalkers/pw-dupes-unit-full.log` (worktree).
 * Pooled A/B (ONE `mtg --batch`, arms innermost by per-job heurarm flags: `on` / `oathoff`
   (`MTG_PW_OATH_REPLACE_LATE=0`) / `dupoff` (`MTG_PW_DUP_WALKER_LATE=0`); held-out seeds 27122700+i; d3 b20, max 8 turns
   -- the shape of every earlier PW sanity run and of batch G's A/B, since the deck has no profile yet; small lane 2 slots,
