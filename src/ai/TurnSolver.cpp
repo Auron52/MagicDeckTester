@@ -13511,6 +13511,13 @@ static bool ScaledLandCreaturePersists(const GameState& state, const CardDefinit
     return true;
 }
 
+// A land Aura a payment walk lays on its scratch board gets a number of its own. The database card carries none, so a
+// second Aura shared the first one's: BoardNumbersUnique then refused the walk its line backtracker (pass 2), while the
+// apply, whose Auras carry real numbers, restarts and pays. Two Wild Growths and Sanctum of All over five lands was on
+// no menu at any budget for that reason alone. The number is the same on every restart of one walk.
+static void NumberWalkAura(const GameState& cp, Permanent& aura)
+{ if (aura.card.m_number == 0) { aura.card.m_number = 2000000000 + static_cast<int>(cp.battlefield.size()); } }
+
 static bool SubsetPayableWithFiltersWalk(const GameState& state, const std::vector<Action>& cands,
                                          const std::vector<int>& sel, bool tap_sources, GameState* inplace);
 // The filter-aware per-cast payment walk. With the line payer live (MTG_LINE_PAYER, LinePayProbe.h WalkLinePay) a walk
@@ -13906,6 +13913,7 @@ static bool SubsetPayableWithFiltersWalk(const GameState& state, const std::vect
                     ap.controller_index = cp.active_player_index;
                     ap.owner_index      = cp.active_player_index;
                     ap.aura_attached_to = host;
+                    NumberWalkAura(cp, ap);
                     StampWalkAuraColor(cp, a, *def, ap);
                     cp.battlefield.push_back(ap);
                 }
@@ -15779,6 +15787,7 @@ static bool SeqWalkFixedOrderImpl(const GameState& state, const std::vector<Acti
                 aura.owner_index      = permission_card ? CardOwnerPlayer(*permission_card, cp.active_player_index)
                                                        : cp.active_player_index;
                 aura.aura_attached_to = host;
+                NumberWalkAura(cp, aura);
                 StampWalkAuraColor(cp, a, def, aura);
                 cp.battlefield.push_back(aura);
             }
