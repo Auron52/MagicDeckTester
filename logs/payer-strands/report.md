@@ -104,3 +104,58 @@ on such decks).
 recovers at d8 b0 except one clear-clairvoyance game. No branching increase from A/C/D (+0.10% units); E's +4.5% units
 on five_colour is the price of a correct board. **All five fixes stay DEFAULT ON.** Mitigation items (not root-caused,
 each a single game that recovers at d8 b0): blood_sun gi189, cyclone gi238, EDF gi217.
+
+## 4. Census vs census1227 (same corpus and args: light 40 games, heavy 20, seed 7310001, `--no-identity`)
+
+Binaries: light on e10702830 (A+C+D); heavy on + E + F (the 32-thread heavy run hit the 30 GB RSS cap after 6 decks; the
+other 22 were re-run at 16 / 12 threads). Flag lines, focus classes:
+
+| | APPLY-DROP | APPLY-DROP-ORDER | ENUM-GAP | ORACLE-GAP |
+|---|---|---|---|---|
+| light (23 decks) | 29 -> **6** | 37 -> 30 | 145 -> 145 | 72 -> 62 |
+| heavy (28 decks) | 18 -> **4** | 34 -> 34 | 147 -> 147 | 254 -> 3 |
+
+Per deck: bruna AD 8 -> 0 (A), stompy_surprise AD 9 -> 0 (D), unpredictable_cyclone AD 6 -> 0 (A, C) and ADO 15 -> 8
+(one plan, s7310002 Seething Song/Curator, no longer flagged; the rest are fewer repeat lines), five_colour AD 7 -> 0 (E),
+nivmizzetcombo AD 7 -> 2 (F; the 2 left are mechanisms I and B), maze_s_end AD 4 -> 2 (A; the 2 left are mechanism B),
+beasts ORACLE-GAP 12 -> 2 and melira_pod ORACLE-GAP 251 -> 0 (A: the engine's activation payments -- Nykthos/Kaheera
+pumps, Birthing Pod -- are now line records the oracle can follow). What remains APPLY-DROP: beasts 6 (H, an order/choice
+need), maze 2 + niv 1 (B, post-draw undeclared casts, NC ruling), niv 1 (I, oracle rollback unfaithful).
+
+**Regressions: none.** Keyed by (deck, seed, turn, plan, class), no focus-class flag exists in the new census that the
+old one lacked (light 0, heavy 0); play is identical on the census corpus (decisions 7,948 = 7,948 light, 5,172 = 5,172 heavy;
+every deck equal). F changes nothing outside NivMizzetCombo (worldfire, storage_lands, dragonstorm
+re-run on the F binary: every class count identical).
+
+One oracle-side movement to note, not a flag: maze_s_end CAPPED-DECISION 23 -> 81 decisions (the 400000-apply cap 5 ->
+24 plans, the 1300-unit audit backstop 23 -> 81): the oracle concludes on fewer maze decisions. **Owner: fix A.** The
+same binary with `MTG_LINE_PAYER_ACTS=0` reproduces census1227's maze profile exactly (backstop 23, apply cap 5, board
+memory 46, CAPPED-DECISION 23, APPLY-DROP 4). The plans are the `act:Maze's End(x5)` ones: five activation records in one
+line make the engine's priced apply work, which the audit backstop counts, much larger. Play cost on maze in the A/B is
+small (units +0.3%), so this is census coverage, not play; follow-up below.
+blood_sun CAPPED 463 -> 544 is the board-memory budget (thread count differs from census1227's run).
+
+## 5. Commits (branch `wip/payer-strands-20261227`, rebased onto origin/phase-1-2-deck-analyzer 03ff521b6)
+
+* 5152b32fb -- fixes A, C, D (was e10702830; the rebase onto the native-rung deletion 607d4109c resolved one conflict in
+  LinePayProbe.cpp and dropped `LiveOn()` from `ActsOn()`, since the MTG_LINE_PAYER switch no longer exists).
+* 6bbbc3f14 -- fix E (prepay graveyard rollback) and fix F (oracle: plan-own sac cracks).
+* 97fe00792 -- E: copy the graveyard only with a Deathrite-class source on the battlefield.
+* c8b903163 / this commit -- report.
+* Post-rebase check (rebased binary): bruna 7310002, stompy 7310031, cyclone 7310008/28/30, maze 7310009, five_colour
+  7310018, niv 7310012/15 all 0 APPLY-DROP; maze 7310004/7 (B) still flag, as expected. Measurements above are on the
+  pre-rebase binaries (the play A/B needs a base without the fixes, and the rebase moved the base).
+
+## 6. Open items
+
+For the USER:
+* Cast-order proposals (a)-(e) (section 1) -- not encoded, per the brief.
+* Mechanism B (post-draw undeclared casts: maze 7310004/7, niv 7310006) stays unfixed under the NC ruling.
+
+Follow-ups (agent work, no decision needed):
+* maze_s_end census coverage: fix A raises maze CAPPED-DECISION 23 -> 81 (five Maze's End activation records per line).
+  Either price repeated identical activations once in the line payer, or let the audit backstop scale with the line's
+  record count.
+* Mitigation items from the A/B (one game each, each recovers at d8 b0): blood_sun gi189, unpredictable_cyclone gi238;
+  eldrazi_displacer_flicker gi217 is clear clairvoyance (owner: fix A's scoring of the T1 Mariposa line).
+* What remains APPLY-DROP: beasts 7310003 (H: order/choice), niv 7310004 (I: oracle rollback unfaithful).
