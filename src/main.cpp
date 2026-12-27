@@ -2095,6 +2095,29 @@ static void WriteBoardContext(std::ostream& os, const GameState& s, int reveal_c
             // what the payment path will actually honour, not the raw field.
             emit("wild_c", std::min(fm.wild_c, fm.wild));
             os << "}";
+            // THE MOVABLE GENERIC PIPS (MTG_PREPAY_WILD_DEFER; Cantrips Claude-play sweep 2026-12-27, flag 3). A
+            // generic pip paid this turn out of a coloured unit keeps that unit RE-ASSIGNABLE: a later pip of that
+            // colour takes it back and the generic moves onto another floating unit (CR 106.1b -- the same units
+            // pay both costs the other way round). So a pool shown as {R} can still pay a {U} spell when an
+            // earlier generic pip holds a {U}. Emitted only when such a credit is live (PrepayWildTrueLoad: the
+            // float is exactly as the recording drain left it), capped at the float's size (each move needs a
+            // floating unit for the generic). Not extra mana: the same units, another legal assignment.
+            WildTrueRec credits;
+            if (PrepayWildTrueLoad(s, 0, credits) && credits.HeldTotal() > 0)
+            {
+                os << ", \"floating_reassignable\": {";
+                bool first_credit = true;
+                static constexpr const char* kSym[5] = {"W", "U", "B", "R", "G"};
+                for (int c = 0; c < 5; ++c)
+                {
+                    const int n = std::min(credits.held[c], fm.Total());
+                    if (n <= 0) { continue; }
+                    if (!first_credit) { os << ", "; }
+                    first_credit = false;
+                    os << "\"" << kSym[c] << "\": " << n;
+                }
+                os << "}";
+            }
             // Generator Servant: how many of the floating {C} still carry "a creature spell it pays
             // for gains haste" (a subset of "C" above, never extra mana). Emitted only when non-zero,
             // so no existing reference / deck payload changes.
@@ -12551,7 +12574,10 @@ static int RunScenario(const std::filesystem::path& scenario_path)
             if (j.value("attack_menu_resolved",false))
             { view.waiting_declared_attack_triggers.clear(); } // writer-only already-resolved open-window seam
         }
-        const auto choices = CollectUpkeepResponses(view);
+        auto choices = CollectUpkeepResponses(view);
+        // The viewer's menu: under human play only the entries the real step can announce (HumanPriorityOffer).
+        if (HumanPlayActive())
+        { choices = HumanPriorityOffer(view, std::move(choices), UpkeepResponseScript::Control::Explicit); }
         std::ostringstream emitted;
         WriteUpkeepPriorityDecisionJson(emitted, view, choices, 0);
         const std::string text = emitted.str();

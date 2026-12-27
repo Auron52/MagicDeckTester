@@ -508,6 +508,49 @@ inline UpkeepResponseResult ApplyDrawnUpkeepResponse(GameState& state, GameEngin
     return ApplyUpkeepResponseStep(state, game, choice, true, control);
 }
 
+// HUMAN PRIORITY MENUS OFFER ONLY WHAT THE REAL STEP CAN ANNOUNCE (Cantrips Claude-play sweep 2026-12-27, flag 1).
+// CollectUpkeepResponses' Spell section is a priority-only CollectActions, which does not certify payment
+// (UpkeepSpellOptions checks the pool only for Comet Storm), so an upkeep / in-response window listed Lightning
+// Bolt with no land, Brainstorm with only {R} floating, and so on. Picking one made the real step Invalid and the
+// replay died ("uncovered or invalid upkeep response sequence", "uncovered human main priority decision").
+// The test is the real step itself: ApplyUpkeepResponseStep (AnnounceUpkeepSpell -> CastPrioritySpell, the
+// ordinary cast and payer; ActivateUpkeepResponse for an activation) on a COPY, every play hook quiet (no prompt,
+// no event, no drop report), with a logger-less caster -- the UpkeepFirebreathOptions / PrepareHumanCommit trial
+// pattern. So a {U} the payer can still reach (MTG_PREPAY_WILD_DEFER moving an earlier generic pip off a blue
+// unit) is offered, and a cast the payer refuses is not. Only Spell and Activation entries carry a payment;
+// every other entry is returned as is.
+// HUMAN PLAY ONLY: applied where a human chooser is about to see the menu (g_play_upkeep_response_chooser), never
+// in autonomous play or inside a search, so batch play is byte-identical. The survivors KEEP their menu_rank (the
+// full menu's ordinal), so a re-collecting validator (ApplyUpkeepResponsePrefix) still matches them; only the
+// human-facing index (the vector position) is compacted.
+inline bool HumanPriorityChoiceAnnounceable(const GameState& state, const UpkeepResponseChoice& choice,
+                                            UpkeepResponseScript::Control control)
+{
+    using Kind = UpkeepResponseChoice::Kind;
+    if (choice.kind != Kind::Spell && choice.kind != Kind::Activation) { return true; }
+    GameState trial = state;
+    struct DredgeTrialGuard
+    {
+        DredgeChooser* saved = g_dredge_chooser;
+        DredgeTrialGuard() { g_dredge_chooser = nullptr; }
+        ~DredgeTrialGuard() { g_dredge_chooser = saved; }
+    } dredge_guard;
+    ComboOffApplyPause co_quiet;
+    RevealLogPause quiet;
+    std::vector<std::string> drops, reasons;
+    PlayDropSinkScope drop_scope(&drops, &reasons);
+    AIEngine caster(MulliganProfile::DefaultProfile(), 0);
+    GameEngine engine(caster);
+    return ApplyUpkeepResponseStep(trial, engine, choice, /*last=*/true, control) != UpkeepResponseResult::Invalid;
+}
+inline std::vector<UpkeepResponseChoice> HumanPriorityOffer(const GameState& state,
+    std::vector<UpkeepResponseChoice> menu, UpkeepResponseScript::Control control)
+{
+    std::erase_if(menu, [&](const UpkeepResponseChoice& choice)
+    { return !HumanPriorityChoiceAnnounceable(state, choice, control); });
+    return menu;
+}
+
 // Discovery is tied to one crossing board. Copies/nested forecasts cannot publish
 // their menus into an enclosing crossing's first uncovered choice.
 struct UpkeepResponseProbe
@@ -601,6 +644,8 @@ inline bool RunUpkeepResponses(GameState& state, GameEngine& game, bool allow_pr
         if (g_upkeep_response_probe.target == &state && g_upkeep_response_probe.first_offer)
         { *g_upkeep_response_probe.first_offer = std::move(offer); return false; }
         if (!g_play_upkeep_response_chooser && !allow_provider_default) { return false; }
+        // A human sees only the entries the real step can announce (HumanPriorityOffer; human play only).
+        if (g_play_upkeep_response_chooser) { offer = HumanPriorityOffer(state, std::move(offer), control); }
         // Explicit human selection or the provider policy beyond the searched window.
         // No width/sequence cap and no fallback choice in a searched crossing.
         for (;;)
@@ -617,6 +662,7 @@ inline bool RunUpkeepResponses(GameState& state, GameEngine& game, bool allow_pr
             if (step == UpkeepResponseResult::Invalid) { return false; }
             if (step == UpkeepResponseResult::Complete) { break; }
             offer = CollectUpkeepResponses(state, control, first_only);
+            if (g_play_upkeep_response_chooser) { offer = HumanPriorityOffer(state, std::move(offer), control); }
         }
     }
     if (!preserve_crossing_suffix)

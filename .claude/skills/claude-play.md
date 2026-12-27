@@ -180,6 +180,13 @@ deterministic game applying the prior `--choices`, then prints the next decision
   `"x_value"` — the X of a "target player draws X" spell (Stroke of Genius): human play
   offers ONE plan per target player and asks X at the cast; reply the X itself
   (`0..max_x`; `lethal_x` decks the opponent), or -1 for `heuristic_default`.
+  `"upkeep_priority"` — a priority window (upkeep, main-phase response, cleanup, declare attackers;
+  `priority_window` says which): reply the `options[].index`. Its spell and activation entries are
+  only those the real cast/payment path can announce from this exact board (2026-12-27 sweep fix);
+  an unpayable instant is NOT listed, so an absent Bolt with no red source is correct. A pool shown
+  as `floating_mana {"R":1}` with `floating_reassignable {"U":1}` can still pay a {U}: an earlier
+  generic pip this turn took a {U} unit and moves onto the {R} (the same units, another legal
+  assignment) -- not a payment bug.
   **Combat pumps (firebreathing, team pumps such as Ezuri's {2}{G}{G}{G} Elves +3/+3) are a
   `"firebreathe"` decision ONLY with `--firebreathe-prompt`** (the viewer always passes it); its
   answer rides the turn-keyed side channel `--firebreathe "<turn>:<count>,..."`, NOT `--choices`.

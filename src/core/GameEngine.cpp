@@ -1878,8 +1878,11 @@ void GameEngine::CombatPhase(GameState& state, bool additional, bool after_secon
                 // The provider-default branch below reads only its pick (first_only when it takes menu[0]).
                 const bool first_only = !g_play_upkeep_response_chooser && !HumanPlayActive()
                     && !m_ai.SearchDepthActive() && ResolveProvider(state).DefaultUpkeepResponseTakesFirst();
-                const auto menu = CollectUpkeepResponses(state,control,first_only);
+                auto menu = CollectUpkeepResponses(state,control,first_only);
                 if (menu.empty()) { throw std::logic_error("empty declaration priority menu"); }
+                // A human sees only the entries the real step can announce (HumanPriorityOffer; human play only).
+                // The survivors keep their menu_rank, so ApplyUpkeepResponsePrefix below still validates them.
+                if (g_play_upkeep_response_chooser) { menu = HumanPriorityOffer(state,std::move(menu),control); }
                 UpkeepResponseChoice selected;
                 if (g_play_upkeep_response_chooser)
                 {
