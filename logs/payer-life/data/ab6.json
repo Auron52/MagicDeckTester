@@ -1,0 +1,156 @@
+{
+ "jobs": [
+  {
+   "name": "melira_pod__base_s9740001",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 300,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "melira_pod__life_s9740001",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "games": 300,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Melira Pod/Melira Pod.profile.json"
+  },
+  {
+   "name": "fungus__base_s9740001",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 300,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "fungus__life_s9740001",
+   "deck": "decks/Fungus/Fungus.cod",
+   "games": 300,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Fungus/Fungus.profile.json"
+  },
+  {
+   "name": "cmc_burn__base_s9740001",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 300,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "cmc_burn__life_s9740001",
+   "deck": "decks/CMC Burn/CMC Burn.cod",
+   "games": 300,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/CMC Burn/CMC Burn.profile.json"
+  },
+  {
+   "name": "selesnya_lifegain__base_s9740001",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 300,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "selesnya_lifegain__life_s9740001",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "games": 300,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json"
+  },
+  {
+   "name": "eldrazi_displacer_flicker__base_s9740001",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 300,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker__life_s9740001",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "games": 300,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json"
+  },
+  {
+   "name": "landfall_elementals__base_s9740001",
+   "deck": "decks/Landfall Elementals/Landfall Elementals.cod",
+   "games": 300,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Landfall Elementals/Landfall Elementals.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "landfall_elementals__life_s9740001",
+   "deck": "decks/Landfall Elementals/Landfall Elementals.cod",
+   "games": 300,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Landfall Elementals/Landfall Elementals.profile.json"
+  },
+  {
+   "name": "creature_giving__base_s9740001",
+   "deck": "decks/Creature Giving/Creature Giving.cod",
+   "games": 200,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Creature Giving/Creature Giving.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "creature_giving__life_s9740001",
+   "deck": "decks/Creature Giving/Creature Giving.cod",
+   "games": 200,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Creature Giving/Creature Giving.profile.json"
+  },
+  {
+   "name": "blood_sun__base_s9740001",
+   "deck": "decks/Blood Sun/Blood Sun.cod",
+   "games": 200,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Blood Sun/Blood Sun.profile.json",
+   "flags": {
+    "MTG_LINE_PAYER_LIFE": false
+   }
+  },
+  {
+   "name": "blood_sun__life_s9740001",
+   "deck": "decks/Blood Sun/Blood Sun.cod",
+   "games": 200,
+   "seed": 9740001,
+   "game_index": 0,
+   "profile": "decks/Blood Sun/Blood Sun.profile.json"
+  }
+ ]
+}

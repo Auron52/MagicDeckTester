@@ -1,0 +1,11 @@
+== arm life vs base
+deck                      games     base    delta   fast   slow   net   units%     cpu% digdf
+blood_sun                   200   5.2000  +0.0000      0      0    +0   +1.76%   -6.54%      
+cmc_burn                    300   4.4067  +0.0000      0      0    +0   +2.10%  +18.64%     y
+creature_giving             200   4.6400  +0.0000      0      0    +0   +0.12%   +2.24%      
+eldrazi_displacer_flicker    300   4.0167  +0.0000      0      0    +0   +0.04%   +8.01%      
+fungus                      300   4.5133  +0.0000      0      0    +0   -0.27%  +12.33%     y
+landfall_elementals         300   4.3167  +0.0000      0      0    +0   +0.26%   +4.50%      
+melira_pod                  300   4.6667  -0.0033      1      0    -1   +1.12%   +5.89%     y
+selesnya_lifegain           300   4.5900  +0.0000      0      0    +0   +1.44%  +28.75%     y
+ALL                        2200   4.5095  -0.0005      1      0    -1   +1.38%   -2.04%

@@ -1,0 +1,16 @@
+cmc_burn__base_s9740001: played=300 avg=4.4067 digest=a600462c8f90fdd5 ms=38171 units=978057 cpu=38211 bottom_msec=1 bottom_work=0
+cmc_burn__life_s9740001: played=300 avg=4.4067 digest=9d2a78be2d18c266 ms=45257 units=998626 cpu=45332 bottom_msec=0 bottom_work=0
+landfall_elementals__base_s9740001: played=300 avg=4.3167 digest=e20b1b0857d86ead ms=541678 units=7521929 cpu=431788 bottom_msec=0 bottom_work=0
+selesnya_lifegain__base_s9740001: played=300 avg=4.5900 digest=5bd378d7d775af50 ms=89953 units=1204779 cpu=89985 bottom_msec=0 bottom_work=0
+landfall_elementals__life_s9740001: played=300 avg=4.3167 digest=e20b1b0857d86ead ms=605098 units=7541689 cpu=451229 bottom_msec=0 bottom_work=0
+selesnya_lifegain__life_s9740001: played=300 avg=4.5900 digest=0037bec1e85b6abe ms=115998 units=1222167 cpu=115857 bottom_msec=0 bottom_work=0
+melira_pod__base_s9740001: played=300 avg=4.6667 digest=eb63e288ab57b4fa ms=1083762 units=30912065 cpu=1083084 bottom_msec=0 bottom_work=0
+melira_pod__life_s9740001: played=300 avg=4.6633 digest=627fce6526611218 ms=1147329 units=31259359 cpu=1146890 bottom_msec=0 bottom_work=0
+creature_giving__base_s9740001: played=200 avg=4.6400 digest=bb4d42dab7c7b4ae ms=247585 units=4415766 cpu=247140 bottom_msec=0 bottom_work=0
+creature_giving__life_s9740001: played=200 avg=4.6400 digest=bb4d42dab7c7b4ae ms=252408 units=4421149 cpu=252673 bottom_msec=0 bottom_work=0
+blood_sun__base_s9740001: played=200 avg=5.2000 digest=b274e6a3beef26c6 ms=4680854 units=81585376 cpu=4676952 free_avg=0.1650 extra_avg=2.6050 bottom_msec=3731763 bottom_work=65611297
+eldrazi_displacer_flicker__base_s9740001: played=300 avg=4.0167 digest=88421d5aadbcb8dd ms=396128 units=5218015 cpu=395966 bottom_msec=0 bottom_work=0
+fungus__base_s9740001: played=300 avg=4.5133 digest=7d5360949aedebed ms=69840 units=1767284 cpu=69769 bottom_msec=0 bottom_work=0
+fungus__life_s9740001: played=300 avg=4.5133 digest=a7ba14d1de1f3938 ms=78050 units=1762529 cpu=78370 bottom_msec=0 bottom_work=0
+eldrazi_displacer_flicker__life_s9740001: played=300 avg=4.0167 digest=88421d5aadbcb8dd ms=428105 units=5220316 cpu=427673 bottom_msec=0 bottom_work=0
+blood_sun__life_s9740001: played=200 avg=5.2000 digest=b274e6a3beef26c6 ms=4375435 units=83020032 cpu=4371065 free_avg=0.1650 extra_avg=2.6050 bottom_msec=3457699 bottom_work=66506821
