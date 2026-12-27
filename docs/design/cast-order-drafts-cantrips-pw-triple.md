@@ -209,4 +209,8 @@ What follows for the Planeswalkers cast order:
   above the dead ones AND above surplus lands -- USER: "(duplicate walkers still likely beat unnecessary lands and that
   kind of thing, because at least they do something)").
 
+> But there aren't that many duplicate walkers in the deck anyway. It is just Ral, Teferi, Oko and Ajani.
+
+(So the duplicate-walker rule touches Ral, Teferi, Oko and Ajani only; implemented generically.)
+
 Triple Triad: `MTG_TRIPLE_TUTOR_NO_BURY` (the tutor-stack prune) ships DEFAULT ON (USER), validated by A/B as usual.
