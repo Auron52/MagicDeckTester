@@ -1,0 +1,118 @@
+# DRAFT cast orders: Cantrips, Planeswalkers, Triple Triad
+
+**Status: DRAFT, 2026-12-27. USER-owned; each order needs the USER's review.** Nothing is built.
+
+Why: USER 2026-12-27, *"Same with Cast Order. Realistically these both should be part of the process. A candidate
+should be recommended by AI and I review it + provide feedback."* Today none of these three providers overrides
+`CastOrderRank`. Each uses the generic order (creatures 10, noncreature spells 20), so cards of the same tier fall
+back to hand order.
+
+Format (USER 2026-12-26): *"we should make the order full with one item per line. I don't like unlisted orders
+because they act different based on hand order."*
+
+How to read these orders:
+* Every nonland card in the main deck has its own rank. Lower ranks are cast earlier.
+* The order only sequences the casts a plan has already chosen. It never selects the cards, so nothing becomes
+  unfindable.
+* Lands are not listed: their position is the searched land-slot axis.
+* Exceptions read visible information only.
+* Engine fact behind several reasons: inside one plan, every loyalty or board activation runs in a trailing pass after
+  all of the plan's casts (`TurnSolver::OrderTrailingActivations`). The exception is an activation carried by its own
+  cast (a walker cast together with its ability), which resolves at that cast's position.
+
+---
+
+## Cantrips (12 nonland names)
+
+| # | Card | Reason |
+|---:|---|---|
+| 1 | Guttersnipe | Payoff first, so every later instant or sorcery deals 2 damage. It is also a body before Fiery Inscription's Ring temptation. |
+| 2 | Talrand, Sky Summoner | Second payoff, cast before the spells (a Drake for each). It is placed before Fiery Inscription so the Ring has every creature to choose from as bearer. |
+| 3 | Fiery Inscription | Last payoff. Its enter trigger (the Ring tempts you) then sees the bodies above. Today this card ties with the spells at generic rank 20. |
+| 4 | Manamorphose | Free: it refunds its 2 mana and draws, so it digs before any mana is committed. Its any-colour mana also fixes the casts after it. USER: *"I recommend prioritizing "free" cantrips like Manamorphose and Gitaxian Probe"*. |
+| 5 | Gitaxian Probe | Free when paid with life. It draws before the selection spells. |
+| 6 | Brainstorm | Before the scry and shuffle cantrips, so they can clear the two cards it puts back. Preordain's scry 2 sees exactly those two. |
+| 7 | Preordain | Scry 2 right after Brainstorm can bottom both put-back cards, then draws a fresh one. |
+| 8 | Ponder | Its shuffle option can also clear put-back cards. It looks at 3. |
+| 9 | Sleight of Hand | It takes one of the top two, so it is weaker as a cleaner (it would take a put-back card). Placed after the scry/shuffle spells. |
+| 10 | Opt | Scry 1. The weakest selection, and an instant, so it is the most flexible to hold. |
+| 11 | Lightning Bolt | Draws nothing, so it goes after every draw spell. The chain digs for fuel first, and Bolt spends what is left. |
+| 12 | Portent | Its draw comes next upkeep and it arranges next turn's top 3. Casting it last means the cards it looks at really are next turn's. |
+
+Exceptions: none proposed.
+
+---
+
+## Planeswalkers (21 nonland names)
+
+| # | Card | Reason |
+|---:|---|---|
+| 1 | Oath of Nissa (the first copy) | Its static lets mana of any colour cast walkers, which fixes every walker cast after it. Its dig adds a card this main. USER: *"Essentially extra Oath of Nissa go after Bolas' ability whereas the first goes before."* |
+| 2 | Birds of Paradise | Cheap and order-neutral (sick this turn). Fixed early to keep the order total. |
+| 3 | Doubling Season | Before EVERY walker: it doubles the loyalty a walker enters with, and the tokens. |
+| 4 | Oath of Liliana | Its end-step Zombie counts any walker that entered this turn, so its position does not matter. Before the walkers for a stable order. |
+| 5 | Ral Zarek | When cast together with his +1, the +1 untaps one of our mana permanents, which gives more mana for the casts after him. |
+| 6 | Jace, the Mind Sculptor | Card flow early: when cast with his 0, the 3 cards drawn are in hand while the turn is still being decided. |
+| 7 | Narset, Parter of Veils | -2 digs for a noncreature, nonland card (a walker, Doubling Season or an Oath), before the walkers that card might join. |
+| 8 | Teferi, Time Raveler | -3 draws a card. |
+| 9 | Sorin, Grim Nemesis | +1 puts a card into hand (and drains). Placed with the card-flow walkers. |
+| 10 | Chandra Nalaar | Damage. Order-neutral among the damage walkers; fixed here. |
+| 11 | Ajani Vengeant | Damage or lock. Order-neutral; fixed here. |
+| 12 | Nicol Bolas, Planeswalker | Order-neutral; fixed here. The extra-Oath exception below anchors on his ability. |
+| 13 | Karn Liberated | Exile. Order-neutral; fixed here. |
+| 14 | Kaya, Orzhov Usurper | Order-neutral; fixed here. |
+| 15 | Gideon, Ally of Zendikar | Token maker (a 2/2 Knight). Before Garruk and Nissa, which read or pump creatures. |
+| 16 | Elspeth, Sun's Champion | Token maker (three 1/1s). |
+| 17 | Oko, Thief of Crowns | Food, or a 3/3 Elk. A body before Garruk and Nissa. |
+| 18 | Vraska the Unseen | With Doubling Season, -7 makes Assassin tokens. A token maker. |
+| 19 | Garruk, Primal Hunter | -3 draws equal to the greatest power among our creatures, so he goes after every body maker. His +1 Beast is also counted by Nissa's -2. |
+| 20 | Nissa, Voice of Zendikar | -2 puts a counter on each creature we control, so she goes after every token maker. |
+| 21 | Liliana of the Veil | LAST: when cast with her +1, each player discards. Casting her last means we have already cast everything we wanted, so the discard takes only what is left. |
+
+Exceptions (visible only):
+* **The extra Oath of Nissa.** USER-RULED and already built (batch G, `CastFollowsActivation`, `MTG_PW_EXTRA_OATH_LATE`).
+  When an Oath of Nissa of ours is already on the battlefield, the Oath cast from hand runs after Nicol Bolas,
+  Planeswalker's activation in that plan.
+
+---
+
+## Triple Triad (15 nonland names)
+
+| # | Card | Reason |
+|---:|---|---|
+| 1 | Utopia Sprawl | A 1-mana land Aura on an untapped Forest gives its mana back the same turn, so it pays for the rest of the turn. USER: *"the land enchantments should be stacked on a forest (preferably a stomping ground or the like)"*. |
+| 2 | Wild Growth | Same reason (+{G}). |
+| 3 | Overgrowth | Net -1 mana the turn it lands. After the 1-mana Auras, before the bigger spells it helps pay for. |
+| 4 | Arbor Elf | Sick this turn, so its position does not matter; fixed with the mana pieces. |
+| 5 | Voyaging Satyr | Same. |
+| 6 | One with the Multiverse | Before every spell it can make free. Its once-per-turn free cast is live the turn it lands, so a later Triad or Eldrazi in the same main can be that cast. |
+| 7 | Triple Triad | Before the tutors, so each card they stack is what Triad exiles at our next upkeep. |
+| 8 | Kozilek, Butcher of Truth | Its cast trigger draws 4. As the first creature, those cards are in hand for the rest of the turn. |
+| 9 | Emrakul, the Aeons Torn | Its extra-turn trigger does not depend on position. Fixed here. |
+| 10 | Ulamog, the Ceaseless Hunger | Its cast trigger exiles two permanents (the opponent's first). Fixed here. |
+| 11 | Platinum Emperion | "Your life total can't change", so it goes after anything this turn that pays life. |
+| 12 | Terastodon | Last creature. It destroys up to three of OUR noncreature permanents, so they have already been tapped for this turn's other casts. |
+| 13 | Enlightened Tutor | The tutors go last. Each one stacks a card on top for Triad's upkeep flip or next draw, and anything after it (Kozilek's draw, a shuffle) would disturb that card. Enlightened Tutor is first of the three: USER *"Enlightened Tutor is the weakest of the search-to-top effects"*. |
+| 14 | Worldly Tutor | Before Congregation, so it does not bury Congregation's ordered package. |
+| 15 | Congregation at Dawn | LAST: its 3-card package is ordered as a unit, so nothing cast after it should disturb it. USER: *"I essentially always hold it"*. |
+
+Exceptions (visible only):
+* **Fetchland cracks and the stacked top.** Cracking a fetchland shuffles the library. Any same-main crack must run
+  before a tutor-to-top, never after it. This is the activation order, not a cast rank, so it needs a check that the
+  trailing pass already respects it. USER: *"in this deck I would only consider holding if we have a topdeck setup
+  that we don't want to disturb."*
+
+---
+
+## Open questions for the USER
+
+1. **Cantrips:** is the Brainstorm-then-cleaner sequence right (Brainstorm, then Preordain or Ponder clears the
+   put-backs)? Or do you prefer Brainstorm late in the chain?
+2. **Cantrips:** should Lightning Bolt go after the draw spells? You noted an even number of Bolts saves casts.
+3. **Planeswalkers:** walker-vs-walker order mostly does not matter, because their abilities run after every cast. Is
+   there a sequencing you use? For example: Ral first for the untap, Liliana last for the discard, and the token
+   makers before Garruk and Nissa.
+4. **Triple Triad:** One with the Multiverse before Triple Triad, so Triad can be its free cast when both are in hand.
+   Or would you rather save the free cast for an Eldrazi?
+5. **Triple Triad:** the tutor order is Enlightened, then Worldly, then Congregation last. The last one cast ends up on
+   top, where Triad flips it. Does that match how you stack them?

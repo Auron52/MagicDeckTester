@@ -1,0 +1,260 @@
+# DRAFT cleanup-discard bucket policies: Curses, Planeswalkers, Triple Triad
+
+**Status: DRAFT, 2026-12-27. USER-owned; every rule here needs the USER's review.** Nothing is built.
+
+Why: USER 2026-12-27, *"It is true that we would need to design a discard heuristic for each deck, but we should be
+doing that anyway."* The same buckets are meant to drive the test-only bottoming lever
+(`docs/design/bucket-bottoming-test-lever.md`): bottoming N = discarding down to 7-N with an empty board. Doctrine:
+analyze-deck 5i. The keep set is built quota-first, permanent quotas are netted against our board, only the overflow
+is shed, and the overflow is shed by distance-to-playable. It is never a flat order.
+
+Calibration (USER 2026-12-27): *"The purpose of doing this stage early is to cover us prior to having a mulligan
+profile with a sensible set of rules. We don't expect it to be perfect."* and *"Only actual discards or other
+heuristics that hook into this policy need it to be very high quality."* So each section starts by classifying where
+the deck really discards.
+
+Every state rule reads visible information only: our hand, our board, our graveyard, and the opponent's public board
+and life. None reads library order or the opponent's hand (USER: no gates on hidden opponent information).
+
+Terms. **Sources** = our lands on the battlefield plus our untapped-capable mana permanents (dorks, land Auras count
++1 each). **Distance** of a spell = missing colours (board + hand coverage) + max(0, MV - (sources + 1)). "Shed first"
+lists run from the first card to go to the last.
+
+---
+
+## Curses
+
+**Classification.** Discarding matters **low-moderately** in goldfish. Where the deck really discards:
+* The hand-size cleanup. This is plausible but uncommon. The deck draws one card a turn and has no card draw.
+  The hand backs up mainly after our own Jokulhaups or Wildfire takes our mana, or when Kodama's Reach adds a land
+  while the hand holds 5-7 MV spells.
+* **Curse of Fool's Wisdom madness.** This is the one discard where the choice has real value. When Fool's Wisdom is
+  shed at cleanup, it can be cast for {3}{B}. Its card note says "The cleanup shed ORDER does not prefer discarding
+  this card to cast it for madness"; the USER signed that deferral off on 2026-12-26 ("4. Yes, those work.").
+* Brainspoil's transmute discards Brainspoil itself as a cost. That is not a choice.
+* No put-back, scry or Brainstorm ranking reads this policy.
+* Otherwise the policy's main job is pre-profile bottoming. Bottoming is 86% of Curses' cost (ledger, 5f).
+* **1v1:** opponent discard effects and longer post-Jokulhaups games would make cleanup and madness sheds more common.
+
+**Buckets and quotas (keep set, built in this order):**
+1. **Mana: colour coverage.** Black is needed for every Curse except Bloodletting. Red is needed for Jokulhaups,
+   Wildfire, Bloodletting and Bolt. Green is needed for Birds, Sprawl and Reach. Keep the minimal set that, with the
+   board, covers B, plus R when a red card is kept. Fetches count as wild. Savage Lands covers B/R/G. Birds counts as
+   any colour.
+2. **Mana: land drops.** Keep lands until board lands + hand lands >= 5 (a Curse is MV 5), and keep 2 in hand while
+   the board has fewer than 3 lands.
+3. **Mana: acceleration.** Keep up to 2 of Birds, Utopia Sprawl and Kodama's Reach while sources < 6 (Jokulhaups is
+   MV 6). Sub-quotas are fungible upward: a hand with no accelerants keeps a sixth land.
+4. **Engine: 1 Curse of Misfortunes, net of board** (USER: *"Curse of Misfortunes which is the standard go to"*). If
+   none is held or attached, keep **1 Brainspoil as its proxy**. Brainspoil's cast is pruned and its transmute finds
+   Misfortunes (USER 12-27).
+5. **Threat floor: 2 Curse cards in hand** while fewer than 3 Curses are attached to the opponent; 1 Curse after that.
+   Value rank: Thirst > Cruel Reality > Fool's Wisdom > Bloodletting. A second Misfortunes ranks after Thirst while one
+   is attached. Quotes behind the rank:
+   * Thirst: *"They add up super quickly"*.
+   * Cruel Reality: *"perfectly able of killing in 4 turns on their own"*.
+   * Fool's Wisdom: *"Fool's Wisdom and Curse of Thirst are a bit lacking on their own"*.
+   * Bloodletting: *"usually only a better play when it sets up lethal with lightning bolt"*.
+6. **1 Jokulhaups** when a Curse is attached or kept. The USER calls Misfortunes -> Jokulhaups the deck's core line:
+   *"It is very rare that the opponent(s) can handle Curse of Misfortunes -> Jokulhaups"*.
+7. The rest follows the shed list below.
+
+**Overflow shed order (shed first):**
+1. Toxic Deluge (MV 3, but in goldfish only a lock tool: *"the Deluge is only used to work toward a lock"*).
+2. Jokulhaups past the first; Wildfire while a Jokulhaups is kept (*"Wildfire is a poor man's version of Jokulhaups"*).
+3. Lightning Bolt past the first (all Bolts beyond one go before mana).
+4. Mana past the quotas, in this order:
+   1. Utopia Sprawl with no Forest-typed land on the board or in hand (it cannot be cast).
+   2. Birds or Reach from turn 5 on (a Birds cast then is sick and dies to our own wipe).
+   3. Surplus basics that add no new colour.
+   4. Duals and fetches.
+5. Brainspoil past the proxy.
+6. Curses past the floor, in reverse value order: Bloodletting, Fool's Wisdom, a second Misfortunes, Cruel Reality,
+   Thirst. Inside this tier, distance breaks ties toward shedding the farther card. Cruel Reality ({5}{B}{B}) is
+   usually the farthest.
+7. The kept set, in reverse build order.
+
+**State promotions (visible only):**
+* **Madness:** at a cleanup where our untapped sources can pay {3}{B}, Curse of Fool's Wisdom is shed **first**. It
+  is cast rather than lost, and the card we would otherwise have shed stays in hand. *(USER question 1.)*
+* **Bloodletting lethal:** when 6 x Bolts in hand (12 for two) + next upkeep's projected Curse damage, doubled, >=
+  the opponent's life, Bloodletting and the Bolts join the floor.
+* **Cruel Reality** moves ahead of Thirst while the opponent controls no creature and no Thirst is attached (USER:
+  *"prioritize Cruel Reality higher if they have no creatures and we have no Curse of Thirst followup"*).
+* **Toxic Deluge** moves up to Wildfire's tier when the opponent has a creature and a Curse is attached (it serves the
+  lock).
+
+**Examples.**
+* *Bottom 1 (empty board):* Forest, Swamp, Wooded Foothills, Birds, Misfortunes, Thirst, Toxic Deluge.
+  Bottom: **Toxic Deluge**.
+* *Bottom 2:* Overgrown Tomb, Savage Lands, Utopia Sprawl, Jokulhaups, Jokulhaups, Lightning Bolt, Bloodletting.
+  Quotas: 2 lands + Sprawl (Overgrown Tomb is a Forest host), floor = Bloodletting, 1 Jokulhaups.
+  Bottom: **Jokulhaups #2, then Bolt**.
+* *Bottom 1:* Forest, Stomping Ground, Mountain, Kodama's Reach, Birds, Utopia Sprawl, Cruel Reality. All quotas are
+  full, so the last-kept card goes. Early on, accelerants beat a land that adds no colour.
+  Bottom: **Mountain**.
+* *Cleanup, mid-game (T6):*
+  * Board: 5 lands, all tapped. Misfortunes and Thirst are attached to the opponent, who is at 11 with no creature.
+  * Hand (8): Jokulhaups, Fool's Wisdom, Thirst, Bolt, Bolt, Wooded Foothills, Forest, Toxic Deluge.
+  * Shed: **Toxic Deluge**. With 4 untapped sources including B, the shed would be **Fool's Wisdom** instead
+    (madness).
+
+---
+
+## Planeswalkers
+
+**Classification.** Discarding matters **moderately**: two loyalty abilities hook into this policy. Where the deck
+really discards:
+* **Liliana of the Veil +1.** Inside the search window our discard is one searched variant per hand name. Beyond the
+  horizon, in the rollout and in the d0 runner it is `ChooseNonCleanupDiscardIndex`, which takes the **front of this
+  policy**.
+* **Jace, the Mind Sculptor 0.** Its put-back default (candidate 0 of the searched axis) is this deck's shed order
+  (`PutBackRanking` defaults to it).
+* The hand-size cleanup is possible after Sorin +1, Jace 0, Teferi -3, Nissa -7, Garruk -3 or the Oath of Nissa digs,
+  but the deck casts walkers steadily, so it is uncommon.
+* Pre-profile bottoming is the volume: 71% of cost (ledger, 5f).
+* **1v1:** an opponent's discard effects arrive, and longer games give more walker draws. Liliana +1 also costs the
+  opponent a card, so it gets used more.
+
+**Buckets and quotas:**
+1. **Mana.**
+   * Lands: board + hand lands >= 5 (walkers cost 3-6; Doubling Season is MV 5). Keep 2 in hand while the board has
+     fewer than 3.
+   * Birds: up to 2 while sources < 6.
+   * Reflecting Pool counts only beside a non-Pool land (board or hand). Alone it makes nothing.
+   * Selesnya Sanctuary counts only beside another land.
+   * Colour coverage is checked against the kept walkers' pips. An Oath of Nissa on our board, or kept, makes walker
+     mana any colour, which erases colour distance for walkers. Interplanar Beacon covers two colours for walkers.
+2. **Threat floor: 2 walkers** (best by value rank after distance).
+3. **Doubling Season: 1, net of board.** It doubles entry loyalty, so many walkers ultimate on the turn they land.
+   Examples: Chandra 12 -> -8 (10 damage); Ral 8 -> -7; Elspeth 8 -> -7; Garruk 6 -> -6; Vraska 10 -> -7; Bolas 10 ->
+   -9. It also doubles the tokens.
+4. **Oath of Nissa: 1, net of board** (legendary; cheap fixing plus a walker dig).
+5. **The rest:** walkers (catch-all), then a second Doubling Season (ranked at Oko's level), then mana, then Oath of
+   Liliana.
+
+**Walker value rank (AGENT DRAFT, the USER's to amend).** The rank follows goldfish kill speed with Doubling Season:
+Chandra Nalaar > Garruk > Elspeth > Gideon > Vraska > Ral Zarek > Sorin > Ajani > Nicol Bolas > Oko > Nissa > Jace >
+Teferi > Narset > Liliana > Kaya > Karn.
+
+**Overflow shed order (shed first):**
+1. **Dead cards.** A legendary walker, or an Oath of Nissa, whose same-name copy is on our battlefield. Shed in hand
+   order.
+2. Oath of Liliana.
+3. Mana past the quotas, in this order:
+   1. A stranded Reflecting Pool.
+   2. Sanctuary.
+   3. Beacons past the first.
+   4. Basics that add no needed colour.
+   5. Vivid lands.
+   6. Birds (from turn 5 on).
+4. Walkers past the floor, in reverse rank. Distance demotes in classes (missing colours + MV shortfall, as in
+   FiveColour), so a stranded 6-8 drop sheds before a castable weaker walker. A second copy of a legend held in hand
+   ranks just behind every unique walker of the same class.
+5. The kept set, in reverse.
+
+**State promotions:**
+* **Doubling Season on board** (or castable this turn alongside the walker): walkers that ultimate on entry move to the
+  front, in this order: Chandra, Vraska, Ral, Garruk, Elspeth.
+* **Lethal next turn:** Chandra with a Doubling Season and the opponent at <= 10 goes to the very front.
+
+**Examples.**
+* *Bottom 1:* Forest, Reflecting Pool, Vivid Creek, Birds, Doubling Season, Chandra Nalaar, Oath of Liliana.
+  Bottom: **Oath of Liliana**.
+* *Bottom 2:* Interplanar Beacon, Island, Oath of Nissa, Oko, Oko, Teferi, Karn Liberated.
+  Keep: 2 lands, the Oath, a floor of Oko + Teferi. The overflow is Karn (distance 5) and Oko #2.
+  Bottom: **Karn, then Oko #2**.
+* *Liliana +1 mid-game (beyond the horizon, so the policy's front decides):*
+  * Board: 5 lands, Doubling Season, Oko.
+  * Hand: Oko, Gideon, Plains.
+  * Discard: **Oko** (dead: a copy is on board).
+  * Without it in hand, the discard would be the Plains: 5 lands are on board and Gideon is MV 4.
+
+---
+
+## Triple Triad
+
+**Classification.** Discarding matters **low** in goldfish; the policy is **mostly pre-profile bottoming**. Where the
+deck really discards:
+* The hand-size cleanup is rare: Kozilek's cast draws 4, or the hand stalls on Eldrazi it cannot cast.
+* Jetmir's Garden cycling discards the Garden itself (a cost, not a choice).
+* Discarding Emrakul or Kozilek shuffles the graveyard, them included, back into the library. A shed Emrakul is
+  therefore not lost: Triple Triad can still flip it. The shuffle does break a known stacked top, though.
+* No put-back or scry ranking reads this policy.
+* **1v1:** opponent discard effects would hit a hand that hoards Eldrazi and tutors, so the Eldrazi rule below matters
+  more there.
+
+**Buckets and quotas:**
+1. **Mana.**
+   * Lands: board + hand lands >= 3, with at least one Forest-typed land and one red source. Fetches count for both.
+     USER: *"we only need 2 forests, 3 red, 2 blue and 1 white in the ideal situation"*, *"Forests are important up
+     front, though, as we are heavily reliant on Green acceleration."*
+   * Keep 2 lands in hand while the board has fewer than 2.
+   * Acceleration: up to 3 of Arbor Elf, Voyaging Satyr, Wild Growth, Utopia Sprawl and Overgrowth while sources < 6
+     (Triple Triad is {3}{R}{R}{R}).
+   * Sprawl and Arbor Elf count only with a Forest-typed land on the board or in hand.
+2. **Engine: 1 Triple Triad, net of board.** If none is held or on board, keep **1 Enlightened Tutor as its proxy**
+   (USER: *"If you have no Triple Triad or One with the Multiverse you should get one."*).
+3. **Congregation at Dawn: 1** (USER: *"I essentially always hold it"*).
+4. **The rest:** mana up to 6 sources, then One with the Multiverse, a second Triad, Worldly Tutor, Terastodon, then
+   the Eldrazi.
+
+**Overflow shed order (shed first):**
+1. Platinum Emperion, unless One with the Multiverse is on our board (USER: *"I would skip Platinum Emperion unless
+   nothing else is available"*).
+2. **Eldrazi in hand while no One with the Multiverse is on board or kept-and-castable.** From hand they are
+   15/10/10-mana cards; Triad casts from exile, not from hand. Shed Emrakul first (its shuffle returns it to the
+   library), then Kozilek (shuffles), then Ulamog (no shuffle).
+3. Enlightened Tutor past the proxy (USER: *"Enlightened Tutor is the weakest of the search-to-top effects"*), then a
+   second Worldly Tutor or Congregation.
+4. Mana past the quotas, in this order:
+   1. Sprawl or Arbor Elf with no Forest-typed host.
+   2. Jetmir's Garden.
+   3. Surplus basics.
+   4. Shocks.
+   5. Fetches.
+   6. Accelerants past 3.
+   Keep the best land in hand for next turn's drop when any mana card is kept (the Elves land floor).
+5. One with the Multiverse while its UU is uncovered and Triad is kept. Then a second Triad.
+6. Terastodon.
+7. The kept set, in reverse.
+
+**State promotions:**
+* **One with the Multiverse on board** (or kept and castable next turn): the Eldrazi become the top threats, in the
+  order Emrakul > Kozilek > Ulamog > Terastodon > Emperion. USER: *"One with the Multiverse can cash any Emrakul (or
+  other tough eldrazi in hand) into a card on the field"*.
+* **A deliberately stacked library top** (known to us): Emrakul and Kozilek lose their "cheap shed" status, because
+  their shuffle would destroy the stack.
+
+**Examples.**
+* *Bottom 1:* Stomping Ground, Windswept Heath, Arbor Elf, Utopia Sprawl, Triple Triad, Emrakul, Congregation.
+  Bottom: **Emrakul**.
+* *Bottom 2:* Forest, Sacred Foundry, Wild Growth, Overgrowth, Enlightened Tutor, Enlightened Tutor, Platinum
+  Emperion. Keep: 2 lands, 2 accelerants, Enlightened Tutor as the Triad proxy.
+  Bottom: **Emperion, then Enlightened Tutor #2**.
+* *Cleanup, mid-game (T5, after a free Kozilek drew 4):*
+  * Board: Triple Triad, 4 lands, Overgrowth, Arbor Elf (8+ sources).
+  * Hand (9): Emrakul, Ulamog, Forest, Jetmir's Garden, Congregation, Worldly Tutor, Wild Growth, One with the
+    Multiverse, Enlightened Tutor.
+  * One with the Multiverse is kept and castable next turn, so the Eldrazi stay.
+  * Shed: **Jetmir's Garden, then Wild Growth** (the Forest is kept as the land floor).
+
+---
+
+## Open questions for the USER (deck knowledge only you can supply)
+
+1. **Curses, madness:** should a castable Curse of Fool's Wisdom be shed first at cleanup? This would reverse the
+   signed-off "the shed does not prefer madness" deferral.
+2. **Curses:** is the threat floor right (2 Curses in hand until 3 are attached)? And is one Jokulhaups always kept
+   over the third Curse?
+3. **Curses:** when a hand already holds a Misfortunes, is Brainspoil (a transmute for Thirst) worth more than a
+   second Bolt or an extra land?
+4. **Planeswalkers:** please amend the walker value rank. It is an agent judgement of goldfish speed with Doubling
+   Season.
+5. **Planeswalkers:** should a second Doubling Season (x4 loyalty) rank above mid walkers such as Oko or Nissa?
+6. **Planeswalkers, Liliana +1:** with nothing dead in hand, would you discard a surplus land or the weakest walker?
+   The draft drops the land once 5 are on board.
+7. **Triple Triad:** is shedding Eldrazi from hand without One with the Multiverse right? Emrakul's shuffle returns
+   it to the library. Or do you hold one for a later One with the Multiverse?
+8. **Triple Triad:** what are the mana quotas before Triad? The draft uses 3 lands and up to 3 accelerants, with
+   sources up to 6.
