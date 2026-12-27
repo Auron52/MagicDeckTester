@@ -82493,6 +82493,74 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
         }
     }
 
+    // SPARE A CHARGE COUNTER (PaySpareCounterOn; the batch's half of ManaPayment's SpareCounterAfter): the joint solve
+    // took a Vivid / Tendo / Gemstone Mine counter where the batch pays without it. The solve is repeated with the
+    // counter lands reading as spent (their printed counterless colour only, or nothing), and kept when
+    // SparedPaymentDominates says the board it leaves is no worse in any source or colour. Shrines play sweep seed
+    // 9105 T6 {Sanctum of All}: Vivid Meadow's last counter made the {U} that Vivid Creek makes for nothing.
+    if (!aura_staged && n <= 64 && !float_in && PaySpareCounterOn() && state.battlefield.size() == bf_snap.size()
+        && ChargeCounterSpent(state, bf_snap))
+    {
+        const std::vector<Permanent> bf_solved = state.battlefield;
+        const ManaPool fm_solved  = state.floating_mana;
+        const int  la_solved  = state.players[active].life;
+        const int  lo_solved  = state.players[1 - active].life;
+        const bool oll_solved = state.opponent_lost_life_this_turn;
+        auto nc_solved = NoncombatStateSnapshot(state);
+        const int  ea_solved  = state.players[active].energy_counters;
+        const ManaPool pr_solved = produced;
+        auto spare_solve = [&](std::uint64_t mask, ManaPool& pr) -> bool
+        {
+            state.battlefield                  = bf_snap;
+            state.floating_mana                = fm_snap;
+            state.players[active].life         = la;
+            state.players[1 - active].life     = lo;
+            state.opponent_lost_life_this_turn = oll; oll_noncombat.Restore(state);
+            if (energy_restore) { state.players[active].energy_counters = ea; }
+            HideChargeCounters(state);
+            const bool o2 = TapForCostBacktrack(state, combined, /*for_creature=*/all_creatures, bt_start,
+                                                /*rp_colors=*/nullptr, /*fail_memo=*/nullptr, /*out_leftover=*/nullptr,
+                                                /*tapped_mask=*/0, /*untapped_max=*/-1, /*reserved_mask=*/mask,
+                                                /*out_full_pool=*/&pr)
+                         && PrepayColoursFit(pr, combined, nullptr, nullptr);
+            RestoreChargeCounters(state, bf_snap);
+            return o2;
+        };
+        ManaPool pr2;
+        bool kept = false;
+        if (spare_solve(won_hold, pr2))
+        {
+            // Give back what the re-solve never needed (the DFS keeps useless taps): strict subsets of its own taps.
+            std::vector<Permanent> alt = state.battlefield;
+            ManaPool alt_pr = pr2;
+            for (int c = 0; c < n && c < static_cast<int>(bf_snap.size()); ++c)
+            {
+                if (!alt[static_cast<std::size_t>(c)].tapped || bf_snap[static_cast<std::size_t>(c)].tapped) { continue; }
+                std::uint64_t up = won_hold | (1ull << c);
+                for (int i = 0; i < n && i < static_cast<int>(alt.size()); ++i)
+                { if (!alt[static_cast<std::size_t>(i)].tapped) { up |= 1ull << i; } }
+                if (spare_solve(up, pr2)) { alt = state.battlefield; alt_pr = pr2; }
+            }
+            // The board the last kept solve left: re-made, so life, energy and marks are that solve's own.
+            std::uint64_t up = won_hold;
+            for (int i = 0; i < n && i < static_cast<int>(alt.size()); ++i)
+            { if (!alt[static_cast<std::size_t>(i)].tapped) { up |= 1ull << i; } }
+            if (spare_solve(up, pr2) && state.players[active].life >= la_solved
+                && state.players[1 - active].life <= lo_solved && state.players[active].energy_counters >= ea_solved
+                && SparedPaymentDominates(state, bf_snap, bf_solved, pr_solved, pr2))
+            { kept = true; produced = pr2; }
+        }
+        if (!kept)
+        {
+            state.battlefield                  = bf_solved;
+            state.floating_mana                = fm_solved;
+            state.players[active].life         = la_solved;
+            state.players[1 - active].life     = lo_solved;
+            state.opponent_lost_life_this_turn = oll_solved; nc_solved.Restore(state);
+            state.players[active].energy_counters = ea_solved;
+        }
+    }
+
     // SUBTYPE-SCALED DORK GROWN BY THE BATCH (MTG_PREPAY_SCALER_GROWN, heurarm lever, DEFAULT ON; =0 the prepay as
     // before). The life-scaled decline's shape (PP_LIFE_SCALED, above), for Priest of Titania / Elvish Archdruid: the
     // prepay taps every source the batch needs BEFORE the first cast resolves, so a scaled dork the batch's own

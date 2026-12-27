@@ -583,3 +583,57 @@ TEST_CASE("Shrines: an Aura line does not tap Serra's Sanctum before the Aura gr
     }
     CHECK(seen > 0);
 }
+
+TEST_CASE("Shrines: a payment spares a vivid counter when the same mana comes free")
+{
+    // Seed 9102 T4: {2}{G} off a floating {B}, Plains under Wild Growth and Vivid Creek.
+    GameState s = SrBoard({ "Plains", "Vivid Creek" });
+    SrPut(s, "Wild Growth", 20, 1);
+    SrVivid(s, 2);
+    s.floating_mana.black = 1;
+    REQUIRE(TapForCostDirect(s, ParseManaCostText("{2}{G}"), false));
+    CHECK(SrCounters(s, "Vivid Creek") == 2);
+    CHECK(SrTapped(s, "Vivid Creek") == 0);
+    // A counter the cost needs is spent.
+    GameState t = SrBoard({ "Plains", "Vivid Creek" });
+    SrVivid(t, 2);
+    REQUIRE(TapForCostDirect(t, ParseManaCostText("{W}{G}"), false));
+    CHECK(SrCounters(t, "Vivid Creek") == 1);
+}
+
+TEST_CASE("Shrines: the whole-turn prepay spares a vivid counter too")
+{
+    // Seed 9105 T6's shape: the {U} of {W}{U}{B}{R}{G} is Vivid Creek's own colour, never Meadow's last counter.
+    GameState s = SrBoard({ "Vivid Meadow", "Vivid Creek", "Plains", "Swamp", "Mountain", "Forest" }, { "Sanctum of All" });
+    SrVivid(s, 1);
+    int seen = 0;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        if (!SrCasts(p).count("Sanctum of All")) { continue; }
+        GameState w = s;
+        TurnSolver::ApplyPlan(w, p, true);
+        REQUIRE(SrCount(w, "Sanctum of All") == 1);
+        ++seen;
+        CHECK(SrCounters(w, "Vivid Meadow") == 1);
+        CHECK(SrCounters(w, "Vivid Creek") == 1);
+    }
+    CHECK(seen > 0);
+}
+
+TEST_CASE("Shrines: a {1} cost taps the bare land before its enchanted twin")
+{
+    for (int host : { 1, 2 })
+    {
+        GameState s = SrBoard({ "Breeding Pool", "Breeding Pool" });
+        SrPut(s, "Utopia Sprawl", 20, host);
+        REQUIRE(TapForCostDirect(s, ParseManaCostText("{1}"), false));
+        CHECK(s.battlefield[static_cast<std::size_t>(host - 1)].tapped == false);
+        CHECK(s.battlefield[static_cast<std::size_t>(2 - host)].tapped);
+        CHECK(s.floating_mana.Total() == 0);
+        // {2}: the enchanted land alone.
+        GameState t = SrBoard({ "Breeding Pool", "Breeding Pool" });
+        SrPut(t, "Wild Growth", 20, host);
+        REQUIRE(TapForCostDirect(t, ParseManaCostText("{1}{G}"), false));
+        CHECK(t.floating_mana.Total() == 0);
+    }
+}

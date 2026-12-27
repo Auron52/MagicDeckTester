@@ -824,6 +824,21 @@ inline bool LineFloatRitualNetOn()
 // Tomb's colourless burst are not coloured modes and are untouched. Unarmed boards only: Prevent Damage's
 // armed policy (dmgev::PainAwarePay / PayWithPain) owns pain there, deliberate pain included. One payer
 // for executor and rollout, so lockstep holds by construction.
+// MTG_PAY_SPARE_COUNTER (2026-12-27; DEFAULT ON, =0 -> the payment as made) -- a payment that spent a charge counter
+// (Vivid Creek, Vivid Meadow, Tendo Ice Bridge, Gemstone Mine) is replaced by one that spends none when that leaves
+// every source and colour the first left (ManaPayment.cpp SpareCounterAfter; TurnSolver's batch prepay).
+inline bool PaySpareCounterOn()
+{
+    static const bool v = EnvOn("MTG_PAY_SPARE_COUNTER", true);
+    return v;
+}
+// MTG_PAY_AURA_WASTE (2026-12-27; DEFAULT ON, =0 -> battlefield order) -- between two sources of equal rank the shared
+// payer taps an enchanted land last when its Aura's mana would only float away.
+inline bool PayAuraWasteOn()
+{
+    static const bool v = EnvOn("MTG_PAY_AURA_WASTE", true);
+    return v;
+}
 // MTG_PAY_DEPLETION_WASTE / MTG_PAY_DEPLETION_WASTE_ANY (2026-10-22; DEFAULT OFF pending the A/B) -- a
 // depletion land's tap (Saprazzan Skerry {U}{U}, Sandstone Needle {R}{R}, Remote Farm, Peat Bog, ...) that
 // would make more mana than this payment and the rest of the line can use is ranked behind every painless
