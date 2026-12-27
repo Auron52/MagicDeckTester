@@ -97,7 +97,7 @@ over all K samples. Sharper kill timing needs better samples (nckeep) or more sa
     win -- so the "measured on sample 0" rule dropped it and the pass was kept. Under a win% objective a later win is
     worth the same, so the K fallback's root pass (wp_on) now runs every candidate uncut (`TurnSolver.cpp`
     cand_cutoff). WP-off play is untouched (wp_on is false outside the lever's K fallback).
-* Paired A/B (bigq `jobs/201-winprob_ab.job`, copy in `logs/duel/winprob/`; 600 jobs, BASE / WP / WPF x 200),
+* Paired A/B (bigq `jobs/201-winprob_ab.job`, binary wp2 = f29bb5df1, copy in `logs/duel/winprob/`; 600 jobs, BASE / WP / WPF x 200),
   markers `jobs/201-winprob_ab.DONE` / `.runlog`; report
   `python3 build/scratch/duel-winprob/ab/report.py build/scratch/bigq/winprob_ab`. (pending)
 * MBurn__Merfolk__01 T1 land skip: NOT a plateau decision (proposed=2: pass wins 7/8 samples vs 4-5/8 for the land
