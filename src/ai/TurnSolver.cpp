@@ -106012,6 +106012,14 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                 }
             }
             if (SubsetPayableSequential(state, cands, sel)) { exec_feas = 1; }
+            // A LAND-AURA LINE THE WALK STRANDS AND THE EXECUTOR PAYS. The walk pays each cast without knowing what the
+            // casts after it owe; both apply worlds pay under the line's unpaid-cost hold, whole-turn prepay first.
+            // Shrines play sweep seed 9107 T4 (Swamp, Plains, Vivid Meadow, Breeding Pool): {Wild Growth onto Plains,
+            // Wild Growth onto Swamp, Sanctum of Calm Waters {3}{U}} -- the walk paid the second Growth's {G} with the
+            // last {U} source, the apply takes it from the enchanted land, and the line was on no menu at any budget.
+            // Asked only of a subset every ceiling above admits; the payer is the executor's own, so it can only admit
+            // what the apply casts in full.
+            else if (aura_bonus > 0 && SubsetPayableAsExecuted(state, cands, sel)) { exec_feas = 1; }
             else { _ct.label = "ef-walk-fail"; }
             if (gefcensus::On()) { (exec_feas == 1 ? gefcensus::g_walk_ok : gefcensus::g_walk_fail).fetch_add(1, std::memory_order_relaxed); }
             if (gefcensus::On()) { GefWalkLog(state, cands, sel, pool, eff, credited, combined, ef_pips, ef_ceiling, aura_bonus, exec_feas == 1); }

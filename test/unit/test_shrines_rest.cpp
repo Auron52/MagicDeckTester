@@ -637,3 +637,21 @@ TEST_CASE("Shrines: a {1} cost taps the bare land before its enchanted twin")
         CHECK(t.floating_mana.Total() == 0);
     }
 }
+
+TEST_CASE("Shrines: two Wild Growths and the Shrine their mana pays are one line")
+{
+    // Seed 9107 T4's defect: five lands, seven mana owed. The apply pays all three; the enumeration's walk stranded a
+    // colour at every pair of hosts, so no menu held the line at any budget.
+    GameState s = SrBoard({ "Overgrown Tomb", "Vivid Creek", "Island", "Temple Garden", "Breeding Pool" },
+                          { "Wild Growth", "Wild Growth", "Sanctum of All" });
+    SrVivid(s, 2);
+    bool all = false;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        if (p.actions.size() != 3 || !SrCasts(p).count("Sanctum of All")) { continue; }
+        GameState w = s;
+        TurnSolver::ApplyPlan(w, p, true);
+        all = all || (SrCount(w, "Wild Growth") == 2 && SrCount(w, "Sanctum of All") == 1);
+    }
+    CHECK(all);
+}
