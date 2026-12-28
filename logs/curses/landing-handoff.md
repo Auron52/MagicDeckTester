@@ -1,6 +1,6 @@
 # Curses landing -- handoff (claude curses-land subagent -> Codex, 2026-12-28 ~20:00 UTC)
 
-## Current owner state — 23:12 UTC (supersedes historical snapshots below)
+## Current owner state — 23:22 UTC (supersedes historical snapshots below)
 
 Owner Codex `/root/curses_resume`; same active objective/goal. Source is frozen at unit/scenario-tested checkpoint272de0274 on wip/curses-land-20261228; later local changes are matrix/docs only; final source hash599files is `7cda1682f97ad69f22700b5f61e72570a2933fc2cf7cda0f1c6a17b525ddc0ea`. Final canonical build1281759/native69239/waiter238 PASSEDrc0 at22:09:32 (all478normal targets after staged heavy1/normal4). Source before/after hashes match exactly. Compiler1293633/monitor1293634 finished; one inherited AA enum deprecation warning, no errors. First build1214304 is historical NON-FINAL evidence. Unit/scenario wrappers are admitted only when their small-lane slots free; no tests had started when identities were captured22:10.
 
@@ -620,3 +620,8 @@ Active goal objective sent verbatim to root: “Complete Curses §3b remaining v
 Read-only source audit confirms prepared arm identities: with bottom flagOFF and BOTTOM_VIA_DISCARD unset, Curses ShipsBucketBottoming=false; roll/blind restore trials, generic reaches HeuristicBottomPick without trials, cleanupGeneric differs only by cleanup policyOFF. No recipe correction needed.
 
 The old `$S/run-final-batch.sh` now explicitly refuses formal bottom/discard/cost/miner stages with exit6 BEFORE any STARTED/engine; verified by a harmless attempted invocation. It certifies only own Release599-file source, so substituting a combinedPGO path through MTG_BIN would be insufficient evidence. Mechanical/recovery routes are unchanged and already complete. `FORMAL_PGO_HOLD.json` records that a candidate-bound activated runner with parent's exact compiled-source/binary/input receipt and resource allocation is required. No running process changed.
+
+
+### 23:22 UTC ownership audit
+
+Native timer1316224 emitted23:22:13.976509 and verified notifier458 delivered it. Goal remains active with unchanged objective. WIP67cf7ea9d is clean; src tree00ade07fa335f48ec3152d6d2ec33341ba8eb112 still tested272de0274 source. No local engine/build active. Windows52398487867 remains BuildRelease after58minutes; watch1348404/native79654 and waiter360 are alive. Root and standby both report running. Next ownership23:42:13, separate2h00:59:41; no autonomous host-closure guarantee. Formal recipes and fresh16seed Codex-play stay UNRUN pending parent final combinedPGO identity/allocation.
