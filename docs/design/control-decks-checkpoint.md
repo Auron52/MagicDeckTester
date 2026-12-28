@@ -1450,3 +1450,16 @@ combined branch (int11) builds; validation pooled once. Shared agent rules: buil
   restriction -> order. int11 successor cherry-picks it.
 - int11d (first full build) running; waiter b6nl0ahpg on burst_int11d.DONE; successor to launch from
   logs/control-decks/int11-handoff.md (wip/ctl-int11b defc0cb84).
+
+## 2026-12-28 ~10:40Z -- small-set focus: review set7 + slow-case root-causing
+- USER: "We should be focusing most of our CPU effort on the 5 deck set to get those ready for review and we can hold back
+  on landing these if needed". New-deck cast-order/bucket answers: USER late 12-29. int11 landing HELD (no smoke/regr now).
+- USER: "I would also like to root-cause any very slow cases for 1v1 and look for heuristic prunes as needed. [...] Your
+  goal would be to detemine the cause and ideally suggest prunes we could make. Some of the time I will suggest the prune."
+  -> agent duel-slow-cases (Opus): logs/duel/slow-cases.md, sound fixes on wip/duel-slowfix off wip/ctl-int11.
+- Finding: bigq backlog ~7,200 small-set duel games; dr_ab1 at ~4 games/h; dr_ab1 median CPU/game 1816 s vs set6 448 s
+  (same budgets). Backlog trim proposed to the USER (default: run as is).
+- set7 review batch prepared: build/scratch/duel/set7/manifest.json (60 games = 20 ordered pairings x 3 fresh deals,
+  seeds +700000, gi 97xx; set6 settings). Runs via prio_run on build/scratch/land1228/bin/mtg once int11e is green,
+  with --game-trace-dir; then Opus reviewers (set6-review/BRIEF.md shape).
+- int11 successor agent: burst int11e running (tree 8ec5b278d: Delver fix + self-prune ruling ON + basics-order 0fabdfc48).
