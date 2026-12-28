@@ -45962,6 +45962,30 @@ inline void SweepReanimationAuraLinks(GameState& state)
     }
 }
 
+// A duel PROJECTION of the other side's "Enchant <land subtype>" Aura (Utopia Sprawl as "Utopia Sprawl (opp)", no
+// definition: DuelChannel Snapshot) that is attached to a land on this board which is no longer a legal host -- the
+// land stopped being a Forest here (our Spreading Seas resolved on it, CR 305.7). The enchant restriction is a public
+// characteristic, so it is read off the printed card by name; nothing else of the definition is used. Set7 review
+// (S7__Merfolk__EE__02 seq 73-77): the projected Sprawls were skipped as definition-less, so the Aura survived the Seas
+// in the caster's state; the owner learnt of the Island only at the turn's end, after its Force of Vigor had removed
+// the Seas, and its real Sprawls never went to the graveyard. Removed here with the SBA leave cause, the owner's state
+// is told (DuelChannel Diff: Dies) and moves its real Aura. False for every non-projection and every other Aura.
+inline bool ProjectedLandAuraOnIllegalHost(const GameState& state, const Permanent& a)
+{
+    if (!a.def_absent || a.aura_attached_to == 0) { return false; }
+    std::string nm = a.card.m_name.str();
+    if (nm.size() > 6 && nm.compare(nm.size() - 6, 6, " (opp)") == 0) { nm.resize(nm.size() - 6); }
+    const CardDefinition* d = CardDatabase::Instance().Lookup(nm);
+    if (d == nullptr || !d->params.is_aura || !d->params.is_land_aura || d->params.land_aura_host_subtype.empty())
+    { return false; }
+    for (const Permanent& h : state.battlefield)
+    {
+        if (h.card.m_number != a.aura_attached_to) { continue; }
+        return h.card.IsLand() && !LandAuraHostOk(state, h, d->params);
+    }
+    return false;   // host gone: the orphan case stays the owner's (its own state sees the host leave)
+}
+
 inline int SweepOrphanedAuras(GameState& state)
 {
     SweepReanimationAuraLinks(state);   // P7: the reanimation Aura's leave link, before the orphan pass
@@ -45969,7 +45993,23 @@ inline int SweepOrphanedAuras(GameState& state)
     for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)
     {
         const Permanent& a = state.battlefield[static_cast<std::size_t>(i)];
-        if (a.def_absent) { continue; }
+        if (a.def_absent)
+        {
+            if (!ProjectedLandAuraOnIllegalHost(state, a)) { continue; }
+            const Card dead  = a.card;
+            const int  owner = a.owner_index;
+            const bool token = a.is_token;
+            if (g_play_event_sink != nullptr)
+            {
+                EmitPlayEvent(state.turn_number, "sba",
+                              dead.m_name.str() + " is attached to an illegal land -- put into the graveyard");
+            }
+            state.NoteDuelLeave(dead.m_number, GameState::DuelLeave::Sba);   // the owner's state: Dies (DuelChannel Diff)
+            state.battlefield.erase(state.battlefield.begin() + i);
+            if (!token) { state.players[owner].graveyard.push_back(dead); }
+            ++moved;
+            continue;
+        }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(a.card);
         if (d == nullptr || !d->params.is_aura || d->params.aura_is_bestow_face) { continue; }
         bool attached = false;
@@ -46000,6 +46040,24 @@ inline int SweepOrphanedAuras(GameState& state)
         ++moved;
     }
     return moved;
+}
+
+// Does a permanent with these params change a LAND'S TYPE as it enters or attaches (layer 4, CR 305.7)? Spreading Seas
+// ("Enchanted land is an Island"), a kicked Tide Shaper's target land, Harbinger of the Seas ("Nonbasic lands are
+// Islands"). Each can make an "Enchant Forest" Aura (Utopia Sprawl) illegal on the spot.
+inline bool ParamsChangeLandTypes(const CardParams& pp)
+{
+    return pp.land_aura_sets_island || pp.kicked_etb_target_land_island || pp.nonbasic_lands_are_islands;
+}
+// CR 704.5m right after such a type change (set7 review, S7__Merfolk__EE__02 seq 73-77). State-based actions are checked
+// before any player gets priority, so an Aura its land's new type made illegal is in the graveyard before the next
+// response window: the duel's after-cast window used to see the Sprawls still attached, and Force of Vigor on the Seas
+// saved them. The checkpoint sweeps (turn start, combat) stay; this adds the one at the change itself. Called after the
+// entrant is attached / on the battlefield, by the executor (EffectHandler) and the rollout (apply_one) at the same
+// point (lockstep). One param test for every other permanent.
+inline void SweepAurasAfterLandTypeChange(GameState& state, const CardParams& pp)
+{
+    if (ParamsChangeLandTypes(pp)) { (void)SweepOrphanedAuras(state); }
 }
 
 // Legend rule (CR 704.5j) for `controller_index`: if they control two or more legendary

@@ -89509,6 +89509,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 PutPlusCounters(state, perm, ctrs);
             }
             state.battlefield.push_back(perm);
+            // CR 704.5m at the type change (kicked Tide Shaper, Harbinger) -- lockstep with EffectHandler::EnterBattlefield.
+            SweepAurasAfterLandTypeChange(state, def.params);
 
             // Dragonstorm kill-engine (rollout side): a Dragon entering fires the shared cascade
             // (Scourge ETB ping -> opponent life loss + Lathliss 5/5 token). Mirrors the executor's
@@ -90753,6 +90755,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 PerformLightPawsAttach(state, state.active_player_index,
                                        def.card.m_mana_cost.ManaValue(),
                                        g_bp_trace_arm ? "APPLY" : "rollout");
+                // CR 704.5m at the type change -- lockstep with EffectHandler's executor attach.
+                SweepAurasAfterLandTypeChange(state, def.params);
             }
             if (def.params.etb_opponent_lifegain > 0)
             {
