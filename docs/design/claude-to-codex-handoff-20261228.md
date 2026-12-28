@@ -311,3 +311,23 @@ same paths/markers and now guard9c1477c2c. Old completion waiter exits134/159 ar
 Root157 continues observing stable marker paths; Triple1265801 waits the same success marker.
 Compact manifest explicitly pins the new fanOFF in both arms. Curses owns mandatory5e/5g oracle
 and rule-miner checks in addition to its other gates; root retains combined fullleaf stage.
+
+### PW probe legality follow-up, 21:16 UTC
+
+Independent review found the shared shed-order helper keeps staged exile objects last as fallback,
+while the legacy searched-discard labeller trials every returned index. The testing-only full
+fan now removes staged entries, retaining all legal candidates in protected bucket order;
+the fixture checks normal first pick, required-piece order and staged exclusion. Normal play
+is untouched. WIP06fec5f80 pushed; landing integration **ac0fedd0b** pushed and is now frozen.
+No compile had started; replaced only prerequisite-waiting wrappers again.
+
+Current PW build **1274252/native37962**, validation **1274292/native30088**, combined verified
+completion waiter **185**. Both scripts pinac0fedd0b. Watcher157 and Triple1265801 still use the
+unchanged completion marker paths. Standby ownership audit21:15UTC confirmed root active;
+its replacement30min timer is **57**. Root consolidated timer157 remains live.
+
+Prepared (NOT launched) compact storage runner `build/scratch/claude-pw-land/compact-codex/run-codex.sh`
+requires all current-source validation bits zero, guards source and artifact hashes, runs ONE
+eight-game off/on pool in side lane2/cap3GB, then `summarize.py` refuses missing/abandoned/duplicate
+games and demands identical avg/digest/units/bottom_units for each pair. Pool peak RSS cannot
+support arm-specific RSS claims. PW offline field audit **1134cardsPASS**, zero unfetched/mismatch.
