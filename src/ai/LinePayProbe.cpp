@@ -711,6 +711,7 @@ struct Run
     // the realised path's boards per line step: the board the step's payment was chosen on and the board after it
     // (the live backtracker re-applies these payments for real; LinePayProbe.h, MTG_LINE_PAYER)
     std::vector<GameState> path_pre, path_post;
+    bool split_refused = false;   // GrowingLandShort refused the line and the verify mode walks it anyway
     int arrival_proofs = 0;   // RestBound refusals by the arrival-aware tightening (not the summed bill)
     std::size_t fixed = 0;    // NC guard: the line's first `fixed` steps keep their recorded (native) payment
     // MTG_LINE_PAYER_HASTE: the line's last cast is a haste strand. Its demand is "take one tagged {C}
@@ -1497,6 +1498,77 @@ int ArrivalColours(const GameState& se, const GameState& late)
 // The carried boards live in this thread's warm pool (RestBound runs to completion without re-entering the
 // backtracker, so one pool serves every call); carried[0] is `x` itself, not a copy.
 thread_local std::vector<std::unique_ptr<GameState>> t_rb_pool;
+
+// A LAND THAT GROWS WITH THE LINE (Serra's Sanctum: {W} for each enchantment you control). The summed bill above lets it
+// make its FINAL mana for every cast, but it taps once, at the size it has then. If it taps while line[k] is paid (or
+// before it, for line[k] on), then
+//   - the casts before k were paid without it, and
+//   - the whole bill plus the mana it had not grown yet at k is payable on the last board, where it has grown.
+// Both are asked of the payer. When no k passes, no payment makes the line in this order. Human menus only: they list
+// orders the search never does, and on Shrines seed 9111 T6 the walks this refuses were nine tenths of the menu's time.
+// No claim unless there is one such land, untapped, every spell of the line is an enchantment, and nothing untapped
+// between two of the recorded casts.
+bool LandSplitOn()
+{
+    static const bool v = EnvOn("MTG_LINE_PAYER_LAND_SPLIT", true);   // DEFAULT ON; =0 walks every such line
+    return t_split_force >= 0 ? t_split_force != 0 : v && HumanPlayActive();
+}
+bool LandSplitVerifyOn() { static const bool v = EnvOn("MTG_LINE_PAYER_LAND_SPLIT_VERIFY"); return v || t_split_verify; }   // DIAGNOSTIC
+bool GrowingLandShort(Run& R, const std::vector<const Rec*>& line, const std::vector<const GameState*>& carried, const ManaCost& sum)
+{
+    const GameState& first = *carried.front();
+    const GameState& last = *carried.back();
+    if (!first.deck_has_enchantment_land) { return false; }
+    const int me = first.active_player_index;
+    const CardDefinition* land_def = nullptr;
+    int land = 0;
+    for (const Permanent& p : last.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || !d->params.mana_per_own_enchantment) { continue; }
+        if (land_def != nullptr || p.tapped) { return false; }
+        land_def = d;
+        land = p.card.m_number;
+    }
+    if (land_def == nullptr) { return false; }
+    for (const Rec* q : line) { if (!q->spell.IsEnchantment() || q->for_creature) { return false; } }
+    for (std::size_t m = 0; m + 1 < line.size(); ++m)
+    {
+        for (const Permanent& a : line[m]->post.battlefield)
+        {
+            if (!a.tapped) { continue; }
+            for (const Permanent& b : line[m + 1]->pre.battlefield)
+            { if (b.card.m_number == a.card.m_number && !b.tapped) { return false; } }
+        }
+    }
+    const int grown = ScaledDorkCount(last, me, *land_def);
+    ManaCost before{};   // the casts before k
+    for (std::size_t k = 0; k < line.size(); ++k)
+    {
+        bool can = true;
+        if (k > 0)
+        {
+            AddManaCost(before, line[k - 1]->bill);
+            Scratch w_s;
+            GameState& w = *w_s;
+            w = *carried[k - 1];
+            for (Permanent& p : w.battlefield) { if (p.card.m_number == land) { p.tapped = true; } }
+            ++R.calls;
+            can = TapForCostDirect(w, before, false);
+        }
+        if (!can) { continue; }
+        ManaCost all = sum;
+        all.generic += std::max(0, grown - ScaledDorkCount(*carried[k], me, *land_def));
+        Scratch w_s;
+        GameState& w = *w_s;
+        w = last;
+        ++R.calls;
+        if (TapForCostDirect(w, all, false)) { return false; }
+    }
+    return true;
+}
+
 bool RestBound(Run& R, const std::vector<const Rec*>& line, std::size_t from, const GameState& x)
 {
     // A later cast's tap-ahead (Rec::ta) commits colours the carried board cannot reproduce soundly (carrying native's
@@ -1526,6 +1598,19 @@ bool RestBound(Run& R, const std::vector<const Rec*>& line, std::size_t from, co
         if (!TapForCostDirect(cur, sum, fc)) { return false; }
     }
     catch (...) { R.error = true; return true; }
+    if (from == 0 && line.size() > 1 && LandSplitOn())
+    {
+        bool is_short = false;
+        try { is_short = GrowingLandShort(R, line, carried, sum); }
+        catch (...) { R.error = true; return true; }
+        if (is_short)
+        {
+            ++t_split_refused;
+            if (!LandSplitVerifyOn()) { return false; }
+            R.split_refused = true;
+            return true;
+        }
+    }
     for (std::size_t e = from; e + 1 < line.size(); ++e)
     {
         const GameState& se = *carried[e - from];
@@ -2244,6 +2329,8 @@ void HookA(Frame& f, Rec& dropped, bool haste = false)
                 ok = Dfs(R, line, 0, line[0]->pre, /*native_path=*/true, /*use_recorded=*/true, /*native_only=*/false);
                 if (!ok && t_menu_proof > 0 && R.enum_trunc) { R.capped = true; }   // a truncated menu probe proves nothing
                 res = ok ? "realised" : R.error ? "error" : R.capped ? "capped" : "exhausted";
+                if (ok && R.split_refused && t_split_bad++ < 20)
+                { std::fprintf(stderr, "[linepay-split] MISMATCH t%d line=%zu\n", line[0]->pre.turn_number, line.size()); }
                 if (memo_v != 0)
                 {
                     // MTG_LINE_PAYER_MEMO_VERIFY: the recomputed verdict must be the memoised one.

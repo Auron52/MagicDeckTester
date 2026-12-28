@@ -6,6 +6,7 @@
 #include "ai/DecisionProviders.h"
 #include "ai/EngineFlags.h"
 #include "ai/HeuristicArm.h"
+#include "ai/LinePayProbe.h"
 #include "ai/SearchBudget.h"
 #include "ai/TranspositionTable.h"
 #include "ai/TurnSolver.h"
@@ -1115,4 +1116,50 @@ TEST_CASE("Shrines: the land-Aura line bound refuses no line that is made in ful
     MESSAGE("land-Aura lines made in full " << made << ", refused " << refused);
     CHECK(made > 20);
     CHECK(refused > 20);
+}
+
+TEST_CASE("Human menu: a line in an order Serra's Sanctum cannot pay is refused before the walk, and no other line is")
+{
+    struct Seam { ~Seam() { linepay::t_split_force = -1; linepay::t_split_verify = false; } } seam;
+    // The casts, off a board that makes them all.
+    const std::set<std::string> cards = { "Sanctum of Tranquil Light", "Honden of Cleansing Fire", "Sanctum of Fruitful Harvest", "Sanctum of Shattered Heights" };
+    const GameState wide = SrBoard({ "Plains", "Plains", "Plains", "Plains", "Plains", "Forest", "Forest", "Forest", "Mountain", "Mountain", "Mountain" },
+                                   { "Sanctum of Tranquil Light", "Honden of Cleansing Fire", "Sanctum of Fruitful Harvest", "Sanctum of Shattered Heights" });
+    TurnSolver::Plan all;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(wide, true)) { if (p.actions.size() == 4 && SrCasts(p) == cards) { all = p; break; } }
+    REQUIRE(all.actions.size() == 4);
+    int made = 0;
+    linepay::t_split_refused = linepay::t_split_bad = 0;
+    for (const std::vector<const char*>& lands : { std::vector<const char*>{ "Forest", "Mountain" }, { "Forest", "Mountain", "Plains" },
+                                                   { "Forest", "Mountain", "Swamp", "Swamp" }, { "Forest", "Mountain", "Swamp", "Swamp", "Swamp" } })
+    {
+        std::vector<const char*> board = lands;
+        for (const char* c : { "Serra's Sanctum", "Paradox Haze", "Honden of Infinite Rage", "Sanctum of Stone Fangs", "Sterling Grove" }) { board.push_back(c); }
+        const GameState s = SrBoard(board, { "Sanctum of Tranquil Light", "Honden of Cleansing Fire", "Sanctum of Fruitful Harvest", "Sanctum of Shattered Heights" });
+        std::vector<int> order = { 0, 1, 2, 3 };
+        do
+        {
+            TurnSolver::Plan p = all;
+            for (std::size_t k = 0; k < 4; ++k) { p.actions[k] = all.actions[static_cast<std::size_t>(order[k])]; }
+            auto reached = [&](int force, bool verify)
+            {
+                linepay::t_split_force = force;
+                linepay::t_split_verify = verify;
+                TurnSolver::ClearPerGameCaches();
+                GameState w = s;
+                TurnSolver::ApplyPlan(w, p, true);
+                std::set<std::string> down;
+                for (const std::string& c : cards) { if (SrCount(w, c) != 0) { down.insert(c); } }
+                return down;
+            };
+            const std::set<std::string> walked = reached(0, false);
+            CHECK(reached(1, false) == walked);
+            CHECK(reached(1, true) == walked);
+            made += walked == cards ? 1 : 0;
+        } while (std::next_permutation(order.begin(), order.end()));
+    }
+    MESSAGE("orders made in full " << made << ", refusals " << linepay::t_split_refused);
+    CHECK(made > 0);
+    CHECK(linepay::t_split_refused > 0);
+    CHECK(linepay::t_split_bad == 0);
 }
