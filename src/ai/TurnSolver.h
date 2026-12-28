@@ -3424,6 +3424,10 @@ public:
     // The same for the AccomplishedAlchemist untap-loop route walk (MTG_AA_ROUTE_NODE_UNITS), attributed
     // to the census's own `aa_route` bucket. No-op on nullptr or n <= 0.
     static void              ChargeAaRouteUnits(SearchBudget* budget, int n);
+    // W3-HOLD H5 (duel, MTG_DUEL_CTR_REPLAY_CHARGE): a counter counterfactual's replay -- a whole forecast game the
+    // reaction walk opened -- charged to the reading decision's budget at its own game units, attributed to the
+    // census's `react_replay` bucket. No-op on nullptr (an unlimited budget) or n <= 0.
+    static void              ChargeReactReplayUnits(SearchBudget* budget, long long n);
     // The turn number of the decision frame DecisionBudget() belongs to (-1 when no frame is open).
     static int               DecisionRootTurn();
     // THE COMBO OFF ROUTE'S RESOLUTION TAPE (core/RouteTape.h; MTG_AA_ROUTE_TAPE): one route link's breakpoint

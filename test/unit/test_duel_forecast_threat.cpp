@@ -19,6 +19,7 @@
 #include "core/HeuristicDefaults.h"
 #include "deck/DeckLoader.h"
 #include "duel/DuelChannel.h"
+#include "duel/DuelHold.h"
 #include "duel/DuelRunner.h"
 #include "runner/GoldFishRunner.h"
 
@@ -33,6 +34,8 @@ namespace duel
 std::vector<ForecastTurn> DuelPlayForecastForTest(const SideConfig& ycfg, const AIEngine& yai, const GameState& st, int turns,
                                                   std::uint64_t seed, int gi);   // DuelRunner.cpp
 void DuelForecastViewLibraryForTest(PublicView& xv, const GameState& xst, bool y_reads_lib, std::uint64_t fseed);
+bool DuelCtrResumeCheckForTest(const SideConfig& ycfg, const AIEngine& yai, const GameState& st, int turns,
+                               std::uint64_t seed, int gi, std::string fp[3], long long units[2], int& resume_at);   // DuelRunner.cpp
 }
 
 namespace
@@ -373,4 +376,69 @@ TEST_CASE("Duel forecast: the lookahead applies a round's extra turn and a non-d
     CHECK_FALSE(duel::LookaheadOpponentCombat(s2));
     CHECK(duel::t_lookahead.dev_alt_loss == 1);
     duel::t_lookahead = saved;
+}
+
+// MTG_DUEL_CTR_RESUME (DuelRunner.cpp FcSnap; logs/duel/slow-cases.md P2): a counter counterfactual's replay resumed from
+// the recorded forecast game's turn-start snapshot is the replay from the forecast's start, byte for byte (its turns'
+// fingerprint and its game units), under the per-turn cache scope the flag turns on. Enchanted Evening's forecast from its
+// kept hand (it casts in its later forecast turns), the first spell of the first later turn returned to its owner's hand.
+TEST_CASE("Duel forecast: a counter replay resumed from the turn snapshot equals the replay from the start")
+{
+    (void)FDef("Enchantress's Presence");
+    const Decklist ee = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Enchanted Evening/Enchanted Evening.cod"));
+    bool any = false;
+    for (const int gi : { 7020, 7021, 7022, 7023 })
+    {
+        CAPTURE(gi);
+        duel::SideConfig y = FCfg("B", ee, 9520000 + static_cast<std::uint64_t>(gi), gi);
+        AIEngine ai(*y.profile, y.depth, y.budget_ms);
+        GameState st = GoldFishRunner::SetupGame(ee, y.seed, gi);
+        GoldFishRunner::PopulateOpponentSpawns(st, gi);
+        {
+            GameEngine eng(ai);
+            eng.BeginDuelGame(st, 15);
+        }
+        duel::PrepareDuelState(st);
+        st.players[1].life = 20;
+        std::string fp[3];
+        long long units[2] = { 0, 0 };
+        int resume_at = -1;
+        if (!duel::DuelCtrResumeCheckForTest(y, ai, st, 3, 6100 + static_cast<std::uint64_t>(gi), gi, fp, units, resume_at))
+        { continue; }
+        any = true;
+        MESSAGE("gi=", gi, " resumed at loop index ", resume_at, " units ", units[0], " / ", units[1]);
+        CHECK(resume_at >= 1);
+        CHECK(fp[1] == fp[2]);           // the resumed replay is the replay from the start
+        CHECK(units[0] == units[1]);     // ...and cost the same game units (the meter resumed where it stood)
+        CHECK(fp[1] != fp[0]);           // the strike took effect (the countered event differs from the recorded game)
+        break;
+    }
+    CHECK_MESSAGE(any, "no Enchanted Evening forecast cast a spell after its first turn: nothing was struck");
+}
+
+// MTG_DUEL_CTR_REPLAY_CHARGE (DuelHold.h ChargeCtrReplay; logs/duel/slow-cases.md P1): a replay's game units travel with it,
+// on the read that played it and on every memoised read after (the reader's price does not depend on who played it).
+TEST_CASE("Duel forecast: a counter replay reports its game units on every read")
+{
+    duel::ForecastCounterAlts c;
+    int made = 0;
+    c.make = [&made](const std::vector<int>& chain)
+    {
+        ++made;
+        duel::ForecastCounterAlts::Made m;
+        m.turns.resize(chain.size());
+        m.units = 1000 + static_cast<long long>(chain.size());
+        return m;
+    };
+    const std::vector<int> key{ duel::PackStrike(2, 0, 1) };
+    long long u1 = -1, u2 = -1;
+    const std::vector<duel::ForecastTurn>& t1 = c.Turns(key, &u1);
+    const std::vector<duel::ForecastTurn>& t2 = c.Turns(key, &u2);
+    CHECK(made == 1);
+    CHECK(&t1 == &t2);
+    CHECK(u1 == 1001);
+    CHECK(u2 == 1001);
+    CHECK(c.Turns(key).size() == 1);   // the units are optional
+    // No decision frame is open here (TurnSolver::DecisionBudget() is null, as at an unlimited budget): the price is inert.
+    duel::hold::ChargeCtrReplay(&c, key, u1);
 }
