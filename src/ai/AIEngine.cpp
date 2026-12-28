@@ -5872,8 +5872,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             // still scored and a difference in samples won or mean win turn always decides first.
                             static const bool s_nck_drop_tie = EnvOn("MTG_NCK_DROPPED_LOSES_TIE", true);
                             static const bool s_nck_waste_tie = EnvOn("MTG_NCK_WASTED_LIFE_TIE", true);
-                            // THE EXACT-TIE ORDER (NcK.h Pick; int12 integration): the land key (`tie`), then the DR death turn
-                            // (`surv`, below), then the realised cost (`cost`: a dropped cast, then life spent for nothing), then
+                            // THE EXACT-TIE ORDER (NcK.h Pick; int12 integration): the DR death turn (`surv`, below), then the
+                            // land key (`tie`), then the realised cost (`cost`: a dropped cast, then life spent for nothing), then
                             // the candidate order.
                             std::vector<int> tie;
                             std::vector<int> cost;
@@ -5904,7 +5904,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                                                    s_nck_drop_tie, s_nck_waste_tie));
                                 }
                                 // LEVER MTG_NCK_VALUE_TIE (default OFF; EE duel T1-pass check, logs/duel/cast-order/
-                                // findings.md; int12: ranks the COST key, so it sits after land, death turn and cost): within an
+                                // findings.md; int12: ranks the COST key, so it sits after death turn, land and cost): within an
                                 // equal land key, an EXACT aggregate tie keeps the order ONE
                                 // sample's search gives equal-win-turn plans -- Plan::value, higher first (FSLineWin scores
                                 // its root options in that order and an equal win turn never replaces the incumbent).
@@ -5934,8 +5934,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             }
                             // THE DEATH-TURN TIE-BREAK (NcK.h Agg::surv; part of MTG_DUEL_DEATH_RANK / heurarm DUEL_DEATH_RANK,
                             // DEFAULT ON, =0 disables -- USER ruled DR ON 2026-12-26: "We should try to survive as long as
-                            // possible."). Among the candidates EXACTLY tied with the best on samples won and summed win turn (and,
-                            // since int12, on the land key, which now decides first), the one that dies later in the samples it does not win ranks first. A sample's survival turn is
+                            // possible."). Among the candidates EXACTLY tied with the best on samples won and summed win turn,
+                            // the one that dies later in the samples it does not win ranks first. A sample's survival turn is
                             // what the K = 1 engine reads when no line wins (its no-win fallback): the side's own lookahead
                             // (SolveWithLookahead) on that sample with its root restricted to the candidate (nck::t_swl_filter),
                             // its committed graded leaf (LastCommittedTieBreak: DR's death turn) mapped by nck::SurvivalTurn.
@@ -5951,19 +5951,9 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 for (std::size_t i = 1; i < aggs.size(); ++i) { if (nck::Better(aggs[i], aggs[top])) { top = i; } }
                                 std::vector<std::size_t> tied;
                                 bool any_nowin = false;
-                                // The land key decides before the death turn (Pick 3a): only the tied candidates with the
-                                // lowest land key can be played, so only they are measured.
-                                auto land_of = [&](std::size_t i) { return i < tie.size() ? tie[i] : 0; };
-                                int min_land = 0;
-                                bool have_min = false;
                                 for (std::size_t i = 0; i < aggs.size(); ++i)
                                 {
                                     if (!nck::TiedOnWinTurns(aggs[i], aggs[top])) { continue; }
-                                    if (!have_min || land_of(i) < min_land) { min_land = land_of(i); have_min = true; }
-                                }
-                                for (std::size_t i = 0; i < aggs.size(); ++i)
-                                {
-                                    if (!nck::TiedOnWinTurns(aggs[i], aggs[top]) || land_of(i) != min_land) { continue; }
                                     tied.push_back(i);
                                     for (int v : agg_vals[i]) { any_nowin = any_nowin || v > m_max_turns; }
                                 }

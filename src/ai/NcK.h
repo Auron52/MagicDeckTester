@@ -461,11 +461,11 @@ inline TurnSolver::SearchLine PassLine(bool is_pre_combat, int max_turns)
 // Order: (1) more samples with a win -- the duel's outcome is win / loss, and a sample with no win is the sweeper-shaped
 // failure (the plan dies or stalls in that world); (2) then the lower mean win turn, no-win counted as max_turns + 1 (the
 // search's own scale: sooner is better, and it is the K = 1 objective when K = 1); then the exact-tie order (Pick): the
-// land key, the later death in the samples not won (below; the caller measures it only for candidates tied on (1), (2)
-// and the land key), the root plan's realised cost, then the candidate order (sample 0's answer first, i.e. the K = 1
+// later death in the samples not won (below; the caller measures it only for candidates tied on (1) and (2)), the land
+// key, the root plan's realised cost, then the candidate order (sample 0's answer first, i.e. the K = 1
 // choice wins exact ties). Weights (likelihood of each sample, default 1) multiply each sample's contribution to every sum.
-// (3b) THE DEATH-TURN TIE-BREAK (MTG_DUEL_DEATH_RANK, part of the D-7 valuation; USER ruled ON 2026-12-26: "We should
-// try to survive as long as possible"): among candidates EXACTLY tied on (1), (2) and the land key (3a), the one that SURVIVES LONGER in
+// (3a) THE DEATH-TURN TIE-BREAK (MTG_DUEL_DEATH_RANK, part of the D-7 valuation; USER ruled ON 2026-12-26: "We should
+// try to survive as long as possible"): among candidates EXACTLY tied on (1) and (2), the one that SURVIVES LONGER in
 // the samples it does not win ranks first -- the weighted sum, over each candidate's no-win samples, of the turn it
 // dies on there (SurvivalTurn). Without it every no-win sample counted the same whatever the death turn, so the
 // K = 1 root's DR ordering never reached the K-sample choice. A RANKING only: it never outranks a difference in samples
@@ -522,10 +522,10 @@ inline int SurvivalTurn(long long tb, int max_turns)
     if (tb <= kTbOppDeathBase && tb >= kTbOppDeathBase - 1000) { return std::min(static_cast<int>(kTbOppDeathBase - tb), max_turns + 1); }
     return max_turns + 1;
 }
-// Index of the best candidate (values[c][k]). THE EXACT-TIE ORDER (int12 integration, the parent's ruling 2026-12-28),
-// after (1) samples won and (2) summed win turn, in this order:
-//   (3a) the lower `tie[c]` -- the LAND KEY (the root's own land-drop ORDER among equal plans, LandTieKey);
-//   (3b) the later death in the samples not won -- the DR DEATH-TURN key (`surv`, Agg::surv; MTG_DUEL_DEATH_RANK);
+// Index of the best candidate (values[c][k]). THE EXACT-TIE ORDER (int12 integration, the parent's ruling 2026-12-28:
+// a death turn is a valuation difference, not an order among equals), after (1) samples won and (2) summed win turn:
+//   (3a) the later death in the samples not won -- the DR DEATH-TURN key (`surv`, Agg::surv; MTG_DUEL_DEATH_RANK);
+//   (3b) the lower `tie[c]` -- the LAND KEY (the root's own land-drop ORDER among equal plans, LandTieKey);
 //   (3c) the lower `cost[c]` -- the ROOT PLAN'S REALISED COST (CostTieKey(0, ...): a dropped cast, then life spent
 //        for nothing);
 //   (3d) the lower index (the candidate order: sample 0's answer first).
@@ -553,8 +553,8 @@ inline int Pick(const std::vector<std::vector<int>>& values, int max_turns, cons
             {
                 take = a.wins > ba.wins + eps || (std::abs(a.wins - ba.wins) <= eps && a.sum < ba.sum - eps);   // (1), (2)
             }
-            else if (key(c) != key(b)) { take = key(c) < key(b); }                                               // (3a)
-            else if (std::abs(a.surv - ba.surv) > eps) { take = a.surv > ba.surv; }                              // (3b)
+            else if (std::abs(a.surv - ba.surv) > eps) { take = a.surv > ba.surv; }                              // (3a)
+            else if (key(c) != key(b)) { take = key(c) < key(b); }                                               // (3b)
             else { take = ckey(c) < ckey(b); }                                                                   // (3c)
         }
         if (take) { best = static_cast<int>(c); ba = a; }
