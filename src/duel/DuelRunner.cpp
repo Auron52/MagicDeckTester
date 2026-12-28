@@ -27,8 +27,8 @@
 #include "../ai/ManaPayment.h"
 #include "../cards/CardDatabase.h"
 #include "../runner/GoldFishRunner.h"
-#if __has_include("../core/OpponentChoice.h")
 #include "../core/OpponentDiscard.h"   // duel hidden hand: oppdiscard::DuelHiddenHandOn
+#if __has_include("../core/OpponentChoice.h")
 #include "../core/OpponentChoice.h"   // W3-MODAL (R8): P8's opponent-choice module (Fact or Fiction / Intuition / Gifts)
 #define MTG_W3_MODAL_OPPCHOICE 1
 #else
@@ -4678,8 +4678,11 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
         Project(st0, xv);   // X's board and life as they stand now (Y.st still holds X as of Y's last turn)
         // One forecast: Y's next `turns` turns from `st`, the hidden zones determinised with `seed` (the same seed for
         // the counterfactuals below: common random numbers, so they differ from the main one only by the removal).
+        // DUEL HIDDEN HAND H2/H3: recorded only when the other side reads Y's hand (Y's send stamp, ArmCrossSide), so a
+        // duel whose lists hold no hand reader builds exactly the forecast it did before.
+        const bool hh = oppdiscard::DuelHiddenHandOn() && (Y.st.duel_send_zones & kZoneHand) != 0;
         fc.turns = PlayForecast(*Y.cfg, *Y.ai, st0, turns, seed, abandon_units, sample, nullptr, nullptr, nullptr,
-                                oppdiscard::DuelHiddenHandOn() ? &fc : nullptr);
+                                hh ? &fc : nullptr);
         if (with_alt)
         {
             // COUNTERFACTUALS (DuelChannel.h ForecastAlt): without each noncreature nonland permanent of Y's, and when

@@ -71,3 +71,17 @@ d49baa564 (origin/feature/control-mode was still 3d246d288 at start). Worktree:
 * X-3b: "we should use inference to analyze any changes in behaviour and think about whether it is a potential
   regression or not even if there was no change in the win status".
 * Process: builds only via burst4.sh; games only via box_lane --slots 2 --cap-gb 6; push only wip/duel-hiddenhand.
+
+## UPDATE 2026-12-28 (second agent) -- supersedes "Running jobs" and "Remaining" above
+* USER: "Ideally if we do some CPU work it would be on a combined branch. (at the end)". Burst `hh1` was CANCELLED by the
+  parent before it started; no per-agent build or game. My own lane runs (base arms on mtg.base) were stopped; partial
+  base data kept (ledger 3.2). Nothing is running.
+* Review-by-reading fixes committed on wip/duel-hiddenhand (see ledger 3.2): H5 no-win tie-break (the pick no longer
+  degenerates to the order hint on the duel's no-win plateau), H6 viewer prompt held off, H4 key via ActionCastDef,
+  gating (scope only on receiver + flag; forecast det_hand only when the other side reads Y's hand), include move.
+* A/B jobs written: build/scratch/bigq/jobs/2050-hiddenhand_{off,on}.job.pending (+ hiddenhand_on/report.py); they need
+  the combined binary as hiddenhand_{off,on}/mtg.kab and env -C / --cards-json repointed.
+* Remaining = the parent's combined-branch validation: compile + mtg-test; goldfish identity (gf/manifest.json,
+  run_gf.sh); 5 duel sanity games (run_arm.sh, MTG_BLIND_TRACE=1) read decision by decision; then the 2050 A/B.
+* Integrator note: wip/duel-rootkey (ed0e622d9) rewrites nck::RootKey -- keep its tokens and re-apply H4's opponent-pick
+  rule (`>@hand` for a reveal-pick pin at the opponent and for the unpinned whiff).

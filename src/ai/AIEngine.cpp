@@ -2073,6 +2073,11 @@ inline bool ReplayOn()  { static const bool v = EnvOn("MTG_SEARCH_BLIND_REPLAY")
 // the graded leaf); default = the executor's own decision engine, FullSearchLineHybrid, per candidate (its line's win
 // turn) -- measured the closer match to the search's own pin choice (ledger, "the blind machinery").
 inline bool EvalLaOn() { static const bool v = EnvOn("MTG_SEARCH_BLIND_EVAL_LA"); return v; }
+// DUEL HIDDEN HAND H5 (logs/duel/duel-hiddenhand.md): set by the duel discard-pick chooser (BlindRealTurnScope::DuelPick)
+// around its evaluation. A pre-combat candidate the full-line search finds no win for is then ranked by the no-win
+// fallback search's graded tie-break, as TakeTurn ranks a no-win turn (its SolveWithLookahead fallback). Without it every
+// pick on the duel's no-win plateau tied at "no win" and the order hint (the plan's pin / the provider's first) took it.
+inline thread_local bool t_nowin_tiebreak = false;
 // The executor's replay / commit stand-downs: on only for a real blind run without the replay diagnostic.
 inline bool NoReplay();
 inline void BlindInPlace(GameState& s, std::uint64_t h)
@@ -2280,7 +2285,11 @@ struct AIEngine::BlindRealTurnScope::DuelPick
         {
             if (state.phase == Phase::Ending) { return -1; }
             const int pre = (state.phase == Phase::Beginning || state.phase == Phase::PreCombatMain) ? 1 : 0;
-            return eng.BlindChooseOutcome(state, n, apply, after, site, pre);
+            const bool held = blindsearch::t_nowin_tiebreak;
+            blindsearch::t_nowin_tiebreak = true;
+            const int r = eng.BlindChooseOutcome(state, n, apply, after, site, pre);
+            blindsearch::t_nowin_tiebreak = held;
+            return r;
         }
     };
     Chooser               chooser;
@@ -2325,7 +2334,18 @@ int AIEngine::BlindValueFrom(GameState& c, bool is_pre_combat, long long& tb)
         c, m_lookahead_depth, m_max_turns, m_search_post_combat, nullptr, &b, &searched_depth, escalate_below,
         m_budget_ms, m_profile.value_no_fallback, m_profile.value_fallback_take_at, -1, 2, 0, -1.0);
     tb = 0;
-    return line.win_turn > 0 ? line.win_turn : m_max_turns + 1;
+    if (line.win_turn > 0) { return line.win_turn; }
+    if (blindsearch::t_nowin_tiebreak)
+    {
+        // DUEL HIDDEN HAND H5: no win on this candidate -- grade it as TakeTurn's no-win fallback does (fresh budget).
+        SearchBudget b2 = DecisionBudget();
+        int win2 = m_max_turns + 1, sub2 = 0;
+        (void)TurnSolver::SolveWithLookahead(c, is_pre_combat, m_lookahead_depth, m_max_turns, &b2, true,
+                                             m_search_post_combat, nullptr, &win2, &sub2);
+        tb = TurnSolver::LastCommittedTieBreak();
+        return win2;
+    }
+    return m_max_turns + 1;
 }
 
 int AIEngine::BlindChooseDrawSpell(const GameState& state, const StackEntry& entry, const CardDefinition& def,

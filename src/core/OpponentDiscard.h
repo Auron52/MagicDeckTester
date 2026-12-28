@@ -287,7 +287,11 @@ inline int ResolveTargetedDiscard(GameState& state, int controller, const CardDe
     // resampled when it closes), and every card that leaves it is recorded for the owner. Inactive everywhere else (the
     // rollout's sample, a goldfish dealt hand, our own hand): the resolution acts on what the state holds.
     std::optional<duelhook::CoreRealHandScope> real_hand;   // the opponent's hand only (never our own, self target)
-    if (who != controller) { real_hand.emplace(state, /*revealed=*/IsRevealPick(p) && !IsRandomDiscard(p)); }
+    // (Opened only on a receiver state: RealHandScope requires the zone-view stamp anyway, and a goldfish / rollout
+    // resolution then never pays the scope's allocation. MTG_DUEL_HIDDEN_HAND=0 keeps the pre-route resolver exactly,
+    // a Stone Brain list's zone-view hand included.)
+    if (who != controller && DuelRecvHand(state) && DuelHiddenHandOn())
+    { real_hand.emplace(state, /*revealed=*/IsRevealPick(p) && !IsRandomDiscard(p)); }
     const bool real_scope = real_hand.has_value() && real_hand->Active();
     if (IsRandomDiscard(p))
     {
@@ -402,9 +406,15 @@ inline int ResolveEachOtherPlayerDiscards(GameState& state, int controller, cons
         int at = opp == 1 && state.opponent_library_dealt ? opponentdeck::CleanupShedIndex(state, hand, 1, by_kind) : 0;
         // DUEL HIDDEN HAND H6: in a duel side's state the hand is the opponent's (a sample of it): the OWNER's choice is
         // modelled by the generic non-cleanup ranking with the discarder as the active player, never hand[0].
+        // The OPPONENT chooses: a human caster's viewer discard prompt (g_play_discard_chooser, which
+        // ChooseNonCleanupDiscardIndex consults) must not be asked to pick from the opponent's SAMPLED hand, so it is
+        // held off for this model call (the real owner discards in its own process, RecordOwnerDiscard below).
         if (DuelRecvHand(state) && DuelHiddenHandOn())
         {
+            DiscardChooser* const held = g_play_discard_chooser;
+            g_play_discard_chooser = nullptr;
             const int ci = ChooseNonCleanupDiscardIndex(state, opp, src);
+            g_play_discard_chooser = held;
             if (ci >= 0) { at = ci; }
         }
         while (at < static_cast<int>(hand.size()) && hand[static_cast<std::size_t>(at)].m_is_staged) { ++at; }
