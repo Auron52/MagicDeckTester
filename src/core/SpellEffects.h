@@ -72866,7 +72866,6 @@ inline int ResolveUntapOwnManaPermanent(GameState& s, int controller, const std:
     for (Permanent& t : s.battlefield)
     {
         if (t.card.m_number != num) { continue; }
-        if (t.tapped) { s.pay_ledger.NoteUntapEffect(s.TurnSeq(), s.active_player_index); }
         t.tapped = false;
         if (g_play_event_sink && !g_tap_speculating)
         {
