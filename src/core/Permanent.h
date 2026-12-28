@@ -1081,7 +1081,7 @@ struct Permanent
     // the attacker; FlushWalkerDeterrent destroys it after the step's state-based actions). Lasts across the opponent's
     // turn, so it crosses the duel channel (DuelWire + Snapshot: the opponent's attack search sees it on the projection,
     // which is def_absent -- Combat reads the BIT, never the def). FUTURE-DETERMINING: folded set-gated wherever
-    // mv_animated_p0 / monstrous are. One more bit of this run (35 of the 5 bytes from offset 167): sizeof unchanged.
+    // mv_animated_p0 / monstrous are. One more bit of this run (bit 35 of the 40 in the 5 bytes from offset 167, after the Gorgons merge): sizeof unchanged.
     // Never set for any other deck -> byte-identical.
     bool      walker_dmg_destroys  : 1 = false;
     // Gorgons (Reaper of the Wilds, implementer 3): "{B}: This creature gains deathtouch until end of turn." An until-EOT
@@ -1089,7 +1089,7 @@ struct Permanent
     // never offered in goldfish: the passive opponent never blocks). Read by Permanent::HasKeyword(Deathtouch) and
     // CreatureHasDeathtouch (combat damage, block projections, the duel projection), cleared at every cleanup site lockstep
     // with temp_hexproof, folded NONZERO-gated wherever maze_shield_eot is (it flips mid-turn), refused at dominance's
-    // clean boundary, carried on the duel wire. One more bit of this run (35 of the 40 bits in its 5 bytes -- sizeof
+    // clean boundary, carried on the duel wire. One more bit of this run (bit 36 of the 40 bits in its 5 bytes after the Gorgons merge -- sizeof
     // unchanged; the parent re-measures after merging the other implementers' bits). false for every other deck.
     bool      temp_deathtouch      : 1 = false;
     // Gorgons (Xathrid Gorgon; implementer i4): PETRIFIED -- the EFFECT of Xathrid's activation on THIS object: "It gains
@@ -1104,7 +1104,7 @@ struct Permanent
     bool      petrified            : 1 = false;
     // Gorgons (Xathrid Gorgon): the PETRIFICATION COUNTERS on it (the counter, distinct from the effect above: removing it
     // ends nothing). Two bits, saturating at 3 (no card in any pool puts more than one per activation; the count only
-    // reaches TotalCountersOn and the viewer). Bits 35-37 of this run: sizeof(Permanent) unchanged.
+    // reaches TotalCountersOn and the viewer). Bits 38-39 of this run after the Gorgons merge (petrified is bit 37; 39 of 40 used): sizeof(Permanent) unchanged.
     std::uint8_t petrification_counters : 2 = 0;
     std::uint32_t TempHexproofFromMask() const
     {

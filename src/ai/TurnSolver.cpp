@@ -52139,7 +52139,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                           + (p.temp_base_set ? "S" : "")                // Allosaurus Shepherd's base set
                           + (p.RegenShields() != 0 ? "G" + std::to_string(p.RegenShields()) : std::string())   // P9
                           + (p.maze_shield_eot ? "M" : "")              // W3-OFF: Maze of Ith's prevention
-                          + (p.temp_deathtouch ? "D" : "")              // Gorgons: Reaper's until-EOT deathtouch
+                          + (p.temp_deathtouch ? "K" : "")              // Gorgons: Reaper's until-EOT deathtouch (NOT "D": temp_double_strike's letter)
+                          + (p.petrified ? "P" : "")                    // Gorgons: Xathrid's petrify (indefinite; fail-closed split)
                           + "/c" + p.counters.KeyFragment();
                 if (!seen_equiv.insert(eq).second) { continue; }
                 // The best dork's plain form is replaced by the cast-time pick (above); its strive
