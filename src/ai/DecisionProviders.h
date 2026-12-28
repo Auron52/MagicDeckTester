@@ -555,6 +555,28 @@ public:
         const std::vector<std::pair<std::string,int>>&) const override;
     // MTG_TRIPLE_LAZY_CTT (DEFAULT ON, exact): Ulamog's cast-trigger target fan held lazily, as Blood Sun's.
     bool LazyCastTriggerTargetFan() const override;
+    // THE CLEANUP-DISCARD BUCKETS (USER-ruled 2026-12-27: docs/design/discard-bucket-drafts-curses-pw-triple.md, "Triple
+    // Triad" + revision 1's Eldrazi rule (Q7) and mana quotas (Q8); VERBATIM above TripleTriadProvider::BucketDiscardOn).
+    // Quota-first, board netted first: a land floor (3 lands board + hand, one hand land, a Forest and a red source); ONE
+    // Triple Triad (or one Enlightened Tutor as its proxy); mana toward Triad (6 sources, RRR); one Congregation; the threat
+    // lines (One with the Multiverse, the route / stacker Enlightened Tutor, one Worldly Tutor, the Eldrazi while a route to
+    // One with the Multiverse exists; promoted with One with the Multiverse out or castable next turn); mana toward One with
+    // the Multiverse (8 sources, UU) last. Emperion, route-less Eldrazi, extra tutors and the mana overflow shed first.
+    // ONE index through CleanupDiscardRankingWithOrder. MTG_TRIPLE_BUCKET_DISCARD (heurarm TRIPLE_BUCKET_DISCARD), DEFAULT
+    // ON (USER-directed); =0 -> the generic max-MV ranking. Not prefix-stable while on (the quotas read the hand).
+    static bool BucketDiscardOn();
+    std::vector<int> CleanupDiscardCandidates(
+        const GameState& s, const std::vector<std::string>* required_pieces) const override;
+    bool CleanupDiscardShedStable() const override;
+    // London bottoming by the buckets (docs/design/bucket-bottoming-test-lever.md): every quota counts hand + OUR
+    // battlefield, so on the empty pre-game board they measure the hand alone (test_triple_discard.cpp pins the draft's
+    // "Bottom 1" / "Bottom 2" examples there). A policy switched off has no policy to bottom by.
+    bool HasCleanupDiscardPolicy(const GameState&) const override { return BucketDiscardOn(); }
+    // SHIPPED pre-keep-table bucket bottoming (MTG_TRIPLE_BUCKET_BOTTOM && the buckets on); see the definition.
+    bool ShipsBucketBottoming(const GameState& s) const override;
+    // The full shed order (most expendable first; staged cards omitted), before the engine's protections. Exposed for
+    // the unit tests.
+    static std::vector<int> BucketShedOrder(const GameState& s);
 };
 
 // Zombies starts with the generic search policy. Its own provider gives future
