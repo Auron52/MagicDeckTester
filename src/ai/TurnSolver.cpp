@@ -16473,6 +16473,7 @@ namespace spsx
 inline bool On() { static const bool v = EnvOn("MTG_SPS_XMEMO", true); return v; }
 inline bool Verify() { static const bool v = EnvOn("MTG_SPS_XMEMO_VERIFY"); return v; }
 inline bool GameOn() { static const bool v = EnvOn("MTG_SPSX_GAME", true); return v; }
+inline bool ScryFoldOn() { static const bool v = EnvOn("MTG_SPSX_SCRY_FOLD", true); return v; }
 inline thread_local std::uint64_t t_game_gen = 0;   // ++ by TurnSolver::ClearPerGameCaches (one memo scope per game)
 // Every library's full content and order: the one input a decision scope implied and a game scope must key.
 inline std::uint64_t LibSig(const GameState& state)
@@ -16553,6 +16554,12 @@ inline bool WalkSame(const GameState& state, const Action& a, const Action& b)
     Action c = b;
     c.equiv_ord = a.equiv_ord; c.eval = a.eval; c.cont_pins = a.cont_pins;
     if (c.tutor_target != a.tutor_target && TutorWalkSame(state, a, b)) { c.tutor_target = a.tutor_target; }
+    // MTG_SPSX_SCRY_FOLD (DEFAULT ON; =0 keeps scry_pin strict): a cast's own searched scry pin (the CollectActions
+    // scry-twin post-pass) is read only where the spell RESOLVES (the DirectDamage / DrawSpell / Loran's Escape
+    // resolvers through CastRiders, the Ring tempt's receipt). The payment walk resolves no spell -- it pays each cast
+    // and credits only its mana-relevant effects -- so the twins of one cast walk identically, and paycensus::ActSig
+    // already leaves the pin out of the key. Without this the twins thrashed one slot: each re-walked and overwrote it.
+    if (ScryFoldOn() && c.scry_pin != a.scry_pin) { c.scry_pin = a.scry_pin; }
     return a == c;
 }
 struct Printer
@@ -16573,15 +16580,66 @@ struct Printer
 };
 inline Printer g_printer;
 }   // namespace spsx
+// MTG_OWC_STATS (DIAGNOSTIC, print-only, default OFF; orchard-walk-cost 2026-12-28): where the Orchard subset walk's
+// wall goes -- walk calls / emits / evaluations by site, the SubsetPayableSequential memo's outcomes (with the scry-twin
+// collisions split out), derivations and repeats of identical walk inputs. Counters only; play is byte-identical.
+namespace owcstats
+{
+inline bool On() { static const bool v = EnvOn("MTG_OWC_STATS"); return v; }
+enum C : int { kWalkCalls = 0, kWalkCallsBp, kWalkRepeat, kWalkRepeatEmits, kEmits, kEmitsBp, kEmitStopped,
+               kEmitOwns, kEvalEnum, kEvalEnumBp, kEvalSolve, kSpsCalls, kSpsBypassCtx, kSpsBypassOther, kSpsHit,
+               kSpsMissNew, kSpsActDiff, kSpsActDiffScryOnly, kSpsWalkFalse, kDerive, kDeriveNested, kDeriveInterrupted,
+               kCycWalk, kCycPrep, kCycEvalEnum, kCycSps, kCycDerive, kN };
+inline const char* Name(int c)
+{
+    static const char* n[kN] = { "walk_calls", "walk_calls_bp", "walk_repeat", "walk_repeat_emits", "emits",
+        "emits_bp", "emit_stopped", "emit_owns", "eval_enum", "eval_enum_bp", "eval_solve", "sps_calls",
+        "sps_bypass_ctx", "sps_bypass_other", "sps_hit", "sps_miss_new", "sps_act_diff", "sps_act_diff_scry_only",
+        "sps_walk_false", "derive", "derive_nested", "derive_interrupted", "Gcyc_walk", "Gcyc_prep", "Gcyc_eval_enum",
+        "Gcyc_sps_walk", "Gcyc_derive_outer" };
+    return n[c];
+}
+inline std::atomic<long long> g[kN]{};
+inline void Add(int c, long long v = 1) { g[c].fetch_add(v, std::memory_order_relaxed); }
+struct Printer
+{
+    ~Printer()
+    {
+        if (!On()) { return; }
+        std::string out = "[owc-stats]";
+        for (int c = 0; c < kN; ++c)
+        {
+            const long long v = g[c].load();
+            out += ' '; out += Name(c); out += '=';
+            out += (c >= kCycWalk) ? std::to_string(v / 1000000000LL) : std::to_string(v);
+        }
+        std::fprintf(stderr, "%s\n", out.c_str());
+    }
+};
+inline Printer g_printer;
+}   // namespace owcstats
 template <class F>
 static bool SpsCrossEnumMemo(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel,
                              F&& run)
 {
     // Index carry (MTG_INDEX_CARRY, screening only): a hit would skip the walk's library reads, i.e. under-report
     // accessibility -- the carry's one unsafe direction -- so no memo while a carry sink is live.
-    if (!spsx::On() || HumanPlayActive() || indexcarry::t_sink != nullptr) { return run(); }
+    const bool owc = owcstats::On();
+    if (owc) { owcstats::Add(owcstats::kSpsCalls); }
+    auto owc_run = [&]() -> bool
+    {
+        if (!owc) { return run(); }
+        const unsigned long long t0 = __rdtsc();
+        const bool r = run();
+        owcstats::Add(owcstats::kCycSps, static_cast<long long>(__rdtsc() - t0));
+        if (!r) { owcstats::Add(owcstats::kSpsWalkFalse); }
+        return r;
+    };
+    if (!spsx::On() || HumanPlayActive() || indexcarry::t_sink != nullptr)
+    { if (owc) { owcstats::Add(owcstats::kSpsBypassOther); } return owc_run(); }
     if (CurrentPlanContext() != nullptr || CurrentPlanTraits() != nullptr)
-    { if (spsx::Verify()) { spsx::g_bypass_ctx.fetch_add(1, std::memory_order_relaxed); } return run(); }
+    { if (spsx::Verify()) { spsx::g_bypass_ctx.fetch_add(1, std::memory_order_relaxed); }
+      if (owc) { owcstats::Add(owcstats::kSpsBypassCtx); } return owc_run(); }
     // The memo's state lives in namespace spsx (t_epoch / t_bytes / t_table / t_arm_seen) so the observer scope can
     // swap it; these are references to it.
     std::uint64_t& epoch = spsx::t_epoch;
@@ -16636,7 +16694,7 @@ static bool SpsCrossEnumMemo(const GameState& state, const std::vector<Action>& 
         const unsigned long long r0 = combatpin::t_reads;
         SearchBudget* const db = TurnSolver::DecisionBudget();
         const long long u0 = db != nullptr ? db->Used() : 0;
-        const bool r = run();
+        const bool r = owc_run();
         if (!workctr::StoresAllowed() || (db != nullptr && db->Used() != u0)) { return r; }
         spsx::Entry& slot = table[key];   // looked up after run(): a nested probe may have rehashed the table
         bytes += sel.size() * sizeof(Action);
@@ -16658,6 +16716,7 @@ static bool SpsCrossEnumMemo(const GameState& state, const std::vector<Action>& 
             const bool memo = it->second.verdict;   // `it` is not used past this point (run() may rehash)
             if (!spsx::Verify())
             {
+                if (owc) { owcstats::Add(owcstats::kSpsHit); }
                 for (int k = 0; k < workctr::kKinds; ++k)
                 { if (it->second.work[k] != 0) { workctr::IncReplayed(k, it->second.work[k]); } }
                 combatpin::t_reads += it->second.cp_reads;
@@ -16674,8 +16733,24 @@ static bool SpsCrossEnumMemo(const GameState& state, const std::vector<Action>& 
             return r;
         }
         if (spsx::Verify()) { spsx::g_act_diff.fetch_add(1, std::memory_order_relaxed); }
+        if (owc)
+        {
+            owcstats::Add(owcstats::kSpsActDiff);
+            bool scry_only = it->second.acts.size() == sel.size();
+            for (std::size_t i = 0; scry_only && i < sel.size(); ++i)
+            {
+                Action c = cands[static_cast<std::size_t>(sel[i])];
+                c.scry_pin = it->second.acts[i].scry_pin;
+                scry_only = spsx::WalkSame(state, it->second.acts[i], c);
+            }
+            if (scry_only) { owcstats::Add(owcstats::kSpsActDiffScryOnly); }
+        }
     }
-    else if (spsx::Verify()) { spsx::g_misses.fetch_add(1, std::memory_order_relaxed); }
+    else
+    {
+        if (spsx::Verify()) { spsx::g_misses.fetch_add(1, std::memory_order_relaxed); }
+        if (owc) { owcstats::Add(owcstats::kSpsMissNew); }
+    }
     return walk_and_store();
 }
 
@@ -50093,10 +50168,84 @@ static void WalkPlanOwnedOrchardSubsets(OrchardSubsetContext& original,
     };
     add_context(prepared, 1); add_context(original, 0);
     auto stopped = [&]() { return original.stopped() || prepared.stopped(); };
+    // MTG_ORCHARD_PREP_FOLD (DEFAULT ON; =0 asks OrchardSelectionUsesPreparation at every emitted selection). An EXACT
+    // collapse of the per-selection context test, which copied the selection's actions, hoisted its cantrips and sorted
+    // it into cast order at EVERY emit (orchard-walk-cost 2026-12-28: ~30% of Hinata h102's wall). Two parts:
+    //  (1) The test answers "is the first breakpoint opener in cast order a payoff?". Only hand casts enter the order
+    //      (PlanCastOrder), so with no opener among the selected hand casts the answer is false, and when the openers
+    //      are all payoffs (or none is) the order cannot change it. Openers and payoffs are per candidate, read once.
+    //  (2) Otherwise the answer is memoised for this walk on the selection with each scry twin replaced by its
+    //      untwinned base (same position): a twin differs from its base in Action::scry_pin alone, which neither the
+    //      cantrip hoist, the cast-order comparator, the provider's arrangement, the opener class nor the payoff number
+    //      reads (the pin is read only where the spell resolves). Only selections holding a twinned cast are stored.
+    static const bool s_prep_fold = EnvOn("MTG_ORCHARD_PREP_FOLD", true);
+    const std::size_t nd = domain.candidates.size();
+    std::vector<signed char> prep_opener(s_prep_fold ? nd : 0, 0), prep_payoff(s_prep_fold ? nd : 0, 0);
+    std::vector<int> prep_rep(s_prep_fold ? nd : 0, 0);
+    std::vector<char> prep_twinned(s_prep_fold ? nd : 0, 0);
+    if (s_prep_fold)
+    {
+        for (std::size_t k = 0; k < nd; ++k)
+        {
+            const Action& a = domain.candidates[k];
+            prep_opener[k] = a.kind == Action::Kind::CastFromHand && CastOpensUnseen(original.board, a) ? 1 : 0;
+            prep_payoff[k] = std::find(payoffs.begin(), payoffs.end(), AutomaticOrchardCardNumber(original.board, a))
+                             != payoffs.end() ? 1 : 0;
+            prep_rep[k] = static_cast<int>(k);
+            if (a.scry_pin < 0) { continue; }
+            for (std::size_t b = 0; b < nd; ++b)
+            {
+                const Action& base = domain.candidates[b];
+                if (b == k || base.scry_pin >= 0) { continue; }
+                Action probe = a;
+                probe.scry_pin = base.scry_pin;
+                if (probe == base) { prep_rep[k] = static_cast<int>(b); prep_twinned[k] = 1; prep_twinned[b] = 1; break; }
+            }
+        }
+    }
+    struct PrepKeyHash
+    {
+        std::size_t operator()(const std::vector<int>& v) const
+        {
+            std::uint64_t h = 0x9E3779B97F4A7C15ull;
+            for (int x : v) { h = boardid::Mix(h, static_cast<std::uint64_t>(x)); }
+            return static_cast<std::size_t>(h);
+        }
+    };
+    std::unordered_map<std::vector<int>, bool, PrepKeyHash> prep_memo;
+    std::vector<int> prep_key;
+    auto uses_preparation = [&](const std::vector<int>& selected) -> bool
+    {
+        if (!s_prep_fold) { return OrchardSelectionUsesPreparation(original.board, domain.candidates, selected, payoffs); }
+        int openers = 0, opener_payoffs = 0;
+        bool twinned = false;
+        for (int k : selected)
+        {
+            const std::size_t u = static_cast<std::size_t>(k);
+            if (prep_opener[u] != 0) { ++openers; opener_payoffs += prep_payoff[u]; }
+            twinned = twinned || prep_twinned[u] != 0;
+        }
+        if (openers == 0 || opener_payoffs == 0) { return false; }
+        if (opener_payoffs == openers) { return true; }
+        if (!twinned) { return OrchardSelectionUsesPreparation(original.board, domain.candidates, selected, payoffs); }
+        prep_key.clear();
+        for (int k : selected) { prep_key.push_back(prep_rep[static_cast<std::size_t>(k)]); }
+        auto hit = prep_memo.find(prep_key);
+        if (hit != prep_memo.end()) { return hit->second; }
+        const bool r = OrchardSelectionUsesPreparation(original.board, domain.candidates, selected, payoffs);
+        prep_memo.emplace(prep_key, r);
+        return r;
+    };
     const auto emit = [&](std::vector<int>& selected)
     {
-        if (stopped()) { return true; }
-        const bool owns = OrchardSelectionUsesPreparation(original.board, domain.candidates, selected, payoffs);
+        if (stopped()) { if (owcstats::On()) { owcstats::Add(owcstats::kEmitStopped); } return true; }
+        const unsigned long long owc_p0 = owcstats::On() ? __rdtsc() : 0;
+        const bool owns = uses_preparation(selected);
+        if (owcstats::On())
+        {
+            owcstats::Add(owcstats::kCycPrep, static_cast<long long>(__rdtsc() - owc_p0));
+            if (owns) { owcstats::Add(owcstats::kEmitOwns); }
+        }
         OrchardSubsetContext& context = owns ? prepared : original;
         if (!context.active) { return false; }
         std::vector<int> mapped = context.automatic;
@@ -73953,6 +74102,28 @@ static void WalkOrchardDomain(const GameState& state, const OrchardSubsetDomain&
     bool splice_collapse, bool land_prefix,
     const OrchardSubsetEmit& emit, const std::function<bool()>& stopped)
 {
+    const bool owc = owcstats::On();
+    const unsigned long long owc_t0 = owc ? __rdtsc() : 0;
+    long long owc_emits = 0;
+    bool owc_repeat = false;
+    if (owc)
+    {
+        owcstats::Add(g_bp_enum_depth > 0 ? owcstats::kWalkCallsBp : owcstats::kWalkCalls);
+        static thread_local std::unordered_map<std::uint64_t, int> seen;
+        if (seen.size() > (1u << 22)) { seen.clear(); }
+        std::uint64_t h = boardid::BoardHash(state);
+        h = boardid::Mix(h, spsx::LibSig(state));
+        h = boardid::Mix(h, static_cast<std::uint64_t>(g_bp_enum_depth) * 31 + (fold_dup ? 1 : 0) + (land_prefix ? 2 : 0));
+        for (const Action& a : domain.candidates)
+        { h = boardid::Mix(h, paycensus::ActSig(a)); h = boardid::Mix(h, static_cast<std::uint64_t>(a.scry_pin + 2) * 7 + static_cast<std::uint64_t>(a.hand_index + 3)); }
+        for (const auto& gp : domain.groups) { h = boardid::Mix(h, 0x6A6Aull + gp.size()); for (int j : gp) { h = boardid::Mix(h, static_cast<std::uint64_t>(j)); } }
+        for (int j : domain.independent) { h = boardid::Mix(h, 0x1D1Dull + static_cast<std::uint64_t>(j)); }
+        owc_repeat = ++seen[h] > 1;
+        if (owc_repeat) { owcstats::Add(owcstats::kWalkRepeat); }
+    }
+    struct OwcEnd { bool on; unsigned long long t0; const long long& emits; bool rep;
+        ~OwcEnd() { if (!on) { return; } owcstats::Add(owcstats::kCycWalk, static_cast<long long>(__rdtsc() - t0));
+                    if (rep) { owcstats::Add(owcstats::kWalkRepeatEmits, emits); } } } owc_end{ owc, owc_t0, owc_emits, owc_repeat };
     std::vector<Action> candidates = domain.candidates;
     RenumberFoldOrds(candidates, domain.groups, domain.independent, domain.automatic);
     bool any_splice = false, any_accel = false;
@@ -73975,6 +74146,7 @@ static void WalkOrchardDomain(const GameState& state, const OrchardSubsetDomain&
     bool stop_requested = false;
     const auto deliver = [&](const std::vector<int>& variable)
     {
+        if (owc) { ++owc_emits; owcstats::Add(g_bp_enum_depth > 0 ? owcstats::kEmitsBp : owcstats::kEmits); }
         std::vector<int> selected = variable;
         stop_requested = emit(selected);
     };
@@ -77217,6 +77389,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
                 // Solve already owns an implicit idle at value -1. Rescoring it
                 // as zero would displace neutral casts on the empty-mask tie.
                 // Forced-only selections still need their ordinary evaluation.
+                if (owcstats::On()) { owcstats::Add(owcstats::kEvalSolve); }
                 if (!selected.empty() && vial_ok(selected)) { consider(selected); }
             }, [&]() { return walk_exhausted; },
             [&](const OrchardSubsetDomain& domain, const OrchardSubsetEmit& emit)
@@ -108265,7 +108438,13 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                     ~MemoRestore() { paymemo::t_top = previous; } } restore;
                 paymemo::t_top = &_pay_memo;
                 groupwave::ContextScope wave(evaluator_wave, &evaluator_required);
+                const unsigned long long owc_e0 = owcstats::On() ? __rdtsc() : 0;
                 eval_and_push_gated(selected);
+                if (owcstats::On())
+                {
+                    owcstats::Add(g_bp_enum_depth > 0 ? owcstats::kEvalEnumBp : owcstats::kEvalEnum);
+                    owcstats::Add(owcstats::kCycEvalEnum, static_cast<long long>(__rdtsc() - owc_e0));
+                }
             }, [&]() { return enum_priced_stop || enum_void_poll(); },
             [&](const OrchardSubsetDomain& domain, const OrchardSubsetEmit& emit)
             {
@@ -164101,6 +164280,13 @@ static std::vector<TurnSolver::Plan> BpDeriveContinuationList(const GameState& s
             manaoracle::DeriveCensusAdd(slot, (t1.tv_sec - t0.tv_sec) * 1000000000LL + (t1.tv_nsec - t0.tv_nsec));
         }
     } derive_census(front_only);
+    struct OwcDerive
+    {
+        bool outer; unsigned long long t0;
+        OwcDerive() : outer(owcstats::On() && g_bp_enum_depth == 0), t0(outer ? __rdtsc() : 0)
+        { if (owcstats::On()) { owcstats::Add(g_bp_enum_depth == 0 ? owcstats::kDerive : owcstats::kDeriveNested); } }
+        ~OwcDerive() { if (outer) { owcstats::Add(owcstats::kCycDerive, static_cast<long long>(__rdtsc() - t0)); } }
+    } owc_derive;
     bpreenum::t_last_kind = -1;
     routetape::Suspend _rts;   // a continuation DERIVATION is not a route link's own resolution
     // Blood Sun step 6: a continuation WAVE's own frame (revwave::t_cont_wave = k: keep wave k's tranche below); a
@@ -164239,6 +164425,7 @@ static std::vector<TurnSolver::Plan> BpDeriveContinuationList(const GameState& s
         }
     }
     const bool bp_interrupted = g_bp_derive_interrupted;
+    if (bp_interrupted && owcstats::On()) { owcstats::Add(owcstats::kDeriveInterrupted); }
     g_bp_derive_interrupted = bp_outer_interrupted || bp_interrupted;
     if (bp_interrupted)
     {
