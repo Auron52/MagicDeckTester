@@ -1340,9 +1340,9 @@ TEST_CASE("Curses: the Cruel Reality tutor restriction is projection-based -- of
     CHECK(menu(soon) == std::vector<std::string>{ "Curse of Thirst" });
     // (b) Kill far (life 20): nothing now -> upkeep 5; Cruel Reality now (sacrifice at 1, then 5 a turn with the fetched
     // Thirst) -> upkeep 4: it helps even with a creature to sacrifice first -> offered.
-    GameState far = base({ "Cruel Reality", "Curse of Thirst" }, 20);
-    CHECK_FALSE(LwProv().CurseTutorExcludes(far, 0, 1, "Cruel Reality"));
-    CHECK(has(menu(far), "Cruel Reality"));
+    GameState distantKill = base({ "Cruel Reality", "Curse of Thirst" }, 20);
+    CHECK_FALSE(LwProv().CurseTutorExcludes(distantKill, 0, 1, "Cruel Reality"));
+    CHECK(has(menu(distantKill), "Cruel Reality"));
     // (c) Cruel Reality the only name: offered (also when the kill is soon).
     GameState only = base({ "Cruel Reality" }, 2);
     CHECK_FALSE(LwProv().CurseTutorExcludes(only, 0, 1, "Cruel Reality"));
