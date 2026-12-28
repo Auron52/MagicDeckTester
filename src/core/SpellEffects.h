@@ -10531,6 +10531,42 @@ inline void ResolveChandraExileCast(GameState& state, int controller, const Card
         std::string selected_option = cast_option;
         bool payable = d && !d->card.IsLand() && g_paid_exile_cast && !selected_option.empty()
                     && (*g_paid_exile_cast)(state, controller, card, selected_option, true);
+        // THE BLIND REAL RESOLUTION (s7fix-ee item 1). A non-clairvoyant duel side planned the +1 on a SAMPLED library:
+        // its pin names that sample's top card (NcK.h PostRevealLoyaltyPin), and the executor's cast host refuses an
+        // option for any other card, so a +1 that exiled a castable Lightning Bolt the sample did not hold declined it.
+        // The cast-or-decline is chosen after the exile, on the card actually exiled: the blind outcome chooser (a duel
+        // side's real turn only; null in every search, rollout and goldfish) values "decline: 2 damage to each opponent"
+        // and each payable cast option on the same blinded sample and picks. Unset chooser: the pin's rule, as before.
+        if (d && !d->card.IsLand() && g_paid_exile_cast && !g_play_free_cast_chooser && g_blind_outcome_chooser != nullptr)
+        {
+            const auto options = CollectChandraPaidCastOptions(state, controller, card);
+            if (!options.empty())
+            {
+                const PaidExileCastFn* host = g_paid_exile_cast;
+                const int r = AskBlindOutcome(state, static_cast<int>(options.size()) + 1,
+                    [&](int i, GameState& c)
+                    {
+                        bool cast_i = false;
+                        if (i > 0)
+                        {
+                            for (auto it = c.exile.end(); it != c.exile.begin(); )
+                            { --it; if (it->m_number == card.m_number && it->m_name == card.m_name) { c.exile.erase(it); break; } }
+                            const PaidExileCastScope _h(host);
+                            cast_i = (*host)(c, controller, card, options[static_cast<std::size_t>(i - 1)].encoded, false);
+                            if (!cast_i) { c.exile.push_back(card); }
+                        }
+                        if (!cast_i)
+                        {
+                            for (int head = 0; head < gamesetup::OpponentHeads(); ++head)
+                            { DealPermanentAbilityDamage(c, controller, source, 2, 0, false); }
+                        }
+                    },
+                    nullptr, "chandra-exile-cast");
+                if (r == 0) { payable = false; take = false; }
+                else if (r > 0 && r <= static_cast<int>(options.size()))
+                { payable = true; take = true; selected_option = options[static_cast<std::size_t>(r - 1)].encoded; }
+            }
+        }
         if (d && !d->card.IsLand() && g_paid_exile_cast && g_play_free_cast_chooser)
         {
             // Resolve cost choices only AFTER the library card is exiled and public. Each

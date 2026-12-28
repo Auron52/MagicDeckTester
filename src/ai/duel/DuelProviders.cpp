@@ -523,10 +523,20 @@ void RuledFetchPrune(const GameState& state, int controller, std::vector<std::st
     }
     // One target -- plus, when the basics rule fronted a basic (cands[0]), that basic first: the rule orders, so a
     // single-target outcome here may not drop the basic it ranks first (nor may the rule drop this pick).
+    // AGAINST A NONBASIC PUNISHER THE BASIC IS NEVER PRUNED (s7fix-ee item 5; S7__EE__MBurn__01 seq 87-88). When no basic
+    // has the best need score (BestBasicFirst false: here Temple Garden added a third white source for a hand of WW
+    // spells), a one-target outcome below kept the nonbasic ALONE -- the end-step crack offered "Temple Garden (of 1)"
+    // with four Forests in the library against two Price of Progress. The WP21 single picks price only a shock's life, not
+    // a punisher (the header above), and the USER's basics rule is an ORDER, "not a hard prune as we need to fill in our
+    // colours" (2026-12-28): the colour-filling dual stays first and the best basic (`basic`: the most needs met, then
+    // need) stays searched beside it, so the search weighs the extra source against the Price damage. Only while the
+    // rule is live (`basics_first`: the opponent's list holds a punisher); off it, one target as before.
     auto keep = [&](int i)
     {
         const std::string n = cands[static_cast<std::size_t>(i)];
         if (basic_front && i != 0) { const std::string b = cands.front(); cands.assign({ b, n }); return; }
+        if (basics_first && !basic_front && basic >= 0 && basic != i)
+        { const std::string b = cands[static_cast<std::size_t>(basic)]; cands.assign({ n, b }); return; }
         cands.assign(1, n);
     };
     // THE UNTAPPED AXIS (duel-fetchfix, 2026-12-28). On OUR turn the one-target outcomes below that keep the
