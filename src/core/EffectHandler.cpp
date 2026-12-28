@@ -188,6 +188,9 @@ void EffectHandler::EnterBattlefield(GameState& state, const StackEntry& entry,
         PutPlusCounters(state, perm, ctrs);
     }
     state.battlefield.push_back(perm);
+    // CR 704.5m at the type change (a kicked Tide Shaper's Island, Harbinger of the Seas): the entrant stays last.
+    // Rollout twin: apply_one's creature-enter branch.
+    SweepAurasAfterLandTypeChange(state, def.params);
 
     // Dragonstorm kill-engine (executor side): a Dragon entering fires the shared cascade --
     // Scourge's ETB ping + Lathliss's 5/5 token. No-op for every non-Dragon permanent (early
@@ -579,6 +582,8 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                                             /*respond_window=*/true);
                     PerformLightPawsAttach(state, entry.controller_index,
                                            def.card.m_mana_cost.ManaValue(), "EXEC");
+                    // CR 704.5m at the type change (Spreading Seas on a Sprawl's Forest). Rollout twin: apply_one.
+                    SweepAurasAfterLandTypeChange(state, def.params);
                 }
                 // ETB "each opponent gains N life" (Aria of Flame) -> reversed to damage by
                 // a Tainted Remedy / Plague Drone via OpponentGainsLife. Once per head (2HG =
