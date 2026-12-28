@@ -1079,3 +1079,50 @@ Timers: owner PID2338368/session95822 and standby PID2338354/session49562 actual
 
 Remaining: finish independent Stuffy scope and its unlimited audit; apply and verify the narrow Soulfire fix; resolve actual canonical backstop cost and reject or remeasure Hinata policy appropriately; final source-matched PGO, one fresh pooled smoke/regression, same-pool ALL74/Coin cost gate, Coin-entry overnight, final static/viewer/GT checks, shared push-queue landing, safe PRIMARY update/build and viewer startup, then Triple Triad. No final GT or shared landing has occurred.
 
+
+## Fiery Gambit searched target: cost work — 2026-12-28 18:15 UTC
+
+Branch `wip/coin-fiery-target-20261228`: 04d6cde80 (the searched target/copy-target/stop fix, rebased onto
+149964dc3) + 8f08ef3a7 (cost work). Not landed; the parent lands it with a GT accept.
+
+**Where the original fix's cost came from** (29 high-growth std games, units vs base = 1.00):
+original fix 2.57x / maxRSS 985 MB vs 321 MB. Removing the copy fan: 2.11x; removing the stop key: 1.73x;
+removing both target fans (stop key only): 1.39x. Most of it was the beyond-the-horizon playout branching
+on target x copy target x stop; the remainder is the in-window stop key, which is the correctness fix.
+
+**What 8f08ef3a7 does**
+- Narrowed tail rollout (`t_rollout_narrow`, beyond the horizon only): no target / copy-target / stop fan;
+  keeps the stop the base dedup used to keep. Permitted greedy (playout policy past the horizon).
+- `MTG_FIERY_FLIP_FOLD` (default ON, identity fold): a stop holding a lost flip at the most thumbs the plan
+  can have does nothing, so its copy fan (and the target fan when the original also loses at every thumb
+  count) folds to one cast. Off in human play and with blind flips.
+- Completeness: the Krark copy may target any legal creature except the original's target (the old fan could
+  not hit the second of two identical Spirits).
+- `MTG_FIERY_OPPOSING_DOMINANCE` (default OFF, USER decision): goldfish strategy-stealing prune of
+  own-creature targets while an opposing creature is legal.
+
+**500-game A/B** (400 std seed 61001+c / gi c, 100 2HG seed 62001+c life 30 heads 2; d5 b20, profile,
+MTG_PGO=0; side slot 2x6 threads). Units are the currency (ms are box-load dependent across runs).
+
+| Arm | net turns (std / 2HG) | slower | faster | units/game | x base | peak RSS |
+|---|---|---|---|---|---|---|
+| base 149964dc3 | — | — | — | 213,367 | 1.000 | 2.08 GB |
+| fix (8f08ef3a7) | +4 / 0 | gi49 6→7, gi240 4→5, gi304 6→7, gi369 5→6 | none | 226,856 | 1.063 (std 1.048, 2HG 1.165) | 3.93 GB |
+| fix + OPPOSING_DOMINANCE=1 | +2 / 0 | gi49 6→7, gi240 4→5 | none | 221,990 | 1.040 (std 1.030, 2HG 1.106) | 1.89 GB |
+
+Identical digests: fix 478/500, fix+dominance 483/500. Dominance vs fix: 493/500 identical, gi304 and gi369
+return to base's exact games.
+
+**Recovery ladder (fix binary)**: gi240 T4 at d5 b80 (= base); gi304 T5 at d5 b80 (< base T6); gi49 T7 at
+d5 b80 and b320, T6 at d8 b0 (= base, 6.6M units); gi369 T4 at d8 b0 (< base T5). Every slower game recovers.
+Mechanisms: gi240 diverges at T2 (Shivan Reef + Krark's Thumb instead of Sulfur Falls; no Muddle transmute
+on T3); gi304 casts Fiery in main 1 at T6 instead of base's main-2 chain (budget dilution).
+
+**Memory**: the 3.93 GB peak is one game (2hg_gi57, alone in flight, plan cache 13M, 6.14M units vs base's
+4.98M): per-decision TT fill bounded by a RAM-derived cap (MemBudget sizes from MemTotal/2, not
+`MTG_RSS_CAP_GB`). Not a leak. The original fix's 4 GB cap kills came from the full rollout fans, now gone.
+
+**Verification**: the committed (DIAG-free) binary reproduces the measured binary's digests on 16/16 sampled
+games; unit run below.
+
+Unit run (build of 8f08ef3a7's source): 5698/5698 test cases pass, including the 14 Fiery cases (795 assertions).
