@@ -27,6 +27,7 @@
 #include "duel/DuelChannel.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <map>
 #include <set>
 #include <string>
@@ -474,4 +475,112 @@ TEST_CASE("duel NC K: publicly known hand cards and a revealed top stay put in e
         for (std::size_t i = 0; i < b.players[1].library.size(); ++i) { lb.push_back(b.players[1].library.RawAt(i).m_number); }
         CHECK(la == lb);
     }
+}
+
+// THE SOUND BOUND (nck::BestCase / nck::CannotBeat; MTG_NCK_BOUND, AIEngine's cross-evaluation; logs/duel/slow-cases.md).
+// A candidate is dropped before its remaining samples are scored only when even its best case (every unscored sample a
+// win on the current turn) is strictly worse than a fully scored leader, so the played plan never changes.
+TEST_CASE("duel NC K: the sound bound drops only candidates that can never be picked")
+{
+    constexpr int kMax = 15;
+    constexpr int kNoWin = kMax + 1;
+    constexpr int kNow = 3;
+    const nck::Agg lead = nck::Aggregate({ 5, 5, 6, 6 }, kMax);   // 4 wins, sum 22
+    // Two samples known as no-wins: at most 2 wins, strictly fewer than the leader's 4.
+    CHECK(nck::CannotBeat(lead, { kNoWin, kNoWin, 0, 0 }, { 1, 1, 0, 0 }, kNow, kMax));
+    // One no-win known: 3 wins at most -- still strictly fewer.
+    CHECK(nck::CannotBeat(lead, { kNoWin, 0, 0, 0 }, { 1, 0, 0, 0 }, kNow, kMax));
+    // Two wins known, two unscored: could still win all 4 with sum 7 + 7 + 3 + 3 = 20 < 22, so it is kept.
+    CHECK_FALSE(nck::CannotBeat(lead, { 7, 7, 0, 0 }, { 1, 1, 0, 0 }, kNow, kMax));
+    // Every sample known, an EXACT tie with the leader: kept (the land-drop / value tie keys decide it).
+    CHECK_FALSE(nck::CannotBeat(lead, { 6, 6, 5, 5 }, { 1, 1, 1, 1 }, kNow, kMax));
+    // Every sample known, one turn slower in total: dropped.
+    CHECK(nck::CannotBeat(lead, { 6, 6, 6, 5 }, { 1, 1, 1, 1 }, kNow, kMax));
+    // Absent on a known sample: the aggregate drops it anyway.
+    CHECK(nck::CannotBeat(lead, { -1, 0, 0, 0 }, { 1, 0, 0, 0 }, kNow, kMax));
+    // The best case reads only known samples; unknown ones are a win on the current turn.
+    CHECK(nck::BestCase({ 99, 9, 0 }, { 1, 1, 0 }, kNow, kMax).wins == doctest::Approx(2.0));
+    CHECK(nck::BestCase({ 99, 9, 0 }, { 1, 1, 0 }, kNow, kMax).sum == doctest::Approx(kNoWin + 9 + kNow));
+
+    // PROPERTY: on random tables the bound (leader = the most-proposed candidate, scored first on every sample; the
+    // rest sample-major, dropped once CannotBeat) never changes Pick's choice, with random land-drop tie keys.
+    std::uint64_t rng = 0x9E3779B97F4A7C15ull;
+    auto next = [&](int m) { rng = rng * 6364136223846793005ull + 1442695040888963407ull; return static_cast<int>((rng >> 33) % static_cast<std::uint64_t>(m)); };
+    int pruned_total = 0;
+    for (int trial = 0; trial < 4000; ++trial)
+    {
+        const int K = 2 + next(7);
+        const int n = 2 + next(6);
+        std::vector<std::vector<int>> vals(static_cast<std::size_t>(n), std::vector<int>(static_cast<std::size_t>(K)));
+        std::vector<std::vector<char>> own(static_cast<std::size_t>(n), std::vector<char>(static_cast<std::size_t>(K), 0));
+        std::vector<int> tie(static_cast<std::size_t>(n));
+        for (int c = 0; c < n; ++c)
+        {
+            tie[static_cast<std::size_t>(c)] = next(3);
+            for (int k = 0; k < K; ++k)
+            {
+                const int r = next(20);
+                vals[static_cast<std::size_t>(c)][static_cast<std::size_t>(k)] = r == 0 ? -1 : r < 8 ? kNoWin : kNow + next(6);
+            }
+        }
+        for (int k = 0; k < K; ++k)   // each sample proposed one candidate (its own search's answer)
+        {
+            const int c = next(n);
+            own[static_cast<std::size_t>(c)][static_cast<std::size_t>(k)] = 1;
+            if (vals[static_cast<std::size_t>(c)][static_cast<std::size_t>(k)] < 0) { vals[static_cast<std::size_t>(c)][static_cast<std::size_t>(k)] = kNoWin; }
+        }
+        // Reference: every candidate fully scored; absent ones dropped.
+        std::vector<std::vector<int>> ref_v;
+        std::vector<int> ref_i, ref_t;
+        for (int c = 0; c < n; ++c)
+        {
+            const auto& v = vals[static_cast<std::size_t>(c)];
+            if (std::find_if(v.begin(), v.end(), [](int x) { return x < 0; }) != v.end()) { continue; }
+            ref_v.push_back(v); ref_i.push_back(c); ref_t.push_back(tie[static_cast<std::size_t>(c)]);
+        }
+        const int ref = nck::Pick(ref_v, kMax, {}, ref_t);
+        // The bounded walk.
+        std::vector<std::vector<char>> known = own;
+        std::vector<char> bounded(static_cast<std::size_t>(n), 0);
+        auto absent_known = [&](int c)
+        {
+            for (int k = 0; k < K; ++k)
+            { if (known[static_cast<std::size_t>(c)][static_cast<std::size_t>(k)] && vals[static_cast<std::size_t>(c)][static_cast<std::size_t>(k)] < 0) { return true; } }
+            return false;
+        };
+        int L = 0, most = -1;
+        for (int c = 0; c < n; ++c)
+        {
+            int m = 0;
+            for (char x : own[static_cast<std::size_t>(c)]) { m += x; }
+            if (m > most) { most = m; L = c; }
+        }
+        for (int k = 0; k < K && !absent_known(L); ++k) { known[static_cast<std::size_t>(L)][static_cast<std::size_t>(k)] = 1; }
+        bool have_lead = !absent_known(L);
+        for (int k = 0; k < K && have_lead; ++k) { have_lead = known[static_cast<std::size_t>(L)][static_cast<std::size_t>(k)] != 0; }
+        const nck::Agg lead_l = nck::Aggregate(vals[static_cast<std::size_t>(L)], kMax);
+        for (int k = 0; k < K; ++k)
+        {
+            for (int c = 0; c < n; ++c)
+            {
+                if (c == L || bounded[static_cast<std::size_t>(c)] || known[static_cast<std::size_t>(c)][static_cast<std::size_t>(k)]) { continue; }
+                if (absent_known(c) || (have_lead && nck::CannotBeat(lead_l, vals[static_cast<std::size_t>(c)], known[static_cast<std::size_t>(c)], kNow, kMax)))
+                { bounded[static_cast<std::size_t>(c)] = 1; ++pruned_total; continue; }
+                known[static_cast<std::size_t>(c)][static_cast<std::size_t>(k)] = 1;
+            }
+        }
+        std::vector<std::vector<int>> got_v;
+        std::vector<int> got_i, got_t;
+        for (int c = 0; c < n; ++c)
+        {
+            if (bounded[static_cast<std::size_t>(c)]) { continue; }
+            const auto& v = vals[static_cast<std::size_t>(c)];
+            if (std::find_if(v.begin(), v.end(), [](int x) { return x < 0; }) != v.end()) { continue; }
+            got_v.push_back(v); got_i.push_back(c); got_t.push_back(tie[static_cast<std::size_t>(c)]);
+        }
+        const int got = nck::Pick(got_v, kMax, {}, got_t);
+        REQUIRE((ref < 0) == (got < 0));
+        if (ref >= 0) { CHECK(ref_i[static_cast<std::size_t>(ref)] == got_i[static_cast<std::size_t>(got)]); }
+    }
+    CHECK(pruned_total > 0);   // the property is not vacuous
 }

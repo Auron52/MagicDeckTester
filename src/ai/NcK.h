@@ -283,6 +283,37 @@ inline int Pick(const std::vector<std::vector<int>>& values, int max_turns, cons
     return best;
 }
 
+// THE SOUND BOUND OF THE CROSS-EVALUATION (MTG_NCK_BOUND, DEFAULT ON, =0 scores every candidate on every sample as
+// before; logs/duel/slow-cases.md). Stage 2 scores each candidate on every sample with a full decision budget, and
+// those restricted searches are 55-67% of a duel side's real-turn search units (set6, census, int10). Pick is
+// lexicographic -- samples won, then the sum of win turns (no win = max_turns + 1), then tie keys -- so a candidate
+// whose BEST POSSIBLE aggregate is still strictly worse than a fully scored candidate's can never be played, whatever
+// its unscored samples hold. Its best case: every unscored sample a win on the current turn `now` (no line wins earlier
+// than the turn being decided). Such a candidate is dropped without its remaining searches. An exact tie with the
+// leader is NOT strictly worse, so it is kept (the land-drop / value tie keys still see it). A candidate already absent
+// on a sample (-1) is dropped by the aggregate anyway, so its remaining searches are skipped too. Pure; unit-tested
+// (test/unit/test_duel_nck.cpp). `known[k]` != 0: values[k] is final (the sample's own proposal, or scored).
+inline Agg BestCase(const std::vector<int>& vals, const std::vector<char>& known, int now, int max_turns)
+{
+    Agg a;
+    for (std::size_t k = 0; k < vals.size(); ++k)
+    {
+        const bool kn = k < known.size() && known[k] != 0;
+        const int v = kn ? (vals[k] > max_turns ? max_turns + 1 : vals[k]) : now;
+        if (v <= max_turns) { a.wins += 1.0; }
+        a.sum += v;
+    }
+    return a;
+}
+inline bool CannotBeat(const Agg& lead, const std::vector<int>& vals, const std::vector<char>& known, int now, int max_turns)
+{
+    for (std::size_t k = 0; k < vals.size() && k < known.size(); ++k)
+    {
+        if (known[k] != 0 && vals[k] < 0) { return true; }   // absent somewhere: never in the aggregate
+    }
+    return Better(lead, BestCase(vals, known, now, max_turns));
+}
+
 // ===================================================================================================================
 // WIN PROBABILITY (MTG_DUEL_WINPROB, heurarm DUEL_WINPROB; DEFAULT OFF until its A/B; docs/design/duel-winprob.md).
 // USER 2026-12-26: "Yes, what we are optimizing for here is not the same as goldfishing. We should be optimizing for win%
