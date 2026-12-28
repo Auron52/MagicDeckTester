@@ -10,6 +10,7 @@
 // side's real turn), the ROOT KEY that names a root decision independent of the sample it was found in, the ROOT
 // FILTER the search reads at its root, and the pure aggregation (unit-tested: test/unit/test_duel_nck.cpp).
 #include "TurnSolver.h"
+#include "../core/EnvFlags.h"   // EnvOn: MTG_NCK_KEY_AXES
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -59,23 +60,111 @@ inline std::string TargetKey(int n, const GameState* root)
     }
     return std::to_string(n);
 }
+// THE ROOT DECISION'S FULL AXES (MTG_NCK_KEY_AXES, DEFAULT ON; logs/duel/duel-rootkey.md). The key above named the
+// land and each action's card / X / Aura target / tutor target only, so plans that differ in another axis the side
+// commits to at the root -- the searched dig (Plan::dig_choice: the dig base 2 and its no-dig twin 0), a kicker, an
+// alternative cost, a mode, a player target, an ability mode, the payment mode -- were ONE candidate. Each sample then
+// scored whichever variant ITS search preferred (a per-sample, i.e. clairvoyant, choice of the axis), while the line
+// played was one sample's variant: the scored line was not the executed line. Census MBurn-Cyclone 1 round 2 (WP on):
+// the vote scored "Scalding Tarn, held" at the no-dig twin's survival on all 8 samples and played sample 0's dig base,
+// which cycled Street Wraith twice (4 life) and cost Cyclone a round. Every token below is a decision taken from
+// visible information (no hidden card decides it), so it names the same decision on every sample; post-reveal
+// choices (Ponder / Brainstorm / scry pins: the real game's blind chooser re-decides them) and later-window pins
+// (combat, cleanup, next upkeep) stay out, as before. Tokens are emitted only off their default, so an ordinary
+// plan's key is unchanged; the dig token is LAST, so a base's key is exactly its no-dig twin's key + " dig".
+// =0 restores the old key (A/B arm).
+inline bool KeyAxesOn()
+{
+    static const bool on = EnvOn("MTG_NCK_KEY_AXES", true);
+    return on;
+}
+inline void AppendActionAxes(std::string& s, const Action& a, const GameState* root)
+{
+    auto tok = [&s](const char* t, long long v) { s += " #"; s += t; s += std::to_string(v); };
+    if (a.alt_cost) { tok("alt", a.alt_lifegain); }
+    if (a.evoke) { s += " #evoke"; }
+    if (a.emerge) { s += " #emerge"; }
+    if (a.adventure) { s += " #adv"; }
+    if (a.bestow) { s += " #bestow"; }
+    if (a.awaken) { s += " #awaken"; }
+    if (a.kicked) { tok("kick", a.kick_count); }
+    if (a.face_down != 0) { tok("fd", a.face_down); }
+    if (a.free_cast) { s += " #free"; }
+    if (a.cast_from_top) { s += " #top"; }
+    if (a.land_from_top) { s += " #ltop"; }
+    if (a.land_from_gy) { s += " #lgy"; }
+    if (a.sacrifice_land) { s += " #sacland"; }
+    if (a.discard_lands != 0) { tok("dl", a.discard_lands); }
+    if (a.ability_mode != Action::AbilityMode::None) { tok("am", static_cast<int>(a.ability_mode)); }
+    if (a.loyalty_ability >= 0) { tok("loy", a.loyalty_ability); }
+    if (a.player_target != 0) { tok("pt", a.player_target); }
+    if (a.devour_count >= 0) { tok("dev", a.devour_count); }
+    if (a.splice_count > 0) { tok("splice", a.splice_count); }
+    if (!a.splice_pack.empty()) { s += " #pack" + a.splice_pack.str(); }
+    if (a.replicate_count >= 0) { tok("rep", a.replicate_count); }
+    if (a.phyrexian_life != 0) { tok("phy", a.phyrexian_life); }
+    if (a.twobrid_colored != 0) { tok("2b", a.twobrid_colored); }
+    if (a.convoke_green != 0 || a.convoke_other != 0) { tok("cvg", a.convoke_green); tok("cvo", a.convoke_other); }
+    if (a.delve_count >= 0) { tok("delve", a.delve_count); }
+    if (a.sac_victim_id != 0) { s += " #victim" + TargetKey(a.sac_victim_id, root); }
+    if (a.sac_source_id != 0) { s += " #sacsrc" + TargetKey(a.sac_source_id, root); }
+    if (a.sac_count != 1) { tok("sacn", a.sac_count); }
+    if (a.soulfire_own_targets != 0) { tok("sft", a.soulfire_own_targets); }
+    if (a.draw_target != 0) { tok("dt", a.draw_target); }
+    if (a.browbeat_flip != 0) { tok("bb", a.browbeat_flip); }
+    if (a.trick_redirect != 0) { s += " #redir" + TargetKey(a.trick_redirect, root); }
+    if (a.attach_equip_id != 0) { s += " #equip" + TargetKey(a.attach_equip_id, root); }
+    if (!a.chosen_float_color.empty()) { s += " #col" + a.chosen_float_color.str(); }
+    if (!a.modal.Empty())
+    {
+        tok("mm", a.modal.mask);
+        for (int i = 0; i < kMaxModalModes; ++i)
+        { if (a.modal.Has(i) && a.modal.tgt[static_cast<std::size_t>(i)] != 0) { s += "/" + TargetKey(a.modal.tgt[static_cast<std::size_t>(i)], root); } }
+    }
+}
+// The dig axis token (MTG_DIG_SEARCHED_CHOICE's Plan::dig_choice): 2 = the base (the provider's dig gate runs), 1 = dig
+// while affordable, 0 / -1 = no searched dig (0: the twin, the loop suppressed; -1: no sibling exists at this root).
+inline const char* DigToken(int dig_choice)
+{
+    return dig_choice == 2 ? " dig" : dig_choice == 1 ? " digaff" : "";
+}
 inline std::string RootKey(const TurnSolver::Plan& p, const GameState* root = nullptr)
 {
-    if (p.actions.empty() && (!p.land_decided || p.land_to_play.empty())) { return "<pass>"; }
+    const bool axes = KeyAxesOn();
+    if (p.actions.empty() && (!p.land_decided || p.land_to_play.empty()))
+    { return axes ? std::string("<pass>") + DigToken(p.dig_choice) : std::string("<pass>"); }
     std::string s = p.land_decided ? "land=" + p.land_to_play : "land=(heuristic)";
     if (!p.fetch_target.empty()) { s += ">" + p.fetch_target; }
     if (!p.land_face.empty()) { s += "/" + p.land_face; }
+    if (axes && p.land_from_top) { s += " #ltop"; }
+    if (axes && p.land_from_gy) { s += " #lgy"; }
+    if (axes && p.early_ondemand_crack >= 0) { s += " #crack" + std::to_string(static_cast<int>(p.early_ondemand_crack)); }
     for (const Action& a : p.actions)
     {
         s += " + " + std::to_string(static_cast<int>(a.kind)) + ":" + a.card_name.str();
         if (a.chosen_x > 0) { s += "(x" + std::to_string(a.chosen_x) + ")"; }
         if (a.enchant_target != 0) { s += "@" + TargetKey(a.enchant_target, root); }
         if (!a.tutor_target.empty()) { s += ">" + a.tutor_target; }
+        if (axes) { AppendActionAxes(s, a, root); }
     }
     if (p.legend_keep_turn != 0) { s += " lkeep" + std::to_string(static_cast<int>(p.legend_keep_turn)); }
     if (p.upkeep_legend_keep_choice >= 0) { s += " ulkeep" + std::to_string(static_cast<int>(p.upkeep_legend_keep_choice)); }
     if (p.upkeep_may_draw_choice >= 0) { s += " maydraw" + std::to_string(static_cast<int>(p.upkeep_may_draw_choice)); }   // P25
+    if (axes)
+    {
+        if (p.tapmode_choice != 0) { s += " #tap" + std::to_string(p.tapmode_choice); }
+        if (p.freshmode_choice != 0) { s += " #fresh" + std::to_string(p.freshmode_choice); }
+        s += DigToken(p.dig_choice);   // LAST (see KeyAxesOn)
+    }
     return s;
+}
+// The no-dig twin's key of a dig base's key ("" when `key` is not a base's). Used where a twin was FOLDED on a sample
+// (the dig fold, DigFoldMemo: the base's apply did not dig, so the twin's line IS the base's) to give it the base's value.
+inline std::string NoDigTwinKey(const std::string& key)
+{
+    static const std::string t = " dig";
+    if (key.size() < t.size() || key.compare(key.size() - t.size(), t.size(), t) != 0) { return std::string(); }
+    return key.substr(0, key.size() - t.size());
 }
 inline std::string RootKey(const TurnSolver::SearchLine& l, const GameState* root = nullptr)
 { return l.phases.empty() ? std::string("<none>") : RootKey(l.phases.front().plan, root); }
@@ -263,6 +352,60 @@ inline int WpPick(const std::vector<std::vector<WpVal>>& vals, int max_turns, st
     }
     return best;
 }
+
+// THE PLATEAU TABLE: the K fallback's candidates by root key, filled sample by sample from each sample's sink.
+//  * A key enters only from sample 0 (a root decision must be playable there); a later sample's other keys are dropped.
+//  * A key's value on a sample is its best record there (WpValue). Under MTG_NCK_KEY_AXES the key's PLAYED plan is the
+//    sample-0 record that set that value (the plan sample 0 actually scored for the key); the old route kept the FIRST
+//    sample-0 record under the key, which with several plans per key need not be the one scored.
+//  * FillFoldedTwins: a no-dig twin FOLDED on a sample (DigFoldMemo: its base's apply did not dig there, so the twin's
+//    line IS the base's and was never applied or recorded) takes the base's value on that sample, so a fold that removed
+//    only a duplicate does not leave the twin unmeasured (WpPick drops a key measured on fewer than half the samples).
+// Pure; unit-tested (test_duel_nck.cpp).
+struct WpTable
+{
+    std::vector<std::string> keys;
+    std::vector<TurnSolver::Plan> kplan;
+    std::vector<std::vector<WpVal>> vals;
+    // The candidate index the record landed in, or -1 (a key sample 0 did not have).
+    int Add(int k, int K, const std::string& key, const TurnSolver::Plan& plan, double v, int win, bool axes)
+    {
+        std::size_t c = 0;
+        while (c < keys.size() && keys[c] != key) { ++c; }
+        if (c == keys.size())
+        {
+            if (k != 0) { return -1; }
+            keys.push_back(key);
+            kplan.push_back(plan);
+            vals.emplace_back(static_cast<std::size_t>(K));
+        }
+        WpVal& cell = vals[c][static_cast<std::size_t>(k)];
+        if (v > cell.v)
+        {
+            cell.v = v; cell.win = win;
+            if (k == 0 && axes) { kplan[c] = plan; }
+        }
+        return static_cast<int>(c);
+    }
+    void FillFoldedTwins(int K)
+    {
+        for (std::size_t b = 0; b < keys.size(); ++b)
+        {
+            const std::string twin = NoDigTwinKey(keys[b]);
+            if (twin.empty()) { continue; }
+            for (std::size_t c = 0; c < keys.size(); ++c)
+            {
+                if (keys[c] != twin) { continue; }
+                for (int k = 0; k < K; ++k)
+                {
+                    WpVal& tc = vals[c][static_cast<std::size_t>(k)];
+                    const WpVal& bc = vals[b][static_cast<std::size_t>(k)];
+                    if (tc.v < 0.0 && bc.v >= 0.0) { tc = bc; }
+                }
+            }
+        }
+    }
+};
 
 // THE EXACT-TIE ORDER (land drop). Inside ONE sample's search, plans of equal value are ordered by the root
 // enumeration's land rule (EnumeratePlansWithLand's final sort): the deck's DecisionProvider::LandPlanTieKey when it
