@@ -666,3 +666,33 @@ Next: finish PW5 and combinedr3 current-source tests, fix any failures, then fre
 before formal long quality/cost/miner pools. Complete independent play, all slower recoveries, full
 24K-per-deck horizon checks and accepted tiers/GT before reviewable shared landing. Keep active
 through dependent stages; no new keep/value generation until all five required decks have landed.
+
+### Successful PW test build and bounded diagnostics queued,22:57UTC
+
+- PW5 explicit current-source mtg-test build passed; focused51/51fixtures,4020assertions PASS.
+  Full5810case suite1395452 is running. Combinedr3 build began22:54:15 with fresh14.46GiB
+  available, stagedheavy1/normal4; inherited PW measured1.001CPU, no resource warning.
+  Separate current-source Windows watches verified: PW52402890903/head805079bfb (native76739),
+  combined52402890641/head8a712fa77(native25884),60s; rootcompletion418.
+- Standby read-only r3 review clean: source31d24, unit tree6ca3c091e1436cb2379739c397ebfa5e1f8ebb75,
+  all9build-input trees and6recipe hashes match; exactPW5success prerequisite, no old marker reuse,
+  all5binary/fullunits/scenario guards intact. Old r2timer/waiters406closed as expected.
+- ONLY unlaunched PW compact/cutoff recipes repinned to805079bfb/validate5; originals preserved
+  as run-codex.pre-fixture.sh. Compact8job manifest now explicitly max8 (prior preserved), with
+  explicit affinity0,1/threads2, side lock+lane2cap3. Cutoff8job pool retains affinity1/threads1,
+  side+lane1cap4, strict exact fork coverage and lost/mismatch integrity. Both are bounded Release
+  development diagnostics, not formal adoption/cost evidence. Chain
+  build/scratch/claude-pw-land/probe-chain-codex/run.sh (native4709) waits exact successful PW5
+  full validation; compact exact-parity failure prevents cutoff. Verified timer1400544/native36460
+  armed22:57,30min and separate2h; no engine started. Current PW/candidate/probe completion
+  waiters continuously rearm in rootcell434; timer waiters415closed their5min polling interval.
+- Seed1 direct Congregation reorder proof archived f034.decision.json, exit70: source Congregation,
+  decision_index45,T4/extra1, six complete permutation options. Skill5h explicitly allows reused
+  5d observational evidence/hand-built --choices lines for mechanical UNVERIFIED rows; do not
+  change auditor mapping. Root created triple-codex-play-sweep-20261228.md for aggregation.
+  First baseline causal divergence is actual T1SacredFoundry/noElf vsCodexfetchGarden+Elf; same
+  exact7/keep0. Weak AI-misplay candidate remains pending budget/profile counterfactual, not a
+  confirmed engine defect. Child game done; mandatory reference safety scan1390097 still progresses
+  through allworktrees before its goal/session can close.
+
+Next authorized stages unchanged; no long formal pool or PGO has launched yet.
