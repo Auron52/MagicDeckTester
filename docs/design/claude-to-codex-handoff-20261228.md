@@ -295,3 +295,19 @@ queued behind the PW baseline build. No shared-branch landing or new profile gen
   independently validated ready PW/Curses (and Triple if ready); Curses will not duplicate it.
   This mandatory stage stays pending until source/tests/A-B/cost gates pass. No closed-host
   continuation guarantee has been established; keep the current turn active.
+
+### PW pre-build correction, 21:10 UTC
+
+PW normal one-candidate cleanup narrowing also needs a testing-only full fan for Stage5i searched
+labels. Added `MTG_PW_DISCARD_FAN`, per-job/defaultOFF, with full protected-order fixture; normal
+play unchanged while off. WIP75b288409 pushed, integrated asdb91859db. Panglacial data also now
+included (309be5bc4), avoiding a later source-identity change. Documentation checkpoint
+**9c1477c2c** pushed to wip/pw-land-20261228 and is the NEW frozen source.
+
+Confirmed old build1259027 and validation1267167 were still prerequisite-waiting, with no compile
+or test started, then stopped only those wrappers. Replacements **build1270243/native66016** and
+**validation1270262/native10476**, combined completion waiter **173** verified; scripts retain
+same paths/markers and now guard9c1477c2c. Old completion waiter exits134/159 are expected.
+Root157 continues observing stable marker paths; Triple1265801 waits the same success marker.
+Compact manifest explicitly pins the new fanOFF in both arms. Curses owns mandatory5e/5g oracle
+and rule-miner checks in addition to its other gates; root retains combined fullleaf stage.
