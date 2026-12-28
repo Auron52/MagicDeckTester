@@ -9,7 +9,7 @@
 //   * instants from hand: typed destroy (P1a: Abrupt Decay, Smash, Ancient Grudge), creature destroy (W1-3: Go for the
 //     Throat, Rend Flesh), Consuming Corruption (W1-3), Boomerang (W1-1), Psychic Puppetry (P19);
 //   * activations of our permanents: tap pingers (W1-2: Razorfin Hunter, Goblin Sharpshooter -- the PG4 ping responder
-//     menu), Gorilla Shaman (P1b), Ratchet Bomb tick / detonate and Tormod's Crypt (W1-4), Liquimetal Torque composed
+//     menu), Gorilla Shaman, Helldozer, Strip Mine / Wasteland (P1b), Ratchet Bomb tick / detonate and Tormod's Crypt (W1-4), Liquimetal Torque composed
 //     with an artifact answer (P15), Jaya Ballard, Task Mage (P18), Karakas (W1-1), Maze of Ith (this package);
 // and the ACTIVE side's own after-blockers priority (CR 117.3b; the Q9 route, ActiveAfterBlockersPut in DuelRunner.cpp):
 // Maze of Ith on its own attacker, and an instant removal / a tap pinger at the responder's blockers.
@@ -487,6 +487,70 @@ void AbilityOptions(const MenuCtx& c, const std::vector<int>& unusable, std::vec
                             {}, out, t);
             }
         }
+        // HELLDOZER (Discard Land Destruction, 2026-12-28): {B}{B}{B}, {T}: destroy target land (X's); "if that land was
+        // nonbasic, untap this creature". Removal (THE REMOVAL WINDOW RULE, default off: every X land in every window).
+        // The destroy is P1a's shared core in X's state; the untap lands in BOTH states only when the ability resolves:
+        // X's projection in `resolve` (the target's last known information, a fizzle leaves it tapped) and our own
+        // permanent in `resolve_own` (the target's basic-ness read at the menu; an option is one target, and its target
+        // leaving before resolution is the one disclosed approximation). One activation per window (G5, as Gorilla
+        // Shaman): after a nonbasic untap the NEXT window offers it again, two in one window are not offered.
+        if (pp.tap_destroy_land_cost.has_value() && tap_ok && RemovalSourceOk(c, src))
+        {
+            DestroyTargetSpec spec;
+            spec.type_mask = kDestroyTypeLand;
+            spec.n_max     = 1;
+            spec.ability   = true;
+            const std::uint32_t col = p.card.m_color_mask;
+            const ManaCost cost = EffectiveActivationCost(own, 0, p.card, *pp.tap_destroy_land_cost);
+            const bool untap_rule = pp.tap_destroy_land_untap_if_nonbasic;
+            const int proj = kProjBase + src;
+            for (int t : XTargets(c, [&](const Permanent& q) { return DestroyTargetLegal(X, 1, q, spec, col); }))
+            {
+                if (c.window == Window::AfterCast && Narrow(c) && !SpellThreatens(c, src) && !In(SpellTargetNums(X, c.site), t)) { continue; }
+                const bool untap = untap_rule
+                    && !IsBasicLandCard(X.battlefield[static_cast<std::size_t>(BfIndex(X, t))].card);
+                PushAbility(c, unusable, src, /*tap=*/true, /*sac=*/false, cost, 0, nm + " -> " + NameOf(X, t),
+                            [dd, spec, col, t, untap_rule, proj](GameState& g)
+                            {
+                                DestroyTargetLki lki;
+                                const bool resolved = ResolveDestroyTargetSpec(g, 1, *dd, spec, col, false,
+                                                                               DestroyUpToArtEnchPin(std::vector<int>{ t }),
+                                                                               nullptr, &lki);
+                                if (resolved && untap_rule && lki.land && !lki.basic)
+                                {
+                                    const int i = BfIndex(g, proj);
+                                    if (i >= 0) { g.battlefield[static_cast<std::size_t>(i)].tapped = false; }
+                                }
+                            },
+                            [src, untap](GameState& g)
+                            {
+                                if (!untap) { return; }
+                                const int i = BfIndex(g, src);
+                                if (i >= 0) { g.battlefield[static_cast<std::size_t>(i)].tapped = false; }
+                            },
+                            out, t);
+            }
+        }
+        // STRIP MINE / WASTELAND: {T}, sacrifice this land: destroy target (nonbasic) land (X's). Their oracle brackets
+        // deferred the opponent-turn windows; the same shape as Helldozer with the sacrifice as a cost and no mana (the
+        // source never pays its own cost). Removal (THE REMOVAL WINDOW RULE, default off). One per window.
+        if (pp.tap_sac_destroy_land && tap_ok && RemovalSourceOk(c, src) && !(p.card.IsLand() && LandTypeChangedToIsland(own, p)))
+        {
+            DestroyTargetSpec spec;
+            spec.type_mask     = kDestroyTypeLand;
+            spec.n_max         = 1;
+            spec.ability       = true;
+            spec.nonbasic_only = pp.tap_sac_destroy_land_nonbasic_only;
+            const std::uint32_t col = p.card.m_color_mask;
+            for (int t : XTargets(c, [&](const Permanent& q) { return DestroyTargetLegal(X, 1, q, spec, col); }))
+            {
+                if (c.window == Window::AfterCast && Narrow(c) && !SpellThreatens(c, src) && !In(SpellTargetNums(X, c.site), t)) { continue; }
+                PushAbility(c, unusable, src, /*tap=*/true, /*sac=*/true, ManaCost{}, 0, nm + " -> " + NameOf(X, t),
+                            [dd, spec, col, t](GameState& g)
+                            { (void)ResolveDestroyTargetSpec(g, 1, *dd, spec, col, false, DestroyUpToArtEnchPin(std::vector<int>{ t })); },
+                            {}, out, t);
+            }
+        }
 #endif
 #if MTG_W3OFF_HAVE_W1_4
         // RATCHET BOMB tick: in every window (the default; the header's lever note: the end-step-only shape is NOT a
@@ -666,6 +730,7 @@ unsigned OffTurnWindows(const GameState& own)
 #endif
 #if MTG_W3OFF_HAVE_P1B
         if (pp.destroy_noncreature_artifact_mv_x_cost.has_value()) { m |= AllOffWindows(); }
+        if (pp.tap_destroy_land_cost.has_value() || pp.tap_sac_destroy_land) { m |= AllOffWindows(); }   // Helldozer, Strip Mine
 #endif
 #if MTG_W3OFF_HAVE_W1_4
         if (pp.tap_add_charge_self) { m |= RatchetTickEndStepOnly() ? WindowBit(Window::EndStep) : AllOffWindows(); }

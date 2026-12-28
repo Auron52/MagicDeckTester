@@ -20616,6 +20616,27 @@
    }
   },
   {
+   "name": "Victim of Night",
+   "mana_cost": "{B}{B}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Destroy target non-Vampire, non-Werewolf, non-Zombie creature. [The Fatal Push / Go for the Throat / Rend Flesh family (W1-3): destroy_target_creature_any_mv (no mana-value cap) + destroy_target_non_subtype [\"Vampire\", \"Werewolf\", \"Zombie\"] -- MillRemovalTargetLegal refuses a creature that counts as ANY of them NOW (PermCountsAsSubtype: the live subtypes; an all-creature-types animation counts as all three, and a changeling, whose cards.json subtypes list every creature type, too). Either side's creature is legal (allow_self_target; our own Helldozer is a Zombie and is never a legal target); THE TARGET IS SEARCHED, one plan variant per identity class (#MR). Re-checked on resolution (CR 608.2b: an illegal target -> nothing happens, the card still goes to the graveyard). Indestructible: targeted, stays (CR 702.12b). A destroyed creature dies through OnCreatureDies (E15). DUEL: cast in our main phases AND off-turn through the W3-OFF instant-removal responder family (after attackers / after blockers / the end step), the same route as Go for the Throat. Shared gap: an animated land (Mutavault) is not a target of this family (the legality test reads the printed creature type).]",
+   "template": "removal",
+   "parameters": {
+    "targeting": "creature",
+    "allow_self_target": true,
+    "destroy_target_creature_any_mv": true,
+    "destroy_target_non_subtype": [
+     "Vampire",
+     "Werewolf",
+     "Zombie"
+    ]
+   }
+  },
+  {
    "name": "Zhur-Taa Druid",
    "mana_cost": "{R}{G}",
    "types": [
@@ -23847,6 +23868,75 @@
     "destroy_target_types": [
      "Land"
     ]
+   }
+  },
+  {
+   "name": "Sinkhole",
+   "mana_cost": "{B}{B}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Destroy target land. [P1a TYPED DESTROY-TARGET ROUTE (SpellEffects.h DestroyTargetSpec / ResolveDestroyTarget, both worlds): the single target is a SEARCHED cast axis -- one cast variant per identity class of legal target, either side, pinned FV<n> (TurnSolver's typed-destroy fan); the provider may only restrict / order it (root: the USER's S13 own-target prune, MTG_UNPRUNE=counterdestroy restores our own targets; human play is offered every class); no legal target -> not castable. Legality reads the permanent's current types, then shroud, an opponent's hexproof and protection from black. CR 608.2b: the target is re-checked on resolution; gone or illegal -> the spell does not resolve (graveyard). An indestructible target stays and the spell still resolves. A beyond-horizon cast takes the provider's order (the first opponent class) and is not made when there is none. GOLDFISH: the passive opponent has real lands (USER 2026-11-17), so its lands are the targets; this card puts the deck in the free-turn lock trait (DeckMayLockOpponent). LAND ORDER (root provider, ORDER only): the opponent's only source of a colour > a nonbasic > untapped > fetchlands last. DUEL: the lost land is priced by the W3-LDF land counterfactual (DuelLandForecast.cpp). DEFERRED: the opponent cannot crack a targeted fetchland in response.]",
+   "template": "custom",
+   "parameters": {
+    "destroy_target_types": [
+     "Land"
+    ]
+   }
+  },
+  {
+   "name": "Rain of Tears",
+   "mana_cost": "{1}{B}{B}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Destroy target land. [P1a TYPED DESTROY-TARGET ROUTE (SpellEffects.h DestroyTargetSpec / ResolveDestroyTarget, both worlds): the single target is a SEARCHED cast axis -- one cast variant per identity class of legal target, either side, pinned FV<n> (TurnSolver's typed-destroy fan); the provider may only restrict / order it (root: the USER's S13 own-target prune, MTG_UNPRUNE=counterdestroy restores our own targets; human play is offered every class); no legal target -> not castable. Legality reads the permanent's current types, then shroud, an opponent's hexproof and protection from black. CR 608.2b: the target is re-checked on resolution; gone or illegal -> the spell does not resolve (graveyard). An indestructible target stays and the spell still resolves. A beyond-horizon cast takes the provider's order (the first opponent class) and is not made when there is none. GOLDFISH: the passive opponent has real lands (USER 2026-11-17), so its lands are the targets; this card puts the deck in the free-turn lock trait (DeckMayLockOpponent). LAND ORDER (root provider, ORDER only): the opponent's only source of a colour > a nonbasic > untapped > fetchlands last. DUEL: the lost land is priced by the W3-LDF land counterfactual (DuelLandForecast.cpp). DEFERRED: the opponent cannot crack a targeted fetchland in response.]",
+   "template": "custom",
+   "parameters": {
+    "destroy_target_types": [
+     "Land"
+    ]
+   }
+  },
+  {
+   "name": "Rancid Earth",
+   "mana_cost": "{1}{B}{B}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Destroy target land.\nThreshold — If there are seven or more cards in your graveyard, instead destroy that land and Rancid Earth deals 1 damage to each creature and each player. [P1a TYPED DESTROY-TARGET ROUTE (SpellEffects.h DestroyTargetSpec / ResolveDestroyTarget, both worlds): the single target is a SEARCHED cast axis -- one cast variant per identity class of legal target, either side, pinned FV<n>; the provider may only restrict / order it (root: the USER's S13 own-target prune, MTG_UNPRUNE=counterdestroy restores our own targets; human play is offered every class); no legal target -> not castable. CR 608.2b: gone or illegal on resolution -> the spell does not resolve (no damage either). THRESHOLD: destroy_target_threshold_damage_each 1 -- the caster's graveyard is counted AS IT RESOLVES, before the destroy (Rancid Earth is on the stack and not counted; the destroyed land is not yet there); at 7+ the land is destroyed and then ONE damage event deals 1 to each creature (both sides, ours included) and each player through the shared PerformDamageEachCreatureAndPlayer (Pyrohemia's helper: simultaneous creature damage, one lethality check, then the players; both players to 0 is a draw). Mandatory once threshold is on; an indestructible target stays and the damage still happens. The graveyard SIZE is folded into the search keys (GyR_SelfSize) so two states either side of threshold never merge. GOLDFISH: in the free-turn lock trait; at threshold also 1 to the opponent (per head). DUEL: the lost land is priced by the W3-LDF land counterfactual; the opponent profile counts it as a creature sweeper (IsCreatureSweeper) and its responder may answer it with a regeneration shield. DEFERRED: the opponent cannot crack a targeted fetchland in response.]",
+   "template": "custom",
+   "parameters": {
+    "destroy_target_types": [
+     "Land"
+    ],
+    "destroy_target_threshold_damage_each": 1
+   }
+  },
+  {
+   "name": "Helldozer",
+   "mana_cost": "{3}{B}{B}{B}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Zombie",
+    "Giant"
+   ],
+   "keywords": [],
+   "power": 6,
+   "toughness": 5,
+   "oracle_text": "{B}{B}{B}, {T}: Destroy target land. If that land was nonbasic, untap this creature. [MODELLED (P1b): tap_destroy_land_cost {B}{B}{B} + tap_destroy_land_untap_if_nonbasic -> PermAbilityMode::TapDestroyLand, a {T} mode (summoning sickness applies). The TARGET is SEARCHED: one ActivatePermAbility per admitted identity class of legal land, either side (DestroyTargetClassReps; DecisionProvider::DestroyTargetOptions restricts / orders -- the root's S13 own-target prune and the land order: the opponent's only source of a colour > a nonbasic > untapped > fetchlands last), carried on Action::sac_victim_id, re-checked on resolution (CR 608.2b), executor and rollout lockstep (ResolveActivatedDestroy). UNTAP: if the target's last known information was a nonbasic land and the ability resolved, Helldozer untaps (an indestructible nonbasic survives and it still untaps; a fizzled ability leaves it tapped); the untap bumps the site-9 activation key so the same main re-plans and may activate it again or attack. GOLDFISH: the dealt opponent's real lands are the targets; in the free-turn lock trait (DeckMayLockOpponent). DUEL: priced by the W3-LDF land counterfactual; activatable off-turn in the W3-OFF responder windows (draw step, beginning of combat, after attackers / blockers, after a cast, end step), one activation per window (a nonbasic untap re-offers it in the next window, not the same one). Zombie: Victim of Night cannot target it.]",
+   "template": "custom",
+   "parameters": {
+    "tap_destroy_land_cost": "{B}{B}{B}",
+    "tap_destroy_land_untap_if_nonbasic": true
    }
   },
   {

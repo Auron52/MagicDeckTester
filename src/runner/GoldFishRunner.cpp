@@ -746,8 +746,8 @@ bool GoldFishRunner::DeckTouchesOpponentZones(const Decklist& deck)
 //        Rain, Molten Rain, Pillage, Roiling Terrain) -- the same single-target land removal class as above. The
 //        nonland / artifact-only specs (Maelstrom Pulse, Abrupt Decay, Ancient Grudge, Smash, ...) stay OUT: they
 //        never take a land or a hand card.
-//   IN   P1b: Strip Mine / Wasteland (tap_sac_destroy_land) and Deus of Calamity's combat trigger
-//        (damage_to_opponent_min_destroy_land) -- single-target land removal again. Gorilla Shaman, Sylvok Replica,
+//   IN   P1b: Strip Mine / Wasteland (tap_sac_destroy_land), Helldozer (tap_destroy_land_cost) and Deus of Calamity's
+//        combat trigger (damage_to_opponent_min_destroy_land) -- single-target land removal again. Gorilla Shaman, Sylvok Replica,
 //        Trygon Predator and Sword of Sinew and Steel stay OUT with the artifact-only specs (an opposing artifact LAND --
 //        Ancient Den, Tree of Tales in the pool -- is the one land they reach; the underestimate the USER accepted).
 //   IN   the land destroy-alls (P2, 2026-12-24): destroy_all_type_mask with Land (Jokulhaups: every land, both sides)
@@ -783,6 +783,7 @@ bool GoldFishRunner::DeckMayLockOpponent(const Decklist& deck)
                 || p.saga_ch3_gain_control_opp_permanent || p.cast_trigger_destroy_target_permanents > 0
                 || (p.destroy_target_type_mask & kDestroyTypeLand) != 0    // P1a: Stone Rain & co.
                 || p.tap_sac_destroy_land || p.damage_to_opponent_min_destroy_land > 0   // P1b: Strip Mine, Deus
+                || p.tap_destroy_land_cost.has_value()                                    // P1b: Helldozer
                 || (p.destroy_all_type_mask & (CardParams::kDestroyAllLand | CardParams::kDestroyAllNonbasicLand)) != 0   // P2
                 // P20 (USER Q6 default "trait IN"): the opponent discards (core/OpponentDiscard.h).
                 || p.opp_discard_random > 0 || p.opp_discard_random_x || p.reveal_hand_choose_discard
@@ -985,6 +986,9 @@ std::uint32_t GoldFishRunner::DeckGraveyardReaders(const Decklist& deck)
         // feature: it is what folds the shape into both state keys, and no separate
         // deck_has_descend_readers stamp exists.
         if (p.endstep_tokens_equal_descend)  { m |= GyR_DescendCount; }
+        // THRESHOLD (Rancid Earth): ResolveDestroyTarget reads the caster's graveyard SIZE (7+ = the sweep), so the
+        // size must be in the keys (see GyR_SelfSize).
+        if (p.destroy_target_threshold_damage_each > 0) { m |= GyR_SelfSize; }
         // Haven of the Spirit Dragon / Haunted Fengraf: a graveyard-return ability reads the
         // graveyard's CREATURE cards (see GyR_CreatureNames). MISSED CLASS 5, closed 2026-10-15.
         if (p.gy_return_cost.has_value())
