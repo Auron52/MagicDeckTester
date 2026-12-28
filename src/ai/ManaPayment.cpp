@@ -1698,8 +1698,13 @@ static Color PainlessAuraPipColor(const GameState& state, int active, const Perm
     LandAuraAddToPoolOfLand(bonus, state, p);
     const int by_colour[5] = { bonus.white, bonus.blue, bonus.black, bonus.red, bonus.green };
     const int k = by_colour[ni];
-    if (k < nd_left[ni]) { return needed; }
     const bool wild_spare = PainlessAuraWildSpareOn();
+    // Under the hold an any-colour unit may cover the pip too: the caller commits it to `needed` after the {C} tap
+    // (the wild cover after the {C} tap in the payer below; CR 106.1b, the colour is chosen as the ability resolves). Outside the hold the greedy
+    // never spends a wild unit on a pip, so there the realisations differ (a floating wild against a source left up),
+    // which only the release's identity test may judge.
+    if (k < nd_left[ni] && !(pain && relax && wild_spare && k + bonus.wild >= nd_left[ni])) { return needed; }
+    if (k < nd_left[ni]) { return Color::Colorless; }
     const int spare = 1 + bonus.Total() - (wild_spare ? bonus.wild : 0) - nd_left[ni];
     if (nd_left[6] >= spare) { return Color::Colorless; }
     if (pain && relax && wild_spare) { return Color::Colorless; }
@@ -3676,6 +3681,16 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                 tap_source(bp, *bdef, any ? DripLandAnyPipColor(state, active, *bdef, gen_pick)
                                           : (pip_pick != needed ? pip_pick
                                                 : AuraLinePipColor(state, bp, *bdef, prod, needed, nd_left, cost_in)));
+                // THE HOLD'S WILD COVER (PainlessAuraPipColor, MTG_PAINLESS_AURA_WILD_SPARE): the painland tapped {C} and
+                // its any-colour Aura units pay this colour's still-owed pips -- commit them to `needed` now.
+                if (!any && pip_pick == Color::Colorless && needed != Color::Colorless && lifepay::HoldOn()
+                    && PainlessAuraWildSpareOn())
+                {
+                    const int ni = static_cast<int>(needed);
+                    const int have[5] = { floating.white, floating.blue, floating.black, floating.red, floating.green };
+                    const int owe = ni >= 0 && ni < 5 ? std::max(0, nd_left[ni] - have[ni]) : 0;
+                    for (int u = 0; u < owe && floating.wild > 0; ++u) { --floating.wild; floating.Add(needed, 1); }
+                }
                 return true;
             }
             if (best_kind == 3)

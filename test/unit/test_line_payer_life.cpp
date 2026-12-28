@@ -369,6 +369,30 @@ TEST_CASE("painless Aura pip: under the hold a floating {C} is taken (Brushland 
     }
 }
 
+// ...and an ANY-COLOUR Aura unit covers the pip under the hold: Llanowar Elves {G} off Brushland + Trace of Abundance.
+// The payer's own line taps {G} (1 life) and floats the Trace unit; the held line taps {C} and commits the Trace unit
+// to {G} (CR 106.1b: its colour is chosen as the ability resolves), the {C} floats. Same source tapped, the float
+// vanishes: life 20 with the release on. Outside the hold the greedy never spends a wild unit on a pip.
+TEST_CASE("painless Aura pip: under the hold an any-colour Aura unit pays the pip (Brushland + Trace of Abundance)")
+{
+    for (int arm : { 0, 1 })
+    {
+        CAPTURE(arm);
+        LifeArmPin pin(arm);
+        GameState s = LrBoard(4);
+        s.deck_has_land_aura = true;
+        LrPut(s, "Brushland", 1);
+        LrAura(s, "Trace of Abundance", 2, 1);
+        s.players[0].hand.push_back(LrCard("Llanowar Elves", 3));
+        TurnSolver::Plan plan;
+        plan.actions = { LrCast(s, "Llanowar Elves") };
+        TurnSolver::ApplyPlan(s, plan, /*is_pre_combat=*/true);
+        REQUIRE(LrNum(s, 3) != nullptr);
+        CHECK(LrNum(s, 1)->tapped);
+        CHECK(s.players[0].life == (arm == 1 ? 20 : 19));
+    }
+}
+
 // THE 1v1-ONLY ARM under 1v1 rules (triad_rules_observable): the release still runs. The Brushland + Wild Growth board
 // above: the held line taps the same source (dominance, no trade), so 1v1 rules accept it -- life 20 with the release on,
 // whichever way the arm is set; 19 with the release off.
