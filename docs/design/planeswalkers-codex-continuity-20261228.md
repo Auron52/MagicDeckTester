@@ -65,3 +65,22 @@ The Oko value-gate fix now has a per-job `MTG_ELK_BASE_POWER` A/B lever (default
 and ON restores it. The exact-storage manifest pins this lever OFF in both arms, preserving the
 historical heavy-game geometry; policy-quality comparisons will pin the same fix state in both
 arms. A separate play-fix comparison remains owed.
+
+### Separate cutoff optimization, WIP
+
+Read-only scout confirmed `MTG_LEAF_KILL_ONLY_EXTRA` is already default ON, so the old5f extra-turn
+label is misleading. Only the FREE-turn stand-down needs narrowing for that identity. Added PW's
+`FreeTurnImpossibleThisTurn` sound certificate, per-job `MTG_PW_KILL_ONLY_LOCK_BOUND`: excludes rule
+unarmed, nonzero active player, terminal/no-real-opponent, pending free/extra queues; then reuses
+`!LockReachableThisTurn`. Full library reach, optimistic capacities and unknown/borrower fail-closed
+behaviour remain. Engine consumes it ONLY at kill-only cutoff arming, after cheap gates; no global
+NextTurnMayShareRound/extra-turn predicate changed. Tests cover guard failures, unknown library card,
+Ral ultimate and borrower. Runtime fork-oracle, finite-budget play A/B, unlimited slower recoveries
+and final cost probe are all still owed. Exact-storage manifest pins this new lever OFF in both arms.
+
+Frozen baseline full units completed: **5,798/5,799** cases, **4,100,139/4,100,140** assertions;
+only the same Oko line651 failure. Baseline mtg and mtg-test are copied with SHA256 identity to
+`build/scratch/claude-pw-land/bin-a55ac2d60/`. Eight scenarios PASS. Source freeze may now end;
+landing tree will rebase onto shared `149964dc3`, then receive these WIP commits for current-source
+build/test. Upstream MSVC near/far fix is also cherry-picked into the isolated branch (`7e3b1e16c`)
+for its Windows CI; skip that duplicate when landing onto `149964dc3`.

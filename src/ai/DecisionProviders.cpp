@@ -92433,6 +92433,21 @@ bool UltimateOnEntry(const GameState& s, const CardDefinition& d)
 }
 } // namespace pwbuckets
 
+// The existing lock bound treats our whole library as reachable, overcounts mana, Seasons and
+// every strip capacity, and fails closed on unknown effects, borrowers and reachable extra turns.
+// Its FALSE result is therefore a certificate for this deck's closed card/token pool. The early
+// terminal/rule-disabled FALSE exits are NOT that proof, so exclude them and any already queued free
+// turn. Extra turns keep their existing kill-only scoring; this opt-in says nothing about them.
+bool PlaneswalkersProvider::FreeTurnImpossibleThisTurn(const GameState& s) const
+{
+    static const bool on = EnvOn("MTG_PW_KILL_ONLY_LOCK_BOUND", true); // DEFAULT ON; =0 original stand-down
+    if (!heurarm::Flag(heurarm::PW_KILL_ONLY_LOCK_BOUND, on) || s.active_player_index != 0
+        || !freeturn::RuleArmed(s) || !s.opponent_plays_lands || s.opponent_decked
+        || OpponentHasLost(s) || s.pending_free_turn || s.pending_extra_turns > 0 || !s.extra_turn_order.empty())
+    { return false; }
+    return !freeturn::LockReachableThisTurn(s);
+}
+
 bool PlaneswalkersProvider::BucketDiscardOn()
 {
     static const bool on = EnvOn("MTG_PW_BUCKET_DISCARD", true); // DEFAULT ON; =0 generic ranking

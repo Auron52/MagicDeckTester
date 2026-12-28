@@ -138893,14 +138893,14 @@ static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
         // Not for an EXTRA-TURN deck (Q13): a cast this turn can grant an extra turn of this same round,
         // where a kill still scores cutoff_turn -- "only a this-turn kill matters" is false there.
         bool ko_turn = LeafKillOnlyOn() && !t_ko_suppress && depth > 0
-                          && (!state.deck_has_extra_turn || LeafKillOnlyExtraOn())
-                          // a FREE turn of this round may follow (MTG_FREE_TURNS) -- unless the reachable-lock
-                          // certificate says none can follow this turn (freeturn::FreeTurnMayFollow, MTG_FREE_TURN_REACH;
-                          // the seventh stand-down site, the one the fourth pass's six-site conversion missed)
-                          && !(state.deck_has_free_turn && freeturn::FreeTurnMayFollow(state))
                           && state.turn_number == cutoff_turn && cutoff_turn < max_turns
                           && (second_main || KillOnlyNoM2Parity(state, second_main)) && !g_honest_teacher
-                          && M2FixModeFor(state) == 0 && !HumanPlayActive();
+                          && M2FixModeFor(state) == 0 && !HumanPlayActive()
+                          && (!state.deck_has_extra_turn || LeafKillOnlyExtraOn())
+                          // Prove FREE-turn absence only after the cheap arming gates. PW's provider
+                          // may reuse its conservative lock bound; extra-turn handling is unchanged.
+                          && !(state.deck_has_free_turn && freeturn::FreeTurnMayFollow(state)
+                               && !ResolveProvider(state).FreeTurnImpossibleThisTurn(state));
         // MTG_LEAF_KILL_ONLY_VERIFY (namespace kov): fork here; the child is the reference and does not arm.
         if (ko_turn && LeafKillOnlyVerifyOn() && kov::ForkAtArm(state, depth, cutoff_turn, budget)) { ko_turn = false; }
         KillOnlyScope _ko_scope(ko_turn ? state.TurnSeq() : -1);

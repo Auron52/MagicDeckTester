@@ -5523,6 +5523,7 @@ class PlaneswalkersProvider : public DeckProvider
 {
 public:
     bool CompactMainPlanActions() const override;
+    bool FreeTurnImpossibleThisTurn(const GameState& s) const override;
     static bool BucketDiscardOn();
     static std::vector<int> BucketShedOrder(const GameState& s);
     static int BucketCardRank(const GameState& s, const CardDefinition& d);
