@@ -5592,6 +5592,9 @@ public:
     // ...and the USER-ruled decline prune (2026-12-26; definition): never decline while a Curse can be added.
     bool CurseTutorPrunesDecline(const GameState& s, int controller, int player) const override;
     bool CurseTutorExcludes(const GameState& s, int controller, int player, const std::string& name) const override;
+    // A 0-power creature with no attack value stays home (MTG_CURSES_HOLD_ZERO_POWER, DEFAULT ON; a sound dominance --
+    // proof at the definition). Birds of Paradise otherwise swings for 0 and its mana is gone for main 2.
+    bool ShouldAttackWith(const GameState& s, const Permanent& attacker) const override;
 };
 
 class CycloneProvider : public DeckProvider

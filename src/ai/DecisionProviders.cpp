@@ -92532,6 +92532,28 @@ static bool CursesPruneLive()
 // creatures dying or Curses on us, and the cast is otherwise identical (same mana, same card spent). The idle pass and
 // every opposing-head cast stay offered. 2HG: both heads stay searched (no head fold -- symmetry breaks on spawns
 // (head 1), per-head Curse counts and per-head Bloodletting).
+// A 0-POWER ATTACKER STAYS HOME (MTG_CURSES_HOLD_ZERO_POWER, DEFAULT ON; found by the 2026-12-28 claude-play sweep,
+// seed 8450003: Birds swung for 0 and Cruel Reality was then unaffordable in main 2). PROOF (list-specific; re-audit if
+// the list changes): the passive opponent never blocks, so an attacker that deals 0 combat damage (AttackPowerOf, auras
+// and equipment included) changes nothing at the opponent; the list holds no attack trigger, exalted, raid or
+// attacked-this-turn reader (AttackHasNonPowerValue checks the engine's two attack-value params, so a future card that
+// adds one is still attacked with). Attacking only TAPS the creature (Birds has no vigilance), which removes its mana
+// from main 2 and the end step; holding keeps everything attacking keeps. So holding weakly dominates. A creature with
+// power > 0 (a spawn we never control; a pumped body) keeps the generic attack. Lockstep: AttackWith feeds every
+// declaration and projection, so search and executor agree. Not human-gated: combat is never a human choice here.
+static bool CursesHoldZeroPowerOn()
+{
+    static const bool env = EnvOn("MTG_CURSES_HOLD_ZERO_POWER", true);   // DEFAULT ON (sound dominance); =0 attack-all
+    return heurarm::Flag(heurarm::CURSES_HOLD_ZERO_POWER, env);
+}
+bool CursesProvider::ShouldAttackWith(const GameState& s, const Permanent& attacker) const
+{
+    if (!CursesHoldZeroPowerOn()) { return DeckProvider::ShouldAttackWith(s, attacker); }
+    if (AttackPowerOf(s, attacker) > 0 || AttackHasNonPowerValue(s, attacker))
+    { return DeckProvider::ShouldAttackWith(s, attacker); }
+    return false;
+}
+
 bool CursesProvider::OffersCurseTarget(const GameState& s, const CardDefinition& def, int who) const
 {
     (void)s; (void)def;

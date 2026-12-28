@@ -1429,3 +1429,21 @@ TEST_CASE("Curses order 2: casting Brainspoil is pruned (USER); =0 offers it; th
         CHECK(offers(Action::Kind::Channel));
     }
 }
+
+// 2026-12-28 claude-play sweep (seed 8450003): a 0-power Birds swung for nothing and its mana was gone for main 2.
+TEST_CASE("Curses: a 0-power attacker stays home (MTG_CURSES_HOLD_ZERO_POWER); a creature with power still attacks")
+{
+    GameState s = Base();
+    CP(s, "Birds of Paradise", 20);
+    s.battlefield.push_back(Spawn(21, 2, 2, 0));   // a 2/2 we control (power > 0)
+    const Permanent& birds = s.battlefield[static_cast<std::size_t>(Idx(s, 20))];
+    const Permanent& body = s.battlefield[static_cast<std::size_t>(Idx(s, 21))];
+    CHECK_FALSE(Prov().AttackWith(s, birds));
+    CHECK(Prov().AttackWith(s, body));
+    CHECK(Gen().AttackWith(s, birds));             // the generic default is unchanged
+    {
+        const CuArm off(heurarm::CURSES_HOLD_ZERO_POWER, 0);
+        CHECK(Prov().AttackWith(s, birds));
+        CHECK(Prov().AttackWith(s, body));
+    }
+}
