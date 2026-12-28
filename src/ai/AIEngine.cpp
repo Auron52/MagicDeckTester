@@ -2229,7 +2229,9 @@ int AIEngine::BlindChooseOutcome(const GameState& state, int n, const std::funct
         else if (OpponentHasLost(c))     { v = c.turn_number; }
         else
         {
-            blindsearch::BlindInPlace(c, key);
+            // Blinded only in blind mode: the duel hidden-hand pick chooser (g_duel_resolution_chooser) also reaches
+            // here for a side without nc, whose search reads its own library as every other decision of that side does.
+            if (blindsearch::On()) { blindsearch::BlindInPlace(c, key); }
             if (after)
             {
                 RevealLogPause _rlp;
@@ -2260,10 +2262,40 @@ struct AIEngine::BlindRealTurnScope::Impl
     explicit Impl(AIEngine& e)
         : draw(e), outcome(e, -1), draw_scope(&draw), outcome_scope(&outcome) {}
 };
+// DUEL HIDDEN HAND H5 (logs/duel/duel-hiddenhand.md; MTG_DUEL_DISCARD_RESOLVE, DEFAULT ON): the real resolution's
+// searched pick of a reveal-and-choose discard on the opponent's revealed real hand (OpponentDiscard.h reads
+// g_duel_resolution_chooser only inside an ACTIVE duel real-hand scope). Every engine side of a duel, nc or not: the
+// pick was planned on a SAMPLE of the hand, so without it the real resolution fell back to the provider's first name.
+struct AIEngine::BlindRealTurnScope::DuelPick
+{
+    // The phase the continuation is valued from: a main-1 resolution (Thoughtseize before combat) is valued pre-combat,
+    // so the pick can price what it does to this turn's attack (the blind outcome chooser's state-read rule maps only
+    // the beginning phase to pre-combat: TakeTurn installs its own for a main phase, which this chooser has no twin of).
+    struct Chooser final : BlindOutcomeChooser
+    {
+        AIEngine& eng;
+        explicit Chooser(AIEngine& e) : eng(e) {}
+        int Choose(const GameState& state, int n, const std::function<void(int, GameState&)>& apply,
+                   const std::function<void(GameState&)>& after, const char* site) override
+        {
+            if (state.phase == Phase::Ending) { return -1; }
+            const int pre = (state.phase == Phase::Beginning || state.phase == Phase::PreCombatMain) ? 1 : 0;
+            return eng.BlindChooseOutcome(state, n, apply, after, site, pre);
+        }
+    };
+    Chooser               chooser;
+    BlindOutcomeChooser*  saved;
+    explicit DuelPick(AIEngine& e) : chooser(e), saved(g_duel_resolution_chooser) { g_duel_resolution_chooser = &chooser; }
+    ~DuelPick() { g_duel_resolution_chooser = saved; }
+    DuelPick(const DuelPick&) = delete;
+    DuelPick& operator=(const DuelPick&) = delete;
+};
 AIEngine::BlindRealTurnScope::BlindRealTurnScope(AIEngine& e)
 {
     if (blindsearch::On() && blindsearch::ChooserOn() && !e.m_in_rollout && e.m_lookahead_depth > 0)
     { m = std::make_unique<Impl>(e); }
+    static const bool s_pick = EnvOn("MTG_DUEL_DISCARD_RESOLVE", true);   // DEFAULT ON; =0 = the provider's first name
+    if (s_pick && !e.m_in_rollout && e.m_lookahead_depth > 0) { pick = std::make_unique<DuelPick>(e); }
 }
 AIEngine::BlindRealTurnScope::~BlindRealTurnScope() = default;
 

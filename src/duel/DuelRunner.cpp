@@ -28,6 +28,7 @@
 #include "../cards/CardDatabase.h"
 #include "../runner/GoldFishRunner.h"
 #if __has_include("../core/OpponentChoice.h")
+#include "../core/OpponentDiscard.h"   // duel hidden hand: oppdiscard::DuelHiddenHandOn
 #include "../core/OpponentChoice.h"   // W3-MODAL (R8): P8's opponent-choice module (Fact or Fiction / Intuition / Gifts)
 #define MTG_W3_MODAL_OPPCHOICE 1
 #else
@@ -4146,7 +4147,9 @@ static void ClearPrivatePins(GameState& s)
 // `stats` (the S1 test entry below; null elsewhere): {lookahead hook calls, deaths in them, the game's units}.
 static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEngine& yai, GameState st, int turns,
                                               std::uint64_t seed, long long abandon_units, int sample = 0,
-                                              long long* stats = nullptr, const std::vector<int>* strikes = nullptr)
+                                              long long* stats = nullptr, const std::vector<int>* strikes = nullptr,
+                                              const std::vector<ForecastRemoval>* hand_edits = nullptr,
+                                              Forecast* det_out = nullptr)
 {
     std::vector<ForecastTurn> out;
     AIEngine ai(yai);
@@ -4158,6 +4161,19 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
     if (ycfg.turn_budget_ms >= 0 || ycfg.model_depth >= 0 || ycfg.model_budget_ms >= 0)
     { ai.SetSearchSettings(ycfg.ModelDepth(), ycfg.ModelBudgetMs()); }
     DeterminiseSample(st, 0, seed, sample);   // sample 0 = Determinise(seed); k > 0 = joint sample k (NcK.h)
+    // DUEL HIDDEN HAND (logs/duel/duel-hiddenhand.md): H2 records the hand this determinisation dealt (the receiver's
+    // hand is aligned to it) and the hidden pool's numbers; H3's hand counterfactual edits the dealt hand as the line did.
+    if (det_out != nullptr)
+    {
+        det_out->det_hand = st.players[0].hand;
+        det_out->det_hidden.clear();
+        for (const Card& c : st.players[0].hand) { det_out->det_hidden.push_back(kProjBase + c.m_number); }
+        for (std::size_t i = 0; i < st.players[0].library.size(); ++i)
+        { det_out->det_hidden.push_back(kProjBase + st.players[0].library.RawAt(i).m_number); }
+        std::sort(det_out->det_hidden.begin(), det_out->det_hidden.end());
+        det_out->det_hand_on = true;
+    }
+    if (hand_edits != nullptr && !hand_edits->empty()) { ApplyForecastHandEdits(st, *hand_edits); }
     // NC (SideConfig::nc of the forecast side; an A/B arm sets both sides alike): re-key the salts, so a fetch or tutor in the
     // forecast does not land on Y's real post-shuffle order.
     if (ycfg.nc) { nclib::RekeySalts(st, nclib::Mix(seed, 0x46435354ull)); ClearPrivatePins(st); }
@@ -4662,7 +4678,8 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
         Project(st0, xv);   // X's board and life as they stand now (Y.st still holds X as of Y's last turn)
         // One forecast: Y's next `turns` turns from `st`, the hidden zones determinised with `seed` (the same seed for
         // the counterfactuals below: common random numbers, so they differ from the main one only by the removal).
-        fc.turns = PlayForecast(*Y.cfg, *Y.ai, st0, turns, seed, abandon_units, sample);
+        fc.turns = PlayForecast(*Y.cfg, *Y.ai, st0, turns, seed, abandon_units, sample, nullptr, nullptr, nullptr,
+                                oppdiscard::DuelHiddenHandOn() ? &fc : nullptr);
         if (with_alt)
         {
             // COUNTERFACTUALS (DuelChannel.h ForecastAlt): without each noncreature nonland permanent of Y's, and when
@@ -4732,7 +4749,8 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
                 const int num = kProjBase + p.card.m_number;
                 if (std::find(fc.start.begin(), fc.start.end(), num) != fc.start.end()) { fc.start_lands.push_back(num); }
             }
-            if (!fc.start_lands.empty())
+            // DUEL HIDDEN HAND H3: the same maker carries a line's hand entries (applied after the determinisation).
+            if (!fc.start_lands.empty() || (fc.det_hand_on && HandCfOn()))
             {
                 if (!yai) { yai = std::make_shared<const AIEngine>(*Y.ai); }
                 auto base_st = std::make_shared<const GameState>(st0);
@@ -4742,14 +4760,17 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
                            (const std::vector<ForecastRemoval>& removed)
                 {
                     GameState alt = *base_st;
-                    ApplyForecastRemovals(alt, removed);
+                    ApplyForecastRemovals(alt, removed);   // the board entries (a hand entry is skipped there)
+                    std::vector<ForecastRemoval> hand;
+                    for (const ForecastRemoval& r : removed) { if (r.dest >= 4) { hand.push_back(r); } }
                     std::vector<ForecastTurn> out;
                     PooledThread t;
                     t.Run([&]
                     {
                         const long long l0 = ThisThreadCpuUs();
                         PrepareForecastThread(*ycfg, gi);
-                        out = PlayForecast(*ycfg, *yai, std::move(alt), turns, seed, abandon_units, sample);
+                        out = PlayForecast(*ycfg, *yai, std::move(alt), turns, seed, abandon_units, sample, nullptr,
+                                           nullptr, &hand);
                         TurnSolver::ClearPerGameCaches();
                         BookLazyCpu(lazy_cpu_us, ThisThreadCpuUs() - l0);
                     });
@@ -6859,6 +6880,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 nck::t_sample_ctx = &nck_ctx;
                 nck::t_view_sample = &ResampleOpponentHidden;   // W3-LDF: no-op without a zone-view hand
                 t_opp_real_hand = y_real_hand_on ? &y_real_hand : nullptr;   // W3-LDF (RealHandScope)
+                // DUEL HIDDEN HAND H2 (logs/duel/duel-hiddenhand.md): joint sample 0's opponent hand is forecast 0's dealt hand.
+                (void)AlignOpponentHandToForecast(X.st, fc ? &*fc : nullptr);
                 // WP-S0 PRIORITY-POINT CENSUS (duel/DuelCensus.h; MTG_DUEL_CENSUS=1, default off). LOGGING ONLY: it
                 // reads X's real state and Y's own (idle) state at each engine event of this turn and changes nothing.
                 static const bool s_census = EnvOn("MTG_DUEL_CENSUS");

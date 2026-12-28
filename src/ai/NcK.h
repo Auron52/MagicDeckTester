@@ -11,6 +11,7 @@
 // FILTER the search reads at its root, and the pure aggregation (unit-tested: test/unit/test_duel_nck.cpp).
 #include "TurnSolver.h"
 #include "../core/EnvFlags.h"   // EnvOn: MTG_NCK_KEY_AXES
+#include "../core/OpponentDiscard.h"   // duel hidden hand: the pick-free root key
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -144,7 +145,16 @@ inline std::string RootKey(const TurnSolver::Plan& p, const GameState* root = nu
         s += " + " + std::to_string(static_cast<int>(a.kind)) + ":" + a.card_name.str();
         if (a.chosen_x > 0) { s += "(x" + std::to_string(a.chosen_x) + ")"; }
         if (a.enchant_target != 0) { s += "@" + TargetKey(a.enchant_target, root); }
-        if (!a.tutor_target.empty()) { s += ">" + a.tutor_target; }
+        // DUEL HIDDEN HAND H4 (logs/duel/duel-hiddenhand.md; MTG_DUEL_HIDDEN_HAND): a reveal-and-choose discard's pick at
+        // the OPPONENT is made after the reveal, so it is not part of the root decision: "cast it at them" is one key,
+        // and inside each sample the search branches over that sample's picks. (Keyed by the pick, the candidate named a
+        // card only some samples hold and was dropped as absent on the others.)
+        // The unpinned WHIFF cast (a sample with nothing eligible, OpponentDiscard.h) is the SAME decision: one key.
+        const bool opp_pick = a.player_target != 0 && oppdiscard::DuelHiddenHandOn()
+                           && (oppdiscard::IsPickPin(a.tutor_target.str())
+                               || (a.tutor_target.empty() && a.def != nullptr && oppdiscard::IsRevealPick(a.def->params)));
+        if (!a.tutor_target.empty() && !opp_pick) { s += ">" + a.tutor_target; }
+        else if (opp_pick) { s += ">@hand"; }
         if (axes) { AppendActionAxes(s, a, root); }
     }
     if (p.legend_keep_turn != 0) { s += " lkeep" + std::to_string(static_cast<int>(p.legend_keep_turn)); }

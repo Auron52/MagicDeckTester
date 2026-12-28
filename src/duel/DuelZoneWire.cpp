@@ -5,6 +5,7 @@
 #include "DuelChannel.h"
 #include "../cards/CardDatabase.h"
 #include "../core/SpellEffects.h"
+#include "../core/OpponentDiscard.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -100,6 +101,11 @@ std::uint8_t ZoneReadsOf(const CardDefinition& d)
     { bits |= kZoneGraveyard; }                                                              // W1-8 Relic of Progenitus
     if (p.stone_brain_extirpate_cost.has_value()) { bits |= kZoneGraveyard | kZoneHand; }   // W1-8 The Stone Brain
     if (p.upkeep_gy_reanimate_any_graveyard) { bits |= kZoneGraveyard; }                   // W1-8 Portal to Phyrexia
+    // DUEL HIDDEN HAND (logs/duel/duel-hiddenhand.md H1; MTG_DUEL_HIDDEN_HAND, DEFAULT ON): the P20 cards (Hymn to
+    // Tourach, Mind Twist, Thoughtseize, Inquisition of Kozilek, Syphon Mind) read the other side's hand: its count, the
+    // cards this side has seen, and a sample of the rest. Their executor resolutions open the real-hand scope
+    // (OpponentDiscard.h) and Syphon Mind's records the owner's own discard (RecordOwnerDiscard).
+    if (oppdiscard::DuelHiddenHandOn() && oppdiscard::IsOpponentDiscardCard(p)) { bits |= kZoneHand; }
     return bits;
 }
 
@@ -167,10 +173,50 @@ void FillZoneView(const GameState& owner, PublicView& v)
     }
 }
 
+// ---- DUEL HIDDEN HAND H2: the zone-view hand IS the forecast's hand ---------------------------------------------------
+// The opponent's development in our lookahead is its forecast, played on the forecast's own determinisation of its hand
+// (DeterminiseSample: keep-conditioned exactly when the forecast is, revealed cards pinned). The hand our search acts on
+// must be that same hand, or a discard hits a card the forecast does not hold (and the hand counterfactual,
+// RemovalCounterfactual, would replay every line). So: the known cards stay; the forecast's dealt cards are taken from
+// our hidden multiset (by number, else by name); the rest of that multiset is the library, in its order. All or nothing:
+// a hand that cannot be matched (sizes differ, a card not found, the E8 library holds the hidden pool) keeps the old deal.
+bool AlignOpponentHandToForecast(GameState& s, const Forecast* f)
+{
+    if (f == nullptr || !f->det_hand_on || !oppdiscard::DuelHiddenHandOn() || (s.duel_send_zones & kZoneRecvHand) == 0
+        || s.opponent_library_dealt)
+    { return false; }
+    Player& opp = s.players[1];
+    std::vector<Card> keep, pool;
+    for (const Card& c : opp.hand) { if (c.m_public_known || c.m_is_staged) { keep.push_back(c); } else { pool.push_back(c); } }
+    for (std::size_t i = 0; i < opp.library.size(); ++i) { pool.push_back(opp.library.RawAt(i)); }
+    std::vector<Card> dealt;
+    for (const Card& d : f->det_hand)
+    {
+        const int num = kProjBase + d.m_number;
+        if (InCardsZ(keep, num)) { continue; }   // a card this side knows: already kept
+        auto it = std::find_if(pool.begin(), pool.end(), [&](const Card& c) { return c.m_number == num; });
+        if (it == pool.end())
+        { it = std::find_if(pool.begin(), pool.end(), [&](const Card& c) { return c.m_name.str() == d.m_name.str(); }); }
+        if (it == pool.end()) { return false; }
+        Card c = *it;
+        c.m_public_known = false;
+        dealt.push_back(std::move(c));
+        pool.erase(it);
+    }
+    if (keep.size() + dealt.size() != opp.hand.size()) { return false; }
+    opp.hand = std::move(keep);
+    for (Card& c : dealt) { opp.hand.push_back(std::move(c)); }
+    opp.library = Library{};
+    for (Card& c : pool) { opp.library.push_back(std::move(c)); }
+    return true;
+}
+
 // ---- the receiver's side: the K-sample chance node ------------------------------------------------------------------
 void ResampleOpponentHidden(GameState& s, int k)
 {
     if (k <= 0 || (s.duel_send_zones & kZoneRecvHand) == 0) { return; }
+    // H2: joint sample k's hand is forecast k's (NcK.h: InstallSample(k) installed it just before this hook).
+    if (AlignOpponentHandToForecast(s, t_lookahead.forecast)) { return; }
     Player& opp = s.players[1];
     std::vector<Card> pool;
     std::vector<Card> keep;

@@ -382,6 +382,11 @@ extern thread_local bool g_real_resolution;
 // resolution consults it.
 struct BlindOutcomeChooser;
 inline thread_local BlindOutcomeChooser* g_blind_outcome_chooser = nullptr;
+// DUEL HIDDEN HAND (logs/duel/duel-hiddenhand.md H5; MTG_DUEL_DISCARD_RESOLVE, DEFAULT ON): the real resolution's searched
+// pick of a reveal-and-choose discard (Thoughtseize, Inquisition) on the opponent's REAL revealed hand in a duel side's
+// executor. Installed by GameEngine::RunDuelTurn for an engine side (AIEngine::BlindRealTurnScope), blinded only under
+// nc; null everywhere else (goldfish, every search / rollout scope: RevealLogPause nulls it).
+inline thread_local BlindOutcomeChooser* g_duel_resolution_chooser = nullptr;
 // THE BLIND DRAW-SPELL CHOOSER (SpellEffects.h BlindDrawSpellChooser: the real resolution's put-back / Ponder rank in
 // non-clairvoyant play, null otherwise). Declared here, like the outcome chooser, so RevealLogPause nulls it in every
 // search / rollout scope: only a REAL resolution consults it (EffectHandler::ResolveDrawSpell). It used to live in
@@ -1388,6 +1393,7 @@ struct RevealLogPause
     MadnessChooser*     saved_madchooser = nullptr;   // Vampires A1 madness (fires from ResolvePendingMadness)
     std::vector<PlayReveal>* saved_revealsink;
     BlindOutcomeChooser* saved_blind_outcome = nullptr;
+    BlindOutcomeChooser* saved_duel_resolution = nullptr;
     BlindDrawSpellChooser* saved_blind_draw = nullptr;
     bool saved_real;
     bool noop;   // fast path: nothing installed -> nothing to save/null/restore (see ctor)
@@ -1453,6 +1459,8 @@ struct RevealLogPause
         saved_madchooser = g_play_madness_chooser;
         saved_blind_outcome = g_blind_outcome_chooser;
         g_blind_outcome_chooser = nullptr;
+        saved_duel_resolution = g_duel_resolution_chooser;
+        g_duel_resolution_chooser = nullptr;
         saved_blind_draw = g_blind_draw_chooser;
         g_blind_draw_chooser = nullptr;
         g_real_resolution = false; g_reveal_logger = nullptr; g_play_top_chooser = nullptr; g_play_target_chooser = nullptr;
@@ -1488,6 +1496,7 @@ struct RevealLogPause
     }
     ~RevealLogPause() { if (noop) { return; }
                         g_blind_outcome_chooser = saved_blind_outcome;
+                        g_duel_resolution_chooser = saved_duel_resolution;
                         g_blind_draw_chooser = saved_blind_draw;
                         g_real_resolution = saved_real; g_reveal_logger = saved; g_play_top_chooser = saved_chooser;
                         g_play_target_chooser = saved_tchooser; g_play_bounce_chooser = saved_bchooser;
