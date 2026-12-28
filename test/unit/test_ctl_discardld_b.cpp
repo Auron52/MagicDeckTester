@@ -572,6 +572,28 @@ TEST_CASE("Discard LD b: protection from white -- Oblivion Ring can't target Tou
     CHECK(EtbExileSourceColors(s, 0, "Oblivion Ring") == white);
 }
 
+TEST_CASE("Discard LD: protection from white -- Parallax Wave's fade ability can't target Tourach (CR 702.16b)")
+{
+    GameState s = BaseDb(0);
+    PutDb(s, kTourach, 43);
+    PutDb(s, kSpecter, 50);
+    const Permanent* tourach = nullptr;
+    const Permanent* specter = nullptr;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.card.m_number == 43) { tourach = &q; }
+        if (q.card.m_number == 50) { specter = &q; }
+    }
+    REQUIRE(tourach != nullptr);
+    REQUIRE(specter != nullptr);
+    // The default source colour is the Wave's (white): Tourach is protected, the Specter is not.
+    CHECK_FALSE(FadeExileTargetLegal(s, *tourach, /*controller=*/1));
+    CHECK(FadeExileTargetLegal(s, *specter, /*controller=*/1));
+    CHECK(DefDb("Parallax Wave").card.m_color_mask == (1u << static_cast<unsigned>(Color::White)));
+    // A non-white fader (explicit colourless source) may still target it.
+    CHECK(FadeExileTargetLegal(s, *tourach, /*controller=*/1, /*src_colors=*/0u));
+}
+
 TEST_CASE("Discard LD b: protection from white -- no white blocker; white combat damage to it is prevented")
 {
     GameState s = CtrlFresh();
