@@ -550,3 +550,16 @@ Readings:
 - **Effort:** bucket is about 1/9 (std) to 1/7 (2HG) of shipped wall per mulligan game; Wild Pair's bottoming is cheap
   in absolute terms (shipped about 19-42 s per mulligan game), so the CPU prize is small on this deck.
 - Unconfounded (GT) move from switching: about +0.06 turns per game in both formats, which is the lost clairvoyance.
+
+### Sized A/B: Panglacial Ramp, Standard and 2HG (2026-12-28, FINAL; ADOPTED)
+
+160 paired mulligan games per arm and format, d5 b20, `MTG_CONFOUND_BOTTOM=3` for the confounded rows.
+
+| Format | Reading | Look-ahead | Buckets | Per mulligan game (se) | Per game | Slower / faster |
+|---|---|---|---|---|---|---|
+| Standard | confounded (the bar) | 6.306 | 6.094 | -0.212 (0.054) | -0.098 | 11 / 35 |
+| 2HG | confounded (the bar) | 6.081 | 5.931 | -0.150 (0.057) | -0.069 | 16 / 33 |
+| Standard | as dealt | 5.850 | 6.081 | +0.231 (0.039) | +0.106 | 32 / 0 |
+| 2HG | as dealt | 5.688 | 5.944 | +0.256 (0.038) | +0.118 | 38 / 0 |
+
+CPU per mulligan game: 138-149 s with look-ahead, 11-12 s with the buckets.

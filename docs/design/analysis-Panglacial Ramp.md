@@ -244,3 +244,20 @@ Trigger: `git grep -l MTG_BOTTOM_VIA_DISCARD origin/phase-1-2-deck-analyzer -- s
 To do: build, unit case, paired on/off A/B (non-inferior), land with the next batch, before any keep-table generation.
 Status 2026-12-27: the buckets are built and all 11 Panglacial unit cases pass (Shrines chain 8, 6abbc212b). The paired on/off A/B has NOT run: 200 pairs, seeds 7001-7200, d5 b20, are in the
 pooled manifest build/scratch/shr/compare8.json of the shrines worktree and wait for its next binary (logs/shrines/integrator8-handoff.md).
+
+## Bottoming switch ADOPTED (2026-12-28)
+
+`MTG_PANGLACIAL_BUCKET_BOTTOM`, default ON: until a keep table exists, mulligan bottoms use the approved buckets. 1,280 games:
+160 paired mulligan games per arm and format, d5 b20 (`logs/shrines/pbot.out` in the shrines worktree; per game = x 0.46, the share that mulligan).
+
+| Format | Reading | Look-ahead | Buckets | Per mulligan game (se) | Per game | Slower / faster |
+|---|---|---|---|---|---|---|
+| Standard | confounded (the bar) | 6.306 | 6.094 | -0.212 (0.054) | -0.098 | 11 / 35 |
+| 2HG | confounded (the bar) | 6.081 | 5.931 | -0.150 (0.057) | -0.069 | 16 / 33 |
+| Standard | as dealt | 5.850 | 6.081 | +0.231 (0.039) | +0.106 | 32 / 0 |
+| 2HG | as dealt | 5.688 | 5.944 | +0.256 (0.038) | +0.118 | 38 / 0 |
+
+CPU per mulligan game: 138-149 s with look-ahead, 11-12 s with the buckets.
+
+The USER's bar (no significant loss once confounded) is met: the buckets are significantly faster. The as-dealt loss is the look-ahead
+bottomer knowing the coming draws, so ground truth will read about 0.11 turns slower at the switch; that is not worse bottoming.
