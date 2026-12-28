@@ -111,3 +111,48 @@ a Price of Progress deck, leaves a nonbasic on the battlefield through our turn;
 **Summary:** 2 better, 2 neutral, 2 worse. Both worse cases are against Burn and come from keys the fetch code does not
 own: the no-win plateau's life-blind `plan.value` (MBurn-Cyclone 1) and the K aggregate's turn-sum tie-break at equal
 samples won (MBurn-Cyclone 0). The fix only made the held Tarn available to them.
+
+## Combined with winprob (`MTG_DUEL_WINPROB=1`): the census round 2 still goes wrong, for a different reason
+
+Local scratch branch `wip/duel-fetchhold-wp` (this branch + the three src commits of `origin/wip/duel-winprob`:
+2b27e7218, 8169f29eb, f29bb5df1; not pushed), binary `build/scratch/fetchhold/bin/mtg.fhwp` (burst fhwp, build=0).
+The 6 diverging games, WP on in both arms, fetch levers off (`wpoff`) vs on (`wpon`), `build/scratch/fetchhold/wp{off,on}/`:
+winners identical in all 6; MBurn-Cyclone 1 is still r3 (on) vs r4 (off); the other five end in the same round.
+
+* **MBurn-Cyclone 1, round 2 (plateau).** WP scores the plateau over all 8 samples and does what it should with the new
+  option: `[wp-k] cand 6 {land=Scalding Tarn}` (held) survives as well as the pass on every sample (0.0067 = 0.0067,
+  every crack variant 0.0037-0.0054) and is picked (develop first on the tie). Without the fix the same decision could
+  only choose between crack variants and the pass (it passed). **But the executed turn is not the scored one:** after
+  the held Tarn, the end-of-casts dig loop (`AIEngine::UseSurplusLandAbilities` / PerformDig, the Cyclone provider's
+  dig heuristic) cycled Street Wraith twice (4 life), and the following re-solve measured 0.0042 for both of its options
+  (survival lost: Cyclone dies r3). The scored candidate's key `land=Scalding Tarn` lists no actions; the loop only runs
+  when the executed plan's `dig_choice != 0`. **Suspected defect (not fixed here, outside the fetch code):** `nck::RootKey`
+  (NcK.h) omits `Plan::dig_choice`, so a plan and its no-dig sibling (`dig_choice` 0 vs 2) share ONE K candidate; the
+  samples score whichever sibling their own search prefers, while the line executed is `cline[c]` from the first
+  sample that returned the key, which can be the dig sibling. (Alternative to rule out: the executor's end-of-main dig
+  reading a re-solve's `dig_choice`, AIEngine.cpp ~807 / ~11047.) It would strike any root plan with a dig sibling, the
+  `<pass>` key included, not only the held fetch. Verdict on this decision: the fetch fix + WP choose correctly; the
+  execution throws the survival away.
+* **MBurn-Cyclone 0, round 2 (mixed path, proposals win on some samples).** Identical matrix with WP on (WP changes only
+  the plateau): held Tarn 3/8 (sum 14), Mountain + Brainstorm 3/8 (sum 16), Tarn + Brainstorm 3/8 (sum 15); the turn-sum
+  key still decides at equal samples won, so the basics rule (exact ties only) never sees Mountain vs held Tarn.
+
+## A/B jobs (written, NOT run)
+
+`build/scratch/bigq/jobs/2047-fetchhold_off.job.pending` and `2048-fetchhold_on.job.pending`: the 120 jobs of the
+landchoice A/B (20 small-set pairings x 6 held-out seeds, probe seeds +400000; names LC__ -> FH__), arm dirs
+`build/scratch/bigq/fetchhold_{off,on}/` (manifest, `mtg.fh2` copied into each), off arm
+`MTG_DUEL_FETCH_HOLD_ALL=0 MTG_DUEL_EOT_HOLD_TIES=0 MTG_DUEL_NODROP_TIMING_FOLD=0`. Report:
+`python3 build/scratch/bigq/fetchhold_on/report.py`. Rename `.job.pending` -> `.job` to queue.
+
+## Open questions (defaults taken)
+
+1. The A/B runs on fh2 WITHOUT winprob. Both worse replay decisions come from keys the fetch code does not own (the
+   life-blind plateau without WP; the turn-sum tie-break at equal samples won; with WP, the scored-vs-executed dig
+   mismatch). Default: queue the pair as written (it measures the fetch change against today's play); a second pair on
+   a WP-integrated binary is the better measurement once WP lands.
+2. The RootKey / dig_choice mismatch above: default = a separate agent root-causes it with a trace build (it is not a
+   fetch defect and would move every dig deck's K decisions).
+3. Exact-tie EOT crack holds (Fix B) against a Price of Progress deck leave a nonbasic on the battlefield through our
+   turn and forgo the pre-draw thinning; neither is in the boundary keys. Default: keep hold-first (the "do nothing"
+   default on a true tie); revisit if the A/B shows Burn pairings moving.
