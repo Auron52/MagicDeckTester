@@ -1,0 +1,67 @@
+{
+  "name": "Ensnaring Bridge",
+  "scryfall": {
+    "mana_cost": "{3}",
+    "type_line": "Artifact",
+    "oracle_text": "Creatures with power greater than the number of cards in your hand can't attack.",
+    "pt": null
+  },
+  "decks": {"8 Rack": 4},
+  "tier": "Tier 3: a new kind of attack restriction. The engine has a PLAYER-level no-attack lock only (P11: GameState::cant_attack_mask, CantAttackThisTurn core/CastLock.h:91, read at the declaration chokepoints Combat.cpp:91 DeclareAttackerIndices, AIEngine.cpp:13605, TurnSolver.cpp:16660, SpellEffects.h:20900 / :24862 / :43004, and the duel responders OpponentResponses.cpp:2208 / :2276). Bridge is a PER-CREATURE static that depends on a HAND SIZE, applies to EVERY creature on the battlefield (ours too: Pack Rat, Mutavault), and is checked only when attackers are declared (CR 508.1c: a later pump does not remove an attacker). CanAttackFull (SpellEffects.h:12927, 167 call sites) takes no GameState, so the hand cannot be read there. In the duel the attacking side's state must know the Bridge controller's hand COUNT, which today it never holds (Project erases the other side's hand, DuelChannel.cpp:827).",
+  "goldfish_behaviour": "The passive opponent never attacks, so Bridge's restriction only binds OUR creatures: with our hand at h cards, our Pack Rats with power > h and an animated Mutavault (2 power) with h < 2 cannot attack. In goldfish Bridge is therefore a pure cost (a {3} artifact that slows our own clock) unless the free-turn rules or a lock trait use it (they do not). The search must see the self-restriction (or it will plan attacks it cannot make): once the check is at the declaration chokepoints, the search simply will not cast Bridge in goldfish or will empty its hand first only when that is worth it.",
+  "duel_behaviour": "The lock piece: with our hand empty, only 0-power creatures can attack us (a 1/1 cannot); with one card, 1-power creatures. Everything the deck does (Pack Rat's discard cost, retrace's land discard, Liliana's +1, casting discard spells) is also 'empty our own hand'. The restriction must hold in BOTH processes: (a) in the OPPONENT's state, at its declaration (its real executor, its search, its forecast of its own turns): it needs OUR hand count -> a new count crossing (the Bridge owner's turn view sends its hand size; the receiver stores it, e.g. GameState::duel_opp_hand_n), updated mid-turn when we spend a hand card in a response window (Dismember in its beginning of combat changes the cap before its attack); (b) in OUR state, at our declaration (our Rats / Mutavault) and in our lookahead's model of the opponent's attacks: the forecast is played in the opponent's engine on a determinised copy built in our process (MakeForecast: Project, Determinise), where our hand count is known exactly; (c) in the RACE CLOCK (DefenderLeaf DuelChannel.cpp:1974, RaceAtk): an attacker forbidden by a Bridge must not count -- otherwise a Bridge lock scores as 'losing the race' and the search never values Bridge.",
+  "cards_json_entry": {
+    "name": "Ensnaring Bridge",
+    "mana_cost": "{3}",
+    "types": ["Artifact"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Creatures with power greater than the number of cards in your hand can't attack. [ALL clauses modelled. static_attack_max_power_hand_size: while it is on the battlefield, ANY creature (both players', an animated land included) whose power is greater than the number of cards in the BRIDGE CONTROLLER's hand (a staged card excluded) cannot be declared as an attacker (CR 508.1c: checked at the declaration only; a pump after attackers are declared changes nothing). Several Bridges: each applies with its own controller's hand. Checked at every attack-declaration site of both worlds and in the race clock. DUEL: the attacking side's state holds the Bridge controller's public hand COUNT (sent with the turn view, updated after each response that spends a hand card). GOLDFISH: binds only our own creatures (the passive opponent never attacks).]",
+    "template": "custom",
+    "parameters": {
+      "static_attack_max_power_hand_size": true
+    }
+  },
+  "cpp_changes": [
+    {"file": "src/cards/CardDatabase.h + loader + kAuditedParams", "function_or_struct": "CardParams", "what": "bool static_attack_max_power_hand_size; deck stamp GameState::deck_has_attack_statics (StampDeckTraits for our list, ArmCrossSide for the other side's list) so every other deck is byte-identical", "why": "presence gate"},
+    {"file": "src/core/CastLock.h (beside CantAttackThisTurn :91)", "function_or_struct": "AttackForbiddenByStatic(const GameState& s, const Permanent& p) (new)", "what": "if !s.deck_has_attack_statics return false; cap = min over battlefield Bridges of PublicHandCount(s, bridge.controller_index); return EffectivePower(p, s) > cap. PublicHandCount = players[c].hand minus staged, or s.duel_opp_hand_n for the projected side of a duel state that holds no zone-view hand", "why": "one predicate for every site"},
+    {"file": "src/ai/Combat.cpp:82 DeclareAttackerIndices, AIEngine.cpp:13605 (DeclareAttackers incl. the scripted / control pins and the human ask that follows), TurnSolver.cpp:16660 (rollout combat), SpellEffects.h:20900 / :24862 / :43004, DuelRunner.cpp:4410 (human duel_attack ask), OpponentResponses.cpp:2208 / :2276", "function_or_struct": "the declaration chokepoints", "what": "filter each candidate attacker through AttackForbiddenByStatic exactly where CantAttackThisTurn is consulted (a 'can't' beats 'attacks each combat if able' and every pin, CR 101.2)", "why": "the restriction is a legality rule; both worlds must agree"},
+    {"file": "audit: the remaining CanAttackFull callers (167 sites, `grep -n CanAttackFull src`)", "function_or_struct": "attack-potential estimators", "what": "classify each: a DECLARATION (must apply the static) vs an ESTIMATE (lethal checks, ExpectedAttacks, EvalCard attack terms, haste-value terms): estimates that predict damage should apply it too (state is usually at hand); add a GameState-taking overload CanAttackFullS(p, s) and migrate the estimate sites that have a state", "why": "an estimate that ignores Bridge plans attacks that cannot happen (our Rats under our own Bridge)"},
+    {"file": "src/duel/DuelChannel.cpp:1974 DefenderLeaf (RaceAtk build ~2001-2040) -- plan agent", "function_or_struct": "race clock", "what": "skip an attacker (both sides) for which AttackForbiddenByStatic holds, with the Bridge controller's CURRENT hand count (the race assumes it stays: the deck keeps it at 0-1)", "why": "without it a Bridge lock reads as 'losing the race', so the search never credits Bridge"},
+    {"file": "src/duel/DuelChannel.h:45 PublicView + DuelZoneWire.cpp FillZoneView / Project + DuelWire", "function_or_struct": "own hand COUNT crossing", "what": "a new zone bit kZoneHandCount set on the Bridge OWNER's state by its OWN list (a ZoneSendsOwnOf(d) scan beside ArmCrossSide), so its turn view carries hand_n only (no card sample); Project stores it in GameState::duel_opp_hand_n (int8, -1 = unknown) on the receiver; wire version bump", "why": "the attacker's state needs the Bridge controller's public hand size; the existing kZoneHand bit is driven by the OTHER side's list and sends a sampled hand, which this does not need"},
+    {"file": "src/ai/duel/OpponentResponses.cpp (TakeFromHand helper) + DuelRunner window application", "function_or_struct": "mid-turn count sync", "what": "when a responder's option takes a card from its hand (pay), also decrement duel_opp_hand_n in the active state X (pay_active), and recount at every window sync / end-step sync", "why": "Dismember cast in the opponent's beginning-of-combat window lowers the cap before its declaration -- a real line (cast removal first, then the Bridge also stops the next-biggest attacker)"},
+    {"file": "src/core/Dominance.h + TurnSolver sim keys", "function_or_struct": "state keys", "what": "fold duel_opp_hand_n when >= 0 (value-gated, like the other duel bytes)", "why": "two states differing only in the Bridge controller's hand count are not equal"}
+  ],
+  "viewer_decisions": [
+    {"choice": "none for Bridge itself (no choice)", "bucket": "-", "wiring": "the human attack prompt (DuelRunner.cpp:4410, AIEngine human ask) lists only legal attackers, so it inherits the filter; show 'Ensnaring Bridge: power > N can't attack' in the board badge"}
+  ],
+  "search_decisions": [
+    {"decision": "when to cast Bridge; how far to empty our hand before / after", "how searched": "ordinary enumeration; the value comes through attack legality + the race clock"},
+    {"decision": "our own attacks under our Bridge (Rats, Mutavault)", "how searched": "combat search over legal attackers"}
+  ],
+  "tests": [
+    {"what": "Bridge + our hand 0: a 1/1 cannot attack, a 0/4 can", "fails_without": "AttackForbiddenByStatic at the chokepoints"},
+    {"what": "Bridge + our hand 2: our 3/3 Pack Rat cannot attack, Mutavault (2/2) can", "fails_without": "applies to the controller's own creatures"},
+    {"what": "a pump after attackers are declared does not remove the attacker", "fails_without": "declaration-only check"},
+    {"what": "two Bridges with different controllers: the smaller hand caps", "fails_without": "min over Bridges"},
+    {"what": "executor == rollout combat declaration with a Bridge", "fails_without": "shared predicate"},
+    {"what": "duel: the opponent's state reads our hand count; its 2/2 cannot attack when we hold 1 card; after we Dismember in its beginning-of-combat window (hand 1 -> 0) its 1/1 also cannot attack", "fails_without": "kZoneHandCount + mid-turn sync"},
+    {"what": "duel: DefenderLeaf's race excludes Bridge-forbidden attackers", "fails_without": "race clock filter"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Pack Rat / Mutavault (8 Rack): our own attackers are capped by our Bridge",
+    "Pack Rat, Raven's Crime (retrace), Liliana +1 (8 Rack): the ways to empty our own hand",
+    "Dismember (8 Rack): an off-turn response that lowers our hand count mid-turn",
+    "P11 cast-lock / Orim's Chant (Boros Control): the player-level no-attack lock whose chokepoints this extends",
+    "Maze of Ith / Propaganda-class attack taxes (future): the same per-creature attack-legality predicate"
+  ],
+  "risks": [
+    "167 CanAttackFull call sites: a missed DECLARATION site lets a forbidden creature attack in one world only (executor/rollout drift); a missed ESTIMATE site mis-values lines. The audit is the work.",
+    "The duel count crossing is a protocol change (wire version) and must be kept in sync after every response; a stale count lets the opponent attack illegally (or blocks a legal attack).",
+    "Race clock: assuming the Bridge controller's hand stays at its current size is an approximation (we may draw and hold a card); state it.",
+    "Our own search may over-hold cards (to keep Rats attacking) or over-dump them; both are searched, but the leaf must price the Bridge lock or it will not choose it."
+  ],
+  "user_owned": [],
+  "hand_size_notes": "Bridge is OUR hand-size payoff: cap = cards in our hand. Our search must (1) apply the cap to both sides' declarations, (2) price it in the race clock, (3) ship our hand count to the opponent's process. Our discard outlets (Pack Rat, retrace, Liliana +1, simply casting spells) are how the deck reaches hand 0; holding a Dismember costs one point of cap -- a real trade-off the search must see through legality, not through a heuristic."
+}

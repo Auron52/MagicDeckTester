@@ -1,0 +1,68 @@
+{
+  "name": "Dismember",
+  "scryfall": {
+    "mana_cost": "{1}{B/P}{B/P}",
+    "type_line": "Instant",
+    "oracle_text": "({B/P} can be paid with either {B} or 2 life.)\nTarget creature gets -5/-5 until end of turn.",
+    "pt": null
+  },
+  "decks": {"8 Rack": 3},
+  "tier": "Tier 2. EXISTS: Phyrexian mana with up to 2 pips (Card.h:268 phyrexian_count / StripPhyrexianForLife :375; CollectActions' phyrexian post-pass TurnSolver.cpp:62760-62810 emits one life variant per pip count in the decision space -- Lashwrithe {B/P}{B/P} precedent; life paid after mana AIEngine.cpp:8518 / TurnSolver.cpp:91763; 'can't lose life' blocks the life variants), the until-EOT shrink with a death check (ShrinkCreatureUntilEot, used by Deathspore Thallid's outlet SpellEffects.h:34148), and the duel off-turn instant-removal menu (W3-OFF, OffTurnResponses.inc: Go for the Throat / Rend Flesh family ~300). NEW: a spell param for 'target creature gets -N/-N until end of turn' (spell_target_minus_power / _tough) on the creature-target spell route (both worlds' resolver + targeting), a W3-OFF family for it, and Phyrexian life variants in the duel response menus (today the W3-OFF Options are built from the card's printed cost only).",
+  "goldfish_behaviour": "The passive opponent never casts creatures, so there is no opposing target: Dismember is a faithful dead draw in goldfish (like Go for the Throat in Swamps). Its only goldfish use would be on our own creature (never useful: the provider's own-target restriction keeps it out, as for Go for the Throat's allow_self_target). It is ideal Pack Rat / Liliana discard fodder in goldfish, which the search will find.",
+  "duel_behaviour": "Premium removal: -5/-5 kills almost any creature regardless of indestructible / regeneration / damage prevention (toughness <= 0 is a state-based death, CR 704.5f), and shrinks a bigger one by 5 until end of turn (a 7/7 attacker becomes 2/2: a chump-free block, or -- with Ensnaring Bridge -- a creature whose power drops below our hand size can still attack if already declared; a pre-declaration Dismember can let Bridge stop it). Costs: 3 generic-ish mana down to {1} + 4 life; the life/mana split is searched (0, 1 or 2 pips for life). Timing: on our turn (clear a blocker for Pack Rats / Mutavault) and on the opponent's turn: after attackers (kill an attacker), at its end step, in response to a pump/Aura (after cast), at the beginning of combat (before attacks, also lowering our hand count under Bridge). In our hand it also costs one point of Bridge cap -- casting it raises Bridge's lock tighter.",
+  "cards_json_entry": {
+    "name": "Dismember",
+    "mana_cost": "{1}{B/P}{B/P}",
+    "types": ["Instant"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "({B/P} can be paid with either {B} or 2 life.)\nTarget creature gets -5/-5 until end of turn. [ALL clauses modelled. PHYREXIAN: each {B/P} pip is paid with {B} or 2 life (CR 107.4f) -- one cast variant per life-paid pip count (0 / 1 / 2: pay {1}{B}{B}, {1}{B} + 2 life, {1} + 4 life), searched; no life variant under 'can't lose life' or at <= 2x pips life. Mana value 3. TARGET: any creature (an animated land included; hexproof / shroud / protection from black respected); our own creatures are legal but restricted out by the provider (as Go for the Throat). -5/-5 until end of turn (spell_target_minus_power/_tough 5): a creature with toughness <= 0 dies as a state-based action (not destroy: indestructible and regeneration do not save it). Instant: offered in the duel's off-turn windows with the same life variants. GOLDFISH: no opposing creature, so no cast.]",
+    "template": "custom",
+    "parameters": {
+      "targeting": "creature",
+      "allow_self_target": true,
+      "spell_target_minus_power": 5,
+      "spell_target_minus_tough": 5
+    }
+  },
+  "cpp_changes": [
+    {"file": "src/cards/CardDatabase.h + loader + kAuditedParams", "function_or_struct": "CardParams", "what": "int spell_target_minus_power, spell_target_minus_tough (negative-shrink magnitudes; 0 = off)", "why": "no 'target creature gets -N/-N' spell route exists (only Jitte charges and Deathspore's outlet)"},
+    {"file": "src/core/EffectHandler.cpp (creature-target spell resolution) + TurnSolver apply_one twin", "function_or_struct": "ResolveTargetShrink", "what": "on resolution, if the target is still legal (CR 608.2b), ShrinkCreatureUntilEot(state, target_num, N, N) (SpellEffects.h ~34148's helper: routes a death through OnCreatureDies); the SBA death check follows", "why": "one shared resolver, both worlds"},
+    {"file": "src/ai/TurnSolver.cpp creature-target enumeration (the Removal template branch)", "function_or_struct": "target fan", "what": "one variant per legal opposing creature class (identical copies folded, LegendCopiesInterchangeable); own creatures enumerated but restricted by the provider (the allow_self_target precedent); eval = the target's value / whether it dies (toughness <= N)", "why": "searched target"},
+    {"file": "src/ai/duel/OffTurnResponses.inc ~300 (beside the GftT family) + OpponentResponses.cpp OwnActionWindows", "function_or_struct": "ShrinkRemovalOptions (new W3-OFF family)", "what": "PushSpell per legal X-side creature target; resolve = ResolveTargetShrink in X's state; CreatureTargets-style legality; offered in every window under the default (THE REMOVAL WINDOW RULE lever stays default OFF)", "why": "Dismember's main duel use is off-turn"},
+    {"file": "src/ai/duel/OpponentResponses.cpp PushSpell / CanPayLive / PayMana", "function_or_struct": "Phyrexian variants in response menus", "what": "for a spell with phyrexian_count > 0, emit one Option per life-paid pip count k (0..pips, life > 2k and CanPayLifeNow): cost = StripPhyrexianForLife(k), pay = mana + LoseLife(own, 2k) in our state and the life change carried to X's state (pay_active: our projected life), log '(paid 2k life)'", "why": "without it the off-turn Dismember is either unaffordable on one Swamp or always paid in full: a missing searched choice"},
+    {"file": "src/ai/DecisionProviders.h:515 LifeOnlyPhyrexianCast", "function_or_struct": "8 Rack provider", "what": "must return false for Dismember (keep the full 0/1/2 fan); default false already except Surgical Extraction's deck rule", "why": "life vs mana is a real trade-off in 8 Rack (life is the opponent's clock against us)"}
+  ],
+  "viewer_decisions": [
+    {"choice": "target creature", "bucket": "target (board click)", "wiring": "existing creature-target chooser"},
+    {"choice": "how many {B/P} pips to pay with life", "bucket": "cast variant (plan menu label '(pay N life)', main.cpp:1717)", "wiring": "existing phyrexian label; duel window menus need the same label"}
+  ],
+  "search_decisions": [
+    {"decision": "cast now / hold for the opponent's turn / never", "how searched": "own-turn enumeration + W3-OFF window options beside pass (hold-vs-deploy H framework prices the hold)"},
+    {"decision": "target", "how searched": "one variant per legal target class"},
+    {"decision": "life vs mana per pip", "how searched": "phyrexian post-pass variants (own turn) and the new per-k Options (duel windows)"}
+  ],
+  "tests": [
+    {"what": "a 5/5 indestructible dies; a 6/6 becomes 1/1 until end of turn and recovers at cleanup", "fails_without": "ShrinkCreatureUntilEot route (not destroy)"},
+    {"what": "three variants with {1}{B}{B} available and 20 life; with only ONE untapped land, only the {1} + 4 life variant is payable", "fails_without": "phyrexian post-pass (exists; regression check for 2 pips on an instant)"},
+    {"what": "no life variant under 'can't lose life' or at 4 life for the 2-pip variant", "fails_without": "CanPayLifeNow + life > 2k (exists)"},
+    {"what": "target becomes illegal (hexproof granted in response): the spell does nothing, life still paid", "fails_without": "608.2b check"},
+    {"what": "duel: offered after the opponent's attackers with life variants; resolves in X's state; our life loss crosses", "fails_without": "W3-OFF family + phyrexian Options"},
+    {"what": "executor == rollout for each variant", "fails_without": "shared resolver"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Darkblast (8 Rack sideboard): the same spell_target_minus_* route with N = 1 (plus dredge 3)",
+    "Go for the Throat / Rend Flesh (Swamps, W1-3): the W3-OFF creature-removal family",
+    "Lashwrithe / Birthing Pod / Gitaxian Probe / Surgical Extraction: the Phyrexian pip machinery",
+    "Deathspore Thallid: ShrinkCreatureUntilEot",
+    "Ensnaring Bridge / Pack Rat (8 Rack): casting it lowers our hand count (Bridge cap)"
+  ],
+  "risks": [
+    "Phyrexian variants in the duel menus are new code in a shared responder helper (PushSpell); keep it param-gated (phyrexian_count) so every other card's options are unchanged.",
+    "Life as a resource: the duel leaf prices life via the clocks; paying 4 life against a burn deck can be fatal -- the search sees it only through the opponent's forecast burn.",
+    "Own-target restriction is a provider prune (as for Go for the Throat): fine, existing precedent."
+  ],
+  "user_owned": [],
+  "hand_size_notes": "Holding Dismember costs one point of Ensnaring Bridge's cap; casting it at the opponent's beginning of combat both removes a creature and lowers our hand count before its declaration. The duel's count crossing must update after the response (see ensnaring-bridge.json)."
+}

@@ -1,0 +1,56 @@
+{
+  "name": "Dakmor Salvage",
+  "scryfall": {
+    "mana_cost": "",
+    "type_line": "Land",
+    "oracle_text": "This land enters tapped.\n{T}: Add {B}.\nDredge 2 (If you would draw a card, you may mill two cards instead. If you do, return this card from your graveyard to your hand.)",
+    "pt": null
+  },
+  "decks": {"8 Rack": 1},
+  "tier": "Tier 1 (data only): produces [B] + enters_tapped (the Saprazzan Skerry / Mercadian Bazaar land params) + dredge 2. Dredge is implemented as a draw replacement in the shared draw (HandEntry.h:500-560: eligible graveyard dredgers with library >= N, mill N, return the card via EnterHand(Recur)), with the deck stamp GameState::deck_has_dredge (GoldFishRunner.cpp:2118 / :2488) and a SEARCHED choice: the draw-step dredge is a plan pin (Plan::next_draw_dredge_choice -> GameState::scripted_draw_dredge, TurnSolver.cpp:159925; the draw-step probe g_dredge_draw_step_probe), the boundary / mid-turn draws through scripted_boundary_dredge and g_dredge_chooser; the base provider keeps the complete menu (DecisionProvider::DredgeSearchCandidates, DecisionProvider.h:1033: {draw} + every dredger). Life from the Loam / Golgari Grave-Troll / Stinkweed Imp precedents (Gods deck).",
+  "goldfish_behaviour": "A tapped Swamp that, once discarded (retrace's land cost, Pack Rat's discard cost, Liliana's +1, the cleanup discard), comes back instead of a draw: 8 Rack's 'free' retrace fuel. Each dredge mills two of our cards (deck-out is far away in a goldfish game) and trades a fresh draw for a known land. The search decides each draw (dredge or draw) through the existing plan pin -- clairvoyant about our own library in goldfish, as every draw decision is there.",
+  "duel_behaviour": "Same play: with Raven's Crime in the graveyard, Dakmor + retrace = one discard per turn for {B}, forever, at the cost of our draw. In the NC duel our own library order is hidden from our search (sampled), so 'dredge vs draw' is a real decision under uncertainty: dredge gives a known land (retrace fuel / Pack Rat fodder), draw gives an unknown card. The milled cards are public (the opponent sees them). Nothing duel-specific is needed beyond the dredge pin already riding our plan; the opponent's Surgical Extraction / Leyline of the Void (if a list holds them) interact through the graveyard.",
+  "cards_json_entry": {
+    "name": "Dakmor Salvage",
+    "mana_cost": "",
+    "types": ["Land"],
+    "subtypes": [],
+    "keywords": ["Dredge"],
+    "oracle_text": "This land enters tapped.\n{T}: Add {B}.\nDredge 2 (If you would draw a card, you may mill two cards instead. If you do, return this card from your graveyard to your hand.) [ALL clauses modelled. enters_tapped; produces B; dredge 2 -- the shared draw replacement (only with at least 2 cards in our library, CR 702.52b), SEARCHED per draw: the draw-step choice rides the plan (next_draw_dredge_choice), mid-turn draws through the dredge chooser; the base provider keeps the full menu.]",
+    "template": "basic_land",
+    "parameters": {
+      "produces": ["B"],
+      "enters_tapped": true,
+      "dredge": 2
+    }
+  },
+  "cpp_changes": [
+    {"file": "none expected (VERIFY)", "function_or_struct": "dredge on a LAND card", "what": "verify that the dredge eligibility scan (HandEntry.h:505, LookupCached + params.dredge) and EnterHand(Recur) handle a land (is_land true in the returned result) and that the 8 Rack provider inherits the complete DredgeSearchCandidates menu (GodsProvider overrides it with a Gods-specific rule set -- 8 Rack must NOT route to GodsProvider)", "why": "every precedent dredger is a spell or creature"},
+    {"file": "src/ai/DecisionProviders.cpp (8 Rack provider, plan agent)", "function_or_struct": "DredgeHumanDefault / ordering", "what": "optional: a viewer suggestion (dredge Dakmor when Raven's Crime is in the graveyard and no land in hand); ordering only", "why": "human hint, not a prune"}
+  ],
+  "viewer_decisions": [
+    {"choice": "dredge Dakmor Salvage or draw", "bucket": "dredge prompt (existing, 0 = draw, 1..n = dredgers)", "wiring": "existing g_dredge_chooser / human dredge menu"}
+  ],
+  "search_decisions": [
+    {"decision": "dredge or draw at each draw", "how searched": "existing plan pin (draw step) / boundary dredge axis"},
+    {"decision": "which land to discard for retrace (Dakmor vs a Swamp)", "how searched": "the NEW retrace-land axis (ravens-crime.json)"}
+  ],
+  "tests": [
+    {"what": "Dakmor in graveyard, library >= 2: the draw-step choice offers {draw, dredge Dakmor}; the dredge mills 2 and returns the land to hand", "fails_without": "dredge on a land (verify)"},
+    {"what": "library of 1 card: dredge not offered", "fails_without": "CR 702.52b check (exists)"},
+    {"what": "enters tapped; taps for {B}", "fails_without": "data"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Raven's Crime (8 Rack): retrace fuel",
+    "Pack Rat / Liliana +1 (8 Rack): discard fodder",
+    "Darkblast (8 Rack sideboard): dredge 3",
+    "Life from the Loam / Golgari Grave-Troll / Stinkweed Imp (Gods): the dredge precedents"
+  ],
+  "risks": [
+    "GodsProvider's dredge rules (DecisionProviders.cpp:27880-27935) are deck-specific; the 8 Rack route must not inherit them (provider routing).",
+    "A retrace land pick that stays a provider front pick (today) would discard a Swamp instead of Dakmor or vice versa without searching it -- fixed by the retrace-land axis."
+  ],
+  "user_owned": [],
+  "hand_size_notes": "Dakmor trades a draw for a known land that is immediately spent again (retrace / Rat), so it keeps OUR hand at 0-1 for Ensnaring Bridge while still generating a discard each turn; the search must see that a fresh draw both refills our hand (Bridge cap +1) and may be a better card."
+}

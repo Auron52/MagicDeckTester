@@ -1,0 +1,77 @@
+{
+  "name": "Raven's Crime",
+  "scryfall": {
+    "mana_cost": "{B}",
+    "type_line": "Sorcery",
+    "oracle_text": "Target player discards a card.\nRetrace (You may cast this card from your graveyard by discarding a land card in addition to paying its other costs.)",
+    "pt": null
+  },
+  "decks": {"8 Rack": 4},
+  "tier": "Tier 2 (goldfish) / Tier 3 (duel). Two existing pieces and one new shape. EXISTS: retrace (CardParams::retrace, CardDatabase.h:1230; CollectActions graveyard-cast loop TurnSolver.cpp:53525-53580; executor AIEngine.cpp:6818-6905; Throes of Chaos) and the P20 opponent-discard module (core/OpponentDiscard.h: target axis, the Syphon Mind OWNER-CHOICE body ResolveEachOtherPlayerDiscards :346). NEW: (a) a 4th P20 shape 'TARGET player discards N of ITS OWN choice' (target_player_discards_owner_choice) = Syphon's owner-choice body behind P20's target axis (ExpandTargetedDiscardCast); (b) ENGINE FIX: the retrace land is a provider front pick (RetraceDiscardCandidates, DecisionProvider.h:4812; AIEngine.cpp:6877 and TurnSolver.cpp:87541) -- a greedy pick inside the search window; it must become a searched axis (one variant per distinct land name in hand); (c) the P20 graveyard-cast gap: the P20 post-pass (TurnSolver.cpp:63640) expands CastFromHand only, so a RETRACE cast gets no target axis; (d) duel: everything in the P20-DUEL package (R8-A).",
+  "goldfish_behaviour": "The passive opponent discards by its own cleanup policy (opponentdeck::CleanupShedIndex, core/OpponentDeck.h:418: the same rule Syphon Mind uses), i.e. its worst card -- usually a surplus land or the flood hurdle's placeholder. Its hand stays near 7, so a discard only matters to the free-turn lock (core/FreeTurns.h: locked when no nonland card in hand or no land on its battlefield) and to The Rack / Shrieking Affliction thresholds, which goldfish rarely reaches. Retrace turns every surplus land (and Dakmor Salvage, which dredges back) into another discard, so in a long goldfish game Raven's Crime can grind the passive hand -- the search sees this exactly because the goldfish opponent's hand is readable (clairvoyant goldfish). Free-turn fairness veto (NoteDiscardLockVeto, USER Q6 default ON) applies to the cards taken.",
+  "duel_behaviour": "The opponent chooses what to discard, so it is weaker than Thoughtseize per card but repeatable (retrace: discard a land from OUR hand -- which also empties our hand for Ensnaring Bridge). Late game, when the opponent is top-decking, each retrace strips the drawn card, keeping it at 0-1 cards for The Rack and Shrieking Affliction. In the duel: (1) our state must hold the opponent's hand (kZoneHand) or the cast is a no-op (the empty-hand fold drops it today, OpponentDiscard.h header 'DUEL (W3, DEFERRED)'); (2) in our LOOKAHEAD the opponent's own choice must be modelled by the OPPONENT's policy over the sampled hand (today ResolveEachOtherPlayerDiscards takes hand[0] when !opponent_library_dealt -- an arbitrary card of the sample; OWNER-DISCARD-MODEL gap); (3) the REAL resolution crosses as a DiscardOwner message (MsgKind, DuelChannel.h:171) and the owner picks in its own process -- today by its provider's order (named gap LDF-OWNER-DISCARD), which should become the owner's searched choice; (4) the forecast must see the opponent's hand minus the discarded card (FC-DISCARD) or the search credits nothing but The Rack's extra point.",
+  "cards_json_entry": {
+    "name": "Raven's Crime",
+    "mana_cost": "{B}",
+    "types": ["Sorcery"],
+    "subtypes": [],
+    "keywords": ["Retrace"],
+    "oracle_text": "Target player discards a card.\nRetrace (You may cast this card from your graveyard by discarding a land card in addition to paying its other costs.) [ALL clauses modelled. TARGET PLAYER: searched (discard_target_player; the provider restricts it to the opponent by default, DecisionProvider::OffersDiscardSelfTarget, MTG_UNPRUNED re-opens the self target). target_player_discards_owner_choice 1: the TARGET chooses the card (the opponent model in our search -- the passive opponent's cleanup policy in goldfish, the opponent deck's discard ranking in a duel lookahead -- and the real owner in a duel's real resolution, DiscardOwner). RETRACE (CR 702.81): cast from the graveyard paying {B} and discarding a LAND card as an additional cost; WHICH land is searched (one variant per distinct land name in hand); it returns to the graveyard on resolution and can be retraced again. The cast from the graveyard has the same target axis.]",
+    "template": "custom",
+    "parameters": {
+      "targeting": "player",
+      "discard_target_player": true,
+      "target_player_discards_owner_choice": 1,
+      "retrace": true
+    }
+  },
+  "cpp_changes": [
+    {"file": "src/cards/CardDatabase.h:6746 + .cpp:3995 + kAuditedParams", "function_or_struct": "CardParams (P20 block)", "what": "int target_player_discards_owner_choice (N cards of the target's choice)", "why": "new P20 shape"},
+    {"file": "src/core/OpponentDiscard.h:58-66", "function_or_struct": "IsOwnerChoiceTargeted / IsTargetedDiscard / IsOpponentDiscardCard", "what": "classify the new shape as targeted (target axis) and as an opponent-discard card (deck traits: GoldFishRunner.cpp:788/816 lock trait)", "why": "one module for every 'target player discards'"},
+    {"file": "src/core/OpponentDiscard.h:263 ResolveTargetedDiscard (+ factor ResolveEachOtherPlayerDiscards :346)", "function_or_struct": "OwnerChoiceDiscard(state, controller, who, n, src) (new shared body)", "what": "who = the target; for k < n: if who is the passive goldfish opponent (opponent_library_dealt) -> CleanupShedIndex; else if who is the caster (self target) -> the caster's SEARCHED pick (a pin on the cast, ActivationDiscardClasses-style; human: hand_pick prompt); else (duel lookahead, players[1] = a zone view) -> the OPPONENT MODEL's pick: the opponent deck's provider discard order (a forecast of its choice, not ours); NoteDiscardLockVeto; DiscardIndices (the owner's madness / watchers fire); in the executor on a duel side's real state, record an owner discard (duel::RecordOwnerDiscard via a duelhook, DuelChannel.h ~1160) instead of picking", "why": "the target, not the caster, chooses (CR 701.8); one body for Raven's Crime, Wrench Mind and Liliana's +1"},
+    {"file": "src/ai/TurnSolver.cpp:63640 (P20 post-pass)", "function_or_struct": "ExpandTargetedDiscardCast for graveyard casts", "what": "also expand Kind::CastFromGraveyard actions whose def is a targeted discard (the retrace cast) on the target axis; carry player_target through the graveyard-cast StackEntry (AIEngine cast_from_graveyard) and apply_one", "why": "today a retraced Raven's Crime would take the default target with no axis"},
+    {"file": "src/ai/TurnSolver.cpp:53525-53580 + AIEngine.cpp:6877 + TurnSolver.cpp:87541 (ENGINE FIX, no-greedy)", "function_or_struct": "retrace land as a searched pin", "what": "emit one retrace variant per DISTINCT land name in hand (identity fold: same-name lands are interchangeable), carried on the Action (e.g. Action::discard_name, as P18's TapDiscardPin does), read by both the executor and apply_one; RetraceDiscardCandidates becomes an ORDER of the variants (provider may order, never pick); the human chooser keeps asking", "why": "CLAUDE.md NO GREEDY: the land discarded is a decision with several legal options (Dakmor Salvage dredges back, Mutavault is a threat, Urborg fixes nothing in mono-B, a Swamp is the cheapest); today the provider's first is taken inside the window. Moves Throes of Chaos's deck (Treasure Hunt / Fluctuator family) too: a play change, accept GT"},
+    {"file": "src/ai/TurnSolver.cpp:53555 (retrace flood gate)", "function_or_struct": "ShouldCastDrawEngine gate for retrace", "what": "the gate is a provider hook written for Throes of Chaos (a draw engine); the 8 Rack provider must return true for a non-draw retrace card (or the gate should apply only to draw-engine cards: is_draw / cascade), otherwise the retrace cast is never enumerated", "why": "the base ShouldCastDrawEngine may refuse a card that draws nothing"},
+    {"file": "src/duel/DuelZoneWire.cpp:88 + EffectHandler.cpp:661 (P20-DUEL, package R8-A)", "function_or_struct": "ZoneReadsOf / RealHandScope", "what": "the P20 consumer lines the W3-LDF registry comment already spells out (DuelZoneWire.cpp:72-75): IsOpponentDiscardCard -> kZoneHand; in EffectHandler's executor targeted-discard call open duel::RealHandScope(state, revealed = IsRevealPick); owner-choice -> RecordOwnerDiscard", "why": "without them every P20 card is a no-op in the duel"}
+  ],
+  "viewer_decisions": [
+    {"choice": "target player", "bucket": "target (player)", "wiring": "existing P20 HumanTargetIndex at resolution"},
+    {"choice": "which land to discard for retrace", "bucket": "dig / hand_pick (cost)", "wiring": "the existing human retrace chooser (claude-play via TurnSolver::ApplyPlan); the autonomous variants carry the land name"},
+    {"choice": "self-target only: which card we discard", "bucket": "dig / hand_pick", "wiring": "the owner-choice body asks the human owner"},
+    {"choice": "human OPPONENT in a duel: which card it discards", "bucket": "the human side's discard prompt", "wiring": "the DiscardOwner apply in the human's process asks (duel viewer)"}
+  ],
+  "search_decisions": [
+    {"decision": "cast from hand or retrace from the graveyard, and when", "how searched": "ordinary enumeration (graveyard casts included)"},
+    {"decision": "which land to discard for retrace", "how searched": "NEW axis: one variant per distinct land name (provider orders)"},
+    {"decision": "target player", "how searched": "P20 target axis (opponent; self only when the provider admits it)"},
+    {"decision": "the opponent's discarded card", "how searched": "NOT ours: the opponent model in our lookahead; the real owner's choice in the duel"}
+  ],
+  "tests": [
+    {"what": "goldfish: the passive opponent discards its CleanupShedIndex card", "fails_without": "owner-choice body for a targeted spell"},
+    {"what": "retrace offered only with a land in hand; one variant per distinct land name; the chosen land is the one discarded in both worlds", "fails_without": "retrace land axis"},
+    {"what": "a retrace cast carries the target axis (self target dropped by the default provider, re-opened under MTG_UNPRUNED)", "fails_without": "P20 post-pass on graveyard casts"},
+    {"what": "Raven's Crime returns to the graveyard after a retrace and can be retraced again next turn", "fails_without": "retrace (exists; regression check)"},
+    {"what": "duel: the real resolution produces a DiscardOwner message; the owner discards in its own process; our lookahead's sampled hand loses the opponent model's pick", "fails_without": "R8-A + OWNER-DISCARD-MODEL"},
+    {"what": "an opponent with an empty hand: the cast is still legal (a player target), nothing happens; the empty-hand no-op fold may drop it from the autonomous menu", "fails_without": "fold consistency"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Wrench Mind (8 Rack): the owner-choice body (N = 2 with the artifact alternative)",
+    "Liliana of the Veil +1 (8 Rack): the opponent's half of 'each player discards a card' uses the same owner-choice body",
+    "Dakmor Salvage (8 Rack): the retrace land that dredges back",
+    "Syphon Mind (Reduce Cost Sorceries, P20): the owner-choice body this factors out",
+    "Thoughtseize / Inquisition (Swamps drafts, P20): target axis, zone view, forecast counterfactual",
+    "Throes of Chaos (retrace precedent; its deck moves with the retrace-land axis fix)",
+    "Ensnaring Bridge (8 Rack): retrace's land discard empties our hand"
+  ],
+  "risks": [
+    "OWNER-DISCARD-MODEL: if our lookahead lets the opponent 'discard' hand[0] of a random sample, the search's value of Raven's Crime is noise; the opponent model must discard what the opponent would (its worst card by its own deck's ranking).",
+    "The retrace-land axis moves Throes of Chaos decks (GT churn): validate as a play change.",
+    "Retrace from the graveyard in the duel goes through the CastFromGraveyard route; check the duel executor's graveyard-cast path carries player_target (P5 graveyard casts design).",
+    "Value is mostly invisible to a clock-only leaf: one card of the opponent's hand matters through the forecast counterfactual and The Rack / Affliction thresholds only."
+  ],
+  "user_owned": [
+    "OffersDiscardSelfTarget default false for this card (existing P20 provider prune, applied to the new shape). Raven's Crime on ourselves is only useful to empty our own hand for Ensnaring Bridge, which Pack Rat / retrace / Liliana do better; default: keep the prune (opponent only), MTG_UNPRUNED re-opens."
+  ],
+  "hand_size_notes": "Each resolution moves BOTH hand sizes: the opponent's down by one (Rack +1 damage, Affliction threshold) and, when retraced, ours down by one land (Bridge lock tighter, our own Rats' attack cap lower). The search needs the opponent's hand count (kZoneHand) and the opponent model's pick in the lookahead, the forecast counterfactual without the discarded card, and the Bridge cap in attack legality for our side."
+}
