@@ -1,0 +1,129 @@
+[
+ {
+  "deck": "Discard Land Destruction",
+  "file": "Discard Land Destruction/consuming-vapors.json",
+  "name": "Consuming Vapors",
+  "tier": "Tier 3: one new mechanic (REBOUND, CR 702.88) plus two Tier-2 params on existing machinery. (a) target_player_sacrifices_creature N: the 8 Rack R8-F edict (Liliana of the Veil -2, origin/wip/ctl-8rack",
+  "shared_with": "[\"Liliana of the Veil (8 Rack, R8-F on origin/wip/ctl-8rack-cards, design only): SAME param name target_player_sacrifices_creature (its loyalty effect string), SAME generalised edict body SacrificeCre",
+  "cpp": [
+   "src/cards/CardDatabase.h (CardParams) + CardDatabase.cpp (loader):3 new params: int target_player_sacrifices_creature = 0 (N creatures, 0 = off; the R",
+   "src/core/Card.h (enum Keyword) + CardDatabase.cpp:1597-1640 (KeywordFromString) + src/duel/DuelWire.cpp:23 (kKeywordNames):Keyword::Rebound: an INERT ",
+   "src/core/Player.h:21 struct SuspendedCard:bool rebound = false: rebound entry: arrive_turn = the owner's TurnSeq of the next upkeep; declined -> moved"
+  ],
+  "n_cpp": 15,
+  "deferrals": [],
+  "risks": "[\"Duel turn boundary (step 13): the rebound pin decided at our end step is stale after the opponent's real turn; without the upkeep resolution node a real duel rebound would fall to the provider defau"
+ },
+ {
+  "deck": "Discard Land Destruction",
+  "file": "Discard Land Destruction/helldozer.json",
+  "name": "Helldozer",
+  "tier": "Tier 2: a fourth P1b typed destroy-target ACTIVATION (PermAbilityMode::TapDestroyLand) beside SacDestroyLand (Strip Mine / Wasteland), SacDestroyTarget (Sylvok Replica) and DestroyArtifactMvX (Gorilla",
+  "shared_with": "[\"Strip Mine (already in cards.json, P1b SacDestroyLand): same target machinery; the W3-OFF off-turn block should land for both in one commit (Strip Mine's off-turn windows are DEFERRED today)\", \"Sink",
+  "cpp": [
+   "src/cards/CardDatabase.h / .cpp:CardParams::tap_destroy_land_cost (optional<ManaCost>), tap_destroy_land_untap_if_nonbasic (bool): Params + loader + v",
+   "src/core/Permanent.h:PermAbilityMode::TapDestroyLand (appended LAST), IsTypedDestroyAbilityMode: New mode; joins the P1b predicate.",
+   "src/core/SpellEffects.h:ActivatedDestroyCarries, ActivatedDestroySpecOf, ResolveActivatedDestroy, the mode label switch: Spec = Land, ability; no sacr"
+  ],
+  "n_cpp": 6,
+  "deferrals": [],
+  "risks": "[\"STRIP MINE DUEL STATUS (asked to check): on OUR turn it is fully live in the duel -- the own-turn search uses the same TurnSolver P1b emission (EmitTypedDestroyActivations), the target is searched w"
+ },
+ {
+  "deck": "Discard Land Destruction",
+  "file": "Discard Land Destruction/hypnotic-specter.json",
+  "name": "Hypnotic Specter",
+  "tier": "Tier 2: one new trigger param on the existing shared combat-damage-to-player hook (Combat.cpp, the Atemsis / Neheb / Lackey connector list `damaging_idx`), resolved by the existing P20 random-discard ",
+  "shared_with": "[\"Hymn to Tourach, Mind Twist (this deck; Swamps drafts): the SAME random body, factored out (ResolveTriggeredRandomDiscard); their behaviour is byte-identical.\", \"Tourach, Dread Cantor (this deck): i",
+  "cpp": [
+   "src/cards/CardDatabase.h / CardDatabase.cpp:CardParams (P20 block ~6747) + params parse (~4001): int damage_to_opp_discard_random = 0; parsed with par",
+   "src/core/OpponentDiscard.h:IsOpponentDiscardCard (line 63) + new ResolveTriggeredRandomDiscard + new FireDamageTriggerRandomDiscard: Classification le",
+   "src/ai/Combat.cpp:new static FireCombatDamageOppDiscardRandom + calls at ~933 (two-step deal_step) and ~1314 (single step): Walk damaging_idx (the con"
+  ],
+  "n_cpp": 6,
+  "deferrals": [],
+  "risks": "[\"Seed stream: the Specter reuses Hymn's RandomDiscardIndices stream (game seed, TurnSeq, discardable count, n, target, 'HYMN' tag). Two random discards in one turn at the same (hand size, n) would dr"
+ },
+ {
+  "deck": "Discard Land Destruction",
+  "file": "Discard Land Destruction/liliana-vess.json",
+  "name": "Liliana Vess",
+  "tier": "Tier 3 overall: three new loyalty effects on the existing walker framework (loyalty_start / loyalty_abilities, ApplyLoyaltyAbility SpellEffects.h:22926, LoyaltyAbilityText :22791, enumeration TurnSolv",
+  "shared_with": "[\"Liliana of the Veil (8 Rack, R8-F): the SAME owner-choice body for its +1 opponent half (each_player_discards); both effect names added to LoyaltyDiscardsOpponent in one go; both reuse ActivationDis",
+  "cpp": [
+   "src/core/OpponentDiscard.h:OwnerChoiceDiscard (R8-B), IsOpponentDiscardCard, LoyaltyDiscardsOpponent, AskHumanPlayerTarget: the shared owner-choice bo",
+   "src/cards/CardDatabase.h:CardParams::tutor_top_hidden: derived-spec bool",
+   "src/core/SpellEffects.cpp:PerformTutor; ResolveTargetPlayerDiscardsLoyalty: public mark gated; the +1 resolver (non-inline, reaches oppdiscard::)"
+  ],
+  "n_cpp": 10,
+  "deferrals": [],
+  "risks": "[\"The include direction: OpponentDiscard.h includes SpellEffects.h, so the +1 resolver must be a non-inline function in SpellEffects.cpp (step 7). An inline definition in a header would only link wher"
+ },
+ {
+  "deck": "Discard Land Destruction",
+  "file": "Discard Land Destruction/rain-of-tears.json",
+  "name": "Rain of Tears",
+  "tier": "Tier 1 (data only): the black twin of Stone Rain on the live P1a typed destroy-target route. Everything in sinkhole.json applies unchanged (no code keys on red / Stone Rain's name; the only 'Stone Rai",
+  "shared_with": "[\"Sinkhole (identical), Rancid Earth, Stone Rain and the Red LD package, Strip Mine, Helldozer\"]",
+  "cpp": [],
+  "n_cpp": 0,
+  "deferrals": [],
+  "risks": "[\"None card-specific; the shared fetchland-response gap and the deck's provider selection (sinkhole.json).\"]"
+ },
+ {
+  "deck": "Discard Land Destruction",
+  "file": "Discard Land Destruction/rancid-earth.json",
+  "name": "Rancid Earth",
+  "tier": "Tier 2: a new RIDER param on the live P1a route (the Molten Rain / Roiling Terrain rider shape) that calls the existing shared sweeper PerformDamageEachCreatureAndPlayer (SpellEffects.h ~31570; Pyrohe",
+  "shared_with": "[\"Sinkhole, Rain of Tears, Stone Rain package (the P1a route and land order)\", \"Pyrohemia / Rolling Earthquake / Jaya Ballard (PerformDamageEachCreatureAndPlayer)\", \"Tourach, Dread Cantor and Hypnotic",
+  "cpp": [
+   "src/cards/CardDatabase.h / .cpp:CardParams::destroy_target_threshold_damage_each (int): New P1a rider param + loader + validation (requires destroy_ta",
+   "src/core/SpellEffects.h:ResolveDestroyTarget (~53110): Read threshold BEFORE the core resolve; after a resolved destroy, call PerformDamageEachCreatur",
+   "src/core/GameState.h + src/runner/GoldFishRunner.cpp (DeckGraveyardReaders) + src/ai/Dominance.h + src/ai/TurnSolver.cpp (BuildSimKey):GyR_SelfSize = "
+  ],
+  "n_cpp": 4,
+  "deferrals": [],
+  "risks": "[\"USER QUESTION (cast order, USER-owned): when the graveyard sits at 5-6, Rancid Earth's position relative to other graveyard-feeding actions in the same turn (Dark Ritual resolving to pay for it, Sin"
+ },
+ {
+  "deck": "Discard Land Destruction",
+  "file": "Discard Land Destruction/sinkhole.json",
+  "name": "Sinkhole",
+  "tier": "Tier 1 (data only). The P1a typed destroy-target route (SpellEffects.h DestroyTargetSpec / ResolveDestroyTarget) is live in this tree (Stone Rain, Molten Rain, Pillage and Roiling Terrain ship on it),",
+  "shared_with": "[\"Rain of Tears (identical entry, different cost)\", \"Rancid Earth (same route + the threshold sweep rider)\", \"Red Land Destruction: Stone Rain / Molten Rain / Pillage / Roiling Terrain (the same route",
+  "cpp": [],
+  "n_cpp": 0,
+  "deferrals": [],
+  "risks": "[\"Provider selection (not this card): the deck needs its own provider signature or it falls through to a generic one; check it does not land on RedLandDestruction (it will not by name) and that the ro"
+ },
+ {
+  "deck": "Discard Land Destruction",
+  "file": "Discard Land Destruction/tourach-dread-cantor.json",
+  "name": "Tourach, Dread Cantor",
+  "tier": "Tier 2-3. Kicker: Tier 1 (the existing DB-synthesized '(Kicked)' face + Action::kicked variant). Kicked ETB: Tier 2 (a post-entry trigger keyed on the cast's face, the ResolveSquadCopies precedent, re",
+  "shared_with": "[\"Hypnotic Specter (this deck): the shared random body ResolveTriggeredRandomDiscard and IsOpponentDiscardCard; every Specter hit grows Tourach.\", \"Hymn to Tourach, Mind Twist (this deck; Swamps draft",
+  "cpp": [
+   "src/cards/CardDatabase.h / CardDatabase.cpp:CardParams + parse: int kicked_etb_opp_discard_random = 0 (read only on the '(Kicked)' face: kicked_base_n",
+   "src/core/SpellEffects.h:new g_duel_quiet_discard + QuietDiscardScope + FireOpponentDiscardWatchers; hook in DiscardCardFromHand (~32653): The central ",
+   "src/core/OpponentDeck.h + GameEngine.cpp:407 + TurnSolver.cpp:95137:EndOfTurnCleanup: Return the number of cards the opponent heads discarded; both ca"
+  ],
+  "n_cpp": 13,
+  "deferrals": [],
+  "risks": "[\"The protection combat fixes and the O-Ring list fix are ENGINE play changes for existing decks with protection creatures (Auriok Champion, Goblin Piledriver, Progenitus) in ctrl_block / duel combat "
+ },
+ {
+  "deck": "Discard Land Destruction",
+  "file": "Discard Land Destruction/victim-of-night.json",
+  "name": "Victim of Night",
+  "tier": "Tier 1-2: a data change plus a one-line generalisation of an existing param. The Go for the Throat / Rend Flesh family (W1-3: destroy_target_creature_any_mv + a target restriction, read by the ONE leg",
+  "shared_with": "[\"Go for the Throat (this deck, 1 copy; Swamps draft go-for-the-throat.json): same W1-3 route and W3-OFF family\", \"Rend Flesh (Arcane): the field being generalised -- its row is unchanged (string stil",
+  "cpp": [
+   "src/cards/CardDatabase.h:161-165:CardParams::destroy_target_non_subtype: std::string -> std::vector<std::string>; comment: 'Rend Flesh: non-Spirit; Vi",
+   "src/cards/CardDatabase.cpp:1899:params loader: accept a string (one entry; empty string = none) or an array of strings",
+   "src/core/SpellEffects.h:79459:MillRemovalTargetLegal: loop the list: any PermCountsAsSubtype(target, sub) -> false"
+  ],
+  "n_cpp": 6,
+  "deferrals": [],
+  "risks": "[\"A changeling in a future opponent list must list every creature type in its cards.json subtypes (the pool convention, stated in Flamekin Bladewhirl's note); otherwise Victim would wrongly target it."
+ }
+]

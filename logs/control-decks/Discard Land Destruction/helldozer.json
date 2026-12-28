@@ -1,0 +1,173 @@
+{
+ "name": "Helldozer",
+ "scryfall": {
+  "mana_cost": "{3}{B}{B}{B}",
+  "type_line": "Creature \u2014 Zombie Giant",
+  "oracle_text": "{B}{B}{B}, {T}: Destroy target land. If that land was nonbasic, untap this creature.",
+  "pt": "6/5"
+ },
+ "tier": "Tier 2: a fourth P1b typed destroy-target ACTIVATION (PermAbilityMode::TapDestroyLand) beside SacDestroyLand (Strip Mine / Wasteland), SacDestroyTarget (Sylvok Replica) and DestroyArtifactMvX (Gorilla Shaman). Everything target-related (legality, class fold, provider restrict/order, the sac_victim_id pin, the CR 608.2b re-check, the shared destroy) is P1b's and is driven by IsTypedDestroyAbilityMode / ActivatedDestroyCarries, so most call sites pick the new mode up from those two predicates. New: the mana cost + {T} pairing on a creature (Linessa's TapBounceMvX is the closest creature {cost},{T} targeted shape), the nonbasic UNTAP, the breakpoint key that lets the untapped Helldozer activate again in the same main, and an off-turn (W3-OFF) activation for the duel. Nothing Tier 4.",
+ "rules_notes": [
+  "{T} in the cost: summoning sickness applies (CR 302.6) unless it has haste; once per untap. The {T} is paid with the mana (CR 602.2b); Helldozer is not a mana source, so no self-payment issue.",
+  "Target any land, either side (current types: an animated land / Dryad Arbor count); shroud, opposing hexproof, protection from black (an ABILITY from a black source: ProtectedFromSource is_spell=false) respected.",
+  "Untap: 'If that land was nonbasic' reads the target's last known information on resolution (DestroyTargetLki.basic). If the ability does not resolve (target gone / illegal: CR 608.2b) Helldozer stays tapped. An indestructible nonbasic land survives but the ability resolved, so Helldozer untaps. If Helldozer left the battlefield meanwhile nothing untaps (the land is still destroyed: CR 113.7a).",
+  "After an untap it may activate again the same turn if {B}{B}{B} remains (chain through several nonbasics), or attack (the untap happens before combat if activated in main 1).",
+  "An activated ability: instant speed. On the opponent's turn it can be activated at any priority window (end step, in response, etc.).",
+  "Zombie: Victim of Night ('non-Vampire, non-Werewolf, non-Zombie creature') cannot target it -- the subtypes must read exactly [\"Zombie\", \"Giant\"]."
+ ],
+ "goldfish_behaviour": "A 6/5 for 6 that attacks the passive opponent (which never blocks) for 6 a turn, OR taps for {B}{B}{B} to destroy a land. Against the goldfish's real dealt lands (56% nonbasic across the pool) a main-1 activation on a nonbasic UNTAPS it, so it destroys AND attacks the same turn -- the search finds that because the activation is enumerated in main 1 and combat follows. Destroying lands feeds the free-turn lock (add the param to DeckMayLockOpponent) and the spawn land requirement. A second activation the same main needs a re-plan (see step 9, the site-9 key). Not second-main relevant beyond what main 1 already offers (after attacking it is tapped).",
+ "duel_behaviour": "On our turn: the same as goldfish, priced through the W3-LDF land counterfactual (no deck-trait gate there: joins automatically). Blocking vs LD tension: activating on our turn leaves it tapped through the opponent's turn unless the target was nonbasic. The REAL duel play is the off-turn activation (block first, then destroy a land at the opponent's end step, or in response). That route exists for other permanents in the W3-OFF responder menu (src/ai/duel/OffTurnResponses.inc AbilityOptions: Gorilla Shaman, Karakas, Jaya, pingers); Helldozer must be added there (step 12). The opponent model sees Helldozer as a 6/5 projection; Victim of Night in OUR deck cannot kill an opposing Zombie either (Victim's own agent).",
+ "cards_json_entry": {
+  "name": "Helldozer",
+  "mana_cost": "{3}{B}{B}{B}",
+  "types": ["Creature"],
+  "subtypes": ["Zombie", "Giant"],
+  "keywords": [],
+  "power": 6,
+  "toughness": 5,
+  "oracle_text": "{B}{B}{B}, {T}: Destroy target land. If that land was nonbasic, untap this creature. [MODELLED (P1b): tap_destroy_land_cost {B}{B}{B} + tap_destroy_land_untap_if_nonbasic -> PermAbilityMode::TapDestroyLand, a {T} mode (summoning sickness applies). The TARGET is SEARCHED: one ActivatePermAbility per admitted identity class of legal land, either side (DestroyTargetClassReps; DecisionProvider::DestroyTargetOptions restricts / orders -- the root's S13 own-target prune and the land order: the opponent's only source of a colour > a nonbasic > untapped > fetchlands last), carried on Action::sac_victim_id, re-checked on resolution (CR 608.2b), executor and rollout lockstep (ResolveActivatedDestroy). UNTAP: if the target's last known information was a nonbasic land and the ability resolved, Helldozer untaps; the untap bumps the site-9 activation key so the same main re-plans and may activate it again or attack. GOLDFISH: the dealt opponent's real lands are the targets; in the free-turn lock trait (DeckMayLockOpponent). DUEL: priced by the W3-LDF land counterfactual; activatable off-turn in the W3-OFF responder windows (end step, after a cast, combat steps). Zombie: Victim of Night cannot target it.]",
+  "template": "custom",
+  "parameters": {
+   "tap_destroy_land_cost": "{B}{B}{B}",
+   "tap_destroy_land_untap_if_nonbasic": true
+  }
+ },
+ "cpp_changes": [
+  { "file": "src/cards/CardDatabase.h / .cpp", "function_or_struct": "CardParams::tap_destroy_land_cost (optional<ManaCost>), tap_destroy_land_untap_if_nonbasic (bool)", "what": "Params + loader + validation.", "why": "The ability." },
+  { "file": "src/core/Permanent.h", "function_or_struct": "PermAbilityMode::TapDestroyLand (appended LAST), IsTypedDestroyAbilityMode", "what": "New mode; joins the P1b predicate.", "why": "Every pin / signature / label / AIEngine site keys on IsTypedDestroyAbilityMode." },
+  { "file": "src/core/SpellEffects.h", "function_or_struct": "ActivatedDestroyCarries, ActivatedDestroySpecOf, ResolveActivatedDestroy, the mode label switch", "what": "Spec = Land, ability; no sacrifice; untap on nonbasic LKI.", "why": "One resolver both worlds call." },
+  { "file": "src/ai/TurnSolver.cpp", "function_or_struct": "availability bits (~7566), EmitTypedDestroyActivations (~44915) + its gate (~58718), CollectActivationKeys (~37731) + the kAct enum (~37316), PlanOpensBreakpoint (~105917), mode name table (~159574), PermModeBits static_assert (~7216)", "what": "Emission with the {B}{B}{B} cost, the re-activation breakpoint.", "why": "Searched target; second activation reachable." },
+  { "file": "src/runner/GoldFishRunner.cpp", "function_or_struct": "DeckMayLockOpponent (~784)", "what": "Add the param to the lock trait.", "why": "Single-target land removal is IN (USER 2026-11-22)." },
+  { "file": "src/ai/duel/OffTurnResponses.inc", "function_or_struct": "AbilityOptions (~412) + the window mask (~660)", "what": "Off-turn activation; plus Strip Mine / Wasteland in the same shape.", "why": "Instant-speed ability in the duel." }
+ ],
+ "implementation_steps": [
+  {
+   "file": "src/cards/CardDatabase.h",
+   "function": "CardParams, P1b block",
+   "approx_line": "6504-6526 (after equip_combat_damage_player_destroy_pw_artifact)",
+   "change": "```\n//   tap_destroy_land_cost: \"{cost}, {T}: Destroy target land.\" (Helldozer \"{B}{B}{B}\"; PermAbilityMode::TapDestroyLand).\n//     A {T} mode (summoning sickness), no sacrifice. With tap_destroy_land_untap_if_nonbasic: \"If that land was\n//     nonbasic, untap this creature.\" (the target's LKI; only when the ability resolved).\nstd::optional<ManaCost>  tap_destroy_land_cost;\nbool                     tap_destroy_land_untap_if_nonbasic = false;\n```"
+  },
+  {
+   "file": "src/cards/CardDatabase.cpp",
+   "function": "param loader, P1b block",
+   "approx_line": "3135-3146",
+   "change": "```\nif (params.contains(\"tap_destroy_land_cost\"))\n    p.tap_destroy_land_cost = ManaCostFromString(params[\"tap_destroy_land_cost\"].get<std::string>());\np.tap_destroy_land_untap_if_nonbasic = params.value(\"tap_destroy_land_untap_if_nonbasic\", false);\nif (p.tap_destroy_land_untap_if_nonbasic && !p.tap_destroy_land_cost.has_value())\n    throw std::runtime_error(\"tap_destroy_land_untap_if_nonbasic needs tap_destroy_land_cost\");\n```"
+  },
+  {
+   "file": "src/core/Permanent.h",
+   "function": "enum class PermAbilityMode; IsTypedDestroyAbilityMode",
+   "approx_line": "559 (after StoneBrainExtirpate), 575",
+   "change": "Append `TapDestroyLand,` LAST with a comment ('P1b: \"{cost}, {T}: Destroy target land. If that land was nonbasic, untap this creature.\" (Helldozer). A {T} mode (NOT in PermAbilityTaps' exclusion list); target on Action::sac_victim_id. Appended LAST.'). Extend IsTypedDestroyAbilityMode: `|| m == PermAbilityMode::TapDestroyLand`. This one predicate wires: the TapTargetPumpPinScope install in both worlds (TurnSolver ~91944, AIEngine ~8944), the plan signature '#P' (~97600, ~103635), the dedup key (~119642), main.cpp's label (~1456) and JSON 'destroy_target' (~4154), PermAbilitySourceLive's liveness (SpellEffects ~56881)."
+  },
+  {
+   "file": "src/ai/TurnSolver.cpp",
+   "function": "PermModeBits static_assert; PlanDumpModeName",
+   "approx_line": "7216; 159574",
+   "change": "static_assert on `PermAbilityMode::TapDestroyLand` (< 128). Append \"TapDestroyLand\" to kNames after \"StoneBrainExtirpate\"."
+  },
+  {
+   "file": "src/core/SpellEffects.h",
+   "function": "ActivatedDestroyCarries / ActivatedDestroySpecOf",
+   "approx_line": "53200 / 53210",
+   "change": "Carries: `case PermAbilityMode::TapDestroyLand: return p.tap_destroy_land_cost.has_value();`. SpecOf: `case PermAbilityMode::TapDestroyLand: s.type_mask = kDestroyTypeLand; break;` (n_max 1, ability = true already set above the switch). ActivatedDestroyAdmittedTargets needs no change (`sacrifices` is false for this mode; Helldozer is never a land target of itself)."
+  },
+  {
+   "file": "src/core/SpellEffects.h",
+   "function": "ResolveActivatedDestroy",
+   "approx_line": "53320-53358",
+   "change": "Capture `const int src_num = state.battlefield[idx].card.m_number;` at the top (idx is valid there). Replace the final return with:\n```\nDestroyTargetLki lki;\nconst bool resolved = ResolveDestroyTargetSpec(state, controller, def, spec, def.card.m_color_mask, /*same_name=*/false,\n                                               pin, nullptr, &lki);\n// Helldozer: \"If that land was nonbasic, untap this creature.\" -- the target's LKI, only when the ability resolved;\n// nothing if the source left (CR 113.7a: the destroy still happened).\nif (resolved && mode == PermAbilityMode::TapDestroyLand && def.params.tap_destroy_land_untap_if_nonbasic\n    && lki.land && !lki.basic)\n{\n    if (SetPermTapped(state, controller, src_num, false))\n    { state.cast_untap_refunds = static_cast<std::uint8_t>(state.cast_untap_refunds + 1); }   // site-9 delta (step 9)\n}\nreturn resolved;\n```\nCheck SetPermTapped's return semantics (~57054): bump only when it actually untapped a tapped Helldozer. Reusing cast_untap_refunds (GameState.h ~1869: monotonic, its only reader is a site-9 key) avoids a new GameState field (sizeof(GameState) is static-asserted in Dominance.h ~836); update its comment to name both writers (Raggadragga's ResolveUntapPumpTarget and Helldozer). If the integrator prefers a dedicated counter, it must sit in padding and get a Dominance classification line."
+  },
+  {
+   "file": "src/core/SpellEffects.h",
+   "function": "ApplyPermAbility switch (P1b case) and the mode label switch",
+   "approx_line": "59101-59111; 57176",
+   "change": "Add `case PermAbilityMode::TapDestroyLand:` to the P1b case group (the {T} and mana were paid by the caller; ResolveActivatedDestroy does the rest). Label: `case PermAbilityMode::TapDestroyLand: return \"destroy target land (untap it if that land was nonbasic)\";`."
+  },
+  {
+   "file": "src/ai/TurnSolver.cpp",
+   "function": "availability bits (P1b block) and EmitTypedDestroyActivations + its gate",
+   "approx_line": "7566-7590; 44915-44955; 58718-58724",
+   "change": "Add PermAbilityMode::TapDestroyLand to both `modes` arrays. The {T} gate is already generic (PermAbilityTaps(mode) && (src.tapped || !CanTapNow(...)) -> skip: covers summoning sickness). Cost, copying SacDestroyTarget's branch: availability `if (m == TapDestroyLand && !pool.CanPay(EffectiveActivationCost(state, ctrl, src.card, *sd.params.tap_destroy_land_cost))) continue;`; emission `base = EffectiveActivationCost(state, me, src.card, *sd->params.tap_destroy_land_cost); if (!have.CanPay(base)) continue;` (so a.cost = {B}{B}{B} after modifiers; both worlds pay OutletOwnCost(a) = a.cost). Gate at ~58720: add `|| sd->params.tap_destroy_land_cost.has_value()`. VERIFY the trailing activation's cost is reserved from the plan's casts exactly as Sylvok Replica's {G} is (same path; no new code expected)."
+  },
+  {
+   "file": "src/ai/TurnSolver.cpp",
+   "function": "kAct enum (~37316) + CollectActivationKeys P1b block (~37728)",
+   "approx_line": "37316, 37738",
+   "change": "Add `kActTapDestroyLand = 184,` (free in the 135..199 band; grep '= 184' to confirm) with a comment. In CollectActivationKeys:\n```\n// Helldozer: untapped, able to tap, {B}{B}{B} affordable (presence of an admitted target), its value the untap\n// counter in bits 40+ -- so a nonbasic UNTAP mid-plan presents a NEW key and site 9 re-plans the rest of the main\n// (a second activation, or the attack), each further untap re-opening it (MTG_SITE9_REOPEN).\nif (pp.tap_destroy_land_cost.has_value() && !p.tapped && CanTapNow(p, state.battlefield)\n    && ActAffordable(state, ctrl, p.card, pp.tap_destroy_land_cost, total_cache)\n    && !ActivatedDestroyAdmittedTargets(state, ctrl, p, *d, PermAbilityMode::TapDestroyLand).empty())\n{ out.push_back(ActKey(num, kActTapDestroyLand) | (static_cast<uint64_t>(state.cast_untap_refunds) << 40)); }\n```\n(ActAffordable is the helper the other mana-priced keys use, ~38041; check its signature.) Without the high bits the key is identical before the plan and after the untap and the delta rule never fires: a second activation would be unfindable at any budget."
+  },
+  {
+   "file": "src/ai/TurnSolver.cpp",
+   "function": "PlanOpensBreakpoint (~105917, the per-action loop ~106160)",
+   "approx_line": 106170,
+   "change": "Mark site 9 for a plan that can untap Helldozer, so the fan-out gives it continuation variants (searched, never a front pick):\n```\nif (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::TapDestroyLand\n    && a.def != nullptr && a.def->params.tap_destroy_land_untap_if_nonbasic)\n{\n    for (const Permanent& q : state.battlefield)\n    { if (q.card.m_number == a.sac_victim_id) { if (q.card.IsLand() && !IsBasicLandCard(q.card)) { mask |= 1 << 9; } break; } }\n}\n```"
+  },
+  {
+   "file": "src/runner/GoldFishRunner.cpp",
+   "function": "DeckMayLockOpponent (+ its header comment)",
+   "approx_line": "749-751, 785",
+   "change": "Add `|| p.tap_destroy_land_cost.has_value()` beside `p.tap_sac_destroy_land` and name Helldozer in the 'IN P1b' comment line."
+  },
+  {
+   "file": "src/ai/duel/OffTurnResponses.inc",
+   "function": "AbilityOptions (7b) and the window-mask function (~660-690)",
+   "approx_line": "after the Gorilla Shaman block (~485); mask ~668",
+   "change": "Copy the Karakas / Gorilla shape (guard `#if MTG_W3OFF_HAVE_P1A && MTG_W3OFF_HAVE_P1B`):\n```\n// HELLDOZER: {B}{B}{B}, {T}: destroy target land (X's); untap it in OUR state if that land was nonbasic. Removal\n// (THE REMOVAL WINDOW RULE, default off). The untap is resolve_own: it runs only when the ability RESOLVES.\nif (pp.tap_destroy_land_cost.has_value() && tap_ok && RemovalSourceOk(c, src))\n{\n    DestroyTargetSpec spec; spec.type_mask = kDestroyTypeLand; spec.n_max = 1; spec.ability = true;\n    const std::uint32_t col = p.card.m_color_mask;\n    const ManaCost cost = EffectiveActivationCost(own, 0, p.card, *pp.tap_destroy_land_cost);\n    for (int t : XTargets(c, [&](const Permanent& q) { return DestroyTargetLegal(X, 1, q, spec, col); }))\n    {\n        const bool nonbasic = !IsBasicLandCard(X.battlefield[static_cast<std::size_t>(BfIndex(X, t))].card);\n        const bool untap = pp.tap_destroy_land_untap_if_nonbasic && nonbasic;\n        PushAbility(c, unusable, src, /*tap=*/true, /*sac=*/false, cost, 0, nm + \" -> \" + NameOf(X, t),\n                    [dd, spec, col, t](GameState& g)\n                    { (void)ResolveDestroyTargetSpec(g, 1, *dd, spec, col, false, DestroyUpToArtEnchPin(std::vector<int>{ t })); },\n                    [src, untap](GameState& g)\n                    { if (!untap) { return; } const int i = BfIndex(g, src); if (i >= 0) { g.battlefield[static_cast<std::size_t>(i)].tapped = false; } },\n                    out, t);\n    }\n}\n```\nMask: `if (pp.tap_destroy_land_cost.has_value()) { m |= AllOffWindows(); }`. One activation per window (G5, as Gorilla Shaman): after a nonbasic untap the NEXT window offers it again (disclosed: two in one window not offered). STRIP MINE / WASTELAND in the same commit (they are 'DEFERRED: the duel's OPPONENT-TURN windows' in their oracle brackets, and nothing in OffTurnResponses handles tap_sac_destroy_land): the same block with `pp.tap_sac_destroy_land`, tap=true, sac=true, cost {}, spec.nonbasic_only = pp.tap_sac_destroy_land_nonbasic_only, no resolve_own; mask likewise; then drop 'DEFERRED' from both brackets. Verify EffectiveActivationCost's signature / controller index in the owner's state (player 0 there)."
+  },
+  {
+   "file": "scripts/audit_viewer_decisions.py",
+   "function": "MANIFEST (~865) + the target-bucket scan (~3208) + INERT_PARAMS (~1475)",
+   "approx_line": "865, 3208, 1475",
+   "change": "MANIFEST: `\"tap_destroy_land_cost\": (\"main_phase\", present),` in the P1b block. Target scan: add `or p.get(\"tap_destroy_land_cost\")`. INERT_PARAMS: `\"tap_destroy_land_untap_if_nonbasic\": \"Helldozer -- the untap is rules-determined (target LKI); the target and activation ride tap_destroy_land_cost (main_phase)\",`."
+  },
+  {
+   "file": "src/cards/data/cards.json",
+   "function": "(data)",
+   "approx_line": "alphabetical",
+   "change": "Add the cards_json_entry above (subtypes exactly [\"Zombie\", \"Giant\"])."
+  }
+ ],
+ "viewer_decisions": [
+  { "choice": "Activate Helldozer (when / which main / whether instead of attacking)", "bucket": "A -- main_phase plan action (ActivatePermAbility/TapDestroyLand)", "wiring": "P1b emission; human play enumerates every legal target as its own plan variant; after an untap the main-phase re-prompt offers it again." },
+  { "choice": "Which land", "bucket": "A -- main_phase plan variant per legal target (destroy_target on the action JSON, main.cpp ~4154)", "wiring": "IsTypedDestroyAbilityMode." },
+  { "choice": "Off-turn activation (duel, human responder)", "bucket": "duel responder menu (W3-OFF), MenuCtx::human keeps every legal option", "wiring": "step 12." }
+ ],
+ "search_decisions": [
+  { "decision": "Whether / when to activate (vs attack, vs hold as a blocker)", "how searched": "Subset walk's empty choice; combat attack decisions after main 1 see an untapped Helldozer after a nonbasic hit." },
+  { "decision": "Which land", "how searched": "One ActivatePermAbility per admitted identity class (DestroyTargetClassReps + DestroyTargetOptions restrict/order), pinned on sac_victim_id." },
+  { "decision": "A second activation after the nonbasic untap", "how searched": "Site-9 re-plan (the key's high bits change) -> searched continuation variants (PlanOpensBreakpoint marks the plan); re-opened per further untap." },
+  { "decision": "Off-turn activation (duel)", "how searched": "W3-OFF option beside 'pass' in every opponent-turn window; the driver searches it." }
+ ],
+ "unit_test_sketch": {
+  "model_on": "test/unit/test_ctl_p1b.cpp (PbBoard / PbPut / PbModeActs / PbTargets / PbOnePlan / PbWorlds; cases 'P1b Strip Mine / Wasteland: one variant per opposing land class ...' and 'P1b Strip Mine resolution ... lockstep; stale pin no-op'); for the off-turn option, the existing W3-OFF unit file (grep test/unit for 'Gorilla Shaman' near OffTurn / test_w3_off.cpp)",
+  "asserts": [
+   "params: PbDef(\"Helldozer\").params.tap_destroy_land_cost has_value, untap flag true, subtypes contain \"Zombie\" (fails without the entry).",
+   "emission: Helldozer 5 (not sick: set the 'entered this turn' / summoning-sick field false as other tests do), 3 Swamps of ours untapped, opponent Mountain 100030, Mountain 100031, Stomping Ground 100032 -> PbTargets(PbModeActs(s, AbilityMode::TapDestroyLand)) has size 2 (one Mountain + 100032), never our Swamps (S13); each a.cost.black == 3 (fails without the mode).",
+   "gates: summoning-sick Helldozer -> no action; only 2 Swamps -> no action; tapped -> no action.",
+   "resolution, nonbasic: PbWorlds Run on the 100032 action -> in both worlds 100032 in players[1].graveyard, Helldozer present and UNTAPPED, our 3 Swamps tapped (fails without the untap).",
+   "resolution, basic: the Mountain action -> Mountain destroyed, Helldozer TAPPED in both worlds.",
+   "stale pin: target removed, TapTargetPumpPinScope(100032, 0) -> PermAbilitySourceLive(g, 0, 5, PermAbilityMode::TapDestroyLand) false.",
+   "re-activation key: after the nonbasic resolution, TurnSolver::SnapshotActivatableAbilities(after) contains a key absent from SnapshotActivatableAbilities(before) (with 3 more Swamps untapped so BBB is still affordable) -- fails without the bits-40 counter.",
+   "lock trait: GoldFishRunner::DeckMayLockOpponent(deck_with(\"Helldozer\")) true.",
+   "off-turn (W3-OFF unit file): with Helldozer untapped and BBB open in the responder's own state, the end-step menu offers 'Helldozer -> <land>' per X land class; applying a nonbasic option's pay + resolve_own leaves Helldozer untapped in the own state and the land gone in X's."
+  ]
+ },
+ "tests": [
+  { "what": "One activation per opposing land class at {B}{B}{B}; sickness / mana / tapped gates", "fails_without": "TapDestroyLand emission" },
+  { "what": "Nonbasic -> untapped, basic -> tapped, lockstep", "fails_without": "the untap in ResolveActivatedDestroy" },
+  { "what": "The site-9 key changes after an untap", "fails_without": "the counter in the key's high bits" },
+  { "what": "Off-turn option in the duel responder menu", "fails_without": "the W3-OFF block" }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Strip Mine (already in cards.json, P1b SacDestroyLand): same target machinery; the W3-OFF off-turn block should land for both in one commit (Strip Mine's off-turn windows are DEFERRED today)",
+  "Sinkhole, Rain of Tears, Rancid Earth (land order, W3-LDF valuation, the lock trait)",
+  "Linessa, Zephyr Mage (TapBounceMvX: the creature {cost},{T} targeted-activation precedent); Raggadragga (cast_untap_refunds, the untap site-9 counter)",
+  "Victim of Night in this deck (Zombie exclusion; its own agent)"
+ ],
+ "risks": [
+  "STRIP MINE DUEL STATUS (asked to check): on OUR turn it is fully live in the duel -- the own-turn search uses the same TurnSolver P1b emission (EmitTypedDestroyActivations), the target is searched with the land order, and the destroyed land is priced by the W3-LDF land counterfactual (DuelLandForecast.cpp; no trait gate). NOT live: the opponent-turn windows (its oracle bracket says DEFERRED; OffTurnResponses.inc has no tap_sac_destroy_land branch and no window bit) -- e.g. destroying an animated manland mid-combat or a land at the opponent's end step. Step 12 closes it with Helldozer.",
+  "One-activation-per-window in W3-OFF (G5): Helldozer's chain through several nonbasics happens in successive windows, not one; a disclosed approximation shared with Gorilla Shaman.",
+  "Reusing cast_untap_refunds: a Raggadragga deck that also ran Helldozer would get extra (harmless) site-9 re-plans from each other's bumps; only a CHANGE is read.",
+  "The convoke classifier treats a body with a live non-mana {T} ability as costly (SpellEffects.h ~7176); no convoke card in this deck, so inert."
+ ]
+}

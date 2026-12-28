@@ -437,6 +437,103 @@ status is X-2.)
 
 (The LD target order is X-6. The discard-lock fairness rule is X-8.)
 
+### Discard Land Destruction (`wip/ctl-discardld`, ledger `docs/design/analysis-Discard Land Destruction.md`; research `logs/control-decks/Discard Land Destruction/`)
+
+Added by the USER 2026-12-28. All nine missing cards are implemented on `wip/ctl-discardld` (unbuilt: the combined
+build validates them). Everything below comes from card text and code reading; nothing is measured. Until hidden-hand
+(`wip/duel-hiddenhand`) lands, every DISCARD effect of this deck is a no-op in the duel (ledger gap G1): that is engine
+completeness, not a question.
+
+**DLD-0. Approve the cast order?** (Full list, one item per position; main column per X-1.)
+- **Order:**
+  - 0 land drop (Swamp over Aqueduct against a nonbasic punisher: DuelBase's basics rule, your 12-26 ruling)
+  - 1 Dark Ritual (with the spell it pays for)
+  - 2 Tourach, Dread Cantor (kicked or not: searched) (m2)
+  - 3 Liliana Vess, cast (m2)
+  - 4 Liliana Vess +1 at the opponent (m2)
+  - 5 Hymn to Tourach (m2)
+  - 6 Sinkhole (m2)
+  - 7 Rain of Tears (m2)
+  - 8 Strip Mine activation on our turn (m2)
+  - 9 Rancid Earth (m1 at threshold when the sweep kills a blocker; else m2)
+  - 10 Hypnotic Specter (m2)
+  - 11 Helldozer, cast (m2)
+  - 12 Helldozer activation (m1 on a nonbasic: it untaps and can still attack; else on the opponent's upkeep)
+  - 13 Victim of Night (m1 / combat when it removes a blocker; else the opponent's turn)
+  - 14 Go for the Throat (same as 13)
+  - 15 Consuming Vapors (m1 when the edict removes the only blocker; else m2)
+  - 16 Phyrexian Arena (m2)
+  - 17 Mind Twist (m2; the X sink, last)
+  - 18 Liliana Vess -2 (m2)
+- **Why Tourach first:** its +1/+1 trigger needs it on the battlefield when the opponent discards. Kicked Tourach then
+  Hymn is a 6/5.
+- **Why Liliana's +1 before Hymn (owner choice before random):** the opponent sheds its worst card first, so the random
+  hits that follow land on a better hand. With a hand of two good and two bad cards, +1 then Hymn takes 4/3 good cards
+  on average; Hymn then +1 takes 7/6. This is not X-4's case: X-4's "chosen" is OUR pick (Thoughtseize).
+- **Why discard before LD:** a land the opponent discards changes which of its lands is the bottleneck.
+- **Exceptions:** E1: vs a nonbasic punisher, Aqueduct only when it leaves no second nonbasic in play. E2: Rancid Earth
+  before Sinkhole when at threshold with an opposing X/1 in play (the research agent's alternative was a searched range
+  for Rancid Earth; I drafted a fixed position plus E2 to keep your one-item-per-position rule).
+- **Default:** the generic tiers. Lever when built: `MTG_DLD_CAST_ORDER`.
+- **Recommendation:** approve.
+
+**DLD-1. Approve the land-destruction target ORDER per small-set opponent?** (A provider ORDER under X-6; the target
+stays searched; nothing is removed.)
+- **EE:** 1 a Forest carrying Utopia Sprawl / Wild Growth (the aura dies with it), 2 their only white source, 3 another
+  Temple Garden, 4 untapped Forest, 5 an uncracked fetch last.
+- **Stompy:** Turntimber Symbiosis's land face first (nonbasic: Helldozer untaps), then untapped Forest.
+- **Merfolk:** 1 their only green source, 2 Unclaimed Territory, 3 Secluded Courtyard, 4 other nonbasics, 5 Island.
+- **Cyclone:** 1 their only red source, 2 an uncracked Myriad Landscape, 3 Steam Vents / Watery Grave, 4 Island,
+  5 Scalding Tarn.
+- **Midrange Burn:** 1 Fiery Islet, 2 untapped Mountain.
+- **Fetches last** because the engine cannot crack a fetch in response (ledger gap G2): an LD on one over-values the LD.
+- **Default:** the shared base order (X-6's RLD version).
+- **Recommendation:** approve, after X-6.
+
+**DLD-2. Liliana Vess's +1 target: opponent only, or also ourselves when our hand is empty?**
+- The self target is legal and free when our hand is empty, but gains nothing over targeting the opponent except in
+  rare cases (no madness or discard payoff in the list).
+- **Default:** opponent only (the existing `OffersDiscardSelfTarget` restriction, false).
+- **Recommendation:** keep the default.
+
+**DLD-3. Approve our own discard buckets (cleanup discard and mulligan bottom)?**
+- **Quotas, in fill order** (sub-buckets fungible upward; within a bucket shed by distance to playable):
+  - Lands 4, net of lands in play: Swamp > Dimir Aqueduct > Strip Mine.
+  - Fast mana 1: Dark Ritual.
+  - Threat 2: Hypnotic Specter > Tourach > Helldozer.
+  - Hand attack 1: Hymn > Liliana Vess > Mind Twist.
+  - Mana denial 2: Sinkhole > Rain of Tears > Rancid Earth (first at 5+ graveyard cards) > Strip Mine.
+  - Removal 1-2, scaled per opponent (2 vs Stompy / Merfolk / Burn, 1 vs Cyclone, 0-1 vs EE): Victim of Night > Go for
+    the Throat > Consuming Vapors.
+  - Card advantage 0 (1 vs EE / Cyclone): Phyrexian Arena.
+- Diminishing returns: the third LD spell or third Hymn is worth less than the first removal against a creature deck.
+- **Default:** the generic cleanup ranking.
+- **Recommendation:** approve.
+
+**DLD-4. Mulligan through those buckets (your 12-26 doctrine)?**
+- Bottom = the bucket shed. Keep = the 7's bucket fill against the expected fill after a mulligan (the stopgap), with
+  the per-opponent interaction values from DLD-3.
+- Expected: keep 2-4 lands with any two of {Ritual + a 3-drop, Hymn, LD, Specter / Tourach}; ship 0-1 landers without
+  Ritual and 5+ landers with no threat or Hymn.
+- **Default:** the generic keep logic. No keep table (the deck is not in the goldfish suite).
+- **Recommendation:** approve.
+
+**DLD-5. Consuming Vapors's self target: when may the search sacrifice OUR creature?** (`OffersEdictSelfTarget`; the
+same question as 8 Rack's Liliana of the Veil -2.)
+- Implemented default: the self target is offered only when the "always worse" premise fails: we gain life and a death
+  trigger is live, or we control a creature with a death / sacrifice payoff. Off in goldfish. None of this deck's
+  creatures has such a payoff, so in practice: opponent only.
+- **Default:** as implemented.
+- **Recommendation:** keep it; rule once for both decks.
+
+**DLD-6. Goldfish-disabled or not?** (X-2.)
+- Unlike 8 Rack, the deck has a real goldfish game: the passive opponent holds a dealt hand (Hymn, Specter and Tourach
+  discard from it; Tourach grows) and plays lands (LD earns the free-turn lock), and Specter / Tourach / Helldozer
+  attack.
+- **Default:** not goldfish-disabled; not in the goldfish suite either (no GT rows, no value leaf, no keep table:
+  control decks are duel-validated).
+- **Recommendation:** duel-only validation, no `modes.json` marker, unless you want it out of goldfish entirely.
+
 ### Grandeur (`wip/castorder-c`, `Grandeur.md`; cards: `wip/ctl-p7`, `wip/ctl-p8`, `wip/ctl-p10`)
 
 **GR-0. Approve the cast order?**

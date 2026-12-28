@@ -1,0 +1,58 @@
+{
+ "name": "Rain of Tears",
+ "scryfall": {
+  "mana_cost": "{1}{B}{B}",
+  "type_line": "Sorcery",
+  "oracle_text": "Destroy target land.",
+  "pt": null
+ },
+ "tier": "Tier 1 (data only): the black twin of Stone Rain on the live P1a typed destroy-target route. Everything in sinkhole.json applies unchanged (no code keys on red / Stone Rain's name; the only 'Stone Rain' string in src is the RedLandDestruction provider signature, DecisionProviders.cpp ~31418).",
+ "rules_notes": [
+  "Same as Sinkhole / Stone Rain: either side, current types, shroud / opposing hexproof / protection from black respected; CR 608.2b re-check; owner's graveyard; sorcery timing."
+ ],
+ "goldfish_behaviour": "As Sinkhole: value = the free-turn lock (DeckMayLockOpponent, already IN through the Land mask) and the spawn land requirement, both seen by the search through the lockstep lock check. Not second-main relevant.",
+ "duel_behaviour": "As Sinkhole: priced through the W3-LDF land counterfactual (no deck-trait gate exists there; a new LD card joins automatically). The fetchland-response gap is shared.",
+ "cards_json_entry": {
+  "name": "Rain of Tears",
+  "mana_cost": "{1}{B}{B}",
+  "types": ["Sorcery"],
+  "subtypes": [],
+  "keywords": [],
+  "oracle_text": "Destroy target land. [P1a TYPED DESTROY-TARGET ROUTE (SpellEffects.h DestroyTargetSpec / ResolveDestroyTarget, both worlds): the single target is a SEARCHED cast axis -- one cast variant per identity class of legal target, either side, pinned FV<n> (TurnSolver's typed-destroy fan); the provider may only restrict / order it (root: the USER's S13 own-target prune, MTG_UNPRUNE=counterdestroy restores our own targets; human play is offered every class); no legal target -> not castable. Legality reads the permanent's current types, then shroud, an opponent's hexproof and protection from black. CR 608.2b: the target is re-checked on resolution; gone or illegal -> the spell does not resolve (graveyard). An indestructible target stays and the spell still resolves. A beyond-horizon cast takes the provider's order (the first opponent class) and is not made when there is none. GOLDFISH: the passive opponent has real lands (USER 2026-11-17), so its lands are the targets; this card puts the deck in the free-turn lock trait (DeckMayLockOpponent). LAND ORDER (root provider, ORDER only): the opponent's only source of a colour > a nonbasic > untapped > fetchlands last. DUEL: the lost land is priced by the W3-LDF land counterfactual (DuelLandForecast.cpp). DEFERRED: the opponent cannot crack a targeted fetchland in response.]",
+  "template": "custom",
+  "parameters": {
+   "destroy_target_types": ["Land"]
+  }
+ },
+ "cpp_changes": [],
+ "implementation_steps": [
+  {
+   "file": "src/cards/data/cards.json",
+   "function": "(data)",
+   "approx_line": "alphabetical position",
+   "change": "Add the cards_json_entry above verbatim. No code (see sinkhole.json implementation_steps for the route's call sites, all already parameter-driven)."
+  }
+ ],
+ "viewer_decisions": [
+  { "choice": "Cast Rain of Tears (when / which main)", "bucket": "A -- main_phase plan action", "wiring": "Existing cast entry." },
+  { "choice": "Which land to destroy", "bucket": "A -- main_phase plan variant per legal target (FV<n>)", "wiring": "Existing P1a fan; every legal class in human play." }
+ ],
+ "search_decisions": [
+  { "decision": "Whether / when to cast", "how searched": "Subset walk's empty choice." },
+  { "decision": "Which land", "how searched": "One cast variant per identity class; provider ORDER + S13 prune only." }
+ ],
+ "unit_test_sketch": {
+  "model_on": "test/unit/test_ctl_p1a.cpp -- fold into the Sinkhole case (one TEST_CASE 'Discard LD: Sinkhole / Rain of Tears ride P1a') to avoid a second near-identical case.",
+  "asserts": [
+   "P1Def(\"Rain of Tears\").params.destroy_target_type_mask == kDestroyTypeLand and mana value 3 (fails without the entry).",
+   "With 3 Swamps of ours and opponent Forest 100040 + Temple Garden 100041: P1Pins(EnumerateMainPlans(s,true), \"Rain of Tears\") == {Pin(100040), Pin(100041)}.",
+   "GoldFishRunner::DeckMayLockOpponent(P1DeckWith(\"Rain of Tears\")) is true."
+  ]
+ },
+ "tests": [
+  { "what": "Rain of Tears fans per opposing land class and is in the lock trait", "fails_without": "the cards.json entry" }
+ ],
+ "deferrals": [],
+ "shared_with": ["Sinkhole (identical), Rancid Earth, Stone Rain and the Red LD package, Strip Mine, Helldozer"],
+ "risks": ["None card-specific; the shared fetchland-response gap and the deck's provider selection (sinkhole.json)."]
+}
