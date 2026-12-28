@@ -106,6 +106,15 @@ struct CtrSource
     int k = 0;                                  // this turn's index in it (1-based)
 };
 
+// THE REPLAY'S PRICE (MTG_DUEL_CTR_REPLAY_CHARGE, DEFAULT ON; logs/duel/slow-cases.md P1). A lookahead line that reads
+// the counter counterfactual `key` of `ctr` (a whole forecast game, replayed with the strikes) pays that game's own units,
+// `units`, to the reading DECISION's finite budget (TurnSolver::DecisionBudget()), once per decision and chain: the first
+// read of a chain in a decision pays, whether this read played the replay or found it memoised (hit-equals-miss, so what
+// a decision pays never depends on which thread or which earlier decision played it). Inert at an unlimited budget
+// (DecisionBudget() is null: nothing is charged and nothing is read). =0 restores the old price (the crossing's
+// MTG_DUEL_HOLD_REACT_UNITS alone) for an A/B.
+void ChargeCtrReplay(const ForecastCounterAlts* ctr, const std::vector<int>& key, long long units);
+
 class Walk
 {
 public:

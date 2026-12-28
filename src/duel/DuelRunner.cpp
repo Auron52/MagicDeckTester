@@ -4171,19 +4171,130 @@ static void ClearPrivatePins(GameState& s)
     }
 }
 
+// RESUMED COUNTER REPLAYS (MTG_DUEL_CTR_RESUME, DEFAULT OFF until its verification and A/B; logs/duel/slow-cases.md P2).
+// A counter counterfactual's replay (CounterAltsFor) plays the forecast game again FROM ITS START with the strikes applied,
+// and every turn before the first struck turn replays the forecast exactly (common random numbers: the same frozen state,
+// engine copy, seed and sample, on a scratch thread prepared the same way; the recorder strikes nothing before that turn).
+// Measured on CEN__EE__Cyclone__00 gi 7020 round 1 (MTG_DUEL_FC_TRACE): that identical prefix is 29% of the replays' wall
+// and 31% of their units, and the replays are ~2/3 of Unpredictable Cyclone's forecasts of Enchanted Evening.
+// With the flag on, the game that a chain replays (the main forecast, or a removal alternative's) records its state at the
+// start of each forecast turn k >= 1 (FcSnap: the game state, the engine copy, the digest logger and the game's unit meter),
+// and a replay whose first strike is in forecast turn k + 1 resumes from that snapshot: the earlier turns are copied from
+// the recorded game, and the meter starts where the recorded game's stood.
+// THE ONE THING A SNAPSHOT CANNOT HOLD is the scratch thread's per-game caches (TurnSolver::ClearPerGameCaches' memos, the
+// previous decision's id hints): a replay from the start reaches turn k with them warm, a resumed one would start cold, and
+// under a finite budget warmth can move a search. So with the flag on EVERY forecast game (main, alternatives, replays)
+// clears its per-game caches at the start of each forecast turn k >= 1 (a per-turn cache scope). That part IS a play change
+// (each forecast turn of the model searches from cold caches, as a forecast's first turn always has); the resume is then
+// an identity: the replay from the snapshot is the replay from the start, byte for byte. CHECKED by
+// MTG_DUEL_CTR_RESUME_VERIFY (diagnostic, default off: every resumed replay is also played from the start and the two
+// compared -- turns fingerprint and units; `[ctr-resume] verify` lines, the from-start one is used) and by the unit test
+// "Duel forecast: a counter replay resumed from the turn snapshot equals the replay from the start"
+// (test_duel_forecast_threat.cpp, DuelCtrResumeCheckForTest). Memory: one snapshot per forecast turn after the first
+// (2 at develop_turns 3) per recorded game, only while lazy counter alternatives exist.
+struct FcSnap
+{
+    GameState st;
+    AIEngine ai;
+    GameLogger lg;
+    long long used = 0;   // gamework::Used() at the snapshot
+};
+struct FcSnapStore
+{
+    std::mutex mu;
+    bool filled = false;                        // set (under mu) once the recorded game is over: `at` and `turns` final
+    std::vector<ForecastTurn> turns;            // the recorded game's turns (a resumed replay's prefix)
+    std::vector<std::unique_ptr<FcSnap>> at;    // at[k]: the start of forecast loop index k (null for k = 0)
+};
+// The flag, with a thread-local override for the unit test's entry (-1 = read the environment).
+thread_local int t_ctr_resume_force = -1;
+static bool CtrResumeOn()
+{
+    if (t_ctr_resume_force >= 0) { return t_ctr_resume_force != 0; }
+    static const bool v = EnvOn("MTG_DUEL_CTR_RESUME");
+    return v;
+}
+// A forecast game's turns as text (MTG_DUEL_CTR_RESUME_VERIFY and the unit test): everything a reader of ForecastTurn
+// reads, the public views by number, name and tap state.
+static void FcFingerprintView(std::string& o, const PublicView& v)
+{
+    o += "life=" + std::to_string(v.life) + " poison=" + std::to_string(v.poison) + " hand=" + std::to_string(v.hand_n)
+       + " lib=" + std::to_string(v.library.size()) + " perms=";
+    for (const PubPerm& pp : v.perms)
+    {
+        o += std::to_string(pp.perm.card.m_number) + ":" + pp.perm.card.m_name.str() + (pp.perm.tapped ? "T" : "")
+           + (pp.perm.is_animated ? "A" : "") + (pp.perm.is_token ? "K" : "") + ",";
+    }
+    o += " gy=";
+    for (const Card& c : v.graveyard) { o += std::to_string(c.m_number) + ","; }
+}
+static void FcFingerprintHit(std::string& o, const ForecastHit& h)
+{
+    o += "{" + std::to_string(static_cast<int>(h.kind)) + "," + std::to_string(h.number) + "," + std::to_string(h.amount)
+       + "," + std::to_string(h.link) + "," + (h.after_combat ? "1" : "0") + "}";
+}
+static void FcFingerprintTurn(std::string& o, const ForecastTurn& t)
+{
+    o += "[combat=" + std::string(t.had_combat ? "1 " : "0 ");
+    if (t.had_combat) { FcFingerprintView(o, t.combat); }
+    o += " atk=";
+    for (int a : t.attackers) { o += std::to_string(a) + ","; }
+    o += " end: ";
+    FcFingerprintView(o, t.end);
+    o += " burn=" + std::to_string(t.burn) + " other=" + std::to_string(t.burn_other)
+       + " alt_loss=" + (t.opp_alt_loss ? "1" : "0") + " ev=";
+    for (const ForecastEvent& e : t.events)
+    {
+        o += "(" + std::to_string(e.seq) + (e.after_combat ? "m2 " : " ") + std::to_string(e.card.m_number) + ":"
+           + e.card.m_name.str() + " mv=" + std::to_string(e.mv) + " x=" + std::to_string(e.x_value)
+           + (e.counterable ? "" : " uncounterable") + " ctr=" + std::to_string(e.countered) + " burn="
+           + std::to_string(e.burn) + " prod=";
+        for (int n : e.produced) { o += std::to_string(n) + ","; }
+        o += " hits=";
+        for (const ForecastHit& h : e.hits) { FcFingerprintHit(o, h); }
+        o += ")";
+    }
+    o += " hits_other=";
+    for (const ForecastHit& h : t.hits_other) { FcFingerprintHit(o, h); }
+    for (const ForecastTurn& x : t.extra) { o += " extra"; FcFingerprintTurn(o, x); }
+    o += "]";
+}
+static std::string FcFingerprint(const std::vector<ForecastTurn>& f)
+{
+    std::string o;
+    for (const ForecastTurn& t : f) { FcFingerprintTurn(o, t); o += "\n"; }
+    return o;
+}
+
 // One forecast game: `turns` turns of Y from `st` (X's board projected in), its hidden zones determinised with `seed`,
 // played by a COPY of Y's engine `yai` at Y's settings. Runs on the CALLER's thread, which must be a scratch thread
 // prepared as MakeForecast prepares one (InstallThreadSettings + the goldfish setup's side effects); its per-game
 // caches are cleared first, as at any game start. The copy's opponent (X) is passive: X's board as it stands.
 // `stats` (the S1 test entry below; null elsewhere): {lookahead hook calls, deaths in them, the game's units}.
+// MTG_DUEL_CTR_RESUME (FcSnap above): `record` receives this game's turn-start snapshots and turns; `resume` with
+// `resume_at` >= 1 continues a recorded game from its snapshot at loop index `resume_at` instead of playing from `st`
+// (`st`, the determinisation and the hand edits are then the recorded game's; the caller passes the same inputs).
 static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEngine& yai, GameState st, int turns,
                                               std::uint64_t seed, long long abandon_units, int sample = 0,
                                               long long* stats = nullptr, const std::vector<int>* strikes = nullptr,
                                               const std::vector<ForecastRemoval>* hand_edits = nullptr,
-                                              Forecast* det_out = nullptr)
+                                              Forecast* det_out = nullptr, FcSnapStore* record = nullptr,
+                                              const FcSnapStore* resume = nullptr, int resume_at = -1)
 {
     std::vector<ForecastTurn> out;
-    AIEngine ai(yai);
+    const FcSnap* const rs = (resume != nullptr && resume_at >= 1 && static_cast<std::size_t>(resume_at) < resume->at.size())
+                           ? resume->at[static_cast<std::size_t>(resume_at)].get() : nullptr;
+    const bool turn_scope = CtrResumeOn();   // the per-turn cache scope (FcSnap above)
+    AIEngine ai(rs != nullptr ? rs->ai : yai);
+    if (rs != nullptr)
+    {
+        // RESUMED (FcSnap above): the recorded game's state, engine and earlier turns; everything below up to the
+        // turn loop was already applied to them.
+        st = rs->st;
+        out.assign(resume->turns.begin(), resume->turns.begin() + resume_at);
+    }
+    else
+    {
     ai.DetachExternalControl();   // a probe plays as the engine, never the viewer's human
     ai.SetLogger(nullptr);
     ai.DropCommittedLineForCtrlInject();
@@ -4208,12 +4319,15 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
     // NC (SideConfig::nc of the forecast side; an A/B arm sets both sides alike): re-key the salts, so a fetch or tutor in the
     // forecast does not land on Y's real post-shuffle order.
     if (ycfg.nc) { nclib::RekeySalts(st, nclib::Mix(seed, 0x46435354ull)); ClearPrivatePins(st); }
+    }   // rs == nullptr
     TurnSolver::ClearPerGameCaches();
     GameEngine eng(ai);
     GameLogger lg{ /*digest_only=*/true };
-    lg.StartGame(std::string(), 0, std::string(), seed, {});
+    if (rs != nullptr) { lg = rs->lg; }
+    else { lg.StartGame(std::string(), 0, std::string(), seed, {}); }
     eng.SetLogger(&lg);
     gamework::Begin(abandon_units);
+    if (rs != nullptr) { gamework::t_used = rs->used; }   // the recorded game's meter at the snapshot
     // MTG_DUEL_FC_TRACE (DIAGNOSTIC, default off): the forecast game's units and wall, per turn and every 5 s from a
     // watchdog (the game's unit meter is published through gamework::PublishTo, which nothing else arms here).
     static const bool s_fc_trace = EnvOn("MTG_DUEL_FC_TRACE");
@@ -4371,8 +4485,18 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
     // before the other side's next turn (E11). kMaxExtra bounds a chain of them inside one round.
     static const bool s_extra_rounds = EnvOn("MTG_DUEL_FC_EXTRA_TURNS", true);
     constexpr int kMaxExtra = 4;
-    for (int k = 0; k < turns; ++k)
+    for (int k = rs != nullptr ? resume_at : 0; k < turns; ++k)
     {
+        if (k >= 1 && turn_scope)
+        {
+            // MTG_DUEL_CTR_RESUME (FcSnap above): the per-turn cache scope, then this turn's snapshot.
+            TurnSolver::ClearPerGameCaches();
+            if (record != nullptr)
+            {
+                if (record->at.size() <= static_cast<std::size_t>(k)) { record->at.resize(static_cast<std::size_t>(k) + 1); }
+                record->at[static_cast<std::size_t>(k)].reset(new FcSnap{ st, ai, lg, gamework::Used() });
+            }
+        }
         ForecastTurn ft;
         play_turn(ft, k, k + 1);
         for (int x = 0; s_extra_rounds && x < kMaxExtra && !ended() && st.NextExtraTurnIsOurs(); ++x)
@@ -4389,6 +4513,12 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
     t_cast_rec = saved_rec;
     duelhook::t_fc_cast_record = saved_record;
     if (stats != nullptr) { stats[0] = t_lookahead.hook_calls; stats[1] = t_lookahead.kills; stats[2] = gamework::Used(); }
+    if (record != nullptr)
+    {
+        const std::lock_guard<std::mutex> lk(record->mu);
+        record->turns = out;
+        record->filled = true;
+    }
     model_scope.reset();
     if (s_fc_trace) { fc_done.store(true); fc_watch.join(); gamework::PublishTo(nullptr, nullptr); }
     gamework::End();
@@ -4611,6 +4741,55 @@ std::vector<ForecastTurn> DuelPlayForecastForTest(const SideConfig& ycfg, const 
     return f;
 }
 
+// TEST ENTRY (test_duel_forecast_threat.cpp): MTG_DUEL_CTR_RESUME's identity (FcSnap above), forced on for this thread.
+// On one thread prepared as MakeForecast prepares its scratch thread: the forecast game of Y from `st`, recorded; a chain
+// returning (to hand) the first spell of the first forecast turn after the first that casts one; that chain's replay from
+// the start and the replay resumed from the recorded snapshot. fp = {the recorded game, the replay from the start, the
+// resumed replay} (FcFingerprint), units = {from the start, resumed}, `resume_at` = the loop index resumed at. False when
+// no forecast turn after the first casts a spell (nothing to strike).
+bool DuelCtrResumeCheckForTest(const SideConfig& ycfg, const AIEngine& yai, const GameState& st, int turns,
+                               std::uint64_t seed, int gi, std::string fp[3], long long units[2], int& resume_at)
+{
+    bool found = false;
+    std::thread t([&]
+    {
+        t_ctr_resume_force = 1;
+        FcSnapStore store;
+        PrepareForecastThread(ycfg, gi);
+        const std::vector<ForecastTurn> rec = PlayForecast(ycfg, yai, st, turns, seed, /*abandon_units=*/0, 0, nullptr,
+                                                           nullptr, nullptr, nullptr, &store);
+        TurnSolver::ClearPerGameCaches();
+        std::vector<int> chain;
+        for (std::size_t k = 1; k < rec.size() && chain.empty(); ++k)
+        {
+            if (rec[k].events.empty()) { continue; }
+            chain.push_back(PackStrike(static_cast<int>(k) + 1, rec[k].events[0].seq, 1));
+            resume_at = static_cast<int>(k);
+        }
+        if (!chain.empty() && static_cast<std::size_t>(resume_at) < store.at.size()
+            && store.at[static_cast<std::size_t>(resume_at)] != nullptr)
+        {
+            long long a[3] = { 0, 0, 0 }, b[3] = { 0, 0, 0 };
+            PrepareForecastThread(ycfg, gi);
+            const std::vector<ForecastTurn> r0 = PlayForecast(ycfg, yai, st, turns, seed, 0, 0, a, &chain);
+            TurnSolver::ClearPerGameCaches();
+            PrepareForecastThread(ycfg, gi);
+            const std::vector<ForecastTurn> r1 = PlayForecast(ycfg, yai, st, turns, seed, 0, 0, b, &chain, nullptr, nullptr,
+                                                              nullptr, &store, resume_at);
+            TurnSolver::ClearPerGameCaches();
+            fp[0] = FcFingerprint(rec);
+            fp[1] = FcFingerprint(r0);
+            fp[2] = FcFingerprint(r1);
+            units[0] = a[2];
+            units[1] = b[2];
+            found = true;
+        }
+        t_ctr_resume_force = -1;
+    });
+    t.join();
+    return found;
+}
+
 // TEST ENTRY (test_duel_wave_attack.cpp): the active side's after-blockers priority (ActiveAfterBlockersPut) on `s`,
 // with the window mask read as RunDuel reads it and no scorer side installed (the leaf scorer is FovLeafScore). Returns
 // whether X acted; `line` receives the window's log line ("active after-blockers: ...").
@@ -4646,26 +4825,69 @@ static void BookLazyCpu(long long* lazy_cpu_us, long long d)
 // forecast game from `st` replayed by the same engine copy with the same seed and sample, on a fresh scratch thread
 // prepared exactly as the forecast's (so every turn before a strike, and the strike's turn up to the countered spell,
 // replay identically), its recorder countering the struck spells. Lazy and memoised per chain; its CPU goes to
-// `lazy_cpu_us` as a lazy removal alternative's does.
+// `lazy_cpu_us` as a lazy removal alternative's does. Each replay also carries its game units (the reader's price,
+// MTG_DUEL_CTR_REPLAY_CHARGE: DuelHold.h ChargeCtrReplay).
+// `snaps` (MTG_DUEL_CTR_RESUME, FcSnap above): the recorded game this forecast's replays may resume from (null or
+// unfilled: every replay plays from the start, as before).
 static std::shared_ptr<const ForecastCounterAlts> CounterAltsFor(const SideConfig* ycfg, std::shared_ptr<const AIEngine> yai,
                                                                  std::shared_ptr<const GameState> st, int turns,
                                                                  std::uint64_t seed, long long abandon_units, int gi,
-                                                                 long long* lazy_cpu_us, int sample)
+                                                                 long long* lazy_cpu_us, int sample,
+                                                                 std::shared_ptr<FcSnapStore> snaps = nullptr)
 {
     auto c = std::make_shared<ForecastCounterAlts>();
-    c->make = [ycfg, yai, st, turns, seed, abandon_units, gi, lazy_cpu_us, sample](const std::vector<int>& chain)
+    c->make = [ycfg, yai, st, turns, seed, abandon_units, gi, lazy_cpu_us, sample, snaps](const std::vector<int>& chain)
     {
-        std::vector<ForecastTurn> out;
+        ForecastCounterAlts::Made m;
         PooledThread t;
         t.Run([&]
         {
             const long long l0 = ThisThreadCpuUs();
-            PrepareForecastThread(*ycfg, gi);
-            out = PlayForecast(*ycfg, *yai, *st, turns, seed, abandon_units, sample, nullptr, &chain);
-            TurnSolver::ClearPerGameCaches();
+            // MTG_DUEL_CTR_RESUME: the loop index of the first struck forecast turn (a strike code's turn is 1-based), when
+            // the recorded game holds a snapshot there; -1 = play from the start.
+            int j = -1;
+            if (snaps != nullptr && CtrResumeOn() && !chain.empty())
+            {
+                int first = INT_MAX;
+                for (const int code : chain) { first = std::min(first, StrikeTurn(code)); }
+                const std::lock_guard<std::mutex> lk(snaps->mu);
+                if (snaps->filled && first >= 2 && static_cast<std::size_t>(first - 1) < snaps->at.size()
+                    && snaps->at[static_cast<std::size_t>(first - 1)] != nullptr)
+                { j = first - 1; }
+            }
+            static const bool s_verify = EnvOn("MTG_DUEL_CTR_RESUME_VERIFY");   // DIAGNOSTIC, default off
+            if (j < 0 || s_verify)
+            {
+                long long st3[3] = { 0, 0, 0 };
+                PrepareForecastThread(*ycfg, gi);
+                m.turns = PlayForecast(*ycfg, *yai, *st, turns, seed, abandon_units, sample, st3, &chain);
+                TurnSolver::ClearPerGameCaches();
+                m.units = st3[2];
+            }
+            if (j >= 1)
+            {
+                long long r3[3] = { 0, 0, 0 };
+                PrepareForecastThread(*ycfg, gi);
+                std::vector<ForecastTurn> r = PlayForecast(*ycfg, *yai, *st, turns, seed, abandon_units, sample, r3, &chain,
+                                                           nullptr, nullptr, nullptr, snaps.get(), j);
+                TurnSolver::ClearPerGameCaches();
+                if (s_verify)
+                {
+                    // The from-start replay above is the one used; the resumed one must equal it.
+                    const bool same = FcFingerprint(r) == FcFingerprint(m.turns) && r3[2] == m.units;
+                    std::fprintf(stderr, "[ctr-resume] verify seed=%llu sample=%d chain=%zu resume_at=%d same=%d units=%lld/%lld "
+                                 "turns=%zu/%zu\n", static_cast<unsigned long long>(seed), sample, chain.size(), j,
+                                 same ? 1 : 0, m.units, r3[2], m.turns.size(), r.size());
+                }
+                else
+                {
+                    m.turns = std::move(r);
+                    m.units = r3[2];
+                }
+            }
             BookLazyCpu(lazy_cpu_us, ThisThreadCpuUs() - l0);
         });
-        return out;
+        return m;
     };
     return c;
 }
@@ -4713,8 +4935,11 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
         // DUEL HIDDEN HAND H2/H3: recorded only when the other side reads Y's hand (Y's send stamp, ArmCrossSide), so a
         // duel whose lists hold no hand reader builds exactly the forecast it did before.
         const bool hh = oppdiscard::DuelHiddenHandOn() && (Y.st.duel_send_zones & kZoneHand) != 0;
+        // MTG_DUEL_CTR_RESUME (FcSnap above): the main forecast records its turn-start snapshots for its counter replays.
+        std::shared_ptr<FcSnapStore> main_snaps;
+        if (with_alt && AltLazyOn() && CtrResumeOn()) { main_snaps = std::make_shared<FcSnapStore>(); }
         fc.turns = PlayForecast(*Y.cfg, *Y.ai, st0, turns, seed, abandon_units, sample, nullptr, nullptr, nullptr,
-                                hh ? &fc : nullptr);
+                                hh ? &fc : nullptr, main_snaps.get());
         if (with_alt)
         {
             // COUNTERFACTUALS (DuelChannel.h ForecastAlt): without each noncreature nonland permanent of Y's, and when
@@ -4730,7 +4955,7 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
             if (yai)
             {
                 fc.ctr = CounterAltsFor(Y.cfg, yai, std::make_shared<const GameState>(st0), turns, seed, abandon_units, gi,
-                                        lazy_cpu_us, sample);
+                                        lazy_cpu_us, sample, main_snaps);
             }
             for (std::size_t i = 0; i < st0.battlefield.size(); ++i)
             {
@@ -4748,11 +4973,16 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
                 {
                     auto alt_st = std::make_shared<const GameState>(std::move(alt));
                     const SideConfig* ycfg = Y.cfg;
+                    // MTG_DUEL_CTR_RESUME: the alternative's own game records the snapshots its counter replays resume
+                    // from (its replays are read only after it was played: a line reads fa.ctr through fa.Turns()).
+                    std::shared_ptr<FcSnapStore> alt_snaps;
+                    if (CtrResumeOn()) { alt_snaps = std::make_shared<FcSnapStore>(); }
                     // First read from any thread (ForecastAlt::Turns: once, synchronised): the side's own thread or
                     // a scratch copy of the side holding this forecast (ScratchModelScope). The CPU is booked under a
                     // lock, since alternatives of one forecast may be first read on different threads.
                     fa = ForecastAlt::MakeLazy(fa.num,
-                                               [ycfg, yai, alt_st, turns, seed, abandon_units, gi, lazy_cpu_us, sample]()
+                                               [ycfg, yai, alt_st, turns, seed, abandon_units, gi, lazy_cpu_us, sample,
+                                                alt_snaps]()
                     {
                         std::vector<ForecastTurn> out;
                         PooledThread t;
@@ -4760,13 +4990,15 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
                         {
                             const long long l0 = ThisThreadCpuUs();
                             PrepareForecastThread(*ycfg, gi);
-                            out = PlayForecast(*ycfg, *yai, *alt_st, turns, seed, abandon_units, sample);
+                            out = PlayForecast(*ycfg, *yai, *alt_st, turns, seed, abandon_units, sample, nullptr, nullptr,
+                                               nullptr, nullptr, alt_snaps.get());
                             TurnSolver::ClearPerGameCaches();
                             BookLazyCpu(lazy_cpu_us, ThisThreadCpuUs() - l0);
                         });
                         return out;
                     });
-                    fa.ctr = CounterAltsFor(ycfg, yai, alt_st, turns, seed, abandon_units, gi, lazy_cpu_us, sample);   // H5 (after MakeLazy, which builds a fresh alternative)
+                    fa.ctr = CounterAltsFor(ycfg, yai, alt_st, turns, seed, abandon_units, gi, lazy_cpu_us, sample,
+                                            alt_snaps);   // H5 (after MakeLazy, which builds a fresh alternative)
                 }
                 else { fa.turns = PlayForecast(*Y.cfg, *Y.ai, std::move(alt), turns, seed, abandon_units, sample); }
                 fc.alt.push_back(std::move(fa));

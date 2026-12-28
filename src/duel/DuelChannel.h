@@ -1005,8 +1005,16 @@ inline int StrikeSeq(int code) { return (code >> 2) & 0x3FFFF; }
 inline int StrikeDest(int code) { return code & 3; }
 struct ForecastCounterAlts
 {
+    // One replay: its turns and the game units it took (the forecast game's whole meter, gamework::Used(): what a
+    // replay played from the forecast's start costs, whichever route computed it -- MTG_DUEL_CTR_RESUME below).
+    struct Made
+    {
+        std::vector<ForecastTurn> turns;
+        long long units = 0;
+    };
     // The forecast replayed with every strike of `chain` applied (computed by `make` on the first call per chain).
-    const std::vector<ForecastTurn>& Turns(const std::vector<int>& chain) const
+    // `units` (optional) receives the replay's game units (MTG_DUEL_CTR_REPLAY_CHARGE: the reader's price).
+    const std::vector<ForecastTurn>& Turns(const std::vector<int>& chain, long long* units = nullptr) const
     {
         std::lock_guard<std::mutex> lk(mu);
         auto it = done.find(chain);
@@ -1015,12 +1023,13 @@ struct ForecastCounterAlts
             it = done.emplace(chain, make(chain)).first;
             ++computed;
         }
-        return it->second;
+        if (units != nullptr) { *units = it->second.units; }
+        return it->second.turns;
     }
-    std::function<std::vector<ForecastTurn>(const std::vector<int>& chain)> make;
+    std::function<Made(const std::vector<int>& chain)> make;
     mutable std::mutex mu;
-    mutable std::map<std::vector<int>, std::vector<ForecastTurn>> done;   // node-stable: references stay valid
-    mutable long long computed = 0;                                       // instrumentation: replays played
+    mutable std::map<std::vector<int>, Made> done;   // node-stable: references stay valid
+    mutable long long computed = 0;                  // instrumentation: replays played
 };
 // W3-LDF: LAND COUNTERFACTUALS (docs/design/control-decks-integration-plan.md section 6, "LD-F"; the model fix every
 // land-destruction card's duel value waits on). ForecastAlt holds no LAND: a lookahead line that destroyed, exiled,

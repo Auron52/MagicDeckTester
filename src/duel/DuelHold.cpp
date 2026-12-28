@@ -2,6 +2,7 @@
 #include "DuelHold.h"
 #include "DuelExchange.h"
 #include "../ai/DecisionProvider.h"
+#include "../ai/TurnSolver.h"
 #include "../ai/duel/DuelResponse.h"
 #include "../cards/CardDatabase.h"
 #include "../core/ControlInject.h"
@@ -12,8 +13,11 @@
 #include <algorithm>
 #include <atomic>
 #include <cstdio>
+#include <cstdint>
 #include <functional>
+#include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace duel
@@ -85,6 +89,38 @@ struct CensusPrinter
 };
 CensusPrinter s_census_printer;
 }  // namespace
+
+// THE REPLAY'S PRICE (DuelHold.h ChargeCtrReplay; logs/duel/slow-cases.md P1). WHY: the reaction crossing that opens a
+// replay costs MTG_DUEL_HOLD_REACT_UNITS (2 units), the replay it opens is a whole forecast game of the other side
+// (~35-50k units, 6-12 s at a duel's ~210 us/unit in Unpredictable Cyclone's forecasts of Enchanted Evening), and the
+// replay ran on a scratch thread, booked as CPU only (BookLazyCpu): the decision's budget never saw it. In set6 those
+// replays were ~2/3 of Cyclone's forecasts of Enchanted Evening, the largest single cost of the slowest games. Charged
+// here the budget sees what the reaction fan spends, and a binding budget stops a fan the way it stops any other work
+// (TurnSolver's turn-complete admission: the hold-now waves still run past the SOFT budget, the hard ceilings stop them).
+// A RE-PRICE, never a gate: at an unlimited budget nothing is charged, so every replay a line reads is still read.
+// ONCE PER DECISION AND CHAIN (a thread-local set scoped by TurnSolver::DecisionEpoch(), the equip route's shape): the
+// replay is computed once per forecast, so a second read in the same decision costs nothing real; and the first read pays
+// whether it computed the replay or found it memoised, so the charge is a function of the decision's own reads.
+// MTG_CACHE_HIT_CHARGE: what a read pays depends on this per-decision set, so a cacheable computation that reaches it is
+// not stored (NoteChargingSubsearch, as the equip route's walk).
+void ChargeCtrReplay(const ForecastCounterAlts* ctr, const std::vector<int>& key, long long units)
+{
+    static const bool on = EnvOn("MTG_DUEL_CTR_REPLAY_CHARGE", true);
+    if (!on || ctr == nullptr || units <= 0) { return; }
+    SearchBudget* const b = TurnSolver::DecisionBudget();
+    if (b == nullptr) { return; }   // unlimited (or no decision frame): inert
+    TurnSolver::NoteChargingSubsearch();
+    struct Paid
+    {
+        std::uint64_t epoch = ~0ULL;
+        std::set<std::pair<const ForecastCounterAlts*, std::vector<int>>> seen;
+    };
+    static thread_local Paid paid;
+    const std::uint64_t ep = TurnSolver::DecisionEpoch();
+    if (paid.epoch != ep) { paid.seen.clear(); paid.epoch = ep; }
+    if (!paid.seen.emplace(ctr, key).second) { return; }
+    TurnSolver::ChargeReactReplayUnits(b, units);
+}
 
 bool CensusOn()
 {
@@ -382,7 +418,9 @@ const ForecastTurn* Walk::Events(const ForecastTurn& ft, const CtrSource& src, T
                 if (chain.empty()) { chain.push_back(src.base); }
                 chain.push_back(PackStrike(src.k, ev.seq, dest));
                 const std::vector<int> key(chain.begin() + 1, chain.end());
-                const std::vector<ForecastTurn>& alt = src.ctr->Turns(key);
+                long long replay_units = 0;
+                const std::vector<ForecastTurn>& alt = src.ctr->Turns(key, &replay_units);
+                ChargeCtrReplay(src.ctr, key, replay_units);   // P1: the replay's own units (inert when unlimited)
                 const std::size_t ki = static_cast<std::size_t>(src.k - 1);
                 // The replay reproduced this turn up to this spell (common random numbers): its event i is this card,
                 // countered. Anything else (a replay that diverged earlier) keeps the struck model.

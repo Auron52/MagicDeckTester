@@ -1611,6 +1611,8 @@ enum Site
     kPlanPrice,            // a plan list's build price: one unit per N materialised plans (DecisionProvider::PlanListPricePer)
     kDeadCross,            // dead boundary-fan crossings: one unit per MTG_DEAD_CROSS_UNIT_W of one fan (DeadCrossMeter)
     kReactPrice,           // W3-HOLD: a duel reaction-axis crossing (a non-pass plan): MTG_DUEL_HOLD_REACT_UNITS each
+    kReactReplay,          // W3-HOLD H5: a counter counterfactual's replay, its own game units, once per decision and
+                           // chain (MTG_DUEL_CTR_REPLAY_CHARGE; TurnSolver::ChargeReactReplayUnits, duel::hold)
     kSiteCount
 };
 static constexpr int kFirstMeterOnly = kMeterRolloutStep;
@@ -1619,7 +1621,7 @@ static const char* kNames[kSiteCount] = {
     "greedy_fallback", "la_cand", "la_bp_wave", "la_group_wave", "esc_eval", "fs_bp_node",
     "fs_m2_wave", "greedy_walk", "equip_route", "putback_price", "enum_charge", "aa_route",
     "meter_rollout_step", "meter_greedy_walk", "cache_hit", "rfx_fan", "plan_price", "dead_cross",
-    "react_price"
+    "react_price", "react_replay"
 };
 static std::atomic<long long> g_units[kSiteCount];
 }   // namespace unitsite
@@ -4752,6 +4754,12 @@ void TurnSolver::ChargeDecisionUnits(SearchBudget* budget, int n)
 {
     if (budget == nullptr) { if (n > 0 && cachecharge::t_rec != nullptr) { CacheChargeNoteNull(); } return; }
     for (int i = 0; i < n; ++i) { ConsumeAt(budget, unitsite::kEquipRoute); }
+}
+void TurnSolver::ChargeReactReplayUnits(SearchBudget* budget, long long n)
+{
+    if (budget == nullptr || n <= 0)
+    { if (budget == nullptr && n > 0 && cachecharge::t_rec != nullptr) { CacheChargeNoteNull(); } return; }
+    ConsumeAtN(budget, unitsite::kReactReplay, n);
 }
 void TurnSolver::ChargeAaRouteUnits(SearchBudget* budget, int n)
 {
@@ -160560,6 +160568,7 @@ static long long MtgTurnCensusFlag(int f)   // nodekind's non-exclusive plan fla
     X(u_plan_price,       MTG_TURN_CENSUS_CV(unitsite::g_units[unitsite::kPlanPrice]))            \
     X(u_dead_cross,       MTG_TURN_CENSUS_CV(unitsite::g_units[unitsite::kDeadCross]))            \
     X(u_react_price,      MTG_TURN_CENSUS_CV(unitsite::g_units[unitsite::kReactPrice]))           \
+    X(u_react_replay,     MTG_TURN_CENSUS_CV(unitsite::g_units[unitsite::kReactReplay]))          \
     /* ---- BRANCHING: how many lines were built, scored and paid for. ---- */                    \
     X(cand_scored,        MTG_TURN_CENSUS_CV(g_cand_scored))                                      \
     /* ---- THE ENUMERATION WALK: the space, and the FUNNEL that trims it. ----                   \

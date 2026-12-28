@@ -4079,7 +4079,10 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
                                                  ? cfg.forecast->alt[static_cast<std::size_t>(base)].ctr.get() : nullptr;
             if (ctr != nullptr)
             {
-                src = &ctr->Turns(std::vector<int>(s.duel_fc_ctr.begin() + 1, s.duel_fc_ctr.end()));
+                const std::vector<int> key(s.duel_fc_ctr.begin() + 1, s.duel_fc_ctr.end());
+                long long replay_units = 0;
+                src = &ctr->Turns(key, &replay_units);
+                hold::ChargeCtrReplay(ctr, key, replay_units);   // P1 (DuelHold.h): once per decision and chain
                 csrc.ctr = ctr;
                 csrc.base = base;
                 ++cfg.react_ctr_turns;
