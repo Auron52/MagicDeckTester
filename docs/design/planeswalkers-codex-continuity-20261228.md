@@ -48,3 +48,14 @@ launched) exact-storage pooled manifest: `build/scratch/claude-pw-land/compact-c
 off/on gi3/5/6/7 with both new bucket flags OFF and a profile-free scratch deck. Arm-specific
 peak RSS cannot be inferred from one pooled process; only paired timing/units/digests and an
 overall process peak may be reported from that run.
+
+### Frozen baseline runtime result (first check)
+
+Release + current-source full unit target build at `a55ac2d60` both rc0. All eight PW/FiveColour
+scenarios PASS (`build/scratch/claude-pw-land/scenarios-codex/summary.json`). Focused units find
+22/23 pass: the newly inherited counter-powered Oko fixture fails at line651. The earlier 5d
+fix corrected the initial target filter, but a SECOND `gain <= 0` filter still subtracts
+`EffectivePower` and drops the same 6/7 Birds. Corrected this leftover gate to base power in the
+isolated tree; the existing failing fixture directly covers it. The full frozen baseline unit
+run is still active, so no final count yet. This fix changes real target availability and needs
+its paired play validation/recovery, separately from exact-storage equality.
