@@ -29,3 +29,14 @@ Other agents own `curses-land-20261228` and `coin-fiery-target-20261228`. PRIMAR
 - Bucket policy now authored from all latest rulings: five-land preference / six-source fungible mana parent, two best walkers, net-of-board Season/Oath, live duplicate walkers above surplus mana, ultimate-on-entry duplicate promotion, lethal castable Chandra above Ral, Narset promotion at six sources, complete distinct 34-card final tie-break. One candidate through engine staged/required protections; full shed order re-evaluates per shed. `MTG_PW_BUCKET_DISCARD` and `MTG_PW_BUCKET_BOTTOM` are default-on USER-directed draft levers, not a measured shipping result yet.
 - Provisional readings to measure/review: where quotas cannot all fit, later-built quotas shed first (mana, walker floor, Season, Oath keep-build order); a Season in hand does not count as already doubling entry loyalty; Chandra immediate-lethal promotion requires current untapped mana and Season on board; Narset's six-source threshold is the existing draft's proposal; source colour distance uses visible board+hand potential, while Pool needs another non-Pool land and Beacon contributes one net source. Bucket ranks do not inspect library order or opponent hand. In-game `+1` Liliana remains searched; this policy only ranks its discard in the existing beyond-horizon path.
 - Next: commit bucket WIP, then after the frozen landing build completes, run its full units/scenarios, cherry-pick these isolated commits into the landing tree, build through the shared lock, and run focused exact-storage/bucket fixtures before any pooled A/B. No result is certified yet.
+
+### Independent source review corrections
+
+Standby Codex reviewed the storage fold and bucket implementation without builds or mutations.
+Storage review found the existing generic compactor preserves exact order, eager price and live
+witnesses; retained storage, rather than initial construction peak, is the expected benefit.
+Bucket review found and corrected Beacon walker-only colour leaking into Season/Oath/Birds,
+Pool missing Beacon's reflected unrestricted colours, Oath erasing non-walker colour distance,
+and overflow re-sorting losing the hand-duplicate classification. Separate unrestricted/walker
+supply and need arrays now carry the restriction, and duplicate classification survives the floor
+selection. Focused fixtures were added. All changes remain uncompiled and unmeasured WIP.
