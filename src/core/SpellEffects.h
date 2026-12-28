@@ -2284,7 +2284,8 @@ inline void ResolveEtbTapMandatory(GameState& state, int controller, int source_
 // Fury's divided-damage ETB (etb_damage_divided_creatures), defined beside the destroy resolver.
 inline void ResolveEtbDividedCreatureDamage(GameState& state, int controller, const CardDefinition& def);
 inline void ResolveEtbReturnGyToHand(GameState& state, int controller, const std::string& chosen,
-                                     const std::string& source_name);
+                                     const std::string& source_name,
+                                     std::uint32_t type_mask = 0, bool optional = false);
 // P5 Snapcaster Mage's ETB grant (defined in the "P5 GRAVEYARD-CAST ROUTE" block).
 inline void ResolveEtbGrantFlashback(GameState& state, int controller, const std::string& chosen,
                                      const std::string& source_name);
@@ -2392,6 +2393,12 @@ inline constexpr int  TutorChoiceEntryPin(int v) { return TutorChoiceHasEntryPin
 // ("Forerunner of the Coalition -> (decline search)") -- and parenthesised so it can never be a
 // card name.
 inline constexpr const char* kTutorDeclineTarget = "(decline search)";
+// Gorgons: Pharika's Mender's "you MAY return target creature or enchantment card" -- the searched DECLINE pin.
+// TurnSolver's Timeless Witness post-pass appends one more cast variant with this tutor_target when the card's
+// etb_return_gy_optional is set (and a legal target exists); ResolveEtbReturnGyToHand treats it as "return
+// nothing" on every path, so executor and rollout stay in lockstep (both hand tutor_target to the same resolver).
+// Parenthesised so it can never be a card name.
+inline constexpr const char* kGyReturnDeclineTarget = "(return nothing)";
 // HUMAN-PLAY FETCH HOLD sentinel (USER 2026-11-14: "allow deferring the fetch in the choice dialog", "on all of
 // the time"). A Plan::fetch_target of this value is the land drop's HOLD variant: PlayLandCore (LandPlay.cpp)
 // plays the fetchland onto the battlefield uncracked instead of resolving it on play, so its normal
@@ -20507,8 +20514,10 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     // path / the unpinned variant -> the provider's resolution pick (human: the dig chooser).
     if (p.etb_return_gy_to_hand)
     {
+        // Gorgons: Pharika's Mender passes its legal-type filter and its "you may" (both 0/false for the Witnesses).
         ResolveEtbReturnGyToHand(state, controller, chosen_tutor,
-                                 state.battlefield[entered_index].card.m_name.str());
+                                 state.battlefield[entered_index].card.m_name.str(),
+                                 p.etb_return_gy_type_mask, p.etb_return_gy_optional);
     }
     // P5 Snapcaster Mage: the grant (same carriage as the Witness: `chosen_tutor` = the cast's searched graveyard
     // NAME; empty = the unpinned base / a put path -> the most recent arrival, the human's dig chooser).
@@ -31458,9 +31467,81 @@ inline void ResolveEtbDividedCreatureDamage(GameState& state, int controller, co
 // longer in the graveyard (a line that moved it) or an empty pin takes the provider's resolution
 // pick (DecisionProvider::GyReturnToHandPick). Human play with no pin: the dig chooser over the
 // graveyard (mandatory -- a decline takes the default).
-inline void ResolveEtbReturnGyToHand(GameState& state, int controller, const std::string& chosen,
-                                     const std::string& source_name)
+//
+// Gorgons: Pharika's Mender ("you may return target creature or enchantment card from your graveyard to your hand")
+// narrows it with `type_mask` (CardType bits read off each card's DEFINITION; 0 = any card) and `optional`. With a
+// mask the legal set is the matching graveyard cards only: none legal removes the trigger (CR 603.3d); a pin is
+// matched only inside the legal set (a pin outside it resolves as the unpinned base); the unpinned base takes
+// DecisionProvider::GyReturnToHandPickAmong over the legal set. `optional`: the kGyReturnDeclineTarget pin returns
+// nothing (the searched decline); the human dig chooser's -1 ("take nothing") declines, and a single legal card
+// is still prompted (declining is a real option). mask 0 + !optional = the Witness path below, unchanged.
+inline void ResolveEtbReturnGyToHandFiltered(GameState& state, int controller, const std::string& chosen,
+                                             const std::string& source_name, std::uint32_t type_mask,
+                                             bool optional)
 {
+    Player& pl = state.players[controller];
+    std::vector<int> legal;
+    for (int g = 0; g < static_cast<int>(pl.graveyard.size()); ++g)
+    {
+        if (type_mask == 0) { legal.push_back(g); continue; }
+        const Card& zc = ZoneCard(pl.graveyard[static_cast<std::size_t>(g)]);
+        if ((zc.m_type_mask & type_mask) != 0) { legal.push_back(g); }
+    }
+    if (legal.empty()) { return; }                                   // CR 603.3d: no legal target
+    if (optional && chosen == kGyReturnDeclineTarget)
+    {
+        if (g_play_event_sink && !g_tap_speculating)
+        { EmitPlayEvent(state.turn_number, "trigger", "\xE2\x86\xA9 " + source_name + ": returns nothing"); }
+        return;
+    }
+    int pick = -1;
+    if (!chosen.empty())
+    {
+        for (auto it = legal.rbegin(); it != legal.rend(); ++it)
+        { if (pl.graveyard[static_cast<std::size_t>(*it)].m_name.str() == chosen) { pick = *it; break; } }
+    }
+    if (pick < 0)
+    {
+        int k = ResolveProvider(state).GyReturnToHandPickAmong(state, controller, legal);
+        if (k < 0 || k >= static_cast<int>(legal.size())) { k = 0; }
+        pick = legal[static_cast<std::size_t>(k)];
+        if (g_play_dig_chooser && chosen.empty() && (optional || legal.size() > 1))
+        {
+            std::vector<Card> examined;
+            examined.reserve(pl.graveyard.size());
+            for (const Card& gc : pl.graveyard) { examined.push_back(ZoneCard(gc)); }
+            const int c = (*g_play_dig_chooser)(state, controller,
+                                                source_name + " (return from graveyard)",
+                                                examined, legal, pick);
+            if (c < 0 && optional)
+            {
+                if (g_play_event_sink && !g_tap_speculating)
+                { EmitPlayEvent(state.turn_number, "trigger", "\xE2\x86\xA9 " + source_name + ": returns nothing"); }
+                return;
+            }
+            if (std::find(legal.begin(), legal.end(), c) != legal.end()) { pick = c; }
+        }
+    }
+    const Card back = pl.graveyard[static_cast<std::size_t>(pick)];
+    pl.graveyard.erase(pl.graveyard.begin() + pick);
+    PdStats::Count(PdStats::WitnessReturn);
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "trigger",
+                      "\xE2\x86\xA9 " + source_name + ": returns " + back.m_name.str()
+                      + " from the graveyard to hand");
+    }
+    EnterHand(state, controller, back, HandEntryReason::Recur);
+}
+
+inline void ResolveEtbReturnGyToHand(GameState& state, int controller, const std::string& chosen,
+                                     const std::string& source_name, std::uint32_t type_mask, bool optional)
+{
+    if (type_mask != 0 || optional)
+    {
+        ResolveEtbReturnGyToHandFiltered(state, controller, chosen, source_name, type_mask, optional);
+        return;
+    }
     Player& pl = state.players[controller];
     if (pl.graveyard.empty()) { return; }
     int pick = -1;
@@ -40651,6 +40732,75 @@ inline bool PerformUpkeepDrawLossAndSelfReturn(GameState& state)
             EmitPlayEvent(state.turn_number, "draw",
                           names[k] + " (upkeep): drew " + (drawn_names.empty() ? std::string("nothing") : drawn_names)
                           + ", lost " + std::to_string(arenas[k].second) + " life");
+        }
+    }
+    return true;
+}
+
+// ---- Gorgons: DAMIA, SAGE OF STONE (our upkeep + our draw step; one body per clause for both worlds) ----------------
+// "Skip your draw step." (CardParams::skip_draw_step) -- SkipsDrawStep: while `player` controls a REAL permanent with the
+// param (not a duel projection of the other side's), its draw step draws nothing: GameEngine::DrawStep and the rollout's
+// SimulateRolloutDrawToMain return before the draw (so no draw-step draw, no Howling Mine draw, no miracle reveal, no
+// draw ping, no dredge of the draw-step draw), keeping only the Saga lore counter and the CR 500.4 float reset (CR 614.10:
+// a skipped step does not happen; the lore counter belongs to the precombat main, CR 714.3b -- the engine merely does it
+// there). Under Humility LookupCached returns the ability-loss twin, so a Damia without abilities skips nothing.
+inline bool SkipsDrawStep(const GameState& state, int player)
+{
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != player || p.def_absent || IsDuelProjectionNumber(p.card.m_number)) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.skip_draw_step) { return true; }
+    }
+    return false;
+}
+// "At the beginning of your upkeep, if you have fewer than seven cards in hand, draw cards equal to the difference."
+// (CardParams::upkeep_draw_to_hand_size N) -- called FIRST among our beginning-of-upkeep triggers, at the top of
+// GameEngine::UpkeepStep and at the same point of TurnSolver's SimulateEndAndStartNextTurn (lockstep by construction).
+// Damia-first is the controller's dominant order (CR 603.3b): a later Arena / Ephara / delayed draw then adds on top of
+// the refill instead of being absorbed by it. Intervening-if (CR 603.4): checked as the upkeep begins and again on
+// resolution; resolving it first leaves nothing between the two reads, so one read per copy is exact (re-read per copy:
+// a second copy -- only possible through a legend-rule gap -- sees the refilled hand and draws nothing). Each card is a
+// real draw (cards_drawn_this_turn; HandEntryReason::Draw); an empty library loses (CR 704.5b, the draw step's
+// convention: returns false with player_lost_on_draw set). Mandatory, no target: no decision anywhere.
+inline bool PerformUpkeepDrawToHandSize(GameState& state)
+{
+    const int me = state.active_player_index;
+    Player& ap = state.players[static_cast<std::size_t>(me)];
+    std::vector<std::pair<int, std::string>> refills;   // (hand size N, source name) per copy, battlefield order
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent || IsDuelProjectionNumber(p.card.m_number)) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || d->params.upkeep_draw_to_hand_size <= 0) { continue; }
+        refills.emplace_back(d->params.upkeep_draw_to_hand_size, p.card.m_name.str());
+    }
+    for (const auto& [n, src] : refills)
+    {
+        int in_hand = 0;                                 // staged (exiled, playable) cards are not in the hand
+        for (const Card& c : ap.hand) { if (!c.m_is_staged) { ++in_hand; } }
+        const int want = n - in_hand;
+        if (want <= 0) { continue; }                     // the intervening-if fails: the trigger does nothing
+        std::string drawn_names;
+        for (int k = 0; k < want; ++k)
+        {
+            const DrawAttemptResult draw = AttemptDrawIntoHand(state, me, HandEntryReason::Draw);
+            if (!draw.satisfied) { state.player_lost_on_draw = true; return false; }
+            ap.cards_drawn_this_turn += draw.drawn_count;
+            ForEachActualDraw(draw, [&](int number, const InternedName& name, bool)
+            {
+                if (g_play_draw_sink && !g_tap_speculating)
+                { g_play_draw_sink->push_back({ state.turn_number, name.str() }); }
+                if (g_reveal_logger) { g_reveal_logger->LogDraw(number, name.str()); }
+                if (!drawn_names.empty()) { drawn_names += ", "; }
+                drawn_names += name.str();
+            });
+        }
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "draw",
+                          src + " (upkeep): drew " + std::to_string(want) + " to fill the hand to "
+                          + std::to_string(n) + (drawn_names.empty() ? std::string() : " (" + drawn_names + ")"));
         }
     }
     return true;

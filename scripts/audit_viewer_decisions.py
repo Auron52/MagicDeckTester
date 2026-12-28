@@ -757,6 +757,9 @@ MANIFEST = {
     # Timeless Witness: "return target card from your graveyard to your hand" -- human play asks the
     # shared `dig` chooser over the graveyard at resolution (no named plan variants under human play).
     "etb_return_gy_to_hand":         ("dig",         truthy),
+    # Gorgons: Pharika's Mender's "you MAY return" -- the same `dig` chooser at resolution, where -1 ("take
+    # nothing") declines; prompted even for a single legal card. Autonomous play searches the decline variant.
+    "etb_return_gy_optional":        ("dig",         truthy),
     # Forge Anew: "return target Equipment card from your graveyard to the battlefield" -- the same
     # shared `dig` chooser at resolution, with ONLY the graveyard's Equipment cards legal (mandatory;
     # a single legal card is not prompted). No named plan variants under human play.
@@ -1458,6 +1461,8 @@ INERT_PARAMS = {
     "tap_painless_produces": "Murmuring Bosk -- which colours of its mana ability are painless (the intrinsic Forest {G}); a land property read by the payment, no choice",
     "draw_doubler": "Alhammarret's Archive -- a mandatory draw replacement (draw two instead), no choice",
     "upkeep_draw": "Phyrexian Arena's upkeep trigger -- MANDATORY (draw a card), per copy; no choice",
+    "skip_draw_step": "Damia, Sage of Stone -- 'Skip your draw step': a static replacement (CR 614.10), no choice",
+    "upkeep_draw_to_hand_size": "Damia, Sage of Stone -- the upkeep refill to N (intervening-if, MANDATORY, count fixed by the hand size); no choice",
     "upkeep_life_loss": "Phyrexian Arena's upkeep trigger -- MANDATORY life loss, per copy; no choice",
     "upkeep_muster_tokens": "Assemble the Legion's upkeep trigger -- MANDATORY (a muster counter, then a token per counter); no choice",
     "upkeep_token_keywords": "token spec constant (Assemble the Legion's haste)",
@@ -1549,6 +1554,7 @@ INERT_PARAMS = {
     "counter_target_spell_types": "Muddle the Mixture / Unwind -- a target-legality filter (instant or sorcery; W1-10 C2: \"-Name\" excludes, [\"Card\",\"-Creature\"] = noncreature) on the counter rider and the duel counter menus, no choice of its own",
     "pitch_alt_cost_subtype": "Foil -- the subtype the discard pitch must include (an Island card), a legality filter on the pitch sets, no choice of its own",
     "pitch_alt_cost_subtype_count": "Foil -- how many pitched cards must carry pitch_alt_cost_subtype, a legality magnitude, no choice",
+    "etb_return_gy_types": "Pharika's Mender -- the card types a legal etb_return_gy_to_hand target must have (Creature, Enchantment); a target-set detail, the pick itself is the etb_return_gy_to_hand `dig` decision",
     "gy_to_top_types": "Academy Ruins -- the card type the graveyard-to-top activation targets (Artifact); the target pick is the gy_to_top_activation_cost plan variants",
     # W1-8 (2026-12-25).
     "monstrosity_counters": "Keepsake Gorgon / Hythonia -- N of 'Monstrosity N', a printed constant (the activation is monstrosity_cost -> main_phase), no choice",

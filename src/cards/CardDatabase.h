@@ -781,6 +781,12 @@ struct CardParams
     // intervening-if (PerformUpkeepDrawLossAndSelfReturn, both worlds). 0 = off.
     int upkeep_draw = 0;
     int upkeep_life_loss = 0;
+    // Gorgons: Damia, Sage of Stone -- "Skip your draw step." (SkipsDrawStep: GameEngine::DrawStep and the rollout's
+    // SimulateRolloutDrawToMain draw nothing while we control it) and "At the beginning of your upkeep, if you have fewer
+    // than seven cards in hand, draw cards equal to the difference." (upkeep_draw_to_hand_size = 7;
+    // PerformUpkeepDrawToHandSize, FIRST among our upkeep triggers, both worlds). false / 0 = off.
+    bool skip_draw_step = false;
+    int  upkeep_draw_to_hand_size = 0;
     // W1-4: Squee, Goblin Nabob -- "At the beginning of your upkeep, you may return this card from your graveyard to
     // your hand": read on GRAVEYARD cards (PerformUpkeepDrawLossAndSelfReturn); the "may" is a sound fold (always).
     bool upkeep_return_self_from_graveyard = false;
@@ -3358,6 +3364,14 @@ struct CardParams
     // ordinal); the opponent's -> an "Opponent Basic Land" placeholder enters tapped. false = inert.
     bool etb_destroy_nonbasic_land_optional     = false;
     bool etb_return_gy_to_hand                  = false;
+    // Gorgons: Pharika's Mender -- "you may return target creature or enchantment card from your graveyard to your
+    // hand." Two narrowings of etb_return_gy_to_hand (both default inert, so the Witnesses are byte-identical):
+    //   etb_return_gy_type_mask -- the CardType bits (Card::Bit) a legal target must carry, read off the card's
+    //     DEFINITION; parsed from the `etb_return_gy_types` name list; 0 = any card (the Witness behaviour).
+    //   etb_return_gy_optional  -- "you MAY": a searched DECLINE (kGyReturnDeclineTarget pin, one more cast
+    //     variant in TurnSolver's Witness post-pass; the human dig chooser's "take nothing").
+    std::uint32_t etb_return_gy_type_mask       = 0;
+    bool etb_return_gy_optional                 = false;
     // Forge Anew: "When this enchantment enters, return target Equipment card from your graveyard to
     // the battlefield." MANDATORY when our graveyard holds an Equipment card (no "up to", CR 603.3d);
     // the pick is a searched cast variant per distinct graveyard Equipment NAME (Action::tutor_target,
