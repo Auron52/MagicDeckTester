@@ -1285,7 +1285,6 @@ enum Slot : int
     LINE_PAYER_LIFE_1V1_ONLY, // MTG_LINE_PAYER_LIFE_1V1_ONLY  the life release (and its held passes) only under 1v1 observable rules (GameState::triad_rules_observable, the signal the attack release and the life release's trade test already stand down on; the control-mode signal replaces it when 1v1 lands); goldfish pays the payer's own line. DEFAULT OFF = the release everywhere, until the USER decides (pending: ON everywhere vs 1v1-only); =1 the 1v1-only arm
     PAINLESS_AURA_WILD_SPARE, // MTG_PAINLESS_AURA_WILD_SPARE  the painless-Aura-pip rule (ManaPayment.cpp PainlessAuraPipColor) no longer counts an any-colour Aura unit (Trace of Abundance, Fertile Ground) as a spare the payment's generic pips must absorb -- a wild unit never pays a pip inside the payment, so it floats in both realisations; and under the life release's hold a painland whose Aura pays the pip takes its {C} even when a unit floats (the release's identity test, float masked only when it vanishes, decides), the candidate reads lp 0 there, and outside the hold such a painful pick bumps lifepay::t_alt. EDF census 7310019 gi18 T4 (Living Wish off Brushland + Wild Growth + Trace). Default ON; =0 the previous rule
     TAPAHEAD_PAIN_COVER,      // MTG_TAPAHEAD_PAIN_COVER  the ETB-untap tap-ahead's coverage test (ReservedColorsStillCovered) does not count a PAINFUL colour (a painland's coloured mode, City of Brass) as a source still covering the pending pip -- MTG_TAPAHEAD_ENERGY_COVER's twin with life in place of the {E}: a dual commits its banked unit to the pip and the painland's free {C} pays a generic one. EDF census 7310005 gi4 T3 (Cloud of Faeries / Peregrine Drake lines). Default ON; =0 -> a painful colour counts as cover
-    LINE_PAYER_LIFE_SHADOW,   // MTG_LINE_PAYER_LIFE_SHADOW  the life release's payment-level shadow (TurnSolver.cpp "THE PAYMENT-LEVEL SHADOW"): each payment of the payer's own line that moved lifepay::t_alt is paid again under the hold from the same board, and when every such payment comes out equal the first held pass is the payer's own line and is not run (its work is replayed). Meant as an exact fold (play byte-identical to =0); DEFAULT OFF until that is shown (logs/payer-life/payer-life-handoff-5.md); =1 on
     COUNT
 };
 
@@ -2515,7 +2514,6 @@ inline const char* Name(int slot)
         "MTG_LINE_PAYER_LIFE_1V1_ONLY",
         "MTG_PAINLESS_AURA_WILD_SPARE",
         "MTG_TAPAHEAD_PAIN_COVER",
-        "MTG_LINE_PAYER_LIFE_SHADOW",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

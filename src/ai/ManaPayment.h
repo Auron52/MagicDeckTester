@@ -736,17 +736,6 @@ inline thread_local long long t_p2sig = 0;
 inline bool HoldOn() { return t_hold > 0; }
 inline bool Pass2() { return t_pass2 > 0; }
 inline bool NoBatch() { return t_nobatch > 0; }
-// THE PAYMENT-LEVEL SHADOW (MTG_LINE_PAYER_LIFE_SHADOW; TurnSolver.cpp, "THE PAYMENT-LEVEL SHADOW"). While the payer's
-// own line of an eligible release is applied (t_shadow > 0, never under the hold), every OUTERMOST TapForCostShared goes
-// through ShadowPay: a payment that moved t_alt is paid again under the hold from the same board, and when both come out
-// equal the release knows its first held pass would re-make that payment. t_shadow_depth: TapForCostShared nesting under
-// ShadowPay (inner calls pay as usual). t_p2would: outside the hold, the places where the hold's first pass would bump
-// t_p2sig (a counter; the release reads its delta), so the release can gate its third pass without running the first.
-inline thread_local int t_shadow = 0;
-inline thread_local int t_shadow_depth = 0;
-inline thread_local long long t_p2would = 0;
-inline thread_local long long t_folds = 0;   // first held passes folded (a counter for tests; nothing reads it in play)
-bool ShadowPay(GameState& state, const ManaCost& cost_in, bool for_creature, ManaPool* available, bool honor_legacy_cco);
 }   // namespace lifepay
 // MTG_POST_APPLY_ORACLE (PostApplyOracle.h): manaoracle::RefinePayment on a recorded real payment, under the refine's
 // own scratch context. Diagnostic; copies only.

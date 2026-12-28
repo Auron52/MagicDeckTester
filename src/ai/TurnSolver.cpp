@@ -82433,7 +82433,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
             // A FLAT body tapped and the fed dorks needed: decline, as before (the per-cast payer taps the dork when a cast
             // needs it, at the count by then).
             if (fed_any && flat_tapped && !rest.CanPay(combined))
-            { if (lifepay::HoldOn()) { ++lifepay::t_p2sig; } else if (lifepay::t_shadow > 0) { ++lifepay::t_p2would; } return Pp(PP_SCALER_GROWN); }
+            { if (lifepay::HoldOn()) { ++lifepay::t_p2sig; } return Pp(PP_SCALER_GROWN); }
             // A FED DORK tapped by the solve: it paid at its plan-start count. Two ways out,
             // each taken only when it loses nothing the solve kept:
             //  (1) the board without the fed dorks pays the batch -> re-solve HOLDING them (on top of the ladder's holds),
@@ -82529,7 +82529,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
                                      walk_left, solve_left);
                     }
                     if (walk_left >= 0 && walk_left > solve_left)
-                    { if (lifepay::HoldOn()) { ++lifepay::t_p2sig; } else if (lifepay::t_shadow > 0) { ++lifepay::t_p2would; } return Pp(PP_SCALER_GROWN); }
+                    { if (lifepay::HoldOn()) { ++lifepay::t_p2sig; } return Pp(PP_SCALER_GROWN); }
                 }
             }
             if (!held_fed)
@@ -87177,197 +87177,6 @@ struct Cost
     }
 };
 static Cost g_cost;
-// ---- THE PAYMENT-LEVEL SHADOW (MTG_LINE_PAYER_LIFE_SHADOW, DEFAULT OFF until shown exact; =1 folds) ---------------
-// An EXACT fold of the release's first held pass (pass 0: the plan re-applied from its entry under the hold). The release
-// is armed by lifepay::t_alt, a PIP-level signal (the greedy took a painful tap while a painless one could pay that pip),
-// but the question is PAYMENT-level: the payer decides the payment later (its refine to the fewest taps), and 62-70% of
-// pass 0 re-makes the payer's own line exactly (logs/payer-life/report.md section 11: Ancient Tomb pays {2} alone in both
-// when the painless Sacred Foundry's single {W} cannot replace its {C}{C}). So while the payer's own line is applied, each
-// OUTERMOST payment (TapForCostShared) that moves t_alt is paid a second time UNDER THE HOLD from the same board (the
-// board swapped aside, so every address-keyed context -- the attack release's hold, the real-board tests -- is the one the
-// held pass would see), and the two results are compared: return value, `available`, and the whole board (operator==).
-// When every t_alt move of the own line was inside such a payment and every one came out equal, pass 0 is the payer's own
-// line by induction -- each payment of pass 0 starts from the board the own line had there and ends where the own line
-// ended -- and it is not run: the payer's own end board stands as pass 0's "same" verdict. Otherwise pass 0 runs as before.
-// What keeps the fold exact:
-//   * the hold changes a payment only where it moves t_alt (the premise the release's own no_alt exit already rests on);
-//     a t_alt move outside a shadowed payment (the joint prepay's LifeSignal, a payment the cheap precheck skipped)
-//     leaves pass 0 to run;
-//   * the third pass's gate (lifepay::t_p2sig moved in passes 0/1) is fed by t_p2would: the greedy pips and prepay
-//     declines where the hold would bump t_p2sig, counted outside the hold, and for a shadowed payment the held
-//     payment's own bumps instead;
-//   * WORK: pass 0's counted work (workctr per kind, priced) is replayed as counted-and-replayed, as the attack release's
-//     memo replays a re-apply it stands in for: the own line's work, less each shadowed payment's own work, plus its
-//     held payment's work. The shadow's own charges are taken back where they happen, so the counters move exactly as
-//     they would have. A line or a shadow that read the budget or charged a decision / game work meter (its result could
-//     depend on where those stood) is not folded.
-// No search branch is added: the shadow re-pays one payment the payer already made. MTG_LINE_PAYER_LIFE_SHADOW_VERIFY=1
-// (DIAGNOSTIC, default off) runs pass 0 anyway wherever the fold would skip it and counts every disagreement.
-static bool ShadowOn()
-{
-    static const bool v = EnvOn("MTG_LINE_PAYER_LIFE_SHADOW", false);   // DEFAULT OFF until shown exact (handoff 5); =1 on
-    return heurarm::Flag(heurarm::LINE_PAYER_LIFE_SHADOW, v);
-}
-static bool ShadowVerify() { static const bool v = EnvOn("MTG_LINE_PAYER_LIFE_SHADOW_VERIFY"); return v; }
-struct ShadowState
-{
-    bool dead = false;          // a t_alt move no equal held payment covers (or a shadow that could not be used)
-    long long covered = 0;      // t_alt moves inside shadowed payments that came out equal
-    atkrel::Work adj;           // per covered payment: held payment's work minus the own payment's (per field)
-};
-static thread_local ShadowState* t_sh = nullptr;
-struct ShadowStats
-{
-    std::atomic<long long> pays{0}, prechk_skip{0}, copies{0}, shadows{0}, eq{0}, neq{0}, exc{0}, budget{0},
-                           lines{0}, folded{0}, nf_dead{0}, nf_uncovered{0}, nf_budget{0},
-                           v_n{0}, v_bad{0}, v_wdiff{0}, v_p2diff{0}, ns_shadow{0}, ns_copy{0}, ns_held{0},
-                           ns_cmp{0}, alt_noshadow{0};
-    std::atomic<long long> bud[2][5]{};   // [own line, shadow][reads, preads, binds, game work, decision work] moved
-    ~ShadowStats()
-    {
-        if (!CostOn() && !ShadowVerify()) { return; }
-        std::fprintf(stderr, "[life-shadow] pays=%lld precheck_skip=%lld copies=%lld shadows=%lld equal=%lld unequal=%lld"
-                             " exc=%lld budget=%lld ms=%.1f | lines=%lld folded=%lld not_folded: dead=%lld uncovered=%lld"
-                             " budget=%lld | verify n=%lld BAD=%lld WDIFF=%lld P2DIFF=%lld\n",
-                     pays.load(), prechk_skip.load(), copies.load(), shadows.load(), eq.load(), neq.load(), exc.load(),
-                     budget.load(), ns_shadow.load() / 1e6, lines.load(), folded.load(), nf_dead.load(),
-                     nf_uncovered.load(), nf_budget.load(), v_n.load(), v_bad.load(), v_wdiff.load(), v_p2diff.load());
-        std::fprintf(stderr, "[life-shadow-cost] copy ms=%.1f held ms=%.1f cmp ms=%.1f | alt moved with no shadow=%lld |"
-                             " budget own reads=%lld preads=%lld binds=%lld gw=%lld dw=%lld; shadow reads=%lld preads=%lld"
-                             " binds=%lld gw=%lld dw=%lld\n", ns_copy.load() / 1e6, ns_held.load() / 1e6, ns_cmp.load() / 1e6,
-                     alt_noshadow.load(), bud[0][0].load(), bud[0][1].load(), bud[0][2].load(), bud[0][3].load(),
-                     bud[0][4].load(), bud[1][0].load(), bud[1][1].load(), bud[1][2].load(), bud[1][3].load(),
-                     bud[1][4].load());
-    }
-};
-static ShadowStats g_sh_stats;
-static void WorkAdd(atkrel::Work& a, const atkrel::Work& b, int sign)
-{
-    for (int k = 0; k < workctr::kKinds; ++k) { a.n[k] += sign * b.n[k]; }
-    a.priced += sign * b.priced;
-    a.cp_reads += static_cast<unsigned long long>(sign) * b.cp_reads;
-}
-static bool WorkTouchesBudget(const atkrel::Work& d)
-{ return d.reads != 0 || d.binds != 0 || d.preads != 0 || d.gw_used != 0 || d.dw_used != 0; }
-static void NoteBudget(int who, const atkrel::Work& d)   // DIAGNOSTIC (MTG_LINE_PAYER_LIFE_STATS): which counter moved
-{
-    if (!CostOn()) { return; }
-    const bool m[5] = { d.reads != 0, d.preads != 0, d.binds != 0, d.gw_used != 0, d.dw_used != 0 };
-    for (int k = 0; k < 5; ++k) { if (m[k]) { g_sh_stats.bud[who][k].fetch_add(1, std::memory_order_relaxed); } }
-}
-// Put every counter Work::Now reads (and the replayed counts, the meters' side state) back where `w` saw them.
-struct CounterSnap
-{
-    atkrel::Work w = atkrel::Work::Now();
-    long long replayed[workctr::kKinds];
-    bool gw_abandoned = gamework::t_abandoned;
-    gamework::Cause gw_cause = gamework::t_cause;
-    int dw_acc = decisionwork::t_charge_acc;
-    CounterSnap() { for (int k = 0; k < workctr::kKinds; ++k) { replayed[k] = workctr::t_replayed[k]; } }
-    void Restore() const
-    {
-        for (int k = 0; k < workctr::kKinds; ++k) { workctr::t_n[k] = w.n[k]; workctr::t_replayed[k] = replayed[k]; }
-        workctr::t_priced = w.priced;
-        budgetbind::t_reads = w.reads; budgetbind::t_binds = w.binds; budgetbind::t_preads = w.preads;
-        combatpin::t_reads = w.cp_reads;
-        gamework::t_used = w.gw_used; decisionwork::t_used = w.dw_used;
-        gamework::t_abandoned = gw_abandoned; gamework::t_cause = gw_cause; decisionwork::t_charge_acc = dw_acc;
-    }
-};
-// A payment can move t_alt only by tapping a source that costs life (the greedy's lp, a fed filter's feed, the joint
-// solve's LifeSignal): with none of ours untapped there is nothing to shadow. A miss is safe -- a t_alt move with no
-// shadow marks the line unfolded.
-// ---- THE PAYMENT CHECKPOINTS (MTG_LINE_PAYER_LIFE_SHADOW_KIND=ckpt, DIAGNOSTIC selector while the two shapes are
-// measured) -- the shadow's twin with no pre-payment copy. While the payer's own line is applied, each OUTERMOST payment
-// that moved t_alt is recorded (its ordinal among the line's outermost payments, its result and a copy of the board it
-// left). The first held pass then runs as before, and at each recorded ordinal its payment's result is compared with the
-// own line's; when the LAST recorded one matches, everything after it is the own line's remainder from an equal board
-// with no t_alt move in it (the premise of the no_alt exit), so the pass is stopped there (LifeAbort) and the own end
-// board stands as its "same" verdict, the remainder's counted work replayed. Any mismatch lets the pass run to its end.
-struct CkptRec
-{
-    long long ord = 0;
-    bool ok = false;
-    ManaPool av;
-    std::unique_ptr<GameState> post;
-    atkrel::Work w;      // counters right after the payment
-    long long p2w = 0;   // lifepay::t_p2would right after the payment
-};
-struct CkptState
-{
-    int mode = 0;               // 1 recording (the own line), 2 checking (pass 0)
-    long long ord = 0;          // outermost payments seen
-    long long alt_in = 0;       // t_alt moves inside recorded payments
-    std::vector<CkptRec> recs;  // [0, n) live; the GameState buffers are kept warm
-    std::size_t n = 0, idx = 0;
-    bool live = true, abort_ok = false, bad = false, would = false;
-};
-static thread_local CkptState t_ck;
-struct LifeAbort {};
-static thread_local bool t_abort_pending = false;
-static int ShadowKind()   // 0 shadow (pre-copy, held payment), 1 checkpoints
-{
-    static const int v = [] { const char* e = std::getenv("MTG_LINE_PAYER_LIFE_SHADOW_KIND"); return (e != nullptr && std::string(e) == "ckpt") ? 1 : 0; }();
-    return v;
-}
-static bool CkptRecordPay(GameState& state, const ManaCost& cost_in, bool for_creature, ManaPool* available,
-                          bool honor_legacy_cco)
-{
-    struct Depth { Depth() { ++lifepay::t_shadow_depth; } ~Depth() { --lifepay::t_shadow_depth; } };
-    CkptState& ck = t_ck;
-    ++ck.ord;
-    const long long alt0 = lifepay::t_alt;
-    bool ok;
-    { Depth d; ok = TapForCostShared(state, cost_in, for_creature, available, honor_legacy_cco); }
-    if (lifepay::t_alt == alt0 || ck.bad) { return ok; }
-    if (t_restart_unwinding != 0) { ck.bad = true; return ok; }
-    const long long c0 = NowNs();
-    if (ck.n == ck.recs.size()) { ck.recs.emplace_back(); ck.recs.back().post = std::make_unique<GameState>(); }
-    CkptRec& r = ck.recs[ck.n++];
-    r.ord = ck.ord; r.ok = ok; r.av = available != nullptr ? *available : ManaPool{};
-    *r.post = state;
-    r.w = atkrel::Work::Now();
-    r.p2w = lifepay::t_p2would;
-    ck.alt_in += lifepay::t_alt - alt0;
-    if (CostOn()) { g_sh_stats.ns_copy.fetch_add(NowNs() - c0, std::memory_order_relaxed); }
-    g_sh_stats.shadows.fetch_add(1, std::memory_order_relaxed);
-    return ok;
-}
-static bool CkptCheckPay(GameState& state, const ManaCost& cost_in, bool for_creature, ManaPool* available,
-                         bool honor_legacy_cco)
-{
-    struct Depth { Depth() { ++lifepay::t_shadow_depth; } ~Depth() { --lifepay::t_shadow_depth; } };
-    CkptState& ck = t_ck;
-    ++ck.ord;
-    bool ok;
-    { Depth d; ok = TapForCostShared(state, cost_in, for_creature, available, honor_legacy_cco); }
-    if (!ck.live || ck.idx >= ck.n) { return ok; }
-    const CkptRec& r = ck.recs[ck.idx];
-    if (ck.ord < r.ord) { return ok; }
-    const long long c0 = NowNs();
-    const bool eq = ck.ord == r.ord && ok == r.ok && t_restart_unwinding == 0
-                 && (available == nullptr || *available == r.av) && state == *r.post;
-    if (CostOn()) { g_sh_stats.ns_cmp.fetch_add(NowNs() - c0, std::memory_order_relaxed); }
-    if (!eq) { ck.live = false; g_sh_stats.neq.fetch_add(1, std::memory_order_relaxed); return ok; }
-    g_sh_stats.eq.fetch_add(1, std::memory_order_relaxed);
-    if (++ck.idx == ck.n)
-    {
-        ck.would = true;
-        if (ck.abort_ok) { t_abort_pending = true; throw LifeAbort{}; }
-    }
-    return ok;
-}
-static bool PayPrecheck(const GameState& s)
-{
-    const int a = s.active_player_index;
-    for (const Permanent& p : s.battlefield)
-    {
-        if (p.controller_index != a || p.tapped || p.def_absent) { continue; }
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-        if (d != nullptr && EffectiveTapSelfDamage(s, *d) > 0) { return true; }
-    }
-    return false;
-}
 // A tap of ours that can cost life this main: an untapped permanent with a life-costing mana ability, or a land in hand
 // that has one (the plan may play it).
 static bool Precheck(const GameState& s)
@@ -87530,95 +87339,6 @@ static int LifeRelBetter(const GameState& orig_end, const GameState& alt_end, bo
     return 0;
 }
 
-// THE PAYMENT-LEVEL SHADOW's payment (liferel, "THE PAYMENT-LEVEL SHADOW"): the outermost TapForCostShared of the payer's
-// own line while the release shadows it. The payment is made as always; when it moved t_alt it is made again under the
-// hold from the same board, on the same GameState object (swapped), and the result compared. Everything the held payment
-// changed is put back -- the board, `available`, the life counters, the work counters -- so the own line continues
-// exactly as it would have; only the verdict (and the held payment's t_p2sig and work, for pass 0's stand-in) is kept.
-bool lifepay::ShadowPay(GameState& state, const ManaCost& cost_in, bool for_creature, ManaPool* available,
-                        bool honor_legacy_cco)
-{
-    if (liferel::t_ck.mode == 1) { return liferel::CkptRecordPay(state, cost_in, for_creature, available, honor_legacy_cco); }
-    if (liferel::t_ck.mode == 2) { return liferel::CkptCheckPay(state, cost_in, for_creature, available, honor_legacy_cco); }
-    struct Depth { Depth() { ++lifepay::t_shadow_depth; } ~Depth() { --lifepay::t_shadow_depth; } };
-    liferel::ShadowState* const sh = liferel::t_sh;
-    liferel::g_sh_stats.pays.fetch_add(1, std::memory_order_relaxed);
-    const long long alt0 = lifepay::t_alt;
-    if (sh == nullptr || sh->dead || !liferel::PayPrecheck(state))
-    {
-        if (sh != nullptr && !sh->dead) { liferel::g_sh_stats.prechk_skip.fetch_add(1, std::memory_order_relaxed); }
-        bool ok;
-        { Depth d; ok = TapForCostShared(state, cost_in, for_creature, available, honor_legacy_cco); }
-        if (sh != nullptr && !sh->dead && lifepay::t_alt != alt0)
-        { sh->dead = true; liferel::g_sh_stats.alt_noshadow.fetch_add(1, std::memory_order_relaxed); }
-        return ok;
-    }
-    liferel::g_sh_stats.copies.fetch_add(1, std::memory_order_relaxed);
-    static thread_local GameState t_pre;   // warm; outermost payments only (t_shadow_depth), so never nested
-    const long long c_c0 = liferel::NowNs();
-    t_pre = state;
-    if (liferel::CostOn()) { liferel::g_sh_stats.ns_copy.fetch_add(liferel::NowNs() - c_c0, std::memory_order_relaxed); }
-    const ManaPool av_pre = available != nullptr ? *available : ManaPool{};
-    const long long p2w0 = lifepay::t_p2would;
-    const atkrel::Work w0 = atkrel::Work::Now();
-    bool ok;
-    { Depth d; ok = TapForCostShared(state, cost_in, for_creature, available, honor_legacy_cco); }
-    if (lifepay::t_alt == alt0) { return ok; }
-    if (t_restart_unwinding != 0) { sh->dead = true; return ok; }
-    const long long c_t0 = liferel::NowNs();
-    liferel::g_sh_stats.shadows.fetch_add(1, std::memory_order_relaxed);
-    const atkrel::Work wp = atkrel::Work::Delta(w0, atkrel::Work::Now());
-    // The held payment, from the board the own payment started on.
-    const long long pain1 = lifepay::t_pain, alt1 = lifepay::t_alt, real1 = lifepay::t_pain_real, p2s = lifepay::t_p2sig,
-                    p2w1 = lifepay::t_p2would;
-    const ManaPool av_own = available != nullptr ? *available : ManaPool{};
-    const int unwind0 = t_restart_unwinding;
-    const liferel::CounterSnap cs;
-    std::swap(state, t_pre);   // state: the pre-payment board; t_pre: the own payment's result
-    if (available != nullptr) { *available = av_pre; }
-    bool okh = false, threw = false;
-    const long long c_h0 = liferel::NowNs();
-    try
-    {
-        Depth d;
-        ++lifepay::t_hold;
-        struct Back { ~Back() { --lifepay::t_hold; } } back;
-        okh = TapForCostShared(state, cost_in, for_creature, available, honor_legacy_cco);
-    }
-    catch (...) { threw = true; }
-    const atkrel::Work ws = atkrel::Work::Delta(cs.w, atkrel::Work::Now());
-    const long long c_h1 = liferel::NowNs();
-    const bool equal = !threw && okh == ok && t_restart_unwinding == unwind0
-                    && (available == nullptr || *available == av_own) && boardid::BoardsEqual(state, t_pre);
-    const bool p2_held = lifepay::t_p2sig != p2s;
-    if (liferel::CostOn())
-    {
-        const long long c_h2 = liferel::NowNs();
-        liferel::g_sh_stats.ns_held.fetch_add(c_h1 - c_h0, std::memory_order_relaxed);
-        liferel::g_sh_stats.ns_cmp.fetch_add(c_h2 - c_h1, std::memory_order_relaxed);
-    }
-    cs.Restore();
-    t_restart_unwinding = unwind0;
-    std::swap(state, t_pre);   // the own payment's result back
-    if (available != nullptr) { *available = av_own; }
-    lifepay::t_pain = pain1; lifepay::t_alt = alt1; lifepay::t_pain_real = real1; lifepay::t_p2sig = p2s;
-    lifepay::t_p2would = p2w1;
-    if (liferel::CostOn()) { liferel::g_sh_stats.ns_shadow.fetch_add(liferel::NowNs() - c_t0, std::memory_order_relaxed); }
-    if (threw) { liferel::g_sh_stats.exc.fetch_add(1, std::memory_order_relaxed); }
-    if (!equal) { liferel::g_sh_stats.neq.fetch_add(1, std::memory_order_relaxed); sh->dead = true; return ok; }
-    liferel::g_sh_stats.eq.fetch_add(1, std::memory_order_relaxed);
-    if (liferel::WorkTouchesBudget(wp) || liferel::WorkTouchesBudget(ws))
-    {
-        liferel::NoteBudget(1, wp); liferel::NoteBudget(1, ws);
-        liferel::g_sh_stats.budget.fetch_add(1, std::memory_order_relaxed); sh->dead = true; return ok;
-    }
-    sh->covered += alt1 - alt0;
-    lifepay::t_p2would = p2w0 + (p2_held ? 1 : 0);   // pass 0 bumps t_p2sig here as the held payment did
-    liferel::WorkAdd(sh->adj, ws, +1);
-    liferel::WorkAdd(sh->adj, wp, -1);
-    return ok;
-}
-
 // The life release around the line payer's restart loop (see above). Called by ApplyPlanDirect for the payer's own
 // line and for the attack release's held re-apply alike, so the attack release compares life-released lines.
 static void ApplyPlanDirectLifePay(GameState& state, const TurnSolver::Plan& plan_in, bool is_pre_combat,
@@ -87669,22 +87389,7 @@ static void ApplyPlanDirectLifePay(GameState& state, const TurnSolver::Plan& pla
     const GameState* const tgt0 = lifepay::t_target;
     const long long real0 = lifepay::t_pain_real;
     lifepay::t_target = &state;
-    // THE PAYMENT-LEVEL SHADOW (liferel): the own line's payments that move t_alt are also paid under the hold.
-    const bool shadow_on = liferel::ShadowOn();
-    const bool ckpt = shadow_on && liferel::ShadowKind() == 1;
-    liferel::ShadowState sh_state;
-    const long long p2w0 = lifepay::t_p2would;
-    const atkrel::Work wa0 = shadow_on ? atkrel::Work::Now() : atkrel::Work{};
-    liferel::CkptState& ck = liferel::t_ck;
-    {
-        liferel::ShadowState* const sh_prev = liferel::t_sh;
-        if (shadow_on) { liferel::t_sh = ckpt ? nullptr : &sh_state; ++lifepay::t_shadow; }
-        if (ckpt) { ck.mode = 1; ck.ord = 0; ck.alt_in = 0; ck.n = 0; ck.bad = false; }
-        struct Back { bool on; liferel::ShadowState* prev; ~Back() { if (on) { --lifepay::t_shadow; liferel::t_sh = prev; liferel::t_ck.mode = 0; } } }
-            back{ shadow_on, sh_prev };
-        apply();   // the payer's own line
-    }
-    const atkrel::Work w_own_end = shadow_on ? atkrel::Work::Now() : atkrel::Work{};
+    apply();   // the payer's own line
     lifepay::t_target = tgt0;
     const bool c_real = lifepay::t_pain_real != real0;
     const long long c_own = liferel::NowNs() - c_t1;
@@ -87715,43 +87420,6 @@ static void ApplyPlanDirectLifePay(GameState& state, const TurnSolver::Plan& pla
     { liferel::g_stats.nc_refused.fetch_add(1, std::memory_order_relaxed); return; }
     liferel::g_stats.armed.fetch_add(1, std::memory_order_relaxed);
     if (liferel::CostOn()) { liferel::g_cost.ns_own_armed.fetch_add(c_own, std::memory_order_relaxed); }
-    // THE PAYMENT-LEVEL SHADOW's verdict: pass 0 is the payer's own line when every t_alt move of that line was inside a
-    // payment whose held twin came out equal, and the line read no budget and charged no meter.
-    bool fold0 = false;
-    atkrel::Work w_pass0;   // pass 0's counted work, replayed when it is folded
-    // ...or, for the checkpoints, whether pass 0 may stop at the own line's last recorded payment, and the remainder.
-    bool ck_ok = false, ck_p2 = false;
-    atkrel::Work w_rem;
-    if (ckpt)
-    {
-        liferel::g_sh_stats.lines.fetch_add(1, std::memory_order_relaxed);
-        if (ck.n == 0 || ck.bad) { liferel::g_sh_stats.nf_dead.fetch_add(1, std::memory_order_relaxed); }
-        else if (ck.alt_in != lifepay::t_alt - alt0) { liferel::g_sh_stats.nf_uncovered.fetch_add(1, std::memory_order_relaxed); }
-        else
-        {
-            w_rem = atkrel::Work::Delta(ck.recs[ck.n - 1].w, w_own_end);
-            if (liferel::WorkTouchesBudget(w_rem))
-            { liferel::NoteBudget(0, w_rem); liferel::g_sh_stats.nf_budget.fetch_add(1, std::memory_order_relaxed); }
-            else { ck_ok = true; ck_p2 = lifepay::t_p2would != ck.recs[ck.n - 1].p2w; }
-        }
-    }
-    else if (shadow_on)
-    {
-        liferel::g_sh_stats.lines.fetch_add(1, std::memory_order_relaxed);
-        const atkrel::Work wa = atkrel::Work::Delta(wa0, atkrel::Work::Now());
-        if (sh_state.dead) { liferel::g_sh_stats.nf_dead.fetch_add(1, std::memory_order_relaxed); }
-        else if (sh_state.covered != lifepay::t_alt - alt0)
-        { liferel::g_sh_stats.nf_uncovered.fetch_add(1, std::memory_order_relaxed); }
-        else if (liferel::WorkTouchesBudget(wa))
-        { liferel::NoteBudget(0, wa); liferel::g_sh_stats.nf_budget.fetch_add(1, std::memory_order_relaxed); }
-        else
-        {
-            fold0 = true;
-            w_pass0 = wa;
-            liferel::WorkAdd(w_pass0, sh_state.adj, +1);
-        }
-    }
-    const bool p2_fold = lifepay::t_p2would != p2w0;   // pass 0 would move t_p2sig
     if (c_real) { liferel::g_cost.armed_real.fetch_add(1, std::memory_order_relaxed); }
     const long long c_ta = liferel::NowNs();
     struct ArmedTime { bool real; long long t0; ~ArmedTime() { if (!real && liferel::CostOn()) { liferel::g_cost.ns_armed_noreal.fetch_add(liferel::NowNs() - t0, std::memory_order_relaxed); } } } armed_time{ c_real, c_ta };
@@ -87794,30 +87462,10 @@ static void ApplyPlanDirectLifePay(GameState& state, const TurnSolver::Plan& pla
     const long long p2sig0 = lifepay::t_p2sig;
     bool c_p0_batch = true;
     std::optional<atkrel::Lease> c_p0_end;
-    bool folded0 = false, applied = false, ck_aborted = false, state_stale = false;
     for (int pass = 0; pass < 3; ++pass)
     {
         if (pass == 1 && (!(why == -1 || why == 2) || !casts_source)) { continue; }
-        if (pass == 2 && (!(why == -1 || why == 2) || !pass2_on || (lifepay::t_p2sig == p2sig0 && !(folded0 && p2_fold))))
-        { break; }
-        if (pass == 0 && fold0 && !liferel::ShadowVerify())
-        {
-            // Folded: pass 0 re-makes the payer's own line (the own end board, in orig_lease, stands); its work is counted.
-            // Counted as DONE work (t_n, t_priced), not as replayed: every counter then reads what the run pass 0 left,
-            // including any recorder that tells done work from replayed work apart (t_replayed).
-            liferel::g_sh_stats.folded.fetch_add(1, std::memory_order_relaxed);
-            ++lifepay::t_folds;
-            for (int k = 0; k < workctr::kKinds; ++k) { workctr::t_n[k] += w_pass0.n[k]; }
-            workctr::t_priced += w_pass0.priced;
-            combatpin::t_reads += w_pass0.cp_reads;
-            folded0 = true;
-            why = -1;
-            continue;
-        }
-        const atkrel::Work wv0 = (pass == 0 && fold0) ? atkrel::Work::Now() : atkrel::Work{};
-        const long long p2v0 = lifepay::t_p2sig;
-        applied = true;
-        state_stale = false;
+        if (pass == 2 && (!(why == -1 || why == 2) || !pass2_on || lifepay::t_p2sig == p2sig0)) { break; }
         const long long c_tp = liferel::NowNs();
         rewind.Restore(state, entry, out_breakpoint, bp_capture, passive_complete, passive_events);
         {
@@ -87827,48 +87475,10 @@ static void ApplyPlanDirectLifePay(GameState& state, const TurnSolver::Plan& pla
             if (pass == 2) { ++lifepay::t_pass2; }
             struct Back { int p; ~Back() { if (p == 1) { --lifepay::t_nobatch; } if (p == 2) { --lifepay::t_pass2; } --lifepay::t_hold; --liferel::t_busy; } } back{ pass };
             const long long be0 = t_lr_batch_entries;
-            if (pass == 0 && ck_ok)
-            {
-                // THE PAYMENT CHECKPOINTS: pass 0 stops after the last recorded payment when every one matched.
-                ck.mode = 2; ck.ord = 0; ck.idx = 0; ck.live = true; ck.would = false;
-                ck.abort_ok = snap_ok && orig_out.has_value() && !liferel::ShadowVerify();
-                liferel::t_abort_pending = false;
-                ++lifepay::t_shadow;   // routes the outermost payments to CkptCheckPay
-                struct CkBack { ~CkBack() { liferel::t_ck.mode = 0; --lifepay::t_shadow; } } ck_back;
-                try { apply(); }   // THE HOLD: the same plan, painless taps first
-                catch (const liferel::LifeAbort&) { ck_aborted = true; }
-                ck.mode = 0;
-                if (!ck_aborted && liferel::t_abort_pending)
-                {
-                    // The stop was swallowed on its way out (a catch-all inside the apply): the pass is not the held
-                    // line any more. Run it again from the entry, unchecked.
-                    liferel::t_abort_pending = false;
-                    if (t_restart_unwinding != 0) { return; }
-                    rewind.Restore(state, entry, out_breakpoint, bp_capture, passive_complete, passive_events);
-                    --lifepay::t_shadow;
-                    struct Re { ~Re() { ++lifepay::t_shadow; } } re;
-                    apply();
-                }
-                liferel::t_abort_pending = false;
-            }
-            else { apply(); }   // THE HOLD: the same plan, painless taps first
+            apply();   // THE HOLD: the same plan, painless taps first
             if (pass == 0) { c_p0_batch = t_lr_batch_entries != be0; }
         }
         if (t_restart_unwinding != 0) { return; }
-        if (ck_aborted && pass == 0)
-        {
-            // Stopped: the remainder is the own line's, so the pass re-makes it. Its counted work is replayed as done
-            // work, and a t_p2sig the remainder would bump (t_p2would) is bumped.
-            liferel::g_sh_stats.folded.fetch_add(1, std::memory_order_relaxed);
-            ++lifepay::t_folds;
-            for (int k = 0; k < workctr::kKinds; ++k) { workctr::t_n[k] += w_rem.n[k]; }
-            workctr::t_priced += w_rem.priced;
-            combatpin::t_reads += w_rem.cp_reads;
-            if (ck_p2) { ++lifepay::t_p2sig; }
-            state_stale = true;
-            why = -1;
-            continue;
-        }
         if (liferel::CostOn() && pass == 0 && !c_p0_batch) { c_p0_end.emplace(); *c_p0_end->g = state; }
         if (liferel::CostOn() && pass == 1 && !c_p0_batch && c_p0_end)
         {
@@ -87878,35 +87488,6 @@ static void ApplyPlanDirectLifePay(GameState& state, const TurnSolver::Plan& pla
                 .fetch_add(1, std::memory_order_relaxed);
         }
         const bool c_same = boardid::BoardsEqual(state, orig_end);
-        if (pass == 0 && ck_ok && ck.would && liferel::ShadowVerify())   // the checkpoints' prediction, verified
-        {
-            liferel::g_sh_stats.v_n.fetch_add(1, std::memory_order_relaxed);
-            if (!c_same) { liferel::g_sh_stats.v_bad.fetch_add(1, std::memory_order_relaxed); }
-        }
-        if (pass == 0 && fold0)   // MTG_LINE_PAYER_LIFE_SHADOW_VERIFY: the fold's prediction against the real pass 0
-        {
-            const atkrel::Work wv = atkrel::Work::Delta(wv0, atkrel::Work::Now());
-            bool wdiff = false;
-            for (int k = 0; k < workctr::kKinds; ++k) { if (wv.n[k] != w_pass0.n[k]) { wdiff = true; } }
-            if (wv.priced != w_pass0.priced || wv.cp_reads != w_pass0.cp_reads) { wdiff = true; }
-            const bool p2diff = (lifepay::t_p2sig != p2v0) != p2_fold;
-            liferel::g_sh_stats.v_n.fetch_add(1, std::memory_order_relaxed);
-            if (!c_same) { liferel::g_sh_stats.v_bad.fetch_add(1, std::memory_order_relaxed); }
-            if (wdiff) { liferel::g_sh_stats.v_wdiff.fetch_add(1, std::memory_order_relaxed); }
-            if (p2diff) { liferel::g_sh_stats.v_p2diff.fetch_add(1, std::memory_order_relaxed); }
-            static std::atomic<int> s_vprint{0};
-            if ((!c_same || wdiff || p2diff) && s_vprint.fetch_add(1) < 60)
-            {
-                std::string pl;
-                for (const Action& x : plan_in.actions) { pl += " " + std::to_string(static_cast<int>(x.kind)) + ":" + x.card_name.str(); }
-                std::string wd;
-                for (int k = 0; k < workctr::kKinds; ++k)
-                { if (wv.n[k] != w_pass0.n[k]) { wd += std::string(" ") + workctr::KindName(k) + "=" + std::to_string(wv.n[k]) + "/" + std::to_string(w_pass0.n[k]); } }
-                std::fprintf(stderr, "[life-shadow-verify] T%d plan={%s} same=%d p2 real=%d fold=%d work real/fold:%s\n",
-                             state.turn_number, pl.c_str(), c_same ? 1 : 0, lifepay::t_p2sig != p2v0 ? 1 : 0, p2_fold ? 1 : 0,
-                             wd.c_str());
-            }
-        }
         if (liferel::CostOn())
         {
             liferel::g_cost.n_pass[pass].fetch_add(1, std::memory_order_relaxed);
@@ -87937,17 +87518,6 @@ static void ApplyPlanDirectLifePay(GameState& state, const TurnSolver::Plan& pla
         liferel::g_cost.sc_n[sc][oc].fetch_add(1, std::memory_order_relaxed);
     }
     if (why == 0 && pass_won == 2) { liferel::g_stats.accepted_pass2.fetch_add(1, std::memory_order_relaxed); }
-    if (why == -1 && !applied)
-    {
-        // Only the folded pass 0 ran: the own end board is still in orig_lease, and the outputs were never rewound.
-        std::swap(state, *orig_lease.g);
-    }
-    else if (why == -1 && state_stale)
-    {
-        // The last pass was pass 0 stopped at its checkpoints: the own end board and outputs stand.
-        std::swap(state, *orig_lease.g);
-        orig_out->RestoreOutputs(out_breakpoint, bp_capture, passive_complete, passive_events);
-    }
     if (why == -1)
     {
         liferel::g_stats.same.fetch_add(1, std::memory_order_relaxed);
