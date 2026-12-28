@@ -56853,7 +56853,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 {
                     // 8 Rack R8-L LILIANA OF THE VEIL -2 / -6. TARGET PLAYER (Action::enchant_target 0 = the opponent,
                     // kAbilitySelfTarget = us) is searched; the provider may only RESTRICT the self target
-                    // (OffersEdictSelfTarget: offered by default; MTG_EDICT_SELF_PRUNE=1 prunes; MTG_UNPRUNED and human play re-open it).
+                    // (OffersEdictSelfTarget: pruned by default, USER 2026-12-28; MTG_EDICT_SELF_PRUNE=0, MTG_UNPRUNED and human play re-open it).
                     //   -2: the opponent's victim is ITS choice (one variant); a self target crosses OUR victim, one
                     //       variant per identity class of our creatures (EdictVictimClasses fold), pin "@edict/<num>".
                     //   -6: OUR SPLIT is searched: one variant per split over IDENTITY CLASSES of the target's permanents
@@ -56988,7 +56988,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     // (0): always one variant, NEVER folded -- an empty opposing hand still banks the loyalty (a loyalty
                     // ability is not a spell that would only spend mana); the opponent picks its OWN card
                     // (oppdiscard::OwnerChoiceDiscard), so there is nothing of ours to branch on. OURSELVES
-                    // (kAbilitySelfTarget): offered by default (int11 decision (a)); MTG_VESS_SELF_PRUNE=1 admits it only when
+                    // (kAbilitySelfTarget): pruned by default (USER 2026-12-28; MTG_VESS_SELF_PRUNE=0 re-offers it); admitted only when
                     // the provider does (DecisionProvider::OffersDiscardSelfTarget,
                     // the P20 restriction hook reused with the walker's definition -- its default admits the self target
                     // exactly when our hand holds a madness card; MTG_UNPRUNED re-opens), crossed with OUR discarded card
@@ -57008,9 +57008,10 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     };
                     actions.push_back(make(0, std::string(),
                                            oppdiscard::DiscardableCount(state, 1 - me) > 0 ? std::max(1, DMG / 2) : 1));
-                    // int11 PARENT DECISION (a): the self target is OFFERED by default until the USER agrees to the
-                    // prune (DLD-2). MTG_VESS_SELF_PRUNE=1 restores the provider restriction above (OffersDiscardSelfTarget).
-                    static const bool s_vess_self_prune = EnvOn("MTG_VESS_SELF_PRUNE", false);
+                    // USER RULING 2026-12-28 ("I don't think we need to target outselves in any of those decks, so we
+                    // probably should prune them."): the prune is ON by default -- the self target only where the
+                    // provider admits it (OffersDiscardSelfTarget). MTG_VESS_SELF_PRUNE=0 re-offers it unconditionally.
+                    static const bool s_vess_self_prune = EnvOn("MTG_VESS_SELF_PRUNE", true);
                     if (!HumanPlayActive()
                         && (!s_vess_self_prune || DecisionUnpruned()
                             || ResolveProvider(state).OffersDiscardSelfTarget(state, *pd)))

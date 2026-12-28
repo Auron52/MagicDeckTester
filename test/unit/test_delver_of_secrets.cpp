@@ -260,9 +260,9 @@ TEST_CASE("Delver upkeep (duel NC): a REVEALED top is public and known; an unrev
     PutD(l, "Delver of Secrets", 1);
     PerformUpkeepRevealTransform(l);
     duelhook::t_track_public = prior;
-    CHECK(s.players[0].library.RawAt(0).m_public_known);
+    CHECK(static_cast<bool>(s.players[0].library.RawAt(0).m_public_known));
     CHECK(s.players[0].library.KnownTopRun() >= 1);
-    CHECK_FALSE(l.players[0].library.RawAt(0).m_public_known);
+    CHECK_FALSE(static_cast<bool>(l.players[0].library.RawAt(0).m_public_known));
 }
 
 TEST_CASE("Delver: the rollout's and the executor's upkeep agree (an instant on top flips, a land does not)")

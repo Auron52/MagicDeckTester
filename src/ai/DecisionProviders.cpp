@@ -327,7 +327,7 @@ static bool SagaStealVanilla(const Permanent& p)
 // is dominated" fails.
 bool DecisionProvider::OffersEdictSelfTarget(const GameState& s, const CardDefinition& def) const
 {
-    static const bool prune = EnvOn("MTG_EDICT_SELF_PRUNE", false);   // int11 decision (a): OFF = offered
+    static const bool prune = EnvOn("MTG_EDICT_SELF_PRUNE", true);   // USER 2026-12-28: ON (=0 re-offers the self target)
     if (!prune) { return true; }
     const int me = s.active_player_index;
     if (me < 0 || me > 1) { return false; }

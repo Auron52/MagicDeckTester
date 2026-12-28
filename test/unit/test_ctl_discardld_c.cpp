@@ -195,16 +195,16 @@ TEST_CASE("DLD-c +1 at an EMPTY opposing hand is still offered and still banks t
     CHECK(s.players[1].graveyard.empty());
 }
 
-TEST_CASE("DLD-c +1 target axis: the opponent plus self variants (one per hand name) by default (int11 decision (a))")
+TEST_CASE("DLD-c +1 target axis: the opponent alone by default (USER 2026-12-28 prune); self variants per hand name under =0")
 {
     GameState s = VsBoard();
     VsPut(s, "Liliana Vess", 50);
     s.players[0].hand = { VsCard("Swamp", 30), VsCard("Lightning Bolt", 31), VsCard("Swamp", 32) };
     s.players[1].hand = { VsCard("Forest", 100001) };
-    if (!EnvOn("MTG_VESS_SELF_PRUNE", false))
+    if (!EnvOn("MTG_VESS_SELF_PRUNE", true))
     {
-        // The self target is OFFERED by default (parent decision (a), until the USER agrees to the DLD-2 prune);
-        // MTG_VESS_SELF_PRUNE=1 restores "the opponent alone" (OffersDiscardSelfTarget defaults false without madness).
+        // MTG_VESS_SELF_PRUNE=0: the self target is OFFERED. By default (USER 2026-12-28, the DLD-2 prune ON) the
+        // opponent alone (OffersDiscardSelfTarget defaults false without madness).
         int opp_n = 0;
         std::set<std::string> pins;
         for (const Action& a : VsLoyaltyActions(s, 0))

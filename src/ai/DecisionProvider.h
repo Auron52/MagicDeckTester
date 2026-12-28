@@ -3128,12 +3128,13 @@ public:
     // kAbilitySelfTarget = us, the self variants carrying our searched victim / pile). This hook only RESTRICTS it: the
     // opponent target is always offered, the self target only when this returns true (or under MTG_UNPRUNED; human play
     // always offers both). The SAME answer gates Vapors' rebound upkeep menu.
-    // DEFAULT (int11 parent decision (a), 2026-12-28: a new lossy prune without data or USER agreement defaults OFF):
-    // the self target is OFFERED. MTG_EDICT_SELF_PRUNE=1 switches the prune on (an A/B arm); then (out of line,
+    // DEFAULT: the prune is ON (USER RULING 2026-12-28: "I don't think we need to target outselves in any of those
+    // decks, so we probably should prune them."; it replaced int11 parent decision (a), offered). MTG_EDICT_SELF_PRUNE=0
+    // re-offers the self target. With the prune on (out of line,
     // DecisionProviders.cpp) the self target is still admitted where the prune's premise ("sacrificing our own creature
     // is dominated by not doing it") fails -- (a) the spell gains life from the victim's toughness and our own life can
     // lose the game (GameState::own_death_live), or (b) one of our creatures has a death payoff (SelfSacHasDeathPayoff).
-    // USER-owned (open questions 8R-L1 / DLD-5). A provider may still override.
+    // USER-owned (8R-L1 / DLD-5: answered 2026-12-28, prune). A provider may still override.
     virtual bool OffersEdictSelfTarget(const GameState& s, const CardDefinition& def) const;
     // The rebound menu rank taken where no searched pin covers the arrival (beyond the horizon only: the playout, the d0
     // runner). 0 = cast it at the opponent (ReboundMenu's front); the menu's last entry is DECLINE.

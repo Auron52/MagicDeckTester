@@ -234,8 +234,8 @@ TEST_CASE("DLD Vapors: Portal to Phyrexia's edict is unchanged by the factoring"
     CHECK(s.players[0].life == 20);
 }
 
-// The cast's target is searched: the opponent base cast only under MTG_EDICT_SELF_PRUNE=1 (goldfish: no own death, no
-// death payoff; int11 decision (a) offers the self target by default), plus
+// The cast's target is searched: the opponent base cast only under the prune (default ON, USER 2026-12-28; goldfish: no
+// own death, no death payoff; MTG_EDICT_SELF_PRUNE=0 offers the self target), plus
 // one self variant per own victim class when the provider admits it. FAIL-WITHOUT: the CollectActions post-pass.
 TEST_CASE("DLD Vapors enumeration: the opponent base cast, self variants only when admitted")
 {
@@ -243,9 +243,9 @@ TEST_CASE("DLD Vapors enumeration: the opponent base cast, self variants only wh
     s.players[0].hand.push_back(CardD("Consuming Vapors", 800));
     PutD(s, "Llanowar Elves", 5, 0);
     PutD(s, "Monastery Swiftspear", 6, 0);
-    // int11 decision (a): the self target is OFFERED by default (MTG_EDICT_SELF_PRUNE off); with the prune on, the
-    // goldfish (no own death, no death payoff) offers the opponent base cast alone.
-    const bool pruning = EnvOn("MTG_EDICT_SELF_PRUNE", false);
+    // USER 2026-12-28: the prune is ON by default, so the goldfish (no own death, no death payoff) offers the opponent
+    // base cast alone; MTG_EDICT_SELF_PRUNE=0 offers the self target too.
+    const bool pruning = EnvOn("MTG_EDICT_SELF_PRUNE", true);
     const std::vector<Action> base = CastsD(s);
     if (pruning)
     {

@@ -10,6 +10,7 @@
 #include "cards/CardDatabase.h"
 #include "core/EffectHandler.h"
 #include "core/GameLogger.h"
+#include "core/EnvFlags.h"
 #include "core/GameState.h"
 #include "core/HandEntry.h"
 #include "core/HeuristicDefaults.h"
@@ -575,8 +576,8 @@ TEST_CASE("8RACK Liliana +1: our discard is searched -- one variant per distinct
 
 TEST_CASE("8RACK Liliana -2: the opponent's victim is its own (the token goes); no self target under the prune")
 {
-    // The self-target prune (OffersEdictSelfTarget false) is OFF by default since int11 (MTG_EDICT_SELF_PRUNE=1 turns
-    // it on); this case pins the pruned provider so it reads the opponent-only menu.
+    // The self-target prune is ON by default (USER 2026-12-28; MTG_EDICT_SELF_PRUNE=0 turns it off); this case pins a
+    // pruning provider so it reads the opponent-only menu under either setting.
     struct EdictPrune final : GenericProvider
     { bool OffersEdictSelfTarget(const GameState&, const CardDefinition&) const override { return false; } };
     static const EdictPrune prov;
@@ -622,7 +623,7 @@ TEST_CASE("8RACK Liliana -2 / -6 self targets: offered only by a provider that a
     CHECK(R8Count(r.players[0].graveyard, "Llanowar Elves") == 0);
 }
 
-TEST_CASE("8RACK Liliana -2: the self target is OFFERED by default (the prune is off; int11 parent correction)")
+TEST_CASE("8RACK Liliana -2: the self target is PRUNED by default (USER 2026-12-28); MTG_EDICT_SELF_PRUNE=0 offers it")
 {
     static const EightRackProvider er;
     GameState s = R8Base(0);
@@ -633,12 +634,12 @@ TEST_CASE("8RACK Liliana -2: the self target is OFFERED by default (the prune is
     bool opp = false, self = false;
     for (const Action& a : R8Loyalty(s, 1)) { opp |= a.enchant_target == 0; self |= a.enchant_target == kAbilitySelfTarget; }
     CHECK(opp);
-    CHECK(self);
+    CHECK(self == !EnvOn("MTG_EDICT_SELF_PRUNE", true));
 }
 
 TEST_CASE("8RACK Liliana -6: splits over identity classes, (A,B) = (B,A) folded; the opponent keeps the better pile")
 {
-    // Opponent-target splits only: pin the self-target prune (default OFF since int11, see the -2 case).
+    // Opponent-target splits only: pin the self-target prune (default ON since USER 2026-12-28, see the -2 case).
     struct EdictPrune final : GenericProvider
     { bool OffersEdictSelfTarget(const GameState&, const CardDefinition&) const override { return false; } };
     static const EdictPrune prov;

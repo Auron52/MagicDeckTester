@@ -145,6 +145,17 @@ FcDiagMembers.inc: Gorgons' list plus HEAD's `deck_has_attack_statics`.
   drop the projection count. Cost today: one LookupCached per permanent per creature death. Follow-up: a union flag
   stamped from both decks by the duel setup.
 
+### 2.14 USER ruling 2026-12-28: the self-target prunes default ON (supersedes 2.3 and parent decision (a))
+USER, verbatim: "I don't think we need to target outselves in any of those decks, so we probably should prune them."
+It covers Liliana of the Veil -2/-6 (`MTG_EDICT_SELF_PRUNE`), Liliana Vess +1 (`MTG_VESS_SELF_PRUNE`) and Consuming
+Vapors' self target (the same `OffersEdictSelfTarget` hook, so also `MTG_EDICT_SELF_PRUNE`, rebound menu included). Both
+flags now default ON (`EnvOn(..., true)`); `=0` re-opens the self target (and `MTG_UNPRUNED` / human play still do). The
+premise exceptions stay (discardld's edict check: Vapors' life gain while our own life is a loss axis, or a death payoff
+of ours; Vess: a madness card in hand). NOT covered, left OFFERED: 8 Rack's self-target DISCARD (8R-4,
+`EightRackProvider::OffersDiscardSelfTarget` = true). Tests updated: `test_8rack_cards.cpp` (the default case now
+expects the self target only under `=0`), `test_ctl_discardld_c.cpp` / `test_ctl_discardld_d.cpp` (env-read default
+flipped to true); cards.json Liliana of the Veil bracket and the TurnSolver / DecisionProvider comments updated.
+
 ## 3. Lever table (every lever the integrated branches add or move; defaults unchanged except 2.3 and the parent decisions (a) / (b))
 
 | lever | source | default | meaning of =0 / the other arm |
@@ -156,8 +167,8 @@ FcDiagMembers.inc: Gorgons' list plus HEAD's `deck_has_attack_statics`.
 | MTG_DUEL_HIDDEN_HAND | hiddenhand | ON | pre-route duel: no opponent hand for P20 lists, pick-keyed root key, no whiff |
 | MTG_DUEL_HAND_CF | hiddenhand | ON | no hand counterfactual of the forecast |
 | MTG_DUEL_DISCARD_RESOLVE | hiddenhand | ON | real resolution takes the pin / provider front (no searched re-pick) |
-| MTG_EDICT_SELF_PRUNE | 8rack + discardld + int11 decision (a) | OFF (self target OFFERED) | =1: Liliana of the Veil -2/-6 and Consuming Vapors (incl. its rebound menu) self targets pruned except where discardld's premise check admits them (USER questions 8R-L1 / DLD-5) |
-| MTG_VESS_SELF_PRUNE | int11 decision (a) | OFF (self target OFFERED) | =1: Liliana Vess +1 at ourselves only when the provider admits it (OffersDiscardSelfTarget: a madness card in hand; USER question DLD-2) |
+| MTG_EDICT_SELF_PRUNE | 8rack + discardld; default set by USER ruling 2026-12-28 (sec. 2.14) | **ON** (self target PRUNED; was OFF under decision (a)) | ON: Liliana of the Veil -2/-6 and Consuming Vapors (incl. its rebound menu) self targets pruned except where discardld's premise check admits them (own life a loss axis + Vapors' life gain, or a death payoff of ours). =0 re-offers them |
+| MTG_VESS_SELF_PRUNE | int11; default set by USER ruling 2026-12-28 (sec. 2.14) | **ON** (self target PRUNED; was OFF under decision (a)) | ON: Liliana Vess +1 at ourselves only when the provider admits it (OffersDiscardSelfTarget: a madness card in hand). =0 re-offers it unconditionally |
 | MTG_DUEL_NC_KEEPCOND | duel NC (base), int11 decision (b) | **ON** (was OFF) | =0: uniform hidden-hand samples, a defect-check arm only. USER 2026-12-28, verbatim: "Mulligans must be taken into account when modelling the opponent's hand; revealed cards must be tracked." |
 
 Phase 2 added no other `MTG_*` lever (grep of every added `EnvOn/EnvInt` in 0eba93017..HEAD). 8 Rack's discard
