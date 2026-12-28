@@ -1417,6 +1417,10 @@ struct CastRiders
     // W1-10: Action::remand_discard (Perplex's self-target answer: 1 = discard the hand, X resolves). Read by both
     // worlds' remand resolution (apply_one, CastSpellFromHand -> CastAndResolveRemand).
     std::int8_t  remand_discard = 0;
+    // 8 Rack R8-C (no-greedy fix): a RETRACE cast's searched land pin (Action::discard_name on a CastFromGraveyard with
+    // discard_lands > 0): WHICH land card pays the additional cost. Empty = unpinned (human play asks; the playout beyond
+    // the horizon takes the provider's front, RetraceDiscardCandidates).
+    InternedName retrace_land;
 
     static CastRiders Of(const Action& a)
     {
@@ -1453,6 +1457,7 @@ struct CastRiders
         r.remand_chain_by = a.remand_chain_by;
         r.remand_lock_resolves = a.remand_lock_resolves;   // P24
         r.player_target   = a.player_target;
+        if (a.kind == Action::Kind::CastFromGraveyard && a.discard_lands > 0) { r.retrace_land = a.discard_name; }   // R8-C
         r.draw_target     = a.draw_target;
         r.pitch_name      = a.pitch_name;
         r.ripple_pinned      = a.ripple_pinned;

@@ -27,6 +27,7 @@
 #include "../core/GameEngine.h"
 #include "../core/EffectHandler.h"   // PushCastTriggers (real-stack cascade/demonstrate)
 #include "../core/SpellEffects.h"
+#include "../core/OpponentDiscard.h"   // 8 Rack R8-B: a retraced targeted discard carries its target (cast_from_graveyard)
 #include "../core/Companion.h"
 #include "../core/RolloutTouch.h"
 #include "../core/GameSetup.h"   // gamesetup::BlindSearchSalt (the known-respecting blind search)
@@ -3859,7 +3860,7 @@ static int LineJointPayOracle(const GameState& s0, const std::vector<Action>& ac
             case Action::Kind::ActivatePermAbility:
             case Action::Kind::UntapCreature:
             {
-                if (a.kind == Action::Kind::UntapCreature || PermAbilityTaps(a.ability_mode))
+                if (a.kind == Action::Kind::UntapCreature || ActionAbilityTaps(a.ability_mode, a.def))
                 { tap_src.push_back(a.sac_source_id); }
                 if (a.kind == Action::Kind::ActivatePermAbility && a.def != nullptr)
                 {
@@ -3871,7 +3872,7 @@ static int LineJointPayOracle(const GameState& s0, const std::vector<Action>& ac
                 // price_repeats (default): a {T}-less sink asked for K activations (chosen_x) is paid K times at
                 // apply (SpendRepeatActivations), so the line's bill carries all K. =false prices it once (the
                 // pre-2026-11-13 oracle; printed as joint1= for comparison).
-                if (price_repeats && a.kind == Action::Kind::ActivatePermAbility && !PermAbilityTaps(a.ability_mode))
+                if (price_repeats && a.kind == Action::Kind::ActivatePermAbility && !ActionAbilityTaps(a.ability_mode, a.def))
                 { for (int r = 1; r < a.chosen_x; ++r) { if (!add(a.cost)) { return -1; } } }
                 break;
             }
@@ -6883,7 +6884,9 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // Lockstep with the rollout's graveyard apply_one, which passes a.tutor_target (the full pin since P5). (P1a reads the same `pin` as a typed-destroy "FV<n>" pin.)
     auto cast_from_graveyard = [&](const std::string& name, int discard_lands,
                                    const std::string& gy_tutor_target = std::string(),   // W1-3 Ambition package
-                                   const std::string& pin = std::string())               // P1a typed-destroy / P7 pin
+                                   const std::string& pin = std::string(),               // P1a typed-destroy / P7 pin
+                                   const std::string& retrace_land = std::string(),      // 8 Rack R8-C land pin
+                                   int player_target = 1)                                // 8 Rack R8-B P20 target
     {
         if (window_broke()) { return; }
         Player& ap = state.ActivePlayer();
@@ -6944,7 +6947,12 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             if (lands.empty()) { break; }
             const std::vector<int> ranked =
                 ResolveProvider(state).RetraceDiscardCandidates(state, state.active_player_index, lands);
-            const int pick = ranked.empty() ? lands.front() : ranked.front();
+            int pick = ranked.empty() ? lands.front() : ranked.front();
+            // 8 Rack R8-C: the plan's SEARCHED land (Action::discard_name) -- lockstep with the rollout's apply_one.
+            if (discarded == 0 && !retrace_land.empty())
+            {
+                for (int li : lands) { if (ap.hand[static_cast<std::size_t>(li)].m_name.str() == retrace_land) { pick = li; break; } }
+            }
             // MTG_TRACE=retrace: how often this decision happens and how CONTENDED it is. `cands`
             // is the width the ranking has to justify; `diff` says the ranking actually moved the
             // pick off hand order. Without these a null A/B cannot be told apart from a rule that
@@ -6980,6 +6988,14 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         // P1a: a typed-destroy flashback (Ancient Grudge) carries its searched target pin ("FV<n>") as a hand cast
         // does -- EffectHandler's custom-spell branch reads entry.tutor_target. Empty for every other card.
         if (HasExactDestroyTarget(def->params)) { entry.tutor_target = pin; }
+        // 8 Rack R8-B: a retraced "target player discards" card (Raven's Crime) carries the plan's target and pick pin as a
+        // hand cast does (EffectHandler's P20 branch reads entry.player_target / entry.tutor_target). Rollout twin:
+        // apply_one (CastRiders::player_target, tutor_target).
+        if (oppdiscard::IsTargetedDiscard(def->params))
+        {
+            entry.player_target = player_target;
+            entry.tutor_target  = pin;
+        }
 
         if (m_logger) { m_logger->LogCastSpell(number, name, effective.ToString() + (flashback ? " (flashback)" : " (retrace)")); }
         // A graveyard cast IS a cast: the storm / mana-value counters and the main-2 stager stamp, exactly as
@@ -7016,7 +7032,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             return;
         }
         cast_from_graveyard(a.card_name, a.discard_lands, TurnSolver::GyCastPackageTarget(a),   // W1-3
-                            a.tutor_target.str());                                                // P1a FV / P7 RA pin
+                            a.tutor_target.str(),                                                 // P1a FV / P7 RA pin
+                            a.discard_name.str(), a.player_target);                               // 8 Rack R8-C / R8-B
     };
 
     // Note whether an action casts a draw-engine spell (DrawUntilNonland / cascade /
@@ -9042,7 +9059,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 // Human play picks both fight targets on the live board now (null chooser: pins stand).
                 if (tfight) { ChooseTapFightTargetsAtActivation(state, state.active_player_index, *a.def); }
                 // {T} half first -- see the rollout twin and SetPermTapped.
-                const bool taps = PermAbilityTaps(a.ability_mode);   // SacDraw/Drain/ExileTop have no {T}
+                const bool taps = ActionAbilityTaps(a.ability_mode, a.def);   // SacDraw/Drain/ExileTop have no {T}
                 // Lockstep twin of the rollout's creature-source pay scope (D12: Secluded Courtyard
                 // may pay an ability of a creature source). Covers the K-1 repeat payments too.
                 std::optional<CreatureAbilityPayScope> creature_ability_scope;
@@ -13662,6 +13679,12 @@ std::vector<Permanent*> AIEngine::DeclareAttackers(GameState& state)
     // P11 (core/CastLock.h): a no-attack lock beats the scripted / control-mode pins above (CR 101.2); the natural
     // declaration (DeclareAttackerIndices) already declares nothing. The pins were consumed as usual.
     if (CantAttackThisTurn(state, state.active_player_index)) { attackers.clear(); }
+    // 8 Rack R8-E: Ensnaring Bridge's "can't attack" beats the pins above too (the natural declaration already applied it).
+    if (state.deck_has_attack_statics && !attackers.empty())
+    {
+        attackers.erase(std::remove_if(attackers.begin(), attackers.end(), [&](const Permanent* p)
+        { return BridgeForbidsAttack(state, *p); }), attackers.end());
+    }
     // (PREMERGE-INT: the human declaration below is not asked while the lock holds.)
     // A HUMAN DUEL SIDE DECLARES ITS OWN ATTACK (duel Claude-play sweep 2: Cyclone N3, MBurn flag 3; CR 508.1a/b): which
     // creatures attack and, for each, the player or a planeswalker. The engine's declaration above is only the frames'

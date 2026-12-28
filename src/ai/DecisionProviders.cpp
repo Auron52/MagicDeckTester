@@ -28647,6 +28647,7 @@ namespace
     const BorosControlProvider         g_boros_control;
     const CrucibleProvider             g_crucible;
     const SwampsProvider               g_swamps;
+    const EightRackProvider            g_eight_rack;
     const IsochronProvider             g_isochron;
     const MadnessProvider              g_madness;
     const BlueLifegainProvider         g_blue_lifegain;
@@ -28738,6 +28739,7 @@ const std::vector<const DecisionProvider*>& AllDecisionProviderInstances()
         &g_boros_control,
         &g_crucible,
         &g_swamps,
+        &g_eight_rack,
         &g_isochron,
         &g_madness,
         &g_blue_lifegain,
@@ -31417,6 +31419,10 @@ const DecisionProvider* ControlDeckProvider(const Decklist& deck)
             && any({ "Wasteland", "Field of the Dead", "Maze of Ith" })))
     { return &g_crucible; }
     if (any({ "Korlash, Heir to Blackblade", "Lashwrithe", "Consuming Corruption", "Nightmare" })) { return &g_swamps; }
+    // 8 Rack (2026-12-28): The Rack / Shrieking Affliction -- 4-ofs no other list under decks/ holds. The discard suite,
+    // Liliana, Pack Rat, Dismember, Ensnaring Bridge (a future "Bridge deck", USER 12-20) and the lands are generic
+    // staples another archetype could add, so they are deliberately NOT signature cards.
+    if (any({ "The Rack", "Shrieking Affliction" })) { return &g_eight_rack; }
     if (has("Dawn Charm") || (has("Isochron Scepter") && any({ "Muddle the Mixture", "Copy Artifact" })))
     { return &g_isochron; }
     if (any({ "Monument to Endurance", "Plargg, Dean of Chaos", "Jaya Ballard, Task Mage", "Chandra Ablaze" }))

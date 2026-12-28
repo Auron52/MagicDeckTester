@@ -91,6 +91,11 @@ const std::vector<std::pair<const char*, std::vector<std::pair<const char*, int>
               { "Inquisition of Kozilek", 4 }, { "Lashwrithe", 4 }, { "Witch's Cottage", 3 }, { "Sol Ring", 1 },
               { "Ob Nixilis Reignited", 1 }, { "Mutilate", 1 }, { "Sorin the Mirthless", 1 },
               { "Thoughtseize", 1 }, { "Worldfire", 1 } } },
+        { "8 Rack", {
+              { "Pack Rat", 4 }, { "The Rack", 4 }, { "Shrieking Affliction", 4 }, { "Liliana of the Veil", 4 },
+              { "Raven's Crime", 4 }, { "Swamp", 15 }, { "Ensnaring Bridge", 4 }, { "Inquisition of Kozilek", 4 },
+              { "Dismember", 3 }, { "Dakmor Salvage", 1 }, { "Thoughtseize", 4 }, { "Wrench Mind", 2 },
+              { "Mutavault", 4 }, { "Urborg, Tomb of Yawgmoth", 3 } } },
         { "Isochron", {
               { "Isochron Scepter", 4 }, { "Muddle the Mixture", 4 }, { "Copy Artifact", 3 },
               { "Lightning Helix", 4 }, { "Memory Lapse", 4 }, { "Reflecting Pool", 4 }, { "Island", 3 },
@@ -227,6 +232,7 @@ const std::vector<CtlDeck>& CtlDecks()
         { "Crucible", "Crucible", { "Thalia and The Gitrog Monster", "Crucible of Worlds", "Icetill Explorer",
                                     "Wasteland", "Field of the Dead", "Maze of Ith" } },
         { "Swamps", "Swamps", { "Korlash, Heir to Blackblade", "Lashwrithe", "Consuming Corruption", "Nightmare" } },
+        { "8 Rack", "EightRack", { "The Rack", "Shrieking Affliction" } },
         { "Isochron", "Isochron", { "Dawn Charm", "Isochron Scepter", "Muddle the Mixture", "Copy Artifact" } },
         { "Madness", "Madness", { "Monument to Endurance", "Plargg, Dean of Chaos", "Jaya Ballard, Task Mage",
                                   "Chandra Ablaze" } },
@@ -283,6 +289,7 @@ TEST_CASE("ROUTING each new control deck routes to its own provider and its own 
         CHECK(dynamic_cast<const ShadowbornProvider*>(&gold) == nullptr);
         CHECK(dynamic_cast<const NivMizzetComboProvider*>(&gold) == nullptr);
         CHECK(dynamic_cast<const ModernRwBurnProvider*>(&gold) == nullptr);
+        CHECK(dynamic_cast<const VampiresProvider*>(&gold) == nullptr);   // 8 Rack: the discard-cost param signature
         CHECK(dynamic_cast<const DeckProvider*>(&gold) != nullptr);
     }
     // Wizards: W1-1's WizardsProvider (the `wizards` param flag), untouched by this change.

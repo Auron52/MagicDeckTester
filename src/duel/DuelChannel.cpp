@@ -451,6 +451,10 @@ void ArmCrossSide(GameState& s, const std::vector<Card>& other_mainboard)
         if (d->params.static_all_permanents_enchantments || d->params.static_animate_other_nonaura_enchantments_mv)
         { s.deck_has_type_statics = true; }
         if (d->params.enchant_player) { s.deck_has_player_auras = true; }   // P14: the other side's Curses
+        if (d->params.static_attack_max_power_hand_size) { s.deck_has_attack_statics = true; }   // 8 Rack: its Bridge binds us
+        // 8 Rack R8-R: the other side's The Rack / Shrieking Affliction trigger on THIS side's upkeep (the P26 walk).
+        if (d->params.upkeep_chosen_player_damage_hand_deficit > 0 || d->params.upkeep_each_opponent_lose_life_hand_at_most >= 0)
+        { s.deck_has_player_auras = true; }
         // P26: the other side's Cruel Reality on this side makes THIS side choose a victim on its upkeep axis.
         if (d->params.upkeep_enchanted_player_edict_else_lose_life > 0) { s.deck_has_sac_tutor = true; }
         // P15: the other side's layer statics apply to this side's permanents (Humility, Living Plane, Lattice, Urborg /
@@ -2042,8 +2046,11 @@ LeafScore DefenderLeaf(const GameState& s, const DecisionProvider* defender_prov
             }
         }
         const RaceBlk b{ tg, fly || ctrlblock::HasReach(p, s) };
-        if (p.controller_index == def) { my_mat += pw + tg; if (pw > 0) { my_atk.push_back(a); } my_blk.push_back(b); }
-        else                           { opp_mat += pw + tg; if (pw > 0) { opp_atk.push_back(a); } opp_blk.push_back(b); }
+        // 8 Rack G3 (Ensnaring Bridge): a creature the Bridge forbids NOW does not race (the clock assumes the Bridge
+        // controller's hand stays as it is -- the deck keeps it at 0-1); it still blocks. One bool test without a Bridge.
+        const bool races = pw > 0 && !(s.deck_has_attack_statics && BridgeForbidsAttack(s, p));
+        if (p.controller_index == def) { my_mat += pw + tg; if (races) { my_atk.push_back(a); } my_blk.push_back(b); }
+        else                           { opp_mat += pw + tg; if (races) { opp_atk.push_back(a); } opp_blk.push_back(b); }
     }
     constexpr int kInf = 1000;
     auto score_with = [&](const std::vector<RaceAtk>& mine, const std::vector<RaceAtk>& oatk,
@@ -2060,6 +2067,10 @@ LeafScore DefenderLeaf(const GameState& s, const DecisionProvider* defender_prov
             b_me_now   = static_cast<long long>(t_leaf_burn->def) * static_cast<long long>(me.hand.size());
             b_me_turn  = t_leaf_burn->def;   // turn 1's draw included (ChumpAwareTurns adds it every turn)
         }
+        // 8 Rack G2: The Rack / Shrieking Affliction take life at each upkeep of their victim; counted as per-turn burn
+        // (hundredths) from the CURRENT hand counts (the race assumes they stay). 0 -- the old score -- without a source.
+        b_me_turn  += 100LL * PkuLossPerUpkeep(s, att);
+        b_opp_turn += 100LL * PkuLossPerUpkeep(s, def);
         const int t_me  = ChumpAwareTurns(opp.life, mine, oblk, b_me_now, b_me_turn);   // I attack next
         const int t_opp = ChumpAwareTurns(me.life, oatk, my_blk, b_opp_now, b_opp_turn);
         const bool win = t_me < kInf && t_me <= t_opp;

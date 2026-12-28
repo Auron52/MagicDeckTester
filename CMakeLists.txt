@@ -253,6 +253,7 @@ add_library(mtg-core STATIC
     src/ai/duel/BorosControlDuel.cpp
     src/ai/duel/CrucibleDuel.cpp
     src/ai/duel/SwampsDuel.cpp
+    src/ai/duel/EightRackDuel.cpp
     src/ai/duel/IsochronDuel.cpp
     src/ai/duel/MadnessDuel.cpp
     src/ai/duel/BlueLifegainDuel.cpp
@@ -659,6 +660,7 @@ add_executable(mtg-test
     test/unit/test_boars_i5b.cpp
     test/unit/test_wizards_misc.cpp
     test/unit/test_ctl_routing.cpp
+    test/unit/test_8rack_cards.cpp
     test/unit/test_boars_fetch_rank.cpp
     test/unit/test_sea_creatures_mana.cpp
     test/unit/test_sea_combat.cpp

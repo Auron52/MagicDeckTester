@@ -1,0 +1,77 @@
+{
+  "name": "Pack Rat",
+  "scryfall": {
+    "mana_cost": "{1}{B}",
+    "type_line": "Creature \u2014 Rat",
+    "oracle_text": "Pack Rat's power and toughness are each equal to the number of Rats you control.\n{2}{B}, Discard a card: Create a token that's a copy of this creature.",
+    "pt": "*/*"
+  },
+  "decks": {"8 Rack": 4},
+  "tier": "Tier 2. (a) The CDA is Tier 1 data: pt_equals_creatures_you_control_subtypes [\"Rat\"] (The Mycotyrant's route, SpellEffects.h:42941 DynamicBasePower / :40001 CreatureSubtypeCount). (b) One small ENGINE FIX: CreatureSubtypeCount tests CardHasSubtype(p.card, sub) only, so an animated Mutavault ('all creature types', Permanent::AnimatedAllTypes, Permanent.h:1282) is NOT counted as a Rat -- use the PermCountsAsSubtype test (SpellEffects.h:51248). (c) The activation is a NEW SHAPE of P18's TapDiscardAbility (CardDatabase.h:647): a discard-cost ability WITHOUT {T} (repeatable, legal while summoning-sick) whose effect is 'token copy of the source' (CreateTokenCopyOfCard, SpellEffects.h:15068). (d) Duel: an off-turn activation family (W3-OFF, OffTurnResponses.inc) so rats are made at the opponent's end step / as blockers after attackers.",
+  "goldfish_behaviour": "The passive opponent has no creatures and never blocks, so Pack Rat is 8 Rack's main goldfish clock (with Mutavault). Each activation converts a card (typically an excess land, or a dead Dismember: no goldfish target) plus {2}{B} into another Rat that grows every Rat by +1. The search finds the build-up: activating precombat pumps the existing non-sick Rats (+1 power each per token) even though the token itself is sick; activating postcombat or at our end banks a body for next turn. There is no opponent's turn in goldfish, so 'end-step activation' collapses to 'activate in our second main' (no information is gained by waiting). With Ensnaring Bridge out, our OWN Rats with power > our hand size cannot attack (the Bridge reads every creature), so the search must trade Rat growth against Bridge -- it does once Bridge's restriction is in attack legality (see ensnaring-bridge.json).",
+  "duel_behaviour": "A must-answer threat that is also a discard outlet. Real lines: (1) make a Rat at the opponent's END STEP with mana held up for Dismember (hold-vs-deploy: the W3-HOLD framework prices it); (2) make a Rat AFTER ATTACKERS are declared to add a blocker and grow every Rat before damage (the token can block while sick); (3) empty our own hand for Ensnaring Bridge (discard is a cost); (4) discard Dakmor Salvage then dredge it back. In the opponent's state our Rats are projections whose P/T is BAKED at snapshot (DuelChannel Snapshot bakes CombatPowerOf / LethalToughness, audit R2-19): when one Rat dies inside the opponent's turn the other projected Rats must shrink at once (a removal + combat in one turn), which needs the CDA to stay live on projections (def present) or a re-bake after each Dies -- VERIFY before trusting duel results. Our search values the Rat army only through the race clock (DefenderLeaf board/clock) -- correct for an aggro body; the leaf does not price the cards discarded.",
+  "cards_json_entry": {
+    "name": "Pack Rat",
+    "mana_cost": "{1}{B}",
+    "types": ["Creature"],
+    "subtypes": ["Rat"],
+    "keywords": [],
+    "power": 0,
+    "toughness": 0,
+    "oracle_text": "Pack Rat's power and toughness are each equal to the number of Rats you control.\n{2}{B}, Discard a card: Create a token that's a copy of this creature. [ALL clauses modelled. CDA: pt_equals_creatures_you_control_subtypes [\"Rat\"] (counts itself, every Rat token copy, and an animated Mutavault -- 'all creature types', PermCountsAsSubtype). ACTIVATION: tap_discard_abilities with no_tap (no {T}: repeatable, legal while summoning-sick, instant speed); the discard is a COST (CR 602.2b) and SEARCHED (one variant per distinct hand-card name, ActivationDiscardClasses); effect token_copy_self = a token copy of THIS permanent's copiable values (CR 707.2: a copy of a token copy is still a Pack Rat; counters / pumps are not copied). Duel: also offered at the opponent's end step and after its attackers (W3-OFF activation family).]",
+    "template": "custom",
+    "parameters": {
+      "pt_equals_creatures_you_control_subtypes": ["Rat"],
+      "tap_discard_abilities": [
+        {"cost": "{2}{B}", "effect": "token_copy_self", "no_tap": true}
+      ]
+    }
+  },
+  "cpp_changes": [
+    {"file": "src/core/SpellEffects.h:40001", "function_or_struct": "CreatureSubtypeCount", "what": "count a permanent when PermCountsAsSubtype(q, sub) (AnimatedAllTypes() || CardHasSubtype) instead of CardHasSubtype alone; PermCountsAsSubtype is defined later (:51248) so inline the same test or forward-declare", "why": "Mutavault animated is a Rat (CR 205.3m 'all creature types'); without it a Mutavault attack never pumps the Rats and the Rats' toughness is wrong for blocks/removal. Moves The Mycotyrant only on a board with an all-types animated land (no current Mycotyrant list holds one: verify with a grep of decks/*)."},
+    {"file": "src/cards/CardDatabase.h:647 + CardDatabase.cpp loader + kAuditedParams", "function_or_struct": "CardParams::TapDiscardAbilityParam", "what": "add bool no_tap (JSON 'no_tap'); add effect string 'token_copy_self'", "why": "Pack Rat's ability has no {T}; P18's shape assumes one in every cost ('{T} in every cost: once per untap ... so no K block', TurnSolver.cpp ~58858)."},
+    {"file": "src/ai/TurnSolver.cpp ~58862 (CollectActions TapDiscardAbility family)", "function_or_struct": "TapDiscard enumeration", "what": "for a no_tap ability: skip the !src.tapped / CanTapNow gate; allow REPEATED activation in one plan: a K block (k = 1..affordable count, the Grandeur repeatable precedent P10 PermAbilityMode::Grandeur) with one discard pin per activation; SOUND FOLD: the activating SOURCE is irrelevant (every Pack Rat's ability makes a copy of a Pack Rat -- identical copiable values; tapped / attacking / sick sources are equivalent), so emit the family once per NAME, not per Rat", "why": "repeatable activation is the card's engine; enumerating it per source would multiply identical branches (collapse wasted search unconditionally)."},
+    {"file": "src/core/SpellEffects.h:51034", "function_or_struct": "ResolveTapDiscardEffect", "what": "effect 'token_copy_self': CreateTokenCopyOfCard(state, controller, source.card, false, false) on the source re-found by number; if the source left the battlefield before resolution use its last known information (CR 707.4 / 113.7a: the ability still resolves using LKI) -- keep the Card captured at activation", "why": "the copy is the effect; a removal spell in response must not fizzle it."},
+    {"file": "src/core/SpellEffects.h ApplyPermAbility TapDiscardAbility branch (both worlds via the shared apply)", "function_or_struct": "ApplyTapDiscardAbility", "what": "do not tap the source when no_tap", "why": "repeatability; an attacking Rat can still activate."},
+    {"file": "src/ai/duel/OffTurnResponses.inc (W3-OFF activations) + OpponentResponses.cpp OwnActionWindows (~3398)", "function_or_struct": "PackRatOptions (new activation family)", "what": "offer the activation (one Option per discard class; pass always offered and wins ties) at the END STEP and AFTER ATTACKERS (a blocker); window bit when a no_tap token_copy_self source is ours and we hold a card + {2}{B}; resolve_own creates the token in our state and the projection crosses with the next sync", "why": "instant-speed rat making is the card's main duel play; today the off-turn menus have Jaya Ballard's {T}+discard family only."},
+    {"file": "src/duel/DuelChannel.cpp Snapshot (~160) / Apply Dies", "function_or_struct": "projection CDA staleness", "what": "VERIFY that a projected CDA creature's baked P/T is recomputed when a same-side Rat dies or a token copy enters in the other side's state within one turn; if not, mark CDA creatures (pt_equals_*) for re-bake after every Dies / Return applied", "why": "Rats shrink when one dies; a stale 3/3 projection after a removal blocks/attacks wrongly in the opponent's state."}
+  ],
+  "viewer_decisions": [
+    {"choice": "activate the ability (how many times, when)", "bucket": "plan menu (activation action)", "wiring": "the existing TapDiscardAbility plan-menu label; the duel window menus list 'make a Pack Rat token (discard X)'"},
+    {"choice": "which card to discard (cost)", "bucket": "dig / hand_pick", "wiring": "existing TapDiscardPin discard_name; human play asks at activation (empty dpin -> asked)"}
+  ],
+  "search_decisions": [
+    {"decision": "activate or not, how many times, in which window (main 1 / main 2 / opponent's end step / after its attackers)", "how searched": "K block of repeat activations in CollectActions; duel windows via the W3-OFF Option list beside pass"},
+    {"decision": "which hand card to discard", "how searched": "ActivationDiscardClasses (one variant per distinct name; provider may ORDER, e.g. Dakmor Salvage / excess lands first, never drop)"},
+    {"decision": "attack with which Rats (Bridge cap, blockers)", "how searched": "the existing combat search; Bridge enters via attack legality"}
+  ],
+  "tests": [
+    {"what": "Pack Rat alone is 1/1; two Pack Rats + one token = each 3/3", "fails_without": "pt_equals_creatures_you_control_subtypes Rat"},
+    {"what": "an animated Mutavault makes each Pack Rat +1/+1 and Mutavault stays 2/2", "fails_without": "CreatureSubtypeCount AnimatedAllTypes fix"},
+    {"what": "the ability is offered the turn Pack Rat enters and while it is tapped/attacking; twice in one turn with {4}{B}{B} and two cards", "fails_without": "no_tap + K block"},
+    {"what": "no activation with an empty hand (discard is a cost)", "fails_without": "cost check"},
+    {"what": "the token is a Pack Rat (name, CDA, ability) and a copy of the token copies Pack Rat", "fails_without": "token_copy_self via CreateTokenCopyOfCard"},
+    {"what": "activate, Pack Rat is removed in response (duel window): the token is still created (LKI)", "fails_without": "LKI capture"},
+    {"what": "executor == rollout for a plan with two activations and distinct discard pins", "fails_without": "lockstep pins"},
+    {"what": "duel: a Rat token made at the opponent's end step appears as a projection; after one Rat dies in the opponent's combat the other projections shrink", "fails_without": "W3-OFF family + CDA re-bake"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Mutavault (8 Rack): animated Mutavault counts as a Rat (CreatureSubtypeCount fix)",
+    "Ensnaring Bridge (8 Rack): our own Rats are restricted by our Bridge; the discard cost is the main way to empty our hand",
+    "Dakmor Salvage (8 Rack): discard fodder that dredges back",
+    "Liliana of the Veil (8 Rack): +1 discard competes for the same hand cards",
+    "P18 Jaya Ballard, Task Mage / Plargg (Madness drafts): the TapDiscardAbility family this extends",
+    "P10 grandeur (Grandeur/linessa-zephyr-mage): the repeatable-activation enumeration precedent"
+  ],
+  "risks": [
+    "The K-block fan multiplies with discard classes (k activations x classes^k); fold to multisets of discard names (order of discards is irrelevant unless madness / a discard watcher is live -- none in 8 Rack) and charge decision units for the rest (a price, never a cap).",
+    "Bridge self-lock: an over-eager rat build-up with Bridge out makes our own Rats unable to attack; the search sees it only once Bridge is in attack legality AND in the race clock.",
+    "Projection P/T staleness in the opponent's state (see cpp_changes) can make duel results look better or worse than reality.",
+    "Legend rule is irrelevant (not legendary), but Pack Rat tokens must not inherit 'is_token' exclusions wrongly for 'nontoken' effects."
+  ],
+  "user_owned": [
+    "Provider ORDER of discard classes for the rat cost (proposal: Dakmor Salvage first when dredge is live, then lands beyond the mana the hand needs, then duplicate Ensnaring Bridges/Liliana) -- an ordering only, needs no ruling unless it becomes a prune."
+  ],
+  "hand_size_notes": "Pack Rat is 8 Rack's way to spend its own hand: every activation lowers our hand size by one, which (a) opens Ensnaring Bridge's lock (the opponent's creatures with power > our hand size cannot attack) and (b) shrinks the cap on our own attackers under the same Bridge. The search needs both directions in attack legality and the race clock; see ensnaring-bridge.json."
+}

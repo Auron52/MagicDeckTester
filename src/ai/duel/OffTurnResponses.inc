@@ -187,29 +187,54 @@ void PushSpell(const MenuCtx& c, const std::vector<int>& unusable, const Card& h
 {
     const GameState& own = *c.owner;
     const int hn = h.m_number;
-    const ManaCost cost = EffectiveSpellCostFor(*d, own, 0);   // R1: the caster-aware cost
-    if (!CanPayLive(own, unusable, cost)) { return; }
+    const ManaCost full = EffectiveSpellCostFor(*d, own, 0);   // R1: the caster-aware cost
     const CardDefinition* dd = d;
-    Option o;
-    o.label = h.m_name.str() + " -> " + TargetLabel(*c.active, t);
-    o.spell_def = d;   // a spell: X's counters may answer it (FactsOf reads cant_be_countered: Abrupt Decay)
-    o.spell_number = hn;
-    o.order_target = t > 0 ? t : 0;
-    o.remap_spell_targets = true;
-    o.pay = [hn, cost, unusable, dd](GameState& g)
+    // 8 Rack R8-H: PHYREXIAN pips ({B/P}: {B} or 2 life, CR 107.4f) -- one option per life-paid pip count k (0..pips), a
+    // SEARCHED choice like the own-turn PHYREXIAN post-pass (TurnSolver CollectActions): paying life frees a source. The
+    // life variant must leave us alive (life > 2k) and needs "can pay life" (CR 119.8). The life leaves our own state in
+    // `pay` and our projected life in X's state in `pay_active`. phyrexian_count 0 (every other card): k = 0 only, so
+    // the menu is byte-identical.
+    const int pips = full.phyrexian_count;
+    const int life_now = (pips > 0 && CanPayLifeNow(own, 0, 2)) ? own.players[0].life : 0;
+    for (int k = 0; k <= pips; ++k)
     {
-        std::vector<Card> gy;
-        if (!TakeFromHand(g, hn, gy)) { return; }
-        (void)PayMana(g, unusable, cost);
-        for (Card& c2 : gy) { g.players[0].graveyard.push_back(std::move(c2)); }
-        FireOnCastTriggers(g, *dd, cost.ManaValue());
-    };
-    GameState after = own;
-    o.pay(after);
-    o.pay_active = TapProjections(TapsOf(own, after));
-    o.resolve = std::move(resolve);
-    o.resolve_own = std::move(resolve_own);
-    out.push_back(std::move(o));
+        if (k > 0 && life_now <= 2 * k) { break; }
+        ManaCost cost = full;
+        if (k > 0) { cost.StripPhyrexianForLife(k); }
+        if (!CanPayLive(own, unusable, cost)) { continue; }
+        const int life_paid = 2 * k;
+        Option o;
+        o.label = h.m_name.str() + " -> " + TargetLabel(*c.active, t)
+                + (life_paid > 0 ? " (paid " + std::to_string(life_paid) + " life)" : std::string());
+        o.spell_def = d;   // a spell: X's counters may answer it (FactsOf reads cant_be_countered: Abrupt Decay)
+        o.spell_number = hn;
+        o.order_target = t > 0 ? t : 0;
+        o.remap_spell_targets = true;
+        o.pay = [hn, cost, unusable, dd, life_paid](GameState& g)
+        {
+            std::vector<Card> gy;
+            if (!TakeFromHand(g, hn, gy)) { return; }
+            (void)PayMana(g, unusable, cost);
+            if (life_paid > 0) { (void)LoseLife(g, 0, life_paid); }
+            for (Card& c2 : gy) { g.players[0].graveyard.push_back(std::move(c2)); }
+            FireOnCastTriggers(g, *dd, cost.ManaValue());
+        };
+        GameState after = own;
+        o.pay(after);
+        std::function<void(GameState&)> taps = TapProjections(TapsOf(own, after));
+        if (life_paid > 0)
+        {
+            o.pay_active = [taps, life_paid](GameState& g)
+            {
+                if (taps) { taps(g); }
+                (void)LoseLife(g, 1, life_paid);   // our projected life in X's state
+            };
+        }
+        else { o.pay_active = std::move(taps); }
+        o.resolve = resolve;
+        o.resolve_own = resolve_own;
+        out.push_back(std::move(o));
+    }
 }
 
 // An ACTIVATION of our permanent `src`: tap it (`tap`), pay `cost`, sacrifice it (`sac`), discard hand card `discard`
@@ -299,7 +324,8 @@ void SpellOptions(const MenuCtx& c, const std::vector<int>& unusable, std::vecto
 #if MTG_W3OFF_HAVE_W1_3
         // Go for the Throat ("nonartifact creature") / Rend Flesh ("non-Spirit creature"): W1-3's legality predicate
         // and resolver. Only the W1-3 params arm it (Fatal Push / Swords keep their pre-W3 duel behaviour: not offered).
-        if (pp.destroy_target_nonartifact || !pp.destroy_target_non_subtype.empty())
+        // 8 Rack R8-H: Dismember's -5/-5 rides the same family (ResolveCreatureRemovalAt shrinks instead of destroying).
+        if (pp.destroy_target_nonartifact || !pp.destroy_target_non_subtype.empty() || pp.spell_target_minus_tough > 0)
         {
             for (int t : XTargets(c, [&](const Permanent& q) { return IsCreatureNow(q) && MillRemovalTargetLegal(X, 1, *d, q); }))
             {
@@ -558,6 +584,37 @@ void AbilityOptions(const MenuCtx& c, const std::vector<int>& unusable, std::vec
         // precedent (CreatureTargets, face at the end step / after a cast, the sweep after blockers / at the end step,
         // after a cast only when the spell threatens Jaya). A planeswalker target of the damage mode and the "draw" mode
         // are not offered here (GAP tap_discard_walker_draw).
+        // 8 Rack R8-G / G5 (Pack Rat: "{2}{B}, Discard a card: Create a token that's a copy of this creature." -- no {T},
+        // instant speed): offered at the OTHER side's END STEP, one option per distinct discarded name (the discard is a
+        // COST; pass is always offered beside it). The token enters OUR state (resolve_own: a copy of the source's
+        // copiable values; the projection crosses with the next sync). ONE activation per window (the window gives the
+        // responder one action, G5); a second at the same end step is a GAP (pack_rat_end_step_repeat). Every source of
+        // the name makes the same token, so the first source in battlefield order carries it (identity fold).
+        if (TapDiscardAllNoTap(d) && !In(unusable, src) && c.window == Window::EndStep)
+        {
+            bool canonical = true;
+            for (const Permanent& q : own.battlefield)
+            {
+                if (q.controller_index != 0 || q.card.m_name != p.card.m_name) { continue; }
+                canonical = q.card.m_number == src;
+                break;
+            }
+            for (const CardParams::TapDiscardAbilityParam& ab : pp.tap_discard_abilities)
+            {
+                if (!canonical || ab.effect != "token_copy_self") { continue; }
+                std::vector<std::string> seen;
+                for (const Card& hc : own.players[0].hand)
+                {
+                    if (hc.m_is_staged || std::find(seen.begin(), seen.end(), hc.m_name.str()) != seen.end()) { continue; }
+                    seen.push_back(hc.m_name.str());
+                    const Card src_card = p.card;   // LKI: the token copies these values even if the Rat leaves first
+                    PushAbility(c, unusable, src, /*tap=*/false, false, ab.cost, hc.m_number,
+                                nm + " (token copy, discard " + hc.m_name.str() + ")",
+                                {},
+                                [src_card](GameState& g) { CreateTokenCopyOfCard(g, 0, src_card); }, out);
+                }
+            }
+        }
         if (!pp.tap_discard_abilities.empty() && tap_ok)
         {
             std::vector<int> discards;   // one hand card per distinct name
@@ -756,24 +813,37 @@ std::vector<int> ActiveTargetNums(const GameState& X, const duelhook::PrioritySi
 void PushActiveSpell(GameState const& active, const Card& h, const CardDefinition* d, int t,
                      std::function<void(GameState&)> effect, std::vector<Option>& out)
 {
-    const ManaCost cost = EffectiveSpellCostFor(*d, active, 0);
-    if (!CanPayLive(active, {}, cost)) { return; }   // the exact payment (sweep 2 N1, extended at integration)
+    const ManaCost full = EffectiveSpellCostFor(*d, active, 0);
     const int hn = h.m_number;
     const CardDefinition* dd = d;
-    Option o;
-    o.label = h.m_name.str() + " -> " + NameOf(active, t);
-    o.spell_def = d;
-    o.spell_number = hn;
-    o.pay_active = [hn, cost, dd, effect](GameState& g)
+    // 8 Rack R8-H: Phyrexian pips -- one option per life-paid pip count (PushSpell's rule; k = 0 only for every other
+    // card, byte-identical).
+    const int pips = full.phyrexian_count;
+    const int life_now = (pips > 0 && CanPayLifeNow(active, 0, 2)) ? active.players[0].life : 0;
+    for (int k = 0; k <= pips; ++k)
     {
-        std::vector<Card> gy;
-        if (!TakeFromHand(g, hn, gy)) { return; }
-        (void)PayActiveMana(g, cost);
-        for (Card& c2 : gy) { g.players[0].graveyard.push_back(std::move(c2)); }
-        FireOnCastTriggers(g, *dd, cost.ManaValue());
-        if (effect) { effect(g); }
-    };
-    out.push_back(std::move(o));
+        if (k > 0 && life_now <= 2 * k) { break; }
+        ManaCost cost = full;
+        if (k > 0) { cost.StripPhyrexianForLife(k); }
+        if (!CanPayLive(active, {}, cost)) { continue; }   // the exact payment (sweep 2 N1, extended at integration)
+        const int life_paid = 2 * k;
+        Option o;
+        o.label = h.m_name.str() + " -> " + NameOf(active, t)
+                + (life_paid > 0 ? " (paid " + std::to_string(life_paid) + " life)" : std::string());
+        o.spell_def = d;
+        o.spell_number = hn;
+        o.pay_active = [hn, cost, dd, effect, life_paid](GameState& g)
+        {
+            std::vector<Card> gy;
+            if (!TakeFromHand(g, hn, gy)) { return; }
+            (void)PayActiveMana(g, cost);
+            if (life_paid > 0) { (void)LoseLife(g, 0, life_paid); }
+            for (Card& c2 : gy) { g.players[0].graveyard.push_back(std::move(c2)); }
+            FireOnCastTriggers(g, *dd, cost.ManaValue());
+            if (effect) { effect(g); }
+        };
+        out.push_back(std::move(o));
+    }
 }
 }  // namespace offturn
 
@@ -920,7 +990,8 @@ void OffTurnActiveOptions(const GameState& active, const duelhook::PrioritySite&
             }
 #endif
 #if MTG_W3OFF_HAVE_W1_3
-            if ((d->params.destroy_target_nonartifact || !d->params.destroy_target_non_subtype.empty())
+            if ((d->params.destroy_target_nonartifact || !d->params.destroy_target_non_subtype.empty()
+                 || d->params.spell_target_minus_tough > 0)   // 8 Rack R8-H (Dismember)
                 && MillRemovalTargetLegal(X, 0, *d, q))
             {
                 PushActiveSpell(X, h, d, t, [dd, t](GameState& g)

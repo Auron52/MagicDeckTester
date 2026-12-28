@@ -5545,6 +5545,25 @@ public:
                "turn bound must price them first." }; }
 };
 
+// 8 Rack (USER control deck, 2026-12-28; docs/design/analysis-8 Rack.md): The Rack / Shrieking Affliction punish an
+// empty opposing hand; the discard suite (Thoughtseize, Inquisition, Raven's Crime, Wrench Mind, Liliana of the Veil)
+// empties it; Pack Rat / Mutavault beat; Ensnaring Bridge locks the board while our hand is empty. Duel-only (control
+// mode). No USER-owned order / bucket / keep lever is adopted (8R-0..8R-3 open): the generic tiers play.
+class EightRackProvider : public DeckProvider
+{
+public:
+    const char* Name() const override { return "EightRack"; }
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed,
+               "NOT ASSESSED. 8 Rack (control-deck onboarding 2026-12-28): The Rack / Shrieking Affliction upkeep "
+               "damage, owner-choice discard (Raven's Crime retrace, Wrench Mind), Liliana of the Veil, Pack Rat's "
+               "repeatable token copies and Ensnaring Bridge. A winless-this-turn bound must price them first." }; }
+    // 8R-4 (USER question, DEFAULT taken: OFFER the self target, no prune): Raven's Crime / Wrench Mind / Thoughtseize /
+    // Inquisition at OURSELVES are searched lines here -- the deck profits from its own discard (Ensnaring Bridge's cap,
+    // Dakmor Salvage's dredge back, Liliana's +1 for free). Completeness: it adds lines, removes none.
+    bool OffersDiscardSelfTarget(const GameState&, const CardDefinition&) const override { return true; }
+};
+
 class IsochronProvider : public DeckProvider
 {
 public:

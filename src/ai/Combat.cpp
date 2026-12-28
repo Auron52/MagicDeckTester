@@ -79,7 +79,20 @@ int AskHumanAttackHolds(GameState& state)
     return asked;
 }
 
+static std::vector<int> DeclareAttackerIndicesRaw(const GameState& state);
+// 8 Rack R8-E (Ensnaring Bridge): the declaration minus every attacker the static forbids -- after every pin and the
+// heuristic (a "can't" beats them all, CR 101.2). One bool test for every deck without a Bridge.
 std::vector<int> DeclareAttackerIndices(const GameState& state)
+{
+    std::vector<int> atk_idx = DeclareAttackerIndicesRaw(state);
+    if (state.deck_has_attack_statics && !atk_idx.empty())
+    {
+        atk_idx.erase(std::remove_if(atk_idx.begin(), atk_idx.end(), [&](int i)
+        { return BridgeForbidsAttack(state, state.battlefield[static_cast<std::size_t>(i)]); }), atk_idx.end());
+    }
+    return atk_idx;
+}
+static std::vector<int> DeclareAttackerIndicesRaw(const GameState& state)
 {
     std::vector<int> atk_idx;
     const DecisionProvider& provider = ResolveProvider(state);

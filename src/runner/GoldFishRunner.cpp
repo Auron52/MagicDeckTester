@@ -2024,6 +2024,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         bool islandize = false;
         bool etb_doubler = false;   // GameState::deck_has_etb_doubler (Naban, Dean of Iteration)
         bool player_auras = false;  // GameState::deck_has_player_auras (P14: Curses, Paradox Haze)
+        bool attack_statics = false;   // GameState::deck_has_attack_statics (8 Rack: Ensnaring Bridge)
         bool chosen_color_pump = false;   // GameState::deck_has_chosen_color_pump (Gauntlet of Power)
         // The landfall dispatch and land-drop position gate: landfall triggers
         // plus Horn's land-play draw, whose cast-before-land order matters.
@@ -2224,6 +2225,10 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                 // P14: an "Enchant player" Aura arms the per-player static walk; Curse of Misfortunes' searched
                 // upkeep put rides the Defense of the Heart boundary axis, so it arms that gate too.
                 if (d->params.enchant_player) { player_auras = true; }
+                if (d->params.static_attack_max_power_hand_size) { attack_statics = true; }   // 8 Rack: Ensnaring Bridge
+                // 8 Rack R8-R: The Rack / Shrieking Affliction ride the same per-player upkeep walk (P26).
+                if (d->params.upkeep_chosen_player_damage_hand_deficit > 0
+                    || d->params.upkeep_each_opponent_lose_life_hand_at_most >= 0) { player_auras = true; }
                 if (d->params.upkeep_put_curse_attached_same_player) { sac_tutor = true; }
                 // P26: Cruel Reality's victim and Curse of Surveillance's draw / decline ride the same upkeep axis.
                 if (d->params.upkeep_enchanted_player_edict_else_lose_life > 0 || d->params.upkeep_others_draw_per_curse)
@@ -2481,6 +2486,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         // fan's battlefield walk at every turn boundary (BoundaryFan) is dead code for that deck.
         state.deck_has_sac_tutor           = garth || sac_tutor;
         state.deck_has_player_auras        = garth || player_auras;
+        state.deck_has_attack_statics      = garth || attack_statics;
         // Same reasoning, no lever: a clear bit proves no permanent can carry a draw trigger or a
         // damage->draw grant, so every ResolveDrawTriggers flush and the combat hook are dead code.
         state.deck_has_draw_ping           = garth || draw_ping;

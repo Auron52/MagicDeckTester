@@ -1719,6 +1719,12 @@ struct GameState
     // checkpoint, so a clear bit PROVES no creature carries a player-Aura modifier and every other deck pays one bool
     // test. DEFAULT TRUE: an unstamped state (a unit test, the scenario harness) walks, finding a Curse only where one is.
     bool                     deck_has_player_auras : 1       = true;
+    // 8 Rack R8-E (2026-12-28), a BITFIELD in the same byte (sizeof(GameState) unchanged): a static ATTACK RESTRICTION
+    // (CardParams::static_attack_max_power_hand_size: Ensnaring Bridge) can be on the battlefield -- the mainboard or
+    // sideboard holds one, or (duel) the OTHER side's does (duel::ArmCrossSide). DECK CONSTANT (StampDeckTraits, Garth
+    // holds it open), never folded; gates BridgeForbidsAttack's battlefield walk, so every other deck pays one bool test
+    // per attacker. DEFAULT TRUE: an unstamped state (a unit test) walks, finding a Bridge only where one is.
+    bool                     deck_has_attack_statics : 1     = true;
     // Does the deck hold an upkeep SAC-TUTOR (CardParams::upkeep_sac_tutor_creatures: Defense of the Heart)?
     // DECK CONSTANT, stamped by StampDeckTraits (mainboard + sideboard, Garth holding it open); gates the
     // searched put-list fan (MTG_DOTH_AXIS) so every deck without one never walks its battlefield for a

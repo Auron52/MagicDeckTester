@@ -4042,7 +4042,7 @@ static bool TapAbilityDebitEnabled() { return g_tap_ability_debit; }
 static bool TapDebitCand(const Action& ta, bool gyr_debit)
 {
     if (ta.sac_source_id < 0) { return false; }
-    if (ta.kind == Action::Kind::ActivatePermAbility) { return PermAbilityTaps(ta.ability_mode); }
+    if (ta.kind == Action::Kind::ActivatePermAbility) { return ActionAbilityTaps(ta.ability_mode, ta.def); }
     if (!gyr_debit || ta.kind != Action::Kind::GraveyardReturnAbility || ta.sac_source_id <= 0) { return false; }
     const CardDefinition* d = ta.def ? ta.def : CardDatabase::Instance().LookupInterned(ta.card_name);
     return d == nullptr || d->card.IsLand() || d->params.mana_rock || d->tmpl == CardTemplate::ManaDork
@@ -12635,7 +12635,7 @@ static bool SubsetPayableWithFiltersImpl(const GameState& state, const std::vect
         {
             const Action& a = cands[j];
             if (a.kind != Action::Kind::ActivatePermAbility || a.sac_source_id <= 0) { continue; }
-            if (!PermAbilityTaps(a.ability_mode)) { continue; }
+            if (!ActionAbilityTaps(a.ability_mode, a.def)) { continue; }
             SetPermTapped(cp, cp.active_player_index, a.sac_source_id, true);
         }
     }
@@ -13032,7 +13032,7 @@ static bool SubsetPayableWithFilters(const GameState& state, const std::vector<A
                 if (a.kind == Action::Kind::ActivatePermAbility)
                 {
                     acts += "[ACT src=" + std::to_string(a.sac_source_id)
-                          + (PermAbilityTaps(a.ability_mode) ? ",T" : ",noT") + "]";
+                          + (ActionAbilityTaps(a.ability_mode, a.def) ? ",T" : ",noT") + "]";
                 }
                 acts += " cost=" + a.cost.ToString();
             }
@@ -16200,7 +16200,7 @@ void TurnSolver::ApplyLandSearchActs(GameState& state, const std::vector<Action>
     {
         if (!IsLandSearchActivation(a) || a.def == nullptr) { continue; }
         if (!PermAbilitySourceLive(state, me, a.sac_source_id, a.ability_mode)) { continue; }
-        const bool taps = PermAbilityTaps(a.ability_mode);
+        const bool taps = ActionAbilityTaps(a.ability_mode, a.def);
         if (taps) { SetPermTapped(state, me, a.sac_source_id, true); }   // {T} before the mana (CR 602.2a)
         if (!TapForCostDirect(state, a.cost, /*for_creature=*/false))
         {
@@ -16695,6 +16695,7 @@ static int PendingAttackDamageImpl(const GameState& state)
         if (p.controller_index != active) { continue; }
         if (!CanAttackFull(p, state.battlefield, active, &bs.haste)) { continue; }
         if (!WantsToAttack(state, p)) { continue; }
+        if (state.deck_has_attack_statics && BridgeForbidsAttack(state, p)) { continue; }   // 8 Rack: Ensnaring Bridge
         bool animated = p.is_animated;
         auto [lord_pb, lord_tb] = ComputeLordBonus(
             p.card, state, active, p.AnimatedAllTypes(), &p, &bs.lords, &bs.anthems, bs.own_creatures);
@@ -17569,7 +17570,7 @@ static void BuildAttackTapCtx(const GameState& state, bool is_pre_combat, int pe
             if (a.sac_source_id <= 0) { continue; }
             bool taps = false;
             if (a.kind == Action::Kind::ActivatePermAbility)
-            { taps = PermAbilityTaps(a.ability_mode); }           // SacDraw/Drain/ExileTop: no {T}
+            { taps = ActionAbilityTaps(a.ability_mode, a.def); }           // SacDraw/Drain/ExileTop: no {T}
             else if (more_kinds)
             {
                 // TapForTokenPay: Speaker of the Heavens' main-1 "{T}: 4/4 Angel" taps an attacker
@@ -22719,7 +22720,7 @@ std::vector<int> TurnSolver::ActivationTapReserve(const GameState& state,
     for (const Action& a : acts)
     {
         if (a.kind != Action::Kind::ActivatePermAbility || a.sac_source_id <= 0) { continue; }
-        if (!PermAbilityTaps(a.ability_mode)) { continue; }
+        if (!ActionAbilityTaps(a.ability_mode, a.def)) { continue; }
         // Kessig Wolf Run (TapTargetPump) gets the Voldaren Estate hold for the same reason: it is a MANA
         // land ({C}) whose ability owes its {T}, so a cast's greedy payment could tap it and strand the
         // pump the plan was scored on. New-mode-gated: no other deck holds one.
@@ -22791,7 +22792,7 @@ static int TrailingOwedBill(const GameState& state, std::size_t from, const std:
         if (!TurnSolver::IsTrailingActivation(o.kind)) { continue; }
         if (o.kind == Action::Kind::ActivatePermAbility || o.kind == Action::Kind::UntapCreature)
         {
-            const bool taps = o.kind == Action::Kind::UntapCreature || PermAbilityTaps(o.ability_mode);
+            const bool taps = o.kind == Action::Kind::UntapCreature || ActionAbilityTaps(o.ability_mode, o.def);
             if (o.kind == Action::Kind::ActivatePermAbility
                 && !PermAbilitySourceLive(state, ctl, o.sac_source_id, o.ability_mode, &o.discard_name.str()))
             { continue; }
@@ -53558,12 +53559,46 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     continue;
                 }
 
+                // 8 Rack R8-C (no-greedy fix, 2026-12-28): WHICH LAND pays retrace's additional cost is a decision with
+                // several legal options (Dakmor Salvage dredges back, Mutavault is a threat, a Swamp is the cheapest), so
+                // in the DECISION space each distinct land name in hand is its own variant (Action::discard_name; same-
+                // name lands are interchangeable, a sound identity fold), in the provider's ORDER
+                // (RetraceDiscardCandidates orders, never picks). Outside it -- the playout beyond the horizon, the
+                // phyrexian post-pass's decision-space rule -- and in human play (the chooser asks at resolution) the cast
+                // stays unpinned: the provider's front. Moves the Throes of Chaos deck (a play change; its GT).
+                std::vector<std::string> retrace_lands;
+                if (gdef->params.retrace && !s_human_play_retrace
+                    && (g_search_candidate_enum || g_condemn_root_turn < 0))
+                {
+                    std::vector<int> lidx;
+                    for (int hi = 0; hi < static_cast<int>(ap.hand.size()); ++hi)
+                    {
+                        const CardDefinition* hd = CardDatabase::Instance().LookupCached(ap.hand[static_cast<std::size_t>(hi)]);
+                        if (hd ? hd->card.IsLand() : ap.hand[static_cast<std::size_t>(hi)].IsLand()) { lidx.push_back(hi); }
+                    }
+                    for (int hi : ResolveProvider(state).RetraceDiscardCandidates(state, state.active_player_index, lidx))
+                    {
+                        const std::string nm = ap.hand[static_cast<std::size_t>(hi)].m_name.str();
+                        if (std::find(retrace_lands.begin(), retrace_lands.end(), nm) == retrace_lands.end())
+                        { retrace_lands.push_back(nm); }
+                    }
+                    for (int hi : lidx)   // a provider ranking that omits a land never drops it
+                    {
+                        const std::string nm = ap.hand[static_cast<std::size_t>(hi)].m_name.str();
+                        if (std::find(retrace_lands.begin(), retrace_lands.end(), nm) == retrace_lands.end())
+                        { retrace_lands.push_back(nm); }
+                    }
+                }
+                if (retrace_lands.empty()) { retrace_lands.push_back(std::string()); }
+                for (std::size_t rl = 0; rl < retrace_lands.size(); ++rl)
+                {
                 Action a;
                 a.kind                  = Action::Kind::CastFromGraveyard;
                 a.card_name             = gc.m_name;
                 a.hand_index            = -1;            // sourced from graveyard, not hand
                 a.cost                  = GraveyardCastSpellCost(*gdef, state);
                 a.discard_lands         = gdef->params.retrace ? 1 : 0;
+                if (!retrace_lands[rl].empty()) { a.discard_name = retrace_lands[rl]; }   // R8-C
                 a.eval                  = EvalCard(*gdef, state);
                 a.is_noncreature        = !gdef->card.IsCreature();
                 a.card_mv               = gdef->card.m_mana_cost.ManaValue();
@@ -53575,8 +53610,13 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 {
                     std::vector<Action> p5v;
                     EmitGyCastVariants(state, *gdef, std::move(a), gc.m_number, p5v);
-                    for (Action& v : p5v) { PushGyCastWithVariants(state, actions, std::move(v), *gdef); }
+                    for (Action& v : p5v)
+                    {
+                        if (rl > 0) { v.eval -= static_cast<int>(rl); }   // R8-C: ORDER only (provider front first)
+                        PushGyCastWithVariants(state, actions, std::move(v), *gdef);
+                    }
                 }
+                }   // R8-C retrace land variants
             }
         }
     }
@@ -56173,6 +56213,168 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                         a.eval = (ab.effect == "damage_any_gain_life" && target == 0) ? std::max(1, ab.amount * DMG) : 1;
                         actions.push_back(std::move(a));
                     }
+                    continue;
+                }
+                else if (ab.effect == "each_player_discards")
+                {
+                    // 8 Rack R8-L LILIANA OF THE VEIL +1 ("Each player discards a card."). OUR card is SEARCHED: one
+                    // variant per distinct hand name (ActivationDiscardClasses, the A2 contract), crossed with that card's
+                    // madness answer, riding the Chandra Ablaze "@tda/" route (Action::discard_name +
+                    // ActivationDiscardPinScope in both worlds). An empty hand: one variant that discards nothing (the +1
+                    // still banks the loyalty and strips the opponent). Human play: one unpinned variant, the card asked
+                    // at resolution. The OPPONENT's card is its own choice at resolution (ResolveLilianaLoyalty) -- not
+                    // an axis of ours.
+                    const int me = state.active_player_index;
+                    bool any_card = false;
+                    for (const Card& hc : state.players[me].hand) { if (!hc.m_is_staged) { any_card = true; break; } }
+                    std::vector<std::string> dpins;
+                    if (!any_card || HumanPlayActive()) { dpins.push_back(std::string()); }
+                    else { dpins = ActivationDiscardClasses(state, *pd); }
+                    const int opp_hand = static_cast<int>(state.players[1 - me].hand.size());
+                    for (const std::string& dpin : dpins)
+                    {
+                        TapDiscardPin tp;
+                        tp.ability = -1;
+                        Action a;
+                        a.kind = Action::Kind::ActivateLoyalty; a.card_name = p.card.m_name;
+                        a.hand_index = -1; a.cost = ManaCost{}; a.sac_source_id = p.card.m_number;
+                        a.loyalty_ability = li; a.discard_name = dpin; a.tutor_target = EncodeTapDiscardPin(tp);
+                        a.eval = std::max(1, (opp_hand > 0 ? DMG / 2 : 1) - (dpin.empty() ? 0 : 1));   // ORDER only
+                        a.is_noncreature = true;
+                        PushWithMadnessFan(actions, std::move(a), MadnessFanFor(state, dpin, ManaCost{}, p.card.m_name.str()));
+                    }
+                    continue;
+                }
+                else if (ab.effect == "target_player_sacrifices_creature" || ab.effect == "piles_target_player_sacrifices")
+                {
+                    // 8 Rack R8-L LILIANA OF THE VEIL -2 / -6. TARGET PLAYER (Action::enchant_target 0 = the opponent,
+                    // kAbilitySelfTarget = us) is searched; the provider may only RESTRICT the self target
+                    // (OffersEdictSelfTarget, default false; MTG_UNPRUNED and human play re-open it).
+                    //   -2: the opponent's victim is ITS choice (one variant); a self target crosses OUR victim, one
+                    //       variant per identity class of our creatures (EdictVictimClasses fold), pin "@edict/<num>".
+                    //   -6: OUR SPLIT is searched: one variant per split over IDENTITY CLASSES of the target's permanents
+                    //       (name x tapped x token x attachment; identical members are interchangeable, so a split is a
+                    //       per-class COUNT -- a sound fold), and (A, B) folds with (B, A) because the opponent's pile
+                    //       pick reads the contents only (LilianaOpponentSacrificePile). A self target crosses the pile
+                    //       WE sacrifice instead. PRICED, not capped: one decision unit per split past the first eight
+                    //       (ChargeDecisionUnits, inert at an unlimited budget). Outside the decision space (a rollout
+                    //       leaf estimating, not deciding -- the phyrexian-twin precedent) one representative split per
+                    //       target: the value-balanced one. Pin "@piles/<hex mask over the target's permanents in
+                    //       battlefield order>" (bit set = pile A; members past the 64th always go to pile B -- GAP
+                    //       liliana_piles_wide_board).
+                    const int me = state.active_player_index;
+                    const bool human = HumanPlayActive();
+                    const bool admit_self = human || DecisionUnpruned() || ResolveProvider(state).OffersEdictSelfTarget(state, *pd);
+                    const bool piles = ab.effect == "piles_target_player_sacrifices";
+                    const bool decision_space = g_search_candidate_enum || g_condemn_root_turn < 0;
+                    long long split_variants = 0;
+                    for (const int tgt : { 0, kAbilitySelfTarget })
+                    {
+                        if (tgt == kAbilitySelfTarget && !admit_self) { continue; }
+                        const int who = tgt == kAbilitySelfTarget ? me : 1 - me;
+                        std::vector<std::string> pins;
+                        if (!piles)
+                        {
+                            if (who == me && !human)
+                            {
+                                for (const int num : EdictVictimClasses(state, me, /*fold=*/true))
+                                {
+                                    for (const Permanent& q : state.battlefield)
+                                    {
+                                        if (q.card.m_number != num || !(q.card.IsCreature() || q.is_animated)) { continue; }
+                                        pins.push_back("@edict/" + std::to_string(num));
+                                        break;
+                                    }
+                                }
+                            }
+                            if (pins.empty()) { pins.push_back(std::string()); }
+                        }
+                        else
+                        {
+                            const std::vector<int> members = LilianaPileMembers(state, who);
+                            const std::size_t nm = std::min<std::size_t>(members.size(), 64);
+                            std::vector<int> cls(nm, -1);                       // member -> class id
+                            std::vector<std::vector<int>> cls_members;          // class -> member positions
+                            for (std::size_t k = 0; k < nm; ++k)
+                            {
+                                const Permanent& q = state.battlefield[static_cast<std::size_t>(members[k])];
+                                const bool attached = q.aura_attached_to != 0 || q.equipped_to != 0;
+                                for (std::size_t c = 0; c < cls_members.size() && !attached; ++c)
+                                {
+                                    const Permanent& r = state.battlefield[static_cast<std::size_t>(members[static_cast<std::size_t>(cls_members[c].front())])];
+                                    if (r.card.m_name == q.card.m_name && r.tapped == q.tapped && r.is_token == q.is_token
+                                        && r.aura_attached_to == 0 && r.equipped_to == 0 && r.counters.empty() && q.counters.empty()
+                                        && r.loyalty == q.loyalty)
+                                    { cls[k] = static_cast<int>(c); break; }
+                                }
+                                if (cls[k] < 0) { cls[k] = static_cast<int>(cls_members.size()); cls_members.push_back({}); }
+                                cls_members[static_cast<std::size_t>(cls[k])].push_back(static_cast<int>(k));
+                            }
+                            std::vector<std::uint64_t> masks;
+                            if (nm == 0) { masks.push_back(0); }
+                            else if (!decision_space && !human)
+                            {
+                                // The value-balanced representative: heaviest first, each to the lighter pile.
+                                std::vector<int> order(nm);
+                                for (std::size_t k = 0; k < nm; ++k) { order[k] = static_cast<int>(k); }
+                                std::stable_sort(order.begin(), order.end(), [&](int x, int y)
+                                {
+                                    return LilianaPileValue(state.battlefield[static_cast<std::size_t>(members[static_cast<std::size_t>(x)])])
+                                         > LilianaPileValue(state.battlefield[static_cast<std::size_t>(members[static_cast<std::size_t>(y)])]);
+                                });
+                                long long va = 0, vb = 0;
+                                std::uint64_t m = 0;
+                                for (const int k : order)
+                                {
+                                    const int v = LilianaPileValue(state.battlefield[static_cast<std::size_t>(members[static_cast<std::size_t>(k)])]);
+                                    if (va <= vb) { m |= std::uint64_t{1} << k; va += v; } else { vb += v; }
+                                }
+                                masks.push_back(m);
+                            }
+                            else
+                            {
+                                // Odometer over per-class counts; keep a split only when its count vector is <= its
+                                // complement's (the (A, B) / (B, A) fold).
+                                const std::size_t nc = cls_members.size();
+                                std::vector<int> cnt(nc, 0);
+                                for (;;)
+                                {
+                                    bool keep = true;
+                                    for (std::size_t c = 0; c < nc; ++c)
+                                    {
+                                        const int comp = static_cast<int>(cls_members[c].size()) - cnt[c];
+                                        if (cnt[c] != comp) { keep = cnt[c] < comp; break; }
+                                    }
+                                    if (keep)
+                                    {
+                                        std::uint64_t m = 0;
+                                        for (std::size_t c = 0; c < nc; ++c)
+                                        { for (int r = 0; r < cnt[c]; ++r) { m |= std::uint64_t{1} << cls_members[c][static_cast<std::size_t>(r)]; } }
+                                        masks.push_back(m);
+                                    }
+                                    std::size_t c = 0;
+                                    while (c < nc && ++cnt[c] > static_cast<int>(cls_members[c].size())) { cnt[c] = 0; ++c; }
+                                    if (c == nc) { break; }
+                                }
+                            }
+                            for (const std::uint64_t m : masks)
+                            {
+                                if (who == me) { pins.push_back(LilianaPilePin(m, 0)); pins.push_back(LilianaPilePin(m, 1)); }
+                                else { pins.push_back(LilianaPilePin(m, -1)); }
+                            }
+                            split_variants += static_cast<long long>(pins.size());
+                        }
+                        for (const std::string& pin : pins)
+                        {
+                            Action a; a.kind = Action::Kind::ActivateLoyalty; a.card_name = p.card.m_name;
+                            a.hand_index = -1; a.cost = ManaCost{}; a.sac_source_id = p.card.m_number; a.loyalty_ability = li;
+                            a.enchant_target = tgt; a.tutor_target = pin; a.is_noncreature = true;
+                            a.eval = who == me ? 1 : std::max(1, piles ? 3 * DMG : DMG);   // ORDER only
+                            actions.push_back(std::move(a));
+                        }
+                    }
+                    if (split_variants > 8)
+                    { TurnSolver::ChargeDecisionUnits(TurnSolver::DecisionBudget(), static_cast<int>(std::min<long long>(split_variants - 8, INT_MAX))); }
                     continue;
                 }
                 else if (ab.effect == "discard_red_damage")
@@ -58859,8 +59061,23 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // {T} in every cost: once per untap (one family per source), so no K block. An ability with NO legal target is
             // not offered (Jaya's blue-destroy in goldfish: the spawns are colourless) -- no legal activation, not a prune.
             // Only the affordability bound (CollectOptimisticTurnMana) limits which abilities are emitted.
+            // 8 Rack R8-G (Pack Rat, no_tap): no {T}, so neither the tap state nor summoning sickness gates it; and since
+            // every source of that NAME makes the same token (a copy of a Pack Rat: identical copiable values), the family
+            // is emitted from ONE canonical source per name (the first we control, battlefield order) -- a sound identity
+            // fold of the source choice.
+            const bool tda_no_tap = TapDiscardAllNoTap(sd);
+            bool tda_canonical = true;
+            if (tda_no_tap)
+            {
+                for (const Permanent& q : state.battlefield)
+                {
+                    if (q.controller_index != state.active_player_index || q.card.m_name != src.card.m_name) { continue; }
+                    tda_canonical = q.card.m_number == src.card.m_number;
+                    break;
+                }
+            }
             if (!sd->params.tap_discard_abilities.empty() && src.controller_index == state.active_player_index
-                && !src.tapped && CanTapNow(src, state.battlefield, haste()))
+                && (tda_no_tap ? tda_canonical : (!src.tapped && CanTapNow(src, state.battlefield, haste()))))
             {
                 const int me = state.active_player_index;
                 std::vector<std::string> dpins;
@@ -58877,6 +59094,72 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     const CardParams::TapDiscardAbilityParam& ab = sd->params.tap_discard_abilities[static_cast<std::size_t>(ai)];
                     const ManaCost base = EffectiveActivationCost(state, me, src.card, ab.cost);
                     if (budget != kNoManaCeiling && base.ManaValue() > budget) { continue; }
+                    // 8 Rack R8-G (Pack Rat: "{2}{B}, Discard a card: Create a token that's a copy of this creature."). The K
+                    // activations of one main are ONE action (K = 1..what the hand and the optimistic mana allow): K x the
+                    // cost folded into Action::cost, one discard pin per activation (the multiset of distinct names: the
+                    // ORDER of identical-effect activations is unobservable, so a multiset is a sound fold), the resolver
+                    // looping K times. Human play: K = 1 unpinned (the card asked at resolution; the main re-prompts).
+                    // No Rings / Monument fan here (no list holds them with a no-{T} discard ability; GAP if one ever does).
+                    if (ab.no_tap && ab.effect == "token_copy_self")
+                    {
+                        std::vector<std::pair<std::string, int>> avail;   // distinct name -> copies in hand
+                        int hand_n = 0;
+                        for (const Card& hc : state.players[me].hand) { if (!hc.m_is_staged) { ++hand_n; } }
+                        for (const std::string& nm : dpins)
+                        {
+                            int n = 0;
+                            for (const Card& hc : state.players[me].hand) { if (!hc.m_is_staged && hc.m_name.str() == nm) { ++n; } }
+                            avail.push_back({ nm, nm.empty() ? hand_n : n });
+                        }
+                        int kmax = HumanPlayActive() ? 1 : hand_n;
+                        if (budget != kNoManaCeiling && base.ManaValue() > 0) { kmax = std::min(kmax, budget / base.ManaValue()); }
+                        std::vector<int> take(avail.size(), 0);
+                        auto emit = [&](int k)
+                        {
+                            std::string pin;
+                            for (std::size_t q = 0; q < avail.size(); ++q)
+                            {
+                                for (int r = 0; r < take[q]; ++r)
+                                {
+                                    if (!pin.empty()) { pin += kMultiDiscardSep; }
+                                    pin += avail[q].first;
+                                }
+                            }
+                            TapDiscardPin tp;
+                            tp.ability = ai;
+                            ManaCost cost = base;
+                            for (int r = 1; r < k; ++r) { cost = AddManaCosts(cost, base); }
+                            Action a;
+                            a.kind           = Action::Kind::ActivatePermAbility;
+                            a.card_name      = src.card.m_name;
+                            a.def            = sd;
+                            a.hand_index     = -1;
+                            a.sac_source_id  = src.card.m_number;
+                            a.ability_mode   = Action::AbilityMode::TapDiscardAbility;
+                            a.chosen_x       = 1;   // never the generic K-repeat (SpendRepeatActivations): K rides the pin
+                            a.discard_name   = pin;
+                            a.tutor_target   = EncodeTapDiscardPin(tp);
+                            a.cost           = cost;
+                            a.eval           = 50 * k;   // ORDER only (the rollout scores the board)
+                            a.is_noncreature = true;
+                            if (k == 1) { PushWithMadnessFan(actions, std::move(a), MadnessFanFor(state, pin, cost, src.card.m_name.str())); }
+                            else { actions.push_back(std::move(a)); }
+                        };
+                        // Multisets of size k over the distinct names, each name at most its copies in hand.
+                        std::function<void(std::size_t, int, int)> rec = [&](std::size_t from, int left, int k)
+                        {
+                            if (left == 0) { emit(k); return; }
+                            for (std::size_t q = from; q < avail.size(); ++q)
+                            {
+                                if (take[q] >= avail[q].second) { continue; }
+                                ++take[q];
+                                rec(q, left - 1, k);
+                                --take[q];
+                            }
+                        };
+                        for (int k = 1; k <= kmax; ++k) { rec(0, k, k); }
+                        continue;
+                    }
                     std::vector<int> tgts = TapDiscardTargets(state, me, ab);
                     if (TapDiscardTargeted(ab) && !HumanPlayActive() && !DecisionUnpruned(UnprunedGate::FixedBurnTarget))
                     {
@@ -63636,7 +63919,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         bool any = false;
         for (const Action& a : actions)
         {
-            if (a.kind == Action::Kind::CastFromHand && a.def != nullptr
+            // 8 Rack R8-B: a RETRACE cast of a targeted discard (Raven's Crime from the graveyard) carries the same axes.
+            if ((a.kind == Action::Kind::CastFromHand || a.kind == Action::Kind::CastFromGraveyard) && a.def != nullptr
                 && ((oppdiscard::IsTargetedDiscard(a.def->params) && !a.def->params.opp_discard_random_x)
                     || a.def->params.each_other_player_discards > 0)) { any = true; break; }
         }
@@ -63647,8 +63931,11 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             out.reserve(actions.size() + 8);
             for (Action& a : actions)
             {
-                if (a.kind != Action::Kind::CastFromHand || a.def == nullptr) { out.push_back(std::move(a)); continue; }
+                if ((a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::CastFromGraveyard) || a.def == nullptr)
+                { out.push_back(std::move(a)); continue; }
                 const CardParams& pp = a.def->params;
+                if (a.kind == Action::Kind::CastFromGraveyard && !oppdiscard::IsTargetedDiscard(pp))
+                { out.push_back(std::move(a)); continue; }   // only a targeted discard's graveyard cast takes the axes
                 if (pp.each_other_player_discards > 0 && !oppdiscard::IsTargetedDiscard(pp))
                 {
                     if (oppdiscard::OpponentsHoldCards(state, state.active_player_index)) { out.push_back(std::move(a)); }
@@ -65824,6 +66111,12 @@ static int PlanGroupKey(const GameState& state, const Action& a,
     // behind s_off: the seed has no ungrouped form (two seeds in one plan are not a legal selection).
     if (IsCycleSeed(a)) { return -6000000; }
     if (a.kind == Action::Kind::CompanionToHand) { return -8000000 - a.sac_source_id; }
+    // 8 Rack R8-C: the land variants of ONE retrace card (and a retraced discard's target / pick variants) are one cast
+    // choice -- one family per graveyard card NAME (the enumeration emits one base cast per name), as a hand card's
+    // variants share its hand slot. Only pinned retrace casts carry discard_name, so every other graveyard cast keeps
+    // its key (byte-identical).
+    if (a.kind == Action::Kind::CastFromGraveyard && a.discard_lands > 0 && !a.discard_name.empty())
+    { return -20000000 - static_cast<int>(std::hash<std::string>{}(a.card_name.str()) % 1000000u); }
     if (a.hand_index >= 0) { return a.hand_index; }
     // Jumbo Cactuar's free Greaves can haste an Elf, let it fund a Satyr,
     // then move to that Satyr before a later cast. Ordinary equip variants of
@@ -77382,7 +77675,7 @@ PlanTraits TurnSolver::ComputePlanTraits(const GameState& state, const std::vect
             const bool taps = a.kind == Action::Kind::UntapCreature
                            || a.kind == Action::Kind::PutFromHandAbility
                            || (a.kind == Action::Kind::ActivateUntap ? a.gy_exile_mode == kUntapStaffTarget
-                                                                     : PermAbilityTaps(a.ability_mode));
+                                                                     : ActionAbilityTaps(a.ability_mode, a.def));
             if (taps && a.sac_source_id > 0 && t.act_src_count < PlanTraits::kMaxActSrcs)
             {
                 bool dup = false;
@@ -78346,7 +78639,7 @@ static void NoteDoublerDeferPayableExact(GameState& state, const std::vector<Act
         };
         auto pay_act = [&](const Action& a) -> bool
         {
-            if (a.kind == Action::Kind::ActivatePermAbility && PermAbilityTaps(a.ability_mode))
+            if (a.kind == Action::Kind::ActivatePermAbility && ActionAbilityTaps(a.ability_mode, a.def))
             {
                 for (Permanent& p : c.battlefield)
                 { if (p.card.m_number == a.sac_source_id && p.controller_index == me) { p.tapped = true; } }
@@ -82910,7 +83203,7 @@ static bool BuildLineJointBill(const std::vector<Action>& acts, LineJointBill& j
                 if (a.ability_mode == Action::AbilityMode::TapBlood || a.ability_mode == Action::AbilityMode::PingLoop
                     || a.ability_mode == Action::AbilityMode::SacNamedTutorPut
                     || a.chosen_x > 1 || TurnSolver::IsLandSearchActivation(a)) { return false; }   // chosen_x = activation count
-                if (PermAbilityTaps(a.ability_mode)) { jb.tap_src.push_back(a.sac_source_id); }
+                if (ActionAbilityTaps(a.ability_mode, a.def)) { jb.tap_src.push_back(a.sac_source_id); }
                 const ManaCost oc = OutletOwnCost(a);
                 if (!add(oc)) { return false; }
                 AddManaCost(jb.act_hold, oc);
@@ -83140,7 +83433,7 @@ bool TurnSolver::OwedActsJointPrepay(GameState& state, const std::vector<Action>
                     || a.ability_mode == Action::AbilityMode::SacNamedTutorPut
                     || a.ability_mode == Action::AbilityMode::TapTargetPump
                     || TurnSolver::IsLandSearchActivation(a)
-                    || (!PermAbilityTaps(a.ability_mode) && a.chosen_x > 1)) { return false; }
+                    || (!ActionAbilityTaps(a.ability_mode, a.def) && a.chosen_x > 1)) { return false; }
                 break;
             case Action::Kind::PlayLand:
                 break;
@@ -83260,7 +83553,7 @@ bool TurnSolver::OwedActsJointPrepay(GameState& state, const std::vector<Action>
             if (stranded) { break; }
             if (!PermAbilitySourceLive(c, ctl, a.sac_source_id, a.ability_mode, &a.discard_name.str()))
             { stranded = true; break; }
-            if (PermAbilityTaps(a.ability_mode)) { SetPermTapped(c, ctl, a.sac_source_id, true); }
+            if (ActionAbilityTaps(a.ability_mode, a.def)) { SetPermTapped(c, ctl, a.sac_source_id, true); }
             if (a.def != nullptr && PayActivationOtherTap(c, ctl, a.sac_source_id, a.ability_mode, *a.def) < 0)
             { stranded = true; break; }
             const ManaCost oc = OutletOwnCost(a);
@@ -83431,7 +83724,7 @@ bool UnpayCollect(const GameState& state, const std::vector<Action>& acts, std::
                     || a.ability_mode == Action::AbilityMode::TapTargetPump) { return false; }
                 const ManaCost oc = OutletOwnCost(a);
                 if (!ok_cost(oc)) { return false; }
-                const bool taps = PermAbilityTaps(a.ability_mode);
+                const bool taps = ActionAbilityTaps(a.ability_mode, a.def);
                 const int reps = (!taps && a.chosen_x > 1) ? a.chosen_x : 1;
                 for (int r = 0; r < reps; ++r) { AddManaCost(st.cost, oc); }
                 if (taps && std::find(tap_src.begin(), tap_src.end(), a.sac_source_id) == tap_src.end())
@@ -87543,6 +87836,14 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 const std::vector<int> rranked = ResolveProvider(state).RetraceDiscardCandidates(
                     state, state.active_player_index, lands);
                 int pick = rranked.empty() ? lands.front() : rranked.front();
+                // 8 Rack R8-C: the plan's SEARCHED land (riders.retrace_land, one variant per distinct land name) -- the
+                // first copy of that name in hand (same-name lands are interchangeable). Executor twin: AIEngine's
+                // cast_from_graveyard. The provider's front stays only for an unpinned cast (human play asks below; the
+                // playout beyond the horizon: the permitted greedy).
+                if (discarded == 0 && !riders.retrace_land.empty())
+                {
+                    for (int li : lands) { if (ap.hand[static_cast<std::size_t>(li)].m_name == riders.retrace_land) { pick = li; break; } }
+                }
                 if (g_play_retrace_chooser && lands.size() > 1)
                 {
                     int chosen = (*g_play_retrace_chooser)(state, state.active_player_index, name, lands, pick);
@@ -91985,7 +92286,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     state, state.active_player_index, *a.def, a.sac_victim_id); }
                 // Human play picks both fight targets on the live board now (null chooser: pins stand).
                 if (tfight) { ChooseTapFightTargetsAtActivation(state, state.active_player_index, *a.def); }
-                const bool taps = PermAbilityTaps(a.ability_mode);   // SacDraw/Drain/ExileTop have no {T}
+                const bool taps = ActionAbilityTaps(a.ability_mode, a.def);   // SacDraw/Drain/ExileTop have no {T}
                 // A CREATURE source's ability may be paid with Secluded Courtyard's coloured mana
                 // (D12). Covers the K-1 repeat payments below too. Executor twin: AIEngine.
                 std::optional<CreatureAbilityPayScope> creature_ability_scope;
@@ -97097,6 +97398,20 @@ struct Scratch
 inline thread_local Scratch t_scratch;
 }
 // Bucket indices, in the legacy concatenation order; kPlanSigLetters[b] is the separator letter.
+// 8 Rack R8-B: a graveyard cast of a "target player discards" card (Raven's Crime's retrace).
+static bool GyCastTargetedDiscard(const Action& act)
+{
+    if (act.kind != Action::Kind::CastFromGraveyard) { return false; }
+    const CardDefinition* d = act.def ? act.def : CardDatabase::Instance().LookupInterned(act.card_name);
+    return d != nullptr && oppdiscard::IsTargetedDiscard(d->params);
+}
+// 8 Rack R8-L: a loyalty action whose tutor_target is a searched pin (see the ActivateLoyalty signature case).
+static bool PwPinKeyed(const Action& act)
+{
+    if (act.kind != Action::Kind::ActivateLoyalty || act.ponder_keep >= 0) { return false; }
+    const std::string& t = act.tutor_target.str();
+    return t.rfind("@tda/", 0) == 0 || t.rfind("@edict/", 0) == 0 || t.rfind("@piles/", 0) == 0;
+}
 enum : std::uint8_t { kSigV = 0, kSigS, kSigA, kSigG, kSigL, kSigU, kSigM };
 static constexpr char kPlanSigLetters[] = { 'V', 'S', 'A', 'G', 'L', 'U', 'M' };
 // Ilharg's death "may" (Action::dies_tuck, Boars I5b item 3): does this cast's rider change the plan? 1 / 2 always
@@ -97274,7 +97589,10 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 // P20 reveal-and-choose PICK (Thoughtseize / Inquisition of Kozilek; oppdiscard::PickPin in tutor_target): one
                 // variant per distinct eligible name, so distinct plans (the #VM precedent). Without it the name-keyed dedup
                 // kept the first pick only -- a greedy pick of which card to take. Gated on the param.
-                if (d && oppdiscard::IsRevealPick(d->params)) { w.Put("#OD"); w.Put(act.tutor_target); }
+                // 8 Rack R8-B: an owner-choice discard at OURSELVES (Raven's Crime / Wrench Mind) pins our searched names
+                // the same way (OwnerPickPin); empty for the opponent target. Lockstep with the legacy builder.
+                if (d && (oppdiscard::IsRevealPick(d->params) || oppdiscard::IsOwnerChoice(d->params)))
+                { w.Put("#OD"); w.Put(act.tutor_target); }
                 if (d && (d->params.convoke || d->params.tutor_mv_max_is_x))
                 {
                     w.Put("#X"); w.Int(act.chosen_x); w.Put("#T"); w.Put(act.tutor_target);
@@ -97445,6 +97763,11 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 if (act.gy_cast_source_id < 0
                     && CastCarriesReanimatePin(act.def ? act.def : CardDatabase::Instance().LookupInterned(act.card_name), act))
                 { w.Put("#RA"); w.Put(act.tutor_target); }
+                // 8 Rack R8-C / R8-B: a retrace cast's searched LAND, and a retraced targeted discard's target player + pick
+                // pin (Raven's Crime) -- distinct plays (without them the dedup kept the first variant: the greedy the
+                // land axis exists to remove). Empty / default for every other graveyard cast: no signature moves.
+                if (act.discard_lands > 0 && !act.discard_name.empty()) { w.Put("#RL"); w.Put(act.discard_name); }
+                if (GyCastTargetedDiscard(act)) { w.Put("#PT"); w.Int(act.player_target); w.Put("#OD"); w.Put(act.tutor_target); }
                 w.End(); break;
             case Action::Kind::DiscardToLandsEdge:
                 w.Begin(kSigL); w.Put(act.card_name); w.Put('#'); w.Int(act.discard_lands); w.End(); break;
@@ -97531,6 +97854,11 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 w.Put('t'); w.Int(act.enchant_target);
                 if (act.chosen_x > 0) { w.Put('x'); w.Int(act.chosen_x); }   // Nissa -8's count (0 elsewhere)
                 if (act.ponder_keep >= 0) { w.Put('c'); w.Put(act.tutor_target); w.Put('k'); w.Int(act.ponder_keep); }
+                // 8 Rack R8-L: the searched pins of a loyalty ability -- the "@tda/" route's discarded card (Chandra
+                // Ablaze +1, Liliana of the Veil +1) and its target / modes, Liliana's "@edict/" victim and "@piles/"
+                // split. Without them every variant folded onto the first emitted (an in-window greedy). Gated on the
+                // prefixes, so no other walker's key moves. Lockstep with the legacy builder.
+                if (PwPinKeyed(act)) { w.Put("#Q"); w.Put(act.tutor_target); w.Put("#D"); w.Put(act.discard_name); }
                 w.End(); break;
             case Action::Kind::GarthActivate:
                 w.Begin(kSigM); w.Put("GARTH#"); w.Int(act.sac_source_id); w.Put('#'); w.Put(act.tutor_target);
@@ -103108,7 +103436,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         // opponent variant carries it), so the self cast keeps the bare-name signature.
                         if (act.player_target != 0) { k += "#PT"; k += std::to_string(act.player_target); }
                         // P20 reveal-and-choose PICK (lockstep with PlanSignatureFast's #OD): distinct picks are distinct plans.
-                        if (cd && oppdiscard::IsRevealPick(cd->params)) { k += "#OD"; k += act.tutor_target.str(); }
+                        if (cd && (oppdiscard::IsRevealPick(cd->params) || oppdiscard::IsOwnerChoice(cd->params)))
+                        { k += "#OD"; k += act.tutor_target.str(); }   // 8 Rack R8-B: owner-choice self pins too
                         // Chord of Calling: X, the fetch target AND the convoke tap counts are all
                         // real decisions (core invariant; the MTG_SIG_X_AUDIT class -- without the
                         // gate the autonomous dedup collapses the X axis). Gated on the params so
@@ -103416,6 +103745,10 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                     if (act.gy_cast_source_id < 0
                         && CastCarriesReanimatePin(act.def ? act.def : CardDatabase::Instance().LookupInterned(act.card_name), act))
                     { gk += "#RA"; gk += act.tutor_target.str(); }
+                    // 8 Rack R8-C / R8-B (lockstep with PlanSignatureFast).
+                    if (act.discard_lands > 0 && !act.discard_name.empty()) { gk += "#RL"; gk += act.discard_name.str(); }
+                    if (GyCastTargetedDiscard(act))
+                    { gk += "#PT" + std::to_string(act.player_target) + "#OD" + act.tutor_target.str(); }
                     g.push_back(std::move(gk));
                     break;
                 }
@@ -103528,7 +103861,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                                   + "a" + std::to_string(act.loyalty_ability)
                                   + "t" + std::to_string(act.enchant_target)
                                   + (act.chosen_x > 0 ? "x" + std::to_string(act.chosen_x) : std::string())
-                                  + (act.ponder_keep >= 0 ? "c" + act.tutor_target.str() + "k" + std::to_string(act.ponder_keep) : std::string())); break;
+                                  + (act.ponder_keep >= 0 ? "c" + act.tutor_target.str() + "k" + std::to_string(act.ponder_keep) : std::string())
+                                  + (PwPinKeyed(act) ? "#Q" + act.tutor_target.str() + "#D" + act.discard_name.str() : std::string())); break;
                 // Garth: which name is a distinct decision (once-per-game each -- core invariant).
                 case Action::Kind::GarthActivate:
                     msf.push_back("GARTH#" + std::to_string(act.sac_source_id)
