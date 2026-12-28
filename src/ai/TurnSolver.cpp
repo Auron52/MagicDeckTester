@@ -10874,10 +10874,10 @@ static bool SpellReducerOrderDomainSel(const GameState& state, const std::vector
 //   (c) MANA AMPLIFIERS FIRST. A land-tap bonus cast (land_tap_bonus: Gauntlet of Power, Vernal Bloom, Mirari's Wake)
 //       with an untapped land of ours it amplifies moves to the front: every land tapped after it yields more.
 //       Census: shades 7310014.
-//   (e) AN X SPELL AFTER THE SAME-TURN PRODUCERS. A cast with {X} in its cost moves to just after the last cast of the
-//       order that the engine credits as same-turn mana (Action::rock_mana: a hasted dork, a rock, a land-tap bonus),
-//       so the X it was chosen at can spend that mana. Census: elves 7310007 (Genesis Wave under Concordant Crossroads).
-// Applied in the order a, c, b, e (a reducer still goes before what it discounts; an X spell still goes last).
+//   (e) [DROPPED 2026-12-28: an X spell after the same-turn producers never moved an order -- 0 moves in the 7,500-game
+//       A/B and in every census repro -- so it bought nothing; per the USER ("We do not want to add new orders that do
+//       not actually buy anything") it was removed. Its census case, elves 7310007, no longer reaches that board.]
+// Applied in the order a, c, b (a reducer still goes before what it discounts).
 static bool CastOrderRulesOn()
 {
     static const bool s_on = EnvOn("MTG_CAST_ORDER_RULES", true);   // DEFAULT ON; =0 disables
@@ -10891,13 +10891,14 @@ namespace
 struct CastOrderRuleStats
 {
     std::mutex mu;
-    long long moved[4] = { 0, 0, 0, 0 };
+    long long moved[3] = { 0, 0, 0 };
+    long long reverted[3] = { 0, 0, 0 };   // MTG_CAST_ORDER_RULES_ONLY_SHORT: a move undone because the given order paid
     std::map<std::string, long long> conflicts;
     ~CastOrderRuleStats()
     {
         if (!EnvOn("MTG_CAST_ORDER_RULES_STATS")) { return; }
-        std::fprintf(stderr, "[cast-order-rules] moved a=%lld c=%lld b=%lld e=%lld\n", moved[0], moved[1], moved[2],
-                     moved[3]);
+        std::fprintf(stderr, "[cast-order-rules] moved a=%lld c=%lld b=%lld | only-short kept-given a=%lld c=%lld b=%lld\n",
+                     moved[0], moved[1], moved[2], reverted[0], reverted[1], reverted[2]);
         for (const auto& [k, n] : conflicts) { std::fprintf(stderr, "[cast-order-rules] conflict %s x%lld\n", k.c_str(), n); }
     }
 };
@@ -10908,12 +10909,16 @@ const CardDefinition* CorDef(const Action& a)
 
 void TurnSolver::ApplyManaCastOrderRules(const GameState& state, const std::vector<Action>& acts, std::vector<int>& order)
 {
-    if (order.size() < 2 || !CastOrderRulesOn()) { return; }
+    // A provider's order trial pins its forced order (CastOrderPin.h): the trial judges THAT order, not the rules'
+    // reorder of it (the Elves ladder's engine trial; test_elves.cpp "with haste, a Priest moves first only when
+    // cheapest-first cannot pay the line").
+    if (order.size() < 2 || !CastOrderRulesOn() || castorderpin::Pinned()) { return; }
     const int me = state.active_player_index;
     auto is_cast = [&](int i) { return acts[static_cast<std::size_t>(i)].kind == Action::Kind::CastFromHand; };
     static const bool s_stats = EnvOn("MTG_CAST_ORDER_RULES_STATS");
     const std::vector<int> given = s_stats ? order : std::vector<int>{};
-    bool moved_any[4] = { false, false, false, false };
+    bool moved_any[3] = { false, false, false };
+    const std::vector<int> given0 = order;
 
     // ---- (a) grow the count before tapping it ----
     {
@@ -11036,33 +11041,26 @@ void TurnSolver::ApplyManaCastOrderRules(const GameState& state, const std::vect
         }
     }
 
-    // ---- (e) an X spell after the same-turn producers ----
+    // MTG_CAST_ORDER_RULES_ONLY_SHORT (DEFAULT ON; the USER's call, see below): the rules' order is used only when the
+    // order they were given does NOT pay (OrderPaysSequentially, the enumeration's own walk). For a fixed plan the cast
+    // order matters for payability and for what one cast's entry does to the next (a Packleader draw off a 3/3, an
+    // Elves ladder rung); when the given order already pays, a reorder can only change the second, and the deck's own
+    // order owns that: Beasts' "Kaheera before Warchief when Packleader can draw" (test_beasts_cards.cpp, site-9
+    // continuation) and the Elves ladder's "Priest first only when cheapest-first cannot pay" (test_elves.cpp) both
+    // broke under the enforced rules, as did the USER's Stompy and Panglacial lists (Sol Ring before the scaling elves;
+    // Exploration before Mirari's Wake) wherever those pay. A walk is spent only on an order a rule moved.
+    // =0 -> the rules are enforced on every order (the 12-28 brief's "enforced ideal orders").
+    static const bool s_only_short_env = EnvOn("MTG_CAST_ORDER_RULES_ONLY_SHORT", true);
+    if (order != given0 && heurarm::Flag(heurarm::CAST_ORDER_RULES_ONLY_SHORT, s_only_short_env)
+        && OrderPaysSequentially(state, acts, given0))
     {
-        int last_prod = -1;
-        for (std::size_t q = 0; q < order.size(); ++q)
+        if (s_stats)
         {
-            const Action& a = acts[static_cast<std::size_t>(order[q])];
-            if (is_cast(order[q]) && !a.alt_cost && a.rock_mana.Total() > 0) { last_prod = static_cast<int>(q); }
+            std::lock_guard<std::mutex> lk(g_cor_stats.mu);
+            for (int r = 0; r < 3; ++r) { g_cor_stats.reverted[r] += moved_any[r] ? 1 : 0; }
         }
-        if (last_prod > 0)
-        {
-            thread_local std::vector<int> xs;
-            xs.clear();
-            std::vector<int> nw;
-            nw.reserve(order.size());
-            for (std::size_t q = 0; q < order.size(); ++q)
-            {
-                const int i = order[q];
-                const Action& a = acts[static_cast<std::size_t>(i)];
-                const CardDefinition* d = is_cast(i) ? CorDef(a) : nullptr;
-                const bool xspell = d != nullptr && static_cast<int>(q) < last_prod && d->card.m_mana_cost.has_x
-                                    && a.chosen_x > 0 && a.rock_mana.Total() == 0 && !a.alt_cost;
-                if (xspell) { xs.push_back(i); continue; }
-                nw.push_back(i);
-                if (static_cast<int>(q) == last_prod) { nw.insert(nw.end(), xs.begin(), xs.end()); }
-            }
-            if (nw != order) { order.swap(nw); moved_any[3] = true; }
-        }
+        order = given0;
+        return;
     }
 
     if (s_stats)
@@ -11084,10 +11082,10 @@ void TurnSolver::ApplyManaCastOrderRules(const GameState& state, const std::vect
                                   + (ps < pw ? ": colour-Aura first" : ": plain-Aura first")] += 1;
         }
     }
-    if (s_stats && (moved_any[0] || moved_any[1] || moved_any[2] || moved_any[3]))
+    if (s_stats && (moved_any[0] || moved_any[1] || moved_any[2]))
     {
         const std::lock_guard<std::mutex> lk(g_cor_stats.mu);
-        for (int r = 0; r < 4; ++r) { g_cor_stats.moved[r] += moved_any[r] ? 1 : 0; }
+        for (int r = 0; r < 3; ++r) { g_cor_stats.moved[r] += moved_any[r] ? 1 : 0; }
         // A pair the rules now cast x-before-y where the provider's comparator STRICTLY ranks y first.
         for (std::size_t p = 0; p < order.size(); ++p)
         {
